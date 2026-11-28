@@ -133,6 +133,16 @@ describe('K8: kontrakter, økonomi og kondition ved spilstart', () => {
     if (s) expect(Math.round(s.wage * GBP)).toBe(500);
   });
 
+  it('én person = én post: databasens manager i en skjult liga bliver i klubben (oraklet: Keith Armstrong kun hos Haka, CA 130)', () => {
+    const ka = Object.values(g.staff).filter((s) => s.first === 'Keith' && s.last === 'Armstrong');
+    expect(ka.length).toBe(1);
+    expect([g.clubs[ka[0].club]?.name, ka[0].role, ka[0].ca]).toEqual(['FC Haka Valkeakoski', 'manager', 130]);
+    // ingen ledig fra databasen, hvis navn er en klubs manager i spillet (før 137 på 3.9.60). Tilbage: Carlos Brito – staff.dat har klub −1,
+    // men Vilafranquenses club.dat 207 peger på ham (hvad originalen gør ved indlæsningen, er ikke læst i exe'en endnu)
+    const mgrs = new Set(Object.values(g.clubs).map((c) => g.staff[c.manager!]).filter(Boolean).map((s) => `${s.first}|${s.last}|${s.nation}`));
+    expect(Object.values(g.staff).filter((s) => !s.club && !s.cmExtra && s.cmId !== undefined && mgrs.has(`${s.first}|${s.last}|${s.nation}`)).map((s) => `${s.first} ${s.last}`.trim())).toEqual(['Carlos Brito']);
+  });
+
   it('ikke-spillernes ankomstdato (staff +0x3e) som oraklets: højst 9/6-2001 (Cúper databasens 1/7, Zaccheroni 28/9), klubløse 1/1', () => {
     const mgr = (club: string) => Object.values(g.staff).find((s) => s.role === 'manager' && g.clubs[s.club]?.name === club)!;
     expect(mgr('Manchester United').cmJoined).toBe('1986-10-15');   // oraklet dag 287/1986

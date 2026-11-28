@@ -533,20 +533,28 @@ if (w.staff) {
     const bx = full && s[11] && s[12] ? [s[12], s[13] ? shift(s[13]) : '', s[14] ?? [-1, 0], ...(s[15] !== undefined ? [s[15], s[16] ?? [-1, 0]] : [])] : [];
     return [s[0], s[1], s[2], s[3], shift(s[4]), s[5], s[6], s[7], s[8], s[9], ...((s[5] === 5 || s[5] === 12) && s[10] ? [s[10]] : np.length ? [null] : []), ...np, ...bx] as typeof s;
   };
+  const stay = new Map<NonNullable<typeof w.staff>[number], NonNullable<typeof w.staff>[number]>();
   w.staff = w.staff.flatMap((s) => {
     // [10] = managerens taktiske egenskaber (kun for managere i de viste klubber – computerens taktik i gittermotoren)
     // [11] = hele ikke-spillerposten (kun den originale database: originalens spilstart cmStaffInit.ts)
     // [12] = omdømmerne +8/+0xc og de skjulte egenskaber (kun den originale database: bestyrelse/managerjob cmBoard.ts)
     // (den originale database har alle klubbers stab i kernen – cm0102.ts: også uden egenskaber og jobkode 12) kun de gamle regler giver ledige:
     // job 5/6/8/9/10 med egenskaber i databasen; de øvrige går til staffX som før
+    // Med originalens hukommelse (staffX/[16]) bliver de ved deres klub: én person = én post. Før blev en god manager/træner i en skjult liga
+    // (fx Keith Armstrong/Haka CA 130) gjort ledig her, mens klubben fik en kopi uden ikke-spillerpost af clubs[7] – to personer, oraklet
+    // har én (ansat hos Haka). Nu går de til staffX med klub/job i [16]; newgame (clubX) giver dem til klubben, når de er i hukommelsen.
+    const orig = s;
     if (s[0] && !shown.has(s[0])) { if (s[7] < 100 || (ORIGINAL && !([5, 6, 8, 9, 10].includes(s[5]) && (s[6] as number[]).some(Boolean)))) { dropped.push(s); return []; } s = [0, s[1], s[2], s[3], s[4], 0, s[6], s[7], s[8], s[9], null, s[11], s[12], s[13], s[14], s[15], s[16]]; }
     const r = out(s); src.set(r, s);
+    if (w.staffX && orig[0] && !shown.has(orig[0])) stay.set(r, orig);
     return [r];
   });
   // de ledige: kun de 600 bedste (world.json skal kunne ligge i appens offline-cache, højst 8 MB)
   const free = new Set(w.staff.filter((s) => !s[0]).sort((a, b) => b[7] - a[7]).slice(0, 600));
-  for (const s of w.staff) if (!s[0] && !free.has(s)) dropped.push(src.get(s)!);
-  w.staff = w.staff.filter((s) => s[0] || free.has(s));
+  for (const s of w.staff) if (!s[0] && !free.has(s) && !stay.has(s)) dropped.push(src.get(s)!);
+  // (de 600 vælges som før, så ingen andre ledige skifter mellem spillets stab og Staff Search) – stab i skjulte ligaer til staffX med klub/job
+  for (const [, s] of stay) dropped.push(s);
+  w.staff = w.staff.filter((s) => s[0] || (free.has(s) && !stay.has(s)));
   if (!ORIGINAL) for (const r of w.staff) { const x = src.get(r); const s11 = x?.[11]; if (s11) staffNp2026.set(r[9], s11); if (s11 && x?.[12]) staffBx2026.set(r[9], [x[12], x[13] ? shift(x[13]) : '', x[14] ?? [-1, 0]]); if (x?.[15] !== undefined) staffMem2026.set(r[9], x[15]); }
   // Staff Search (0x7afa70): originalens hukommelse efter 0x524d70 – de øvrige ikke-spillere, der kan være med (altid, eller når et spilbart
   // land vælges), i samme format med [0] = 0, [5] = jobbet +0x3d og [16] = [klub, job]; klubberne uden for spillet får deres navn i clubNames
