@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-28 – Skudt live (v0.40.0): Gemning: IO-fejl får genforsøg, venlig besked og adminkategori SaveIOError
 - 2026-11-28 – Skudt live (v0.40.0): Konverteren (build-cm-data.mts): stab i skjulte ligaer bliver i deres klub (staffX/[16]) i stedet for at blive ledige – 186 dubletter på 3.9.60 (180/150 på 3.9.65/3.9.68); rygtet 0x8f48b0/0x7b62a0 bygger hukommelsen i samme rækkefølge som 0x4d1600-udbudsprisen. Fingeraftryk 2001-08-20 samlet de91e2d9ca8a1e67 → 3898bda15c466fc0 (measure 23272eb175e9/f5bb0a6c029a). Kendt: buildWageMem's stab-id'er (next++) afhænger af klubsættet – originalen bruger databasens id
 - 2026-11-28 – Skudt live (v0.40.0): 2026-11-28 – Bestyrelsens jobkandidater kun i originalens hukommelse (77e259fc): 0x69ba50/0x69c540 gennemgår staff-tabellen – 534 ledige uden for hukommelsen var kandidater. Headhunting jul–dec 3,7 → 5,3 (orakel 9–12), afgange 25,3 → 27,0 (31), 3 frø. Fingeraftryk 2001-08-20 slut → f0c6f792b57dca09.
 - 2026-11-28 – Skudt live (v0.40.0): European Squad: anmodning kun til klubber, der er med (cmClubEuroComp)
