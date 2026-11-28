@@ -13,7 +13,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-28',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
-      { da: "Computerklubbernes managerjagt som i CM 01/02: ledige managerjob går nu oftere til managere, der allerede har et job, i stedet for til personer, der ikke findes i originalens spil", en: "AI clubs' manager hunt as in CM 01/02: vacant manager jobs now go more often to managers who already have a job, not to people who don't exist in the original game" },
       { da: "Trøjenummer-/European Squad-anmodningen til Champions League/UEFA Cup sendes nu kun til klubber, der stadig er med i turneringen", en: "The European squad registration request now only goes to clubs still in the competition" },
       { da: "Færre træningsskader: hverdagenes træningsskader trækkes nu som i originalen kun blandt spillere og stab i spillets hukommelse – før fik de engelske ligaklubber 2,4 gange for mange.", en: "Fewer training injuries: weekday training injuries are now drawn only among the players and staff held in memory, as in the original – English league clubs previously got 2.4 times too many." },
       { da: "⚠ Kræver et nyt spil: Klubløse ved spilstart: de opdigtede klubløse får nationalitet som i originalen (en tilfældig person i hukommelsen) – færre engelske klubløse", en: "⚠ Requires a new game: Free agents at game start: generated free agents now take their nationality as in the original (a random person in memory) – fewer English free agents" },
