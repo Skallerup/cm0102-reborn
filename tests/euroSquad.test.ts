@@ -45,4 +45,17 @@ describe('European Squad', () => {
     expect(rep.players.some((l) => l.id === beckham.id && l.minutes > 0)).toBe(false);
     expect(f.result).toBeTruthy();
   }, 600_000);
+
+  it('en ikke-kvalificeret klub får ingen anmodning (og en hængende ryddes)', () => {
+    const club = w.clubs.find((c) => c[1] === 'Crewe Alexandra' || c[1] === 'Wigan Athletic')![0];
+    createGame(w, { managerName: 'T', managerNation: eng, clubId: club, activeNations: [eng], lang: 'en', masking: true, seed: 9, mode: 'authentic' });
+    RES_SKIP.on = true;
+    const g = gs();
+    expect(euroComp(g.userClub)).toBeUndefined();
+    g.clubs[g.userClub].euroDue = g.season;
+    expect(euroDue(g.userClub)).toBe(false);
+    const run = (stop: () => boolean) => { for (let i = 0; i < 400 && !stop(); i++) { const r = continueGame(); if (r.match !== undefined) quickPlayUserMatch(); } };
+    run(() => g.date >= '2002-02-02');
+    expect(g.news.some((x) => x.key === 'eur.request')).toBe(false);
+  }, 600_000);
 });

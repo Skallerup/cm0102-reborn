@@ -8,17 +8,18 @@ import { addNews, gs, squad } from './state';
 import { forEachHuman } from './humans';
 import { naturalRole } from './attributes';
 import type { Competition } from './types';
+import { cmClubEuroComp } from './cmFitnessGame';
 
 export const EURO_MAX = 25;
 const WINDOWS: Record<string, 'first' | 'next'> = { '08-31': 'first', '02-01': 'next' };
 
-/** Klubbens europæiske turnering i år (den første, der ikke er slut) */
+/** Klubbens europæiske turnering lige nu: kun en turnering, klubben stadig er med i (ikke kvalificeret eller slået ud → ingen anmodning) */
 export function euroComp(cid: number): Competition | undefined {
-  return Object.values(gs().comps).find((c) => c.type === 'continental' && !c.finished && c.clubs.includes(cid));
+  return cmClubEuroComp(gs(), cid) ?? undefined;
 }
 
 /** Venter klubben på at tilmelde sin europæiske trup? */
-export const euroDue = (cid: number) => !!cid && gs().clubs[cid]?.euroDue === gs().season;
+export const euroDue = (cid: number) => !!cid && gs().clubs[cid]?.euroDue === gs().season && !!euroComp(cid);
 
 /** De tilmeldte spillere i år – null, hvis klubben ikke har tilmeldt nogen (så kan alle spille) */
 export function euroRegistered(cid: number): Set<number> | null {
@@ -46,6 +47,7 @@ export function euroSquadDaily() {
       c.euroDue = g.season;
       addNews({ cat: 'general', key: 'eur.request', params: { club: c.short, comp: comp.name, n: EURO_MAX, phase } });
     }
+    if (c.euroDue === g.season && !comp) { c.euroDue = undefined; return; } // ikke (længere) med i turneringen: ingen hængende anmodning
     if (c.euroDue === g.season && (g.manager.holiday || Object.values(g.fixtures).some((f) => f.date === g.date && g.comps[f.comp]?.type === 'continental' && (f.home === c.id || f.away === c.id)))) submitEuroSquad(c.id);
   });
 }
