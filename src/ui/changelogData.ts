@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.41.0',
+    date: '2026-11-29',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Editor: \"Gemt\"-banneren forsvinder ikke for tidligt efter flere gemninger i træk", en: "Editor: the \"Saved\" banner no longer disappears early after several saves in a row" },
+    ],
+  },
+  {
     version: '0.40.0',
     date: '2026-11-28',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
