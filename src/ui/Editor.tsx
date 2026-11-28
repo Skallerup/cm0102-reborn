@@ -1,6 +1,6 @@
 // Database-editoren (startmenuen): ret spillere og klubber i den originale eller den moderne database, opret nye
 // spillere og start et nyt spil med "Min database". Ændringerne gemmes som en diff (game/dbEdit.ts).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ATTRS, GROUPS, A } from '../game/attributes';
 import type { CMRatings, CMWorld } from '../game/data/cm0102';
 import { changeCount, emptyDb, NEW_ID0, POS_KEYS, SIDE_KEYS, type ClubEdit, type CustomDb, type DbBase, type DbVer, DB_VERS, type NewPlayer, type PlayerEdit } from '../game/dbEdit';
@@ -99,6 +99,7 @@ function DbEditor({ db: initial, onClose, onPlay }: { db: CustomDb; onClose: () 
   const [clubFilter, setClubFilter] = useState(0);
   const [sel, setSel] = useState<Sel>(null);
   const [msg, setMsg] = useState('');
+  const msgTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [otherVer, setOtherVer] = useState<string[]>([]);
   useEffect(() => { void baseWorld(db).then((x) => setW(x as WorldData & Partial<CMWorld>)); }, [db.base, db.ver]);
 
@@ -114,7 +115,7 @@ function DbEditor({ db: initial, onClose, onPlay }: { db: CustomDb; onClose: () 
   const persist = async (next: CustomDb, note?: string) => {
     setDb(next);
     await saveDb(next);
-    if (note) { setMsg(note); setTimeout(() => setMsg(''), 2500); }
+    if (note) { setMsg(note); clearTimeout(msgTimer.current); msgTimer.current = setTimeout(() => setMsg(''), 2500); }
   };
 
   // ingen fundet: findes navnet i en anden udgave af den originale database? (public/data/popular-versions.json)
