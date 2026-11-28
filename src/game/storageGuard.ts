@@ -48,13 +48,13 @@ export async function handleStorageFull(e: unknown, manual: boolean, rescue?: Sa
       const { reportError } = await import('../online/errors');
       const { saveStoreDiagText, usingSmallChunks } = await import('./saveStore');
       const msg = isQuotaError(e) ? (e instanceof Error ? e : new Error(String(e)))
-        : new Error(`SaveFailed: ${describeStorageError(e)} | ${await storageDiag({ small: usingSmallChunks() })} ${await saveStoreDiagText()}`);
+        : new Error(`${isBlobWriteError(e) ? 'SaveIOError' : 'SaveFailed'}: ${describeStorageError(e)} | ${await storageDiag({ small: usingSmallChunks() })} ${await saveStoreDiagText()}`);
       reportError(msg);
     } catch { /* ignorér */ }
   }
   const show = !warned || manual;
   warned = true;
-  await notifyRescue(t('storage.full'), show, rescue);
+  await notifyRescue(t(isQuotaError(e) ? 'storage.full' : 'storage.ioError'), show, rescue);
 }
 
 /** Nødgem + beskeden: skygemmet startes (også når beskeden ikke vises igen); vises beskeden, tilbydes Eksport (et klik = brugerhandling, så
@@ -94,7 +94,8 @@ export async function guardWrite<T>(fn: (store?: UseStore) => Promise<T>, manual
   let first: unknown;
   try { const r = await fn(); storageWorks(); return r; }
   catch (e) {
-    if (isStorageProblem(e)) { await handleStorageFull(e, manual, rescue); throw new StorageFullError(e); }
+    // fuld disk: et nyt forsøg hjælper ikke; en IO-fejl (Chrome lukker forbindelsen) prøves igen på en ny forbindelse
+    if (isQuotaError(e)) { await handleStorageFull(e, manual, rescue); throw new StorageFullError(e); }
     first = e;
   }
   await new Promise((r) => setTimeout(r, retry.delayMs));

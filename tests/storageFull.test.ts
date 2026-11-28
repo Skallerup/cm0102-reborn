@@ -85,20 +85,24 @@ describe('Chrome kan ikke skrive blob-filen (Windows 24/11: DataError Failed to 
     expect(isStorageProblem(quota())).toBe(true);
     expect(isStorageProblem(Object.assign(new Error('The I/O read operation failed.'), { name: 'NotReadableError' }))).toBe(false);
     expect(isStorageProblem(null)).toBe(false);
+    // Windows Chrome 152 (28/11)
+    const io = Object.assign(new Error('Connection is closing because of: IO error: /x/y.ldb: Unable to create writable file'), { name: 'UnknownError' });
+    expect(isBlobWriteError(io)).toBe(true);
+    expect(isQuotaError(io)).toBe(false);
     expect(isStorageProblem(new Error('db closed'))).toBe(false);
   });
-  it('StorageFullError uden genforsøg; én melding (SaveFailed med diagnose) og én besked pr. session; skyen hver gang, Eksport ved klik', async () => {
+  it('IO-fejl: ét genforsøg, så StorageFullError; én melding (SaveIOError med diagnose) og én besked pr. session; skyen hver gang, Eksport ved klik', async () => {
     const cloud = vi.fn(() => true), download = vi.fn();
     let n = 0;
     for (let i = 0; i < 3; i++) await expect(guardWrite(async () => { n++; throw phaseErr(); }, false, { cloud, download })).rejects.toBeInstanceOf(StorageFullError);
-    expect(n).toBe(3);
+    expect(n).toBe(6);
     expect(cloud).toHaveBeenCalledTimes(3);
     expect(confirm).toHaveBeenCalledTimes(1);
-    expect(String((confirm.mock.calls[0] as unknown[])[0])).toMatch(/Cannot save/);
+    expect(String((confirm.mock.calls[0] as unknown[])[0])).toMatch(/could not write to its storage/);
     expect(String((confirm.mock.calls[0] as unknown[])[0])).toMatch(/cloud save/);
     expect(download).toHaveBeenCalledTimes(1);
     expect(reportError).toHaveBeenCalledTimes(1);
-    expect(String(vi.mocked(reportError).mock.calls[0][0])).toMatch(/SaveFailed: SavePhaseError .*Failed to write blobs.* \| .*small=true.* saves=1/);
+    expect(String(vi.mocked(reportError).mock.calls[0][0])).toMatch(/SaveIOError: SavePhaseError .*Failed to write blobs.* \| .*small=true.* saves=1/);
     // manuelt gem viser beskeden igen; ikke logget ind = ingen sky-linje; Luk = ingen download
     confirm.mockResolvedValueOnce(false);
     await expect(guardWrite(async () => { throw blobErr(); }, true, { cloud: () => false, download })).rejects.toBeInstanceOf(StorageFullError);
@@ -106,6 +110,12 @@ describe('Chrome kan ikke skrive blob-filen (Windows 24/11: DataError Failed to 
     expect(String((confirm.mock.calls[1] as unknown[])[0])).not.toMatch(/cloud save/);
     expect(download).toHaveBeenCalledTimes(1);
     expect(reportError).toHaveBeenCalledTimes(1);
+  });
+  it('et genforsøg efter en IO-fejl lykkes uden besked eller melding', async () => {
+    let n = 0;
+    expect(await guardWrite(async () => { if (n++ === 0) throw blobErr(); return 'ok'; })).toBe('ok');
+    expect(confirm).not.toHaveBeenCalled();
+    expect(reportError).not.toHaveBeenCalled();
   });
   it('anden gemmefejl med nødgem: Eksport tilbydes også', async () => {
     const download = vi.fn();

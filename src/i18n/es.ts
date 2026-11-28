@@ -5065,7 +5065,7 @@ Object.assign(es, {
   'news.cmNotPromoted.body': "El ascenso de {club} a la {comp} ha sido cancelado porque su estadio no cumple la capacidad exigida.",
   'storage.saveFailed': "No se puede guardar la partida en este dispositivo (el navegador se niega a almacenarla – el modo privado, un navegador integrado o datos del sitio borrados pueden causarlo). Abre el juego en una ventana normal del navegador o usa Exportar para conservar una copia.",
   'storage.full': "No se puede guardar: el navegador no pudo escribir la partida en el disco (el disco está lleno, o el almacenamiento del navegador está bloqueado o dañado, p. ej. por un antivirus). El juego sigue en marcha y no se pierde nada mientras siga abierto. Exporta ahora la partida como archivo para conservarla, libera espacio en el disco (o borra partidas antiguas) y vuelve a guardar.",
-  'storage.cloudRescue': "Has iniciado sesión, así que la partida también se guarda en tu cuenta (guardado en la nube).",
+  'storage.ioError': "No se puede guardar: el navegador no pudo escribir en su almacenamiento. Comprueba que haya espacio libre en disco, cierra otras pestañas del juego e inténtalo de nuevo. El juego sigue en marcha y no se pierde nada mientras esté abierto – exporta ahora el archivo de guardado para conservarlo.", 'storage.cloudRescue': "Has iniciado sesión, así que la partida también se guarda en tu cuenta (guardado en la nube).",
   'storage.exportBtn': "Exportar partida",
   'storage.quitUnsaved': "No se pudo guardar la partida. ¿Salir de todos modos? Se perderá el progreso desde el último guardado: elige Cancelar y exporta primero la partida.",
   'sb.msg': "CM Reborn es gratis y seguirá siéndolo. Las donaciones pagan los servidores y el desarrollo futuro.",

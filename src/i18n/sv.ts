@@ -8491,7 +8491,7 @@ Object.assign(sv, {
   'news.cmNotPromoted.body': "Uppflyttningen av {club} till {comp} har ställts in eftersom deras arena inte har den kapacitet som krävs.",
   'storage.saveFailed': "Spelet kan inte sparas på den här enheten (webbläsaren vägrar lagra det – privat läge, en inbyggd webbläsare eller rensad webbplatsdata kan orsaka detta). Öppna spelet i ett vanligt webbläsarfönster eller använd Export för att spara en kopia.",
   'storage.full': "Kan inte spara: webbläsaren kunde inte skriva det sparade spelet till disken (disken är full, eller webbläsarens lagring är blockerad eller skadad – t.ex. av ett antivirusprogram). Spelet fortsätter, och inget går förlorat så länge det är öppet. Exportera sparfilen nu för att behålla den, frigör sedan diskutrymme (eller ta bort gamla sparade spel) och spara igen.",
-  'storage.cloudRescue': "Du är inloggad, så spelet sparas också på ditt konto (molnsparning).",
+  'storage.ioError': "Kan inte spara: webbläsaren kunde inte skriva till lagringen. Kontrollera att det finns ledigt diskutrymme, stäng andra flikar med spelet och försök igen. Spelet fortsätter och inget går förlorat så länge det är öppet – exportera sparfilen nu för att behålla den.", 'storage.cloudRescue': "Du är inloggad, så spelet sparas också på ditt konto (molnsparning).",
   'storage.exportBtn': "Exportera sparfil",
   'storage.quitUnsaved': "Spelet kunde inte sparas. Avsluta ändå? Framstegen sedan senaste sparningen går förlorade – välj Avbryt och exportera sparfilen först.",
   'sb.msg': "CM Reborn är gratis och förblir det. Donationer betalar servrar och vidareutveckling.",

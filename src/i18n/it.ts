@@ -5065,7 +5065,7 @@ Object.assign(it, {
   'news.cmNotPromoted.body': "La promozione del {club} in {comp} è stata annullata perché il loro stadio non ha la capienza richiesta.",
   'storage.saveFailed': "Impossibile salvare la partita su questo dispositivo (il browser si rifiuta di memorizzarla – la modalità privata, un browser integrato o i dati del sito cancellati possono esserne la causa). Apri il gioco in una normale finestra del browser oppure usa Esporta per conservarne una copia.",
   'storage.full': "Impossibile salvare: il browser non è riuscito a scrivere il salvataggio sul disco (il disco è pieno, oppure lo spazio di archiviazione del browser è bloccato o danneggiato, ad es. da un antivirus). Il gioco continua e non si perde nulla finché resta aperto. Esporta ora il salvataggio come file per conservarlo, poi libera spazio sul disco (o elimina vecchi salvataggi) e salva di nuovo.",
-  'storage.cloudRescue': "Hai effettuato l'accesso, quindi la partita viene salvata anche nel tuo account (salvataggio cloud).",
+  'storage.ioError': "Impossibile salvare: il browser non è riuscito a scrivere nel proprio archivio. Controlla lo spazio libero su disco, chiudi le altre schede del gioco e riprova. Il gioco continua e non si perde nulla finché resta aperto – esporta ora il file di salvataggio per conservarlo.", 'storage.cloudRescue': "Hai effettuato l'accesso, quindi la partita viene salvata anche nel tuo account (salvataggio cloud).",
   'storage.exportBtn': "Esporta salvataggio",
   'storage.quitUnsaved': "Non è stato possibile salvare la partita. Uscire comunque? I progressi dall'ultimo salvataggio andranno persi: scegli Annulla ed esporta prima il salvataggio.",
   'sb.msg': "CM Reborn è gratuito e lo resterà. Le donazioni pagano i server e lo sviluppo futuro.",
