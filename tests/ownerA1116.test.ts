@@ -49,7 +49,9 @@ describe('ejerens fund 16/11 – afsnit A (3.9.60, ægte tilstand, Vejle)', { ti
   });
 
   it('A3b: Set Role At Club – den valgte rolle (ikke den gamle klubs status) styrer kravet, "no interest" og spillerens status ved underskrift', () => {
-    const p = byLast('Tsigalko');
+    // (28/11) ikke længere Tsigalko: Dinamo Minsk har nu databasens manager Kondrat'ev (ikke en kopi uden ikke-spillerpost), hvis bedømmelse
+    // 0x6e86d0 giver ham værdien ~£560K → kravet rammer loftet 250.000 for alle roller. En spiller under loftet:
+    const p = byLast('Dahl', 'Coventry City');
     const o: TransferOffer = { id: g.nextId.offer++, player: p.id, buyer: vejle, seller: p.club, fee: 0, loan: false, status: 'negotiating', created: g.date, respondBy: g.date, cmTalks: { rounds: 0, state: 0 } };
     g.offers.push(o);
     // forvalget er originalens 0x4dd0f0 hos KØBEREN: statussen med højest vilje over 3,15 – ingen (undefined), når ingen status når over

@@ -2504,7 +2504,9 @@ SCOUT_RUMOUR.fn = cmScoutAddRumour;
 function rumourCore(g: GameState, p: Player, buyer: number, rand: (n: number) => number, a3: number, thr: number, will: boolean): { amt: number; will: number } | null {
   // 0x598800(staff, 1, 0, 1, 0) på sin egen hukommelse (kendskabet 0x5b02f0 – cmBudget.ts) før rygtets: den bruger ingen af dettes rand-kald
   const budget = cmStaffBudget(g, p, buyer, 1) ?? 0;
-  const clubs = [...new Set([buyer, p.club, p.loan?.from].filter((c): c is number => !!c && !!g.clubs[c]))];
+  // hukommelsen i samme rækkefølge som cmAskingPrice (sælgeren først): byggerens stab-id'er (+0, cmWageGame next++) afhænger af klubbernes
+  // rækkefølge, og 0x4d1600's bedømmelse 0x6e86d0 bruger managerens id – så rygtets beløb = udbudsprisen 0x4d1600 (som i originalen, én hukommelse)
+  const clubs = [...new Set([p.loan?.from ?? p.club, buyer, p.club].filter((c): c is number => !!c && !!g.clubs[c]))];
   const hold: { S?: SlMem } = {};
   const M = smallWantMem(g, clubs, hold);
   const st = M.W.staffOf(p), bc = M.W.clubOf(buyer), fin = M.W.finOf(buyer);

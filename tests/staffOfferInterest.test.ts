@@ -35,7 +35,9 @@ describe('stabens interesse i Offer Contract (0x4e06e0) – Vejle 1.7.01, ægte 
     expect(a.will).toBeGreaterThan(2.75);
     expect(a.interested).toBe(true);
     expect(cmStaffInterestedIn(g, h, 'assistant')).toBe(true);
-    const t = cmStaffOfferCheck(g, who('Rajko', 'Terzic'), vejle, JOB_CODE.coach)!;
+    // (28/11) ikke længere Rajko Terzic: han var en ledig kopi af en træner i en skjult liga (konverteren) og findes ikke i et Danmark-spil
+    const t = cmStaffOfferCheck(g, who('Humberto', 'Coelho'), vejle, JOB_CODE.coach)!;
+    expect(t.will).toBe(0);
     expect(t.interested).toBe(false);
     // vilje under 2,75, men træner med krav under £3.200 (0x4e0b0a–0x4e0b20). (24/11) Før et navngivet tilfælde (Nogueira) – hans krav afhænger
     // af Vejles mål-omdømme 0x83bf40, der læser formandens Patience np+0x1d (0x83bfd8); den er nu udfyldt som i originalen (sub_535a80, vores
