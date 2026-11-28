@@ -403,11 +403,23 @@ export function boardEnv(g: GameState, todayIso = g.date, startIso?: string, laz
     // (hastighed 28/11) staben efter id: Object.values står allerede sådan (heltalsnøgler stigende, nøgle = id) – sorteringen kun, hvis ikke
     const sv = Object.values(g.staff);
     for (let i = 1; i < sv.length; i++) if (sv[i - 1].id > sv[i].id) { sv.sort((a, b) => a.id - b.id); break; }
-    for (const s of sv) if (s.cmNp && (!s.cmExtra || natM.has(s.id))) { const p = staffPerson(g, s, today); persons.push(p); byId.set(p.id, p); }
+    // (K7 managerskifter 28/11) kun personerne i originalens hukommelse (Staff.cmMem, når spilstarten byggede den – 0x524d70/0x527240): de
+    // øvrige findes ikke i staff-tabellen [0xae23bc], som 0x69ba50's kandidatløkker, 0x69c540 og rygtesøgningen gennemgår. Før var 534 ledige
+    // uden for hukommelsen (Paul Bracewell CA 140, Bryan Robson …) kandidater og slog de ansatte managere (oraklet: 89 ledige ved start).
+    // En klubmanager uden for hukommelsen (udenlandske klubber) bygges stadig som manager af klubben (personOfStaff), men er ingen kandidat.
+    for (const s of sv) if (s.cmNp && (!s.cmExtra || natM.has(s.id)) && !(g.cmStaffMem && s.cmMem === false && !natM.has(s.id))) { const p = staffPerson(g, s, today); persons.push(p); byId.set(p.id, p); }
     for (const h of humanRefs(g)) { const p = humanPerson(g, h); persons.push(p); byId.set(p.id, p); }
     return persons;
   };
-  const personOfStaff = (id: number) => { allPersons(); return byId.get(id) ?? null; };
+  const personOfStaff = (id: number) => {
+    allPersons();
+    const p = byId.get(id);
+    if (p) return p;
+    // klubmanager uden for originalens hukommelse (se allPersons): personen bygges, men kommer ikke i listen
+    const s = g.staff[id];
+    if (s?.cmNp && !s.cmExtra && g.cmStaffMem && s.cmMem === false) { const q = staffPerson(g, s, today); byId.set(id, q); return q; }
+    return null;
+  };
   // (hastighed, 25/11) menneskene i personlistens rækkefølge (de står til sidst) – før en søgning gennem hele staben pr. opslag
   const humans = () => { const ps = allPersons(); let h = HUMANS_OF.get(ps); if (!h) { h = ps.filter((p) => p.human); HUMANS_OF.set(ps, h); } return h; };
   const humanOfClub = (c: number) => humans().find((p) => p.club === c) ?? null;
