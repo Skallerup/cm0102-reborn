@@ -2550,7 +2550,7 @@ async function editor() {
     await verSel.selectOption('3.9.68');
     await page.getByRole('row', { name: /Skalidis/ }).first().click({ timeout: T(60000) });
     await page.getByRole('button', { name: await t('ed.save'), exact: true }).first().click();
-    await page.getByTestId('ed-banner').waitFor({ timeout: 5000 });
+    await page.getByTestId('ed-banner').waitFor({ timeout: T(5000) });
     await page.getByRole('button', { name: await t('common.close'), exact: true }).first().click();
     await verSel.selectOption('3.9.60');
     await page.getByPlaceholder(await t('ed.searchPlayer')).fill('Tsigalko', { timeout: T(60000) });
@@ -2558,7 +2558,7 @@ async function editor() {
     await page.getByRole('textbox', { name: await t('ed.first') }).fill('Maksim');
     await page.locator('label', { hasText: await t('ed.pa') }).locator('select').selectOption('-2');
     await page.getByRole('button', { name: await t('ed.save'), exact: true }).first().click();
-    await page.getByText(await t('ed.saved'), { exact: true }).waitFor();
+    await page.getByText(await t('ed.saved'), { exact: true }).waitFor({ timeout: T(30000) });
   });
   await step('nyt spil med databasen', async () => {
     await page.getByRole('button', { name: await t('ed.play'), exact: true }).first().click();
