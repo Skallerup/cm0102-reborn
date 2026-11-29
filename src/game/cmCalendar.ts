@@ -529,6 +529,41 @@ export function cmPlaceFixture(g: GameState, f: Fixture): void {
   if (g.comps[f.comp]?.meta?.cmEuro) cmEuroClubMoves(g, f);
 }
 
+/** add_fixture 0x5aa680(F, 1) for landskampen F (0x5cbdf0's venskabskamp, 0x7e6720's U21-kopi – cmIntl.ts addFixture): 0x5ad780 (flag 0; dagene −1,
+ *  0, +1) → 0x5adba0's gren for et landshold som F's hjemmehold (0x53b900(F +0x1c) ≠ 0, 0x5ae17b–0x5ae24b): ikke en slutrundeturnering
+ *  (0x76d940(F +0x14)), klubkampene O i landenes lister (regionerne ≥ 2), hvis hjemme- eller udeholds land (+0x53) er F's hjemme- eller udeland, et af
+ *  O's hold har omdømme +0x80 > 5000, O's type +0x3a < 5 og turneringens vt+0x60(O, F) → O i listen med sin type (spillet → 0x16). Koden (ligaens 2,
+ *  pokalens 4) er mindre end landskampens 9/10 → landskampen bliver, og O flyttes (0x5abc30 + 0x5ab510 + add_fixture(O, 0) + nyheden 0x5aac70).
+ *  `today` = FIXTURE_MANAGER's dato (forkørslens dag). IKKE porteret: landskampens stadion (+0x18, samme stadion samme dag → 0x14). */
+export function cmIntlFixtureAdded(g: GameState, fx: CmIntlFx, today?: string): void {
+  if (!cmClashOn(g) || g.cmClashNt !== 1 || cmIntlFinalsComp(fx.comp)) return;
+  const run = () => {
+    const list: Fixture[] = [];
+    for (const k of [-1, 0, 1]) {
+      const D = addDays(fx.d, k);
+      const os = fixturesOn(D).map((id) => g.fixtures[id]).filter((o): o is Fixture => !!o)
+        .sort((a, b) => regionRank(g, a) - regionRank(g, b) || (a.slot ?? 1) - (b.slot ?? 1) || a.id - b.id);
+      for (const o of os) {
+        const nh = g.clubs[o.home]?.nation, na = g.clubs[o.away]?.nation;
+        if (!(nh === fx.h || na === fx.h || nh === fx.a || na === fx.a)) continue;
+        if (!(clubRep80(g, o.home) > 5000 || clubRep80(g, o.away) > 5000)) continue;
+        if (fixtureType(g, o) >= 5 || !vt60(g, o) || o.result) continue;
+        if (!list.includes(o)) list.push(o);
+      }
+    }
+    if (!list.length) return;
+    clashGuard = 1;
+    const at = list.map((o) => o.date);
+    for (const [i, o] of list.entries()) {
+      if (!g.fixtures[o.id] || o.result || o.date !== at[i]) continue;
+      findNewDate(g, o);
+      placeFixture(g, o, false);
+      cmMovedNewsIntl(g, o, fx);
+    }
+  };
+  if (today) cmWithCalToday(today, run); else run();
+}
+
 /** nation +0x11c: landet er indlæst (Select League(s) = g.activeNations) */
 const nationLoaded = (g: GameState, n: number | undefined) => n !== undefined && n >= 0 && (g.activeNations?.length ? g.activeNations.includes(n) : true);
 
@@ -623,6 +658,18 @@ export function cmTvNews(g: GameState, f: Fixture, d0: string, t0: number, t1: n
 export function cmMovedNews(g: GameState, f: Fixture, clash: Fixture): void {
   const E = fixParams(g, clash);
   const params = { ...fixParams(g, f), d1: f.date, home2: E.home, away2: E.away, c2: E.fc, d2: clash.date, hid: f.home, aid: f.away, cid: f.comp };
+  for (const c of [f.home, f.away]) asOwner(c, () => {
+    const q = gs().news.find((n) => n.key === 'cmcal.moved' && n.date === g.date && n.params.hid === f.home && n.params.aid === f.away && n.params.cid === f.comp);
+    if (q) q.params.d1 = f.date;
+    else addNews({ cat: 'match', key: 'cmcal.moved', params: { ...params }, link: { kind: 'fixture', id: f.id } });
+  });
+}
+
+/** 0x5aac70 med en landskamp som sammenstødet (cmIntlFixtureAdded): landsholdenes navne og turneringen (NAT_COMP_SHORT i cmNatTeams.ts) */
+function cmMovedNewsIntl(g: GameState, f: Fixture, fx: CmIntlFx): void {
+  const nm = (n: number) => g.nations[n]?.name ?? '';
+  const c2 = fx.comp === 396 ? "Euro Ch'ship Quals" : 'Friendly';
+  const params = { ...fixParams(g, f), d1: f.date, home2: nm(fx.h), away2: nm(fx.a), c2, d2: fx.d, hid: f.home, aid: f.away, cid: f.comp };
   for (const c of [f.home, f.away]) asOwner(c, () => {
     const q = gs().news.find((n) => n.key === 'cmcal.moved' && n.date === g.date && n.params.hid === f.home && n.params.aid === f.away && n.params.cid === f.comp);
     if (q) q.params.d1 = f.date;

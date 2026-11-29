@@ -1327,6 +1327,9 @@ export interface GameState {
   /** (22/11) spillet er startet med originalens sammenstødsregel (cmCalendar.ts cmClashOn: find_fixture_clashes 0x5ad780/0x5adba0, add_fixture
    *  0x5aa680's grene, 0x5ab510's vinduer pr. kamptype, 0x5ae380, landsholdenes udtagelser 0x7771c0/0x776fc0) – nye spil (newgame.ts) */
   cmClash?: 1;
+  /** (29/11) add_fixture 0x5aa680 for en landskamp (venskabskamp/U21, 0x5cbdf0/0x7e6720) flytter klubkampene for landenes klubber med omdømme > 5000
+   *  dagen før/samme dag/dagen efter (0x5adba0's landsholdsgren 0x5ae17b – cmCalendar.ts cmIntlFixtureAdded) – nye spil (newgame.ts) */
+  cmClashNt?: 1;
   /** NationalTeams +0x20 (0x7771c0): pr. klub [dato, antal udtagne spillere] for landskampene (cmCalendar.ts cmCallupRecord – 0x776fc0) */
   cmCallup?: Record<number, [string, number][]>;
   /** (20/11, "Altid som originalen", MODERN_PARITY §0 C+D) spillet er startet med originalens kampregler: turneringernes udskiftninger/bænk

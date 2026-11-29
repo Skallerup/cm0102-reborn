@@ -20,7 +20,7 @@
 // 'B' International (0x7e6720's B-gren: lige år før 20/6 – ikke bygget, U21-kampen spilles i stedet). U21-holdenes fyldspillere: originalens 0x90dc66 (cmVirtual.ts) i playNation.
 import type { GameState } from './types';
 import { cmIntlOn } from './cmPlayerData';
-import { calIntl, cmCallupDaily, cmCallupRecord, cmDate, type CmIntlFx } from './cmCalendar';
+import { calIntl, cmCallupDaily, cmCallupRecord, cmDate, cmIntlFixtureAdded, type CmIntlFx } from './cmCalendar';
 import { addDays } from './dates';
 import { rng } from './rng';
 import { msvcQsort } from './engine/grid/subs';
@@ -178,6 +178,9 @@ function arrange(g: GameState, d: string, entries: { cont: number }[]): void {
 function addFixture(g: GameState, f: CmIntlFix): void {
   const s = cmState(g);
   s.fix.push(f);
+  // 0x5aa680 → 0x5ad780/0x5adba0: landenes klubkampe dagen før/samme dag/dagen efter flyttes (forkørslens dag = s.last)
+  const today = inPrerun ? s.last : undefined;
+  cmIntlFixtureAdded(g, { d: f.d, h: f.h, a: f.a, type: 9, comp: 72 }, today);
   // add_fixture 0x5aa680 → 0x76bab0: truppen kaldes ind, når kampen ligger højst 14 dage frem (venskabskampene lægges 12 uger før – så sker det 14 dage før i callUps)
   const sel = () => { if (!inPrerun) selectForFixture(g, selFix(f), (n) => oppsOf(g, n, f.d)); };
   if (teamRep(g, f.h) < 2500 || teamRep(g, f.a) < 2500) { sel(); return; }
@@ -189,6 +192,7 @@ function addFixture(g: GameState, f: CmIntlFix): void {
   }
   const u: CmIntlFix = { d: addDays(f.d, -1), h: f.h, a: f.a, u21: 1 };
   s.fix.push(u);
+  cmIntlFixtureAdded(g, { d: u.d, h: u.h, a: u.a, type: 9, comp: 401 }, today);
   if (!inPrerun) selectForFixture(g, selFix(u), (n) => oppsOf(g, n, u.d, true));
   sel();
 }
