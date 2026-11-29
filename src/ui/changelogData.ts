@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Lidt hurtigere Continue i lange spil: kontraktmanagerens kandidattjek regnes direkte (samme resultat)", en: "Slightly faster Continue in long saves: the contract manager's candidate check runs natively (same result)" },
       { da: "Continue er hurtigere i lange spil (regens i slutningen af sæsonen)", en: "Continue is faster in long games (end-of-season regens)" },
       { da: "Tests gjort robuste mod den nye rand(n) (ingen ændring i spillet)", en: "Tests made robust against the new rand(n) (no game change)" },
       { da: "Tilfældige tal uden for kampen (træning, skader, ønskelister, kontrakter, pensioner, udvikling, lodtrækninger m.m.) følger nu originalens rand-regning, hvor små værdier af store intervaller er sjældnere", en: "Random numbers outside matches (training, injuries, shortlists, contracts, retirements, development, draws etc.) now follow the original's rand calculation, where small values of large ranges are rarer" },

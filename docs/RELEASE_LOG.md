@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-29 – Skudt live (v0.41.0): Hastighed: 0x84b6f0 + blade 867d30/456740/4a7f20/544670 i TS (fast_84b6f0.ts), bit for bit (gem-hash 9825470e…, fingeraftryk 6a383b96…), 4525→4412 ms/dag
 - 2026-11-29 – Skudt live (v0.41.0): 2026-11-29 – Hastighed: regenløkken (season.ts spawnDueRegens) genbygger ikke scanOf for hver regen (cmWageGame.ts withRegenScan); S3-gem 23/6-2003 10,1 -> 6,4 s, gem-hash og 2001-fingeraftryk 6a383b96508d8cee bit for bit
 - 2026-11-29 – Skudt live (v0.41.0): tests: K8 Stuart Edwards og stabsfyring uden afhængighed af ét tilfældigt forløb
 - 2026-11-29 – Skudt live (v0.41.0): rand90cfc0 i cmRand/makeRand/ligaskema/cmIntl/cmEurope: fp 2001 → 48a6e0da31fed711; K7 S1 væk 30+ 118→126 (orakel 143)
