@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-29 – Skudt live (v0.41.0): PlayerScreen TalkPanel: knapper uden for AUTHENTIC_TALKS skjules ved origLogic()
 - 2026-11-29 – Skudt live (v0.41.0): Nedbrud ed050059 (TalkPanel res.key undefined ved 'authentic'/'error' → talkResult.ts) + 7e3f76fe (samtidige worker-run → serialRuns i dayRunner/dayWorker)
 - 2026-11-29 – Skudt live (v0.41.0): 0x4cda70: lønhukommelsen (cmWageGame playerRec) skriver staff +0x10 fødselsdato, +0x5b Professionalism, rec +0x34/+0x3c – før t≈2000 → udløb i år+1, løn ×1,1; u24 klubløse 14/7→8/9 udløb 2002 47–49 → 0, u24x neg st5 8/9 54/44/55 → 15/17/21 (O 11); fp 2001 6a383b96 → 5cf1d433
 - 2026-11-29 – Skudt live (v0.41.0): Hastighed: 0x84b6f0 + blade 867d30/456740/4a7f20/544670 i TS (fast_84b6f0.ts), bit for bit (gem-hash 9825470e…, fingeraftryk 6a383b96…), 4525→4412 ms/dag
