@@ -671,10 +671,13 @@ export function TalkPanel({ pid }: { pid: number }) {
           <span>{t('talk.discipline')}</span><span className={reason ? 'bad' : 'muted'}>{reason ?? t('talk.noReason')}</span>
         </div>
         <div className="row">
-          <button disabled={cooldown > 0} onClick={() => doTalk('praise')}>👏 {t('talk.praise')}</button>
-          <button disabled={cooldown > 0} onClick={() => doTalk('encourage')}>🤝 {t('talk.encourage')}</button>
-          {ageOn(p.dob, g.date) <= 23 && <button disabled={cooldown > 0} onClick={() => doTalk('future')} title={t('talk.futureHint')}>🌱 {t('talk.future')}</button>}
-          <button disabled={cooldown > 0} onClick={() => doTalk('criticise')}>☝️ {t('talk.criticise')}</button>
+          {/* ægte CM 01/02: kun Discipline Player (advarsel/bøde/drop) – ros/opmuntring/kritik findes ikke */}
+          {!origLogic() && <>
+            <button disabled={cooldown > 0} onClick={() => doTalk('praise')}>👏 {t('talk.praise')}</button>
+            <button disabled={cooldown > 0} onClick={() => doTalk('encourage')}>🤝 {t('talk.encourage')}</button>
+            {ageOn(p.dob, g.date) <= 23 && <button disabled={cooldown > 0} onClick={() => doTalk('future')} title={t('talk.futureHint')}>🌱 {t('talk.future')}</button>}
+            <button disabled={cooldown > 0} onClick={() => doTalk('criticise')}>☝️ {t('talk.criticise')}</button>
+          </>}
           <button className="danger" disabled={cooldown > 0} onClick={() => doTalk('fine')}>{t('talk.fine', { fee: money(wage) })}</button>
           <button className="danger" disabled={cooldown > 0} onClick={() => doTalk('fineHeavy')}>{t('talk.fineHeavy', { fee: money(wage * 2) })}</button>
           <button className="danger" disabled={cooldown > 0} onClick={() => doTalk('drop')}>{t('talk.drop')}</button>
