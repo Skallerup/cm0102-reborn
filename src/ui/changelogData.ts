@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Rettet: en spillersamtale (ros/kritik på spillersiden) kunne vælte skærmen, og to Continue-kørsler oven i hinanden kunne give 'Intet spil indlæst'", en: "Fixed: a player talk (praise/criticise on the player page) could crash the screen, and two overlapping Continue runs could give 'No game loaded'" },
       { da: "Computerklubbernes kontrakttilbud regner nu spillerens alder som originalen: unge klubløse og andre nye kontrakter får igen 3–4 års længde i stedet for ét år (og ingen ekstra 10 % i løn).", en: "AI clubs' contract offers now work out the player's age like the original: young free agents and other new contracts again get 3–4 year deals instead of one year (and no extra 10% wage)." },
       { da: "Lidt hurtigere Continue i lange spil: kontraktmanagerens kandidattjek regnes direkte (samme resultat)", en: "Slightly faster Continue in long saves: the contract manager's candidate check runs natively (same result)" },
       { da: "Continue er hurtigere i lange spil (regens i slutningen af sæsonen)", en: "Continue is faster in long games (end-of-season regens)" },
