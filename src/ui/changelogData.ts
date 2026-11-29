@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.42.0',
+    date: '2026-11-30',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Computerholdene vælger nu blandt hele truppen inkl. reserverne som i originalen – unge spillere kommer oftere på bænken og ind fra bænken.", en: "⚠ Requires a new game: AI teams now pick from their whole squad including reserves, as in the original – young players make the bench and come on more often." },
+    ],
+  },
+  {
     version: '0.41.0',
     date: '2026-11-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): gridMatch: p.reserves-filteret i computerens udtagelse fjernet bag g.cmPickRes (nye spil); kandidater 23 → ~40 (oraklet ~45); 18–20 på bænken 234 → 309–329 (oraklet 312); 2001-fingeraftryk dff376ee7eeaa76e → c192777a9e0950bd
 - 2026-11-29 – Skudt live (v0.41.0): rules.ts fixtureSubRule: venskabskampe 9/9 (0x5c5f40 @0x5c6266–0x5c6272), liga/pokal 5/3; nye spil; fund: for få 18–20 på bænken (pick_team bænkvalg 0x6e2000/0x6e2f20); 2001-fingeraftryk 8b140d242331c437 → 383828f1499fcd83 (før c11a3d3e)
 - 2026-11-29 – Skudt live (v0.41.0): cmNtCallupClash: 0x7777e0/0x7775c0/0x5abb10 (> 2 udtagne D−1..D+1, ny dato 0x5ab510); callUps registrerer kun venskabskampen (0x76b4c3/0x7771c0); bag g.cmClashNt; First 108→116/119 ens datoer til 30/9; 2001-fingeraftryk → e2683111d90bc3c1 (målt før rebase)
 - 2026-11-29 – Skudt live (v0.41.0): cmCalendar cmIntlFixtureAdded: landsholdsgren 0x5ae17b (0x5cbdf0 → 0x5c5f40 → add_fixture 0x5aa680), omdømme > 5000, type < 5, bag g.cmClashNt (nye spil); First 1/9: 9 flyttet (oraklet 11); rest 0x7777e0 mangler; 2001-fingeraftryk 30eda9c4f147b40c → 8b140d242331c437
