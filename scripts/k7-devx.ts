@@ -20,7 +20,7 @@ const ONLY_ORACLE = !!process.env.ONLY_ORACLE;
 const CLUB = 'Arsenal';
 /** pr. spiller: nøgle, alder, CA, PA, klub, klubbens land, division, (vores) regen/ny, kampe i sæsonen, trænere i klubben */
 export interface DRow { key: string; age: number; ca: number; pa: number; club: string; nat: string; div: string; nw?: boolean; rg?: boolean; apps?: number; coaches?: number; fac?: number;
-  /** PlayerStats kat. 6 og 1: [kampe, karaktersum] (udviklingens s1/s2 og s4/s3 – 0x7c1e30) */ st6?: [number, number]; st1?: [number, number];
+  /** PlayerStats kat. 6 og 1: [kampe, karaktersum] (udviklingens s1/s2 og s4/s3 – 0x7c1e30) */ st6?: number[]; st1?: number[];
   /** kampe i kat. 2 (liga), 3 (pokal), 4 (Europa) */ c234?: [number, number, number];
   /** trætheden (konditionspostens +0xc, 0x62c3d0) */ fat?: number;
   /** skadet nu (+0xe ≠ −1), Fitness (+8), kampkondition (+0xa), trupstatus (kontrakt +0x4f >> 4) */ inj?: number; injD?: number; w28?: number; w2a?: number; ity?: number; fit?: number; mc?: number; ss?: number;
@@ -36,10 +36,10 @@ function oracleRows(m: SparseMem): { date: string; rows: DRow[] } {
   const injBase = m.u32(0xb63d28) ? m.u32(m.u32(0xb63d28)) : 0;
   const rows: DRow[] = [];
   const PS = m.u32(0xb74350), nP = m.s32(0xae236c), sidx = m.u32(PS + 0x30), srec = m.u32(PS + 4);
-  const stOf = (pid: number, c: number): [number, number] | undefined => {
+  const stOf = (pid: number, c: number): number[] | undefined => {
     if (pid < 0 || pid >= nP) return undefined;
     const ix = m.s32(sidx + 39 * pid + 4 * (c - 1)); if (ix < 0) return undefined;
-    const r = srec + 32 * ix; return [m.u8(r), m.s16(r + 0xe)];
+    const r = srec + 32 * ix; return [m.u8(r), m.s16(r + 0xe), m.u8(r + 1)];
   };
   for (let id = 0; id < n; id++) {
     const st = S + 0x6e * id, pr = m.u32(st + 0x61);
@@ -74,7 +74,7 @@ function ourRows(date: string): DRow[] {
     const c = g.clubs[p.club];
         rows.push({ key: `${p.first} ${p.last}|${p.dob}`, age: yrs(date, p.dob), ca: p.ca, pa: p.pa, club: c?.name ?? '', nat: c ? g.nations[c.nation]?.name ?? '' : '', div: p.club ? divOf(p.club) : '',
       nw: p.id >= top0, rg: !!p.regen, apps: p.stats?.apps, coaches: p.club ? coaches.get(p.club) ?? 0 : undefined, fac: c?.facilities,
-      st6: p.cmStats?.[6] ? [p.cmStats[6][ST.apps], p.cmStats[6][ST.rating]] : undefined, st1: p.cmStats?.[1] ? [p.cmStats[1][ST.apps], p.cmStats[1][ST.rating]] : undefined, c234: [2, 3, 4].map((c) => p.cmStats?.[c]?.[ST.apps] ?? 0) as [number, number, number], fat: p.cmFit?.fat,
+      st6: p.cmStats?.[6] ? [p.cmStats[6][ST.apps], p.cmStats[6][ST.rating], p.cmStats[6][ST.subApps]] : undefined, st1: p.cmStats?.[1] ? [p.cmStats[1][ST.apps], p.cmStats[1][ST.rating], p.cmStats[1][ST.subApps]] : undefined, c234: [2, 3, 4].map((c) => p.cmStats?.[c]?.[ST.apps] ?? 0) as [number, number, number], fat: p.cmFit?.fat,
       inj: p.cmFit ? (p.cmFit.inj ? 1 : 0) : undefined,
       ...(p.cmFit?.inj ? { injD: dayNum(date) - p.cmFit.inj.d, w28: p.cmFit.inj.w28, w2a: p.cmFit.inj.w2a, ity: p.cmFit.inj.t } : {}), fit: p.cmFit?.f, mc: p.cmFit?.mc, ss: p.cmContract?.b4f !== undefined ? (p.cmContract.b4f >> 4) & 0xf : undefined,
       con: p.cmContract ? [p.cmContract.b3d, p.cmContract.b3e, p.cmContract.b3f, p.cmContract.b44, p.cmContract.b45] : undefined, form: p.cmForm });
