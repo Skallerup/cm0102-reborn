@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-29 – Skudt live (v0.41.0): cmWageGame cmMemCall: 0x598370 recalc_wages → recalcWages_598370 (cmMaxWage.ts); grenen 0x4c9b76 (prøvekontrakt type 5 udløber i dag) kastede; admin-fejl 849a53d2/84bb66e6/ea916bcf; test cmTrial
 - 2026-11-29 – Skudt live (v0.41.0): newgame.ts ldJob: job 7 → 6 som load_database 0x528540 (@0x52d33f klubjob +0x3d, @0x52d349 landsholdsjob +0x28); assistent afviger i 0 af 92 engelske klubber (før 9); 2001-fingeraftryk 4f7268ab407fa5be → f1b114e612ec0238
 - 2026-11-29 – Skudt live (v0.41.0): newgame.ts: spillende trænere (job 15) tæller med på trænerpladserne +0x19f ved opfyldning (0x527240); trænerantal afviger i 0 af 92 engelske klubber (før 3); 2001-fingeraftryk 5cf1d4331204f9d3 → 4f7268ab407fa5be
 - 2026-11-29 – Skudt live (v0.41.0): PlayerScreen TalkPanel: knapper uden for AUTHENTIC_TALKS skjules ved origLogic()
