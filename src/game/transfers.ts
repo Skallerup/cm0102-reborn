@@ -26,7 +26,7 @@ import type { Club, Contract, ContractClauses, GameState, Player, Role, Transfer
 import { aiContract, cmAiTerms, cmContractAnswer, cmMoveInterest, cmTalkDemand } from './cmContractGame';
 import { cmBoardWageAllow, cmFundsAfterDeal, cmFundsNow, cmTransferBudget } from './cmBudget';
 import { cmCmOn, cmCmScope } from './cmContractManager';
-import { cmAcceptBid, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, offerTerms } from './cmTransferTalks';
+import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, offerTerms } from './cmTransferTalks';
 import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
 import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmWindowOpen } from './cmOfferCheck';
@@ -2358,6 +2358,12 @@ function cmAiAiDue(cx: SlDueCtx) {
   // process_due_offer 0x8c63a0: de lukkede bud, hvis dag er kommet, fjernes (remove_offer 0x8d0f60)
   if (g.cmTmKept?.length) g.cmTmKept = g.cmTmKept.filter((k) => k.until > g.date);
   for (const o of g.offers.slice()) if (o.cmLoan && o.status === 'pending') cmHumanLoanDue(o, cx);
+  // 0x4ce4e0 afgør ALLE tilbud på spillerens liste (+0x34) på den første beslutningsdag: forfalder menneskets kontrakttilbud, mens en computerklubs
+  // tilbud venter på samme spiller, afgøres de sammen i dag (nedenfor) – før ventede computerens tilbud, så længe menneskets bud var i forhandling
+  for (const h of g.offers) {
+    if (!cmTalksPending(h) || !h.cmTalks!.due || h.cmTalks!.due > g.date) continue;
+    for (const x of g.offers) if (x.cmAi && x.cmK && x.player === h.player && x.status === 'negotiating' && x.respondBy > g.date) x.respondBy = g.date;
+  }
   for (let o of g.offers.slice()) {
     if ((!o.cmAi && !o.cmLoanH) || !cmOpen(o) || o.respondBy > g.date) continue;
     const p = g.players[o.player];
@@ -2455,14 +2461,28 @@ function cmAiAiDue(cx: SlDueCtx) {
     // han ALLE sine åbne kontrakttilbud (listen +0x34) og tager det bedste over 2,75 (0x4ce9xx: t > best, det første ved lighed); de andre
     // afvises – handle_player_rejected_terms 0x8c28c0 (tilstand 0xf). Før afgjorde det første forfaldne tilbud alene, om han skrev under.
     if (o.cmK) {
-      if (g.offers.some((x) => x !== o && x.player === p.id && (x.status === 'pending' || x.status === 'countered' || (x.status === 'negotiating' && !x.cmK)))) { o.respondBy = addDays(g.date, 2); continue; }
+      // 0x8cd150 venter kun på bud i tilstand 0/1/5/6: menneskets accepterede bud står i tilstand 9 (0x8c63a0 @0x8c6a8c – også med kontrakttilbuddet),
+      // aftalt 0xb, arbejdstilladelse 0xa, afvist 0xf – de blokerer ikke (før ventede vi på enhver forhandling uden cmK)
+      if (g.offers.some((x) => x !== o && x.player === p.id && (x.status === 'pending' || x.status === 'countered'))) {
+        o.respondBy = addDays(g.date, 2);
+        // (menneskets forfaldne kontrakttilbud udsættes med – beslutningsdagen er spillerens, ikke tilbuddets)
+        for (const h of g.offers) if (cmTalksPending(h) && h.player === p.id && h.cmTalks!.due && h.cmTalks!.due <= g.date) h.cmTalks = { ...h.cmTalks!, due: o.respondBy };
+        continue;
+      }
       // (lejekontrakterne er med: tilbudslisten +0x34 har dem som alle andre – type 6 → 0x846920(staff, klub, 0, 1, 0x849f00, 0))
-      // (menneskets lejekontrakt er med – cmLoanH)
-      const cands = g.offers.filter((x) => (x.cmAi || x.cmLoanH) && x.player === p.id && x.status === 'negotiating' && x.cmK && !!g.clubs[x.buyer] && (!humanClub0(g, x.buyer) || x.cmLoanH));
+      // (menneskets lejekontrakt er med – cmLoanH; og menneskets kontrakttilbud efter et accepteret bud – cmTalks tilstand 1, add_contract_offer
+      // 0x4cc490 lægger det på samme liste: point som i cmTalksDaily (cmContractAnswer). Taber det → 0x8c28c0: "<X> rejects {Klub}")
+      const cands = g.offers.filter((x) => x.player === p.id && x.status === 'negotiating' && !!g.clubs[x.buyer]
+        && (((x.cmAi || x.cmLoanH) && x.cmK && (!humanClub0(g, x.buyer) || x.cmLoanH)) || (cmTalksPending(x) && isHumanClub(x.buyer))));
       let best = 2.75, win: TransferOffer | null = null;
-      for (const x of cands) { const t = cx.decide(p.id, x.buyer, x.cmK!); if (t > best) { best = t; win = x; } }
-      for (const x of cands) if (x !== win) { CM_AIAI.declined++; cmTmClose(x, 0xf, 10, 'collapsed', isHumanClub(x.buyer) ? 0 : 2); if (x.cmLoanH) cmLoanHumanRejected(x, p); }
+      for (const x of cands) { const t = x.cmK ? cx.decide(p.id, x.buyer, x.cmK) : cmTalksScore(x, p) ?? 0; if (t > best) { best = t; win = x; } }
+      for (const x of cands) {
+        if (x === win) continue;
+        if (!x.cmK) { cmTalksRejected(x, p); continue; }
+        CM_AIAI.declined++; cmTmClose(x, 0xf, 10, 'collapsed', isHumanClub(x.buyer) ? 0 : 2); if (x.cmLoanH) cmLoanHumanRejected(x, p);
+      }
       if (!win) { closed = true; continue; }
+      if (!win.cmK) { const a = win.cmTalks!.terms!; cmAgreed(win, p, a, cmCompleteAgreed); closed = true; continue; }
       o = win;
       buyer = g.clubs[o.buyer];
     }

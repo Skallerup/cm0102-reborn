@@ -239,11 +239,7 @@ export function cmTalksDaily(o: TransferOffer, complete: (o: TransferOffer, wage
     const { wage, years, clauses } = t.terms;
     const ans = cmContractAnswer(g, p, o.buyer, offerTerms(g, wage, years, clauses, o.buyer), o.cmRole);
     if (ans?.accept) { cmAgreed(o, p, { wage, years, clauses }, complete); return; }
-    // 0x8c28c0
-    const rounds = Math.min(3, t.rounds + 1);
-    o.cmTalks = { rounds, state: 4 };
-    o.respondBy = addDays(g.date, 10);
-    asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'transfer.cmRejects', params: { ...params, again: rounds < 3 ? 1 : 0 }, link: { kind: 'offer', id: o.id } }));
+    cmTalksRejected(o, p);
     return;
   }
   // tilstand 0xa forfalder (0x8c63a0 → 0x8c7690(tilbud, 0)): 0x8c7560(spiller, køber, 0) og kontrakttilbuddet (0x4cc9e0) → 0x8c7950 uden
@@ -273,6 +269,31 @@ export function cmTalksDaily(o: TransferOffer, complete: (o: TransferOffer, wage
     if (t.rounds < 3) { t.rounds = 3; o.respondBy = addDays(g.date, 10); }
     else o.status = 'collapsed';
   }
+}
+
+/** menneskets kontrakttilbud (tilstand 1), der venter på spillerens svar 0x4ce4e0 – også med i computerens afgørelse (cmAiAiDue) */
+export function cmTalksPending(o: TransferOffer): boolean {
+  return o.status === 'negotiating' && o.cmTalks?.state === 1 && !!o.cmTalks.terms;
+}
+/** 0x4ce4e0 for menneskets kontrakttilbud: spillerens point (f · point – 0x866830/0x846920), null uden for cmLogic */
+export function cmTalksScore(o: TransferOffer, p: Player): number | null {
+  const g = gs();
+  const t = o.cmTalks;
+  if (!t?.terms) return null;
+  const { wage, years, clauses } = t.terms;
+  const ans = cmContractAnswer(g, p, o.buyer, offerTerms(g, wage, years, clauses, o.buyer), o.cmRole);
+  return ans ? (ans.accept ? ans.t : 0) : null;
+}
+/** handle_player_rejected_terms 0x8c28c0 for menneskets køber: +0x10 = 4, tilstand 0xf, runder + 1, +10 dage og nyheden 0xfa4
+ *  "<Player> rejects {Club}" – også når en anden klubs tilbud vandt (0x4ce4e0 afviser alle de andre tilbud på listen) */
+export function cmTalksRejected(o: TransferOffer, p: Player): void {
+  const g = gs();
+  const t = o.cmTalks ?? { rounds: 0 };
+  const params = { player: pname(p), last: p.last || pname(p), seller: short(g, o.seller), buyer: short(g, o.buyer) };
+  const rounds = Math.min(3, t.rounds + 1);
+  o.cmTalks = { rounds, state: 4 };
+  o.respondBy = addDays(g.date, 10);
+  asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'transfer.cmRejects', params: { ...params, again: rounds < 3 ? 1 : 0 }, link: { kind: 'offer', id: o.id } }));
 }
 
 /** 0x4ce4e0 ja: "<Player> accepts {Club} offer". Menneskets køber skal bekræfte (0x8f2ec0), computerens handel gennemføres straks */
