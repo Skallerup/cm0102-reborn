@@ -31,7 +31,8 @@
 //             under målet laves en spiller til førsteholdet, ellers en "fantom"; U21: ingen, når landet har over 500 spillere (+0x88) og ingen
 //             trup er udtaget; spilleren 0x90e0a0 med landsholdets omdømme (> 5000 ? omd/100 + 40 : 0,052·omd − 150), U21 17 år og −30 − rand(41)
 // *estimeret*: 0x85add0 (trøjenumre altid), 0x7757d0 (landsholdsophold – ingen), Japans særregel (0x90dc04), 0x539c60's navnelister (spillets egne pr. land, randomName), lønnen betales aldrig (fyldspillerne er væk ved dagens start, som i originalen
-// hvor de kun findes omkring kampene). Reservespillerne laves ikke (spillets reserver kan ikke spille, og frøene er pr. spiller).
+// hvor de kun findes omkring kampene). Reservespillerne (0x90df46) laves i nye spil (g.cmVirtRes – oraklet pick4: 15–17-årige fyldspillere blandt
+// pick_team's kandidater); ældre spil laver dem ikke. Frøene er pr. spiller, så førsteholdets fyldspillere er de samme.
 import type { GameState, Player, Staff } from './types';
 
 const s16 = (v: number) => (v << 16) >> 16;
@@ -221,6 +222,7 @@ export function makeVirtual(g: GameState, cid: number, slot: VirtualSlot, crt: C
     contract: { wage: wage / 0.86, expires }, condition: 100, morale: src?.morale ?? 10, form: [], injury: null, banned: 0, yellowCount: 0,
     training: src?.training ?? 'general', listed: false, loan: null, stats: emptyStats(), history: [], caps: 0, intGoals: 0,
     number: slot.num, joined, virtual: active ? 'active' : 'other',
+    ...(slot.kind === 'reserve' ? { cmPlace: 1, reserves: true as const } : {}),           // 0x90df46: +0x5e = 2 (reserveholdet)
   };
 }
 
@@ -238,7 +240,9 @@ export function cmVirtualSync(g: GameState, cid: number, match: boolean): number
   if (!cmVirtualOn(g) || !g.clubs[cid]) return 0;
   const old = virtualsOf(cid);
   for (const p of old) dropPlayer(p);
-  const plan = virtualPlan(g, cid, match).filter((s) => s.kind === 'first');
+  // reservespillerne (+0x5e = 2, 0x90df46) laves også, når pick_team's kandidater er hele truppen (g.cmPickRes) – nye spil med g.cmVirtRes
+  const res = g.cmVirtRes === 1;
+  const plan = virtualPlan(g, cid, match).filter((s) => s.kind === 'first' || (res && s.kind === 'reserve'));
   if (!plan.length) return 0;
   const crt = new Crt();
   for (const s of plan) {

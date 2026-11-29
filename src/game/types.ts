@@ -1339,6 +1339,9 @@ export interface GameState {
   /** (30/11) English Vans Trophy (EngAutoglassTrophy 0x56aa30 – competitions.ts setupCmVans/cmVansDay, cmCups.ts cmVansEntrants): 2. og 3. division,
    *  Conference-nedrykkeren og Conference-klubber efter omdømme i to sektioner (nord/syd) – nye spil (newgame.ts) */
   cmVans?: 1;
+  /** (30/11) fyldspillerne 0x90dae0 laves også til reserveholdet (0x90df46: +0x5e = 2, CA −30 − rand(41) igen) – med g.cmPickRes er de kandidater
+   *  i pick_team (oraklet pick4: 8,75 kandidater på 15–17 år pr. PL-udtagelse, næsten alle fyldspillere) – cmVirtual.ts; nye spil (newgame.ts) */
+  cmVirtRes?: 1;
   /** NationalTeams +0x20 (0x7771c0): pr. klub [dato, antal udtagne spillere] for landskampene (cmCalendar.ts cmCallupRecord – 0x776fc0) */
   cmCallup?: Record<number, [string, number][]>;
   /** (20/11, "Altid som originalen", MODERN_PARITY §0 C+D) spillet er startet med originalens kampregler: turneringernes udskiftninger/bænk

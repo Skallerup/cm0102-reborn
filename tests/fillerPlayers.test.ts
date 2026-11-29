@@ -56,9 +56,13 @@ describe('fyldspillerne i spillet (original DB, ægte tilstand)', () => {
     for (const s of first) per[s.grp]++;
     expect(per).toEqual([3, 3, 2, 3, 2, 3, 2, 3]);                       // GK, D v/h/c, M v/c/h, F
     expect(plan.filter((s) => s.kind === 'phantom').length).toBe(1);     // højre forsvar i 3. runde (Tyskland: ingen reserver før 20 ledige)
+    // + 3 reservespillere (0x90df46: X sættes ved over 20 ledige, 0x90de0e) – laves i nye spil (g.cmVirtRes); førsteholdet er stadig 23
+    expect(plan.filter((s) => s.kind === 'reserve').length).toBe(3);
     const n = cmVirtualSync(g, bab.id, false);
-    expect(n).toBe(21);
-    expect(squad(bab.id).length).toBe(23);
+    expect(n).toBe(24);
+    expect(squad(bab.id).length).toBe(26);
+    expect(squad(bab.id).filter((p) => !p.reserves).length).toBe(23);
+    expect(squad(bab.id).filter((p) => p.virtual && p.reserves).every((p) => p.cmPlace === 1)).toBe(true);
   });
 
   it('0x90e0a0: tysk navn, 17–30 år (født i Y − 17 − rand(14), Y = 2001), CA = PA af omdømmet, skabelonen fra en rigtig spiller', () => {
@@ -84,12 +88,19 @@ describe('fyldspillerne i spillet (original DB, ægte tilstand)', () => {
     expect(cmVirtualView(g, bab.id)).toBe(false);                        // findes allerede
   });
 
-  it('spilbar liga med fuld trup: ingen fyldspillere (kampene uden de berørte klubber er urørte)', () => {
+  it('spilbar liga med fuld trup: ingen fyldspillere på førsteholdet – kun reserveholdets (0x90df46, nye spil: g.cmVirtRes)', () => {
     cmVirtualClear(g);
     const ars = clubId('Arsenal'), liv = clubId('Liverpool');
     const before = Object.keys(g.players).length;
     cmVirtualMatch(g, ars, liv);
+    const vs = [...squad(ars), ...squad(liv)].filter((p) => p.virtual);
+    expect(Object.keys(g.players).length).toBe(before + vs.length);
+    expect(vs.every((p) => p.reserves && p.cmPlace === 1)).toBe(true);
+    // ældre spil (uden g.cmVirtRes) laver kun førsteholdets
+    cmVirtualClear(g); delete g.cmVirtRes;
+    cmVirtualMatch(g, ars, liv);
     expect(Object.keys(g.players).length).toBe(before);
+    g.cmVirtRes = 1; cmVirtualClear(g);
   });
 
   it('kampen: klubben med to spillere stiller med et helt hold og en bænk, og fyldspillerne er væk ved dagens start', () => {
