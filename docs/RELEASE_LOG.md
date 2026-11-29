@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-29 – Skudt live (v0.41.0): 2026-world-filer genbygget (world.json/world-cm.json/world-cm-staff.json): names539/coach15 fra 4134a550 + 7f860516's staffX-rettelse, som aldrig blev genbygget for 2026 (40 stab i skjulte ligaer staff → staffX)
 - 2026-11-29 – Skudt live (v0.41.0): cmNames.ts: 0x527240's navnevalg 0x539c60/0x53a1b0 (C-rand 0x946a04, 20 forsøg efter hyppighed +0x3b, ≤100-navne-gren); cmRaw.names539 + coach15 (spillende trænere uden for hukommelsen tæller på trænerpladsen); 355/355 navne som oraklet 14/7-01 (før 0); originale world-filer genbygget (2026 ikke); 2001-fingeraftryk f1b114e612ec0238 → 46e6bdfb4a2ecab6
 - 2026-11-29 – Skudt live (v0.41.0): cmWageGame cmMemCall: 0x598370 recalc_wages → recalcWages_598370 (cmMaxWage.ts); grenen 0x4c9b76 (prøvekontrakt type 5 udløber i dag) kastede; admin-fejl 849a53d2/84bb66e6/ea916bcf; test cmTrial
 - 2026-11-29 – Skudt live (v0.41.0): newgame.ts ldJob: job 7 → 6 som load_database 0x528540 (@0x52d33f klubjob +0x3d, @0x52d349 landsholdsjob +0x28); assistent afviger i 0 af 92 engelske klubber (før 9); 2001-fingeraftryk 4f7268ab407fa5be → f1b114e612ec0238
