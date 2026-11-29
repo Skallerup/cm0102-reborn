@@ -505,8 +505,10 @@ export function boardEnv(g: GameState, todayIso = g.date, startIso?: string, laz
       return f ? { opp: f.home === c ? f.away : f.home, hasComp: !!g.comps[f.comp], comp: g.comps[f.comp] ? compShort(g.comps[f.comp].name) : '' } : null;
     },
     underOffer: () => false,
-    inEurope: (c) => c > 0 && Object.values(g.comps).some((x) => x.type === 'continental' && x.clubs.includes(c) && !/intertoto/i.test(x.name)),
-    inEuropeAny: (c) => c > 0 && Object.values(g.comps).some((x) => x.type === 'continental' && x.clubs.includes(c)),
+    // club +0x1db (cmClubEuro): turneringen, klubben er med i NU – −1, når den er slået ud (0x585ab0/0x586330). Før: alle sæsonens deltagere
+    // (comp.clubs), så en klub ude af Europa i august havde tillidsgulvet 6500 (0x69a1a7) hele sæsonen og kunne aldrig fyres (ejerens FCK 29/11)
+    inEurope: (c) => { if (c <= 0) return false; const e = cmClubEuro(g, c); return e !== -1 && e !== 330; },   // ≠ [0x9cf6f8] Inter-toto Cup
+    inEuropeAny: (c) => c > 0 && cmClubEuro(g, c) !== -1,
     pro: (c) => (g.cmClubStat?.[c]?.[0] ?? 1) === 1,
     lowNation: (c) => ['Wales', 'Republic Of Ireland', 'Ireland', 'Northern Ireland'].includes(nationName(g.clubs[c]?.nation ?? -1)),
     setManager: (c, p, old) => setManagerGame(g, env, c, p, old),
