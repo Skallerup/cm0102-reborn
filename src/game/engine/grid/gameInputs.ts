@@ -28,6 +28,7 @@ import { gs, hasGame } from '../../state';
 import { isHumanClub } from '../../humans';
 import { clubRepMem, cmGeneratedNow, statusCode } from '../../cmPlayerData';
 import { NATION_7F } from '../../cmKeyIds';
+import { cmStillInContention } from '../../cmContention';
 import { playerRecord, captainInputOf, engineManager, joinedOf, type AiPickCtx } from './aiTeam';
 import type { Staff } from '../../types';
 import { captainBase, staffIntrinsic, staffShown } from './roleScore';
@@ -278,6 +279,9 @@ export function gameInputsCtx(home: number, away: number, o: { compId?: string; 
     // ligakampen: fixture-posten som standarden (egen liga); en pokalkamp ligger uden for klubbernes liga (fixture+0x14 ≠ klub+0x57) –
     // europæisk turnering (club+0x1db) og +0x30/+0x38 er ikke afbildet (*afvigelse*: 0)
     league: fx.fx3a !== 1 && fx.fx3a !== 9,                                                    // som låsetrinet: kun venskabskampe tæller ikke klubben (0x48f150)
+    // 0x48f150 pr. side af spillets tabel (cmContention.ts): pick_team 0x6dcd90's og omrokeringens 0x6e1312 liga-gren (ikke landskampe;
+    // venskabskampene 0x5c6710 – fixture +0x3a 1/9 – tæller aldrig klubben)
+    ...(g && !intl && (o.compId ?? fixture?.comp) ? { contention: [home, away].map((c) => fx.fx3a !== 1 && fx.fx3a !== 9 && cmStillInContention(g, { comp: (o.compId ?? fixture?.comp)! }, c)) as [boolean, boolean] } : {}),
     // 0x6df87d–0x6df8a8 (0x6df460, AI-tilstanden): hold +0x2f/+0x33 → klub +0x53 (landet) ens – ellers R · 0,9; hold+0x37 → fixture +0x14 ≠ 0
     // (turneringen findes – også venskabskampens Friendly 72; baggrundskampen −2 har ingen) fordobler R. Europas kampe er mellem lande.
     ...(g ? { sameNation: nationOfSide(g, home) === nationOfSide(g, away), compLink: !!fx.comp } : {}),

@@ -55,6 +55,7 @@ import { NO_CARRY, registerCarry } from './carry';
 import { natPlayers } from './cmN88';
 export { natPlayers };
 import { FRIENDLY_COMP } from './cmFriendlyOffers';
+import { cmStillInContention } from './cmContention';
 import COMP_SHORT from './data/cmCompShort.json';
 import { HUMAN_NP_CA, HUMAN_NP_PA, humanNpByte } from './cmHumanNp';
 
@@ -330,18 +331,8 @@ compHooks.euroPredictOrder = (g, clubs) => {
   return a.map((x) => x.c);
 };
 
-/** 0x48f150 Comp::is_club_still_in_contention for ligaen (stats-rækken: +0x74 = +0x75 ≠ 0 → nej; tabelrækken: status 0xfe/7/6/5 → nej, ellers
- *  +0x39 ≠ +0x3a); venskabskampe (0x5c6710) og B-/reserveturneringer (0x7e6f20) → nej; andre turneringer → ja (klubben findes i en runde) */
-function inContention(g: GameState, f: Fixture, c: number): boolean {
-  if (f.comp === FRIENDLY_COMP) return false;
-  const comp = g.comps[f.comp];
-  if (!comp || comp.type !== 'league') return true;
-  const r = g.cmBoard?.lt?.[c];
-  if (!r) return true;                                                   // ny række [1, hold]
-  if (r[4] === r[5] && r[4] !== 0) return false;
-  if (r[2] === 0xfe || r[2] === 7 || r[2] === 6 || r[2] === 5) return false;
-  return r[0] !== r[1];
-}
+// 0x48f150 Comp::is_club_still_in_contention: cmContention.ts (også computerens holdudtagelse)
+const inContention = cmStillInContention;
 
 /** +0xbe oprykning, +0xbf play-off, +0xc1 nedrykning af de engelske ligaklasser (oraklet 3.9.60: Premier 0x48e380-klassen 0/0/3, First/Second
  *  0x576780 2/4/3 og 2/4/4, Third 0x5780c0 3/4/1) */

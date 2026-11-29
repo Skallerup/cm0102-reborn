@@ -133,6 +133,9 @@ export interface GridMatchCtx {
   national?: [boolean, boolean];
   /** kampen er en ligakamp mellem to hold i samme række (aiMode: sameDivision/compLink) – standard true; derby = rivaler */
   league?: boolean;
+  /** Comp::is_club_still_in_contention 0x48f150 pr. side (cmContention.ts) – pick_team 0x6dcd90's og omrokeringens 0x6e1312 liga-gren;
+   *  mangler = league (kun venskabskampe tæller ikke klubben) */
+  contention?: [boolean, boolean];
   /** 0x6df87d: hold +0x2f/+0x33 → klub +0x53 (landet) ens – aiMode sameDivision; mangler = league */
   sameNation?: boolean;
   /** 0x6df8a0: fixture +0x14 ≠ 0 (kampen har en turnering) – aiMode compLink; mangler = league */
@@ -1265,7 +1268,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       const cands = [...ps.values()].filter((p) => !p.injury && !(p.banned > 0) && (ctx.reserve || !p.reserves));
       // pick_team 0x6dbc50 (aiTeam.ts): flagenes og bænkpladsernes rand trækkes her – før MATCH_PLAYER::init (initMotivation) som i originalen
       const r = aiTeamSetup({ squad: cands, tac: ctx.managers?.[side]?.tac ?? null, mode: pre.mode, rep: rep(side as Side), oppRep: rep(other(side as Side)),
-        compType: ctx.compType ?? 0, rand, pick: ctx.pick?.[side] ?? undefined, reserve: !!ctx.reserve });
+        compType: ctx.compType ?? 0, rand, pick: ctx.contention ? { ...ctx.pick?.[side], leagueMember: ctx.contention[side] } : ctx.pick?.[side] ?? undefined, reserve: !!ctx.reserve });
       const pr = PRESET_TACTICS[r.presetIndex];
       if (pr && r.lineup.every((id) => id !== null)) {
         map = maps[side] = { preset: pr, table: presetTable(pr), slotOf: r.entry.masks.map((_, i) => i), masks: r.entry.masks, masks2: r.entry.masks2, flags: r.entry.flags,
@@ -1277,7 +1280,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       }
     } else if (GRID_UNKNOWN.aiTeam) {
       // menneskets hold: pick_team(…, 1) trækker også flagenes rand (0x6dcd90) – kun tallene, taktikken er menneskets
-      pickFlags(rand, { national: !!ctx.national?.[side], compType: ctx.compType ?? 0, ownRep: ctx.rep?.[side] ?? 5000, oppRep: ctx.rep?.[1 - side] ?? 5000, leagueMember: ctx.league !== false });
+      pickFlags(rand, { national: !!ctx.national?.[side], compType: ctx.compType ?? 0, ownRep: ctx.rep?.[side] ?? 5000, oppRep: ctx.rep?.[1 - side] ?? 5000, leagueMember: ctx.contention?.[side] ?? ctx.league !== false });
     }
     tactic.lineup.forEach((id, slot) => {
       const p = ps.get(id); if (!p) return;
@@ -1436,7 +1439,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     }),
     // 0x6e1312: hold+0x1a = 3 (pick_teams rotation 0x6dbdc4–0x6dc59f, ikke porteret: 3 = ingen rotation) og turneringen tæller klubben
     // reservekampen: hold +0x1a = 0 (0x6db7dd)
-    leagueBranch: (s: Side) => (ctx.reserve ? 0 : ctx.rotation?.[s] ?? 3) === 3 && ctx.league !== false, b16: (s: Side) => ctx.rotation16?.[s] ?? false });
+    leagueBranch: (s: Side) => (ctx.reserve ? 0 : ctx.rotation?.[s] ?? 3) === 3 && (ctx.contention?.[s] ?? ctx.league !== false), b16: (s: Side) => ctx.rotation16?.[s] ?? false });
   /** sub_6e1090 0x6e1691–0x6e18be (sikker): efter genvalget, før omrokeringen – MAKING_CHANGES (> 2) / DOUBLE_SUBSTITUTION (2) / MAKING_CHANGE (1)
    *  for holdet (p1 −1), så pr. par SUBSTITUTION eller REPLACING_INJURED_PLAYER (den udskiftede har +0x22 = skadet ud > −1) med (ind, ud).
    *  Publikums buh/klapsalver (0x211d/0x211e med rand(+0x31)/rand(+0x33)/rand(30)) kræver engine+0x8ebb ≠ 0 – 0 i kampe uden tilskuer på
