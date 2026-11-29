@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { origLogic } from '../../game/rules';
+import { talkResult } from '../talkResult';
 import { trialOf } from '../../game/trials';
 import { cmCanOfferTrial } from '../../game/cmTrial';
 import { authentic } from '../../game/rules';
@@ -634,7 +635,7 @@ export function TalkPanel({ pid }: { pid: number }) {
   const [thinking, setThinking] = useState(false);
   const doTalk = async (kind: TalkKind): Promise<{ key: string; mood: string } | null> => {
     if ((kind === 'fine' || kind === 'fineHeavy' || kind === 'drop') && !reason && !(await askConfirm(t('talk.noReasonConfirm')))) return null;
-    const r = dispatch<{ key: string; mood: string }>({ t: 'interact', pid, kind });
+    const r = talkResult(dispatch<unknown>({ t: 'interact', pid, kind }));
     setRes(r);
     setConvo(null);
     return r;

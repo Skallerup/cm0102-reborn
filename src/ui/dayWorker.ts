@@ -3,6 +3,7 @@
 // og sender spillet tilbage, når den stopper (kamp, nyhed, dato …). Undervejs: datoen efter hver dag og brøkdelen af dagen (ønskelisternes
 // klubløkke), så fremdriftsbjælken bevæger sig jævnt.
 import { runUntil } from '../game/sim';
+import { serialRuns } from './serialRuns';
 import '../game/actions';
 import '../game/newgame';
 import { gs, notify, setGame, indexSnapshot, restoreIndexes, packCarry, type IndexSnapshot } from '../game/state';
@@ -50,9 +51,15 @@ async function saveAfterRun(g: GameState, seq: number): Promise<void> {
   post({ type: 'save', seq, parts, ms: Math.round(performance.now() - t0), error }, transfer);
 }
 
-self.onmessage = async (e: MessageEvent<DayIn>) => {
+/** kørsler i arbejderen efter hinanden – en 'run' må aldrig starte (setGame), mens en anden stadig kører (dens finally nulstiller spillet) */
+const serial = serialRuns();
+self.onmessage = (e: MessageEvent<DayIn>) => {
   const m = e.data;
   if (m.type === 'stop') { stop = true; return; }
+  void serial(() => handleRun(m)).catch(() => undefined);
+};
+
+async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
   stop = false;
   if (saving) { saveAbort = true; await saving; }
   let keep = false;
@@ -98,4 +105,4 @@ self.onmessage = async (e: MessageEvent<DayIn>) => {
     // arbejderen beholder ikke spillet (hukommelsen) – næste kørsel får hovedtrådens udgave (efter gemmet: saveAfterRun)
     if (!keep) setGame(null);
   }
-};
+}

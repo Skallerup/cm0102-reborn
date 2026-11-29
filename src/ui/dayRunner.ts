@@ -5,6 +5,7 @@
 // (spillet er urørt, til arbejderen er færdig – en fejl midt i kørslen starter forfra her).
 import { runUntil, type DayResult } from '../game/sim';
 import { gs, hasGame, inSetup, setGame, indexSnapshot, restoreIndexes, packCarry, previewInfo } from '../game/state';
+import { serialRuns } from './serialRuns';
 import { dropWorkerSave, offerWorkerSave } from '../game/workerSave';
 import { lowMemMobile } from './dbSize';
 import type { GzBytes } from '../game/snapshot';
@@ -92,7 +93,12 @@ export function useDayWorker(): boolean {
 /** målinger (fejlsøgning i konsollen: window.__cmDayRun): sidste kørsels kopi frem/tilbage og tid */
 const STATS = { sendMs: 0, recvMs: 0, runMs: 0, days: 0 };
 
-export async function runDays(opts: Opts): Promise<DayResult> {
+/** kørsler efter hinanden: to samtidige (dobbeltklik på Continue, ugentlige dage + en fulgt dag) sendte to 'run' til samme arbejder – den anden
+ *  satte spillet, og den første nulstillede det bagefter ('Intet spil indlæst' i arbejderen, fejl 29/11) */
+const serial = serialRuns();
+export function runDays(opts: Opts): Promise<DayResult> { return serial(() => runDaysNow(opts)); }
+
+async function runDaysNow(opts: Opts): Promise<DayResult> {
   if (!useDayWorker()) { dropWorkerSave(); return runUntil(opts); }
   try {
     return await inWorker(opts);
