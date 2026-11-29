@@ -15,7 +15,7 @@ const WF = process.env.WORLD!, w = JSON.parse(readFileSync(WF, 'utf8')) as World
 const eng = w.nations.findIndex((x) => x.name === 'England');
 const D = process.env.D ?? '2001-09-08', GR = (process.env.G ?? 'P,1').split(','), ONLY = new Set((process.env.CLUBS ?? '').split(',').filter(Boolean));
 const TIER: Record<string, string> = { 'English Premier Division': 'P', 'English First Division': '1', 'English Second Division': '2', 'English Third Division': '3' };
-const g = loadOrCreate({ world: w, worldFile: WF, club: 'Arsenal', date: process.env.D ?? '2001-09-08', seed: 1, mode: 'authentic', managerName: 'Test Smoke' });
+const g = loadOrCreate({ world: w, worldFile: WF, club: 'Arsenal', date: process.env.D ?? '2001-09-08', seed: Number(process.env.CM_SEED ?? 1), mode: 'authentic', managerName: 'Test Smoke' });
 const grp = (cid: number) => { const c = g.clubs[cid]; if (!c || c.nation !== eng) return 'X'; return TIER[g.comps[c.league]?.name ?? g.leagues[c.league]?.name ?? ''] ?? 'NL'; };
 console.log('dato', g.date.slice(0, 10));
 interface Fill { slot: number; i: number; rej: Record<string, number>; cand: number; ev: number; pass: number; acc: number; blk: Record<string, number>; will: number[] }
@@ -67,7 +67,10 @@ for (const c of clubs) {
   const fills = F; F = null;
   const club = S.clubAdr(c.id), base = club ? S.m.u32(S.m.u32(S.slm + 0xdc) + 9 * S.m.s32(club)) : 0;
   for (const f of fills) f.i = base ? Math.round((f.slot - base) / 0x25) : -1;
-  const after = pl();
+  // pladserne efter 0x83b6e0 → 0x83f3a0 fra hukommelsen (spillets cmPlan læses først tilbage senere på dagen: pl() her var = før)
+  const gid = (v: number) => (v > -1 ? S.byMem.get(v)?.id ?? -1 : -1);
+  const after = base ? Array.from({ length: 40 }, (_, i) => { const a = base + 0x25 * i; return { i, role: S.m.u8(a), b3: S.m.s32(a + 3), b7: S.m.s32(a + 7), bb: S.m.s32(a + 0xb),
+    f: gid(S.m.s32(a + 0xf)), s13: gid(S.m.s32(a + 0x13)), s17: S.m.s32(a + 0x17), b24: S.m.u8(a + 0x24) }; }).filter((s) => s.role === 0xb) : pl();
   const row = { club: c.name, g: grp(c.id), rep: g.cmClubRep?.[c.id] ?? 0, n8, st: st4, err: r ? null : 'ingen plan', fills,
     targets: after.filter((s) => s.f > -1 && s.f !== s.s13).length, budget: after.filter((s) => (s.b7 ?? 0) > 0).length,
     slots: after.map((s) => ({ i: s.i, role: s.role, b3: s.b3 ?? 0, b7: s.b7 ?? 0, bb: s.bb ?? 0, f: s.f, h: s.s13, bm: s.s17, g: s.b24 })), before };
