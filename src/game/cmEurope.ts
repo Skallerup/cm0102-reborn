@@ -190,8 +190,8 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
   // forskellige) får én kvalifikationsplads mere (0x9047ac). Ikke 0x903cc0's +0xd (2001: Finland, Slovakiet, Hviderusland – kun ligatabellernes
   // markering); oraklet 14/7-01 (frø 1): Georgien, Færøerne og Aserbajdsjan har 3
   const nr = ranked.length;
-  const fp = [rng.int(0, nr - 1), rng.int(0, nr - 1), rng.int(0, nr - 1)];
-  while (fp[0] === fp[1] || fp[0] === fp[2] || fp[1] === fp[2]) { fp[1] = rng.int(0, nr - 1); fp[2] = rng.int(0, nr - 1); }
+  const fp = [rng.rand90(nr), rng.rand90(nr), rng.rand90(nr)];
+  while (fp[0] === fp[1] || fp[0] === fp[2] || fp[1] === fp[2]) { fp[1] = rng.rand90(nr); fp[2] = rng.rand90(nr); }
   ranked.every((n, r) => {
     const band = uefaBand(r).slice();
     if (fp.includes(r)) band[1]++;
@@ -256,7 +256,7 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
     if (!team.length) return undefined;
     const vol: number[] = [];
     for (let tries = 0; vol.length < 6 && tries < 0x50; tries++) {
-      const c = team[rng.int(0, team.length - 1)];
+      const c = team[rng.rand90(team.length)];
       if (!isHumanClub(c) && !placed.has(c)) vol.push(c);
     }
     let best: number | undefined, key = 100;
@@ -268,7 +268,7 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
     }
     if (best !== undefined) return best;
     if (!team.some((c) => !placed.has(c))) return undefined;
-    for (;;) { const c = team[rng.int(0, team.length - 1)]; if (!placed.has(c)) return c; }
+    for (;;) { const c = team[rng.rand90(team.length)]; if (!placed.has(c)) return c; }
   };
   const nextNonHuman = (n: string) => order(n).find((c) => !placed.has(c) && !isHumanClub(c));
   const pick = (n: string) => (n === 'England' ? pickEnglish() ?? nextNonHuman(n) : next(n));

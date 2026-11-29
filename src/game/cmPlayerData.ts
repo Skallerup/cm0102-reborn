@@ -15,6 +15,7 @@
 import type { Fixture, GameState, MatchReport, Player } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
+import { rand90cfc0 } from './rng';
 import { gs, hasGame } from './state';
 import { origLogic } from './rules';
 import { contractLanguageNibble, languageDay, languageFluency } from './cmLanguage';
@@ -101,11 +102,8 @@ function mix(...xs: number[]): number {
  *  0x90d020–0x90d026 – udviklingen 0x5d38f9 trækker rand(T) og rand(L) med negative grænser) */
 export function cmRand(...seed: number[]): (n: number) => number {
   let s = mix(...seed) || 1;
-  return (n: number) => {
-    s ^= s << 13; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
-    const k = Math.trunc(n);
-    return k > 0 ? s % k : k < 0 ? 0 - (s % -k) : 0;
-  };
+  // 0x90cfc0's regning (forskydning + puljeord, idiv n – rng.ts rand90cfc0) af ét xorshift-træk pr. kald; før s % k (ligefordelt)
+  return rand90cfc0(() => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>>= 0); });
 }
 const dayNum = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
 

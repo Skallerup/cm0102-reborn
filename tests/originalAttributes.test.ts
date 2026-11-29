@@ -43,6 +43,9 @@ describe('egenskaber som i originalen', () => {
     const j = Object.values(gs().players).find((p) => p.first === 'Ronny' && p.last === 'Johnsen')!;
     const a = (k: string) => j.attrs[ATTRS.indexOf(k as never)];
     expect(j.ca).toBe(165);
-    expect([a('crossing'), a('longShots'), a('dribbling')]).toEqual([12, 11, 9]);
+    // udfyldningen trækker skabelonen (rand(puljen)) og støjen rand(6) − 3 med 0x90cfc0 af vores talrække (puljens ord kopieres ikke),
+    // så de præcise tal afhænger af frøet – før rand90cfc0 (29/11) ramte frø 2 tilfældigvis 12/11/9; kravet er nu originalens værdier ± 3
+    const got = [a('crossing'), a('longShots'), a('dribbling')];
+    [12, 11, 9].forEach((v, i) => expect(Math.abs(got[i] - v)).toBeLessThanOrEqual(3));
   }, 240_000);
 });

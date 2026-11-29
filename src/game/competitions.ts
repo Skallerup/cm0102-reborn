@@ -2,7 +2,7 @@
 import { compHooks } from './hooks';
 import { addDays, nthWeekday, weekday } from './dates';
 import { CL_SPOTS, CONF_SPOTS, LEAGUE_RULES, UEFA_NATIONS, UEFA_SPOTS, inBreak, rulesFor } from './leagues';
-import { rng } from './rng';
+import { rng, rand90cfc0Of } from './rng';
 import { addNews, gs, indexFixture, newsRelevant } from './state';
 import { asOwner, forEachHuman } from './humans';
 import { celebrateTrophy } from './fans';
@@ -209,7 +209,7 @@ function setupLeaguePort(comp: Competition, legs: number, season: number) {
     comp: num ? Number(num[1]) : -1, clubs: comp.clubs.slice().sort((a, b) => a - b), year: season, legs, rows,
     flags: CM_LEAGUE_FLAGS[id] ?? 3, seed: g.seed ?? 0,
     stadium: (c) => { const s = g.cmCrowd?.[c]?.[3]; return s !== undefined && s >= 0 ? s : undefined; },
-    near: (s) => g.cmStadNear?.[s], rand: (k) => rng.int(0, k - 1),
+    near: (s) => g.cmStadNear?.[s], rand: rand90cfc0Of(() => rng.next()),   // 0x90cfc0's regning (rng.ts)
   });
   // 0x68a030's prev + 1 (flag 0x40, ét ben eller under 8 klubber) går ikke rundt – en række ud over skemaet (originalen læser forbi tabellen)
   // → spillets kalender som før

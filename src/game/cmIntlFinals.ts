@@ -105,7 +105,7 @@ function acnDraw(g: GameState): void {
   const groups: number[][] = [[], [], [], []];
   for (let k = 0; k < 4; k++) for (let pot = 0; pot < 4; pot++) {
     let i: number;
-    do i = rng.int(0, 3); while (list[pot * 4 + i] === null);
+    do i = rng.rand90(4); while (list[pot * 4 + i] === null);
     groups[k].push(list[pot * 4 + i]!);
     list[pot * 4 + i] = null;
   }
@@ -144,7 +144,7 @@ function nextRound(t: IntlTournament, stage: CmFinMatch['st']): void {
       const thirds = t.groups.map((grp) => rowsOf(t, grp)[2]).sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf);
       cm.out = cm.out.filter((n) => n !== thirds[0].n && n !== thirds[1].n);
       const list = [pos(0, 0), pos(0, 1), pos(1, 0), pos(1, 1), pos(2, 0), pos(2, 1), thirds[0].n, thirds[1].n];
-      for (let k = 0; k < 3 * list.length; k++) { const i = rng.int(0, 7), j = rng.int(0, 7); [list[i], list[j]] = [list[j], list[i]]; }
+      for (let k = 0; k < 3 * list.length; k++) { const i = rng.rand90(8), j = rng.rand90(8); [list[i], list[j]] = [list[j], list[i]]; }
       for (let k = 0; k < 8; k += 2) add('QF', k < 4 ? D.QF : addDays(D.QF, 1), list[k], list[k + 1]);
       t.stage = 'QF';
     }

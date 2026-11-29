@@ -8,15 +8,11 @@
 // position. Udfyldningen sker på databasens 1-20-skala; world-filen har de viste værdier ved spilstart (cm0102.ts
 // convert), så de 18 omregnede egenskaber regnes tilbage først og frem igen bagefter.
 import { ATTRS, type AttrKey } from './attributes';
+import { rand90cfc0Of } from './rng';
 
 /** sub_90cfc0: rand(n) = 0..n−1 for n > 0, 0 for n = 0, −(|n|−1)..0 for n < 0 */
 export function makeRand(next: () => number) {
-  return (n: number): number => {
-    n = Math.trunc(n);
-    if (n === 0) return 0;
-    const r = Math.floor(next() * Math.abs(n));
-    return n > 0 ? r : -r;
-  };
+  return rand90cfc0Of(next);   // 0x90cfc0's regning (rng.ts) – før floor(next·|n|) (ligefordelt)
 }
 type Rand = (n: number) => number;
 const trunc = Math.trunc;

@@ -21,6 +21,10 @@ export class Rng {
   range(min: number, max: number): number {
     return min + this.next() * (max - min);
   }
+  /** originalens rand(n) 0x90cfc0 (rand90cfc0 nedenfor) af ét træk – i stedet for int(0, n − 1) i porte af 0x90cfc0-kald */
+  rand90(n: number): number {
+    return rand90cfc0(() => (this.next() * 4294967296) >>> 0)(n);
+  }
   chance(p: number): boolean {
     return this.next() < p;
   }
@@ -73,3 +77,27 @@ export function hash01(...nums: number[]): number {
 }
 
 export const rng = new Rng(1);
+
+/** Originalens rand(n) sub_90cfc0 (0x90cfc0–0x90d09c) af ét 32-bit-træk pr. kald. Originalen giver x = forskydning + puljeord
+ *  (forskydningen [0xde1f5c] = CRT rand() & 0xffff, 0..32767, trukket igen ved puljens ende; puljeordet af 0xaa2454's 51.000 dwords,
+ *  0..65334) og rand(n) = x idiv n – x ligger i et vindue på 65.535 værdier, så resterne er IKKE ligefordelte for store n (rand(50000) < 2500
+ *  kun ~0,78 × så ofte). Puljens indhold er exe'ens data (kopieres ikke): hvert træk u (0..2³²−1) deles i forskydning 0..32767 og ord
+ *  0..65534 (ligefordelt; samme marginale fordeling som originalen). Ét træk pr. kald for |n| ≤ 0xffff – som de ligefordelte porte før;
+ *  |n| > 0xffff: 0x90d02d–0x90d09c med originalens indre kald rand(trunc(10n/65535)) (to træk). n = 0 → 0 uden at trække; n < 0 → n+1..0. */
+export function rand90cfc0(draw32: () => number): (n: number) => number {
+  const x = (): number => { const v = (draw32() >>> 0) % 2147450880; return ((v / 65535) | 0) + (v % 65535); };   // 65535·32768
+  const r = (n: number): number => {
+    const k = Math.trunc(n);
+    if (k === 0) return 0;
+    if (k > 0xffff || k < -0xffff) {
+      const w = x() % 0xffff;
+      let v = Math.trunc(w * (k * (1 / 65535)));
+      v += Math.trunc((r(Math.trunc((10 * k) / 65535)) + 5) / 10);
+      return v > k - 1 ? k - 1 : v;
+    }
+    return k > 0 ? x() % k : 0 - (x() % -k);
+  };
+  return r;
+}
+/** rand90cfc0 af en 0..1-generator (mulberry32's next = u/2³², så u kommer tilbage uændret) */
+export const rand90cfc0Of = (next01: () => number) => rand90cfc0(() => Math.floor(next01() * 4294967296));

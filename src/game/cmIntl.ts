@@ -154,15 +154,15 @@ function arrange(g: GameState, d: string, entries: { cont: number }[]): void {
     for (let j = i + 1; j < order.length; j++) {
       const m = order[j];
       if (busy.has(m)) continue;
-      let r = rng.int(0, 499);
+      let r = rng.rand90(500);
       if (!contOk(m)) continue;
       if (feb && contOf(g, m) === AFRICA) continue;
       if (p88(g, n) < 5 && p88(g, m) < 5) continue;
       if (forbidden(g, n, m)) continue;
-      if (contOf(g, n) === contOf(g, m)) r += rng.int(0, 999);
+      if (contOf(g, n) === contOf(g, m)) r += rng.rand90(1000);
       if (r <= 400) continue;
       if ((s.opp[n] ?? []).includes(m)) continue;
-      const nHome = rng.int(0, 1) === 1;
+      const nHome = rng.rand90(2) === 1;
       const [h, a] = nHome ? [n, m] : [m, n];
       addFixture(g, { d, h, a });
       busy.add(n); busy.add(m);
@@ -378,7 +378,7 @@ function startEuroQual(g: GameState, y: number): void {
   } else {
     const p = euroQualPool(g, y);
     if (!p) return;
-    groups = euroQualDraw(p.pool, p.f6, (n) => rng.int(0, n - 1)).filter((x) => x.length);
+    groups = euroQualDraw(p.pool, p.f6, (n) => rng.rand90(n)).filter((x) => x.length);
     host = p.hosts;
   }
   const dates = euroQualDates(y), year = y + 2;
