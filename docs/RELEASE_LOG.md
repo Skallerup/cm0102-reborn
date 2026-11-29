@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-29 – Skudt live (v0.41.0): newgame.ts ldJob: job 7 → 6 som load_database 0x528540 (@0x52d33f klubjob +0x3d, @0x52d349 landsholdsjob +0x28); assistent afviger i 0 af 92 engelske klubber (før 9); 2001-fingeraftryk 4f7268ab407fa5be → f1b114e612ec0238
 - 2026-11-29 – Skudt live (v0.41.0): newgame.ts: spillende trænere (job 15) tæller med på trænerpladserne +0x19f ved opfyldning (0x527240); trænerantal afviger i 0 af 92 engelske klubber (før 3); 2001-fingeraftryk 5cf1d4331204f9d3 → 4f7268ab407fa5be
 - 2026-11-29 – Skudt live (v0.41.0): PlayerScreen TalkPanel: knapper uden for AUTHENTIC_TALKS skjules ved origLogic()
 - 2026-11-29 – Skudt live (v0.41.0): Nedbrud ed050059 (TalkPanel res.key undefined ved 'authentic'/'error' → talkResult.ts) + 7e3f76fe (samtidige worker-run → serialRuns i dayRunner/dayWorker)
