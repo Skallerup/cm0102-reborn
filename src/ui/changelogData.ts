@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Computerens hold, der ikke længere har noget at spille for i ligaen, giver nu unge spillere chancen som i originalen.", en: "AI clubs with nothing left to play for in the league now give young players a chance, as in the original." },
       { da: "⚠ Kræver et nyt spil: 2026/27: stabens navne som originalen, og stab i skjulte ligaer bliver i deres klub.", en: "⚠ Requires a new game: 2026/27: staff names as in the original, and staff in hidden leagues stay at their club." },
       { da: "⚠ Kræver et nyt spil: Spilstarten: de genererede trænere, spejdere og fysioterapeuter får nu originalens navne (samme navnevalg efter land), og klubber med en spillende træner fra databasen får ikke en træner for meget.", en: "⚠ Requires a new game: Game start: generated coaches, scouts and physios now get the original's names (same name choice by nation), and clubs with a database player-coach no longer get one coach too many." },
       { da: "Rettet: Continue Game kunne stoppe med en fejl i kontraktkoden, når en prøvetræning sluttede.", en: "Fixed: Continue Game could stop with a contract code error when a trial period ended." },
