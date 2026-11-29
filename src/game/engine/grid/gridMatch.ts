@@ -3417,7 +3417,6 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     shotLine: (_x, _y, S, _side0, _kind, soft) => {                                        // sub_6cc540(x, y, S, side == 0, extra 5/6, soft)
       const p = shotP!;
       const r = P.shotLine(p, S, soft === 1, _kind);
-      st(p.side).shots++;                                                                    // holdets skud: alle, der når skudlinjen (som portens tidligere optælling)
       ctx.onShot?.('B', [S, r, soft]);
       return r;
     },
@@ -3444,13 +3443,16 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     applyIncident: () => applyIncident(),
   };
   let shotP: GP | null = null, shotS = 0;
+  /** holdets skud = summen af spillernes skud +0xa (holdblokken +2 som i sub_6ce460 – watchedStats; match_stats' hold +0x0b): kun skud, der tæller
+   *  på skytten. Før talte porten alle forsøg, der nåede skudlinjen (+15 % – ls20 i låsetrin: 450 mod originalens 390 i 20 kampe; Σ +0xa = 390) */
+  const syncShots = () => { for (const s of [0, 1] as Side[]) { let n = 0; for (const q of gp) if (q.side === s) n += q.shots; st(s).shots = n & 0xff; } };
   /** sub_70a910 / sub_70c040 med limens statistik (holdets skud/på mål/mål) og lytteren omkring */
   const ballIntoGoal = (p: GP, D: number, own: boolean) => {
     dbgOn && dbg(own ? 'intoOwnGoal' : 'intoGoal');
     const sh0 = p.shots, on0 = p.shotsOnTarget, g0 = [m.goals[0], m.goals[1]];
     shotGoal = null; ownGoalBy = null;
     if (own) intoOwnGoal(shotEnv, p, D); else intoGoal(shotEnv, p, D);
-    st(p.side).shots += p.shots - sh0; st(p.side).onTarget += p.shotsOnTarget - on0;
+    syncShots(); st(p.side).onTarget += p.shotsOnTarget - on0;
     for (const s of [0, 1] as Side[]) if (m.goals[s] > g0[s]) {
       st(s).goals += m.goals[s] - g0[s]; goalsCounted[s] += m.goals[s] - g0[s];
       if (ownGoalBy) on?.ownGoal?.(ownGoalBy);
@@ -3471,7 +3473,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     ctx.onShot?.('H', [p.side, p.pslot ?? p.slot, p.x, p.y, a1, a2, a3, a4, a5, 0, p.facing, p.w29, p.momentum]);
     takeShot(shotEnv, p, a1, a2, a3, a4, a5, a6);
     shotP = prevP; shotS = prevS;
-    if (a1 === SHOT.PENALTY && (a4 === 1 || a4 === 2 || a4 === 5)) st(p.side).shots++;     // straffet går uden om skudlinjen (0x70394d)
+    syncShots();
     st(p.side).onTarget += p.shotsOnTarget - on0;                                            // +0xb (0x703c90)
     const stood = m.goals[p.side] > g0;                                                       // 0x708a31: stillingen +0xf5bd tælles kun for et godkendt mål
     if (p.shots > sh0) on?.shot?.(p, stood ? 'goal' : p.shotsOnTarget > on0 ? 'held' : 'wide');

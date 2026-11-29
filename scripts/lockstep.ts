@@ -438,7 +438,7 @@ export interface LockResult { ticks: number; rands: number; ok: boolean; at?: st
   end?: { g: GridMatch; side: GP[][]; ix: Record<string, unknown>; rest: [number, number, number][] } }
 
 /** kører porten i låsetrin med originalen; stopper ved første afvigelse */
-export function runLockstep(tr: MatchTrace, opts: { maxTicks?: number; log?: (s: string) => void; aimode?: string[][]; free?: Rand; onGame?: (g: ReturnType<typeof createGridMatch>) => void } = {}): LockResult {
+export function runLockstep(tr: MatchTrace, opts: { maxTicks?: number; log?: (s: string) => void; aimode?: string[][]; free?: Rand; onGame?: (g: ReturnType<typeof createGridMatch>) => void; onTick?: (g: ReturnType<typeof createGridMatch>) => void } = {}): LockResult {
   // (runde 9) free: originalens kampstart (tilstanden i toppen af tik 0), men egne tilfældige tal herfra og ingen kontrol – kampen spilles færdig
   const free = opts.free, amSeen = [0, 0];
   const teams = teamsOf(tr);
@@ -678,7 +678,7 @@ export function runLockstep(tr: MatchTrace, opts: { maxTicks?: number; log?: (s:
   const max = maxT;
   let finished = false;
   try {
-    while (!fail && tick < max) { if (!g.tick()) { finished = true; break; } }
+    while (!fail && tick < max) { if (!g.tick()) { finished = true; break; } opts.onTick?.(g); }
     if (finished) opts.onGame?.(g);
   } catch (e) { if ((e as Error).message !== 'lockstep' && (e as Error).message !== 'lockstep-stop') { fail = `undtagelse: ${(e as Error).message}`; stack = (e as Error).stack ?? ''; } }
   finally { Object.assign(GRID_UNKNOWN, save); }
