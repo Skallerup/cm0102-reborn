@@ -23,6 +23,7 @@ import type { EngineOptions, EngineTeam } from '../match';
 import type { LiveSim, LiveSimPlayer, LiveSimTeam, LiveTeamView, PitchSnap } from '../liveSim';
 import { createGridMatch, randOf, randOfRng, type GP, type GridManager, type GridMatch, type GridSideStats } from './gridMatch';
 import { gs, hasGame } from '../../state';
+import { fixtureSubRule } from '../../rules';
 import { aiPickCtx, engineManager, type AiPickCtx } from './aiTeam';
 import { EVENT_NAMES } from './eventTable';
 import { gameInputsCtx } from './gameInputs';
@@ -144,7 +145,9 @@ export class GridSim implements LiveSim {
     // (ydelse 14/11) spillets Rng: mulberry32 skrevet ind i rand (samme tal); andre generatorer (underklasser, test) som før
     const rand = this.rand = r instanceof Rng && r.next === Rng.prototype.next ? randOfRng(r) : randOf(() => r.next());
     this.ai = [opts.aiSubs?.[0] ?? true, opts.aiSubs?.[1] ?? true];
-    const subs = opts.subs ?? 3;
+    // fixture +0x4d (rules.ts fixtureSubRule): venskabskampen 0x5c5f40 – 9 navngivne udskiftere og 9 udskiftninger; ellers turneringens (opts.subs)
+    const fxRule = opts.fixtureId !== undefined && !opts.intl && hasGame() ? fixtureSubRule(gs().fixtures[opts.fixtureId]) : null;
+    const subs = fxRule?.used ?? opts.subs ?? 3;
     this.g = createGridMatch({ players: home.players, tactic: home.tactic }, { players: away.players, tactic: away.tactic }, rand, {
       ownGround: !opts.neutral,
       // klubbernes lands sprog (nation.dat +0x77, 8 = engelsk) – protesten sub_716e10's kommentar 0x20f5
@@ -158,6 +161,7 @@ export class GridSim implements LiveSim {
         const x = aiPickCtx(c, this.ai[i]);
         const f = opts.fixtureId !== undefined && !opts.intl ? gs().fixtures[opts.fixtureId] : undefined;
         const rule = x && !x.national ? cmSquadRule(gs(), f) : null;
+        if (x && fxRule) x.benchSize = fxRule.named;
         if (x && rule) x.quota = { limit: rule.limit, counts: (p) => cmSquadCounts(gs(), rule, p, c) };
         return x;
       }) as [AiPickCtx | null, AiPickCtx | null],

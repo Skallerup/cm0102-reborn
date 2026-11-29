@@ -30,3 +30,11 @@ export function authentic(): boolean {
 /** KUN UI: modsat authentic() (ekstra visninger som xG …) */
 export const extended = () => !authentic();
 export const benchSize = () => (classicRules() ? 5 : 9);
+/** Kampens udskiftningsregel (fixture +0x4d: & 0xf navngivne udskiftere, >> 4 udskiftninger) for de kampe, der ikke følger turneringens
+ *  +0x49/+0x4a (0x5bb100): venskabskampen oprettet af 0x5c5f40 skriver (… & 0xff99) | 0x99 (0x5c6266–0x5c6272) – 9 på bænken og 9
+ *  udskiftninger (oraklets fixtures_2001.tmp: alle comp 72-kampe 0x99; liga/pokal 0x35, Europa 0x37). Kun originalens regler (classicRules) og nye
+ *  spil (g.cmFrSubs); ellers null (benchSize/maxSubs). */
+export function fixtureSubRule(f: { comp?: string } | undefined): { named: number; used: number } | null {
+  if (!f || f.comp !== 'FRIENDLY' || !classicRules() || gs().cmFrSubs !== 1) return null;
+  return { named: 9, used: 9 };
+}
