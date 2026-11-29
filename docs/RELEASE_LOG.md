@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-29 – Skudt live (v0.41.0): cmTalksSent skjuler Offer Contract/Approach ved verserende tilbud (PlayerClassic/StaffClassic/PlayerScreen); Yes → cmTalks.state 6, skiftet i cmTalksDaily ved næste dagsskift; e2e E2E_STEP-filter
 - 2026-11-29 – Skudt live (v0.41.0): transfers.ts: egen regel 'Media question purchase' (sum ≥ 1,5 × værdi) fjernet – i originalen er 0xa18bb4 mediehistorie type 9 (0x72d270) fra formkritik type 2 (0x72c1f0, omdømme > 7500); medieport er næste skridt
 - 2026-11-29 – Skudt live (v0.41.0): TacticsClassic.tsx + tactics.ts runEnd (gitterskridt fra nærmeste gitterpunkt lagt på spillerens plads); Edit = Undo/Copy/Copy All/Paste/Reflect/Show Runs; View 19 punkter; Tactics uden Dødboldsskyttere; ejerens billeder 29/11 20.09–20.13
 - 2026-11-29 – Skudt live (v0.41.0): pick_team-rotationen 0x6dbdc4–0x6dc59f (store klubber >30 spillere, næste kamp ≤7 dage vigtigere → 14/7/2 bedste hviles; pickTeam/aiTeam/gameInputs/gridMatch); <21 og 30+ tættere på oraklet, 27–29 uændret 26,5 mod 24,7 (3 frø); 2001-fingeraftryk 9f1529c992ade443 → 30eda9c4f147b40c
