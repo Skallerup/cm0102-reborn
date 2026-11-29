@@ -33,6 +33,8 @@ const ONLY_ORACLE = !!process.env.ONLY_ORACLE;
 const LOANS = process.env.LOANS;
 const BUYS = process.env.BUYS;
 const STAFF = process.env.STAFF;
+const SNAPCLUB = process.env.SNAPCLUB;   // fil: klubben pr. person pr. billede (begge sider) – k7-i-analysen (samme afgrænsning af skift på begge sider)
+const snapClub: { o: Record<string, Record<string, string>>; u: Record<string, Record<string, string>> } = { o: {}, u: {} };
 const GONE = process.env.GONE;   // fil: personerne væk fra hukommelsen pr. sæson (begge sider, startens række) + vores cmRetLog (årsagen)
 const goneDump: { si: number; side: 'o' | 'u'; rows: PRow[] }[] = [];
 const EXP = process.env.EXP;   // fil: spillerne med udløbende kontrakt pr. sæson (begge sider) og hvor de er ved slut
@@ -42,7 +44,7 @@ const llSeries: { o: { iso: string; keys: string[] }[]; u: { iso: string; keys: 
 const CLUB = 'Arsenal';
 
 // ------------------------------------------------------------------ normaliseret verden (begge sider)
-interface PRow { key: string; id: number; age: number; ca: number; pa: number; club: string; eng: boolean; div: string; nat: string; exp: string; wage: number; loan: boolean; loanFromEng: boolean; mem: boolean; ll?: boolean }
+interface PRow { key: string; id: number; age: number; ca: number; pa: number; club: string; eng: boolean; div: string; nat: string; exp: string; wage: number; loan: boolean; loanFromEng: boolean; parent?: string; mem: boolean; ll?: boolean }
 interface CRow { name: string; div: string; bal: number; wb: number; rep: number; mgr: string; squad: number }
 interface TRow { key: string; date: string; from: string; to: string; fee: number; loan: boolean; free: boolean; eng: boolean; staff?: boolean; bosman?: boolean; pkey?: string; age?: number; ca?: number; fromNat?: string; toNat?: string; fromDiv?: string; toDiv?: string; role?: string }
 interface LRow { div: string; club: string; p: number; gf: number; ga: number; pos: number }
@@ -80,7 +82,7 @@ function oracleWorld(m: SparseMem): World {
     const row = rowOf(id), k = contractAt(m.s32(row)), kl = contractAt(m.s32(row + 4));
     const parent = k ? m.s32(k + 4) : -1;
     players.push({ key: `${common || f + ' ' + l}|${dob}`, id, age: yrs(date, dob), ca: m.s16(pr + 5), pa: m.s16(pr + 7), club: cName(cix), eng: cEng(cix), div: cix >= 0 ? cDiv(cix) : '',
-      nat: str(m, m.u32(st + 0x1a) + 4, 51), exp: k ? dayIso(m.s16(k + 0x2d), m.u16(k + 0x2f)) : '', wage: k ? m.s32(k + 0xc) : 0, loan: !!kl, loanFromEng: !!kl && cEng(parent), mem: true, ll: k ? !!(m.u8(k + 0x4e) & 2) : false });
+      nat: str(m, m.u32(st + 0x1a) + 4, 51), exp: k ? dayIso(m.s16(k + 0x2d), m.u16(k + 0x2f)) : '', wage: k ? m.s32(k + 0xc) : 0, loan: !!kl, loanFromEng: !!kl && cEng(parent), parent: kl ? cName(parent) : '', mem: true, ll: k ? !!(m.u8(k + 0x4e) & 2) : false });
   }
   const clubs: CRow[] = [], reps: Record<string, number> = {};
   const league: LRow[] = [];
@@ -137,7 +139,7 @@ function ourWorld(date: string): World {
     if (p.club) squad.set(p.club, (squad.get(p.club) ?? 0) + 1);
     players.push({ key: `${p.first} ${p.last}|${p.dob}`, id: p.id, age: yrs(date, p.dob), ca: p.ca, pa: p.pa, club: c?.name ?? '', eng: !!c && c.nation === eng, div: p.club ? divOf(p.club) : '',
       nat: g.nations[p.nation]?.name ?? '', exp: p.contract?.expires.slice(0, 10) ?? '', wage: p.contract ? Math.round(p.contract.wage * GBP) : 0, loan: !!p.loan,
-      loanFromEng: !!p.loan && g.clubs[p.loan.from]?.nation === eng, mem: cmInMemory(g, p), ll: !!p.loanListed });
+      loanFromEng: !!p.loan && g.clubs[p.loan.from]?.nation === eng, parent: p.loan ? g.clubs[p.loan.from]?.name ?? '' : '', mem: cmInMemory(g, p), ll: !!p.loanListed });
     for (const mv of p.moves ?? []) {
       const key = `${p.id}|${mv.date}|${mv.to}`;
       if (uTransfers.has(key)) continue;
@@ -203,7 +205,7 @@ if (!ONLY_ORACLE) {
   if (w.cmTrim && w.cmTrim.pct !== 0.02) console.log('ADVARSEL: world-filen er ikke bygget med CM_DBSIZE=2');
   const eng = w.nations.findIndex((x) => x.name === 'England');
   const user = w.clubs.find((c) => c[1] === CLUB)![0];
-  createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, activeNations: [eng], lang: 'en', masking: true, seed: Number(process.env.SEED ?? 1), mode: 'authentic' });
+  createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, activeNations: [eng], lang: 'en', masking: true, seed: Number(process.env.CM_SEED ?? process.env.SEED ?? 1), mode: 'authentic' });
   // oraklet går på ferie 14/7-01 (tools/ct/run_season_ct.py: Go on Holiday → Yes, alle valg fra) og bliver dér – HOLIDAY=0: mennesket styrer selv
   if (process.env.HOLIDAY !== '0') gs().manager.holiday = {};
   g = gs();
@@ -233,6 +235,7 @@ for (const s of snaps) {
     }
     const uw = ourWorld(s.iso);
     tally('u', s.iso, uw);
+    if (SNAPCLUB) snapClub.u[s.iso] = Object.fromEntries(uw.players.filter((p) => p.mem).map((p) => [p.key, p.club + (p.loan ? '~L' + p.parent : '')]));
     if (LOANS) llSeries.u.push({ iso: s.iso, keys: uw.players.filter((p) => p.ll && p.eng).map((p) => `${p.key}|${p.club}|${p.div}|${Math.round(p.age)}|${p.ca}|${p.loan ? 1 : 0}`) });
     if (isKey(s.iso)) uWorlds.set(s.iso, uw);
   }
@@ -240,6 +243,7 @@ for (const s of snaps) {
   // PROBE_EXP=<åååå-mm>: oraklets engelske spillere med kontraktudløb i måneden pr. billede
   if (process.env.PROBE_EXP) { const pe = process.env.PROBE_EXP; const xs = ow.players.filter((p) => p.exp.startsWith(pe) && p.eng); console.log(`  PROBE ${s.iso} exp ${pe}: ${xs.length} (${xs.slice(0, 3).map((p) => `${p.key} ${p.club} ${Math.round(p.age)}`).join('; ')})`); }
   tally('o', s.iso, ow);
+  if (SNAPCLUB) snapClub.o[s.iso] = Object.fromEntries(ow.players.filter((p) => p.mem).map((p) => [p.key, p.club + (p.loan ? '~L' + p.parent : '')]));
   if (LOANS) llSeries.o.push({ iso: s.iso, keys: ow.players.filter((p) => p.ll && p.eng).map((p) => `${p.key}|${p.club}|${p.div}|${Math.round(p.age)}|${p.ca}|${p.loan ? 1 : 0}`) });
   for (const r of ow.league) { const k = `${seasonOf(s.iso)}|${r.div}`; const old = oLeague.get(k) ?? []; const sum = (xs: LRow[]) => xs.reduce((t, x) => t + x.p, 0); if (sum(ow.league.filter((x) => x.div === r.div)) >= sum(old)) oLeague.set(k, ow.league.filter((x) => x.div === r.div)); }
   if (isKey(s.iso)) oWorlds.set(s.iso, { ...ow, league: [] });
@@ -380,6 +384,11 @@ function seasonMetrics(si: number, A: World, B: World, divW: [World | undefined,
     set('ligaer', `kampe spillet ${d}`, p / 2);
     const sorted = [...rows].sort((a, b) => a.pos - b.pos);
     set('ligaer', `mål for, mester ${d}`, sorted[0]?.gf ?? NaN);
+    // K7i: ét orakel-frø giver ét mestertal (sd ≈ 8 mål) – top-4 og største angreb er mindre støjfølsomme, mestrenes navne skrives sidst
+    set('ligaer', `mål for, top-4 placerede gns. ${d}`, mean(sorted.slice(0, 4).map((r) => r.gf)));
+    set('ligaer', `mål for, største angreb ${d}`, rows.length ? Math.max(...rows.map((r) => r.gf)) : NaN);
+    set('ligaer', `målforskel, mester ${d}`, sorted[0] ? sorted[0].gf - sorted[0].ga : NaN);
+    if (sorted[0]) champs.push({ si, side, div: d, club: sorted[0].club, gf: sorted[0].gf, ga: sorted[0].ga });
   }
   if (divW[0] && divW[1]) {
     // divisionerne i sæsonen og i den næste (billederne fra 1/9; 30/6 har allerede næste sæsons divisioner)
@@ -398,6 +407,7 @@ function seasonMetrics(si: number, A: World, B: World, divW: [World | undefined,
   for (const [k, v] of Object.entries(val)) { const [area, name] = k.split('\u0000'); const x = metrics.find((y) => y.area === area && y.name === name); if (side === 'o') put(area, name, si, x?.ours[si] ?? null, v); else put(area, name, si, v, x?.theirs[si] ?? null); }
 }
 const names: { si: number; side: 'o' | 'u'; fromPL: string; toPL: string }[] = [];
+const champs: { si: number; side: 'o' | 'u'; div: string; club: string; gf: number; ga: number }[] = [];
 sKeys.forEach((season, si) => {
   const { a, b } = keyDates.get(season)!, cur = divDates.get(season), nxt = divDates.get(season + 1);
   seasonMetrics(si, oWorlds.get(a)!, oWorlds.get(b)!, [cur ? oWorlds.get(cur) : undefined, nxt ? oWorlds.get(nxt) : undefined], 'o', oTransfers, oLeague, season);
@@ -429,12 +439,17 @@ if (names.length) {
   out('\n## Op/ned i Premier League');
   for (const n of names) out(`- ${sKeys[n.si]}/${String(sKeys[n.si] + 1).slice(2)} ${n.side === 'o' ? 'oraklet' : 'vores'}: ned ${n.fromPL || '–'}; op ${n.toPL || '–'}`);
 }
+if (champs.length) {
+  out('\n## Mestre (klub gf-ga)');
+  for (const n of champs) out(`- ${sKeys[n.si]}/${String(sKeys[n.si] + 1).slice(2)} ${n.side === 'o' ? 'oraklet' : 'vores'} ${n.div}: ${n.club} ${n.gf}-${n.ga}`);
+}
 out(`\n${((Date.now() - t0) / 1000).toFixed(0)} s`);
 if (process.env.REPORT) writeFileSync(process.env.REPORT, lines.join('\n') + '\n');
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ keyDates: Object.fromEntries(keyDates), metrics, names }, null, 1));
 if (!existsSync(Y23)) process.exitCode = 0;
 if (GONE) writeFileSync(GONE, JSON.stringify({ keyDates: Object.fromEntries(keyDates), gone: goneDump, log: ONLY_ORACLE ? [] : g.cmRetLog ?? [] }));
 if (STAFF) writeFileSync(STAFF, JSON.stringify({ o: [...oTransfers.values()].filter((t) => t.staff && t.eng), u: [...uTransfers.values()].filter((t) => t.staff && t.eng) }));
+if (SNAPCLUB) writeFileSync(SNAPCLUB, JSON.stringify(snapClub));
 if (EXP) writeFileSync(EXP, JSON.stringify(expDump));
 if (BUYS) writeFileSync(BUYS, JSON.stringify({ keyDates: Object.fromEntries(keyDates), o: [...oTransfers.values()].filter((t) => !t.staff), u: [...uTransfers.values()].filter((t) => !t.staff) }));
 if (LOANS) writeFileSync(LOANS, JSON.stringify({ keyDates: Object.fromEntries(keyDates), o: { loans: [...oTransfers.values()].filter((t) => t.loan), ll: llSeries.o }, u: { loans: [...uTransfers.values()].filter((t) => t.loan), ll: llSeries.u } }));

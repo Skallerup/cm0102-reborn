@@ -56,11 +56,18 @@ async function ourSide(): Promise<M[]> {
   const live = new Map<number, LS>();
   let wrapped = false, cur = -1;
   const quick = new Set<number>();
-  (globalThis as { cmQuickTap?: unknown }).cmQuickTap = () => { quick.add(cur); };
+  (globalThis as { cmQuickTap?: unknown }).cmQuickTap = () => { quick.add(cur); if (!curQuick && inWin()) { KN.full.n--; KN.quick.n++; } curQuick = true; };
   const wrap = () => {
     const f0 = getGridFactory(); if (!f0 || wrapped) return; wrapped = true;
-    setGridFactory((h, a, o, r) => { const x = f0(h, a, o, r); cur = o.fixtureId ?? -1; if (o.fixtureId !== undefined) live.set(o.fixtureId, x); return x; });
+    setGridFactory((h, a, o, r) => { const x = f0(h, a, o, r); cur = o.fixtureId ?? -1; curQuick = false; if (inWin()) KN.full.n++; if (o.fixtureId !== undefined) live.set(o.fixtureId, x); return x; });
   };
+  // KNOCKS (0x62be00 = oraklets fk-linjer i fit1.txt): tælles pr. KAMPTYPE (fuld/hurtig) og kun 1/8–31/10 (oraklets dag 213–303), nævner = kampe af samme type
+  // (K7i: de gamle tal 9,0 mod 7,1 delte ALLE knocks – også hurtigkampenes – med antallet af fulde kampe)
+  const KN = { full: { n: 0, k: 0 }, quick: { n: 0, k: 0 } };
+  let curQuick = false;
+  const inWin = () => gs().date >= '2001-08-01' && gs().date < '2001-11-01';
+  const prevHook = (globalThis as { cmKnockHook?: (q: unknown, kind: number, sev: number) => void }).cmKnockHook;
+  (globalThis as { cmKnockHook?: (q: unknown, kind: number, sev: number) => void }).cmKnockHook = (q, kind, sev) => { prevHook?.(q, kind, sev); if (inWin()) KN[curQuick ? 'quick' : 'full'].k++; };
   const w = JSON.parse(readFileSync(process.env.WORLD ?? 'public/data/world-original.json', 'utf8'));
   const eng = w.nations.findIndex((x: { name: string }) => x.name === 'England');
   const user = w.clubs.find((c: unknown[]) => c[1] === 'Arsenal')[0];
@@ -90,6 +97,7 @@ async function ourSide(): Promise<M[]> {
     }
     live.clear();
   }
+  console.log(`KNOCKS 1/8–31/10 (oraklet dag 213–303: fuld 6011/1071 = 5,61, hurtig 2051/4146 = 0,49 – hurtig inkl. udenlandske baggrundskampe): fuld ${KN.full.k}/${KN.full.n} = ${(KN.full.k / Math.max(1, KN.full.n)).toFixed(2)}, hurtig ${KN.quick.k}/${KN.quick.n} = ${(KN.quick.k / Math.max(1, KN.quick.n)).toFixed(2)}`);
   return out;
 }
 
