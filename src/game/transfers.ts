@@ -939,9 +939,12 @@ export function completeTransfer(o: TransferOffer, wage: number, years: number, 
     if (seller && o.sellOn && !cm) p.sellOn = { club: seller.id, pct: o.sellOn, base: o.fee };
     if (seller && o.addOn) p.addOn = { club: seller.id, payer: buyer.id, fee: o.addOn, left: ADDON_APPS };
   }
-  // CM 01/02: "Media question purchase of [spiller]" (dyrt køb) og "Board surprised at [person] departure" (salg af en af de bedste)
+  // CM 01/02: "Board surprised at [person] departure" (salg af en af de bedste).
+  // "Media question purchase of [spiller]" (0xa18bb4) er IKKE en handelsnyhed i originalen: overskriften er mediehistorie type 9 i
+  // 0x72d270 (0x73287e), som 0x72c1f0 (0x72c6d2–0x72c714) kun laver af type 2 (spilleren kritiseres for formen, 0x5d0aab i 0x5ce2d0)
+  // hos klubber med omdømme > 7500 og rand(staff+0x21) < rand(25); teksterne (0x6211e0 …) handler om, at han ikke passer ind – ikke om
+  // prisen. Den tidligere regel her (sum ≥ 1,5 × værdi) var et skøn; den kommer først igen med porten af mediesystemet (notes/media-morale.md).
   if (!o.loan && o.fee > 0) {
-    if (o.fee >= p.value * 1.5 && o.fee >= 1_000_000 * econ()) asOwner(buyer.id, () => addNews({ cat: 'general', key: 'media.questionPurchase', params: { player: pname(p), club: buyer.name, fee: o.fee }, link: { kind: 'player', id: p.id } }));
     if (seller && keyPlayerRank(p) <= 3) asOwner(seller.id, () => addNews({ cat: 'board', key: 'board.surprisedDeparture', params: { player: pname(p), club: buyer.name, fee: o.fee }, link: { kind: 'player', id: p.id } }));
   }
   // skifte midt i sæsonen: bogfør tallene hos den gamle klub

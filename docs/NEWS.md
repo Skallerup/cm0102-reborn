@@ -23,7 +23,7 @@ databaser. Originalens brødtekster bruges som spec – teksterne i `src/i18n` e
 | `transfer.listedByYou`, `transfer.requestGranted` | [manager] puts [spiller] on transfer list / grants transfer request | transfers.ts:listedNews |
 | `transfer.loanEnded` | [person]'s loan finishes | season.ts:contractsAndLoans |
 | `board.financialMess` | [klub] financial mess | finance.ts:monthlyIncome |
-| `media.questionPurchase`, `board.surprisedDeparture` | Media question purchase of …, Board surprised at [person] departure | transfers.ts:completeTransfer |
+| `board.surprisedDeparture` | Board surprised at [person] departure | transfers.ts:completeTransfer (`media.questionPurchase` venter på mediesystemet) |
 
 | `react.*` (9) | Board back/defend [person], [formand] concerned/pleased by your handling of the media, Board fury at [manager] silence, Media question [spiller]'s attitude … | press.ts:applyPress (én pr. pressemøde) |
 | `react.firmHandling`, `react.fineProtest`, `react.fineFallout` | Fans pleased by firm handling of [spiller], Players protest over [person]'s fine | personality.ts:interact |
@@ -683,7 +683,7 @@ Key, category, call site(s) (`src/` relative, line, enclosing function), trigger
 | Media question [spiller]'s ability | EASY | media.ts:monthlyColumn — params: player (P3) |
 | Media question [spiller]'s attitude | EASY | personality.ts:monthlyPersonality (incident) — params: player (P3) |
 | Media question [spiller]'s contribution | EASY | media.ts:monthlyColumn — params: player (P3) |
-| Media question purchase of [spiller] | EASY | transfers.ts:completeTransfer (fee >= 1.5x value) — params: player, fee, club (P2) |
+| Media question purchase of [spiller] | HARD | mediehistorie type 9 (0x72c1f0 → 0x72d270), ikke porteret – handelsreglen fjernet 29/11 |
 | Players celebrate signing of [person] | EASY | fans.ts:fansOnSigning (hype 3) — params: player, club (P3) |
 | Press discuss [klub] title credentials | EASY | media.ts:monthlyColumn (user top-2 after Jan) — params: club, comp (P2) |
 | Press tip [klub] as contenders | EASY | season.ts:seasonRollover (preview) — params: club, comp (P2) |
@@ -1196,7 +1196,7 @@ P1 = high player value, single obvious trigger; P2 = good flavour; P3 = nice-to-
 | 65 | 2 | Fans pleased by firm handling of [spiller] | personality.ts:interact (fine/warning deserved) | player |
 | 66 | 2 | Fans slam [person] | fans.ts:fansAfterMatch (heavy home defeat) / fans.ts:bumpFans large negative | player, club |
 | 67 | 2 | Fans' concern over [person] | fans.ts:fansMonthly (fanMood < 35) | manager, mood |
-| 68 | 2 | Media question purchase of [spiller] | transfers.ts:completeTransfer (fee >= 1.5x value) | player, fee, club |
+| 68 | 2 | Media question purchase of [spiller] | (mediesystemet, ikke porteret) | player, club |
 | 69 | 2 | Press discuss [klub] title credentials | media.ts:monthlyColumn (user top-2 after Jan) | club, comp |
 | 70 | 2 | Press tip [klub] as contenders | season.ts:seasonRollover (preview) | club, comp |
 | 71 | 2 | Press tip [klub] for glory | season.ts:seasonRollover (preview) | club, comp |
