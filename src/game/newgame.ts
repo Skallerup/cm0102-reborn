@@ -65,6 +65,7 @@ import { cmRefreshTransferBudgets } from './cmBudget';
 import { cmRetireInit } from './cmRetire';
 import { cmContractManagerDay } from './cmContractManager';
 import { GRID_ENGINE_DEFAULT } from './engine/liveSim';
+import { crtAfterRngInit, firstName0x539c60, secondName0x53a1b0 } from './cmNames';
 
 export interface WorldData {
   version: number;
@@ -694,6 +695,18 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   const preStaff = new Map<number, Staff[]>();
   for (const s of Object.values(g.staff)) { const l = preStaff.get(s.club); if (l) l.push(s); else preStaff.set(s.club, [s]); }
   for (const c of Object.values(g.clubs)) createClubStaff(c, world, seed, date, dbStaff.get(c.id) ?? [], preStaff.get(c.id) ?? []);
+  // 0x527240's navne (+4 0x539c60, +8 0x53a1b0 med CRT'en efter 0x90d0a0's srand(frø) + 2 træk): løkke 1 trænerne (+0x19f), 2 spejderne (+0x1b3),
+  // 3 fysioterapeuterne (+0x1cf), hver gang alle klubberne i tabellens rækkefølge – navnene sættes her bagefter (spillets egne træk er uændrede)
+  if (gen527.length && cm?.cmRaw?.names539) {
+    const L = cm.cmRaw.names539, z = cm.cmRaw.names539Zero ?? ['', ''], crt = crtAfterRngInit(seed);
+    const LOOP: Partial<Record<StaffRole, number>> = { coach: 0, scout: 1, physio: 2 };
+    for (const st of gen527.slice().sort((a, b) => LOOP[a.role]! - LOOP[b.role]!)) {
+      const f = firstName0x539c60(crt, L[st.nation], z[0]), l = secondName0x53a1b0(crt, L[st.nation], z[1]);
+      if (f !== null) st.first = f;
+      if (l !== null) st.last = l;
+    }
+  }
+  gen527 = [];
   // ledige stabsfolk fra databasen (CA 100+): rollen efter deres bedste egenskab
   for (const row of dbStaff.get(0) ?? []) {
     const [, , , , , , a] = row;
@@ -1044,6 +1057,8 @@ let npLogic: { pool: NpTemplate[]; nations: string[]; seed: number; np: Record<n
   staff?: boolean } | null = null;
 /** 0x524d70: de valgte lande (den originale database med staffX, eller 2026/27 med stabens modul) og (2026/27) hukommelsen pr. person-id */
 let memSel: Set<number> | null = null;
+/** 0x527240's genererede stab i oprettelsesrækkefølgen (navnene sættes efter klubløkken) */
+let gen527: Staff[] = [];
 let memFlags: Record<number, 1 | number[]> | null = null;
 /** databasens trænere/spejdere/fysioterapeuter (job 8/9/10) pr. klub, der kun er i staffX (0x527240's pladser) */
 let extraSlots = new Map<number, { 8: number; 9: number; 10: number }>();
@@ -1161,7 +1176,7 @@ function createClubStaff(c: Club, world: WorldData, seed: number, date: string, 
     const s = makeStaff({ id: g.nextId.staff++, first, last, nation, club: c.id, role, level, date, seed });
     // 0x527240 (database_generate_extra_non_playing_staff): kun dens genererede trænere/spejdere/fysioterapeuter er i originalens hukommelse
     // og dermed i Staff Search (gen0x527240 nedenfor) – spillets øvrige genererede stab (manager/assistent uden databasens) findes ikke dér
-    if (mem) s.cmMem = true;
+    if (mem) { s.cmMem = true; gen527.push(s); }
     g.staff[s.id] = s;
     return s;
   };

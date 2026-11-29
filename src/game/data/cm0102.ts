@@ -58,6 +58,10 @@ export interface CMWorld extends WorldData {
   /** databasens rå værdier, som originalens spilstart (sub_535a80) bruger til at udfylde manglende spilleromdømme: klubbens omdømme
    *  (club.dat +128, i16) og landets (nation.dat +0x8e, i16) pr. nationsindeks */
   cmRaw?: { clubRep: Record<number, number>; nationRep: number[];
+    /** first_names.dat/second_names.dat (60 bytes: navn 51, +0x33 id, +0x37 land, +0x3b antal – i hukommelsen [0xae23f0]/[0xae23f4] som filen)
+     *  pr. nationsindeks i filens rækkefølge: [fornavne '|'-adskilt, deres +0x3b (−128 = navn på ét tegn/med '.', som 0x539c60 springer over),
+     *  efternavne, deres +0x3b]; '' = tabellens post 0 – navnevalget 0x539c60/0x53a1b0 (cmNames.ts) */
+    names539?: Record<number, [string, number[], string, number[]]>; names539Zero?: [string, string];
     /** club.dat +100 status (1 professionel, 2 semiprofessionel, 3 amatør) og +119 (mindste tilskuertal) – computerens trupplan 0x83cb40/0x7bca90 */
     clubStat?: Record<number, [number, number] | [number, number, number, number]>;
     /** club_comp.dat +105 (turneringens omdømme, i hukommelsen +0x69) pr. turnerings-id (ligaen `CM<id>`, Europa 326/328/330) */
@@ -1071,6 +1075,24 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     }
   }
 
+  // 0x539c60/0x53a1b0's navnelister pr. land (filens rækkefølge – landets poster ligger samlet: [0xae2338] start/antal)
+  const names539: Record<number, [string, number[], string, number[]]> = {};
+  const names539Zero: [string, string] = ['', ''];
+  for (const [k, file] of [[0, 'first_names.dat'], [2, 'second_names.dat']] as const) {
+    const rd = new Reader(files[file]), raw = new Uint8Array(files[file]);
+    const by = new Map<number, [string[], number[]]>();
+    for (let o = 0; o + 60 <= files[file].byteLength; o += 60) {
+      if (o === 0) names539Zero[k / 2] = rd.str(0, 51);
+      const ni = nationIdx.get(rd.i32(o + 55));
+      if (ni === undefined) continue;
+      let len = 0, dot = false;
+      while (len < 51 && raw[o + len]) { if (raw[o + len] === 0x2e) dot = true; len++; }
+      const e = by.get(ni) ?? by.set(ni, [[], []]).get(ni)!;
+      e[0].push(rd.str(o, 51)); e[1].push(k === 0 && len > 0 && (len === 1 || dot) ? -128 : rd.i8(o + 59));
+    }
+    for (const [ni, [ns, cs]] of by) { const e = (names539[ni] ??= ['', [], '', []]); e[k] = ns.join('|'); e[k + 1] = cs; }
+  }
+
   // navnepuljer til regens (pr. nation)
   const pool: Record<string, [string[], string[]]> = {};
   const fi = fields.indexOf('first'), la = fields.indexOf('last'), na = fields.indexOf('nation');
@@ -1153,7 +1175,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   return {
     kind: 'cm0102', version: 1, attrScale: 'stored', source: 'Championship Manager 01/02 (brugerens egen installation)', season: 2001,
     nations, leagues, clubs, playerFields: fields, players, names: pool, ratings, clubRep, clubColors, clubFinance, valueClub,
-    cmRaw: { clubRep: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined).map((c) => [c.id, c.rep])), nationRep: [...nationIdx.keys()].map((id) => nationVal.get(id)![1]),
+    cmRaw: { names539, names539Zero, clubRep: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined).map((c) => [c.id, c.rep])), nationRep: [...nationIdx.keys()].map((id) => nationVal.get(id)![1]),
       clubStat: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id)).map((c) => [c.id, [c.status, c.minAtt, c.lastDiv, c.lastPos]])),
       compRep: Object.fromEntries([...comps.entries()].map(([id, c]) => [id, c.rep])),
       crowd: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id)).map((c) => {
