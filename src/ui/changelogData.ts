@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Tilfældige tal uden for kampen (træning, skader, ønskelister, kontrakter, pensioner, udvikling, lodtrækninger m.m.) følger nu originalens rand-regning, hvor små værdier af store intervaller er sjældnere", en: "Random numbers outside matches (training, injuries, shortlists, contracts, retirements, development, draws etc.) now follow the original's rand calculation, where small values of large ranges are rarer" },
       { da: "Computerklubbernes ønskelister ser nu kontraktens startdato som originalen (ikke spillerens ankomst)", en: "Computer clubs' shortlists now see a contract's start date as in the original (not the player's arrival date)" },
       { da: "Kampmotoren trækker nu sine tilfældige tal som originalen – færre småskader (knocks) i kampene.", en: "The match engine now draws its random numbers like the original – fewer knocks in matches." },
       { da: "Kampstatistik: holdets skud tæller nu kun rigtige skud (summen af spillernes skud) som i originalen – før blev ca. 15 % for mange skud vist", en: "Match stats: team shots now count only real shots (the sum of the players' shots) as in the original – about 15% too many shots were shown before" },
