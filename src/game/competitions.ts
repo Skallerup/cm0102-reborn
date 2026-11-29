@@ -11,7 +11,7 @@ import { econIncome } from './econ';
 import { cmActive, cmRand } from './cmPlayerData';
 import { CM_LEAGUE_CUT, cmCalendarOn, cmFaCupDate, cmFindNewDate, cmLeagueSchedule, cmPlaceFixture } from './cmCalendar';
 import { cmEuroFinished, cmEuroResult } from './cmEurope';
-import { FA_ENTRANTS, cmCupDrawDate, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupStructure, cmRandomizeRound } from './cmCups';
+import { FA_ENTRANTS, cmCupDrawDate, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupStructure, cmRandomizeRound, cmVansEntrants } from './cmCups';
 import { nation01 } from './cmFitness';
 import { CM_LEAGUE_FLAGS, cmLeaguePairs } from './cmFixtures';
 
@@ -315,6 +315,67 @@ export function setupCmLeagueCup(season: number, inEurope: Set<number>) {
   createCupRound(comp, pairs, 1, calendar(season));
 }
 
+/** (30/11) English Vans Trophy (EngAutoglassTrophy 0x56aa30 – cmCups.ts cmVansEntrants): spil startet med modulet (g.cmVans) og originalens
+ *  kalender. meta.cmVt = sektionernes lister [Northern, Southern] (+0xa7 / underpokalens), meta.cmVtR = sidste trukne runde pr. sektion,
+ *  meta.cmVtTies = kampene pr. sektion. Runderne trækkes på lodtrækningsdatoen (cmVansDay), finalen, når begge sektionsfinaler er afgjort. */
+export function setupCmVans(season: number) {
+  const g = gs();
+  if (g.cmVans !== 1 || !cmCalendarOn(g)) return;
+  const nation = g.comps.CM9?.nation;
+  if (nation === undefined || nation01(nation) !== 60) return;
+  const ent = cmVansEntrants(g, nation, cmRand(g.seed ?? 0, 0x56b730, season));
+  if (!ent) return;
+  const comp: Competition = { id: 'VT-60', name: 'Vans Trophy', type: 'cup', nation, tier: 0, clubs: ent.slice(), table: [], ties: [], stage: '', finished: false, pending: 0,
+    meta: { roundsTotal: 6, byes: [], round: 0, cmYear: season, cmCup: 'ENG_VT', cmDirect: true, cmVt: [ent.slice(28), ent.slice(0, 28)], cmVtR: [0, 0], cmVtTies: [[], []], cmDraw: {} } };
+  g.comps[comp.id] = comp;
+}
+
+/** etapenavnene for ENG_VT's runder (runde-id 10, 20, 120 Quarter Final, 130 Semi Final, 150 sektionsfinalen) – finalen 'F' */
+const VT_STAGES = ['R1', 'R2', 'QF', 'SF', 'AF'];
+
+/** Vans Trophy'ens dag: hver sektion som Cup::update_for_date 0x51f890/draw_round 0x51c410 (som FA Cup'en, cmFaCupDay): rundens hold kendt på
+ *  lodtrækningsdatoen → randomize_round_teams 0x51e220 (side a hjemme, 0x51e870(r, −1)); ellers i morgen (og senere runder med) */
+export function cmVansDay(g: GameState): void {
+  const comp = g.comps['VT-60'];
+  const m = comp?.meta;
+  if (!comp || !m?.cmVt || comp.finished) return;
+  const year = m.cmYear as number, ent = m.cmVt as number[][], R = m.cmVtR as number[], T = m.cmVtTies as number[][], draws = m.cmDraw as Record<string, string>;
+  for (let s = 0; s < 2; s++) {
+    const r = R[s] + 1;
+    if (r > VT_STAGES.length) continue;
+    const due = draws[`${s}:${r}`] ?? cmCupDrawDate('ENG_VT', year, r);
+    if (!due || g.date < due) continue;
+    const prev = r > 1 ? comp.ties.filter((t) => T[s].includes(t.id) && t.stage === VT_STAGES[r - 2]) : [];
+    if (prev.some((t) => !t.winner)) {
+      const next = addDays(g.date, 1);
+      draws[`${s}:${r}`] = next;
+      for (let k = r + 1; k <= VT_STAGES.length; k++) if ((draws[`${s}:${k}`] ?? cmCupDrawDate('ENG_VT', year, k) ?? '') < next) draws[`${s}:${k}`] = next;
+      continue;
+    }
+    const shape = cmCupRoundShape('ENG_VT', year, r);
+    if (!shape) continue;
+    const pool = [...prev.map((t) => t.winner!), ...ent[s].slice(shape[3], shape[3] + shape[2])].filter((c) => g.clubs[c]);
+    const pairs = cmRandomizeRound(pool, Math.max(shape[1], Math.ceil(pool.length / 2)), cmRand(g.seed ?? 0, 0x51e220, year, r, 0x41d + s));
+    const before = comp.ties.length;
+    createCupRound(comp, pairs, r, calendar(g.season), { key: 'ENG_VT', idx: r, stage: VT_STAGES[r - 1], w32: 0x41d + s });
+    T[s].push(...comp.ties.slice(before).map((t) => t.id));
+    R[s] = r;
+  }
+}
+
+/** EngAutoglassTrophy 0x56bce0: begge sektionsfinaler afgjort → finalen (stage 1, ENG_VT_F) mellem [Northern-vinderen, Southern-vinderen], trukket
+ *  med det samme (0x51c410(0) → 0x51e220) */
+function cmVansFinal(comp: Competition) {
+  const g = gs();
+  const m = comp.meta!, T = m.cmVtTies as number[][];
+  if (comp.ties.some((t) => t.stage === 'F')) return;
+  const w = [0, 1].map((s) => comp.ties.find((t) => T[s].includes(t.id) && t.stage === 'AF')?.winner);
+  if (w[0] === undefined || w[1] === undefined) return;
+  const year = m.cmYear as number;
+  const pairs = cmRandomizeRound([w[0], w[1]], 1, cmRand(g.seed ?? 0, 0x51e220, year, 6));
+  createCupRound(comp, pairs, 6, calendar(g.season), { key: 'ENG_VT_F', idx: 1, stage: 'F' });
+}
+
 /** (runde 10D) Charity Shield (EngCharity 0x56d640): mesteren mod pokalvinderen (pokalvinderen = mesteren → nr. 2); første sæson 2000/01's */
 export function setupCmCharity(season: number, champion: number | undefined, cupWinner: number | undefined, runnerUp: number | undefined) {
   const g = gs();
@@ -346,14 +407,17 @@ function cupStageName(round: number, total: number): string {
   return left === 0 ? 'F' : left === 1 ? 'SF' : left === 2 ? 'QF' : `R${round}`;
 }
 
-function createCupRound(comp: Competition, pairs: [number, number][], round: number, cal: SeasonCalendar) {
+/** `opt` (Vans Trophy): rundetabellens nøgle/runde, etapens navn og fixture +0x32 (sektionen) */
+function createCupRound(comp: Competition, pairs: [number, number][], round: number, cal: SeasonCalendar, opt?: { key: string; idx: number; stage: string; w32?: number }) {
   const g = gs();
   const total = comp.meta!.roundsTotal as number;
-  const stage = cupStageName(round, total);
+  const stage = opt?.stage ?? cupStageName(round, total);
   const idx = Math.max(0, cal.cupRounds.length - (total - 1) + (round - 1));
   let date = stage === 'F' ? cal.cupFinal : cal.cupRounds[Math.min(cal.cupRounds.length - 1, idx)];
   // (runde 10A/10D) originalens rundepost (create_round_table pr. pokalklasse – cmCups.ts): dato, tidspunkt, ben, omkampe og fixture-koder
-  const info = typeof comp.meta?.cmCup === 'string' ? cmCupRound(comp.meta.cmCup, comp.meta.cmYear as number, round, total, !!comp.meta.cmDirect) : null;
+  const info = opt ? cmCupRound(opt.key, comp.meta!.cmYear as number, opt.idx, total, true)
+    : typeof comp.meta?.cmCup === 'string' ? cmCupRound(comp.meta.cmCup, comp.meta.cmYear as number, round, total, !!comp.meta.cmDirect) : null;
+  if (info && opt?.w32) info.cm = { ...info.cm, w32: opt.w32 };
   const cmDay = info?.date ?? (typeof comp.meta?.cmYear === 'number' ? cmFaCupDate(comp.nation, round, total, comp.meta.cmYear) : null);
   if (cmDay) date = cmDay;
   // pokalrunder i vinterpausen flyttes til første onsdag efter pausen
@@ -939,6 +1003,7 @@ function advance(comp: Competition, stage: string) {
     return;
   }
   // (runde 10C) næste runde trækkes på sin dato (cmEurope.ts); FA Cup'en på rundens lodtrækningsdato (cmFaCupDay)
+  if (comp.meta?.cmVt) { if (stage === 'AF') cmVansFinal(comp); return; }
   if (comp.meta?.cmEuro || comp.meta?.cmFa) return;
   if (comp.type === 'cup') {
     const round = (comp.meta!.round as number) + 1;

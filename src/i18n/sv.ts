@@ -3193,6 +3193,7 @@ export const sv: Record<string, string> = {
   "stage.R16": "Åttondelsfinal",
   "stage.QF": "Kvartsfinal",
   "stage.SF": "Semifinal",
+  "stage.AF": "Regionfinal",
   "stage.F": "Final", "stage.3P": "Bronsmatch",
   "stage.F2": "Kvalfinal",
   "stage.LP": "Ligafas, omgång",

@@ -33,7 +33,7 @@ import { draftDay, draftInjuryDays, draftSeasonCheck } from './draft';
 import { boardAfterMatch, boardMonthly, aiSackings, completeProjects, fillVacancies, processJobTalks, summerManagerChanges, applyForJob } from './board';
 import { A } from './attributes';
 import { cmDatabase, cmPlayStartOverdue } from './newgame';
-import { aggregateFor, cmFaCupDay, needsWinnerFn, recordResult, setupLeague, leagueRows } from './competitions';
+import { aggregateFor, cmFaCupDay, cmVansDay, needsWinnerFn, recordResult, setupLeague, leagueRows } from './competitions';
 import { t } from '../i18n';
 import { addDays, ageOn, day, month, weekday, daysBetween } from './dates';
 import { MatchSim, type EngineOptions, type EngineTeam } from './engine/match';
@@ -803,6 +803,8 @@ function newDay() {
   cmEuroDay(g);
   // (22/11) FA Cup'en som originalen: deltagerne 3/10 og runderne på deres lodtrækningsdato (competitions.ts)
   cmFaCupDay(g);
+  // (30/11) English Vans Trophy (EngAutoglassTrophy – competitions.ts cmVansDay)
+  cmVansDay(g);
   cmFitDay(g);
   cmPermitDaily(g);
   // Staff_Records ved turneringernes afslutning (mester/op-/nedrykning/pokal – gårsdagens sidste kampe, cmMedia.ts)

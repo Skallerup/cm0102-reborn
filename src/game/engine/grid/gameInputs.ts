@@ -385,6 +385,8 @@ export const CM_COMP_ID = (g: GameState, id: string): number => {
   if (/inter-?toto|conference/.test(n) || id === 'UECL' || id === 'UIC') return 330;
   if (id.startsWith('LC-')) return CUP_CC.ENG_LC;
   if (id.startsWith('CS-')) return CUP_CC.ENG_CS;
+  // (30/11) English Vans Trophy [0x9cf758] – club_comp.dat 354
+  if (id.startsWith('VT-')) return 354;
   if (c?.type === 'cup' && id.startsWith('CUP-')) {
     const k = (c.meta?.cmCup as string | undefined) ?? cupKeyOf(c.nation);
     if (k && CUP_CC[k] !== undefined) return CUP_CC[k];

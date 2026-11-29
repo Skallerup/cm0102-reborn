@@ -748,7 +748,7 @@ export const tr: Record<string, string> = {
   'fix.pens': 'pen', 'fix.aet': 'uz', 'fix.stage': 'Tur', 'fix.venue': 'Saha', 'fix.opponent': 'Rakip', 'fix.result': 'Sonuç',
   'fix.neutral': 'Tarafsız', 'fix.home': 'İç saha', 'fix.away': 'Deplasman', 'fix.report': 'Rapor',
   'stage.R1': '1. Tur', 'stage.R2': '2. Tur', 'stage.R3': '3. Tur', 'stage.R4': '4. Tur', 'stage.R5': '5. Tur', 'stage.R6': '6. Tur',
-  'stage.R32': 'Son 32', 'stage.R16': 'Son 16', 'stage.QF': 'Çeyrek final', 'stage.SF': 'Yarı final', 'stage.F': 'Final', 'stage.3P': 'Üçüncülük maçı', 'stage.F2': 'Play-off finali',
+  'stage.R32': 'Son 32', 'stage.R16': 'Son 16', 'stage.QF': 'Çeyrek final', 'stage.SF': 'Yarı final', 'stage.AF': 'Bölge finali', 'stage.F': 'Final', 'stage.3P': 'Üçüncülük maçı', 'stage.F2': 'Play-off finali',
   'stage.LP': 'Lig aşaması, hafta', 'stage.KPO': 'Eleme play-off',
   'cl.toR16': "Son 16'ya kaldı (1-8)", 'cl.toPlayoff': 'Eleme play-off (9-24)', 'cl.out': 'Elendi (25-36)',
   'comp.table': 'Puan durumu', 'comp.overview': 'Genel bakış', 'comp.fixtures': 'Fikstür', 'comp.scorers': 'Gol krallığı', 'comp.history': 'Geçmiş',

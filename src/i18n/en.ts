@@ -813,7 +813,7 @@ export const en: Record<string, string> = {
   'cm.staffNoRoom': "Delay Transfer Offer", 'cm.staffNoRoom.body': "{club} do not currently have enough spaces at their club for this transfer to go through. Delay the transfer for a week ?", 'cl.delay': "Delay",
   'cxs.startSeason': "Select Start Season",
   'stage.R1': 'Round 1', 'stage.R2': 'Round 2', 'stage.R3': 'Round 3', 'stage.R4': 'Round 4', 'stage.R5': 'Round 5', 'stage.R6': 'Round 6',
-  'stage.R32': 'Round of 32', 'stage.R16': 'Round of 16', 'stage.QF': 'Quarter-final', 'stage.SF': 'Semi-final', 'stage.F': 'Final', 'stage.3P': 'Third place', 'stage.F2': 'Play-off final',
+  'stage.R32': 'Round of 32', 'stage.R16': 'Round of 16', 'stage.QF': 'Quarter-final', 'stage.SF': 'Semi-final', 'stage.AF': 'Final', 'stage.F': 'Final', 'stage.3P': 'Third place', 'stage.F2': 'Play-off final',
   'stage.LP': 'League phase, round', 'stage.KPO': 'Knockout play-off',
   'cl.toR16': 'Through to the Round of 16 (1-8)', 'cl.toPlayoff': 'Knockout play-off (9-24)', 'cl.out': 'Eliminated (25-36)',
   'comp.table': 'Table', 'comp.overview': 'Overview', 'comp.fixtures': 'Fixtures', 'comp.scorers': 'Top scorers', 'comp.history': 'History',

@@ -195,6 +195,72 @@ export function cmFaCupEntrants(g: GameState, nation: number, year: number, rand
   return out;
 }
 
+// ------------------------------------------------------------------------------------------------ English Vans Trophy (30/11)
+// EngAutoglassTrophy (vtabel 0x969894, ctor 0x56aa30 – spil startet med modulet g.cmVans): to sektioner med samme rundetabel ENG_VT
+// (create_round_table 0x56ade0): Northern = trofæet selv (stage −1, +0x32 = 0x41d, listen +0xa7 = +0xb2[28..55] – 0x56b3c0) og Southern =
+// underpokalen 0x56bab0 (Cup 0x522e00, stage 0, +0x32 = 0x41e, +0xb2[0..27]); R1 24 hold (de 24 første), R2 + de 4 sidste (plads 24–27),
+// kvartfinale, semifinale og sektionsfinalen over to kampe. advance_stage 0x56bc50 → 0x56bce0: finalen (stage 1 = ENG_VT_F, neutral bane)
+// mellem de to sektionsvindere ([nord, syd]) trækkes med det samme (0x51c410). Puljen: trofæets +0x28 = 400.000 (0x56ab77), men rundernes
+// præmier +0x60/+0x64 er 0, og finalepokalen (0x522e00-argumentet +0x28 = 0) deler en tom pulje – ingen præmiepenge.
+
+/** Vans Trophy'ens deltagere (+0xb6 = 56) */
+export const VT_ENTRANTS = 56;
+
+/** EngAutoglassTrophy::collect_entrants 0x56b730 → +0xb2 (56 klub-id'er: [0..27] = Southern, [28..55] = Northern) eller null (≠ 56 – ctor'en
+ *  fejler, ingen turnering). Klubberne i klubtabellens rækkefølge (id'erne stiger som 0xae23b4):
+ *   (1) division +0x57 ∈ {Second [0x9cf5c4], Third [0x9cf5c8]};
+ *   (2) den første klub i Conference [0x9cf69c] med sidste sæsons division +0x5b = Third (nedrykkeren R – cmClubStat[2]);
+ *   (3) Conference kører (nation +0x11c & 4 – aldrig hos os, cmFaCupEntrants): Conference-klubber med +0x57 = +0x5b = Conference efter placering
+ *       +0x5f (≤ 6, derefter 7, 8 …), til listen er fuld; ellers T = op til 30 Conference-klubber ≠ R; T < 56 − n → klubber med nation England
+ *       (+0x53) og uden division eller ≠ A Lower [0x9cf764] blandt klubberne uden landsholdene (0..[0xae235c] − 2·[0xae2350]) – stadig til 30;
+ *       0x4afbd0(T, |T|, 56 − n) og T[0..56 − n) tilføjes;
+ *   (4) n = 56 → qsort(alle, 0x53fd40: stadionets by +0x69 → +0x38 → breddegrad +0x23 stigende, uden by 0.0), derefter hver halvdel med
+ *       0x4b0810 (omdømme +0x80 stigende). */
+export function cmVansEntrants(g: GameState, nation: number, rand: (n: number) => number): number[] | null {
+  const second = leagueId(g, ENG_DIVS[2]), third = leagueId(g, ENG_DIVS[3]);
+  if (!second || !third) return null;
+  const d2 = +(/^CM(\d+)$/.exec(second)?.[1] ?? -1), d3 = +(/^CM(\d+)$/.exec(third)?.[1] ?? -1);
+  const conf = cmConfDiv(g), lower = g.cmLowerDiv ?? -1;
+  const clubs = Object.values(g.clubs).sort((a, b) => a.id - b.id);
+  const out: Club[] = [];
+  for (const c of clubs) {
+    const d = divOf(g, c);
+    if (d >= 0 && (d === d2 || d === d3)) out.push(c);
+    if (out.length === VT_ENTRANTS) break;
+  }
+  let R: Club | undefined;
+  if (out.length < VT_ENTRANTS) {
+    const last = (c: Club): number => { const s = g.cmClubStat?.[c.id]; return s && s.length > 2 ? s[2]! : -1; };
+    R = clubs.find((c) => conf >= 0 && divOf(g, c) === conf && last(c) === d3);
+    if (R) out.push(R);
+  }
+  // (3) Conference kører ikke (nation +0x11c & 4 = 0)
+  const T: Club[] = [];
+  for (const c of clubs) {
+    if (conf >= 0 && divOf(g, c) === conf && c !== R) T.push(c);
+    if (T.length === 30) break;
+  }
+  if (T.length < VT_ENTRANTS - out.length) {
+    for (const c of clubs) {
+      if (T.length === 30) break;
+      if (c.nation !== nation) continue;
+      const d = divOf(g, c);
+      if (d < 0 || d !== lower) T.push(c);
+    }
+  }
+  const k = VT_ENTRANTS - out.length;
+  pickByRep(g, T, k, rand);
+  for (let i = 0; i < k && i < T.length; i++) out.push(T[i]);
+  if (out.length !== VT_ENTRANTS) return null;
+  const lat = (c: Club): number => { const ci = g.cmCrowd?.[c.id]?.[4], src = g.cmCities; return ci !== undefined && ci >= 0 && src && 2 * ci < src.length ? src[2 * ci] : 0; };
+  msvcQsort(out, (a, b) => { const x = lat(a), y = lat(b); return x < y ? -1 : x > y ? 1 : 0; });
+  const half = VT_ENTRANTS >> 1;
+  const byRep = (x: Club, y: Club) => s16(clubRepMem(g, x.id)) - s16(clubRepMem(g, y.id));
+  const lo = out.slice(0, half), hi = out.slice(half);
+  msvcQsort(lo, byRep); msvcQsort(hi, byRep);
+  return [...lo, ...hi].map((c) => c.id);
+}
+
 /** Cup::randomize_round_teams 0x51e220 for en runde med `ties` kampe (rundens +0x1a): rundens poster (2·ties – en tom plads = en tom post
  *  0xffff, 0x51e3b6) blandes (for hver post i: rand(n) ↔ i, 0x51e491), tomme poster springes over (0x51e529), og hvert hold får en tilfældig
  *  kamp: start rand(ties), videre fremad (rundt), første gennemgang kun kampe uden hold, så kampe med en ledig side (gennemgangen bliver

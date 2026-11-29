@@ -828,7 +828,7 @@ export const da: Record<string, string> = {
   'cm.staffNoRoom': "Udskyd handlen", 'cm.staffNoRoom.body': "{club} har ikke plads i klubben til, at handlen kan gå igennem. Udskyd handlen en uge ?", 'cl.delay': "Udskyd",
   'cxs.startSeason': "Vælg startsæson",
   'stage.R1': '1. runde', 'stage.R2': '2. runde', 'stage.R3': '3. runde', 'stage.R4': '4. runde', 'stage.R5': '5. runde', 'stage.R6': '6. runde',
-  'stage.R32': 'Sekstendedelsfinale', 'stage.R16': 'Ottendedelsfinale', 'stage.QF': 'Kvartfinale', 'stage.SF': 'Semifinale', 'stage.F': 'Finale', 'stage.3P': 'Bronzekamp', 'stage.F2': 'Kvalifikationsfinale',
+  'stage.R32': 'Sekstendedelsfinale', 'stage.R16': 'Ottendedelsfinale', 'stage.QF': 'Kvartfinale', 'stage.SF': 'Semifinale', 'stage.AF': 'Områdefinale', 'stage.F': 'Finale', 'stage.3P': 'Bronzekamp', 'stage.F2': 'Kvalifikationsfinale',
   'stage.LP': 'Ligafase, runde', 'stage.KPO': 'Knockout-playoff',
   'cl.toR16': 'Videre til 1/8-finalen (nr. 1-8)', 'cl.toPlayoff': 'Knockout-playoff (nr. 9-24)', 'cl.out': 'Ude (nr. 25-36)',
   'comp.table': 'Stilling', 'comp.overview': 'Oversigt', 'comp.fixtures': 'Kampe', 'comp.scorers': 'Topscorere', 'comp.history': 'Historik',

@@ -10,7 +10,7 @@ import { DEFAULT_DAYSNAP } from './oracle-days';
 const [ours, dirArg, compArg] = process.argv.slice(2);
 const dir = dirArg ?? DEFAULT_DAYSNAP;
 const comps = (compArg ?? '351,352,353,7,8,9,10').split(',').map(Number);
-const ourId = (c: number) => (c === 351 ? 'CUP-' : c === 352 ? 'LC-60' : c === 353 ? 'CS-60' : `CM${c}`);
+const ourId = (c: number) => (c === 351 ? 'CUP-' : c === 352 ? 'LC-60' : c === 353 ? 'CS-60' : c === 354 ? 'VT-60' : `CM${c}`);
 const iso = (y: number, d: number) => new Date(Date.UTC(y, 0, 1) + d * 864e5).toISOString().slice(0, 10);
 const wd = (s: string) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(`${s}T00:00:00Z`).getUTCDay()];
 const O = new Map<number, Map<string, number>>();

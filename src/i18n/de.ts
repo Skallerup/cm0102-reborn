@@ -748,7 +748,7 @@ export const de: Record<string, string> = {
   'fix.pens': 'i.E.', 'fix.aet': 'n.V.', 'fix.stage': 'Runde', 'fix.venue': 'Ort', 'fix.opponent': 'Gegner', 'fix.result': 'Ergebnis',
   'fix.neutral': 'Neutral', 'fix.home': 'Heim', 'fix.away': 'Auswärts', 'fix.report': 'Bericht',
   'stage.R1': '1. Runde', 'stage.R2': '2. Runde', 'stage.R3': '3. Runde', 'stage.R4': '4. Runde', 'stage.R5': '5. Runde', 'stage.R6': '6. Runde',
-  'stage.R32': 'Sechzehntelfinale', 'stage.R16': 'Achtelfinale', 'stage.QF': 'Viertelfinale', 'stage.SF': 'Halbfinale', 'stage.F': 'Finale', 'stage.3P': 'Spiel um Platz 3', 'stage.F2': 'Play-off-Finale',
+  'stage.R32': 'Sechzehntelfinale', 'stage.R16': 'Achtelfinale', 'stage.QF': 'Viertelfinale', 'stage.SF': 'Halbfinale', 'stage.AF': 'Regionalfinale', 'stage.F': 'Finale', 'stage.3P': 'Spiel um Platz 3', 'stage.F2': 'Play-off-Finale',
   'stage.LP': 'Ligaphase, Spieltag', 'stage.KPO': 'K.-o.-Play-off',
   'cl.toR16': 'Achtelfinale erreicht (1-8)', 'cl.toPlayoff': 'K.-o.-Play-off (9-24)', 'cl.out': 'Ausgeschieden (25-36)',
   'comp.table': 'Tabelle', 'comp.overview': 'Übersicht', 'comp.fixtures': 'Spielplan', 'comp.scorers': 'Torjäger', 'comp.history': 'Historie',

@@ -748,7 +748,7 @@ export const fr: Record<string, string> = {
   'fix.pens': 'tab', 'fix.aet': 'ap', 'fix.stage': 'Tour', 'fix.venue': 'Lieu', 'fix.opponent': 'Adversaire', 'fix.result': 'Résultat',
   'fix.neutral': 'Neutre', 'fix.home': 'Domicile', 'fix.away': 'Extérieur', 'fix.report': 'Compte rendu',
   'stage.R1': '1er tour', 'stage.R2': '2e tour', 'stage.R3': '3e tour', 'stage.R4': '4e tour', 'stage.R5': '5e tour', 'stage.R6': '6e tour',
-  'stage.R32': 'Seizièmes de finale', 'stage.R16': 'Huitièmes de finale', 'stage.QF': 'Quart de finale', 'stage.SF': 'Demi-finale', 'stage.F': 'Finale', 'stage.3P': 'Troisième place', 'stage.F2': 'Finale des barrages',
+  'stage.R32': 'Seizièmes de finale', 'stage.R16': 'Huitièmes de finale', 'stage.QF': 'Quart de finale', 'stage.SF': 'Demi-finale', 'stage.AF': 'Finale de zone', 'stage.F': 'Finale', 'stage.3P': 'Troisième place', 'stage.F2': 'Finale des barrages',
   'stage.LP': 'Phase de ligue, journée', 'stage.KPO': 'Barrages à élimination directe',
   'cl.toR16': 'Qualifié pour les huitièmes (1-8)', 'cl.toPlayoff': 'Barrages (9-24)', 'cl.out': 'Éliminé (25-36)',
   'comp.table': 'Classement', 'comp.overview': "Vue d'ensemble", 'comp.fixtures': 'Calendrier', 'comp.scorers': 'Meilleurs buteurs', 'comp.history': 'Palmarès',

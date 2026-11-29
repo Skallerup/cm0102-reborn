@@ -8,7 +8,7 @@ import { clubsChanged, hasReserveTeam, trimLinkedSquads } from './cmBTeam';
 import { initialTransferList } from './transfers';
 import { startScoreSeason } from './rating';
 import { ATTRS, naturalRole } from './attributes';
-import { cupFirstDate, europeanQualifiers, setupChampionsLeague, setupCmCharity, setupCmLeagueCup, setupCup, setupLeague, setupSuperCup, setupUefaCup } from './competitions';
+import { cupFirstDate, europeanQualifiers, setupChampionsLeague, setupCmCharity, setupCmLeagueCup, setupCmVans, setupCup, setupLeague, setupSuperCup, setupUefaCup } from './competitions';
 import { addDays, ageOn } from './dates';
 import {
   caFromValue, defaultTraining, makePlayer, makeStaff, randomDob, randomName, SUB_ROLE, valueFromCA, wageFor, type SubPos,
@@ -222,7 +222,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     jobOffers: [],
   };
   const cm = (world as Partial<CMWorld>).kind === 'cm0102' ? (world as CMWorld) : null;
-  if (cm) { g.dbKind = 'cm0102'; g.dbYear = season; if (season < 2020) g.dbVersion = world.source.match(/3\.9\.6\d/)?.[0] ?? '3.9.60'; g.cmPlayoff = 1; g.cmCupPort = 1; g.cmClash = 1; g.cmClashNt = 1; g.cmFrSubs = 1; g.cmPickRes = 1; g.customRules = cmPlayoffRules(cmLeagueRules(cm.rules as GameState['customRules'])); if (cm.officials?.length) g.officials = cm.officials; }
+  if (cm) { g.dbKind = 'cm0102'; g.dbYear = season; if (season < 2020) g.dbVersion = world.source.match(/3\.9\.6\d/)?.[0] ?? '3.9.60'; g.cmPlayoff = 1; g.cmCupPort = 1; g.cmClash = 1; g.cmClashNt = 1; g.cmFrSubs = 1; g.cmPickRes = 1; g.cmVans = 1; g.customRules = cmPlayoffRules(cmLeagueRules(cm.rules as GameState['customRules'])); if (cm.officials?.length) g.officials = cm.officials; }
   if (world.nationalTeams) g.intl = { results: [], history: [], info: world.nationalTeams.nations, past: world.nationalTeams.history };
   // den originale 01/02-database spilles i 2001-priser (econ.ts); ligaernes niveau måles, når trupperne er klar
   if (cm && season < 2020) g.econ = { k: 0.5, leagues: {} };
@@ -817,6 +817,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // originalens økonomi (cmFinance.ts): Finance::init_for_club 0x5961d0 – CM-database i ægte tilstand (den originale database og,
   // MODERN_PARITY 4, nye 2026/27-spil med world-cm.json's club.dat-økonomi)
   if (cm) { g.cmFinStartYear = season; cmFinanceNewGame(g, cm, seed); }
+  if (g.cmVans && !g.comps['VT-60']) setupCmVans(season);
   // originalens startkontrakter 0x85e960 (cmContractInit.ts): bonusser, klausuler og deltid – kun den originale database i ægte tilstand
   // staben: 0x4c7560's startkontrakter – managerne ingen, de andre databasens løn eller −1 (cmWageGame.ts)
   cmStaffWagePrepare(g, staffDbWage);
@@ -977,6 +978,9 @@ export function setupSeasonComps(season: number, prevTables: Record<string, numb
       // EngCcCup::collect_entrants 0x56ccc0: club +0x1db ≠ −1 – også Intertoto (spil med g.cmCupPort; oraklet 2001: 8 = Villa og Newcastle med)
       const inEurope = new Set([...(g.comps.CL?.clubs ?? []), ...(g.comps.UEFA?.clubs ?? []), ...(g.cmCupPort ? g.comps.UIC?.clubs ?? [] : [])]);
       setupCmLeagueCup(season, inEurope);
+      // (30/11) Vans Trophy: klubbernes division +0x57 for ikke-ligaklubberne er Finance-posten (cmFinRaw) – i spilstarten først efter
+      // cmFinanceNewGame nedenfor (ctor'en 0x56aa30 kører i spilstarten med databasens divisioner)
+      if (g.cmFinRaw) setupCmVans(season);
       const byName = (nm: string) => Object.values(g.clubs).find((c) => c.name === nm)?.id;
       const pl = prevTables.CM7;
       // første sæson: databasens sidste mester og FA Cup-vinder (club_comp_history.dat: 2000/01 = Manchester United og Liverpool; 2026/27 fra

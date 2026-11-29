@@ -748,7 +748,7 @@ export const it: Record<string, string> = {
   'fix.pens': 'rig', 'fix.aet': 'dts', 'fix.stage': 'Turno', 'fix.venue': 'Campo', 'fix.opponent': 'Avversario', 'fix.result': 'Risultato',
   'fix.neutral': 'Neutro', 'fix.home': 'Casa', 'fix.away': 'Trasferta', 'fix.report': 'Cronaca',
   'stage.R1': '1° turno', 'stage.R2': '2° turno', 'stage.R3': '3° turno', 'stage.R4': '4° turno', 'stage.R5': '5° turno', 'stage.R6': '6° turno',
-  'stage.R32': 'Sedicesimi di finale', 'stage.R16': 'Ottavi di finale', 'stage.QF': 'Quarti di finale', 'stage.SF': 'Semifinale', 'stage.F': 'Finale', 'stage.3P': 'Finale 3º posto', 'stage.F2': 'Finale play-off',
+  'stage.R32': 'Sedicesimi di finale', 'stage.R16': 'Ottavi di finale', 'stage.QF': 'Quarti di finale', 'stage.SF': 'Semifinale', 'stage.AF': 'Finale di zona', 'stage.F': 'Finale', 'stage.3P': 'Finale 3º posto', 'stage.F2': 'Finale play-off',
   'stage.LP': 'Fase campionato, giornata', 'stage.KPO': 'Spareggi',
   'cl.toR16': 'Agli ottavi di finale (1-8)', 'cl.toPlayoff': 'Spareggi (9-24)', 'cl.out': 'Eliminate (25-36)',
   'comp.table': 'Classifica', 'comp.overview': 'Panoramica', 'comp.fixtures': 'Calendario', 'comp.scorers': 'Marcatori', 'comp.history': 'Albo',

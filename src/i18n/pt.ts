@@ -748,7 +748,7 @@ export const pt: Record<string, string> = {
   'fix.pens': 'pên', 'fix.aet': 'prorr', 'fix.stage': 'Fase', 'fix.venue': 'Local', 'fix.opponent': 'Adversário', 'fix.result': 'Resultado',
   'fix.neutral': 'Neutro', 'fix.home': 'Casa', 'fix.away': 'Fora', 'fix.report': 'Relatório',
   'stage.R1': '1ª fase', 'stage.R2': '2ª fase', 'stage.R3': '3ª fase', 'stage.R4': '4ª fase', 'stage.R5': '5ª fase', 'stage.R6': '6ª fase',
-  'stage.R32': '16 avos de final', 'stage.R16': 'Oitavas de final', 'stage.QF': 'Quartas de final', 'stage.SF': 'Semifinal', 'stage.F': 'Final', 'stage.3P': 'Terceiro lugar', 'stage.F2': 'Final do playoff',
+  'stage.R32': '16 avos de final', 'stage.R16': 'Oitavas de final', 'stage.QF': 'Quartas de final', 'stage.SF': 'Semifinal', 'stage.AF': 'Final de zona', 'stage.F': 'Final', 'stage.3P': 'Terceiro lugar', 'stage.F2': 'Final do playoff',
   'stage.LP': 'Fase de liga, rodada', 'stage.KPO': 'Playoff eliminatório',
   'cl.toR16': 'Classificados às oitavas de final (1-8)', 'cl.toPlayoff': 'Playoff eliminatório (9-24)', 'cl.out': 'Eliminados (25-36)',
   'comp.table': 'Tabela', 'comp.overview': 'Visão geral', 'comp.fixtures': 'Jogos', 'comp.scorers': 'Artilheiros', 'comp.history': 'Histórico',
