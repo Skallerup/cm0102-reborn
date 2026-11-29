@@ -34,13 +34,13 @@
   "world.json": {
     "source": "/Users/martinskallerup/cm0102/.data-update/October 2026 Data Update",
     "season": 2026,
-    "sha256": "f6662e1acaf674799eea5f5f804b7d8d803e576a67fa2625f1ee4f5842e597e3",
+    "sha256": "8f1881309279eb4d45d79475858fd20fdcf3b1d9fb21165aadcc2d08886c5048",
     "careers": "careers-cm.json",
     "careersSha256": "b23e9bdfbd2a1707d0e3ab3127b636066de0e9fb84e02504faab3ac65337dee7",
     "cm": "world-cm.json",
-    "cmSha256": "8b7637cf936131d3f7ac17fd3f47cbc17a62d947aa050f010a42ce144a853d3a",
+    "cmSha256": "35b0a294a8fb5ffc8a845deadae1139b67eec8628493e590d2b0fdbe48451787",
     "cmStaff": "world-cm-staff.json",
-    "cmStaffSha256": "7158b523c7b6fe813ad51c89f3ff86a0c9e8b343ac1ec988094d50c18053d6fe",
+    "cmStaffSha256": "ddf8bdfb239d3565d81dbfb8d054547383f029bf6464d7cc579287653615b877",
     "reproducible": true
   }
 }
