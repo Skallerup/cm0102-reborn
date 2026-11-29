@@ -67,4 +67,13 @@ describe('budnyheden til mennesket med spilleren på shortlisten (0x8d3090)', { 
     cmShortlistApply([ev({ buyer: Object.values(g.clubs).find((c) => c.name === 'Leeds United')!.id, player: star.id, fee: 5_000_000, max: 6_000_000, pub: 2 })]);
     expect(fresh(n1).some((q) => q.key === 'transfer.cmBidSeen')).toBe(true);
   });
+
+  it('"offer worth X" (0x8e7a70): bud = værdien + 33 % videresalg viser værdi × 4/3 (klausulen tæller med), ikke buddet', () => {
+    g.shortlist = [star.id];
+    const n0 = g.news.length;
+    cmShortlistApply([ev({ buyer: Object.values(g.clubs).find((c) => c.name === 'Ipswich Town')!.id, player: star.id, pub: 2, fee: Math.round(star.value * 0.86), max: Math.round(star.value) * 2, sellOn: 33 })]);
+    const n = fresh(n0).find((q) => q.key === 'transfer.cmBidSeen')!;
+    expect(String(n.params.body)).toMatch(/^w/);
+    expect(Number(n.params.fee2) / star.value).toBeCloseTo(1.33, 1);
+  });
 });
