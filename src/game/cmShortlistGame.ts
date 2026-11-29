@@ -50,6 +50,7 @@ import { cmStaffBudget } from './cmBudget';
 import { registerPlayerWill } from './cmPlayerWill';
 import { ensureImpls } from './cmGen/impls';
 import { fast_8c5cf0 } from './cmGen/fast_8c5cf0';
+import { fast_84b6f0, host_456740, host_4a7f20, host_544670, host_867d30 } from './cmGen/fast_84b6f0';
 import { skip842e10Slots } from './cmGen/fast_842e10';
 import { isHumanClub } from './humans';
 import { onGameSwitch } from './state';
@@ -900,6 +901,11 @@ function ensureFast(): void {
   // computerklub). Før blev det tabt, og ferieklubben fik aldrig budgetter (+7) eller mål
   FASTHOST.f.set(0x600a50, (R) => (humanClub_600a50(ACTIVE!.M.c, R.m.u32(R.esp >>> 0), R.m.s32((R.esp + 4) >>> 0)) ? 1 : 0));
   FASTHOST.f.set(0x5a0590, (R) => getClubFinance_5a0590(ACTIVE!.M.c, R.m.s32(R.esp >>> 0)));
+  // (hastighed, 29/11) rene blade (cmGen/fast_84b6f0.ts): datosammenligningerne 0x456740/0x4a7f20, aldersgruppen 0x867d30, 0x544670
+  if (ENV.CM_GEN_FAST !== '0') {
+    FASTHOST.f.set(0x456740, host_456740); FASTHOST.f.set(0x4a7f20, host_4a7f20);
+    FASTHOST.f.set(0x867d30, host_867d30); FASTHOST.f.set(0x544670, host_544670);
+  }
   FASTHOST.f.set(0x4b02e0, (R) => { const m = R.m, sp = R.esp >>> 0; return leagueClash(ACTIVE!.M.env(), m.s32(m.s32(sp)), m.s32(m.s32(sp + 4))); });
 }
 // ---------------------------------------------------------------- 0x83f3a0's kandidatløkke: den hurtige frasortering (0x83fa25–0x83fed2)
@@ -1597,6 +1603,8 @@ function ensureCmp(): void {
   if (ENV.CM_GEN_FAST !== '0') registerImpl(0x8c5cf0, fast_8c5cf0, true);
   // (hastighed, 28/11) 0x842e10's pladsløkke 0x843063: de afviste pladser i TS (cmGen/fast_842e10.ts)
   if (ENV.CM_GEN_FAST !== '0') PC_HOOK[0x843063] = skip842e10Slots;
+  // (hastighed, 29/11) 0x84b6f0 (0x842e10's kandidattjek) i TS med samme stak og registre (cmGen/fast_84b6f0.ts); bladene er værtsfunktioner (ensureFast)
+  if (ENV.CM_GEN_FAST !== '0') registerImpl(0x84b6f0, fast_84b6f0, true);
   // 0x4d0c60 håndporteret (cmValue.ts – bit for bit som den oversatte, scripts/cm-value-check.ts)
   if (ENV.CM_SL_GENVALUE !== '1') registerImpl(0x4d0c60, (c, _e, a) => playerValue_4d0c60(c, a[0] >>> 0, a[1] >>> 0, a[2], a[3], a[4]));
   // (hastighed, 14/11) de små hjælpefunktioner, 0x840d80 og 0x83f3a0 kalder, håndporteret (cmValue.ts, frasorteringen) – som delte (cdecl)
