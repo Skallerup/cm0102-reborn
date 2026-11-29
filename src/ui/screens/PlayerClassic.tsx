@@ -19,7 +19,7 @@ import { askingPrice, canPreContract, interestedClubs, approachOpen, loanApproac
 import { askEndLoan } from '../loanEnd';
 import { cmActive, cmLogic, cmMarketOn, cmMediaOn, statCell, statColumns } from '../../game/cmPlayerData';
 import { squadMoveOption } from '../../game/cmBTeam';
-import { cmTalksOpen } from '../../game/cmTransferTalks';
+import { cmTalksOpen, cmTalksSent } from '../../game/cmTransferTalks';
 import { cmPermitHistory, cmPermitOn } from '../../game/cmPermit';
 import { cmScoutOn } from '../../game/cmScout';
 import { ClassicNegotiation } from './NegotiationClassic';
@@ -657,7 +657,12 @@ export function ClassicPlayer({ id }: { id: number }) {
     // CM 01/02 (ejerens billede 154): har klubben accepteret buddet, står der Offer Contract (Set Role At Club → kontraktforhandlingen) og
     // Withdraw Transfer Bid – hverken Approach To Buy/Loan eller Change Transfer Bid
     const agreedBid = cmLogic(g) && p.club > 0 && !pendingBid ? g.offers.find((o) => o.player === p.id && cmTalksOpen(g, o)) : undefined;
-    if (agreedBid) {
+    const sent = cmLogic(g) ? cmTalksSent(g, p.id) : undefined;
+    if (sent) {
+      // tilbuddet er afgivet (venter på svar / aftalt / bekræftet): ingen Offer Contract igen – kun Withdraw, så længe skiftet ikke er bekræftet
+      const nm = `${p.first} ${p.last}`.trim();
+      if (p.club > 0 && sent.cmTalks!.state !== 6) items.push({ key: 'withdraw', label: t('cl.pl.withdrawBid'), onClick: async () => { if (await askConfirm(t('cl.pl.withdrawBody', { player: nm }), { head: t('cl.pl.withdrawQ', { player: nm }) })) dispatch({ t: 'withdraw', pid: p.id }); } });
+    } else if (agreedBid) {
       const nm = `${p.first} ${p.last}`.trim();
       items.push(
         { key: 'offerContract', label: t('cl.offerContract'), onClick: () => setCmNeg(agreedBid.id) },
@@ -691,7 +696,7 @@ export function ClassicPlayer({ id }: { id: number }) {
       if (authentic() && cmCanOfferTrial(g, p)) items.push({ key: 'cmtrial', label: t('cl.trial.menu'), onClick: () => offerTrialClick(p, () => setTrialOpen(true)) });
       if (!trialOf(p.id) && !authentic()) items.push({ key: 'trial', label: t('trial.invite'), onClick: () => { const r = dispatch<string>({ t: 'trial', pid: p.id }); setMsg(r === 'ok' ? t('trial.invited') : t(`trial.err.${r}`)); } });
     }
-    if (canPreContract(p)) items.push({ key: 'pre', label: t('player.preContract'), onClick: () => act(dispatch<TransferOffer | string>({ t: 'preContract', pid: p.id })) });
+    if (canPreContract(p) && !(cmLogic(g) && cmTalksSent(g, p.id))) items.push({ key: 'pre', label: t('player.preContract'), onClick: () => act(dispatch<TransferOffer | string>({ t: 'preContract', pid: p.id })) });
     if (scoutPending(g, p.id) && !(authentic() && cmScoutOn(g))) { /* udvidet: opgaven givet, rapport ikke afleveret → ingen knap (ejeren 28/11); originalen (0x889880) beholder punktet og svarer "already scouting" */ } else if (authentic() && cmScoutOn(g)) {
       // CM 01/02 Action → Scout Player (0x889880): status 0x7f8ff0 → besked eller spørgsmålet, Yes → anmodningen 0x7f9290 (cmScout.ts)
       const nm = `${p.first} ${p.last}`.trim();

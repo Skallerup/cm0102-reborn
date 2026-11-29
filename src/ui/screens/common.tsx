@@ -324,7 +324,7 @@ function offerAnswer(n: NewsItem): string {
   // CM 01/02 "Offer contract to X" (0x8d7fb0): tilbuddets +0x10 læst levende – 1 "have offered a contract", 4 "have decided to withdraw the transfer bid"
   if (n.key === 'transfer.cmTalks') {
     const o = g.offers.find((x) => x.id === Number(n.link!.id));
-    const st = !o ? 0 : (o.cmTalks?.state === 1 || o.cmTalks?.state === 5) && (o.status === 'negotiating' || o.status === 'completed') ? 1 : o.cmTalks?.state === 4 || o.status === 'collapsed' || o.status === 'withdrawn' ? 4 : 0;
+    const st = !o ? 0 : (o.cmTalks?.state === 1 || o.cmTalks?.state === 5 || o.cmTalks?.state === 6) && (o.status === 'negotiating' || o.status === 'completed') ? 1 : o.cmTalks?.state === 4 || o.status === 'collapsed' || o.status === 'withdrawn' ? 4 : 0;
     return st === 1 ? `\n\n${t('transfer.cmTalks.offered', { buyer: String(n.params.buyer ?? '') })}` : st === 4 ? `\n\n${t('transfer.cmTalks.withdrawn', { buyer: String(n.params.buyer ?? '') })}` : '';
   }
   // bytte-spilleren (flaget 0xa = 1): 1 "have offered a contract", 4 (handlen lukket uden tilbud) "have decided not to offer a contract" (0xa94b98)

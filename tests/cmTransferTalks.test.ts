@@ -7,7 +7,7 @@ import { gs, squad, setClub } from '../src/game/state';
 import { act } from '../src/game/actions';
 import { processOffers } from '../src/game/transfers';
 import { addDays, daysBetween } from '../src/game/dates';
-import { cmAcceptBid, cmAgreed, cmConfirmOpen, cmConfirmScreen, cmTalksDemand, cmTalksOpen, cmWhy } from '../src/game/cmTransferTalks';
+import { cmAcceptBid, cmAgreed, cmConfirmOpen, cmConfirmScreen, cmTalksDemand, cmTalksOpen, cmTalksSent, cmWhy } from '../src/game/cmTransferTalks';
 import { cmCheckOffer, cmInWindow, cmWindowOpen, CM_WINDOWS } from '../src/game/cmOfferCheck';
 import type { Player, TransferOffer } from '../src/game/types';
 
@@ -113,6 +113,9 @@ describe('accepteret bud → Offer Contract (3.9.60, ægte tilstand)', { timeout
     expect(sc.code).toBe(0);
     expect(sc.key).toBe(o.fee > 0 ? 'cm.confirm.fee' : 'cm.confirm.free');
     expect(act({ t: 'cmConfirm', offer: o.id, answer: 'yes' })).toBe('completed');
+    expect(p.club).not.toBe(mu);   // endnu ikke hos klubben – først efter Continue
+    expect(cmTalksSent(g, p.id)).toBeTruthy();   // og Offer Contract står ikke i Action-menuen
+    processOffers();   // Yes: skiftet sker først i næste dagsbehandling (ejerens fund 29/11)
     expect(p.club).toBe(mu);
     expect(o.status).toBe('completed');
   });

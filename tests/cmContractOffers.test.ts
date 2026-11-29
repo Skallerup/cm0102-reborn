@@ -85,6 +85,7 @@ describe('kontrakttilbud til egen spiller og klubløse (3.9.60, ægte tilstand)'
     expect(o.cmTalks!.state).toBe(5);
     expect(cmConfirmScreen(g, o)).toMatchObject({ code: 0, key: 'cm.confirm.noClub' });
     expect(act({ t: 'cmConfirm', offer: o.id, answer: 'yes' })).toBe('completed');
+    processOffers();   // Yes: skiftet sker først i næste dagsbehandling (ejerens fund 29/11)
     expect(p!.club).toBe(ipswich);
     expect(o.status).toBe('completed');
     g.date = d0;

@@ -31,7 +31,7 @@ export function futureTransfers(g: GameState, cid: number): FutureRow[] {
     if (o.status === 'pending') status = 0;
     else if (o.status === 'countered') status = 1;
     else if (o.status === 'accepted') status = 2;
-    else if (o.status === 'negotiating') status = o.cmTalks?.state === 5 ? (o.cmTalks.delayUntil && o.cmTalks.delayUntil > g.date ? 5 : 4) : 2;
+    else if (o.status === 'negotiating') status = (o.cmTalks?.state === 5 || o.cmTalks?.state === 6) ? (o.cmTalks.delayUntil && o.cmTalks.delayUntil > g.date ? 5 : 4) : 2;
     else continue;
     const incoming = o.buyer === cid;
     const other = incoming ? (o.seller || -1) : o.buyer;

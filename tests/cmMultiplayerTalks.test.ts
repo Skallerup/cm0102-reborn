@@ -67,6 +67,7 @@ describe('fællesspil: accepteret bud som originalen', { timeout: 600_000 }, () 
     expect(withHuman('p1', () => cmConfirmOpen(gs(), o))).toBe(false);
     g.clubs[ars].transferBudget = o.fee + 1;
     expect(applyActionAs('p2', { t: 'cmConfirm', offer: o.id, answer: 'yes' })).toBe('completed');
+    processOffers();   // Yes: skiftet sker først i næste dagsbehandling (ejerens fund 29/11)
     expect(g.players[pid].club).toBe(ars);
   });
 });

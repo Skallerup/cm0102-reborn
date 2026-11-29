@@ -176,10 +176,12 @@ export function ClassicStaffProfile({ id }: { id: number }) {
     onSave={(v) => { act({ t: 'staffNote', id: s.id, notes: v }); setPanel(null); }} /></div>;
   // Action (CM 01/02, ejerens billede 52): Approach To Sign · Set Nickname · — · Create Manager Note
   const items: DropItem[] = [];
-  if (!mine && g.userClub) items.push({ key: 'approach', label: t('cm.st.approach'), disabled: !cmRolesFor(s, g.date).length, onClick: () => setPanel('role') });
+  // tilbuddet er afgivet (svaret kommer som nyhed): ingen Approach To Sign / Offer New Contract igen (ejerens fund 29/11)
+  const offered = (g.cmStaffOffers ?? []).some((o) => o.staff === s.id && o.club === g.userClub);
+  if (!mine && g.userClub && !offered) items.push({ key: 'approach', label: t('cm.st.approach'), disabled: !cmRolesFor(s, g.date).length, onClick: () => setPanel('role') });
   // egen stab (0x870650): Offer New Contract (kommando 6 → Set Role At Club 0x4dd0f0 → Offer Contract) og Terminate Contract (kommando 0x1f →
   // 0x4e53e0: "Terminate X's contract ?" No/Yes) – før stod kun "Fire"
-  if (mine) items.push({ key: 'renew', label: t('cl.pl.offerNew'), disabled: !cmRolesFor(s, g.date).length, onClick: () => setPanel('role') },
+  if (mine) items.push(...(offered ? [] : [{ key: 'renew', label: t('cl.pl.offerNew'), disabled: !cmRolesFor(s, g.date).length, onClick: () => setPanel('role') }]),
     { key: 'fire', label: t('cm.st.terminate'), danger: true, onClick: async () => {
       const full = `${s.first} ${s.last}`.trim();
       if (!(await askConfirm(t('cm.st.terminateQ', { nameS: possessiveName(full) }), { head: t('cm.st.terminate'), ok: t('common.yes'), cancel: t('common.no') }))) return;

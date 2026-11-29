@@ -59,6 +59,7 @@ describe('lukket vindue 1.6.02 (2001, ægte tilstand)', { timeout: 600_000 }, ()
       expect(sc.key).toBe('cm.confirm.noClub');
       const from = g.nextId.news;
       expect(act({ t: 'cmConfirm', offer: o.id, answer: 'yes' })).toBe('completed');
+      processOffers();   // Yes: skiftet sker først i næste dagsbehandling (ejerens fund 29/11)
       expect(o.status).toBe('accepted');
       // 0x8c3310 → 0x8e05d0: "{Club} to sign X" – "The transfer of X to {Club} has been agreed. … on 4th June 2002."
       const n = g.news.find((x) => x.id >= from && x.key === 'transfer.cmAgreed')!;

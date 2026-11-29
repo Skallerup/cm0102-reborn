@@ -52,8 +52,8 @@ export function cmRoleExpected(g: GameState, p: Player, buyer: number): SquadSta
 export interface CmTalks {
   /** +0x2e: afviste tilbud (3 = endeligt) */
   rounds: number;
-  /** +0x10: 0 intet tilbud endnu, 1 tilbudt, 4 afvist, 5 enig om vilkårene – venter på menneskets "Confirm Transfer Offer" */
-  state: 0 | 1 | 4 | 5 | 10;
+  /** +0x10: 0 intet tilbud endnu, 1 tilbudt, 4 afvist, 5 enig om vilkårene – venter på menneskets "Confirm Transfer Offer", 6 bekræftet (Yes) – skiftet sker i næste dagsbehandling */
+  state: 0 | 1 | 4 | 5 | 6 | 10;
   /** tilstand 0xa (0x8c2f50 → 0x8c7690): arbejdstilladelsen afgøres denne dag */
   permitDue?: string;
   /** arbejdstilladelsen er afgjort i 0x8c2f50/0x8c7690 (givet, ikke nødvendig eller sprunget over, +0x2e ≠ 0) – handlen 0x8c34e0 tjekker ikke igen */
@@ -98,7 +98,13 @@ export function cmAcceptBid(o: TransferOffer, p: Player): void {
 
 /** Knappen Offer Contract i nyheden (0x8f1950): tilbuddet er stadig åbent (ikke tilstand 3 – hos os: ikke lukket) */
 export function cmTalksOpen(g: GameState, o: TransferOffer | undefined): o is TransferOffer {
-  return !!o && !!o.cmTalks && o.cmTalks.state !== 5 && o.status === 'negotiating' && o.buyer === g.userClub && g.players[o.player]?.club === o.seller;
+  return !!o && !!o.cmTalks && o.cmTalks.state !== 5 && o.cmTalks.state !== 6 && o.status === 'negotiating' && o.buyer === g.userClub && g.players[o.player]?.club === o.seller;
+}
+
+/** Menneskets forhandling om spilleren, hvor kontrakttilbuddet er afgivet (1 venter på svar, 5 aftalt/bekræftelsen, 6 bekræftet, 10 arbejdstilladelse):
+ *  Action-menuen viser da ikke Offer Contract/Approach igen (ejerens fund 29/11) */
+export function cmTalksSent(g: GameState, pid: number): TransferOffer | undefined {
+  return g.offers.find((o) => o.player === pid && o.buyer === g.userClub && !o.loan && o.status === 'negotiating' && !!o.cmTalks && [1, 5, 6, 10].includes(o.cmTalks.state));
 }
 
 const CONTINENT = ['europe', 'africa', 'asia', 'northAmerica', 'southAmerica', 'oceania'];
@@ -227,6 +233,8 @@ export function cmTalksDaily(o: TransferOffer, complete: (o: TransferOffer, wage
   const p = g.players[o.player];
   if (!p || p.club !== o.seller) { o.status = 'collapsed'; return; }
   const params = { player: pname(p), last: p.last || pname(p), seller: short(g, o.seller), buyer: short(g, o.buyer) };
+  // Yes på Confirm Transfer Offer: skiftet gennemføres først i dagsbehandlingen efter Continue (ejerens fund 29/11)
+  if (t.state === 6 && t.agreed) { const a = t.agreed; complete(o, a.wage, a.years, a.clauses); return; }
   if (t.state === 1 && t.due && g.date >= t.due && t.terms) {
     const { wage, years, clauses } = t.terms;
     const ans = cmContractAnswer(g, p, o.buyer, offerTerms(g, wage, years, clauses, o.buyer), o.cmRole);
@@ -379,15 +387,14 @@ export function cmConfirmScreen(g: GameState, o: TransferOffer): { code: 0 | 1 |
   return { code, reason, params, key };
 }
 
-/** Svaret: Yes (0x8c3310 – handlen gennemføres), No/Cancel (buddet trækkes tilbage 0x8bfcb0), Delay (0x8c36b0 – en uge, *estimeret*). Back lukker kun. */
-export function cmConfirmAnswer(o: TransferOffer, answer: 'yes' | 'no' | 'delay', complete: (o: TransferOffer, wage: number, years: number, clauses?: ContractClauses) => void): 'completed' | 'withdrawn' | 'delayed' | 'refused' {
+/** Svaret: Yes (0x8c3310 – handlen gennemføres i næste dagsbehandling, tilstand 6), No/Cancel (buddet trækkes tilbage 0x8bfcb0), Delay (0x8c36b0 – en uge, *estimeret*). Back lukker kun. */
+export function cmConfirmAnswer(o: TransferOffer, answer: 'yes' | 'no' | 'delay', _complete: (o: TransferOffer, wage: number, years: number, clauses?: ContractClauses) => void): 'completed' | 'withdrawn' | 'delayed' | 'refused' {
   const g = gs();
   if (!cmConfirmOpen(g, o)) return 'refused';
-  const a = o.cmTalks!.agreed!;
   if (cmConfirmScreen(g, o).code === 2) return 'refused';   // Transfer Cancelled: kun Back
   if (answer === 'yes') {
     if (cmConfirmScreen(g, o).code !== 0) return 'refused';
-    complete(o, a.wage, a.years, a.clauses);
+    o.cmTalks = { ...o.cmTalks!, state: 6 };   // gennemføres i næste dagsbehandling (cmTalksDaily), ikke med det samme
     return 'completed';
   }
   if (answer === 'delay') { o.cmTalks!.delayUntil = addDays(g.date, 7); return 'delayed'; }

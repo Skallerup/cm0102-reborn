@@ -82,6 +82,7 @@ describe('forkontrakt som originalen (3.9.60, ægte tilstand)', { timeout: 600_0
     const o = mk(q);
     const from = g.nextId.news;
     expect(act({ t: 'cmConfirm', offer: o.id, answer: 'yes' })).toBe('completed');
+    processOffers();   // Yes: skiftet sker først i næste dagsbehandling (ejerens fund 29/11)
     // add_future_transfer 0x8cb9a0: buddet venter til datoen (0x8cbbe0)
     expect(o.status).toBe('accepted');
     expect(o.cmFut! > g.date).toBe(true);
