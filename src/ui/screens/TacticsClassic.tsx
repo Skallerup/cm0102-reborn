@@ -5,15 +5,16 @@
 // og den valgte spillers – instruktioner. Ændringer er en kladde, der først gemmes ved Ok i bundbjælken (Cancel fortryder).
 import { useRef, useState, type ReactNode } from 'react';
 import { act } from '../../game/actions';
-import { A, naturalRole, roleScore, slotFit, slotRole } from '../../game/attributes';
+import { A, naturalRole } from '../../game/attributes';
 import { benchSize } from '../../game/rules';
 import { gs, squad } from '../../game/state';
 import { SlotGuides, coarse, holdDrag } from './runs';
-import { FORMATIONS, autoSelect, available, changeFormation, neutralPlayerInstructions, newTactic, runTarget, slotTaken, snapFreeSlot } from '../../game/tactics';
+import { FORMATIONS, autoSelect, available, changeFormation, neutralPlayerInstructions, newTactic, runEnd, runTarget, slotTaken, snapFreeSlot } from '../../game/tactics';
 import { cmMatchOn } from '../../game/cmPlayerData';
 import type { Fixture, Player, PlayerInstructions, Slot, Tactic } from '../../game/types';
-import { aiTactic, assistantSelect, pickableFor } from '../../game/sim';
-import { money, t } from '../../i18n';
+import { aiTactic } from '../../game/sim';
+import { avgRating } from '../../game/season';
+import { t } from '../../i18n';
 import { ClassicFoot, CxDrop, useClassicDialog, type DropItem } from '../classic';
 import { askText } from '../confirm';
 import { posStr } from '../components';
@@ -26,10 +27,13 @@ import { mirrorPositions, movePost, slotMoved } from '../../game/engine/grid/tac
 import { cmLoadPreset, positionsValid } from '../../game/engine/grid/tacticTable';
 import { rebornOn } from '../reborn';
 
-const left = (s: Slot) => s.y;
-const top = (s: Slot) => 97 - s.x * 0.92;
+const left = (s: { y: number }) => s.y;
+const top = (s: { x: number }) => 97 - s.x * 0.92;
 const slotName = (s: Slot) => `${s.pos === 'ST' ? 'F' : s.pos}${s.pos === 'GK' || s.side === 'C' ? '' : s.side}`;
-type View = 'cond' | 'fit' | 'value';
+const VIEWS = ['pos', 'cond', 'goals', 'form', 'avr', '-', 'passing', 'tackling', 'pressing', 'passTo', 'spA', 'spD', 'free', 'runs', 'runBall', 'holdUp', 'long', 'through', 'cross', 'marking'] as const;
+type View = Exclude<(typeof VIEWS)[number], '-'>;
+/** View-menuens tekster (CM 01/02: Position(s) · Condition · Goals · Form · Average Rating · — · Passing … Marking) */
+const VIEW_LABEL: Record<View, string> = { pos: 'cl.sq.positions', cond: 'cl.tac.v.cond', goals: 'cl.sq.goals', form: 'col.form', avr: 'cl.tac.vm.avr', passing: 'attr.passing', tackling: 'attr.tackling', pressing: 'cl.mt.ti.pressing', passTo: 'cl.tac.vm.passTo', spA: 'cl.tac.vm.spA', spD: 'cl.tac.vm.spD', free: 'cl.tac.vm.free', runs: 'cl.tac.vm.runs', runBall: 'cl.tac.vm.runBall', holdUp: 'cl.tac.vm.holdUp', long: 'attr.longShots', through: 'cl.tac.vm.through', cross: 'cl.tac.vm.cross', marking: 'attr.marking' };
 type Pane = 'overview' | 'with' | 'without';
 
 /** Edit → Copy/Copy All: udklipsholderen (gælder, så længe siden er åben) */
@@ -50,9 +54,7 @@ export function ClassicTactics() {
   const [view0, setView] = useRouteState<View>('tview', 'cond');
   // With Ball / Without Ball: den valgte boldzone (originalens +0x2729; *estimeret* start: venstre zone ved eget mål som på ejerens billede)
   const [zone, setZone] = useRouteState<Zone>('tzone', { zx: 0, zy: 0 });
-  const view: View = (['cond', 'fit', 'value'] as View[]).includes(view0) ? view0 : 'cond';
-  // vores ekstra: hele truppen under bænkpladserne (originalen udtager de øvrige på trupskærmen)
-  const [all, setAll] = useRouteState('tall', false);
+  const view: View = (VIEWS as readonly string[]).includes(view0) && view0 !== ('-' as string) ? view0 : 'cond';
   const [lastOpen, setLastOpen] = useRouteState('tlast', false);
   const [penScreen, setPenScreen] = useRouteState('tpens', false);
   const [tiOpen, setTiOpen] = useState(false);
@@ -146,14 +148,35 @@ export function ClassicTactics() {
   // listen: de 11 i pladsernes rækkefølge, så bænken, så resten (efter evne)
   const xi = tac.lineup.map((id) => byId.get(id)).filter((p): p is Player => !!p);
   const bench = tac.bench.map((id) => byId.get(id)).filter((p): p is Player => !!p);
-  const rest = players.filter((p) => !tac.lineup.includes(p.id) && !tac.bench.includes(p.id)).sort((a, b) => Number(available(b)) - Number(available(a)) || b.ca - a.ca);
-  const fitSlot = slotSel !== null ? tac.slots[slotSel] : null;
+  /** Højre kolonne i listen følger View-menuens valg (instruktionerne gælder kun de 11 – udskiftere har ingen plads) */
   const value = (p: Player, slot?: Slot): ReactNode => {
-    if (view === 'fit') { const s = slot ?? fitSlot; return s ? `${(Math.round(roleScore(p, slotRole(s)) * slotFit(p, s) * 10) / 10).toFixed(1)}` : posStr(p); }
-    if (view === 'value') return money(p.value);
-    return <Cond p={p} />;
+    const i = tac.lineup.indexOf(p.id);
+    const ind = i >= 0 ? tac.individual[i] : undefined;
+    const yn = (b: boolean | undefined) => (ind ? (b ? t('common.yes') : t('common.no')) : '');
+    const lvl = (k: string, v: number | undefined) => (ind && v !== undefined ? t(`cl.mt.lvl.${k}${v}`) : '');
+    switch (view) {
+      case 'pos': return slot ? slotName(slot) : '';
+      case 'goals': return p.stats.goals;
+      case 'form': return p.form.length ? (p.form.slice(-5).reduce((a, x) => a + x, 0) / Math.min(5, p.form.length)).toFixed(1) : '-';
+      case 'avr': return p.stats.ratingCount ? avgRating(p).toFixed(2) : '-';
+      case 'passing': return lvl('p', ind && (ind.passing ?? tac.team.passing));
+      case 'tackling': return lvl('t', ind && (ind.tackling ?? tac.team.tackling));
+      case 'pressing': return lvl('g', ind && (ind.closingDown ?? tac.team.closingDown));
+      case 'passTo': return tac.team.playmaker === p.id ? '✓' : '';
+      case 'spA': return lvl('g', ind?.setPieces);
+      case 'spD': return '';
+      case 'free': return yn(ind?.freeRole);
+      case 'runs': return lvl('g', ind?.runs);
+      case 'runBall': return yn(ind?.runWithBall);
+      case 'holdUp': return yn(ind?.holdUp);
+      case 'long': return lvl('g', ind?.longShots);
+      case 'through': return yn(ind?.throughBalls);
+      case 'cross': return lvl('g', ind?.crossing);
+      case 'marking': return yn(ind?.tightMarking);
+      default: return <Cond p={p} />;
+    }
   };
-  const row = (p: Player, label: string, kind: 'xi' | 'bench' | 'rest', slot?: Slot) => (
+  const row = (p: Player, label: string, kind: 'xi' | 'bench', slot?: Slot) => (
     <div key={p.id} className={`cx-tac-row ${kind} ${pick === p.id ? 'on' : ''} ${!available(p) ? 'unavail' : ''}`} draggable={!coarse()}
       onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(p.id)); setTimeout(() => setDrag(p.id), 0); }} onDragEnd={() => setTimeout(() => setDrag(null), 0)} onClick={() => clickRow(p)}
       onDragOver={(e) => { if (dragCapt ? tac.lineup.includes(p.id) : drag !== null && drag !== p.id) e.preventDefault(); }}
@@ -177,17 +200,13 @@ export function ClassicTactics() {
     </div>
   );
 
-  const nm = (id: number) => { const p = byId.get(id); return p ? `${p.number ?? ''} ${p.first} ${p.last}`.trim() : ''; };
-  const starters = tac.lineup.filter(Boolean);
   const saved = g.savedTactics;
   const savedLabel = (s2: Tactic) => s2.name ?? `${s2.formation} (${t(`ment.${s2.team.mentality}`)})`;
-  // CM 01/02: Team Instructions · Penalty Takers · Set To Default ▸ · — · Load · Save · Save As · Delete
+  // CM 01/02: Team Instructions · Penalty Takers · Set To Default ▸ · — · Load · Save · Save As · Delete (anfører: træk 'capt'; frispark/hjørner: Team Instructions)
   const tacticItems: DropItem[] = [
     // CM 01/02: den samme grønne Team Instructions-boks som under kampen
     { key: 'ti', label: t('cl.mt.teamInstr'), onClick: () => setTiOpen(true) },
     { key: 'pens', label: t('cl.tac.penTakers'), onClick: () => setPenScreen(true) },
-    // vores ekstra: anfører, frispark og hjørnespark (i originalen trækkes "capt" m.fl. hen på spilleren)
-    { key: 'setp', label: t('cl.tac.setPieceTakers'), sub: (['captain', 'freeKicks', 'corners'] as const).map((k) => ({ key: k, label: t(`tac.${k}`), sub: starters.map((id) => ({ key: `${k}${id}`, label: nm(id), checked: tac[k] === id, onClick: () => change({ ...tac, [k]: id }) })) })) },
     { key: 'def', label: t('cl.mt.default'), sub: FORMATIONS.map((f) => ({ key: `f${f}`, label: f, checked: tac.formation === f, onClick: () => change(cmMatchOn(gs()) ? cmLoadPreset(changeFormation(tac, f), neutralPlayerInstructions) : changeFormation(tac, f)) })) },
     { key: 'sep', sep: true },
     { key: 'load', label: t('cl.tac.load'), sub: saved.length ? saved.map((s2, i2) => ({ key: `l${i2}`, label: savedLabel(s2), onClick: () => change({ ...structuredClone(s2), lineup: tac.lineup.length === s2.lineup.length ? tac.lineup : s2.lineup }) })) : [{ key: 'none', label: t('common.none'), disabled: true, onClick: () => {} }] },
@@ -201,11 +220,11 @@ export function ClassicTactics() {
     change({ ...tac, slots: tac.slots.map((sl) => ({ ...sl, y: 100 - sl.y, side: flip(sl.side) })), individual: tac.individual.map((ind) => (ind?.run ? { ...ind, run: { x: ind.run.x, y: 100 - ind.run.y } } : ind)),
       positions: tac.positions && positionsValid(tac.slots, tac.positions) ? mirrorPositions(tac.positions) : undefined });
   };
-  // CM 01/02: Undo · Copy · Copy All · Paste · Reflect · Show Runs (+ vores egne: assistenten, ryd holdet, playmaker/target)
+  // CM 01/02: Undo · Copy · Copy All · Paste · Reflect · Show Runs (kun disse; assistenten/Clear Squad ligger på trupskærmen, Playmaker i Team Instructions)
   // den valgte plads (klikket på banen eller en spiller på holdet i listen)
   const curSlot = slotSel ?? (pick !== null && tac.lineup.includes(pick) ? tac.lineup.indexOf(pick) : null);
   const editItems: DropItem[] = [
-    { key: 'undo', label: `${t('tac.undo')}${hist.length ? ` (${hist.length})` : ''}`, disabled: !hist.length, onClick: undo },
+    { key: 'undo', label: t('tac.undo'), disabled: !hist.length, onClick: undo },
     // CM 01/02: Copy (den valgte spillers plads og instruktioner) · Copy All (hele formationen) · Paste
     { key: 'copy', label: t('cl.tac.copy'), disabled: curSlot === null, onClick: () => { if (curSlot !== null) clip = { one: { slot: { ...tac.slots[curSlot] }, instr: { ...tac.individual[curSlot] } } }; } },
     { key: 'copyall', label: t('cl.tac.copyAll'), onClick: () => { clip = { all: { slots: structuredClone(tac.slots), individual: structuredClone(tac.individual), formation: tac.formation, positions: tac.positions && structuredClone(tac.positions) } }; } },
@@ -218,19 +237,10 @@ export function ClassicTactics() {
         change(slotMoved({ ...tac, slots, individual }, curSlot));
       }
     } },
-    { key: 'sep0', sep: true },
     { key: 'reflect', label: t('cl.tac.reflect'), onClick: reflect },
     { key: 'runs', label: t('cl.tac.showRuns'), checked: pane === 'with', onClick: () => setPane(pane === 'with' ? 'overview' : 'with') },
-    { key: 'sep', sep: true },
-    { key: 'auto', label: t('tac.assistantPick'), onClick: () => change(assistantSelect(tac, g.userClub, pickableFor(g.userClub, players))) },
-    { key: 'clear', label: t('cl.sq.clear'), onClick: () => change({ ...tac, lineup: tac.lineup.map(() => 0), bench: [] }) },
-    ...(['playmaker', 'targetMan'] as const).map((k) => ({ key: k, label: t(`tac.${k}`), sub: [{ key: `${k}0`, label: t('common.none'), checked: !tac.team[k], onClick: () => change({ ...tac, team: { ...tac.team, [k]: undefined } }) }, ...starters.map((id) => ({ key: `${k}${id}`, label: nm(id), checked: tac.team[k] === id, onClick: () => change({ ...tac, team: { ...tac.team, [k]: id } }) }))] })),
   ];
-  const views: DropItem[] = [
-    ...(['cond', 'fit', 'value'] as View[]).map((v) => ({ key: v, label: t(`cl.tac.v.${v}`), checked: view === v, onClick: () => setView(v) })),
-    { key: 'sep', sep: true },
-    { key: 'all', label: t('cl.tac.v.all'), checked: all, onClick: () => setAll(!all) },
-  ];
+  const views: DropItem[] = VIEWS.map((v) => (v === '-' ? { key: 'sep', sep: true } : { key: v, label: t(VIEW_LABEL[v]), checked: view === v, onClick: () => setView(v) }));
 
   if (tiOpen) return <div className="cx-tac"><Head title={t('nav.tactics')} /><TeamInstrDialog tac={tac} on={tac.lineup.filter(Boolean)} editable onClose={() => setTiOpen(false)} onOk={(f) => { change(f(tac)); setTiOpen(false); }} /></div>;
   if (lastOpen && g.lastMatchTactic) return (
@@ -252,12 +262,11 @@ export function ClassicTactics() {
       <div className="cx-tac-body">
         <div className="cx-tac-left">
           <span className="cx-tac-form">{tac.formation}</span>
-          <div className={`cx-tac-list ${all ? 'all' : ''}`}>
+          <div className="cx-tac-list">
             {/* CM 01/02: trøjenummeret i det blå felt; de 11, udskifterne (grå) og de tomme bænkpladser op til SB9 – ens på Overview, With Ball og Without Ball */}
             {xi.map((p) => row(p, String(p.number ?? ''), 'xi', tac.slots[tac.lineup.indexOf(p.id)]))}
             {bench.map((p) => row(p, String(p.number ?? ''), 'bench'))}
             {Array.from({ length: Math.max(9, benchSize()) - bench.length }, (_, k) => emptyRow(bench.length + k))}
-            {all && rest.map((p) => row(p, String(p.number ?? ''), 'rest'))}
           </div>
         </div>
         <div className="cx-tac-right">
@@ -346,7 +355,10 @@ function Pitch({ tac, byId, sel, drag, onSlot, onDrop, onDrag, onMove, club, onR
           const r = live !== undefined ? live : tac.individual[i]?.run;
           if (s.pos === 'GK' || !tac.lineup[i] || !r) return null;
           // pilen starter ved cirklens kant og slutter lidt før punktet (som originalen)
-          const x1 = left(s), y1 = top(s), x2 = left(r as Slot), y2 = top(r as Slot);
+          // CM 01/02: pilen går fra spilleren til nabofeltet i gitteret (lige frem = lodret, til siden = vandret) – målt som gitterskridt fra
+          // spillerens egen plads, så en plads uden for gitteret (fx 30 i stedet for 37) ikke skubber pilen skråt
+          const e = runEnd(s, r as { x: number; y: number });
+          const x1 = left(s), y1 = top(s), x2 = left(e), y2 = top(e);
           const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
           return <line key={i} className={live !== undefined ? 'live' : ''} x1={x1 + ux * 4} y1={y1 + uy * 4} x2={x2 - ux * 1.5} y2={y2 - uy * 1.5} stroke="#fff" strokeWidth="1.1" strokeDasharray="3 2.5" vectorEffect="non-scaling-stroke" markerEnd="url(#cx-arrow)" />;
         })}

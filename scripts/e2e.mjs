@@ -1017,15 +1017,17 @@ async function run(look) {
     await page.locator('.cx-foot .cx-tac-cancel').click();
     await page.waitForTimeout(150);
     if ((await gs(() => JSON.stringify(window.__cm.gs().tactic))) !== before) throw new Error('Cancel fortrød ikke ændringen');
-    // View → Whole Squad viser resten af truppen under bænkpladserne
+    // View: originalens 19 punkter + adskiller (Position(s) … Average Rating · — · Passing … Marking); Edit: kun Undo, Copy, Copy All, Paste, Reflect, Show Runs
     await go({ name: 'tactics' });
     await page.locator('.cx-drop-btn', { hasText: 'View' }).first().click();
-    await page.locator('.cx-drop-pop button', { hasText: 'Whole Squad' }).first().click();
-    const n = await page.locator('.cx-tac-row.rest').count();
-    const restN = await gs(() => { const g = window.__cm.gs(); const tc = g.tactic; return Object.values(g.players).filter((p) => p.club === g.userClub && !p.reserves && !tc.lineup.includes(p.id) && !tc.bench.includes(p.id)).length; });
-    if (n !== restN) throw new Error(`Whole Squad: ${n} rækker, ventet ${restN}`);
-    await page.locator('.cx-drop-btn', { hasText: 'View' }).first().click();
-    await page.locator('.cx-drop-pop button', { hasText: 'Whole Squad' }).first().click();
+    const vItems = await page.locator('.cx-drop-pop button').allInnerTexts();
+    const vWant = ['Position(s)', 'Condition', 'Goals', 'Form', 'Average Rating', 'Passing', 'Tackling', 'Pressing', 'Pass To', 'Set Pieces (A)', 'Set Pieces (D)', 'Free Role', 'Forward Runs', 'Run With Ball', 'Hold Up Ball', 'Long Shots', 'Try Through Balls', 'Cross Ball', 'Marking'];
+    if (vItems.map((x) => x.replace(/^\W+/, '').trim()).join('|') !== vWant.join('|')) throw new Error(`View-menuen: ${vItems.join(' | ')}`);
+    await page.locator('.cx-drop-pop button', { hasText: 'Goals' }).first().click();
+    await page.locator('.cx-drop-btn', { hasText: 'Edit' }).first().click();
+    const eItems = (await page.locator('.cx-drop-pop button').allInnerTexts()).map((x) => x.replace(/^\W+/, '').trim());
+    if (eItems.join('|') !== 'Undo|Copy|Copy All|Paste|Reflect|Show Runs') throw new Error(`Edit-menuen: ${eItems.join(' | ')}`);
+    await page.keyboard.press('Escape');
   });
   await step('konto og opdateringsmails efter første sæson', async () => {
     const title = await t('news.title');

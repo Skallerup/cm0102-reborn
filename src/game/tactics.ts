@@ -52,6 +52,12 @@ export function runTarget(s: Slot, x: number, y: number): { x: number; y: number
   return { x: gx, y: gy };
 }
 
+/** Løbepilens slutpunkt som tegnet: gitterskridtet fra pladsens nærmeste gitterpunkt lagt oven i selve pladsen (CM 01/02: lige frem = lodret) */
+export function runEnd(s: Slot, r: { x: number; y: number }): { x: number; y: number } {
+  const near = (a: number[], v: number) => a.reduce((b, c) => (Math.abs(c - v) < Math.abs(b - v) ? c : b));
+  return { x: s.x + (r.x - near(GRID_X, s.x)), y: s.y + (r.y - near(GRID_Y, s.y)) };
+}
+
 /** Navn til en egen formation ud fra pladserne, fx "4-1-2-3*" (CM 01/02: "*" = ændret) */
 export function shapeName(slots: Slot[]): string {
   const n = { d: 0, dm: 0, m: 0, am: 0, st: 0 };
