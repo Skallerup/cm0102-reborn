@@ -72,11 +72,13 @@ def grp(club):
     dv = u32(club + 0x57); return TIER.get(cstr(dv + 4) if dv else '', 'NL')
 GR = (sys.argv[3] if len(sys.argv) > 3 else 'P,1').split(',')
 ONLY = set(x for x in os.environ.get('CLUBS', '').split(',') if x)
-cur = {'last': 0}
+cur = {'last': 0, 'club': ''}
 F = None
 WHO = []
+CANDS = bool(os.environ.get('CANDS')); CA = []
 PB = collections.Counter()
 SC = []
+K196 = []
 def bh(uc, addr, size, ud):
     if F is None: return
     if addr == 0x83f3a0:
@@ -84,6 +86,13 @@ def bh(uc, addr, size, ud):
         F.append({'slot': u32(esp + 4), 'rej': collections.Counter(), 'cand': 0, 'ev': 0, 'pass': 0, 'acc': 0, 'blk': collections.Counter(), 'will': []})
     elif F:
         f = F[-1]
+        if CANDS:
+            if addr in (0x83fa1a, 0x83fa25) and u8(u32(uc.reg_read(UC_X86_REG_EBP) + 8)) == 0xb:
+                e = uc.reg_read(UC_X86_REG_ESP)
+                CA.append([u32(uc.reg_read(UC_X86_REG_EBP) + 8), u32(uc.reg_read(UC_X86_REG_EBP) + 0xc), s32(u32(e + 0x90) + 12 * s32(e + 0x40)), 0])
+            elif CA and not CA[-1][3]:
+                if addr == 0x840642: CA[-1][3] = -1
+                elif addr == 0x840a81: CA[-1][3] = cur['last']
         f['blk'][hex(addr)] += 1
         if u8(u32(uc.reg_read(UC_X86_REG_EBP) + 8)) == 0xb: PB[addr] += 1
         if addr == 0x84013e and u8(u32(uc.reg_read(UC_X86_REG_EBP) + 8)) == 0xb:
@@ -92,12 +101,19 @@ def bh(uc, addr, size, ud):
         if addr == 0x840642 and u8(u32(uc.reg_read(UC_X86_REG_EBP) + 8)) == 0xb: WHO.append([uc.reg_read(UC_X86_REG_ESI), u32(uc.reg_read(UC_X86_REG_EBP) + 0xc), None])
         if addr == 0x8407a2 and WHO and WHO[-1][2] is None: WHO[-1][2] = struct.unpack('<d', uc.mem_read(uc.reg_read(UC_X86_REG_ESP) + 0x34, 8))[0]
         if addr == 0x8407a2: f['will'].append(struct.unpack('<d', uc.mem_read(uc.reg_read(UC_X86_REG_ESP) + 0x34, 8))[0])
+        if addr in (0x840194, 0x84017c): K196.append((uc.reg_read(UC_X86_REG_ESI), u32(uc.reg_read(UC_X86_REG_EBP) + 0xc), 1 if addr == 0x84017c else 0, u8(u32(uc.reg_read(UC_X86_REG_EBP) + 8))))
         if addr == 0x840a81: f['rej'][hex(cur['last'])] += 1
         elif addr in (0x83fa25, 0x83fa1a): f['cand'] += 1
         elif addr == 0x8400da: f['ev'] += 1
         elif addr == 0x840159: f['pass'] += 1
         elif addr == 0x84093f: f['acc'] += 1
     cur['last'] = addr
+SORTED = {}
+def sh(uc, addr, size, ud):
+    if F is None or cur['club'] in SORTED: return
+    b = uc.reg_read(UC_X86_REG_ESI)
+    SORTED[cur['club']] = {'budget': struct.unpack('<i', struct.pack('<I', uc.reg_read(UC_X86_REG_EBP)))[0], 's': [[u8(b + 0x25 * i), s32(b + 0x25 * i + 0xf), s32(b + 0x25 * i + 0x13), s32(b + 0x25 * i + 0x17), s32(b + 0x25 * i + 0xb), u8(b + 0x25 * i + 0x24), s32(b + 0x25 * i + 7), s32(b + 0x25 * i + 3)] for i in range(40)]}
+mu.hook_add(UC_HOOK_BLOCK, sh, begin=0x83b795, end=0x83b795)
 mu.hook_add(UC_HOOK_BLOCK, bh, begin=0x83f3a0, end=0x840c80)
 PVL = []
 PVcur = [None]
@@ -136,6 +152,34 @@ def slots(cix):
         s = base + 0x25 * i
         out.append({'i': i, 'role': u8(s), 'b3': s32(s + 3), 'b7': s32(s + 7), 'bb': s32(s + 0xb), 'f': s32(s + 0xf), 'h': s32(s + 0x13), 'bm': s32(s + 0x17), 'g': u8(s + 0x24), 'adr': s})
     return out
+
+# WILL=<pairs.json> WOUT=<out.json>: 0x846920(slm, staff, klub, 1, b24&1, (b24>>1)&0xf, 0) for spillerne (navn, klub) × køberne, b24 = 4 og 8 – og stop
+if os.environ.get('WILL'):
+    def f80(r):
+        m, e = r if isinstance(r, tuple) else (r & ((1 << 64) - 1), r >> 64)
+        sg = -1 if e & 0x8000 else 1; e &= 0x7fff
+        return 0.0 if e == 0 and m == 0 else sg * m * 2.0 ** (e - 16383 - 63)
+    PJ = json.load(open(os.environ['WILL']))
+    nst = s32(0xae2364); byname = {}
+    for i in range(nst - 16):
+        st = STAFF + 0x6e * i
+        if s32(st) != i or not u32(st + 0x61): continue
+        k = ((cstr(u32(st + 4)) + ' ' + cstr(u32(st + 8))).strip(), cstr(u32(st + 0x39) + 4) if u32(st + 0x39) else '-')
+        byname.setdefault(k, st)
+    cl = {cstr(clubs + 0x245 * i + 4): clubs + 0x245 * i for i in range(nclubs)}
+    out = []
+    F = []
+    for nm, club in PJ['players']:
+        st = byname.get((nm, club))
+        if not st: continue
+        for b in PJ['buyers']:
+            for b24 in (4, 8):
+                w = call(0x846920, slm, st, cl[b], 1, b24 & 1, (b24 >> 1) & 0xf, 0)
+                if os.environ.get("WDBG"): print(nm, b, b24, hex(w), [mu.reg_read(r) for r in (UC_X86_REG_ST0, UC_X86_REG_FP0, UC_X86_REG_FP7, UC_X86_REG_FPSW)], flush=True)
+                top = (mu.reg_read(UC_X86_REG_FPSW) >> 11) & 7
+                out.append([nm, club, b, b24, f80(mu.reg_read(UC_X86_REG_FP0 + top))])
+                mu.reg_write(UC_X86_REG_FPSW, 0); mu.reg_write(UC_X86_REG_FPTAG, 0xffff)
+    json.dump(out, open(os.environ['WOUT'], 'w')); sys.exit(0)
 res = []
 for cix in range(nclubs):
     club = clubs + 0x245 * cix
@@ -145,7 +189,7 @@ for cix in range(nclubs):
     ent = u32(slm + 0xdc) + 9 * cix
     before = slots(cix)
     n8 = u8(ent + 8); st4 = u8(ent + 4)
-    F = []
+    F = []; cur['club'] = nm
     try:
         call(0x83a730, slm, club)
         err = None
@@ -166,5 +210,9 @@ sc = [{'name': (cstr(u32(st + 4)) + ' ' + cstr(u32(st + 8))).strip(), 'club': cs
 def pn(st): return (cstr(u32(st + 4)) + ' ' + cstr(u32(st + 8))).strip() if st else '-'
 pv = [{'name': pn(st), 'buyer': cstr(cl + 4), 'pos': pos, 'mask': mask, 'a4': a4, 'ass': pn(v18), 'assJob': u8(v18 + 0x3d) if v18 else -1, 'o': o} for st, cl, pos, mask, a4, v18, o in PVL]
 ju = [{'name': pn(st), 'kind': k, 'hint': h, 'ca': ca, 'pa': pa, 'v': v} for st, k, h, ca, pa, v in JU]
-json.dump({'res': res, 'who': who, 'sc': sc, 'pv': pv, 'ju': ju, 'pb': {hex(k): v for k, v in PB.items()}, 'miss': {hex(k): v for k, v in MISS.items()}}, open(sys.argv[2], 'w'))
+k196 = [{'name': pn(st), 'club': cstr(u32(st + 0x39) + 4) if u32(st + 0x39) else '-', 'age': u8(st + 0x18), 'buyer': cstr(b + 4), 'k': k, 'role': rl} for st, b, k, rl in K196]
+def slotI(a, b):
+    base = u32(u32(slm + 0xdc) + 9 * s32(b)); return round((a - base) / 0x25)
+cands = [{'buyer': cstr(b + 4), 'i': slotI(a, b), 'name': pn(STAFF + 0x6e * sid), 'club': (lambda st: cstr(u32(st + 0x39) + 4) if u32(st + 0x39) else '-')(STAFF + 0x6e * sid), 'r': r} for a, b, sid, r in CA]
+json.dump({'cands': cands, 'sorted': SORTED, 'k196': k196, 'res': res, 'who': who, 'sc': sc, 'pv': pv, 'ju': ju, 'pb': {hex(k): v for k, v in PB.items()}, 'miss': {hex(k): v for k, v in MISS.items()}}, open(sys.argv[2], 'w'))
 print('miss', {hex(k): v for k, v in MISS.items()})

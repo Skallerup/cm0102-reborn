@@ -5,6 +5,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { WorldData } from '../src/game/newgame';
 import { loadOrCreate } from './lib/snapshot';
+import { gunzipSync } from 'node:zlib';
+import { deserialize } from 'node:v8';
+import { setGame, restoreIndexes } from '../src/game/state';
 import { slCall } from '../src/game/cmShortlist';
 import { buildSlMem, afterPlan, PV_STATS } from '../src/game/cmShortlistGame';
 import { cmSquadPlanClub, fromRow } from '../src/game/cmSquadPlanGame';
@@ -15,7 +18,7 @@ const WF = process.env.WORLD!, w = JSON.parse(readFileSync(WF, 'utf8')) as World
 const eng = w.nations.findIndex((x) => x.name === 'England');
 const D = process.env.D ?? '2001-09-08', GR = (process.env.G ?? 'P,1').split(','), ONLY = new Set((process.env.CLUBS ?? '').split(',').filter(Boolean));
 const TIER: Record<string, string> = { 'English Premier Division': 'P', 'English First Division': '1', 'English Second Division': '2', 'English Third Division': '3' };
-const g = loadOrCreate({ world: w, worldFile: WF, club: 'Arsenal', date: process.env.D ?? '2001-09-08', seed: Number(process.env.CM_SEED ?? 1), mode: 'authentic', managerName: 'Test Smoke' });
+const g = process.env.SNAPF ? (() => { const x = deserialize(gunzipSync(readFileSync(process.env.SNAPF!))) as any; setGame(x.g); restoreIndexes(x.idx); return x.g; })() : loadOrCreate({ world: w, worldFile: WF, club: 'Arsenal', date: process.env.D ?? '2001-09-08', seed: Number(process.env.CM_SEED ?? 1), mode: 'authentic', managerName: 'Test Smoke' });
 const grp = (cid: number) => { const c = g.clubs[cid]; if (!c || c.nation !== eng) return 'X'; return TIER[g.comps[c.league]?.name ?? g.leagues[c.league]?.name ?? ''] ?? 'NL'; };
 console.log('dato', g.date.slice(0, 10));
 interface Fill { slot: number; i: number; rej: Record<string, number>; cand: number; ev: number; pass: number; acc: number; blk: Record<string, number>; will: number[] }
@@ -25,15 +28,24 @@ delete PC_HOOK[0x83fa25];
 let F: Fill[] | null = null, last = 0;
 const PB: Record<string, number> = {};
 const SC: number[][] = [];
+const K196: number[][] = [];
+const SORTED = new Map<string, { budget: number; s: number[][] }>(); let CUR = '';
 const PV: number[][] = [];
 const JU: { name: string; kind: number; hint: number; v: number; ca: number; pa: number }[] = [];
 PV_STATS.judge = (p, kind, hint, v) => { if (F) JU.push({ name: `${p.first} ${p.last}`, kind, hint, v, ca: p.ca, pa: p.pa }); };
 EVAL_DIAG.pv = (st, a1, mask, club, a4, v18, o) => { if (F) PV.push([st, club, a1 & 0xffff, mask, a4, v18, o]); };
+const CANDS = !!process.env.CANDS;
+const CA: { slot: number; buyer: number; sid: number; r: number }[] = [];
 const WL: { st: number; buyer: number; w: number }[] = [];
 const DBG: { st: number; club: number; b24: number; self: number; w: number }[] = [];
 TRACE.on = true;
 TRACE.f = (pc, R) => {
+  if (F && pc === 0x83b795 && !SORTED.has(CUR)) { const b = R.esi >>> 0; SORTED.set(CUR, { budget: R.ebp | 0, s: Array.from({ length: 40 }, (_, i) => { const a = b + 0x25 * i; return [R.m.u8(a), R.m.s32(a + 0xf), R.m.s32(a + 0x13), R.m.s32(a + 0x17), R.m.s32(a + 0xb), R.m.u8(a + 0x24), R.m.s32(a + 7), R.m.s32(a + 3)]; }) }); }
   if (!F || pc < 0x83f3a0 || pc >= 0x840c80) return;
+  if (CANDS) {
+    if (pc === 0x83fa25 && R.m.u8(R.m.u32((R.ebp + 8) >>> 0)) === 0xb) { const e = R.esp >>> 0; CA.push({ slot: R.m.u32((R.ebp + 8) >>> 0), buyer: R.m.u32((R.ebp + 0xc) >>> 0), sid: R.m.s32((R.m.u32(e + 0x90) + 12 * R.m.s32(e + 0x40)) >>> 0), r: 0 }); }
+    else if (CA.length && !CA[CA.length - 1].r) { const c = CA[CA.length - 1]; if (pc === 0x840642) c.r = -1; else if (pc === 0x840a81) c.r = last; }
+  }
   if (pc === 0x83f3a0) F.push({ slot: R.m.u32((R.esp + 4) >>> 0), i: -1, rej: {}, cand: 0, ev: 0, pass: 0, acc: 0, blk: {}, will: [] });
   else if (F.length) {
     const f = F[F.length - 1];
@@ -46,6 +58,7 @@ TRACE.f = (pc, R) => {
     if (pc === 0x840687 && WL.length && isNaN(WL[WL.length - 1].w)) WL[WL.length - 1].w = R.st[0];
     if (pc === 0x840642 && DBG.length < 8) DBG.push({ st: R.esi >>> 0, club: R.m.u32((R.ebp + 0xc) >>> 0), b24: R.m.u8((R.m.u32((R.ebp + 8) >>> 0) + 0x24) >>> 0), self: R.m.u32((R.esp + 0x10) >>> 0), w: NaN });
     if (pc === 0x840687 && DBG.length && isNaN(DBG[DBG.length - 1].w)) DBG[DBG.length - 1].w = R.st[0];
+    if (pc === 0x840194 || pc === 0x84017c) K196.push([R.esi >>> 0, R.m.u32((R.ebp + 0xc) >>> 0), pc === 0x84017c ? 1 : 0, R.m.u8(R.m.u32((R.ebp + 8) >>> 0))]);
     if (pc === 0x840a81) { const k = '0x' + last.toString(16); f.rej[k] = (f.rej[k] ?? 0) + 1; }
     else if (pc === 0x83fa25 || pc === 0x83fa1a) f.cand++;
     else if (pc === 0x8400da) f.ev++;
@@ -61,7 +74,7 @@ for (const c of clubs) {
   const pl = () => st.s.map(fromRow).map((s, i) => ({ ...s, i })).filter((s) => s.role === 0xb);
   const before = pl().filter((s) => s.f > -1 && s.f !== s.s13).length;
   const n8 = st.c, st4 = st.st;
-  F = [];
+  F = []; CUR = c.name;
   const r = cmSquadPlanClub(g, c.id, true, false);
   if (r) afterPlan(S, c.id, r.dropped);
   const fills = F; F = null;
@@ -88,5 +101,8 @@ for (const d of DBG) console.log('DBG', d, 'slm', S.slm, 'slCall', slCall(S.c, 0
   if (smi) for (const s of Object.values(g.staff)) { const id = smi(s.id); if (id !== undefined) sByMem.set(id, `${s.first ?? ''} ${s.last ?? s.name ?? ''}`.trim() + `/${g.clubs[s.club ?? -1]?.manager === s.id ? 'mgr' : s.role ?? s.job ?? '?'}`); }
   const pn = (st: number) => { const p = S.byMem.get(m.s32(st)); return p ? `${p.first} ${p.last}` : st ? sByMem.get(m.s32(st)) ?? `#${m.s32(st)}` : '-'; };
   const pv = PV.map(([st, cl, pos, mask, a4, v18, o]) => ({ name: pn(st), buyer: g.clubs[m.s32(cl)]?.name, pos, mask, a4, ass: pn(v18 >>> 0), assJob: v18 ? m.u8((v18 >>> 0) + 0x3d) : -1, o }));
-  writeFileSync(process.env.OUT!, JSON.stringify({ res, who, pb: PB, sc, pv, ju: JU }));
+  const k196 = K196.map(([st, b, k, rl]) => { const p = S.byMem.get(m.s32(st)); return { name: pn(st), club: p ? g.clubs[p.club]?.name ?? '-' : '-', age: m.u8(st + 0x18), buyer: g.clubs[m.s32(b)]?.name, k, role: rl }; });
+  const slotI = (a: number, b: number) => { const cl = m.s32(b); const base = m.u32(m.u32(S.slm + 0xdc) + 9 * cl); return Math.round((a - base) / 0x25); };
+  const cands = CA.map((c) => { const p = S.byMem.get(c.sid); return { buyer: g.clubs[m.s32(c.buyer)]?.name, i: slotI(c.slot, c.buyer), name: p ? `${p.first} ${p.last}`.trim() : `#${c.sid}`, club: p ? g.clubs[p.club]?.name ?? '-' : '-', r: c.r }; });
+  writeFileSync(process.env.OUT!, JSON.stringify({ cands, sorted: Object.fromEntries(SORTED), k196, res, who, pb: PB, sc, pv, ju: JU }));
 }
