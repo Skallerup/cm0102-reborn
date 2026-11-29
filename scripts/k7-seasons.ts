@@ -374,7 +374,10 @@ function seasonMetrics(si: number, A: World, B: World, divW: [World | undefined,
     set('klubber', 'uden manager (slut)', B.clubs.filter((c) => !c.mgr).length);
     // sæsonens ligaklubber (billedet fra 1/9, ellers A) – omdømmet ved start og slut uanset division (reps), så nedrykkede tæller med på begge sider
     const set0 = (divW[0] ?? A).clubs.map((c) => c.name).filter((nm) => A.reps?.[nm] !== undefined && B.reps?.[nm] !== undefined);
-    set('klubber', 'omdømme Δ gns. (start→slut, alle ligaklubber)', mean(set0.map((nm) => B.reps[nm] - A.reps[nm])));
+    const dR = set0.map((nm) => B.reps[nm] - A.reps[nm]);
+    set('klubber', 'omdømme Δ gns. (start→slut, alle ligaklubber)', mean(dR));
+    // K7l: gns. Δ er en lille rest af ±500 pr. klub (frøstøj SD ~10) – procenten af den er ikke tolkbar; |Δ| viser mekanismens størrelse
+    set('klubber', 'omdømme |Δ| gns. (start→slut, alle ligaklubber)', mean(dR.map(Math.abs)));
   }
   // --- ligaerne: mål/kamp og op-/nedrykning
   for (const d of DIVS.slice(0, 4)) {
