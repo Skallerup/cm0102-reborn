@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-29 – Skudt live (v0.41.0): cmNtCallupClash: 0x7777e0/0x7775c0/0x5abb10 (> 2 udtagne D−1..D+1, ny dato 0x5ab510); callUps registrerer kun venskabskampen (0x76b4c3/0x7771c0); bag g.cmClashNt; First 108→116/119 ens datoer til 30/9; 2001-fingeraftryk → e2683111d90bc3c1 (målt før rebase)
 - 2026-11-29 – Skudt live (v0.41.0): cmCalendar cmIntlFixtureAdded: landsholdsgren 0x5ae17b (0x5cbdf0 → 0x5c5f40 → add_fixture 0x5aa680), omdømme > 5000, type < 5, bag g.cmClashNt (nye spil); First 1/9: 9 flyttet (oraklet 11); rest 0x7777e0 mangler; 2001-fingeraftryk 30eda9c4f147b40c → 8b140d242331c437
 - 2026-11-29 – Skudt live (v0.41.0): 0x4ce4e0: menneskets kontrakttilbud med blandt kandidaterne (cmContractAnswer-point, > 2,75) → transfer.cmRejects/accepts; ventetjek 0x8cd150 kun budtilstand 0/1/5/6; ejerens Källström-melding; test cmRivalContractOffers; fingeraftryk uændret
 - 2026-11-29 – Skudt live (v0.41.0): cmBoardGame: bundgrænse 6500 (0x69a1a7, club +0x1db) kun mens klubben er med i en europæisk turnering (cmClubEuro), −1 når slået ud; fyring kun efter kamp 0x69aba0 < 4275; ejerens FCK 2001/02; test cmBoardEurope; fingeraftryk uændret 30eda9c4f147b40c
