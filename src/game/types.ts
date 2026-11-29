@@ -1333,6 +1333,9 @@ export interface GameState {
   /** (29/11) venskabskampene oprettes af 0x5c5f40 med fixture +0x4d = (… & 0xff99) | 0x99 (0x5c6266–0x5c6272): 9 navngivne udskiftere og 9
    *  udskiftninger (rules.ts fixtureSubRule – pick_team's bænk og 0x6dbac0's hold+0x17) – nye spil (newgame.ts) */
   cmFrSubs?: 1;
+  /** (30/11) pick_team 0x6dbc50's kandidater er hele klubbens trup – også spillerne på reserveholdet (+0x5e; oraklet pick4: ~45 kandidater pr.
+   *  udtagelse i Premier League) – gridMatch.ts; ældre spil udelukker Player.reserves fra computerens førsteholdsudtagelse – nye spil (newgame.ts) */
+  cmPickRes?: 1;
   /** NationalTeams +0x20 (0x7771c0): pr. klub [dato, antal udtagne spillere] for landskampene (cmCalendar.ts cmCallupRecord – 0x776fc0) */
   cmCallup?: Record<number, [string, number][]>;
   /** (20/11, "Altid som originalen", MODERN_PARITY §0 C+D) spillet er startet med originalens kampregler: turneringernes udskiftninger/bænk

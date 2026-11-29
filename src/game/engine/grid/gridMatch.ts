@@ -1269,8 +1269,10 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       const pre = aiModeOf({ side: side as Side, inMatch: false, strength: [rep(0), rep(1)], rep: [rep(0), rep(1)], territory: [0, 0, 0], clock: 0, periodEnd: 495,
         crowd: [sideByte[0], sideByte[1]], goals: [0, 0], firstLeg: ctx.fixtureInfo?.firstLeg ?? null, fixtureFlags: ctx.fixtureInfo?.flags38 ?? 0, fixtureKind: ctx.fixtureInfo?.code30 ?? 0, onPitch: [11, 11],
         sameDivision: ctx.sameNation ?? ctx.league !== false, compLink: ctx.compLink ?? ctx.league !== false, league: null, mgrAttacking: ctx.managers?.[side]?.tac[0] ?? null, rivals: !!ctx.derby, prevMode: 2, prevR: -1000 });
-      // reservekampen (ctx.reserve – cmReserveMatches.ts): holdet er allerede reservesidens kandidater (sim.ts rsvCands)
-      let cands = [...ps.values()].filter((p) => !p.injury && !(p.banned > 0) && (ctx.reserve || !p.reserves));
+      // reservekampen (ctx.reserve – cmReserveMatches.ts): holdet er allerede reservesidens kandidater (sim.ts rsvCands). pick_team 0x6dbc50
+      // udelukker ikke reserveholdets spillere (+0x5e) – hele truppen er kandidater (oraklet pick4: ~45 pr. udtagelse); ældre spil uden g.cmPickRes
+      const allRes = ctx.reserve || (hasGame() && gs().cmPickRes === 1);
+      let cands = [...ps.values()].filter((p) => !p.injury && !(p.banned > 0) && (allRes || !p.reserves));
       // 0x6dbdc4–0x6dc9ca: rotationen før en vigtigere kamp – de 14/7/2 bedste til den næste kamp holdes tilbage (0x6dcae7)
       const ri = ctx.reserve ? null : ctx.rotationIn?.[side];
       if (ri) {
