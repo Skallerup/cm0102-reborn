@@ -61,7 +61,8 @@ async function ourSide(): Promise<M[]> {
     const f0 = getGridFactory(); if (!f0 || wrapped) return; wrapped = true;
     setGridFactory((h, a, o, r) => { const x = f0(h, a, o, r); cur = o.fixtureId ?? -1; curQuick = false; if (inWin()) KN.full.n++; if (o.fixtureId !== undefined) live.set(o.fixtureId, x); return x; });
   };
-  // KNOCKS (0x62be00 = oraklets fk-linjer i fit1.txt): tælles pr. KAMPTYPE (fuld/hurtig) og kun 1/8–31/10 (oraklets dag 213–303), nævner = kampe af samme type
+  // KNOCKS (0x62be00 = oraklets fk-linjer i fit1.txt, tildelt pr. spiller i scripts/k7-knocks-oracle.ts – IKKE "fk → næste fm", for oraklet
+  // skriver hele dagens knocks før dagens fm-linjer; det gav de forkerte 5,61/0,49): tælles pr. KAMPTYPE (fuld/hurtig) og kun 1/8–31/10 (oraklets dag 213–303), nævner = kampe af samme type
   // (K7i: de gamle tal 9,0 mod 7,1 delte ALLE knocks – også hurtigkampenes – med antallet af fulde kampe)
   const KN = { full: { n: 0, k: 0 }, quick: { n: 0, k: 0 } };
   let curQuick = false;
@@ -97,7 +98,7 @@ async function ourSide(): Promise<M[]> {
     }
     live.clear();
   }
-  console.log(`KNOCKS 1/8–31/10 (oraklet dag 213–303: fuld 6011/1071 = 5,61, hurtig 2051/4146 = 0,49 – hurtig inkl. udenlandske baggrundskampe): fuld ${KN.full.k}/${KN.full.n} = ${(KN.full.k / Math.max(1, KN.full.n)).toFixed(2)}, hurtig ${KN.quick.k}/${KN.quick.n} = ${(KN.quick.k / Math.max(1, KN.quick.n)).toFixed(2)}`);
+  console.log(`KNOCKS 1/8–31/10 (oraklet dag 213–303 pr. spiller, scripts/k7-knocks-oracle.ts: fuld 7608/1054 = 7,22 [6,48 uden tvetydige], hurtig 317/4107 = 0,08 [0,27 med]): fuld ${KN.full.k}/${KN.full.n} = ${(KN.full.k / Math.max(1, KN.full.n)).toFixed(2)}, hurtig ${KN.quick.k}/${KN.quick.n} = ${(KN.quick.k / Math.max(1, KN.quick.n)).toFixed(2)}`);
   return out;
 }
 
