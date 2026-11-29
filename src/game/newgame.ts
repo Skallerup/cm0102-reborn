@@ -1158,6 +1158,15 @@ function addDbStaff(row: NonNullable<CMWorld['staff']>[number], club: number, ro
   return s;
 }
 
+/** 0x527240's fødselsdato (0x527538–0x527571, ens i alle fire løkker): år rand(26) + 1940, måned rand(11) (0-baseret → januar–november),
+ *  dag rand(27) + 1 – i den rækkefølge – til 0x54a130(+0x10, dag, måned, år, −1). Oraklet 14/7-01 (frø 1, England, de 355 genererede):
+ *  født 1940–65, dag i året ≤ 330 (højst 27/11). Talrækken er spillets egen (cmRand pr. staff-id): originalens pulje 0xaa2454 må ikke kopieres
+ *  (docs/ORIGINAL-ENGINE-RESEARCH.md §1.3), så den enkelte dato kan ikke blive oraklets – fordelingen er. */
+function dob0x527240(rand: (n: number) => number): string {
+  const y = rand(26) + 1940, m = rand(11), d = rand(27) + 1;
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
 /** `pre` = klubbens stab fra før løkken over klubberne (id-orden) */
 function createClubStaff(c: Club, world: WorldData, seed: number, date: string, db: NonNullable<CMWorld['staff']>, pre: Staff[]) {
   const g = gs();
@@ -1182,7 +1191,7 @@ function createClubStaff(c: Club, world: WorldData, seed: number, date: string, 
     const s = makeStaff({ id: g.nextId.staff++, first, last, nation, club: c.id, role, level, date, seed });
     // 0x527240 (database_generate_extra_non_playing_staff): kun dens genererede trænere/spejdere/fysioterapeuter er i originalens hukommelse
     // og dermed i Staff Search (gen0x527240 nedenfor) – spillets øvrige genererede stab (manager/assistent uden databasens) findes ikke dér
-    if (mem) { s.cmMem = true; gen527.push(s); }
+    if (mem) { s.cmMem = true; gen527.push(s); s.dob = dob0x527240(cmRand(seed, s.id, 0x527240)); }
     g.staff[s.id] = s;
     return s;
   };

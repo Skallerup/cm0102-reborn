@@ -34,3 +34,13 @@ console.log(bad.join('\n'));
   for (const k of new Set([...co.keys(), ...cu.keys()])) if ((co.get(k) ?? 0) !== (cu.get(k) ?? 0)) console.log('antal', k, 'oraklet', co.get(k) ?? 0, 'vi', cu.get(k) ?? 0);
   for (let i = 0; i < Math.max(seqO.length, seqU.length); i++) if (seqO[i] !== seqU[i]) { console.log('første forskel', i, seqO.slice(i, i + 4), seqU.slice(i, i + 4)); break; }
 }
+{
+  // fødselsdatoen (0x527240: 1940 + rand(26), måned rand(11), dag rand(27) + 1): staff +0x10 dag i året (word), +0x12 år – fordelingen mod oraklet
+  const yo: number[] = []; let doyO = 0;
+  for (let i = 8359; i <= 8713; i++) { const a = T + 0x6e * i; yo.push(m.u8(a + 0x12) | (m.u8(a + 0x13) << 8)); doyO = Math.max(doyO, m.u8(a + 0x10) | (m.u8(a + 0x11) << 8)); }
+  const gen = Object.values(g.staff).filter((s) => s.cmMem && s.club && g.clubs[s.club]?.nation === eng && s.cmId === undefined && ['coach', 'scout', 'physio'].includes(s.role));
+  const yu = gen.map((s) => Number(s.dob.slice(0, 4)));
+  const mean = (xs: number[]) => (xs.reduce((x, y) => x + y, 0) / xs.length).toFixed(2);
+  console.log(`fødselsår oraklet ${Math.min(...yo)}–${Math.max(...yo)} snit ${mean(yo)} (dag i året ≤ ${doyO}); vi ${Math.min(...yu)}–${Math.max(...yu)} snit ${mean(yu)}, ` +
+    `måned ≤ ${Math.max(...gen.map((s) => Number(s.dob.slice(5, 7))))}, dag ≤ ${Math.max(...gen.map((s) => Number(s.dob.slice(8, 10))))}`);
+}
