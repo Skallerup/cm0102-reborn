@@ -321,6 +321,8 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     const st = staffAdr(id), pr = PREC0 + 0x50 * (id % 0x200000);
     m.w32(st, id); noContract(id);
     m.w8(st + 0x18, ageOn(p.dob, g.date));
+    // fødselsdatoen +0x10 (Date: dag, år, skudår) – 0x4cda70 regner den "fysiske alder" ud fra den (uden den: 2000 år → udløb næste sommer)
+    if (p.dob) { const [d, y] = isoDay(p.dob.slice(0, 10)); m.w16(st + 0x10, d); m.w16(st + 0x12, y); m.w32(st + 0x14, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 1 : 0); }
     m.w32(st + 0x1a, natAdr(p.nation));
     m.w8(st + 0x22, Math.min(255, p.caps ?? 0));
     m.w32(st + 0x39, club ? clubAdr(club) : 0);
@@ -328,7 +330,10 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     const j = staffJoined(p);
     if (j) { const [d, y] = isoDay(j); m.w16(st + 0x3e, d); m.w16(st + 0x40, y); }
     m.w8(st + 0x57, attr(p, 'ambition')); m.w8(st + 0x58, attr(p, 'determination')); m.w8(st + 0x59, attr(p, 'loyalty')); m.w8(st + 0x5a, attr(p, 'pressure'));
+    m.w8(st + 0x5b, attr(p, 'professionalism'));
     m.w32(st + 0x61, pr);
+    // spillerpostens Natural Fitness +0x34 og Stamina +0x3c (egenskaberne fra +0x1b, scripts/lockstep.ts REC_ATTRS) – 0x4cda70
+    m.w8(pr + 0x34, attr(p, 'naturalFitness')); m.w8(pr + 0x3c, attr(p, 'stamina'));
     const rep = p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2];
     m.w16(pr + 5, p.ca); m.w16(pr + 7, p.pa);
     m.w16(pr + 9, Math.round(rep[0] * 50)); m.w16(pr + 0xb, Math.round(rep[1] * 50)); m.w16(pr + 0xd, Math.round(rep[2] * 50));
