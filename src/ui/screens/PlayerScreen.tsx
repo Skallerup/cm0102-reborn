@@ -39,7 +39,7 @@ import { OrigBidModal } from './OrigBid';
 import { OrigTransferStatus } from './OrigStatus';
 import { cmLogic, cmMarketOn } from '../../game/cmPlayerData';
 import { cmScoutOn } from '../../game/cmScout';
-import { cmTalksOpen } from '../../game/cmTransferTalks';
+import { cmTalksOpen, cmTalksSent } from '../../game/cmTransferTalks';
 import { approachOpen, loanApproach, myPendingBid, canRecallLoan, canTerminateLoan } from '../../game/transfers';
 import { askEndLoan } from '../loanEnd';
 import { loanBlocked } from '../../game/rules2001';
@@ -157,6 +157,7 @@ function ModernPlayer({ id }: { id: number }) {
               // originalens handlinger (Action-menuen): Approach To Buy/Loan, Change/Withdraw Transfer Bid, Offer Contract, Scout Player, Short List
               const pending = p.club > 0 ? myPendingBid(p.id) : undefined;
               const agreed = cmLogic(g) && p.club > 0 && !pending ? g.offers.find((o) => o.player === p.id && cmTalksOpen(g, o)) : undefined;
+              const sent = cmLogic(g) ? cmTalksSent(g, p.id) : undefined;   // tilbuddet er afgivet: ingen Offer Contract/Approach igen
               const me = g.clubs[g.userClub];
               const nm = `${p.first} ${p.last}`.trim();
               const open = approachOpen();
@@ -165,14 +166,15 @@ function ModernPlayer({ id }: { id: number }) {
               return (
                 <>
                   <div className="row">
-                    {agreed && <><button className="primary" onClick={() => setNeg({ offer: agreed })}>{t('cl.offerContract')}</button><button onClick={withdraw}>{t('cl.pl.withdrawBid')}</button></>}
-                    {!agreed && pending && <><button className="primary" onClick={() => setBid('change')}>{t('cl.pl.changeBid')}</button><button onClick={withdraw}>{t('cl.pl.withdrawBid')}</button></>}
-                    {!agreed && !pending && p.club > 0 && <>
+                    {sent && p.club > 0 && sent.cmTalks!.state !== 6 && <button onClick={withdraw}>{t('cl.pl.withdrawBid')}</button>}
+                    {!sent && agreed && <><button className="primary" onClick={() => setNeg({ offer: agreed })}>{t('cl.offerContract')}</button><button onClick={withdraw}>{t('cl.pl.withdrawBid')}</button></>}
+                    {!sent && !agreed && pending && <><button className="primary" onClick={() => setBid('change')}>{t('cl.pl.changeBid')}</button><button onClick={withdraw}>{t('cl.pl.withdrawBid')}</button></>}
+                    {!sent && !agreed && !pending && p.club > 0 && <>
                       <button className="primary" disabled={!open} title={tip} onClick={() => setBid(true)}>{t('cl.pl.approachBuy')}</button>
                       <button disabled={!open} title={tip} onClick={() => { const chk = loanApproach(p.id); if (chk && !chk.ok) void askNotice(chk.msg ? t(chk.msg.key, chk.msg.params) : '', { head: t(chk.head === 'offer' ? 'cl.loanr.offerHead' : 'cl.pl.cannotLoan', { player: nm }) }); else if (!chk && me && loanBlocked(p, me)) void askNotice(t('cl.pl.loanNonEu', { club: me.short }), { head: t('cl.pl.cannotLoan', { player: nm }) }); else setBid('loan'); }}>{t('cl.pl.approachLoan')}</button>
                     </>}
-                    {!p.club && <button className="primary" disabled={!open} title={tip} onClick={() => act(dispatch<TransferOffer | string>({ t: 'bid', pid: p.id, fee: 0, loan: false }))}>{t('player.offerContract')}</button>}
-                    {canPreContract(p) && <button onClick={() => act(dispatch<TransferOffer | string>({ t: 'preContract', pid: p.id }))}>{t('player.preContract')}</button>}
+                    {!sent && !p.club && <button className="primary" disabled={!open} title={tip} onClick={() => act(dispatch<TransferOffer | string>({ t: 'bid', pid: p.id, fee: 0, loan: false }))}>{t('player.offerContract')}</button>}
+                    {!sent && canPreContract(p) && <button onClick={() => act(dispatch<TransferOffer | string>({ t: 'preContract', pid: p.id }))}>{t('player.preContract')}</button>}
                     <button onClick={() => dispatch({ t: 'shortlist', pid: p.id, on: !shortlisted })}>{shortlisted ? t('cl.pl.unshortlist') : t('cl.pl.shortlist')}</button>
                     {cmScoutOn(g) && !scoutPending(g, p.id) && <button onClick={async () => {
                       const st = dispatch<number>({ t: 'scoutStatus', pid: p.id });

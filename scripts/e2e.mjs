@@ -103,6 +103,7 @@ async function run(look) {
   };
   let n = 0;
   const step = async (name, fn, stepLimitMs) => {
+    if (process.env.E2E_STEP && !name.startsWith('nyt spil') && !name.includes(process.env.E2E_STEP)) return;   // E2E_STEP=delstreng: kun de trin (fejlsøgning)
     const before = errors.length;
     const t0 = Date.now();
     try {
@@ -1684,8 +1685,12 @@ async function run(look) {
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-confirm-transfer-offer.png` });
     await page.locator('.cx-foot-btns .cx-yes').click();
     await page.waitForSelector('.cx-confirm-offer', { state: 'detached', timeout: 5000 });
+    // Yes bekræfter kun – skiftet sker først i næste dagsbehandling (Continue Game), og Offer Contract står ikke i menuen imens (ejerens fund 29/11)
+    const before = await gs((oid) => { const g = window.__cm.gs(), o = g.offers.find((x) => x.id === oid); return [o.status, g.players[o.player].club === g.userClub, !!window.__cm.cmTalksSent(g, o.player)]; }, r.oid);
+    if (before[0] !== 'negotiating' || before[1] || !before[2]) throw new Error(`Yes skal kun bekræfte, ikke gennemføre (${before.join(',')})`);
+    await gs((oid) => window.__cm.advance(1), r.oid);
     const done = await gs((oid) => { const g = window.__cm.gs(), o = g.offers.find((x) => x.id === oid); return [o.status, g.players[o.player].club === g.userClub]; }, r.oid);
-    if (done[0] !== 'completed' || !done[1]) throw new Error(`handlen blev ikke gennemført med Yes (${done.join(',')})`);
+    if (done[0] !== 'completed' || !done[1]) throw new Error(`handlen blev ikke gennemført efter Continue (${done.join(',')})`);
     await gs(() => { const g = window.__cm.gs(); g.options.mode = window.__e2eTalkMode; window.__cm.notify(); });
   });
   // CM 01/02's transferliste med den originale database (cmTransferList.ts): Set Staff Transfer Status (billig udbudspris = værdien +0x52,
