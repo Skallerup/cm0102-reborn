@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-29 – Skudt live (v0.41.0): Kamp: rand(n) = originalens 0x90cfc0 (forskydning + puljeord, idiv n) – knocks/fuld kamp 9,07 → 7,19 (3 frø; ls20 fri 7,19 = låsetrin 7,20); 2001-fingeraftryk 4057287bdd297e84 → da2dc94f1e9b69f7
 - 2026-11-29 – Skudt live (v0.41.0): Kamp: holdets skud = Σ spillernes +0xa (holdblok +2/match_stats +0x0b); låsetrin ls20 19,5 = oraklet (før 22,5); liga 3 frø 16,9–17,3 mod orakel 17,54; slutkondition med rettet orakelfilter 80,4 mod 80,5 (ingen konditionsforskel); 2001-fingeraftryk d64fd095→4057287b (kun statistik)
 - 2026-11-29 – Skudt live (v0.41.0): Editor: banner-timer ryddes ved ny gemning (CI e2e-hang)
 - 2026-11-28 – Skudt live (v0.40.0): Gemning: IO-fejl får genforsøg, venlig besked og adminkategori SaveIOError
