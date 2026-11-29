@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Computerklubbernes ønskelister ser nu kontraktens startdato som originalen (ikke spillerens ankomst)", en: "Computer clubs' shortlists now see a contract's start date as in the original (not the player's arrival date)" },
       { da: "Kampmotoren trækker nu sine tilfældige tal som originalen – færre småskader (knocks) i kampene.", en: "The match engine now draws its random numbers like the original – fewer knocks in matches." },
       { da: "Kampstatistik: holdets skud tæller nu kun rigtige skud (summen af spillernes skud) som i originalen – før blev ca. 15 % for mange skud vist", en: "Match stats: team shots now count only real shots (the sum of the players' shots) as in the original – about 15% too many shots were shown before" },
       { da: "Editor: \"Gemt\"-banneren forsvinder ikke for tidligt efter flere gemninger i træk", en: "Editor: the \"Saved\" banner no longer disappears early after several saves in a row" },
