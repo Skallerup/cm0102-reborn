@@ -230,7 +230,7 @@ const natA = (n: number | undefined, nNat: number) => (n === undefined || n < 0 
  *  datoerne (strenge, 6 pr. post) i `ss` fra `si` */
 function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: number, e: Ent, date: string, dy: number, dmd: number): number {
   const p = e.p, ct = p.contract, rp = p.cmRepMem ?? p.cmRep, cc = p.cmContract, A = p.attrs;
-  ss[si] = p.dob; ss[si + 1] = p.cmJoined; ss[si + 2] = p.joined; ss[si + 3] = ct?.expires;
+  ss[si] = p.dob; ss[si + 1] = p.cmJoined; ss[si + 2] = ct?.cmStart ?? p.joined; ss[si + 3] = ct?.expires;
   o[at++] = e.id; o[at++] = e.cid; o[at++] = e.hasK ? 1 : 0;
   ss[si + 4] = e.home !== undefined ? p.loan?.until : undefined;
   // staff +0x3e for de klubløse (staffJoined: Player.cmFreeSince – cmRetire.ts sætter den først, når han er blevet klubløs, uden at andet i posten skifter)
@@ -308,7 +308,10 @@ function writeWant(m: SparseMem, e: Ent, staffOfId: StaffOfId, nNat: number): vo
     const cl = ct.cmClauses ?? [0, 0, 0, 0, 0];
     for (let i = 0; i < cl.length; i++) m.w8(k + 0x1c + i, cl[i]);
     m.w32(k + 0x21, Math.round((ct.cmClauseFee ?? 0) * gbpOf(e.cid || undefined)));
-    const j = p.joined ?? p.cmJoined;
+    // +0x25: kontraktens START (0x85e960's fremrykkede år / forlængelsen – Contract.cmStart, som cmContractGame.ts), ellers ankomsten.
+    // Før stod ankomsten, så 0x868210's FIFA-periode (3 år under 28) var udløbet for langt flere unge: engelske u24 med udløb 30/6-02
+    // ubeskyttede pr. 1/1-02 360 (oraklet 39, cmStart 10) → build_bid gav forkontrakttilbuddene kompensation 0x8d0780 (n4k$ 18/5 ~90 mod 22).
+    const j = ct.cmStart ?? p.joined ?? p.cmJoined;
     if (j) { const y = isoY(j); m.w16(k + 0x25, isoD(j)); m.w16(k + 0x27, y); m.w32(k + 0x29, leap(y)); }
     const y = isoY(ct.expires); m.w16(k + 0x2d, isoD(ct.expires)); m.w16(k + 0x2f, y); m.w32(k + 0x31, leap(y));
     m.w8(k + 0x35, 2 | (ct.partTime ? 0x80 : 0));
