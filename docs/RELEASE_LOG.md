@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-29 – Skudt live (v0.41.0): tests: K8 Stuart Edwards og stabsfyring uden afhængighed af ét tilfældigt forløb
 - 2026-11-29 – Skudt live (v0.41.0): rand90cfc0 i cmRand/makeRand/ligaskema/cmIntl/cmEurope: fp 2001 → 48a6e0da31fed711; K7 S1 væk 30+ 118→126 (orakel 143)
 - 2026-11-29 – Skudt live (v0.41.0): cmSlMem +0x25 = Contract.cmStart (0x85e960) i stedet for ankomsten; 2001-fp 96d97df67f9349f1 -> 6e4e83d0f32701c0; K7 u24: overskuddet af forkontrakter med kompensation er u24-mål (78/74/91 mod 22), ikke 0x868210
 - 2026-11-29 – Skudt live (v0.41.0): Kamp: rand(n) = originalens 0x90cfc0 (forskydning + puljeord, idiv n) – knocks/fuld kamp 9,07 → 7,19 (3 frø; ls20 fri 7,19 = låsetrin 7,20); 2001-fingeraftryk 4057287bdd297e84 → da2dc94f1e9b69f7
