@@ -65,7 +65,7 @@ import { cmRefreshTransferBudgets } from './cmBudget';
 import { cmRetireInit } from './cmRetire';
 import { cmContractManagerDay } from './cmContractManager';
 import { GRID_ENGINE_DEFAULT } from './engine/liveSim';
-import { crtAfterRngInit, firstName0x539c60, secondName0x53a1b0 } from './cmNames';
+import { crtAfterRngInit, firstName0x539c60, secondName0x53a1b0, type NameCtx } from './cmNames';
 
 export interface WorldData {
   version: number;
@@ -687,9 +687,15 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     const cj = row[16];
     // (19/11-backloggen) databasens spillende trænere (job 15, staffX/cmExtra) står også på en trænerplads +0x19f (oraklet 14/7-01: Leicester
     // Andrews/Flowers, Cambridge Taylor, Sheffield W. Pressman) – før fik deres klubber en genereret træner for meget
-    if (!cj || cj[0] < 0 || ![8, 9, 10, 15].includes(cj[1]) || !memOf(row) || clubX.has(row)) continue;
+    if (!cj || cj[0] < 0 || ![8, 9, 10, 15].includes(cj[1]) || (cj[1] === 15 && cm.cmRaw?.coach15) || !memOf(row) || clubX.has(row)) continue;
     const e = extraSlots.get(cj[0]) ?? extraSlots.set(cj[0], { 8: 0, 9: 0, 10: 0 }).get(cj[0])!;
     e[(cj[1] === 15 ? 8 : cj[1]) as 8 | 9 | 10]++;
+  }
+  // job 15 fra databasen selv (cmRaw.coach15): alle klubbens spillende trænere tæller, også dem uden for hukommelsen
+  if (memSel && cm?.cmRaw?.coach15) for (const [k, v] of Object.entries(cm.cmRaw.coach15)) {
+    const id = Number(k);
+    if (!g.clubs[id]) continue;
+    (extraSlots.get(id) ?? extraSlots.set(id, { 8: 0, 9: 0, 10: 0 }).get(id)!)[8] += v;
   }
   // (hukommelse, iPhone 22/11) staben før løkken pr. klub (id-orden) – createClubStaff skal kun se dem og sine egne nye (id'erne fra g.nextId.staff)
   const preStaff = new Map<number, Staff[]>();
@@ -698,12 +704,12 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // 0x527240's navne (+4 0x539c60, +8 0x53a1b0 med CRT'en efter 0x90d0a0's srand(frø) + 2 træk): løkke 1 trænerne (+0x19f), 2 spejderne (+0x1b3),
   // 3 fysioterapeuterne (+0x1cf), hver gang alle klubberne i tabellens rækkefølge – navnene sættes her bagefter (spillets egne træk er uændrede)
   if (gen527.length && cm?.cmRaw?.names539) {
-    const L = cm.cmRaw.names539, z = cm.cmRaw.names539Zero ?? ['', ''], crt = crtAfterRngInit(seed);
+    const ctx: NameCtx = { ...cm.cmRaw.names539, lang: g.nations.map((n) => n.lang?.[0] ?? 0), natByName: new Map(g.nations.map((n, i) => [n.name, i])) };
+    const crt = crtAfterRngInit(seed);
     const LOOP: Partial<Record<StaffRole, number>> = { coach: 0, scout: 1, physio: 2 };
     for (const st of gen527.slice().sort((a, b) => LOOP[a.role]! - LOOP[b.role]!)) {
-      const f = firstName0x539c60(crt, L[st.nation], z[0]), l = secondName0x53a1b0(crt, L[st.nation], z[1]);
-      if (f !== null) st.first = f;
-      if (l !== null) st.last = l;
+      st.first = firstName0x539c60(crt, ctx, st.nation);
+      st.last = secondName0x53a1b0(crt, ctx, st.nation);
     }
   }
   gen527 = [];
