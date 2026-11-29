@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Pressen klager ikke længere over, at du har betalt for meget for hver spiller, du køber – i CM 01/02 handler den nyhed om spillerens form i storklubber, ikke om prisen.", en: "The press no longer complain that you overpaid for every player you buy – in CM 01/02 that story is about a player's form at big clubs, not the fee." },
       { da: "Klassisk taktik: løbepilen går nu lige frem/til siden som i originalen; Rediger-, Taktik- og Vis-menuerne er 1:1 med originalen (Vis har alle 19 valg med deres kolonne).", en: "Classic tactics: run arrows now go straight ahead/sideways as in the original; the Edit, Tactics and View menus match the original (View has all 19 choices with their column)." },
       { da: "De store computerklubber roterer nu holdet før en vigtigere kamp inden for en uge og hviler deres bedste spillere, som i originalen.", en: "Big AI clubs now rotate their squad before a more important match within a week, resting their best players as in the original." },
       { da: "⚠ Kræver et nyt spil: Den genererede stab ved spilstart får fødselsdato som i originalen (født 1940–65).", en: "⚠ Requires a new game: Generated staff at game start now get birth dates as in the original (born 1940–65)." },
