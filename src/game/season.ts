@@ -11,7 +11,7 @@ import { ATTRS } from './attributes';
 import { CM_INT_OFFSETS } from './playerInit';
 import { REC_KEYS, cmIntSync } from './cmTraining';
 import { cmCmOn, cmCmScope } from './cmContractManager';
-import { cmRegenWage } from './cmWageGame';
+import { cmRegenWage, withRegenScan } from './cmWageGame';
 import { cmGbp } from './cmMoney';
 import { splitReserves } from './reserves';
 import { hasReserveTeam } from './cmBTeam';
@@ -342,7 +342,7 @@ export function spawnDueRegens() {
   const g = gs();
   if (originalRegens() && g.regenQueue?.some((s) => !s.due || s.due <= g.date)) spawnRegenQueue();
   // (cmRegen.ts) køens forfaldne poster med puljens første spillerpost (0x7a65d0 → 0x7abac0)
-  if (originalRegens() && g.cmRegenQ?.length) for (const { q, rec } of cmRegenDue(g)) spawnCmRegen(rec, q.id, q.s);
+  if (originalRegens() && g.cmRegenQ?.length) withRegenScan(g, () => { for (const { q, rec } of cmRegenDue(g)) spawnCmRegen(rec, q.id, q.s); });
   // (cmStaffRetire.ts) 0x7a66bd: reservepuljens poster ud over 2 til aktive spillere på 31+
   if (originalRegens() && g.cmNpRes) cmNpAssign(g);
 }

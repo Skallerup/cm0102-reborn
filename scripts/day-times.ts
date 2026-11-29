@@ -159,5 +159,7 @@ while (end ? gs().date < end : gs().season < startSeason + seasons) {
 }
 flush();
 if (session) await profStop(month);
-await seasonReport('slut');
+// HASH=1: sha256 af gemmet (serializeState) efter de spillede dage – bit for bit-kontrol ved hastighedsrettelser
+if (process.env.HASH) { const g = gs(); g.rng = rng.state; const { createHash } = await import('node:crypto'); console.log('gem-hash', g.date, createHash('sha256').update(new Uint8Array(await (await serializeState(g)).arrayBuffer())).digest('hex').slice(0, 16)); }
+if (!process.env.NOREPORT) await seasonReport('slut');
 console.log(`\nialt ${((performance.now() - T) / 1000).toFixed(0)} s`);

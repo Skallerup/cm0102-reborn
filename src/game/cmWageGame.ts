@@ -218,11 +218,22 @@ const SCAN = new WeakMap<GameState, { key: string; maxId: number; loanedOut: Map
 /** (27/11) spilstartens trin (newgame.ts createGamePhase): hvert trin ser spillet som en frisk Web Worker – uden gennemløbet fra et tidligere trin samme
  *  dag (forkørslens sidste dag byggede det før trupplanens lejeaftaler/stabsskift, og ét forløb gav et andet spil end trinene i browseren) */
 export function resetScan(g: GameState): void { SCAN.delete(g); }
+/** (hastighed 29/11) regenkøens løkke (season.ts spawnDueRegens → spawnCmRegen → cmRegenWage): hver regen er en ny spillerpost (nextId.player), og
+ *  gennemløbet blev bygget forfra for hver (318 gange på to dage i juni, ~15 ms hver). En regen (p.regen, uden leje) ændrer intet i gennemløbet
+ *  (maxId tæller ikke regens, ingen udlejede, ingen stab), og løkken ændrer intet andet – så et gennemløb, der blev bygget inde i løkken, er
+ *  bit for bit det samme som et nyt, så længe datoen og nextId.staff er de samme. Et gennemløb fra før løkken genbruges kun som før (samme nøgle). */
+let regenScope: GameState | null = null;
+const inRegen = new WeakSet<object>();
+export function withRegenScan<T>(g: GameState, fn: () => T): T {
+  const prev = regenScope; regenScope = g;
+  try { return fn(); } finally { regenScope = prev; const c = SCAN.get(g); if (c) inRegen.delete(c); }
+}
 export function scanOf(g: GameState) {
   // samme dag og ingen nye personer (lejeaftaler og stabsskift samme dag ses først næste dag – *estimeret*, kun for hastigheden)
   const key = `${g.date}|${g.nextId?.player}|${g.nextId?.staff}`;
   const c = SCAN.get(g);
   if (c && c.key === key) return c;
+  if (c && regenScope === g && inRegen.has(c) && c.key.startsWith(`${g.date}|`) && c.key.endsWith(`|${g.nextId?.staff}`)) { c.key = key; return c; }
   const ps = Object.values(g.players), ss = Object.values(g.staff);
   let maxId = 0;
   const loanedOut = new Map<number, Player[]>(), staffOf = new Map<number, import('./types').Staff[]>();
@@ -238,6 +249,7 @@ export function scanOf(g: GameState) {
   for (const s of ss) if (s.club && (!g.cmStaffMem || s.cmMem)) { const l = staffOf.get(s.club) ?? []; l.push(s); staffOf.set(s.club, l); }
   const r = { key, maxId, loanedOut, staffOf };
   SCAN.set(g, r);
+  if (regenScope === g) inRegen.add(r);
   return r;
 }
 
