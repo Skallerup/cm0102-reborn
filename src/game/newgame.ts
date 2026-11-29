@@ -684,9 +684,11 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   }
   if (memSel && cm?.staffX) for (const row of cm.staffX) {
     const cj = row[16];
-    if (!cj || cj[0] < 0 || ![8, 9, 10].includes(cj[1]) || !memOf(row) || clubX.has(row)) continue;
+    // (19/11-backloggen) databasens spillende trænere (job 15, staffX/cmExtra) står også på en trænerplads +0x19f (oraklet 14/7-01: Leicester
+    // Andrews/Flowers, Cambridge Taylor, Sheffield W. Pressman) – før fik deres klubber en genereret træner for meget
+    if (!cj || cj[0] < 0 || ![8, 9, 10, 15].includes(cj[1]) || !memOf(row) || clubX.has(row)) continue;
     const e = extraSlots.get(cj[0]) ?? extraSlots.set(cj[0], { 8: 0, 9: 0, 10: 0 }).get(cj[0])!;
-    e[cj[1] as 8 | 9 | 10]++;
+    e[(cj[1] === 15 ? 8 : cj[1]) as 8 | 9 | 10]++;
   }
   // (hukommelse, iPhone 22/11) staben før løkken pr. klub (id-orden) – createClubStaff skal kun se dem og sine egne nye (id'erne fra g.nextId.staff)
   const preStaff = new Map<number, Staff[]>();
