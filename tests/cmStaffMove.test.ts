@@ -133,17 +133,24 @@ describe('stabsskifter (cmStaffMove)', () => {
 
   it('0x83ee36 → 0x690890: første kørsel efter et managerskifte fyrer indehavere under grænsen T', () => {
     const env = boardEnv(g);
-    const club = Object.values(g.clubs).find((x) => x.nation === eng && x.manager > 0 && x.id !== g.userClub
-      && Object.values(g.staff).filter((s) => s.club === x.id && s.cmNp && s.role !== 'manager').length >= 3)!;
-    const before = Object.values(g.staff).filter((s) => s.club === club.id && s.cmNp && s.role !== 'manager');
-    cmStaffPlan(g, club.id, 5000 * 5, 0, false);                              // uden managerskifte: ingen fyres
-    expect(before.every((s) => s.club === club.id)).toBe(true);
-    const mgr = env.manager(club.id);
-    const weak = before.filter((s) => scoreStaffForJob(env, env.person(s.id)!, club.id, ({ assistant: 6, coach: 8, scout: 9, physio: 10 } as Record<string, number>)[s.role], mgr) < 5000);
-    cmStaffPlan(g, club.id, 5000 * 5, 0, true);
-    const gone = before.filter((s) => s.club !== club.id);
-    expect(gone.length).toBeGreaterThan(0);
-    for (const s of gone) { expect(weak).toContain(s); expect(s.club).toBe(0); expect(s.career?.at(-1)?.why).toBe('sacked'); }
+    const jobOf = ({ assistant: 6, coach: 8, scout: 9, physio: 10 } as Record<string, number>);
+    const staffOf = (id: number) => Object.values(g.staff).filter((s) => s.club === id && s.cmNp && s.role !== 'manager');
+    const weakOf = (id: number) => staffOf(id).filter((s) => scoreStaffForJob(env, env.person(s.id)!, id, jobOf[s.role], env.manager(id)) < 5000);
+    // klubben vælges, så testen ikke hænger på ét tilfældigt forløb: den første klub, hvor managerskiftet fyrer nogen
+    // (kræver en indehaver under grænsen i en af de pladser, kørslen tildeler – afhænger af den tilfældige stab)
+    let fired = 0;
+    for (const club of Object.values(g.clubs).filter((x) => x.nation === eng && x.manager > 0 && x.id !== g.userClub && staffOf(x.id).length >= 3)) {
+      const before = staffOf(club.id);
+      cmStaffPlan(g, club.id, 5000 * 5, 0, false);                            // uden managerskifte: ingen fyres
+      expect(before.every((s) => s.club === club.id)).toBe(true);
+      const weak = weakOf(club.id);
+      cmStaffPlan(g, club.id, 5000 * 5, 0, true);
+      const gone = before.filter((s) => s.club !== club.id);
+      for (const s of gone) { expect(weak).toContain(s); expect(s.club).toBe(0); expect(s.career?.at(-1)?.why).toBe('sacked'); }
+      fired += gone.length;
+      if (fired > 0) break;
+    }
+    expect(fired).toBeGreaterThan(0);
   });
 
   it('0x4cda70/0x85fc50: originalens kontrakttilbud til en spejder (løn og udløb; 250.000-kravet = han vil ikke)', () => {

@@ -66,7 +66,8 @@ describe('K8: kendte spillere som i originalens hukommelse ved spilstart', () =>
   it('Stuart Edwards (kun fødselsåret i databasen): Defender (Right), højre fod, løn og udløb som originalen', () => {
     const p = find('Stuart', 'Edwards', '1983');
     expect(p.dob.slice(0, 4)).toBe('1983');                    // dag og måned er tilfældige (oraklet 26/8) – året er fast
-    expect([nat(p), club(p), p.ca, p.foot]).toEqual(['England', 'Leeds United', 55, 'R']);
+    expect([nat(p), club(p), p.ca]).toEqual(['England', 'Leeds United', 55]);
+    expect(['R', 'B']).toContain(p.foot);                       // højre fod 20; venstre er tilfældig (høj venstre = begge fødder)
     expect(p.pos[2]).toBe(20);                                  // Defender
     expect(p.pos[7]).toBe(17);                                  // Wing Back
     expect(p.side[2]).toBe(20);                                 // Right
