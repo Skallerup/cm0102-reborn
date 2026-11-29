@@ -26,18 +26,19 @@ describe('Scout Player (ægte tilstand, original DB, masking)', () => {
       if (!starters.has(p.club)) starters.set(p.club, startersOf(p.club));
       return starters.get(p.club)!.has(p.id);
     });
-    const [target, second] = unknown;
+    const [target, second, ...extra] = unknown;
+    const spare = extra.slice(0, 2); // reserver: en anmodning slettes uden rapport, hvis spilleren er skadet, når prøvetiden (30 dage, 0x7f8750) er slut
     // en igangværende søgning må ikke afbrydes af en spillerbestilling
     scout!.assignment = { kind: 'nation', target: eng, since: g.date, found: [] };
     expect(applyAction({ t: 'scout', staffId: scout!.id, assignment: { kind: 'player', target: target.id } })).toBe('ok');
     expect(applyAction({ t: 'scout', staffId: scout!.id, assignment: { kind: 'player', target: second.id } })).toBe('ok');
+    for (const t of spare) expect(applyAction({ t: 'scout', staffId: scout!.id, assignment: { kind: 'player', target: t.id } })).toBe('ok');
     expect(applyAction({ t: 'scout', staffId: scout!.id, assignment: { kind: 'player', target: target.id } })).toBe('scout.already');
     expect(g.staff[scout!.id].assignment?.kind).toBe('nation');
     await runUntil({ autoPlay: true, maxDays: 40 });
-    for (const t of [target, second]) {
-      expect(g.news.some((n) => n.key.startsWith('cmsr.') && n.link?.id === t.id), `cmsr-rapport for ${t.id}`).toBe(true);
-      expect(knowledgeOf(t)).toBeGreaterThanOrEqual(45);
-    }
+    const reported = [target, second, ...spare].filter((t) => g.news.some((n) => n.key.startsWith('cmsr.') && n.link?.id === t.id));
+    expect(reported.length, `cmsr-rapporter for mindst to af ${[target, second, ...spare].map((t) => t.id)}`).toBeGreaterThanOrEqual(2);
+    for (const t of reported) expect(knowledgeOf(t)).toBeGreaterThanOrEqual(45);
     // søgningen kører videre (originalens opgave, cmScoutAsg.ts) – eller er slut efter sine otte runder
     expect(g.staff[scout!.id].assignment?.kind === 'nation' || g.news.some((n) => n.key === 'cmsn.a70614')).toBe(true);
   }, 600_000);
