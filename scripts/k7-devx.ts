@@ -90,7 +90,7 @@ if (!ONLY_ORACLE) {
   if (w.cmTrim && w.cmTrim.pct !== 0.02) console.log('ADVARSEL: world-filen er ikke bygget med CM_DBSIZE=2');
   const eng = w.nations.findIndex((x) => x.name === 'England');
   const user = w.clubs.find((c) => c[1] === CLUB)![0];
-  createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+  createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, activeNations: [eng], lang: 'en', masking: true, seed: +(process.env.SEED ?? 1), mode: 'authentic' });
   g = gs();
   top0 = g.nextId.player;
 }

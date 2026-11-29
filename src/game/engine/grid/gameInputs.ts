@@ -24,7 +24,15 @@
 import type { Player } from '../../types';
 import { ageOn } from '../../dates';
 import { ATTRS } from '../../attributes';
-import { gs, hasGame } from '../../state';
+import { gs, hasGame, squad } from '../../state';
+import { addDays, daysBetween as daysFromTo } from '../../dates';
+import { boardEnv } from '../../cmBoardGame';
+import { leagueClash } from '../../cmBoardInterest';
+import { cmIneligible } from '../../cmEligibility';
+import { cmBannedIn } from '../../cmDiscipline';
+import { cmClubEuroComp } from '../../cmFitnessGame';
+import { hidOf } from '../../cmRelations';
+import type { RotationInput } from './pickTeam';
 import { isHumanClub } from '../../humans';
 import { clubRepMem, cmGeneratedNow, statusCode } from '../../cmPlayerData';
 import { NATION_7F } from '../../cmKeyIds';
@@ -281,6 +289,9 @@ export function gameInputsCtx(home: number, away: number, o: { compId?: string; 
     league: fx.fx3a !== 1 && fx.fx3a !== 9,                                                    // som låsetrinet: kun venskabskampe tæller ikke klubben (0x48f150)
     // 0x48f150 pr. side af spillets tabel (cmContention.ts): pick_team 0x6dcd90's og omrokeringens 0x6e1312 liga-gren (ikke landskampe;
     // venskabskampene 0x5c6710 – fixture +0x3a 1/9 – tæller aldrig klubben)
+    // pick_teams rotation 0x6dbdc4–0x6dc597 pr. side (rotationSideOf): kun computerens førstehold i en klubkamp med fixture
+    ...(g && !intl && fixture && fixture.comp !== RSV_COMP && fixture.comp !== RES_COMP && !natOfClub(home) && !natOfClub(away)
+      ? { rotationIn: [0, 1].map((i) => (human[i] ? null : rotationSideOf(g, fixture, i as 0 | 1, engineManager([home, away][i], ai[i]) ?? null, codes!))) as [RotationSide | null, RotationSide | null] } : {}),
     ...(g && !intl && (o.compId ?? fixture?.comp) ? { contention: [home, away].map((c) => fx.fx3a !== 1 && fx.fx3a !== 9 && cmStillInContention(g, { comp: (o.compId ?? fixture?.comp)! }, c)) as [boolean, boolean] } : {}),
     // 0x6df87d–0x6df8a8 (0x6df460, AI-tilstanden): hold +0x2f/+0x33 → klub +0x53 (landet) ens – ellers R · 0,9; hold+0x37 → fixture +0x14 ≠ 0
     // (turneringen findes – også venskabskampens Friendly 72; baggrundskampen −2 har ingen) fordobler R. Europas kampe er mellem lande.
@@ -524,4 +535,71 @@ export function gameAiLeague(g: GameState, compId: string | undefined, clubs: [n
   // modstanderens række: kun placeringen bruges (aimode-sporets f[32] har ingen datoer)
   const opp = g.clubs[clubs[1 - side]]?.league === compId ? row(clubs[1 - side]) : null;
   return { teams: g.comps[compId].clubs.length, compRep: id >= 0 ? g.cmCompRep?.[id] ?? 0 : 0, own: row(clubs[side]), opp: opp ? { ...opp, days41: 1e9, days55: 1e9 } : null };
+}
+
+// ---------------------------------------------------------------- pick_teams rotation (0x6dbdc4–0x6dc59f) af spillets data
+
+export interface RotationSide { input: RotationInput; /** 0x6dc6b9: de spillere, der kan spille den næste kamp */ list: () => Player[] }
+/** fixture +0x30 (runde-id), for hvilke hold +0x16 sættes i en kamp med +0x3a = 8 (0x6dbf25–0x6dbf8d) */
+const ROT_ROUNDS = new Set([0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x96, 0x97, 0x98, 0x99, 0x9a, 0x9b]);
+const INTERTOTO = 330, UEFA_CUP = 328;
+/** comp +0x69 for kampens turnering (Intertoto [0x9cf6f8] → UEFA Cup'ens [0x9cf6f0], 0x6dbe9c) */
+function rotCompRep(g: GameState, compId: string): number {
+  const id = CM_COMP_ID(g, compId);
+  return id < 0 ? 0 : g.cmCompRep?.[id === INTERTOTO ? UEFA_CUP : id] ?? 0;
+}
+const isFriendlyFx = (g: GameState, c: string) => !g.comps[c] || c === 'FRIENDLY';
+/** MATCH_MAN::pick_team 0x6dbdc4–0x6dc0b9 for side `side` af kampen `f` (computerens hold, hold +0x19 = 0): klub +0x80 ≥ 6000, fixture ≠ −2,
+ *  ikke menneskets (0x600a50) eller et landshold (0x53b900), over 30 i truppen (0x53c590(klub, 0, 1): B-holdet tælles ikke – ingen hos os),
+ *  og en kamp inden for 7 dage (0x5acbe0(i morgen, i dag + 7, klub, liste, −1, −2, 1) – den første efter dato og tidspunkt, ikke venskabskampe).
+ *  Ellers null (hold +0x1a = 3, +0x16 = 0). */
+export function rotationSideOf(g: GameState, f: Fixture, side: 0 | 1, mgr: Staff | null, codes: GameFixtureCodes): RotationSide | null {
+  const club = side ? f.away : f.home, opp = side ? f.home : f.away;
+  if (((clubRepMem(g, club) << 16) >> 16) < 6000) return null;
+  const sq = squad(club);
+  const n53 = sq.filter((p) => !p.virtual).length & 0xff;
+  if (((n53 << 24) >> 24) <= 30) return null;
+  const from = addDays(g.date, 1), to = addDays(g.date, 7);
+  let nf: Fixture | null = null;
+  for (const x of Object.values(g.fixtures)) {
+    if ((x.home !== club && x.away !== club) || x.date < from || x.date > to || isFriendlyFx(g, x.comp)) continue;
+    if (!nf || x.date < nf.date || (x.date === nf.date && ((x.slot ?? 1) < (nf.slot ?? 1) || ((x.slot ?? 1) === (nf.slot ?? 1) && x.id < nf.id)))) nf = x;
+  }
+  if (!nf) return null;
+  const rv = g.cmCrowd?.[club];
+  const rival = (c: number) => !!rv && [rv[6], rv[7], rv[8]].includes(c);
+  let env: ReturnType<typeof boardEnv> | null = null;
+  const clash = (c: number) => leagueClash((env ??= boardEnv(g, g.date, undefined, true)), c, club) !== 0;
+  const contention = (fx: Fixture) => !isFriendlyFx(g, fx.comp) && cmStillInContention(g, fx, club);
+  // hold +0x16 (0x6dbf18–0x6dbf9f): +0x3a = 8 og udeholdet (hold +0x18 = 1) eller runde-id'et; ellers CL med +0x42 ≠ 0xff (uspillet – aldrig)
+  const b16 = CM_COMP_ID(g, f.comp) !== INTERTOTO && codes.b3a === 8 && (side === 1 || ROT_ROUNDS.has(codes.w30 & 0xffff));
+  // den næste kamp (0x6dc0c8–0x6dc518)
+  const nOpp = nf.home === club ? nf.away : nf.home;
+  const neutral = nf.cm ? nf.cm.b3c === 1 : nf.stage === 'F';
+  const stad = (c: number) => g.cmCrowd?.[c]?.[3] ?? -1 - c;
+  const awayGround = neutral || stad(nf.home) !== stad(club);                              // fixture +0x18 ≠ club +0x69
+  const nCont = contention(nf);
+  let euroPredicted: number | null = null;
+  if (nCont) {
+    const cur = g.comps[f.comp];
+    const curRunning = !!cur && cur.type === 'league' && !g.leagues[f.comp]?.hidden && cur.clubs.length > 0;   // 0x4b0700
+    const nb3a = fixtureCodesOf(g, nf, nf.comp, nf.home).b3a;
+    const nc = g.comps[nf.comp];
+    if (curRunning && (nb3a === 8 || nb3a === 7) && nc?.type === 'continental') {
+      const e = cmClubEuroComp(g, club);                                                    // 0x4a4850: Comp_Stats-rækken (kun klubbens turnering)
+      euroPredicted = e && e.id === nc.id ? ((e.meta?.cmPP as Record<number, number> | undefined)?.[club] ?? 0) : 0;
+    }
+  }
+  const input: RotationInput = {
+    compRep: rotCompRep(g, f.comp), oppRep: (clubRepMem(g, opp) << 16) >> 16, clash: clash(opp), rival: rival(opp), b16,
+    contention: contention(f), mgrSport: mgr ? hidOf(mgr, 'sportsmanship') : null, squad: n53,
+    next: { compRep: rotCompRep(g, nf.comp), oppRep: (clubRepMem(g, nOpp) << 16) >> 16, clash: clash(nOpp), rival: rival(nOpp), awayGround,
+      sameNation: g.clubs[nOpp]?.nation === g.clubs[club]?.nation, contention: nCont, euroPredicted, days: daysFromTo(g.date, nf.date) },
+  };
+  // 0x6dc6b9–0x6dc87c: truppen uden skadede (0x62c400 = 2), udelukkede i den næste turnering (0x55d270 – kun når den er en anden end kampens)
+  // og ikke spilleberettigede i den næste kamp (0x8cf5e0); under 16 år kun når kampens turnering har +0x69 ≤ 10 (keepBack). Landsholdsopholdet
+  // 0x7757d0 og lejeklausulerne 0x4cf6d0/0x540a50 er som kandidaternes (reserverne/lejede ude er ikke i truppen hos os).
+  const next = nf;
+  const list = () => sq.filter((p) => !p.injury && !p.reserves && (next.comp === f.comp || !cmBannedIn(g, p, next.comp)) && cmIneligible(g, p, next) === 0);
+  return { input, list };
 }

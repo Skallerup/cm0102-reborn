@@ -21,9 +21,9 @@ import './shotParts/R7';
 import * as H from './helpers';
 import { humanTeamFlags, instrBig, instrOf, mapTactic, setTeamOption, tableCell, tableCellTo, TC, type Table } from './tacticTable';
 import { aiPrematch, PREMATCH_ATTR_KEYS, recordAttr } from './aiPrematch';
-import { aiTeamSetup, captainInputOf, joinedOf, type AiPickCtx } from './aiTeam';
+import { aiTeamSetup, captainInputOf, joinedOf, keepBack, type AiPickCtx } from './aiTeam';
 import { captainValue } from './roleScore';
-import { pickFlags } from './pickTeam';
+import { pickFlags, rotationMode, ROT_MASKS } from './pickTeam';
 import { PRESET_TACTICS } from './presetTactics';
 import { presetTable } from './tacticTable';
 import { aiMode as aiModeOf, teamStrength, type AiModeInput } from './aiMode';
@@ -44,7 +44,7 @@ import { gs, hasGame, onGameSwitch } from '../../state';
 import { ATTRS } from '../../attributes';
 import type { Player, Tactic } from '../../types';
 import { DIS_PERSON, FAV_PERSON, relPersons } from '../../cmRelations';
-import { recordBytes, staffBytes } from './gameInputs';
+import { recordBytes, staffBytes, type RotationSide } from './gameInputs';
 import { quickSimulate, type QuickEnv, type QuickFixture, type QuickResult } from './quickSim';
 
 export type Rand = (n: number) => number;
@@ -240,8 +240,11 @@ export interface GridMatchCtx {
   clubNation?: [number, number];
   /** hold+0x1a (pick_teams rotation 0x6dbdc4–0x6dc59f: 0/1/2 rotation, 3 ingen) – genvalgets flag 0x6e1312. Uden: 3 */
   rotation?: [number, number];
-  /** hold+0x16 (pick_teams rotation 0x6dbdba–0x6dc065, ikke porteret) – genvalgets flag 0x800000 (0x6e1359). Uden: nej */
+  /** hold+0x16 (pick_teams rotation 0x6dbdba–0x6dc065) – genvalgets flag 0x800000 (0x6e1359). Uden: nej */
   rotation16?: [boolean, boolean];
+  /** spillets inddata til pick_teams rotation pr. side (gameInputs.ts rotationSideOf; null = ingen rotation) – regnes med publikums-byten,
+   *  når computeren udtager holdet, og giver hold +0x1a/+0x16 (rotation/rotation16 overstyrer) */
+  rotationIn?: [RotationSide | null, RotationSide | null];
   /** spillets egne inddata (gameInputs.ts): dagens dato – hver kampspiller får spiller-/staffposten bygget af spillerens data (GP.recRaw/staffRaw),
    *  så sub_6ec010 kører med ctx.matchValuesEnv ved kampstart og i kampen som i låsetrinet */
   gameRecords?: string;
@@ -1237,6 +1240,8 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   const cr = ctx.crowdFn?.(rand) ?? null;
   const crowd = cr ?? ctx.crowd ?? GRID_UNKNOWN.crowd, capacity = (cr && cr.capacity > 0 ? cr.capacity : null) ?? ctx.capacity ?? GRID_UNKNOWN.capacity, derby = ctx.derby ?? false;
   const sideByte = crowdBytes(crowd, ctx.ownGround ?? true);
+  // hold +0x1a/+0x16 pr. side (pick_teams rotation – sat, når computeren udtager holdet)
+  const rotMode: [number, number] = [3, 3], rot16: [boolean, boolean] = [false, false];
   const compRep = ctx.compRep ?? GRID_UNKNOWN.compRep, final = ctx.final ?? false;
   const passCompRep = ctx.compRep ?? null;
   // sub_897dc0(klub, 0/1): holdets playmaker / target man (klubbens taktikliste [0xde1d08]) – findes ikke i vores Tactic → ingen
@@ -1265,10 +1270,21 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
         crowd: [sideByte[0], sideByte[1]], goals: [0, 0], firstLeg: ctx.fixtureInfo?.firstLeg ?? null, fixtureFlags: ctx.fixtureInfo?.flags38 ?? 0, fixtureKind: ctx.fixtureInfo?.code30 ?? 0, onPitch: [11, 11],
         sameDivision: ctx.sameNation ?? ctx.league !== false, compLink: ctx.compLink ?? ctx.league !== false, league: null, mgrAttacking: ctx.managers?.[side]?.tac[0] ?? null, rivals: !!ctx.derby, prevMode: 2, prevR: -1000 });
       // reservekampen (ctx.reserve – cmReserveMatches.ts): holdet er allerede reservesidens kandidater (sim.ts rsvCands)
-      const cands = [...ps.values()].filter((p) => !p.injury && !(p.banned > 0) && (ctx.reserve || !p.reserves));
+      let cands = [...ps.values()].filter((p) => !p.injury && !(p.banned > 0) && (ctx.reserve || !p.reserves));
+      // 0x6dbdc4–0x6dc9ca: rotationen før en vigtigere kamp – de 14/7/2 bedste til den næste kamp holdes tilbage (0x6dcae7)
+      const ri = ctx.reserve ? null : ctx.rotationIn?.[side];
+      if (ri) {
+        const rm = rotationMode(ri.input, (sideByte[side] << 24) >> 24);
+        rotMode[side] = rm.mode; rot16[side] = rm.b16;
+        if (rm.mode < 3) {
+          const keep = keepBack(ri.list(), ctx.pick?.[side] ?? {}, rep(side as Side), ctx.compRep ?? 0, ROT_MASKS[rm.mode], 0xa520c2);
+          if (keep.size) cands = cands.filter((p) => !keep.has(p.id));
+        }
+      }
       // pick_team 0x6dbc50 (aiTeam.ts): flagenes og bænkpladsernes rand trækkes her – før MATCH_PLAYER::init (initMotivation) som i originalen
       const r = aiTeamSetup({ squad: cands, tac: ctx.managers?.[side]?.tac ?? null, mode: pre.mode, rep: rep(side as Side), oppRep: rep(other(side as Side)),
-        compType: ctx.compType ?? 0, rand, pick: ctx.contention ? { ...ctx.pick?.[side], leagueMember: ctx.contention[side] } : ctx.pick?.[side] ?? undefined, reserve: !!ctx.reserve });
+        compType: ctx.compType ?? 0, rand, pick: ctx.contention ? { ...ctx.pick?.[side], leagueMember: ctx.contention[side] } : ctx.pick?.[side] ?? undefined, reserve: !!ctx.reserve,
+        b1a: rotMode[side], b16: rot16[side] });
       const pr = PRESET_TACTICS[r.presetIndex];
       if (pr && r.lineup.every((id) => id !== null)) {
         map = maps[side] = { preset: pr, table: presetTable(pr), slotOf: r.entry.masks.map((_, i) => i), masks: r.entry.masks, masks2: r.entry.masks2, flags: r.entry.flags,
@@ -1437,9 +1453,9 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       if (v === undefined) { v = captainValue(captainInputOf(q.src, ap.ctx, ctx.rep?.[q.side] ?? 5000)); capValue.set(q, v); }
       return v;
     }),
-    // 0x6e1312: hold+0x1a = 3 (pick_teams rotation 0x6dbdc4–0x6dc59f, ikke porteret: 3 = ingen rotation) og turneringen tæller klubben
+    // 0x6e1312: hold+0x1a = 3 (pick_teams rotation 0x6dbdc4–0x6dc59f: 3 = ingen rotation) og turneringen tæller klubben
     // reservekampen: hold +0x1a = 0 (0x6db7dd)
-    leagueBranch: (s: Side) => (ctx.reserve ? 0 : ctx.rotation?.[s] ?? 3) === 3 && (ctx.contention?.[s] ?? ctx.league !== false), b16: (s: Side) => ctx.rotation16?.[s] ?? false });
+    leagueBranch: (s: Side) => (ctx.reserve ? 0 : ctx.rotation?.[s] ?? rotMode[s]) === 3 && (ctx.contention?.[s] ?? ctx.league !== false), b16: (s: Side) => ctx.rotation16?.[s] ?? rot16[s] });
   /** sub_6e1090 0x6e1691–0x6e18be (sikker): efter genvalget, før omrokeringen – MAKING_CHANGES (> 2) / DOUBLE_SUBSTITUTION (2) / MAKING_CHANGE (1)
    *  for holdet (p1 −1), så pr. par SUBSTITUTION eller REPLACING_INJURED_PLAYER (den udskiftede har +0x22 = skadet ud > −1) med (ind, ud).
    *  Publikums buh/klapsalver (0x211d/0x211e med rand(+0x31)/rand(+0x33)/rand(30)) kræver engine+0x8ebb ≠ 0 – 0 i kampe uden tilskuer på

@@ -197,6 +197,8 @@ export interface AiTeamInput {
   /** reservesiden (hold +0x19 = 1 – cmReserveMatches.ts): flagene 0x20100 ^ 0x80000 uden tilfældige tal (0x6dcdb9); udelukkelsen af de 14
    *  (reserveExclusion) er gjort af kalderen (squad er uden dem) */
   reserve?: boolean;
+  /** pick_teams rotation (0x6dbdc4–0x6dc597): hold +0x1a (3 = ingen) og +0x16 – flagene 0x6dcd90 */
+  b1a?: number; b16?: boolean;
 }
 export interface AiTeamResult {
   index: number; entry: AiTacticEntry; presetIndex: number;
@@ -251,7 +253,7 @@ export function aiTeamSetup(o: AiTeamInput): AiTeamResult {
   const recs = ps.map((p) => playerRecord(p));
   const data = ps.map((p, i) => roleDataOf(p, ctx, ages[i]));
   // 0x6dcd90: flagene (rand)
-  const flags = o.flags ?? pickFlags(rand, { national: !!ctx.national, assisted: !!o.reserve, compType: o.compType ?? 0, ownRep: o.rep, oppRep: o.oppRep ?? o.rep, leagueMember: ctx.leagueMember ?? true });
+  const flags = o.flags ?? pickFlags(rand, { national: !!ctx.national, assisted: !!o.reserve, compType: o.compType ?? 0, ownRep: o.rep, oppRep: o.oppRep ?? o.rep, leagueMember: ctx.leagueMember ?? true, b1a: o.b1a, b16: o.b16 });
   // 0x6dced9: anføreren over kandidaterne
   const capIn = ps.map((p, i) => ({ id: p.id, age: ages[i], rec: recs[i], a: 0, clubRep: o.rep, contract: data[i].contract ? { b44: data[i].contract!.b44, b4f: data[i].contract!.b4f } : null,
     days: joinedOf(p) ? Math.max(0, Math.round((Date.parse(date) - Date.parse(joinedOf(p)!)) / 86400000)) : 1000, b59: shAttr(p, 'loyalty'), b5b: shAttr(p, 'professionalism') }));
@@ -328,6 +330,11 @@ const RSV_EXCL_MASKS = [1, 0x804, 0x84, 0x204, 0x204, 0x204, 0x810, 0x90, 0x210,
  *  anføreren 0x6e1940 over listen (hold +0x3b); 0x6e2000(listen, n, de 14 masker, 14, ingen bænk, flag 0x8520c2, klub, hold, manager) –
  *  de 14 valgte udelukkes (0x6dcae7). Dødboldsskytterne er ikke valgt endnu (0x6dcf5f kommer efter) – 0. */
 export function reserveExclusion(ps: Player[], ctx: AiPickCtx, rep: number, compRep = 1): Set<number> {
+  return keepBack(ps, ctx, rep, compRep, RSV_EXCL_MASKS, 0x8520c2);
+}
+/** pick_team 0x6dc5b4–0x6dc9ca (hold +0x1a ≠ 3): de spillere, der holdes tilbage – 0x6e2000 over listen `ps` (0x6dc6b9: førsteholdets rotation
+ *  = dem, der kan spille den næste kamp; reservesiden = kampens kandidater) på `masks` med flagene 0x8520c2 (reservesiden) / 0xa520c2 */
+export function keepBack(ps: Player[], ctx: AiPickCtx, rep: number, compRep: number, masks: readonly number[], FL: number): Set<number> {
   const date = ctx.date ?? '2001-08-18';
   const today = dayOf(date), yearAgo = dayOf(`${+date.slice(0, 4) - 1}${date.slice(4)}`);
   const mgrJoined = ctx.judge ? (ctx.judge.joined ? dayOf(ctx.judge.joined) : { day: 0, year: 1900 }) : null;
@@ -340,11 +347,10 @@ export function reserveExclusion(ps: Player[], ctx: AiPickCtx, rep: number, comp
     days: joinedOf(p) ? Math.max(0, Math.round((Date.parse(date) - Date.parse(joinedOf(p)!)) / 86400000)) : 1000, b59: shAttr(p, 'loyalty'), b5b: shAttr(p, 'professionalism') }));
   const capIdx = chooseCaptain(capIn, ctx.judge ? { ja: ctx.judge.ja, npMod20: ctx.judge.id % 20 } : null);
   const joinedDays = list.map((p) => (joinedOf(p) ? dayOf(joinedOf(p)!) : { day: 0, year: 1990 }));
-  const FL = 0x8520c2;
-  const out = assignSquad(list.length, RSV_EXCL_MASKS.length, 0, (j, i) => roleScore({
+  const out = assignSquad(list.length, masks.length, 0, (j, i) => roleScore({
     id: list[i].id, age: ages[i], atClub: true, joined: joinedDays[i], realPlayer: !cmGeneratedNow(list[i]), nationFlag11c: list[i].virtual ? list[i].virtual === 'active' : true,
-    rec: recs[i], pos: RSV_EXCL_MASKS[j], att: 0, lo: 0, hi: 0, tb: 0, tf: 0, flags: FL, mgrJoined, today, yearAgo, captain: i === capIdx, setPiece: 0, data: data[i],
-  }), () => 0, (i) => list[i].pos[0], (j) => (RSV_EXCL_MASKS[j] & 1) === 1);
+    rec: recs[i], pos: masks[j], att: 0, lo: 0, hi: 0, tb: 0, tf: 0, flags: FL, mgrJoined, today, yearAgo, captain: i === capIdx, setPiece: 0, data: data[i],
+  }), () => 0, (i) => list[i].pos[0], (j) => (masks[j] & 1) === 1);
   return new Set(out.filter((i): i is number => i !== null).map((i) => list[i].id));
 }
 

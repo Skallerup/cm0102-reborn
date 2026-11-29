@@ -317,6 +317,12 @@ function cmBanSyncClubs(g: GameState, clubs: Set<number>) {
   const next = nextComps(g, clubs);
   for (const club of clubs) for (const p of squad(club)) if (st(g).bans[p.id] || p.banned > 0) syncPlayer(g, p, next.get(club) ?? null);
 }
+/** 0x55d270(spiller, turnering, 1, 0) ≠ 0: udelukket i turneringen (pick_teams rotation 0x6dc749 for den næste kamp) */
+export function cmBannedIn(g: GameState, p: Player, comp: string): boolean {
+  if (!cmDiscOn(g)) return p.banned > 0;
+  if (!st(g).bans[p.id]) return false;
+  return cmBanLeft(g, p, isFriendlyComp(g, comp) ? -1 : rbOfComp(g, comp)) > 0;
+}
 /** før en kamp (prepareMatch): udelukkelsen for netop denne turnering */
 export function cmBanPreMatch(g: GameState, f: Fixture) {
   if (!cmDiscOn(g)) return;

@@ -13,8 +13,8 @@
 //   0x6dd37e           0x6e2000(kandidater, n, pladser, 11, bænk, …) → ud[0..10] = de 11, ud[11..] = bænken i pladsrækkefølge
 //   0x6dd44e           holdarkets grænse 0x8cf880 → 0x6e8910 (quotaFix, højst to gange)
 //   0x6dd6bf           anføreren igen over de 11 → 0x897760
-// Ikke porteret: rotationen før en vigtigere kamp (0x6dbdc4–0x6dc59f, hold +0x1a ≠ 3 – kræver kampprogrammet; gælder klubber med omdømme
-// ≥ 6000 og over 30 spillere). Holdarkets grænse 0x8cf880/0x6e8910 (udlændinge/ikke-EU – England 3 ikke-EU i alle turneringer): quotaFix.
+//   0x6dbdc4–0x6dc59f  rotationen før en vigtigere kamp (rotationMode; spillets inddata gameInputs.ts rotationSideOf) → hold +0x1a/+0x16,
+//   0x6dc5b4–0x6dc9ca  og de 14/7/2 bedste til den næste kamp holdes tilbage (aiTeam.ts keepBack, ROT_MASKS). Holdarkets grænse 0x8cf880/0x6e8910 (udlændinge/ikke-EU – England 3 ikke-EU i alle turneringer): quotaFix.
 
 import { assignPhase12, memoScore, type ScoreFn } from './subs';
 
@@ -55,6 +55,75 @@ export function pickFlags(rand: Rand, f: PickFlagInput): number {
   if (f.b16) F |= 0x800000;
   return F;
 }
+
+// ---------------------------------------------------------------- rotationen (0x6dbe8c–0x6dc597)
+
+/** rotationens inddata for kampen (I1) og den næste kamp inden for 7 dage (I2, 0x5acbe0 fra i morgen til i dag + 7, den første) */
+export interface RotationInput {
+  /** fixture +0x14 → +0x69 (Intertoto [0x9cf6f8] → UEFA Cup'ens [0x9cf6f0]) og modstanderens club +0x80 */
+  compRep: number; oppRep: number;
+  /** 0x4b02e0(modstander, klub) / modstanderen er en af club +0xb3/+0xb7/+0xbb */
+  clash: boolean; rival: boolean;
+  /** hold +0x16 før 0x48f150: fixture +0x3a = 8 og (hold +0x18 = 1 eller fixture +0x30 i 0x78–0x7c/0x82–0x87/0x96–0x9b) – CL-grenen
+   *  (fixture +0x42 ≠ 0xff) er altid falsk før kampen (resultatet er uspillet 0xff) */
+  b16: boolean;
+  /** 0x48f150(kampens turnering, klub) */
+  contention: boolean;
+  /** hold +0x1b → staff +0x5c (Sportsmanship, s8); null = ingen manager */
+  mgrSport: number | null;
+  /** 0x53c590(klub, 0, 1) som byte */
+  squad: number;
+  next: {
+    compRep: number; oppRep: number; clash: boolean; rival: boolean;
+    /** fixture +0x18 ≠ klubbens stadion (club +0x69); i så fald `sameNation` = modstanderens club +0x53 = klubbens */
+    awayGround: boolean; sameNation: boolean;
+    /** 0x48f150(næste turnering, klub) */
+    contention: boolean;
+    /** (kun når contention) kampen er i en kørende liga (0x4b0700(fixture-id)) og den næste europæisk (+0x3a 7/8): Comp_Stats +0x72 for
+     *  klubben (0x4a4850 – den forudsagte plads), 0 = ingen række/plads; null = grenen gælder ikke */
+    euroPredicted: number | null;
+    /** dage til den næste kamp (1..7) */
+    days: number;
+  };
+}
+const ROT_DAY = [0, 1.36, 1.24, 1.12, 1, 0.88, 0.76, 0.64];
+/** 0x6dbfa3–0x6dc597: hold +0x1a (0/1/2 = 14/7/2 holdes tilbage, 3 = ingen rotation) og +0x16. `crowd` = engine+0x1ad+side (s8). */
+export function rotationMode(o: RotationInput, crowd: number): { mode: number; b16: boolean } {
+  let b16 = o.b16;
+  let f = crowd * 0.06666666666666667 + 1.0;                                                // 0x96d438, 0x967890
+  if (!(f <= 1.4)) f = 1.4;                                                                  // 0x968dc0
+  let i1 = Math.trunc((333 * o.compRep + Math.trunc(o.oppRep / 3)) * f);
+  if (o.clash) { i1 = Math.trunc(i1 * 1.75); b16 = true; }                                   // 0x968f98
+  else if (o.rival) i1 = Math.trunc(i1 * 1.5);                                               // 0x968940
+  if (!o.contention) {
+    b16 = false;
+    i1 = o.mgrSport !== null ? Math.trunc(o.mgrSport * 0.04 * i1) : Math.trunc(i1 / 2);       // 0x968a90 (fimul)
+  }
+  const n = o.next;
+  let i2 = 333 * n.compRep + Math.trunc(n.oppRep / 3);
+  if (n.clash) i2 = Math.trunc(i2 * 1.5);                                                    // 0x968940
+  else if (n.rival) i2 = Math.trunc(i2 * 1.35);                                              // 0x969588
+  if (n.awayGround) i2 = Math.trunc(i2 * (n.sameNation ? 1.1 : 1.2));                        // 0x9689c0 / 0x968978
+  if (!n.contention) i2 = Math.trunc(i2 / 3);
+  else if (n.euroPredicted !== null) {
+    const cl = n.euroPredicted & 0xff;
+    if (!cl) i2 = Math.trunc(i2 / 2);
+    else if (cl > 6) i2 = Math.trunc((6 * i2) / cl);
+  }
+  if (n.days !== 4 && n.days >= 1 && n.days <= 7) i2 = Math.trunc(i2 * ROT_DAY[n.days]);     // 0x96d4c0 … 0x96d498
+  const sq = (o.squad << 24) >> 24;
+  let mode = 3;
+  if (i2 > 2 * i1 && sq > 40 && i1 < 7000) mode = 0;
+  else if (i2 > i1 * 1.4 && sq > 35 && i1 < 8500) mode = 1;
+  else if (i2 > i1 * 1.1 && i1 < 10000) mode = 2;
+  return { mode, b16 };
+}
+/** 0x6dc5e4–0x6dc6a9: pladserne for de spillere, der holdes tilbage til den næste kamp (hold +0x1a 0/1/2: 14/7/2 – listens sidste ord bruges ikke) */
+export const ROT_MASKS: readonly (readonly number[])[] = [
+  [1, 0x804, 0x84, 0x204, 0x204, 0x204, 0x810, 0x90, 0x210, 0x210, 0x210, 0x40, 0x40, 0x40],
+  [4, 4, 0x204, 0x10, 0x10, 0x210, 0x40],
+  [4, 0x10],
+];
 
 // ---------------------------------------------------------------- bænkpladserne (0x6dd214–0x6dd2bc)
 
