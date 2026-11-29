@@ -17,6 +17,11 @@ const buysData = SEEDS.map((s) => load(`buys-s${s}.json`) as { keyDates: Record<
 const kd = buysData[0].keyDates;
 const SK = Object.keys(kd).map(Number).sort();
 const isoList = (sn: Snap) => Object.keys(sn).sort();
+// Dagsforskydning (fundet 29/11): oraklets billede D tages midt på dag D (før CONTRACT_MANAGER::daily_update 0x4c7ac0, EFTER dagens
+// handler – fee-/forkontraktskifter dateret D ses i billede D), mens k7-seasons tager vores billede efter dag D−1 (g.date = D−1, dayDone).
+// Vores skifter dateret D lægges derfor ind i vores billede D (NOFIX=1 slår det fra). Uden: S1 'før udløb' 150/149/167 mod 246 (målefejl).
+const DAYFIX = !process.env.NOFIX;
+if (DAYFIX) snapData.forEach((sd, i) => { for (const t of buysData[i].u) { const b = sd.u[t.date]; if (b && b[t.pkey ?? ''] !== undefined) b[t.pkey!] = t.loan ? `${t.to}~L${t.from}` : t.to; } });
 
 // de engelske klubbers navne (fra handelslisterne – alle 92 optræder som køber/sælger)
 const engClubs = new Set<string>();
@@ -94,7 +99,12 @@ SK.forEach((sk, si) => {
     const r = e.find((x) => x.si === si && x.side === side)?.rows ?? [];
     const isos = isoList(sn), a0 = startSnapIso(sn);
     let other = 0, loanRet = 0, before = 0, after = 0, free = 0, gone = 0, stay = 0;
-    for (const x of r) {
+    const bIso = isoList(sn).filter((i) => i <= kd[sk].b).pop()!;
+    for (const x0 of r) {
+      // vores startbillede er før startdagens skifter: den, der allerede skiftede den dag, er ikke i oraklets kohorte
+      if (DAYFIX && side === 'u' && si > 0) { const v = sn[a0]?.[x0.key]; if (v !== undefined && v.split('~L')[0] !== x0.club) continue; }
+      const tb = sn[bIso]?.[x0.key];
+      const x = DAYFIX && side === 'u' ? { ...x0, to: tb === undefined ? null : tb.split('~L')[0] } : x0;
       if (x.to === null) { gone++; continue; }
       if (!x.to) { free++; continue; }
       if (x.to === x.club) { stay++; continue; }
@@ -105,7 +115,7 @@ SK.forEach((sk, si) => {
       let first = ''; for (const i of isos) if (i > a0 && sn[i][x.key] !== undefined && sn[i][x.key].split('~L')[0] !== x.club) { first = i; break; }
       if (first && first <= x.exp) before++; else after++;
     }
-    out(`| ${seasonOf(a0) === sk ? sk : sk} | ${label} | ${r.length} | ${other} | ${loanRet} | ${before} | ${after} | ${free} | ${gone} | ${stay} |`);
+    out(`| ${seasonOf(a0) === sk ? sk : sk} | ${label} | ${other + free + gone + stay} | ${other} | ${loanRet} | ${before} | ${after} | ${free} | ${gone} | ${stay} |`);
   };
   row('o', 'oraklet', expAll[0], snapData[0].o);
   SEEDS.forEach((s, i) => row('u', `vores frø ${s}`, expAll[i], snapData[i].u));
