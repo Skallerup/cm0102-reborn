@@ -14,6 +14,7 @@ import { act } from '../src/game/actions';
 import { addDays } from '../src/game/dates';
 import { statusCode } from '../src/game/cmPlayerData';
 import { cmNeedsPermit } from '../src/game/cmPermit';
+import { cmContractManagerDay } from '../src/game/cmContractManager';
 import type { Fixture, Player } from '../src/game/types';
 
 describe('Offer Trial (3.9.68, ægte tilstand)', () => {
@@ -70,6 +71,21 @@ describe('Offer Trial (3.9.68, ægte tilstand)', () => {
     dayTo(p.contract!.expires);
     expect(p.club).toBe(0);
     expect(p.contract).toBeNull();
+    expect(news('cmTrial.finishes', p.id)).toBe(true);
+  });
+
+  // spillerens nedbrud (v0.40/0.41, 24→25/7-2027): CONTRACT_MANAGER 0x4c7ac0 kører før prøvetidens dag (sim.ts) – på slutdagen når den
+  // 0x4c9b76 (type 5 udløber i dag), som rydder kontrakten og kalder recalc_wages 0x598370 for klubbens finanspost; den var ikke en vært i
+  // cmMemCall ("cmWageGame: kald 0x598370 er ikke porteret")
+  it('slutdagen gennem kontraktmanageren 0x4c7ac0 (0x4c9b76 → 0x598370) – intet nedbrud', () => {
+    const p = pick(true);
+    expect(p).toBeTruthy();
+    expect(cmOfferTrial(g, p.id, 1)).toBe('ok');
+    dayTo(g.cmTrials!.find((x) => x.pid === p.id)!.due);
+    expect(onTrial(p)).toBe(true);
+    const end = p.contract!.expires;
+    while (g.date < end) { g.date = addDays(g.date, 1); if (g.date === end) expect(() => cmContractManagerDay(g)).not.toThrow(); cmTrialDaily(g); }
+    expect(p.club).toBe(0);
     expect(news('cmTrial.finishes', p.id)).toBe(true);
   });
 

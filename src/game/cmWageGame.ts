@@ -87,6 +87,9 @@ export function cmMemCall(c: CmCtx, adr: number, ...a: number[]): number {
     // HM.get_holiday_option(i, mennesket) 0x5fea50 – ferievalgene i HUMAN_MANAGER-posten (cmHoliday.ts). Nås fra calc_asking_price 0x4d16ce,
     // når mennesket er på ferie (0x5fd210 ≠ 0): før kastede den her, og ferien gik i stå ved første bud på en af hans spillere (20/11)
     case 0x5fea50: return holidayOpt_5fea50(c.m, a[0], a[1] >>> 0, c.m.s32(G.STAFF_COUNT));
+    // Finance::recalc_wages 0x598370 (this = finansposten, void) – CONTRACT_MANAGER 0x4c9b76: en prøvekontrakt (type 5) udløber i dag,
+    // kontrakten ryddes og klubbens lønsum regnes om. Før kastede den her, og spillet gik i stå på prøvetidens slutdag (fejlrapporter 29/11)
+    case 0x598370: recalcWages_598370(c, a[0] >>> 0); return 0;
   }
   throw new Error(`cmWageGame: kald 0x${adr.toString(16)} er ikke porteret`);
 }
