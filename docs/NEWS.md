@@ -683,7 +683,7 @@ Key, category, call site(s) (`src/` relative, line, enclosing function), trigger
 | Media question [spiller]'s ability | EASY | media.ts:monthlyColumn — params: player (P3) |
 | Media question [spiller]'s attitude | EASY | personality.ts:monthlyPersonality (incident) — params: player (P3) |
 | Media question [spiller]'s contribution | EASY | media.ts:monthlyColumn — params: player (P3) |
-| Media question purchase of [spiller] | HARD | mediehistorie type 9 (0x72c1f0 → 0x72d270), ikke porteret – handelsreglen fjernet 29/11 |
+| Media question purchase of [spiller] | HARD | mediehistorie type 9 (0x72c1f0 → 0x72d270): type 2 (formkritik af en nylig købt spiller, 0x5d0a6e) + ugeløn > 7500 + trupstatus 1–3 + rand(Consistency) < rand(25); ikke porteret – handelsreglen fjernet 29/11 |
 | Players celebrate signing of [person] | EASY | fans.ts:fansOnSigning (hype 3) — params: player, club (P3) |
 | Press discuss [klub] title credentials | EASY | media.ts:monthlyColumn (user top-2 after Jan) — params: club, comp (P2) |
 | Press tip [klub] as contenders | EASY | season.ts:seasonRollover (preview) — params: club, comp (P2) |
