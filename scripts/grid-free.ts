@@ -10,7 +10,8 @@ const file = process.argv[2] ?? `${process.env.HOME}/cm0102-engine/oracle/runs/l
 const N = Number(process.argv[3] ?? 20), S = Number(process.argv[4] ?? 20);
 const trs = await readMatches(file, Array.from({ length: N }, (_, i) => i), process.env.LOCK ? Infinity : 1);
 const amFile = file.replace(/\.txt(\.gz)?$/, '-aimode.txt');
-let cSum = 0, cN = 0;
+let cSum = 0, cN = 0, kn = 0, knSev = 0;
+(globalThis as { cmKnockHook?: (q: unknown, kind: number, sev: number) => void }).cmKnockHook = (_q, _k, sev) => { kn++; if (sev > 50) knSev++; };   // 0x62be00-kald (som k7-matchstats' KNOCKS)
 let goals = 0, hg = 0, ag = 0, hw = 0, dr = 0, n = 0, shots = 0, ot = 0;
 const t0 = Date.now();
 for (const [k, tr] of trs.entries()) {
@@ -30,7 +31,8 @@ for (const [k, tr] of trs.entries()) {
     } });
     if (process.env.LOCK && !lr.finished) console.log(`kamp ${k}: låsetrin stoppede: ${lr.at ?? ""} ${(lr.diff ?? []).slice(0, 2).join("; ")}`.slice(0, 300));
   }
-  console.log(`kamp ${k} (${tr.M.slice(0, 2).join('–')}): mål ${(mg / S).toFixed(2)}${ms}`);
+  console.log(`kamp ${k} knocks i alt ${kn} (${tr.M.slice(0, 2).join('–')}): mål ${(mg / S).toFixed(2)}${ms}`);
 }
 console.log(`${n} kampe (${((Date.now() - t0) / 1000).toFixed(0)} s): mål ${(goals / n).toFixed(2)} (hjemme ${(hg / n).toFixed(2)} / ude ${(ag / n).toFixed(2)}) · H/U/B ${Math.round(100 * hw / n)}/${Math.round(100 * dr / n)}/${Math.round(100 * (n - hw - dr) / n)} · skud ${(shots / n).toFixed(1)} · på mål ${(ot / n).toFixed(1)}`);
+console.log(`knocks (0x62be00-kald) ${(kn / Math.max(1, n)).toFixed(2)}/kamp, sværhed > 50: ${(knSev / Math.max(1, n)).toFixed(2)}/kamp`);
 console.log(`slutkondition fulde starters ${(cSum / Math.max(1, cN)).toFixed(2)} (n ${cN}, ${(cN / Math.max(1, n)).toFixed(1)} pr. kamp) · skud/kamp ${(shots / n).toFixed(2)}`);

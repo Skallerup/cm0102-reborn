@@ -54,56 +54,45 @@ let dbgOn = false;
 /** Fejlsøgningstællerne (GRID_DEBUG) – kun i scripts/tests; i spillet er de slået fra (de koster tid i hvert tik) */
 export function setGridDebug(on: boolean) { dbgOn = on; }
 const dbg = (k: string) => { if (dbgOn) GRID_DEBUG[k] = (GRID_DEBUG[k] ?? 0) + 1; };
-/** Rand fra en 0..1-generator (vores Rng.next) som sub_90cfc0 (0x90cfc0–0x90d028): n = 0 → 0 uden at trække; n > 0 → 0..n−1;
- *  n < 0 → n+1..0 (resten af idiv med negativ divisor negeres, 0x90d026). Før gav n < 0 altid 0 – fx 0x7110f5's rand((v + 500)/3)
- *  under pres og ballCarrier's rand(−(…)) i skudvalget. */
-/** (ydelse 14/11) randOf(() => rng.next()) med mulberry32 (rng.ts) skrevet ind – samme tal i samme rækkefølge, uden to kald pr. træk */
-export const randOfRng = (rng: { state: number }): Rand => {
-  const next01 = (): number => {
-    let t = (rng.state = (rng.state + 0x6d2b79f5) >>> 0);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const r: Rand = (n) => {
-    if (n >= 1 && n < 65536) {
-      // (ydelse) floor((u/2³²)·k) = (u·k)/2³² | 0: u < 2³² og k < 2¹⁶ – produktet er eksakt (< 2⁴⁸), og division med 2³² runder ikke
-      let t = (rng.state = (rng.state + 0x6d2b79f5) >>> 0);
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return (((t ^ (t >>> 14)) >>> 0) * (n | 0) / 4294967296) | 0;
-    }
-    const k = Math.trunc(n);
-    if (k === 0) return 0;
-    if (k > 0xffff || k < -0xffff) {
-      const x = Math.floor(next01() * 0xffff);
-      let v = Math.trunc(x * (k * (1 / 65535)));
-      v += Math.trunc((r(Math.trunc((10 * k) / 65535)) + 5) / 10);
-      return v > k - 1 ? k - 1 : v;
-    }
-    return k > 0 ? Math.floor(next01() * k) : (-Math.floor(next01() * -k)) | 0;
-  };
-  (r as L.RandRng).rng = rng;                                                                 // (ydelse) loop.ts' randRng trækker direkte af generatoren
-  return r;
-};
+/** Rand fra en 0..1-generator (vores Rng.next) som sub_90cfc0 (0x90cfc0–0x90d09c) med puljen 0xaa2454:
+ *  hvert kald rykker pointeren [0xde1f60] ét ord (0x90cfcf–0x90cfdf); ved puljens ende (51.000 dwords, slutordet 0xad4130 sat af rnd_seed
+ *  0x90d0f5) begynder den forfra, og forskydningen [0xde1f5c] = CRT rand() & 0xffff (0..32767, 0x946a04) trækkes igen (0x90cfe7–0x90d001).
+ *  Tallet er x = forskydning + puljeord (0x90d01d), og rand(n) = x idiv n (0x90d020): x ligger i et vindue på 65.535 værdier, så resterne
+ *  er IKKE ligefordelte for store n (rand(50000) < 2500 kun ~0,78 × så ofte som ligefordelt – målt i oraklets ls20-spor: 0,77–0,80).
+ *  Puljens indhold er exe'ens data (må ikke kopieres – docs/ORIGINAL-ENGINE-RESEARCH.md §1.3); her trækkes hvert ord af vores generator
+ *  ligefordelt i 0..65534 (puljens 51.000 ord ligger i 0..65334, snit 32.772), forskydningen ligefordelt i 0..32767 og startpladsen som
+ *  rnd_seed's rand() % 51000 (0x90d0d0). n = 0 → 0 uden at trække; n < 0 → n+1..0 (resten negeres, 0x90d026); |n| > 0xffff: 0x90d02d. */
+const POOL_N = 51000;
 export const randOf = (next01: () => number): Rand => {
+  let left = POOL_N - 1 - Math.floor(next01() * POOL_N), off = Math.floor(next01() * 32768);   // rnd_seed 0x90d0d0–0x90d0ff
+  const word = (): number => {                                                               // 0x90cfcf–0x90d01d: forskydning + puljeord
+    if (left === 0) { left = POOL_N; off = Math.floor(next01() * 32768); }
+    left--;
+    return off + Math.floor(next01() * 0xffff);
+  };
   const r: Rand = (n) => {
-    // (runde 10B) den almindelige gren først: 1 ≤ n < 65536 → k = trunc(n) = n | 0 i 1..65535 og floor(next01·k) – samme tal som nedenfor
-    if (n >= 1 && n < 65536) return Math.floor(next01() * (n | 0));
+    if (n >= 1 && n < 65536) return word() % (n | 0);
     const k = Math.trunc(n);
     if (k === 0) return 0;
-    // 0x90d00d–0x90d09c: |n| > 0xffff → x = puljens tal mod 0xffff, v = ftol(x·(n·(1/65535))) (0x970a70) + trunc((rand(trunc(10n/65535)) + 5)/10),
-    // højst n − 1 – det indre kald trækker sit eget tal (efter det ydre). Før gav porten floor(next01·n) med ét tal.
+    // 0x90d02d–0x90d09c: |n| > 0xffff → x = (forskydning + puljeord) mod 0xffff, v = ftol(x·(n·(1/65535))) (0x970a70) + trunc((rand(trunc(10n/65535)) + 5)/10),
+    // højst n − 1 – det indre kald trækker sit eget tal (efter det ydre).
     if (k > 0xffff || k < -0xffff) {
-      const x = Math.floor(next01() * 0xffff);
+      const x = word() % 0xffff;
       let v = Math.trunc(x * (k * (1 / 65535)));
       v += Math.trunc((r(Math.trunc((10 * k) / 65535)) + 5) / 10);
       return v > k - 1 ? k - 1 : v;
     }
-    return k > 0 ? Math.floor(next01() * k) : (-Math.floor(next01() * -k)) | 0;
+    return k > 0 ? word() % k : -(word() % -k) | 0;
   };
   return r;
 };
+/** randOf(() => rng.next()) med mulberry32 (rng.ts) skrevet ind – samme tal i samme rækkefølge */
+export const randOfRng = (rng: { state: number }): Rand => randOf(() => {
+  let t = (rng.state = (rng.state + 0x6d2b79f5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+});
 
 export interface GridTeam { players: Player[] | Map<number, Player>; tactic: Tactic; nation?: string }
 /** Begivenheder til live-kampen og rapporten (grid/adapter.ts) – kaldes uden tilfældige tal, så tallene er de samme med og uden */

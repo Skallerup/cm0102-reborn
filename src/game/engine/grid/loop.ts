@@ -343,8 +343,6 @@ export function rollCaps(p: Player): Caps {
 const F0025 = Math.fround(0.0025);
 /** sub_6f44a0. */
 export function rollTick(p: Player, rand: Rand): void {
-  const st = (rand as RandRng).rng;
-  if (st !== undefined) return rollTickRng(p, rand, st);
   // (ydelse 14/11) max2 skrevet ud (før en lukning pr. kald) – samme træk i samme rækkefølge: rand(n), rand(n), så Math.max
   const roll = p.roll, cap = p.cap;
   const cp = ftol(p.condition * F0025) + cap.pace - 25;      // 0x6f44a7: fmul dword [0x96d758] = float32 0,0025 (6000 → 14, ikke 15)
@@ -359,70 +357,10 @@ export function rollTick(p: Player, rand: Rand): void {
   roll.workRate = rand(cap.workRate);                         // +0x10d
   roll.agility = rand(cap.agility);                           // +0x10c
 }
-/** (ydelse) randOfRng's rand bærer sin generator (rng.ts' mulberry32) som `rng` – så kan de travleste steder trække direkte */
-export type RandRng = Rand & { rng?: { state: number } };
-/** rand(n) for randOfRng: den almindelige gren (1 ≤ n < 65536) skrevet ind – samme tal og samme tilstand; ellers rand selv */
-export function randRng(rand: Rand, st: { state: number }, n: number): number {
-  if (n >= 1 && n < 65536) {
-    let t = (st.state = (st.state + 0x6d2b79f5) >>> 0);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return (((t ^ (t >>> 14)) >>> 0) * (n | 0) / 4294967296) | 0;          // = floor((u/2³²)·k): eksakt (u·k < 2⁴⁸), se randOfRng
-  }
-  return rand(n);
-}
-/** (ydelse) rullenes generator-register: tilstandens 32 bit (som int32 – samme bit som uint32'en, så mulberry32 giver de samme tal) */
-const RNG_REG = new Int32Array(1);
-/** et træk af registret (randRng's regning); uden for 1 ≤ n < 65536 skrives tilstanden tilbage, og rand selv trækker */
-function drawReg(rand: Rand, st: { state: number }, n: number): number {
-  if (n >= 1 && n < 65536) {
-    let t = (RNG_REG[0] = (RNG_REG[0] + 0x6d2b79f5) | 0);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return (((t ^ (t >>> 14)) >>> 0) * (n | 0) / 4294967296) | 0;
-  }
-  st.state = RNG_REG[0] >>> 0;
-  const v = rand(n);
-  RNG_REG[0] = st.state;
-  return v;
-}
-/** rollTick med randRng – samme træk i samme rækkefølge. (ydelse) Tilstanden holdes i RNG_REG under de 15 træk og skrives tilbage til sidst
- *  (ingen andre læser den imens); kun når den er et helt uint32 (ellers randRng for hvert træk) */
-function rollTickRng(p: Player, rand: Rand, st: { state: number }): void {
-  const roll = p.roll, cap = p.cap;
-  const cp = ftol(p.condition * F0025) + cap.pace - 25;
-  const s0 = st.state;
-  if ((s0 >>> 0) === s0) {
-    RNG_REG[0] = s0;
-    let a = drawReg(rand, st, cp), b = drawReg(rand, st, cp); roll.pace = Math.max(a, b);
-    a = drawReg(rand, st, cap.positioning); b = drawReg(rand, st, cap.positioning); roll.positioning = Math.max(a, b);
-    roll.offTheBall = drawReg(rand, st, cap.offTheBall);
-    roll.marking = drawReg(rand, st, cap.marking);
-    roll.flair = drawReg(rand, st, cap.flair);
-    a = drawReg(rand, st, cap.creativity); b = drawReg(rand, st, cap.creativity); roll.creativity = Math.max(a, b);
-    a = drawReg(rand, st, cap.decisions); b = drawReg(rand, st, cap.decisions); roll.decisions = Math.max(a, b);
-    roll.anticipation = drawReg(rand, st, cap.anticipation);
-    roll.workRate = drawReg(rand, st, cap.workRate);
-    roll.agility = drawReg(rand, st, cap.agility);
-    st.state = RNG_REG[0] >>> 0;
-    return;
-  }
-  let a = randRng(rand, st, cp), b = randRng(rand, st, cp); roll.pace = Math.max(a, b);
-  a = randRng(rand, st, cap.positioning); b = randRng(rand, st, cap.positioning); roll.positioning = Math.max(a, b);
-  roll.offTheBall = randRng(rand, st, cap.offTheBall);
-  roll.marking = randRng(rand, st, cap.marking);
-  roll.flair = randRng(rand, st, cap.flair);
-  a = randRng(rand, st, cap.creativity); b = randRng(rand, st, cap.creativity); roll.creativity = Math.max(a, b);
-  a = randRng(rand, st, cap.decisions); b = randRng(rand, st, cap.decisions); roll.decisions = Math.max(a, b);
-  roll.anticipation = randRng(rand, st, cap.anticipation);
-  roll.workRate = randRng(rand, st, cap.workRate);
-  roll.agility = randRng(rand, st, cap.agility);
-}
 /** sub_6f55c0: rolls + once-a-minute (1/11) condition update. (+0xff part omitted: TODO meaning.) */
 export function playerTick(p: Player, rand: Rand): void {
   rollTick(p, rand);
-  const st = (rand as RandRng).rng;
-  if ((st !== undefined ? randRng(rand, st, 11) : rand(11)) !== 0) return;   // 0x6f55cb
+  if (rand(11) !== 0) return;   // 0x6f55cb
   // 0x6f55db–0x6f560a: grundværdien regnes med den aktuelle motivation +0x100 og Dirtiness (spillerpost +0x25)
   const base = p.motivation !== undefined && p.dirtiness !== undefined ? Math.trunc((Math.trunc(p.motivation / 2) + p.dirtiness + 10) / 4) : p.bffBase;
   if (p.temperCount !== undefined && base !== undefined && p.temperCount > base) p.temperCount--;   // +0xff henfalder mod grundværdien
