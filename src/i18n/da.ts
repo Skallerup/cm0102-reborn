@@ -2523,6 +2523,7 @@ export const da: Record<string, string> = {
   "cmcal.tod.2": "aftenen",
   "cmcal.moved": "{home} – {away} flyttet",
   "cmcal.moved.body": "Kampen {homeL} – {awayL} ({fix}) er flyttet til {date} på grund af sammenfaldet med kampen {home2} – {away2} ({comp2}) {date2}.",
+  "cmcal.moved.bodyNt": "Kampen {homeL} – {awayL} ({fix}), der oprindeligt skulle spilles {date2}, er flyttet til {date} på grund af landsholdsudtagelser.",
   "cmprize.h": "{club} får {amt}",
   "cmprize.b.qual": "{club} har fået {amt} for at kvalificere sig til {round}.",
   "cmprize.b.won": "{club} har fået {amt} for at vinde {comp}.",

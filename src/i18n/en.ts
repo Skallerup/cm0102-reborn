@@ -2492,6 +2492,7 @@ export const en: Record<string, string> = {
   "cmcal.tod.2": "evening",
   "cmcal.moved": "{home} vs {away} match re-arranged",
   "cmcal.moved.body": "The {homeL} vs {awayL} {fix} match has been re-arranged for {date} due to the clash with the {home2} vs {away2} {comp2} match on {date2}.",
+  "cmcal.moved.bodyNt": "The {fix} match between {homeL} and {awayL} originally scheduled for {date2} has been moved to {date} due to international call-ups.",
   "cmprize.h": "{club} awarded {amt}",
   "cmprize.b.qual": "{club} have been awarded {amt} for qualifying for the {round}.",
   "cmprize.b.won": "{club} have been awarded {amt} for winning the {comp}.",

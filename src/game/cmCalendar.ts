@@ -564,6 +564,45 @@ export function cmIntlFixtureAdded(g: GameState, fx: CmIntlFx, today?: string): 
   if (today) cmWithCalToday(today, run); else run();
 }
 
+/** NationalTeams 0x7777e0(D) (fra daily_update 0x76b100/0x76b579, når [this+0x24] er bygget: en landskamp på D = i dag + 14, efter udtagelserne
+ *  0x7771c0). [this+0x24] (frigives hver dag 0x76b130) bygges af 0x7775c0 for D, D − 1 og D + 1 (i den rækkefølge): regionerne 0xb63df0 (33 ×
+ *  0x48; verdensdelene uden land før landene), tidspunkterne 0..2 (0x5ae6a0) – hver kamp, der ikke er en venskabskamp (0x5c6710), skriver begge
+ *  klubbers byte (den sidste vinder): i et lands liste 1 (klubbens division +0x57 / udeholdets +0x60) ellers 2; i en verdensdels liste 3 for klubber,
+ *  hvis land er indlæst (+0x53 → +0x11c). For klubberne med 1 eller 2: summen af udtagne spillere i tabellen [this+0x20] (0x7771c0) med dato i
+ *  [D − 1, D + 1] (signed byte) > 2 → FIXTURE_MANAGER 0x5abb10(klub, D): klubbens kampe D − 1..D + 1 (0x5acbe0(…, −1, −2, 1) – ikke venskabskampe;
+ *  dag for dag, tidspunkt for tidspunkt) → 0x5abc30 (fjern; en kopi, der allerede er flyttet, findes ikke) + 0x5ab510 (ny dato) + add_fixture(f, 1)
+ *  + nyheden 0x5aac70(f, 0, den gamle dato). (0x7798c0/0x77a070 – en menneskelig landstræners bekræftede trup – findes ikke hos os.) */
+export function cmNtCallupClash(g: GameState, D: string): void {
+  if (!cmClashOn(g) || g.cmClashNt !== 1) return;
+  const flag = new Map<number, number>();
+  for (const k of [0, -1, 1]) {
+    const os = fixturesOn(addDays(D, k)).map((id) => g.fixtures[id]).filter((o): o is Fixture => !!o)
+      .sort((a, b) => regionRank(g, a) - regionRank(g, b) || (a.slot ?? 1) - (b.slot ?? 1) || a.id - b.id);
+    for (const o of os) {
+      if (isFriendly(o)) continue;
+      if (regionRank(g, o) === 3) { for (const c of [o.home, o.away]) if (nationLoaded(g, g.clubs[c]?.nation)) flag.set(c, 3); }
+      else { flag.set(o.home, 1); flag.set(o.away, 1); }
+    }
+  }
+  const lo = addDays(D, -1), hi = addDays(D, 1);
+  for (const club of [...flag.keys()].sort((a, b) => a - b)) {
+    if (flag.get(club) === 3 || !g.clubs[club]) continue;
+    let n = 0;
+    for (const [d, c] of g.cmCallup?.[club] ?? []) if (d >= lo && d <= hi) n = (n + c) & 0xff;
+    if (((n << 24) >> 24) <= 2) continue;
+    // 0x5abb10
+    const list = clubFixtures(g, { id: -1 } as Fixture, D, -1, 1, [club]).filter((o) => !isFriendly(o))
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || (a.slot ?? 1) - (b.slot ?? 1) || regionRank(g, a) - regionRank(g, b) || a.id - b.id);
+    const at = list.map((o) => o.date);
+    for (const [i, o] of list.entries()) {
+      if (!g.fixtures[o.id] || o.date !== at[i]) continue;
+      findNewDate(g, o);
+      placeFixture(g, o, true);
+      cmMovedNewsCallup(g, o, at[i]);
+    }
+  }
+}
+
 /** nation +0x11c: landet er indlæst (Select League(s) = g.activeNations) */
 const nationLoaded = (g: GameState, n: number | undefined) => n !== undefined && n >= 0 && (g.activeNations?.length ? g.activeNations.includes(n) : true);
 
@@ -670,6 +709,17 @@ function cmMovedNewsIntl(g: GameState, f: Fixture, fx: CmIntlFx): void {
   const nm = (n: number) => g.nations[n]?.name ?? '';
   const c2 = fx.comp === 396 ? "Euro Ch'ship Quals" : 'Friendly';
   const params = { ...fixParams(g, f), d1: f.date, home2: nm(fx.h), away2: nm(fx.a), c2, d2: fx.d, hid: f.home, aid: f.away, cid: f.comp };
+  for (const c of [f.home, f.away]) asOwner(c, () => {
+    const q = gs().news.find((n) => n.key === 'cmcal.moved' && n.date === g.date && n.params.hid === f.home && n.params.aid === f.away && n.params.cid === f.comp);
+    if (q) q.params.d1 = f.date;
+    else addNews({ cat: 'match', key: 'cmcal.moved', params: { ...params }, link: { kind: 'fixture', id: f.id } });
+  });
+}
+
+/** 0x5aac70(kampen, 0, den gamle dato) fra 0x5abb10: plads 7 = −1, plads 12/13 = den gamle dato → brødteksten (0x77c2ac) a691c8 "The {fix} match
+ *  between {h} and {a} originally scheduled for {gammel} has been moved to {ny} due to international call-ups." */
+function cmMovedNewsCallup(g: GameState, f: Fixture, d0: string): void {
+  const params = { ...fixParams(g, f), d1: f.date, d2: d0, nt: 1, hid: f.home, aid: f.away, cid: f.comp };
   for (const c of [f.home, f.away]) asOwner(c, () => {
     const q = gs().news.find((n) => n.key === 'cmcal.moved' && n.date === g.date && n.params.hid === f.home && n.params.aid === f.away && n.params.cid === f.comp);
     if (q) q.params.d1 = f.date;

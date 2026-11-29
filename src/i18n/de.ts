@@ -4394,6 +4394,7 @@ Object.assign(de, {
   "cmcal.tod.2": "Abend",
   "cmcal.moved": "Spiel {home} – {away} verlegt",
   "cmcal.moved.body": "Das Spiel {homeL} gegen {awayL} ({fix}) wurde wegen der Überschneidung mit dem Spiel {home2} gegen {away2} ({comp2}) am {date2} auf {date} verlegt.",
+  "cmcal.moved.bodyNt": "Das Spiel {homeL} – {awayL} ({fix}), ursprünglich für {date2} angesetzt, wurde wegen Länderspielabstellungen auf {date} verlegt.",
   "cmprize.h": "{club} erhält {amt}",
   "cmprize.b.qual": "{club} erhält {amt} für die Qualifikation für {round}.",
   "cmprize.b.won": "{club} erhält {amt} für den Gewinn des Wettbewerbs {comp}.",

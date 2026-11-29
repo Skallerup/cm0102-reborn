@@ -4394,6 +4394,7 @@ Object.assign(fr, {
   "cmcal.tod.2": "soirée",
   "cmcal.moved": "{home} - {away} reprogrammé",
   "cmcal.moved.body": "Le match {homeL} - {awayL} ({fix}) a été reprogrammé au {date} en raison du match {home2} - {away2} ({comp2}) du {date2}.",
+  "cmcal.moved.bodyNt": "Le match {homeL} - {awayL} ({fix}), initialement prévu le {date2}, a été déplacé au {date} en raison des sélections internationales.",
   "cmprize.h": "{club} reçoit {amt}",
   "cmprize.b.qual": "{club} a reçu {amt} pour sa qualification pour {round}.",
   "cmprize.b.won": "{club} a reçu {amt} pour sa victoire en {comp}.",

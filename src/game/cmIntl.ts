@@ -20,7 +20,7 @@
 // 'B' International (0x7e6720's B-gren: lige år før 20/6 – ikke bygget, U21-kampen spilles i stedet). U21-holdenes fyldspillere: originalens 0x90dc66 (cmVirtual.ts) i playNation.
 import type { GameState } from './types';
 import { cmIntlOn } from './cmPlayerData';
-import { calIntl, cmCallupDaily, cmCallupRecord, cmDate, cmIntlFixtureAdded, type CmIntlFx } from './cmCalendar';
+import { calIntl, cmCallupDaily, cmCallupRecord, cmDate, cmIntlFixtureAdded, cmNtCallupClash, type CmIntlFx } from './cmCalendar';
 import { addDays } from './dates';
 import { rng } from './rng';
 import { msvcQsort } from './engine/grid/subs';
@@ -215,7 +215,17 @@ function callUps(g: GameState): void {
   for (const f of cmState(g).fix) {
     if (f.d !== d) continue;
     selectForFixture(g, selFix(f), (n) => oppsOf(g, n, f.d, !!f.u21));
-    recordCallups(g, f.h, f.a, f.d, !!f.u21);
+    if (g.cmClashNt !== 1) { recordCallups(g, f.h, f.a, f.d, !!f.u21); continue; }
+    // 0x76b4c3: U21-kampens hjemmehold er et U21-hold (0x5409b0) → ingen 0x7771c0; venskabskampen med en U21-kamp (+0x4d & 0x200 – 0x7e6720's
+    // kopi dagen før) skriver A-holdenes lister på dagen og U21-holdenes (0x53b4f0) dagen før (0x7771c0's 0x5409b0-gren)
+    if (f.u21) continue;
+    const u21 = cmState(g).fix.some((u) => u.u21 && u.h === f.h && u.a === f.a && u.d === addDays(f.d, -1));
+    cmCallupRecord(g, cmNatList(g, f.h, 0), f.d);
+    cmCallupRecord(g, cmNatList(g, f.a, 0), f.d);
+    if (u21) {
+      cmCallupRecord(g, cmNatList(g, f.h, 2), addDays(f.d, -1));
+      cmCallupRecord(g, cmNatList(g, f.a, 2), addDays(f.d, -1));
+    }
   }
 }
 
@@ -490,6 +500,9 @@ intlHooks.cmDay = () => {
   callUps(g);
   cmIntlFriendlyDay(g, g.date);
   cmIntlPlayDay(g);
+  // 0x76b56d–0x76b579: [this+0x24] er bygget (en landskamp på i dag + 14) → 0x7777e0 – efter udtagelserne (også EM-kvalifikationens i cmEuroQualDay)
+  const D = addDays(g.date, 14);
+  if (cmIntlOn(g) && calIntl.on?.(g, D)?.length) cmNtCallupClash(g, D);
   cmFinalsDay(g);
 };
 intlHooks.dutyNations = dutyNations;

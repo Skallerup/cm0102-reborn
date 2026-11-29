@@ -7820,6 +7820,7 @@ Object.assign(sv, {
   "cmcal.tod.2": "kvällen",
   "cmcal.moved": "{home} – {away} flyttad",
   "cmcal.moved.body": "Matchen {homeL} – {awayL} ({fix}) har flyttats till {date} eftersom den krockar med matchen {home2} – {away2} ({comp2}) {date2}.",
+  "cmcal.moved.bodyNt": "Matchen {homeL} – {awayL} ({fix}), som ursprungligen skulle spelas {date2}, har flyttats till {date} på grund av landslagsuttagningar.",
   "cmprize.h": "{club} får {amt}",
   "cmprize.b.qual": "{club} har fått {amt} för att ha kvalificerat sig till {round}.",
   "cmprize.b.won": "{club} har fått {amt} för att ha vunnit {comp}.",

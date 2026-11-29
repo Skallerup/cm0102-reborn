@@ -4394,6 +4394,7 @@ Object.assign(tr, {
   "cmcal.tod.2": "akşam",
   "cmcal.moved": "{home} - {away} maçının tarihi değişti",
   "cmcal.moved.body": "{homeL} - {awayL} ({fix}) maçı, {date2} tarihindeki {home2} - {away2} ({comp2}) maçıyla çakıştığı için {date} tarihine alındı.",
+  "cmcal.moved.bodyNt": "İlk olarak {date2} tarihinde oynanması planlanan {homeL} - {awayL} ({fix}) maçı, milli takım davetleri nedeniyle {date} tarihine ertelendi.",
   "cmprize.h": "{club}: {amt} ödül",
   "cmprize.b.qual": "{club}, {round} için katılım hakkı kazandığından {amt} aldı.",
   "cmprize.b.won": "{club}, {comp} şampiyonluğu için {amt} aldı.",

@@ -4394,6 +4394,7 @@ Object.assign(es, {
   "cmcal.tod.2": "noche",
   "cmcal.moved": "Cambio de fecha del {home} - {away}",
   "cmcal.moved.body": "El partido {homeL} - {awayL} ({fix}) se ha trasladado al {date} por coincidir con el partido {home2} - {away2} ({comp2}) del {date2}.",
+  "cmcal.moved.bodyNt": "El partido {homeL} - {awayL} ({fix}), previsto inicialmente para el {date2}, se ha trasladado al {date} por las convocatorias internacionales.",
   "cmprize.h": "El {club} recibe {amt}",
   "cmprize.b.qual": "El {club} ha recibido {amt} por clasificarse para {round}.",
   "cmprize.b.won": "El {club} ha recibido {amt} por ganar la {comp}.",
