@@ -677,7 +677,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   const clubX = new Set<NonNullable<CMWorld['staff']>[number]>();
   if (memSel && cm?.staffX) for (const row of cm.staffX) {
     const cj = row[16];
-    if (!cj || cj[0] <= 0 || !g.clubs[cj[0]] || ![5, 6, 8, 9, 10, 12].includes(cj[1]) || !memOf(row)) continue;
+    if (!cj || cj[0] <= 0 || !g.clubs[cj[0]] || ![5, 6, 8, 9, 10, 12].includes(ldJob(cj[1])) || !memOf(row)) continue;
     clubX.add(row);
     const l = dbStaff.get(cj[0]);
     if (l) l.push(row); else dbStaff.set(cj[0], [row]);
@@ -701,8 +701,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     const s = addDbStaff(row, 0, role, date, seed);
     // personpostens jobkode +0x3d (staff[11][22] = databasens job): en ledig beholder sit job i hukommelsen (0x68f130 rører kun +0x3d = 0) –
     // oraklets gemte spil 15/7-2001: Billy Davies/Ron Newman 5, Kit Carson/John Dungworth 9 uden klub
-    if (npInit && row[11]) s.cmDbJob = row[11][22] ?? 0;
-    else if (npLogic?.bx && npLogic.np[row[9]]) s.cmDbJob = npLogic.np[row[9]][22] ?? 0;
+    if (npInit && row[11]) s.cmDbJob = ldJob(row[11][22] ?? 0);
+    else if (npLogic?.bx && npLogic.np[row[9]]) s.cmDbJob = ldJob(npLogic.np[row[9]][22] ?? 0);
   }
   // Staff Search (0x7afa70 tager alle personer med ikke-spillerpost i hukommelsen): de øvrige ikke-spillere, som originalens 0x524d70 beholder
   // med de valgte lande – formænd, direktører, stab i klubber uden for spillet, ledige … Kun til søgningen og profilen (cmExtra): de er ikke en
@@ -714,13 +714,13 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     const ROLE: Record<number, StaffRole> = { 5: 'manager', 12: 'manager', 6: 'assistant', 13: 'assistant', 7: 'coach', 8: 'coach', 14: 'coach', 15: 'coach', 9: 'scout', 10: 'physio' };
     for (const row of cm.staffX) {
       if (!memOf(row) || clubX.has(row)) continue;
-      const s = addDbStaff(row, 0, ROLE[row[5]] ?? 'coach', date, seed);
+      const s = addDbStaff(row, 0, ROLE[ldJob(row[5])] ?? 'coach', date, seed);
       const club = row[16]?.[0] ?? -1;
       s.cmExtra = true;
       // uden klub viser originalen "Unemployed" (jobbet følger klubben – *antaget* efter Terzi/Ferguson i ejerens billede)
-      s.cmJob = club >= 0 ? row[5] : 0;
+      s.cmJob = club >= 0 ? ldJob(row[5]) : 0;
       // 0x4cb990 læser jobkoden +0x3d – databasens job, også uden klub (en ledig fysioterapeut kan ansættes som fysioterapeut)
-      s.cmDbJob = row[5];
+      s.cmDbJob = ldJob(row[5]);
       s.cmMem = true;
       s.wage = 0;
       if (club >= 0 && row[5]) {
@@ -1050,6 +1050,9 @@ let extraSlots = new Map<number, { 8: number; 9: number; 10: number }>();
 /** (MODERN_PARITY 7) 2026/27: databasens landstrænere (staff +0x24/+0x28 med job 5/12) → bestyrelsens nd (cmBoardInit) */
 let natDb: Record<number, [number, number]> | null = null;
 /** 0x524d70: har originalen personen i hukommelsen med de valgte lande (world-rækkens [15]: 1 = altid, ellers nationerne) */
+// 0x528540 (indlæsningen, 0x52d33f/0x52d349): databasens job 7 bliver assistent (job 6) – klubjobbet +0x3d og landsholdsjobbet +0x28, før
+// opfyldningen 0x527240 (oraklet 14/7-01: 20 af databasens 22 job 7 i spillets klubber er klubbens assistent +0xd3; de 2 øvrige er navnefæller)
+const ldJob = (j: number) => (j === 7 ? 6 : j);
 const memFlag = (row: NonNullable<CMWorld['staff']>[number]) => row[15] ?? memFlags?.[row[9]];
 const memOf = (row: NonNullable<CMWorld['staff']>[number]): boolean => { const f = memFlag(row); return !!memSel && (f === 1 || (Array.isArray(f) && f.some((n) => memSel!.has(n)))); };
 
@@ -1091,7 +1094,7 @@ function addDbStaff(row: NonNullable<CMWorld['staff']>[number], club: number, ro
     s.expires = cmContractEnd(db, date, g.nations[g.leagues[g.clubs[club]?.league]?.nation]?.name, seed, row[9]);
   }
   // (forholdene) databasens person-id og de skjulte egenskaber +0x56..+0x5d (kun den originale database – cmRelations.ts)
-  if (npInit) { s.cmId = row[9]; if (row[12]) s.cmHid = row[12].slice(2, 11); if (row[14]) s.cmNat = [row[14][0], row[14][1]]; }   // [12] = [+8, +0xc, +0x56..+0x5d, +0x22] (cmBoard)
+  if (npInit) { s.cmId = row[9]; if (row[12]) s.cmHid = row[12].slice(2, 11); if (row[14]) s.cmNat = [row[14][0], ldJob(row[14][1])]; }   // [12] = [+8, +0xc, +0x56..+0x5d, +0x22] (cmBoard)
   // den originale database: ikke-spillerposten som i originalens hukommelse efter spilstarten (sub_535a80 – cmStaffInit.ts):
   // CA/PA, de manglende egenskaber (skabelonen, egen talrække pr. staff-id), navnelisten/+0x43, de 8 interne og afbalanceringen 0x539490
   const raw = row[11];
@@ -1119,7 +1122,7 @@ function addDbStaff(row: NonNullable<CMWorld['staff']>[number], club: number, ro
     // (MODERN_PARITY §0 A) landsholdene i bestyrelsen som den originale database (0x68f130 2a – cmBoardNationalInit): personpost +0x24/+0x28,
     // og landstræneren (+0x28 = 5) i landsholdets data
     if (g.cmIntl === 1) {
-      s.cmNat = [nat[0], nat[1]];
+      s.cmNat = [nat[0], ldJob(nat[1])];
       const inf = nat[1] === 5 && n >= 0 && n < g.nations.length ? g.intl?.info?.[n] : undefined;
       if (inf) inf.coach = `${s.first} ${s.last}`.trim();
     }
@@ -1168,7 +1171,7 @@ function createClubStaff(c: Club, world: WorldData, seed: number, date: string, 
   const MAX: Record<StaffRole, number> = { manager: 1, assistant: 1, coach: 7, physio: 3, scout: 7 };
   const have: Record<StaffRole, number> = { manager: 0, assistant: 0, coach: 0, physio: 0, scout: 0 };
   for (const row of db.slice().sort((x, y) => y[7] - x[7])) {
-    const role = ROLE[row[5]];
+    const role = ROLE[ldJob(row[5])];
     if (!role || have[role] >= MAX[role]) continue;
     // manageren: kun når det er samme person som klubbens manager (Wikipedias nyere navn går forud)
     if (role === 'manager' && (!coach || !coach.split('|').slice(0, 2).join(' ').trim().endsWith(row[2]))) continue;
