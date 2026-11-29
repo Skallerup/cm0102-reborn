@@ -17,7 +17,15 @@ describe('Scout Player (ægte tilstand, original DB, masking)', () => {
     const g = gs();
     const scout = Object.values(g.staff).find((s) => s.club === g.userClub && s.role === 'scout');
     expect(scout, 'klubben har en spejder').toBeTruthy();
-    const unknown = Object.values(g.players).filter((p) => p.club && p.club !== g.userClub && g.clubs[p.club].nation === eng && knowledgeOf(p) < 45 && p.ca > 100 && p.ca < 140);
+    // faste ellevere (de 11 højeste CA pr. klub): en ren reserve får ingen minutter, og rapporten udebliver da inden for de 40 dage –
+    // hvem der er reserve afhænger af holdudtagelsen (rotation 0x6dbdc4, contention 0x48f150), så valget må ikke hvile på tilfældigt udtrukne spillere
+    const startersOf = (club: number) => new Set(Object.values(g.players).filter((p) => p.club === club && !p.virtual).sort((a, b) => b.ca - a.ca || a.id - b.id).slice(0, 11).map((p) => p.id));
+    const starters = new Map<number, Set<number>>();
+    const unknown = Object.values(g.players).filter((p) => {
+      if (!p.club || p.club === g.userClub || g.clubs[p.club].nation !== eng || knowledgeOf(p) >= 45 || p.ca <= 100 || p.ca >= 140) return false;
+      if (!starters.has(p.club)) starters.set(p.club, startersOf(p.club));
+      return starters.get(p.club)!.has(p.id);
+    });
     const [target, second] = unknown;
     // en igangværende søgning må ikke afbrydes af en spillerbestilling
     scout!.assignment = { kind: 'nation', target: eng, since: g.date, found: [] };
