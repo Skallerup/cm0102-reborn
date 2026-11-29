@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "De store computerklubber roterer nu holdet før en vigtigere kamp inden for en uge og hviler deres bedste spillere, som i originalen.", en: "Big AI clubs now rotate their squad before a more important match within a week, resting their best players as in the original." },
       { da: "⚠ Kræver et nyt spil: Den genererede stab ved spilstart får fødselsdato som i originalen (født 1940–65).", en: "⚠ Requires a new game: Generated staff at game start now get birth dates as in the original (born 1940–65)." },
       { da: "Computerens hold, der ikke længere har noget at spille for i ligaen, giver nu unge spillere chancen som i originalen.", en: "AI clubs with nothing left to play for in the league now give young players a chance, as in the original." },
       { da: "⚠ Kræver et nyt spil: 2026/27: stabens navne som originalen, og stab i skjulte ligaer bliver i deres klub.", en: "⚠ Requires a new game: 2026/27: staff names as in the original, and staff in hidden leagues stay at their club." },

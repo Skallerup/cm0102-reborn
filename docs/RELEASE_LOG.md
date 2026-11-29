@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-29 – Skudt live (v0.41.0): pick_team-rotationen 0x6dbdc4–0x6dc59f (store klubber >30 spillere, næste kamp ≤7 dage vigtigere → 14/7/2 bedste hviles; pickTeam/aiTeam/gameInputs/gridMatch); <21 og 30+ tættere på oraklet, 27–29 uændret 26,5 mod 24,7 (3 frø); 2001-fingeraftryk 9f1529c992ade443 → 30eda9c4f147b40c
 - 2026-11-29 – Skudt live (v0.41.0): newgame.ts dob0x527240: år 1940+rand(26), måned rand(11), dag rand(27)+1 (originalens formel; egen talrække pr. stabsperson, da puljen 0xaa2454 ikke må kopieres); før alder 30–62
 - 2026-11-29 – Skudt live (v0.41.0): cmContention.ts: is_club_still_in_contention 0x48f150 (fra cmBoardGame) bruges i holdudtagelsen pick_team 0x6dcd90/omrokering 0x6e1312 (flag 0x100 potentiale); 27–30 juni 25,2→21,1 % (oraklet 21,0), frø 1; 2001-fingeraftryk → bcfd1e87d1f44d22
 - 2026-11-29 – Skudt live (v0.41.0): 2026-world-filer genbygget (world.json/world-cm.json/world-cm-staff.json): names539/coach15 fra 4134a550 + 7f860516's staffX-rettelse, som aldrig blev genbygget for 2026 (40 stab i skjulte ligaer staff → staffX)
