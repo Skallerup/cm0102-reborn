@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): dayRunner/dayWorker: spillet sendes som gzip-bytes (serializeBytes/deserializeState) ved deviceMemory ≤ 4 eller efter DataCloneError (genforsøg før fallback), messageerror håndteres, autogem genbruger bytes; admin 60dff27b/b36fc017; sha1 pr. dag identisk
 - 2026-11-30 – Skudt live (v0.42.0): kandidatløkken 0x6dc9fc–0x6dcd74: alder < 16 ved turnering +0x69 > 10 (0x6dca15–0x6dca31), landsholdsophold 0x7757d0 (A-trup, landskamp D−1..D+1, menneskets klub fritaget) bag g.cmPickNt; PL-kandidater 18/8 39,75 → 38,75–39,45 (oraklet 37,55); 2001-fingeraftryk 2b38082eb840c0c9 → 18a7f2e461e67c0a
 - 2026-11-30 – Skudt live (v0.42.0): cmFriendly: postens niveau = omdømme/500 (0x10624dd3 + sar 5 i 0x5c27a0 @0x5c2875, 0x5c4a20, 0x5c3a16), ikke /1000; hjemlige venskabskampe til 4/8 89,3 → 101,0 (oraklet 101); 2001-fingeraftryk 20dfdc5bf31cc960 → 0810e24b259cadc4
 - 2026-11-30 – Skudt live (v0.42.0): cmFriendly: MSVC-qsort af posterne, søgestart som MSVC-bsearch 0x946464 (stop før sidste post), turnéledighed kun modstanderen (0x5c4253); 'estimeret' fjernet (K5 228 → 226); hjemlige venskabskampe til 4/8 85,3 → 89,3 (oraklet 101); 2001-fingeraftryk 5f8112c03fd3c10a → 20dfdc5bf31cc960
