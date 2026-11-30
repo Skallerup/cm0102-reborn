@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): 0x84a020 @0x84a697: stabsbud kun når rand(X) > rand(2·omdømme + 1000), X = plads +0xb (0x20-bit → max(2X, 20000), ×3/×2 efter omdømme 4750 og tæller 25/35); stabsskifter 104/104/101 (oraklet 127); 2001-fingeraftryk 2932b68742beef3c → 1b2c3ff9244c5ed6
 - 2026-11-30 – Skudt live (v0.42.0): cmStaffMove: samlet valg 0x4ce4e0 med én beslutningspost 0x4cd230 pr. person (mennesket med), budtidspunkt 0x84a020 (omdømme > 6250 dagligt, ellers ugentligt, porte: plan 1, tæller < 100, ikke egen, ledig post); stabsskifter uændrede 107/113/105 (oraklet 127); 2001-fingeraftryk 672e430a1c445bf3 → 2932b68742beef3c
 - 2026-11-30 – Skudt live (v0.42.0): cmStaffMove: svar via 0x4ce4e0 på 0x4cda70's tilbud (cmStaffContractAnswer), svardag 0x4cd230 4–5 dage, fuldt-op-kontrollen tæller kun personer i hukommelsen; stabsskifter 99/106/102 → 107/112/107 (oraklet 127); 2001-fingeraftryk 0d2da71798bbb490 → 672e430a1c445bf3
 - 2026-11-30 – Skudt live (v0.42.0): staffTail 0x83ebfb–0x83ec73 + cmWageGame/cmSlMem/cmBoardGame 0x6b6cc0/cmFine læser trænerpladserne +0xd3/+0x19f (coachSlotOffsets), bag g.cmCoachSlot; stabsskifter inden for støj (oraklet 127, vi ~102); 2001-fingeraftryk efbe696504cdeaa7 → 0d2da71798bbb490

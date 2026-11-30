@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Computerklubberne byder nu på trænere, spejdere og fysioterapeuter efter originalens lodtrækning i stedet for straks.", en: "AI clubs now bid for coaches, scouts and physios using the original's bid lottery instead of immediately." },
       { da: "Computerklubbernes stabsskifter: en person, flere klubber byder på, vælger nu det bedste af alle sine tilbud (også dit) på én beslutningsdag, og klubberne byder på deres faste budtidspunkt som i originalen.", en: "AI staff moves: a person approached by several clubs now picks the best of all his offers (including yours) on a single decision day, and clubs make their bids on their regular bidding day as in the original." },
       { da: "Computerklubbernes trænere, spejdere og assistenter svarer nu på jobtilbud som i originalen (svar efter 4–5 dage), og klubberne henter oftere ny stab.", en: "Computer clubs' coaches, scouts and assistants now answer job offers as in the original (reply after 4–5 days), and clubs sign new staff more often." },
       { da: "Computerklubbernes stabsplan og lønberegning bruger nu klubbens faste trænerpladser som i originalen; en spillende træner fylder sin plads, så klubben ikke ansætter en ekstra.", en: "AI clubs' staff planning and wage calculations now use the club's fixed coach slots as in the original; a player-coach fills his slot, so the club no longer hires an extra coach." },
