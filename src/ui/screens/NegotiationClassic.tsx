@@ -12,6 +12,7 @@ import { cmBoardStaffWageAllow, cmBoardWageAllow, cmTransferBudgetRaw } from '..
 import { cmGbp } from '../../game/cmMoney';
 import { poachFee } from '../../game/staff';
 import { cashRound, cashStepEur, cashUnits, moneyCm, moneyFull, moneyWage, t } from '../../i18n';
+import { cmBonusClamp, cmBonusMaxGbp, cmBonusRows, cmBonusStart } from '../../game/cmBonusTab';
 
 // kontraktskærmen 0x4e06e0/0x4deac0/0x4e30f0 (0x441c10): løn via 0x85e750 fuldt (flag 0xA); Signing On Fee og Clause Release Fee flag 6,
 // bonusserne flag 0xA – begge over 8 tegn forkortet (5/9); kompensationen (0x4e4820) og kravet i teksten flag 6
@@ -30,11 +31,13 @@ type Tab = 'basic' | 'bonuses' | 'clauses';
 const r50 = (v: number) => Math.max(0, Math.round(v / 50) * 50);
 
 /** En række: etiket · − · værdi ▾ (grøn liste) · + · = (tilbage til spillerens krav) */
-export function Row({ label, value, show, options, onSet, reset, on = true, onToggle, star, stepper, upOff, downOff }: {
+export function Row({ label, value, show, options, onSet, reset, on = true, onToggle, star, stepper, upOff, downOff, text, note }: {
   label: string; value: number; show: (v: number) => string; options: number[]; onSet: (v: number) => void; reset?: number;
   on?: boolean; onToggle?: () => void; star?: boolean;
   /** originalens trin (fx Cash::step_up/step_down 0x43f4e0/0x43f580) i stedet for listens næste mulighed, med skærmens grå knapper */
   stepper?: (d: 1 | -1) => number; upOff?: boolean; downOff?: boolean;
+  /** værdicellens tekst i stedet for show(value) (Bonuses: den inaktive række viser "(£krav)") og den orange note til højre ("(£krav)") */
+  text?: string; note?: string;
 }) {
   // − / +: originalens trin, ellers den næste mulighed under eller over den nuværende værdi
   const step = (d: 1 | -1) => {
@@ -43,13 +46,14 @@ export function Row({ label, value, show, options, onSet, reset, on = true, onTo
     if (next !== undefined) onSet(next);
   };
   return (
-    <div className={`cx-neg-row ${on ? '' : 'off'}`}>
+    <div className={`cx-neg-row ${on ? '' : 'off'} ${note !== undefined ? 'noted' : ''}`}>
       <button className={`cx-neg-label ${onToggle ? 'toggle' : ''}`} onClick={onToggle} disabled={!onToggle}>{star && <span className="cx-neg-star">* </span>}{label}</button>
       <CxPm disabled={!on || downOff} onClick={() => step(-1)}>−</CxPm>
-      <CxDrop className="cx-green cx-neg-val" caret fixed label={show(value)} btn={{ disabled: !on }}
+      <CxDrop className="cx-green cx-neg-val" caret fixed label={text ?? show(value)} btn={{ disabled: !on }}
         items={options.map((o) => ({ key: String(o), label: show(o), checked: o === value, onClick: () => onSet(o) }))} />
       <CxPm disabled={!on || upOff} onClick={() => step(1)}>+</CxPm>
       <button className="cx-pm" disabled={!on || reset === undefined} onClick={() => reset !== undefined && onSet(reset)}>=</button>
+      {note !== undefined && <span className="cx-neg-star cx-neg-note">{note}</span>}
     </div>
   );
 }
@@ -217,10 +221,16 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
   const [wage, setWage] = useState(demand);
   const [years, setYears] = useState(wantYears);
   const signReq = cmWant ? Math.round(cmWant.signOn / 500) * 500 : rw ? Math.round(rw.signOn / 500) * 500 : signOnDemand(p, demand, !!offer && (!offer.fee || !!offer.preContract));
-  const [cl, setCl] = useState<ContractClauses>(signReq ? { signOn: signReq } : {});
+  // CM 01/02 Bonuses (0x4e30f0, cmBonusTab.ts): tilbuddet starter som kravets bonusser (£ → €)
+  const reqBonus = cmWant?.bonusGbp ?? rw?.bonusGbp;
+  const [cl, setCl] = useState<ContractClauses>(() => ({ ...cmBonusStart(g, club.id, reqBonus), ...(signReq ? { signOn: signReq } : {}) }));
   const [ask, setAsk] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const name = `${p.first} ${p.last}`.trim();
+  // loftet trunc(0x5968d0(spilleren, −1) / 10) i £ – kun med originalens krav
+  const bonusMax = useMemo(() => (roleStep || !reqBonus ? null : cmBonusMaxGbp(g, p, club.id)), [roleStep, reqBonus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kGbp = cmGbp(g, club.id);
+  useEffect(() => { if (bonusMax !== null) setCl((c) => cmBonusClamp(p, c, bonusMax, kGbp)); }, [bonusMax]); // eslint-disable-line react-hooks/exhaustive-deps
   const bill = Object.values(g.players).filter((x) => x.club === club.id).reduce((s, x) => s + (x.contract?.wage ?? 0), 0);
   // CM 01/02 (ægte tilstand, original DB): "Your board will allow wages up to …" = Finance::get_max_wage 0x5968d0 for spilleren (cmBudget.ts) –
   // efter Set Role At Club, så egen spillers nye trupstatus tæller med
@@ -293,7 +303,7 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
         </div>
         <div className="cx-ts-buttons cx-dlg-foot"><button onClick={onClose}>{t('common.back')}</button>
           <button className="primary" onClick={() => { act({ t: 'squadStatus', pid, status: status ?? null, loanListed: !!p.loanListed }); p.jobRole = job;
-            if (renewCm) { const d = humanRenewDemand(p, club), so = Math.round(d.signOn / 500) * 500; setRw(d); setWage(r50(d.wage)); setYears(d.years); setCl(so ? { signOn: so } : {}); }
+            if (renewCm) { const d = humanRenewDemand(p, club), so = Math.round(d.signOn / 500) * 500; setRw(d); setWage(r50(d.wage)); setYears(d.years); setCl({ ...cmBonusStart(g, club.id, d.bonusGbp), ...(so ? { signOn: so } : {}) }); }
             setRoleStep(false); }}>{t('cl.ts.set')}</button></div>
       </div>
     );
@@ -332,9 +342,19 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
             {tab === 'bonuses' && (
               <>
                 <p className="cx-ts-intro">{t('cl.neg.bonusIntro')}</p>
-                {bonus('goalBonus', demand * 0.1)}
-                {bonus('appBonus', demand * 0.05)}
-                {bonus('cleanSheetBonus', demand * 0.05)}
+                {bonusMax !== null ? <>
+                  {cmBonusRows(p, cl, reqBonus, bonusMax, kGbp, wage, demand).map((r) => (
+                    <Row key={r.key} label={t(r.label)} star={r.req !== null} value={r.value} show={bonus8} options={r.options} on={r.on}
+                      text={!r.on && r.req !== null ? `(${bonus8(r.req)})` : undefined} note={r.req !== null ? `(${bonus8(r.req)})` : undefined}
+                      onToggle={() => set(r.key, r.on ? undefined : r.activate)} onSet={(v) => set(r.key, Math.min(v, r.max))} reset={r.reset}
+                      stepper={(d) => cashStepEur(r.value, 8, d)} downOff={r.downOff} upOff={r.upOff} />
+                  ))}
+                  <p className="cx-ts-intro cx-neg-star cx-neg-req">{t('cl.neg.requested')}</p>
+                </> : <>
+                  {bonus('goalBonus', demand * 0.1)}
+                  {bonus('appBonus', demand * 0.05)}
+                  {bonus('cleanSheetBonus', demand * 0.05)}
+                </>}
               </>
             )}
             {tab === 'clauses' && (

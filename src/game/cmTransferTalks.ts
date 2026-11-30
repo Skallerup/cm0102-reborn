@@ -205,7 +205,7 @@ export function cmOfferScreen(g: GameState, p: Player, buyer: number, role?: Squ
 
 const expiryOf = (g: GameState, years: number) => `${year(g.date) + Math.max(1, years)}-06-30`;
 
-/** Menneskets kontrakt i originalens felter: bonusserne i £ (mål, assist – spillets Appearance Bonus, *estimeret* –, clean sheet), Minimum Fee-klausulen */
+/** Menneskets kontrakt i originalens felter: bonusserne i £ (mål, assist – appBonus, fanen Bonuses 0x4e30f0 –, clean sheet), Minimum Fee-klausulen */
 export function offerTerms(g: GameState, wage: number, years: number, cl: ContractClauses = {}, buyer?: number): CmOfferTerms {
   const b = (v?: number) => (v && v > 0 ? Math.round(v * cmGbp(g, buyer)) : -1);
   return {

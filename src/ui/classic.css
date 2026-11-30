@@ -829,13 +829,16 @@
 .cx-neg-label.toggle { cursor: pointer; }
 .cx-neg-row.off .cx-neg-label { color: #a9adb8; }
 .cx-neg-star { color: #ff9a2a; }
+.cx-neg-row.noted { grid-template-columns: minmax(180px, 1fr) 70px minmax(150px, 220px) 60px 60px 110px; width: min(100%, 1010px); }
+.cx-neg-note { font-size: 17px; font-weight: 700; text-align: right; text-shadow: 1px 1px 0 #000; }
+.cx-neg-req { margin-top: auto; color: #ff9a2a !important; }
 .cx-neg-static { color: #fff; font-size: 17px; font-weight: 700; text-align: right; text-shadow: 1px 1px 0 #000; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-neg-val .cx-drop-btn { width: 100%; background: transparent; border-color: transparent; justify-content: flex-end; font-size: 17px; }
 .cx-neg-msg { color: #fff21f !important; }
 .cx-green .cx-drop-pop { background: linear-gradient(180deg, #2d8a2a, #1f6a1e); border-color: #8ee07a #0c3a0c #0c3a0c #8ee07a; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-green .cx-drop-pop button { color: #08200a; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-green .cx-drop-pop button:hover:not(:disabled) { background: #ffd21f; color: #10164e; }
-@media (max-width: 760px) { .cx-neg-row { grid-template-columns: 1fr 40px 1fr 40px 40px; margin-left: 0; } .cx-neg-label { font-size: 14px; } }
+@media (max-width: 760px) { .cx-neg-row, .cx-neg-row.noted { grid-template-columns: 1fr 40px 1fr 40px 40px; margin-left: 0; } .cx-neg-label { font-size: 14px; } }
 .cx-confirm { z-index: 90; }
 .cx-confirm .cx-ts-intro { text-align: center; max-width: 760px; white-space: pre-line; }
 .cx-staff-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 10px; }

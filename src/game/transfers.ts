@@ -1116,10 +1116,10 @@ export function renewalDemand(p: Player, club: Club): number {
 
 /** Kravet, mennesket ser ved en forlængelse: en CM-database i ægte tilstand (cmLogic) → originalens 0x85fc50 for egen klub med hans trupstatus
  *  (Set Role At Club – samme krav, som 0x4ce4e0 sammenligner tilbuddet med, cmTalkDemand); ellers spillets eget (renewalDemand) */
-export function humanRenewDemand(p: Player, club: Club): { wage: number; years: number; signOn: number } {
+export function humanRenewDemand(p: Player, club: Club): { wage: number; years: number; signOn: number; bonusGbp?: [number, number, number] } {
   const g = gs();
   const w = cmLogic(g) ? cmTalkDemand(g, p, club.id, p.squadStatus) : null;
-  if (w) return { wage: w.wage, years: Math.max(1, year(w.expires) - year(g.date)), signOn: w.signOn };
+  if (w) return { wage: w.wage, years: Math.max(1, year(w.expires) - year(g.date)), signOn: w.signOn, bonusGbp: w.bonusGbp };
   const wage = renewalDemand(p, club);
   return { wage, years: preferredYears(p), signOn: signOnDemand(p, wage, false) };
 }

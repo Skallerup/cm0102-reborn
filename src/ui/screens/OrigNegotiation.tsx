@@ -9,6 +9,7 @@ import { cmLogic } from '../../game/cmPlayerData';
 import { cmBoardWageAllow } from '../../game/cmBudget';
 import { cmGbp } from '../../game/cmMoney';
 import { cashRound, cashStepEur, cashUnits, moneyCm, moneyFull, moneyWage, t } from '../../i18n';
+import { cmBonusClamp, cmBonusMaxGbp, cmBonusRows, cmBonusStart } from '../../game/cmBonusTab';
 import { SQUAD_STATUSES, statusAllowed, type SquadStatus } from '../../game/squadStatus';
 import { ageOn, year } from '../../game/dates';
 import { authentic } from '../../game/rules';
@@ -22,9 +23,11 @@ const fee8 = (v: number) => moneyCm(v, 6, 8);
 const bonus8 = (v: number) => moneyCm(v, 0xa, 8);
 
 /** etiket · − · værdi ▾ · + · = ; en slået-fra række er grå, og et klik på etiketten slår den til */
-export function Row({ label, value, show, options, onSet, reset, on = true, onToggle, stepper, upOff, downOff }: {
+export function Row({ label, value, show, options, onSet, reset, on = true, onToggle, stepper, upOff, downOff, star, text, note }: {
   label: string; value: number; show: (v: number) => string; options: number[]; onSet: (v: number) => void; reset?: number;
   on?: boolean; onToggle?: () => void; stepper?: (d: 1 | -1) => number; upOff?: boolean; downOff?: boolean;
+  /** Bonuses (0x4e30f0): "*" foran et krav, den inaktive værdis tekst ("(£krav)") og den orange note til højre */
+  star?: boolean; text?: string; note?: string;
 }) {
   const step = (d: 1 | -1) => {
     if (stepper) { onSet(stepper(d)); return; }
@@ -33,13 +36,14 @@ export function Row({ label, value, show, options, onSet, reset, on = true, onTo
   };
   return (
     <div className="row" style={{ gap: 8, alignItems: 'center', opacity: on ? 1 : 0.55 }}>
-      <button className="small" style={{ minWidth: 170, textAlign: 'left' }} onClick={onToggle} disabled={!onToggle}>{label}</button>
+      <button className="small" style={{ minWidth: 170, textAlign: 'left' }} onClick={onToggle} disabled={!onToggle}>{star && <span style={{ color: '#ff9a2a' }}>* </span>}{label}</button>
       <button className="small" disabled={!on || downOff} onClick={() => step(-1)} aria-label="-">−</button>
       <select disabled={!on} value={value} onChange={(e) => onSet(Number(e.target.value))} style={{ minWidth: 120 }}>
-        {(options.includes(value) ? options : [...options, value].sort((a, b) => a - b)).map((o) => <option key={o} value={o}>{show(o)}</option>)}
+        {(options.includes(value) ? options : [...options, value].sort((a, b) => a - b)).map((o) => <option key={o} value={o}>{o === value && text !== undefined ? text : show(o)}</option>)}
       </select>
       <button className="small" disabled={!on || upOff} onClick={() => step(1)} aria-label="+">+</button>
       <button className="small" disabled={!on || reset === undefined} onClick={() => reset !== undefined && onSet(reset)}>=</button>
+      {note !== undefined && <span style={{ color: '#ff9a2a', fontWeight: 700 }}>{note}</span>}
     </div>
   );
 }
@@ -98,10 +102,16 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
   const [wage, setWage] = useState(demand);
   const [years, setYears] = useState(wantYears);
   const signReq = cmWant ? Math.round(cmWant.signOn / 500) * 500 : rw ? Math.round(rw.signOn / 500) * 500 : signOnDemand(p, demand, !!offer && (!offer.fee || !!offer.preContract));
-  const [cl, setCl] = useState<ContractClauses>(signReq ? { signOn: signReq } : {});
+  // CM 01/02 Bonuses (0x4e30f0, cmBonusTab.ts): tilbuddet starter som kravets bonusser (£ → €)
+  const reqBonus = cmWant?.bonusGbp ?? rw?.bonusGbp;
+  const [cl, setCl] = useState<ContractClauses>(() => ({ ...cmBonusStart(g, club.id, reqBonus), ...(signReq ? { signOn: signReq } : {}) }));
   const [ask, setAsk] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const name = `${p.first} ${p.last}`.trim();
+  // loftet trunc(0x5968d0(spilleren, −1) / 10) i £ – kun med originalens krav
+  const bonusMax = useMemo(() => (roleStep || !reqBonus ? null : cmBonusMaxGbp(g, p, club.id)), [roleStep, reqBonus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kGbp = cmGbp(g, club.id);
+  useEffect(() => { if (bonusMax !== null) setCl((c) => cmBonusClamp(p, c, bonusMax, kGbp)); }, [bonusMax]); // eslint-disable-line react-hooks/exhaustive-deps
   const bill = Object.values(g.players).filter((x) => x.club === club.id).reduce((s, x) => s + (x.contract?.wage ?? 0), 0);
   const cmAllow = useMemo(() => (roleStep ? null : cmBoardWageAllow(g, p, club.id, offer?.cmRole)), [roleStep]); // eslint-disable-line react-hooks/exhaustive-deps
   const allow = cmAllow ?? Math.max(0, club.wageBudget - bill + (offer ? 0 : p.contract?.wage ?? 0));
@@ -131,7 +141,7 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
         if (offer) { const r = status ?? exp; if (r) act({ t: 'cmOfferRole', pid, role: r }); }
         else {
           act({ t: 'squadStatus', pid, status: status ?? null, loanListed: !!p.loanListed }); p.jobRole = job;
-          if (renewCm) { const d = humanRenewDemand(p, club), so = Math.round(d.signOn / 500) * 500; setRw(d); setWage(r50(d.wage)); setYears(d.years); setCl(so ? { signOn: so } : {}); }
+          if (renewCm) { const d = humanRenewDemand(p, club), so = Math.round(d.signOn / 500) * 500; setRw(d); setWage(r50(d.wage)); setYears(d.years); setCl({ ...cmBonusStart(g, club.id, d.bonusGbp), ...(so ? { signOn: so } : {}) }); }
         }
         setRoleStep(false);
       }} />;
@@ -187,9 +197,19 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
           {tab === 'bonuses' && (
             <>
               <p className="muted">{t('cl.neg.bonusIntro')}</p>
-              {bonus('goalBonus', demand * 0.1)}
-              {bonus('appBonus', demand * 0.05)}
-              {bonus('cleanSheetBonus', demand * 0.05)}
+              {bonusMax !== null ? <>
+                {cmBonusRows(p, cl, reqBonus, bonusMax, kGbp, wage, demand).map((r) => (
+                  <Row key={r.key} label={t(r.label)} star={r.req !== null} value={r.value} show={bonus8} options={r.options} on={r.on}
+                    text={!r.on && r.req !== null ? `(${bonus8(r.req)})` : undefined} note={r.req !== null ? `(${bonus8(r.req)})` : undefined}
+                    onToggle={() => set(r.key, r.on ? undefined : r.activate)} onSet={(v) => set(r.key, Math.min(v, r.max))} reset={r.reset}
+                    stepper={(d) => cashStepEur(r.value, 8, d)} downOff={r.downOff} upOff={r.upOff} />
+                ))}
+                <p className="muted" style={{ color: '#ff9a2a' }}>{t('cl.neg.requested')}</p>
+              </> : <>
+                {bonus('goalBonus', demand * 0.1)}
+                {bonus('appBonus', demand * 0.05)}
+                {bonus('cleanSheetBonus', demand * 0.05)}
+              </>}
             </>
           )}
           {tab === 'clauses' && (

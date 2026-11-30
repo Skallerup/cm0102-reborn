@@ -5690,7 +5690,7 @@ export const nb: Record<string, string> = {
   "cl.neg.expires": "Kontrakten utløper",
   "cl.neg.type": "Kontraktstype",
   "cl.neg.fullTime": "Heltid",
-  "cl.neg.bonusIntro": "Tilby spilleren følgende bonuser:",
+  "cl.neg.bonusIntro": "Tilby spilleren følgende bonuser:", "cl.neg.requested": "* Ønsket av spilleren",
   "cl.neg.goalBonus": "Målbonus", "cl.neg.assistBonus": "Assistbonus",
 
   "cl.neg.cleanSheetBonus": "Bonus for holdt nullen",

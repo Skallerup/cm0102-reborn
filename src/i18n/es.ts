@@ -2941,7 +2941,7 @@ Object.assign(es, {
   "cl.neg.expires": "Fin de contrato",
   "cl.neg.type": "Tipo de contrato",
   "cl.neg.fullTime": "Tiempo completo",
-  "cl.neg.bonusIntro": "Ofrecer al jugador las siguientes primas:",
+  "cl.neg.bonusIntro": "Ofrecer al jugador las siguientes primas:", "cl.neg.requested": "* Solicitado por el jugador",
   "cl.neg.goalBonus": "Prima por gol", "cl.neg.assistBonus": "Prima por asistencia",
   "cl.neg.cleanSheetBonus": "Prima por portería a cero",
   "cl.neg.clauseIntro": "Ofrecer al jugador las siguientes cláusulas:",

@@ -153,7 +153,7 @@ export function cmAdjustMaxWage(g: GameState, clubId: number, pct: number): void
 }
 
 /** som cmBoardWageAllow, i £ (skærmparameterens heltal) */
-export function cmBoardWageAllowGbp(g: GameState, p: Player, clubId: number, role?: import('./squadStatus').SquadStatus): number | null {
+export function cmBoardWageAllowGbp(g: GameState, p: Player, clubId: number, role?: import('./squadStatus').SquadStatus, statusArg?: number): number | null {
   if (!cmLogic(g) || !g.clubs[clubId]) return null;
   const M = buildWantMem(g, p.club && p.club !== clubId ? [clubId, p.club] : [clubId]);
   const fin = M.W.finOf(clubId);
@@ -162,7 +162,7 @@ export function cmBoardWageAllowGbp(g: GameState, p: Player, clubId: number, rol
   if (!st) st = M.W.addGenerated(p, 0);
   ensureImpls();
   // et tilbud efter Set Role At Club: originalens forhandling har den valgte rolle i kontraktposten (+0x4f), som 0x5968d0 læser for menneskets klub
-  const status = p.club === clubId ? (role ? roleCode(role) : -1) : cmTalkStatus(g, p, clubId, role);
+  const status = statusArg ?? (p.club === clubId ? (role ? roleCode(role) : -1) : cmTalkStatus(g, p, clubId, role));
   const w = getMaxWage_5968d0(M.c, fin, st, status);
   return Math.max(0, w);
 }
