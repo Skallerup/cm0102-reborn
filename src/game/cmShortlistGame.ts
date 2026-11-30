@@ -1920,12 +1920,26 @@ function writeValues(S: SlMem): void {
           continue;
         }
       }
-      v = valueAt(S, st, club, k, human);
+      // 0x4c7ec5: menneskets spiller med egen udbudspris (Set Staff Transfer Status, +0x4e & 4 ryddet – Player.cmAsk) regnes ikke om: +0x52 = prisen
+      v = human && askKept(p) ? askValue(g, p) : valueAt(S, st, club, k, human);
     }
     m.w32(st + 0x52, v);
     vals.set(p.id, v);
   }
   VALUES.set(S.g, { date: S.g.date, v: vals, skipped, lazy, dp: dp && !all ? dp : undefined });
+}
+/** menneskets spiller med egen udbudspris: kontraktens +0x4e & 4 er ryddet (0x8f80b0), så CONTRACT_MANAGER 0x4c7ec5 regner ikke +0x52 om – den
+ *  er prisen fra 0x8ce0e0 (Player.cmAsk, som cmValuesApply) */
+export const askKept = (p: Player): boolean => !!p.cmAsk && p.cmAsk.club === p.club && isHumanClub(p.club);
+/** +0x52 (£) for en spiller med egen udbudspris */
+export const askValue = (g: GameState, p: Player): number => Math.round(p.value * cmGbp(g, payClub(p)));
+/** +0x52 for de små hukommelser: dagens 0x4d0c60(staff, klub, 0, −1, menneske) – eller menneskets udbudspris (askKept) */
+export function value52(g: GameState, c: CmCtx, p: Player, st: number): number {
+  const m = c.m, k = getContract(m, st), cl = k ? clubAt(m, m.s32(k + 4)) : 0;
+  if (!k || !cl) return 0;
+  const human = humanClub_600a50(c, cl);
+  if (human && askKept(p)) return askValue(g, p);
+  return playerValue_4d0c60(c, st, cl, 0, -1, human ? 1 : 0) | 0;
 }
 /** 0x4d0c60(staff, klub, 0, −1, menneske) klemt af en aktiv frikøbsklausul (CONTRACT_MANAGER 0x4c7ec5) */
 function valueAt(S: SlMem, st: number, club: number, k: number, human: boolean): number {
@@ -2482,8 +2496,7 @@ export function cmAskingPrice(g: GameState, p: Player, buyer?: number, why?: { r
   const S: SlMem = hold.S = { M, m, c: M.c, g, slm: m.u32(m.u32(0xde1f54) + 0x856), memOf, byMem, clubAdr: (cid) => M.W.clubOf(cid), events: [], slotted: new Set() };
   for (const cid of buyer && buyer !== home ? [home, buyer] : [home]) if (g.cmPlan?.[cid]) writeSlots(S, cid, entryOf(g, cid), true);
   {
-    const k = getContract(m, st), cl = k ? clubAt(m, m.s32(k + 4)) : 0;
-    m.w32(st + 0x52, k && cl ? playerValue_4d0c60(M.c, st, cl, 0, -1, humanClub_600a50(M.c, cl) ? 1 : 0) | 0 : 0);
+    m.w32(st + 0x52, value52(g, M.c, p, st));
   }
   // CONTRACT_MANAGER (this = [0xae1050]) ::calc_asking_price(sælger, køber, staff, 0, 1, 1) – som 0x840bfb/0x8402fe kalder den. Med `why`:
   // som ai_respond_to_bid 0x8c8291 kalder den – med grunden (&[esp+0x14], sat til 0 ved 0x8c817e) som ud-parameter: 0x4d1600 sætter bittene
@@ -2543,8 +2556,7 @@ function rumourCore(g: GameState, p: Player, buyer: number, rand: (n: number) =>
   try {
     for (const cid of clubs) if (g.cmPlan?.[cid]) writeSlots(S, cid, entryOf(g, cid), true);
     {
-      const k = getContract(m, st), cl = k ? clubAt(m, m.s32(k + 4)) : 0;
-      m.w32(st + 0x52, k && cl ? playerValue_4d0c60(M.c, st, cl, 0, -1, humanClub_600a50(M.c, cl) ? 1 : 0) | 0 : 0);
+      m.w32(st + 0x52, value52(g, M.c, p, st));
     }
     // 0x8f4a0d–0x8f4a78: omdømmet
     const rep = m.s16(m.u32(st + 0x61) + 0xb);
@@ -2605,8 +2617,7 @@ export function cmExchangeCheck(g: GameState, giver: number, receiver: number, c
     const st = M.W.staffOf(p);
     if (!st) continue;
     {
-      const k = getContract(m, st), cl = k ? clubAt(m, m.s32(k + 4)) : 0;
-      m.w32(st + 0x52, k && cl ? playerValue_4d0c60(M.c, st, cl, 0, -1, humanClub_600a50(M.c, cl) ? 1 : 0) | 0 : 0);
+      m.w32(st + 0x52, value52(g, M.c, p, st));
     }
     if (!human && !slCall(M.c, 0x843800, S.slm, st, club, 0, 0)) { refused++; continue; }
     const cap = Math.trunc(getMaxWage_5968d0(M.c, fin, st, 2) * 1.5);

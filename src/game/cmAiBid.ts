@@ -6,7 +6,7 @@
 import type { GameState, Player } from './types';
 import { onGameSwitch } from './state';
 import { getContract, clubAt } from './cmMem';
-import { buildSlMem, type SlMem } from './cmShortlistGame';
+import { buildSlMem, askKept, askValue, type SlMem } from './cmShortlistGame';
 import { cmRand } from './cmPlayerData';
 import { slCall } from './cmShortlist';
 import { humanClub_600a50 } from './cmWageGame';
@@ -79,8 +79,10 @@ export function cmBuildBid(g: GameState, p: Player, buyer: number, maxGbp: numbe
   M.setRand(cmRand(g.seed ?? 0, buyer, p.id, dayNum(g.date), 0x8e5d60));
   {
     const k = getContract(m, st), cl = k ? clubAt(m, m.s32(k + 4)) : 0;
-    let v = k && cl ? slCall(M.c, 0x4d0c60, 0, st, cl, 0, -1, humanClub_600a50(M.c, cl) ? 1 : 0) | 0 : 0;
-    if (k && hasActiveReleaseClause_867b50(m, k) && v > m.s32(k + 0x21)) v = m.s32(k + 0x21);
+    // menneskets spiller med egen udbudspris (+0x4e & 4 ryddet): 0x4c7ec5 regner ikke +0x52 om – den er prisen (askKept)
+    const kept = k && cl && humanClub_600a50(M.c, cl) && askKept(p);
+    let v = kept ? askValue(g, p) : k && cl ? slCall(M.c, 0x4d0c60, 0, st, cl, 0, -1, humanClub_600a50(M.c, cl) ? 1 : 0) | 0 : 0;
+    if (!kept && k && hasActiveReleaseClause_867b50(m, k) && v > m.s32(k + 0x21)) v = m.s32(k + 0x21);
     m.w32(st + 0x52, v);
   }
   // pladsen (0x25 bytes): rolle 0xb (spiller), +7 = værdisætningen, +0xf = målet, +0x13/+0x17 = −1 (ingen indehaver, intet bud)
