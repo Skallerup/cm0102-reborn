@@ -1,6 +1,7 @@
 // K7: trupplanens spillerpladser pr. indehaver (navn) – oraklets dagsbillede mod spillet på samme dato: maske, gruppe (+0x24), +3, +0xb og den
 // afledte værdi v (0x6e6340) af indehaveren, regnet baglæns af halen 0x83e9bd (gruppe 4: +0xb = 0,8·(g − v), 5: 0,5·(g − v), 2/3: omd·r + k·(g − v)).
 //   WORLD=<world-dbs2.json> DATE=2001-07-14 CLUBS=Charlton Athletic,Aston Villa npx tsx scripts/k7-slotholders.ts
+//   TGT=1 [ARS=1|TOPV=1] [SEED=n]: kun målene (+0xf ≠ indehaveren) – ARS: mål på menneskets spillere, TOPV: de 12 dyreste mål (+0x52) på begge sider
 import { readFileSync } from 'node:fs';
 import { DEFAULT_DAYSNAP, loadDaySnap, readDaySnapIndex } from './oracle-days';
 import type { SparseMem } from '../src/game/cmMem';
@@ -48,7 +49,7 @@ for (let cix = 0; cix < nc; cix++) {
 }
 const w = JSON.parse(readFileSync(process.env.WORLD!, 'utf8')) as WorldData;
 const eng = w.nations.findIndex((x) => x.name === 'England');
-createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: Number(process.env.SEED ?? 1), mode: 'authentic' });
 let gg = gs();
 while (gg.date.slice(0, 10) < DATE) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); gg = gs(); }
 const grpU = (cid: number) => { const c = gg.clubs[cid]; if (!c) return '-'; if (c.nation !== eng) return 'X'; return TIER[gg.comps[c.league]?.name ?? gg.leagues[c.league]?.name ?? ''] ?? 'NL'; };
@@ -64,6 +65,18 @@ for (const c of Object.values(gg.clubs)) {
   });
 }
 const fmt = (r?: Row) => (r ? `#${String(r.i).padStart(2)} m${r.mask.toString(16).padEnd(3)} g${r.g} ${r.tgt ? 'T' : r.f >= 0 ? '=' : ' '} bb ${String(r.bb).padStart(6)} v ${Number.isNaN(r.v) ? '     -' : String(Math.round(r.v)).padStart(6)}` : '-');
+if (process.env.TGT) {
+  const ars = new Set(Object.values(gg.players).filter((p) => p && p.club === gg.userClub).map((p) => `${p.first} ${p.last}`.trim()));
+  if (process.env.TOPV) {
+    const ov = O.filter((x) => x.tgt).map((r) => [m.s32(St + 0x6e * r.f + 0x52), r.club + ':' + pname(r.f)] as [number, string]).sort((a, b) => b[0] - a[0]).slice(0, 12);
+    const uv = U.filter((x) => x.tgt).map((r) => [Math.round((gg.players[r.f]?.value ?? 0) / 1.15), r.club + ':' + gg.players[r.f]?.last + ' ca' + gg.players[r.f]?.ca] as [number, string]).sort((a, b) => b[0] - a[0]).slice(0, 12);
+    console.log('O', ov.map((x) => `${(x[0] / 1e6).toFixed(1)} ${x[1]}`).join(' | ')); console.log('U', uv.map((x) => `${(x[0] / 1e6).toFixed(1)} ${x[1]}`).join(' | ')); process.exit(0); }
+  if (process.env.ARS) { const o = O.filter((x) => x.tgt && ars.has(pname(x.f))), u = U.filter((x) => x.tgt && gg.players[x.f]?.club === gg.userClub);
+    console.log('targets total O', O.filter((x) => x.tgt).length, 'U', U.filter((x) => x.tgt).length, '| på Arsenal-spillere O', o.map((r) => r.club + ':' + pname(r.f)).join(', '), '| U', u.map((r) => r.club + ':' + gg.players[r.f].last).join(', ')); process.exit(0); }
+  for (const r of O.filter((x) => x.tgt)) console.log('O', r.club, '#' + r.i, 'm' + r.mask.toString(16), 'g' + r.g, 'mål', pname(r.f), 'bb', r.bb, 'b3', r.b3);
+  for (const r of U.filter((x) => x.tgt)) { const p = gg.players[r.f]; console.log('V', r.club, '#' + r.i, 'm' + r.mask.toString(16), 'g' + r.g, 'mål', p ? `${p.first} ${p.last}` : r.f, 'bb', r.bb, 'b3', r.b3); }
+  process.exit(0);
+}
 const clubs = [...new Set(O.map((r) => r.club))].sort();
 const dv: number[] = [];
 for (const cl of clubs) {
