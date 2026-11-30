@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): setNationalManager: afgang nulstiller kun landsholdet +0x24, jobkoden +0x28 = 5 bliver; fingeraftryk uændret
 - 2026-11-30 – Skudt live (v0.42.0): cmBonusTab.ts: 0x867aa0 bonusser pr. position, loft = maks. løn/10 (0x5968d0), 5 rulletrin, −/+/= som originalen, krav med * og (£x); NegotiationClassic/OrigNegotiation; ejerens billede 12; test cmBonusTab
 - 2026-11-30 – Skudt live (v0.42.0): finance.ts payWage: fyldspillere (0x90e0a0, kun +0x4e, ingen kontrakt) løn 0 i lønsum/lønbudget/bestyrelse/Finance-stats; FCK spillerlønsum 47.077 → 21.877; fingeraftryk uændret 18a7f2e461e67c0a; test fillerWage
 - 2026-11-30 – Skudt live (v0.42.0): readVer(): uden gemt valg 3.9.68 (Normal → 3.9.60); ClassicStart/Start skriver ikke standarden som eget valg; landing/SEO-tekster; ejerens beslutning 30/11
