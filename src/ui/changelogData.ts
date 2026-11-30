@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Kampvisning: et mål, der annulleres for offside, vises nu først som et gældende mål (GOAL!, stillingen går op), og først når linjemandens kendelse kommer, trækkes det tilbage – som i originalen.", en: "Match view: a goal that is ruled out for offside now first shows as a valid goal (GOAL!, the score goes up) and is only taken back when the linesman's flag decision arrives – as in the original." },
       { da: "Kontrol: spilstarten i browseren giver præcis samme spil som vores målinger.", en: "Check: starting a new game in the browser gives exactly the same game as our measurements." },
       { da: "Nyt spil bruger mindre hukommelse under oprettelsen, så det ikke går ned på computere med 4 GB.", en: "New games use less memory while being created, so setup no longer crashes on computers with 4 GB." },
       { da: "Continue Game bruger mindre hukommelse, så det ikke fejler på computere med lidt RAM.", en: "Continue Game uses less memory, so it no longer fails on computers with little RAM." },
