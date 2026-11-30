@@ -2,6 +2,9 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): finance.ts payWage: fyldspillere (0x90e0a0, kun +0x4e, ingen kontrakt) løn 0 i lønsum/lønbudget/bestyrelse/Finance-stats; FCK spillerlønsum 47.077 → 21.877; fingeraftryk uændret 18a7f2e461e67c0a; test fillerWage
+- 2026-11-30 – Skudt live (v0.42.0): readVer(): uden gemt valg 3.9.68 (Normal → 3.9.60); ClassicStart/Start skriver ikke standarden som eget valg; landing/SEO-tekster; ejerens beslutning 30/11
+- 2026-11-30 – Skudt live (v0.42.0): Offer Contract 0x4e4820 lægger transferbud også for stab: accept 0x8c2180 → 0x8c2f50 → Confirm Transfer Offer 0x8f2ec0 → skifte 0x8c34e0 ved dagsskift; Respond spærrer Continue; Withdraw indtil Yes; ejerens billede 9; test staffOfferAnswer
 - 2026-11-30 – Skudt live (v0.42.0): Inbox.tsx/OrigInbox.tsx: cmTalksSent på cmTalks/cmRejects/bidAccepted, stab via g.cmStaffOffers; ejerens billede 6
 - 2026-11-30 – Skudt live (v0.42.0): 0x807d08 jobfilter: klubjob, ellers landsholdsjob, ellers databasens jobkode; grupper Manager/Assistant/Coach/Scout/Physio som exe; Based = klubbens land → landsholdets → nationalitet; ejerens Rumbutis-melding; test staffSearchJobFilter
 - 2026-11-30 – Skudt live (v0.42.0): cmContractGame: viljen 0x844780 for alle først, én fælles hukommelse i stedet for buildWantMem pr. person; Interested-prøven sidst i TransfersClassic; FCK 1.7.01 857–2021 → 212 ms, samme 1.356 personer; test staffSearchInterested
