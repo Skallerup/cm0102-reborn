@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Kortliste: en spiller, du har købt (eller lejet/fået på fri transfer), fjernes nu automatisk fra din kortliste.", en: "Short List: a player you have signed (or loaned/signed as a free agent) is now removed from your short list automatically." },
       { da: "Klubløse spillere og stab vises nu i deres nationalitets farver (titelboks og Action-knap).", en: "Free-agent players and staff now use their nationality's colours (title box and Action button)." },
       { da: "Spejderopgaver: en spejders liste er tom, når opgaven gives, og spillerne kommer på listen efterhånden som spejderen rapporterer om dem – som i originalen.", en: "Scout assignments: a scout's list is empty when the assignment is given, and players are added as the scout reports on them – as in the original." },
       { da: "Landstrænere, der mister jobbet, bliver ikke længere ansat som spejder eller træner i små klubber (fx Richard Møller Nielsen i Silkeborg) – som i originalen.", en: "National team managers who lose their job are no longer hired as scouts or coaches by small clubs (e.g. Richard Møller Nielsen at Silkeborg) – as in the original." },

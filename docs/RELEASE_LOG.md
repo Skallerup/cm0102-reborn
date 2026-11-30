@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): setClub (state.ts): fjern fra menneskets kortliste ved skifte til hans klub; upgradeLoaded rydder købte; ejerens ønske; test shortlistBought
 - 2026-11-30 – Skudt live (v0.42.0): titleColors(clubId, nation) for klubløse; nationens tekstfarve +0x90; world-filer genbygget (kun nation-farver)
 - 2026-11-30 – Skudt live (v0.42.0): cmAsgShown: kun rapporterede rækker (0x7af160); e2e-trin kører frem til første rapport; ejerens billede 8
 - 2026-11-30 – Skudt live (v0.42.0): setNationalManager: afgang nulstiller kun landsholdet +0x24, jobkoden +0x28 = 5 bliver; fingeraftryk uændret
