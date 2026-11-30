@@ -8,11 +8,12 @@ import { gs, hasGame, inSetup, setGame, indexSnapshot, restoreIndexes, packCarry
 import { serialRuns } from './serialRuns';
 import { dropWorkerSave, offerWorkerSave } from '../game/workerSave';
 import { lowMemMobile } from './dbSize';
-import type { GzBytes } from '../game/snapshot';
+import { serializeBytes, deserializeState, type GzBytes } from '../game/snapshot';
 import { cmShortlistOn } from '../game/cmShortlistGame';
 import { getLang } from '../i18n';
 import { rng } from '../game/rng';
 import type { DayIn, DayOut, RunOpts } from './dayWorker';
+import type { GameState } from '../game/types';
 import type { DayPhase } from '../game/dayProgress';
 import { reportError } from '../online/errors';
 
@@ -121,6 +122,15 @@ async function runDaysNow(opts: Opts): Promise<DayResult> {
   }
 }
 
+/** (30/11, "DataCloneError … out of memory" – Edge/Windows, Continue Game 2001) spillet (Maximum ≈ 60 MB JSON, millioner af små objekter) som
+ *  struktureret kopi kan løbe tør for hukommelse. Bytes-tilstand: spillet sendes begge veje som gemt-spil-bytes (gzip-JSON, samme som et gem;
+ *  ingen kopi af objekttræet). Tændes af navigator.deviceMemory ≤ 4 og, fra første DataCloneError (begge retninger), resten af sessionen. */
+let bytesMode = ((): boolean => {
+  const dm = typeof navigator !== 'undefined' ? (navigator as { deviceMemory?: number }).deviceMemory : undefined;
+  return dm !== undefined && dm <= 4;
+})();
+const isCloneError = (e: unknown) => e instanceof Error && e.name === 'DataCloneError';
+
 function inWorker(opts: Opts): Promise<DayResult> {
   if (!worker) {
     worker = new Worker(new URL('./dayWorker.ts', import.meta.url), { type: 'module' });
@@ -155,24 +165,43 @@ function inWorker(opts: Opts): Promise<DayResult> {
         reject(err);
         return;
       }
-      const t1 = performance.now();
-      setGame(m.game);
-      restoreIndexes(m.idx);
-      if (bytes) offerWorkerSave(gs(), bytes);
-      STATS.recvMs = Math.round(performance.now() - t1);
-      STATS.runMs = Math.round(performance.now() - t0);
-      STATS.days = Math.max(0, Math.round((Date.parse(gs().date) - Date.parse(start)) / 86400000));
-      (globalThis as { __cmDayRun?: typeof STATS & { save?: typeof SAVE_STATS } }).__cmDayRun = { ...STATS, save: SAVE_STATS };
-      resolve(m.result);
+      void (async () => {
+        const t1 = performance.now();
+        let g: GameState;
+        try { g = m.gz ? await deserializeState(new Blob(m.gz)) : m.game!; }
+        catch (e) { pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); reject(e); return; }
+        if (m.gz) bytesMode = true;
+        setGame(g);
+        restoreIndexes(m.idx);
+        if (bytes) offerWorkerSave(gs(), bytes);
+        STATS.recvMs = Math.round(performance.now() - t1);
+        STATS.runMs = Math.round(performance.now() - t0);
+        STATS.days = Math.max(0, Math.round((Date.parse(gs().date) - Date.parse(start)) / 86400000));
+        (globalThis as { __cmDayRun?: typeof STATS & { save?: typeof SAVE_STATS } }).__cmDayRun = { ...STATS, save: SAVE_STATS };
+        resolve(m.result);
+      })();
     };
+    // spillet kom ikke frem i arbejderen (messageerror) – hovedtrådens spil er urørt; kør forfra dér
+    w.onmessageerror = () => { done(); pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); bytesMode = true; reject(new Error('dayWorker messageerror')); };
     w.onerror = (e) => { done(); void classifyWorkerError(e).then(reject); };
     const t1 = performance.now();
-    // tilfældighedernes tilstand med (hovedtrådens notify gør det samme)
-    gs().rng = rng.state;
-    // modulernes tilstand (carry.ts) med – arbejderen fortsætter præcis som hovedtråden (og sender sin tilbage)
-    packCarry(gs());
-    const msg: DayIn = { type: 'run', seq: mySeq, save, game: gs(), idx: indexSnapshot(), opts: rest as RunOpts, env: { engine, lang: getLang() } };
-    try { w.postMessage(msg); } finally { delete gs().cmCarry; }
-    STATS.sendMs = Math.round(performance.now() - t1);
+    void (async () => {
+      // tilfældighedernes tilstand med (hovedtrådens notify gør det samme)
+      gs().rng = rng.state;
+      const base = { type: 'run', seq: mySeq, save, idx: indexSnapshot(), opts: rest as RunOpts, env: { engine, lang: getLang() }, bytes: bytesMode } as const;
+      try {
+        if (!bytesMode) {
+          // modulernes tilstand (carry.ts) med – arbejderen fortsætter præcis som hovedtråden (og sender sin tilbage)
+          packCarry(gs());
+          try { w.postMessage({ ...base, game: gs() } satisfies DayIn); }
+          catch (e) { if (!isCloneError(e)) throw e; bytesMode = true; } finally { delete gs().cmCarry; }
+        }
+        if (bytesMode) {
+          const gz = await serializeBytes(gs(), true);
+          w.postMessage({ ...base, bytes: true, gz } satisfies DayIn, [...new Set(gz.map((b) => b.buffer))]);
+        }
+        STATS.sendMs = Math.round(performance.now() - t1);
+      } catch (e) { done(); pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); reject(e); }
+    })();
   });
 }

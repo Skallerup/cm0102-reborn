@@ -11,16 +11,16 @@ import { ENGINE_DEV } from '../game/sim';
 import { SL_PROGRESS } from '../game/cmShortlistGame';
 import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
 import { ensureLang, setLang } from '../i18n';
-import { serializeBytes, SaveAbortedError, type GzBytes } from '../game/snapshot';
+import { serializeBytes, deserializeState, SaveAbortedError, type GzBytes } from '../game/snapshot';
 import type { GameState, Lang } from '../game/types';
 
 export type RunOpts = { untilDate?: string; untilMatch?: boolean; untilNews?: boolean; maxDays?: number; autoPlay?: boolean; watchDays?: boolean };
 export type DayIn =
-  | { type: 'run'; seq: number; save: boolean; game: GameState; idx: IndexSnapshot; opts: RunOpts; env: { engine: string | null; lang: Lang } }
+  | { type: 'run'; seq: number; save: boolean; game?: GameState; gz?: GzBytes; bytes?: boolean; idx: IndexSnapshot; opts: RunOpts; env: { engine: string | null; lang: Lang } }
   | { type: 'stop' };
 export type DayOut =
   | { type: 'progress'; date: string; frac: number; phase?: DayPhase; i?: number; n?: number }
-  | { type: 'done'; result: { match?: number; stop?: string }; game: GameState; idx: IndexSnapshot }
+  | { type: 'done'; result: { match?: number; stop?: string }; game?: GameState; gz?: GzBytes; idx: IndexSnapshot }
   | { type: 'error'; message: string; date?: string }
   /** gemmets bytes for kørsel `seq` (null = afbrudt af en ny kørsel eller fejlet – hovedtråden gemmer så selv) */
   | { type: 'save'; seq: number; parts: GzBytes | null; ms: number; error?: string };
@@ -33,13 +33,14 @@ const post = (m: DayOut, transfer?: Transferable[]) => (self as unknown as Worke
  *  gzip; bytes OVERFØRES (ingen kopi). En ny kørsel afbryder et igangværende gem (arbejderen skal bruges, og hovedtrådens spil skifter alligevel). */
 let saving: Promise<void> | null = null;
 let saveAbort = false;
-async function saveAfterRun(g: GameState, seq: number): Promise<void> {
+async function saveAfterRun(g: GameState, seq: number, pre?: GzBytes): Promise<void> {
   const t0 = performance.now();
   let parts: GzBytes | null = null, error: string | undefined;
   try {
     // modulernes tilstand pakkes igen af serializeBytes (som hovedtrådens gem) – samme plads i feltrækkefølgen (sidst)
     delete g.cmCarry;
-    parts = await serializeBytes(g, true, () => saveAbort);
+    // (30/11) allerede pakket til hovedtråden (bytes-tilstand): samme spil, samme tekst – ingen ny pakning
+    parts = pre ?? await serializeBytes(g, true, () => saveAbort);
   } catch (err) {
     parts = null;
     if (!(err instanceof SaveAbortedError)) error = err instanceof Error ? err.message : String(err);
@@ -67,7 +68,8 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
     ENGINE_DEV.v = m.env.engine;
     await ensureLang(m.env.lang);
     setLang(m.env.lang);
-    setGame(m.game);
+    // (30/11) spillet kan komme som gemt-spil-bytes (lidt hukommelse / den strukturerede kopi løb tør): udpakkes som et gemt spil (setGame lægger carry tilbage)
+    setGame(m.gz ? await deserializeState(new Blob(m.gz)) : m.game!);
     restoreIndexes(m.idx);
     // brøkdelen af dagen: ønskelisternes klubløkke er dagens tunge del (højst ~10 beskeder pr. sekund)
     let last = 0, lastPhase = '';
@@ -90,10 +92,22 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
     // tilfældighedernes tilstand gemmes i spillet (som hovedtrådens notify)
     notify();
     packCarry(gs());
-    post({ type: 'done', result, game: gs(), idx: indexSnapshot() });
+    // (30/11, "DataCloneError … out of memory", Edge/Windows) den strukturerede kopi af hele spillet kan løbe tør for hukommelse: spillet sendes da
+    // som gemt-spil-bytes (gzip-JSON i bidder, ~10× mindre, kopieres uden at ramme toppen). Samme bytes bruges til autogemmet.
+    let pre: GzBytes | undefined;
+    let sent = false;
+    if (!m.bytes) {
+      try { post({ type: 'done', result, game: gs(), idx: indexSnapshot() }); sent = true; }
+      catch (err) { if (!(err instanceof Error && err.name === 'DataCloneError')) throw err; }
+    }
+    if (!sent) {
+      const g0 = gs();
+      pre = await serializeBytes(g0, true);
+      post({ type: 'done', result, gz: pre, idx: indexSnapshot() });
+    }
     if (m.save && !gs().humans?.length) {
       keep = true;
-      const p: Promise<void> = saveAfterRun(gs(), m.seq).finally(() => { if (saving === p) saving = null; });
+      const p: Promise<void> = saveAfterRun(gs(), m.seq, pre).finally(() => { if (saving === p) saving = null; });
       saving = p;
     }
   } catch (err) {

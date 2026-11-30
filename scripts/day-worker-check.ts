@@ -2,6 +2,7 @@
 // indeksernes rækkefølge. Giver det præcis det samme som at spille videre i hovedtråden? Kør to gange og sammenlign sha1 pr. dag:
 //   npx tsx scripts/day-worker-check.ts            (A: i ét stræk, som hovedtråden)
 //   CLONE=1 npx tsx scripts/day-worker-check.ts    (B: kopi af spillet + indekserne før hver dag, som arbejderen)
+//   CLONE=2 npx tsx scripts/day-worker-check.ts    (C: som B, men spillet som gemt-spil-bytes – dayRunner/dayWorkers bytes-tilstand 30/11)
 // DAYS=n (standard 8), WORLD=fil. Udskriver også kopiens pris (serialize/deserialize = postMessage's to halvdele) og dagenes tid.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -36,13 +37,24 @@ const profFrom = +(process.env.PROF_FROM ?? 0);
 const startProf = async () => { insp!.connect(); await post('Profiler.enable'); await post('Profiler.setSamplingInterval', { interval: 500 }); await post('Profiler.start'); };
 if (insp && !profFrom) await startProf();
 const tAll = performance.now();
-const clone = process.env.CLONE === '1';
-const sha = () => { gs().rng = rng.state; return createHash('sha1').update(JSON.stringify({ ...gs(), id: 0 })).digest('hex').slice(0, 12); };
+const clone = process.env.CLONE === '1' || process.env.CLONE === '2';
+const viaBytes = process.env.CLONE === '2';
+// SORT=1: nøglerækkefølgen ses bort fra (et gemt-spil-roundtrip taber nøgler med værdien undefined, så senere tildelinger får en anden plads i rækkefølgen – uden betydning for spillet)
+const sorted = (_k: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as object).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : v);
+const sha = () => { gs().rng = rng.state; return createHash('sha1').update(JSON.stringify({ ...gs(), id: 0, cmCarry: undefined }, process.env.SORT === '1' ? sorted : undefined)).digest('hex').slice(0, 12); };
 for (let i = 0; i < days; i++) {
   if (insp && profFrom && i === profFrom) await startProf();
   if (clone) {
     notify();
     let t1 = performance.now();
+    if (viaBytes) {
+      const idx = indexSnapshot();
+      const { serializeBytes, deserializeState } = await import('../src/game/snapshot');
+      const gz = await serializeBytes(gs(), true);
+      const g = await deserializeState(new Blob(gz));
+      console.log(`  bytes: ${(gz.reduce((n, b) => n + b.byteLength, 0) / 1e6).toFixed(1)} MB gzip`);
+      setGame(g); restoreIndexes(idx);
+    } else {
     const buf = serialize({ game: gs(), idx: indexSnapshot() });
     const ser = performance.now() - t1; t1 = performance.now();
     const back = deserialize(buf) as { game: never; idx: ReturnType<typeof indexSnapshot> };
@@ -52,6 +64,7 @@ for (let i = 0; i < days; i++) {
     setGame(back.game);
     restoreIndexes(back.idx);
     console.log(`  kopi: serialize ${Math.round(ser)} ms, deserialize ${Math.round(de)} ms, ${(buf.length / 1e6).toFixed(1)} MB`);
+    }
   }
   t = performance.now();
   // som Shell: Continue Game kører runUntil (hele uger på én gang her: én dag ad gangen, autoPlay spiller egne kampe)
