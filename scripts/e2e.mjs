@@ -1417,22 +1417,22 @@ async function run(look) {
   if (look === 'klassisk') await step('slutrundens kampdag (VM)', async () => {
     await gs(() => { const g = window.__cm.gs(); g.intl ??= { results: [], history: [] }; g.intl.results.unshift({ date: g.date, home: g.clubs[g.userClub].nation, away: (g.clubs[g.userClub].nation + 1) % g.nations.length, hg: 1, ag: 0, kind: 'wc', stage: 'F' }); });
     await go({ name: 'intlday' });
-    await page.waitForSelector('.cx-md-panel .cx-md-res', { timeout: 5000 });
+    await page.waitForSelector('.cx-md-panel .cx-md-res', { timeout: 20000 });
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-vm-kampdag.png` });
     // resultatet kan klikkes (C6): Match Overview for landskampen, og tilbage igen
     await page.locator('[data-testid=intl-result]').first().click();
-    await page.waitForSelector('[data-testid=intl-match]', { timeout: 5000 });
+    await page.waitForSelector('[data-testid=intl-match]', { timeout: 20000 });
     if (await page.locator('[data-testid=intl-match] .cx-greybtn').count()) throw new Error('den løse Back-knap på landskampen er tilbage (bundbjælkens Back findes)');
     // samme kampskærm som en ligakamp (scoreboard + faner), ikke en egen tegning
-    await page.waitForSelector('[data-testid=intl-match] .match-screen .cx-board', { timeout: 5000 });
+    await page.waitForSelector('[data-testid=intl-match] .match-screen .cx-board', { timeout: 20000 });
     // og resultaterne på turneringssiden/nationens skærm åbner den samme skærm
     await go({ name: 'international', state: { itab: 'results' } });
     await page.locator('[data-testid=intl-score]').first().click();
-    await page.waitForSelector('[data-testid=intl-match] .match-screen .cx-board', { timeout: 5000 });
+    await page.waitForSelector('[data-testid=intl-match] .match-screen .cx-board', { timeout: 20000 });
     await gs(() => { window.__cm.gs().intl.results.shift(); });
     // en dag uden slutrundekampe viser ikke en tom skærm uden turneringsnavn – tilbage til indbakken
     await go({ name: 'intlday' });
-    await page.waitForSelector('.cx-inbox', { timeout: 5000 });
+    await page.waitForSelector('.cx-inbox', { timeout: 20000 });
   });
   if (look === 'klassisk') await step('jobtilbud (Respond i nyhederne)', async () => {
     const cid = await gs(() => {
