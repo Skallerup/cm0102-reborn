@@ -1171,7 +1171,7 @@ export function needsAttention(n: NewsItem): boolean {
   return !!me && (n.params.to === me || n.params.from === me || n.params.club === me);
 }
 
-export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean; untilNews?: boolean; maxDays?: number; autoPlay?: boolean; onProgress?: (date: string) => void; shouldStop?: () => boolean; watchDays?: boolean }): Promise<DayResult> {
+export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean; untilNews?: boolean; maxDays?: number; autoPlay?: boolean; onProgress?: (date: string) => void; shouldStop?: () => boolean; minOneDay?: boolean; watchDays?: boolean }): Promise<DayResult> {
   const g = gs();
   let steps = 0;
   const firstNews = g.nextId.news;
@@ -1185,7 +1185,7 @@ export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean;
     if (opts.untilNews && g.dayDone && g.news.some((n) => n.id >= firstNews && !n.read && needsAttention(n))) return { stop: 'news' };
     if (opts.maxDays && g.dayDone && daysBetween(startDate, g.date) >= opts.maxDays) return {};
     // (30/11) et klik før første dag er begyndt afbryder først efter den dag (som originalen: dagen i gang færdiggøres) – aldrig 0 dage
-    if (steps > 0 && opts.shouldStop?.()) return {};
+    if ((steps > 0 || !opts.minOneDay) && opts.shouldStop?.()) return {};
     if (opts.untilDate && g.date >= opts.untilDate && g.dayDone && !g.pendingFixture) return {};
     const paused = !g.dayDone && !g.pendingFixture;
     const clubWatch = opts.watchDays && !opts.autoPlay ? (d: string) => watchedDay(d) !== undefined : undefined;

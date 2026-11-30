@@ -470,7 +470,7 @@ export function Shell() {
   };
   const runUser = (opts: Parameters<typeof runUntil>[0]) => {
     userRunRef.current = true; setUserRun(true);
-    return run(opts).finally(() => { userRunRef.current = false; setUserRun(false); });
+    return run({ ...opts, minOneDay: true }).finally(() => { userRunRef.current = false; setUserRun(false); });
   };
   const run = async (opts: Parameters<typeof runUntil>[0]) => {
     stopRef.current = false; pendingClickRef.current = null;

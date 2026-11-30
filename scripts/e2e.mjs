@@ -2080,8 +2080,11 @@ async function run(look) {
     }
     if (!(await page.locator('.cx-running').isVisible().catch(() => false))) throw new Error('kørslen kom ikke i gang: ' + await page.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n/g, ' | ')));
     await page.click('.cx-gopt', { force: true });
-    await page.waitForSelector('.cx-drop-pop', { timeout: 120000 });
+    // kørslen slutter (klikket udføres først bagefter) – derefter åbner det afspillede klik menuen, medmindre dagen selv stoppede på en ny besked/kamp
     await page.waitForSelector('.cx-running', { state: 'detached', timeout: 120000 });
+    const stoppedBySelf = await gs(() => window.__cm.gs().news.some((n) => !n.read) || !!window.__cm.gs().pendingFixture);
+    const pop = await page.waitForSelector('.cx-drop-pop', { timeout: stoppedBySelf ? 3000 : 20000 }).catch(() => null);
+    if (!pop && !stoppedBySelf) throw new Error('klikket blev ikke udført efter afbrydelsen');
     const d1 = await gs(() => window.__cm.gs().date);
     const days = Math.round((Date.parse(d1) - Date.parse(d0)) / 86400000);
     const key1 = await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; });
