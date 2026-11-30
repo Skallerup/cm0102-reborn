@@ -8,8 +8,7 @@
 // RoleData. aiTeam.ts/pickTeam.ts fylder den af vores Player; tests/roleScore.test.ts fylder den af den instrumenterede originals spor.
 //
 // Ikke porteret (bruges ikke af klubkampene): flag 0x4/0x10/0x20/0x1000000 er porteret, men landsholdsblokken 0x2000000 (0x6e4860–0x6e4c19),
-// alders-/skadeblokken 0x4000 (0x6e4c19–0x6e50a9), 0x200000 (0x6e526f), 0x20000 (kontrakt 2,
-// 0x6e5e17), 0x100000 (0x6e6007) og de tidlige returveje med arg9/arg15 (tærskel/menneskets liste – også 0x6e5def's b·0,25) er det ikke – de giver 0 her.
+// alders-/skadeblokken 0x4000 (0x6e4c19–0x6e50a9), 0x200000 (0x6e526f), 0x100000 (0x6e6007) og de tidlige returveje med arg9/arg15 (tærskel/menneskets liste – også 0x6e5def's b·0,25) er det ikke – de giver 0 her.
 // Managerblokken 0x1000 (0x6e52ca–0x6e5ae8) er porteret 12/11 (planScore.ts managerBlock; planlæggerens kald 379.124/379.124 ens).
 
 import { combineScore, naturalPositions, positionFactor, ratingTerm, type PositionRecord, type QualityContext, type SubPlayer } from './subs';
@@ -60,7 +59,7 @@ export interface RoleData {
   leagueAvg: number;
   /** klub +0x53 (klubbens nation) == spillerens klubs +0x53 – 0x6e41a8 */
   sameNation: boolean;
-  /** 0x8c7260(staff) (+4/+6 words) og 0x8c7560(staff, kontraktklub, 1) – kun trupstatus 1–3 (0x10000) */
+  /** 0x8c7260(staff) (+4/+6 words) og 0x8c7560(staff, kontraktklub, 1) – kun trupstatus 1–3 (0x10000/0x20000) */
   history: () => { w4: number; w6: number; ok: boolean } | null;
 }
 
@@ -183,6 +182,29 @@ export function roleScore(i: RoleInput): number {
     } else if (status === 7) b -= 20;
     if (i.match) b = ftol((1 - i.match.ctx.clock * 0.0008333333333333334) * b);
     Q += b;
+  } else if (flags & 0x20000) {                                         // 0x6e5e17: reservesiden (hold +0x19 = 1 – pick_team/genvalget 0x20100)
+    if (C) {
+      const status = (C.b4f >> 4) & 0xf;
+      let b = 0;
+      if (status >= 1 && status <= 3) {                                  // 0x6e5e51: førsteholdet −25, under 70 % af kampene pct/2 − 75
+        b = -25;
+        if (!(flags & 0x800000)) {
+          const h = d.history();
+          if (h && h.ok) {
+            const tot = h.w4 + h.w6;
+            const pct = tot ? s8(tdiv(100 * h.w4, tot)) : 0;
+            if (!tot || pct < 70) b = tdiv(pct, 2) - 75;
+          }
+        }
+      } else if (status === 4 || status === 5 || status === 8) b = 25;  // 0x6e5f0c
+      if (i.match) b = ftol((1 - i.match.ctx.clock * 0.0008333333333333334) * b);   // 0x6e5f24 (0x96d268, 0x967890)
+      Q += b;
+    }
+    if (!(flags & 0x800)) {                                              // 0x6e5f5d: belastningen 0x62c3d0
+      const v = s16(d.load());
+      if (v < -1000) Q -= ftol(v * 0.0125 + 12.5);                       // 0x96a740, 0x96afc8
+      else if (v > 500) Q += ftol(25 - v * 0.05);                        // 0x967888, 0x968890
+    }
   }
   if (i.tail) {
     if (flags & 0x100000) Q -= Math.min(5 * (i.tail.caps & 0xff), 50);
