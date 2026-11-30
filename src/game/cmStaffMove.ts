@@ -65,7 +65,7 @@ import { careerEnd } from './careers';
 import { cmStaffTerms, cmStaffWill, cmStaffContractAnswer } from './cmContractGame';
 import { rebalanceStaffNp } from './cmStaffInit';
 import { transferNewsToMe } from './cmNewsScope';
-import { afterPlanHooks, afterBudgetHooks, staffBidHooks, entryOf, storeEntry, staffTailed } from './cmSquadPlanGame';
+import { afterPlanHooks, afterBudgetHooks, staffBidHooks, entryOf, storeEntry, staffTailed, type StaffBidCtx } from './cmSquadPlanGame';
 import { cmShortlistOn } from './cmShortlistGame';
 import { NAT7F } from './cmWageGame';
 import { addDays, ageOn } from './dates';
@@ -317,9 +317,13 @@ function placeStaffBid(g: GameState, cid: number, club: Club, sl: { role: number
 /** 0x84a020 make_club_bids' gren for stabspladserne (0x84a155–0x84a2e8), på klubbens budtidspunkt (cmShortlistGame.ts makeBids: omdømme > 6250
  *  eller (dag + klub) % 7 = 0): kun med planens tilstand +4 = 1 og tælleren +8 < 100 (0x84a100/0x84a10a); pr. plads et mål (+0xf > −1) uden
  *  budmærke (+0x17 = −1), som ikke er klubbens egen (0x84a1df), og en ledig post af jobbets slags i klubben (0x84a1fc–0x84a288: trænerne
- *  +0x19f ×5, spejderne +0x1b3 ×7, fysioterapeuterne +0x1cf ×3, assistenten +0xd3 – kun personer i originalens hukommelse). Ikke porteret
- *  (ikke fulgt): resten af grenen efter 0x84a2e8 (0x8cca10/0x8c5450 – aftalte skifter –, 0x8ce990 m.fl.) – personen bydes på som før. */
-function staffBids(g: GameState, cid: number): void {
+ *  +0x19f ×5, spejderne +0x1b3 ×7, fysioterapeuterne +0x1cf ×3, assistenten +0xd3 – kun personer i originalens hukommelse). Derefter
+ *  (0x84a2ac–0x84a6bc): 0x8cca10/0x8c5450/0x8c5e40 kræver spillerdata eller et accepteret tilbud (flag 0x40) og er 0 for stab her, 0x8cdc90
+ *  (klubbens eget bud på ham) er budmærket; uden spillerdata springer 0x84a559 til buddets LODTRÆKNING 0x84a697: X = pladsens +0xb
+ *  (+0x24 & 0x20 → max(2X, 20.000)), med gyldig division ×3 (omdømme > 4750 og [esp+0xf] < 25) / ×2 (> 4750 og < 35, eller ≤ 4750 og < 25);
+ *  rand(2·omdømme + 1000) først, så rand(X) – buddet kun når det andet er størst; derefter +0x24 &= ~0x20 (0x84a6d8). Ikke fulgt (ikke porteret
+ *  hele vejen): 0x8ce990 (grundene 0xa–0xe/0x13 – stabens tilbud har tilstand 7) antages at sige ja. */
+function staffBids(g: GameState, cid: number, at: StaffBidCtx): void {
   if (!cmStaffOn(g) || isHumanClub(cid) || !g.cmPlan?.[cid]) return;
   const club = g.clubs[cid];
   const e = entryOf(g, cid);
@@ -330,6 +334,18 @@ function staffBids(g: GameState, cid: number): void {
     const s = g.staff[sl.f];
     if (!s || s.club === cid) continue;
     if (staffCount(g, cid, ROLE_OF[sl.role]) >= SLOTS[sl.role]) continue;
+    // 0x84a35e–0x84a3dd: lodtrækningens grænse X
+    let x = sl.bb ?? 0;
+    if (sl.b24 & 0x20) { x = (x * 2) | 0; if (x <= 20000) x = 20000; }
+    if (at.div) {
+      if (at.rep > 0x128e) { if (at.cnt < 0x19) x = (x * 3) | 0; else if (at.cnt < 0x23) x = (x * 2) | 0; }
+      else if (at.cnt < 0x19) x = (x * 2) | 0;
+    }
+    // 0x84a697–0x84a6bc: rand(2·omdømme + 1000) mod rand(X)
+    const rand = cmRand(g.seed ?? 0, cid, sl.f, dayNum(g.date), 0x84a697);
+    const a = rand(2 * at.rep + 1000);
+    if (rand(x) <= a) continue;
+    sl.b24 &= ~0x20;                                                                // 0x84a6d8
     placeStaffBid(g, cid, club, sl, s);
     changed = true;
   }

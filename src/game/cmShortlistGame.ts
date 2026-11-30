@@ -2416,11 +2416,20 @@ export function makeBids(S: SlMem, cid: number, day: number): void {
   if (TOUCHBIDS) touchClub(S, cid);
   else { const ids = new Set<number>(); for (const r of g.cmPlan?.[cid]?.s ?? []) if (r[3] > -1 && r[3] !== r[4]) { ids.add(r[3]); if (r[4] > -1) ids.add(r[4]); } touchClub(S, cid, ids); }
   writeSlots(S, cid, entryOf(g, cid), true);
+  // [esp+0xf] (0x84a12d–0x84a14b): spillerpladserne med mål og budmærke (0x844540(klub, 0xb) – tilstand +4 = 1, så intet ryddes) + 0x53c590;
+  // +1 pr. spillerbud i løkken (0x84a9ce) – stabspladserne kommer efter spillernes
+  const marked = () => { const at = m.u32(m.u32(S.slm + 0xdc) + 9 * m.u32(club)), r = new Set<number>(); if (!at) return r;
+    for (let i = 0; i < 40; i++) { const sl = (m.u32(at) + 0x25 * i) >>> 0; if (m.u8(sl) === 0xb && m.s32(sl + 0xf) > -1 && m.s32(sl + 0x17) > -1) r.add(i); } return r; };
+  const before = marked();
+  const squadN = shared(() => slCall(S.c, 0x53c590, 0, club, 0, 0)) & 0xff;
   S.M.setRand(cmRand(g.seed ?? 0, cid, dayNum(g.date), 0x84a020));
   shared(() => slCall(S.c, 0x84a020, S.slm, club), S);
+  let added = 0; for (const i of marked()) if (!before.has(i)) added++;
   readSlots(S, cid);
+  const divp = m.u32(club + 0x57), di = divp ? m.s32(divp) : -1;
+  const div = !!divp && di > -1 && di < m.s32(0xae2378) && m.u32(m.u32(0xadadfc) + 4 * di) !== 0;
   // stabspladserne (25–39, efter spillernes i 0x84a020's løkke): målene står ikke i hukommelsen (writeSlots), buddene lægges i spillet (cmStaffMove.ts)
-  for (const h of staffBidHooks) h(g, cid);
+  for (const h of staffBidHooks) h(g, cid, { rep: m.s16(club + 0x80), cnt: (before.size + squadN + added) & 0xff, div });
 }
 
 /** hukommelsen tilbage i spillet (parrene) */
