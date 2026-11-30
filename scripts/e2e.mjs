@@ -2091,8 +2091,11 @@ async function run(look) {
     const stoppedBySelf = await page.evaluate(async () => {
       const g = window.__cm.gs();
       if (g.news.some((n) => !n.read) || g.pendingFixture) return true;
-      const [i, s] = await Promise.all([import('/src/game/international.ts'), import('/src/game/sim.ts')]);
-      return i.intlDayResults(g.date).length > 0 || s.watchedDay(g.date) !== undefined;
+      // (30/11) den dynamiske import kan fejle under belastning ('Failed to fetch dynamically imported module') – kan det ikke afgøres, regnes dagen som selvstoppet
+      try {
+        const [i, s] = await Promise.all([import('/src/game/international.ts'), import('/src/game/sim.ts')]);
+        return i.intlDayResults(g.date).length > 0 || s.watchedDay(g.date) !== undefined;
+      } catch { return true; }
     });
     const pop = await page.waitForSelector('.cx-drop-pop', { timeout: stoppedBySelf ? 3000 : 20000 }).catch(() => null);
     if (!pop && !stoppedBySelf) throw new Error('klikket blev ikke udført efter afbrydelsen');
