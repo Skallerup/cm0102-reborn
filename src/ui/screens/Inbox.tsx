@@ -33,7 +33,7 @@ import { ClassicSub, cxShortDate } from '../classic';
 import { IncomingBidPanel, JobOfferPanel, MediaResponsePanel, TransferRequestPanel } from './TransferStatusClassic';
 import { cmRumourOpen } from '../../game/cmRumours';
 import { requestOpen } from '../../game/cmTransferList';
-import { cmConfirmOpen, cmConfirmScreen, cmSwapOpen, cmSwapView, cmTalksOpen } from '../../game/cmTransferTalks';
+import { cmConfirmOpen, cmConfirmScreen, cmSwapOpen, cmSwapView, cmTalksOpen, cmTalksSent } from '../../game/cmTransferTalks';
 import { cmAppealAsk, cmAppealOpen } from '../../game/cmDiscipline';
 import { newsMustRespond } from './newsRespond';
 import { OrigNewsActions } from './OrigInbox';
@@ -129,15 +129,16 @@ export function Inbox() {
   // bestyrelsens svar på en anmodning (originalens nyhed 0x1786): knappen Ultimatum
   const ultReq = item ? cmUltimatumReq(g, item) : null;
   // afviste kontrakttilbud (CM 01/02: Negotiate)
-  const rejStaff = item && cmStaffOn(g) ? cmRejectStaff(g, item) : null;
+  const rejStaff0 = item && cmStaffOn(g) ? cmRejectStaff(g, item) : null;
+  const rejStaff = rejStaff0 && !(g.cmStaffOffers ?? []).some((x) => x.staff === rejStaff0.id && x.club === g.userClub && x.hold === undefined) ? rejStaff0 : null;   // tilbuddet er afgivet: knappen skjules
   const delayOpen = item && cmStaffOn(g) && cmStaffDelayOpen(g, item);
   // CM 01/02 "Offer contract to X" (0x8f1950: Offer Contract) og "X rejects Y" efter et afvist tilbud (Negotiate) – tilbuddet er stadig åbent
   const talk = item && (item.key === 'transfer.cmTalks' || item.key === 'transfer.cmRejects') && item.link?.kind === 'offer'
     ? g.offers.find((o) => o.id === Number(item.link!.id)) : undefined;
-  const talkOffer = cmTalksOpen(g, talk) ? talk : undefined;
+  const talkOffer = cmTalksOpen(g, talk) && !cmTalksSent(g, talk.player) ? talk : undefined;   // tilbuddet er afgivet: knappen skjules
   // andre databaser i ægte tilstand (2026/27): "X have accepted your offer" → knappen Offer Contract åbner kontraktforhandlingen
   const acceptedBid = item && !cmActive(g) && (item.key === 'transfer.bidAccepted' || item.key === 'transfer.releaseMet') && item.link?.kind === 'offer'
-    ? g.offers.find((o) => o.id === Number(item.link!.id) && o.status === 'negotiating' && o.buyer === g.userClub) : undefined;
+    ? g.offers.find((o) => o.id === Number(item.link!.id) && o.status === 'negotiating' && o.buyer === g.userClub && !cmTalksSent(g, o.player)) : undefined;
   const talkLive = talkOpen !== null ? g.offers.find((o) => o.id === talkOpen) : undefined;
   // CM 01/02 "Offer contract to X" for en bytte-spiller i computerens accepterede bud (0x8d7cd0, flaget 0xa = 1): Offer Contract med ham
   const swapTalk = item?.key === 'transfer.cmSwapTalks' && item.link?.kind === 'offer' ? g.offers.find((o) => o.id === Number(item.link!.id)) : undefined;

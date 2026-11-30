@@ -14,7 +14,7 @@ import { useGame, useNav } from '../core';
 import { cmMarketOn } from '../../game/cmPlayerData';
 import { cmRumourOpen } from '../../game/cmRumours';
 import { requestOpen } from '../../game/cmTransferList';
-import { cmConfirmOpen, cmConfirmScreen, cmSwapOpen, cmSwapView, cmTalksOpen } from '../../game/cmTransferTalks';
+import { cmConfirmOpen, cmConfirmScreen, cmSwapOpen, cmSwapView, cmTalksOpen, cmTalksSent } from '../../game/cmTransferTalks';
 import { cmAppealAsk, cmAppealOpen } from '../../game/cmDiscipline';
 import { cmActive, cmRejectStaff, cmStaffDelayOpen, cmStaffOn } from '../../game/cmStaff';
 import { cmUltimatumReq } from '../../game/cmBoardGame';
@@ -151,11 +151,12 @@ export function OrigNewsActions({ item }: { item: NewsItem }) {
   const pendingBid = offerOf && offerOf.status === 'pending' && offerOf.seller === g.userClub ? offerOf : undefined;
   const jobOffer = item.link?.kind === 'club' && g.jobOffers.includes(Number(item.link.id)) ? Number(item.link.id) : undefined;
   const ultReq = cmUltimatumReq(g, item);
-  const rejStaff = cmStaffOn(g) ? cmRejectStaff(g, item) : null;
+  const rejStaff0 = cmStaffOn(g) ? cmRejectStaff(g, item) : null;
+  const rejStaff = rejStaff0 && !(g.cmStaffOffers ?? []).some((x) => x.staff === rejStaff0.id && x.club === g.userClub && x.hold === undefined) ? rejStaff0 : null;   // tilbuddet er afgivet: knappen skjules
   const delayOpen = cmStaffOn(g) && cmStaffDelayOpen(g, item);
   const talk = (item.key === 'transfer.cmTalks' || item.key === 'transfer.cmRejects') && offerOf ? offerOf : undefined;
-  const talkOffer = talk && cmTalksOpen(g, talk) ? talk : undefined;
-  const acceptedBid = !cmActive(g) && (item.key === 'transfer.bidAccepted' || item.key === 'transfer.releaseMet') && offerOf && offerOf.status === 'negotiating' && offerOf.buyer === g.userClub ? offerOf : undefined;
+  const talkOffer = talk && cmTalksOpen(g, talk) && !cmTalksSent(g, talk.player) ? talk : undefined;   // tilbuddet er afgivet: knappen skjules
+  const acceptedBid = !cmActive(g) && (item.key === 'transfer.bidAccepted' || item.key === 'transfer.releaseMet') && offerOf && offerOf.status === 'negotiating' && offerOf.buyer === g.userClub && !cmTalksSent(g, offerOf.player) ? offerOf : undefined;
   const swapTalk = item.key === 'transfer.cmSwapTalks' ? offerOf : undefined;
   const swapPid = Number(item.params?.pid ?? -1);
   const swapOffer = swapTalk && cmSwapOpen(g, swapTalk, swapPid) ? swapTalk : undefined;
