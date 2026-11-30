@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): newGamePhaseGroups(parts) i newgame.ts bruges af browser, script og test; newgame-bytes-check overdrager som browseren – 41 værdier/4 kontrakter var scriptets opdeling (scanOf-mellemlager før rest), ikke spillet; test newGameHandoff
 - 2026-11-30 – Skudt live (v0.42.0): startGame/newGameWorker: overdragelse mellem spilstartens trin som gzip-bytes ved deviceMemory ≤ 4 og som genforsøg efter død arbejder/messageerror/kopifejl; spillet identisk med struktureret kopi (normal + Maximum); admin f1dbef69
 - 2026-11-30 – Skudt live (v0.42.0): dayRunner/dayWorker: spillet sendes som gzip-bytes (serializeBytes/deserializeState) ved deviceMemory ≤ 4 eller efter DataCloneError (genforsøg før fallback), messageerror håndteres, autogem genbruger bytes; admin 60dff27b/b36fc017; sha1 pr. dag identisk
 - 2026-11-30 – Skudt live (v0.42.0): kandidatløkken 0x6dc9fc–0x6dcd74: alder < 16 ved turnering +0x69 > 10 (0x6dca15–0x6dca31), landsholdsophold 0x7757d0 (A-trup, landskamp D−1..D+1, menneskets klub fritaget) bag g.cmPickNt; PL-kandidater 18/8 39,75 → 38,75–39,45 (oraklet 37,55); 2001-fingeraftryk 2b38082eb840c0c9 → 18a7f2e461e67c0a
