@@ -156,7 +156,7 @@ export function boardMonthly() {
  */
 function badContracts(club: Club, played: number) {
   const g = gs();
-  const sq = squad(club.id).filter((p) => p.contract && !(p.loan && p.loan.from === club.id));
+  const sq = squad(club.id).filter((p) => p.contract && !p.virtual && !(p.loan && p.loan.from === club.id));
   const wages = sq.map((p) => p.contract!.wage).sort((a, b) => b - a);
   const top = wages[Math.min(wages.length - 1, Math.floor(wages.length / 3))] ?? 0;
   const noted = (g.board.wasteNoted ??= {});

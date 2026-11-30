@@ -311,7 +311,7 @@ export function careerLines(x: FutX, out: FutureLine[]): void {
   }
   // 0x881185: lønnen (+0x45 & 0x1000000) – klubbens højeste løn er *estimeret* (0x5a0590 er ikke porteret)
   if (club && has(x, 0x1000000)) {
-    const top = Math.max(0, ...Object.values(g.players).filter((q) => q.club === club.id && q !== p && q.contract).map((q) => q.contract!.wage));
+    const top = Math.max(0, ...Object.values(g.players).filter((q) => q.club === club.id && q !== p && q.contract && !q.virtual).map((q) => q.contract!.wage));
     if (top && (p.contract?.wage ?? 0) <= top * 0.9) push('paidMore');
     else if (loy < 10 && prof < 5 && x.wr > 0x128e) push('payParity');
     else if (amb > 15 && loy < 6) push('payDemand');

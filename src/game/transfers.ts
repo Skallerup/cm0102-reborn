@@ -14,7 +14,7 @@ import { rulesFor } from './leagues';
 import { NO_CARRY, registerCarry } from './carry';
 import { Rng, hash, hash01, rng } from './rng';
 import { recordDevelopment } from './training';
-import { merchStarSigning } from './finance';
+import { merchStarSigning, payWage } from './finance';
 import { addNews, addPlayer, gs, inSetup, loanedOut, movePlacement, newsRelevant, setClub, squad, wageRecalc } from './state';
 import { clubLevel, knowFull, registerAskingPrice } from './scouting';
 import { clubStrategy } from './strategy';
@@ -190,7 +190,7 @@ export function transferRealism(p: Player): Realism {
     score += 6;
     reasons.push('real.free');
   }
-  const bill = squad(club.id).reduce((s, x) => s + (x.contract?.wage ?? 0), 0);
+  const bill = squad(club.id).reduce((s, x) => s + payWage(x), 0);
   // lønnen: passer den ikke i lønbudgettet, kan transferbudget omfordeles (1 uges løn = SHIFT_WEEKS kr. transferbudget)
   const missing = bill + wageDemand(p, club) - club.wageBudget;
   if (missing > 0) {
@@ -866,7 +866,7 @@ export function resolveSignings() {
 }
 
 function currentBill(clubId: number) {
-  return squad(clubId).reduce((s, p) => s + (p.contract?.wage ?? 0), 0);
+  return squad(clubId).reduce((s, p) => s + payWage(p), 0);
 }
 
 /** CM 01/02 (den originale database i ægte tilstand): computerklubbens nye kontrakt som originalens 0x4cda70/0x85fc50 (løn, længde,

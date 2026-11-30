@@ -356,7 +356,8 @@ export function updateWageBill(g: GameState, c: Club, r: CmFinRec, idx?: WageIdx
   const all = nationLoaded(g, c.nation);
   // kontrakterne er klubbens: en spiller flyttet mellem moderklub og B-hold (0x4cbd20) har stadig kontrakten hos den gamle klub (cmBTeam.ts)
   const link = linkedClub(g, c.id);
-  const mine = squad(c.id).filter((p) => p.cmCon === undefined || p.cmCon === c.id);
+  // (fyldspillerne 0x90e0a0 har ingen kontrakt i CONTRACT_MANAGER – cmVirtual.ts; de findes hos menneskets klub mellem dagene)
+  const mine = squad(c.id).filter((p) => !p.virtual && (p.cmCon === undefined || p.cmCon === c.id));
   if (link) for (const p of squad(link.other)) if (p.cmCon === c.id) mine.push(p);
   for (const p of mine) {
     if (!p.contract || (!all && !inMemory(g, c, p))) continue;

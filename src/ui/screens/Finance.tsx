@@ -1,6 +1,6 @@
 import { act } from '../../game/actions';
 import { Info } from '../help';
-import { currentWageBill, estimateGate, fairTicketPrice, financePeriod, nextBudgetInfo, seasonForecast, sponsorOffers, sponsorSeasonValue } from '../../game/finance';
+import { payWage, currentWageBill, estimateGate, fairTicketPrice, financePeriod, nextBudgetInfo, seasonForecast, sponsorOffers, sponsorSeasonValue } from '../../game/finance';
 import type { Club, ClubFinance } from '../../game/types';
 import { squad } from '../../game/state';
 import { cmFinPeriod, type FinKey } from '../../game/cmFinance';
@@ -399,8 +399,8 @@ function ClubStatsCx({ c, modern }: { c: Club; modern?: boolean }) {
   const sq = squad(c.id);
   const first = sq.filter((p) => !p.reserves);
   const age = (p: { dob: string }) => ageOn(p.dob, g.date);
-  const wage = (p: { contract?: { wage: number } | null }) => p.contract?.wage ?? 0;
-  const by = (f: (p: (typeof sq)[number]) => number, hi: boolean) => sq.slice().sort((a, b) => (hi ? f(b) - f(a) : f(a) - f(b)))[0];
+  const wage = payWage;
+  const by = (f: (p: (typeof sq)[number]) => number, hi: boolean) => sq.filter((p) => f !== wage || !p.virtual).sort((a, b) => (hi ? f(b) - f(a) : f(a) - f(b)))[0];
   const nm = (p?: (typeof sq)[number]) => (p ? `${p.first} ${p.last}`.trim() : '');
   // CM 01/02 skriver lønningerne i K ("£550K", "£16.75K", "£50")
   const kMoney = (eur: number) => { const v = toCur(eur); const c = getCurrency(); const n = Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(2)}K` : String(Math.round(v)); return c === 'DKK' || c === 'SEK' || c === 'NOK' ? `${n} kr.` : `${currencySymbol()}${n}`; };

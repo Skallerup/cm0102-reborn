@@ -7,6 +7,11 @@ import { legacyExtended } from './rules';
 import type { Club, ClubFinance, Fixture } from './types';
 import { book, cmFinOn, hasLeagueMoney, nationLoaded, K as CMK } from './cmFinance';
 import { cmGbp } from './cmMoney';
+import type { Player } from './types';
+
+/** ugelønnen i økonomien: originalens fyldspillere (0x90e0a0 – cmVirtual.ts) får kun staffpostens +0x4e (omdømme/5) og ingen kontrakt i
+ *  CONTRACT_MANAGER, så de tæller hverken i lønsummen 0x598370 eller i skærmenes lønninger (0x4cf87d/0x4d03e5 fjerner dem før kontrakterne) */
+export const payWage = (p: Pick<Player, 'virtual' | 'contract'>): number => (p.virtual ? 0 : p.contract?.wage ?? 0);
 
 export function weeklyWages() {
   const g = gs();
@@ -17,7 +22,7 @@ export function weeklyWages() {
   for (const c of Object.values(g.clubs)) {
     let w = staffWages.get(c.id) ?? 0;
     for (const p of squad(c.id)) {
-      const wage = p.contract?.wage ?? 0;
+      const wage = payWage(p);
       if (p.loan) {
         const share = p.loan.share ?? 1;
         w += wage * share;
@@ -36,7 +41,7 @@ export function weeklyWages() {
 }
 
 export function currentWageBill(clubId: number, loanedOut?: Map<number, number>): number {
-  let bill = squad(clubId).reduce((s, p) => s + (p.contract?.wage ?? 0) * (p.loan ? p.loan.share ?? 1 : 1), 0);
+  let bill = squad(clubId).reduce((s, p) => s + payWage(p) * (p.loan ? p.loan.share ?? 1 : 1), 0);
   // udlejede spillere hvor vi stadig betaler en del
   bill += (loanedOut ?? loanedOutWages()).get(clubId) ?? 0;
   return bill;
