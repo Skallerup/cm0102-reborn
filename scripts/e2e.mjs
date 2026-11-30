@@ -451,7 +451,13 @@ async function run(look) {
       if (!/Scout \w\.\S+ assigned to France/.test(await page.locator('.cx-pager-line').innerText())) throw new Error('linjen "Scout … assigned to France" mangler');
       const rows = await gs(() => { const g = window.__cm.gs(); const s = Object.values(g.staff).filter((x) => x.club === g.userClub && x.role === 'scout').sort((a, b) => a.id - b.id)[0]; return g.cmScoutAsg?.[s.id]?.tab.length ?? -1; });
       if (rows < 1) throw new Error('spejderlisten (0x7b0050) er tom');
-      if ((await page.locator('.cx-tbl tbody tr').count()) < 1) throw new Error('Scout #1 viser ikke listens spillere');
+      // 0x7af160: Scout #n viser kun rapporterede poster – tom ved ny opgave; spillerne kommer på listen efterhånden som 0x7b3e20 rapporterer
+      if ((await page.locator('.cx-tbl tbody tr').count()) > 0) throw new Error('Scout #1 viser spillere, før spejderen har rapporteret');
+      const shown = () => gs(() => { const g = window.__cm.gs(); const s = Object.values(g.staff).filter((x) => x.club === g.userClub && x.role === 'scout').sort((a, b) => a.id - b.id)[0]; return (g.cmScoutAsg?.[s.id]?.tab ?? []).filter((r) => !(r.f & 1)).length; });
+      for (let i = 0; i < 20 && (await shown()) < 1; i++) await gs(() => window.__cm.advance(1));
+      if ((await shown()) < 1) throw new Error('spejderen har ikke rapporteret efter 20 dage');
+      await page.waitForTimeout(500);
+      if ((await page.locator('.cx-tbl tbody tr').count()) < 1) throw new Error('Scout #1 viser ikke de rapporterede spillere');
       if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-scout-nation.png` });
     }
   });
