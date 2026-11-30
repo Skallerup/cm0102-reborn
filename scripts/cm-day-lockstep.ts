@@ -22,7 +22,8 @@
 //   WORLD=<scratch>/world-dbs2.json node scripts/measure.mjs -- npx tsx scripts/cm-day-lockstep.ts [til-dato=2002-06-30]   (hel sæson pr. dag ≈ 19 min)
 // Miljø: SNAPS=<fil:iso,…> (ellers de kendte billeder nedenfor, de manglende springes over), EX=antal eksempler, ONLY=feltfilter,
 //        JSON=<fil> (alle tal), CLUB=Arsenal, SQUAD_DIFF=1 (pr. billede: engelske ligaklubbers spillere kun hos os / kun i originalen efter årsag;
-//        SQUAD_PICK=<dato> PL-klubbernes kandidater uden skadede/udelukkede).
+//        SQUAD_PICK=<dato> PL-klubbernes kandidater uden skadede/udelukkede), INJ=1 skadede pr. klub efter 0x62c400-status begge sider + vores kilder
+//        (NB: spillet står på dagen FØR billedet – oraklets billede har dagens kampskader med, sammenlign kampdage med næste dags linje).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -42,6 +43,7 @@ import { cmInMemory } from '../src/game/cmRetire';
 import type { GameState, Player } from '../src/game/types';
 import { _test as boardTest } from '../src/game/cmBoardGame';
 import { isoToCm } from '../src/game/cmBoard';
+import { FIT_TRACE, dayNum } from '../src/game/cmFitness';
 
 const E = `${homedir()}/cm0102-engine`;
 const KNOWN: [string, string][] = [
@@ -124,6 +126,16 @@ const worldFile = process.env.WORLD ?? 'public/data/world-original.json';
 const w = JSON.parse(readFileSync(worldFile, 'utf8')) as WorldData & { cmTrim?: { pct: number } };
 const eng = w.nations.findIndex((x) => x.name === 'England');
 const user = w.clubs.find((c) => c[1] === CLUB)![0];
+// INJ=1: skader pr. klub (rå +0xe ≠ −1 / status 2 skadet / 1 genoptræner, 0x62c400) begge sider og nye skader pr. kilde (vores: kaldestakken)
+const INJ = !!process.env.INJ;
+const injNew = new Map<string, number>(); const injCum = { o: 0, m: 0 };
+const m0 = (v: { m: SparseMem }) => { const o = v.m.u32(0xb63d28); return { rec: v.m.u32(o), inj: v.m.u32(o + 4) }; };
+if (INJ) FIT_TRACE.on = (p, t) => {
+  let gg: GameState | undefined; try { gg = gs(); } catch { /* under createGame */ } if (!p.club || (gg && gg.clubs[p.club]?.nation !== eng)) return;
+  const fr = (new Error().stack ?? '').split('\n').slice(2).map((l) => /at (?:Object\.)?(\S+) \(.*\/([\w.]+)\.ts/.exec(l)).filter(Boolean).map((m) => `${m![2]}.${m![1]}`)
+    .filter((x) => !/^cmFitness\.(addInjury|chooseInjuryType)/.test(x)).slice(0, 3).join('<');
+  injNew.set(fr, (injNew.get(fr) ?? 0) + 1); void t;
+};
 createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, activeNations: [eng], lang: 'en', masking: true, seed: Number(process.env.SEED ?? 1), mode: 'authentic' });
 const g: GameState = gs();
 const start = g.date;
@@ -346,6 +358,49 @@ function compareDay(v: View) {
     }
     console.log(`\n[SQUAD_DIFF ${v.date}] ${nCl} klubber: vores ${nOurs} (${(nOurs / nCl).toFixed(2)}/klub), orig ${nMem} (${(nMem / nCl).toFixed(2)}/klub); Premier ${plN}: vores ${(plO / plN).toFixed(2)}/klub, orig ${(plM / plN).toFixed(2)}/klub`);
     for (const [k, n] of [...cnt].sort((a, b) => b[1] - a[1])) console.log(`  ${String(n).padStart(4)} ${k}   e.g. ${ex.get(k)!.join(' | ')}`);
+  }
+  if (INJ) {
+    const base = m0(v), dnT = dayNum(v.date);
+    const doy = (iso: string) => (Date.parse(iso + 'T00:00:00Z') - Date.UTC(+iso.slice(0, 4), 0, 1)) / 86400000;
+    const tot = { pl: 0, n: 0, oR: 0, o2: 0, o1: 0, mR: 0, m2: 0, m1: 0, oNew: 0, mNew: 0, eN: 0, eo2: 0, em2: 0, eo1: 0, em1: 0, eoR: 0, emR: 0 };
+    const back = new Map([...pair].map(([a, b]) => [b, a]));
+    const newT: string[] = [];
+    for (const c of Object.values(g.clubs)) {
+      if (c.nation !== eng || /^H/.test(c.league)) continue;
+      const ix = v.clubByName.get(c.name); if (ix === undefined) continue;
+      const isPl = c.league === PL_COMP;
+      let oR = 0, o2 = 0, o1 = 0, mR = 0, m2 = 0, m1 = 0;
+      for (const a of v.people) {
+        if (!a.pr || clubIdx(v, a.clubAdr) !== ix) continue;
+        const k = v.m.s32(base.rec + 31 * a.id + 0xe); if (k === -1) continue;
+        mR++;
+        const r = base.inj + 48 * k, y = v.m.u16(r + 0x22), d0 = v.m.u16(r + 0x20);
+        const D = Math.round((Date.parse(v.date + 'T00:00:00Z') - Date.UTC(y, 0, 1 + d0)) / 86400000);
+        const w28 = v.m.s16(r + 0x28), w2a = v.m.s16(r + 0x2a);
+        if (D < w2a) m2++; else if (D < w28) m1++;
+        if (D === 0) { tot.mNew++; newT.push(`O t${v.m.u8(r)} ${w2a}/${w28}`); }
+        void doy;
+      }
+      for (const p of Object.values(g.players)) {
+        if (p.virtual || p.club !== c.id) continue;
+        const e = p.cmFit?.inj; if (!e) continue;
+        oR++;
+        const D = dnT - e.d;
+        if (D < e.w2a) o2++; else if (D < e.w28) o1++;
+        if (D === 0) tot.oNew++;
+      }
+      tot.eN++; tot.eo2 += o2; tot.em2 += m2; tot.eo1 += o1; tot.em1 += m1; tot.eoR += oR; tot.emR += mR;
+      if (isPl) { tot.pl++; tot.oR += oR; tot.o2 += o2; tot.o1 += o1; tot.mR += mR; tot.m2 += m2; tot.m1 += m1; }
+    }
+    void back;
+    const f = (x: number, n: number) => (x / n).toFixed(2);
+    console.log(`[INJ ${v.date}] PL ${tot.pl}: skadet(2) vores ${f(tot.o2, tot.pl)} orig ${f(tot.m2, tot.pl)} · genoptr.(1) ${f(tot.o1, tot.pl)}/${f(tot.m1, tot.pl)} · rå +0xe ${f(tot.oR, tot.pl)}/${f(tot.mR, tot.pl)} | ENG ${tot.eN}: (2) ${f(tot.eo2, tot.eN)}/${f(tot.em2, tot.eN)} (1) ${f(tot.eo1, tot.eN)}/${f(tot.em1, tot.eN)} rå ${f(tot.eoR, tot.eN)}/${f(tot.emR, tot.eN)} | nye i dag (eng.) ${tot.oNew}/${tot.mNew}`);
+    injCum.o += tot.oNew; injCum.m += tot.mNew;
+    if (['2001-07-14', '2001-07-31', '2001-08-18', '2001-09-30'].includes(v.date)) {
+      console.log(`  [INJ-CUM ${v.date}] nye skader (eng., dage med billede) vores ${injCum.o} orig ${injCum.m}; vores kilder (kumulativt, alle dage):`);
+      for (const [k, n] of [...injNew].sort((a, b) => b[1] - a[1]).slice(0, 12)) console.log(`    ${String(n).padStart(4)} ${k}`);
+    }
+    if (process.env.INJ === '2' && newT.length) console.log(`  [INJ-NEW ${v.date}] ${newT.join(', ')}`);
   }
   // trupstørrelser og klubløse
   const memSquad = new Map<number, number>();
