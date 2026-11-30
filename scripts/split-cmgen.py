@@ -70,7 +70,7 @@ def split(path):
         l = re.sub(r'pc = \[([0-9a-fx, ]+)\]\[(R\.e[a-z]+ >>> 0)\]; continue;',
                    lambda mm: 'pc = [' + ', '.join(tgt(x.strip()) for x in mm.group(1).split(',')) + f'][{mm.group(2)}] ?? -2; continue;', l)
         l = l.replace('if (np) { pc = np; continue; }', 'if (np) { pc = IX.get(np) ?? -2; continue; }')
-        l = re.sub(r'\breturn (R\.ret\([0-9]+\)|R\.st\[0\]|R\.eax);', r'R.rv = \1; return -1;', l)
+        l = re.sub(r'\breturn (R\.ret\([0-9]+(?:, true)?\)|R\.st\[0\]|R\.eax);', r'R.rv = \1; return -1;', l)
         code = l.split('//')[0]
         # alt med pc skal være oversat
         for mm in re.finditer(r'\bpc\b', code):

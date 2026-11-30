@@ -46,6 +46,8 @@ export const SHARED = { on: false };
 /** den registrerede funktion på adressen eller undefined */
 export function implGet(adr: number): Impl | undefined { return IMPL.get(adr); }
 export function implOf(adr: number): Impl { const f = IMPL.get(adr); if (!f) throw new Error(`implOf: 0x${adr.toString(16)}`); return f; }
+/** fjerner en registrering igen (cmMediaGame.ts registrerer kun sine oversættelser, mens et kald kører) */
+export function unregisterImpl(adr: number): void { IMPL.delete(adr); FAST2.delete(adr); GENSET.delete(adr); GENF.delete(adr); }
 export function registerImpl(adr: number, f: Impl, gen = false): void { IMPL.set(adr, f); FAST2.delete(adr); if (gen) { GENSET.add(adr); GENF.set(adr, f); } else { GENSET.delete(adr); GENF.delete(adr); } }
 /** (hastighed, 25/11) en porteret funktion med højst to argumenter, der læses som `a[i] >>> 0` (et manglende argument = 0, som undefined >>> 0):
  *  X86.call kalder den med argumenterne som tal i stedet for en ny argumentliste pr. kald (de hyppigste – 0x4cf5f0, 0x547810, 0x53b900 … – kaldes
