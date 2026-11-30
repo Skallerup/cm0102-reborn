@@ -288,7 +288,8 @@ const HUBS: Partial<Record<ScreenName, Hub>> = {
   finance: { title: (g) => `${clubName(g)} ${t('nav.finance')}`, club: own, tabs: OFFICE_TABS, sub: OFFICE_SUB },
   board: { title: clubName, club: own },
   // en enkelt stabsperson (route.id): hans navn i hans klubs farver, uden kontorets faner
-  staff: { title: (g, r, st) => (r.id !== undefined ? st : `${clubName(g)} ${t('nav.staff')}`), club: (g, r) => (r.id !== undefined ? g.staff[Number(r.id)]?.club || undefined : own(g)), tabs: OFFICE_TABS, sub: OFFICE_SUB, plain: (r) => r.id !== undefined },
+  staff: { title: (g, r, st) => (r.id !== undefined ? st : `${clubName(g)} ${t('nav.staff')}`), club: (g, r) => (r.id !== undefined ? g.staff[Number(r.id)]?.club || undefined : own(g)), tabs: OFFICE_TABS, sub: OFFICE_SUB, plain: (r) => r.id !== undefined,
+    colors: (g, r) => { const s = r.id !== undefined ? g.staff[Number(r.id)] : undefined; return s && !s.club ? freeColors(s.nation) : undefined; } },
   scouting: { title: (g) => `${clubName(g)} ${t('nav.scouting')}`, club: own, tabs: OFFICE_TABS, sub: OFFICE_SUB },
   profile: { title: mgrName, tabs: MGR_TABS, sub: MGR_SUB },
   // et landshold (route.id = nationen): landets navn i landsholdets farver – fanerne er skærmens egne
@@ -309,6 +310,8 @@ const HUBS: Partial<Record<ScreenName, Hub>> = {
     // spillerens klub i titlen kan klikkes (som i originalen)
     title: (g, r, st) => { const p = g.players[Number(r.id)]; return p ? <>{p.club && p.number && !g.draft ? `${p.number}. ` : ''}{p.first} {p.last}{p.club && g.clubs[p.club] ? <> (<CxLink to={clubRoute(p.club)}>{g.clubs[p.club].name}</CxLink>)</> : null}</> : st; },
     club: (g, r) => g.players[Number(r.id)]?.club || undefined,
+    // fri spiller: landets farver
+    colors: (g, r) => { const p = g.players[Number(r.id)]; return p && !p.club ? freeColors(p.nation) : undefined; },
   },
   // konkurrencer, kampe, indstillinger, hjælp: skærmens egen titel og egne faner
 };
@@ -487,8 +490,17 @@ export function PrintMenu({ clubId }: { clubId?: number }) {
     btn={col.neutral ? undefined : { style: { background: col.bg, color: col.fg } }} />;
 }
 
-export function titleColors(clubId: number | undefined): { bg: string; fg: string; neutral: boolean } {
+/** farverne til en klubløs persons skærme (kun når nationen har farver i databasen) */
+function freeColors(nation: number): { bg: string; fg: string } | undefined {
+  const c = titleColors(undefined, nation);
+  return c.neutral ? undefined : { bg: c.bg, fg: c.fg };
+}
+
+export function titleColors(clubId: number | undefined, nation?: number): { bg: string; fg: string; neutral: boolean } {
   const c = clubId ? gs().clubs[clubId] : undefined;
+  // klubløs person (fri spiller/ledig stab): hans (første) nationalitets farver fra databasen (nation.dat +0x94/+0xa0), som en klubs
+  const nc = !c && nation !== undefined && nation >= 0 ? gs().nations[nation]?.col : undefined;
+  if (nc?.[0]) return { bg: nc[0], fg: nc[1] || '#1a2a8c', neutral: false };
   if (!c) return { bg: '#f4f6fb', fg: '#0b1a5c', neutral: true };
   const a = hexRgb(c.colors[0]), b = hexRgb(c.colors[1] ?? '#ffffff');
   // som i CM 01/02: klubbens 2. farve er altid teksten (Barcelona: rød på blå) – kun næsten ens farver giver hvid/mørk

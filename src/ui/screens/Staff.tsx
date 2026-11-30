@@ -159,7 +159,7 @@ function StaffProfile({ id }: { id: number }) {
       title: !role ? t('staff.noManagerHire') : full ? t('staff.limit') : broke ? t('staff.noMoney') : undefined, onClick: () => (cmStaffOn(g) ? setRenew('pick') : setOffer(true)) });
   }
   if (s.club) items.push({ key: 'club', label: t('staff.viewClub', { club: g.clubs[s.club]?.short ?? '' }), onClick: () => nav(s.club === g.userClub ? { name: 'squad' } : { name: 'club', id: s.club }) });
-  const action = items.length ? <ActionMenu items={items} clubId={s.club || undefined} /> : null;
+  const action = items.length ? <ActionMenu items={items} clubId={s.club || undefined} nation={s.nation} /> : null;
   return (
     <div>
       <Head title={`${name}${s.club ? ` (${g.clubs[s.club]?.short ?? ''})` : ''}`} action={action} />

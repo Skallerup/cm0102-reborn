@@ -55,8 +55,8 @@ type Tab = 'profile' | 'injuries' | 'contract' | 'transfer' | 'history';
 type ActionItem = DropItem;
 
 /** Action-menuen i titelbjælken (fælles klassisk rullemenu) – knappen i farverne fra spillerens klub */
-export function ActionMenu({ items, clubId }: { items: ActionItem[]; clubId?: number }) {
-  const col = titleColors(clubId);
+export function ActionMenu({ items, clubId, nation }: { items: ActionItem[]; clubId?: number; nation?: number }) {
+  const col = titleColors(clubId, nation);
   return <CxDrop className="cx-act" label={t('cl.action')} items={items} align="right"
     btn={col.neutral ? undefined : { style: { background: col.bg, color: col.fg } }} />;
 }
@@ -749,7 +749,7 @@ export function ClassicPlayer({ id }: { id: number }) {
 
   return (
     <div>
-      <Head title={`${p.first} ${p.last}`} action={<ActionMenu items={items} clubId={p.club || undefined} />} />
+      <Head title={`${p.first} ${p.last}`} action={<ActionMenu items={items} clubId={p.club || undefined} nation={p.nation} />} />
       <Tabs tabs={tabs} value={tab} onChange={(v) => setTab(v as Tab)} />
       {/* Discipline Player med den originale database i ægte tilstand giver ingen besked (cmFine.ts – reaktionen er en nyhed) */}
       {msg && tab !== 'history' && !(authentic() && msg === t('player.bidSent')) && <div className="insight">{msg}</div>}

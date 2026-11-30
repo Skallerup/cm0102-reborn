@@ -121,7 +121,7 @@ export function ClassicStaffNegotiation({ staffId, role, onClose }: { staffId: n
   // egen stab (Offer New Contract): ingen kompensation, og uden vilje "does not wish to negotiate a new contract at the current time" (0x9b0964)
   // 0x4e4b55: kompensationen 0x8d0780 – vises kun, når den er over 0
   const comp = from && !own ? (cmStaffOn(g) ? cmStaffCompensation(g, s) : poachFee(s)) : 0;
-  const col = titleColors(s.club || undefined);
+  const col = titleColors(s.club || undefined, s.nation);
   // 0x4e2280: løn + (id 4) = Contract 0x867b70 (Cash::step_up 0x43f4e0, flag 8 – ugeløn), grå når det næste trin (0x43f460 flag 8) er over loftet
   // (parameter 0x18); − (5) 0x867c50, grå ved £100 eller derunder; = (6) kravets løn. Signing On: + (23) step_up flag 4, grå over parameter 0x15;
   // − (24) step_down flag 4, grå ved 0; = (22) kravets, højst 0x15. Værdicellerne er rullelister: løn ids 7/8 (valget → +0xc), Signing On id 25
@@ -177,7 +177,7 @@ function OfferRoleStep({ offer, onClose, onSet }: { offer: TransferOffer; onClos
   const p = g.players[offer.player];
   const exp = cmRoleExpected(g, p, offer.buyer);
   const [status, setStatus] = useState<SquadStatus>(() => offer.cmRole ?? exp ?? cmRoleDefault(g, p, offer.buyer));
-  const col = titleColors(p.club || undefined);
+  const col = titleColors(p.club || undefined, p.nation);
   const name = `${p.first} ${p.last}`.trim();
   return (
     <div className="cx-dlg cx-offer-role">
@@ -252,7 +252,7 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
     return { key: r.key, reasons: r.why ? cmWhyText(r.why) : '' };
   }, [roleStep, rw]); // eslint-disable-line react-hooks/exhaustive-deps
   const end = (y: number) => `${t('cl.neg.jun')} ${g.season + y}`;
-  const col = titleColors(p.club || undefined);
+  const col = titleColors(p.club || undefined, p.nation);
   const set = (k: keyof ContractClauses, v: number | undefined) => setCl((c) => ({ ...c, [k]: v || undefined }));
   const toggle = (k: keyof ContractClauses, def: number) => set(k, cl[k] ? undefined : def);
   const wageOpts = [...new Set([0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.3, 1.5, 1.75, 2].map((f) => r50(demand * f)).map((v) => (cmAllow !== null && v > cmAllow ? Math.floor(cmAllow / 50) * 50 : v)))];

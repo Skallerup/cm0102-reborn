@@ -120,7 +120,7 @@ export function SetRolePanel({ s, onBack, onSet }: { s: Staff; onBack: () => voi
   const roles = cmRolesFor(s, g.date);
   // 0x4dd0f0: forvalget = 0x4d44e0 (personens nuværende job, fx Physio for en fysioterapeut)
   const [sel, setSel] = useState<StaffRole | undefined>(() => cmExpectedRole(s, g.date) ?? undefined);
-  const col = titleColors(s.club || undefined);
+  const col = titleColors(s.club || undefined, s.nation);
   return (
     <div className="cx-dlg">
       <div className="cx-title" style={{ background: col.bg, color: col.fg }}><h2>{staffName(s)}</h2></div>
@@ -194,7 +194,7 @@ export function ClassicStaffProfile({ id }: { id: number }) {
   const tabs: [Tab, string][] = [['profile', t('cl.pl.profile')], ['injuries', t('cl.pl.injuries')], ['contract', t('cl.pl.contract')], ['transfer', t('cl.pl.transfer')], ['history', t('cl.pl.history')]];
   return (
     <div className="cx-staffp">
-      <Head title={title} action={<ActionMenu items={items} clubId={s.club || undefined} />} />
+      <Head title={title} action={<ActionMenu items={items} clubId={s.club || undefined} nation={s.nation} />} />
       {/* Injuries & Bans er grå for stab uden spillerpost (som i originalen) */}
       <Tabs tabs={tabs} value={tab} onChange={(v) => setTab(v as Tab)} disabled={['injuries']} />
       <div className="cx-pl">
