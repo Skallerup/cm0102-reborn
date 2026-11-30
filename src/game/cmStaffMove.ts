@@ -31,7 +31,8 @@
 //      (flag 2) er med) med teksten 0x8d3520: overskriften "{Club} transfer bid for {Name}" (0xa8f578) og brødteksten (+0x2f ≠ 0)
 //      "{Club 1} have offered {Club 2's} {Name} a job as {job}." (0xa91afc; uden klub 0xa91a80) + "{Club} will be due £X in compensation
 //      if the deal goes ahead" (0xa8f6ec, når +0x1b ≠ 0 – klubben er her sælgeren).
-//   6. Personen svarer på kontrakttilbuddet (CONTRACT_MANAGER; se listen over skøn nedenfor). Ja → try_complete_offer 0x8c34e0 (ingen prøve af
+//   6. Personen svarer på kontrakttilbuddet (CONTRACT_MANAGER): beslutningsdagen 0x4cd230 (decisionDay, 4–5 dage frem) og svaret
+//      resolve_contract_offers 0x4ce4e0 på 0x4cda70's tilbud (cmContractGame.ts cmStaffContractAnswer; intet tilbud → nej). Ja → try_complete_offer 0x8c34e0 (ingen prøve af
 //      sælgerens vilje): nyheden 0x8dbef0 → teksten 0x8dc370: overskriften efter (id) mod 4 – get / moves to / seal … deal / sign – og
 //      brødteksten "{Club} have appointed {Club's} {Name} as {an} {job}." (0xa98b58/0xa98bcc; jobbet 0x53ad00 med små bogstaver); flytningen
 //      0x8c9390 med betalingen 0x8ca8a0 (kompensationen til den gamle klub – også menneskets). Ingen særskilt nyhed om kompensationen.
@@ -44,8 +45,8 @@
 // oversatte 0x83b6e0 og målet i TS (findStaffTarget – 0x83fa7c–0x84094e med rækkens tæller ≥ 10, UK/EU-reglen, spejdervidenen (id + klub) % k og
 // gruppe 0xa's grænse rand(2000) + 2750), genudfyldningen 0x843e10 → 0x83f3a0 ved et afslag (staffBidDone) og trupplanens tæller +8 = 100 ved
 // skiftet (0x8ca0ce, cmPlanKick). *Estimeret* (koden er ikke fulgt hele vejen): uden ønskelisterne (CM_SL=0/vitest) 0x83b6e0's første andel
-// B/(k·n), hvornår buddet afgives (her straks ved planen; originalen 0x84a020 ugentligt, dagligt for omdømme > 6250), personens svar
-// (beslutningsdagen 0x4cd230 er ikke porteret: viljen 0x844780 for jobbet ≥ 0,75 som spillernes 0x8c0080, svaret efter 1–5 dage), overskriftens
+// B/(k·n), hvornår buddet afgives (her straks ved planen; originalen 0x84a020 ugentligt, dagligt for omdømme > 6250), at personen svarer på
+// hvert tilbud for sig (0x4ce4e0 vælger det bedste af alle hans tilbud på beslutningsdagen) og 0x8cc5b0's svartid i 0x4cd230, overskriftens
 // variant (personens id mod 4), at budnyheden kun går til den menneskelige sælger (0x8d1130's omdømmeflag for andre mennesker er ikke porteret)
 // og uden ønskelisterne at kun klubber i de valgte lande henter stab. Ikke porteret: reserveholdets manager (rolle 7 – findes ikke i spillet),
 // 0x690890 for spillets genererede stab (ingen ikke-spillerpost), trupplanen for menneskets klub ved hans egen ansættelse (0x84abe0 – fyrer ikke),
@@ -60,7 +61,7 @@ import { cmFundsAfterDeal } from './cmBudget';
 import { cmStaffDemand, cmStaffRestGbp, cmStaffCompensation } from './cmStaff';
 import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { careerEnd } from './careers';
-import { cmStaffTerms, cmStaffWill } from './cmContractGame';
+import { cmStaffTerms, cmStaffWill, cmStaffContractAnswer } from './cmContractGame';
 import { rebalanceStaffNp } from './cmStaffInit';
 import { transferNewsToMe } from './cmNewsScope';
 import { afterPlanHooks, afterBudgetHooks, entryOf, storeEntry, staffTailed } from './cmSquadPlanGame';
@@ -291,10 +292,19 @@ function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number
       asOwner(best.club, () => addNews({ cat: 'transfer', key: 'cm.stBid', params: { club: club.name, name: `${who.first} ${who.last}`.trim(), last: who.last, from: seller?.name ?? '', fee, job },
         link: { kind: 'club', id: cid } }));
     }
-    const r = cmRand(g.seed ?? 0, best.id, cid, dayNum(g.date), 0x4cd230);
-    (g.cmStaffMoves ??= []).push({ s: best.id, c: cid, job: sl.role, from: best.club, fee, due: addDays(g.date, 1 + r(5)) });
+    (g.cmStaffMoves ??= []).push({ s: best.id, c: cid, job: sl.role, from: best.club, fee, due: decisionDay(g, best.id, cid) });
   });
   if (changed) storeEntry(g, cid, e);
+}
+
+/** 0x4cd230 schedule_offer_decision for buddets kontrakttilbud (+0x2f = 1): personens beslutningspost i dag + rand(5) + 1 (tidspunkt 2), trukket
+ *  frem til sælgerens svartid 0x8cc5b0 og mindst 1; med +0x2f under 4 dage frem → i dag + rand(2) + 4. Han har ingen tidligere post her (stabens
+ *  tilbud går kun gennem denne vej), så dagen er 4–5 dage frem (rand(5) + 1 = 4/5 står, ellers rand(2) + 4) – svartiden 0x8cc5b0 for et
+ *  stabsbud er ikke regnet (den kan kun trække en 5'er ned til 4). */
+function decisionDay(g: GameState, sid: number, cid: number): string {
+  const r = cmRand(g.seed ?? 0, sid, cid, dayNum(g.date), 0x4cd230);
+  const d = r(5) + 1;
+  return addDays(g.date, d < 4 ? r(2) + 4 : d);
 }
 
 /** trupplanens hale (efter hver kørsel) og – uden ønskelisterne – målene med det anslåede budget; med ønskelisterne søges efter 0x83b6e0 */
@@ -375,7 +385,7 @@ export function cmStaffMovesDaily(g: GameState): void {
   // ældre gemte spil: bud, der ventede på menneskets Respond, får personens svar som alle andre (1–5 dage)
   for (const m of g.cmStaffMoves) if (m.h) {
     delete m.h; delete m.id;
-    m.due = addDays(g.date, 1 + cmRand(g.seed ?? 0, m.s, m.c, dayNum(g.date), 0x4cd230)(5));
+    m.due = decisionDay(g, m.s, m.c);
   }
   const due = g.cmStaffMoves.filter((m) => m.due <= g.date);
   if (!due.length) return;
@@ -385,13 +395,21 @@ export function cmStaffMovesDaily(g: GameState): void {
     const s = g.staff[m.s], buyer = g.clubs[m.c];
     if (!s || !buyer || s.club !== m.from || s.club === m.c || isHumanClub(m.c)) { staffBidDone(g, m, true); continue; }
     const role = ROLE_OF[m.job];
-    if (Object.values(g.staff).filter((x) => x.club === m.c && x.role === role).length >= SLOTS[m.job]) { staffBidDone(g, m, true); continue; }
-    env ??= boardEnv(g, g.date, undefined, true);
-    const p = env.person(s.id);
-    if (!p || staffJobInterest(g, env, p, m.c, m.job) < 0.75) { staffBidDone(g, m, true); env = null; continue; }
-    // kontrakten: originalens tilbud 0x4cda70 → 0x85fc50 (løn og udløb) – før handlen (personens nuværende kontrakt indgår)
+    // (spillets model) klubbens stab med jobbet – kun personer i originalens hukommelse (g.cmStaffMem: de andre findes ikke i originalen, så
+    // pladsen var åben dér); før talte de med, og en klub med en assistent uden for hukommelsen bød på den samme igen og igen (frø 1: 125 afslag)
+    if (Object.values(g.staff).filter((x) => x.club === m.c && x.role === role && (!g.cmStaffMem || x.cmMem)).length >= SLOTS[m.job]) { staffBidDone(g, m, true); continue; }
+    // kontrakten: originalens tilbud 0x4cda70 → 0x85fc50 (løn, signing-on og udløb) – før handlen (personens nuværende kontrakt indgår)
     const terms = cmStaffTerms(g, s, m.c, m.job);
-    if (terms?.refuse) { staffBidDone(g, m, true); env = null; continue; }
+    if (terms) {
+      // svaret: resolve_contract_offers 0x4ce4e0 på tilbuddet (cmStaffContractAnswer – samme gren for ikke-spillere som menneskets tilbud);
+      // intet tilbud (0x4cda70 = 0) → intet at sige ja til
+      const ans = terms.offered ? cmStaffContractAnswer(g, s, m.c, m.job, terms) : null;
+      if (!ans?.accept) { staffBidDone(g, m, true); continue; }
+    } else {
+      env ??= boardEnv(g, g.date, undefined, true);
+      const p = env.person(s.id);
+      if (!p || staffJobInterest(g, env, p, m.c, m.job) < 0.75) { staffBidDone(g, m, true); env = null; continue; }
+    }
     staffBidDone(g, m, false);
     const seller = m.from ? g.clubs[m.from] : undefined;
     // nyheden FØR kontrakten flyttes (0x8dbef0 kaldes fra try_complete_offer før skiftet)

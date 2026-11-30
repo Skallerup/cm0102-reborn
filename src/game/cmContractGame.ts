@@ -778,7 +778,7 @@ function staffWill(g: GameState, s: import('./types').Staff, clubId: number, job
  *  Posterne: stabens ikke-spillerpost (omdømme +8/+0xa/+0xc, CA +4, PA +6, egenskaberne +0x0e..), personpostens alder/nationalitet/fødselsdato/
  *  skjulte egenskaber +0x56..+0x5d og den nuværende kontrakt (løn, udløb); viljen 0x844780 af spillets data. `refuse`: kravet er originalens
  *  250.000-loft (han skriver ikke under – *estimeret*: beslutningen 0x4ce4e0 er ikke porteret). Null uden for cmStaffOn. */
-export function cmStaffTerms(g: GameState, s: import('./types').Staff, clubId: number, job: number): { wage: number; expires: string; offered: boolean; refuse: boolean } | null {
+export function cmStaffTerms(g: GameState, s: import('./types').Staff, clubId: number, job: number): { wage: number; signOn: number; expires: string; offered: boolean; refuse: boolean } | null {
   if (!cmStaffOn(g) || g.draft || !g.clubs[clubId]) return null;
   const row = g.cmPlan?.[clubId]?.s.find((r) => r[0] === job);
   const status = row ? (row[2] >> 1) & 0xf : 5;
@@ -799,7 +799,7 @@ export function cmStaffTerms(g: GameState, s: import('./types').Staff, clubId: n
   const exp = dayIso(m.s16(OUT + 0x2d), m.u16(OUT + 0x2f));
   if (!(wage > 0) || !(exp > g.date)) return null;
   // 0x8602f8: kravet 250.000 (£ om ugen) er originalens "umuligt" – lønnen over jobbets loft for klubbens omdømme; han skriver ikke under
-  return { wage, expires: exp, offered, refuse: !offered && raw >= 250000 };
+  return { wage, signOn: Math.round(m.s32(OUT + 8) / cmGbp(g, clubId)), expires: exp, offered, refuse: !offered && raw >= 250000 };
 }
 
 /** Menneskets Offer Contract til en ikke-spiller (Set Role At Club 0x4dd0f0 → 0x4de1f0 → 0x4deac0 → 0x4e06e0, cm0102.exe 3.9.68):

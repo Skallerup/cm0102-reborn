@@ -118,7 +118,7 @@ function oracleWorld(m: SparseMem): World {
     const cNat = (ix: number) => (ix >= 0 && ix < nc ? str(m, m.u32(C + 0x245 * ix + 0x53) + 4, 51) : '');
     const pp = byId.get(pid);
     oTransfers.set(key, { key, date: d, from: from >= 0 ? cName(from) : '', to: to >= 0 ? cName(to) : '', fee: m.s32(r + 0x18), loan: art === 2, free: art === 3 || art === 4 || from < 0, ...(art === 4 ? { bosman: true } : {}), eng: cEng(to) || cEng(from), staff: art === 5,
-      ...(STAFF && art === 5 ? { fromDiv: from >= 0 ? cDiv(from) : '', toDiv: to >= 0 ? cDiv(to) : '', fromNat: cNat(from), toNat: cNat(to) } : {}),
+      ...(STAFF && art === 5 ? { fromDiv: from >= 0 ? cDiv(from) : '', toDiv: to >= 0 ? cDiv(to) : '', fromNat: cNat(from), toNat: cNat(to), role: String(m.u8(S + 0x6e * pid + 0x3d)) } : {}),
       ...((LOANS && art === 2) || BUYS ? { pkey: pp?.key, age: pp ? yrs(d, pp.key.split('|')[1]) : undefined, ca: pp?.ca, fromNat: cNat(from), toNat: cNat(to), fromDiv: from >= 0 ? cDiv(from) : '', toDiv: to >= 0 ? cDiv(to) : '' } : {}) });
   }
   return { date, players, clubs, league, reps };
