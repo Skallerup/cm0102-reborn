@@ -271,7 +271,10 @@ export function playNation(home: number, away: number, kind: IntlResult['kind'],
   })();
   for (const line of rep.players) {
     const p = g.players[line.id];
-    if (!p || line.minutes <= 0 || u21) continue;
+    if (!p || line.minutes <= 0) continue;
+    // 0x7c0d70 @0x7c0e9a: turneringerne Reserve [0x9cf684], Under 21 International [0x9cf798] og 'B' International [0x9cf794] → kategori 1
+    // (som venskabskampe) – U21-kampene tæller i spillerens statistik, men ikke som landskampe (caps, kat. 5)
+    if (u21) { if (cmIntlOn(g)) recordPlayerMatch(g, p, 1, line, line.team === 0 ? hs.goals : as.goals, line.team === 0 ? as.goals : hs.goals, rep.mom === p.id, true, intlQuick); continue; }
     p.caps = (p.caps ?? 0) + 1;
     // originalens spillerstatistik 0x7c0d70: landskampe i kategori 5 (International – tæller ikke i Senior Club)
     if (cmIntlOn(g)) recordPlayerMatch(g, p, 5, line, line.team === 0 ? hs.goals : as.goals, line.team === 0 ? as.goals : hs.goals, rep.mom === p.id, true, intlQuick);
