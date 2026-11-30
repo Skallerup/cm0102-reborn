@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): Menneskelig sælger bekræfter (Confirm Transfer Offer, skifte ved næste Continue); aftalte handler spærrer nye bud; ejerens billeder 10+11
 - 2026-11-30 – Skudt live (v0.42.0): cmTransferRules.ts: fast dato 31/8-2001 ([0x9b5980] = 1), nyheder 6/8 og 1/9, maks. kontraktlængde [0xa83608] = 5; TransferRules.tsx; bag g.cmFifa (nye spil); ejerens billeder 13+14; 2001-fingeraftryk (10/9) d0914630d3c2d094 → 84457cb535caef53
 - 2026-11-30 – Skudt live (v0.42.0): setClub (state.ts): fjern fra menneskets kortliste ved skifte til hans klub; upgradeLoaded rydder købte; ejerens ønske; test shortlistBought
 - 2026-11-30 – Skudt live (v0.42.0): titleColors(clubId, nation) for klubløse; nationens tekstfarve +0x90; world-filer genbygget (kun nation-farver)
