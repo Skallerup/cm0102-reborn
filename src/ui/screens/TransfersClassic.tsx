@@ -10,6 +10,7 @@ import { interestedClubs, myPendingBid, transferRealism } from '../../game/trans
 import { nationLanguage } from '../../game/languages';
 import { willJoin } from '../../game/staff';
 import { cmStaffSearchInterested, cmStaffSearchInterestedAll } from '../../game/cmContractGame';
+import { cmStaffBasedNation, cmStaffSearchJobOk } from '../../game/cmBoardGame';
 import { attrMasked, attrRange, knowledgeOf, scoutStars } from '../../game/scouting';
 import type { Trait } from '../../game/personality';
 import type { GameState, Player, ScoutAssignment, Staff, StaffRole } from '../../game/types';
@@ -17,7 +18,7 @@ import { compName, dateFmt, money, moneyWage, natName, t } from '../../i18n';
 import { ClassicFoot, ClassicSub, CxDrop, CxPm, nationRoute, type DropItem } from '../classic';
 import { REGIONS, Seg, regionOfNation, showRealism } from '../classicOptions';
 import { authentic } from '../../game/rules';
-import { JOB_CODE, cmJobCode, cmScoutRec, cmRecScout, cmStaffOn, cmStaffClub, cmStaffInSearch, cmStaffInf, cmJobKey, cmStaffRep, cmStaffRepRank, cmStaffRepWord } from '../../game/cmStaff';
+import { cmScoutRec, cmRecScout, cmStaffOn, cmStaffClub, cmStaffInSearch, cmStaffInf, cmJobKey, cmStaffRep, cmStaffRepRank, cmStaffRepWord } from '../../game/cmStaff';
 import { cmMarketOn, cmScoutLogic } from '../../game/cmPlayerData';
 import { regionOf } from '../../game/leagues';
 import { askConfirm, askText } from '../confirm';
@@ -429,13 +430,16 @@ function StaffSearch() {
   const myRegion = regionOf(g.nations[home]?.name);
   const base = Object.values(g.staff).filter((s) => (cm ? cmStaffInSearch(g, s, myRegion) : s.club !== g.userClub));
   const pre = base.filter((s) => {
-    if (sf.role && (sf.role === 'free' ? !!s.club || (cm && !!cmStaffClub(g, s)) : s.role !== sf.role || (cm && !!s.cmExtra && cmJobCode(s) !== JOB_CODE[s.role]))) return false;
+    // Job: originalens 0x807d08 prøver jobkoden +0x3d (uden klub landsholdsjobbet), ikke spillets rolle – en ledig manager med fysioterapeutens
+    // evner (Lyudas Rumbutis, 3.9.68: +0x3d = 5) står under Manager, ikke Physio
+    if (sf.role && (cm ? !cmStaffSearchJobOk(g, s, sf.role) : sf.role === 'free' ? !!s.club : s.role !== sf.role)) return false;
     if (sf.nation >= 0 && s.nation !== sf.nation) return false;
     if (q && !q(s.first, s.last)) return false;
     if (sf.age) { const a = ageOn(s.dob, g.date); const [lo, hi] = AGE[sf.age]; if (a < lo || a >= hi) return false; }
     if (sf.lang && nationLanguage(g, s.nation) !== myLang) return false;
     if (sf.based) {
-      const bn = g.clubs[s.club]?.nation ?? s.nation;
+      // 0x807914: klubbens land (også databasens klub uden for spillets stab), ellers landsholdets, ellers nationaliteten
+      const bn = cm ? cmStaffBasedNation(g, s) : g.clubs[s.club]?.nation ?? s.nation;
       if (sf.based === 'home' ? bn !== home : sf.based === 'abroad' ? bn === home : bn !== sf.basedNation) return false;
     }
     return !mins.some(([i, v]) => staffAttrValue(s, i) < v);

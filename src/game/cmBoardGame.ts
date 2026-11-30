@@ -151,6 +151,56 @@ class MemStaffPerson extends StaffPerson {
 export function memStaffPerson(g: GameState, s: Staff): Person | null {
   return s.cmNp ? new MemStaffPerson(g, s, isoToCm(g.date)) : null;
 }
+/** staff +0x24/+0x28 efter 0x68f130 2a: landsholdet (nationsindeks) og jobbet dér – kun landstrænerne (5/12) har det tilbage (spillere 0xb
+ *  springes over af Staff Search-filtret 0x807d1e/0x80792d); uden bestyrelsen databasens +0x28 (5/12), landet ukendt (−1) */
+function natSeat(g: GameState, s: Staff): [number, number] | null {
+  if (g.cmBoard?.nm) {
+    const d = g.cmBoard.nd?.[s.id];
+    if (d) return [d[0], d[1]];
+    const n = natOfStaff(g, s.id);
+    return n >= 0 ? [n, g.cmBoard.nj?.[s.id] ?? 0] : null;
+  }
+  return s.cmNat && s.cmNat[0] >= 0 && (s.cmNat[1] === 5 || s.cmNat[1] === 12) ? [-1, s.cmNat[1]] : null;
+}
+/** personen står ved en klub (+0x39 ≠ 0): spillets klub eller (cmExtra) databasens klub uden for spillets stab */
+const hasClub39 = (s: Staff) => !!s.club || (!!s.cmExtra && s.cmClub !== undefined);
+/** staff +0x3d: med klub jobbet dér (cmJobCode), uden klub den bevarede jobkode (clublessJob / MemStaffPerson) */
+function job3d(s: Staff): number {
+  if (s.club) return s.cmJob ?? (JOB[s.role] ?? 8);
+  if (s.cmExtra && s.cmClub !== undefined) return s.cmJob ?? 0;
+  if (s.cmDbJob !== undefined) return dbClublessJob(s);
+  return s.cmExtra ? s.cmJob || (s.role === 'physio' ? 10 : s.role === 'scout' ? 9 : 0) : clublessJob(s);
+}
+/** SearchFilters 0x807450 @0x807d08 (Staff Search, filtret "Job"): jobkoden, filtret prøver – med klub +0x3d; uden klub landsholdsjobbet +0x28
+ *  (når +0x24 er sat og jobbet ≠ 11); ellers +0x3d, men 0 under "Unemployed" (filterværdi 9) */
+export function cmStaffSearchJob(g: GameState, s: Staff, unemployedFilter: boolean): number {
+  if (hasClub39(s)) return job3d(s) & 0xff;
+  const n = natSeat(g, s);
+  if (n && n[1] !== 0xb) return n[1] & 0xff;
+  return unemployedFilter ? 0 : job3d(s) & 0xff;
+}
+/** 0x807d45–0x807ddb: filterværdien [+0x24] → jobkoderne, der går igennem (1 Chairman, 2 direktører 2/3/4, 8 spillende stab 11/12/13/15
+ *  har ingen knap i spillets dialog) */
+export const STAFF_SEARCH_JOBS: Record<'manager' | 'assistant' | 'coach' | 'scout' | 'physio' | 'free', readonly number[]> = {
+  manager: [5, 12], assistant: [6, 7, 13], coach: [8, 15], scout: [9], physio: [10], free: [0],
+};
+/** Staff Search: går personen igennem filtret "Job" (0x807d08–0x807ddb) */
+export const cmStaffSearchJobOk = (g: GameState, s: Staff, role: keyof typeof STAFF_SEARCH_JOBS): boolean =>
+  STAFF_SEARCH_JOBS[role].includes(cmStaffSearchJob(g, s, role === 'free'));
+/** 0x807914–0x807938 (filtret "Based"): landet, personen er baseret i – klubbens land (+0x39 → +0x53), ellers landsholdets (+0x24, job ≠ 11),
+ *  ellers nationaliteten +0x1a */
+export function cmStaffBasedNation(g: GameState, s: Staff): number {
+  if (s.club && g.clubs[s.club]) return g.clubs[s.club].nation;
+  if (s.cmExtra && s.cmClub !== undefined) {
+    const c = g.clubs[s.cmClub];
+    if (c) return c.nation;
+    const x = g.cmClubNames?.[s.cmClub];
+    if (x) return x[1];
+  }
+  const n = natSeat(g, s);
+  if (n && n[1] !== 0xb && n[0] >= 0) return n[0];
+  return s.nation;
+}
 interface HumanRef { get: () => { userClub: number; manager: GameState['manager'] }; k: number }
 function humanPerson(g: GameState, h: HumanRef): Person {
   const m = () => h.get().manager;
