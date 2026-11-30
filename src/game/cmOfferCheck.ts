@@ -123,8 +123,9 @@ export function cmCheckOffer(g: GameState, o: TransferOffer): OfferCheck {
   const value = o.fee + (o.lgFee ?? 0) + (o.intFee ?? 0);
   if (value > Math.max(0, buyer.transferBudget) * 1.1) return { code: 1, reason: 3 };
 
-  // 3. trupplads (0x8cd450): køberen får spilleren og mister byttespillerne
-  if (squad(o.buyer).length + 1 - swap.length > 50) return { code: 1, reason: 4 };
+  // 3. trupplads (0x8cd450): køberen får spilleren og mister byttespillerne – 0x8cd7a2–0x8cd7bf tæller kun de rigtige spillere i +0xd7
+  //    (id < [0xae2364]); fyldspillerne (cmVirtual.ts) tæller ikke
+  if (squad(o.buyer).filter((x) => !x.virtual).length + 1 - swap.length > 50) return { code: 1, reason: 4 };
 
   // 4.–5. nationens regelsæt (0x8e8800) og vinduet: konstruktørernes tal står fast i exe'en – alle CM-databaser med originalens marked (cmMarketOn)
   if (!cmMarketOn(g)) return { code: 0, reason: 0 };
