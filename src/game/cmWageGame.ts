@@ -38,6 +38,7 @@ import { AGE_PCT_9A7F30, FEE_STEPS_9A7F48, KEY_CLUB_GLOBALS, KEY_COMP_GLOBALS, K
 
 /** € → £: 0,86 for den originale database, 2026/27's faktor pr. liga (cmMoney.ts) */
 import { cmGbp, payClub } from './cmMoney';
+import { coachSlotOffsets } from './cmCoachSlots';
 
 /** Menneskets klub 0x600a50(klub, a, …): klubbens manager +0xcf er en af de 16 sidste personer (id ≥ [0xae2364] − 16); med a = 0 ikke, når
  *  han er på ferie (+0x9a01). Netværkstjekket 0x5fe040 er ikke porteret (ingen netværksspil). Direkte kald uden a regnes som a = 1. */
@@ -405,6 +406,8 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     const slots = [...Array(5).keys()].map((k) => 0x19f + 4 * k).concat([...Array(7).keys()].map((k) => 0x1b3 + 4 * k), [...Array(3).keys()].map((k) => 0x1cf + 4 * k));
     const byRole: Record<string, [number, number]> = { assistant: [0xd3, 1], coach: [0x19f, 5], scout: [0x1b3, 7], physio: [0x1cf, 3] };
     const used: Record<string, number> = {};
+    // (30/11) nye spil: assistenten og trænerne på klubpostens pladser (cmCoachSlots.ts – huller, hvor de er)
+    const pos = full ? coachSlotOffsets(g, cid, sc.staffOf.get(cid) ?? []) : null;
     for (const s of sc.staffOf.get(cid) ?? []) {
       const id = next++, st = staffAdr(id);
       npStaff.set(s.id, st);
@@ -420,7 +423,8 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
       if (Math.round(s.wage * gbp) === -1) m.w8(contract(id, cid, -1) + 0x4f, 0x20);
       else if (s.wage) contract(id, cid, Math.round(s.wage * gbp));
       if (s.role === 'manager' && !isHumanClub(cid)) m.w32(a + 0xcf, st);
-      if (full) { const r = byRole[s.role]; if (r && (used[s.role] ?? 0) < r[1]) m.w32(a + r[0] + 4 * (used[s.role] = (used[s.role] ?? 0) + 1) - 4, st); }
+      if (pos && (s.role === 'assistant' || s.role === 'coach')) { const o = pos.get(s.id); if (o !== undefined) m.w32(a + o, st); }
+      else if (full) { const r = byRole[s.role]; if (r && (used[s.role] ?? 0) < r[1]) m.w32(a + r[0] + 4 * (used[s.role] = (used[s.role] ?? 0) + 1) - 4, st); }
       else if (s.wage && si < slots.length) m.w32(a + slots[si++], st);
     }
     // finansposten

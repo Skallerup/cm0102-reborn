@@ -29,6 +29,7 @@ import { leagueClash } from './cmBoardInterest';
 import type { BoardEnv } from './cmBoard';
 import { cmGbp, GBP_2001 } from './cmMoney';
 import { K } from './cmFinance';
+import { coachSlotOffsets } from './cmCoachSlots';
 
 /** € → £ (cmMoney.ts: 0,86 for den originale database, 2026/27's faktor pr. liga) – sat af buildSlWantMem for spillet */
 let gbpOf: (cid: number | undefined) => number = () => GBP_2001;
@@ -568,6 +569,8 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     }
     if (isHumanClub(cid)) humanMgr.push(cid);
     const used: Record<string, number> = {};
+    // (30/11) nye spil: assistenten og trænerne på klubpostens pladser (cmCoachSlots.ts – huller, hvor de er)
+    const pos = coachSlotOffsets(g, cid, [...staffIds.get(cid)!].map(([s]) => s));
     for (const [s, id] of staffIds.get(cid)!) {
       const st = staffAdr(id);
       m.w32(st, id); noContract(id); m.w32(st + 0x39, a);
@@ -584,6 +587,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
       m.w32(st + 0x69, npRec(id, (np) => { m.w16(np + 0xa, s.cmRep?.[1] ?? (s.rep ?? 0) * 2); m.w16(np + 4, s.ca ?? (s.rep ?? 0) * 2); m.w16(np + 6, s.cmPa ?? s.ca ?? 0); s.cmNp?.slice(0, 21).forEach((v, k) => m.w8(np + 0x0e + k, v)); }));
       if (s.wage) staffContract(id, cid, Math.round(s.wage * gbpOf(cid)));
       if (s.role === 'manager' && !isHumanClub(cid)) m.w32(a + 0xcf, st);
+      if (pos && (s.role === 'assistant' || s.role === 'coach')) { const o = pos.get(s.id); if (o !== undefined) m.w32(a + o, st); continue; }
       const r = byRole[s.role]; if (r && (used[s.role] ?? 0) < r[1]) m.w32(a + r[0] + 4 * (used[s.role] = (used[s.role] ?? 0) + 1) - 4, st);
     }
     const f = finAdr(cid), bal = Math.round(club.balance * gbpOf(cid));

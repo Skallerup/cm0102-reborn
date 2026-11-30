@@ -68,6 +68,7 @@ import { cmShortlistOn } from './cmShortlistGame';
 import { NAT7F } from './cmWageGame';
 import { addDays, ageOn } from './dates';
 import { recordStaffMove } from './staffMoves';
+import { coachSlots } from './cmCoachSlots';
 
 const s16 = (v: number) => (v << 16) >> 16;
 const ftol = (x: number) => (Number.isFinite(x) ? Math.trunc(x) : 0) | 0;
@@ -206,15 +207,23 @@ function staffTail(g: GameState, cid: number, clubT: number, fire: boolean): voi
   const e = entryOf(g, cid);
   const T = Math.min(Math.trunc(clubT / 5), 5000);
   const list: Staff[] = [];
+  /** listens job (0x3d): pladsens job for assistent-/trænerpladserne (spillende 0xd/0xf tæller som 6/8), ellers rollens */
+  const jobOf = new Map<number, number>();
   // (hukommelse, 22/11) klubbens stab i stabens rækkefølge én gang – før en kopi af hele staben (Object.values) pr. rolle pr. klub (~7 GB affald ved spilstarten)
   const own: Staff[] = [];
   for (const s of Object.values(g.staff)) if (s.club === cid) own.push(s);
+  const notTarget = (s: Staff) => !e.slots.some((sl) => sl.role !== 0xb && sl.f === s.id);
+  // (30/11) nye spil: assistenten +0xd3 og trænerne +0x19f ×5 i pladsernes rækkefølge, tomme pladser springes over (0x83ebfb–0x83ec73;
+  // cmCoachSlots.ts – også de spillende trænere/assistenter)
+  const slots = g.cmCoachSlot ? coachSlots(g, cid, false, own) : null;
+  if (slots) slots.forEach((s, i) => { if (s && notTarget(s)) { list.push(s); jobOf.set(s.id, i === 0 ? 6 : 8); } });
   for (const [role, n] of [['assistant', 1], ['coach', 5], ['physio', 3], ['scout', 7]] as [StaffRole, number][]) {
+    if (slots && (role === 'assistant' || role === 'coach')) continue;
     let k = 0;
     for (const s of own) {
       if (s.role !== role || k >= n) continue;
       k++;
-      if (!e.slots.some((sl) => sl.role !== 0xb && sl.f === s.id)) list.push(s);
+      if (notTarget(s)) list.push(s);
     }
   }
   let env: BoardEnv | null = null;
@@ -223,7 +232,7 @@ function staffTail(g: GameState, cid: number, clubT: number, fire: boolean): voi
     sl.b24 &= 0xfe; sl.b7 = 0; sl.bb = ftol(T * 2.5);
     if (sl.s17 !== -1) continue;
     sl.b3 = T;
-    const k = list.findIndex((s) => JOB_OF[s.role] === sl.role);
+    const k = list.findIndex((s) => (jobOf.get(s.id) ?? JOB_OF[s.role]) === sl.role);
     if (k < 0) continue;
     const s = list[k];
     sl.s13 = s.id;

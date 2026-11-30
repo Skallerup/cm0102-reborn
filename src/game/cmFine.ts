@@ -26,6 +26,7 @@ import { cmDiscLogic, cmContractOf, cmFlagSet, cmRand, clubRepMem, curRep, statu
 import { addDisClub, favoursPerson } from './cmRelations';
 import { npShown } from './cmStaffInit';
 import { newRec } from './cmBoard';
+import { coachSlots } from './cmCoachSlots';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const u8 = (v: number) => v & 0xff;
@@ -173,6 +174,8 @@ function goAwol(g: GameState, p: Player, rand: (n: number) => number): void {
 
 /** klubbens assistent (club +0xd3) med ikke-spillerpost */
 function assistantOf(g: GameState, club: number): Staff | null {
+  // (30/11) nye spil: klubpostens assistentplads (cmCoachSlots.ts; en spillende assistent – cmExtra – har her ingen ikke-spillerpost, som cmBoardGame.ts' noNp)
+  if (g.cmCoachSlot) { const s = coachSlots(g, club)[0]; return s && s.cmNp && !s.cmExtra ? s : null; }
   for (const s of Object.values(g.staff)) if (s.club === club && s.role === 'assistant' && s.cmNp) return s;
   return null;
 }

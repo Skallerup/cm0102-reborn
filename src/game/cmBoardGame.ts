@@ -16,6 +16,7 @@
 //   - 0x844780 (viljen) – se interestOf
 import { recordMgrHooks, tableStatusHooks } from './cmTableHooks';
 import type { Club, Fixture, GameState, MatchReport, Staff } from './types';
+import { coachSlots } from './cmCoachSlots';
 import { squad, addNews } from './state';
 import { cmActive, cmBoardLogic, cmLogic, cmRand, clubRepMem, postHooks } from './cmPlayerData';
 import { cmGbp } from './cmMoney';
@@ -1457,7 +1458,12 @@ postHooks.managerRep = (g, club, v) => {
   // (hastighed, 25/11) ét gennemløb i stabens rækkefølge – før tre filtre og to kopier pr. kamp
   let asst: Staff | null = null;
   const coaches: Staff[] = [];
-  for (const s of all) {
+  // (30/11) nye spil: klubpostens pladser (cmCoachSlots.ts – tomme pladser springes over, spillende trænere/assistenter med)
+  if (g.cmCoachSlot) coachSlots(g, club, false, all.filter((s) => (s.cmExtra ? s.cmClub : s.club) === club)).forEach((s, i) => {
+    if (!s || !s.cmNp) return;
+    if (i === 0) asst = s; else coaches.push(s);
+  });
+  else for (const s of all) {
     if (s.club !== club || !s.cmNp) continue;
     if (s.role === 'assistant') { if (!asst) asst = s; } else if (s.role === 'coach' && coaches.length < 5) coaches.push(s);
   }

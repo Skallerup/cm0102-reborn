@@ -82,3 +82,12 @@ export function syncCoachSlots(g: GameState): void {
   }
   for (const c of Object.values(g.clubs)) coachSlots(g, c.id, true, pool.get(c.id) ?? []);
 }
+/** klubpostens pladser som adresser til hukommelsesbillederne (cmWageGame/cmSlMem): staff-id → +0xd3 (assistenten) / +0x19f + 4k (træner k).
+ *  pool = klubbens personer i billedet (ansættelser siden sidste daglige opdatering går på første tomme plads); en plads, hvis indehaver ikke er
+ *  i billedet (spillende trænere/assistenter – cmExtra), står tom. null = ingen pladser (ældre spil: den gamle udvælgelse). */
+export function coachSlotOffsets(g: GameState, cid: number, pool: readonly Staff[]): Map<number, number> | null {
+  if (!g.cmCoachSlot) return null;
+  const out = new Map<number, number>();
+  coachSlots(g, cid, false, pool).forEach((s, i) => { if (s) out.set(s.id, i === 0 ? 0xd3 : 0x19f + 4 * (i - 1)); });
+  return out;
+}
