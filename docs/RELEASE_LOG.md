@@ -2,6 +2,10 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): e2e: try/catch om import af international/sim i stoppedBySelf
+- 2026-11-30 – Skudt live (v0.42.0): cmConfirmAnswer 'cancelled' på kode 2 (0x8f2ec0 → 0x8c44e0); ejeren låst fast 30/11 (Aghahowa)
+- 2026-11-30 – Skudt live (v0.42.0): Release Clause 0x4df5e3 (9 faste beløb, 0x4e0180 grå); svar efter min(rand(5)+1, 0x8cc5b0) dage (0x8c0080); fingeraftryk uændret
+- 2026-11-30 – Skudt live (v0.42.0): RebornSide.tsx 2×3-fliser; ProfileModal; CommunityTeams.tsx + api/community.ts shareTeam m.fl.; notify-typer; ejerens ønske 30/11
 - 2026-11-30 – Skudt live (v0.42.0): kontraktlister afkodet i 0x4e06e0 (0x4e1d19/0x4e1e3b): løn i×loft/8, signing on i×budget/7 (≤£3m); Bonuses/Release Clause ikke afkodet
 - 2026-11-30 – Skudt live (v0.42.0): e2e stoppedBySelf: intlDayResults/watchedDay → dayEnd; kørsel allerede færdig før .cx-running
 - 2026-11-30 – Skudt live (v0.42.0): src/data/parity.json + ParityTab.tsx; start 87,4 %
