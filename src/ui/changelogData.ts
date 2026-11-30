@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Intern: medieporten – originalens medieliste (aviser og radio, pundit.cfg) bygges nu til mediekæden (ikke aktiv endnu).", en: "Internal: media port – the original media list (papers and radio, pundit.cfg) is now built for the media chain (not active yet)." },
       { da: "Intern: medieporten trin 5a (ikke aktiv endnu) – computerklubbernes historier og moral oversat og kontrolleret mod originalen.", en: "Internal: media port step 5a (not active yet) – computer clubs' stories and morale translated and verified against the original." },
       { da: "Intern: e2e-trinnet for afbrydelse rydder op efter sig.", en: "Internal: the interrupt e2e step cleans up after itself." },
       { da: "Intern: originalens mediehistorier (pressen) oversat og kontrolleret 1:1 mod originalen for både din klub og computerklubberne – endnu ikke aktive i spillet.", en: "Internal: the original's media stories (press) translated and verified 1:1 against the original for your club and the computer clubs – not yet active in the game." },
