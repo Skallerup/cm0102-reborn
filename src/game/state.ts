@@ -287,6 +287,12 @@ export function setClub(p: Player, club: number, left?: CareerLeft) {
   // sign_contract 0x4cf720 (0x4cfe10/0x4d007b), sign_loan 0x4d01e0, end_loan 0x4d07e0 og 0x4d0b50: 0x598370 for begge klubber – +0x14 regnes om
   if (moved && hasGame()) { wageRecalc(gs(), p.club); wageRecalc(gs(), club); }
   p.club = club;
+  // en spiller, der kommer til menneskets klub (køb, leje, forkontrakt, fri transfer), fjernes fra dets kortliste (ejerens ønske 30/11)
+  if (moved && club && hasGame()) {
+    const g = gs();
+    if (club === g.userClub && g.shortlist?.includes(p.id)) g.shortlist = g.shortlist.filter((x) => x !== p.id);
+    for (const h of g.humans ?? []) if (h.userClub === club && h.shortlist?.includes(p.id)) h.shortlist = h.shortlist.filter((x) => x !== p.id);
+  }
   // en nyindkøbt spiller kommer på førsteholdet: reserve-mærket hører til den gamle klub (spillerrapport #25: Obi og Arthur
   // stod som reserver hos ejeren – røde, uden "+ Sub" og uden at kunne vælges)
   if (moved && club && p.reserves && hasGame() && gs().clubs[club]?.manager === -1) p.reserves = undefined;

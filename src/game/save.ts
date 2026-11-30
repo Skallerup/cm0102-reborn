@@ -415,6 +415,10 @@ export function upgradeLoaded() {
   // fællesspil er altid det originale (classic + ægte tilstand) – alle klienter stiller samme spil om ens
   forceMultiplayerAuthentic(g);
   repairHumanStatus0(g);
+  // spillere, der allerede er købt, men stod tilbage på kortlisten, fjernes (30/11)
+  const mine = (club: number, l?: number[]) => l?.filter((id) => g.players[id]?.club !== club);
+  if (g.shortlist) g.shortlist = mine(g.userClub, g.shortlist)!;
+  for (const h of g.humans ?? []) if (h.shortlist) h.shortlist = mine(h.userClub, h.shortlist)!;
   // ferien kører kun, mens Shell's ferieløkke kører (manager.holiday sættes ved start og ryddes bagefter). Et spil gemt midt i ferien (fx før en
   // fejl i ferieløkken 20/11) havde ferien hængende: assistenten svarede på bud resten af spillet, uden at man var på ferie
   if (!g.humans?.length && g.manager?.holiday) g.manager.holiday = undefined;
