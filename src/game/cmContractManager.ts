@@ -137,11 +137,12 @@ function alloc(m: CmMem, n: number): number {
 }
 
 /** Klubbens planpladser (GameState.cmPlan, 40 à 0x25 bytes) i Shortlist_Manager's tabel [[0xde1f54]+0x856]+0xdc – 0x849ce0/0x849f00 læser dem */
-function writeSlots(g: GameState, m: CmMem, cid: number, memOf: (pid: number) => number): void {
+export function writeSlots(g: GameState, m: CmMem, cid: number, memOf: (pid: number) => number, idx = cid): void {
   const st = g.cmPlan?.[cid];
   if (!st) return;
-  const ent = (m.u32(m.u32(m.u32(0xde1f54) + 0x856) + 0xdc) + 9 * cid) >>> 0;
-  const base = SLOTS + 0x5c8 * cid;
+  // idx = klubbens nummer i hukommelsen (buildWantMem's order – mediekæden, cmMediaGame.ts); ellers spillets id
+  const ent = (m.u32(m.u32(m.u32(0xde1f54) + 0x856) + 0xdc) + 9 * idx) >>> 0;
+  const base = SLOTS + 0x5c8 * idx;
   m.w32(ent, base); m.w8(ent + 4, st.st); m.w8(ent + 7, st.fm); m.w8(ent + 8, st.c);
   st.s.forEach((r, i) => {
     const a = base + SLOT * i;

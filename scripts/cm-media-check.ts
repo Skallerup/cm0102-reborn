@@ -79,7 +79,8 @@ for (let id = 0; id < nStaff; id++) {
   const club = m.u32(st + 0x39);
   if (!club || !m.u32(club + 0xcf)) continue;
   const hum = m.s32(m.u32(club + 0xcf)) >= human;
-  if (!hum && pl++ % 25 !== 0) continue;
+  // SAMPLE=n: hver n'te computerspiller (standard 25 – fixturen); mindre = flere grene af 0x741020/0x736c00
+  if (!hum && pl++ % Number(process.env.SAMPLE ?? 25) !== 0) continue;
   for (const type of [2, 0]) for (const seed of [1, 2, 3]) cases.push({ adr: 0x72c1f0, ecx: media, args: [st, club, type], seed: seed + id * 7 });
   if (hum) {
     // oraklet kører på ferie (assistenten styrer – 0x600a50(klub, 0) = 0): samme kald med ferien slået fra (HM-posten +0x9a01 = 0, cmHoliday.ts)

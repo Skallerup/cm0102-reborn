@@ -42,7 +42,7 @@ def fs_insn(uc, addr):
     uc.reg_write(UC_X86_REG_EIP, addr + i.size)
 NEW = {0x944e46, 0x944cf1}
 STUB = {0x7861e0: 2}
-NOP = {0x944cff, 0x90d130, 0x944c9f, 0x5e8290, 0x94627e}
+NOP = {0x944cff, 0x90d130, 0x944c9f, 0x5e8290, 0x94627e, 0x944c94}  # 0x944c94 operator delete (bunken er kontrollens egen – frigivelse styrtede unicorn, trin 5a)
 def scratch(a): return (STACK - 0x100000 <= a < STACK) or (HEAP <= a < HEAP + 0x1000000) or (SENT <= a < SENT + 0x1000)
 st = {}
 def u32(a): return struct.unpack('<I', mu.mem_read(a, 4))[0]
@@ -53,8 +53,10 @@ def ret_to(uc, eax):
 PCLOFF = int(os.environ.get('PCLOFF', '18'), 16)
 PCL = [int(x, 16) for x in os.environ['PCL'].split('-')] if os.environ.get('PCL') else None
 # FNS=1: funktionsindgangene, kaldet rammer (fra functions.txt) – til portionsplanen (hvilke af lukningen køres faktisk)
+TAIL = int(os.environ.get('TAIL', '0'))  # TAIL=n: de sidste n blokke/instruktioner til stderr (fejlsøgning af tidlig afslutning)
 FNSET = set(int(l.split()[0], 16) for l in open('/Users/martinskallerup/cm0102-engine/.bosman-repo/tools/recomp/functions.txt') if l.strip() and not l.startswith('#')) if os.environ.get('FNS') else None
 def hook(uc, addr, size, ud):
+    if TAIL: st['tail'].append(addr); del st['tail'][:-TAIL]
     if FNSET is not None and addr in FNSET: st['fns'][addr] = st['fns'].get(addr, 0) + 1
     if PCL and PCL[0] <= addr < PCL[1]: st['pcl'].append([addr, uc.reg_read(UC_X86_REG_ESI), u32(uc.reg_read(UC_X86_REG_ESP) + PCLOFF)])
     if addr == SENT: uc.emu_stop(); return
@@ -82,7 +84,7 @@ def bad(uc, acc, addr, size, val, ud): sys.stderr.write('BAD %x eip %x\n' % (add
 mu.hook_add(UC_HOOK_MEM_INVALID, bad)
 out = []
 for k in json.load(sys.stdin):
-    st.update(fns={}, pcl=[], stopAt=k.get('stopAt') or -1, stop=0, rands=[], ra=[], s=k['seed'] & 0x7fffffff, heap=HEAP + 0x1000, undo=[], w=set(), deliv=[])
+    st.update(tail=[], fns={}, pcl=[], stopAt=k.get('stopAt') or -1, stop=0, rands=[], ra=[], s=k['seed'] & 0x7fffffff, heap=HEAP + 0x1000, undo=[], w=set(), deliv=[])
     pre = [(a, bytes(mu.mem_read(a, 1))) for a, v in k.get('pre', [])]
     for a, v in k.get('pre', []): mu.mem_write(a, bytes([v]))
     esp = STACK - 0x4000
@@ -93,6 +95,7 @@ for k in json.load(sys.stdin):
     mu.reg_write(UC_X86_REG_FPCW, 0x27f)
     try: mu.emu_start(k['adr'], SENT, count=50_000_000)
     except Exception as e: sys.stderr.write('FEJL %x: %s\n' % (k['adr'], e))
+    if TAIL: sys.stderr.write('TAIL ' + ' '.join('%x' % a for a in st['tail']) + '\n')
     eax = struct.unpack('<i', struct.pack('<I', mu.reg_read(UC_X86_REG_EAX)))[0]
     writes = sorted([a, mu.mem_read(a, 1)[0]] for a in st['w'] if not scratch(a))
     out.append({'stop': st['stop'], 'ret': None if st['stop'] else eax, 'rands': st['rands'], **({'ra': st['ra']} if os.environ.get('RA') else {}), **({'pcl': st['pcl']} if PCL else {}), **({'fns': {'%x' % a: n for a, n in st['fns'].items()}} if FNSET is not None else {}), 'writes': writes, 'deliv': st['deliv']})

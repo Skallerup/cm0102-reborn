@@ -17,9 +17,13 @@ import type { CmCtx } from './cmMem';
 import { buildWantMem, type WantMem } from './cmContractGame';
 import { humanClub_600a50 } from './cmWageGame';
 import { ensureImpls } from './cmGen/impls';
+import { writeSlots } from './cmContractManager';
 import { implGet, registerImpl, unregisterImpl, QSORT_CMP, type Impl } from './cmGen/x86';
 import type { CmMem } from './cmMem';
 import { f_72c1f0 } from './cmGen/f_72c1f0';
+import { f_72bbf0 } from './cmGen/f_72bbf0';
+import { f_743370 } from './cmGen/f_743370';
+import { f_74b060 } from './cmGen/f_74b060';
 import { f_4a2e10 } from './cmGen/f_4a2e10';
 import { f_732c80 } from './cmGen/f_732c80';
 import { f_738340 } from './cmGen/f_738340';
@@ -97,6 +101,8 @@ export const MEDIA_GEN: Record<number, Impl> = {
   // trin 5a: computerklubbens historie 0x741020 (+0x4a2e10 float) og moralen 0x736c00 (+0x732c80, 0x738340, 0x7386f0, 0x8674e0) – de funktioner af
   // lukningen (≈500), unicorn rammer på k-2001-10-13 (cm-media-check FNS=1); resten kaster MediaStop, til de rammes
   0x4a2e10: f_4a2e10, 0x732c80: f_732c80, 0x738340: f_738340, 0x7386f0: f_7386f0, 0x8674e0: f_8674e0, 0x736c00: f_736c00, 0x741020: f_741020,
+  // trin 5a (2): ramt på k-2002-02-16 (SAMPLE=3): 0x72bbf0, 0x743370 og 0x200200-blokkens 0x74b060 (--conv '7e4750=3,cdecl 7e4de0=3,cdecl')
+  0x72bbf0: f_72bbf0, 0x743370: f_743370, 0x74b060: f_74b060,
 };
 
 /** trin 3's oversættelser (computerklubbens svar og køen) – kontrolleret mod unicorn 1075/1075 (cm-media-check.ts, trin 4 30/11; fixturen dækker dem) */
@@ -201,6 +207,12 @@ function writeInjuryMem(g: GameState, W: WantMem, m: CmMem): void {
   m.w32(0xb63d28, INJ_OBJ);
 }
 
+/** 'åååå-mm-dd' → [dag i året (0 = 1/1), år] (originalens Date +0/+2) */
+function isoDayOf(iso: string): [number, number] {
+  const y = +iso.slice(0, 4);
+  return [Math.round((Date.UTC(y, +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(y, 0, 1)) / 86400000), y];
+}
+
 /** hukommelsen til historiekaldet på spillets data: originalens poster fra buildWantMem (personer, klubber, kontrakter, lande, divisioner) og
  *  et tomt medie ([0xb6b7c8] → objektet, loggen tom). rand = den givne funktion (kaldet trækker rand(n) i originalens rækkefølge). */
 export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number, order = clubTable(g)): MediaMem {
@@ -213,6 +225,19 @@ export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: n
   for (const cid of ids) {
     const mg = g.staff[g.clubs[cid]?.manager ?? -1], a = W.W.clubOf(cid), ms = a ? m.u32(a + 0xcf) : 0;
     if (mg && ms) (mg.cmHid ?? []).slice(0, 8).forEach((v, k) => m.w8(ms + 0x56 + k, v));
+    // (trin 5a) managerens fødselsdato +0x10 (Date: dag i året, år, skudår) – buildWageMem skriver kun alderen +0x18 for ikke-spillere
+    if (mg?.dob && ms) {
+      const [d, y] = isoDayOf(mg.dob.slice(0, 10));
+      m.w16(ms + 0x10, d); m.w16(ms + 0x12, y); m.w32(ms + 0x14, y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 1 : 0);
+    }
+  }
+  // (trin 5a) trupplanen [[0xde1f54]+0x856]+0xdc (GameState.cmPlan, som cmContractManager.ts) – 0x735870 @0x7364ff 0x849ce0 finder spilleren dér
+  // (type 0: rand(+0x59)); klubbens nummer = klubpostens +0 i originalens nummerering
+  const memId = new Map<number, number>();
+  for (const [p, st] of W.W.players) memId.set(p.id, m.s32(st));
+  for (const cid of ids) {
+    const a = W.W.clubOf(cid);
+    if (a) writeSlots(g, m, cid, (pid) => (pid > -1 ? memId.get(pid) ?? -1 : -1), m.s32(a));
   }
   writeInjuryMem(g, W, m);
   m.w32(0xb6b7c8, MEDIA_OBJ);
