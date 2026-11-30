@@ -3209,4 +3209,5 @@ export const da: Record<string, string> = {
   'pm.logout': "Log ud",
   'pm.offline': "Kunne ikke hente din profil – tjek forbindelsen.",
   'pm.set': "Opret",
+  "hub.tab.teams": "Hold", "ct.title": "Holdkort", "ct.pos": "Placering", "ct.pts": "Point", "ct.form": "Formation", "ct.db": "Database", "ct.by": "Delt af {name}", "ct.intro": "Del dit hold og se andre managers opstillinger. Like og kommentér dem, du beundrer.", "ct.top": "Mest likede", "ct.share": "Del mit hold", "ct.inGame": "Åbn fællesskabet inde i et spil for at dele dit eget hold.", "ct.empty": "Ingen har delt et hold endnu – vær den første!", "ct.like": "Like", "ct.shareTitle": "Del dit hold", "ct.noXI": "Du har ingen startellever at dele – vælg et hold under Taktik først.", "ct.notePh": "En kort kommentar (valgfri)", "ct.send": "Del", "ct.privacy": "Kun klubben, startelleven, tabelplaceringen og dit profilnavn deles.", "ct.missing": "Holdkortet findes ikke (længere).", "ct.delete": "Slet", "ct.report": "Rapportér", "ct.reported": "Tak – holdkortet er rapporteret.",
 };

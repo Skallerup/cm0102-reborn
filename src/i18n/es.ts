@@ -5125,4 +5125,5 @@ Object.assign(es, {
   'pm.logout': "Cerrar sesión",
   'pm.offline': "No se pudo cargar tu perfil: revisa la conexión.",
   'pm.set': "Crear",
+  "hub.tab.teams": "Equipos", "ct.title": "Ficha del equipo", "ct.pos": "Puesto", "ct.pts": "Puntos", "ct.form": "Formación", "ct.db": "Base de datos", "ct.by": "Compartido por {name}", "ct.intro": "Comparte tu equipo y mira las alineaciones de otros entrenadores. Da me gusta y comenta las que admires.", "ct.top": "Más gustados", "ct.share": "Compartir mi equipo", "ct.inGame": "Abre la comunidad desde una partida para compartir tu propio equipo.", "ct.empty": "Nadie ha compartido un equipo todavía: ¡sé el primero!", "ct.like": "Me gusta", "ct.shareTitle": "Comparte tu equipo", "ct.noXI": "No tienes un once inicial que compartir: elige antes un equipo en Táctica.", "ct.notePh": "Un comentario breve (opcional)", "ct.send": "Compartir", "ct.privacy": "Solo se comparten el club, el once inicial, el puesto en la tabla y tu nombre de perfil.", "ct.missing": "La ficha del equipo no existe (ya).", "ct.delete": "Eliminar", "ct.report": "Denunciar", "ct.reported": "Gracias: la ficha del equipo ha sido denunciada.",
 });

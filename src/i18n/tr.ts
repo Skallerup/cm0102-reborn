@@ -5125,4 +5125,5 @@ Object.assign(tr, {
   'pm.logout': "Çıkış yap",
   'pm.offline': "Profilin yüklenemedi – bağlantını kontrol et.",
   'pm.set': "Oluştur",
+  "hub.tab.teams": "Takımlar", "ct.title": "Takım kartı", "ct.pos": "Sıra", "ct.pts": "Puan", "ct.form": "Diziliş", "ct.db": "Veritabanı", "ct.by": "{name} paylaştı", "ct.intro": "Takımını paylaş ve diğer menajerlerin dizilişlerini gör. Beğendiklerini beğen ve yorumla.", "ct.top": "En çok beğenilen", "ct.share": "Takımımı paylaş", "ct.inGame": "Kendi takımını paylaşmak için topluluğu bir oyunun içinden aç.", "ct.empty": "Henüz kimse takım paylaşmadı – ilk sen ol!", "ct.like": "Beğen", "ct.shareTitle": "Takımını paylaş", "ct.noXI": "Paylaşacak ilk 11 yok – önce Taktik bölümünden bir kadro seç.", "ct.notePh": "Kısa bir yorum (isteğe bağlı)", "ct.send": "Paylaş", "ct.privacy": "Yalnızca kulüp, ilk 11, lig sırası ve profil adın paylaşılır.", "ct.missing": "Takım kartı yok (artık).", "ct.delete": "Sil", "ct.report": "Bildir", "ct.reported": "Teşekkürler – takım kartı bildirildi.",
 });

@@ -76,6 +76,38 @@ async function rateLimit(req: Request, key: string, max: number, seconds: number
   return { ok: n <= max, ip };
 }
 
+// ---------- Del dit hold: holdkort ----------
+/** Holdkort: kun spilledata og profilnavnet – ingen persondata. Alt renses og begrænses på serveren. */
+export interface TeamCard {
+  club: string; league: string; season: string; date: string; db: 'original' | 'modern'; formation: string;
+  pos: number; pts: number; note: string; colors: string[]; players: { name: string; pos: string; age: number; stars: number; x: number; y: number }[];
+}
+const TEAM_RATE = 6;
+export function cleanTeamCard(raw: unknown): TeamCard | null {
+  const c = (raw ?? {}) as Record<string, unknown>;
+  const list = Array.isArray(c.players) ? c.players.slice(0, 11) : [];
+  const players = list.map((x) => {
+    const p = (x ?? {}) as Record<string, unknown>;
+    return { name: clean(p.name, 40), pos: clean(p.pos, 8), age: Math.max(0, Math.min(60, Math.round(Number(p.age) || 0))), stars: Math.max(0, Math.min(5, Math.round((Number(p.stars) || 0) * 2) / 2)), x: Math.max(0, Math.min(100, Math.round(Number(p.x) || 0))), y: Math.max(0, Math.min(100, Math.round(Number(p.y) || 0))) };
+  }).filter((p) => p.name);
+  const club = clean(c.club, 40);
+  if (!club || players.length < 1) return null;
+  const note = cleanBody(c.note, 200);
+  if (BAD.test(note) || BAD.test(club) || players.some((p) => BAD.test(p.name))) return null;
+  const int = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
+  const colors = (Array.isArray(c.colors) ? c.colors : []).slice(0, 2).map((v) => (/^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : '#888888'));
+  while (colors.length < 2) colors.push('#888888');
+  return { club, colors, league: clean(c.league, 40), season: clean(c.season, 12), date: /^\d{4}-\d{2}-\d{2}$/.test(String(c.date)) ? String(c.date) : '', db: c.db === 'modern' ? 'modern' : 'original', formation: clean(c.formation, 12), pos: int(c.pos, 99), pts: int(c.pts, 200), note, players };
+}
+async function getTeam(id: number) {
+  const s = await redis.hgetall<Record<string, unknown>>(`tm:${id}`);
+  if (!s?.id) return null;
+  let card: TeamCard | null = null;
+  try { card = typeof s.card === 'string' ? JSON.parse(s.card) : (s.card as TeamCard); } catch { /* ødelagt kort */ }
+  if (!card) return null;
+  return { id: Number(s.id), pid: String(s.pid), name: String(s.name), created: String(s.created), likes: Number(s.likes ?? 0), comments: Number(s.comments ?? 0), reports: Number(s.reports ?? 0), hidden: s.hidden === true || s.hidden === 'true', card };
+}
+
 // ---------- GET ----------
 
 export async function GET(request: Request) {
@@ -136,6 +168,24 @@ export async function GET(request: Request) {
     return json({ items: out });
   }
 
+  // holdkort: ét kort med kommentarer, eller listen (nyeste/mest likede)
+  const teamId = Number(url.searchParams.get('team'));
+  if (teamId) {
+    const x = await getTeam(teamId);
+    if (!x || (x.hidden && !admin)) return json({ error: 'not-found' }, 404);
+    const raw = (await redis.lrange<string | Record<string, unknown>>(`tm:${teamId}:comments`, 0, 99)) ?? [];
+    const comments = raw.map((c, i) => ({ i, ...(typeof c === 'string' ? JSON.parse(c) : c) })).filter((c) => admin || !c.hidden);
+    return json({ team: { ...x, pid: undefined }, comments, liked: me ? !!(await redis.sismember(`tm:${teamId}:likers`, me)) : false, mine: !!me && x.pid === me });
+  }
+  if (url.searchParams.get('teams')) {
+    const sort = url.searchParams.get('teams') === 'top' ? 'tm:top' : 'tm:new';
+    const ids = (await redis.zrange<string[]>(sort, 0, 99, { rev: true })) ?? [];
+    const items = (await Promise.all(ids.map((id) => getTeam(Number(id))))).filter((x): x is NonNullable<typeof x> => !!x && (admin || !x.hidden));
+    const liked = me ? ((await redis.smembers(`prof:${me}:tmlikes`)) as string[]).map(Number) : [];
+    const out = { items: items.map((x) => ({ ...x, pid: undefined, card: { ...x.card, players: [] }, mine: !!me && x.pid === me })), liked };
+    return admin || me ? json(out) : pub(out, 30);
+  }
+
   // listen: nyeste, mest populære, trending (stemmer de seneste 7 dage) eller roadmap
   const sort = url.searchParams.get('list') ?? 'top';
   const cat = url.searchParams.get('cat') ?? '';
@@ -180,6 +230,7 @@ export async function POST(request: Request) {
       await redis.hincrby(`sg:${id}`, 'comments', 1);
       return json({ ok: true });
     }
+    if (op === 'admin:hideTeam') { await redis.hset(`tm:${id}`, { hidden: !!body.hidden }); return json({ ok: true }); }
     if (op === 'admin:hide') { await redis.hset(`sg:${id}`, { hidden: !!body.hidden }); return json({ ok: true }); }
     if (op === 'admin:merge') {
       const into = Number(body.into);
@@ -295,6 +346,66 @@ export async function POST(request: Request) {
     if (!first) return json({ ok: true });
     const n = await redis.hincrby(`sg:${id}`, 'reports', 1);
     if (n >= HIDE_AT) await redis.hset(`sg:${id}`, { hidden: true });
+    return json({ ok: true });
+  }
+
+  // del dit hold: holdkort fra spillet (kræver login; rate-limit; størrelsen begrænses af renseren)
+  if (op === 'shareTeam') {
+    const rl = await rateLimit(request, 'tm', TEAM_RATE, 3600);
+    if (!rl.ok) return json({ error: 'limit' }, 429);
+    const card = cleanTeamCard(body.card);
+    if (!card) return json({ error: 'text' }, 400);
+    const id = await redis.incr('tm:seq');
+    await redis.hset(`tm:${id}`, { id, pid, name: prof.name, created: now(), likes: 0, comments: 0, card: JSON.stringify(card) });
+    await redis.zadd('tm:new', { score: Date.now(), member: String(id) });
+    await redis.zadd('tm:top', { score: 0, member: String(id) });
+    return json({ ok: true, id });
+  }
+  if (op === 'teamLike') {
+    const id = Number(body.id);
+    const x = await getTeam(id);
+    if (!x || x.hidden) return json({ error: 'not-found' }, 404);
+    if (body.on !== false) {
+      if (!(await redis.sadd(`tm:${id}:likers`, pid))) return json({ ok: true });
+      const rl = await rateLimit(request, 'tmlike', 60, 3600);
+      if (!rl.ok) { await redis.srem(`tm:${id}:likers`, pid); return json({ error: 'limit' }, 429); }
+      await redis.sadd(`prof:${pid}:tmlikes`, id);
+      await redis.hincrby(`tm:${id}`, 'likes', 1);
+      await redis.zincrby('tm:top', 1, String(id));
+    } else {
+      if (!(await redis.srem(`tm:${id}:likers`, pid))) return json({ ok: true });
+      await redis.srem(`prof:${pid}:tmlikes`, id);
+      await redis.hincrby(`tm:${id}`, 'likes', -1);
+      await redis.zincrby('tm:top', -1, String(id));
+    }
+    return json({ ok: true });
+  }
+  if (op === 'teamComment') {
+    const id = Number(body.id);
+    const x = await getTeam(id);
+    if (!x || x.hidden) return json({ error: 'not-found' }, 404);
+    const rl = await rateLimit(request, 'tmcm', 20, 3600);
+    if (!rl.ok) return json({ error: 'limit' }, 429);
+    const text = cleanBody(body.text, 500);
+    if (text.length < 2) return json({ error: 'short' }, 400);
+    if (BAD.test(text)) return json({ error: 'language' }, 400);
+    await redis.rpush(`tm:${id}:comments`, JSON.stringify({ pid, name: prof.name, text, at: now() }));
+    await redis.hincrby(`tm:${id}`, 'comments', 1);
+    return json({ ok: true });
+  }
+  if (op === 'teamReport') {
+    const id = Number(body.id);
+    if (!(await getTeam(id))) return json({ error: 'not-found' }, 404);
+    if (!(await redis.sadd(`tm:${id}:reporters`, pid))) return json({ ok: true });
+    const n = await redis.hincrby(`tm:${id}`, 'reports', 1);
+    if (n >= HIDE_AT) await redis.hset(`tm:${id}`, { hidden: true });
+    return json({ ok: true });
+  }
+  if (op === 'teamDelete') {
+    const id = Number(body.id);
+    const x = await getTeam(id);
+    if (!x || x.pid !== pid) return json({ error: 'not-found' }, 404);
+    await redis.hset(`tm:${id}`, { hidden: true });
     return json({ ok: true });
   }
 

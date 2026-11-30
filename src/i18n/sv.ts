@@ -8553,4 +8553,5 @@ Object.assign(sv, {
   "pm.logout": "Logga ut",
   "pm.offline": "Kunde inte hämta din profil – kontrollera anslutningen.",
   "pm.set": "Skapa",
+  "hub.tab.teams": "Lag", "ct.title": "Laguppställning", "ct.pos": "Placering", "ct.pts": "Poäng", "ct.form": "Formation", "ct.db": "Databas", "ct.by": "Delat av {name}", "ct.intro": "Dela ditt lag och se andra managers laguppställningar. Gilla och kommentera dem du beundrar.", "ct.top": "Mest gillade", "ct.share": "Dela mitt lag", "ct.inGame": "Öppna communityn inifrån ett spel för att dela ditt eget lag.", "ct.empty": "Ingen har delat ett lag än – bli först!", "ct.like": "Gilla", "ct.shareTitle": "Dela ditt lag", "ct.noXI": "Du har ingen startelva att dela – välj ett lag under Taktik först.", "ct.notePh": "En kort kommentar (valfri)", "ct.send": "Dela", "ct.privacy": "Endast klubben, startelvan, tabellplaceringen och ditt profilnamn delas.", "ct.missing": "Laguppställningen finns inte (längre).", "ct.delete": "Ta bort", "ct.report": "Rapportera", "ct.reported": "Tack – laguppställningen har rapporterats.",
 });

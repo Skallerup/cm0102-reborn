@@ -3178,4 +3178,5 @@ export const en: Record<string, string> = {
   'pm.logout': "Sign out",
   'pm.offline': "Could not load your profile – check your connection.",
   'pm.set': "Create",
+  "hub.tab.teams": "Teams", "ct.title": "Team card", "ct.pos": "Position", "ct.pts": "Points", "ct.form": "Formation", "ct.db": "Database", "ct.by": "Shared by {name}", "ct.intro": "Share your team and see other managers' line-ups. Like and comment on the ones you admire.", "ct.top": "Most liked", "ct.share": "Share my team", "ct.inGame": "Open the community from inside a game to share your own team.", "ct.empty": "Nobody has shared a team yet – be the first!", "ct.like": "Like", "ct.shareTitle": "Share your team", "ct.noXI": "You have no starting eleven to share – pick a team in Tactics first.", "ct.notePh": "A short comment (optional)", "ct.send": "Share", "ct.privacy": "Only the club, the starting eleven, the league position and your profile name are shared.", "ct.missing": "The team card does not exist (any more).", "ct.delete": "Delete", "ct.report": "Report", "ct.reported": "Thanks – the team card has been reported.",
 };

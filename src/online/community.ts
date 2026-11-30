@@ -58,3 +58,17 @@ export function shrinkImage(file: File, max = 1000): Promise<string> {
     img.src = url;
   });
 }
+
+// ---------- Del dit hold (holdkort) ----------
+export interface TeamCard {
+  club: string; league: string; season: string; date: string; db: 'original' | 'modern'; formation: string;
+  pos: number; pts: number; note: string; colors: string[]; players: { name: string; pos: string; age: number; stars: number; x: number; y: number }[];
+}
+export interface TeamRow { id: number; name: string; created: string; likes: number; comments: number; card: TeamCard; mine?: boolean }
+export const listTeams = (sort: 'new' | 'top') => get<{ items: TeamRow[]; liked: number[] }>(`teams=${sort}${me()}`);
+export const getTeamCard = (id: number) => get<{ team: TeamRow; comments: { i: number; name: string; text: string; at: string }[]; liked: boolean; mine: boolean }>(`team=${id}${me()}`);
+export const shareTeam = (card: TeamCard) => post<{ ok: true; id: number }>('shareTeam', { card });
+export const likeTeam = (id: number, on: boolean) => post<{ ok: true }>('teamLike', { id, on });
+export const commentTeam = (id: number, text: string) => post<{ ok: true }>('teamComment', { id, text });
+export const reportTeam = (id: number) => post<{ ok: true }>('teamReport', { id });
+export const deleteTeam = (id: number) => post<{ ok: true }>('teamDelete', { id });

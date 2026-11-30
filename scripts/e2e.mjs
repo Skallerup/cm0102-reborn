@@ -915,6 +915,15 @@ async function run(look) {
     await page.locator('[data-testid="rs-btn-profile"]').click();
     await page.waitForSelector('.modal-head', { timeout: 5000 });
     await page.locator('.modal-head .x').first().click();
+    // Fællesskab (kræver fællesskabets server – i en offline e2e er knappen deaktiveret): hubben åbner, og fanen Teams (del dit hold) findes
+    if (await page.locator('[data-testid="rs-btn-community"]:not([disabled])').count()) {
+      await page.locator('[data-testid="rs-btn-community"]').click();
+      await page.waitForSelector('[data-testid="cx-community"] .hub-tabs', { timeout: 5000 });
+      await page.locator('.hub-tabs button', { hasText: /^Teams$/ }).click();
+      await page.waitForSelector('[data-testid="ct-share"]', { timeout: 5000 });
+      await page.locator('.modal-head .x').first().click();
+      await page.waitForSelector('[data-testid="cx-community"]', { state: 'detached', timeout: 5000 });
+    }
   });
   // Game Options → Save Game (CM 01/02 "Enter File Name"): navngivet gemt spil
   if (look === 'klassisk') await step('Save Game med filnavn', async () => {

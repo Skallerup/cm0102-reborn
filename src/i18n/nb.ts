@@ -8553,4 +8553,5 @@ Object.assign(nb, {
   "pm.logout": "Logg ut",
   "pm.offline": "Kunne ikke hente profilen din – sjekk tilkoblingen.",
   "pm.set": "Opprett",
+  "hub.tab.teams": "Lag", "ct.title": "Laguppstilling", "ct.pos": "Plassering", "ct.pts": "Poeng", "ct.form": "Formasjon", "ct.db": "Database", "ct.by": "Delt av {name}", "ct.intro": "Del laget ditt og se andre managers laguppstillinger. Lik og kommenter dem du beundrer.", "ct.top": "Mest likte", "ct.share": "Del laget mitt", "ct.inGame": "Åpne fellesskapet inne i et spill for å dele ditt eget lag.", "ct.empty": "Ingen har delt et lag ennå – bli den første!", "ct.like": "Lik", "ct.shareTitle": "Del laget ditt", "ct.noXI": "Du har ingen startellever å dele – velg et lag under Taktikk først.", "ct.notePh": "En kort kommentar (valgfri)", "ct.send": "Del", "ct.privacy": "Bare klubben, startellevern, tabellplasseringen og profilnavnet ditt deles.", "ct.missing": "Laguppstillingen finnes ikke (lenger).", "ct.delete": "Slett", "ct.report": "Rapporter", "ct.reported": "Takk – laguppstillingen er rapportert.",
 });

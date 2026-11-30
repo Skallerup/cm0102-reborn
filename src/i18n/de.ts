@@ -5125,4 +5125,5 @@ Object.assign(de, {
   'pm.logout': "Abmelden",
   'pm.offline': "Dein Profil konnte nicht geladen werden – prüfe die Verbindung.",
   'pm.set': "Anlegen",
+  "hub.tab.teams": "Teams", "ct.title": "Mannschaftskarte", "ct.pos": "Platz", "ct.pts": "Punkte", "ct.form": "Formation", "ct.db": "Datenbank", "ct.by": "Geteilt von {name}", "ct.intro": "Teile dein Team und sieh dir die Aufstellungen anderer Manager an. Liken und kommentieren erlaubt.", "ct.top": "Beliebteste", "ct.share": "Mein Team teilen", "ct.inGame": "Öffne die Community aus einem Spiel heraus, um dein eigenes Team zu teilen.", "ct.empty": "Noch hat niemand ein Team geteilt – sei der Erste!", "ct.like": "Gefällt mir", "ct.shareTitle": "Dein Team teilen", "ct.noXI": "Du hast keine Startelf zum Teilen – wähle zuerst eine Mannschaft unter Taktik.", "ct.notePh": "Ein kurzer Kommentar (optional)", "ct.send": "Teilen", "ct.privacy": "Geteilt werden nur der Verein, die Startelf, der Tabellenplatz und dein Profilname.", "ct.missing": "Die Mannschaftskarte existiert nicht (mehr).", "ct.delete": "Löschen", "ct.report": "Melden", "ct.reported": "Danke – die Mannschaftskarte wurde gemeldet.",
 });

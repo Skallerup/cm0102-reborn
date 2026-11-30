@@ -1,0 +1,193 @@
+// Fællesskab → Hold: del dit holdkort (startelleven på banen) og se andres. Klassisk stil: klubfarver i toppen, bane som i taktikskærmen.
+import { useEffect, useState } from 'react';
+import { ageOn } from '../game/dates';
+import { cmDatabase } from '../game/newgame';
+import { scoutStars } from '../game/scouting';
+import { squad } from '../game/state';
+import { autoSelect, newTactic } from '../game/tactics';
+import type { GameState } from '../game/types';
+import { compName, dateFmt, t } from '../i18n';
+import { commentTeam, deleteTeam, getTeamCard, likeTeam, listTeams, reportTeam, shareTeam, type TeamCard, type TeamRow } from '../online/community';
+import { getProfile } from '../online/rank';
+import { ProfileGate } from './Community';
+import { Modal, Stars, posStr } from './components';
+import { useGame } from './core';
+
+const errText = (e: string) => (t(`hub.err.${e}`) === `hub.err.${e}` ? t('hub.err.error') : t(`hub.err.${e}`));
+const seasonStr = (y: number) => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
+const lum = (hex: string) => { const n = parseInt(hex.slice(1), 16) || 0; return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
+/** Klubfarverne som overskrift: 2. farve er teksten, hvis den kan læses – ellers hvid/mørk */
+const head = (c: string[]) => { const bg = c[0] || '#888888', fg = c[1] || '#ffffff'; return { background: bg, color: Math.abs(lum(bg) - lum(fg)) > 70 ? fg : lum(bg) > 140 ? '#101010' : '#ffffff' }; };
+
+/** Holdkortet bygges af brugerens taktik: de 11 på banen med pladsernes koordinater (som taktikskærmen) */
+export function buildTeamCard(g: GameState, note: string): TeamCard | null {
+  const tac = g.tactic?.lineup.some(Boolean) ? g.tactic : autoSelect(g.tactic ?? newTactic('4-4-2'), squad(g.userClub)), club = g.clubs[g.userClub];
+  if (!tac || !club) return null;
+  const players = tac.slots.map((s, i) => {
+    const p = g.players[tac.lineup[i]];
+    if (!p) return null;
+    const [lo, hi] = scoutStars(p).ability;
+    return { name: `${p.first[0] ? p.first[0] + '. ' : ''}${p.last}`.trim(), pos: posStr(p), age: ageOn(p.dob, g.date), stars: Math.round(((lo + hi) / 2) * 2) / 2, x: s.x, y: s.y };
+  }).filter((x): x is NonNullable<typeof x> => !!x);
+  const lg = g.comps[club.league];
+  const rows = lg?.table ? [...lg.table].sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf) : [];
+  const idx = rows.findIndex((r) => r.club === g.userClub);
+  return {
+    club: club.name, league: compName(lg?.name ?? ''), season: seasonStr(g.season), date: g.date, db: cmDatabase(g) === 'original' ? 'original' : 'modern',
+    formation: tac.formation, pos: idx >= 0 ? idx + 1 : 0, pts: idx >= 0 ? rows[idx].pts : 0, note, colors: [club.colors[0], club.colors[1] ?? '#ffffff'], players,
+  };
+}
+
+function Pitch({ card }: { card: TeamCard }) {
+  const dot = card.colors[0] || '#b3141b';
+  return (
+    <div className="ct-pitch">
+      <svg viewBox="0 0 68 100" preserveAspectRatio="none">
+        <g stroke="#ffffff88" strokeWidth="0.35" fill="none">
+          <rect x="1" y="1" width="66" height="98" /><line x1="1" y1="50" x2="67" y2="50" /><circle cx="34" cy="50" r="9" />
+          <rect x="14" y="1" width="40" height="16" /><rect x="14" y="83" width="40" height="16" /><rect x="25" y="1" width="18" height="6" /><rect x="25" y="93" width="18" height="6" />
+        </g>
+      </svg>
+      {card.players.map((p, i) => (
+        <div key={i} className="ct-slot" style={{ left: `${p.y}%`, top: `${97 - p.x * 0.92}%` }}>
+          <i style={p.pos === 'GK' ? { background: '#2f8f2a', color: '#fff' } : { background: dot, color: card.colors[1] || '#fff' }}>{p.pos.replace(/\s/g, '')}</i>
+          <span>{p.name.split(' ').slice(-1)[0]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Selve kortet: klubfarvet overskrift, placering/point, bane med startelleven og spillerliste */
+export function TeamCardView({ card, by }: { card: TeamCard; by?: string }) {
+  return (
+    <div className="ct-card">
+      <div className="ct-head" style={head(card.colors)}>
+        <b>{card.club}</b>
+        <span>{[card.league, card.season, card.date && dateFmt(card.date)].filter(Boolean).join(' · ')}</span>
+      </div>
+      <div className="ct-stats">
+        <div><small>{t('ct.pos')}</small><b>{card.pos ? `${card.pos}.` : '–'}</b></div>
+        <div><small>{t('ct.pts')}</small><b>{card.pts}</b></div>
+        <div><small>{t('ct.form')}</small><b>{card.formation}</b></div>
+        <div><small>{t('ct.db')}</small><b>{card.db === 'original' ? '01/02' : '26/27'}</b></div>
+      </div>
+      <div className="ct-body">
+        <Pitch card={card} />
+        <table className="ct-xi"><tbody>{card.players.map((p, i) => <tr key={i}><td>{p.pos}</td><td>{p.name}</td><td>{p.age}</td><td><Stars range={[p.stars, p.stars]} /></td></tr>)}</tbody></table>
+      </div>
+      {card.note && <p className="ct-note">“{card.note}”</p>}
+      {by && <small className="ct-by">{t('ct.by', { name: by })}</small>}
+    </div>
+  );
+}
+
+export function TeamsTab({ openId }: { openId?: number }) {
+  const g = useGame();
+  const [sort, setSort] = useState<'new' | 'top'>('new');
+  const [rows, setRows] = useState<TeamRow[] | null>(null);
+  const [liked, setLiked] = useState<number[]>([]);
+  const [open, setOpen] = useState<number | null>(openId ?? null);
+  const [sharing, setSharing] = useState(false);
+  const [tick, setTick] = useState(0);
+  useEffect(() => { setRows(null); void listTeams(sort).then((r) => { setRows(r?.items ?? []); setLiked(r?.liked ?? []); }); }, [sort, tick]);
+  const toggle = async (r: TeamRow) => {
+    const on = !liked.includes(r.id);
+    if ('error' in (await likeTeam(r.id, on))) return;
+    setLiked(on ? [...liked, r.id] : liked.filter((x) => x !== r.id));
+    setRows((cur) => cur?.map((x) => (x.id === r.id ? { ...x, likes: x.likes + (on ? 1 : -1) } : x)) ?? cur);
+  };
+  return (
+    <div className="ct-tab">
+      <p className="muted" style={{ marginTop: 0 }}>{t('ct.intro')}</p>
+      <div className="ct-bar">
+        <div className="ct-sort">
+          <button className={sort === 'new' ? 'on' : ''} onClick={() => setSort('new')}>{t('hub.hall.new')}</button>
+          <button className={sort === 'top' ? 'on' : ''} onClick={() => setSort('top')}>{t('ct.top')}</button>
+        </div>
+        {g && <button className="primary" onClick={() => setSharing(true)} data-testid="ct-share">{t('ct.share')}</button>}
+      </div>
+      {!g && <div className="muted" style={{ marginBottom: 8 }}>{t('ct.inGame')}</div>}
+      {!rows ? <div className="muted">{t('common.loading')}</div> : rows.length === 0 ? <div className="empty">{t('ct.empty')}</div> : (
+        <div className="ct-list">
+          {rows.map((r) => (
+            <div key={r.id} className="ct-item">
+              <button className="ct-open" onClick={() => setOpen(r.id)}>
+                <div className="ct-head" style={head(r.card.colors)}><b>{r.card.club}</b><span>{[r.card.league, r.card.season].filter(Boolean).join(' · ')}</span></div>
+                <div className="ct-mini"><span><b>{r.card.pos ? `${r.card.pos}.` : '–'}</b> {t('ct.pos')}</span><span><b>{r.card.pts}</b> {t('ct.pts')}</span><span><b>{r.card.formation}</b></span></div>
+                {r.card.note && <p className="ct-note">“{r.card.note}”</p>}
+              </button>
+              <div className="ct-foot">
+                <small>{r.name}{r.created ? ` · ${dateFmt(r.created.slice(0, 10))}` : ''}</small>
+                <span>
+                  <button className={`ct-like ${liked.includes(r.id) ? 'on' : ''}`} onClick={() => toggle(r)} title={t('ct.like')} data-testid="ct-like">♥ {r.likes}</button>
+                  <small>💬 {r.comments}</small>
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {open !== null && <TeamModal id={open} onClose={() => setOpen(null)} onChanged={() => setTick((x) => x + 1)} />}
+      {sharing && g && <ShareTeamModal g={g} onClose={() => setSharing(false)} onDone={(id) => { setSharing(false); setTick((x) => x + 1); setOpen(id); }} />}
+    </div>
+  );
+}
+
+function ShareTeamModal({ g, onClose, onDone }: { g: GameState; onClose: () => void; onDone: (id: number) => void }) {
+  const [note, setNote] = useState('');
+  const [msg, setMsg] = useState('');
+  const [, setTick] = useState(0);
+  const card = buildTeamCard(g, note);
+  const send = async () => {
+    if (!card) return;
+    const r = await shareTeam(card);
+    if ('error' in r) setMsg(errText(r.error)); else onDone(r.id);
+  };
+  return (
+    <Modal title={t('ct.shareTitle')} onClose={onClose} wide>
+      {!getProfile() ? <ProfileGate defaultName={g.manager.name} onDone={() => setTick((x) => x + 1)} /> : !card || card.players.length === 0 ? <div className="muted">{t('ct.noXI')}</div> : (
+        <div className="ct-share">
+          <TeamCardView card={card} by={getProfile()!.name} />
+          <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}>
+            <input className="grow" maxLength={200} value={note} placeholder={t('ct.notePh')} onChange={(e) => setNote(e.target.value)} data-testid="ct-note" />
+            <button className="primary" onClick={send} data-testid="ct-send">{t('ct.send')}</button>
+          </div>
+          <small className="muted">{t('ct.privacy')}</small>
+          {msg && <div className="insight warn" style={{ marginTop: 8 }}>{msg}</div>}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function TeamModal({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
+  const [d, setD] = useState<Awaited<ReturnType<typeof getTeamCard>> | 'missing'>(null);
+  const [text, setText] = useState('');
+  const [msg, setMsg] = useState('');
+  const load = () => void getTeamCard(id).then((r) => setD(r ?? 'missing'));
+  useEffect(load, [id]);
+  const act = async (p: Promise<{ ok: true } | { error: string }>, done?: string) => { const r = await p; setMsg('error' in r ? errText(r.error) : done ?? ''); if (!('error' in r)) load(); return r; };
+  return (
+    <Modal title={d && d !== 'missing' ? d.team.card.club : t('ct.title')} onClose={onClose} wide>
+      {!d ? <div className="muted">{t('common.loading')}</div> : d === 'missing' ? <div className="empty">{t('ct.missing')}</div> : (
+        <div className="ct-share">
+          <TeamCardView card={d.team.card} by={d.team.name} />
+          <div className="ct-actions">
+            <button className={`ct-like ${d.liked ? 'on' : ''}`} onClick={() => act(likeTeam(id, !d.liked)).then(onChanged)}>♥ {d.team.likes}</button>
+            {d.mine ? <button onClick={() => act(deleteTeam(id)).then(() => { onChanged(); onClose(); })}>{t('ct.delete')}</button> : getProfile() && <button onClick={() => act(reportTeam(id), t('ct.reported'))}>{t('ct.report')}</button>}
+          </div>
+          <h4>{t('hub.comments')}</h4>
+          {d.comments.map((c) => <div key={c.i} className="ct-cm"><b>{c.name}</b> <small>{dateFmt(c.at.slice(0, 10))}</small><div>{c.text}</div></div>)}
+          {getProfile() ? (
+            <div className="row" style={{ marginTop: 8 }}>
+              <input className="grow" maxLength={500} value={text} placeholder={t('hub.commentPh')} onChange={(e) => setText(e.target.value)} />
+              <button className="primary" disabled={text.trim().length < 2} onClick={() => act(commentTeam(id, text)).then(() => setText(''))}>{t('hub.send')}</button>
+            </div>
+          ) : <ProfileGate onDone={() => setMsg('')} />}
+          {msg && <div className="insight" style={{ marginTop: 8 }}>{msg}</div>}
+        </div>
+      )}
+    </Modal>
+  );
+}

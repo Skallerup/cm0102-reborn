@@ -14,9 +14,10 @@ import { bgPack, setBgPack } from './backgrounds';
 import { createPortal } from 'react-dom';
 import { CommunityBoard, ProfileGate, WriteModal } from './Community';
 import { Modal, Panel, Tabs } from './components';
+import { TeamsTab } from './CommunityTeams';
 
-export type HubTab = 'suggestions' | 'hall' | 'legends' | 'database' | 'feed' | 'skins' | 'credits';
-const TABS: HubTab[] = ['suggestions', 'hall', 'legends', 'database', 'feed', 'skins', 'credits'];
+export type HubTab = 'suggestions' | 'teams' | 'hall' | 'legends' | 'database' | 'feed' | 'skins' | 'credits';
+const TABS: HubTab[] = ['suggestions', 'teams', 'hall', 'legends', 'database', 'feed', 'skins', 'credits'];
 const errText = (e: string) => (t(`hub.err.${e}`) === `hub.err.${e}` ? t('hub.err.error') : t(`hub.err.${e}`));
 const when = (iso: string) => dateFmt(iso.slice(0, 10));
 
@@ -35,6 +36,7 @@ export function CommunityHub({ initialTab = 'suggestions', hallId, suggestionId,
       <div className="hub-tabs"><Tabs tabs={TABS.map((k) => [k, t(`hub.tab.${k}`)] as [string, string])} value={tab} onChange={(v) => setTab(v as HubTab)} /></div>
       {tab !== 'suggestions' && tab !== 'credits' && !getProfile() && <ProfileGate defaultName={defaultName} onDone={() => setTick((x) => x + 1)} />}
       {tab === 'suggestions' && <CommunityBoard initialId={suggestionId} defaultName={defaultName} />}
+      {tab === 'teams' && <TeamsTab />}
       {tab === 'hall' && <HallTab openId={hallId} />}
       {tab === 'legends' && <LegendsTab onLegend={onLegend} legendHere={legendHere} />}
       {tab === 'database' && <DatabaseTab />}

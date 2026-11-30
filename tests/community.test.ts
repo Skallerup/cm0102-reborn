@@ -91,3 +91,42 @@ describe('fællesskab', () => {
     expect((await get('list=new')).items.some((x: { id: number }) => x.id === 4)).toBe(false);
   });
 });
+
+describe('del dit hold (holdkort)', () => {
+  const card = { club: 'Chelsea <b>', league: 'Premier League', season: '2001/02', date: '2001-10-05', db: 'original', formation: '4-4-2', pos: 3, pts: 21, note: 'Min første sæson', colors: ['#0a3ea8', 'red; x'], players: Array.from({ length: 14 }, (_, i) => ({ name: `Spiller ${i}`, pos: 'DC', age: 25 + i, stars: 3.5, x: 30 + i, y: 50 })) };
+  it('kræver login, renser kortet og begrænser til 11 spillere', async () => {
+    expect((await post({ op: 'shareTeam', ...me, token: 'forkert', card })).status).toBe(401);
+    expect((await post({ op: 'shareTeam', ...me, card: { club: '', players: [] } })).status).toBe(400);
+    expect((await post({ op: 'shareTeam', ...me, card: { ...card, note: 'you whore' } })).status).toBe(400);
+    const r = await post({ op: 'shareTeam', ...me, card });
+    expect(r.body.ok).toBe(true);
+    const one = await get(`team=${r.body.id}&pid=${me.pid}`);
+    expect(one.team.card.club).toBe('Chelsea b'); // < og > fjernet
+    expect(one.team.card.players).toHaveLength(11);
+    expect(one.team.card.colors).toEqual(['#0a3ea8', '#888888']); // ugyldig farve erstattes
+    expect(one.team.pid).toBeUndefined(); // ingen profil-id udad
+    expect(one.mine).toBe(true);
+  });
+  it('like, kommentar, rapportering og skjul', async () => {
+    const id = 1;
+    expect((await post({ op: 'teamLike', ...other, id })).body.ok).toBe(true);
+    await post({ op: 'teamLike', ...other, id }); // dobbelt like tæller ikke
+    expect((await get(`team=${id}&pid=${other.pid}`)).team.likes).toBe(1);
+    expect((await get(`teams=top&pid=${other.pid}`)).liked).toEqual([id]);
+    await post({ op: 'teamLike', ...other, id, on: false });
+    expect((await get(`team=${id}`)).team.likes).toBe(0);
+    expect((await post({ op: 'teamComment', ...other, id, text: 'Flot hold!' })).body.ok).toBe(true);
+    expect((await get(`team=${id}`)).comments[0].text).toBe('Flot hold!');
+    expect((await post({ op: 'teamComment', ...other, id, text: 'x' })).status).toBe(400);
+    await post({ op: 'admin:hideTeam', admin: 'admin-x', id, hidden: true });
+    expect((await get('teams=new')).items).toHaveLength(0);
+    await post({ op: 'admin:hideTeam', admin: 'admin-x', id, hidden: false });
+    for (let i = 0; i < 5; i++) { store.set(`prof:ddd${i}dddd`, { name: 'r', th: await sha('t'), created: '' }); await post({ op: 'teamReport', pid: `ddd${i}dddd`, token: 't', id }); }
+    expect((await get('teams=new')).items).toHaveLength(0);
+  });
+  it('rate-limit: højst 6 kort i timen', async () => {
+    let last = 200;
+    for (let i = 0; i < 6; i++) last = (await post({ op: 'shareTeam', ...me, card })).status;
+    expect(last).toBe(429);
+  });
+});

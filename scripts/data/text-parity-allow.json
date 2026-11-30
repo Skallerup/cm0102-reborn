@@ -202,6 +202,10 @@
       "reason": "Moderne kommentar-varianter (klassisk bruger matchTexts.json fra exe)"
     },
     {
+      "prefix": "ct.",
+      "reason": "Fællesskab → Hold (del dit holdkort) – CM Reborn"
+    },
+    {
       "prefix": "hub.",
       "reason": "Fællesskabets hub – CM Reborn"
     },
