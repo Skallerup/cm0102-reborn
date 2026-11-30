@@ -11,27 +11,30 @@
         { "id": "sel-res", "title": "Reservekampe +2–4,5 % kat. 1", "size": "S", "hours": 3, "gain": 1.5, "status": "open" } ] },
     { "id": "calendar", "name": "Kalender, turneringer, pokaler", "nameEn": "Calendar, tournaments, cups", "weight": 8, "pct": 92, "status": "Strukturen er 1:1; rundernes rækkefølge følger RNG-strømmen.", "updated": "2026-11-30",
       "items": [ { "id": "cal-rng", "title": "Rundernes rækkefølge afhænger af RNG-strømmen (kan ikke 1:1 uden fuld RNG-port)", "size": "L", "hours": 30, "gain": 6, "status": "parked" } ] },
-    { "id": "economy", "name": "Økonomi, kontrakter, lønninger", "nameEn": "Economy, contracts, wages", "weight": 12, "pct": 87, "status": "Logikken porteret; lønloft og enkelte skærme afviger.", "updated": "2026-11-30",
+    { "id": "economy", "name": "Økonomi, kontrakter, lønninger", "nameEn": "Economy, contracts, wages", "weight": 12, "pct": 89, "status": "Logikken porteret (løn/Signing On-trin, Release Clause-tabel, salgssvar, arbejdstilladelse); lønloft og enkelte skærme afviger.", "updated": "2026-11-30",
       "items": [
         { "id": "eco-cap", "title": "3.9.68 FCK lønloft 18–19k i oraklet mod vores 3,9k", "size": "M", "hours": 6, "gain": 4, "status": "open" },
         { "id": "eco-drop", "title": "Kontraktskærmens rullemenu-trin", "size": "S", "hours": 2, "gain": 1.5, "status": "open" },
-        { "id": "eco-bonus", "title": "Bonusfanens 0x4d4660", "size": "S", "hours": 3, "gain": 1.5, "status": "open", "link": "0x4d4660" },
-        { "id": "eco-sale", "title": "Salg: spillerens svar efter 1–5 dage", "size": "M", "hours": 5, "gain": 3, "status": "open" } ] },
+        { "id": "eco-bonus", "title": "Bonusfanens 0x4d4660", "size": "S", "hours": 3, "gain": 1.5, "status": "done", "link": "0x4d4660" },
+        { "id": "eco-relclause", "title": "Bonuses-trin er allerede 1:1; Release Clause min-grænse (var. 0x17) ikke koblet", "size": "S", "hours": 3, "gain": 1.5, "status": "open", "link": "0x4deac0" },
+        { "id": "eco-sale", "title": "Salg: spillerens svar efter 1–5 dage (0x8c0080)", "size": "M", "hours": 5, "gain": 3, "status": "done", "link": "0x8c0080" } ] },
     { "id": "transfers", "name": "Computerens transfers", "nameEn": "Computer transfers", "weight": 15, "pct": 82, "status": "Hovedparten 1:1; forkontrakter og juni-køb mangler.", "updated": "2026-11-30",
       "items": [
         { "id": "tr-u24", "title": "u24-udløbere/forkontrakt + juni-køb (trupplan 0x83b6e0/0x83cb40; parkeret efter 9 runder)", "size": "L", "hours": 25, "gain": 10, "status": "parked", "link": "0x83b6e0" },
         { "id": "tr-sum", "title": "Køb med sum +13–17 %", "size": "M", "hours": 6, "gain": 4, "status": "open" } ] },
     { "id": "staff", "name": "Stabsskifter", "nameEn": "Staff changes", "weight": 7, "pct": 82, "status": "Ca. 15 % for få skift.", "updated": "2026-11-30",
       "items": [ { "id": "staff-jobs", "title": "~15 % for få: mål pr. job, budget +7/grænse T", "size": "M", "hours": 6, "gain": 12, "status": "open" } ] },
-    { "id": "screens", "name": "Skærme og knapper", "nameEn": "Screens and buttons", "weight": 15, "pct": 87, "status": "Klassisk tema tæt på; løbende ejermeldinger.", "updated": "2026-11-30",
+    { "id": "screens", "name": "Skærme og knapper", "nameEn": "Screens and buttons", "weight": 15, "pct": 89, "status": "Klassisk tema tæt på; løbende ejermeldinger (FIFA-regler, budskærm, afbrudt Continue, udtagelse efter ferie, arbejdstilladelse → Tilbage).", "updated": "2026-11-30",
       "items": [
         { "id": "scr-owner", "title": "Ejerens løbende meldinger", "size": "M", "hours": 10, "gain": 4, "status": "progress" },
-        { "id": "scr-search", "title": "Staff Search: sprog/alder-filtre", "size": "S", "hours": 3, "gain": 1.5, "status": "open" },
+        { "id": "scr-search", "title": "Staff Search: sprog/alder-filtre", "size": "S", "hours": 3, "gain": 1.5, "status": "done" },
         { "id": "scr-modern", "title": "Moderne tema følger efter klassisk", "size": "L", "hours": 30, "gain": 5, "status": "open" } ] },
-    { "id": "news", "name": "Nyheder og presse", "nameEn": "News and press", "weight": 8, "pct": 70, "status": "Originalens mediesystem er ikke porteret.", "updated": "2026-11-30",
-      "items": [ { "id": "news-media", "title": "Originalens mediesystem 0x72c1f0→0x72d270 (461 funktioner, plan i 4 trin; kræver ejerens ok)", "size": "L", "hours": 40, "gain": 25, "status": "open", "link": "0x72c1f0" } ] },
+    { "id": "news", "name": "Nyheder og presse", "nameEn": "News and press", "weight": 8, "pct": 74, "status": "Medieporten trin 1–5b(1) og pressetekster (cmMediaNews, 12 typer) porteret, men ikke koblet på endnu.", "updated": "2026-11-30",
+      "items": [ { "id": "news-media", "title": "Medieporten: udløser + indkobling bag kontakt", "size": "M", "hours": 12, "gain": 10, "status": "progress", "link": "0x72c1f0" },
+        { "id": "news-cpu", "title": "Medieporten: computermanagerens svar (del C)", "size": "M", "hours": 10, "gain": 6, "status": "open" },
+        { "id": "news-own", "title": "Medieporten: dine egne svar til pressen (del B)", "size": "M", "hours": 10, "gain": 6, "status": "open" } ] },
     { "id": "rng", "name": "Tilfældige tal / RNG-strøm", "nameEn": "Random numbers / RNG stream", "weight": 0, "pct": 0, "limit": true, "status": "Kendt grænse: kan ikke blive 100 %. Enkeltpersoners navne, datoer og lodtrækninger matcher ikke oraklet, men reglerne gør. Indgår ikke i totalen.", "updated": "2026-11-30", "items": [] }
   ],
-  "plan": ["staff-jobs", "eco-cap", "tr-sum", "sel-fck", "sel-dca", "eco-sale", "eco-bonus", "eco-drop", "sel-res", "scr-search", "engine-view", "scr-owner", "news-media", "tr-u24", "scr-modern", "cal-rng"],
-  "history": [ { "date": "2026-11-30", "pct": 87.4 } ]
+  "plan": ["news-media", "news-cpu", "news-own", "eco-relclause", "staff-jobs", "eco-cap", "tr-sum", "sel-fck", "sel-dca", "eco-drop", "sel-res", "engine-view", "scr-owner", "tr-u24", "scr-modern", "cal-rng"],
+  "history": [ { "date": "2026-11-30", "pct": 87.4 }, { "date": "2026-11-30 aften", "pct": 87.9 } ]
 }
