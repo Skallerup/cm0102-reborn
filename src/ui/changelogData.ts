@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Admin: ny fane 1:1-paritet med samlet procent, områder, åbne punkter, plan og historik.", en: "Admin: new 1:1 parity tab with overall percentage, areas, open items, plan and history." },
       { da: "Intern: e2e-trinnet for VM-kampdagen tåler ægte slutrundekampe samme dag.", en: "Internal: the World Cup match-day e2e step tolerates real tournament matches on the same day." },
       { da: "Continue Game er lidt hurtigere (spillernes udvikling regnes uden unødige gennemløb af alle stabsfolk).", en: "Continue Game is slightly faster (player development no longer scans all staff for every club)." },
       { da: "Budskærmen åbner nu på dit sidste bud på spilleren (beløb og vilkår), også efter afslag – før stod den på spillerens værdi.", en: "The bid screen now opens on your last bid for the player (amount and terms), including after a rejection – previously it showed the player's value." },
