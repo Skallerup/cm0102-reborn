@@ -2093,11 +2093,22 @@ async function run(look) {
     await page.waitForTimeout(300);
     const key0 = await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; });
     const d0 = await gs(() => window.__cm.gs().date);
-    await page.locator('.cx-side .cx-continue').click();
-    // Continue kan først vise en boks (trøjenumre, Respond …): svar Yes/OK, til kørslen er i gang
-    for (let i = 0; i < 12 && !(await page.locator('.cx-running').isVisible().catch(() => false)); i++) {
-      const b = page.locator('.cx-confirm button.primary, .cx-confirm button').first();
-      if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); } else await page.waitForTimeout(300);
+    // (1/12) en ny besked (fx en spillerklage fra dagens simulering) kan nå at blive ulæst mellem rydningen og klikket: Continue viser da beskeden i stedet for at køre (som i originalen) – ryd og prøv igen (op til 4 gange); logger hvorfor, hvis kørslen ikke starter
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await page.evaluate(() => { const c = window.__cm; for (const n of c.gs().news) n.read = true; c.notify(); });
+      await page.waitForTimeout(200);
+      await page.locator('.cx-side .cx-continue').click();
+      // Continue kan først vise en boks (trøjenumre, Respond …): svar Yes/OK, til kørslen er i gang
+      for (let i = 0; i < 12 && !(await page.locator('.cx-running').isVisible().catch(() => false)); i++) {
+        const b = page.locator('.cx-confirm button.primary, .cx-confirm button').first();
+        if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); } else await page.waitForTimeout(300);
+        if ((await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; })) !== key0) break;
+      }
+      if (await page.locator('.cx-running').isVisible().catch(() => false)) break;
+      if ((await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; })) !== key0) break;
+      console.log(`    afbryd-trinnet: kørslen startede ikke (forsøg ${attempt + 1}): ${await page.evaluate(() => { const g = window.__cm.gs(); return `ulæste=${g.news.filter((n) => !n.read).map((n) => n.key).join(',')} confirm=${!!document.querySelector('.cx-confirm')} pending=${!!g.pendingFixture} disabled=${document.querySelector('.cx-side .cx-continue')?.hasAttribute('disabled')}`; })}`);
+      await page.keyboard.press('Escape');
+      await go({ name: 'inbox' }).catch(() => {}); await page.waitForTimeout(300);
     }
     // en enkelt let dag kan være færdig, før .cx-running nås at blive set (eller dagen stopper straks på kamp/nyhed): kørslen er da gået, og der er intet at afbryde
     if (!(await page.locator('.cx-running').isVisible().catch(() => false)) && (await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; })) !== key0) return;
