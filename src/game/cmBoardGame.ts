@@ -676,7 +676,10 @@ function setNationalManager(g: GameState, n: number, p: Person | null, old: numb
   if (!p) {
     let human = false;
     forHumans(g, (m) => { if (m.national?.nation === n) { m.national = undefined; human = true; } });
-    if (!human) { const id = st.nm[n]; if (id !== undefined) { delete st.nm[n]; delete st.nj[id]; nmChanged(); } }
+    // 0x69b790 → 0x690890 (s+0x24 == c, springtabel 0x690b34): kun +0x24 = 0 – landsholdsjobbet +0x28 = 5 bliver stående, så 0x83fa72 (stabens
+    // ønskeliste) og 0x844780 ('job ≠ 5 og nj = 5 og rep > 4250/CA > 100 → 0') stadig ser ham som manager (Richard Møller Nielsen, Israel, blev
+    // spejder i Silkeborg, da nj blev slettet)
+    if (!human) { const id = st.nm[n]; if (id !== undefined) { delete st.nm[n]; nmChanged(); } }
     resetNationalManagers(g);
     return;
   }
@@ -1432,7 +1435,7 @@ export function cmBoardNationalAnswer(g: GameState, accept: boolean): string | n
   if (offer) { try { const d = JSON.parse(String(offer.params.bd)); d.st = accept ? 1 : 2; Object.assign(offer.params, boardParams(d, { club: offer.params.club })); } catch { /* */ } }
   if (!accept) { if (h) addVacancy(env, st, c, h, rand); return 'ok'; }
   // 0x69ebc0 tjekker ikke, om jobbet er besat imens: club +0xcf = mennesket (en udnævnt computermanager mister landsholdet)
-  if (st.nm?.[n] !== undefined) { const id = st.nm[n]; delete st.nm[n]; delete st.nj?.[id]; nmChanged(); }
+  if (st.nm?.[n] !== undefined) { delete st.nm[n]; nmChanged(); }   // (+0x28 = 5 bliver stående, som 0x690890)
   // 0x69ebc0 for landsholdet: det gamle landshold (menneskets +0x24) – ingen ny ledighed (kun for lande uden verdensdel), han fjernes dér
   const old = g.manager.national?.nation;
   if (old !== undefined && old !== n) g.manager.national = undefined;

@@ -173,4 +173,18 @@ describe('stabsskifter (cmStaffMove)', () => {
     expect(t('cm.stBid.body', p)).toBe("Fulham have offered Sunderland's David Collier a job as scout.\n\nSunderland will be due £25K in compensation if the deal goes ahead");
     expect(t('cm.stBid.body0', p)).toBe("Fulham have offered Sunderland's David Collier a job as scout.");
   });
+
+  // (sidst – ændrer spillet) ejerens melding 30/11: "Silkeborg IF har ansat Richard Møller Nielsen som spejder" efter Israels landstrænerjob
+  it('0x69b790 → 0x690890: en landstræner, der mister landsholdet, beholder +0x28 = 5 – ingen vilje til spejder/træner, ikke på stabens ønskeliste', () => {
+    const s = Object.values(g.staff).find((x) => x.last === 'Møller Nielsen' && x.first === 'Richard')!;
+    const env = boardEnv(g);
+    const nat = env.person(s.id)!.nat;
+    expect(nat).not.toBe(0);
+    env.setManager(nat, null, 0);
+    const e2 = boardEnv(g), p = e2.person(s.id)!;
+    expect([p.nat, p.job, p.natJob]).toEqual([0, 0, 5]);
+    const c = Object.values(g.clubs).find((x) => x.name === 'Fulham')!.id;
+    expect(staffJobInterest(g, e2, p, c, 9)).toBe(0);
+    expect(staffJobInterest(g, e2, p, c, 8)).toBe(0);
+  });
 });
