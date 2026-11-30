@@ -258,6 +258,8 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
 export const afterPlanHooks: ((g: GameState, cid: number, T: number, openPlayerSlots: number, fire: boolean) => void)[] = [];
 /** efter 0x83b6e0 for klubben (ønskelisterne – pladsernes budget +7 er sat): stabens pladser – cmStaffMove.ts (0x83f3a0's stabsgren i TS) */
 export const afterBudgetHooks: ((g: GameState, cid: number) => void)[] = [];
+/** 0x84a020's gren for stabspladserne (cmStaffMove.ts): kaldes på klubbens budtidspunkt (cmShortlistGame.ts makeBids) */
+export const staffBidHooks: ((g: GameState, cid: number) => void)[] = [];
 
 /** 0x694c80 reset_board_for_new_manager for en computerklub: trupplanens +4 = 2 (0x694cd2) og 0x84abe0 → 0x83cb40(entry, klub, 0, 1) */
 export function cmSquadPlanNewManager(g: GameState, cid: number): void {

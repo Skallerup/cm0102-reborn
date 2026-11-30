@@ -36,7 +36,7 @@ import { playerValue_4d0c60, knowsNation_53d980, seenRep_5407e0, knowledge_5408c
 import { contractForClub_4cf5f0, expiryBand_867d30, setToDesiredContract_85fc50, hasActiveReleaseClause_867b50, constructContract_85e410, calcContractValue_866830 } from './cmContractWant';
 import { getMaxWage_5968d0 } from './cmMaxWage';
 import { addDays_54c5b0, subDays_54c8e0, listRemove_68d1f0, offerContract_4cda70, daysSince_54cdb0 } from './cmContract';
-import { entryOf, storeEntry, fromRow, staffTailed, afterBudgetHooks, clubDivRep, managerNp } from './cmSquadPlanGame';
+import { entryOf, storeEntry, fromRow, staffTailed, afterBudgetHooks, staffBidHooks, clubDivRep, managerNp } from './cmSquadPlanGame';
 import { newPlanEntry, type PlanEntry } from './cmSquadPlan';
 import { registerImpl, enter, QSORT_CMP, QSORT_CMP8, SHARED, PC_HOOK, FASTHOST, stackBelow, FAKE_RET, HEAP0, HEAP_PTR, type X86 } from './cmGen/x86';
 import { msvcQsort, naturalPositions, type PositionRecord } from './engine/grid/subs';
@@ -2419,6 +2419,8 @@ export function makeBids(S: SlMem, cid: number, day: number): void {
   S.M.setRand(cmRand(g.seed ?? 0, cid, dayNum(g.date), 0x84a020));
   shared(() => slCall(S.c, 0x84a020, S.slm, club), S);
   readSlots(S, cid);
+  // stabspladserne (25–39, efter spillernes i 0x84a020's løkke): målene står ikke i hukommelsen (writeSlots), buddene lægges i spillet (cmStaffMove.ts)
+  for (const h of staffBidHooks) h(g, cid);
 }
 
 /** hukommelsen tilbage i spillet (parrene) */

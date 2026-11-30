@@ -432,7 +432,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
         // læst som 1 (rt.ca), så de fik rand(25) + 1 i stedet for grenen rand(di) + 1 (di af klubbens omdømmes lave byte – oftest 1)
         p.cmRepMem = fillReputation({ rep: rt.rep ?? [0, 0, 0], ca: rt.caRaw ?? rt.ca, pa: rt.paRaw ?? rt.pa, club: club ? { rep: cr ?? 0, sameNation: g.clubs[club]?.nation === p.nation } : null,
           nationRep: cm!.cmRaw.nationRep[p.nation] ?? 0, caps: p.caps }, cmRand(seed, p.id, 535));
-        if (rt.fr !== undefined) p.cmFree = rt.fr;
+        if (rt.fr) p.cmFree = rt.fr;
         // staff +0x1e (anden nationalitet) og +0x3e (kom til klubben) – arbejdstilladelsens historik (cmPermit.ts)
         if (rt.n2 !== undefined) p.cmNation2 = rt.n2;
         // (24/11) med trimmet for alle (memAll) er alle, der kommer med, i originalens hukommelse – også fx en englænder i Celtic (tc [England])

@@ -269,8 +269,11 @@ export function registerStaffOfferCheck(f: typeof offerCheck): void { offerCheck
 /** cmContractGame.ts registrerer cmStaffContractAnswer (svaret 0x4ce4e0 på menneskets tilbud) */
 let contractAnswer: ((g: GameState, s: Staff, clubId: number, job: number, o: { wage: number; signOn: number; expires: string }) => StaffAnswer | null) | null = null;
 /** svaret 0x4ce4e0 + nyhedens inddata (0x4d49a0: 0x846920's grunde, managerposten, rand(3)) */
-export interface StaffAnswer { accept: boolean; reasons?: number; mgr?: boolean; variant?: number }
+export interface StaffAnswer { accept: boolean; /** 0x4ce4e0's point (f · point) */ t?: number; reasons?: number; mgr?: boolean; variant?: number }
 export function registerStaffContractAnswer(f: typeof contractAnswer): void { contractAnswer = f; }
+/** cmStaffMove.ts registrerer computerklubbernes bedste point for personen (deres tilbud afgøres samme dag som menneskets – 0x4ce4e0) */
+let rivals: ((g: GameState, sid: number) => number) | null = null;
+export function registerStaffRivals(f: typeof rivals): void { rivals = f; }
 
 /** lønkravet *estimeret* (som spillets staffDemand: lønnen, +10 % for at forlade en klub). En person uden løn i spillet (databasens ekstra
  *  personer og ledige, cmExtra – løn 0) kræver jobbets løn efter spillets stabsformel (data/generate.ts makeStaff: grundløn for jobbet ·
@@ -328,7 +331,11 @@ export function cmStaffOffersDaily(g: GameState): void {
     const ans = cmRolesFor(s, g.date).includes(o.role)
       ? contractAnswer?.(g, s, o.club, JOB_CODE[o.role], { wage: o.wage, signOn: o.signOn, expires: (o.expires ?? `${Number(g.date.slice(0, 4)) + o.years}-06-30`) }) ?? null
       : null;
-    const willing = !!ans?.accept && club.balance >= fee;
+    // 0x4ce4e0 afgør alle personens tilbud samlet: har computerklubber også budt på ham, vinder det bedste (deres bud stod først på listen
+    // +0x34 og vinder ved lighed) – taber menneskets, er svaret et nej (0x4d49a0), og computerens afgøres i dag (cmStaffMove.ts)
+    const rival = rivals?.(g, s.id) ?? 0;
+    const won = !!ans?.accept && !(rival >= (ans.t ?? 0));
+    const willing = won && club.balance >= fee;
     // CM 01/02 (0x…, strengen "… do not currently have enough spaces at their club for this transfer to go through. Delay the transfer for a
     // week ?"): han vil gerne, men staben er fuld – mennesket svarer med Back · Cancel · Delay
     // Først "X accepts {Club} offer" (strengen "<Staff Name> accepts {Club} offer"), så Delay-spørgsmålet – før kom Delay alene, og det lignede et
