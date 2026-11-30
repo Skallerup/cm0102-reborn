@@ -1144,7 +1144,15 @@ export function quickPlayUserMatch(): MatchReport | null {
   if (h && !h.useTactics && !h.useSelection) g.tactic = null;   // assistentens egen formation og elleve (gendannes efter kampen)
   const m = prepareMatch(f, assistant);
   if (h) g.tactic = ownTactic;   // assistentens valg gælder kun kampen – managerens egen taktik røres ikke
-  const rep = makeMatch(m.home, m.away, { commentary: true, neutral: m.neutral, needsWinner: m.needsWinner, importance: m.importance, var: m.var, weather: m.weather, aggregate: m.aggregate, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, aiSubs: [true, true], date: g.date }, rng).runToEnd();
+  const live = makeMatch(m.home, m.away, { commentary: true, neutral: m.neutral, needsWinner: m.needsWinner, importance: m.importance, var: m.var, weather: m.weather, aggregate: m.aggregate, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, aiSubs: [true, true], date: g.date }, rng);
+  // originalens pick_team skriver assistentens udtagelse ind i klubbens taktik: trupskærmen viser bagefter de 11 på pladserne og bænken
+  // (SB1–…) – også efter en ferie (ejeren 30/11). Læses før kampen, så udskiftninger ikke tæller; kampen selv røres ikke.
+  const picked = h ? live.teams[f.home === g.userClub ? 0 : 1]?.tactic : undefined;
+  const pickedLineup = picked?.lineup.slice(), pickedBench = picked?.bench.slice();
+  const rep = live.runToEnd();
+  if (h && picked && pickedLineup && pickedBench && g.userClub) {
+    g.tactic = g.tactic && g.tactic.lineup.length === pickedLineup.length ? { ...g.tactic, lineup: pickedLineup, bench: pickedBench } : { ...picked, lineup: pickedLineup, bench: pickedBench };
+  }
   finishUserMatch(rep);
   return rep;
 }
