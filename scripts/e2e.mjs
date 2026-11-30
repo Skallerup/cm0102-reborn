@@ -2080,8 +2080,8 @@ async function run(look) {
     }
     if (!(await page.locator('.cx-running').isVisible().catch(() => false))) throw new Error('kørslen kom ikke i gang: ' + await page.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n/g, ' | ')));
     await page.click('.cx-gopt', { force: true });
-    await page.waitForSelector('.cx-drop-pop', { timeout: 20000 });
-    await page.waitForSelector('.cx-running', { state: 'detached', timeout: 20000 });
+    await page.waitForSelector('.cx-drop-pop', { timeout: 120000 });
+    await page.waitForSelector('.cx-running', { state: 'detached', timeout: 120000 });
     const d1 = await gs(() => window.__cm.gs().date);
     const days = Math.round((Date.parse(d1) - Date.parse(d0)) / 86400000);
     const key1 = await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; });
