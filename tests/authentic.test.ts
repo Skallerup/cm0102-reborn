@@ -45,12 +45,13 @@ describe('ægte CM 01/02', () => {
   }, 120_000);
   // (28/11) forkørslen (0x5cc850) spiller menneskets kampe før startdatoen (England først: start 11/7; Brøndbys venskabskampe 5/7 og 9/7) –
   // assistentens elleve gælder kun kampen, managerens udtagelse er stadig tom ved start (sim.ts prerunPlay). Før: 11 udtaget (e2e i CI)
+  // (30/11) frø 1: med frø 101895241 lander Brøndbys første venskabskamp efter 1768494f (postens niveau omdømme/500) på startdagen 11/7 – testen kræver kampe før start (frø 1: 6/7 og 8/7)
   it('kampe i forkørslen udtager ikke holdet (2026/27, England + Danmark, Brøndby)', () => {
     const w0 = JSON.parse(readFileSync('public/data/world.json', 'utf8')) as WorldData;
     const w = { ...w0, cmRaw: JSON.parse(readFileSync('public/data/world-cm.json', 'utf8')).cmRaw } as WorldData;
     const nat = (n: string) => w.nations.findIndex((x) => x.name === n);
     const cid = w.clubs.find((c) => String(c[1]).startsWith('Brøndby'))![0] as number;
-    createGame(w, { managerName: 'T', managerNation: nat('Denmark'), clubId: cid, activeNations: [nat('England'), nat('Denmark')], lang: 'en', masking: true, seed: 101895241, mode: 'authentic' });
+    createGame(w, { managerName: 'T', managerNation: nat('Denmark'), clubId: cid, activeNations: [nat('England'), nat('Denmark')], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
     const g = gs();
     expect(g.date).toBe('2026-07-11');
     const before = Object.values(g.fixtures).filter((f) => (f.home === cid || f.away === cid) && f.date < g.date);
