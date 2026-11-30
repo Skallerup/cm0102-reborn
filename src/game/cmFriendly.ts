@@ -15,8 +15,8 @@
 // Turnéernes kampe går samme vej (0x5c4040 → 0x5c6f00(klub, dato, modstander, ude) → 0x5c5570). Er den indbudte et menneske, får han
 // nyheden "… friendly proposal" og svarer selv (Respond – invitationsskærmen 0x4744b0).
 // [0x9cf6f8] = Intertoto (cmClubEuro 330): 0x60efd0 sætter den til turneringen med navnet "Inter-toto Cup" (0x60fdf6–0x60fe08, strengen
-// 0x9db50c; 0x601a40 nulstiller den til −1). *estimeret*: bsearch-startpladsen i 0x5c4cb0 (første med niveauet), turnéens ledighed (0x5c6b70
-// for begge klubber). Modstanderens trup: originalen fylder trupper med for få spillere op med genererede spillere før kampen (cmVirtual.ts).
+// 0x9db50c; 0x601a40 nulstiller den til −1). Startpladsen i 0x5c4cb0 er MSVC-bsearch'ens (bsearchLvl), posterne er sorteret med MSVC-qsort;
+// turnéens ledighed er 0x5c6b70 for modstanderen alene. Modstanderens trup: originalen fylder trupper med for få spillere op med genererede spillere før kampen (cmVirtual.ts).
 import type { GameState } from './types';
 import { cmActive, cmLogic, cmRand, clubRepMem } from './cmPlayerData';
 import { dayNum, seasonRow } from './cmFitness';
@@ -25,6 +25,7 @@ import { CM_NATION_FR } from './data/cmPreseason';
 import { registerPrerun } from './cmPrerun';
 import { compHooks } from './hooks';
 import { fixturesOn } from './state';
+import { msvcQsort } from './engine/grid/loop';
 import { isHumanClub } from './humans';
 import { FRIENDLY_COMP, cmFrAddMatch, cmFrDateStatus, cmFrSend, cmFrUpdate, setFrPrerun } from './cmFriendlyOffers';
 
@@ -75,13 +76,30 @@ function busyDay(g: GameState, club: number, d: number): boolean {
   return false;
 }
 
-/** turnéens kamp: 0x5c6b70 (ledig) → 0x5c6f00(klub, dato, modstander, ude) → 0x5c5570 */
+/** turnéens kamp (0x5c4253–0x5c42a2): 0x5c6b70(dato, modstanderen, 0) – kun modstanderen tjekkes – → 0x5c6f00(klub, dato, modstander, ude)
+ *  → 0x5c5570 */
 function tourMatch(g: GameState, club: number, opp: number, d: number): boolean {
-  if (busyDay(g, opp, d) || busyDay(g, club, d)) return false;
+  if (busyDay(g, opp, d)) return false;
   const m = cmFrAddMatch(g, club, d, opp, false);
   if (!m) return false;
   cmFrSend(g, m);
   return true;
+}
+
+/** CRT bsearch 0x946464 (MSVC 6 bsearch.c) med 0x5c5270 (posten − nøglen på niveauet, faldende): pladsen for en post med niveauet L – ikke
+ *  nødvendigvis den første – eller −1 */
+function bsearchLvl(a: readonly Rec[], L: number): number {
+  let lo = 0, hi = a.length - 1, num = a.length;
+  while (lo <= hi) {
+    const half = num >> 1;
+    if (half) {
+      const mid = lo + (num & 1 ? half : half - 1);
+      const r = a[mid].lvl - L;
+      if (!r) return mid;
+      if (r < 0) { hi = mid - 1; num = num & 1 ? half : half - 1; } else { lo = mid + 1; num = half; }
+    } else return num && a[lo].lvl === L ? lo : -1;
+  }
+  return -1;
 }
 
 /** Friendly::plan_all 0x5c27a0 på dagen `today` */
@@ -94,8 +112,12 @@ export function cmFriendlyPlan(g: GameState, today: number): void {
     const rep = clubRepMem(g, c.id);
     recs.push({ club: c.id, cnt: 0, lvl: ftol(rep / 1000), nation: c.nation, opps: [], e: -1, f: -1, busy: null, league: c.league, rep });
   }
-  const byLvl = recs.slice().sort((a, b) => b.lvl - a.lvl);                                    // qsort 0x5c5270
-  const ptrs = recs.slice().sort((a, b) => a.nation - b.nation || b.lvl - a.lvl);             // qsort 0x5c5290
+  // MSVC-qsort 0x945333 (ikke stabil): posterne i klubtabellens rækkefølge efter niveauet (0x5c5270), så pegerne i den rækkefølge efter
+  // nation og niveau (0x5c5290: niveau −1 = lige)
+  const byLvl = recs;
+  msvcQsort(byLvl, (a, b) => b.lvl - a.lvl);
+  const ptrs = byLvl.slice();
+  msvcQsort(ptrs, (a, b) => a.nation - b.nation || (a.lvl === -1 || b.lvl === -1 ? 0 : b.lvl - a.lvl));
   const ofNation = (n: number) => ptrs.filter((r) => r.nation === n);
   const R = rows(g, today);
   // 0x5c2d40: vinduerne
@@ -137,9 +159,10 @@ export function cmFriendlyPlan(g: GameState, today: number): void {
   };
   // 0x5c4cb0: den hjemlige modstander (fra niveauet L og nedefter)
   const domOpp = (r: Rec, L0: number): Rec | null => {
+    // bsearch 0x946464 på niveauet L (ikke fundet → L + 1; ved 20 fra begyndelsen); løkken stopper før den sidste post (0x5c5015: ebp < sidste)
     let L = Math.max(1, Math.min(20, L0)), at = -1;
-    for (; at < 0; L++) { if (L >= 20) { at = 0; break; } at = byLvl.findIndex((x) => x.lvl === L); }
-    for (let i = at; i < byLvl.length; i++) {
+    for (; at < 0; L++) { if (L >= 20) { at = 0; break; } at = bsearchLvl(byLvl, L); }
+    for (let i = at; i < byLvl.length - 1; i++) {
       const o = byLvl[i];
       if (o.club === r.club || o.opps.includes(r.club) || (planDay && inIntertoto(g, o.club))) continue;
       if (o.e !== -1 && r.e !== -1 && (o.e > r.f || r.e > o.f)) continue;
