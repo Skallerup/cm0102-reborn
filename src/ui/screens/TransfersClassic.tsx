@@ -30,7 +30,7 @@ import { Head } from './common';
 import { CxTable, type CxCol } from './CxTable';
 import { Deals, Offers, Search, type Filters } from './Transfers';
 import { ClassicNations } from './NationsClassic';
-import { cmAsgOf, cmAsgOn } from '../../game/cmScoutAsg';
+import { cmAsgOf, cmAsgOn, cmAsgShown } from '../../game/cmScoutAsg';
 import { cmRegionName } from '../cmScoutAsgNews';
 import { rebornOn } from '../reborn';
 
@@ -519,7 +519,7 @@ function ScoutTab({ scout, n, onPick }: { scout?: Staff; n: number; onPick?: (f:
     : x.kind === 'club' ? g.clubs[x.target as number]?.name ?? '' : x.kind === 'region' ? t(`region.${x.target}`)
     : x.kind === 'nextOpp' ? t('cl.sc.nextOpp') : x.kind === 'youth' ? t('cl.sc.youth') : `${g.players[x.target as number]?.first ?? ''} ${g.players[x.target as number]?.last ?? ''}`.trim();
   // CM 01/02: originalens opgaver har listens resultattabel (PLAYER_SEARCH +0x1ee, cmScoutAsg.ts) – den står også, når søgningen er slut
-  const cmTab = cm ? cmAsgOf(g, scout)?.tab : undefined;
+  const cmTab = cm ? cmAsgShown(cmAsgOf(g, scout)) : undefined;
   const players = cmTab && (!a || cmAsgOn(cmAsgOf(g, scout))) ? cmTab.map((r) => g.players[r.pid]).filter(Boolean)
     : !a ? (cm ? [...(scout.watch ?? []), ...(scout.scoutList ?? [])].map((id) => g.players[id]).filter(Boolean) : []) : a.kind === 'player' ? [g.players[a.target as number]].filter(Boolean) : (a.found ?? []).map((id) => g.players[id]).filter(Boolean);
   // Rec (0x80d164): tabelpostens stjerner

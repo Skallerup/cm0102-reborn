@@ -11,7 +11,7 @@ import { gs } from '../src/game/state';
 import { applyAction } from '../src/game/actions';
 import { addDays, ageOn } from '../src/game/dates';
 import { cmScoutDaily, coversNation } from '../src/game/cmScout';
-import { cmAsgOf, cmAsgOn, cmRegionOf } from '../src/game/cmScoutAsg';
+import { cmAsgOf, cmAsgOn, cmAsgShown, cmRegionOf } from '../src/game/cmScoutAsg';
 import { goodText } from '../src/ui/cmScoutAsgNews';
 import { newsBody, newsTitle } from '../src/ui/screens/common';
 import type { GameState, NewsItem } from '../src/game/types';
@@ -55,9 +55,15 @@ describe('Assign Scout ▸ Nation (den originale database, ægte tilstand)', () 
     expect(coversNation(g, scout, fra)).toBe(true);
     expect(coversNation(g, scout, eng)).toBe(false);
     const recs = new Set(a.tab.filter((r) => r.ab >= 4 || r.pt >= 4).map((r) => r.pid));
+    // 0x7af160: Scout #n viser kun rapporterede poster – en ny opgave har en tom liste (ejerens fejl 30/11), og den vokser med rapporterne
+    expect(cmAsgShown(a)).toEqual([]);
+    const shown: number[] = [];
     // aftenens 0x7f8750 → 0x7b3e20, dag for dag
     const mine = () => g.news.filter((n) => n.key.startsWith('cmsn.')).slice().reverse();
-    for (let i = 0; i < 90 && cmAsgOn(cmAsgOf(g, scout)); i++) { g.date = addDays(g.date, 1); cmScoutDaily(g); }
+    for (let i = 0; i < 90 && cmAsgOn(cmAsgOf(g, scout)); i++) { g.date = addDays(g.date, 1); cmScoutDaily(g); shown.push(cmAsgShown(a)!.length); }
+    expect(shown.slice(0, 1)).toEqual([0]);
+    expect(new Set(shown).size).toBeGreaterThan(2);
+    expect(shown[shown.length - 1]).toBe(a.tab.length);
     expect(cmAsgOn(cmAsgOf(g, scout)), 'søgningen er slut').toBe(false);
     expect(g.staff[scout.id].assignment).toBeNull();
     const ns = mine();

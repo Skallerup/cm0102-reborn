@@ -87,6 +87,9 @@ export const cmWill: WillFn = (...a) => willFn(...a);
 export const cmAsgOf = (g: GameState, s: Staff | undefined): CmAsg | undefined => (s ? g.cmScoutAsg?.[s.id] : undefined);
 /** en opgave er sat (0x7aefd0) */
 export const cmAsgOn = (a: CmAsg | undefined): a is CmAsg => !!a && (a.nation >= 0 || a.region >= 0 || !!a.comp || a.youth || !!a.opp);
+/** Scout #n's liste (0x7af160, kaldt fra søgeskærmen 0x804a40): kun tabelposter, spejderen har rapporteret (flaget +0x20 bit 1 slettet) –
+ *  en ny opgave viser derfor en tom liste, og spillerne kommer på efterhånden som 0x7b3e20 rapporterer dem (også 0x7af600 "rapporteret"). */
+export const cmAsgShown = (a: CmAsg | undefined): CmAsgRow[] | undefined => a?.tab.filter((r) => !(r.f & 1));
 
 /** 0x5407e0(spiller, spejder, 0) – som cmScout.ts */
 function repSeen(g: GameState, p: Player, club: number): number {

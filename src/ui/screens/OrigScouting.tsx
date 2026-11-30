@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { act } from '../../game/actions';
 import { cmScoutLogic } from '../../game/cmPlayerData';
-import { cmAsgOf, cmAsgOn } from '../../game/cmScoutAsg';
+import { cmAsgOf, cmAsgOn, cmAsgShown } from '../../game/cmScoutAsg';
 import type { ScoutAssignment, Staff } from '../../game/types';
 import { money, natName, t } from '../../i18n';
 import { Panel, PlayerLink, ClubLink, posStr, Stars } from '../components';
@@ -28,7 +28,7 @@ function ScoutPanel({ scout, n }: { scout?: Staff; n: number }) {
   const targetName = (x: ScoutAssignment): string => x.kind === 'nation' ? natName(g.nations[x.target as number]?.name)
     : x.kind === 'club' ? g.clubs[x.target as number]?.name ?? '' : x.kind === 'region' ? (cm ? cmRegionName(Number(x.target)) : t(`region.${x.target}`))
     : x.kind === 'nextOpp' ? t('cl.sc.nextOpp') : x.kind === 'youth' ? t('cl.sc.youth') : '';
-  const cmTab = cm ? cmAsgOf(g, scout)?.tab : undefined;
+  const cmTab = cm ? cmAsgShown(cmAsgOf(g, scout)) : undefined;
   const players = cmTab && (!a || cmAsgOn(cmAsgOf(g, scout))) ? cmTab.map((r) => g.players[r.pid]).filter(Boolean)
     : !a ? (cm ? [...(scout.watch ?? []), ...(scout.scoutList ?? [])].map((id) => g.players[id]).filter(Boolean) : []) : a.kind === 'player' ? [g.players[a.target as number]].filter(Boolean) : (a.found ?? []).map((id) => g.players[id]).filter(Boolean);
   const recMap = cmTab ? new Map(cmTab.map((r) => [r.pid, Math.max(r.ab, r.pt)])) : undefined;
