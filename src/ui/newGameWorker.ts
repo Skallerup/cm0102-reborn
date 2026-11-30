@@ -43,7 +43,9 @@ export type NewGameJob = { world?: WorldData; src?: WorldSrc; opts: NewGameOptio
   /** (hukommelse, iPhone 23/11) arbejderen skriver selv nyt spils første gem i IndexedDB (kun et lokalt spil – ikke fællesspil eller den midlertidige verden) */
   save?: boolean;
   /** (hukommelse, iOS 26/11) sidepuljens loft (cmMem.ts setPagePoolMax) – kun genbrug, samme spil */
-  poolMax?: number };
+  poolMax?: number;
+  /** (30/11, NewGameWorkerFailed "3/15 [plan] after 121 s" på 4 GB) overdragelsen mellem trinene som gemt-spil-bytes (gzip) i stedet for struktureret kopi af hele spillet */
+  bytes?: boolean };
 /** `rng` = talrækkens tilstand (g.rng røres ikke – som i ét forløb, hvor g.rng ikke opdateres undervejs) */
 export type PhaseHandoff = { game: GameState; ctx: NewGameCtx; rng: number } | { gz: ArrayBuffer; ctx: NewGameCtx; rng: number };
 /** `slimOnly`: kun listerne – arbejderen lukkes bagefter (startGame.ts openStartWorld), så databasen tolkes ikke hel (worldFetch.ts fetchSlimWorld) */
@@ -118,12 +120,12 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
         // modtageren har spillet ('received' til hovedtråden) – i alle browsere
         // (iOS, `closeEarly`) afsenderen afsluttes straks efter 'handed' – ønskelisternes tabeller (~50 MB pr. portion) flyttes da som før
         const rs = rng.state, resent = (n: number) => tr(`gensender ${n}`), sl = job.closeEarly ? slResumeTransfer(ctx!.sl ?? null) : undefined;
-        try { serveHandoff(job.to, { game: g, ctx: ctx!, rng: rs } satisfies PhaseHandoff, resent, sl); }
+        try { if (job.bytes) throw new Error('bytes'); serveHandoff(job.to, { game: g, ctx: ctx!, rng: rs } satisfies PhaseHandoff, resent, sl); }
         catch (err) {
           // (25/11, "Data cannot be cloned, out of memory" på en 32-bit browser) den strukturerede kopi af hele spillet kan løbe tør for hukommelse:
           // spillet sendes i stedet som gemt-spil-bytes (gzip-JSON i bidder; g.rng røres ikke, talrækken følger med for sig). Modtageren pakker
           // det ud som et gemt spil (setGame lægger modulernes tilstand tilbage).
-          tr(`overdragelse fejlede (${String((err as Error)?.message ?? err).slice(0, 80)}) – sender bytes`);
+          tr(job.bytes ? 'overdrager som bytes' : `overdragelse fejlede (${String((err as Error)?.message ?? err).slice(0, 80)}) – sender bytes`);
           const gz = gzConcat(await serializeNewGame(g));
           serveHandoff(job.to, { gz, ctx: ctx!, rng: rs } satisfies PhaseHandoff, resent, sl && [gz, ...sl]);
         }

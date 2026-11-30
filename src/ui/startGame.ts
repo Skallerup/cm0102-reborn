@@ -253,6 +253,15 @@ export class SilenceGuard {
     return this.quiet > this.limit();
   }
 }
+/** (30/11) overdragelse som gzip-bytes mellem trinene: deviceMemory <= 4 GB (ukendt deviceMemory = den eksisterende vej, som falder tilbage ved fejl) */
+export const bytesHandoff = (mem?: number): boolean => mem !== undefined && mem <= 4;
+/** en fejl, hvor et nyt forsøg med bytes kan hjælpe: død arbejder, messageerror, kopifejl/for lidt hukommelse – ikke aflysning eller forældet side */
+export const retryWithBytes = (e: unknown): boolean => {
+  const x = e as PhasesError & { name?: string };
+  if (x?.name === 'AbortError' || x?.stale) return false;
+  if (!x?.started && !x?.memory) return false;
+  return !!x.memory || /worker died|messageerror|cannot be cloned|out of memory/i.test(x.message ?? '');
+};
 /** (test) kører trinene; `pre` = arbejderen til første trin */
 export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre: Worker | null, onProgress: (p: NewGameProgress) => void, signal?: AbortSignal): Promise<PhasesResult> {
   return new Promise<PhasesResult>((resolve, reject) => {
@@ -306,7 +315,7 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
       };
       w.onmessageerror = () => fail(new Error(`worker ${i + 1}/${stages.length}: messageerror`));
       const ports = [...(ch ? [ch.port1] : []), ...(job.from ? [job.from] : [])];
-      w.postMessage({ ...job, phases: stages[i], ...(ch ? { to: ch.port1, ...(early ? { closeEarly: true } : {}) } : {}), ...(first.save ? { save: true } : {}), ...(pool !== undefined ? { poolMax: pool } : {}) } satisfies NewGameJob, ports);
+      w.postMessage({ ...job, phases: stages[i], ...(ch ? { to: ch.port1, ...(early ? { closeEarly: true } : {}) } : {}), ...(first.save ? { save: true } : {}), ...(pool !== undefined ? { poolMax: pool } : {}), ...(first.bytes ? { bytes: true } : {}) } satisfies NewGameJob, ports);
     };
     start(0, pre ?? newWorker(), first);
   });
@@ -331,7 +340,21 @@ export async function createGameAsync(world: WorldData | StartWorld, opts: NewGa
     // (iPhone 23/11) arbejderen skriver selv det første gem af et lokalt spil (ikke den midlertidige verden eller fællesspil)
     const save = !!local?.save && !opts.preview;
     const first: NewGameJob = sw && !sw.full ? { src: sw.src, opts, save } : { world: world as WorldData, opts, save };
-    const res = await runPhases(first, newGameStages(opts), pre, onProgress, signal);
+    // (30/11) overdragelserne mellem trinene som gzip-bytes ved deviceMemory <= 4 (og som genforsøg, hvis en arbejder døde af hukommelse/messageerror/
+    // kopifejl): den strukturerede kopi af hele spillet løber ellers tør (NewGameWorkerFailed "3/15 [plan] after 121 s, step fitness 36%, no message").
+    // Samme spil bit for bit – kun transporten er en anden.
+    const mem = typeof navigator !== 'undefined' ? (navigator as { deviceMemory?: number }).deviceMemory : undefined;
+    let res: PhasesResult;
+    if (bytesHandoff(mem)) res = await runPhases({ ...first, bytes: true }, newGameStages(opts), pre, onProgress, signal);
+    else {
+      try { res = await runPhases(first, newGameStages(opts), pre, onProgress, signal); }
+      catch (e) {
+        if (!retryWithBytes(e) || signal?.aborted) throw e;
+        console.warn('Nyt spil: arbejder faldt ud – prøver igen med overdragelse som bytes', e);
+        try { const { reportError } = await import('../online/errors'); reportError(new Error(`NewGameWorkerFailed (retry as bytes): ${(e as Error).message.slice(0, 380)}`)); } catch { /* ignorér */ }
+        res = await runPhases({ ...first, bytes: true }, newGameStages(opts), null, onProgress, signal);
+      }
+    }
     got = true;
     if (signal?.aborted) return;
     // (hukommelse, iPhone 24/11) den sidste arbejder er lukket, men Safari frigiver dens heap (spillet + pakningen, ~1–2 GB med Maximum) først lidt
