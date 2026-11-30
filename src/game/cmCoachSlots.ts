@@ -73,14 +73,15 @@ export function coachSlots(g: GameState, cid: number, write = false, pool?: read
   return cur.map((id) => (id ? g.staff[id] : null));
 }
 /** den daglige opdatering (cmDevDaily): alle klubbers pladser gemmes efter dagens afgange/ansættelser */
-export function syncCoachSlots(g: GameState): void {
-  if (!g.cmCoachSlot) return;
+export function syncCoachSlots(g: GameState): Map<number, Staff[]> | null {
+  if (!g.cmCoachSlot) return null;
   const pool = new Map<number, Staff[]>();
   for (const s of Object.values(g.staff)) {
     const cid = s.cmExtra ? s.cmClub ?? 0 : s.club;
     if (cid) { const l = pool.get(cid); if (l) l.push(s); else pool.set(cid, [s]); }
   }
   for (const c of Object.values(g.clubs)) coachSlots(g, c.id, true, pool.get(c.id) ?? []);
+  return pool;
 }
 /** klubpostens pladser som adresser til hukommelsesbillederne (cmWageGame/cmSlMem): staff-id → +0xd3 (assistenten) / +0x19f + 4k (træner k).
  *  pool = klubbens personer i billedet (ansættelser siden sidste daglige opdatering går på første tomme plads); en plads, hvis indehaver ikke er

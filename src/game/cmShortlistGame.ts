@@ -2346,7 +2346,6 @@ export function cmSlOffer842c00(g: GameState, reqs: [number, number][]): void {
     writeClubOrder(S);
     const clubs = Object.keys(g.cmPlan).map(Number);
     for (const cid of clubs) refreshClub(S, cid);
-    const before = new Map(clubs.map((cid) => [cid, JSON.stringify(g.cmPlan![cid].s)]));
     S.M.setRand(cmRand(g.seed ?? 0, dayNum(g.date), 0x842c00));
     shared(() => {
       for (const [pid, flag] of reqs) {
@@ -2356,7 +2355,8 @@ export function cmSlOffer842c00(g: GameState, reqs: [number, number][]): void {
         slCall(S.c, 0x842c00, S.slm, (m.u32(G.STAFF) + 0x6e * id) >>> 0, flag);
       }
     }, S);
-    for (const cid of clubs) { readSlots(S, cid); if (before.get(cid) !== JSON.stringify(g.cmPlan![cid].s)) SL_OFFERED.changed++; }
+    // (hastighed, 30/11) uden tællingen SL_OFFERED.changed (JSON af alle klubbers planer to gange om dagen – ingen læste den)
+    for (const cid of clubs) readSlots(S, cid);
     readPairs(S);
     applyHook(S.events);
   } finally { (S.m as SparseMem).release(); }

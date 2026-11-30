@@ -350,7 +350,7 @@ function coachOf(s: Staff | undefined): DevCoach | null {
   const int = (v: number) => intrinsicOf(raw(v), ca);
   return { ca, b10: int(a.coaching), b11: int(a.coaching), b14: raw(a.discipline), b19: int(a.motivating), b1b: int(a.motivating), b22: raw(a.coaching) };
 }
-function clubOf(g: GameState, cid: number, byClub: Map<number, Staff[]>): DevClub | null {
+function clubOf(g: GameState, cid: number, byClub: Map<number, Staff[]>, pool: Map<number, Staff[]> | null): DevClub | null {
   const c = g.clubs[cid];
   if (!c) return null;
   // klubbens manager (+0xcf), assistent (+0xd3) og trænere (+0x19f…) peger kun på personer i originalens hukommelse (0x524d70/0x527240 –
@@ -368,7 +368,8 @@ function clubOf(g: GameState, cid: number, byClub: Map<number, Staff[]>): DevClu
   const div = divId >= 0 ? g.cmCompRep?.[divId] ?? null : null;
   const mc = coachOf(mgr);
   // (30/11) nye spil: klubpostens pladser (cmCoachSlots.ts – spillende trænere/assistenter med, tomme pladser hvor de er)
-  const sl = g.cmCoachSlot ? coachSlots(g, cid) : null;
+  // (hastighed, 30/11) med dagens personer pr. klub fra syncCoachSlots (samme rækkefølge som Object.values(g.staff)) – før gennemløb hver klub hele staben
+  const sl = g.cmCoachSlot ? coachSlots(g, cid, false, pool ? pool.get(cid) ?? [] : undefined) : null;
   return { fac: c.facilities | 0, rep: clubRepMem(g, cid), div, human: isHumanClub(cid), mgr22: mc ? mc.b22 : null,
     coaches: sl ? sl.map((s) => coachOf(s ?? undefined)) : [coachOf(asst), ...[0, 1, 2, 3, 4].map((k) => coachOf(coaches[k]))] };
 }
@@ -402,7 +403,7 @@ export function cmDevDaily(g: GameState): void {
   const day = dayNum(g.date);
   const byClub = new Map<number, Staff[]>();
   for (const s of Object.values(g.staff)) if (s.club) (byClub.get(s.club) ?? byClub.set(s.club, []).get(s.club)!).push(s);
-  syncCoachSlots(g);                                                             // dagens afgange/ansættelser på trænerpladserne
+  const pool = syncCoachSlots(g);                                                // dagens afgange/ansættelser på trænerpladserne
   const clubs = new Map<number, DevClub | null>();
   const avg = g.cmRatingAvg ?? [680, 100];
   const mean = avg[1] ? avg[0] / avg[1] : 6.8;
@@ -415,7 +416,7 @@ export function cmDevDaily(g: GameState): void {
     mem ??= new Set(caRankFor(g).slots.map((x) => x.id));                    // 0x5d393e: før den første udvikling
     if (!mem.has(p.id) && !cmInMemory(g, p)) continue;
     ensureCmInt(p);
-    if (!clubs.has(p.club)) clubs.set(p.club, p.club ? clubOf(g, p.club, byClub) : null);
+    if (!clubs.has(p.club)) clubs.set(p.club, p.club ? clubOf(g, p.club, byClub, pool) : null);
     if (cmDevelopPlayer(g, p, clubs.get(p.club) ?? null, mean, cmRand(g.seed ?? 0, p.id, day, 0x5ce2d0, 0x5d38f9)) !== 0) changed = true;
   }
   if (changed) caRedistribute(g);
