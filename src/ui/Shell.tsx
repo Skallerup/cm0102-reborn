@@ -186,7 +186,6 @@ export function Shell() {
   const [winNote, setWinNote] = useState<{ head: string; text: string } | null>(null);
   const stopRef = useRef(false);
   // (30/11) som i originalen: et klik/tastetryk HVOR SOM HELST under Continue Game afbryder kørslen efter den dag, der er i gang; klikket udføres bagefter
-  const [stopping, setStopping] = useState(false);
   const pendingClickRef = useRef<{ el: Element | null; x: number; y: number } | null>(null);
   const onHolidayRef = useRef(false);
   const holidaySetRef = useRef<HolidaySettings>({});
@@ -258,7 +257,7 @@ export function Shell() {
   });
   useEffect(() => {
     if (!running) return;
-    const stopNow = () => { stopRef.current = true; setStopping(true); };
+    const stopNow = () => { stopRef.current = true; };
     const onClick = (e: MouseEvent) => {
       const el = e.target as HTMLElement | null;
       if (onHolidayRef.current || el?.closest('.cx-confirm, .confirm, .modal')) return;
@@ -467,7 +466,7 @@ export function Shell() {
     return parts.join(' · ');
   };
   const run = async (opts: Parameters<typeof runUntil>[0]) => {
-    stopRef.current = false; setStopping(false); pendingClickRef.current = null;
+    stopRef.current = false; pendingClickRef.current = null;
     // fremdriften vises først, hvis kørslen tager mere end et øjeblik (ingen blink ved 1-2 dage)
     const t0 = Date.now();
     // fremdriftsbjælken: dage fra start mod målet (angivet slutdato, næste egen kamp eller maxDays)
@@ -489,13 +488,13 @@ export function Shell() {
     } catch (e) {
       // (20/11) en fejl i kørslen: før blev fremdriftsbjælken stående (siden låst), og spilleren genindlæste til sidste gem uden at vide hvorfor –
       // og fejlen fra arbejderen nåede aldrig fejlloggen. Nu: rapportér den, slip bjælken og sig det
-      setRunning(null); setRunNote(null); setRunFrac(0); setRunPhase(null); setStopping(false); pendingClickRef.current = null;
+      setRunning(null); setRunNote(null); setRunFrac(0); setRunPhase(null); pendingClickRef.current = null;
       reportError(e, `\n--- Continue Game (${g0.date}${e instanceof GameRunError ? ` → ${e.date}, Worker` : ''}) ---`);
       notify();
       await askNotice(e instanceof GameRunError ? t('crash.run', { date: dateFmt(e.date) }) : t('crash.text'), { head: t('crash.title') });
       return {};
     }
-    setRunning(null); setRunNote(null); setRunFrac(0); setRunPhase(null); setStopping(false);
+    setRunning(null); setRunNote(null); setRunFrac(0); setRunPhase(null);
     // (27/11) skærmens notify'er er sendt – arbejderens gem gælder spillet, til næste ændring (game/workerSave.ts)
     if (r.stop === 'news') { notify(); sealWorkerSave(); return r; }
     handle(r);
@@ -698,7 +697,7 @@ export function Shell() {
                 if (runNote) return <><span className="cx-run-l">{cxLongDate(running)}</span><span className="cx-run-bar busy" role="progressbar" data-testid="run-note"><i style={{ width: '100%' }}><b>{runNote}</b></i></span></>;
                 const step = runStepText(runPhase, daysBetween(sp.start, running) + 1, tot);
                 return <><span className="cx-run-l">{cxLongDate(running)}{step && <span className="cx-run-step" data-testid="run-step">{step}</span>}</span><span className="cx-run-bar live" role="progressbar" aria-valuenow={pct} data-testid="run-bar"><i style={{ width: `${pct}%` }} /><b className="cx-run-pct">{pct}%</b></span></>;
-              })()}{onHolidayRef.current ? <small className="cx-running-hint">{t('cl.hol.bar')}</small> : stopping && <small className="cx-running-hint" data-testid="run-stopping">{t('cl.run.stopping')}</small>}
+              })()}{onHolidayRef.current ? <small className="cx-running-hint">{t('cl.hol.bar')}</small> : null}
             </button>
           ) : cmNav && online && (online.status === 'loading' || (online.status === 'processing' && (online.room?.players.length ?? 1) <= 1)) ? (
             <div className="cx-running" role="progressbar"><span className="cx-run-l">{cxLongDate(g.date)}</span><span className="cx-run-bar busy"><i style={{ width: '100%' }}><b>{online.status === 'processing' ? t('mp.processing') : t('mp.loading')}</b></i></span></div>
@@ -742,8 +741,7 @@ export function Shell() {
         <div className="progress">
           <div>{t('top.running')} {dateFmt(running)}</div>
           {runPhase && <small className="run-step">{runStepText(runPhase, 0, 0)}</small>}
-          {stopping && <small className="run-step" data-testid="run-stopping">{t('cl.run.stopping')}</small>}
-          <button onClick={() => { stopRef.current = true; setStopping(true); }}>{t('common.stop')}</button>
+          <button onClick={() => { stopRef.current = true; }}>{t('common.stop')}</button>
         </div>
       )}
       {newsAsk && !['match', 'matchday', 'report'].includes(route.name) && <NewsPrompt seasons={g.manager.history?.length ?? 0} onClose={closeNewsAsk} />}

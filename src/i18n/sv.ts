@@ -6378,7 +6378,6 @@ Object.assign(sv, {
   "cl.go.installIos": "Så installerar du spelet som en app: tryck på Dela-knappen i webbläsaren och välj sedan \"Lägg till på hemskärmen\".",
   "cl.run.season": "Ny säsong: sluttabeller, utmärkelser, upp- och nedflyttning, pensioneringar, nya matcher …",
   "cl.hol.bar": "På semester",
-  "cl.run.stopping": "Stannar efter idag …",
   "cl.sq.v.trad": "Traditionell",
   "cl.sq.v.contract": "Kontrakt",
   "cl.sq.v.selection": "Uttagning",

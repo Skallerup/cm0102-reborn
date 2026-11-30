@@ -1625,7 +1625,6 @@ Object.assign(tr, {
   "cl.hol.return": "Tatilden dön ?",
   "cl.run.season": "Yeni sezon: final tabloları, ödüller, yükselme ve düşme, emeklilikler, yeni fikstür …",
   "cl.hol.bar": "Tatilde",
-  "cl.run.stopping": "Bugünden sonra duruyor …",
   "cl.hol.untilNext": "Sonraki maça kadar tatil",
   "cl.hol.noMatch": "Kulübünün önümüzdeki 60 günde maçı yok.",
   "sqn.title": "Forma Numaraları",

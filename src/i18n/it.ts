@@ -1625,7 +1625,6 @@ Object.assign(it, {
   "cl.hol.return": "Tornare dalle vacanze?",
   "cl.run.season": "Nuova stagione: classifiche finali, premi, promozioni e retrocessioni, ritiri, nuovi calendari …",
   "cl.hol.bar": "In vacanza",
-  "cl.run.stopping": "Mi fermo dopo oggi …",
   "cl.hol.untilNext": "Vacanza fino alla prossima partita",
   "cl.hol.noMatch": "Il tuo club non ha partite nei prossimi 60 giorni.",
   "sqn.title": "Numeri di maglia",
