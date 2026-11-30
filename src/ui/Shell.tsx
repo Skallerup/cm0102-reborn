@@ -187,6 +187,9 @@ export function Shell() {
   const stopRef = useRef(false);
   // (30/11) som i originalen: et klik/tastetryk HVOR SOM HELST under Continue Game afbryder kørslen efter den dag, der er i gang; klikket udføres bagefter
   const pendingClickRef = useRef<{ el: Element | null; x: number; y: number } | null>(null);
+  // kun en kørsel, brugeren selv startede (Continue Game/ferie), kan afbrydes af et klik – korte interne kørsler (Til kampen, gem, svar) er stadig låst
+  const userRunRef = useRef(false);
+  const [userRun, setUserRun] = useState(false);
   const onHolidayRef = useRef(false);
   const holidaySetRef = useRef<HolidaySettings>({});
   const mainRef = useRef<HTMLElement>(null);
@@ -241,7 +244,7 @@ export function Shell() {
     stopRef.current = true;
     void askConfirm(t('cl.hol.return'), { head: t('cl.mt.confirm') }).then((ok) => {
       askingHolidayRef.current = false;
-      if (!ok) { gs().manager.holiday = holidaySetRef.current; onHolidayRef.current = true; void run({ maxDays: 365, autoPlay: true }).finally(() => { onHolidayRef.current = false; gs().manager.holiday = undefined; notify(); }); }
+      if (!ok) { gs().manager.holiday = holidaySetRef.current; onHolidayRef.current = true; void runUser({ maxDays: 365, autoPlay: true }).finally(() => { onHolidayRef.current = false; gs().manager.holiday = undefined; notify(); }); }
     });
   };
   useEffect(() => {
@@ -256,7 +259,7 @@ export function Shell() {
     return () => document.removeEventListener('click', onClick, true);
   });
   useEffect(() => {
-    if (!running) return;
+    if (!running || !userRun) return;
     const stopNow = () => { stopRef.current = true; };
     const onClick = (e: MouseEvent) => {
       const el = e.target as HTMLElement | null;
@@ -450,10 +453,10 @@ export function Shell() {
       }
     }
     // klassisk: en fulgt kampdag står på "Evening Fixtures" – Continue spiller dagen og viser resultaterne
-    if (cmNav && !g.dayDone && !g.pendingFixture) { void run({ untilMatch: true, untilNews: true, maxDays: 60, watchDays: true }); return; }
+    if (cmNav && !g.dayDone && !g.pendingFixture) { void runUser({ untilMatch: true, untilNews: true, maxDays: 60, watchDays: true }); return; }
     if (showOldestUnread(g.news)) return;
     // ingen ulæste: kør dage frem, indtil der sker noget (kamp, bud, ny besked …) – højst 60 dage
-    void run({ untilMatch: true, untilNews: true, maxDays: 60, watchDays: cmNav }).then((r) => {
+    void runUser({ untilMatch: true, untilNews: true, maxDays: 60, watchDays: cmNav }).then((r) => {
       if (r.match === undefined && r.stop !== 'dayStart' && r.stop !== 'dayEnd') showOldestUnread(gs().news);
     });
   };
@@ -464,6 +467,10 @@ export function Shell() {
     if (tot > 1 && day > 0) parts.push(t('cl.run.day', { d: Math.min(day, tot), n: tot }));
     if (ph) parts.push(ph.n ? `${t(`cl.run.ph.${ph.phase}`)} ${ph.i}/${ph.n}` : t(`cl.run.ph.${ph.phase}`));
     return parts.join(' · ');
+  };
+  const runUser = (opts: Parameters<typeof runUntil>[0]) => {
+    userRunRef.current = true; setUserRun(true);
+    return run(opts).finally(() => { userRunRef.current = false; setUserRun(false); });
   };
   const run = async (opts: Parameters<typeof runUntil>[0]) => {
     stopRef.current = false; pendingClickRef.current = null;
@@ -501,7 +508,7 @@ export function Shell() {
     sealWorkerSave();
     // klikket, der afbrød kørslen, udføres nu (kun hvis dagen ikke selv sendte os videre: kamp, nyhed)
     const pc = pendingClickRef.current as { el: Element | null; x: number; y: number } | null; pendingClickRef.current = null;
-    if (pc && r.match === undefined && !r.stop) setTimeout(() => { const el = pc.el?.isConnected ? pc.el : document.elementFromPoint(pc.x, pc.y); if (el && !el.closest('.cx-running, .progress')) (el as HTMLElement).click(); }, 60);
+    if (pc && r.match === undefined && !r.stop) setTimeout(() => { const el = pc.el?.isConnected ? pc.el : null; if (el && !el.closest('.cx-running, .progress')) (el as HTMLElement).click(); }, 60);
     return r;
   };
 
@@ -513,7 +520,7 @@ export function Shell() {
   // fællesspil i klassisk: lobbyen er en hel klassisk skærm (ingen moderne venstremenu/topbjælke)
   if (chromeRetro() && online && !online.inGame) return <ClassicLobby />;
   return (
-    <div className={`shell ${cmNav ? 'cx' : ''} ${cmNav && running ? 'cx-busy' : ''} ${cmNav && matchPhoto && night ? 'cx-night' : ''}`}>
+    <div className={`shell ${cmNav ? 'cx' : ''} ${cmNav && running ? 'cx-busy' : ''} ${cmNav && running && userRun ? 'cx-userrun' : ''} ${cmNav && matchPhoto && night ? 'cx-night' : ''}`}>
       <div className="topbar">
         <button className="menu-toggle small" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
         <div className="club">
@@ -754,7 +761,7 @@ export function Shell() {
         // CM 01/02: ferien varer, til man klikker på bjælken ("Return from holiday ?") – kampene spilles automatisk (højst et år)
         onHolidayRef.current = !holiday;
         holidaySetRef.current = set;
-        void run(holiday ? { untilMatch: true, maxDays: 120 } : { maxDays: 365, autoPlay: true }).finally(() => { onHolidayRef.current = false; gs().manager.holiday = undefined; notify(); });
+        void runUser(holiday ? { untilMatch: true, maxDays: 120 } : { maxDays: 365, autoPlay: true }).finally(() => { onHolidayRef.current = false; gs().manager.holiday = undefined; notify(); });
       }} />}
       {toast && <div className="toast">{toast}</div>}
       {winNote && <div className="cx-winbox-bg"><div className="cx-winbox" role="dialog"><div className="cx-winbox-head">{winNote.head}</div><p>{winNote.text}</p><button onClick={() => setWinNote(null)}>{t('common.ok')}</button></div></div>}
