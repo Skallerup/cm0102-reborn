@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): parity.json: økonomi 89, skærme 89, presse 74; historik 30/11 aften
 - 2026-11-30 – Skudt live (v0.42.0): cmPundits.ts + punditCfg.ts (0x7da190/0x7da6e0), 10+104 medier ens med oraklet 14/7-01
 - 2026-11-30 – Skudt live (v0.42.0): 0x741020/0x736c00 + 8 funktioner; unicorn k-2001-10-13 1075/1075 uden stop, k-2002-02-16 4266/4271; x87 0x27f i emu
 - 2026-11-30 – Skudt live (v0.42.0): e2e: tilbage til indbakken efter afbryd-trinnet (CI-fejl 'spil en hel kamp')
