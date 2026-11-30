@@ -3409,7 +3409,7 @@ Object.assign(de, {
   "news.managerSacked.body": "{manager} wurde vom Vorstand von {club} entlassen.\n\n{club} wird nun einen neuen Manager suchen.",
   "news.managerHired.body": "{club} hat {manager} zum neuen Manager ernannt.",
   "news.scoutTalent.body": "{scout} hat über {player} berichtet und glaubt, dass er ein sehr guter Spieler werden könnte. Seinen Bericht findest du im Profil des Spielers.",
-  "news.jobOffer.body": "Der Vorstand von {club} möchte dich zum neuen Manager machen. Sieh dir die Vereinsdaten an, bevor du dich entscheidest.",
+  "news.jobOffer.body": "Der Vorstand von {club} möchte dich zum neuen Manager machen. Sieh dir die Vereinsdaten an, bevor du dich entscheidest.", "news.jobOffer.lead": "{club} bietet Ihnen den Posten des Trainers an.", "news.jobOffer.acc": "Sie haben dieses Jobangebot angenommen.", "news.jobOffer.dec": "Sie haben dieses Jobangebot abgelehnt.",
   "recb.news.att.body": "Die Zuschauerzahl von {att} bei {club} gegen {opp} in der {comp} ist ein neuer Rekord.",
   "recb.news.attLow": "Neuer Vereinsrekord bei {club}",
   "recb.news.attLow.body": "Die Zuschauerzahl von {att} bei {club} gegen {opp} in der {comp} ist ein neuer Negativrekord.",

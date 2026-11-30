@@ -363,6 +363,8 @@ export function newsBody(n: NewsItem) {
   if (n.key.startsWith('cmban.fa.')) return cmBanAnswerBody(n);
   if (n.key === 'cm.req') return cmRequestBody(n);
   if (n.key === 'cm.rum') return cmRumBody(n);
+  // 0x1774 besvaret (felt 1 = 1/2): "{club} offer you the position of manager." + "You have accepted/declined this job offer."
+  if (n.key === 'news.jobOffer' && (n.params?.st === 1 || n.params?.st === 2)) return `${t('news.jobOffer.lead', newsParams(n))} ${t(n.params.st === 1 ? 'news.jobOffer.acc' : 'news.jobOffer.dec')}`;
   const k = bodyKey(n);
   if (!has(k)) return '';
   // 0x8d4dd0: kompensationslinjen 0xa8f6ec, når +0x2f ≠ 0 og +0x1b ≠ 0

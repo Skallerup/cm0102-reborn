@@ -1272,6 +1272,8 @@ export function holidayJobAnswers(g: GameState): void {
     if (!g.jobOffers.includes(club)) continue;
     if (yes && holidayHooks.acceptJob && g.clubs[club]?.manager === 0) { holidayHooks.acceptJob(club); continue; }
     g.jobOffers = g.jobOffers.filter((x) => x !== club);
+    // felt 1 = 2: "You have declined this job offer." (board.ts markJobOfferNews)
+    for (const x of g.news) if (x.key === 'news.jobOffer' && x.link?.kind === 'club' && Number(x.link.id) === club && !x.params.st) x.params.st = 2;
   }
 }
 

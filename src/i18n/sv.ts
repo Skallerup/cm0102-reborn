@@ -6150,7 +6150,7 @@ export const sv: Record<string, string> = {
   "news.managerSacked.body": "{manager} har blivit sparkad av styrelsen i {club}.\n\n{club} letar nu efter en ny manager.",
   "news.managerHired.body": "{club} har anställt {manager} som ny manager.",
   "news.scoutTalent.body": "{scout} har rapporterat om {player} och tror att han kan bli en riktigt bra spelare. Rapporten finns på spelarens profil.",
-  "news.jobOffer.body": "Styrelsen i {club} vill gärna ha dig som ny manager. Titta på klubben innan du bestämmer dig.",
+  "news.jobOffer.body": "Styrelsen i {club} vill gärna ha dig som ny manager. Titta på klubben innan du bestämmer dig.", "news.jobOffer.lead": "{club} erbjuder dig managerjobbet.", "news.jobOffer.acc": "Du har accepterat jobberbjudandet.", "news.jobOffer.dec": "Du har tackat nej till jobberbjudandet.",
   "recb.news.att.body": "En rekordpublik på {att} såg matchen mot {opp}.",
   "recb.news.bigWin.body": "Segern med {score} mot {opp} är den största i klubbens historia.",
   "contract.leavingBosman.body": "{player} har kommit överens om ett kontrakt med {club} och byter gratis när hans nuvarande kontrakt löper ut.",

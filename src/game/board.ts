@@ -518,9 +518,15 @@ export function fillVacancies() {
   g.vacancies = still;
 }
 
+/** 0x6b2790 / 0x784100: nyheden 0x1774's felt 1 (0 venter, 1 accepteret, 2 afslået) – brødteksten slutter da med "You have accepted/declined
+ *  this job offer." i stedet for vilkårene (ellers stod nyheden uændret, og Respond forsvandt uden spor af svaret) */
+function markJobOfferNews(g: GameState, cid: number, st: 1 | 2): void {
+  for (const n of g.news) if (n.key === 'news.jobOffer' && n.link?.kind === 'club' && Number(n.link.id) === cid && !n.params.st) n.params.st = st;
+}
+
 export function declineJob(cid: number) {
   const g = gs();
-  if (cmBoardOn(g)) { g.jobOffers = g.jobOffers.filter((x) => x !== cid); cmBoardDeclineJob(g, cid); return; }
+  if (cmBoardOn(g)) { g.jobOffers = g.jobOffers.filter((x) => x !== cid); markJobOfferNews(g, cid, 2); cmBoardDeclineJob(g, cid); return; }
   g.jobOffers = g.jobOffers.filter((x) => x !== cid);
   if (g.manager.jobTalks) delete g.manager.jobTalks[cid];
   (g.manager.declinedJobs ??= {})[cid] = g.date;
@@ -631,6 +637,9 @@ export function acceptJob(cid: number) {
     const old = g.userClub && g.clubs[g.userClub] ? g.userClub : 0;
     if (old) { g.clubs[old].manager = 0; g.clubs[old].tactic = null; }
     forEachHuman(() => { g.jobOffers = g.jobOffers.filter((x) => x !== cid); });
+    // 0x6b2790 knap 2: felt 1 = 1; de andre ubesvarede tilbud: auto_respond_all 0x7874b0 → 0x784100 (ikke på ferie) felt 1 = 2
+    markJobOfferNews(g, cid, 1);
+    for (const o of g.jobOffers) if (o !== cid) markJobOfferNews(g, o, 2);
     g.jobOffers = []; g.manager.jobTalks = {};
     takeOverClub(club, true);
     cmBoardAcceptJob(g, cid, old);

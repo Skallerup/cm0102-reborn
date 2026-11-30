@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { humanManager } from '../../game/humans';
-import { act } from '../../game/actions';
+import { applyJobAsk } from './applyJob';
 import { Info } from '../help';
 import { squadStrength } from '../../game/board';
 import { recentFanEvents } from '../../game/fans';
@@ -372,7 +372,7 @@ function VacancyBox({ clubId }: { clubId: number }) {
       <b>{t('vac.title')}</b>
       <div className="muted" style={{ margin: '4px 0 8px' }}>{offered ? t('vac.offered') : talk ? t('jobs.awaiting', { date: dateFmt(talk.answerOn ?? g.date) }) : t(`vac.chance.${chance}`, { rep: Math.round(g.manager.rep), clubRep: c.rep })}</div>
       {offered ? <button className="primary" onClick={() => nav({ name: 'jobs' })}>{t('vac.seeOffer')}</button>
-        : !talk && <button className="primary" onClick={() => act({ t: 'applyJob', club: clubId })}>{t('vac.apply')}</button>}
+        : !talk && <button className="primary" onClick={() => void applyJobAsk(g, clubId)}>{t('vac.apply')}</button>}
     </div>
   );
 }

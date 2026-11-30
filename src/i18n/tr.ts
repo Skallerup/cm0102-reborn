@@ -3409,7 +3409,7 @@ Object.assign(tr, {
   "news.managerSacked.body": "{manager}, {club} yönetim kurulu tarafından görevden alındı.\n\n{club} şimdi yeni bir teknik direktör arayacak.",
   "news.managerHired.body": "{club}, yeni teknik direktörü olarak {manager} ile anlaştı.",
   "news.scoutTalent.body": "{scout}, {player} hakkında rapor verdi ve onun çok iyi bir oyuncu olabileceğine inanıyor. Raporunu oyuncunun profilinde bulabilirsin.",
-  "news.jobOffer.body": "{club} yönetim kurulu senin yeni teknik direktörleri olmanı istiyor. Karar vermeden önce kulübün ayrıntılarına bak.",
+  "news.jobOffer.body": "{club} yönetim kurulu senin yeni teknik direktörleri olmanı istiyor. Karar vermeden önce kulübün ayrıntılarına bak.", "news.jobOffer.lead": "{club} size teknik direktörlük görevini teklif ediyor.", "news.jobOffer.acc": "Bu iş teklifini kabul ettiniz.", "news.jobOffer.dec": "Bu iş teklifini reddettiniz.",
   "recb.news.att.body": "{club} kulübünün {comp} maçında {opp} karşısında iç sahada {att} seyirciyle ulaştığı seyirci sayısı yeni bir rekor.",
   "recb.news.attLow": "{club} için yeni kulüp rekoru",
   "recb.news.attLow.body": "{club} kulübünün {comp} maçında {opp} karşısında iç sahada {att} seyirciyle ulaştığı seyirci sayısı yeni bir en düşük rekor.",

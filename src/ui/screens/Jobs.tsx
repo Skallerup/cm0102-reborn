@@ -8,6 +8,7 @@ import { ClubLink, Panel } from '../components';
 import { useGame, useNav, useRouteState } from '../core';
 import { Head } from './common';
 import { rebornOn } from '../reborn';
+import { applyJobAsk } from './applyJob';
 
 export function Jobs() {
   const g = useGame()!;
@@ -48,7 +49,7 @@ export function Jobs() {
                   <td className="num">{c.rep}</td>
                   <td>{g.jobOffers.includes(c.id) ? <span className="tag good">{t('jobs.offered')}</span>
                     : g.manager.jobTalks?.[c.id] ? <span className="tag">{t('jobs.applied')}</span>
-                    : <button className="small" onClick={() => act({ t: 'applyJob', club: c.id })}>{t('jobs.apply')}</button>}</td>
+                    : <button className="small" onClick={() => void applyJobAsk(g, c.id)}>{t('jobs.apply')}</button>}</td>
                 </tr>
               ))}
             </tbody>
