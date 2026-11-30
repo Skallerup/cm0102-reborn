@@ -102,6 +102,7 @@ const ROUTES: [RegExp, string[]][] = [
   [/^board\.exp\./, ['board.exp.title.body']], [/^jab\.botBack\./, ['jab.botBack.body']], [/^reject\.r\./, ['reject.r.body']],
   [/^press\.reportPlain$/, ['press.report.body', 'press.reportPlain.body']],
   [/^news\.(cupWin|playoffWin)$/, ['news.cupWin.body', 'news.cupWin.bodyAgg', 'news.cupWin.bodyPlain']],
+  [/^cmbde\.9c651c$/, ['cmbde.9c654c', 'cmbde.9c666c', 'cmbde.9c6640']], // 0xbde: brødteksten 0x589480 (common.tsx)
   [/^cms[rn]\./, ['cmsr.body']], [/^cm\.stm\./, ['cm.stm.body', 'cm.stm.bodyFrom']], [/^cmfr\.proposal$/, ['cmfr.proposal.offered', 'cmfr.proposal.challenged']],
   [/^intl\.tourSel$/, ['intl.tourSel.many', 'intl.tourSel.body1', 'intl.tourSel.bodyN']], [/^cm\.stBid$/, ['cm.stBid.body', 'cm.stBid.body0']],
   [/^res\.(win|draw|loss)$/, []],

@@ -18,7 +18,7 @@ import { buildWantMem, type WantMem } from './cmContractGame';
 import { humanClub_600a50 } from './cmWageGame';
 import { ensureImpls } from './cmGen/impls';
 import { writeSlots } from './cmContractManager';
-import { implGet, registerImpl, unregisterImpl, QSORT_CMP, type Impl } from './cmGen/x86';
+import { implGet, implIsGen, registerImpl, unregisterImpl, QSORT_CMP, type Impl } from './cmGen/x86';
 import type { CmMem } from './cmMem';
 import { f_72c1f0 } from './cmGen/f_72c1f0';
 import { f_72bbf0 } from './cmGen/f_72bbf0';
@@ -173,12 +173,18 @@ export function storyCall_72c1f0(c: CmCtx, media: number, staff: number, club: n
 }
 
 /** 0x744240(staff, klub, type, x) med this = mediet (trin 5g): som storyCall_72c1f0 */
-export function storyCall_744240(c: CmCtx, media: number, staff: number, club: number, type: number, x = 0): { ret?: number; stop?: number } {
+export function storyCall_744240(c: CmCtx, media: number, staff: number, club: number, type: number, x = 0, sl842c00?: (staff: number, flag: number) => void): { ret?: number; stop?: number } {
   return withMediaImpls(() => {
+    // 0x744eee: Shortlist_Manager 0x842c00(staff, 1) på [[0xde1f54]+0x856] (spilleren tilbydes klubberne) – ønskelisternes egen hukommelse
+    // (cmShortlistGame.ts cmSlOffer842c00, som kontraktmanagerens kald); i mediets hukommelse kun noteret. Før: ønskelisternes globalt
+    // registrerede oversættelse kørte på mediets hukommelse og stoppede ved 0x6e6340 (c.call i cmSlEval.ts → MediaStop) – resten af
+    // 0x744240 (rand([0xae235c]), 0x547a10 …) kørte aldrig (trin 5g: 4/2/8 stop pr. frø).
+    const prev = implGet(0x842c00), gen = implIsGen(0x842c00);
+    registerImpl(0x842c00, (_c, _e, a) => { sl842c00?.(a[0] >>> 0, a[1] | 0); return 0; });
     try { return { ret: f_744240(c, media, [staff, club, type, x]) }; } catch (e) {
       if (e instanceof MediaStop) return { stop: e.adr };
       throw e;
-    }
+    } finally { if (prev) registerImpl(0x842c00, prev, gen); else unregisterImpl(0x842c00); }
   });
 }
 

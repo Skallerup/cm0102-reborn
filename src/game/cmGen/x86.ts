@@ -45,6 +45,8 @@ export const SHARED = { on: false };
 /** den registrerede funktion på adressen (til omslag i skyggen) */
 /** den registrerede funktion på adressen eller undefined */
 export function implGet(adr: number): Impl | undefined { return IMPL.get(adr); }
+/** registreret som mekanisk oversat (delt tilstand)? – til midlertidige omslag, der skal genskabe registreringen */
+export function implIsGen(adr: number): boolean { return GENSET.has(adr); }
 export function implOf(adr: number): Impl { const f = IMPL.get(adr); if (!f) throw new Error(`implOf: 0x${adr.toString(16)}`); return f; }
 /** fjerner en registrering igen (cmMediaGame.ts registrerer kun sine oversættelser, mens et kald kører) */
 export function unregisterImpl(adr: number): void { IMPL.delete(adr); FAST2.delete(adr); GENSET.delete(adr); GENF.delete(adr); }

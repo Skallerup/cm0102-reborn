@@ -368,6 +368,8 @@ export function newsBody(n: NewsItem) {
   if (n.key === 'cm.rum') return cmRumBody(n);
   // CM 01/02's pressehistorie 0xbd0: brødteksten 0x72d270 del A (cmMediaNews.ts)
   if (n.key.startsWith('cmmh.')) return cmMediaStoryBody(gs(), n);
+  // CM 01/02's 0xbde (cmStoriesGame.ts storyBde): brødteksten 0x589480 – plads 5 = 1 → "local", ellers "national"
+  if (n.key === 'cmbde.9c651c') { const q = n.params ?? {}; return t('cmbde.9c654c', { player: String(q.player ?? ''), mgr: String(q.mgr ?? ''), paper: t(Number(q.k) === 1 ? 'cmbde.9c666c' : 'cmbde.9c6640') }); }
   // 0x1774 besvaret (felt 1 = 1/2): "{club} offer you the position of manager." + "You have accepted/declined this job offer."
   if (n.key === 'news.jobOffer' && (n.params?.st === 1 || n.params?.st === 2)) return `${t('news.jobOffer.lead', newsParams(n))} ${t(n.params.st === 1 ? 'news.jobOffer.acc' : 'news.jobOffer.dec')}`;
   const k = bodyKey(n);
