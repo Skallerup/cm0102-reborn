@@ -20,6 +20,13 @@ import { ensureImpls } from './cmGen/impls';
 import { implGet, registerImpl, unregisterImpl, QSORT_CMP, type Impl } from './cmGen/x86';
 import type { CmMem } from './cmMem';
 import { f_72c1f0 } from './cmGen/f_72c1f0';
+import { f_4a2e10 } from './cmGen/f_4a2e10';
+import { f_732c80 } from './cmGen/f_732c80';
+import { f_738340 } from './cmGen/f_738340';
+import { f_7386f0 } from './cmGen/f_7386f0';
+import { f_8674e0 } from './cmGen/f_8674e0';
+import { f_736c00 } from './cmGen/f_736c00';
+import { f_741020 } from './cmGen/f_741020';
 import { f_757da0 } from './cmGen/f_757da0';
 import { f_757ee0 } from './cmGen/f_757ee0';
 import { f_757fa0 } from './cmGen/f_757fa0';
@@ -87,6 +94,9 @@ export const MEDIA_GEN: Record<number, Impl> = {
   0x544710: f_544710, 0x5470d0: f_5470d0, 0x549cf0: f_549cf0, 0x5b2ae0: f_5b2ae0, 0x5fbd00: f_5fbd00, 0x5fbe20: f_5fbe20, 0x5fea50: f_5fea50, 0x62c3d0: f_62c3d0, 0x62c400: f_62c400, 0x62c590: f_62c590, 0x62c680: f_62c680, 0x62e700: f_62e700, 0x62ed70: f_62ed70, 0x6e6340: f_6e6340, 0x733a60: f_733a60, 0x76d780: f_76d780, 0x76e040: f_76e040, 0x7c1950: f_7c1950, 0x867700: f_867700, 0x896660: f_896660, 0x8972c0: f_8972c0, 0x8c7260: f_8c7260, 0x757ea0: f_757ea0, 0x757a50: f_757a50,
   // trin 3: computerklubbens svar 0x735870 (+0x736720) og køen 0x755340 (+0x541f90, 0x547940, 0x867560); grænsen 0x4d8610 (transferønsket) kaster MediaStop
   0x735870: f_735870, 0x736720: f_736720, 0x755340: f_755340, 0x541f90: f_541f90, 0x547940: f_547940, 0x867560: f_867560,
+  // trin 5a: computerklubbens historie 0x741020 (+0x4a2e10 float) og moralen 0x736c00 (+0x732c80, 0x738340, 0x7386f0, 0x8674e0) – de funktioner af
+  // lukningen (≈500), unicorn rammer på k-2001-10-13 (cm-media-check FNS=1); resten kaster MediaStop, til de rammes
+  0x4a2e10: f_4a2e10, 0x732c80: f_732c80, 0x738340: f_738340, 0x7386f0: f_7386f0, 0x8674e0: f_8674e0, 0x736c00: f_736c00, 0x741020: f_741020,
 };
 
 /** trin 3's oversættelser (computerklubbens svar og køen) – kontrolleret mod unicorn 1075/1075 (cm-media-check.ts, trin 4 30/11; fixturen dækker dem) */

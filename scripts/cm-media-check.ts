@@ -18,7 +18,7 @@ const ra: number[] = [];
 // PCL=lo-hi (hex): blokkene i området logges i begge ([adr, esi, [esp+PCLOFF]], PCLOFF hex, standard 18; PCLALL=1 hele listen); ONLY=i,j kører kun de kald (fejlsøgning)
 const PCL = process.env.PCL?.split('-').map((x) => parseInt(x, 16));
 const pcl: number[][] = [];
-if (process.env.RA || PCL) {
+if (process.env.RA || PCL || process.env.WATCH) {
   TRACE.on = true;
   TRACE.f = (pc, X) => { lastPc = pc; if (PCL && pc >= PCL[0] && pc < PCL[1]) pcl.push([pc, X.esi >>> 0, X.m.u32((X.esp + parseInt(process.env.PCLOFF ?? '18', 16)) >>> 0)]); };
 }
@@ -28,7 +28,9 @@ const m = loadSnap(snap);
 const read = new Set<number>(), keep = new Set<number>(), wrote = new Map<number, number>();
 /** hukommelsen med optegnelse: læsninger (dem, kaldet ikke selv har skrevet først) og skrivninger (bytevis, uden at røre billedet) */
 const u8 = (a: number) => { a >>>= 0; if (wrote.has(a)) return wrote.get(a)!; read.add(a); return m.u8(a); };
-const w8 = (a: number, v: number) => { wrote.set(a >>> 0, v & 0xff); };
+// WATCH=adr (hex): skrivninger til den byte logges med sidste sporede blok (TS) – fejlsøgning
+const WATCH = process.env.WATCH ? parseInt(process.env.WATCH, 16) : -1;
+const w8 = (a: number, v: number) => { if ((a >>> 0) === WATCH) console.log(`WATCH ${WATCH.toString(16)} = ${v & 0xff} @${lastPc.toString(16)}`); wrote.set(a >>> 0, v & 0xff); };
 const dv = new DataView(new ArrayBuffer(8));
 const R: CmMem = {
   u8, s8: (a) => (u8(a) << 24) >> 24, u16: (a) => u8(a) | (u8(a + 1) << 8), s16: (a) => ((u8(a) | (u8(a + 1) << 8)) << 16) >> 16,
@@ -91,7 +93,13 @@ if (process.env.ONLY) { const keepI = new Set(process.env.ONLY.split(',').map(Nu
 console.log(`mediet ${media.toString(16)}: log ${m.s32(media + 8)} poster; ${cases.length} kald`);
 const ts = cases.map(runTs);
 const emu = JSON.parse(execFileSync('python3', [`${import.meta.dirname}/cm-media-emu.py`, snap], {
-  input: JSON.stringify(cases.map((k, i) => ({ ...k, stopAt: ts[i].stop }))), maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'inherit'] }).toString()) as Out[];
+  input: JSON.stringify(cases.map((k, i) => ({ ...k, stopAt: process.env.FNS ? 0 : ts[i].stop }))), maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'inherit'] }).toString()) as Out[];
+// FNS=<fil>: unicorn kører alle kald til ende (uden portens stop) og skriver de ramte funktionsindgange (adr → antal) – portionsplanen for næste trin
+if (process.env.FNS) {
+  const all: Record<string, number> = {};
+  for (const o of emu as (Out & { fns: Record<string, number> })[]) for (const [a, n] of Object.entries(o.fns)) all[a] = (all[a] ?? 0) + n;
+  writeFileSync(process.env.FNS, JSON.stringify(all)); console.log(`FNS: ${Object.keys(all).length} funktioner → ${process.env.FNS}`); process.exit(0);
+}
 for (const o of emu) o.writes = o.writes.filter(([a, v]) => !isScratch(a, v));
 let eq = 0;
 const stops = new Map<string, number>(), bad: string[] = [];

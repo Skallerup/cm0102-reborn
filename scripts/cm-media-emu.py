@@ -4,7 +4,7 @@ stdin: JSON-liste af {adr, ecx, args, seed, stopAt, pre?}; stdout: [{stop, ret, 
 talrække (tests/helpers/mediaLcg.ts), stopAt = portens første ikke-porterede kald (0 = løb til ende). Skrivningerne rulles tilbage efter hvert kald."""
 import json, os, struct, sys
 from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_HOOK_MEM_INVALID
-from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EIP, UC_X86_REG_ESI
+from unicorn.x86_const import UC_X86_REG_FPCW, UC_X86_REG_ESP, UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EIP, UC_X86_REG_ESI
 EXE = '/Users/martinskallerup/cm0102-engine/cm0102.exe'
 d = open(EXE, 'rb').read()
 pe = struct.unpack_from('<I', d, 0x3c)[0]; ns = struct.unpack_from('<H', d, pe + 6)[0]; so = struct.unpack_from('<H', d, pe + 20)[0]
@@ -52,7 +52,10 @@ def ret_to(uc, eax):
 # PCL=lo-hi (hex): adresser i området logges ([adr, esi, [esp+PCLOFF]]) – fejlsøgning
 PCLOFF = int(os.environ.get('PCLOFF', '18'), 16)
 PCL = [int(x, 16) for x in os.environ['PCL'].split('-')] if os.environ.get('PCL') else None
+# FNS=1: funktionsindgangene, kaldet rammer (fra functions.txt) – til portionsplanen (hvilke af lukningen køres faktisk)
+FNSET = set(int(l.split()[0], 16) for l in open('/Users/martinskallerup/cm0102-engine/.bosman-repo/tools/recomp/functions.txt') if l.strip() and not l.startswith('#')) if os.environ.get('FNS') else None
 def hook(uc, addr, size, ud):
+    if FNSET is not None and addr in FNSET: st['fns'][addr] = st['fns'].get(addr, 0) + 1
     if PCL and PCL[0] <= addr < PCL[1]: st['pcl'].append([addr, uc.reg_read(UC_X86_REG_ESI), u32(uc.reg_read(UC_X86_REG_ESP) + PCLOFF)])
     if addr == SENT: uc.emu_stop(); return
     if mu.mem_read(addr, 1)[0] == 0x64: fs_insn(uc, addr); return
@@ -79,18 +82,20 @@ def bad(uc, acc, addr, size, val, ud): sys.stderr.write('BAD %x eip %x\n' % (add
 mu.hook_add(UC_HOOK_MEM_INVALID, bad)
 out = []
 for k in json.load(sys.stdin):
-    st.update(pcl=[], stopAt=k.get('stopAt') or -1, stop=0, rands=[], ra=[], s=k['seed'] & 0x7fffffff, heap=HEAP + 0x1000, undo=[], w=set(), deliv=[])
+    st.update(fns={}, pcl=[], stopAt=k.get('stopAt') or -1, stop=0, rands=[], ra=[], s=k['seed'] & 0x7fffffff, heap=HEAP + 0x1000, undo=[], w=set(), deliv=[])
     pre = [(a, bytes(mu.mem_read(a, 1))) for a, v in k.get('pre', [])]
     for a, v in k.get('pre', []): mu.mem_write(a, bytes([v]))
     esp = STACK - 0x4000
     data = struct.pack('<I', SENT) + b''.join(struct.pack('<I', x & 0xffffffff) for x in k['args'])
     esp -= len(data); mu.mem_write(esp, data)
     mu.reg_write(UC_X86_REG_ESP, esp); mu.reg_write(UC_X86_REG_ECX, k['ecx'] & 0xffffffff)
+    # x87-kontrolordet: unicorn starter med 0 (24-bit præcision – 1.45 blev 0x3ff7333340000000, trin 5a); Windows' standard er 0x27f (53 bit)
+    mu.reg_write(UC_X86_REG_FPCW, 0x27f)
     try: mu.emu_start(k['adr'], SENT, count=50_000_000)
     except Exception as e: sys.stderr.write('FEJL %x: %s\n' % (k['adr'], e))
     eax = struct.unpack('<i', struct.pack('<I', mu.reg_read(UC_X86_REG_EAX)))[0]
     writes = sorted([a, mu.mem_read(a, 1)[0]] for a in st['w'] if not scratch(a))
-    out.append({'stop': st['stop'], 'ret': None if st['stop'] else eax, 'rands': st['rands'], **({'ra': st['ra']} if os.environ.get('RA') else {}), **({'pcl': st['pcl']} if PCL else {}), 'writes': writes, 'deliv': st['deliv']})
+    out.append({'stop': st['stop'], 'ret': None if st['stop'] else eax, 'rands': st['rands'], **({'ra': st['ra']} if os.environ.get('RA') else {}), **({'pcl': st['pcl']} if PCL else {}), **({'fns': {'%x' % a: n for a, n in st['fns'].items()}} if FNSET is not None else {}), 'writes': writes, 'deliv': st['deliv']})
     for a, old in reversed(st['undo']): mu.mem_write(a, old)
     for a, old in pre: mu.mem_write(a, old)
 print(json.dumps(out))

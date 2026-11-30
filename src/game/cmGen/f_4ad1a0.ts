@@ -25,7 +25,7 @@ function f_4ad1a0_0(R: X86, pc: number): number {
       case 1: // 4ad1b7
         R.push((R.eax >>> 0)); // 4ad1b7: push eax
         R.push((R.edi >>> 0)); // 4ad1b8: push edi
-        R.call(0x4a2ec0, { n: 2, thisEcx: false, calleeClean: true }); // 4ad1b9: call 0x4a2ec0
+        R.call(0x4a2ec0, { n: 2, thisEcx: false, calleeClean: true, float: true }); // 4ad1b9: call 0x4a2ec0
         R.ecx = (R.m.u32(((0xadae10) | 0) >>> 0)) | 0; // 4ad1be: mov ecx, dword ptr [0xadae10]
         R.m.wf32(((R.esp + 0x10) | 0) >>> 0, R.st[0]); R.fpop(); // 4ad1c4: fstp dword ptr [esp + 0x10]
         R.eax = ((R.eax & 0xffffff00) | (((R.m.u8(((R.ecx + 0x18) | 0) >>> 0)) & 0xff) << 0)) | 0; // 4ad1c8: mov al, byte ptr [ecx + 0x18]

@@ -1,4 +1,4 @@
-// Mediekæden trin 1–3 (cmMediaGame.ts; computerstien til 0x741020) mod originalen: historiekaldet 0x72c1f0(staff, klub, type, 0, 0) og bladet 0x546ab0(staff, klub) på
+// Mediekæden trin 1–5a (cmMediaGame.ts; alle kald til ende – også computerklubbens historie 0x741020/moralen 0x736c00) mod originalen: historiekaldet 0x72c1f0(staff, klub, type, 0, 0) og bladet 0x546ab0(staff, klub) på
 // oraklets hukommelse 13/10-2001 (frø 1, 3.9.60, dagsbilledet k-2001-10-13). Fixturen har de bytes, porten læser, og originalens svar fra
 // unicorn (hele cm0102.exe, scripts/cm-media-emu.py) med samme rand-følge: hvor kæden stopper (første ikke-porterede kald), rand-kaldene,
 // returværdien, alle ændrede bytes uden for stakken og nyhedens modtagere (0x7861e0 – grænsen til spillets addNews – køres ikke). Genereres af `FIXTURE=1 npx tsx scripts/cm-media-check.ts <k-2001-10-13.bin>`.
@@ -47,7 +47,7 @@ function run(k: Case): Out {
   return { stop, ret: stop ? null : ret, rands, writes, deliv };
 }
 
-describe('mediekæden (trin 1–3) mod originalen 13/10-2001', () => {
+describe('mediekæden (trin 1–5a) mod originalen 13/10-2001', () => {
   it('0x72c1f0 og 0x546ab0 giver originalens stop, rand-følge, svar og skrivninger', () => {
     const bad: string[] = [];
     const stops = new Map<number, number>();
@@ -60,8 +60,7 @@ describe('mediekæden (trin 1–3) mod originalen 13/10-2001', () => {
     expect(bad.slice(0, 10)).toEqual([]);
     // menneskets klub (uden ferie) løber til ende (0x5470d0, 0x8d1da0's modtagere, loggen 0x757a50, 0x867700, 0x547af0) – personlighedsgrenen
     // 0x733a60 og køen 0x755340 (type 0x1e/0x20) løber til ende; computerklubberne går gennem managerens svar 0x735870 (+0x736720) og stopper
-    // ved 0x741020 – trin 4
-    expect(stops.get(0) ?? 0).toBeGreaterThan(300);
-    expect(stops.get(0x741020) ?? 0).toBeGreaterThan(300);
+    // ved 0x741020, der fra trin 5a også løber til ende (0x736c00 moralen, 0x732c80/0x738340/0x7386f0 medieværdien, 0x8674e0, 0x4a2e10) – intet stop
+    expect(stops.get(0)).toBe(fx.cases.length);
   });
 });
