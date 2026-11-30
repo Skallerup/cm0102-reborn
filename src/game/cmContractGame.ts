@@ -147,8 +147,8 @@ export const WANT_DEBUG: { f?: (adr: number, v: number, a: number[]) => void } =
 export interface WantMem { W: WageMem; c: CmCtx; g: GameState; env: () => BoardEnv; setRand(f: (n: number) => number): void; byStaff: Map<number, Player> }
 
 /** Bygger posterne for klubberne (spillernes nuværende og købende klubber) */
-export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full?: boolean; call?: (adr: number, a: number[]) => number | undefined; useLog?: (adr: number) => boolean } = {}): WantMem {
-  const W = buildWageMem(g, clubs, new Set(), false, !!opts.full);
+export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full?: boolean; order?: number[]; call?: (adr: number, a: number[]) => number | undefined; useLog?: (adr: number) => boolean } = {}): WantMem {
+  const W = buildWageMem(g, clubs, new Set(), false, !!opts.full, opts.order);
   const m = W.c.m;
   // [0xa83608]: 10 i exe'en, 5 fra det nye transfersystem (0x5cdb64 – cmTransferRules.ts)
   m.w8(0xa83608, cmMaxContractYears(g));
@@ -206,13 +206,13 @@ export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full
     nat(g.clubs[cid].nation);
     const cr = g.cmCrowd?.[cid];
     m.w32(a + 0x73, cr?.[0] ?? 0);
-    (cr?.slice(6, 9) ?? []).forEach((r, k) => m.w32(a + 0xb3 + 4 * k, r >= 0 ? (m.u32(G.CLUBS) + 0x245 * r) >>> 0 : 0));
+    (cr?.slice(6, 9) ?? []).forEach((r, k) => m.w32(a + 0xb3 + 4 * k, r >= 0 ? (m.u32(G.CLUBS) + 0x245 * W.clubIdx(r)) >>> 0 : 0));
     m.w32(a + 0x1db, E.id(cid));
     // MANAGER_MANAGER [0xb67a44] → klubbernes bestyrelsesposter (73 bytes, cmBoard.ts BoardRec): +6/+8/+0xa vurderingerne
     const br = g.cmBoard?.rec[cid];
-    if (br) { const ra = MMREC + 73 * cid; m.w16(ra + 6, br.w6); m.w16(ra + 8, br.w8); m.w16(ra + 0xa, br.wa); m.w16(ra + 0xc, br.wc); }
+    if (br) { const ra = MMREC + 73 * W.clubIdx(cid); m.w16(ra + 6, br.w6); m.w16(ra + 8, br.w8); m.w16(ra + 0xa, br.wa); m.w16(ra + 0xc, br.wc); }
     // [0xae2d14] + 6·id: klubbens europæiske turnering (−1 = ingen – *estimeret*: spillets europæiske turneringer er ikke originalens poster)
-    m.w32(EURO0 + 6 * cid, -1);
+    m.w32(EURO0 + 6 * W.clubIdx(cid), -1);
     // stadion +0x69 → by +0x38 → +0x33 (GameState.cmCrowd [3] stadion, [4] by; cmCity33) – som cmBoardGame.ts' city33
     if (cr && cr[3] >= 0) {
       const sa = STAD0 + 0x80 * (cid % 0x8000);
@@ -262,7 +262,7 @@ export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full
       p.cmRel.forEach((x, k) => {
         if (!x) return;
         const isClub = k < 6;
-        m.w32(pr + 4 + 4 * k, isClub ? (m.u32(G.CLUBS) + 0x245 * x) >>> 0 : staffOfId.get(x) ?? (NOBODY + x) >>> 0);
+        m.w32(pr + 4 + 4 * k, isClub ? (m.u32(G.CLUBS) + 0x245 * W.clubIdx(x)) >>> 0 : staffOfId.get(x) ?? (NOBODY + x) >>> 0);
       });
       m.w32(st + 0x65, pr);
     }
@@ -306,7 +306,7 @@ export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full
           // Shortlist_Manager 0x849f00: trupstatussen hos klubben. Hos en ny klub har spillet ingen ønskeliste (originalens 0x83a730/0x84a020) –
           // status efter hans plads i køberens trup (*estimeret*), job 0xb
           const withThis = a.length === 4, st = a[withThis ? 1 : 0] >>> 0, club = a[withThis ? 2 : 1] >>> 0, out = withThis ? a[3] >>> 0 : 0;
-          const p = byStaff.get(st), cid = m.s32(club);
+          const p = byStaff.get(st), cid = W.clubAt(m.s32(club));
           if (p && m.u32(st + 0x39) !== club && g.clubs[cid]) { if (out) m.w32(out, 0xb); return newClubStatus(g, p, cid, caIdx); }
           return withThis ? slCall(gc, adr, a[0], ...a.slice(1)) : slCall(gc, adr, slmOf(m), ...a);
         }

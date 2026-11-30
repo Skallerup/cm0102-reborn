@@ -7,7 +7,7 @@
 // Oversat (kæden fra 0x72c1f0): 0x757da0 Media::has_logged_story (+ bsearch 0x946464 med sammenligningen 0x757ee0), 0x757fa0, 0x547af0,
 // 0x5481a0, 0x7dab90 (+0x54a3f0), 0x7e4750 (+0x4afa80), 0x7e4de0, 0x546ab0 (+0x7c1e30 PlayerStats med 0x7c2150/0x7c3920), 0x8d1da0
 // (modtagerne), 0x72b940 (+0x4b02e0 → tabellen 0x4a4850 med sorteringen 0x4ad1a0/0x4a2ec0 og ligaens op-/nedrykning 0x684790/0x6847b0, 0x5480f0), NewsItem-konstruktøren 0x77bbe0 og pladserne 0x785790.
-// Ikke porteret endnu (kaldet kaster MediaStop): 0x5470d0 (trin 2), 0x867700 (trin 2), 0x735870/0x736720 (trin 3), 0x741020/0x736c00 (trin 4),
+// Trin 2: 0x5470d0, 0x867700, 0x733a60, 0x757a50; trin 3: 0x735870/0x736720, 0x755340. Ikke porteret endnu (kaldet kaster MediaStop): 0x741020/0x736c00 (trin 4), 0x4d8610 (grænse),
 // 0x733a60, 0x74b060, 0x757a50 (loggen), 0x7861e0 (leveringen → spillets addNews), 0x755340, 0x62c400, 0x5b2ae0, 0x8972c0/0x896660, 0x4a2e10.
 //
 // Mediets objekt (0x757da0): +0 loggens poster (0x17 bytes: +0 staff-id, +4 klub-id, +9 undertype (word), +0xb nyhedstype (dword), +0xf dato),
@@ -69,6 +69,12 @@ import { f_8972c0 } from './cmGen/f_8972c0';
 import { f_8c7260 } from './cmGen/f_8c7260';
 import { f_757ea0 } from './cmGen/f_757ea0';
 import { f_757a50 } from './cmGen/f_757a50';
+import { f_735870 } from './cmGen/f_735870';
+import { f_736720 } from './cmGen/f_736720';
+import { f_755340 } from './cmGen/f_755340';
+import { f_541f90 } from './cmGen/f_541f90';
+import { f_547940 } from './cmGen/f_547940';
+import { f_867560 } from './cmGen/f_867560';
 
 /** de oversatte funktioner i mediekæden (adresse → oversættelse) */
 export const MEDIA_GEN: Record<number, Impl> = {
@@ -79,7 +85,12 @@ export const MEDIA_GEN: Record<number, Impl> = {
   // trin 2: 0x5470d0 (+0x6e6340 bedømmelsen med konditionen 0x62c590/0x62ed70/0x62c400/0x62c680/0x62e700 og 0x7c1950/0x8c7260/0x62c3d0, 0x896660
   // (+0x5fbd00/0x5fbe20/0x5fea50), 0x8972c0, 0x5b2ae0), 0x867700 (+0x549cf0), personlighedsgrenen 0x733a60, moralen 0x544710, 0x76d780/0x76e040
   0x544710: f_544710, 0x5470d0: f_5470d0, 0x549cf0: f_549cf0, 0x5b2ae0: f_5b2ae0, 0x5fbd00: f_5fbd00, 0x5fbe20: f_5fbe20, 0x5fea50: f_5fea50, 0x62c3d0: f_62c3d0, 0x62c400: f_62c400, 0x62c590: f_62c590, 0x62c680: f_62c680, 0x62e700: f_62e700, 0x62ed70: f_62ed70, 0x6e6340: f_6e6340, 0x733a60: f_733a60, 0x76d780: f_76d780, 0x76e040: f_76e040, 0x7c1950: f_7c1950, 0x867700: f_867700, 0x896660: f_896660, 0x8972c0: f_8972c0, 0x8c7260: f_8c7260, 0x757ea0: f_757ea0, 0x757a50: f_757a50,
+  // trin 3: computerklubbens svar 0x735870 (+0x736720) og køen 0x755340 (+0x541f90, 0x547940, 0x867560); grænsen 0x4d8610 (transferønsket) kaster MediaStop
+  0x735870: f_735870, 0x736720: f_736720, 0x755340: f_755340, 0x541f90: f_541f90, 0x547940: f_547940, 0x867560: f_867560,
 };
+
+/** trin 3's oversættelser (computerklubbens svar og køen) – kontrolleret mod unicorn 785/1075 (cm-media-check.ts, 30/11); trin 2-fixturen stopper før dem */
+export const MEDIA_TRIN3: ReadonlySet<number> = new Set([0x735870, 0x736720, 0x755340, 0x541f90, 0x547940, 0x867560]);
 
 /** et kald til en funktion, der endnu ikke er porteret (adr) – kæden stopper dér */
 export class MediaStop extends Error {
@@ -91,9 +102,9 @@ export class MediaStop extends Error {
 const NOP = new Set([0x944cff, 0x90d130, 0x944c9f, 0x5e8290]);
 
 /** kører f med mediekædens oversættelser registreret (de fjernes bagefter – ingen virkning på resten af motoren) */
-export function withMediaImpls<T>(f: () => T): T {
+export function withMediaImpls<T>(f: () => T, skip?: ReadonlySet<number>): T {
   ensureImpls();
-  const mine = Object.keys(MEDIA_GEN).map(Number).filter((a) => !implGet(a));
+  const mine = Object.keys(MEDIA_GEN).map(Number).filter((a) => !implGet(a) && !skip?.has(a));
   for (const a of mine) registerImpl(a, MEDIA_GEN[a]);
   const cmp = !QSORT_CMP[0x757ee0];
   if (cmp) QSORT_CMP[0x757ee0] = logCmp_757ee0;
@@ -119,6 +130,8 @@ export function mediaCtx(base: Pick<CmCtx, 'm' | 'rand'>, extra?: (adr: number, 
       if (v !== undefined) return v;
       if (adr === 0x600a50) return humanClub_600a50(c, a[0] >>> 0, a[1]) ? 1 : 0;
       if (NOP.has(adr)) return 0;
+      // håndporte, der kalder videre med c.call (0x4cf5f0 → 0x540a50 B-holdets moderklub): den registrerede håndport (impls.ts)
+      if (adr === 0x540a50) return implGet(adr)!(c, 0, a);
       throw new MediaStop(adr);
     },
   };
@@ -126,13 +139,20 @@ export function mediaCtx(base: Pick<CmCtx, 'm' | 'rand'>, extra?: (adr: number, 
 }
 
 /** 0x72c1f0(staff, klub, type, 0, 0) med this = mediet: { ret } når kæden løb til ende, ellers { stop } = første ikke-porterede kald */
-export function storyCall_72c1f0(c: CmCtx, media: number, staff: number, club: number, type: number): { ret?: number; stop?: number } {
+export function storyCall_72c1f0(c: CmCtx, media: number, staff: number, club: number, type: number, skip?: ReadonlySet<number>): { ret?: number; stop?: number } {
   return withMediaImpls(() => {
     try { return { ret: f_72c1f0(c, media, [staff, club, type, 0, 0]) }; } catch (e) {
       if (e instanceof MediaStop) return { stop: e.adr };
       throw e;
     }
-  });
+  }, skip);
+}
+
+/** originalens klubtabel [0xae23b4] på spillets data: indlæsningen (0x5267c0 database_trim_club_table) beholder klubberne og nummererer
+ *  dem fortløbende i databasens rækkefølge (stigende id – kontrolleret mod oraklets start 14/7-2001: samme rækkefølge for alle fælles klubber);
+ *  spillets klubber er netop de beholdte (newgame.ts memKeep), landsholdene er ikke med (de ligger bagefter i originalens tabel) */
+export function clubTable(g: GameState): number[] {
+  return Object.keys(g.clubs).map(Number).sort((a, b) => a - b);
 }
 
 /** mediets objekt i den byggede hukommelse (uden for alle poster – samme område som cmContractGame.ts's faste tabeller) */
@@ -143,9 +163,10 @@ export interface MediaMem { W: WantMem; c: CmCtx; media: number }
 
 /** hukommelsen til historiekaldet på spillets data: originalens poster fra buildWantMem (personer, klubber, kontrakter, lande, divisioner) og
  *  et tomt medie ([0xb6b7c8] → objektet, loggen tom). rand = den givne funktion (kaldet trækker rand(n) i originalens rækkefølge). */
-export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number): MediaMem {
+export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number, order = clubTable(g)): MediaMem {
   const ids = [...clubs];
-  const W = buildWantMem(g, ids);
+  // klubtabellen i originalens nummerering (0x72b940 @0x72bb6b trækker rand([0xae235c] − 2·[0xae2350]) og tager klubben med det indeks)
+  const W = buildWantMem(g, ids, { order });
   const m = W.c.m;
   // managernes skjulte egenskaber +0x56..+0x5d (Staff.cmHid – buildWantMem skriver dem kun for spillerne): 0x72b940 trækker rand(rivalens
   // manager +0x5c) og rand(+0x57) – uden dem rand(0) og en anden rand-følge end originalens (cm-media-game.ts, 30/11)

@@ -2,7 +2,7 @@
 """Unicorn-siden af scripts/cm-media-check.ts: hele cm0102.exe på oraklets hukommelse (øjebliksbillede, ~/cm0102-engine/tools/ct/snapemu.py).
 stdin: JSON-liste af {adr, ecx, args, seed, stopAt, pre?}; stdout: [{stop, ret, rands, writes}] – rand(n) 0x90cfc0 krogen giver kontrollens
 talrække (tests/helpers/mediaLcg.ts), stopAt = portens første ikke-porterede kald (0 = løb til ende). Skrivningerne rulles tilbage efter hvert kald."""
-import json, struct, sys
+import json, os, struct, sys
 from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_HOOK_MEM_INVALID
 from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EIP
 EXE = '/Users/martinskallerup/cm0102-engine/cm0102.exe'
@@ -56,6 +56,7 @@ def hook(uc, addr, size, ud):
     if addr == 0x90cfc0:
         n = struct.unpack('<i', mu.mem_read(uc.reg_read(UC_X86_REG_ESP) + 4, 4))[0]
         st['rands'].append(n)
+        st['ra'].append(u32(uc.reg_read(UC_X86_REG_ESP)))
         st['s'] = (st['s'] * 1103515245 + 12345) & 0x7fffffff
         r = 0 if n == 0 else (st['s'] >> 16) % abs(n)
         ret_to(uc, -r if n < 0 else r); return
@@ -74,7 +75,7 @@ def bad(uc, acc, addr, size, val, ud): sys.stderr.write('BAD %x eip %x\n' % (add
 mu.hook_add(UC_HOOK_MEM_INVALID, bad)
 out = []
 for k in json.load(sys.stdin):
-    st.update(stopAt=k.get('stopAt') or -1, stop=0, rands=[], s=k['seed'] & 0x7fffffff, heap=HEAP + 0x1000, undo=[], w=set(), deliv=[])
+    st.update(stopAt=k.get('stopAt') or -1, stop=0, rands=[], ra=[], s=k['seed'] & 0x7fffffff, heap=HEAP + 0x1000, undo=[], w=set(), deliv=[])
     pre = [(a, bytes(mu.mem_read(a, 1))) for a, v in k.get('pre', [])]
     for a, v in k.get('pre', []): mu.mem_write(a, bytes([v]))
     esp = STACK - 0x4000
@@ -85,7 +86,7 @@ for k in json.load(sys.stdin):
     except Exception as e: sys.stderr.write('FEJL %x: %s\n' % (k['adr'], e))
     eax = struct.unpack('<i', struct.pack('<I', mu.reg_read(UC_X86_REG_EAX)))[0]
     writes = sorted([a, mu.mem_read(a, 1)[0]] for a in st['w'] if not scratch(a))
-    out.append({'stop': st['stop'], 'ret': None if st['stop'] else eax, 'rands': st['rands'], 'writes': writes, 'deliv': st['deliv']})
+    out.append({'stop': st['stop'], 'ret': None if st['stop'] else eax, 'rands': st['rands'], **({'ra': st['ra']} if os.environ.get('RA') else {}), 'writes': writes, 'deliv': st['deliv']})
     for a, old in reversed(st['undo']): mu.mem_write(a, old)
     for a, old in pre: mu.mem_write(a, old)
 print(json.dumps(out))

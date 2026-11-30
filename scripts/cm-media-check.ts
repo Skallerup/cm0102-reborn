@@ -11,6 +11,11 @@ import { loadSnap } from './ct-snap';
 import { G, type CmMem } from '../src/game/cmMem';
 import { MEDIA_GEN, mediaCtx, storyCall_72c1f0, withMediaImpls, MediaStop } from '../src/game/cmMediaGame';
 import { lcgRand } from '../tests/helpers/mediaLcg';
+import { TRACE } from '../src/game/cmGen/x86';
+// RA=1: rand-kaldenes steder (TS: sidste sporede blok før kaldet; unicorn: returadressen) ved første forskel
+let lastPc = 0;
+const ra: number[] = [];
+if (process.env.RA) { TRACE.on = true; TRACE.f = (pc) => { lastPc = pc; }; }
 
 const snap = process.argv[2];
 const m = loadSnap(snap);
@@ -44,7 +49,8 @@ function runTs(k: Case): Out {
   const rnd = lcgRand(k.seed);
   const deliv: number[] = [];
   // 0x7861e0 (nyhedens levering til modtageren – i spillet addNews) køres ikke på nogen af siderne: modtagerne sammenlignes
-  const c = mediaCtx({ m: R, rand: (n) => { rands.push(n); return rnd(n); } }, (adr, a) => (adr === 0x7861e0 ? (deliv.push(a[1] >>> 0), 0) : undefined));
+  ra.length = 0;
+  const c = mediaCtx({ m: R, rand: (n) => { rands.push(n); ra.push(lastPc); return rnd(n); } }, (adr, a) => (adr === 0x7861e0 ? (deliv.push(a[1] >>> 0), 0) : undefined));
   let stop = 0, ret: number | null = null;
   if (k.adr === 0x72c1f0) { const r = storyCall_72c1f0(c, k.ecx, k.args[0], k.args[1], k.args[2]); stop = r.stop ?? 0; ret = r.ret ?? null; } else {
     withMediaImpls(() => { try { ret = MEDIA_GEN[k.adr](c, k.ecx, k.args) | 0; } catch (e) { if (e instanceof MediaStop) stop = e.adr; else throw e; } });
@@ -53,7 +59,7 @@ function runTs(k: Case): Out {
   for (const a of read) keep.add(a);
   for (const a of wrote.keys()) keep.add(a); // (trin 2) de skrevne bytes' gamle værdier – kun ændrede bytes sammenlignes
   const writes = [...wrote].filter(([a, v]) => !isScratch(a, v)).sort((x, y) => x[0] - y[0]);
-  return { stop, ret: stop ? null : ret, rands, writes, deliv };
+  return { stop, ret: stop ? null : ret, rands, writes, deliv, ...(process.env.RA ? { ra: [...ra] } : {}) };
 }
 
 const cases: Case[] = [];
@@ -90,6 +96,7 @@ cases.forEach((k, i) => {
   if (same) eq++;
   else if (bad.length < 12) {
     let d = 0; while (d < a.rands.length && a.rands[d] === b.rands[d]) d++;
+    if (process.env.RA) bad.push(`  sted: TS ${(a as Out & { ra?: number[] }).ra?.slice(Math.max(0, d - 2), d + 2).map((x) => x.toString(16))} / unicorn ${(b as Out & { ra?: number[] }).ra?.slice(Math.max(0, d - 2), d + 2).map((x) => x.toString(16))}`);
     const ks = (o: Out) => new Set(o.writes.map(([x, v]) => `${x.toString(16)}=${v}`));
     const ka = ks(a), kb = ks(b);
     const w = (o: Out) => { const mine = o === a ? ka : kb, oth = o === a ? kb : ka; return JSON.stringify([...mine].filter((x) => !oth.has(x)).slice(0, 12)); };

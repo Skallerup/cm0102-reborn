@@ -163,12 +163,12 @@ export const LOAN_IX = 0x1000000;
  *  lejeklubben, +0xc lønnen · andelen, +0x2d/+0x2f slutdatoen. Før stod han kun hos moderklubben (+0x39 = moderklubben, ingen lejekontrakt), så
  *  ønskelisterne bød næsten aldrig på udlejede (oraklet: ~30 udlejede fra engelske klubber købt midt i lejen pr. sæson, vi 0) og lejeklubben
  *  så ikke sine lejede spillere. */
-export function writeLoanContract(m: SparseMem, id: number, p: Player, gbp: number): void {
+export function writeLoanContract(m: SparseMem, id: number, p: Player, gbp: number, clubIdx: (cid: number) => number = (cid) => cid): void {
   const l = p.loan;
   if (!l || !p.contract) return;
   const k = K0 + 80 * (LOAN_IX + id);
   m.w32(ROWS0 + 79 * id + 4, LOAN_IX + id);
-  m.w32(k + 4, p.club); m.w32(k + 0xc, Math.round(p.contract.wage * (l.share ?? 0) * gbp));
+  m.w32(k + 4, clubIdx(p.club)); m.w32(k + 0xc, Math.round(p.contract.wage * (l.share ?? 0) * gbp));
   m.w8(k + 0x35, l.ended ? 7 : 6);   // (Recall/Terminate 0x4ccca0: +0x35 & 0xc7 | 7)
   const [d, y] = isoDay(l.until.slice(0, 10));
   m.w16(k + 0x2d, d); m.w16(k + 0x2f, y);
@@ -203,6 +203,9 @@ export interface WageMem {
   addGenerated(p: Player, club: number): number;
   clubOf(cid: number): number;
   finOf(cid: number): number;
+  /** klubbens indeks i hukommelsens klubtabel (+0 id; uden `order` spillets id) og omvendt */
+  clubIdx(cid: number): number;
+  clubAt(idx: number): number;
   /** (ønskekontrakten, cmContractGame.ts) de byggede spillere og deres poster, personpostens adresse for et hukommelses-id, landet og
    *  divisionen (posterne bygges ved første brug) og kontraktposten for en byggede spiller (0 = ingen) */
   players: [Player, number][];
@@ -260,7 +263,7 @@ export function scanOf(g: GameState) {
  *  databasens løn). `recalc` = 0x598370 for klubberne (ellers +0xc/+0x10 fra cmFinance og +0x14 = 0x5968d0(fin, 0, −1)). */
 /** `full` (ønskelisterne, cmShortlistGame.ts): også de klubløse spillere (+0x39 = 0), værdien staff +0x52 (£), staben på originalens pladser
  *  (+0xd3 assistenten, +0x19f trænerne, +0x1b3 spejderne, +0x1cf fysioterapeuterne) og ikke-spillerpostens +4 (CA) */
-export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<number> = new Set(), recalc = true, full = false): WageMem {
+export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<number> = new Set(), recalc = true, full = false, order?: number[]): WageMem {
   const m = new SparseMem();
   const c: CmCtx = { m, rand: () => { throw new Error('cmWageGame: rand'); }, call: (adr, ...a) => cmMemCall(c, adr, ...a) };
   const clubIds = [...new Set(clubs)].filter((id) => g.clubs[id]);
@@ -275,7 +278,18 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
   const msc = memScope(g);
   let maxClub = msc?.maxClub ?? -1;
   if (maxClub < 0) { maxClub = 0; for (const id of Object.keys(g.clubs)) if (+id > maxClub) maxClub = +id; if (msc) msc.maxClub = maxClub; }
-  m.w32(G.CLUBS, CLUB0); m.w32(G.STAFF, STAFF0); m.w32(0xae235c, maxClub + 1 + 2 * nNat); m.w32(0xae2350, nNat);
+  // `order` (mediekæden, cmMediaGame.ts): originalens klubtabel – indlæsningen omnummererer de beholdte klubber (0x5267c0) fortløbende i
+  // databasens rækkefølge, landsholdene ([0xae2350] · 2) bagefter; [0xae235c] = antallet. Uden `order` er indekset spillets id (som før).
+  const ordIx = order ? new Map(order.map((cid, i) => [cid, i])) : null;
+  const nOrd = order ? order.length + 2 * nNat : 0;
+  let extra = 0;
+  const clubIdx = (cid: number) => {
+    if (!ordIx) return cid;
+    let i = ordIx.get(cid);
+    if (i === undefined) { i = nOrd + extra++; ordIx.set(cid, i); }
+    return i;
+  };
+  m.w32(G.CLUBS, CLUB0); m.w32(G.STAFF, STAFF0); m.w32(0xae235c, order ? nOrd : maxClub + 1 + 2 * nNat); m.w32(0xae2350, nNat);
   m.w32(0xae2a38, PTRS); m.w32(PTRS, FIN0);
   m.w32(G.CM, PTRS + 8); m.w32(PTRS + 8, K0); m.w32(G.ROWS, ROWS0);
   m.w32(0xde1f54, TM0); m.w32(TM0 + 0x856, TM0 + 0x1000); m.w32(TM0 + 0x1000 + 0xdc, TM0 + 0x10000);
@@ -307,8 +321,8 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     if (a === undefined) { a = DIV0 + 0x80 * divs.size; divs.set(id, a); m.w32(a, id); m.w16(a + 0x69, g.cmCompRep?.[id] ?? 0); }
     return a;
   };
-  const clubAdr = (cid: number) => CLUB0 + 0x245 * cid;
-  const finAdr = (cid: number) => FIN0 + 0x167 * cid;
+  const clubAdr = (cid: number) => CLUB0 + 0x245 * clubIdx(cid);
+  const finAdr = (cid: number) => FIN0 + 0x167 * clubIdx(cid);
   const staffAdr = (id: number) => STAFF0 + 0x6e * id;
   /** rækken uden kontrakt (0x4cf5a0 → 0) */
   const noContract = (id: number) => { m.w32(ROWS0 + 79 * id, -1); m.w32(ROWS0 + 79 * id + 4, -1); };
@@ -316,7 +330,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
   const contract = (id: number, club: number, wage: number, p?: Player) => {
     const k = K0 + 80 * id;
     m.w32(ROWS0 + 79 * id, id); m.w32(ROWS0 + 79 * id + 4, -1);
-    m.w32(k + 4, club); m.w32(k + 0xc, wage);
+    m.w32(k + 4, clubIdx(club)); m.w32(k + 0xc, wage);
     if (p) { m.w8(k + 0x35, p.contract?.partTime ? 0x80 : 0); m.w32(k + 0x45, p.cmContract?.b45 ?? 0); m.w8(k + 0x4f, p.cmContract?.b4f ?? 0); contracts.set(p.id, k); }
     return k;
   };
@@ -357,7 +371,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
   for (const cid of clubIds) {
     const club = g.clubs[cid], a = clubAdr(cid), gbp = cmGbp(g, cid);
     built.add(cid);
-    m.w32(a, cid);
+    m.w32(a, clubIdx(cid));
     m.w32(a + 0x53, natAdr(club.nation));
     const lm = /^CM(\d+)$/.exec(club.league ?? '');
     m.w32(a + 0x57, divAdr(lm ? +lm[1] : g.cmFinRaw?.[cid]?.[0]));
@@ -367,7 +381,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     m.w16(a + 0x80, clubRepMem(g, cid));
     m.w8(a + 0x82, g.cmFinRaw?.[cid]?.[1] ?? 0);
     m.w8(a + 0x244, 0);
-    m.w16(TM0 + 0x10000 + 9 * cid + 5, g.cmTargetRep?.[cid] ?? 0);
+    m.w16(TM0 + 0x10000 + 9 * clubIdx(cid) + 5, g.cmTargetRep?.[cid] ?? 0);
     // truppen +0xd7: spillerne i klubben (lejede spillere i moderklubben – spillets lejemodel, *estimeret*)
     // (full – ønskelisterne: også de lejede i lejeklubben, som originalen – writeLoanContract)
     const sq = squad(cid).filter((p) => !p.loan || (full && p.club === cid)).concat(loanedOut.get(cid) ?? []);
@@ -380,7 +394,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
         if (!loanDone.has(p.id)) {
           loanDone.add(p.id);
           const st = playerRec(p, id, p.club);
-          if (p.contract) { contract(id, p.loan.from, unset.has(p.id) ? -1 : Math.round(p.contract.wage * cmGbp(g, p.loan.from)), p); writeLoanContract(m, id, p, cmGbp(g, p.loan.from)); }
+          if (p.contract) { contract(id, p.loan.from, unset.has(p.id) ? -1 : Math.round(p.contract.wage * cmGbp(g, p.loan.from)), p); writeLoanContract(m, id, p, cmGbp(g, p.loan.from), clubIdx); }
           players.push([p, st]);
         }
         m.w32(a + 0xd7 + 4 * i++, staffAdr(id));
@@ -428,7 +442,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     }
     // finansposten
     const f = finAdr(cid), bal = Math.round(club.balance * gbp);
-    m.w32(f, bal >>> 0); m.w32(f + 4, Math.floor(bal / 4294967296)); m.w32(f + 8, cid);
+    m.w32(f, bal >>> 0); m.w32(f + 4, Math.floor(bal / 4294967296)); m.w32(f + 8, clubIdx(cid));
     const r = g.cmFin?.[cid];
     m.w32(f + 0xc, r?.wb ?? 0); m.w32(f + 0x10, r?.top ?? 0);
   }
@@ -469,6 +483,8 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     },
     clubOf: (cid) => (built.has(cid) ? clubAdr(cid) : 0),
     finOf: (cid) => (built.has(cid) ? finAdr(cid) : 0),
+    clubIdx,
+    clubAt: (i) => (order ? order[i] ?? [...ordIx!].find(([, v]) => v === i)?.[0] ?? -1 : i),
     players,
     staffAdr,
     natOf: natAdr,

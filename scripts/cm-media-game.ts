@@ -14,7 +14,9 @@ import { lcgRand } from '../tests/helpers/mediaLcg';
 
 const seed = +(process.argv[2] ?? 1), every = +(process.argv[3] ?? 3);
 const om = loadSnap(`${homedir()}/cm0102-engine/work-r3/snap-start/pre-194-2001.bin`);
-const w = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
+// WORLD: world-filen – oraklets start er 3.9.60 med databasestørrelse 2, så sammenlign med en world bygget med CM_DBSIZE=2 (cm-day-lockstep.ts);
+// ORD=orig: klubtabellen efter oraklets (navnene i [0xae23b4]) i stedet for spillets beholdte klubber – adskiller trimmets forskelle fra kædens
+const w = JSON.parse(readFileSync(process.env.WORLD ?? 'public/data/world-original.json', 'utf8')) as WorldData;
 const eng = w.nations.findIndex((n) => n.name === 'England');
 createGame(w, { managerName: 'T', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed, mode: 'authentic' });
 const g = gs();
@@ -27,7 +29,14 @@ for (let id = 0; id < om.s32(G.STAFF_COUNT); id++) {
   okey.set(k, okey.has(k) ? null : st);
 }
 const clubs = Object.values(g.clubs).filter((c) => c.nation === eng && !g.leagues[c.league]?.hidden).map((c) => c.id);
-const M = buildMediaMem(g, clubs, () => 0);
+const nOrig = om.s32(0xae235c) - 2 * om.s32(0xae2350);
+let order: number[] | undefined;
+if (process.env.ORD === 'orig') {
+  const byName = new Map(Object.values(g.clubs).map((c) => [c.name, c.id]));
+  order = Array.from({ length: nOrig }, (_, i) => byName.get(str(om, om.u32(G.CLUBS) + 0x245 * i + 4)) ?? -1 - i);
+}
+const M = buildMediaMem(g, clubs, () => 0, order);
+console.log(`klubtabellen: orig ${nOrig}, spil ${M.W.c.m.s32(0xae235c) - 2 * M.W.c.m.s32(0xae2350)}${order ? ' (ORD=orig)' : ''}`);
 const gm = M.W.c.m;
 const isoDay = (iso: string) => { const y = +iso.slice(0, 4); return [Math.round((Date.parse(iso.slice(0, 10) + 'T00:00:00Z') - Date.UTC(y, 0, 1)) / 86400000), y]; };
 
@@ -81,7 +90,7 @@ for (const p of Object.values(g.players)) {
     if (JSON.stringify(a) === JSON.stringify(b)) eq++;
     else if (bad.length < 10) {
       let i = 0; while (i < a.rands.length && a.rands[i] === b.rands[i]) i++;
-      bad.push(`${p.name} (${g.clubs[home].name}) t${type} s${s}: stop ${a.stop}/${b.stop} ret ${a.ret}/${b.ret} rand #${i} [${a.rands.slice(i, i + 5)}]/[${b.rands.slice(i, i + 5)}] modt. ${a.deliv}/${b.deliv}`);
+      bad.push(`${p.first} ${p.last} (${g.clubs[home].name}) t${type} s${s}: stop ${a.stop}/${b.stop} ret ${a.ret}/${b.ret} rand #${i} [${a.rands.slice(i, i + 5)}]/[${b.rands.slice(i, i + 5)}] modt. ${a.deliv}/${b.deliv}`);
     }
   }
 }

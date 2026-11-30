@@ -612,6 +612,8 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     addGenerated: (p, club) => { const id = gen++; const st = staffAdr(id); writeRec(m, { p, id, cid: club, hasK: false, pref: -1 }, date, nNat); natAdr(p.nation); genPid.set(p.id, st); return st; },
     clubOf: (cid) => (built.has(cid) ? clubAdr(cid) : 0),
     finOf: (cid) => (built.has(cid) ? finAdr(cid) : 0),
+    clubIdx: (cid) => cid,
+    clubAt: (i) => i,
     players,
     staffAdr,
     natOf: natAdr,
