@@ -104,6 +104,8 @@ export interface NewGameOptions {
   deadlineHours?: number;
   /** Nyt-spil-forløbets midlertidige verden (Select Team viser klubbens ægte skærme): klubben "ejes" kun til visning – ingen ansættelse, ingen bestyrelse */
   preview?: boolean;
+  /** (medieporten trin 5f) mediets historier 0x5ce2d0 → 0x72c1f0 (cmStories.ts) – databaseuafhængig kontakt g.cmStories; standard fra */
+  cmStories?: boolean;
 }
 
 /** originalens systemer ved spilstarten – gemte spil uden (eller med en lavere) kan konverteres (cmConvert.ts) */
@@ -816,6 +818,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // 0x5ce2d0's daglige moral – først fra spillets start: cmPlayerData.ts moraleDay/cmSquadMoraleDaily)
   // (MODERN_PARITY 8) nye 2026/27-spil i ægte tilstand: originalens forhold, medier, rygter, moral og nyhedsomfang (cmMediaOn) – også startens moral
   if (cmRawLogic && !g.draft) g.cmMedia = 1;
+  // (medieporten trin 5f) mediets historier (cmStories.ts) – kun når spillet startes med dem
+  if (o.cmStories && !g.draft) { g.cmStories = 1; g.cmMediaLog = []; }
   if (cmMediaOn(g)) for (const p of Object.values(g.players)) if (!p.regen) p.morale = 10;
   // forholdene staff+0x65 og club +0x9b..+0xaf fra databasen (cmRelations.ts – ikke-indlæste id'er bliver 0)
   if (cm?.cmRaw && (season < 2020 || cmRawLogic)) cmRelNewGame(g, cm.cmRaw.prefs, cm.cmRaw.clubPrefs);

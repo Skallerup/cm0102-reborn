@@ -6,6 +6,7 @@ import type { NewsItem } from '../../game/types';
 import { cmOfferState, offerAnswerFee } from '../../game/offerFee';
 import { gs, onGameSwitch } from '../../game/state';
 import { cmScoutReportBody } from '../cmScoutNews';
+import { cmMediaStoryBody } from '../cmMediaNews';
 import { cmScoutAsgParams } from '../cmScoutAsgNews';
 import { cmBanAnswerBody, cmBanBody, cmBanParams, cmLongDate } from '../cmBanText';
 import { requestBodyKind, requestReasons } from '../../game/cmTransferList';
@@ -60,6 +61,8 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   if (n.key === 'board.cm' && typeof p.bd === 'string') { try { const r = boardCmText(JSON.parse(p.bd)); p.title = r.title; p.body = r.body; } catch { /* den gemte tekst bruges */ } }
   // reservekampenes nyhed (0x7e6f70, exe 31862-31870): klubnavnene står som "X Reserves" i pladserne
   if (n.key.startsWith('res.')) { p.teamR = t('res.club', { club: String(p.team ?? '') }); p.oppR = t('res.club', { club: String(p.opp ?? '') }); }
+  // CM 01/02's pressehistorie 0xbd0 (cmStoriesGame.ts): overskriften 0x7325c0 – spillerens genitiv og klubbens navn
+  if (n.key.startsWith('cmmh.')) { p.playerS = possessiveName(String(p.player ?? '')); const c = gs().clubs[Number(n.params?.club)]; p.clubName = c?.short || c?.name || ''; }
   if (n.key === 'news.cmAppoint' && typeof p.full === 'string') p.body = appointBody(p.full, String(p.manager), String(p.prev ?? ''));
   // CM 01/02's rygte 0xfbc (cmRumours.ts): overskriften 0x756e51
   if (n.key === 'cm.rum') p.title = cmRumTitle(n);
@@ -363,6 +366,8 @@ export function newsBody(n: NewsItem) {
   if (n.key.startsWith('cmban.fa.')) return cmBanAnswerBody(n);
   if (n.key === 'cm.req') return cmRequestBody(n);
   if (n.key === 'cm.rum') return cmRumBody(n);
+  // CM 01/02's pressehistorie 0xbd0: brødteksten 0x72d270 del A (cmMediaNews.ts)
+  if (n.key.startsWith('cmmh.')) return cmMediaStoryBody(gs(), n);
   // 0x1774 besvaret (felt 1 = 1/2): "{club} offer you the position of manager." + "You have accepted/declined this job offer."
   if (n.key === 'news.jobOffer' && (n.params?.st === 1 || n.params?.st === 2)) return `${t('news.jobOffer.lead', newsParams(n))} ${t(n.params.st === 1 ? 'news.jobOffer.acc' : 'news.jobOffer.dec')}`;
   const k = bodyKey(n);

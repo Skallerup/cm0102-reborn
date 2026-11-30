@@ -871,6 +871,8 @@ function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: num
   // 0x5cfa64: en skade med +0x2c > 30 springer til 0x5d2392
   const w2c = pctx.injuryW2c?.(p) ?? null;
   if (!(w2c !== null && s16(w2c) > 30)) {
+    // 0x5d0601–0x5d0b3d: mediets historier (cmStoriesGame.ts – kun spil startet med dem, g.cmStories)
+    if (g.cmStories === 1) storyHook.f?.(g, p, c, rand, pctx.injury?.(p) ?? (p.injury ? 2 : 0), p.club ? pctx.inSeason?.(p.club) ?? false : false);
     // R6 0x5d1119–0x5d1155: +0x49, karrieren slutter (0x7a7eb0); ikke-spillerjob findes ikke hos os
     if (p.cmRetire || p.contract?.cmB49) { cmFlagClear(c, 0x10); cmFlagClear(c, 2); }
     // R3 0x5d115b: skadet (0x62c400 = 2) med +0x2c > 14
@@ -905,6 +907,8 @@ const daysBetween54cdb0 = (a: string, b: string) => dayNum(a.slice(0, 10)) - day
 
 /** 0x5ce2d0's forlængelsesgren 0x5d188f–0x5d1eea (efter D): kræver CONTRACT_MANAGER's hukommelse (0x849ce0/0x866620/0x4cda70) – cmContractManager.ts
  *  registrerer køen og kører grenen for dagens spillere i dagens kontraktmanager (lige efter 0x5ce2d0, før 0x4c7ac0's tidspunkter) */
+/** 0x5d0601–0x5d0b3d: mediets historier (cmStoriesGame.ts registrerer sig – sim.ts importerer modulet; kun spil med g.cmStories) */
+export const storyHook: { f?: (g: GameState, p: Player, c: CmContract, rand: (n: number) => number, injury: number, inSeason: boolean) => void } = {};
 export const contractExtHook: { queue?: (g: GameState, p: Player) => void } = {};
 
 /** 0x5ce2d0's kontraktlængde-klager 0x5d1448–0x5d1fcf (efter R4): flag 1 (vil have ny kontrakt) og flag 2 (kontrakten er udløbet/for kort).

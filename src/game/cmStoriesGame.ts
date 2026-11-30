@@ -1,0 +1,180 @@
+// Mediets historier – TRIN 5f: indkoblingen af udløseren (cmStories.ts storyTrigger) og kæden 0x72c1f0 (cmMediaGame.ts) bag g.cmStories
+// (~/cm0102-engine/notes/media-morale.md, "Trin 5f").
+//
+// contractDayPlayer (cmPlayerData.ts) kalder cmStoryDay på originalens sted i 0x5ce2d0 (efter 0x5cfa64, før R6) med 0x5ce2d0's talrække. Udløser
+// storyTrigger en type, kører kæden 0x72c1f0(staff, klub, type, 0, 0) på mediets hukommelse (buildMediaMem – bygget højst én gang pr. dag;
+// klubbens kontrakter +0x44/+0x45 og moral skrives ind før hvert kald, og kun det, kæden ændrede, skrives tilbage). Grænser mod spillets kode:
+// 0x4d8610 (transferønsket) → 0 (spillets egen port tager over), 0x4afd80 → 0 (originalens "ikke fundet" 0x4afe9e – tabellen [0xae23d4] er tom
+// i hukommelsen), leveringen 0x7861e0 → addNews('cmmh.<overskrift>') til menneskets manager. Mediets log [0xb6b7c8] = g.cmMediaLog.
+import type { GameState, NewsItem, Player } from './types';
+import { storyTrigger } from './cmStories';
+import { buildMediaMem, clubTable, storyCall_72c1f0, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
+import { G } from './cmMem';
+import { cmGeneratedNow, cmHid, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, type CmContract } from './cmPlayerData';
+import { punditList, type PunditRec } from './cmPundits';
+import { addNews } from './state';
+import { asOwner } from './humans';
+
+const s8 = (v: number) => (v << 24) >> 24;
+const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
+
+/** målinger (scripts): udløsninger, kæder, stop og leverede nyheder pr. type */
+export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0 };
+
+/** 0x7c1950: formsummen af de fem nibbles +0x24..+0x26 (0 → 27, ellers 4n), /4 (cdq/and 3/sar – mod nul) */
+export function formSum_7c1950(p: Player): number {
+  const v = p.cmForm ?? 0;
+  let s = 0;
+  for (const b of [0, 4, 8, 12, 16]) { const n = (v >>> b) & 0xf; s += n ? 4 * n : 27; }
+  return Math.trunc(((s << 16) >> 16) / 4);
+}
+/** 0x7c1a60: seneste karakter (+0x26 lav nibble), uden kamp 6,5 */
+export function lastRating_7c1a60(p: Player): number {
+  const n = ((p.cmForm ?? 0) >>> 16) & 0xf;
+  return n ? n : 6.5;
+}
+
+/** overskriften (0x7325c0: plads 9 = typen, plads 5 = varianten) */
+export function storyHeadline(t: number, v: number, rivalMgr?: string): string {
+  if (t === 0) return ['a18c60', 'a18c2c', 'a18bf8'][((v % 3) + 3) % 3];
+  if (t === 4) return 'a18da4';
+  if (t === 7) return 'a18a34';
+  if (t === 9) return rivalMgr ? 'a18b50' : 'a18bb4';
+  if (t === 0xc) return 'a18990';
+  if (t === 0xd) return 'a18d64';
+  if (t === 0xe) return 'a18dd4';
+  if (t === 0x22) return 'a18b18';
+  if (t === 0x21 || t === 0x13 || t === 0xa) return 'a188d8';
+  return 'a18910';
+}
+
+interface DayMem { date: string; M: MediaMem; order: number[]; idOf: Map<number, Player>; pundits: PunditRec[]; rand: (n: number) => number }
+const DAY = new WeakMap<GameState, DayMem>();
+const LOG = 0x7f800000, LOG_CAP = 0x8000;
+type LogRec = [number, number, number, number, number, number];
+
+function dayMem(g: GameState): DayMem {
+  const d = DAY.get(g);
+  if (d && d.date === g.date) return d;
+  const order = clubTable(g);
+  const x: DayMem = { date: g.date, M: null as unknown as MediaMem, order, idOf: new Map(), pundits: [], rand: () => 0 };
+  x.M = buildMediaMem(g, order, (n) => x.rand(n), order);
+  storyStats.mem++;
+  const m = x.M.c.m;
+  for (const [p, st] of x.M.W.W.players) x.idOf.set(m.s32(st), p);
+  x.pundits = punditList(g, order, m.s32(0x9cf2e4));
+  // mediets log: +0 poster (0x17 bytes: +0 Date, +8 staff, +0xc klub, +0x10, +0x11 undertype, +0x13 type – 0x757a50), +4 pladser, +8 antal
+  const memStaff = new Map<number, number>();
+  for (const [id, p] of x.idOf) memStaff.set(p.id, id);
+  const clubIx = new Map(order.map((c, i) => [c, i]));
+  const log = (g.cmMediaLog ?? []).filter((e) => memStaff.has(e[1]) && clubIx.has(e[2]));
+  m.w32(MEDIA_OBJ, LOG); m.w32(MEDIA_OBJ + 4, LOG_CAP); m.w32(MEDIA_OBJ + 8, log.length);
+  log.forEach((e, i) => {
+    const a = LOG + 0x17 * i, y = new Date(e[0] * 86400000).getUTCFullYear();
+    m.w16(a, e[0] - dayNumOf(`${y}-01-01`)); m.w16(a + 2, y); m.w32(a + 4, y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 1 : 0);
+    m.w32(a + 8, memStaff.get(e[1])!); m.w32(a + 0xc, clubIx.get(e[2])!); m.w8(a + 0x10, e[5] ?? 0); m.w16(a + 0x11, e[3]); m.w32(a + 0x13, e[4]);
+  });
+  DAY.set(g, x);
+  return x;
+}
+
+/** loggen ud af hukommelsen (efter et kald) → g.cmMediaLog i spillets id'er */
+function readLog(g: GameState, x: DayMem): void {
+  const m = x.M.c.m, n = m.s32(MEDIA_OBJ + 8), base = m.u32(MEDIA_OBJ);
+  const out: LogRec[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = base + 0x17 * i, p = x.idOf.get(m.s32(a + 8)), cid = x.order[m.s32(a + 0xc)];
+    if (!p || cid === undefined) continue;
+    out.push([dayNumOf(`${m.u16(a + 2)}-01-01`) + m.s16(a), p.id, cid, m.s16(a + 0x11), m.s32(a + 0x13), m.u8(a + 0x10)]);
+  }
+  g.cmMediaLog = out;
+}
+
+const nameOf = (s: { first: string; last: string } | undefined) => (s ? `${s.first} ${s.last}`.trim() : '');
+function mgrOf(g: GameState, cid: number): { first: string; last: string } | undefined {
+  const c = g.clubs[cid];
+  if (!c) return undefined;
+  if (cid === g.userClub && g.manager) {
+    const n = String((g.manager as { name?: string }).name ?? ''), i = n.lastIndexOf(' ');
+    return { first: i > 0 ? n.slice(0, i) : '', last: i > 0 ? n.slice(i + 1) : n };
+  }
+  return g.staff[c.manager];
+}
+
+/** 0x5d0601–0x5d0b3d (+ 0x72c1f0) for spilleren p (kontrakt c) i 0x5ce2d0 – kun med g.cmStories */
+export function cmStoryDay(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, injury: number, inSeason: boolean): void {
+  const club = p.club, cl = g.clubs[club];
+  const d = new Date(`${g.date}T00:00:00Z`), doy = Math.round((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000);
+  const joined = staffJoined(p);
+  const typ = storyTrigger({
+    post: true, player: true, loan: !!p.loan, club: !!cl, manager: !!cl && (cl.manager > 0 || club === g.userClub),
+    b3d: c.b3d, b3f: c.b3f, injury, doy, id: p.id, inSeason,
+    prof: s8(cmHid(p, 'professionalism')), pres: s8(cmHid(p, 'pressure')),
+    inLog: () => (g.cmMediaLog ?? []).some((e) => e[1] === p.id),
+    mean: leagueAverage(g), s1: statAvg(p, 6, 1, 6.5), s11: statAvg(p, 6, 0x11, 6.5), s2: statAvg(p, 6, 2, 6.5), s5: statAvg(p, 6, 5, 6.5),
+    form: cmGeneratedNow(p) ? 0 : formSum_7c1950(p), last: lastRating_7c1a60(p), mood: g.cmClubMood?.[club] ?? 0,
+    repCur: curRep(p), clubRep: clubRepMem(g, club), futureMove: () => !!p.contract?.futureClub,
+    daysAt: joined ? dayNumOf(g.date) - dayNumOf(joined) : 0, staffState: p.cmStaffState ?? 0,
+  }, rand);
+  if (typ === 'b42') { storyStats.b42++; return; }
+  if (typ === null) return;
+  storyStats.trig++;
+  try { storyChain(g, p, typ, rand); } catch { storyStats.errs++; }
+}
+
+function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number): void {
+  const x = dayMem(g), M = x.M, m = M.c.m, W = M.W.W;
+  const st = W.staffOf(p), ca = W.clubOf(p.club);
+  if (!st || !ca) { storyStats.stops.nomem = (storyStats.stops.nomem ?? 0) + 1; return; }
+  // spillets tilstand ind: kontrakt +0x44/+0x45 og moralen (spillerposten +0x45) for klubbens spillere
+  const snap = new Map<Player, [number, number, number]>();
+  for (const q of x.idOf.values()) {
+    if (q.club !== p.club && q.loan?.from !== p.club) continue;
+    const k = W.contractOf(q), s = W.staffOf(q), post = s ? m.u32(s + 0x61) : 0;
+    if (k && q.cmContract) { m.w8(k + 0x44, q.cmContract.b44); m.w32(k + 0x45, q.cmContract.b45); }
+    if (post) m.w8(post + 0x45, q.morale ?? 10);
+    snap.set(q, [k ? m.u8(k + 0x44) : 0, k ? m.u32(k + 0x45) : 0, post ? m.u8(post + 0x45) : 0]);
+  }
+  const human = m.s32(G.STAFF_COUNT) - 16;
+  const delivered: number[] = [];
+  x.rand = rand;
+  const c0 = M.c;
+  const c = { ...c0, call: (adr: number, ...a: number[]): number => {
+    if (adr === 0x4d8610 || adr === 0x4afd80) return 0;
+    if (adr === 0x7861e0) { storyStats.deliv++; if (a[1] && m.s32(a[1] >>> 0) >= human) delivered.push(a[0] >>> 0); return 0; }
+    return c0.call(adr, ...a);
+  } };
+  let r: { ret?: number; stop?: number };
+  storyStats.calls++;
+  try { r = storyCall_72c1f0(c, M.media, st, ca, typ); } finally { x.rand = () => 0; }
+  if (r.stop !== undefined) { const k = r.stop.toString(16); storyStats.stops[k] = (storyStats.stops[k] ?? 0) + 1; } else storyStats.ret++;
+  // tilbage: kun det, kæden ændrede
+  for (const [q, [b44, b45, mor]] of snap) {
+    const k = W.contractOf(q), s = W.staffOf(q), post = s ? m.u32(s + 0x61) : 0;
+    if (k && q.cmContract) {
+      if (m.u8(k + 0x44) !== b44) q.cmContract.b44 = m.u8(k + 0x44);
+      if (m.u32(k + 0x45) !== b45) q.cmContract.b45 = m.u32(k + 0x45);
+    }
+    if (post && m.u8(post + 0x45) !== mor) q.morale = m.s8(post + 0x45);
+  }
+  readLog(g, x);
+  for (const item of delivered) deliver(g, x, p, item);
+}
+
+/** NewsItem-pladserne (item + 5 + 4i, 0x785790) → spillets nyhed (teksten: src/ui/cmMediaNews.ts) */
+function deliver(g: GameState, x: DayMem, p: Player, item: number): void {
+  const m = x.M.c.m, slot = (i: number) => m.s32(item + 5 + 4 * i);
+  const t = slot(9), v = slot(5), mk = slot(6), mid = slot(0x1f), cid = p.loan?.from ?? p.club;
+  const rv = slot(0x1b), rix = rv > 0x10000 ? m.s32(rv >>> 0) : rv, rival = t === 9 && rix >= 0 ? x.order[rix] : undefined;
+  const mg = mgrOf(g, cid), rmg = rival !== undefined ? mgrOf(g, rival) : undefined;
+  const pr = x.pundits.find((q) => q.id === mid);
+  const params: Record<string, string | number> = {
+    t, v, club: cid, player: nameOf(p), playerLast: p.last, mgr: nameOf(mg), mgrLast: mg?.last ?? '', mk,
+    ...(rival !== undefined ? { rival, rivalMgr: rmg?.last ?? '' } : {}), ...(pr ? { mname: pr.name } : {}),
+  };
+  storyStats.news[t] = (storyStats.news[t] ?? 0) + 1;
+  const n: Omit<NewsItem, 'id' | 'date' | 'read'> = { cat: 'general', key: `cmmh.${storyHeadline(t, v)}`, params, link: { kind: 'player', id: p.id } };
+  if (g.humans) asOwner(g.userClub, () => addNews(n)); else addNews(n);
+}
+
+storyHook.f = cmStoryDay;

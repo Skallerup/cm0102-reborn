@@ -99,6 +99,7 @@ import { rivalryAfterMatch } from './rivalry';
 import { unhappyMult } from './squadStatus';
 import { econIncome, modern26 } from './econ';
 import { euroPrize } from './econ26';
+import './cmStoriesGame'; // (medieporten trin 5f) registrerer storyHook – kun spil med g.cmStories
 
 export const INJURIES: [string, number, number, number][] = [
   // nøgle, min dage, max dage, vægt

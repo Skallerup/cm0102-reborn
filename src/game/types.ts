@@ -1271,6 +1271,10 @@ export interface GameState {
   cmRum?: import('./cmRumours').CmRumState;
   /** (MODERN_PARITY 8) 2026/27 i ægte tilstand: spillet er startet med originalens forhold/medier/rygter/moral/nyhedsomfang (cmMediaOn) */
   cmMedia?: 1;
+  /** (medieporten trin 5f) spillet er startet med mediets historier 0x5ce2d0 → 0x72c1f0 (cmStories.ts) – databaseuafhængig kontakt */
+  cmStories?: 1;
+  /** mediets log [0xb6b7c8] (0x757a50/0x757da0): [dag (dayNum), spiller-id, klub-id, undertype +0x11, nyhedstype +0x13, +0x10] – cmStoriesGame.ts */
+  cmMediaLog?: [number, number, number, number, number, number][];
   /** CM 01/02's karantæner (discipline.cpp/RulingBody) og appeller – cmDiscipline.ts (kun den originale database i ægte tilstand) */
   cmDisc?: import('./cmDiscipline').CmDiscState;
   /** CM 01/02's priser (cmAwards.ts – original DB i ægte tilstand): månedens karakterer, Comp_Stats, managernes point og vinderne */
