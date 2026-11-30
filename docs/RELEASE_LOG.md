@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): kontraktlister afkodet i 0x4e06e0 (0x4e1d19/0x4e1e3b): løn i×loft/8, signing on i×budget/7 (≤£3m); Bonuses/Release Clause ikke afkodet
 - 2026-11-30 – Skudt live (v0.42.0): e2e stoppedBySelf: intlDayResults/watchedDay → dayEnd; kørsel allerede færdig før .cx-running
 - 2026-11-30 – Skudt live (v0.42.0): src/data/parity.json + ParityTab.tsx; start 87,4 %
 - 2026-11-30 – Skudt live (v0.42.0): e2e: VM-trinnet lægger dagens ægte slutrundekampe til side (Copa América 18/7-01 i fuld kørsel)
