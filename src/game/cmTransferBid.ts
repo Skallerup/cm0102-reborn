@@ -42,6 +42,14 @@ export interface BidTerms {
 
 /** TRANSFER_OFFER::init_transfer_offer 0x8e78f0: N = 10 for begge klausuler, resten 0; låst offentligt (1), hvis klubberne spiller i samme liga
  *  (klub +0x57), rand(20) == 0 og spillerens omdømme (spillerdata +0xb) > 7000 */
+/** Det sidste bud menneskets klub afgav på spilleren (afvist/udløbet/modbud): vilkårene fra g.lastBid, ellers (ældre spil) beløbet fra det seneste egne bud */
+export function lastBidTerms(g: GameState, p: Player, club: number): BidTerms | undefined {
+  const t = g.lastBid?.[p.id];
+  if (t) return { ...t, swap: t.swap.filter((id) => g.players[id]?.club === club) };
+  const o = g.offers.slice().reverse().find((x) => x.player === p.id && x.buyer === club && !x.loan && x.fee > 0);
+  return o ? newTerms(g, p, club, o.fee) : undefined;
+}
+
 export function newTerms(g: GameState, p: Player, buyer: number, fee: number): BidTerms {
   const seller = g.clubs[p.loan?.from ?? p.club], b = g.clubs[buyer];   // sælgeren = hovedkontraktens klub (+4) – også for en udlejet
   const rand = cmRand(g.seed ?? 0, p.id, buyer, dayN(g.date), 0x8e78f0);

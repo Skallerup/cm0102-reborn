@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  GBP, addSwap, aiRespond, bidAct, cashStep, clauseOption, fromGbp, newTerms, reasonForStatus, rejectReasonValid, removeSwap, sameTerms,
+  GBP, addSwap, aiRespond, bidAct, cashStep, clauseOption, fromGbp, newTerms, lastBidTerms, reasonForStatus, rejectReasonValid, removeSwap, sameTerms,
   statusForReason, statusSatisfaction, stepDown, stepUp, toGbp, totalValue, weightedValue, type BidTerms, type ValueCtx,
 } from '../src/game/cmTransferBid';
 import { createGame, type WorldData } from '../src/game/newgame';
@@ -197,6 +197,7 @@ describe('i spillet (3.9.60, ægte tilstand)', { timeout: 120_000 }, () => {
     delete g.lastBid;
     const last = g.offers.slice().reverse().find((o) => o.player === p.id && o.buyer === mu && !o.loan && o.fee > 0);
     expect(last?.fee).toBe(gbp(555_000));
+    expect(lastBidTerms(g, p, mu)?.fee).toBe(gbp(555_000));
   });
   it('køb med rater og klausuler: første rate nu, resten hver måned; beløbet efter N kampe betales ved N', () => {
     const g = gs();

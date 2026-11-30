@@ -20,7 +20,7 @@ import { cmMarketOn, statusCode } from '../../game/cmPlayerData';
 import { cmGbp } from '../../game/cmMoney';
 import { isHumanClub } from '../../game/humans';
 import { exchangeList, myPendingBid } from '../../game/transfers';
-import { BID_AMOUNTS_GBP, MAX_SWAP, addSwap, bidAct, clauseAtMin as clauseAtMin0, feeAtMax as feeAtMax0, feeEquals, newTerms, stepDown, stepUp, reasonForStatus, rejectReasonValid, removeSwap, sameTerms, termsOf,
+import { BID_AMOUNTS_GBP, lastBidTerms, MAX_SWAP, addSwap, bidAct, clauseAtMin as clauseAtMin0, feeAtMax as feeAtMax0, feeEquals, newTerms, stepDown, stepUp, reasonForStatus, rejectReasonValid, removeSwap, sameTerms, termsOf,
   type BidAct, type BidTerms, type RejectKey } from '../../game/cmTransferBid';
 import { ClassicFirstSquad } from './SquadClassic';
 import { authentic } from '../../game/rules';
@@ -672,7 +672,7 @@ function CmBidPanel({ p, onClose, onSent, onAsk, change }: { p: Player; loan: bo
   // Change Transfer Bid: skærmen åbnes med det ventende bud (0x8e9350 med buddet). Et nyt bud: build_bid 0x8e5d60 for menneskets køber
   // (0x8e630c–0x8e633e) = spillerens værdi +0x52, højst bestyrelsens loft 0x598800(spiller, 0, 0, 1, 0) – samme loft som linjen
   const pend = change ? myPendingBid(p.id) : undefined;
-  const [terms, setTerms] = useState<BidTerms>(() => pend ? termsOf(pend) : live?.cmCounter ? { ...live.cmCounter, swap: [...live.cmCounter.swap] } : newTerms(g, p, g.userClub, Math.min(budget, known?.fee ?? p.value)));
+  const [terms, setTerms] = useState<BidTerms>(() => pend ? termsOf(pend) : live?.cmCounter ? { ...live.cmCounter, swap: [...live.cmCounter.swap] } : lastBidTerms(g, p, g.userClub) ?? newTerms(g, p, g.userClub, Math.min(budget, known?.fee ?? p.value)));
   const [exch, setExch] = useState(false);
   const [err, setErr] = useState('');
   // 0x8e9760: sælgerens korte navn ("Kaiserslautern's Georg Koch", ejerens billede 144)
