@@ -77,6 +77,12 @@ export function profileCreated(p: RankProfile) {
   if (getAccount()) void call('profile', { profile: p }).catch(() => {});
 }
 
+/** Efter omdøbning: kontoens gemte ranglisteprofil får det nye navn */
+export async function syncProfileName(): Promise<void> {
+  const p = getProfile();
+  if (p && getAccount()) await call('profile', { profile: p, force: true }).catch(() => {});
+}
+
 export async function logout(): Promise<void> {
   await call('logout').catch(() => {});
   setAccount(null);
