@@ -1625,6 +1625,7 @@ Object.assign(pt, {
   "cl.hol.return": "Voltar das férias?",
   "cl.run.season": "Nova temporada: tabelas finais, prêmios, acessos e rebaixamentos, aposentadorias, novos jogos …",
   "cl.hol.bar": "De Férias",
+  "cl.run.stopping": "A parar depois de hoje …",
   "cl.hol.untilNext": "Férias até o próximo jogo",
   "cl.hol.noMatch": "Seu clube não tem jogos nos próximos 60 dias.",
   "sqn.title": "Números do Elenco",

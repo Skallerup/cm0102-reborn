@@ -6378,6 +6378,7 @@ Object.assign(nb, {
   "cl.go.installIos": "Slik installerer du spillet som en app: trykk på Del-knappen i nettleseren og velg \"Legg til på Hjem-skjerm\".",
   "cl.run.season": "Ny sesong: sluttabeller, priser, opprykk og nedrykk, avslutninger av karrierer, nye kamper …",
   "cl.hol.bar": "På ferie",
+  "cl.run.stopping": "Stopper etter i dag …",
   "cl.sq.v.trad": "Tradisjonell",
   "cl.sq.v.contract": "Kontrakt",
   "cl.sq.v.selection": "Uttak",

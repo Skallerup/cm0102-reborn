@@ -2065,6 +2065,19 @@ async function run(look) {
     await page.waitForTimeout(500);
   });
 
+  // (30/11) Continue Game over flere dage: et klik hvor som helst afbryder kørslen efter den dag, der er i gang, og klikket udføres bagefter
+  if (look === 'klassisk') await step('Continue Game afbrydes af et klik: stopper efter en hel dag og udfører klikket', async () => {
+    const d0 = await gs(() => window.__cm.gs().date);
+    await page.locator('.cx-side .cx-continue').click();
+    await page.waitForSelector('.cx-running', { timeout: 5000 }).catch(() => {});
+    await page.click('.cx-gopt', { force: true });
+    await page.waitForSelector('.cx-drop-pop', { timeout: 20000 });
+    await page.waitForSelector('.cx-running', { state: 'detached', timeout: 20000 });
+    const d1 = await gs(() => window.__cm.gs().date);
+    const days = Math.round((Date.parse(d1) - Date.parse(d0)) / 86400000);
+    if (days < 1 || days > 10) throw new Error(`afbrydelsen: ${days} dage fra ${d0} til ${d1}`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  });
   // ---------- kamp ----------
   await step('spil en hel kamp', async () => {
     // sæsonen starter i juli, første kamp i midten af august – spol frem til dagen før

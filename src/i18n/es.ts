@@ -1625,6 +1625,7 @@ Object.assign(es, {
   "cl.hol.return": "¿Volver de las vacaciones?",
   "cl.run.season": "Nueva temporada: clasificaciones finales, premios, ascensos y descensos, retiradas, nuevos calendarios …",
   "cl.hol.bar": "De vacaciones",
+  "cl.run.stopping": "Se detendrá después de hoy …",
   "cl.hol.untilNext": "Vacaciones hasta el próximo partido",
   "cl.hol.noMatch": "Tu club no tiene partido en los próximos 60 días.",
   "sqn.title": "Dorsales",

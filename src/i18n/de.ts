@@ -1625,6 +1625,7 @@ Object.assign(de, {
   "cl.hol.return": "Aus dem Urlaub zurückkehren?",
   "cl.run.season": "Neue Saison: Abschlusstabellen, Auszeichnungen, Auf- und Abstieg, Karriereenden, neue Spielpläne …",
   "cl.hol.bar": "Im Urlaub",
+  "cl.run.stopping": "Hält nach heute an …",
   "cl.hol.untilNext": "Urlaub bis zum nächsten Spiel",
   "cl.hol.noMatch": "Dein Verein hat in den nächsten 60 Tagen kein Spiel.",
   "sqn.title": "Rückennummern",
