@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): 0x6e2f20 @0x6e3e07: snit ≤ 150 → gemt værdi [esp+0x28] (hint til 0x6e86d0/omdømme) som standardkarakter, ikke kun ved antal 0; karaktersnit pr. alder 6,80–6,96 → 7,20–7,27 (oraklet 7,20–7,27); 2001-fingeraftryk 710363bc13b9aef2 → aa49e2843f0e519a (før b2e1deaa)
 - 2026-11-30 – Skudt live (v0.42.0): cmCoachSlots: assistentplads +0xd3 + fem trænerpladser +0x19f (person-id-orden, job 15/13 med, tom plads ved afgang), cmDevelop 0x5d4384 + cmTraining 0x8b2880 læser pladserne; bag g.cmCoachSlot; England 117 → 196/199 klubber ens; 2001-fingeraftryk 710363bc13b9aef2 → ee005556a7ee4567
 - 2026-11-30 – Skudt live (v0.42.0): cmVirtual reservefyldspillere 0x90dae0 @0x90df46 bag g.cmVirtRes; cmOfferCheck truppladser tæller kun rigtige spillere (0x8cd450 @0x8cd7a2–0x8cd7bf); kandidater 15–17 3,0 → ~11 (oraklet 8,75)
 - 2026-11-30 – Skudt live (v0.42.0): EngAutoglassTrophy 0x56aa30 (+ syd-underpokal 0x56bab0), deltagere 0x56b730 (cmVansEntrants), ENG_VT/ENG_VT_F, id 354, bag g.cmVans; 57 kampe på oraklets datoer; pokaloptrædener 2./3. div ≈ oraklet; 2001-fingeraftryk → 129299737f1d33b9
