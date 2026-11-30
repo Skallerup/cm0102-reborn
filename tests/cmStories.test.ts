@@ -1,6 +1,6 @@
 // Medieporten trin 5e (1): udløseren 0x5d0601–0x5d0b3d (src/game/cmStories.ts) – grenene og rand-rækkefølgen efter disassemblyen
 import { describe, expect, it } from 'vitest';
-import { storyTrigger, type StoryIn } from '../src/game/cmStories';
+import { storyB42, storyTrigger, type StoryIn } from '../src/game/cmStories';
 
 const base = (o: Partial<StoryIn> = {}): StoryIn => ({
   post: true, player: true, loan: false, club: true, manager: true, b3d: 60, b3f: 3, injury: 0, doy: 3, id: 5, inSeason: true,
@@ -31,5 +31,32 @@ describe('cmStories – 0x5ce2d0 udløseren', () => {
     expect(storyTrigger(base({ daysAt: 100 }), seq([0, 4, 0, 1], log))).toBe(2);
     expect(log).toEqual([5, 5, 10, 10]);
     expect(storyTrigger(base({ futureMove: () => true }), seq([0, 4, 0, 0]))).toBe(0xc);
+  });
+});
+
+describe('cmStories – grenen 0x5d0b42 (trin 5g)', () => {
+  // god form: F = 40 · 0,2 = 8 > M + 0,35 − K (K = 0), seneste karakter 8 ≥ 7, A = 20 > 10
+  const good = (o: Partial<StoryIn> = {}) => base({ mood: 0, form: 40, last: 8, loy: 10, ...o });
+  it('seneste karakter < 7 eller formen for svag → intet, ingen rand', () => {
+    const log: number[] = [];
+    expect(storyB42(good({ last: 6.5 }), seq([], log), () => true)).toBeNull();
+    expect(storyB42(good({ form: 30 }), seq([], log), () => true)).toBeNull();
+    expect(log).toEqual([]);
+  });
+  it("rand(10) = 0 og M + 1,1 < F → 0x547810 → rand((25 − Loyalty)·4) = 0 → 0x589300 ('bde')", () => {
+    const log: number[] = [];
+    expect(storyB42(good(), seq([0, 0], log), () => true)).toBe('bde');
+    expect(log).toEqual([10, 60]);
+    expect(storyB42(good(), seq([0, 0]), () => false)).toBeNull();
+  });
+  it("0x5d0c0f: rand(5) + 3 < A og M + 1,6 < R → 0x744240 type 0x2b ('2b')", () => {
+    const log: number[] = [];
+    expect(storyB42(good({ s11: 9 }), seq([1, 0], log), () => true)).toBe('2b');
+    expect(log).toEqual([10, 5]);
+  });
+  it('hele rækken uden historie: rand(10), rand(5), rand(4), rand(20) × 3', () => {
+    const log: number[] = [];
+    expect(storyB42(good(), seq([1, 0, 0, 19, 19, 19], log), () => true)).toBeNull();
+    expect(log).toEqual([10, 5, 4, 20, 20, 20]);
   });
 });

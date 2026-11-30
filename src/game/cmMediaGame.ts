@@ -86,6 +86,11 @@ import { f_755340 } from './cmGen/f_755340';
 import { f_541f90 } from './cmGen/f_541f90';
 import { f_547940 } from './cmGen/f_547940';
 import { f_867560 } from './cmGen/f_867560';
+import { f_744240 } from './cmGen/f_744240';
+import { f_5fa7d0 } from './cmGen/f_5fa7d0';
+import { f_72b810 } from './cmGen/f_72b810';
+import { f_76e070 } from './cmGen/f_76e070';
+import { f_7751e0 } from './cmGen/f_7751e0';
 import { punditList, writePunditMem } from './cmPundits';
 
 /** de oversatte funktioner i mediekæden (adresse → oversættelse) */
@@ -104,6 +109,8 @@ export const MEDIA_GEN: Record<number, Impl> = {
   0x4a2e10: f_4a2e10, 0x732c80: f_732c80, 0x738340: f_738340, 0x7386f0: f_7386f0, 0x8674e0: f_8674e0, 0x736c00: f_736c00, 0x741020: f_741020,
   // trin 5a (2): ramt på k-2002-02-16 (SAMPLE=3): 0x72bbf0, 0x743370 og 0x200200-blokkens 0x74b060 (--conv '7e4750=3,cdecl 7e4de0=3,cdecl')
   0x72bbf0: f_72bbf0, 0x743370: f_743370, 0x74b060: f_74b060,
+  // trin 5g: den positive historie 0x744240 (0x2b/0x33/0x34; NewsItem 0xbdd) + 0x5fa7d0, 0x72b810, 0x76e070, 0x7751e0
+  0x744240: f_744240, 0x5fa7d0: f_5fa7d0, 0x72b810: f_72b810, 0x76e070: f_76e070, 0x7751e0: f_7751e0,
 };
 
 /** trin 3's oversættelser (computerklubbens svar og køen) – kontrolleret mod unicorn 1075/1075 (cm-media-check.ts, trin 4 30/11; fixturen dækker dem) */
@@ -163,6 +170,16 @@ export function storyCall_72c1f0(c: CmCtx, media: number, staff: number, club: n
       throw e;
     }
   }, skip);
+}
+
+/** 0x744240(staff, klub, type, x) med this = mediet (trin 5g): som storyCall_72c1f0 */
+export function storyCall_744240(c: CmCtx, media: number, staff: number, club: number, type: number, x = 0): { ret?: number; stop?: number } {
+  return withMediaImpls(() => {
+    try { return { ret: f_744240(c, media, [staff, club, type, x]) }; } catch (e) {
+      if (e instanceof MediaStop) return { stop: e.adr };
+      throw e;
+    }
+  });
 }
 
 /** originalens klubtabel [0xae23b4] på spillets data: indlæsningen (0x5267c0 database_trim_club_table) beholder klubberne og nummererer

@@ -45,6 +45,10 @@ export interface StoryIn {
   daysAt: number;
   /** [0xae2d0c] + 79·id + 0xa (u8) */
   staffState: number;
+  /** [0xae2d0c] + 79·id + 0xb (u8 – grenen 0x5d0b42 bruger den lave nibble) */
+  staffState2?: number;
+  /** staff +0x59 Loyalty (s8) */
+  loy?: number;
 }
 
 /** 0x5d0601–0x5d0b3d: historietypen til 0x72c1f0 (0 formkritik, 2 plads i truppen, 0xc aftalt skifte, 0xd selvtilfreds), null = ingen
@@ -89,4 +93,35 @@ export function storyTrigger(i: StoryIn, rand: (n: number) => number): number | 
     if (a > b) return 0xd;
   }
   return 0;
+}
+
+/** 0x5d0b42–0x5d0e1f (formtestene fejlede, eller staff er ikke spiller): en god periode. '2b' = 0x744240(staff, klub, 0x2b, 0) – den positive
+ *  pressehistorie (NewsItem 0xbdd, omdømmet +200/+200/+100); 'bde' = 0x589300(staff, klub) – nyheden 0xbde til klubben (efter 0x547810:
+ *  managerens er blandt spillerens yndlinge, og rand((25 − Loyalty)·4) = 0); null = intet. Talrækken er 0x5ce2d0's.
+ *  [esp+0x4c] ved 0x5d0c70 er en uinitialiseret lokal ([esp+0x14] skrives aldrig før i 0x5ce2d0; forrige kald efterlader små positive heltal
+ *  – klubomdømme/rand – dvs. en denormal ≈ +0), så 0x5d0c7b-blokken aldrig nås (rand(4) trækkes stadig). */
+export function storyB42(i: StoryIn, rand: (n: number) => number, favMgr: () => boolean): '2b' | 'bde' | null {
+  const M = f32(i.mean), A = f32(i.s1), F = f32(s8(i.form) * 0.2), L = f32(i.last);
+  const x = s8(i.mood) * 0.025;
+  const K = x > 0.2 ? f32(0.2) : x < -0.2 ? f32(-0.2) : x;
+  const R = f32(K + f32(i.s11));
+  if (!(M + 0.35 - K < F)) return null;                                         // 0x5d0b42
+  if (L < 7) return null;                                                       // 0x5d0b63
+  // 0x5d0b78: A > 10 og rand(10) = 0 og (M + 0,4 < R eller M + 1,1 < F) → 0x547810 → rand((25 − Loyalty)·4) = 0 → 0x589300; ellers 0x5d0c0f
+  if (A > 10 && rand(10) === 0 && (M + 0.4 < R || M + 1.1 < F)) {
+    if (!favMgr()) return null;
+    if (rand((25 - s8(i.loy ?? 0)) * 4) !== 0) return null;
+    return 'bde';
+  }
+  if (rand(5) + 3 < A && M + 1.6 < R) return '2b';                              // 0x5d0c0f
+  const q = rand(4);                                                            // 0x5d0c4a: q·0,1 + 0,55 < (≈ +0) holder aldrig
+  if (q * 0.1 + 0.55 < 0 && M + 0.1 < F && rand(20) + 4 < A) return '2b';
+  if (rand(20) + 10 < A && rand(10) * 0.1 + M + 0.8 < R) return '2b';         // 0x5d0cb6
+  if (rand(20) + 10 < A && rand(10) * 0.1 + M + 0.8 < (F + R) * 0.5) {         // 0x5d0d0f
+    const a = rand(i.clubRep * 2), b = rand(i.repCur);
+    if (b > a) return '2b';
+  }
+  if (!(rand(20) + 10 < A)) return null;                                        // 0x5d0d93
+  if (!(rand(16) * 0.1 + M + 0.3 < R)) return null;
+  return ((i.staffState2 ?? 0) & 0xf) > rand(2) ? '2b' : null;
 }

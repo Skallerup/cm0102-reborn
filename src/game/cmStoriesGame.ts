@@ -7,19 +7,19 @@
 // 0x4d8610 (transferønsket) → 0 (spillets egen port tager over), 0x4afd80 → 0 (originalens "ikke fundet" 0x4afe9e – tabellen [0xae23d4] er tom
 // i hukommelsen), leveringen 0x7861e0 → addNews('cmmh.<overskrift>') til menneskets manager. Mediets log [0xb6b7c8] = g.cmMediaLog.
 import type { GameState, NewsItem, Player } from './types';
-import { storyTrigger } from './cmStories';
-import { buildMediaMem, clubTable, storyCall_72c1f0, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
-import { G } from './cmMem';
+import { storyB42, storyTrigger, type StoryIn } from './cmStories';
+import { staffFavourite_547810 } from './cmMaxWage';
+import { buildMediaMem, clubTable, storyCall_72c1f0, storyCall_744240, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
 import { cmGeneratedNow, cmHid, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, type CmContract } from './cmPlayerData';
 import { punditList, type PunditRec } from './cmPundits';
 import { addNews } from './state';
-import { asOwner } from './humans';
+import { asOwner, isHumanClub } from './humans';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
 
 /** målinger (scripts): udløsninger, kæder, stop og leverede nyheder pr. type */
-export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0 };
+export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0 };
 
 /** 0x7c1950: formsummen af de fem nibbles +0x24..+0x26 (0 → 27, ellers 4n), /4 (cdq/and 3/sar – mod nul) */
 export function formSum_7c1950(p: Player): number {
@@ -106,7 +106,7 @@ export function cmStoryDay(g: GameState, p: Player, c: CmContract, rand: (n: num
   const club = p.club, cl = g.clubs[club];
   const d = new Date(`${g.date}T00:00:00Z`), doy = Math.round((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000);
   const joined = staffJoined(p);
-  const typ = storyTrigger({
+  const inp: StoryIn = {
     post: true, player: true, loan: !!p.loan, club: !!cl, manager: !!cl && (cl.manager > 0 || club === g.userClub),
     b3d: c.b3d, b3f: c.b3f, injury, doy, id: p.id, inSeason,
     prof: s8(cmHid(p, 'professionalism')), pres: s8(cmHid(p, 'pressure')),
@@ -115,14 +115,23 @@ export function cmStoryDay(g: GameState, p: Player, c: CmContract, rand: (n: num
     form: cmGeneratedNow(p) ? 0 : formSum_7c1950(p), last: lastRating_7c1a60(p), mood: g.cmClubMood?.[club] ?? 0,
     repCur: curRep(p), clubRep: clubRepMem(g, club), futureMove: () => !!p.contract?.futureClub,
     daysAt: joined ? dayNumOf(g.date) - dayNumOf(joined) : 0, staffState: p.cmStaffState ?? 0,
-  }, rand);
-  if (typ === 'b42') { storyStats.b42++; return; }
+    staffState2: g.cmCm?.row[p.id] ?? 0, loy: s8(cmHid(p, 'loyalty')),
+  };
+  const typ = storyTrigger(inp, rand);
+  if (typ === 'b42') {
+    storyStats.b42++;
+    // 0x5d0b42: den gode periode (cmStories.ts storyB42) – 0x547810 læses i mediets hukommelse (managerens blandt spillerens yndlinge)
+    const k = storyB42(inp, rand, () => favMgr(g, p));
+    if (k === '2b') { storyStats.b2b++; try { storyChain(g, p, 0x2b, rand, 0x744240); } catch { storyStats.errs++; } }
+    else if (k === 'bde') { storyStats.bde++; if (isHumanClub(p.club)) storyStats.bdeHuman++; }
+    return;
+  }
   if (typ === null) return;
   storyStats.trig++;
   try { storyChain(g, p, typ, rand); } catch { storyStats.errs++; }
 }
 
-function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number): void {
+function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0): void {
   const x = dayMem(g), M = x.M, m = M.c.m, W = M.W.W;
   const st = W.staffOf(p), ca = W.clubOf(p.club);
   if (!st || !ca) { storyStats.stops.nomem = (storyStats.stops.nomem ?? 0) + 1; return; }
@@ -135,18 +144,25 @@ function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => n
     if (post) m.w8(post + 0x45, q.morale ?? 10);
     snap.set(q, [k ? m.u8(k + 0x44) : 0, k ? m.u32(k + 0x45) : 0, post ? m.u8(post + 0x45) : 0]);
   }
-  const human = m.s32(G.STAFF_COUNT) - 16;
-  const delivered: number[] = [];
+  // 0x7861e0(item, klub): modtagerne fra 0x8d1da0 er KLUBBER (spillerens klub + menneskene med ham på ønskelisten); nyheden når kun en klub
+  // med en menneskelig manager (isHumanClub = manager −1)
+  const delivered: [number, number][] = [];
   x.rand = rand;
   const c0 = M.c;
   const c = { ...c0, call: (adr: number, ...a: number[]): number => {
     if (adr === 0x4d8610 || adr === 0x4afd80) return 0;
-    if (adr === 0x7861e0) { storyStats.deliv++; if (a[1] && m.s32(a[1] >>> 0) >= human) delivered.push(a[0] >>> 0); return 0; }
+    // 0x786780 (alle) / 0x786640 (verdensdelen): kun 0x744240 type 0x33/0x34 – NewsItem 0xbdd-teksten er ikke porteret → ingen nyhed
+    if (adr === 0x786780 || adr === 0x786640) { storyStats.wide++; return 0; }
+    if (adr === 0x7861e0) { storyStats.deliv++; const cid = a[1] ? x.order[m.s32(a[1] >>> 0)] : undefined;
+      if (cid === p.club) storyStats.own++;
+      if (cid !== undefined && isHumanClub(cid)) { storyStats.toHuman++; delivered.push([a[0] >>> 0, cid]); }
+      return 0; }
     return c0.call(adr, ...a);
   } };
   let r: { ret?: number; stop?: number };
   storyStats.calls++;
-  try { r = storyCall_72c1f0(c, M.media, st, ca, typ); } finally { x.rand = () => 0; }
+  const post = m.u32(st + 0x61), rep0 = post ? [m.s16(post + 9), m.s16(post + 0xb), m.s16(post + 0xd)] : [];
+  try { r = fn === 0x744240 ? storyCall_744240(c, M.media, st, ca, typ, 0) : storyCall_72c1f0(c, M.media, st, ca, typ); } finally { x.rand = () => 0; }
   if (r.stop !== undefined) { const k = r.stop.toString(16); storyStats.stops[k] = (storyStats.stops[k] ?? 0) + 1; } else storyStats.ret++;
   // tilbage: kun det, kæden ændrede
   for (const [q, [b44, b45, mor]] of snap) {
@@ -157,12 +173,22 @@ function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => n
     }
     if (post && m.u8(post + 0x45) !== mor) q.morale = m.s8(post + 0x45);
   }
+  // omdømmet (0x744240: +0x9/+0xb/+0xd, ×50 i hukommelsen) – kun ændringen
+  if (post) {
+    const d = [m.s16(post + 9) - rep0[0], m.s16(post + 0xb) - rep0[1], m.s16(post + 0xd) - rep0[2]];
+    if (d.some((v) => v !== 0)) {
+      const r0 = p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2];
+      p.cmRepMem = [r0[0] + d[0] / 50, r0[1] + d[1] / 50, r0[2] + d[2] / 50];
+    }
+  }
   readLog(g, x);
-  for (const item of delivered) deliver(g, x, p, item);
+  // 0x744240's NewsItem 0xbdd (og 0x589300's 0xbde): teksten 0x77bc80 er ikke porteret → ingen nyhed (talt)
+  if (fn === 0x744240) storyStats.noText += delivered.length;
+  else for (const [item, to] of delivered) deliver(g, x, p, item, to);
 }
 
 /** NewsItem-pladserne (item + 5 + 4i, 0x785790) → spillets nyhed (teksten: src/ui/cmMediaNews.ts) */
-function deliver(g: GameState, x: DayMem, p: Player, item: number): void {
+function deliver(g: GameState, x: DayMem, p: Player, item: number, to: number): void {
   const m = x.M.c.m, slot = (i: number) => m.s32(item + 5 + 4 * i);
   const t = slot(9), v = slot(5), mk = slot(6), mid = slot(0x1f), cid = p.loan?.from ?? p.club;
   const rv = slot(0x1b), rix = rv > 0x10000 ? m.s32(rv >>> 0) : rv, rival = t === 9 && rix >= 0 ? x.order[rix] : undefined;
@@ -174,7 +200,14 @@ function deliver(g: GameState, x: DayMem, p: Player, item: number): void {
   };
   storyStats.news[t] = (storyStats.news[t] ?? 0) + 1;
   const n: Omit<NewsItem, 'id' | 'date' | 'read'> = { cat: 'general', key: `cmmh.${storyHeadline(t, v)}`, params, link: { kind: 'player', id: p.id } };
-  if (g.humans) asOwner(g.userClub, () => addNews(n)); else addNews(n);
+  asOwner(to, () => addNews(n));
 }
 
 storyHook.f = cmStoryDay;
+
+/** 0x547810(klubbens manager +0xcf, staff) i mediets hukommelse: managerens er blandt spillerens yndlinge (+0x65 → +0x1c/+0x20/+0x24) */
+function favMgr(g: GameState, p: Player): boolean {
+  const x = dayMem(g), m = x.M.c.m, W = x.M.W.W;
+  const st = W.staffOf(p), ca = W.clubOf(p.club);
+  return !!st && !!ca && staffFavourite_547810(m, m.u32(ca + 0xcf), st);
+}
