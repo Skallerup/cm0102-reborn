@@ -1,6 +1,9 @@
 // K7-8: CA-udviklingen pr. person mod oraklet (sæson 1, frø 1, 3.9.60, Arsenal på ferie, world bygget med CM_DBSIZE=2 – som k7-seasons.ts).
 // Skriver for hver dato i DATES (standard 14/7, 6/10, 5/1, 30/6) alle spillere i hukommelsen på begge sider til OUT (JSON); analysen:
 // scripts/k7-dev-report.ts.
+// OBS (30/11): oraklets billede for dag D er taget før 0x4c7ac0(D, 2, 1) – dagens kampe ER spillet – mens vores side står ved D−1
+// færdigspillet. Kamptællere (st1/st6/c234) sammenlignes derfor oraklet t.o.m. D mod vores t.o.m. D−1: til 29/9 (lørdag, fuld ligarunde)
+// gav det kat.2 ENG 16662 mod 17957 (−7 %) – pr. ligakamp og hold er de ens: optrædener/hold-kamp oraklet 12,84 (kampe t.o.m. 29/9), vores 12,83 (t.o.m. 28/9).
 //   WORLD=<world-dbs2.json> OUT=<fil.json> [DATES=2001-07-14,2002-01-05] [ONLY_ORACLE=1] node scripts/measure.mjs -- npx tsx scripts/k7-dev.ts
 import { readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
