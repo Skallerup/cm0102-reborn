@@ -187,9 +187,28 @@ function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => n
   readLog(g, x);
   // 0x744eee: Shortlist_Manager 0x842c00(staff, 1) – i ønskelisternes hukommelse (som kontraktmanagerens kald, cmContractManager.ts)
   if (offered.length) { storyStats.sl842 = (storyStats.sl842 ?? 0) + offered.length; cmSlOffer842c00(g, offered.filter(([pid]) => g.players[pid]?.club)); }
-  // 0x744240's NewsItem 0xbdd (og 0x589300's 0xbde): teksten 0x77bc80 er ikke porteret → ingen nyhed (talt)
-  if (fn === 0x744240) storyStats.noText += delivered.length;
+  // 0x744240's NewsItem 0xbdd: teksten 0x744f80 er porteret for type 0x2b (src/ui/cmMediaNews.ts cmBddBody) – andre typer talt, ingen nyhed
+  if (fn === 0x744240) for (const [item, to] of delivered) deliverBdd(g, x, p, item, to);
   else for (const [item, to] of delivered) deliver(g, x, p, item, to);
+}
+
+/** NewsItem 0xbdd (0x744240) → spillets nyhed: pladserne gemmes, teksten 0x744f80 laves ved visningen (cmMediaNews.ts cmBddBody) */
+function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number): void {
+  const m = x.M.c.m, slot = (i: number) => m.s32(item + 5 + 4 * i);
+  const t = slot(5), v = slot(8), c4 = slot(4), cid = x.order[c4] ?? p.club;
+  storyStats.news[`bdd${t.toString(16)}`] = (storyStats.news[`bdd${t.toString(16)}`] ?? 0) + 1;
+  // plads 0x11 ≠ 0 forskyder pladserne fra 0x12 (0x7e4fa0) – sker ikke for 0x744240's typer; kun type 0x2b har tekst
+  if (t !== 0x2b || slot(0x11) !== 0) { storyStats.noText++; return; }
+  const st = x.M.W.W.staffOf(p) ?? 0, s0 = slot(0), sp = st >>> 0;
+  const s23 = slot(0x23) >>> 0, mg = mgrOf(g, cid), mid = slot(0x21);
+  const pr = x.pundits.find((q) => q.id === mid);
+  const params: Record<string, string | number> = {
+    t, v, s0, c4, club: cid, own: to === cid ? 1 : 0, player: nameOf(p), playerLast: p.last || nameOf(p), mgr: nameOf(mg),
+    F: slot(0xe), m: slot(0xf), s13: slot(0xd), age: slot(0x22), pm: s23 === 0 ? 0 : s23 === sp ? 2 : 1, mk: slot(0x20),
+    a18: st ? m.s8(st + 0x18) : 0, b22: st ? m.u8(st + 0x22) : 0, ...(pr ? { mname: pr.name } : {}),
+  };
+  const head = (v % 8) === (s0 % 7) ? 'a39a70' : 'a39708';
+  asOwner(to, () => addNews({ cat: 'general', key: `cmbh.${head}`, params, link: { kind: 'player', id: p.id } }));
 }
 
 /** NewsItem-pladserne (item + 5 + 4i, 0x785790) → spillets nyhed (teksten: src/ui/cmMediaNews.ts) */

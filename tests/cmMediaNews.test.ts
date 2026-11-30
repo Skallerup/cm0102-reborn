@@ -1,7 +1,8 @@
 // Pressehistorien (0x72d270 del A, src/ui/cmMediaNews.ts): faste pladser → forventet engelsk tekst. Strengvalget pr. type × variant ×
 // lokal/udenlandsk er kørt af i unicorn (hele exe'en på dagsbilledet k-2001-10-13, Everton = lokal for en engelsk manager, Roma = udenlandsk).
 import { describe, expect, it } from 'vitest';
-import { CM_MEDIA_STORY, cmMediaStoryBody, cmMediaTypeName } from '../src/ui/cmMediaNews';
+import { readFileSync } from 'node:fs';
+import { CM_MEDIA_STORY, cmBddBody, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
 import { en } from '../src/i18n/en';
 import type { GameState, NewsItem } from '../src/game/types';
 
@@ -53,5 +54,32 @@ describe('pressehistorien 0x72d270 del A', () => {
     expect(story({ t: 0, v: 8, club: 1 })).toBe("A national newspaper has suggested that Marc Vaughan's poor movement is leaving the Everton midfield short of attacking outlets.");
     expect(story({ t: 0, v: -1, club: 1 })).toBe(story({ t: 0, v: 8, club: 1 }));
     expect(story({ t: 0x20, v: 0, club: 1 })).toMatch(/^An Everton supporters' club spokesman/);
+  });
+});
+
+// NewsItem 0xbdd (0x744f80, type 0x2b): strengvalget mod unicorn-afkørslen (tests/fixtures/cm-bdd-744f80.json; club4 1256 = Liverpool = lokal)
+describe('den positive historie 0xbdd (0x744f80 type 0x2b)', () => {
+  const fx = JSON.parse(readFileSync(new URL('./fixtures/cm-bdd-744f80.json', import.meta.url), 'utf8')) as {
+    pick: [number, number, number, number, string][]; head: [number, number, string][]; reply: [number, number, number, number, string][];
+    desc: [number, number, number, number, number, string][] };
+  it('brødtekstens streng (440 kald), overskriften (33) og svaret (80)', () => {
+    for (const [v, F, l, c4, k] of fx.pick) expect(cmBddPick(v, F, l === 1, c4)[0], `${v}/${F}/${c4}`).toBe(k);
+    for (const [v, s0, k] of fx.head) expect(cmBddHeadKey(v, s0)).toBe(k);
+    for (const [own, s13, age, pm, k] of fx.reply) expect(cmBddReply(own === 1, s13, age, pm !== 0)).toBe(k);
+  });
+  it('0x5465a0 spillerens beskrivelse (600 kald)', () => {
+    for (const [sid, m, F, age, b22, w] of fx.desc) expect(cmPlayerDesc(sid, m, F, age, b22), `${sid}/${m}/${F}`).toBe(w);
+  });
+  it('alle nøgler findes på engelsk, og teksten bygges', () => {
+    for (const [, , , , k] of fx.pick) expect(en[`cmbb.${k}`], k).toBeTruthy();
+    for (const [, , , , , w] of fx.desc) if (w) expect(en[`cmbw.${w}`], w).toBeTruthy();
+    const body = (p: Record<string, string | number>) => cmBddBody({ ...g, leagues: { pl: { name: 'English Premier Division' } } } as unknown as GameState,
+      { params: { t: 0x2b, player: 'Marc Vaughan', playerLast: 'Vaughan', mgr: 'Walter Smith', mk: 1, m: 0x240, s0: 196, a18: 25, b22: 0, ...p } } as unknown as NewsItem);
+    expect(body({ v: 1, F: 0, club: 1, c4: 0 })).toBe("Everton's Marc Vaughan is at the very top of his form according to a newspaper column written by a well respected ex-professional.");
+    expect(body({ v: 0, F: 0, club: 2, c4: 0 })).toBe('Various journalists in Italy have been hailing the performances of Roma forward Marc Vaughan.\n\nHis recent displays have also attracted praise from rival managers and players.');
+    // v ≥ 4 uden kvaliteter → beskrivelsen 0x5465a0 (F & 0x40000: 'free-scoring midfielder' for en midtbanespiller), så v = klub % 4
+    expect(body({ v: 5, F: 0x40000, m: 0x10, club: 1, c4: 4 })).toMatch(/of Everton free-scoring midfielder Marc Vaughan\./);
+    expect(body({ v: 1, F: 0, club: 1, c4: 0, own: 1, s13: 3 })).toMatch(/\n\nYou have chosen not to reply to this press statement\.$/);
+    expect(body({ v: 1, F: 0, club: 1, c4: 0, own: 0, s13: 2, age: 36 })).toMatch(/Manager Walter Smith indicated that Vaughan has been performing as well as any of the younger players/);
   });
 });

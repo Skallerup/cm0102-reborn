@@ -20,7 +20,7 @@ const seen = new Set<number>(), mine: Record<string, number> = {};
 while (g.date < end && n++ < 2000) {
   const r = continueGame();
   if (r.match !== undefined) quickPlayUserMatch();
-  for (const x of g.news) if (x.key.startsWith('cmmh.') && !seen.has(x.id)) { seen.add(x.id); const t = String(x.params?.t); mine[t] = (mine[t] ?? 0) + 1; }
+  for (const x of g.news) if ((x.key.startsWith('cmmh.') || x.key.startsWith('cmbh.') || x.key.startsWith('cmbde.')) && !seen.has(x.id)) { seen.add(x.id); const t = x.key.startsWith('cmmh.') ? String(x.params?.t) : x.key.split('.')[0] + ':' + String(x.params?.t ?? ''); mine[t] = (mine[t] ?? 0) + 1; }
 }
 console.log(`frø ${seed} ${g.date} (${((Date.now() - t0) / 1000).toFixed(0)} s): ${JSON.stringify(storyStats)}`);
 console.log(`nyheder til mennesket pr. type: ${JSON.stringify(mine)} · log ${g.cmMediaLog?.length ?? 0}`);
