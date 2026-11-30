@@ -31,7 +31,7 @@ import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
 import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmWindowOpen } from './cmOfferCheck';
 import { cmRumourAdd } from './cmRumours';
-import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
+import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
 import { ADDON_APPS, bidClauseWorth, cleanClauses, clauseWorth, defaultRelease, settleSellOn } from './clauses';
 import { asOwner, forEachHuman, isHumanClub, isMultiplayer } from './humans';
 import { AGENT_RULES, agentOf } from './agents';
@@ -651,9 +651,30 @@ function cmRespond(o: TransferOffer, p: Player, buyer: Club, action: 'accept' | 
   }
   // 0x8c2180 → 0x8c2f50: køberen (computer) bekræfter, menneskets sælger skal bekræfte (Confirm Transfer Offer "Sell X to Y for Z?") – lejen går
   // 0x8c2180's lejegren uden bekræftelse. Før gennemførtes handlen straks (ejerens fund 24/7-01: "Reysol sikrer sig Nielsen" uden bekræftelse)
-  if (!o.loan) { cmSellAgreed(o, p); return null; }
+  // accept_transfer_bid 0x8c0080: tilstand 5 og schedule_offer 0x8c6220(bud, 0, 1) – køberens kontrakttilbud (0x8c1e40) i næste dagsbehandling,
+  // spillerens svar på beslutningsdagen 0x4cd230 (1–5 dage), først da "X accepts {Køber} offer" (cmSellWaitDaily). Før kom svaret samme dag.
+  if (!o.loan) { o.status = 'negotiating'; o.respondBy = addDays(g.date, 3650); o.cmSellWait = {}; return null; }
   completeTransfer(o, wageDemand(p, buyer), preferredYears(p));
   return null;
+}
+
+/** Dagligt (processOffers) for menneskets accepterede bud fra en computerkøber (cmSellWait): første dagsbehandling = process_due_offer 0x8c63a0
+ *  tilstand 5 → offer_contract_to_offer_player 0x8c1e40 → add_contract_offer 0x4cc490: beslutningsdagen 0x4cd230 = i dag + min(rand(5) + 1,
+ *  max(1, 0x8cc5b0)) – samme regel som computer → computer (cmAiAiDue). På dagen: 0x4ce4e0 → 0x8c2180 → 0x8c2f50 (cmSellAgreed).
+ *  Er spilleren ikke længere sælgerens, falder buddet. */
+function cmSellWaitDaily(o: TransferOffer): void {
+  const g = gs();
+  const p = g.players[o.player], buyer = g.clubs[o.buyer];
+  if (!o.cmSellWait || o.status !== 'negotiating') { o.cmSellWait = undefined; return; }
+  if (!p || !buyer || p.club !== o.seller) { o.cmSellWait = undefined; o.status = 'collapsed'; return; }
+  if (!o.cmSellWait.due) {
+    const r = cmRand(g.seed ?? 0, p.id, buyer.id, daysBetween('2000-01-01', g.date), 0x4cd230)(5) + 1;
+    o.cmSellWait.due = addDays(g.date, Math.min(r, Math.max(1, cmOfferDelayNow(g, p.id, buyer.id, 0x4cd230))));
+    return;
+  }
+  if (g.date < o.cmSellWait.due) return;
+  o.cmSellWait = undefined;
+  cmSellAgreed(o, p);
 }
 
 /** 0x8c0810 med keep_existing = 1 (efter at en bytte-spiller afviste menneskets kontrakt, 0x8c28c0): computerens køber vurderer buddet på stedet –
@@ -1224,10 +1245,11 @@ export function startPreContract(pid: number): TransferOffer | string {
 
 export function processOffers() {
   const g = gs();
-  const skip = (o: TransferOffer) => !!o.signing || !!o.cmTalks || !!o.cmAi || !!o.cmSwapTalks || !!o.cmLoanH || !!o.cmSell;
+  const skip = (o: TransferOffer) => !!o.signing || !!o.cmTalks || !!o.cmAi || !!o.cmSwapTalks || !!o.cmLoanH || !!o.cmSell || !!o.cmSellWait;
   const sellDone = (x: TransferOffer) => { const p = g.players[x.player], b = g.clubs[x.buyer]; if (p && b) completeTransfer(x, wageDemand(p, b), preferredYears(p)); };
   // CM 01/02: menneskets sælger har bekræftet (Yes) – handlen i dagsbehandlingen efter Continue (0x8c3310 → 0x8c6220(bud, 0, 1) → 0x8c34e0)
   for (const o of g.offers.slice()) if (o.cmSell) cmSellDaily(o, sellDone);
+  for (const o of g.offers.slice()) if (o.cmSellWait) cmSellWaitDaily(o);
   // CM 01/02: forhandlingerne efter et accepteret bud (svarene, fristerne)
   for (const o of g.offers.slice()) if (o.cmTalks) cmTalksDaily(o, cmCompleteAgreed);
   cmHumanFreeDue();

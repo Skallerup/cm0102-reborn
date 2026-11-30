@@ -25,6 +25,22 @@ describe('bud på en spiller, der skifter klub (3.9.68, ægte tilstand)', { time
     g.offers.push(o);
     return o;
   };
+  // 0x8c0080: accepteret → tilstand 5; køberens kontrakt i næste dagsbehandling og spillerens svar på beslutningsdagen 0x4cd230 (1–5 dage)
+  const acceptAndWait = (o: TransferOffer) => {
+    const g = gs();
+    respondToOffer(o.id, 'accept', undefined, undefined, undefined, {});
+    expect(o.cmSell).toBeUndefined();
+    expect(o.cmSellWait).toBeTruthy();
+    expect(g.news.some((n) => n.key === 'transfer.cmAgrees' && n.link?.id === o.id)).toBe(false);
+    processOffers();
+    const due = o.cmSellWait!.due!;
+    const days = Math.round((Date.parse(due) - Date.parse(g.date)) / 86400000);
+    expect(days).toBeGreaterThanOrEqual(1);
+    expect(days).toBeLessThanOrEqual(5);
+    g.date = due;
+    processOffers();
+    expect(o.cmSellWait).toBeUndefined();
+  };
 
   it('mennesket accepterer to bud: spilleren sælges kun én gang, det andet bud trækkes', () => {
     createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 5, mode: 'authentic' });
@@ -34,7 +50,7 @@ describe('bud på en spiller, der skifter klub (3.9.68, ægte tilstand)', { time
     const [b1, b2] = buyers.filter((b) => playerInterest(p, b) === 'yes');
     const o1 = bid(p, b1.id, mu), o2 = bid(p, b2.id, mu);
     const bal = g.clubs[mu].balance;
-    respondToOffer(o1.id, 'accept', undefined, undefined, undefined, {});
+    acceptAndWait(o1);
     // 0x8c2f50: computerens køber har bekræftet, menneskets sælger skal bekræfte (Confirm Transfer Offer "Sell X to Y for Z?")
     expect(o1.cmSell?.state).toBe(1);
     expect(p.club).toBe(mu);
@@ -108,7 +124,7 @@ describe('bud på en spiller, der skifter klub (3.9.68, ægte tilstand)', { time
     const p = squad(mu).sort((a, b) => b.ca - a.ca).slice(12, 30).find((q) => buyers.some((b) => playerInterest(q, b) === 'yes'))!;
     const b = buyers.find((x) => playerInterest(p, x) === 'yes')!;
     const o = bid(p, b.id, mu);
-    respondToOffer(o.id, 'accept', undefined, undefined, undefined, {});
+    acceptAndWait(o);
     expect(o.cmSell?.state).toBe(1);
     expect(act({ t: 'cmConfirm', offer: o.id, answer: 'delay' })).toBe('delayed');
     expect(cmConfirmOpen(g, o)).toBe(false);

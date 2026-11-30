@@ -2924,6 +2924,12 @@ export function cmLoanDelayNow(g: GameState, pid: number, buyer: number): number
   const S = buildSlMem(g);
   try { return offerDelay(S, pid, buyer, 0x8be300, true); } finally { (S.m as SparseMem).release(); }
 }
+/** svartiden 0x8cc5b0 for et bud (ikke leje) i en hukommelse til lejligheden – spillerens beslutningsdag 0x4cd230, når menneskets sælger har
+ *  accepteret computerens bud (transfers.ts cmRespond) */
+export function cmOfferDelayNow(g: GameState, pid: number, buyer: number, site: number): number {
+  const S = buildSlMem(g);
+  try { return offerDelay(S, pid, buyer, site); } finally { (S.m as SparseMem).release(); }
+}
 function loanAnswer_84af00(S: SlMem, pid: number, buyer: number, seller: number): number {
   const id = S.memOf.get(pid), sc = S.clubAdr(seller), bc = S.clubAdr(buyer);
   if (id === undefined || !sc || !bc) return 2;

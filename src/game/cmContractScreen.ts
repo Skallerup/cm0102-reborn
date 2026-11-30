@@ -45,3 +45,12 @@ export function negSignOnOptions(max: number, k = 1): number[] {
   const xs = Array.from({ length: 8 }, (_, i) => Math.trunc((i * c) / 7));
   return xs[1] - xs[0] > 1000 ? [...new Set(xs.map((v) => Math.round(v / k)))] : [];
 }
+
+/** Fanen Clauses' beløb (+0x21, Minimum Fee = frikøbsklausulen) i Offer Contract 0x4deac0: rullelisten er en fast tabel på ni pund-beløb
+ *  (stakken ved 0x4df5e3: 0, 100.000, 250.000, 500.000, 1M, 2,5M, 5M, 10M, 15M), fyldt ved 0x4dfd8b. Beløb under mindsteværdien vises, men kan
+ *  ikke vælges (0x4e0180 – listepunkt uden id); de øvrige har id 0x26 (0x415640). Mindsteværdien er skærmvariabel 0x17 (spillerens krævede
+ *  mindstepris), når kravet har Minimum Fee (+0x1d = 1), ellers £5 (0x4df8e4). + er grå ved beløb ≥ £50.000.000 (0x4df9f9). k = pund pr. spilenhed. */
+export const NEG_RELEASE_GBP = [0, 100_000, 250_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000, 15_000_000] as const;
+export function negReleaseOptions(k = 1, minGbp = 5): { v: number; off: boolean }[] {
+  return NEG_RELEASE_GBP.map((g) => ({ v: g / k, off: g < minGbp }));
+}

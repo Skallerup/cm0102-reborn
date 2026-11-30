@@ -23,7 +23,7 @@ import { SQUAD_STATUSES, statusAllowed, type SquadStatus } from '../../game/squa
 import { addDays, ageOn, year } from '../../game/dates';
 import { cmMaxContractYears } from '../../game/cmTransferRules';
 import { expDown, expDownOff, expIso, expUp, expUpOff, ymOf, type YM } from '../../game/cmContractScreen';
-import { negSignOnOptions, negWageOptions } from '../../game/cmContractScreen';
+import { negReleaseOptions, negSignOnOptions, negWageOptions } from '../../game/cmContractScreen';
 import { authentic } from '../../game/rules';
 import { cmNoInterest, cmOfferScreen, cmRoleDefault, cmRoleExpected, cmTalksDemand } from '../../game/cmTransferTalks';
 import { cmWhyText } from './common';
@@ -32,18 +32,21 @@ type Tab = 'basic' | 'bonuses' | 'clauses';
 const r50 = (v: number) => Math.max(0, Math.round(v / 50) * 50);
 
 /** En række: etiket · − · værdi ▾ (grøn liste) · + · = (tilbage til spillerens krav) */
-export function Row({ label, value, show, options, onSet, reset, on = true, onToggle, star, stepper, upOff, downOff, text, note }: {
+export function Row({ label, value, show, options, onSet, reset, on = true, onToggle, star, stepper, upOff, downOff, text, note, optOff }: {
   label: string; value: number; show: (v: number) => string; options: number[]; onSet: (v: number) => void; reset?: number;
   on?: boolean; onToggle?: () => void; star?: boolean;
   /** originalens trin (fx Cash::step_up/step_down 0x43f4e0/0x43f580) i stedet for listens næste mulighed, med skærmens grå knapper */
   stepper?: (d: 1 | -1) => number; upOff?: boolean; downOff?: boolean;
   /** værdicellens tekst i stedet for show(value) (Bonuses: den inaktive række viser "(£krav)") og den orange note til højre ("(£krav)") */
   text?: string; note?: string;
+  /** listepunkter, der vises, men ikke kan vælges (Clauses' beløb under mindsteværdien – 0x4e0180) */
+  optOff?: (v: number) => boolean;
 }) {
   // − / +: originalens trin, ellers den næste mulighed under eller over den nuværende værdi
   const step = (d: 1 | -1) => {
     if (stepper) { onSet(stepper(d)); return; }
-    const next = d > 0 ? options.find((o) => o > value) : [...options].reverse().find((o) => o < value);
+    const ok = options.filter((o) => !optOff?.(o));
+    const next = d > 0 ? ok.find((o) => o > value) : [...ok].reverse().find((o) => o < value);
     if (next !== undefined) onSet(next);
   };
   return (
@@ -51,7 +54,7 @@ export function Row({ label, value, show, options, onSet, reset, on = true, onTo
       <button className={`cx-neg-label ${onToggle ? 'toggle' : ''}`} onClick={onToggle} disabled={!onToggle}>{star && <span className="cx-neg-star">* </span>}{label}</button>
       <CxPm disabled={!on || downOff} onClick={() => step(-1)}>−</CxPm>
       <CxDrop className="cx-green cx-neg-val" caret fixed label={text ?? show(value)} btn={{ disabled: !on }}
-        items={options.map((o) => ({ key: String(o), label: show(o), checked: o === value, onClick: () => onSet(o) }))} />
+        items={options.map((o) => ({ key: String(o), label: show(o), checked: o === value, disabled: optOff?.(o), onClick: () => onSet(o) }))} />
       <CxPm disabled={!on || upOff} onClick={() => step(1)}>+</CxPm>
       <button className="cx-pm" disabled={!on || reset === undefined} onClick={() => reset !== undefined && onSet(reset)}>=</button>
       {note !== undefined && <span className="cx-neg-star cx-neg-note">{note}</span>}
@@ -231,6 +234,12 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
   // loftet trunc(0x5968d0(spilleren, −1) / 10) i £ – kun med originalens krav
   const bonusMax = useMemo(() => (roleStep || !reqBonus ? null : cmBonusMaxGbp(g, p, club.id)), [roleStep, reqBonus]); // eslint-disable-line react-hooks/exhaustive-deps
   const kGbp = cmGbp(g, club.id);
+  // Clauses' beløb (0x4deac0): fast tabel i £ (cmContractScreen.negReleaseOptions); beløb under mindsteværdien er grå. Startværdien ved
+  // aktivering er ikke afkodet (uændret).
+  const relBase = Math.max(100_000, p.value);
+  const relList = negReleaseOptions(kGbp);
+  const relOpts = relList.map((o) => o.v);
+  const relOff = new Set(relList.filter((o) => o.off).map((o) => o.v));
   useEffect(() => { if (bonusMax !== null) setCl((c) => cmBonusClamp(p, c, bonusMax, kGbp)); }, [bonusMax]); // eslint-disable-line react-hooks/exhaustive-deps
   const bill = Object.values(g.players).filter((x) => x.club === club.id).reduce((s, x) => s + (x.contract?.wage ?? 0), 0);
   // CM 01/02 (ægte tilstand, original DB): "Your board will allow wages up to …" = Finance::get_max_wage 0x5968d0 for spilleren (cmBudget.ts) –
@@ -257,8 +266,6 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
   const set = (k: keyof ContractClauses, v: number | undefined) => setCl((c) => ({ ...c, [k]: v || undefined }));
   const toggle = (k: keyof ContractClauses, def: number) => set(k, cl[k] ? undefined : def);
   const bonusOpts = (base: number) => [...new Set([0.25, 0.5, 1, 1.5, 2, 3].map((f) => Math.max(10, Math.round(base * f / 10) * 10)))];
-  const relBase = Math.max(100_000, p.value);
-  const relOpts = [...new Set([0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10].map((f) => Math.round(relBase * f / 100_000) * 100_000))];
   // 0x4deac0: med et åbent transferbud står Back | Cancel | Offer (Back = esc 0x1b lukker kun); Cancel (id 2, 0x4e039a) → 0x8ef1e0 "Cancel transfer bid for X ?" → Yes: 0x8bfcb0 trækker buddet tilbage
   const [cancelAsk, setCancelAsk] = useState(false);
   const canCancelBid = !!offer?.cmTalks && offer.status === 'negotiating' && g.offers.some((o) => o.id === offer.id);
@@ -361,7 +368,7 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
               <>
                 <p className="cx-ts-intro">{t('cl.neg.clauseIntro')}</p>
                 <button className={`cx-opt ${cl.release ? 'on' : ''}`} onClick={() => toggle('release', Math.round(relBase * 2.5 / 100_000) * 100_000)}>{t('cl.neg.release')}</button>
-                <Row label={t('cl.neg.releaseFee')} value={cl.release ?? 0} show={fee8} options={relOpts} on={!!cl.release} onSet={(v) => set('release', v)} />
+                <Row label={t('cl.neg.releaseFee')} value={cl.release ?? 0} show={fee8} options={relOpts} optOff={(v) => relOff.has(v)} on={!!cl.release} onSet={(v) => set('release', v)} />
                 <p className="cx-ts-intro">{t('cl.neg.nonRelease')}</p>
                 {!authentic() && (
                 <>

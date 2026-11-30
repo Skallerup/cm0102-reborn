@@ -874,6 +874,10 @@ export interface TransferOffer {
    *  tilstand 0xb → 0xd), og mennesket skal bekræfte (Confirm Transfer Offer 0x8f2ec0 "Sell X to Y for Z?"). state 1 = venter, 2 = Yes
    *  (0xe – skiftet i næste dagsbehandling); delayUntil = Delay (0x8c36b0) */
   cmSell?: { state: 1 | 2; delayUntil?: string };
+  /** CM 01/02: menneskets sælger har accepteret computerens bud (accept_transfer_bid 0x8c0080 → tilstand 5, schedule_offer 0x8c6220(bud, 0, 1)):
+   *  i næste dagsbehandling køberens kontrakttilbud (0x8c1e40) med spillerens beslutningsdag 0x4cd230 = min(rand(5) + 1, 0x8cc5b0) dage; på
+   *  dagen 0x4ce4e0 → 0x8c2180 → 0x8c2f50 (cmSellAgreed). `due` = beslutningsdagen (sat i første dagsbehandling) */
+  cmSellWait?: { due?: string };
 }
 
 /** En AI-klub der jagter en spiller (vender tilbage med højere bud) */
