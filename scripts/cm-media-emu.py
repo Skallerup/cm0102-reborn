@@ -41,6 +41,7 @@ def fs_insn(uc, addr):
     else: raise RuntimeError('fs: ' + i.op_str)
     uc.reg_write(UC_X86_REG_EIP, addr + i.size)
 NEW = {0x944e46, 0x944cf1}
+STUB = {0x7861e0: 2}
 NOP = {0x944cff, 0x90d130, 0x944c9f, 0x5e8290, 0x94627e}
 def scratch(a): return (STACK - 0x100000 <= a < STACK) or (HEAP <= a < HEAP + 0x1000000) or (SENT <= a < SENT + 0x1000)
 st = {}
@@ -61,6 +62,9 @@ def hook(uc, addr, size, ud):
     if addr in NEW:
         n = u32(uc.reg_read(UC_X86_REG_ESP) + 4); p = st['heap']; st['heap'] += (n + 15) & ~15; mu.mem_write(p, b'\0' * n); ret_to(uc, p); return
     if addr in NOP: ret_to(uc, 0)
+    if addr in STUB:
+        # grænsen til spillet (0x7861e0 levering → addNews): ikke kørt; modtageren (2. argument) noteres, stakken ryddes som i originalen (ret 8)
+        esp = uc.reg_read(UC_X86_REG_ESP); st['deliv'].append(u32(esp + 8)); ret_to(uc, 0); uc.reg_write(UC_X86_REG_ESP, esp + 4 + 4 * STUB[addr])
 def wr(uc, acc, addr, size, val, ud):
     st['undo'].append((addr, bytes(mu.mem_read(addr, size))))
     for i in range(size): st['w'].add(addr + i)
@@ -70,7 +74,7 @@ def bad(uc, acc, addr, size, val, ud): sys.stderr.write('BAD %x eip %x\n' % (add
 mu.hook_add(UC_HOOK_MEM_INVALID, bad)
 out = []
 for k in json.load(sys.stdin):
-    st.update(stopAt=k.get('stopAt') or -1, stop=0, rands=[], s=k['seed'] & 0x7fffffff, heap=HEAP + 0x1000, undo=[], w=set())
+    st.update(stopAt=k.get('stopAt') or -1, stop=0, rands=[], s=k['seed'] & 0x7fffffff, heap=HEAP + 0x1000, undo=[], w=set(), deliv=[])
     pre = [(a, bytes(mu.mem_read(a, 1))) for a, v in k.get('pre', [])]
     for a, v in k.get('pre', []): mu.mem_write(a, bytes([v]))
     esp = STACK - 0x4000
@@ -81,7 +85,7 @@ for k in json.load(sys.stdin):
     except Exception as e: sys.stderr.write('FEJL %x: %s\n' % (k['adr'], e))
     eax = struct.unpack('<i', struct.pack('<I', mu.reg_read(UC_X86_REG_EAX)))[0]
     writes = sorted([a, mu.mem_read(a, 1)[0]] for a in st['w'] if not scratch(a))
-    out.append({'stop': st['stop'], 'ret': None if st['stop'] else eax, 'rands': st['rands'], 'writes': writes})
+    out.append({'stop': st['stop'], 'ret': None if st['stop'] else eax, 'rands': st['rands'], 'writes': writes, 'deliv': st['deliv']})
     for a, old in reversed(st['undo']): mu.mem_write(a, old)
     for a, old in pre: mu.mem_write(a, old)
 print(json.dumps(out))

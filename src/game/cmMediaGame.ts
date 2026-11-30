@@ -17,7 +17,8 @@ import type { CmCtx } from './cmMem';
 import { buildWantMem, type WantMem } from './cmContractGame';
 import { humanClub_600a50 } from './cmWageGame';
 import { ensureImpls } from './cmGen/impls';
-import { implGet, registerImpl, unregisterImpl, type Impl } from './cmGen/x86';
+import { implGet, registerImpl, unregisterImpl, QSORT_CMP, type Impl } from './cmGen/x86';
+import type { CmMem } from './cmMem';
 import { f_72c1f0 } from './cmGen/f_72c1f0';
 import { f_757da0 } from './cmGen/f_757da0';
 import { f_757ee0 } from './cmGen/f_757ee0';
@@ -44,6 +45,30 @@ import { f_4ad1a0 } from './cmGen/f_4ad1a0';
 import { f_4a2ec0 } from './cmGen/f_4a2ec0';
 import { f_684790 } from './cmGen/f_684790';
 import { f_6847b0 } from './cmGen/f_6847b0';
+import { f_544710 } from './cmGen/f_544710';
+import { f_5470d0 } from './cmGen/f_5470d0';
+import { f_549cf0 } from './cmGen/f_549cf0';
+import { f_5b2ae0 } from './cmGen/f_5b2ae0';
+import { f_5fbd00 } from './cmGen/f_5fbd00';
+import { f_5fbe20 } from './cmGen/f_5fbe20';
+import { f_5fea50 } from './cmGen/f_5fea50';
+import { f_62c3d0 } from './cmGen/f_62c3d0';
+import { f_62c400 } from './cmGen/f_62c400';
+import { f_62c590 } from './cmGen/f_62c590';
+import { f_62c680 } from './cmGen/f_62c680';
+import { f_62e700 } from './cmGen/f_62e700';
+import { f_62ed70 } from './cmGen/f_62ed70';
+import { f_6e6340 } from './cmGen/f_6e6340';
+import { f_733a60 } from './cmGen/f_733a60';
+import { f_76d780 } from './cmGen/f_76d780';
+import { f_76e040 } from './cmGen/f_76e040';
+import { f_7c1950 } from './cmGen/f_7c1950';
+import { f_867700 } from './cmGen/f_867700';
+import { f_896660 } from './cmGen/f_896660';
+import { f_8972c0 } from './cmGen/f_8972c0';
+import { f_8c7260 } from './cmGen/f_8c7260';
+import { f_757ea0 } from './cmGen/f_757ea0';
+import { f_757a50 } from './cmGen/f_757a50';
 
 /** de oversatte funktioner i mediekæden (adresse → oversættelse) */
 export const MEDIA_GEN: Record<number, Impl> = {
@@ -51,6 +76,9 @@ export const MEDIA_GEN: Record<number, Impl> = {
   0x7dab90: f_7dab90, 0x54a3f0: f_54a3f0, 0x7e4750: f_7e4750, 0x4afa80: f_4afa80, 0x7e4de0: f_7e4de0, 0x546ab0: f_546ab0,
   0x7c1e30: f_7c1e30, 0x7c2150: f_7c2150, 0x7c3920: f_7c3920, 0x8d1da0: f_8d1da0, 0x72b940: f_72b940, 0x4b02e0: f_4b02e0,
   0x4a4850: f_4a4850, 0x4ad1a0: f_4ad1a0, 0x4a2ec0: f_4a2ec0, 0x684790: f_684790, 0x6847b0: f_6847b0, 0x5480f0: f_5480f0, 0x77bbe0: f_77bbe0, 0x785790: f_785790,
+  // trin 2: 0x5470d0 (+0x6e6340 bedømmelsen med konditionen 0x62c590/0x62ed70/0x62c400/0x62c680/0x62e700 og 0x7c1950/0x8c7260/0x62c3d0, 0x896660
+  // (+0x5fbd00/0x5fbe20/0x5fea50), 0x8972c0, 0x5b2ae0), 0x867700 (+0x549cf0), personlighedsgrenen 0x733a60, moralen 0x544710, 0x76d780/0x76e040
+  0x544710: f_544710, 0x5470d0: f_5470d0, 0x549cf0: f_549cf0, 0x5b2ae0: f_5b2ae0, 0x5fbd00: f_5fbd00, 0x5fbe20: f_5fbe20, 0x5fea50: f_5fea50, 0x62c3d0: f_62c3d0, 0x62c400: f_62c400, 0x62c590: f_62c590, 0x62c680: f_62c680, 0x62e700: f_62e700, 0x62ed70: f_62ed70, 0x6e6340: f_6e6340, 0x733a60: f_733a60, 0x76d780: f_76d780, 0x76e040: f_76e040, 0x7c1950: f_7c1950, 0x867700: f_867700, 0x896660: f_896660, 0x8972c0: f_8972c0, 0x8c7260: f_8c7260, 0x757ea0: f_757ea0, 0x757a50: f_757a50,
 };
 
 /** et kald til en funktion, der endnu ikke er porteret (adr) – kæden stopper dér */
@@ -67,7 +95,18 @@ export function withMediaImpls<T>(f: () => T): T {
   ensureImpls();
   const mine = Object.keys(MEDIA_GEN).map(Number).filter((a) => !implGet(a));
   for (const a of mine) registerImpl(a, MEDIA_GEN[a]);
-  try { return f(); } finally { for (const a of mine) unregisterImpl(a); }
+  const cmp = !QSORT_CMP[0x757ee0];
+  if (cmp) QSORT_CMP[0x757ee0] = logCmp_757ee0;
+  try { return f(); } finally { for (const a of mine) unregisterImpl(a); if (cmp) delete QSORT_CMP[0x757ee0]; }
+}
+
+/** 0x757ee0 – loggens sammenligning (qsort i 0x757a50, bsearch i 0x757da0): +8 staff, +0xc klub, +0x13 nyhedstype (32-bit forskel), så
+ *  undertypen +0x11 (word, med fortegn); null-poster: a = 0 → −1, b = 0 → 1 */
+function logCmp_757ee0(m: CmMem, a: number, b: number): number {
+  if (!a) return -1;
+  if (!b) return 1;
+  for (const o of [8, 0xc, 0x13]) { const x = m.u32(a + o), y = m.u32(b + o); if (x !== y) return (x - y) | 0; }
+  return (m.s16(a + 0x11) - m.s16(b + 0x11)) | 0;
 }
 
 /** CmCtx for mediekæden: menneskets klub 0x600a50 (cmWageGame.ts), fejlboksene = 0, `extra` (spillets adapter) og ellers MediaStop */
@@ -105,8 +144,15 @@ export interface MediaMem { W: WantMem; c: CmCtx; media: number }
 /** hukommelsen til historiekaldet på spillets data: originalens poster fra buildWantMem (personer, klubber, kontrakter, lande, divisioner) og
  *  et tomt medie ([0xb6b7c8] → objektet, loggen tom). rand = den givne funktion (kaldet trækker rand(n) i originalens rækkefølge). */
 export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number): MediaMem {
-  const W = buildWantMem(g, clubs);
+  const ids = [...clubs];
+  const W = buildWantMem(g, ids);
   const m = W.c.m;
+  // managernes skjulte egenskaber +0x56..+0x5d (Staff.cmHid – buildWantMem skriver dem kun for spillerne): 0x72b940 trækker rand(rivalens
+  // manager +0x5c) og rand(+0x57) – uden dem rand(0) og en anden rand-følge end originalens (cm-media-game.ts, 30/11)
+  for (const cid of ids) {
+    const mg = g.staff[g.clubs[cid]?.manager ?? -1], a = W.W.clubOf(cid), ms = a ? m.u32(a + 0xcf) : 0;
+    if (mg && ms) (mg.cmHid ?? []).slice(0, 8).forEach((v, k) => m.w8(ms + 0x56 + k, v));
+  }
   m.w32(0xb6b7c8, MEDIA_OBJ);
   m.w32(MEDIA_OBJ, MEDIA_LOG); m.w32(MEDIA_OBJ + 8, 0);
   const c = mediaCtx({ m, rand });

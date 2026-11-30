@@ -30,25 +30,30 @@ const R: CmMem = {
   wf64: (a, v) => { dv.setFloat64(0, v, true); R.w32(a, dv.getUint32(0, true)); R.w32(a + 4, dv.getUint32(4, true)); },
 };
 // stakken, bunken og 0x54cdb0's mellemregning 0xae2470 (Date-cachen; håndporten cmContract.ts skriver den kun i den gren, den læser den)
-const isScratch = (a: number) => a < 0x400000 || (a >= 0x5ffff000 && a < 0x61000000) || (a >= 0xae2470 && a < 0xae2478);
+const isScratchA = (a: number) => a < 0x400000 || (a >= 0x5fff0000 && a < 0x61000000) || (a >= 0xae2470 && a < 0xae2478);
+// (trin 2) qsort 0x945333 skriver alle poster tilbage (også uændrede) og bruger 0x5fff0000.. som mellemlager – kun ændrede bytes sammenlignes
+const isScratch = (a: number, v?: number) => isScratchA(a) || (v !== undefined && v === m.u8(a));
 
 /** pre: bytes skrevet i billedet før kaldet (og rullet tilbage efter) – menneskets ferie slås fra, så 0x600a50 svarer 1 */
 type Case = { adr: number; ecx: number; args: number[]; seed: number; pre?: [number, number][] };
-type Out = { stop: number; ret: number | null; rands: number[]; writes: [number, number][] };
+type Out = { stop: number; ret: number | null; rands: number[]; writes: [number, number][]; deliv: number[] };
 function runTs(k: Case): Out {
   read.clear(); wrote.clear();
   const old = (k.pre ?? []).map(([a, v]) => { const o = m.u8(a); m.w8(a, v); return [a, o] as const; });
   const rands: number[] = [];
   const rnd = lcgRand(k.seed);
-  const c = mediaCtx({ m: R, rand: (n) => { rands.push(n); return rnd(n); } });
+  const deliv: number[] = [];
+  // 0x7861e0 (nyhedens levering til modtageren – i spillet addNews) køres ikke på nogen af siderne: modtagerne sammenlignes
+  const c = mediaCtx({ m: R, rand: (n) => { rands.push(n); return rnd(n); } }, (adr, a) => (adr === 0x7861e0 ? (deliv.push(a[1] >>> 0), 0) : undefined));
   let stop = 0, ret: number | null = null;
   if (k.adr === 0x72c1f0) { const r = storyCall_72c1f0(c, k.ecx, k.args[0], k.args[1], k.args[2]); stop = r.stop ?? 0; ret = r.ret ?? null; } else {
     withMediaImpls(() => { try { ret = MEDIA_GEN[k.adr](c, k.ecx, k.args) | 0; } catch (e) { if (e instanceof MediaStop) stop = e.adr; else throw e; } });
   }
   for (const [a, o] of old.reverse()) m.w8(a, o);
   for (const a of read) keep.add(a);
-  const writes = [...wrote].filter(([a]) => !isScratch(a)).sort((x, y) => x[0] - y[0]);
-  return { stop, ret: stop ? null : ret, rands, writes };
+  for (const a of wrote.keys()) keep.add(a); // (trin 2) de skrevne bytes' gamle værdier – kun ændrede bytes sammenlignes
+  const writes = [...wrote].filter(([a, v]) => !isScratch(a, v)).sort((x, y) => x[0] - y[0]);
+  return { stop, ret: stop ? null : ret, rands, writes, deliv };
 }
 
 const cases: Case[] = [];
@@ -74,18 +79,20 @@ console.log(`mediet ${media.toString(16)}: log ${m.s32(media + 8)} poster; ${cas
 const ts = cases.map(runTs);
 const emu = JSON.parse(execFileSync('python3', [`${import.meta.dirname}/cm-media-emu.py`, snap], {
   input: JSON.stringify(cases.map((k, i) => ({ ...k, stopAt: ts[i].stop }))), maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'inherit'] }).toString()) as Out[];
-for (const o of emu) o.writes = o.writes.filter(([a]) => !isScratch(a));
+for (const o of emu) o.writes = o.writes.filter(([a, v]) => !isScratch(a, v));
 let eq = 0;
 const stops = new Map<string, number>(), bad: string[] = [];
 cases.forEach((k, i) => {
   const a = ts[i], b = emu[i];
   const key = `${k.adr.toString(16)}→${a.stop ? a.stop.toString(16) : 'ret'}`;
   stops.set(key, (stops.get(key) ?? 0) + 1);
-  const same = a.stop === b.stop && a.ret === b.ret && JSON.stringify(a.rands) === JSON.stringify(b.rands) && JSON.stringify(a.writes) === JSON.stringify(b.writes);
+  const same = a.stop === b.stop && a.ret === b.ret && JSON.stringify(a.rands) === JSON.stringify(b.rands) && JSON.stringify(a.writes) === JSON.stringify(b.writes) && JSON.stringify(a.deliv) === JSON.stringify(b.deliv);
   if (same) eq++;
   else if (bad.length < 12) {
     let d = 0; while (d < a.rands.length && a.rands[d] === b.rands[d]) d++;
-    const w = (o: Out) => JSON.stringify(o.writes.slice(0, 3).map(([x, v]) => [x.toString(16), v]));
+    const ks = (o: Out) => new Set(o.writes.map(([x, v]) => `${x.toString(16)}=${v}`));
+    const ka = ks(a), kb = ks(b);
+    const w = (o: Out) => { const mine = o === a ? ka : kb, oth = o === a ? kb : ka; return JSON.stringify([...mine].filter((x) => !oth.has(x)).slice(0, 12)); };
     bad.push(`${k.adr.toString(16)}(${k.args.map((x) => x.toString(16))}) s${k.seed}: stop ${a.stop.toString(16)}/${b.stop.toString(16)} ret ${a.ret}/${b.ret} rand #${d}: [${a.rands.slice(d, d + 6)}] / [${b.rands.slice(d, d + 6)}] (${a.rands.length}/${b.rands.length}) skriv ${a.writes.length}${w(a)} / ${b.writes.length}${w(b)}`);
   }
 });
