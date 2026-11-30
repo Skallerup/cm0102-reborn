@@ -303,10 +303,10 @@ export function cmFinanceNewGame(g: GameState, world: CMWorld, seed: number): vo
 }
 /** ugens lønsum ved start: create_game's refresh_all_wage_bills 0x59cf50 (0x829852 – efter kontrakterne 0x4c7560, før forkørslen; newgame.ts)
  *  (alle klubber på én gang: udlejede spillere og staben slås op pr. klub – samme rækkefølge som i updateWageBill) */
-export function cmFinanceWageBills(g: GameState): void {
+export function cmFinanceWageBills(g: GameState, std?: Map<number, number>): void {
   if (!g.cmFin) return;
   const idx = wageIdx(g);
-  for (const c of Object.values(g.clubs)) { const r = g.cmFin[c.id]; if (r) updateWageBill(g, c, r, idx); }
+  for (const c of Object.values(g.clubs)) { const r = g.cmFin[c.id]; if (r) updateWageBill(g, c, r, idx, std); }
 }
 /** udlejede spillere (efter moderklub) og staben (efter klub) i Object.values-rækkefølgen – ét gennemløb i stedet for ét pr. klub */
 export function wageIdx(g: GameState): WageIdx {
@@ -348,7 +348,11 @@ const supporters = (g: GameState, c: Club) => g.cmSup?.[c.id] ?? 5000;
 
 /** ugens lønsum (£): spillernes og stabens kontrakter, udfyldningen under 15 spillere og omdømmeleddet */
 export type WageIdx = { loanOut: Map<number, Player[]>; staff: Map<number, Staff[]> };
-export function updateWageBill(g: GameState, c: Club, r: CmFinRec, idx?: WageIdx): void {
+/** `std` (kun spilstartens 0x59cf50): spiller-id → 0x864550(staff, klub, 0, −1, 0xb, 0) (£) for kontrakterne med løn −1 (0x5983c6: +0xc = −1 →
+ *  standardlønnen). Ved spilstarten har databasens spillere uden gyldig løn (alle i Danmark) −1, til 0x83a1b0 fylder dem ud efter trupplanen –
+ *  uden at regne lønsummen igen, så +0xc/+0x10/+0x14 er startens tal til klubbens første 0x598370 (søndagens løn 0x59bf7f). Oraklet 3.9.60 med
+ *  Danmark aktiv (daysnap s1-3.9.60-e30-de) 14/7-01: FCK +0x10 3.863 (= standardlønnen) og +0x14 5.201; 13/8 (efter søndagene) 3.138. */
+export function updateWageBill(g: GameState, c: Club, r: CmFinRec, idx?: WageIdx, std?: Map<number, number>): void {
   delete r.cap14;   // (+0x14 = 0x5968d0(0, −1) igen)
   let wb = 0, top = 0, n = 0;
   const k0 = gbp(g, c);
@@ -363,7 +367,8 @@ export function updateWageBill(g: GameState, c: Club, r: CmFinRec, idx?: WageIdx
     if (!p.contract || (!all && !inMemory(g, c, p))) continue;
     n++;
     // 0x5983fa: lejekontrakten trækkes fra (spillets model: lejeklubben betaler andelen `share`)
-    const w = Math.round(p.contract.wage * (p.loan ? p.loan.share ?? 1 : 1) * k0);
+    const sw = std?.get(p.id);
+    const w = Math.round((sw !== undefined ? sw : p.contract.wage * k0) * (p.loan ? p.loan.share ?? 1 : 1));
     if (w > top) top = w;
     wb += w;
   }

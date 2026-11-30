@@ -33,7 +33,6 @@ import { HUMAN_NP } from './cmHumanNp';
 import { gs, hasGame, squad } from './state';
 import { contractLanguageNibble } from './cmLanguage';
 import { isHumanClub } from './humans';
-import { updateWageBill, wageIdx } from './cmFinance';
 import { AGE_PCT_9A7F30, FEE_STEPS_9A7F48, KEY_CLUB_GLOBALS, KEY_COMP_GLOBALS, KEY_NATION_GLOBALS, NATION_7F } from './cmKeyIds';
 
 /** € → £: 0,86 for den originale database, 2026/27's faktor pr. liga (cmMoney.ts) */
@@ -512,8 +511,9 @@ export function cmWageFillNewGame(g: GameState, unset: Set<number>): { n: number
     p.contract!.wage = w / cmGbp(g, payClub(p));
     n++;
   }
-  const idx = wageIdx(g);   // udlejede/staben slået op én gang (samme rækkefølge som updateWageBill's eget gennemløb)
-  for (const cid of clubs) { const c = g.clubs[cid], r = g.cmFin?.[cid]; if (c && r) updateWageBill(g, c, r, idx); }
+  // (30/11) ingen 0x598370 her: 0x83a1b0 skriver kun kontraktens +0xc (kaldene 0x83a1b0 → 0x862720/0x4cf5f0/0x4d0c60 … når hverken 0x598370
+  // eller 0x4cf720/0x4d01e0/0x4d07e0/0x4d0b50) – lønsummen/+0x10/+0x14 står fra 0x59cf50 (standardlønnen for −1) til klubbens første søndag.
+  // Før regnede vi dem igen her: FCK +0x10 £1.800/+0x14 £3.138 mod oraklets 3.863/5.201 (3.9.60, Danmark aktiv, 14/7-01)
   return { n };
 }
 
@@ -547,8 +547,7 @@ export function cmStaffWageNewGame(g: GameState): { n: number } {
     s.wage = w === null ? 0 : w / cmGbp(g, s.club);
     if (w !== null) n++;
   }
-  const idx = wageIdx(g);
-  for (const cid of clubs) { const c = g.clubs[cid], r = g.cmFin?.[cid]; if (c && r) updateWageBill(g, c, r, idx); }
+  // (30/11) ingen 0x598370 (som cmWageFillNewGame ovenfor)
   return { n };
 }
 

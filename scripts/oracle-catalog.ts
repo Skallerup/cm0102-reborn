@@ -9,7 +9,7 @@
 // run_season-lignende). Dato-interval: stderr's "date D/ÅÅÅÅ" (dag i året fra 0) første/sidste efter spilstart.
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const ENGINE = process.env.CM_ENGINE ?? join(homedir(), 'cm0102-engine');
 const ORACLE = join(ENGINE, 'oracle');
@@ -151,7 +151,11 @@ for (const [name, g] of [...groups].sort((a, b) => a[0].localeCompare(b[0], 'en'
       // manuskriptet: de skrevne tekster + antal trin (varianter adskiller sig i land/klub/klik)
       const sc = [...t.matchAll(/recomp: script (?:\d+ )?(click|type|key|wait) ?([^\n]*)/g)].map((m) => `${m[1]} ${m[2].trim()}`);
       const typed = [...t.matchAll(/script \d+ type ([^\n]*)/g)].map((m) => m[1].trim());
-      r.script = `${sc.filter((s) => s.startsWith('click')).length} klik${typed.length ? `, skrevet «${typed.join(' ')}»` : ''}${/Go on Holiday|0x6b2d80/.test(t) ? ', ferie' : ''}`;
+      // aktive lande ud over England (run_season.py --leagues: klik på Select League(s) x=390, y = 188 + 22·række)
+      const ROWS = ['Argentina', 'Australia', 'Belgium', 'Brazil', 'Croatia', 'Denmark', 'England', 'Finland', 'France', 'Germany', 'Greece', 'Holland', 'Italy', 'Japan', 'Northern Ireland', 'Norway'];
+      const li = t.indexOf('script reached leagues'), lj = t.indexOf('script wait', li + 1);
+      const lands = li < 0 ? [] : [...t.slice(li, lj < 0 ? undefined : lj).matchAll(/click 390 (\d+)/g)].map((m) => ROWS[(+m[1] - 188) / 22]).filter(Boolean);
+      r.script = `${sc.filter((s) => s.startsWith('click')).length} klik${typed.length ? `, skrevet «${typed.join(' ')}»` : ''}${/Go on Holiday|0x6b2d80/.test(t) ? ', ferie' : ''}${lands.length ? `, England+${lands.join('+')}` : ''}`;
     }
     if (!r.exit) {
       const lp = join(RUNS, name + '.log');
@@ -203,6 +207,17 @@ const kinds = new Map<string, number>();
 for (const r of fr) for (const m of r.measures) kinds.set(m, (kinds.get(m) ?? 0) + 1);
 L.push('## Målinger → kørsler', '');
 for (const [k, n] of [...kinds].sort((a, b) => b[1] - a[1])) L.push(`- **${k}** (${n}): ${fr.filter((r) => r.measures.includes(k)).slice(0, 14).map((r) => r.name).join(', ')}${n > 14 ? ' …' : ''}`);
+// dagsbillederne (scripts/oracle-day-snaps.py): hukommelsesbilleder pr. dag/uge/måned – index.json
+const DS = join(dirname(RUNS), 'daysnap');
+if (existsSync(DS)) {
+  const ds = readdirSync(DS).filter((d) => existsSync(join(DS, d, 'index.json'))).sort();
+  if (ds.length) L.push('', '- **dagsbilleder** (`daysnap/<mappe>`, scripts/oracle-day-snaps.py → scripts/oracle-days.ts; kørslerne slettes efter pakningen):');
+  for (const d of ds) {
+    const j = JSON.parse(readFileSync(join(DS, d, 'index.json'), 'utf8')) as { seed: number; database: string; every: number; leagues?: string[]; snaps: { iso: string }[] };
+    const sn = j.snaps ?? [];
+    L.push(`  - \`${d}\`: frø ${j.seed}, ${j.database}, lande ${(j.leagues ?? ['England']).join('+')}, hver ${j.every}. dag, ${sn.length} billeder ${sn[0]?.iso ?? ''} → ${sn[sn.length - 1]?.iso ?? ''}${existsSync(join(DS, d, 'files')) ? ', + sidste kørsels filer (kampprogram, match_stats, samesave.sav)' : ''}`);
+  }
+}
 if (finDays.length) L.push('', `- **klubøkonomi pr. dag** (\`out/fin/d<dag>.json\`, frø 1, 3.9.60): dag ${finDays.join(', ')}`);
 L.push('', '## Kørsler', '', '| kørsel | frø | database | dato-interval | sidst set | kode/tid | script | målinger | størrelse | nævnt i |', '|---|---|---|---|---|---|---|---|---|---|');
 for (const r of fr) {

@@ -59,7 +59,7 @@ import { cmContractEnd } from './cmContractEnd';
 import { cmPermitNewGame } from './cmPermit';
 import { cmSquadPlanStart, SQUADPLAN_PROGRESS } from './cmSquadPlanGame';
 import { PRERUN_PROGRESS } from './cmPrerun';
-import { cmStaffWageNewGame, cmStaffWagePrepare, cmWageFillNewGame, resetScan } from './cmWageGame';
+import { cmStaffWageNewGame, cmStaffWagePrepare, cmStandardWages, cmWageFillNewGame, resetScan } from './cmWageGame';
 import { cmShortlistStart, cmShortlistStartPart, SL_START_PROGRESS, type SlResume } from './cmShortlistGame';
 import { cmValuesApply } from './cmValueGame';
 import { cmRefreshTransferBudgets } from './cmBudget';
@@ -833,8 +833,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   cmStaffWagePrepare(g, staffDbWage);
   staffDbWage.clear();
   const unsetWages = cm ? cmContractsNewGame(g, dbWageGbp, seed).unset : new Set<number>();
-  // ugens lønsum ved start (0x59cf50 efter kontrakterne)
-  cmFinanceWageBills(g);
+  // ugens lønsum ved start (0x59cf50 efter kontrakterne): kontrakterne med løn −1 tæller med standardlønnen 0x864550 (0x598370)
+  cmFinanceWageBills(g, unsetWages.size ? cmStandardWages(g, [...unsetWages].map((id) => g.players[id]).filter((p) => !!p?.contract), unsetWages) : undefined);
   // PLAYER_REGEN's første pensioneringsliste 0x7a58f0 ved indlæsningen – før forkørslen (cmRetire.ts)
   cmRetireInit(g);
   return { o, season, cmRawLogic, unsetWages: [...unsetWages] };
