@@ -1415,7 +1415,9 @@ async function run(look) {
     if (await page.locator('.cx-menu-pop button', { hasText: /All screens/ }).count()) throw new Error('"All screens …" findes ikke i CM 01/02');
   });
   if (look === 'klassisk') await step('slutrundens kampdag (VM)', async () => {
-    await gs(() => { const g = window.__cm.gs(); g.intl ??= { results: [], history: [] }; g.intl.results.unshift({ date: g.date, home: g.clubs[g.userClub].nation, away: (g.clubs[g.userClub].nation + 1) % g.nations.length, hg: 1, ag: 0, kind: 'wc', stage: 'F' }); });
+    // dagens ægte slutrundekampe (fx Copa América 18/7-01 i en fuld kørsel) lægges til side, så trinnet kun ser sin egen landskamp og "ingen kampe"-dagen til sidst er tom; de lægges tilbage til sidst
+    await gs(() => { const g = window.__cm.gs(); g.intl ??= { results: [], history: [] }; window.__e2eIntlSaved = g.intl.results.filter((r) => r.date === g.date); g.intl.results = g.intl.results.filter((r) => r.date !== g.date); });
+    await gs(() => { const g = window.__cm.gs(); g.intl.results.unshift({ date: g.date, home: g.clubs[g.userClub].nation, away: (g.clubs[g.userClub].nation + 1) % g.nations.length, hg: 1, ag: 0, kind: 'wc', stage: 'F' }); });
     await go({ name: 'intlday' });
     await page.waitForSelector('.cx-md-panel .cx-md-res', { timeout: 20000 });
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-vm-kampdag.png` });
@@ -1433,6 +1435,7 @@ async function run(look) {
     // en dag uden slutrundekampe viser ikke en tom skærm uden turneringsnavn – tilbage til indbakken
     await go({ name: 'intlday' });
     await page.waitForSelector('.cx-inbox', { timeout: 20000 });
+    await gs(() => { const g = window.__cm.gs(); g.intl.results.push(...(window.__e2eIntlSaved ?? [])); window.__e2eIntlSaved = []; });
   });
   if (look === 'klassisk') await step('jobtilbud (Respond i nyhederne)', async () => {
     const cid = await gs(() => {
