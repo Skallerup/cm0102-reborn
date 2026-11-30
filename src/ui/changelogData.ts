@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Computerklubbernes stabsplan og lønberegning bruger nu klubbens faste trænerpladser som i originalen; en spillende træner fylder sin plads, så klubben ikke ansætter en ekstra.", en: "AI clubs' staff planning and wage calculations now use the club's fixed coach slots as in the original; a player-coach fills his slot, so the club no longer hires an extra coach." },
       { da: "⚠ Kræver et nyt spil: Udenlandske klubbers trænere står nu på deres pladser fra databasen, med tomme pladser for stab, der ikke er indlæst, som i originalen.", en: "⚠ Requires a new game: Foreign clubs' coaches now keep their database slot positions, with empty slots for staff not loaded, as in the original." },
       { da: "Computerens holdudtagelse bruger nu originalens standardkarakter (7,3) for spillere med få kampe i sæsonen.", en: "The computer's team selection now uses the original default rating (7.3) for players with few games this season." },
       { da: "⚠ Kræver et nyt spil: Klubbernes trænerpladser fungerer nu som i originalen: spillende trænere og spillende assistenter tæller med i træning og spillerudvikling, og en ny træner overtager første ledige plads.", en: "⚠ Requires a new game: Club coaching slots now work as in the original: playing coaches and playing assistants count towards training and player development, and a new coach takes the first free slot." },
