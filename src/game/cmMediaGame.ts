@@ -86,6 +86,7 @@ import { f_755340 } from './cmGen/f_755340';
 import { f_541f90 } from './cmGen/f_541f90';
 import { f_547940 } from './cmGen/f_547940';
 import { f_867560 } from './cmGen/f_867560';
+import { punditList, writePunditMem } from './cmPundits';
 
 /** de oversatte funktioner i mediekæden (adresse → oversættelse) */
 export const MEDIA_GEN: Record<number, Impl> = {
@@ -174,6 +175,7 @@ export function clubTable(g: GameState): number[] {
 /** mediets objekt i den byggede hukommelse (uden for alle poster – samme område som cmContractGame.ts's faste tabeller) */
 export const MEDIA_OBJ = 0x7f100000;
 const MEDIA_LOG = 0x7f101000;
+const PUNDIT_OBJ = 0x7f400000;
 
 export interface MediaMem { W: WantMem; c: CmCtx; media: number }
 
@@ -240,6 +242,13 @@ export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: n
     if (a) writeSlots(g, m, cid, (pid) => (pid > -1 ? memId.get(pid) ?? -1 : -1), m.s32(a));
   }
   writeInjuryMem(g, W, m);
+  // (trin 5b) medielisten [0xb74430] (Data/pundit.cfg, 0x7da190) – 0x7dab90 trækker rand(antal) blandt klubbens/landets medier; lokale medier
+  // sammenlignes med klubbens by: stadion +0x69 → by +0x38 → +0 by-id (cmContractGame.ts skriver kun byens +0x33)
+  for (const cid of ids) {
+    const a = W.W.clubOf(cid), sa = a ? m.u32(a + 0x69) : 0, ca = sa ? m.u32(sa + 0x38) : 0, cr = g.cmCrowd?.[cid];
+    if (ca && cr) m.w32(ca, cr[4]);
+  }
+  writePunditMem(m, punditList(g, order, m.s32(0x9cf2e4)), PUNDIT_OBJ);
   m.w32(0xb6b7c8, MEDIA_OBJ);
   m.w32(MEDIA_OBJ, MEDIA_LOG); m.w32(MEDIA_OBJ + 8, 0);
   const c = mediaCtx({ m, rand });
