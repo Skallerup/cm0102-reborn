@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): cmContractGame: viljen 0x844780 for alle først, én fælles hukommelse i stedet for buildWantMem pr. person; Interested-prøven sidst i TransfersClassic; FCK 1.7.01 857–2021 → 212 ms, samme 1.356 personer; test staffSearchInterested
 - 2026-11-30 – Skudt live (v0.42.0): Shell.tsx findLegend + CommunityHub legendHere; hub.legends.notHere (10 sprog); ejerens Moukoko-spørgsmål (Sverige ikke valgt → 0x524d70 tager ham ikke med)
 - 2026-11-30 – Skudt live (v0.42.0): Match.tsx pull(): ILLEGAL_GOAL_ONE/TWO som mållinje med blink og midlertidig +1 (fake), GOAL_DISALLOWED først ved næste pull trækker tilbage; motor/statistik urørt; ejerens ønske 30/11
 - 2026-11-30 – Skudt live (v0.42.0): newGamePhaseGroups(parts) i newgame.ts bruges af browser, script og test; newgame-bytes-check overdrager som browseren – 41 værdier/4 kontrakter var scriptets opdeling (scanOf-mellemlager før rest), ikke spillet; test newGameHandoff

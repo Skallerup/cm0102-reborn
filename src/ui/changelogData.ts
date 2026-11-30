@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Staff Search: filtret \"Interested\" viser nu listen med det samme (før kunne det tage flere sekunder).", en: "Staff Search: the \"Interested\" filter now shows the list straight away (before it could take several seconds)." },
       { da: "Kultspillerlisten: \"Se i spillet\" er nu deaktiveret med en forklaring, når spilleren ikke er med i dit spil (fx hvis hans land ikke var valgt ved spilstart).", en: "Legends list: \"View in game\" is now disabled with an explanation when the player is not in your game (e.g. his country was not selected at game start)." },
       { da: "Kampvisning: et mål, der annulleres for offside, vises nu først som et gældende mål (GOAL!, stillingen går op), og først når linjemandens kendelse kommer, trækkes det tilbage – som i originalen.", en: "Match view: a goal that is ruled out for offside now first shows as a valid goal (GOAL!, the score goes up) and is only taken back when the linesman's flag decision arrives – as in the original." },
       { da: "Kontrol: spilstarten i browseren giver præcis samme spil som vores målinger.", en: "Check: starting a new game in the browser gives exactly the same game as our measurements." },
