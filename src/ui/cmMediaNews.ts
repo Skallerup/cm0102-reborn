@@ -1,0 +1,79 @@
+// CM 01/02's pressehistorie (NewsItem 0xbd0) – del A af visningsteksten 0x72d270 (kaldt fra 0x781c29, når nyheden åbnes): historien pr.
+// type (plads 9) og variant (plads 5), lavet af nyhedens pladser og spillets data ved VISNINGEN. Nøglerne er strengenes adresser i exe'en
+// (en.ts "cmmn.<adr>"); tabellen nedenfor er kørt af i unicorn (hele exe'en, scripts/cm-media-emu.py på dagsbilledet k-2001-10-13) for hver
+// type × variant 0..19 × lokal/udenlandsk – tests/cmMediaNews.test.ts.
+//   lokal (0x72d746): seerens (menneskets) klubs land – eller hans nationalitet uden klub (staff +0x1a) – = historiens klubs land (+0x53).
+//   medietypens navn (0x72d7a7–0x72da8c, buffer +0x4a8): lokal med medie-id (plads 0x1f) → medielistens navn (0x7dad20, [0xb74430]);
+//   ellers plads 6 − 1 (switch 0x732b60): 1 national newspaper, 2 local newspaper, 3 radio station, 4 local radio station, 5 magazine,
+//   6 sports paper, ellers website – lokalt det rene ord, ellers "<nationalitet> …" (0x6181d0 af klubbens land).
+// Pladserne: 1–3 spillerens navn (fornavn/efternavn/kaldenavn → navnet og efternavnet), 4 klubben, 5 varianten, 6 medietypen, 9 typen,
+// 0x18–0x1a klubbens managers navn, 0x1b rivalklubben (type 9), rivalens manager.
+// Ikke porteret: del B (menneskets svar 0x730a12–) og del C (computermanagerens svar 0x731562–); typerne uden for udløseren 0x5d0829–0x5d0b38.
+import type { GameState, NewsItem } from '../game/types';
+import { cmNatAdj } from '../game/rules2001';
+import { possessive } from '../i18n/boardPack';
+import { getLang, t } from '../i18n';
+
+/** type → variant → [lokal, udenlandsk]; variant uden for listen (også negativ – ja-sammenligningen er uden fortegn) = den sidste (standardgrenen) */
+export const CM_MEDIA_STORY: Record<number, [string, string][]> = {
+  0x0: [['a1dbe0', 'a1db04'], ['a1da44', 'a1da44'], ['a1d98c', 'a1d98c'], ['a1d8c8', 'a1d8c8'], ['a1d838', 'a1d78c'], ['a1d690', 'a1d578'],
+    ['a1d470', 'a1d34c'], ['a1d20c', 'a1d0a8'], ['a1cfd4', 'a1cfd4']],
+  0x2: [['a1f0f8', 'a1f0f8']],
+  0x4: [['a1e3a4', 'a1e3a4'], ['a1e504', 'a1e448'], ['a1e678', 'a1e5a4']],
+  0x7: [['a1f1b0', 'a1f1b0'], ['a1f334', 'a1f268']],
+  0x9: [['a213f4', 'a212ac'], ['a211e0', 'a211e0'], ['a21124', 'a21048'], ['a20f8c', 'a20f8c'], ['a20ec4', 'a20ddc'], ['a20d20', 'a20c48']],
+  0xc: [['a21bdc', 'a21bdc']],
+  0xd: [['a232c0', 'a232c0'], ['a233b0', 'a233b0'], ['a23474', 'a23474'], ['a23558', 'a23558']],
+  0xe: [['a23b98', 'a23ad0'], ['a23a20', 'a2395c'], ['a2389c', 'a237bc'], ['a236ec', 'a236ec'], ['a23628', 'a23628']],
+  0x1e: [['a1f4f0', 'a1f3e8'], ['a1f6d8', 'a1f5d8']],
+  0x20: [['a1edf4', 'a1edf4'], ['a1efb4', 'a1eef0'], ['a1f058', 'a1f058']],
+  0x21: [['a203d0', 'a203d0'], ['a20494', 'a20494'], ['a205dc', 'a205dc'], ['a2086c', 'a206e4']],
+  0x22: [['a209d0', 'a209d0'], ['a20b08', 'a20b08']],
+};
+
+/** medietypen (plads 6) → [lokalt ord, "<nationalitet> …"] (0x732b60, standard = website) */
+const MEDIA: Record<number, [string, string]> = {
+  1: ['a242cc', 'a24294'], 2: ['a24284', 'a24250'], 3: ['a24238', 'a24208'], 4: ['a241f4', 'a241bc'], 5: ['a241b0', 'a24184'], 6: ['a24174', 'a24144'],
+};
+
+/** {an}/{An}: den ubestemte artikel efter forbogstavet */
+const art = (x: string, cap: boolean) => t(`cmmn.${cap ? 'An' : 'an'}.${/^[aeiou]/i.test(x) ? 'an' : 'a'}`, { x });
+
+/** seerens land = historiens klubs land (0x72d746) */
+export function cmMediaLocal(g: GameState, club: number): boolean {
+  const c = g.clubs[club];
+  if (!c) return false;
+  const mine = g.userClub ? g.clubs[g.userClub]?.nation : g.manager?.nation;
+  return mine !== undefined && mine === c.nation;
+}
+
+/** medietypens navn (buffer +0x4a8) */
+export function cmMediaTypeName(g: GameState, kind: number, club: number, local: boolean, listName?: string): string {
+  if (local && listName) return listName;
+  const [l, n] = MEDIA[kind] ?? ['a2413c', 'a24110'];
+  return local ? t(`cmmn.m.${l}`) : t(`cmmn.m.${n}`, { nat: cmNatAdj(g, g.clubs[club]?.nation) });
+}
+
+/** del A: historiens brødtekst (tom ved en type uden for tabellen) */
+export function cmMediaStoryBody(g: GameState, n: NewsItem): string {
+  const q = n.params ?? {};
+  const tab = CM_MEDIA_STORY[Number(q.t)];
+  if (!tab) return '';
+  const club = Number(q.club), c = g.clubs[club];
+  const local = cmMediaLocal(g, club);
+  const v = Number(q.v) || 0;
+  const key = tab[v >= 0 && v < tab.length ? v : tab.length - 1][local ? 0 : 1];
+  const lang = getLang();
+  const clubNm = c?.short || c?.name || '';
+  const player = String(q.player ?? ''), nat = cmNatAdj(g, c?.nation);
+  const media = cmMediaTypeName(g, Number(q.mk), club, local, q.mname === undefined ? undefined : String(q.mname));
+  const rc = g.clubs[Number(q.rival)];
+  return t(`cmmn.${key}`, {
+    club: clubNm, clubS: possessive(lang, clubNm), AnClub: art(clubNm, true),
+    player, playerS: possessive(lang, player), playerLast: String(q.playerLast ?? player), playerLastS: possessive(lang, String(q.playerLast ?? player)),
+    mgr: String(q.mgr ?? ''), mgrS: possessive(lang, String(q.mgr ?? '')), mgrLast: String(q.mgrLast ?? q.mgr ?? ''),
+    rival: rc?.short || rc?.name || '', rivalMgr: String(q.rivalMgr ?? ''),
+    nation: g.nations[c?.nation ?? -1]?.name ?? '', nat, anNat: art(nat, false), AnNat: art(nat, true),
+    media, anMedia: art(media, false), AnMedia: art(media, true),
+  });
+}
