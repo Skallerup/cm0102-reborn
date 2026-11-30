@@ -11,7 +11,7 @@ const [out, until] = process.argv.slice(2);
 const w = JSON.parse(readFileSync(process.env.WORLD ?? 'public/data/world-original.json', 'utf8')) as WorldData;
 const eng = w.nations.findIndex((x) => x.name === 'England');
 const user = w.clubs.find((c) => c[1] === (process.env.CLUB ?? 'Arsenal'))![0];
-createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, activeNations: [eng], lang: 'en', masking: true, seed: Number(process.env.SEED ?? 1), mode: 'authentic' });
 const g = gs();
 const seen = new Map<number, Record<string, unknown>>();
 const grab = () => {
