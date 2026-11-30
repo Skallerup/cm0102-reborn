@@ -6,9 +6,9 @@
 //   0x5c2d40  vinduerne: for hvert aktivt land i sæsontabellen 0xb63d60: f = (start +0x2a − 1 uge) − i dag, e = max(3, f − 18) (dage fra i dag)
 //   0x5c3040  (år ≠ 2001: minturneringer 0x5c3be0 – ikke porteret) + turnéerne 0x5c37d2: rækker med start ≥ i dag og slut − 52 uger ≤ i dag;
 //             pr. klub (ikke menneskets 0x600a50, ikke i Europa [0x9cf6f8] på dag 174, ingen kampe endnu, division med tabel, højst 4) rand(3) ≠ 0 →
-//             turnélandet 0x5c4680, niveau rand(2) + 1 + omdømme/1000, rand(2) + 3 kampe mod 0x5c5040's modstandere (niveau ·0,8 – under 1 → 10),
+//             turnélandet 0x5c4680, niveau rand(2) + 1 + omdømme/500, rand(2) + 3 kampe mod 0x5c5040's modstandere (niveau ·0,8 – under 1 → 10),
 //             to eller flere → 0x5c4040: datoen i vinduet, kampene hver anden dag hos modstanderen (0x5c6f00 flag 0: hjemme = modstanderen)
-//   0x5c4770  hjemlige: pr. klub (samme filtre) niveau omdømme/1000 + (rand(3) + 1, 3 → 2 ved rand(4) = 0), rand(3) + 4 kampe mod 0x5c4cb0's
+//   0x5c4770  hjemlige: pr. klub (samme filtre) niveau omdømme/500 + (rand(3) + 1, 3 → 2 ved rand(4) = 0), rand(3) + 4 kampe mod 0x5c4cb0's
 //             modstandere, 0x5c4380: datoen i begges vinduer, hjemme = det svageste hold (niveau +5); listen +0x34d8 (sorteret på dato)
 // Friendly::process_pending 0x5c2ae0 (dagligt): den hjemlige kamp en uge før datoen → begge klubbers dag 0x5c75a0 = 1 → tilbuddet 0x5c6f00
 // (arrangøren = den planlæggende klub) → 0x5c5570; svaret 0x5c5f40 efter omdømmet samme opdatering (cmFriendlyOffers.ts) → kampen.
@@ -43,7 +43,7 @@ const dateOf = (doy: number, y: number) => Math.round(Date.UTC(y, 0, 1) / 864000
 const doyOf = (dn: number) => dn - dateOf(0, yearOf(dn));
 const ftol = Math.trunc;
 
-/** klubbens post (0x16 bytes): +0 klub, +4 kampe, +5 niveau (omdømme/1000), +6 land, +0xa modstandere, +0xe/+0x10 vinduet, +0x12 optagne datoer */
+/** klubbens post (0x16 bytes): +0 klub, +4 kampe, +5 niveau (omdømme/500: 0x10624dd3 med sar 5 – 0x5c2875, 0x5c3a16, 0x5c4a20), +6 land, +0xa modstandere, +0xe/+0x10 vinduet, +0x12 optagne datoer */
 interface Rec { club: number; cnt: number; lvl: number; nation: number; opps: number[]; e: number; f: number; busy: number[] | null; league: string; rep: number }
 
 let NF: Record<number, readonly number[]> = CM_NATION_FR;
@@ -110,7 +110,7 @@ export function cmFriendlyPlan(g: GameState, today: number): void {
   for (const c of Object.values(g.clubs)) {
     if (c.nation === undefined || c.nation < 0) continue;
     const rep = clubRepMem(g, c.id);
-    recs.push({ club: c.id, cnt: 0, lvl: ftol(rep / 1000), nation: c.nation, opps: [], e: -1, f: -1, busy: null, league: c.league, rep });
+    recs.push({ club: c.id, cnt: 0, lvl: ftol(rep / 500), nation: c.nation, opps: [], e: -1, f: -1, busy: null, league: c.league, rep });
   }
   // MSVC-qsort 0x945333 (ikke stabil): posterne i klubtabellens rækkefølge efter niveauet (0x5c5270), så pegerne i den rækkefølge efter
   // nation og niveau (0x5c5290: niveau −1 = lige)
