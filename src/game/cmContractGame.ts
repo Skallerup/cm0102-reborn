@@ -656,18 +656,24 @@ export type { ContractClauses };
 /** stabens poster i hukommelsen til 0x4cda70/0x85fc50/0x864550 (cmStaffTerms, cmStaffWill): personposten, ikke-spillerposten og den nuværende
  *  kontrakt (k = 0 uden kontrakt); 0x849f00 svarer med pladsens job og status, 0x597db0 er lønloftet og 0x844780 viljen af spillets data */
 function staffMem(g: GameState, s: import('./types').Staff, clubId: number, job: number, status: number): { M: WantMem; st: number; club: number; k: number } | null {
-  let stAdr = 0;
-  const M = buildWantMem(g, s.club ? [s.club, clubId] : [clubId], {
+  const cur: StaffCur = { s, clubId, job, status, stAdr: 0 };
+  return staffMemFill(g, staffMemBuild(g, s.club ? [s.club, clubId] : [clubId], cur), cur);
+}
+/** personen, staffMemBuild's kald svarer for (staffMemFill sætter stAdr) */
+interface StaffCur { s: import('./types').Staff; clubId: number; job: number; status: number; stAdr: number }
+function staffMemBuild(g: GameState, clubs: Iterable<number>, cur: StaffCur): WantMem {
+  const M = buildWantMem(g, clubs, {
     full: false,
     call: (adr, a) => {
       if (adr === 0x849f00) {
         const withThis = a.length === 4, st = a[withThis ? 1 : 0] >>> 0, out = withThis ? a[3] >>> 0 : 0;
-        if (st === stAdr) { if (out) M.c.m.w32(out, job); return status; }
+        if (st === cur.stAdr) { if (out) M.c.m.w32(out, cur.job); return cur.status; }
         return undefined;
       }
       if (adr === 0x597db0) return maxStaffWage_597db0(M.c, a[0] >>> 0, a[a.length - 1] & 0xff);
       // 0x844780(staff, klub, 0, job, a5): viljen af spillets data (cmBoardInterest.ts) – posterne i hukommelsen har ikke viljens inddata
-      if (adr === 0x844780 && (a[0] >>> 0) === stAdr && M.c.m.s32(a[1] >>> 0) === clubId) {
+      if (adr === 0x844780 && (a[0] >>> 0) === cur.stAdr && M.c.m.s32(a[1] >>> 0) === cur.clubId) {
+        const s = cur.s, clubId = cur.clubId;
         const env = M.env();
         let p = env.person(s.id);
         // en ledig, der kun er i hukommelsen (cmExtra, fx Augusto Terzi): originalen læser hans personpost med ikke-spillerposten og
@@ -683,10 +689,15 @@ function staffMem(g: GameState, s: import('./types').Staff, clubId: number, job:
       return undefined;
     },
   });
+  return M;
+}
+/** personens poster i en hukommelse fra staffMemBuild (klubberne `cur.s.club` og `cur.clubId` skal være med) */
+function staffMemFill(g: GameState, M: WantMem, cur: StaffCur): { M: WantMem; st: number; club: number; k: number } | null {
+  const s = cur.s;
   const m = M.c.m;
   const st = M.W.npStaffOf?.(s) ?? 0;
-  stAdr = st;
-  const club = M.W.clubOf(clubId);
+  cur.stAdr = st;
+  const club = M.W.clubOf(cur.clubId);
   if (!st || !club) return null;
   // personposten
   if (s.dob) { const [d, y] = isoDay(s.dob); m.w16(st + 0x10, d); m.w16(st + 0x12, y); m.w32(st + 0x14, leap(y)); m.w8(st + 0x18, ageOn(s.dob, g.date)); }
@@ -726,30 +737,70 @@ export function cmStaffWill(g: GameState, s: import('./types').Staff, clubId: nu
 export function cmStaffSearchInterested(g: GameState, s: import('./types').Staff, clubId: number, unemployedFilter: boolean): boolean | null {
   if (!cmStaffOn(g) || g.draft || !g.clubs[clubId]) return null;
   // (hastighed) svaret gemmes pr. dag, klub og filter – skærmen tegner listen igen ved hvert klik; 0x844780 trækker ingen tilfældige tal
-  if (!ssiCache || ssiCache.g !== g || ssiCache.key !== `${g.date}:${clubId}`) ssiCache = { g, key: `${g.date}:${clubId}`, m: new Map() };
+  if (!ssiCache || ssiCache.g !== g || ssiCache.key !== `${g.date}:${clubId}`) ssiCache = { g, key: `${g.date}:${clubId}`, m: new Map(), env: null };
   const ck = s.id * 2 + (unemployedFilter ? 1 : 0), hit = ssiCache.m.get(ck);
   if (hit !== undefined) return hit;
-  const v = staffSearchInterested(g, s, clubId, unemployedFilter);
+  // (hastighed 30/11) ét personmiljø for hele listen (før byggede hver persons hukommelse sit eget boardEnv med alle personer – ~N² arbejde)
+  const v = staffSearchInterested(g, s, clubId, unemployedFilter, (ssiCache.env ??= boardEnv(g, g.date, undefined, true)));
   ssiCache.m.set(ck, v);
   return v;
 }
-let ssiCache: { g: GameState; key: string; m: Map<number, boolean> } | null = null;
-function staffSearchInterested(g: GameState, s: import('./types').Staff, clubId: number, unemployedFilter: boolean): boolean {
+let ssiCache: { g: GameState; key: string; m: Map<number, boolean>; env: BoardEnv | null } | null = null;
+/** (tests) mellemlageret tømmes */
+export const cmStaffSearchCacheReset = (): void => { ssiCache = null; };
+/** (hastighed 30/11) cmStaffSearchInterested for en hel liste på én gang (Staff Search): viljen S for alle, og kun for dem med S ≥ 1,75 én fælles
+ *  hukommelse med deres klubber (før én pr. person: ~1.100 hukommelser à 1–2 ms for FC København 1.7.01). Hver persons poster skrives før
+ *  hans prøve (staffMemFill); de andre personers poster læses ikke. Samme svar som cmStaffSearchInterested pr. person – lagt i samme mellemlager. */
+export function cmStaffSearchInterestedAll(g: GameState, list: readonly import('./types').Staff[], clubId: number, unemployedFilter: boolean): void {
+  if (!cmStaffOn(g) || g.draft || !g.clubs[clubId]) return;
+  if (!ssiCache || ssiCache.g !== g || ssiCache.key !== `${g.date}:${clubId}`) ssiCache = { g, key: `${g.date}:${clubId}`, m: new Map(), env: null };
+  const C = ssiCache, env = (C.env ??= boardEnv(g, g.date, undefined, true));
+  const todo: { s: import('./types').Staff; job: number; S: number }[] = [];
+  for (const s of list) {
+    const ck = s.id * 2 + (unemployedFilter ? 1 : 0);
+    if (C.m.has(ck)) continue;
+    const r = staffSearchS(g, s, clubId, unemployedFilter, env);
+    if (r) todo.push({ s, ...r }); else C.m.set(ck, false);
+  }
+  if (!todo.length) return;
+  const clubs = new Set<number>([clubId]);
+  for (const t of todo) if (t.s.club) clubs.add(t.s.club);
+  const cur: StaffCur = { s: todo[0].s, clubId, job: 0, status: 0xff, stAdr: 0 };
+  const M = staffMemBuild(g, clubs, cur);
+  try {
+    for (const t of todo) {
+      cur.s = t.s; cur.job = t.job;
+      const X = staffMemFill(g, M, cur);
+      C.m.set(t.s.id * 2 + (unemployedFilter ? 1 : 0), !!X && staffSearchRest(g, t.s, clubId, t.job, t.S, X));
+    }
+  } finally { (M.c.m as SparseMem).release(); }
+}
+/** jobbet (0x807d08) og viljen S = 0x844780; null = ikke med (S < 1,75 → 0x84662e returnerer S < 3,15) */
+function staffSearchS(g: GameState, s: import('./types').Staff, clubId: number, unemployedFilter: boolean, env: BoardEnv): { job: number; S: number } | null {
   const nat = s.cmNat && s.cmNat[0] >= 0 ? s.cmNat[1] : -1;
   const job = (s.club ? cmJobCode(s) : nat >= 0 && nat !== 0xb ? nat : unemployedFilter ? 0 : cmDbJob(s)) & 0xff;
-  const X = staffMem(g, s, clubId, job, 0xff);
+  let p = env.person(s.id);
+  if (p && !p.np && s.cmExtra && !s.club) p = memStaffPerson(g, s) ?? p;
+  if (!p) return null;
+  const S = staffJobInterest(g, env, p, clubId, job);
+  return S < 1.75 ? null : { job, S };
+}
+/** omdømmeprøven 0x807e90 og kontraktdelen 0x84662e ≥ 3,15 */
+function staffSearchRest(g: GameState, s: import('./types').Staff, clubId: number, job: number, S: number, X: NonNullable<ReturnType<typeof staffMem>>): boolean {
+  const { M, st, club } = X, m = M.c.m;
+  const np = m.u32(st + 0x69);
+  if (!np) return false;
+  if (m.s16(np + 0xc) > m.s16(club + 0x80) + 5000) return false;
+  return staffWill(g, s, clubId, job, S, X) >= 3.15;
+}
+function staffSearchInterested(g: GameState, s: import('./types').Staff, clubId: number, unemployedFilter: boolean, env: BoardEnv): boolean {
+  // viljen S først (0x844780 trækker intet tilfældigt tal og læser kun spillets data): S < 1,75 → 0x84662e returnerer S < 3,15 – ikke med,
+  // uanset omdømmeprøven 0x807e90; så hukommelsen (buildWantMem) bygges kun for dem, der kan komme med. Resultatet er det samme som før.
+  const r = staffSearchS(g, s, clubId, unemployedFilter, env);
+  if (!r) return false;
+  const X = staffMem(g, s, clubId, r.job, 0xff);
   if (!X) return false;
-  try {
-    const { M, st, club } = X, m = M.c.m;
-    const np = m.u32(st + 0x69);
-    if (!np) return false;
-    if (m.s16(np + 0xc) > m.s16(club + 0x80) + 5000) return false;
-    const env = M.env();
-    let p = env.person(s.id);
-    if (p && !p.np && s.cmExtra && !s.club) p = memStaffPerson(g, s) ?? p;
-    if (!p) return false;
-    return staffWill(g, s, clubId, job, staffJobInterest(g, env, p, clubId, job), X) >= 3.15;
-  } finally { (X.M.c.m as SparseMem).release(); }
+  try { return staffSearchRest(g, s, clubId, r.job, r.S, X); } finally { (X.M.c.m as SparseMem).release(); }
 }
 function staffWill(g: GameState, s: import('./types').Staff, clubId: number, job: number, S: number, X: NonNullable<ReturnType<typeof staffMem>>): number {
   const { M, st, club, k } = X, m = M.c.m;

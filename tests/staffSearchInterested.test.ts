@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
-import { cmStaffOfferCheck, cmStaffSearchInterested } from '../src/game/cmContractGame';
+import { cmStaffOfferCheck, cmStaffSearchCacheReset, cmStaffSearchInterested, cmStaffSearchInterestedAll } from '../src/game/cmContractGame';
 import { cmDbJob, cmRolesFor, JOB_CODE } from '../src/game/cmStaff';
 import type { StaffRole } from '../src/game/types';
 
@@ -39,5 +39,17 @@ describe('Staff Search "Interested" som originalen 0x807450 – Vejle 1.7.01, æ
     expect(same).toBeGreaterThan(0);
     // viljen ≥ 3,15 (filteret) er over forhandlingens 2,75 – kun lønloftet (1,5 · loftet) kunne skille dem
     expect(talk).toBe(same);
+  });
+
+  // (hastighed 30/11) hele listen på én gang (Staff Search – én fælles hukommelse) giver samme svar som én person ad gangen
+  it('cmStaffSearchInterestedAll = cmStaffSearchInterested pr. person (ansatte og ledige)', () => {
+    const list = Object.values(g.staff).filter((s) => s.cmNp && s.club !== vejle).slice(0, 600);
+    cmStaffSearchCacheReset();
+    const one = list.map((s) => cmStaffSearchInterested(g, s, vejle, false));
+    cmStaffSearchCacheReset();
+    cmStaffSearchInterestedAll(g, list, vejle, false);
+    const all = list.map((s) => cmStaffSearchInterested(g, s, vejle, false));
+    expect(all).toEqual(one);
+    expect(one.filter(Boolean).length).toBeGreaterThan(10);
   });
 });

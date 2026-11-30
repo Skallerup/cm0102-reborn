@@ -9,7 +9,7 @@ import { ATTRS } from '../../game/attributes';
 import { interestedClubs, myPendingBid, transferRealism } from '../../game/transfers';
 import { nationLanguage } from '../../game/languages';
 import { willJoin } from '../../game/staff';
-import { cmStaffSearchInterested } from '../../game/cmContractGame';
+import { cmStaffSearchInterested, cmStaffSearchInterestedAll } from '../../game/cmContractGame';
 import { attrMasked, attrRange, knowledgeOf, scoutStars } from '../../game/scouting';
 import type { Trait } from '../../game/personality';
 import type { GameState, Player, ScoutAssignment, Staff, StaffRole } from '../../game/types';
@@ -428,7 +428,7 @@ function StaffSearch() {
   const cm = cmStaffOn(g);
   const myRegion = regionOf(g.nations[home]?.name);
   const base = Object.values(g.staff).filter((s) => (cm ? cmStaffInSearch(g, s, myRegion) : s.club !== g.userClub));
-  const list = base.filter((s) => {
+  const pre = base.filter((s) => {
     if (sf.role && (sf.role === 'free' ? !!s.club || (cm && !!cmStaffClub(g, s)) : s.role !== sf.role || (cm && !!s.cmExtra && cmJobCode(s) !== JOB_CODE[s.role]))) return false;
     if (sf.nation >= 0 && s.nation !== sf.nation) return false;
     if (q && !q(s.first, s.last)) return false;
@@ -438,10 +438,12 @@ function StaffSearch() {
       const bn = g.clubs[s.club]?.nation ?? s.nation;
       if (sf.based === 'home' ? bn !== home : sf.based === 'abroad' ? bn === home : bn !== sf.basedNation) return false;
     }
-    // Interested: originalens SearchFilters 0x807450 (cmStaffSearchInterested – samme vilje 0x844780 som forhandlingen); ellers spillets eget
-    if (sf.interested && !(cmStaffSearchInterested(g, s, g.userClub, sf.role === 'free') ?? willJoin(s))) return false;
     return !mins.some(([i, v]) => staffAttrValue(s, i) < v);
   });
+  // Interested: originalens SearchFilters 0x807450 (cmStaffSearchInterested – viljen 0x844780 med kontraktdelen); ellers spillets eget.
+  // (hastighed 30/11) sidst og samlet: den dyre prøve kun for dem, de billige filtre lader gå igennem, i én fælles hukommelse (samme liste)
+  if (sf.interested && cm) cmStaffSearchInterestedAll(g, pre, g.userClub, sf.role === 'free');
+  const list = !sf.interested ? pre : pre.filter((s) => cmStaffSearchInterested(g, s, g.userClub, sf.role === 'free') ?? willJoin(s));
   useEffect(() => setPg(0), [list.length, view]);
   // cmExtra (den originale database): klubben uden for spillets stab (databasens klub – navnet, evt. uden link)
   const where = (s: Staff) => s.club ? g.clubs[s.club]?.short ?? '' : (cm && cmStaffClub(g, s)?.name) || t('cl.st.noClubNation');
