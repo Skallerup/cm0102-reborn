@@ -40,7 +40,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 736750: pop esi
         R.ebp = (R.pop()) | 0; // 736751: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736752: add esp, 0x10
-        return R.ret(6); // 736755: ret 0x18
+        return R.ret(6, true); // 736755: ret 0x18
       case 0x736758:
         R.ecx = (R.m.u32(((0xb74350) | 0) >>> 0)) | 0; // 736758: mov ecx, dword ptr [0xb74350]
         R.fpush(R.f64(((R.ecx + 0x18) | 0))); // 73675e: fld qword ptr [ecx + 0x18]
@@ -199,7 +199,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.st[0] = R.st[0] + R.f32(((R.esp + 0x8) | 0)); // 736901: fadd dword ptr [esp + 8]
         R.st[0] = R.st[0] - 0.4000000059604645; // 736905: fsub dword ptr [0x96d874]
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 73690b: add esp, 0x10
-        return R.ret(6); // 73690e: ret 0x18
+        return R.ret(6, true); // 73690e: ret 0x18
       case 0x736911:
         R.ecx = (R.m.u32(((R.esi + 0x42) | 0) >>> 0)) | 0; // 736911: mov ecx, dword ptr [esi + 0x42]
         R.edx = (R.m.u32(((R.esi + 0x3e) | 0) >>> 0)) | 0; // 736914: mov edx, dword ptr [esi + 0x3e]
@@ -219,7 +219,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.st[0] = R.st[0] * 0.10000000149011612; // 736938: fmul dword ptr [0x96afc4]
         R.st[0] = R.st[0] + R.f32(((R.esp + 0x18) | 0)); // 73693e: fadd dword ptr [esp + 0x18]
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736942: add esp, 0x10
-        return R.ret(6); // 736945: ret 0x18
+        return R.ret(6, true); // 736945: ret 0x18
       case 0x736948:
         R.fpush(R.f32(((R.esp + 0x38) | 0))); // 736948: fld dword ptr [esp + 0x38]
         R.st[0] = R.st[0] * 0.10000000149011612; // 73694c: fmul dword ptr [0x96afc4]
@@ -229,7 +229,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.ebp = (R.pop()) | 0; // 736955: pop ebp
         R.st[1] = R.st[1] - R.st[0]; R.fpop(); // 736956: fsubp st(1)
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736958: add esp, 0x10
-        return R.ret(6); // 73695b: ret 0x18
+        return R.ret(6, true); // 73695b: ret 0x18
       case 0x73695e:
         R.fcom(R.st[0], 0.0); // 73695e: fcom qword ptr [0x9689a0]
         R.eax = ((R.eax & 0xffff0000) | R.sw()) | 0; // 736964: fnstsw ax
@@ -298,7 +298,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 7369cf: pop esi
         R.ebp = (R.pop()) | 0; // 7369d0: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 7369d1: add esp, 0x10
-        return R.ret(6); // 7369d4: ret 0x18
+        return R.ret(6, true); // 7369d4: ret 0x18
       case 0x7369d7:
         R.st[0] = R.st[0] - 0.3499999940395355; // 7369d7: fsub dword ptr [0x96d870]
         R.ebx = (R.pop()) | 0; // 7369dd: pop ebx
@@ -306,7 +306,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 7369df: pop esi
         R.ebp = (R.pop()) | 0; // 7369e0: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 7369e1: add esp, 0x10
-        return R.ret(6); // 7369e4: ret 0x18
+        return R.ret(6, true); // 7369e4: ret 0x18
       case 0x7369e7:
         R.eax = ((R.eax & 0xffffff00) | (((R.m.u8(((R.edi + 0x4f) | 0) >>> 0)) & 0xff) << 0)) | 0; // 7369e7: mov al, byte ptr [edi + 0x4f]
         R.eax = ((R.eax & 0xffffff00) | (((R.shr(((R.eax >>> 0) & 0xff), 0x4, 8)) & 0xff) << 0)) | 0; // 7369ea: shr al, 4
@@ -329,7 +329,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 736a01: pop esi
         R.ebp = (R.pop()) | 0; // 736a02: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736a03: add esp, 0x10
-        return R.ret(6); // 736a06: ret 0x18
+        return R.ret(6, true); // 736a06: ret 0x18
       case 0x736a09:
         R.st[0] = R.st[0] - 0.5; // 736a09: fsub dword ptr [0x968f18]
         R.ebx = (R.pop()) | 0; // 736a0f: pop ebx
@@ -337,7 +337,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 736a11: pop esi
         R.ebp = (R.pop()) | 0; // 736a12: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736a13: add esp, 0x10
-        return R.ret(6); // 736a16: ret 0x18
+        return R.ret(6, true); // 736a16: ret 0x18
       case 0x736a19:
         R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.edi + 0x4f) | 0) >>> 0)) & 0xff) << 0)) | 0; // 736a19: mov cl, byte ptr [edi + 0x4f]
         R.ecx = ((R.ecx & 0xffffff00) | (((R.shr(((R.ecx >>> 0) & 0xff), 0x4, 8)) & 0xff) << 0)) | 0; // 736a1c: shr cl, 4
@@ -354,7 +354,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 736a3a: pop esi
         R.ebp = (R.pop()) | 0; // 736a3b: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736a3c: add esp, 0x10
-        return R.ret(6); // 736a3f: ret 0x18
+        return R.ret(6, true); // 736a3f: ret 0x18
       case 0x736a42:
         R.st[0] = R.st[0] - 1.0; // 736a42: fsub dword ptr [0x968e70]
         R.ebx = (R.pop()) | 0; // 736a48: pop ebx
@@ -362,7 +362,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 736a4a: pop esi
         R.ebp = (R.pop()) | 0; // 736a4b: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736a4c: add esp, 0x10
-        return R.ret(6); // 736a4f: ret 0x18
+        return R.ret(6, true); // 736a4f: ret 0x18
       case 0x736a52:
         R.sub(R.m.u8(((R.esp + 0x34) | 0) >>> 0), 0x3, 8); // 736a52: cmp byte ptr [esp + 0x34], 3
         if (!R.zf) { pc = 0x736a6b; continue; } // 736a57: jne 0x736a6b
@@ -375,7 +375,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 736a63: pop esi
         R.ebp = (R.pop()) | 0; // 736a64: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736a65: add esp, 0x10
-        return R.ret(6); // 736a68: ret 0x18
+        return R.ret(6, true); // 736a68: ret 0x18
       case 0x736a6b:
         R.st[0] = R.st[0] - 3.0; // 736a6b: fsub dword ptr [0x969584]
         R.ebx = (R.pop()) | 0; // 736a71: pop ebx
@@ -383,7 +383,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 736a73: pop esi
         R.ebp = (R.pop()) | 0; // 736a74: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736a75: add esp, 0x10
-        return R.ret(6); // 736a78: ret 0x18
+        return R.ret(6, true); // 736a78: ret 0x18
       case 0x736a7b:
         R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.edi + 0x4f) | 0) >>> 0)) & 0xff) << 0)) | 0; // 736a7b: mov dl, byte ptr [edi + 0x4f]
         R.st[0] = R.st[0] + R.f32(((R.esp + 0x24) | 0)); // 736a7e: fadd dword ptr [esp + 0x24]
@@ -407,7 +407,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 736a9d: pop esi
         R.ebp = (R.pop()) | 0; // 736a9e: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736a9f: add esp, 0x10
-        return R.ret(6); // 736aa2: ret 0x18
+        return R.ret(6, true); // 736aa2: ret 0x18
       case 0x736aa5:
         R.st[0] = R.st[0] + 1.5; // 736aa5: fadd dword ptr [0x96b004]
         R.ebx = (R.pop()) | 0; // 736aab: pop ebx
@@ -415,7 +415,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 736aad: pop esi
         R.ebp = (R.pop()) | 0; // 736aae: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736aaf: add esp, 0x10
-        return R.ret(6); // 736ab2: ret 0x18
+        return R.ret(6, true); // 736ab2: ret 0x18
       case 0x736ab5:
         R.eax = (((R.m.u8(((R.esi + 0x18) | 0) >>> 0)) << 24 >> 24)) | 0; // 736ab5: movsx eax, byte ptr [esi + 0x18]
         R.ecx = (0x23) | 0; // 736ab9: mov ecx, 0x23
@@ -429,7 +429,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.st[0] = R.st[0] * 0.3333333432674408; // 736acc: fmul dword ptr [0x968f08]
         R.st[1] = R.st[1] + R.st[0]; R.fpop(); // 736ad2: faddp st(1)
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736ad4: add esp, 0x10
-        return R.ret(6); // 736ad7: ret 0x18
+        return R.ret(6, true); // 736ad7: ret 0x18
       case 0x736ada:
         R.edx = (R.m.u32(((R.esi + 0x61) | 0) >>> 0)) | 0; // 736ada: mov edx, dword ptr [esi + 0x61]
         R.ecx = (0xa) | 0; // 736add: mov ecx, 0xa
@@ -444,7 +444,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.st[0] = R.st[0] * 0.20000000298023224; // 736af4: fmul dword ptr [0x96d668]
         R.st[1] = R.st[1] + R.st[0]; R.fpop(); // 736afa: faddp st(1)
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736afc: add esp, 0x10
-        return R.ret(6); // 736aff: ret 0x18
+        return R.ret(6, true); // 736aff: ret 0x18
       case 0x736b02:
         R.edx = (((R.m.u8(((R.esi + 0x18) | 0) >>> 0)) << 24 >> 24)) | 0; // 736b02: movsx edx, byte ptr [esi + 0x18]
         R.edx = (R.sub((R.edx >>> 0), 0x13, 32)) | 0; // 736b06: sub edx, 0x13
@@ -457,7 +457,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.st[0] = R.st[0] * 0.3333333432674408; // 736b15: fmul dword ptr [0x968f08]
         R.st[1] = R.st[1] + R.st[0]; R.fpop(); // 736b1b: faddp st(1)
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736b1d: add esp, 0x10
-        return R.ret(6); // 736b20: ret 0x18
+        return R.ret(6, true); // 736b20: ret 0x18
       case 0x736b23:
         R.eax = (R.m.u32(((R.esi + 0x61) | 0) >>> 0)) | 0; // 736b23: mov eax, dword ptr [esi + 0x61]
         R.ebx = (R.pop()) | 0; // 736b26: pop ebx
@@ -471,7 +471,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.st[0] = R.st[0] * 0.3333333432674408; // 736b39: fmul dword ptr [0x968f08]
         R.st[1] = R.st[1] + R.st[0]; R.fpop(); // 736b3f: faddp st(1)
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736b41: add esp, 0x10
-        return R.ret(6); // 736b44: ret 0x18
+        return R.ret(6, true); // 736b44: ret 0x18
       case 0x736b47:
         R.st[0] = R.st[0] + R.f32(((R.esp + 0x10) | 0)); // 736b47: fadd dword ptr [esp + 0x10]
         pc = 0x736b4b; continue;
@@ -481,7 +481,7 @@ export function f_736720(c: CmCtx, ecx: number, args: number[]): number {
         R.esi = (R.pop()) | 0; // 736b4d: pop esi
         R.ebp = (R.pop()) | 0; // 736b4e: pop ebp
         R.esp = (R.add((R.esp >>> 0), 0x10, 32)) | 0; // 736b4f: add esp, 0x10
-        return R.ret(6); // 736b52: ret 0x18
+        return R.ret(6, true); // 736b52: ret 0x18
       default: throw new Error(`f_736720: ukendt adresse ${pc.toString(16)}`);
     }
   }

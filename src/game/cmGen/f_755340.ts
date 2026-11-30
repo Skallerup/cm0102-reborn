@@ -1,6 +1,6 @@
 // 0x755340 – mekanisk oversat instruktion for instruktion fra cm0102.exe 3.9.68 af ~/cm0102-engine/tools/x86ts.py
 // (transfer/kontrakt runde 2, 13/11-2026). Ret ikke i hånden – generér igen. Køretid: ./x86.ts.
-// Kaldte funktioner (n argumenter, this, kaldte rydder, float): 4b02e0=2, 4cf5f0=2tc, 53b620=1, 541f90=0, 544520=2, 544600=2, 547790=2, 5477d0=2, 547810=2, 547840=2, 547940=3, 547af0=3, 600a50=8, 867560=1tc, 867700=2tc, 867d30=0t
+// Kaldte funktioner (n argumenter, this, kaldte rydder, float): 4b02e0=2, 4cf5f0=2tc, 53b620=1, 541f90=3, 544520=2, 544600=2, 547790=2, 5477d0=2, 547810=2, 547840=2, 547940=3, 547af0=3, 600a50=5, 867560=1tc, 867700=2tc, 867d30=0t
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
 import { enter, TRACE } from './x86';
@@ -248,7 +248,7 @@ export function f_755340(c: CmCtx, ecx: number, args: number[]): number {
         R.push(0x0); // 755579: push 0
         R.push((R.edx >>> 0)); // 75557b: push edx
         R.push((R.ebp >>> 0)); // 75557c: push ebp
-        R.call(0x541f90, { n: 0, thisEcx: false, calleeClean: false }); // 75557d: call 0x541f90
+        R.call(0x541f90, { n: 3, thisEcx: false, calleeClean: false }); // 75557d: call 0x541f90
         R.eax = (R.m.u32(((R.ebp + 0xbf) | 0) >>> 0)) | 0; // 755582: mov eax, dword ptr [ebp + 0xbf]
         R.push(0x0); // 755588: push 0
         R.push(0x0); // 75558a: push 0
@@ -256,7 +256,7 @@ export function f_755340(c: CmCtx, ecx: number, args: number[]): number {
         R.push(0x0); // 75558e: push 0
         R.push((R.ebp >>> 0)); // 755590: push ebp
         R.m.w32(((R.esp + 0x104) | 0) >>> 0, (R.eax >>> 0)); // 755591: mov dword ptr [esp + 0x104], eax
-        R.call(0x600a50, { n: 8, thisEcx: false, calleeClean: false }); // 755598: call 0x600a50
+        R.call(0x600a50, { n: 5, thisEcx: false, calleeClean: false }); // 755598: call 0x600a50
         R.esp = (R.add((R.esp >>> 0), 0x20, 32)) | 0; // 75559d: add esp, 0x20
         R.logic((R.eax >>> 0) & (R.eax >>> 0), 32); // 7555a0: test eax, eax
         if (!R.zf) { pc = 0x7555c6; continue; } // 7555a2: jne 0x7555c6

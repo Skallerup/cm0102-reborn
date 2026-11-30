@@ -15,7 +15,13 @@ import { TRACE } from '../src/game/cmGen/x86';
 // RA=1: rand-kaldenes steder (TS: sidste sporede blok før kaldet; unicorn: returadressen) ved første forskel
 let lastPc = 0;
 const ra: number[] = [];
-if (process.env.RA) { TRACE.on = true; TRACE.f = (pc) => { lastPc = pc; }; }
+// PCL=lo-hi (hex): blokkene i området logges i begge ([adr, esi, [esp+PCLOFF]], PCLOFF hex, standard 18; PCLALL=1 hele listen); ONLY=i,j kører kun de kald (fejlsøgning)
+const PCL = process.env.PCL?.split('-').map((x) => parseInt(x, 16));
+const pcl: number[][] = [];
+if (process.env.RA || PCL) {
+  TRACE.on = true;
+  TRACE.f = (pc, X) => { lastPc = pc; if (PCL && pc >= PCL[0] && pc < PCL[1]) pcl.push([pc, X.esi >>> 0, X.m.u32((X.esp + parseInt(process.env.PCLOFF ?? '18', 16)) >>> 0)]); };
+}
 
 const snap = process.argv[2];
 const m = loadSnap(snap);
@@ -49,7 +55,7 @@ function runTs(k: Case): Out {
   const rnd = lcgRand(k.seed);
   const deliv: number[] = [];
   // 0x7861e0 (nyhedens levering til modtageren – i spillet addNews) køres ikke på nogen af siderne: modtagerne sammenlignes
-  ra.length = 0;
+  ra.length = 0; pcl.length = 0;
   const c = mediaCtx({ m: R, rand: (n) => { rands.push(n); ra.push(lastPc); return rnd(n); } }, (adr, a) => (adr === 0x7861e0 ? (deliv.push(a[1] >>> 0), 0) : undefined));
   let stop = 0, ret: number | null = null;
   if (k.adr === 0x72c1f0) { const r = storyCall_72c1f0(c, k.ecx, k.args[0], k.args[1], k.args[2]); stop = r.stop ?? 0; ret = r.ret ?? null; } else {
@@ -59,7 +65,7 @@ function runTs(k: Case): Out {
   for (const a of read) keep.add(a);
   for (const a of wrote.keys()) keep.add(a); // (trin 2) de skrevne bytes' gamle værdier – kun ændrede bytes sammenlignes
   const writes = [...wrote].filter(([a, v]) => !isScratch(a, v)).sort((x, y) => x[0] - y[0]);
-  return { stop, ret: stop ? null : ret, rands, writes, deliv, ...(process.env.RA ? { ra: [...ra] } : {}) };
+  return { stop, ret: stop ? null : ret, rands, writes, deliv, ...(process.env.RA ? { ra: [...ra] } : {}), ...(PCL ? { pcl: pcl.map((x) => [...x]) } : {}) };
 }
 
 const cases: Case[] = [];
@@ -81,6 +87,7 @@ for (let id = 0; id < nStaff; id++) {
   }
   cases.push({ adr: 0x546ab0, ecx: 0, args: [st, club], seed: 1 });
 }
+if (process.env.ONLY) { const keepI = new Set(process.env.ONLY.split(',').map(Number)); const sel = cases.filter((_, i) => keepI.has(i)); cases.length = 0; cases.push(...sel); }
 console.log(`mediet ${media.toString(16)}: log ${m.s32(media + 8)} poster; ${cases.length} kald`);
 const ts = cases.map(runTs);
 const emu = JSON.parse(execFileSync('python3', [`${import.meta.dirname}/cm-media-emu.py`, snap], {
@@ -100,7 +107,14 @@ cases.forEach((k, i) => {
     const ks = (o: Out) => new Set(o.writes.map(([x, v]) => `${x.toString(16)}=${v}`));
     const ka = ks(a), kb = ks(b);
     const w = (o: Out) => { const mine = o === a ? ka : kb, oth = o === a ? kb : ka; return JSON.stringify([...mine].filter((x) => !oth.has(x)).slice(0, 12)); };
-    bad.push(`${k.adr.toString(16)}(${k.args.map((x) => x.toString(16))}) s${k.seed}: stop ${a.stop.toString(16)}/${b.stop.toString(16)} ret ${a.ret}/${b.ret} rand #${d}: [${a.rands.slice(d, d + 6)}] / [${b.rands.slice(d, d + 6)}] (${a.rands.length}/${b.rands.length}) skriv ${a.writes.length}${w(a)} / ${b.writes.length}${w(b)}`);
+    if (PCL) {
+      const A = (a as Out & { pcl: number[][] }).pcl, B = (b as Out & { pcl: number[][] }).pcl, tsSet = new Set(A.map((x) => x[0]));
+      const Bf = B.filter((x) => tsSet.has(x[0]));
+      let j = 0; while (j < A.length && j < Bf.length && A[j][0] === Bf[j][0] && A[j][2] === Bf[j][2]) j++;
+      const f = (l: number[][]) => (process.env.PCLALL ? l : l.slice(Math.max(0, j - 4), j + 3)).map((x) => x.map((v) => v.toString(16)).join(':')).join(' ');
+      bad.push(`  pcl #${j}/${A.length}/${Bf.length}: TS ${f(A)}\n      unicorn ${f(Bf)}`);
+    }
+    bad.push(`[${i}] ${k.adr.toString(16)}(${k.args.map((x) => x.toString(16))}) s${k.seed}: stop ${a.stop.toString(16)}/${b.stop.toString(16)} ret ${a.ret}/${b.ret} rand #${d}: [${a.rands.slice(d, d + 6)}] / [${b.rands.slice(d, d + 6)}] (${a.rands.length}/${b.rands.length}) skriv ${a.writes.length}${w(a)} / ${b.writes.length}${w(b)}`);
   }
 });
 console.log(`ens: ${eq}/${cases.length}`); console.log([...stops].map(([k, v]) => `${k}: ${v}`).join(', '));
