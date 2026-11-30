@@ -21,7 +21,8 @@
 //   CM_DBSIZE=2 npx tsx scripts/build-cm-data.mts <.orig-db/Original-3.9.60-Database-Swedish_fixed> <scratch>/world-dbs2.json 2001
 //   WORLD=<scratch>/world-dbs2.json node scripts/measure.mjs -- npx tsx scripts/cm-day-lockstep.ts [til-dato=2002-06-30]   (hel sæson pr. dag ≈ 19 min)
 // Miljø: SNAPS=<fil:iso,…> (ellers de kendte billeder nedenfor, de manglende springes over), EX=antal eksempler, ONLY=feltfilter,
-//        JSON=<fil> (alle tal), CLUB=Arsenal.
+//        JSON=<fil> (alle tal), CLUB=Arsenal, SQUAD_DIFF=1 (pr. billede: engelske ligaklubbers spillere kun hos os / kun i originalen efter årsag;
+//        SQUAD_PICK=<dato> PL-klubbernes kandidater uden skadede/udelukkede).
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -134,6 +135,7 @@ let seenFree0 = false;
 let loanEnds = 0;
 const loanSeenO = new Map<number, string>();
 let loanEndsO = 0;
+const initClub = new Map<number, number>(Object.values(g.players).map((p) => [p.id, p.club]));
 const ourClubByName = new Map<string, number>();
 for (const c of Object.values(g.clubs)) if (!ourClubByName.has(c.name)) ourClubByName.set(c.name, c.id);
 
@@ -289,6 +291,56 @@ function compareDay(v: View) {
     const back = new Map([...pair].map(([a, b]) => [b, a]));
     for (const p of Object.values(g.players)) if (!p.virtual && p.club === cid && !memIds.has(back.get(p.id) ?? -1)) console.log(`    [klub] kun hos os: ${p.first} ${p.last} ${p.dob} CA ${p.ca}${back.has(p.id) ? ` (orig.: ${clubName(v, v.byId.get(back.get(p.id)!)!.clubAdr) || 'klubløs'})` : ' (ikke parret)'}`);
     for (const id of memIds) if (!pair.has(id) || g.players[pair.get(id)!].club !== cid) { const a = v.byId.get(id)!; console.log(`    [klub] kun i originalen: ${a.first} ${a.last} ${a.dobIso}${pair.has(id) ? ` (vores: ${g.clubs[g.players[pair.get(id)!].club]?.name ?? 'klubløs'})` : ' (ikke parret)'}`); }
+  }
+  // SQUAD_DIFF=1: pr. dag – spillere i engelske ligaklubber kun hos os / kun i originalen, grupperet efter årsag
+  if (process.env.SQUAD_DIFF) {
+    const back = new Map([...pair].map(([a, b]) => [b, a]));
+    const cnt = new Map<string, number>(); const ex = new Map<string, string[]>();
+    const add = (k: string, e: string) => { cnt.set(k, (cnt.get(k) ?? 0) + 1); const l = ex.get(k) ?? ex.set(k, []).get(k)!; if (l.length < 4) l.push(e); };
+    let nOurs = 0, nMem = 0, nCl = 0, plO = 0, plM = 0, plN = 0;
+    for (const c of Object.values(g.clubs)) {
+      if (c.nation !== eng || /^H/.test(c.league)) continue;
+      const ix = v.clubByName.get(c.name); if (ix === undefined) continue;
+      nCl++;
+      const memIds = new Set(v.people.filter((a) => a.pr && clubIdx(v, a.clubAdr) === ix).map((a) => a.id));
+      nMem += memIds.size;
+      if (c.league === PL_COMP) { plN++; plM += memIds.size; plO += Object.values(g.players).filter((p) => !p.virtual && p.club === c.id).length; }
+      for (const p of Object.values(g.players)) {
+        if (p.virtual || p.club !== c.id) continue;
+        nOurs++;
+        const mid = back.get(p.id);
+        if (mid !== undefined && memIds.has(mid)) continue;
+        const mv = (p.moves ?? []).length ? 'flyttet hos os' : p.club === initClub.get(p.id) ? 'i databasens klub' : 'ny klub uden move';
+        const age = (+v.date.slice(0, 4)) - +p.dob.slice(0, 4);
+        const tag = `${p.loan ? 'lejet ind' : ''}${p.injury ? ' skadet' : ''}${age < 18 ? ' u18' : ''}`;
+        const where = mid === undefined ? (initClub.has(p.id) ? 'ikke parret' : 'nyskabt hos os') : (v.byId.get(mid)!.clubAdr ? 'orig. i anden klub' : 'orig. klubløs');
+        add(`HOS OS: ${where} / ${mv}${tag ? ' /' + tag : ''}`, `${c.name}: ${p.first} ${p.last} ${p.dob} CA${p.ca}${mid !== undefined ? ' → ' + (clubName(v, v.byId.get(mid)!.clubAdr) || '-') : ''}`);
+      }
+      for (const id of memIds) {
+        const pid = pair.get(id);
+        if (pid !== undefined && g.players[pid]?.club === c.id) continue;
+        const a = v.byId.get(id)!, p = pid !== undefined ? g.players[pid] : undefined;
+        const where = pid === undefined ? 'ikke parret' : !p ? 'væk hos os' : p.club ? (engClub(p.club) ? 'vores: anden engelsk klub' : 'vores: udenlandsk/ikke-liga klub') : 'vores: klubløs';
+        const mv = p ? ((p.moves ?? []).length ? 'flyttet hos os' : p.club === initClub.get(p.id) ? 'i databasens klub' : 'andet') : '';
+        add(`KUN ORIG: ${where}${mv ? ' / ' + mv : ''}`, `${c.name}: ${a.first} ${a.last} ${a.dobIso}${p ? ' (vores ' + (g.clubs[p.club]?.name ?? '-') + ')' : ''}`);
+      }
+    }
+    if (v.date === (process.env.SQUAD_PICK ?? '2001-08-17')) {
+      let tc = 0, tn = 0;
+      for (const c of Object.values(g.clubs)) {
+        if (c.league !== PL_COMP) continue;
+        const sq = Object.values(g.players).filter((p) => !p.virtual && p.club === c.id);
+        const age = (p: Player) => +v.date.slice(0, 4) - +p.dob.slice(0, 4) - (p.dob.slice(5) > v.date.slice(5) ? 1 : 0);
+        const ok = sq.filter((p) => !p.injury && !(p.banned > 0));
+        tc += ok.length; tn++;
+        const ex = sq.filter((p) => !ok.includes(p)).map((p) => `${p.last} ${p.injury ? 'skadet' : ''}${p.banned > 0 ? 'udelukket' + p.banned : ''}`);
+        const u16 = sq.filter((p) => age(p) < 16).map((p) => p.last);
+        console.log(`  [PICK] ${c.name}: trup ${sq.length}, kand ${ok.length}; ude: ${ex.join('; ')} | u16: ${u16.join(',')}`);
+      }
+      console.log(`  [PICK] I ALT kand ${(tc / tn).toFixed(2)}/klub`);
+    }
+    console.log(`\n[SQUAD_DIFF ${v.date}] ${nCl} klubber: vores ${nOurs} (${(nOurs / nCl).toFixed(2)}/klub), orig ${nMem} (${(nMem / nCl).toFixed(2)}/klub); Premier ${plN}: vores ${(plO / plN).toFixed(2)}/klub, orig ${(plM / plN).toFixed(2)}/klub`);
+    for (const [k, n] of [...cnt].sort((a, b) => b[1] - a[1])) console.log(`  ${String(n).padStart(4)} ${k}   e.g. ${ex.get(k)!.join(' | ')}`);
   }
   // trupstørrelser og klubløse
   const memSquad = new Map<number, number>();
