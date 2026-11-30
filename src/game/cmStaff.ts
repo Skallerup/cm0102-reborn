@@ -287,7 +287,12 @@ export function cmStaffDemand(s: Staff, role: StaffRole = s.role): number {
 
 export interface CmStaffOffer { staff: number; club: number; role: StaffRole; wage: number; years: number; signOn: number; date: string;
   /** udløbet fra kontraktskærmen (0x4e0180: dag min(startdagen, 28), skærmens måned/år) – ældre tilbud: 30/6 om `years` år */ expires?: string; /** venter på svar på "Delay Transfer Offer" (nyhedens id) */ hold?: number;
-  /** personen har sagt ja (nyheden "accepts" er sendt) – venter kun på plads */ agreed?: boolean }
+  /** personen har sagt ja (nyheden "accepts" er sendt) – venter kun på plads */ agreed?: boolean;
+  /** Confirm Transfer Offer (0x8f2ec0): `hold` er nyheden "accepts {Club} offer", der venter på menneskets Yes/No/Delay */ confirm?: boolean;
+  /** Yes (0x8c3310): skiftet gennemføres i næste dagsbehandling (0x8c34e0) */ confirmed?: boolean;
+  /** Delay (0x8c36b0): bekræftelsen åbner igen denne dag */ delayUntil?: string;
+  /** nyheden "accepts {Club} offer" (før Delay Transfer Offer) */ agreedNews?: number;
+  /** personens klub, da han sagde ja – skifter han klub i mellemtiden, falder tilbuddet */ from?: number }
 
 /** Offer → "Offer contract to X ?" Yes: tilbuddet sendes, svaret kommer som nyhed næste dag (som originalens kontrakttilbud) */
 export function cmOfferStaff(g: GameState, o: Omit<CmStaffOffer, 'club' | 'date'>): string {
@@ -313,6 +318,14 @@ export const cmStaffCompensation = (g: GameState, s: Staff): number => Math.roun
 /** dagligt: svarene på kontrakttilbuddene (afsendt i går eller før) */
 export function cmStaffOffersDaily(g: GameState): void {
   if (!g.cmStaffOffers?.length) return;
+  // Yes på Confirm Transfer Offer (0x8c3310): handlen gennemføres i dagsbehandlingen efter Continue (try_complete_offer 0x8c34e0)
+  for (const o of g.cmStaffOffers.filter((x) => x.confirmed)) {
+    g.cmStaffOffers = g.cmStaffOffers.filter((x) => x !== o);
+    const s = g.staff[o.staff], club = g.clubs[o.club];
+    if (s && club && s.club === (o.from ?? s.club)) completeStaffOffer(g, s, club, o);
+  }
+  // bekræftelsen er forældet (personen er skiftet til en anden klub): tilbuddet falder
+  g.cmStaffOffers = g.cmStaffOffers.filter((x) => !(x.confirm && x.from !== undefined && g.staff[x.staff]?.club !== x.from));
   const due = g.cmStaffOffers.filter((o) => o.date < g.date && o.hold === undefined);
   if (!due.length) return;
   g.cmStaffOffers = g.cmStaffOffers.filter((o) => o.date >= g.date || o.hold !== undefined);
@@ -341,9 +354,10 @@ export function cmStaffOffersDaily(g: GameState): void {
     // Først "X accepts {Club} offer" (strengen "<Staff Name> accepts {Club} offer"), så Delay-spørgsmålet – før kom Delay alene, og det lignede et
     // svar på en anden persons afslag samme dag (ejerens fund 16/11: "Trapattoni rejects Vejle" + "Delay Transfer Offer")
     if (willing && !roomOk) {
-      if (!o.agreed) addNews({ cat: 'contract', key: 'cm.staffAgrees', params: { last: s.last, name, club: club.short || club.name } });
+      let agreedNews = o.agreedNews;
+      if (!o.agreed) { addNews({ cat: 'contract', key: 'cm.staffAgrees', params: { last: s.last, name, club: club.short || club.name, sid: s.id } }); agreedNews = g.news[0]?.id; }
       addNews({ cat: 'contract', key: 'cm.staffNoRoom', params: { club: club.name, name, sid: s.id } });
-      g.cmStaffOffers.push({ ...o, agreed: true, hold: g.news[0]?.id ?? 0 });
+      g.cmStaffOffers.push({ ...o, agreed: true, agreedNews, hold: g.news[0]?.id ?? 0 });
       continue;
     }
     const yes = willing && roomOk;
@@ -355,25 +369,42 @@ export function cmStaffOffersDaily(g: GameState): void {
         fromEn: fn ? `${fn}${sEnd ? "'" : "'s"}` : '', fromDa: fn ? `${fn}${sEnd ? "'" : 's'}` : '', sid: s.id, role: o.role } });
       continue;
     }
-    if (from && fee > 0) {
-      // bogført som en transfer (Finance::add_bought 0x599890 / add_sold 0x599800) – kompensationen er buddets beløb (+0x1b, 0x8e7602)
-      club.balance -= fee; club.finance.transfersOut += fee; bookBlockEur(g, club, CMK.bought, fee);
-      from.balance += fee; from.finance.transfersIn += fee; bookBlockEur(g, from, CMK.sold, fee);
-    }
-    const role = o.role;
-    recordStaffMove(s, o.club, fee);
-    s.club = o.club;
-    s.role = role;
-    // en cmExtra-person bliver almindelig stab i klubben
-    if (s.cmExtra) { delete s.cmExtra; delete s.cmJob; delete s.cmClub; }
-    s.assignment = null;
-    s.wage = o.wage;
-    s.expires = (o.expires ?? `${Number(g.date.slice(0, 4)) + o.years}-06-30`);
-    // stabens kontrakt underskrives også gennem 0x8c38b0 → Finance::add_signing_on 0x5998e0 (blokken)
-    if (o.signOn) { club.balance -= o.signOn; club.finance.signOn = (club.finance.signOn ?? 0) + o.signOn; bookBlockEur(g, club, CMK.signOn, o.signOn); }
-    addNews({ cat: 'contract', key: 'cm.staffAccepts', params: { last: s.last, name, club: club.short || club.name } });
+    // Offer Contract 0x4e4820 lægger et transferbud (0x8e56a0 → add_offer 0x8be300) ved siden af tilbuddet, så 0x4ce4e0's ja går gennem
+    // 0x8c2180 (nyheden 0x8d8e90 "<X> accepts {Club} offer" – "<X> has agreed terms with {Club}.") → 0x8c2f50 → menneskets køber bekræfter
+    // (Confirm Transfer Offer 0x8f2ec0: "Sign X?" / "Sign X from Y?" / "… for £Z?" – Back · No · Delay · Yes). Før gennemførtes skiftet straks
+    // med nyheden "X joins {Club}" (ikke en exe-streng) – ejerens fund 30/11 (Pomaski, FCK 9/7-01)
+    // (efter "Delay Transfer Offer" bekræftes på den første "accepts"-nyhed)
+    const prev = o.agreed && o.agreedNews !== undefined && g.news.some((n) => n.id === o.agreedNews) ? o.agreedNews : undefined;
+    if (prev === undefined) addNews({ cat: 'contract', key: 'cm.staffAgrees', params: { last: s.last, name, club: club.short || club.name, sid: s.id } });
+    g.cmStaffOffers.push({ ...o, agreed: true, confirm: true, hold: prev ?? g.news[0]?.id ?? 0, from: s.club, delayUntil: undefined });
   }
 }
+
+/** 0x8c3310 → 0x8c34e0: handlen – kompensationen (buddets beløb), kontrakten, signing-on og transfernyheden 0x8dbef0 (cmStaffMove.ts) */
+function completeStaffOffer(g: GameState, s: Staff, club: import('./types').Club, o: CmStaffOffer): void {
+  const from = s.club ? g.clubs[s.club] : undefined;
+  const fee = s.club ? cmStaffCompensation(g, s) : 0;
+  // nyheden FØR skiftet (0x8dbef0 kaldes fra try_complete_offer før flytningen 0x8c9390)
+  moveNews?.(g, s, club, from, JOB_CODE[o.role]);
+  if (from && fee > 0) {
+    // bogført som en transfer (Finance::add_bought 0x599890 / add_sold 0x599800) – kompensationen er buddets beløb (+0x1b, 0x8e7602)
+    club.balance -= fee; club.finance.transfersOut += fee; bookBlockEur(g, club, CMK.bought, fee);
+    from.balance += fee; from.finance.transfersIn += fee; bookBlockEur(g, from, CMK.sold, fee);
+  }
+  recordStaffMove(s, o.club, fee);
+  s.club = o.club;
+  s.role = o.role;
+  // en cmExtra-person bliver almindelig stab i klubben
+  if (s.cmExtra) { delete s.cmExtra; delete s.cmJob; delete s.cmClub; }
+  s.assignment = null;
+  s.wage = o.wage;
+  s.expires = (o.expires ?? `${Number(g.date.slice(0, 4)) + o.years}-06-30`);
+  // stabens kontrakt underskrives også gennem 0x8c38b0 → Finance::add_signing_on 0x5998e0 (blokken)
+  if (o.signOn) { club.balance -= o.signOn; club.finance.signOn = (club.finance.signOn ?? 0) + o.signOn; bookBlockEur(g, club, CMK.signOn, o.signOn); }
+}
+/** cmStaffMove.ts registrerer transfernyheden 0x8dbef0 (cm.stm.*) til menneskerne (en direkte import gav en importcyklus) */
+let moveNews: ((g: GameState, s: Staff, buyer: import('./types').Club, seller: import('./types').Club | undefined, job: number) => void) | null = null;
+export function registerStaffMoveNews(f: typeof moveNews): void { moveNews = f; }
 const staffCountFor = (g: GameState, club: number, role: StaffRole) => Object.values(g.staff).filter((x) => x.club === club && x.role === role).length;
 
 /** Svaret på Offer New Contract til egen stab: 0x4ce4e0 (cmStaffContractAnswer, isOwn) og nyheden 0xbb8 (0x4d49a0 → teksten 0x4d4fb0). Ja →
@@ -623,10 +654,50 @@ export function cmClubLevelOf(g: GameState, cid: number): number {
 
 /** svaret på "Delay Transfer Offer": Delay = prøv igen om en uge, Cancel = tilbuddet bortfalder */
 export function cmStaffDelayAnswer(g: GameState, newsId: number, delay: boolean): void {
-  const o = (g.cmStaffOffers ?? []).find((x) => x.hold === newsId);
+  const o = (g.cmStaffOffers ?? []).find((x) => x.hold === newsId && !x.confirm);
   if (!o) return;
   if (delay) { o.hold = undefined; o.date = addDays(g.date, 6); }
   else g.cmStaffOffers = (g.cmStaffOffers ?? []).filter((x) => x !== o);
   const n = g.news.find((x) => x.id === newsId); if (n) n.params = { ...n.params, ans: delay ? 1 : 2 };
 }
 export const cmStaffDelayOpen = (g: GameState, n: { id: number; key: string }) => n.key === 'cm.staffNoRoom' && (g.cmStaffOffers ?? []).some((x) => x.hold === n.id);
+
+// ---------------------------------------------------------------- Confirm Transfer Offer for stab (0x8f2ec0)
+
+const confirmOf = (g: GameState, newsId: number) => (g.cmStaffOffers ?? []).find((x) => x.confirm && x.hold === newsId && !x.confirmed && x.club === g.userClub);
+/** Knappen Respond i "<X> accepts {Club} offer": bekræftelsen venter (ikke bekræftet, ikke udsat) */
+export function cmStaffConfirmOpen(g: GameState, n: { id: number; key: string }): boolean {
+  if (n.key !== 'cm.staffAgrees') return false;
+  const o = confirmOf(g, n.id);
+  return !!o && !(o.delayUntil && g.date < o.delayUntil) && !!g.staff[o.staff] && g.staff[o.staff].club === (o.from ?? g.staff[o.staff].club);
+}
+/** Skærmen: kontrollen 0x8cfc90 – 0 = Confirm Transfer Offer ("Sign X?" 0xaa0390 uden kontraktklub, "Sign X from Y?" 0xaa03bc, "Sign X from Y for £Z?"
+ *  0xaa047c med kompensationen som buddets beløb), 1 = Delay Transfer Offer (ingen plads i staben – Back · Cancel · Delay) */
+export function cmStaffConfirmScreen(g: GameState, newsId: number): { code: 0 | 1; key: string; params: Record<string, string | number>; fee: number } | null {
+  const o = confirmOf(g, newsId);
+  const s = o && g.staff[o.staff];
+  const club = o && g.clubs[o.club];
+  if (!o || !s || !club) return null;
+  const from = s.club ? g.clubs[s.club] : undefined;
+  const name = `${s.first} ${s.last}`.trim();
+  const roomOk = staffCountFor(g, o.club, o.role) < STAFF_LIMITS[o.role];
+  if (!roomOk) return { code: 1, key: 'cm.staffNoRoom.body', params: { club: club.name, name }, fee: 0 };
+  const fee = from ? cmStaffCompensation(g, s) : 0;
+  const key = !from ? 'cm.confirm.noClub' : fee > 0 ? 'cm.confirm.fee' : 'cm.confirm.free';
+  return { code: 0, key, params: { player: name, club: from?.short || from?.name || '', buyer: club.short || club.name }, fee };
+}
+/** Svaret: Yes (0x8c3310 – skiftet i næste dagsbehandling), No/Cancel (tilbuddet trækkes tilbage), Delay (0x8c36b0 – en uge). Back lukker kun. */
+export function cmStaffConfirmAnswer(g: GameState, newsId: number, answer: 'yes' | 'no' | 'delay'): 'ok' | 'refused' {
+  const n = g.news.find((x) => x.id === newsId);
+  if (!n || !cmStaffConfirmOpen(g, n)) return 'refused';
+  const o = confirmOf(g, newsId)!;
+  const sc = cmStaffConfirmScreen(g, newsId);
+  if (answer === 'yes') { if (sc?.code !== 0) return 'refused'; o.confirmed = true; return 'ok'; }
+  if (answer === 'delay') { o.delayUntil = addDays(g.date, 7); return 'ok'; }
+  g.cmStaffOffers = (g.cmStaffOffers ?? []).filter((x) => x !== o);
+  return 'ok';
+}
+/** Action-menuen: tilbuddet til personen står åbent og er ikke bekræftet (Withdraw Transfer Bid; efter Yes kan det ikke trækkes tilbage) */
+export function cmStaffOfferWithdrawable(g: GameState, sid: number): boolean {
+  return (g.cmStaffOffers ?? []).some((o) => o.staff === sid && o.club === g.userClub && !o.confirmed);
+}

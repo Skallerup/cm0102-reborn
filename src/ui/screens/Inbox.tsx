@@ -15,7 +15,7 @@ import { dateFmt, money, t } from '../../i18n';
 import { Empty, Modal, Panel } from '../components';
 import { gs, notify } from '../../game/state';
 import { cmUltimatumReq } from '../../game/cmBoardGame';
-import { cmStaffDelayOpen } from '../../game/cmStaff';
+import { cmStaffDelayOpen, cmStaffConfirmOpen, cmStaffConfirmScreen } from '../../game/cmStaff';
 import { ultimatumConfirm } from '../../game/cmBoardText';
 import { askConfirm, askNotice } from '../confirm';
 import { cmSquadAnswerOpen, cmSquadAsk } from '../../game/cmIntlSquad';
@@ -80,6 +80,7 @@ export function Inbox() {
   const [talkOpen, setTalkOpen] = useState<number | null>(null);
   const [swapOpen, setSwapOpen] = useState<{ offer: number; pid: number } | null>(null);
   const [confirmOpen, setConfirmOpen] = useState<number | null>(null);
+  const [stConfirm, setStConfirm] = useState<number | null>(null);
   const { nav } = useNav();
   const item = g.news.find((n) => n.id === sel);
   if (item && !item.read) queueMicrotask(() => act({ t: 'read', ids: [item.id] }));
@@ -132,6 +133,8 @@ export function Inbox() {
   const rejStaff0 = item && cmStaffOn(g) ? cmRejectStaff(g, item) : null;
   const rejStaff = rejStaff0 && !(g.cmStaffOffers ?? []).some((x) => x.staff === rejStaff0.id && x.club === g.userClub && x.hold === undefined) ? rejStaff0 : null;   // tilbuddet er afgivet: knappen skjules
   const delayOpen = item && cmStaffOn(g) && cmStaffDelayOpen(g, item);
+  // CM 01/02 "<Staff> accepts {Club} offer": Respond → Confirm Transfer Offer (0x8f2ec0) for stab
+  const stConfirmOpen = !!item && cmStaffOn(g) && cmStaffConfirmOpen(g, item);
   // CM 01/02 "Offer contract to X" (0x8f1950: Offer Contract) og "X rejects Y" efter et afvist tilbud (Negotiate) – tilbuddet er stadig åbent
   const talk = item && (item.key === 'transfer.cmTalks' || item.key === 'transfer.cmRejects') && item.link?.kind === 'offer'
     ? g.offers.find((o) => o.id === Number(item.link!.id)) : undefined;
@@ -167,6 +170,13 @@ export function Inbox() {
     // CM 01/02: Respond på "X rumour" (0xfbc) åbner Select Media Response (0x7423c0)
     if (rumOpen && item && cmRumourOpen(g, item)) return <div><Head title={g.manager.name} /><MediaResponsePanel news={item} onClose={() => setRumOpen(false)} /></div>;
     if (reqOpen && item && requestOpen(g, item)) return <div><Head title={g.clubs[g.userClub]?.short ?? ''} /><TransferRequestPanel news={item} onClose={() => setReqOpen(false)} /></div>;
+    // Confirm Transfer Offer for stab (cmStaff.ts cmStaffConfirmScreen): Back · No · Delay · Yes (ingen plads: Delay Transfer Offer – Back · Cancel · Delay)
+    const stNews = stConfirm !== null ? g.news.find((x) => x.id === stConfirm) : undefined;
+    const stSc = stNews && cmStaffConfirmOpen(g, stNews) ? cmStaffConfirmScreen(g, stNews.id) : null;
+    if (stNews && stSc) {
+      const close = () => setStConfirm(null);
+      return <div><Head title={g.clubs[g.userClub]?.name ?? ''} /><TransferConfirmPanel title={stSc.code === 1 ? t('cm.staffNoRoom') : t('cm.confirm.title')} text={t(stSc.key, { ...stSc.params, fee: money(stSc.fee) })} cancelLabel={stSc.code === 1 ? t('common.cancel') : t('common.no')} yes={stSc.code === 0} onBack={close} onAnswer={(a) => { close(); act({ t: 'staffConfirm', news: stNews.id, answer: a }); }} /></div>;
+    }
     if (cmConfirmOpen(g, confirmLive)) {
       const sc = cmConfirmScreen(g, confirmLive);
       const text = sc.key ? t(sc.key, { ...sc.params, fee: money(confirmLive.fee) }) : '';
@@ -211,6 +221,7 @@ export function Inbox() {
           {talkOffer && <button className={`cx-grey cx-respond ${item?.key === 'transfer.cmTalks' ? 'cx-offer-contract' : 'cx-negotiate'}`} onClick={() => setTalkOpen(talkOffer.id)}>{t(item?.key === 'transfer.cmTalks' ? 'cl.offerContract' : 'cl.negotiate')}</button>}
           {swapOffer && <button className="cx-grey cx-respond cx-offer-contract" onClick={() => setSwapOpen({ offer: swapOffer.id, pid: swapPid })}>{t('cl.offerContract')}</button>}
           {acceptedBid && <button className="cx-grey cx-respond cx-offer-contract" onClick={() => setTalkOpen(acceptedBid.id)}>{t('cl.offerContract')}</button>}
+          {stConfirmOpen && item && <button className="cx-grey cx-respond cx-confirm-transfer cx-st-confirm" onClick={() => setStConfirm(item.id)}>{t('cl.bid.respond')}</button>}
           {agreeOffer && cmConfirmOpen(g, agreeOffer) && <button className="cx-grey cx-respond cx-confirm-transfer" onClick={() => setConfirmOpen(agreeOffer.id)}>{t('cl.bid.respond')}</button>}
           {rejPlayer !== undefined && <button className="cx-grey cx-respond cx-negotiate" onClick={() => setRenewOpen(rejPlayer)}>{t('cl.negotiate')}</button>}
           {/* CM 01/02 (0x782b70 → 0x55e620): karantænenyheden har knappen Appeal → "Appeal against the 3 game ban …" (0x55ea10) → 0x6ab800 */}

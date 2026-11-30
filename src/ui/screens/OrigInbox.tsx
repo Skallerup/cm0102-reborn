@@ -16,7 +16,7 @@ import { cmRumourOpen } from '../../game/cmRumours';
 import { requestOpen } from '../../game/cmTransferList';
 import { cmConfirmOpen, cmConfirmScreen, cmSwapOpen, cmSwapView, cmTalksOpen, cmTalksSent } from '../../game/cmTransferTalks';
 import { cmAppealAsk, cmAppealOpen } from '../../game/cmDiscipline';
-import { cmActive, cmRejectStaff, cmStaffDelayOpen, cmStaffOn } from '../../game/cmStaff';
+import { cmActive, cmRejectStaff, cmStaffConfirmOpen, cmStaffConfirmScreen, cmStaffDelayOpen, cmStaffOn } from '../../game/cmStaff';
 import { cmUltimatumReq } from '../../game/cmBoardGame';
 import { ultimatumConfirm } from '../../game/cmBoardText';
 import { cmSquadAnswerOpen, cmSquadAsk } from '../../game/cmIntlSquad';
@@ -146,7 +146,7 @@ async function squadRespond(item: NewsItem, nav: (r: { name: 'international'; id
 export function OrigNewsActions({ item }: { item: NewsItem }) {
   const g = useGame()!;
   const { nav } = useNav();
-  const [modal, setModal] = useState<'bid' | 'eur' | 'rum' | 'req' | 'delay' | 'confirm' | 'talk' | 'swap' | 'renew' | null>(null);
+  const [modal, setModal] = useState<'bid' | 'eur' | 'rum' | 'req' | 'delay' | 'confirm' | 'stconfirm' | 'talk' | 'swap' | 'renew' | null>(null);
   const offerOf = item.link?.kind === 'offer' ? g.offers.find((o) => o.id === Number(item.link!.id)) : undefined;
   const pendingBid = offerOf && offerOf.status === 'pending' && offerOf.seller === g.userClub ? offerOf : undefined;
   const jobOffer = item.link?.kind === 'club' && g.jobOffers.includes(Number(item.link.id)) ? Number(item.link.id) : undefined;
@@ -180,6 +180,8 @@ export function OrigNewsActions({ item }: { item: NewsItem }) {
   if (swapOffer) add('swap', t('cl.offerContract'), () => setModal('swap'));
   if (acceptedBid) add('acc', t('cl.offerContract'), () => setModal('talk'));
   if (agreeOffer) add('agree', respond, () => setModal('confirm'));
+  const stConfirm = cmStaffOn(g) && cmStaffConfirmOpen(g, item) ? cmStaffConfirmScreen(g, item.id) : null;
+  if (stConfirm) add('stagree', respond, () => setModal('stconfirm'));
   if (rejPlayer !== undefined) add('renew', t('cl.negotiate'), () => setModal('renew'));
   if (cmAppealOpen(g, item)) add('appeal', t('cmban.appeal'), () => {
     const id = item.id, ask = cmAppealAsk(item);
@@ -203,6 +205,11 @@ export function OrigNewsActions({ item }: { item: NewsItem }) {
       {modal === 'talk' && offer && <OrigNegotiation offer={offer} onClose={close} />}
       {modal === 'swap' && swapOffer && <OrigNegotiation key={`sw${swapPid}`} offer={cmSwapView(swapOffer, swapPid)} onClose={close} />}
       {modal === 'renew' && rejPlayer !== undefined && <OrigNegotiation renewPid={rejPlayer} onClose={close} />}
+      {modal === 'stconfirm' && stConfirm && (
+        <ConfirmModal title={stConfirm.code === 1 ? t('cm.staffNoRoom') : t('cm.confirm.title')} text={t(stConfirm.key, { ...stConfirm.params, fee: money(stConfirm.fee) })}
+          cancelLabel={stConfirm.code === 1 ? t('common.cancel') : t('common.no')} yes={stConfirm.code === 0} onBack={close}
+          onAnswer={(a) => { close(); act({ t: 'staffConfirm', news: item.id, answer: a }); }} />
+      )}
       {modal === 'confirm' && agreeOffer && confirmScreen && (
         <ConfirmModal title={confirmScreen.code === 2 ? t('cm.confirm.cancelled') : confirmScreen.code === 1 ? t('cm.staffNoRoom') : t('cm.confirm.title')}
           text={confirmScreen.key ? t(confirmScreen.key, { ...confirmScreen.params, fee: money(agreeOffer.fee) }) : ''} backOnly={confirmScreen.code === 2}

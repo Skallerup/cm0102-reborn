@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import { cmStaffContractAnswer, cmStaffOfferCheck } from '../src/game/cmContractGame';
-import { cmOfferStaff, cmStaffOffersDaily, JOB_CODE } from '../src/game/cmStaff';
+import { cmOfferStaff, cmStaffConfirmOpen, cmStaffConfirmScreen, cmStaffOfferWithdrawable, cmStaffOffersDaily, JOB_CODE } from '../src/game/cmStaff';
+import { applyAction } from '../src/game/actions';
+import { STAFF_LIMITS } from '../src/game/staff';
 
 describe('svaret på kontrakttilbud til stab uden interesse (0x4ce4e0) – Vejle 1.7.01, ægte tilstand', { timeout: 600_000 }, () => {
   const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
@@ -39,7 +41,46 @@ describe('svaret på kontrakttilbud til stab uden interesse (0x4ce4e0) – Vejle
     send(chk.allow);
     expect(g.news[0]?.key).toBe('cm.staffRejectsFree');
     expect(s.club).toBe(0);
+    // plads til ham (ellers Delay Transfer Offer)
+    for (const x of Object.values(g.staff).filter((y) => y.club === vejle && y.role === 'physio').slice(STAFF_LIMITS.physio - 1)) x.club = 0;
     send(chk.wage);
-    expect(['cm.staffAccepts', 'cm.staffNoRoom']).toContain(g.news[0]?.key);
+    // 0x4ce4e0 ja → 0x8c2180: nyheden "<X> accepts {Club} offer" (0x8d8e90) og Confirm Transfer Offer (0x8f2ec0) – han er IKKE skiftet endnu
+    const n = g.news[0];
+    expect(n?.key).toBe('cm.staffAgrees');
+    expect(s.club).toBe(0);
+    expect(cmStaffConfirmOpen(g, n)).toBe(true);
+    const sc = cmStaffConfirmScreen(g, n.id)!;
+    expect(sc.code).toBe(0);
+    expect(sc.key).toBe('cm.confirm.noClub');   // "Sign X?" (0xaa0390 – uden kontraktklub)
+    expect(cmStaffOfferWithdrawable(g, s.id)).toBe(true);
+    // Yes → stadig ikke ansat; Withdraw væk fra Action-menuen
+    expect(applyAction({ t: 'staffConfirm', news: n.id, answer: 'yes' })).toBe('ok');
+    expect(s.club).toBe(0);
+    expect(cmStaffConfirmOpen(g, n)).toBe(false);
+    expect(cmStaffOfferWithdrawable(g, s.id)).toBe(false);
+    expect(applyAction({ t: 'cmStaffWithdraw', id: s.id })).toBe('error');
+    // næste dagsskift (0x8c34e0): ansat + transfernyheden 0x8dbef0
+    const from = g.nextId.news;
+    cmStaffOffersDaily(g);
+    expect(s.club).toBe(vejle);
+    expect(s.role).toBe('physio');
+    expect(g.news.filter((x) => x.id >= from).map((x) => x.key)).toContain(`cm.stm.${s.id % 4}`);
+    expect(g.cmStaffOffers?.some((o) => o.staff === s.id)).toBe(false);
+  });
+
+  it('No på Confirm Transfer Offer annullerer tilbuddet', () => {
+    const s = Object.values(g.staff).find((x) => !x.club && x.role === 'physio' && !x.cmExtra && x.id !== Object.values(g.staff).find((y) => y.last === 'Terzi')?.id)!;
+    for (const x of Object.values(g.staff).filter((y) => y.club === vejle && y.role === 'physio')) x.club = 0;
+    const chk = cmStaffOfferCheck(g, s, vejle, JOB_CODE.physio);
+    if (!chk) return;
+    expect(cmOfferStaff(g, { staff: s.id, role: 'physio', wage: chk.wage * 3, years: 2, signOn: 0 })).toBe('ok');
+    g.cmStaffOffers![g.cmStaffOffers!.length - 1].date = '2001-06-30';
+    cmStaffOffersDaily(g);
+    const n = g.news[0];
+    if (n?.key !== 'cm.staffAgrees') return;   // (han kan sige nej – testen gælder kun bekræftelsen)
+    expect(applyAction({ t: 'staffConfirm', news: n.id, answer: 'no' })).toBe('ok');
+    expect(g.cmStaffOffers?.some((o) => o.staff === s.id)).toBe(false);
+    cmStaffOffersDaily(g);
+    expect(s.club).toBe(0);
   });
 });

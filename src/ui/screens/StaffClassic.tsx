@@ -7,7 +7,7 @@ import { act } from '../../game/actions';
 import { ageOn } from '../../game/dates';
 import { nationLanguage } from '../../game/languages';
 import { fireStaff } from '../../game/staff';
-import { cmCapsLine, cmCoachingStyle, cmExpectedRole, cmJobKey, cmStaffClub, cmOtherStyles, cmPrefFormation, cmPrefStyle, cmRolesFor, cmStaffAttrList, cmStaffInterested } from '../../game/cmStaff';
+import { cmCapsLine, cmCoachingStyle, cmExpectedRole, cmJobKey, cmStaffClub, cmOtherStyles, cmPrefFormation, cmPrefStyle, cmRolesFor, cmStaffAttrList, cmStaffInterested, cmStaffOfferWithdrawable } from '../../game/cmStaff';
 import type { Staff, StaffRole } from '../../game/types';
 import { dateFmt, getLang, moneyWage, natName, t } from '../../i18n';
 import { CxDrop, classicDate, titleColors, useClassicDialog, type DropItem } from '../classic';
@@ -187,6 +187,8 @@ export function ClassicStaffProfile({ id }: { id: number }) {
       if (!(await askConfirm(t('cm.st.terminateQ', { nameS: possessiveName(full) }), { head: t('cm.st.terminate'), ok: t('common.yes'), cancel: t('common.no') }))) return;
       fireStaff(s.id); nav({ name: 'club', id: g.userClub, state: { cview: 'info' } }); // CM 01/02: tilbage til klubbens General Info (Non-Playing Staff)
     } });
+  // Withdraw Transfer Bid (som spillernes, PlayerClassic.tsx): indtil Yes på Confirm Transfer Offer (derefter gennemføres handlen ved næste dagsskift)
+  if (!mine && cmStaffOfferWithdrawable(g, s.id)) items.unshift({ key: 'withdraw', label: t('cl.pl.withdrawBid'), onClick: async () => { const nm = name; if (await askConfirm(t('cl.pl.withdrawBody', { player: nm }), { head: t('cl.pl.withdrawQ', { player: nm }) })) act({ t: 'cmStaffWithdraw', id: s.id }); } });
   items.push({ key: 'nick', label: t('cl.pl.setNick'), onClick: () => setPanel('nick') }, { key: 'sep', sep: true });
   if (g.userClub) items.push({ key: 'note', label: t('cl.pl.note'), onClick: () => setPanel('note') });
   const tabs: [Tab, string][] = [['profile', t('cl.pl.profile')], ['injuries', t('cl.pl.injuries')], ['contract', t('cl.pl.contract')], ['transfer', t('cl.pl.transfer')], ['history', t('cl.pl.history')]];

@@ -1,4 +1,4 @@
-import { cmStaffDelayAnswer } from './cmStaff';
+import { cmStaffDelayAnswer, cmStaffConfirmAnswer, cmStaffOfferWithdrawable } from './cmStaff';
 import { cmConfirmAnswer, cmSwapOffer, cmSwapOpen, cmSwapRole } from './cmTransferTalks';
 import { cmFinePlayer, FINE_REASONS } from './cmFine';
 // Alle ændringer en manager kan lave, som serialiserbare handlinger.
@@ -80,6 +80,7 @@ export type Action =
   /** CM 01/02: knappen "Ultimatum" i bestyrelsens svar (nyheden 0x1786) → 0x6ad610 */
   | { t: 'ultimatum'; news: number }
   | { t: 'staffDelay'; news: number; delay: boolean }
+  | { t: 'staffConfirm'; news: number; answer: 'yes' | 'no' | 'delay' }
   | { t: 'faRequest'; kind: import('./board').FaKind }
   | { t: 'appealBan'; pid: number }
   /** CM 01/02: knappen "Appeal" på karantænenyheden (0x55e620 → 0x55ed00 → 0x6ab800 – cmDiscipline.ts) */
@@ -110,6 +111,7 @@ export type Action =
   | { t: 'withdraw'; pid: number }
   | { t: 'hireStaff'; id: number; wage?: number }
   | { t: 'cmStaffOffer'; id: number; role: StaffRole; wage: number; years: number; signOn: number; expires?: string }
+  | { t: 'cmStaffWithdraw'; id: number }
   | { t: 'staffNote'; id: number; nick?: string | null; notes?: string }
   | { t: 'fireStaff'; id: number }
   | { t: 'coachAreas'; id: number; areas: CoachArea[] | null }
@@ -227,6 +229,12 @@ export function applyAction(a: Action): unknown {
     case 'cmRequest': return cmMediaOn(g) ? cmAnswerRequest(g, a.news, a.grant) : 'error';
     case 'cmRumour': return cmMediaOn(g) ? cmRumourAnswer(g, a.news, a.answer) : 'error';
     case 'cmStaffOffer': return cmStaffOn(g) ? cmOfferStaff(g, { staff: a.id, role: a.role, wage: a.wage, years: a.years, signOn: a.signOn, ...(a.expires ? { expires: a.expires } : {}) }) : 'error';
+    case 'cmStaffWithdraw': {
+      // Withdraw Transfer Bid på en person, man har tilbudt kontrakt: tilbuddet trækkes tilbage – ikke efter Yes på Confirm Transfer Offer
+      if (!cmStaffOfferWithdrawable(g, a.id)) return 'error';
+      g.cmStaffOffers = (g.cmStaffOffers ?? []).filter((x) => !(x.staff === a.id && x.club === g.userClub));
+      return 'ok';
+    }
     case 'staffNote': {
       const s = g.staff[a.id];
       if (!s) return 'error';
@@ -264,6 +272,7 @@ export function applyAction(a: Action): unknown {
     case 'nationalSquad': return selectNationalSquad(a.pids);
     case 'meetBoard': return meetBoard(a.kind);
     case 'staffDelay': { cmStaffDelayAnswer(g, a.news, a.delay); return 'ok'; }
+    case 'staffConfirm': return cmStaffConfirmAnswer(g, a.news, a.answer);
     case 'ultimatum': {
       const n = g.news.find((x) => x.id === a.news);
       const req = n ? cmUltimatumReq(g, n) : null;

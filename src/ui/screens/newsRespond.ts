@@ -20,7 +20,7 @@ import { euroDue } from '../../game/euroSquad';
 import { cmRumourOpen } from '../../game/cmRumours';
 import { requestOpen } from '../../game/cmTransferList';
 import { cmConfirmOpen, cmSwapOpen, cmTalksOpen } from '../../game/cmTransferTalks';
-import { cmActive, cmStaffDelayOpen, cmStaffOn } from '../../game/cmStaff';
+import { cmActive, cmStaffConfirmOpen, cmStaffDelayOpen, cmStaffOn } from '../../game/cmStaff';
 import { cmFrProposalOpen } from '../../game/cmFriendlyOffers';
 import { cmSquadAnswerOpen } from '../../game/cmIntlSquad';
 
@@ -45,6 +45,7 @@ export function newsMustRespond(g: GameState, n: NewsItem | undefined): boolean 
   if (n.key === 'news.jobOffer' && n.link?.kind === 'club' && g.jobOffers.includes(Number(n.link.id))) return true;
   // 0xfa5 Confirm Transfer Offer (også stabens "Delay Transfer Offer")
   if (cmStaffOn(g) && cmStaffDelayOpen(g, n)) return true;
+  if (cmStaffOn(g) && cmStaffConfirmOpen(g, n)) return true;
   if (n.key === 'transfer.cmAgrees' && cmConfirmOpen(g, o)) return true;
   // 0xfac Offer Contract (de andre databaser i ægte tilstand: "X have accepted your offer" → Offer Contract)
   // kun indtil kontrakten er tilbudt (cmTalks.state 0) – efter Offer Contract (state 1) venter vi på spillerens svar, og spillet skal kunne gå videre

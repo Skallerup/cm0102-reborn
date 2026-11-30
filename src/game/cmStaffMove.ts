@@ -59,7 +59,7 @@ import { boardEnv, sharedScope, staffJobInterest } from './cmBoardGame';
 import { repFor, scoreStaffForJob, type BoardEnv, type Person } from './cmBoard';
 import { bookBlockEur, K as CMK } from './cmFinance';
 import { cmFundsAfterDeal } from './cmBudget';
-import { cmStaffDemand, cmStaffRestGbp, cmStaffCompensation, registerStaffRivals } from './cmStaff';
+import { cmStaffDemand, cmStaffRestGbp, cmStaffCompensation, registerStaffRivals, registerStaffMoveNews } from './cmStaff';
 import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { careerEnd } from './careers';
 import { cmStaffTerms, cmStaffWill, cmStaffContractAnswer } from './cmContractGame';
@@ -536,3 +536,5 @@ afterPlanHooks.push(cmStaffPlan);
 afterBudgetHooks.push(afterBudget);
 staffBidHooks.push(staffBids);
 registerStaffRivals(staffRivals);
+// menneskets bekræftede køb (cmStaff.ts completeStaffOffer): samme transfernyhed 0x8dbef0
+registerStaffMoveNews((g, s, buyer, seller, job) => forEachHuman(() => staffMoveNews(g, s, buyer, seller, job)));
