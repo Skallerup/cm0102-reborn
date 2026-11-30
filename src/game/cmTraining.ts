@@ -11,6 +11,7 @@
 //     efter 0x5ce2d0 på dage med dag-i-året % 7 = 0 (0x8b1730 fra 0x5cda8a). 0x8b1750 kaldes ved kampopsætningen MATCH_PLAYER::setup (0x6eb045 –
 //     alle i begge kamptrupper), ved en ny skade Injury::add_injury (0x62d312) og af skærmene (at se en spiller opdaterer ham – ikke porteret).
 //   - 0x8b3640 trækker effekterne fra før re-centreringen 0x538bc0 og lægger dem på igen bagefter.
+import { coachSlots } from './cmCoachSlots';
 import type { CmSchedule, CoachArea, GameState, Player, Staff } from './types';
 import { staffShown } from './engine/grid/roleScore';
 import { ATTRS } from './attributes';
@@ -264,6 +265,8 @@ export function coachBytes(s: Staff, areas: readonly CoachArea[] | undefined): n
 }
 /** de seks trænerpladser (0x8b2880: assistenten club +0xd3 og de fem trænere +0x19f…; her klubbens assistent og de første fem trænere) */
 export function clubCoaches(g: GameState, cid: number): Staff[] {
+  // (30/11) nye spil: klubpostens pladser (cmCoachSlots.ts – kun personer i hukommelsen, spillende trænere/assistenter med)
+  if (g.cmCoachSlot) return coachSlots(g, cid).filter((s): s is Staff => !!s);
   const st = Object.values(g.staff).filter((s) => s.club === cid && cid);
   const asst = st.find((s) => s.role === 'assistant');
   return [...(asst ? [asst] : []), ...st.filter((s) => s.role === 'coach').slice(0, 5)];

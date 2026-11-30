@@ -29,6 +29,7 @@ import { msvcQsort } from './engine/grid/loop';
 import { gs, hasGame } from './state';
 import { NO_CARRY, registerCarry } from './carry';
 import { cmInMemory } from './cmRetire';
+import { coachSlots, syncCoachSlots } from './cmCoachSlots';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const s16 = (v: number) => (v << 16) >> 16;
@@ -366,8 +367,10 @@ function clubOf(g: GameState, cid: number, byClub: Map<number, Staff[]>): DevClu
   const divId = m && !g.leagues[c.league]?.hidden ? +m[1] : g.cmFinRaw?.[cid]?.[0] ?? -1;
   const div = divId >= 0 ? g.cmCompRep?.[divId] ?? null : null;
   const mc = coachOf(mgr);
+  // (30/11) nye spil: klubpostens pladser (cmCoachSlots.ts – spillende trænere/assistenter med, tomme pladser hvor de er)
+  const sl = g.cmCoachSlot ? coachSlots(g, cid) : null;
   return { fac: c.facilities | 0, rep: clubRepMem(g, cid), div, human: isHumanClub(cid), mgr22: mc ? mc.b22 : null,
-    coaches: [coachOf(asst), ...[0, 1, 2, 3, 4].map((k) => coachOf(coaches[k]))] };
+    coaches: sl ? sl.map((s) => coachOf(s ?? undefined)) : [coachOf(asst), ...[0, 1, 2, 3, 4].map((k) => coachOf(coaches[k]))] };
 }
 
 /** hvad udviklingen læser fra konditionsmodulet (cmFitnessGame.ts sætter det – undgår en cirkulær import) */
@@ -399,6 +402,7 @@ export function cmDevDaily(g: GameState): void {
   const day = dayNum(g.date);
   const byClub = new Map<number, Staff[]>();
   for (const s of Object.values(g.staff)) if (s.club) (byClub.get(s.club) ?? byClub.set(s.club, []).get(s.club)!).push(s);
+  syncCoachSlots(g);                                                             // dagens afgange/ansættelser på trænerpladserne
   const clubs = new Map<number, DevClub | null>();
   const avg = g.cmRatingAvg ?? [680, 100];
   const mean = avg[1] ? avg[0] / avg[1] : 6.8;

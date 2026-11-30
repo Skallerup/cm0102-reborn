@@ -66,6 +66,7 @@ import { cmRetireInit } from './cmRetire';
 import { cmContractManagerDay } from './cmContractManager';
 import { GRID_ENGINE_DEFAULT } from './engine/liveSim';
 import { crtAfterRngInit, firstName0x539c60, secondName0x53a1b0, type NameCtx } from './cmNames';
+import { initCoachSlots } from './cmCoachSlots';
 
 export interface WorldData {
   version: number;
@@ -748,6 +749,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
       }
     }
   }
+  // (30/11) klubbernes trænerpladser +0xd3/+0x19f (cmCoachSlots.ts) – med stabens hukommelse (spillende trænere/assistenter er cmExtra-personer)
+  if (memSel) initCoachSlots(g);
   npInit = null; npLogic = null; memSel = null; memFlags = null; extraSlots = new Map();
   const natDbGame = natDb; natDb = null;
   // (den originale database) turneringernes tidligere vindere fra club_comp_history.dat – "<turnering> History" → Winners
