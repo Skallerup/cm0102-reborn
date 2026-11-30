@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): cmFriendly: MSVC-qsort af posterne, søgestart som MSVC-bsearch 0x946464 (stop før sidste post), turnéledighed kun modstanderen (0x5c4253); 'estimeret' fjernet (K5 228 → 226); hjemlige venskabskampe til 4/8 85,3 → 89,3 (oraklet 101); 2001-fingeraftryk 5f8112c03fd3c10a → 20dfdc5bf31cc960
 - 2026-11-30 – Skudt live (v0.42.0): roleScore 0x6e2f20 potentialeleddet 0x6e3b4b–0x6e3b60: 16-bit imul bevarer kvotientens øvre bits (hint = kvotient − 1500), før +64036 → fyldspillere Q ≈ 200; England kat.1 i alt ~9.9k → ~11k (oraklet 11.487), 18–20 1,80 → 2,13; 2001-fingeraftryk 52bcd089d6b0a862 → 011d8eacb340108e
 - 2026-11-30 – Skudt live (v0.42.0): international.ts: U21/B-landskampe bogføres i kategori 1 som 0x7c0d70 @0x7c0e9a (bag cmIntlOn), ikke caps; 18–20 uden for England kat.1 0,09 → 0,54–0,57 (oraklet 0,56); 2001-fingeraftryk 1b2c3ff9244c5ed6 → 77df42f819e0443d (før rebase)
 - 2026-11-30 – Skudt live (v0.42.0): roleScore: flag 0x20100-blokken 0x20000 (0x6e5e17–0x6e6007) for reservesiden – trupstatus 1–3 −25 (< 70 %: pct/2 − 75), 4/5/8 +25, × (1 − ur/1200), belastning 0x62c3d0; fyldspillere pr. reserveside 2,23 → 1,93; 18–20 kat.1 1,69 → 1,78 (oraklet 2,44); 2001-fingeraftryk → 59f606726a5c2641
