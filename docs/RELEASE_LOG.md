@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): e2e: VM-trinnet lægger dagens ægte slutrundekampe til side (Copa América 18/7-01 i fuld kørsel)
 - 2026-11-30 – Skudt live (v0.42.0): cmDevelop/cmCoachSlots dagens personliste; ubrugt JSON-tælling i 0x842c00 fjernet; fingeraftryk uændret 550164eb91a5896a
 - 2026-11-30 – Skudt live (v0.42.0): TransferStatusClassic starter på lastBidTerms
 - 2026-11-30 – Skudt live (v0.42.0): quickPlayUserMatch gemmer startopstillingen i g.tactic bagefter; test holidayLineup
