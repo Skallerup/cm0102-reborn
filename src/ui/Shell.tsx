@@ -15,6 +15,7 @@ import { ProfileScreen } from './screens/Profile';
 import { BugReportButton } from './Community';
 import { CommunityHub, type HubTab } from './CommunityHub';
 import { cmDatabase } from '../game/newgame';
+import { RebornSide, findLegend } from './RebornSide';
 import { APP_VERSION } from './changelogData';
 import { askConfirm, askNotice } from './confirm';
 import { ClassicManagerHistory } from './screens/ManagerHistoryClassic';
@@ -613,6 +614,8 @@ export function Shell() {
             <div className="cx-side-grow" />
             {/* You Have News: åbner den ældste ulæste besked – hvert klik går videre til den næste (som Continue Game) */}
             {unread > 0 && <button className="cx-news" onClick={() => { if (!showOldestUnread(g.news)) nav({ name: 'inbox' }); }}>{t('cl.youHaveNews')}</button>}
+            {/* CM Reborns egne genveje (ejerens ønske 30/11): fast sektion nederst, adskilt fra originalens knapper */}
+            <RebornSide />
           </aside>
         );
       })()}
@@ -825,13 +828,6 @@ function Screen({ allowed }: { allowed: (k: ScreenName) => boolean }) {
     case 'managers': return <ManagersScreen />;
     case 'help': return <HelpScreen id={route.id as string | undefined} />;
   }
-}
-
-/** kultspiller i det aktuelle spil: id'erne er fra 3.9.68 – i 3.9.60 (og andre databaser) findes spilleren på navnet */
-function findLegend(id: number, name: string) {
-  const g2 = gs(), key = name.toLowerCase();
-  return g2.players[id]?.last && `${g2.players[id].first} ${g2.players[id].last}`.trim().toLowerCase() === key ? g2.players[id]
-    : Object.values(g2.players).find((x) => `${x.first} ${x.last}`.trim().toLowerCase() === key || x.last.toLowerCase() === key);
 }
 
 /** Klokken (slå notifikationer til) og "Installér app", kun når de er relevante */

@@ -2168,3 +2168,37 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 
 /* CM 01/02 Current/Proposed Transfer Regulations (0x77b850): fanens tekst i stor skrift på det mørke felt */
 .cx-fifa-text { margin-top: 8px; padding: 10px 12px; min-height: 50vh; background: rgba(0, 0, 0, 0.45); color: #f0f0f0; white-space: pre-line; font-size: clamp(15px, 1.7vw, 20px); font-weight: 600; line-height: 1.55; text-shadow: 1px 1px 0 #000; }
+
+/* ---------- CM Reborn-sektionen nederst i sidebaren (ikke originalen – ejerens ønske 30/11) ---------- */
+.cx-reborn { margin-top: 6px; padding: 7px 4px 4px; border-top: 1px solid rgba(130, 150, 255, 0.4); background: linear-gradient(180deg, rgba(40, 55, 190, 0.22), rgba(0, 0, 0, 0.35)); border-radius: 0 0 3px 3px; flex-shrink: 0; }
+.cx-reborn-h { margin: 0 2px 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #8fa0ee; text-align: center; }
+.cx-reborn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.cx-reborn-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 46px; padding: 4px 2px; background: rgba(20, 30, 140, 0.55); border: 1px solid rgba(130, 150, 255, 0.28); color: #d4dbfa; font-size: 11.5px; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.cx-reborn-grid button:hover:not(:disabled) { background: #1c27a2; color: #fff; border-color: rgba(170, 185, 255, 0.6); }
+.cx-reborn-grid button:active:not(:disabled) { background: #222eae; }
+.cx-reborn-grid button:disabled { opacity: 0.55; cursor: default; }
+.cx-reborn .rs-ico { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cx-reborn-grid button.rs-wide { grid-column: 1 / -1; flex-direction: row; gap: 7px; min-height: 36px; font-size: 12px; }
+.cx-reborn .rs-dot { width: 7px; height: 7px; border-radius: 50%; background: #6b76b8; flex: none; }
+.cx-reborn .rs-dot.rs-on { background: #4fe07a; box-shadow: 0 0 4px #4fe07a; }
+.cx-reborn .rs-dot.rs-blocked, .cx-reborn .rs-dot.rs-unsupported { background: #ff6a6a; }
+/* modaler */
+.rs-h { margin: 12px 0 6px; font-size: 13px; }
+.rs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.rs-pl, .rs-leg { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; text-align: left; background: var(--panel, rgba(127, 127, 127, 0.1)); border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 4px; font-size: 12.5px; line-height: 1.35; color: inherit; }
+.rs-pl { cursor: pointer; }
+.rs-pl:hover { border-color: #3d50cc; background: rgba(61, 80, 204, 0.12); }
+.rs-pl b, .rs-leg b { font-size: 13.5px; }
+.rs-pl span, .rs-leg span { color: #7f88a8; font-size: 12px; }
+.rs-off { opacity: 0.55; }
+.rs-guide p { margin: 0 0 10px; line-height: 1.45; }
+.rs-types { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.rs-type { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+@media (max-width: 700px) {
+  .cx-reborn { margin: 0 0 0 4px; padding: 3px 4px; border-top: none; border-left: 1px solid rgba(130, 150, 255, 0.4); border-radius: 0; display: flex; align-items: center; gap: 4px; }
+  .cx-reborn-h { display: none; }
+  .cx-reborn-grid { display: flex; gap: 3px; }
+  .cx-reborn-grid button { min-width: 52px; min-height: 40px; font-size: 10.5px; }
+  .cx-reborn-grid button.rs-wide { grid-column: auto; flex-direction: column; gap: 2px; font-size: 10.5px; }
+  .rs-list { grid-template-columns: 1fr; }
+}

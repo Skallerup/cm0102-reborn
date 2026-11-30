@@ -1,8 +1,7 @@
 // Klassisk tema: "Game Options"-menuen i venstre kolonne og dialogen "Game Settings" (som i originalen).
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { GameState } from '../game/types';
 import { rebornOn } from './reborn';
-import { onInstallChange } from './notify';
 import { act } from '../game/actions';
 import { regionOf } from '../game/leagues';
 import { compName, natName, t } from '../i18n';
@@ -12,9 +11,7 @@ import { ProfileGate, WriteModal } from './Community';
 import { GameInfoTable } from './GameInfoPanel';
 import { gameInfoMeta } from './gameInfo';
 import { Modal } from './components';
-import { CommunityHub, CreditsTab } from './CommunityHub';
-import { gs } from '../game/state';
-import { SupportBox } from './SupportBox';
+import { CreditsTab } from './CommunityHub';
 import { createPortal } from 'react-dom';
 import { communityAvailable } from '../online/community';
 import { getProfile } from '../online/rank';
@@ -24,7 +21,6 @@ import { LoginModal } from './Login';
 import { getAccount } from '../online/account';
 import { saveGame } from '../game/save';
 import { useGame, useNav } from './core';
-import { installPossible, runInstall } from './installTip';
 import { authentic } from '../game/rules';
 import { bTeamOf, hasReserveTeam } from '../game/cmBTeam';
 import { cmAwardNations, cmAwOn } from '../game/cmAwards';
@@ -91,11 +87,9 @@ applyFlash();
 
 export function GameOptionsMenu({ onSave, onQuit, online, allowed }: { onSave: () => void; onQuit: () => void; online: boolean; allowed: (k: string) => boolean }) {
   const { nav, route } = useNav();
-  const [show, setShow] = useState<'changelog' | 'feedback' | 'info' | 'support' | 'credits' | 'community' | null>(null);
+  const [show, setShow] = useState<'changelog' | 'feedback' | 'info' | 'credits' | null>(null);
   const fresh = useChangelogFresh();
   const go = (k: string) => () => nav({ name: k as never });
-  const [, setInst] = useState(0);
-  useEffect(() => onInstallChange(() => setInst((x) => x + 1)), []);
   const [login, setLogin] = useState(false);
   const cloudSave = async () => {
     try { await saveGame({ cloud: true }); await askNotice(t('cl.go.cloudSaved'), { head: t('cl.go.cloud') }); }
@@ -119,12 +113,8 @@ export function GameOptionsMenu({ onSave, onQuit, online, allowed }: { onSave: (
   if (communityAvailable()) items.push({ key: 'feedback', label: t('cm.feedbackBug'), onClick: () => setShow('feedback') }); // feedback og fejl i én formular
   // CM Reborns egne punkter (ikke i originalen): installér som app, gem i skyen (ikke i fællesspil – det gemmes allerede online)
   // i en indbygget browser (Facebook, Instagram …) kan spillet ikke installeres: knappen viser vejledningen med "Åbn i Safari/Chrome"
-  const canInst = installPossible();
+  // Støt, Installér som app, Notifikationer, Profil og Fællesskab ligger i CM Reborn-sektionen nederst i sidebaren (RebornSide.tsx, ejeren 30/11)
   items.push({ key: 'sepR', sep: true });
-  items.push({ key: 'support', label: <>♥ {t('sb.menu')}</>, onClick: () => setShow('support') });
-  if (canInst) items.push({ key: 'install', label: <span title={t('cl.go.installWhy')}>{t('cl.go.install')}</span>, onClick: runInstall });
-  // Fællesskab (CM Reborn): hele hubben – forslag, Hall of Fame, legender, database, feed, baggrunde og credits
-  if (allowed('community') && communityAvailable()) items.push({ key: 'community', label: t('nav.community'), onClick: () => setShow('community') });
   if (!online) items.push({ key: 'cloud', label: t('cl.go.cloud'), onClick: () => { if (getAccount()) void cloudSave(); else setLogin(true); } });
   items.push({ key: 'sep', sep: true }, { key: 'quit', label: t('cl.go.exit'), onClick: onQuit });
   return (
@@ -132,9 +122,7 @@ export function GameOptionsMenu({ onSave, onQuit, online, allowed }: { onSave: (
       <CxDrop className="cx-gameopt" fixed caret={false} label={<>{t('cl.options')}{fresh && <i className="cx-dot" data-testid="cx-opt-dot" />}</>} items={items} btn={{ className: 'cx-sbtn cx-gopt' }} />
       {login && createPortal(<LoginModal onClose={() => setLogin(false)} onDone={() => { setLogin(false); void cloudSave(); }} />, document.body)}
       {show === 'changelog' && createPortal(<ChangelogModal onClose={() => setShow(null)} />, document.body)}
-      {show === 'support' && createPortal(<Modal title={t('sb.menu')} onClose={() => setShow(null)}><SupportBox full /></Modal>, document.body)}
       {show === 'credits' && createPortal(<Modal title={t('cl.go.credits')} onClose={() => setShow(null)}><div data-testid="cx-credits"><CreditsTab /></div></Modal>, document.body)}
-      {show === 'community' && createPortal(<Modal title={t('nav.community')} onClose={() => setShow(null)}><div data-testid="cx-community"><CommunityHub defaultName={gs().manager.name} /></div></Modal>, document.body)}
       {show === 'info' &&createPortal(<Modal title={t('info.title')} onClose={() => setShow(null)}><GameInfoTable route={route.name} /></Modal>, document.body)}
       {show === 'feedback' && createPortal(getProfile()
         ? <WriteModal kind="suggest" pick meta={gameInfoMeta(route.name)} onClose={() => setShow(null)} />

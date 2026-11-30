@@ -548,6 +548,10 @@
     {
       "prefix": "conv.",
       "reason": "Konvertering af gamle gemte spil (cmConvert.ts) – CM Reborn, findes ikke i originalen"
+    },
+    {
+      "prefix": "rs.",
+      "reason": "CM Reborn-sidebar, ejerens ønske 30/11"
     }
   ],
   "keys": [

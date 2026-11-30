@@ -21,8 +21,28 @@ export async function setNotify(on: boolean): Promise<boolean> {
   } catch { return false; }
 }
 
+// CM Reborn-sidebaren: hvilke slags notifikationer man vil have (alle som standard). tag → type: news/match → news, turn → turn.
+export type NotifyType = 'version' | 'replies' | 'turn' | 'news';
+export const NOTIFY_TYPES: NotifyType[] = ['version', 'replies', 'turn', 'news'];
+const TKEY = 'cm-notify-types';
+const TAG_TYPE: Record<string, NotifyType> = { news: 'news', match: 'news', turn: 'turn', version: 'version', replies: 'replies' };
+export function notifyTypeOn(ty: NotifyType): boolean {
+  try { return JSON.parse(localStorage.getItem(TKEY) ?? '{}')[ty] !== false; } catch { return true; }
+}
+export function setNotifyType(ty: NotifyType, on: boolean): void {
+  try { const o = JSON.parse(localStorage.getItem(TKEY) ?? '{}'); o[ty] = on; localStorage.setItem(TKEY, JSON.stringify(o)); } catch { /* privat vindue */ }
+}
+/** "blocked" = afvist i browseren, "unsupported" = ingen Notification-støtte */
+export function notifyStatus(): 'on' | 'off' | 'blocked' | 'unsupported' {
+  if (!notifySupported()) return 'unsupported';
+  if (Notification.permission === 'denied') return 'blocked';
+  return notifyEnabled() ? 'on' : 'off';
+}
+
 /** Vis en notifikation, hvis brugeren har slået det til, og fanen ikke er i fokus */
 export function notifyUser(title: string, body: string, tag: string) {
+  const ty = TAG_TYPE[tag];
+  if (ty && !notifyTypeOn(ty)) return;
   if (!notifyEnabled() || (document.visibilityState === 'visible' && document.hasFocus())) return;
   try {
     const n = new Notification(title, { body, tag, icon: `${import.meta.env.BASE_URL}icon-192.png` });

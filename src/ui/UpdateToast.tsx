@@ -3,6 +3,7 @@
 // Den nye version tages i brug ved næste besøg; her kan man vælge at genindlæse med det samme.
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
+import { notifyUser } from './notify';
 import { allowSelfReload, creatingNewGame } from '../online/newGameTrace';
 
 let pending: ((reload?: boolean) => Promise<void>) | null = null;
@@ -40,6 +41,7 @@ export function UpdateToast() {
     window.addEventListener('cm-creating', tick);
     return () => { window.removeEventListener('cm-sw-update', on); window.removeEventListener('cm-creating', tick); };
   }, []);
+  useEffect(() => { if (ready && !creating && (pending || stale)) notifyUser('CM Reborn', t('update.ready'), 'version'); }, [ready, creating]);
   // (25/11, NewGameAbandoned) et tryk på toasten midt i oprettelsen genindlæste siden: skjult, til spillet er oprettet
   if (creating || creatingNewGame() || !ready || hidden || (!pending && !stale)) return null;
   return (

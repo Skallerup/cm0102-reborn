@@ -1,0 +1,175 @@
+// CM Reborns egne genveje i det klassiske tema: en fast, tydeligt adskilt sektion nederst i venstre sidebar (ejerens beslutning 30/11).
+// Ikke en del af originalens skærme. Populære spillere · Støt · Installér som app · Notifikationer · Profil · Fællesskab.
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { LEGENDS } from '../game/legends';
+import { ageOn } from '../game/dates';
+import { cmDatabase } from '../game/newgame';
+import { gs } from '../game/state';
+import type { Player } from '../game/types';
+import { getLang, t } from '../i18n';
+import { communityAvailable, listSuggestions } from '../online/community';
+import { getProfile } from '../online/rank';
+import { Modal } from './components';
+import { CommunityHub } from './CommunityHub';
+import { useNav } from './core';
+import { isStandalone, installPossible, runInstall } from './installTip';
+import { LoginModal } from './Login';
+import { NOTIFY_TYPES, notifyStatus, notifyTypeOn, notifyUser, onInstallChange, setNotify, setNotifyType, type NotifyType } from './notify';
+import { SupportBox } from './SupportBox';
+
+const P: Record<string, string> = {
+  pop: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+  support: 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z',
+  install: 'M12 4v10m0 0l-4-4m4 4l4-4M5 19h14',
+  bell: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20a2 2 0 004 0',
+  bellOff: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20a2 2 0 004 0M4 4l16 16',
+  profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c0-4 3.6-6 8-6s8 2 8 6',
+  community: 'M4 6h16M4 12h16M4 18h10',
+};
+const Ico = ({ n }: { n: string }) => <svg className="rs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d={P[n]} /></svg>;
+
+/** kultspiller i det aktuelle spil: id'erne er fra 3.9.68 – i 3.9.60 (og andre databaser) findes spilleren på navnet */
+export function findLegend(id: number, name: string): Player | undefined {
+  const g2 = gs(), key = name.toLowerCase();
+  return g2.players[id]?.last && `${g2.players[id].first} ${g2.players[id].last}`.trim().toLowerCase() === key ? g2.players[id]
+    : Object.values(g2.players).find((x) => `${x.first} ${x.last}`.trim().toLowerCase() === key || x.last.toLowerCase() === key);
+}
+
+/** 2026/27 (og andre databaser): de 10 højst vurderede spillere (CA) og de 10 største talenter under 21 år (PA) i spillet lige nu */
+export function popularLists(): { top: Player[]; young: Player[] } {
+  const g = gs();
+  const all = Object.values(g.players).filter((p) => p.club > 0);
+  const top = [...all].sort((a, b) => b.ca - a.ca || b.pa - a.pa).slice(0, 10);
+  const ids = new Set(top.map((p) => p.id));
+  const young = all.filter((p) => !ids.has(p.id) && ageOn(p.dob, g.date) < 21).sort((a, b) => b.pa - a.pa || b.ca - a.ca).slice(0, 10);
+  return { top, young };
+}
+
+function PopularModal({ onClose }: { onClose: () => void }) {
+  const { nav } = useNav();
+  const g = gs();
+  const orig = cmDatabase(g) === 'original';
+  const lang = getLang();
+  const open = (p: Player) => { onClose(); nav({ name: 'player', id: p.id }); };
+  const row = (p: Player) => (
+    <button key={p.id} className="rs-pl" onClick={() => open(p)}>
+      <b>{p.first} {p.last}</b><span>{g.clubs[p.club]?.name ?? ''} · {ageOn(p.dob, g.date)}</span>
+    </button>
+  );
+  let body;
+  if (orig) {
+    body = (
+      <>
+        <p className="muted" style={{ marginTop: 0 }}>{t('rs.pop.introOrig')}</p>
+        <div className="rs-list">
+          {LEGENDS.map((l) => {
+            const p = findLegend(l.id, l.name);
+            return (
+              <div key={l.key} className={`rs-leg ${p ? '' : 'rs-off'}`}>
+                {p ? <button className="rs-pl" onClick={() => open(p)}><b>{l.name}</b><span>{lang === 'da' ? l.da : (l as unknown as Record<string, string>)[lang] ?? l.en}</span></button>
+                  : <><b>{l.name}</b><span>{t('rs.pop.notHere')}</span></>}
+              </div>
+            );
+          })}
+        </div>
+      </>
+    );
+  } else {
+    const { top, young } = popularLists();
+    body = (
+      <>
+        <p className="muted" style={{ marginTop: 0 }}>{t('rs.pop.introNew')}</p>
+        <h4 className="rs-h">{t('rs.pop.top')}</h4><div className="rs-list">{top.map(row)}</div>
+        <h4 className="rs-h">{t('rs.pop.young')}</h4><div className="rs-list">{young.map(row)}</div>
+      </>
+    );
+  }
+  return <Modal title={t('rs.pop')} onClose={onClose}><div data-testid="rs-popular">{body}</div></Modal>;
+}
+
+function InstallGuide({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal title={t('rs.install')} onClose={onClose}>
+      <div data-testid="rs-install-guide" className="rs-guide">
+        {isStandalone() ? <p>{t('rs.install.done')}</p> : <>
+          <p>{t('rs.install.ios')}</p><p>{t('rs.install.android')}</p><p>{t('rs.install.desktop')}</p><p>{t('rs.install.inapp')}</p>
+        </>}
+      </div>
+    </Modal>
+  );
+}
+
+function NotifyModal({ onClose }: { onClose: () => void }) {
+  const [, force] = useState(0);
+  const st = notifyStatus();
+  return (
+    <Modal title={t('rs.notif')} onClose={onClose}>
+      <div data-testid="rs-notif" className="rs-guide">
+        <p><b>{t('rs.notif.status')}: </b><span data-testid="rs-notif-status">{t(`rs.notif.st.${st}`)}</span></p>
+        {st !== 'unsupported' && st !== 'blocked' && (
+          <p><button className={`small ${st === 'on' ? '' : 'primary'}`} onClick={async () => { await setNotify(st !== 'on'); force((x) => x + 1); }}>{t(st === 'on' ? 'rs.notif.turnOff' : 'rs.notif.turnOn')}</button></p>
+        )}
+        <div className="rs-types">
+          {NOTIFY_TYPES.map((ty: NotifyType) => (
+            <label key={ty} className="rs-type"><input type="checkbox" checked={notifyTypeOn(ty)} onChange={(e) => { setNotifyType(ty, e.target.checked); force((x) => x + 1); }} /> {t(`rs.notif.t.${ty}`)}</label>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** svar på ens egne forslag/fejlrapporter: kontrolleres én gang pr. start (første gang gemmes blot de eksisterende svar) */
+const RKEY = 'cm-notify-replies';
+let checkedReplies = false;
+function checkReplies() {
+  if (checkedReplies || !communityAvailable() || notifyStatus() !== 'on' || !notifyTypeOn('replies')) return;
+  const prof = getProfile();
+  if (!prof) return;
+  checkedReplies = true;
+  void listSuggestions('new').then((r) => {
+    if (!r) return;
+    const mine = r.items.filter((s) => s.pid === prof.pid && s.reply);
+    let seen: number[] | null = null;
+    try { seen = JSON.parse(localStorage.getItem(RKEY) ?? 'null'); } catch { /* ignorer */ }
+    const fresh = seen ? mine.filter((s) => !seen!.includes(s.id)) : [];
+    try { localStorage.setItem(RKEY, JSON.stringify(mine.map((s) => s.id))); } catch { /* privat vindue */ }
+    if (fresh.length) notifyUser('CM Reborn', t('rs.notif.reply', { title: fresh[0].title }), 'replies');
+  });
+}
+
+export function RebornSide() {
+  const { nav } = useNav();
+  const [show, setShow] = useState<'pop' | 'support' | 'guide' | 'notif' | 'community' | null>(null);
+  const [login, setLogin] = useState(false);
+  const [, setInst] = useState(0);
+  useEffect(() => onInstallChange(() => setInst((x) => x + 1)), []);
+  useEffect(() => { checkReplies(); }, []);
+  const g = gs();
+  const orig = cmDatabase(g) === 'original';
+  const close = () => setShow(null);
+  const installed = isStandalone();
+  const st = notifyStatus();
+  return (
+    <section className="cx-reborn" data-testid="cx-reborn" aria-label="CM Reborn">
+      <div className="cx-reborn-h">CM Reborn</div>
+      <div className="cx-reborn-grid">
+        <button data-testid="rs-btn-pop" onClick={() => setShow('pop')} title={t('rs.pop')}><Ico n="pop" />{t('rs.pop.short')}</button>
+        <button data-testid="rs-btn-support" onClick={() => setShow('support')} title={t('sb.menu')}><Ico n="support" />{t('rs.support')}</button>
+        <button data-testid="rs-btn-install" disabled={installed} onClick={() => { if (installPossible()) runInstall(); else setShow('guide'); }} title={t('cl.go.installWhy')}><Ico n="install" />{installed ? t('rs.install.installed') : t('rs.install.short')}</button>
+        <button data-testid="rs-btn-profile" onClick={() => setLogin(true)} title={t('rs.profile')}><Ico n="profile" />{t('rs.profile')}</button>
+        <button className="rs-wide" data-testid="rs-btn-notif" onClick={() => setShow('notif')} title={`${t('rs.notif')}: ${t(`rs.notif.st.${st}`)}`}><Ico n={st === 'on' ? 'bell' : 'bellOff'} />{t('rs.notif')}<i className={`rs-dot rs-${st}`} aria-label={t(`rs.notif.st.${st}`)} /></button>
+        {communityAvailable() && <button className="rs-wide" data-testid="rs-btn-community" onClick={() => setShow('community')} title={t('nav.community')}><Ico n="community" />{t('nav.community')}</button>}
+      </div>
+      {show === 'pop' && createPortal(<PopularModal onClose={close} />, document.body)}
+      {show === 'support' && createPortal(<Modal title={t('sb.menu')} onClose={close}><SupportBox full /></Modal>, document.body)}
+      {show === 'guide' && createPortal(<InstallGuide onClose={close} />, document.body)}
+      {show === 'notif' && createPortal(<NotifyModal onClose={close} />, document.body)}
+      {show === 'community' && createPortal(<Modal title={t('nav.community')} onClose={close}><div data-testid="cx-community"><CommunityHub defaultName={g.manager.name}
+        legendHere={orig ? (id, name) => !!findLegend(id, name) : undefined}
+        onLegend={orig ? (id, name) => { const p = findLegend(id, name); if (p) { close(); nav({ name: 'player', id: p.id }); } } : undefined} /></div></Modal>, document.body)}
+      {login && createPortal(<LoginModal onClose={() => setLogin(false)} onDone={() => setLogin(false)} />, document.body)}
+    </section>
+  );
+}

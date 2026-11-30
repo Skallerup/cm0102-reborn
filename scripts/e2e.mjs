@@ -902,13 +902,16 @@ async function run(look) {
     await page.locator('.cx-side .cx-drop-btn', { hasText: 'Game Options' }).first().click();
     const names = await page.locator('.cx-drop-pop button').allInnerTexts();
     if (names.some((n) => /Manager Status|Restart Game/.test(n))) throw new Error('Manager Status/Restart Game skal være fjernet fra Game Options');
-    // punktet kræver fællesskabets server (rankingAvailable) – findes ikke i en offline e2e
-    if (await page.locator('.cx-drop-pop button', { hasText: /^Community$/ }).count()) {
-      await page.locator('.cx-drop-pop button', { hasText: /^Community$/ }).first().click();
-      await page.waitForSelector('[data-testid="cx-community"] .hub-tabs', { timeout: 5000 });
-      await page.locator('.modal-head .x').first().click();
-      await page.waitForSelector('[data-testid="cx-community"]', { state: 'detached', timeout: 5000 });
-    } else await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    // CM Reborn-sektionen nederst i sidebaren: findes, og Populære spillere åbner listen (Støt/Installér/Fællesskab er flyttet ud af Game Options)
+    if (names.some((n) => /Install as app|About the project|^Community$/.test(n))) throw new Error('Støt/Installér/Fællesskab skal være flyttet ud af Game Options til CM Reborn-sektionen');
+    await page.waitForSelector('.cx-side [data-testid="cx-reborn"]', { timeout: 5000 });
+    await page.locator('[data-testid="rs-btn-pop"]').click();
+    await page.waitForSelector('[data-testid="rs-popular"] .rs-pl', { timeout: 5000 });
+    await page.locator('.modal-head .x').first().click();
+    await page.locator('[data-testid="rs-btn-notif"]').click();
+    await page.waitForSelector('[data-testid="rs-notif-status"]', { timeout: 5000 });
+    await page.locator('.modal-head .x').first().click();
   });
   // Game Options → Save Game (CM 01/02 "Enter File Name"): navngivet gemt spil
   if (look === 'klassisk') await step('Save Game med filnavn', async () => {
