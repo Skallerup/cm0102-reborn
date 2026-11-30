@@ -99,7 +99,7 @@ void loadMatchTexts();
 /** Linjer, hvis lyd går forud for alt andet i samme opdatering (mål, fløjt, kort, straffespark) */
 const BIG_SOUND = new Set(['kickoff', 'halftime', 'fulltime', 'extratime', 'yellow', 'red', 'second-yellow', 'red-professional', 'penalty', 'goal-pen', 'pen-saved', 'pen-miss', 'goal-offside']);
 
-let live: { fixture: number; sim: LiveSim; lines: { text: string; cls: string; m: number; k?: string; t?: number; ci?: number }[]; poss5?: [number, number][]; consumed: number; halfShown?: boolean; shotsSeen?: number; cornersSeen?: number; h2hInit?: boolean; evSeen?: number; h2h?: H2hState; ldSeen?: number; prevTab?: string; kicked?: boolean; zones?: [number, number, number]; zposs?: [number, number][]; baseTactic?: Tactic; wantTactics?: { side: 0 | 1; from: number; m: number }; wantPause?: { from: number; m: number }; atHalf?: boolean; paused?: boolean; ht?: [number, number]; goalUntil?: number; goalTeam?: number; postShown?: boolean; hlOn?: boolean; bgLast?: number } | null = null;
+let live: { fixture: number; sim: LiveSim; lines: { text: string; cls: string; m: number; k?: string; t?: number; ci?: number }[]; poss5?: [number, number][]; consumed: number; halfShown?: boolean; shotsSeen?: number; cornersSeen?: number; h2hInit?: boolean; evSeen?: number; h2h?: H2hState; ldSeen?: number; prevTab?: string; kicked?: boolean; zones?: [number, number, number]; zposs?: [number, number][]; baseTactic?: Tactic; wantTactics?: { side: 0 | 1; from: number; m: number }; wantPause?: { from: number; m: number }; atHalf?: boolean; paused?: boolean; ht?: [number, number]; goalUntil?: number; goalTeam?: number; fakeGoal?: { team: number; m: number; base: number }; postShown?: boolean; hlOn?: boolean; bgLast?: number } | null = null;
 
 /** Commentary Speed i klassisk huskes fra kamp til kamp (originalens seks trin, langsom → hurtig) */
 const CX_SPEEDS = [0.35, 0.6, 1, 2, 4, 8];
@@ -560,8 +560,21 @@ function LiveMatch({ id }: { id: number }) {
       const l = sim.commentary[L.consumed];
       // spil-for-spil kun i det klassiske udseende (Match Overview som i CM 01/02)
       if (l.k.startsWith('pl-') && !classic) { L.consumed++; continue; }
-      const cls = (l.k.startsWith('goal') && l.k !== 'goal-offside') || l.k === 'own-goal' ? 'goal' : l.hi ? 'hi' : '';
+      // gittermotoren (ejerens ønske 30/11, som originalen): et mål, der senere annulleres (ILLEGAL_GOAL_ONE/TWO), vises først som et gældende
+      // mål (GOAL!, stillingen op) – kendelsen (GOAL_DISALLOWED) kommer i næste omgang og trækker det tilbage. Kun visning; motoren er uændret
+      const illegal = l.ev === 'ILLEGAL_GOAL_ONE' || l.ev === 'ILLEGAL_GOAL_TWO';
+      if (L.fakeGoal && (l.ev === 'GOAL_DISALLOWED' || l.m > L.fakeGoal.m || ['kickoff', 'goal', 'own-goal', 'score', 'halftime', 'fulltime', 'extratime'].includes(l.k))) L.fakeGoal = undefined;
+      const cls = (l.k.startsWith('goal') && l.k !== 'goal-offside') || l.k === 'own-goal' || illegal ? 'goal' : l.hi ? 'hi' : '';
       L.lines.push({ text: commentaryText(l, ctx, L.consumed), cls, m: l.m, k: l.k, t: l.t, ci: L.consumed });
+      if (illegal && l.t !== undefined) {
+        L.fakeGoal = { team: l.ev === 'ILLEGAL_GOAL_TWO' ? 1 - l.t : l.t, m: l.m, base: sim.events.filter((e) => e.k === 'goal').length };
+        L.goalTeam = L.fakeGoal.team;
+        if (classic) L.goalUntil = Date.now() + goalFlashMs();
+        want('goalmono', 3);
+        L.consumed++;
+        if (!sim.finished) break; // kendelsen venter til næste omgang (efter blinket)
+        continue;
+      }
       if (cls === 'goal' && l.k !== 'goal-cheer') want('goalmono', 3);
       else { const ls = lineSounds(l, ctx, L.consumed); if (ls.length) want(ls[ls.length - 1], BIG_SOUND.has(l.k) ? 2 : l.k.startsWith('pl-') ? 0 : 1); }
       // klassisk: bjælken blinker "GOAL!" i 5-6 sekunder, og kampen står stille imens (ved alle hastigheder)
@@ -892,7 +905,8 @@ function LiveMatch({ id }: { id: number }) {
   // et mål vises først på resultattavlen, når højdepunktet når frem til målet
   const spoil = hl && hl.outcome === 'goal' && hl.label !== 'hl.k.shootout' && hl.i < hl.frames.length - 1 ? hl.team : -1;
   // jubel før et annulleret mål: stillingen står midlertidigt et mål højere
-  const fake = hl?.bump?.[hl.i] ? hl.team : -1;
+  const fakeLive = L.fakeGoal && sim.events.filter((e) => e.k === 'goal').length === L.fakeGoal.base ? L.fakeGoal.team : -1;
+  const fake = hl?.bump?.[hl.i] ? hl.team : fakeLive;
 
   // live-visningen til udeholdet hvert sekund
   const hg = st[0].goals - (spoil === 0 ? 1 : 0) + (fake === 0 ? 1 : 0), ag = st[1].goals - (spoil === 1 ? 1 : 0) + (fake === 1 ? 1 : 0);
