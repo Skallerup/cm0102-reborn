@@ -2178,8 +2178,8 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 .cx-reborn-grid button:active:not(:disabled) { background: #222eae; }
 .cx-reborn-grid button:disabled { opacity: 0.55; cursor: default; }
 .cx-reborn .rs-ico { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.cx-reborn-grid button.rs-wide { grid-column: 1 / -1; flex-direction: row; gap: 7px; min-height: 36px; font-size: 12px; }
-.cx-reborn .rs-dot { width: 7px; height: 7px; border-radius: 50%; background: #6b76b8; flex: none; }
+.cx-reborn-grid button { position: relative; min-height: 50px; font-size: 11px; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.cx-reborn .rs-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #6b76b8; flex: none; }
 .cx-reborn .rs-dot.rs-on { background: #4fe07a; box-shadow: 0 0 4px #4fe07a; }
 .cx-reborn .rs-dot.rs-blocked, .cx-reborn .rs-dot.rs-unsupported { background: #ff6a6a; }
 /* modaler */
@@ -2199,8 +2199,9 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
   .cx-reborn-h { display: none; }
   .cx-reborn-grid { display: flex; gap: 3px; }
   .cx-reborn-grid button { min-width: 52px; min-height: 40px; font-size: 10.5px; }
-  .cx-reborn-grid button.rs-wide { grid-column: auto; flex-direction: column; gap: 2px; font-size: 10.5px; }
   .rs-list { grid-template-columns: 1fr; }
+}
+
 /* ---------- profil / opret bruger (CM Reborn-zone) ---------- */
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .pf { display: flex; flex-direction: column; gap: 10px; min-width: min(560px, 80vw); padding-bottom: 8px; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .pf-sec { background: rgba(0, 0, 0, 0.28); border: 1px solid #2f6f5e; border-top-color: #4f9a86; padding: 0 0 10px; display: flex; flex-direction: column; gap: 8px; }
