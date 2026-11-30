@@ -48,6 +48,18 @@ describe.skipIf(!existsSync(TRACE))('mod pick-sporet', () => {
     for (const pk of readPicks(TRACE, 40)) for (const c of pk.calls) { n++; if (roleScore(inputOf(pk, c)) === c.score) ok++; }
     expect(ok).toBe(n);
   }, 300000);
+  it('0x6e3df9: standardkarakteren til 0x7c1e30 som originalens (snit ≤ 150 → [esp+0x28], det seneste hint)', () => {
+    // sporets 0x7c1e30-svar afhænger ikke af standardværdien, så testen ovenfor ser den ikke – her sammenlignes argumentet
+    let n = 0, ok = 0;
+    for (const pk of readPicks(TRACE, 10)) for (const c of pk.calls) {
+      const inp = inputOf(pk, c), h5 = c.h.filter((x) => x[1] === '5'), avg = inp.data.avg;
+      let k = 0;
+      inp.data.avg = (cat, kind, def) => { const x = h5[k++]; if (x) { n++; if (Math.abs(+x[5] - def) < 1e-6) ok++; } return avg(cat, kind, def); };
+      roleScore(inp);
+    }
+    expect(n).toBeGreaterThan(1000);
+    expect(ok).toBe(n);
+  }, 300000);
   it('pick_team: samme 11 og bænk af originalens værdier', () => {
     const r = checkPicks(TRACE, 400);
     expect(r.same11).toBe(r.n);

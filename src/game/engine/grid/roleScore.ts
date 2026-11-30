@@ -119,15 +119,17 @@ export function roleScore(i: RoleInput): number {
   if (flags & 1 && i.match && !(naturalPositions(r) & 1)) { sum += ratingTerm(i.match.p, i.match.ctx); cnt++; }   // 0x6e3845
   if (flags & 4 && real) { const v = ftol(d.avg(5, 0x12, 6.5) * 20); if (v !== 0) { sum += v; cnt++; } }          // 0x6e3a17
   let judged = -1;
+  let h28 = d.repSeen;                                                  // [esp+0x28]: omdømmet set af manageren (0x6e306a), siden det seneste hint
   if (flags & 0x80) {                                                   // 0x6e3a64: managerens opfattede evne (kind 2)
-    const hint = cnt ? tdiv(50 * sum, cnt) : d.repSeen;
+    const hint = cnt ? tdiv(50 * sum, cnt) : h28;
+    h28 = hint;
     judged = s16(d.judge(2, hint));
     cnt++; sum += judged;
   }
   if (flags & 0x100) {                                                  // 0x6e3af3: potentialet (kind 1)
     let hint: number;
-    if (cnt) hint = d.contractClubIsOwn() ? tdiv(25 * sum, cnt) + ((25 * W(rec, 7)) & 0xffff) : tdiv(50 * sum, cnt);
-    else hint = d.repSeen;                                              // ebx = [esp+0x28]
+    if (cnt) { hint = d.contractClubIsOwn() ? tdiv(25 * sum, cnt) + ((25 * W(rec, 7)) & 0xffff) : tdiv(50 * sum, cnt); h28 = hint; }   // 0x6e3b70
+    else hint = h28;                                                    // ebx = [esp+0x28]
     let v = s16(d.judge(1, hint));
     if (judged > -1 && v < judged) v = judged;
     if (rec[0x1b] < 6) v -= 10; else if (rec[0x1b] < 10) v -= 5;        // acceleration
@@ -140,7 +142,7 @@ export function roleScore(i: RoleInput): number {
     if (f > 6.8) sum += s8(ftol((f * 3.125 - 21) * cnt));
     else if (f > 0) sum += s8(ftol((f * 6.25 - 42) * cnt));
   }
-  if (flags & 2 && real) sum += ratingsTerm(i, sum, cnt);   // 0x6e3dcf
+  if (flags & 2 && real) sum += ratingsTerm(i, sum, cnt, h28);   // 0x6e3dcf
   // 0x6e42a1: gennemsnittet, over 150 strakt
   let Q = 0;
   if (cnt) { Q = tdiv(sum, cnt); if (Q > 150) Q = ftol((Q - 150) * 1.5 + 150); }
@@ -211,10 +213,13 @@ function appearances(flags: number, d: RoleInput['data']): number {
   if (tot && pct >= 70) return 0;
   return 50 - tdiv(pct, 2);
 }
-function ratingsTerm(i: RoleInput, sum: number, cnt: number): number {
+function ratingsTerm(i: RoleInput, sum: number, cnt: number, h28: number): number {
   const d = i.data;
   let def = f32(6.8);                                                   // 0x40d9999a
-  const base = cnt ? tdiv(sum, cnt) : s16(d.repSeen);
+  // 0x6e3df9–0x6e3e46: snittet sum/antal, når det er over 150 – ellers (også ved antal 0) [esp+0x28] som s16: det seneste hint til 0x6e86d0
+  // (0x6e3a89 kind 2 / 0x6e3b70 kind 1) eller omdømmet set af manageren (0x6e306a)
+  const avgBase = cnt ? tdiv(sum, cnt) : 0;
+  const base = cnt && avgBase > 150 ? avgBase : s16(h28);
   if (base > 150) { const x = f32(base - 150) * f32(0.05) + f32(6.8); def = f32(Math.min(x, 7.3)); }
   let avg = f32(d.avg(6, 0x12, def));
   const L = d.leagueAvg;
