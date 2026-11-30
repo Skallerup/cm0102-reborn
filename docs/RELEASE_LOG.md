@@ -2,6 +2,9 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): TransferStatusClassic starter på lastBidTerms
+- 2026-11-30 – Skudt live (v0.42.0): quickPlayUserMatch gemmer startopstillingen i g.tactic bagefter; test holidayLineup
+- 2026-11-30 – Skudt live (v0.42.0): kun brugerkørsler (runUser, minOneDay) kan afbrydes; klik i dialoger går igennem
 - 2026-11-30 – Skudt live (v0.42.0): Spilstart: kontrakter med løn −1 tæller med standardløn i lønsum/lønloft, udfyldningen regner ikke om før første søndag; FCK højeste løn 1.800 → 3.863 (oraklet 3.9.60 med Danmark: 3.863); orakel med --leagues Denmark; 2001-fingeraftryk e5aa63b05efa274a → 550164eb91a5896a
 - 2026-11-30 – Skudt live (v0.42.0): OrigBid/PlayerScreen: fallback til seneste bud i g.offers når g.lastBid mangler (spil før c062df41); test transferBid
 - 2026-11-30 – Skudt live (v0.42.0): menneskets egen pris holdes i hukommelsens værdi; FCK 25 %: 0 → 12 bud
