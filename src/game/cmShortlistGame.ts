@@ -591,7 +591,12 @@ function writeOffers(S: SlMem): void {
     const fut = o.status === 'accepted' && !!o.cmFut;   // add_future_transfer 0x8cb9a0: tilstand 0x13 (19), til skiftet 0x8cbbe0
     if (!fut && !['pending', 'negotiating', 'countered'].includes(o.status) || isHumanClub(o.buyer) && isHumanClub(o.seller)) continue;
     const GBP = cmGbp(g, o.buyer);   // buddets beløb: køberens penge (cmMoney.ts)
-    const st = fut ? 0x13 : o.cmDelay ? 0x12 : o.status === 'pending' ? 0 : o.status === 'countered' ? (o.cmAi ? 1 : 2) : o.cmK ? (o.loan ? 8 : 7) : 5;   // lejen: 8 (0x8c6581) til spillerens beslutning
+    // 0x8c2f50/0x8c3310: aftalt, venter på bekræftelse – menneskets køber 0xc (sælgeren har bekræftet), menneskets sælger 0xd (køberen har), Yes 0xe;
+    // arbejdstilladelsen 0xa. can_club_bid_for_player 0x8ce990 afviser nye bud på spilleren i 0xa–0xe (før: tilstand 5 – Aston Villa bød på Kerr,
+    // efter at FCK's køb var bekræftet, ejerens fund 25/7-01)
+    const ct = o.cmTalks?.agreed ? o.cmTalks.state : -1;
+    const conf = o.cmSell ? (o.cmSell.state === 2 ? 0xe : 0xd) : ct === 10 ? 0xa : ct === 5 ? 0xc : ct === 6 ? 0xe : 0;
+    const st = fut ? 0x13 : conf && o.status === 'negotiating' ? conf : o.cmDelay ? 0x12 : o.status === 'pending' ? 0 : o.status === 'countered' ? (o.cmAi ? 1 : 2) : o.cmK ? (o.loan ? 8 : 7) : 5;   // lejen: 8 (0x8c6581) til spillerens beslutning
     const a = rec(o.id, o.buyer, o.player, o.created, o.fee, o.loan, st, o.cmR ?? 0, o.pub);
     if (!a) continue;
     m.w32(a + 0x35, Math.round((o.lgFee ?? 0) * GBP)); m.w8(a + 0x39, o.lgApps ?? 10);

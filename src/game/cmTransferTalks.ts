@@ -29,6 +29,7 @@ import { cmGbp } from './cmMoney';
 import { cmAiTerms, cmContractAnswer, cmExpectedStatus, cmMoveCheck, cmOfferScreenData, cmTalkDemand, cmTalkStatus, type CmOfferTerms, type CmTerms } from './cmContractGame';
 import { cmBoardWageAllowGbp } from './cmBudget';
 import { isHumanClub } from './humans';
+import { humanClub0 } from './cmHoliday';
 import { regionOf } from './leagues';
 import { cmCheckOffer } from './cmOfferCheck';
 import { cmNeedsPermit, cmPermitOn, cmWorkPermit } from './cmPermit';
@@ -387,8 +388,46 @@ export function cmPermitSwaps(o: TransferOffer, news: boolean): void {
 
 // ---------------------------------------------------------------- Confirm Transfer Offer (0x8f2ec0)
 
+// Computerens køber, menneskets sælger: når spilleren har aftalt vilkår (0x8c2180), går buddet til advance_offer_to_club_approval 0x8c2f50
+// (tilstand 0xb): 0x8da5e0 giver menneskeklubberne i handlen bekræftelsesnyheden (0xfa5), køberen (computer) bekræfter (0x8c3310: 0xb → 0xd),
+// og en menneskelig sælger (0x600a50 ≠ 0) skal selv bekræfte – undtagen kontrakttilbuddene (+0x2f, cm7). Indtil da står buddet i 0xd, og
+// can_club_bid_for_player 0x8ce990 afviser andre klubbers bud på spilleren (tilstand 0xa–0xe, 0x13).
+
+/** Menneskets sælger skal bekræfte (Confirm Transfer Offer – "Sell X to Y?"): nyheden "X accepts {Køber} offer" med Respond */
+export function cmSellAgreed(o: TransferOffer, p: Player): void {
+  const g = gs();
+  o.status = 'negotiating';
+  o.respondBy = addDays(g.date, 3650);
+  o.cmSell = { state: 1 };
+  const params = { player: pname(p), last: p.last || pname(p), seller: short(g, o.seller), buyer: short(g, o.buyer) };
+  asOwner(o.seller, () => addNews({ cat: 'transfer', key: 'transfer.cmAgrees', params, link: { kind: 'offer', id: o.id } }));
+  cmSellAuto(g, o);
+}
+/** 0x8c32a2–0x8c32f4: er sælgeren ikke "et menneske, der ikke er på ferie" (0x600a50(klub, 0, 1, 0, 0) = 0), bekræfter han som en computerklub:
+ *  0x8cfc90 = 1 → 0x8c36b0(bud, sælger, 0) (en uge), ellers 0x8c3310 */
+function cmSellAuto(g: GameState, o: TransferOffer): void {
+  const s = o.cmSell;
+  if (!s || s.state !== 1 || humanClub0(g, o.seller) || (s.delayUntil && g.date < s.delayUntil)) return;
+  o.cmSell = cmCheckOffer(g, o).code === 1 ? { state: 1, delayUntil: addDays(g.date, 7) } : { state: 2 };
+}
+/** Respond i "accepts {Køber} offer" for menneskets sælger: bekræftelsen venter (ikke udsat) */
+export function cmSellOpen(g: GameState, o: TransferOffer): boolean {
+  const s = o.cmSell;
+  return !!s && s.state === 1 && !(s.delayUntil && g.date < s.delayUntil) && o.status === 'negotiating' && o.seller === g.userClub && g.players[o.player]?.club === o.seller;
+}
+/** Dagligt (processOffers): efter Yes gennemføres handlen (0x8c34e0); er spilleren ikke længere sælgerens, falder buddet */
+export function cmSellDaily(o: TransferOffer, complete: (o: TransferOffer) => void): void {
+  const g = gs();
+  if (!o.cmSell || o.status !== 'negotiating') return;
+  const p = g.players[o.player];
+  if (!p || p.club !== o.seller || !g.clubs[o.buyer]) { o.cmSell = undefined; o.status = 'collapsed'; return; }
+  if (o.cmSell.state === 2) { o.cmSell = undefined; complete(o); return; }
+  cmSellAuto(g, o);
+}
+
 /** Knappen Respond i "accepts {Club} offer": bekræftelsen venter (ikke udsat) */
 export function cmConfirmOpen(g: GameState, o: TransferOffer | undefined): o is TransferOffer {
+  if (o?.cmSell) return cmSellOpen(g, o);
   const t = o?.cmTalks;
   return !!o && !!t && t.state === 5 && !!t.agreed && !(t.delayUntil && g.date < t.delayUntil) && o.status === 'negotiating' && o.buyer === g.userClub && g.players[o.player]?.club === o.seller;
 }
@@ -403,6 +442,14 @@ export function cmConfirmScreen(g: GameState, o: TransferOffer): { code: 0 | 1 |
   const list = swap.length < 2 ? swap.join('') : `${swap.slice(0, -1).join(', ')} and ${swap[swap.length - 1]}`;
   const params = { player: pname(p), club: short(g, o.seller), buyer: short(g, o.buyer), fee: o.fee, list };
   // uden kontraktklub (den klubløse, 0x8f365f): 0xaa0390 "Sign X?"
+  // menneskets sælger (0x8f2ec0 for sælgerklubben): 0xaa0400 "Sell X to Y for Z?", uden beløb "Sell X to Y?", med byttespillere "for Z plus …" /
+  // "in a swap deal for …"; kontrollen 0x8cfc90 vurderer handlen for køberen, uanset hvem der spørger
+  if (o.cmSell && o.seller === g.userClub) {
+    params.club = params.buyer;
+    const k = code === 0 ? (swap.length ? (o.fee > 0 ? 'cm.confirm.sellPlus' : 'cm.confirm.sellSwap') : o.fee > 0 ? 'cm.confirm.sellFee' : 'cm.confirm.sellFree')
+      : reason === 3 ? 'cm.confirm.funds' : reason === 4 ? 'cm.confirm.squad' : reason === 0x14 ? 'cm.confirm.foreign' : '';
+    return { code, reason, params, key: k };
+  }
   const key = code === 0 ? (swap.length ? (o.fee > 0 ? 'cm.confirm.plus' : 'cm.confirm.swap') : o.fee > 0 ? 'cm.confirm.fee' : o.seller ? 'cm.confirm.free' : 'cm.confirm.noClub')
     : reason === 3 ? 'cm.confirm.funds' : reason === 4 ? 'cm.confirm.squad' : reason === 0x14 ? 'cm.confirm.foreign' : '';
   return { code, reason, params, key };
@@ -413,6 +460,14 @@ export function cmConfirmAnswer(o: TransferOffer, answer: 'yes' | 'no' | 'delay'
   const g = gs();
   if (!cmConfirmOpen(g, o)) return 'refused';
   if (cmConfirmScreen(g, o).code === 2) return 'refused';   // Transfer Cancelled: kun Back
+  if (o.cmSell) {
+    // Yes → 0x8c3310(bud, sælger): 0xd → 0xe, 0x8c6220(bud, 0, 1) – handlen 0x8c34e0 i næste dagsbehandling; No/Cancel → withdraw 0x8bfcb0
+    if (answer === 'yes') { if (cmConfirmScreen(g, o).code !== 0) return 'refused'; o.cmSell = { state: 2 }; return 'completed'; }
+    if (answer === 'delay') { o.cmSell = { state: 1, delayUntil: addDays(g.date, 7) }; return 'delayed'; }
+    o.cmSell = undefined;
+    o.status = 'withdrawn';
+    return 'withdrawn';
+  }
   if (answer === 'yes') {
     if (cmConfirmScreen(g, o).code !== 0) return 'refused';
     o.cmTalks = { ...o.cmTalks!, state: 6 };   // gennemføres i næste dagsbehandling (cmTalksDaily), ikke med det samme

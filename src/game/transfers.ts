@@ -26,7 +26,7 @@ import type { Club, Contract, ContractClauses, GameState, Player, Role, Transfer
 import { aiContract, cmAiTerms, cmContractAnswer, cmMoveInterest, cmTalkDemand } from './cmContractGame';
 import { cmBoardWageAllow, cmFundsAfterDeal, cmFundsNow, cmTransferBudget } from './cmBudget';
 import { cmCmOn, cmCmScope } from './cmContractManager';
-import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, offerTerms } from './cmTransferTalks';
+import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, offerTerms } from './cmTransferTalks';
 import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
 import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmWindowOpen } from './cmOfferCheck';
@@ -649,6 +649,9 @@ function cmRespond(o: TransferOffer, p: Player, buyer: Club, action: 'accept' | 
     const tooDear = new Set(chk ? xs.filter((x) => !chk.ok.has(x.id)).map((x) => x.id) : []);
     if (cmSwapAccept(o, p, tooDear, (x) => x.value)) return null;
   }
+  // 0x8c2180 → 0x8c2f50: køberen (computer) bekræfter, menneskets sælger skal bekræfte (Confirm Transfer Offer "Sell X to Y for Z?") – lejen går
+  // 0x8c2180's lejegren uden bekræftelse. Før gennemførtes handlen straks (ejerens fund 24/7-01: "Reysol sikrer sig Nielsen" uden bekræftelse)
+  if (!o.loan) { cmSellAgreed(o, p); return null; }
   completeTransfer(o, wageDemand(p, buyer), preferredYears(p));
   return null;
 }
@@ -1221,12 +1224,16 @@ export function startPreContract(pid: number): TransferOffer | string {
 
 export function processOffers() {
   const g = gs();
-  const skip = (o: TransferOffer) => !!o.signing || !!o.cmTalks || !!o.cmAi || !!o.cmSwapTalks || !!o.cmLoanH;
+  const skip = (o: TransferOffer) => !!o.signing || !!o.cmTalks || !!o.cmAi || !!o.cmSwapTalks || !!o.cmLoanH || !!o.cmSell;
+  const sellDone = (x: TransferOffer) => { const p = g.players[x.player], b = g.clubs[x.buyer]; if (p && b) completeTransfer(x, wageDemand(p, b), preferredYears(p)); };
+  // CM 01/02: menneskets sælger har bekræftet (Yes) – handlen i dagsbehandlingen efter Continue (0x8c3310 → 0x8c6220(bud, 0, 1) → 0x8c34e0)
+  for (const o of g.offers.slice()) if (o.cmSell) cmSellDaily(o, sellDone);
   // CM 01/02: forhandlingerne efter et accepteret bud (svarene, fristerne)
   for (const o of g.offers.slice()) if (o.cmTalks) cmTalksDaily(o, cmCompleteAgreed);
   cmHumanFreeDue();
   // CM 01/02: menneskets forhandlinger med bytte-spillerne i et accepteret computerbud (0x8c63a0 tilstand 8)
-  for (const o of g.offers.slice()) if (o.cmSwapTalks) cmSwapDaily(o, (x) => { const p = g.players[x.player], b = g.clubs[x.buyer]; if (p && b) completeTransfer(x, wageDemand(p, b), preferredYears(p)); }, cmReviewKeep, (x) => x.value);
+  // (alle enige → 0x8c2f50: menneskets sælger bekræfter som ved et bud uden bytte)
+  for (const o of g.offers.slice()) if (o.cmSwapTalks) cmSwapDaily(o, (x) => { const p = g.players[x.player]; if (p && g.clubs[x.buyer] && !x.cmSell) cmSellAgreed(x, p); }, cmReviewKeep, (x) => x.value);
   // ældre saves: flere åbne bud fra samme AI-klub på samme spiller → behold kun det højeste
   const best = new Map<string, TransferOffer>();
   for (const o of g.offers) {

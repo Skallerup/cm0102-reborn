@@ -170,6 +170,8 @@ export function botWant(p: Player, style: BotStyle): number {
 function handleIncomingBids(pid: string) {
   const g = gs();
   const h = g.humans!.find((x) => x.pid === pid)!;
+  // Confirm Transfer Offer for sælgeren (0x8c2f50 – "Sell X to Y?"): en bot bekræfter det accepterede bud
+  for (const o of g.offers.filter((x) => x.seller === g.userClub && x.cmSell?.state === 1 && x.status === 'negotiating')) applyActionAs(pid, { t: 'cmConfirm', offer: o.id, answer: 'yes' });
   for (const o of g.offers.filter((x) => x.seller === g.userClub && x.status === 'pending')) {
     const p = g.players[o.player];
     if (!p) continue;

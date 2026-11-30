@@ -77,6 +77,11 @@ describe('byttehandel: menneskets sælger forhandler med bytte-spilleren (3.9.68
     processOffers();
     const news = g.news.filter((n) => n.id >= from2).map((n) => n.key);
     expect(news).toContain('transfer.cmAgrees');
+    // alle enige → 0x8c2f50: menneskets sælger bekræfter (Confirm Transfer Offer "Sell X to Y …?"), skiftet i næste dagsbehandling
+    expect(o.cmSell?.state).toBe(1);
+    expect(p.club).toBe(mu);
+    expect(act({ t: 'cmConfirm', offer: o.id, answer: 'yes' })).toBe('completed');
+    processOffers();
     expect(o.status).toBe('completed');
     expect(p.club).toBe(buyer);
     expect(x.club).toBe(mu);
@@ -104,7 +109,10 @@ describe('byttehandel: menneskets sælger forhandler med bytte-spilleren (3.9.68
       expect(fresh.map((n) => n.key)).toContain('transfer.aiWithdrew');
       expect(p.club).toBe(mu);
     } else {
-      // ingen bytte-spillere tilbage → handlen gennemføres for kontanter
+      // ingen bytte-spillere tilbage → handlen gennemføres for kontanter (efter sælgerens bekræftelse)
+      expect(o.cmSell?.state).toBe(1);
+      expect(act({ t: 'cmConfirm', offer: o.id, answer: 'yes' })).toBe('completed');
+      processOffers();
       expect(o.status).toBe('completed');
       expect(o.fee).toBeGreaterThanOrEqual(fee0);
       expect(p.club).toBe(buyer);

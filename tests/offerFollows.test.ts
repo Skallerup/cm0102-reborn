@@ -6,7 +6,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, squad } from '../src/game/state';
-import { completeTransfer, playerInterest, respondToOffer } from '../src/game/transfers';
+import { completeTransfer, playerInterest, processOffers, respondToOffer } from '../src/game/transfers';
+import { act } from '../src/game/actions';
+import { cmConfirmOpen, cmConfirmScreen } from '../src/game/cmTransferTalks';
+import { newsMustRespond } from '../src/ui/screens/newsRespond';
 import { dropStaleOffers, offerLive } from '../src/game/offerLive';
 import { isHumanClub } from '../src/game/humans';
 import { repairStaleOffers } from '../src/game/save';
@@ -32,6 +35,19 @@ describe('bud på en spiller, der skifter klub (3.9.68, ægte tilstand)', { time
     const o1 = bid(p, b1.id, mu), o2 = bid(p, b2.id, mu);
     const bal = g.clubs[mu].balance;
     respondToOffer(o1.id, 'accept', undefined, undefined, undefined, {});
+    // 0x8c2f50: computerens køber har bekræftet, menneskets sælger skal bekræfte (Confirm Transfer Offer "Sell X to Y for Z?")
+    expect(o1.cmSell?.state).toBe(1);
+    expect(p.club).toBe(mu);
+    expect(cmConfirmOpen(g, o1)).toBe(true);
+    expect(cmConfirmScreen(g, o1)).toMatchObject({ code: 0, key: 'cm.confirm.sellFee', params: { club: g.clubs[b1.id].short || g.clubs[b1.id].name } });
+    const agree = g.news.find((n) => n.key === 'transfer.cmAgrees' && n.link?.kind === 'offer' && n.link.id === o1.id)!;
+    expect(agree).toBeTruthy();
+    expect(newsMustRespond(g, agree)).toBe(true);
+    expect(act({ t: 'cmConfirm', offer: o1.id, answer: 'yes' })).toBe('completed');
+    // skiftet først i dagsbehandlingen efter Continue (0x8c3310 → 0x8c6220(bud, 0, 1) → 0x8c34e0)
+    expect(p.club).toBe(mu);
+    expect(cmConfirmOpen(g, o1)).toBe(false);
+    processOffers();
     expect(o1.status).toBe('completed');
     expect(p.club).toBe(b1.id);
     const got = g.clubs[mu].balance - bal;
@@ -84,5 +100,25 @@ describe('bud på en spiller, der skifter klub (3.9.68, ægte tilstand)', { time
     expect(stale.status).toBe('withdrawn');
     expect(aiOnly.status).toBe('pending');   // rene computerbud: på svardagen svarer den nye klub (cmAiAiDue, 0x8c63a0)
     expect(dropStaleOffers(g, isHumanClub)).toBe(0);
+  });
+  it('menneskets sælger siger No til bekræftelsen: buddet trækkes (0x8bfcb0), spilleren bliver', () => {
+    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 6, mode: 'authentic' });
+    const g = gs();
+    const buyers = Object.values(g.clubs).filter((c) => c.id !== mu && c.league === g.clubs[mu].league);
+    const p = squad(mu).sort((a, b) => b.ca - a.ca).slice(12, 30).find((q) => buyers.some((b) => playerInterest(q, b) === 'yes'))!;
+    const b = buyers.find((x) => playerInterest(p, x) === 'yes')!;
+    const o = bid(p, b.id, mu);
+    respondToOffer(o.id, 'accept', undefined, undefined, undefined, {});
+    expect(o.cmSell?.state).toBe(1);
+    expect(act({ t: 'cmConfirm', offer: o.id, answer: 'delay' })).toBe('delayed');
+    expect(cmConfirmOpen(g, o)).toBe(false);
+    processOffers();
+    expect(o.status).toBe('negotiating');
+    g.date = o.cmSell!.delayUntil!;
+    expect(cmConfirmOpen(g, o)).toBe(true);
+    expect(act({ t: 'cmConfirm', offer: o.id, answer: 'no' })).toBe('withdrawn');
+    processOffers();
+    expect(o.status).toBe('withdrawn');
+    expect(p.club).toBe(mu);
   });
 });

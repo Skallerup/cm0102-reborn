@@ -868,6 +868,10 @@ export interface TransferOffer {
   /** build_bid's kontrakttilbud (+0x2f ≠ 0, tilstand 7 – 0x8be81e) til en spiller hos MENNESKETS klub: ingen Respond (sælgeren spørges aldrig),
    *  kun nyheden 0x8d3090; spilleren beslutter selv (0x4ce4e0) som hos computerens klubber */
   cm7?: boolean;
+  /** CM 01/02: computerens køber, MENNESKETS sælger – spilleren har aftalt vilkår (0x8c2180 → 0x8c2f50): køberen har bekræftet (0x8c3310,
+   *  tilstand 0xb → 0xd), og mennesket skal bekræfte (Confirm Transfer Offer 0x8f2ec0 "Sell X to Y for Z?"). state 1 = venter, 2 = Yes
+   *  (0xe – skiftet i næste dagsbehandling); delayUntil = Delay (0x8c36b0) */
+  cmSell?: { state: 1 | 2; delayUntil?: string };
 }
 
 /** En AI-klub der jagter en spiller (vender tilbage med højere bud) */
