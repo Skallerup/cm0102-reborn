@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): Apply via 0x6b19d0 → 0x69ca00; besvaret tilbud viser svaret
 - 2026-11-30 – Skudt live (v0.42.0): Konverteren: formation for al stab (ikke kun managere), anden nationalitet for stab + fødselslinjens regel; world-filer genbygget oven på nationsfarverne; ejerens Altafini-billede 4; test staffNation2
 - 2026-11-30 – Skudt live (v0.42.0): Menneskelig sælger bekræfter (Confirm Transfer Offer, skifte ved næste Continue); aftalte handler spærrer nye bud; ejerens billeder 10+11
 - 2026-11-30 – Skudt live (v0.42.0): cmTransferRules.ts: fast dato 31/8-2001 ([0x9b5980] = 1), nyheder 6/8 og 1/9, maks. kontraktlængde [0xa83608] = 5; TransferRules.tsx; bag g.cmFifa (nye spil); ejerens billeder 13+14; 2001-fingeraftryk (10/9) d0914630d3c2d094 → 84457cb535caef53
