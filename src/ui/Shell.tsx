@@ -764,11 +764,9 @@ function Screen({ allowed }: { allowed: (k: ScreenName) => boolean }) {
     case 'draft': return <DraftLeagueScreen />;
     case 'community': return <div><Head title={t('cm.title')} /><p className="muted" style={{ marginTop: 0 }}>{t('cm.intro')}</p>
       <CommunityHub defaultName={gs().manager.name} initialTab={route.tab as HubTab | undefined}
+        legendHere={cmDatabase(gs()) === 'original' ? (id, name) => !!findLegend(id, name) : undefined}
         onLegend={cmDatabase(gs()) === 'original' ? (id, name) => {
-          // id'erne er fra 3.9.68 – i 3.9.60 (og andre databaser) findes spilleren på navnet
-          const g2 = gs(), key = name.toLowerCase();
-          const p = g2.players[id]?.last && `${g2.players[id].first} ${g2.players[id].last}`.trim().toLowerCase() === key ? g2.players[id]
-            : Object.values(g2.players).find((x) => `${x.first} ${x.last}`.trim().toLowerCase() === key || x.last.toLowerCase() === key);
+          const p = findLegend(id, name);
           if (p) nav({ name: 'player', id: p.id });
         } : undefined} /></div>;
     case 'assistant': return <Assistant tab={route.tab} />;
@@ -793,6 +791,13 @@ function Screen({ allowed }: { allowed: (k: ScreenName) => boolean }) {
     case 'managers': return <ManagersScreen />;
     case 'help': return <HelpScreen id={route.id as string | undefined} />;
   }
+}
+
+/** kultspiller i det aktuelle spil: id'erne er fra 3.9.68 – i 3.9.60 (og andre databaser) findes spilleren på navnet */
+function findLegend(id: number, name: string) {
+  const g2 = gs(), key = name.toLowerCase();
+  return g2.players[id]?.last && `${g2.players[id].first} ${g2.players[id].last}`.trim().toLowerCase() === key ? g2.players[id]
+    : Object.values(g2.players).find((x) => `${x.first} ${x.last}`.trim().toLowerCase() === key || x.last.toLowerCase() === key);
 }
 
 /** Klokken (slå notifikationer til) og "Installér app", kun når de er relevante */

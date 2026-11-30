@@ -2383,6 +2383,7 @@ export const sv: Record<string, string> = {
   "hub.legends.remember": "Jag minns honom",
   "hub.legends.remembered": "Du minns honom",
   "hub.legends.open": "Se i spelet",
+  "hub.legends.notHere": "Finns inte i det här spelet – hans land valdes inte vid spelstart",
   "hub.feed.title": "Från dem du följer",
   "hub.feed.following": "Du följer",
   "hub.feed.empty": "Det har inte hänt något än hos dem du följer.",

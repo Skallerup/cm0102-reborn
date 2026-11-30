@@ -20,10 +20,12 @@ const TABS: HubTab[] = ['suggestions', 'hall', 'legends', 'database', 'feed', 's
 const errText = (e: string) => (t(`hub.err.${e}`) === `hub.err.${e}` ? t('hub.err.error') : t(`hub.err.${e}`));
 const when = (iso: string) => dateFmt(iso.slice(0, 10));
 
-export function CommunityHub({ initialTab = 'suggestions', hallId, suggestionId, defaultName, onLegend }: {
+export function CommunityHub({ initialTab = 'suggestions', hallId, suggestionId, defaultName, onLegend, legendHere }: {
   initialTab?: HubTab; hallId?: number; suggestionId?: number; defaultName?: string;
   /** i spillet: åbn legenden i det aktuelle spil (kun med den originale database) */
   onLegend?: (id: number, name: string) => void;
+  /** er kultspilleren i det aktuelle spil? (ellers deaktiveres knappen) */
+  legendHere?: (id: number, name: string) => boolean;
 }) {
   const [tab, setTab] = useState<HubTab>(hallId ? 'hall' : initialTab);
   const [, setTick] = useState(0);
@@ -34,7 +36,7 @@ export function CommunityHub({ initialTab = 'suggestions', hallId, suggestionId,
       {tab !== 'suggestions' && tab !== 'credits' && !getProfile() && <ProfileGate defaultName={defaultName} onDone={() => setTick((x) => x + 1)} />}
       {tab === 'suggestions' && <CommunityBoard initialId={suggestionId} defaultName={defaultName} />}
       {tab === 'hall' && <HallTab openId={hallId} />}
-      {tab === 'legends' && <LegendsTab onLegend={onLegend} />}
+      {tab === 'legends' && <LegendsTab onLegend={onLegend} legendHere={legendHere} />}
       {tab === 'database' && <DatabaseTab />}
       {tab === 'feed' && <FeedTab />}
       {tab === 'skins' && <SkinsTab />}
@@ -119,7 +121,7 @@ function HallModal({ id, onClose }: { id: number; onClose: () => void }) {
 
 // ---------- legender ----------
 
-function LegendsTab({ onLegend }: { onLegend?: (id: number, name: string) => void }) {
+function LegendsTab({ onLegend, legendHere }: { onLegend?: (id: number, name: string) => void; legendHere?: (id: number, name: string) => boolean }) {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [mine, setMine] = useState<string[]>([]);
   const load = () => void legendCounts(LEGENDS.map((l) => l.key)).then((r) => { setCounts(r?.counts ?? {}); setMine(r?.mine ?? []); });
@@ -137,7 +139,9 @@ function LegendsTab({ onLegend }: { onLegend?: (id: number, name: string) => voi
               <span>{lang === 'da' ? l.da : (l as unknown as Record<string, string>)[lang] ?? l.en}</span>
               <div className="row" style={{ marginTop: 'auto' }}>
                 <button className={`small ${on ? 'primary' : ''}`} disabled={!getProfile()} onClick={async () => { const r = await rememberLegend(l.key, !on); if (!('error' in r)) load(); }}>❤️ {t(on ? 'hub.legends.remembered' : 'hub.legends.remember')} · {counts[l.key] ?? 0}</button>
-                {onLegend && <button className="small" onClick={() => onLegend(l.id, l.name)}>{t('hub.legends.open')}</button>}
+                {onLegend && (legendHere && !legendHere(l.id, l.name)
+                  ? <><button className="small" disabled>{t('hub.legends.open')}</button><span className="muted" style={{ fontSize: 11 }}>{t('hub.legends.notHere')}</span></>
+                  : <button className="small" onClick={() => onLegend(l.id, l.name)}>{t('hub.legends.open')}</button>)}
               </div>
             </div>
           );
