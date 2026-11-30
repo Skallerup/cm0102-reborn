@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Computerklubbernes trænere, spejdere og assistenter svarer nu på jobtilbud som i originalen (svar efter 4–5 dage), og klubberne henter oftere ny stab.", en: "Computer clubs' coaches, scouts and assistants now answer job offers as in the original (reply after 4–5 days), and clubs sign new staff more often." },
       { da: "Computerklubbernes stabsplan og lønberegning bruger nu klubbens faste trænerpladser som i originalen; en spillende træner fylder sin plads, så klubben ikke ansætter en ekstra.", en: "AI clubs' staff planning and wage calculations now use the club's fixed coach slots as in the original; a player-coach fills his slot, so the club no longer hires an extra coach." },
       { da: "⚠ Kræver et nyt spil: Udenlandske klubbers trænere står nu på deres pladser fra databasen, med tomme pladser for stab, der ikke er indlæst, som i originalen.", en: "⚠ Requires a new game: Foreign clubs' coaches now keep their database slot positions, with empty slots for staff not loaded, as in the original." },
       { da: "Computerens holdudtagelse bruger nu originalens standardkarakter (7,3) for spillere med få kampe i sæsonen.", en: "The computer's team selection now uses the original default rating (7.3) for players with few games this season." },

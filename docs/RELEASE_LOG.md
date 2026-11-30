@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): cmStaffMove: svar via 0x4ce4e0 på 0x4cda70's tilbud (cmStaffContractAnswer), svardag 0x4cd230 4–5 dage, fuldt-op-kontrollen tæller kun personer i hukommelsen; stabsskifter 99/106/102 → 107/112/107 (oraklet 127); 2001-fingeraftryk 0d2da71798bbb490 → 672e430a1c445bf3
 - 2026-11-30 – Skudt live (v0.42.0): staffTail 0x83ebfb–0x83ec73 + cmWageGame/cmSlMem/cmBoardGame 0x6b6cc0/cmFine læser trænerpladserne +0xd3/+0x19f (coachSlotOffsets), bag g.cmCoachSlot; stabsskifter inden for støj (oraklet 127, vi ~102); 2001-fingeraftryk efbe696504cdeaa7 → 0d2da71798bbb490
 - 2026-11-30 – Skudt live (v0.42.0): cmRaw.slots fra club.dat (+0xd3, +0x19f×5); initCoachSlots holder databasepositionen med huller, genererede på første tomme plads (0x527576–0x52758a); udlandet alle 6 pladser ens 10 → 18/63; 0x524d70's terningslag (rand(3)/rand(100)) kan ikke genskabes; 2001-fingeraftryk d7d575c017036c0a → efbe696504cdeaa7
 - 2026-11-30 – Skudt live (v0.42.0): 0x6e2f20 @0x6e3e07: snit ≤ 150 → gemt værdi [esp+0x28] (hint til 0x6e86d0/omdømme) som standardkarakter, ikke kun ved antal 0; karaktersnit pr. alder 6,80–6,96 → 7,20–7,27 (oraklet 7,20–7,27); 2001-fingeraftryk 710363bc13b9aef2 → aa49e2843f0e519a (før b2e1deaa)
