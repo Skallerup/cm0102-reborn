@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): e2e: tilbage til indbakken efter afbryd-trinnet (CI-fejl 'spil en hel kamp')
 - 2026-11-30 – Skudt live (v0.42.0): medieport trin 1–4 (cmMediaGame.ts): unicorn 1075/1075; buildMediaMem 18/2484 mod oraklet; mangler 0x741020/0x736c00 + indkobling (trin 5)
 - 2026-11-30 – Skudt live (v0.42.0): e2e: try/catch om import af international/sim i stoppedBySelf
 - 2026-11-30 – Skudt live (v0.42.0): cmConfirmAnswer 'cancelled' på kode 2 (0x8f2ec0 → 0x8c44e0); ejeren låst fast 30/11 (Aghahowa)
