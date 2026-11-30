@@ -148,6 +148,12 @@ export interface NewGameCtx { o: NewGameOptions; season: number; cmRawLogic: boo
 export const NEW_GAME_PHASES = ['fitness', 'plan', 'shortlists', 'rest'] as const;
 /** 'shortlists:k/n' = portion k (0 … n − 1) af ønskelisternes klubløkke – alle n efter hinanden = 'shortlists' (hver i sin egen Web Worker) */
 export type NewGamePhase = (typeof NEW_GAME_PHASES)[number] | `shortlists:${number}/${number}`;
+/** (30/11) spilstartens arbejdere i browseren (ui/startGame.ts newGameStages): ét trin-sæt pr. arbejder, spillet overdrages mellem dem – ønskelisternes
+ *  sidste portion og 'rest' i samme arbejder (cmWageGame.ts scanOf: 'rest' genbruger gennemløbet fra portionen). scripts/newgame-bytes-check.ts og
+ *  tests/newGameHandoff.test.ts følger samme opdeling, så spillernes spil er det, vi måler. */
+export function newGamePhaseGroups(parts: number): ('base' | NewGamePhase)[][] {
+  return [['base'], ['fitness'], ['plan'], ...Array.from({ length: parts }, (_, k): NewGamePhase[] => (k === parts - 1 ? [`shortlists:${k}/${parts}`, 'rest'] : [`shortlists:${k}/${parts}`]))];
+}
 export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx {
   progress('clubs', 0.02);
   const mode = o.mode ?? 'authentic';
