@@ -1184,7 +1184,8 @@ export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean;
     // stop når der er kommet en ny ulæst besked (Fortsæt: kør til der sker noget)
     if (opts.untilNews && g.dayDone && g.news.some((n) => n.id >= firstNews && !n.read && needsAttention(n))) return { stop: 'news' };
     if (opts.maxDays && g.dayDone && daysBetween(startDate, g.date) >= opts.maxDays) return {};
-    if (opts.shouldStop?.()) return {};
+    // (30/11) et klik før første dag er begyndt afbryder først efter den dag (som originalen: dagen i gang færdiggøres) – aldrig 0 dage
+    if (steps > 0 && opts.shouldStop?.()) return {};
     if (opts.untilDate && g.date >= opts.untilDate && g.dayDone && !g.pendingFixture) return {};
     const paused = !g.dayDone && !g.pendingFixture;
     const clubWatch = opts.watchDays && !opts.autoPlay ? (d: string) => watchedDay(d) !== undefined : undefined;

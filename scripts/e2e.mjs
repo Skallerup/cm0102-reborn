@@ -2067,15 +2067,25 @@ async function run(look) {
 
   // (30/11) Continue Game over flere dage: et klik hvor som helst afbryder kørslen efter den dag, der er i gang, og klikket udføres bagefter
   if (look === 'klassisk') await step('Continue Game afbrydes af et klik: stopper efter en hel dag og udfører klikket', async () => {
+    // ulæste beskeder gør Continue grå (som i originalen): læs dem først
+    await page.evaluate(() => { const c = window.__cm; for (const n of c.gs().news) n.read = true; c.notify(); });
+    await page.waitForTimeout(300);
+    const key0 = await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; });
     const d0 = await gs(() => window.__cm.gs().date);
     await page.locator('.cx-side .cx-continue').click();
-    await page.waitForSelector('.cx-running', { timeout: 5000 }).catch(() => {});
+    // Continue kan først vise en boks (trøjenumre, Respond …): svar Yes/OK, til kørslen er i gang
+    for (let i = 0; i < 12 && !(await page.locator('.cx-running').isVisible().catch(() => false)); i++) {
+      const b = page.locator('.cx-confirm button.primary, .cx-confirm button').first();
+      if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); } else await page.waitForTimeout(300);
+    }
+    if (!(await page.locator('.cx-running').isVisible().catch(() => false))) throw new Error('kørslen kom ikke i gang: ' + await page.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n/g, ' | ')));
     await page.click('.cx-gopt', { force: true });
     await page.waitForSelector('.cx-drop-pop', { timeout: 20000 });
     await page.waitForSelector('.cx-running', { state: 'detached', timeout: 20000 });
     const d1 = await gs(() => window.__cm.gs().date);
     const days = Math.round((Date.parse(d1) - Date.parse(d0)) / 86400000);
-    if (days < 1 || days > 10) throw new Error(`afbrydelsen: ${days} dage fra ${d0} til ${d1}`);
+    const key1 = await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; });
+    if (key1 === key0 || days > 10) throw new Error(`afbrydelsen: ${days} dage fra ${d0} til ${d1}`);
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   });
   // ---------- kamp ----------
