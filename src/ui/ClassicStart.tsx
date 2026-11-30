@@ -36,7 +36,7 @@ import { createOnlineGame } from '../online/client';
 import { markNewGame } from '../online/errors';
 import { DB_SIZES, dbSizeReason, readDbSize, writeDbSize, type DbSize } from './dbSize';
 import { useHiddenWhile } from './NewGameLoader';
-import { createGameAsync, openStartWorld, LANG_NATION, ORIG_LANG_NATION, prepareConversion, readDb, readVer, runConversion, ConvertTimeoutError, withConvertTimeout, writeDb, writeVer, type ConvertPrep, type Db, type StartWorld } from './startGame';
+import { createGameAsync, openStartWorld, LANG_NATION, ORIG_LANG_NATION, hasStoredVer, prepareConversion, readDb, readVer, runConversion, ConvertTimeoutError, withConvertTimeout, writeDb, writeVer, type ConvertPrep, type Db, type StartWorld } from './startGame';
 
 export type Step = 'menu' | 'db' | 'leagues' | 'season' | 'name' | 'deadline' | 'nation' | 'team' | 'club' | 'confirm' | 'restore' | 'delete' | 'settings' | 'opts' | 'extras' | 'account' | 'convpick' | 'convdone';
 /** Populære spillere og hvilke udgaver (3.9.60/65/68) de findes i – datafilen hentes først, når boksen åbnes */
@@ -164,7 +164,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   const [deadline, setDeadline] = useState(24);
 
   const [db, setDbState] = useState<Db>(readDb);
-  const [ver, setVerState] = useState<OriginalVersion>(readVer);
+  const [ver, setVerState] = useState<OriginalVersion>(() => readVer());
   // originalens databasestørrelse (Preferences → Database – ui/dbSize.ts): Normal på telefoner, ellers Maximum
   const [dbSize, setDbSizeState] = useState<DbSize>(readDbSize);
   const [mine, setMine] = useState<CustomDb[]>([]);
@@ -216,7 +216,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   const setDb = (d: Db, v: OriginalVersion = ver) => {
     if (d === db && v === ver && world) return; // samme valg igen: verdenen er allerede indlæst (nulstilling uden genindlæsning hang)
     discard();
-    setDbState(d); setVerState(v); writeDb(d); writeVer(v);
+    setDbState(d); setVerState(v); writeDb(d); if (v !== ver || hasStoredVer()) writeVer(v);
     setWorld(null); setPrep(null); setSel([]); setBgn([]); setTeam(0); setNat(-1);
   };
   const setDbSize = (z: DbSize) => {
@@ -224,10 +224,11 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     if (z === dbSize) return;
     discard();
     setDbSizeState(z);
+    if (!hasStoredVer()) setVerState(readVer(z)); // uden eget valg af udgave: Normal findes kun i 3.9.60, Maximum bruger standarden 3.9.68
     setWorld(null); setPrep(null); setSel([]); setBgn([]); setTeam(0); setNat(-1);
   };
   const dbOpts = useMemo(() => [
-    ...ORIGINAL_VERSIONS.map((v) => ({ db: 'original' as Db, ver: v, big: '2001/02', small: t('cxs.dataN', { v }), hint: t(`db.ver.${v.replace(/\./g, '')}`), tag: v === '3.9.60' ? t('db.ver.default') : '' })),
+    ...ORIGINAL_VERSIONS.map((v) => ({ db: 'original' as Db, ver: v, big: '2001/02', small: t('cxs.dataN', { v }), hint: t(`db.ver.${v.replace(/\./g, '')}`), tag: v === '3.9.68' ? t('db.ver.default') : '' })),
     { db: 'modern' as Db, ver, big: '2026/27', small: t('cxs.dataModern'), hint: t('db.modernHint'), tag: '' },
     ...mine.map((d) => ({ db: `custom:${d.id}` as Db, ver, big: d.name, small: t('db.customHint', { base: d.base === 'original' ? `${t('db.original')} ${d.ver ?? '3.9.60'}` : t('db.modern'), n: changeCount(d) }), hint: '', tag: '' })),
   ], [mine, ver]);

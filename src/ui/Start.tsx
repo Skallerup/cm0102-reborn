@@ -9,7 +9,7 @@ import { askConfirm } from './confirm';
 import { Select } from './select';
 import { CHALLENGES, challengeClub } from '../game/challenges';
 import type { WorldData } from '../game/newgame';
-import { createGameAsync, openStartWorld, LANG_NATION, ORIG_LANG_NATION, type StartWorld } from './startGame';
+import { createGameAsync, hasStoredVer, openStartWorld, readVer, LANG_NATION, ORIG_LANG_NATION, type StartWorld } from './startGame';
 import { DB_SIZES, dbSizeReason, readDbSize, writeDbSize, type DbSize } from './dbSize';
 import { NewGameLoader, type NewGameProgress } from './NewGameLoader';
 import { setupBots, type BotScope } from '../game/bots';
@@ -244,12 +244,12 @@ function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initial
     try { const v = localStorage.getItem('cm0102.db'); return v === 'modern' || v?.startsWith('custom:') ? v as Db : 'original'; } catch { return 'original'; }
   });
   const setDb = (d: Db) => { if (d === db) return; setDbState(d); setWorld(null); setClub(0); try { localStorage.setItem('cm0102.db', d); } catch { /* ignorer */ } };
-  // den originale databases udgave (3.9.60 = standard)
-  const [ver, setVerState] = useState<OriginalVersion>(() => { try { const v = localStorage.getItem('cm0102.dbver'); return (ORIGINAL_VERSIONS as readonly string[]).includes(v ?? '') ? v as OriginalVersion : '3.9.60'; } catch { return '3.9.60'; } });
+  // den originale databases udgave (3.9.68 = standard, 3.9.60 med størrelsen Normal)
+  const [ver, setVerState] = useState<OriginalVersion>(() => readVer());
   const setVer = (v: OriginalVersion) => { if (v === ver) return; setVerState(v); setWorld(null); setClub(0); try { localStorage.setItem('cm0102.dbver', v); } catch { /* ignorer */ } };
   // originalens databasestørrelse (ui/dbSize.ts – som det klassiske forløb): Normal på telefoner, ellers Maximum
   const [dbSize, setDbSizeState] = useState<DbSize>(readDbSize);
-  const setDbSize = (z: DbSize) => { writeDbSize(z); if (z === dbSize) return; setDbSizeState(z); setWorld(null); setClub(0); };
+  const setDbSize = (z: DbSize) => { writeDbSize(z); if (z === dbSize) return; setDbSizeState(z); if (!hasStoredVer()) setVerState(readVer(z)); setWorld(null); setClub(0); };
   // (hukommelse, iPhone 21–22/11 – som ClassicStart) hele databasen ligger i nyt spils arbejder (startGame.ts openStartWorld); `world` = listerne
   const startWorld = useRef<StartWorld | null>(null);
   const dropStart = () => { startWorld.current?.worker?.terminate(); startWorld.current = null; };
@@ -305,7 +305,7 @@ function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initial
             <div className="db-ver-h">{t('db.ver.title')}</div>
             {ORIGINAL_VERSIONS.map((v) => (
               <button key={v} role="radio" aria-checked={ver === v} className={`db-opt db-ver-opt ${ver === v ? 'on' : ''}`} onClick={() => setVer(v)}>
-                <b>{v}{v === '3.9.60' ? ` · ${t('db.ver.default')}` : ''}</b><span>{t(`db.ver.${v.replace(/\./g, '')}`)}</span>
+                <b>{v}{v === '3.9.68' ? ` · ${t('db.ver.default')}` : ''}</b><span>{t(`db.ver.${v.replace(/\./g, '')}`)}</span>
               </button>
             ))}
           </div>

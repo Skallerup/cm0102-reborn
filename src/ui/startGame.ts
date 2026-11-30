@@ -11,7 +11,7 @@ import type { NewGameProgress } from './NewGameLoader';
 import { listDbs, loadCustomWorld } from './customDb';
 import { communityEdits, loadOriginalWorld, loadWorld, ORIGINAL_VERSIONS, releaseWorldCaches, withCommunityEdits, type OriginalVersion } from './world';
 import { applyCommunityEdits } from './worldFetch';
-import { iosOrUnknownMobile, newGameSafe, type DbSize } from './dbSize';
+import { iosOrUnknownMobile, newGameSafe, readDbSize, type DbSize } from './dbSize';
 import { noteNewGameStep } from '../online/newGameTrace';
 import { deserializeState } from '../game/snapshot';
 import type { SaveMeta } from '../game/save';
@@ -30,8 +30,13 @@ export function readDb(): Db {
   try { const v = localStorage.getItem('cm0102.db'); return v === 'modern' || v?.startsWith('custom:') ? v as Db : 'original'; } catch { return 'original'; }
 }
 export function writeDb(d: Db) { try { localStorage.setItem('cm0102.db', d); } catch { /* ignorer */ } }
-export function readVer(): OriginalVersion {
-  try { const v = localStorage.getItem('cm0102.dbver'); return (ORIGINAL_VERSIONS as readonly string[]).includes(v ?? '') ? v as OriginalVersion : '3.9.60'; } catch { return '3.9.60'; }
+/** Udgaven af den originale database: spillerens eget valg (localStorage) – uden valg 3.9.68 (standard fra 30/11), men 3.9.60 med størrelsen Normal (kun den findes i Normal) */
+export function readVer(size: DbSize = readDbSize()): OriginalVersion {
+  try { const v = localStorage.getItem('cm0102.dbver'); if ((ORIGINAL_VERSIONS as readonly string[]).includes(v ?? '')) return v as OriginalVersion; } catch { /* ingen lagring */ }
+  return size === 'normal' ? '3.9.60' : '3.9.68';
+}
+export function hasStoredVer(): boolean {
+  try { return (ORIGINAL_VERSIONS as readonly string[]).includes(localStorage.getItem('cm0102.dbver') ?? ''); } catch { return false; }
 }
 export function writeVer(v: OriginalVersion) { try { localStorage.setItem('cm0102.dbver', v); } catch { /* ignorer */ } }
 

@@ -195,7 +195,7 @@ ${table(best(O))}
       const keys = (p: P) => [`${norm(p.name)}|${p.dob.slice(0, 4)}`, `${norm(p.name).split(' ').pop()}|${p.dob.slice(0, 4)}`];
       const k68 = new Set(O.flatMap(keys));
       const only60 = O60.filter((p) => !keys(p).some((k) => k68.has(k)) && p.club !== 'Free agent').sort((a, b) => b.ca - a.ca).slice(0, 30);
-      return `<p class="lead">3.9.60 is the database CM 01/02 shipped with – the one the community calls the original database (ODB). The game uses it for the 2001/02 season, and so does CM Reborn by default. The later patches changed a lot: 3.9.68 moved the squads on to 2002/03 (Ferdinand at Man Utd) and removed some cult heroes. <a href="/cm-01-02-database-versions/">The three versions compared →</a></p>
+      return `<p class="lead">3.9.60 is the database CM 01/02 shipped with – the one the community calls the original database (ODB). The game uses it for the 2001/02 season, and CM Reborn offers it too (the default for new games is now 3.9.68, the last official update). The later patches changed a lot: 3.9.68 moved the squads on to 2002/03 (Ferdinand at Man Utd) and removed some cult heroes. <a href="/cm-01-02-database-versions/">The three versions compared →</a></p>
 ${CTA}
 <h2>The 50 best players in 3.9.60</h2>${table(best(O60))}
 <h2>Best players by position</h2>
@@ -209,7 +209,7 @@ ${only60.length ? `<h2>Players you only find in 3.9.60</h2><p>Not found under th
 <p class="note">CA = current ability, PA = potential ability (1–200), read from the 3.9.60 database files. <a href="/cm-01-02-best-players/">The best players in 3.9.68 →</a> · <a href="/cm-01-02-wonderkids/">wonderkids</a></p>`;
     })(),
     faq: [
-      ['What is the ODB in CM 01/02?', 'The original database – 3.9.60, the one CM 01/02 shipped with for the 2001/02 season. The 3.9.65 and 3.9.68 patches updated it; CM Reborn lets you choose any of the three and uses 3.9.60 by default.'],
+      ['What is the ODB in CM 01/02?', 'The original database – 3.9.60, the one CM 01/02 shipped with for the 2001/02 season. The 3.9.65 and 3.9.68 patches updated it; CM Reborn lets you choose any of the three and uses 3.9.68 by default.'],
       ['Who is the best player in the CM 01/02 3.9.60 database?', `${best(O60).slice(0, 4).map((p) => `${p.name} (${p.club}, CA ${p.ca})`).join(', ')}.`],
       ['Who are the best wonderkids in 3.9.60?', `${young(O60, 21).slice(0, 4).map((p) => `${p.name} (${p.club}, PA ${p.pa})`).join(', ')}.`],
     ],
@@ -330,7 +330,7 @@ ${table(young(M, 20).slice(0, 30))}`,
       ['Are the players real?', `Yes: ${nO} players in the original CM 01/02 database (2001/02) and ${nM} in the 2026/27 database.`],
       ['Can I play with friends?', 'Yes. Create an online game, share the code and run your own clubs in the same world. There is also a fantasy draft league.'],
       ['Is this the original Championship Manager?', 'Not the original release: it is an independent fan project, not affiliated with Sports Interactive, SEGA or Eidos. But it runs the original database and the original match engine and rules, ported from the original program, in your browser.'],
-      ['Which CM 01/02 database versions can I play?', 'All three official ones: 3.9.60 (the release, which CM 01/02 itself uses for 2001/02 and CM Reborn\'s default), 3.9.65 and the final patch 3.9.68 with the 2002/03 squads – plus a 2026/27 database. You choose when you start a new game.'],
+      ['Which CM 01/02 database versions can I play?', 'All three official ones: 3.9.60 (the release, which CM 01/02 itself uses for 2001/02), 3.9.65 and the final patch 3.9.68 (CM Reborn\'s default for new games) with the 2002/03 squads – plus a 2026/27 database. You choose when you start a new game.'],
       ['Are the attributes the same as in CM 01/02?', 'Yes. CM Reborn converts the database exactly as the original does: 18 attributes are stored relative to CA, attributes the database leaves empty are filled from a similar player, and random potential (PA -1/-2) is rolled in every new game with the original\'s rules.'],
       ['Which languages are supported?', 'English, Danish, Swedish, Norwegian, Spanish, French, German, Italian, Brazilian Portuguese and Turkish.'],
     ],
@@ -607,7 +607,7 @@ writeFileSync('public/llms.txt', `# CM Reborn
 Key facts:
 - Price: free, and it stays free. No ads, no in-game purchases. Supported by voluntary donations (${KOFI_URL}) that pay for servers and further development – donors get no advantages in the game.
 - Play: open https://cm0102reborn.com, choose New game, pick a database and a look.
-- Databases: original CM 01/02 for 2001/02 – 3.9.60 (default), 3.9.65 or 3.9.68 (${leaguesO} leagues) – and 2026/27 (${leaguesM} leagues); real squad numbers, managers, clubs and stadiums; attributes, random potential (PA -1/-2) and starting finances as in the original game.
+- Databases: original CM 01/02 for 2001/02 – 3.9.60, 3.9.65 or 3.9.68 (default) (${leaguesO} leagues) – and 2026/27 (${leaguesM} leagues); real squad numbers, managers, clubs and stadiums; attributes, random potential (PA -1/-2) and starting finances as in the original game.
 - Classic CM 01/02 screens: blue menus, Match Overview with commentary, squad selection, tactics with player runs, Staff Search, Find, stadium backgrounds on matchdays.
 - Match engine: the original CM 01/02 engine, ported function by function from the original program and checked tick by tick against it. Transfers, contracts, finances, board, scouting, injuries, training and the calendar follow the original's own logic, on both databases.
 - Saves are stored in the browser (export/import, optional cloud saves). Installable as an app (PWA), works offline.
