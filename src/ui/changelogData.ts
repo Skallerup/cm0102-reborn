@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Intern: medieporten – originalens udløser af pressehistorier oversat (ikke aktiv endnu).", en: "Internal: media port – the original's press story trigger translated (not active yet)." },
       { da: "Admin: 1:1-oversigten opdateret (87,9 %).", en: "Admin: 1:1 overview updated (87.9 %)." },
       { da: "Intern: medieporten – originalens medieliste (aviser og radio, pundit.cfg) bygges nu til mediekæden (ikke aktiv endnu).", en: "Internal: media port – the original media list (papers and radio, pundit.cfg) is now built for the media chain (not active yet)." },
       { da: "Intern: medieporten trin 5a (ikke aktiv endnu) – computerklubbernes historier og moral oversat og kontrolleret mod originalen.", en: "Internal: media port step 5a (not active yet) – computer clubs' stories and morale translated and verified against the original." },
