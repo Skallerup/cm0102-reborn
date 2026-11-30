@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Staff Search: filtrene Job og Based virker nu som i originalen – fx står ledige managere med gode fysio-evner ikke længere under Physio.", en: "Staff Search: the Job and Based filters now work as in the original – e.g. unemployed managers with good physio skills no longer appear under Physio." },
       { da: "Staff Search: filtret \"Interested\" viser nu listen med det samme (før kunne det tage flere sekunder).", en: "Staff Search: the \"Interested\" filter now shows the list straight away (before it could take several seconds)." },
       { da: "Kultspillerlisten: \"Se i spillet\" er nu deaktiveret med en forklaring, når spilleren ikke er med i dit spil (fx hvis hans land ikke var valgt ved spilstart).", en: "Legends list: \"View in game\" is now disabled with an explanation when the player is not in your game (e.g. his country was not selected at game start)." },
       { da: "Kampvisning: et mål, der annulleres for offside, vises nu først som et gældende mål (GOAL!, stillingen går op), og først når linjemandens kendelse kommer, trækkes det tilbage – som i originalen.", en: "Match view: a goal that is ruled out for offside now first shows as a valid goal (GOAL!, the score goes up) and is only taken back when the linesman's flag decision arrives – as in the original." },
