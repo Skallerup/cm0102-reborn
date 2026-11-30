@@ -319,13 +319,14 @@ const STAFF_VIEWS = ['general', 'attributes', 'notes'] as const;
 // ---------- "Filters for Staff Search": Text · Nationality · Age · Language · Based · Job · Interested (+ fanen Attributes) ----------
 
 interface StaffFilters {
-  text: string; nation: number; age: '' | '0-30' | '30-40' | '40-50' | '50-60' | '60+'; lang: boolean;
+  text: string; nation: number; minAge: number; maxAge: number; lang: string;
   based: '' | 'home' | 'abroad' | 'other'; basedNation: number; role: '' | 'free' | StaffRole; interested: boolean; attrMins: string;
 }
-const SF_DEFAULT: StaffFilters = { text: '', nation: -1, age: '', lang: false, based: '', basedNation: -1, role: '', interested: false, attrMins: '' };
+const SF_DEFAULT: StaffFilters = { text: '', nation: -1, minAge: 0, maxAge: 0, lang: '', based: '', basedNation: -1, role: '', interested: false, attrMins: '' };
 const STAFF_ROLES = ['manager', 'assistant', 'coach', 'physio', 'scout'] as const;
-const STAFF_AGES: [StaffFilters['age'], string][] = [['', 'any'], ['0-30', '0-30'], ['30-40', '30-40'], ['40-50', '40-50'], ['50-60', '50-60'], ['60+', '60+']];
-const sfActive = (f: StaffFilters) => (Object.keys(SF_DEFAULT) as (keyof StaffFilters)[]).filter((k) => k !== 'attrMins' && k !== 'basedNation' && f[k] !== SF_DEFAULT[k]).length + countMins(f.attrMins);
+const STAFF_AGE_OPTS = Array.from({ length: 66 }, (_, i) => ({ value: 15 + i, label: String(15 + i) }));
+const langLabel = (code: string, loc: string) => { try { const n = new Intl.DisplayNames([loc], { type: 'language' }).of(code) ?? code; return n.charAt(0).toUpperCase() + n.slice(1); } catch { return code; } };
+const sfActive = (f: StaffFilters) => (Object.keys(SF_DEFAULT) as (keyof StaffFilters)[]).filter((k) => k !== 'attrMins' && k !== 'basedNation' && k !== 'maxAge' && f[k] !== SF_DEFAULT[k]).length + countMins(f.attrMins);
 const STAFF_PRESETS: { key: string; set: Partial<StaffFilters> }[] = [
   { key: 'all', set: {} }, { key: 'free', set: { role: 'free' } },
   ...STAFF_ROLES.map((r) => ({ key: r, set: { role: r } as Partial<StaffFilters> })),
@@ -342,8 +343,7 @@ function StaffFilterDialog({ f: initial, nations, onOk, onClose }: { f: StaffFil
   const any = t('cl.fl.any');
   const row = (label: string, ctl: ReactNode) => <><span>{label}</span><div className="cx-fl-ctl">{ctl}</div></>;
   const nat = f.nation < 0 ? 'any' : f.nation === home ? 'home' : 'other';
-  const myLang = nationLanguage(g, home);
-  const langName = myLang ? (() => { try { return new Intl.DisplayNames([t('cl.locale')], { type: 'language' }).of(myLang) ?? myLang; } catch { return myLang; } })() : '';
+  const langs = [...new Set(nations.map((n) => nationLanguage(g, n)).filter((l): l is string => !!l))].map((l) => ({ value: l, label: langLabel(l, t('cl.locale')) })).sort((a, b) => a.label.localeCompare(b.label));
   const natSel = (value: number, on: (n: number) => void) => <Select value={value} onChange={on} width={190}
     options={nations.map((n) => ({ value: n, label: natName(g.nations[n].name), flag: g.nations[n].name, hint: g.nations[n].code }))} />;
   const otherNation = (skip: number) => nations.find((n) => n !== skip) ?? -1;
@@ -370,8 +370,15 @@ function StaffFilterDialog({ f: initial, nations, onOk, onClose }: { f: StaffFil
                   onChange={(v) => set('nation', v === 'any' ? -1 : v === 'home' ? home : otherNation(home))} />
                 {nat === 'other' && natSel(f.nation, (n) => set('nation', n))}
               </>)}
-              {row(t('col.age'), <Seg value={f.age} opts={STAFF_AGES.map(([k, l]) => [k, k === '' ? any : l] as [StaffFilters['age'], string])} onChange={(v) => set('age', v)} />)}
-              {row(t('cl.sf.language'), <Seg value={f.lang} opts={[[false, any], ...(langName ? [[true, langName] as [boolean, string]] : [])]} onChange={(v) => set('lang', v)} />)}
+              {row(t('col.age'), <>
+                <Seg value={f.maxAge > 0} opts={[[false, any], [true, t('cl.fl.specified')]]} onChange={(v) => setF({ ...f, minAge: v ? 30 : 0, maxAge: v ? 50 : 0 })} />
+                {f.maxAge > 0 && <><Select value={f.minAge} onChange={(v) => setF({ ...f, minAge: v, maxAge: Math.max(f.maxAge, v) })} width={64} options={STAFF_AGE_OPTS} /><span>-</span>
+                  <Select value={f.maxAge} onChange={(v) => setF({ ...f, maxAge: v, minAge: Math.min(f.minAge, v) })} width={64} options={STAFF_AGE_OPTS} /></>}
+              </>)}
+              {row(t('cl.sf.language'), <>
+                <Seg value={f.lang !== ''} opts={[[false, any], [true, t('cl.fl.specified')]]} onChange={(v) => set('lang', v ? (langs.find((l) => l.value === nationLanguage(g, home))?.value ?? langs[0]?.value ?? '') : '')} />
+                {f.lang !== '' && <Select value={f.lang} onChange={(v) => set('lang', v)} width={190} options={langs} />}
+              </>)}
               {row(t('cl.fl.based'), <>
                 <Seg value={f.based} opts={[['', any], ['home', homeCode], ['abroad', t('cl.fl.abroad')], ['other', t('cl.fl.other')]]}
                   onChange={(v) => setF({ ...f, based: v, basedNation: v === 'other' ? (f.basedNation >= 0 ? f.basedNation : otherNation(home)) : -1 })} />
@@ -420,11 +427,9 @@ function StaffSearch() {
   const [pages, setPages] = useState(1);
   const active = sfActive(sf);
   const home = g.clubs[g.userClub]?.nation ?? g.manager.nation;
-  const myLang = nationLanguage(g, home);
   const nations = [...new Set(Object.values(g.staff).map((s) => s.nation))].filter((n) => g.nations[n]).sort((a, b) => natName(g.nations[a].name).localeCompare(natName(g.nations[b].name)));
   const q = nameQuery(sf.text);
   const mins = Object.entries(parseMins(sf.attrMins)).map(([i, v]) => [Number(i), v] as [number, number]);
-  const AGE: Record<string, [number, number]> = { '0-30': [0, 30], '30-40': [30, 40], '40-50': [40, 50], '50-60': [50, 60], '60+': [60, 200] };
   // en CM-database i ægte tilstand med stabens modul: "Famous staff and all staff in your region" (0x80af8d) – originalens hukommelse (cmStaff.ts)
   const cm = cmStaffOn(g);
   const myRegion = regionOf(g.nations[home]?.name);
@@ -435,8 +440,8 @@ function StaffSearch() {
     if (sf.role && (cm ? !cmStaffSearchJobOk(g, s, sf.role) : sf.role === 'free' ? !!s.club : s.role !== sf.role)) return false;
     if (sf.nation >= 0 && s.nation !== sf.nation) return false;
     if (q && !q(s.first, s.last)) return false;
-    if (sf.age) { const a = ageOn(s.dob, g.date); const [lo, hi] = AGE[sf.age]; if (a < lo || a >= hi) return false; }
-    if (sf.lang && nationLanguage(g, s.nation) !== myLang) return false;
+    if (sf.maxAge > 0) { const a = ageOn(s.dob, g.date); if (a < sf.minAge || a > sf.maxAge) return false; }
+    if (sf.lang && nationLanguage(g, s.nation) !== sf.lang && (!s.club || nationLanguage(g, g.clubs[s.club]?.nation ?? s.nation) !== sf.lang)) return false;
     if (sf.based) {
       // 0x807914: klubbens land (også databasens klub uden for spillets stab), ellers landsholdets, ellers nationaliteten
       const bn = cm ? cmStaffBasedNation(g, s) : g.clubs[s.club]?.nation ?? s.nation;

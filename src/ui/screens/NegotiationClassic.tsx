@@ -144,9 +144,9 @@ export function ClassicStaffNegotiation({ staffId, role, onClose }: { staffId: n
           <p className="cx-ts-intro">{interested ? t('cl.neg.wants', { player: name, wage: moneyWage(demand), until: expTxt(ymOf(wantExp)), fee: '' }) : own ? t('cm.neg.noRenewNow', { player: name }) : t('cm.neg.noInterest', { name })}</p>
           <p className="cx-ts-intro">{t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
           {<>
-          <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={negWageOptions(demand, cmAllow, wage)} onSet={setWage} reset={demand}
+          <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={negWageOptions(allow, k)} onSet={setWage} reset={demand}
             stepper={(d) => (d > 0 ? wUp : wDown)} downOff={Math.round(wage * k) <= 100} upOff={wUpOff} />
-          <Row label={t('cl.neg.signOn')} value={signOn} show={fee8} options={negSignOnOptions(signReq, demand, signMax, signOn)} onSet={(v) => setSignOn(Math.min(v, signMax))} reset={signReq}
+          <Row label={t('cl.neg.signOn')} value={signOn} show={fee8} options={negSignOnOptions(signMax, k)} onSet={(v) => setSignOn(Math.min(v, signMax))} reset={signReq}
             stepper={(d) => (d > 0 ? sUp : cashStepEur(signOn, 4, -1))} downOff={signOn <= 0} upOff={Math.round(sUp * k) > Math.round(signMax * k)} />
           <StepRow label={t('cl.neg.expires')} text={expTxt(exp)} onDown={() => setExp(expDown(exp, today))} downOff={expDownOff(exp, today, min)}
             onUp={() => setExp(expUp(exp, today, min))} upOff={expUpOff(exp, today, cmMaxContractYears(g))} onEq={() => setExp(ymOf(wantExp))} />
@@ -256,7 +256,6 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
   const col = titleColors(p.club || undefined, p.nation);
   const set = (k: keyof ContractClauses, v: number | undefined) => setCl((c) => ({ ...c, [k]: v || undefined }));
   const toggle = (k: keyof ContractClauses, def: number) => set(k, cl[k] ? undefined : def);
-  const wageOpts = [...new Set([0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.3, 1.5, 1.75, 2].map((f) => r50(demand * f)).map((v) => (cmAllow !== null && v > cmAllow ? Math.floor(cmAllow / 50) * 50 : v)))];
   const bonusOpts = (base: number) => [...new Set([0.25, 0.5, 1, 1.5, 2, 3].map((f) => Math.max(10, Math.round(base * f / 10) * 10)))];
   const relBase = Math.max(100_000, p.value);
   const relOpts = [...new Set([0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10].map((f) => Math.round(relBase * f / 100_000) * 100_000))];
@@ -331,10 +330,10 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
                 <p className="cx-ts-intro">{noInt ? t(noInt.key, { player: name, reasons: noInt.reasons, club: club.name })
                   : t(signReq ? 'cl.neg.wantsSign' : 'cl.neg.wants', { player: name, wage: moneyWage(demand), until: end(wantYears), fee: moneyFull(signReq) })}</p>
                 <p className="cx-ts-intro">{t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
-                <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={wageOpts.includes(wage) ? wageOpts : [...wageOpts, wage].sort((a, b) => a - b)} onSet={setWage} reset={demand}
+                <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={negWageOptions(allow, kGbp)} onSet={setWage} reset={demand}
                   stepper={(d) => cashStepEur(wage, 8, d)} downOff={Math.round(wage * cmGbp(g, club.id)) <= 100}
                   upOff={cmAllow !== null && cashRound(cashUnits(cashStepEur(wage, 8, 1)), 8) > cashRound(cashUnits(cmAllow), 8)} />
-                <Row label={t('cl.neg.signOn')} value={cl.signOn ?? 0} show={fee8} options={[...new Set([0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((f) => Math.round(Math.max(signReq, demand * 10) * f / 5000) * 5000))]} onSet={(v) => set('signOn', v)} reset={signReq} />
+                <Row label={t('cl.neg.signOn')} value={cl.signOn ?? 0} show={fee8} options={negSignOnOptions((() => { const bb = cmTransferBudgetRaw(g, club.id); return bb === null ? Infinity : Math.min(5_000_000, Math.max(0, bb)) / kGbp; })(), kGbp)} onSet={(v) => set('signOn', v)} reset={signReq} />
                 <Row label={t('cl.neg.expires')} value={years} show={end} options={[1, 2, 3, 4, 5]} onSet={setYears} reset={wantYears} />
                 <div className="cx-neg-row"><span className="cx-neg-label">{t('cl.neg.type')}</span><span />
                   <button className="cx-neg-static cx-neg-type" onClick={() => setCl((c) => ({ ...c, partTime: !c.partTime || undefined }))}>{t(cl.partTime ? 'cl.neg.partTime' : 'cl.neg.fullTime')}</button></div>

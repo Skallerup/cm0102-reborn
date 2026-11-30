@@ -100,9 +100,9 @@ export function OrigStaffNegotiation({ staffId, role, onClose }: { staffId: numb
         <div className="col">
           <p>{interested ? t('cl.neg.wants', { player: name, wage: moneyWage(demand), until: expTxt(ymOf(wantExp)), fee: '' }) : own ? t('cm.neg.noRenewNow', { player: name }) : t('cm.neg.noInterest', { name })}</p>
           <p className="muted">{t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
-          <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={negWageOptions(demand, cmAllow, wage)} onSet={setWage} reset={demand}
+          <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={negWageOptions(allow, k)} onSet={setWage} reset={demand}
             stepper={(d) => (d > 0 ? wUp : wDown)} downOff={Math.round(wage * k) <= 100} upOff={wUpOff} />
-          <Row label={t('cl.neg.signOn')} value={signOn} show={fee8} options={negSignOnOptions(signReq, demand, signMax, signOn)} onSet={(v) => setSignOn(Math.min(v, signMax))} reset={signReq}
+          <Row label={t('cl.neg.signOn')} value={signOn} show={fee8} options={negSignOnOptions(signMax, k)} onSet={(v) => setSignOn(Math.min(v, signMax))} reset={signReq}
             stepper={(d) => (d > 0 ? sUp : cashStepEur(signOn, 4, -1))} downOff={signOn <= 0} upOff={Math.round(sUp * k) > Math.round(signMax * k)} />
           <StepRow label={t('cl.neg.expires')} text={expTxt(exp)} onDown={() => setExp(expDown(exp, today))} downOff={expDownOff(exp, today, min)}
             onUp={() => setExp(expUp(exp, today, min))} upOff={expUpOff(exp, today, cmMaxContractYears(g))} onEq={() => setExp(ymOf(wantExp))} />
