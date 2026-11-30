@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "⚠ Kræver et nyt spil: Venskabskampe i forsæsonen: computerklubberne inviterer nu modstandere på deres eget niveau som i originalen – færre afslag og flere hjemlige venskabskampe.", en: "⚠ Requires a new game: Pre-season friendlies: computer clubs now invite opponents of their own standing as in the original – fewer refusals and more domestic friendlies." },
       { da: "⚠ Kræver et nyt spil: Venskabskampe i forsæsonen: computerklubbernes valg af modstander følger nu originalen mere præcist – flere venskabskampe for de lavere engelske divisioner.", en: "⚠ Requires a new game: Pre-season friendlies: computer clubs now choose opponents more faithfully to the original – more friendlies for the lower English divisions." },
       { da: "Holdudtagelse: computeren stiller ikke længere opdigtede fyldspillere frem for klubbens rigtige spillere (især walisiske/irske klubber i venskabs- og reservekampe) – som i originalen.", en: "Team selection: the computer no longer fields generated filler players ahead of the club's real players (notably Welsh/Irish clubs in friendlies and reserve matches) – as in the original." },
       { da: "U21-landskampe tæller nu i spillernes kampstatistik (som venskabskampe), som i originalen.", en: "Under-21 internationals now count in players' match statistics (as friendlies), as in the original." },
