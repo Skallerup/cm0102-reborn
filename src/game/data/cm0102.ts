@@ -17,7 +17,7 @@ export interface CMRatings { ca: number; pa: number; attrs: number[]; pos: numbe
   rep?: [number, number, number];
   /** fødderne fra spillerposten (venstre, højre; 1-20) – bruges i originalens afbalancering (sub_538ec0) */
   feet?: [number, number];
-  /** Free Role (spillerpost +0x1a, 1-20; udeladt = 1) – originalens udvælgelse 0x6e2f20 og positionsfaktoren læser den */
+  /** Free Role (spillerpost +0x1a, 0-20 som i databasen; udeladt = 1) – originalens udvælgelse 0x6e2f20 og positionsfaktoren læser den */
   fr?: number;
   /** staff +0x1e: anden nationalitet (indeks i world.nations; udeladt = ingen) – originalens EU-regel 0x53d740 og arbejdstilladelsens historik */
   n2?: number;
@@ -1039,8 +1039,11 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       // shownFromStored – originalens kæde med afbalanceringen sub_538ec0/sub_538bc0)
       return raw;
     });
-    const pos = ['Goalkeeper', 'Sweeper', 'Defender', 'DefensiveMidfielder', 'Midfielder', 'AttackingMidfielder', 'Attacker', 'WingBack'].map((f) => Math.max(1, Math.min(20, get(f as PField))));
-    const side = [get('LeftSide'), get('Central'), get('RightSide')].map((v) => Math.max(1, Math.min(20, v)));
+    // positionerne, siderne og Free Role som i databasen 0-20: 0 = ingen evne – originalens spillerpost (+0x0f..+0x1a) beholder 0 (oraklet dv2: 18–41 %
+    // af posterne har 0 på en position, fx Defender 0 hos rene angribere). Udviklingens top (0x5d3a92: D ≠ 0 → 31) læser det: med 1 fik ingen
+    // angriber/midtbane top 28/29/30. (Før klemt til 1.)
+    const pos = ['Goalkeeper', 'Sweeper', 'Defender', 'DefensiveMidfielder', 'Midfielder', 'AttackingMidfielder', 'Attacker', 'WingBack'].map((f) => Math.max(0, Math.min(20, get(f as PField))));
+    const side = [get('LeftSide'), get('Central'), get('RightSide')].map((v) => Math.max(0, Math.min(20, v)));
     const lf = get('LeftFoot'), rf = get('RightFoot');
     const foot = lf >= 15 && rf >= 15 ? 'B' : lf > rf ? 'L' : 'R';
     const firstName = first[S.i32(o + 4)] ?? '', lastName = second[S.i32(o + 8)] ?? '', commonName = S.i32(o + 12) >= 0 ? common[S.i32(o + 12)] ?? '' : '';
@@ -1057,7 +1060,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     ]);
     const rep: [number, number, number] = [S.i16(po + 9), S.i16(po + 11), S.i16(po + 13)];
     const feet: [number, number] = [Math.max(0, Math.min(20, lf)), Math.max(0, Math.min(20, rf))];
-    const fr = Math.max(1, Math.min(20, get('FreeRole')));
+    const fr = Math.max(0, Math.min(20, get('FreeRole')));
     const n2 = nationIdx.get(S.i32(o + 30)), joined = S.date(o + 62);
     // databasens CA under 1 (ikke sat) for en klubspiller: caRaw – originalens 0x536c72 (sub_535a80, CA uden for 1..200) finder på en (newgame.ts
     // missingCA); oraklet 14/7-01: 338 med CA 1 i hukommelsen mod vores 1.228, da den blev klemt til 1 (de klubløse har ca 0 – tf)
