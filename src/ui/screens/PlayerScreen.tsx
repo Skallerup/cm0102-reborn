@@ -319,12 +319,14 @@ function feeStep(max: number) {
   return Math.max(5_000, (n <= 1 ? 1 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag);
 }
 
+function lastOffFee(g: ReturnType<typeof gs>, pid: number): number | undefined { return g.offers.slice().reverse().find((o) => o.player === pid && o.buyer === g.userClub && !o.loan && o.fee > 0)?.fee; }
+
 export function BidModal({ pid, onClose, onDone, offerId: initialOffer, loan: loanInit }: { pid: number; onClose: () => void; onDone: (r: TransferOffer | string) => void; offerId?: number; loan?: boolean }) {
   const g = useGame()!;
   const p = g.players[pid];
   const budget = g.clubs[g.userClub].transferBudget;
   const known = knownEnquiry(pid);
-  const [fee, setFee] = useState(g.lastBid?.[pid] && !loanInit ? g.lastBid[pid].fee : Math.min(budget, known?.fee ?? Math.round(p.value / 50_000) * 50_000));
+  const [fee, setFee] = useState(!loanInit && (g.lastBid?.[pid] || lastOffFee(g, pid)) ? (g.lastBid?.[pid]?.fee ?? lastOffFee(g, pid)!) : Math.min(budget, known?.fee ?? Math.round(p.value / 50_000) * 50_000));
   const [loan, setLoan] = useState(!!loanInit);
   const [sellOn, setSellOn] = useState(0);
   const [addOn, setAddOn] = useState(0);

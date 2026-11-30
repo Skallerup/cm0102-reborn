@@ -187,6 +187,17 @@ describe('i spillet (3.9.60, ægte tilstand)', { timeout: 120_000 }, () => {
     expect(g.lastBid?.[p.id]).toMatchObject({ fee: t.fee, months: 12, sellOn: 10 });
     expect(JSON.parse(JSON.stringify(g)).lastBid[p.id].fee).toBe(t.fee);
   });
+  it('afvist bud i et ældre spil uden g.lastBid: beløbet kan stadig findes i budlisten', () => {
+    const g = gs();
+    const seller = Object.values(g.clubs).find((c) => c.id !== mu && c.league === g.clubs[mu].league)!;
+    const p = squad(seller.id)[3];
+    const r = act<TransferOffer | string>({ t: 'bid', pid: p.id, fee: gbp(555_000), loan: false, swap: [] });
+    expect(typeof r).not.toBe('string');
+    (r as TransferOffer).status = 'rejected';
+    delete g.lastBid;
+    const last = g.offers.slice().reverse().find((o) => o.player === p.id && o.buyer === mu && !o.loan && o.fee > 0);
+    expect(last?.fee).toBe(gbp(555_000));
+  });
   it('køb med rater og klausuler: første rate nu, resten hver måned; beløbet efter N kampe betales ved N', () => {
     const g = gs();
     const seller = Object.values(g.clubs).find((c) => c.id !== mu && c.league === g.clubs[mu].league)!;
