@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Spejderopgaver: en spejders liste er tom, når opgaven gives, og spillerne kommer på listen efterhånden som spejderen rapporterer om dem – som i originalen.", en: "Scout assignments: a scout's list is empty when the assignment is given, and players are added as the scout reports on them – as in the original." },
       { da: "Landstrænere, der mister jobbet, bliver ikke længere ansat som spejder eller træner i små klubber (fx Richard Møller Nielsen i Silkeborg) – som i originalen.", en: "National team managers who lose their job are no longer hired as scouts or coaches by small clubs (e.g. Richard Møller Nielsen at Silkeborg) – as in the original." },
       { da: "Tilbyd kontrakt → Bonusser som originalen: en målmand kan kun få Clean Sheet Bonus, andre spillere Goal og Assist Bonus; spillerens egne krav står med * og beløbet i parentes.", en: "Offer Contract → Bonuses as in the original: goalkeepers can only be offered a Clean Sheet Bonus, other players Goal and Assist Bonuses; the player's own requests are marked with * and the amount in brackets." },
       { da: "Klubbens genererede fyldspillere (grå navne) tæller ikke længere med i lønsummen – som i originalen har de ingen kontrakt.", en: "Generated filler players (grey names) no longer count towards the club's wage bill – as in the original, they have no contract." },
