@@ -1,6 +1,7 @@
 // Originalens (CM 01/02) svar-knapper i indbakken og dialogerne bag dem – i det moderne udseende: Respond på bud/rygter/transferønsker, Confirm Transfer Offer,
 // Offer Contract/Negotiate, European Squad, Squad Numbers, jobtilbud, Delay Transfer Offer, Appeal og Ultimatum. Reglerne ligger i game/ (de samme funktioner
 // som det klassiske tema bruger).
+import { FIFA_NEWS, isFifaNews } from '../../game/cmTransferRules';
 import { useState } from 'react';
 import { act } from '../../game/actions';
 import { gs } from '../../game/state';
@@ -192,6 +193,7 @@ export function OrigNewsActions({ item }: { item: NewsItem }) {
     void askConfirm(ultimatumConfirm(g.clubs[g.userClub]?.short || g.clubs[g.userClub]?.name || '', ultReq), { head: t('cl.mt.confirm') }).then((ok) => { if (ok) act({ t: 'ultimatum', news: id }); });
   });
   if (cmSquadAnswerOpen(g, item)) add('sq', respond, () => void squadRespond(item, nav));
+  if (isFifaNews(item.key)) add('fifa', t('cmfifa.details'), () => nav({ name: 'fiforules', state: { cur: item.key === FIFA_NEWS.announce ? 1 : 0 } } as never));
   const offer = (talkOffer ?? acceptedBid) as TransferOffer | undefined;
   const confirmScreen = agreeOffer ? cmConfirmScreen(g, agreeOffer) : null;
   return (

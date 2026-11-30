@@ -1,4 +1,5 @@
 // Opret et nyt spil ud fra world.json
+import { cmTransferRulesDay } from './cmTransferRules';
 import { cmLeagueRules, cmPlayoffRules } from './cmCalendar';
 import { cashRound } from './cmTransferBid';
 import { CLUB_INFO_2026 } from './data/clubInfo2026';
@@ -886,6 +887,9 @@ export function createGamePhase(phase: NewGamePhase, ctx: NewGameCtx): void {
   cmFitSetupDay(g);
   // startdagens CONTRACT_MANAGER::daily_update 0x4c7ac0 (originalen kører den også på [0xdd6ec8] – cmContractManager.ts)
   cmContractManagerDay(g);
+  // Setup 0x82cd83: FIFA's nye transfersystem – et spil, der starter efter 31/8-2001, får nyheden og [0xa83608] = 5 fra start (cmTransferRules.ts)
+  g.cmFifa = 0;
+  cmTransferRulesDay(g);
   // spillernes værdi = originalens +0x52 (0x4d0c60 – cmValueGame.ts)
   cmValuesApply(g);
   // Transfer Funds = Finance::get_transfer_budget 0x598800 for alle klubber (cmBudget.ts) – erstatter skønnet originalTransferFunds

@@ -28,6 +28,7 @@ import { AiArticle } from '../aiArticle';
 import { NewsIcon } from '../icons';
 import type { NewsCategory, NewsItem } from '../../game/types';
 import { isRetro } from '../theme';
+import { FIFA_NEWS, isFifaNews } from '../../game/cmTransferRules';
 import { Tabs } from '../components';
 import { ClassicSub, cxShortDate } from '../classic';
 import { IncomingBidPanel, JobOfferPanel, MediaResponsePanel, TransferRequestPanel } from './TransferStatusClassic';
@@ -226,6 +227,8 @@ export function Inbox() {
           {rejPlayer !== undefined && <button className="cx-grey cx-respond cx-negotiate" onClick={() => setRenewOpen(rejPlayer)}>{t('cl.negotiate')}</button>}
           {/* CM 01/02 (0x782b70 → 0x55e620): karantænenyheden har knappen Appeal → "Appeal against the 3 game ban …" (0x55ea10) → 0x6ab800 */}
           {/* CM 01/02 (0x782fc3/0x782ff4): landsholdets trupudtagelse (0x1e) og en erstatning for et afbud (0x22) – Respond → 0x7798c0/0x77a140 */}
+          {/* CM 01/02 (0x783fec): nyheden 0xfc1 (FIFA's transferregler) har knappen Details → 0x77b700 (Current/Proposed Transfer Regulations) */}
+          {item && isFifaNews(item.key) && <button className="cx-grey cx-respond cx-fifa-details" onClick={() => nav({ name: 'fiforules', state: { cur: item.key === FIFA_NEWS.announce ? 1 : 0 } })}>{t('cmfifa.details')}</button>}
           {cmSquadAnswerOpen(g, item) && item && <button className="cx-grey cx-respond cx-squad-respond" onClick={() => void squadRespond(item, nav)}>{t('cl.bid.respond')}</button>}
           {cmAppealOpen(g, item) && item && <button className="cx-grey cx-respond cx-appeal" onClick={() => {
             const id = item.id, ask = cmAppealAsk(item);

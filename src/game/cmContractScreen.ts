@@ -11,8 +11,8 @@ export function expUp([y, m]: YM, today: YM, min: YM): YM {
   if ((y === today[0] + 1 && m >= min[1]) || y > today[0] + 1) return [y + 1, m];
   return m + 1 > 11 ? [y + 1, 0] : [y, m + 1];
 }
-/** + er grå, når året − 10 ≥ i år ([0xa83608] = 10) */
-export const expUpOff = ([y]: YM, today: YM): boolean => y - 10 >= today[0];
+/** + er grå, når året − [0xa83608] ≥ i år (0x4e1ae0: 10, fra FIFA's nye transfersystem 5 – cmTransferRules.ts cmMaxContractYears) */
+export const expUpOff = ([y]: YM, today: YM, max = 10): boolean => y - max >= today[0];
 
 /** id 10 (−): år = startåret + 1 og måned efter startmåneden, eller senere år → et år tilbage; ellers en måned tilbage */
 export function expDown([y, m]: YM, start: YM): YM {

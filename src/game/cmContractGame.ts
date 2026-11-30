@@ -22,6 +22,7 @@
 //     +0x39 slut; aflæst i øjebliksbilledet pre-194-2001.bin).
 //   [0xa83608] = 10 (største antal år). Transferlisterne i TRANSFER_MANAGER, forhandlingslisterne og skadeposten [0xb63d28] er tomme (0).
 // rand: 0x85fc50 trækker rand(0x1c) (dagen i udløbsmåneden) – af spillets frø, personen og datoen (cmRand – rører ikke spillets rng).
+import { cmMaxContractYears } from './cmTransferRules';
 import type { Club, Contract, ContractClauses, GameState, Player } from './types';
 import { type CmCtx, G, type SparseMem, writeMonthTables } from './cmMem';
 import { buildWageMem, cmMemCall, memScope, nationsByName, type WageMem } from './cmWageGame';
@@ -149,7 +150,8 @@ export interface WantMem { W: WageMem; c: CmCtx; g: GameState; env: () => BoardE
 export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full?: boolean; call?: (adr: number, a: number[]) => number | undefined; useLog?: (adr: number) => boolean } = {}): WantMem {
   const W = buildWageMem(g, clubs, new Set(), false, !!opts.full);
   const m = W.c.m;
-  m.w8(0xa83608, 10);
+  // [0xa83608]: 10 i exe'en, 5 fra det nye transfersystem (0x5cdb64 – cmTransferRules.ts)
+  m.w8(0xa83608, cmMaxContractYears(g));
   // månedstabellerne 0x9b8448 (almindeligt år) og 0x9b8460 (skudår): dagen i året, måneden begynder (s16) – 0x54cfb0, 0x85fc50
   writeMonthTables(m);
   // verdensdelene og sæsontabellen

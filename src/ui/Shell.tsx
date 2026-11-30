@@ -52,6 +52,7 @@ import { ClubTacticsView } from './screens/TacticsClassic';
 import { Training } from './screens/Training';
 import { Fixtures } from './screens/Fixtures';
 import { Competitions, UefaCoefficients } from './screens/Competitions';
+import { TransferRules } from './screens/TransferRules';
 import { Transfers } from './screens/Transfers';
 import { Scouting } from './screens/Scouting';
 import { StaffScreen } from './screens/Staff';
@@ -121,7 +122,7 @@ async function saveBeforeQuit(): Promise<boolean> {
 export const GROUP_KEY = 'cm-nav-closed';
 // Standard: kun "Holdet" er foldet ud ved spilstart (resten huskes derefter)
 export const NAV_CLOSED_DEFAULT = ['matches', 'market', 'club', 'manager', 'community'];
-const UNEMPLOYED: ScreenName[] = ['find', 'community', 'profile', 'inbox', 'competitions', 'jobs', 'history', 'options', 'transfers', 'awards', 'ranking', 'help', 'managers', 'nation', 'international', 'coefficients', 'clubhistory', 'nations', 'leagues'];
+const UNEMPLOYED: ScreenName[] = ['find', 'community', 'profile', 'inbox', 'competitions', 'jobs', 'history', 'options', 'transfers', 'awards', 'ranking', 'help', 'managers', 'nation', 'international', 'coefficients', 'clubhistory', 'nations', 'leagues', 'fiforules'];
 
 /** Spillere på holdet eller bænken, der ikke kan spille (CM 01/02 Team Selection) – teksten, eller null */
 function selectionProblems(): string | null {
@@ -776,6 +777,7 @@ function Screen({ allowed }: { allowed: (k: ScreenName) => boolean }) {
     case 'matchday': return <MatchDay id={Number(route.id)} />;
     case 'intlday': return <IntlDay match={typeof route.id === 'string' ? route.id : undefined} />;
     case 'coefficients': return <UefaCoefficients />;
+    case 'fiforules': return <TransferRules />;
     case 'nations': return <ClassicNations />;
     case 'leagues': return <ClassicSelectedLeagues />;
     case 'clubhistory': return <ClassicClubHistory cid={Number(route.id ?? g.userClub)} />;

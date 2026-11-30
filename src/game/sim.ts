@@ -1,4 +1,5 @@
 // Spillets dag-for-dag-løkke.
+import { cmTransferRulesDay } from './cmTransferRules';
 import { cmBoardAfterMatch, cmBoardDaily, cmBoardOn } from './cmBoardGame';
 import './cmQuickMatch';   // engine+0 (0x6b66a0) – registrerer postHooks.quick
 import { cmWxDaily, cmWxFix } from './cmWeather';
@@ -819,6 +820,8 @@ function newDay() {
   cmStaffNpDaily(g);
   // CONTRACT_MANAGER::daily_update 0x4c7ac0: computerklubbernes forlængelser, udløb og frigivelser (cmContractManager.ts)
   cmContractManagerDay(g);
+  // 0x5cdb2c (efter 0x4c7ac0): FIFA's nye transfersystem – nyhederne 6/8 og 1/9-2001, [0xa83608] = 5 (cmTransferRules.ts)
+  cmTransferRulesDay(g);
   // menneskets prøvetid (Offer Trial – 0x4ce4e0-svarene og prøvekontrakternes udløb 0x4c9b76, cmTrial.ts)
   cmTrialDaily(g);
   // 0x4c7ec5: spillernes værdi +0x52 (0x4d0c60 – cmValueGame.ts)

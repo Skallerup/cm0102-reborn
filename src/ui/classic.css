@@ -2164,3 +2164,6 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 .cx-ps-row .nm.me { color: #fff21f; } .cx-ps-row .cl { color: #fff21f; font-size: clamp(15px, 1.8vw, 21px); font-weight: 700; text-shadow: 1px 1px 0 #000; }
 .cx-ps-row .val { background: #3a1670; color: #fff; text-align: center; font-size: 17px; padding: 3px 0; border: 1px solid; border-color: #5a3196 #1c0838 #1c0838 #5a3196; }
 .cx-tools .cx-ps-filter { margin-left: auto; }
+
+/* CM 01/02 Current/Proposed Transfer Regulations (0x77b850): fanens tekst i stor skrift på det mørke felt */
+.cx-fifa-text { margin-top: 8px; padding: 10px 12px; min-height: 50vh; background: rgba(0, 0, 0, 0.45); color: #f0f0f0; white-space: pre-line; font-size: clamp(15px, 1.7vw, 20px); font-weight: 600; line-height: 1.55; text-shadow: 1px 1px 0 #000; }

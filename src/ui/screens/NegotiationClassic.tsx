@@ -21,6 +21,7 @@ const bonus8 = (v: number) => moneyCm(v, 0xa, 8);
 import { CxDrop, CxPm, titleColors, useClassicDialog } from '../classic';
 import { SQUAD_STATUSES, statusAllowed, type SquadStatus } from '../../game/squadStatus';
 import { addDays, ageOn, year } from '../../game/dates';
+import { cmMaxContractYears } from '../../game/cmTransferRules';
 import { expDown, expDownOff, expIso, expUp, expUpOff, ymOf, type YM } from '../../game/cmContractScreen';
 import { negSignOnOptions, negWageOptions } from '../../game/cmContractScreen';
 import { authentic } from '../../game/rules';
@@ -148,7 +149,7 @@ export function ClassicStaffNegotiation({ staffId, role, onClose }: { staffId: n
           <Row label={t('cl.neg.signOn')} value={signOn} show={fee8} options={negSignOnOptions(signReq, demand, signMax, signOn)} onSet={(v) => setSignOn(Math.min(v, signMax))} reset={signReq}
             stepper={(d) => (d > 0 ? sUp : cashStepEur(signOn, 4, -1))} downOff={signOn <= 0} upOff={Math.round(sUp * k) > Math.round(signMax * k)} />
           <StepRow label={t('cl.neg.expires')} text={expTxt(exp)} onDown={() => setExp(expDown(exp, today))} downOff={expDownOff(exp, today, min)}
-            onUp={() => setExp(expUp(exp, today, min))} upOff={expUpOff(exp, today)} onEq={() => setExp(ymOf(wantExp))} />
+            onUp={() => setExp(expUp(exp, today, min))} upOff={expUpOff(exp, today, cmMaxContractYears(g))} onEq={() => setExp(ymOf(wantExp))} />
           <div className="cx-neg-row"><span className="cx-neg-label">{t('cl.neg.type')}</span><span /><span className="cx-neg-static cx-neg-type">{t('cl.neg.fullTime')}</span></div>
           <div className="cx-neg-row"><span className="cx-neg-label">{t('cm.neg.public')}</span><span />
             <button className="cx-neg-static cx-neg-type cx-neg-public" onClick={() => setPub(!pub)}>{t(pub ? 'common.yes' : 'common.no')}</button></div>

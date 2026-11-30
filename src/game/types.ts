@@ -1359,6 +1359,9 @@ export interface GameState {
    *  0x4c7560 og computerklubbernes daglige forlængelser/udløb/frigivelser 0x4c7ac0) – nye spil med en CM-database i ægte tilstand; den originale
    *  database har den altid (cmActive), ældre 2026/27-spil beholder spillets egne forlængelser og udløbet 1/7 */
   cmCmMgr?: 1;
+  /** (30/11) FIFA's nye transfersystem (cmTransferRules.ts, 0x5cdb2c/0x82cd83): 0 = nyt spil, systemet ikke trådt i kraft endnu; 1 = trådt i kraft
+   *  (nyheden "FIFA announce transfer system change" er kommet, [0xa83608] = 5). Ældre spil: undefined (ingen nyheder, kontraktlængde 10). */
+  cmFifa?: 0 | 1;
   /** (20/11, "Altid som originalen", MODERN_PARITY §0 E) spillet er startet med originalens fyldspillere (cmVirtual.ts cmVirtualOn, 0x90dae0) – nye
    *  spil med en CM-database i ægte tilstand; den originale database har dem altid (cmActive), ældre 2026/27-spil beholder reserveholdets fyldspillere */
   cmVirt?: 1;

@@ -552,6 +552,10 @@
   ],
   "keys": [
     {
+      "key": "cmfifa.young",
+      "reason": "Exe-strengen 0xa64e30 (Young Players-fanen, 0x77b850) ordret – strengudtrækket har ødelagt £-tegnet (0xa3) og de tomme linjer; teksten ER originalens"
+    },
+    {
       "key": "cl.tag.Abs",
       "reason": "Trupmærket fra exe-strengen 0x98e988 (0x456900/0x4849f0) – 3 tegn, som strengudtrækket (≥ 4 tegn) ikke har med; teksten ER originalens"
     },

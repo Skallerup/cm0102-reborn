@@ -12,6 +12,7 @@ import { cmGbp } from '../../game/cmMoney';
 import { poachFee } from '../../game/staff';
 import { cashRound, cashStepEur, cashUnits, moneyCm, moneyFull, moneyWage, t } from '../../i18n';
 import { addDays } from '../../game/dates';
+import { cmMaxContractYears } from '../../game/cmTransferRules';
 import { expDown, expDownOff, expIso, expUp, expUpOff, ymOf, type YM } from '../../game/cmContractScreen';
 import { negSignOnOptions, negWageOptions } from '../../game/cmContractScreen';
 import { Modal } from '../components';
@@ -104,7 +105,7 @@ export function OrigStaffNegotiation({ staffId, role, onClose }: { staffId: numb
           <Row label={t('cl.neg.signOn')} value={signOn} show={fee8} options={negSignOnOptions(signReq, demand, signMax, signOn)} onSet={(v) => setSignOn(Math.min(v, signMax))} reset={signReq}
             stepper={(d) => (d > 0 ? sUp : cashStepEur(signOn, 4, -1))} downOff={signOn <= 0} upOff={Math.round(sUp * k) > Math.round(signMax * k)} />
           <StepRow label={t('cl.neg.expires')} text={expTxt(exp)} onDown={() => setExp(expDown(exp, today))} downOff={expDownOff(exp, today, min)}
-            onUp={() => setExp(expUp(exp, today, min))} upOff={expUpOff(exp, today)} onEq={() => setExp(ymOf(wantExp))} />
+            onUp={() => setExp(expUp(exp, today, min))} upOff={expUpOff(exp, today, cmMaxContractYears(g))} onEq={() => setExp(ymOf(wantExp))} />
           <div className="row" style={{ gap: 8, alignItems: 'center' }}><span style={{ minWidth: 170 }}>{t('cl.neg.type')}</span><span>{t('cl.neg.fullTime')}</span></div>
           <div className="row" style={{ gap: 8, alignItems: 'center' }}><span style={{ minWidth: 170 }}>{t('cm.neg.public')}</span><button className="small" onClick={() => setPub(!pub)}>{t(pub ? 'common.yes' : 'common.no')}</button></div>
           <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}><button onClick={() => onClose(false)}>{t('common.cancel')}</button><button className="primary" onClick={() => setAsk(true)}>{t('cl.neg.offer')}</button></div>
