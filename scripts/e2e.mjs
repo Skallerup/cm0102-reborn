@@ -2081,11 +2081,19 @@ async function run(look) {
       const b = page.locator('.cx-confirm button.primary, .cx-confirm button').first();
       if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(300); } else await page.waitForTimeout(300);
     }
+    // en enkelt let dag kan være færdig, før .cx-running nås at blive set (eller dagen stopper straks på kamp/nyhed): kørslen er da gået, og der er intet at afbryde
+    if (!(await page.locator('.cx-running').isVisible().catch(() => false)) && (await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; })) !== key0) return;
     if (!(await page.locator('.cx-running').isVisible().catch(() => false))) throw new Error('kørslen kom ikke i gang: ' + await page.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n/g, ' | ')));
     await page.click('.cx-gopt', { force: true });
     // kørslen slutter (klikket udføres først bagefter) – derefter åbner det afspillede klik menuen, medmindre dagen selv stoppede på en ny besked/kamp
     await page.waitForSelector('.cx-running', { state: 'detached', timeout: 120000 });
-    const stoppedBySelf = await gs(() => window.__cm.gs().news.some((n) => !n.read) || !!window.__cm.gs().pendingFixture);
+    // dagen stopper selv ved nye beskeder, en kamp eller en fulgt dag/slutrundedag (Evening Fixtures/intlday: handle(dayEnd) åbner resultaterne – klikket droppes bevidst)
+    const stoppedBySelf = await page.evaluate(async () => {
+      const g = window.__cm.gs();
+      if (g.news.some((n) => !n.read) || g.pendingFixture) return true;
+      const [i, s] = await Promise.all([import('/src/game/international.ts'), import('/src/game/sim.ts')]);
+      return i.intlDayResults(g.date).length > 0 || s.watchedDay(g.date) !== undefined;
+    });
     const pop = await page.waitForSelector('.cx-drop-pop', { timeout: stoppedBySelf ? 3000 : 20000 }).catch(() => null);
     if (!pop && !stoppedBySelf) throw new Error('klikket blev ikke udført efter afbrydelsen');
     const d1 = await gs(() => window.__cm.gs().date);
