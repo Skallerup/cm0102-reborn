@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { SgStatus, Suggestion } from '../online/community';
 import { Panel } from './components';
+import { ParityTab } from './ParityTab';
 import { openPreview } from '../game/save';
 import { getTheme, setTheme } from './theme';
 
@@ -61,8 +62,8 @@ type OpenSave = (s: SaveRow, theme?: string) => Promise<void>;
 interface RoomRow { code: string; status: string; created: string; lastTurn: string; date: string; version: number; mode: string; players: string[] }
 interface RankRow { member: string; points: number; name: string; club: string; league: string; season: string; pid: string }
 
-type Tab = 'overview' | 'starts' | 'saves' | 'applications' | 'managers' | 'rankings' | 'rooms' | 'community' | 'hall' | 'edits' | 'skins' | 'credits' | 'mail' | 'errors';
-const TABS: [Tab, string][] = [['overview', 'Overview'], ['starts', 'New careers'], ['saves', 'Saves'], ['applications', 'Applications'], ['managers', 'Managers'], ['rankings', 'Rankings'], ['rooms', 'Multiplayer'], ['community', 'Suggestions'], ['hall', 'Hall of Fame'], ['edits', 'Database edits'], ['skins', 'Skins'], ['credits', 'Credits'], ['mail', 'E-mail'], ['errors', 'Errors']];
+type Tab = 'overview' | 'starts' | 'saves' | 'applications' | 'managers' | 'rankings' | 'rooms' | 'community' | 'hall' | 'edits' | 'skins' | 'credits' | 'mail' | 'errors' | 'parity';
+const TABS: [Tab, string][] = [['overview', 'Overview'], ['starts', 'New careers'], ['saves', 'Saves'], ['applications', 'Applications'], ['managers', 'Managers'], ['rankings', 'Rankings'], ['rooms', 'Multiplayer'], ['community', 'Suggestions'], ['hall', 'Hall of Fame'], ['edits', 'Database edits'], ['skins', 'Skins'], ['credits', 'Credits'], ['mail', 'E-mail'], ['errors', 'Errors'], ['parity', '1:1 parity']];
 
 export function AdminPage({ onClose }: { onClose: () => void }) {
   const [tok, setTok] = useState(token);
@@ -136,6 +137,7 @@ export function AdminPage({ onClose }: { onClose: () => void }) {
       {tab === 'credits' && <CreditsAdmin setMsg={setMsg} />}
       {tab === 'mail' && <MailTab setMsg={setMsg} />}
       {tab === 'errors' && <ErrorsTab setMsg={setMsg} />}
+      {tab === 'parity' && <ParityTab />}
     </div></div>
   );
 }
