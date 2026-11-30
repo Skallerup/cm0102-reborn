@@ -7,7 +7,7 @@ import { act } from '../../game/actions';
 import { ageOn } from '../../game/dates';
 import { nationLanguage } from '../../game/languages';
 import { fireStaff } from '../../game/staff';
-import { cmCapsLine, cmCoachingStyle, cmExpectedRole, cmJobKey, cmStaffClub, cmOtherStyles, cmPrefFormation, cmPrefStyle, cmRolesFor, cmStaffAttrList, cmStaffInterested, cmStaffOfferWithdrawable } from '../../game/cmStaff';
+import { cmCapsLine, cmDualNation, cmCoachingStyle, cmExpectedRole, cmJobKey, cmStaffClub, cmOtherStyles, cmPrefFormation, cmPrefStyle, cmRolesFor, cmStaffAttrList, cmStaffInterested, cmStaffOfferWithdrawable } from '../../game/cmStaff';
 import type { Staff, StaffRole } from '../../game/types';
 import { dateFmt, getLang, moneyWage, natName, t } from '../../i18n';
 import { CxDrop, classicDate, titleColors, useClassicDialog, type DropItem } from '../classic';
@@ -27,9 +27,12 @@ export const staffName = (s: Staff) => (s.nick || `${s.first} ${s.last}`).trim()
 /** "Born 12.3.67 (Age 34). Finnish (7 caps/1 goal)." (0x874e6a) */
 function BornLine({ s }: { s: Staff }) {
   const g = useGame()!;
-  const nat = g.nations[s.nation]?.name ?? '';
-  const nation = getLang() === 'en' ? DEMONYM[nat] ?? nat : natName(nat) ?? nat;
-  const c = cmCapsLine(s.cmHid?.[8] ?? 0, undefined);
+  const adj = (i: number) => { const nat = g.nations[i]?.name ?? ''; return getLang() === 'en' ? DEMONYM[nat] ?? nat : natName(nat) ?? nat; };
+  const caps = s.cmHid?.[8] ?? 0;
+  // anden nationalitet (cmDualNation 0x874d10): "Brazilian/Italian" (0x9b7630 "/", første bogstav stort)
+  const n2 = cmDualNation(s, g.nations);
+  const nation = n2 !== null ? `${adj(s.nation)}/${adj(n2)}`.replace(/^./, (ch) => ch.toUpperCase()) : adj(s.nation);
+  const c = cmCapsLine(caps, undefined);
   return <div className="cx-pl-born">{t('cm.born', { date: classicDate(s.dob)[1], age: ageOn(s.dob, g.date), nation, caps: c ? ` ${t(c.key, { caps: c.caps, goals: c.goals })}` : '' })}</div>;
 }
 

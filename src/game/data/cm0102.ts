@@ -177,10 +177,11 @@ export interface CMWorld extends WorldData {
    *  Physiotherapy, Motivating, Discipline, Tactical Knowledge] (0 = ikke sat), CA, omdømme (0-200), staff-id] */
   /** … [10] = managerens taktiske egenskaber (ikke-spillerposten): [Attacking +0x0e, Directness +0x13, Free Roles +0x15, Marking +0x1a,
    *  Offside +0x1c, Pressing +0x1f, Tactics +0x21, yndlingsformation +0x43 (1..9)] – originalens computer-taktik (aiPrematch/aiTacticChoice) */
-  /** … [11] = ikke-spillerposten til originalens spilstart: [PA +6, de 21 egenskaber +0x0e..+0x22 (rå 1..20, 0 = ikke sat), jobkoden]
+  /** … [11] = ikke-spillerposten til originalens spilstart: [PA +6, de 21 egenskaber +0x0e..+0x22 (rå 1..20, 0 = ikke sat), jobkoden, +0x43]
    *  (cmStaffInit.ts – kun den originale database) */
   /** … [12] = bestyrelse/managerjob (cmBoard.ts): [ikke-spillerpost +8, +0xc (rå), personpost +0x56..+0x5d, +0x22, løn +0x4e, kontraktens udløb +0x46 (dag, år)]; [13] = personpost +0x3e
-   *  (ankomstdatoen, ISO; '' = mangler); [14] = personpost +0x24 (landsholdet, nations-id i filen; −1 = intet) og +0x28 (jobbet dér) – viljen 0x844780 */
+   *  (ankomstdatoen, ISO; '' = mangler); [14] = personpost +0x24 (landsholdet, nations-id i filen; −1 = intet) og +0x28 (jobbet dér) – viljen 0x844780 –
+   *  og [14][2] = anden nationalitet +0x1e (indeks i world.nations, −1 = ingen) – profilens fødselslinje 0x874d1e */
   staff?: [number, string, string, number, string, number, number[], number, number, number, (number[] | null)?, number[]?, number[]?, string?, number[]?, (1 | number[])?, number[]?][];
   /** (kun den originale database, Staff Search) [15] = om originalen har personen i hukommelsen efter 0x524d70 (1 = altid, ellers de nationer, hvis
    *  valg beholder ham), [16] = [klub (databasens id), job +0x3d]. `staffX` = ikke-spillere uden for spillets stab (formænd, direktører, stab i
@@ -698,6 +699,9 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       const raw = [S.i16(np + 6)];
       for (let k = 0x0e; k <= 0x22; k++) raw.push(S.u8(np + k));
       raw.push(job);
+      // [11][23] = yndlingsformationen +0x43 (1..9; 0 = ikke sat) for ALLE ikke-spillere – sub_535a80 0x538xxx (cmStaffInit.ts f43) beholder
+      // databasens værdi og trækker kun en ny, når den mangler; før stod den kun i [10] (managere), så alle andre fik en trukket (Altafini 3 = 4-4-2)
+      raw.push(S.u8(np + 0x43));
       // [12] = bestyrelse/managerjob (cmBoard.ts): ikke-spillerpostens omdømmer +8 (hjemme) og +0xc (verden) (rå, ×50 ved spilstart – +0xa er
       // [8]), personpostens skjulte egenskaber +0x56..+0x5d og +0x22 (landskampe)
       const bx = [S.i16(np + 8), S.i16(np + 12)];
@@ -710,7 +714,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       // [12][14..17] (kun den originale database) = fødselsdatoen som i staff.dat (+0x10 dag, +0x12 år), fødselsåret +0x18 og spillerposten (+0x61
       // findes: 1) – sub_535a80's kontrol 0x537c47 for ikke-spillere (newgame.ts cmStaffDob): alder uden for 29..75 → ny dato
       if (opts.cmMem) { const pr = S.i32(o + PLAYER_REF); bx.push(S.i16(o + 16), S.i16(o + 18), S.i16(o + 24), pr >= 0 && playerAt.has(pr) ? 1 : 0); }
-      const row: NonNullable<CMWorld['staff']>[number] = [core && here ? club : 0, fn, ln, nation, dob, core ? (here ? job : 0) : job, att, ca, S.i16(np + 10), S.i32(o), tac, raw, bx, S.date(o + 62) ?? '', [S.i32(o + 0x24), S.u8(o + 0x28)]];
+      const row: NonNullable<CMWorld['staff']>[number] = [core && here ? club : 0, fn, ln, nation, dob, core ? (here ? job : 0) : job, att, ca, S.i16(np + 10), S.i32(o), tac, raw, bx, S.date(o + 62) ?? '', [S.i32(o + 0x24), S.u8(o + 0x28), nationIdx.get(S.i32(o + 30)) ?? -1]];
       // [15] = hukommelsen (0x524d70), [16] = [klubben +0x39 (databasens id, −1 = ingen), jobbet +0x3d] – kun til Staff Search
       if (sMem) { const m = sMem(o); if (m === 0 && !core) continue; row.push(m === 0 ? [] : m, [club, job]); }
       (core ? staff : staffX).push(row);

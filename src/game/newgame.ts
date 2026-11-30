@@ -656,7 +656,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   for (const row of cm?.staff ?? []) dbStaff.set(row[0], [...(dbStaff.get(row[0]) ?? []), row]);
   // originalens spilstart for ikke-spillerposten (cmStaffInit.ts): skabelonpuljen = world-filens stab med hele posten (staff[11])
   npInit = cm?.cmRaw && season < 2020 && cm.staff?.some((r) => r[11])
-    ? { pool: cm.staff.filter((r) => r[11]).map((r) => npTemplate(npFromWorld(r[7], r[11]!, r[10]?.[7] ?? 0))), nations: world.nations.map((n) => n.name), seed,
+    ? { pool: cm.staff.filter((r) => r[11]).map((r) => npTemplate(npFromWorld(r[7], r[11]!, r[11]![23] ?? r[10]?.[7] ?? 0))), nations: world.nations.map((n) => n.name), seed,
       sel: cm.staffX ? new Set(o.activeNations) : null }
     : null;
   // (MODERN_PARITY 5+6) 2026/27 i ægte tilstand: samme spilstart for ikke-spillerposten (CA/PA, de manglende egenskaber, de interne) af world-cm.json's
@@ -664,7 +664,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // spilstart (løn, person-id, omdømme, hukommelse) hører til 2001-verdenen (npInit)
   const sNp = cmRawLogic ? cm!.cmRaw!.staffNp : undefined;
   npLogic = sNp && cm!.staff?.some((r) => sNp[r[9]])
-    ? { pool: cm!.staff!.filter((r) => sNp[r[9]]).map((r) => npTemplate(npFromWorld(r[7], sNp[r[9]], r[10]?.[7] ?? 0))), nations: world.nations.map((n) => n.name), seed, np: sNp,
+    ? { pool: cm!.staff!.filter((r) => sNp[r[9]]).map((r) => npTemplate(npFromWorld(r[7], sNp[r[9]], sNp[r[9]][23] ?? r[10]?.[7] ?? 0))), nations: world.nations.map((n) => n.name), seed, np: sNp,
       bx: cm!.cmRaw!.staffBx, natOff: cm!.cmRaw!.natOff }
     : null;
   // (MODERN_PARITY 13) stabens modul på 2026/27: hukommelsen 0x524d70 (world-cm.json staffMem – Staff Search 0x7afa70), person-id'erne, databasens
@@ -1140,13 +1140,17 @@ function addDbStaff(row: NonNullable<CMWorld['staff']>[number], club: number, ro
   const npRaw = !npInit && npLogic ? npLogic.np[row[9]] ?? (npLogic.staff ? raw : undefined) : undefined;
   const npSrc = npInit && raw ? { ...npInit, raw } : npRaw ? { ...npLogic!, raw: npRaw } : null;
   if (npSrc) {
-    const np = npFromWorld(ca, npSrc.raw, tac?.[7] ?? 0);
+    // +0x43 fra ikke-spillerposten ([11][23], alle job); ældre world-filer kun managerens [10][7]
+    const np = npFromWorld(ca, npSrc.raw, npSrc.raw[23] ?? tac?.[7] ?? 0);
     const rand = cmRand(npSrc.seed, row[9], 537);
     const name = first ? `${first} ${last}` : last;
     const job = staffInitRecord({ np, job: npSrc.raw[22], nation: npSrc.nations[nation] ?? null, clubRep: club ? (g.cmClubRep?.[club] ?? null) : null, name, hasPlayer: false }, npSrc.pool, rand);
     staffConvert(np, job);
     s.ca = np.ca; s.cmPa = np.pa; s.cmNp = [...np.a, np.f43];
   }
+  // personpost +0x1e: anden nationalitet ([14][2]; 2026/27: staffBx[2][2]) – fødselslinjen 0x874d1e
+  const n2 = npInit ? row[14]?.[2] : npLogic?.bx?.[row[9]]?.[2]?.[2];
+  if (n2 !== undefined && n2 >= 0 && n2 !== nation && n2 < g.nations.length) s.cmNation2 = n2;
   // ikke-spillerpostens omdømmer, de skjulte egenskaber og ankomstdatoen (sub_535a80 0x537d59 – cmBoardGame.ts)
   if (raw && row[12]) cmInitStaffRep(g, s, row);
   // (MODERN_PARITY 7) 2026/27: de samme felter fra world-cm.json (staffBx: [12], [13], [14]) – landstrænerne i natDb (ikke Staff.cmNat: landsholdene

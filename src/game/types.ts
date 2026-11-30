@@ -418,6 +418,8 @@ export interface Staff {
   cmJoined?: string;
   /** personpost +0x24/+0x28: landsholdet (nations-id i databasen, −1 = intet) og jobbet dér – viljen 0x844780 (cmBoardInterest.ts) */
   cmNat?: [number, number];
+  /** personpost +0x1e: anden nationalitet (indeks i nations; udeladt = ingen) – profilens fødselslinje 0x874d1e ("Brazilian/Italian.") */
+  cmNation2?: number;
   /** spejderens seneste liste (Scout #n), når søgningen er færdig eller han er kaldt hjem */
   scoutList?: number[];
   /** spillere, spejderen er sat til at vurdere (Action → Scout Player): de afdækkes én ad gangen ved siden af en eventuel søgning, og en rapport kommer, når kendskabet er fuldt */

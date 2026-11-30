@@ -146,6 +146,15 @@ export function cmOtherStyles(s: Staff): string[] {
   return out;
 }
 
+/** 0x874d10–0x874e2d: fødselslinjens anden nationalitet – "Brazilian/Italian." vises, når personpostens +0x1e er sat og ≠ +0x1a, han ingen
+ *  landskampe har (+0x22 = 0; dyn +0xc bit 2 sættes kun af landskampe 0x76b600 – aldrig for stab) og den anden ikke er Portugal ([0x9cf434]).
+ *  Giver den anden nations indeks, ellers null (kun nationen + landskampene, 0x874e2f) */
+export function cmDualNation(s: Pick<Staff, 'nation' | 'cmNation2' | 'cmHid'>, nations: readonly { name: string }[]): number | null {
+  const n2 = s.cmNation2;
+  if (n2 === undefined || n2 < 0 || n2 === s.nation || (s.cmHid?.[8] ?? 0) !== 0) return null;
+  return nations[n2] && nations[n2].name !== 'Portugal' ? n2 : null;
+}
+
 /** 0x874e6a: landskampene i fødselslinjen – i18n-nøgle og parametre (null = ingen landskampe). Målene (+0x23) findes ikke i world-
  *  filerne endnu; uden dem vises kun kampene. */
 export function cmCapsLine(caps: number, goals: number | undefined): { key: string; caps: number; goals: number } | null {
