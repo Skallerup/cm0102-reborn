@@ -127,7 +127,13 @@ export function roleScore(i: RoleInput): number {
   }
   if (flags & 0x100) {                                                  // 0x6e3af3: potentialet (kind 1)
     let hint: number;
-    if (cnt) { hint = d.contractClubIsOwn() ? tdiv(25 * sum, cnt) + ((25 * W(rec, 7)) & 0xffff) : tdiv(50 * sum, cnt); h28 = hint; }   // 0x6e3b70
+    // 0x6e3b4b–0x6e3b60: eax = 25·sum/cnt, så `mov ax, [+7]; imul ax, 25` – kun de nederste 16 bit erstattes, de øverste bliver kvotientens
+    // (negativ kvotient, fx genererede spillere: 0xffff____ → −1500 for potentialet −60, ikke +64036); ebx = kvotient + eax
+    if (cnt) {
+      if (d.contractClubIsOwn()) { const q = tdiv(25 * sum, cnt); hint = (q + ((q & 0xffff0000) | ((25 * W(rec, 7)) & 0xffff))) | 0; }
+      else hint = tdiv(50 * sum, cnt);
+      h28 = hint;
+    }   // 0x6e3b70
     else hint = h28;                                                    // ebx = [esp+0x28]
     let v = s16(d.judge(1, hint));
     if (judged > -1 && v < judged) v = judged;
