@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "⚠ Kræver et nyt spil: Ny turnering: English Vans Trophy for 2. og 3. division (og Conference-klubber) i en nordlig og en sydlig sektion med finale på neutral bane – som i originalen.", en: "⚠ Requires a new game: New competition: the English Vans Trophy for the Second and Third Division (plus Conference clubs), in a Northern and a Southern Section with a final at a neutral venue – as in the original." },
       { da: "⚠ Kræver et nyt spil: Computerholdene vælger nu blandt hele truppen inkl. reserverne som i originalen – unge spillere kommer oftere på bænken og ind fra bænken.", en: "⚠ Requires a new game: AI teams now pick from their whole squad including reserves, as in the original – young players make the bench and come on more often." },
     ],
   },
