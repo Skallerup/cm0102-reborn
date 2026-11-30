@@ -418,7 +418,8 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   // mørkeblå). *Estimeret* ud fra originalens skærme: Danish Superliga rød (+0x94 = Red 1) med hvid tekst (+0xa0 = White), FA Premier
   // League hvid (+0x94 = White, +0xa0 = −2) med mørkeblå tekst
   for (let o = 0, i = 0; o + 290 <= files['nation.dat'].byteLength; o += 290, i++) {
-    const bg = colours.get(N.i32(o + 0x94)), fg = colours.get(N.i32(o + 0xa0));
+    // uden tekstfarve (+0xa0 = −2): nationens første farve +0x90 (Bulgarien hvid/grøn, England hvid/blå – som originalens skærme)
+    const bg = colours.get(N.i32(o + 0x94)), fg = colours.get(N.i32(o + 0xa0)) ?? colours.get(N.i32(o + 0x90));
     if (bg && nations[i]) nations[i].col = [bg, fg ?? ''];
   }
 
