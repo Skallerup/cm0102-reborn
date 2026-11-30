@@ -1318,7 +1318,9 @@ async function run(look) {
     await page.waitForFunction(() => !!document.querySelector('.cx-side [data-testid=online-continue]'), null, { timeout: 10000 });
     await page.waitForTimeout(500);
     await noModern('i spillet');
-    const side = await page.locator('.cx-side').innerText();
+    // CM Reborn-sektionen (Install app m.m.) er en egen sektion nederst i sidebaren – ikke fællesspillets ekstra; den må ikke skubbe Invite/Players ud
+    const side = await page.evaluate(() => [...document.querySelectorAll('.cx-side > :not(.cx-reborn)')].map((e) => e.innerText).join('\n'));
+    if (!(await page.locator('.cx-side .cx-reborn').isVisible())) throw new Error('CM Reborn-sektionen mangler i fællesspillets sidebjælke');
     if (/Host|Install|full screen|Lobby/i.test(side) || !/Invite/.test(side) || !/Players/.test(side)) throw new Error(`sidebjælken har fællesspil-ekstra: ${side.replace(/\n/g, ' | ')}`);
     const before = (await page.locator('.cx-side [data-testid=online-continue]').innerText()).trim();
     if (/Ready/i.test(before)) throw new Error(`knappen siger Ready, før man har trykket: ${before}`);
