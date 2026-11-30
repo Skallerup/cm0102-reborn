@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): cmVirtual reservefyldspillere 0x90dae0 @0x90df46 bag g.cmVirtRes; cmOfferCheck truppladser tæller kun rigtige spillere (0x8cd450 @0x8cd7a2–0x8cd7bf); kandidater 15–17 3,0 → ~11 (oraklet 8,75)
 - 2026-11-30 – Skudt live (v0.42.0): EngAutoglassTrophy 0x56aa30 (+ syd-underpokal 0x56bab0), deltagere 0x56b730 (cmVansEntrants), ENG_VT/ENG_VT_F, id 354, bag g.cmVans; 57 kampe på oraklets datoer; pokaloptrædener 2./3. div ≈ oraklet; 2001-fingeraftryk → 129299737f1d33b9
 - 2026-11-30 – Skudt live (v0.42.0): gridMatch: p.reserves-filteret i computerens udtagelse fjernet bag g.cmPickRes (nye spil); kandidater 23 → ~40 (oraklet ~45); 18–20 på bænken 234 → 309–329 (oraklet 312); 2001-fingeraftryk dff376ee7eeaa76e → c192777a9e0950bd
 - 2026-11-29 – Skudt live (v0.41.0): rules.ts fixtureSubRule: venskabskampe 9/9 (0x5c5f40 @0x5c6266–0x5c6272), liga/pokal 5/3; nye spil; fund: for få 18–20 på bænken (pick_team bænkvalg 0x6e2000/0x6e2f20); 2001-fingeraftryk 8b140d242331c437 → 383828f1499fcd83 (før c11a3d3e)
