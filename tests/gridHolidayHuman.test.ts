@@ -32,6 +32,15 @@ describe('menneskets klub på ferie (gittermotoren)', () => {
     expect(engineManager(mu, true)?.cmNp).toEqual(a.cmNp);
   });
 
+  it('0x600e90 uden databasens assistent (club +0xd3 = NULL, fx FC København): spillets genererede assistent springes over – træneren med det højeste omdømme', () => {
+    const staff = Object.values(g.staff);
+    const c = Object.values(g.clubs).find((x) => staff.some((s) => s.club === x.id && s.role === 'assistant' && !s.cmNp) && staff.some((s) => s.club === x.id && s.role === 'coach' && s.cmNp));
+    expect(c).toBeDefined();
+    const h = holidayManager(c!.id)!;
+    expect(h.role).toBe('coach');
+    expect(h.cmNp).toBeDefined();
+  });
+
   it('kun når motoren styrer menneskets hold: managerposten og "ikke menneske" i 0x6ec010', () => {
     const a = holidayManager(mu)!;
     expect(engineManager(mu, false)).toBeUndefined();

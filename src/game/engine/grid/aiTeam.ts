@@ -365,7 +365,9 @@ export function keepBack(ps: Player[], ctx: AiPickCtx, rep: number, compRep: num
 export function holidayManager(clubId: number): Staff | undefined {
   const g = gs();
   const own = Object.values(g.staff).filter((s) => s.club === clubId);
-  const assistant = own.find((s) => s.role === 'assistant');
+  // assistenten fra databasen (job 6/13 – har altid en ikke-spillerpost). Spillets egen genererede assistent til klubber uden en i databasen
+  // (newgame.ts mk, uden Staff.cmNp/cmMem – fx FC København) findes ikke i originalens hukommelse: 0x600e90 går så videre til trænerne
+  const assistant = own.find((s) => s.role === 'assistant' && s.cmNp);
   if (assistant) return assistant;
   let best: Staff | undefined;
   for (const s of own.filter((x) => x.role === 'coach').slice(0, 5)) {
