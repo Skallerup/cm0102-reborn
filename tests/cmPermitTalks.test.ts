@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {}, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {} }) }; });
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
-import { cmAcceptBid, cmAgreed, cmConfirmOpen, cmTalksDaily } from '../src/game/cmTransferTalks';
+import { cmAcceptBid, cmAgreed, cmConfirmAnswer, cmConfirmOpen, cmConfirmScreen, cmTalksDaily } from '../src/game/cmTransferTalks';
+import { newsMustRespond } from '../src/ui/screens/newsRespond';
 import { cmCompleteAgreed } from '../src/game/transfers';
 import { cmEuCitizen, cmNeedsPermit, cmWorkPermit } from '../src/game/cmPermit';
 import { newsBody } from '../src/ui/screens/common';
@@ -76,6 +77,33 @@ describe('arbejdstilladelsen før bekræftelsen (0x8c2f50 → 0x8c7690)', { time
     const t = en;
     expect(t['transfer.cmPermit']).toBe('{last} fails to get work permit');
     expect(t['transfer.cmPermit.body']).toContain('has collapsed due to him not being given a work permit.');
+  });
+
+  // ejeren 30/11 (Man Utd, 29/4-02): Aghahowas tilladelse blev givet under ferien efter transferfristen → "Transfer Cancelled" med kun Back, og
+  // Continue Game var spærret, fordi Back ikke gjorde noget. Originalen: knappen kalder collapse_offer 0x8c44e0 (0x8f3d29–0x8f3d4f).
+  it('tilladelse givet efter fristen: Transfer Cancelled → Back lader handlen falde, og spillet kan fortsætte', () => {
+    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
+    const g = gs();
+    const cands = Object.values(g.players).filter((x) => x.club && x.club !== mu && cmNeedsPermit(g, x, mu, false)
+      && cmWorkPermit(g, x, { club: mu, wageGbp: 2000, expires: '2005-06-30' }, null));
+    const p = cands.find((x) => x.last === 'Aghahowa') ?? cands[0];
+    expect(p).toBeTruthy();
+    const o = agree(p);
+    expect(o.cmTalks!.state).toBe(10);
+    // ferien: tilladelsen forfalder efter fristen (29/4-02)
+    g.date = '2002-04-29';
+    o.cmTalks!.permitDue = g.date;
+    cmTalksDaily(o, cmCompleteAgreed);
+    expect(cmConfirmOpen(g, o)).toBe(true);
+    expect(cmConfirmScreen(g, o).code).toBe(2);
+    const agrees = { id: -1, key: 'transfer.cmAgrees', cat: 'transfer', params: {}, link: { kind: 'offer', id: o.id }, read: false, date: g.date } as unknown as Parameters<typeof newsMustRespond>[1];
+    expect(newsMustRespond(g, agrees)).toBe(true);
+    expect(cmConfirmAnswer(o, 'yes', cmCompleteAgreed)).toBe('refused');
+    expect(cmConfirmAnswer(o, 'cancelled', cmCompleteAgreed)).toBe('collapsed');
+    expect(o.status).toBe('collapsed');
+    expect(cmConfirmOpen(g, o)).toBe(false);
+    expect(newsMustRespond(g, agrees)).toBe(false);
+    expect(p.club).not.toBe(mu);
   });
 });
 

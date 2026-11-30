@@ -456,10 +456,18 @@ export function cmConfirmScreen(g: GameState, o: TransferOffer): { code: 0 | 1 |
 }
 
 /** Svaret: Yes (0x8c3310 – handlen gennemføres i næste dagsbehandling, tilstand 6), No/Cancel (buddet trækkes tilbage 0x8bfcb0), Delay (0x8c36b0 – en uge, *estimeret*). Back lukker kun. */
-export function cmConfirmAnswer(o: TransferOffer, answer: 'yes' | 'no' | 'delay', _complete: (o: TransferOffer, wage: number, years: number, clauses?: ContractClauses) => void): 'completed' | 'withdrawn' | 'delayed' | 'refused' {
+export function cmConfirmAnswer(o: TransferOffer, answer: 'yes' | 'no' | 'delay' | 'cancelled', _complete: (o: TransferOffer, wage: number, years: number, clauses?: ContractClauses) => void): 'completed' | 'withdrawn' | 'delayed' | 'refused' | 'collapsed' {
   const g = gs();
   if (!cmConfirmOpen(g, o)) return 'refused';
-  if (cmConfirmScreen(g, o).code === 2) return 'refused';   // Transfer Cancelled: kun Back
+  // Transfer Cancelled (kode 2 – udlændingegrænsen eller vinduet, fx en arbejdstilladelse givet efter transferfristen): skærmens eneste knap
+  // (0x8f3d29–0x8f3d4f: knap 2 og svaret 2) kalder collapse_offer 0x8c44e0 – handlen falder, og nyheden kræver ikke længere svar
+  if (cmConfirmScreen(g, o).code === 2) {
+    if (answer !== 'cancelled') return 'refused';
+    o.cmSell = undefined;
+    o.status = 'collapsed';
+    return 'collapsed';
+  }
+  if (answer === 'cancelled') return 'refused';
   if (o.cmSell) {
     // Yes → 0x8c3310(bud, sælger): 0xd → 0xe, 0x8c6220(bud, 0, 1) – handlen 0x8c34e0 i næste dagsbehandling; No/Cancel → withdraw 0x8bfcb0
     if (answer === 'yes') { if (cmConfirmScreen(g, o).code !== 0) return 'refused'; o.cmSell = { state: 2 }; return 'completed'; }

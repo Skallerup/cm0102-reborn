@@ -215,7 +215,7 @@ export function OrigNewsActions({ item }: { item: NewsItem }) {
       {modal === 'confirm' && agreeOffer && confirmScreen && (
         <ConfirmModal title={confirmScreen.code === 2 ? t('cm.confirm.cancelled') : confirmScreen.code === 1 ? t('cm.staffNoRoom') : t('cm.confirm.title')}
           text={confirmScreen.key ? t(confirmScreen.key, { ...confirmScreen.params, fee: money(agreeOffer.fee) }) : ''} backOnly={confirmScreen.code === 2}
-          cancelLabel={confirmScreen.code === 1 ? t('common.cancel') : t('common.no')} yes={confirmScreen.code === 0} onBack={close}
+          cancelLabel={confirmScreen.code === 1 ? t('common.cancel') : t('common.no')} yes={confirmScreen.code === 0} onBack={confirmScreen.code === 2 ? () => { close(); act({ t: 'cmConfirm', offer: agreeOffer.id, answer: 'cancelled' }); } : close}
           onAnswer={(a) => { close(); act({ t: 'cmConfirm', offer: agreeOffer.id, answer: a }); }} />
       )}
     </>

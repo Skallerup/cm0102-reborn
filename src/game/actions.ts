@@ -96,7 +96,7 @@ export type Action =
   | { t: 'scoutReq'; pid: number }
   | { t: 'negotiate'; pid: number; wage: number; years: number; clauses?: ContractClauses }
   | { t: 'cmOfferRole'; pid: number; role: import('./squadStatus').SquadStatus }
-  | { t: 'cmConfirm'; offer: number; answer: 'yes' | 'no' | 'delay' }
+  | { t: 'cmConfirm'; offer: number; answer: 'yes' | 'no' | 'delay' | 'cancelled' }
   | { t: 'renew'; pid: number; wage: number; years: number; clauses?: ContractClauses }
   | { t: 'nickname'; pid: number; nick: string | null }
   | { t: 'reserves'; pid: number; on: boolean }

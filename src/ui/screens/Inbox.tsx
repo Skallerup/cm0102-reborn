@@ -183,7 +183,7 @@ export function Inbox() {
       const text = sc.key ? t(sc.key, { ...sc.params, fee: money(confirmLive.fee) }) : '';
       const close = () => setConfirmOpen(null);
       const ans = (a: 'yes' | 'no' | 'delay') => { close(); act({ t: 'cmConfirm', offer: confirmLive.id, answer: a }); };
-      return <div><Head title={g.clubs[g.userClub]?.name ?? ''} /><TransferConfirmPanel title={sc.code === 2 ? t('cm.confirm.cancelled') : sc.code === 1 ? t('cm.staffNoRoom') : t('cm.confirm.title')} text={text} backOnly={sc.code === 2} cancelLabel={sc.code === 1 ? t('common.cancel') : t('common.no')} yes={sc.code === 0} onBack={close} onAnswer={ans} /></div>;
+      return <div><Head title={g.clubs[g.userClub]?.name ?? ''} /><TransferConfirmPanel title={sc.code === 2 ? t('cm.confirm.cancelled') : sc.code === 1 ? t('cm.staffNoRoom') : t('cm.confirm.title')} text={text} backOnly={sc.code === 2} cancelLabel={sc.code === 1 ? t('common.cancel') : t('common.no')} yes={sc.code === 0} onBack={sc.code === 2 ? () => { close(); act({ t: 'cmConfirm', offer: confirmLive.id, answer: 'cancelled' }); } : close} onAnswer={ans} /></div>;
     }
     if (talkLive && talkLive.status === 'negotiating' && !cmActive(g)) return <div><ClassicNegotiation offer={talkLive} onClose={() => setTalkOpen(null)} /></div>;
     if (cmTalksOpen(g, talkLive)) return <div><ClassicNegotiation offer={talkLive} onClose={() => setTalkOpen(null)} /></div>;
