@@ -24,20 +24,32 @@ export function isSlotAsst(g: GameState, s: Staff | undefined, cid: number): s i
 /** spilstartens rækkefølge: databasens personer efter person-id, de genererede (uden cmId) bagefter i oprettelsesorden */
 const byDbId = (a: Staff, b: Staff) => (a.cmId ?? 1e9 + a.id) - (b.cmId ?? 1e9 + b.id);
 
-/** spilstarten: alle klubbernes pladser (newgame.ts efter stabens oprettelse) */
-export function initCoachSlots(g: GameState): void {
+/** spilstarten: alle klubbernes pladser (newgame.ts efter stabens oprettelse). dbSlots = club.dat's +0xd3/+0x19f (staff-id'er, cmRaw.slots):
+ *  klubposten har databasens pladser direkte, og en person uden for hukommelsen (0x524d70) efterlader et hul på sin plads (oraklet 14/7-01
+ *  Anderlecht: Vercauteren / – / – / Munaron / Renders, databasens De Temmerman og Deleu er ikke indlæst); 0x527240's genererede trænere går på
+ *  første tomme plads (0x527576–0x52758a). Uden dbSlots (ældre world-filer): databasens folk i person-id-orden. */
+export function initCoachSlots(g: GameState, dbSlots?: Record<number, number[]>): void {
   const co = new Map<number, Staff[]>(), as = new Map<number, Staff[]>();
+  const byCm = new Map<number, Staff>();
   const push = (m: Map<number, Staff[]>, c: number, s: Staff) => { const l = m.get(c); if (l) l.push(s); else m.set(c, [s]); };
   for (const s of Object.values(g.staff)) {
     const cid = s.cmExtra ? s.cmClub ?? 0 : s.club;
     if (!g.clubs[cid]) continue;
+    if (dbSlots && s.cmId !== undefined) { byCm.set(s.cmId, s); continue; }
     if (isSlotCoach(g, s, cid)) push(co, cid, s);
     else if (isSlotAsst(g, s, cid)) push(as, cid, s);
   }
   const slots: Record<number, number[]> = {};
   for (const c of Object.values(g.clubs)) {
     const a = (as.get(c.id) ?? []).sort(byDbId), k = (co.get(c.id) ?? []).sort(byDbId);
-    slots[c.id] = [a[0]?.id ?? 0, ...[0, 1, 2, 3, 4].map((i) => k[i]?.id ?? 0)];
+    if (!dbSlots) { slots[c.id] = [a[0]?.id ?? 0, ...[0, 1, 2, 3, 4].map((i) => k[i]?.id ?? 0)]; continue; }
+    const db = dbSlots[c.id] ?? [];
+    const at = (i: number) => byCm.get(db[i] ?? -1);
+    const s0 = at(0);
+    const cur = [isSlotAsst(g, s0, c.id) ? s0.id : 0, ...[1, 2, 3, 4, 5].map((i) => { const s = at(i); return isSlotCoach(g, s, c.id) ? s.id : 0; })];
+    if (!cur[0] && a[0]) cur[0] = a[0].id;
+    for (const s of k) { const f = cur.indexOf(0, 1); if (f < 0) break; cur[f] = s.id; }
+    slots[c.id] = cur;
   }
   g.cmCoachSlot = slots;
 }

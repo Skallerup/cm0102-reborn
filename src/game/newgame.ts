@@ -750,7 +750,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     }
   }
   // (30/11) klubbernes trænerpladser +0xd3/+0x19f (cmCoachSlots.ts) – med stabens hukommelse (spillende trænere/assistenter er cmExtra-personer)
-  if (memSel) initCoachSlots(g);
+  if (memSel) initCoachSlots(g, cm?.cmRaw?.slots);
   npInit = null; npLogic = null; memSel = null; memFlags = null; extraSlots = new Map();
   const natDbGame = natDb; natDb = null;
   // (den originale database) turneringernes tidligere vindere fra club_comp_history.dat – "<turnering> History" → Winners

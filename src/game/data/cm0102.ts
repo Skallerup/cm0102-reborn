@@ -63,6 +63,8 @@ export interface CMWorld extends WorldData {
     names539?: { first: [string, number[], number[]]; second: [string, number[], number[]] };
     /** databasens spillende trænere (staff.dat job 15) pr. klub-id – 0x527240's optælling af trænerpladserne +0x19f */
     coach15?: Record<number, number>;
+    /** club.dat's trænerpladser +0xd3 (assistent) og +0x19f ×5 (staff-id'er, −1 = tom) pr. klub i spillet – spilstartens pladser (cmCoachSlots.ts) */
+    slots?: Record<number, number[]>;
     /** club.dat +100 status (1 professionel, 2 semiprofessionel, 3 amatør) og +119 (mindste tilskuertal) – computerens trupplan 0x83cb40/0x7bca90 */
     clubStat?: Record<number, [number, number] | [number, number, number, number]>;
     /** club_comp.dat +105 (turneringens omdømme, i hukommelsen +0x69) pr. turnerings-id (ligaen `CM<id>`, Europa 326/328/330) */
@@ -456,7 +458,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
 
   // klubber
   const CL = new Reader(files['club.dat']);
-  type RawClub = { id: number; name: string; short: string; nation: number; division: number; lastDiv: number; lastPos: number; rep: number; status: number; stadium: number; maxAtt: number; fg: number; bg: number; balance: number; avgAtt: number; minAtt: number; training: number; manager: number; rivals: [number, number, number]; prefs: number[]; plc: number; chairman: number }
+  type RawClub = { id: number; name: string; short: string; nation: number; division: number; lastDiv: number; lastPos: number; rep: number; status: number; stadium: number; maxAtt: number; fg: number; bg: number; balance: number; avgAtt: number; minAtt: number; training: number; manager: number; rivals: [number, number, number]; prefs: number[]; plc: number; chairman: number; slots: number[] }
   const rawClubs: RawClub[] = [];
   for (let o = 0; o + 581 <= files['club.dat'].byteLength; o += 581) {
     rawClubs.push({
@@ -475,6 +477,8 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       prefs: [155, 159, 163, 167, 171, 175].map((k) => CL.i32(o + k)),
       // (økonomien) PLC +130 og formanden +191 (staff-id)
       plc: CL.i8(o + 130), chairman: CL.i32(o + 191),
+      // trænerpladserne: assistenten +0xd3 og de fem trænere +0x19f (staff-id'er, −1 = tom) – klubposten i hukommelsen har samme opbygning (0x245)
+      slots: [0xd3, 0x19f, 0x1a3, 0x1a7, 0x1ab, 0x1af].map((k) => CL.i32(o + k)),
     });
   }
   // ligaer: divisioner med mindst 8 klubber; niveau efter omdømme inden for landet
@@ -1179,7 +1183,9 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   return {
     kind: 'cm0102', version: 1, attrScale: 'stored', source: 'Championship Manager 01/02 (brugerens egen installation)', season: 2001,
     nations, leagues, clubs, playerFields: fields, players, names: pool, ratings, clubRep, clubColors, clubFinance, valueClub,
-    cmRaw: { names539, coach15, clubRep: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined).map((c) => [c.id, c.rep])), nationRep: [...nationIdx.keys()].map((id) => nationVal.get(id)![1]),
+    cmRaw: { names539, coach15,
+      slots: Object.fromEntries(rawClubs.filter((c) => inGame.has(c.id) && c.slots.some((x) => x >= 0)).map((c) => [c.id, c.slots])),
+      clubRep: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined).map((c) => [c.id, c.rep])), nationRep: [...nationIdx.keys()].map((id) => nationVal.get(id)![1]),
       clubStat: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id)).map((c) => [c.id, [c.status, c.minAtt, c.lastDiv, c.lastPos]])),
       compRep: Object.fromEntries([...comps.entries()].map(([id, c]) => [id, c.rep])),
       crowd: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id)).map((c) => {

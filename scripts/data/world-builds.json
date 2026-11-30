@@ -2,7 +2,7 @@
   "world-original-3965.json": {
     "source": "/Applications/CM 01-02 Bosman Edition.app/Contents/Resources/game/Data-3.9.65",
     "season": 2001,
-    "sha256": "cce8170a4e8061ef5ff0ba9ab089b15a482c1f0b23fe02aa2d292c08521fdc05",
+    "sha256": "8dd36242ce17dc0a4efe624fd1295f57953b8773564b6325cb66dd9658c90c1d",
     "careers": "careers-original-3965.json",
     "careersSha256": "14367da34131630226aec0d925b9098340269c205d2bdae89e9bf3066fe4d88f",
     "reproducible": true
@@ -11,7 +11,7 @@
     "source": ".orig-db/Original-3.9.68-Database",
     "season": 2001,
     "noLegacy": true,
-    "sha256": "3e3ea1edbabab9abd1f5d228807ed2678847d5a2e527fad75b1c841853cba31a",
+    "sha256": "11edf89b362268e5c83f0c6957005f107065be85b30b522190d83fae351de18b",
     "careers": "careers-original-3968.json",
     "careersSha256": "8acb7fc3b8ed62f468ea9d6a8a8b0480bd2e74399d37c5104cd8fccb03b739db",
     "reproducible": true
@@ -20,13 +20,13 @@
     "source": ".orig-db/Original-3.9.60-Database-Swedish_fixed",
     "season": 2001,
     "dbSize": 2,
-    "sha256": "da93210087f16b0dc9e0082a7dedb75d1f610cd8fa096aaae1edef35d2ca44db",
+    "sha256": "adcb9fa823beb460b4dbb86e4aeb7168c2e18c513863f8b6b00b7fbdc0995cfb",
     "reproducible": true
   },
   "world-original.json": {
     "source": ".orig-db/Original-3.9.60-Database-Swedish_fixed",
     "season": 2001,
-    "sha256": "0351a098c69bd6d72830b7b8ddcd6f5a1c47a064439c649035a77f9b69ce1ad9",
+    "sha256": "ebe977102c8eec733b6b3f6e852d81b0b810a1205100bbe4c491a1077c85c324",
     "careers": "careers-original.json",
     "careersSha256": "48c58b7adbfa70dd1d7601124e2243f5574efbaf4a44dd0710a04eecfa06896f",
     "reproducible": true
@@ -38,7 +38,7 @@
     "careers": "careers-cm.json",
     "careersSha256": "b23e9bdfbd2a1707d0e3ab3127b636066de0e9fb84e02504faab3ac65337dee7",
     "cm": "world-cm.json",
-    "cmSha256": "35b0a294a8fb5ffc8a845deadae1139b67eec8628493e590d2b0fdbe48451787",
+    "cmSha256": "78b71c667d256d8d15eacb32831f4e885dd06bcc29510cefb94209c4992cfd73",
     "cmStaff": "world-cm-staff.json",
     "cmStaffSha256": "ddf8bdfb239d3565d81dbfb8d054547383f029bf6464d7cc579287653615b877",
     "reproducible": true
