@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): levering 0x7861e0 til menneskestyret klub (isHumanClub); storyB42 0x5d0b42 + 0x744240 (type 0x2b); ½ sæson×3 frø: 0/1/3 til mennesket (oraklet 1); fingeraftryk uændret
 - 2026-11-30 – Skudt live (v0.42.0): cmMediaNews.ts (0x72d270 del A); 79 cmmn.*-nøgler ×10 sprog
 - 2026-11-30 – Skudt live (v0.42.0): g.cmStories; storyTrigger → 0x72c1f0 → cmmh.*-nyhed; 3 frø ½ sæson: 0 stop/kast, 0 nyheder til mennesket (oraklet 1); fingeraftryk uændret
 - 2026-11-30 – Skudt live (v0.42.0): cmStories.ts storyTrigger 0x5d0601–0x5d0b3d, typer 0/2/0xc/0xd

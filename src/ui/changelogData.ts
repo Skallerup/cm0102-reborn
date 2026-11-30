@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Intern: pressehistorierne (endnu slået fra) når nu frem til din klub, og spillere i god form kan få rosende omtale.", en: "Internal: press stories (still off) now reach your club, and in-form players can get positive press." },
       { da: "Intern: pressehistoriernes tekster fra CM 01/02 (12 historietyper) er oversat til alle sprog – ikke aktive i spillet endnu.", en: "Internal: the CM 01/02 press story texts (12 story types) are translated into all languages – not yet active in the game." },
       { da: "Intern: pressehistorierne er koblet på spillet bag en kontakt for nye spil (endnu slået fra).", en: "Internal: press stories wired into the game behind a new-game switch (still off)." },
       { da: "Intern: medieporten – originalens udløser af pressehistorier oversat (ikke aktiv endnu).", en: "Internal: media port – the original's press story trigger translated (not active yet)." },
