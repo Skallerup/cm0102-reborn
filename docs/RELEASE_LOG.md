@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): OrigBid/PlayerScreen: fallback til seneste bud i g.offers når g.lastBid mangler (spil før c062df41); test transferBid
 - 2026-11-30 – Skudt live (v0.42.0): menneskets egen pris holdes i hukommelsens værdi; FCK 25 %: 0 → 12 bud
 - 2026-11-30 – Skudt live (v0.42.0): holidayManager 0x600e90
 - 2026-11-30 – Skudt live (v0.42.0): Apply via 0x6b19d0 → 0x69ca00; besvaret tilbud viser svaret
