@@ -89,7 +89,7 @@ export const MEDIA_GEN: Record<number, Impl> = {
   0x735870: f_735870, 0x736720: f_736720, 0x755340: f_755340, 0x541f90: f_541f90, 0x547940: f_547940, 0x867560: f_867560,
 };
 
-/** trin 3's oversættelser (computerklubbens svar og køen) – kontrolleret mod unicorn 785/1075 (cm-media-check.ts, 30/11); trin 2-fixturen stopper før dem */
+/** trin 3's oversættelser (computerklubbens svar og køen) – kontrolleret mod unicorn 1075/1075 (cm-media-check.ts, trin 4 30/11; fixturen dækker dem) */
 export const MEDIA_TRIN3: ReadonlySet<number> = new Set([0x735870, 0x736720, 0x755340, 0x541f90, 0x547940, 0x867560]);
 
 /** et kald til en funktion, der endnu ikke er porteret (adr) – kæden stopper dér */
@@ -161,6 +161,36 @@ const MEDIA_LOG = 0x7f101000;
 
 export interface MediaMem { W: WantMem; c: CmCtx; media: number }
 
+const INJ_OBJ = 0x7f110000, INJ_ARR = 0x7f111000, INJ_REC = 0x7f200000;
+/** Injury-objektet [0xb63d28] (cm-fitness.md) fra spillernes Player.cmFit: +0 → 31-bytes poster pr. staff-id (+0 Date for seneste opdatering,
+ *  +8 Fitness, +0xa kampkondition, +0xc træthed, +0xe skadeindeks (−1), +0x12/+0x13 tilbagevendende type/niveau, +0x1c, +0x1d seneste type,
+ *  +0x1e belastning), +4 → 48-bytes skader (+0 type, +0x1a 0xff, +0x20 startdato, +0x28/+0x2a/+0x2c/+0x2e), +8 antal. Uden objektet springer
+ *  0x5470d0 trætheden 0x62c3d0 over (@0x547457 – originalen trækker rand(500)), og 0x6e6340's kondition går en anden vej (cm-media-game.ts). */
+function writeInjuryMem(g: GameState, W: WantMem, m: CmMem): void {
+  const date = (a: number, dn: number) => {
+    const iso = new Date(dn * 86400000).toISOString(), y = +iso.slice(0, 4);
+    m.w16(a, dn - Math.round(Date.UTC(y, 0, 1) / 86400000)); m.w16(a + 2, y);
+    m.w32(a + 4, y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 1 : 0);
+  };
+  let nInj = 0;
+  for (const p of Object.values(g.players)) {
+    const f = p.cmFit, st = f ? W.W.staffOf(p) : 0;
+    if (!f || !st) continue;
+    const r = (INJ_REC + 31 * m.s32(st)) >>> 0;
+    date(r, f.d);
+    m.w16(r + 8, f.f); m.w16(r + 0xa, f.mc); m.w16(r + 0xc, f.fat);
+    m.w32(r + 0xe, f.inj ? nInj : -1);
+    m.w8(r + 0x12, f.rt); m.w8(r + 0x13, f.rl); m.w8(r + 0x1c, f.b1c); m.w8(r + 0x1d, f.lt); m.w8(r + 0x1e, f.load);
+    if (f.inj) {
+      const q = (INJ_ARR + 48 * nInj++) >>> 0;
+      m.w8(q, f.inj.t); m.w8(q + 0x1a, 0xff); date(q + 0x20, f.inj.d);
+      m.w16(q + 0x28, f.inj.w28); m.w16(q + 0x2a, f.inj.w2a); m.w16(q + 0x2c, f.inj.w2c); m.w16(q + 0x2e, f.inj.w2e);
+    }
+  }
+  m.w32(INJ_OBJ, INJ_REC); m.w32(INJ_OBJ + 4, INJ_ARR); m.w32(INJ_OBJ + 8, nInj);
+  m.w32(0xb63d28, INJ_OBJ);
+}
+
 /** hukommelsen til historiekaldet på spillets data: originalens poster fra buildWantMem (personer, klubber, kontrakter, lande, divisioner) og
  *  et tomt medie ([0xb6b7c8] → objektet, loggen tom). rand = den givne funktion (kaldet trækker rand(n) i originalens rækkefølge). */
 export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number, order = clubTable(g)): MediaMem {
@@ -174,6 +204,7 @@ export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: n
     const mg = g.staff[g.clubs[cid]?.manager ?? -1], a = W.W.clubOf(cid), ms = a ? m.u32(a + 0xcf) : 0;
     if (mg && ms) (mg.cmHid ?? []).slice(0, 8).forEach((v, k) => m.w8(ms + 0x56 + k, v));
   }
+  writeInjuryMem(g, W, m);
   m.w32(0xb6b7c8, MEDIA_OBJ);
   m.w32(MEDIA_OBJ, MEDIA_LOG); m.w32(MEDIA_OBJ + 8, 0);
   const c = mediaCtx({ m, rand });

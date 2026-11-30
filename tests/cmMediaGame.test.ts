@@ -1,4 +1,4 @@
-// Mediekæden trin 1–2 (cmMediaGame.ts) mod originalen: historiekaldet 0x72c1f0(staff, klub, type, 0, 0) og bladet 0x546ab0(staff, klub) på
+// Mediekæden trin 1–3 (cmMediaGame.ts; computerstien til 0x741020) mod originalen: historiekaldet 0x72c1f0(staff, klub, type, 0, 0) og bladet 0x546ab0(staff, klub) på
 // oraklets hukommelse 13/10-2001 (frø 1, 3.9.60, dagsbilledet k-2001-10-13). Fixturen har de bytes, porten læser, og originalens svar fra
 // unicorn (hele cm0102.exe, scripts/cm-media-emu.py) med samme rand-følge: hvor kæden stopper (første ikke-porterede kald), rand-kaldene,
 // returværdien, alle ændrede bytes uden for stakken og nyhedens modtagere (0x7861e0 – grænsen til spillets addNews – køres ikke). Genereres af `FIXTURE=1 npx tsx scripts/cm-media-check.ts <k-2001-10-13.bin>`.
@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { SparseMem, type CmMem } from '../src/game/cmMem';
-import { MEDIA_GEN, MediaStop, mediaCtx, storyCall_72c1f0, MEDIA_TRIN3, withMediaImpls } from '../src/game/cmMediaGame';
+import { MEDIA_GEN, MediaStop, mediaCtx, storyCall_72c1f0, withMediaImpls } from '../src/game/cmMediaGame';
 import { lcgRand } from './helpers/mediaLcg';
 
 type Case = { adr: number; ecx: number; args: number[]; seed: number; pre?: [number, number][] };
@@ -39,15 +39,15 @@ function run(k: Case): Out {
   const deliv: number[] = [];
   const c = mediaCtx({ m, rand: (n) => { rands.push(n); return rnd(n); } }, (adr, a) => (adr === 0x7861e0 ? (deliv.push(a[1] >>> 0), 0) : undefined));
   let stop = 0, ret: number | null = null;
-  if (k.adr === 0x72c1f0) { const r = storyCall_72c1f0(c, k.ecx, k.args[0], k.args[1], k.args[2], MEDIA_TRIN3); stop = r.stop ?? 0; ret = r.ret ?? null; } else {
-    withMediaImpls(() => { try { ret = MEDIA_GEN[k.adr](c, k.ecx, k.args) | 0; } catch (e) { if (e instanceof MediaStop) stop = e.adr; else throw e; } }, MEDIA_TRIN3);
+  if (k.adr === 0x72c1f0) { const r = storyCall_72c1f0(c, k.ecx, k.args[0], k.args[1], k.args[2]); stop = r.stop ?? 0; ret = r.ret ?? null; } else {
+    withMediaImpls(() => { try { ret = MEDIA_GEN[k.adr](c, k.ecx, k.args) | 0; } catch (e) { if (e instanceof MediaStop) stop = e.adr; else throw e; } });
   }
   const pre = new Set((k.pre ?? []).map(([a]) => a));
   const writes = [...wrote].filter(([a, v]) => !isScratch(a, v) && !pre.has(a)).sort((x, y) => x[0] - y[0]);
   return { stop, ret: stop ? null : ret, rands, writes, deliv };
 }
 
-describe('mediekæden (trin 1–2) mod originalen 13/10-2001', () => {
+describe('mediekæden (trin 1–3) mod originalen 13/10-2001', () => {
   it('0x72c1f0 og 0x546ab0 giver originalens stop, rand-følge, svar og skrivninger', () => {
     const bad: string[] = [];
     const stops = new Map<number, number>();
@@ -59,8 +59,9 @@ describe('mediekæden (trin 1–2) mod originalen 13/10-2001', () => {
     expect(fx.cases.length).toBeGreaterThan(1000);
     expect(bad.slice(0, 10)).toEqual([]);
     // menneskets klub (uden ferie) løber til ende (0x5470d0, 0x8d1da0's modtagere, loggen 0x757a50, 0x867700, 0x547af0) – personlighedsgrenen
-    // 0x733a60 stopper ved køen 0x755340 (type 0x1e/0x20); computerklubberne stopper ved managerens svar 0x735870 – trin 3
+    // 0x733a60 og køen 0x755340 (type 0x1e/0x20) løber til ende; computerklubberne går gennem managerens svar 0x735870 (+0x736720) og stopper
+    // ved 0x741020 – trin 4
     expect(stops.get(0) ?? 0).toBeGreaterThan(300);
-    expect(stops.get(0x735870) ?? 0).toBeGreaterThan(300);
+    expect(stops.get(0x741020) ?? 0).toBeGreaterThan(300);
   });
 });

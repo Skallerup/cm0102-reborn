@@ -11,6 +11,10 @@ import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import { buildMediaMem, mediaCtx, storyCall_72c1f0 } from '../src/game/cmMediaGame';
 import { lcgRand } from '../tests/helpers/mediaLcg';
+import { TRACE } from '../src/game/cmGen/x86';
+// RA=1: rand-kaldets sted (sidste sporede blok) ved første forskel
+let lastPc = 0;
+if (process.env.RA) { TRACE.on = true; TRACE.f = (pc) => { lastPc = pc; }; }
 
 const seed = +(process.argv[2] ?? 1), every = +(process.argv[3] ?? 3);
 const om = loadSnap(`${homedir()}/cm0102-engine/work-r3/snap-start/pre-194-2001.bin`);
@@ -38,6 +42,34 @@ if (process.env.ORD === 'orig') {
 const M = buildMediaMem(g, clubs, () => 0, order);
 console.log(`klubtabellen: orig ${nOrig}, spil ${M.W.c.m.s32(0xae235c) - 2 * M.W.c.m.s32(0xae2350)}${order ? ' (ORD=orig)' : ''}`);
 const gm = M.W.c.m;
+// HID=orig: managernes skjulte egenskaber +0x56..+0x5d fra oraklet (klubberne parret efter navn; managerens fødselsdato +0x10 mangler i spillets post). Ikke-spilleres egenskaber uden for 1..20 i
+// databasen trækkes ved indlæsningen (0x535ea4, rand) – spillet med cmRand pr. række, originalen med rand-følgen: ens kun hvor databasen har dem.
+{
+  const oByName = new Map<string, number>();
+  for (let i = 0; i < nOrig; i++) { const a = (om.u32(G.CLUBS) + 0x245 * i) >>> 0; oByName.set(str(om, a + 4), a); }
+  const diff = new Array(8).fill(0), npd = new Map<number, number>();
+  let nm = 0;
+  for (const c of Object.values(g.clubs)) {
+    const oa = oByName.get(c.name), ga = M.W.W.clubOf(c.id);
+    if (!oa || !ga) continue;
+    const om_ = om.u32(oa + 0xcf), gm_ = M.W.c.m.u32(ga + 0xcf);
+    if (!om_ || !gm_) continue; // (spillets managerposter har ingen fødselsdato +0x10 – parret efter klub alene)
+    nm++;
+    // NP=1: ikke-spillerposten +0x69 bytevis (de forskellige forskydninger tælles)
+    if (process.env.NP) {
+      const on = om.u32(om_ + 0x69), gn = M.W.c.m.u32(gm_ + 0x69);
+      if (on && gn) for (let o = 0; o < 0x40; o++) if (om.u8(on + o) !== M.W.c.m.u8(gn + o)) npd.set(o, (npd.get(o) ?? 0) + 1);
+      // NP=orig: +4..+0x22 (CA/PA, omdømmerne, egenskaberne) fra oraklet – de manglende egenskaber trækkes ved indlæsningen (egen talrække pr. staff-id)
+      if (on && gn && process.env.NP === 'orig') for (let o = 4; o <= 0x22; o++) M.W.c.m.w8(gn + o, om.u8(on + o));
+      if (process.env.NP === c.name) console.log(c.name, Array.from({ length: 0x40 }, (_, o) => `${o.toString(16)}:${om.u8(on + o)}/${M.W.c.m.u8(gn + o)}`).filter((x) => { const [a, b] = x.split(':')[1].split('/'); return a !== b; }).join(' '));
+    }
+    for (let k = 0; k < 8; k++) {
+      if (om.u8(om_ + 0x56 + k) !== M.W.c.m.u8(gm_ + 0x56 + k)) diff[k]++;
+      if (process.env.HID === 'orig') M.W.c.m.w8(gm_ + 0x56 + k, om.u8(om_ + 0x56 + k));
+    }
+  }
+  console.log(`managere parret (klubnavn): ${nm}; forskellige +0x56..+0x5d: ${diff.join(',')}${process.env.HID === 'orig' ? ' (HID=orig: oraklets brugt)' : ''}${process.env.NP ? ` · NP-forskelle ${[...npd].sort((x, y) => x[0] - y[0]).map(([o, v]) => `+${o.toString(16)}:${v}`).join(' ')}` : ''}`);
+}
 const isoDay = (iso: string) => { const y = +iso.slice(0, 4); return [Math.round((Date.parse(iso.slice(0, 10) + 'T00:00:00Z') - Date.UTC(y, 0, 1)) / 86400000), y]; };
 
 /** et skrivbart lag over hukommelsen (billedet røres ikke) */
@@ -58,15 +90,15 @@ function overlay(base: CmMem): CmMem {
   };
   return m;
 }
-type Out = { stop: string; ret: number | null; rands: number[]; deliv: number };
+type Out = { stop: string; ret: number | null; rands: number[]; deliv: number; ra?: number[] };
 function run(base: CmMem, media: number, st: number, club: number, type: number, s: number): Out {
-  const rands: number[] = [];
+  const rands: number[] = [], ra: number[] = [];
   const rnd = lcgRand(s);
   let deliv = 0;
-  const c = mediaCtx({ m: overlay(base), rand: (n) => { rands.push(n); return rnd(n); } }, (adr) => (adr === 0x7861e0 ? (deliv++, 0) : undefined));
+  const c = mediaCtx({ m: overlay(base), rand: (n) => { rands.push(n); ra.push(lastPc); return rnd(n); } }, (adr) => (adr === 0x7861e0 ? (deliv++, 0) : undefined));
   try {
     const r = storyCall_72c1f0(c, media, st, club, type);
-    return { stop: r.stop ? r.stop.toString(16) : 'ret', ret: r.ret ?? null, rands, deliv };
+    return { stop: r.stop ? r.stop.toString(16) : 'ret', ret: r.ret ?? null, rands, deliv, ...(process.env.RA ? { ra } : {}) };
   } catch (e) { return { stop: `fejl ${(e as Error).message.slice(0, 60)}`, ret: null, rands, deliv }; }
 }
 
@@ -87,10 +119,11 @@ for (const p of Object.values(g.players)) {
     n++;
     const key = `${a.stop}/${b.stop}`;
     stops.set(key, (stops.get(key) ?? 0) + 1);
-    if (JSON.stringify(a) === JSON.stringify(b)) eq++;
+    const same = a.stop === b.stop && a.ret === b.ret && a.deliv === b.deliv && JSON.stringify(a.rands) === JSON.stringify(b.rands);
+    if (same) eq++;
     else if (bad.length < 10) {
       let i = 0; while (i < a.rands.length && a.rands[i] === b.rands[i]) i++;
-      bad.push(`${p.first} ${p.last} (${g.clubs[home].name}) t${type} s${s}: stop ${a.stop}/${b.stop} ret ${a.ret}/${b.ret} rand #${i} [${a.rands.slice(i, i + 5)}]/[${b.rands.slice(i, i + 5)}] modt. ${a.deliv}/${b.deliv}`);
+      bad.push(`${p.first} ${p.last} (${g.clubs[home].name}) t${type} s${s}: stop ${a.stop}/${b.stop} ret ${a.ret}/${b.ret} rand #${i} [${a.rands.slice(i, i + 5)}]/[${b.rands.slice(i, i + 5)}] modt. ${a.deliv}/${b.deliv}${a.ra ? ` sted ${a.ra.slice(Math.max(0, i - 2), i + 2).map((x) => x.toString(16))} / ${b.ra!.slice(Math.max(0, i - 2), i + 2).map((x) => x.toString(16))}` : ''}`);
     }
   }
 }
