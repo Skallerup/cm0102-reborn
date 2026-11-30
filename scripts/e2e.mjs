@@ -912,6 +912,9 @@ async function run(look) {
     await page.locator('[data-testid="rs-btn-notif"]').click();
     await page.waitForSelector('[data-testid="rs-notif-status"]', { timeout: 5000 });
     await page.locator('.modal-head .x').first().click();
+    await page.locator('[data-testid="rs-btn-profile"]').click();
+    await page.waitForSelector('.modal-head', { timeout: 5000 });
+    await page.locator('.modal-head .x').first().click();
   });
   // Game Options → Save Game (CM 01/02 "Enter File Name"): navngivet gemt spil
   if (look === 'klassisk') await step('Save Game med filnavn', async () => {

@@ -14,7 +14,7 @@ import { Modal } from './components';
 import { CommunityHub } from './CommunityHub';
 import { useNav } from './core';
 import { isStandalone, installPossible, runInstall } from './installTip';
-import { LoginModal } from './Login';
+import { ProfileModal } from './ProfileModal';
 import { NOTIFY_TYPES, notifyStatus, notifyTypeOn, notifyUser, onInstallChange, setNotify, setNotifyType, type NotifyType } from './notify';
 import { SupportBox } from './SupportBox';
 
@@ -169,7 +169,7 @@ export function RebornSide() {
       {show === 'community' && createPortal(<Modal title={t('nav.community')} onClose={close}><div data-testid="cx-community"><CommunityHub defaultName={g.manager.name}
         legendHere={orig ? (id, name) => !!findLegend(id, name) : undefined}
         onLegend={orig ? (id, name) => { const p = findLegend(id, name); if (p) { close(); nav({ name: 'player', id: p.id }); } } : undefined} /></div></Modal>, document.body)}
-      {login && createPortal(<LoginModal onClose={() => setLogin(false)} onDone={() => setLogin(false)} />, document.body)}
+      {login && createPortal(<ProfileModal onClose={() => setLogin(false)} />, document.body)}
     </section>
   );
 }
