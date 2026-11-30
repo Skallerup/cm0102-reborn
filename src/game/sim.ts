@@ -266,7 +266,8 @@ export function matchOnly(club: number, comp?: string, f?: Fixture): Set<number>
   }
   const permit = cmPermitOn(g) && club > -1000 && (!isHumanClub(club) || !!g.comps[f.comp]);
   const sq = squad(club);
-  const out = sq.filter((p) => cmIneligible(g, p, f) === 0 && !(permit && cmNeedsPermit(g, p, club, false)));
+  // 0x6dcbc9: landsholdsopholdet 0x7757d0 (cmIntl.ts intlHooks.ntAway – menneskets klub aldrig)
+  const out = sq.filter((p) => cmIneligible(g, p, f) === 0 && !(permit && cmNeedsPermit(g, p, club, false)) && !intlHooks.ntAway?.(p, club, f.date));
   return out.length === sq.length ? null : new Set(out.map((p) => p.id));
 }
 const euroOnly = matchOnly;

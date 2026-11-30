@@ -27,6 +27,8 @@ export const compHooks: {
 export const natCompHook: { fn?: (g: GameState, n: number) => { f: number; t: number } | null } = {};
 
 export const intlHooks: { cmDay?: () => void; dutyNations?: () => number[]; gridOn?: () => boolean;
+  /** (ægte tilstand) 0x7757d0: spilleren er hos sit landshold på datoen (pick_teams kandidatløkke 0x6dcbc9) */
+  ntAway?: (p: import('./types').Player, club: number, date: string) => boolean;
   /** (ægte tilstand) 0x775cd0: en udtaget spiller skadet i `days` dage (Injury::add_injury 0x62d994) */
   withdraw?: (p: import('./types').Player, days: number, type: number) => void;
   /** (ægte tilstand) landstrænerne i bestyrelsessystemet (cmBoardGame.ts/cmNatTeams.ts): slået til, efter landskampen 0x6951e0, svaret på

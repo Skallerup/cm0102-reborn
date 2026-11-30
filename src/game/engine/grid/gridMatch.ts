@@ -1272,7 +1272,10 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       // reservekampen (ctx.reserve – cmReserveMatches.ts): holdet er allerede reservesidens kandidater (sim.ts rsvCands). pick_team 0x6dbc50
       // udelukker ikke reserveholdets spillere (+0x5e) – hele truppen er kandidater (oraklet pick4: ~45 pr. udtagelse); ældre spil uden g.cmPickRes
       const allRes = ctx.reserve || (hasGame() && gs().cmPickRes === 1);
-      let cands = [...ps.values()].filter((p) => !p.injury && !(p.banned > 0) && (allRes || !p.reserves));
+      // 0x6dca15–0x6dca31: på førsteholdet (+0x19 = 0) udelukkes spillere under 16 år (+0x18 < 0x10), når turneringens +0x69 > 10
+      const pDate = ctx.pick?.[side]?.date ?? ctx.date;
+      const u16 = hasGame() && gs().cmPickNt === 1 && !ctx.reserve && passCompRep != null && passCompRep > 10 && pDate ? pDate : null;
+      let cands = [...ps.values()].filter((p) => !p.injury && !(p.banned > 0) && (allRes || !p.reserves) && (!u16 || ageAt(p.dob, u16) >= 16));
       // 0x6dbdc4–0x6dc9ca: rotationen før en vigtigere kamp – de 14/7/2 bedste til den næste kamp holdes tilbage (0x6dcae7)
       const ri = ctx.reserve ? null : ctx.rotationIn?.[side];
       if (ri) {

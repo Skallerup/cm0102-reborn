@@ -1336,6 +1336,10 @@ export interface GameState {
   /** (30/11) pick_team 0x6dbc50's kandidater er hele klubbens trup – også spillerne på reserveholdet (+0x5e; oraklet pick4: ~45 kandidater pr.
    *  udtagelse i Premier League) – gridMatch.ts; ældre spil udelukker Player.reserves fra computerens førsteholdsudtagelse – nye spil (newgame.ts) */
   cmPickRes?: 1;
+  /** (30/11) pick_team 0x6dbc50's kandidatløkke 0x6dc9fc–0x6dcd74 også: under 16 år udelukket på førsteholdet, når turneringens +0x69 > 10
+   *  (0x6dca15), og landsholdsopholdet 0x7757d0 (0x6dcbc9 – A-truppens spillere med en A-landskamp dagen før til dagen efter) – gridMatch.ts,
+   *  sim.ts matchOnly; nye spil (newgame.ts) */
+  cmPickNt?: 1;
   /** (30/11) English Vans Trophy (EngAutoglassTrophy 0x56aa30 – competitions.ts setupCmVans/cmVansDay, cmCups.ts cmVansEntrants): 2. og 3. division,
    *  Conference-nedrykkeren og Conference-klubber efter omdømme i to sektioner (nord/syd) – nye spil (newgame.ts) */
   cmVans?: 1;

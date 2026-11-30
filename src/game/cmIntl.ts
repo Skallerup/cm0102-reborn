@@ -24,12 +24,12 @@ import { calIntl, cmCallupDaily, cmCallupRecord, cmDate, cmIntlFixtureAdded, cmN
 import { addDays } from './dates';
 import { rng } from './rng';
 import { msvcQsort } from './engine/grid/subs';
-import { forEachHuman } from './humans';
+import { forEachHuman, isHumanClub } from './humans';
 import { addNews, gs } from './state';
 import { registerPrerun } from './cmPrerun';
 import { intlHooks } from './hooks';
 import { intlState, playNation, type IntlRow, type IntlTie } from './international';
-import { cmIntlSquadDaily, cmNatList, cmWithdrawInjured, initSquads, selectForFixture, type SelFixture } from './cmIntlSquad';
+import { cmIntlSquadDaily, cmNatList, cmSquadOf, cmWithdrawInjured, initSquads, selectForFixture, type SelFixture } from './cmIntlSquad';
 import { cmFifaDaily, cmFifaInit } from './cmFifa';
 import { cmFinalsBusy, cmFinalsDay, cmFinalsDuty } from './cmIntlFinals';
 
@@ -85,6 +85,8 @@ export interface CmIntlState {
   last?: string;
   /** HostCountry 0x5f9970: det valgte kandidatpar pr. EM-år (rækker med flere kandidater) */
   hosts?: Record<number, number>;
+  /** (g.cmPickNt) de spillede landskampe fra i går og i dag – originalens kampprogram beholder dem; 0x7757d0's vindue starter dagen før */
+  played?: CmIntlFix[];
 }
 const cmState = (g: GameState): CmIntlState => {
   const st = (g.intl ??= { results: [], history: [] });
@@ -278,6 +280,7 @@ export function cmIntlPlayDay(g: GameState): void {
   const today = s.fix.filter((f) => f.d === g.date);
   if (today.length) {
     s.fix = s.fix.filter((f) => f.d !== g.date);
+    if (g.cmPickNt === 1) s.played = [...(s.played ?? []).filter((f) => f.d >= addDays(g.date, -1)), ...today];
     // kampens fyldspillere (0x90dc66) laver playNation for begge hold
     for (const f of today) playNation(f.h, f.a, f.u21 ? 'u21' : 'friendly');
   }
@@ -506,4 +509,23 @@ intlHooks.cmDay = () => {
   cmFinalsDay(g);
 };
 intlHooks.dutyNations = dutyNations;
+/** NationalTeams 0x7757d0(spiller, dato, klub, 0, 0) – fra pick_teams kandidatløkke 0x6dcbc9: menneskets klub (0x53b900) → 0. Spilleren i et
+ *  landsholds trup (staff +0x24 – A-truppen, +0x5e & 4) og landsholdets kampe i [dato − 1 (0x54c8e0), dato + 1 (0x54c5b0)] med holdets flag
+ *  fixture +0x40/+0x41 = 1 (0x5acbe0(…, −1, −2, 1)) → landsholdet. U21-truppens spillere (+0x5e & 4 = 0) søger flag 0 – landskampene har 1 – og
+ *  springer listen [this] over: aldrig. Ikke porteret endnu: listen [this] (+0 hold, +8 dato før i dag – 0x7758e9) og slutrundegrenen 0x7759db (VM-
+ *  truppernes klubber 0x9d00a4/0x9d00a8) – ikke læst færdig; slutrunderne og VM-kvalifikationen tæller ikke med. */
+intlHooks.ntAway = (p, club, date) => {
+  const g = gs();
+  if (g.cmPickNt !== 1 || !cmIntlOn(g) || isHumanClub(club)) return false;
+  const lo = addDays(date, -1), hi = addDays(date, 1);
+  const s = cmState(g);
+  for (const n of [p.nation, p.cmNation2]) {
+    if (n === undefined || n < 0 || !cmSquadOf(g, n, 0)?.ids.includes(p.id)) continue;
+    const hit = (f: CmIntlFix) => !f.u21 && (f.h === n || f.a === n) && f.d >= lo && f.d <= hi;
+    if (s.fix.some(hit) || (s.played ?? []).some(hit)) return true;
+    const q = g.intl?.qual;
+    if (q?.cm && q.dates && q.sched && q.dates.some((d, r) => d >= lo && d <= hi && q.sched![r].some(([h, a]) => h === n || a === n))) return true;
+  }
+  return false;
+};
 intlHooks.withdraw = (p, days, type) => { const g = gs(); if (cmIntlOn(g)) cmWithdrawInjured(g, p, days, type); };
