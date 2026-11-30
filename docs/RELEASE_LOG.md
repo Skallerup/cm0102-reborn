@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-11-30 – Skudt live (v0.42.0): international.ts: U21/B-landskampe bogføres i kategori 1 som 0x7c0d70 @0x7c0e9a (bag cmIntlOn), ikke caps; 18–20 uden for England kat.1 0,09 → 0,54–0,57 (oraklet 0,56); 2001-fingeraftryk 1b2c3ff9244c5ed6 → 77df42f819e0443d (før rebase)
 - 2026-11-30 – Skudt live (v0.42.0): roleScore: flag 0x20100-blokken 0x20000 (0x6e5e17–0x6e6007) for reservesiden – trupstatus 1–3 −25 (< 70 %: pct/2 − 75), 4/5/8 +25, × (1 − ur/1200), belastning 0x62c3d0; fyldspillere pr. reserveside 2,23 → 1,93; 18–20 kat.1 1,69 → 1,78 (oraklet 2,44); 2001-fingeraftryk → 59f606726a5c2641
 - 2026-11-30 – Skudt live (v0.42.0): 0x84a020 @0x84a697: stabsbud kun når rand(X) > rand(2·omdømme + 1000), X = plads +0xb (0x20-bit → max(2X, 20000), ×3/×2 efter omdømme 4750 og tæller 25/35); stabsskifter 104/104/101 (oraklet 127); 2001-fingeraftryk 2932b68742beef3c → 1b2c3ff9244c5ed6
 - 2026-11-30 – Skudt live (v0.42.0): cmStaffMove: samlet valg 0x4ce4e0 med én beslutningspost 0x4cd230 pr. person (mennesket med), budtidspunkt 0x84a020 (omdømme > 6250 dagligt, ellers ugentligt, porte: plan 1, tæller < 100, ikke egen, ledig post); stabsskifter uændrede 107/113/105 (oraklet 127); 2001-fingeraftryk 672e430a1c445bf3 → 2932b68742beef3c
