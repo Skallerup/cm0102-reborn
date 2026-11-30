@@ -2121,6 +2121,9 @@ async function run(look) {
     const key1 = await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; });
     if (key1 === key0 || days > 10) throw new Error(`afbrydelsen: ${days} dage fra ${d0} til ${d1}`);
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    // (30/11) stoppede dagen selv (Evening Fixtures/slutrundedag/kamp), står siden på den skærm – tilbage til indbakken, så næste trin (kampen) starter fra en neutral skærm
+    await page.evaluate(() => { for (const n of window.__cm.gs().news) n.read = true; });
+    await go({ name: 'inbox' }); await page.waitForTimeout(300);
   });
   // ---------- kamp ----------
   await step('spil en hel kamp', async () => {
