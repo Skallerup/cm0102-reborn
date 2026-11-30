@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.43.0',
+    date: '2026-12-01',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Intern: e2e-trinnene for kamp og afbrydelse er robuste over for langsomme maskiner og nye beskeder.", en: "Internal: the e2e match and interrupt steps are robust to slow machines and new messages." },
+      { da: "Intern: pressehistorierne (endnu slået fra) – 'X thanks boss' og positive historier løber færdigt.", en: "Internal: press stories (still off) – 'X thanks boss' and positive stories now run to completion." },
+    ],
+  },
+  {
     version: '0.42.0',
     date: '2026-11-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
