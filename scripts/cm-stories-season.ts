@@ -8,6 +8,7 @@ import { continueGame, quickPlayUserMatch } from '../src/game/sim';
 import { gs } from '../src/game/state';
 import { storyStats } from '../src/game/cmStoriesGame';
 import { SL_OFFERED } from '../src/game/cmShortlistGame';
+import { FAST842E10 } from '../src/game/cmGen/fast_842e10';
 
 const seed = Number(process.argv[2] ?? 1), days = Number(process.argv[3] ?? 180);
 const world = JSON.parse(readFileSync(process.argv[4] ?? 'public/data/world-original.json', 'utf8')) as WorldData;
@@ -34,4 +35,4 @@ if (process.env.FP) {
   if (process.env.FP === 'keys') console.log(`FP keys ${JSON.stringify(keys)}`);
   console.log(`FP all ${h({ ...g, id: 0 })} plan ${h(g.cmPlan)} pairs ${h(g.cmSlPairs)} offers ${h(g.offers)} news ${g.news.length}`);
 }
-if (process.env.PROF) console.log('PROF', JSON.stringify(SL_OFFERED));
+if (process.env.PROF) console.log('PROF', JSON.stringify(SL_OFFERED), '842e10', JSON.stringify(FAST842E10));

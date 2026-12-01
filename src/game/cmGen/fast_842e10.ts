@@ -4,7 +4,9 @@
 // oversatte instruktioner forlader 0x8436cf: eax = tælleren, esi = næste plads, [esp+0x30] = tælleren, [esp+0x34] = −1, edi/ecx fra den sidste
 // plads, der nåede 0x843096, og flagene fra `cmp eax, 0x28`. Den første plads, der ikke afvises, kører de oversatte instruktioner som før.
 // Ejerens spil marts 2004: løkken var ~15 % af de oversatte instruktioner. CM_GEN_FAST=0: som oversat.
-import { TRACE, type X86 } from './x86';
+import { TRACE, type X86, enter, pendingX86 } from './x86';
+import type { CmCtx } from '../cmMem';
+import { f_842e10 } from './f_842e10';
 
 /** PC_HOOK ved 0x843063: 0 = fortsæt i de oversatte instruktioner (pladsen ved esi), 1 = løkken er slut (videre ved 0x8436e4) */
 export function skip842e10Slots(R: X86): number {
@@ -36,4 +38,28 @@ export function skip842e10Slots(R: X86): number {
   R.esi = esi | 0; R.eax = eax;
   R.sub(c >>> 0, 0x28, 32);                                                  // 8436d7: cmp eax, 0x28 (sætter alle fire flag)
   return c < 0x28 ? 0 : 1;
+}
+
+// (hastighed, trin 5n 1/12) 0x842e10's indgang: alle veje før 0x842f44 ender enten i 0x8436e4 (svar 0) eller ved 0x842f44, hvor klubbens
+// trupplanspost ([this+0xdc] + 9·[klub]) skal have +4 = 1 og +8 < 100 – ellers 0x8436e4. Holder posten ikke, er svaret altså 0 uanset
+// indgangens kald (0x85e410 på en lokal, 0x600a50, 0x53ca90, 0x5fd210, 0x7f7490, 0x5fea50, 0x4cf5a0 – kun læsninger; fejlstierne skriver
+// 0xb67a34), og kaldet afsluttes som 0x8436e4–0x8436fe: eax = 0, ecx = den gemte fs-værdi (0), ebx/ebp/esi/edi som ved indgangen, ret 0xc.
+// Ellers den oversatte som før. Historiernes 0x842c00 kalder 0x842e10 for hver klub, til fem tager spilleren. CM_GEN_FAST=0: som oversat.
+export const FAST842E10 = { calls: 0, quick: 0 };
+export function fast_842e10(c: CmCtx, ecx: number, args: number[]): number {
+  if (!TRACE.on) {
+    const P = pendingX86(), m = c.m;
+    const club = P ? m.u32(((P.esp >>> 0) + 8) >>> 0) : args[1] >>> 0;
+    FAST842E10.calls++;
+    if (club) {
+      const e = (m.u32(((ecx >>> 0) + 0xdc) >>> 0) + 9 * m.u32(club)) >>> 0;
+      if (m.u8((e + 4) >>> 0) !== 1 || m.u8((e + 8) >>> 0) >= 0x64) {
+        FAST842E10.quick++;
+        const R = enter(c, ecx, args);
+        R.eax = 0; R.ecx = 0;
+        return R.ret(3);
+      }
+    }
+  }
+  return f_842e10(c, ecx, args);
 }

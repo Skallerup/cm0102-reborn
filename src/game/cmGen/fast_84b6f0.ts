@@ -16,6 +16,12 @@ const C0t = { n: 0, thisEcx: true, calleeClean: false }; // 867d30
 const GRP = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5, 5, 5];
 const FAC = [0, 0.5, 0.65, 0.8, 0.9];
 
+/** den fælles udgang: pop edi/esi/ebp, eax = svaret, pop ebx, ret 0x10 (modulfunktion – ingen lukning pr. kald) */
+function done(R: X86, v: number): number {
+  R.edi = R.pop() | 0; R.esi = R.pop() | 0; R.ebp = R.pop() | 0; R.eax = v; R.ebx = R.pop() | 0;
+  R.rv = R.ret(4); return R.rv;
+}
+
 export function fast_84b6f0(c: CmCtx, ecx: number, args: number[]): number {
   if (TRACE.on) return f_84b6f0(c, ecx, args);
   const R = enter(c, ecx, args), m = R.m;
@@ -29,19 +35,15 @@ export function fast_84b6f0(c: CmCtx, ecx: number, args: number[]): number {
   R.esi = esi;
   R.push(edi0 >>> 0);
   m.w32(out, 0);                                                             // 84b6fe: mov [ebx], 0
-  const done = (v: number): number => {
-    R.edi = R.pop() | 0; R.esi = R.pop() | 0; R.ebp = R.pop() | 0; R.eax = v; R.ebx = R.pop() | 0;
-    R.rv = R.ret(4); return R.rv;
-  };
   R.logic(esi >>> 0, 32);
-  if (esi === 0) return done(1);
+  if (esi === 0) return done(R, 1);
   const ebp = m.u32(E + 4) | 0; R.ebp = ebp;                                 // 84b70a: 1. argument
   R.logic(ebp >>> 0, 32);
-  if (ebp === 0) return done(1);
+  if (ebp === 0) return done(R, 1);
   const al = m.u8((esi + 0x49) >>> 0);                                       // 84b716
   R.eax = (R.eax & 0xffffff00) | al;
   R.logic(al, 8);
-  if (al !== 0) return done(1);
+  if (al !== 0) return done(R, 1);
   const edi = m.u32(E + 0xc) | 0; R.edi = edi;                               // 84b721: 3. argument
   R.push(0); R.push(0); R.push(edi >>> 0); R.ecx = esi;
   R.call(0x868210, C3);
@@ -59,7 +61,7 @@ export function fast_84b6f0(c: CmCtx, ecx: number, args: number[]): number {
     rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
     R.sub(r >>> 0, m.u32((rec + 0x52) >>> 0), 32);                            // 84b76f: cmp eax, [rec + 0x52]
     const lt = R.cL ? 1 : 0;
-    return done(lt);
+    return done(R, lt);
   }
   // 84b77d
   let rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
@@ -67,7 +69,7 @@ export function fast_84b6f0(c: CmCtx, ecx: number, args: number[]): number {
   R.ecx = m.u32(0xde1f54) | 0;
   R.call(0x8d0a70, C1c);
   R.logic(R.eax >>> 0, 32);
-  if (R.eax === 0) return done(0);
+  if (R.eax === 0) return done(R, 0);
   // 84b7a4
   rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
   R.push(1); R.push(edi >>> 0); R.push(rec >>> 0);
@@ -76,24 +78,24 @@ export function fast_84b6f0(c: CmCtx, ecx: number, args: number[]): number {
   m.w32(out, R.eax >>> 0);                                                   // 84b7c7
   rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
   R.sub(R.eax >>> 0, m.u32((rec + 0x52) >>> 0), 32);                          // 84b7da
-  if (!R.cLE) return done(0);
+  if (!R.cLE) return done(R, 0);
   R.ecx = esi;                                                               // 84b7e4
   R.call(0x867d30, C0t);
   const g = (R.eax << 24) >> 24;                                             // movsx eax, al
   R.eax = g;
   R.sub(g >>> 0, 0xe, 32);
-  if ((g >>> 0) > 0xe) return done(0);
+  if ((g >>> 0) > 0xe) return done(R, 0);
   const k = GRP[g];
   R.ecx = k;
-  if (k === 0) return done(0);
-  if (k === 5) return done(1);
+  if (k === 0) return done(R, 0);
+  if (k === 5) return done(R, 1);
   R.fpush(m.s32((ebp + 0xb) >>> 0));                                         // fild [ebp + 0xb]
   R.fpush(m.s32((ebp + 0x3) >>> 0));                                         // fild [ebp + 3]
   R.st[0] = R.st[0] * FAC[k];
   R.fcom(R.st[0], R.st[1]); R.fpop(); R.fpop();                              // fcompp
   R.eax = (R.eax & 0xffff0000) | R.sw();                                     // fnstsw ax
   R.logic((R.eax >>> 8) & 0x41, 8);
-  return done(R.zf ? 1 : 0);
+  return done(R, R.zf ? 1 : 0);
 }
 
 // ---- værtsfunktionerne (FASTHOST: R.esp = første argument, R.ecx = this)

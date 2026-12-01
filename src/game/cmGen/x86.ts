@@ -64,6 +64,8 @@ export const FASTHOST: { m: CmMem | null; f: Map<number, (R: X86) => number> } =
 /** falsk returadresse, som de delte kald skubber (kun til fejlsøgning) */
 export const FAKE_RET = 0xfeedf00d;
 let PENDING: X86 | null = null;
+/** (hastighed) det delte kald, der venter (som enter ville give), uden at tage det – til hurtigveje, der kan falde tilbage til den oversatte */
+export const pendingX86 = (): X86 | null => PENDING;
 
 const dv = new DataView(new ArrayBuffer(8));
 const s8 = (v: number) => (v << 24) >> 24;
