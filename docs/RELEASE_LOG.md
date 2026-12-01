@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): cmBddHideClub (0x745332–0x74539c) for 0x33+0x34; 0x6b70a1 mål+straffe (+0x120); unicorn 1152/1152
+- 2026-12-01 – Skudt live (v0.43.0): sub_6bd930 (0x6bdc56/0x6be08d), periodetekst 0x71c270, ballInPlay sub_6cf750 +0x214..+0x21a; Match.tsx stopper ved 990/1155; 2001 FP uændret
 - 2026-12-01 – Skudt live (v0.43.0): Moderne tema: Shell preMatchCheck, PlayerScreen Non-Playing/Approach To Buy, Transfers attr-grupper, OrigNegotiation Set Role-lås, OrigBid lejet-ind sælger; e2e moderne bekræftelser
 - 2026-12-01 – Skudt live (v0.43.0): cmScoutNotes (0x7bd310/0x7bd700/0x7bd830, 0x7f8610), ScoutReport.tsx (0x87bd49–0x87ccf2, 4 grupper); 7 tællere 0 indtil adapteren gemmer dem; 2001 FP uændret
 - 2026-12-01 – Skudt live (v0.43.0): Medie 0x33: writeIntlMem/writeStatsMem/writeHostMem, udløser 0x5d05e8, 0x744240, tekst 0x7483d2 (unicorn 2472/2472 + 56/56); spillerposter nummereret i mediehukommelsen
