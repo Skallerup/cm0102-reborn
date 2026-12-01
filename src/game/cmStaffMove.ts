@@ -55,7 +55,7 @@
 import type { Club, GameState, Staff, StaffRole } from './types';
 import { addNews } from './state';
 import { cmStaffOn, cmRand, clubRepMem, cmPlanKick } from './cmPlayerData';
-import { boardEnv, sharedScope, staffJobInterest } from './cmBoardGame';
+import { boardEnv, memStaffPerson, sharedScope, staffJobInterest } from './cmBoardGame';
 import { repFor, scoreStaffForJob, type BoardEnv, type Person } from './cmBoard';
 import { bookBlockEur, K as CMK } from './cmFinance';
 import { cmFundsAfterDeal } from './cmBudget';
@@ -135,9 +135,14 @@ function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
   if (cached) return cached;
   const out: StaffCand[] = [];
   for (const s of Object.values(g.staff)) {
-    if (!s.cmNp || s.cmExtra) continue;                                             // 0x83fbdf: uden ikke-spillerpost
+    if (!s.cmNp) continue;                                                          // 0x83fbdf: uden ikke-spillerpost
+    // (runde 12) 0x83fa7c–0x83fbe4 tager alle personer i hukommelsen med ikke-spillerpost +0x69 – også de ledige, der hos os kun er Staff
+    // Search-personer (cmExtra uden klub, fx Alan McLeary: oraklets klubløse mål 2,9/uge mod vores ~0,2). Personposten som i menneskets tilbud
+    // (memStaffPerson: databasens job +0x3d). *Ikke porteret*: cmExtra ved en klub uden for spillets stab (cmClub) – originalen har ham ved klubben.
+    const mem = !!s.cmExtra;
+    if (mem && (s.club || s.cmClub !== undefined || s.cmMem === false)) continue;
     if (s.role === 'manager' && s.club) continue;                                   // (klubbens manager – managerjobbet er MANAGER_MANAGER's)
-    const p = env.person(s.id);
+    const p = mem ? memStaffPerson(g, s) : env.person(s.id);
     if (!p || !p.np) continue;
     if (p.job === 5 || p.natJob === 5) continue;                                    // 0x83fa68/0x83fa72: +0x3d = 5 eller +0x28 = 5 (managere)
     out.push({ s, p, w: cmStaffRestGbp(g, s, false) });
@@ -558,6 +563,8 @@ export function cmStaffMovesDaily(g: GameState): void {
     recordStaffMove(s, m.c, m.fee);
     if (s.club) cmPlanKick(g, s.club);                                           // 0x8c9720 @0x8ca0ce: den gamle klubs (+0x39) tæller +8 = 100
     cmPlanKick(g, m.c);                                                          // køberens: 0x843e10 mode 2 @0x84418d (pladsens mål bliver indehaver)
+    // en ledig fra hukommelsen (cmExtra) bliver en del af klubbens stab (samme person-id; jobbet følger pladsen)
+    if (s.cmExtra) { s.cmExtra = undefined; s.cmClub = undefined; s.cmJob = undefined; s.cmDbJob = m.job; }
     s.club = m.c;
     s.role = role;
     s.assignment = null;

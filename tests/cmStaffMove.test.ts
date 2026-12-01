@@ -6,7 +6,7 @@ import { gs } from '../src/game/state';
 import { cmStaffCompensation, cmStaffRestGbp } from '../src/game/cmStaff';
 import { cmStaffMovesDaily, cmStaffPlan } from '../src/game/cmStaffMove';
 import { cmStaffTerms, cmStaffWill } from '../src/game/cmContractGame';
-import { boardEnv, staffJobInterest } from '../src/game/cmBoardGame';
+import { boardEnv, memStaffPerson, staffJobInterest } from '../src/game/cmBoardGame';
 import { scoreStaffForJob } from '../src/game/cmBoard';
 import { t } from '../src/i18n';
 
@@ -63,7 +63,8 @@ describe('stabsskifter (cmStaffMove)', () => {
     let ok = 0;
     try {
       for (const m of moves) {
-        const s = g.staff[m.s], p = env.person(s.id)!;
+        // (runde 12) ledige fra hukommelsen (cmExtra) er også mål – deres personpost som i findStaffTarget (memStaffPerson)
+        const s = g.staff[m.s], p = (s.cmExtra ? memStaffPerson(g, s) : env.person(s.id))!;
         const S = staffJobInterest(g, env, p, m.c, m.job);
         if (cmStaffWill(g, s, m.c, m.job, S) >= 3.15 && S >= 0.75) ok++;
       }
