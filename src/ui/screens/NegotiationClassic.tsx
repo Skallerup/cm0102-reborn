@@ -49,12 +49,15 @@ export function Row({ label, value, show, options, onSet, reset, on = true, onTo
     const next = d > 0 ? ok.find((o) => o > value) : [...ok].reverse().find((o) => o < value);
     if (next !== undefined) onSet(next);
   };
+  // (ejerens billede 1/12) originalens liste er tom ved små beløb (negWageOptions/negSignOnOptions: første punkt ≤ 100 → ingen liste, 0x4e06e0):
+  // så åbner værdien ingen (tom) grøn liste – kun − / + virker
   return (
     <div className={`cx-neg-row ${on ? '' : 'off'} ${note !== undefined ? 'noted' : ''}`}>
       <button className={`cx-neg-label ${onToggle ? 'toggle' : ''}`} onClick={onToggle} disabled={!onToggle}>{star && <span className="cx-neg-star">* </span>}{label}</button>
       <CxPm disabled={!on || downOff} onClick={() => step(-1)}>−</CxPm>
-      <CxDrop className="cx-green cx-neg-val" caret fixed label={text ?? show(value)} btn={{ disabled: !on }}
-        items={options.map((o) => ({ key: String(o), label: show(o), checked: o === value, disabled: optOff?.(o), onClick: () => onSet(o) }))} />
+      {options.length === 0 ? <span className="cx-neg-static cx-neg-val">{text ?? show(value)}</span>
+        : <CxDrop className="cx-green cx-neg-val" caret fixed label={text ?? show(value)} btn={{ disabled: !on }}
+        items={options.map((o) => ({ key: String(o), label: show(o), checked: o === value, disabled: optOff?.(o), onClick: () => onSet(o) }))} />}
       <CxPm disabled={!on || upOff} onClick={() => step(1)}>+</CxPm>
       <button className="cx-pm" disabled={!on || reset === undefined} onClick={() => reset !== undefined && onSet(reset)}>=</button>
       {note !== undefined && <span className="cx-neg-star cx-neg-note">{note}</span>}
