@@ -3154,6 +3154,7 @@ Object.assign(es, {
   "cl.role.assistant": "Jugador/Entrenador asistente",
   "cl.role.coach": "Jugador/Preparador",
   "cl.role.expected": "Esperado por el jugador",
+  "cl.role.offered": "Ofrecido al jugador el {date}",
   "cl.role.notEnding": "Al jugador no le interesa poner fin a su carrera como jugador en este momento",
   "cl.neg.wantsSign": "{player} exige {wage} semanales hasta {until}, además de una prima de fichaje de {fee}.",
   "cl.neg.signOn": "Prima de fichaje",

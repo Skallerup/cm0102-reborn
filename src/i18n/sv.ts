@@ -5904,6 +5904,7 @@ export const sv: Record<string, string> = {
   "cl.role.assistant": "Spelare/assisterande tränare",
   "cl.role.coach": "Spelare/tränare",
   "cl.role.expected": "Det här förväntar sig spelaren",
+  "cl.role.offered": "Erbjuden till spelaren {date}",
   "cl.role.notEnding": "Spelaren vill inte avsluta karriären just nu",
 
   "cl.neg.wantsSign": "{player} ber om {wage} i veckan till {until} och en signeringsbonus på {fee}.",

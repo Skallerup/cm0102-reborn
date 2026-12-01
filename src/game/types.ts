@@ -219,6 +219,8 @@ export interface Player {
   cmReq?: number;
   /** Status i truppen sat af manageren (Squad Status) og udlejningsliste */
   squadStatus?: SquadStatus;
+  /** Set Role At Club (0x4dd6c0): rollen er tilbudt spilleren (trupstatus + dato) – låser trupstatus, indtil svaret kommer */
+  roleOffer?: { status?: SquadStatus; on: string };
   loanListed?: boolean;
   /** share = andel af lønnen lejeklubben betaler (0-1, standard 1) */
   /** noCup/noAgainst: lejekontraktens +0x1c/+0x1d = 0 ("Cannot play in cup matches" / "… against <moderklub>" – cmLoan.ts cmLoanBar) */

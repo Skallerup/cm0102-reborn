@@ -3154,6 +3154,7 @@ Object.assign(pt, {
   "cl.role.assistant": "Jogador/Auxiliar Técnico",
   "cl.role.coach": "Jogador/Treinador",
   "cl.role.expected": "Esperado pelo jogador",
+  "cl.role.offered": "Oferecido ao jogador em {date}",
   "cl.role.notEnding": "O jogador não tem interesse em encerrar a carreira de jogador neste momento",
   "cl.neg.wantsSign": "{player} exige {wage} por semana até {until}, além de uma luva de {fee}.",
   "cl.neg.signOn": "Luva de Assinatura",

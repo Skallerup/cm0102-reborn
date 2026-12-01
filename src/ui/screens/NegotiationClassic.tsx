@@ -18,7 +18,7 @@ import { cmBonusClamp, cmBonusMaxGbp, cmBonusRows, cmBonusStart } from '../../ga
 // bonusserne flag 0xA – begge over 8 tegn forkortet (5/9); kompensationen (0x4e4820) og kravet i teksten flag 6
 const fee8 = (v: number) => moneyCm(v, 6, 8);
 const bonus8 = (v: number) => moneyCm(v, 0xa, 8);
-import { CxDrop, CxPm, titleColors, useClassicDialog } from '../classic';
+import { CxDrop, CxPm, cxDayMonth, titleColors, useClassicDialog } from '../classic';
 import { SQUAD_STATUSES, statusAllowed, type SquadStatus } from '../../game/squadStatus';
 import { addDays, ageOn, year } from '../../game/dates';
 import { cmMaxContractYears } from '../../game/cmTransferRules';
@@ -292,7 +292,9 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
   if (roleStep) {
     const exp = cmRoleExpected(g, p, club.id);
     const age = ageOn(p.dob, g.date);
-    const careerOk = age >= 33; // *estimeret*: yngre spillere vil ikke stoppe karrieren
+    const careerOk = age > 30; // 0x4ddd9e: fodnoten "+ Player not interested …" ved en spiller over 30 uden stabsjob; rækkerne vises kun for ham (*estimeret*)
+    // 0x4dda2b: er rollen allerede tilbudt (Set → forhandling → Back), er alle trupstatusser grå undtagen den tilbudte (gul, "* ")
+    const locked = !!p.roleOffer;
     return (
       <div className="cx-dlg">
         <div className="cx-title" style={{ background: col.bg, color: col.fg }}><h2>{name}</h2></div>
@@ -301,15 +303,16 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
           <p className="cx-ts-intro">{t('cl.ts.squad')}</p>
           {SQUAD_STATUSES.filter((x) => x !== 'surplus').map((x) => {
             const ok = statusAllowed(p, x, g.date);
+            if (locked) return <button key={x} className={`cx-opt ${p.roleOffer!.status === x ? 'sel' : ''}`} disabled>{p.roleOffer!.status === x ? '* ' : ''}{t(`cl.ts.s.${x}`)}</button>;
             return <button key={x} className={`cx-opt ${status === x ? 'sel' : ok ? 'on' : ''}`} disabled={!ok} onClick={() => setStatus(x)}>{x === exp ? '* ' : ok ? '' : '+ '}{t(`cl.ts.s.${x}`)}</button>;
           })}
           <p className="cx-ts-intro">{t('cl.role.job')}</p>
-          {(['player', 'assistant', 'coach'] as const).map((j) => <button key={j} className={`cx-opt ${job === j ? 'sel' : 'on'}`} disabled={j !== 'player' && !careerOk} onClick={() => setJob(j)}>{j !== 'player' && !careerOk ? '+ ' : ''}{t(`cl.role.${j}`)}</button>)}
-          <p className="cx-ts-intro">* {t('cl.role.expected')}</p>
-          {!careerOk && <p className="cx-ts-intro">+ {t('cl.role.notEnding')}</p>}
+          {(['player', 'assistant', 'coach'] as const).filter((j) => j === 'player' || careerOk).map((j) => <button key={j} className={`cx-opt ${job === j ? 'sel' : 'on'}`} onClick={() => setJob(j)}>{t(`cl.role.${j}`)}</button>)}
+          <p className="cx-ts-intro">* {locked ? t('cl.role.offered', { date: cxDayMonth(p.roleOffer!.on) }) : t('cl.role.expected')}</p>
+          {careerOk && <p className="cx-ts-intro">+ {t('cl.role.notEnding')}</p>}
         </div>
         <div className="cx-ts-buttons cx-dlg-foot"><button onClick={onClose}>{t('common.back')}</button>
-          <button className="primary" onClick={() => { act({ t: 'squadStatus', pid, status: status ?? null, loanListed: !!p.loanListed }); p.jobRole = job;
+          <button className="primary" onClick={() => { if (!locked) { act({ t: 'squadStatus', pid, status: status ?? null, loanListed: !!p.loanListed }); p.roleOffer = { status, on: g.date }; } p.jobRole = job;
             if (renewCm) { const d = humanRenewDemand(p, club), so = Math.round(d.signOn / 500) * 500; setRw(d); setWage(r50(d.wage)); setYears(d.years); setCl({ ...cmBonusStart(g, club.id, d.bonusGbp), ...(so ? { signOn: so } : {}) }); }
             setRoleStep(false); }}>{t('cl.ts.set')}</button></div>
       </div>

@@ -3154,6 +3154,7 @@ Object.assign(tr, {
   "cl.role.assistant": "Oyuncu/Yardımcı Teknik Direktör",
   "cl.role.coach": "Oyuncu/Antrenör",
   "cl.role.expected": "Oyuncunun beklentisi",
+  "cl.role.offered": "Oyuncuya {date} tarihinde teklif edildi",
   "cl.role.notEnding": "Oyuncu şu anda oyunculuk kariyerini bitirmekle ilgilenmiyor",
   "cl.neg.wantsSign": "{player}, {until} tarihine kadar haftalık {wage} ve ek olarak {fee} imza parası talep ediyor.",
   "cl.neg.signOn": "İmza Parası",

@@ -3107,6 +3107,7 @@ export function answerPendingRenewals() {
   g.pendingRenewals = (g.pendingRenewals ?? []).filter((r) => r.date >= g.date);
   for (const r of due) {
     const p = g.players[r.pid];
+    if (p) delete p.roleOffer;
     if (!p || p.club !== r.club) continue;
     asOwner(r.club, () => {
       const res = renewContract(r.pid, r.wage, r.years, r.clauses);

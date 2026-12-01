@@ -339,6 +339,13 @@ export function cxLongDate(iso: string): string {
   if (!loc.startsWith('en')) return d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return `${d.toLocaleDateString(loc, { weekday: 'long' })} ${ordinal(d.getDate())} ${d.toLocaleDateString(loc, { month: 'long' })} ${d.getFullYear()}`;
 }
+/** "Wednesday 4th July" (Set Role At Club: * Offered to the player on …) */
+export function cxDayMonth(iso: string): string {
+  const d = new Date(`${iso}T12:00:00`);
+  const loc = t('cl.locale');
+  if (!loc.startsWith('en')) return d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
+  return `${d.toLocaleDateString(loc, { weekday: 'long' })} ${ordinal(d.getDate())} ${d.toLocaleDateString(loc, { month: 'long' })}`;
+}
 const ordinal = (n: number) => (t('cl.locale').startsWith('da') ? `${n}.` : `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`);
 
 /** Den seneste spillede kamp for en klub (til "Sidste kamp") */
