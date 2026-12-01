@@ -1271,6 +1271,8 @@ export interface GameState {
   /** (cmScout.ts) SCOUT_MANAGER +0x5c: spejderanmodningerne (Scout Player) og spejderlisternes +0x1a5 (næste dag, spejderen må se en kamp) */
   cmScoutReq?: import('./cmScout').CmScoutReq[];
   cmScoutWatch?: Record<number, string>;
+  /** (cmScoutNotes.ts) PLAYER_SEARCH +0x170: spejderens kampnoter om den overvågede klubs spillere (0x7bd310) pr. spejder – «Scout Report» */
+  cmScoutNotes?: Record<number, import('./cmScoutNotes').CmScoutNoteList>;
   /** spejderlisternes opgaver og resultattabeller (PLAYER_SEARCH +0x18c..+0x1ee, cmScoutAsg.ts) pr. spejder */
   cmScoutAsg?: Record<number, import('./cmScoutAsg').CmAsg>;
   /** originalens bestyrelse og managerjob (cmBoard.ts/cmBoardGame.ts – kun den originale database i ægte tilstand): MANAGER_MANAGER's poster og lister */

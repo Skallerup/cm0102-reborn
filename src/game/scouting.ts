@@ -10,6 +10,7 @@ import type { Club, GameState, Player, ScoutAssignment } from './types';
 import { cmScoutLogic, cmStaffOn } from './cmPlayerData';
 import { rng } from './rng';
 import { NO_CARRY, registerCarry } from './carry';
+import { cmScoutNotesReset } from './cmScoutNotes';
 import { A, naturalRole, roleScore } from './attributes';
 import { addDays, ageOn, daysBetween } from './dates';
 import { ATTRS } from './attributes';
@@ -297,6 +298,7 @@ export function startScoutAssignment(staffId: number, a: ScoutAssignment | null)
   const g = gs();
   const s = g.staff[staffId];
   if (!s || s.club !== g.userClub) return;
+  cmScoutNotesReset();
   // Action → Scout Player (originalens "Already scouted": "You are already scouting this player.") – en ny bestilling afbryder hverken scoutens søgning eller de andre spillere
   if (a?.kind === 'player' && cmScoutOn(g)) {
     const p = g.players[a.target as number];

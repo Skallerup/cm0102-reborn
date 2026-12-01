@@ -46,6 +46,7 @@ import { workPermitGranted } from './rules2001';
 import { cmForeign } from './cmNewsScope';
 import { playerRecord } from './engine/grid/aiTeam';
 import { naturalMask } from './engine/grid/aiTacticChoice';
+import { cmScoutNotesMatch } from './cmScoutNotes';
 import { cmAsgCovers, cmAsgOf, cmAsgOn, cmAsgRecord, cmEuNation, cmNextOppAfterMatch, cmRegionOf, cmRunScoutDay, cmWill, sendRecommendation } from './cmScoutAsg';
 
 /** SCOUT_MANAGER +0x5c: anmodningen (0x11 bytes: +0 klubben, +4 spilleren, +8 datoen, +0x10 antal rapporter) */
@@ -290,6 +291,8 @@ export function cmScoutMatch(g: GameState, f: Fixture, rep: MatchReport): void {
   // 0x7f8cb0: listerne med Next Opposition sættes forfra efter klubbens kamp (før 0x7b5be0 – listen ser så ingen kampe før rapportdagen)
   cmNextOppAfterMatch(g, f, isHumanClub, (c) => scoutLists(g, c));
   if (!rep.players?.length) return;
+  // 0x7b5d84: lister, der overvåger en af kampens klubber, noterer klubbens spillere (0x7bd310 – cmScoutNotes.ts)
+  cmScoutNotesMatch(g, f, rep, (c) => scoutLists(g, c));
   // (hastighed) kun klubber med anmodninger eller en turneringssøgning – de andre lister ser ingen kampe
   const comps = g.cmScoutAsg ? Object.entries(g.cmScoutAsg).filter(([, a]) => a.comp === f.comp).map(([id]) => g.staff[+id]?.club ?? 0) : [];
   if (!g.cmScoutReq?.length && !comps.length) return;
