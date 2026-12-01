@@ -2313,3 +2313,8 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 .cx-pl-born { position: relative; }
 .cx-pl-born .cx-pl-mode { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); }
 .cx-pl-born .cx-pl-mode > button { min-width: 0; width: 22px; height: 22px; padding: 0; line-height: 20px; font-size: 11px; color: #fff; background: #000080; border: 1px solid; border-color: #6a6ad8 #000030 #000030 #6a6ad8; }
+
+/* Scout Report (personprofilen, 0x87bd49) */
+.cx-sr-bar { display: flex; justify-content: center; padding: 4px 0; }
+.cx-sr-grid th.num, .cx-sr-grid td.v { text-align: center; width: 7%; }
+.cx-sr-grid td:first-child { text-align: left; border-right: 1px solid rgba(255, 255, 255, 0.22); }

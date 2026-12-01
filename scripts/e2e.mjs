@@ -741,6 +741,9 @@ async function run(look) {
     if (await page.locator('.cx-pl-mode > button').count()) {
       await page.locator('.cx-pl-mode > button').click();
       for (const l of ['Non-Playing', 'Playing']) if (!(await page.locator('.cx-drop-pop button', { hasText: l }).count())) throw new Error(`▸-menuen mangler ${l}`);
+      // «Scout Report» (0xa84ef0) står som tredje punkt, når spejderne har noter om spilleren: siden har tabellen med kampene
+      const sr = page.locator('.cx-drop-pop button', { hasText: 'Scout Report' });
+      if (await sr.count()) { await sr.first().click(); if (!(await page.locator('.cx-sr-grid').count())) throw new Error('Scout Report-siden mangler tabellen'); await page.locator('.cx-pl-mode > button').click(); await page.locator('.cx-drop-pop button', { hasText: /^Playing$/ }).first().click(); }
       await page.keyboard.press('Escape');
     }
     for (const tab of ['Injuries & Bans', 'Contract', 'Transfer', 'History']) {

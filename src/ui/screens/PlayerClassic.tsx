@@ -44,6 +44,7 @@ import { ProposeEditModal, dbOf } from '../communityActions';
 import { Head } from './common';
 import { npStaffOf } from '../../game/cmRetire';
 import { StaffProfileBody } from './StaffClassic';
+import { ScoutReport as CmScoutReport, hasScoutReport } from './ScoutReport';
 import { NegotiationModal } from './Negotiation';
 import {
   AdviceLine, BidModal, Complaint, EnquiryLine, ListModal, LoanOutModal, MyOffer,
@@ -95,9 +96,12 @@ function footKey(p: Player): string {
 
 /** CM 01/02 (0x8751ca/0x875282): ▸-knappen til venstre for fødselslinjen på en person med både spiller- og ikke-spillerpost (+0x61 og +0x69) –
  *  grøn rullemenu med Non-Playing og Playing, det valgte med flueben. Mode 'np' = ikke-spillerens egenskaber, 'pl' = spillerens. */
-export function ModeBtn({ mode, setMode }: { mode: 'np' | 'pl'; setMode: (m: 'np' | 'pl') => void }) {
+export type PMode = 'np' | 'pl' | 'sr';
+export function ModeBtn({ mode, setMode, np = true, sr = false }: { mode: PMode; setMode: (m: PMode) => void; np?: boolean; sr?: boolean }) {
+  const it = (key: PMode, label: string) => ({ key, label, checked: mode === key, onClick: () => setMode(key) });
+  // 0xa84ef0 «Scout Report» som tredje punkt, når spejderne har noter om personen (0x7f8610)
   return <CxDrop className="cx-green cx-pl-mode" label="▸" caret={false} fixed
-    items={[{ key: 'np', label: t('cl.pl.modeNp'), checked: mode === 'np', onClick: () => setMode('np') }, { key: 'pl', label: t('cl.pl.modePl'), checked: mode === 'pl', onClick: () => setMode('pl') }]} />;
+    items={[...(np ? [it('np', t('cl.pl.modeNp'))] : []), it('pl', t('cl.pl.modePl')), ...(sr ? [it('sr', t('cl.sr.title'))] : [])]} />;
 }
 
 /** "Born 30.6.76 (Age 25). Holland (19 caps/7 goals)." – uden landskampe som i originalen kun "Danish." */
@@ -209,10 +213,12 @@ function Frame({ p, rows, children, statsTitle }: { p: Player; rows: [string, Re
 
 /** Profile (CM 01/02): tre gennemsigtige kolonner Technical · Mental · Physical med linjer; fod, form, moral og kondition
  *  nederst i Physical. Målmænd har målmandsegenskaberne under Technical. */
-export function ProfileTab({ p, mode, setMode }: { p: Player; mode?: 'np' | 'pl'; setMode?: (m: 'np' | 'pl') => void }) {
+export function ProfileTab({ p, mode, setMode }: { p: Player; mode?: PMode; setMode?: (m: PMode) => void }) {
   const g = useGame()!;
   const np = npStaffOf(g, p);
-  const lead = np && setMode ? <ModeBtn mode={mode ?? 'pl'} setMode={setMode} /> : undefined;
+  const sr = hasScoutReport(g, p);
+  const lead = (np || sr) && setMode ? <ModeBtn mode={mode ?? 'pl'} setMode={setMode} np={!!np} sr={sr} /> : undefined;
+  if (sr && mode === 'sr') return <div className="cx-pl"><BornLine p={p} lead={lead} /><CmScoutReport p={p} /></div>;
   if (np && mode === 'np') return <div className="cx-pl"><BornLine p={p} lead={lead} /><StaffProfileBody s={np} /></div>;
   const k = knowledgeOf(p);
   const gk = posStr(p).startsWith('GK');
@@ -602,7 +608,7 @@ export function ClassicPlayer({ id }: { id: number }) {
   const p = g.players[id];
   // fanen kan vælges udefra (fx et klik på Inj/Wnt/Fgn i truppen) og huskes på ruten
   const [tab, setTab] = useRouteState<Tab>('ptab', (useNav().route.tab as Tab | undefined) ?? 'profile');
-  const [pmode, setPmode] = useRouteState<'np' | 'pl'>('pmode', 'pl');   // standard Playing (spillerens egen skærm)
+  const [pmode, setPmode] = useRouteState<PMode>('pmode', 'pl');   // standard Playing (spillerens egen skærm)
   const [bid, setBid] = useState<boolean | number>(false);
   const [bidPanel, setBidPanel] = useState<'buy' | 'loan' | 'change' | null>(null);
   const [bidAsk, setBidAsk] = useState(false);

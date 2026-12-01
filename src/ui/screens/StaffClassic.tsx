@@ -16,7 +16,8 @@ import { askConfirm } from '../confirm';
 import { Tabs } from '../components';
 import { useGame, useNav, useRouteState } from '../core';
 import { Head, possessiveName } from './common';
-import { ActionMenu, ModeBtn, ProfileTab as PlayerProfileTab } from './PlayerClassic';
+import { ActionMenu, ModeBtn, ProfileTab as PlayerProfileTab, type PMode } from './PlayerClassic';
+import { hasScoutReport } from './ScoutReport';
 import { npStaffMap } from '../../game/cmRetire';
 import { ClassicStaffNegotiation } from './NegotiationClassic';
 
@@ -171,7 +172,7 @@ export function ClassicStaffProfile({ id }: { id: number }) {
   // Negotiate i indbakken åbner kontrakttilbuddet direkte (route-state stoffer = jobbet)
   const [offerRole, setOfferRole] = useRouteState<StaffRole | ''>('stoffer', '');
   const [panel, setPanel] = useState<'role' | 'nick' | 'note' | null>(null);
-  const [smode, setSmode] = useRouteState<'np' | 'pl'>('smode', 'np');   // standard Non-Playing (stabens egen skærm)
+  const [smode, setSmode] = useRouteState<PMode>('smode', 'np');   // standard Non-Playing (stabens egen skærm)
   if (!s) return <div><Head menu={false} title={t('player.gone')} /></div>;
   const mine = !!g.userClub && s.club === g.userClub;
   const name = staffName(s);
@@ -210,12 +211,12 @@ export function ClassicStaffProfile({ id }: { id: number }) {
       {/* Injuries & Bans er grå for stab uden spillerpost (som i originalen) */}
       <Tabs tabs={tabs} value={tab} onChange={(v) => setTab(v as Tab)} disabled={['injuries']} />
       <div className="cx-pl">
-        {tab !== 'history' && !(plr && tab === 'profile' && smode === 'pl') && <BornLine s={s} lead={plr && tab === 'profile' ? <ModeBtn mode={smode} setMode={setSmode} /> : undefined} />}
-        {tab === 'profile' && (plr && smode === 'pl' ? <PlayerProfileTab p={plr} mode="pl" setMode={(m) => setSmode(m)} /> : <ProfileTab s={s} />)}
+        {tab !== 'history' && !(plr && tab === 'profile' && smode !== 'np') && <BornLine s={s} lead={plr && tab === 'profile' ? <ModeBtn mode={smode} setMode={setSmode} sr={hasScoutReport(g, plr)} /> : undefined} />}
+        {tab === 'profile' && (plr && smode !== 'np' ? <PlayerProfileTab p={plr} mode={smode} setMode={setSmode} /> : <ProfileTab s={s} />)}
         {tab === 'contract' && <ContractTab s={s} />}
         {tab === 'transfer' && <TransferTab s={s} />}
         {tab === 'history' && <HistoryTab />}
-        {!(plr && tab === 'profile' && smode === 'pl') && <div className="cx-st-job">{t(cmJobKey(s))}</div>}
+        {!(plr && tab === 'profile' && smode !== 'np') && <div className="cx-st-job">{t(cmJobKey(s))}</div>}
       </div>
     </div>
   );

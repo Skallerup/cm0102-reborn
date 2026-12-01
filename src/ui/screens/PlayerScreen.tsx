@@ -23,6 +23,7 @@ import { useGame, useNav } from '../core';
 import { act as dispatch } from '../../game/actions';
 import { compareIds, toggleCompare } from '../compare';
 import { Head } from './common';
+import { ScoutReport as CmScoutReport, hasScoutReport } from './ScoutReport';
 import { isRetro } from '../theme';
 import { ClassicPlayer } from './PlayerClassic';
 import { NegotiationModal } from './Negotiation';
@@ -270,6 +271,7 @@ function ModernPlayer({ id }: { id: number }) {
           <DevelopmentPanel p={p} date={g.date} />
         </Panel>
       )}
+      {hasScoutReport(g, p) && <Panel title={t('cl.sr.title')}><CmScoutReport p={p} /></Panel>}
       <div className="cols">
         <Panel title={t('player.thisSeason')}>
           <div className="kv">
