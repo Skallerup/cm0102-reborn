@@ -2021,7 +2021,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       // her ctx.needsWinner) sættes uret til 990, +0x8ed4 = 1155, afspark til +0x8eb6 (skifter) og 0x6bd930 giver 2; ved 1155 + tillægstid
       // det samme med 1320 (giver 3); ved 1320 + tillægstid slut, og stadig lige (& 1) → straffe (+0x8eb3 = 4). Uden forlænget: & 1 giver
       // straffe straks efter 90 (0x6bdaf7) – fixture+0x38 fra ctx.fixtureInfo (turneringens rundetabel, gameInputs.ts).
-      // Golden goal (+0x1a8, 0x6bdfed) er ikke med. 2/3/4 afslutter tikket (sub_6b98c0 returnerer 4 ved 1–3, 0x6bab7c).
+      // Golden goal (+0x1a8 = m.paused, 0x6bdfed): se 1155/1320 nedenfor. 2/3/4 afslutter tikket (sub_6b98c0 returnerer 4 ved 1–3, 0x6bab7c).
       if (m.state === 5) return 0;
       const pe = m.periodEnd;
       if (pe === 495 && m.clock > 495 + m.stoppage) {
@@ -2049,6 +2049,14 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
         m.periodEnd = 0; postPeriod(0); postPeriod(1); comment(0x2001, null, 0);                                             // 0x6be4cd FINAL_WHISTLE (post_period_end_events 0x6be120, ligakamp)
         endRolls(); return 4;                                                                  // 0x6bdbd6 sub_6ce460(0) (efter 0x6f5810(1) for alle – ingen tal)
       }
+      // 0x6bdfed–0x6be08d golden goal: med +0x1a8 (sat ved et mål i forlænget, når fixture+0x38 & 0x80 – sub_6d4250, 0x706eaf/0x70c4dc/
+      // 0x70ae31) slutter kampen straks ved næste tik uden urtjek: fx.47/48 = målene, state 8, +0x1ca = 0, +0x8ed4 = 1, 0x6be120(0) og (1)
+      // (FINAL_WHISTLE), 0x6f5810(1) for alle, sub_6ce460(1); ingen straffe; returnerer 4
+      if (pe === 1155 && m.paused) {
+        m.state = 8; kickCommented = false; m.periodEnd = 1;
+        postPeriod(0); postPeriod(1); comment(0x2001, null, 0);
+        endRolls(); return 4;
+      }
       if (pe === 1155 && m.clock > 1155 + m.stoppage) {
         comment(0x20f3, null, 0);                                                              // 0x6bdea2: forlængets pause (HALF_TIME_EXTRA_TIME)
         m.period = 3; m.periodEnd = 1320; m.clock = 1155; m.stoppage = 0; release(); kickoffPositions(secondKick); secondKick = other(secondKick); on?.halftime?.(); return 3;
@@ -2056,7 +2064,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       // 1320 (0x6be010–0x6be118): stadig lige → +0x8eb3 = 4 (straffe, fixture+0x38 & 1), ellers 0x6be120 for begge (FINAL_WHISTLE); så
       // +0x8ed4 = 1, 0x6f5810(1) for alle (ingen tal) og sub_6ce460(1). Med straffe runder sub_6b98c0 (0x6ba9af–0x6baa0b) uret ned til hele
       // 30 tik og sender PENALTY_SHOOT_OUT 0x2002 (s1 = ebp = 0) – konkurrencen spilles i de næste kald (shootout.ts)
-      if (pe === 1320 && m.clock > 1320 + m.stoppage) {
+      if (pe === 1320 && (m.paused || m.clock > 1320 + m.stoppage)) {                         // 0x6be08d: golden goal springer urtjekket over
         const pens = !!ctx.needsWinner?.(m.goals[0], m.goals[1]);
         m.periodEnd = 1;
         if (!pens) { postPeriod(0); postPeriod(1); comment(0x2001, null, 0); }
@@ -2918,9 +2926,9 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   const blockOf: [GP[], GP[]] = [gp.filter((q) => q.side === 0), gp.filter((q) => q.side === 1)];   // holdenes spillerblokke i indeksrækkefølge
   const deadBallTemper = (): boolean => {
     if (b8eb4 === 1) { settleFights(); b8eb4 = 2; return true; }
-    // run_match_steps 0x6b9b64–0x6b9bbc: afsparkets kommentar én gang pr. afspark (+0x1ca), golden goal +0x1a8 ikke med:
+    // run_match_steps 0x6b9b64–0x6b9bbc: afsparkets kommentar én gang pr. afspark (+0x1ca), ikke efter et golden goal (+0x1a8, 0x6b9b77):
     // START_MATCH (0x212f) ved uret ≤ 1, ellers KICK_OFF (0x1f74), side = +0x8eae; trinnet fortsætter (0x6ba743 → 0x6b9aea)
-    if (!kickCommented && m.state === 8) { comment(m.clock <= 1 ? 0x212f : 0x1f74, null, m.poss); kickCommented = true; }
+    if (!kickCommented && m.state === 8 && !m.paused) { comment(m.clock <= 1 ? 0x212f : 0x1f74, null, m.poss); kickCommented = true; }
     if (m.state !== 0 && b8eb4 === 0 && !m.paused) {
       for (let n = 0; n < 20; n++) {
         // 0x6b9c13–0x6b9c39: rand(20) er INDEKSET i sidens spillerblok (engine+0x4796 + (20·side + i)·0x1be), ikke pladsen; plads < 0 →
