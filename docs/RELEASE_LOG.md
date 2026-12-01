@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): PlayerClassic lejet-ind-menu + grønne striber (#28741a/#2c801c); offerLive: sælger = kontraktklub (0x4cf5a0) i 12 tjek (cmTransferTalks/transfers), makeBid p.loan.from, lejeklub-gren 0x8c9d30; tests/cmBuyLoanedIn; 2001 FP uændret
 - 2026-12-01 – Skudt live (v0.43.0): NegotiationClassic: roleOffer (status+dato) låser trupstatus (0x4dda2b), fodnoter 0x4ddcb4/0x4ddd90; jobrækkernes skjul (0x4cb990) estimeret; ejerens billede 22
 - 2026-12-01 – Skudt live (v0.43.0): loan-wage + loan-toggle samlet: moneyWage i lejebuddet, cx-loan-cb uden .box, askConfirm cl.bid.submitQ
 - 2026-12-01 – Skudt live (v0.43.0): parity.json: tr-sum → tr-u24, sel-dca → staff-jobs/sel-res (analyser 1/12)
