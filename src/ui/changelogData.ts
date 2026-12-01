@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "En solgt spiller kan nu afvise køberens kontrakt, som i originalen ('X rejects Y').", en: "A sold player can now reject the buyer's contract, as in the original ('X rejects Y')." },
       { da: "Intern: e2e-trinnet for afbrydelse rydder nyheder, der kræver svar, før Continue.", en: "Internal: the interrupt e2e step clears news requiring a reply before Continue." },
       { da: "Intern: pressehistorierne (endnu slået fra) – reserveklager har nu tekst, og dage med historier går ca. dobbelt så hurtigt.", en: "Internal: press stories (still off) – reserve complaints now have text, and days with stories run about twice as fast." },
       { da: "Intern: pressehistorierne (endnu slået fra) – spillerklager og historierne om reserver, unge og landsholdsspillere følger originalens kode.", en: "Internal: press stories (still off) – player complaints and stories about reserves, youngsters and internationals follow the original code." },
