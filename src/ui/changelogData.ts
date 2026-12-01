@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "⚠ Kræver et nyt spil: Computerklubbernes trupplan bruger kun managere, der findes i spillets database (fx F.C. Barcelona ved spilstart i mindre databasestørrelser) – pladser og ønskelister som i CM 01/02.", en: "⚠ Requires a new game: Computer clubs' squad planning only uses managers present in the game's database (e.g. F.C. Barcelona at game start in smaller database sizes) – squad slots and shortlists as in CM 01/02." },
       { da: "Intern: pressens ros af spillere ('X praised') har nu originalens tekster og svar (pressehistorier endnu slået fra).", en: "Internal: press praise for players ('X praised') now has the original texts and replies (press stories still off)." },
       { da: "Intern: e2e-trinnene for kamp og afbrydelse er robuste over for langsomme maskiner og nye beskeder.", en: "Internal: the e2e match and interrupt steps are robust to slow machines and new messages." },
       { da: "Intern: pressehistorierne (endnu slået fra) – 'X thanks boss' og positive historier løber færdigt.", en: "Internal: press stories (still off) – 'X thanks boss' and positive stories now run to completion." },
