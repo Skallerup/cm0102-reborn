@@ -11,7 +11,7 @@ import { valueTarget } from '../../game/training';
 import type { RejectReason } from '../../game/will';
 import { ageOn } from '../../game/dates';
 import { cmLoanPeriod, loanDate } from '../../game/cmLoan';
-import { compName, currencySymbol, fromCurExact, getCurrency, money, moneyFull, t } from '../../i18n';
+import { compName, currencySymbol, fromCurExact, getCurrency, money, moneyFull, moneyWage, t } from '../../i18n';
 import { posStr } from '../components';
 import { jobTerms } from '../../game/board';
 import { useGame } from '../core';
@@ -280,7 +280,7 @@ function LoanBidPanel({ p, onClose, onSent }: { p: Player; loan: boolean; onClos
     <div className="cx-tstatus cx-bid">
       <div className="cx-subtitle">{t('cl.bid.loanFor', { player: p.last })}</div>
       <div className="cx-ts-body">
-        <p className="cx-ts-intro">{t('cl.bid.loanWage', { player: name, wage: money(wage), club: seller })} {t('cl.neg.allow', { allow: money(allow) })}</p>
+        <p className="cx-ts-intro">{t('cl.bid.loanWage', { player: name, wage: moneyWage(wage), club: seller })} {t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
         <div className="cx-bid-row"><span className="cx-bid-label">{t('cl.bid.loanExpiry')}</span>
           <CxPm disabled={!minus} onClick={() => step(-1)} aria-label="-">−</CxPm>
           <span className="cx-bid-val">{dateLbl}</span>
@@ -289,7 +289,7 @@ function LoanBidPanel({ p, onClose, onSent }: { p: Player; loan: boolean; onClos
           <CxPm disabled={share <= 0} onClick={() => setShare(share - 10)} aria-label="-">−</CxPm>
           <span className="cx-bid-val">{share}%</span>
           <CxPm disabled={share >= 100} onClick={() => setShare(share + 10)} aria-label="+">+</CxPm></div>
-        <div className="cx-bid-row"><span /><span /><span className={`cx-bid-val cx-loan-amt ${amount > allow ? 'over' : ''}`}>({money(amount)})</span></div>
+        <div className="cx-bid-row"><span /><span /><span className={`cx-bid-val cx-loan-amt ${amount > allow ? 'over' : ''}`}>({moneyWage(amount)})</span></div>
         <div className="cx-bid-info">
           <button className="cx-loan-cb" role="checkbox" aria-checked={cup} onClick={() => setCup(!cup)}><span className="box" />{t('cl.bid.loanCup')}</button>
           <button className="cx-loan-cb" role="checkbox" aria-checked={against} onClick={() => setAgainst(!against)}><span className="box" />{t('cl.bid.loanAgainst', { club: seller })}</button>

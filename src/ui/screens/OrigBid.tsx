@@ -13,7 +13,7 @@ import { statusCode } from '../../game/cmPlayerData';
 import { isHumanClub } from '../../game/humans';
 import { exchangeList, knownEnquiry, myPendingBid } from '../../game/transfers';
 import { ageOn } from '../../game/dates';
-import { money, moneyFull, t } from '../../i18n';
+import { money, moneyFull, moneyWage, t } from '../../i18n';
 import { Modal, posStr } from '../components';
 
 /** − [beløb ▾] + – en række i budskærmen; grå = slået fra (et klik på etiketten slår til) */
@@ -171,9 +171,9 @@ export function OrigBidModal({ pid, loan, change, onClose, onSent }: { pid: numb
     return (
       <Modal title={title} onClose={onClose}>
         <div className="col">
-          <p>{t('cl.bid.loanWage', { player: name, wage: money(wage), club: seller })} {t('cl.neg.allow', { allow: money(allow) })}</p>
+          <p>{t('cl.bid.loanWage', { player: name, wage: moneyWage(wage), club: seller })} {t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
           <Row label={t('cl.bid.loanExpiry')} onMinus={() => step(-1)} onPlus={() => step(1)} minusOff={!minus} plusOff={!plus}>{dateLbl}</Row>
-          <Row label={t('cl.bid.loanShare')} onMinus={() => setShare(share - 10)} onPlus={() => setShare(share + 10)} minusOff={share <= 0} plusOff={share >= 100}>{share}% <span className={amount > allow ? 'bad' : 'muted'}>({money(amount)})</span></Row>
+          <Row label={t('cl.bid.loanShare')} onMinus={() => setShare(share - 10)} onPlus={() => setShare(share + 10)} minusOff={share <= 0} plusOff={share >= 100}>{share}% <span className={amount > allow ? 'bad' : 'muted'}>({moneyWage(amount)})</span></Row>
           <label className="row"><input type="checkbox" checked={cup} onChange={(e) => setCup(e.target.checked)} /> {t('cl.bid.loanCup')}</label>
           <label className="row"><input type="checkbox" checked={against} onChange={(e) => setAgainst(e.target.checked)} /> {t('cl.bid.loanAgainst', { club: seller })}</label>
           {err && <div className="insight bad">{err}</div>}
