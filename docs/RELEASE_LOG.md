@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): Medieport 5m: refreshClub ét opslag pr. klub, trupplan-ændringstjek uden objekter, 0x842c00-pladssammenligning i 32-bit ord; FP=keys bit for bit, 2001 FP 288cfe362a5a658b uændret; ½ sæson 1,24–1,52× (før 1,9–2,0×)
 - 2026-12-01 – Skudt live (v0.43.0): classic.css: ▾-pilen hvid med skygge efter værdien; ejerens billede 5
 - 2026-12-01 – Skudt live (v0.43.0): ClassicStart pickClub: !inSetup() → leaguesDone igen + waitTeam (fejl 80cb3172)
 - 2026-12-01 – Skudt live (v0.43.0): årsag: transfer.incomingBid ubesvaret (originalens grå Continue); newsRespond-import under belastning; __cmContinueLog i Shell; E2E_THROTTLE

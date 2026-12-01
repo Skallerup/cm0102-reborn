@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Hurtigere dagsbehandling med mediets historier slået til (ønskelistetilbuddene).", en: "Faster day processing with media stories enabled (shortlist offers)." },
       { da: "Tilbyd kontrakt: pilen til rullemenuen ved ugeløn og underskriftsbonus kan nu ses (den var mørk på mørk baggrund).", en: "Offer Contract: the drop-down arrow next to Weekly Wage and Signing On Fee is now visible (it was dark on a dark background)." },
       { da: "Rettet et nedbrud, når man klikkede på en klub i Select Team, mens den midlertidige verden blev bygget om.", en: "Fixed a crash when clicking a club in Select Team while the temporary world was being rebuilt." },
       { da: "Intern: e2e-trinnet for afbrydelse rydder bud-nyheder robust og logger Continue-beslutninger.", en: "Internal: the interrupt e2e step clears bid news robustly and logs Continue decisions." },
