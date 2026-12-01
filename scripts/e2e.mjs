@@ -2234,6 +2234,14 @@ async function run(look) {
     if (look === 'klassisk' && !sqnMissingSeen && !ENGINE_GRID) throw new Error('Squad Numbers blev ikke vist før kampen for en spiller uden nummer');
     await page.getByRole('button', { name: kick }).first().click({ timeout: 30000 });
     await page.waitForTimeout(800);
+    // moderne kampskærm: periodens navn, fanen Action Zones (tom tilstand eller zoner + "Ball in play"); kampen må ikke pause i fællesspil (h2h) – her enkeltspil
+    if (look === 'moderne') {
+      const per = await page.locator('[data-testid=cm-period]').first().innerText({ timeout: 5000 }).catch(() => '');
+      if (!per.trim() || /^(match|cl)\./.test(per.trim())) throw new Error(`moderne kamp: periodeetiketten mangler/er en rå nøgle (${per})`);
+      await page.locator('.tabs button', { hasText: new RegExp(`^${await t('cl.mt.zones')}$`) }).first().click({ timeout: 5000 }).catch(() => { throw new Error('moderne kamp: fanen Action Zones mangler'); });
+      if (!(await page.locator('[data-testid=cm-zones], [data-testid=cm-zones-empty]').count())) throw new Error('moderne kamp: Action Zones viser hverken zoner eller tom tilstand');
+      await page.locator('.tabs button', { hasText: new RegExp(`^${await t('match.stats')}$`) }).first().click().catch(() => {});
+    }
     const toEnd = page.getByRole('button', { name: await t('match.toEnd') });
     const doneSel = look === 'klassisk' ? page.locator('.cx-side .cx-continue.continue') : page.getByRole('button', { name: await t('match.continue') }).first();
     for (let i = 0; i < 240 && !(await doneSel.isVisible().catch(() => false)); i++) {   // (30/11) CI er langsom: kampen kan tage over 30 s

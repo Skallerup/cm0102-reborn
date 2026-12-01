@@ -768,6 +768,8 @@ function LiveMatch({ id }: { id: number }) {
     force((x) => x + 1);
   };
 
+  // moderne: pausebeskeden ("End of 90 Minutes" / "Half Time Extra Time") forsvinder, når kampen genoptages
+  useEffect(() => { if (!paused && !classic) setMsg((m) => (m === t('match.end90') || m === t('match.htEt') ? '' : m)); }, [paused]); // eslint-disable-line react-hooks/exhaustive-deps
   // pausen: stop og giv holdet en peptalk – bagefter tilbage til den visning, man kom fra
   const maybeHalftime = () => {
     // forlænget spilletid (sub_6bd930 giver 2 ved 990, 3 ved 1155 → 0x6b98c0 giver 4): kampen står stille som ved pausen –
@@ -1011,10 +1013,17 @@ function LiveMatch({ id }: { id: number }) {
           agg={aggText(f, st[0].goals, st[1].goals)} />
         {photo && <div className="cm-stage-venue">{g.clubs[f.home]?.stadium}</div>}
       </div>}
+      {!classic && !report && (() => {
+        // moderne: periodens navn som i CM 01/02 (Match Overview): halvlegene, forlænget spilletid og pauserne
+        const pe = sim.periodEnd;
+        const lbl = tab === 'talk' && halfTalk ? t('cl.mt.halfTime') : paused && pe && L.brk === pe && (pe === 1155 || pe === 1320) ? t(pe === 1155 ? 'match.end90' : 'match.htEt')
+          : pe === 1155 || pe === 1320 ? t(pe === 1320 ? 'match.et2' : 'match.et1') : L.lines.some((x) => x.k === 'extratime') ? (sim.minute > 105 ? t('match.et2') : t('match.et1')) : sim.half === 2 ? t('match.half2') : t('match.half1');
+        return <div className="muted cm-period" data-testid="cm-period" style={{ textAlign: 'center', marginBottom: 6 }}>{lbl}</div>;
+      })()}
       {!classic && <div className="muted kbd-hint" style={{ marginBottom: 8 }}>{report ? t('match.keysDone') : h2h ? '' : t('match.keys')}</div>}
       {!(classic && (tab === 'tactics' || tab === 'oppTactics')) && <Tabs tabs={classic
         ? [['overview', t('match.overview')], ['stats', t('cl.mt.stats')], ['zones', t('cl.mt.zones')], ['report', t('cl.mt.report')], ...(HIGHLIGHTS_2D ? [['2d', t('match.pitch2d')] as [string, string]] : []), ...(halfTalk || postTalk ? [['talk', t('tt.tab')] as [string, string]] : [])]
-        : [...(isRetro() ? [['overview', t('match.overview')] as [string, string]] : []), ...(HIGHLIGHTS_2D ? [['2d', t('match.pitch2d')] as [string, string]] : []), ['ratings', t('match.ratings')], ['commentary', t('match.commentary')], ['stats', t('match.stats')], ['scores', t('match.vidiprinter')], ['table', t('comp.table')], ['tactics', `${t('nav.tactics')} (${t('match.subsLeft', { n: myLive.subsLeft })})`], ...(halfTalk ? [['talk', t('tt.tab')] as [string, string]] : [])]} value={tab} onChange={(v) => { if (v === 'tactics' && !classic && !h2h && !report && !sim.finished) setPaused(true); setTab(v); }} />}
+        : [...(isRetro() ? [['overview', t('match.overview')] as [string, string]] : []), ...(HIGHLIGHTS_2D ? [['2d', t('match.pitch2d')] as [string, string]] : []), ['ratings', t('match.ratings')], ['commentary', t('match.commentary')], ['stats', t('match.stats')], ['zones', t('cl.mt.zones')], ['scores', t('match.vidiprinter')], ['table', t('comp.table')], ['tactics', `${t('nav.tactics')} (${t('match.subsLeft', { n: myLive.subsLeft })})`], ...(halfTalk ? [['talk', t('tt.tab')] as [string, string]] : [])]} value={tab} onChange={(v) => { if (v === 'tactics' && !classic && !h2h && !report && !sim.finished) setPaused(true); setTab(v); }} />}
       {tab === 'talk' && halfTalk && (
         <TeamTalk fixture={id} stage="half" pids={[...myLive.on.filter((s) => !s.off).map((s) => s.id), ...myLive.bench]} diff={myGoals} ratings={liveRatings}
           onGiven={(boosts) => { sim.applyTalk(me, boosts); setTab(L.prevTab ?? '2d'); }} />
@@ -1098,6 +1107,7 @@ function LiveMatch({ id }: { id: number }) {
         </div>
       )}
       {tab === 'stats' && !classic && <StatsPanel stats={[st[0], st[1]]} home={home} away={away} colors={statColors(f.home, f.away, me)} />}
+      {tab === 'zones' && !classic && <ModernZones z={L.zones ?? [1, 1, 1]} zp={L.zposs} st={[st[0], st[1]]} colors={colors} bip={sim.ballInPlay?.[3]} empty={sim.minute === 0 && !sim.finished} />}
       {tab === 'ratings' && !classic && <RatingsBoard sim={sim} colors={colors} />}
       {tab === 'scores' && !classic && (
         <Panel title={t('match.vidiprinter')}>
@@ -1737,6 +1747,29 @@ export function CxMatchStats({ st }: { st: [MatchStatsSide, MatchStatsSide] }) {
     [t('cl.ms.yellow'), st[0].yellows, st[1].yellows, 'y'], [t('cl.ms.red'), st[0].reds, st[1].reds, 'r'],
   ];
   return <div className="cx-ms">{rows.map(([l, a, b, c]) => <div key={l} className="cx-ms-row"><span className="cx-ms-v">{a}</span><span className={`cx-ms-l ${c ?? ''}`}>{l}</span><span className="cx-ms-v">{b}</span></div>)}</div>;
+}
+
+/** Moderne Action Zones: hvor bolden har været (tre tredjedele), besiddelse pr. zone og tid med bolden i spil */
+export function ModernZones({ z, zp, st, colors, bip, empty }: { z: [number, number, number]; zp?: [number, number][]; st: [MatchStatsSide, MatchStatsSide]; colors: [string, string, string, string]; bip?: number; empty?: boolean }) {
+  if (empty) return <Panel><div className="muted" data-testid="cm-zones-empty">{t('cl.mt.noZones')}</div></Panel>;
+  const bipSec = bip === undefined ? -1 : Math.trunc((bip * 60) / 11);
+  const tot = Math.max(1, z[0] + z[1] + z[2]);
+  const bar = (home: number) => <div className="statbar"><i style={{ width: `${home}%`, background: colors[0] }} /><i style={{ width: `${100 - home}%`, background: colors[2] }} /></div>;
+  return (
+    <Panel title={t('cl.mt.zones')}>
+      <div className="muted" data-testid="cm-zones" style={{ marginBottom: 8 }}>{t('cl.mt.zOverall')}{bipSec >= 0 && <> · <span data-testid="cm-bip">{t('cl.mt.bip', { m: Math.trunc(bipSec / 60), s: bipSec % 60 })}</span></>}</div>
+      {z.map((v, i) => {
+        const [a, b] = zp?.[i] ?? [0, 0];
+        return (
+          <div key={i} className="statline">
+            <span className="h">{a + b ? Math.round((a / (a + b)) * 100) : 50}%</span><span className="lbl">{Math.round((v / tot) * 100)}%</span><span className="a">{a + b ? 100 - Math.round((a / (a + b)) * 100) : 50}%</span>
+            {bar(a + b ? Math.round((a / (a + b)) * 100) : 50)}
+          </div>
+        );
+      })}
+      <div className="statline"><span className="h">{st[0].possession}%</span><span className="lbl">{t('cl.ms.poss')}</span><span className="a">{100 - st[0].possession}%</span>{bar(st[0].possession)}</div>
+    </Panel>
+  );
 }
 
 /** Action Zones: hvor bolden har været (eget forsvar, midtbane, angreb) og boldbesiddelsen */
