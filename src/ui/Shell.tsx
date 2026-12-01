@@ -487,6 +487,20 @@ export function Shell() {
           });
           return;
         }
+        // moderne tema: samme advarsler som originalen (anfører, dødbolde, udskiftere) – kun hvis der er noget at advare om; under 11 udtaget stopper kampen
+        {
+          const w = preMatchWarnings(g, pf);
+          if (w && w.tooFew !== null) { void askNotice(t(w.tooFew === 0 ? 'cl.mt.w.out0' : w.tooFew === 1 ? 'cl.mt.w.out1' : 'cl.mt.w.outN', { n: numWord(w.tooFew), max: numWord(11 + w.named) }), { head: t('cl.mt.teamSel') }).then(() => nav({ name: 'tactics' })); return; }
+          const lines = w ? preMatchLines(w) : [];
+          if (lines.length) {
+            void askConfirm([...lines, t('cl.mt.proceed')].join('\n\n'), { head: t('cl.mt.confirm') }).then((ok) => {
+              if (!ok) return;
+              if (w?.captain && gs().tactic) act({ t: 'tactic', tactic: { ...gs().tactic!, captain: w.captain } });
+              nav({ name: 'match', id: go });
+            });
+            return;
+          }
+        }
         nav({ name: 'match', id: go }); return;
       }
     }

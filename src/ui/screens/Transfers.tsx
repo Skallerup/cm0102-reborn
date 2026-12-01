@@ -4,7 +4,7 @@ import { Select } from '../select';
 import { Info } from '../help';
 import { ATTRS, naturalRole } from '../../game/attributes';
 import { ageOn } from '../../game/dates';
-import { attrRange, knowledgeOf, scoutRecommendation, scoutStars } from '../../game/scouting';
+import { attrMasked, attrRange, knowledgeOf, scoutRecommendation, scoutStars } from '../../game/scouting';
 import { traits, type Trait } from '../../game/personality';
 import { regionOf, type Region } from '../../game/leagues';
 import { playerInterest, transferRealism } from '../../game/transfers';
@@ -20,7 +20,8 @@ import { useGame, useNav, useRouteState } from '../core';
 import { Head } from './common';
 import { isRetro } from '../theme';
 import { ClassicSearch, ClassicTransfers } from './TransfersClassic';
-import { countMins, gkOnlyMiss, parseMins, playerAttrMid } from './searchAttrs';
+import { FL_ATTRS, countMins, gkOnlyMiss, parseMins, playerAttrMid } from './searchAttrs';
+import { ATTR_GROUPS, attrLabel, groupAttrs, groupLabel } from './TrainingCm';
 import { showRealism } from '../classicOptions';
 import type { RejectReason } from '../../game/will';
 import { NegotiationModal } from './Negotiation';
@@ -63,7 +64,8 @@ function RealismTag({ p }: { p: Player }) {
   return <span className={`tag ${cls}`} title={r.reasons.map((k) => t(k)).join('\n')}>{t(`real.level${r.level}`)}</span>;
 }
 
-function PlayerList({ players, initialSort = 'val' }: { players: Player[]; initialSort?: string }) {
+/** Attributes ▾ (CM 01/02, som i Training): hvilken gruppe egenskaber søgetabellen viser – 'general' = den almindelige tabel */
+function PlayerList({ players, initialSort = 'val', attrView = 'general', filterMins = '' }: { players: Player[]; initialSort?: string; attrView?: string; filterMins?: string }) {
   const g = useGame()!;
   const { nav } = useNav();
   const cols: Col<Player>[] = [
@@ -79,6 +81,18 @@ function PlayerList({ players, initialSort = 'val' }: { players: Player[]; initi
     { key: 'exp', label: t('col.expires'), render: (p) => (p.contract ? p.contract.expires.slice(0, 4) : '-'), sort: (p) => p.contract?.expires ?? '' },
     { key: 'k', label: t('tr.known'), render: (p) => `${Math.round(knowledgeOf(p))}%`, sort: (p) => knowledgeOf(p), className: 'num' },
   ];
+  if (attrView !== 'general') {
+    const keys = attrView === 'filtered' ? Object.keys(parseMins(filterMins)).map(Number).sort((a, b) => a - b).map((i) => FL_ATTRS[i].key) : groupAttrs(attrView);
+    const attrCols: Col<Player>[] = keys.map((k) => {
+      if (k === 'setPieces') { const i = FL_ATTRS.findIndex((a) => a.key === k); return { key: 'aset', label: attrLabel(k).slice(0, 3), title: attrLabel(k), className: 'num', sort: (p: Player) => playerAttrMid(p, i), render: (p: Player) => Math.round(playerAttrMid(p, i)) }; }
+      const i = ATTRS.indexOf(k as never);
+      return { key: `a${k}`, label: attrLabel(k).slice(0, 3), title: attrLabel(k), className: 'num', sort: (p: Player) => { const [lo, hi] = attrRange(p, i); return lo + hi; },
+        render: (p: Player) => { if (attrMasked(p, i)) return '-'; const [lo, hi] = attrRange(p, i); return lo === hi ? lo : `${lo}-${hi}`; } };
+    });
+    const keep = cols.filter((c) => ['real', 'name', 'pos', 'age', 'club', 'val'].includes(c.key));
+    const at = keep.findIndex((c) => c.key === 'val');
+    cols.splice(0, cols.length, ...keep.slice(0, at), ...attrCols, ...keep.slice(at));
+  }
   return <Table rows={players} cols={cols} rowKey={(p) => p.id} onRow={(p) => nav({ name: 'player', id: p.id })} initialSort={initialSort} limit={250} />;
 }
 
@@ -118,6 +132,7 @@ export function Search({ classic, shortlist }: { classic?: boolean; shortlist?: 
   // filtrene huskes på tværs af besøg (gemt i browseren), indtil man trykker Nulstil
   // Short List (CM 01/02): samme filtre, men kun på de spillere, der står på listen – egne filtre, der ikke huskes mellem besøg
   const [f, setFRoute] = useRouteState<Filters>(shortlist ? 'slfilters' : 'filters', () => ({ ...DEFAULTS, ...(shortlist ? {} : loadFilters()) }));
+  const [attrView, setAttrView] = useRouteState('tattr', 'general');
   const [more, setMoreRoute] = useRouteState('more', () => loadFilters().__more === true);
   const setF = (v: Filters) => { setFRoute(v); if (!shortlist) saveFilters({ ...v, __more: more }); };
   const setMore = (v: boolean) => { setMoreRoute(v); saveFilters({ ...f, __more: v }); };
@@ -321,7 +336,16 @@ export function Search({ classic, shortlist }: { classic?: boolean; shortlist?: 
           <button className="small" onClick={() => set('realism', 0)}>{t('tr.showAll')}</button>
         </div>
       ) : (
-      <PlayerList players={results} initialSort={f.realism ? 'real' : 'val'} />
+      <>
+        <label className="row" style={{ margin: '8px 0' }}>{t('cl.fl.attributes')}
+          <select data-field="attr-view" value={attrView} onChange={(e) => setAttrView(e.target.value)}>
+            <option value="general">{t('cl.tr.v.general')}</option>
+            {ATTR_GROUPS.map((k) => <option key={k} value={k}>{groupLabel(k)}</option>)}
+            <option value="filtered">{t('cl.tr.a.filtered')}</option>
+          </select>
+        </label>
+        <PlayerList players={results} initialSort={f.realism ? 'real' : 'val'} attrView={attrView} filterMins={f.attrMins ?? ''} />
+      </>
       )}
     </div>
   );

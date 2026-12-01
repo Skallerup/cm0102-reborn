@@ -2205,7 +2205,7 @@ async function run(look) {
         await page.evaluate(() => { const g = window.__cm.gs(); for (const p of Object.values(g.players)) if (p.club === g.userClub) p.injury = null; });
         injured = 0; selSeen = true; await page.waitForTimeout(400); continue;
       }
-      const yes = page.locator('.cx-confirm button.primary');
+      const yes = page.locator('.cx-confirm button.primary, .confirm-box button.primary').first();   // moderne: samme advarsler som originalen (Shell.tsx)
       if (await yes.isVisible().catch(() => false)) {
         // Team Selection uden testens skade (en rigtig skade): OK → truppen, hel holdet
         if (await page.locator('.cx-confirm .cx-subtitle', { hasText: selHead }).isVisible().catch(() => false)) {

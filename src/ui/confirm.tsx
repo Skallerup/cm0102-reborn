@@ -68,7 +68,7 @@ export function ConfirmHost() {
   return (
     <div className="modal-bg confirm-bg" onClick={() => answer(false)}>
       <div className="modal confirm-box" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <p>{req.text}</p>
+        <p style={{ whiteSpace: 'pre-line' }}>{req.text}</p>
         {req.input !== undefined && <input autoFocus value={val} maxLength={40} onChange={(e) => setVal(e.target.value)} style={{ width: '100%', marginBottom: 10 }} />}
         <div className="row confirm-btns">
           {!req.notice && <button onClick={() => answer(false)}>{req.cancel ?? t('common.cancel')}</button>}

@@ -7,6 +7,7 @@ import type { Player, TransferOffer } from '../../game/types';
 import { BID_AMOUNTS_GBP, MAX_SWAP, addSwap, bidAct, clauseAtMin, feeAtMax, feeEquals, newTerms, reasonForStatus, rejectReasonValid, removeSwap, sameTerms, termsOf,
   type BidAct, type BidTerms, type RejectKey } from '../../game/cmTransferBid';
 import { cmBidBudget, cmBoardLine, cmBoardWageAllow } from '../../game/cmBudget';
+import { isRetro } from '../theme';
 import { cmLoanPeriod, loanDate } from '../../game/cmLoan';
 import { cmGbp } from '../../game/cmMoney';
 import { statusCode } from '../../game/cmPlayerData';
@@ -136,7 +137,9 @@ export function OrigBidModal({ pid, loan, change, onClose, onSent }: { pid: numb
   const [share, setShare] = useState(0);
   const [cup, setCup] = useState(true);
   const [against, setAgainst] = useState(true);
-  const seller = g.clubs[p.club]?.short || g.clubs[p.club]?.name || '';
+  // en indlejet spiller (Approach To Buy, 0x872794): sælgeren er moderklubben, som ejer kontrakten
+  const home = p.club === g.userClub && p.loan?.from ? p.loan.from : p.club;
+  const seller = g.clubs[home]?.short || g.clubs[home]?.name || '';
   const name = `${p.first} ${p.last}`.trim();
   const wage = p.contract?.wage ?? 0;
   const allow = useMemo(() => (loan ? cmBoardWageAllow(g, p, g.userClub) ?? 0 : 0), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -151,7 +154,7 @@ export function OrigBidModal({ pid, loan, change, onClose, onSent }: { pid: numb
   const title = loan ? t('cl.bid.loanFor', { player: p.last }) : t('cl.bid.title', { club: me?.short ?? '', player: p.last });
   if (exch) return (
     <Modal title={title} onClose={onClose}>
-      <Exchange giver={g.userClub} receiver={p.club} p={p} taken={terms.swap} onBack={() => setExch(false)} onPick={(id) => { setTerms(addSwap(terms, id, swapValue(id))); setExch(false); }} />
+      <Exchange giver={g.userClub} receiver={home} p={p} taken={terms.swap} onBack={() => setExch(false)} onPick={(id) => { setTerms(addSwap(terms, id, swapValue(id))); setExch(false); }} />
     </Modal>
   );
   if (ask) return (
@@ -174,8 +177,13 @@ export function OrigBidModal({ pid, loan, change, onClose, onSent }: { pid: numb
           <p>{t('cl.bid.loanWage', { player: name, wage: moneyWage(wage), club: seller })} {t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
           <Row label={t('cl.bid.loanExpiry')} onMinus={() => step(-1)} onPlus={() => step(1)} minusOff={!minus} plusOff={!plus}>{dateLbl}</Row>
           <Row label={t('cl.bid.loanShare')} onMinus={() => setShare(share - 10)} onPlus={() => setShare(share + 10)} minusOff={share <= 0} plusOff={share >= 100}>{share}% <span className={amount > allow ? 'bad' : 'muted'}>({moneyWage(amount)})</span></Row>
-          <button type="button" className="cx-loan-cb" role="checkbox" aria-checked={cup} onClick={() => setCup(!cup)}>{t('cl.bid.loanCup')}</button>
-          <button type="button" className="cx-loan-cb" role="checkbox" aria-checked={against} onClick={() => setAgainst(!against)}>{t('cl.bid.loanAgainst', { club: seller })}</button>
+          {isRetro() ? <>
+            <button type="button" className="cx-loan-cb" role="checkbox" aria-checked={cup} onClick={() => setCup(!cup)}>{t('cl.bid.loanCup')}</button>
+            <button type="button" className="cx-loan-cb" role="checkbox" aria-checked={against} onClick={() => setAgainst(!against)}>{t('cl.bid.loanAgainst', { club: seller })}</button>
+          </> : <>
+            <label className="row"><input type="checkbox" checked={cup} onChange={(e) => setCup(e.target.checked)} /> {t('cl.bid.loanCup')}</label>
+            <label className="row"><input type="checkbox" checked={against} onChange={(e) => setAgainst(e.target.checked)} /> {t('cl.bid.loanAgainst', { club: seller })}</label>
+          </>}
           {err && <div className="insight bad">{err}</div>}
           <div className="row" style={{ justifyContent: 'flex-end' }}><button onClick={onClose}>{t('common.back')}</button><button className="primary" onClick={() => setAsk(true)}>{t('cl.bid.offer')}</button></div>
         </div>
@@ -189,7 +197,7 @@ export function OrigBidModal({ pid, loan, change, onClose, onSent }: { pid: numb
           {t('cl.bid.valued', { club: seller, player: name, value: moneyFull(p.value) })}<br />
           {t(bb ? cmBoardLine(bb) : 'cl.bid.board', { fee: money(budget) })}
         </p>
-        <BidRows terms={terms} set={setTerms} value={p.value} budget={budget} k={cmGbp(g, g.userClub)} kv={cmGbp(g, p.club)} onExchange={() => setExch(true)} />
+        <BidRows terms={terms} set={setTerms} value={p.value} budget={budget} k={cmGbp(g, g.userClub)} kv={cmGbp(g, home)} onExchange={() => setExch(true)} />
         {err && <div className="insight bad">{err}</div>}
         <div className="row" style={{ justifyContent: 'flex-end' }}><button onClick={onClose}>{t('common.back')}</button><button className="primary" onClick={() => setAsk(true)}>{t('cl.bid.offer')}</button></div>
       </div>

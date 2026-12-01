@@ -15,6 +15,7 @@ import { ageOn, year } from '../../game/dates';
 import { authentic } from '../../game/rules';
 import { cmNoInterest, cmOfferScreen, cmRoleDefault, cmRoleExpected, cmTalksDemand } from '../../game/cmTransferTalks';
 import { cmWhyText } from './common';
+import { cxDayMonth } from '../classic';
 import { Modal } from '../components';
 
 type Tab = 'basic' | 'bonuses' | 'clauses';
@@ -50,14 +51,16 @@ export function Row({ label, value, show, options, onSet, reset, on = true, onTo
 
 /** Set Role At Club: trupstatus (og for egen spiller jobbet) */
 function RoleStep({ pid, own, expected, status0, job0, onClose, onSet }: {
-  pid: number; own: boolean; expected: SquadStatus | undefined; status0?: SquadStatus; job0: 'player' | 'assistant' | 'coach'; onClose: () => void; onSet: (s: SquadStatus | undefined, job: 'player' | 'assistant' | 'coach') => void;
+  pid: number; own: boolean; expected: SquadStatus | undefined; status0?: SquadStatus; job0: 'player' | 'assistant' | 'coach'; onClose: () => void; onSet: (s: SquadStatus | undefined, job: 'player' | 'assistant' | 'coach', locked: boolean) => void;
 }) {
   const g = gs();
   const p = g.players[pid];
   const [status, setStatus] = useState<SquadStatus | undefined>(status0);
   const [job, setJob] = useState(job0);
   const age = ageOn(p.dob, g.date);
-  const careerOk = age >= 33;
+  const careerOk = age > 30;   // 0x4ddd9e: assistent-/træner-jobbet og fodnoten + vises kun for en spiller over 30 (som i klassisk)
+  // 0x4dda2b: er rollen allerede tilbudt (Set → forhandling → Back), er alle trupstatusser grå undtagen den tilbudte (gul, "* ")
+  const locked = !!p.roleOffer;
   const name = `${p.first} ${p.last}`.trim();
   return (
     <Modal title={`${name}${p.club ? ` (${g.clubs[p.club]?.short})` : ''} – ${t('cl.role.title')}`} onClose={onClose}>
@@ -66,19 +69,20 @@ function RoleStep({ pid, own, expected, status0, job0, onClose, onSet }: {
         <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
           {SQUAD_STATUSES.filter((x) => x !== 'surplus').map((x) => {
             const ok = statusAllowed(p, x, g.date);
+            if (locked) return <button key={x} className={`small ${p.roleOffer!.status === x ? 'primary' : ''}`} disabled>{p.roleOffer!.status === x ? '* ' : ''}{t(`cl.ts.s.${x}`)}</button>;
             return <button key={x} className={`small ${status === x ? 'primary' : ''}`} disabled={!ok} onClick={() => setStatus(x)}>{x === expected ? '* ' : ok ? '' : '+ '}{t(`cl.ts.s.${x}`)}</button>;
           })}
         </div>
         {own && <>
           <div className="muted">{t('cl.role.job')}</div>
           <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
-            {(['player', 'assistant', 'coach'] as const).map((j) => <button key={j} className={`small ${job === j ? 'primary' : ''}`} disabled={j !== 'player' && !careerOk} onClick={() => setJob(j)}>{j !== 'player' && !careerOk ? '+ ' : ''}{t(`cl.role.${j}`)}</button>)}
+            {(['player', 'assistant', 'coach'] as const).filter((j) => j === 'player' || careerOk).map((j) => <button key={j} className={`small ${job === j ? 'primary' : ''}`} onClick={() => setJob(j)}>{t(`cl.role.${j}`)}</button>)}
           </div>
         </>}
-        <div className="muted" style={{ fontSize: 12 }}>* {t('cl.role.expected')}{own && !careerOk ? ` · + ${t('cl.role.notEnding')}` : ''}</div>
+        <div className="muted" style={{ fontSize: 12 }}>* {locked ? t('cl.role.offered', { date: cxDayMonth(p.roleOffer!.on) }) : t('cl.role.expected')}{own && careerOk ? ` · + ${t('cl.role.notEnding')}` : ''}</div>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button onClick={onClose}>{t('common.back')}</button>
-          <button className="primary" onClick={() => onSet(status, job)}>{t('cl.ts.set')}</button>
+          <button className="primary" onClick={() => { if (!locked) p.roleOffer = { status, on: g.date }; onSet(status, job, locked); }}>{t('cl.ts.set')}</button>
         </div>
       </div>
     </Modal>
@@ -139,10 +143,12 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
     const own = !offer;
     const exp = cmRoleExpected(g, p, own ? p.club : offer!.buyer);
     return <RoleStep pid={pid} own={own} expected={exp} status0={own ? p.squadStatus : offer!.cmRole ?? exp ?? cmRoleDefault(g, p, offer!.buyer)} job0={p.jobRole ?? 'player'} onClose={onClose}
-      onSet={(status, job) => {
-        if (offer) { const r = status ?? exp; if (r) act({ t: 'cmOfferRole', pid, role: r }); }
+      onSet={(status, job, locked) => {
+        // rollen er allerede tilbudt: trupstatussen sættes ikke igen, kun jobbet kan skiftes (som klassisk)
+        if (offer) { const r = status ?? exp; if (r && !locked) act({ t: 'cmOfferRole', pid, role: r }); }
         else {
-          act({ t: 'squadStatus', pid, status: status ?? null, loanListed: !!p.loanListed }); p.jobRole = job;
+          if (!locked) act({ t: 'squadStatus', pid, status: status ?? null, loanListed: !!p.loanListed });
+          p.jobRole = job;
           if (renewCm) { const d = humanRenewDemand(p, club); setRw(d); setWage(d.wage); setYears(d.years); setCl(cmOfferStart(g, club.id, d)); }
         }
         setRoleStep(false);

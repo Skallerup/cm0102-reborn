@@ -18,6 +18,8 @@ import { MAX_BID_ROUNDS, askingPrice, canPreContract, counterPackages, intereste
 import type { Contract, TransferOffer } from '../../game/types';
 import { dateFmt, money, t, natName } from '../../i18n';
 import { ageOn, daysBetween } from '../../game/dates';
+import { npStaffOf } from '../../game/cmRetire';
+import { repWord } from './NationClassic';
 import { AttrVal, Bar, ClubLink, FormList, Rating, Modal, MoneyInput, Nat, Panel, RecTag, Stars, age, posStr, AiSpinner } from '../components';
 import { useGame, useNav } from '../core';
 import { act as dispatch } from '../../game/actions';
@@ -53,6 +55,7 @@ export function PlayerScreen({ id }: { id: number }) {
   return isRetro() ? <ClassicPlayer id={id} /> : <ModernPlayer id={id} />;
 }
 
+const NP_ATTRS = ['coaching', 'judgingAbility', 'judgingPotential', 'physio', 'motivating', 'discipline', 'tactics'] as const;
 function ModernPlayer({ id }: { id: number }) {
   const g = useGame()!;
   const { nav } = useNav();
@@ -64,8 +67,11 @@ function ModernPlayer({ id }: { id: number }) {
   const [listOpen, setListOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [cmTrial, setCmTrial] = useState(false);
+  const [pmode, setPmode] = useState<'np' | 'pl'>('pl');   // standard Playing (som i originalen)
   if (!p) return <div><Head title={t('player.gone')} /></div>;
   const mine = p.club === g.userClub && !!g.userClub;
+  // indlejet (CM 01/02 Action-menuen 0x872794): moderklubben ejer kontrakten – ingen Offer New Contract/Release, men Approach To Buy til moderklubben
+  const loanedIn = mine && cmMarketOn(g) && !g.draft && !!p.loan && p.loan.from !== g.userClub && !!g.clubs[p.loan.from];
   const k = knowledgeOf(p);
   const stars = scoutStars(p);
   const club = g.clubs[p.club];
@@ -83,9 +89,37 @@ function ModernPlayer({ id }: { id: number }) {
     else setMsg(t('player.bidSent'));
   };
 
+  // CM 01/02 (0x8751ca/0x875282): en person med både spiller- og ikke-spillerpost kan vises som Non-Playing (stabens egenskaber) eller Playing
+  const np = npStaffOf(g, p);
+  const modeSwitch = np ? (
+    <span className="row" role="group" aria-label={`${t('cl.pl.modeNp')} / ${t('cl.pl.modePl')}`} style={{ gap: 4 }}>
+      {(['np', 'pl'] as const).map((m) => <button key={m} className={pmode === m ? 'primary' : ''} aria-pressed={pmode === m} data-pmode={m} onClick={() => setPmode(m)}>{t(m === 'np' ? 'cl.pl.modeNp' : 'cl.pl.modePl')}</button>)}
+    </span>
+  ) : null;
+  if (np && pmode === 'np') return (
+    <div>
+      <Head title={<>{p.first} {p.last} {statusTags(p, g.userClub)}</>}>{modeSwitch}</Head>
+      <div className="cols2">
+        <Panel title={t(`role.staff.${np.role}`)}>
+          <div className="kv">
+            <span>{t('col.club')}</span><span>{np.club ? <ClubLink id={np.club} /> : t('common.free')}</span>
+            <span>{t('col.age')}</span><span>{ageOn(np.dob, g.date)}</span>
+            <span>{t('cl.st.rep')}</span><span>{repWord(np.rep)}</span>
+          </div>
+        </Panel>
+        <Panel title={t('staff.attrs')} className="flush">
+          <table className="grid"><tbody>
+            {NP_ATTRS.map((a) => <tr key={a}><td>{t(`staff.${a}`)}</td><td className="num"><span className={`attr ${np.attrs[a] >= 16 ? 'a-top' : np.attrs[a] >= 13 ? 'a-good' : np.attrs[a] >= 9 ? 'a-mid' : 'a-low'}`}>{np.attrs[a]}</span></td></tr>)}
+          </tbody></table>
+        </Panel>
+      </div>
+    </div>
+  );
+
   return (
     <div>
       <Head title={<>{p.first} {p.last} {statusTags(p, g.userClub)}</>}>
+        {modeSwitch}
         <button className={compareIds.includes(p.id) ? 'primary' : ''} onClick={() => toggleCompare(p.id)}>{t('player.compare')} ({compareIds.length})</button>
         {compareIds.length >= 2 && <button onClick={() => nav({ name: 'compare' })}>{t('player.showCompare')}</button>}
       </Head>
@@ -148,9 +182,10 @@ function ModernPlayer({ id }: { id: number }) {
                   {cmMarketOn(g) ? <button onClick={() => setStatusOpen(true)}>{t('cl.ts.title')}</button> : p.listed
                     ? <><button onClick={() => setListOpen(true)}>{t('list.changePrice')}</button><button onClick={() => dispatch({ t: 'listed', pid: p.id, price: null })}>{t('player.unlist')}</button></>
                     : <button onClick={() => setListOpen(true)}>{t('player.list')}</button>}
-                  <button onClick={() => setNeg({ renew: p.id })}>{t('player.renew')}</button>
-                  <button onClick={() => setLoanOut(true)} disabled={!!p.loan || !windowOpen()}>{t('player.loanOut')}</button>
-                  <button className="danger" onClick={async () => { if (await askConfirm(t('player.releaseConfirm', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.short ?? '', pay: money(releaseCost(p)) }), { danger: true })) { if (dispatch<string>({ t: 'release', pid: p.id }) === 'blocked') setMsg(t('transfer.releaseBlocked.body', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.name ?? '' })); else nav({ name: 'squad' }); } }}>{t('player.release')}</button>
+                  {loanedIn && <button className="primary" disabled={!approachOpen()} title={approachOpen() ? undefined : t('transfer.windowOpens', { date: dateFmt(nextWindow()) })} onClick={() => setBid(true)}>{t('cl.pl.approachBuy')}</button>}
+                  {!loanedIn && <button onClick={() => setNeg({ renew: p.id })}>{t('player.renew')}</button>}
+                  {!loanedIn && <button onClick={() => setLoanOut(true)} disabled={!!p.loan || !windowOpen()}>{t('player.loanOut')}</button>}
+                  {!loanedIn && <button className="danger" onClick={async () => { if (await askConfirm(t('player.releaseConfirm', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.short ?? '', pay: money(releaseCost(p)) }), { danger: true })) { if (dispatch<string>({ t: 'release', pid: p.id }) === 'blocked') setMsg(t('transfer.releaseBlocked.body', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.name ?? '' })); else nav({ name: 'squad' }); } }}>{t('player.release')}</button>}
                 </div>
               </>
             )}
