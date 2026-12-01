@@ -2066,6 +2066,23 @@ export function slotsWithBids(S: SlMem, cid: number): number {
   return club ? shared(() => slCall(S.c, 0x844540, S.slm, club, -1)) & 0xff : 0;
 }
 
+/** 0x83a730's første kald 0x844660(klub, post) – før trupplanen 0x83cb40: pladser med et mål uden for spillerlisten (+0xf > [0xae2364] − 1) får
+ *  −1; et mål, der hverken spiller i klubben (kontrakten 0x4cf5a0, ikke type 5) eller har den som +0x39, og som intet budmærke har (+0x17 = −1),
+ *  slippes af ønskelisten 0x843e10(mål, klub, 3, rolle ≠ 0xb) – så lejepladsernes (og de andre pladsers) bud-løse mål søges forfra hver gang
+ *  porten åbner (uden den blev PL/D1-mål stående på ikke-ligaklubbernes lejepladser hele foråret – k7-loan-life.ts, 2/12) */
+function recheck_844660(S: SlMem, cid: number): void {
+  const club = S.clubAdr(cid);
+  if (!club) return;
+  const ent = (S.m.u32(S.slm + 0xdc) + 9 * cid) >>> 0;
+  if (!S.m.u32(ent)) return;
+  // porten (dailyGate) har talt +8 op i spillets post – hukommelsens post følger med, før readSlots læser den tilbage
+  const e = entryOf(S.g, cid);
+  S.m.w8(ent + 4, e.state); S.m.w8(ent + 8, e.counter);
+  slRand(S, (f) => S.M.setRand(f), S.g.seed ?? 0, cid, dayNum(S.g.date), 0x844660);
+  shared(() => slCall(S.c, 0x844660, S.slm, club, ent), S);
+  readSlots(S, cid);
+}
+
 /** efter trupplanen for klubben (0x83a730 / 0x83a1b0 / 0x84abe0): de slupne mål af ønskelisten (0x843e10(mål, klub, 3, 0)) og 0x83b6e0 */
 export function afterPlan(S: SlMem, cid: number, dropped: number[]): void {
   const club = S.clubAdr(cid);
@@ -2945,7 +2962,7 @@ export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { drop
     const e = entryOf(g, c.id);
     const go = gate(e, gateRand(c.id), bids);
     storeEntry(g, c.id, e);
-    if (go) { const r = planClub(c.id); tt = tick('d.gate', tt); if (r) afterPlan(S, c.id, r.dropped); tt = tick('d.plan', tt); }
+    if (go) { recheck_844660(S, c.id); const r = planClub(c.id); tt = tick('d.gate', tt); if (r) afterPlan(S, c.id, r.dropped); tt = tick('d.plan', tt); }
     // 0x5cccd0 kalder 0x84a020 for alle klubber; den springer menneskets klub over med 0x600a50(klub, 0, 1, 0, 0) – på ferie ikke (kun "Do not buy
     // any players", ferievalg 4 = 1 – 0x84a0e2, i den oversatte funktion)
     if (!humanClub0(g, c.id)) makeBids(S, c.id, off);
