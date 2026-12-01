@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Admin: 1:1-paritetsfanen opdateret til 89,2 %.", en: "Admin: 1:1 parity tab updated to 89.2%." },
       { da: "Kampskærm: forlænget spilletid viser 'First/Second Half Extra Time', og Action Zones og Team Stats har originalens tekster, når der ikke er data.", en: "Match screen: extra time shows 'First/Second Half Extra Time', and Action Zones and Team Stats show the original's messages when no data is available." },
       { da: "Computerklubbernes bud på trænere og spejdere vurderes nu ud fra hele det kontrakttilbud, klubben gav, som i originalen.", en: "AI clubs' bids for coaches and scouts are now judged on the full contract offer the club made, as in the original." },
       { da: "Kontrakttilbud til egne spillere starter nu som spillerens krav, også den frikøbsklausul han beder om. Før sagde spillere nej hver gang, fordi klausulen manglede, selv når lønnen var præcis det, de bad om.", en: "Contract offers to your own players now start as the player's demand, including the release clause he asks for. Before, players rejected every offer because the clause was missing, even when the wage matched what they asked for." },
