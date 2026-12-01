@@ -12,7 +12,7 @@
 //
 // Mediets objekt (0x757da0): +0 loggens poster (0x17 bytes: +0 staff-id, +4 klub-id, +9 undertype (word), +0xb nyhedstype (dword), +0xf dato),
 // +8 antallet (sorteret – bsearch). buildMediaMem lægger et tomt medie på spillets data (loggen skal leve i carry.ts, når kæden kobles på).
-import type { GameState } from './types';
+import type { GameState, Player } from './types';
 import type { CmCtx } from './cmMem';
 import { buildWantMem, type WantMem } from './cmContractGame';
 import { humanClub_600a50 } from './cmWageGame';
@@ -97,6 +97,7 @@ import { f_76e070 } from './cmGen/f_76e070';
 import { f_7751e0 } from './cmGen/f_7751e0';
 import { punditList, writePunditMem } from './cmPundits';
 import { nationalManager } from './cmVirtual';
+import { ST, cmGeneratedNow } from './cmPlayerData';
 
 /** de oversatte funktioner i mediekæden (adresse → oversættelse) */
 export const MEDIA_GEN: Record<number, Impl> = {
@@ -355,6 +356,42 @@ function writeIntlMem(g: GameState, W: WantMem, m: CmMem, nClubs: number): void 
   }
 }
 
+const STAT_OBJ = 0x7a000000, STAT_TAB = 0x7a100000, STAT_REC = 0x7b000000;
+/** PlayerStats [0xb74350] (0x7c1e30 → 0x7c3920/0x7c2150) fra Player.cmStats: +0x10/+0x18 karaktersnittets sum/antal (doubles, 680/100 ved spilstart 0x7c0073 –
+ *  cmPlayerData.ts leagueAverage; +0x20/+0x28 de hurtige kampes), +0x30 → indekstabellen (39 bytes pr. spillerpost-id [post+0]: +4·(kat−1) = postens indeks, −1 ingen), +4 → de
+ *  32-bytes poster (cmPlayerData.ts ST: +0..+0xd bytes, +0xe karaktersum, +0x10..+0x1a words, +0x1c minutter). Uden dem gav 0x7c1e30 0 kampe for alle,
+ *  og 0x5ce2d0's grene med statistiktest (0x33 @0x5d052e…) afviste altid. */
+function writeStatsMem(g: GameState, W: WantMem, m: CmMem): void {
+  const a = g.cmRatingAvg ?? [680, 100], q = g.cmRatingAvgQ ?? [680, 100];
+  m.w32(0xb74350, STAT_OBJ); m.w32(STAT_OBJ + 4, STAT_REC); m.w32(STAT_OBJ + 0x30, STAT_TAB);
+  m.wf64(STAT_OBJ + 0x10, a[0]); m.wf64(STAT_OBJ + 0x18, a[1]); m.wf64(STAT_OBJ + 0x20, q[0]); m.wf64(STAT_OBJ + 0x28, q[1]);
+  // spillerposternes nummer +0 og antallet [0xae236c] (buildWantMem skriver dem ikke – alle poster var nr. 0): databasens spillere 0..N−1, de
+  // genererede (0x7c1ec7: nr. ≥ [0xae236c] → 0 – cmPlayerData.ts cmGeneratedNow) efter dem
+  const posts: [Player, number][] = [];
+  for (const [p, st] of W.W.players) { const post = m.u32(st + 0x61); if (post) posts.push([p, post]); }
+  const own = posts.filter(([p]) => !cmGeneratedNow(p)), gen = posts.filter(([p]) => cmGeneratedNow(p));
+  [...own, ...gen].forEach(([, post], i) => m.w32(post, i));
+  m.w32(0xae236c, own.length);
+  let n = 0;
+  for (const [p, post] of posts) {
+    const t = (STAT_TAB + 39 * m.s32(post)) >>> 0;
+    for (let k = 1; k <= 6; k++) m.w32(t + 4 * (k - 1), -1);
+    // +0x24..+0x26 formen (fem nibbles, 0x7c1950/0x7c1a60)
+    const f = p.cmForm ?? 0;
+    m.w8(t + 0x24, f & 0xff); m.w8(t + 0x25, (f >>> 8) & 0xff); m.w8(t + 0x26, (f >>> 16) & 0xff);
+    for (const ks in p.cmStats ?? {}) {
+      const k = +ks, e = p.cmStats![k];
+      if (!e || k < 1 || k > 6) continue;
+      const r = (STAT_REC + 32 * n) >>> 0;
+      for (let i = 0; i < 14; i++) m.w8(r + i, e[i] ?? 0);
+      m.w16(r + 0xe, e[ST.rating] ?? 0);
+      for (let i = 0; i < 6; i++) m.w16(r + 0x10 + 2 * i, e[ST.w10 + i] ?? 0);
+      m.w32(r + 0x1c, e[ST.minutes] ?? 0);
+      m.w32(t + 4 * (k - 1), n++);
+    }
+  }
+}
+
 /** hukommelsen til historiekaldet på spillets data: originalens poster fra buildWantMem (personer, klubber, kontrakter, lande, divisioner) og
  *  et tomt medie ([0xb6b7c8] → objektet, loggen tom). rand = den givne funktion (kaldet trækker rand(n) i originalens rækkefølge). */
 export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number, order = clubTable(g)): MediaMem {
@@ -390,6 +427,7 @@ export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: n
   }
   writeNatClubs(g, W, m, order.length);
   writeIntlMem(g, W, m, order.length);
+  writeStatsMem(g, W, m);
   writePunditMem(m, punditList(g, order, m.s32(0x9cf2e4)), PUNDIT_OBJ);
   m.w32(0xb6b7c8, MEDIA_OBJ);
   m.w32(MEDIA_OBJ, MEDIA_LOG); m.w32(MEDIA_OBJ + 8, 0);
