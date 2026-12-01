@@ -124,7 +124,7 @@ fi
 T_TEST=$SECONDS
 SRC=$(echo "$CHANGED" | grep -E '^src/.*\.tsx?$' || true)
 TESTS=$(echo "$CHANGED" | grep -E '^tests/.*\.test\.tsx?$' || true)
-testfail(){ tail -40 /tmp/ship-vitest.$$; [ -n "$E2E_PID" ] && { kill $E2E_PID 2>/dev/null; pkill -f "vite --port 5760" 2>/dev/null; }; fail "$1"; }
+testfail(){ tail -40 /tmp/ship-vitest.$$; [ -n "$E2E_PID" ] && { pkill -TERM -P $E2E_PID 2>/dev/null; kill $E2E_PID 2>/dev/null; }; fail "$1"; }
 if [ "$TIER" = full ]; then
   node scripts/test.mjs run --testTimeout=120000 --dir tests tests/changelog.test.ts tests/textParity.test.ts tests/estimateBudget.test.ts $TESTS >/tmp/ship-vitest.$$ 2>&1 || testfail "faste tests/ændrede testfiler"
   if [ -n "$SRC" ]; then node scripts/test.mjs related --testTimeout=120000 --dir tests $SRC >>/tmp/ship-vitest.$$ 2>&1 || testfail "berørte tests"; fi

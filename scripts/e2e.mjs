@@ -6,9 +6,17 @@
 // (eller E2E_MODERN=1) – testen slår det til via localStorage cm0102.modern (kun i DEV).
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { chromium } from 'playwright';
 
-const PORT = Number(process.env.PORT) || 5187; // PORT=<n>: en anden port, når en anden e2e kører (strictPort ville ellers teste den andens server)
+// PORT=<n>: ønsket port. (2/12) Er den optaget (en anden e2e/udgivelse bruger samme port – ship.sh bruger altid 5760), vælger testen en ledig i stedet
+// for at dele den andens Vite: med strictPort døde vores egen server straks, og testen kørte mod den andens – lukkede den, mens vi stadig ventede,
+// hang "nyt spil" til tidsgrænsen (≈8 fejlede udgivelser 1/12; arbejderen: "worker: 3/15 [plan] … no message, build ?").
+const wanted = Number(process.env.PORT) || 5187;
+const portFree = (p) => new Promise((res) => { const s = createServer(); s.once('error', () => res(false)); s.once('listening', () => s.close(() => res(true))); s.listen(p); });
+let PORT = wanted;
+while (!(await portFree(PORT))) PORT += 1;
+if (PORT !== wanted) console.log(`port ${wanted} er optaget – bruger ${PORT}`);
 const URL = `http://localhost:${PORT}/cm0102-reborn/`;
 const OUT = 'e2e-shots';
 const only = process.argv[2];
@@ -19,9 +27,10 @@ const ENGINE_GRID = process.env.E2E_ENGINE === 'original';
 const T = (ms) => (process.env.CI ? ms * Number(process.env.E2E_TIMEOUT_FACTOR ?? 3) : ms);
 mkdirSync(OUT, { recursive: true });
 
-const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', env: { ...process.env, BROWSER: 'none' } });
+const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: process.env.E2E_TRACE ? 'inherit' : 'ignore', env: { ...process.env, BROWSER: 'none' } });
 const stop = () => { try { server.kill(); } catch { /* ignorer */ } };
 process.on('exit', stop);
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { stop(); process.exit(1); });
 for (let i = 0; i < 60; i++) {
   try { if ((await fetch(URL)).ok) break; } catch { /* venter */ }
   await new Promise((r) => setTimeout(r, 500));
@@ -135,6 +144,8 @@ async function run(look) {
   // klubbens trup (Take Control) → Please Confirm → Initialising game data
   if (look === 'klassisk') await step('nyt spil (klassisk startforløb)', async () => {
     await page.goto(URL);
+    if (process.env.E2E_TRACE) { const T00 = Date.now(); const ts = () => `+${((Date.now() - T00) / 1000).toFixed(1)}s`; page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) console.log(`    [console ${ts()}] ${m.type()}: ${m.text().slice(0, 300)}`); }); page.on('response', (r) => { if (r.status() >= 400) console.log(`    [http ${ts()}] ${r.status()} ${r.url().slice(0, 200)}`); }); page.on('requestfailed', (r) => console.log(`    [reqfail ${ts()}] ${r.url().slice(0, 200)} ${r.failure()?.errorText}`)); }
+    if (process.env.E2E_TRACE) { const T0 = Date.now(); for (const m of ['waitForSelector', 'waitForFunction']) { const o = page[m].bind(page); page[m] = async (...a) => { const t = Date.now(); const r = await o(...a); console.log(`    [trace +${((Date.now() - T0) / 1000).toFixed(1)}s, ${((Date.now() - t) / 1000).toFixed(1)}s] ${m} ${typeof a[0] === 'string' ? a[0] : ''}`); return r; }; } }
     await page.waitForSelector('.cxs [data-field=new]');
     for (const f of ['database', 'editor', 'new', 'quick', 'restore', 'delete', 'network', 'settings', 'opts', 'extras']) if (!(await page.locator(`[data-field="${f}"]`).count())) throw new Error(`startmenuen mangler feltet ${f}`);
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-start-01-menu.png` });
