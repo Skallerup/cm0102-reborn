@@ -227,10 +227,16 @@ export function storyCall_pre(c: CmCtx, frame: number[], resume: boolean, sl842c
     // 0x7c3a40(staff, klub): spillerens kampe for klubben (+4 i historikrækkerne 0x7c3e40 med klub-id'et; staff-id ≥ antal → 0) – historikken
     // ligger i originalens PlayerStats-fil (0x58f120), som hukommelsen ikke har: svaret kommer fra spillets karrierelinjer (kalderen)
     registerImpl(0x7c3a40, (_c, _e, a) => apps7c3a40(a[0] >>> 0, a[1] >>> 0) & 0xffff);
+    // 0x48f340(this = turneringsobjektet, ud): turneringens første kamps dato – writeIntlMem lægger VM's i objektets +0x10 (uden: Date-standarden 0x54a110)
+    registerImpl(0x48f340, (cc, e, a) => {
+      const o = e >>> 0, out = a[0] >>> 0, mm = cc.m;
+      if (o === INTLCOMP_OBJ) { mm.w32(out, mm.u32(o + 0x10)); mm.w32(out + 4, mm.u32(o + 0x14)); } else { mm.w16(out, 0x28); mm.w16(out + 2, 0x7b4); mm.w32(out + 4, 1); }
+      return out;
+    });
     try { return { ret: (resume ? f_5cff5e : f_5cfa8b)(c, 0, frame) >>> 0 }; } catch (e) {
       if (e instanceof MediaStop) return { stop: e.adr };
       throw e;
-    } finally { if (prev) registerImpl(0x842c00, prev, gen); else unregisterImpl(0x842c00); unregisterImpl(0x7c3a40); }
+    } finally { if (prev) registerImpl(0x842c00, prev, gen); else unregisterImpl(0x842c00); unregisterImpl(0x7c3a40); unregisterImpl(0x48f340); }
   }, undefined, PRE_IMPLS);
 }
 
@@ -312,6 +318,43 @@ function writeNatClubs(g: GameState, W: WantMem, m: CmMem, nClubs: number): void
   }
 }
 
+const NATROW_OBJ = 0x7f140000, NATROW = 0x7f141000, INTLCOMP_OBJ = 0x7f150000, COMPREC = 0x7f160000;
+/** (0x33, 0x5d02b5–0x5d05e8) landsholdsdelen af hukommelsen, som 0x5ce2d0's 0x33-gren læser:
+ *  - staff +0x24 = landsholdets klub, +0x28 = 11 for truppernes spillere (oraklet: 1.166 spillere k-2001-10-13, A-hold 1920+n og U21 2133+n; truppen
+ *    bliver stående til næste udtagelse – cmIntlSquad.ts sq[n][slot]: 0 A, 1 'B' → A-holdets klub, 2 U21; den seneste udtagelse vinder);
+ *    U21-holdene i klubtabellen efter A-holdene (+0 indeks, +0x53 landet; ingen landstræner i oraklet → +0xcf = 0, 0x744240 stopper @0x7442b4);
+ *  - nationsrækkerne [[0xb74318]+4] (110 bytes pr. nations-id): +4 = landets turnering (indeks i [0xae23d0], −1 ingen) – oraklet: 404 for VM's 32 lande
+ *    fra lodtrækningen 27/12-2001 (k-2002-01-12), kvalifikationssektionerne (390/391/394) afvises alligevel af 0x76d940, så de skrives ikke;
+ *  - slutrundernes id'er [0x9cf79c]… (exe'ens data, 0x76d940) og VM-posten [0xae23d0]+107·404 (+0 id);
+ *  - [0xadadfc][404] → et VM-objekt, hvis første kamps dato 0x48f340 (vt+0x3c(−1) → turneringens første kamp i året +0x40) svarer med
+ *    (storyCall_pre's 0x48f340 – datoen fra spillets VM-kalender t.cm.first, objektets +0x10). */
+function writeIntlMem(g: GameState, W: WantMem, m: CmMem, nClubs: number): void {
+  const base = m.u32(0xae23b4), nN = g.nations.length, A = (n: number, u21: boolean) => (base + 0x245 * natClubIdx(nClubs, n + (u21 ? nN : 0))) >>> 0;
+  for (let n = 0; n < nN; n++) { const a = A(n, true); m.w32(a, natClubIdx(nClubs, n + nN)); m.w32(a + 0x53, W.W.natOf(n)); }
+  const sq = g.intl?.cmSq?.sq ?? {};
+  const all: { n: number; slot: number; from: string; ids: number[] }[] = [];
+  for (const k in sq) (sq[+k] ?? []).forEach((q, slot) => { if (q) all.push({ n: +k, slot, from: q.from, ids: q.ids }); });
+  all.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  for (const q of all) for (const id of q.ids) {
+    const p = g.players[id], st = p ? W.W.staffOf(p) : 0;
+    if (st) { m.w32(st + 0x24, A(q.n, q.slot === 2)); m.w8(st + 0x28, 11); }
+  }
+  [[0x9cf79c, 404], [0x9cf7a0, 405], [0x9cf7a4, 406], [0x9cf7a8, 407], [0x9cf7ac, 408], [0x9cf790, 399], [0x9cf8a0, 402], [0x9cf78c, 398], [0x9cf964, 403]]
+    .forEach(([a, v]) => m.w32(a, v));
+  if (!m.u32(0xb74318)) { m.w32(0xb74318, NATROW_OBJ); m.w32(NATROW_OBJ + 4, NATROW); }
+  const rows = m.u32(m.u32(0xb74318) + 4);
+  for (let n = 0; n < nN; n++) m.w32(rows + 110 * m.s32(W.W.natOf(n)) + 4, -1);
+  const wc = g.intl?.tournament;
+  if (wc?.cm && wc.name === 'wc') {
+    if (!m.u32(0xae23d0)) m.w32(0xae23d0, COMPREC);
+    m.w32(m.u32(0xae23d0) + 107 * 404, 404);
+    const [d, y] = isoDayOf(wc.cm.first);
+    m.w16(INTLCOMP_OBJ + 0x10, d); m.w16(INTLCOMP_OBJ + 0x12, y); m.w32(INTLCOMP_OBJ + 0x14, y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 1 : 0);
+    m.w32(m.u32(0xadadfc) + 4 * 404, INTLCOMP_OBJ);
+    for (const k of Object.keys(wc.table)) m.w32(rows + 110 * m.s32(W.W.natOf(+k)) + 4, 404);
+  }
+}
+
 /** hukommelsen til historiekaldet på spillets data: originalens poster fra buildWantMem (personer, klubber, kontrakter, lande, divisioner) og
  *  et tomt medie ([0xb6b7c8] → objektet, loggen tom). rand = den givne funktion (kaldet trækker rand(n) i originalens rækkefølge). */
 export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number, order = clubTable(g)): MediaMem {
@@ -346,6 +389,7 @@ export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: n
     if (ca && cr) m.w32(ca, cr[4]);
   }
   writeNatClubs(g, W, m, order.length);
+  writeIntlMem(g, W, m, order.length);
   writePunditMem(m, punditList(g, order, m.s32(0x9cf2e4)), PUNDIT_OBJ);
   m.w32(0xb6b7c8, MEDIA_OBJ);
   m.w32(MEDIA_OBJ, MEDIA_LOG); m.w32(MEDIA_OBJ + 8, 0);
