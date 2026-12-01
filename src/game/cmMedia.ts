@@ -93,7 +93,7 @@ const ftol = Math.trunc;
 function mgrRecordUp(g: GameState, club: number, cr: number): void {
   const m = recordMgrHooks.manager?.(g, club);
   if (!m) return;
-  const F = cmForeign(g, m.nation, g.clubs[club]?.nation ?? -1);
+  const F = cmForeign(g, m.nation, g.clubs[club]?.nation ?? -1, m.nation2);
   const up = (i: number, k: number) => {
     const v = s16(m.rep[i] + ftol(k * cr * 0.16393442622950818)), fl = s16(k * cr);
     m.rep[i] = fl > v ? fl : v > 10000 ? 10000 : v;
@@ -104,7 +104,7 @@ function mgrRecordUp(g: GameState, club: number, cr: number): void {
 function mgrRecordDown(g: GameState, club: number, cr: number): void {
   const m = recordMgrHooks.manager?.(g, club);
   if (!m) return;
-  const F = cmForeign(g, m.nation, g.clubs[club]?.nation ?? -1);
+  const F = cmForeign(g, m.nation, g.clubs[club]?.nation ?? -1, m.nation2);
   const dn = (i: number, k: number) => { m.rep[i] = clampRep(s16(m.rep[i] + s16(cr * k))); };
   dn(1, -16); dn(0, F ? -8 : -16); dn(2, -8);
 }

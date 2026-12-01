@@ -117,13 +117,13 @@ const clublessJob = (s: Staff) => {
  *  get/set), og boardEnv bygger ≈33.000 personer pr. dag i forkørslen (~2,6 GB affald ved spilstarten; Safari på iPhone). Samme felter og værdier. */
 class StaffPerson implements Person {
   readonly human = false; readonly np = true;
-  id: number; nation: number; age: number; det: number; pres: number; prof: number; temper: number; amb: number; b22: number; ca: number; pa: number;
+  id: number; nation: number; nation2: number | undefined; age: number; det: number; pres: number; prof: number; temper: number; amb: number; b22: number; ca: number; pa: number;
   rep: [number, number, number];
   private readonly g: GameState; private readonly s: Staff; private readonly hid: number[]; private readonly npRow: number[];
   constructor(g: GameState, s: Staff, today: CmDate) {
     const hid = s.cmHid ?? [];
     this.g = g; this.s = s; this.hid = hid; this.npRow = s.cmNp!;
-    this.id = s.id; this.nation = s.nation ?? -1;
+    this.id = s.id; this.nation = s.nation ?? -1; this.nation2 = s.cmNation2;
     this.age = s.dob ? ageOn(s.dob, cmToIso(today)) : 45;
     this.det = hid[2] ?? 10; this.pres = hid[4] ?? 10; this.prof = hid[5] ?? 10; this.temper = hid[7] ?? 10; this.amb = hid[1] ?? 10; this.b22 = hid[8] ?? 0;
     this.ca = s.ca ?? 0; this.pa = s.cmPa ?? 0;
@@ -544,7 +544,7 @@ export function boardEnv(g: GameState, todayIso = g.date, startIso?: string, laz
       const cl = g.nations[natOfClub(c) ?? g.clubs[c]?.nation ?? -1]?.lang?.[0], pl = g.nations[p.nation]?.lang?.[0];
       return cl !== undefined && cl === pl ? 10 : 0;
     },
-    foreign: (p, n) => cmForeign(g, p.nation, n),
+    foreign: (p, n) => cmForeign(g, p.nation, n, p.nation2),
     interest: (p, c) => (interestHook.fn ? interestHook.fn(g, p, c) : staffInterest((ie ??= interestEnv(g, env)), p, c, 5)),
     retiring: () => false,
     inSeason: (c) => natOfClub(c) === null && clubSeason(g.clubs[c]?.nation, dayNum(todayIso))[0],
@@ -1393,7 +1393,7 @@ export function cmBoardNationalAfterMatch(g: GameState, home: number, away: numb
         const p = g.players[l.id];
         const r = p?.cmRepMem ?? p?.cmRep ?? [50, 50, 50];
         // 1.4b: modstanderens nation = spillerens → +9, ikke udlænding → +9, ellers +0xd
-        const v = p && (p.nation === oppN || !cmForeign(g, p.nation, oppN)) ? r[0] : r[2];
+        const v = p && (p.nation === oppN || !cmForeign(g, p.nation, oppN, p.cmNation2)) ? r[0] : r[2];
         return { rating: Math.max(1, Math.min(10, Math.round(l.rating))), minutes: Math.max(0, Math.min(127, l.minutes)), redAt: l.red ? l.minutes : -1, rep: Math.round(v * 50) };
       }),
     };
@@ -1530,7 +1530,7 @@ postHooks.managerRep = (g, club, v) => {
 recordMgrHooks.manager = (g, club) => {
   if (!cmBoardOn(g)) return null;
   const m = managerPerson(g, club, isoToCm(g.date), { done: false });
-  return m && m.np ? { rep: m.rep, nation: m.nation } : null;
+  return m && m.np ? { rep: m.rep, nation: m.nation, nation2: m.nation2 } : null;
 };
 
 export const _test = { entryOf, leagueInfo, scopeToMe };

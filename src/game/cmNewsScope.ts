@@ -29,21 +29,28 @@
 import type { Club, GameState, Player } from './types';
 import { clubRepMem, statAvg } from './cmPlayerData';
 import { cmGbp, payClub } from './cmMoney';
+import { keyNation } from './cmKeyNation';
 
 const s16 = (v: number) => (v << 16) >> 16;
 const ftol = Math.trunc;
-// nøgle-id'erne England/Skotland/Wales/N-Irland/Irland [0x9cf2dc] = databasens "Republic of Ireland" (før stavet "Republic Of Ireland" – ramte aldrig)
-const UK = new Set(['England', 'Scotland', 'Wales', 'Northern Ireland', 'Republic of Ireland']);
-const AN = new Set(['Australia', 'New Zealand']);
+// nøgle-id'erne [0x9cf2e4]/[0x9cf45c]/[0x9cf510]/[0x9cf3e4]/[0x9cf2dc] (England/Skotland/Wales/N-Irland/Irland – databasens "Republic of
+// Ireland"; før stavet med stort O, ramte aldrig), [0x9cf224]/[0x9cf3f4] Australien/New Zealand, [0x9cf360] Italien / [0x9cf4f0] Ukraine
+const UK = new Set([0x9cf2e4, 0x9cf45c, 0x9cf510, 0x9cf3e4, 0x9cf2dc].map(keyNation));
+const AN = new Set([0x9cf224, 0x9cf3f4].map(keyNation));
+const ITALY = keyNation(0x9cf360), UKRAINE = keyNation(0x9cf4f0);
 
-/** 0x53d980(person, nation, 1): er landet "udenlandsk" for en person med nationaliteten `own`? */
-export function cmForeign(g: GameState, own: number, n: number): boolean {
+/** 0x53d980(person, nation, 1): er landet "udenlandsk" for en person med nationaliteten `own` (+0x1a) og den anden nationalitet `own2` (+0x1e)?
+ *  0x53d9a3/0x53d9b2: hans egen eller anden nation → nej; 0x53d9cf–0x53da60: britisk/irsk land og hans egen ELLER anden nation britisk/irsk →
+ *  nej; 0x53da6a–0x53da8f Australien/New Zealand og 0x53da95–0x53daac Italien/Ukraine kun med den egen nation. (Portugal-leddet 0x53daae –
+ *  EU-borger/kontrakt før 1998 – er kun i den oversatte cmValue.knowsNation_53d980.) */
+export function cmForeign(g: GameState, own: number, n: number, own2?: number): boolean {
   if (n < 0) return true;
-  if (own === n) return false;
+  const has2 = own2 !== undefined && own2 >= 0;
+  if (own === n || (has2 && own2 === n)) return false;
   const a = g.nations[n]?.name ?? '', b = g.nations[own]?.name ?? '';
-  if (UK.has(a) && UK.has(b)) return false;
+  if (UK.has(a) && (UK.has(b) || (has2 && UK.has(g.nations[own2!]?.name ?? '')))) return false;
   if (AN.has(a) && AN.has(b)) return false;
-  if (a === 'Italy' && b === 'Ukraine') return false;
+  if (a === ITALY && b === UKRAINE) return false;
   return true;
 }
 

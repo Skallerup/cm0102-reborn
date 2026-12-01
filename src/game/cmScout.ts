@@ -98,7 +98,7 @@ export function coversNation(g: GameState, s: Staff, nation: number): boolean {
   if (a && a.kind === 'club') return g.clubs[a.target as number]?.nation === nation;
   if (eu(g, club.nation) && eu(g, nation)) return true;
   if (region(g, club.nation) === region(g, nation)) return true;
-  if (!cmForeign(g, s.nation, nation)) return true;
+  if (!cmForeign(g, s.nation, nation, s.cmNation2)) return true;
   return canClubScoutNation(g, nation, s.club);
 }
 

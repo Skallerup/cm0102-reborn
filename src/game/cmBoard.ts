@@ -132,6 +132,8 @@ export interface Person {
   /** ikke-spillerpost findes */
   np: boolean;
   nation: number;            // −1 = ingen
+  /** +0x1e anden nationalitet (−1/udeladt = ingen) – 0x53d980 */
+  nation2?: number;
   club: number;              // 0 = ingen
   job: number;               // +0x3d: 5 manager, 6 assistent, 8 træner, 9 spejder, 10 fysio, 0 ingen
   joined: CmDate;            // +0x3e

@@ -6,6 +6,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { KEY_NATION_GLOBALS } from '../src/game/cmKeyIds';
 import { keyNation } from '../src/game/cmKeyNation';
+import { cmForeign } from '../src/game/cmNewsScope';
+import type { GameState } from '../src/game/types';
 
 const nations = (f: string): string[] => (JSON.parse(readFileSync(join('public/data', f), 'utf8')).nations as { name: string }[]).map((n) => n.name);
 const ORIG = new Set(nations('world-original.json'));
@@ -43,5 +45,16 @@ describe('landenavne i src/game', () => {
       });
     }
     expect(bad).toEqual([]);
+  });
+
+  it('0x53d980 med den anden nationalitet +0x1e (Altafini: Brasilien/Italien)', () => {
+    const names = ['Brazil', 'Italy', 'England', 'Republic of Ireland', 'Australia', 'New Zealand', 'Ukraine'];
+    const g = { nations: names.map((name) => ({ name })) } as unknown as GameState;
+    expect(cmForeign(g, 0, 1)).toBe(true);
+    expect(cmForeign(g, 0, 1, 1)).toBe(false);              // 0x53d9b2: +0x1e = landet
+    expect(cmForeign(g, 0, 3, 2)).toBe(false);              // 0x53da38: anden nationalitet britisk/irsk
+    expect(cmForeign(g, 2, 3)).toBe(false);                 // England/Irland
+    expect(cmForeign(g, 0, 5, 4)).toBe(true);               // Australien/NZ kun med den egen nation (0x53da6a)
+    expect(cmForeign(g, 6, 1)).toBe(false);                 // Italien for en ukrainer
   });
 });
