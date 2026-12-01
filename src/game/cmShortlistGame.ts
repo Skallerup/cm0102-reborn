@@ -2340,10 +2340,10 @@ export const SL_OFFERED = { calls: 0, days: 0, ms: 0, changed: 0 };
 /** 0x842c00-tilbud fra dagens 0x5ce2d0-løkke (mediets historier 0x5cfaf6/0x744eee, cmStoriesGame.ts), der venter på dagens næste
  *  cmSlOffer842c00 – kontraktmanagerens (0x4c7ac0 kommer lige efter 0x5ce2d0; sim.ts cmSlOfferFlush bagefter, hvis den ikke kørte). Ét
  *  buildSlMem pr. dag i stedet for ét pr. tilbud (hastighed, trin 5k); de ventende køres først (originalens rækkefølge: 0x5ce2d0 før 0x4c7ac0) */
-const SL_PENDING = new WeakMap<GameState, [number, number][]>();
+const SL_PENDING = new WeakMap<GameState, [number, number][][]>();
 export function cmSlOfferQueue(g: GameState, reqs: [number, number][]): void {
   const q = SL_PENDING.get(g) ?? [];
-  q.push(...reqs);
+  q.push([...reqs]);
   SL_PENDING.set(g, q);
 }
 export function cmSlOfferFlush(g: GameState): void { if (SL_PENDING.get(g)?.length) cmSlOffer842c00(g, []); }
@@ -2351,8 +2351,9 @@ export function cmSlOfferFlush(g: GameState): void { if (SL_PENDING.get(g)?.leng
 export function cmSlOffer842c00(g: GameState, reqs0: [number, number][]): void {
   const pend = SL_PENDING.get(g);
   if (pend) SL_PENDING.delete(g);
-  const reqs = pend?.length ? [...pend, ...reqs0].filter(([pid]) => g.players[pid]?.club) : reqs0;
-  if (!cmShortlistOn(g) || !g.cmPlan || !reqs.length || ENV.CM_SL_842C00 === '0') return;
+  // hver gruppe (et tidligere kald) med sin egen talrække fra start, som da hvert kald byggede sin egen hukommelse (samme svar, trin 5k)
+  const groups = [...(pend ?? []).map((q) => q.filter(([pid]) => g.players[pid]?.club)), reqs0].filter((q) => q.length);
+  if (!cmShortlistOn(g) || !g.cmPlan || !groups.length || ENV.CM_SL_842C00 === '0') return;
   const t0 = now();
   const S = buildSlMem(g);
   try {
@@ -2360,13 +2361,15 @@ export function cmSlOffer842c00(g: GameState, reqs0: [number, number][]): void {
     writeClubOrder(S);
     const clubs = Object.keys(g.cmPlan).map(Number);
     for (const cid of clubs) refreshClub(S, cid);
-    S.M.setRand(cmRand(g.seed ?? 0, dayNum(g.date), 0x842c00));
     shared(() => {
+      for (const reqs of groups) {
+      S.M.setRand(cmRand(g.seed ?? 0, dayNum(g.date), 0x842c00));
       for (const [pid, flag] of reqs) {
         const id = S.memOf.get(pid);
         if (id === undefined) continue;
         SL_OFFERED.calls++;
         slCall(S.c, 0x842c00, S.slm, (m.u32(G.STAFF) + 0x6e * id) >>> 0, flag);
+      }
       }
     }, S);
     // (hastighed, 30/11) uden tællingen SL_OFFERED.changed (JSON af alle klubbers planer to gange om dagen – ingen læste den)
