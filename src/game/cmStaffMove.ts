@@ -149,13 +149,34 @@ function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
 /** EU-borger 0x53d740(staff, 0): landets +0x7f = 2 eller Schweiz ([0x9cf4ac]) – (anden nationalitet +0x1e findes ikke i spillet) */
 const euStaff = (g: GameState, s: Staff) => { const n = g.nations[s.nation]?.name ?? ''; return NAT7F.get(n) === 2 || n === 'Switzerland'; };
 
+/** parrene (staff, klub) på ønskelisten [esp+0x10] (Shortlist_Manager): 0x83f3a0 lægger målet på listen, når det er valgt (0x840ad0: +0xf = målet,
+ *  0x8423f0(målet, klub) – parret og rækkens tæller ROWS +0xb), og 0x843e10 tager det af igen, når pladsens mål slippes (buddet afgjort, halen,
+ *  genudfyldningen). Listen er derfor computerklubbernes stabspladsers mål (+0xf, ikke indehaveren) og deres ventende bud. `lists`: rækkens tæller
+ *  (antal klubber), `mine`: klubbens egne par (0x83fd67: bsearch 0x946464 med 0x757ea0 → afvis). Før (1/12) talte kun buddene, så en klub kunne
+ *  vælge samme person som mål for flere ledige pladser (oraklet: 0 dobbeltbud; vores 222 bud gav 489 vurderinger). */
+interface StaffPairs { lists: Map<number, number>; mine: Set<number> }
+function staffPairs(g: GameState, cid: number): StaffPairs {
+  const seen = new Set<string>(), lists = new Map<number, number>(), mine = new Set<number>();
+  const add = (s: number, c: number) => {
+    const k = `${s}:${c}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    if (!isHumanClub(c)) lists.set(s, (lists.get(s) ?? 0) + 1);
+    if (c === cid) mine.add(s);
+  };
+  for (const m of g.cmStaffMoves ?? []) add(m.s, m.c);
+  for (const [c, st] of Object.entries(g.cmPlan ?? {})) {
+    for (const r of st.s) if (isStaffSlot(r[0]) && r[3] > -1 && r[3] !== r[4]) add(r[3], +c);
+  }
+  return { lists, mine };
+}
+
 /** 0x83f3a0's stabsgren (0x83fa7c–0x840058, som cmShortlistGame.ts staffSlot) og vurderingen 0x840112–0x84094e for én stabsplads: målet eller null */
-function findStaffTarget(g: GameState, env: BoardEnv, club: Club, job: number, budget: number, T: number, youth: boolean, rand: (n: number) => number): Staff | null {
+function findStaffTarget(g: GameState, env: BoardEnv, club: Club, job: number, budget: number, T: number, youth: boolean, rand: (n: number) => number,
+  pairs: StaffPairs): Staff | null {
   const cid = club.id, crep = s16(clubRepMem(g, cid)), mgr = env.manager(cid);
   const vac = new Set(((g.cmBoard as { vac?: { cand?: number }[] } | undefined)?.vac ?? []).map((v) => v.cand));
-  // parrene (staff, klub) på ønskelisterne: rækkens tæller +0xb (computerklubberne) og klubbens egne (0x83fc56's rj 13/15)
-  const lists = new Map<number, number>(), mine = new Set<number>();
-  for (const m of g.cmStaffMoves ?? []) { if (!isHumanClub(m.c)) lists.set(m.s, (lists.get(m.s) ?? 0) + 1); if (m.c === cid) mine.add(m.s); }
+  const { lists, mine } = pairs;
   const uk = (g.cmNation76?.[club.nation] ?? 0) === 0xe;
   const kk = scoutKnow(g, club);
   let best: Staff | null = null, bestV = T;                                        // 0x83f8b3: [esp+0x58] (bedste hidtil) = pladsens grænse T
@@ -285,14 +306,17 @@ function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number
   const env = boardEnv(g, g.date, undefined, true);
   const rand = cmRand(g.seed ?? 0, cid, dayNum(g.date), 0x83fa7c);
   let changed = false;
+  const pairs = staffPairs(g, cid);
   e.slots.forEach((sl, i) => {
     if (!isStaffSlot(sl.role) || sl.f !== -1 || sl.s13 !== -1 || sl.s17 !== -1) return;
     if (opts.only !== undefined && opts.only !== i) return;
     const budget = opts.share ? Math.trunc(opts.share.budget / (SHARE[sl.role] * opts.share.n)) : sl.b7 ?? 0;
     const g2 = sl.b24 & 0x1e;
-    const best = findStaffTarget(g, env, club, sl.role, budget, sl.b3 ?? 0, g2 === 0xa || g2 === 0xc, rand);
+    const best = findStaffTarget(g, env, club, sl.role, budget, sl.b3 ?? 0, g2 === 0xa || g2 === 0xc, rand, pairs);
     if (!best) return;
     sl.f = best.id; changed = true;                                                 // målet (+0xf)
+    // 0x840ad3: 0x8423f0(målet, klub) – parret på listen, så klubbens næste plads ikke vælger ham (0x83fd67)
+    if (!pairs.mine.has(best.id)) { pairs.mine.add(best.id); pairs.lists.set(best.id, (pairs.lists.get(best.id) ?? 0) + 1); }
     // med ønskelisterne afgives buddet på klubbens budtidspunkt (0x84a020 – staffBids); uden dem straks (se filhovedet)
     if (!cmShortlistOn(g)) placeStaffBid(g, cid, club, sl, best);
   });
