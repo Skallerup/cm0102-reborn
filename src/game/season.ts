@@ -372,6 +372,10 @@ function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[]) {
   // cmContractInit.ts initContractBytes); menneskets klub (0x600a50, 0x7a70a9): trupstatus 6. Før stod regens' trupstatus på 0, og CONTRACT_MANAGER
   // 0x4c7ac0 forlængede dem aldrig (tilbuddet kræver trupstatus 1–3/5) – K7b: sæson 3's udløbende regens 0 forlænget af 204
   if (p.contract && club && cmLogic(g)) {
+    // 0x85e960 (grenen 0x85ecf8, ingen databaseløn): kontraktens start +0x25 = ankomsten staff +0x3e = i dag (oraklet s1-3.9.60-y23-e14 2/11-03:
+    // regens' +0x25 = oprettelsesdagen, udløb dag-for-dag et år senere). Før stod +0x25 på 0 (1/1-1900), så 0x868210 regnede den unge regen
+    // uden for FIFA-perioden, og build_bid 0x8e5d60 gav forkontraktbuddene kompensation (K7 o3: u24-forkontrakter 0x13 ~3× oraklet)
+    p.contract.cmStart = g.date;
     initContractBytes(g, p);
     if (isHumanClub(club.id)) { const c = p.cmContract!; c.b4f = 0x60 | ((c.b4f ?? 0) & 0xf); }
   }
