@@ -23,7 +23,7 @@ const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
 
 /** målinger (scripts): udløsninger, kæder, stop og leverede nyheder pr. type */
-export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0, s34: 0, bdd34: [] as number[], pre: {} as Record<string, number> };
+export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0, s34: 0, bdd34: [] as number[], bdd33: [] as number[], bdd33to: 0, pre: {} as Record<string, number> };
 
 /** 0x7c1950: formsummen af de fem nibbles +0x24..+0x26 (0 → 27, ellers 4n), /4 (cdq/and 3/sar – mod nul) */
 export function formSum_7c1950(p: Player): number {
@@ -237,14 +237,20 @@ function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => n
   const snap = clubIn(x, p.club);
   // 0x7861e0(item, klub): modtagerne fra 0x8d1da0 er KLUBBER (spillerens klub + menneskene med ham på ønskelisten); nyheden når kun en klub
   // med en menneskelig manager (isHumanClub = manager −1)
-  const delivered: [number, number][] = [];
+  const delivered: [number, number, number?][] = [];
   x.rand = rand;
   const c0 = M.c;
   const c = { ...c0, call: (adr: number, ...a: number[]): number => {
     if (adr === 0x4d8610 || adr === 0x4afd80) return 0;
     // 0x786780 (alle) / 0x786640 (verdensdelen): kun 0x744240 type 0x33/0x34 – NewsItem 0xbdd-teksten er ikke porteret → ingen nyhed
     // 0x34 (0x744e4b): 0x786780(this, item) til alle menneskene – leveret som nyhed hos hvert menneske (deliverBdd, to = −1)
-    if (adr === 0x786780 || adr === 0x786640) { storyStats.wide++; if (adr === 0x786780 && typ === 0x34) delivered.push([a[1] >>> 0, -1]); return 0; }
+    // 0x33 (0x744df3): spillerens verdensomdømme + landsholdets +0x80 > 14006 → 0x786780 (alle), ellers 0x786640(this, item, verdensdel = landets +0x71)
+    if (adr === 0x786780 || adr === 0x786640) {
+      storyStats.wide++;
+      if (adr === 0x786780 && (typ === 0x34 || typ === 0x33)) delivered.push([a[1] >>> 0, -1]);
+      if (adr === 0x786640 && typ === 0x33) delivered.push([a[1] >>> 0, -2, a[2] >>> 0]);
+      return 0;
+    }
     if (adr === 0x7861e0) { storyStats.deliv++; const cid = a[1] ? x.order[m.s32(a[1] >>> 0)] : undefined;
       if (cid === p.club) storyStats.own++;
       if (cid !== undefined && isHumanClub(cid)) { storyStats.toHuman++; delivered.push([a[0] >>> 0, cid]); }
@@ -263,13 +269,14 @@ function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => n
   // 0x744eee: Shortlist_Manager 0x842c00(staff, 1) – i ønskelisternes hukommelse (som kontraktmanagerens kald, cmContractManager.ts)
   if (offered.length) queueOffers(g, offered);
   // 0x744240's NewsItem 0xbdd: teksten 0x744f80 er porteret for type 0x2b (src/ui/cmMediaNews.ts cmBddBody) – andre typer talt, ingen nyhed
-  if (fn === 0x744240) for (const [item, to] of delivered) deliverBdd(g, x, p, item, to);
+  if (fn === 0x744240) for (const [item, to, cont] of delivered) deliverBdd(g, x, p, item, to, cont);
   else for (const [item, to] of delivered) deliver(g, x, p, item, to);
 }
 
 /** NewsItem 0xbdd (0x744240) → spillets nyhed: pladserne gemmes, teksten 0x744f80 laves ved visningen (cmMediaNews.ts cmBddBody) */
-function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number): void {
+function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number, cont?: number): void {
   const m = x.M.c.m, slot = (i: number) => m.s32(item + 5 + 4 * i);
+  if (t33(g, x, p, item, to, cont)) return;
   const t = slot(5), v = slot(8), c4 = slot(4), cid = x.order[c4] ?? p.club;
   storyStats.news[`bdd${t.toString(16)}`] = (storyStats.news[`bdd${t.toString(16)}`] ?? 0) + 1;
   // 0x34: kampens post fra 0x7e4750/0x7e4de0 (plads 0x11 = 1, 0x12/0x13 dag/år, 0x14 turnering, 0x17 bane, 0x18/0x19 holdene, 0x1a målene)
@@ -287,6 +294,25 @@ function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number
   };
   const head = (v % 8) === (s0 % 7) ? 'a39a70' : 'a39708';
   asOwner(to, () => addNews({ cat: 'general', key: `cmbh.${head}`, params, link: { kind: 'player', id: p.id } }));
+}
+
+/** type 0x33 (0x744240 @0x744df3): pladserne gemmes (storyStats.bdd33) og modtagerne tælles – 0x786780 alle menneskene, 0x786640(verdensdel):
+ *  de 16 menneskepladser, hvis klubs land (+0x39 → +0x53) eller egen nationalitet (+0x1a) ligger i verdensdelen (+0x71). Teksten 0x744f80 for 0x33
+ *  (0x7483d2-grenen) er ikke porteret → ingen nyhed endnu (noText). */
+function t33(_g: GameState, x: DayMem, _p: Player, item: number, to: number, cont?: number): boolean {
+  const m = x.M.c.m, slot = (i: number) => m.s32(item + 5 + 4 * i);
+  if (slot(5) !== 0x33) return false;
+  storyStats.news.bdd33 = (storyStats.news.bdd33 ?? 0) + 1;
+  storyStats.bdd33 = Array.from({ length: 0x30 }, (_, i) => slot(i));
+  const W = x.M.W.W, inCont = (n: number | undefined) => n !== undefined && n >= 0 && cont !== undefined && m.u32(W.natOf(n) + 0x71) === cont;
+  let n = 0;
+  forEachHuman(() => {
+    const gg = gs();
+    if (to === -1 || inCont(gg.clubs[gg.userClub]?.nation) || inCont(gg.manager?.nation)) n++;
+  });
+  storyStats.bdd33to = (storyStats.bdd33to ?? 0) + n;
+  storyStats.noText++;
+  return true;
 }
 
 /** type 0x34 (plads 0x11 ≠ 0: kampens post 0x12–0x1c, derefter 0x1d…) → nyheden; teksten 0x744f80 (cmMediaNews.ts cmBdd34Body) ved visningen */
