@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): gridMatch periodCheck: 0x6bdfed/0x6be08d/0x6b9b77 (+0x1a8, fixture+0x38 0x80); docs/k7-2026-12-01m.md; 2001 FP uændret
 - 2026-12-01 – Skudt live (v0.43.0): adapter cmx: MP +3/+6/+9/+0x12/+0x13/+0x14/+0x15 (0x72a8d1–0x72a9a3); FP 343ce920ab35a9ca → 6bbb8c4d52b00266 kun pga. feltet i reports (uden reports/cmScoutNotes ens 0e292309827b5953)
 - 2026-12-01 – Skudt live (v0.43.0): cmBddHideClub (0x745332–0x74539c) for 0x33+0x34; 0x6b70a1 mål+straffe (+0x120); unicorn 1152/1152
 - 2026-12-01 – Skudt live (v0.43.0): sub_6bd930 (0x6bdc56/0x6be08d), periodetekst 0x71c270, ballInPlay sub_6cf750 +0x214..+0x21a; Match.tsx stopper ved 990/1155; 2001 FP uændret
