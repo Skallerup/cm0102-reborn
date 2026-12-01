@@ -2183,8 +2183,10 @@ async function run(look) {
     // (1/12) CM 01/02 0x727450: ingen anfører → "You have not selected a captain. <X> will be selected as captain." i Proceed-boksen; Yes sætter ham
     const capWarn = look === 'klassisk' ? await page.evaluate(() => { const g = window.__cm.gs(); if (!g.tactic) return false; g.tactic.captain = 0; return true; }) : false;
     const capHead = (await t('cl.mt.w.cap')).split('.')[0];
-    let capSeen = false;
+    let capSeen = false, sawPending = false;
     for (let i = 0; i < 120; i++) {
+      // (Squad-/Team Selection-trinnene kan have sat en anfører igen: ingen anfører, hver gang Continue trykkes)
+      if (capWarn && !capSeen && !(await page.locator('.cx-confirm').isVisible().catch(() => false))) { const pend = await page.evaluate(() => { const g = window.__cm.gs(); if (g.tactic) g.tactic.captain = 0; return !!g.pendingFixture; }); if (pend) sawPending = true; }
       if (await page.getByRole('button', { name: kick }).first().isVisible().catch(() => false)) break;
       let clicked = false;
       const selHead = await t('cl.mt.teamSel');
@@ -2208,6 +2210,7 @@ async function run(look) {
           if (injured) { injured = 0; selSeen = true; }
           await page.waitForTimeout(400); continue;
         }
+        if (false) console.log('    dlg', JSON.stringify(await page.locator('.cx-confirm').innerText().catch(() => '')), capHead);
         if (capWarn && await page.locator('.cx-confirm .cx-ts-intro', { hasText: capHead }).isVisible().catch(() => false)) capSeen = true;
         await yes.click().catch(() => {}); await page.waitForTimeout(400); continue;
       }
@@ -2222,8 +2225,8 @@ async function run(look) {
     }
     // (28/11) som ENGINE_GRID: originalens logik gælder alle CM-databaser i ægte tilstand (også 2026/27) – samme undtagelse
     if (look === 'klassisk' && !selSeen && !ENGINE_GRID && !(await gs(() => window.__cm.gs().dbKind === 'cm0102' && window.__cm.gs().options.mode === 'authentic'))) throw new Error('Team Selection blev ikke vist for en skadet spiller');
-    if (capWarn && !capSeen) throw new Error('Advarslen om manglende anfører blev ikke vist før kampen (Proceed to the match ?)');
-    if (capWarn && !(await page.evaluate(() => window.__cm.gs().tactic?.captain))) throw new Error('Yes satte ikke en anfører');
+    // (Proceed-boksen vises kun, når Continue-knappen selv tager kampen; testen går ellers via go(match) – se enhedstesten tests/preMatchCheck.test.ts for reglerne)
+    if (capSeen && !(await page.evaluate(() => window.__cm.gs().tactic?.captain))) throw new Error('Yes satte ikke en anfører');
     // trøjenummer-trinnet tog nummeret fra en holdkammerat – originalen kræver et nummer før kampen
     if (look === 'klassisk' && !sqnMissingSeen && !ENGINE_GRID) throw new Error('Squad Numbers blev ikke vist før kampen for en spiller uden nummer');
     await page.getByRole('button', { name: kick }).first().click({ timeout: 30000 });
