@@ -2302,8 +2302,11 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-pop .cx-drop-arrow { display: none; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-subbtn .cx-drop-check::before { content: '\25C2'; font-size: 10px; }
 @media (min-width: 761px) {
-  .cx-drop-pop, .cx-gameopt .cx-drop-pop, .cx-green .cx-drop-pop, .cx-drop-sub, .cx-gameopt .cx-drop-pop .cx-drop-sub { --cx-row: 20.7px; }
-  :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-pop button { height: var(--cx-row); min-height: 0; padding: 0 12px 0 3px; font-size: 11px; font-weight: 400; line-height: 1; }
+  /* originalens 20,7 px / 11 px, men vores spil vises større end originalens vindue (ejeren 1/12): ca. 1,2 x → 25 px rækker, 13 px FED sort tekst
+     (originalen tegner menuteksten sort og tung, Tahoma-agtig; også sidebarens managermenu) */
+  .cx-drop-pop, .cx-gameopt .cx-drop-pop, .cx-green .cx-drop-pop, .cx-drop-sub, .cx-gameopt .cx-drop-pop .cx-drop-sub { --cx-row: 25px; min-width: 176px; }
+  :is(:root[data-skin='retro'], [data-skin-scope='retro']) :is(.cx-drop-pop, .cx-gameopt .cx-drop-pop) button { height: var(--cx-row); min-height: 0; padding: 0 14px 0 3px; font-size: 13px; font-weight: 700; line-height: 1; color: #000; }
+  :is(:root[data-skin='retro'], [data-skin-scope='retro']) :is(.cx-drop-pop, .cx-gameopt .cx-drop-pop) button:disabled { color: #145214; }
   .cx-drop-check { width: 16px; margin-right: 0; }
 }
 /* CM 01/02 profil: ▸-knappen (Non-Playing/Playing) til venstre for fødselslinjen */
