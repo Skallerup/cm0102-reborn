@@ -423,7 +423,9 @@ function StaffSearch() {
   const [named, setNamed] = useRouteState('ssname', '');
   const [view, setView] = useRouteState<string>('sview', 'general');
   const [open, setOpen] = useState(false);
-  const [pg, setPg] = useState(0);
+  // siden huskes på skærmen (tilbage fra en person → samme side); nulstilles kun, når listen/visningen ændrer sig
+  const [pg, setPg] = useRouteState<number>('stpg', 0);
+  const [pgKey, setPgKey] = useRouteState<string>('stpgk', '');
   const [pages, setPages] = useState(1);
   const active = sfActive(sf);
   const home = g.clubs[g.userClub]?.nation ?? g.manager.nation;
@@ -453,7 +455,7 @@ function StaffSearch() {
   // (hastighed 30/11) sidst og samlet: den dyre prøve kun for dem, de billige filtre lader gå igennem, i én fælles hukommelse (samme liste)
   if (sf.interested && cm) cmStaffSearchInterestedAll(g, pre, g.userClub, sf.role === 'free');
   const list = !sf.interested ? pre : pre.filter((s) => cmStaffSearchInterested(g, s, g.userClub, sf.role === 'free') ?? willJoin(s));
-  useEffect(() => setPg(0), [list.length, view]);
+  useEffect(() => { const k = `${list.length}|${view}`; if (pgKey && pgKey !== k) setPg(0); if (pgKey !== k) setPgKey(k); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [list.length, view]);
   // cmExtra (den originale database): klubben uden for spillets stab (databasens klub – navnet, evt. uden link)
   const where = (s: Staff) => s.club ? g.clubs[s.club]?.short ?? '' : (cm && cmStaffClub(g, s)?.name) || t('cl.st.noClubNation');
   const clubOf = (s: Staff) => s.club || (cm ? cmStaffClub(g, s)?.id ?? 0 : 0);
@@ -618,9 +620,11 @@ export function ClassicPlayerTable({ players, title, desc, view: viewProp, initi
   const { nav } = useNav();
   const [ownView, setOwnView] = useRouteState('tview', 'general');
   const view = viewProp ?? ownView;
-  const [pg, setPg] = useState(0);
+  // (ejeren 1/12) siden huskes på skærmen: tilbage fra en spiller → samme side; nulstilles kun, når listen/visningen ændrer sig
+  const [pg, setPg] = useRouteState<number>('tpg', 0);
+  const [pgKey, setPgKey] = useRouteState<string>('tpgk', '');
   const [pages, setPages] = useState(1);
-  useEffect(() => setPg(0), [players.length, view]);
+  useEffect(() => { const k = `${players.length}|${view}`; if (pgKey && pgKey !== k) setPg(0); if (pgKey !== k) setPgKey(k); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [players.length, view]);
   // Inf som i originalens søgning: skadet/suspenderet (røde) og "Wnt" (en anden klub har ham på sin ønskeliste)
   const inf = (p: Player): [string, string, boolean] | null => {
     if (p.injury) return ['Inj', t(`injury.${p.injury.key}`), true];
