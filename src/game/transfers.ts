@@ -443,8 +443,9 @@ export function makeBid(pid: number, fee: number, loan = false, extra?: { sellOn
   // CM 01/02: hverken Action-menuen (0x872794/0x87282a) eller Offer (0x8ef9f0 → add_transfer_offer 0x8be300) ser på vinduet – et bud i det
   // lukkede vindue kan afgives; Confirm Transfer Offer (0x8cfc90, grund 9) venter på vinduet, og en klubløs får tidsnibble 1 (negotiate)
   if (!cmMarketOn(g) && !windowOpen(gs().date, buyer.id)) return 'transfer.windowClosed';
-  // CM 01/02 Approach To Buy på en indlejet spiller (Action-menuen 0x872794): sælgeren er hans kontraktklub, moderklubben (offerLive.ts)
-  const home = p.club === buyer.id && p.loan && p.loan.from && p.loan.from !== buyer.id ? p.loan.from : p.club;
+  // CM 01/02: buddet (TRANSFER_MANAGER-posten) har ingen sælger – sælgeren er altid kontraktklubben (get_contract 0x4cf5a0 +4), også for en
+  // udlejet: Approach To Buy på en indlejet spiller (Action-menuen 0x872794) er et bud til moderklubben (offerLive.ts)
+  const home = p.loan?.from || p.club;
   if (home === buyer.id) return 'error';
   // CM 01/02: budskærmen (0x8ec420 Offer → 0x8ef9f0 → add_transfer_offer 0x8be300) har intet loft – beløbet står blot i rødt over bestyrelsens
   // grænse; pengene kontrolleres først ved Confirm Transfer Offer (0x8cfc90: budget × 1,1 → Delay Transfer Offer)
@@ -668,7 +669,7 @@ function cmSellWaitDaily(o: TransferOffer): void {
   const g = gs();
   const p = g.players[o.player], buyer = g.clubs[o.buyer];
   if (!o.cmSellWait || o.status !== 'negotiating') { o.cmSellWait = undefined; return; }
-  if (!p || !buyer || p.club !== o.seller) { o.cmSellWait = undefined; o.status = 'collapsed'; return; }
+  if (!p || !buyer || !offerLive(g, o)) { o.cmSellWait = undefined; o.status = 'collapsed'; return; }
   // (uden ønskelisterne – SL_ON slået fra, fx under vitest – har ingen computerklub spilleren på sin ønskeliste, så 0x849f00 giver status 7 og
   //  0x4cda70 aldrig et tilbud: dér skriver spilleren under på beslutningsdagen som før porten. I spillet kommer ALLE computerens transferbud på
   //  menneskets spillere fra ønskelisterne – add_transfer_offer 0x8be300's eneste computerkalder uden for lejerne er 0x84a728 i 0x84a020)
@@ -752,7 +753,7 @@ function cmReviewHumanCounter(o: TransferOffer): void {
   const p = g.players[o.player], buyer = g.clubs[o.buyer];
   const t = o.cmCounter;
   o.cmCounter = undefined;
-  if (!p || !buyer || !t || p.club !== o.seller) { o.status = 'withdrawn'; return; }
+  if (!p || !buyer || !t || !offerLive(g, o)) { o.status = 'withdrawn'; return; }
   // (MODERN_PARITY 3) pengene i £ med køberens faktor (bytte-spillerne deres klubs – cmMoney.ts; den originale database 0,86)
   const c = valueCtx(g, p, buyer.id);
   const funds = cmFundsNow(g, buyer.id);   // 0x8c0810: 0x598800 på dagen
@@ -1327,7 +1328,7 @@ export function processOffers() {
       // budkrigen tabt: rivalen køber spilleren
       const p = g.players[o.player];
       const rival = o.rival ? g.clubs[o.rival.club] : undefined;
-      if (p && rival && o.buyer === g.userClub && p.club === o.seller && !isHumanClub(p.club) && rival.transferBudget >= o.rival!.fee) {
+      if (p && rival && o.buyer === g.userClub && offerLive(g, o) && !isHumanClub(o.seller) && rival.transferBudget >= o.rival!.fee) {
         const ro: TransferOffer = { id: g.nextId.offer++, player: p.id, buyer: rival.id, seller: p.club, fee: o.rival!.fee, loan: false, status: 'negotiating', created: g.date, respondBy: g.date };
         completeTransfer(ro, wageDemand(p, rival), preferredYears(p));
         addNews({ cat: 'transfer', key: 'transfer.lostBiddingWar', params: { player: pname(p), club: rival.name, fee: ro.fee }, link: { kind: 'player', id: p.id } });
@@ -1347,7 +1348,7 @@ function aiAnswerBid(o: TransferOffer) {
   const g = gs();
   const p = g.players[o.player];
   const buyer = g.clubs[o.buyer];
-  if (!p || p.club !== o.seller) { o.status = 'withdrawn'; return; }
+  if (!p || !offerLive(g, o)) { o.status = 'withdrawn'; return; }
   if (o.loan) {
     const rank = keyPlayerRank(p);
     const age = ageOn(p.dob, g.date);
@@ -1407,7 +1408,7 @@ function cmAiAnswer(o: TransferOffer, p: Player, buyer: Club) {
   // asking price 0x4d1600 er ikke porteret: spillets askingPrice (med 'ikke til salg'-tillægget som ved en forespørgsel), *estimeret*
   // 0x8c8291: 0x4d1600 med grunden som ud-parameter (0x100 nyligt købt, 0x200/0x400 trupstatus, 0x800 rival, 0x1000 samme division, 0x2000 lovende)
   const why = { reason: 0 };
-  const asking = cmAskingPrice(g, p, buyer.id, why) ?? toK(askingPrice(p) * Math.max(1, notForSaleMult(p, buyer)), p.club);
+  const asking = cmAskingPrice(g, p, buyer.id, why) ?? toK(askingPrice(p) * Math.max(1, notForSaleMult(p, buyer)), o.seller);
   const rivals = g.offers.filter((x) => x !== o && x.player === p.id && x.status === 'pending' && !x.loan).map(termsOf);
   const t = termsOf(o);
   const wanted = swapCandidates(o.seller, p.id, o.buyer).map((x) => x.id);
@@ -1449,7 +1450,7 @@ export function cmHolidayAnswerBids(): void {
   for (const o of g.offers.slice()) {
     if (o.status !== 'pending' || o.seller !== g.userClub || o.signing || o.cmTalks || o.cmAi || isHumanClub(o.buyer)) continue;
     const p = g.players[o.player], buyer = g.clubs[o.buyer];
-    if (!p || !buyer || p.club !== o.seller) continue;
+    if (!p || !buyer || !offerLive(g, o)) continue;
     if (o.loan) {
       if (cmLoanAnswerNow(g, p.id, buyer.id, o.seller) === 0) respondToOffer(o.id, 'accept'); else reject(o);
       continue;

@@ -21,6 +21,7 @@
 //   offer from {Club}." og, mens runderne er under 3, "However, he is willing to negotiate terms." (*estimeret*: hvornår 0x8d9480 vælger den variant).
 //   Når tilbuddet forfalder i tilstand 0xf (0x8c6708): runder < 3 → runder = 3 og +10 dage; ellers fjernes det (0x8d0f60, ingen nyhed).
 import type { ContractClauses, GameState, Player, TransferOffer } from './types';
+import { offerLive } from './offerLive';
 import { addNews, gs } from './state';
 import { asOwner } from './humans';
 import { addDays, year } from './dates';
@@ -99,7 +100,7 @@ export function cmAcceptBid(o: TransferOffer, p: Player): void {
 
 /** Knappen Offer Contract i nyheden (0x8f1950): tilbuddet er stadig åbent (ikke tilstand 3 – hos os: ikke lukket) */
 export function cmTalksOpen(g: GameState, o: TransferOffer | undefined): o is TransferOffer {
-  return !!o && !!o.cmTalks && o.cmTalks.state !== 5 && o.cmTalks.state !== 6 && o.status === 'negotiating' && o.buyer === g.userClub && g.players[o.player]?.club === o.seller;
+  return !!o && !!o.cmTalks && o.cmTalks.state !== 5 && o.cmTalks.state !== 6 && o.status === 'negotiating' && o.buyer === g.userClub && offerLive(g, o);
 }
 
 /** Menneskets forhandling om spilleren, hvor kontrakttilbuddet er afgivet (1 venter på svar, 5 aftalt/bekræftelsen, 6 bekræftet, 10 arbejdstilladelse):
@@ -232,7 +233,7 @@ export function cmTalksDaily(o: TransferOffer, complete: (o: TransferOffer, wage
   const t = o.cmTalks;
   if (!t || o.status !== 'negotiating') return;
   const p = g.players[o.player];
-  if (!p || p.club !== o.seller) { o.status = 'collapsed'; return; }
+  if (!p || !offerLive(g, o)) { o.status = 'collapsed'; return; }
   const params = { player: pname(p), last: p.last || pname(p), seller: short(g, o.seller), buyer: short(g, o.buyer) };
   // Yes på Confirm Transfer Offer: skiftet gennemføres først i dagsbehandlingen efter Continue (ejerens fund 29/11)
   if (t.state === 6 && t.agreed) { const a = t.agreed; complete(o, a.wage, a.years, a.clauses); return; }
@@ -413,14 +414,14 @@ function cmSellAuto(g: GameState, o: TransferOffer): void {
 /** Respond i "accepts {Køber} offer" for menneskets sælger: bekræftelsen venter (ikke udsat) */
 export function cmSellOpen(g: GameState, o: TransferOffer): boolean {
   const s = o.cmSell;
-  return !!s && s.state === 1 && !(s.delayUntil && g.date < s.delayUntil) && o.status === 'negotiating' && o.seller === g.userClub && g.players[o.player]?.club === o.seller;
+  return !!s && s.state === 1 && !(s.delayUntil && g.date < s.delayUntil) && o.status === 'negotiating' && o.seller === g.userClub && offerLive(g, o);
 }
 /** Dagligt (processOffers): efter Yes gennemføres handlen (0x8c34e0); er spilleren ikke længere sælgerens, falder buddet */
 export function cmSellDaily(o: TransferOffer, complete: (o: TransferOffer) => void): void {
   const g = gs();
   if (!o.cmSell || o.status !== 'negotiating') return;
   const p = g.players[o.player];
-  if (!p || p.club !== o.seller || !g.clubs[o.buyer]) { o.cmSell = undefined; o.status = 'collapsed'; return; }
+  if (!p || !offerLive(g, o) || !g.clubs[o.buyer]) { o.cmSell = undefined; o.status = 'collapsed'; return; }
   if (o.cmSell.state === 2) { o.cmSell = undefined; complete(o); return; }
   cmSellAuto(g, o);
 }
@@ -429,7 +430,7 @@ export function cmSellDaily(o: TransferOffer, complete: (o: TransferOffer) => vo
 export function cmConfirmOpen(g: GameState, o: TransferOffer | undefined): o is TransferOffer {
   if (o?.cmSell) return cmSellOpen(g, o);
   const t = o?.cmTalks;
-  return !!o && !!t && t.state === 5 && !!t.agreed && !(t.delayUntil && g.date < t.delayUntil) && o.status === 'negotiating' && o.buyer === g.userClub && g.players[o.player]?.club === o.seller;
+  return !!o && !!t && t.state === 5 && !!t.agreed && !(t.delayUntil && g.date < t.delayUntil) && o.status === 'negotiating' && o.buyer === g.userClub && offerLive(g, o);
 }
 
 /** Skærmen: kontrollen 0x8cfc90 (cmOfferCheck.ts: 0 = Confirm Transfer Offer, 1 = Delay Transfer Offer – for lidt penge (grund 3) eller trupplads (4),
@@ -536,7 +537,7 @@ export function cmSwapAccept(o: TransferOffer, p: Player, tooDear: Set<number>, 
 export function cmSwapOpen(g: GameState, o: TransferOffer | undefined, pid: number): o is TransferOffer {
   const t = o?.cmSwapTalks?.[pid];
   return !!o && !!t && t.state === 0 && o.status === 'negotiating' && o.seller === g.userClub && g.players[pid]?.club === o.buyer
-    && g.players[o.player]?.club === o.seller;
+    && offerLive(g, o);
 }
 
 /** Offer Contract-skærmens syn på forhandlingen med bytte-spilleren: han er "spilleren", menneskets sælger "køberen" */
@@ -570,7 +571,7 @@ export function cmSwapDaily(o: TransferOffer, complete: (o: TransferOffer) => vo
   const talks = o.cmSwapTalks;
   if (!talks || o.status !== 'negotiating') return;
   const p = g.players[o.player];
-  if (!p || p.club !== o.seller) { o.status = 'collapsed'; return; }
+  if (!p || !offerLive(g, o)) { o.status = 'collapsed'; return; }
   // bytte-spillere, der ikke længere er i køberens trup, er ude af handlen
   // (remove_exchange_player 0x8c41c0: hans værdi lægges til beløbet)
   for (const k of Object.keys(talks)) {
