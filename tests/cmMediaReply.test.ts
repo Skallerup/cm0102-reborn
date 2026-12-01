@@ -80,7 +80,8 @@ describe('pressehistoriens svartekst 0x72fbe1 (del B)', () => {
 
 // Del C (0x731421): seeren er ikke historiens klub (plads 0x17 ≠ [0xb74c26]) → klubbens managers svar (plads 0xa fra 0x735870): 1 → 0x73185c,
 // 2 → 0x731445, ellers intet. Kørt af i unicorn (run72d270h.py, seer 908, plads 0x17 = 1593): type 0 – variant {0,3,9} × maske × plads 0x10
-// × alder × lokal, de 12 andre typer × svar 1–3 × lokal.
+// × alder × lokal (616 ens; 176 med variant 9 ufuldstændige – emulatoren skriver ingen del A-tekst), de 12 andre typer × svar 1–3 × lokal
+// (72/72 ens; del B's 12 typer også 72/72).
 describe('pressehistoriens managersvar 0x731421 (del C)', () => {
   it('typerne × svar: exe-strengene med managerens navn (+0x1c0), kaldenavn/efternavn (+0x6b0), spilleren og klubben', () => {
     const g = mk(true, 3);
