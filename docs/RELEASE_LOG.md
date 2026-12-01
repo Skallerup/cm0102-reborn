@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): Medie 0x33: writeIntlMem/writeStatsMem/writeHostMem, udløser 0x5d05e8, 0x744240, tekst 0x7483d2 (unicorn 2472/2472 + 56/56); spillerposter nummereret i mediehukommelsen
 - 2026-12-01 – Skudt live (v0.43.0): writeIntlMem: staff +0x24/+0x28 for landstrupper, U21-klubber, slutrunde-id'er [0x9cf79c], nationsrækker, 0x48f340; 0x33-udløseren f_5cfa8b når 0x5d04c0
 - 2026-12-01 – Skudt live (v0.43.0): Medie 0x34 trin 3: 0x744f80 (0x746bd1–0x7483d2), 29+2 strenge, unicorn 801/801; deliverBdd via forEachHuman (0x786780)
 - 2026-12-01 – Skudt live (v0.43.0): cmStaffInSearch: regionsregel uden cmId; save.ts repairStaffMem; cmConvert kopierer cm-felter til eksisterende klubløse; fællesskab #37
