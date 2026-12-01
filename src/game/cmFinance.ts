@@ -701,7 +701,8 @@ export function cmMatchIncome(g: GameState, f: Fixture, att: number, codes: Matc
   if (k === 2) { tv = idiv(tv, 5); plus = idiv(plus, 2); cost = idiv(cost, 4); ops = idiv(ops, 2); }
   else if (k !== 1) { tv = idiv(tv, 10); plus = idiv(plus, 10); cost = idiv(cost, 15); ops = idiv(ops, 10); }
   const nn = nationName(g, H.nation);
-  if (nn === keyNation(0x9cf510) || nn === keyNation(0x9cf2dc) || nn === keyNation(0x9cf3e4)) {   // 0x59ac9a–0x59acb2: Wales/Irland/N-Irland tv = idiv(tv, 5); plus = idiv(plus, 2); cost = idiv(cost, 4); ops = idiv(ops, 2); }
+  // 0x59ac9a–0x59acb2: Wales [0x9cf510] / Irland [0x9cf2dc] / N-Irland [0x9cf3e4]
+  if (nn === keyNation(0x9cf510) || nn === keyNation(0x9cf2dc) || nn === keyNation(0x9cf3e4)) { tv = idiv(tv, 5); plus = idiv(plus, 2); cost = idiv(cost, 4); ops = idiv(ops, 2); }
   const net = plus - ops - cost + gate;
   if (!codes.b3c && codes.leagueOfHome) {
     book(g, H, K.tv, ftol(tv * 0.75));
