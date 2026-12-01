@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): loan-wage + loan-toggle samlet: moneyWage i lejebuddet, cx-loan-cb uden .box, askConfirm cl.bid.submitQ
 - 2026-12-01 – Skudt live (v0.43.0): parity.json: tr-sum → tr-u24, sel-dca → staff-jobs/sel-res (analyser 1/12)
 - 2026-12-01 – Skudt live (v0.43.0): cmStaffMove: 0x4cda70 ved buddet (0x8e6346–0x8e6444), gemt på buddet, 0x4ce4e0 bruger det; k7-staffunnel.ts; 2001 FP 288cfe362a5a658b → ff34ce3d0e502e9b
 - 2026-12-01 – Skudt live (v0.43.0): bargains.ts (≤21, CA≥40 % PA, askingPrice ≤ 2,5M×econ; klubløse/udløb ≤180 d), RebornSide: kult + flere kultkøb (11, tjekket i world-original), dyre legender skjult; ejeren 1/12
