@@ -340,7 +340,11 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   // fremad-pilen kan føre til klubbens side uden valgt klub – så tilbage
   useEffect(() => { if ((step === 'club' || step === 'confirm') && !launching.current && (!club || !world || !buildReady)) back(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [step, club, world, buildReady]);
 
-  const pickClub = (id: number) => { previewClub(gs(), id); setTeam(id); notify(); go('club'); };
+  // (1/12, fejlrapport "Intet spil indlæst") den midlertidige verden kan være væk, mens Select Team står fremme: byg den igen i stedet for at gå ned
+  const pickClub = (id: number) => {
+    if (!inSetup()) { if (world && sel.length) { void leaguesDone(world, sel, bgn, sel[0]); setWaitTeam(true); } return; }
+    previewClub(gs(), id); setTeam(id); notify(); go('club');
+  };
 
   const launch = async () => {
     if (!world || !club) return;
