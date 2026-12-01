@@ -419,14 +419,18 @@ export function Shell() {
     if (route.name !== 'inbox') nav({ name: 'inbox' });
     return true;
   };
+  // (1/12) hver Continue-beslutning registreres i window.__cmContinueLog (e2e læser den i fejlbeskeden)
+  const clog = (branch: string) => { try { const w = window as unknown as { __cmContinueLog?: string[] }; (w.__cmContinueLog ??= []).push(`${new Date().toISOString().slice(11, 23)} ${gs().date}/${gs().dayDone ? 'D' : '-'} ${branch} user=${userRunRef.current} run=${running ?? '-'} dlg=${dialogOpen}`); if (w.__cmContinueLog.length > 40) w.__cmContinueLog.shift(); } catch { /* ignorer */ } };
   const onContinue = () => {
-    if (cmNav && classicContinue()) return;
+    clog('click');
+    if (cmNav && classicContinue()) { clog('hook'); return; }
     // CM 01/02 (0x787350(m, 1) → 0x788010): er der ulæste nyheder eller en nyhed, der kræver svar (bud på egen spiller, jobtilbud, Squad
     // Numbers …), åbner Continue Game den ældste af dem i stedet for at gå videre – også på kampdagen og før en fulgt dag spilles; først når alt
     // er læst og besvaret, går spillet videre (ejerens ønske 13/11 + 19/11). På nyheden er Continue Game grå (Inbox: newsMustRespond).
     if (cmNav) {
       const due = newsDue(g);
       if (due) {
+        clog(`news:${due.key}#${due.id} read=${due.read} same=${g === gs()} n=${g.news.length} offers=${g.offers.filter((o) => o.status === 'pending' && o.seller === g.userClub).map((o) => o.id).join('+')}`);
         if (!due.read) act({ t: 'read', ids: [due.id] });
         focusNews(due.id);
         if (route.name !== 'inbox') nav({ name: 'inbox' });
@@ -435,6 +439,7 @@ export function Shell() {
     }
     if (g.pendingFixture) {
       const pf = g.fixtures[g.pendingFixture];
+      clog('pendingFixture');
       // gammel kamp fra en klub, man ikke længere styrer (efter jobskifte): spil den automatisk
       if (!pf || pf.result || (pf.home !== g.userClub && pf.away !== g.userClub)) act({ t: 'fixPending' });
       else {
@@ -454,8 +459,9 @@ export function Shell() {
       }
     }
     // klassisk: en fulgt kampdag står på "Evening Fixtures" – Continue spiller dagen og viser resultaterne
-    if (cmNav && !g.dayDone && !g.pendingFixture) { void runUser({ untilMatch: true, untilNews: true, maxDays: 60, watchDays: true }); return; }
-    if (showOldestUnread(g.news)) return;
+    if (cmNav && !g.dayDone && !g.pendingFixture) { clog('run:evening'); void runUser({ untilMatch: true, untilNews: true, maxDays: 60, watchDays: true }); return; }
+    if (showOldestUnread(g.news)) { clog('oldestUnread'); return; }
+    clog('run:days');
     // ingen ulæste: kør dage frem, indtil der sker noget (kamp, bud, ny besked …) – højst 60 dage
     void runUser({ untilMatch: true, untilNews: true, maxDays: 60, watchDays: cmNav }).then((r) => {
       if (r.match === undefined && r.stop !== 'dayStart' && r.stop !== 'dayEnd') showOldestUnread(gs().news);
@@ -475,6 +481,7 @@ export function Shell() {
   };
   const run = async (opts: Parameters<typeof runUntil>[0]) => {
     stopRef.current = false; pendingClickRef.current = null;
+    clog('run()');
     // fremdriften vises først, hvis kørslen tager mere end et øjeblik (ingen blink ved 1-2 dage)
     const t0 = Date.now();
     // fremdriftsbjælken: dage fra start mod målet (angivet slutdato, næste egen kamp eller maxDays)
@@ -503,6 +510,7 @@ export function Shell() {
       return {};
     }
     setRunning(null); setRunNote(null); setRunFrac(0); setRunPhase(null);
+    clog(`done stop=${r.stop ?? '-'} match=${r.match ?? '-'}`);
     // (27/11) skærmens notify'er er sendt – arbejderens gem gælder spillet, til næste ændring (game/workerSave.ts)
     if (r.stop === 'news') { notify(); sealWorkerSave(); return r; }
     handle(r);
