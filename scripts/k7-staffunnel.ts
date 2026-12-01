@@ -15,7 +15,9 @@ const TIER: Record<string, string> = { 'English Premier Division': 'P', 'English
 type Row = Record<string, number>;
 interface Out { weeks: { iso: string; r: Record<string, Row> }[]; bids: Record<string, number>;
   /** sidste billede: klubber og stab med job 6/8 (rollerne) pr. division P/1/2/3 */
-  div?: Record<string, Row>; moves?: Record<string, number> }
+  div?: Record<string, Row>; moves?: Record<string, number>;
+  /** (kun vores) vurderinger af computerens stabsbud 0x4ce4e0 pr. job: n og ja (købere P/1/2/3) */
+  ans?: Record<string, Row> }
 const str = (m: SparseMem, a: number, n = 54) => { let s = ''; if (!a) return s; for (let i = 0; i < n; i++) { const c = m.u8(a + i); if (!c) break; s += String.fromCharCode(c); } return s.trim(); };
 const wk = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 const add = (o: Row, k: string, v = 1) => { o[k] = (o[k] ?? 0) + v; };
@@ -99,6 +101,11 @@ async function ours(): Promise<Out> {
   const eng = w.nations.findIndex((x) => x.name === 'England');
   createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: +(process.env.SEED ?? 1), mode: 'authentic' });
   let g: GameState = gs();
+  const ans: Record<string, Row> = {};
+  (await import('../src/game/cmStaffMove')).setStaffAnswerHook((mv, yes) => {
+    if (g.date < FROM || !'P123'.includes(grp(mv.c))) return;
+    const o = ans[JOBS[mv.job] ?? `j${mv.job}`] ??= {}; add(o, 'n'); if (yes) add(o, 'ja');
+  });
   if (process.env.HOLIDAY !== '0') g.manager.holiday = {};
   const grp = (cid: number) => { const c = g.clubs[cid]; if (!c) return '-'; if (c.nation !== eng) return 'X'; return TIER[g.comps[c.league]?.name ?? g.leagues[c.league]?.name ?? ''] ?? 'NL'; };
   const weeks: Out['weeks'] = [], bids: Record<string, number> = {}, seen = new Set<string>();
@@ -136,11 +143,12 @@ async function ours(): Promise<Out> {
   }
   const moves: Record<string, number> = {};
   for (const s of Object.values(g.staff)) for (const mv of s.moves ?? []) if (mv.date >= FROM && 'P123'.includes(grp(mv.to))) add(moves, s.role === 'scout' ? 'scout' : s.role === 'coach' ? 'coach' : s.role === 'assistant' ? 'ass' : s.role);
-  return { weeks, bids, div, moves };
+  return { weeks, bids, div, moves, ans };
 }
 
 function report(o: Out, us: Out[]): void {
   console.log('stabsskifter (købere P/1/2/3):', 'o', JSON.stringify(o.moves), '| u', us.map((u) => JSON.stringify(u.moves)).join(' '));
+  console.log('ja pr. vurdering (vores, P/1/2/3):', us.map((u) => Object.entries(u.ans ?? {}).map(([j, r]) => `${j} ${r.ja ?? 0}/${r.n ?? 0}=${Math.round(100 * (r.ja ?? 0) / Math.max(1, r.n ?? 0))}%`).join(' ')).join(' | '));
   console.log('stabsbud (nye, købere P/1/2/3):', 'o', JSON.stringify(o.bids), '| u', us.map((u) => JSON.stringify(u.bids)).join(' '));
   const pc = (x: Out, d: string) => { const r = x.div?.[d] ?? {}; return `${(((r.coach ?? 0) + (r.ass ?? 0)) / Math.max(1, r.klubber ?? 0)).toFixed(2)}`; };
   console.log('trænere+assistenter pr. klub (sidste billede) P/1/2/3: o', ['P', '1', '2', '3'].map((d) => pc(o, d)).join('/'), '| u', us.map((u) => ['P', '1', '2', '3'].map((d) => pc(u, d)).join('/')).join(' '));

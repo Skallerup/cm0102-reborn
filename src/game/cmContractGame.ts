@@ -831,10 +831,9 @@ function staffWill(g: GameState, s: import('./types').Staff, clubId: number, job
  *  Posterne: stabens ikke-spillerpost (omdømme +8/+0xa/+0xc, CA +4, PA +6, egenskaberne +0x0e..), personpostens alder/nationalitet/fødselsdato/
  *  skjulte egenskaber +0x56..+0x5d og den nuværende kontrakt (løn, udløb); viljen 0x844780 af spillets data. `refuse`: kravet er originalens
  *  250.000-loft (han skriver ikke under – *estimeret*: beslutningen 0x4ce4e0 er ikke porteret). Null uden for cmStaffOn. */
-export function cmStaffTerms(g: GameState, s: import('./types').Staff, clubId: number, job: number): { wage: number; signOn: number; expires: string; offered: boolean; refuse: boolean } | null {
+export function cmStaffTerms(g: GameState, s: import('./types').Staff, clubId: number, job: number): { wage: number; signOn: number; expires: string; offered: boolean; refuse: boolean; b?: string } | null {
   if (!cmStaffOn(g) || g.draft || !g.clubs[clubId]) return null;
-  const row = g.cmPlan?.[clubId]?.s.find((r) => r[0] === job);
-  const status = row ? (row[2] >> 1) & 0xf : 5;
+  const status = staffPlanStatus(g, clubId, job);
   const X = staffMem(g, s, clubId, job, status);
   if (!X) return null;
   const { M, st, club } = X, m = M.c.m;
@@ -852,7 +851,20 @@ export function cmStaffTerms(g: GameState, s: import('./types').Staff, clubId: n
   const exp = dayIso(m.s16(OUT + 0x2d), m.u16(OUT + 0x2f));
   if (!(wage > 0) || !(exp > g.date)) return null;
   // 0x8602f8: kravet 250.000 (£ om ugen) er originalens "umuligt" – lønnen over jobbets loft for klubbens omdømme; han skriver ikke under
-  return { wage, signOn: Math.round(m.s32(OUT + 8) / cmGbp(g, clubId)), expires: exp, offered, refuse: !offered && raw >= 250000 };
+  // hele tilbuddet (0x50 bytes, 0x4cc490 gemmer det på personens tilbudsliste) – 0x4ce4e0 vurderer det, inkl. +0x4f-nibblen (0x849f00's status)
+  const b = offered ? contractHex(m, OUT) : undefined;
+  return { wage, signOn: Math.round(m.s32(OUT + 8) / cmGbp(g, clubId)), expires: exp, offered, refuse: !offered && raw >= 250000, ...(b ? { b } : {}) };
+}
+/** kontraktens 0x50 bytes som hex (gemt på buddet, CmStaffMove.k.b) */
+function contractHex(m: { u8(a: number): number }, a: number): string {
+  let h = '';
+  for (let i = 0; i < 0x50; i++) h += m.u8(a + i).toString(16).padStart(2, '0');
+  return h;
+}
+/** stabens trupstatus i køberens plan (0x849f00: pladsen med jobbet, gruppen +0x24 >> 1; uden plads 5) */
+function staffPlanStatus(g: GameState, clubId: number, job: number): number {
+  const row = g.cmPlan?.[clubId]?.s.find((r) => r[0] === job);
+  return row ? (row[2] >> 1) & 0xf : 5;
 }
 
 /** Menneskets Offer Contract til en ikke-spiller (Set Role At Club 0x4dd0f0 → 0x4de1f0 → 0x4deac0 → 0x4e06e0, cm0102.exe 3.9.68):
@@ -906,7 +918,8 @@ registerStaffOfferCheck(cmStaffOfferCheck);
 
 /** Svaret på menneskets kontrakttilbud til en ikke-spiller: CONTRACT_MANAGER::resolve_contract_offers 0x4ce4e0 for tilbuddet (Offer →
  *  add_contract_offer 0x4cc490; "no interest"-teksten i 0x4e06e0 er kun tekst – rækkerne og Offer er der altid, grenene mødes i 0x4e11b5).
- *  Tilbuddets trupstatus er skærmens 0xff (nibblen 0xf i +0x4f), jobbet +0x61 = jobbet (6/8/9/10, ≠ 0xb):
+ *  Menneskets tilbud: trupstatus er skærmens 0xff (nibblen 0xf i +0x4f). Computerens bud (o.b): hele det gemte 0x4cda70-tilbud med dets egen
+ *  status s4 = +0x4f >> 4 (0x849f00's) i kravet og i 0x846920. Jobbet +0x61 = jobbet (6/8/9/10, ≠ 0xb):
  *  - point = 0x866830(tilbud)/0x866830(krav 0x85fc50(staff, klub, −1, 0xf, job)) − (+0x5b − +0x57 + +0x59 − 9)/300; under 0,6 → 0.
  *  - ikke-spillerposten +0x69 ≠ 0 og job ≠ 0xb: x = 0x844780(staff, klub, 0, job, 0) (et spillende job 0x53b620 – 0xb/0xc/0xd/0xf – tager
  *    gennemsnittet med 0x846920; ikke stabens jobs). Er han klubbens egen (Offer New Contract), er isOwn = 1: point ≥ 0,99 og x ≤ 3,15 → x = 3,15.
@@ -914,23 +927,35 @@ registerStaffOfferCheck(cmStaffOfferCheck);
  *  - point ≥ 0,9: f = max(x, 3,15); 0,8–0,9 og x > 3,15: x; 0,7–0,8 og x > 3,5: x; ellers intet. Ja, når f·point > 2,75 (`best`'s start).
  *  - 0x4cec5a: +0x69 ≠ 0 og kandidat til et managerjob (0x69fc60 på MANAGER_MANAGER – cmBoard vac.cand) → intet tilbud vælges.
  *  Kun menneskets tilbud vurderes (computerklubbernes samtidige tilbud til samme person indgår ikke – som cmContractAnswer). Null uden for cmStaffOn. */
-export function cmStaffContractAnswer(g: GameState, s: import('./types').Staff, clubId: number, job: number, o: { wage: number; signOn: number; expires: string }):
+export function cmStaffContractAnswer(g: GameState, s: import('./types').Staff, clubId: number, job: number, o: { wage: number; signOn: number; expires: string; b?: string }):
   { score: number; x: number; t: number; accept: boolean; reasons?: number; mgr?: boolean; variant?: number } | null {
   if (!cmStaffOn(g) || g.draft || !g.clubs[clubId]) return null;
-  const X = staffMem(g, s, clubId, job, 0xf);
+  // computerens bud: det gemte 0x4cda70-tilbud (o.b, 0x50 bytes); 0x849f00 svarer med pladsens status som ved buddet (cmStaffTerms)
+  const raw = o.b && o.b.length === 0xa0 ? o.b : null;
+  const X = staffMem(g, s, clubId, job, raw ? staffPlanStatus(g, clubId, job) : 0xf);
   if (!X) return null;
   const { M, st, club } = X, c = M.c, m = c.m;
   const [d] = isoDay(g.date);
   M.setRand(cmRand(g.seed ?? 0, s.id, clubId, d, 0x4ce4e0));
-  constructContract_85e410(m, LOCAL);
-  setToDesiredContract_85fc50(c, LOCAL, st, club, -1, 0xf, job, 0, 0);
-  // tilbuddet = kravet med menneskets løn, signing-on og udløb (skærmen starter fra kravet; stabens skærm har ingen bonusser/klausuler)
-  for (let i = 0; i < 0x50; i++) m.w8(OUT + i, m.u8(LOCAL + i));
-  const gbp = (eur: number) => Math.round(eur * cmGbp(g, clubId));
-  m.w32(OUT + 0xc, gbp(o.wage));
-  m.w32(OUT + 8, gbp(o.signOn));
-  const [ed, ey] = isoDay(o.expires); m.w16(OUT + 0x2d, ed); m.w16(OUT + 0x2f, ey); m.w32(OUT + 0x31, leap(ey));
-  m.w8(OUT + 0x35, m.u8(OUT + 0x35) & 0x7f);
+  let s4 = 0xf;
+  if (raw) {
+    // 0x4ce4e0 vurderer hele det gemte tilbud; kravet L2 og 0x846920 med tilbuddets trupstatus s4 = +0x4f >> 4 (0x4ce7d5)
+    for (let i = 0; i < 0x50; i++) m.w8(OUT + i, parseInt(raw.slice(2 * i, 2 * i + 2), 16));
+    m.w32(OUT, m.s32(st)); m.w32(OUT + 4, m.s32(club));
+    s4 = m.u8(OUT + 0x4f) >> 4;
+    constructContract_85e410(m, LOCAL);
+    setToDesiredContract_85fc50(c, LOCAL, st, club, -1, s4, job, 0, 0);
+  } else {
+    constructContract_85e410(m, LOCAL);
+    setToDesiredContract_85fc50(c, LOCAL, st, club, -1, 0xf, job, 0, 0);
+    // tilbuddet = kravet med menneskets løn, signing-on og udløb (skærmen starter fra kravet; stabens skærm har ingen bonusser/klausuler)
+    for (let i = 0; i < 0x50; i++) m.w8(OUT + i, m.u8(LOCAL + i));
+    const gbp = (eur: number) => Math.round(eur * cmGbp(g, clubId));
+    m.w32(OUT + 0xc, gbp(o.wage));
+    m.w32(OUT + 8, gbp(o.signOn));
+    const [ed, ey] = isoDay(o.expires); m.w16(OUT + 0x2d, ed); m.w16(OUT + 0x2f, ey); m.w32(OUT + 0x31, leap(ey));
+    m.w8(OUT + 0x35, m.u8(OUT + 0x35) & 0x7f);
+  }
   const s8 = (v: number) => (v << 24) >> 24;
   const loyAdj = (s8(m.u8(st + 0x5b)) - s8(m.u8(st + 0x57)) + s8(m.u8(st + 0x59)) - 9) * 0.0033333333333333335;
   const a = calcContractValue_866830(c, LOCAL, st, LOCAL) | 0;
@@ -941,8 +966,8 @@ export function cmStaffContractAnswer(g: GameState, s: import('./types').Staff, 
   let x: number;
   if (np) {
     x = Math.fround(c.call(0x844780, st, club, 0, job, 0));
-    if (job === 0xb || job === 0xc || job === 0xd || job === 0xf) x = Math.fround((slCall(c, 0x846920, slmOf(m), st, club, 0, 0, 0xf, 0) + x) * 0.5);
-  } else x = Math.fround(slCall(c, 0x846920, slmOf(m), st, club, 0, 0, 0xf, 0));
+    if (job === 0xb || job === 0xc || job === 0xd || job === 0xf) x = Math.fround((slCall(c, 0x846920, slmOf(m), st, club, 0, 0, s4, 0) + x) * 0.5);
+  } else x = Math.fround(slCall(c, 0x846920, slmOf(m), st, club, 0, 0, s4, 0));
   // 0x4ce9b5: hans nuværende kontrakt er med den tilbydende klub (Offer New Contract til egen stab) → isOwn, og point ≥ 0,99 løfter x til 3,15
   const own = !!s.club && s.club === clubId;
   if (own && !(score < 0.99) && !(x > 3.15)) x = 3.15;

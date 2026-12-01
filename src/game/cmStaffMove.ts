@@ -91,7 +91,9 @@ export interface CmStaffMove { s: number; c: number; job: number; from: number; 
   at?: string;
   /** kontrakttilbuddet 0x4cda70, lavet ved buddet (build_bid 0x8e63c4–0x8e6444, gemt på personens tilbudsliste via 0x4cc490 @0x84a75c) – svaret
    *  0x4ce4e0 vurderer DETTE tilbud; ældre gemte spil uden feltet regner det på beslutningsdagen */
-  k?: { wage: number; signOn: number; expires: string } }
+  k?: { wage: number; signOn: number; expires: string;
+    /** hele tilbuddet (0x50 bytes som hex) – 0x4ce4e0 vurderer det med dets +0x4f-status; ældre bud uden: regnet ud fra kravet med status 0xf */
+    b?: string } }
 
 /** 0x83f3a0's spejderviden [esp+0x28] (0x83f3f6–0x83f5d8): 100 (omdømme < 3500: 4·(6025 − omdømme); Belgien/Holland/Sverige/Danmark/Norge 50),
  *  pr. spejderplads (+0x1b3 ×7) med ikke-spillerpost 30 − 2·0x544410(np, 6) − 0x544410(np, 5) – sic: 6 og 5 er værdierne, ikke felterne, så kun
@@ -356,7 +358,7 @@ function staffBids(g: GameState, cid: number, at: StaffBidCtx): void {
     // genudfyldes (som ved et afslag, staffBidDone)
     const terms = cmStaffTerms(g, s, cid, sl.role);
     if (terms && !terms.offered) { sl.f = -1; refill.push(i); continue; }
-    placeStaffBid(g, cid, club, sl, s, terms ? { wage: terms.wage, signOn: terms.signOn, expires: terms.expires } : undefined);
+    placeStaffBid(g, cid, club, sl, s, terms ? { wage: terms.wage, signOn: terms.signOn, expires: terms.expires, ...(terms.b ? { b: terms.b } : {}) } : undefined);
   }
   if (changed) storeEntry(g, cid, e);
   for (const i of refill) staffSearch(g, cid, { only: i });
@@ -449,6 +451,9 @@ export function cmStaffNpDaily(g: GameState): void {
 
 /** 0x4ce4e0's point for et af computerens tilbud: t = f · point (cmStaffContractAnswer på 0x4cda70's tilbud; et nej – også kandidaten til et
  *  managerjob – giver 0); null, når buddet ikke kan gennemføres (personen er skiftet, køberen er menneskets, eller der er ikke plads) */
+/** (måling, scripts/k7-staffunnel.ts) hver vurdering af et computerbud: ja/nej */
+let ansHook: ((m: CmStaffMove, yes: boolean) => void) | undefined;
+export function setStaffAnswerHook(f: typeof ansHook): void { ansHook = f; }
 function staffOfferScore(g: GameState, m: CmStaffMove): { t: number; terms: ReturnType<typeof cmStaffTerms> } | null {
   const s = g.staff[m.s], buyer = g.clubs[m.c];
   if (!s || !buyer || s.club !== m.from || s.club === m.c || isHumanClub(m.c)) return null;
@@ -458,12 +463,14 @@ function staffOfferScore(g: GameState, m: CmStaffMove): { t: number; terms: Retu
   // buddets gemte tilbud (0x4cda70 ved buddet) – 0x4ce4e0 vurderer det; ældre bud uden tilbud: regnet nu
   if (m.k) {
     const ans = cmStaffContractAnswer(g, s, m.c, m.job, m.k);
-    return { t: ans?.accept ? ans.t : 0, terms: { ...m.k, offered: true, refuse: false } };
+    ansHook?.(m, !!ans?.accept);
+    return { t: ans?.accept ? ans.t : 0, terms: { wage: m.k.wage, signOn: m.k.signOn, expires: m.k.expires, offered: true, refuse: false } };
   }
   const terms = cmStaffTerms(g, s, m.c, m.job);
   if (terms) {
     // intet tilbud (0x4cda70 = 0) → intet at sige ja til
     const ans = terms.offered ? cmStaffContractAnswer(g, s, m.c, m.job, terms) : null;
+    if (terms.offered) ansHook?.(m, !!ans?.accept);
     return { t: ans?.accept ? ans.t : 0, terms };
   }
   const env = boardEnv(g, g.date, undefined, true);
