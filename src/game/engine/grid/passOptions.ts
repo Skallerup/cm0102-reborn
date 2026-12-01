@@ -25,6 +25,7 @@
 // ------------------------------------------------------------------ data model
 
 import { crtPow } from '../crtMath';
+import { keyNation } from '../../cmKeyNation';
 export type Side = 0 | 1; // side 0 attacks the goal at (4, 11), side 1 the goal at (4, 0)
 
 export interface MatchPlayer {
@@ -124,7 +125,7 @@ export function isCross(c: MatchPlayer, tx: number, ty: number, h: Helpers): boo
   return h.dist(Math.abs(tx - c.x), Math.abs(ty - c.y)) > 1.5;  // 0x6cbab4 (0x968940)
 }
 
-const NATION_K1 = new Set(["England", "Scotland", "Wales", "Northern Ireland", "Republic Of Ireland", "Norway"]);
+const NATION_K1 = new Set([0x9cf2e4, 0x9cf45c, 0x9cf510, 0x9cf3e4, 0x9cf2dc, 0x9cf408].map(keyNation));   // 0x6c6a60–0x6c6a90
 const NATION_K06 = new Set(["Sweden", "Denmark", "Germany"]);
 /** Nation factor K, [F+0x48] (0x6c6a4c..0x6c6ab4). */
 export function nationFactor(nation: string): number {

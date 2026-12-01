@@ -14,6 +14,7 @@
 // (originalen: hele databasens ikke-spillertabel – *afvigelse* i puljen, ikke i reglerne).
 
 import { staffShown } from './engine/grid/roleScore';
+import { keyNation } from './cmKeyNation';
 
 /** sub_90cfc0-semantik: rand(n) = 0..n−1 */
 type Rand = (n: number) => number;
@@ -55,7 +56,7 @@ const npWrite = (np: NpRec, list: number[]) => NP_LIST.forEach((o, k) => put(np,
 const ok = (v: number) => v >= 1 && v <= 20;
 
 // 0x53805a / 0x5380f9: de britiske øer + Norge (lange bolde) og Italien
-const DIRECT = new Set(['Republic Of Ireland', 'England', 'Scotland', 'Northern Ireland', 'Wales', 'Norway']);
+const DIRECT = new Set([0x9cf2dc, 0x9cf2e4, 0x9cf45c, 0x9cf3e4, 0x9cf510, 0x9cf408].map(keyNation));   // 0x538019–0x538049
 const ITALY = 'Italy';
 // 0x5386fd–0x5387e9: navnelisten (0x84b8b0 = strcmp ==)
 const NAMES_3 = new Set(['George Graham', 'Joe Kinnear', 'Arsene Wenger', 'Ruud Gullit']);

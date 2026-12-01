@@ -41,6 +41,7 @@ import { CM_CUP_TABLES } from './data/cmCupTables';
 import { CM_EURO_ROUNDS } from './data/cmEuroTables';
 import { cmLeagueCupStructure } from './cmCups';
 import { cmGbp } from './cmMoney';
+import { keyNation } from './cmKeyNation';
 
 export const GBP = 0.86;
 const trunc = Math.trunc;
@@ -700,7 +701,7 @@ export function cmMatchIncome(g: GameState, f: Fixture, att: number, codes: Matc
   if (k === 2) { tv = idiv(tv, 5); plus = idiv(plus, 2); cost = idiv(cost, 4); ops = idiv(ops, 2); }
   else if (k !== 1) { tv = idiv(tv, 10); plus = idiv(plus, 10); cost = idiv(cost, 15); ops = idiv(ops, 10); }
   const nn = nationName(g, H.nation);
-  if (nn === 'Wales' || nn === 'Northern Ireland' || nn === 'Republic Of Ireland') { tv = idiv(tv, 5); plus = idiv(plus, 2); cost = idiv(cost, 4); ops = idiv(ops, 2); }
+  if (nn === keyNation(0x9cf510) || nn === keyNation(0x9cf2dc) || nn === keyNation(0x9cf3e4)) {   // 0x59ac9a–0x59acb2: Wales/Irland/N-Irland tv = idiv(tv, 5); plus = idiv(plus, 2); cost = idiv(cost, 4); ops = idiv(ops, 2); }
   const net = plus - ops - cost + gate;
   if (!codes.b3c && codes.leagueOfHome) {
     book(g, H, K.tv, ftol(tv * 0.75));
