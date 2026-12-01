@@ -10,6 +10,7 @@ import { CM_INTENSITIES, CM_SCHED_SLOTS, setPlayerSlot } from './cmTraining';
 import { cmOfferStaff } from './cmStaff';
 import { cmAnswerRequest, cmSetTransferStatus, cmToggleListed } from './cmTransferList';
 import { cmRumourAnswer, cmRumourHumanShortlist } from './cmRumours';
+import { cmStoryAnswer } from './cmStoriesGame';
 import { cmShortlistAddRumour } from './cmShortlistGame';
 import { submitEuroSquad } from './euroSquad';
 import { replacePlayer } from './draft';
@@ -65,6 +66,7 @@ export type Action =
   | { t: 'cmTransferStatus'; pid: number; status: number; price: number | null; listed: boolean; loan: boolean; request: boolean; auto?: boolean }
   | { t: 'cmRequest'; news: number; grant: boolean }
   | { t: 'cmRumour'; news: number; answer: number }
+  | { t: 'cmStory'; news: number; answer: number }
   | { t: 'squadNumber'; pid: number; n: number }
   | { t: 'squadNumbers'; nums: Record<number, number> }
   | { t: 'euroSquad'; ids: number[] }
@@ -228,6 +230,7 @@ export function applyAction(a: Action): unknown {
     }
     case 'cmRequest': return cmMediaOn(g) ? cmAnswerRequest(g, a.news, a.grant) : 'error';
     case 'cmRumour': return cmMediaOn(g) ? cmRumourAnswer(g, a.news, a.answer) : 'error';
+    case 'cmStory': return g.cmStories ? cmStoryAnswer(g, a.news, a.answer) : 'error';
     case 'cmStaffOffer': return cmStaffOn(g) ? cmOfferStaff(g, { staff: a.id, role: a.role, wage: a.wage, years: a.years, signOn: a.signOn, ...(a.expires ? { expires: a.expires } : {}) }) : 'error';
     case 'cmStaffWithdraw': {
       // Withdraw Transfer Bid på en person, man har tilbudt kontrakt: tilbuddet trækkes tilbage – ikke efter Yes på Confirm Transfer Offer

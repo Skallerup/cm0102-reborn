@@ -182,6 +182,16 @@ export function storyCall_72c1f0(c: CmCtx, media: number, staff: number, club: n
   }, skip);
 }
 
+/** 0x741020(staff, klub, type, svar) med this = mediet (trin 5o): menneskets svar fra "Select Media Response" (Ok 0x742de0, 0x743275) */
+export function storyCall_741020(c: CmCtx, media: number, staff: number, club: number, type: number, ans: number): { ret?: number; stop?: number } {
+  return withMediaImpls(() => {
+    try { return { ret: f_741020(c, media, [staff, club, type, ans]) }; } catch (e) {
+      if (e instanceof MediaStop) return { stop: e.adr };
+      throw e;
+    }
+  });
+}
+
 /** 0x744240(staff, klub, type, x) med this = mediet (trin 5g): som storyCall_72c1f0 */
 export function storyCall_744240(c: CmCtx, media: number, staff: number, club: number, type: number, x = 0, sl842c00?: (staff: number, flag: number) => void): { ret?: number; stop?: number } {
   return withMediaImpls(() => {
