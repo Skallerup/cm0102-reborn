@@ -54,11 +54,27 @@ for (const e of ix.snaps) {
       return a > 0 ? bv / a : 0;
     };
     const live = calc();
+    // hele t som 0x4ce4e0 (cmContract.ts resolveContractOffers_4ce4e0) med dagens hukommelse
+    const s8 = (v: number) => (v << 24) >> 24;
+    const loyAdj = (s8(m.u8(st + 0x5b)) - s8(m.u8(st + 0x57)) + s8(m.u8(st + 0x59)) - 9) * 0.0033333333333333335;
+    let score = live > 0 ? live - loyAdj : 0, x = 0, x1 = 0, x2 = 0;
+    const slm = slmOf(m), clubP = CL + 0x245 * club;
+    if (job !== 0xb) {
+      x1 = slCall(c, 0x844780, slm, st, clubP, 0, job, 0);
+      x = x1;
+      if (job === 0xb || job === 0xc || job === 0xd || job === 0xf) { x2 = slCall(c, 0x846920, slm, st, clubP, 0, 0, s4, 0); x = (x2 + x) * 0.5; }
+    } else { x2 = slCall(c, 0x846920, slm, st, clubP, 0, 0, s4, 0); x = x2; }
+    const own = clubOfStaff(st) === club;
+    if (own && !(score < 0.99) && !(x > 3.15)) x = 3.15;
+    if (score < 0.6) score = 0;
+    let f = 0;
+    if (score >= 0.9) f = x > 3.15 ? x : 3.15; else if (score > 0.8 && x > 3.15) f = x; else if (score > 0.7 && x > 3.5) f = x;
+    const t = f * score;
     const bornRep = born.get(key)!;
     m.w16(np + 0xa, bornRep);
     const atBid = calc();
     m.w16(np + 0xa, rep);
-    rows.push({ iso: e.iso, id, club, job, od: iso(m, o + 0x51), rep, bornRep, live: +live.toFixed(3), atBid: +atBid.toFixed(3), cl: clubOfStaff(st) });
+    rows.push({ iso: e.iso, id, club, job, od: iso(m, o + 0x51), rep, bornRep, live: +live.toFixed(3), loy: +loyAdj.toFixed(3), x: +x.toFixed(3), x1: +x1.toFixed(3), x2: +x2.toFixed(3), t: +t.toFixed(3), atBid: +atBid.toFixed(3), cl: clubOfStaff(st) });
   }
   const cd: Record<number, number> = (cls[e.iso] = {});
   for (const id of seen) cd[id] = clubOfStaff(S + 0x6e * id);

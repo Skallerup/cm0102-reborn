@@ -452,7 +452,7 @@ export function cmStaffNpDaily(g: GameState): void {
 /** 0x4ce4e0's point for et af computerens tilbud: t = f · point (cmStaffContractAnswer på 0x4cda70's tilbud; et nej – også kandidaten til et
  *  managerjob – giver 0); null, når buddet ikke kan gennemføres (personen er skiftet, køberen er menneskets, eller der er ikke plads) */
 /** (måling, scripts/k7-staffunnel.ts) hver vurdering af et computerbud: ja/nej */
-let ansHook: ((m: CmStaffMove, yes: boolean) => void) | undefined;
+let ansHook: ((m: CmStaffMove, yes: boolean, ans?: ReturnType<typeof cmStaffContractAnswer>) => void) | undefined;
 export function setStaffAnswerHook(f: typeof ansHook): void { ansHook = f; }
 function staffOfferScore(g: GameState, m: CmStaffMove): { t: number; terms: ReturnType<typeof cmStaffTerms> } | null {
   const s = g.staff[m.s], buyer = g.clubs[m.c];
@@ -463,14 +463,14 @@ function staffOfferScore(g: GameState, m: CmStaffMove): { t: number; terms: Retu
   // buddets gemte tilbud (0x4cda70 ved buddet) – 0x4ce4e0 vurderer det; ældre bud uden tilbud: regnet nu
   if (m.k) {
     const ans = cmStaffContractAnswer(g, s, m.c, m.job, m.k);
-    ansHook?.(m, !!ans?.accept);
+    ansHook?.(m, !!ans?.accept, ans);
     return { t: ans?.accept ? ans.t : 0, terms: { wage: m.k.wage, signOn: m.k.signOn, expires: m.k.expires, offered: true, refuse: false } };
   }
   const terms = cmStaffTerms(g, s, m.c, m.job);
   if (terms) {
     // intet tilbud (0x4cda70 = 0) → intet at sige ja til
     const ans = terms.offered ? cmStaffContractAnswer(g, s, m.c, m.job, terms) : null;
-    if (terms.offered) ansHook?.(m, !!ans?.accept);
+    if (terms.offered) ansHook?.(m, !!ans?.accept, ans);
     return { t: ans?.accept ? ans.t : 0, terms };
   }
   const env = boardEnv(g, g.date, undefined, true);

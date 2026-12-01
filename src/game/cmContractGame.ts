@@ -928,7 +928,7 @@ registerStaffOfferCheck(cmStaffOfferCheck);
  *  - 0x4cec5a: +0x69 ≠ 0 og kandidat til et managerjob (0x69fc60 på MANAGER_MANAGER – cmBoard vac.cand) → intet tilbud vælges.
  *  Kun menneskets tilbud vurderes (computerklubbernes samtidige tilbud til samme person indgår ikke – som cmContractAnswer). Null uden for cmStaffOn. */
 export function cmStaffContractAnswer(g: GameState, s: import('./types').Staff, clubId: number, job: number, o: { wage: number; signOn: number; expires: string; b?: string }):
-  { score: number; x: number; t: number; accept: boolean; reasons?: number; mgr?: boolean; variant?: number } | null {
+  { score: number; x: number; t: number; accept: boolean; reasons?: number; mgr?: boolean; variant?: number; bva?: number; loy?: number } | null {
   if (!cmStaffOn(g) || g.draft || !g.clubs[clubId]) return null;
   // computerens bud: det gemte 0x4cda70-tilbud (o.b, 0x50 bytes); 0x849f00 svarer med pladsens status som ved buddet (cmStaffTerms)
   const raw = o.b && o.b.length === 0xa0 ? o.b : null;
@@ -990,6 +990,6 @@ export function cmStaffContractAnswer(g: GameState, s: import('./types').Staff, 
   const reasons = m.u32(RS);
   const mgr = m.u32(club + 0xcf) !== 0;
   const variant = c.rand(3);
-  return { score, x, t, accept, reasons, mgr, variant };
+  return { score, x, t, accept, reasons, mgr, variant, bva: bv / a, loy: loyAdj };
 }
 registerStaffContractAnswer(cmStaffContractAnswer);
