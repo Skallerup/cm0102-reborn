@@ -9,13 +9,14 @@
 import type { GameState, NewsItem, Player } from './types';
 import { storyB42, storyTrigger, type StoryIn } from './cmStories';
 import { staffFavourite_547810 } from './cmMaxWage';
-import { buildMediaMem, clubTable, storyCall_72c1f0, storyCall_741020, storyCall_744240, storyCall_pre, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
+import { buildMediaMem, clubTable, natClubIdx, storyCall_72c1f0, storyCall_741020, storyCall_744240, storyCall_pre, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
 import { cmGeneratedNow, cmHid, cmRand, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, ratingByte, type CmContract } from './cmPlayerData';
 import { punditList, type PunditRec } from './cmPundits';
 import { addNews, gs, hasGame } from './state';
 import { cmSlOfferInline } from './cmShortlistGame';
 import { asOwner, isHumanClub } from './humans';
 import { intlHooks } from './hooks';
+import { natClub } from './cmVirtual';
 import { csAddMatch, FINALS_COMPS, story34Trigger, type S34Side } from './cmStory34';
 
 const s8 = (v: number) => (v << 24) >> 24;
@@ -71,6 +72,8 @@ function dayMem(g: GameState): DayMem {
   const memStaff = new Map<number, number>();
   for (const [id, p] of x.idOf) memStaff.set(p.id, id);
   const clubIx = new Map(order.map((c, i) => [c, i]));
+  // landsholdenes A-hold (0x34/0x33): spillets natClub(n) = −1000 − n ↔ klubtabellens indeks (writeNatClubs)
+  g.nations.forEach((_n, i) => clubIx.set(natClub(i), natClubIdx(order.length, i)));
   const log = (g.cmMediaLog ?? []).filter((e) => memStaff.has(e[1]) && clubIx.has(e[2]));
   m.w32(MEDIA_OBJ, LOG); m.w32(MEDIA_OBJ + 4, LOG_CAP); m.w32(MEDIA_OBJ + 8, log.length);
   log.forEach((e, i) => {
@@ -87,7 +90,8 @@ function readLog(g: GameState, x: DayMem): void {
   const m = x.M.c.m, n = m.s32(MEDIA_OBJ + 8), base = m.u32(MEDIA_OBJ);
   const out: LogRec[] = [];
   for (let i = 0; i < n; i++) {
-    const a = base + 0x17 * i, p = x.idOf.get(m.s32(a + 8)), cid = x.order[m.s32(a + 0xc)];
+    const a = base + 0x17 * i, p = x.idOf.get(m.s32(a + 8)), ix = m.s32(a + 0xc);
+    const cid = ix >= x.order.length && ix < x.order.length + g.nations.length ? natClub(ix - x.order.length) : x.order[ix];
     if (!p || cid === undefined) continue;
     out.push([dayNumOf(`${m.u16(a + 2)}-01-01`) + m.s16(a), p.id, cid, m.s16(a + 0x11), m.s32(a + 0x13), m.u8(a + 0x10)]);
   }
@@ -225,7 +229,8 @@ function clubOut(g: GameState, x: DayMem, p: Player, snap: ClubSnap, post: numbe
   readLog(g, x);
 }
 
-function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0, caMem?: number): void {
+function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0, caMem?: number,
+  fixture?: (m: MediaMem['c']['m'], x: DayMem) => number): void {
   const x = dayMem(g), M = x.M, m = M.c.m, W = M.W.W;
   const st = W.staffOf(p), ca = caMem ?? W.clubOf(p.club);
   if (!st || !ca) { storyStats.stops.nomem = (storyStats.stops.nomem ?? 0) + 1; return; }
@@ -238,7 +243,8 @@ function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => n
   const c = { ...c0, call: (adr: number, ...a: number[]): number => {
     if (adr === 0x4d8610 || adr === 0x4afd80) return 0;
     // 0x786780 (alle) / 0x786640 (verdensdelen): kun 0x744240 type 0x33/0x34 – NewsItem 0xbdd-teksten er ikke porteret → ingen nyhed
-    if (adr === 0x786780 || adr === 0x786640) { storyStats.wide++; return 0; }
+    // 0x34 (0x744e4b): 0x786780(this, item) til alle menneskene – leveret som nyhed hos hvert menneske (deliverBdd, to = −1)
+    if (adr === 0x786780 || adr === 0x786640) { storyStats.wide++; if (adr === 0x786780 && typ === 0x34) delivered.push([a[1] >>> 0, -1]); return 0; }
     if (adr === 0x7861e0) { storyStats.deliv++; const cid = a[1] ? x.order[m.s32(a[1] >>> 0)] : undefined;
       if (cid === p.club) storyStats.own++;
       if (cid !== undefined && isHumanClub(cid)) { storyStats.toHuman++; delivered.push([a[0] >>> 0, cid]); }
@@ -250,7 +256,8 @@ function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => n
   const post = m.u32(st + 0x61), rep0 = post ? [m.s16(post + 9), m.s16(post + 0xb), m.s16(post + 0xd)] : [];
   const offered: [number, number][] = [];
   const sl = (s: number, flag: number) => { const q = x.idOf.get(m.s32(s)); if (q) offered.push([q.id, flag]); };
-  try { r = fn === 0x744240 ? storyCall_744240(c, M.media, st, ca, typ, 0, sl) : storyCall_72c1f0(c, M.media, st, ca, typ); } finally { x.rand = () => 0; }
+  const fx = fixture ? fixture(m, x) : 0;
+  try { r = fn === 0x744240 ? storyCall_744240(c, M.media, st, ca, typ, fx, sl) : storyCall_72c1f0(c, M.media, st, ca, typ); } finally { x.rand = () => 0; }
   if (r.stop !== undefined) { const k = r.stop.toString(16); storyStats.stops[k] = (storyStats.stops[k] ?? 0) + 1; } else storyStats.ret++;
   clubOut(g, x, p, snap, post, rep0);
   // 0x744eee: Shortlist_Manager 0x842c00(staff, 1) – i ønskelisternes hukommelse (som kontraktmanagerens kald, cmContractManager.ts)
@@ -388,8 +395,7 @@ export function cmStoryAnswer(g: GameState, newsId: number, ans: number): 'ok' |
 
 /** 0x6b6cc0 efter en landskamp i gittermotoren: turneringens Comp_Stats (vtbl[1]) og udløseren af historietype 0x34 (cmStory34.ts). Talrækken:
  *  0x6b6cc0's egne træk (rand(5)/rand(9)) i en egen række pr. kamp (cmRand(frø, dag, 0x6b6cc0, hjemme, ude)).
- *  0x744240(staff, landsholdet, 0x34) kan endnu ikke køres: landsholdsklubberne findes ikke i mediets hukommelse (clubTable) – talt i
- *  storyStats.s34 / stops.natclub. */
+ *  Historien: 0x744240(staff, landsholdet, 0x34, fixture) på mediets hukommelse med landsholdenes A-hold (cmMediaGame.ts writeNatClubs). */
 intlHooks.story34 = (home, away, rep, compId, quick) => {
   if (!hasGame()) return;
   const g = gs();
@@ -403,8 +409,35 @@ intlHooks.story34 = (home, away, rep, compId, quick) => {
     const p = g.players[l.id];
     sides[l.team as 0 | 1].lines.push({ id: l.id, rating: l.minutes > 0 ? ratingByte(l.rating) : 0, generated: !p || !!p.virtual || cmGeneratedNow(p) });
   }
-  const hit = story34Trigger(sides, [home, away], cs, avg, cmRand(g.seed, dayNumOf(g.date), 0x6b6cc0, home, away));
+  const rnd = cmRand(g.seed, dayNumOf(g.date), 0x6b6cc0, home, away);
+  const hit = story34Trigger(sides, [home, away], cs, avg, rnd);
   if (!hit) return;
   storyStats.s34 = (storyStats.s34 ?? 0) + 1;
-  storyStats.stops.natclub = (storyStats.stops.natclub ?? 0) + 1;
+  const p = g.players[hit[1]];
+  if (!p) return;
+  // 0x6b715b: 0x744240(staff, landsholdsklubben (sidens hold), 0x34, fixture) – rand fortsætter i kampens række (originalens ene pulje)
+  const nat = hit[0] === 0 ? home : away;
+  try {
+    storyChain(g, p, 0x34, rnd, 0x744240, natClubAdr(dayMem(g), nat), (m, x) => writeFixture(g, m, x, compId, home, away, rep.stats[0].goals, rep.stats[1].goals));
+  } catch { storyStats.errs++; }
 };
+
+/** landsholdets A-hold i mediets klubtabel (cmMediaGame.ts writeNatClubs) */
+function natClubAdr(x: DayMem, n: number): number {
+  return (x.M.c.m.u32(0xae23b4) + 0x245 * natClubIdx(x.order.length, n)) >>> 0;
+}
+
+const FIXTURE = 0x7f130000;
+/** kampens fixture-post til 0x744240's plads 0x10 (+0 turneringen) og 0x7e4750/0x7e4de0 (pladserne fra 0x11): +0 turneringens id, +0xc/+0x10
+ *  hjemme-/udeholdets id, +0x18 = 0 (ingen særskilt bane – 0x4afa80 går til hjemmeholdet +0x1c), +0x1c/+0x20 holdene, +0x28 år, +0x2a dag i
+ *  året, +0x43/+0x44 målene, +0x47/+0x48 = −1 (ingen samlet stilling). *Estimeret*: +8 og +0x30/+0x32 (kamptypen) = 0 – ikke kortlagt. */
+function writeFixture(g: GameState, m: MediaMem['c']['m'], x: DayMem, comp: number, home: number, away: number, hg: number, ag: number): number {
+  const f = FIXTURE, y = +g.date.slice(0, 4);
+  m.w32(f, comp); m.w32(f + 8, 0);
+  m.w32(f + 0xc, natClubIdx(x.order.length, home)); m.w32(f + 0x10, natClubIdx(x.order.length, away));
+  m.w32(f + 0x18, 0); m.w32(f + 0x1c, natClubAdr(x, home)); m.w32(f + 0x20, natClubAdr(x, away));
+  m.w16(f + 0x28, y); m.w16(f + 0x2a, dayNumOf(g.date) - dayNumOf(`${y}-01-01`));
+  m.w16(f + 0x30, 0); m.w16(f + 0x32, 0);
+  m.w8(f + 0x43, hg); m.w8(f + 0x44, ag); m.w8(f + 0x47, 0xff); m.w8(f + 0x48, 0xff);
+  return f;
+}

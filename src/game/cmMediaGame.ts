@@ -96,6 +96,7 @@ import { f_72b810 } from './cmGen/f_72b810';
 import { f_76e070 } from './cmGen/f_76e070';
 import { f_7751e0 } from './cmGen/f_7751e0';
 import { punditList, writePunditMem } from './cmPundits';
+import { nationalManager } from './cmVirtual';
 
 /** de oversatte funktioner i mediekæden (adresse → oversættelse) */
 export const MEDIA_GEN: Record<number, Impl> = {
@@ -283,6 +284,34 @@ function isoDayOf(iso: string): [number, number] {
   return [Math.round((Date.UTC(y, +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(y, 0, 1)) / 86400000), y];
 }
 
+/** landsholdets A-hold i klubtabellen: indeks = de beholdte klubber + landets nummer (nat_club.dat efter club.dat; U21-holdene et antal lande
+ *  efter – natClubId i cmVirtual.ts; 0x53b900: id ≥ [0xae235c] − 2·[0xae2350]) */
+export const natClubIdx = (nClubs: number, n: number) => nClubs + n;
+
+/** (0x34/0x33) landsholdenes A-hold i mediets klubtabel – de felter 0x744240 (og 0x7e4750/0x4afa80) læser af landsholdsklubben: +0 id,
+ *  +0x53 landet, +0x57 = 0 (ingen division; 0x53b900 springer divisionstesten over),
+ *  +0x80 omdømmet (nat_club.dat – g.intl.info, som cmIntl.ts teamRep), +0xcf landstræneren (nationalManager: personpost +0x24 = holdet,
+ *  +0x28 = 5, de skjulte +0x56..+0x5d og fødselsdatoen som klubmanagerne ovenfor). Uden landstræner: +0xcf = 0 → 0x744240 stopper
+ *  (0x7442b4), som originalen med et ledigt job. */
+function writeNatClubs(g: GameState, W: WantMem, m: CmMem, nClubs: number): void {
+  const base = m.u32(0xae23b4);
+  for (let n = 0; n < g.nations.length; n++) {
+    const a = (base + 0x245 * natClubIdx(nClubs, n)) >>> 0, na = W.W.natOf(n);
+    m.w32(a, natClubIdx(nClubs, n));
+    m.w32(a + 0x53, na);
+    m.w16(a + 0x80, g.intl?.info?.[n]?.rep ?? g.cmNationRep?.[n] ?? 0);
+    const mg = nationalManager(g, n), ms = mg && W.W.npStaffOf ? W.W.npStaffOf(mg) : 0;
+    if (!mg || !ms) continue;
+    m.w32(a + 0xcf, ms);
+    m.w32(ms + 0x24, a); m.w8(ms + 0x28, 5);
+    (mg.cmHid ?? []).slice(0, 8).forEach((v, k) => m.w8(ms + 0x56 + k, v));
+    if (mg.dob) {
+      const [d, y] = isoDayOf(mg.dob.slice(0, 10));
+      m.w16(ms + 0x10, d); m.w16(ms + 0x12, y); m.w32(ms + 0x14, y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 1 : 0);
+    }
+  }
+}
+
 /** hukommelsen til historiekaldet på spillets data: originalens poster fra buildWantMem (personer, klubber, kontrakter, lande, divisioner) og
  *  et tomt medie ([0xb6b7c8] → objektet, loggen tom). rand = den givne funktion (kaldet trækker rand(n) i originalens rækkefølge). */
 export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number, order = clubTable(g)): MediaMem {
@@ -316,6 +345,7 @@ export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: n
     const a = W.W.clubOf(cid), sa = a ? m.u32(a + 0x69) : 0, ca = sa ? m.u32(sa + 0x38) : 0, cr = g.cmCrowd?.[cid];
     if (ca && cr) m.w32(ca, cr[4]);
   }
+  writeNatClubs(g, W, m, order.length);
   writePunditMem(m, punditList(g, order, m.s32(0x9cf2e4)), PUNDIT_OBJ);
   m.w32(0xb6b7c8, MEDIA_OBJ);
   m.w32(MEDIA_OBJ, MEDIA_LOG); m.w32(MEDIA_OBJ + 8, 0);
