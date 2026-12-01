@@ -2095,7 +2095,8 @@ async function run(look) {
     const d0 = await gs(() => window.__cm.gs().date);
     // (1/12) en ny besked (fx en spillerklage fra dagens simulering) kan nå at blive ulæst mellem rydningen og klikket: Continue viser da beskeden i stedet for at køre (som i originalen) – ryd og prøv igen (op til 4 gange); logger hvorfor, hvis kørslen ikke starter
     for (let attempt = 0; attempt < 4; attempt++) {
-      await page.evaluate(() => { const c = window.__cm; for (const n of c.gs().news) n.read = true; c.notify(); });
+      // (1/12) nyheder, der SKAL besvares (spillerklage/medienyhed …), gør Continue til 'vis beskeden' (som i originalen, hvor knappen er grå) – fjern dem, så klikket altid starter kørslen
+      await page.evaluate(async () => { const c = window.__cm; const g = c.gs(); const nr = await import('/src/ui/screens/newsRespond.ts').catch(() => null); if (nr) g.news = g.news.filter((n) => !nr.newsMustRespond(g, n)); for (const n of g.news) n.read = true; c.notify(); });
       await page.waitForTimeout(200);
       await page.locator('.cx-side .cx-continue').click();
       // Continue kan først vise en boks (trøjenumre, Respond …): svar Yes/OK, til kørslen er i gang
@@ -2106,13 +2107,13 @@ async function run(look) {
       }
       if (await page.locator('.cx-running').isVisible().catch(() => false)) break;
       if ((await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; })) !== key0) break;
-      console.log(`    afbryd-trinnet: kørslen startede ikke (forsøg ${attempt + 1}): ${await page.evaluate(() => { const g = window.__cm.gs(); return `ulæste=${g.news.filter((n) => !n.read).map((n) => n.key).join(',')} confirm=${!!document.querySelector('.cx-confirm')} pending=${!!g.pendingFixture} disabled=${document.querySelector('.cx-side .cx-continue')?.hasAttribute('disabled')}`; })}`);
+      console.log(`    afbryd-trinnet: kørslen startede ikke (forsøg ${attempt + 1}): ${await page.evaluate(async () => { const g = window.__cm.gs(); const nr = await import('/src/ui/screens/newsRespond.ts').catch(() => null); return `ulæste=${g.news.filter((n) => !n.read).map((n) => n.key).join(',')} svar=${g.news.slice(0, 100).filter((n) => nr?.newsMustRespond(g, n)).map((n) => n.key).join(',')} route=${location.hash} confirm=${!!document.querySelector('.cx-confirm')} pending=${!!g.pendingFixture} disabled=${document.querySelector('.cx-side .cx-continue')?.hasAttribute('disabled')}`; })}`);
       await page.keyboard.press('Escape');
       await go({ name: 'inbox' }).catch(() => {}); await page.waitForTimeout(300);
     }
     // en enkelt let dag kan være færdig, før .cx-running nås at blive set (eller dagen stopper straks på kamp/nyhed): kørslen er da gået, og der er intet at afbryde
     if (!(await page.locator('.cx-running').isVisible().catch(() => false)) && (await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; })) !== key0) return;
-    if (!(await page.locator('.cx-running').isVisible().catch(() => false))) throw new Error('kørslen kom ikke i gang: ' + await page.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n/g, ' | ')));
+    if (!(await page.locator('.cx-running').isVisible().catch(() => false))) throw new Error('kørslen kom ikke i gang: ' + await page.evaluate(async () => { const g = window.__cm.gs(); const nr = await import('/src/ui/screens/newsRespond.ts').catch(() => null); return `ulæste=${g.news.filter((n) => !n.read).map((n) => n.key).join(',')} svar=${g.news.slice(0, 100).filter((n) => nr?.newsMustRespond(g, n)).map((n) => n.key).join(',')} confirm=${!!document.querySelector('.cx-confirm')} pending=${!!g.pendingFixture} ` + document.body.innerText.slice(0, 200).replace(/\n/g, ' | '); }));
     await page.click('.cx-gopt', { force: true });
     // kørslen slutter (klikket udføres først bagefter) – derefter åbner det afspillede klik menuen, medmindre dagen selv stoppede på en ny besked/kamp
     await page.waitForSelector('.cx-running', { state: 'detached', timeout: 120000 });
