@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): keyNation(adr) [0x9cf2dc] i 0x53d980/0x845a62/0x59aca4/0x538019/0x6c6a82; cmForeign +0x1e (0x53d9b2/0x53da38); tests/nationNameSpelling; 2001 FP 1ef58623b7e7014c → 343ce920ab35a9ca
 - 2026-12-01 – Skudt live (v0.43.0): preMatchCheck.ts (0x727450–0x727b40, Yes 0x727c30, 0x7273a7/0xa17150), Shell onContinue; e2e udtager holdet før kampløkken
 - 2026-12-01 – Skudt live (v0.43.0): cmStaffMove staffPairs: mål på ønskelisten ved valget (0x840ad0/0x8423f0, afvist 0x83fc9c/0x83fd67, fjernes 0x843e10); dobbeltbud 155→0; 2001 FP 121d6b035428ecb3 → 1ef58623b7e7014c
 - 2026-12-01 – Skudt live (v0.43.0): Medieport del B trin 3+4: svartekst 0x72fbe1 (0x730dbe/0x730a0e/a1ba14), type 0 svar 1 0x730dcb/0x73112f; 29 exe-strenge; 2001 FP uændret uden kontakt
