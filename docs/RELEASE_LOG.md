@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): Medieport del B trin 3+4: svartekst 0x72fbe1 (0x730dbe/0x730a0e/a1ba14), type 0 svar 1 0x730dcb/0x73112f; 29 exe-strenge; 2001 FP uændret uden kontakt
 - 2026-12-01 – Skudt live (v0.43.0): parity.json 1/12: eco-relclause/eco-drop lukket, sel-res parkeret under cal-rng, news-own/staff-jobs/engine-view i gang, 4 nye punkter; 87,9 til 89,15
 - 2026-12-01 – Skudt live (v0.43.0): Match.tsx: match.et1/et2, cl.mt.noZones/noTeamStats (exe-strenge)
 - 2026-12-01 – Skudt live (v0.43.0): cmStaffMove: hele 0x4cda70-kontrakten gemt; 0x4ce4e0 vurderer den med tilbuddets s4 (+0x4f>>4) i kravet og 0x846920; 2001 FP c1fc86b9195c6147 → 121d6b035428ecb3
