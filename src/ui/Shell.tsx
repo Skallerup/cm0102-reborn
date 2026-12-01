@@ -43,6 +43,7 @@ import { submitPending } from '../online/rank';
 import { focusNews } from './inboxFocus';
 import { newsDue } from './screens/newsRespond';
 import { teamSelectionProblem } from '../game/teamSelection';
+import { preMatchWarnings } from '../game/preMatchCheck';
 import { act } from '../game/actions';
 import { setScrollElement, useGame, useNav, type ScreenName } from './core';
 import { Inbox } from './screens/Inbox';
@@ -142,6 +143,25 @@ function selectionProblems(): string | null {
   const names = n.length === 1 ? n[0] : n.length === 2 ? t('cl.mt.sel.list2', { a: n[0], b: n[1] })
     : t('cl.mt.sel.listN', { list: n.slice(0, -1).join(', '), p: n.at(-1)! });
   return t(`cl.mt.sel.${sel.key}${n.length > 1 ? 'N' : '1'}`, { names });
+}
+
+
+/** Tal som ord (0x90c520, flag 1: zero … twenty) */
+const numWord = (n: number) => { const w = t('cl.mt.w.num').split('|'); return w[n] ?? String(n); };
+/** "<1> and <2>" / "<liste>, and <spiller>" (0xa17b40/0xa17b18) */
+function nameList(ids: number[]): string {
+  const g = gs();
+  const n = ids.map((id) => g.players[id]).map((p) => `${p.first} ${p.last}`.trim());
+  return n.length === 1 ? n[0] : n.length === 2 ? t('cl.mt.sel.list2', { a: n[0], b: n[1] }) : t('cl.mt.sel.listN', { list: n.slice(0, -1).join(', '), p: n.at(-1)! });
+}
+/** CM 01/02 0x727450: advarslerne før "Proceed to the match ?" (anfører, dødboldsskytter, udskiftere), hver adskilt af en tom linje */
+function preMatchLines(w: NonNullable<ReturnType<typeof preMatchWarnings>>): string[] {
+  const out: string[] = [];
+  if (w.captain) out.push(t('cl.mt.w.cap', { p: nameList([w.captain]) }));
+  if (w.takers.length) out.push(t(w.takers.length > 1 ? 'cl.mt.w.takeN' : 'cl.mt.w.take1', { p: nameList(w.takers) }));
+  if (w.subsFew !== null) out.push(t(w.subsFew === 0 ? 'cl.mt.w.subs0' : w.subsFew === 1 ? 'cl.mt.w.subs1' : 'cl.mt.w.subsN', { n: numWord(w.subsFew), max: numWord(w.named) }));
+  if (w.subsOut) out.push(t(w.subsOut === 1 ? 'cl.mt.w.so1' : 'cl.mt.w.soN', { n: numWord(w.subsOut) }));
+  return out;
 }
 
 /** venter, til browseren har tegnet en ramme (rAF → næste opgave); i en skjult fane kommer rAF ikke – så højst 100 ms */
@@ -454,7 +474,19 @@ export function Shell() {
           // CM 01/02: spillere uden trøjenummer skal have et før kampen (Squad Numbers med kun dem)
           if (squad(g.userClub).some((p) => !p.reserves && !p.number)) { nav({ name: 'squad', state: { cview: 'tbl:numbers', sqnMissing: 1 } }); return; }
         }
-        if (cmNav) { void askConfirm(t('cl.mt.proceed'), { head: t('cl.mt.confirm') }).then((ok) => { if (ok) nav({ name: 'match', id: go }); }); return; }
+        if (cmNav) {
+          // 0x7273a7: under 11 i startopstillingen stopper kampen med Team Selection; ellers advarsler (anfører, dødbolde, udskiftere) før "Proceed to the match ?"
+          const w = preMatchWarnings(g, pf);
+          if (w?.tooFew !== null && w) { void askNotice(t(w.tooFew === 0 ? 'cl.mt.w.out0' : w.tooFew === 1 ? 'cl.mt.w.out1' : 'cl.mt.w.outN', { n: numWord(w.tooFew), max: numWord(11 + w.named) }), { head: t('cl.mt.teamSel') }).then(() => nav({ name: 'squad' })); return; }
+          const text = [...(w ? preMatchLines(w) : []), t('cl.mt.proceed')].join('\n\n');
+          void askConfirm(text, { head: t('cl.mt.confirm') }).then((ok) => {
+            if (!ok) return;
+            // Yes (0x727d76–0x727dbb): anføreren sættes
+            if (w?.captain && gs().tactic) act({ t: 'tactic', tactic: { ...gs().tactic!, captain: w.captain } });
+            nav({ name: 'match', id: go });
+          });
+          return;
+        }
         nav({ name: 'match', id: go }); return;
       }
     }

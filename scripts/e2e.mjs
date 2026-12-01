@@ -2176,8 +2176,14 @@ async function run(look) {
     const labels = [await t('top.toTheMatch'), await t('top.toMatch'), await t('cl.continue'), await t('top.continue')].filter(Boolean);
     // klassisk: en skadet spiller på holdet stopper kampen (Team Selection), indtil holdet er rettet
     // (først heles truppen, så en tilfældig rigtig skade ikke giver en anden Team Selection end testens)
+    // (1/12) originalen stopper kampen, hvis under 11 er udtaget (0x7273a7) – ægte spil starter uden udtagelse, så testen udtager de 11 bedste + 5 på bænken
+    if (look === 'klassisk') await page.evaluate(() => { const g = window.__cm.gs(); const tac = g.tactic; if (!tac || tac.lineup.every(Boolean)) return; const ps = Object.values(g.players).filter((p) => p.club === g.userClub && !p.injury).sort((x, y) => y.ca - x.ca); tac.lineup = ps.slice(0, 11).map((p) => p.id); tac.bench = ps.slice(11, 16).map((p) => p.id); });
     let injured = look === 'klassisk' ? await page.evaluate(() => { const g = window.__cm.gs(); for (const p of Object.values(g.players)) if (p.club === g.userClub) p.injury = null; const id = g.tactic?.lineup[3]; if (!id) return 0; g.players[id].injury = { key: 'hamstring', days: 60 }; return id; }) : 0;
     let selSeen = false;
+    // (1/12) CM 01/02 0x727450: ingen anfører → "You have not selected a captain. <X> will be selected as captain." i Proceed-boksen; Yes sætter ham
+    const capWarn = look === 'klassisk' ? await page.evaluate(() => { const g = window.__cm.gs(); if (!g.tactic) return false; g.tactic.captain = 0; return true; }) : false;
+    const capHead = (await t('cl.mt.w.cap')).split('.')[0];
+    let capSeen = false;
     for (let i = 0; i < 120; i++) {
       if (await page.getByRole('button', { name: kick }).first().isVisible().catch(() => false)) break;
       let clicked = false;
@@ -2202,6 +2208,7 @@ async function run(look) {
           if (injured) { injured = 0; selSeen = true; }
           await page.waitForTimeout(400); continue;
         }
+        if (capWarn && await page.locator('.cx-confirm .cx-ts-intro', { hasText: capHead }).isVisible().catch(() => false)) capSeen = true;
         await yes.click().catch(() => {}); await page.waitForTimeout(400); continue;
       }
       if (await answerSquadNumbers()) continue;
@@ -2215,6 +2222,8 @@ async function run(look) {
     }
     // (28/11) som ENGINE_GRID: originalens logik gælder alle CM-databaser i ægte tilstand (også 2026/27) – samme undtagelse
     if (look === 'klassisk' && !selSeen && !ENGINE_GRID && !(await gs(() => window.__cm.gs().dbKind === 'cm0102' && window.__cm.gs().options.mode === 'authentic'))) throw new Error('Team Selection blev ikke vist for en skadet spiller');
+    if (capWarn && !capSeen) throw new Error('Advarslen om manglende anfører blev ikke vist før kampen (Proceed to the match ?)');
+    if (capWarn && !(await page.evaluate(() => window.__cm.gs().tactic?.captain))) throw new Error('Yes satte ikke en anfører');
     // trøjenummer-trinnet tog nummeret fra en holdkammerat – originalen kræver et nummer før kampen
     if (look === 'klassisk' && !sqnMissingSeen && !ENGINE_GRID) throw new Error('Squad Numbers blev ikke vist før kampen for en spiller uden nummer');
     await page.getByRole('button', { name: kick }).first().click({ timeout: 30000 });
