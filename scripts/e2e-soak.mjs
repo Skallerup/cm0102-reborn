@@ -31,8 +31,7 @@ const log = (s) => { console.log(s); };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
+const errors = [];page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource|net::ERR/.test(m.text())) errors.push(`console: ${m.text().slice(0, 200)}`); });
 await page.addInitScript(([theme, dbv, engine]) => {
   localStorage.setItem('cm0102.lang', 'en'); localStorage.setItem('cm-theme', theme); localStorage.setItem('cm0102.db', dbv); sessionStorage.setItem('cm0102.play', '1');
@@ -90,7 +89,12 @@ if (look === 'klassisk') {
   if (!cid || !(await page.evaluate((id) => window.__cmPick(id), cid))) { console.log(`klubben ${clubName} findes ikke`); process.exit(2); }
   await page.getByRole('button', { name: await t('start.begin') }).click();
 }
-await page.waitForFunction(() => { try { return !!window.__cm.gs().userClub; } catch { return false; } }, null, { timeout: 90000 });
+// (ikke setup-forløbets midlertidige verden: den har også userClub, og launch() kasserer den lige før det rigtige spil sættes – ellers 'Intet spil indlæst' i advance)
+for (let i = 0, ok = false; !ok; i++) {
+  if (i > 450) throw new Error('nyt spil: spillet blev aldrig sat (setup-verdenen blev ved)');
+  ok = await page.evaluate(async () => { try { const st = await import('/cm0102-reborn/src/game/state.ts'); return !st.inSetup() && st.hasGame() && !!st.gs().userClub; } catch { return false; } });
+  if (!ok) await page.waitForTimeout(200);
+}
 log(`${db} · ${look} · ${clubName} · start ${await gs(() => window.__cm.gs().date)}`);
 const engineInfo = await page.evaluate(async () => {
   const sim = await import('/cm0102-reborn/src/game/sim.ts');
