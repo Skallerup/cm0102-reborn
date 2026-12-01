@@ -1360,6 +1360,8 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
   /* titlen: 3 px affasning i klubbens egen farve (originalen: #ff0000 / #600000 omkring #b40001) */
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-title { border: 3px solid; border-color: color-mix(in srgb, var(--tb, #b40001) 55%, #fff 45%) color-mix(in srgb, var(--tb, #b40001) 53%, #000) color-mix(in srgb, var(--tb, #b40001) 53%, #000) color-mix(in srgb, var(--tb, #b40001) 55%, #fff 45%); box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55); }
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-title:not(.neutral) h2 { text-shadow: 2px 3px 0 color-mix(in srgb, var(--tb, #b40001) 55%, #000), 1px 1px 0 rgba(162, 162, 162, 0.85); }
+  /* klubløse personer (ejerens billeder 1/12): kun skyggen i fladens mørkere farve – ingen grå kant/boks om navnet */
+  :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-title.cx-title-free h2 { text-shadow: 2px 3px 0 color-mix(in srgb, var(--tb, #b40001) 70%, #000); }
   /* sidebjælken: blå forløb mod sort, knapper med indre affasning */
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .shell.cx .cx-side { background: linear-gradient(180deg, #000080 0%, #000065 32%, #000024 68%, #000 100%); }
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sbtn, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-gameopt > .cx-drop-btn.cx-sbtn, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-date, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-arrows button {

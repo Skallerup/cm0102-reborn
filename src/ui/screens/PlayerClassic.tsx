@@ -59,8 +59,11 @@ type ActionItem = DropItem;
 /** Action-menuen i titelbjælken (fælles klassisk rullemenu) – knappen i farverne fra spillerens klub */
 export function ActionMenu({ items, clubId, nation }: { items: ActionItem[]; clubId?: number; nation?: number }) {
   const col = titleColors(clubId, nation);
-  return <CxDrop className="cx-act" label={t('cl.action')} items={items} align="right"
-    btn={col.neutral ? undefined : { style: { background: col.bg, color: col.fg } }} />;
+  // klubløs (ejerens billeder 1/12): knappen er fyldt med titlens tekstfarve og har titlens flade som tekst (Sverige: blå med gul tekst)
+  const style = col.neutral ? undefined : col.free
+    ? { background: col.fg, color: col.bg, borderColor: `color-mix(in srgb, ${col.fg} 70%, #fff) color-mix(in srgb, ${col.fg} 55%, #000) color-mix(in srgb, ${col.fg} 55%, #000) color-mix(in srgb, ${col.fg} 70%, #fff)` }
+    : { background: col.bg, color: col.fg };
+  return <CxDrop className="cx-act" label={t('cl.action')} items={items} align="right" btn={style ? { style } : undefined} />;
 }
 
 // ---------- Profil-fanen ----------

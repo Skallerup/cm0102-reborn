@@ -1482,7 +1482,7 @@ export interface GameState {
   options: Options;
   activeNations: number[];
   /** lang = nation.dat +0x77/+0x78/+0x79 (den originale database – cmLanguage.ts) */
-  nations: { name: string; code: string; lang?: number[]; /** nationalitetsordet fra nation.dat (+87) – kun den originale database */ adj?: string; /** (original DB) titelbjælkens farver [baggrund, tekst] fra nation.dat +0x94/+0xa0 */ col?: [string, string] }[];
+  nations: { name: string; code: string; lang?: number[]; /** nationalitetsordet fra nation.dat (+87) – kun den originale database */ adj?: string; /** (original DB) titelbjælkens farver [baggrund, tekst] fra nation.dat +0x94/+0xa0 */ col?: [string, string]; /** (original DB) klubløse personers titelbjælke [flade +0x94, tekst +0x90] */ pcol?: [string, string] }[];
   leagueOrder: string[];
   leagues: Record<string, { name: string; nation: number; tier: number; hidden?: boolean }>;
   players: Record<number, Player>;

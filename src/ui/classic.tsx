@@ -498,16 +498,18 @@ export function PrintMenu({ clubId }: { clubId?: number }) {
 }
 
 /** farverne til en klubløs persons skærme (kun når nationen har farver i databasen) */
-function freeColors(nation: number): { bg: string; fg: string } | undefined {
+function freeColors(nation: number): { bg: string; fg: string; free: true } | undefined {
   const c = titleColors(undefined, nation);
-  return c.neutral ? undefined : { bg: c.bg, fg: c.fg };
+  return c.neutral ? undefined : { bg: c.bg, fg: c.fg, free: true };
 }
 
-export function titleColors(clubId: number | undefined, nation?: number): { bg: string; fg: string; neutral: boolean } {
+export function titleColors(clubId: number | undefined, nation?: number): { bg: string; fg: string; neutral: boolean; free?: boolean } {
   const c = clubId ? gs().clubs[clubId] : undefined;
-  // klubløs person (fri spiller/ledig stab): hans (første) nationalitets farver fra databasen (nation.dat +0x94/+0xa0), som en klubs
-  const nc = !c && nation !== undefined && nation >= 0 ? gs().nations[nation]?.col : undefined;
-  if (nc?.[0]) return { bg: nc[0], fg: nc[1] || '#1a2a8c', neutral: false };
+  // klubløs person (fri spiller/ledig stab): hans (første) nationalitets farver fra databasen – flade nation.dat +0x94, tekst +0x90 (pcol; ejerens
+  // billeder 1/12: Slovakiet mørkeblå/blå, Sverige gul/blå). Ældre spil har kun col (tekst +0xa0 ?? +0x90)
+  const nn = !c && nation !== undefined && nation >= 0 ? gs().nations[nation] : undefined;
+  const nc = nn?.pcol ?? nn?.col;
+  if (nc?.[0]) return { bg: nc[0], fg: nc[1] || '#1a2a8c', neutral: false, free: true };
   if (!c) return { bg: '#f4f6fb', fg: '#0b1a5c', neutral: true };
   const a = hexRgb(c.colors[0]), b = hexRgb(c.colors[1] ?? '#ffffff');
   // som i CM 01/02: klubbens 2. farve er altid teksten (Barcelona: rød på blå) – kun næsten ens farver giver hvid/mørk
@@ -621,7 +623,7 @@ export function ClassicHead({ title, children, action, menu, club }: { title: Re
   const slotRef = useCallback((el: HTMLDivElement | null) => { setTabs?.(promote ? el : null); }, [setTabs, promote]);
   return (
     <div className="cx-head">
-      <div className={`cx-title ${col.neutral ? 'neutral' : ''}`} style={{ background: col.bg, color: col.fg, ['--tb' as string]: col.bg }}>
+      <div className={`cx-title ${col.neutral ? 'neutral' : ''} ${(col as { free?: boolean }).free ? 'cx-title-free' : ''}`} style={{ background: col.bg, color: col.fg, ['--tb' as string]: col.bg }}>
         {/* CM 01/02: ▸-menuen findes kun på klubbens skærme og spillerprofilen – ikke på nyheder, Board Confidence, Find, søgning, transfers,
             historik eller spillerens handlingssider (menu={false}) */}
         {menu !== false && (hub?.tabs === CLUB_TABS || route.name === 'player') && <TitleMenu clubId={hub?.club ? hub.club(g, route) : undefined} playerId={route.name === 'player' && route.id !== undefined ? Number(route.id) : undefined} />}

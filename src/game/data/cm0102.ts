@@ -373,7 +373,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   const N = new Reader(files['nation.dat']);
   const nationIdx = new Map<number, number>();
   // lang: nation +0x77 (sproget, 8 = engelsk) og +0x78/+0x79 (andre sprog) – originalens sprogtabel 0x7bfd50/0x7c6930 (cmLanguage.ts)
-  const nations: { name: string; code: string; lang: number[]; adj?: string; col?: [string, string] }[] = [];
+  const nations: { name: string; code: string; lang: number[]; adj?: string; col?: [string, string]; pcol?: [string, string] }[] = [];
   const nationVal = new Map<number, [number, number, number]>(); // nation +0x7E (økonomisk niveau 1-3), +0x8E (omdømme, i16), +0x85 (s8 – staffState 0x5ce8f0)
   // bestyrelse/managerjob (cmBoard.ts): nation +0x75 (u8), +0x85 (s8), +0x88 (i32) pr. nationsindeks
   const nationBoard: [number, number, number][] = [];
@@ -422,6 +422,10 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     // uden tekstfarve (+0xa0 = −2): nationens første farve +0x90 (Bulgarien hvid/grøn, England hvid/blå – som originalens skærme)
     const bg = colours.get(N.i32(o + 0x94)), fg = colours.get(N.i32(o + 0xa0)) ?? colours.get(N.i32(o + 0x90));
     if (bg && nations[i]) nations[i].col = [bg, fg ?? ''];
+    // (1/12, ejerens billeder 24/25: Zatek/Nilsson) klubløse spillere og stab: titelbjælken er +0x94 som flade og +0x90 som tekst – også når +0xa0
+    // er sat (Sverige 3.9.68: +0xa0 = gul, teksten er blå +0x90); Action-knappen er fyldt med tekstfarven og har fladen som tekst
+    const pfg = colours.get(N.i32(o + 0x90));
+    if (bg && pfg && nations[i]) nations[i].pcol = [bg, pfg];
   }
 
   // stadioner (kapacitet)

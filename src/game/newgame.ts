@@ -74,7 +74,7 @@ export interface WorldData {
   source: string;
   season: number;
   /** lang = nation.dat +0x77/+0x78/+0x79 (sproget og to andre sprog – den originale database, cmLanguage.ts) */
-  nations: { name: string; code: string; lang?: number[]; /** nationalitetsordet fra nation.dat (+87) – kun den originale database */ adj?: string; /** (original DB) titelbjælkens farver [baggrund, tekst] fra nation.dat +0x94/+0xa0 */ col?: [string, string] }[];
+  nations: { name: string; code: string; lang?: number[]; /** nationalitetsordet fra nation.dat (+87) – kun den originale database */ adj?: string; /** (original DB) titelbjælkens farver [baggrund, tekst] fra nation.dat +0x94/+0xa0 */ col?: [string, string]; /** (original DB) klubløse personers titelbjælke [flade +0x94, tekst +0x90] */ pcol?: [string, string] }[];
   /** `hidden`: klubber uden for de spilbare ligaer (originalens ikke-spilbare lande) – ligaen spilles aldrig */
   leagues: { id: string; name: string; nation: number; tier: number; hidden?: boolean }[];
   clubs: [number, string, string, number, string, string, number, string][];
