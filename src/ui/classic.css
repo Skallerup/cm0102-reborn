@@ -2185,6 +2185,7 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 .cx-reborn .rs-dot.rs-on { background: #4fe07a; box-shadow: 0 0 4px #4fe07a; }
 .cx-reborn .rs-dot.rs-blocked, .cx-reborn .rs-dot.rs-unsupported { background: #ff6a6a; }
 /* modaler */
+.rs-scroll { max-height: 68vh; overflow-y: auto; padding-right: 4px; }
 .rs-h { margin: 12px 0 6px; font-size: 13px; }
 .rs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
 .rs-pl, .rs-leg { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; text-align: left; background: var(--panel, rgba(127, 127, 127, 0.1)); border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 4px; font-size: 12.5px; line-height: 1.35; color: inherit; }

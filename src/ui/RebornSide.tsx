@@ -2,12 +2,14 @@
 // Ikke en del af originalens skærme. Populære spillere · Støt · Installér som app · Notifikationer · Profil · Fællesskab.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { LEGENDS } from '../game/legends';
+import { LEGENDS, CHEAP_CULT_KEYS, MORE_CULT } from '../game/legends';
+import { bargainLists, type Bargain } from '../game/bargains';
+import { askingPrice } from '../game/transfers';
 import { ageOn } from '../game/dates';
 import { cmDatabase } from '../game/newgame';
 import { gs } from '../game/state';
 import type { Player } from '../game/types';
-import { getLang, t } from '../i18n';
+import { getLang, money, t } from '../i18n';
 import { communityAvailable, listSuggestions } from '../online/community';
 import { getProfile } from '../online/rank';
 import { Modal } from './components';
@@ -36,35 +38,35 @@ export function findLegend(id: number, name: string): Player | undefined {
     : Object.values(g2.players).find((x) => `${x.first} ${x.last}`.trim().toLowerCase() === key || x.last.toLowerCase() === key);
 }
 
-/** 2026/27 (og andre databaser): de 10 højst vurderede spillere (CA) og de 10 største talenter under 21 år (PA) i spillet lige nu */
-export function popularLists(): { top: Player[]; young: Player[] } {
-  const g = gs();
-  const all = Object.values(g.players).filter((p) => p.club > 0);
-  const top = [...all].sort((a, b) => b.ca - a.ca || b.pa - a.pa).slice(0, 10);
-  const ids = new Set(top.map((p) => p.id));
-  const young = all.filter((p) => !ids.has(p.id) && ageOn(p.dob, g.date) < 21).sort((a, b) => b.pa - a.pa || b.ca - a.ca).slice(0, 10);
-  return { top, young };
-}
-
 function PopularModal({ onClose }: { onClose: () => void }) {
   const { nav } = useNav();
   const g = gs();
   const orig = cmDatabase(g) === 'original';
   const lang = getLang();
   const open = (p: Player) => { onClose(); nav({ name: 'player', id: p.id }); };
-  const row = (p: Player) => (
-    <button key={p.id} className="rs-pl" onClick={() => open(p)}>
-      <b>{p.first} {p.last}</b><span>{g.clubs[p.club]?.name ?? ''} · {ageOn(p.dob, g.date)}</span>
-    </button>
-  );
-  let body;
-  if (orig) {
-    body = (
-      <>
-        <p className="muted" style={{ marginTop: 0 }}>{t('rs.pop.introOrig')}</p>
+  const row = (b: Bargain) => {
+    const p = b.p;
+    const price = b.free ? (p.club === 0 ? t('rs.pop.freeAgent') : `${money(b.price)} · ${t('rs.pop.expiring')}`) : money(b.price);
+    return (
+      <button key={p.id} className="rs-pl" onClick={() => open(p)}>
+        <b>{p.first} {p.last}</b><span>{g.clubs[p.club]?.name ?? ''}{p.club ? ' · ' : ''}{ageOn(p.dob, g.date)} · {price}</span>
+      </button>
+    );
+  };
+  const cult = orig ? LEGENDS.filter((l) => CHEAP_CULT_KEYS.includes(l.key)) : [];
+  const cultPl = cult.map((l) => findLegend(l.id, l.name));
+  const more = orig ? MORE_CULT.map((n) => findLegend(0, n)).filter((p): p is Player => !!p) : [];
+  const skip = new Set<number>([...cultPl, ...more].filter((p): p is Player => !!p).map((p) => p.id));
+  const { cheap, free } = bargainLists(skip);
+  const mk = (p: Player): Bargain => ({ p, age: ageOn(p.dob, g.date), price: askingPrice(p) || p.value, free: false });
+  const body = (
+    <>
+      <p className="muted" style={{ marginTop: 0 }}>{t(orig ? 'rs.pop.introOrig' : 'rs.pop.introNew')}</p>
+      {orig && <>
+        <h4 className="rs-h">{t('rs.pop.cult')}</h4>
         <div className="rs-list">
-          {LEGENDS.map((l) => {
-            const p = findLegend(l.id, l.name);
+          {cult.map((l, i) => {
+            const p = cultPl[i];
             return (
               <div key={l.key} className={`rs-leg ${p ? '' : 'rs-off'}`}>
                 {p ? <button className="rs-pl" onClick={() => open(p)}><b>{l.name}</b><span>{lang === 'da' ? l.da : (l as unknown as Record<string, string>)[lang] ?? l.en}</span></button>
@@ -73,19 +75,13 @@ function PopularModal({ onClose }: { onClose: () => void }) {
             );
           })}
         </div>
-      </>
-    );
-  } else {
-    const { top, young } = popularLists();
-    body = (
-      <>
-        <p className="muted" style={{ marginTop: 0 }}>{t('rs.pop.introNew')}</p>
-        <h4 className="rs-h">{t('rs.pop.top')}</h4><div className="rs-list">{top.map(row)}</div>
-        <h4 className="rs-h">{t('rs.pop.young')}</h4><div className="rs-list">{young.map(row)}</div>
-      </>
-    );
-  }
-  return <Modal title={t('rs.pop')} onClose={onClose}><div data-testid="rs-popular">{body}</div></Modal>;
+        {more.length > 0 && <><h4 className="rs-h">{t('rs.pop.cultMore')}</h4><div className="rs-list">{more.map((p) => row(mk(p)))}</div></>}
+      </>}
+      <h4 className="rs-h">{t('rs.pop.cheap')}</h4><div className="rs-list">{cheap.map(row)}</div>
+      <h4 className="rs-h">{t('rs.pop.free')}</h4><div className="rs-list">{free.map(row)}</div>
+    </>
+  );
+  return <Modal title={t('rs.pop')} onClose={onClose}><div data-testid="rs-popular" className="rs-scroll">{body}</div></Modal>;
 }
 
 function InstallGuide({ onClose }: { onClose: () => void }) {

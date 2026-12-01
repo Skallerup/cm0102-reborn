@@ -52,3 +52,10 @@ export const LEGENDS: Legend[] = [
     da: 'Sportings anden teenage-kant: trivela, tricks og et potentiale, der fik scouterne til at gispe.',
     en: "Sporting's other teenage winger: trivela, tricks and a potential that made scouts gasp." },
 ];
+
+/** "Populære spillere" i den originale database: kun de kultspillere, der stadig er billige (dyre som Ronaldo, Rooney, Kaká, Zlatan, Kezman, Jeffers,
+ *  Defoe og Mexès er taget ud af visningen; LEGENDS ovenfor er uændret, fællesskabet tæller på dem) */
+export const CHEAP_CULT_KEYS: readonly string[] = ['tonton-zola-moukoko', 'cherno-samba', 'kennedy-bakircioglu', 'taribo-west', 'anthony-le-tallec', 'florent-sinama-pongolle', 'arjen-robben', 'ricardo-quaresma'];
+
+/** flere billige kultkøb fra CM 01/02 (slås op på navnet; kontrolleret i world-original.json: pris under ca. £2,6 mio. ved spilstart 2001) */
+export const MORE_CULT: readonly string[] = ['Kim Källström', 'Milan Baros', 'Fernando Torres', 'Paul Freier', 'Christian Wilhelmsson', 'Livio Prieto', 'Mirko Vucinic', 'Peter Elmander', 'Erland Hellström', 'Aliaksandr Hleb', 'Nilmar'];
