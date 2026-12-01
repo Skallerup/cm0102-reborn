@@ -302,7 +302,11 @@ const hashRand = (key: string) => { let k = 0; return (n: number) => hashStr(`${
 /** EngFaCup::collect_entrants' FA Trophy (club_comp.dat-navnet, nøgle-id [0x9cf6a0]) – cmCups.ts cmFaCupEntrants */
 export const FA_TROPHY = 'English FA Trophy';
 
-export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers?: number; allClubs?: boolean; cmMem?: boolean; staffMem?: boolean; compHist?: boolean } = {}): CMWorld {
+/** ORACLE_KEEP-nøglen (scripts/lib/oracleKeep.ts): staff-postens navne, fødselsdag/-år og nation (år 1900 = ukendt i staff.dat – originalen trækker
+ *  datoen ved indlæsningen, så kun navne + nation) */
+export const oracleKeyOf = (fn: string, sn: string, cn: string, day: number, year: number, nat: number) => `${fn.trim()}|${sn.trim()}|${cn.trim()}|${year === 1900 ? '*' : `${day}|${year}`}|${nat}`;
+
+export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers?: number; allClubs?: boolean; cmMem?: boolean; staffMem?: boolean; compHist?: boolean; oracleKeep?: Set<string> } = {}): CMWorld {
   const MAX_TIERS = opts.maxTiers ?? DEFAULT_TIERS;
   const missing = CM_REQUIRED.filter((f) => !files[f]);
   if (missing.length) throw new Error(`missing:${missing.join(',')}`);
@@ -776,7 +780,13 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   const trimLower = [...comps.entries()].find(([, c]) => c.name === 'Lower Division')?.[0] ?? 357;
   const trimClub = new Map(rawClubs.map((c) => [c.id, c]));
   const mix = (h: number) => { h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
-  const r0 = (k: number, i: number, salt: number) => mix(hashStr(`t${salt}:${S.i32(tStaff.offset + i * staffSize)}`)) % k === 0;
+  const r0h = (k: number, i: number, salt: number) => mix(hashStr(`t${salt}:${S.i32(tStaff.offset + i * staffSize)}`)) % k === 0;
+  // ORACLE_KEEP (kun målefilen world-dbs2, scripts/lib/oracleKeep.ts): rand(k) = 0 ⇔ personen er i oraklets hukommelse ved spilstart – alle
+  // porte i 0x524d70, der beholder ved rand = 0, beholder ham, og dem, der kasserer ved rand ≠ 0, lader ham passere (og omvendt for de andre)
+  const ok = opts.oracleKeep;
+  const okOf = (i: number) => { const o = tStaff.offset + i * staffSize; return ok!.has(oracleKeyOf(first[S.i32(o + 4)] ?? '', second[S.i32(o + 8)] ?? '', common[S.i32(o + 0xc)] ?? '', S.i16(o + 0x10), S.i16(o + 0x12), S.i32(o + 26))); };
+  const r0 = (k: number, i: number, salt: number) => (ok ? okOf(i) : r0h(k, i, salt));
+  if (ok) { let hit = 0; for (let i = 0; i < tStaff.count; i++) if (okOf(i)) hit++; console.error(`ORACLE_KEEP: ${hit} af staff.dat's ${tStaff.count} personer genkendt`); }
   const BIG8 = new Set(['China PR', 'Mexico', 'Czech Republic', 'South Africa', 'South Korea', 'Yugoslavia', 'Austria', 'Switzerland']);
   const natName = new Map<number, string>();
   for (let o = 0; o + 290 <= files['nation.dat'].byteLength; o += 290) natName.set(N.i32(o), N.str(o + 4, 51));

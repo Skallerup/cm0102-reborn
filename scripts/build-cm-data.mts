@@ -10,6 +10,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync, copyFileSync, sta
 import { join, resolve, basename, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { parseCM0102 } from '../src/game/data/cm0102';
+import { oracleKeepSet } from './lib/oracleKeep';
 import { CLUB_NAME_FIXES } from '../src/game/data/clubNames';
 
 // Standard: Data-mappen fra den udpakkede "October 2026 Data Update.zip" (pak zip'en ud i .data-update/)
@@ -67,7 +68,11 @@ if (Object.keys(DIV_FIXES).length) {
 // moderne: tre rækker læses, så Danmarks 2. division kan komme med (TIERS nedenfor bestemmer, hvad der beholdes)
 // 2026/27 (MODERN_PARITY 13): stabens hukommelse 0x524d70 (staffMem – Staff Search); world.json er uændret (kun world-cm*.json får den)
 // (20/11, Bosman 0.7.2-tjeklisten) 2026/27 også turneringernes historik (compHist → world-cm.json; world.json er uændret)
-const w = parseCM0102(files, ORIGINAL ? { maxTiers: 4, allClubs: true, cmMem: true } : { maxTiers: 4, staffMem: true, compHist: true });
+// ORACLE_KEEP=<dagsbillede-mappe> (kun CM_DBSIZE=2, kun uden for public/data): målefilen world-dbs2 med præcis oraklets personer ved spilstart
+// i stedet for den faste hash for 0x524d70's rand(k) (scripts/lib/oracleKeep.ts) – spillernes databaser bygges aldrig sådan
+if (process.env.ORACLE_KEEP && (process.env.CM_DBSIZE !== '2' || !ORIGINAL || resolve(dirname(out)) === resolve('public/data'))) throw new Error('ORACLE_KEEP kun med CM_DBSIZE=2 og den originale database, uden for public/data');
+const oracleKeep = process.env.ORACLE_KEEP ? oracleKeepSet(process.env.ORACLE_KEEP) : undefined;
+const w = parseCM0102(files, ORIGINAL ? { maxTiers: 4, allClubs: true, cmMem: true, oracleKeep } : { maxTiers: 4, staffMem: true, compHist: true });
 let histNames2026: Record<number, [string, number]> | null = null;
 
 // skub en ISO-dato (yyyy-mm-dd) frem med SHIFT år
