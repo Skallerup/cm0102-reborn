@@ -5209,7 +5209,7 @@ Object.assign(de, {
   "cmmn.a19b94": "Trainer {mgr} sagte der Presse, dass {playerLast} ein wertvolles Mitglied des Kaders ist.",
   "cmmn.a19b10": "Trainer {mgr} sagte der Presse, dass {playerLast} ein wertvoller Allrounder ist.",
   "cmmn.a1996c": "Trainer {mgr} sagte der Presse, dass {playerLast} ein nützliches Kadermitglied ist.",
-  "cmmn.a19a70": "Trainer {mgr} sagte der Presse, dass er Spieler vom Kaliber von {playerLast} braucht, um dem Kader Tiefe zu geben.",
+  "cmmn.a19a70": "Trainer {mgr} sagte der Presse, dass er Spieler von {playerLastS} Kaliber braucht, um dem Kader Tiefe zu geben.",
   "cmmn.a198d8": "Trainer {mgr} sagte der Presse, dass {playerLast} ein Spieler mit guter Zukunft im Verein ist.",
   "cmmn.a1984c": "Trainer {mgr} sagte der Presse, dass {playerLast} ein großes Talent für die Zukunft ist.",
   "cmmn.a197c4": "Trainer {mgr} sagte der Presse, dass {playerLast} ein gutes Talent für die Zukunft ist.",
