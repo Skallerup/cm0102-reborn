@@ -1624,6 +1624,9 @@ async function run(look) {
     await page.locator('.cx-act .cx-drop-btn').click();
     const menu = await page.locator('.cx-drop-pop').first().innerText();
     if (!menu.includes('Remove From Shortlist') || !menu.includes('Withdraw Transfer Bid') || !menu.includes('Change Transfer Bid') || menu.includes('Approach To Buy')) throw new Error(`Action-menuen mens buddet venter: ${menu}`);
+    // ejerens billede 1/12: den grønne Action-menu har skiftevis #28741a / #2c801c rækker (20,7 px) og sort tekst
+    const popBg = await page.locator('.cx-drop-pop').first().evaluate((el) => getComputedStyle(el).backgroundImage + getComputedStyle(el).backgroundColor);
+    if (!/rgb\(40, 116, 26\)/.test(popBg) || !/rgb\(44, 128, 28\)/.test(popBg)) throw new Error(`Action-menuens striber mangler: ${popBg}`);
     await page.locator('.cx-drop-pop button, .cx-drop-pop [role=menuitem]', { hasText: 'Withdraw Transfer Bid' }).first().click();
     await page.waitForSelector('.cx-confirm', { timeout: 3000 });
     if (!/Are you sure you want to withdraw your transfer bid for/.test(await page.locator('.cx-confirm').innerText())) throw new Error('"Are you sure you want to withdraw …" mangler');

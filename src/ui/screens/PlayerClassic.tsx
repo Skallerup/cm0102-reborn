@@ -606,7 +606,9 @@ export function ClassicPlayer({ id }: { id: number }) {
   useEffect(() => setMsg(''), [id]);
   if (!p) return <div><Head menu={false} title={t('player.gone')} /></div>;
   const mine = p.club === g.userClub && !!g.userClub;
-  const k = knowledgeOf(p);
+  // indlejet: menneskets klub har ham på leje fra en anden klub (moderklubben ejer kontrakten)
+  const loanedIn = mine && !!p.loan && p.loan.from !== g.userClub && !!g.clubs[p.loan.from];
+  const k =knowledgeOf(p);
   const shortlisted = g.shortlist.includes(p.id);
   const scouts = Object.values(g.staff).filter((s) => s.club === g.userClub && s.role === 'scout');
   const open = approachOpen();
@@ -632,14 +634,25 @@ export function ClassicPlayer({ id }: { id: number }) {
   if (!g.draft && !mine && moveItem) items.push(moveItem);
   if (!g.draft && mine) {
     // CM 01/02: Set Transfer Status · Offer New Contract · Discipline Player · Release On A Free (listen og leje ligger i Set Transfer Status)
+    // En spiller menneskets klub har lejet ind (ejerens billede 1/12): Remove From/Add To Shortlist · Relegate To Reserves · Set Transfer Status ·
+    // Terminate Loan Deal · Approach To Buy (bud til moderklubben) · Set Nickname · — · physio-/coach-rapport · — · Create Manager Note · Compare Players –
+    // hverken Offer New Contract, Discipline Player eller Release On A Free
+    if (loanedIn) items.push({ key: 'short', label: shortlisted ? t('cl.pl.unshortlist') : t('cl.pl.shortlist'), onClick: () => dispatch({ t: 'shortlist', pid: p.id, on: !shortlisted }) });
     if (moveItem) items.push(moveItem);
+    items.push({ key: 'status', label: t('cl.ts.menu'), onClick: () => setStatusOpen(true) });
+    if (loanedIn) {
+      items.push(
+        { key: 'terminate', label: t('loan.terminate'), onClick: () => { void askEndLoan(p, true); } },
+        { key: 'bid', label: t('cl.pl.approachBuy'), disabled: !open, title: closedTip, onClick: () => setBidPanel('buy') },
+      );
+    } else {
+      items.push(
+        { key: 'renew', label: t('cl.pl.offerNew'), onClick: () => setNeg({ renew: p.id }) },
+        { key: 'disc', label: t('cl.dp.menu'), disabled: !!p.lastTalk && daysBetween(p.lastTalk, g.date) < 10, title: t('talk.r.tooSoon'), onClick: () => setDiscOpen(true) },
+      );
+    }
     items.push(
-      { key: 'status', label: t('cl.ts.menu'), onClick: () => setStatusOpen(true) },
-      { key: 'renew', label: t('cl.pl.offerNew'), onClick: () => setNeg({ renew: p.id }) },
-      { key: 'disc', label: t('cl.dp.menu'), disabled: !!p.lastTalk && daysBetween(p.lastTalk, g.date) < 10, title: t('talk.r.tooSoon'), onClick: () => setDiscOpen(true) },
-    );
-    items.push(
-      { key: 'release', label: t('cl.pl.releaseFree'), danger: true, onClick: async () => { if (await askConfirm(t('player.releaseConfirm', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.short ?? '', pay: moneyFull(releaseCost(p)) }), { danger: true, head: t('cl.pl.releaseQ', { player: `${p.first} ${p.last}`.trim() }) })) { if (dispatch<string>({ t: 'release', pid: p.id }) === 'blocked') setMsg(t('transfer.releaseBlocked.body', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.name ?? '' })); else nav({ name: 'squad' }); } } },
+      ...(loanedIn ? [] : [{ key: 'release', label: t('cl.pl.releaseFree'), danger: true, onClick: async () => { if (await askConfirm(t('player.releaseConfirm', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.short ?? '', pay: moneyFull(releaseCost(p)) }), { danger: true, head: t('cl.pl.releaseQ', { player: `${p.first} ${p.last}`.trim() }) })) { if (dispatch<string>({ t: 'release', pid: p.id }) === 'blocked') setMsg(t('transfer.releaseBlocked.body', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.name ?? '' })); else nav({ name: 'squad' }); } } }]),
       { key: 'nick', label: t(p.realName ? 'cl.pl.editNick' : 'cl.pl.setNick'), onClick: () => setNickOpen(true) },
       { key: 'sep-rep', sep: true },
       { key: 'physio', label: t('cl.pl.physioRep'), disabled: !Object.values(g.staff).some((s) => s.club === g.userClub && s.role === 'physio'), onClick: () => setRepRole('physio') },
@@ -648,7 +661,7 @@ export function ClassicPlayer({ id }: { id: number }) {
   }
   // CM 01/02 (menuen 0x871800): Terminate Loan Deal (0xa85578) for en indlejet spiller og Recall From Loan (0xa85550) for en udlejet – dialogen
   // 0x8fbcc0 spørger først 0x8d0530 (nej → "Cannot recall/terminate …" med beskeden), så bekræftelsen og 0x4ccca0 (src/ui/loanEnd.ts)
-  if (canTerminateLoan(p, g.userClub)) items.push({ key: 'terminate', label: t('loan.terminate'), onClick: () => { void askEndLoan(p, true); } });
+  if (canTerminateLoan(p, g.userClub) && !loanedIn) items.push({ key: 'terminate', label: t('loan.terminate'), onClick: () => { void askEndLoan(p, true); } });
   if (canRecallLoan(p, g.userClub)) items.push({ key: 'recall', label: t('loan.recall'), onClick: () => { void askEndLoan(p, false); } });
   if (!g.draft && !mine && g.userClub > 0) {
     // CM 01/02: Add To Shortlist · Approach To Buy · Approach To Loan · Scout Player · Set Nickname · — · Create Manager Note · Compare Players
@@ -739,7 +752,7 @@ export function ClassicPlayer({ id }: { id: number }) {
   // CM 01/02: buddet på sin egen side; svaret kommer som en nyhed (udvidet tilstand: klubbens svar med det samme)
   // CM 01/02 (0x8e9760): budskærmen har køberens egen titelbjælke ("Vejle"), bekræftelsen klubbens fulde navn ("Vejle Boldklub")
   const own = authentic() ? g.clubs[g.userClub] : undefined;
-  if (bidPanel && !mine) return <div><Head menu={false} club={own?.id} title={own ? (bidAsk ? own.name : own.short) : `${p.first} ${p.last}`} /><BidPanel p={p} loan={bidPanel === 'loan'} change={bidPanel === 'change'} onAsk={setBidAsk} onClose={() => { setBidPanel(null); setBidAsk(false); }} onSent={(o) => {
+  if (bidPanel && (!mine || loanedIn)) return <div><Head menu={false} club={own?.id} title={own ? (bidAsk ? own.name : own.short) : `${p.first} ${p.last}`} /><BidPanel p={loanedIn ? { ...p, club: p.loan!.from } : p}loan={bidPanel === 'loan'} change={bidPanel === 'change'} onAsk={setBidAsk} onClose={() => { setBidPanel(null); setBidAsk(false); }} onSent={(o) => {
     setBidPanel(null); setBidAsk(false);
     if (o.status === 'negotiating') setNeg({ offer: o });
     else if (extended()) { dispatch({ t: 'bidNow', offer: o.id }); setBid(o.id); }

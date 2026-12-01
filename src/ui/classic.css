@@ -2286,3 +2286,21 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
   .ct-card .ct-head b { font-size: 20px; }
   .ct-list { grid-template-columns: 1fr; }
 }
+
+/* Originalens grønne Action-menu (målt pixel for pixel i ejerens billede 1/12, Torben Andersen): rækker på 20,7 px, skiftevis #28741a / #2c801c
+   (også skillelinjens række), kant 2 px: yderst #47ce2d/#0c2308, inderst #369d23/#194910; skillelinje #194910 + #369d23 (1 px hver), sort tekst ~11 px,
+   undermenuens pil ◂ står til venstre i tekstkolonnen */
+.cx-drop-pop, .cx-gameopt .cx-drop-pop, .cx-green .cx-drop-pop, .cx-drop-sub, .cx-gameopt .cx-drop-pop .cx-drop-sub {
+  --cx-row: 38px; padding: 1px; min-width: 156px;
+  background: linear-gradient(180deg, #28741a 50%, #2c801c 50%) 0 0 / 100% calc(var(--cx-row) * 2) repeat-y content-box #28741a;
+  border: 1px solid; border-color: #47ce2d #0c2308 #0c2308 #47ce2d;
+  box-shadow: inset 1px 1px 0 #369d23, inset -1px -1px 0 #194910, 4px 6px 0 rgba(0, 0, 0, 0.35);
+}
+.cx-drop-sep { height: var(--cx-row, 38px); margin: 0; border: 0; background: linear-gradient(180deg, transparent calc(50% - 1px), #194910 calc(50% - 1px) 50%, #369d23 50% calc(50% + 1px), transparent calc(50% + 1px)) 3px 0 / calc(100% - 6px) 100% no-repeat; }
+:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-pop .cx-drop-arrow { display: none; }
+:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-subbtn .cx-drop-check::before { content: '\25C2'; font-size: 10px; }
+@media (min-width: 761px) {
+  .cx-drop-pop, .cx-gameopt .cx-drop-pop, .cx-green .cx-drop-pop, .cx-drop-sub, .cx-gameopt .cx-drop-pop .cx-drop-sub { --cx-row: 20.7px; }
+  :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-pop button { height: var(--cx-row); min-height: 0; padding: 0 12px 0 3px; font-size: 11px; font-weight: 400; line-height: 1; }
+  .cx-drop-check { width: 16px; margin-right: 0; }
+}

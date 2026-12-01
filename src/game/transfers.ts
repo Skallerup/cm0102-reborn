@@ -443,7 +443,9 @@ export function makeBid(pid: number, fee: number, loan = false, extra?: { sellOn
   // CM 01/02: hverken Action-menuen (0x872794/0x87282a) eller Offer (0x8ef9f0 → add_transfer_offer 0x8be300) ser på vinduet – et bud i det
   // lukkede vindue kan afgives; Confirm Transfer Offer (0x8cfc90, grund 9) venter på vinduet, og en klubløs får tidsnibble 1 (negotiate)
   if (!cmMarketOn(g) && !windowOpen(gs().date, buyer.id)) return 'transfer.windowClosed';
-  if (p.club === buyer.id) return 'error';
+  // CM 01/02 Approach To Buy på en indlejet spiller (Action-menuen 0x872794): sælgeren er hans kontraktklub, moderklubben (offerLive.ts)
+  const home = p.club === buyer.id && p.loan && p.loan.from && p.loan.from !== buyer.id ? p.loan.from : p.club;
+  if (home === buyer.id) return 'error';
   // CM 01/02: budskærmen (0x8ec420 Offer → 0x8ef9f0 → add_transfer_offer 0x8be300) har intet loft – beløbet står blot i rødt over bestyrelsens
   // grænse; pengene kontrolleres først ved Confirm Transfer Offer (0x8cfc90: budget × 1,1 → Delay Transfer Offer)
   if (!loan && fee > buyer.transferBudget && !cmMarketOn(g)) return 'transfer.overBudget';
@@ -459,9 +461,9 @@ export function makeBid(pid: number, fee: number, loan = false, extra?: { sellOn
   // add_transfer_offer 0x8be300 (0x8be979–0x8be9ad): menneskets køber får spilleren på sin shortliste (SCOUT_MANAGER::add_to_shortlist 0x7f75f0)
   if (cmMarketOn(g) && p.club && !g.shortlist.includes(pid)) g.shortlist.push(pid);
   if (!loan) (g.lastBid ??= {})[pid] = extra?.terms ? { ...extra.terms, swap: [...extra.terms.swap] } : { fee, months: 0, sellOn: extra?.sellOn ?? 0, lgFee: 0, lgApps: 10, intFee: 0, intApps: 10, pub: 0, swap: [...(extra?.swap ?? [])] };
-  const humanSeller = isHumanClub(p.club);
+  const humanSeller = isHumanClub(home);
   const o: TransferOffer = {
-    id: g.nextId.offer++, player: pid, buyer: buyer.id, seller: p.club, fee: p.club ? fee : 0, loan,
+    id: g.nextId.offer++, player: pid, buyer: buyer.id, seller: home, fee: p.club ? fee : 0, loan,
     status: p.club ? 'pending' : 'negotiating', created: g.date, respondBy: addDays(g.date, !p.club ? 7 : humanSeller ? 5 : rng.int(1, 3)),
   };
   // CM 01/02 (en CM-database i ægte tilstand): Offer Contract til en klubløs er et kontrakttilbud som alle andre (add_contract_offer 0x4cc490) –
@@ -489,7 +491,7 @@ export function makeBid(pid: number, fee: number, loan = false, extra?: { sellOn
   g.offers.push(o);
   if (humanSeller) {
     // Bud til en anden menneskelig manager
-    asOwner(p.club, () => addNews({ cat: 'transfer', key: 'transfer.incomingBid', params: { club: buyer.name, player: pname(p), fee: o.fee }, link: { kind: 'offer', id: o.id } }));
+    asOwner(home, () => addNews({ cat: 'transfer', key: 'transfer.incomingBid', params: { club: buyer.name, player: pname(p), fee: o.fee }, link: { kind: 'offer', id: o.id } }));
   }
   return o;
 }
