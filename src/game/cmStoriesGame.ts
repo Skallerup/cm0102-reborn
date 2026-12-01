@@ -13,7 +13,7 @@ import { buildMediaMem, clubTable, storyCall_72c1f0, storyCall_744240, storyCall
 import { cmGeneratedNow, cmHid, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, type CmContract } from './cmPlayerData';
 import { punditList, type PunditRec } from './cmPundits';
 import { addNews } from './state';
-import { cmSlOfferQueue } from './cmShortlistGame';
+import { cmSlOfferInline } from './cmShortlistGame';
 import { asOwner, isHumanClub } from './humans';
 
 const s8 = (v: number) => (v << 24) >> 24;
@@ -180,13 +180,12 @@ function storyPre(g: GameState, p: Player, c: CmContract, rand: (n: number) => n
   }
 }
 
-/** 0x842c00-tilbuddene fra dagens historier (0x5cfaf6, 0x744eee) venter på dagens næste kørsel i ønskelisternes hukommelse (cmShortlistGame.ts
- *  cmSlOfferQueue – kontraktmanagerens kald lige efter 0x5ce2d0-løkken, én talrække). Ønskelisternes hukommelse er adskilt fra mediets (bygget
- *  én gang pr. dag), så historierne ser det samme. (hastighed, trin 5k: før ét cmSlOffer842c00 – en hel buildSlMem, ≈0,4 s – pr. tilbud,
- *  ≈27 pr. dag = 2/3 af dagens tid; og talrækken startede forfra pr. tilbud) */
+/** 0x842c00-tilbuddene fra dagens historier (0x5cfaf6, 0x744eee) køres straks i ønskelisternes hukommelse (cmShortlistGame.ts cmSlOfferInline –
+ *  originalens rækkefølge og dagens fælles talrække; hukommelsen genbrugt inden for dagen, trin 5l). Ønskelisternes hukommelse er adskilt fra
+ *  mediets. */
 function queueOffers(g: GameState, offered: [number, number][]): void {
   storyStats.sl842 = (storyStats.sl842 ?? 0) + offered.length;
-  cmSlOfferQueue(g, offered);
+  cmSlOfferInline(g, offered);
 }
 
 function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0, caMem?: number): void {

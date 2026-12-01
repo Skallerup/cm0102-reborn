@@ -2,6 +2,7 @@
 // pressenyheder pr. historietype (plads 9) til menneskets manager; sammenlign med oraklets (scripts/oracle-stories.ts).
 //   npx tsx scripts/cm-stories-season.ts [frø] [dage] [world]
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { continueGame, quickPlayUserMatch } from '../src/game/sim';
 import { gs } from '../src/game/state';
@@ -24,3 +25,11 @@ while (g.date < end && n++ < 2000) {
 }
 console.log(`frø ${seed} ${g.date} (${((Date.now() - t0) / 1000).toFixed(0)} s): ${JSON.stringify(storyStats)}`);
 console.log(`nyheder til mennesket pr. type: ${JSON.stringify(mine)} · log ${g.cmMediaLog?.length ?? 0}`);
+// FP=1: fingeraftryk af hele spiltilstanden (trin 5l: inline-tilbuddene med genbrugt hukommelse = CM_SL_INLINE_FRESH=1 bit for bit)
+if (process.env.FP) {
+  const h = (o: unknown) => createHash('sha256').update(JSON.stringify(o)).digest('hex').slice(0, 16);
+  const keys: Record<string, string> = {};
+  for (const [k, v] of Object.entries(g)) keys[k] = h(v);
+  if (process.env.FP === 'keys') console.log(`FP keys ${JSON.stringify(keys)}`);
+  console.log(`FP all ${h({ ...g, id: 0 })} plan ${h(g.cmPlan)} pairs ${h(g.cmSlPairs)} offers ${h(g.offers)} news ${g.news.length}`);
+}

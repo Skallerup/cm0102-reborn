@@ -1694,6 +1694,7 @@ function smallWantMem(g: GameState, clubs: number[], hold: { S?: SlMem }): WantM
 /** Bygger dagens hukommelse (alle klubber, de klubløse, pladserne, parrene, buddene, positionslisterne) */
 export function buildSlMem(g: GameState, opts: { noStale?: boolean; resume?: SlResume; moveBase?: boolean } = {}): SlMem {
   ensureCmp();
+  slDayRelease(g);
   // (portionerne) som en ny arbejder: ingen varig hukommelse fra forrige portion (ellers udskydes spillerne – cmSlMem.ts stale)
   if (opts.resume) resetSlBase(g);
   let S!: SlMem;
@@ -2337,47 +2338,78 @@ export const SL_OFFERED = { calls: 0, days: 0, ms: 0, changed: 0 };
  *  hver computerklub (ikke landshold, ikke hans egen), til fem har taget ham på ønskelisten (rækkens +0xb & 0xf tæller med). I dagens hukommelse
  *  efter kontraktmanagerens dag, i den rækkefølge kaldene kom (personløkkens id-rækkefølge). Før gjorde kaldet intet: K7 – spillere med
  *  udløbende kontrakt som mål hos andre klubber 7/2001–1/2002 273 mod oraklets 765 (december 22 mod 372; oraklet topper præcis på båndenes dage). */
-/** 0x842c00-tilbud fra dagens 0x5ce2d0-løkke (mediets historier 0x5cfaf6/0x744eee, cmStoriesGame.ts), der venter på dagens næste
- *  cmSlOffer842c00 – kontraktmanagerens (0x4c7ac0 kommer lige efter 0x5ce2d0; sim.ts cmSlOfferFlush bagefter, hvis den ikke kørte). Ét
- *  buildSlMem pr. dag i stedet for ét pr. tilbud (hastighed, trin 5k); de ventende køres først (originalens rækkefølge: 0x5ce2d0 før 0x4c7ac0) */
-const SL_PENDING = new WeakMap<GameState, [number, number][][]>();
-export function cmSlOfferQueue(g: GameState, reqs: [number, number][]): void {
-  const q = SL_PENDING.get(g) ?? [];
-  q.push([...reqs]);
-  SL_PENDING.set(g, q);
+/** 0x842c00-tilbud fra dagens 0x5ce2d0-løkke (mediets historier 0x5cfaf6/0x744eee, cmStoriesGame.ts) – INLINE som originalen (trin 5l): hvert
+ *  tilbud køres straks i ønskelisternes hukommelse, og dagens kald (historiernes og kontraktmanagerens 0x4c7ac0 bagefter) deler én talrække (i
+ *  originalen den fælles rand). (hastighed) Hukommelsen bygges én gang pr. dag (første tilbud) og genbruges: før hvert tilbud skrives det, spillet
+ *  kan have ændret siden (klubbernes pladser, parrene, buddene, værdierne og kontrakterne – refreshClub), ind igen; svaret tilbageskrives straks.
+ *  CM_SL_INLINE_FRESH=1: en ny buildSlMem pr. tilbud (referencen – samme tal, scripts/cm-stories-season.ts FP=1). Trin 5k samlede tilbuddene til
+ *  kontraktmanagerens kald (hurtigt, men en anden rækkefølge end originalen). */
+const SL_DAY = new WeakMap<GameState, { date: string; rand: (n: number) => number; S?: SlMem }>();
+function slDay(g: GameState) {
+  let d = SL_DAY.get(g);
+  if (d?.date !== g.date) {
+    if (d?.S) (d.S.m as SparseMem).release();
+    d = { date: g.date, rand: cmRand(g.seed ?? 0, dayNum(g.date), 0x842c00) };
+    SL_DAY.set(g, d);
+  }
+  return d;
 }
-export function cmSlOfferFlush(g: GameState): void { if (SL_PENDING.get(g)?.length) cmSlOffer842c00(g, []); }
-
-export function cmSlOffer842c00(g: GameState, reqs0: [number, number][]): void {
-  const pend = SL_PENDING.get(g);
-  if (pend) SL_PENDING.delete(g);
-  // hver gruppe (et tidligere kald) med sin egen talrække fra start, som da hvert kald byggede sin egen hukommelse (samme svar, trin 5k)
-  const groups = [...(pend ?? []).map((q) => q.filter(([pid]) => g.players[pid]?.club)), reqs0].filter((q) => q.length);
-  if (!cmShortlistOn(g) || !g.cmPlan || !groups.length || ENV.CM_SL_842C00 === '0') return;
+/** dagens genbrugte hukommelse ud (før enhver anden buildSlMem – de deler grundhukommelsen, cmSlMem.ts) */
+function slDayRelease(g: GameState): void {
+  const d = SL_DAY.get(g);
+  if (d?.S) { (d.S.m as SparseMem).release(); d.S = undefined; }
+}
+const INLINE_FRESH = ENV.CM_SL_INLINE_FRESH === '1';
+export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {
+  const reqs = reqs0.filter(([pid]) => g.players[pid]?.club);
+  if (!cmShortlistOn(g) || !g.cmPlan || !reqs.length || ENV.CM_SL_842C00 === '0') return;
+  const d = slDay(g);
+  if (INLINE_FRESH) { offer842c00(g, reqs, d.rand); return; }
+  const t0 = now();
+  let S = d.S;
+  if (!S) { S = buildSlMem(g); d.S = S; }
+  else {
+    // det, en ny opbygning ville læse anderledes nu: pladserne (cmSlPlayerGone/trupplanerne), parrene og buddene
+    for (const c of Object.values(g.clubs)) writeSlots(S, c.id, g.cmPlan?.[c.id] ? entryOf(g, c.id) : newPlanEntry(), true);
+    writePairs(S);
+    writeOffers(S);
+  }
+  run842c00(S, reqs, d.rand);
+  S.events = [];
+  SL_OFFERED.days++; SL_OFFERED.ms += now() - t0;
+}
+function run842c00(S: SlMem, reqs: [number, number][], rand: (n: number) => number): void {
+  const { m, g } = S;
+  writeClubOrder(S);
+  const clubs = Object.keys(g.cmPlan!).map(Number);
+  for (const cid of clubs) refreshClub(S, cid);
+  S.M.setRand(rand);
+  shared(() => {
+    for (const [pid, flag] of reqs) {
+      const id = S.memOf.get(pid);
+      if (id === undefined) continue;
+      SL_OFFERED.calls++;
+      slCall(S.c, 0x842c00, S.slm, (m.u32(G.STAFF) + 0x6e * id) >>> 0, flag);
+    }
+  }, S);
+  // (hastighed, 30/11) uden tællingen SL_OFFERED.changed (JSON af alle klubbers planer to gange om dagen – ingen læste den)
+  for (const cid of clubs) readSlots(S, cid);
+  readPairs(S);
+  applyHook(S.events);
+}
+function offer842c00(g: GameState, reqs: [number, number][], rand: (n: number) => number): void {
   const t0 = now();
   const S = buildSlMem(g);
-  try {
-    const { m } = S;
-    writeClubOrder(S);
-    const clubs = Object.keys(g.cmPlan).map(Number);
-    for (const cid of clubs) refreshClub(S, cid);
-    shared(() => {
-      for (const reqs of groups) {
-      S.M.setRand(cmRand(g.seed ?? 0, dayNum(g.date), 0x842c00));
-      for (const [pid, flag] of reqs) {
-        const id = S.memOf.get(pid);
-        if (id === undefined) continue;
-        SL_OFFERED.calls++;
-        slCall(S.c, 0x842c00, S.slm, (m.u32(G.STAFF) + 0x6e * id) >>> 0, flag);
-      }
-      }
-    }, S);
-    // (hastighed, 30/11) uden tællingen SL_OFFERED.changed (JSON af alle klubbers planer to gange om dagen – ingen læste den)
-    for (const cid of clubs) readSlots(S, cid);
-    readPairs(S);
-    applyHook(S.events);
-  } finally { (S.m as SparseMem).release(); }
+  try { run842c00(S, reqs, rand); } finally { (S.m as SparseMem).release(); }
   SL_OFFERED.days++; SL_OFFERED.ms += now() - t0;
+}
+
+export function cmSlOffer842c00(g: GameState, reqs: [number, number][]): void {
+  slDayRelease(g);
+  if (!cmShortlistOn(g) || !g.cmPlan || !reqs.length || ENV.CM_SL_842C00 === '0') return;
+  // dagens talrække fortsætter efter historiernes tilbud (uden dem: fra start som før)
+  const d = SL_DAY.get(g);
+  offer842c00(g, reqs, d?.date === g.date ? d.rand : cmRand(g.seed ?? 0, dayNum(g.date), 0x842c00));
 }
 
 /** TRANSFER_MANAGER::move_player_to_club 0x8c9720, 0x8ca75d–0x8ca7a0 (efter skiftet: staff +0x39 = den nye klub, den nye kontrakt): har han en
