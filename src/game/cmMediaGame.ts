@@ -319,6 +319,66 @@ function writeNatClubs(g: GameState, W: WantMem, m: CmMem, nClubs: number): void
   }
 }
 
+const HOST_OBJ = 0x7f170000, HOST_ARR = 0x7f171000;
+/** HostCountry [0xb5e134] (0x5fa7d0(turnering, &vært1, &vært2) – 0x744240 skriver værterne i plads 0x1b/0x1c; 0x33-teksten 0x7483d2 nævner dem):
+ *  +0 rækkerne (0x22 bytes: +0 turnering, +4 år, +6/+0xa værtsparrene · 3, +0x1e valget: −3 = det første par, −2 = uafgjort, ≥ 0 parrets indeks),
+ *  +4 antallet (word). Rækkerne fra dagsbilledet k-2001-10-13 (57, i rækkefølge) med det valgte par; de 13 uafgjorte (−2) springer 0x5fa7d0 over og er
+ *  udeladt (HostCountry::daily_update 0x5fa850's senere valg og rækkernes sletning efter slutrunden er ikke porteret). [turnering, år, vært1, vært2] */
+const HOST_ROWS: [number, number, string, string][] = [
+  [327, 0, 'France', ''],
+  [104, 0, 'Spain', ''],
+  [109, 0, 'Australia', ''],
+  [390, 0, 'Australia', 'New Zealand'],
+  [328, 0, 'Denmark', ''],
+  [403, 0, 'South Korea', ''],
+  [325, 0, 'Japan', ''],
+  [326, 0, 'Scotland', ''],
+  [199, 2001, 'Argentina', ''],
+  [407, 2001, 'Colombia', ''],
+  [404, 2002, 'South Korea', 'Japan'],
+  [199, 2002, 'Mexico', ''],
+  [408, 2002, 'Egypt', ''],
+  [407, 2003, 'Peru', ''],
+  [199, 2003, 'Uruguay', ''],
+  [199, 2004, 'Brazil', ''],
+  [405, 2004, 'Greece', ''],
+  [406, 2004, 'Portugal', ''],
+  [408, 2004, 'Sudan', ''],
+  [399, 2004, 'Singapore', ''],
+  [407, 2005, 'Venezuela', ''],
+  [199, 2005, 'Paraguay', ''],
+  [404, 2006, 'Germany', ''],
+  [199, 2006, 'USA', ''],
+  [408, 2006, 'Tunisia', ''],
+  [407, 2007, 'Argentina', ''],
+  [408, 2008, 'Cameroon', ''],
+  [405, 2008, 'Germany', ''],
+  [399, 2008, 'Japan', ''],
+  [407, 2009, 'Brazil', ''],
+  [408, 2010, 'Nigeria', ''],
+  [407, 2011, 'Paraguay', ''],
+  [405, 2012, 'Italy', ''],
+  [408, 2012, 'Morocco', ''],
+  [399, 2012, 'China', ''],
+  [408, 2014, 'Algeria', ''],
+  [405, 2016, 'Japan', ''],
+  [408, 2016, 'Ghana', 'Nigeria'],
+  [399, 2016, 'South Korea', ''],
+  [405, 2020, 'Mexico', ''],
+  [399, 2020, 'Lebanon', ''],
+  [405, 2024, 'Canada', ''],
+  [405, 2028, 'Spain', ''],
+  [405, 2032, 'Australia', '']
+];
+function writeHostMem(g: GameState, m: CmMem): void {
+  const nat = (nm: string) => (nm ? g.nations.findIndex((x) => x.name === nm) : -1);
+  m.w32(0xb5e134, HOST_OBJ); m.w32(HOST_OBJ, HOST_ARR); m.w16(HOST_OBJ + 4, HOST_ROWS.length);
+  HOST_ROWS.forEach(([c, y, a, b], i) => {
+    const r = HOST_ARR + 0x22 * i;
+    m.w32(r, c); m.w16(r + 4, y); m.w32(r + 6, nat(a)); m.w32(r + 0xa, nat(b)); m.w8(r + 0x1e, 0xfd);
+  });
+}
+
 const NATROW_OBJ = 0x7f140000, NATROW = 0x7f141000, INTLCOMP_OBJ = 0x7f150000, COMPREC = 0x7f160000;
 /** (0x33, 0x5d02b5–0x5d05e8) landsholdsdelen af hukommelsen, som 0x5ce2d0's 0x33-gren læser:
  *  - staff +0x24 = landsholdets klub, +0x28 = 11 for truppernes spillere (oraklet: 1.166 spillere k-2001-10-13, A-hold 1920+n og U21 2133+n; truppen
@@ -342,6 +402,7 @@ function writeIntlMem(g: GameState, W: WantMem, m: CmMem, nClubs: number): void 
   }
   [[0x9cf79c, 404], [0x9cf7a0, 405], [0x9cf7a4, 406], [0x9cf7a8, 407], [0x9cf7ac, 408], [0x9cf790, 399], [0x9cf8a0, 402], [0x9cf78c, 398], [0x9cf964, 403]]
     .forEach(([a, v]) => m.w32(a, v));
+  writeHostMem(g, m);
   if (!m.u32(0xb74318)) { m.w32(0xb74318, NATROW_OBJ); m.w32(NATROW_OBJ + 4, NATROW); }
   const rows = m.u32(m.u32(0xb74318) + 4);
   for (let n = 0; n < nN; n++) m.w32(rows + 110 * m.s32(W.W.natOf(n)) + 4, -1);

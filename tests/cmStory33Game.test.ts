@@ -12,6 +12,8 @@ import type { GameState } from '../src/game/types';
 import { intlHooks } from '../src/game/hooks';
 import '../src/game/cmIntl';
 import { TRACE } from '../src/game/cmGen/x86';
+import { cmBddBody, cmBddHeadParams } from '../src/ui/cmMediaNews';
+import { t } from '../src/i18n';
 
 const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
 
@@ -63,5 +65,32 @@ describe('0x33 (0x5d02b5 → 0x744240) før VM 2002', { timeout: 600_000 }, () =
     // USA-spilleren under omdømmegrænsen → 0x786640 (CONCACAF): Vejle-manageren (Danmark, Europa) får den ikke
     expect(storyStats.bdd33to).toBe(0);
   });
-  it.todo('teksten 0x744f80 for 0x33 (0x7483d2-grenen) – nyheden hos menneskene');
+  it('teksten 0x744f80 for 0x33 (0x7483d2-grenen): værterne fra HostCountry [0xb5e134], nyheden hos et menneske i CONCACAF', () => {
+    const g = start();
+    intlHooks.cmDay!();
+    g.date = '2001-12-27';
+    cmFinalsDay(g, true);
+    const n = Object.keys(g.intl!.tournament!.table).map(Number).filter((k) => cmSquadOf(g, k, 0)?.ids.length).sort((a, b) => a - b)[0];
+    const p = cmSquadOf(g, n, 0)!.ids.map((id) => g.players[id]).filter((x) => x.club > 0 && x.cmContract && !x.loan).sort((a, b) => b.rep - a.rep)[0];
+    const e = Array(22).fill(0); e[0] = 10; e[14] = 90;
+    p.cmStats = { ...(p.cmStats ?? {}), 5: e.slice(), 6: e.slice() };
+    // menneskets nationalitet i spillerens verdensdel (0x786640: klubbens land eller egen nationalitet)
+    g.manager!.nation = n;
+    const s0 = storyStats.news.bdd33text ?? 0;
+    for (let d = 1; d <= 30; d++) { g.date = `2002-03-${String(d).padStart(2, '0')}`; cmStoryDay(g, p, p.cmContract!, () => 0, 0, true); }
+    // 0x744240 @0x744bee: 0x5fa7d0(404) → værterne Sydkorea og Japan i plads 0x1b/0x1c
+    const kor = g.nations.findIndex((x) => x.name === 'South Korea'), jap = g.nations.findIndex((x) => x.name === 'Japan');
+    expect([storyStats.bdd33[0x1b], storyStats.bdd33[0x1c]]).toEqual([kor, jap]);
+    expect((storyStats.news.bdd33text ?? 0) - s0).toBe(1);
+    const item = g.news.find((x) => x.params?.t === 0x33)!;
+    expect(item).toBeTruthy();
+    expect(['cmbh.a39734', 'cmbh.a39a70']).toContain(item.key);
+    const body = cmBddBody(g, item);
+    const head = t(item.key, cmBddHeadParams(g, item));
+    expect(head.length).toBeGreaterThan(5);
+    expect(head).not.toMatch(/[{}]|cmbh\./);
+    expect(body).toMatch(/World Cup/);
+    expect(body).toMatch(/South Korea and Japan|his own country/);
+    expect(body).not.toMatch(/[{}]|cmbb\./);
+  });
 });

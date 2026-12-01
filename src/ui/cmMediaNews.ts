@@ -53,10 +53,10 @@ export function cmMediaLocal(g: GameState, club: number): boolean {
 }
 
 /** medietypens navn (buffer +0x4a8) */
-export function cmMediaTypeName(g: GameState, kind: number, club: number, local: boolean, listName?: string): string {
+export function cmMediaTypeName(g: GameState, kind: number, club: number, local: boolean, listName?: string, nation?: number): string {
   if (local && listName) return listName;
   const [l, n] = MEDIA[kind] ?? ['a2413c', 'a24110'];
-  return local ? t(`cmmn.m.${l}`) : t(`cmmn.m.${n}`, { nat: cmNatAdj(g, g.clubs[club]?.nation) });
+  return local ? t(`cmmn.m.${l}`) : t(`cmmn.m.${n}`, { nat: cmNatAdj(g, nation ?? g.clubs[club]?.nation) });
 }
 
 // ── del B (0x72fbe1): svaret under historien, når plads 0x17 (klubben) er seerens klub ([0xb74c26]) – teksten "%s\n\n%s" (0x991948) ──
@@ -259,6 +259,8 @@ export function cmBddHeadParams(g: GameState, n: NewsItem): Record<string, strin
   const { q, clubNm, pos } = bddCommon(g, n);
   // 0x34: klubben (plads 4) er landsholdet; turneringen (plads 0x10) med det korte navn (+0x38)
   if (Number(q.t) === 0x34) return { club: team34(g, q.club, q.cnat, false), pos, playerLast: String(q.playerLast ?? q.player ?? ''), comp: compName(String(q.compS ?? '')) };
+  // 0x33: "Praise for <landsholdet> <position>" / "<X> tipped to shine on world stage"
+  if (Number(q.t) === 0x33) return { club: natName(g.nations[Number(q.nat)]?.name ?? ''), pos, playerLast: String(q.playerLast ?? q.player ?? '') };
   return { club: clubNm, pos, playerLast: String(q.playerLast ?? q.player ?? '') };
 }
 
@@ -266,6 +268,7 @@ export function cmBddHeadParams(g: GameState, n: NewsItem): Record<string, strin
 export function cmBddBody(g: GameState, n: NewsItem): string {
   const { q, club, c, lang, clubNm, pos } = bddCommon(g, n);
   if (Number(q.t) === 0x34) return cmBdd34Body(g, n);
+  if (Number(q.t) === 0x33) return cmBdd33Body(g, n);
   if (Number(q.t) !== 0x2b) return '';
   const local = cmMediaLocal(g, club);
   const F = Number(q.F) | 0;
@@ -347,6 +350,51 @@ export function cmBdd34Body(g: GameState, n: NewsItem): string {
     score: `${Math.max(Number(q.g0) | 0, Number(q.g1) | 0)}-${Math.min(Number(q.g0) | 0, Number(q.g1) | 0)}`, fix,
     ptype, Ptype: ptype.charAt(0).toUpperCase() + ptype.slice(1), ptypeS: possessive(lang, ptype),
     cnat: natName(g.nations[cn ?? -1]?.name ?? ''), date: typeof q.date === 'string' ? cmDayMonth(q.date) : '', star,
+  };
+  return keys.map((k) => t(`cmbb.${k}`, P)).join('');
+}
+
+// ── NewsItem 0xbdd type 0x33 (landsholdsspilleren før en slutrunde, 0x744f80 → 0x7483d2–0x74948e, tabellen 0x74ad2c[0xa]) ──
+// Ingen 0x11-forskydning: 0x12 klubben, 0x13 skiftet (0x14/0x15 datoen), 0x16 interessen, 0x17 den tidligere stjerne, 0x1b/0x1c værterne, 0x1f stjernens
+// klub (job 0x1e), 0x20 medietypen. Plads 8 = varianten: 0 medierne, 1 "has predicted", 2 "has tipped", ellers "is being tipped". Strengvalget er kørt
+// af i unicorn (hele exe'en på k-2001-10-13, base33 = Brasiliens spiller 8248, menneskets Everton/England: 2472 brødtekst- og 56 overskriftskald – alle
+// lig modellen) – tests/cmMediaNews.test.ts.
+
+/** brødtekstens strenge: own = landsholdets land, h1/h2 værterne (−1 ingen), star 0x17, sj = stjernens klub > −1, club 0x12, sign 0x13, it 0x16,
+ *  s0 staff-id, local = menneskets (klubs) land er landsholdets ([esp+0x20] 0x7453d1), clubLocal = menneskets (klubs) land er spillerklubbens */
+export function cmBdd33Pick(v: number, own: number, h1: number, h2: number, star: number, sj: boolean, club: number, sign: number, it: number, s0: number,
+  local: boolean, clubLocal: boolean): string[] {
+  const home = h1 === own || h2 === own, two = h1 > -1 && h2 > -1;
+  const k = v === 0 ? (home ? (local ? 'a3c97c' : 'a3ca9c') : two ? (local ? 'a3ce7c' : 'a3cfdc') : local ? 'a3cbe4' : 'a3cd1c')
+    : v === 1 ? (home ? (sj ? 'a3d25c' : 'a3d164') : two ? (sj ? 'a3d6d8' : 'a3d5a4') : sj ? 'a3d47c' : 'a3d370')
+    : v === 2 ? (star === -1 ? 'a3e034' : home ? (sj ? 'a3d970' : 'a3d828') : two ? (sj ? 'a3dec0' : 'a3dd50') : sj ? 'a3dc04' : 'a3dabc')
+    : home ? 'a3e120' : two ? 'a3e2e8' : 'a3e1f8';
+  // 0x745332: uden skifte og interesse skjules klubben, når staff-id % 4 ≠ 0 og menneskets (klubs) land er klubbens; 0x74932c: skiftet → a3c860,
+  // ellers plads 0x17 % 3 ≠ 0 → a3c8f0
+  const cl = !sign && it === 0 && s0 % 4 !== 0 && clubLocal ? -1 : club;
+  return cl > -1 ? [k, ...(sign ? ['a3c860'] : star % 3 !== 0 ? ['a3c8f0'] : [])] : [k];
+}
+
+/** brødteksten for type 0x33 */
+export function cmBdd33Body(g: GameState, n: NewsItem): string {
+  const q = n.params ?? {}, lang = getLang();
+  const s0 = Number(q.s0) | 0, v = Number(q.v) | 0, F = Number(q.F) | 0, m = Number(q.m) | 0, nat = Number(q.nat), club = Number(q.club);
+  const mine = g.userClub ? g.clubs[g.userClub]?.nation : g.manager?.nation;
+  const local = mine !== undefined && mine === nat, clubLocal = mine !== undefined && mine === g.clubs[club]?.nation;
+  const star17 = Number(q.st17) | 0, sc = Number(q.sc), sj = Number(q.sj);
+  const keys = cmBdd33Pick(v, nat, Number(q.h1), Number(q.h2), star17, sc > -1, club > 0 ? club : -1, Number(q.sg) | 0, Number(q.it) | 0, s0, local, clubLocal);
+  const d = cmPlayerDesc(s0, m, F, Number(q.a18), Number(q.b22));
+  const ptype = d ? t(`cmbw.${d}`) : Number(q.pm) === 2 ? t('cmbw.a242e0') : positionWord(m);
+  const natNm = natName(g.nations[nat]?.name ?? ''), player = String(q.player ?? ''), last = String(q.playerLast ?? player);
+  const host = (h: unknown) => natName(g.nations[Number(h)]?.name ?? '');
+  const cn = (id: number) => g.clubs[id]?.short || g.clubs[id]?.name || '';
+  const media = cmMediaTypeName(g, Number(q.mk), -1, local, q.mname === undefined ? undefined : String(q.mname), nat);
+  const job = t(`cmret.jl.${sj}`);
+  const P = {
+    natAdj: cmNatAdj(g, nat), ptype, Ptype: ptype.charAt(0).toUpperCase() + ptype.slice(1), player, playerLast: last, comp: compName(String(q.compS ?? '')),
+    host1: host(q.h1), host2: host(q.h2), star: typeof q.star === 'string' ? q.star : t(`cmbw.${cmBdd34Star(v, s0)}`),
+    nat: natNm, natS: possessive(lang, natNm), snat: natName(g.nations[Number(q.snat)]?.name ?? ''), sclub: cn(sc), sjob: job === `cmret.jl.${sj}` ? '' : job,
+    AnMedia: art(media, true), club: cn(club), date: typeof q.date === 'string' ? cmDayMonth(q.date) : '',
   };
   return keys.map((k) => t(`cmbb.${k}`, P)).join('');
 }

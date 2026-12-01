@@ -25,6 +25,9 @@ export const FINALS_COMPS: ReadonlySet<number> = new Set([404, 405, 406, 407, 40
 /** 0x34-nyhedens overskrift (0x744f80 med a2 = 0): 0x74a33f varianten % 8 = staff-id % 7 → a39a70 "Praise for …" (fælles for typerne),
  *  ellers 0x74a510 (variant · staff-id) % 17 > 6 → a397c0 "<X> lights up <turnering>", ellers a39774 "<X> stars in <turnering>" */
 export const cmBdd34HeadKey = (v: number, s0: number): string => (v % 8 === s0 % 7 ? 'a39a70' : Math.imul(v, s0) % 0x11 > 6 ? 'a397c0' : 'a39774');
+/** 0x33-nyhedens overskrift (0x744f80 med a2 = 0): varianten % 8 = staff-id % 7 → a39a70, ellers a39734 "<X> tipped to shine on world stage"
+ *  (unicorn: 56 kald, tests/fixtures/cm-bdd33-744f80.json) */
+export const cmBdd33HeadKey = (v: number, s0: number): string => (v % 8 === s0 % 7 ? 'a39a70' : 'a39734');
 
 /** slutrundernes navne i club_comp.dat (+4 langt, +0x38 kort – [0xae23d0] + 107·id på dagsbilledet k-2001-10-13) til 0x34-nyhedens tekst */
 export const FINALS_NAMES: Readonly<Record<number, [string, string]>> = {

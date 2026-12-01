@@ -17,7 +17,7 @@ import { cmSlOfferInline } from './cmShortlistGame';
 import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { intlHooks } from './hooks';
 import { natClub } from './cmVirtual';
-import { cmBdd34HeadKey, csAddMatch, FINALS_COMPS, FINALS_NAMES, story34Trigger, type S34Side } from './cmStory34';
+import { cmBdd33HeadKey, cmBdd34HeadKey, csAddMatch, FINALS_COMPS, FINALS_NAMES, story34Trigger, type S34Side } from './cmStory34';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -296,22 +296,37 @@ function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number
   asOwner(to, () => addNews({ cat: 'general', key: `cmbh.${head}`, params, link: { kind: 'player', id: p.id } }));
 }
 
-/** type 0x33 (0x744240 @0x744df3): pladserne gemmes (storyStats.bdd33) og modtagerne tælles – 0x786780 alle menneskene, 0x786640(verdensdel):
- *  de 16 menneskepladser, hvis klubs land (+0x39 → +0x53) eller egen nationalitet (+0x1a) ligger i verdensdelen (+0x71). Teksten 0x744f80 for 0x33
- *  (0x7483d2-grenen) er ikke porteret → ingen nyhed endnu (noText). */
-function t33(_g: GameState, x: DayMem, _p: Player, item: number, to: number, cont?: number): boolean {
+/** type 0x33 (0x744240 @0x744df3): pladserne gemmes (storyStats.bdd33), modtagerne – 0x786780 alle menneskene, 0x786640(verdensdel): de 16
+ *  menneskepladser, hvis klubs land (+0x39 → +0x53) eller egen nationalitet (+0x1a) ligger i verdensdelen (+0x71) – får nyheden; teksten 0x744f80
+ *  (0x7483d2-grenen, cmMediaNews.ts cmBdd33Body) laves ved visningen. Pladserne (ingen 0x11-forskydning): 4 landsholdet, 8 varianten, 0x10 turneringen,
+ *  0x12 spillerens klub, 0x13 skiftet, 0x14/0x15 skiftedatoen, 0x16 interessen, 0x17 den tidligere stjerne (staff), 0x1b/0x1c værterne (0x5fa7d0),
+ *  0x1e/0x1f stjernens job/klub, 0x20 medietypen, 0x21 skribenten. */
+function t33(g: GameState, x: DayMem, p: Player, item: number, to: number, cont?: number): boolean {
   const m = x.M.c.m, slot = (i: number) => m.s32(item + 5 + 4 * i);
   if (slot(5) !== 0x33) return false;
   storyStats.news.bdd33 = (storyStats.news.bdd33 ?? 0) + 1;
   storyStats.bdd33 = Array.from({ length: 0x30 }, (_, i) => slot(i));
   const W = x.M.W.W, inCont = (n: number | undefined) => n !== undefined && n >= 0 && cont !== undefined && m.u32(W.natOf(n) + 0x71) === cont;
+  const nO = x.order.length, c4 = slot(4), nat = c4 >= nO && c4 < nO + g.nations.length ? c4 - nO : -1;
+  const st = W.staffOf(p) ?? 0, s0 = slot(0), s23 = slot(0x23) >>> 0, sp = st >>> 0, v = slot(8);
+  const ix = (i: number) => (i >= 0 && x.order[i] !== undefined ? x.order[i] : -1);
+  const sid = slot(0x17), sq = sid > -1 ? x.idOf.get(sid) : undefined, sy = slot(0x15), mid = slot(0x21);
+  const pr = x.pundits.find((q) => q.id === mid), comp = FINALS_NAMES[slot(0x10)];
+  const params: Record<string, string | number> = {
+    t: 0x33, v, s0, F: slot(0xe), m: slot(0xf), a18: st ? m.s8(st + 0x18) : 0, b22: st ? m.u8(st + 0x22) : 0, pm: s23 === 0 ? 0 : s23 === sp ? 2 : 1,
+    player: nameOf(p), playerLast: p.last || nameOf(p), nat, h1: slot(0x1b), h2: slot(0x1c), st17: sid, sj: slot(0x1e), sc: ix(slot(0x1f)),
+    club: ix(slot(0x12)), sg: slot(0x13) ? 1 : 0, it: slot(0x16), mk: slot(0x20),
+    ...(comp ? { compS: comp[1] } : {}), ...(sq ? { star: nameOf(sq), snat: sq.nation } : {}), ...(pr ? { mname: pr.name } : {}),
+  };
+  if (slot(0x13) && sy > 0) params.date = new Date(Date.UTC(sy, 0, 1 + slot(0x14))).toISOString().slice(0, 10);
+  const add = () => addNews({ cat: 'general', key: `cmbh.${cmBdd33HeadKey(v, s0)}`, params, link: { kind: 'player', id: p.id } });
   let n = 0;
   forEachHuman(() => {
     const gg = gs();
-    if (to === -1 || inCont(gg.clubs[gg.userClub]?.nation) || inCont(gg.manager?.nation)) n++;
+    if (to === -1 || inCont(gg.clubs[gg.userClub]?.nation) || inCont(gg.manager?.nation)) { n++; add(); }
   });
   storyStats.bdd33to = (storyStats.bdd33to ?? 0) + n;
-  storyStats.noText++;
+  storyStats.news.bdd33text = (storyStats.news.bdd33text ?? 0) + n;
   return true;
 }
 

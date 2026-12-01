@@ -2,10 +2,10 @@
 // lokal/udenlandsk er kørt af i unicorn (hele exe'en på dagsbilledet k-2001-10-13, Everton = lokal for en engelsk manager, Roma = udenlandsk).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CM_MEDIA_STORY, cmBdd34Pick, cmBdd34Star, cmBddBody, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
+import { CM_MEDIA_STORY, cmBdd33Pick, cmBdd34Pick, cmBdd34Star, cmBddBody, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
 import { en } from '../src/i18n/en';
 import { STORY_TEXT, storyHeadline } from '../src/game/cmStoriesGame';
-import { cmBdd34HeadKey } from '../src/game/cmStory34';
+import { cmBdd33HeadKey, cmBdd34HeadKey } from '../src/game/cmStory34';
 import type { GameState, NewsItem } from '../src/game/types';
 
 const g = {
@@ -115,5 +115,23 @@ describe('den positive historie 0xbdd type 0x34 (spilleren stråler ved en slutr
     expect(body({ v: 0, g0: 2, g1: 0, hc: 1, cl: 1 })).toBe("Marc Vaughan shone in Brazil's 2-0 FIFA World Cup win against Germany.\n\nForward Vaughan, who plays for Everton, has been hailed as one of the stars of this year's tournament.");
     expect(body({ v: 3, g0: 1, g1: 1, hc: 1, cl: 2, pen: 2 })).toBe('After Brazil played out a 1-1 FIFA World Cup draw with Germany, their forward Marc Vaughan was named by former star Johan Cruyff as one of the stars of the tournament.\n\nVaughan currently plays in Italy for Roma.\n\nBrazil eventually lost the match on penalties.');
     expect(body({ v: 1, g0: 0, g1: 3, hc: 0 })).toBe("After Marc Vaughan starred in Brazil's 3-0 FIFA World Cup draw with Germany, he was being hailed as one of the best players in the competition by pundits all over the world.");
+  });
+});
+
+// NewsItem 0xbdd type 0x33 (0x744f80 → 0x7483d2–0x74948e): strengvalget mod unicorn (tests/fixtures/cm-bdd33-744f80.json; base33 = Brasiliens spiller,
+// menneskets Everton/England) over varianten × værterne (0x1b/0x1c) × stjernen (0x17) × stjernens klub (0x1f) × klubben (0x12) × skiftet (0x13) ×
+// interessen (0x16) × staff-id × lokalt medie
+describe('den positive historie 0xbdd type 0x33 (landsholdsspilleren før en slutrunde)', () => {
+  const fx = JSON.parse(readFileSync(new URL('./fixtures/cm-bdd33-744f80.json', import.meta.url), 'utf8')) as {
+    pick: [number, number, number, number, number, number, number, number, number, number, number, number, string[]][]; head: [number, number, string][] };
+  it('brødtekstens strenge (2472 kald) og overskriften (56)', () => {
+    expect(fx.pick.length).toBe(2472);
+    for (const [v, own, h1, h2, star, sc, cl, sg, it, s0, loc, cloc, k] of fx.pick)
+      expect(cmBdd33Pick(v, own, h1, h2, star, sc > -1 && sc < 5000, cl, sg, it, s0, !!loc, !!cloc), JSON.stringify([v, own, h1, h2, star, sc, cl, sg, it, s0, loc, cloc])).toEqual(k);
+    for (const [v, s0, k] of fx.head) expect(cmBdd33HeadKey(v, s0), `${v}/${s0}`).toBe(k);
+  });
+  it('alle nøgler findes på engelsk', () => {
+    for (const r of fx.pick) for (const k of r[12]) expect(en[`cmbb.${k}`], k).toBeTruthy();
+    expect(en['cmbh.a39734']).toBe('{playerLast} tipped to shine on world stage');
   });
 });
