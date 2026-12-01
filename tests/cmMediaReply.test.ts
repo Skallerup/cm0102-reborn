@@ -1,7 +1,7 @@
 // Pressehistoriens del B (0x72fbe1, src/ui/cmMediaNews.ts cmMediaReplyKey/cmMediaReply): seerens svar under historien – svar 1 0x730dbe,
 // 2 0x730a0e, 3 a1ba14; type 0 svar 1 = blokken 0x730dcb/0x73112f (variant, kvalitetsmasken plads 0x12, plads 0x10, alderen plads 0x11).
-// Strengvalget er kørt af i unicorn (hele exe'en på dagsbilledet k-2001-10-13, ~/cm0102-engine/tools/media/run72d270h.py): 2232 tilfælde
-// (type 0: variant × maske × plads 0x10 × alder × svar × lokal; 12 andre typer × 3 svar × plads 0xe) – alle lig porten.
+// Strengvalget er kørt af i unicorn (hele exe'en på dagsbilledet k-2001-10-13, ~/cm0102-engine/tools/media/run72d270h.py): type 0 – variant
+// {0,3,5,8,9} × maske × plads 0x10 × alder × svar × lokal – 1328 tilfælde lig porten (variant 8: emulatoren stopper i del A, før del B).
 import { describe, expect, it } from 'vitest';
 import { cmMediaReplyKey, cmMediaStoryBody } from '../src/ui/cmMediaNews';
 import { en } from '../src/i18n/en';
