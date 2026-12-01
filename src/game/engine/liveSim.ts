@@ -87,6 +87,11 @@ export interface LiveSim {
    *  Match Overview's besiddelse læser dem i stedet for at tage stikprøver ved hver kommentarlinje */
   readonly heat?: readonly [readonly number[], readonly number[]];
   readonly possLog?: readonly number[];
+  /** gittermotoren: engine+0x8ed4 (495/990/1155/1320 – periodens slut; 0/1 = kampen slut). Skifter den, er der pause (0x6b98c0 giver 4):
+   *  990 = "Half Time", 1155 = "End of 90 Minutes", 1320 = "Half Time Extra Time" (0x71c270) */
+  readonly periodEnd?: number;
+  /** gittermotoren: tik med bolden i spil (sub_6cf750, engine+0x214..+0x21a) – 1. halvleg, 2. halvleg, forlænget, samlet */
+  readonly ballInPlay?: readonly number[];
 
   // ---- styring ----
   /** ét tik; false når kampen er slut */

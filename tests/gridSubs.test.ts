@@ -111,6 +111,26 @@ describe('udskiftningerne i gittermotoren', () => {
     }
   }, 300_000);
 
+  it('pauserne i forlænget spilletid (0x6bd930 → 0x483/0x528) og "Ball in play" (sub_6cf750 +0x214..+0x21a)', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const [h, a] = teams('Ipswich Town', 'Southampton');
+      const home = { club: id('Ipswich Town'), ...h, players: new Map(h.players.map((p) => [p.id, p])) };
+      const away = { club: id('Southampton'), ...a, players: new Map(a.players.map((p) => [p.id, p])) };
+      const sim = new GridSim(home, away, { commentary: true, needsWinner: (x, y) => x === y, subs: 3 }, new Rng(seed));
+      const seq: number[] = [sim.periodEnd];
+      while (sim.step()) if (sim.periodEnd !== seq.at(-1)) seq.push(sim.periodEnd);
+      if (!sim.report().et) continue;
+      // 495 → 990 (Half Time) → 1155 (End of 90 Minutes) → 1320 (Half Time Extra Time) → slut (0/1)
+      expect(seq.slice(0, 4)).toEqual([495, 990, 1155, 1320]);
+      const b = sim.ballInPlay;
+      expect(b[0] + b[1] + b[2]).toBe(b[3]);
+      for (const v of b.slice(0, 3)) expect(v).toBeGreaterThan(0);
+      expect(b[3]).toBeLessThanOrEqual(sim.moment);
+      return;
+    }
+    throw new Error('ingen kamp gik i forlænget spilletid');
+  }, 300_000);
+
   it('forlænget spilletid og straffesparkskonkurrence, når kampen skal have en vinder', () => {
     let et = 0, so = 0;
     for (let seed = 1; seed <= 120 && so < 2; seed++) {

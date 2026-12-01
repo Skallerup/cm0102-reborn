@@ -114,6 +114,10 @@ export class GridSim implements LiveSim {
    *  5 minutter og holdet med bolden pr. tik (Match Overview's "sidste 5 minutter") – talt af motorens tilstand efter hvert tik */
   readonly heat: [number[], number[]] = [Array(15).fill(0), Array(15).fill(0)];
   readonly possLog: number[] = [];
+  /** engine+0x8ed4 (periodens slut 495/990/1155/1320; 0/1 = slut) – skærmen stopper, når den skifter (0x6b98c0 giver 4 ved hver pause) */
+  get periodEnd(): number { return this.g.m.periodEnd; }
+  /** sub_6cf750: tik med bolden i spil pr. periode (0 = 1. halvleg, 1 = 2., 2 = forlænget, 3 = samlet) */
+  get ballInPlay(): readonly number[] { return this.g.ballInPlay; }
   private possTicks: [number, number] = [0, 0];
   private zonePoss = Array(15).fill(0) as number[];
   private zoneTotal = Array(15).fill(0) as number[];

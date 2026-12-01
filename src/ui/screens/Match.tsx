@@ -99,7 +99,7 @@ void loadMatchTexts();
 /** Linjer, hvis lyd går forud for alt andet i samme opdatering (mål, fløjt, kort, straffespark) */
 const BIG_SOUND = new Set(['kickoff', 'halftime', 'fulltime', 'extratime', 'yellow', 'red', 'second-yellow', 'red-professional', 'penalty', 'goal-pen', 'pen-saved', 'pen-miss', 'goal-offside']);
 
-let live: { fixture: number; sim: LiveSim; lines: { text: string; cls: string; m: number; k?: string; t?: number; ci?: number }[]; poss5?: [number, number][]; consumed: number; halfShown?: boolean; shotsSeen?: number; cornersSeen?: number; h2hInit?: boolean; evSeen?: number; h2h?: H2hState; ldSeen?: number; prevTab?: string; kicked?: boolean; zones?: [number, number, number]; zposs?: [number, number][]; baseTactic?: Tactic; wantTactics?: { side: 0 | 1; from: number; m: number }; wantPause?: { from: number; m: number }; atHalf?: boolean; paused?: boolean; ht?: [number, number]; goalUntil?: number; goalTeam?: number; fakeGoal?: { team: number; m: number; base: number }; postShown?: boolean; hlOn?: boolean; bgLast?: number } | null = null;
+let live: { fixture: number; sim: LiveSim; lines: { text: string; cls: string; m: number; k?: string; t?: number; ci?: number }[]; poss5?: [number, number][]; consumed: number; halfShown?: boolean; shotsSeen?: number; cornersSeen?: number; h2hInit?: boolean; evSeen?: number; h2h?: H2hState; ldSeen?: number; prevTab?: string; kicked?: boolean; zones?: [number, number, number]; zposs?: [number, number][]; baseTactic?: Tactic; wantTactics?: { side: 0 | 1; from: number; m: number }; wantPause?: { from: number; m: number }; atHalf?: boolean; brk?: number; paused?: boolean; ht?: [number, number]; goalUntil?: number; goalTeam?: number; fakeGoal?: { team: number; m: number; base: number }; postShown?: boolean; hlOn?: boolean; bgLast?: number } | null = null;
 
 /** Commentary Speed i klassisk huskes fra kamp til kamp (originalens seks trin, langsom → hurtig) */
 const CX_SPEEDS = [0.35, 0.6, 1, 2, 4, 8];
@@ -610,10 +610,13 @@ function LiveMatch({ id }: { id: number }) {
     const before = sim.commentary.length;
     // straffesparkskonkurrencen: højst ét spark ad gangen
     const soBefore = sim.shootout?.kicks.length ?? -1;
+    // gittermotoren: hver periodepause (engine+0x8ed4 skifter – 0x6b98c0 giver 4) stopper skridtene som i originalen
+    const pe0 = sim.periodEnd;
     let n = 0;
     while (n < maxMoments && (!untilLine || sim.commentary.length === before)) {
       if (!sim.step()) break;
       n++;
+      if (pe0 !== undefined && sim.periodEnd !== pe0) break;
       if ((sim.shootout?.kicks.length ?? -1) !== soBefore) break;
     }
     const linesBefore = L.lines.length;
@@ -767,6 +770,15 @@ function LiveMatch({ id }: { id: number }) {
 
   // pausen: stop og giv holdet en peptalk – bagefter tilbage til den visning, man kom fra
   const maybeHalftime = () => {
+    // forlænget spilletid (sub_6bd930 giver 2 ved 990, 3 ved 1155 → 0x6b98c0 giver 4): kampen står stille som ved pausen –
+    // "End of 90 Minutes" (+0x8ed4 = 0x483) og "Half Time Extra Time" (0x528) i 0x71c270; ingen restitution (kun pausen kalder 0x6f5810(0))
+    const pe = sim.periodEnd;
+    if ((pe === 1155 || pe === 1320) && (L.brk ?? 0) < pe && !sim.finished) {
+      L.brk = pe;
+      if (classic) { L.atHalf = true; setPaused(true); setTab('overview'); return; }
+      if (!h2h) { setPaused(true); setMsg(t(pe === 1155 ? 'match.end90' : 'match.htEt')); }
+      return;
+    }
     if (sim.half === 2 && !L.halfShown && !talkDone(id, 'half') && !sim.finished) {
       L.halfShown = true;
       L.ht = [sim.teams[0].stats.goals, sim.teams[1].stats.goals];
@@ -945,7 +957,7 @@ function LiveMatch({ id }: { id: number }) {
   // klassisk: ved slutfløjt bliver Next-knappen nederst til "Continue" (som i CM 01/02)
   useClassicNext(report && !classic ? t('match.continue') : null, done);
   const editing = classic && tab === 'tactics' && !report;
-  useClassicMatchSide(classic ? { minute: waiting ? '0' : L.atHalf && !sim.finished ? '45' : String(sim.minute), half: !!L.atHalf, editing, lastView: editing && lastView, venue: `${g.clubs[f.home]?.stadium ?? ''}${g.clubs[f.home]?.short ? `, ${g.clubs[f.home].short}` : ''}`, comp: f.comp, line: !waiting && !report && tab !== 'overview' && tab !== '2d' && L.lines.length ? ((L.goalUntil ?? 0) > Date.now() ? { text: t('hl.goal'), background: colors[(L.goalTeam ?? 0) * 2], color: colors[(L.goalTeam ?? 0) * 2 + 1], flash: true } : { text: L.lines.at(-1)!.text, ...cxLineStyle(L.lines.at(-1), colors, f.comp) }) : undefined, kicked: !waiting, paused, finished: !!report, home: g.clubs[f.home].short, away: g.clubs[f.away].short, me: me as 0 | 1, speed } : null, {
+  useClassicMatchSide(classic ? { minute: waiting ? '0' : L.atHalf && !sim.finished ? (L.brk === 1155 ? '90' : L.brk === 1320 ? '105' : '45') : String(sim.minute), half: !!L.atHalf, editing, lastView: editing && lastView, venue: `${g.clubs[f.home]?.stadium ?? ''}${g.clubs[f.home]?.short ? `, ${g.clubs[f.home].short}` : ''}`, comp: f.comp, line: !waiting && !report && tab !== 'overview' && tab !== '2d' && L.lines.length ? ((L.goalUntil ?? 0) > Date.now() ? { text: t('hl.goal'), background: colors[(L.goalTeam ?? 0) * 2], color: colors[(L.goalTeam ?? 0) * 2 + 1], flash: true } : { text: L.lines.at(-1)!.text, ...cxLineStyle(L.lines.at(-1), colors, f.comp) }) : undefined, kicked: !waiting, paused, finished: !!report, home: g.clubs[f.home].short, away: g.clubs[f.away].short, me: me as 0 | 1, speed } : null, {
     kick: () => { L.kicked = true; setPaused(false); force((x) => x + 1); },
     pause: cxPause,
     tactics: (side) => {
@@ -1028,14 +1040,14 @@ function LiveMatch({ id }: { id: number }) {
         </div></div>
       )}
       {tab === 'overview' && (
-        <CxOverview f={f} colors={colors} line={L.lines.at(-1)} poss={L.poss5 ?? []} half={waiting ? t('cl.mt.koLabel') : sim.finished ? t('match.ft') : L.atHalf ? t('cl.mt.halfTime') : L.lines.some((x) => x.k === 'extratime') ? (sim.minute > 105 ? t('match.et2') : t('match.et1')) : sim.half === 2 ? t('match.half2') : t('match.half1')} ht={L.ht}
+        <CxOverview f={f} colors={colors} line={L.lines.at(-1)} poss={L.poss5 ?? []} half={waiting ? t('cl.mt.koLabel') : sim.finished ? t('match.ft') : L.atHalf ? (L.brk === 1155 ? t('match.end90') : L.brk === 1320 ? t('match.htEt') : t('cl.mt.halfTime')) : sim.periodEnd === 1155 || sim.periodEnd === 1320 ? (sim.periodEnd === 1320 ? t('match.et2') : t('match.et1')) : L.lines.some((x) => x.k === 'extratime') ? (sim.minute > 105 ? t('match.et2') : t('match.et1')) : sim.half === 2 ? t('match.half2') : t('match.half1')} ht={L.ht}
           injuries={sim.events.filter((e) => e.k === 'injury' && e.p).map((e) => ({ t: e.t, p: e.p!, m: e.m }))}
           reds={sim.events.filter((e) => e.k === 'red' && e.p).map((e) => ({ t: e.t, p: e.p!, m: e.m }))}
           shootout={classic ? sim.shootout?.kicks : undefined} flash={classic && (L.goalUntil ?? 0) > Date.now() ? (L.goalTeam ?? 0) + 1 : false} quiet={classic && (!!L.atHalf || sim.finished)}
           goals={sim.events.filter((e, i, all) => e.k === 'goal' && !(spoil === e.t && !all.slice(i + 1).some((x) => x.k === 'goal' && x.t === e.t))).map((e) => ({ t: e.t, p: e.p ?? 0, m: e.m, og: e.og, pen: e.pen }))} />
       )}
       {classic && tab === 'stats' && <CxMatchStats st={[st[0], st[1]]} />}
-      {classic && tab === 'zones' && (waiting ? <div className="cx-mr cx-mr-none">{t('cl.mt.noZones')}</div> : <CxZones z={L.zones ?? [1, 1, 1]} zp={L.zposs} st={[st[0], st[1]]} colors={colors} />)}
+      {classic && tab === 'zones' && (waiting ? <div className="cx-mr cx-mr-none">{t('cl.mt.noZones')}</div> : <CxZones z={L.zones ?? [1, 1, 1]} zp={L.zposs} st={[st[0], st[1]]} colors={colors} bip={sim.ballInPlay?.[3]} />)}
       {classic && tab === 'report' && <CxReport lines={L.lines} commentary={sim.commentary} finished={sim.finished} ctx={{ home, away, score: `${home} ${sim.teams[0].stats.goals}-${sim.teams[1].stats.goals} ${away}`, ref: refereeFor(f).name }} />}
       {classic && tab === 'hstats' && <CxTeamStats rows={cxRows(sim, 0)} />}
       {classic && tab === 'astats' && <CxTeamStats rows={cxRows(sim, 1)} />}
@@ -1728,7 +1740,9 @@ export function CxMatchStats({ st }: { st: [MatchStatsSide, MatchStatsSide] }) {
 }
 
 /** Action Zones: hvor bolden har været (eget forsvar, midtbane, angreb) og boldbesiddelsen */
-export function CxZones({ z, zp, st, colors }: { z: [number, number, number]; zp?: [number, number][]; st: [MatchStatsSide, MatchStatsSide]; colors: [string, string, string, string] }) {
+export function CxZones({ z, zp, st, colors, bip }: { z: [number, number, number]; zp?: [number, number][]; st: [MatchStatsSide, MatchStatsSide]; colors: [string, string, string, string]; bip?: number }) {
+  // Action Zones 0x720320 (0x720637–0x720686): bolden i spil = tik · 60 / 11 sekunder (heltal), vist som "m' s\"" – valget "Overall" = engine+0x21a
+  const bipSec = bip === undefined ? -1 : Math.trunc((bip * 60) / 11);
   const tot = Math.max(1, z[0] + z[1] + z[2]);
   const h = st[0].possession;
   const bar = (home: number) => (
@@ -1742,6 +1756,7 @@ export function CxZones({ z, zp, st, colors }: { z: [number, number, number]; zp
         {/* banens streger (felter, midterlinje, midtercirkel) som i CM 01/02 */}
         <i className="cx-az-box l" /><i className="cx-az-box r" /><i className="cx-az-six l" /><i className="cx-az-six r" /><i className="cx-az-half" /><i className="cx-az-circle" />
         <div className="cx-az-label">{t('cl.mt.zOverall')}</div>
+        {bipSec >= 0 && <div className="cx-az-bip">{t('cl.mt.bip', { m: Math.trunc(bipSec / 60), s: bipSec % 60 })}</div>}
         {z.map((v, i) => {
           const [a, b] = zp?.[i] ?? [0, 0];
           return (

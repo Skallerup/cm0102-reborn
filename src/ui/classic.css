@@ -886,6 +886,7 @@
 .cx-az-half { top: 0; bottom: 0; left: 50%; width: 0; border-width: 0 0 0 1px !important; }
 .cx-az-circle { top: 50%; left: 50%; width: 106px; height: 106px; margin: -53px 0 0 -53px; border-radius: 50%; }
 .cx-az-label { position: absolute; z-index: 2; top: 6px; left: 50%; transform: translateX(-50%); padding: 3px 10px; text-align: center; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 13px; }
+.cx-az-bip { position: absolute; z-index: 2; top: 30px; left: 50%; transform: translateX(-50%); padding: 2px 10px; white-space: nowrap; text-align: center; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 12px; }
 .cx-az-zbar { position: absolute; left: 6px; right: 6px; bottom: 8px; }
 .cx-mr { max-height: calc(100vh - 330px); overflow-y: auto; background: rgba(0, 0, 0, 0.35); }
 .cx-mr-m { width: 90px; text-align: right; }

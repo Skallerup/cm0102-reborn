@@ -1191,6 +1191,9 @@ export interface GridMatch {
   quickRun(): QuickResult;
   /** holdblokken engine+0xf5bc + 54·side */
   teamBlock(s: Side): readonly number[];
+  /** sub_6cf750 0x6cf774/0x6cf77c: tik med bolden i spil – engine+0x214 (1. halvleg), +0x216 (2.), +0x218 (forlænget) og +0x21a (samlet);
+   *  Action Zones 0x720320 viser dem som "Ball in play" (ingen tilfældige tal, kun visning) */
+  readonly ballInPlay: readonly number[];
 }
 
 /** sub_6d0f80 (sikker, 0x6d0f80–0x6d1097): for begge holds første (fixture+0x4d & 0xf) + 11 kampspillere (bænken med) – undtagen dem uden plads
@@ -2073,7 +2076,10 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     turnTrace: ctx.onTurn ? (p, out) => ctx.onTurn!(p as GP, out) : undefined,
     // sub_6cf750 (kaldt 0x6b9fd3 inde i tikket – før stod den efter tikket og kun ved bold i spil): bolden i række ≤ 3 / 4..7 / ≥ 8, kun når
     // nogen har bolden (0x6cfafb); den sete kamp (arg2 = engine+0x8ebb) tæller også uden besiddelse
-    territory: () => { if (m.poss !== -1 || ctx.watched) territory[m.ballY <= 3 ? 0 : m.ballY < 8 ? 1 : 2]++; },
+    territory: () => {
+      ballInPlay[m.periodEnd === 495 ? 0 : m.periodEnd === 990 ? 1 : 2]++; ballInPlay[3]++;                // 0x6cf774/0x6cf77c: før besiddelsestjekket
+      if (m.poss !== -1 || ctx.watched) territory[m.ballY <= 3 ? 0 : m.ballY < 8 ? 1 : 2]++;
+    },
   };
   /** sub_6c54a0 §5 (notes/team-flags.md; ved hver dødbold): computerens tilstand pr. hold og, når den skifter (eller i kampens første
    *  minut), holdflagene og de individuelle instruktioner. *estimeret*: tilstanden er altid 2 (normal) – 0x6df460's beregning af r (holdenes
@@ -2087,6 +2093,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   // her 33, som tændte b14 = "anden kamp" i alle ligakampe: 2,2 mål i stedet for 2,8 – scripts/grid-free.ts), managerens Attacking i kampen.
   const aiR: [number, number] = [-1000, -1000];
   const territory: [number, number, number] = [0, 0, 0];
+  const ballInPlay: [number, number, number, number] = [0, 0, 0, 0];                                 // engine+0x214..+0x21a (sub_6cf750)
   const modeInput = (s: Side, inMatch: boolean): AiModeInput => {
     const strength = (side: Side) => inMatch ? teamStrength(gp.filter((q) => q.side === side && q.active).map((q) => q.src.ca)) : (ctx.rep?.[side] ?? 5000);
     const inp: AiModeInput = {
@@ -3840,7 +3847,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     finished = true;
     return r;
   };
-  return { m, tick, get finished() { return finished; }, crowdTotal: cr ? cr.total : null, result: () => ({ home: m.stats[0], away: m.stats[1], ticks: m.clock }),
+  return { m, tick, ballInPlay, get finished() { return finished; }, crowdTotal: cr ? cr.total : null, result: () => ({ home: m.stats[0], away: m.stats[1], ticks: m.clock }),
     substitute: (s, o, i) => subs.human(s, o, i), setTactic: (s, t) => { pendingTactic[s] = t; },
     subsLeft: (s) => subs.subsLeft[s] - subs.pending(s), subState: (p) => subs.state(p), events,
     manOfTheMatch: () => manOfTheMatch6d0f80([0, 1].map((s) => gp.filter((q) => q.side === s)), (q) => subs.state(q)?.minuteOff ?? -1),
