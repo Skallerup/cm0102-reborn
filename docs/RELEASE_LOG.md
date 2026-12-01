@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): spawnCmRegen: cmStart = oprettelsesdagen (0x85e960 gren 0x85ecf8; 0x868210/0x8e5d60); 2001 FP b2df6ed7c2cccbaf → a78b9129e28e24a6
 - 2026-12-01 – Skudt live (v0.43.0): parity.json 2/12: engine-pause/scr-scout/news-* lukket, tr-sum støj, scr-modern parkeret (ejeren), tr-loan nyt; 89,15 → 91,14
 - 2026-12-01 – Skudt live (v0.43.0): staffCands: cmExtra klubløse i hukommelsen er kandidater (0x83fa7c–0x83fbe4); + K7 3 mod 3 orakelfrø (ORSEED, k7-o3.mjs, docs/k7-2026-12-02-o3.md); 2001 FP 6bbb8c4d52b00266 → b2df6ed7c2cccbaf
 - 2026-12-01 – Skudt live (v0.43.0): cmCupNews: 0x519690 type 0x10 → 0x77e2e2 → 0x4b0b80 (117 skabeloner, unicorn), adjektiv 0x4b0890, overskrift 0x4b4420, status 0x51af63; 10 sprog; 2001 FP uændret

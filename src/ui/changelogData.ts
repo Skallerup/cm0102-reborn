@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Nye regens får nu kontraktens startdato som i originalen, så unge regens ikke længere kan købes med kompensation på en forkontrakt, før FIFA-perioden er udløbet.", en: "Newly generated players now get their contract start date as in the original, so young regens can no longer be signed on a pre-contract with compensation before their FIFA protection period ends." },
       { da: "Admin: 1:1-paritetsfanen opdateret til 91,1 %.", en: "Admin: 1:1 parity tab updated to 91.1%." },
       { da: "Computerklubberne ansætter nu også ledige trænere og spejdere, som i originalen.", en: "AI clubs now also hire unemployed coaches and scouts, as in the original." },
       { da: "Nyheder om afgjorte pokalopgør bruger nu originalens tekster – videre/ude efter forlænget spilletid, straffe, udebanemål, overraskende sejre og skuffende nederlag, med resultat, stadion og næste runde.", en: "Cup tie news now uses the original texts – through/out after extra time, penalties, away goals, shock wins and disappointing defeats, with the score, stadium and next round." },
