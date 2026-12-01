@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): staffCands: cmExtra klubløse i hukommelsen er kandidater (0x83fa7c–0x83fbe4); + K7 3 mod 3 orakelfrø (ORSEED, k7-o3.mjs, docs/k7-2026-12-02-o3.md); 2001 FP 6bbb8c4d52b00266 → b2df6ed7c2cccbaf
 - 2026-12-01 – Skudt live (v0.43.0): cmCupNews: 0x519690 type 0x10 → 0x77e2e2 → 0x4b0b80 (117 skabeloner, unicorn), adjektiv 0x4b0890, overskrift 0x4b4420, status 0x51af63; 10 sprog; 2001 FP uændret
 - 2026-12-01 – Skudt live (v0.43.0): NextMatchClassic tieRules (0x45e098–0x45e3d2, flag &2/&0x80/&1/&0x20/&0x800/&0x1000/&0x4004), 10 exe-strenge
 - 2026-12-01 – Skudt live (v0.43.0): Match.tsx moderne: periodeetiket, ModernZones; + måleværktøj ORACLE_KEEP (build-cm-data, oracleKeep.ts) – world-dbs2 med oraklets personsæt
