@@ -2,9 +2,10 @@
 // lokal/udenlandsk er kørt af i unicorn (hele exe'en på dagsbilledet k-2001-10-13, Everton = lokal for en engelsk manager, Roma = udenlandsk).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CM_MEDIA_STORY, cmBddBody, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
+import { CM_MEDIA_STORY, cmBdd34Pick, cmBdd34Star, cmBddBody, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
 import { en } from '../src/i18n/en';
 import { STORY_TEXT, storyHeadline } from '../src/game/cmStoriesGame';
+import { cmBdd34HeadKey } from '../src/game/cmStory34';
 import type { GameState, NewsItem } from '../src/game/types';
 
 const g = {
@@ -93,5 +94,26 @@ describe('den positive historie 0xbdd (0x744f80 type 0x2b)', () => {
     expect(body({ v: 5, F: 0x40000, m: 0x10, club: 1, c4: 4 })).toMatch(/of Everton free-scoring midfielder Marc Vaughan\./);
     expect(body({ v: 1, F: 0, club: 1, c4: 0, own: 1, s13: 3 })).toMatch(/\n\nYou have chosen not to reply to this press statement\.$/);
     expect(body({ v: 1, F: 0, club: 1, c4: 0, own: 0, s13: 2, age: 36 })).toMatch(/Manager Walter Smith indicated that Vaughan has been performing as well as any of the younger players/);
+  });
+});
+
+// NewsItem 0xbdd type 0x34 (0x744f80 → 0x746bd1–0x7483d2): strengvalget mod unicorn (tests/fixtures/cm-bdd34-744f80.json; base34.json = Brasilien
+// mod Tyskland, VM 404) over varianten × målene (0x1a/0x1b) × klubben (0x1d) × skiftet (0x1e) × interessen (0x21) × straffesparkene (0x28)
+describe('den positive historie 0xbdd type 0x34 (spilleren stråler ved en slutrunde)', () => {
+  const fx = JSON.parse(readFileSync(new URL('./fixtures/cm-bdd34-744f80.json', import.meta.url), 'utf8')) as {
+    pick: [number, number, number, number, number, number, number, string[]][]; head: [number, number, string][] };
+  it('brødtekstens strenge (720 kald) og overskriften (81)', () => {
+    expect(fx.pick.length).toBe(720);
+    for (const [v, o, p, cl, sg, it, pen, k] of fx.pick) expect(cmBdd34Pick(v, o, p, cl, sg, it, pen), `${v}/${o}-${p}/${cl}/${sg}/${it}/${pen}`).toEqual(k);
+    for (const [v, s0, k] of fx.head) expect(cmBdd34HeadKey(v, s0), `${v}/${s0}`).toBe(k);
+    expect([0, 1, 2, 3, -1].map((v) => cmBdd34Star(v, 0))).toEqual(['a434f0', 'a43500', 'a43510', 'a43518', 'a43518']);
+  });
+  it('alle nøgler findes på engelsk, og teksten bygges', () => {
+    for (const [, , , , , , , ks] of fx.pick) for (const k of ks) expect(en[`cmbb.${k}`], k).toBeTruthy();
+    const body = (p: Record<string, string | number>) => cmBddBody({ ...g, nations: [...g.nations, { name: 'Brazil' }, { name: 'Germany' }] } as unknown as GameState,
+      { params: { t: 0x34, player: 'Marc Vaughan', playerLast: 'Vaughan', m: 0x240, s0: 196, a18: 25, b22: 0, F: 0, cnat: 'Brazil', onat: 'Germany', comp: 'FIFA World Cup', st: 0, rd: 0, ...p } } as unknown as NewsItem);
+    expect(body({ v: 0, g0: 2, g1: 0, hc: 1, cl: 1 })).toBe("Marc Vaughan shone in Brazil's 2-0 FIFA World Cup win against Germany.\n\nForward Vaughan, who plays for Everton, has been hailed as one of the stars of this year's tournament.");
+    expect(body({ v: 3, g0: 1, g1: 1, hc: 1, cl: 2, pen: 2 })).toBe('After Brazil played out a 1-1 FIFA World Cup draw with Germany, their forward Marc Vaughan was named by former star Johan Cruyff as one of the stars of the tournament.\n\nVaughan currently plays in Italy for Roma.\n\nBrazil eventually lost the match on penalties.');
+    expect(body({ v: 1, g0: 0, g1: 3, hc: 0 })).toBe("After Marc Vaughan starred in Brazil's 3-0 FIFA World Cup draw with Germany, he was being hailed as one of the best players in the competition by pundits all over the world.");
   });
 });

@@ -17,7 +17,7 @@ import { cmSlOfferInline } from './cmShortlistGame';
 import { asOwner, isHumanClub } from './humans';
 import { intlHooks } from './hooks';
 import { natClub } from './cmVirtual';
-import { csAddMatch, FINALS_COMPS, story34Trigger, type S34Side } from './cmStory34';
+import { cmBdd34HeadKey, csAddMatch, FINALS_COMPS, FINALS_NAMES, story34Trigger, type S34Side } from './cmStory34';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -273,8 +273,9 @@ function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number
   const t = slot(5), v = slot(8), c4 = slot(4), cid = x.order[c4] ?? p.club;
   storyStats.news[`bdd${t.toString(16)}`] = (storyStats.news[`bdd${t.toString(16)}`] ?? 0) + 1;
   // 0x34: kampens post fra 0x7e4750/0x7e4de0 (plads 0x11 = 1, 0x12/0x13 dag/år, 0x14 turnering, 0x17 bane, 0x18/0x19 holdene, 0x1a målene)
-  if (t === 0x34) storyStats.bdd34 = Array.from({ length: 10 }, (_, i) => slot(0x11 + i));
-  // plads 0x11 ≠ 0 forskyder pladserne fra 0x12 (0x7e4fa0) – sker ikke for 0x744240's typer; kun type 0x2b har tekst
+  if (t === 0x34) storyStats.bdd34 = Array.from({ length: 0x1e }, (_, i) => slot(0x11 + i));
+  if (t === 0x34 && slot(0x11) !== 0) { deliverBdd34(g, x, p, item, to); return; }
+  // plads 0x11 ≠ 0 forskyder pladserne fra 0x12 (0x7e4fa0) – for 0x2b sker det ikke; typer uden porteret tekst tælles
   if (t !== 0x2b || slot(0x11) !== 0) { storyStats.noText++; return; }
   const st = x.M.W.W.staffOf(p) ?? 0, s0 = slot(0), sp = st >>> 0;
   const s23 = slot(0x23) >>> 0, mg = mgrOf(g, cid), mid = slot(0x21);
@@ -286,6 +287,35 @@ function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number
   };
   const head = (v % 8) === (s0 % 7) ? 'a39a70' : 'a39708';
   asOwner(to, () => addNews({ cat: 'general', key: `cmbh.${head}`, params, link: { kind: 'player', id: p.id } }));
+}
+
+/** type 0x34 (plads 0x11 ≠ 0: kampens post 0x12–0x1c, derefter 0x1d…) → nyheden; teksten 0x744f80 (cmMediaNews.ts cmBdd34Body) ved visningen */
+function deliverBdd34(g: GameState, x: DayMem, p: Player, item: number, to: number): void {
+  const m = x.M.c.m, slot = (i: number) => m.s32(item + 5 + 4 * i), nO = x.order.length;
+  const params: Record<string, string | number> = {};
+  // klubindeks i mediets hukommelse → spillets klub (k) eller landsholdet (kn = nationens navn; writeNatClubs: indeks ≥ antal klubber)
+  const team = (ix: number, k: string, kn: string) => {
+    if (ix >= nO && ix < nO + g.nations.length) params[kn] = g.nations[ix - nO]?.name ?? '';
+    else if (ix >= 0 && x.order[ix] !== undefined) params[k] = x.order[ix];
+  };
+  const st = x.M.W.W.staffOf(p) ?? 0, s0 = slot(0), s2e = slot(0x2e) >>> 0;
+  const v = slot(8), comp = FINALS_NAMES[slot(0x14)], compS = FINALS_NAMES[slot(0x10)];
+  const cl = slot(0x1d), star = slot(0x22), sy = slot(0x20);
+  Object.assign(params, {
+    t: 0x34, v, s0, F: slot(0xe), m: slot(0xf), a18: st ? m.s8(st + 0x18) : 0, b22: st ? m.u8(st + 0x22) : 0, pm: s2e === 0 ? 0 : s2e === st >>> 0 ? 2 : 1,
+    player: nameOf(p), playerLast: p.last || nameOf(p),
+    // 0x7e4fa0: post +0x19/+0x1a målene (byte), +0xc/+0xe etape/runde (word)
+    g0: (slot(0x1a) << 24) >> 24, g1: (slot(0x1b) << 24) >> 24, st: slot(0x15) & 0xffff, rd: slot(0x16) & 0xffff,
+    hc: cl > -1 ? 1 : 0, sg: slot(0x1e) ? 1 : 0, it: slot(0x21) ? 1 : 0, pen: slot(0x28),
+    ...(comp ? { comp: comp[0] } : {}), ...(compS ? { compS: compS[1] } : {}),
+  });
+  team(slot(4), 'club', 'cnat'); team(slot(0x19), 'opp', 'onat'); if (cl > -1) team(cl, 'cl', 'clnat');
+  // 0x746e1e: 0x549ef0(dag, år) – skiftets dato (plads 0x1f dagen i året, 0x20 året)
+  if (slot(0x1e) && sy > 0) params.date = new Date(Date.UTC(sy, 0, 1 + slot(0x1f))).toISOString().slice(0, 10);
+  // 0x7456ad: plads 0x22 > −1 → den tidligere stjernes navn (0x53e140), ellers et af de fire navne (cmBdd34Star)
+  if (star > -1) { const q = x.idOf.get(star); if (q) params.star = nameOf(q); }
+  storyStats.news.bdd34text = (storyStats.news.bdd34text ?? 0) + 1;
+  asOwner(to, () => addNews({ cat: 'general', key: `cmbh.${cmBdd34HeadKey(v, s0)}`, params, link: { kind: 'player', id: p.id } }));
 }
 
 /** historietyperne med porteret tekst i src/ui/cmMediaNews.ts (CM_MEDIA_STORY) */

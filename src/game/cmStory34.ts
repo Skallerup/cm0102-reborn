@@ -22,6 +22,18 @@ import type { GameState, MatchReport } from './types';
 /** 0x76d940: de ni store slutrunder (som adapter.ts MAJOR_COMPS) */
 export const FINALS_COMPS: ReadonlySet<number> = new Set([404, 405, 406, 407, 408, 399, 398, 402, 403]);
 
+/** 0x34-nyhedens overskrift (0x744f80 med a2 = 0): 0x74a33f varianten % 8 = staff-id % 7 → a39a70 "Praise for …" (fælles for typerne),
+ *  ellers 0x74a510 (variant · staff-id) % 17 > 6 → a397c0 "<X> lights up <turnering>", ellers a39774 "<X> stars in <turnering>" */
+export const cmBdd34HeadKey = (v: number, s0: number): string => (v % 8 === s0 % 7 ? 'a39a70' : Math.imul(v, s0) % 0x11 > 6 ? 'a397c0' : 'a39774');
+
+/** slutrundernes navne i club_comp.dat (+4 langt, +0x38 kort – [0xae23d0] + 107·id på dagsbilledet k-2001-10-13) til 0x34-nyhedens tekst */
+export const FINALS_NAMES: Readonly<Record<number, [string, string]>> = {
+  396: ['European Championship Qualifying', "Euro Ch'ship Quals"], 398: ['Asian Games Football Tournament', 'Asian Games'], 399: ['Asian Cup', 'Asian Cup'],
+  402: ['Oceania Nations Cup', 'OFC Nations Cup'], 403: ['Confederations Cup', 'Confederations Cup'], 404: ['FIFA World Cup', 'World Cup'],
+  405: ['Olympic Games', 'Olympics'], 406: ['European Football Championship', 'European Championship'], 407: ['Copa America', 'Copa America'],
+  408: ['African Cup of Nations', 'African Nations'],
+};
+
 /** Comp_Stats for én slutrunde: spillernes [kampe (+0xc), karaktersum (+0x1a)] og holdenes kampe (klubrækkens +4) */
 export interface CmIntlCs { y: number; p: Record<number, [number, number]>; t: Record<number, number> }
 

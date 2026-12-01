@@ -6,7 +6,7 @@ import type { NewsItem } from '../../game/types';
 import { cmOfferState, offerAnswerFee } from '../../game/offerFee';
 import { gs, onGameSwitch } from '../../game/state';
 import { cmScoutReportBody } from '../cmScoutNews';
-import { cmBddBody, cmBddHeadParams, cmMediaStoryBody } from '../cmMediaNews';
+import { cmBddBody, cmBddHeadParams, cmDayMonth, cmMediaStoryBody } from '../cmMediaNews';
 import { cmScoutAsgParams } from '../cmScoutAsgNews';
 import { cmBanAnswerBody, cmBanBody, cmBanParams, cmLongDate } from '../cmBanText';
 import { requestBodyKind, requestReasons } from '../../game/cmTransferList';
@@ -189,13 +189,6 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   return p;
 }
 
-/** 0x54bef0(…, 0xff): "Saturday 10th February" (ugedag, dag og måned – uden år) */
-function cmDayMonth(iso: string): string {
-  const d = new Date(`${iso}T12:00:00Z`), loc = t('cl.locale');
-  if (!loc.startsWith('en')) return d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-  const n = d.getUTCDate(), suf = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
-  return `${d.toLocaleDateString(loc, { weekday: 'long', timeZone: 'UTC' })} ${n}${suf} ${d.toLocaleDateString(loc, { month: 'long', timeZone: 'UTC' })}`;
-}
 function cmCalParams(n: NewsItem, p: Record<string, string | number>): void {
   const q = n.params ?? {};
   // kampens navn 0x4bfa30(turneringen, +0x32, +0x30, 2): det korte turneringsnavn + etape/runde; "Friendly"/"Reserve" med lille forbogstav
