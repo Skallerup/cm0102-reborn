@@ -10,17 +10,19 @@ import type { GameState, NewsItem, Player } from './types';
 import { storyB42, storyTrigger, type StoryIn } from './cmStories';
 import { staffFavourite_547810 } from './cmMaxWage';
 import { buildMediaMem, clubTable, storyCall_72c1f0, storyCall_741020, storyCall_744240, storyCall_pre, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
-import { cmGeneratedNow, cmHid, cmRand, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, type CmContract } from './cmPlayerData';
+import { cmGeneratedNow, cmHid, cmRand, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, ratingByte, type CmContract } from './cmPlayerData';
 import { punditList, type PunditRec } from './cmPundits';
-import { addNews } from './state';
+import { addNews, gs, hasGame } from './state';
 import { cmSlOfferInline } from './cmShortlistGame';
 import { asOwner, isHumanClub } from './humans';
+import { intlHooks } from './hooks';
+import { csAddMatch, FINALS_COMPS, story34Trigger, type S34Side } from './cmStory34';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
 
 /** målinger (scripts): udløsninger, kæder, stop og leverede nyheder pr. type */
-export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0, pre: {} as Record<string, number> };
+export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0, s34: 0, pre: {} as Record<string, number> };
 
 /** 0x7c1950: formsummen af de fem nibbles +0x24..+0x26 (0 → 27, ellers 4n), /4 (cdq/and 3/sar – mod nul) */
 export function formSum_7c1950(p: Player): number {
@@ -383,3 +385,26 @@ export function cmStoryAnswer(g: GameState, newsId: number, ans: number): 'ok' |
   n.params = { ...n.params, ...(bdd ? { s13: ans } : { ans }) };
   return 'ok';
 }
+
+/** 0x6b6cc0 efter en landskamp i gittermotoren: turneringens Comp_Stats (vtbl[1]) og udløseren af historietype 0x34 (cmStory34.ts). Talrækken:
+ *  0x6b6cc0's egne træk (rand(5)/rand(9)) i en egen række pr. kamp (cmRand(frø, dag, 0x6b6cc0, hjemme, ude)).
+ *  0x744240(staff, landsholdet, 0x34) kan endnu ikke køres: landsholdsklubberne findes ikke i mediets hukommelse (clubTable) – talt i
+ *  storyStats.s34 / stops.natclub. */
+intlHooks.story34 = (home, away, rep, compId, quick) => {
+  if (!hasGame()) return;
+  const g = gs();
+  if (!g.cmStories || !FINALS_COMPS.has(compId)) return;
+  const cs = csAddMatch(g, compId, [home, away], rep, ratingByte);
+  if (quick) return;                                                  // 0x6b6de0/0x6b7032: match_summary +0x4c
+  const [s0, n0] = g.cmRatingAvg ?? [680, 100];
+  const avg = n0 === 0 ? 6.8 : s0 / n0;
+  const sides: [S34Side, S34Side] = [{ lines: [], goals: rep.stats[0].goals }, { lines: [], goals: rep.stats[1].goals }];
+  for (const l of rep.players) {
+    const p = g.players[l.id];
+    sides[l.team as 0 | 1].lines.push({ id: l.id, rating: l.minutes > 0 ? ratingByte(l.rating) : 0, generated: !p || !!p.virtual || cmGeneratedNow(p) });
+  }
+  const hit = story34Trigger(sides, [home, away], cs, avg, cmRand(g.seed, dayNumOf(g.date), 0x6b6cc0, home, away));
+  if (!hit) return;
+  storyStats.s34 = (storyStats.s34 ?? 0) + 1;
+  storyStats.stops.natclub = (storyStats.stops.natclub ?? 0) + 1;
+};

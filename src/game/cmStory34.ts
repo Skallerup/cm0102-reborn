@@ -1,0 +1,75 @@
+// Medieporten: historietype 0x34 (den positive historie 0x744240 efter en slutrundekamp) – udløseren i 0x6b6cc0 @0x6b7017–0x6b7160
+// (~/cm0102-engine/notes/media-morale.md, "0x34"). Kun bag g.cmStories.
+//
+// 0x6b6cc0(fixture, match_summary) efter hver kamp (fra MATCH_DAY 0x6b5f00, efter turneringens vtbl[1] – Comp_Stats for kampen):
+//   [esp+0x2c] = 0x76d940(fixture +0x14)  – de ni store slutrunder (VM 404, OL 405, EM 406, Copa 407, ACN 408, Asian Cup 399, Asian Games 398,
+//                                            OFC 402, Confed 403)
+//   [esp+0x18] = [[0xadadfc][fixture +0]] +8 – turneringens Comp_Stats; match_summary +0x4c = 0 (ikke en «hurtig» kamp)
+//   [esp+0x12] = 0 én gang pr. kamp (begge sider). For hver side (hjemme først) og hver af de 20 poster (match_summary +0x190 + 0x625·side +
+//   0x49·i; +0 staff-id ≠ −1, staff +0x61 ≠ 0, id < [0xae2364] – ikke genererede):
+//     karakteren +0x35 ≥ 9 (byte, jb), egne mål ≥ modstanderens (side +0x11f + side +0x120 – se nedenfor),
+//     r = rand(5) + 2; r < Comp_Stats kat. 1 (kampe i turneringen, +0xc) – trækkes også efter dagens historie;
+//     ingen historie endnu; snittet [0xb74350] +0x10/+0x18 (6,8 uden kampe);
+//     a = Comp_Stats kat. 0x11 (0x4a33df: karaktersum +0x1a / kampe +0xc; 0 når kampe < ½·holdets kampe 0x4a2ec0(række, 1) eller 0 kampe);
+//     q = rand(9); q·0,1 + snit + 0,5 < a → 0x744240(staff, klub (landsholdet), 0x34, fixture), [esp+0x12] = 1.
+//   Bagefter skrives postens moral/omdømme i spillerposten (0x6b7165) – også for historiens spiller.
+//
+// Comp_Stats for slutrunderne (spillets ligaer har deres i cmAwards.ts; landsholdsturneringerne havde ingen): g.cmIntlCs pr. turnering og år.
+// Åbent: side +0x120 (den anden byte i sideobjektet ved match_summary +0x11f, 0x9463af-konstruktøren) er ikke bestemt – her regnes kun målene
+// (+0x11f, sammenlignet med engine +0xf5bd @0x6b5822); i kampe med straffesparkskonkurrence kan den afvige.
+import type { GameState, MatchReport } from './types';
+
+/** 0x76d940: de ni store slutrunder (som adapter.ts MAJOR_COMPS) */
+export const FINALS_COMPS: ReadonlySet<number> = new Set([404, 405, 406, 407, 408, 399, 398, 402, 403]);
+
+/** Comp_Stats for én slutrunde: spillernes [kampe (+0xc), karaktersum (+0x1a)] og holdenes kampe (klubrækkens +4) */
+export interface CmIntlCs { y: number; p: Record<number, [number, number]>; t: Record<number, number> }
+
+/** én kamppost (match_summary +0x190 + 0x49·i) for udløseren */
+export interface S34Line { id: number; rating: number; generated: boolean }
+export interface S34Side { lines: S34Line[]; goals: number }
+
+/** 0x4a3250 kat. 1 og 0x11 (0x4a33df) for spilleren i turneringens Comp_Stats */
+export function csApps(cs: CmIntlCs | undefined, id: number): number { return cs?.p[id]?.[0] ?? 0; }
+export function csAvg(cs: CmIntlCs | undefined, id: number, team: number): number {
+  const e = cs?.p[id];
+  if (!e) return 0;
+  const tg = cs!.t[team] ?? 0;
+  if (!(tg * 0.5 <= e[0]) || e[0] === 0) return 0;     // 0x4a3475: test ah,0x41 → 0 (0x968970) når ½·holdets kampe > kampe; kampe = 0 → 0
+  return e[1] / e[0];
+}
+
+/** 0x6b7017–0x6b7160 for begge sider: svar = [side, spiller-id] for historien (højst én pr. kamp) eller null. rand trækkes i originalens orden. */
+export function story34Trigger(sides: [S34Side, S34Side], teams: [number, number], cs: CmIntlCs | undefined, avg: number, rand: (n: number) => number): [0 | 1, number] | null {
+  let done: [0 | 1, number] | null = null;
+  for (const s of [0, 1] as const) {
+    const own = sides[s], opp = sides[1 - s];
+    for (const l of own.lines) {
+      if (l.generated) continue;                                    // 0x6b6dac: staff-id ≥ [0xae2364]
+      const apps = csApps(cs, l.id);
+      if ((l.rating & 0xff) < 9) continue;                          // 0x6b7054
+      if (own.goals < opp.goals) continue;                          // 0x6b70a1
+      const r = rand(5) + 2;                                        // 0x6b70a9
+      if (!(r < apps)) continue;                                    // 0x6b70c5
+      if (done) continue;                                           // 0x6b70d1
+      const a = csAvg(cs, l.id, teams[s]);                          // 0x6b7113 (kat. 0x11)
+      const q = rand(9);                                            // 0x6b711e
+      if (q * 0.1 + avg + 0.5 < a) done = [s, l.id];                // 0x6b712a–0x6b7147
+    }
+  }
+  return done;
+}
+
+/** turneringens vtbl[1] før 0x6b6cc0: Comp_Stats for kampen – spillerne med minutter (kampe +1, karakteren +0x35 til summen), holdene +1 */
+export function csAddMatch(g: GameState, compId: number, teams: [number, number], rep: MatchReport, ratingOf: (r: number) => number): CmIntlCs {
+  const y = +g.date.slice(0, 4), all = (g.cmIntlCs ??= {});
+  let cs = all[compId];
+  if (!cs || cs.y !== y) cs = all[compId] = { y, p: {}, t: {} };
+  for (const t of teams) cs.t[t] = (cs.t[t] ?? 0) + 1;
+  for (const l of rep.players) {
+    if (l.minutes <= 0) continue;
+    const e = (cs.p[l.id] ??= [0, 0]);
+    e[0]++; e[1] += ratingOf(l.rating);
+  }
+  return cs;
+}

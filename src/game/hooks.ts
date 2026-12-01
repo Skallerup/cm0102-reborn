@@ -35,6 +35,8 @@ export const intlHooks: { cmDay?: () => void; dutyNations?: () => number[]; grid
    *  forbundets tilbud og fratrædelsen; NationalTeams' turneringer (0x775220 start, 0x775000 ude, 0x775420 færdig med vurderingen) */
   boardOn?: () => boolean;
   boardMatch?: (home: number, away: number, rep: import('./types').MatchReport, kind: string, stage?: string) => void;
+  /** 0x6b6cc0 @0x6b7017: historietype 0x34 efter en slutrundekamp i gittermotoren (cmStoriesGame.ts – kun g.cmStories) */
+  story34?: (home: number, away: number, rep: import('./types').MatchReport, compId: number, quick: boolean) => void;
   nationalAnswer?: (accept: boolean) => string | null;
   nationalResign?: () => string | null;
   ntStart?: (cls: 'wc' | 'euro' | 'euroq', year: number, teams: number[]) => void;

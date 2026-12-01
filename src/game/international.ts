@@ -253,6 +253,15 @@ export function playNation(home: number, away: number, kind: IntlResult['kind'],
     const H = team(home), A = team(away);
     rep = grid ? grid(H, A, { ...opts, intl: intlCodes(kind, stage) }, r).runToEnd() : new MatchSim(H, A, opts, r).runToEnd();
   } finally { setNationFillers(null); zoneNeedsGk = true; }
+  // engine+0 for landskampen (0x6b66a0 → 0x48dd70: et landshold → række 1 → 0, fuld kamp) – undtagen init_match 0x6b8ade: færre end 5
+  // databasespillere (ikke fyldspillere/genererede) i de to trupper (11 + bænken). Karaktererne tæller i spillets snit [0xb74350]+0x10/+0x18
+  // (engine+0 = 0) eller +0x20/+0x28 (0x7c1061 – resultatposten +0x4c); før talte landskampene slet ikke med.
+  const intlQuick = (() => {
+    const ids = [...rep.players.map((l) => l.id), ...(rep.bench?.[0] ?? []), ...(rep.bench?.[1] ?? [])];
+    return ids.filter((id) => { const p = g.players[id]; return !!p && !p.virtual && !p.regen; }).length < 5;
+  })();
+  // 0x6b6cc0 @0x6b7017 (før postens moral/omdømme 0x6b7165): historietype 0x34 efter en slutrundekamp – kun spil med cmStories (cmStory34.ts)
+  if (grid && rep.cmPost && g.cmStories && !u21 && kind !== 'friendly') intlHooks.story34?.(home, away, rep, INTL_COMP[kind], intlQuick);
   // 0x6b6cc0 for landskampen: spillernes moral og omdømme og landsholdenes omdømme (nat_club +0x80) efter kamprapporten 0x6d1cc0
   if (grid && rep.cmPost) applyNationalPost(g, home, away, rep);
   // (ægte tilstand) bestyrelsen efter kampen 0x6951e0 for landsholdene (forbundets tillid – cmBoardGame.ts/cmNatTeams.ts)
@@ -262,13 +271,6 @@ export function playNation(home: number, away: number, kind: IntlResult['kind'],
   const cmRep = cmIntlOn(g) && !u21;
   // 0x62c080 også for landskampe: kampkondition, træthed og skader (venskabskampe halvt) – i stedet for spillets egne nedenfor
   if (cm) cmFitMatch(g, rep, kind !== 'friendly', -1);
-  // engine+0 for landskampen (0x6b66a0 → 0x48dd70: et landshold → række 1 → 0, fuld kamp) – undtagen init_match 0x6b8ade: færre end 5
-  // databasespillere (ikke fyldspillere/genererede) i de to trupper (11 + bænken). Karaktererne tæller i spillets snit [0xb74350]+0x10/+0x18
-  // (engine+0 = 0) eller +0x20/+0x28 (0x7c1061 – resultatposten +0x4c); før talte landskampene slet ikke med.
-  const intlQuick = (() => {
-    const ids = [...rep.players.map((l) => l.id), ...(rep.bench?.[0] ?? []), ...(rep.bench?.[1] ?? [])];
-    return ids.filter((id) => { const p = g.players[id]; return !!p && !p.virtual && !p.regen; }).length < 5;
-  })();
   for (const line of rep.players) {
     const p = g.players[line.id];
     if (!p || line.minutes <= 0) continue;
