@@ -1,6 +1,6 @@
 // Transfers, kontrakter og AI-transfermarked (forbedring #7: behovsstyrede AI-klubber).
 import { holidayOpt, humanClub0, onHoliday } from './cmHoliday';
-import { clubRepMem, cmLeaveFrom, cmLogic, cmMarketOn, cmMediaOn, cmRand, setRequestHooks, setStatusCode } from './cmPlayerData';
+import { clubRepMem, repMemOf, cmLeaveFrom, cmLogic, cmMarketOn, cmMediaOn, cmRand, setRequestHooks, setStatusCode } from './cmPlayerData';
 import { SQUAD_STATUSES } from './squadStatus';
 import { cmBidChance, cmInterested, cmRequestNews } from './cmTransferList';
 import { offerNewsToMe, transferNewsToMe } from './cmNewsScope';
@@ -31,7 +31,7 @@ import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
 import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmWindowOpen } from './cmOfferCheck';
 import { cmRumourAdd } from './cmRumours';
-import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
+import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmOfferContractNow, cmDecideNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
 import { ADDON_APPS, bidClauseWorth, cleanClauses, clauseWorth, defaultRelease, settleSellOn } from './clauses';
 import { asOwner, forEachHuman, isHumanClub, isMultiplayer } from './humans';
 import { AGENT_RULES, agentOf } from './agents';
@@ -667,14 +667,58 @@ function cmSellWaitDaily(o: TransferOffer): void {
   const p = g.players[o.player], buyer = g.clubs[o.buyer];
   if (!o.cmSellWait || o.status !== 'negotiating') { o.cmSellWait = undefined; return; }
   if (!p || !buyer || p.club !== o.seller) { o.cmSellWait = undefined; o.status = 'collapsed'; return; }
+  // (uden ønskelisterne – SL_ON slået fra, fx under vitest – har ingen computerklub spilleren på sin ønskeliste, så 0x849f00 giver status 7 og
+  //  0x4cda70 aldrig et tilbud: dér skriver spilleren under på beslutningsdagen som før porten. I spillet kommer ALLE computerens transferbud på
+  //  menneskets spillere fra ønskelisterne – add_transfer_offer 0x8be300's eneste computerkalder uden for lejerne er 0x84a728 i 0x84a020)
+  const sl = cmShortlistOn(g);
   if (!o.cmSellWait.due) {
+    if (!sl) {
+      const r = cmRand(g.seed ?? 0, p.id, buyer.id, daysBetween('2000-01-01', g.date), 0x4cd230)(5) + 1;
+      o.cmSellWait.due = addDays(g.date, Math.min(r, Math.max(1, cmOfferDelayNow(g, p.id, buyer.id, 0x4cd230))));
+      return;
+    }
+    // 0x8c1e40: køberens kontrakt 0x4cda70 – intet tilbud → withdraw_transfer_offer 0x8bfcb0 (3, 10 dage; nyheden 0x8d5170 til sælgeren)
+    const k = cmOfferContractNow(g, p.id, buyer.id, o.id);
+    if (!k) { o.cmSellWait = undefined; cmSellWithdrawn(o, p, buyer); return; }
     const r = cmRand(g.seed ?? 0, p.id, buyer.id, daysBetween('2000-01-01', g.date), 0x4cd230)(5) + 1;
-    o.cmSellWait.due = addDays(g.date, Math.min(r, Math.max(1, cmOfferDelayNow(g, p.id, buyer.id, 0x4cd230))));
+    o.cmSellWait = { due: addDays(g.date, Math.min(r, Math.max(1, cmOfferDelayNow(g, p.id, buyer.id, 0x4cd230)))), k };
     return;
   }
   if (g.date < o.cmSellWait.due) return;
+  if (!sl) { o.cmSellWait = undefined; cmSellAgreed(o, p); return; }
+  // 0x4ce4e0 → 0x8cd150: venter et andet bud på ham i tilstand 0/1/5/6, udsættes beslutningen 2 dage (som cmAiAiDue)
+  if (g.offers.some((x) => x !== o && x.player === p.id && (x.status === 'pending' || x.status === 'countered'))) { o.cmSellWait.due = addDays(g.date, 2); return; }
+  // (ældre gem: beslutningsdagen er sat uden kontrakten – køberens tilbud nu)
+  const k = o.cmSellWait.k ?? cmOfferContractNow(g, p.id, buyer.id, o.id);
   o.cmSellWait = undefined;
-  cmSellAgreed(o, p);
+  if (!k) { cmSellWithdrawn(o, p, buyer); return; }
+  // 0x4ce4e0: han skriver under, når point > 2,75 (startværdien af det bedste) → 0x8c2180 → 0x8c2f50; ellers handle_player_rejected_terms 0x8c28c0
+  if (cmDecideNow(g, p.id, buyer.id, k) > 2.75) { cmSellAgreed(o, p); return; }
+  cmSellRejected(o, p, buyer);
+}
+/** withdraw_transfer_offer 0x8bfcb0 for menneskets accepterede salg (0x8c1e40 fik intet kontrakttilbud): tilstand 3 (10 dage), nyheden 0x8d5170 */
+function cmSellWithdrawn(o: TransferOffer, p: Player, buyer: Club): void {
+  cmTmClose(o, 3, 10, 'withdrawn');
+  asOwner(o.seller, () => addNews({ cat: 'transfer', key: 'transfer.aiWithdrew', params: { club: buyer.name, player: pname(p) } }));
+}
+/** handle_player_rejected_terms 0x8c28c0(staff, bud, 0) for menneskets accepterede salg til en computerkøber: tilstand 0xf, +0x2e = 3, 10 dage
+ *  (0x84aeb0 + 0x843e10 for køberen – sl 2); intet vinderbud (tredje argument 0): er køberens omdømme +0x80 større end sælgerens, stiger
+ *  spillerens nuværende omdømme (+0xb) med trunc(forskellen · f) – f = 0,075 ([0x96a730]) når køberen > 7750 og spilleren < 4750, ellers
+ *  0,05 ([0x967888]) når køberen > 4250, ellers 0,025 ([0x967878]); højst 10000 – og nyheden 0x8d8e90 type 4 (0xfa4, modtagerne 0x1e med
+ *  sælgeren): "<X> rejects {Køber}" */
+function cmSellRejected(o: TransferOffer, p: Player, buyer: Club): void {
+  const g = gs();
+  cmTmClose(o, 0xf, 10, 'collapsed', 2);
+  const b = s16(clubRepMem(g, buyer.id)), s = s16(clubRepMem(g, o.seller));
+  if (b > s) {
+    const r0 = p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2];
+    const cur = s16(Math.round(r0[1] * 50));
+    const f = b > 0x1e46 && cur < 0x128e ? 0.075 : b > 0x109a ? 0.05 : 0.025;
+    const v = Math.min(s16(cur + Math.trunc(s16(b - s) * f)), 10000);
+    if (v !== cur) p.cmRepMem = [r0[0], repMemOf(v), r0[2]];
+  }
+  const params = { last: p.last || pname(p), player: pname(p), seller: g.clubs[o.seller]?.short ?? sellerName(o.seller), buyer: buyer.short ?? buyer.name };
+  asOwner(o.seller, () => addNews({ cat: 'transfer', key: 'transfer.cmRejects', params, link: { kind: 'player', id: p.id } }));
 }
 
 /** 0x8c0810 med keep_existing = 1 (efter at en bytte-spiller afviste menneskets kontrakt, 0x8c28c0): computerens køber vurderer buddet på stedet –

@@ -3,7 +3,7 @@
 // buddene følger spilleren (offerLive.ts): et computerbud til den gamle klub er nu et bud til mennesket; bud til mennesket på en spiller, han
 // har solgt, er ikke længere hans at svare på.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, squad } from '../src/game/state';
 import { completeTransfer, playerInterest, processOffers, respondToOffer } from '../src/game/transfers';
@@ -14,6 +14,9 @@ import { dropStaleOffers, offerLive } from '../src/game/offerLive';
 import { isHumanClub } from '../src/game/humans';
 import { repairStaleOffers } from '../src/game/save';
 import type { Player, TransferOffer } from '../src/game/types';
+import { SL_ON } from '../src/game/cmShortlistGame';
+import { continueGame } from '../src/game/sim';
+import { addDays } from '../src/game/dates';
 
 describe('bud på en spiller, der skifter klub (3.9.68, ægte tilstand)', { timeout: 600_000 }, () => {
   const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
@@ -136,5 +139,75 @@ describe('bud på en spiller, der skifter klub (3.9.68, ægte tilstand)', { time
     processOffers();
     expect(o.status).toBe('withdrawn');
     expect(p.club).toBe(mu);
+  });
+});
+
+// 0x8c1e40/0x4ce4e0 med ønskelisterne (SL_ON – vitest kører ellers uden, CM_SL=0): menneskets accepterede salg får køberens kontrakttilbud
+// (0x4cda70) og spillerens beslutning; afslag → handle_player_rejected_terms 0x8c28c0 ("X rejects Y"), intet tilbud → 0x8bfcb0. Buddene kommer
+// fra spillet selv (0x84a020 – menneskets transferlistede spillere står på computerklubbernes ønskelister), så parret (spiller, køber) er ægte.
+describe('menneskets accepterede salg: spillerens kontraktbeslutning (ønskelisterne til)', { timeout: 900_000 }, () => {
+  const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
+  const eng = world.nations.findIndex((n) => n.name === 'England');
+  const mu = world.clubs.find((c) => c[1] === 'Manchester United')![0];
+  const prev = SL_ON.on;
+  afterAll(() => { SL_ON.on = prev; });
+  const pending = () => gs().offers.filter((o) => o.seller === mu && !o.loan && o.status === 'pending' && !isHumanClub(o.buyer));
+  const paired = (o: TransferOffer) => (gs().cmSlPairs ?? []).some(([pid, cid]) => pid === o.player && cid === o.buyer);
+  let bids: TransferOffer[] = [];
+
+  it('spillets egne bud på menneskets transferlistede spillere kommer fra køberens ønskeliste', () => {
+    SL_ON.on = true;
+    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 5, mode: 'authentic' });
+    for (const p of squad(mu).sort((a, b) => b.ca - a.ca).slice(8, 30)) act({ t: 'listed', pid: p.id });
+    for (let d = 0; d < 20 && pending().length < 2; d++) continueGame();
+    bids = pending();
+    expect(bids.length).toBeGreaterThanOrEqual(2);
+    for (const o of bids) expect(paired(o)).toBe(true);
+  });
+
+  it('accept: køberens kontrakt i næste dagsbehandling, spilleren siger ja på beslutningsdagen ("X accepts")', () => {
+    const g = gs();
+    const [a, b] = bids;
+    respondToOffer(a.id, 'accept', undefined, undefined, undefined, {});
+    respondToOffer(b.id, 'accept', undefined, undefined, undefined, {});
+    processOffers();
+    for (const o of [a, b]) {
+      expect(o.status).toBe('negotiating');
+      expect(o.cmSellWait?.due).toBeTruthy();
+      expect(o.cmSellWait?.k?.length).toBe(0x50);
+    }
+    // b: en nærig kontrakt – lønnen (CONTRACT +0xc) sat til £1 → 0x4ce4e0 giver 0 point (under 2,75) → afslag
+    const k = b.cmSellWait!.k!;
+    k[0xc] = 1; k[0xd] = 0; k[0xe] = 0; k[0xf] = 0;
+    g.date = [a.cmSellWait!.due!, b.cmSellWait!.due!].sort()[0];
+    for (let i = 0; i < 6 && (a.cmSellWait || b.cmSellWait); i++) { processOffers(); if (a.cmSellWait || b.cmSellWait) g.date = addDays(g.date, 1); }
+    expect(a.cmSell?.state).toBe(1);
+    expect(g.news.some((n) => n.key === 'transfer.cmAgrees' && n.link?.kind === 'offer' && n.link.id === a.id)).toBe(true);
+  });
+
+  it('afslag: "X rejects Y" til sælgeren, buddet lukket (0x8c28c0, tilstand 0xf), spilleren bliver', () => {
+    const g = gs();
+    const b = bids[1], p = g.players[b.player];
+    expect(b.status).toBe('collapsed');
+    expect(b.cmSell).toBeUndefined();
+    expect(p.club).toBe(mu);
+    const n = g.news.find((x) => x.key === 'transfer.cmRejects' && x.link?.kind === 'player' && x.link.id === p.id);
+    expect(n).toBeTruthy();
+    expect(n!.params).toMatchObject({ last: p.last || expect.any(String), buyer: g.clubs[b.buyer].short ?? g.clubs[b.buyer].name });
+  });
+
+  it('bud uden ønskelistepar: 0x4cda70 giver intet tilbud → buddet trækkes (0x8bfcb0, "aiWithdrew")', () => {
+    const g = gs();
+    const buyers = Object.values(g.clubs).filter((c) => c.id !== mu && c.league === g.clubs[mu].league);
+    const p = squad(mu).find((q) => !g.offers.some((o) => o.player === q.id) && !q.loan)!;
+    const buyer = buyers.find((c) => !(g.cmSlPairs ?? []).some(([pid, cid]) => pid === p.id && cid === c.id))!;
+    const o: TransferOffer = { id: g.nextId.offer++, player: p.id, buyer: buyer.id, seller: mu, fee: Math.round(p.value / 2), loan: false, status: 'pending', created: g.date, respondBy: addDays(g.date, 5) };
+    g.offers.push(o);
+    respondToOffer(o.id, 'accept', undefined, undefined, undefined, {});
+    processOffers();
+    expect(o.status).toBe('withdrawn');
+    expect(o.cmSellWait).toBeUndefined();
+    expect(p.club).toBe(mu);
+    expect(g.news.some((x) => x.key === 'transfer.aiWithdrew' && x.params?.player === `${p.first} ${p.last}`.trim())).toBe(true);
   });
 });

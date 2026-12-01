@@ -2948,6 +2948,16 @@ export function cmOfferDelayNow(g: GameState, pid: number, buyer: number, site: 
   const S = buildSlMem(g);
   try { return offerDelay(S, pid, buyer, site); } finally { (S.m as SparseMem).release(); }
 }
+/** menneskets accepterede salg (transfers.ts cmSellWaitDaily): køberens kontrakttilbud 0x8c1e40 og spillerens point 0x4ce4e0 i en hukommelse til
+ *  lejligheden – samme funktioner som dagens behandling af computer → computer-buddene (dueHook) */
+export function cmOfferContractNow(g: GameState, pid: number, buyer: number, offerId: number): number[] | null {
+  const S = buildSlMem(g);
+  try { return offerContract_8c1e40(S, pid, buyer, offerId); } finally { (S.m as SparseMem).release(); }
+}
+export function cmDecideNow(g: GameState, pid: number, buyer: number, k: number[]): number {
+  const S = buildSlMem(g);
+  try { return decide_4ce4e0(S, pid, buyer, k); } finally { (S.m as SparseMem).release(); }
+}
 function loanAnswer_84af00(S: SlMem, pid: number, buyer: number, seller: number): number {
   const id = S.memOf.get(pid), sc = S.clubAdr(seller), bc = S.clubAdr(buyer);
   if (id === undefined || !sc || !bc) return 2;
