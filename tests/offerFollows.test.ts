@@ -15,7 +15,7 @@ import { isHumanClub } from '../src/game/humans';
 import { repairStaleOffers } from '../src/game/save';
 import type { Player, TransferOffer } from '../src/game/types';
 import { SL_ON } from '../src/game/cmShortlistGame';
-import { continueGame } from '../src/game/sim';
+import { continueGame, quickPlayUserMatch } from '../src/game/sim';
 import { addDays } from '../src/game/dates';
 
 describe('bud på en spiller, der skifter klub (3.9.68, ægte tilstand)', { timeout: 600_000 }, () => {
@@ -159,7 +159,8 @@ describe('menneskets accepterede salg: spillerens kontraktbeslutning (ønskelist
     SL_ON.on = true;
     createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 5, mode: 'authentic' });
     for (const p of squad(mu).sort((a, b) => b.ca - a.ca).slice(8, 30)) act({ t: 'listed', pid: p.id });
-    for (let d = 0; d < 20 && pending().length < 2; d++) continueGame();
+    // menneskets kampe spilles (ellers står continueGame stille på første kamp, og buddene skal nå frem inden – RNG-afhængigt)
+    for (let d = 0; d < 20 && pending().length < 2; d++) if (continueGame().match !== undefined) quickPlayUserMatch();
     bids = pending();
     expect(bids.length).toBeGreaterThanOrEqual(2);
     for (const o of bids) expect(paired(o)).toBe(true);
