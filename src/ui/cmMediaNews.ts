@@ -8,7 +8,8 @@
 //   6 sports paper, ellers website – lokalt det rene ord, ellers "<nationalitet> …" (0x6181d0 af klubbens land).
 // Pladserne: 1–3 spillerens navn (fornavn/efternavn/kaldenavn → navnet og efternavnet), 4 klubben, 5 varianten, 6 medietypen, 9 typen,
 // 0x18–0x1a klubbens managers navn, 0x1b rivalklubben (type 9), rivalens manager.
-// Ikke porteret: del B (menneskets svar 0x730a12–) og del C (computermanagerens svar 0x731562–); typerne uden for udløseren 0x5d0829–0x5d0b38.
+// Del B (seerens svar, 0x72fbe1 – cmMediaReplyKey) er porteret; ikke porteret: del C (en anden klubs managers svar 0x731421–) og typerne uden for
+// udløseren 0x5d0829–0x5d0b38.
 import type { GameState, NewsItem } from '../game/types';
 import { cmNatAdj } from '../game/rules2001';
 import { possessive } from '../i18n/boardPack';
@@ -57,6 +58,62 @@ export function cmMediaTypeName(g: GameState, kind: number, club: number, local:
   return local ? t(`cmmn.m.${l}`) : t(`cmmn.m.${n}`, { nat: cmNatAdj(g, g.clubs[club]?.nation) });
 }
 
+// ── del B (0x72fbe1): svaret under historien, når plads 0x17 (klubben) er seerens klub ([0xb74c26]) – teksten "%s\n\n%s" (0x991948) ──
+// Svaret (plads 0xa): 1 → 0x730dbe, 2 → 0x730a0e, 3 → a1ba14, ellers den tomme streng (ad9c64). Navnet er bufferen +0x134: kaldenavnet (plads 3),
+// ellers efternavnet (plads 2) – "Di Canio" og "Nicholas Anelka" i strengene er samme buffer (unicorn, tools/media/run72d270h.py).
+/** kvalitetsmasken (plads 0x12) har en af kombinationerne 0x730dd8–0x730e99 (0x730a26–0x730ad1) */
+function maskA(f: number): boolean {
+  if (f & 1) return true;
+  for (const m of [0x400200, 0x102200, 0x104200, 0x100200, 0x480, 0x500, 0x20820, 0x1020, 0x20810, 0x10001]) if ((f & m) === m) return true;
+  return false;
+}
+/** "coping fine"-grenen: bit 8 (0xa ⊂ 8), eller bit 2 og lokal ([esp+0x24], 0x72d746) */
+const maskB = (f: number, local: boolean) => (f & 8) !== 0 || ((f & 2) !== 0 && local);
+
+/** type 0, svar 1 (0x730dcb/0x73112f): plads 0x10 − 1 (0..5) gennem 0x732be8/0x732c00/0x732c18, alderen (plads 0x11) og variantens paritet */
+function type0Ans1(v: number, f: number, s10: number, age: number, local: boolean): string {
+  if (v > 7) { if (!maskA(f) && maskB(f, local)) return 'a1afa4'; }
+  else if (v === 3) return 'a1ab6c';
+  const i = (s10 - 1) >>> 0;
+  if (i <= 2) return 'a1af60';
+  if (i === 4) return 'a1aefc';
+  if (i === 5) return 'a1ae98';
+  if (i > 5) return 'a1b0d0';
+  if (age > 0x1a) return f & 0x800000 ? 'a1b14c' : v % 2 !== 0 ? 'a1b0d0' : 'a1b074';
+  return age > 0x17 ? 'a1b008' : 'a1aefc';
+}
+
+const ANS1: Record<number, string> = { 2: 'a1a77c', 9: 'a1a77c', 4: 'a1a920', 7: 'a1a81c', 0xc: 'a1a6ac', 0xd: 'a1a6ac', 0xe: 'a1ac38',
+  0x1e: 'a1a7e0', 0x20: 'a1a7e0', 0x21: 'a1a714', 0x22: 'a1a714', 0x23: 'a1ae44' };
+const ANS2: Record<number, string> = { 2: 'a1b1fc', 9: 'a1b1fc', 7: 'a1b2dc', 0xc: 'a1b18c', 0xd: 'a1b18c', 0xe: 'a1b81c',
+  0x1e: 'a1b268', 0x20: 'a1b268', 0x21: 'a1b6ec', 0x22: 'a1b6ec', 0x23: 'a1b8e4' };
+
+/** del B: strengens adresse for seerens svar (type, svar, variant, plads 0x12/0x10/0x11/0xe, lokal) – '' = intet svar */
+export function cmMediaReplyKey(t: number, ans: number, v: number, f: number, s10: number, age: number, s0e: number, local: boolean): string {
+  if (ans === 3) return 'a1ba14';
+  if (ans === 1) return t === 0 ? type0Ans1(v, f, s10, age, local) : ANS1[t] ?? '';
+  if (ans === 2) {
+    if (t === 0) return v > 7 && !maskA(f) && maskB(f, local) ? 'a1b958' : 'a1b9b4';
+    if (t === 4) return s0e !== 0 ? 'a1b4c0' : 'a1b414';
+    return ANS2[t] ?? '';
+  }
+  return '';
+}
+
+/** del B for nyheden (kun g.cmStories; seerens klub = historiens klub) */
+export function cmMediaReply(g: GameState, n: NewsItem): string {
+  const q = n.params ?? {};
+  const club = Number(q.club);
+  if (!g.cmStories || !g.userClub || g.userClub !== club) return '';
+  const local = cmMediaLocal(g, club);
+  const r = cmMediaReplyKey(Number(q.t), Number(q.ans) | 0, Number(q.v) | 0, Number(q.f) | 0, Number(q.s10) | 0, Number(q.s11) | 0,
+    q.s0e === undefined ? -1 : Number(q.s0e) | 0, local);
+  if (!r) return '';
+  const name = String(q.playerLast || q.player || ''), c = g.clubs[club];
+  const clubNm = c?.short || c?.name || '';
+  return t(`cmmn.${r}`, { playerLast: name, playerLastS: possessive(getLang(), name), club: clubNm });
+}
+
 /** del A: historiens brødtekst (tom ved en type uden for tabellen) */
 export function cmMediaStoryBody(g: GameState, n: NewsItem): string {
   const q = n.params ?? {};
@@ -71,7 +128,7 @@ export function cmMediaStoryBody(g: GameState, n: NewsItem): string {
   const player = String(q.player ?? ''), nat = cmNatAdj(g, c?.nation);
   const media = cmMediaTypeName(g, Number(q.mk), club, local, q.mname === undefined ? undefined : String(q.mname));
   const rc = g.clubs[Number(q.rival)];
-  return t(`cmmn.${key}`, {
+  const body = t(`cmmn.${key}`, {
     club: clubNm, clubS: possessive(lang, clubNm), AnClub: art(clubNm, true),
     player, playerS: possessive(lang, player), playerLast: String(q.playerLast ?? player), playerLastS: possessive(lang, String(q.playerLast ?? player)),
     mgr: String(q.mgr ?? ''), mgrS: possessive(lang, String(q.mgr ?? '')), mgrLast: String(q.mgrLast ?? q.mgr ?? ''),
@@ -79,6 +136,8 @@ export function cmMediaStoryBody(g: GameState, n: NewsItem): string {
     nation: g.nations[c?.nation ?? -1]?.name ?? '', nat, anNat: art(nat, false), AnNat: art(nat, true),
     media, anMedia: art(media, false), AnMedia: art(media, true),
   });
+  const r = cmMediaReply(g, n);
+  return r ? `${body}\n\n${r}` : body;
 }
 
 // ── NewsItem 0xbdd (0x744240 – den positive historie): visningsteksten 0x744f80 (kaldt fra 0x781bdd) for type 0x2b ──

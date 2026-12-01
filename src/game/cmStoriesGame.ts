@@ -294,6 +294,9 @@ function deliver(g: GameState, x: DayMem, p: Player, item: number, to: number): 
     ...(rival !== undefined ? { rival, rivalMgr: rmg?.last ?? '' } : {}), ...(pr ? { mname: pr.name } : {}),
     // plads 0xa: svaret (computerens 0x735870 – menneskets klub 0 = Respond; 0x786d30 skriver menneskets svar)
     ...(slot(0xa) ? { ans: slot(0xa) } : {}),
+    // del B (svaret under nyheden, 0x72fbe1): type 0 – kvalitetsmasken (plads 0x12), plads 0x10 (tabellerne 0x732be8/0x732c00/0x732c18) og
+    // alderen (plads 0x11); type 4 – plads 0xe (svar 2: a1b4c0/a1b414)
+    ...(t === 0 ? { f: slot(0x12), s10: slot(0x10), s11: slot(0x11) } : {}), ...(t === 4 ? { s0e: slot(0xe) } : {}),
   };
   storyStats.news[t] = (storyStats.news[t] ?? 0) + 1;
   const n: Omit<NewsItem, 'id' | 'date' | 'read'> = { cat: 'general', key: `cmmh.${storyHeadline(t, v)}`, params, link: { kind: 'player', id: p.id } };
