@@ -14,7 +14,7 @@ import { cmGeneratedNow, cmHid, cmRand, clubRepMem, curRep, leagueAverage, staff
 import { punditList, type PunditRec } from './cmPundits';
 import { addNews, gs, hasGame } from './state';
 import { cmSlOfferInline } from './cmShortlistGame';
-import { asOwner, isHumanClub } from './humans';
+import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { intlHooks } from './hooks';
 import { natClub } from './cmVirtual';
 import { cmBdd34HeadKey, csAddMatch, FINALS_COMPS, FINALS_NAMES, story34Trigger, type S34Side } from './cmStory34';
@@ -315,7 +315,9 @@ function deliverBdd34(g: GameState, x: DayMem, p: Player, item: number, to: numb
   // 0x7456ad: plads 0x22 > −1 → den tidligere stjernes navn (0x53e140), ellers et af de fire navne (cmBdd34Star)
   if (star > -1) { const q = x.idOf.get(star); if (q) params.star = nameOf(q); }
   storyStats.news.bdd34text = (storyStats.news.bdd34text ?? 0) + 1;
-  asOwner(to, () => addNews({ cat: 'general', key: `cmbh.${cmBdd34HeadKey(v, s0)}`, params, link: { kind: 'player', id: p.id } }));
+  // 0x786780(this, item): til alle menneskene (to = −1)
+  const add = () => addNews({ cat: 'general', key: `cmbh.${cmBdd34HeadKey(v, s0)}`, params, link: { kind: 'player', id: p.id } });
+  if (to < 0) forEachHuman(add); else asOwner(to, add);
 }
 
 /** historietyperne med porteret tekst i src/ui/cmMediaNews.ts (CM_MEDIA_STORY) */

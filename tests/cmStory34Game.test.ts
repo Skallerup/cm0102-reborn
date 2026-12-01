@@ -9,6 +9,8 @@ import { intlHooks } from '../src/game/hooks';
 import { storyStats } from '../src/game/cmStoriesGame';
 import { nationalManager } from '../src/game/cmVirtual';
 import type { GameState, MatchReport } from '../src/game/types';
+import { cmBddBody, cmBddHeadParams } from '../src/ui/cmMediaNews';
+import { t } from '../src/i18n';
 
 const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
 
@@ -40,5 +42,13 @@ describe('0x34 (0x6b6cc0 → 0x744240) i en VM-kamp', { timeout: 600_000 }, () =
     const y = +g.date.slice(0, 4), doy = Math.round((Date.parse(g.date) - Date.parse(`${y}-01-01`)) / 86400000);
     expect(storyStats.bdd34.slice(0, 3)).toEqual([1, doy, y]);
     expect(storyStats.bdd34[9]).toBe(2);
+    // trin 3: nyheden med teksten 0x744f80 (overskrift a39a70/a397c0/a39774, brødteksten cmBdd34Pick) – 2-0 = sejr, ingen straffe
+    const n = g.news.find((x) => x.key.startsWith('cmbh.') && x.params?.t === 0x34);
+    expect(n).toBeTruthy();
+    const head = t(n!.key, cmBddHeadParams(g, n!)), body = cmBddBody(g, n!);
+    expect(head).toMatch(new RegExp(`^(Praise for Brazil .+|${star.last} (stars in|lights up) World Cup)$`));
+    expect(body).toMatch(/2-0 FIFA World Cup win (against|over) Germany|saw off the challenge of Germany in a 2-0 FIFA World Cup win/);
+    expect(body).toContain(star.last);
+    expect(body).not.toMatch(/\{|cmbb\.|undefined|NaN/);
   });
 });

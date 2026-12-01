@@ -560,6 +560,10 @@
     {
       "prefix": "rs.",
       "reason": "CM Reborn-sidebar, ejerens ønske 30/11"
+    },
+    {
+      "prefix": "cmbw.a43510",
+      "reason": "exe-strengen 0xa43510 er \"Pelé\" (latin1 é) – strengudtrækket cm0102-strings.txt.gz har kun ASCII-strenge, så den findes ikke dér"
     }
   ],
   "keys": [
