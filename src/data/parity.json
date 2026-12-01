@@ -1,15 +1,15 @@
 {
   "_help": "Opdateres af Claude ved hver udgivelse (ingen kodeændring). pct = skøn 0-100 pr. område; weight = vægt (sum 100); items[].gain = estimeret gevinst i områdets procentpoint, hours = estimeret indsats i timer, size S/M/L, status open|progress|parked|done, link = valgfri note/commit. plan = rækkefølge (item-id'er). history = {date, pct} over den samlede procent. Vægtet total beregnes af fanen.",
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "areas": [
     {
       "id": "engine",
       "name": "Kampmotoren",
       "nameEn": "Match engine",
       "weight": 20,
-      "pct": 95.5,
-      "status": "Motor porteret; kampvisningen: halvlegsetiketter i forlænget spilletid og tomme tilstande på plads (1/12); pause i forlænget spilletid og Ball in play mangler.",
-      "updated": "2026-12-01",
+      "pct": 97,
+      "status": "Motor porteret; kampvisningen 1:1 inkl. pause i forlænget spilletid, Ball in play og golden goal (2/12). Kun småting tilbage.",
+      "updated": "2026-12-02",
       "items": [
         {
           "id": "engine-view",
@@ -25,7 +25,7 @@
           "size": "S",
           "hours": 2,
           "gain": 1,
-          "status": "open"
+          "status": "done"
         }
       ]
     },
@@ -34,9 +34,9 @@
       "name": "Holdudtagelse, træning, udvikling",
       "nameEn": "Selection, training, development",
       "weight": 15,
-      "pct": 91,
-      "status": "Reglerne på plads; udtagelsen målt 1:1 (runde 8, 1/12). Resten af forskellen er ligaprogrammets rundefølge (cal-rng) og stabsansættelser (staff-jobs).",
-      "updated": "2026-12-01",
+      "pct": 92,
+      "status": "Reglerne på plads; udtagelsen målt 1:1. K7-o3 (3 mod 3 frø, 2/12): ΔCA 24–29 er næsten alt støj. Resten er ligaprogrammets rundefølge (cal-rng) og stabsansættelser (staff-jobs).",
+      "updated": "2026-12-02",
       "items": [
         {
           "id": "sel-fck",
@@ -49,7 +49,7 @@
         },
         {
           "id": "sel-dca",
-          "title": "ΔCA 27–29: nulsum (0x5d587a) – spejl af for lidt vækst hos 18–20; udviklingen selv er 1:1; årsag sandsynligvis stabsansættelser (staff-jobs) + unge uden kampe (sel-res)",
+          "title": "ΔCA 27–29: K7-o3 (3 mod 3 frø) viser støj inden for oraklets spredning; kun 24–26 s1 og 30–32 s1 er adskilt og absolut små",
           "size": "M",
           "hours": 6,
           "gain": 3,
@@ -71,9 +71,9 @@
       "name": "Kalender, turneringer, pokaler",
       "nameEn": "Calendar, tournaments, cups",
       "weight": 8,
-      "pct": 92,
-      "status": "Strukturen er 1:1; rundernes rækkefølge følger RNG-strømmen (0x68a030) og forklarer reservekampene (sel-res). Titelbjælken +0xa0 mangler.",
-      "updated": "2026-12-01",
+      "pct": 93,
+      "status": "Strukturen er 1:1; afgørelsesreglerne under Match Rules (golden goal, forlænget, straffe, udebanemål) porteret 2/12. Rundernes rækkefølge følger RNG-strømmen (0x68a030). Titelbjælken +0xa0 mangler.",
+      "updated": "2026-12-02",
       "items": [
         {
           "id": "cal-rng",
@@ -152,26 +152,34 @@
       "name": "Computerens transfers",
       "nameEn": "Computer transfers",
       "weight": 15,
-      "pct": 82,
-      "status": "Hovedparten 1:1; forkontrakter og juni-køb mangler.",
-      "updated": "2026-12-01",
+      "pct": 85,
+      "status": "Hovedparten 1:1; K7-o3 (2/12): tr-sum og største handel er støj. Tilbage: udlejninger (marts-lejer), udløbere s2/s3 og juni-køb.",
+      "updated": "2026-12-02",
       "items": [
         {
           "id": "tr-u24",
-          "title": "u24-udløbere/forkontrakt + juni-køb (trupplan 0x83b6e0/0x83cb40; parkeret efter 9 runder)",
+          "title": "Udløbere s2/s3 (+18–23 % skifter klub) og juni-køb (+26 % s3): trupplan 0x83b6e0/0x83cb40, rest-hul 0x4ce4e0",
           "size": "L",
-          "hours": 25,
-          "gain": 10,
-          "status": "parked",
+          "hours": 20,
+          "gain": 7,
+          "status": "open",
           "link": "0x83b6e0"
         },
         {
           "id": "tr-sum",
-          "title": "Køb med sum: sæson 1 i paritet; overskud kun i sæson 3, ≥50 % = u24-udløbere (tr-u24), resten inden for oraklets ±15 % (1 frø) – genvurderes med flere orakelfrø",
+          "title": "Køb med sum: støj ved 3 mod 3 frø (K7-o3 2/12); Vieira-salget var en målefil-effekt (ORACLE_KEEP) – lukket",
           "size": "M",
           "hours": 6,
           "gain": 4,
-          "status": "parked"
+          "status": "done"
+        },
+        {
+          "id": "tr-loan",
+          "title": "Udlejninger: 34/33/34 mod 23/26/25 udlejede fra engelske klubber efter s1 (marts-lejer, K7-o3)",
+          "size": "M",
+          "hours": 6,
+          "gain": 3,
+          "status": "open"
         }
       ]
     },
@@ -180,9 +188,9 @@
       "name": "Stabsskifter",
       "nameEn": "Staff changes",
       "weight": 7,
-      "pct": 84,
-      "status": "Tilbud ved bud og helt tilbud (0x4cda70/0x4ce4e0) porteret; spejdernes ja-andel stadig ca. 45 % mod 78 % i oraklet.",
-      "updated": "2026-12-01",
+      "pct": 86,
+      "status": "Tilbud ved bud og helt tilbud (0x4cda70/0x4ce4e0) porteret; dobbeltbud og klubløse stabsfolk som kandidater (r12: ja pr. vurdering 47–54 %). Spejdernes ja-andel stadig under oraklets 78 %; klubløse stabsfolk i kø.",
+      "updated": "2026-12-02",
       "items": [
         {
           "id": "staff-jobs",
@@ -199,9 +207,9 @@
       "name": "Skærme og knapper",
       "nameEn": "Screens and buttons",
       "weight": 15,
-      "pct": 90,
-      "status": "Klassisk tema tæt på; mange ejermeldinger løst 1/12 (menuer, farver, spillerlister, tilbudsskærm, lejemenu). Scout Report i Non-Playing-menuen og Holiday-betingelsen mangler.",
-      "updated": "2026-12-01",
+      "pct": 91,
+      "status": "Klassisk tema tæt på; Scout Report-siden med tællere, advarsler før kampen, Irland/anden nationalitet og fejl #37 udgivet 1–2/12. Holiday-betingelsen mangler. Moderne design sat på pause af ejeren 1/12 aften.",
+      "updated": "2026-12-02",
       "items": [
         {
           "id": "scr-owner",
@@ -221,11 +229,11 @@
         },
         {
           "id": "scr-modern",
-          "title": "Moderne tema følger efter klassisk",
+          "title": "Moderne tema følger efter klassisk – parkeret: ejeren satte det moderne design på pause 1/12 aften",
           "size": "L",
           "hours": 30,
           "gain": 5,
-          "status": "open"
+          "status": "parked"
         },
         {
           "id": "scr-scout",
@@ -233,7 +241,7 @@
           "size": "S",
           "hours": 1,
           "gain": 0.5,
-          "status": "open"
+          "status": "done"
         },
         {
           "id": "scr-holiday",
@@ -250,17 +258,17 @@
       "name": "Nyheder og presse",
       "nameEn": "News and press",
       "weight": 8,
-      "pct": 79,
-      "status": "Medieport del B udgivet (svardialog og svarvej, 0x742de0); svarteksten under nyheden er i gang; udløser/indkobling og computerens svar (del C) mangler.",
-      "updated": "2026-12-01",
+      "pct": 88,
+      "status": "Medieporten del B og C udgivet (0x33 og 0x34 med tekst, klubskjul og straffe; computermanagerens svar). I kø: pokalnyheder og klubløse stabsfolk.",
+      "updated": "2026-12-02",
       "items": [
         {
           "id": "news-media",
-          "title": "Medieporten: udløser + indkobling bag kontakt",
+          "title": "Medieporten: udløser + indkobling bag kontakt (0x33/0x34)",
           "size": "M",
           "hours": 12,
           "gain": 10,
-          "status": "progress",
+          "status": "done",
           "link": "0x72c1f0"
         },
         {
@@ -269,15 +277,15 @@
           "size": "M",
           "hours": 10,
           "gain": 6,
-          "status": "open"
+          "status": "done"
         },
         {
           "id": "news-own",
-          "title": "Medieporten: dine egne svar til pressen (del B) – dialog og svarvej udgivet; svarteksten under nyheden mangler",
+          "title": "Medieporten: dine egne svar til pressen (del B)",
           "size": "M",
           "hours": 4,
           "gain": 2,
-          "status": "progress"
+          "status": "done"
         }
       ]
     },
@@ -308,6 +316,7 @@
     "engine-view",
     "scr-owner",
     "tr-u24",
+    "tr-loan",
     "scr-modern",
     "cal-rng",
     "engine-pause",
@@ -327,6 +336,10 @@
     {
       "date": "2026-12-01",
       "pct": 89.15
+    },
+    {
+      "date": "2026-12-02",
+      "pct": 91.14
     }
   ]
 }
