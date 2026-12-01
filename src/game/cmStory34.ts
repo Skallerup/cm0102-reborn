@@ -7,7 +7,7 @@
 //   [esp+0x18] = [[0xadadfc][fixture +0]] +8 – turneringens Comp_Stats; match_summary +0x4c = 0 (ikke en «hurtig» kamp)
 //   [esp+0x12] = 0 én gang pr. kamp (begge sider). For hver side (hjemme først) og hver af de 20 poster (match_summary +0x190 + 0x625·side +
 //   0x49·i; +0 staff-id ≠ −1, staff +0x61 ≠ 0, id < [0xae2364] – ikke genererede):
-//     karakteren +0x35 ≥ 9 (byte, jb), egne mål ≥ modstanderens (side +0x11f + side +0x120 – se nedenfor),
+//     karakteren +0x35 ≥ 9 (byte, jb), egne mål ≥ modstanderens (side +0x11f mål + side +0x120 straffesparkskonkurrencens mål),
 //     r = rand(5) + 2; r < Comp_Stats kat. 1 (kampe i turneringen, +0xc) – trækkes også efter dagens historie;
 //     ingen historie endnu; snittet [0xb74350] +0x10/+0x18 (6,8 uden kampe);
 //     a = Comp_Stats kat. 0x11 (0x4a33df: karaktersum +0x1a / kampe +0xc; 0 når kampe < ½·holdets kampe 0x4a2ec0(række, 1) eller 0 kampe);
@@ -15,8 +15,8 @@
 //   Bagefter skrives postens moral/omdømme i spillerposten (0x6b7165) – også for historiens spiller.
 //
 // Comp_Stats for slutrunderne (spillets ligaer har deres i cmAwards.ts; landsholdsturneringerne havde ingen): g.cmIntlCs pr. turnering og år.
-// Åbent: side +0x120 (den anden byte i sideobjektet ved match_summary +0x11f, 0x9463af-konstruktøren) er ikke bestemt – her regnes kun målene
-// (+0x11f, sammenlignet med engine +0xf5bd @0x6b5822); i kampe med straffesparkskonkurrence kan den afvige.
+// Side +0x120 = straffesparkskonkurrencens mål: kamprapporten 0x71c270 @0x71cb16 skriver " Pens <score1>-<score2>" (a1668c; " 35yd …" a166b0)
+// fra +0x120/+0x745 (= +0x120 + 0x625). Taberen af en straffesparkskonkurrence har derfor færre (mål + straffe) og udløser ikke 0x34.
 import type { GameState, MatchReport } from './types';
 
 /** 0x76d940: de ni store slutrunder (som adapter.ts MAJOR_COMPS) */
@@ -42,6 +42,7 @@ export interface CmIntlCs { y: number; p: Record<number, [number, number]>; t: R
 
 /** én kamppost (match_summary +0x190 + 0x49·i) for udløseren */
 export interface S34Line { id: number; rating: number; generated: boolean }
+/** goals = side +0x11f + side +0x120 (mål + straffesparkskonkurrencens mål) */
 export interface S34Side { lines: S34Line[]; goals: number }
 
 /** 0x4a3250 kat. 1 og 0x11 (0x4a33df) for spilleren i turneringens Comp_Stats */

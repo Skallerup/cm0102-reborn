@@ -50,5 +50,13 @@ describe('0x34 (0x6b6cc0 → 0x744240) i en VM-kamp', { timeout: 600_000 }, () =
     expect(body).toMatch(/2-0 FIFA World Cup win (against|over) Germany|saw off the challenge of Germany in a 2-0 FIFA World Cup win/);
     expect(body).toContain(star.last);
     expect(body).not.toMatch(/\{|cmbb\.|undefined|NaN/);
+    // side +0x120 = straffesparkskonkurrencens mål (0x6b70a1: mål + straffe): 1-1 og tabt på straffe → ingen historie; vundet på straffe → historien
+    const pk = (pens: [number, number]) => {
+      const before = storyStats.s34 ?? 0;
+      intlHooks.story34!(home, away, { ...rep, stats: [{ goals: 1 }, { goals: 1 }], pens } as unknown as MatchReport, 404, false);
+      return (storyStats.s34 ?? 0) - before;
+    };
+    expect(pk([3, 4])).toBe(0);
+    expect(pk([4, 3])).toBe(1);
   });
 });

@@ -295,6 +295,11 @@ export function cmBddBody(g: GameState, n: NewsItem): string {
 /** 0x748354/0x747567/0x7478f9/0x747d8a: straffesparkskonkurrencen (plads 0x28) efter uafgjort/nederlag */
 const PEN34: Record<number, string> = { 1: 'a21e0c', 2: 'a21684', 3: 'a21dc0', 4: 'a21d74' };
 
+/** 0x744f80's fælles del 0x745332–0x74539c (alle 0xbdd-typer, før tabellen 0x74ad2c): uden skifte og interesse skjules spillerens klub, når
+ *  staff-id % 4 ≠ 0 og klubbens land er menneskets – hans klubs land (+0x39 → +0x53), eller uden klub hans nationalitet (+0x1a, 0x745386).
+ *  Kørt af i unicorn for 0x33 og 0x34 (tests/fixtures/cm-bdd33-744f80.json, cm-bdd34-744f80.json "hide") */
+export const cmBddHideClub = (sign: number, it: number, s0: number, clubLocal: boolean): boolean => !sign && it === 0 && s0 % 4 !== 0 && clubLocal;
+
 /** brødteksten for type 0x34: strengene i rækkefølge (den anden og straffesparkene lægges efter den første) */
 export function cmBdd34Pick(v: number, own: number, opp: number, club: number, sign: number, int: number, pen: number): string[] {
   const win = own > opp, c = club > -1, pn = PEN34[pen] ? [PEN34[pen]] : [];
@@ -336,7 +341,9 @@ function team34(g: GameState, id: unknown, nat: unknown, long: boolean): string 
 export function cmBdd34Body(g: GameState, n: NewsItem): string {
   const q = n.params ?? {}, lang = getLang();
   const s0 = Number(q.s0) | 0, v = Number(q.v) | 0, F = Number(q.F) | 0, m = Number(q.m) | 0;
-  const keys = cmBdd34Pick(v, Number(q.g0) | 0, Number(q.g1) | 0, Number(q.hc) ? 0 : -1, Number(q.sg) | 0, Number(q.it) | 0, Number(q.pen) | 0);
+  const sg = Number(q.sg) | 0, it = Number(q.it) | 0, mine = g.userClub ? g.clubs[g.userClub]?.nation : g.manager?.nation;
+  const clubLocal = mine !== undefined && mine === g.clubs[Number(q.cl)]?.nation;
+  const keys = cmBdd34Pick(v, Number(q.g0) | 0, Number(q.g1) | 0, Number(q.hc) && !cmBddHideClub(sg, it, s0, clubLocal) ? 0 : -1, sg, it, Number(q.pen) | 0);
   // 0x746c7b: 0x5465a0 skriver altid (beskrivelsen, ellers står positionsordet/'player-manager' fra 0x745404)
   const d = cmPlayerDesc(s0, m, F, Number(q.a18), Number(q.b22));
   const ptype = d ? t(`cmbw.${d}`) : Number(q.pm) === 2 ? t('cmbw.a242e0') : positionWord(m);
@@ -369,9 +376,8 @@ export function cmBdd33Pick(v: number, own: number, h1: number, h2: number, star
     : v === 1 ? (home ? (sj ? 'a3d25c' : 'a3d164') : two ? (sj ? 'a3d6d8' : 'a3d5a4') : sj ? 'a3d47c' : 'a3d370')
     : v === 2 ? (star === -1 ? 'a3e034' : home ? (sj ? 'a3d970' : 'a3d828') : two ? (sj ? 'a3dec0' : 'a3dd50') : sj ? 'a3dc04' : 'a3dabc')
     : home ? 'a3e120' : two ? 'a3e2e8' : 'a3e1f8';
-  // 0x745332: uden skifte og interesse skjules klubben, når staff-id % 4 ≠ 0 og menneskets (klubs) land er klubbens; 0x74932c: skiftet → a3c860,
-  // ellers plads 0x17 % 3 ≠ 0 → a3c8f0
-  const cl = !sign && it === 0 && s0 % 4 !== 0 && clubLocal ? -1 : club;
+  // 0x74932c: skiftet → a3c860, ellers plads 0x17 % 3 ≠ 0 → a3c8f0
+  const cl = cmBddHideClub(sign, it, s0, clubLocal) ? -1 : club;
   return cl > -1 ? [k, ...(sign ? ['a3c860'] : star % 3 !== 0 ? ['a3c8f0'] : [])] : [k];
 }
 

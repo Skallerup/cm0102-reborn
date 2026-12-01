@@ -2,7 +2,7 @@
 // lokal/udenlandsk er kørt af i unicorn (hele exe'en på dagsbilledet k-2001-10-13, Everton = lokal for en engelsk manager, Roma = udenlandsk).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CM_MEDIA_STORY, cmBdd33Pick, cmBdd34Pick, cmBdd34Star, cmBddBody, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
+import { CM_MEDIA_STORY, cmBdd33Pick, cmBdd34Pick, cmBdd34Star, cmBddBody, cmBddHideClub, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
 import { en } from '../src/i18n/en';
 import { STORY_TEXT, storyHeadline } from '../src/game/cmStoriesGame';
 import { cmBdd33HeadKey, cmBdd34HeadKey } from '../src/game/cmStory34';
@@ -107,6 +107,13 @@ describe('den positive historie 0xbdd type 0x34 (spilleren stråler ved en slutr
     for (const [v, o, p, cl, sg, it, pen, k] of fx.pick) expect(cmBdd34Pick(v, o, p, cl, sg, it, pen), `${v}/${o}-${p}/${cl}/${sg}/${it}/${pen}`).toEqual(k);
     for (const [v, s0, k] of fx.head) expect(cmBdd34HeadKey(v, s0), `${v}/${s0}`).toBe(k);
     expect([0, 1, 2, 3, -1].map((v) => cmBdd34Star(v, 0))).toEqual(['a434f0', 'a43500', 'a43510', 'a43518', 'a43518']);
+  });
+  it('den fælles 0x745332: klubben skjules uden skifte/interesse ved staff-id % 4 ≠ 0 og klubbens land = menneskets (klubs land / nationalitet)', () => {
+    const { hide } = fx as unknown as { hide: [number, number, number, number, number, number, number, number, number, number, string[]][] };
+    expect(hide.length).toBe(1152);
+    for (const [v, o, p, cl, sg, it, pen, s0, nh, cloc, k] of hide)
+      expect(cmBdd34Pick(v, o, p, cmBddHideClub(sg, it, s0, !!cloc) ? -1 : cl, sg, it, pen), JSON.stringify([v, o, p, cl, sg, it, pen, s0, nh, cloc])).toEqual(k);
+    expect(hide.some((r) => r[8] && r[9] && r[7] % 4 && !r[4] && !r[5])).toBe(true);    // uden klub: nationaliteten (0x745386)
   });
   it('alle nøgler findes på engelsk, og teksten bygges', () => {
     for (const [, , , , , , , ks] of fx.pick) for (const k of ks) expect(en[`cmbb.${k}`], k).toBeTruthy();

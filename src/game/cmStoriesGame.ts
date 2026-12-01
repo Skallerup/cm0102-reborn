@@ -479,7 +479,9 @@ intlHooks.story34 = (home, away, rep, compId, quick) => {
   if (quick) return;                                                  // 0x6b6de0/0x6b7032: match_summary +0x4c
   const [s0, n0] = g.cmRatingAvg ?? [680, 100];
   const avg = n0 === 0 ? 6.8 : s0 / n0;
-  const sides: [S34Side, S34Side] = [{ lines: [], goals: rep.stats[0].goals }, { lines: [], goals: rep.stats[1].goals }];
+  // side +0x11f mål + side +0x120 straffesparkskonkurrencens mål (0x71c270 @0x71cb16: " Pens <%d>-<%d>" fra +0x120/+0x745)
+  const side = (s: 0 | 1): S34Side => ({ lines: [], goals: (rep.stats[s].goals & 0xff) + ((rep.pens?.[s] ?? 0) & 0xff) });
+  const sides: [S34Side, S34Side] = [side(0), side(1)];
   for (const l of rep.players) {
     const p = g.players[l.id];
     sides[l.team as 0 | 1].lines.push({ id: l.id, rating: l.minutes > 0 ? ratingByte(l.rating) : 0, generated: !p || !!p.virtual || cmGeneratedNow(p) });
