@@ -32,7 +32,8 @@ import { cmGbp, payClub } from './cmMoney';
 
 const s16 = (v: number) => (v << 16) >> 16;
 const ftol = Math.trunc;
-const UK = new Set(['England', 'Scotland', 'Wales', 'Northern Ireland', 'Republic Of Ireland', 'Ireland']);
+// nøgle-id'erne England/Skotland/Wales/N-Irland/Irland [0x9cf2dc] = databasens "Republic of Ireland" (før stavet "Republic Of Ireland" – ramte aldrig)
+const UK = new Set(['England', 'Scotland', 'Wales', 'Northern Ireland', 'Republic of Ireland']);
 const AN = new Set(['Australia', 'New Zealand']);
 
 /** 0x53d980(person, nation, 1): er landet "udenlandsk" for en person med nationaliteten `own`? */

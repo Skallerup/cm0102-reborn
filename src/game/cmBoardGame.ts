@@ -561,7 +561,7 @@ export function boardEnv(g: GameState, todayIso = g.date, startIso?: string, laz
     inEurope: (c) => { if (c <= 0) return false; const e = cmClubEuro(g, c); return e !== -1 && e !== 330; },   // ≠ [0x9cf6f8] Inter-toto Cup
     inEuropeAny: (c) => c > 0 && cmClubEuro(g, c) !== -1,
     pro: (c) => (g.cmClubStat?.[c]?.[0] ?? 1) === 1,
-    lowNation: (c) => ['Wales', 'Republic Of Ireland', 'Ireland', 'Northern Ireland'].includes(nationName(g.clubs[c]?.nation ?? -1)),
+    lowNation: (c) => ['Wales', 'Republic of Ireland', 'Northern Ireland'].includes(nationName(g.clubs[c]?.nation ?? -1)),
     setManager: (c, p, old) => setManagerGame(g, env, c, p, old),
     // 0x84abe0 → 0x83cb40 med +4 = 2 (computerklubber, når trupplanen er startet – ikke i forkørslen før 0x83a1b0)
     newManagerPlan: (c) => { if (g.clubs[c] && g.clubs[c].manager !== -1 && g.cmPlan?.[c]) cmSquadPlanNewManager(g, c); },
