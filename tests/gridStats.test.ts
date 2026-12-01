@@ -44,6 +44,14 @@ describe('gittermotorens kampstatistik (GridSim)', () => {
         expect(sum('tackles')).toBe(s.tacklesWon);
         expect(sum('hea')).toBe(s.headers);
         expect(sum('heaW')).toBe(s.headersWon);
+        // MP +3/+6/+9/+0x12/+0x14/+0x15/+0x13 (resultatposten 0x72a8d1–0x72a9a3): frispark begået = holdets (decide_foul_punishment 0x6ea4e0
+        // tæller +0x14 hos synderen og +0x15 hos offeret), fået ≤ modstanderens, fanget offside ≤ holdets
+        const cx = (i: number) => lines.reduce((a, l) => a + (l.cmx?.[i] ?? 0), 0);
+        expect(lines.every((l) => l.cmx?.length === 7)).toBe(true);
+        expect(cx(4)).toBe(s.fouls);
+        expect(cx(5)).toBeLessThanOrEqual(rep.stats[1 - t].fouls);
+        expect(cx(6)).toBeLessThanOrEqual(s.offsides);
+        expect(cx(0)).toBeLessThanOrEqual(s.passesCompleted);
         expect(rep.heat[t].reduce((a, v) => a + v, 0)).toBeGreaterThan(100);
       }
       expect(rep.stats[0].possession + rep.stats[1].possession).toBe(100);

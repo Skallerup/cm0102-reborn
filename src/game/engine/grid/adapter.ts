@@ -342,6 +342,8 @@ export class GridSim implements LiveSim {
       { const st = this.g.subState(p);
         l.cmr = [p.b0f & 0xff, p.pensTaken & 0xff, p.penGoals & 0xff, p.penGoalsWon & 0xff, p.shots & 0xff, p.shotsOnTarget & 0xff, p.dribblesPast & 0xff,
           p.yellows & 0xff, st && st.minuteRed >= 0 ? 1 : p.b23 ? p.b23 & 0xff : 0]; }                                   // 0x729ff0: resultatpostens +0x22..+0x2d (spillerstatistikken)
+      // 0x729ff0: resultatpostens +0x40/+0x43/+0x46/+0x47 (MP +3/+6/+9/+0x12) og +0x29/+0x2a/+0x2b (+0x14/+0x15/+0x13) – kun spejdernes noter
+      l.cmx = [p.assists & 0xff, p.b6 & 0xff, p.b9 & 0xff, p.blocks & 0xff, p.fouls & 0xff, p.foulsSuffered & 0xff, p.offsidesCaught & 0xff];
       l.passes = p.c01 & 0xff; l.passesOk = p.c02 & 0xff; l.tckA = p.tacklesTried & 0xff; l.tackles = p.tacklesWon & 0xff; l.hea = p.b7 & 0xff; l.heaW = p.b8 & 0xff;
       // den viste karakter +0x1b (sub_6ce460: trunc((+0x35 + 500)/1000) klemt 1..10 – originalens Player Ratings og 0x6d26b0's karakter)
       // hurtigkampen: +0x1b = ftol((+0x35 + 6000)·0,0004 + 1,83) (quickSim.ts 0x6c05a2)

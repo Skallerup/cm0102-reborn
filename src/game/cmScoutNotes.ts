@@ -22,7 +22,8 @@
 // (+0x2c), +0x14 røde (+0x2d), +0x15 karakteren (+0x35), +0x16..+0x1f (+0x3e..+0x47 = MP +1..+9, +0x12: afleveringer, nåede, nøgleafleveringer,
 // tacklinger, vundne, nøgletacklinger, hovedstød, vundne, nøglehovedstød, opsnapninger), +0x20 driblinger (+0x28), +0x21 skud (+0x25), +0x22 på
 // mål (+0x26), +0x23 frispark begået (+0x29), +0x24 frispark fået (+0x2a), +0x25 offside (+0x2b), +0x26 straffespark (+0x23), +0x27 straffemål (+0x24).
-// Kampens linje (PlayerMatchLine) har ikke MP +3/+6/+9/+0x12/+0x13/+0x14/+0x15 – de står som 0 (næste skridt: adapteren gemmer dem).
+// MP +3/+6/+9/+0x12/+0x14/+0x15/+0x13 (resultatposten +0x40/+0x43/+0x46/+0x47/+0x29/+0x2a/+0x2b, 0x72a8d1–0x72a9a3) kommer fra linjens `cmx`
+// (gittermotoren, adapter.ts); kampe uden dem (zonemotoren) giver 0.
 // Ingen tilfældige tal – noterne ændrer intet i spillet.
 import type { Fixture, GameState, MatchReport, PlayerMatchLine, Staff } from './types';
 import { isHumanClub } from './humans';
@@ -87,11 +88,12 @@ export function cmScoutNoteAt(e: CmScoutNoteEntry, k: number): CmScoutNote | nul
 /** resultatpostens tællere +0x10..+0x27 af kampens linje */
 function counters(l: PlayerMatchLine): number[] {
   const r = l.cmr;                                                              // [mål imod, straffe, straffemål, assists, skud, på mål, driblinger, gule, røde]
+  const x = l.cmx;                                                               // [nøgleafl., nøgletackl., nøglehovedst., opsnapn., begået, fået, offside]
   const b = (v: number | undefined) => (v ?? 0) & 0xff;
   return [
     b(l.goals), b(l.assists), b(r?.[0]), b(r ? r[7] : l.yellow), b(r ? r[8] : l.red ? 1 : 0), ratingByte(l.rating),
-    b(l.passes), b(l.passesOk), 0, b(l.tckA), b(l.tackles), 0, b(l.hea), b(l.heaW), 0, 0,
-    b(r?.[6]), b(r ? r[4] : l.shots), b(r ? r[5] : l.on), 0, 0, 0, b(r?.[1]), b(r?.[2]),
+    b(l.passes), b(l.passesOk), b(x?.[0]), b(l.tckA), b(l.tackles), b(x?.[1]), b(l.hea), b(l.heaW), b(x?.[2]), b(x?.[3]),
+    b(r?.[6]), b(r ? r[4] : l.shots), b(r ? r[5] : l.on), b(x?.[4]), b(x?.[5]), b(x?.[6]), b(r?.[1]), b(r?.[2]),
   ];
 }
 

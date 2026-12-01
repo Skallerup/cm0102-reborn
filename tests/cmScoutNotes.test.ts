@@ -23,7 +23,8 @@ describe('0x7bd310: kampnoterne', () => {
     const { g, s } = world();
     const f = fixture(1, 3, 2, 1, 2);                                          // klubben ude: side 1, venue A (2)
     const rep = report(f, [
-      line(10, 1, { goals: 2, passes: 30, passesOk: 25, cmr: [0, 1, 1, 0, 4, 3, 2, 1, 0], tckA: 5, tackles: 3, hea: 4, heaW: 2, rating: 8 }),
+      line(10, 1, { goals: 2, passes: 30, passesOk: 25, cmr: [0, 1, 1, 0, 4, 3, 2, 1, 0], tckA: 5, tackles: 3, hea: 4, heaW: 2, rating: 8,
+        cmx: [6, 1, 2, 3, 4, 5, 7] }),                                      // MP +3/+6/+9/+0x12/+0x14/+0x15/+0x13
       line(11, 1, { sub: true, minutes: 20 }),
       line(12, 1, { sub: true, minutes: 0 }),
       line(20, 0),
@@ -34,8 +35,11 @@ describe('0x7bd310: kampnoterne', () => {
     const n = cmScoutNoteAt(e, 0)!;
     expect([n.opp, n.gf, n.ga, n.v, n.min, n.st]).toEqual([3, 2, 1, 2, 90, 5]);
     // +0x10 mål, +0x11 assists, +0x12 imod, +0x13 gule, +0x14 røde, +0x15 karakter, +0x16 afleveringer, +0x17 nåede, +0x19/+0x1a tacklinger,
-    // +0x1c/+0x1d hovedstød, +0x20 driblinger, +0x21/+0x22 skud, +0x26/+0x27 straffe
-    expect(n.s).toEqual([2, 0, 0, 1, 0, 8, 30, 25, 0, 5, 3, 0, 4, 2, 0, 0, 2, 4, 3, 0, 0, 0, 1, 1]);
+    // +0x1c/+0x1d hovedstød, +0x20 driblinger, +0x21/+0x22 skud, +0x26/+0x27 straffe; +0x18/+0x1b/+0x1e nøgleafleveringer/-tacklinger/-hovedstød,
+    // +0x1f opsnapninger, +0x23/+0x24 frispark begået/fået, +0x25 offside (resultatposten +0x40/+0x43/+0x46/+0x47/+0x29/+0x2a/+0x2b, 0x72a8d1–0x72a9a3)
+    expect(n.s).toEqual([2, 0, 0, 1, 0, 8, 30, 25, 6, 5, 3, 1, 4, 2, 2, 3, 2, 4, 3, 4, 5, 7, 1, 1]);
+    // uden tællerne (zonemotoren) står de som 0
+    expect(cmScoutNoteAt(cmScoutReportOf(g, 11, 1, [s])!, 0)!.s.slice(8, 22).filter((_, i) => [0, 3, 6, 7, 11, 12, 13].includes(i))).toEqual([0, 0, 0, 0, 0, 0, 0]);
     expect(cmScoutNoteAt(cmScoutReportOf(g, 11, 1, [s])!, 0)!.st).toBe(2);
     expect(cmScoutReportOf(g, 12, 1, [s])).toBeNull();                        // kom ikke ind
     expect(cmScoutReportOf(g, 20, 1, [s])).toBeNull();                        // modstanderen
