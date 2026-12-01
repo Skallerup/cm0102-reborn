@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): årsag: transfer.incomingBid ubesvaret (originalens grå Continue); newsRespond-import under belastning; __cmContinueLog i Shell; E2E_THROTTLE
+- 2026-12-01 – Skudt live (v0.43.0): 0x842c00 inline med fælles talrække, dagshukommelse genbrugt (bit for bit som frisk opbygning); 1,9–2,0× (mål <1,3×); 0x33 kræver landshold+slutrunde; fingeraftryk uændret
 - 2026-12-01 – Skudt live (v0.43.0): 0x4ce4e0 ved menneskets accepterede salg (0x8c1e40/0x8bfcb0/0x8cd150/0x8c28c0), kun med ønskelister; fingeraftryk uændret 288cfe362a5a658b
 - 2026-12-01 – Skudt live (v0.43.0): e2e: newsMustRespond ryddes før hvert Continue-klik; fejlbesked med ulæste/svarkrævende/confirm/kamp
 - 2026-12-01 – Skudt live (v0.43.0): 0x842c00-tilbud samlet til kontraktmanagerens kald (1,31–1,44× mod 3,3×; rækkefølge ikke 1:1 – næste: inline med genbrugt hukommelse); 0x23-tekst; unicorn-drivere i tools/media; fingeraftryk uændret 288cfe362a5a658b
