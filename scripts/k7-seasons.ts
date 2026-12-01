@@ -12,7 +12,7 @@
 //
 //   CM_DBSIZE=2 npx tsx scripts/build-cm-data.mts .orig-db/Original-3.9.60-Database-Swedish_fixed <scratch>/world-dbs2.json 2001
 //   WORLD=<scratch>/world-dbs2.json REPORT=<fil.md> JSON=<fil.json> node scripts/measure.mjs -- npx tsx scripts/k7-seasons.ts
-// Miljø: SEASONS=3, Y23=<mappe>, ONLY_ORACLE=1 (kun oraklets side – hurtigt), TMPDIR (billedcachen deles ellers mellem kørsler).
+// Miljø: ORSEED=1|2|3 (oraklets frø), SEASONS=3, Y23=<mappe>, ONLY_ORACLE=1 (kun oraklets side – hurtigt), TMPDIR (billedcachen deles ellers mellem kørsler).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { DEFAULT_DAYSNAP, loadDaySnap, readDaySnapIndex, type DaySnapEntry, type DaySnapIndex } from './oracle-days';
@@ -28,7 +28,11 @@ import type { GameState } from '../src/game/types';
 
 const E = `${homedir()}/cm0102-engine`;
 const SEASONS = Number(process.env.SEASONS ?? 3);
-const Y23 = process.env.Y23 ?? `${E}/oracle/daysnap/s1-3.9.60-y23-e14`;
+// ORSEED=2|3: oraklets frø (mapperne s<N>-3.9.60-e14 / s<N>-3.9.60-y23-e14, lavet af scripts/oracle-day-snaps.py --seed N; frø 1 = de gamle mapper).
+// Orakelmapperne for frø 2/3 har billeder hver 14. dag + 30/6-02 (K7 bruger kun hver 14. dag i sæson 1). Vores frø er CM_SEED.
+const ORSEED = Number(process.env.ORSEED ?? 1);
+const SNAP1 = process.env.SNAP1 ?? (ORSEED === 1 ? DEFAULT_DAYSNAP : `${E}/oracle/daysnap/s${ORSEED}-3.9.60-e14`);
+const Y23 = process.env.Y23 ?? `${E}/oracle/daysnap/s${ORSEED}-3.9.60-y23-e14`;
 const ONLY_ORACLE = !!process.env.ONLY_ORACLE;
 const LOANS = process.env.LOANS;
 const BUYS = process.env.BUYS;
@@ -177,7 +181,7 @@ function ourWorld(date: string): World {
 
 // ------------------------------------------------------------------ billederne
 interface Snap { iso: string; load: () => SparseMem }
-const ix1 = readDaySnapIndex(DEFAULT_DAYSNAP)!;
+const ix1 = readDaySnapIndex(SNAP1)!;
 const ix2 = readDaySnapIndex(Y23);
 const t0d = Date.parse('2001-07-14');
 const pick = (ix: DaySnapIndex, keep: (e: DaySnapEntry) => boolean): Snap[] => ix.snaps.filter(keep).map((e) => ({ iso: e.iso, load: () => loadDaySnap(ix, e) }));
