@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CM_MEDIA_STORY, cmBddBody, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
 import { en } from '../src/i18n/en';
-import { STORY_TEXT } from '../src/game/cmStoriesGame';
+import { STORY_TEXT, storyHeadline } from '../src/game/cmStoriesGame';
 import type { GameState, NewsItem } from '../src/game/types';
 
 const g = {
@@ -40,6 +40,14 @@ describe('pressehistorien 0x72d270 del A', () => {
     expect(story({ t: 0xe, v: 0, club: 1 })).toBe("A national newspaper has run a column indicating that Marc Vaughan's inconsistent form is costing Everton dearly.");
     expect(story({ t: 0xe, v: 0, club: 2 })).toBe("An Italian national newspaper has run a column indicating that Marc Vaughan's inconsistent form is costing Roma dearly.");
     expect(story({ t: 0xe, v: 9, club: 2 })).toBe("A media pundit has questioned whether Roma's Marc Vaughan can still command the respect of his teammates after his recent erratic displays.");
+  });
+  it('type 0x23 (reserven, 0x5cff53): variantvalget som unicorn (0x72da96: 0 lokal a23d38/udenlandsk a23c40, 1 a23e0c, 2 a23efc, ellers a23ffc)', () => {
+    expect(story({ t: 0x23, v: 0, club: 1 })).toBe("Everton's Marc Vaughan has told the press that he cannot believe a player of his ability and experience could be seemingly forgotten about for so long by his manager.");
+    expect(story({ t: 0x23, v: 0, club: 2 })).toBe("Roma's Marc Vaughan has told the Italian press that he cannot believe a player of his ability and experience could be seemingly forgotten about for so long by his manager.");
+    expect(story({ t: 0x23, v: 1, club: 2 })).toMatch(/^Roma's Marc Vaughan has told a journalist that he is fed up/);
+    expect(story({ t: 0x23, v: 2, club: 1 })).toMatch(/^Everton's Marc Vaughan has voiced his current frustration/);
+    expect(story({ t: 0x23, v: -1, club: 1 })).toMatch(/^Marc Vaughan has been quoted by a national newspaper as saying .* value to Everton\.$/s);
+    expect(storyHeadline(0x23, 2)).toBe('a18e14');
   });
   it('type 2 (pladsen i truppen) med medietypen og a/an', () => {
     expect(story({ t: 2, v: 3, club: 1 })).toBe("A national newspaper has raised doubts over Marc Vaughan's claims for a place in the Everton squad.");

@@ -45,6 +45,7 @@ export function storyHeadline(t: number, v: number, rivalMgr?: string): string {
   if (t === 0xd) return 'a18d64';
   if (t === 0xe) return 'a18dd4';
   if (t === 0x22) return 'a18b18';
+  if (t === 0x23) return 'a18e14';
   if (t === 0x21 || t === 0x13 || t === 0xa) return 'a188d8';
   return 'a18910';
 }
@@ -268,7 +269,7 @@ function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number
 }
 
 /** historietyperne med porteret tekst i src/ui/cmMediaNews.ts (CM_MEDIA_STORY) */
-export const STORY_TEXT: ReadonlySet<number> = new Set([0, 2, 4, 7, 9, 0xc, 0xd, 0xe, 0x1e, 0x20, 0x21, 0x22]);
+export const STORY_TEXT: ReadonlySet<number> = new Set([0, 2, 4, 7, 9, 0xc, 0xd, 0xe, 0x1e, 0x20, 0x21, 0x22, 0x23]);
 
 /** NewsItem-pladserne (item + 5 + 4i, 0x785790) → spillets nyhed (teksten: src/ui/cmMediaNews.ts) */
 function deliver(g: GameState, x: DayMem, p: Player, item: number, to: number): void {

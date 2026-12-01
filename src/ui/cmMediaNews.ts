@@ -30,6 +30,8 @@ export const CM_MEDIA_STORY: Record<number, [string, string][]> = {
   0x20: [['a1edf4', 'a1edf4'], ['a1efb4', 'a1eef0'], ['a1f058', 'a1f058']],
   0x21: [['a203d0', 'a203d0'], ['a20494', 'a20494'], ['a205dc', 'a205dc'], ['a2086c', 'a206e4']],
   0x22: [['a209d0', 'a209d0'], ['a20b08', 'a20b08']],
+  // 0x23 (0x72da96; historien fra 0x5cff53 – reserven): variant 0 lokal/udenlandsk, 1, 2, ellers a23ffc (medietypen) – unicorn trin 5k
+  0x23: [['a23d38', 'a23c40'], ['a23e0c', 'a23e0c'], ['a23efc', 'a23efc'], ['a23ffc', 'a23ffc']],
 };
 
 /** medietypen (plads 6) → [lokalt ord, "<nationalitet> …"] (0x732b60, standard = website) */
