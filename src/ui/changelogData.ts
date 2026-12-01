@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Før kampen advarer spillet som i CM 01/02: ingen anfører (den bedste vælges), dødboldsskytter uden for de 11 og for få udskiftere – i 'Proceed to the match ?'. Har du udtaget under 11 spillere, kommer du tilbage til Team Selection.", en: "Before a match the game now warns like CM 01/02: no captain (the best one is picked), set piece takers outside the first eleven and too few substitutes – in 'Proceed to the match ?'. With fewer than eleven selected you go back to Team Selection." },
       { da: "Computerklubber byder ikke længere på den samme træner eller spejder fra flere ledige stabspladser på én gang (som i originalen).", en: "AI clubs no longer bid for the same coach or scout from several open staff slots at once (as in the original)." },
       { da: "Pressehistorier: dit svar (forsvar/kritik/ingen kommentar) står nu under historien med originalens tekst, også for spillerens rolle i truppen (type 0).", en: "Press stories: your response (defend/criticise/no comment) is now shown under the story with the original's text, including squad-role stories (type 0)." },
       { da: "Admin: 1:1-paritetsfanen opdateret til 89,2 %.", en: "Admin: 1:1 parity tab updated to 89.2%." },
