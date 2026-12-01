@@ -155,7 +155,7 @@ export function OrigBidModal({ pid, loan, change, onClose, onSent }: { pid: numb
     </Modal>
   );
   if (ask) return (
-    <Modal title={t('cl.bid.offerFor', { player: name })} onClose={onClose}>
+    <Modal title={loan ? t('cl.bid.loanFor', { player: p.last }) : t('cl.bid.offerFor', { player: name })} onClose={onClose}>
       <div className="col">
         <p>{t('cl.bid.submitQ', { player: name, club: seller })}</p>
         <div className="row" style={{ justifyContent: 'flex-end' }}><button onClick={() => setAsk(false)}>{t('common.no')}</button><button className="primary" onClick={submit}>{t('common.yes')}</button></div>
@@ -174,10 +174,10 @@ export function OrigBidModal({ pid, loan, change, onClose, onSent }: { pid: numb
           <p>{t('cl.bid.loanWage', { player: name, wage: moneyWage(wage), club: seller })} {t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
           <Row label={t('cl.bid.loanExpiry')} onMinus={() => step(-1)} onPlus={() => step(1)} minusOff={!minus} plusOff={!plus}>{dateLbl}</Row>
           <Row label={t('cl.bid.loanShare')} onMinus={() => setShare(share - 10)} onPlus={() => setShare(share + 10)} minusOff={share <= 0} plusOff={share >= 100}>{share}% <span className={amount > allow ? 'bad' : 'muted'}>({moneyWage(amount)})</span></Row>
-          <label className="row"><input type="checkbox" checked={cup} onChange={(e) => setCup(e.target.checked)} /> {t('cl.bid.loanCup')}</label>
-          <label className="row"><input type="checkbox" checked={against} onChange={(e) => setAgainst(e.target.checked)} /> {t('cl.bid.loanAgainst', { club: seller })}</label>
+          <button type="button" className="cx-loan-cb" role="checkbox" aria-checked={cup} onClick={() => setCup(!cup)}>{t('cl.bid.loanCup')}</button>
+          <button type="button" className="cx-loan-cb" role="checkbox" aria-checked={against} onClick={() => setAgainst(!against)}>{t('cl.bid.loanAgainst', { club: seller })}</button>
           {err && <div className="insight bad">{err}</div>}
-          <div className="row" style={{ justifyContent: 'flex-end' }}><button onClick={onClose}>{t('common.back')}</button><button className="primary" onClick={submit}>{t('cl.bid.offer')}</button></div>
+          <div className="row" style={{ justifyContent: 'flex-end' }}><button onClick={onClose}>{t('common.back')}</button><button className="primary" onClick={() => setAsk(true)}>{t('cl.bid.offer')}</button></div>
         </div>
       </Modal>
     );

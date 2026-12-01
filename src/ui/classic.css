@@ -1211,8 +1211,9 @@
 .cx-bid-info p { margin: 0; }
 /* lejebudets afkrydsninger (0x4ae660-felterne 8/9): et felt foran teksten, krydset når valget er til */
 .cx-loan-cb { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.cx-loan-cb .box { flex: none; width: 16px; height: 16px; border: 2px solid currentColor; background: transparent; position: relative; }
-.cx-loan-cb[aria-checked='true'] .box::after { content: ''; position: absolute; left: 4px; top: 0; width: 5px; height: 10px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+/* originalen (ejerens billede 1/12): intet afkrydsningsfelt – teksten er hvid, når den er slået til, og grå, når den er slået fra */
+.cx-loan-cb { color: #fff; }
+.cx-loan-cb[aria-checked='false'] { color: #8a8a8a; }
 .cx-bid-row.off .cx-bid-label, .cx-bid-row.off .cx-bid-val { color: #9a9ca6; }
 .cx-bid-val { text-align: center; color: #fff; font-size: 16px; text-shadow: 1px 1px 0 #000; }
 .cx-bid-val.wide { grid-column: 2 / span 3; }

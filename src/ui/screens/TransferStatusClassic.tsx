@@ -11,6 +11,7 @@ import { valueTarget } from '../../game/training';
 import type { RejectReason } from '../../game/will';
 import { ageOn } from '../../game/dates';
 import { cmLoanPeriod, loanDate } from '../../game/cmLoan';
+import { askConfirm } from '../confirm';
 import { compName, currencySymbol, fromCurExact, getCurrency, money, moneyFull, moneyWage, t } from '../../i18n';
 import { posStr } from '../components';
 import { jobTerms } from '../../game/board';
@@ -291,14 +292,14 @@ function LoanBidPanel({ p, onClose, onSent }: { p: Player; loan: boolean; onClos
           <CxPm disabled={share >= 100} onClick={() => setShare(share + 10)} aria-label="+">+</CxPm></div>
         <div className="cx-bid-row"><span /><span /><span className={`cx-bid-val cx-loan-amt ${amount > allow ? 'over' : ''}`}>({moneyWage(amount)})</span></div>
         <div className="cx-bid-info">
-          <button className="cx-loan-cb" role="checkbox" aria-checked={cup} onClick={() => setCup(!cup)}><span className="box" />{t('cl.bid.loanCup')}</button>
-          <button className="cx-loan-cb" role="checkbox" aria-checked={against} onClick={() => setAgainst(!against)}><span className="box" />{t('cl.bid.loanAgainst', { club: seller })}</button>
+          <button className="cx-loan-cb" role="checkbox" aria-checked={cup} onClick={() => setCup(!cup)}>{t('cl.bid.loanCup')}</button>
+          <button className="cx-loan-cb" role="checkbox" aria-checked={against} onClick={() => setAgainst(!against)}>{t('cl.bid.loanAgainst', { club: seller })}</button>
         </div>
         {err && <div className="cx-bid-err">{err}</div>}
       </div>
       <ClassicFoot cols="3fr 1fr">
         <button onClick={onClose}>{t('common.back')}</button>
-        <button className="primary" onClick={submit}>{t('cl.bid.offer')}</button>
+        <button className="primary" onClick={async () => { if (await askConfirm(t('cl.bid.submitQ', { player: name, club: seller }), { head: t('cl.bid.loanFor', { player: p.last }), ok: t('common.yes'), cancel: t('common.no') })) submit(); }}>{t('cl.bid.offer')}</button>
       </ClassicFoot>
     </div>
   );
