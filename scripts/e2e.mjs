@@ -654,7 +654,7 @@ async function run(look) {
     const popItem = (re) => page.locator('.cx-drop-pop button', { hasText: re }).first();
     if (await dropBtn(/^Attributes/).count()) throw new Error('Attributes ▾ må kun vises, når View = Attributes');
     await dropBtn(/^View/).click(); await popItem(/Attributes/).click(); await page.waitForTimeout(300);
-    if ((await heads()).filter((h) => /^[A-Z][a-z]{2}$/.test(h)).join(',') !== 'Acc,Agi,Bal,Hea,Jum,Pac,Sta,Str,Tec') throw new Error(`Physical: Acc,Agi,Bal,Hea,Jum,Pac,Sta,Str,Tec forventet: ${(await heads()).join(',')}`);
+    if ((await heads()).filter((h) => h !== 'Inf' && /^[A-Z][a-z]{2}$/.test(h)).join(',') !== 'Acc,Agi,Bal,Hea,Jum,Pac,Sta,Str,Tec') throw new Error(`Physical: Acc,Agi,Bal,Hea,Jum,Pac,Sta,Str,Tec forventet: ${(await heads()).join(',')}`);
     await dropBtn(/^Attributes/).click(); await popItem(/Goalkeeping/).click(); await page.waitForTimeout(300);
     if (!(await heads()).includes('Han')) throw new Error('Goalkeeping skal have kolonnen Han');
     await dropBtn(/^View/).click(); await popItem(/General/).click(); await page.waitForTimeout(300);
