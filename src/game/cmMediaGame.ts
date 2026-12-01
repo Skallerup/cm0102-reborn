@@ -21,6 +21,10 @@ import { writeSlots } from './cmContractManager';
 import { implGet, implIsGen, registerImpl, unregisterImpl, QSORT_CMP, type Impl } from './cmGen/x86';
 import type { CmMem } from './cmMem';
 import { f_72c1f0 } from './cmGen/f_72c1f0';
+import { f_5cfa8b } from './cmGen/f_5cfa8b';
+import { f_5cff5e } from './cmGen/f_5cff5e';
+import { f_76d940 } from './cmGen/f_76d940';
+import { f_7c1a60 } from './cmGen/f_7c1a60';
 import { f_72bbf0 } from './cmGen/f_72bbf0';
 import { f_743370 } from './cmGen/f_743370';
 import { f_74b060 } from './cmGen/f_74b060';
@@ -111,6 +115,8 @@ export const MEDIA_GEN: Record<number, Impl> = {
   0x72bbf0: f_72bbf0, 0x743370: f_743370, 0x74b060: f_74b060,
   // trin 5g: den positive historie 0x744240 (0x2b/0x33/0x34; NewsItem 0xbdd) + 0x5fa7d0, 0x72b810, 0x76e070, 0x7751e0
   0x744240: f_744240, 0x5fa7d0: f_5fa7d0, 0x72b810: f_72b810, 0x76e070: f_76e070, 0x7751e0: f_7751e0,
+  // trin 5j: 0x5ce2d0's historiegrene (storyCall_pre): 0x76d940 (landsholdsturneringerne); 0x7c3a40 registreres i storyCall_pre; 0x7c1a60 (seneste karakter)
+  0x76d940: f_76d940, 0x7c1a60: f_7c1a60,
 };
 
 /** trin 3's oversættelser (computerklubbens svar og køen) – kontrolleret mod unicorn 1075/1075 (cm-media-check.ts, trin 4 30/11; fixturen dækker dem) */
@@ -185,6 +191,27 @@ export function storyCall_744240(c: CmCtx, media: number, staff: number, club: n
       if (e instanceof MediaStop) return { stop: e.adr };
       throw e;
     } finally { if (prev) registerImpl(0x842c00, prev, gen); else unregisterImpl(0x842c00); }
+  });
+}
+
+/** trin 5j: 0x5ce2d0's historiegrene 0x5cfa8b–0x5d0601 (klagerne +0x45 0x80000/0x1000000/0x100000/0x200000/0x2000000/0x4000000/0x8000000/
+ *  0x40000, +0x40-begivenhederne, 0x842c00 og historierne 0x23/0x2b/0x33) – oversat som STYKKER af 0x5ce2d0 (x86ts.py --regs --stop
+ *  5cff43,5d029b,5d05e8,5d0601,5d0e23,5d0e21,5d2392,5d352d --conv 6e86d0=5,cdecl,this; indgang 0x5cfa8b, efter 0x72c1f0(0x23) 0x5cff5e).
+ *  frame = rammens ord fra esp+4 (args[0..2] = esi kontrakt, ebp staff, edi; [esp+0x1c] klubben, [esp+0x27] lejet, [esp+0x40] spillerposten).
+ *  Svar: stopadressen (0x5cff43 → 0x72c1f0(staff, klub, 0x23, 0, 0); 0x5d029b → 0x744240(staff, klub, 0x2b, 0); 0x5d05e8 → 0x744240(staff,
+ *  [staff+0x24], 0x33, 0); 0x5d0601 → udløseren; 0x5d0e23/0x5d0e21 → videre uden historie) eller stop (MediaStop). */
+export function storyCall_pre(c: CmCtx, frame: number[], resume: boolean, sl842c00: (staff: number, flag: number) => void,
+  apps7c3a40: (staff: number, club: number) => number): { ret?: number; stop?: number } {
+  return withMediaImpls(() => {
+    const prev = implGet(0x842c00), gen = implIsGen(0x842c00);
+    registerImpl(0x842c00, (_c, _e, a) => { sl842c00(a[0] >>> 0, a[1] | 0); return 0; });
+    // 0x7c3a40(staff, klub): spillerens kampe for klubben (+4 i historikrækkerne 0x7c3e40 med klub-id'et; staff-id ≥ antal → 0) – historikken
+    // ligger i originalens PlayerStats-fil (0x58f120), som hukommelsen ikke har: svaret kommer fra spillets karrierelinjer (kalderen)
+    registerImpl(0x7c3a40, (_c, _e, a) => apps7c3a40(a[0] >>> 0, a[1] >>> 0) & 0xffff);
+    try { return { ret: (resume ? f_5cff5e : f_5cfa8b)(c, 0, frame) >>> 0 }; } catch (e) {
+      if (e instanceof MediaStop) return { stop: e.adr };
+      throw e;
+    } finally { if (prev) registerImpl(0x842c00, prev, gen); else unregisterImpl(0x842c00); unregisterImpl(0x7c3a40); }
   });
 }
 

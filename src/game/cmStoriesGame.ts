@@ -9,7 +9,7 @@
 import type { GameState, NewsItem, Player } from './types';
 import { storyB42, storyTrigger, type StoryIn } from './cmStories';
 import { staffFavourite_547810 } from './cmMaxWage';
-import { buildMediaMem, clubTable, storyCall_72c1f0, storyCall_744240, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
+import { buildMediaMem, clubTable, storyCall_72c1f0, storyCall_744240, storyCall_pre, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
 import { cmGeneratedNow, cmHid, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, type CmContract } from './cmPlayerData';
 import { punditList, type PunditRec } from './cmPundits';
 import { addNews } from './state';
@@ -20,7 +20,7 @@ const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
 
 /** målinger (scripts): udløsninger, kæder, stop og leverede nyheder pr. type */
-export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0 };
+export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0, pre: {} as Record<string, number> };
 
 /** 0x7c1950: formsummen af de fem nibbles +0x24..+0x26 (0 → 27, ellers 4n), /4 (cdq/and 3/sar – mod nul) */
 export function formSum_7c1950(p: Player): number {
@@ -104,6 +104,8 @@ function mgrOf(g: GameState, cid: number): { first: string; last: string } | und
 
 /** 0x5d0601–0x5d0b3d (+ 0x72c1f0) for spilleren p (kontrakt c) i 0x5ce2d0 – kun med g.cmStories */
 export function cmStoryDay(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, injury: number, inSeason: boolean): void {
+  // 0x5cfa8b–0x5d0601 (trin 5j): klagerne og historierne 0x23/0x2b/0x33 – kun 0x5d0601 fører videre til udløseren
+  if (storyPre(g, p, c, rand) !== 0x5d0601) return;
   const club = p.club, cl = g.clubs[club];
   const d = new Date(`${g.date}T00:00:00Z`), doy = Math.round((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000);
   const joined = staffJoined(p);
@@ -132,9 +134,53 @@ export function cmStoryDay(g: GameState, p: Player, c: CmContract, rand: (n: num
   try { storyChain(g, p, typ, rand); } catch { storyStats.errs++; }
 }
 
-function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0): void {
+/** 0x5cfa8b–0x5d0601 i 0x5ce2d0 (oversat stykke, cmMediaGame.ts storyCall_pre) på dagens mediehukommelse med spillerens kontrakt skrevet ind;
+ *  svar = stopadressen (0x5d0601 → udløseren 0x5d0601–0x5d0b3d; 0x5d0e23/0x5d0e21 → ingen historie i dag). Kontrakten +0x44/+0x45 skrives
+ *  tilbage; 0x842c00 (spilleren tilbydes klubberne, 0x5cfaf6) køres i ønskelisternes hukommelse efter stykket (som trin 5h). */
+function storyPre(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): number {
   const x = dayMem(g), M = x.M, m = M.c.m, W = M.W.W;
-  const st = W.staffOf(p), ca = W.clubOf(p.club);
+  const st = W.staffOf(p), k = W.contractOf(p), owner = p.loan?.from ?? p.club;
+  const cnt = (key: string) => { storyStats.pre[key] = (storyStats.pre[key] ?? 0) + 1; };
+  if (!st || !k) { cnt('nomem'); return 0x5d0601; }
+  const ca = owner ? W.clubOf(owner) ?? 0 : 0;
+  const frame = new Array<number>(0x8b0 / 4).fill(0);
+  frame[0] = k; frame[1] = st; frame[6] = ca; frame[8] = p.loan ? 1 << 24 : 0; frame[15] = m.u32(st + 0x61);
+  const offered: [number, number][] = [];
+  const sl = (s: number, flag: number) => { const q = x.idOf.get(m.s32(s)); if (q) offered.push([q.id, flag]); };
+  // 0x7c3a40: kampe for klubben i karrieren (spillets karrierelinjer – originalens historikfil findes ikke i hukommelsen)
+  const apps = (s: number, cp: number) => {
+    const q = x.idOf.get(m.s32(s)), cid = cp ? x.order[m.s32(cp)] : undefined;
+    return q && cid !== undefined ? (q.history ?? []).reduce((n, h) => n + (h.club === cid ? h.apps : 0), 0) : 0;
+  };
+  let resume = false;
+  for (;;) {
+    m.w8(k + 0x3d, c.b3d); m.w8(k + 0x3e, c.b3e); m.w8(k + 0x3f, c.b3f); m.w8(k + 0x44, c.b44); m.w32(k + 0x45, c.b45);
+    if (c.b4e !== undefined) m.w8(k + 0x4e, c.b4e);
+    const b44 = m.u8(k + 0x44), b45 = m.u32(k + 0x45);
+    x.rand = rand;
+    let r: { ret?: number; stop?: number };
+    try { r = storyCall_pre(M.c, frame, resume, sl, apps); } catch { r = { stop: -1 }; } finally { x.rand = () => 0; }
+    if (m.u8(k + 0x44) !== b44) c.b44 = m.u8(k + 0x44);
+    if (m.u32(k + 0x45) !== b45) c.b45 = m.u32(k + 0x45);
+    if (offered.length) { storyStats.sl842 = (storyStats.sl842 ?? 0) + offered.length; cmSlOffer842c00(g, offered.splice(0).filter(([pid]) => g.players[pid]?.club)); }
+    if (r.stop !== undefined) { cnt(`stop${r.stop.toString(16)}`); return 0; }
+    const at = r.ret!;
+    cnt(at.toString(16));
+    if (at === 0x5cff43) {
+      // 0x72c1f0(staff, klub, 0x23, 0, 0), derefter videre ved 0x5cff5e (edi = klubben)
+      storyStats.trig++;
+      try { storyChain(g, p, 0x23, rand); } catch { storyStats.errs++; }
+      frame[2] = ca; resume = true; continue;
+    }
+    if (at === 0x5d029b) { try { storyChain(g, p, 0x2b, rand, 0x744240); } catch { storyStats.errs++; } return 0; }
+    if (at === 0x5d05e8) { try { storyChain(g, p, 0x33, rand, 0x744240, m.u32(st + 0x24)); } catch { storyStats.errs++; } return 0; }
+    return at;
+  }
+}
+
+function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0, caMem?: number): void {
+  const x = dayMem(g), M = x.M, m = M.c.m, W = M.W.W;
+  const st = W.staffOf(p), ca = caMem ?? W.clubOf(p.club);
   if (!st || !ca) { storyStats.stops.nomem = (storyStats.stops.nomem ?? 0) + 1; return; }
   // spillets tilstand ind: kontrakt +0x44/+0x45 og moralen (spillerposten +0x45) for klubbens spillere
   const snap = new Map<Player, [number, number, number]>();
