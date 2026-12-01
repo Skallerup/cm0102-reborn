@@ -35,5 +35,10 @@ describe('0x34 (0x6b6cc0 → 0x744240) i en VM-kamp', { timeout: 600_000 }, () =
     expect(storyStats.errs - s0.errs).toBe(0);
     expect(storyStats.ret - s0.ret).toBe(1);
     expect((storyStats.news.bdd34 ?? 0) - s0.bdd34).toBe(1);
+    // kampens post (0x7e4750 → 0x7e4de0, 3 cdecl-argumenter): plads 0x11 = 1, 0x12/0x13 = kampens dag i året/år (ikke Date-standarden 40/1972
+    // fra 0x54a110), 0x1a = målene (byte 0 egne 2, byte 1 modstanderens 0)
+    const y = +g.date.slice(0, 4), doy = Math.round((Date.parse(g.date) - Date.parse(`${y}-01-01`)) / 86400000);
+    expect(storyStats.bdd34.slice(0, 3)).toEqual([1, doy, y]);
+    expect(storyStats.bdd34[9]).toBe(2);
   });
 });

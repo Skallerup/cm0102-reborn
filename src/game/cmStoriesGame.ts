@@ -23,7 +23,7 @@ const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
 
 /** målinger (scripts): udløsninger, kæder, stop og leverede nyheder pr. type */
-export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0, s34: 0, pre: {} as Record<string, number> };
+export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0, s34: 0, bdd34: [] as number[], pre: {} as Record<string, number> };
 
 /** 0x7c1950: formsummen af de fem nibbles +0x24..+0x26 (0 → 27, ellers 4n), /4 (cdq/and 3/sar – mod nul) */
 export function formSum_7c1950(p: Player): number {
@@ -272,6 +272,8 @@ function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number
   const m = x.M.c.m, slot = (i: number) => m.s32(item + 5 + 4 * i);
   const t = slot(5), v = slot(8), c4 = slot(4), cid = x.order[c4] ?? p.club;
   storyStats.news[`bdd${t.toString(16)}`] = (storyStats.news[`bdd${t.toString(16)}`] ?? 0) + 1;
+  // 0x34: kampens post fra 0x7e4750/0x7e4de0 (plads 0x11 = 1, 0x12/0x13 dag/år, 0x14 turnering, 0x17 bane, 0x18/0x19 holdene, 0x1a målene)
+  if (t === 0x34) storyStats.bdd34 = Array.from({ length: 10 }, (_, i) => slot(0x11 + i));
   // plads 0x11 ≠ 0 forskyder pladserne fra 0x12 (0x7e4fa0) – sker ikke for 0x744240's typer; kun type 0x2b har tekst
   if (t !== 0x2b || slot(0x11) !== 0) { storyStats.noText++; return; }
   const st = x.M.W.W.staffOf(p) ?? 0, s0 = slot(0), sp = st >>> 0;
