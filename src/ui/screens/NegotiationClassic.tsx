@@ -12,7 +12,7 @@ import { cmBoardStaffWageAllow, cmBoardWageAllow, cmTransferBudgetRaw } from '..
 import { cmGbp } from '../../game/cmMoney';
 import { poachFee } from '../../game/staff';
 import { cashRound, cashStepEur, cashUnits, moneyCm, moneyFull, moneyWage, t } from '../../i18n';
-import { cmBonusClamp, cmBonusMaxGbp, cmBonusRows, cmBonusStart } from '../../game/cmBonusTab';
+import { cmBonusClamp, cmBonusMaxGbp, cmBonusRows, cmBonusStart, cmOfferStart } from '../../game/cmBonusTab';
 
 // kontraktskærmen 0x4e06e0/0x4deac0/0x4e30f0 (0x441c10): løn via 0x85e750 fuldt (flag 0xA); Signing On Fee og Clause Release Fee flag 6,
 // bonusserne flag 0xA – begge over 8 tegn forkortet (5/9); kompensationen (0x4e4820) og kravet i teksten flag 6
@@ -213,7 +213,9 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
   // med – for egen klub med trupstatussen fra Set Role At Club (genberegnes, når rollen er sat)
   const renewCm = !offer && cmLogic(g);
   const [rw, setRw] = useState(() => (renewCm ? humanRenewDemand(p, club) : null));
-  const demand = r50(cmWant?.wage ?? rw?.wage ?? offer?.demand?.wage ?? (offer ? wageDemand(p, club) : renewalDemand(p, club)));
+  // CM 01/02 0x4e06e0: tilbuddet starter som en kopi af kravet 0x85fc50 – præcis, ikke rundet (ellers kan det starte under kravet)
+  const cmStart = cmWant ?? rw;
+  const demand = cmStart ? cmStart.wage : r50(offer?.demand?.wage ?? (offer ? wageDemand(p, club) : renewalDemand(p, club)));
   const wantYears = cmWant ? Math.max(1, Number(cmWant.expires.slice(0, 4)) - year(g.date)) : rw ? rw.years : offer?.demand?.years ?? preferredYears(p);
   const [tab, setTab] = useState<Tab>('basic');
   // egen spiller (CM 01/02): først "Set Role At Club" – status i truppen og jobbeskrivelse
@@ -224,10 +226,10 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
   const [job, setJob] = useState<'player' | 'assistant' | 'coach'>(p.jobRole ?? 'player');
   const [wage, setWage] = useState(demand);
   const [years, setYears] = useState(wantYears);
-  const signReq = cmWant ? Math.round(cmWant.signOn / 500) * 500 : rw ? Math.round(rw.signOn / 500) * 500 : signOnDemand(p, demand, !!offer && (!offer.fee || !!offer.preContract));
+  const signReq = cmStart ? cmStart.signOn : signOnDemand(p, demand, !!offer && (!offer.fee || !!offer.preContract));
   // CM 01/02 Bonuses (0x4e30f0, cmBonusTab.ts): tilbuddet starter som kravets bonusser (£ → €)
   const reqBonus = cmWant?.bonusGbp ?? rw?.bonusGbp;
-  const [cl, setCl] = useState<ContractClauses>(() => ({ ...cmBonusStart(g, club.id, reqBonus), ...(signReq ? { signOn: signReq } : {}) }));
+  const [cl, setCl] = useState<ContractClauses>(() => (cmStart ? cmOfferStart(g, club.id, cmStart) : { ...cmBonusStart(g, club.id, reqBonus), ...(signReq ? { signOn: signReq } : {}) }));
   const [ask, setAsk] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const name = `${p.first} ${p.last}`.trim();
@@ -313,7 +315,7 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
         </div>
         <div className="cx-ts-buttons cx-dlg-foot"><button onClick={onClose}>{t('common.back')}</button>
           <button className="primary" onClick={() => { if (!locked) { act({ t: 'squadStatus', pid, status: status ?? null, loanListed: !!p.loanListed }); p.roleOffer = { status, on: g.date }; } p.jobRole = job;
-            if (renewCm) { const d = humanRenewDemand(p, club), so = Math.round(d.signOn / 500) * 500; setRw(d); setWage(r50(d.wage)); setYears(d.years); setCl({ ...cmBonusStart(g, club.id, d.bonusGbp), ...(so ? { signOn: so } : {}) }); }
+            if (renewCm) { const d = humanRenewDemand(p, club); setRw(d); setWage(d.wage); setYears(d.years); setCl(cmOfferStart(g, club.id, d)); }
             setRoleStep(false); }}>{t('cl.ts.set')}</button></div>
       </div>
     );

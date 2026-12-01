@@ -1187,10 +1187,10 @@ export function renewalDemand(p: Player, club: Club): number {
 
 /** Kravet, mennesket ser ved en forlængelse: en CM-database i ægte tilstand (cmLogic) → originalens 0x85fc50 for egen klub med hans trupstatus
  *  (Set Role At Club – samme krav, som 0x4ce4e0 sammenligner tilbuddet med, cmTalkDemand); ellers spillets eget (renewalDemand) */
-export function humanRenewDemand(p: Player, club: Club): { wage: number; years: number; signOn: number; bonusGbp?: [number, number, number] } {
+export function humanRenewDemand(p: Player, club: Club): { wage: number; years: number; signOn: number; bonusGbp?: [number, number, number]; clauses?: number[]; clauseFee?: number } {
   const g = gs();
   const w = cmLogic(g) ? cmTalkDemand(g, p, club.id, p.squadStatus) : null;
-  if (w) return { wage: w.wage, years: Math.max(1, year(w.expires) - year(g.date)), signOn: w.signOn, bonusGbp: w.bonusGbp };
+  if (w) return { wage: w.wage, years: Math.max(1, year(w.expires) - year(g.date)), signOn: w.signOn, bonusGbp: w.bonusGbp, clauses: w.clauses, clauseFee: w.clauseFee };
   const wage = renewalDemand(p, club);
   return { wage, years: preferredYears(p), signOn: signOnDemand(p, wage, false) };
 }
@@ -1225,10 +1225,18 @@ export function renewContract(pid: number, wage: number, years: number, clauses?
   // CM 01/02 (en CM-database i ægte tilstand): tilbuddet til egen spiller afgøres som alle kontrakttilbud i resolve_contract_offers 0x4ce4e0 –
   // værdien 0x866830 af tilbuddet (løn, signing-on fordelt over kontraktens dage, bonusser, klausuler) mod hans krav 0x85fc50 for klubben med
   // trupstatussen fra Set Role At Club, vægtet med viljen 0x846920 (cmContractAnswer). Før: spillets eget skøn (agentens accept-faktor)
-  const cmAns = cmLogic(g) ? cmContractAnswer(g, p, club.id, { ...offerTerms(g, wage, years, cl, club.id), expires: renewalExpiry(p.contract?.expires, years, g.date) }, p.squadStatus) : null;
+  // Tilbuddet er skærmens kontrakt med menneskets beløb, som de blev sendt (ikke cleanClauses' afrunding af signing-on/bonusser/klausulbeløbet),
+  // med kravets klausuler, som skærmen bar videre (cmOfferStart) – før faldt den krævede Minimum Fee-klausul væk, og 0x866830 halverede værdien
+  const terms = cmLogic(g) ? { ...offerTerms(g, wage, years, clauses ?? {}, club.id), expires: renewalExpiry(p.contract?.expires, years, g.date) } : null;
+  const cmAns = terms ? cmContractAnswer(g, p, club.id, terms, p.squadStatus) : null;
   if (cmAns ? cmAns.accept : wage + clausesWorthFor(p, club.id, wage, years, cl) >= demand * AGENT_RULES[agentOf(p).style].accept) {
     const wasTrial = p.contract?.cmType === 5;
     p.contract = { wage, expires: renewalExpiry(p.contract?.expires, years, g.date), ...cl };
+    // sign_contract 0x4cf720 kopierer tilbuddet: signing-on og klausulerne (+0x1c..+0x21) som tilbudt
+    if (terms) {
+      if (terms.signOn && terms.signOn > 0) cl.signOn = terms.signOn;
+      if (terms.clauses?.some((v) => v)) { p.contract.cmClauses = terms.clauses.slice(); if (terms.clauseFee) p.contract.cmClauseFee = terms.clauseFee; }
+    }
     // en prøvespiller (cmTrial.ts) får en almindelig kontrakt: sign_contract 0x4cf9d5 – +0x4f's høje nibble fra tilbuddets trupstatus (ikke 8)
     if (wasTrial) setStatusCode(p);
     wageRecalc(g, club.id);   // (sign_contract 0x4cf720 → 0x598370)

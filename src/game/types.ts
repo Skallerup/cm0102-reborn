@@ -66,6 +66,11 @@ export interface ContractClauses {
   /** lønstigning ved oprykning (%) og bonus pr. kamp uden indkasserede mål (kun når spilleren spiller) */
   promotionRise?: number;
   cleanSheetBonus?: number;
+  /** CM 01/02 (cmLogic): klausulbytes +0x1c..+0x20 fra spillerens krav 0x85fc50, som tilbuddet bærer videre (Offer Contract er en kopi af kravet);
+   *  Minimum Fee (+0x1d) styres af `release` */
+  cmClauses?: number[];
+  /** +0x21 klausulbeløbet (€) til cmClauses */
+  cmClauseFee?: number;
 }
 
 export interface SeasonStats {

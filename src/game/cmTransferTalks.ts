@@ -213,7 +213,10 @@ export function offerTerms(g: GameState, wage: number, years: number, cl: Contra
   return {
     wage, expires: expiryOf(g, years), signOn: cl.signOn ?? 0, partTime: !!cl.partTime,
     bonusGbp: [b(cl.goalBonus), b(cl.appBonus), b(cl.cleanSheetBonus)],
-    clauses: [0, cl.release ? 1 : 0, 0, 0, 0], clauseFee: cl.release ?? 0,
+    // add_release_clause 0x85f7a0(1): Minimum Fee erstatter de andre; ellers kravets øvrige klausuler (cmClauses, cmOfferStart) uden +0x1d
+    ...(cl.release ? { clauses: [0, 1, 0, 0, 0], clauseFee: cl.release }
+      : cl.cmClauses?.some((v, i) => i !== 1 && v) ? { clauses: cl.cmClauses.slice(0, 5).map((v, i) => (i === 1 ? 0 : v ?? 0)), clauseFee: cl.cmClauseFee ?? 0 }
+      : { clauses: [0, 0, 0, 0, 0], clauseFee: 0 }),
   };
 }
 

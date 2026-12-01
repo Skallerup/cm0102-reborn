@@ -29,6 +29,18 @@ export function cmBonusMaxGbp(g: GameState, p: Player, clubId: number): number |
 /** rullelisten 0x4e38a0: trunc(k · loftet / 5), k = 1..5 (£) */
 export const cmBonusOptionsGbp = (maxGbp: number): number[] => [1, 2, 3, 4, 5].map((k) => Math.trunc((k * maxGbp) / 5));
 
+/** Offer Contract 0x4e06e0: tilbuddet ved åbningen er en kopi af kravet 0x85fc50 – bonusserne, Signing On Fee og klausulerne (Minimum Fee
+ *  +0x1d → `release`, de øvrige +0x1c..+0x20 bæres som cmClauses) med kravets beløb, i € uden afrunding */
+export function cmOfferStart(g: GameState, clubId: number, want: { bonusGbp?: [number, number, number]; signOn?: number; clauses?: number[]; clauseFee?: number } | null | undefined): ContractClauses {
+  const out = cmBonusStart(g, clubId, want?.bonusGbp);
+  if (!want) return out;
+  if (want.signOn && want.signOn > 0) out.signOn = want.signOn;
+  const cl = want.clauses ?? [];
+  if (cl[1]) out.release = want.clauseFee || undefined;
+  else if (cl.some((v) => v)) { out.cmClauses = cl.slice(0, 5); if (want.clauseFee) out.cmClauseFee = want.clauseFee; }
+  return out;
+}
+
 /** Skærmens tilbud ved åbningen: kravets bonusser (tilbuddet er en kopi af kravet), i € */
 export function cmBonusStart(g: GameState, clubId: number, reqGbp: [number, number, number] | undefined): ContractClauses {
   const k = cmGbp(g, clubId);
