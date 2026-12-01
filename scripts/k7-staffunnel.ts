@@ -13,7 +13,9 @@ import type { GameState } from '../src/game/types';
 const FROM = process.env.FROM ?? '2001-07-14', TO = process.env.TO ?? '2001-12-31';
 const TIER: Record<string, string> = { 'English Premier Division': 'P', 'English First Division': '1', 'English Second Division': '2', 'English Third Division': '3' };
 type Row = Record<string, number>;
-interface Out { weeks: { iso: string; r: Record<string, Row> }[]; bids: Record<string, number> }
+interface Out { weeks: { iso: string; r: Record<string, Row> }[]; bids: Record<string, number>;
+  /** sidste billede: klubber og stab med job 6/8 (rollerne) pr. division P/1/2/3 */
+  div?: Record<string, Row>; moves?: Record<string, number> }
 const str = (m: SparseMem, a: number, n = 54) => { let s = ''; if (!a) return s; for (let i = 0; i < n; i++) { const c = m.u8(a + i); if (!c) break; s += String.fromCharCode(c); } return s.trim(); };
 const wk = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 const add = (o: Row, k: string, v = 1) => { o[k] = (o[k] ?? 0) + v; };
@@ -35,6 +37,8 @@ function oracle(): Out {
   const ix = readDaySnapIndex(process.env.DIR ?? DEFAULT_DAYSNAP)!;
   const snaps = ix.snaps.filter((e) => e.iso >= FROM && e.iso <= TO);
   const weeks: Out['weeks'] = [], bids: Record<string, number> = {}, seen = new Map<string, number>();
+  let div: Record<string, Row> = {};
+  const mvKeys = new Map<string, string>();
   let last = '';
   for (let si = 0; si < snaps.length; si++) {
     const e = snaps[si], m = loadDaySnap(ix, e);
@@ -50,6 +54,14 @@ function oracle(): Out {
       if (prev === undefined || prev < si - 1) add(bids, JOBS[m.u8(S + 0x6e * pl + 0x3d)] ?? `j${m.u8(S + 0x6e * pl + 0x3d)}`);
       seen.set(k, si);
     }
+    const arr = m.u32(tm + 0x862), nT = m.s32(tm + 0x86a);
+    for (let i = 0; i < nT; i++) {
+      const r = arr + 37 * i;
+      if (m.u8(r + 0x1c) !== 5) continue;
+      const y = m.s16(r + 0x1f), d = y > 1850 && y < 2100 ? new Date(Date.UTC(y, 0, 1 + m.s16(r + 0x1d))).toISOString().slice(0, 10) : '';
+      if (!d || d < FROM || d > TO || !'P123'.includes(grp(m.s32(r + 0x10)))) continue;
+      mvKeys.set(`${m.s32(r)}|${d}|${m.s32(r + 0x10)}`, JOBS[m.u8(S + 0x6e * m.s32(r) + 0x3d)] ?? 'x');
+    }
     if (wk(e.iso) !== last) {
       last = wk(e.iso);
       const slm = m.u32(tm + 0x856), r: Record<string, Row> = {};
@@ -62,11 +74,19 @@ function oracle(): Out {
         slotStats(r, slots, clubOf, cix);
       }
       weeks.push({ iso: e.iso, r });
+      div = {};
+      for (let cix = 0; cix < nc; cix++) { const gr = grp(cix); if ('P123'.includes(gr)) add(div[gr] ??= {}, 'klubber'); }
+      for (let i = 0; i < m.s32(0xae2364); i++) {
+        const st = S + 0x6e * i; if (!m.u32(st + 0x69)) continue;
+        const job = m.u8(st + 0x3d); if (job !== 6 && job !== 8) continue;
+        const gr = grp(clubOf(i)); if ('P123'.includes(gr)) add(div[gr] ??= {}, JOBS[job]);
+      }
     }
     (m as { release?: () => void }).release?.();
     process.stderr.write(`${e.iso}\n`);
   }
-  return { weeks, bids };
+  const moves: Record<string, number> = {}; for (const j of mvKeys.values()) add(moves, j);
+  return { weeks, bids, div, moves };
 }
 
 async function ours(): Promise<Out> {
@@ -82,6 +102,7 @@ async function ours(): Promise<Out> {
   if (process.env.HOLIDAY !== '0') g.manager.holiday = {};
   const grp = (cid: number) => { const c = g.clubs[cid]; if (!c) return '-'; if (c.nation !== eng) return 'X'; return TIER[g.comps[c.league]?.name ?? g.leagues[c.league]?.name ?? ''] ?? 'NL'; };
   const weeks: Out['weeks'] = [], bids: Record<string, number> = {}, seen = new Set<string>();
+  let div: Record<string, Row> = {};
   let last = '', guard = 0;
   while (g.date < TO && guard++ < 40000) {
     if (!g.userClub) { const offer = g.jobOffers.find((id) => g.clubs[id]?.manager === 0); if (offer) applyAction({ t: 'acceptJob', club: offer }); else for (const id of g.vacancies.slice(0, 3)) applyAction({ t: 'applyJob', club: id }); }
@@ -104,14 +125,25 @@ async function ours(): Promise<Out> {
         slotStats(r, slots, (f) => { const s = g.staff[f]; return s ? (s.club || -1) : -1; }, c.id);
       }
       weeks.push({ iso, r });
+      div = {};
+      for (const c of Object.values(g.clubs)) { const gr = grp(c.id); if ('P123'.includes(gr)) add(div[gr] ??= {}, 'klubber'); }
+      for (const s of Object.values(g.staff)) {
+        if (!s.club || (s.role !== 'coach' && s.role !== 'assistant') || (g.cmStaffMem && !s.cmMem)) continue;
+        const gr = grp(s.club); if ('P123'.includes(gr)) add(div[gr] ??= {}, s.role === 'coach' ? 'coach' : 'ass');
+      }
       process.stderr.write(`${iso}\n`);
     }
   }
-  return { weeks, bids };
+  const moves: Record<string, number> = {};
+  for (const s of Object.values(g.staff)) for (const mv of s.moves ?? []) if (mv.date >= FROM && 'P123'.includes(grp(mv.to))) add(moves, s.role === 'scout' ? 'scout' : s.role === 'coach' ? 'coach' : s.role === 'assistant' ? 'ass' : s.role);
+  return { weeks, bids, div, moves };
 }
 
 function report(o: Out, us: Out[]): void {
+  console.log('stabsskifter (købere P/1/2/3):', 'o', JSON.stringify(o.moves), '| u', us.map((u) => JSON.stringify(u.moves)).join(' '));
   console.log('stabsbud (nye, købere P/1/2/3):', 'o', JSON.stringify(o.bids), '| u', us.map((u) => JSON.stringify(u.bids)).join(' '));
+  const pc = (x: Out, d: string) => { const r = x.div?.[d] ?? {}; return `${(((r.coach ?? 0) + (r.ass ?? 0)) / Math.max(1, r.klubber ?? 0)).toFixed(2)}`; };
+  console.log('trænere+assistenter pr. klub (sidste billede) P/1/2/3: o', ['P', '1', '2', '3'].map((d) => pc(o, d)).join('/'), '| u', us.map((u) => ['P', '1', '2', '3'].map((d) => pc(u, d)).join('/')).join(' '));
   for (const j of ['scout', 'coach']) {
     console.log(`\n== ${j}: snit pr. uge (o | u frø…)`);
     const keys = new Set<string>(); for (const x of [o, ...us]) for (const w of x.weeks) for (const k of Object.keys(w.r[j] ?? {})) keys.add(k);
