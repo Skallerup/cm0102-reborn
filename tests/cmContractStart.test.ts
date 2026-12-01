@@ -23,4 +23,12 @@ describe('0x85e960 kontraktens startdato', () => {
     expect(initialStart_85e960(T, '2025-05-05', null, 27)).toBe('2025-05-05');
     expect(initialStart_85e960(T, undefined, null, 27)).toBeNull();
   });
+  it('dagens dato er 1/1 (0x4c7560 før forkørslen): år regnes fra 1/1; uden databaseløn og ankomst i startåret → 10/7-2000 (oraklet 14/7-01)', () => {
+    const T1 = '2001-07-14';
+    expect(initialStart_85e960(T1, '2001-06-09', null, 18)).toBe('2000-07-10'); // Gareth Evans, Huddersfield
+    expect(initialStart_85e960(T1, '1998-06-01', null, 19)).toBe('1998-06-01'); // Elliott Morris: 2 hele år til 1/1 → uændret
+    expect(initialStart_85e960(T1, '1996-01-02', null, 17)).toBe('2000-01-02'); // Daniel Edwards: 4 år → 2000
+    expect(initialStart_85e960(T1, '1997-07-01', { wage: 5000, defender: 1 }, 29)).toBe('1997-07-01'); // Ceri Hughes (29 på 1/1)
+    expect(initialStart_85e960(T, '2026-03-01', null, 20)).toBe('2025-07-10'); // 2026/27: 10/7-2000 med det forskudte ur
+  });
 });

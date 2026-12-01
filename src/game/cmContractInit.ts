@@ -156,8 +156,10 @@ export function initContractInput(g: GameState, p: Player, dbWageGbp: number): I
   const club = p.loan?.from ?? p.club;
   if (!club || !g.clubs[club] || !p.contract) return null;
   const repMem = (p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2])[1] * 50;
+  // staff +0x18 (alderen) som ved 0x4c7560: dagens dato [0xae2c90] er indlæsningsdagen 1/1 – forkørslens 0x53ab90 tæller den først op bagefter
+  // (oraklet 14/7-01: Ceri Hughes f. 26/2-71 er 29 → start 1997 uændret; A. Rogers f. 3/1-77 er 23 → 1999)
   return {
-    id: p.id, age: ageOn(p.dob, g.date), rep: repMem, value: ftol((p.value ?? 0) * cmGbp(g, club)), dbWage: dbWageGbp,
+    id: p.id, age: ageOn(p.dob, `${g.date.slice(0, 4)}-01-01`), rep: repMem, value: ftol((p.value ?? 0) * cmGbp(g, club)), dbWage: dbWageGbp,
     fallbackWage: (p.contract.wage ?? 0) * cmGbp(g, club), caps: p.caps ?? 0,
     nation85: p.nation !== undefined && p.nation >= 0 && g.nations[p.nation] ? g.cmNation85?.[p.nation] ?? 0 : null,
     amb: attr(p, 'ambition'), loy: attr(p, 'loyalty'), det: attr(p, 'determination'), prof: attr(p, 'professionalism'),
@@ -193,25 +195,29 @@ const leapY = (y: number) => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
 const doyOf = (iso: string): [number, number] => { const y = +iso.slice(0, 4); return [Math.round((Date.UTC(y, +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(y, 0, 1)) / 864e5), y]; };
 const isoOfDoy = (d: number, y: number) => new Date(Date.UTC(y, 0, 1) + Math.min(d, leapY(y) ? 365 : 364) * 864e5).toISOString().slice(0, 10);
 
-/** 0x85e960's startdato +0x25/+0x27 ved spilstarten (i dag = spillets start [0xdd6ec8]): +0x25 = ankomsten staff +0x3e (dagen i året bliver),
- *  år = hele år siden (0x54cc30: i dag − ankomsten, et år lånt, når dagen i året er mindre). Databasens løn (grenen 0x85eba8, f = staff +0x4e):
- *  f > 32.500 og år > 1 → spillets startår; ellers f > 21.250 og spillerpostens +0x11 (forsvar) = 20 → startåret; ellers (alder < 24 eller > 29)
- *  og år > 2 → i år − 2; ellers år > 3 → i år − 3. Uden databasens løn (0x85ecf8, standardlønnen 0x864550): ankomsten før i dag og år > 2 →
- *  i år − 1. Ingen ankomstdato eller ankomsten ikke før i dag uden databasens løn → null (spillets ankomst gælder som før). */
+/** 0x85e960's startdato +0x25/+0x27 ved spilstarten. To datoer: spilstarten [0xdd6ec8] (`today`, 14/7) og dagens dato [0xae2c90], som ved
+ *  0x4c7560 er databasens indlæsningsdag 1/1 i startåret (forkørslen 0x5cc850 kører først bagefter – oraklet 14/7-01: alle 815 uden databaseløn
+ *  med ankomst 1/1–9/6-2001 har start 10/7-2000, ingen med ankomst i 2000). +0x25 = ankomsten staff +0x3e (dagen i året bliver), år = hele år
+ *  siden 1/1 (0x54cc30: [0xae2c90] − ankomsten, et år lånt, når dagen i året er mindre). Databasens løn (grenen 0x85eba8, f = staff +0x4e):
+ *  f > 32.500 og år > 1 → spilstartens år [0xdd6eca]; ellers f > 21.250 og spillerpostens +0x11 (forsvar) = 20 → spilstartens år; ellers (alder
+ *  < 24 eller > 29) og år > 2 → [0xae2c92] − 2; ellers år > 3 → [0xae2c92] − 3. Uden databasens løn (0x85ec97, standardlønnen 0x864550): ankomsten
+ *  før 1/1 (0x85ecf8) → ankomsten, år > 2 → [0xae2c92] − 1; ellers (0x85ed6d) den faste Date(10, 6, 2000) fra 0x85e999 = 10/7-2000 (i 2026/27
+ *  med databasens forskudte ur: år + startår − 2001). Ingen ankomstdato → null (spillets ankomst gælder som før). */
 export function initialStart_85e960(today: string, joined: string | undefined, db: { wage: number; defender: number } | null, age: number): string | null {
   if (!joined) return null;
-  const [td, ty] = doyOf(today), [jd, jy] = doyOf(joined);
-  const before = jy < ty || (jy === ty && jd < td);
-  if (!before && !db) return null;
-  const years = before ? ty - jy - (td < jd ? 1 : 0) : 0;
+  const sy = +today.slice(0, 4), cy = sy; // [0xdd6eca] og [0xae2c92] (1/1 i startåret)
+  const [jd, jy] = doyOf(joined);
+  const before = jy < cy; // ankomsten før [0xae2c90] = 1/1 (dag 0)
+  if (!before && !db) return `${2000 + sy - 2001}-07-10`;
+  const years = before ? cy - jy - (jd > 0 ? 1 : 0) : 0;
   let y = jy;
   if (db) {
     const f = Math.fround(db.wage);
-    if (f > 32500 && years > 1) y = ty;
-    else if (f > 21250 && db.defender === 20) y = ty;
-    else if ((age < 24 || age > 29) && years > 2) y = ty - 2;
-    else if (years > 3) y = ty - 3;
-  } else if (years > 2) y = ty - 1;
+    if (f > 32500 && years > 1) y = sy;
+    else if (f > 21250 && db.defender === 20) y = sy;
+    else if ((age < 24 || age > 29) && years > 2) y = cy - 2;
+    else if (years > 3) y = cy - 3;
+  } else if (years > 2) y = cy - 1;
   return y === jy ? joined.slice(0, 10) : isoOfDoy(jd, y);
 }
 
