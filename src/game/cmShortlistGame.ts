@@ -36,7 +36,7 @@ import { playerValue_4d0c60, knowsNation_53d980, seenRep_5407e0, knowledge_5408c
 import { contractForClub_4cf5f0, expiryBand_867d30, setToDesiredContract_85fc50, hasActiveReleaseClause_867b50, constructContract_85e410, calcContractValue_866830 } from './cmContractWant';
 import { getMaxWage_5968d0 } from './cmMaxWage';
 import { addDays_54c5b0, subDays_54c8e0, listRemove_68d1f0, offerContract_4cda70, daysSince_54cdb0 } from './cmContract';
-import { entryOf, storeEntry, fromRow, staffTailed, afterBudgetHooks, staffBidHooks, clubDivRep, managerNp } from './cmSquadPlanGame';
+import { entryOf, storeEntry, fromRow, staffTailed, afterBudgetHooks, staffBidHooks, clubDivRep, managerNp, planManager } from './cmSquadPlanGame';
 import { newPlanEntry, type PlanEntry } from './cmSquadPlan';
 import { registerImpl, enter, QSORT_CMP, QSORT_CMP8, SHARED, PC_HOOK, FASTHOST, stackBelow, FAKE_RET, HEAP0, HEAP_PTR, type X86 } from './cmGen/x86';
 import { msvcQsort, naturalPositions, type PositionRecord } from './engine/grid/subs';
@@ -855,7 +855,7 @@ function planValue0(S: SlMem, st: number, mask: number, flags: number, clubAdr: 
   const cc = p.cmContract;
   const inj = fit.injury(p);
   let CL = C.cl.get(cid);
-  if (!CL) { CL = { lang: club ? nationLanguage(g, club.nation) : null, mg: club ? managerStaff(g, cid) : null, np: club ? managerNp(g, cid) : null }; C.cl.set(cid, CL); }
+  if (!CL) { CL = { lang: club ? nationLanguage(g, club.nation) : null, mg: club ? planManager(g, cid) : null, np: club ? managerNp(g, cid) : null }; C.cl.set(cid, CL); }
   const clubLang = CL.lang, pLang = P.pLang;
   const o = A6 ? A6.st : null;
   const np = JI.np;
@@ -2765,6 +2765,7 @@ export function cmShortlistStartPart(g: GameState, part: number, parts: number, 
   // den varige nulstilles bagefter (resetSlBase), så en senere hukommelse i samme arbejder bygges forfra
   const move = parts > 1 && ENV.CM_SL_MOVEBASE !== '0';
   const S = buildSlMem(g, { ...(resume ? { resume } : {}), moveBase: move });
+  SL_DIAG.start?.(S);
   // stabens mål (cmStaffMove.ts afterBudget → staffSearch) deler personlisten for hele løkken (cmBoardGame.ts withSharedPersons)
   const clubs = Object.values(g.clubs), prog = SL_START_PROGRESS.cb;
   let progT = 0;
@@ -2816,7 +2817,7 @@ export function slResumeTransfer(r: SlResume | null): ArrayBuffer[] {
 export function setSlApply(f: (ev: SlEvent[]) => void): void { (globalThis as { __cmSlApply?: (ev: SlEvent[]) => void }).__cmSlApply = f; }
 const applyHook = (ev: SlEvent[]) => (globalThis as { __cmSlApply?: (ev: SlEvent[]) => void }).__cmSlApply?.(ev);
 /** fejlsøgning: kaldes efter dagens buildSlMem og før finishSl */
-export const SL_DIAG: { after?: (S: SlMem) => void; end?: (S: SlMem) => void } = {};
+export const SL_DIAG: { after?: (S: SlMem) => void; end?: (S: SlMem) => void; start?: (S: SlMem) => void } = {};
 /** målinger: tid pr. del af buildSlMem (ms) */
 export const SL_T: Record<string, number> = {};
 const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);

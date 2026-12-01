@@ -12,7 +12,7 @@
 // (0x4cc0b0/0x4cc0f0), fritstilling (0x8c16b0) og transferlisten (0x842320) skrives kun i kontrakten (+0x4e) – de driver ikke vores
 // Player.reserves/listed (transfers.ts' egen AI-listning er uændret; næste skridt i docs/ENGINE_PORT_PLAN.md).
 
-import type { GameState, Player } from './types';
+import type { GameState, Player, Staff } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
 import { loanedOut, recordFreeTransfer, setClub, squad } from './state';
@@ -28,7 +28,7 @@ import { planScore, type ManagerBlockIn } from './engine/grid/planScore';
 import { assignSquad } from './engine/grid/pickTeam';
 import { nationLanguage, playerLanguages } from './languages';
 import { SQUAD_STATUSES } from './squadStatus';
-import { dislikesClub, dislikesPerson, favoursClub, favoursPerson, managerStaff } from './cmRelations';
+import { dislikesClub, dislikesPerson, favoursClub, favoursPerson } from './cmRelations';
 import { targetRep } from './cmBoardInterest';
 import { cmShortlistDaily, cmShortlistOn } from './cmShortlistGame';
 import { memKnown, nationLoaded } from './cmFinance';
@@ -92,8 +92,16 @@ function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, 
  *  hukommelse, cmSlMem.ts). Før stod de rå databaseværdier her, og +0x22 (Working With Youngsters) var altid 10: unge kandidater fik ingen
  *  ungdomsbonus/-straf ((+0x22 − 10)·2/3). Uden cmNp: tac [+0xe, +0x13, +0x15, +0x1a, +0x1c, +0x1f, +0x21, +0x43] og [Coaching +0x10, JPA +0x17,
  *  JPP +0x18, Physio +0x1e, Motivating +0x1b, Discipline +0x14, Tactics +0x21]; resten 10 (*estimeret*) */
-export function managerNp(g: GameState, cid: number): number[] | null {
+/** klubpostens manager +0xcf, som trupplanen/ønskelisterne ser den: en manager, databasens trim 0x524d70 ikke har lagt i hukommelsen (Staff.cmMem
+ *  med g.cmStaffMem – ønskelisternes hukommelse cmSlMem.ts skriver ham heller ikke), findes ikke i originalen – klubben har ingen manager (+0xcf = 0).
+ *  Oraklet 14/7-01 (størrelse 2): F.C. Barcelonas +0xcf = 0, så 0x83c090 tager standardformationen (+7 = 0); før brugte planen Charly Rexach
+ *  (formation 6) og fik andre pladsmasker og -grupper – Barcelona/Juventus satte Vieira (£16,7M) som mål ved spilstarten */
+export function planManager(g: GameState, cid: number): Staff | null {
   const st = g.staff[g.clubs[cid]?.manager ?? -1];
+  return st && (!g.cmStaffMem || st.cmMem) ? st : null;
+}
+export function managerNp(g: GameState, cid: number): number[] | null {
+  const st = planManager(g, cid);
   if (!st) return null;
   const np = new Array(0x48).fill(10);
   if (st.cmNp && st.cmNp.length >= 21) {
@@ -148,7 +156,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   const count = all.filter((p) => !cmGenerated(g, p)).length;
   const { T, R } = clubStrength({ rep, minAtt, status, leagueRep, leagueActive: !!lg && !lg.hidden && !!g.comps[club.league], euroRep, squadCount: count,
     finance: financeStatus(Math.round(club.balance * cmGbp(g, cid)), rep) });
-  const st = g.staff[club.manager ?? -1];
+  const st = planManager(g, cid);
   // managerens staff +0x3e (0x6e2f20/0x6e6340 med arg6 = klub +0xcf: snittet ×(1,375 − 0,001·dage) for spillere, der kom efter ham og inden for et
   // år). Før karrierens seneste 'from' – databasens managere har ingen, så alle nyankomne fik tillægget (Inter 14/7-01: Ventola foran Vieri)
   const mjIso = st?.cmJoined || st?.career?.[st.career.length - 1]?.from;
@@ -166,7 +174,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   const np = managerNp(g, cid);
   // managerblokkens forhold pr. spiller (0x6e79da/0x6e7a14: spilleren og klubben, 0x6e7a5b/0x6e7a72: manageren og spilleren – cmRelations.ts)
   // og personbytes (spillerens +0x59/+0x5b, managerens +0x59)
-  const mgrPerson = managerStaff(g, cid);
+  const mgrPerson = planManager(g, cid);
   const j59 = mgrLoyalty(st);
   const NOREL = { d30: false, d60: false, m840: false, m810: false };
   const mgrOf = (p: Player): ManagerBlockIn | undefined => (!np ? undefined : { np, j59, b59: plLoyalty(p), b5b: plProf(p),
@@ -221,7 +229,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   });
   // 0x83bf40 (0x83cda7, når planen kører forbi indgangen): klubbens mål-omdømme til viljen 0x844780 (cmBoardInterest.ts)
   if (planRes.ran) {
-    const mg = g.staff[club.manager ?? -1];
+    const mg = planManager(g, cid);
     const ch = g.cmChair?.[cid], fch = g.cmFin?.[cid]?.chair;
     (g.cmTargetRep ??= {})[cid] = targetRep(g.cmCrowd?.[cid]?.[0] ?? 0, rep, hum,
       mg?.cmNp ? [mg.cmHid?.[1] ?? 10, mg.cmNp[0x1d - 0x0e] ?? 0] : null, ch && fch ? [ch[2], ch[1], fch[1]] : null);
