@@ -132,13 +132,17 @@ export class MediaStop extends Error {
 const NOP = new Set([0x944cff, 0x90d130, 0x944c9f, 0x5e8290]);
 
 /** kører f med mediekædens oversættelser registreret (de fjernes bagefter – ingen virkning på resten af motoren) */
-export function withMediaImpls<T>(f: () => T, skip?: ReadonlySet<number>): T {
+let MEDIA_ADRS: number[] | null = null;
+const MINE: number[] = [];
+export function withMediaImpls<T>(f: () => T, skip?: ReadonlySet<number>, only?: readonly number[]): T {
   ensureImpls();
-  const mine = Object.keys(MEDIA_GEN).map(Number).filter((a) => !implGet(a) && !skip?.has(a));
-  for (const a of mine) registerImpl(a, MEDIA_GEN[a]);
+  // (hastighed, trin 5k: ≈13.500 kald pr. dag fra 0x5ce2d0's historiegrene) adresselisten én gang; ingen nye lister pr. kald (ikke genindtrædende)
+  const adrs = only ?? (MEDIA_ADRS ??= Object.keys(MEDIA_GEN).map(Number));
+  const mine = MINE.length ? [] : MINE;
+  for (const a of adrs) if (!implGet(a) && !skip?.has(a)) { mine.push(a); registerImpl(a, MEDIA_GEN[a]); }
   const cmp = !QSORT_CMP[0x757ee0];
   if (cmp) QSORT_CMP[0x757ee0] = logCmp_757ee0;
-  try { return f(); } finally { for (const a of mine) unregisterImpl(a); if (cmp) delete QSORT_CMP[0x757ee0]; }
+  try { return f(); } finally { for (const a of mine) unregisterImpl(a); mine.length = 0; if (cmp) delete QSORT_CMP[0x757ee0]; }
 }
 
 /** 0x757ee0 – loggens sammenligning (qsort i 0x757a50, bsearch i 0x757da0): +8 staff, +0xc klub, +0x13 nyhedstype (32-bit forskel), så
@@ -200,6 +204,10 @@ export function storyCall_744240(c: CmCtx, media: number, staff: number, club: n
  *  frame = rammens ord fra esp+4 (args[0..2] = esi kontrakt, ebp staff, edi; [esp+0x1c] klubben, [esp+0x27] lejet, [esp+0x40] spillerposten).
  *  Svar: stopadressen (0x5cff43 → 0x72c1f0(staff, klub, 0x23, 0, 0); 0x5d029b → 0x744240(staff, klub, 0x2b, 0); 0x5d05e8 → 0x744240(staff,
  *  [staff+0x24], 0x33, 0); 0x5d0601 → udløseren; 0x5d0e23/0x5d0e21 → videre uden historie) eller stop (MediaStop). */
+/** MEDIA_GEN-funktionerne, stykkerne 0x5cfa8b/0x5cff5e når (lukningen af deres kald – ≈24 af ≈100 registreringer pr. kald; en manglende
+ *  ville stoppe kæden med MediaStop og ses i storyStats.pre) */
+const PRE_IMPLS = [0x4a4850, 0x4b02e0, 0x547af0, 0x549cf0, 0x5fea50, 0x62c3d0, 0x62c400, 0x62c590, 0x62c680, 0x62e700, 0x62ed70, 0x6e6340, 0x76d780,
+  0x76d940, 0x76e040, 0x7751e0, 0x7c1950, 0x7c1a60, 0x7c1e30, 0x7c2150, 0x7c3920, 0x8674e0, 0x867700, 0x8c7260];
 export function storyCall_pre(c: CmCtx, frame: number[], resume: boolean, sl842c00: (staff: number, flag: number) => void,
   apps7c3a40: (staff: number, club: number) => number): { ret?: number; stop?: number } {
   return withMediaImpls(() => {
@@ -212,7 +220,7 @@ export function storyCall_pre(c: CmCtx, frame: number[], resume: boolean, sl842c
       if (e instanceof MediaStop) return { stop: e.adr };
       throw e;
     } finally { if (prev) registerImpl(0x842c00, prev, gen); else unregisterImpl(0x842c00); unregisterImpl(0x7c3a40); }
-  });
+  }, undefined, PRE_IMPLS);
 }
 
 /** originalens klubtabel [0xae23b4] på spillets data: indlæsningen (0x5267c0 database_trim_club_table) beholder klubberne og nummererer

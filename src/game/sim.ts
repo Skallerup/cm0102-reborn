@@ -75,7 +75,7 @@ import { cmContractsDaily, cmExpireOutsideDaily, cmSeasonDaily, endDueLoansDaily
 import { cmMainNation, cmSeasonForNewNation, cmSeasonOn } from './cmSeason';
 import { cmRefreshTransferBudgets, cmTransferBudgetRaw, humanClubIds as cmHumanClubIds } from './cmBudget';
 import { cmInMemory, cmRetireDaily } from './cmRetire';
-import { cmShortlistOn } from './cmShortlistGame';
+import { cmShortlistOn, cmSlOfferFlush } from './cmShortlistGame';
 import { squadStrength } from './board';
 import { chemistryMorale, monthlyPersonality } from './personality';
 import { monthlyWill, weeklyPlayerContact } from './will';
@@ -821,6 +821,8 @@ function newDay() {
   cmStaffNpDaily(g);
   // CONTRACT_MANAGER::daily_update 0x4c7ac0: computerklubbernes forlængelser, udløb og frigivelser (cmContractManager.ts)
   cmContractManagerDay(g);
+  // mediets 0x842c00-tilbud fra 0x5ce2d0-løkken, hvis kontraktmanageren ikke kørte dem (cmShortlistGame.ts cmSlOfferQueue)
+  cmSlOfferFlush(g);
   // 0x5cdb2c (efter 0x4c7ac0): FIFA's nye transfersystem – nyhederne 6/8 og 1/9-2001, [0xa83608] = 5 (cmTransferRules.ts)
   cmTransferRulesDay(g);
   // menneskets prøvetid (Offer Trial – 0x4ce4e0-svarene og prøvekontrakternes udløb 0x4c9b76, cmTrial.ts)

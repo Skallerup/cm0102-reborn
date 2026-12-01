@@ -2337,7 +2337,21 @@ export const SL_OFFERED = { calls: 0, days: 0, ms: 0, changed: 0 };
  *  hver computerklub (ikke landshold, ikke hans egen), til fem har taget ham på ønskelisten (rækkens +0xb & 0xf tæller med). I dagens hukommelse
  *  efter kontraktmanagerens dag, i den rækkefølge kaldene kom (personløkkens id-rækkefølge). Før gjorde kaldet intet: K7 – spillere med
  *  udløbende kontrakt som mål hos andre klubber 7/2001–1/2002 273 mod oraklets 765 (december 22 mod 372; oraklet topper præcis på båndenes dage). */
-export function cmSlOffer842c00(g: GameState, reqs: [number, number][]): void {
+/** 0x842c00-tilbud fra dagens 0x5ce2d0-løkke (mediets historier 0x5cfaf6/0x744eee, cmStoriesGame.ts), der venter på dagens næste
+ *  cmSlOffer842c00 – kontraktmanagerens (0x4c7ac0 kommer lige efter 0x5ce2d0; sim.ts cmSlOfferFlush bagefter, hvis den ikke kørte). Ét
+ *  buildSlMem pr. dag i stedet for ét pr. tilbud (hastighed, trin 5k); de ventende køres først (originalens rækkefølge: 0x5ce2d0 før 0x4c7ac0) */
+const SL_PENDING = new WeakMap<GameState, [number, number][]>();
+export function cmSlOfferQueue(g: GameState, reqs: [number, number][]): void {
+  const q = SL_PENDING.get(g) ?? [];
+  q.push(...reqs);
+  SL_PENDING.set(g, q);
+}
+export function cmSlOfferFlush(g: GameState): void { if (SL_PENDING.get(g)?.length) cmSlOffer842c00(g, []); }
+
+export function cmSlOffer842c00(g: GameState, reqs0: [number, number][]): void {
+  const pend = SL_PENDING.get(g);
+  if (pend) SL_PENDING.delete(g);
+  const reqs = pend?.length ? [...pend, ...reqs0].filter(([pid]) => g.players[pid]?.club) : reqs0;
   if (!cmShortlistOn(g) || !g.cmPlan || !reqs.length || ENV.CM_SL_842C00 === '0') return;
   const t0 = now();
   const S = buildSlMem(g);

@@ -13,7 +13,7 @@ import { buildMediaMem, clubTable, storyCall_72c1f0, storyCall_744240, storyCall
 import { cmGeneratedNow, cmHid, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, type CmContract } from './cmPlayerData';
 import { punditList, type PunditRec } from './cmPundits';
 import { addNews } from './state';
-import { cmSlOffer842c00 } from './cmShortlistGame';
+import { cmSlOfferQueue } from './cmShortlistGame';
 import { asOwner, isHumanClub } from './humans';
 
 const s8 = (v: number) => (v << 24) >> 24;
@@ -137,13 +137,14 @@ export function cmStoryDay(g: GameState, p: Player, c: CmContract, rand: (n: num
 /** 0x5cfa8b–0x5d0601 i 0x5ce2d0 (oversat stykke, cmMediaGame.ts storyCall_pre) på dagens mediehukommelse med spillerens kontrakt skrevet ind;
  *  svar = stopadressen (0x5d0601 → udløseren 0x5d0601–0x5d0b3d; 0x5d0e23/0x5d0e21 → ingen historie i dag). Kontrakten +0x44/+0x45 skrives
  *  tilbage; 0x842c00 (spilleren tilbydes klubberne, 0x5cfaf6) køres i ønskelisternes hukommelse efter stykket (som trin 5h). */
+const FRAME = new Array<number>(0x8b0 / 4).fill(0);
 function storyPre(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): number {
   const x = dayMem(g), M = x.M, m = M.c.m, W = M.W.W;
   const st = W.staffOf(p), k = W.contractOf(p), owner = p.loan?.from ?? p.club;
   const cnt = (key: string) => { storyStats.pre[key] = (storyStats.pre[key] ?? 0) + 1; };
   if (!st || !k) { cnt('nomem'); return 0x5d0601; }
   const ca = owner ? W.clubOf(owner) ?? 0 : 0;
-  const frame = new Array<number>(0x8b0 / 4).fill(0);
+  const frame = FRAME.fill(0);
   frame[0] = k; frame[1] = st; frame[6] = ca; frame[8] = p.loan ? 1 << 24 : 0; frame[15] = m.u32(st + 0x61);
   const offered: [number, number][] = [];
   const sl = (s: number, flag: number) => { const q = x.idOf.get(m.s32(s)); if (q) offered.push([q.id, flag]); };
@@ -162,7 +163,7 @@ function storyPre(g: GameState, p: Player, c: CmContract, rand: (n: number) => n
     try { r = storyCall_pre(M.c, frame, resume, sl, apps); } catch { r = { stop: -1 }; } finally { x.rand = () => 0; }
     if (m.u8(k + 0x44) !== b44) c.b44 = m.u8(k + 0x44);
     if (m.u32(k + 0x45) !== b45) c.b45 = m.u32(k + 0x45);
-    if (offered.length) { storyStats.sl842 = (storyStats.sl842 ?? 0) + offered.length; cmSlOffer842c00(g, offered.splice(0).filter(([pid]) => g.players[pid]?.club)); }
+    if (offered.length) queueOffers(g, offered.splice(0));
     if (r.stop !== undefined) { cnt(`stop${r.stop.toString(16)}`); return 0; }
     const at = r.ret!;
     cnt(at.toString(16));
@@ -176,6 +177,15 @@ function storyPre(g: GameState, p: Player, c: CmContract, rand: (n: number) => n
     if (at === 0x5d05e8) { try { storyChain(g, p, 0x33, rand, 0x744240, m.u32(st + 0x24)); } catch { storyStats.errs++; } return 0; }
     return at;
   }
+}
+
+/** 0x842c00-tilbuddene fra dagens historier (0x5cfaf6, 0x744eee) venter på dagens næste kørsel i ønskelisternes hukommelse (cmShortlistGame.ts
+ *  cmSlOfferQueue – kontraktmanagerens kald lige efter 0x5ce2d0-løkken, én talrække). Ønskelisternes hukommelse er adskilt fra mediets (bygget
+ *  én gang pr. dag), så historierne ser det samme. (hastighed, trin 5k: før ét cmSlOffer842c00 – en hel buildSlMem, ≈0,4 s – pr. tilbud,
+ *  ≈27 pr. dag = 2/3 af dagens tid; og talrækken startede forfra pr. tilbud) */
+function queueOffers(g: GameState, offered: [number, number][]): void {
+  storyStats.sl842 = (storyStats.sl842 ?? 0) + offered.length;
+  cmSlOfferQueue(g, offered);
 }
 
 function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0, caMem?: number): void {
@@ -232,7 +242,7 @@ function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => n
   }
   readLog(g, x);
   // 0x744eee: Shortlist_Manager 0x842c00(staff, 1) – i ønskelisternes hukommelse (som kontraktmanagerens kald, cmContractManager.ts)
-  if (offered.length) { storyStats.sl842 = (storyStats.sl842 ?? 0) + offered.length; cmSlOffer842c00(g, offered.filter(([pid]) => g.players[pid]?.club)); }
+  if (offered.length) queueOffers(g, offered);
   // 0x744240's NewsItem 0xbdd: teksten 0x744f80 er porteret for type 0x2b (src/ui/cmMediaNews.ts cmBddBody) – andre typer talt, ingen nyhed
   if (fn === 0x744240) for (const [item, to] of delivered) deliverBdd(g, x, p, item, to);
   else for (const [item, to] of delivered) deliver(g, x, p, item, to);
