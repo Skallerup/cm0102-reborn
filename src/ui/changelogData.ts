@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Admin: 1:1-paritetsfanen opdateret til 91,1 %.", en: "Admin: 1:1 parity tab updated to 91.1%." },
       { da: "Computerklubberne ansætter nu også ledige trænere og spejdere, som i originalen.", en: "AI clubs now also hire unemployed coaches and scouts, as in the original." },
       { da: "Nyheder om afgjorte pokalopgør bruger nu originalens tekster – videre/ude efter forlænget spilletid, straffe, udebanemål, overraskende sejre og skuffende nederlag, med resultat, stadion og næste runde.", en: "Cup tie news now uses the original texts – through/out after extra time, penalties, away goals, shock wins and disappointing defeats, with the score, stadium and next round." },
       { da: "Next Match viser nu turneringens afgørelsesregler under Match Rules som i originalen: forlænget spilletid (med golden goal i de turneringer, der har den), straffesparkskonkurrence, udebanemål og højere seedning.", en: "Next Match now shows the competition's tie-break rules under Match Rules as in the original: extra time (golden goal in the competitions that use it), penalty shoot-out, away goals and higher seeding." },
