@@ -2457,8 +2457,11 @@ async function run(look) {
     const d0 = await gs(() => window.__cm.gs().date);
     await go({ name: 'competitions' });
     await page.waitForSelector('.cx-running', { state: 'detached', timeout: T(300000) }).catch(() => {});
+    // (1/12) Shell.onContinue læser den sidst tegnede tilstand: under belastning (tests samtidig, som i udgivelseskøen) kan klikket komme før
+    // React har tegnet den indsatte nyhed – så kørte Continue dage frem i stedet for at åbne buddet. Vent på tegningen, og vis loggen ved fejl.
+    await page.waitForTimeout(1500);
     await page.locator('.cx-side .cx-continue').first().click({ timeout: 10000 });
-    await page.waitForSelector(`.cx-nrow.on[data-id="${id.nid}"]`, { timeout: 5000 });
+    await page.waitForSelector(`.cx-nrow.on[data-id="${id.nid}"]`, { timeout: T(20000) }).catch(async (e) => { throw new Error(e.message.split('\n')[0] + ' log=[' + (await page.evaluate(() => (window.__cmContinueLog ?? []).join(' ; ')).catch(() => '?')) + ']'); });
     if (!(await page.locator('.cx-side .cx-continue').isDisabled())) throw new Error('Continue Game er ikke grå på et ubesvaret bud');
     if (!(await page.locator('.cx-nbar .cx-respond').isVisible())) throw new Error('Respond mangler på buddet');
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-bud-respond.png` });
