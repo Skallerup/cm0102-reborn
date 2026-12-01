@@ -3,7 +3,7 @@
 import { t } from '../i18n';
 import { askNotice } from './confirm';
 import { inAppBrowser, showInAppHelp } from './InAppBanner';
-import { canInstall, installApp } from './notify';
+import { canInstall, installApp, markInstalled, wasInstalled } from './notify';
 
 const KEY = 'cm0102.installtip';
 export const INSTALL_TIP_DAYS = 30;
@@ -29,4 +29,29 @@ export function runInstall(): void {
   if (inAppBrowser()) showInAppHelp();
   else if (canInstall()) void installApp();
   else void askNotice(t('cl.go.installIos'), { head: t('cl.go.install') });
+}
+
+// ---------- installeret? Også set fra browseren ----------
+let relatedInstalled = false;
+/** Spørger browseren (Chrome/Edge: getInstalledRelatedApps + related_applications i manifestet). Safari/Firefox kan ikke – dér bruges kun mærket. */
+export function probeInstalled(onChange?: () => void): void {
+  try {
+    const nav = navigator as { getInstalledRelatedApps?: () => Promise<unknown[]> };
+    void nav.getInstalledRelatedApps?.().then((a) => { if (a.length && !relatedInstalled) { relatedInstalled = true; markInstalled(); onChange?.(); } }).catch(() => {});
+  } catch { /* ikke understøttet */ }
+}
+/** Installeret, men vi står i browseren (ikke i selve appen)? Så skal knappen åbne appen. */
+export const installedInBrowser = (): boolean => !isStandalone() && !isIos() && (relatedInstalled || wasInstalled());
+
+/** Åbn den installerede app fra browseren via web+cmreborn://play; virker det ikke, vises en kort vejledning. */
+export function openInstalledApp(): void {
+  let left = false;
+  const gone = () => { left = true; };
+  window.addEventListener('blur', gone, { once: true });
+  document.addEventListener('visibilitychange', gone, { once: true });
+  try { location.href = 'web+cmreborn://play'; } catch { /* ikke understøttet */ }
+  setTimeout(() => {
+    window.removeEventListener('blur', gone); document.removeEventListener('visibilitychange', gone);
+    if (!left && document.visibilityState === 'visible') void askNotice(t('rs.install.openHelp'), { head: t('rs.install.open') });
+  }, 1500);
 }

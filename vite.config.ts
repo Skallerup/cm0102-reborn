@@ -59,6 +59,10 @@ export default defineConfig({
         background_color: '#070b16',
         display: 'standalone',
         orientation: 'any',
+        // "Åbn app" fra browseren (ui/installTip.ts): getInstalledRelatedApps + web+cmreborn://play
+        related_applications: [{ platform: 'webapp', url: 'https://cm0102reborn.com/manifest.webmanifest' }],
+        protocol_handlers: [{ protocol: 'web+cmreborn', url: '/?open=%s' }],
+        launch_handler: { client_mode: ['focus-existing', 'auto'] },
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

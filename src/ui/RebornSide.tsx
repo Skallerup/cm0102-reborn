@@ -15,7 +15,7 @@ import { getProfile } from '../online/rank';
 import { Modal } from './components';
 import { CommunityHub } from './CommunityHub';
 import { useNav } from './core';
-import { isStandalone, installPossible, runInstall } from './installTip';
+import { isStandalone, installPossible, runInstall, probeInstalled, installedInBrowser, openInstalledApp } from './installTip';
 import { ProfileModal } from './ProfileModal';
 import { NOTIFY_TYPES, notifyStatus, notifyTypeOn, notifyUser, onInstallChange, setNotify, setNotifyType, type NotifyType } from './notify';
 import { SupportBox } from './SupportBox';
@@ -23,6 +23,7 @@ import { SupportBox } from './SupportBox';
 const P: Record<string, string> = {
   pop: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
   support: 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z',
+  open: 'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5',
   install: 'M12 4v10m0 0l-4-4m4 4l4-4M5 19h14',
   bell: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20a2 2 0 004 0',
   bellOff: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20a2 2 0 004 0M4 4l16 16',
@@ -141,11 +142,13 @@ export function RebornSide() {
   const [login, setLogin] = useState(false);
   const [, setInst] = useState(0);
   useEffect(() => onInstallChange(() => setInst((x) => x + 1)), []);
+  useEffect(() => { probeInstalled(() => setInst((x) => x + 1)); }, []);
   useEffect(() => { checkReplies(); }, []);
   const g = gs();
   const orig = cmDatabase(g) === 'original';
   const close = () => setShow(null);
   const installed = isStandalone();
+  const openable = installedInBrowser();
   const st = notifyStatus();
   return (
     <section className="cx-reborn" data-testid="cx-reborn" aria-label="CM Reborn">
@@ -153,7 +156,7 @@ export function RebornSide() {
       <div className="cx-reborn-grid">
         <button data-testid="rs-btn-pop" onClick={() => setShow('pop')} title={t('rs.pop')}><Ico n="pop" />{t('rs.pop.short')}</button>
         <button data-testid="rs-btn-community" disabled={!communityAvailable()} onClick={() => setShow('community')} title={t('nav.community')}><Ico n="community" />{t('nav.community')}</button>
-        <button data-testid="rs-btn-install" disabled={installed} onClick={() => { if (installPossible()) runInstall(); else setShow('guide'); }} title={t('cl.go.installWhy')}><Ico n="install" />{installed ? t('rs.install.installed') : t('rs.install.short')}</button>
+        <button data-testid="rs-btn-install" disabled={installed} onClick={() => { if (openable) openInstalledApp(); else if (installPossible()) runInstall(); else setShow('guide'); }} title={t('cl.go.installWhy')}><Ico n={openable ? 'open' : 'install'} />{installed ? t('rs.install.installed') : openable ? t('rs.install.open') : t('rs.install.short')}</button>
         <button data-testid="rs-btn-profile" onClick={() => setLogin(true)} title={t('rs.profile')}><Ico n="profile" />{t('rs.profile')}</button>
         <button data-testid="rs-btn-notif" onClick={() => setShow('notif')} title={`${t('rs.notif')}: ${t(`rs.notif.st.${st}`)}`}><Ico n={st === 'on' ? 'bell' : 'bellOff'} />{t('rs.notif')}<i className={`rs-dot rs-${st}`} aria-label={t(`rs.notif.st.${st}`)} /></button>
         <button data-testid="rs-btn-support" onClick={() => setShow('support')} title={t('sb.menu')}><Ico n="support" />{t('rs.support')}</button>

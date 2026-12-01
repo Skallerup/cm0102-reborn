@@ -57,8 +57,17 @@ let installEvent: InstallEvent | null = null;
 const listeners = new Set<() => void>();
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e as InstallEvent; listeners.forEach((f) => f()); });
-  window.addEventListener('appinstalled', () => { installEvent = null; listeners.forEach((f) => f()); requestPersist(); });
+  window.addEventListener('appinstalled', () => { installEvent = null; markInstalled(); listeners.forEach((f) => f()); requestPersist(); });
+  // Åbnet som app: husk det, så knappen i browseren kan tilbyde "Åbn app"
+  try { if (window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true) markInstalled(); } catch { /* ignorer */ }
+  // web+cmreborn://play (protocol_handlers) lander på /?open=… – ikke en fejl, ryd det fra url'en
+  try { const u = new URL(location.href); if (u.searchParams.has('open')) { u.searchParams.delete('open'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } } catch { /* ignorer */ }
 }
+
+const INSTALLED_KEY = 'cm0102.installed';
+/** Appen er installeret på denne enhed (hændelsen appinstalled eller åbnet som app) – huskes i localStorage */
+export function markInstalled(): void { try { localStorage.setItem(INSTALLED_KEY, '1'); } catch { /* privat vindue */ } }
+export function wasInstalled(): boolean { try { return localStorage.getItem(INSTALLED_KEY) === '1'; } catch { return false; } }
 
 /** Varigt lager (browseren rydder ikke gemte spil) – efter installation; saveGame beder også ved første gem */
 export function requestPersist(): void {
