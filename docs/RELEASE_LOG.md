@@ -2,6 +2,14 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): cmOfferStart (kopi af kravet 0x85fc50 som 0x4e06e0), offerTerms med klausuler (0x85f7a0), renewContract uden ekstra afrunding; tests/cmRenewClause; 2001 FP uændret; ejerens billede 21
+- 2026-12-01 – Skudt live (v0.43.0): Medieport del B: cmStoryAnswer (0x742de0: medielog +0x10 via 0x757ee0-bsearch, 0x741020, plads 0xa/0xd), mediaResponse.ts fælles dialog (0x7423c0-switch, a36cf8–a3766c), newsRespond kræver svar (0x741f50); 2001 FP 288cfe362a5a658b uændret
+- 2026-12-01 – Skudt live (v0.43.0): PlayerClassic/StaffClassic ModeBtn (0x870650, 0x8751ca/0x875282; +0x61/+0x69), StaffProfileBody genbrugt; standardvisning pr. skærm estimeret; ejerens billede 26
+- 2026-12-01 – Skudt live (v0.43.0): TransfersClassic: side i route state (tpg/tpgk + tattr); Attributes-grupper fra Training-tabellerne 0xa8d08c…; ejerens billede 23
+- 2026-12-01 – Skudt live (v0.43.0): nation pcol = [+0x94 flade, +0x90 tekst] (målt: Slovakiet #001d74/#0d45c9, Sverige #fbce35/#002995); titleColors klubløse; cx-title-free uden grå kant; world-filer genbygget; ejerens billeder 24/25
+- 2026-12-01 – Skudt live (v0.43.0): classic.css: menutekst 700 sort 13 px, rækker 25 px (≈1,2× originalens 20,7), min. 176 px; ManagerMenu viser Holiday until next match; ejerens billeder 28/29
+- 2026-12-01 – Skudt live (v0.43.0): NegotiationClassic Row: tom options → cx-neg-static i stedet for CxDrop
+- 2026-12-01 – Skudt live (v0.43.0): Kampkondition 0x729ff0/0x72a934 → 0x62c080 → 0x62bd10 uden afrunding (cmc); 2001 FP ff34ce3d0e502e9b → c1fc86b9195c6147
 - 2026-12-01 – Skudt live (v0.43.0): installTip/notify: installeret-mærke + getInstalledRelatedApps; manifest related_applications, protocol_handlers web+cmreborn, launch_handler; ejeren 1/12
 - 2026-12-01 – Skudt live (v0.43.0): PlayerClassic lejet-ind-menu + grønne striber (#28741a/#2c801c); offerLive: sælger = kontraktklub (0x4cf5a0) i 12 tjek (cmTransferTalks/transfers), makeBid p.loan.from, lejeklub-gren 0x8c9d30; tests/cmBuyLoanedIn; 2001 FP uændret
 - 2026-12-01 – Skudt live (v0.43.0): NegotiationClassic: roleOffer (status+dato) låser trupstatus (0x4dda2b), fodnoter 0x4ddcb4/0x4ddd90; jobrækkernes skjul (0x4cb990) estimeret; ejerens billede 22
