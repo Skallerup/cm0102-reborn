@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): RebornSide.tsx: support ↔ community i gitteret (ejeren 1/12)
 - 2026-12-01 – Skudt live (v0.43.0): Medieport 5n: fast_842e10 indgangs-hurtigvej (86 % af kaldene), 0x84b6f0 uden lukning; FP uændret, 2001 288cfe362a5a658b; fart inden for støj (1,17–1,55×)
 - 2026-12-01 – Skudt live (v0.43.0): Medieport 5m: refreshClub ét opslag pr. klub, trupplan-ændringstjek uden objekter, 0x842c00-pladssammenligning i 32-bit ord; FP=keys bit for bit, 2001 FP 288cfe362a5a658b uændret; ½ sæson 1,24–1,52× (før 1,9–2,0×)
 - 2026-12-01 – Skudt live (v0.43.0): classic.css: ▾-pilen hvid med skygge efter værdien; ejerens billede 5
