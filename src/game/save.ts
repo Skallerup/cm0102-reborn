@@ -329,6 +329,17 @@ export function repairFakePlayers(g: GameState = gs()): void {
   (g.fixes ??= []).push('fakePurge');
 }
 
+/** (#37, Staff Search "0 staff found") et spil med stabens hukommelse (g.cmStaffMem), hvor ingen person er i den (Staff.cmMem): søgningen 0x7afa70
+ *  og de øvrige systemer, der kun ser hukommelsen, havde ingen. Hukommelsen kan ikke bygges 1:1 uden databasen (0x524d70 ved spilstarten) –
+ *  spillet bruger da reglerne for spil uden hukommelsen (cmStaffInSearch: regionsreglen). Normale spil røres ikke. */
+export function repairStaffMem(g: GameState = gs()): boolean {
+  if (!g.cmStaffMem || g.draft) return false;
+  for (const s of Object.values(g.staff)) if (s.cmMem) return false;
+  delete g.cmStaffMem;
+  (g.fixes ??= []).push('staffMemEmpty');
+  return true;
+}
+
 export function ensureAllNumbers() {
   const g = gs();
   // et spil fra den nuværende kode har sine numre (dubletter, fx fyldspillerne og lejespillere, er spillets egne – en omnummerering ved
@@ -530,6 +541,7 @@ export async function loadGame(id: string): Promise<boolean> {
   repairStaleOffers();
   repairFakePlayers();
   repairRetiredIntl();
+  repairStaffMem();
   rememberLast({ kind: 'local', id });
   return true;
 }
@@ -547,6 +559,7 @@ export async function openPreview(blob: Blob, label: string, theme?: string): Pr
   repairStaleOffers();
   repairFakePlayers();
   repairRetiredIntl();
+  repairStaffMem();
   notify();
 }
 
@@ -573,7 +586,8 @@ export async function importSave(file: File): Promise<boolean> {
     repairOldMarket();
     repairStaleOffers();
     repairFakePlayers();
-  repairRetiredIntl();
+    repairRetiredIntl();
+    repairStaffMem();
     await saveGame();
     return true;
   } catch {

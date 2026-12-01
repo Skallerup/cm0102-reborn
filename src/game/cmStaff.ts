@@ -215,10 +215,18 @@ export function cmExpectedRole(s: Staff, date: string): StaffRole | null {
  *  Hukommelsen = databasens personer, som 0x524d70 beholder med de valgte lande (database_trim_staff_tables, databasestørrelse Maximum),
  *  plus 0x527240's genererede stab i de valgte landes klubber (Staff.cmMem, sat i newgame.ts). Ældre spil uden den oplysning: *estimeret* =
  *  databasens stab med omdømmet Good eller bedre eller i samme verdensdel. */
+const ID_KNOWN = new WeakMap<GameState, boolean>();
+/** kender spillet databasens person-id'er (Staff.cmId)? */
+function staffIdsKnown(g: GameState): boolean {
+  let v = ID_KNOWN.get(g);
+  if (v === undefined) { v = Object.values(g.staff).some((x) => x.cmId !== undefined); ID_KNOWN.set(g, v); }
+  return v;
+}
 export function cmStaffInSearch(g: GameState, s: Staff, myRegion: string): boolean {
   if (s.club && s.club === g.userClub) return false;
   if (g.cmStaffMem) return !!s.cmMem;
-  if (s.cmId === undefined) return false;
+  // (#37) spil fra før databasens person-id'er (13/11 – ingen Staff.cmId): regionsreglen for hele staben, ellers var listen tom ("0 staff found")
+  if (s.cmId === undefined && staffIdsKnown(g)) return false;
   if (cmStaffRep(s) >= 6000) return true;
   const nation = s.club ? g.clubs[s.club]?.nation ?? s.nation : s.nation;
   return regionOf(g.nations[nation]?.name) === myRegion;

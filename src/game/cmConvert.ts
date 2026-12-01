@@ -238,6 +238,12 @@ export function convertOriginal(old: GameState, fresh: GameState, world: CMWorld
       for (const k of ['cmId', 'cmNp', 'cmPa', 'cmRep', 'cmHid', 'cmNat', 'cmMem', 'cmDbJob', 'tac'] as const) if (f[k] !== undefined) (s as unknown as Record<string, unknown>)[k] = structuredClone(f[k]);
       if (f.ca !== undefined) s.ca = f.ca;
       s.cmJoined = s.club === f.club ? f.cmJoined : g.date;
+    } else if (f && !s.club) {
+      // (#37) Staff Search's person (cmExtra), som det gamle spil allerede har (spil fra 14/11 i udvidet tilstand): samme felter som den nye
+      // spilstarts – før fik han hverken cmExtra eller cmMem (og blev ikke tilføjet, fordi navnet fandtes), så 0x524d70's ~1.900 klubløse/udenlandske
+      // personer manglede i søgningen (FC Porto, kun Portugal: 3.756 mod et nyt spils 5.655 i hukommelsen)
+      for (const k of Object.keys(f) as (keyof Staff)[]) if (k.startsWith('cm')) (s as unknown as Record<string, unknown>)[k] = structuredClone(f[k]);
+      s.wage = 0;
     } else if (F.cmStaffMem && s.club && active.has(g.clubs[s.club]?.nation ?? -1)) s.cmMem = true;
     delete s.cmRel;
   }
