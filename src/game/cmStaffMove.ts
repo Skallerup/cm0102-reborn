@@ -88,7 +88,10 @@ export interface CmStaffMove { s: number; c: number; job: number; from: number; 
   h?: 1;
   id?: number;
   /** dagen, buddet blev afgivet (0x4cd230: en post fra i dag genbruges) */
-  at?: string }
+  at?: string;
+  /** kontrakttilbuddet 0x4cda70, lavet ved buddet (build_bid 0x8e63c4–0x8e6444, gemt på personens tilbudsliste via 0x4cc490 @0x84a75c) – svaret
+   *  0x4ce4e0 vurderer DETTE tilbud; ældre gemte spil uden feltet regner det på beslutningsdagen */
+  k?: { wage: number; signOn: number; expires: string } }
 
 /** 0x83f3a0's spejderviden [esp+0x28] (0x83f3f6–0x83f5d8): 100 (omdømme < 3500: 4·(6025 − omdømme); Belgien/Holland/Sverige/Danmark/Norge 50),
  *  pr. spejderplads (+0x1b3 ×7) med ikke-spillerpost 30 − 2·0x544410(np, 6) − 0x544410(np, 5) – sic: 6 og 5 er værdierne, ikke felterne, så kun
@@ -295,7 +298,7 @@ function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number
 }
 
 /** buddet 0x8e5d60 → kontrakttilbuddet 0x4cda70 (+0x2f = 1) og pladsens budmærke +0x17; nyheden til en menneskelig sælger; personens beslutningspost */
-function placeStaffBid(g: GameState, cid: number, club: Club, sl: { role: number; s17: number }, best: Staff): void {
+function placeStaffBid(g: GameState, cid: number, club: Club, sl: { role: number; s17: number }, best: Staff, k?: CmStaffMove['k']): void {
   sl.s17 = 0;                                                                      // (spillets) budmærke: buddet venter på svaret
   const fee = best.club ? cmStaffCompensation(g, best) : 0;
   // 0x8d3090: nyheden "{klub} transfer bid for {navn}" til den menneskelige sælger (flag 2) – kun en besked; personen svarer selv (punkt 5)
@@ -311,7 +314,7 @@ function placeStaffBid(g: GameState, cid: number, club: Club, sl: { role: number
   const today = mine.find((m) => m.at === g.date);
   const due = today ? today.due : decisionDay(g, best.id, cid);
   for (const m of mine) m.due = due;
-  g.cmStaffMoves.push({ s: best.id, c: cid, job: sl.role, from: best.club, fee, due, at: g.date });
+  g.cmStaffMoves.push({ s: best.id, c: cid, job: sl.role, from: best.club, fee, due, at: g.date, ...(k ? { k } : {}) });
 }
 
 /** 0x84a020 make_club_bids' gren for stabspladserne (0x84a155–0x84a2e8), på klubbens budtidspunkt (cmShortlistGame.ts makeBids: omdømme > 6250
@@ -329,7 +332,8 @@ function staffBids(g: GameState, cid: number, at: StaffBidCtx): void {
   const e = entryOf(g, cid);
   if (!club || e.state !== 1 || e.counter >= 100) return;
   let changed = false;
-  for (const sl of e.slots) {
+  const refill: number[] = [];
+  for (const [i, sl] of e.slots.entries()) {
     if (!isStaffSlot(sl.role) || sl.f < 0 || sl.f === sl.s13 || sl.s17 !== -1) continue;
     const s = g.staff[sl.f];
     if (!s || s.club === cid) continue;
@@ -346,10 +350,16 @@ function staffBids(g: GameState, cid: number, at: StaffBidCtx): void {
     const a = rand(2 * at.rep + 1000);
     if (rand(x) <= a) continue;
     sl.b24 &= ~0x20;                                                                // 0x84a6d8
-    placeStaffBid(g, cid, club, sl, s);
     changed = true;
+    // build_bid 0x8e5d60 for en ikke-spillerplads (0x8e63c4–0x8e6444): kontrakttilbuddet 0x4cda70(staff, køber, kontrakt, −1, 1,0, 2) laves NU;
+    // fejler det, frigives kontrakten og build_bid giver 0 (0x8e77bd) → intet bud, og 0x84a9d4 kalder 0x843e10(staff, klub, 1, 1) – pladsen
+    // genudfyldes (som ved et afslag, staffBidDone)
+    const terms = cmStaffTerms(g, s, cid, sl.role);
+    if (terms && !terms.offered) { sl.f = -1; refill.push(i); continue; }
+    placeStaffBid(g, cid, club, sl, s, terms ? { wage: terms.wage, signOn: terms.signOn, expires: terms.expires } : undefined);
   }
   if (changed) storeEntry(g, cid, e);
+  for (const i of refill) staffSearch(g, cid, { only: i });
 }
 /** klubbens stab med jobbet – kun personer i originalens hukommelse (g.cmStaffMem: de andre findes ikke i originalen, så pladsen var åben dér) */
 const staffCount = (g: GameState, cid: number, role: StaffRole) =>
@@ -445,6 +455,11 @@ function staffOfferScore(g: GameState, m: CmStaffMove): { t: number; terms: Retu
   // (spillets model) pladsen: før talte personer uden for hukommelsen med, og en klub med en assistent uden for hukommelsen bød på den samme igen og igen
   if (staffCount(g, m.c, ROLE_OF[m.job]) >= SLOTS[m.job]) return null;
   // kontrakten: originalens tilbud 0x4cda70 → 0x85fc50 (løn, signing-on og udløb) – før handlen (personens nuværende kontrakt indgår)
+  // buddets gemte tilbud (0x4cda70 ved buddet) – 0x4ce4e0 vurderer det; ældre bud uden tilbud: regnet nu
+  if (m.k) {
+    const ans = cmStaffContractAnswer(g, s, m.c, m.job, m.k);
+    return { t: ans?.accept ? ans.t : 0, terms: { ...m.k, offered: true, refuse: false } };
+  }
   const terms = cmStaffTerms(g, s, m.c, m.job);
   if (terms) {
     // intet tilbud (0x4cda70 = 0) → intet at sige ja til
