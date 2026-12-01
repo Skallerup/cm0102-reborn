@@ -5181,7 +5181,7 @@ Object.assign(tr, {
   "cmmn.a23c40": "{clubS} oyuncusu {player}, {nat} basınına yaptığı açıklamada kendisi gibi yetenekli ve tecrübeli bir oyuncunun menajeri tarafından bu kadar uzun süre unutulmuş görünmesine inanamadığını söyledi.",
   "cmmn.a23e0c": "{clubS} oyuncusu {player}, bir gazeteciye yedek takımda çürümeye terk edilmekten bıktığını söyledi. \n\nKariyerinin bu aşamasında kendisine daha fazla özen gösterilmesi gerektiğini belirtti.",
   "cmmn.a23efc": "{clubS} oyuncusu {player}, bir gazete röportajında hayal kırıklığını dile getirdi. \n\nTransfer edildiği işi yapma fırsatı verilmeden önce yedek takımda daha ne kadar bekleyeceğini merak ediyor.",
-  "cmmn.a23ffc": "{AnMedia}, {player} adlı oyuncunun A takımın dışında bırakılmaktan bıktığını söylediğini aktardı. \n\nOyuncu, {club} kulübüne değerini gösterme şansı verilmediğini düşünüyor.",
+  "cmmn.a23ffc": "{player}, {anMedia} tarafından A takımın dışında bırakılmaktan bıktığını söylerken aktarıldı. \n\nOyuncu, {club} kulübüne değerini gösterme şansı verilmediğini düşünüyor.",
   "cmmn.a237bc": "{AnNat} bir gazete haberi, {playerS} adlı oyuncunun istikrarsız formunun yakında {club} kulübünü yeni bir kaleci aramaya zorlayabileceğini yazdı.",
   "cmmn.a2389c": "Bir gazete haberi, {playerS} adlı oyuncunun istikrarsız formunun yakında {club} kulübünü yeni bir kaleci aramaya zorlayabileceğini yazdı.",
   "cmmn.a2395c": "Bir medya yorumcusu {anNat} bir gazetede, {playerS} adlı oyuncunun zayıf konsantrasyonunun {club} kulübüne değerli puanlar kaybettirdiğini öne sürdü.",

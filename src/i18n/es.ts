@@ -5181,7 +5181,7 @@ Object.assign(es, {
   "cmmn.a23c40": "{player}, del {clubS}, ha dicho a la prensa {nat} que no puede creer que un jugador de su calidad y experiencia pueda ser aparentemente olvidado durante tanto tiempo por su manager.",
   "cmmn.a23e0c": "{player}, del {clubS}, ha contado a un periodista que está harto de que lo dejen pudrirse en el filial. \n\nCree que merece más consideración en esta etapa de su carrera.",
   "cmmn.a23efc": "{player}, del {clubS}, ha expresado su frustración en una entrevista a un periódico. \n\nSe pregunta cuánto tiempo más tendrá que esperar en el filial antes de tener la oportunidad de hacer el trabajo para el que fue fichado.",
-  "cmmn.a23ffc": "{AnMedia} cita a {player} diciendo que está harto de quedarse fuera del primer equipo. \n\nAl parecer siente que no le han dado la oportunidad de demostrar su valía al {club}.",
+  "cmmn.a23ffc": "Según {anMedia}, {player} ha dicho que está harto de quedarse fuera del primer equipo. \n\nAl parecer siente que no le han dado la oportunidad de demostrar su valía al {club}.",
   "cmmn.a237bc": "Un artículo de prensa {AnNat} afirmó que la forma irregular de {playerS} podría obligar pronto al {club} a buscar un portero de reemplazo.",
   "cmmn.a2389c": "Un artículo de prensa afirmó que la forma irregular de {playerS} podría obligar pronto al {club} a buscar un portero de reemplazo.",
   "cmmn.a2395c": "Un comentarista afirmó en un periódico {anNat} que la falta de concentración de {playerS} está costando puntos valiosos al {club}.",
