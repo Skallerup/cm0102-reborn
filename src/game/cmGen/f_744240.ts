@@ -1,6 +1,6 @@
 // 0x744240 – mekanisk oversat instruktion for instruktion fra cm0102.exe 3.9.68 af ~/cm0102-engine/tools/x86ts.py
 // (transfer/kontrakt runde 2, 13/11-2026). Ret ikke i hånden – generér igen. Køretid: ./x86.ts.
-// Kaldte funktioner (n argumenter, this, kaldte rydder, float): 4cf5f0=2tc, 53b900=1, 546ab0=2, 547a10=3, 54a110=0t, 54c5b0=2tc, 54cdb0=2tc, 5b7d20=1, 5fa7d0=3tc, 600a50=5, 72b810=2tc, 735870=3tc, 741020=4tc, 757a50=5tc, 757da0=5tc, 757fa0=1, 76e070=1c, 7751e0=1tc, 77bbe0=2tc, 785790=2tc, 7861e0=2c, 786640=2tc, 786780=1tc, 7dab90=3c, 7e4750=0, 7e4de0=6, 842c00=2tc, 8c5cf0=3tc, 8c61e0=1tc, 8cca10=2tc, 8d1da0=4tc
+// Kaldte funktioner (n argumenter, this, kaldte rydder, float): 4cf5f0=2tc, 53b900=1, 546ab0=2, 547a10=3, 54a110=0t, 54c5b0=2tc, 54cdb0=2tc, 5b7d20=1, 5fa7d0=3tc, 600a50=5, 72b810=2tc, 735870=3tc, 741020=4tc, 757a50=5tc, 757da0=5tc, 757fa0=1, 76e070=1c, 7751e0=1tc, 77bbe0=2tc, 785790=2tc, 7861e0=2c, 786640=2tc, 786780=1tc, 7dab90=3c, 7e4750=3, 7e4de0=3, 842c00=2tc, 8c5cf0=3tc, 8c61e0=1tc, 8cca10=2tc, 8d1da0=4tc
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
 import { enter, TRACE } from './x86';
@@ -699,14 +699,14 @@ export function f_744240(c: CmCtx, ecx: number, args: number[]): number {
         R.push((R.edx >>> 0)); // 74495f: push edx
         R.push((R.ebp >>> 0)); // 744960: push ebp
         R.push((R.ebx >>> 0)); // 744961: push ebx
-        R.call(0x7e4750, { n: 0, thisEcx: false, calleeClean: false }); // 744962: call 0x7e4750
+        R.call(0x7e4750, { n: 3, thisEcx: false, calleeClean: false }); // 744962: call 0x7e4750
         R.eax = (((R.esp + 0x1f) | 0)) | 0; // 744967: lea eax, [esp + 0x1f]
         R.ecx = (((R.esp + 0x44) | 0)) | 0; // 74496b: lea ecx, [esp + 0x44]
         R.push((R.eax >>> 0)); // 74496f: push eax
         R.edx = (((R.esp + 0x128) | 0)) | 0; // 744970: lea edx, [esp + 0x128]
         R.push((R.ecx >>> 0)); // 744977: push ecx
         R.push((R.edx >>> 0)); // 744978: push edx
-        R.call(0x7e4de0, { n: 6, thisEcx: false, calleeClean: false }); // 744979: call 0x7e4de0
+        R.call(0x7e4de0, { n: 3, thisEcx: false, calleeClean: false }); // 744979: call 0x7e4de0
         R.esp = (R.add((R.esp >>> 0), 0x18, 32)) | 0; // 74497e: add esp, 0x18
         R.m.w8(((R.esp + 0x1b8) | 0) >>> 0, 0x0); // 744981: mov byte ptr [esp + 0x1b8], 0
         pc = 0x74499d; continue; // 744989: jmp 0x74499d
