@@ -67,6 +67,7 @@ const ONLY = process.env.ONLY ?? '';
 const CLUB = process.env.CLUB ?? 'Arsenal';
 const DUMP = process.env.DUMP ?? '';
 const dumpRows: unknown[] = [];
+const kRows: unknown[] = [];
 /** BOARD_DUMP=<fil>: bestyrelsesposterne (+0..+0x38) og manageren pr. engelsk klub og billede, begge sider – til analysen af managerskifterne */
 const BOARD_DUMP = process.env.BOARD_DUMP ?? '';
 /** CON_DUMP=<fil>: kontrakterne (løn, bonusser, start +0x25, klub) pr. parret engelsk spiller og billede, begge sider – til bonusanalysen */
@@ -288,6 +289,7 @@ function compareDay(v: View) {
       dist('kondition: Fitness (Injury +8)', p.cmFit.f, m.u16(rec + 8));
       chk('kondition: kampkondition (Injury +0xa)', p.cmFit.mc === m.u16(rec + 0xa), lab(`${p.cmFit.mc} mod ${m.u16(rec + 0xa)}`));
       dist('kondition: kampkondition (Injury +0xa)', p.cmFit.mc, m.u16(rec + 0xa));
+      if (process.env.KDUMP) kRows.push({ d: v.date, pid, name: `${p.first} ${p.last}`, club: oClub, lg: g.clubs[p.club]?.league, ours: [p.cmFit.f, p.cmFit.mc], orc: [m.u16(rec + 8), m.u16(rec + 0xa)] });
       const injM = m.s32(rec + 0xe) !== -1;
       chk('skade: skadet (Injury +0xe ≠ −1)', injM === !!p.cmFit.inj, lab(`${p.cmFit.inj ? `type ${p.cmFit.inj.t}` : '-'} mod ${injM ? 'skadet' : '-'}`));
       dist('skade: andel skadede', p.cmFit.inj ? 1 : 0, injM ? 1 : 0);
@@ -743,6 +745,7 @@ for (const x of [...firstField.values()].filter((x) => !isRandIn(x.field)).sort(
 const lines: string[] = [];
 const out = (s = '') => { console.log(s); lines.push(s); };
 const cell = (s: string) => s.replace(/\|/g, '/');
+if (process.env.KDUMP) writeFileSync(process.env.KDUMP, JSON.stringify(kRows));
 if (DUMP) writeFileSync(DUMP, JSON.stringify(dumpRows));
 if (BOARD_DUMP) writeFileSync(BOARD_DUMP, JSON.stringify(boardRows));
 if (CON_DUMP) writeFileSync(CON_DUMP, JSON.stringify(conRows));
