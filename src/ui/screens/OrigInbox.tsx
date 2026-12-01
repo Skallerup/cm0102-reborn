@@ -13,7 +13,7 @@ import { Modal, PlayerLink, posStr } from '../components';
 import { askConfirm, askNotice } from '../confirm';
 import { useGame, useNav } from '../core';
 import { cmMarketOn } from '../../game/cmPlayerData';
-import { cmRumourOpen } from '../../game/cmRumours';
+import { mediaResponse, mediaResponseOpen } from './mediaResponse';
 import { requestOpen } from '../../game/cmTransferList';
 import { cmConfirmOpen, cmConfirmScreen, cmSwapOpen, cmSwapView, cmTalksOpen, cmTalksSent } from '../../game/cmTransferTalks';
 import { cmAppealAsk, cmAppealOpen } from '../../game/cmDiscipline';
@@ -76,15 +76,15 @@ function EuroSquadModal({ onClose }: { onClose: () => void }) {
 function MediaResponseModal({ news, onClose }: { news: NewsItem; onClose: () => void }) {
   const g = useGame()!;
   const [ans, setAns] = useState(3);
-  const p = g.players[Number(news.params.pid)];
-  if (!p) return null;
+  const r = mediaResponse(g, news);
+  if (!r) return null;
   return (
     <Modal title={t('cm.rum.sel.title')} onClose={onClose}>
       <div className="col">
-        <p>{t('cm.rum.sel.text', { player: `${p.first} ${p.last}`.trim() })}</p>
-        <p>{t('cm.rum.sel.ask')}</p>
-        <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>{[1, 2, 3].map((k) => <button key={k} className={`small ${ans === k ? 'primary' : ''}`} onClick={() => setAns(k)}>{t(`cm.rum.sel.${k}`)}</button>)}</div>
-        <div className="row" style={{ justifyContent: 'flex-end' }}><button onClick={onClose}>{t('common.cancel')}</button><button className="primary" onClick={() => { act({ t: 'cmRumour', news: news.id, answer: ans }); onClose(); }}>{t('common.ok')}</button></div>
+        <p>{r.text}</p>
+        <p>{r.ask}</p>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>{r.options.map((o, i) => <button key={i} className={`small ${ans === i + 1 ? 'primary' : ''}`} onClick={() => setAns(i + 1)}>{o}</button>)}</div>
+        <div className="row" style={{ justifyContent: 'flex-end' }}><button onClick={onClose}>{t('common.cancel')}</button><button className="primary" onClick={() => { act(r.action(ans)); onClose(); }}>{t('common.ok')}</button></div>
       </div>
     </Modal>
   );
@@ -172,7 +172,7 @@ export function OrigNewsActions({ item }: { item: NewsItem }) {
   if (friendlyProposalOpen(g, item)) add('fr', respond, () => void friendlyAnswer(g, item));
   if (item.key === 'sqn.request' && squadNumbersDue(g.userClub)) add('sqn', respond, () => nav({ name: 'squad', state: { view: 'numbers' } } as never));
   if (item.key === 'eur.request' && euroDue(g.userClub)) add('eur', respond, () => setModal('eur'));
-  if (cmRumourOpen(g, item)) add('rum', respond, () => setModal('rum'));
+  if (mediaResponseOpen(g, item)) add('rum', respond, () => setModal('rum'));
   if (requestOpen(g, item)) add('req', respond, () => setModal('req'));
   if (jobOffer !== undefined) add('job', respond, () => nav({ name: 'jobs' } as never));
   if (delayOpen) add('delay', respond, () => setModal('delay'));

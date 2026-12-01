@@ -27,6 +27,7 @@ import { ClassicFirstSquad } from './SquadClassic';
 import { authentic } from '../../game/rules';
 import { cmBoardWageAllow, cmBidBudget, cmBoardLine } from '../../game/cmBudget';
 import { rebornOn } from '../reborn';
+import { mediaResponse } from './mediaResponse';
 
 /** "£0", "£100K", "£2.5M" (originalens beløbsliste, i spillerens valuta) */
 const amountLabel = (a: number) => {
@@ -129,20 +130,19 @@ export function MediaResponsePanel({ news, onClose }: { news: NewsItem; onClose:
   const g = useGame()!;
   useClassicDialog();
   const [ans, setAns] = useState(3);
-  const p = g.players[Number(news.params.pid)];
-  if (!p) return null;
-  const player = `${p.first} ${p.last}`.trim();
+  const r = mediaResponse(g, news);
+  if (!r) return null;
   return (
     <div className="cx-tstatus cx-media">
       <div className="cx-subtitle">{t('cm.rum.sel.title')}</div>
       <div className="cx-ts-body">
-        <p className="cx-ts-intro">{t('cm.rum.sel.text', { player })}</p>
-        <p className="cx-ts-intro">{t('cm.rum.sel.ask')}</p>
-        {[1, 2, 3].map((k) => <button key={k} className={`cx-opt cx-media-opt ${ans === k ? 'sel' : ''}`} style={{ display: 'block' }} onClick={() => setAns(k)}>{t(`cm.rum.sel.${k}`)}</button>)}
+        <p className="cx-ts-intro">{r.text}</p>
+        <p className="cx-ts-intro">{r.ask}</p>
+        {r.options.map((o, i) => <button key={i} className={`cx-opt cx-media-opt ${ans === i + 1 ? 'sel' : ''}`} style={{ display: 'block' }} onClick={() => setAns(i + 1)}>{o}</button>)}
       </div>
       <ClassicFoot cols="1fr 1fr" className="cx-bid-answer cx-media-answer">
         <button onClick={onClose}>{t('common.cancel')}</button>
-        <button className="primary" onClick={() => { act({ t: 'cmRumour', news: news.id, answer: ans }); onClose(); }}>{t('common.ok')}</button>
+        <button className="primary" onClick={() => { act(r.action(ans)); onClose(); }}>{t('common.ok')}</button>
       </ClassicFoot>
     </div>
   );

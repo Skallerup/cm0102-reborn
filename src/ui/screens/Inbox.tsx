@@ -32,7 +32,7 @@ import { FIFA_NEWS, isFifaNews } from '../../game/cmTransferRules';
 import { Tabs } from '../components';
 import { ClassicSub, cxShortDate } from '../classic';
 import { IncomingBidPanel, JobOfferPanel, MediaResponsePanel, TransferRequestPanel } from './TransferStatusClassic';
-import { cmRumourOpen } from '../../game/cmRumours';
+import { mediaResponseOpen } from './mediaResponse';
 import { requestOpen } from '../../game/cmTransferList';
 import { cmConfirmOpen, cmConfirmScreen, cmSwapOpen, cmSwapView, cmTalksOpen, cmTalksSent } from '../../game/cmTransferTalks';
 import { cmAppealAsk, cmAppealOpen } from '../../game/cmDiscipline';
@@ -169,7 +169,7 @@ export function Inbox() {
     if (eurOpen && euroDue(g.userClub)) return <div><Head title={t('eur.titleClub', { club: g.clubs[g.userClub]?.short ?? '' })} /><ClassicEuroSquad onClose={() => setEurOpen(false)} /></div>;
     // CM 01/02: Respond på "X requests move" (0x4dca40) åbner Transfer Request
     // CM 01/02: Respond på "X rumour" (0xfbc) åbner Select Media Response (0x7423c0)
-    if (rumOpen && item && cmRumourOpen(g, item)) return <div><Head title={g.manager.name} /><MediaResponsePanel news={item} onClose={() => setRumOpen(false)} /></div>;
+    if (rumOpen && item && mediaResponseOpen(g, item)) return <div><Head title={g.manager.name} /><MediaResponsePanel news={item} onClose={() => setRumOpen(false)} /></div>;
     if (reqOpen && item && requestOpen(g, item)) return <div><Head title={g.clubs[g.userClub]?.short ?? ''} /><TransferRequestPanel news={item} onClose={() => setReqOpen(false)} /></div>;
     // Confirm Transfer Offer for stab (cmStaff.ts cmStaffConfirmScreen): Back · No · Delay · Yes (ingen plads: Delay Transfer Offer – Back · Cancel · Delay)
     const stNews = stConfirm !== null ? g.news.find((x) => x.id === stConfirm) : undefined;
@@ -213,7 +213,7 @@ export function Inbox() {
           {item && friendlyProposalOpen(g, item) && <button className="cx-grey cx-respond cx-fr-respond" onClick={() => void friendlyAnswer(g, item)}>{t('cl.bid.respond')}</button>}
           {item?.key === 'sqn.request' && squadNumbersDue(g.userClub) && <button className="cx-grey cx-respond" onClick={() => setSqnOpen(true)}>{t('cl.bid.respond')}</button>}
           {item?.key === 'eur.request' && euroDue(g.userClub) && <button className="cx-grey cx-respond" onClick={() => setEurOpen(true)}>{t('cl.bid.respond')}</button>}
-          {cmRumourOpen(g, item) && <button className="cx-grey cx-respond cx-rum-respond" onClick={() => setRumOpen(true)}>{t('cl.bid.respond')}</button>}
+          {mediaResponseOpen(g, item) && <button className="cx-grey cx-respond cx-rum-respond" onClick={() => setRumOpen(true)}>{t('cl.bid.respond')}</button>}
           {requestOpen(g, item) && <button className="cx-grey cx-respond cx-req-respond" onClick={() => setReqOpen(true)}>{t('cl.bid.respond')}</button>}
           {jobOffer !== undefined && <button className="cx-grey cx-respond" onClick={() => setJobOpen(jobOffer)}>{t('cl.bid.respond')}</button>}
           {/* CM 01/02 (0xa6943c): "X rejects Y" har knappen Negotiate – kontrakttilbuddet igen (stab: cmStaff.ts, egne spillere: forlængelsen) */}
