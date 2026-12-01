@@ -41,11 +41,11 @@
         },
         {
           "id": "sel-dca",
-          "title": "ΔCA 27–29: for lille fald",
+          "title": "ΔCA 27–29: nulsum (0x5d587a) – spejl af for lidt vækst hos 18–20; udviklingen selv er 1:1; årsag sandsynligvis stabsansættelser (staff-jobs) + unge uden kampe (sel-res)",
           "size": "M",
           "hours": 6,
           "gain": 3,
-          "status": "open"
+          "status": "parked"
         },
         {
           "id": "sel-res",
