@@ -727,6 +727,12 @@ async function run(look) {
       await gs((id) => { delete window.__cm.gs().players[id].cmStats[4]; }, star);
     }
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-spiller-Profile.png` });
+    // ▸-knappen (Non-Playing/Playing) findes kun på en spiller med stabspost: åbner den, skal begge punkter stå i menuen
+    if (await page.locator('.cx-pl-mode > button').count()) {
+      await page.locator('.cx-pl-mode > button').click();
+      for (const l of ['Non-Playing', 'Playing']) if (!(await page.locator('.cx-drop-pop button', { hasText: l }).count())) throw new Error(`▸-menuen mangler ${l}`);
+      await page.keyboard.press('Escape');
+    }
     for (const tab of ['Injuries & Bans', 'Contract', 'Transfer', 'History']) {
       await page.getByRole('button', { name: tab, exact: true }).first().click();
       await page.waitForTimeout(200);

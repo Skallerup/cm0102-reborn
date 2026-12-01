@@ -42,6 +42,8 @@ import { useGame, useNav, useRouteState } from '../core';
 import { realCareer, type RealSeason } from '../careers';
 import { ProposeEditModal, dbOf } from '../communityActions';
 import { Head } from './common';
+import { npStaffOf } from '../../game/cmRetire';
+import { StaffProfileBody } from './StaffClassic';
 import { NegotiationModal } from './Negotiation';
 import {
   AdviceLine, BidModal, Complaint, EnquiryLine, ListModal, LoanOutModal, MyOffer,
@@ -88,8 +90,15 @@ function footKey(p: Player): string {
   return l < 8 ? 'RO' : 'R';
 }
 
+/** CM 01/02 (0x8751ca/0x875282): ▸-knappen til venstre for fødselslinjen på en person med både spiller- og ikke-spillerpost (+0x61 og +0x69) –
+ *  grøn rullemenu med Non-Playing og Playing, det valgte med flueben. Mode 'np' = ikke-spillerens egenskaber, 'pl' = spillerens. */
+export function ModeBtn({ mode, setMode }: { mode: 'np' | 'pl'; setMode: (m: 'np' | 'pl') => void }) {
+  return <CxDrop className="cx-green cx-pl-mode" label="▸" caret={false} fixed
+    items={[{ key: 'np', label: t('cl.pl.modeNp'), checked: mode === 'np', onClick: () => setMode('np') }, { key: 'pl', label: t('cl.pl.modePl'), checked: mode === 'pl', onClick: () => setMode('pl') }]} />;
+}
+
 /** "Born 30.6.76 (Age 25). Holland (19 caps/7 goals)." – uden landskampe som i originalen kun "Danish." */
-function BornLine({ p }: { p: Player }) {
+function BornLine({ p, lead }: { p: Player; lead?: ReactNode }) {
   const g = useGame()!;
   const [, dob] = classicDate(p.dob);
   const v = { date: dob, age: ageOn(p.dob, g.date), nation: '\u0000', caps: p.caps, goals: p.intGoals };
@@ -97,7 +106,7 @@ function BornLine({ p }: { p: Player }) {
   const [before, after] = t(p.caps ? 'cl.pl.born' : 'cl.pl.bornNoCaps', v).split('\u0000');
   // uden landskampe nationalitetsordet som originalen ("English." – nation.dat +87), ellers landets navn
   const nat = (!p.caps && (g.nations[p.nation]?.adj ?? DEMONYM[g.nations[p.nation]?.name ?? ''])) || (natName(g.nations[p.nation]?.name) ?? '');
-  return <div className="cx-pl-born">{before}{after !== undefined ? <><CxLink to={nationRoute(p.nation)}>{nat}</CxLink>{after}</> : null}</div>;
+  return <div className="cx-pl-born">{lead}{before}{after !== undefined ? <><CxLink to={nationRoute(p.nation)}>{nat}</CxLink>{after}</> : null}</div>;
 }
 
 /** Statistik pr. turnering + positionen nederst – fælles for profil-, skade-, kontrakt- og transferfanen */
@@ -197,8 +206,11 @@ function Frame({ p, rows, children, statsTitle }: { p: Player; rows: [string, Re
 
 /** Profile (CM 01/02): tre gennemsigtige kolonner Technical · Mental · Physical med linjer; fod, form, moral og kondition
  *  nederst i Physical. Målmænd har målmandsegenskaberne under Technical. */
-function ProfileTab({ p }: { p: Player }) {
+export function ProfileTab({ p, mode, setMode }: { p: Player; mode?: 'np' | 'pl'; setMode?: (m: 'np' | 'pl') => void }) {
   const g = useGame()!;
+  const np = npStaffOf(g, p);
+  const lead = np && setMode ? <ModeBtn mode={mode ?? 'pl'} setMode={setMode} /> : undefined;
+  if (np && mode === 'np') return <div className="cx-pl"><BornLine p={p} lead={lead} /><StaffProfileBody s={np} /></div>;
   const k = knowledgeOf(p);
   const gk = posStr(p).startsWith('GK');
   // CM 01/02 (Attribute Masking): en kendt spiller (scoutet, egen liga) viser de præcise tal, en ukendt "-" – aldrig intervaller
@@ -238,7 +250,7 @@ function ProfileTab({ p }: { p: Player }) {
   const n = Math.max(tech.length, ment.length, phys.length);
   return (
     <div className="cx-pl">
-      <BornLine p={p} />
+      <BornLine p={p} lead={lead} />
       {g.options.masking && k < 100 && !orig && <div className="cx-pl-hint">{t('player.rangeHint')}</div>}
       <table className="cx-pl-grid">
         <thead><tr>{cols.map(([h]) => <th key={h} colSpan={2}>{h}</th>)}</tr></thead>
@@ -587,6 +599,7 @@ export function ClassicPlayer({ id }: { id: number }) {
   const p = g.players[id];
   // fanen kan vælges udefra (fx et klik på Inj/Wnt/Fgn i truppen) og huskes på ruten
   const [tab, setTab] = useRouteState<Tab>('ptab', (useNav().route.tab as Tab | undefined) ?? 'profile');
+  const [pmode, setPmode] = useRouteState<'np' | 'pl'>('pmode', 'pl');   // standard Playing (spillerens egen skærm)
   const [bid, setBid] = useState<boolean | number>(false);
   const [bidPanel, setBidPanel] = useState<'buy' | 'loan' | 'change' | null>(null);
   const [bidAsk, setBidAsk] = useState(false);
@@ -774,7 +787,7 @@ export function ClassicPlayer({ id }: { id: number }) {
       {mine && p.wantsAway && !authentic() && <WantsAway pid={p.id} onMsg={setMsg} />}
       {!mine && trialOf(p.id) && !authentic() && <div className="insight">🧪 {t('trial.onTrial', { date: dateFmt(trialOf(p.id)!.end) })}</div>}
       {editOpen && <ProposeEditModal kind="player" id={p.id} onClose={() => setEditOpen(false)} />}
-      {tab === 'profile' && <ProfileTab p={p} />}
+      {tab === 'profile' && <ProfileTab p={p} mode={pmode} setMode={setPmode} />}
       {tab === 'injuries' && <InjuriesTab p={p} mine={mine} />}
       {tab === 'contract' && <ContractTab p={p} mine={mine} />}
       {tab === 'transfer' && <TransferTab p={p} mine={mine} />}

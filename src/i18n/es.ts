@@ -420,6 +420,7 @@ export const es: Record<string, string> = {
 'cl.md.competition': 'Competición', 'cl.md.count': '{n} de {of}', 'cl.md.hint': 'Pulsa Continuar partida para ir a tu partido.',
   'cl.set.fonts': 'Fuentes', 'cl.set.futuristic': 'Futurista', 'cl.set.standard': 'Estándar', 'cl.set.pixel': 'Aspecto pixelado',
   'cl.set.light': 'Suave', 'cl.set.strong': 'Fuerte',
+  'cl.pl.modeNp': 'No jugador', 'cl.pl.modePl': 'Jugador',
   'cl.action': 'Acción', 'cl.pl.profile': 'Perfil', 'cl.pl.injuries': 'Lesiones y sanciones', 'cl.pl.contract': 'Contrato', 'cl.pl.transfer': 'Traspaso', 'cl.pl.history': 'Historial',
   'cl.pl.born': 'Nacido el {date} ({age} años). {nation} ({caps} internacionalidades/{goals} goles).', 'cl.pl.foot': 'Pie preferido', 'cl.pl.condition': 'Condición',
   'cl.pl.league': 'Liga', 'cl.pl.cup': 'Copa', 'cl.pl.season': 'Total temporada', 'cl.pl.intl': 'Internacional', 'cl.pl.senior': 'Club absoluto', 'cl.pl.asts': 'Asi', 'cl.pl.mom': 'MJP',

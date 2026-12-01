@@ -16,7 +16,8 @@ import { askConfirm } from '../confirm';
 import { Tabs } from '../components';
 import { useGame, useNav, useRouteState } from '../core';
 import { Head, possessiveName } from './common';
-import { ActionMenu } from './PlayerClassic';
+import { ActionMenu, ModeBtn, ProfileTab as PlayerProfileTab } from './PlayerClassic';
+import { npStaffMap } from '../../game/cmRetire';
 import { ClassicStaffNegotiation } from './NegotiationClassic';
 
 type Tab = 'profile' | 'injuries' | 'contract' | 'transfer' | 'history';
@@ -25,7 +26,7 @@ const ROWS = 12;
 export const staffName = (s: Staff) => (s.nick || `${s.first} ${s.last}`).trim();
 
 /** "Born 12.3.67 (Age 34). Finnish (7 caps/1 goal)." (0x874e6a) */
-function BornLine({ s }: { s: Staff }) {
+function BornLine({ s, lead }: { s: Staff; lead?: ReactNode }) {
   const g = useGame()!;
   const adj = (i: number) => { const nat = g.nations[i]?.name ?? ''; return getLang() === 'en' ? DEMONYM[nat] ?? nat : natName(nat) ?? nat; };
   const caps = s.cmHid?.[8] ?? 0;
@@ -33,7 +34,12 @@ function BornLine({ s }: { s: Staff }) {
   const n2 = cmDualNation(s, g.nations);
   const nation = n2 !== null ? `${adj(s.nation)}/${adj(n2)}`.replace(/^./, (ch) => ch.toUpperCase()) : adj(s.nation);
   const c = cmCapsLine(caps, undefined);
-  return <div className="cx-pl-born">{t('cm.born', { date: classicDate(s.dob)[1], age: ageOn(s.dob, g.date), nation, caps: c ? ` ${t(c.key, { caps: c.caps, goals: c.goals })}` : '' })}</div>;
+  return <div className="cx-pl-born">{lead}{t('cm.born', { date: classicDate(s.dob)[1], age: ageOn(s.dob, g.date), nation, caps: c ? ` ${t(c.key, { caps: c.caps, goals: c.goals })}` : '' })}</div>;
+}
+
+/** Non-Playing-visningen: stabsegenskaberne og jobbet nederst – også på spillerens profil (Non-Playing i ▸-menuen) */
+export function StaffProfileBody({ s }: { s: Staff }) {
+  return <><ProfileTab s={s} /><div className="cx-st-job">{t(cmJobKey(s))}</div></>;
 }
 
 /** en liniet tabel med etiket/værdi i to kolonner (Profile) eller én (de øvrige faner), fyldt op til 12 linjer */
@@ -165,10 +171,13 @@ export function ClassicStaffProfile({ id }: { id: number }) {
   // Negotiate i indbakken åbner kontrakttilbuddet direkte (route-state stoffer = jobbet)
   const [offerRole, setOfferRole] = useRouteState<StaffRole | ''>('stoffer', '');
   const [panel, setPanel] = useState<'role' | 'nick' | 'note' | null>(null);
+  const [smode, setSmode] = useRouteState<'np' | 'pl'>('smode', 'np');   // standard Non-Playing (stabens egen skærm)
   if (!s) return <div><Head menu={false} title={t('player.gone')} /></div>;
   const mine = !!g.userClub && s.club === g.userClub;
   const name = staffName(s);
   const club = cmStaffClub(g, s);
+  // personen har også en spillerpost (+0x61): ▸-menuen Non-Playing/Playing
+  const plr = s.cmId !== undefined && !s.exPlayer && g.players[s.cmId]?.last === s.last && npStaffMap(g).get(s.cmId) === s ? g.players[s.cmId] : undefined;
   const title = `${name}${club ? ` (${club.name})` : ''}`;
   // CM 01/02: efter "Offer contract to X ?" Yes er man tilbage på profilen uden besked – svaret kommer som nyhed (før "Your contract offer has been sent …")
   if (offerRole) return <div><ClassicStaffNegotiation staffId={s.id} role={offerRole} onClose={() => setOfferRole('')} /></div>;
@@ -201,12 +210,12 @@ export function ClassicStaffProfile({ id }: { id: number }) {
       {/* Injuries & Bans er grå for stab uden spillerpost (som i originalen) */}
       <Tabs tabs={tabs} value={tab} onChange={(v) => setTab(v as Tab)} disabled={['injuries']} />
       <div className="cx-pl">
-        {tab !== 'history' && <BornLine s={s} />}
-        {tab === 'profile' && <ProfileTab s={s} />}
+        {tab !== 'history' && !(plr && tab === 'profile' && smode === 'pl') && <BornLine s={s} lead={plr && tab === 'profile' ? <ModeBtn mode={smode} setMode={setSmode} /> : undefined} />}
+        {tab === 'profile' && (plr && smode === 'pl' ? <PlayerProfileTab p={plr} mode="pl" setMode={(m) => setSmode(m)} /> : <ProfileTab s={s} />)}
         {tab === 'contract' && <ContractTab s={s} />}
         {tab === 'transfer' && <TransferTab s={s} />}
         {tab === 'history' && <HistoryTab />}
-        <div className="cx-st-job">{t(cmJobKey(s))}</div>
+        {!(plr && tab === 'profile' && smode === 'pl') && <div className="cx-st-job">{t(cmJobKey(s))}</div>}
       </div>
     </div>
   );

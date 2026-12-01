@@ -420,6 +420,7 @@ export const tr: Record<string, string> = {
 'cl.md.competition': 'Turnuva', 'cl.md.count': '{n} / {of}', 'cl.md.hint': 'Maçına gitmek için Oyuna Devam’a bas.',
   'cl.set.fonts': 'Yazı Tipleri', 'cl.set.futuristic': 'Fütüristik', 'cl.set.standard': 'Standart', 'cl.set.pixel': 'Piksel Görünüm',
   'cl.set.light': 'Hafif', 'cl.set.strong': 'Güçlü',
+  'cl.pl.modeNp': 'Oynamayan', 'cl.pl.modePl': 'Oynayan',
   'cl.action': 'Eylem', 'cl.pl.profile': 'Profil', 'cl.pl.injuries': 'Sakatlıklar ve Cezalar', 'cl.pl.contract': 'Sözleşme', 'cl.pl.transfer': 'Transfer', 'cl.pl.history': 'Geçmiş',
   'cl.pl.born': 'Doğum {date} (Yaş {age}). {nation} ({caps} maç/{goals} gol).', 'cl.pl.foot': 'Tercih Ettiği Ayak', 'cl.pl.condition': 'Kondisyon',
   'cl.pl.league': 'Lig', 'cl.pl.cup': 'Kupa', 'cl.pl.season': 'Sezon toplamı', 'cl.pl.intl': 'Milli Takım', 'cl.pl.senior': 'A Takım Kulübü', 'cl.pl.asts': 'Ast', 'cl.pl.mom': 'MVP',

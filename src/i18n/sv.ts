@@ -365,6 +365,8 @@ export const sv: Record<string, string> = {
   "recb.goalsShort": "mål",
   "recb.legend": "Legend",
   "recb.exPlayer": "Tidigare spelare",
+  "cl.pl.modeNp": "Icke-spelande",
+  "cl.pl.modePl": "Spelande",
   "recb.legendOf": "Klubblegend i {club}",
   "recb.news.legend": "{player} är nu klubblegend: {apps} matcher och {goals} mål",
   "recb.news.apps": "Nytt klubbrekord: {player} har nu spelat flest matcher för klubben ({n})",
