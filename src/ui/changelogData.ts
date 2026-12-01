@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Admin: paritetsoversigten opdateret (køb med sum og ΔCA 27–29 parkeret med årsag).", en: "Admin: parity overview updated (transfer-fee buys and ΔCA 27–29 parked with cause)." },
       { da: "Computerklubbernes stabsbud: kontrakttilbuddet gives nu, når buddet afgives (som i originalen) – uden et tilbud bydes der ikke, og klubben finder straks en anden kandidat.", en: "AI clubs' staff bids: the contract offer is now made when the bid is placed (as in the original) – no offer means no bid, and the club looks for another candidate straight away." },
       { da: "Populære spillere viser nu en lang, beregnet liste over billige superspillere: billige talenter og gratis/udløbende kontrakter (klub, alder og pris), samt flere billige kultkøb fra CM 01/02 i den originale database.", en: "Popular players now shows a long, calculated list of cheap super players: cheap talents and free/expiring contracts (club, age and price), plus more cheap cult buys from CM 01/02 in the original database." },
       { da: "Sidebaren: knapperne Støt og Fællesskab har byttet plads.", en: "Sidebar: the Support and Community buttons have swapped places." },
