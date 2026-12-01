@@ -16,6 +16,7 @@ import { compName, natName, t } from '../../i18n';
 import { useGame, useNav } from '../core';
 import { classicDate, cxLongDate } from '../classic';
 import { cmSquadRule } from '../../game/cmEligibility';
+import { fixtureCodesOf } from '../../game/engine/grid/gameInputs';
 
 /** Next Match 0x45df0b–0x45e06c: holdarkets regel (0x8cf7e0) – "Max N foreign/non-EU players …" (0x98f550/0x98f51c/0x98f4dc), ellers
  *  "No player restrictions" (0x98f4c4) */
@@ -23,6 +24,25 @@ function matchRule(g: GameState, f: Fixture): string {
   const r = cmSquadRule(g, f);
   if (!r) return t('cl.nm.noRestr');
   return r.type === 3 ? t('cl.nm.maxAge', { n: r.limit, age: r.age }) : t(r.type === 1 ? 'cl.nm.maxNonEu' : 'cl.nm.maxFgn', { n: r.limit });
+}
+
+/** Next Match 0x45e098–0x45e3d2: afgørelsesreglerne under holdarkets regel – fixture +0x38-flag: &2 forlænget spilletid (&0x80 golden goal),
+ *  &1 straffe, &0x20 US-style, &0x800/&0x1000 højere seedning (hjemme/ude), w30 % 10 = 4 (andet ben): udebanemål (&0x4004 = 0: efter 90 min.;
+ *  &0x4000 og &2: efter forlænget). "…still level"-varianten, når en tidligere linje (forlænget/straffe/US/seedning) allerede er vist.
+ *  Genspilning (fixture +0x4e & 4, 0x98f294/0x98f2cc) ligger ikke i spillets koder – mangler. */
+export function tieRules(g: GameState, f: Fixture): string[] {
+  const c = fixtureCodesOf(g, f, f.comp, f.home);
+  const fl = c.flags38, out: string[] = [];
+  const awayLeg = c.w30 < 1000 && c.w30 % 10 === 4;
+  let n = 0;
+  if (awayLeg && !(fl & 0x4004)) out.push(t('cl.nm.tieAway90'));
+  if (fl & 2) { out.push(t(fl & 0x80 ? 'cl.nm.tieGolden' : 'cl.nm.tieET')); n = 1; }
+  if (awayLeg && (fl & 0x4000) && (fl & 2)) out.push(t('cl.nm.tieAwayET'));
+  if (fl & 1) { out.push(t(n ? 'cl.nm.tiePenStill' : 'cl.nm.tiePen90')); n++; }
+  if (fl & 0x20) { out.push(t(n ? 'cl.nm.tieUSStill' : 'cl.nm.tieUS90')); n++; }
+  if (fl & 0x800) { out.push(t(n ? 'cl.nm.tieSeedStill' : 'cl.nm.tieSeed90', { team: g.clubs[f.home]?.name ?? '' })); n++; }
+  if (fl & 0x1000) { out.push(t(n ? 'cl.nm.tieSeedStill' : 'cl.nm.tieSeed90', { team: g.clubs[f.away]?.name ?? '' })); n++; }
+  return out;
 }
 
 // landskampvinduerne (som WINDOWS i game/international.ts)
@@ -65,7 +85,7 @@ export function origNextMatchRows(g: GameState, f: Fixture): { rows: [string, st
   const rows: [string, string | string[]][] = [
     [t('cl.nm.date'), when],
     [t('cl.nm.venue'), club(f.home)?.stadium ?? '-'],
-    [t('cl.nm.rules'), [matchRule(g, f), t('cl.nm.subs', { named: benchSize(), used: maxSubs() })]],
+    [t('cl.nm.rules'), [matchRule(g, f), ...tieRules(g, f), t('cl.nm.subs', { named: benchSize(), used: maxSubs() })]],
     [t('cl.nm.last'), meetings[0] ? score(meetings[0]) : '-'],
     ...(cmWx ? [[t(days <= 0 ? 'cl.nm.weather' : 'cl.nm.forecast'), days <= 1 ? cmWeatherText(cmWx.rec, t) : t('cl.nm.unknown')] as [string, string]]
       : days <= 7 ? [[t('cl.nm.weather'), t(`wx.${w}`)] as [string, string]] : [[t('cl.nm.forecast'), t('cl.nm.unknown')] as [string, string]]),
@@ -116,7 +136,7 @@ export function ClassicNextMatch({ onAssistant }: { onAssistant?: () => void }) 
   const rows: [string, string | string[]][] = orig ? [
     [t('cl.nm.date'), when],
     [t('cl.nm.venue'), ven?.stadium ?? '-'],
-    [t('cl.nm.rules'), [matchRule(g, f), t('cl.nm.subs', { named: benchSize(), used: maxSubs() })]],
+    [t('cl.nm.rules'), [matchRule(g, f), ...tieRules(g, f), t('cl.nm.subs', { named: benchSize(), used: maxSubs() })]],
     [t('cl.nm.last'), meetings[0] ? score(meetings[0]) : '-'],
     // originalens Next Match 0x45e76a–0x45e9a8: "Weather" på kampdagen, ellers "Weather Forecast"; vejret først, når kampen er før i dag + 2
     // dage (0x54c770(2)), ellers "Unknown"; banen kun på kampdagen
