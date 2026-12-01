@@ -257,9 +257,14 @@ function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number
   asOwner(to, () => addNews({ cat: 'general', key: `cmbh.${head}`, params, link: { kind: 'player', id: p.id } }));
 }
 
+/** historietyperne med porteret tekst i src/ui/cmMediaNews.ts (CM_MEDIA_STORY) */
+export const STORY_TEXT: ReadonlySet<number> = new Set([0, 2, 4, 7, 9, 0xc, 0xd, 0xe, 0x1e, 0x20, 0x21, 0x22]);
+
 /** NewsItem-pladserne (item + 5 + 4i, 0x785790) → spillets nyhed (teksten: src/ui/cmMediaNews.ts) */
 function deliver(g: GameState, x: DayMem, p: Player, item: number, to: number): void {
   const m = x.M.c.m, slot = (i: number) => m.s32(item + 5 + 4 * i);
+  // kun typer med porteret tekst (0x72d270 del A, src/ui/cmMediaNews.ts CM_MEDIA_STORY) – fx 0x23 (trin 5j, reservespilleren) er talt, ingen nyhed
+  if (!STORY_TEXT.has(slot(9))) { storyStats.noText++; storyStats.news[`x${slot(9).toString(16)}`] = (storyStats.news[`x${slot(9).toString(16)}`] ?? 0) + 1; return; }
   const t = slot(9), v = slot(5), mk = slot(6), mid = slot(0x1f), cid = p.loan?.from ?? p.club;
   const rv = slot(0x1b), rix = rv > 0x10000 ? m.s32(rv >>> 0) : rv, rival = t === 9 && rix >= 0 ? x.order[rix] : undefined;
   const mg = mgrOf(g, cid), rmg = rival !== undefined ? mgrOf(g, rival) : undefined;

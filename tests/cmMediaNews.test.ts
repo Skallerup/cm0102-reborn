@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CM_MEDIA_STORY, cmBddBody, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
 import { en } from '../src/i18n/en';
+import { STORY_TEXT } from '../src/game/cmStoriesGame';
 import type { GameState, NewsItem } from '../src/game/types';
 
 const g = {
@@ -14,6 +15,9 @@ const g = {
 const story = (p: Record<string, string | number>) => cmMediaStoryBody(g, { params: { player: 'Marc Vaughan', playerLast: 'Vaughan', mgr: 'Walter Smith', mgrLast: 'Smith', mk: 1, ...p } } as unknown as NewsItem);
 
 describe('pressehistorien 0x72d270 del A', () => {
+  it('leveringen (cmStoriesGame STORY_TEXT) sender kun typer med tekst – fx 0x23 fra trin 5j ingen tom nyhed', () => {
+    expect([...STORY_TEXT].sort((a, b) => a - b)).toEqual(Object.keys(CM_MEDIA_STORY).map(Number).sort((a, b) => a - b));
+  });
   it('alle strenge findes på engelsk, og ingen pladsholder står tilbage', () => {
     for (const [t, tab] of Object.entries(CM_MEDIA_STORY))
       for (let v = 0; v < tab.length + 2; v++)
