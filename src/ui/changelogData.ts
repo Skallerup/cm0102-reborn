@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Computerklubber byder ikke længere på den samme træner eller spejder fra flere ledige stabspladser på én gang (som i originalen).", en: "AI clubs no longer bid for the same coach or scout from several open staff slots at once (as in the original)." },
       { da: "Pressehistorier: dit svar (forsvar/kritik/ingen kommentar) står nu under historien med originalens tekst, også for spillerens rolle i truppen (type 0).", en: "Press stories: your response (defend/criticise/no comment) is now shown under the story with the original's text, including squad-role stories (type 0)." },
       { da: "Admin: 1:1-paritetsfanen opdateret til 89,2 %.", en: "Admin: 1:1 parity tab updated to 89.2%." },
       { da: "Kampskærm: forlænget spilletid viser 'First/Second Half Extra Time', og Action Zones og Team Stats har originalens tekster, når der ikke er data.", en: "Match screen: extra time shows 'First/Second Half Extra Time', and Action Zones and Team Stats show the original's messages when no data is available." },
