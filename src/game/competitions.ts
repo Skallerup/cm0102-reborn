@@ -944,9 +944,13 @@ function resolveTie(comp: Competition, f: Fixture) {
     cmPlaceFixture(g, fr);
     return;
   }
+  // fixture +0x3d/+0x3e (vinderens afgørelseskode – pokalnyheden 0x4b0b80): 3 forlænget (0x686219), 4 straffe / 5 shootout (+0x38 & 0x20,
+  // 0x686342), 6 udebanemål (0x51ebe0); stillingen samlet (+0x4b/+0x4c, hjemmeholdet i denne kamp først) ved to ben
+  const pensCode = ((cmFlagsOf(g, f) ?? 0) & 0x20) ? 5 : 4;
+  const dec = { code: 0, hg: res.hg, ag: res.ag, agg: false };
   if (tie.legs === 1) {
-    if (res.hg !== res.ag) tie.winner = res.hg > res.ag ? f.home : f.away;
-    else if (res.pens) tie.winner = res.pens[0] > res.pens[1] ? f.home : f.away;
+    if (res.hg !== res.ag) { tie.winner = res.hg > res.ag ? f.home : f.away; if (res.et) dec.code = 3; }
+    else if (res.pens) { tie.winner = res.pens[0] > res.pens[1] ? f.home : f.away; dec.code = pensCode; }
     else tie.winner = rng.chance(0.5) ? f.home : f.away;
   } else {
     if (f.leg !== 2) return;
@@ -954,18 +958,27 @@ function resolveTie(comp: Competition, f: Fixture) {
     if (!first?.result) return;
     const aggA = first.result.hg + res.ag;
     const aggB = first.result.ag + res.hg;
+    Object.assign(dec, { hg: aggB, ag: aggA, agg: true });
     const noAway = (cmFlagsOf(g, f) ?? 0) & 0x4004;
-    if (aggA !== aggB) tie.winner = aggA > aggB ? tie.a : tie.b;
-    else if (!noAway && res.ag !== first.result.ag) tie.winner = res.ag > first.result.ag ? tie.a : tie.b;
-    else if (res.pens) tie.winner = res.pens[0] > res.pens[1] ? f.home : f.away;
+    if (aggA !== aggB) { tie.winner = aggA > aggB ? tie.a : tie.b; if (res.et) dec.code = 3; }
+    else if (!noAway && res.ag !== first.result.ag) { tie.winner = res.ag > first.result.ag ? tie.a : tie.b; dec.code = 6; }
+    else if (res.pens) { tie.winner = res.pens[0] > res.pens[1] ? f.home : f.away; dec.code = pensCode; }
     else tie.winner = rng.chance(0.5) ? tie.a : tie.b;
   }
   if (tie.winner) compHooks.cupTieDone?.(comp, f, tie.winner, tie.winner === tie.a ? tie.b : tie.a);
-  tieNews(comp, tie);
+  // 0x519690 (type 0x10) for begge hold, når kampen har originalens koder; ellers spillets egne nyheder
+  const cmNews = !!compHooks.cupNews?.(comp, tie, f, dec);
+  if (!cmNews) tieNews(comp, tie);
+  // med originalens nyhed er finalevinderens nyhed (status 1, +0x30 = 150 → 0x786860) allerede sendt – ingen ekstra news.cupWin
+  cupWinSent = cmNews;
   advance(comp, tie.stage);
+  cupWinSent = false;
 }
 
-/** CM 01/02: "[klub] through to next round in …", "[klub] knocked out of …", "[klub] lose … final" – til de to klubbers managere */
+/** sat, mens advance() kører efter originalens pokalnyhed (cmCupNews.ts) – så sendes news.cupWin ikke også */
+let cupWinSent = false;
+
+/** spillets egne nyheder for kampe uden originalens koder (f.cm): "[klub] through to next round in …", "[klub] knocked out of …" */
 function tieNews(comp: Competition, tie: Tie) {
   const g = gs();
   if (!tie.winner) return;
@@ -997,7 +1010,7 @@ function advance(comp: Competition, stage: string) {
     comp.winner = winners[0];
     const runnerUp = stageTies[0].a === winners[0] ? stageTies[0].b : stageTies[0].a;
     comp.meta = { ...(comp.meta ?? {}), runnerUp };
-    forEachHuman(() => { if (comp.type === 'continental' || newsRelevant(...comp.clubs)) addNews({ cat: 'general', key: comp.type === 'playoff' ? 'news.playoffWin' : 'news.cupWin', params: { club: g.clubs[winners[0]].name, comp: comp.name, ...finalBodyParams(stageTies[0], winners[0], runnerUp) }, link: { kind: 'comp', id: comp.id } }); });
+    if (!cupWinSent) forEachHuman(() => { if (comp.type === 'continental' || newsRelevant(...comp.clubs)) addNews({ cat: 'general', key: comp.type === 'playoff' ? 'news.playoffWin' : 'news.cupWin', params: { club: g.clubs[winners[0]].name, comp: comp.name, ...finalBodyParams(stageTies[0], winners[0], runnerUp) }, link: { kind: 'comp', id: comp.id } }); });
     if (comp.type !== 'playoff') celebrateTrophy(winners[0], comp.name, comp.type === 'continental' ? 'europe' : 'cup');
     if (comp.meta?.cmEuro) cmEuroFinished(comp);
     return;

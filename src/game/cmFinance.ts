@@ -23,7 +23,7 @@
 // 2026/27 faktoren pr. liga (databasens lønninger/spillets – pengeprincip B). Saldoen i pund = round(balance · k).
 // Talrækken er spillets egen (cmRand pr. klub og dag) – originalens kald af 0x90cfc0 i samme rækkefølge pr. klub.
 import { NO_CARRY, registerCarry } from './carry';
-import type { Club, Fixture, GameState, Player, Staff } from './types';
+import type { Club, Competition, Fixture, GameState, Player, Staff } from './types';
 import { cmLogic, cmRand, clubRepMem } from './cmPlayerData';
 import { cmWeekday } from './cmCalendar';
 import { cmUpdateDay } from './cmSeason';
@@ -42,6 +42,8 @@ import { CM_EURO_ROUNDS } from './data/cmEuroTables';
 import { cmLeagueCupStructure } from './cmCups';
 import { cmGbp } from './cmMoney';
 import { keyNation } from './cmKeyNation';
+// pokalnyheden 0x519690 (compHooks.cupNews) – bruger cmCupRoundIds herfra
+import './cmCupNews';
 
 export const GBP = 0.86;
 const trunc = Math.trunc;
@@ -850,6 +852,23 @@ const EURO_FUND: Record<string, number> = { UEFA: 3_000_000 };
 const euroTable = (id: string, stage: string | undefined): string | null =>
   id === 'CL' ? (/^Q\d$/.test(stage ?? '') ? 'CLQ' : stage === 'QF' || stage === 'SF' || stage === 'F' ? 'CLKO' : null) : id in EURO_TABLE_IDS ? id : null;
 const EURO_TABLE_IDS: Record<string, true> = { UEFA: true, ESC: true, UIC: true };
+/** turneringens rundetabel som runde-id'er (rundepostens +0x07 – Cup +0xa3/+0x3c): de hjemlige pokaler (CM_CUP_TABLES, sæsonens år) og Europa
+ *  (CM_EURO_ROUNDS efter spillets trin) – til pokalnyheden 0x519690 (næste runde = +0x6f) */
+export function cmCupRoundIds(g: GameState, comp: Competition, f: Fixture): number[] | null {
+  const key = comp.meta?.cmCup, euro = comp.meta?.cmEuro;
+  if (typeof key === 'string') {
+    const tab = CM_CUP_TABLES[key];
+    if (!tab) return null;
+    const year = typeof comp.meta?.cmYear === 'number' ? comp.meta.cmYear : g.season;
+    return (tab.years?.[year] ?? tab.rounds).map((x) => x[2]);
+  }
+  if (typeof euro === 'string') {
+    const tk = euroTable(euro, f.stage);
+    const rows = tk ? CM_EURO_ROUNDS[tk] : undefined;
+    return rows ? rows.map((x) => x[1]) : null;
+  }
+  return null;
+}
 compHooks.prize = (club, amount) => { const g = gs(), c = g.clubs[club]; if (c && cmFinOn(g)) book(g, c, K.prize, amount); };
 compHooks.cupTieDone = (comp, f, winner, loser) => {
   const g = gs();

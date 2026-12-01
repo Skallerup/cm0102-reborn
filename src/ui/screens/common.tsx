@@ -16,7 +16,7 @@ import type { GameState } from '../../game/types';
 import { isRetro } from '../theme';
 import { ClassicHead, clubRoute, cxLongDate, nationRoute } from '../classic';
 import { cmRumBody, cmRumTitle } from '../cmRumText';
-import { cmCompShort, cmFixtureName, cmFixtureNameInText } from '../../game/cmRoundName';
+import { cmCompShort, cmFixtureName, cmFixtureNameInText, cmRoundText } from '../../game/cmRoundName';
 
 /** spillerens grunde (cmTransferTalks.ts cmWhy, "k:argument|k") som tekst: "… og …" (0x8e4ae0) */
 export function cmWhyText(why: string): string {
@@ -179,6 +179,16 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   if (n.key.startsWith('cmint.')) cmIntParams(n, p);
   // originalens kalender (cmCalendar.ts): tv-flytningen og den flyttede kamp (0x77bc80 type 3/1)
   if (n.key.startsWith('cmcal.')) cmCalParams(n, p);
+  // afgjort pokalopgør (cmCupNews.ts, type 0x10): overskriften 0x4b4420 med kampens korte navn (0x4bfa30 form 2), brødteksten 0x4b0b80 med det
+  // lange (form 1), næste rundes navn (0x4b4850), turneringen og stadionet
+  if (n.key.startsWith('cmcup.')) {
+    const q = n.params ?? {};
+    const fc = String(q.fc ?? ''), fs = Number(q.fs ?? 0), fr = Number(q.fr ?? 0);
+    p.fixS = cmFixtureName(fc, fs, fr, 2, compName);
+    p.fix = cmFixtureName(fc, fs, fr, 1, compName);
+    p.round = cmRoundText(Number(q.nr ?? 0));
+    p.comp = compName(fc);
+  }
   // pokalpræmien (cmFinance.ts, 0x48e590)
   if (n.key.startsWith('cmprize.')) {
     if (typeof p.amt === 'number') p.amt = moneyCm(p.amt, 6); // 0x48e590: flag 6
@@ -231,6 +241,7 @@ export function possessiveName(x: string): string {
 
 function bodyKey(n: NewsItem): string {
   if (n.key === 'transfer.cmBidRej') return `transfer.cmBidRej.b${n.params?.body ?? ''}`;
+  if (n.key.startsWith('cmcup.') && typeof n.params?.body === 'string') return n.params.body;
   // pokalvinderen (competitions.ts finalBodyParams): comp_util.cpp 0x99f324 – med resultatet, samlet resultat eller blot "championship"
   if (n.key === 'news.cupWin' || n.key === 'news.playoffWin') return n.params?.body === 'win' ? 'news.cupWin.body' : n.params?.body === 'agg' ? 'news.cupWin.bodyAgg' : 'news.cupWin.bodyPlain';
   if ((n.key === 'cm.staffRenewOk' || n.key === 'cm.staffRenewNo') && typeof n.params?.body === 'string') return `cm.rn.${n.params.body}`;
