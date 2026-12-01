@@ -5307,4 +5307,8 @@ Object.assign(de, {
   "cmmn.a1d20c": "Ein Zeitungskolumnist deutete an, dass die Geduld von {club}-Trainer {mgrS} mit {player} zwar unerschöpflich scheine, aber irgendwann eine Entscheidung fallen müsse.",
   "cmmn.a1d0a8": "Ein {AnNat} Zeitungskolumnist deutete an, dass die Geduld von {club}-Trainer {mgrS} mit {player} zwar unerschöpflich scheine, aber irgendwann eine Entscheidung fallen müsse.",
   "cmmn.a1cfd4": "{AnMedia} meint, dass {playerS} schwaches Laufverhalten dem Mittelfeld von {club} die Offensivoptionen nimmt.",
+  "match.et1": "Erste Halbzeit der Verlängerung",
+  "match.et2": "Zweite Halbzeit der Verlängerung",
+  "cl.mt.noZones": "Es sind keine Aktionszonen verfügbar.",
+  "cl.mt.noTeamStats": "Es sind keine Mannschaftsstatistiken verfügbar.",
 });

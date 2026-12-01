@@ -3359,4 +3359,8 @@ export const en: Record<string, string> = {
   "cmmn.a1d20c": "A newspaper columnist indicated that while the {club} manager {mgrS} patience with {player} seems to be inexhaustible, there will come a time when he will have had enough of second rate performances and drop him from the side.",
   "cmmn.a1d0a8": "{AnNat} newspaper columnist indicated that while the {club} manager {mgrS} patience with {player} seems to be inexhaustible, there will come a time when he will have had enough of second rate performances and drop him from the side.",
   "cmmn.a1cfd4": "{AnMedia} has suggested that {playerS} poor movement is leaving the {club} midfield short of attacking outlets.",
+  "match.et1": "First Half Extra Time",
+  "match.et2": "Second Half Extra Time",
+  "cl.mt.noZones": "There are no action zones available.",
+  "cl.mt.noTeamStats": "There are no team stats available.",
 };

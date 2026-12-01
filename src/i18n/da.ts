@@ -3390,4 +3390,8 @@ export const da: Record<string, string> = {
   "cmmn.a1d20c": "En avisklummeskribent antydede, at selv om {club}-manager {mgrS} tålmodighed med {player} synes uudtømmelig, vil der komme et tidspunkt, hvor han må tage en beslutning.",
   "cmmn.a1d0a8": "En {AnNat} avisklummeskribent antydede, at selv om {club}-manager {mgrS} tålmodighed med {player} synes uudtømmelig, vil der komme et tidspunkt, hvor han må tage en beslutning.",
   "cmmn.a1cfd4": "En {AnMedia} har antydet, at {playerS} dårlige bevægelser efterlader {club}s midtbane uden offensive muligheder.",
+  "match.et1": "1. halvleg af forlænget spilletid",
+  "match.et2": "2. halvleg af forlænget spilletid",
+  "cl.mt.noZones": "Der er ingen aktionszoner tilgængelige.",
+  "cl.mt.noTeamStats": "Der er ingen holdstatistik tilgængelig.",
 };

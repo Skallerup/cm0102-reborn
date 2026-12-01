@@ -8737,4 +8737,8 @@ Object.assign(sv, {
   "cmmn.a1d20c": "En tidningskrönikör antydde att även om {club}-tränaren {mgrS} tålamod med {player} verkar outtömligt, kommer det en dag då han måste fatta ett beslut.",
   "cmmn.a1d0a8": "En {AnNat} tidningskrönikör antydde att även om {club}-tränaren {mgrS} tålamod med {player} verkar outtömligt, kommer det en dag då han måste fatta ett beslut.",
   "cmmn.a1cfd4": "En {AnMedia} har antytt att {playerS} dåliga rörelser lämnar {club}s mittfält utan offensiva alternativ.",
+  "match.et1": "Första halvlek av förlängningen",
+  "match.et2": "Andra halvlek av förlängningen",
+  "cl.mt.noZones": "Inga actionzoner är tillgängliga.",
+  "cl.mt.noTeamStats": "Ingen laguppställningsstatistik är tillgänglig.",
 });

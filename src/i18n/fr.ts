@@ -5307,4 +5307,8 @@ Object.assign(fr, {
   "cmmn.a1d20c": "Un chroniqueur a laissé entendre que si la patience de {mgrS}, l'entraîneur de {club}, envers {player} semble inépuisable, il viendra un moment où il devra trancher.",
   "cmmn.a1d0a8": "Un chroniqueur {AnNat} a laissé entendre que si la patience de {mgrS}, l'entraîneur de {club}, envers {player} semble inépuisable, il viendra un moment où il devra trancher.",
   "cmmn.a1cfd4": "{AnMedia} estime que les mauvais déplacements de {playerS} privent le milieu de {club} de solutions offensives.",
+  "match.et1": "Première mi-temps de la prolongation",
+  "match.et2": "Seconde mi-temps de la prolongation",
+  "cl.mt.noZones": "Aucune zone d'action n'est disponible.",
+  "cl.mt.noTeamStats": "Aucune statistique d'équipe n'est disponible.",
 });

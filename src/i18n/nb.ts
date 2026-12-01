@@ -8737,4 +8737,8 @@ Object.assign(nb, {
   "cmmn.a1d20c": "En avisspaltist antydet at selv om {club}-manager {mgrS} tålmodighet med {player} virker uuttømmelig, vil det komme en dag da han må ta en avgjørelse.",
   "cmmn.a1d0a8": "En {AnNat} avisspaltist antydet at selv om {club}-manager {mgrS} tålmodighet med {player} virker uuttømmelig, vil det komme en dag da han må ta en avgjørelse.",
   "cmmn.a1cfd4": "En {AnMedia} har antydet at {playerS} dårlige bevegelser etterlater {club}s midtbane uten offensive muligheter.",
+  "match.et1": "Første omgang av ekstraomgangene",
+  "match.et2": "Andre omgang av ekstraomgangene",
+  "cl.mt.noZones": "Ingen handlingssoner er tilgjengelige.",
+  "cl.mt.noTeamStats": "Ingen lagstatistikk er tilgjengelig.",
 });

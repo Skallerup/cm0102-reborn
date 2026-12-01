@@ -5307,4 +5307,8 @@ Object.assign(pt, {
   "cmmn.a1d20c": "Um colunista indicou que, embora a paciência de {mgrS}, treinador do {club}, com {player} pareça inesgotável, chegará a altura de tomar uma decisão.",
   "cmmn.a1d0a8": "Um colunista {AnNat} indicou que, embora a paciência de {mgrS}, treinador do {club}, com {player} pareça inesgotável, chegará a altura de tomar uma decisão.",
   "cmmn.a1cfd4": "{AnMedia} sugeriu que a má movimentação de {playerS} deixa o meio-campo do {club} sem opções de ataque.",
+  "match.et1": "Primeira parte do prolongamento",
+  "match.et2": "Segunda parte do prolongamento",
+  "cl.mt.noZones": "Não há zonas de ação disponíveis.",
+  "cl.mt.noTeamStats": "Não há estatísticas da equipa disponíveis.",
 });

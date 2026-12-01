@@ -5307,4 +5307,8 @@ Object.assign(es, {
   "cmmn.a1d20c": "Un columnista indicó que, aunque la paciencia de {mgrS}, entrenador del {club}, con {player} parece inagotable, llegará un momento en que tendrá que decidir.",
   "cmmn.a1d0a8": "Un columnista {AnNat} indicó que, aunque la paciencia de {mgrS}, entrenador del {club}, con {player} parece inagotable, llegará un momento en que tendrá que decidir.",
   "cmmn.a1cfd4": "{AnMedia} ha sugerido que los malos movimientos de {playerS} dejan al centro del campo del {club} sin opciones de ataque.",
+  "match.et1": "Primera parte de la prórroga",
+  "match.et2": "Segunda parte de la prórroga",
+  "cl.mt.noZones": "No hay zonas de acción disponibles.",
+  "cl.mt.noTeamStats": "No hay estadísticas del equipo disponibles.",
 });

@@ -5307,4 +5307,8 @@ Object.assign(it, {
   "cmmn.a1d20c": "Un editorialista ha lasciato intendere che, sebbene la pazienza di {mgrS}, allenatore del {club}, con {player} sembri inesauribile, arriverà il momento di decidere.",
   "cmmn.a1d0a8": "Un editorialista {AnNat} ha lasciato intendere che, sebbene la pazienza di {mgrS}, allenatore del {club}, con {player} sembri inesauribile, arriverà il momento di decidere.",
   "cmmn.a1cfd4": "{AnMedia} ha suggerito che i cattivi movimenti di {playerS} lasciano il centrocampo del {club} senza sbocchi offensivi.",
+  "match.et1": "Primo tempo supplementare",
+  "match.et2": "Secondo tempo supplementare",
+  "cl.mt.noZones": "Non sono disponibili zone d'azione.",
+  "cl.mt.noTeamStats": "Non sono disponibili statistiche della squadra.",
 });

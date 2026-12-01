@@ -5307,4 +5307,8 @@ Object.assign(tr, {
   "cmmn.a1d20c": "Bir gazete yazarı, {club} teknik direktörü {mgrS}'in {player} konusundaki sabrının tükenmez göründüğünü, ancak bir gün karar vermek zorunda kalacağını ima etti.",
   "cmmn.a1d0a8": "{AnNat} bir gazete yazarı, {club} teknik direktörü {mgrS}'in {player} konusundaki sabrının tükenmez göründüğünü, ancak bir gün karar vermek zorunda kalacağını ima etti.",
   "cmmn.a1cfd4": "{AnMedia}, {playerS}'ın kötü hareketlerinin {club} orta sahasını hücum seçeneklerinden yoksun bıraktığını öne sürdü.",
+  "match.et1": "Uzatmaların ilk yarısı",
+  "match.et2": "Uzatmaların ikinci yarısı",
+  "cl.mt.noZones": "Kullanılabilir aksiyon bölgesi yok.",
+  "cl.mt.noTeamStats": "Kullanılabilir takım istatistiği yok.",
 });
