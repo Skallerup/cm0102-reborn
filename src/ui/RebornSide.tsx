@@ -156,11 +156,11 @@ export function RebornSide() {
       <div className="cx-reborn-h">CM Reborn</div>
       <div className="cx-reborn-grid">
         <button data-testid="rs-btn-pop" onClick={() => setShow('pop')} title={t('rs.pop')}><Ico n="pop" />{t('rs.pop.short')}</button>
-        <button data-testid="rs-btn-support" onClick={() => setShow('support')} title={t('sb.menu')}><Ico n="support" />{t('rs.support')}</button>
+        <button data-testid="rs-btn-community" disabled={!communityAvailable()} onClick={() => setShow('community')} title={t('nav.community')}><Ico n="community" />{t('nav.community')}</button>
         <button data-testid="rs-btn-install" disabled={installed} onClick={() => { if (installPossible()) runInstall(); else setShow('guide'); }} title={t('cl.go.installWhy')}><Ico n="install" />{installed ? t('rs.install.installed') : t('rs.install.short')}</button>
         <button data-testid="rs-btn-profile" onClick={() => setLogin(true)} title={t('rs.profile')}><Ico n="profile" />{t('rs.profile')}</button>
         <button data-testid="rs-btn-notif" onClick={() => setShow('notif')} title={`${t('rs.notif')}: ${t(`rs.notif.st.${st}`)}`}><Ico n={st === 'on' ? 'bell' : 'bellOff'} />{t('rs.notif')}<i className={`rs-dot rs-${st}`} aria-label={t(`rs.notif.st.${st}`)} /></button>
-        <button data-testid="rs-btn-community" disabled={!communityAvailable()} onClick={() => setShow('community')} title={t('nav.community')}><Ico n="community" />{t('nav.community')}</button>
+        <button data-testid="rs-btn-support" onClick={() => setShow('support')} title={t('sb.menu')}><Ico n="support" />{t('rs.support')}</button>
       </div>
       {show === 'pop' && createPortal(<PopularModal onClose={close} />, document.body)}
       {show === 'support' && createPortal(<Modal title={t('sb.menu')} onClose={close}><SupportBox full /></Modal>, document.body)}
