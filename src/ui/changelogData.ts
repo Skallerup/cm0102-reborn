@@ -13,6 +13,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Intern: e2e-trinnet for afbrydelse rydder nyheder, der kræver svar, før Continue.", en: "Internal: the interrupt e2e step clears news requiring a reply before Continue." },
+      { da: "Intern: pressehistorierne (endnu slået fra) – reserveklager har nu tekst, og dage med historier går ca. dobbelt så hurtigt.", en: "Internal: press stories (still off) – reserve complaints now have text, and days with stories run about twice as fast." },
       { da: "Intern: pressehistorierne (endnu slået fra) – spillerklager og historierne om reserver, unge og landsholdsspillere følger originalens kode.", en: "Internal: press stories (still off) – player complaints and stories about reserves, youngsters and internationals follow the original code." },
       { da: "⚠ Kræver et nyt spil: Computerklubbernes trupplan bruger kun managere, der findes i spillets database (fx F.C. Barcelona ved spilstart i mindre databasestørrelser) – pladser og ønskelister som i CM 01/02.", en: "⚠ Requires a new game: Computer clubs' squad planning only uses managers present in the game's database (e.g. F.C. Barcelona at game start in smaller database sizes) – squad slots and shortlists as in CM 01/02." },
       { da: "Intern: pressens ros af spillere ('X praised') har nu originalens tekster og svar (pressehistorier endnu slået fra).", en: "Internal: press praise for players ('X praised') now has the original texts and replies (press stories still off)." },

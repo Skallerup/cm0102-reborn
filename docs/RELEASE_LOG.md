@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-01 – Skudt live (v0.43.0): e2e: newsMustRespond ryddes før hvert Continue-klik; fejlbesked med ulæste/svarkrævende/confirm/kamp
+- 2026-12-01 – Skudt live (v0.43.0): 0x842c00-tilbud samlet til kontraktmanagerens kald (1,31–1,44× mod 3,3×; rækkefølge ikke 1:1 – næste: inline med genbrugt hukommelse); 0x23-tekst; unicorn-drivere i tools/media; fingeraftryk uændret 288cfe362a5a658b
 - 2026-12-01 – Skudt live (v0.43.0): 0x5cfa8b–0x5d0601 som oversat kode bag g.cmStories (f_5cfa8b/f_5cff5e); 0x23 168/161/166; 3× langsommere med kontakten; fingeraftryk uden kontakt uændret
 - 2026-12-01 – Skudt live (v0.43.0): trupplan/ønskelister: manager kun hvis i hukommelsen (oraklet: Barcelona uden manager 14/7-01, standardformation); fingeraftryk 550164eb91a5896a → 288cfe362a5a658b; Vieira-salget består (trim-tilfældighed estimeret)
 - 2026-12-01 – Skudt live (v0.43.0): 0x744f80 type 0x2b: 20 brødtekster, 9 svar, 2 overskrifter, 0x5465a0; unicorn 0 afvigelser; ½ sæson×3 frø 1/0/1 synlige
