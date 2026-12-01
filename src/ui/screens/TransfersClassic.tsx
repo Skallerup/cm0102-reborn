@@ -22,7 +22,8 @@ import { cmScoutRec, cmRecScout, cmStaffOn, cmStaffClub, cmStaffInSearch, cmStaf
 import { cmMarketOn, cmScoutLogic } from '../../game/cmPlayerData';
 import { regionOf } from '../../game/leagues';
 import { askConfirm, askText } from '../confirm';
-import { FL_ATTRS, SF_ATTRS, countMins, encodeMins, parseMins, staffAttrValue } from './searchAttrs';
+import { FL_ATTRS, SF_ATTRS, countMins, encodeMins, parseMins, staffAttrValue, playerAttrMid } from './searchAttrs';
+import { ATTR_GROUPS, attrLabel, groupAttrs, groupLabel } from './TrainingCm';
 import { Select } from '../select';
 import { Stars, Tabs, posStr } from '../components';
 import { useGame, useNav, useRouteState } from '../core';
@@ -101,6 +102,12 @@ function ViewMenu({ view, setView }: { view: string; setView: (v: string) => voi
   return <CxDrop label={t('cl.sq.view')} items={VIEWS.map((k) => ({ key: k, label: t(`cl.tr.v.${k}`), checked: view === k, onClick: () => setView(k) }))} />;
 }
 
+/** Attributes ▾ (kun når View = Attributes): Physical · Mental · Goalkeeping · Defensive · Attacking · Filtered (CM 01/02; grupperne som i Training) */
+function AttrMenu({ grp, setGrp }: { grp: string; setGrp: (v: string) => void }) {
+  return <CxDrop label={t('cl.fl.attributes')} items={[...ATTR_GROUPS.map((k) => ({ key: k, label: groupLabel(k), checked: grp === k, onClick: () => setGrp(k) })),
+    { key: 'filtered', label: t('cl.tr.a.filtered'), checked: grp === 'filtered', onClick: () => setGrp('filtered') }]} />;
+}
+
 // ---------- Search ▾: Load Settings · Save Settings · Save Settings As · Delete Settings · Reset · Clear ----------
 // Søgeindstillinger gemmes under et navn i denne browser (fælles for alle karrierer, som originalens søgeindstillinger).
 
@@ -160,6 +167,7 @@ export function ClassicSearch({ f, setF, defaults, results, total, active, natio
   const g = useGame()!;
   const [open, setOpen] = useState(false);
   const [view, setView] = useRouteState('tview', 'general');
+  const [grp, setGrp] = useRouteState('tattr', 'phys');
   const [named, setNamed] = useRouteState('sname', '');
   const realism = showRealism();
   // hvilken fast søgning svarer filtrene til (ellers "egen søgning")
@@ -173,11 +181,12 @@ export function ClassicSearch({ f, setF, defaults, results, total, active, natio
       <div className="cx-tools cx-tools-inline">
         <CxDrop label={t('cl.tr.searchBtn')} items={items} />
         <ViewMenu view={view} setView={setView} />
+        {view === 'attributes' && <AttrMenu grp={grp} setGrp={setGrp} />}
         <span className="grow" />
         <button className="cx-greybtn" onClick={() => setOpen(true)}>{t('cl.tr.filters')}{active ? ` (${active})` : ''}</button>
         <button className="cx-greybtn" disabled>{t('cl.tr.delete')}</button>
       </div>
-      <ClassicPlayerTable players={results} title={shortlist ? t('cl.tr.shortlist') : t('tr.search')} view={view} total={total}
+      <ClassicPlayerTable players={results} title={shortlist ? t('cl.tr.shortlist') : t('tr.search')} view={view} total={total} filterMins={f.attrMins}
         desc={named || (shortlist && !active ? t('cl.tr.shortlistDesc') : preset ? (authentic() && preset.key === 'all' ? t('cl.tr.famous') : t(`cl.tr.p.${preset.key}`)) : t('cl.tr.custom', { n: active }))} initialSort={f.realism && realism ? 'real' : 'val'} />
       {open && <FilterDialog f={f} defaults={defaults} nations={nations} onOk={(v) => { setF(v); setOpen(false); }} onClose={() => setOpen(false)} />}
     </div>
@@ -188,8 +197,6 @@ export function ClassicSearch({ f, setF, defaults, results, total, active, natio
 
 const AGES: [string, number, number][] = [['any', 15, 40], ['0-21', 15, 21], ['19-25', 19, 25], ['20-30', 20, 30], ['25-32', 25, 32], ['30+', 30, 40]];
 const VALUES = [250_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000];
-/** De attributter, man oftest ser i visningen Attributes */
-const SHOW_ATTRS = ['passing', 'tackling', 'dribbling', 'finishing', 'heading', 'technique', 'creativity', 'decisions', 'positioning', 'pace', 'stamina', 'strength'];
 
 /** Fanen Attributes: to kolonner (felterne fyldes skiftevis), hver med navn, "-", værdien (grøn, start 1) og "+" – som i CM 01/02 */
 function AttrMinGrid({ labels, mins, onChange }: { labels: string[]; mins: Record<number, number>; onChange: (m: Record<number, number>) => void }) {
@@ -513,6 +520,7 @@ function ScoutTab({ scout, n, onPick }: { scout?: Staff; n: number; onPick?: (f:
   const g = useGame()!;
   const [named, setNamed] = useRouteState('scname', '');
   const [view, setView] = useRouteState('tview', 'general');
+  const [grp, setGrp] = useRouteState('tattr', 'phys');
   if (!scout) return <div className="cx-empty">{!rebornOn('helpTexts') ? '' : t('cl.sc.none', { n })}</div>;
   // den originale database i ægte tilstand (search_screens.cpp 0x80b479/0x80b4bf): "Scout Les Kershaw not assigned" / "Scout L.Kershaw
   // assigned to Bradford", Assign Scout → Club åbner Nations & Clubs, og en tildelt spejder har Recall Scout i stedet for Assign Scout
@@ -580,6 +588,7 @@ function ScoutTab({ scout, n, onPick }: { scout?: Staff; n: number; onPick?: (f:
       <div className="cx-tools cx-tools-inline">
         <CxDrop label={t('cl.tr.searchBtn')} items={items} />
         <ViewMenu view={view} setView={setView} />
+        {view === 'attributes' && <AttrMenu grp={grp} setGrp={setGrp} />}
         <span className="grow" />
         <button className="cx-greybtn" disabled>{t('cl.tr.filters')}</button>
         <button className="cx-greybtn" disabled>{t('cl.tr.delete')}</button>
@@ -605,12 +614,14 @@ export function Pager({ desc, pg, pages, setPg }: { desc: string; pg: number; pa
 }
 
 /** Spillertabellen: blå knap (shortlist), Inf, navn, klub, land/liga, position, værdi – med sider */
-export function ClassicPlayerTable({ players, title, desc, view: viewProp, initialSort = 'val', viewMenu, total, rec, recMap }: {
+export function ClassicPlayerTable({ players, title, desc, view: viewProp, initialSort = 'val', viewMenu, total, rec, recMap, filterMins }: {
   players: Player[]; title: string; desc?: string; view?: string; initialSort?: string;
   /** Scout #n med originalens opgave: Rec af listens tabel (cmScoutAsg.ts) i stedet for at regne den */
   recMap?: Map<number, number>;
   /** Scout #n (CM 01/02, original DB i ægte tilstand): kolonnen Rec med spejderens stjerner */
   rec?: boolean;
+  /** søgningens egenskabsfiltre (Attributes ▾ → Filtered viser netop dem) */
+  filterMins?: string;
   /** alle spillere før filtrene – giver "(N filtered out)" under listen */
   total?: number;
   /** vis selv View ▾ (når tabellen ikke ligger under søgningens værktøjslinje) */
@@ -620,11 +631,12 @@ export function ClassicPlayerTable({ players, title, desc, view: viewProp, initi
   const { nav } = useNav();
   const [ownView, setOwnView] = useRouteState('tview', 'general');
   const view = viewProp ?? ownView;
-  // (ejeren 1/12) siden huskes på skærmen: tilbage fra en spiller → samme side; nulstilles kun, når listen/visningen ændrer sig
+  const [grp, setGrp] = useRouteState('tattr', 'phys');
+  // (ejeren 1/12) siden huskes på skærmen: tilbage fra en spiller → samme side; nulstilles kun, når listen/visningen/gruppen ændrer sig
   const [pg, setPg] = useRouteState<number>('tpg', 0);
   const [pgKey, setPgKey] = useRouteState<string>('tpgk', '');
   const [pages, setPages] = useState(1);
-  useEffect(() => { const k = `${players.length}|${view}`; if (pgKey && pgKey !== k) setPg(0); if (pgKey !== k) setPgKey(k); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [players.length, view]);
+  useEffect(() => { const k = `${players.length}|${view}|${grp}`; if (pgKey && pgKey !== k) setPg(0); if (pgKey !== k) setPgKey(k); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [players.length, view, grp]);
   // Inf som i originalens søgning: skadet/suspenderet (røde) og "Wnt" (en anden klub har ham på sin ønskeliste)
   const inf = (p: Player): [string, string, boolean] | null => {
     if (p.injury) return ['Inj', t(`injury.${p.injury.key}`), true];
@@ -656,8 +668,9 @@ export function ClassicPlayerTable({ players, title, desc, view: viewProp, initi
   const num = (key: string, label: string, get: (p: Player) => number, fmt = (v: number) => (v ? String(v) : '-')): CxCol<Player> =>
     ({ key, label, cls: 'c-num c-cyan', render: (p) => fmt(get(p)), sort: get });
   const attrCol = (k: string): CxCol<Player> => {
+    if (k === 'setPieces') return { key: 'aset', label: attrLabel(k).slice(0, 3), title: attrLabel(k), cls: 'c-num c-yel', sort: (p) => playerAttrMid(p, FL_ATTRS.findIndex((a) => a.key === k)), render: (p) => Math.round(playerAttrMid(p, FL_ATTRS.findIndex((a) => a.key === k))) };
     const i = ATTRS.indexOf(k as never);
-    return { key: `a${i}`, label: t(`cl.at.${k}`), title: t(`attr.${k}`), cls: 'c-num c-yel', sort: (p) => { const [lo, hi] = attrRange(p, i); return lo + hi; },
+    return { key: `a${i}`, label: attrLabel(k).slice(0, 3), title: t(`attr.${k}`), cls: 'c-num c-yel', sort: (p) => { const [lo, hi] = attrRange(p, i); return lo + hi; },
       render: (p) => { if (attrMasked(p, i)) return '-'; const [lo, hi] = attrRange(p, i); return lo === hi ? lo : `${lo}-${hi}`; } };
   };
   const cols: CxCol<Player>[] = view === 'scouting'
@@ -674,13 +687,13 @@ export function ClassicPlayerTable({ players, title, desc, view: viewProp, initi
       num('mom', t('cl.tn.mom'), (p) => st(p).mom), num('yel', t('cl.tn.yel'), (p) => st(p).yellows), num('red', t('cl.tn.red'), (p) => st(p).reds),
       num('avr', t('cl.tn.avr'), avr, (v) => (v ? v.toFixed(2) : '----')), val]
     : view === 'attributes'
-    ? [...base, pos, ...SHOW_ATTRS.map(attrCol)]
+    ? [...base, ...(grp === 'filtered' ? Object.keys(parseMins(filterMins ?? '')).map(Number).sort((a, b) => a - b).map((i) => FL_ATTRS[i].key) : groupAttrs(grp)).map(attrCol), val]
     : view === 'notes'
     ? [...base, club, pos, { key: 'notes', label: t('cl.tn.notes'), cls: 'c-cyan', render: (p) => p.notes || '-', sort: (p) => (p.notes ? 0 : 1) }]
     : [...base, club, { key: 'based', label: t('cl.tr.based'), cls: 'c-yel', render: (p) => <span className="link" onClick={() => nav(nationRoute(g.clubs[p.club]?.nation ?? p.nation))}>{based(p)}</span>, sort: based }, pos, val, ...real];
   return (
     <>
-      {viewMenu && <div className="cx-tools cx-tools-inline"><ViewMenu view={view} setView={setOwnView} /></div>}
+      {viewMenu && <div className="cx-tools cx-tools-inline"><ViewMenu view={view} setView={setOwnView} />{view === 'attributes' && <AttrMenu grp={grp} setGrp={setGrp} />}</div>}
       <Pager desc={desc ?? ''} pg={pg} pages={pages} setPg={setPg} />
       <div className="cx-subtitle small">{title}</div>
       <CxTable rows={players} cols={cols} rowKey={(p) => p.id} initialSort={rec ? 'rec' : initialSort} page={{ size: PAGE, index: Math.min(pg, pages - 1) }}

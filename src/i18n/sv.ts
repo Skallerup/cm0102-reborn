@@ -2083,6 +2083,7 @@ export const sv: Record<string, string> = {
   "cl.tr.scoutN": "Scout #{n}",
   "cl.tr.basedIn": "Spelar i",
   "cl.tr.v.stats": "Statistik",
+  "cl.tr.a.filtered": "Filtrerat",
   "cl.tr.v.attributes": "Egenskaper",
   "cl.tr.v.notes": "Spelaranteckningar",
   "cl.fl.title": "Filter för {name}",

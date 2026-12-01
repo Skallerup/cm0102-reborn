@@ -649,6 +649,16 @@ async function run(look) {
     await go({ name: 'transfers' }); await page.waitForTimeout(300);
     if ((await heads()).some((h) => h.startsWith('Realism'))) throw new Error('Realism-kolonnen skulle være slået fra');
     if (!(await heads()).some((h) => h.startsWith('Position'))) throw new Error('kolonnen hedder Position');
+    // View ▾ → Attributes: knappen Attributes ▾ (Physical · Mental · Goalkeeping · Defensive · Attacking · Filtered) vises kun i den visning
+    const dropBtn = (re) => page.locator('.cx-drop-btn', { hasText: re }).first();
+    const popItem = (re) => page.locator('.cx-drop-pop button', { hasText: re }).first();
+    if (await dropBtn(/^Attributes/).count()) throw new Error('Attributes ▾ må kun vises, når View = Attributes');
+    await dropBtn(/^View/).click(); await popItem(/Attributes/).click(); await page.waitForTimeout(300);
+    if ((await heads()).slice(2, 11).join(',') !== 'Acc,Agi,Bal,Hea,Jum,Pac,Sta,Str,Tec') throw new Error(`Physical: Acc,Agi,Bal,Hea,Jum,Pac,Sta,Str,Tec forventet: ${(await heads()).join(',')}`);
+    await dropBtn(/^Attributes/).click(); await popItem(/Goalkeeping/).click(); await page.waitForTimeout(300);
+    if (!(await heads()).includes('Han')) throw new Error('Goalkeeping skal have kolonnen Han');
+    await dropBtn(/^View/).click(); await popItem(/General/).click(); await page.waitForTimeout(300);
+    if (await dropBtn(/^Attributes/).count()) throw new Error('Attributes ▾ skal forsvinde igen i General');
     // egenskabsfilter: Passing mindst 14
     await page.getByRole('button', { name: /^Filters/ }).click();
     await page.locator('.cx-fl-tabs button', { hasText: 'Attributes' }).click();

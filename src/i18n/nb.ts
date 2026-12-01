@@ -2083,6 +2083,7 @@ export const nb: Record<string, string> = {
   "cl.tr.scoutN": "Speider #{n}",
   "cl.tr.basedIn": "Spiller i",
   "cl.tr.v.stats": "Statistikk",
+  "cl.tr.a.filtered": "Filtrert",
   "cl.tr.v.attributes": "Egenskaper",
   "cl.tr.v.notes": "Spillernotater",
   "cl.fl.title": "Filtre for {name}",
