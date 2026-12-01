@@ -8,8 +8,8 @@
 //   6 sports paper, ellers website – lokalt det rene ord, ellers "<nationalitet> …" (0x6181d0 af klubbens land).
 // Pladserne: 1–3 spillerens navn (fornavn/efternavn/kaldenavn → navnet og efternavnet), 4 klubben, 5 varianten, 6 medietypen, 9 typen,
 // 0x18–0x1a klubbens managers navn, 0x1b rivalklubben (type 9), rivalens manager.
-// Del B (seerens svar, 0x72fbe1 – cmMediaReplyKey) er porteret; ikke porteret: del C (en anden klubs managers svar 0x731421–) og typerne uden for
-// udløseren 0x5d0829–0x5d0b38.
+// Del B (seerens svar, 0x72fbe1 – cmMediaReplyKey) og del C (en anden klubs managers svar 0x731421 – cmMediaMgrReplyKey) er porteret;
+// ikke porteret: typerne uden for udløseren 0x5d0829–0x5d0b38.
 import type { GameState, NewsItem } from '../game/types';
 import { cmNatAdj } from '../game/rules2001';
 import { possessive } from '../i18n/boardPack';
@@ -100,18 +100,51 @@ export function cmMediaReplyKey(t: number, ans: number, v: number, f: number, s1
   return '';
 }
 
-/** del B for nyheden (kun g.cmStories; seerens klub = historiens klub) */
+// ── del C (0x731421): seeren er IKKE historiens klub (plads 0x17 ≠ [0xb74c26]) – klubbens managers svar (plads 0xa fra 0x735870):
+// 1 → 0x73185c, 2 → 0x731445, ellers den tomme streng (0x72fc21; intet "ignore"). Bufrene: +0x1c0 managerens navn ({mgr}), +0x6b0 hans
+// kaldenavn/efternavn ({mgrLast}), +0x134 spillerens ({playerLast}), klubben = plads 4. Type 0 svar 1: maskerne som del B, plads 0x10 − 1
+// gennem 0x732c30/0x732c48/0x732c60 (samme mål), alderen (plads 0x11) og variantens paritet.
+function type0Mgr1(v: number, f: number, s10: number, age: number, local: boolean): string {
+  if (v > 7) { if (!maskA(f) && maskB(f, local)) return 'a199ec'; }
+  else if (v === 3) return 'a19644';
+  const i = (s10 - 1) >>> 0;
+  if (i === 0) return 'a19c1c';
+  if (i <= 2) return 'a19b94';
+  if (i === 4) return 'a1984c';
+  if (i === 5) return 'a197c4';
+  if (i > 5) return 'a19a70';
+  if (age > 0x1a) return f & 0x800000 ? 'a19b10' : v % 2 !== 0 ? 'a19a70' : 'a1996c';
+  return age > 0x17 ? 'a198d8' : 'a1984c';
+}
+const MGR1: Record<number, string> = { 2: 'a18f70', 9: 'a18f70', 4: 'a191e4', 7: 'a19060', 0xc: 'a18e44', 0xd: 'a18e44', 0xe: 'a1975c',
+  0x1e: 'a18ffc', 0x20: 'a18ffc', 0x21: 'a18eec', 0x22: 'a18eec' };
+const MGR2: Record<number, string> = { 2: 'a1a65c', 9: 'a1a65c', 4: 'a1a014', 7: 'a19e80', 0xc: 'a19ca0', 0xd: 'a19ca0', 0xe: 'a1a580',
+  0x1e: 'a19e14', 0x20: 'a19e14', 0x21: 'a19d2c', 0x22: 'a19d2c' };
+
+/** del C: strengens adresse for den anden klubs managers svar (type, svar, variant, plads 0x12/0x10/0x11, lokal) – '' = intet svar */
+export function cmMediaMgrReplyKey(t: number, ans: number, v: number, f: number, s10: number, age: number, local: boolean): string {
+  if (ans === 1) return t === 0 ? type0Mgr1(v, f, s10, age, local) : MGR1[t] ?? '';
+  if (ans === 2) return t === 0 ? (v > 7 && !maskA(f) && maskB(f, local) ? 'a1a5ec' : 'a1a65c') : MGR2[t] ?? '';
+  return '';
+}
+
+/** del B (seerens klub = historiens klub) / del C (en anden klub) for nyheden – kun g.cmStories */
 export function cmMediaReply(g: GameState, n: NewsItem): string {
   const q = n.params ?? {};
   const club = Number(q.club);
-  if (!g.cmStories || !g.userClub || g.userClub !== club) return '';
+  if (!g.cmStories || !g.userClub) return '';
   const local = cmMediaLocal(g, club);
-  const r = cmMediaReplyKey(Number(q.t), Number(q.ans) | 0, Number(q.v) | 0, Number(q.f) | 0, Number(q.s10) | 0, Number(q.s11) | 0,
-    q.s0e === undefined ? -1 : Number(q.s0e) | 0, local);
+  const own = g.userClub === club;
+  const r = own
+    ? cmMediaReplyKey(Number(q.t), Number(q.ans) | 0, Number(q.v) | 0, Number(q.f) | 0, Number(q.s10) | 0, Number(q.s11) | 0,
+      q.s0e === undefined ? -1 : Number(q.s0e) | 0, local)
+    : cmMediaMgrReplyKey(Number(q.t), Number(q.ans) | 0, Number(q.v) | 0, Number(q.f) | 0, Number(q.s10) | 0, Number(q.s11) | 0, local);
   if (!r) return '';
   const name = String(q.playerLast || q.player || ''), c = g.clubs[club];
   const clubNm = c?.short || c?.name || '';
-  return t(`cmmn.${r}`, { playerLast: name, playerLastS: possessive(getLang(), name), club: clubNm });
+  const lang = getLang();
+  return t(`cmmn.${r}`, { playerLast: name, playerLastS: possessive(lang, name), club: clubNm,
+    mgr: String(q.mgr ?? ''), mgrLast: String(q.mgrLast || q.mgr || '') });
 }
 
 /** del A: historiens brødtekst (tom ved en type uden for tabellen) */
