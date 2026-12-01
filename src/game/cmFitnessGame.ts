@@ -358,7 +358,7 @@ export function cmFitMatch(g: GameState, rep: MatchReport, competitive: boolean,
     const seen = new Set(lines.map((l) => l.id));
     for (const l of lines) {
       const p = g.players[l.id]; if (!p) continue;
-      entries.push({ p, starter: !l.sub, minutes: Math.max(0, l.minutes), cond: Math.round(l.cond * 100), hurt: l.injured });
+      entries.push({ p, starter: !l.sub, minutes: Math.max(0, l.minutes), cond: l.cmc ?? Math.round(l.cond * 100), hurt: l.injured });
     }
     // ubrugte udskiftere (k ≥ 11, +0x32 = 0xff): 0 minutter, konditionen som ved kampstart
     const club = clubs?.[team];

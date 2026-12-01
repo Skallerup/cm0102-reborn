@@ -345,6 +345,7 @@ export class GridSim implements LiveSim {
       sp.cond = Math.max(0, Math.min(1, p.condition / 10000));
       sp.line.rating = Math.round(sp.rating * 10) / 10;
       sp.line.cond = Math.round(sp.cond * 100);
+      sp.line.cmc = Math.trunc(p.condition);                                                                          // 0x72a934: result +0x36 = ftol(+0x4d)
       sp.line.minutes = this.minutesOf(p, sp);
     }
   }

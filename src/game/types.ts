@@ -1052,6 +1052,9 @@ export interface PlayerMatchLine {
   /** gittermotoren: MATCH_PLAYER-tællerne, som resultatposten 0x729ff0 kopierer til spillerstatistikken 0x7c0d70 (cmPlayerData.ts StatLine):
    *  [mål imod +0xf, straffe taget +0xd, straffemål +0xe, assists +0x10, skud +0xa, på mål +0xb, driblinger +0x11, gule +0x24, røde +0x23] */
   cmr?: number[];
+  /** gittermotoren: resultatpostens +0x36 = ftol(MATCH_PLAYER +0x4d) (0x72a934–0x72a93c), konditionen ved slutfløjt 0..10000 uden afrunding –
+   *  0x62c080 sender den til Injury::set_match_condition 0x62bd10 (kampkonditionen Injury +0xa) */
+  cmc?: number;
 }
 
 export interface MatchEvent {
