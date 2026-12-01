@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Hurtigere dage med pressehistorier: klubber, der ikke kan bruge en tilbudt spiller, springes hurtigere over (samme resultat som før).", en: "Faster days with press stories: clubs that cannot use an offered player are skipped sooner (same results as before)." },
       { da: "Hurtigere dagsbehandling med mediets historier slået til (ønskelistetilbuddene).", en: "Faster day processing with media stories enabled (shortlist offers)." },
       { da: "Tilbyd kontrakt: pilen til rullemenuen ved ugeløn og underskriftsbonus kan nu ses (den var mørk på mørk baggrund).", en: "Offer Contract: the drop-down arrow next to Weekly Wage and Signing On Fee is now visible (it was dark on a dark background)." },
       { da: "Rettet et nedbrud, når man klikkede på en klub i Select Team, mens den midlertidige verden blev bygget om.", en: "Fixed a crash when clicking a club in Select Team while the temporary world was being rebuilt." },
