@@ -1,22 +1,30 @@
 {
   "_help": "Opdateres af Claude ved hver udgivelse (ingen kodeændring). pct = skøn 0-100 pr. område; weight = vægt (sum 100); items[].gain = estimeret gevinst i områdets procentpoint, hours = estimeret indsats i timer, size S/M/L, status open|progress|parked|done, link = valgfri note/commit. plan = rækkefølge (item-id'er). history = {date, pct} over den samlede procent. Vægtet total beregnes af fanen.",
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "areas": [
     {
       "id": "engine",
       "name": "Kampmotoren",
       "nameEn": "Match engine",
       "weight": 20,
-      "pct": 95,
-      "status": "Motor porteret; kun småting i kampvisningen mangler.",
-      "updated": "2026-11-30",
+      "pct": 95.5,
+      "status": "Motor porteret; kampvisningen: halvlegsetiketter i forlænget spilletid og tomme tilstande på plads (1/12); pause i forlænget spilletid og Ball in play mangler.",
+      "updated": "2026-12-01",
       "items": [
         {
           "id": "engine-view",
-          "title": "Småting i kampvisning",
+          "title": "Småting i kampvisning (delvist løst 1/12: ET-etiketter, tomme tilstande)",
           "size": "S",
-          "hours": 4,
-          "gain": 2,
+          "hours": 2,
+          "gain": 1,
+          "status": "progress"
+        },
+        {
+          "id": "engine-pause",
+          "title": "Kampskærmens pause i forlænget spilletid og \"Ball in play\"",
+          "size": "S",
+          "hours": 2,
+          "gain": 1,
           "status": "open"
         }
       ]
@@ -26,9 +34,9 @@
       "name": "Holdudtagelse, træning, udvikling",
       "nameEn": "Selection, training, development",
       "weight": 15,
-      "pct": 90,
-      "status": "Reglerne på plads; enkelte afvigelser i tal.",
-      "updated": "2026-11-30",
+      "pct": 91,
+      "status": "Reglerne på plads; udtagelsen målt 1:1 (runde 8, 1/12). Resten af forskellen er ligaprogrammets rundefølge (cal-rng) og stabsansættelser (staff-jobs).",
+      "updated": "2026-12-01",
       "items": [
         {
           "id": "sel-fck",
@@ -49,11 +57,12 @@
         },
         {
           "id": "sel-res",
-          "title": "Reservekampe +2–4,5 % kat. 1",
+          "title": "Reservekampe +2–4,5 % kat. 1: udtagelsen er 1:1 (runde 8); årsag = ligaprogrammets rundefølge fra RNG 0x68a030 – parkeret under cal-rng",
           "size": "S",
           "hours": 3,
           "gain": 1.5,
-          "status": "open"
+          "status": "parked",
+          "link": "cal-rng"
         }
       ]
     },
@@ -63,8 +72,8 @@
       "nameEn": "Calendar, tournaments, cups",
       "weight": 8,
       "pct": 92,
-      "status": "Strukturen er 1:1; rundernes rækkefølge følger RNG-strømmen.",
-      "updated": "2026-11-30",
+      "status": "Strukturen er 1:1; rundernes rækkefølge følger RNG-strømmen (0x68a030) og forklarer reservekampene (sel-res). Titelbjælken +0xa0 mangler.",
+      "updated": "2026-12-01",
       "items": [
         {
           "id": "cal-rng",
@@ -73,6 +82,14 @@
           "hours": 30,
           "gain": 6,
           "status": "parked"
+        },
+        {
+          "id": "cal-title",
+          "title": "Turneringernes titelbjælke +0xa0",
+          "size": "S",
+          "hours": 2,
+          "gain": 1,
+          "status": "open"
         }
       ]
     },
@@ -81,9 +98,9 @@
       "name": "Økonomi, kontrakter, lønninger",
       "nameEn": "Economy, contracts, wages",
       "weight": 12,
-      "pct": 89,
-      "status": "Logikken porteret (løn/Signing On-trin, Release Clause-tabel, salgssvar, arbejdstilladelse); lønloft og enkelte skærme afviger.",
-      "updated": "2026-11-30",
+      "pct": 92,
+      "status": "Logikken porteret (løn/Signing On-trin, Release Clause inkl. Minimum Fee i tilbuddet, salgssvar, arbejdstilladelse, kontraktskærmens rullemenuer); lønloft afviger.",
+      "updated": "2026-12-01",
       "items": [
         {
           "id": "eco-cap",
@@ -95,11 +112,11 @@
         },
         {
           "id": "eco-drop",
-          "title": "Kontraktskærmens rullemenu-trin",
+          "title": "Kontraktskærmens rullemenu og tom liste ved små beløb",
           "size": "S",
           "hours": 2,
           "gain": 1.5,
-          "status": "open"
+          "status": "done"
         },
         {
           "id": "eco-bonus",
@@ -112,11 +129,11 @@
         },
         {
           "id": "eco-relclause",
-          "title": "Bonuses-trin er allerede 1:1; Release Clause min-grænse (var. 0x17) ikke koblet",
+          "title": "Minimum Fee-klausulen er med i tilbuddet (cmOfferStart, 0x85f7a0)",
           "size": "S",
           "hours": 3,
           "gain": 1.5,
-          "status": "open",
+          "status": "done",
           "link": "0x4deac0"
         },
         {
@@ -137,7 +154,7 @@
       "weight": 15,
       "pct": 82,
       "status": "Hovedparten 1:1; forkontrakter og juni-køb mangler.",
-      "updated": "2026-11-30",
+      "updated": "2026-12-01",
       "items": [
         {
           "id": "tr-u24",
@@ -163,17 +180,17 @@
       "name": "Stabsskifter",
       "nameEn": "Staff changes",
       "weight": 7,
-      "pct": 82,
-      "status": "Ca. 15 % for få skift.",
-      "updated": "2026-11-30",
+      "pct": 84,
+      "status": "Tilbud ved bud og helt tilbud (0x4cda70/0x4ce4e0) porteret; spejdernes ja-andel stadig ca. 45 % mod 78 % i oraklet.",
+      "updated": "2026-12-01",
       "items": [
         {
           "id": "staff-jobs",
-          "title": "~15 % for få: mål pr. job, budget +7/grænse T",
+          "title": "Spejdernes ja-andel 45 % mod 78 %: tilbud ved bud og helt tilbud porteret, omdømmet 1:1 – find led i t (score/x/loyAdj/klubtiltrækning)",
           "size": "M",
           "hours": 6,
-          "gain": 12,
-          "status": "open"
+          "gain": 10,
+          "status": "progress"
         }
       ]
     },
@@ -182,16 +199,16 @@
       "name": "Skærme og knapper",
       "nameEn": "Screens and buttons",
       "weight": 15,
-      "pct": 89,
-      "status": "Klassisk tema tæt på; løbende ejermeldinger (FIFA-regler, budskærm, afbrudt Continue, udtagelse efter ferie, arbejdstilladelse → Tilbage).",
-      "updated": "2026-11-30",
+      "pct": 90,
+      "status": "Klassisk tema tæt på; mange ejermeldinger løst 1/12 (menuer, farver, spillerlister, tilbudsskærm, lejemenu). Scout Report i Non-Playing-menuen og Holiday-betingelsen mangler.",
+      "updated": "2026-12-01",
       "items": [
         {
           "id": "scr-owner",
           "title": "Ejerens løbende meldinger",
           "size": "M",
-          "hours": 10,
-          "gain": 4,
+          "hours": 6,
+          "gain": 3,
           "status": "progress"
         },
         {
@@ -209,6 +226,22 @@
           "hours": 30,
           "gain": 5,
           "status": "open"
+        },
+        {
+          "id": "scr-scout",
+          "title": "Scout Report-punktet i Non-Playing-menuen",
+          "size": "S",
+          "hours": 1,
+          "gain": 0.5,
+          "status": "open"
+        },
+        {
+          "id": "scr-holiday",
+          "title": "\"Holiday until next match\"-betingelsen",
+          "size": "S",
+          "hours": 1,
+          "gain": 0.5,
+          "status": "open"
         }
       ]
     },
@@ -217,9 +250,9 @@
       "name": "Nyheder og presse",
       "nameEn": "News and press",
       "weight": 8,
-      "pct": 74,
-      "status": "Medieporten trin 1–5b(1) og pressetekster (cmMediaNews, 12 typer) porteret, men ikke koblet på endnu.",
-      "updated": "2026-11-30",
+      "pct": 79,
+      "status": "Medieport del B udgivet (svardialog og svarvej, 0x742de0); svarteksten under nyheden er i gang; udløser/indkobling og computerens svar (del C) mangler.",
+      "updated": "2026-12-01",
       "items": [
         {
           "id": "news-media",
@@ -240,11 +273,11 @@
         },
         {
           "id": "news-own",
-          "title": "Medieporten: dine egne svar til pressen (del B)",
+          "title": "Medieporten: dine egne svar til pressen (del B) – dialog og svarvej udgivet; svarteksten under nyheden mangler",
           "size": "M",
-          "hours": 10,
-          "gain": 6,
-          "status": "open"
+          "hours": 4,
+          "gain": 2,
+          "status": "progress"
         }
       ]
     },
@@ -256,7 +289,7 @@
       "pct": 0,
       "limit": true,
       "status": "Kendt grænse: kan ikke blive 100 %. Enkeltpersoners navne, datoer og lodtrækninger matcher ikke oraklet, men reglerne gør. Indgår ikke i totalen.",
-      "updated": "2026-11-30",
+      "updated": "2026-12-01",
       "items": []
     }
   ],
@@ -276,7 +309,11 @@
     "scr-owner",
     "tr-u24",
     "scr-modern",
-    "cal-rng"
+    "cal-rng",
+    "engine-pause",
+    "cal-title",
+    "scr-scout",
+    "scr-holiday"
   ],
   "history": [
     {
@@ -286,6 +323,10 @@
     {
       "date": "2026-11-30 aften",
       "pct": 87.9
+    },
+    {
+      "date": "2026-12-01",
+      "pct": 89.15
     }
   ]
 }
