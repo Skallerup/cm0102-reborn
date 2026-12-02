@@ -32,7 +32,7 @@ import { cmGenerated, cmMarketOn, cmPlanKick, cmRand, clubRepMem, nationRepMem, 
 import { FIT_HOOKS } from './cmFitness';
 import { cmGbp, payClub } from './cmMoney';
 import { slCall } from './cmShortlist';
-import { playerValue_4d0c60, knowsNation_53d980, seenRep_5407e0, knowledge_5408c0, judge_6e86d0, JUDGE_HI, euCitizen_53d740, keyMemForget } from './cmValue';
+import { playerValue_4d0c60, knowsNation_53d980, seenRep_5407e0, knowledge_5408c0, judge_6e86d0, JUDGE_HI, euCitizen_53d740, keyMemForget, shownAttr_544410 } from './cmValue';
 import { contractForClub_4cf5f0, expiryBand_867d30, setToDesiredContract_85fc50, hasActiveReleaseClause_867b50, constructContract_85e410, calcContractValue_866830 } from './cmContractWant';
 import { getMaxWage_5968d0 } from './cmMaxWage';
 import { addDays_54c5b0, subDays_54c8e0, listRemove_68d1f0, offerContract_4cda70, daysSince_54cdb0 } from './cmContract';
@@ -1635,6 +1635,18 @@ function ensureCmp(): void {
       reg(0x53d980, (c, m, sp) => knowsNation_53d980(c, m.u32(sp + 4), m.u32(sp + 8), m.s32(sp + 12)));
       reg(0x6e86d0, (c, m, sp) => { const v = judge_6e86d0(c, m.u32(sp + 4), m.u32(sp + 8), m.u32(sp + 12), m.s32(sp + 16), m.s32(sp + 20)); return (JUDGE_HI.v | (v & 0xffff)) | 0; });
     }
+  }
+  // 0x544410 (personpost, egenskab → den viste værdi 1–20; cdecl, 2 argumenter) som delt funktion, der selv læser argumenterne af stakken. Oversætteren
+  // gættede antallet forkert flere steder (n: 0 i 0x840d80 0x840feb/0x841040/0x8410c3, 0x83f3a0 0x83f552, 0x8b2880 0x8b2ae2) – den gamle f_544410
+  // fik da ingen argumenter og læste skrald (Judging 1/5/10/17 for trænere med 15/16/12): 0x83f3a0's tærskel 30 − 2·Judging − [5] blev forkert,
+  // og 0x840d80 (de oversatte veje) valgte en anden vurderingsmand. CM_SL_TSHELP=0: den oversatte med de rigtige argumenter.
+  {
+    const gen544410 = GEN[0x544410];
+    registerImpl(0x544410, (c, ecx, args) => {
+      const R = enter(c, ecx, args), m = c.m, sp = R.esp >>> 0, np = m.u32(sp + 4), b = m.u32(sp + 8);
+      R.eax = (ENV.CM_SL_TSHELP === '0' ? gen544410(c, 0, [np | 0, b | 0]) : shownAttr_544410(m, np, b)) | 0;
+      return R.ret(0);
+    }, true);
   }
   // (runde 13) 0x849ce0 find_slot(klub, staff, rolle ≠ 0xb?, også +0x13?) i TS (CM_SL_849=0: den oversatte)
   if (ENV.CM_SL_849 !== '0') registerImpl(0x849ce0, (c, ecx, a) => findSlot_849ce0(c.m, ecx >>> 0, a[0] >>> 0, a[1] >>> 0, a[2], a[3]));
