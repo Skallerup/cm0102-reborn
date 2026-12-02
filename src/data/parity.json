@@ -40,11 +40,11 @@
       "items": [
         {
           "id": "sel-fck",
-          "title": "FCK CL-XI 126 mod 131 (0x6e2f20)",
+          "title": "FCK CL-XI: målefejl (126 var 3.9.60-databasen) – med 3.9.68 snit 131,5/130,9/130,9 (3 frø) mod oraklets 131",
           "size": "M",
           "hours": 6,
           "gain": 3,
-          "status": "open",
+          "status": "done",
           "link": "0x6e2f20"
         },
         {
@@ -104,11 +104,12 @@
       "items": [
         {
           "id": "eco-cap",
-          "title": "3.9.68 FCK lønloft 18–19k i oraklet mod vores 3,9k",
+          "title": "3.9.68 FCK lønloft: målefejl (3,9k var 3.9.60-databasen) – med 3.9.68 top/loft 18.127/19.465 mod oraklets 18.139/19.477 (0x864550 1:1 på oraklets hukommelse; rest = id/[0xae2364])",
           "size": "M",
           "hours": 6,
           "gain": 4,
-          "status": "open"
+          "status": "done",
+          "link": "0x864550"
         },
         {
           "id": "eco-drop",
