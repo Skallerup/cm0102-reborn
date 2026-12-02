@@ -265,7 +265,9 @@ export function cmLoadPreset<T extends { slots: { pos: string; x: number; y: num
   neutral: () => T['individual'][number]): T & { cmFlags: number } {
   const hit = presetFor(t.slots.slice(0, 11).map(slotMask), t.formation);
   const flags = hit ? PRESET_TACTICS[hit.index].flags : TEAM_DEFAULT;
-  return { ...t, team: { ...t.team, ...teamFromFlags(flags) }, individual: t.individual.map(() => neutral()), cmFlags: flags };
+  // løbepilene (Overview: masks2 ≠ masks) hører til pladserne, ikke til instruktionerne – de bevares
+  return { ...t, team: { ...t.team, ...teamFromFlags(flags) },
+    individual: t.individual.map((x) => { const run = (x as { run?: unknown } | undefined)?.run; return (run ? { ...(neutral() as object), run } : neutral()) as T['individual'][number]; }), cmFlags: flags };
 }
 
 export function teamFlagsOf(team: TeamLike, base = TEAM_DEFAULT): number {

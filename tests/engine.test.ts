@@ -206,7 +206,7 @@ describe('taktik', () => {
 
   it('en libero-plads kan udfyldes af en midtstopper', () => {
     const ps = squads.get(h)!;
-    const t = autoSelect(newTactic('5-3-2'), ps);
+    const t = autoSelect(newTactic('Sweeper'), ps);   // CM 01/02: liberoen står i "Sweeper" (5-3-2 har tre DC)
     const sw = ps.find((p) => p.id === t.lineup[t.slots.findIndex((s) => s.pos === 'SW')])!;
     expect(Math.max(sw.pos[1], sw.pos[2])).toBeGreaterThanOrEqual(15);
   });

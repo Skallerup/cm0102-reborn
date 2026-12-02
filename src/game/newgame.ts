@@ -24,7 +24,7 @@ import { addNews, addPlayer, ensureNumbers, gs, rebuildIndexes, setAutoNumbers, 
 import { asOwner } from './humans';
 import { initReleaseClauses } from './clauses';
 import { refreshShortlists, windowLastDay, windowOpen } from './transfers';
-import { autoSelect, neutralPlayerInstructions, newTactic, FORMATIONS } from './tactics';
+import { autoSelect, neutralPlayerInstructions, newTactic, ALL_FORMATIONS as FORMATIONS } from './tactics';
 import { cmLoadPreset } from './engine/grid/tacticTable';
 import type { Club, GameState, Lang, Player, Role, Staff, StaffRole } from './types';
 import { cmRandomDob, cmStaffDob, subPos, type CMTrim, type CMWorld } from './data/cm0102';

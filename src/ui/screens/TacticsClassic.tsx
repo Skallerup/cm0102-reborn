@@ -9,6 +9,7 @@ import { A, naturalRole } from '../../game/attributes';
 import { benchSize } from '../../game/rules';
 import { gs, squad } from '../../game/state';
 import { SlotGuides, coarse, holdDrag } from './runs';
+import { fromPitch, pitchPoint } from './pitchGeom';
 import { FORMATIONS, autoSelect, available, changeFormation, neutralPlayerInstructions, newTactic, runEnd, runTarget, slotTaken, snapFreeSlot } from '../../game/tactics';
 import { cmMatchOn } from '../../game/cmPlayerData';
 import type { Fixture, Player, PlayerInstructions, Slot, Tactic } from '../../game/types';
@@ -27,9 +28,13 @@ import { mirrorPositions, movePost, slotMoved } from '../../game/engine/grid/tac
 import { cmLoadPreset, positionsValid } from '../../game/engine/grid/tacticTable';
 import { rebornOn } from '../reborn';
 
-const left = (s: { y: number }) => s.y;
-const top = (s: { x: number }) => 97 - s.x * 0.92;
-const slotName = (s: Slot) => `${s.pos === 'ST' ? 'F' : s.pos}${s.pos === 'GK' || s.side === 'C' ? '' : s.side}`;
+/** CM 01/02's pladsnavn på taktikskærmen (listen og de tomme brikker): GK, SW, DL/DC/DR, DM, ML/MC/MR, AM, FC – DM-, AM- og
+ *  F-rækken uden side (originalens billeder: 5-3-2's DM i siderne, 4-2-4's AM i siderne) */
+const slotName = (s: Slot) => s.pos === 'GK' || s.pos === 'SW' || s.pos === 'DM' || s.pos === 'AM' ? s.pos : s.pos === 'WB' ? 'DM' : s.pos === 'ST' ? 'FC' : `${s.pos}${s.side}`;
+/** CM 01/02: efternavnet under brikken, med forbogstav ("M.Hughes"), når to af de 11 har samme efternavn */
+const pitchName = (p: Player, xi: (Player | undefined)[]) => (xi.some((o) => o && o.id !== p.id && o.last === p.last) && p.first ? `${p.first[0]}.${p.last}` : p.last);
+/** trøjens lysstyrke (0..255) – mørk tekst på lyse trøjer, når klubben ikke har en anden farve */
+const lum = (hex: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return 0; const v = parseInt(m[1], 16); return 0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255); };
 const VIEWS = ['pos', 'cond', 'goals', 'form', 'avr', '-', 'passing', 'tackling', 'pressing', 'passTo', 'spA', 'spD', 'free', 'runs', 'runBall', 'holdUp', 'long', 'through', 'cross', 'marking'] as const;
 type View = Exclude<(typeof VIEWS)[number], '-'>;
 /** View-menuens tekster (CM 01/02: Position(s) · Condition · Goals · Form · Average Rating · — · Passing … Marking) */
@@ -335,8 +340,13 @@ function Pitch({ tac, byId, sel, drag, onSlot, onDrop, onDrag, onMove, club, onR
   const toPitch = (cx: number, cy: number) => {
     const r = ref.current!.getBoundingClientRect();
     const l = ((cx - r.left) / r.width) * 100, tp = ((cy - r.top) / r.height) * 100;
-    return { x: Math.max(10, Math.min(90, (97 - tp) / 0.92)), y: Math.max(4, Math.min(96, l)) };
+    return fromPitch(l, tp);
   };
+  const left = (s: { pos?: string; x: number; y: number }) => pitchPoint(s, tac.slots).l;
+  const top = (s: { pos?: string; x: number; y: number }) => pitchPoint(s, tac.slots).t;
+  // CM 01/02: brikkerne i holdets trøjefarve med trøjenummeret i den anden farve; målmanden gul med sort nummer
+  const kit = gs().clubs[club ?? gs().userClub]?.colors;
+  const xi = tac.lineup.map((id) => byId.get(id));
   return (
     <div className={`cx-tac-pitch ${sel !== null ? 'moving' : ''}`} ref={ref}
       onDragOver={(e) => { if (drag !== null && tac.lineup.includes(drag)) e.preventDefault(); }}
@@ -402,9 +412,9 @@ function Pitch({ tac, byId, sel, drag, onSlot, onDrop, onDrag, onMove, club, onR
               });
             }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); onDrop(i); }}
             draggable={!!p && club === undefined && !coarse()} onDragStart={(e) => { if (!p) return; e.dataTransfer.setData('text/plain', String(p.id)); e.dataTransfer.effectAllowed = 'move'; setTimeout(() => onDrag(p.id), 0); }} onDragEnd={() => setTimeout(() => onDrag(null), 0)} title={`${slotName(s)}${p ? ` – ${p.first} ${p.last}` : ''}`}>
-            {/* CM 01/02: trøjenummeret i en rød cirkel (målmanden grøn) */}
-            <span className={`cx-tac-dot ${gk ? 'gk' : ''}`}>{p ? p.number ?? '' : ''}</span>
-            <span className="cx-tac-nm">{p ? p.last : slotName(s)}</span>
+            {/* CM 01/02: trøjenummeret i en cirkel i trøjefarven (målmanden gul); en tom plads viser pladsens navn i cirklen */}
+            <span className={`cx-tac-dot ${gk ? 'gk' : ''}`} style={gk || !kit?.[0] ? undefined : { background: kit[0], color: kit[1] && kit[1].toLowerCase() !== kit[0].toLowerCase() ? kit[1] : lum(kit[0]) > 150 ? '#111' : '#fff' }}>{p ? p.number ?? '' : slotName(s)}</span>
+            {p && <span className="cx-tac-nm">{pitchName(p, xi)}</span>}
           </div>
         );
       })}

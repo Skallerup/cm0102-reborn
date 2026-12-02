@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESETS, PRESET_TACTICS } from '../src/game/engine/grid/presetTactics';
 import { CANON_MASKS, assign, canon, canonGrid, mapTactic, presetTable, slotMask, tableCell } from '../src/game/engine/grid/tacticTable';
-import { GRID_X, GRID_Y, formationSlots } from '../src/game/tactics';
+import { ALL_FORMATIONS, FORMATIONS, GRID_X, GRID_Y, formationSlots, newTactic } from '../src/game/tactics';
 
 const W: Record<string, number> = { GK: 0x1, SW: 0x2, D: 0x4, DM: 0x8, M: 0x10, AM: 0x20, ST: 0x40, WB: 0x8 };
 const S: Record<string, number> = { L: 0x80, C: 0x200, R: 0x800 };
@@ -38,7 +38,7 @@ describe('positionstabellen (originalens forudindstillinger)', () => {
     expect(mapTactic(formationSlots('4-4-2'), '4-4-2 Attacking').preset?.name).toBe('4-4-2 Attacking');   // samme masker, navnet afgør
   });
   it('andre taktikker får det kanoniske gitter (0x5b2ba0) og standardtaktikkens værdier', () => {
-    const m = mapTactic(formationSlots('4-3-3'), '4-3-3');
+    const m = mapTactic(formationSlots('4-2-3-1'), '4-2-3-1');   // CM Reborns egen (ikke i "Set To Default")
     expect(m.preset).toBeNull();
     expect(m.flags).toBe(0x22a91);
     expect(m.tb.every((b) => b === 0x12)).toBe(true);
@@ -68,5 +68,21 @@ describe('det kanoniske punkt 0x5b7e60 (notes/5b3560-slot-grid.md)', () => {
     const p = PRESET_TACTICS.find((t) => t.name === '4-4-2 Defensive')!;
     const g = canonGrid(p.masks);
     expect(Buffer.from(g).toString('base64')).toBe(p.grid);
+  });
+  it('"Set To Default": de 17 forudindstillinger i originalens rækkefølge, pladserne = filens masker, løbepilene = masks2', () => {
+    expect(FORMATIONS).toEqual(PRESET_TACTICS.slice(0, DEFAULT_PRESETS).map((p) => p.name));
+    expect(FORMATIONS).toEqual(['4-4-2', '4-4-2 Defensive', '4-4-2 Attacking', '4-4-2 Diamond', '3-4-3', '3-5-2', '3-5-2 Defensive', '3-5-2 Attacking',
+      '4-1-2-1-2', '4-2-4', '4-3-3', '4-5-1', '5-3-2', '5-3-2 Defensive', '5-3-2 Attacking', 'Sweeper', '4-1-3-2']);
+    PRESET_TACTICS.slice(0, DEFAULT_PRESETS).forEach((p, k) => {
+      const t = newTactic(p.name);
+      expect(t.slots.map(slotMask)).toEqual(p.masks);
+      const m = mapTactic(t.slots, p.name);
+      expect(m.preset?.name).toBe(p.name);
+      expect(m.slotOf).toEqual(p.masks.map((_, i) => i));
+      expect(t.individual.map((pi, i) => (pi.run ? slotMask({ pos: 'X', ...pi.run }) : p.masks[i]))).toEqual(p.masks2);
+      expect(k).toBe(FORMATIONS.indexOf(p.name));
+    });
+    expect(ALL_FORMATIONS).toEqual(expect.arrayContaining(['4-2-3-1', '4-1-4-1', '5-4-1', '4-3-1-2']));   // Reborns egne findes stadig (gamle spil, moderne)
+    expect(FORMATIONS).not.toContain('4-2-3-1');
   });
 });

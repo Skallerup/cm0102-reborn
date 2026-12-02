@@ -1011,6 +1011,28 @@ async function run(look) {
     if (await page.locator('.cx-ts-ok').count()) await page.locator('.cx-ts-ok').click();
     if (!(await gs(() => Object.values(window.__cm.gs().staff).some((s) => s.coachAreas)))) throw new Error('trænerområdet blev ikke gemt');
   });
+  if (look === 'klassisk') await step('Set To Default: originalens 17 opstillinger (4-4-2 Attacking, Sweeper)', async () => {
+    await go({ name: 'tactics' });
+    const pick = async (name) => {
+      await page.locator('.cx-drop-btn', { hasText: /^Tactics/ }).first().click(); await page.waitForTimeout(100);
+      await page.locator('.cx-drop-pop button', { hasText: 'Set To Default' }).first().hover();
+      const subs = (await page.locator('.cx-drop-sub button').allTextContents()).map((s) => s.replace('✓', '').trim());
+      const want = ['4-4-2', '4-4-2 Defensive', '4-4-2 Attacking', '4-4-2 Diamond', '3-4-3', '3-5-2', '3-5-2 Defensive', '3-5-2 Attacking', '4-1-2-1-2', '4-2-4', '4-3-3', '4-5-1', '5-3-2', '5-3-2 Defensive', '5-3-2 Attacking', 'Sweeper', '4-1-3-2'];
+      if (subs.join('|') !== want.join('|')) throw new Error(`Set To Default: ${subs.join(', ')}`);
+      await page.locator('.cx-drop-sub button', { hasText: new RegExp(`^\\s*✓?\\s*${name}\\s*$`) }).first().click();
+      await page.waitForTimeout(150);
+      const f = await page.locator('.cx-tac-form').textContent();
+      if (f?.trim() !== name) throw new Error(`formationen hedder ${f}, ikke ${name}`);
+    };
+    await pick('4-4-2 Attacking');
+    // CM 01/02: ML og MR har en løbepil frem (masks2 = AM-rækken)
+    if (await page.locator('.cx-tac-pitch svg.runs line').count() !== 2) throw new Error('4-4-2 Attacking: to løbepile ventet');
+    await pick('Sweeper');
+    // CM 01/02: Sweeper = 5-3-2 med libero (SW C) – brikken på banen viser SW, når pladsen er tom; ellers står den i kladden
+    const sw = await page.locator('.cx-tac-slot', { hasText: /^SW$/ }).count() + await page.locator('.cx-tac-slot[title^="SW"]').count();
+    if (!sw) throw new Error('Sweeper: ingen SW-plads på banen');
+    await page.locator('.cx-foot .cx-tac-cancel').click();
+  });
   if (look === 'klassisk') await step('løb fremad med højreklik på taktikbanen', async () => {
     await go({ name: 'tactics' });
     // højreklik uden træk (touchpad): menuen med retninger → Frem

@@ -1,30 +1,46 @@
 import { fitFactor, roleScore, slotFit, slotRole } from './attributes';
 import { benchSize } from './rules';
+import { DEFAULT_PRESETS, PRESET_TACTICS } from './engine/grid/presetTactics';
 import type { Player, PlayerInstructions, PosKey, Side, Slot, Tactic, TeamInstructions } from './types';
 
 type S = [PosKey, Side, number, number];
 
 // x: 0 = eget mål, 100 = modstanderens. y: 0 = venstre kant.
-const F: Record<string, S[]> = {
-  '4-4-2': [['GK', 'C', 4, 50], ['D', 'L', 24, 12], ['D', 'C', 20, 38], ['D', 'C', 20, 62], ['D', 'R', 24, 88], ['M', 'L', 50, 12], ['M', 'C', 47, 38], ['M', 'C', 47, 62], ['M', 'R', 50, 88], ['ST', 'C', 76, 40], ['ST', 'C', 76, 60]],
-  '4-4-2 Diamond': [['GK', 'C', 4, 50], ['D', 'L', 24, 12], ['D', 'C', 20, 38], ['D', 'C', 20, 62], ['D', 'R', 24, 88], ['DM', 'C', 37, 50], ['M', 'C', 50, 30], ['M', 'C', 50, 70], ['AM', 'C', 63, 50], ['ST', 'C', 78, 40], ['ST', 'C', 78, 60]],
-  '4-3-3': [['GK', 'C', 4, 50], ['D', 'L', 24, 12], ['D', 'C', 20, 38], ['D', 'C', 20, 62], ['D', 'R', 24, 88], ['DM', 'C', 38, 50], ['M', 'C', 50, 32], ['M', 'C', 50, 68], ['AM', 'L', 70, 14], ['ST', 'C', 78, 50], ['AM', 'R', 70, 86]],
+/** CM Reborns egne formationer (ikke i CM 01/02's "Set To Default") – kun til moderne/udvidet tilstand (draft, bots, onboarding, calibrate) */
+const EXTRA: Record<string, S[]> = {
   '4-2-3-1': [['GK', 'C', 4, 50], ['D', 'L', 24, 12], ['D', 'C', 20, 38], ['D', 'C', 20, 62], ['D', 'R', 24, 88], ['DM', 'C', 38, 38], ['DM', 'C', 38, 62], ['AM', 'L', 64, 14], ['AM', 'C', 62, 50], ['AM', 'R', 64, 86], ['ST', 'C', 80, 50]],
-  '4-5-1': [['GK', 'C', 4, 50], ['D', 'L', 24, 12], ['D', 'C', 20, 38], ['D', 'C', 20, 62], ['D', 'R', 24, 88], ['M', 'L', 50, 12], ['M', 'C', 46, 32], ['M', 'C', 44, 50], ['M', 'C', 46, 68], ['M', 'R', 50, 88], ['ST', 'C', 78, 50]],
   '4-1-4-1': [['GK', 'C', 4, 50], ['D', 'L', 24, 12], ['D', 'C', 20, 38], ['D', 'C', 20, 62], ['D', 'R', 24, 88], ['DM', 'C', 36, 50], ['M', 'L', 54, 12], ['M', 'C', 52, 38], ['M', 'C', 52, 62], ['M', 'R', 54, 88], ['ST', 'C', 78, 50]],
-  '3-5-2': [['GK', 'C', 4, 50], ['D', 'C', 20, 28], ['D', 'C', 18, 50], ['D', 'C', 20, 72], ['WB', 'L', 44, 8], ['M', 'C', 46, 32], ['DM', 'C', 38, 50], ['M', 'C', 46, 68], ['WB', 'R', 44, 92], ['ST', 'C', 76, 40], ['ST', 'C', 76, 60]],
-  '3-4-3': [['GK', 'C', 4, 50], ['D', 'C', 20, 28], ['D', 'C', 18, 50], ['D', 'C', 20, 72], ['M', 'L', 48, 10], ['M', 'C', 46, 38], ['M', 'C', 46, 62], ['M', 'R', 48, 90], ['AM', 'L', 72, 18], ['ST', 'C', 80, 50], ['AM', 'R', 72, 82]],
-  '5-3-2': [['GK', 'C', 4, 50], ['WB', 'L', 32, 8], ['D', 'C', 18, 30], ['SW', 'C', 14, 50], ['D', 'C', 18, 70], ['WB', 'R', 32, 92], ['M', 'C', 46, 30], ['M', 'C', 44, 50], ['M', 'C', 46, 70], ['ST', 'C', 74, 40], ['ST', 'C', 74, 60]],
   '5-4-1': [['GK', 'C', 4, 50], ['WB', 'L', 28, 8], ['D', 'C', 18, 30], ['D', 'C', 16, 50], ['D', 'C', 18, 70], ['WB', 'R', 28, 92], ['M', 'L', 48, 16], ['M', 'C', 44, 40], ['M', 'C', 44, 60], ['M', 'R', 48, 84], ['ST', 'C', 74, 50]],
-  '4-2-4': [['GK', 'C', 4, 50], ['D', 'L', 24, 12], ['D', 'C', 20, 38], ['D', 'C', 20, 62], ['D', 'R', 24, 88], ['M', 'C', 46, 38], ['M', 'C', 46, 62], ['AM', 'L', 72, 12], ['ST', 'C', 78, 40], ['ST', 'C', 78, 60], ['AM', 'R', 72, 88]],
   '4-3-1-2': [['GK', 'C', 4, 50], ['D', 'L', 24, 12], ['D', 'C', 20, 38], ['D', 'C', 20, 62], ['D', 'R', 24, 88], ['M', 'C', 46, 28], ['DM', 'C', 40, 50], ['M', 'C', 46, 72], ['AM', 'C', 62, 50], ['ST', 'C', 78, 40], ['ST', 'C', 78, 60]],
 };
-
-export const FORMATIONS = Object.keys(F);
 
 /** CM 01/02's faste pladser på banen: rækkerne SW, D, DM, M, AM, ST × venstre, venstre-centralt, centralt, højre-centralt, højre */
 export const GRID_X = [12, 22, 35, 50, 66, 82];
 export const GRID_Y = [12, 37, 50, 63, 88];
+const VB = [0x2, 0x4, 0x8, 0x10, 0x20, 0x40], HB = [0x80, 0x100, 0x200, 0x400, 0x800];
+/** originalens maske (formation.cpp: række SW..F | kolonne L..R, GK = 0x1) → den faste plads (række/kolonne som 0x5b73a0) */
+export function maskSlot(mask: number): Slot {
+  if (mask & 0x1) return { pos: 'GK', side: 'C', x: 4, y: 50 };
+  const r = Math.max(0, VB.findIndex((b) => mask & b)), c = Math.max(0, HB.findIndex((b) => mask & b));
+  return snapSlot(GRID_X[r], GRID_Y[c]);
+}
+/** CM 01/02's 17 "Set To Default"-taktikker (Data/*.pct, indlæst af Tactics::Tactics 0x893dc0 → [0xde1d08] indeks 0..16): navne og
+ *  rækkefølge som menuen, pladserne i filens rækkefølge (GK, DR, DL …) på de faste pladser (masks), løbepilene = masks2 ≠ masks */
+const ORIG: Record<string, S[]> = Object.fromEntries(PRESET_TACTICS.slice(0, DEFAULT_PRESETS).map((p) =>
+  [p.name, p.masks.map((m) => { const s = maskSlot(m); return [s.pos, s.side, s.x, s.y] as S; })]));
+const F: Record<string, S[]> = { ...ORIG, ...EXTRA };
+
+/** originalens "Set To Default"-menu (klassisk og al originallogik) */
+export const FORMATIONS = Object.keys(ORIG);
+/** alle formationer inkl. CM Reborns egne (kun moderne/udvidet tilstand; gamle gemte spil kan stadig have dem) */
+export const ALL_FORMATIONS = Object.keys(F);
+/** forudindstillingens løbepile (masks2 ≠ masks): pladsens run som gitterpunkt, ellers undefined */
+function presetRuns(name: string): ({ x: number; y: number } | undefined)[] | null {
+  const p = PRESET_TACTICS.slice(0, DEFAULT_PRESETS).find((t) => t.name === name);
+  if (!p) return null;
+  return p.masks.map((m, i) => { if (p.masks2[i] === m) return undefined; const s = maskSlot(p.masks2[i]); return { x: s.x, y: s.y }; });
+}
+
 /** Den nærmeste faste plads (klassisk: en spiller trukket rundt lander altid på én af dem) */
 export function snapSlot(x: number, y: number): Slot {
   const near = (a: number[], v: number) => a.reduce((b, c) => (Math.abs(c - v) < Math.abs(b - v) ? c : b));
@@ -109,6 +125,12 @@ export function defaultPlayerInstructions(slot: Slot): PlayerInstructions {
   };
 }
 
+/** CM 01/02: forudindstillingens løbepile (masks2) lagt på pladsernes instruktioner */
+function withRuns(formation: string, ind: PlayerInstructions[]): PlayerInstructions[] {
+  const r = presetRuns(formation);
+  return r ? ind.map((pi, i) => (r[i] ? { ...pi, run: r[i] } : pi)) : ind;
+}
+
 export function newTactic(formation: string, mentality = 2): Tactic {
   const slots = formationSlots(formation);
   return {
@@ -117,7 +139,7 @@ export function newTactic(formation: string, mentality = 2): Tactic {
     lineup: slots.map(() => 0),
     bench: [],
     team: defaultTeamInstructions(mentality),
-    individual: slots.map(defaultPlayerInstructions),
+    individual: withRuns(formation, slots.map(defaultPlayerInstructions)),
     captain: 0,
     penalties: 0,
     freeKicks: 0,
@@ -127,7 +149,7 @@ export function newTactic(formation: string, mentality = 2): Tactic {
 
 export function changeFormation(t: Tactic, formation: string): Tactic {
   const slots = formationSlots(formation);
-  return { ...t, formation, slots, individual: slots.map(defaultPlayerInstructions), positions: undefined, cmFlags: undefined };
+  return { ...t, formation, slots, individual: withRuns(formation, slots.map(defaultPlayerInstructions)), positions: undefined, cmFlags: undefined };
 }
 
 /** instruktioner uden egne valg – gittermotoren beholder pladsens værdier (tacticTable.ts instrOf) */

@@ -597,9 +597,11 @@
 .cx-tac-pitch svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cx-tac-slot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; min-width: 70px; }
 .cx-tac-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50% !important; background: #b3141b; color: #fff; font-size: 14px; font-weight: 600; border: 1px solid #5a0508; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); }
-.cx-tac-dot.gk { background: #2f8f2a; border-color: #134d10; }
+.cx-tac-dot.gk { background: #ffff00; color: #000; border-color: #8a8a00; }
+/* CM 01/02: en tom målmandsplads er grøn med pladsens navn */
+.cx-tac-slot.empty .cx-tac-dot.gk { background: #2f8f2a; color: #0b1a3a; border-color: #134d10; }
 .cx-tac-nm { color: #fff21f; font-size: 14px; font-weight: 600; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
-.cx-tac-slot.empty .cx-tac-dot { background: rgba(0, 0, 0, 0.25); border: 1px dashed #c9cde0; }
+.cx-tac-slot.empty .cx-tac-dot { font-size: 10px; font-weight: 700; }
 .cx-tac-slot.empty .cx-tac-nm { color: #c9cde0; }
 .cx-tac-slot.on .cx-tac-dot { outline: 3px solid #fff21f; }
 .cx-tac-slot.drop .cx-tac-dot { outline: 2px dashed #fff21f; }
@@ -1021,7 +1023,7 @@
 .cx-subrow button { position: relative; }
 .cx-sub-arrow { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; }
 /* taktikbanen (CM 01/02): spillerne i holdets trøjefarve, efternavnet i gult under */
-.cx-tac-pitch .cx-tac-nm { color: #fff; }
+.cx-tac-pitch .cx-tac-nm { color: #ffff00; }
 
 /* ===== CM 01/02 1:1 – mål og farver målt i originalen (1280×804-vindue, logiske px) =====
    sidebjælke 144 px (knapper 127×57, 3 px imellem), titel 81 px, faner 48 px (12 px under titlen), Back/Next 48 px,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { RUN_DIRS, RunArrows, SlotGuides, coarse, dirTarget, useRunDrag } from './runs';
+import { fromPitch, pitchPoint } from './pitchGeom';
 import { ZonePitch, type Zone } from './ZonePitch';
 import { movePost, slotMoved } from '../../game/engine/grid/tacticPositions';
 import { estimateGate } from '../../game/finance';
@@ -1467,7 +1468,7 @@ export function LastMatchView({ tac, club }: { tac: Tactic; club: string }) {
               const sl = tac.slots[i];
               if (!id || !sl) return null;
               return (
-                <div key={id} className="cx-tac-slot" style={{ left: `${sl.y}%`, top: `${97 - sl.x * 0.92}%` }}>
+                <div key={id} className="cx-tac-slot" style={{ left: `${pitchPoint(sl, tac.slots).l}%`, top: `${pitchPoint(sl, tac.slots).t}%` }}>
                   <span className={`cx-tac-dot cx-mt-dot ${sl.pos === 'GK' ? 'gk' : ''}`}>{g.players[id]?.number ?? ''}</span>
                   <span className="cx-tac-nm">{g.players[id]?.last ?? ''}</span>
                 </div>
@@ -1536,8 +1537,7 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
     setPick(null);
     if (!editable || drag === null || !pitchRef.current) return;
     const r = pitchRef.current.getBoundingClientRect();
-    const y = ((e.clientX - r.left) / r.width) * 100;
-    const x = (97 - ((e.clientY - r.top) / r.height) * 100) / 0.92;
+    const { x, y } = fromPitch(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
     // CM 01/02: spilleren lander på den nærmeste faste plads
     const s = snapSlot(x, y);
     edit((t2) => { const i = t2.lineup.indexOf(drag); if (i >= 0 && t2.slots[i].pos !== 'GK' && !slotTaken(t2.slots, i, s)) { t2.slots[i] = s; t2.formation = shapeName(t2.slots); return slotMoved(t2, i); } return t2; });
@@ -1649,7 +1649,7 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
             if (!sl) return null;
             const gk = sl.pos === 'GK';
             return (
-              <div key={s.id} className={`cx-tac-slot ${drag !== null ? 'drop' : ''} ${pick === s.id ? 'on' : ''} ${s.injured ? 'inj' : ''}`} style={{ left: `${sl.y}%`, top: `${97 - sl.x * 0.92}%` }} {...dnd(s.id, true)}
+              <div key={s.id} className={`cx-tac-slot ${drag !== null ? 'drop' : ''} ${pick === s.id ? 'on' : ''} ${s.injured ? 'inj' : ''}`} style={{ left: `${pitchPoint(sl, tac.slots).l}%`, top: `${pitchPoint(sl, tac.slots).t}%` }} {...dnd(s.id, true)}
                 onContextMenu={(e) => { if (!editable || gk) return; e.preventDefault(); e.stopPropagation(); }}
                 onPointerDown={(e) => { if (editable && !gk) rd.start(e, slot, sl); }}
                 onTouchStart={(e) => { if (editable && !gk) rd.touch(e, slot, sl); }}>

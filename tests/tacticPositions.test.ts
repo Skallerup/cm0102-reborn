@@ -32,7 +32,7 @@ describe('positionerne med/uden bold → motorens tabel', () => {
   it('4-4-2: forudindstillingens gitter, positionsnavnene som originalens liste', () => {
     const p = defaultPositions(formationSlots('4-4-2'), '4-4-2');
     expect(p.preset).toBe(0);
-    expect(p.masks.map(maskName)).toEqual(['GK', 'DL', 'DC', 'DC', 'DR', 'ML', 'MC', 'MC', 'MR', 'FC', 'FC']);
+    expect(p.masks.map(maskName)).toEqual(['GK', 'DR', 'DL', 'DC', 'DC', 'MC', 'MR', 'MC', 'FC', 'FC', 'ML']);   // filens rækkefølge (originalens liste)
     expect(unpackXY(p.posts[0][postIdx(0, 1, 0)])).toEqual([13, 0]);                         // målmanden ved eget mål
   });
 

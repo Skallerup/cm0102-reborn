@@ -17,7 +17,7 @@ import {
 import { act } from '../game/actions';
 import { forgetLast } from '../game/save';
 import { gs, hasGame, notify, setGame, squad } from '../game/state';
-import { FORMATIONS, formationSlots } from '../game/tactics';
+import { ALL_FORMATIONS as FORMATIONS, formationSlots } from '../game/tactics';
 import type { DraftSettings, Player, Role } from '../game/types';
 import { leagueRows } from '../game/competitions';
 import { compName, natName, t } from '../i18n';

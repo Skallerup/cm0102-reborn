@@ -4,7 +4,7 @@ import { opponentReport, radar, RADAR_AXES } from '../../game/analysis';
 import { attrRange } from '../../game/scouting';
 import { gs, squad } from '../../game/state';
 import { act } from '../../game/actions';
-import { FORMATIONS } from '../../game/tactics';
+import { ALL_FORMATIONS as FORMATIONS } from '../../game/tactics';
 import { assistantSelect, pickableFor, userTactic } from '../../game/sim';
 import { t } from '../../i18n';
 import type { BenchRow } from '../../worker/bench.worker';

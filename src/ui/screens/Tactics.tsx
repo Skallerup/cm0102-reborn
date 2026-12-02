@@ -4,7 +4,7 @@ import { Info } from '../help';
 import { A, roleScore, slotFit, slotRole, roleProfile } from '../../game/attributes';
 import { gs, squad } from '../../game/state';
 import { act } from '../../game/actions';
-import { autoSelect, available, changeFormation, FORMATIONS, newTactic, runTarget, shapeName } from '../../game/tactics';
+import { autoSelect, available, changeFormation, ALL_FORMATIONS as FORMATIONS, newTactic, runTarget, shapeName } from '../../game/tactics';
 import type { Player, PlayerInstructions, PosKey, Side, Slot, Tactic, TeamInstructions } from '../../game/types';
 import { t } from '../../i18n';
 import { chemistry } from '../../game/personality';

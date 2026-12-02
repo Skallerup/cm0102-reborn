@@ -6,8 +6,7 @@ import { GRID_X, GRID_Y, runTarget, slotTaken, snapSlot } from '../../game/tacti
 import type { Slot } from '../../game/types';
 
 type Pt = { x: number; y: number };
-const left = (s: Pt) => s.y;
-const top = (s: Pt) => 97 - s.x * 0.92;
+import { fromPitch, pitchPoint } from './pitchGeom';
 
 /** Touchskærm (ingen mus): HTML5-træk slås fra, så et langt tryk kan tegne løbepile i stedet */
 export const coarse = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
@@ -41,7 +40,7 @@ export function useRunDrag(pitch: React.RefObject<HTMLDivElement | null>, onRun:
   const toPitch = (cx: number, cy: number) => {
     const r = pitch.current!.getBoundingClientRect();
     const l = ((cx - r.left) / r.width) * 100, tp = ((cy - r.top) / r.height) * 100;
-    return { x: Math.max(10, Math.min(90, (97 - tp) / 0.92)), y: Math.max(4, Math.min(96, l)) };
+    return fromPitch(l, tp);
   };
   /** onPointerDown på en spiller (null = ikke tilladt, fx målmanden) */
   const start = (e: React.PointerEvent, slot: number, s: Slot) => {
@@ -86,7 +85,8 @@ export function RunArrows({ items }: { items: { key: number | string; s: Slot; r
       <defs><marker id="cx-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fff" /></marker></defs>
       {items.map(({ key, s, run }) => {
         if (!run || s.pos === 'GK') return null;
-        const x1 = left(s), y1 = top(s), x2 = left(run), y2 = top(run);
+        const slots = items.map((it) => it.s), a = pitchPoint(s, slots), b = pitchPoint(run, slots);
+        const x1 = a.l, y1 = a.t, x2 = b.l, y2 = b.t;
         const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
         return <line key={key} x1={x1 + ux * 4} y1={y1 + uy * 4} x2={x2 - ux * 1.5} y2={y2 - uy * 1.5} stroke="#fff" strokeWidth="1.1" strokeDasharray="3 2.5" vectorEffect="non-scaling-stroke" markerEnd="url(#cx-arrow)" />;
       })}
@@ -111,7 +111,8 @@ export function SlotGuides({ pitch, active, slots, self }: { pitch: React.RefObj
     const on = (e: MouseEvent) => {
       const r = el.getBoundingClientRect();
       const l = ((e.clientX - r.left) / r.width) * 100, tp = ((e.clientY - r.top) / r.height) * 100;
-      setHot(snapSlot(Math.max(10, Math.min(90, (97 - tp) / 0.92)), Math.max(4, Math.min(96, l))));
+      const pt = fromPitch(l, tp);
+      setHot(snapSlot(pt.x, pt.y));
     };
     const off = () => setHot(null);
     el.addEventListener('dragover', on); el.addEventListener('pointermove', on); el.addEventListener('pointerleave', off);
@@ -125,7 +126,7 @@ export function SlotGuides({ pitch, active, slots, self }: { pitch: React.RefObj
         const s = snapSlot(x, y);
         const on = hot && hot.x === x && hot.y === y;
         const taken = slotTaken(slots, self, s);
-        return <i key={`${x}-${y}`} className={`${on ? 'hot' : ''} ${taken ? 'taken' : ''}`} style={{ left: `${left(s)}%`, top: `${top(s)}%` }}>{on && <b>{name(s)}</b>}</i>;
+        return <i key={`${x}-${y}`} className={`${on ? 'hot' : ''} ${taken ? 'taken' : ''}`} style={{ left: `${pitchPoint(s, slots).l}%`, top: `${pitchPoint(s, slots).t}%` }}>{on && <b>{name(s)}</b>}</i>;
       }))}
     </div>
   );
