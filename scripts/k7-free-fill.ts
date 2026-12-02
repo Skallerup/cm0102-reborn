@@ -20,6 +20,7 @@ const TIER: Record<string, string> = { 'English Premier Division': 'PL', 'Englis
 let m!: CmMem;
 let seasonOf: (cid: number) => number;
 let realC: CmCtx | null = null;
+let byMemHook: ((id: number) => { first: string; last: string; nation: number } | undefined) | null = null, clubNameHook: ((ix: number) => string) | null = null, natNameHook: ((n: number) => string) | null = null;
 let tierHook: ((a: number) => string) | null = null, ncHook = 0;
 const miss = new Map<number, number>();
 let seed = 12345 + SEED;
@@ -44,7 +45,7 @@ if (SIDE === 'o') {
   };
   const g = loadOrCreate({ world: w, worldFile: WF, club: 'Arsenal', date: D, seed: SEED, mode: 'authentic', managerName: 'Test Smoke', advanceTag: 'k7-holiday-2', advance });
   console.log('dato', g.date.slice(0, 10));
-  const SM = buildSlMem(g); m = SM.m; if (process.env.REAL) realC = SM.c;
+  const SM = buildSlMem(g); m = SM.m; if (process.env.REAL) realC = SM.c; byMemHook = (id) => SM.byMem.get(id); clubNameHook = (ix) => g.clubs[ix]?.name ?? ""; natNameHook = (n) => g.nations[n]?.name ?? "";
   const since = `${+g.date.slice(0, 4) - (g.date.slice(5, 10) < '06-20' ? 1 : 0)}-06-20`, sea = new Map<number, number>();
   for (const q of Object.values(g.players)) if (q.moves) for (const mv of q.moves) if (mv.loan && mv.date >= since) sea.set(mv.to, (sea.get(mv.to) ?? 0) + 1);
   seasonOf = (cid) => sea.get(cid) ?? 0;   // rules2001.ts loanCounts
@@ -109,6 +110,33 @@ const slm = slmOf(m), ents = m.u32(slm + 0xdc);
 const cnt: Record<string, Record<string, number>> = {};
 const tab: Record<string, Record<string, number>> = {}, cur: Record<string, Record<string, number>> = {};
 const inc = (o: Record<string, Record<string, number>>, a: string, b: string) => { (o[a] ??= {})[b] = (o[a][b] ?? 0) + 1; };
+if (process.env.EVAL) {
+  // EVAL=<fil>: 0x840d80(klub, klubløs, plads, &out, thr, 1) for hver klubløs (< 30 år) på den første købsplads hos hver engelsk D1–D3-klub –
+  // parres på navn og fødselsdato mellem siderne (k7-free-eval-pair i NOTES)
+  const OUTA = 0x5e7f0100, THR = +(process.env.THR ?? 0);
+  const frees: number[] = [];
+  for (let id = 0; id < m.s32(0xae2364); id++) { const st = S0 + 0x6e * id; if (!m.u32(st + 0x61) || getContract(m, st)) continue; if (yrsAt(st) < 30) frees.push(st); }
+  const out: unknown[] = [];
+  withMediaImpls(() => {
+    for (let ix = 0; ix < nc; ix++) {
+      const club = C + 0x245 * ix, t = tierOfAdr(club);
+      if (t !== 'D1' && t !== 'D2' && t !== 'D3') continue;
+      const b = m.u32(ents + 9 * ix); if (!b) continue;
+      let s = 0; for (let i = 0; i < 40 && !s; i++) if (m.u8(b + 37 * i) === 0xb && !(m.u8(b + 37 * i + 0x24) & 1)) s = b + 37 * i;
+      if (!s) continue;
+      for (const st of frees) {
+        m.w32(OUTA, 0);
+        const r = slCall(realC ?? c, 0x840d80, slm, club, st, s, OUTA, THR, 1);
+        const nat = m.u32(st + 0x1a), pl = byMemHook?.(m.s32(st));
+        const so = m.u32(0xb74350), pn = m.s32(m.u32(st + 0x61)); let stat = 0; if (pl) stat = Object.keys((pl as { cmStats?: object }).cmStats ?? {}).length; else if (so && pn < m.s32(0xae236c)) for (let k = 0; k < 6; k++) if (m.s32(m.u32(so + 0x30) + 39 * pn + 4 * k) >= 0) stat++;
+        out.push({ club: clubNameHook ? clubNameHook(ix) : str(club + 4), t, n: pl ? `${pl.first} ${pl.last}` : "", nat: pl && natNameHook ? natNameHook(pl.nation) : nat ? str(nat + 4, 51) : "", dob: `${m.u16(st + 0x12)}-${m.s16(st + 0x10)}`, age: +yrsAt(st).toFixed(1), ca: m.s16(m.u32(st + 0x61) + 5), pa: m.s16(m.u32(st + 0x61) + 7), r, o: m.s32(OUTA), stat });
+      }
+    }
+  });
+  writeFileSync(process.env.EVAL, JSON.stringify(out));
+  console.log('EVAL', frees.length, 'klubløse', out.length, 'kald');
+  process.exit(0);
+}
 const rows: unknown[] = [];
 withMediaImpls(() => {
 for (let ix = 0; ix < nc; ix++) {
