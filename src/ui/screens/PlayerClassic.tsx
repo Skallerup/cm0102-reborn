@@ -17,7 +17,8 @@ import { avgRating } from '../../game/season';
 import { SCHEDULES } from '../../game/training';
 import { askingPrice, canPreContract, interestedClubs, approachOpen, loanApproach, myPendingBid, canRecallLoan, canTerminateLoan, nextWindow, releaseCost } from '../../game/transfers';
 import { askEndLoan } from '../loanEnd';
-import { cmActive, cmLogic, cmMarketOn, cmMediaOn, statCell, statColumns } from '../../game/cmPlayerData';
+import { cmActive, cmLogic, cmMarketOn, cmMediaOn, statAvg, statCell, statColumns } from '../../game/cmPlayerData';
+import { fatigue, jadednessLabel } from '../../game/cmFitness';
 import { squadMoveOption } from '../../game/cmBTeam';
 import { cmTalksOpen, cmTalksSent } from '../../game/cmTransferTalks';
 import { cmPermitHistory, cmPermitOn } from '../../game/cmPermit';
@@ -272,6 +273,13 @@ export function ProfileTab({ p, mode, setMode }: { p: Player; mode?: PMode; setM
 
 // ---------- de øvrige faner ----------
 
+/** CM 01/02 (0x875eee–0x876013): "Condition" med trætheds-mærkaten – "%d%% - Exhausted" / "In need of a rest" / "Lacking match practice" */
+function conditionText(p: Player): string {
+  const pct = Math.round(p.condition);
+  const lab = jadednessLabel(Math.min(100, Math.trunc(p.condition + 0.5)), fatigue(p), Math.trunc(statAvg(p, 6, 1, 6.5)));
+  return lab ? `${pct}% - ${t(`cl.pl.jaded.${lab}`)}` : `${pct}%`;
+}
+
 function InjuriesTab({ p, mine }: { p: Player; mine: boolean }) {
   // CM 01/02: Injury, Type, Condition, Training, Bans
   const inj = p.injury;
@@ -279,7 +287,7 @@ function InjuriesTab({ p, mine }: { p: Player; mine: boolean }) {
   const rows: [string, ReactNode, string?][] = [
     [t('player.injury'), inj ? t(`injury.${inj.key}`) : t('common.none'), inj ? 'bad' : ''],
     [t('cl.pl.injType'), inj ? (inj.days <= 7 ? t('cl.pl.injDays', { n: inj.days }) : t('cl.pl.injWeeks', { n: weeks })) : '-'],
-    [t('cl.pl.condition'), `${Math.round(p.condition)}%`],
+    [t('cl.pl.condition'), conditionText(p)],
     [t('cl.pl.training'), t(inj ? 'cl.pl.trNone' : p.condition < 75 ? 'cl.pl.trLight' : 'cl.pl.trFull')],
     [t('cl.pl.bans'), p.banned > 0 ? t('cl.pl.banGames', { n: p.banned }) : t('common.none'), p.banned > 0 ? 'bad' : ''],
   ];

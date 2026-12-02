@@ -316,6 +316,17 @@ export function matchCondition(c: FitCtx, p: Player, pct = false): number {
 }
 /** 0x62c3d0: trætheden (+0xc) – uden opdatering */
 export const fatigue = (p: Player) => (real(p) ? s16(p.cmFit?.fat ?? 0) : 0);
+/** Spillerskærmens "Condition"-linje (staff_screens 0x875eee–0x876013, sikker – læst med cmdis): pct = 0x62c590(staff, 1), fat = 0x62c3d0
+ *  (s16), kampe = ftol(PlayerStats 0x7c1e30(post, 6, 1, 6,5)) (s16). Kun teksten – motoren og udtagelsen læser tallene selv.
+ *  pct > 95 og fat ≥ −750 → "%d%%" uden mærkat; ellers fat < −750 og kampe < 10 → "Lacking match practice" (0xa84c60); fat > 1100 og
+ *  kampe > 30 → "In need of a rest" (0xa84c34); fat > 1225 → "Exhausted" (0xa84c10); ellers "%d%%" (0xa84c08). */
+export function jadednessLabel(pct: number, fat: number, apps: number): 'practice' | 'rest' | 'exhausted' | null {
+  if (pct > 0x5f && fat >= -750) return null;                                   // 0x875efc / 0x875f10
+  if (fat < -750 && apps < 10) return 'practice';                               // 0x875f5a / 0x875f60
+  if (fat > 0x44c && apps > 0x1e) return 'rest';                                // 0x875f9a / 0x875fa0
+  if (fat > 0x4c9) return 'exhausted';                                          // 0x875fdd
+  return null;
+}
 /** 0x62ed70: den nuværende skade efter dagens opdatering */
 export function currentInjury(c: FitCtx, p: Player): CmInjury | null {
   if (!real(p)) return null;
