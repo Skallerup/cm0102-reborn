@@ -2278,7 +2278,7 @@ export function cmSlMoved(g: GameState, p: Player, to: number, buyer: number, sw
     for (const c of clubs) readSlots(S, c);
     readPairs(S);
     if (holderPid > -1) {
-      const hp = g.players[holderPid], cc = hp?.cmContract;
+      const hp = g.players[holderPid], cc = hp ? (hp.loan && hp.loan.from !== to ? hp.loan.cmK : hp.cmContract) : undefined;   // 0x4cf5f0(staff, to)
       const k = hp && toAdr ? contractForClub_4cf5f0(S.c, staffOf(S.memOf.get(holderPid)!), toAdr) : 0;
       if (cc && k) cc.b3d = s8(m.u8(k + 0x3d));
     }

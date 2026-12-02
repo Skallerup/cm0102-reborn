@@ -310,6 +310,22 @@ export function cmContractOf(p: Player): CmContract {
   return (p.cmContract = c);
 }
 
+/** lejekontrakten (rækken +4) for en udlejet: 0x8c0f40 → 0x85e590 laver den med +0x3d/+0x3e/+0x3f/+0x44/+0x45 = 0, +0x4e = 4 og +0x4f's lave
+ *  nibble = sproget i lejeklubben (cmWageGame.ts writeLoanContract). Lejeklubbens trupplan 0x83cb40 læser og skriver DENNE (0x4cf5f0(staff, klub)
+ *  @0x83d249) – før delte de to klubbers planer hovedkontrakten, så lejeklubbens +0x3d > 0 havnede i hovedkontrakten og hævede værdien 0x4d0c60
+ *  (oraklet 28/1-02: hovedkontrakt −100 hos 72 af 114 udlejede, lejekontrakt > 0 hos ~107; os −100 hos 13–19, > 0 hos 58–60, lejekontrakt 0) */
+export function cmLoanContractOf(p: Player): CmContract & { b4e: number; b4f: number } {
+  const l = p.loan!;
+  if (l.cmK) return l.cmK;
+  const lang = hasGame() && gs().nations[p.nation]?.lang ? contractLanguageNibble(gs(), p, p.club) & 0xf : 0;
+  return (l.cmK = { b3d: 0, b3e: 0, b3f: 0, b44: 0, b45: 0, b4e: 4, b4f: lang });
+}
+
+/** 0x4cf5f0(staff, klub) med spillets kontrakter: i lejeklubben lejekontrakten, ellers hovedkontrakten */
+export function cmContractFor(p: Player, club: number | undefined): CmContract {
+  return p.loan && club !== undefined && club !== p.loan.from ? cmLoanContractOf(p) : cmContractOf(p);
+}
+
 const sh = (p: Player, k: string) => p.attrs[ATTRS.indexOf(k as never)] || 10;
 /** staffpostens skjulte egenskab (+0x56..+0x5d) som 0x5ce2d0 læser den (cmContractManager.ts' forlængelsesgren 0x5d188f) */
 export const cmHid = sh;
@@ -534,7 +550,9 @@ export function curRep(p: Player): number {
  *  startere 90 eller minuttet for udvisningen/skaden (+0x30), indskiftede 90 − indskiftningsminuttet. Kun klubkampe (ikke landskampe). */
 export function contractAfterMatch(g: GameState, p: Player, o: { starter: boolean; minutes: number; injured: boolean; condition: number; won: boolean; lost: boolean;
   clubRep: number; nationRep: number; seed: number; rand?: (n: number) => number; club?: number }): void {
-  const c = cmContractOf(p);
+  // 0x4ca92c: 0x4cf5f0(staff, holdets klub) – en udlejet i lejeklubben får +0x3d/+0x3e/+0x3f/+0x44 i LEJEKONTRAKTEN (før i hovedkontrakten:
+  // oraklet 28/1-02 hovedkontrakt > 0 hos 1 af 114 udlejede, os 58–60 – værdien 0x4d0c60 steg, så build_bid gav kontrakttilbud i stedet for fee-bud)
+  const c = cmContractFor(p, o.club ?? p.club);
   const age = ageOn(p.dob, g.date);
   const rand = o.rand ?? cmRand(g.seed, p.id, dayNum(g.date), o.seed);
   const bl = s8(o.minutes);
@@ -565,7 +583,7 @@ export function contractAfterMatch(g: GameState, p: Player, o: { starter: boolea
 
 /** 0x4cb250(staff, klub, kontrakt) udefra (computerens trupplan 0x83cb40 ved første kald) */
 export function cmUnhappy(g: GameState, p: Player, club: number): void {
-  const c = cmContractOf(p);
+  const c = cmContractFor(p, club);
   unhappyStep(g, p, c, club, clubRepMem(g, club), ageOn(p.dob, g.date), g.date, nationRepMem(g, p.nation), cmRand(g.seed ?? 0, p.id, dayNum(g.date), 0x83cb40, 0x4cb250));
 }
 

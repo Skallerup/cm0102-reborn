@@ -251,6 +251,8 @@ function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: num
     const cl = ct.cmClauses; if (cl) { o[at++] = cl.length; for (let i = 0; i < cl.length; i++) o[at++] = num(cl[i]); } else o[at++] = -1;
   } else o[at++] = 0;
   if (cc) { o[at++] = 1; o[at++] = num(cc.b45); o[at++] = num(cc.b4f); o[at++] = num(cc.b3d); o[at++] = num(cc.b3e); o[at++] = num(cc.b3f); o[at++] = num(cc.b44); o[at++] = num(cc.b4e); } else o[at++] = 0;
+  const lk = e.home !== undefined ? p.loan?.cmK : undefined;   // lejekontrakten (writeLoanContract)
+  if (lk) { o[at++] = 1; o[at++] = lk.b3d; o[at++] = lk.b3e; o[at++] = lk.b3f; o[at++] = lk.b44; o[at++] = lk.b45; o[at++] = lk.b4e; o[at++] = lk.b4f; } else o[at++] = 0;
   return at;
 }
 /** fingeraftrykket for præferenceposten (nummeret, Player.cmRel og de personposter, den peger på) */

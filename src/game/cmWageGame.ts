@@ -174,8 +174,11 @@ export function writeLoanContract(m: SparseMem, id: number, p: Player, gbp: numb
   m.w16(k + 0x2d, d); m.w16(k + 0x2f, y);
   // 0x8c0f40 → 0x85e590: +0x4e = 4, +0x4f lav nibble = sproget i lejeklubben (0x7c6830, højst 10), +0x25 = lejens start (i dag ved tilbuddet);
   // sign_loan_contract 0x4d01e0 kopierer tilbuddets kontrakt. (+0x4f's høje nibble – lejeklubbens trupstatus – føres ikke hos os)
-  m.w8(k + 0x4e, 4);
-  if (hasGame()) m.w8(k + 0x4f, contractLanguageNibble(gs(), p, p.club) & 0xf);
+  // lejeklubbens trupplan 0x83cb40 skriver lejekontraktens +0x3d/+0x3e/+0x3f/+0x4e/+0x4f (Player.loan.cmK – cmPlayerData.ts cmLoanContractOf)
+  const lk = l.cmK;
+  m.w8(k + 0x4e, lk ? lk.b4e : 4);
+  if (hasGame()) m.w8(k + 0x4f, (lk ? lk.b4f & 0xf0 : 0) | (contractLanguageNibble(gs(), p, p.club) & 0xf));
+  m.w8(k + 0x3d, lk?.b3d ?? 0); m.w8(k + 0x3e, lk?.b3e ?? 0); m.w8(k + 0x3f, lk?.b3f ?? 0); m.w8(k + 0x44, lk?.b44 ?? 0); m.w32(k + 0x45, lk?.b45 ?? 0);
   const since = p.moves?.findLast((x) => x.loan && x.to === p.club)?.date;
   if (since) { const [d0, y0] = isoDay(since.slice(0, 10)); m.w16(k + 0x25, d0); m.w16(k + 0x27, y0); }
 }

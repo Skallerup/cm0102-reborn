@@ -18,7 +18,7 @@ import { ageOn } from './dates';
 import { loanedOut, recordFreeTransfer, setClub, squad } from './state';
 import { isHumanClub } from './humans';
 import { holidayClub } from './cmHoliday';
-import { cmActive, cmGenerated, cmLogic, cmMarketOn, cmContractOf, cmRand, cmUnhappy, clubRepMem, clubDivRep, nationRepMem, staffJoined, squadPlacement, statusCode } from './cmPlayerData';
+import { cmActive, cmGenerated, cmLogic, cmMarketOn, cmContractOf, cmLoanContractOf, cmRand, cmUnhappy, clubRepMem, clubDivRep, nationRepMem, staffJoined, squadPlacement, statusCode } from './cmPlayerData';
 export { clubDivRep };
 import { cmClubEuro, cmFitRead } from './cmFitnessGame';
 import { clubStrength, dailyGate, financeStatus, newPlanEntry, planSquad, type PlanEntry, type PlanInput, type PlanPlayer, type PlanSlot } from './cmSquadPlan';
@@ -68,9 +68,14 @@ export function storeEntry(g: GameState, cid: number, e: PlanEntry): void {
 
 // ---------------------------------------------------------------- spillerne
 
-function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, startCall: boolean): PlanPlayer {
-  const c = p.contract ? cmContractOf(p) : null;
-  const end = p.contract ? dayOf(p.contract.expires) : { day: 0, year: 0 };
+/** kontrakten, klubbens trupplan ser (0x4cf5f0(staff, klub) @0x83d249): i lejeklubben lejekontrakten (Player.loan.cmK), ellers hovedkontrakten */
+const loanedIn = (p: Player, cid: number) => !!p.loan && p.loan.from !== cid;
+const planContract = (p: Player, cid: number) => (loanedIn(p, cid) ? cmLoanContractOf(p) : cmContractOf(p));
+function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, startCall: boolean, cid: number): PlanPlayer {
+  const li = !!p.contract && loanedIn(p, cid);
+  const c = p.contract ? planContract(p, cid) : null;
+  // lejekontrakten: art 6 (7 = afsluttet), udløb = lejens slut, lønnen = lejeklubbens andel (cmWageGame.ts writeLoanContract)
+  const end = p.contract ? dayOf(li ? p.loan!.until.slice(0, 10) : p.contract.expires) : { day: 0, year: 0 };
   const joined = dayOf(staffJoined(p) ?? g.date);   // staff +0x3e: skiftet i spillet går forud for databasens dato
   const inj = fit.injury(p);
   const r = p.cmFit;
@@ -81,7 +86,8 @@ function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, 
     b5a: sh(p, 'pressure'), b5b: sh(p, 'professionalism'), value: Math.round(p.value * GBP), joinedDay: joined.day, joinedYear: joined.year,
     rec: playerRecord(p),
     contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b45: c.b45, b49: 0, b4e: c.b4e ?? 0, b4f: c.b4f ?? ((statusCode(p) << 4) | 10),
-      b35: p.contract?.partTime ? 1 : 2, endDay: end.day, endYear: end.year, wage: startCall ? -1 : Math.round((p.contract?.wage ?? 0) * GBP) } : null,
+      b35: li ? (p.loan!.ended ? 7 : 6) : p.contract?.partTime ? 1 : 2, endDay: end.day, endYear: end.year,
+      wage: startCall ? -1 : Math.round((p.contract?.wage ?? 0) * (li ? p.loan!.share ?? 0 : 1) * GBP) } : null,
     injW2c: inj ? inj.w2c : null, recurring: r && r.rt !== -1 ? Math.max(1, r.rl) : 0, retiring: !!p.cmRetire,
     loan: !!p.loan, inTransfer: false, bid: false, deal1: false, deal2: false, fatigue: fit.fatigue(p),
   };
@@ -142,7 +148,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   // Leyton Orients). planSquad lægger dem i hovedlisten (p.loan og p.clubId = klubben), de lejede ind for sig
   const list = squad(cid).concat(loanedOut(g, cid));
   const all = mem ? list : list.filter((p) => p.cmMem === 1);
-  const pl = all.map((p) => planPlayer(g, p, fit, first && !daily && !g.cmPlan?.[cid]));
+  const pl = all.map((p) => planPlayer(g, p, fit, first && !daily && !g.cmPlan?.[cid], cid));
   const byId = new Map(all.map((p) => [p.id, p]));
   const rep = clubRepMem(g, cid);
   const [status, minAtt] = g.cmClubStat?.[cid] ?? [1, 0];
@@ -202,7 +208,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
         nationOfClub: p.nation === club.nation || p.cmNation2 === club.nation,
         clubRep: rep, stClubRep: clubRepMem(g, pp.clubId), listed: !!p.listed, daysNoClub: 0,
         league69: leagueRep, mgr: mgrOf(p) ?? { np: null, j59: 10, b59: 10, b5b: 10, rel: { d30: false, d60: false, m840: false, m810: false } },
-        data: { ...d, contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b44: p.cmContract?.b44 ?? 0, b45: c.b45, b4f: c.b4f } : null,
+        data: { ...d, contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b44: planContract(p, cid).b44, b45: c.b45, b4f: c.b4f } : null,
           injury: () => (inj ? { w28: inj.w28, w2c: inj.w2c } : null) },
       });
     },
@@ -212,7 +218,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
         id: p.id, age: pp.age, atClub: pp.clubId === cid, joined: { day: pp.joinedDay, year: pp.joinedYear }, realPlayer: !cmGenerated(g, p), nationFlag11c: true,
         rec: pp.rec!, pos: mask, att: 0, lo: 0, hi: 0, tb: 0, tf: 0, flags,
         mgrJoined: st ? mj : null, today, yearAgo, captain: false, setPiece: 0,
-        data: { ...d, contract: c ? { b3e: c.b3e, b3f: c.b3f, b44: p.cmContract?.b44 ?? 0, b45: c.b45, b4f: c.b4f } : null },
+        data: { ...d, contract: c ? { b3e: c.b3e, b3f: c.b3f, b44: planContract(p, cid).b44, b45: c.b45, b4f: c.b4f } : null },
         ...(np ? { mgrBlock: mgrOf(p), hasClub: true } : {}),
       });
     },
@@ -224,7 +230,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
     transferList: () => {},
     // 0x8c16b0 TRANSFER_MANAGER::queue_free_transfer: lægges i listen +0x92c (hvornår den behandles, er ikke afkodet – hos os straks, *estimeret*)
     release: (pp) => { if (!hum) releaseQ.push(pp.id); },
-    unhappy: (pp) => { const p = byId.get(pp.id); if (p && pp.contract) { syncBack(p, pp); cmUnhappy(g, p, cid); } },
+    unhappy: (pp) => { const p = byId.get(pp.id); if (p && pp.contract) { syncBack(p, pp, cid); cmUnhappy(g, p, cid); } },
     leaguePos: () => count,
   });
   // 0x83bf40 (0x83cda7, når planen kører forbi indgangen): klubbens mål-omdømme til viljen 0x844780 (cmBoardInterest.ts)
@@ -238,8 +244,9 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   for (const pp of pl) {
     const p = byId.get(pp.id);
     if (!p || !pp.contract) continue;
-    syncBack(p, pp);
-    if (!hum) {
+    syncBack(p, pp, cid);
+    // lejeklubbens plan skriver kun lejekontrakten – trupstatus/transfer-/lejelisten (hovedkontrakten) er moderklubbens
+    if (!hum && !loanedIn(p, cid)) {
       const code = pp.contract.b4f >> 4;
       p.squadStatus = code >= 1 && code <= 7 ? SQUAD_STATUSES[code - 1] : undefined;
       // +0x4e bit 1 (0x842320 transferlisten) og bit 2 (lejelisten) – computerens klubber sætter kun spillere til salg/leje her (transfers.ts'
@@ -280,8 +287,8 @@ export function cmSquadPlanNewManager(g: GameState, cid: number): void {
   storeEntry(g, cid, e);
   cmSquadPlanClub(g, cid, false, true);
 }
-function syncBack(p: Player, pp: PlanPlayer): void {
-  const c = cmContractOf(p), k = pp.contract!;
+function syncBack(p: Player, pp: PlanPlayer, cid: number): void {
+  const c = planContract(p, cid), k = pp.contract!;
   c.b3d = k.b3d; c.b3e = k.b3e; c.b3f = k.b3f; c.b45 = k.b45; c.b4e = k.b4e; c.b4f = k.b4f;
 }
 
@@ -347,7 +354,7 @@ export function cmClubPredictValue(g: GameState, cid: number, money: number | nu
   const fit = cmFitRead(g);
   const all = squad(cid).filter((p) => !p.virtual).slice(0, 50);
   if (!all.length) return v | 0;
-  const pl = all.map((p) => planPlayer(g, p, fit, false));
+  const pl = all.map((p) => planPlayer(g, p, fit, false, cid));
   const ctxPick = aiPickCtx(cid) ?? {};
   const today = dayOf(g.date);
   const yearAgo = dayOf(`${+g.date.slice(0, 4) - 1}${g.date.slice(4)}`);
@@ -360,7 +367,7 @@ export function cmClubPredictValue(g: GameState, cid: number, money: number | nu
       id: p.id, age: pp.age, atClub: pp.clubId === cid, joined: { day: pp.joinedDay, year: pp.joinedYear }, realPlayer: !cmGenerated(g, p), nationFlag11c: true,
       rec: pp.rec!, pos: mask, att: 0, lo: 0, hi: 0, tb: 0, tf: 0, flags: 0x840,
       mgrJoined: null, today, yearAgo, captain: false, setPiece: 0,
-      data: { ...d, contract: c ? { b3e: c.b3e, b3f: c.b3f, b44: p.cmContract?.b44 ?? 0, b45: c.b45, b4f: c.b4f } : null },
+      data: { ...d, contract: c ? { b3e: c.b3e, b3f: c.b3f, b44: planContract(p, cid).b44, b45: c.b45, b4f: c.b4f } : null },
     });
   };
   const memo = new Map<number, number>();
@@ -381,7 +388,7 @@ export function cmClubPredictValue(g: GameState, cid: number, money: number | nu
       nationOfClub: p.nation === club.nation || p.cmNation2 === club.nation,
       clubRep: rep, stClubRep: clubRepMem(g, pp.clubId), listed: !!p.listed, daysNoClub: 0,
       league69: leagueRep, mgr: { np: null, j59: 10, b59: 10, b5b: 10, rel: { d30: false, d60: false, m840: false, m810: false } },
-      data: { ...d, contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b44: p.cmContract?.b44 ?? 0, b45: c.b45, b4f: c.b4f } : null,
+      data: { ...d, contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b44: planContract(p, cid).b44, b45: c.b45, b4f: c.b4f } : null,
         injury: () => (inj ? { w28: inj.w28, w2c: inj.w2c } : null) },
     });
   }

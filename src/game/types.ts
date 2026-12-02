@@ -232,7 +232,10 @@ export interface Player {
   /** res: hovedkontraktens +0x35 bit 0x40 – han stod på moderklubbens reservehold ved lejens start (state.ts loanPlacement) */
   loan: { from: number; until: string; share?: number; fee?: number; option?: number; noCup?: true; noAgainst?: true; res?: 1;
     /** lejekontraktens art 7 (+0x35): Recall/Terminate 0x4ccca0 har sat slutdatoen til dagen efter – 0x4c8077 sender ingen "loan finishes" */
-    ended?: 1 } | null;
+    ended?: 1;
+    /** lejekontraktens egne felter (rækken +4, 0x4cf5f0(staff, lejeklub)): +0x3d/+0x3e/+0x3f/+0x44/+0x45/+0x4e/+0x4f, som lejeklubbens trupplan
+     *  0x83cb40 skriver og læser (cmSquadPlanGame.ts) – hovedkontrakten (Player.cmContract) er moderklubbens */
+    cmK?: { b3d: number; b3e: number; b3f: number; b44: number; b45: number; b4e: number; b4f: number } } | null;
   stats: SeasonStats;
   history: CareerLine[];
   /** Klubskifter i spillet: hvorhen, hvornår og for hvad */
