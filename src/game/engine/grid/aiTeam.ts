@@ -28,9 +28,10 @@ import { cmGeneratedNow, cmLogic, cmMediaOn, cmContractOf, cmFormRatings, league
 import { cmFitOn, cmFitRead, setMatchSquad } from '../../cmFitnessGame';
 import { cmPermitHistory } from '../../cmPermit';
 import { newTacticStats, recordTacticResult } from './aiTacticChoice';
-import { chooseCaptain, judgeAbility, recentForm, roleScore, staffIntrinsic, staffShown, type CaptainInput, type Day, type RoleData, type RoleInput } from './roleScore';
+import { chooseCaptain, judgeAbility, recentForm, roleScore, staffIntrinsic, staffShown, type CaptainInput, type Day, type HolidayPick, type RoleData, type RoleInput } from './roleScore';
 import { gridTacOf, npShown } from '../../cmStaffInit';
 import { isHumanClub } from '../../humans';
+import { holidayPickList } from '../../cmHoliday';
 import { nationalManager, natOfClub } from '../../cmVirtual';
 
 /** spillerens 12 positionsevner som spillerposten +0x0f..+0x1a: GK SW D DM M AM F WB, højre (+0x17, maske 0x800), venstre (+0x18, 0x80),
@@ -174,6 +175,9 @@ export interface AiPickCtx {
   manager?: { id: number; ca: number; tac: number[] } | null;
   /** holdarkets grænse for kampen (0x8cf7e0, cmEligibility.ts cmSquadRule): højst `limit` spillere, for hvem `counts` (0x8cf880's tælling) er sand */
   quota?: { limit: number; counts: (p: Player) => boolean } | null;
+  /** menneskets klub på ferie med "Use current team selection when possible" (pick_team 0x6dd2cc–0x6dd31e: 0x600a50(klub, 1, 1, 0, 0), hold +0x19 = 0,
+   *  0x5fd210 og 0x5fea50(3) → flag 0x400000 efter taktikvalget; 0x6e2000 0x6e21c1 henter så listen 0x5fed50 til 0x6e2f20's arg15) */
+  holidaySel?: { list: HolidayPick[]; useTactics: boolean } | null;
 }
 
 export interface AiTeamInput {
@@ -263,9 +267,13 @@ export function aiTeamSetup(o: AiTeamInput): AiTeamResult {
   const sp = flags & 0x80000 ? setPieceTakers(recs.map((r, i) => ({ worldRep: (r[0xd] | (r[0xe] << 8)), curRep: (r[0xb] | (r[0xc] << 8)), real: !cmGeneratedNow(ps[i]) }))) : [];
   // (runde 10B) ankomstdatoen pr. spiller regnes én gang (roleScore læser den kun)
   const joinedDays = ps.map((p) => (joinedOf(p) ? dayOf(joinedOf(p)!) : { day: 0, year: 1990 }));
+  // 0x6dd31e: flag 0x400000 (kun 0x6e2000 – taktikvalget 0x6e0230 og holdarkets 0x6e8910 får ingen liste)
+  const hol = !o.reserve && !o.flags ? ctx.holidaySel ?? null : null;
+  const fl2 = hol ? flags | 0x400000 : flags;
   const input = (i: number, slot: { pos: number; att: number; lo: number; hi: number; tb: number; tf: number }, fl: number): RoleInput => ({
     id: ps[i].id, age: ages[i], atClub: true, joined: joinedDays[i], realPlayer: !cmGeneratedNow(ps[i]), nationFlag11c: ps[i].virtual ? ps[i].virtual === 'active' : true,
     rec: recs[i], pos: slot.pos, att: slot.att, lo: slot.lo, hi: slot.hi, tb: slot.tb, tf: slot.tf, flags: fl, mgrJoined, today, yearAgo, captain: i === capIdx, setPiece: sp.indexOf(i) + 1, data: data[i],
+    ...(hol && fl & 0x400000 ? { list: hol.list, listTactics: hol.useTactics } : {}),
   });
   // 0x6dd057: taktikken
   const players: ChoicePlayer[] = ps.map((p, i) => ({
@@ -289,8 +297,8 @@ export function aiTeamSetup(o: AiTeamInput): AiTeamResult {
     if (v === undefined) { v = roleScore(input(i, s, fl)); memo.set(k, v); }
     return v;
   };
-  const out = assignSquad(ps.length, 11, bench, (j, i) => sc(i, slot(j), flags),
-    (j, i) => sc(i, { ...slot(11 + j), lo: entry.lo[j] >>> 0, tb: entry.tb[j] }, flags | 0x200),
+  const out = assignSquad(ps.length, 11, bench, (j, i) => sc(i, slot(j), fl2),
+    (j, i) => sc(i, { ...slot(11 + j), lo: entry.lo[j] >>> 0, tb: entry.tb[j] }, fl2 | 0x200),
     (i) => ps[i].pos[0], (j) => (slot(j).pos & 1) === 1);
   // 0x6dd44e–0x6dd61c: holdarkets grænse – 0x8cf880 over de 11 og bænken, for mange → 0x6e8910 (højst to gange, 0x6dd488)
   const q = ctx.quota;
@@ -414,6 +422,8 @@ export function aiPickCtx(clubId: number, aiControlled = false): AiPickCtx | nul
     ...(cm ? { cm, leagueAvg: leagueAverage(g) } : {}),
     // (MODERN_PARITY 6) ældre 2026/27-spil i ægte tilstand: kun konditionsmodulets aflæsninger (PlayerStats/kontrakten kun med cmMediaOn)
     ...(!cm && cmFitOn(g) ? { fit: true } : {}),
+    // ferien: menneskets udtagelse fra bekræftelsen (cmHoliday.ts holidayPickList)
+    ...(aiControlled ? (() => { const h = holidayPickList(g, clubId); return h ? { holidaySel: h } : {}; })() : {}),
   };
 }
 

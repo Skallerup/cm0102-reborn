@@ -4,7 +4,7 @@ import { SaveGameClassic } from './SaveGameClassic';
 import type { GameState, HolidaySettings } from '../game/types';
 import type { Route } from './core';
 import { addDays, daysBetween } from '../game/dates';
-import { hasMatchWithin60, holidayToggle } from '../game/cmHoliday';
+import { hasMatchWithin60, holidaySelection, holidayToggle } from '../game/cmHoliday';
 import { International } from './screens/International';
 import { stopVoice } from '../online/voice';
 import { RoomChat } from './RoomChat';
@@ -812,8 +812,10 @@ export function Shell() {
       {holiday !== null && <HolidayPanel untilMatch={holiday} onClose={() => setHoliday(null)} onGo={(set) => {
         setHoliday(null);
         const g2 = gs();
+        // 0x6b353b: bekræftelsen kopierer managerens udtagelse (0x5feb60(3, …)) – "Use current team selection when possible"
+        if (set.useSelection) set.sel = holidaySelection(g2);
         g2.manager.holiday = set;
-        g2.manager.holidayPrefs = { ...set };
+        g2.manager.holidayPrefs = { ...set, sel: undefined };
         // CM 01/02: ferien varer, til man klikker på bjælken ("Return from holiday ?") – kampene spilles automatisk (højst et år)
         onHolidayRef.current = !holiday;
         holidaySetRef.current = set;

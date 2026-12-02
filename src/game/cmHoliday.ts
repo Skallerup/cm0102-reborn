@@ -10,6 +10,8 @@
 import type { GameState, HolidaySettings } from './types';
 import type { CmMem } from './cmMem';
 import { addDays } from './dates';
+import { mapTactic } from './engine/grid/tacticTable';
+import type { HolidayPick } from './engine/grid/roleScore';
 
 /** "Holiday until next match" (Bosman holiday_next.c, FIXTURE_SEARCH 0x5acbe0 + SEARCH_DAYS 60): klubben har en uspillet kamp fra i dag til og med i dag + 60 dage;
  *  ellers (også uden klub) viser menuen "Your club has no match in the next 60 days." i stedet for bekræftelsen. */
@@ -94,3 +96,25 @@ export function humanClub0(g: GameState, cid: number): boolean {
 
 /** acceptJob (board.ts) til assistentens ja på ferie (cmBoardGame.ts holidayJobAnswers) – sat af board.ts (ingen cirkulær import) */
 export const holidayHooks: { acceptJob?: (cid: number) => void } = {};
+
+/** 0x5feb60(3, v ≠ 0) – også ved bekræftelsen af ferien (0x6b353b): HUMAN_MANAGER +0x9b28 = 16 × {staff-id, plads} af managerens klubs taktik
+ *  (0x8968f0(klub, k, 0)): plads 0–10 de 11 med pladsens positionsmaske (0x5b2ae0), 11–15 SB1–SB5 med −1; tom plads {−1, −1} */
+export function holidaySelection(g: GameState): HolidayPick[] {
+  const t = g.tactic;
+  const out: HolidayPick[] = [];
+  const map = t ? mapTactic(t.slots, t.formation, t.positions) : null;
+  for (let k = 0; k < 16; k++) {
+    const id = !t ? 0 : k < 11 ? t.lineup[k] : t.bench[k - 11];
+    if (!id || !g.players[id]) { out.push({ id: -1, pos: -1 }); continue; }
+    out.push({ id, pos: k < 11 ? (map!.masks[map!.slotOf[k] ?? k] ?? -1) : -1 });
+  }
+  return out;
+}
+
+/** pick_team 0x6dd2cc–0x6dd31e + 0x6e2000 0x6e21c1: menneskets klub, manageren på ferie og "Use current team selection when possible" →
+ *  listen (0x5fed50) og "Use current match tactics" (0x5fea50(2), læst i 0x6e2f20 0x6e61bd) */
+export function holidayPickList(g: GameState, clubId: number): { list: HolidayPick[]; useTactics: boolean } | null {
+  const h = g.manager?.holiday;
+  if (!h?.useSelection || !onHoliday(g) || clubId !== g.userClub) return null;
+  return { list: h.sel ?? holidaySelection(g), useTactics: !!h.useTactics };
+}

@@ -8,7 +8,8 @@
 // RoleData. aiTeam.ts/pickTeam.ts fylder den af vores Player; tests/roleScore.test.ts fylder den af den instrumenterede originals spor.
 //
 // Ikke porteret (bruges ikke af klubkampene): flag 0x4/0x10/0x20/0x1000000 er porteret, men landsholdsblokken 0x2000000 (0x6e4860–0x6e4c19),
-// alders-/skadeblokken 0x4000 (0x6e4c19–0x6e50a9), 0x200000 (0x6e526f), 0x100000 (0x6e6007) og de tidlige returveje med arg9/arg15 (tærskel/menneskets liste – også 0x6e5def's b·0,25) er det ikke – de giver 0 her.
+// alders-/skadeblokken 0x4000 (0x6e4c19–0x6e50a9), 0x200000 (0x6e526f), 0x100000 (0x6e6007) og den tidlige returvej med arg9 (tærsklen) er det ikke. arg15 (menneskets liste på ferie, HUMAN_MANAGER +0x9b28 – 0x6e2000 henter den
+// med 0x5fed50 ved flag 0x400000) er porteret 2/12: tærsklen 0, trupstatus b·0,25 (0x6e5def) og bonussen 0x6e615f–0x6e62c9 (RoleInput.list).
 // Managerblokken 0x1000 (0x6e52ca–0x6e5ae8) er porteret 12/11 (planScore.ts managerBlock; planlæggerens kald 379.124/379.124 ens).
 
 import { combineScore, naturalPositions, positionFactor, ratingTerm, type PositionRecord, type QualityContext, type SubPlayer } from './subs';
@@ -92,7 +93,14 @@ export interface RoleInput {
   /** 0x6e6007–0x6e608e (kun landsholdenes udtagelse 0x76c120 giver den): flag 0x100000 − min(5 · landskampe +0x22, 50); ellers flag 4 for rigtige spillere:
    *  uden klub og hjemmeomdømme < 5000 − 30, med klub (leagueRep = klubbens turnering +0x57 → +0x69) + (leagueRep − 16) · 5 */
   tail?: { caps: number; hasClub: boolean; leagueRep: number | null };
+  /** arg15: menneskets udtagelse fra ferien (0x5fed50 → HUMAN_MANAGER +0x9b28, 16 × {staff-id, plads­maske}; plads 0–10 de 11, 11–15 SB1–SB5,
+   *  tom plads −1) – kun pick_team's 0x6e2000 for menneskets klub på ferie med "Use current team selection when possible" */
+  list?: readonly HolidayPick[] | null;
+  /** 0x5fea50(2, klub +0xcf): "Use current match tactics" – listens plads skal så passe (0x6e61bd) */
+  listTactics?: boolean;
 }
+/** én post i HUMAN_MANAGER +0x9b28 (0x5feb60) */
+export interface HolidayPick { id: number; pos: number }
 
 /** 0x6e2f20 – værdien af spilleren på pladsen (P · Q, se combineScore). */
 export function roleScore(i: RoleInput): number {
@@ -112,9 +120,10 @@ export function roleScore(i: RoleInput): number {
     cnt = 1;
     if (recentJoin(i)) v = ftol((1.375 - 0.001 * daysAt(i)) * v);         // 0x968fa8, 0x96a350
     sum = v;
+    if (i.list && 200 * sum < 0) return -10000;                         // 0x6e3734: arg15 → tærskel 0 ([esp+0x13] = 1)
   }
-  if (flags & 0x10) { cnt++; sum += ftol(W(rec, 9) / ((2 - 0.0001 * (i.nationRep ?? 0)) * 50)); }   // 0x6e3770: hjemmeomdømme (landshold)
-  if (flags & 0x20) { cnt++; sum += tdiv(W(rec, 0xd), 50); }           // 0x6e37ee
+  if (flags & 0x10) { cnt++; sum += ftol(W(rec, 9) / ((2 - 0.0001 * (i.nationRep ?? 0)) * 50)); if (below0(i, sum, cnt)) return -10000; }   // 0x6e3770: hjemmeomdømme (landshold)
+  if (flags & 0x20) { cnt++; sum += tdiv(W(rec, 0xd), 50); if (below0(i, sum, cnt)) return -10000; }   // 0x6e37ee
   if (flags & 1 && i.match && !(naturalPositions(r) & 1)) { sum += ratingTerm(i.match.p, i.match.ctx); cnt++; }   // 0x6e3845
   if (flags & 4 && real) { const v = ftol(d.avg(5, 0x12, 6.5) * 20); if (v !== 0) { sum += v; cnt++; } }          // 0x6e3a17
   let judged = -1;
@@ -124,6 +133,7 @@ export function roleScore(i: RoleInput): number {
     h28 = hint;
     judged = s16(d.judge(2, hint));
     cnt++; sum += judged;
+    if (below0(i, sum, cnt)) return -10000;                             // 0x6e3aba
   }
   if (flags & 0x100) {                                                  // 0x6e3af3: potentialet (kind 1)
     let hint: number;
@@ -140,6 +150,7 @@ export function roleScore(i: RoleInput): number {
     if (rec[0x1b] < 6) v -= 10; else if (rec[0x1b] < 10) v -= 5;        // acceleration
     if (rec[0x36] < 6) v -= 15; else if (rec[0x36] < 10) v -= 10;       // pace
     sum += s16(v); cnt++;
+    if (below0(i, sum, cnt)) return -10000;                             // 0x6e3bd5
   }
   if (flags & 0x40000 && real) {                                        // 0x6e3c0e: formen
     let f = f32(s8(d.form()) * 0.2);
@@ -154,6 +165,7 @@ export function roleScore(i: RoleInput): number {
   if (flags & 8 && real) Q += ftol((R(rec, 0x45) - 10) * 0.8);          // 0x6e42e9: moralen +0x45
   if (flags & 0x8000) Q += instructionTerm(rec, i.lo >>> 0, i.tb, i.tf);   // 0x6e4321
   // ---------------------------------------------------------------- konditionen og skaden (0x6e50ad, ikke med flag 0x800)
+  let cEff = 0;                                                         // [esp+0x98]: konditionen efter belastning/pres (listens bonus)
   if (!(flags & 0x800)) {
     let c: number;
     if (i.match) {
@@ -165,6 +177,7 @@ export function roleScore(i: RoleInput): number {
     if (!(flags & 0x200000)) { const v = s16(d.load()); if (v > 1000) c += 500 - v; }
     if (c < 5750) { const v = c + 20 * (5 * P - 1250); return c >= 3500 ? v : v - 500000; }
     if ((i.lo & 0x8000) || ((i.lo & 0x2000) && (i.tf & 0x100))) c = ftol(c * 0.0001 * c);
+    cEff = c;
     Q += c < 9000 ? tdiv(3 * c, 100) - 280 : 0 - tdiv(10000 - c, 100);
     const inj = d.injury();
     if (inj) Q += inj.w28 <= 10 ? -2 * inj.w28 : -20 - inj.w28;        // 0x6e5232
@@ -187,6 +200,7 @@ export function roleScore(i: RoleInput): number {
       else { b += ftol(5 * (s8(C.b3e) - s8(C.b3f)) + (cond100 * 2.5 - 225)); b += appearances(flags, d); }   // 0x6e5cbb (0x968e18, 0x96d570)
     } else if (status === 7) b -= 20;
     if (i.match) b = ftol((1 - i.match.ctx.clock * 0.0008333333333333334) * b);
+    if (i.list) b = ftol(b * 0.25);                                     // 0x6e5def (0x9689e0)
     Q += b;
   } else if (flags & 0x20000) {                                         // 0x6e5e17: reservesiden (hold +0x19 = 1 – pick_team/genvalget 0x20100)
     if (C) {
@@ -223,7 +237,40 @@ export function roleScore(i: RoleInput): number {
   let P2 = P;
   if (!real && i.nationFlag11c) { Q -= 70; P2 -= 120; }
   if (i.atClub) Q = ftol(Math.max(Q + 5, Q * 1.05));                   // 0x6e60d2
-  return combineScore(P2, Q, flags);
+  const out = combineScore(P2, Q, flags);
+  return i.list ? listBonus(i, r, P2, out, cEff) : out;
+}
+
+/** arg15 ≠ 0 sætter tærsklen arg9 = 0 (0x6e2ffa): et løbende snit 200·sum/antal under 0 → −10000 */
+const below0 = (i: RoleInput, sum: number, cnt: number) => !!i.list && tdiv(200 * sum, cnt) < 0;
+
+/** 0x6e615f–0x6e62c9: "Use current team selection when possible". Kun spillere på listen; en målmandsplads (pos & 1) kun for naturlige
+ *  målmænd (0x5b7d20). De 11 (plads 0–10): v = max(200·P, 10000) + 40000 og værdien mindst 0 – med "Use current match tactics" kun, når
+ *  listens plads er denne (eller −1), ellers som bænken. SB1–SB5 (11–15): v = max(200·P, 0), negativ værdi halveres. Uden konditionsled
+ *  (flag 0x800) lægges v til; ellers falder bonussen med konditionen c: m = c (≥ 9500), c²/10⁴ (≥ 8750), c³/10⁸ → ftol((0,0002·m − 1)·v). */
+function listBonus(i: RoleInput, r: PositionRecord, P: number, out: number, c: number): number {
+  const L = i.list!;
+  if ((i.pos & 1) && !(naturalPositions(r) & 1)) return out;
+  const k = L.findIndex((e) => e.id === i.id);
+  if (k < 0 || k >= 16) return out;
+  const p200 = 200 * P;
+  let v: number;
+  if (k < 11 && (!i.listTactics || L[k].pos === s16(i.pos) || L[k].pos === -1)) {
+    v = Math.max(p200, 10000) + 40000;                                  // 0x6e61db (0x2710, 0x9c40)
+    if (out < 0) out = 0;
+  } else {
+    v = p200 < 0 ? 0 : p200;                                            // 0x6e620f
+    if (out < 0) out = tdiv(out, 2);
+  }
+  let x = v;
+  if (!(i.flags & 0x800)) {                                             // 0x6e6243 (0x968eb8 1e-8, 0x96d568 1e8, 0x968910 1e4, 0x96a600, 0x967890)
+    const t = c * 1e-8;
+    let m: number;
+    if (c >= 9500) m = t * 1e8;
+    else { const t2 = t * c; m = c >= 8750 ? t2 * 10000 : c * t2; }
+    x = ftol((m * 0.0002 - 1) * v);
+  }
+  return x > 0 ? out + x : out;
 }
 
 

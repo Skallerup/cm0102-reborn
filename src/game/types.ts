@@ -51,7 +51,9 @@ export interface Contract {
 
 /** Klausuler i et kontrakttilbud */
 /** CM 01/02 "Go on holiday": hvad assistenten gør imens */
-export interface HolidaySettings { rejectAll?: boolean; rejectBelow?: boolean; noBuy?: boolean; onlyShortlist?: boolean; applyJobs?: boolean; useTactics?: boolean; useSelection?: boolean }
+export interface HolidaySettings { rejectAll?: boolean; rejectBelow?: boolean; noBuy?: boolean; onlyShortlist?: boolean; applyJobs?: boolean; useTactics?: boolean; useSelection?: boolean;
+  /** HUMAN_MANAGER +0x9b28 (0x5feb60 ved bekræftelsen): managerens 11 + SB1–SB5 med pladsernes positionsmasker (cmHoliday.ts holidaySelection) */
+  sel?: { id: number; pos: number }[] }
 
 export interface ContractClauses {
   /** CM 01/02 Contract Type: deltid (klik på "Full Time") */
