@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Rettet nedbrud, når man klikkede på et ikon midt under en kørsel.", en: "Fixed a crash when clicking an icon while the game was processing." },
       { da: "CM Reborn-sektionen nederst i sidebaren kan nu foldes sammen og ud ved at klikke på overskriften – den er åben, hver gang spillet startes eller indlæses.", en: "The CM Reborn section at the bottom of the sidebar can now be collapsed and expanded by clicking its heading – it is open every time the game is started or loaded." },
       { da: "Nyt spil går hurtigere på mobil, og fremdriftsbjælken står ikke længere stille – den opdateres løbende hele vejen, og næste del gøres klar, mens den forrige afslutter.", en: "New games are faster on mobile, and the progress bar no longer stands still – it updates steadily all the way, and the next part is prepared while the previous one finishes." },
       { da: "Nyt spil oprettes hurtigere (databasestørrelse Maximum ca. 14 % hurtigere) – spillet er det samme.", en: "New games are created faster (Maximum database size about 14% faster) – the game itself is unchanged." },
