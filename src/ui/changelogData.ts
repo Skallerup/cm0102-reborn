@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "⚠ Kræver et nyt spil: Computerklubbernes spejdervalg: de trænere og spejdere, spillet selv laver ved start, har nu deres stabsdata som i originalen og kan hentes af andre klubber – færre trænere ansættes som spejdere.", en: "⚠ Requires a new game: AI scout recruitment: staff generated at game start now have their full staff data as in the original and can be targeted by other clubs – fewer coaches are hired as scouts." },
       { da: "Stabsskifter: en klub, der får nej fra en træner eller spejder, går nu videre til en anden kandidat i stedet for straks at byde på den samme igen (som i originalen).", en: "Staff moves: a club turned down by a coach or scout now moves on to another candidate instead of immediately targeting the same person again (as in the original)." },
       { da: "Holiday until next match: kun en uspillet kamp fra i dag og 60 dage frem tæller – ellers vises \"Your club has no match in the next 60 days.\"", en: "Holiday until next match: only an unplayed match from today up to 60 days ahead counts – otherwise \"Your club has no match in the next 60 days.\" is shown." },
       { da: "Computerklubberne vurderer nu udenlandske trænere og spejdere med deres sprogkundskaber som i originalen (før talte de kun halvt).", en: "AI clubs now rate foreign coaches and scouts by their language skills as in the original (they used to count only half)." },
