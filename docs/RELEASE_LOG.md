@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-02 – Skudt live (v0.44.0): staffPairs (cmStaffMove.ts) vedligeholdes mellem kald i stedet for kvadratisk gennemgang; shortlists 15,4→11,9 s, total 22,8→19,6 s (Node, Maximum); GameState-hash og 2001 FP uændret; scripts/newgame-times.ts
 - 2026-12-02 – Skudt live (v0.44.0): PRESET_TACTICS[0..16] fra Data/*.pct (Tactics::Tactics 0x893dc0, [0xde1d08]); bane 0x8ad780/0x5b2e80 (pitchGeom.ts); Reborn-formationer kun moderne; e2e-rettelse 'spil en hel kamp' (newsDue-rydning); 2001 FP 1438b50be7c24a7c → 5b18b7fa5726ec0a (AI-udtagelse på originalens former)
 - 2026-12-02 – Skudt live (v0.44.0): cm0102.ts: 0x524d70-keep pr. land svarer nu til portens egen udregning med England valgt (reglerne 0x525880/0x525919/0x525975 læser [ebp]); world-original-normal genbygget, 7302 klubber; pulje 0x84b940 Jaccard 0,929→0,939; 2001 FP uændret
 - 2026-12-02 – Skudt live (v0.44.0): 0x544410 som delt funktion (stakargumenter): de oversatte 0x840d80 (0x840feb/0x841040/0x8410c3), 0x83f3a0 (0x83f552), 0x8b2880 kaldte den med n:0 og læste skrald; 2001 FP d20ad9a2397451fd → 1438b50be7c24a7c
