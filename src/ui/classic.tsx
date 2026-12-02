@@ -698,6 +698,8 @@ export function CxDrop({ label, items, align = 'left', className = '', btn, care
 }) {
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(false);
+  // CM 01/02: undermenuens pil står på den side, undermenuen åbner til – ▸ yderst til højre, ◂ til venstre, når der ikke er plads til højre
+  const [subLeft, setSubLeft] = useState(false);
   const [pos, setPos] = useState<CSSProperties | undefined>();
   // åbne undermenuer: nøgle og placering pr. niveau
   const [path, setPath] = useState<{ key: string; style: CSSProperties }[]>([]);
@@ -714,6 +716,11 @@ export function CxDrop({ label, items, align = 'left', className = '', btn, care
       setPos(narrow || r.right + 230 > window.innerWidth
         ? { position: 'fixed', top: r.bottom + 2, left: Math.max(4, Math.min(narrow ? r.left : r.right - 220, window.innerWidth - 220)), maxHeight: H - r.bottom - 10 }
         : r.bottom > H * 0.58 ? { position: 'fixed', left: r.right + 4, bottom: H - r.bottom, top: 'auto', maxHeight: r.bottom - 8 } : { position: 'fixed', left: r.right + 4, top: r.top, maxHeight: H - r.top - 8 });
+    }
+    if (r) {
+      const narrow = window.innerWidth < 760;
+      const popL = fixed ? (narrow || r.right + 230 > window.innerWidth ? Math.max(4, Math.min(narrow ? r.left : r.right - 220, window.innerWidth - 220)) : r.right + 4) : align === 'right' ? r.right - 180 : r.left;
+      setSubLeft(popL + 180 + 220 > window.innerWidth);
     }
     setPath([]);
     setOpen(!open);
@@ -766,7 +773,7 @@ export function CxDrop({ label, items, align = 'left', className = '', btn, care
         <span>{label}</span>{caret && <span className="cx-drop-caret">▾</span>}
       </button>
       {open && (
-        <div className={`cx-drop-pop ${align} ${up && !fixed ? 'up' : ''}`} role="menu" style={fixed ? pos : undefined}>
+        <div className={`cx-drop-pop ${align} ${up && !fixed ? 'up' : ''} ${subLeft ? 'sub-left' : ''}`} role="menu" style={fixed ? pos : undefined}>
           {list(items, 0)}
         </div>
       )}

@@ -2298,7 +2298,7 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 
 /* Originalens grønne Action-menu (målt pixel for pixel i ejerens billede 1/12, Torben Andersen): rækker på 20,7 px, skiftevis #28741a / #2c801c
    (også skillelinjens række), kant 2 px: yderst #47ce2d/#0c2308, inderst #369d23/#194910; skillelinje #194910 + #369d23 (1 px hver), sort tekst ~11 px,
-   undermenuens pil ◂ står til venstre i tekstkolonnen */
+   undermenuens pil står på den side, undermenuen åbner til (ejeren 2/12: Tactics ▸ Set To Default / Competitions ▸ yderst til højre; ◂ til venstre kun, når den åbner til venstre) */
 .cx-drop-pop, .cx-gameopt .cx-drop-pop, .cx-green .cx-drop-pop, .cx-drop-sub, .cx-gameopt .cx-drop-pop .cx-drop-sub {
   --cx-row: 38px; padding: 1px; min-width: 156px;
   background: linear-gradient(180deg, #28741a 50%, #2c801c 50%) 0 0 / 100% calc(var(--cx-row) * 2) repeat-y content-box #28741a;
@@ -2306,8 +2306,9 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
   box-shadow: inset 1px 1px 0 #369d23, inset -1px -1px 0 #194910, 4px 6px 0 rgba(0, 0, 0, 0.35);
 }
 .cx-drop-sep { height: var(--cx-row, 38px); margin: 0; border: 0; background: linear-gradient(180deg, transparent calc(50% - 1px), #194910 calc(50% - 1px) 50%, #369d23 50% calc(50% + 1px), transparent calc(50% + 1px)) 3px 0 / calc(100% - 6px) 100% no-repeat; }
-:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-pop .cx-drop-arrow { display: none; }
-:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-subbtn .cx-drop-check::before { content: '\25C2'; font-size: 10px; }
+:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-pop.sub-left .cx-drop-arrow { display: none; }
+:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-pop.sub-left .cx-drop-subbtn .cx-drop-check::before { content: '\25C2'; font-size: 10px; }
+:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-pop .cx-drop-arrow { font-size: 10px; padding-left: 10px; }
 @media (min-width: 761px) {
   /* originalens 20,7 px / 11 px, men vores spil vises større end originalens vindue (ejeren 1/12): ca. 1,2 x → 25 px rækker, 13 px FED sort tekst
      (originalen tegner menuteksten sort og tung, Tahoma-agtig; også sidebarens managermenu) */
