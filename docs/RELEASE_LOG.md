@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-02 – Skudt live (v0.44.0): writeSlots: plads med bud skrives med mål+budmærke, så 0x83b6e0 springer den over (0x83b92b/0x83b935) og budget forbliver 0; genudfyldninger 91–102→45–59 (orakel 49), mål/uge 25–29→21–24 (19,3); FP 4a8d5a6951e8e95f → a7e0d29ecc76058a
 - 2026-12-02 – Skudt live (v0.44.0): jadednessLabel (0x875eee–0x876013): <−750 & <10 kampe / >1100 & >30 / >1225, kun ved kondition ≤95 % eller <−750; forumtjek KJ838383: 72 ✅, 13 ⚠ (han tager fejl), 2 ❌ (ferieudtagelse 0x6e2f20 arg15, dårlig dag 0x72c1f0 i mediekæden)
 - 2026-12-02 – Skudt live (v0.44.0): 0x6dbc50 flag 0x400000 (0x6dd2cc) → 0x6e2000 arg15 = liste 0x5feb60/+0x9b28; 0x6e2f20 listebonus 0x6e615f–0x6e62c9 (max(200P,10000)+40000 / SB max(200P,0), kondition (0,0002m−1)), tærskel 0, trupstatus ·0,25; forumpunkt 67; FP uændret
 - 2026-12-02 – Skudt live (v0.44.0): 0x527240-genererede ansatte får ikke-spillerpost (sub_535a80 @0x828894: CA = klubomdømme/50, omdømme 0,35·klub over 5750) via staffInitRecord/initStaffRep/personality_535ea4; trænerandel spejdermål 64→51–60 % (orakel 56); FP 09a3eeade24d1574 → 4a8d5a6951e8e95f
