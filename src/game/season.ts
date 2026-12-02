@@ -1,7 +1,7 @@
 // Sæsonskifte: priser, historik, op/nedrykning, kontrakter, pensioneringer, regens.
 import { cmDiscSeason } from './cmDiscipline';
 import { cmBoardOn, cmBoardSeasonSetup } from './cmBoardGame';
-import { cmActive, cmLogic, cmMarketOn, cmMediaOn } from './cmPlayerData';
+import { archiveCmStats, cmActive, cmLogic, cmMarketOn, cmMediaOn } from './cmPlayerData';
 import { initContractBytes } from './cmContractInit';
 import { cmVirtualOn } from './cmVirtual';
 import { cmShortlistOn } from './cmShortlistGame';
@@ -609,8 +609,9 @@ function archiveStats(sc: Scope | null = null) {
     if (p.stats.apps + p.stats.subs > 0) pushCareerLine(p, p.club, !!p.loan);
     p.split = undefined;
     p.stats = emptyStats();
-    // originalens PlayerStats-poster arkiveres og nulstilles ved sæsonslut (0x7c1350 → 0x7c5fe0; formens nibbles bliver)
-    p.cmStats = undefined;
+    // originalens PlayerStats-poster ved sæsonslut (0x7c1350 → 0x7c5fe0; formens nibbles bliver): kun truppernes spillere i landets klubber
+    // (club+0xd7; en udlejet hos klubben, han spiller for, +0x39) – klubløse beholder deres poster med tallene; posterne nulstilles, men bliver
+    if (p.club) archiveCmStats(p);
     p.yellowCount = 0;
     p.banned = 0;
     p.form = [];

@@ -276,9 +276,13 @@ export function leagueAverage(g: GameState): number {
   return a[1] ? a[0] / a[1] : 6.8;
 }
 
-/** 0x7c5fe0: posterne arkiveres og nulstilles (klubskifte, leje, fritstilling; sæsonslut 0x7c1350). Formen (+0x24..+0x26) bliver. */
+/** 0x7c5fe0: posterne arkiveres og nulstilles (klubskifte, leje, fritstilling; sæsonslut 0x7c1350). Formen (+0x24..+0x26) bliver.
+ *  Kun de 32 bytes nulstilles (0x7c6159 rep stosd) – indekset pr. kategori (+0x30-tabellen) bliver stående, så spilleren har stadig sin post
+ *  (oraklet 1/8-02: kontraktspillere 18–19 år med poster 552/768). Før slettede vi posterne, og 0x7c1e30 så «ingen post». */
 export function archiveCmStats(p: Player): void {
-  p.cmStats = undefined;
+  const s = p.cmStats;
+  if (!s) return;
+  for (const k in s) if (s[k]) s[k] = new Array(NFIELD).fill(0);
 }
 
 // ---------------------------------------------------------------- kontrakten +0x3d/+0x3e/+0x3f/+0x44/+0x45
@@ -1387,7 +1391,7 @@ function staffStateDay(g: GameState, p: Player, c: CmContract, rand: (n: number)
 
 /** klubskifte (setClub): statistikken arkiveres (0x7c5fe0) og en ny kontrakt starter (0x4cf720) */
 export function cmOnClubChange(p: Player): void {
-  p.cmStats = undefined;
+  archiveCmStats(p);
   p.cmContract = undefined;
 }
 

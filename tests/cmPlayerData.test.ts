@@ -1,7 +1,7 @@
 // Originalens spillerdata til computerens holdudtagelse (game/cmPlayerData.ts): PlayerStats 0x7c0d70/0x7c2150, kontraktens tællere 0x4ca6d0,
 // spilstartens omdømme (sub_535a80). Kontrolleret mod den instrumenterede original med scripts/pd-trace-check.ts.
 import { describe, expect, it } from 'vitest';
-import { ST, cmActive, cmFormRatings, contractAfterMatch, contractNotPlayed, fillReputation, newCmContract, notPlayedCounts, ratingByte, recordPlayerMatch, setCmPlayerCtx, statCell, statColumns, statValue } from '../src/game/cmPlayerData';
+import { ST, archiveCmStats, cmActive, cmFormRatings, contractAfterMatch, contractNotPlayed, fillReputation, newCmContract, notPlayedCounts, ratingByte, recordPlayerMatch, setCmPlayerCtx, statCell, statColumns, statValue } from '../src/game/cmPlayerData';
 import { ATTRS } from '../src/game/attributes';
 import type { GameState, Player } from '../src/game/types';
 
@@ -18,6 +18,19 @@ describe('PlayerStats (0x7c0d70 / 0x7c2150)', () => {
     expect(statValue(e, 0x14, 1.35)).toBeCloseTo(Math.fround((2 * 3 - 1 + 5 + 15 * 1.5) * Math.fround(0.05)), 5);
     e[ST.apps] = 25; e[ST.rating] = 175;
     expect(statValue(e, 0x12, 6.8)).toBeCloseTo(7, 5);
+  });
+  it('0x7c5fe0 nulstiller posterne, men indekset bliver (sæsonslut 0x7c1350, klubskifte) – profilen viser 0 og «----», formen bliver', () => {
+    const G = g(), p = pl();
+    recordPlayerMatch(G, p, 2, { rating: 7.4, goals: 1, minutes: 90, sub: false }, 2, 1, false);
+    archiveCmStats(p);
+    expect(Object.keys(p.cmStats!).sort()).toEqual(['2', '6']);
+    expect(p.cmStats![2].every((v) => v === 0)).toBe(true);
+    expect(statCell(p.cmStats![2], 1)).toBe('0');
+    expect(statCell(p.cmStats![2], 17)).toBe('----');
+    expect(statValue(p.cmStats![2], 0x12, 6.8)).toBeCloseTo(6.8, 5);
+    expect(statValue(p.cmStats![2], 0x14, 1.35)).toBeCloseTo(1.5, 5);
+    expect(cmFormRatings(p)).toEqual([0, 0, 0, 0, 7]);
+    const q = pl(); archiveCmStats(q); expect(q.cmStats).toBeUndefined();
   });
   it('en ligakamp tæller i kategori 2 og 6, formens nibbles skubbes', () => {
     const G = g(), p = pl();

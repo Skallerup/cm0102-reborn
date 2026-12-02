@@ -19,7 +19,7 @@ export function hasGame(): boolean {
 import { setEconomy, setModern26 } from './econ';
 import { setSavedModern } from '../ui/modernFlag';
 import { cmPermitMove } from './cmPermit';
-import { cmActive, cmMarketOn, cmMediaOn, cmStaffStateMove, statusCode } from './cmPlayerData';
+import { archiveCmStats, cmActive, cmMarketOn, cmMediaOn, cmStaffStateMove, statusCode } from './cmPlayerData';
 import { offInOriginal } from './newsFilter';
 import { legacyExtended } from './rules';
 import { captureCarry, registerCarry, restoreCarry } from './carry';
@@ -283,7 +283,7 @@ export function setClub(p: Player, club: number, left?: CareerLeft) {
   const loanLeg = moved && !!p.loan && (p.loan.from === p.club || p.loan.from === club);
   // staff +0x5e (første-/reserveholdet) ved lejens start (sign_loan 0x4d0380 + 0x540980(staff, 1) @0x8c270e) og slut (end_loan 0x4d0ad3–0x4d0b2b)
   if (loanMove) loanPlacement(gs(), p, p.loan!.from === p.club);
-  if (moved) { p.cmStats = undefined; if (!loanMove) p.cmContract = undefined; if (hasGame()) { cmPermitMove(gs(), p, club); if (!loanLeg) cmStaffStateMove(gs(), p, p.club, club); } }
+  if (moved) { archiveCmStats(p); if (!loanMove) p.cmContract = undefined; if (hasGame()) { cmPermitMove(gs(), p, club); if (!loanLeg) cmStaffStateMove(gs(), p, p.club, club); } }
   // sign_contract 0x4cf720 (0x4cfe10/0x4d007b), sign_loan 0x4d01e0, end_loan 0x4d07e0 og 0x4d0b50: 0x598370 for begge klubber – +0x14 regnes om
   if (moved && hasGame()) { wageRecalc(gs(), p.club); wageRecalc(gs(), club); }
   p.club = club;
@@ -410,7 +410,7 @@ export function addPlayer(p: Player) {
 export function moveSquadOnly(p: Player, club: number) {
   const arr = squadIndex.get(p.club);
   if (arr) squadIndex.set(p.club, arr.filter((id) => id !== p.id));
-  p.cmStats = undefined;
+  archiveCmStats(p);
   p.club = club;
   let to = squadIndex.get(club);
   if (!to) squadIndex.set(club, (to = []));
