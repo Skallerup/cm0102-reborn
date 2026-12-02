@@ -35,6 +35,8 @@ const SNAP1 = process.env.SNAP1 ?? (ORSEED === 1 ? DEFAULT_DAYSNAP : `${E}/oracl
 const Y23 = process.env.Y23 ?? `${E}/oracle/daysnap/s${ORSEED}-3.9.60-y23-e14`;
 const ONLY_ORACLE = !!process.env.ONLY_ORACLE;
 const LOANS = process.env.LOANS;
+const LROST = process.env.LROST;   // fil: udlejede fra engelske klubber pr. billede (begge sider) med lejeperiodens slut og udlejerens division
+const lrost: { o: Record<string, PRow[]>; u: Record<string, PRow[]> } = { o: {}, u: {} };
 const BUYS = process.env.BUYS;
 const STAFF = process.env.STAFF;
 const SNAPCLUB = process.env.SNAPCLUB;   // fil: klubben pr. person pr. billede (begge sider) – k7-i-analysen (samme afgrænsning af skift på begge sider)
@@ -50,7 +52,7 @@ const llSeries: { o: { iso: string; keys: string[] }[]; u: { iso: string; keys: 
 const CLUB = 'Arsenal';
 
 // ------------------------------------------------------------------ normaliseret verden (begge sider)
-interface PRow { key: string; id: number; age: number; ca: number; pa: number; club: string; eng: boolean; div: string; nat: string; exp: string; wage: number; loan: boolean; loanFromEng: boolean; parent?: string; mem: boolean; ll?: boolean }
+interface PRow { key: string; id: number; age: number; ca: number; pa: number; club: string; eng: boolean; div: string; nat: string; exp: string; wage: number; loan: boolean; loanFromEng: boolean; parent?: string; mem: boolean; ll?: boolean; lu?: string; pdiv?: string }
 interface CRow { name: string; div: string; bal: number; wb: number; rep: number; mgr: string; squad: number }
 interface TRow { key: string; date: string; from: string; to: string; fee: number; loan: boolean; free: boolean; eng: boolean; staff?: boolean; bosman?: boolean; pkey?: string; age?: number; ca?: number; fromNat?: string; toNat?: string; fromDiv?: string; toDiv?: string; role?: string }
 interface LRow { div: string; club: string; p: number; gf: number; ga: number; pos: number }
@@ -88,7 +90,8 @@ function oracleWorld(m: SparseMem): World {
     const row = rowOf(id), k = contractAt(m.s32(row)), kl = contractAt(m.s32(row + 4));
     const parent = k ? m.s32(k + 4) : -1;
     players.push({ key: `${common || f + ' ' + l}|${dob}`, id, age: yrs(date, dob), ca: m.s16(pr + 5), pa: m.s16(pr + 7), club: cName(cix), eng: cEng(cix), div: cix >= 0 ? cDiv(cix) : '',
-      nat: str(m, m.u32(st + 0x1a) + 4, 51), exp: k ? dayIso(m.s16(k + 0x2d), m.u16(k + 0x2f)) : '', wage: k ? m.s32(k + 0xc) : 0, loan: !!kl, loanFromEng: !!kl && cEng(parent), parent: kl ? cName(parent) : '', mem: true, ll: k ? !!(m.u8(k + 0x4e) & 2) : false });
+      nat: str(m, m.u32(st + 0x1a) + 4, 51), exp: k ? dayIso(m.s16(k + 0x2d), m.u16(k + 0x2f)) : '', wage: k ? m.s32(k + 0xc) : 0, loan: !!kl, loanFromEng: !!kl && cEng(parent), parent: kl ? cName(parent) : '', mem: true, ll: k ? !!(m.u8(k + 0x4e) & 2) : false,
+      ...(kl ? { lu: dayIso(m.s16(kl + 0x2d), m.u16(kl + 0x2f)), pdiv: parent >= 0 && parent < nc ? cDiv(parent) : '' } : {}) });
   }
   const clubs: CRow[] = [], reps: Record<string, number> = {};
   const league: LRow[] = [];
@@ -145,7 +148,8 @@ function ourWorld(date: string): World {
     if (p.club) squad.set(p.club, (squad.get(p.club) ?? 0) + 1);
     players.push({ key: `${p.first} ${p.last}|${p.dob}`, id: p.id, age: yrs(date, p.dob), ca: p.ca, pa: p.pa, club: c?.name ?? '', eng: !!c && c.nation === eng, div: p.club ? divOf(p.club) : '',
       nat: g.nations[p.nation]?.name ?? '', exp: p.contract?.expires.slice(0, 10) ?? '', wage: p.contract ? Math.round(p.contract.wage * GBP) : 0, loan: !!p.loan,
-      loanFromEng: !!p.loan && g.clubs[p.loan.from]?.nation === eng, parent: p.loan ? g.clubs[p.loan.from]?.name ?? '' : '', mem: cmInMemory(g, p), ll: !!p.loanListed });
+      loanFromEng: !!p.loan && g.clubs[p.loan.from]?.nation === eng, parent: p.loan ? g.clubs[p.loan.from]?.name ?? '' : '', mem: cmInMemory(g, p), ll: !!p.loanListed,
+      ...(p.loan ? { lu: p.loan.until.slice(0, 10), pdiv: divOf(p.loan.from) } : {}) });
     for (const mv of p.moves ?? []) {
       const key = `${p.id}|${mv.date}|${mv.to}`;
       if (uTransfers.has(key)) continue;
@@ -243,6 +247,7 @@ for (const s of snaps) {
     tally('u', s.iso, uw);
     if (SNAPCLUB) snapClub.u[s.iso] = Object.fromEntries(uw.players.filter((p) => p.mem).map((p) => [p.key, p.club + (p.loan ? '~L' + p.parent : '')]));
     if (LOANS) llSeries.u.push({ iso: s.iso, keys: uw.players.filter((p) => p.ll && p.eng).map((p) => `${p.key}|${p.club}|${p.div}|${Math.round(p.age)}|${p.ca}|${p.loan ? 1 : 0}`) });
+    if (LROST) lrost.u[s.iso] = uw.players.filter((p) => p.loanFromEng);
     if (isKey(s.iso)) uWorlds.set(s.iso, uw);
   }
   const ow = oracleWorld(s.load());
@@ -251,6 +256,7 @@ for (const s of snaps) {
   tally('o', s.iso, ow);
   if (SNAPCLUB) snapClub.o[s.iso] = Object.fromEntries(ow.players.filter((p) => p.mem).map((p) => [p.key, p.club + (p.loan ? '~L' + p.parent : '')]));
   if (LOANS) llSeries.o.push({ iso: s.iso, keys: ow.players.filter((p) => p.ll && p.eng).map((p) => `${p.key}|${p.club}|${p.div}|${Math.round(p.age)}|${p.ca}|${p.loan ? 1 : 0}`) });
+  if (LROST) lrost.o[s.iso] = ow.players.filter((p) => p.loanFromEng);
   for (const r of ow.league) { const k = `${seasonOf(s.iso)}|${r.div}`; const old = oLeague.get(k) ?? []; const sum = (xs: LRow[]) => xs.reduce((t, x) => t + x.p, 0); if (sum(ow.league.filter((x) => x.div === r.div)) >= sum(old)) oLeague.set(k, ow.league.filter((x) => x.div === r.div)); }
   if (isKey(s.iso)) oWorlds.set(s.iso, { ...ow, league: [] });
   console.log(`  ${s.iso}: billedets dato ${ow.date}${ONLY_ORACLE ? '' : `, spillets ${g.date}`}; ${ow.players.length} spillere i hukommelsen (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
@@ -464,3 +470,4 @@ if (SNAPCLUB) writeFileSync(SNAPCLUB, JSON.stringify(snapClub));
 if (EXP) writeFileSync(EXP, JSON.stringify(expDump));
 if (BUYS) writeFileSync(BUYS, JSON.stringify({ keyDates: Object.fromEntries(keyDates), o: [...oTransfers.values()].filter((t) => !t.staff), u: [...uTransfers.values()].filter((t) => !t.staff) }));
 if (LOANS) writeFileSync(LOANS, JSON.stringify({ keyDates: Object.fromEntries(keyDates), o: { loans: [...oTransfers.values()].filter((t) => t.loan), ll: llSeries.o }, u: { loans: [...uTransfers.values()].filter((t) => t.loan), ll: llSeries.u } }));
+if (LROST) writeFileSync(LROST, JSON.stringify(lrost));
