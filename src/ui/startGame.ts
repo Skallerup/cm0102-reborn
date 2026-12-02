@@ -294,7 +294,7 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
         started = true; guard.heard();
         // (2/12, hvert arbejderskift ~1 s i arbejderens opstart) den næste arbejder indlæses, mens denne regner (kun script og moduler, ingen data –
         // jobbet sendes først ved 'handed', efter at afsenderen er afsluttet, så pausen og heapen er som før); localStorage cm0102.ngPre=0 slår det fra
-        if (!last && !nextW && (m.type === 'progress' || m.type === 'received') && prewarmOn()) nextW = newWorker();
+        if (!last && !nextW && m.type === 'trace' && m.s === 'overdrager' && prewarmOn()) nextW = newWorker();
         if (m.type === 'beat') { /* hjerteslag (src/game/beat.ts) – kun vagten */ }
         else if (m.type === 'received') { prev?.terminate(); prev = null; }
         else if (m.type === 'progress') { step = m.step; frac = m.frac; onProgress({ step: m.step, frac: m.frac }); }
