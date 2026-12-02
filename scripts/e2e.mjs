@@ -939,6 +939,14 @@ async function run(look) {
     // CM Reborn-sektionen nederst i sidebaren: findes, og Populære spillere åbner listen (Støt/Installér/Fællesskab er flyttet ud af Game Options)
     if (names.some((n) => /Install as app|About the project|^Community$/.test(n))) throw new Error('Støt/Installér/Fællesskab skal være flyttet ud af Game Options til CM Reborn-sektionen');
     await page.waitForSelector('.cx-side [data-testid="cx-reborn"]', { timeout: 5000 });
+    // (2/12) sektionen kan foldes sammen og ud (åben ved start)
+    if (await page.locator('.cx-side [data-testid="rs-fold"]').isVisible()) {
+      if (!(await page.locator('[data-testid="rs-btn-pop"]').isVisible())) throw new Error('CM Reborn-sektionen skal være åben ved start');
+      await page.locator('.cx-side [data-testid="rs-fold"]').click();
+      if (await page.locator('[data-testid="rs-btn-pop"]').count()) throw new Error('CM Reborn-sektionen foldes ikke sammen');
+      await page.locator('.cx-side [data-testid="rs-fold"]').click();
+      await page.waitForSelector('[data-testid="rs-btn-pop"]', { timeout: 3000 });
+    }
     await page.locator('[data-testid="rs-btn-pop"]').click();
     await page.waitForSelector('[data-testid="rs-popular"] .rs-pl', { timeout: 5000 });
     await page.locator('.modal-head .x').first().click();

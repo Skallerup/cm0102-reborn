@@ -2179,7 +2179,11 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 
 /* ---------- CM Reborn-sektionen nederst i sidebaren (ikke originalen – ejerens ønske 30/11) ---------- */
 .cx-reborn { margin-top: 6px; padding: 7px 4px 4px; border-top: 1px solid rgba(130, 150, 255, 0.4); background: linear-gradient(180deg, rgba(40, 55, 190, 0.22), rgba(0, 0, 0, 0.35)); border-radius: 0 0 3px 3px; flex-shrink: 0; }
-.cx-reborn-h { margin: 0 2px 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #8fa0ee; text-align: center; }
+.cx-reborn-h { display: flex; align-items: center; justify-content: center; gap: 6px; width: calc(100% - 4px); min-height: 0; padding: 2px 0; background: none; border: 0; cursor: pointer; margin: 0 2px 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #8fa0ee; text-align: center; }
+.cx-reborn-h:hover { color: #d4dbfa; }
+.cx-reborn-fold { font-size: 11px; letter-spacing: 0; }
+.cx-reborn-closed { padding-bottom: 2px; }
+.cx-reborn-closed .cx-reborn-h { margin-bottom: 0; }
 .cx-reborn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 .cx-reborn-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 46px; padding: 4px 2px; background: rgba(20, 30, 140, 0.55); border: 1px solid rgba(130, 150, 255, 0.28); color: #d4dbfa; font-size: 11.5px; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
 .cx-reborn-grid button:hover:not(:disabled) { background: #1c27a2; color: #fff; border-color: rgba(170, 185, 255, 0.6); }

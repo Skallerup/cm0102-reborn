@@ -136,10 +136,15 @@ function checkReplies() {
   });
 }
 
+// sammenfoldet/åben: kun i denne session – åben ved hver start og indlæsning (ejeren 2/12)
+let rebornOpen = true;
+
 export function RebornSide() {
   const { nav } = useNav();
   const [show, setShow] = useState<'pop' | 'support' | 'guide' | 'notif' | 'community' | null>(null);
   const [login, setLogin] = useState(false);
+  const [open, setOpenState] = useState(rebornOpen);
+  const setOpen = (v: boolean) => { rebornOpen = v; setOpenState(v); };
   const [, setInst] = useState(0);
   useEffect(() => onInstallChange(() => setInst((x) => x + 1)), []);
   useEffect(() => { probeInstalled(() => setInst((x) => x + 1)); }, []);
@@ -151,16 +156,16 @@ export function RebornSide() {
   const openable = installedInBrowser();
   const st = notifyStatus();
   return (
-    <section className="cx-reborn" data-testid="cx-reborn" aria-label="CM Reborn">
-      <div className="cx-reborn-h">CM Reborn</div>
-      <div className="cx-reborn-grid">
+    <section className={`cx-reborn ${open ? '' : 'cx-reborn-closed'}`} data-testid="cx-reborn" aria-label="CM Reborn">
+      <button type="button" className="cx-reborn-h" data-testid="rs-fold" aria-expanded={open} onClick={() => setOpen(!open)}>CM Reborn<span className="cx-reborn-fold" aria-hidden="true">{open ? '▾' : '▴'}</span></button>
+      {open && <div className="cx-reborn-grid">
         <button data-testid="rs-btn-pop" onClick={() => setShow('pop')} title={t('rs.pop')}><Ico n="pop" />{t('rs.pop.short')}</button>
         <button data-testid="rs-btn-community" disabled={!communityAvailable()} onClick={() => setShow('community')} title={t('nav.community')}><Ico n="community" />{t('nav.community')}</button>
         <button data-testid="rs-btn-install" disabled={installed} onClick={() => { if (openable) openInstalledApp(); else if (installPossible()) runInstall(); else setShow('guide'); }} title={t('cl.go.installWhy')}><Ico n={openable ? 'open' : 'install'} />{installed ? t('rs.install.installed') : openable ? t('rs.install.open') : t('rs.install.short')}</button>
         <button data-testid="rs-btn-profile" onClick={() => setLogin(true)} title={t('rs.profile')}><Ico n="profile" />{t('rs.profile')}</button>
         <button data-testid="rs-btn-notif" onClick={() => setShow('notif')} title={`${t('rs.notif')}: ${t(`rs.notif.st.${st}`)}`}><Ico n={st === 'on' ? 'bell' : 'bellOff'} />{t('rs.notif')}<i className={`rs-dot rs-${st}`} aria-label={t(`rs.notif.st.${st}`)} /></button>
         <button data-testid="rs-btn-support" onClick={() => setShow('support')} title={t('sb.menu')}><Ico n="support" />{t('rs.support')}</button>
-      </div>
+      </div>}
       {show === 'pop' && createPortal(<PopularModal onClose={close} />, document.body)}
       {show === 'support' && createPortal(<Modal title={t('sb.menu')} onClose={close}><SupportBox full /></Modal>, document.body)}
       {show === 'guide' && createPortal(<InstallGuide onClose={close} />, document.body)}
