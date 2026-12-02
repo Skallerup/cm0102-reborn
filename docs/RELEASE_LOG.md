@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-02 – Skudt live (v0.44.0): RebornSide: fold-knap (rs-fold, aria-expanded), tilstand kun i sessionen; e2e tjekker sammen/ud
 - 2026-12-02 – Skudt live (v0.44.0): Fremdrift (05be8e4d): højst hvert 250. ms, krybning ≤2 %/1,5 s, 97 % under pakning; næste arbejder indlæses ved 'overdrager' (6ae62d2b, localStorage cm0102.ngPre='0' slår fra): Maximum SLOW=4 122→112 s, RAM +21 MB; e2e lokal ventefaktor ×2; hash/FP uændret (kun UI)
 - 2026-12-02 – Skudt live (v0.44.0): staffPairs (cmStaffMove.ts) vedligeholdes mellem kald i stedet for kvadratisk gennemgang; shortlists 15,4→11,9 s, total 22,8→19,6 s (Node, Maximum); GameState-hash og 2001 FP uændret; scripts/newgame-times.ts
 - 2026-12-02 – Skudt live (v0.44.0): PRESET_TACTICS[0..16] fra Data/*.pct (Tactics::Tactics 0x893dc0, [0xde1d08]); bane 0x8ad780/0x5b2e80 (pitchGeom.ts); Reborn-formationer kun moderne; e2e-rettelse 'spil en hel kamp' (newsDue-rydning); 2001 FP 1438b50be7c24a7c → 5b18b7fa5726ec0a (AI-udtagelse på originalens former)
