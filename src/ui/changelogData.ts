@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.44.0',
+    date: '2026-12-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Spillernes startkontrakter regner nu kontraktens startdato ud som i originalen (fra 1/1 i startåret). Færre unge spillere står uden FIFA-beskyttelse, så færre klubber skal betale kompensation, når de byder på dem.", en: "⚠ Requires a new game: Players' starting contracts now calculate the contract start date as in the original (from 1 January of the start year). Fewer young players lack FIFA protection, so fewer clubs have to pay compensation when bidding for them." },
+    ],
+  },
+  {
     version: '0.43.0',
     date: '2026-12-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
