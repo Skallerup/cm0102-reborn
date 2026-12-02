@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import type { WorldData } from '../src/game/newgame';
 import type { GameState } from '../src/game/types';
-import { loanProbe } from './lib/loanProbe';
+import { k3dHist, loanProbe, slotScan } from './lib/loanProbe';
 (async () => {
   await import('../src/game/newgame'); const { continueGame, quickPlayUserMatch } = await import('../src/game/sim'); const { applyAction } = await import('../src/game/actions'); const { gs } = await import('../src/game/state');
   const { loadOrCreate } = await import('./lib/snapshot');
@@ -25,6 +25,12 @@ import { loanProbe } from './lib/loanProbe';
   const S = buildSlMem(g);
   const log: string[] = [];
   const c0 = S.c, c = { ...c0, probe: (a: number, v: number) => { log.push(`0x${a.toString(16)}=${v}`); c0.probe?.(a, v); } };
+  if (process.env.K3D) { console.log('os', g.date, k3dHist(S.m as never, new Set(Object.values(g.players).filter((p) => p.loan && !p.virtual).map((p) => S.memOf.get(p.id)).filter((x): x is number => x !== undefined)))); return; }
+  if (process.env.SLOTS) {
+    const m = S.m as never as import('../src/game/cmMem').SparseMem;
+    console.log('os', g.date, 'pladser', slotScan(c, m, m.s32(0xae235c), +g.date.slice(0, 4) + (g.date.slice(5, 10) > '06-30' ? 1 : 0), log, !!process.env.V));
+    return;
+  }
   const ids = process.env.IDS ? process.env.IDS.split(',').map(Number)
     : Object.values(g.players).filter((p) => p.loan && !p.virtual && p.contract && p.contract.expires.slice(0, 10) <= `${+g.date.slice(0, 4) + (g.date.slice(5) > '06-30' ? 1 : 0)}-06-30`).map((p) => p.id).slice(0, +(process.env.N ?? 8));
   for (const pid of ids) {
