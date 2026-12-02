@@ -1,4 +1,4 @@
-// Nyt spil i det klassiske udseende – originalens startmenu og forløb (CM 01/02 Bosman Edition):
+// Nyt spil i det klassiske udseende – originalens startmenu og forløb (CM 01/02):
 // startmenu → Select League(s) → Enter Name → Select Nationality → Select Team → klubbens trup (Take Control) → Please Confirm → indlæsning.
 // Skallen er spillets egen (.shell.cx: .cx-side med datoboks/pile/.cx-sbtn, .cx-title/.cx-subtitle, .cx-foot med Back/Next og .cx-running) – ikke en kopi.
 // Efter Select League(s) bygges en midlertidig verden i en Web Worker (createGameAsync med preview, ligger i game/state.ts som inSetup()): den bygges

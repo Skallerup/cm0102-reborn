@@ -177,7 +177,7 @@ export function Shell() {
   // nyt-spil-forløbet (ClassicStart.tsx): klubbens ægte skærme i Select Team – startforløbets sidebjælke og Back/Next
   const setup = useSetup();
   // 2001-databasen: CM's egne turneringsnavne på engelsk, ellers de rigtige ("Premier League")
-  // ægte tilstand: Bosman Editions navne for sæsonen (FA Premier League 2001/02)
+  // ægte tilstand: originalens navne for sæsonen (FA Premier League 2001/02)
   setCompEra(isOriginal2001(), authentic() ? g.season : 0);
   const { route, nav, back, canBack, forward, canForward } = useNav();
   const cxNext = useClassicNextAction();

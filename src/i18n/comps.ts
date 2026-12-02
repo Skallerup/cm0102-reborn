@@ -54,11 +54,11 @@ const DANISH_WORDS = /pokal\b|^Pokalturneringen$|^Kejserens|^Kongens|^Japans/;
 
 /** Spilles der med 2001/02-databasen? Så bruger engelsk CM's egne navne fra dengang (sættes af Shell) */
 let cmEra = false;
-/** sæsonen i ægte tilstand med den originale database: ejerens CM 01/02 (Bosman Edition) viser Seasons/names.tsv's navne pr. sæson
+/** sæsonen i ægte tilstand med den originale database: ejerens CM 01/02 viser Seasons/names.tsv's navne pr. sæson
  *  ("English Premier Division" → "FA Premier League" 2001–06, "Premier League" fra 2007) – scripts/build-comp-names.py */
 let cmSeason = 0;
 export const setCompEra = (original2001: boolean, authenticSeason = 0) => { cmEra = original2001; cmSeason = original2001 ? authenticSeason : 0; };
-/** Bosman Editions navn på databasens turnering i sæsonen (undefined: navnet ændres ikke) */
+/** Originalens navn på databasens turnering i sæsonen (undefined: navnet ændres ikke) */
 export function cmCompName(name: string, season: number): string | undefined {
   const rows = (CM_NAMES as unknown as Record<string, [number, string][]>)[name];
   if (!rows) return undefined;
