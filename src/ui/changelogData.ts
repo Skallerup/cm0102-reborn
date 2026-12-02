@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Computerklubbernes ønskelister bruger nu stabens rigtige vurderingsevne (Judging), når de vurderer spillere.", en: "AI clubs' shortlists now use their staff's actual Judging ability when assessing players." },
       { da: "Computerklubberne henter ikke længere spillere, der har meldt deres pension (som i originalen) – flere ældre spillere med lav CA går nu på pension.", en: "Computer clubs no longer sign players who have announced their retirement (as in the original) – more older, low-CA players now retire." },
       { da: "Lejebud mellem computerklubber forsvinder nu fra budlisten 5 dage efter, at lejen er afgjort, som i originalen.", en: "Loan bids between AI clubs now leave the offer list 5 days after the loan is settled, as in the original." },
       { da: "Når en spiller siger ja til et bud, lukkes de andre klubbers bud på ham nu som i originalen (de står 20 dage i budlisten, ikke 10).", en: "When a player agrees terms, other clubs' bids for him now close as in the original (they stay 20 days in the offer list, not 10)." },

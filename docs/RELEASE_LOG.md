@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-02 – Skudt live (v0.44.0): 0x544410 som delt funktion (stakargumenter): de oversatte 0x840d80 (0x840feb/0x841040/0x8410c3), 0x83f3a0 (0x83f552), 0x8b2880 kaldte den med n:0 og læste skrald; 2001 FP d20ad9a2397451fd → 1438b50be7c24a7c
 - 2026-12-02 – Skudt live (v0.44.0): cmSlMem writeRec: række +0xb bit 0x10 fra Player.cmRetire (0x846920 rj 6 '(rb&0x30)==0x10'); 33+ CA<80 væk 73→82 % (orakel 82); 2001 FP uændret d20ad9a2397451fd
 - 2026-12-02 – Skudt live (v0.44.0): cmTmClose 0x14/0x10 5 dage (0x8c2180 @0x8c27c8/@0x8c255d); + e2e 'spil en hel kamp' løkke (CI); 2001 FP 6c6b361367245b09 → d20ad9a2397451fd
 - 2026-12-02 – Skudt live (v0.44.0): cmTmCollapseGroup (0x8c2f50 @0x8c3022–0x8c318d, 20 dage) ved aftale; cmTmCollapseOthers (0x8c47d0, 10 dage) kun byttespillere; snapshot SNAP_CODE; + docs/k7-2026-12-02n.md; 2001 FP 5fd8581529c68b77 → 6c6b361367245b09
