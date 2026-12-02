@@ -82,7 +82,7 @@ function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, 
   // € → £ med faktoren for klubben, pengene tilhører (cmMoney.ts – den originale database: 0,86)
   const GBP = cmGbp(g, p.loan ? p.loan.from : p.club);
   return {
-    id: p.id, generated: cmGenerated(g, p), job: 0xb, age: ageOn(p.dob, g.date), clubId: p.loan ? p.loan.from : p.club,
+    id: p.id, generated: cmGenerated(g, p), job: 0xb, age: ageOn(p.dob, g.date), clubId: p.club,
     b5a: sh(p, 'pressure'), b5b: sh(p, 'professionalism'), value: Math.round(p.value * GBP), joinedDay: joined.day, joinedYear: joined.year,
     rec: playerRecord(p),
     contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b45: c.b45, b49: 0, b4e: c.b4e ?? 0, b4f: c.b4f ?? ((statusCode(p) << 4) | 10),
@@ -145,7 +145,10 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   // 12.205 indehavere og 7.198 mål, og de hentede de unge engelske klubløse (sæson 1: 52 underskrifter i udlandet mod oraklets 7)
   const mem = !memKnown(g) || nationLoaded(g, club.nation);
   // 0x541f90: klubbens trupliste +0xd7 – også de udlejede (de står i begge klubbers liste; oraklet 14/7-01: Chelseas Rhys Evans i både Chelseas og
-  // Leyton Orients). planSquad lægger dem i hovedlisten (p.loan og p.clubId = klubben), de lejede ind for sig
+  // Leyton Orients). PlanPlayer.clubId = staff +0x39 = LEJEklubben (oraklet: +0x39 = lejeklubben): 0x83d41b/0x83d424 lægger en udlejet (0x4cf6d0 ≠ 0)
+  // med +0x39 ≠ klubben i de lejedes liste – hos MODERklubben – og i hovedlisten hos lejeklubben; 0x83d8d4–0x83d8e2 springer ham over hos lejeklubben
+  // og sender ham til 0x4cc0f0 hos moderklubben. Før stod +0x39 = moderklubben, så moderklubbens plan gav udlejede hovedlistens grupper A/B (status
+  // 1–4 i hovedkontrakten) i stedet for 6/7 (oraklet 28/1-02: status 7 hos 27 af 61 udlejede, vi 15 af 60) – viljen 0x846920 ×7 (@0x847592) og 0x83f3a0's mål
   const list = squad(cid).concat(loanedOut(g, cid));
   const all = mem ? list : list.filter((p) => p.cmMem === 1);
   const pl = all.map((p) => planPlayer(g, p, fit, first && !daily && !g.cmPlan?.[cid], cid));

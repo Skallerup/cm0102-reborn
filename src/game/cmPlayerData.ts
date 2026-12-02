@@ -538,7 +538,9 @@ function unhappyStep(g: GameState, p: Player, c: CmContract, club: number, clubR
   const rep = p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2];
   withFlagCtx(g, p, rand, () => unhappyCore({
     age, amb: sh(p, 'ambition'), loyalty: sh(p, 'loyalty'), caps: p.caps, repCur: curRep(p), repWorld: Math.round(rep[2] * 50), clubRep, nationRep,
-    daysAt: daysClamp(days, today), daysContract: daysClamp(days, today), status: statusCode(p),
+    daysAt: daysClamp(days, today), daysContract: daysClamp(days, today),
+    // 0x4cb3d2: trupstatus = [den givne kontrakt + 0x4f] >> 4 – i lejeklubben lejekontraktens (lejeklubbens plan), ikke hovedkontraktens
+    status: p.loan?.cmK && c === p.loan.cmK ? (c.b4f ?? 0) >> 4 & 0xf : statusCode(p),
     injury: pctx.injury?.(p) ?? (p.injury ? 2 : 0), onLoan: !!p.loan, retiring: !!p.cmRetire, b49: 0, placement: squadPlacement(g, p, club),
     // 0x4cb5d0: kontraktklubbens land (den primære kontrakt – hos os spillerens klub)
     inSeason: p.club ? pctx.inSeason?.(p.club) ?? false : false,
