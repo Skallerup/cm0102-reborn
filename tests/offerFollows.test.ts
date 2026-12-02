@@ -157,7 +157,8 @@ describe('menneskets accepterede salg: spillerens kontraktbeslutning (ønskelist
 
   it('spillets egne bud på menneskets transferlistede spillere kommer fra køberens ønskeliste', () => {
     SL_ON.on = true;
-    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 5, mode: 'authentic' });
+    // (2/12) frø 4: med 0x844660 (0x83a730) afviser frø 5s andet bud spilleren selv (vilje 0x8c0080 → transfer.playerRefusedMove) – testen skal bruge to bud, spillerne siger ja til
+    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 4, mode: 'authentic' });
     for (const p of squad(mu).sort((a, b) => b.ca - a.ca).slice(8, 30)) act({ t: 'listed', pid: p.id });
     // menneskets kampe spilles (ellers står continueGame stille på første kamp, og buddene skal nå frem inden – RNG-afhængigt)
     for (let d = 0; d < 20 && pending().length < 2; d++) if (continueGame().match !== undefined) quickPlayUserMatch();
