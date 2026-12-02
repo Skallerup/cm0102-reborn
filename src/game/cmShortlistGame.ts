@@ -489,7 +489,7 @@ function writeSlots(S: SlMem, cid: number, e: PlanEntry, staffHolders: boolean):
   m.w32(ent, base); m.w8(ent + 4, e.state); m.w8(ent + 7, e.form); m.w8(ent + 8, e.counter);
   const mem = (id: number) => (id > -1 ? memOf.get(id) ?? -1 : -1);
   // stabens pladser: trupplanens hale 0x83ebfb–0x83f32b (cmStaffMove.ts staffTail) har sat indehaveren +0x13 og målet +0xf (stabens id'er i
-  // spillet). *Estimeret*: en plads, hvis mål venter på sit svar (cmStaffMoves), står her som åben (personen er ikke nødvendigvis i hukommelsen),
+  // spillet); en plads med bud (+0x17) får sit mål med. *Estimeret*: et budmål uden for hukommelsen står her som åben,
   // og uden halen (ældre spil, menneskets klub) er klubbens nuværende stab efter jobbet indehaver og mål
   const club = S.clubAdr(cid);
   const staff: number[] = [];
@@ -502,8 +502,12 @@ function writeSlots(S: SlMem, cid: number, e: PlanEntry, staffHolders: boolean):
     let f = mem(s.f), h = mem(s.s13), b17 = s.s17;
     if (s.role !== 0xb && tailed) {
       h = s.s13 > -1 ? staffMemId!(s.s13) ?? -1 : -1;
-      f = s.f > -1 && s.f === s.s13 ? h : -1;
-      b17 = -1;
+      // en plads med budmærke (+0x17) beholder sit mål +0xf: 0x83b6e0 springer den over (0x83b935: +0xf > −1), så dens +7 bliver halens 0 –
+      // og genudfyldningen efter et afslag/intet tilbud (0x843e10 → 0x83f3a0 med budgettet +7 = 0) finder ingen (oraklet: alle budpladser
+      // har +7 = 0 efter kørslen; før fik de en andel her og blev straks genudfyldt)
+      const bid = s.f > -1 && s.f !== s.s13 && s.s17 !== -1 ? staffMemId!(s.f) ?? -1 : -1;
+      f = s.f > -1 && s.f === s.s13 ? h : bid;
+      b17 = bid > -1 ? s.s17 : -1;
     } else if (s.role !== 0xb && staffHolders) {
       const w1 = s.role, w2 = s.role === 6 ? 0xd : s.role === 7 ? 0xe : s.role === 8 ? 0xf : s.role;
       let k = -1;
