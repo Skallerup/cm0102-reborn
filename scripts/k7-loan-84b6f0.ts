@@ -7,7 +7,7 @@ import { getClubFinance_5a0590 } from '../src/game/cmWage';
 import { cmMemCall } from '../src/game/cmWageGame';
 import { slCall, slmOf } from '../src/game/cmShortlist';
 import { offerContract_4cda70 } from '../src/game/cmContract';
-import { loanProbe } from './lib/loanProbe';
+import { loanProbe, slotScan } from './lib/loanProbe';
 
 const ix = readDaySnapIndex(process.env.DIR ?? DEFAULT_DAYSNAP)!;
 const [iso, sid, bid] = [process.argv[2] ?? '2002-01-29', +(process.argv[3] ?? 5640), +(process.argv[4] ?? 745)];
@@ -29,7 +29,8 @@ const base: CmCtx = {
   },
 };
 const c = genCtx(base);
-if (sid) console.log('oraklet', iso, loanProbe(c, m, sid, bid, log, offerContract_4cda70));
+if (process.env.SLOTS) console.log('oraklet', iso, 'pladser', slotScan(c, m, m.s32(0xae235c), +iso.slice(0, 4) + (iso.slice(5) > '06-30' ? 1 : 0), log, !!process.env.V));
+else if (sid) console.log('oraklet', iso, loanProbe(c, m, sid, bid, log, offerContract_4cda70));
 else {
   // alle udlejede med hovedkontrakt, der udløber senest 30/6 i sæsonen: 0x868210 (FIFA-perioden) og 0x84b6f0's gren
   const rows = m.u32(0xae2d0c), K = m.u32(m.u32(0xae1050)), n = m.s32(0xae2364);
