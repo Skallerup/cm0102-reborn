@@ -1575,7 +1575,7 @@ function staffSlot(R: X86, S: SlMem, st: number, entry: number, slot: number, cl
   return v >= r ? staffEval(R, club, 0x8400da) : rj(97);
 }
 let cmpDone = false;
-function ensureCmp(): void {
+export function ensureCmp(): void {
   if (cmpDone) return;
   cmpDone = true;
   ensureImpls();
