@@ -121,16 +121,18 @@ if [ $E2E = 1 ]; then
   ( E2E_ENGINE=original PORT=5760 node scripts/e2e.mjs klassisk >/tmp/ship-e2e.$$ 2>&1; echo "rc=$? sek=$(( SECONDS - T_E2E ))" >>/tmp/ship-e2e.$$ ) &
   E2E_PID=$!
 fi
+# (2/12) e2e og vitest konkurrerer om CPU: "nyt spil" tog 87 s mod 25 s alene (150 testfiler); vitest på nice 15 mens e2e kører: 56 s
+VNICE=; [ "$E2E" = 1 ] && VNICE="nice -n 15"
 T_TEST=$SECONDS
 SRC=$(echo "$CHANGED" | grep -E '^src/.*\.tsx?$' || true)
 TESTS=$(echo "$CHANGED" | grep -E '^tests/.*\.test\.tsx?$' || true)
 testfail(){ tail -40 /tmp/ship-vitest.$$; [ -n "$E2E_PID" ] && { pkill -TERM -P $E2E_PID 2>/dev/null; kill $E2E_PID 2>/dev/null; }; fail "$1"; }
 if [ "$TIER" = full ]; then
-  node scripts/test.mjs run --testTimeout=120000 --dir tests tests/changelog.test.ts tests/textParity.test.ts tests/estimateBudget.test.ts $TESTS >/tmp/ship-vitest.$$ 2>&1 || testfail "faste tests/ændrede testfiler"
-  if [ -n "$SRC" ]; then node scripts/test.mjs related --testTimeout=120000 --dir tests $SRC >>/tmp/ship-vitest.$$ 2>&1 || testfail "berørte tests"; fi
+  $VNICE node scripts/test.mjs run --testTimeout=120000 --dir tests tests/changelog.test.ts tests/textParity.test.ts tests/estimateBudget.test.ts $TESTS >/tmp/ship-vitest.$$ 2>&1 || testfail "faste tests/ændrede testfiler"
+  if [ -n "$SRC" ]; then $VNICE node scripts/test.mjs related --testTimeout=120000 --dir tests $SRC >>/tmp/ship-vitest.$$ 2>&1 || testfail "berørte tests"; fi
 else
   # alle ændrede filer (også data, scripts, tests); ændringsloggen/versionen er med via vagterne
-  node scripts/test.mjs fast --testTimeout=120000 --dir tests $CHANGED >/tmp/ship-vitest.$$ 2>&1 || testfail "hurtigt værn (scripts/test.mjs fast)"
+  $VNICE node scripts/test.mjs fast --testTimeout=120000 --dir tests $CHANGED >/tmp/ship-vitest.$$ 2>&1 || testfail "hurtigt værn (scripts/test.mjs fast)"
 fi
 grep -E "Tests +[0-9]|test-cache:|test fast:" /tmp/ship-vitest.$$ | sed 's/^/  /' | cut -c1-400; rm -f /tmp/ship-vitest.$$
 echo "✓ tests ($TIER, $(tm $T_TEST))"
