@@ -40,6 +40,8 @@ const STAFF = process.env.STAFF;
 const SNAPCLUB = process.env.SNAPCLUB;   // fil: klubben pr. person pr. billede (begge sider) – k7-i-analysen (samme afgrænsning af skift på begge sider)
 const snapClub: { o: Record<string, Record<string, string>>; u: Record<string, Record<string, string>> } = { o: {}, u: {} };
 const GONE = process.env.GONE;   // fil: personerne væk fra hukommelsen pr. sæson (begge sider, startens række) + vores cmRetLog (årsagen)
+const AGE33 = process.env.AGE33;   // fil: spillere 33+ i engelsk klub ved start + deres status ved slut (begge sider) – age33-analysen
+const a33Dump: { si: number; side: 'o' | 'u'; rows: { a: PRow; b: PRow | null }[] }[] = [];
 const goneDump: { si: number; side: 'o' | 'u'; rows: PRow[] }[] = [];
 const EXP = process.env.EXP;   // fil: spillerne med udløbende kontrakt pr. sæson (begge sider) og hvor de er ved slut
 const expDump: { si: number; side: 'o' | 'u'; rows: unknown[] }[] = [];   // fil: stabsskifterne (art 5 / Staff.moves, begge sider) med divisionerne – opdeling efter måned/type
@@ -295,6 +297,7 @@ function seasonMetrics(si: number, A: World, B: World, divW: [World | undefined,
   set('CA/PA', 'alder gns. engelske klubber (slut)', mean(engB.map((p) => p.age)));
   for (const d of DIVS.slice(0, 4)) set('CA/PA', `CA gns. ${d} (slut)`, mean(engB.filter((p) => p.div === d).map((p) => p.ca)));
   const bKey = new Map(B.players.map((p) => [p.key, p]));
+  if (AGE33) a33Dump.push({ si, side, rows: A.players.filter((p) => p.age >= 33).map((a) => ({ a, b: bKey.get(a.key) ?? null })) });
   for (const ab of AGES) {
     const both = engA.filter((p) => p.age >= ab[0] && p.age < ab[1]).map((p) => [p, bKey.get(p.key)] as const).filter(([, b]) => b);
     set('CA-udvikling (samme spiller start→slut, engelsk klub ved start)', `ΔCA alder ${ageLab(ab)}`, mean(both.map(([a, b]) => b!.ca - a.ca)));
@@ -455,6 +458,7 @@ if (process.env.REPORT) writeFileSync(process.env.REPORT, lines.join('\n') + '\n
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ keyDates: Object.fromEntries(keyDates), metrics, names }, null, 1));
 if (!existsSync(Y23)) process.exitCode = 0;
 if (GONE) writeFileSync(GONE, JSON.stringify({ keyDates: Object.fromEntries(keyDates), gone: goneDump, log: ONLY_ORACLE ? [] : g.cmRetLog ?? [] }));
+if (AGE33) writeFileSync(AGE33, JSON.stringify({ keyDates: Object.fromEntries(keyDates), d: a33Dump, log: ONLY_ORACLE ? [] : g.cmRetLog ?? [] }));
 if (STAFF) writeFileSync(STAFF, JSON.stringify({ o: [...oTransfers.values()].filter((t) => t.staff && t.eng), u: [...uTransfers.values()].filter((t) => t.staff && t.eng) }));
 if (SNAPCLUB) writeFileSync(SNAPCLUB, JSON.stringify(snapClub));
 if (EXP) writeFileSync(EXP, JSON.stringify(expDump));
