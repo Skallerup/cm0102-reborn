@@ -24,7 +24,7 @@ const only = process.argv[2];
 const ENGINE_GRID = process.env.E2E_ENGINE === 'original';
 // CI (28/11): GitHubs maskine bygger et nyt spil 2–3× langsommere end Mac mini'en (nyt spil klassisk 86 s mod 39 s) – de lange ventetider
 // (≥ 20 s: nyt spil, verden, database) ganges med E2E_TIMEOUT_FACTOR (standard 3) i CI; de korte (tjek af, at noget IKKE findes) er urørte
-const T = (ms) => (process.env.CI ? ms * Number(process.env.E2E_TIMEOUT_FACTOR ?? 3) : ms);
+const T = (ms) => ms * Number(process.env.E2E_TIMEOUT_FACTOR ?? (process.env.CI ? 3 : 2));   // (2/12) lokalt ×2: ship.sh kører e2e samtidig med op til ~150 testfiler – 'nyt spil' ramte 120 s under den belastning
 mkdirSync(OUT, { recursive: true });
 
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: process.env.E2E_TRACE ? 'inherit' : 'ignore', env: { ...process.env, BROWSER: 'none' } });
