@@ -20,7 +20,7 @@
     "source": ".orig-db/Original-3.9.60-Database-Swedish_fixed",
     "season": 2001,
     "dbSize": 2,
-    "sha256": "47beaddb92fa3eee6c41b77c17d46952760dee469fdcdea13dbe5cbc09ea0dc0",
+    "sha256": "c8b673cb5a66e96b1d41be3d627c76fecb865d35fb3d38ce6a519d25ad397ba9",
     "reproducible": true
   },
   "world-original.json": {

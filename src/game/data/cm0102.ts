@@ -849,6 +849,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     cmTrim = { k0: none.kept, kn: {}, nat0, pct: 0.02, kx: {} };
     // de spilbare nationer (med en liga i spillet): det ekstra antal, når netop den er valgt
     const playable = new Set(clubs.map((c) => rawClubs.find((r) => r.id === c[0])?.nation).filter((x): x is number => x !== undefined));
+    const dropIn = new Map<number, Set<number>>(), xs: number[] = [];
     for (const nid of playable) {
       const x = nationIdx.get(nid);
       if (x === undefined) continue;
@@ -858,9 +859,19 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       for (const k of new Set([...Object.keys(nt), ...Object.keys(nat0)].map(Number))) { const v = (nt[k] ?? 0) - (nat0[k] ?? 0); if (v) d[k] = v; }
       cmTrim.kx![x] = d;
       // klubspillerne (CMRatings.tc): de nationer, hvis valg beholder ham (keep = 2)
-      for (let i = 0; i < tStaff.count; i++) if (t.keep[i] === 2 && !none.keep[i]) { const cur = clubTc[i]; if (Array.isArray(cur)) cur.push(x); else clubTc[i] = [x]; }
+      // (2/12, k7m) svaret for netop det valg: beholdt af enhver regel (keep 1 eller 2). Reglerne 0x525880/0x525919/0x525975 læser
+      // personen på skrivepegeren [ebp] (antallet beholdt indtil nu), som afhænger af valget – en person kan beholdes af en regel uden
+      // valgte lande (keep 1) med England valgt, men ikke uden lande, og omvendt. Før talte kun keep 2, og keep 1 uden lande gav "altid":
+      // oraklets 14/7-01 (størrelse 2, England) havde ~110 klubber, vi ikke havde (én beholdt person hver – fx Kayserispor, Holbæk), og
+      // vi 22, oraklet ikke havde (fx Lincoln Utd, Shanghai Shenhua) – også baggrundskampenes pulje 0x84b940 (cmReserves.ts)
+      for (let i = 0; i < tStaff.count; i++) {
+        if (t.keep[i] && !none.keep[i]) { const cur = clubTc[i]; if (Array.isArray(cur)) cur.push(x); else clubTc[i] = [x]; }
+        else if (!t.keep[i] && none.keep[i]) (dropIn.get(i) ?? dropIn.set(i, new Set()).get(i)!).add(x);
+      }
+      xs.push(x);
     }
-    for (let i = 0; i < tStaff.count; i++) if (none.keep[i]) clubTc[i] = 1;
+    // beholdt uden lande: "altid" (1), medmindre et spilbart lands valg kasserer ham – så de lande, hvis valg beholder ham
+    for (let i = 0; i < tStaff.count; i++) if (none.keep[i]) { const d = dropIn.get(i); clubTc[i] = d ? xs.filter((x) => !d.has(x)) : 1; }
     // stabens hukommelse [15] ved størrelse 2: samme 0x524d70 (trim2) som spillerne – ellers fik staben Maximum-udvalget (fx Atalantas/Bolognas
     // stab i hukommelsen, som oraklet med størrelse 2 ikke har; udviklingens trænere 0x5d43b0 – cmDevelop.ts clubOf)
     if (dbSize2) {
