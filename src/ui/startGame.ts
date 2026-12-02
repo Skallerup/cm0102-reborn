@@ -284,6 +284,8 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
     signal?.addEventListener('abort', () => fail(new DOMException('aborted', 'AbortError')));
     const start = (i: number, w: Worker, job: NewGameJob) => {
       cur = w; cnt = i + 1; guard.heard();
+      // (2/12) sporet til NewGameInterrupted/-Abandoned: før arbejderens første besked stod 'step none' – nu 'worker-start' (arbejderen startet, endnu ingen besked)
+      noteNewGameStep(i === 0 ? 'worker-start' : `worker-start-${i + 1}`, i / stages.length);
       const wStart = Date.now();
       const last = i === stages.length - 1;
       // næste trins arbejder startes først, når denne er færdig og lukket: spillet venter imens i kanalen (uden om hovedtråden)
@@ -297,7 +299,7 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
         if (!last && !nextW && m.type === 'trace' && m.s === 'overdrager' && prewarmOn()) nextW = newWorker();
         if (m.type === 'beat') { /* hjerteslag (src/game/beat.ts) – kun vagten */ }
         else if (m.type === 'received') { prev?.terminate(); prev = null; }
-        else if (m.type === 'progress') { step = m.step; frac = m.frac; onProgress({ step: m.step, frac: m.frac }); }
+        else if (m.type === 'progress') { step = m.step; frac = m.frac; noteNewGameStep(m.step, m.frac); onProgress({ step: m.step, frac: m.frac }); }
         else if (m.type === 'trace') {
           if (NG_TRACE) console.log(`ngtrace ${i}: ${m.s}`);
           // (24/11) trinene efter 'done' (pakning, gem, afsendelse) i nyt-spil-sporet – NewGameInterrupted viser, hvor siden blev lukket
