@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Undermenuernes pil står nu yderst til højre som i originalen (fx Taktik ▸ Tilbage til start og Turneringer) – til venstre kun, når undermenuen åbner til venstre.", en: "Submenu arrows now sit at the far right as in the original (e.g. Tactics ▸ Set To Default and Competitions) – on the left only when the submenu opens to the left." },
       { da: "Rettet nedbrud, når man klikkede på et ikon midt under en kørsel.", en: "Fixed a crash when clicking an icon while the game was processing." },
       { da: "CM Reborn-sektionen nederst i sidebaren kan nu foldes sammen og ud ved at klikke på overskriften – den er åben, hver gang spillet startes eller indlæses.", en: "The CM Reborn section at the bottom of the sidebar can now be collapsed and expanded by clicking its heading – it is open every time the game is started or loaded." },
       { da: "Nyt spil går hurtigere på mobil, og fremdriftsbjælken står ikke længere stille – den opdateres løbende hele vejen, og næste del gøres klar, mens den forrige afslutter.", en: "New games are faster on mobile, and the progress bar no longer stands still – it updates steadily all the way, and the next part is prepared while the previous one finishes." },

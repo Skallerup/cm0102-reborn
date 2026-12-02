@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-02 – Skudt live (v0.44.0): CxDrop: subLeft ud fra listens placering; .sub-left viser ◂ i tjekkolonnen, ellers ▸ (.cx-drop-arrow) yderst til højre
 - 2026-12-02 – Skudt live (v0.44.0): Shell.tsx:566 genspillet klik på SVG-mål (Element uden .click) → dispatchEvent(MouseEvent); fejl 62c23c 'e.click is not a function' (42d85cd3, Windows)
 - 2026-12-02 – Skudt live (v0.44.0): RebornSide: fold-knap (rs-fold, aria-expanded), tilstand kun i sessionen; e2e tjekker sammen/ud
 - 2026-12-02 – Skudt live (v0.44.0): Fremdrift (05be8e4d): højst hvert 250. ms, krybning ≤2 %/1,5 s, 97 % under pakning; næste arbejder indlæses ved 'overdrager' (6ae62d2b, localStorage cm0102.ngPre='0' slår fra): Maximum SLOW=4 122→112 s, RAM +21 MB; e2e lokal ventefaktor ×2; hash/FP uændret (kun UI)
