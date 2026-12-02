@@ -59,6 +59,7 @@ import { FRIENDLY_COMP } from './cmFriendlyOffers';
 import { cmStillInContention } from './cmContention';
 import COMP_SHORT from './data/cmCompShort.json';
 import { HUMAN_NP_CA, HUMAN_NP_PA, humanNpByte } from './cmHumanNp';
+import { nativePoints } from './cmLanguage';
 
 /** turneringens korte navn (club_comp.dat +0x38; scripts/build-cm-comp-short.py) – ellers det lange */
 const compShort = (n: string) => (COMP_SHORT as Record<string, string>)[n] ?? n;
@@ -135,6 +136,8 @@ class StaffPerson implements Person {
   get natJob() { return this.g.cmBoard?.nd?.[this.s.id]?.[1] ?? this.g.cmBoard?.nj?.[this.s.id] ?? 0; }
   get joined() { return isoToCm(this.s.cmJoined || '1990-01-01'); } set joined(d: CmDate) { this.s.cmJoined = cmToIso(d); }
   get b59() { return this.hid[3] ?? 10; } set b59(v: number) { this.hid[3] = v; }
+  /** +0x56 Adaptability (0x7bfd50's tærskel) */
+  get adapt() { return this.hid[0] ?? 10; }
   at(off: number) { return this.npRow[off - 0x0e] ?? 0; }
 }
 function staffPerson(g: GameState, s: Staff, today: CmDate): Person {
@@ -540,9 +543,19 @@ export function boardEnv(g: GameState, todayIso = g.date, startIso?: string, laz
       return !!d && daysBetween(d, g.date) < 180;
     },
     humanOnHolidaySearching: (p) => p.human && !!humanRefs(g)[p.id - HUMAN0]?.get().manager.holiday?.applyJobs,
+    // 0x7c6830(staff, klub, klubbens sprog +0x77, 1): samme hovedsprog som personens land eller anden nationalitet → 10; ellers PlayerStats'
+    // sprogtabel, som 0x7bfd50 bygger ved spilstarten for HELE staben: de indfødte point 0x7c6930 (landets +0x78/+0x79, nøglelandene) over
+    // tærsklen (20 − Adaptability +0x56)·10 → min(10, (p − t)/50). Før (runde 17, 2/12): 0 for alle udlændinge – oraklets 14/7-billede, 0x69d1b0
+    // for job 9 hos Burnley: tyske/belgiske spejdere og trænere ×0,5 mod originalens ×0,8–1,0 (Heinz Hornig/Köln 2164 mod 4458), englænderne ens.
+    // *Ikke porteret*: ikke-spilleres år i en udenlandsk klub · Adaptability · 0,05 og den daglige indlæring 0x5ce2d0 (kun kontraktens nibble).
     fluency: (p, c) => {
-      const cl = g.nations[natOfClub(c) ?? g.clubs[c]?.nation ?? -1]?.lang?.[0], pl = g.nations[p.nation]?.lang?.[0];
-      return cl !== undefined && cl === pl ? 10 : 0;
+      const cl = g.nations[natOfClub(c) ?? g.clubs[c]?.nation ?? -1]?.lang?.[0];
+      if (cl === undefined) return 0;
+      const nat = g.nations[p.nation], nat2 = p.nation2 !== undefined && p.nation2 >= 0 ? g.nations[p.nation2] : undefined;
+      if (nat?.lang?.[0] === cl || nat2?.lang?.[0] === cl) return 10;
+      if (!(p instanceof StaffPerson) || !nat?.lang) return 0;
+      const pts = nativePoints(nat, nat2, cl), t = (20 - ((p.adapt << 24) >> 24)) * 10;
+      return pts !== 0 && pts >= t ? Math.min(10, Math.trunc((pts - t) / 50)) : 0;
     },
     foreign: (p, n) => cmForeign(g, p.nation, n, p.nation2),
     interest: (p, c) => (interestHook.fn ? interestHook.fn(g, p, c) : staffInterest((ie ??= interestEnv(g, env)), p, c, 5)),
