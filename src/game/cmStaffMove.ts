@@ -237,7 +237,7 @@ function staffPairsOld(g: GameState, cid: number): { lists: Map<number, number>;
 
 /** 0x83f3a0's stabsgren (0x83fa7c–0x840058, som cmShortlistGame.ts staffSlot) og vurderingen 0x840112–0x84094e for én stabsplads: målet eller null */
 function findStaffTarget(g: GameState, env: BoardEnv, club: Club, job: number, budget: number, T: number, youth: boolean, rand: (n: number) => number,
-  pairs: StaffPairs): Staff | null {
+  pairs: StaffPairs, excl = 0): Staff | null {
   const cid = club.id, crep = s16(clubRepMem(g, cid)), mgr = env.manager(cid);
   const vac = new Set(((g.cmBoard as { vac?: { cand?: number }[] } | undefined)?.vac ?? []).map((v) => v.cand));
   const { lists, mine } = pairs;
@@ -247,6 +247,7 @@ function findStaffTarget(g: GameState, env: BoardEnv, club: Club, job: number, b
   // (de faste prøver og restkontrakten: staffCands – samme rækkefølge, rene prøver uden talrække, så udfaldet er det samme)
   const wMax = (crep + 500) * 10;
   for (const { s, p, w } of staffCands(g, env)) {
+    if (excl && s.id === excl) continue;                                            // 0x83fa4a: 0x83f3a0's 3. argument (genudfyldningens person)
     if (w >= budget || w > wMax || s.club === cid) continue;                        // 0x83fc56–0x83fcbb
     // 0x84b180 (permitFails, 0x83fc1c): britisk klub (+0x76 = 0xe) og hverken landets eller EU-borger og uden landshold +0x24/landskampe +0x22
     if (uk && s.nation !== club.nation && !euStaff(g, s) && !p.nat && !(p.b22 & 0xff)) continue;
@@ -363,7 +364,7 @@ function fireStaff(g: GameState, s: Staff, cid: number, job: number): void {
 /** 0x83f3a0 for klubbens åbne stabspladser (+0xf = +0x13 = +0x17 = −1) med pladsens budget +7 – med ønskelisterne (SL) det, 0x83b6e0 har givet
  *  pladsen (cmShortlistGame.ts afterPlan → afterBudgetHooks); uden dem (se filhovedet) 0x83b6e0's første andel B/(k·n) (tabellen 0x83bce0: assistent
  *  og træner 10, spejder og fysioterapeut 20; n = åbne pladser + højst 4 åbne spillerpladser). `only`: kun den ene plads (0x843e10's genudfyldning). */
-function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number; n: number }; only?: number }): void {
+function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number; n: number }; only?: number; excl?: number }): void {
   const club = g.clubs[cid];
   if (!club || isHumanClub(cid)) return;
   const e = entryOf(g, cid);
@@ -376,7 +377,7 @@ function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number
     if (opts.only !== undefined && opts.only !== i) return;
     const budget = opts.share ? Math.trunc(opts.share.budget / (SHARE[sl.role] * opts.share.n)) : sl.b7 ?? 0;
     const g2 = sl.b24 & 0x1e;
-    const best = findStaffTarget(g, env, club, sl.role, budget, sl.b3 ?? 0, g2 === 0xa || g2 === 0xc, rand, pairs);
+    const best = findStaffTarget(g, env, club, sl.role, budget, sl.b3 ?? 0, g2 === 0xa || g2 === 0xc, rand, pairs, opts.excl);
     if (!best) return;
     sl.f = best.id; changed = true;                                                 // målet (+0xf)
     // 0x840ad3: 0x8423f0(målet, klub) – parret på listen, så klubbens næste plads ikke vælger ham (0x83fd67)
@@ -422,7 +423,7 @@ function staffBids(g: GameState, cid: number, at: StaffBidCtx): void {
   const e = entryOf(g, cid);
   if (!club || e.state !== 1 || e.counter >= 100) return;
   let changed = false;
-  const refill: number[] = [];
+  const refill: [number, number][] = [];
   for (const [i, sl] of e.slots.entries()) {
     if (!isStaffSlot(sl.role) || sl.f < 0 || sl.f === sl.s13 || sl.s17 !== -1) continue;
     const s = g.staff[sl.f];
@@ -445,11 +446,12 @@ function staffBids(g: GameState, cid: number, at: StaffBidCtx): void {
     // fejler det, frigives kontrakten og build_bid giver 0 (0x8e77bd) → intet bud, og 0x84a9d4 kalder 0x843e10(staff, klub, 1, 1) – pladsen
     // genudfyldes (som ved et afslag, staffBidDone)
     const terms = cmStaffTerms(g, s, cid, sl.role);
-    if (terms && !terms.offered) { sl.f = -1; refill.push(i); continue; }
+    if (terms && !terms.offered) { sl.f = -1; refill.push([i, s.id]); continue; }
     placeStaffBid(g, cid, club, sl, s, terms ? { wage: terms.wage, signOn: terms.signOn, expires: terms.expires, ...(terms.b ? { b: terms.b } : {}) } : undefined);
   }
   if (changed) storeEntry(g, cid, e);
-  for (const i of refill) staffSearch(g, cid, { only: i });
+  // 0x843e10 → 0x83f3a0(plads, klub, staff): personen selv springes over i genudfyldningen (0x83fa4a)
+  for (const [i, sid] of refill) staffSearch(g, cid, { only: i, excl: sid });
 }
 /** klubbens stab med jobbet – kun personer i originalens hukommelse (g.cmStaffMem: de andre findes ikke i originalen, så pladsen var åben dér) */
 const staffCount = (g: GameState, cid: number, role: StaffRole) =>
@@ -499,7 +501,7 @@ function staffBidDone(g: GameState, m: CmStaffMove, refill: boolean): void {
   if (refill && !isHumanClub(m.c)) {
     const open = e.slots.filter((s) => isStaffSlot(s.role) && s.f === -1 && s.s13 === -1 && s.s17 === -1).length;
     const share = cmShortlistOn(g) ? undefined : { budget: Math.max(0, boardEnv(g, g.date, undefined, true).transferBudget(m.c)), n: Math.max(1, open) };
-    staffSearch(g, m.c, { only: i, share });
+    staffSearch(g, m.c, { only: i, share, excl: m.s });                            // 0x843e10 → 0x83f3a0(plads, klub, staff): ikke ham igen (0x83fa4a)
   }
 }
 
