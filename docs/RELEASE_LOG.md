@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-02 – Skudt live (v0.44.0): 0x843e10 → 0x83f3a0(plads, klub, staff): genudfyldningen springer den afviste over (0x83fa4a), både ved afslag 0x8bf680 og intet tilbud 0x84a9d4; + fjernet omtale af Bosman Edition (ejerens ønske); paritet transfers 87 (K7q)
 - 2026-12-02 – Skudt live (v0.44.0): holiday_next.c (Bosman): hasMatchWithin60 i cmHoliday.ts (nedre grænse i dag); test holidayNextMatch; paritet scr-holiday done
 - 2026-12-02 – Skudt live (v0.44.0): 0x69d1b0: env.fluency via 0x7c6830/sprogtabellen 0x7bfd50 (0x7c6930, tærskel (20−Adaptability)·10) – udlændinge fik 0; FP 837f53ab4f1d3f2c → a01b62fe477a7211 (målt før +0x39-rettelsen; mål på main)
 - 2026-12-02 – Skudt live (v0.44.0): Trupplanens PlanPlayer.clubId (+0x39) = lejeklubben for udlejede (0x83d41b/0x83d8d4); 0x4cb250 læser lejekontraktens status; mål på udlejede 38→65 (orakel 58), salg 51→69 (89); FP ændret
