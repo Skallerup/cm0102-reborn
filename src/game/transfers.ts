@@ -26,7 +26,7 @@ import type { Club, Contract, ContractClauses, GameState, Player, Role, Transfer
 import { aiContract, cmAiTerms, cmContractAnswer, cmMoveInterest, cmTalkDemand } from './cmContractGame';
 import { cmBoardWageAllow, cmFundsAfterDeal, cmFundsNow, cmTransferBudget } from './cmBudget';
 import { cmCmOn, cmCmScope } from './cmContractManager';
-import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, offerTerms } from './cmTransferTalks';
+import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, offerTerms, setTalksCollapse } from './cmTransferTalks';
 import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
 import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmWindowOpen } from './cmOfferCheck';
@@ -2372,8 +2372,8 @@ function cmLoanRejectsMove(o: TransferOffer, p: Player) {
 
 /** TRANSFER_MANAGER: et lukket computer → computer-bud bliver i budtabellen med originalens tilstand (+0x2c) og runder (+0x2e), til dagen
  *  schedule_offer 0x8c6220 har sat (så remove_offer 0x8d0f60 i process_due_offer 0x8c63a0): afvist af sælgeren 0x8bf680 (2, 25 dage), lejebuddet
- *  afvist 0x8bfa30 (2, 10), trukket 0x8bfcb0 (3, 10), spilleren vil ikke 0x8c0080/0x8c28c0 og de andre bud ved en aftale (0x8c3310 →
- *  collapse_offers_for_player 0x8c47d0) – tilstand 0xf med +0x2e = 3 (computerkøber), 10 dage; faldet collapse_offer 0x8c44e0 (0x10, 20);
+ *  afvist 0x8bfa30 (2, 10), trukket 0x8bfcb0 (3, 10), spilleren vil ikke 0x8c0080/0x8c28c0 og de andre bud ved en aftale (0x8c2f50 – 20 dage;
+ *  byttespillernes 0x8c3310 → collapse_offers_for_player 0x8c47d0 – 10 dage) – tilstand 0xf med +0x2e = 3 (computerkøber); faldet collapse_offer 0x8c44e0 (0x10, 20);
  *  gennemført finalise_transfer 0x8c9390 (0x14, 10). Tabellen (writeOffers) giver 0x8cdc90/0x8cde70/0x8c5cf0 rivallisterne og +0x86e-flaget. */
 // sl (ønskelisterne, cmSlBidClosed – i samme øjeblik som originalen): 1 = mærket 0x84aeb0 + 0x849ce0 → 0x843e10(…, 1) (0x8bf680, 0x8bfa30,
 // 0x8bfcb0, 0x8c44e0, 0x8c0080's nej), 2 = 0x8c28c0 (0x843e10 direkte), 0 = kun mærket (0x8c47d0, lejens 0x8c0660/0x8c2180); 0x14 → cmSlMoved
@@ -2384,10 +2384,27 @@ function cmTmClose(o: TransferOffer, st: number, days: number, status?: Transfer
   (g.cmTmKept ??= []).push({ id: o.id, buyer: o.buyer, player: o.player, seller: o.seller, fee: o.fee, ...(o.loan ? { loan: true as const } : {}), created: o.created,
     st, r: st === 0xf ? 3 : 0, until: addDays(g.date, days), ...(o.pub ? { pub: o.pub } : {}) });
 }
-/** confirm_offer_by_club 0x8c3310 → collapse_offers_for_player 0x8c47d0: de andre åbne bud på spilleren falder (0xf, 3, 10 dage) */
-function cmTmCollapseOthers(o: TransferOffer): void {
-  for (const x of gs().offers) if (x !== o && x.cmAi && x.player === o.player && cmOpen(x)) cmTmClose(x, 0xf, 10, 'collapsed', 0);
+/** collapse_offers_for_player 0x8c47d0(spiller): hans åbne bud (0x8c5cf0(…, 0): ikke 2/3/0x10/0x14/4 og ikke 0xf med +0x2e ≥ 3) falder –
+ *  tilstand 0xf, +0x2e = 3, 0x84aeb0 og schedule_offer 0x8c6220(bud, 10, 0). Originalen kalder den kun for BYTTESPILLERNE (confirm_offer_by_club
+ *  0x8c3310 @0x8c345b, 0x8c6ae0 @0x8c6b85) – ikke for spilleren selv (det gør 0x8c2f50, cmTmCollapseGroup) */
+function cmTmCollapseOthers(pid: number, o: TransferOffer): void {
+  for (const x of gs().offers) if (x !== o && x.cmAi && x.player === pid && cmOpen(x)) cmTmClose(x, 0xf, 10, 'collapsed', 0);
 }
+/** advance_offer_to_club_approval 0x8c2f50 (@0x8c3022–0x8c318d): når spilleren (+0x10 = 2, sat i 0x8c2180 @0x8c226d) og alle byttespillere er
+ *  enige, får ALLE de andre bud i buddets gruppe (+0: de bud på samme spiller, add_transfer_offer 0x8be300 @0x8be73f deler listen) tilstand 0xf,
+ *  +0x2e = 3, 0x84aeb0 (køberens ønskeliste) og schedule_offer 0x8c6220(bud, 20, 0) – uden at se på tilstanden: også de lukkede, der stadig står i
+ *  tabellen (cmTmKept), og de taberne fra 0x4ce4e0 (0x8c28c0: 0xf, 10 dage) lige før. Lejen (0x8c2180's lejegren) kalder den ikke. */
+function cmTmCollapseGroup(o: TransferOffer): void {
+  const g = gs();
+  const until = addDays(g.date, 20);
+  for (const k of g.cmTmKept ?? []) {
+    if (k.player !== o.player || k.buyer === o.buyer) continue;
+    k.st = 0xf; k.r = 3; k.until = until;
+    cmSlBidClosed(g, k, 0);
+  }
+  for (const x of g.offers) if (x !== o && x.cmAi && x.player === o.player && cmOpen(x)) cmTmClose(x, 0xf, 20, 'collapsed', 0);
+}
+setTalksCollapse(cmTmCollapseGroup);
 /** TRANSFER_MANAGER::daily_update 0x8c5880 → process_due_offer 0x8c63a0 for computer → computer-buddene, hvis tid er kommet:
  *  tilstand 0 (pending): lejebud → 0x84af00 (0 = ja → lejen; ellers reject_loan_offer 0x8bfa30), køb → 0x8c8090 (aiRespond): accept → 0x8c0080
  *  (spillerens vilje 0x846920 med køberens trupstatus 0x849f00 under 0,75 → han siger nej 0x8d8310; ellers hans beslutning efter
@@ -2579,12 +2596,13 @@ function cmAiAiDue(cx: SlDueCtx) {
       const why = squad(buyer.id).filter((x) => !x.virtual).length + loanedOut(g, buyer.id).length + 1 > 50 ? 4 : cmLoanRules(buyer, home, p).why;
       if (why) { CM_AIAI.rules++; cmLoanCancelled(o, p, why); cmTmClose(o, 0x10, 20, 'collapsed', 0); closed = true; continue; }
       CM_AIAI.loanOk++;
-      cmTmCollapseOthers(o);
       completeTransfer(o, p.contract?.wage ?? 0, 0);
       cmTmClose(o, 0x14, 10);
       closed = true;
       continue;
     }
+    // 0x8c2180 → 0x8c2f50: de andre bud på spilleren falder (0xf, 20 dage) – før 0x8c3310's bekræftelse og 0x8c34e0's penge/regler
+    cmTmCollapseGroup(o);
     // (K7c #3) med sælger (køb og forkontrakt): handle_player_accepted_terms 0x8c2180 → advance_offer_to_club_approval 0x8c2f50 →
     // confirm_offer_by_club 0x8c3310: tidsnibblen ≠ 0 → get_offer_completion_date 0x8cee70 (cmOfferCheck.ts cmCompletionDate – 1/4: første dag
     // i købers vindue fra i dag/kontraktens udløb, 0x8cf0e0; 3: dagen efter udløbet; 5: 0x8d0bb0). Senere end i dag → de andre bud falder
@@ -2598,7 +2616,7 @@ function cmAiAiDue(cx: SlDueCtx) {
         CM_AIAI.preFut++;
         // 0x8c3493 → 0x8e05d0: nyheden 0xfb3 til de involverede (modtagerflag 0x1e – sælgeren er med): "{Club} to sign {Name}" (0xa9bb9c)
         if (o.cm7) cmAgreedNews(o, p, buyer, date);
-        cmTmCollapseOthers(o);
+        for (const x of o.swap ?? []) cmTmCollapseOthers(x, o);   // 0x8c3310 @0x8c345b: byttespillernes bud
         o.status = 'accepted';
         o.cmFut = date;
         if (p.contract) p.contract.futureClub = buyer.id;
@@ -2615,7 +2633,7 @@ function cmAiAiDue(cx: SlDueCtx) {
     // så reglerne for køberen og sælgeren – uden for vinduet (grund 9) falder handlen (0x8c44e0)
     if (cmAiRulesBlock(g, o)) { CM_AIAI.rules++; cmTmClose(o, 0x10, 20, 'collapsed'); closed = true; continue; }
     CM_AIAI.done++;
-    cmTmCollapseOthers(o);
+    for (const x of o.swap ?? []) cmTmCollapseOthers(x, o);   // 0x8c3310 @0x8c345b: byttespillernes bud
     if (!o.seller) {
       cmSignFree(o, p, buyer);
       closed = true;

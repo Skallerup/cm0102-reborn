@@ -61,6 +61,8 @@ let codeH: string | null = null;
 /** hash af motorkoden (indhold, ikke mtime – samme kode i en anden worktree giver samme nøgle) */
 export function codeHash(): string {
   if (codeH) return codeH;
+  // SNAP_CODE=<hash>: fortsæt et billede lavet med en anden kode (fx origin/main's) – en ændrings virkning fra billedets dato, uden at køre fra 2001
+  if (process.env.SNAP_CODE) return (codeH = process.env.SNAP_CODE);
   const h = createHash('sha1');
   const files = [...walk(join(ROOT, 'src/game')), ...walk(join(ROOT, 'src/i18n')), join(ROOT, 'src/version.ts'), join(ROOT, 'src/ui/modernFlag.ts'), join(ROOT, 'scripts/lib/snapshot.ts')];
   for (const f of files) if (existsSync(f)) { h.update(f.slice(ROOT.length)); h.update('\0'); h.update(readFileSync(f)); h.update('\0'); }

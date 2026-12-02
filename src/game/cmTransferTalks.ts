@@ -302,8 +302,15 @@ export function cmTalksRejected(o: TransferOffer, p: Player): void {
 }
 
 /** 0x4ce4e0 ja: "<Player> accepts {Club} offer". Menneskets køber skal bekræfte (0x8f2ec0), computerens handel gennemføres straks */
+/** advance_offer_to_club_approval 0x8c2f50's gruppe (transfers.ts cmTmCollapseGroup – sat derfra, så modulerne ikke importerer hinanden) */
+// (var uden startværdi: transfers.ts sætter den under den cirkulære import, før dette modul er kørt – en let/startværdi ville give TDZ/overskrive)
+// eslint-disable-next-line no-var
+var collapseGroup: ((o: TransferOffer) => void) | undefined;
+export function setTalksCollapse(fn: (o: TransferOffer) => void): void { collapseGroup = fn; }
 export function cmAgreed(o: TransferOffer, p: Player, terms: { wage: number; years: number; clauses?: ContractClauses }, complete: (o: TransferOffer, wage: number, years: number, clauses?: ContractClauses) => void): void {
   const g = gs();
+  // 0x8c2180 → 0x8c2f50 (ikke lejegrenen): de andre bud på spilleren falder (0xf, 20 dage)
+  if (!o.loan) collapseGroup?.(o);
   const params = { player: pname(p), last: p.last || pname(p), seller: short(g, o.seller), buyer: short(g, o.buyer) };
   const human = isHumanClub(o.buyer);
   asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'transfer.cmAgrees', params, link: human ? { kind: 'offer', id: o.id } : { kind: 'player', id: p.id } }));
@@ -400,6 +407,7 @@ export function cmPermitSwaps(o: TransferOffer, news: boolean): void {
 /** Menneskets sælger skal bekræfte (Confirm Transfer Offer – "Sell X to Y?"): nyheden "X accepts {Køber} offer" med Respond */
 export function cmSellAgreed(o: TransferOffer, p: Player): void {
   const g = gs();
+  if (!o.loan) collapseGroup?.(o);   // 0x8c2f50: de andre bud på spilleren (0xf, 20 dage)
   o.status = 'negotiating';
   o.respondBy = addDays(g.date, 3650);
   o.cmSell = { state: 1 };
