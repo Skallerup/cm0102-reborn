@@ -2178,7 +2178,7 @@ async function run(look) {
   await step('spil en hel kamp', async () => {
     // sæsonen starter i juli, første kamp i midten af august – spol frem til dagen før
     // (begge databaser: ellers bruger løkken op mod 120 klik på dag-for-dag-Continue før kampdagen)
-    await page.evaluate(async () => { const c = window.__cm; const g = c.gs(); const f = Object.values(g.fixtures).filter((x) => x.home === g.userClub || x.away === g.userClub).sort((a, b) => a.date.localeCompare(b.date))[0]; if (!f) return; const days = Math.round((Date.parse(f.date) - Date.parse(g.date)) / 864e5) - 1; if (days > 0) await c.advance(days); const me = g.clubs[g.userClub]; me.sqnDue = undefined; me.euroDue = undefined; for (const n of g.news) n.read = true; });
+    await page.evaluate(async () => { const c = window.__cm; const g = c.gs(); const f = Object.values(g.fixtures).filter((x) => x.home === g.userClub || x.away === g.userClub).sort((a, b) => a.date.localeCompare(b.date))[0]; if (!f) return; const days = Math.round((Date.parse(f.date) - Date.parse(g.date)) / 864e5) - 1; if (days > 0) await c.advance(days); { const g2 = c.gs(); const me = g2.clubs[g2.userClub]; me.sqnDue = undefined; me.euroDue = undefined; for (const n of g2.news) n.read = true; } });   // (2/12) gs() efter advance: dagskørslen i Workeren udskifter spilobjektet – det gamle g blev 'læst', ikke det nye
     // originalens baggrundskampe (fixture −2, cmReserves.ts): fra 1/8 spiller klubberne uden for de valgte ligaer – ingen "Reserves win"-nyheder
     if (ENGINE_GRID) {
       const res = await gs(() => { const g = window.__cm.gs(); return { played: g.cmRes?.played ?? 0, groups: g.cmRes?.groups.length ?? 0, news: g.cmRsv ? 0 : g.news.filter((n) => n.key.startsWith('res.')).length, date: g.date }; });
@@ -2198,7 +2198,9 @@ async function run(look) {
     const capWarn = look === 'klassisk' ? await page.evaluate(() => { const g = window.__cm.gs(); if (!g.tactic) return false; g.tactic.captain = 0; return true; }) : false;
     const capHead = (await t('cl.mt.w.cap')).split('.')[0];
     let capSeen = false, sawPending = false;
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 300; i++) {
+      // (2/12) spol videre til dagen før første kamp, hvis dagskørslen stoppede tidligt (ulæste nyheder/bud åbnes én ad gangen med Continue: 4 klik pr. dag brugte de 120 runder op, før kampdagen – flaget fejl i CI)
+      if (i % 5 === 0 && !(await page.locator('.cx-confirm').isVisible().catch(() => false))) await page.evaluate(async () => { const c = window.__cm; let g = c.gs(); if (g.pendingFixture) return; const f = Object.values(g.fixtures).filter((x) => x.home === g.userClub || x.away === g.userClub).sort((a, b) => a.date.localeCompare(b.date))[0]; if (!f) return; const days = Math.round((Date.parse(f.date) - Date.parse(g.date)) / 864e5) - 1; if (days > 0) await c.advance(days); g = c.gs(); for (const n of g.news) n.read = true; }).catch(() => {});
       // (Squad-/Team Selection-trinnene kan have sat en anfører igen: ingen anfører, hver gang Continue trykkes)
       if (capWarn && !capSeen && !(await page.locator('.cx-confirm').isVisible().catch(() => false))) { const pend = await page.evaluate(() => { const g = window.__cm.gs(); if (g.tactic) g.tactic.captain = 0; return !!g.pendingFixture; }); if (pend) sawPending = true; }
       if (await page.getByRole('button', { name: kick }).first().isVisible().catch(() => false)) break;
@@ -2243,6 +2245,12 @@ async function run(look) {
     if (capSeen && !(await page.evaluate(() => window.__cm.gs().tactic?.captain))) throw new Error('Yes satte ikke en anfører');
     // trøjenummer-trinnet tog nummeret fra en holdkammerat – originalen kræver et nummer før kampen
     if (look === 'klassisk' && !sqnMissingSeen && !ENGINE_GRID) throw new Error('Squad Numbers blev ikke vist før kampen for en spiller uden nummer');
+    if (!(await page.getByRole('button', { name: kick }).first().isVisible().catch(() => false))) {
+      // (2/12) diagnose i stedet for en blind timeout: hvilken skærm/dialog står der, når Kick Off aldrig kommer
+      const st = await page.evaluate(() => { const g = window.__cm.gs(); return `${g.date} pending=${!!g.pendingFixture} conf=${document.querySelector('.cx-confirm')?.textContent?.slice(0, 160) ?? ''} title=${document.querySelector('.cx-head h1, .cx-title')?.textContent ?? ''} btns=${[...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()).slice(0, 14).join('|')}`; }).catch(() => '?');
+      await page.screenshot({ path: `${OUT}/klassisk-kickoff-mangler.png` }).catch(() => {});
+      throw new Error(`Kick Off kom aldrig: ${st}`);
+    }
     await page.getByRole('button', { name: kick }).first().click({ timeout: 30000 });
     await page.waitForTimeout(800);
     // moderne kampskærm: periodens navn, fanen Action Zones (tom tilstand eller zoner + "Ball in play"); kampen må ikke pause i fællesspil (h2h) – her enkeltspil
