@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-02 – Skudt live (v0.44.0): Trupplanens PlanPlayer.clubId (+0x39) = lejeklubben for udlejede (0x83d41b/0x83d8d4); 0x4cb250 læser lejekontraktens status; mål på udlejede 38→65 (orakel 58), salg 51→69 (89); FP ændret
 - 2026-12-02 – Skudt live (v0.44.0): 0x7c1350/0x7c5fe0: archiveCmStats nulstiller posterne (indekset bliver), kun klubspillere ved sæsonslut, også ved klubskifte/leje/B-hold; poster 1/8-02 18–19 år 257→510 (orakel 552); køb med sum s3 2248→2002 (orakel 1921), klubløse 706→677 (537); FP ændret (mål på main); paritet eco-cap/sel-fck lukket (målefejl 3.9.60 mod 3.9.68)
 - 2026-12-02 – Skudt live (v0.44.0): Lejekontrakt Player.loan.cmK (0x4cf5f0 = cmContractFor): trupplan 0x83cb40 trin 5, kampens 0x4ca6d0 @0x4ca92c og 0x4cb250 skriver i lejekontrakten; +0x3d udlejede som oraklet (−100 ~63 %); salg af udlejede 36→51 (orakel 89); 2001 FP e245f4a2f003001c → 333b4d42b7e8e2c6
 - 2026-12-02 – Skudt live (v0.44.0): Spillerrapport (Taribo West/Okoronkwo): efter 'granted' sender 0x8c2f50→0x8c31e7 (0xb) + 0x8da5e0 bekræftelsesnyheden 0xfa5 med Respond; cmConfirmNews i cmTransferTalks.ts + cmRepairPermitConfirm ved indlæsning; FP uændret
