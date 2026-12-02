@@ -159,11 +159,70 @@ const euStaff = (g: GameState, s: Staff) => { const n = g.nations[s.nation]?.nam
  *  genudfyldningen). Listen er derfor computerklubbernes stabspladsers mål (+0xf, ikke indehaveren) og deres ventende bud. `lists`: rækkens tæller
  *  (antal klubber), `mine`: klubbens egne par (0x83fd67: bsearch 0x946464 med 0x757ea0 → afvis). Før (1/12) talte kun buddene, så en klub kunne
  *  vælge samme person som mål for flere ledige pladser (oraklet: 0 dobbeltbud; vores 222 bud gav 489 vurderinger). */
-interface StaffPairs { lists: Map<number, number>; mine: Set<number> }
+interface StaffPairs { lists: { get(s: number): number | undefined; set(s: number, v: number): void }; mine: { has(s: number): boolean; add(s: number): void } }
+/** (hastighed) parrene fra trupplanen vedligeholdes mellem kaldene: pr. klub kun de personer, der er mål (+0xf ≠ +0x13) på en stabsplads, og antallet af
+ *  ikke-menneskelige klubber pr. person; en klubs bidrag regnes kun om, når dens planpost er en anden (storeEntry lægger altid en ny post) eller
+ *  klubben har skiftet menneske-status – ellers er det samme tal som en gennemgang af hele planen. Samme tal som den gamle gennemgang (CM_PAIRS_CHECK=1). */
+interface PairContrib { st: unknown; human: boolean; ss: Set<number>; gen: number }
+interface PairCache { plan: unknown; contrib: Map<number, PairContrib>; cnt: Map<number, number>; gen: number }
+const PAIR_CACHE = new WeakMap<GameState, PairCache>();
+function planContrib(st: { s: number[][] }): Set<number> {
+  const ss = new Set<number>();
+  for (const r of st.s) if (isStaffSlot(r[0]) && r[3] > -1 && r[3] !== r[4]) ss.add(r[3]);
+  return ss;
+}
+function pairCache(g: GameState): PairCache {
+  const plan = g.cmPlan ?? {};
+  let C = PAIR_CACHE.get(g);
+  if (!C || C.plan !== plan) { C = { plan, contrib: new Map(), cnt: new Map(), gen: 0 }; PAIR_CACHE.set(g, C); }
+  const gen = ++C.gen, { cnt, contrib } = C;
+  const bump = (ss: Set<number>, d: number) => { for (const x of ss) { const v = (cnt.get(x) ?? 0) + d; if (v) cnt.set(x, v); else cnt.delete(x); } };
+  let seen = 0;
+  for (const k in plan) {
+    const c = +k, st = plan[k as unknown as number], human = isHumanClub(c);
+    let e = contrib.get(c);
+    seen++;
+    if (e && e.st === st && e.human === human) { e.gen = gen; continue; }
+    if (e && !e.human) bump(e.ss, -1);
+    const ss = planContrib(st);
+    if (!human) bump(ss, 1);
+    if (e) { e.st = st; e.human = human; e.ss = ss; e.gen = gen; } else contrib.set(c, { st, human, ss, gen });
+  }
+  if (contrib.size > seen) for (const [c, e] of contrib) if (e.gen !== gen) { if (!e.human) bump(e.ss, -1); contrib.delete(c); }
+  return C;
+}
 function staffPairs(g: GameState, cid: number): StaffPairs {
-  const seen = new Set<string>(), lists = new Map<number, number>(), mine = new Set<number>();
+  const C = pairCache(g);
+  // aftalerne (cmStaffMoves) uden et par i planen: tælles som før (ét par én gang, ikke-menneskelige klubber i rækkens tæller)
+  const extra = new Map<number, number>(), mineMoves = new Set<number>(), seenMv = new Set<number>();
+  for (const m of g.cmStaffMoves ?? []) {
+    const k = m.s * 65536 + m.c;
+    if (seenMv.has(k)) continue;
+    seenMv.add(k);
+    if (C.contrib.get(m.c)?.ss.has(m.s)) continue;                                  // parret står allerede i planen
+    if (!isHumanClub(m.c)) extra.set(m.s, (extra.get(m.s) ?? 0) + 1);
+    if (m.c === cid) mineMoves.add(m.s);
+  }
+  const own = C.contrib.get(cid)?.ss;
+  const delta = new Map<number, number>(), added = new Set<number>();
+  const lists = {
+    get: (s: number) => { const v = (C.cnt.get(s) ?? 0) + (extra.get(s) ?? 0) + (delta.get(s) ?? 0); return v ? v : undefined; },
+    set: (s: number, v: number) => { delta.set(s, v - (C.cnt.get(s) ?? 0) - (extra.get(s) ?? 0)); },
+  };
+  const mine = { has: (s: number) => !!own?.has(s) || mineMoves.has(s) || added.has(s), add: (s: number) => { added.add(s); } };
+  if (PAIRS_CHECK) {
+    const o = staffPairsOld(g, cid);
+    for (const [s, v] of o.lists) if ((lists.get(s) ?? 0) !== v) console.log(`staffPairs lists afviger: ${s} ${lists.get(s)} mod ${v}`);
+    for (const s of o.mine) if (!mine.has(s)) console.log(`staffPairs mine afviger: ${s}`);
+    for (const s of mineMoves) if (!o.mine.has(s)) console.log(`staffPairs mine ekstra: ${s}`);
+  }
+  return { lists, mine };
+}
+const PAIRS_CHECK = typeof process !== 'undefined' && process.env?.CM_PAIRS_CHECK === '1';
+function staffPairsOld(g: GameState, cid: number): { lists: Map<number, number>; mine: Set<number> } {
+  const seen = new Set<number>(), lists = new Map<number, number>(), mine = new Set<number>();
   const add = (s: number, c: number) => {
-    const k = `${s}:${c}`;
+    const k = s * 65536 + c;
     if (seen.has(k)) return;
     seen.add(k);
     if (!isHumanClub(c)) lists.set(s, (lists.get(s) ?? 0) + 1);
