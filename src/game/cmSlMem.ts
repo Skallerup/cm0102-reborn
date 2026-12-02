@@ -244,6 +244,7 @@ function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: num
   for (let i = 0; i < 7; i++) o[at++] = num(p.pos[i]);
   o[at++] = Math.round((p.value ?? 0) * gbpOf(e.cid || undefined)); o[at++] = num(p.cmNation2);
   o[at++] = recOf(p).ver;
+  o[at++] = p.cmRetire ? 1 : 0;
   if (ct) {
     o[at++] = 1; o[at++] = ct.wage; o[at++] = ct.partTime ? 1 : 0; o[at++] = num(ct.cmClauseFee);
     const b = ct.cmBonusGbp; if (b) { o[at++] = 3; o[at++] = num(b[0]); o[at++] = num(b[1]); o[at++] = num(b[2]); } else o[at++] = -1;
@@ -265,6 +266,11 @@ function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   const p = e.p, id = e.id, cid = e.cid;
   const st = STAFF0 + 0x6e * id, pr = recAdr(id);
   m.w32(st, id); m.w32(ROWS0 + 79 * id, -1); m.w32(ROWS0 + 79 * id + 4, -1);
+  // staffState +0xb bit 0x10 (0x7a7eb0 ≠ 0: pensioneringen er meldt – Player.cmRetire, cmRetire.ts); de nederste 4 bit er ønskelisternes tæller.
+  // Uden den afviste 0x846920's (rb & 0x30) == 0x10 (rj 6) aldrig en meldt spiller: computerklubberne hentede ham (mest Bosman i juni), og
+  // 0x7a59e0 aflyste pensionen (nyt klubskifte < 210 dage) – K7n #5: 33+ med lav CA gik for sjældent på pension
+  const rb = ROWS0 + 79 * id + 0xb;
+  m.w8(rb, (m.u8(rb) & 0xcf) | (p.cmRetire ? 0x10 : 0));
   m.w8(st + 0x18, ageOn(p.dob, date));
   m.w32(st + 0x1a, natA(p.nation, nNat));
   m.w8(st + 0x22, Math.min(255, p.caps ?? 0));
