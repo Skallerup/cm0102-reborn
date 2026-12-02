@@ -563,7 +563,7 @@ export function Shell() {
     sealWorkerSave();
     // klikket, der afbrød kørslen, udføres nu (kun hvis dagen ikke selv sendte os videre: kamp, nyhed)
     const pc = pendingClickRef.current as { el: Element | null; x: number; y: number } | null; pendingClickRef.current = null;
-    if (pc && r.match === undefined && !r.stop) setTimeout(() => { const el = pc.el?.isConnected ? pc.el : null; if (el && !el.closest('.cx-running, .progress')) (el as HTMLElement).click(); }, 60);
+    if (pc && r.match === undefined && !r.stop) setTimeout(() => { const el = pc.el?.isConnected ? pc.el : null; if (el && !el.closest('.cx-running, .progress')) { if (typeof (el as HTMLElement).click === 'function') (el as HTMLElement).click(); else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: pc.x, clientY: pc.y })); } }, 60);
     return r;
   };
 
