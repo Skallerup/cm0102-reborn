@@ -262,6 +262,9 @@ export function cmTalksDaily(o: TransferOffer, complete: (o: TransferOffer, wage
     // 0x8c7829–0x8c7902: byttespillerne (afslag → ud af handlen, beløbet + hans værdi; givet → nyheden 0x8e3130)
     cmPermitSwaps(o, true);
     o.cmTalks = { ...t, state: 5, permitDue: undefined, permitDone: true };
+    // 0x8c2f50 igen → 0x8c31e7: tilstand 0xb, og er køberen/sælgeren et menneske (0x7875e0), bekræftelsesnyheden 0x8da5e0 (0xfa5, Respond →
+    // Confirm Transfer Offer). Uden den stod handlen i "Awaiting Confirmation" uden nogen Respond (spillerens fejlrapport 2/12: West/Okoronkwo)
+    cmConfirmNews(o, p);
     return;
   }
   // Delay: efter en uge kommer bekræftelsen igen (nyheden sendes igen, *estimeret*)
@@ -302,6 +305,34 @@ export function cmTalksRejected(o: TransferOffer, p: Player): void {
 }
 
 /** 0x4ce4e0 ja: "<Player> accepts {Club} offer". Menneskets køber skal bekræfte (0x8f2ec0), computerens handel gennemføres straks */
+/** 0x8da5e0 (0xfa5): bekræftelsesnyheden med Respond (Confirm Transfer Offer) til menneskets køber og en menneskelig sælger */
+function cmConfirmNews(o: TransferOffer, p: Player): void {
+  const g = gs();
+  const params = { player: pname(p), last: p.last || pname(p), seller: short(g, o.seller), buyer: short(g, o.buyer) };
+  const news = () => addNews({ cat: 'transfer', key: 'transfer.cmAgrees', params, link: { kind: 'offer', id: o.id } });
+  if (isHumanClub(o.buyer)) asOwner(o.buyer, news);
+  if (o.seller && isHumanClub(o.seller)) asOwner(o.seller, news);
+}
+
+/** Gemte spil fra før 2/12: handlen fik tilladelsen (tilstand 5 efter 0xa), men bekræftelsesnyheden 0x8da5e0 kom aldrig – send den nu, når
+ *  den seneste "granted work permit" er nyere end den seneste bekræftelsesnyhed for buddet */
+export function cmRepairPermitConfirm(g: GameState): void {
+  for (const o of g.offers) {
+    const t = o.cmTalks;
+    if (o.status !== 'negotiating' || t?.state !== 5 || !t.permitDone || !t.agreed || !isHumanClub(o.buyer)) continue;
+    const p = g.players[o.player];
+    if (!p) continue;
+    asOwner(o.buyer, () => {
+      const news = gs().news;
+      const ok = news.find((n) => (n.key === 'transfer.cmPermitOk' || n.key === 'transfer.cmPermitOkFree') && n.link?.kind === 'player' && Number(n.link.id) === p.id);
+      if (!ok) return;
+      const conf = news.find((n) => n.key === 'transfer.cmAgrees' && n.link?.kind === 'offer' && Number(n.link.id) === o.id);
+      if (conf && conf.id > ok.id) return;
+      addNews({ cat: 'transfer', key: 'transfer.cmAgrees', params: { player: pname(p), last: p.last || pname(p), seller: short(g, o.seller), buyer: short(g, o.buyer) }, link: { kind: 'offer', id: o.id } });
+    });
+  }
+}
+
 /** advance_offer_to_club_approval 0x8c2f50's gruppe (transfers.ts cmTmCollapseGroup – sat derfra, så modulerne ikke importerer hinanden) */
 // (var uden startværdi: transfers.ts sætter den under den cirkulære import, før dette modul er kørt – en let/startværdi ville give TDZ/overskrive)
 // eslint-disable-next-line no-var

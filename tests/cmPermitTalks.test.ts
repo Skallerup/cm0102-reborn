@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {}, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {} }) }; });
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
-import { cmAcceptBid, cmAgreed, cmConfirmAnswer, cmConfirmOpen, cmConfirmScreen, cmTalksDaily } from '../src/game/cmTransferTalks';
+import { cmAcceptBid, cmAgreed, cmRepairPermitConfirm, cmConfirmAnswer, cmConfirmOpen, cmConfirmScreen, cmTalksDaily } from '../src/game/cmTransferTalks';
 import { newsMustRespond } from '../src/ui/screens/newsRespond';
 import { cmCompleteAgreed } from '../src/game/transfers';
 import { cmEuCitizen, cmNeedsPermit, cmWorkPermit } from '../src/game/cmPermit';
@@ -77,6 +77,39 @@ describe('arbejdstilladelsen før bekræftelsen (0x8c2f50 → 0x8c7690)', { time
     const t = en;
     expect(t['transfer.cmPermit']).toBe('{last} fails to get work permit');
     expect(t['transfer.cmPermit.body']).toContain('has collapsed due to him not being given a work permit.');
+  });
+
+  // spillerens fejlrapport 2/12: Taribo West/Okoronkwo (klubløse) – "granted work permit", men han kom aldrig og stod som "Awaiting Confirmation".
+  // Originalen: tilladelsen givet → 0x8c2f50 igen → 0x8c31e7 tilstand 0xb og 0x8da5e0 (bekræftelsesnyheden 0xfa5 med Respond) til menneskeklubben
+  it('klubløs: tilladelsen givet → ny bekræftelsesnyhed (0x8da5e0) med Respond, og Yes gennemfører skiftet', () => {
+    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
+    const g = gs();
+    const cands = Object.values(g.players).filter((x) => !x.club && cmNeedsPermit(g, x, mu, false)
+      && cmWorkPermit(g, x, { club: mu, wageGbp: 2000, expires: '2005-06-30' }, null));
+    const p = cands.find((x) => x.last === 'West') ?? cands.find((x) => x.last === 'Okoronkwo') ?? cands[0];
+    expect(p).toBeTruthy();
+    const o = agree(p);
+    expect(o.seller).toBeFalsy();
+    expect(o.cmTalks!.state).toBe(10);
+    const from = g.nextId.news;
+    g.date = o.cmTalks!.permitDue!;
+    cmTalksDaily(o, cmCompleteAgreed);
+    const fresh = g.news.filter((n) => n.id >= from);
+    expect(fresh.map((n) => n.key)).toContain('transfer.cmPermitOkFree');
+    const conf = fresh.find((n) => n.key === 'transfer.cmAgrees' && n.link?.kind === 'offer' && Number(n.link.id) === o.id);
+    expect(conf).toBeTruthy();
+    expect(newsMustRespond(g, conf!)).toBe(true);
+    expect(cmConfirmOpen(g, o)).toBe(true);
+    expect(cmConfirmScreen(g, o).code).toBe(0);
+    // gemt spil fra før rettelsen (ingen bekræftelsesnyhed efter tilladelsen): indlæsningen sender den – én gang
+    g.news = g.news.filter((n) => n !== conf);
+    const isConf = (n: (typeof g.news)[number]) => n.key === 'transfer.cmAgrees' && n.link?.kind === 'offer' && Number(n.link.id) === o.id && n.id >= from;
+    cmRepairPermitConfirm(g);
+    cmRepairPermitConfirm(g);
+    expect(g.news.filter(isConf).length).toBe(1);
+    expect(cmConfirmAnswer(o, 'yes', cmCompleteAgreed)).toBe('completed');
+    cmTalksDaily(o, cmCompleteAgreed);
+    expect(p.club).toBe(mu);
   });
 
   // ejeren 30/11 (Man Utd, 29/4-02): Aghahowas tilladelse blev givet under ferien efter transferfristen → "Transfer Cancelled" med kun Back, og

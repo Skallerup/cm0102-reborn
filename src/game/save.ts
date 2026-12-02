@@ -20,7 +20,7 @@ import type { GameState, Player } from './types';
 import { cmSlRepairHung } from './cmShortlistGame';
 import { cmRsvNewGame } from './cmReserveMatches';
 import { cmMarketOn, cmRand, setStatusCode } from './cmPlayerData';
-import { cmRoleExpected } from './cmTransferTalks';
+import { cmRepairPermitConfirm, cmRoleExpected } from './cmTransferTalks';
 import { isHumanClub } from './humans';
 import { dropStaleOffers } from './offerLive';
 import { repairPositions } from './playerInit';
@@ -426,6 +426,8 @@ export function upgradeLoaded() {
   // fællesspil er altid det originale (classic + ægte tilstand) – alle klienter stiller samme spil om ens
   forceMultiplayerAuthentic(g);
   repairHumanStatus0(g);
+  // (2/12) handler, der fik arbejdstilladelsen uden bekræftelsesnyheden 0x8da5e0, hang i "Awaiting Confirmation" – nyheden sendes nu
+  cmRepairPermitConfirm(g);
   // spillere, der allerede er købt, men stod tilbage på kortlisten, fjernes (30/11)
   const mine = (club: number, l?: number[]) => l?.filter((id) => g.players[id]?.club !== club);
   if (g.shortlist) g.shortlist = mine(g.userClub, g.shortlist)!;
