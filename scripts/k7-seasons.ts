@@ -39,6 +39,20 @@ const LROST = process.env.LROST;   // fil: udlejede fra engelske klubber pr. bil
 const lrost: { o: Record<string, PRow[]>; u: Record<string, PRow[]> } = { o: {}, u: {} };
 const BUYS = process.env.BUYS;
 const STAFF = process.env.STAFF;
+const FREE = process.env.FREE;   // fil: klubløse-analysen (freeagents-2026-12-02): klubløse pr. billede + skift (klub->ingen, ingen->klub, væk, ny) pr. billede, begge sider
+const freeDump: { o: { snaps: Record<string, unknown[]>; ev: unknown[][] }; u: { snaps: Record<string, unknown[]>; ev: unknown[][] } } = { o: { snaps: {}, ev: [] }, u: { snaps: {}, ev: [] } };
+const freePrev: { o?: Map<string, PRow>; u?: Map<string, PRow> } = {};
+const freeTrack = (side: 'o' | 'u', iso: string, w: World) => {
+  if (!FREE) return;
+  const cur = new Map(w.players.filter((p) => p.mem).map((p) => [p.key, p] as const)), prev = freePrev[side], d = freeDump[side];
+  const r = (p: PRow) => [p.key, p.club, p.div, p.eng ? 1 : 0, Math.round(p.age * 10) / 10, p.ca, p.pa, p.nat, p.exp, p.loan ? 1 : 0, p.wage];
+  d.snaps[iso] = [...cur.values()].filter((p) => !p.club).map(r);
+  if (prev) {
+    for (const [k, p] of prev) { const c = cur.get(k); if (!c) d.ev.push([iso, p.club ? 'gone_club' : 'gone_free', ...r(p)]); else if (p.club && !c.club) d.ev.push([iso, 'unclub', ...r(p), c.exp]); else if (!p.club && c.club) d.ev.push([iso, 'sign', ...r(c), p.exp]); }
+    for (const [k, c] of cur) if (!prev.has(k)) d.ev.push([iso, c.club ? 'new_club' : 'new_free', ...r(c)]);
+  }
+  freePrev[side] = cur;
+};
 const SNAPCLUB = process.env.SNAPCLUB;   // fil: klubben pr. person pr. billede (begge sider) – k7-i-analysen (samme afgrænsning af skift på begge sider)
 const snapClub: { o: Record<string, Record<string, string>>; u: Record<string, Record<string, string>> } = { o: {}, u: {} };
 const GONE = process.env.GONE;   // fil: personerne væk fra hukommelsen pr. sæson (begge sider, startens række) + vores cmRetLog (årsagen)
@@ -245,6 +259,7 @@ for (const s of snaps) {
     }
     const uw = ourWorld(s.iso);
     tally('u', s.iso, uw);
+    freeTrack('u', s.iso, uw);
     if (SNAPCLUB) snapClub.u[s.iso] = Object.fromEntries(uw.players.filter((p) => p.mem).map((p) => [p.key, p.club + (p.loan ? '~L' + p.parent : '')]));
     if (LOANS) llSeries.u.push({ iso: s.iso, keys: uw.players.filter((p) => p.ll && p.eng).map((p) => `${p.key}|${p.club}|${p.div}|${Math.round(p.age)}|${p.ca}|${p.loan ? 1 : 0}`) });
     if (LROST) lrost.u[s.iso] = uw.players.filter((p) => p.loanFromEng);
@@ -254,6 +269,7 @@ for (const s of snaps) {
   // PROBE_EXP=<åååå-mm>: oraklets engelske spillere med kontraktudløb i måneden pr. billede
   if (process.env.PROBE_EXP) { const pe = process.env.PROBE_EXP; const xs = ow.players.filter((p) => p.exp.startsWith(pe) && p.eng); console.log(`  PROBE ${s.iso} exp ${pe}: ${xs.length} (${xs.slice(0, 3).map((p) => `${p.key} ${p.club} ${Math.round(p.age)}`).join('; ')})`); }
   tally('o', s.iso, ow);
+  freeTrack('o', s.iso, ow);
   if (SNAPCLUB) snapClub.o[s.iso] = Object.fromEntries(ow.players.filter((p) => p.mem).map((p) => [p.key, p.club + (p.loan ? '~L' + p.parent : '')]));
   if (LOANS) llSeries.o.push({ iso: s.iso, keys: ow.players.filter((p) => p.ll && p.eng).map((p) => `${p.key}|${p.club}|${p.div}|${Math.round(p.age)}|${p.ca}|${p.loan ? 1 : 0}`) });
   if (LROST) lrost.o[s.iso] = ow.players.filter((p) => p.loanFromEng);
@@ -467,6 +483,7 @@ if (GONE) writeFileSync(GONE, JSON.stringify({ keyDates: Object.fromEntries(keyD
 if (AGE33) writeFileSync(AGE33, JSON.stringify({ keyDates: Object.fromEntries(keyDates), d: a33Dump, log: ONLY_ORACLE ? [] : g.cmRetLog ?? [] }));
 if (STAFF) writeFileSync(STAFF, JSON.stringify({ o: [...oTransfers.values()].filter((t) => t.staff && t.eng), u: [...uTransfers.values()].filter((t) => t.staff && t.eng) }));
 if (SNAPCLUB) writeFileSync(SNAPCLUB, JSON.stringify(snapClub));
+if (FREE) writeFileSync(FREE, JSON.stringify({ ...freeDump, log: ONLY_ORACLE ? [] : g.cmRetLog ?? [] }));
 if (EXP) writeFileSync(EXP, JSON.stringify(expDump));
 if (BUYS) writeFileSync(BUYS, JSON.stringify({ keyDates: Object.fromEntries(keyDates), o: [...oTransfers.values()].filter((t) => !t.staff), u: [...uTransfers.values()].filter((t) => !t.staff) }));
 if (LOANS) writeFileSync(LOANS, JSON.stringify({ keyDates: Object.fromEntries(keyDates), o: { loans: [...oTransfers.values()].filter((t) => t.loan), ll: llSeries.o }, u: { loans: [...uTransfers.values()].filter((t) => t.loan), ll: llSeries.u } }));

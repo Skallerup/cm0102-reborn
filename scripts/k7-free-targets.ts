@@ -97,6 +97,7 @@ if (!ONLY_ORACLE) {
   g = gs();
 }
 const O: Day[] = [], U: Day[] = [];
+const AI: [string, Record<string, number>][] = [];
 for (const s of snaps) {
   O.push(oracle(loadDaySnap(ix, s), s.iso));
   if (!ONLY_ORACLE) {
@@ -104,6 +105,7 @@ for (const s of snaps) {
     let guard = 0;
     if (s.iso !== '2001-07-14') while ((g.date < prev || !g.dayDone || g.pendingFixture) && guard++ < 5000) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
     U.push(ours());
+    AI.push([s.iso, { ...CM_AIAI }]);
   }
   process.stderr.write(`${s.iso} `);
 }
@@ -169,5 +171,5 @@ function report(name: string, D: Day[]) {
   out[name] = { targets: [...seen].map(([k, v]) => `${v} ${k}`) };
 }
 report('oraklet', O);
-if (!ONLY_ORACLE) { report('vores', U); console.log('CM_AIAI', JSON.stringify(CM_AIAI)); }
+if (!ONLY_ORACLE) { report('vores', U); console.log('CM_AIAI', JSON.stringify(CM_AIAI)); for (let i = 1; i < AI.length; i++) { const [d, a] = AI[i], b = AI[i - 1][1]; console.log('AIAI', d, ['free', 'freeRefused', 'freeDone', 'bid', 'done', 'refused', 'pre', 'preDone'].map((k) => `${k}=${(a[k] ?? 0) - (b[k] ?? 0)}`).join(' ')); } }
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify(out));
