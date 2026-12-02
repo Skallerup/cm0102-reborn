@@ -168,7 +168,7 @@ export function writeLoanContract(m: SparseMem, id: number, p: Player, gbp: numb
   if (!l || !p.contract) return;
   const k = K0 + 80 * (LOAN_IX + id);
   m.w32(ROWS0 + 79 * id + 4, LOAN_IX + id);
-  m.w32(k + 4, clubIdx(p.club)); m.w32(k + 0xc, Math.round(p.contract.wage * (l.share ?? 0) * gbp));
+  m.w32(k, id); m.w32(k + 4, clubIdx(p.club)); m.w32(k + 0xc, Math.round(p.contract.wage * (l.share ?? 0) * gbp));
   m.w8(k + 0x35, l.ended ? 7 : 6);   // (Recall/Terminate 0x4ccca0: +0x35 & 0xc7 | 7)
   const [d, y] = isoDay(l.until.slice(0, 10));
   m.w16(k + 0x2d, d); m.w16(k + 0x2f, y);
@@ -330,7 +330,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
   const contract = (id: number, club: number, wage: number, p?: Player) => {
     const k = K0 + 80 * id;
     m.w32(ROWS0 + 79 * id, id); m.w32(ROWS0 + 79 * id + 4, -1);
-    m.w32(k + 4, clubIdx(club)); m.w32(k + 0xc, wage);
+    m.w32(k, id); m.w32(k + 4, clubIdx(club)); m.w32(k + 0xc, wage);   // +0 = personens id (staff +0), som originalens kontrakter
     if (p) { m.w8(k + 0x35, p.contract?.partTime ? 0x80 : 0); m.w32(k + 0x45, p.cmContract?.b45 ?? 0); m.w8(k + 0x4f, p.cmContract?.b4f ?? 0); contracts.set(p.id, k); }
     return k;
   };

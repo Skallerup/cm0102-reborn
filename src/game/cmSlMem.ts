@@ -291,6 +291,8 @@ function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   if (e.hasK && p.contract) {
     const k = K0 + 80 * id, kc = e.home ?? cid;
     m.w32(ROWS0 + 79 * id, id); m.w32(ROWS0 + 79 * id + 4, -1);
+    // kontraktens +0 = personens id (staff +0) – 0x84b6f0 (build_bid 0x8e636b), 0x8d0780/0x8d0a70 m.fl. finder personen ud fra kontrakten (før: 0 → person 0)
+    m.w32(k, id);
     m.w32(k + 4, kc); m.w32(k + 0xc, Math.round(p.contract.wage * gbpOf(kc)));
     m.w8(k + 0x35, p.contract?.partTime ? 0x80 : 0); m.w32(k + 0x45, p.cmContract?.b45 ?? 0); m.w8(k + 0x4f, p.cmContract?.b4f ?? 0);
     if (e.home !== undefined) writeLoanContract(m, id, p, gbpOf(kc));   // (cmWageGame.ts writeLoanContract – den udlejede som i originalen)
@@ -544,7 +546,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const staffContract = (id: number, club: number, wage: number) => {
     const k = K0 + 80 * id;
     m.w32(ROWS0 + 79 * id, id); m.w32(ROWS0 + 79 * id + 4, -1);
-    m.w32(k + 4, club); m.w32(k + 0xc, wage);
+    m.w32(k, id); m.w32(k + 4, club); m.w32(k + 0xc, wage);
   };
   const npRec = (id: number, f: (np: number) => void) => { const np = PREC0 + 0x0c000000 + 0x30 * id; f(np); return np; };
   const humanMgr: number[] = [];
