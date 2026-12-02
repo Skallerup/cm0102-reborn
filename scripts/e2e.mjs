@@ -2219,9 +2219,11 @@ async function run(look) {
     // (1/12) CM 01/02 0x727450: ingen anfører → "You have not selected a captain. <X> will be selected as captain." i Proceed-boksen; Yes sætter ham
     const capWarn = look === 'klassisk' ? await page.evaluate(() => { const g = window.__cm.gs(); if (!g.tactic) return false; g.tactic.captain = 0; return true; }) : false;
     const capHead = (await t('cl.mt.w.cap')).split('.')[0];
-    let capSeen = false, sawPending = false;
+    let capSeen = false, sawPending = false; const newsDropped = [];
     for (let i = 0; i < 300; i++) {
       // (2/12) spol videre til dagen før første kamp, hvis dagskørslen stoppede tidligt (ulæste nyheder/bud åbnes én ad gangen med Continue: 4 klik pr. dag brugte de 120 runder op, før kampdagen – flaget fejl i CI)
+      // (2/12 b) står kampen klar (pendingFixture), men Continue åbner stadig nyheder (en ny nyhed, der kræver svar – bud, medie, venskabskamp – kan komme på kampdagen; originalen åbner dem også, 0x787350): log hvilken nyhed og ryd dem, så testen når Proceed-boksen
+      if (i % 5 === 0 && i > 0 && !(await page.locator('.cx-confirm').isVisible().catch(() => false))) { const dropped = await page.evaluate(async () => { const c = window.__cm; const g = c.gs(); if (!g.pendingFixture) return ''; let nr = null; for (let k = 0; k < 5 && !nr; k++) nr = await import('/src/ui/screens/newsRespond.ts').catch(() => null); const due = nr?.newsDue(g); if (!due) return ''; const d = `${due.key}#${due.id} read=${due.read}`; if (nr.newsMustRespond(g, due)) g.news = g.news.filter((n) => n !== due); for (const n of g.news) n.read = true; c.notify(); return d; }).catch(() => ''); if (dropped) { newsDropped.push(dropped); await page.waitForTimeout(300); } }
       if (i % 5 === 0 && !(await page.locator('.cx-confirm').isVisible().catch(() => false))) await page.evaluate(async () => { const c = window.__cm; let g = c.gs(); if (g.pendingFixture) return; const f = Object.values(g.fixtures).filter((x) => x.home === g.userClub || x.away === g.userClub).sort((a, b) => a.date.localeCompare(b.date))[0]; if (!f) return; const days = Math.round((Date.parse(f.date) - Date.parse(g.date)) / 864e5) - 1; if (days > 0) await c.advance(days); g = c.gs(); for (const n of g.news) n.read = true; }).catch(() => {});
       // (Squad-/Team Selection-trinnene kan have sat en anfører igen: ingen anfører, hver gang Continue trykkes)
       if (capWarn && !capSeen && !(await page.locator('.cx-confirm').isVisible().catch(() => false))) { const pend = await page.evaluate(() => { const g = window.__cm.gs(); if (g.tactic) g.tactic.captain = 0; return !!g.pendingFixture; }); if (pend) sawPending = true; }
@@ -2261,6 +2263,7 @@ async function run(look) {
       if (ENGINE_GRID && process.env.E2E_TRACE) console.log('    trace', i, clicked, await page.evaluate(() => { const g = window.__cm.gs(); return `${g.date} pending=${!!g.pendingFixture} conf=${!!document.querySelector('.cx-confirm')} sub=${document.querySelector('.cx-confirm .cx-subtitle')?.textContent ?? ''} title=${document.querySelector('.cx-head h1, .cx-title')?.textContent ?? ''}`; }));
       await page.waitForTimeout(400);
     }
+    if (process.env.E2E_TRACE && newsDropped.length) console.log("    nyheder ryddet på kampdagen:", newsDropped.join(" ; "));
     // (28/11) som ENGINE_GRID: originalens logik gælder alle CM-databaser i ægte tilstand (også 2026/27) – samme undtagelse
     if (look === 'klassisk' && !selSeen && !ENGINE_GRID && !(await gs(() => window.__cm.gs().dbKind === 'cm0102' && window.__cm.gs().options.mode === 'authentic'))) throw new Error('Team Selection blev ikke vist for en skadet spiller');
     // (Proceed-boksen vises kun, når Continue-knappen selv tager kampen; testen går ellers via go(match) – se enhedstesten tests/preMatchCheck.test.ts for reglerne)
@@ -2271,7 +2274,7 @@ async function run(look) {
       // (2/12) diagnose i stedet for en blind timeout: hvilken skærm/dialog står der, når Kick Off aldrig kommer
       const st = await page.evaluate(() => { const g = window.__cm.gs(); return `${g.date} pending=${!!g.pendingFixture} conf=${document.querySelector('.cx-confirm')?.textContent?.slice(0, 160) ?? ''} title=${document.querySelector('.cx-head h1, .cx-title')?.textContent ?? ''} btns=${[...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()).slice(0, 14).join('|')}`; }).catch(() => '?');
       await page.screenshot({ path: `${OUT}/klassisk-kickoff-mangler.png` }).catch(() => {});
-      throw new Error(`Kick Off kom aldrig: ${st}`);
+      const clg = await page.evaluate(() => (window.__cmContinueLog ?? []).slice(-6).join(' ; ')).catch(() => ''); throw new Error(`Kick Off kom aldrig: ${st} nyhederRyddet=[${newsDropped.join(', ')}] log=[${clg}]`);
     }
     await page.getByRole('button', { name: kick }).first().click({ timeout: 30000 });
     await page.waitForTimeout(800);
