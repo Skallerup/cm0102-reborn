@@ -299,10 +299,12 @@ export function cmSquadPlanStart(g: GameState): void {
   if (!cmActive(g)) g.cmPlan ??= {};
   const clubs = Object.values(g.clubs), prog = SQUADPLAN_PROGRESS.cb;
   // stabens hale (cmStaffMove.ts staffTail) deler personlisten for hele løkken (cmBoardGame.ts withSharedPersons – ingen fyringer ved starten)
+  let progT = 0;
   withSharedPersons(g, () => {
     for (let i = 0; i < clubs.length; i++) {
       const c = clubs[i];
-      if (prog && (i & 63) === 0) prog(i / clubs.length);                          // fremdriftsbjælken ved nyt spil (rører intet i spillet)
+      // fremdriftsbjælken ved nyt spil (rører intet i spillet): (2/12) højst hvert 250. ms i stedet for hver 64. klub (stod stille i op til ~7 s på en telefon)
+      if (prog) { const t = typeof performance !== 'undefined' ? performance.now() : 0; if (i === 0 || t - progT >= 250) { progT = t; prog(i / clubs.length); } }
       beat();
       cmSquadPlanClub(g, c.id, false, true, false);
       if (isHumanClub(c.id)) cmSquadPlanClub(g, c.id, false, true, true); // overtagelsen 0x84abe0 (P1 = P2 = 1)

@@ -146,7 +146,8 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
     // (hukommelse, 21/11) arbejderens kopi af databasen slippes, før spillet kopieres tilbage – ellers lever begge under kopieringen
     job.world = undefined;
     releasePagePool();
-    post({ type: 'progress', step: 'done', frac: 1 });
+    // (2/12) uden konvertering: bjælken står på 97 % under pakningen/gemmet/udpakningen (hovedtråden sætter 100 %, når spillet er lagt ind – startGame.ts)
+    post({ type: 'progress', step: 'done', frac: cv ? 1 : 0.97 });
     const g = gs();
     if (!cv) {
       // (hukommelse, iPhone/Android 23/11) Spillet sendes som det gemte spils bytes (gzip-JSON, som et gem: serializeState med modulernes tilstand og

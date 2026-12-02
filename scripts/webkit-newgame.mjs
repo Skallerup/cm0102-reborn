@@ -112,8 +112,9 @@ let lastPer = '';
 const rssNow = () => foot('phys_footprint');
 let phase = 'start';
 // TIMELINE=1: fanens footprint hvert sekund med trinnet under fremdriftsbjælken ([data-ng-step])
-let ngStep = '';
-const stepT = process.env.TIMELINE ? setInterval(() => { page.evaluate(() => document.querySelector('[data-ng-step]')?.getAttribute('data-ng-step') ?? '').then((s) => { ngStep = s; }).catch(() => {}); }, 500) : null;
+let ngStep = '', lastPc = '', lastPcT = Date.now(), lastPcStep = ''; const stalls = [];
+process.on('exit', () => { const big = stalls.filter((x) => x[2] && x[1] - x[0] >= 5000).map((x) => `${x[3]} ${x[2]}% ${((x[1] - x[0]) / 1000).toFixed(1)} s`); console.log('fremdrift stillestående ≥ 5 s:', big.length ? big.join(' | ') : 'ingen'); });
+const stepT = process.env.TIMELINE ? setInterval(() => { page.evaluate(() => (document.querySelector('[data-ng-step]')?.getAttribute('data-ng-step') ?? '') + '|' + (document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow') ?? '')).then((s) => { const [st, pc] = s.split('|'); ngStep = st; lastPer = pc ? pc + '%' : ''; if (pc && pc !== lastPc) { stalls.push([lastPcT, Date.now(), lastPc, lastPcStep]); lastPc = pc; lastPcT = Date.now(); lastPcStep = st; } }).catch(() => {}); }, 500) : null;
 const rssT = setInterval(() => { const r = rssNow(); const wh = wHeapPoll(phase + '/' + ngStep); if (process.env.TIMELINE) console.log(`  t ${T()} ${phase}/${ngStep} fp ${r.toFixed(0)} MB ${lastPer}${wh ? ` wheap ${wh.toFixed(0)} MB` : ''}`); if (r > peakRss) { peakRss = r; peakAt = phase + (ngStep ? '/' + ngStep : ''); } }, Number(process.env.TICK) || 1000);
 const T = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`;
 let res = 'ok';

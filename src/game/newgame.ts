@@ -373,7 +373,10 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   const rtOf = (id: number) => cm?.ratings[id] ?? extraRt[id];
   if (cmStartGame && cmTrim?.pct === 0.01) g.cmMaxMem = true;
   if (cmStartGame && season < 2020 && !o.preview) g.cmSaveVer = CM_SAVE_VER;
+  // (2/12) fremdriftsbjælken gennem spillerne (højst hvert 250. ms; rører intet i spillet) – før stod den stille hele trinnet (~1 s, 8+ s på en telefon)
+  let pgT = 0, pgN = 0;
   for (const r of rows) {
+    if (progressCb && (pgN++ & 255) === 0) { const t = typeof performance !== 'undefined' ? performance.now() : 0; if (t - pgT >= 250) { pgT = t; progress('players', 0.02 + 0.09 * (pgN / rows.length)); } }
     const club = r[F.club] as number;
     if (club && !g.clubs[club]) continue;
     // de klubløse (CMRatings.tf): i ægte tilstand dem, originalens 0x524d70 beholder for de valgte lande; ellers som før kun CA 120+

@@ -329,10 +329,21 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
 /** nyt spil i en Web Worker (ui/newGameWorker.ts) med status undervejs – siden fryser ikke; uden Worker (eller ved fejl) i hovedtråden.
  *  `opts.preview` = nyt-spil-forløbets midlertidige verden (setSetupGame); `signal` afbryder arbejderen (en ny liga-/databasevalg). */
 export async function createGameAsync(world: WorldData | StartWorld, opts: NewGameOptions, onProgress: (p: NewGameProgress) => void, signal?: AbortSignal, local?: { save?: boolean }): Promise<void> {
+  // (2/12) fremdriftsbjælken må aldrig stå stille længe: mellem to meldinger (arbejderskift, pakning, udpakning) kryber den højst 2 % frem (0,2 % pr. halve
+  // sekund efter 1,5 s uden en ny melding; aldrig over 98,5 %) og går aldrig tilbage. 100 % først, når spillet er lagt ind. Rører intet i spillet.
+  let shown = 0, lastReal = 0, lastStep = '', lastAt = Date.now();
+  const creep = setInterval(() => {
+    if (!lastStep || Date.now() - lastAt < 1500 || shown >= Math.min(lastReal + 0.02, 0.985)) return;
+    shown = Math.min(shown + 0.002, 0.985); onProgress({ step: lastStep, frac: shown });
+  }, 500);
+  try {
+    await createGameRun(world, opts, (p) => { lastReal = p.frac; lastStep = p.step; lastAt = Date.now(); shown = Math.max(shown, p.frac); onProgress({ ...p, frac: shown }); }, signal, local);
+  } finally { clearInterval(creep); }
+}
+async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions, onProgress: (p: NewGameProgress) => void, signal?: AbortSignal, local?: { save?: boolean }): Promise<void> {
   // StartWorld: arbejderen henter selv databasen (eller bruger den, den allerede har indlæst – kun én gang)
   const sw = 'src' in world ? world : null;
   const report = onProgress;
-  onProgress = (p) => { noteNewGameStep(p.step, p.frac); report(p); };
   if (sw?.full) world = sw.full;
   const pre = sw && !sw.full ? sw.worker : null;
   if (sw) sw.worker = null;
@@ -374,6 +385,7 @@ export async function createGameAsync(world: WorldData | StartWorld, opts: NewGa
     if (signal?.aborted) return;
     put(game);
     noteNewGameStep('ready', 1);
+    report({ step: 'done', frac: 1 });
     if (res.saved && !opts.preview) { const { adoptWorkerSave } = await import('../game/save'); adoptWorkerSave(res.saved, blob); }
     if (NG_TRACE) console.log('ngtrace main: spillet lagt ind');
   } catch (e) {
