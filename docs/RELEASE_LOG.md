@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-02 – Skudt live (v0.44.0): Spillerrapport (Taribo West/Okoronkwo): efter 'granted' sender 0x8c2f50→0x8c31e7 (0xb) + 0x8da5e0 bekræftelsesnyheden 0xfa5 med Respond; cmConfirmNews i cmTransferTalks.ts + cmRepairPermitConfirm ved indlæsning; FP uændret
+- 2026-12-02 – Skudt live (v0.44.0): Kontrakt +0 = personens id i hukommelsen (cmSlMem writeRec/staffContract, cmWageGame contract/writeLoanContract) – 0x84b6f0 slog person 0 op; 2001 FP 5b18b7fa5726ec0a → e245f4a2f003001c; salg af udlejede 37→36 (orakel 89) – årsagen er en anden kalder af build_bid
 - 2026-12-02 – Skudt live (v0.44.0): CxDrop: subLeft ud fra listens placering; .sub-left viser ◂ i tjekkolonnen, ellers ▸ (.cx-drop-arrow) yderst til højre
 - 2026-12-02 – Skudt live (v0.44.0): Shell.tsx:566 genspillet klik på SVG-mål (Element uden .click) → dispatchEvent(MouseEvent); fejl 62c23c 'e.click is not a function' (42d85cd3, Windows)
 - 2026-12-02 – Skudt live (v0.44.0): RebornSide: fold-knap (rs-fold, aria-expanded), tilstand kun i sessionen; e2e tjekker sammen/ud
