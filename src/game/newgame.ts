@@ -30,6 +30,7 @@ import type { Club, GameState, Lang, Player, Role, Staff, StaffRole } from './ty
 import { cmRandomDob, cmStaffDob, subPos, type CMTrim, type CMWorld } from './data/cm0102';
 import { setBoardExpectation } from './board';
 import { appointBody, cmBoardHumanAppoint, cmBoardInit, cmBoardOn, cmInitStaffRep } from './cmBoardGame';
+import { initStaffRep } from './cmBoard';
 import { fairTicketPrice, transferBudgetFor } from './finance';
 import { initKnowledge } from './scouting';
 import { CHALLENGES } from './challenges';
@@ -724,6 +725,23 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
       st.first = firstName0x539c60(crt, ctx, st.nation);
       st.last = secondName0x53a1b0(crt, ctx, st.nation);
     }
+  }
+  // 0x527240's poster er puljens (0x527a85: personposten med en tom ikke-spillerpost +0x69), så spilstartens sub_535a80 (0x828894, efter
+  // indlæsningen 0x524d70) behandler dem som databasens stab: CA = klubbens omdømme / 50, PA, egenskaberne af skabelonen, jobreglerne og de 8 interne
+  // (staffInitRecord/staffConvert), omdømmerne 0x537d59 (tomme → 0,35 · klubbens omdømme over 5750, ellers 1 – initStaffRep) og de skjulte
+  // egenskaber 0x535ea4. Oraklet 14/7-01: Burnley (5000) Cliff Roberts CA 100, omd. 1/1/1; Arsenal (9000) Scott Warner CA 180, omd. 3150.
+  // Før havde de ingen post (np = NULL) og var aldrig stabsmål – oraklets spejdermål 14/7–15/9 er 20 % af dem
+  const npGen = npInit ?? npLogic;
+  if (npGen) for (const st of gen527) {
+    const np = npFromWorld(0, new Array(24).fill(0), 0);
+    const clubRep = st.club ? (g.cmClubRep?.[st.club] ?? null) : null;
+    const job = staffInitRecord({ np, job: st.role === 'coach' ? 8 : st.role === 'scout' ? 9 : 10, nation: npGen.nations[st.nation] ?? null, clubRep,
+      name: st.first ? `${st.first} ${st.last}` : st.last, hasPlayer: false }, npGen.pool, cmRand(npGen.seed, st.id, 0x527a85));
+    staffConvert(np, job);
+    st.ca = np.ca; st.cmPa = np.pa; st.cmNp = [...np.a, np.f43];
+    st.cmRep = initStaffRep([0, 0, 0], clubRep !== null ? [clubRep, g.clubs[st.club]?.nation ?? -1] : null, st.nation);
+    const n76 = st.nation >= 0 && g.nations[st.nation] ? g.cmNation76?.[st.nation] ?? 0 : null;
+    st.cmHid = [...personality_535ea4([0, 0, 0, 0, 0, 0, 0, 0], n76, cmRand(seed, st.id, 0x535ea4)), 0];
   }
   gen527 = [];
   // ledige stabsfolk fra databasen (CA 100+): rollen efter deres bedste egenskab

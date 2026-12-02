@@ -34,9 +34,11 @@ describe('2026/27 i ægte tilstand: originalens stab', () => {
     expect(search.length).toBeGreaterThan(1000);
     expect(search.some((s) => s.cmExtra)).toBe(true);
     // stab med klub har databasens person-id og en løn (startkontrakten – managerne ingen, 0x4c7560)
-    const clubStaff = Object.values(g.staff).filter((s) => s.club && s.cmNp && s.role !== 'manager' && g.clubs[s.club].nation === nat('England'));
+    const withNp = Object.values(g.staff).filter((s) => s.club && s.cmNp && s.role !== 'manager' && g.clubs[s.club].nation === nat('England'));
+    // uden person-id kun 0x527240's genererede (puljens ikke-spillerpost via sub_535a80 – cmMem)
+    expect(withNp.filter((s) => s.cmId === undefined).every((s) => s.cmMem)).toBe(true);
+    const clubStaff = withNp.filter((s) => s.cmId !== undefined);
     expect(clubStaff.length).toBeGreaterThan(100);
-    expect(clubStaff.every((s) => s.cmId !== undefined)).toBe(true);
     expect(clubStaff.filter((s) => s.wage > 0).length / clubStaff.length).toBeGreaterThan(0.95);
     // kompensationen 0x8d0780 regnes i £ med klubbens faktor og gives tilbage i €
     const s = clubStaff.find((x) => x.wage > 0 && x.expires > g.date)!;

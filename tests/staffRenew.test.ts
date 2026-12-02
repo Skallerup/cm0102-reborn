@@ -28,8 +28,8 @@ describe('Offer New Contract til egen stab (Silkeborg 1.7.01, ægte tilstand)', 
     expect(chk.wage).toBeGreaterThan(0);
   });
 
-  it('0x527240-genereret spejder (uden databasens ikke-spillerpost) vil forhandle: 0x844780 for c == H = 3,5 (ejerens Danny Albrecht 21/11)', () => {
-    const gen = Object.values(g.staff).filter((x) => x.club === silk && x.role === 'scout' && x.cmMem && !x.cmNp);
+  it('0x527240-genereret spejder (puljens ikke-spillerpost, sub_535a80) vil forhandle: 0x844780 for c == H = 3,5 (ejerens Danny Albrecht 21/11)', () => {
+    const gen = Object.values(g.staff).filter((x) => x.club === silk && x.role === 'scout' && x.cmMem && x.cmId === undefined);
     expect(gen.length).toBeGreaterThan(0);
     for (const sc of gen) {
       const c = cmStaffOfferCheck(g, sc, silk, JOB_CODE.scout)!;
@@ -41,7 +41,7 @@ describe('Offer New Contract til egen stab (Silkeborg 1.7.01, ægte tilstand)', 
   });
 
   it('udløbet fra skærmen (måned/år, dag = startdagen højst 28) følger med tilbuddet', () => {
-    const sc = Object.values(g.staff).find((x) => x.club === silk && x.role === 'scout' && x.cmMem && !x.cmNp)!;
+    const sc = Object.values(g.staff).find((x) => x.club === silk && x.role === 'scout' && x.cmMem && x.cmId === undefined)!;
     const c = cmStaffOfferCheck(g, sc, silk, JOB_CODE.scout)!;
     const exp = `${Number(g.date.slice(0, 4)) + 2}-11-01`;
     expect(cmOfferStaff(g, { staff: sc.id, role: 'scout', wage: c.wage * 1.2, years: 2, signOn: 0, expires: exp })).toBe('ok');
