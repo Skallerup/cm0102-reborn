@@ -81,6 +81,7 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
       return;
     }
     const job = data as NewGameJob;
+    if (job.from) tr('job modtaget');
     if (job.poolMax !== undefined) setPagePoolMax(job.poolMax);
     const cv = job.convert;
     // konverteringen: spilstarten er de første 90 %
@@ -88,6 +89,7 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
     let ctx: NewGameCtx | null = null;
     if (job.from) {
       if (job.gapMs) await new Promise((r) => setTimeout(r, job.gapMs));
+      tr('pause færdig');
       // forrige trins spil (med modulernes tilstand og talrækken) – setGame lægger carry.ts' tilstand tilbage
       // (24/11) kan spillet ikke pakkes ud i denne arbejder (messageerror – fx for lidt hukommelse til kopien), meldes fejlen; før ventede
       // arbejderen for evigt ("step fitness 17 %" i 150 s, så "NewGameWorkerFailed: worker")
@@ -99,6 +101,7 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
       setGame('game' in h ? h.game : await deserializeState(new Blob([h.gz])));
       rng.state = h.rng;
       ctx = h.ctx;
+      tr('udpakket');
     } else if (!job.world) {
       if (held) heldWorld = await held.world;
       else if (job.src) heldWorld = await loadSrc(job.src);

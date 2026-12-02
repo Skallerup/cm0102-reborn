@@ -154,6 +154,7 @@ const PHASE_GAP_MS = 400;
 /** (hukommelse, iOS 26/11) den konservative vejs pause mellem to arbejdere (forrige arbejders heap frigives imens) */
 const PHASE_GAP_SAFE_MS = 1500;
 const phaseGap = () => { const d = newGameSafe() ? PHASE_GAP_SAFE_MS : PHASE_GAP_MS; try { const v = localStorage.getItem('cm0102.ngGap'); const n = Number(v); return v !== null && v !== '' && n >= 0 && n <= 5000 ? n : d; } catch { return d; } };
+const prewarmOn = () => { try { return localStorage.getItem('cm0102.ngPre') !== '0'; } catch { return true; } };
 const UNPACK_GAP_MS = 1000;
 const unpackGap = () => { try { const v = localStorage.getItem('cm0102.ngUnpackGap'); const n = Number(v); return v !== null && v !== '' && n >= 0 && n <= 10000 ? n : UNPACK_GAP_MS; } catch { return UNPACK_GAP_MS; } };
 // (25/11) new URL(..) SKAL stå bogstaveligt i new Worker – ellers bundler Vite ikke arbejderen, men kopierer den rå .ts-fil til assets/, og alle
@@ -270,7 +271,7 @@ export const retryWithBytes = (e: unknown): boolean => {
 /** (test) kører trinene; `pre` = arbejderen til første trin */
 export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre: Worker | null, onProgress: (p: NewGameProgress) => void, signal?: AbortSignal): Promise<PhasesResult> {
   return new Promise<PhasesResult>((resolve, reject) => {
-    let cur: Worker | null = null, prev: Worker | null = null, done = false, started = false, step = '', frac = 0, cnt = 0;
+    let cur: Worker | null = null, prev: Worker | null = null, nextW: Worker | null = null, done = false, started = false, step = '', frac = 0, cnt = 0;
     const t0 = Date.now();
     const pool = poolMax(), early = senderMayClose(), gap = early ? phaseGap() : 0;
     // vagten: tiden uden besked (også hjerteslag) tælles kun, mens siden er synlig og timerne kører (en skjult/frosset fane drosler både arbejderen og timeren)
@@ -279,7 +280,7 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
       if (done) { clearInterval(dog); return; }
       if (guard.check()) fail(Object.assign(new Error(`worker died: no message for ${Math.round(guard.quiet / 1000)} s (limit ${Math.round(guard.limit() / 1000)} s), ${cnt}/${stages.length} [${(stages[cnt - 1] ?? ['all']).join(' ')}] after ${Math.round((Date.now() - t0) / 1000)} s (visible ${Math.round(guard.active / 1000)} s), step ${step || 'none'} ${Math.round(frac * 100)}%`), { memory: true }));
     }, 5000);
-    const fail = (e: Error) => { if (done) return; done = true; clearInterval(dog); cur?.terminate(); cur = null; prev?.terminate(); prev = null; const pe = Object.assign(new PhasesError(e.message), { name: e.name, stack: e.stack, started, stale: !!(e as StaleBuildError).stale, memory: !!(e as PhasesError).memory || isMemoryText(e.message) }); reject(pe); };
+    const fail = (e: Error) => { if (done) return; done = true; clearInterval(dog); cur?.terminate(); cur = null; prev?.terminate(); prev = null; nextW?.terminate(); nextW = null; const pe = Object.assign(new PhasesError(e.message), { name: e.name, stack: e.stack, started, stale: !!(e as StaleBuildError).stale, memory: !!(e as PhasesError).memory || isMemoryText(e.message) }); reject(pe); };
     signal?.addEventListener('abort', () => fail(new DOMException('aborted', 'AbortError')));
     const start = (i: number, w: Worker, job: NewGameJob) => {
       cur = w; cnt = i + 1; guard.heard();
@@ -291,6 +292,9 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
         const m = e.data;
         if (done) return;
         started = true; guard.heard();
+        // (2/12, hvert arbejderskift ~1 s i arbejderens opstart) den næste arbejder indlæses, mens denne regner (kun script og moduler, ingen data –
+        // jobbet sendes først ved 'handed', efter at afsenderen er afsluttet, så pausen og heapen er som før); localStorage cm0102.ngPre=0 slår det fra
+        if (!last && !nextW && (m.type === 'progress' || m.type === 'received') && prewarmOn()) nextW = newWorker();
         if (m.type === 'beat') { /* hjerteslag (src/game/beat.ts) – kun vagten */ }
         else if (m.type === 'received') { prev?.terminate(); prev = null; }
         else if (m.type === 'progress') { step = m.step; frac = m.frac; onProgress({ step: m.step, frac: m.frac }); }
@@ -306,9 +310,10 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
           // hovedtråden drosles/fryses), før den tager spillet fra kanalen
           if (early) w.terminate(); else prev = w;
           cur = null;
-          start(i + 1, newWorker(), { opts: job.opts, from: ch.port2, ...(gap ? { gapMs: gap } : {}) });
+          const nw = nextW ?? newWorker(); nextW = null;
+          start(i + 1, nw, { opts: job.opts, from: ch.port2, ...(gap ? { gapMs: gap } : {}) });
         }
-        else if (m.type === 'done' && 'gz' in m) { if (NG_TRACE) console.log('ngtrace main: spillet modtaget'); done = true; clearInterval(dog); w.terminate(); cur = null; prev?.terminate(); prev = null; resolve({ gz: m.gz, saved: m.saved }); }
+        else if (m.type === 'done' && 'gz' in m) { if (NG_TRACE) console.log('ngtrace main: spillet modtaget'); done = true; clearInterval(dog); w.terminate(); cur = null; prev?.terminate(); prev = null; nextW?.terminate(); nextW = null; resolve({ gz: m.gz, saved: m.saved }); }
         else if (m.type === 'done') fail(new Error('worker: no game'));
         else if (m.type === 'error') fail(new Error(m.message));
       };
