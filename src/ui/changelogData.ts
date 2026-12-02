@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Når en spiller siger ja til et bud, lukkes de andre klubbers bud på ham nu som i originalen (de står 20 dage i budlisten, ikke 10).", en: "When a player agrees terms, other clubs' bids for him now close as in the original (they stay 20 days in the offer list, not 10)." },
       { da: "Computerklubbernes ønskelister slipper nu mål uden bud, hver gang trupplanen kører (som i originalen), så ikke-ligaklubber ikke længere har mål i højere ligaer stående på lejepladserne.", en: "AI shortlists now drop targets without a bid each time the squad plan runs (as in the original), so non-league clubs no longer keep higher-division targets on their loan slots." },
       { da: "⚠ Kræver et nyt spil: Spillernes startkontrakter regner nu kontraktens startdato ud som i originalen (fra 1/1 i startåret). Færre unge spillere står uden FIFA-beskyttelse, så færre klubber skal betale kompensation, når de byder på dem.", en: "⚠ Requires a new game: Players' starting contracts now calculate the contract start date as in the original (from 1 January of the start year). Fewer young players lack FIFA protection, so fewer clubs have to pay compensation when bidding for them." },
     ],

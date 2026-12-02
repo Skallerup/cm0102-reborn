@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-02 – Skudt live (v0.44.0): cmTmCollapseGroup (0x8c2f50 @0x8c3022–0x8c318d, 20 dage) ved aftale; cmTmCollapseOthers (0x8c47d0, 10 dage) kun byttespillere; snapshot SNAP_CODE; + docs/k7-2026-12-02n.md; 2001 FP 5fd8581529c68b77 → 6c6b361367245b09
 - 2026-12-02 – Skudt live (v0.44.0): recheck_844660 i cmShortlistDaily (0x83a730 = 0x844660 → 0x83cb40 → 0x83b6e0); stående højere lejemål 38→7 (orakel 6); offerFollows frø 5→4; 2001 FP → 8d76352050e4e090 (base d9686cb4)
 - 2026-12-02 – Skudt live (v0.44.0): cmContractInit 0x85e960: år/alder fra 1/1 (0x4c7560 før 0x5cc850), fast start 10/7-2000 (0x85e999→0x85ed6d); u21 ens 1153/1154; 2001 FP a78b9129e28e24a6 → 1efc0496dcc4a4f7
 - 2026-12-01 – Skudt live (v0.43.0): spawnCmRegen: cmStart = oprettelsesdagen (0x85e960 gren 0x85ecf8; 0x868210/0x8e5d60); 2001 FP b2df6ed7c2cccbaf → a78b9129e28e24a6
