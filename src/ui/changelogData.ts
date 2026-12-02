@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "⚠ Kræver et nyt spil: Databasestørrelsen Minimum: spillets klubber og spillere i hukommelsen ved spilstart følger nu originalens udvælgelse tættere, også klubberne i baggrundskampene.", en: "⚠ Requires a new game: Minimum database size: the clubs and players kept in memory at game start now follow the original's selection more closely, including the clubs in background matches." },
       { da: "Computerklubbernes ønskelister bruger nu stabens rigtige vurderingsevne (Judging), når de vurderer spillere.", en: "AI clubs' shortlists now use their staff's actual Judging ability when assessing players." },
       { da: "Computerklubberne henter ikke længere spillere, der har meldt deres pension (som i originalen) – flere ældre spillere med lav CA går nu på pension.", en: "Computer clubs no longer sign players who have announced their retirement (as in the original) – more older, low-CA players now retire." },
       { da: "Lejebud mellem computerklubber forsvinder nu fra budlisten 5 dage efter, at lejen er afgjort, som i originalen.", en: "Loan bids between AI clubs now leave the offer list 5 days after the loan is settled, as in the original." },
