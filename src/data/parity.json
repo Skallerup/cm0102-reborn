@@ -209,7 +209,7 @@
       "nameEn": "Screens and buttons",
       "weight": 15,
       "pct": 91,
-      "status": "Klassisk tema tæt på; Scout Report-siden med tællere, advarsler før kampen, Irland/anden nationalitet og fejl #37 udgivet 1–2/12. Holiday-betingelsen mangler. Moderne design sat på pause af ejeren 1/12 aften.",
+      "status": "Klassisk tema tæt på; Scout Report-siden med tællere, advarsler før kampen, Irland/anden nationalitet og fejl #37 udgivet 1–2/12. Holiday-betingelsen på plads (3/12). Moderne design sat på pause af ejeren 1/12 aften.",
       "updated": "2026-12-02",
       "items": [
         {
@@ -250,7 +250,7 @@
           "size": "S",
           "hours": 1,
           "gain": 0.5,
-          "status": "open"
+          "status": "done"
         }
       ]
     },
@@ -322,8 +322,7 @@
     "cal-rng",
     "engine-pause",
     "cal-title",
-    "scr-scout",
-    "scr-holiday"
+    "scr-scout"
   ],
   "history": [
     {

@@ -4,7 +4,7 @@ import { SaveGameClassic } from './SaveGameClassic';
 import type { GameState, HolidaySettings } from '../game/types';
 import type { Route } from './core';
 import { addDays, daysBetween } from '../game/dates';
-import { holidayToggle } from '../game/cmHoliday';
+import { hasMatchWithin60, holidayToggle } from '../game/cmHoliday';
 import { International } from './screens/International';
 import { stopVoice } from '../online/voice';
 import { RoomChat } from './RoomChat';
@@ -654,8 +654,7 @@ export function Shell() {
             <ManagerMenu allowed={(k) => allowed(k as ScreenName)} onRetire={quit} onHoliday={(untilMatch) => {
               // CM 01/02: "Your club has no match in the next 60 days." (lille vindue med Ok)
               const g2 = gs();
-              const limit = addDays(g2.date, 60);
-              if (untilMatch && !Object.values(g2.fixtures).some((f) => !f.result && f.date <= limit && (f.home === g2.userClub || f.away === g2.userClub))) { setWinNote({ head: t('cl.hol.untilNext'), text: t('cl.hol.noMatch') }); return; }
+              if (untilMatch && !hasMatchWithin60(g2)) { setWinNote({ head: t('cl.hol.untilNext'), text: t('cl.hol.noMatch') }); return; }
               setHoliday(untilMatch);
             }} />
             <CompetitionsMenu />

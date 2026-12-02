@@ -9,6 +9,16 @@
 // Valgene bliver stående i posten til næste ferie (skærmen viser posten).
 import type { GameState, HolidaySettings } from './types';
 import type { CmMem } from './cmMem';
+import { addDays } from './dates';
+
+/** "Holiday until next match" (Bosman holiday_next.c, FIXTURE_SEARCH 0x5acbe0 + SEARCH_DAYS 60): klubben har en uspillet kamp fra i dag til og med i dag + 60 dage;
+ *  ellers (også uden klub) viser menuen "Your club has no match in the next 60 days." i stedet for bekræftelsen. */
+export function hasMatchWithin60(g: GameState): boolean {
+  const club = g.userClub;
+  if (club == null) return false;
+  const limit = addDays(g.date, 60);
+  return Object.values(g.fixtures).some((f) => !f.result && f.date >= g.date && f.date <= limit && (f.home === club || f.away === club));
+}
 
 /** HM.get_holiday_option 0x5fea50 for spillets indstillinger */
 export function holidayOpt(h: HolidaySettings | undefined, i: number): number {
