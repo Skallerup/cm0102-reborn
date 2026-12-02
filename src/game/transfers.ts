@@ -2374,7 +2374,7 @@ function cmLoanRejectsMove(o: TransferOffer, p: Player) {
  *  schedule_offer 0x8c6220 har sat (så remove_offer 0x8d0f60 i process_due_offer 0x8c63a0): afvist af sælgeren 0x8bf680 (2, 25 dage), lejebuddet
  *  afvist 0x8bfa30 (2, 10), trukket 0x8bfcb0 (3, 10), spilleren vil ikke 0x8c0080/0x8c28c0 og de andre bud ved en aftale (0x8c2f50 – 20 dage;
  *  byttespillernes 0x8c3310 → collapse_offers_for_player 0x8c47d0 – 10 dage) – tilstand 0xf med +0x2e = 3 (computerkøber); faldet collapse_offer 0x8c44e0 (0x10, 20);
- *  gennemført finalise_transfer 0x8c9390 (0x14, 10). Tabellen (writeOffers) giver 0x8cdc90/0x8cde70/0x8c5cf0 rivallisterne og +0x86e-flaget. */
+ *  gennemført finalise_transfer 0x8c9390 (0x14, 10); lejen 0x8c2180 (0x14 eller 0x10, 5 dage). Tabellen (writeOffers) giver 0x8cdc90/0x8cde70/0x8c5cf0 rivallisterne og +0x86e-flaget. */
 // sl (ønskelisterne, cmSlBidClosed – i samme øjeblik som originalen): 1 = mærket 0x84aeb0 + 0x849ce0 → 0x843e10(…, 1) (0x8bf680, 0x8bfa30,
 // 0x8bfcb0, 0x8c44e0, 0x8c0080's nej), 2 = 0x8c28c0 (0x843e10 direkte), 0 = kun mærket (0x8c47d0, lejens 0x8c0660/0x8c2180); 0x14 → cmSlMoved
 function cmTmClose(o: TransferOffer, st: number, days: number, status?: TransferOffer['status'], sl: 0 | 1 | 2 = 1): void {
@@ -2590,14 +2590,15 @@ function cmAiAiDue(cx: SlDueCtx) {
     }
     // handle_player_accepted_terms 0x8c2180, lejegrenen (+0x1f = 1, 0x8c23e6): 0x53c590(køber, 0, 0) + 1 > 50 → grund 4; ellers køberlandets
     // TRANSFER_RULES +0x20 (TM +0x8ac, nationen +0x53 – England 0x579d60: højst 5 lejer i sæsonen, 2 lejede i truppen, vinduet) → grund ≠ 0:
-    // 0x8e23d0 og tilstand 0x10 (0x8c24ac, 20 dage). Ellers lejen (0x4d01e0) og tilstand 0x14 (0x8c27cd).
+    // 0x8e23d0 og tilstand 0x10 (0x8c24ac). Ellers lejen (0x4d01e0) og tilstand 0x14 (0x8c27cd). Begge planlægges schedule_offer
+    // 0x8c6220(bud, 5, 0) (@0x8c255d / @0x8c27c8) – 5 dage i tabellen, ikke købets 20/10 (før 20/10: lejebuddene levede 10–17 dage mod oraklets 5–10)
     if (o.loan) {
       const home = g.clubs[o.seller];
       const why = squad(buyer.id).filter((x) => !x.virtual).length + loanedOut(g, buyer.id).length + 1 > 50 ? 4 : cmLoanRules(buyer, home, p).why;
-      if (why) { CM_AIAI.rules++; cmLoanCancelled(o, p, why); cmTmClose(o, 0x10, 20, 'collapsed', 0); closed = true; continue; }
+      if (why) { CM_AIAI.rules++; cmLoanCancelled(o, p, why); cmTmClose(o, 0x10, 5, 'collapsed', 0); closed = true; continue; }
       CM_AIAI.loanOk++;
       completeTransfer(o, p.contract?.wage ?? 0, 0);
-      cmTmClose(o, 0x14, 10);
+      cmTmClose(o, 0x14, 5);
       closed = true;
       continue;
     }
