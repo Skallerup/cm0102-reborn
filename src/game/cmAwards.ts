@@ -44,7 +44,8 @@ import { leagueRows } from './competitions';
 import { ageOn, addDays, day, month, weekday } from './dates';
 import { asOwner, isHumanClub } from './humans';
 import { addNews } from './state';
-import { cmActive, cmLogic, clubRepMem, curRep, repMemOf, statAvg } from './cmPlayerData';
+import { cmActive, cmLogic, cmRand, clubRepMem, curRep, repMemOf, statAvg } from './cmPlayerData';
+import { msvcQsort } from './engine/grid/loop';
 import { cmDate } from './cmCalendar';
 import { renewalHooks } from './cmTableHooks';
 import { posGroup } from './cmFutureMore';
@@ -199,6 +200,9 @@ export interface CmAwState {
   wk?: Record<string, [number, number, string][]>;
   /** YEAR_RATINGS: s = AWARD_MANAGER +0xc (udvalgte lande), r = +0x10 (omdømme > 2000) */
   yr?: { s: YrEntry[]; r: YrEntry[] };
+  /** FIFA World Player-prisens AWARD_SHORTLIST (YEAR_AWARD +0x1f, 0x417440): [spiller, klub, værdi (f32)] i listens rækkefølge (navnesorteret
+   *  0x418340) – fyldt 6/5 (0x4178a0), stemt om og tømt 6/6 (0x417c50/0x418320) */
+  fifa?: [number, number, number][];
 }
 
 // (MODERN_PARITY 12) 2026/27 i ægte tilstand: nye spil får prisernes tilstand ved spilstarten (cmAwNewGame) – ældre 2026-spil og udvidet tilstand
@@ -593,15 +597,21 @@ function nationPlayerAward(g: GameState, def: CmAwDef, filt: number[], maxAge: n
   award(g, def, '', picked.map(({ p, v }) => ({ id: p.id, club: p.club, name: pname(p), v })));
 }
 
-/** 0x7683c0 + YEAR_RATINGS::collect 0x931ae0: tre vindere af årets karakterer (uden afstemning – ingen af landenes priser har en shortlist) */
+/** 0x7683c0 + YEAR_RATINGS::collect 0x931ae0: tre vindere af årets karakterer (landenes priser har ingen shortlist; FIFA-prisens se fifaShortlist) */
 function ratingsAward(g: GameState, s: CmAwState, def: CmAwDef, obj: 's' | 'r', filt: number[], division: string | null | undefined, mode: number, maxAge: number): void {
+  const picked = collectRatings(g, s, obj, filt, division, mode, maxAge, 3);
+  if (!picked) return;
+  award(g, def, '', picked.map((e) => { const p = g.players[e[0]]; return { id: e[0], club: p?.club ?? 0, name: p ? pname(p) : '?' }; }));
+}
+/** YEAR_RATINGS::collect 0x931ae0(ud, n, …): de n første efter sorteringen med mindst 25 kampe (−5 ad gangen, til n er fundet); null = færre end n */
+function collectRatings(g: GameState, s: CmAwState, obj: 's' | 'r', filt: number[], division: string | null | undefined, mode: number, maxAge: number, n: number): YrEntry[] | null {
   const list = s.yr?.[obj] ?? [];
   const sorted = list.slice().sort((a, b) => yrCompare(g, a, b, mode));
   let min = (+addDays(g.date, -1).slice(0, 4) === 2001 && obj === 's') ? 15 : 25;
   const picked: YrEntry[] = [];
-  for (; min > 0 && picked.length < 3; min -= 5) {
+  for (; min > 0 && picked.length < n; min -= 5) {
     for (const e of sorted) {
-      if (picked.length >= 3) break;
+      if (picked.length >= n) break;
       if (((e[5] << 24) >> 24) < min || picked.includes(e)) continue;
       const p = g.players[e[0]];
       const cn = p && p.club ? g.clubs[p.club]?.nation ?? -1 : -1;
@@ -614,8 +624,7 @@ function ratingsAward(g: GameState, s: CmAwState, def: CmAwDef, obj: 's' | 'r', 
       picked.push(e);
     }
   }
-  if (picked.length < 3) return;
-  award(g, def, '', picked.map((e) => { const p = g.players[e[0]]; return { id: e[0], club: p?.club ?? 0, name: p ? pname(p) : '?' }; }));
+  return picked.length < n ? null : picked;
 }
 /** YEAR_RATINGS' sortering 0x931f90 / 0x9320e0 / 0x932230 / 0x9323b0 / 0x932500 / 0x932590 (højeste først; < 3 kampe bagest) */
 function yrCompare(g: GameState, a: YrEntry, b: YrEntry, mode: number): number {
@@ -656,15 +665,56 @@ function yrScore(g: GameState, e: YrEntry, mode: number): number {
  *   Date(6, 5) 0x768b20(FIFA World Player – afstemningens tre første 0x417c50) og 0x7683c0(World Footballer, +0x10, alle −1, mode 3, alder −1);
  *   Date(16, 5) 0x768720(pris, +0x10, verdensdel, posmaske 0, mode 1) for Afrika/Europa/Sydamerika/Oceanien og EuropeanAwards
  *   0x768720(pris, +0x10, Europa, posmaske 1/6/0x38/0x40, mode 1, liste) – listen 0x68d020 udelukker de forrige prisers vindere (0x68d0d0).
- *   Afstemningen (FIFA World Player: 0x417c50's stemmer 0x90cfc0 og menneskets stemme) er IKKE porteret – prisen uddeles ikke. */
+ *   FIFA World Player: shortlisten 6/5 (fifaShortlist) og afstemningen 6/6 (fifaVote). */
 function intlAwardsDaily(g: GameState, s: CmAwState, y: string): void {
   if (+y.slice(0, 4) === 2001) return;
   const md = y.slice(5);
+  if (md === '05-06') fifaShortlist(g, s, INTERNATIONAL_AWARDS[0]);
+  if (md === '06-06') fifaVote(g, s, INTERNATIONAL_AWARDS[0], y);
   if (md === '06-06') ratingsAward(g, s, INTERNATIONAL_AWARDS[1], 'r', [-1, -1, -1, -1], undefined, 3, -1);
   if (md !== '06-16') return;
   for (const i of [2, 3, 4, 5]) continentAward(g, s, INTERNATIONAL_AWARDS[i], 0, 1);
   const excl = new Set<number>();
   [1, 6, 0x38, 0x40].forEach((pm, i) => continentAward(g, s, EUROPEAN_AWARDS[i], pm, 1, excl));
+}
+
+/** 0x7683c0 med shortlist (YEAR_AWARD +0x1f ≠ 0 – kun FIFA World Player: AWARD_SHORTLIST-parametrene 0x632bd4 tilstand 5, −1/−1/−1, plads 10):
+ *  0x931ae0(ud, 10, +0x10, −1 ×5, sortering 2, −1) – færre end 10 → intet (listen urørt); ellers 0x418320 (tøm) og 0x4178a0(spiller, klub +0x39,
+ *  +0xc / kampe +0xe som f32 – sorteringsargumentet 2 vælger feltet) for hver; 0x417a20 sorterer listen efter navnet (0x418340: 0x53dba0 tilstand 4
+ *  "Efternavn, F" / kaldenavnet, 0x90c1d0) og sender 0x1c "invited to vote" kun til menneskelige landstrænere (staff +0x24 ≠ 0 – ikke i spillet). */
+function fifaShortlist(g: GameState, s: CmAwState, def: CmAwDef): void {
+  if (def.id < 0) return;
+  const c = collectRatings(g, s, 'r', [-1, -1, -1, -1], undefined, 2, -1, 10);
+  if (!c) return;
+  const list: [number, number, number][] = c.map((e) => [e[0], g.players[e[0]]?.club ?? 0, Math.fround(e[4] / ((e[5] << 24) >> 24))]);
+  msvcQsort(list, (a, b) => nameCmp(nameKey4(g.players[a[0]]), nameKey4(g.players[b[0]])));
+  s.fifa = list;
+}
+/** 0x53dba0(staff, …, 4): "Efternavn, F" (0x9b7408 "%s, %c"), ellers det navn, der findes (kaldenavnet +0xc: spillerne har kun first/last) */
+const nameKey4 = (p: Player | undefined) => (!p ? '' : p.first && p.last ? `${p.last}, ${p.first[0]}` : p.last || p.first || '');
+/** 0x90c1d0(a, b, 1, 0): tegn for tegn efter tegntabellen 0xaa2154 (store/små bogstaver ens) – her toLowerCase */
+function nameCmp(a: string, b: string): number {
+  const x = a.toLowerCase(), y = b.toLowerCase();
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+/** 0x768b20 → AWARD_SHORTLIST::vote 0x417c50(ud, 3): listen sorteres efter værdien (0x4183f0, højeste først; MSVC-qsort 0x945333), tilstand 5:
+ *  [0xae2350] (landene) stemmer hver rand(i) 0x90cfc0 (i = 0, 1, … listens længde − 1, forfra; rand(0) = 0) → +1 stemme på den plads; derefter
+ *  efter stemmerne (0x418420) og de tre første vinder (0x9302f0, nyheden til alle); listen tømmes (0x418320). Klubben = spillerens nu (+0x39). */
+function fifaVote(g: GameState, s: CmAwState, def: CmAwDef, y: string): void {
+  const list = s.fifa;
+  if (!list?.length || def.id < 0) return;
+  delete s.fifa;
+  const e = list.map(([pid, , v]) => ({ pid, v, n: 0 }));
+  msvcQsort(e, (a, b) => (a.v > b.v ? -1 : b.v > a.v ? 1 : 0));
+  const rand = cmRand(g.seed ?? 0, +y.replace(/-/g, ''), 0x417c50);
+  let i = 0;
+  for (let k = 0; k < g.nations.length; k++) {
+    e[rand(i)].n++;
+    if (++i >= e.length) i = 0;
+  }
+  msvcQsort(e, (a, b) => b.n - a.n);
+  if (e.length < 3) return;
+  award(g, def, '', e.slice(0, 3).map(({ pid }) => { const p = g.players[pid]; return { id: pid, club: p?.club ?? 0, name: p ? pname(p) : '?' }; }));
 }
 
 /** 0x768720 + YEAR_RATINGS::collect_candidates 0x931d50(ud, 3, verdensdel, posmaske, mode, liste): YEAR_RATINGS +0x10 sorteret efter mode (0x931f90..),
