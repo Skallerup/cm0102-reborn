@@ -13,6 +13,7 @@ import { cmActive, cmRand } from './cmPlayerData';
 import { CM_LEAGUE_CUT, cmCalendarOn, cmFaCupDate, cmFindNewDate, cmLeagueSchedule, cmPlaceFixture } from './cmCalendar';
 import { cmEuroFinished, cmEuroResult } from './cmEurope';
 import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHomeFirst, cmCupRoundFlags, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupStructure, cmRandomizeRound, cmVansEntrants } from './cmCups';
+import { CM_CUP_TABLES } from './data/cmCupTables';
 import { nation01 } from './cmFitness';
 import { CM_LEAGUE_FLAGS, cmLeaguePairs } from './cmFixtures';
 
@@ -260,7 +261,7 @@ export function setupCup(nation: number, name: string, clubs: number[], season: 
   const natKey = cmNatCupOn(g, nation);
   if (natKey) {
     // ved spilstart findes club.dat's divisioner (g.cmFinRaw/cmLowerDiv) først efter cmFinanceNewGame – så samles listen på første dag (cmFaCupDay)
-    const ent = g.cmFinRaw ? CM_CUP_ENTRANTS[natKey](g, nation) : null;
+    const ent = g.cmFinRaw ? CM_CUP_ENTRANTS[natKey](g, nation, cmCupEntrantsRand(g, natKey, season)) : null;
     let rounds = 0;
     while (cmCupRoundShape(natKey, season, rounds + 1)) rounds++;
     g.comps[id] = { id, name, type: 'cup', nation, tier: 0, clubs: ent?.slice() ?? [], table: [], ties: [], stage: '', finished: false, pending: 0,
@@ -474,6 +475,11 @@ export function cmFaOn(g: GameState, nation: number): boolean {
   return g.cmCupPort === 1 && cmCalendarOn(g) && cmCupKey(g, nation) === 'ENG';
 }
 
+/** pokalens egen talrække til collect_entrants (frø, klassens create_round_table-adresse, år – som FA Cup'ens cmRand(…, 0x56fab0, år)) */
+function cmCupEntrantsRand(g: GameState, key: string, year: number): (n: number) => number {
+  return cmRand(g.seed ?? 0, CM_CUP_TABLES[key]?.fn ?? 0, year);
+}
+
 /** (3/12) landets pokal med porteret deltagerliste (cmCups.ts CM_CUP_ENTRANTS): spil startet med modulet (g.cmNatCups) og originalens kalender →
  *  tabel-nøglen, ellers null */
 export function cmNatCupOn(g: GameState, nation: number): string | null {
@@ -492,7 +498,7 @@ export function cmFaCupDay(g: GameState): void {
     if (!m?.cmFa || comp.finished) continue;
     const year = m.cmYear as number, key = (m.cmCup as string | undefined) ?? 'ENG';
     if (!m.cmEnt && key !== 'ENG') {
-      m.cmEnt = CM_CUP_ENTRANTS[key]?.(g, comp.nation) ?? [];
+      m.cmEnt = CM_CUP_ENTRANTS[key]?.(g, comp.nation, cmCupEntrantsRand(g, key, year)) ?? [];
       comp.clubs = (m.cmEnt as number[]).slice();
     }
     if (!m.cmEnt) {

@@ -23,6 +23,7 @@ import { nation01 } from './cmFitness';
 import { clubRepMem } from './cmPlayerData';
 import { msvcQsort } from './engine/grid/subs';
 import { FA_TROPHY } from './data/cm0102';
+import { KEY_COMP_GLOBALS } from './cmKeyIds';
 
 export interface CmCupRoundInfo {
   date: string; slot: number; legs: number; gap: number; replays: number;
@@ -348,8 +349,57 @@ export function cmDenCupEntrants(g: GameState, nation: number): number[] {
   return out;
 }
 
-/** de pokaler, hvis collect_entrants er porteret (nøgle → klassens liste) – resten bruger setupCup's egen lodtrækning */
-export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number) => number[]> = { DEN: cmDenCupEntrants };
+/** comp.dat-id'et i en nøgleglobal ([0x9cf548..0x9cfa04] – cmKeyIds.ts), −1 uden */
+const keyComp = (addr: number): number => KEY_COMP.get(addr) ?? -1;
+const KEY_COMP = new Map(KEY_COMP_GLOBALS);
+
+/** ScoFaCup's antal deltagere (+0x3e = 0x32, 0x7edb08) */
+export const SCO_ENTRANTS = 50;
+
+/** ScoFaCup::collect_entrants 0x7edaf0 → +0xa7 (klub-id'erne i listens rækkefølge; `nation` = Skotlands id i spillet). Klubberne i
+ *  klubtabellens rækkefølge (id'erne stiger som 0xae23b4); T = lokal tabel (højst 30, 0x7edb9f/0x7edc1d):
+ *   (1) land +0x53 = Skotland [0x9cf45c], ikke landshold (0x53b900) og division +0x57 = "A Lower Division" [0x9cf764] → T;
+ *       0x4afbd0(T, |T|, 8) (qsort efter omdømme + min(24, |T|) ombytninger) og |T| = 8 (0x7edc19);
+ *   (2) division = Scottish Third [0x9cf5e8] eller Second [0x9cf5e4] → T (fra plads 8, højst 30);
+ *   0x4afb40(T, |T|): 3·|T| ombytninger rand(|T|) ↔ rand(|T|); listen = T;
+ *   (3) Scottish First Division [0x9cf5e0] til 50; 20 ombytninger: i = n − rand(10) − 1, j = n − rand(10) − 1 (0x7edd2c);
+ *   (4) Scottish Premier Division [0x9cf5dc] til 50. Svar 1, når der er 50 (rundetabellen SCO: R1 16, R2 + 12, R3 + 22). */
+export function cmScoCupEntrants(g: GameState, nation: number, rand: (n: number) => number): number[] {
+  const clubs = Object.values(g.clubs).sort((a, b) => a.id - b.id);
+  const lower = g.cmLowerDiv ?? -1;
+  const [prm, first, second, third] = [0x9cf5dc, 0x9cf5e0, 0x9cf5e4, 0x9cf5e8].map(keyComp);
+  let T: Club[] = [];
+  for (const c of clubs) {
+    if (T.length >= 30) break;
+    if (lower >= 0 && c.nation === nation && divOf(g, c) === lower) T.push(c);
+  }
+  pickByRep(g, T, 8, rand);
+  T = T.slice(0, 8);
+  for (const c of clubs) {
+    if (T.length >= 30) break;
+    const d = divOf(g, c);
+    if (d >= 0 && (d === third || d === second)) T.push(c);
+  }
+  const n = T.length;
+  for (let k = 0; k < 3 * n; k++) { const a = rand(n), b = rand(n); const t = T[a]; T[a] = T[b]; T[b] = t; }
+  const out = T.map((c) => c.id);
+  const addDiv = (d: number) => { if (d >= 0) for (const c of clubs) { if (out.length >= SCO_ENTRANTS) return; if (divOf(g, c) === d) out.push(c.id); } };
+  addDiv(first);
+  const cnt = out.length;
+  for (let k = 0; k < 20; k++) {
+    const i = ((cnt - rand(10) - 1) << 24) >> 24, j = ((cnt - rand(10) - 1) << 24) >> 24;
+    if (i < 0 || j < 0) continue;
+    const t = out[i]; out[i] = out[j]; out[j] = t;
+  }
+  addDiv(prm);
+  return out;
+}
+
+/** de pokaler, hvis collect_entrants er porteret (nøgle → klassens liste) – resten bruger setupCup's egen lodtrækning. `rand` = pokalens egen
+ *  talrække (cmCupEntrantsRand) */
+export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number, rand: (n: number) => number) => number[]> = {
+  DEN: cmDenCupEntrants, SCO: cmScoCupEntrants,
+};
 
 /** rundens +0x0b (b0b – 0x51e8b2) */
 export function cmCupRoundFlags(key: string, year: number, round: number): number {
