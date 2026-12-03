@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): 0x684cd0 → 0x686670 for ligaer (cmLeagueNews.ts, fra updateTablePositions); modtagere 0x7863f0/0x7862d0/0x7861e0; tekster 0x48c6d0/0x5785b0; opfundne news.champions/promoted/relegated slået fra for England; news-league2 (≈60 andre ligaklasser) åben; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): 0x684cd0 → 0x686670 type 0xc status 6 (cmEuroGroupsDaily), tekst 0x584550→0x4b4590 (0x9a3e74/0x9a3ed4); comp.groupThrough/groupOut/qualified fjernet; ingen 0xfe for CL-grupper; FP uændret; parity news-cup done, news-league nyt
 - 2026-12-03 – Skudt live (v0.45.0): Lønformlens personnummer = originalens hukommelsesrækkefølge (0x524d70-beholdte, så 0x527240-stab, så menneskepladser), 94 % samme ottendedel mod 64 %; kampudgift min. £500 (0x59a8d1–0x59a8e0, ikke reservekampe); FP 55dd790f2fadf986 → 8a1f6a10ca3a3118
 - 2026-12-03 – Skudt live (v0.45.0): K3 143→136 (role.DM/CM/AM, Copa America); + paritetsoversigt med konkrete punkter pr. område (93,0 %); + oversat kode: 0x544410 n:2 (ingen spilændring, FP uændret)

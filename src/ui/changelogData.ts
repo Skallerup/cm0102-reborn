@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-03',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Ligaernes nyheder om mesterskab, oprykning, play-off og nedrykning kommer nu som i originalen den dag, placeringen er matematisk afgjort, med originalens tekster (de engelske ligaer).", en: "League title, promotion, play-off and relegation news now arrive as in the original on the day the position is mathematically certain, with the original's texts (English leagues)." },
       { da: "Champions League: nyheden \"videre fra gruppen\" kommer nu som i originalen, den dag holdet er sikker på top 2, med originalens tekst – de opfundne nyheder ved lodtrækningen er fjernet.", en: "Champions League: the \"qualified from the group\" news now arrives as in the original, on the day the team is sure of a top-2 place, with the original text – the invented draw-time news is gone." },
       { da: "⚠ Kræver et nyt spil: Økonomi: standardlønnen bruger nu personens nummer i hukommelsen som originalen, og hver kamp undtagen reservekampe koster klubben mindst £500.", en: "⚠ Requires a new game: Finances: the default wage now uses the person's number in memory as in the original, and every match except reserve matches costs the club at least £500." },
       { da: "Positionsnavne (Defensive/Central/Attacking Midfielder) og Copa America har nu originalens ordlyd.", en: "Position names (Defensive/Central/Attacking Midfielder) and Copa America now use the original wording." },
