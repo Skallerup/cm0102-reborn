@@ -120,7 +120,7 @@
         },
         {
           "id": "cal-cups",
-          "title": "Pokal-/Europa-rester: Europa-uger søndag 0x5ae9d0, Liga Cup 3.–4. runde datoer, vejrudsættelser 0x923630, venskabskampe på Europa-dage (H) – tjekket 3/12: 0x5ae9d0 porteret 19/11 (cmEuroClubMoves); tilbage: vejrudsættelser 0x923630 (ikke porteret, cmWeather.ts), H 0x5abc30/0x5ab510 for venskabskampe, Liga Cup 3.–4. runde-datoer ikke målt mod dagsbillederne (næste: cm-day-lockstep STEP=7)",
+          "title": "Pokal-/Europa-rester: Europa-uger søndag 0x5ae9d0, Liga Cup 3.–4. runde datoer, vejrudsættelser 0x923630, venskabskampe på Europa-dage (H) – målt 3/12 (fixture-dump mod dagsbillederne, frø 1): England ens i struktur (FA Cup 9 runder + omkampe runde+11 dage, Liga Cup 21/8–31/3 inkl. 3.–4. runde og flytninger, Charity Shield, Vans Trophy, CL/UEFA – forskelle kun fra kampresultater); tilbage: andre landes pokaler (Danish Cup: oraklet 92 deltagere inkl. 48 amatørklubber og start 15/8, vi 46 fra 29/8 – setupCup estimeret, landenes collect_entrants/rundetabeller ikke porteret), vejrudsættelser 0x923630 (ikke porteret, cmWeather.ts), H 0x5abc30/0x5ab510 for venskabskampe",
           "size": "M",
           "hours": 8,
           "gain": 1.5,
