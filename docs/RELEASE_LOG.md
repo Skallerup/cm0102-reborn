@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): Forkørsel 0x5cc850: kampe pr. dag (0x6b3c10/0x6b4360) + 0x51f890 + Injury/Discipline i cmPrerun; playOverdue(live) kun reserve; FP uændret; nyt spil Normal 74,7→78,6 s (fitness-trin 7→41 s, sluttrin væk)
 - 2026-12-03 – Skudt live (v0.45.0): NorCup 0x78f020/0x78f890 + forkørsel 0x5cc850 med 0x51f890 dag for dag (cmNatCupPrerun), næste sæson 0x78fb90; forårsligaer spilles stadig samlet ved start (ikke dag for dag); FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): SweCup 0x88da20 (244, 8 grupper via 0x88dc57), vt+8 0x88d690 + under-pokaler 0x88dda0, hovedturnering 0x88e060; SWE_G0/G1 rundetabeller; Norge stadig slået fra; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): cmFraCupEntrants 0x5baa50 (222 pladser, loft 184 i 2001), hjemmeregel 0x5bb030; Sverige 0x88da20 læst (grupper 0x88e420/0x4a2540 mangler); Norge slået fra; FP uændret
