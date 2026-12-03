@@ -303,7 +303,9 @@ export function playNation(home: number, away: number, kind: IntlResult['kind'],
   const res: IntlResult & { pens?: [number, number] } = { date: g.date, home, away, hg: hs.goals, ag: as.goals, kind, stage, ...(rep.pens ? { pens: rep.pens } : {}), ...(TOUR_KINDS.has(kind) ? { mini: packReport(rep, (id) => g.players[id]?.number) } : {}) };
   const st = state();
   st.results = [res, ...st.results].slice(0, 150);
-  if (u21) return res;
+  // 0x76b600 @0x76ba80 kalder 0x7706c0 for alle landsholdets hold (A, 'B', U21 – 0x5409b0/+0x40) – også U21-kampene får klubbernes nyhed 0x24
+  // (oraklet, frø 1: 31/8 og 5/10-01 med turnering 401); navnet er holdets land (0x53b3d0 → 0x542100), runden 0x4bff70 = friendly
+  if (u21) { if (cmIntlOn(g)) cmIntlMatchReport(g, rep, home, away, res.hg, res.ag, 'friendly', caps); return res; }
   if (cmRep) {
     const fc: FifaComp = kind === 'friendly' ? 'friendly' : kind === 'wc' ? 'wc' : kind === 'euro' ? 'euro' : kind === 'wcq' ? 'world' : kind === 'euroq' ? 'qual' : 'finals';
     cmFifaRecord(g, home, away, res.hg, res.ag, fc, kind === 'friendly' || kind === 'euroq' || kind === 'wcq', g.date);
