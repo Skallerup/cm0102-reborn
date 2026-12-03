@@ -20,7 +20,7 @@
 //
 //   CM_DBSIZE=2 npx tsx scripts/build-cm-data.mts <.orig-db/Original-3.9.60-Database-Swedish_fixed> <scratch>/world-dbs2.json 2001
 //   WORLD=<scratch>/world-dbs2.json node scripts/measure.mjs -- npx tsx scripts/cm-day-lockstep.ts [til-dato=2002-06-30]   (hel sæson pr. dag ≈ 19 min)
-// Miljø: SNAPS=<fil:iso,…> (ellers de kendte billeder nedenfor, de manglende springes over), EX=antal eksempler, ONLY=feltfilter,
+// Miljø: SNAPS=<fil:iso,…> (ellers de kendte billeder nedenfor, de manglende springes over), EX=antal eksempler, ONLY=feltfilter, FINLOG=gate,tv,… (sæsonposterne pr. klub og dag),
 //        JSON=<fil> (alle tal), CLUB=Arsenal, SQUAD_DIFF=1 (pr. billede: engelske ligaklubbers spillere kun hos os / kun i originalen efter årsag;
 //        SQUAD_PICK=<dato> PL-klubbernes kandidater uden skadede/udelukkede), INJ=1 skadede pr. klub efter 0x62c400-status begge sider + vores kilder
 //        (NB: spillet står på dagen FØR billedet – oraklets billede har dagens kampskader med, sammenlign kampdage med næste dags linje).
@@ -437,6 +437,7 @@ function compareDay(v: View) {
         if (!oo && !mo) continue;
         chk(`økonomi: sæsonpost ${FINK[i]} ±5 %`, near(oo, mo, 0.05, 100), lab(`${oo} mod ${mo}`));
         dist(`økonomi: sæsonpost ${FINK[i]} (£)`, oo, mo);
+        if (process.env.FINLOG && process.env.FINLOG.split(',').includes(FINK[i]) && oo !== mo) console.log(`  [fin ${today}] ${c.name} ${FINK[i]}: ${oo} mod ${mo}`);
       }
     }
     chk('klub: omdømme (+0x80)', (g.cmClubRep?.[c.id] ?? c.rep * 100) === m.s16(adr + 0x80), lab(`${g.cmClubRep?.[c.id]} mod ${m.s16(adr + 0x80)}`));

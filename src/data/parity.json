@@ -152,8 +152,8 @@
       "name": "Økonomi, kontrakter, lønninger",
       "nameEn": "Economy, contracts, wages",
       "weight": 12,
-      "pct": 92,
-      "status": "Logik porteret (løn/Signing On, Release Clause, salgssvar, bonusser, lønloft 1:1 med 3.9.68). Tilbage: computerklubbernes fornyelser (15–30 % færre, ~20 % lavere løn), 2026/27-økonomiens niveau og bestyrelsens rest.",
+      "pct": 96,
+      "status": "Logik porteret (løn/Signing On, Release Clause, salgssvar, bonusser, lønloft 1:1 med 3.9.68). Fornyelserne målt ens med oraklet 3/12 (Arsenal-målefejl). Tilbage: 2026/27-økonomiens niveau og bestyrelsens rest.",
       "updated": "2026-12-03",
       "items": [
         {
@@ -206,8 +206,8 @@
           "size": "M",
           "hours": 6,
           "gain": 3,
-          "status": "open",
-          "link": "notes/agent-notes/pl-contracts-2026-12-03.md"
+          "status": "done",
+          "link": "notes/agent-notes/eco-renew/NOTES.md"
         },
         {
           "id": "eco-2026",
@@ -220,7 +220,7 @@
         },
         {
           "id": "eco-board",
-          "title": "Bestyrelsens tillid rest: wa/wc ~300 over, Man Utd 5250 i oraklet (formuebånd 2, flag 0x382), PL/Third lidt længere fra",
+          "title": "Bestyrelsens tillid rest (målt 3/12, 3 frø mod frø 1): start/manager-skifter/nye managere ens (ny manager 7755–8120 mod 7893); wa/wc inden for spredningen; w6 hos klubber uden skifte ens til midt i marts, derefter oraklet +400–580 til 30/6 (7441–7646 mod 7952–8023) – oraklet hæver uden kampe sidst i maj (Man City +1079, w16 kun +84), vi først ved sæsonskiftet 20/6. Næste: daglig sporing 25/5→1/6 af 0x68f9c0/0x697c40 for Man City",
           "size": "S",
           "hours": 4,
           "gain": 1,
@@ -228,11 +228,11 @@
         },
         {
           "id": "eco-prerun",
-          "title": "Forkørslens økonomi bogføres ikke (0x59b9c0 – stadig åben: sæsonposten bonusser 14/7 Newcastle 0 mod 1684); minimumsomkostningen 500 ved normale kampe (0x59a8d1, fixture +0x40) porteret 3/12",
+          "title": "Forkørslens økonomi: målefejl – 14/7-billedet har dagens Intertoto-kamp (dag 194 er ikke forkørsel), vores spil sammenlignes før den; efter kampen bogføres gate/tv/bonusser (oraklets lodtrækning Villa–Newcastle, vores en anden). Minimumsomkostningen 500 (0x59a8d1) porteret 3/12",
           "size": "S",
           "hours": 3,
           "gain": 1,
-          "status": "open"
+          "status": "done"
         }
       ]
     },
