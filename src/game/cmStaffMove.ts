@@ -53,7 +53,7 @@
 // 0x690890 for spillets genererede stab (ingen ikke-spillerpost), trupplanen for menneskets klub ved hans egen ansættelse (0x84abe0 – fyrer ikke),
 // arbejdstilladelsens 0x8c7950 for stab med landskampe/landshold (de slipper igennem).
 import type { Club, GameState, Player, Staff, StaffRole } from './types';
-import { playingStaffPlayer } from './cmRetire';
+import { npStaffMap, playingStaffPlayer } from './cmRetire';
 import { cmGbp } from './cmMoney';
 import { addNews } from './state';
 import { cmStaffOn, cmRand, clubRepMem, cmPlanKick } from './cmPlayerData';
@@ -143,6 +143,7 @@ function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
   const cached = sc?.memo.staffCands as StaffCand[] | undefined;
   if (cached) return cached;
   const out: StaffCand[] = [];
+  const npM = npStaffMap(g);                                                        // én optælling af staben for hele løkken
   for (const s of Object.values(g.staff)) {
     if (!s.cmNp) continue;                                                          // 0x83fbdf: uden ikke-spillerpost
     // (runde 12) 0x83fa7c–0x83fbe4 tager alle personer i hukommelsen med ikke-spillerpost +0x69 – også de ledige, der hos os kun er Staff
@@ -151,7 +152,7 @@ function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
     // (+0x3d 13/15, fx Steve Davis/Northwich, David Leworthy/Havant) er spillerposten med ikke-spillerpost – kontrakten 0x4cf5a0 er hans
     // spillerkontrakt (restkontrakten nedenfor) og +0x39 hans klub. *Ikke porteret*: cmExtra ved en sådan klub uden spillerpost i spillet.
     const mem = !!s.cmExtra;
-    const pl = mem ? playingStaffPlayer(g, s) : undefined;
+    const pl = mem ? playingStaffPlayer(g, s, npM) : undefined;
     if (mem && (s.club || (s.cmClub !== undefined && !pl) || s.cmMem === false)) continue;
     if (s.role === 'manager' && s.club) continue;                                   // (klubbens manager – managerjobbet er MANAGER_MANAGER's)
     const p = mem ? memStaffPerson(g, s) : env.person(s.id);
