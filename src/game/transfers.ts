@@ -1354,7 +1354,10 @@ export function processOffers() {
         completeTransfer(ro, wageDemand(p, rival), preferredYears(p));
         addNews({ cat: 'transfer', key: 'transfer.lostBiddingWar', params: { player: pname(p), club: rival.name, fee: ro.fee }, link: { kind: 'player', id: p.id } });
       }
-    } else if (o.status === 'pending' && o.seller === g.userClub && g.date > o.respondBy) {
+    // (tr-loan 4/12) computerens lejebud (ønskelisten 0x84a020) på menneskets spillere forfalder ikke: i oraklet står de åbne, til mennesket
+    // svarer (s1 frø 1: median 27 dage, op til 159, 16 af 31 åbne ved sæsonslut; andre lejebud ~1 dag), og pladsen (+0x17 ≠ −1) holder målet
+    // (0x83cb40 trin 4). Før trak vi dem tilbage efter 5 dage – pladsen blev fri, og køberen lejede en anden (for mange lejer)
+    } else if (o.status === 'pending' && o.seller === g.userClub && g.date > o.respondBy && !(o.loan && cmMarketOn(g))) {
       o.status = 'withdrawn';
     }
   }
