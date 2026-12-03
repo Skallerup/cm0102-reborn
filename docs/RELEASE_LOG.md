@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): Reservekampe: find_fixture_clashes 0x5ad780 → callupOk 0x776fc0 (kode 0x15) dropper reservekampen; Arsenal 0x25 frø 1/2/3 27/28/24 mod 26/23/25; + staff-jobs runde 21/21b (ja-andel = frøspredning); FP 2001 cdc3a9ba906b250b → a8039ba8c81ec735
 - 2026-12-03 – Skudt live (v0.45.0): Naturalisering 0x8c5880 dag 100 (0x8c5b59–0x8c5ccf) + ankomstdato sub_535a80 0x535c96–0x535cfc (2/1-1996 → 2/1-(år−rand(2)−1)); staff +0x24 i cmSlMem; frø 1 12/4-02: 22 fælles/6 kun orakel/2 kun os (før 35); FP 2001 6f0a0b93dea92ba1 → cdc3a9ba906b250b (tilsigtet)
 - 2026-12-03 – Skudt live (v0.45.0): Forkørsel 0x5cc850: kampe pr. dag (0x6b3c10/0x6b4360) + 0x51f890 + Injury/Discipline i cmPrerun; playOverdue(live) kun reserve; FP uændret; nyt spil Normal 74,7→78,6 s (fitness-trin 7→41 s, sluttrin væk)
 - 2026-12-03 – Skudt live (v0.45.0): NorCup 0x78f020/0x78f890 + forkørsel 0x5cc850 med 0x51f890 dag for dag (cmNatCupPrerun), næste sæson 0x78fb90; forårsligaer spilles stadig samlet ved start (ikke dag for dag); FP uændret
