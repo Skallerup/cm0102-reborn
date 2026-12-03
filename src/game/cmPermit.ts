@@ -28,7 +28,8 @@
 // FIFA_RANKINGS::count_results_in_period 0x58d710 på FIFA-listens resultater (cmFifa.ts – uden den: g.cmWp.res med samme regler 0x58cf70/0x58d460).
 
 import type { Fixture, GameState, MatchReport, Player } from './types';
-import { cmActive, cmLogic } from './cmPlayerData';
+import { cmActive, cmLogic, staffJoined } from './cmPlayerData';
+import { keyNation } from './cmKeyNation';
 import { squad } from './state';
 import { ageOn } from './dates';
 import { regionOf } from './leagues';
@@ -174,12 +175,40 @@ export function cmPermitAfterMatch(g: GameState, f: Fixture, rep: MatchReport, u
   }
 }
 
+/** 0x8c5b59–0x8c5ccf (TRANSFER_MANAGER::daily_update, dag 100 = 11/4, slice 2): alle personer i en klub (+0x39) i et europæisk land (klubbens
+ *  land +0x53, verdensdel +0x71 = [0x9cfa10]), som ikke er EU-borgere dér (0x53d740(staff, land)), og som kom til klubben (+0x3e/+0x40) før dag 100
+ *  for 2 år siden (Spanien [0x9cf488], Portugal [0x9cf434]), 10 år siden (Italien [0x9cf360], Finland [0x9cf2fc], Rusland [0x9cf448]) eller
+ *  5 år siden (de andre) → andet statsborgerskab +0x1e = klubbens land. Uden dato (+0x40 = 0) tæller han som kommet for længe siden. */
+function cmNaturalise(g: GameState, y: number): void {
+  if (g.cmEurope === undefined || !g.cmNationCont) return;
+  const before = (iso: string | undefined, k: number) => {
+    if (!iso) return true;
+    const jy = +iso.slice(0, 4), jd = Math.round((Date.UTC(jy, +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(jy, 0, 1)) / 86400000);
+    return jy < y - k || (jy === y - k && jd < 0x64);
+  };
+  for (const p of Object.values(g.players)) {
+    const c = p.club ? g.clubs[p.club] : undefined;
+    if (!c || c.nation === undefined || c.nation < 0) continue;
+    const j = staffJoined(p);
+    if (!before(j, 2)) continue;                                              // 0x8c5bd2
+    if (g.cmNationCont[c.nation] !== g.cmEurope) continue;                    // 0x8c5c12
+    if (cmEuCitizenIn(g, p, c.nation)) continue;                              // 0x8c5c2f
+    const n = nameOf(g, c.nation);
+    const ok = n === keyNation(0x9cf488) || n === keyNation(0x9cf434) ? true                                  // 0x8c5c47/0x8c5c50
+      : before(j, 5) && n !== keyNation(0x9cf360) && n !== keyNation(0x9cf2fc) && n !== keyNation(0x9cf448) ? true // 0x8c5c58–0x8c5c90
+      : before(j, 10);                                                        // 0x8c5c92
+    if (ok) p.cmNation2 = c.nation;
+  }
+}
+
 /** 0x8c7330 – 1/1 og hver dag med dag-i-året % 7 = 0 (TRANSFER_MANAGER::daily_update 0x8c5880, slice 2) */
 export function cmPermitDaily(g: GameState): void {
   if (g.cmWp?.res && g.date.slice(8) === '18') fifaPrune(g, g.cmWp);
   if (!permitGate(g) || !g.cmPermit) return;
   const d = new Date(`${g.date}T00:00:00Z`), y = d.getUTCFullYear();
   const doy = Math.round((d.getTime() - Date.UTC(y, 0, 1)) / 86400000);
+  // 0x8c5b59: dag 100 (slice 2, efter 0x8c7330 – 100 % 7 ≠ 0, så aldrig samme dag) – naturaliseringen
+  if (doy === 0x64) cmNaturalise(g, y);
   if (doy % 7 !== 0) return;                                                  // dag 0 (1/1) er også ≡ 0 mod 7
   const tab = g.cmPermit;
   for (const k of Object.keys(tab)) {
