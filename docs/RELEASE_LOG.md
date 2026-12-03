@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): preMatchCheck: skytter kun med, hvis g.players[id] findes; Shell nameList/selectionProblems filtrerer manglende; fejl 608c693e 'reading first' (klassisk, Windows)
 - 2026-12-03 – Skudt live (v0.45.0): 0xfb1 (0x8f8670→0x8c16b0→0x8c18c0→0x8df9b0, tekst 0x8dffe0: 0xa9b79c/0xa9b7d0) i fireStaff og releasePlayer; erstatter opfundet tekst; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): compColors efter 0x53b7c0: land +0x90 tekst / +0x94 flade (pcol); Europas turneringer (club_comp +0x61/+0x65) kræver world-genbygning – åben; cal-cups uændret open
 - 2026-12-03 – Skudt live (v0.45.0): 0x412f00 award_raise_winner_reputation @0x413104–0x41314b: klubbens rec+6 +1000, klemt 1..10000, gulv 6500 (cmAwards raiseRep); w6 30/6 snit 7586→7605 (orakel 7777); FP uændret

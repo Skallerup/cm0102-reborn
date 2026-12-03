@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-03',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Rettet nedbrud før kampen, når en dødboldsskytte i taktikken ikke længere fandtes (slettet eller pensioneret spiller).", en: "Fixed a crash before a match when a set-piece taker in the tactic no longer existed (deleted or retired player)." },
       { da: "Når du giver en spiller eller en stabsperson fri transfer, kommer originalens nyhed nu: \"… given free transfer\" / \"… has been released on a free transfer by …\".", en: "Releasing a player or staff member on a free transfer now shows the original news item: \"… given free transfer\" / \"… has been released on a free transfer by …\"." },
       { da: "Turneringernes titelbjælke har nu landets farver som i CM 01/02 (tekst og flade) – fx Kroatiens og Sveriges ligaer viste før tekst i samme farve som bjælken.", en: "Competition title bars now use the nation's colours as in CM 01/02 (text and background) – e.g. Croatian and Swedish leagues previously showed text in the same colour as the bar." },
       { da: "Bestyrelsen får mere tillid til en manager, der vinder månedens eller årets pris (+1000, mindst 6500) – som i originalen.", en: "The board's confidence in a manager now rises when he wins a Manager of the Month or Year award (+1000, at least 6500) – as in the original." },
