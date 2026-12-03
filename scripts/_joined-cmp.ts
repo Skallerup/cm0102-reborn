@@ -29,7 +29,7 @@ for (let id = 0; id < n; id++) {
   if (oj === uj) { same++; continue; }
   diff++;
   const rj = w.ratings?.[p.id]?.j ?? '-'; const k = `${uj.slice(0, 4)}(raw ${rj === '1996-01-02' ? rj : rj.slice(0, 1) === '-' ? '-' : rj < '1970' ? '<1970' : 'x'})->${oj}`; hist.set(k, (hist.get(k) ?? 0) + 1);
-  if (ex.length < Number(process.env.EX ?? 25)) ex.push(`${id} ${p.first ?? ''} ${p.last} dob ${dob} club ${g.clubs[p.club]?.name} nat ${g.nations[p.nation]?.name} | u ${uj} o ${oj}`);
+  if ((!process.env.ONLY || k.includes(process.env.ONLY)) && ex.length < Number(process.env.EX ?? 25)) ex.push(`${id} ${p.first ?? ''} ${p.last} dob ${dob} club ${g.clubs[p.club]?.name} nat ${g.nations[p.nation]?.name} | u ${uj} o ${oj}`);
 }
 console.log('umatchede', unm, 'ens', same, 'forskellige', diff);
 console.log([...hist].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => `${k}: ${v}`).join('\n'));
