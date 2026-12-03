@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-03',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Rettet: en spiller, der har skrevet under på en ny kontrakt med din klub, står ikke længere, som om han \"vil have en ny kontrakt\" – klagen forsvinder dagen efter underskriften som i originalen.", en: "Fixed: a player who signed a new contract with your club no longer keeps saying he \"wants a new contract\" – the complaint clears the day after signing, as in the original." },
       { da: "Computerklubberne kan nu vælge spillende trænere ved klubber uden for ligaerne som stabsmål, men som i originalen giver de ikke et tilbud, når han har meldt sin pension.", en: "AI clubs can now target playing coaches at non-league clubs for staff jobs, but as in the original they make no offer once he has announced his retirement." },
       { da: "FIFA World Player of the Year uddeles nu i juni efter originalens afstemning blandt landene.", en: "FIFA World Player of the Year is now awarded in June after the original's vote among the nations." },
       { da: "Stabsfolk, der går på pension, står nu klubløse med jobkode 0, indtil deres afløser kommer – som i originalen.", en: "Retiring staff now remain unattached with job code 0 until their replacement arrives, as in the original." },
