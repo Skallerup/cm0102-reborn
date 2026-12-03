@@ -10,14 +10,33 @@
 // 0x969e84) 0x5785b0, som med plads 2 = 0xff går videre til 0x48c6d0. 0x48c6d0 (plads 5 = 0 → ligagrenen; a9 = 1 brødtekst med turneringens lange
 // navn +4, a9 = 0 overskrift med det korte +0x38): 5 0x98acec/0x989da4, 0 0x99b744/0x99b710, 1 0x99b698/0x99b664, 2 0x99b5e8/0x99b5b0,
 // 3 0x99b540/0x99b510, ellers "ERROR: No league fate yet" (0x99b4ec – nås ikke: ligaernes +0xd9 = 3 giver kun 5/0/1/2/3).
-// De andre landes ligaklasser har ofte egne vt+0x44/vt+0x48 (~60 klasser, fx Argentina 0x406aa0's gennemsnitsnedrykning) – ikke afkodet endnu,
-// så nyheden gives kun for de engelske ligaer (CM_LEAGUE_NEWS); de andre beholder de gamle nyheder ved sæsonslut.
+// De andre landes ligaklasser (news-league2): turneringsglobalerne sættes efter databasens navn i 0x60efd0, fabrikken 0x830520 bygger klassen pr.
+// global. Samme tekst som Premier League (vt+0x48 = 0x48c6d0, vt+0x44 = 0x686940 – eller Italien A/B 0x641dc0/0x646e70, Rusland 0x7ebc40, der
+// med ligaens +0x44 = 0xff går direkte til 0x686940): se CM_LEAGUE_NEWS. +0xd9 skrives hverken i klassernes ctor eller vt+0x8c (kun |= 0x40 i
+// Italien/Rusland/Kroatien, uden betydning for zonerne) → 3 som England; zonerne +0xbe..+0xc1 fra vt+0x8c = vores L.promo/playoff/relegation.
+// Scottish Premier (vtable 0x96f608, vt+0x48 0x7f3080): status 1 (mesterskabsgruppen) har egen tekst 0x9b549c/0x9b54d0 (kort navn +0x38),
+// resten går til 0x48c6d0. Egne klasser, der ikke er porteret endnu (beholder de gamle nyheder ved sæsonslut): Scottish First 0x7ef7c0, Dutch
+// First 0x5f7110, Norwegian First 0x791270, Swedish First 0x88f7f0, Argentina 0x406aa0/0x408ec0, Brasilien, Polen 0x7ca320, Japan 1 0x6640a0,
+// Australien 0x411a30, Italien C 0x654390, Spanien 2B 0x857e20, Nordirland 1 0x78c4f0 – og ligaer uden for fabrikken (Østrig, Schweiz, Tjekkiet,
+// Mexico, Korea, Kroatien 1: ikke afkodet).
 import type { GameState } from './types';
 import { addNews } from './state';
 import { forEachHuman } from './humans';
 
 /** ligaerne, hvis vt+0x48 er porteret (navnet i databasen) */
-const CM_LEAGUE_NEWS = new Set(['English Premier Division', 'English First Division', 'English Second Division', 'English Third Division']);
+const CM_LEAGUE_NEWS = new Set([
+  'English Premier Division', 'English First Division', 'English Second Division', 'English Third Division',   // 0x969d1c / 0x5785b0-klassen
+  'Scottish Premier Division', 'Scottish Second Division', 'Scottish Third Division',                         // 0x96f608 (0x7f3080), 0x96f6bc, 0x96f770
+  'Italian Serie A', 'Italian Serie B', 'Spanish First Division', 'Spanish Second Division',                  // 0x96c3cc, 0x96c480, 0x96fa68, 0x96fbd0
+  'German First Division', 'German Second Division', 'French First Division', 'French Second Division',      // 0x96b0e4, 0x96b304, 0x96aa24, 0x96ac2c
+  'Dutch Premier Division', 'Portuguese Premier League', 'Portuguese Second League',                         // 0x96b920, 0x96e6f0, 0x96e7a4
+  'Danish Premier Division', 'Danish First Division', 'Swedish Premier Division', 'Norwegian Premier Division', // 0x9696e4, 0x969630, 0x970198, 0x96ded4
+  'Belgian First Division', 'Turkish Premier Division', 'Russian Premier Division', 'Greek National A Division', // 0x967940, 0x97052c, 0x96f278, 0x96b568
+]);
+/** ligaer med egen vt+0x48-tekst for en status: [overskrift, brødtekst] */
+const OWN_TEXT: Record<string, Record<number, [string, string]>> = {
+  'Scottish Premier Division': { 1: ['cmlg.sco1', 'cmlg.b.9b54d0'] },   // 0x7f3080: 0x9b549c / 0x9b54d0
+};
 
 /** får ligaen originalens statusnyheder (sæsonen sat op med 0x684cd0's status – cmRecSt – og ligaklassens tekst porteret)? Så sendes de opfundne
  *  "champions"/"promoted"/"relegated"/"avoid relegation"/"fail to win promotion"-nyheder ved sæsonslut ikke. */
@@ -40,7 +59,7 @@ const STATUS_KEY: Record<number, [string, string]> = {
 /** 0x686670 for ligaen `lid`: klubben har fået status `s` */
 export function cmLeagueStatusNews(g: GameState, lid: string, club: number, s: number): void {
   if (!cmLeagueNewsOn(g, lid)) return;
-  const k = STATUS_KEY[s];
+  const k = OWN_TEXT[g.leagues[lid]?.name ?? '']?.[s] ?? STATUS_KEY[s];
   const comp = g.comps[lid];
   if (!k || !comp) return;
   const divs = [lid];

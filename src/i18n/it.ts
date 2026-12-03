@@ -5477,6 +5477,8 @@ Object.assign(it, {
   "cmlg.b.99b698": "{club} ha conquistato un posto nei playoff di {comp}.",
   "cmlg.b.99b5e8": "{club} è scivolato nella zona playoff di {comp}.",
   "cmlg.b.99b540": "{club} è retrocesso da {comp}.",
+  "cmlg.sco1": "{club} si qualifica per il girone scudetto",
+  "cmlg.b.9b54d0": "{club} si è qualificato per la fase del girone scudetto di {compS}.",
   "cmcup.b.99ef6c": "{club} ha perso in {fix} con una sconfitta complessiva per {x}-{y} contro {opp} a {stad}.",
   "cmcup.b.99f020": "{club} ha vinto in {fix} con una vittoria per {x}-{y} su {opp}.",
   "cmcup.b.99f0b0": "{club} ha vinto in {fix} con una vittoria per {x}-{y} su {opp} a {stad}.",

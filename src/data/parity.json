@@ -440,7 +440,7 @@
         },
         {
           "id": "news-league2",
-          "title": "Ligaernes statusnyheder for de andre landes ligaklasser: ~60 klasser med egne vt+0x44/vt+0x48 (fx Argentina 0x406aa0, 0x432770, 0x654390) og deres +0xd9/zoner – kun England er porteret (cmLeagueNews.ts)",
+          "title": "Ligaernes statusnyheder for de andre landes ligaklasser (0x686670 → vt+0x48): klaret – England, de generiske 0x48c6d0-klasser (Skotland 2/3, Italien A/B, Spanien 1/2, Tyskland 1/2, Frankrig 1/2, Holland PL, Portugal 1/2, Danmark PL/1, Sverige PL, Norge PL, Belgien 1, Tyrkiet PL, Rusland PL, Grækenland A) og Skotlands Premier (0x7f3080, status 1). Åbent: egne klasser Skotland 1 0x7ef7c0, Holland 1 0x5f7110, Norge 1 0x791270, Sverige 1 0x88f7f0, Argentina, Brasilien, Polen, Japan, Australien, Italien C, Spanien 2B, Nordirland 1; ligaer uden for fabrikken 0x830520 (Østrig, Schweiz, Tjekkiet, Mexico, Korea, Kroatien)",
           "link": "0x48c6d0",
           "size": "M",
           "hours": 6,

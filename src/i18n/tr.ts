@@ -5477,6 +5477,8 @@ Object.assign(tr, {
   "cmlg.b.99b698": "{club}, {comp} liginde play-off yeri elde etti.",
   "cmlg.b.99b5e8": "{club}, {comp} liginde play-off sıralarına geriledi.",
   "cmlg.b.99b540": "{club}, {comp} liginden küme düştü.",
+  "cmlg.sco1": "{club} şampiyonluk grubuna kaldı",
+  "cmlg.b.9b54d0": "{club}, {compS} şampiyonluk grubu aşamasına katılmaya hak kazandı.",
   "cmcup.b.99ef6c": "{club}, {fix} maçında {stad} sahasında {opp} karşısında toplamda {x}-{y} skorlu mağlubiyetle elendi.",
   "cmcup.b.99f020": "{club}, {fix} maçında {opp} karşısında {x}-{y} skorlu galibiyetle kazandı.",
   "cmcup.b.99f0b0": "{club}, {fix} maçında {stad} sahasında {opp} karşısında {x}-{y} skorlu galibiyetle kazandı.",

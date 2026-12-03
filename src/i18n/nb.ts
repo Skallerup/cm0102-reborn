@@ -8907,6 +8907,8 @@ Object.assign(nb, {
   "cmlg.b.99b698": "{club} har sikret seg en playoffplass i {comp}.",
   "cmlg.b.99b5e8": "{club} har falt ned på playoffplassene i {comp}.",
   "cmlg.b.99b540": "{club} har rykket ned fra {comp}.",
+  "cmlg.sco1": "{club} kvalifiserer seg til mesterskapsspillet",
+  "cmlg.b.9b54d0": "{club} har kvalifisert seg til mesterskapsspillet i {compS}.",
   "cmcup.b.99ef6c": "{club} har tapt i {fix} med et samlet {x}-{y}-nederlag mot {opp} på {stad}.",
   "cmcup.b.99f020": "{club} har vunnet i {fix} med en {x}-{y}-seier over {opp}.",
   "cmcup.b.99f0b0": "{club} har vunnet i {fix} med en {x}-{y}-seier over {opp} på {stad}.",

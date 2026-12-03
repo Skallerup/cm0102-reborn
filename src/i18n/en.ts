@@ -3526,6 +3526,8 @@ export const en: Record<string, string> = {
   "cmlg.b.99b698": "{club} have achieved a playoff place in the {comp}.",
   "cmlg.b.99b5e8": "{club} have dropped into the playoffs in the {comp}.",
   "cmlg.b.99b540": "{club} have been relegated from the {comp}.",
+  "cmlg.sco1": "{club} qualify for championship group",
+  "cmlg.b.9b54d0": "{club} have qualified for the championship group stage of the {compS}.",
   "cmcup.b.99ef6c": "{club} have lost in the {fix} with a {x}-{y} aggregate defeat by {opp} at {stad}.",
   "cmcup.b.99f020": "{club} have won in the {fix} with a {x}-{y} win over {opp}.",
   "cmcup.b.99f0b0": "{club} have won in the {fix} with a {x}-{y} win over {opp} at {stad}.",

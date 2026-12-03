@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import { updateTablePositions } from '../src/game/cmBoardGame';
+import { cmLeagueNewsOn, cmLeagueStatusNews } from '../src/game/cmLeagueNews';
 import type { CmBoardState } from '../src/game/cmBoard';
 import { newsBody, newsTitle } from '../src/ui/screens/common';
 import { en } from '../src/i18n/en';
@@ -57,7 +58,36 @@ describe('ligaernes status 5/0/1/3 (0x684cd0 → 0x686670 → 0x48c6d0)', { time
     expect(newsTitle(news('cmlg.s1').at(-1)!)).toMatch(/ reach playoffs$/);
     expect(newsBody(news('cmlg.s1').at(-1)!)).toMatch(/ have achieved a playoff place in the .+\.$/);
   });
+  it('news-league2: Italien A-klassen (0x641dc0 → 0x686940, 0x48c6d0) og Skotlands Premier (0x7f3080 status 1)', () => {
+    const nat = (n: string) => world.nations.findIndex((x) => x.name === n);
+    const ita = nat('Italy'), sco = nat('Scotland');
+    createGame(world, { managerName: 'T', managerNation: ita, clubId: world.clubs.find((c) => c[1] === 'Lazio')![0], activeNations: [ita, sco], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
+    const g = gs();
+    const lid = (name: string) => Object.keys(g.leagues).find((k) => g.leagues[k].name === name)!;
+    const sa = lid('Italian Serie A'), spl = lid('Scottish Premier Division');
+    (g.cmRecSt ??= {})[sa] = 1; g.cmRecSt[spl] = 1;
+    expect(cmLeagueNewsOn(g, sa)).toBe(true);
+    const news = (k: string) => g.news.filter((n) => n.key === k);
+    const t = g.comps[sa].table, n = t.length;
+    t.forEach((r, i) => Object.assign(r, { p: (n - 1) * 2 - 1, pts: i === 0 ? 90 : i < n - 4 ? 80 - i : 20 - i }));
+    const b5 = news('cmlg.s5').length, b3 = news('cmlg.s3').length;
+    updateTablePositions(g, {} as CmBoardState, sa);
+    expect(news('cmlg.s5').length).toBe(b5 + 1);
+    expect(newsBody(news('cmlg.s5').at(-1)!)).toMatch(/ have won the .+ championship\.$/);
+    void b3;   // nedrykningszonen +0xc1 for Italien kommer fra rules.relegated/tableStatusHooks – ikke tjekket her
+    // Skotland: status 1 → egen tekst; manageren er ikke i divisionen → ingen nyhed, ellers 0x9b549c/0x9b54d0
+    const club = g.comps[spl].clubs[0];
+    cmLeagueStatusNews(g, spl, club, 1);
+    expect(news('cmlg.sco1').length).toBe(0);
+    g.userClub = club;
+    cmLeagueStatusNews(g, spl, club, 1);
+    const ns = news('cmlg.sco1').at(-1)!;
+    expect(newsTitle(ns)).toBe(`${g.clubs[club].short} qualify for championship group`);
+    expect(newsBody(ns)).toMatch(/ have qualified for the championship group stage of the .+\.$/);
+  });
   it('exe-strengene (K3)', () => {
+    expect(en['cmlg.sco1']).toBe('{club} qualify for championship group');
+    expect(en['cmlg.b.9b54d0']).toBe('{club} have qualified for the championship group stage of the {compS}.');
     expect(en['cmlg.s5']).toBe('{club} win {compS}');
     expect(en['cmlg.b.98acec']).toBe('{club} have won the {comp} championship.');
     expect(en['cmlg.s3']).toBe('{club} relegated');
