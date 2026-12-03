@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): cmFraCupEntrants 0x5baa50 (222 pladser, loft 184 i 2001), hjemmeregel 0x5bb030; Sverige 0x88da20 læst (grupper 0x88e420/0x4a2540 mangler); Norge slået fra; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): Liga Cup collect_entrants 0x56ccc0 + seedet lodtrækning 0x51d2d0 (flag 0x403), lodtrækningsdatoer som originalen, flag g.cmLcSeed; Norge fundet (0x78f020/0x51f890) men ikke koblet ind; FP 0d3545eaace8c874 → 6f0a0b93dea92ba1
 - 2026-12-03 – Skudt live (v0.45.0): Trupkontrol 0x8cd450 (grænse 50, club +0xd7): udlejede tæller, tilgang 0 ved leje/prøve hos køberen (0x8cd5ae), byttespillere −1, ingen kontrol ved tilgang ≤0 (0x8cd794), B-hold via 0x540a50
 - 2026-12-03 – Skudt live (v0.45.0): sort_round_teams 0x51d2d0 → cmSortRoundTeams (flag 0x400); DFB-Pokal 0x5d9370 + hjemmeregel 0x5d9930; Norge 0x78f890 porteret men ikke koblet ind (pokalår ved spilstart); FP uændret 0d3545eaace8c874
