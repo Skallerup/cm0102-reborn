@@ -1378,6 +1378,14 @@
     {
       "key": "transfer.noWorkPermit",
       "reason": "Returneres kun, når !cmPermitOn(g) (gamle gemte spil/udvidet); spil startet med porten afgør arbejdstilladelsen først ved handlens gennemførelse (0x8c7950)"
+    },
+    {
+      "key": "cl.pl.jaded.exhausted",
+      "reason": "Skabelonstreng i exe'en ('<%d - jadedness>% - Exhausted' / '- Lacking match practice'): teksten er originalens, men står kun som del af en længere streng"
+    },
+    {
+      "key": "cl.pl.jaded.practice",
+      "reason": "Skabelonstreng i exe'en ('<%d - jadedness>% - Exhausted' / '- Lacking match practice'): teksten er originalens, men står kun som del af en længere streng"
     }
   ],
   "patterns": [
