@@ -453,7 +453,8 @@
           "size": "M",
           "hours": 6,
           "gain": 4,
-          "status": "open"
+          "status": "progress",
+          "link": "notes/agent-notes/news-scope-2026-12-03.md"
         },
         {
           "id": "news-awards",
