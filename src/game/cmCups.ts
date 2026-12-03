@@ -431,8 +431,9 @@ export function cmPorCupEntrants(g: GameState, nation: number, rand: (n: number)
 
 /** de pokaler, hvis collect_entrants er porteret (nøgle → klassens liste) – resten bruger setupCup's egen lodtrækning. `rand` = pokalens egen
  *  talrække (cmCupEntrantsRand) */
-export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number, rand: (n: number) => number, seed?: number[]) => number[]> = {
+export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number, rand: (n: number) => number, seed?: number[], year?: number) => number[]> = {
   DEN: cmDenCupEntrants, SCO: cmScoCupEntrants, POR: cmPorCupEntrants, GER: (g, n, r, s) => cmGerCupEntrants(g, n, r, s),
+  FRA: (g, n, _r, _s, y) => cmFraCupEntrants(g, n, y ?? 2001),
 };
 // NOR (cmNorCupEntrants) er porteret, men ikke koblet ind: pokalåret ved en spilstart i juli (Norge spiller forår–efterår; R1 trækkes 7/3) –
 // NorCup's konstruktør 0x78f020 (fra Norges opsætning 0x836050) får spilstartens år [0xdd6eca] (2001); Cup::update_for_date 0x51f890 trækker
@@ -548,6 +549,51 @@ export function cmNorCupEntrants(g: GameState, nation: number, seed: number[] = 
   return out;
 }
 
+/** FraCup's antal deltagere (+0x3e = 0xde, 0x5baa64) */
+export const FRA_ENTRANTS = 222;
+
+/** FraCup::collect_entrants 0x5baa50 (vtabel 0x96a864; fra vt+8 0x5bae50) → +0xa7 (klub-id'erne i listens rækkefølge; +4/+5 = 0). `nation` =
+ *  Frankrigs id i spillet, `year` = pokalens år +0x40. Klubberne i klubtabellens rækkefølge; amatørgrænsen L = 184 i 2001 (+0x40 = 0x7d1),
+ *  ellers 182 (0x5bab7f: 0xb8 − 2·(år ≠ 2001)):
+ *   (1) division +0x57 = National [0x9cf5d4] – uden grænse;
+ *   (2) division = A Lower [0x9cf764] og reservedivisionen +0x60 = CFA [0x9cf5d8] (sat af Nationals nedrykning 0x5bc957 – club.dat's +0x60
+ *       ligger ikke i world-filen, og spillet nedrykker ikke til A Lower med +0x60 – grenen er tom her), til L;
+ *   (3) land +0x53 = Frankrig [0x9cf300], division = A Lower og +0x60 = 0, til L;
+ *   (4) uden landsholdene (de sidste 2·[0xae2350] klubber – her: klubber uden club.dat-post i cmFinRaw): land = Frankrig og ingen division, til L;
+ *   (5) Second [0x9cf5d0] og (6) First [0x9cf5cc] til 222. Svar 1, når der er 222 – ellers 0, og pokalen spilles med de deltagere, der er (tomme
+ *  pladser = oversiddere). Rundetabellen FRA (0x5ba3f0): R1 [0, 40), R2 nye [40, 204), R4 nye [204, 222); fra R2 +0x0b & 1 → vt+0x90 0x5bb030. */
+export function cmFraCupEntrants(g: GameState, nation: number, year: number): number[] {
+  const clubs = Object.values(g.clubs).sort((a, b) => a.id - b.id);
+  const [d1, d2, nat] = [0x9cf5cc, 0x9cf5d0, 0x9cf5d4].map(keyComp);
+  const lower = g.cmLowerDiv ?? -1;
+  const cap = year === 2001 ? 0xb8 : 0xb6;
+  const out: number[] = [];
+  if (nat >= 0) for (const c of clubs) if (divOf(g, c) === nat) out.push(c.id);
+  if (lower >= 0) for (const c of clubs) { if (out.length >= FRA_ENTRANTS) break; if (c.nation === nation && divOf(g, c) === lower && out.length < cap) out.push(c.id); }
+  for (const c of clubs) {
+    if (out.length >= FRA_ENTRANTS) break;
+    if (c.nation === nation && divOf(g, c) < 0 && g.cmFinRaw?.[c.id] !== undefined && out.length < cap) out.push(c.id);
+  }
+  for (const d of [d2, d1]) if (d >= 0) for (const c of clubs) { if (out.length >= FRA_ENTRANTS) break; if (divOf(g, c) === d) out.push(c.id); }
+  return out;
+}
+
+/** FraCup vt+0x90 = 0x5bb030(a, b) (set_home_teams_for_round 0x51e870 med +0x0b & 1; svaret b → siderne byttes): a uden division → 0;
+ *  a i First [0x9cf5cc]: b uden division eller b hverken i First eller Second [0x9cf5d0] → b; a i Second: b uden division eller b's division
+ *  +0x69 < Nationals [0x9cf5d4] +0x69 → b; a i National: b uden division eller b's +0x69 < CFA's [0x9cf5d8] +0x69 → b; ellers 0.
+ *  Svar true = side a hjemme. */
+export function cmFraCupHomeFirst(g: GameState, a: number, b: number): boolean {
+  const [d1, d2, nat, cfa] = [0x9cf5cc, 0x9cf5d0, 0x9cf5d4, 0x9cf5d8].map(keyComp);
+  const div = (cid: number) => { const c = g.clubs[cid]; return c ? divOf(g, c) : -1; };
+  const rep = (d: number) => s16(g.cmCompRep?.[d] ?? 0);
+  const da = div(a), db = div(b);
+  if (da < 0) return true;
+  if (da === d1) return !(db < 0 || (db !== d1 && db !== d2));
+  if (da === d2) return !(db < 0 || rep(db) < rep(nat));
+  if (da === nat) return !(db < 0 || rep(db) < rep(cfa));
+  return true;
+}
+
 /** Cup::sort_round_teams 0x51d2d0 (rundens +0x0d & 0x400 – den seedede lodtrækning; draw_round 0x51c4df). `teams` = rundens pladser i kampenes
  *  rækkefølge (a, b, a, b …; uden plads = tom), `flag(klub)` = deltagerpostens +4 (seedningen, signed byte):
  *   - 0x51d3ee: for hver kamp k og side a, b en post {hold, link, flag}; tom side → flag 0xff, og siden forbliver tom (−1), ellers −2 (ledig).
@@ -614,9 +660,9 @@ export function cmCupRoundMatchFlags(key: string, year: number, round: number): 
   return roundsOf(key, year)?.[round - 1]?.[5] ?? 0;
 }
 
-/** set_home_teams_for_round 0x51e870 med +0x0b & 1 → klassens vt+0x90: GerCup 0x5d9930, ellers Cup 0x522360 (cmCupHomeFirst) */
+/** set_home_teams_for_round 0x51e870 med +0x0b & 1 → klassens vt+0x90: GerCup 0x5d9930, FraCup 0x5bb030, ellers Cup 0x522360 (cmCupHomeFirst) */
 export function cmCupHome(g: GameState, key: string, a: number, b: number): boolean {
-  return key === 'GER' ? cmGerCupHomeFirst(g, a, b) : cmCupHomeFirst(g, a, b);
+  return key === 'GER' ? cmGerCupHomeFirst(g, a, b) : key === 'FRA' ? cmFraCupHomeFirst(g, a, b) : cmCupHomeFirst(g, a, b);
 }
 
 /** rundens +0x0b (b0b – 0x51e8b2) */

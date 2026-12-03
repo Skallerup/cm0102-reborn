@@ -1,7 +1,7 @@
 // (3/12) Scottish Cup (ScoFaCup::collect_entrants 0x7edaf0) og Taça de Portugal (PorCup::collect_entrants 0x7ce220) som originalen (cmCups.ts):
 // divisionerne er nøgleglobalerne (KEY_COMP_GLOBALS – SCO 34/35/36/37, POR 46/47/48/49/50/51/106), "A Lower Division" = 357.
 import { describe, expect, it } from 'vitest';
-import { CM_CUP_ENTRANTS, GER_ENTRANTS, NOR_ENTRANTS, POR_ENTRANTS, SCO_ENTRANTS, cmCupHome, cmCupRoundMatchFlags, cmCupRoundShape, cmGerCupEntrants,
+import { CM_CUP_ENTRANTS, FRA_ENTRANTS, cmFraCupEntrants, cmFraCupHomeFirst, GER_ENTRANTS, NOR_ENTRANTS, POR_ENTRANTS, SCO_ENTRANTS, cmCupHome, cmCupRoundMatchFlags, cmCupRoundShape, cmGerCupEntrants,
   cmGerCupHomeFirst, cmLeagueCupEntrants, cmNorCupEntrants, cmPorCupEntrants, cmScoCupEntrants, cmSortRoundTeams, LC_ENTRANTS } from '../src/game/cmCups';
 import type { Club, GameState } from '../src/game/types';
 
@@ -156,5 +156,44 @@ describe('Worthington Cup – EngCcCup::collect_entrants 0x56ccc0 (seedet R1–R
     expect(lc.ent[72]).toBe(1);                                       // oprykkeren (99) laveste i Premier
     expect(lc.ent[89]).toBe(4);                                       // Premier nr. 4 (0x78 − 4 = 116)
     expect(seed.slice(0, 48).every((f) => f === 3) && seed[50] === 2 && seed[72] === 1).toBe(true);
+  });
+});
+
+describe('Coupe de France – collect_entrants 0x5baa50 og hjemmereglen 0x5bb030', () => {
+  // First 11 [0x9cf5cc], Second 12 [0x9cf5d0], National 13 [0x9cf5d4], CFA 14 [0x9cf5d8]; Frankrig = 70 her
+  const mk = () => world([[18, 11, 70], [20, 12, 70], [20, 13, 70], [5, 14, 70], [3, -2, 70], [200, 357, 70], [4, 357, 60]]);
+  it('National, franske A Lower/uden division til 184 (2001) eller 182, så Second og First til 222', () => {
+    const g = mk();
+    const e = cmFraCupEntrants(g, 70, 2001);
+    const div = (c: number) => g.cmFinRaw![c][0];
+    expect(e.length).toBe(FRA_ENTRANTS);
+    expect(e.slice(0, 20).every((c) => div(c) === 13)).toBe(true);
+    expect(e.slice(20, 184).every((c) => div(c) === 357 && g.clubs[c].nation === 70)).toBe(true);
+    expect(e.slice(184, 204).every((c) => div(c) === 12)).toBe(true);
+    expect(e.slice(204).every((c) => div(c) === 11)).toBe(true);
+    const e2 = cmFraCupEntrants(g, 70, 2002);
+    expect(e2.slice(0, 182).filter((c) => div(c) === 357).length).toBe(162);
+    expect(e2.length).toBe(220);   // 182 + 20 + 18 – svar 0, pokalen spilles med de deltagere, der er
+    expect(CM_CUP_ENTRANTS.FRA(g, 70, () => 0, [], 2001)).toEqual(e);
+  });
+  it('uden amatører: National + klubberne uden division, Second, First (60 deltagere)', () => {
+    const g = world([[18, 11, 70], [20, 12, 70], [20, 13, 70], [54, 14, 70], [2, -2, 70]]);
+    const e = cmFraCupEntrants(g, 70, 2001);
+    expect(e.length).toBe(60);
+    expect(e.slice(20, 22).every((c) => g.cmFinRaw![c][0] === -2)).toBe(true);
+  });
+  it('hjemmebanen: den lavere division hjemme mod First; Second/National mod en division med lavere +0x69', () => {
+    const g = mk();
+    g.cmCompRep = { 11: 100, 12: 80, 13: 60, 14: 40, 357: 10 } as never;
+    const [f1, s1, n1, c1, x1, a1] = [1, 19, 39, 59, 64, 67];
+    expect(cmFraCupHomeFirst(g, f1, s1)).toBe(true);     // First mod Second → 0
+    expect(cmFraCupHomeFirst(g, f1, n1)).toBe(false);    // First mod National → b
+    expect(cmFraCupHomeFirst(g, f1, x1)).toBe(false);    // b uden division → b
+    expect(cmFraCupHomeFirst(g, s1, n1)).toBe(true);     // National's +0x69 er ikke < National's
+    expect(cmFraCupHomeFirst(g, s1, c1)).toBe(false);    // CFA < National → b
+    expect(cmFraCupHomeFirst(g, n1, c1)).toBe(true);     // CFA ikke < CFA
+    expect(cmFraCupHomeFirst(g, n1, a1)).toBe(false);    // A Lower < CFA → b
+    expect(cmFraCupHomeFirst(g, x1, f1)).toBe(true);     // a uden division → 0
+    expect(cmFraCupHomeFirst(g, c1, a1)).toBe(true);     // a i CFA → 0
   });
 });

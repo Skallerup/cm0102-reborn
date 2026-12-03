@@ -262,7 +262,7 @@ export function setupCup(nation: number, name: string, clubs: number[], season: 
   if (natKey) {
     // ved spilstart findes club.dat's divisioner (g.cmFinRaw/cmLowerDiv) først efter cmFinanceNewGame – så samles listen på første dag (cmFaCupDay)
     const seed: number[] = [];
-    const ent = g.cmFinRaw ? CM_CUP_ENTRANTS[natKey](g, nation, cmCupEntrantsRand(g, natKey, season), seed) : null;
+    const ent = g.cmFinRaw ? CM_CUP_ENTRANTS[natKey](g, nation, cmCupEntrantsRand(g, natKey, season), seed, season) : null;
     let rounds = 0;
     while (cmCupRoundShape(natKey, season, rounds + 1)) rounds++;
     g.comps[id] = { id, name, type: 'cup', nation, tier: 0, clubs: ent?.filter((c) => c >= 0) ?? [], table: [], ties: [], stage: '', finished: false, pending: 0,
@@ -512,7 +512,7 @@ export function cmFaCupDay(g: GameState): void {
     const year = m.cmYear as number, key = (m.cmCup as string | undefined) ?? 'ENG';
     if (!m.cmEnt && key !== 'ENG') {
       const seed: number[] = [];
-      m.cmEnt = CM_CUP_ENTRANTS[key]?.(g, comp.nation, cmCupEntrantsRand(g, key, year), seed) ?? [];
+      m.cmEnt = CM_CUP_ENTRANTS[key]?.(g, comp.nation, cmCupEntrantsRand(g, key, year), seed, year) ?? [];
       if (seed.length) m.cmSeed = seed;
       comp.clubs = (m.cmEnt as number[]).filter((c) => c >= 0);
     }
