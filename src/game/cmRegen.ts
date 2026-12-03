@@ -36,6 +36,8 @@ const dayNo = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400
 
 /** køens post: forfaldsdagen og personen (den pensioneredes id) */
 export interface CmRegenQ { due: string; id: number;
+  /** stabens pension (0x7a64c9): id er staff-id'et, og personen står klubløs i g.staff til forfaldsdagen (Staff.cmRetQ) */
+  st?: 1;
   /** personens egne egenskaber i staffposten (+0x57.. – adaptability, ambition, determination, loyalty, pressure, professionalism, sportsmanship,
    *  temperament: STAFF_ATTRS), som regen'en på hans post beholder (0x7abac0 skriver dem ikke) */
   s?: number[] }
@@ -54,7 +56,17 @@ export function cmRegenSortQueue(g: GameState): void {
 /** 0x7a65d0: de forfaldne kø-poster med puljens første post (FIFO) */
 export function cmRegenDue(g: GameState): { q: CmRegenQ; rec: RegenSeed }[] {
   const Q = g.cmRegenQ, P = g.cmRegenPool, out: { q: CmRegenQ; rec: RegenSeed }[] = [];
-  while (Q?.length && Q[0].due <= g.date && P?.length) out.push({ q: Q.shift()!, rec: P.shift()! });
+  while (Q?.length && Q[0].due <= g.date && P?.length) {
+    const q = Q.shift()!;
+    if (q.st) {
+      // 0x7abac0 0x7abad2–0x7abaf1: staffState +0xb & 0x30 = 0 eller en klub (+0x39) har ansat ham imens → flagene ryddes (0x7acfb0, & 0xcf),
+      // puljens post bliver (0x7a8470 kaldes ikke); ellers tager regen'en hans plads (personen forsvinder)
+      const s = g.staff[q.id];
+      if (!s || !s.cmRetQ || s.club) { if (s) s.cmRetQ = undefined; continue; }
+      delete g.staff[q.id];
+    }
+    out.push({ q, rec: P.shift()! });
+  }
   return out;
 }
 

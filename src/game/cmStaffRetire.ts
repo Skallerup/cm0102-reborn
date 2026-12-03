@@ -110,7 +110,7 @@ export function findStaffRetirements(g: GameState, todayIso: string, rand: Rand,
   if (!cmNpResOn(g)) return;
   const M = npStaffMap(g);
   for (const s of Object.values(g.staff)) {
-    if (!staffInScope(g, s, M) || have.has(s.id)) continue;
+    if (!staffInScope(g, s, M) || have.has(s.id) || s.cmRetQ) continue;                 // 0x7a5847: staffState +0xb & 0x30
     const club = s.club ? g.clubs[s.club] : undefined;
     if (!initial && club && s.dob && ageOn(s.dob, todayIso) < 30 && divisionActive(g, club)) continue;   // 0x7a5806
     const e = checkStaffRetirement(g, s, todayIso, rand, initial);
@@ -147,13 +147,22 @@ export function settleStaff(g: GameState, e: CmRetEntry, rand: Rand): void {
   }
   // 0x7aaeb0: væk fra klubben og landsholdet
   if ((s.club && s.role === 'manager') || natTeam(g, s)) boardRetired(g, s.id);   // (kun en manager kan stå på +0xcf)
-  if (s.club && s.role === 'scout') s.assignment = null;
+  if (s.club) {
+    const cur = s.career?.[s.career.length - 1];
+    if (cur && !cur.to && cur.club === s.club) { cur.to = g.date; cur.why = 'left'; }
+  }
+  s.assignment = null;
+  s.coachAreas = undefined;
   s.club = 0;
+  // 0x7aaeb0 0x7ab2ad: jobkoden +0x3d og landsholdsjobbet +0x28 = 0 (oraklet 10/9-01: Keith Agar 2 → 0, Simon Bell 10, Lang Yan Leung 9,
+  // Yuji Ohkuma 8, Kris Lamb 5; 20/9 Riccardo Sogliano 3) – han står klubløs med ikke-spillerposten, til regen'en tager pladsen
+  s.cmDbJob = 0; s.cmJob = undefined;
+  if (s.cmNat) s.cmNat = [-1, 0];
+  s.cmRetQ = true;
   // 0x7a87d0: posten i reservepuljen, personen i køen (en ung regen af spillerpuljens første post – cmRegen.ts)
   (g.cmNpRes ??= []).push({ np: npOf(s), nation: s.nation >= 0 ? s.nation : rand(g.nations.length), person: s.id });
   // (ikke porteret: personens egne egenskaber i staffposten +0x57.. til regen'en – CmRegenQ.s; uden dem beholder han puljepostens)
-  (g.cmRegenQ ??= []).push({ due, id: s.id });
-  delete g.staff[s.id];
+  (g.cmRegenQ ??= []).push({ due, id: s.id, st: 1 });
   const log = (g.cmRetLog ??= []);
   log.push([g.date, age, 0x20, e.club, s.nation]);
   if (log.length > 6000) log.splice(0, log.length - 6000);

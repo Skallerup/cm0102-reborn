@@ -301,7 +301,7 @@
       "items": [
         {
           "id": "staff-jobs",
-          "title": "Spejderbud: ja-andel 61/54/55 % mod oraklets 64 % = frøspredning (pr. job, ligevægt/omdømme og omdømmevækst som oraklet; frø 1 = oraklets bud/par/personer 223/209/96 mod 223/209/93); trænerbud og trænerandel inden for spredningen; tilbage: klubløse spejdermål 0,7–1,7/uge mod 2,9 (0x83f3a0)",
+          "title": "Spejderbud: ja-andel og trænerandel inden for oraklets frøspredning; stabens pension 1:1 (0x7a59e0 → 0x7aaeb0: +0x3d/+0x28 = 0, personen står klubløs til regen-køens dato 0x7abac0 – oraklets 10/9 og 20/9); tilbage: klubløse spejdermål 1,5–2,4/uge mod oraklets 3,1 (17 uger til 31/10, 3 frø), klubløse trænermål 0,7–0,9 mod 0",
           "size": "M",
           "hours": 6,
           "gain": 6,

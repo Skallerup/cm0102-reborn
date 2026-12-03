@@ -397,6 +397,9 @@ export interface Staff {
   cmExtra?: boolean;
   /** originalens job +0x3d (0x53ad00), når det ikke følger af rollen (cmExtra) */
   cmJob?: number;
+  /** staffState +0xb bit 0x20 (PLAYER_REGEN 0x7a59e0 0x7a63da): stabspensionen er afgjort – personen står klubløs med jobkode 0 i regen-køen
+   *  (cmRegenQ), til 0x7abac0 tager hans plads eller springer ham over, fordi en klub har ansat ham imens (cmStaffRetire.ts) */
+  cmRetQ?: boolean;
   /** databasens jobkode (staff.dat) – også for ledige; 0x4cb990's +0x3d (Set Role At Club) */
   cmDbJob?: number;
   /** databasens klub +0x39 for en cmExtra-person (navnet i g.clubs eller g.cmClubNames) */

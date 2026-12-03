@@ -203,12 +203,15 @@ describe('stabens pensioner (cmStaffRetire.ts – årsag 0x20)', () => {
     const q0 = g.cmRegenQ?.length ?? 0;
     day();
     expect(L.includes(e)).toBe(false);
-    if (g.staff[e.id]) {
+    if (g.staff[e.id] && !g.staff[e.id].cmRetQ) {
       // 0x7ab340: en ny person på pladsen – yngre, nyt navn, samme klub
       expect(`${s.first} ${s.last}` !== name || s.dob !== dob).toBe(true);
       expect(ageOn(s.dob, g.date)).toBeLessThan(65);
     } else {
-      // 0x7aaeb0 + 0x7a87d0: væk og i køen (posten i reservepuljen – 0x7a66bd giver den samme dag videre, så puljen står igen på 2)
+      // 0x7aaeb0 + 0x7a87d0: klubløs med jobkode 0 (+0x3d = +0x28 = 0) og i køen, til 0x7abac0 tager pladsen (under 30 år: samme dag → væk);
+      // posten i reservepuljen – 0x7a66bd giver den samme dag videre, så puljen står igen på 2
+      const r = g.staff[e.id];
+      if (r) { expect(r.club).toBe(0); expect(r.cmDbJob).toBe(0); expect(g.cmRegenQ?.some((q) => q.id === e.id && q.st)).toBe(true); }
       expect(g.cmRegenQ?.some((q) => q.id === e.id) || (g.cmRegenQ?.length ?? 0) < q0 + 1).toBe(true);
       expect(g.cmNpRes!.length).toBe(2);
     }
