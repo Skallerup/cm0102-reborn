@@ -14,13 +14,16 @@
 // global. Samme tekst som Premier League (vt+0x48 = 0x48c6d0, vt+0x44 = 0x686940 – eller Italien A/B 0x641dc0/0x646e70, Rusland 0x7ebc40, der
 // med ligaens +0x44 = 0xff går direkte til 0x686940): se CM_LEAGUE_NEWS. +0xd9 skrives hverken i klassernes ctor eller vt+0x8c (kun |= 0x40 i
 // Italien/Rusland/Kroatien, uden betydning for zonerne) → 3 som England; zonerne +0xbe..+0xc1 fra vt+0x8c = vores L.promo/playoff/relegation.
-// Scottish Premier (vtable 0x96f608, vt+0x48 0x7f3080): status 1 (mesterskabsgruppen) har egen tekst 0x9b549c/0x9b54d0 (kort navn +0x38),
-// resten går til 0x48c6d0. Egne klasser, hvis hovedliga (+0x44 = 0xff) går til 0x48c6d0 – egne tekster kun for et slutspilstrin, som spillet ikke
+// Scottish Premier (vtable 0x96f608, vt+0x48 0x7f3080): status 1 (mesterskabsgruppen) formaterer 0x9b549c/0x9b54d0 (kort navn +0x38) med
+// 0x66f4e0 i bufferen 0xde1f64, men kopierer den ikke ind i tekstobjektet (a10) med 0x4ae660, som 0x48c6d0 gør → nyheden har tom tekst
+// (0x77bc80 opretter tekstobjektet tomt, 0x4ae590) – vi sender den ikke (en tom nyhed vises ikke); resten går til 0x48c6d0. Egne klasser, hvis hovedliga (+0x44 = 0xff) går til 0x48c6d0 – egne tekster kun for et slutspilstrin, som spillet ikke
 // har: Scottish First 0x7ef7c0 (kun +0x44 = 0: "playoff group" 0xa7aea4/0xa7ae20, overskrifterne 0x987594/0x989c18/0x989d78/0x989d40), Dutch
 // First 0x5f7110 (kun trin 4/5 – nacompetitie-grupperne), Norwegian First 0x791270 (egne overskrifter kun for status 1 med +0x44 = 0 eller vt+0x44's
-// retur = 0x9cf6bc; vt+0x44 0x791080 giver 0 for hovedligaen; 0x4ae660 erstatter teksten, så brødteksten er 0x48c6d0's). Ikke porteret (beholder
-// de gamle nyheder ved sæsonslut): Polen 0x7ca320 (hovedligaen: status 1 → 0x9b549c/0x9b54d0 som Skotland, alle andre statusser skriver ingen tekst
-// – kun +0x44 = 1 går til 0x48c6d0), Swedish First 0x88f7f0 (skjult i databasen), Argentina 0x406aa0/0x408ec0, Brasilien, Japan 1 0x6640a0,
+// retur = 0x9cf6bc; vt+0x44 0x791080 giver 0 for hovedligaen; 0x4ae660 erstatter teksten, så brødteksten er 0x48c6d0's). Polen (vtable 0x96e360,
+// vt+0x48 0x7ca320): hovedligaen (+0x44 = 0xff < 1) formaterer kun ved status 1 (0x9b549c/0x9b54d0 i 0xde1f64, uden 0x4ae660 som Skotland), alle
+// andre statusser skriver intet – kun +0x44 = 1 går til 0x48c6d0 → alle Polens statusnyheder er tomme: ingen nyhed, og ingen opfundne
+// sæsonslutnyheder. Ikke porteret (beholder de gamle nyheder ved sæsonslut – slutspil/konferencer 0x4b4590/0x4b0b80, statusser 6/0xfe, som
+// spillets ligaer ikke har): Swedish First 0x88f7f0 (skjult i databasen), Argentina 0x406aa0/0x408ec0, Brasilien, Japan 1 0x6640a0,
 // Australien 0x411a30, Italien C 0x654390, Spanien 2B 0x857e20, Nordirland 1 0x78c4f0 (de fire sidste skjulte) – og Østrig, Schweiz, Tjekkiet,
 // Mexico og Kroatien: deres navne findes ikke i exe'en (0x60efd0 kender dem ikke), så klassen er ikke afkodet.
 import type { GameState } from './types';
@@ -37,10 +40,12 @@ const CM_LEAGUE_NEWS = new Set([
   'Danish Premier Division', 'Danish First Division', 'Swedish Premier Division', 'Norwegian Premier Division', // 0x9696e4, 0x969630, 0x970198, 0x96ded4
   'Belgian First Division', 'Turkish Premier Division', 'Russian Premier Division', 'Greek National A Division', // 0x967940, 0x97052c, 0x96f278, 0x96b568
   'Scottish First Division', 'Dutch First Division', 'Norwegian First Division',                             // 0x96f4b4 (0x7ef7c0), 0x96b86c (0x5f7110), 0x96de20 (0x791270)
+  'Polish First Division',                                                                                    // 0x96e360 (0x7ca320)
 ]);
-/** ligaer med egen vt+0x48-tekst for en status: [overskrift, brødtekst] */
-const OWN_TEXT: Record<string, Record<number, [string, string]>> = {
-  'Scottish Premier Division': { 1: ['cmlg.sco1', 'cmlg.b.9b54d0'] },   // 0x7f3080: 0x9b549c / 0x9b54d0
+/** ligaer, hvis vt+0x48 ikke lægger tekst i tekstobjektet for en status (null = alle statusser) → tom nyhed, sendes ikke */
+const NO_TEXT: Record<string, ReadonlySet<number> | null> = {
+  'Scottish Premier Division': new Set([1]),   // 0x7f3080: 0x9b549c/0x9b54d0 kun i 0xde1f64
+  'Polish First Division': null,               // 0x7ca320: hovedligaen når aldrig 0x48c6d0/0x4ae660
 };
 
 /** får ligaen originalens statusnyheder (sæsonen sat op med 0x684cd0's status – cmRecSt – og ligaklassens tekst porteret)? Så sendes de opfundne
@@ -64,7 +69,9 @@ const STATUS_KEY: Record<number, [string, string]> = {
 /** 0x686670 for ligaen `lid`: klubben har fået status `s` */
 export function cmLeagueStatusNews(g: GameState, lid: string, club: number, s: number): void {
   if (!cmLeagueNewsOn(g, lid)) return;
-  const k = OWN_TEXT[g.leagues[lid]?.name ?? '']?.[s] ?? STATUS_KEY[s];
+  const name = g.leagues[lid]?.name ?? '';
+  if (name in NO_TEXT && (NO_TEXT[name] === null || NO_TEXT[name]!.has(s))) return;
+  const k = STATUS_KEY[s];
   const comp = g.comps[lid];
   if (!k || !comp) return;
   const divs = [lid];

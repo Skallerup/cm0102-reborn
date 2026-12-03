@@ -85,15 +85,28 @@ describe('ligaernes status 5/0/1/3 (0x684cd0 → 0x686670 → 0x48c6d0)', { time
       expect(got.map((x) => x.params.club).sort(), name).toEqual(down);
       expect(newsBody(got[0])).toMatch(/ have been relegated from the .+\.$/);
     }
-    // Skotland: status 1 → egen tekst; manageren er ikke i divisionen → ingen nyhed, ellers 0x9b549c/0x9b54d0
+    // Skotland: status 1 → 0x7f3080 formaterer 0x9b549c/0x9b54d0 kun i 0xde1f64 (ingen 0x4ae660) → tom tekst → ingen nyhed, heller ikke i divisionen
     const club = g.comps[spl].clubs[0];
-    cmLeagueStatusNews(g, spl, club, 1);
-    expect(news('cmlg.sco1').length).toBe(0);
     g.userClub = club;
+    const bAll = g.news.length;
     cmLeagueStatusNews(g, spl, club, 1);
-    const ns = news('cmlg.sco1').at(-1)!;
-    expect(newsTitle(ns)).toBe(`${g.clubs[club].short} qualify for championship group`);
-    expect(newsBody(ns)).toMatch(/ have qualified for the championship group stage of the .+\.$/);
+    expect(g.news.length).toBe(bAll);
+    const b3 = news('cmlg.s3').filter((x) => x.params.club === g.clubs[club].short).length;
+    cmLeagueStatusNews(g, spl, club, 3);
+    expect(news('cmlg.s3').filter((x) => x.params.club === g.clubs[club].short).length).toBe(b3 + 1);
+  });
+  it('news-league2: Polen 0x7ca320 – hovedligaen skriver aldrig tekst i tekstobjektet → ingen statusnyheder og ingen opfundne', () => {
+    const nat = (n: string) => world.nations.findIndex((x) => x.name === n);
+    const pol = nat('Poland');
+    createGame(world, { managerName: 'T', managerNation: pol, clubId: world.clubs.find((c) => c[1] === 'Legia Warszawa')![0], activeNations: [pol], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
+    const g = gs();
+    const pl = Object.keys(g.leagues).find((k) => g.leagues[k].name === 'Polish First Division')!;
+    (g.cmRecSt ??= {})[pl] = 1;
+    expect(cmLeagueNewsOn(g, pl)).toBe(true);
+    g.userClub = g.comps[pl].clubs[0];
+    const b = g.news.length;
+    for (const s of [5, 0, 1, 2, 3]) cmLeagueStatusNews(g, pl, g.userClub, s);
+    expect(g.news.length).toBe(b);
   });
   it('news-league2: Skotland First 0x7ef7c0, Holland First 0x5f7110 og Norge First 0x791270 → 0x48c6d0; zonerne fra vt+0x8c', () => {
     const nat = (n: string) => world.nations.findIndex((x) => x.name === n);
