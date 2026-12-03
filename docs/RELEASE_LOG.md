@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): Release On A Free 0x8f8670@0x8f87c4: løn×dage/7 (¼ hvis 0x866f60), bekræftelse 0xaa107c/0xaa1020, bogført via 0x8c1af0 som løn; Terminate Contract 0x4e53e0→0x8c1af0(...,1) springer betaling over – opfundet 12 ugers løn og 0xfb1-nyhed for stab fjernet; Intertoto-nyheder 1:1 (0x9a3e1c/0x99f324)
 - 2026-12-03 – Skudt live (v0.45.0): DenCup 0x969590: deltagerliste 0x551240 (48 amatør + 2./1. div + Superliga, ingen seedning), rundetabel DEN, hjemmebane 0x522360; flag g.cmNatCups; 92/93 som oraklet (e30-de); FP 049f76700bba30ad → 79dfb7e29387afa8 (kun nyt flag)
 - 2026-12-03 – Skudt live (v0.45.0): preMatchCheck: skytter kun med, hvis g.players[id] findes; Shell nameList/selectionProblems filtrerer manglende; fejl 608c693e 'reading first' (klassisk, Windows)
 - 2026-12-03 – Skudt live (v0.45.0): 0xfb1 (0x8f8670→0x8c16b0→0x8c18c0→0x8df9b0, tekst 0x8dffe0: 0xa9b79c/0xa9b7d0) i fireStaff og releasePlayer; erstatter opfundet tekst; FP uændret
