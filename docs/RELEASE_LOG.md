@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): Kontrakt +0x35 = cmType i cmSlMem writeWant og cmContractGame (læses i 0x846920@0x846aab, 0x83f3a0@0x83fc00/0x840b74, 0x84b6f0); k7-lowbuy-fill STAT/LDBG; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): CM_ZONE_RULES: Serie A 4 ned (0x641640), Serie B 4 op (0x6468a0), Skotland 0x7f2970/0x7eee50/0x7f3f80/0x7f4f20; +0xe6 for Italien/Rusland; ligastatusnyheder Skotland/Holland/Norge First; FP 8214b05dc4454cce → 049f76700bba30ad
 - 2026-12-03 – Skudt live (v0.45.0): fillReputation: 0x5363ad/0x536542 læser [esp+0x20] = verdensomdømme +0xd (ikke klubbens byte); gab +9/+0xb 6 %→2 %; status 6/7-skævheden var målefejl (alder); FP 36fc22c41fc54d90 → 8214b05dc4454cce
 - 2026-12-03 – Skudt live (v0.45.0): Kontrakt +0x49 (Bosman/fri ved udløb, cmB49) skrives nu i ønskelisternes hukommelse (cmSlMem writeWant) og kontraktsamtalernes (cmContractGame) – 0x846c90→0x846ca8→0x846d2a; frie mål på PL-pladser 112→79 (orakel 47), PL-mål 17→25 (32); FP uændret
