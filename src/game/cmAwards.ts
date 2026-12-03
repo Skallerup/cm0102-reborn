@@ -46,6 +46,7 @@ import { asOwner, isHumanClub } from './humans';
 import { addNews } from './state';
 import { cmActive, cmLogic, cmRand, clubRepMem, curRep, repMemOf, statAvg } from './cmPlayerData';
 import { msvcQsort } from './engine/grid/loop';
+import { recipients_8d1da0 } from './cmNewsScope';
 import { cmDate } from './cmCalendar';
 import { renewalHooks } from './cmTableHooks';
 import { posGroup } from './cmFutureMore';
@@ -908,13 +909,17 @@ function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: num
   const humans = Object.values(g.clubs).filter((c) => isHumanClub(c.id) || c.id === g.userClub).map((c) => c.id);
   const nat = natIdx(g, def.nation);
   // YEAR_AWARD::send_news 0x9304f0: turneringen 0x7862d0, landet 0x7863f0, verdensdelen 0x786640 (klubbens eller managerens land), ellers alle
-  // 0x786780; for de internationale priser dertil klubberne fra 0x8d1da0(vinderen, 0xda) uden for området: vinderens klub og menneskene med ham på
-  // ønskelisten (0x8d1da0's flag 0x10/0x40/0x80 ikke porteret)
+  // 0x786780; for de internationale priser dertil klubberne fra 0x8d1da0(vinderen, 0xda) uden for området (cmNewsScope.recipients_8d1da0)
   const cont = def.cont;
+  const p0 = w[0] && !w[0].mgr ? g.players[w[0].id] : undefined;
+  const extra = cont !== undefined && cont >= 0 && p0
+    ? recipients_8d1da0(g, p0, 0xda, humans, (c) => { let n = -1; asOwner(c, () => { n = g.manager.nation ?? -1; }); return n; },
+      (c) => ownerTest(c, () => (g.shortlist ?? []).includes(p0.id)))
+    : [];
   const inScope = (club: number) => (comp ? g.clubs[club]?.league === comp
     : cont === undefined ? (g.clubs[club]?.nation ?? -2) === nat
     : cont < 0 || contOfNation(g, g.clubs[club]?.nation) === cont || ownerTest(club, () => contOfNation(g, g.manager.nation) === cont)
-      || (!!w[0] && !w[0].mgr && (w[0].club === club || ownerTest(club, () => (g.shortlist ?? []).includes(w[0].id)))));
+      || extra.includes(club));
   const date = addDays(g.date, -1);
   const seasonTxt = `${season}/${String(season + 1).slice(2)}`;
   // menneskets egne managerpriser i managerens historik (Staff_Records::add_month_award_record 0x86c8c0 / add_year_award_record 0x86c390)

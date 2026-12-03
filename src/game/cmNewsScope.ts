@@ -219,3 +219,56 @@ export function clubNewsToMe(g: GameState, c: number, humanManager = false): boo
   const me = g.clubs[g.userClub];
   return (!!me && me.nation === club.nation) || g.manager.national?.nation === club.nation;
 }
+
+/** 0x8d1da0(person, flag, ud, 30) uden 0x200/0x20: de menneskelige klubber, der får en nyhed om spilleren `p` (ud-listen uden dubletter).
+ *  `humans` = de menneskelige klubber; `mgrNat(klub)` = managerens nationalitet (staff +0x1a); `onShortlist(klub)` = flag 8 (0x842180).
+ *   flag 2: spillerens kontraktklub (0x4cf5a0 +4), hvis den har en menneskelig manager (0x7875e0);
+ *   flag 0x10 (0x8d1fba): omdømmet +9/+0xb/+0xd → verden > 9200 alle (0x8d22a7); > 8300 verdensdelene for nationaliteten (+0x1a +0x71) og klubben
+ *   (+0x39 +0x53 +0x71); hjemme eller nuværende > 7200 landene (+0x1a hvis hjemme, kontraktklubbens land +0x53 hvis nuværende); ellers flag 0x80:
+ *   0x7c1e30(2, 0x12, 6,5) > 9,25 − nuv. · 0,00025 og nuv. > 3000 → kontraktklubbens land; ellers flag 0x40 (0x8d2337): nuv. > divisionens
+ *   +0x69 · 350 og > 2500, eller 0x7c1e30 > 9,0 − nuv. · 0,00025 → kontraktklubbens division (+0x57).
+ *   Modtagerne (0x8d2446, de 16 menneskelige managere): alle / managerens eller klubbens verdensdel / managerens nationalitet eller klubbens land
+ *   (England [0x9cf2e4] ↔ Skotland [0x9cf45c] tæller for hinanden ud fra nationaliteten) / klubbens division. */
+export function recipients_8d1da0(g: GameState, p: Player, flags: number, humans: number[], mgrNat: (club: number) => number, onShortlist: (club: number) => boolean): number[] {
+  const out: number[] = [];
+  const ct = p.contract && p.contract.cmType !== 5 && p.club ? g.clubs[p.club] : undefined;
+  if (flags & 2 && ct && humans.includes(ct.id)) out.push(ct.id);
+  if (flags & 8) for (const c of humans) if (onShortlist(c)) out.push(c);
+  if (flags & 0x10) {
+    const [H, C, W] = reps(p);
+    let all = false, cont = false, nat = false, div = false;
+    const conts: number[] = [], nats: number[] = [];
+    const ctDiv = divisionOf(g, ct);
+    if (W > 0x23f0) all = true;
+    else if (W > 0x206c) {
+      cont = true;
+      conts.push(continent(g, p.nation), p.club ? continent(g, g.clubs[p.club]?.nation ?? -1) : -1);
+    } else if (H > 0x1c20 || C > 0x1c20) {
+      nat = true;
+      if (H > 0x1c20) nats.push(p.nation);
+      if (C > 0x1c20 && ct) nats.push(ct.nation);
+    } else if (flags & 0x80 && 9.25 - C * 0.00025 < statAvg(p, 2, 0x12, 6.5) && C > 0xbb8) {
+      nat = true;
+      if (ct) nats.push(ct.nation);
+    } else if (flags & 0x40 && ctDiv) {
+      if ((C > 350 * divRep(g, ctDiv) && C > 0x9c4) || 9.0 - C * 0.00025 < statAvg(p, 2, 0x12, 6.5)) div = true;
+    }
+    const nIx = (k: string) => g.nations.findIndex((n) => n.name === k);
+    const eng = nIx(keyNation(0x9cf2e4)), sco = nIx(keyNation(0x9cf45c));
+    for (const c of humans) {
+      const club = g.clubs[c];
+      if (!club) continue;
+      const mn = mgrNat(c);
+      let hit = all;
+      if (!hit && cont) {
+        const a = continent(g, mn), b = continent(g, club.nation);
+        hit = (a >= 0 && conts.includes(a)) || (b >= 0 && conts.includes(b));
+      } else if (!hit && nat) {
+        hit = (mn >= 0 && nats.includes(mn)) || nats.includes(club.nation)
+          || (mn >= 0 && mn === eng && nats.includes(sco)) || (mn >= 0 && mn === sco && nats.includes(eng));
+      } else if (!hit && div) hit = !!ctDiv && divisionOf(g, club) === ctDiv;
+      if (hit) out.push(c);
+    }
+  }
+  return [...new Set(out)];
+}
