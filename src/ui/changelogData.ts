@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.45.0',
+    date: '2026-12-03',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Kampskærmen viser nu stillingen efter 90 minutter og forlænget spilletid samt straffesparkene i overskriftslinjen, som i CM 01/02.", en: "The match screen now shows the full-time and extra-time score and the penalty shoot-out result in the header line, as in CM 01/02." },
+    ],
+  },
+  {
     version: '0.44.0',
     date: '2026-12-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
