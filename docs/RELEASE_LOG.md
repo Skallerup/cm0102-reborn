@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): fillReputation: 0x5363ad/0x536542 læser [esp+0x20] = verdensomdømme +0xd (ikke klubbens byte); gab +9/+0xb 6 %→2 %; status 6/7-skævheden var målefejl (alder); FP 36fc22c41fc54d90 → 8214b05dc4454cce
 - 2026-12-03 – Skudt live (v0.45.0): Kontrakt +0x49 (Bosman/fri ved udløb, cmB49) skrives nu i ønskelisternes hukommelse (cmSlMem writeWant) og kontraktsamtalernes (cmContractGame) – 0x846c90→0x846ca8→0x846d2a; frie mål på PL-pladser 112→79 (orakel 47), PL-mål 17→25 (32); FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): 26 ligaer via 0x48c6d0/0x686940 (klasse fra 0x60efd0/0x830520), Skotland Premier status 1 (0x7f3080, 0x9b549c/0x9b54d0); gamle sæsonslut-nyheder slået fra for dem; news-league2 åben for ligaer med egne tekstklasser; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): sub_535a80: alder mod 1/1 (0x536804/0x536dee) i initialisePA/missingCA/freeAgentCA/skabelon; omdømme læser PA efter omslaget 0x53621b (resolvePA); PA-skævheden var støj; trupstatus PL 19–20 stadig skæv (status 6 ~18 for få); FP 8a1f6a10ca3a3118 → 36fc22c41fc54d90
