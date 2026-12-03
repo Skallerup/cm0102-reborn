@@ -1,33 +1,67 @@
-// K7 leje: 0x84b6f0 med oraklets RIGTIGE plads (bid_trace-sporet 28/1-02: 745 → 5640) på dagsbilledet; viser ud, staff+0x52 og resultatet
-// npx tsx scripts/k7-loan-slot.ts <dato> [CM_GEN_FAST=0]
-import { DEFAULT_DAYSNAP, loadDaySnap, readDaySnapIndex } from './oracle-days';
-import type { CmCtx } from '../src/game/cmMem';
-import { genCtx } from '../src/game/cmGen/impls';
-import { getClubFinance_5a0590 } from '../src/game/cmWage';
-import { cmMemCall } from '../src/game/cmWageGame';
-import { slCall, slmOf } from '../src/game/cmShortlist';
-const ix = readDaySnapIndex(process.env.DIR ?? DEFAULT_DAYSNAP)!;
-const iso = process.argv[2] ?? '2002-01-28';
-const m = loadDaySnap(ix, ix.snaps.find((s) => s.iso === iso)!);
-let seed = 12345; const log: string[] = [];
-const base: CmCtx = {
-  m, rand: (k) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return k > 0 ? (seed >>> 8) % k : 0; },
-  probe: (a, v) => log.push(`0x${a.toString(16)}=${v}`),
-  call: (adr, ...a) => {
-    switch (adr) {
-      case 0x5a0590: return getClubFinance_5a0590(base, a[0]);
-      case 0x846920: case 0x849f00: case 0x844780: return slCall(c, adr, slmOf(m), ...a);
-      case 0x8cca10: return slCall(c, adr, m.u32(0xde1f54), ...a);
+// tr-loan (3/12): lejepladsernes mål (+0xf) hos engelske ligaklubber dag for dag i spillet – hvornår skifter målet, og var det gamle mål en
+// spiller, klubben havde lejet (oraklet: lejepladserne beholder den lejede spiller som mål).
+//   WORLD=<world-dbs2-oraclekeep.json> SEED=1 [FROM=2003-03-01] [UNTIL=2003-03-24] npx tsx scripts/k7-loan-slot.ts
+import { readFileSync } from 'node:fs';
+const { continueGame, quickPlayUserMatch } = await import('../src/game/sim');
+const { applyAction } = await import('../src/game/actions');
+const { gs } = await import('../src/game/state');
+const { loadOrCreate } = await import('./lib/snapshot');
+const { entryOf } = await import('../src/game/cmSquadPlanGame');
+type G = import('../src/game/types').GameState;
+const TIER: Record<string, string> = { 'English Premier Division': 'PL', 'English First Division': 'D1', 'English Second Division': 'D2', 'English Third Division': 'D3' };
+const WF = process.env.WORLD!, w = JSON.parse(readFileSync(WF, 'utf8'));
+const FROM = process.env.FROM ?? '2003-03-01', UNTIL = process.env.UNTIL ?? '2003-03-24';
+let onDay: ((g: G) => void) | null = null;
+const advance = (g: G, until: string) => {
+  let guard = 0;
+  while ((g.date < until || !g.dayDone || g.pendingFixture) && guard++ < 100000) {
+    if (!g.userClub) {
+      const offer = g.jobOffers.find((id) => g.clubs[id]?.manager === 0);
+      if (offer) applyAction({ t: 'acceptJob', club: offer }); else for (const id of g.vacancies.slice(0, 3)) applyAction({ t: 'applyJob', club: id });
+      for (const id of Object.keys(g.manager.jobTalks ?? {})) if (g.manager.jobTalks![Number(id)].stage === 'offer') applyAction({ t: 'acceptJob', club: Number(id) });
     }
-    const v = cmMemCall(base, adr, ...a); log.push(`host0x${adr.toString(16)}=${v}`); return v;
-  },
+    const r = continueGame(); if (r?.match) quickPlayUserMatch();
+    g = gs(); onDay?.(g);
+  }
 };
-const c = genCtx(base);
-const P = [0x0b,0x01,0x00,0x55,0x57,0x00,0x00,0x2c,0x82,0x01,0x00,0xdd,0x27,0x00,0x00,0x08,0x16,0x00,0x00,0x1e,0x0c,0x00,0x00,0xff,0xff,0xff,0xff,0x46,0x01,0xd1,0x07,0x00,0x00,0x00,0x00,0x18,0x0a];
-const POST = 0x7f000000, OUT = 0x7f000100;
-P.forEach((b, i) => m.w8(POST + i, b));
-const sid = 5640, rows = m.u32(0xae2d0c), K = m.u32(m.u32(0xae1050)), k = K + 80 * m.s32(rows + 79 * sid), st = m.u32(0xae23bc) + 0x6e * sid;
-const club = m.u32(0xae23b4) + 745 * 0x245;
-console.log(iso, 'staff+52', m.s32(st + 0x52), 'k35', m.u8(k + 0x35).toString(16), 'k49', m.u8(k + 0x49), 'kslut', m.u16(k + 0x2f));
-const r = c.call(0x84b6f0, POST, k, club, OUT);
-console.log('84b6f0 =', r, 'ud', m.s32(OUT), 'staff+52 efter', m.s32(st + 0x52), log.slice(0, 30).join(' '));
+loadOrCreate({ world: w, worldFile: WF, club: 'Arsenal', seed: Number(process.env.SEED ?? 1), mode: 'authentic', managerName: 'Test Smoke', advanceTag: 'k7len', advance, date: FROM });
+const g0 = gs();
+const div = (g: G, cid: number | undefined) => { const cl = cid !== undefined ? g.clubs[cid] : undefined; if (!cl) return '-'; const d = (g.comps as Record<number, { name?: string }>)[cl.league]?.name ?? ''; return TIER[d] ?? (g.nations[cl.nation]?.name === 'England' ? 'NL' : 'X'); };
+const lab = (g: G, cid: number, pid: number) => {
+  if (pid < 0) return '-';
+  const p = g.players[pid]; if (!p) return `?${pid}`;
+  const home = p.loan?.from ?? p.club;
+  return `${pid}[${div(g, home)}${p.loan ? (p.club === cid ? ':lejetHER' : ':lejetUD') : ''}${p.club === cid && !p.loan ? ':egen' : ''}]`;
+};
+const snap = (g: G) => {
+  const o = new Map<string, number>();
+  for (const k of Object.keys(g.cmPlan ?? {})) {
+    const cid = +k, t = div(g, cid); if (t === '-' || t === 'X' || t === 'NL') continue;
+    const e = entryOf(g, cid);
+    e.slots.forEach((s, i) => { if (s.role === 0xb && s.b24 & 1) o.set(`${cid}:${i}`, s.f); });
+  }
+  return o;
+};
+const summary = (g: G, tag: string) => {
+  const c: Record<string, number> = {};
+  for (const [key, f] of snap(g)) { const cid = +key.split(':')[0]; const l = f < 0 ? 'tom' : lab(g, cid, f).replace(/^\d+/, ''); const k = `${div(g, cid)}${l}`; c[k] = (c[k] ?? 0) + 1; }
+  console.log(tag, g.date.slice(0, 10), JSON.stringify(Object.fromEntries(Object.entries(c).sort())));
+};
+type PS = { club?: number; loan?: unknown };
+const pinfo = (g: G, m: Map<string, number>) => Object.fromEntries([...m.values()].filter((f) => f >= 0).map((f) => [f, { club: g.players[f]?.club, loan: g.players[f]?.loan }])) as Record<number, PS>;
+summary(g0, 'START');
+let prev = snap(g0), prevP = pinfo(g0, prev), last = g0.date;
+onDay = (g) => {
+  if (g.date === last) return; last = g.date;
+  const cur = snap(g);
+  for (const [k, f] of cur) {
+    const was = prev.get(k) ?? -1; if (was === f) continue;
+    const cid = +k.split(':')[0], wp = prevP[was];
+    const wasL = was < 0 ? '-' : `${was}[${wp?.loan ? (wp.club === cid ? 'lejetHER' : 'lejetUD') : wp?.club === cid ? 'egen' : div(g, wp?.club)}]→nu ${lab(g, cid, was)}`;
+    console.log(` ${g.date.slice(0, 10)} ${div(g, cid)} ${g.clubs[cid]?.name} plads ${k.split(':')[1]}: ${wasL} ⇒ ${lab(g, cid, f)}`);
+  }
+  prev = cur; prevP = pinfo(g, cur);
+};
+advance(g0, UNTIL);
+summary(gs(), 'SLUT');
+process.exit(0);

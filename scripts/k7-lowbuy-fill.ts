@@ -144,6 +144,20 @@ const slm = slmOf(m), ents = m.u32(slm + 0xdc);
 // GATE=1 (tr-loan, 3/12): make_club_bids 0x84a020 kørt én gang pr. klub på hukommelsen (samme oversatte kode begge sider) – lejevejens led pr. købers
 // division: 0x84aa05 lejeplads med mål (+0xf > −1, +0x17 = −1), 0x84aa38 0x8d0040 ok, 0x84aaeb ingen åbne bud (0x8cdc90/0x8c5e40), 0x84ab52 rand-porten
 // (rand(+0xb) > rand(omdømme/10), ellers rand(+0xb) > rand(2·omdømme)) bestået → 0x842740. Pr. bestået: målets alder og hovedkontraktens trupstatus +0x4f>>4.
+// GSTATE=1 (tr-loan, 3/12): 0x5cccd0's port pr. købers division – postens +4 (tilstand), +8 (tæller) og 0x844540(klub, −1) (pladser med bud);
+// +4 = 2 og 0x844540 = 0 → 0x83a730 hver dag (0x844660 slipper friske mål dagen efter)
+if (process.env.GSTATE) {
+  const G: Record<string, Record<string, number>> = {};
+  for (let ix = 0; ix < nc; ix++) {
+    const club = C + 0x245 * ix, e = ents + 9 * ix, t = tierOfAdr(club); if (t === '-' || !m.u32(e)) continue;
+    const b = slCall(realC ?? c, 0x844540, slm, club, -1) & 0xff, st = m.u8(e + 4), n = m.u8(e + 8);
+    const o = (G[t] ??= {}); const inc2 = (k: string) => { o[k] = (o[k] ?? 0) + 1; };
+    inc2(`s${st}`); inc2(`bud${b > 0 ? '>0' : '0'}`); if (st === 2 && !b) inc2('DAGLIG'); inc2(`n${n < 30 ? '<30' : n < 100 ? '<100' : '≥100'}`);
+  }
+  console.log(`GSTATE ${SIDE === 'o' ? 'oraklet' : 'os'} frø ${SEED} ${D}`);
+  for (const t of ['PL', 'D1', 'D2', 'D3', 'NL', 'X']) if (G[t]) console.log(` ${t}`, JSON.stringify(Object.fromEntries(Object.entries(G[t]).sort())));
+  process.exit(0);
+}
 if (process.env.GATE) {
   const G: Record<string, Record<string, number>> = {}, P: Record<string, number> = {}; let gT = '', gErr = 0;
   const gi = (k: string) => { (G[gT] ??= {})[k] = (G[gT][k] ?? 0) + 1; };
