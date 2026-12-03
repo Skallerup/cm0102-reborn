@@ -41,7 +41,7 @@ describe('0x33 (0x5d02b5 → 0x744240) før VM 2002', { timeout: 600_000 }, () =
     // PlayerStats kat. 6 (sæsonen) og 5 (landskampe): 10 kampe med snit 9 (0x5d052e–0x5d05e2: rand(4)+2 / rand(10)+5 kampe, rand(6)·0,1 + snit + …)
     const e = Array(22).fill(0); e[0] = 10; e[14] = 90;
     p.cmStats = { ...(p.cmStats ?? {}), 5: e.slice(), 6: e.slice() };
-    const s0 = { calls: storyStats.calls, ret: storyStats.ret, errs: storyStats.errs, wide: storyStats.wide, deliv: storyStats.deliv, stops: JSON.stringify(storyStats.stops) };
+    const s0 = { b2b: storyStats.b2b, calls: storyStats.calls, ret: storyStats.ret, errs: storyStats.errs, wide: storyStats.wide, deliv: storyStats.deliv, stops: JSON.stringify(storyStats.stops) };
     const reached = new Set<number>();
     for (let d = 1; d <= 30; d++) {
       g.date = `2002-03-${String(d).padStart(2, '0')}`;
@@ -54,8 +54,11 @@ describe('0x33 (0x5d02b5 → 0x744240) før VM 2002', { timeout: 600_000 }, () =
     // trin 2: PlayerStats i mediets hukommelse → statistiktestene passerer, 0x5d05e8 → 0x744240(staff, landsholdet, 0x33, 0) løber til ende og
     // leverer bredt (0x744df3: 0x786780 alle / 0x786640 verdensdelen)
     expect(reached.has(0x5d05e8)).toBe(true);
-    expect(storyStats.calls - s0.calls).toBe(1);
-    expect(storyStats.ret - s0.ret).toBe(1);
+    // 0x5d0b42's gode periode (storyB42 → 0x744240 type 0x2b) kan også køre på nogle af dagene: den afhænger af ligaens karaktersnit
+    // (cmRatingAvg), dvs. af resultaterne i forkørslen (rng-rækken – fx den danske pokals lodtrækning) – kun 0x33-kæden tælles her
+    const b2b = storyStats.b2b - s0.b2b;
+    expect(storyStats.calls - s0.calls - b2b).toBe(1);
+    expect(storyStats.ret - s0.ret - b2b).toBe(1);
     expect(storyStats.errs - s0.errs).toBe(0);
     expect(storyStats.wide - s0.wide).toBe(1);
     expect(storyStats.news.bdd33).toBe(1);
