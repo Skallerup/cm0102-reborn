@@ -254,8 +254,9 @@ View Finances (der læser Bonuses fra blokken) viste 0 bonusser, selv om pengene
    udenfor ægte tilstand. **Målt** (`scripts/cm-retire-season.ts`, world-dbs2, synlige engelske ligaer): listen 14/7 **54 = 54** (samme aldre;
    `scripts/cm-retire-diff.ts`: 76/76 af oraklets engelske, vi har, er med – oraklets øvrige 180 er i engelske klubber, som world-filen ikke har),
    1/2 141 (meldt 54) mod 137 (53), 30/6 151 (44) mod 155 (36); pensioneret til 30/6 20 mod oraklets ≥ 31, til 21/7 81 mod ≥ 97 (oraklets tal = poster
-   i billederne med stopdato i perioden). Aldre 31–40, flest 33–35, som oraklet. Ikke porteret: stabens pensioneringer (årsag 0x20 – 0x7aaeb0/0x7ab340),
-   "spilleren bliver træner" (puljen [this+0x20] er 2 fra dag 1 i oraklet, så grenen er død; 0x7a65d0's tildeling ikke porteret), forsikringen 0x58a980.
+   i billederne med stopdato i perioden). Aldre 31–40, flest 33–35, som oraklet. Stabens pensioneringer (årsag 0x20 – 0x7aaeb0/0x7ab340), "spilleren
+   bliver træner" og 0x7a65d0's tildeling er porteret 25/11 (cmStaffRetire.ts). Ikke porteret: player_setup.cfg's INT_RETIREMENT (0x76a4e0 → 0x7a4a30 →
+   0x547e70 med landsholdets klub; udtagelsen 0x76db00 afviser ham), forsikringen 0x58a980.
    **Sæsonskiftet pr. nation (fundet, ikke porteret):** game_season_update_pass 0x5d5ae0 kører hver nøglerække på dens +0x15-dag (Europa 20/6, Norge 27/11,
    Sverige/Finland/Rusland 27/12, Japan 25/1, Sydkorea 20/1, USA 20/2, Argentina/Australien 31/7): dagen før arkiveres Club_Records 0x447880,
    PlayerStats 0x7c1350, Finance 0x59cdd0 og Staff_Records 0x86d6e0 (end_season_for_nation); på dagen rulles rækkens start/slut (+0x2a/+0x39, +0x1d år),

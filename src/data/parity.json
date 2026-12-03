@@ -67,11 +67,11 @@
         },
         {
           "id": "sel-retire",
-          "title": "Karrierestop og regens: 0x7a65d0 (ældre spillere får stabsdata, 22 i oraklet) ikke porteret; pensioner væk fra hukommelsen s3 +8 %, regens PA>=150 s3 +11 % (K7s 3/12, samme mistænkte årsag)",
+          "title": "Karrierestop: 0x7a65d0 er porteret (cmStaffRetire.ts); 33+ i eng. klub væk s1 20/19 %, s2 56/55 % (3 frø mod 3, alle aldre/CA-grupper inden for støj); 30+ væk s1 +5 %, s2 +1 %. Rest: player_setup.cfg INT_RETIREMENT (0x76a4e0 → 0x7a4a30 → 0x547e70, landsholdspension, 49 linjer) ikke porteret; s3 ikke målt",
           "size": "M",
           "hours": 6,
           "gain": 1.5,
-          "status": "open",
+          "status": "progress",
           "link": "backlog Karrierestop, rest"
         },
         {
@@ -310,11 +310,12 @@
         },
         {
           "id": "staff-coach",
-          "title": "Spillende trænere i konverteren: Leicester (Andrews/Flowers), Liverpool/Southampton/Sunderland får genereret træner hvor databasen har Futcher/Clark/Peacock (build-cm-data.mts)",
+          "title": "Spillende trænere: job 15/13 på klubbens trænerpladser (0x527240, cmCoachSlots.ts, 0/92 eng. klubber afviger) og spiller → stab efter karrieren (0x7a59e0/0x7aace0, 0x7a5cdb, 0x7a65d0 i cmStaffRetire.ts) – alt porteret",
           "size": "S",
           "hours": 4,
           "gain": 1.5,
-          "status": "open"
+          "status": "done",
+          "link": "0x527240 / 0x7a65d0"
         }
       ]
     },
