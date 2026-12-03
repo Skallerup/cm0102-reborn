@@ -43,6 +43,8 @@ const clubRep = (g: GameState, club: number) => clubRepMem(g, club);
 const daysSince = (g: GameState, iso: string | undefined) => (iso ? dayNum(g.date) - dayNum(iso) : 10000);
 const leaveIn = (p: Player) => ({ id: p.id, loy: sh(p, 'loyalty'), pres: sh(p, 'pressure'), prof: sh(p, 'professionalism'), temp: sh(p, 'temperament'),
   amb: sh(p, 'ambition'), repCur: curRep(p), b40: 0 });
+/** 0x866f60 (STAFF_CONTRACT::wants_to_leave) for spillerens hovedkontrakt (0x4cf5a0) – uden kontrakttilstand er +0x45 = 0 → nej (ingen oprettelse) */
+export const cmPlayerWantsToLeave = (p: Player): boolean => !!p.cmContract && wantsToLeave(leaveIn(p), p.cmContract);
 
 /** kontraktens bits ↔ spillets felter (menneskets klub: p.listed/p.loanListed/p.wantsAway følger +0x4e) */
 function syncFlags(p: Player, c: CmContract): void {

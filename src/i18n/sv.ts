@@ -7491,6 +7491,7 @@ Object.assign(sv, {
   "award.monthPlayer": "{player} vinner utmärkelsen för {month}",
   "award.monthManager": "Månadens manager i {comp} för {month}",
   "award.monthManagerMe": "Månadens manager i {comp} för {month}",
+  "player.releaseConfirm0": "Är du säker på att du vill släppa {player} på fri transfer?",
   "player.releaseConfirm": "Är du säker på att du vill släppa {player} på fri transfer? {club} måste betala {pay} i kompensation.",
   "transfer.aiFinalOffer": "Övergångsbud från {club} på {last}",
   "stars.tip": "Stjärnorna är på samma skala för alla spelare i världen: 5 ★ = världens bästa (förmåga 190+), 4 ★ = toppnivå (160), 3 ★ = bra (130), 2 ★ = medel (100), 1 ★ = svag (70).",

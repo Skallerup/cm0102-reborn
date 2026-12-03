@@ -2,7 +2,7 @@
 import { holidayOpt, humanClub0, onHoliday } from './cmHoliday';
 import { clubRepMem, repMemOf, cmLeaveFrom, cmLogic, cmMarketOn, cmMediaOn, cmRand, setRequestHooks, setStatusCode } from './cmPlayerData';
 import { SQUAD_STATUSES } from './squadStatus';
-import { cmBidChance, cmInterested, cmRequestNews } from './cmTransferList';
+import { cmBidChance, cmInterested, cmPlayerWantsToLeave, cmRequestNews } from './cmTransferList';
 import { offerNewsToMe, transferNewsToMe } from './cmNewsScope';
 import { intlOnDuty } from './cmFitnessGame';
 import { cmSignContractMorale } from './cmMedia';
@@ -1143,11 +1143,19 @@ export function setListPrice(pid: number, price: number | null) {
   if (!was) listedNews(p);
 }
 
-/** Kompensationen ved fritstilling: halvdelen af den resterende løn */
+/** Kompensationen ved fritstilling (Release On A Free 0x8f8670 @0x8f87c4–0x8f881e): kun en almindelig kontrakt (+0x35 & 0x3f = 2 – ikke
+ *  prøvekontrakten 5 eller den udløbne 1) med dage tilbage (days_to_end_date 0x85fa00 > 0): trunc(ugeløn +0xc · dage / 7) = hele den resterende
+ *  løn; vil han væk (0x866f60), kun trunc(/4). Beløbet står i bekræftelsen (0xaa107c; 0 → 0xaa1020 uden beløb), går som skærmparameter 1 med
+ *  køen 0x8c16b0 → 0x8c18c0 → 0x8c1af0 og betales dér som løn (Finance::pay_wages 0x599920: saldoen og lønposterne +0x90/+0x130). */
 export function releaseCost(p: Player): number {
   if (!p.contract) return 0;
-  const weeks = Math.max(0, Math.round((new Date(p.contract.expires).getTime() - new Date(gs().date).getTime()) / (7 * 86400000)));
-  return Math.round(weeks * p.contract.wage * 0.5);
+  const g = gs();
+  if ((p.contract.cmType ?? 2) !== 2) return 0;
+  const days = daysBetween(g.date, p.contract.expires);
+  if (days <= 0) return 0;
+  let pay = Math.trunc((p.contract.wage * days) / 7);
+  if (cmPlayerWantsToLeave(p)) pay = Math.trunc(pay / 4);
+  return pay;
 }
 
 /** Bestyrelsen blokerer fritstilling af en af truppens mest værdifulde spillere (som i CM 01/02) */
@@ -1168,7 +1176,7 @@ export function releasePlayer(pid: number): 'ok' | 'blocked' | 'error' {
   }
   const pay = releaseCost(p);
   club.balance -= pay;
-  club.finance.other += pay;
+  club.finance.wages += pay;   // 0x8c1af0 → Finance::pay_wages 0x599920
   fansOnDeparture(p, club, 'released');
   setClub(p, 0);
   p.contract = null;

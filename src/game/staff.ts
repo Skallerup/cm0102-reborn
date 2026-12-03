@@ -103,21 +103,21 @@ function doHire(id: number, wage?: number): HireResult {
   return 'ok';
 }
 
-/** Fyr: kompensation = 12 ugers løn */
+/** Terminate Contract (0x870650 kommando 0x1f → 0x4e53e0 "Terminate X's contract ?" → 0x4e5660–0x4e56a5): remove_contract 0x4d0b50 (lønnen
+ *  0x598370), database_remove_staff_from_club 0x53c190 og free_transfer_staff 0x8c1af0(staff, klub, 0, 0, 1) – sidste argument 1 springer
+ *  betalingen @0x8c1c81 over (kun spillernes Release On A Free betaler: transfers.ts releaseCost). Originalen tager ingen kompensation for stab. */
 export function fireStaff(id: number): number {
   const g = gs();
   const s = g.staff[id];
   const club = g.clubs[g.userClub];
   if (!s || !club || s.club !== club.id) return 0;
-  const pay = s.wage * 12;
-  club.balance -= pay;
-  club.finance.other += pay;
   // ingen historikpost (Staff Out): originalens fyring skriver ingen – add_past_transfer 0x8cb810 kaldes kun ved ansættelser
   s.club = 0;
   s.assignment = null;
-  // "Release on a free" (0x8f8670 → køen 0x8c16b0 → 0x8c18c0 → 0x8df9b0): nyheden 0xfb1 (tekst 0x8dffe0) til kontraktklubben (0x8d1da0 flag 2)
-  addNews({ cat: 'transfer', key: 'cm.rel', params: { last: s.last, name: `${s.first} ${s.last}`.trim(), club: club.name } });
-  return pay;
+  wageRecalc(g, club.id);   // remove_contract 0x4d0b50 → 0x598370
+  // ingen nyhed: 0x4e53e0 kalder 0x8c1af0 direkte (ikke køen 0x8c16b0 → 0x8c18c0, hvor 0x8df9b0 skriver 0xfb1 "given free transfer" – den hører
+  // til spillernes Release On A Free 0x8f8670, transfers.ts releasePlayer), og argumentet 1 springer resten af 0x8c1af0 over (@0x8c1c81 → 0x8c1e24)
+  return 0;
 }
 
 /** Dagligt i multiplayer: de ansatte, der har fået tilbud, vælger klub (den med størst omdømme vinder) */

@@ -4078,6 +4078,7 @@ Object.assign(tr, {
   "award.monthPlayer": "{player} {month} ödülünü kazandı",
   "award.monthManager": "{comp} Ayın Teknik Direktörü: {month}",
   "award.monthManagerMe": "{comp} Ayın Teknik Direktörü: {month}",
+  "player.releaseConfirm0": "{player} oyuncusunu bedelsiz serbest bırakmak istediğinden emin misin?",
   "player.releaseConfirm": "{player} oyuncusunu bedelsiz serbest bırakmak istediğinden emin misin? {club} tazminat olarak {pay} ödemek zorunda kalacak.",
   "transfer.aiFinalOffer": "{last} için {club} transfer teklifi",
   "stars.tip": "Yıldızlar dünyadaki her oyuncu için tek bir ölçektedir: 5 ★ = dünyanın en iyisi (yetenek 190+), 4 ★ = üst seviye (160), 3 ★ = iyi (130), 2 ★ = ortalama (100), 1 ★ = zayıf (70).",

@@ -15,7 +15,7 @@ import { ActionMenu } from './PlayerClassic';
 import type { DropItem } from '../classic';
 import { ClubLink, Modal, Panel, Tabs } from '../components';
 import { useGame, useNav, useRouteState } from '../core';
-import { Head } from './common';
+import { Head, possessiveName } from './common';
 import { ClassicStaffProfile } from './StaffClassic';
 import { OrigStaffNegotiation, OrigStaffRole } from './OrigStaffNegotiation';
 import { cmRolesFor } from '../../game/cmStaff';
@@ -51,7 +51,7 @@ function StaffList() {
     .slice(0, 60);
 
   const fire = async (s: Staff) => {
-    if (!(await askConfirm(t('staff.fireConfirm', { name: `${s.first} ${s.last}`, pay: money(s.wage * 12) })))) return;
+    if (!(await askConfirm(t('cm.st.terminateQ', { nameS: possessiveName(`${s.first} ${s.last}`.trim()) })))) return;
     act({ t: 'fireStaff', id: s.id });
     setMsg({ text: t('staff.fired', { name: `${s.first} ${s.last}` }), tone: 'neutral' });
   };
@@ -145,7 +145,7 @@ function StaffProfile({ id }: { id: number }) {
     setMsg({ text: t(`staff.result.${r}`, { name, wage: money(staffDemand(s)) }), tone: r === 'ok' ? 'good' : r === 'pending' ? 'warn' : 'bad' });
   };
   const fire = async () => {
-    if (!(await askConfirm(t('staff.fireConfirm', { name, pay: money(s.wage * 12) })))) return;
+    if (!(await askConfirm(t('cm.st.terminateQ', { nameS: possessiveName(name) })))) return;
     act({ t: 'fireStaff', id: s.id });
     setMsg({ text: t('staff.fired', { name }), tone: 'neutral' });
   };

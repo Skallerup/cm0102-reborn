@@ -533,6 +533,23 @@ async function run(look) {
     const n = await gs((id) => (window.__cm.gs().cmStaffOffers ?? []).filter((o) => o.staff === id && o.club === window.__cm.gs().userClub).length, sid);
     if (n !== 1) throw new Error('fornyelsestilbuddet blev ikke sendt');
   });
+  if (look === 'klassisk' && ENGINE_GRID) await step('egen stab: Terminate Contract uden kompensation (0x4e53e0 → 0x8c1af0 arg 1)', async () => {
+    const sid = await gs(() => { const g = window.__cm.gs(); return Object.values(g.staff).find((s) => s.club === g.userClub && s.role === 'coach')?.id; });
+    if (!sid) throw new Error('ingen egen træner');
+    const bal = await gs(() => window.__cm.gs().clubs[window.__cm.gs().userClub].balance);
+    await go({ name: 'staff', id: sid });
+    await page.waitForTimeout(300);
+    await page.locator('.cx-act .cx-drop-btn').first().click();
+    await page.locator('.cx-drop-pop >> text=Terminate Contract').first().click();
+    const q = page.getByText(/contract \?/).first();
+    await q.waitFor({ timeout: 3000 });
+    if (/compensation/i.test(await q.innerText())) throw new Error('Terminate Contract viser kompensation');
+    await page.getByRole('button', { name: 'Yes' }).last().click();
+    await page.waitForTimeout(300);
+    const after = await gs((id) => { const g = window.__cm.gs(); return { club: g.staff[id].club, bal: g.clubs[g.userClub].balance }; }, sid);
+    if (after.club !== 0) throw new Error('træneren blev ikke afskediget');
+    if (after.bal !== bal) throw new Error(`saldoen ændrede sig ved Terminate Contract: ${bal} → ${after.bal}`);
+  });
   // den originale database i ægte tilstand: originalens træningsskærm (TrainingCm.tsx) – skemaer, Edit, tildeling, Ok
   const cmTrain = () => gs(() => { const g = window.__cm.gs(); return g.dbKind === 'cm0102' && g.options.mode === 'authentic'; });   // (28/11) også 2026/27 (TrainingClassic.tsx cmBodyOn – 'Altid som originalen')
   if (look === 'klassisk') await step('træning som CM 01/02: opret/ændr skema, tildel spillere, Ok', async () => {

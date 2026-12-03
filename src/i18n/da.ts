@@ -305,7 +305,7 @@ export const da: Record<string, string> = {
   'player.asking': 'Udbudspris', 'player.unknown': 'Ukendt – scout ham', 'player.status': 'Status', 'player.injury': 'Skade',
   'player.ability': 'Evne', 'player.potential': 'Potentiale', 'player.knowledge': 'Kendskab', 'player.actions': 'Handlinger',
   'player.list': 'Sæt til salg', 'player.unlist': 'Fjern fra salgslisten', 'player.renew': 'Forlæng kontrakt', 'player.loanOut': 'Udlej',
-  'player.release': 'Ophæv kontrakt', 'player.releaseConfirm': 'Vil du virkelig fritstille {player}? {club} skal betale {pay} i kompensation.', 'transfer.releaseBlocked': 'Bestyrelsen blokerer salg af {player}', 'transfer.releaseBlocked.body': "{club}s bestyrelse har blokeret den frie transfer af {player}.",
+  'player.release': 'Ophæv kontrakt', 'player.releaseConfirm0': "Vil du virkelig fritstille {player}?", 'player.releaseConfirm': 'Vil du virkelig fritstille {player}? {club} skal betale {pay} i kompensation.', 'transfer.releaseBlocked': 'Bestyrelsen blokerer salg af {player}', 'transfer.releaseBlocked.body': "{club}s bestyrelse har blokeret den frie transfer af {player}.",
   'player.bid': 'Byd', 'player.offerContract': 'Tilbyd kontrakt', 'player.preContract': 'Bosman: tilbyd fri kontrakt',
   'player.shortlist': 'Tilføj til shortlist', 'player.unshortlist': 'Fjern fra shortlist', 'player.sendScout': 'Send en scout…',
   'scout.already': 'Du er allerede ved at scoute denne spiller.', 'player.scoutSent': '{scout} er sendt for at se spilleren.', 'player.notes': 'Noter', 'player.attributes': 'Attributter',

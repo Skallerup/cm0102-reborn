@@ -4078,6 +4078,7 @@ Object.assign(pt, {
   "award.monthPlayer": "{player} ganha prêmio de {month}",
   "award.monthManager": "Treinador do Mês da {comp} em {month}",
   "award.monthManagerMe": "Treinador do Mês da {comp} em {month}",
+  "player.releaseConfirm0": "Tem certeza de que quer dispensar {player} em uma transferência livre?",
   "player.releaseConfirm": "Tem certeza de que quer dispensar {player} em uma transferência livre? O {club} terá que pagar {pay} de indenização.",
   "transfer.aiFinalOffer": "Proposta do {club} por {last}",
   "stars.tip": "As estrelas seguem uma única escala para todos os jogadores do mundo: 5 ★ = o melhor do mundo (habilidade 190+), 4 ★ = nível de elite (160), 3 ★ = bom (130), 2 ★ = mediano (100), 1 ★ = fraco (70).",

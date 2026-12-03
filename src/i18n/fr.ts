@@ -4078,6 +4078,7 @@ Object.assign(fr, {
   "award.monthPlayer": "{player} remporte le trophée de {month}",
   "award.monthManager": "Entraîneur du mois de {comp} pour {month}",
   "award.monthManagerMe": "Entraîneur du mois de {comp} pour {month}",
+  "player.releaseConfirm0": "Voulez-vous vraiment libérer {player} sans indemnité de transfert ?",
   "player.releaseConfirm": "Voulez-vous vraiment libérer {player} sans indemnité de transfert ? {club} devra verser {pay} de dédommagement.",
   "transfer.aiFinalOffer": "Offre de transfert de {club} pour {last}",
   "stars.tip": "Les étoiles suivent une échelle unique pour tous les joueurs du monde : 5 ★ = les meilleurs du monde (capacité 190+), 4 ★ = haut niveau (160), 3 ★ = bon (130), 2 ★ = moyen (100), 1 ★ = faible (70).",
