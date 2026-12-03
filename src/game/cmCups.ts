@@ -24,6 +24,7 @@ import { clubRepMem } from './cmPlayerData';
 import { msvcQsort } from './engine/grid/subs';
 import { FA_TROPHY } from './data/cm0102';
 import { KEY_COMP_GLOBALS } from './cmKeyIds';
+import { linkedClub } from './cmBTeam';
 
 export interface CmCupRoundInfo {
   date: string; slot: number; legs: number; gap: number; replays: number;
@@ -395,10 +396,43 @@ export function cmScoCupEntrants(g: GameState, nation: number, rand: (n: number)
   return out;
 }
 
+/** PorCup's antal deltagere (+0x3e = 0xa4, 0x7ce234) */
+export const POR_ENTRANTS = 164;
+
+/** PorCup::collect_entrants 0x7ce220 → +0xa7 (`nation` = Portugals id i spillet). Klubberne i klubtabellens rækkefølge, B-hold (0x540a50(klub,
+ *  &ud, 1) ≠ 0 og ud = 0 – cmBTeam.linkedClub) springes over i (1) og (2):
+ *   (1) division +0x57 ∈ {II B South [0x9cf61c], II B Central [0x9cf618], II B North [0x9cf614], [0x9cf7c0]} – højst 128 (0x300 / 6);
+ *   (2) division = [0x9cf620] eller (A Lower [0x9cf764] og land +0x53 = Portugal [0x9cf434]) – stadig højst 128;
+ *   (3) Second League [0x9cf610] og (4) Premier League [0x9cf60c] til 164; til sidst én ombytning: listen[n − 1] ↔ listen[n − rand(18) − 1]
+ *   (0x7ce4e9). Rundetabellen POR: R1 128 (plads 0–127), R2 + 18 (128–145), R3 + 17, R4 + 1 (163). */
+export function cmPorCupEntrants(g: GameState, nation: number, rand: (n: number) => number): number[] {
+  const clubs = Object.values(g.clubs).sort((a, b) => a.id - b.id);
+  const lower = g.cmLowerDiv ?? -1;
+  const [prm, second, bNorth, bCentral, bSouth, d51, d106] = [0x9cf60c, 0x9cf610, 0x9cf614, 0x9cf618, 0x9cf61c, 0x9cf620, 0x9cf7c0].map(keyComp);
+  const bTeam = (c: Club) => linkedClub(g, c.id)?.first === false;
+  const out: number[] = [];
+  for (const c of clubs) {
+    const d = divOf(g, c);
+    if (d >= 0 && (d === bSouth || d === bCentral || d === bNorth || d === d106) && out.length < 128 && !bTeam(c)) out.push(c.id);
+  }
+  for (const c of clubs) {
+    const d = divOf(g, c);
+    if (d >= 0 && (d === d51 || (d === lower && c.nation === nation)) && out.length < 128 && !bTeam(c)) out.push(c.id);
+  }
+  for (const d of [second, prm]) {
+    if (d < 0) continue;
+    for (const c of clubs) { if (out.length >= POR_ENTRANTS) break; if (divOf(g, c) === d) out.push(c.id); }
+  }
+  const n = out.length;
+  const j = n - rand(18) - 1;
+  if (n > 0 && j >= 0) { const t = out[n - 1]; out[n - 1] = out[j]; out[j] = t; }
+  return out;
+}
+
 /** de pokaler, hvis collect_entrants er porteret (nøgle → klassens liste) – resten bruger setupCup's egen lodtrækning. `rand` = pokalens egen
  *  talrække (cmCupEntrantsRand) */
 export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number, rand: (n: number) => number) => number[]> = {
-  DEN: cmDenCupEntrants, SCO: cmScoCupEntrants,
+  DEN: cmDenCupEntrants, SCO: cmScoCupEntrants, POR: cmPorCupEntrants,
 };
 
 /** rundens +0x0b (b0b – 0x51e8b2) */
