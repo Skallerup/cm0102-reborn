@@ -1,5 +1,5 @@
 {
- "total": 136,
+ "total": 134,
  "areas": {
   "common": 1,
   "top": 2,
@@ -11,7 +11,7 @@
   "player": 7,
   "transfer": 6,
   "neg": 1,
-  "cl": 56,
+  "cl": 55,
   "tac": 1,
   "fix": 3,
   "cm": 3,
@@ -23,7 +23,7 @@
   "club": 6,
   "exp": 2,
   "cmaw": 2,
-  "intl": 9,
+  "intl": 8,
   "blocked": 1,
   "contract": 1,
   "staffrep": 10,

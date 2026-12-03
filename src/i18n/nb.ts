@@ -1986,7 +1986,6 @@ export const nb: Record<string, string> = {
   "cl.sq.positions": "Posisjon(er)",
   "cl.sq.selection": "Uttak",
   "cl.sq.nationality": "Nasjonalitet",
-  "cl.sq.caps": "Landskamper / mål",
   "cl.sq.intCaps": "Landskamper",
   "cl.sq.intGoals": "Landslagsmål",
   "cl.sq.wage": "Grunnlønn",

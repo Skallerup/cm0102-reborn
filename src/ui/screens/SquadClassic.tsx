@@ -84,7 +84,8 @@ function infos(g: GameState): Info[] {
     { key: 'form', label: t('col.form'), show: (p) => (p.form.length ? formAvg(p).toFixed(1) : '-') },
     { key: 'nat', label: t('cl.sq.nationality'), show: (p) => natName(g.nations[p.nation]?.name) ?? '' },
     { key: 'age', label: t('col.age'), show: (p) => age(p) },
-    { key: 'caps', label: t('cl.sq.caps'), show: (p) => `${p.caps} / ${p.intGoals}` },
+    { key: 'caps', label: t('cl.sq.intCaps'), show: (p) => p.caps },
+    { key: 'intGoals', label: t('cl.sq.intGoals'), show: (p) => p.intGoals },
     { key: 'wage', label: t('cl.sq.wage'), show: (p) => moneyWage(p.contract?.wage ?? 0, 8) }, // 0x475520: 0x85e750 fuldt, over 8 tegn forkortet
     { key: 'exp', label: t('cl.sq.expiry'), show: (p) => (p.contract ? dateFmt(p.contract.expires) : '-') },
     { key: 'value', label: t('col.value'), show: (p) => money(p.value) },
@@ -96,7 +97,7 @@ function infos(g: GameState): Info[] {
 }
 
 /** Brugerønske (#8): sorteres der efter noget, kolonnen kan vise, viser kolonnen det (kondition, værdi, moral, alder …) */
-const viewForSort = (key: string, INFO: Info[]) => (key === 'intGoals' ? 'caps' : INFO.some((x) => x.key === key) ? key : null);
+const viewForSort = (key: string, INFO: Info[]) => (INFO.some((x) => x.key === key) ? key : null);
 
 /** Sorteringer som i originalens Sort By (de nederste er sæsonstatistik) */
 type Sort = { key: string; label: string; cmp: (a: Player, b: Player) => number } | { key: string; sep: true };
