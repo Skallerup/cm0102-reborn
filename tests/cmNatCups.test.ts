@@ -2,7 +2,7 @@
 // divisionerne er nøgleglobalerne (KEY_COMP_GLOBALS – SCO 34/35/36/37, POR 46/47/48/49/50/51/106), "A Lower Division" = 357.
 import { describe, expect, it } from 'vitest';
 import { CM_CUP_ENTRANTS, GER_ENTRANTS, NOR_ENTRANTS, POR_ENTRANTS, SCO_ENTRANTS, cmCupHome, cmCupRoundMatchFlags, cmCupRoundShape, cmGerCupEntrants,
-  cmGerCupHomeFirst, cmNorCupEntrants, cmPorCupEntrants, cmScoCupEntrants, cmSortRoundTeams } from '../src/game/cmCups';
+  cmGerCupHomeFirst, cmLeagueCupEntrants, cmNorCupEntrants, cmPorCupEntrants, cmScoCupEntrants, cmSortRoundTeams, LC_ENTRANTS } from '../src/game/cmCups';
 import type { Club, GameState } from '../src/game/types';
 
 function world(spec: [number, number, number][]): GameState {
@@ -127,5 +127,34 @@ describe('NM i fotball – collect_entrants 0x78f890', () => {
     expect(seed.slice(0, 14).every((f) => f === 1)).toBe(true);
     expect(seed.slice(14).every((f) => f === 0)).toBe(true);
     expect(e.slice(81).every((c) => g.cmFinRaw![c][0] === 346)).toBe(true);
+  });
+});
+
+describe('Worthington Cup – EngCcCup::collect_entrants 0x56ccc0 (seedet R1–R2, 0x403)', () => {
+  it('92: Third/Second (0), First, Premier efter sidste sæson, Europa 0x78; qsort stigende + omdømme; +4 → 1/2/3', () => {
+    const names = ['English Premier Division', 'English First Division', 'English Second Division', 'English Third Division'];
+    const leagues: Record<string, unknown> = {};
+    names.forEach((name, i) => { leagues[`CM${7 + i}`] = { name, nation: 60, tier: i + 1 }; });
+    const clubs: Record<number, Club> = {};
+    const st: Record<number, [number, number, number, number]> = {};
+    let id = 1;
+    for (const [div, n] of [[7, 20], [8, 24], [9, 24], [10, 24]] as const) for (let i = 0; i < n; i++) {
+      clubs[id] = { id, name: `K${id}`, nation: 60, league: `CM${div}`, rep: 100 - id } as Club;
+      st[id] = [1, 0, div, i + 1]; id++;
+    }
+    st[21] = [1, 0, 7, 18];                                           // nedrykket fra Premier → 0x46 − 18 = 52
+    st[1] = [1, 0, 8, 1];                                             // oprykker til Premier → 0x64 − 1 = 99
+    const g = { clubs, leagues, cmClubStat: st } as unknown as GameState;
+    const seed: number[] = [];
+    const lc = cmLeagueCupEntrants(g, new Set([2, 3]), seed)!;
+    expect(lc.ent.length).toBe(LC_ENTRANTS);
+    expect(lc.euros).toBe(2);
+    expect(lc.ent.slice(90)).toEqual([3, 2]);                         // 0x78, omdømme +0x80 stigende
+    expect(lc.ent.slice(0, 48).every((c) => c > 44)).toBe(true);    // Second/Third (0) først, laveste omdømme først
+    expect(lc.ent[47]).toBe(45);
+    expect(lc.ent.indexOf(21)).toBe(71);                              // nedrykkeren (52) efter resten af First (0x28 − placering)
+    expect(lc.ent[72]).toBe(1);                                       // oprykkeren (99) laveste i Premier
+    expect(lc.ent[89]).toBe(4);                                       // Premier nr. 4 (0x78 − 4 = 116)
+    expect(seed.slice(0, 48).every((f) => f === 3) && seed[50] === 2 && seed[72] === 1).toBe(true);
   });
 });

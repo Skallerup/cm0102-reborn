@@ -12,7 +12,7 @@ import { econIncome } from './econ';
 import { cmActive, cmRand } from './cmPlayerData';
 import { CM_LEAGUE_CUT, cmCalendarOn, cmFaCupDate, cmFindNewDate, cmLeagueSchedule, cmPlaceFixture } from './cmCalendar';
 import { cmEuroFinished, cmEuroResult } from './cmEurope';
-import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHome, cmCupRoundFlags, cmCupRoundMatchFlags, cmSortRoundTeams, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupStructure, cmRandomizeRound, cmVansEntrants } from './cmCups';
+import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHome, cmCupRoundFlags, cmCupRoundMatchFlags, cmSortRoundTeams, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupEntrants, cmLeagueCupStructure, LC_ENTRANTS, cmRandomizeRound, cmVansEntrants } from './cmCups';
 import { CM_CUP_TABLES } from './data/cmCupTables';
 import { nation01 } from './cmFitness';
 import { CM_LEAGUE_FLAGS, cmLeaguePairs } from './cmFixtures';
@@ -318,6 +318,18 @@ export function setupCmLeagueCup(season: number, inEurope: Set<number>) {
   if (lgs.some((c) => !c || nation01(c.nation) !== 60)) return;
   const clubs = lgs.flatMap((c, i) => c.clubs.map((id) => ({ id, tier: i })));
   const euros = clubs.filter((c) => inEurope.has(c.id)).map((c) => c.id);
+  // (3/12) EngCcCup::collect_entrants 0x56ccc0 (cmCups.ts cmLeagueCupEntrants) – runderne trækkes på lodtrækningsdatoerne af Cup::update_for_date
+  // 0x51f890/draw_round 0x51c410 som landenes pokaler (cmFaCupDay): R1–R2 seedet (+0x0d = 0x403 → sort_round_teams 0x51d2d0), side a hjemme
+  if (g.cmLcSeed === 1 && cmCalendarOn(g)) {
+    const seed: number[] = [];
+    const lc = cmLeagueCupEntrants(g, inEurope, seed);
+    if (!lc || !cmLeagueCupStructure(season, lc.euros)) return;
+    const comp: Competition = { id: 'LC-60', name: 'Worthington Cup', type: 'cup', nation: lgs[0].nation, tier: 0, clubs: lc.ent.slice(), table: [], ties: [], stage: '', finished: false, pending: 0,
+      meta: { roundsTotal: 7, byes: [], round: 0, cmYear: season, cmCup: 'ENG_LC', cmDirect: true, cmFa: 1, cmEnt: lc.ent, cmSeed: seed, cmLcK: lc.euros,
+        cmEntry: { 3: lc.ent.slice(LC_ENTRANTS - lc.euros) }, cmDraw: {} } };
+    g.comps[comp.id] = comp;
+    return;
+  }
   const st = cmLeagueCupStructure(season, euros.length);
   if (!st || clubs.length !== 92) return;
   const rest = clubs.filter((c) => !inEurope.has(c.id)).sort((a, b) => a.tier - b.tier || g.clubs[b.id].rep - g.clubs[a.id].rep).map((c) => c.id);
@@ -523,7 +535,8 @@ export function cmFaCupDay(g: GameState): void {
       for (let k = r + 1; k <= (m.roundsTotal as number); k++) if ((draws[k] ?? cmCupDrawDate(key, year, k) ?? '') < next) draws[k] = next;
       continue;
     }
-    const shape = cmCupRoundShape(key, year, r);
+    // Liga Cup'en: rundens hold/kampe/nye efter antallet i Europa (create_round_table 0x56c570 – +0xb2)
+    const shape = key === 'ENG_LC' ? cmLeagueCupStructure(year, (m.cmLcK as number | undefined) ?? 0)?.[r - 1] ?? null : cmCupRoundShape(key, year, r);
     if (!shape) continue;
     const ent = m.cmEnt as number[];
     // rundens faste antal kampe (+0x1a); mangler databasen deltagere (2026/27), går hold uden modstander videre (meta.cmFaBye)

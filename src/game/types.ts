@@ -1386,6 +1386,9 @@ export interface GameState {
   cmVans?: 1;
   /** (3/12-2026) landenes pokaler med originalens deltagerliste og lodtrækning (competitions.ts cmNatCupOn – DenCup 0x551240) – nye spil */
   cmNatCups?: 1;
+  /** (3/12-2026) Liga Cup'en med originalens deltagerliste og seedede lodtrækning (EngCcCup::collect_entrants 0x56ccc0, sort_round_teams 0x51d2d0 –
+   *  competitions.ts setupCmLeagueCup) – nye spil */
+  cmLcSeed?: 1;
   /** (30/11) fyldspillerne 0x90dae0 laves også til reserveholdet (0x90df46: +0x5e = 2, CA −30 − rand(41) igen) – med g.cmPickRes er de kandidater
    *  i pick_team (oraklet pick4: 8,75 kandidater på 15–17 år pr. PL-udtagelse, næsten alle fyldspillere) – cmVirtual.ts; nye spil (newgame.ts) */
   cmVirtRes?: 1;

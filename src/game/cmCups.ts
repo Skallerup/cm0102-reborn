@@ -435,7 +435,46 @@ export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number, rand
   DEN: cmDenCupEntrants, SCO: cmScoCupEntrants, POR: cmPorCupEntrants, GER: (g, n, r, s) => cmGerCupEntrants(g, n, r, s),
 };
 // NOR (cmNorCupEntrants) er porteret, men ikke koblet ind: pokalåret ved en spilstart i juli (Norge spiller forår–efterår; R1 trækkes 7/3) –
-// NorCup's konstruktør/vt+8 0x78fb90 – er ikke læst; med år = sæsonen ville runde 1–4 ligge før spilstarten.
+// NorCup's konstruktør 0x78f020 (fra Norges opsætning 0x836050) får spilstartens år [0xdd6eca] (2001); Cup::update_for_date 0x51f890 trækker
+// hver runde med lodtrækningsdato ≤ i dag (0x51fa1b), og draw_round 0x51c410 flytter ikke kampdatoerne – runde 1–4 ville få kampe i fortiden.
+// Hvad originalen gør med dem (map_fixture_tree 0x518790/dagsløkken), er ikke afklaret.
+
+/** EngCcCup's antal deltagere (+0x3e = 0x5c, 0x56ccd4) */
+export const LC_ENTRANTS = 92;
+
+/** EngCcCup::collect_entrants 0x56ccc0 (fra update_for_date vt+0x14 0x56caf0, når +0x45 = 0 og årets +0x439 = +0x40) → +0xa7 (6 byte pr. post:
+ *  klub, +4 seedningen, +5 = 0) og +0xb2 (antal i Europa, højst 12). Klubberne i klubtabellens rækkefølge, kun klubber uden europæisk
+ *  turnering (+0x1db = −1 – `inEurope` er dem med):
+ *   (1) Third [0x9cf5c8] og (2) Second [0x9cf5c4]: +4 = 0;
+ *   (3) First [0x9cf5c0]: sidste sæsons division +0x5b = Premier → 0x46 − placering +0x5f, = First → 0x28 − placering, ellers 0;
+ *   (4) Premier [0x9cf5bc]: +0x5b = Premier → 0x78 − placering, = First → 0x64 − placering, ellers 0;
+ *   (5) klubber i en af de fire divisioner med +0x1db ≠ −1: +4 = 0x78, +0xb2 + 1.
+ *  qsort(92, 6, 0x5221c0: +4 (signed byte) stigende, derefter omdømme +0x80 stigende) – msvc-qsort; derefter +4 efter den nuværende division
+ *  +0x57: Premier 1, First 2, ellers 3 (0x56d0a8). Svar 0 (ingen turnering), når listen ikke har 92. create_round_table 0x56c570: R1 = posterne
+ *  [0, 56 + 2k), R2 nye [56 + 2k, 92 − k) (36 − 3k), R3 nye [92 − k, 92); R1–R2 +0x0d = 0x403 (seedet: sort_round_teams 0x51d2d0), R3– 3/0x203. */
+export function cmLeagueCupEntrants(g: GameState, inEurope: Set<number>, seed: number[] = []): { ent: number[]; euros: number } | null {
+  const [prem, first, second, third] = ENG_DIVS.map((n) => { const id = leagueId(g, n); const m = id ? /^CM(\d+)$/.exec(id) : null; return m ? +m[1] : -2; });
+  const clubs = Object.values(g.clubs).sort((a, b) => a.id - b.id);
+  const last = (c: Club): [number, number] => { const s = g.cmClubStat?.[c.id]; return s && s.length > 3 ? [s[2]!, s[3]!] : [-1, 0]; };
+  const E: { c: number; f: number }[] = [];
+  let euros = 0;
+  const pass = (div: number, f: (c: Club) => number) => {
+    for (const c of clubs) { if (E.length === LC_ENTRANTS) return; if (divOf(g, c) === div && !inEurope.has(c.id)) E.push({ c: c.id, f: (f(c) << 24) >> 24 }); }
+  };
+  pass(third, () => 0);
+  pass(second, () => 0);
+  pass(first, (c) => { const [d, p] = last(c); return d === prem ? 0x46 - p : d === first ? 0x28 - p : 0; });
+  pass(prem, (c) => { const [d, p] = last(c); return d === prem ? 0x78 - p : d === first ? 0x64 - p : 0; });
+  for (const c of clubs) {
+    if (E.length === LC_ENTRANTS) break;
+    const d = divOf(g, c);
+    if ((d === prem || d === first || d === second || d === third) && inEurope.has(c.id)) { E.push({ c: c.id, f: 0x78 }); euros++; }
+  }
+  msvcQsort(E, (x, y) => x.f - y.f || s16(clubRepMem(g, x.c)) - s16(clubRepMem(g, y.c)));
+  if (E.length !== LC_ENTRANTS) return null;
+  for (const e of E) { const d = divOf(g, g.clubs[e.c]); seed.push(d === prem ? 1 : d === first ? 2 : 3); }
+  return { ent: E.map((e) => e.c), euros: Math.min(euros, 12) };
+}
 
 /** GerCup's antal deltagere (+0x3e = 0x40, 0x5d9385) */
 export const GER_ENTRANTS = 64;
