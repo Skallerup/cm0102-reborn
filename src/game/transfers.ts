@@ -1242,6 +1242,9 @@ export function renewContract(pid: number, wage: number, years: number, clauses?
   if (cmAns ? cmAns.accept : wage + clausesWorthFor(p, club.id, wage, years, cl) >= demand * AGENT_RULES[agentOf(p).style].accept) {
     const wasTrial = p.contract?.cmType === 5;
     p.contract = { wage, expires: renewalExpiry(p.contract?.expires, years, g.date), ...cl };
+    // tilbuddets start +0x25 = i dag (0x861e14) – sign_contract 0x4cf720 beholder +0x45 (0x4cf9c7, samme klub), og 0x5ce2d0's C rydder så
+    // kontraktklagen (bit 2) inden for 60 dage fra starten. Før faldt starten tilbage til ankomsten, og "Wants a new contract" blev stående.
+    if (cmLogic(g)) p.contract.cmStart = g.date;
     // sign_contract 0x4cf720 kopierer tilbuddet: signing-on og klausulerne (+0x1c..+0x21) som tilbudt
     if (terms) {
       if (terms.signOn && terms.signOn > 0) cl.signOn = terms.signOn;
