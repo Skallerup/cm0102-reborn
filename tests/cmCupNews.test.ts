@@ -57,7 +57,7 @@ describe('0x4b0b80 brødteksten', () => {
   });
   it('alle skabeloner findes på engelsk og dansk med samme pladsholdere', () => {
     const keys = Object.keys(en).filter((k) => k.startsWith('cmcup.'));
-    expect(keys.length).toBe(119);
+    expect(keys.length).toBe(121); // + gruppens status cmcup.g6 + 0x9a3ed4 (cmEuroGroupNews.test.ts)
     for (const k of keys) {
       expect(da[k], k).toBeTruthy();
       const ph = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
