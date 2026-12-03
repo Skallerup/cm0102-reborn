@@ -21,6 +21,7 @@ const TIER: Record<string, string> = { 'English Premier Division': 'PL', 'Englis
 let m!: CmMem;
 let seasonOf: (cid: number) => number;
 let realC: CmCtx | null = null;
+let whyU: ((cp: number, st: number) => string) | null = null;
 let tierHook: ((a: number) => string) | null = null, ncHook = 0, nameHook: ((st: number) => string) | null = null;
 const miss = new Map<number, number>();
 let seed = 12345 + SEED;
@@ -46,6 +47,9 @@ if (SIDE === 'o') {
   const g = loadOrCreate({ world: w, worldFile: WF, club: 'Arsenal', date: D, seed: SEED, mode: 'authentic', managerName: 'Test Smoke', advanceTag: 'k7-holiday-2', advance });
   console.log('dato', g.date.slice(0, 10));
   const SM = buildSlMem(g); m = SM.m; if (process.env.REAL) realC = SM.c;
+  { const R2 = await import('../src/game/rules2001');
+    whyU = (cp, st) => { const cl = g.clubs[m.s32(cp)], p = SM.byMem.get(m.s32(st)) as any, k = getContract(m, st); if (!cl || !p || !k) return 'np'; const home = g.clubs[m.s32(k + 4)];
+      const r = R2.cmLoanRules(cl, home, p); if (!r.ok) return `rules${r.why.toString(16)}`; return R2.cmLoanSellerOk(cl, home, p) ? 'ok' : `seller:${g.nations[home?.nation]?.name}`; }; }
   nameHook = (st) => { const p = SM.byMem.get(m.s32(st)) as { first?: string; last?: string } | undefined; return p ? `${p.first ?? ''} ${p.last ?? ''}`.trim() : '?'; };
   const since = `${+g.date.slice(0, 4) - (g.date.slice(5, 10) < '06-20' ? 1 : 0)}-06-20`, sea = new Map<number, number>();
   for (const q of Object.values(g.players)) if (q.moves) for (const mv of q.moves) if (mv.loan && mv.date >= since) sea.set(mv.to, (sea.get(mv.to) ?? 0) + 1);
@@ -175,6 +179,11 @@ if (RJ) TRACE.f = (pc, R) => {
   if (pc < 0x83f3a0 || pc > 0x840c80) return;
   if (rjSt && (pc === 0x8400da || pc === 0x840148 || pc === 0x840481 || pc === 0x8404a9 || pc === 0x8405ea || pc === 0x8407a2 || pc === 0x84093f || STG2.has(pc))) { const k = getContract(m, rjSt); inc(stgTab, stTier(rjSt), `${pc.toString(16)}:${k ? deservedStatus_4ca470(m, rjSt, k) : 'x'}`); }
   if (pc === 0x8407a2 && rjSt) { const o = (wlTab[stTier(rjSt)] ??= {}); for (const [b, f, x] of wlBlocks) { const k = b === -2 ? `bl:${wlSrc}${x}` : b < 0 ? 'init' : b.toString(16); const e = (o[k] ??= [0, 0]); e[0]++; e[1] += f; } const e = (o.calls ??= [0, 0]); e[0]++; }
+  // XFE=1 (forstyrrer forløbet – kun til diagnose): ved 0x83fe12 for udenlandske kandidater stubbens svar mod vores 0x8d0040-led (køberlandets
+  // regler 0x579d60 / sælgerlandets +0x24 over lejeperioden, rules2001.ts) – oraklets stub har ikke sælgerdelen
+  if (process.env.XFE && pc === 0x83fe12 && rjSt && stTier(rjSt) === 'X') { const cp = m.u32((R.ebp + 0xc) >>> 0), st = R.esi >>> 0; let a = '', b = ''; try { b = whyU ? whyU(cp, st) : '-'; } catch (e) { b = `E:${String(e).slice(0, 60)}`; } try { a = `${canLoan0(cp, st)}`; } catch (e) { a = `E:${String(e).slice(0, 60)}`; } inc(rjTab, 'X@fe12', `stub:${a}|${b}`); }
+  // b24@fe12: pladsens +0x24 ved 0x8d0040-kaldet (bit 0 er sat dér – lejevejen, også på pladser, der startede som købspladser)
+  if (pc === 0x83fe12 && rjSt) inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, `b24@fe12:${m.u8(m.u32((R.ebp + 8) >>> 0) + 0x24) & 0x1f}`);
   if (pc === 0x83fa25) { rjSt = S0 + 0x6e * m.s32((R.edx + 12 * R.ecx) >>> 0); }
   else if (pc === 0x840a81 && rjSt) { inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, rjLast.toString(16)); rjSt = 0; }
   else if (pc === 0x8400da && rjSt) inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, 'eval');
