@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-03',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Computerklubberne kan nu vælge spillende trænere ved klubber uden for ligaerne som stabsmål, men som i originalen giver de ikke et tilbud, når han har meldt sin pension.", en: "AI clubs can now target playing coaches at non-league clubs for staff jobs, but as in the original they make no offer once he has announced his retirement." },
       { da: "FIFA World Player of the Year uddeles nu i juni efter originalens afstemning blandt landene.", en: "FIFA World Player of the Year is now awarded in June after the original's vote among the nations." },
       { da: "Stabsfolk, der går på pension, står nu klubløse med jobkode 0, indtil deres afløser kommer – som i originalen.", en: "Retiring staff now remain unattached with job code 0 until their replacement arrives, as in the original." },
       { da: "Reserveholdet spiller ikke længere i dagene omkring en landskamp, når klubben har mere end to spillere udtaget til landsholdet – som i originalen.", en: "Reserve matches are no longer arranged around an international date when a club has more than two players called up – as in the original." },
