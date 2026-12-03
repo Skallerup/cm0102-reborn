@@ -116,14 +116,16 @@ fi
 npx tsc --noEmit -p tsconfig.app.json || fail "tsc"
 echo "✓ tsc ($(tm))"
 E2E_PID=
-if [ $E2E = 1 ]; then
+# (4/12) SHIP_E2E_SEQ=1 (standard): e2e kører EFTER testene – samtidig med ~190 testfiler stod 'nyt spil' fast i 480 s ved holdvalget ([data-club])
+start_e2e(){
   T_E2E=$SECONDS
   # (4/12) ×4: nyt spil med den originale database tager 40–60 s alene, og testpakken kører samtidig – ×2 ramte 240 s gentagne gange
   ( E2E_TIMEOUT_FACTOR=${E2E_TIMEOUT_FACTOR:-4} E2E_ENGINE=original PORT=5760 node scripts/e2e.mjs klassisk >/tmp/ship-e2e.$$ 2>&1; echo "rc=$? sek=$(( SECONDS - T_E2E ))" >>/tmp/ship-e2e.$$ ) &
   E2E_PID=$!
-fi
+}
+[ $E2E = 1 ] && [ "${SHIP_E2E_SEQ:-1}" != 1 ] && start_e2e
 # (2/12) e2e og vitest konkurrerer om CPU: "nyt spil" tog 87 s mod 25 s alene (150 testfiler); vitest på nice 15 mens e2e kører: 56 s
-VNICE=; [ "$E2E" = 1 ] && VNICE="nice -n 15"
+VNICE=; [ "$E2E" = 1 ] && [ -n "$E2E_PID" ] && VNICE="nice -n 15"
 T_TEST=$SECONDS
 SRC=$(echo "$CHANGED" | grep -E '^src/.*\.tsx?$' || true)
 TESTS=$(echo "$CHANGED" | grep -E '^tests/.*\.test\.tsx?$' || true)
@@ -138,7 +140,8 @@ fi
 grep -E "Tests +[0-9]|test-cache:|test fast:" /tmp/ship-vitest.$$ | sed 's/^/  /' | cut -c1-400; rm -f /tmp/ship-vitest.$$
 echo "✓ tests ($TIER, $(tm $T_TEST))"
 
-# 4) e2e (startet ovenfor)
+# 4) e2e (startet ovenfor, eller nu efter testene)
+[ $E2E = 1 ] && [ -z "$E2E_PID" ] && start_e2e
 if [ -n "$E2E_PID" ]; then
   wait $E2E_PID || true
   grep -q "Alle ende-til-ende-tests bestået" /tmp/ship-e2e.$$ || { grep -E "✗" /tmp/ship-e2e.$$ | head; tail -5 /tmp/ship-e2e.$$; fail "e2e"; }
