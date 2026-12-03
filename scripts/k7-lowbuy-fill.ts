@@ -141,6 +141,40 @@ if (process.env.EXP) {
   process.exit(0);
 }
 const slm = slmOf(m), ents = m.u32(slm + 0xdc);
+// GATE=1 (tr-loan, 3/12): make_club_bids 0x84a020 kørt én gang pr. klub på hukommelsen (samme oversatte kode begge sider) – lejevejens led pr. købers
+// division: 0x84aa05 lejeplads med mål (+0xf > −1, +0x17 = −1), 0x84aa38 0x8d0040 ok, 0x84aaeb ingen åbne bud (0x8cdc90/0x8c5e40), 0x84ab52 rand-porten
+// (rand(+0xb) > rand(omdømme/10), ellers rand(+0xb) > rand(2·omdømme)) bestået → 0x842740. Pr. bestået: målets alder og hovedkontraktens trupstatus +0x4f>>4.
+if (process.env.GATE) {
+  const G: Record<string, Record<string, number>> = {}, P: Record<string, number> = {}; let gT = '', gErr = 0;
+  const gi = (k: string) => { (G[gT] ??= {})[k] = (G[gT][k] ?? 0) + 1; };
+  // P(rand(a) > rand(b)), rand(n) ∈ [0, n)
+  const rp = (a: number, b: number) => { if (a <= 0) return 0; if (b <= 0) return (a - 1) / a; let s = 0; for (let x = 0; x < a; x++) s += Math.min(x, b) / b; return s / a; };
+  const SLOT = (R: { esp: number }) => m.u32(m.u32((R.esp + 0x18) >>> 0)) + m.s32((R.esp + 0x1c) >>> 0);
+  let gLast = '';
+  TRACE.f = (pc, R) => {
+    const key = `${pc}:${R.esp}:${m.s32((R.esp + 0x1c) >>> 0)}:${R.ebx}`; if (key === gLast) return; gLast = key;
+    if (pc === 0x84aa05) { gi('a:loan+mål'); gi(`a>${stTier(R.esi >>> 0)}`); }
+    else if (pc === 0x84aa38) { gi('b:8d0040'); gi(`b>${stTier(R.esi >>> 0)}`); }
+    else if (pc === 0x84aaeb) {
+      gi('c:ingenbud'); const s = SLOT(R), b = m.s32(s + 0xb), rep = m.s16((R.ebx >>> 0) + 0x80), p1 = rp(b, Math.trunc(rep / 10));
+      P[gT] = (P[gT] ?? 0) + p1 + (1 - p1) * rp(b, 2 * rep);
+      gi(`b${b < 0 ? '<0' : b < 50 ? '<050' : b < 100 ? '<100' : b < 200 ? '<200' : b < 400 ? '<400' : '≥400'}`);
+    } else if (pc === 0x84ab52) { gi('d:rand ok'); const st = R.esi >>> 0, k = getContract(m, st); gi(`age${m.u8(st + 0x18)}`); if (k) gi(`s4f${m.u8(k + 0x4f) >> 4}`); }
+  };
+  TRACE.on = true;
+  withMediaImpls(() => {
+    for (let ix = 0; ix < nc; ix++) {
+      const club = C + 0x245 * ix, e = ents + 9 * ix; gT = tierOfAdr(club); if (gT === '-' || !m.u32(e)) continue;
+      if (m.u8(e + 4) === 1 && m.u8(e + 8) < 100) gi('e:ok');
+      try { slCall(realC ?? c, 0x84a020, slm, club); } catch (x) { gi('ERR'); if (!gErr++) console.log('ERR', String(x).slice(0, 200)); }
+    }
+  });
+  TRACE.on = false;
+  console.log(`GATE ${SIDE === 'o' ? 'oraklet' : 'os'} frø ${SEED} ${D}; ikke porterede: ${[...miss].map(([a, k]) => `0x${a.toString(16)}×${k}`).join(' ') || 'ingen'}`);
+  for (const t of ['PL', 'D1', 'D2', 'D3', 'NL', 'X']) if (G[t]) console.log(` ${t} forv.pass ${(P[t] ?? 0).toFixed(1)}`, JSON.stringify(Object.fromEntries(Object.entries(G[t]).sort())));
+  if (process.env.LDBG) console.log("LDBG", JSON.stringify(ldbg));
+  process.exit(0);
+}
 const cnt: Record<string, Record<string, number>> = {};
 const tab: Record<string, Record<string, number>> = {}, cur: Record<string, Record<string, number>> = {};
 const inc = (o: Record<string, Record<string, number>>, a: string, b: string) => { (o[a] ??= {})[b] = (o[a][b] ?? 0) + 1; };

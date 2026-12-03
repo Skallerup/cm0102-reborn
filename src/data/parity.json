@@ -274,7 +274,7 @@
         },
         {
           "id": "tr-loan",
-          "title": "Lejesporets rest: udlejede fra engelske klubber slut s2 17/15/12 mod 9/9/6 (3/12, salg af udlejede jul–mar 80 mod 89); kort/lang-valget 0x842740 (W2 0x846920 ≥ 2,75) er ens begge sider (s4f 6 → lang) – overskuddet er antallet af lejeforsøg (marts frø 1: 49 kald, ~33 lejer mod oraklets ~15 på 4 uger); arbejdstilladelsen 0x8c7950 mangler 0x8e55c0/0x58d710 (udland X 51|4); menneskets lejebud bruger gammel regel",
+          "title": "Lejesporets rest: udlejede fra engelske klubber slut s2 17/15/12 mod 9/9/6. 0x84a020s lejevej kørt på begge hukommelser (k7-lowbuy-fill GATE=1, frø 1 9/3-03): pladsantal, 0x8d0040 og rand-porten 0x84ab30/0x84ab46 er ens (NL-købere 7 mod 8 forsøg; +0xb ≥ 400 slipper alt igennem). Første afvigelse: vores D1–D3-klubbers lejepladser har friske mål (PL/D1-spillere, +0xb < 50), oraklets kun allerede lejede spillere → 3 uger marts: 33 kald/22 lejer (PL-udlejer 15 kald, PL>D1 6, svenske købere 3) mod oraklets 15 lejer/4 uger (PL-udlejer 2). Næste: hvornår 0x83b6e0/0x83f3a0 fylder lejepladserne hos engelske ligaklubber (og 0x843e10-rydningen efter afslag). Sidefund 28/11-03 = Norges sæsonslut (grundreglen 0x8e8bd0), ikke en fejl.",
           "size": "M",
           "hours": 5,
           "gain": 2,

@@ -133,7 +133,8 @@ if (SIDE === 'o') {
       inW = 0;
       const m = R.m as unknown as SparseMem, st = cur.st, k = getContract(m as never, st);
       const C = m.u32(0xae23b4);
-      const clubDiv = (a: number) => { if (!a) return '-'; const nat = str(m, m.u32(a + 0x53) + 4, 51); const dv = m.u32(a + 0x57); const d = dv ? str(m, dv + 4, 51) : ''; return TIER[d] ?? (nat === 'England' ? 'NL' : nat); };
+      // (vores hukommelse har ikke landenes/divisionernes navne – spillets klub via klub-id +0)
+      const clubDiv = (a: number) => { if (!a) return '-'; const gg = gs(), cl = gg.clubs[m.s32(a)]; if (!cl) return '?'; const nat = gg.nations[cl.nation]?.name ?? ''; const d = (gg.comps as Record<number, { name?: string }>)[cl.league]?.name ?? ''; return TIER[d] ?? (nat === 'England' ? 'NL' : nat || '?'); };
       rows.push({ side: 'u', date: gs().date.slice(0, 10), staff: m.s32(st), age: m.u8(st + 0x18), ca: m.s16(st + 0x20), lender: k ? clubDiv(C + 0x245 * m.s32(k + 4)) : '?', club: clubDiv(cur.club), w1: cur.w1, w2: pc === 0x8428fa ? Math.max(lastCv, 2.75) : Math.min(lastCv, 2.7499), blocks: wl.blocks, k: kinfo(m, k ?? 0) });
       cur = null; return;
     }
