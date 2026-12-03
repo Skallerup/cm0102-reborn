@@ -60,21 +60,31 @@ describe('ligaernes status 5/0/1/3 (0x684cd0 → 0x686670 → 0x48c6d0)', { time
   });
   it('news-league2: Italien A-klassen (0x641dc0 → 0x686940, 0x48c6d0) og Skotlands Premier (0x7f3080 status 1)', () => {
     const nat = (n: string) => world.nations.findIndex((x) => x.name === n);
-    const ita = nat('Italy'), sco = nat('Scotland');
-    createGame(world, { managerName: 'T', managerNation: ita, clubId: world.clubs.find((c) => c[1] === 'Lazio')![0], activeNations: [ita, sco], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
+    const ita = nat('Italy'), sco = nat('Scotland'), spa = nat('Spain');
+    createGame(world, { managerName: 'T', managerNation: ita, clubId: world.clubs.find((c) => c[1] === 'Lazio')![0], activeNations: [ita, sco, spa], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
     const g = gs();
     const lid = (name: string) => Object.keys(g.leagues).find((k) => g.leagues[k].name === name)!;
     const sa = lid('Italian Serie A'), spl = lid('Scottish Premier Division');
     (g.cmRecSt ??= {})[sa] = 1; g.cmRecSt[spl] = 1;
     expect(cmLeagueNewsOn(g, sa)).toBe(true);
     const news = (k: string) => g.news.filter((n) => n.key === k);
-    const t = g.comps[sa].table, n = t.length;
-    t.forEach((r, i) => Object.assign(r, { p: (n - 1) * 2 - 1, pts: i === 0 ? 90 : i < n - 4 ? 80 - i : 20 - i }));
-    const b5 = news('cmlg.s5').length, b3 = news('cmlg.s3').length;
-    updateTablePositions(g, {} as CmBoardState, sa);
-    expect(news('cmlg.s5').length).toBe(b5 + 1);
-    expect(newsBody(news('cmlg.s5').at(-1)!)).toMatch(/ have won the .+ championship\.$/);
-    void b3;   // nedrykningszonen +0xc1 for Italien kommer fra rules.relegated/tableStatusHooks – ikke tjekket her
+    // nedrykningszonen +0xc1 = databasens regel (Serie A/Primera 3): de tre nederste er afgjort, nr. 4 nedefra er sikker
+    for (const [name, ln] of [['Italian Serie A', sa], ['Spanish First Division', lid('Spanish First Division')]] as const) {
+      g.cmRecSt[ln] = 1;
+      expect(cmLeagueNewsOn(g, ln)).toBe(true);
+      const t = g.comps[ln].table, n = t.length;
+      t.forEach((r, i) => Object.assign(r, { p: (n - 1) * 2 - 1, pts: i === 0 ? 100 : i < n - 3 ? 80 - i : 20 - i }));
+      const down = t.slice(n - 3).map((r) => g.clubs[r.club].short).sort();
+      g.userClub = t[5].club;
+      const b5 = news('cmlg.s5').length, b3 = news('cmlg.s3').length;
+      updateTablePositions(g, {} as CmBoardState, ln);
+      expect(news('cmlg.s5').length, name).toBe(b5 + 1);
+      expect(newsBody(news('cmlg.s5').at(-1)!)).toMatch(/ have won the .+ championship\.$/);
+      expect(news('cmlg.s3').length, name).toBe(b3 + 3);
+      const got = news('cmlg.s3').filter((x) => x.params.fc === g.comps[ln].name || x.params.fc === ln);
+      expect(got.map((x) => x.params.club).sort(), name).toEqual(down);
+      expect(newsBody(got[0])).toMatch(/ have been relegated from the .+\.$/);
+    }
     // Skotland: status 1 → egen tekst; manageren er ikke i divisionen → ingen nyhed, ellers 0x9b549c/0x9b54d0
     const club = g.comps[spl].clubs[0];
     cmLeagueStatusNews(g, spl, club, 1);
