@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): Modtagerflag 0x8d1da0 (0x10/0x40/0x80 + 2/8) i recipients_8d1da0 (cmNewsScope.ts), brugt af verdensdelspriserne; Arsenal juni 9/9/9 mod 9/8/9; news-awards færdig; FP uændret 1ec22da7c7ecfd42
+- 2026-12-03 – Skudt live (v0.45.0): Ydelse: npStaffMap (Object.keys pr. kald) fra playingStaffPlayer i staffCands/staffMemFill (a331f778, runde 24) → billige betingelser først + ét opslag pr. løkke; cmScout 226 → 47 s CPU; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): K3 136 → 134 (cl.sq.caps delt, intl.tab.fifa); resten uden exe-streng – sandsynligvis sprogfiler uden for exe'en
 - 2026-12-03 – Skudt live (v0.45.0): Barthez-fejlen (ejeren): renewContract satte ikke cmStart = i dag (tilbuddets +0x25, 0x861e14), så 0x5ce2d0's rydning af +0x45 bit 2 (< 60 dage) aldrig skete; sign_contract 0x4cf720 kopierer +0x45 ved samme klub (0x4cf9c7) som før; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): Spillende stab som kandidater (staffCands/playingStaffPlayer); build_bid 0x8e5d60 → 0x4cda70 afviser ved +0xb&0x30 (bit 0x10 = pension meldt) → 0x843e10; klubløse trænermål 0,2–0,6 mod 0 (før 0,6–0,9); Davis/Leworthy 0,6–1,1 mod 5,9 (åbent); FP a8039ba8c81ec735 → 1ec22da7c7ecfd42
