@@ -105,6 +105,9 @@ export const cmCupName = (name: string): string => SUPER_TO_CUP[name] ?? name;
  *  originalens +0xbe og play-off'en (cmPlayoffRules nedenfor). */
 const CM_ZONE_RULES: Record<string, { relegated?: number; promoted?: number }> = {
   CM4: { relegated: 2 }, CM5: { promoted: 2 }, CM9: { relegated: 4 }, CM10: { promoted: 4 },
+  // (3/12) Serie A 0x641640 (+0xc1 = 4) / Serie B 0x6468a0 (+0xbe = 4, +0xc1 = 4 – Serie C er skjult); Skotland (år ≠ 1999 – +0x40 ≠ 0x7cf):
+  // Premier 0x7f2970 (+0xc1 = 1), First 0x7eee50 (+0xbe = 1, +0xc1 = 2), Second 0x7f3f80 (+0xbe = 2, +0xc1 = 2), Third 0x7f4f20 (+0xbe = 2)
+  CM24: { relegated: 4 }, CM25: { promoted: 4 }, CM34: { relegated: 1 }, CM35: { promoted: 1, relegated: 2 }, CM36: { promoted: 2, relegated: 2 }, CM37: { promoted: 2 },
 };
 export function cmLeagueRules<T extends Record<string, any> | undefined>(rules: T): T {
   if (!rules) return rules;

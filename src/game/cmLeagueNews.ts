@@ -15,10 +15,14 @@
 // med ligaens +0x44 = 0xff går direkte til 0x686940): se CM_LEAGUE_NEWS. +0xd9 skrives hverken i klassernes ctor eller vt+0x8c (kun |= 0x40 i
 // Italien/Rusland/Kroatien, uden betydning for zonerne) → 3 som England; zonerne +0xbe..+0xc1 fra vt+0x8c = vores L.promo/playoff/relegation.
 // Scottish Premier (vtable 0x96f608, vt+0x48 0x7f3080): status 1 (mesterskabsgruppen) har egen tekst 0x9b549c/0x9b54d0 (kort navn +0x38),
-// resten går til 0x48c6d0. Egne klasser, der ikke er porteret endnu (beholder de gamle nyheder ved sæsonslut): Scottish First 0x7ef7c0, Dutch
-// First 0x5f7110, Norwegian First 0x791270, Swedish First 0x88f7f0, Argentina 0x406aa0/0x408ec0, Brasilien, Polen 0x7ca320, Japan 1 0x6640a0,
-// Australien 0x411a30, Italien C 0x654390, Spanien 2B 0x857e20, Nordirland 1 0x78c4f0 – og ligaer uden for fabrikken (Østrig, Schweiz, Tjekkiet,
-// Mexico, Korea, Kroatien 1: ikke afkodet).
+// resten går til 0x48c6d0. Egne klasser, hvis hovedliga (+0x44 = 0xff) går til 0x48c6d0 – egne tekster kun for et slutspilstrin, som spillet ikke
+// har: Scottish First 0x7ef7c0 (kun +0x44 = 0: "playoff group" 0xa7aea4/0xa7ae20, overskrifterne 0x987594/0x989c18/0x989d78/0x989d40), Dutch
+// First 0x5f7110 (kun trin 4/5 – nacompetitie-grupperne), Norwegian First 0x791270 (egne overskrifter kun for status 1 med +0x44 = 0 eller vt+0x44's
+// retur = 0x9cf6bc; vt+0x44 0x791080 giver 0 for hovedligaen; 0x4ae660 erstatter teksten, så brødteksten er 0x48c6d0's). Ikke porteret (beholder
+// de gamle nyheder ved sæsonslut): Polen 0x7ca320 (hovedligaen: status 1 → 0x9b549c/0x9b54d0 som Skotland, alle andre statusser skriver ingen tekst
+// – kun +0x44 = 1 går til 0x48c6d0), Swedish First 0x88f7f0 (skjult i databasen), Argentina 0x406aa0/0x408ec0, Brasilien, Japan 1 0x6640a0,
+// Australien 0x411a30, Italien C 0x654390, Spanien 2B 0x857e20, Nordirland 1 0x78c4f0 (de fire sidste skjulte) – og Østrig, Schweiz, Tjekkiet,
+// Mexico og Kroatien: deres navne findes ikke i exe'en (0x60efd0 kender dem ikke), så klassen er ikke afkodet.
 import type { GameState } from './types';
 import { addNews } from './state';
 import { forEachHuman } from './humans';
@@ -32,6 +36,7 @@ const CM_LEAGUE_NEWS = new Set([
   'Dutch Premier Division', 'Portuguese Premier League', 'Portuguese Second League',                         // 0x96b920, 0x96e6f0, 0x96e7a4
   'Danish Premier Division', 'Danish First Division', 'Swedish Premier Division', 'Norwegian Premier Division', // 0x9696e4, 0x969630, 0x970198, 0x96ded4
   'Belgian First Division', 'Turkish Premier Division', 'Russian Premier Division', 'Greek National A Division', // 0x967940, 0x97052c, 0x96f278, 0x96b568
+  'Scottish First Division', 'Dutch First Division', 'Norwegian First Division',                             // 0x96f4b4 (0x7ef7c0), 0x96b86c (0x5f7110), 0x96de20 (0x791270)
 ]);
 /** ligaer med egen vt+0x48-tekst for en status: [overskrift, brødtekst] */
 const OWN_TEXT: Record<string, Record<number, [string, string]>> = {

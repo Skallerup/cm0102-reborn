@@ -277,9 +277,12 @@ function projectedOf(g: GameState, lid: string, c: number): number | null {
 // Kaldt som ligaens vt+0x94 fra den daglige vt+0x14 0x6847c0 (0x684946), når +0xc9 (dagen for seneste ligaresultat, sat af vt+4 0x685d30) er i dag –
 // dvs. efter dagens kampe (afterMatch 0x695240 ser forrige kampdags værdier, ugens tillid 0x697c40 dagens). Rækkerne i tabellens orden
 // (0x6827d0): +0x11 kampe, +0x19 point; a7 = (hold − 1)·+0x3c, c2 = point for en sejr. Ligaens tal (oraklet, England 3.9.60): +0xbe..+0xc1 =
-// oprykning/play-off/nedrykningsslutspil/nedrykning (PL 0/0/0/3, First 2/4/0/3, Second 2/4/0/4, Third 3/4/0/1), +0xd9 = 3, +0xe6 = 0.
+// oprykning/play-off/nedrykningsslutspil/nedrykning (PL 0/0/0/3, First 2/4/0/3, Second 2/4/0/4, Third 3/4/0/1), +0xd9 = 3, +0xe6 = 0 (Italien A/B og Rusland 1 – E6).
 // vt+0x68 (Comp_Stats): England First/Second 0x573260 (bedst ∈ [3,6] → 3, dårligst ∈ [3,6] → 6), Third 0x578660 ([4,7] → 4/7), Premier 0x48e380
 // (uændret); andre ligaklassers vt+0x68 (~120, play-off-strukturer) er ikke afkodet – de skrives uændret.
+// +0xe6 = 1 (point-lighed tæller ikke som afgjort) sætter kun vt+0x8c i Serie A 0x641640, Serie B 0x6468a0 og Rusland 0x7eb740 (0x6416de/0x646940/
+// 0x7eb7de); de øvrige ligaklasser lader den stå på 0.
+const E6 = new Set(['Italian Serie A', 'Italian Serie B', 'Russian Premier Division']);
 const VT68: Record<string, [number, number]> ={ 'English First Division': [3, 6], 'English Second Division': [3, 6], 'English Third Division': [4, 7] };
 export function updateTablePositions(g: GameState, st: CmBoardState, lid: string): void {
   const comp = g.comps[lid], L = leagueInfo(g, lid);
@@ -287,7 +290,7 @@ export function updateTablePositions(g: GameState, st: CmBoardState, lid: string
   const rows = leagueRows(comp), n = rows.length;
   if (!n) return;
   const rules = g.customRules?.[lid] ?? rulesFor(lid, comp.clubs.length);
-  const a7 = s16((n - 1) * (rules.rounds ?? 2)), c2 = 3, e6 = 0, d9 = 3;
+  const a7 = s16((n - 1) * (rules.rounds ?? 2)), c2 = 3, e6 = E6.has(g.leagues[lid]?.name ?? '') ? 1 : 0, d9 = 3;
   const lt = (st.lt ??= {});
   const R = rows.map((r) => (lt[r.club] ??= [1, n, 0xff, 0, 0, 0]));
   const G = rows.map((r) => s8(r.p)), P = rows.map((r) => s16(r.pts));
