@@ -290,7 +290,7 @@ if (RJ) { if (process.env.OUT) { writeFileSync(process.env.OUT.replace(/\.json$/
     const st = S0 + 0x6e * m.s32(o + 0xc); if (stTier(st) !== 'NL') continue;
     inc(ob, tierOfAdr(C + 0x245 * m.s32(o + 8)), m.u8(o + 0x2c).toString(16)); if (m.u8(o + 0x2c) === 0x13) inc(ob, 'dato13', `${m.u16(o + 0x14)}-${String(new Date(Date.UTC(2000, 0, 1 + m.s16(o + 0x12))).getUTCMonth() + 1).padStart(2, '0')}`);
   }
-  console.log('åbne bud på NL-spillere (køber → tilstand)', JSON.stringify(ob), 'nOff', nOff);
+  console.log('åbne bud på NL-spillere (køber → tilstand)', JSON.stringify(ob), 'tabelstørrelse (TM+4)', nOff, 'antal (TM+8)', m.s32(tm + 8));
 }
 { // dubletter: hvor mange D2/D3-pladser sigter mod samme lavligaspiller (nuværende mål og frisk fyldning)
   const r = rows as { t: string; cur: string | null; neu: string | null; f0: number; f1: number }[];
