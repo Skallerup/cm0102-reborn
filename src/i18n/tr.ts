@@ -5582,4 +5582,6 @@ Object.assign(tr, {
   "cmcup.b.9a3b70": "{club}, {stad} sahasında {opp} karşısında uzatmalarda {x}-{y} skorlu galibiyetle {round} aşamasına yükseldi.",
   "cmcup.b.9a3c30": "{club}, {opp} ile toplamda {x}-{y} berabere kaldıktan sonra daha yüksek tohumlu takım olarak {round} aşamasına yükseldi.",
   "cmcup.b.9a3ce4": "{club}, {opp} ile toplamda {x}-{y} berabere kaldıktan sonra deplasmanda attığı gol kuralıyla {round} aşamasına yükseldi.",
+  "cl.mt.ftEt": "FT {a}-{b} ET {c}-{d}",
+  "cl.mt.pens": "Pen. {a}-{b}",
 });

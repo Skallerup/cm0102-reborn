@@ -9012,4 +9012,6 @@ Object.assign(nb, {
   "cmcup.b.9a3b70": "{club} er videre til {round} med en {x}-{y}-seier etter ekstraomganger mot {opp} på {stad}.",
   "cmcup.b.9a3c30": "{club} er videre til {round} som høyere seedet lag etter samlet {x}-{y} mot {opp}.",
   "cmcup.b.9a3ce4": "{club} er videre til {round} på bortemål etter samlet {x}-{y} mot {opp}.",
+  "cl.mt.ftEt": "FT {a}-{b} ET {c}-{d}",
+  "cl.mt.pens": "Straffer {a}-{b}",
 });

@@ -5582,4 +5582,6 @@ Object.assign(it, {
   "cmcup.b.9a3b70": "{club} passa a {round} con una vittoria per {x}-{y} dopo i tempi supplementari contro {opp} a {stad}.",
   "cmcup.b.9a3c30": "{club} passa a {round} come squadra con testa di serie superiore dopo un pareggio complessivo {x}-{y} con {opp}.",
   "cmcup.b.9a3ce4": "{club} passa a {round} per la regola dei gol in trasferta dopo un pareggio complessivo {x}-{y} con {opp}.",
+  "cl.mt.ftEt": "FT {a}-{b} ET {c}-{d}",
+  "cl.mt.pens": "Rig. {a}-{b}",
 });

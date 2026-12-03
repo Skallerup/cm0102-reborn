@@ -5582,4 +5582,6 @@ Object.assign(es, {
   "cmcup.b.9a3b70": "{club} pasa a {round} con una victoria de {x}-{y} en la prórroga contra {opp} en {stad}.",
   "cmcup.b.9a3c30": "{club} pasa a {round} como equipo mejor sembrado tras un empate global de {x}-{y} con {opp}.",
   "cmcup.b.9a3ce4": "{club} pasa a {round} por la regla de los goles fuera de casa tras un empate global de {x}-{y} con {opp}.",
+  "cl.mt.ftEt": "FT {a}-{b} ET {c}-{d}",
+  "cl.mt.pens": "Pen. {a}-{b}",
 });

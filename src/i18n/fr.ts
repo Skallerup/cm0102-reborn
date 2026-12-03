@@ -5582,4 +5582,6 @@ Object.assign(fr, {
   "cmcup.b.9a3b70": "{club} est qualifié pour {round} avec une victoire de {x}-{y} après prolongation contre {opp} à {stad}.",
   "cmcup.b.9a3c30": "{club} est qualifié pour {round} en tant qu'équipe mieux classée après un nul cumulé de {x}-{y} contre {opp}.",
   "cmcup.b.9a3ce4": "{club} est qualifié pour {round} grâce à la règle des buts à l'extérieur après un nul cumulé de {x}-{y} contre {opp}.",
+  "cl.mt.ftEt": "FT {a}-{b} ET {c}-{d}",
+  "cl.mt.pens": "TAB {a}-{b}",
 });

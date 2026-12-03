@@ -5582,4 +5582,6 @@ Object.assign(de, {
   "cmcup.b.9a3b70": "{club} ist mit einem {x}-{y}-Sieg nach Verlängerung gegen {opp} in {stad} in {round} eingezogen.",
   "cmcup.b.9a3c30": "{club} ist als höher gesetztes Team nach einem {x}-{y}-Gesamtunentschieden gegen {opp} in {round} eingezogen.",
   "cmcup.b.9a3ce4": "{club} ist aufgrund der Auswärtstorregel nach einem {x}-{y}-Gesamtunentschieden gegen {opp} in {round} eingezogen.",
+  "cl.mt.ftEt": "FT {a}-{b} ET {c}-{d}",
+  "cl.mt.pens": "Elfm. {a}-{b}",
 });

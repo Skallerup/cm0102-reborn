@@ -317,11 +317,16 @@ export function CxOverview({ nat, f, colors, line, poss, half, goals, injuries =
   const bar = cxLineStyle(line, colors, f.comp);
   const w = weatherFor(f);
   // den originale database i ægte tilstand: originalens tekst (weather_format_description 0x9233a0 – "Breezy, Wet, 12°C")
+  // forlænget spilletid/straffe i kampens overskriftslinje (exe: " FT %d-%d ET %d-%d", " Pens %d-%d")
+  const gl = (side: number, to: number) => goals.filter((e) => e.t === side && e.m <= to).length;
+  const soG = (side: number) => (shootout ?? []).filter((k) => k.t === side && k.outcome === 'goal').length;
+  const metaScore = (f.result?.et || goals.some((e) => e.m > 90) ? ` ${t('cl.mt.ftEt', { a: gl(0, 90), b: gl(1, 90), c: goals.filter((e) => e.t === 0).length, d: goals.filter((e) => e.t === 1).length })}` : '')
+    + (shootout?.length ? ` ${t('cl.mt.pens', { a: soG(0), b: soG(1) })}` : '');
   const wText = cmWxOn(g) ? cmWeatherText(cmFixtureWeather(g, f).rec, t) : t(`wx.${w}`);
   return (
     <div className="cx-mo">
       <div className="cx-subtitle small">{half}</div>
-      <div className="cx-mo-meta"><span>{cxLongDate(f.date)}</span><span>{fxComp(f)}{ht ? ` / ${t('cl.mt.ht')} ${ht[0]}-${ht[1]}` : ''}</span></div>
+      <div className="cx-mo-meta"><span>{cxLongDate(f.date)}</span><span>{fxComp(f)}{metaScore}{ht ? ` / ${t('cl.mt.ht')} ${ht[0]}-${ht[1]}` : ''}</span></div>
       {/* målscorerne under hvert hold, som i CM 01/02 (selvmål står hos holdet, der fik målet) */}
       <div className="cx-mo-scorers">
         {[0, 1].map((side) => (
