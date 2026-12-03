@@ -57,7 +57,7 @@ import { cmRelNewGame } from './cmRelations';
 import { cmClubDataFill_829960, cmFinanceNewGame, cmFinanceWageBills, cmStartBalanceGbp } from './cmFinance';
 import { cmContractsNewGame } from './cmContractInit';
 import { cmContractEnd } from './cmContractEnd';
-import { cmPermitNewGame } from './cmPermit';
+import { cmEuCitizenIn, cmPermitNewGame } from './cmPermit';
 import { cmSquadPlanStart, SQUADPLAN_PROGRESS } from './cmSquadPlanGame';
 import { PRERUN_PROGRESS } from './cmPrerun';
 import { cmMemNumber, cmStaffWageNewGame, cmStaffWagePrepare, cmStandardWages, cmWageFillNewGame, resetScan } from './cmWageGame';
@@ -462,8 +462,18 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
         // klub talte fra spilstarten og hukommelsens +0x3e var 0)
         if (cmStartGame && !club) p.cmJoined = `${date.slice(0, 4)}-01-01`;
         else if (rt.j) {
+          // sub_535a80 0x535c96–0x535cfc: databasens 2/1-1996 (+0x40 = 1996, +0x3e = 1) hos en klub i et europæisk land (klub +0x53 → +0x71 =
+          // [0x9cfa10]), hvor han ikke er EU-borger (0x53d740(staff, land)), bliver 2/1 i (indlæsningsåret − rand(2) − 1) – oraklet 14/7-01:
+          // 1999-01-02/2000-01-02 (fx Turan Ali/Fenerbahçe, Ayew/Sporting); før stod 1996, så naturaliseringen 0x8c5880 11/4-02 tog dem.
+          // (datoer før 1970 med klub bliver 2/1-1996 ved 0x535c70 og springer reglen over – S.date giver dem ikke)
+          const cl = g.clubs[club];
+          let raw = rt.j;
+          if (raw === '1996-01-02' && cl && cl.nation >= 0 && g.cmNationCont?.[cl.nation] === g.cmEurope && !cmEuCitizenIn(g, p, cl.nation)) {
+            const y0 = Number(date.slice(0, 4)) - (season >= 2020 ? season - 2001 : 0);   // indlæsningsdatoens år med databasens 2001-ur
+            raw = `${y0 - cmRand(seed, p.id, 0x535cd7)(2) - 1}-01-02`;
+          }
           // (28/11) 2026/27 klippes også (oraklet: Q. Timber 2026-07-20 → 159/2001 = spilstarten − 35 dage)
-          const j = season >= 2020 ? `${Number(rt.j.slice(0, 4)) + season - 2001}${rt.j.slice(4)}` : rt.j;
+          const j = season >= 2020 ? `${Number(raw.slice(0, 4)) + season - 2001}${raw.slice(4)}` : raw;
           p.cmJoined = cmStartGame && j > addDays(date, -35) ? addDays(date, -35) : j;
         }
       }

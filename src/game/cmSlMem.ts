@@ -225,6 +225,8 @@ export function resetSlBase(g: GameState): void { BASES.delete(g); }
 
 let FP = new Float64Array(256);
 const recAdr = (id: number) => PREC0 + 0x50 * (id % 0x200000);
+/** spiller-id → landsholdets klubindeks (staff +0x24) for dagens opbygning (buildSlWantMem) */
+const NAT24 = new Map<number, number>();
 const natA = (n: number | undefined, nNat: number) => (n === undefined || n < 0 || n >= nNat ? 0 : NAT0 + 0x200 * n);
 
 /** fingeraftrykket for én post (alt, writeRec/writeWant læser, undtagen præferenceposten): tallene i `o` fra `at` (giver den nye længde),
@@ -245,6 +247,7 @@ function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: num
   o[at++] = Math.round((p.value ?? 0) * gbpOf(e.cid || undefined)); o[at++] = num(p.cmNation2);
   o[at++] = recOf(p).ver;
   o[at++] = p.cmRetire ? 1 : 0;
+  o[at++] = NAT24.get(p.id) ?? 0;
   if (ct) {
     o[at++] = 1; o[at++] = ct.wage; o[at++] = ct.partTime ? 1 : 0; o[at++] = num(ct.cmClauseFee);
     const b = ct.cmBonusGbp; if (b) { o[at++] = 3; o[at++] = num(b[0]); o[at++] = num(b[1]); o[at++] = num(b[2]); } else o[at++] = -1;
@@ -276,6 +279,7 @@ function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   m.w8(st + 0x18, ageOn(p.dob, date));
   m.w32(st + 0x1a, natA(p.nation, nNat));
   m.w8(st + 0x22, Math.min(255, p.caps ?? 0));
+  { const n24 = NAT24.get(p.id); m.w32(st + 0x24, n24 !== undefined ? (CLUB0 + 0x245 * n24) >>> 0 : 0); }
   m.w32(st + 0x39, cid ? CLUB0 + 0x245 * cid : 0);
   m.w8(st + 0x3d, 0xb);
   // staff +0x3e: for de klubløse datoen, han blev klubløs (0x53c190 – Player.cmFreeSince, cmRetire.ts)
@@ -380,6 +384,18 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const date = g.date;
   const dYear = Number(date.slice(0, 4)), dMd = Number(date.slice(5, 7)) * 100 + Number(date.slice(8, 10));
   const nNat = g.nations.length;
+  // staff +0x24 = landsholdets klub (0x7757d0 ved udtagelsen; oraklet 12/1-03: ~430 af 877 udenlandske kandidater) – som cmMediaGame.ts writeIntlMem:
+  // dagens trupper (g.intl.cmSq), ældste først; A/'B' → A-holdet (klub maxClub + 1 + land), U21 → maxClub + 1 + lande + land. Læses af 0x84b180
+  // (uden landskampe +0x22 og uden +0x24 → 0 uden 0x8c7950)
+  NAT24.clear();
+  { const sq = g.intl?.cmSq?.sq;
+    if (sq) {
+      let mc = 0; for (const id of Object.keys(g.clubs)) if (+id > mc) mc = +id;
+      const all: { n: number; slot: number; from: string; ids: number[] }[] = [];
+      for (const k in sq) (sq[+k] ?? []).forEach((q, slot) => { if (q) all.push({ n: +k, slot, from: q.from, ids: q.ids }); });
+      all.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+      for (const q of all) for (const id of q.ids) NAT24.set(id, mc + 1 + q.n + (q.slot === 2 ? nNat : 0));
+    } }
   const clubIds = [...new Set(clubs)].filter((id) => g.clubs[id]);
   const sc = scanOf(g);
   // ---------------------------------------------------------------- id'erne (som buildWageMem: truppernes spillere, formanden, staben pr. klub; de klubløse; menneskets manager)
@@ -539,6 +555,8 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     natInit[n] = 1;
     return a;
   };
+  // landsholdsklubberne, som staff +0x24 peger på: +0 id, +0x53 landet (writeNatClubs i cmMediaGame.ts)
+  for (const idx of new Set(NAT24.values())) { const a = CLUB0 + 0x245 * idx, n = (idx - maxClub - 1) % nNat; m.w32(a, idx); m.w32(a + 0x53, natAdr(n)); }
   const divs = new Map<number, number>();
   const divAdr = (id: number | undefined) => {
     if (id === undefined || id < 0) return 0;
