@@ -38,7 +38,7 @@ export function preMatchWarnings(g: GameState, f: Fixture | undefined): PreMatch
   if (!tac.captain || !xi.includes(tac.captain)) w.captain = pickCaptain(g, xi);
   const pen = tac.penOrder?.length ? tac.penOrder.slice(0, 2) : [tac.penalties];
   for (const id of [...pen, tac.freeKicks, tac.freeKicksR ?? tac.freeKicks, tac.corners, tac.cornersR ?? tac.corners]) {
-    if (id && !xi.includes(id) && !w.takers.includes(id)) w.takers.push(id);
+    if (id && g.players[id] && !xi.includes(id) && !w.takers.includes(id)) w.takers.push(id);
   }
   const subs = tac.bench.filter((id) => !!id && !!g.players[id]).length;
   if (subs < named) w.subsFew = subs;

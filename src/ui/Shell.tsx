@@ -138,7 +138,7 @@ function selectionProblems(): string | null {
   if (!sel) return null;
   // 0x7272cd: holdarkets grænse – 0x8cf880's tekst (kan være tom: kampen stopper alligevel, 0x8cfac5)
   if (sel.quota) return sel.quota.keys.map((k) => t(k, { n: sel.quota!.n, limit: sel.quota!.limit, age: sel.quota!.age })).join('').trim() || ' ';
-  const n = sel.ids.map((id) => g.players[id]).map((p) => `${p.first} ${p.last}`.trim());
+  const n = sel.ids.map((id) => g.players[id]).filter(Boolean).map((p) => `${p.first} ${p.last}`.trim());
   // 0xa17b40 "<1> and <2>", 0xa17af4 "<liste>, <spiller>", 0xa17b18 "<liste>, and <spiller>"
   const names = n.length === 1 ? n[0] : n.length === 2 ? t('cl.mt.sel.list2', { a: n[0], b: n[1] })
     : t('cl.mt.sel.listN', { list: n.slice(0, -1).join(', '), p: n.at(-1)! });
@@ -151,7 +151,7 @@ const numWord = (n: number) => { const w = t('cl.mt.w.num').split('|'); return w
 /** "<1> and <2>" / "<liste>, and <spiller>" (0xa17b40/0xa17b18) */
 function nameList(ids: number[]): string {
   const g = gs();
-  const n = ids.map((id) => g.players[id]).map((p) => `${p.first} ${p.last}`.trim());
+  const n = ids.map((id) => g.players[id]).filter(Boolean).map((p) => `${p.first} ${p.last}`.trim());
   return n.length === 1 ? n[0] : n.length === 2 ? t('cl.mt.sel.list2', { a: n[0], b: n[1] }) : t('cl.mt.sel.listN', { list: n.slice(0, -1).join(', '), p: n.at(-1)! });
 }
 /** CM 01/02 0x727450: advarslerne før "Proceed to the match ?" (anfører, dødboldsskytter, udskiftere), hver adskilt af en tom linje */
