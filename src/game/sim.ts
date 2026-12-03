@@ -503,7 +503,7 @@ function playReserveMatch(r: CmRsvFixture): MatchReport | null {
     // 0x62c080: halv træthed (fixture +0x40 = 0)
     cmFitMatch(g, rep, false, f.id, [f.home, f.away]);
     // 0x59a5d0: ingen tilskuere (init_match 0x6b86c9) – omkostningerne og driften delt (ikke hjemmeklubbens liga), ingen tv-penge
-    if (cmFinOn(g)) cmMatchIncome(g, f, 0, { b3a: 1, b3b: 0xff, b3c: 0, compRep: g.cmCompRep?.[RSV_CM_ID] ?? 0, friendly: true, leagueOfHome: false });
+    if (cmFinOn(g)) cmMatchIncome(g, f, 0, { b3a: 1, b3b: 0xff, b3c: 0, compRep: g.cmCompRep?.[RSV_CM_ID] ?? 0, friendly: true, leagueOfHome: false, reserve: true });
     // 0x7f8c00 → 0x7b5be0: spejderne ser også reservekampene
     cmScoutMatch(g, f, rep);
     cmVirtualDrop(g, f.home); cmVirtualDrop(g, f.away);

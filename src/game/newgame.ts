@@ -60,7 +60,7 @@ import { cmContractEnd } from './cmContractEnd';
 import { cmPermitNewGame } from './cmPermit';
 import { cmSquadPlanStart, SQUADPLAN_PROGRESS } from './cmSquadPlanGame';
 import { PRERUN_PROGRESS } from './cmPrerun';
-import { cmStaffWageNewGame, cmStaffWagePrepare, cmStandardWages, cmWageFillNewGame, resetScan } from './cmWageGame';
+import { cmMemNumber, cmStaffWageNewGame, cmStaffWagePrepare, cmStandardWages, cmWageFillNewGame, resetScan } from './cmWageGame';
 import { cmShortlistStart, cmShortlistStartPart, SL_START_PROGRESS, type SlResume } from './cmShortlistGame';
 import { cmValuesApply } from './cmValueGame';
 import { cmRefreshTransferBudgets } from './cmBudget';
@@ -855,6 +855,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   if (g.cmVans && !g.comps['VT-60']) setupCmVans(season);
   // originalens startkontrakter 0x85e960 (cmContractInit.ts): bonusser, klausuler og deltid – kun den originale database i ægte tilstand
   // staben: 0x4c7560's startkontrakter – managerne ingen, de andre databasens løn eller −1 (cmWageGame.ts)
+  // 0x524d70/0x527240's numre i hukommelsen (staff +0 / [0xae2364] i lønnen 0x864550/0x862720 og dermed bonusserne 0x85f12d)
+  if (cm) cmMemNumber(g);
   cmStaffWagePrepare(g, staffDbWage);
   staffDbWage.clear();
   const unsetWages = cm ? cmContractsNewGame(g, dbWageGbp, seed).unset : new Set<number>();

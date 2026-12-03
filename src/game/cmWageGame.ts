@@ -4,8 +4,8 @@
 //
 // Posterne (adresser i den byggede hukommelse – felterne er originalens; *estimeret* hvor spillet ikke har feltet):
 //   person (0x6e): +0 id, +0x18 alder, +0x1a landet, +0x22 landskampe (byte), +0x39 klubben, +0x3d job 0xb, +0x57 Ambition, +0x58 Determination,
-//      +0x59 Loyalty, +0x5a Pressure, +0x61 spillerposten. Id'et = databasens id (så id/[0xae2364] følger databasens rækkefølge som i originalen,
-//      *estimeret* – originalens hukommelse har sine egne id'er), legender bagefter, staben og formændene efter dem, menneskets manager som den
+//      +0x59 Loyalty, +0x5a Pressure, +0x61 spillerposten. Id'et = databasens id; 0x864550/0x862720's id/[0xae2364] regnes af
+//      originalens nummer i hukommelsen (cmMemNumber/installMemIdf, nye spil fra 3/12), legender bagefter, staben og formændene efter dem, menneskets manager som den
 //      sidste (id ≥ [0xae2364] − 16 = menneske, 0x600a50); genererede spillere (regens) får id ≥ [0xae2364] (ingen kontrakt via 0x4cf5a0).
 //   spillerpost: +5 CA, +7 PA, +9/+0xb/+0xd omdømmet (Player.cmRepMem · 50), +0xf..+0x15 positionerne.
 //   klub (0x245 = club.dat-posten): +0 id, +0x53 landet, +0x57 divisionen og +0x5b sidste sæsons (club_comp +0x69 = turneringens omdømme),
@@ -19,12 +19,12 @@
 //   Shortlist_Manager [0xde1f54] → [+0x856] → [+0xdc] + 9·klub + 5 = klubbens mål-omdømme (GameState.cmTargetRep, 0x83bf40).
 // *Estimeret*: ingen relationer (+0x65 – formandens yndlingsspillere), lejede spillere regnes i moderklubben (spillets lejemodel), menneskets
 // manager uden ikke-spillerpost, ferietjekket 0x5fe040 i 0x600a50 ikke porteret.
-import type { Club, GameState, Player } from './types';
+import type { Club, GameState, Player, Staff } from './types';
 import { type CmCtx, type CmMem, G, SparseMem, cmAfter2330, writeDate2330 } from './cmMem';
 import { holidayOpt_5fea50, onHoliday_5fd210, writeHolidayMem } from './cmHoliday';
 import { getMaxWage_5968d0, maxStaffWage_597db0, recalcWages_598370 } from './cmMaxWage';
 import { clubInSeason_669bd0, linkedClub_540a50 } from './cmClubLinks';
-import { defaultStaffContract_864550, defaultWageUnset_862720 } from './cmWage';
+import { defaultStaffContract_864550, defaultWageUnset_862720, setStaffIdf } from './cmWage';
 import { fillUnsetWage_83a1b0 } from './cmWageFill';
 import { cmLogic, cmStaffOn, clubRepMem, staffJoined } from './cmPlayerData';
 import { ageOn } from './dates';
@@ -38,6 +38,7 @@ import { AGE_PCT_9A7F30, FEE_STEPS_9A7F48, KEY_CLUB_GLOBALS, KEY_COMP_GLOBALS, K
 /** € → £: 0,86 for den originale database, 2026/27's faktor pr. liga (cmMoney.ts) */
 import { cmGbp, payClub } from './cmMoney';
 import { coachSlotOffsets } from './cmCoachSlots';
+import { cmInMemory } from './cmRetire';
 
 /** Menneskets klub 0x600a50(klub, a, …): klubbens manager +0xcf er en af de 16 sidste personer (id ≥ [0xae2364] − 16); med a = 0 ikke, når
  *  han er på ferie (+0x9a01). Netværkstjekket 0x5fe040 er ikke porteret (ingen netværksspil). Direkte kald uden a regnes som a = 1. */
@@ -237,6 +238,40 @@ export function withRegenScan<T>(g: GameState, fn: () => T): T {
   const prev = regenScope; regenScope = g;
   try { return fn(); } finally { regenScope = prev; const c = SCAN.get(g); if (c) inRegen.delete(c); }
 }
+/** 0x864550/0x862720's staff +0 / [0xae2364]: de byggede poster har databasens id (spillere) og løbenumre (stab), så brøken regnes af personens
+ *  nummer i originalens hukommelse (cmMemNumber ved spilstarten) – spil uden nummereringen beholder id / antal */
+export function installMemIdf(g: GameState, m: CmMem, staffBySid: Map<number, Staff>): void {
+  const n = g.cmMemN;
+  if (!n) return;
+  setStaffIdf(m, (sid) => {
+    const p = g.players[sid];
+    const k = p && !p.regen && p.id === sid ? p.cmMemId : staffBySid.get(sid)?.cmMemId;
+    return k === undefined ? undefined : k / n;
+  });
+}
+
+/** Spilstarten (0x524d70 + 0x527240): originalens hukommelse nummererer de beholdte personer fortløbende i databasens rækkefølge (staff.dat-
+ *  indekset: spillerens id, ikke-spillerens cmId), de genererede trænere (0x527240) bagefter og menneskets 16 pladser sidst ([0xae2364]).
+ *  Oraklet 14/7-01 (størrelse 2, 8.904 poster): 94 % af spillerne i samme ottendedel (0x864550's ftol(idf·8 − 4)) mod 64 % med databasens id.
+ *  *estimeret*: ikke-spillere, som originalen beholder, men spillet ikke har (de mangler i tællingen – rangforskel median 11). */
+export function cmMemNumber(g: GameState): void {
+  const db: [number, Player | Staff][] = [];
+  const seen = new Set<number>();
+  for (const p of Object.values(g.players)) if (!p.regen && !p.virtual && p.id < 1_000_000 && cmInMemory(g, p)) { db.push([p.id, p]); seen.add(p.id); }
+  const gen: Staff[] = [];
+  for (const s of Object.values(g.staff)) {
+    if (g.cmStaffMem && !s.cmMem) continue;
+    if (s.cmId === undefined) gen.push(s);
+    else if (!seen.has(s.cmId)) { db.push([s.cmId, s]); seen.add(s.cmId); }
+  }
+  db.sort((a, b) => a[0] - b[0]);
+  let k = 0;
+  for (const [, x] of db) x.cmMemId = k++;
+  gen.sort((a, b) => a.id - b.id);
+  for (const s of gen) s.cmMemId = k++;
+  g.cmMemN = k + 16;
+}
+
 export function scanOf(g: GameState) {
   // samme dag og ingen nye personer (lejeaftaler og stabsskift samme dag ses først næste dag – *estimeret*, kun for hastigheden)
   const key = `${g.date}|${g.nextId?.player}|${g.nextId?.staff}`;
@@ -276,6 +311,8 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
   const memId = new Map<Player, number>();
   let next = maxId + 1;
   const pid = (p: Player) => { let v = memId.get(p); if (v === undefined) { v = !p.regen && p.id < 1_000_000 ? p.id : next++; memId.set(p, v); } return v; };
+  const staffBySid = new Map<number, Staff>();
+  installMemIdf(g, m, staffBySid);
   // skrives først, når alle id'er er kendt – antallet sættes til sidst (så ingen database-person er ≥ [0xae2364])
   const nNat = g.nations.length;
   const msc = memScope(g);
@@ -426,6 +463,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     const pos = full ? coachSlotOffsets(g, cid, sc.staffOf.get(cid) ?? []) : null;
     for (const s of sc.staffOf.get(cid) ?? []) {
       const id = next++, st = staffAdr(id);
+      staffBySid.set(id, s);
       npStaff.set(s.id, st);
       m.w32(st, id); noContract(id); m.w32(st + 0x39, a);
       // alderen +0x18 og landet +0x1a (0x862720/0x864550 og udlændingeloftet 0x83a2d0 læser dem)

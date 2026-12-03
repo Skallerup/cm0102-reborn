@@ -45,6 +45,10 @@ const rep50 = (v: number) => Math.trunc(v / 50);
 // ---------------------------------------------------------------- små funktioner
 
 /** 0x549e50 club_is_in_major_nation: klubbens land er en af [0x9cf2e4], [0x9cf300], [0x9cf314], [0x9cf360], [0x9cf488], [0x9cf338] */
+/** staff +0 / [0xae2364] for en bygget hukommelse, hvis personens nummer i originalens hukommelse kendes (cmWageGame.ts/cmSlMem.ts) */
+const STAFF_IDF = new WeakMap<object, (sid: number) => number | undefined>();
+export function setStaffIdf(m: CmMem, f: (sid: number) => number | undefined): void { STAFF_IDF.set(m, f); }
+
 export function clubInMajorNation_549e50(m: CmMem, club: number): boolean {
   if (!club) return false;
   const n = m.u32(club + 0x53);
@@ -163,7 +167,10 @@ function defaultWageCore(c: CmCtx, staff: number, club: number, a2: number, stat
   const age = m.s8(staff + 0x18);                                           // [esp+0x13]
   const prec = m.u32(staff + 0x61);                                         // [esp+0x1c]
   const np = m.u32(staff + 0x69);
-  const idf = f32(m.s32(staff) / m.s32(G.STAFF_COUNT));                     // [esp+0x20]
+  // [esp+0x20] = staff +0 / [0xae2364]: personens nummer i originalens hukommelse (0x524d70) over antallet – setStaffIdf giver spillets
+  // byggede poster (der bruger databasens id) den brøk, når spilstarten har nummereret hukommelsen (Player/Staff.cmMemId, GameState.cmMemN)
+  const sid = m.s32(staff);
+  const idf = f32(STAFF_IDF.get(m)?.(sid) ?? sid / m.s32(G.STAFF_COUNT));
   let st = status & 0xff;                                                   // [esp+0x44] (byte)
   const jobB = job & 0xff;                                                  // [esp+0x48] (byte)
   const kindB = kind & 0xff;

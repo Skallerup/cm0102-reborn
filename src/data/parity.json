@@ -228,7 +228,7 @@
         },
         {
           "id": "eco-prerun",
-          "title": "Forkørslens økonomi bogføres ikke (0x59b9c0); minimumsomkostning 500 ved normale kampe mangler – tjek om stadig åbne",
+          "title": "Forkørslens økonomi bogføres ikke (0x59b9c0 – stadig åben: sæsonposten bonusser 14/7 Newcastle 0 mod 1684); minimumsomkostningen 500 ved normale kampe (0x59a8d1, fixture +0x40) porteret 3/12",
           "size": "S",
           "hours": 3,
           "gain": 1,

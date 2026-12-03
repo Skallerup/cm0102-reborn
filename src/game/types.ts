@@ -173,6 +173,8 @@ export interface Player {
   /** (den originale database i ægte tilstand) 0x524d70 (Maximum) havde ham i hukommelsen ved spilstarten uanset de valgte lande (CMRatings.tm,
    *  klubløse tf = 1, reserveposterne) – ønskelisternes positionslister (cmShortlistGame.ts loadedFilter) */
   cmMem?: 1;
+  /** nummeret i originalens hukommelse (staff +0 efter 0x524d70 – cmWageGame.ts cmMemNumber; 0x864550's id / [0xae2364]) */
+  cmMemId?: number;
   /** staff +0x1e: anden nationalitet fra den originale database (eller fået efter fem år i Storbritannien, 0x8c7330) – cmPermit.ts */
   cmNation2?: number;
   /** staff +0x3e: datoen han kom til klubben ifølge den originale database – cmPermit.ts */
@@ -385,6 +387,8 @@ export interface Staff {
   cmPa?: number;
   /** databasens person-id (staff.dat +0) – forholdene (cmRelations.ts) peger på personer med det */
   cmId?: number;
+  /** nummeret i originalens hukommelse (staff +0 efter 0x524d70/0x527240 – cmWageGame.ts cmMemNumber) */
+  cmMemId?: number;
   /** staff+0x65 som Player.cmRel */
   cmRel?: number[];
   /** Staff Search (den originale database i ægte tilstand): personen er i originalens hukommelse efter 0x524d70/0x527240 med de valgte lande */
@@ -1441,6 +1445,8 @@ export interface GameState {
   /** computerens trupplan 0x83cb40 pr. klub: de 40 pladser [rolle, maske, +0x24, +0xf, +0x13, +0x17, +0x23, dag, år], +4, +7, +8 */
   /** (den originale database i ægte tilstand) spillet er startet med databasestørrelsen Maximum – Player.cmMem er sat (loadedFilter) */
   cmMaxMem?: true;
+  /** [0xae2364] ved spilstarten: personerne i originalens hukommelse + 16 (cmWageGame.ts cmMemNumber) – nævneren for Player/Staff.cmMemId */
+  cmMemN?: number;
   cmPlan?: Record<number, { s: number[][]; st: number; fm: number; c: number }>;
   /** CONTRACT_MANAGER's tilstand mellem dagene (cmContractManager.ts CmCmState): beslutningsdatoerne, forlængelsestilbuddene, rækkernes +0xb */
   cmCm?: { dec: number[][]; off: [number, string][]; row: Record<number, number> };

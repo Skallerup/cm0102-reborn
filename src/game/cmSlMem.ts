@@ -8,7 +8,7 @@ import type { GameState, Player, Staff } from './types';
 import { type CmCtx, type CmMem, G, SparseMem, writeMonthTables, cmAfter2330, writeDate2330 } from './cmMem';
 import { writeHolidayMem } from './cmHoliday';
 import { writeEuroMem } from './cmEuroMem';
-import { cmMemCall, writeHumanMgr, scanOf, writeKeyIds, writeLoanContract, LOAN_IX, KEY_NATIONS, OTHER_GLOBALS, NAT7F, STAFF0, PREC0, CLUB0, NAT0, DIV0, FIN0, K0, ROWS0, TM0, PTRS, type WageMem } from './cmWageGame';
+import { cmMemCall, installMemIdf, writeHumanMgr, scanOf, writeKeyIds, writeLoanContract, LOAN_IX, KEY_NATIONS, OTHER_GLOBALS, NAT7F, STAFF0, PREC0, CLUB0, NAT0, DIV0, FIN0, K0, ROWS0, TM0, PTRS, type WageMem } from './cmWageGame';
 import type { WantMem } from './cmContractGame';
 import { getMaxWage_5968d0, recalcWages_598370 } from './cmMaxWage';
 import { getClubFinance_5a0590 } from './cmWage';
@@ -503,6 +503,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const m = new SparseMem(opts.moveBase ? (pg, mem) => { if (mem.adoptPage(pg, P)) SLMEM_STATS.copied++; }
     : (pg, mem) => { const src = P.page(pg, false); if (src) { mem.page(pg, false)!.set(src); SLMEM_STATS.copied++; } }, ENV.CM_SL_READTHRU === '0' ? undefined : P);
   UNDER.set(m, P);
+  { const bySid = new Map<number, Staff>(); for (const ss of staffIds.values()) for (const [st, id] of ss) bySid.set(id, st); installMemIdf(g, m, bySid); }
   const wc: CmCtx = { m, rand: () => { throw new Error('cmWageGame: rand'); }, call: (adr, ...a) => cmMemCall(wc, adr, ...a) };
   let maxClub = 0;
   for (const id of Object.keys(g.clubs)) if (+id > maxClub) maxClub = +id;

@@ -654,7 +654,9 @@ export function gateReceipts(g: GameState, f: Fixture, att: number, codes: { com
 }
 
 /** fixture-koderne process_match_income bruger (engine/grid/gameInputs.ts fixtureCodesOf) */
-export interface MatchFinCodes { b3a: number; b3b: number; b3c: number; compRep: number; friendly: boolean; leagueOfHome: boolean }
+export interface MatchFinCodes { b3a: number; b3b: number; b3c: number; compRep: number; friendly: boolean; leagueOfHome: boolean;
+  /** fixture +0x40 = 0: reservesidernes kamp (cmReserveMatches.ts) – alle andre kampe har hjemmesidens førsteholdsflag */
+  reserve?: boolean }
 
 /** FinanceTable::process_match_income 0x59a5d0: kampens tv-penge (begge) og billetindtægten (hjemme; neutral bane/pokal: delt) */
 export function cmMatchIncome(g: GameState, f: Fixture, att: number, codes: MatchFinCodes): number {
@@ -682,7 +684,9 @@ export function cmMatchIncome(g: GameState, f: Fixture, att: number, codes: Matc
     else if (cap > 5000) cost = ftol(cap * (att < 5000 ? 0.4 : 0.45));
     else cost = ftol(cap * 0.35);
   } else cost = ftol(att * (att > 20000 ? 0.725 : att > 10000 ? 0.675 : att > 5000 ? 0.6 : 0.5));
-  // (fixture +0x40 ≠ 0 → mindst 500 – feltet kendes ikke; spillet: 0)
+  // 0x59a8d1–0x59a8e0: fixture +0x40 ≠ 0 (hjemmesidens førsteholdsflag – alle kampe undtagen reservesidernes) → mindst 500; ikke i grenen
+  // uden status 1 (0x59a887 springer direkte til 0x59a8e5)
+  if ((rh.status === 1 || ra.status === 1) && !codes.reserve && cost < 500) cost = 500;
   // 0x59a8e5: politi og drift efter hjemmeholdets omdømme
   let ops: number;
   if (rh.status === 1) {
