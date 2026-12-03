@@ -8083,6 +8083,8 @@ Object.assign(sv, {
   "cm.stBid": "{club} bjuder på {name}",
   "cm.stBid.body": "{club} har erbjudit {name} från {from} ett jobb som {job}.\n\n{from} får {fee} i kompensation om affären blir av",
   "cm.stBid.body0": "{club} har erbjudit {name} från {from} ett jobb som {job}.",
+  "cm.rel": "{last} släpps på fri transfer",
+  "cm.rel.body": "{name} har släppts på fri transfer av {club}.",
   "transfer.cm7": "{club} lägger bud på {player}",
   "transfer.cmLoanCancelled": "Lånet av {player} avbrutet",
   "transfer.cmLoanCancelled.b.squad": "{player}s planerade lån till {buyer} har avbrutits eftersom {buyer} inte har plats i truppen.",

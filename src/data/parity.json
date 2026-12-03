@@ -466,11 +466,11 @@
         },
         {
           "id": "news-freestaff",
-          "title": "Klubløse stabsfolk i nyhederne (ansættelser/afskedigelser)",
+          "title": "Stabsnyheder: ansættelser (0xfa8, også klubløse) og afgang (0x4daa00) var porteret; fri transfer 0xfb1 (0x8df9b0/0x8dffe0) til egen klub porteret 3/12 – mangler modtagerne 0x8d1da0 flag 8 (shortlist), computerklubbernes frigivelser og bestyrelsens reaktion 0x1778 (0x697430/0x6a0990)",
           "size": "S",
           "hours": 3,
           "gain": 2,
-          "status": "open"
+          "status": "progress"
         }
       ]
     },

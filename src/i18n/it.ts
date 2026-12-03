@@ -4653,6 +4653,8 @@ Object.assign(it, {
   "cm.stBid": "{club} offerta per {name}",
   "cm.stBid.body": "{club} hanno offerto a {name} del {from} un posto da {job}.\n\n{from} riceveranno {fee} di indennizzo se l'accordo andrà in porto",
   "cm.stBid.body0": "{club} hanno offerto a {name} del {from} un posto da {job}.",
+  "cm.rel": "{last} svincolato",
+  "cm.rel.body": "{name} è stato svincolato dal {club}.",
   "transfer.cm7": "{club}: offerta per {player}",
   "transfer.cmLoanCancelled": "Prestito di {player} annullato",
   "transfer.cmLoanCancelled.b.squad": "Il prestito previsto di {player} al {buyer} è stato annullato perché il {buyer} non ha posto in rosa.",

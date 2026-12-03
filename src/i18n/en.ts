@@ -2273,6 +2273,8 @@ export const en: Record<string, string> = {
   "cm.stBid": "{club} transfer bid for {name}",
   "cm.stBid.body": "{club} have offered {from}'s {name} a job as {job}.\n\n{from} will be due {fee} in compensation if the deal goes ahead",
   "cm.stBid.body0": "{club} have offered {from}'s {name} a job as {job}.",
+  "cm.rel": "{last} given free transfer",
+  "cm.rel.body": "{name} has been released on a free transfer by {club}.",
   "transfer.cm7": "{club} transfer bid for {player}",
   "transfer.cmLoanCancelled": "{player} loan cancelled",
   "transfer.cmLoanCancelled.b.squad": "{player} proposed loan move to {buyer} has been cancelled as {buyer} do not have any space in their squad.",

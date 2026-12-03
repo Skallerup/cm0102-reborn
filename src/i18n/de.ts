@@ -4653,6 +4653,8 @@ Object.assign(de, {
   "cm.stBid": "{club} bietet für {name}",
   "cm.stBid.body": "{club} haben {name} von {from} einen Job als {job} angeboten.\n\n{from} erhalten {fee} Entschädigung, wenn der Wechsel zustande kommt",
   "cm.stBid.body0": "{club} haben {name} von {from} einen Job als {job} angeboten.",
+  "cm.rel": "{last} ablösefrei freigegeben",
+  "cm.rel.body": "{name} wurde von {club} ablösefrei freigegeben.",
   "transfer.cm7": "{club}: Transferangebot für {player}",
   "transfer.cmLoanCancelled": "Leihe von {player} abgesagt",
   "transfer.cmLoanCancelled.b.squad": "Die geplante Leihe von {player} zu {buyer} wurde abgesagt, da {buyer} keinen Platz im Kader hat.",

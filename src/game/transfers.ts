@@ -1174,7 +1174,9 @@ export function releasePlayer(pid: number): 'ok' | 'blocked' | 'error' {
   p.contract = null;
   p.listed = false;
   if (g.tactic) g.tactic = { ...g.tactic, lineup: g.tactic.lineup.map((id) => (id === pid ? 0 : id)), bench: g.tactic.bench.filter((id) => id !== pid) };
-  addNews({ cat: 'contract', key: 'transfer.released', params: { player: pname(p) } });
+  // 0x8c18c0 → 0x8df9b0: nyheden 0xfb1 (tekst 0x8dffe0) til klubberne fra 0x8d1da0(staff, 0xa) – flag 2 = kontraktklubben (mennesket selv):
+  // "{Shearer} given free transfer" (0xa9b79c) / "{Kevin James} has been released on a free transfer by {Falkirk}." (0xa9b7d0)
+  addNews({ cat: 'transfer', key: 'cm.rel', params: { last: p.last, name: pname(p), club: club.name }, link: { kind: 'player', id: p.id } });
   return 'ok';
 }
 

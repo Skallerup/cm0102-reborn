@@ -2304,6 +2304,8 @@ export const da: Record<string, string> = {
   "cm.stBid": "{club} byder på {name}",
   "cm.stBid.body": "{club} har tilbudt {name} fra {from} et job som {job}.\n\n{from} vil få {fee} i kompensation, hvis handlen bliver til noget",
   "cm.stBid.body0": "{club} har tilbudt {name} fra {from} et job som {job}.",
+  "cm.rel": "{last} får fri transfer",
+  "cm.rel.body": "{name} har fået fri transfer af {club}.",
   "transfer.cm7": "{club} byder på {player}",
   "transfer.cmLoanCancelled": "Lejeaftale med {player} annulleret",
   "transfer.cmLoanCancelled.b.squad": "{player}s planlagte leje til {buyer} er annulleret, da {buyer} ikke har plads i truppen.",

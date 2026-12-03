@@ -4653,6 +4653,8 @@ Object.assign(es, {
   "cm.stBid": "{club} pujan por {name}",
   "cm.stBid.body": "{club} han ofrecido a {name}, de {from}, un puesto de {job}.\n\n{from} recibirán {fee} de compensación si el traspaso se lleva a cabo",
   "cm.stBid.body0": "{club} han ofrecido a {name}, de {from}, un puesto de {job}.",
+  "cm.rel": "{last} recibe la carta de libertad",
+  "cm.rel.body": "{name} ha recibido la carta de libertad del {club}.",
   "transfer.cm7": "{club}: oferta de traspaso por {player}",
   "transfer.cmLoanCancelled": "Cesión de {player} cancelada",
   "transfer.cmLoanCancelled.b.squad": "La cesión prevista de {player} al {buyer} se ha cancelado porque el {buyer} no tiene sitio en la plantilla.",

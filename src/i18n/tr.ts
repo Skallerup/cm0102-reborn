@@ -4653,6 +4653,8 @@ Object.assign(tr, {
   "cm.stBid": "{club}, {name} için teklif yaptı",
   "cm.stBid.body": "{club}, {from} kulübünden {name} için {job} görevi teklif etti.\n\nAnlaşma gerçekleşirse {from} {fee} tazminat alacak",
   "cm.stBid.body0": "{club}, {from} kulübünden {name} için {job} görevi teklif etti.",
+  "cm.rel": "{last} bedelsiz serbest bırakıldı",
+  "cm.rel.body": "{name}, {club} tarafından bedelsiz serbest bırakıldı.",
   "transfer.cm7": "{club}, {player} için transfer teklifi yaptı",
   "transfer.cmLoanCancelled": "{player} kiralaması iptal edildi",
   "transfer.cmLoanCancelled.b.squad": "{player} oyuncusunun {buyer} kulübüne planlanan kiralık transferi, {buyer} kadrosunda yer olmadığı için iptal edildi.",

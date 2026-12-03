@@ -115,6 +115,8 @@ export function fireStaff(id: number): number {
   // ingen historikpost (Staff Out): originalens fyring skriver ingen – add_past_transfer 0x8cb810 kaldes kun ved ansættelser
   s.club = 0;
   s.assignment = null;
+  // "Release on a free" (0x8f8670 → køen 0x8c16b0 → 0x8c18c0 → 0x8df9b0): nyheden 0xfb1 (tekst 0x8dffe0) til kontraktklubben (0x8d1da0 flag 2)
+  addNews({ cat: 'transfer', key: 'cm.rel', params: { last: s.last, name: `${s.first} ${s.last}`.trim(), club: club.name } });
   return pay;
 }
 
