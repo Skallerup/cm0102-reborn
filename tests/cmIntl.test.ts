@@ -78,6 +78,9 @@ describe('venskabskampe og U21 i ægte tilstand (original DB)', () => {
     const g = gs();
     // forkørslen har lagt 22/7-kampene (lagt 12 dage før, 10/7)
     expect(g.intl!.cm!.fix.some((f) => f.d === '2001-07-22')).toBe(true);
+    // startdagen 14/7 (+ 12 uger = 6/10) planlægges også (0x5cbb00 kører for spilstarten; oraklet: 20 venskabskampe 6/10-01)
+    while (g.date < '2001-07-16') { const r = continueGame(); if (r.match !== undefined) quickPlayUserMatch(); }
+    expect(g.intl!.cm!.fix.filter((f) => f.d === '2001-10-06').length).toBeGreaterThanOrEqual(12);
     while (g.date < '2001-09-02') { const r = continueGame(); if (r.match !== undefined) quickPlayUserMatch(); }
     const res = g.intl!.results;
     const a = res.filter((r) => r.kind === 'friendly' && r.date === '2001-09-01');

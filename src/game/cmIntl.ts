@@ -268,6 +268,9 @@ export function cmIntlFriendlyDay(g: GameState, iso: string): void {
   const target = addDays(iso, 7 * 12);                                     // 0x5cbb2d: add_weeks(12)
   if (start && start > target) return;
   if (s.last === iso) return;
+  // spilstartens dag (14/7-01): forkørslen dækker [db + 1, start), og spillets dagløkke (sim.ts) begynder dagen efter – originalens 0x5cbb00 kører
+  // også for startdagen (oraklet, frø 1: 20 venskabskampe 6/10-01 = 14/7 + 12 uger, indkaldelserne 0x1d 22/9 og kampnyhederne 0x24 5–6/10)
+  if (!inPrerun && start && s.last && s.last < addDays(iso, -1) && addDays(s.last, 1) >= start) cmIntlFriendlyDay(g, addDays(iso, -1));
   s.last = iso;
   const entries = cmIntlDates(+iso.slice(0, 4)).filter((e) => e.d === target);
   if (entries.length) arrange(g, target, entries);
