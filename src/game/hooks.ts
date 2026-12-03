@@ -15,7 +15,7 @@ export const compHooks: {
   /** (forkørslen, cmFriendly.ts) dagens venskabskampe med tidspunktet `slot` i forkørslen 0x5cc850 (MATCH_DAY 0x6b3c10) */
   friendlyPrerunDay?: (g: GameState, iso: string, slot: number) => void;
   /** (sæsonskiftet pr. land, season.ts/cmSeason.ts) turneringernes uspillede kampe før `before` (null = alle) spilles – sim.ts playOverdue */
-  playOverdue?: (compIds: string[], before: string | null) => void;
+  playOverdue?: (compIds: string[], before: string | null, live?: boolean) => void;
   /** (økonomien, cmFinance.ts) en pokalrunde er afgjort for et par: Cup::process_fixture 0x51a150 → pay_round_prize_money 0x522240 */
   cupTieDone?: (comp: Competition, decider: import('./types').Fixture, winner: number, loser: number) => void;
   /** (nyhederne, cmCupNews.ts) det afgjorte opgørs nyhed 0x519690 (type 0x10) til begge hold – false: kampen har ikke originalens koder */

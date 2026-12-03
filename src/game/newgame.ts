@@ -973,7 +973,8 @@ export function createGamePhase(phase: NewGamePhase, ctx: NewGameCtx): void {
   if (o.preview) return;
   compHooks.euroCatchUp?.(g);
   // (16/11) forkørslen 0x5cc850 spiller alle turneringers kampe fra databasens dato til starten – ligaer og pokaler, der begyndte før startdatoen
-  // (Norge/Sverige/Japan/USA/Rusland fra marts–april, Brasiliens pokal): deres kampe spilles her på én gang (sim.ts playOverdue – se cmSeason.ts)
+  // (Norge/Sverige/Japan/USA/Rusland fra marts–april, Brasiliens pokal): (3/12) spilles dag for dag i forkørslen (competitions.ts – trinnet
+  // 'matches'); her kun resten på én gang (sim.ts playOverdue – nyt spil uden forkørslen, fx draft)
   // (arbejderen ui/newGameWorker.ts har ikke sim.ts' kroge – så tager continueGame dem: g.cmOverdue)
   if (cmSeasonOn(g)) { if (compHooks.playOverdue) cmPlayStartOverdue(g); else g.cmOverdue = true; }
 }

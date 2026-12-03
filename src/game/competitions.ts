@@ -15,6 +15,7 @@ import { cmEuroFinished, cmEuroResult } from './cmEurope';
 import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHome, cmCupRoundFlags, cmCupRoundMatchFlags, cmSortRoundTeams, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupEntrants, cmLeagueCupStructure, LC_ENTRANTS, cmRandomizeRound, cmVansEntrants, cmSweGroups, cmSweGroupKey } from './cmCups';
 import { CM_CUP_TABLES } from './data/cmCupTables';
 import { nation01 } from './cmFitness';
+import { registerPrerun } from './cmPrerun';
 import { CM_LEAGUE_FLAGS, cmLeaguePairs } from './cmFixtures';
 
 // ---------- kalender ----------
@@ -518,7 +519,7 @@ export function cmFaCupDay(g: GameState): void {
  *  passeret, når den lægges, flyttes af add_fixture 0x5aa680 (0x5aa6c1–0x5aa729: uspillet +0x43 = −1 og dato ≤ i dag → 0x5ab510 – cmCalendar.ts).
  *  Kampene spilles som forkørslens øvrige (sim.ts playOverdue – tæller ikke for menneskelige managere). `start` = spillets startdato. */
 export function cmNatCupPrerun(g: GameState, start: string): void {
-  if (!compHooks.playOverdue) return;
+  if (!compHooks.playOverdue || natPrerunDone.has(g)) return;
   const saved = g.date;
   try {
     for (const comp of Object.values(g.comps)) {
@@ -535,6 +536,39 @@ export function cmNatCupPrerun(g: GameState, start: string): void {
     }
   } finally { g.date = saved; }
 }
+
+/** (3/12) landenes turneringer i selve forkørslen 0x5cc850 (cmPrerun.ts – nyt spil med konditionsmodulet): pr. dag MATCH_DAY 0x6b3c10/0x6b4360 =
+ *  dagens kampe i alle ligaer og pokaler (forårsligaerne Norge/Sverige/Japan/USA/Rusland …, pokalerne i Rusland, Brasilien, USA, Kroatien …) og
+ *  turneringernes vt+0x14 = Cup::update_for_date 0x51f890 for pokalerne med porteret deltagerliste (Norge – som cmNatCupPrerun). Skader,
+ *  karantæner og træthed fra kampene bliver og heles af forkørslens Injury 0x62b7b0 (trinnet 'injury') dag for dag – som Europas kampe
+ *  (cmEurope.ts cmEuroPlayDay). Før (16/11) blev de spillet samlet ved starten med tilbagerulning (newgame.ts cmPlayStartOverdue – nu kun
+ *  reserven, når forkørslen ikke kører). Kampene tæller ikke for menneskelige managere (sim.ts playOverdue). */
+const natPrerunDone = new WeakSet<GameState>();
+const natPrerunIds = new WeakMap<GameState, string[]>();
+registerPrerun('matches', (g, _day, iso, slot) => {
+  if (slot !== 0 || !compHooks.playOverdue || !cmCalendarOn(g) || g.draft) return;
+  natPrerunDone.add(g);
+  let ids = natPrerunIds.get(g);
+  if (!ids) natPrerunIds.set(g, ids = Object.values(g.comps).filter((c) => c.nation >= 0).map((c) => c.id));
+  const keep = g.date;
+  g.date = iso;
+  try { compHooks.playOverdue(ids, addDays(iso, 1), true); } finally { g.date = keep; }
+});
+registerPrerun('comps0', (g, _day, iso, slot) => {
+  if (slot !== 0 || !natPrerunDone.has(g)) return;
+  const keep = g.date;
+  try {
+    for (const comp of Object.values(g.comps)) {
+      const m = comp.meta, key = m?.cmCup as string | undefined;
+      if (!m?.cmFa || comp.finished || !key || key === 'ENG' || key === 'SWE' || !CM_CUP_ENTRANTS[key]) continue;
+      const first = cmCupDrawDate(key, m.cmYear as number, 1);
+      if (!first || first > iso) continue;
+      g.date = iso;
+      cmFaCupCompDay(g, comp);
+      g.date = keep;
+    }
+  } finally { g.date = keep; }
+});
 
 /** cmFaCupDay for én pokal (Cup::update_for_date 0x51f890 – vt+0x14) */
 function cmFaCupCompDay(g: GameState, comp: Competition): void {

@@ -1018,7 +1018,9 @@ export function activateNation(nation: number) {
  *  0x5cc850 spiller dem dag for dag fra 1/1) og ligaer/pokaler, der skal afsluttes ved landets sæsonskifte (cmSeason.ts). Kampene tæller ikke for
  *  menneskelige managere, og skader/karantæner/træthed fra dem rulles tilbage. En pokal trækker sin næste runde, når en runde er spillet –
  *  derfor gentages det, til der ikke er flere. */
-export function playOverdue(compIds: string[], before: string | null) {
+/** `live` (3/12, forkørslen 0x5cc850 dag for dag – competitions.ts cmNatPrerunDay): dagens kampe i forkørslen – skader, karantæner og træthed
+ *  bliver (Injury 0x62b7b0 heler dem dag for dag i forkørslen som Europas kampe – prerunPlay) */
+export function playOverdue(compIds: string[], before: string | null, live = false) {
   const g = gs();
   if (!compIds.length) return;
   const ids = new Set(compIds);
@@ -1031,25 +1033,26 @@ export function playOverdue(compIds: string[], before: string | null) {
   for (const id of ids) for (const c of g.comps[id]?.clubs ?? []) clubs.add(c);
   const humans = [...clubs].map((c) => g.clubs[c]).filter((c) => c?.manager === -1);
   for (const c of humans) c.manager = 0;
-  const userClub = g.userClub, pending = g.pendingFixture;
+  const userClub = g.userClub, pending = g.pendingFixture, tactic = g.tactic;
   g.userClub = 0;
   try {
     // kampene spilles alle på samme dag – skader, karantæner og træthed fra dem ville aldrig hele, og til sidst
     // stillede holdene uden spillere (MatchSim uden målmand gik ned). De hører fortiden til, så de rulles tilbage.
     // (den originale database i ægte tilstand: konditionsmodulets post cmFit holder skaden og konditionen – den rulles med tilbage)
     const keep = new Map<number, Pick<Player, 'injury' | 'banned' | 'yellowCount' | 'condition' | 'cmFit'>>();
-    for (const p of Object.values(g.players)) if (p.club && clubs.has(p.club)) keep.set(p.id, { injury: p.injury, banned: p.banned, yellowCount: p.yellowCount, condition: p.condition, cmFit: p.cmFit && structuredClone(p.cmFit) });
+    if (!live) for (const p of Object.values(g.players)) if (p.club && clubs.has(p.club)) keep.set(p.id, { injury: p.injury, banned: p.banned, yellowCount: p.yellowCount, condition: p.condition, cmFit: p.cmFit && structuredClone(p.cmFit) });
     for (let pass = 0; pass < 40 && past.length; pass++) {
       for (const f of past) {
         if (f.result) continue;
         simulateFixture(f, true, false);
-        for (const cid of [f.home, f.away]) for (const p of squad(cid)) { const b = keep.get(p.id); if (b) Object.assign(p, b, { cmFit: b.cmFit && structuredClone(b.cmFit) }); }
+        if (!live) for (const cid of [f.home, f.away]) for (const p of squad(cid)) { const b = keep.get(p.id); if (b) Object.assign(p, b, { cmFit: b.cmFit && structuredClone(b.cmFit) }); }
       }
       past = due();
     }
   } finally {
     g.userClub = userClub;
     g.pendingFixture = pending;
+    if (live) g.tactic = tactic;
     for (const c of humans) c.manager = -1;
   }
 }
