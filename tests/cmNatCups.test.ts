@@ -1,8 +1,8 @@
 // (3/12) Scottish Cup (ScoFaCup::collect_entrants 0x7edaf0) og Taça de Portugal (PorCup::collect_entrants 0x7ce220) som originalen (cmCups.ts):
 // divisionerne er nøgleglobalerne (KEY_COMP_GLOBALS – SCO 34/35/36/37, POR 46/47/48/49/50/51/106), "A Lower Division" = 357.
 import { describe, expect, it } from 'vitest';
-import { CM_CUP_ENTRANTS, FRA_ENTRANTS, cmFraCupEntrants, cmFraCupHomeFirst, GER_ENTRANTS, NOR_ENTRANTS, POR_ENTRANTS, SCO_ENTRANTS, cmCupHome, cmCupRoundMatchFlags, cmCupRoundShape, cmGerCupEntrants,
-  cmGerCupHomeFirst, cmLeagueCupEntrants, cmNorCupEntrants, cmPorCupEntrants, cmScoCupEntrants, cmSortRoundTeams, LC_ENTRANTS } from '../src/game/cmCups';
+import { CM_CUP_ENTRANTS, FRA_ENTRANTS, cmFraCupEntrants, cmFraCupHomeFirst, GER_ENTRANTS, NOR_ENTRANTS, POR_ENTRANTS, SCO_ENTRANTS, cmCupHome, cmCupDrawDate, cmCupRoundMatchFlags, cmCupRoundShape, cmGerCupEntrants,
+  cmGerCupHomeFirst, cmLeagueCupEntrants, cmNorCupEntrants, cmPorCupEntrants, cmScoCupEntrants, cmSortRoundTeams, LC_ENTRANTS, SWE_ENTRANTS, cmSweCupEntrants, cmSweGroups, cmSweGroupKey } from '../src/game/cmCups';
 import type { Club, GameState } from '../src/game/types';
 
 function world(spec: [number, number, number][]): GameState {
@@ -13,6 +13,8 @@ function world(spec: [number, number, number][]): GameState {
   return { clubs, leagues: {}, cmFinRaw: fin, cmLowerDiv: 357, clubRep: {} } as unknown as GameState;
 }
 const seq = (vals: number[]) => { let i = 0; return (n: number) => vals[i++ % vals.length] % n; };
+// MSVC-rand (heltalspræcist – lcg ovenfor mister præcision og kan gå i ring)
+const msrand = () => { let s = 7; return (n: number) => { s = (Math.imul(s, 214013) + 2531011) >>> 0; return ((s >>> 16) & 0x7fff) % n; }; };
 const lcg = () => { let s = 7; return (n: number) => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % n; }; };
 
 describe('Scottish Cup – collect_entrants 0x7edaf0', () => {
@@ -195,5 +197,35 @@ describe('Coupe de France – collect_entrants 0x5baa50 og hjemmereglen 0x5bb030
     expect(cmFraCupHomeFirst(g, n1, a1)).toBe(false);    // A Lower < CFA → b
     expect(cmFraCupHomeFirst(g, x1, f1)).toBe(true);     // a uden division → 0
     expect(cmFraCupHomeFirst(g, c1, a1)).toBe(true);     // a i CFA → 0
+  });
+});
+
+describe('Svenska Cupen – collect_entrants 0x88da20, grupperne 0x88d5a0/0x88dda0 og hovedturneringen', () => {
+  // division 108 (alle), svenske 97 til 214, First 39 til 244, Premier 38 kommer ikke med (listen er fuld)
+  const g = world([[100, 108, 179], [130, 97, 179], [5, 97, 60], [40, 39, 179], [14, 38, 179]]);
+  const div = (c: number) => g.cmFinRaw![c][0];
+  it('244: 108, svenske 97 til 214, First til 244; 8 bidder 30/31 med 2/1 af de 12 sidste bagerst', () => {
+    const e = cmSweCupEntrants(g, 179, msrand());
+    expect(e.length).toBe(SWE_ENTRANTS);
+    expect(new Set(e).size).toBe(SWE_ENTRANTS);
+    expect(e.filter((c) => div(c) === 108).length).toBe(100);
+    expect(e.filter((c) => div(c) === 97).length).toBe(114);
+    expect(e.filter((c) => div(c) === 97).every((c) => g.clubs[c].nation === 179)).toBe(true);
+    expect(e.filter((c) => div(c) === 39).length).toBe(30);
+    expect(e.some((c) => div(c) === 38)).toBe(false);
+    expect(CM_CUP_ENTRANTS.SWE).toBe(cmSweCupEntrants);
+    // bidderne: 30, 31, 30, 31 … – de sidste 2/1 pladser er fra de 12 sidste (First, efter 0x4afb40)
+    let p = 0;
+    for (let k = 0; k < 8; k++) { const n = k % 2 ? 31 : 30, top = k % 2 ? 1 : 2; expect(e.slice(p + n - top, p + n).every((c) => div(c) === 39)).toBe(true); p += n; }
+  });
+  it('grupperne: pokalen selv 30 (28 + 2), stage 0..6 skiftevis 31 (30 + 1) og 30', () => {
+    const G = cmSweGroups(cmSweCupEntrants(g, 179, msrand()));
+    expect(G.map((x) => x.length)).toEqual([30, 31, 30, 31, 30, 31, 30, 31]);
+    expect(G.map((_, s) => cmSweGroupKey(s))).toEqual(['SWE_G1', 'SWE_G0', 'SWE_G1', 'SWE_G0', 'SWE_G1', 'SWE_G0', 'SWE_G1', 'SWE_G0']);
+    expect([1, 2].map((r) => cmCupRoundShape('SWE_G1', 2001, r))).toEqual([[28, 14, 28, 0], [16, 8, 2, 28]]);
+    expect([1, 2].map((r) => cmCupRoundShape('SWE_G0', 2001, r))).toEqual([[30, 15, 30, 0], [16, 8, 1, 30]]);
+    // 8 grupper × 8 = 64 i hovedturneringens første runde (Third Round, lodtrækning 30/8 → kamp 26/9)
+    expect(cmCupRoundShape('SWE', 2001, 1)).toEqual([64, 32, 64, 0]);
+    expect(cmCupDrawDate('SWE', 2001, 1)).toBe('2001-08-30'); // 0x521e60(29, 7, 0, 3) → torsdag 30/8
   });
 });

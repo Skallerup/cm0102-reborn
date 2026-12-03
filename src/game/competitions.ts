@@ -12,7 +12,7 @@ import { econIncome } from './econ';
 import { cmActive, cmRand } from './cmPlayerData';
 import { CM_LEAGUE_CUT, cmCalendarOn, cmFaCupDate, cmFindNewDate, cmLeagueSchedule, cmPlaceFixture } from './cmCalendar';
 import { cmEuroFinished, cmEuroResult } from './cmEurope';
-import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHome, cmCupRoundFlags, cmCupRoundMatchFlags, cmSortRoundTeams, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupEntrants, cmLeagueCupStructure, LC_ENTRANTS, cmRandomizeRound, cmVansEntrants } from './cmCups';
+import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHome, cmCupRoundFlags, cmCupRoundMatchFlags, cmSortRoundTeams, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupEntrants, cmLeagueCupStructure, LC_ENTRANTS, cmRandomizeRound, cmVansEntrants, cmSweGroups, cmSweGroupKey } from './cmCups';
 import { CM_CUP_TABLES } from './data/cmCupTables';
 import { nation01 } from './cmFitness';
 import { CM_LEAGUE_FLAGS, cmLeaguePairs } from './cmFixtures';
@@ -295,7 +295,8 @@ export function setupCup(nation: number, name: string, clubs: number[], season: 
 export function cupFirstDate(nation: number, n: number, season: number): string {
   const g = gs();
   const natKey = cmFaOn(g, nation) ? 'ENG' : cmNatCupOn(g, nation);
-  const fa = natKey ? cmCupRound(natKey, season, 1, 1, true)?.date : undefined;
+  // SWE: gruppernes første runde (SWE_G1 – 27/7) før hovedturneringen
+  const fa = natKey ? cmCupRound(natKey === 'SWE' ? 'SWE_G1' : natKey, season, 1, 1, true)?.date : undefined;
   if (fa) return fa;
   let size = 1;
   while (size < n) size *= 2;
@@ -459,7 +460,8 @@ function createCupRound(comp: Competition, pairs: [number, number][], round: num
   for (const [a, b] of pairs) {
     // lavere rangeret hold får hjemmebane (FA Cup'en som originalen: lodtrækningens side a – set_home_teams_for_round 0x51e870)
     // landenes pokaler: rundens +0x0b & 1 → divisionernes +0x69 (cmCupHomeFirst – 0x522360)
-    const homeA = comp.meta?.cmFa ? !(cmCupRoundFlags(comp.meta.cmCup as string, comp.meta.cmYear as number, round) & 1) || cmCupHome(g, comp.meta.cmCup as string, a, b) : g.clubs[a].rep < g.clubs[b].rep;
+    const fk = opt?.key ?? (comp.meta?.cmCup as string), fr = opt ? opt.idx : round;
+    const homeA = comp.meta?.cmFa ? !(cmCupRoundFlags(fk, comp.meta.cmYear as number, fr) & 1) || cmCupHome(g, comp.meta.cmCup as string, a, b) : g.clubs[a].rep < g.clubs[b].rep;
     const [h, aw] = homeA ? [a, b] : [b, a];
     if (info) {
       const tie: Tie = { id: g.nextId.tie++, a: h, b: aw, legs: info.legs, stage, fx: [] };
@@ -516,6 +518,7 @@ export function cmFaCupDay(g: GameState): void {
       if (seed.length) m.cmSeed = seed;
       comp.clubs = (m.cmEnt as number[]).filter((c) => c >= 0);
     }
+    if (key === 'SWE') { cmSweCupDay(g, comp); continue; }
     if (!m.cmEnt) {
       if (g.date < `${year}-10-03`) continue;
       const ent = cmFaCupEntrants(g, comp.nation, year, cmRand(g.seed ?? 0, 0x56fab0, year));
@@ -554,6 +557,58 @@ export function cmFaCupDay(g: GameState): void {
     if (alone.length || bye.length) m.cmFaBye = alone;
     createCupRound(comp, pairs, r, calendar(g.season));
   }
+}
+
+/** etapenavnene for SWE's hovedrunder (runde-id 30, 40, 50, 120, 130, 150) */
+const SWE_STAGES = ['R3', 'R4', 'R5', 'QF', 'SF', 'F'];
+
+/** (3/12) Svenska Cupen (SweCup 0x88cf40, vtabel 0x970044): 8 grupper (cmCups.ts cmSweGroups – gruppe 0 = pokalen selv, stage −1; 1..7 =
+ *  under-pokalerne 0x88dda0, stage 0..6) med hver sin rundetabel (SWE_G0/SWE_G1: R1 15/7 → 27/7, R2 28/7 → 27/8, etapen +0x32 = 0x463 +
+ *  gruppe = "Group 1".."Group 8"), trukket af Cup::update_for_date 0x51f890 som de øvrige pokaler; når grupperne er afgjort, samler 0x88e060
+ *  de overlevende (+0xa7 post +5 = 1) gruppe for gruppe i listens rækkefølge (64) til hovedturneringen (stage 7 = SWE-tabellen, R1 29/8 → 25/9).
+ *  meta.cmSwG = grupperne, cmSwR = sidste trukne runde pr. gruppe, cmSwT = kampene pr. gruppe, cmSwB = hold uden modstander, cmSwM = hovedrunden. */
+function cmSweCupDay(g: GameState, comp: Competition): void {
+  const m = comp.meta!;
+  const year = m.cmYear as number, draws = m.cmDraw as Record<string, string>;
+  if (!m.cmSwG) { m.cmSwG = cmSweGroups(m.cmEnt as number[]); m.cmSwR = new Array(8).fill(0); m.cmSwT = [0, 1, 2, 3, 4, 5, 6, 7].map(() => []); m.cmSwB = [0, 1, 2, 3, 4, 5, 6, 7].map(() => []); m.cmSwM = 0; }
+  const G = m.cmSwG as number[][], R = m.cmSwR as number[], T = m.cmSwT as number[][], B = m.cmSwB as number[][];
+  const postpone = (k: string, later: string[]) => { const next = addDays(g.date, 1); draws[k] = next; for (const l of later) if ((draws[l] ?? '') < next) draws[l] = next; };
+  for (let s = 0; s < 8; s++) {
+    const r = R[s] + 1;
+    if (r > 2) continue;
+    const tbl = cmSweGroupKey(s);
+    const due = draws[`${s}:${r}`] ?? cmCupDrawDate(tbl, year, r);
+    if (!due || g.date < due) continue;
+    const prev = r > 1 ? comp.ties.filter((t) => T[s].includes(t.id) && t.stage === 'Q1') : [];
+    if (prev.some((t) => !t.winner)) { postpone(`${s}:${r}`, r < 2 ? [`${s}:2`] : []); continue; }
+    const shape = cmCupRoundShape(tbl, year, r);
+    if (!shape) continue;
+    const pool = [...prev.map((t) => t.winner!), ...B[s], ...G[s].slice(shape[3], shape[3] + shape[2])].filter((c) => g.clubs[c]);
+    const alone: number[] = [];
+    const pairs = cmRandomizeRound(pool, Math.max(shape[1], Math.ceil(pool.length / 2)), cmRand(g.seed ?? 0, 0x51e220, year, r, 0x463 + s), alone);
+    B[s] = alone;
+    const before = comp.ties.length;
+    createCupRound(comp, pairs, r, calendar(g.season), { key: tbl, idx: r, stage: r === 1 ? 'Q1' : 'Q2', w32: 0x463 + s });
+    T[s].push(...comp.ties.slice(before).map((t) => t.id));
+    R[s] = r;
+  }
+  const r = (m.cmSwM as number) + 1;
+  if (r > SWE_STAGES.length) return;
+  const due = draws[r] ?? cmCupDrawDate('SWE', year, r);
+  if (!due || g.date < due) return;
+  const prev = r > 1 ? comp.ties.filter((t) => !T.some((x) => x.includes(t.id)) && t.stage === SWE_STAGES[r - 2]) : comp.ties.filter((t) => T.some((x) => x.includes(t.id)));
+  if (R.some((x) => x < 2) || prev.some((t) => !t.winner)) { postpone(String(r), SWE_STAGES.map((_, i) => String(i + 1)).slice(r)); return; }
+  const shape = cmCupRoundShape('SWE', year, r);
+  if (!shape) return;
+  // 0x88e060: gruppe −1, 0..6 – de overlevende i listens rækkefølge
+  const pool = r === 1
+    ? G.flatMap((grp, s) => { const w = new Set([...comp.ties.filter((t) => T[s].includes(t.id) && t.stage === 'Q2').map((t) => t.winner!), ...B[s]]); return grp.filter((c) => w.has(c)); }).slice(0, shape[0])
+    : [...prev.map((t) => t.winner!), ...((m.cmFaBye as number[] | undefined) ?? [])];
+  const alone: number[] = [];
+  const pairs = cmRandomizeRound(pool.filter((c) => g.clubs[c]), Math.max(shape[1], Math.ceil(pool.length / 2)), cmRand(g.seed ?? 0, 0x51e220, year, r), alone);
+  m.cmFaBye = alone;
+  createCupRound(comp, pairs, r + 2, calendar(g.season), { key: 'SWE', idx: r, stage: SWE_STAGES[r - 1] });
+  m.cmSwM = r;
 }
 
 // ---------- europæiske turneringer ----------

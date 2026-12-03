@@ -433,7 +433,7 @@ export function cmPorCupEntrants(g: GameState, nation: number, rand: (n: number)
  *  talrække (cmCupEntrantsRand) */
 export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number, rand: (n: number) => number, seed?: number[], year?: number) => number[]> = {
   DEN: cmDenCupEntrants, SCO: cmScoCupEntrants, POR: cmPorCupEntrants, GER: (g, n, r, s) => cmGerCupEntrants(g, n, r, s),
-  FRA: (g, n, _r, _s, y) => cmFraCupEntrants(g, n, y ?? 2001),
+  FRA: (g, n, _r, _s, y) => cmFraCupEntrants(g, n, y ?? 2001), SWE: cmSweCupEntrants,
 };
 // NOR (cmNorCupEntrants) er porteret, men ikke koblet ind: pokalåret ved en spilstart i juli (Norge spiller forår–efterår; R1 trækkes 7/3) –
 // NorCup's konstruktør 0x78f020 (fra Norges opsætning 0x836050) får spilstartens år [0xdd6eca] (2001); Cup::update_for_date 0x51f890 trækker
@@ -548,6 +548,58 @@ export function cmNorCupEntrants(g: GameState, nation: number, seed: number[] = 
   for (const c of clubs) { if (out.length >= NOR_ENTRANTS) break; if (c.nation === nation && divOf(g, c) < 0 && !two(c)) put(c.id, 0); }
   return out;
 }
+
+/** SweCup's antal deltagere (+0xb6 = 0xf4, 0x88da33) */
+export const SWE_ENTRANTS = 244;
+
+/** SweCup::collect_entrants 0x88da20 → +0xb2 (244 pladser, −1 = tom). Klubberne i klubtabellens rækkefølge:
+ *   (1) division +0x57 = [0x9cf7c8] (uden loft); (2) land +0x53 = Sverige [0x9cf4a8] og division = [0x9cf6ac] – til 214 (244 − 30);
+ *   (3) division = First [0x9cf5f0] til 244; 0x4afb40(de sidste 16 indsatte, 16) – 3·16 ombytninger rand(16) ↔ rand(16);
+ *   (4) division = Premier [0x9cf5ec] til 244; qsort(de første 232, 0x53fd40: stadionets by → breddegrad stigende, tom = lige).
+ *   Derefter 8 bidder i en ny liste (0x88dc57): bid k lige = 30 (de næste 28 ikke-tomme forfra + 2 af de 12 sidste), ulige = 31 (30 + 1);
+ *   de 12 sidste trækkes med 232 + rand(12) til en ikke-tom plads og lægges bagfra i bidden. Selve pokalen (stage −1) får de første 30
+ *   (0x88d5a0), undergrupperne stage 0..6 (0x88dda0: lige 31, ulige 30) de næste. */
+export function cmSweCupEntrants(g: GameState, nation: number, rand: (n: number) => number): number[] {
+  const clubs = Object.values(g.clubs).sort((a, b) => a.id - b.id);
+  const [d108, d97, first, prm] = [0x9cf7c8, 0x9cf6ac, 0x9cf5f0, 0x9cf5ec].map(keyComp);
+  const L: (Club | null)[] = [];
+  for (const c of clubs) { if (L.length >= SWE_ENTRANTS) break; const d = divOf(g, c); if (d >= 0 && d === d108) L.push(c); }
+  for (const c of clubs) { const d = divOf(g, c); if (c.nation === nation && d >= 0 && d === d97 && L.length < SWE_ENTRANTS - 30) L.push(c); }
+  for (const c of clubs) { const d = divOf(g, c); if (d >= 0 && d === first && L.length < SWE_ENTRANTS) L.push(c); }
+  // 0x4afb40(&liste[n − 16], 16)
+  const n0 = L.length - 16;
+  for (let k = 0; k < 48; k++) { const i = n0 + rand(16), j = n0 + rand(16); if (i >= 0 && j >= 0) { const t = L[i]; L[i] = L[j]; L[j] = t; } }
+  for (const c of clubs) { const d = divOf(g, c); if (d >= 0 && d === prm && L.length < SWE_ENTRANTS) L.push(c); }
+  while (L.length < SWE_ENTRANTS) L.push(null);
+  const lat = (c: Club): number => { const ci = g.cmCrowd?.[c.id]?.[4], src = g.cmCities; return ci !== undefined && ci >= 0 && src && 2 * ci < src.length ? src[2 * ci] : 0; };
+  const head = L.slice(0, 232);
+  msvcQsort(head, (a, b) => { if (!a || !b) return 0; const x = lat(a), y = lat(b); return x < y ? -1 : x > y ? 1 : 0; });
+  for (let i = 0; i < 232; i++) L[i] = head[i];
+  const out: number[] = new Array(SWE_ENTRANTS).fill(-1);
+  let pos = 0;
+  for (let k = 0; k < 8; k++) {
+    const size = k % 2 === 0 ? 30 : 31, top = k % 2 === 0 ? 2 : 1;
+    for (let c = 0, i = 0; c < size - top && i < SWE_ENTRANTS; i++) { const x = L[i]; if (x) { out[pos + c++] = x.id; L[i] = null; } }
+    for (let t = top, e = size; t > 0 && L.slice(232).some((x) => x); t--, e--) {
+      let j = 232 + rand(12);
+      while (!L[j]) j = 232 + rand(12);
+      out[pos + e - 1] = L[j]!.id; L[j] = null;
+    }
+    pos += size;
+  }
+  return out;
+}
+
+/** SWE's grupper som originalen (vt+8 0x88d690): gruppe 0 = selve pokalen (stage −1, de første 30 – tabellen SWE_G1), gruppe 1..7 =
+ *  under-pokalerne stage 0..6 (0x88dda0 – lige stage 31 = SWE_G0, ulige 30 = SWE_G1) med de næste ikke-tomme fra listen */
+export function cmSweGroups(ent: number[]): number[][] {
+  const G = [ent.slice(0, 30)];
+  const rest = ent.slice(30).filter((c) => c >= 0);
+  for (let s = 0, p = 0; s < 7; s++) { const n = s % 2 === 0 ? 31 : 30; G.push(rest.slice(p, p + n)); p += n; }
+  return G;
+}
+/** gruppens rundetabel (stage −1 og ulige = 28 + 2, lige = 30 + 1 – SweCup::create_round_table 0x88cf40) */
+export const cmSweGroupKey = (group: number): string => (group > 0 && (group - 1) % 2 === 0 ? 'SWE_G0' : 'SWE_G1');
 
 /** FraCup's antal deltagere (+0x3e = 0xde, 0x5baa64) */
 export const FRA_ENTRANTS = 222;
