@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): K3 136 → 134 (cl.sq.caps delt, intl.tab.fifa); resten uden exe-streng – sandsynligvis sprogfiler uden for exe'en
 - 2026-12-03 – Skudt live (v0.45.0): Barthez-fejlen (ejeren): renewContract satte ikke cmStart = i dag (tilbuddets +0x25, 0x861e14), så 0x5ce2d0's rydning af +0x45 bit 2 (< 60 dage) aldrig skete; sign_contract 0x4cf720 kopierer +0x45 ved samme klub (0x4cf9c7) som før; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): Spillende stab som kandidater (staffCands/playingStaffPlayer); build_bid 0x8e5d60 → 0x4cda70 afviser ved +0xb&0x30 (bit 0x10 = pension meldt) → 0x843e10; klubløse trænermål 0,2–0,6 mod 0 (før 0,6–0,9); Davis/Leworthy 0,6–1,1 mod 5,9 (åbent); FP a8039ba8c81ec735 → 1ec22da7c7ecfd42
 - 2026-12-03 – Skudt live (v0.45.0): FIFA-afstemning: 6/5 0x632e20 → 0x7683c0 (top 10 via 0x931ae0, 0x4178a0, navnesort 0x418340) + 6/6 0x768b20 → 0x417c50 (én stemme pr. land rand(i)); juni-kåringer Arsenal 8/8/8 mod 9/8/9; Sydamerika-prisens modtagerflag 0x8d1da0 mangler; FP uændret

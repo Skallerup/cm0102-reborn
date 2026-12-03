@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-03',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Truppen viser nu \"Int. Caps\" og \"Int. Goals\" som to kolonner som i originalen, og FIFA-fanen hedder \"FIFA Rankings\".", en: "The squad screen now shows \"Int. Caps\" and \"Int. Goals\" as two separate columns as in the original, and the FIFA tab is called \"FIFA Rankings\"." },
       { da: "Rettet: en spiller, der har skrevet under på en ny kontrakt med din klub, står ikke længere, som om han \"vil have en ny kontrakt\" – klagen forsvinder dagen efter underskriften som i originalen.", en: "Fixed: a player who signed a new contract with your club no longer keeps saying he \"wants a new contract\" – the complaint clears the day after signing, as in the original." },
       { da: "Computerklubberne kan nu vælge spillende trænere ved klubber uden for ligaerne som stabsmål, men som i originalen giver de ikke et tilbud, når han har meldt sin pension.", en: "AI clubs can now target playing coaches at non-league clubs for staff jobs, but as in the original they make no offer once he has announced his retirement." },
       { da: "FIFA World Player of the Year uddeles nu i juni efter originalens afstemning blandt landene.", en: "FIFA World Player of the Year is now awarded in June after the original's vote among the nations." },
