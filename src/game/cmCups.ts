@@ -431,9 +431,154 @@ export function cmPorCupEntrants(g: GameState, nation: number, rand: (n: number)
 
 /** de pokaler, hvis collect_entrants er porteret (nøgle → klassens liste) – resten bruger setupCup's egen lodtrækning. `rand` = pokalens egen
  *  talrække (cmCupEntrantsRand) */
-export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number, rand: (n: number) => number) => number[]> = {
-  DEN: cmDenCupEntrants, SCO: cmScoCupEntrants, POR: cmPorCupEntrants,
+export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number, rand: (n: number) => number, seed?: number[]) => number[]> = {
+  DEN: cmDenCupEntrants, SCO: cmScoCupEntrants, POR: cmPorCupEntrants, GER: (g, n, r, s) => cmGerCupEntrants(g, n, r, s),
 };
+// NOR (cmNorCupEntrants) er porteret, men ikke koblet ind: pokalåret ved en spilstart i juli (Norge spiller forår–efterår; R1 trækkes 7/3) –
+// NorCup's konstruktør/vt+8 0x78fb90 – er ikke læst; med år = sæsonen ville runde 1–4 ligge før spilstarten.
+
+/** GerCup's antal deltagere (+0x3e = 0x40, 0x5d9385) */
+export const GER_ENTRANTS = 64;
+
+/** GerCup::collect_entrants 0x5d9370 → +0xa7 (klub-id'erne i listens rækkefølge, −1 = tom post) og postens +4 (seedningen – `seed`, samme
+ *  rækkefølge; +5 = 0). `nation` = Tysklands id i spillet. Klubberne i klubtabellens rækkefølge:
+ *   (1) uden landsholdene: division +0x57 ≠ 0 og ((+0x60 ≠ 0 og division = [0x9cf564] (105)) eller (land +0x53 = Tyskland [0x9cf314] og division =
+ *       A Lower [0x9cf764])), ikke B-hold (0x540a50(klub, &ud, 1) ≠ 0 og ud = 0 – cmBTeam.linkedClub): sidste sæsons division +0x5b = 2. BL
+ *       [0x9cf550] og færre end 4 sådanne (0x5d9516: ebp < 0x18) → listen med +4 = 2; ellers T (højst 700). +0x60 findes ikke i world-filen, og
+ *       ingen klub har division 105 – den gren er altid falsk her.
+ *   (2) 0x4afbd0(T, |T|, 24); T[0..] → listen med +4 = 2, til den har 28 (0xa8 / 6) – hver kopieret T-plads nulstilles (0x5d95f4); den næste
+ *       løkke (0x5d95fc) kopierer T forfra igen til 28 (de nulstillede pladser → tomme poster, kun når T er for kort).
+ *   (3) 2. BL [0x9cf550] til 64: +4 = 2, når +0x5b ≠ 0 og hverken 2. BL eller 1. BL [0x9cf54c] (oprykkere), ellers 1.
+ *   (4) 1. BL [0x9cf54c] til 64: +4 = 1. Svar 1, når der er 64. Rundetabellen GER: R1 64 (32 kampe), R1–R3 seedet (+0x0d = 0x403). */
+export function cmGerCupEntrants(g: GameState, nation: number, rand: (n: number) => number, seed: number[] = []): number[] {
+  const clubs = Object.values(g.clubs).sort((a, b) => a.id - b.id);
+  const lower = g.cmLowerDiv ?? -1;
+  const [bl1, bl2] = [0x9cf54c, 0x9cf550].map(keyComp);
+  const last = (c: Club): number => { const s = g.cmClubStat?.[c.id]; return s && s.length > 2 ? s[2]! : -1; };
+  const bTeam = (c: Club) => linkedClub(g, c.id)?.first === false;
+  const out: number[] = [];
+  const put = (cid: number, f: number) => { out.push(cid); seed.push(f); };
+  const T: (Club | null)[] = [];
+  let rel = 0;
+  for (const c of clubs) {
+    const d = divOf(g, c);
+    if (d < 0 || lower < 0 || c.nation !== nation || d !== lower || bTeam(c)) continue;
+    if (bl2 >= 0 && last(c) === bl2 && rel < 4) { put(c.id, 2); rel++; } else if (T.length < 700) T.push(c);
+  }
+  const nT = T.length;
+  pickByRep(g, T as Club[], 24, rand);
+  for (let i = 0; i < nT && out.length < 28; i++) { put(T[i]!.id, 2); T[i] = null; }
+  for (let i = 0; i < nT && out.length < 28; i++) put(T[i]?.id ?? -1, 2);
+  if (bl2 >= 0) for (const c of clubs) {
+    if (out.length >= GER_ENTRANTS) break;
+    if (divOf(g, c) !== bl2) continue;
+    const l = last(c);
+    put(c.id, l >= 0 && l !== bl2 && l !== bl1 ? 2 : 1);
+  }
+  if (bl1 >= 0) for (const c of clubs) { if (out.length >= GER_ENTRANTS) break; if (divOf(g, c) === bl1) put(c.id, 1); }
+  return out;
+}
+
+/** GerCup vt+0x90 = 0x5d9930(a, b): præcis den ene i 1. BL [0x9cf54c] eller 2. BL [0x9cf550] → den anden (amatøren) svares (b → siderne
+ *  byttes i set_home_teams_for_round 0x51e870); begge eller ingen → 0. Svar true = side a hjemme. */
+export function cmGerCupHomeFirst(g: GameState, a: number, b: number): boolean {
+  const [bl1, bl2] = [0x9cf54c, 0x9cf550].map(keyComp);
+  const pro = (cid: number) => { const c = g.clubs[cid]; const d = c ? divOf(g, c) : -1; return d >= 0 && (d === bl1 || d === bl2); };
+  return !(pro(a) && !pro(b));
+}
+
+/** NorCup's antal deltagere (+0x3e = 0x80, 0x78f8a8) */
+export const NOR_ENTRANTS = 128;
+
+/** NorCup::collect_entrants 0x78f890 → +0xa7 og postens +4 (`seed`). `nation` = Norges id i spillet. Klubberne i klubtabellens rækkefølge; klubber,
+ *  hvis korte navn (+0x38) indeholder "2" (strstr 0x945a60 med 0xa6973c – reserveholdene), springes over:
+ *   (1) land +0x53 ≠ 0 og division +0x57 ∈ {[0x9cf6c4..0x9cf6e0] (2. divisions grupper), First [0x9cf6c0], Premier [0x9cf6bc]} – +4 = 1 for
+ *       Premier, ellers 0 (en klub med pokalen selv som division får division 0 – 0x78f94b; kan ikke ske her);
+ *   (2) land ≠ 0 og division = [0x9cf738] – +4 = 0; (3) uden landsholdene: land = Norge [0x9cf408] og ingen division – +4 = 0;
+ *   hvert gennemløb til 128. Svar 1, når der er 128. Rundetabellen NOR: R1 128 (64 kampe), R1–R2 seedet (+0x0d = 0x403). */
+export function cmNorCupEntrants(g: GameState, nation: number, seed: number[] = []): number[] {
+  const clubs = Object.values(g.clubs).sort((a, b) => a.id - b.id);
+  const prm = keyComp(0x9cf6bc), d346 = keyComp(0x9cf738);
+  const set1 = new Set([0x9cf6c4, 0x9cf6c8, 0x9cf6cc, 0x9cf6d0, 0x9cf6d4, 0x9cf6d8, 0x9cf6dc, 0x9cf6e0, 0x9cf6c0, 0x9cf6bc].map(keyComp).filter((d) => d >= 0));
+  const two = (c: Club) => (c.short ?? c.name).includes('2');
+  const out: number[] = [];
+  const put = (cid: number, f: number) => { out.push(cid); seed.push(f); };
+  for (const c of clubs) { const d = divOf(g, c); if (d >= 0 && set1.has(d) && out.length < NOR_ENTRANTS && c.nation >= 0 && !two(c)) put(c.id, d === prm ? 1 : 0); }
+  for (const c of clubs) { if (out.length >= NOR_ENTRANTS) break; const d = divOf(g, c); if (c.nation >= 0 && d >= 0 && d === d346 && !two(c)) put(c.id, 0); }
+  for (const c of clubs) { if (out.length >= NOR_ENTRANTS) break; if (c.nation === nation && divOf(g, c) < 0 && !two(c)) put(c.id, 0); }
+  return out;
+}
+
+/** Cup::sort_round_teams 0x51d2d0 (rundens +0x0d & 0x400 – den seedede lodtrækning; draw_round 0x51c4df). `teams` = rundens pladser i kampenes
+ *  rækkefølge (a, b, a, b …; uden plads = tom), `flag(klub)` = deltagerpostens +4 (seedningen, signed byte):
+ *   - 0x51d3ee: for hver kamp k og side a, b en post {hold, link, flag}; tom side → flag 0xff, og siden forbliver tom (−1), ellers −2 (ledig).
+ *   - qsort(poster, 7, 0x51ebc0: flag faldende) – msvc-qsort.
+ *   - hver post (stop ved den første med flag 0xff): start = rand(kampe), k = start; gennemgang 0 (0x51d709) kun kampe, hvor ingen side har et
+ *     hold; gennemgang 1 (0x51d5af – bliver stående for resten af posterne) enhver kamp med en ledig side; landsreglen (+0x0b & 4, kun i
+ *     gennemgang 1): ikke mod en klub fra samme land (+0x53) – efter en hel runde i gennemgang 1 slås den fra (0x51d762); en hel runde mere = fejl
+ *     (0x51d94d). Side a ledig → kandidat; side b ledig og a-kandidat → rand(2) ≠ 0 = side a, ellers side b; kun a → side a; ellers næste kamp
+ *     (rundt). Hjemmebanen sættes bagefter af set_home_teams_for_round 0x51e870.
+ *  Resultatet [a, b] pr. kamp og `alone` = hold uden modstander (en tom side). */
+export function cmSortRoundTeams(teams: number[], ties: number, flag: (club: number) => number, rand: (n: number) => number,
+  sep: boolean, nationOf: (club: number) => number | undefined, alone: number[] = []): [number, number][] {
+  if (teams.length > 2 * ties) throw new Error('cmSortRoundTeams: ingen ledig plads');
+  const EMPTY = -1, FREE = -2;
+  const A: number[] = new Array(ties).fill(EMPTY), B: number[] = new Array(ties).fill(EMPTY);
+  const E: { t: number; f: number }[] = [];
+  for (let k = 0; k < ties; k++) for (let s = 0; s < 2; s++) {
+    const t = teams[2 * k + s];
+    if (t === undefined) { E.push({ t: EMPTY, f: -1 }); continue; }
+    E.push({ t, f: ((flag(t) & 0xff) << 24) >> 24 });
+    if (s === 0) A[k] = FREE; else B[k] = FREE;
+  }
+  msvcQsort(E, (x, y) => y.f - x.f);
+  const same = (x: number, y: number) => { const a = nationOf(x), b = nationOf(y); return a !== undefined && b !== undefined && a === b; };
+  let pass = 0;
+  for (const e of E) {
+    if (e.f === -1) break;
+    const start = rand(ties);
+    let k = start;
+    for (;;) {
+      let side = 0, aSel = false;
+      if (pass) {
+        if (A[k] === FREE && !(sep && B[k] >= 0 && same(e.t, B[k]))) aSel = true;
+        if (B[k] === FREE) {
+          if (aSel && rand(2) !== 0) side = 1;
+          else if (sep && A[k] >= 0 && same(e.t, A[k])) side = aSel ? 1 : 0;
+          else side = 2;
+        } else side = aSel ? 1 : 0;
+      } else if (A[k] < 0 && B[k] < 0) {
+        if (A[k] === FREE) aSel = true;
+        if (B[k] === FREE) side = aSel && rand(2) !== 0 ? 1 : 2;
+        else side = aSel ? 1 : 0;
+      }
+      if (side === 1) { A[k] = e.t; break; }
+      if (side === 2) { B[k] = e.t; break; }
+      k = k + 1 >= ties ? 0 : k + 1;
+      if (k === start) {
+        if (!pass) pass = 1;
+        else if (sep) sep = false;
+        else throw new Error('cmSortRoundTeams: ingen ledig plads');
+      }
+    }
+  }
+  const out: [number, number][] = [];
+  for (let k = 0; k < ties; k++) {
+    if (A[k] >= 0 && B[k] >= 0) out.push([A[k], B[k]]);
+    else if (A[k] >= 0 || B[k] >= 0) alone.push(A[k] >= 0 ? A[k] : B[k]);
+  }
+  return out;
+}
+
+/** rundens +0x0d (kampflagene – 0x400 = seedet lodtrækning, 0x51c4c7) */
+export function cmCupRoundMatchFlags(key: string, year: number, round: number): number {
+  return roundsOf(key, year)?.[round - 1]?.[5] ?? 0;
+}
+
+/** set_home_teams_for_round 0x51e870 med +0x0b & 1 → klassens vt+0x90: GerCup 0x5d9930, ellers Cup 0x522360 (cmCupHomeFirst) */
+export function cmCupHome(g: GameState, key: string, a: number, b: number): boolean {
+  return key === 'GER' ? cmGerCupHomeFirst(g, a, b) : cmCupHomeFirst(g, a, b);
+}
 
 /** rundens +0x0b (b0b – 0x51e8b2) */
 export function cmCupRoundFlags(key: string, year: number, round: number): number {

@@ -12,7 +12,7 @@ import { econIncome } from './econ';
 import { cmActive, cmRand } from './cmPlayerData';
 import { CM_LEAGUE_CUT, cmCalendarOn, cmFaCupDate, cmFindNewDate, cmLeagueSchedule, cmPlaceFixture } from './cmCalendar';
 import { cmEuroFinished, cmEuroResult } from './cmEurope';
-import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHomeFirst, cmCupRoundFlags, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupStructure, cmRandomizeRound, cmVansEntrants } from './cmCups';
+import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHome, cmCupRoundFlags, cmCupRoundMatchFlags, cmSortRoundTeams, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupStructure, cmRandomizeRound, cmVansEntrants } from './cmCups';
 import { CM_CUP_TABLES } from './data/cmCupTables';
 import { nation01 } from './cmFitness';
 import { CM_LEAGUE_FLAGS, cmLeaguePairs } from './cmFixtures';
@@ -261,11 +261,12 @@ export function setupCup(nation: number, name: string, clubs: number[], season: 
   const natKey = cmNatCupOn(g, nation);
   if (natKey) {
     // ved spilstart findes club.dat's divisioner (g.cmFinRaw/cmLowerDiv) først efter cmFinanceNewGame – så samles listen på første dag (cmFaCupDay)
-    const ent = g.cmFinRaw ? CM_CUP_ENTRANTS[natKey](g, nation, cmCupEntrantsRand(g, natKey, season)) : null;
+    const seed: number[] = [];
+    const ent = g.cmFinRaw ? CM_CUP_ENTRANTS[natKey](g, nation, cmCupEntrantsRand(g, natKey, season), seed) : null;
     let rounds = 0;
     while (cmCupRoundShape(natKey, season, rounds + 1)) rounds++;
-    g.comps[id] = { id, name, type: 'cup', nation, tier: 0, clubs: ent?.slice() ?? [], table: [], ties: [], stage: '', finished: false, pending: 0,
-      meta: { roundsTotal: rounds, byes: [], round: 0, cmYear: season, cmCup: natKey, cmDirect: true, cmFa: 1, ...(ent ? { cmEnt: ent } : {}), cmDraw: {} } };
+    g.comps[id] = { id, name, type: 'cup', nation, tier: 0, clubs: ent?.filter((c) => c >= 0) ?? [], table: [], ties: [], stage: '', finished: false, pending: 0,
+      meta: { roundsTotal: rounds, byes: [], round: 0, cmYear: season, cmCup: natKey, cmDirect: true, cmFa: 1, ...(ent ? { cmEnt: ent } : {}), ...(seed.length ? { cmSeed: seed } : {}), cmDraw: {} } };
     return;
   }
   const comp: Competition = { id, name, type: 'cup', nation, tier: 0, clubs: clubs.slice(), table: [], ties: [], stage: '', finished: false, pending: 0 };
@@ -446,7 +447,7 @@ function createCupRound(comp: Competition, pairs: [number, number][], round: num
   for (const [a, b] of pairs) {
     // lavere rangeret hold får hjemmebane (FA Cup'en som originalen: lodtrækningens side a – set_home_teams_for_round 0x51e870)
     // landenes pokaler: rundens +0x0b & 1 → divisionernes +0x69 (cmCupHomeFirst – 0x522360)
-    const homeA = comp.meta?.cmFa ? !(cmCupRoundFlags(comp.meta.cmCup as string, comp.meta.cmYear as number, round) & 1) || cmCupHomeFirst(g, a, b) : g.clubs[a].rep < g.clubs[b].rep;
+    const homeA = comp.meta?.cmFa ? !(cmCupRoundFlags(comp.meta.cmCup as string, comp.meta.cmYear as number, round) & 1) || cmCupHome(g, comp.meta.cmCup as string, a, b) : g.clubs[a].rep < g.clubs[b].rep;
     const [h, aw] = homeA ? [a, b] : [b, a];
     if (info) {
       const tie: Tie = { id: g.nextId.tie++, a: h, b: aw, legs: info.legs, stage, fx: [] };
@@ -498,8 +499,10 @@ export function cmFaCupDay(g: GameState): void {
     if (!m?.cmFa || comp.finished) continue;
     const year = m.cmYear as number, key = (m.cmCup as string | undefined) ?? 'ENG';
     if (!m.cmEnt && key !== 'ENG') {
-      m.cmEnt = CM_CUP_ENTRANTS[key]?.(g, comp.nation, cmCupEntrantsRand(g, key, year)) ?? [];
-      comp.clubs = (m.cmEnt as number[]).slice();
+      const seed: number[] = [];
+      m.cmEnt = CM_CUP_ENTRANTS[key]?.(g, comp.nation, cmCupEntrantsRand(g, key, year), seed) ?? [];
+      if (seed.length) m.cmSeed = seed;
+      comp.clubs = (m.cmEnt as number[]).filter((c) => c >= 0);
     }
     if (!m.cmEnt) {
       if (g.date < `${year}-10-03`) continue;
@@ -527,7 +530,14 @@ export function cmFaCupDay(g: GameState): void {
     const bye = (m.cmFaBye as number[] | undefined) ?? [];
     const pool = [...prev.map((t) => t.winner!), ...bye, ...ent.slice(shape[3], shape[3] + shape[2])].filter((c) => g.clubs[c]);
     const alone: number[] = [];
-    const pairs = cmRandomizeRound(pool, Math.max(shape[1], Math.ceil(pool.length / 2)), cmRand(g.seed ?? 0, 0x51e220, year, r), alone);
+    const ties = Math.max(shape[1], Math.ceil(pool.length / 2));
+    // draw_round 0x51c4c7: +0x0d & 0x400 → sort_round_teams 0x51d2d0 (seedet – GER R1–R3); ellers randomize_round_teams 0x51e220
+    // (+0x0b & 4 → 0x51d9f0 er ikke porteret – ingen af de porterede landes runder har den)
+    const seed = m.cmSeed as number[] | undefined;
+    const pairs = cmCupRoundMatchFlags(key, year, r) & 0x400
+      ? cmSortRoundTeams(pool, ties, (c) => { const i = ent.indexOf(c); return i >= 0 ? seed?.[i] ?? 0 : 0; }, cmRand(g.seed ?? 0, 0x51d2d0, year, r),
+        !!(cmCupRoundFlags(key, year, r) & 4), (c) => g.clubs[c]?.nation, alone)
+      : cmRandomizeRound(pool, ties, cmRand(g.seed ?? 0, 0x51e220, year, r), alone);
     if (alone.length || bye.length) m.cmFaBye = alone;
     createCupRound(comp, pairs, r, calendar(g.season));
   }

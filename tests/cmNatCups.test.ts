@@ -1,7 +1,8 @@
 // (3/12) Scottish Cup (ScoFaCup::collect_entrants 0x7edaf0) og Taça de Portugal (PorCup::collect_entrants 0x7ce220) som originalen (cmCups.ts):
 // divisionerne er nøgleglobalerne (KEY_COMP_GLOBALS – SCO 34/35/36/37, POR 46/47/48/49/50/51/106), "A Lower Division" = 357.
 import { describe, expect, it } from 'vitest';
-import { CM_CUP_ENTRANTS, POR_ENTRANTS, SCO_ENTRANTS, cmCupRoundShape, cmPorCupEntrants, cmScoCupEntrants } from '../src/game/cmCups';
+import { CM_CUP_ENTRANTS, GER_ENTRANTS, NOR_ENTRANTS, POR_ENTRANTS, SCO_ENTRANTS, cmCupHome, cmCupRoundMatchFlags, cmCupRoundShape, cmGerCupEntrants,
+  cmGerCupHomeFirst, cmNorCupEntrants, cmPorCupEntrants, cmScoCupEntrants, cmSortRoundTeams } from '../src/game/cmCups';
 import type { Club, GameState } from '../src/game/types';
 
 function world(spec: [number, number, number][]): GameState {
@@ -45,5 +46,86 @@ describe('Taça de Portugal – collect_entrants 0x7ce220', () => {
     const e2 = cmPorCupEntrants(g, 149, seq([5]));
     expect(e2[163]).toBe(e[158]);
     expect(e2[158]).toBe(e[163]);
+  });
+});
+
+describe('DFB-Pokal – collect_entrants 0x5d9370, sort_round_teams 0x51d2d0 og hjemmereglen 0x5d9930', () => {
+  // 1. BL = 16 ([0x9cf54c]), 2. BL = 17 ([0x9cf550]); sidste sæsons division +0x5b = cmClubStat[2]
+  const mk = () => {
+    const g = world([[18, 16, 73], [18, 17, 73], [40, 357, 73], [5, 357, 60]]);
+    const st: Record<number, [number, number, number, number]> = {};
+    for (let id = 1; id <= 18; id++) st[id] = [1, 0, id <= 3 ? 17 : 16, 1];                          // 3 oprykkere til 1. BL
+    for (let id = 19; id <= 36; id++) st[id] = [1, 0, id <= 22 ? 20 : id <= 25 ? 16 : 17, 1];       // 4 oprykkere, 3 nedrykkere
+    g.cmClubStat = st;
+    return g;
+  };
+  it('64: 28 amatører (+4 = 2), 2. BL (oprykkere 2, ellers 1), 1. BL (1)', () => {
+    const g = mk();
+    const seed: number[] = [];
+    const e = cmGerCupEntrants(g, 73, lcg(), seed);
+    expect(e.length).toBe(GER_ENTRANTS);
+    expect(seed.length).toBe(GER_ENTRANTS);
+    const div = (c: number) => g.cmFinRaw![c][0];
+    expect(e.slice(0, 28).every((c) => div(c) === 357 && g.clubs[c].nation === 73)).toBe(true);
+    expect(seed.slice(0, 28).every((f) => f === 2)).toBe(true);
+    expect(e.slice(28, 46)).toEqual(Array.from({ length: 18 }, (_, i) => 19 + i));
+    expect(seed.slice(28, 46)).toEqual(Array.from({ length: 18 }, (_, i) => (i < 4 ? 2 : 1)));
+    expect(e.slice(46)).toEqual(Array.from({ length: 18 }, (_, i) => 1 + i));
+    expect(seed.slice(46).every((f) => f === 1)).toBe(true);
+    expect(cmCupRoundShape('GER', 2001, 1)).toEqual([64, 32, 64, 0]);
+    expect([1, 2, 3, 4].map((r) => cmCupRoundMatchFlags('GER', 2001, r) & 0x400)).toEqual([0x400, 0x400, 0x400, 0]);
+    expect(CM_CUP_ENTRANTS.GER).toBeTypeOf('function');
+  });
+  it('runde 1 seedet: de 32 med +4 = 2 får hver sin kamp mod en med +4 = 1; amatøren hjemme mod et Bundesliga-hold', () => {
+    const g = mk();
+    const seed: number[] = [];
+    const e = cmGerCupEntrants(g, 73, lcg(), seed);
+    const alone: number[] = [];
+    const f = (c: number) => seed[e.indexOf(c)];
+    const pairs = cmSortRoundTeams(e, 32, f, lcg(), false, (c) => g.clubs[c]?.nation, alone);
+    expect(pairs.length).toBe(32);
+    expect(alone).toEqual([]);
+    expect(pairs.every(([a, b]) => f(a) + f(b) === 3)).toBe(true);
+    expect(new Set(pairs.flat()).size).toBe(64);
+    const div = (c: number) => g.cmFinRaw![c][0];
+    for (const [a, b] of pairs) {
+      const homeA = cmGerCupHomeFirst(g, a, b);
+      const h = homeA ? a : b, aw = homeA ? b : a;
+      if (div(h) === 357 || div(aw) === 357) expect(div(h)).toBe(357);
+      expect(cmCupHome(g, 'GER', a, b)).toBe(homeA);
+    }
+    expect(cmGerCupHomeFirst(g, 1, 20)).toBe(true);   // to proffer → 0 → side a
+  });
+});
+
+describe('sort_round_teams 0x51d2d0 – landsreglen (+0x0b & 4)', () => {
+  // gennemgang 0 (én klub pr. kamp) kender ikke reglen; den gælder først for de næste klubber (gennemgang 1) – grådigt, så med flere lande
+  // kan originalen ende i en kamp mellem to fra samme land (reglen slås fra efter en hel runde). Med to lande og to kampe går det altid.
+  it('to lande, to kampe: altid på tværs med reglen; uden reglen også ens lande', () => {
+    const nat: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 2 };
+    let same = 0;
+    for (let s = 0; s < 40; s++) {
+      const mkRand = () => { let x = s + 1; return (n: number) => { x = (x * 1103515245 + 12345) & 0x7fffffff; return (x >> 8) % n; }; };
+      const pairs = cmSortRoundTeams([1, 2, 3, 4], 2, () => 0, mkRand(), true, (c) => nat[c]);
+      expect(pairs.length).toBe(2);
+      expect(pairs.every(([a, b]) => nat[a] !== nat[b])).toBe(true);
+      same += cmSortRoundTeams([1, 2, 3, 4], 2, () => 0, mkRand(), false, (c) => nat[c]).filter(([a, b]) => nat[a] === nat[b]).length;
+    }
+    expect(same).toBeGreaterThan(0);
+  });
+});
+
+describe('NM i fotball – collect_entrants 0x78f890', () => {
+  it('128: divisionerne 315–324 (Premier +4 = 1) uden "2" i det korte navn, så 346', () => {
+    const g = world([[14, 315, 138], [16, 316, 138], [52, 317, 138], [60, 346, 138]]);
+    for (const c of Object.values(g.clubs)) c.short = 'Klubb';
+    g.clubs[20].short = 'Rosenborg 2';
+    const seed: number[] = [];
+    const e = cmNorCupEntrants(g, 138, seed);
+    expect(e.length).toBe(NOR_ENTRANTS);
+    expect(e).not.toContain(20);
+    expect(seed.slice(0, 14).every((f) => f === 1)).toBe(true);
+    expect(seed.slice(14).every((f) => f === 0)).toBe(true);
+    expect(e.slice(81).every((c) => g.cmFinRaw![c][0] === 346)).toBe(true);
   });
 });
