@@ -95,7 +95,8 @@ describe('spillet', () => {
     const eng = w.nations.findIndex((n) => n.name === 'England');
     createGame(w, { managerName: 'T', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
     const g = gs();
-    const ps = Object.values(g.players).filter((p) => !p.regen);
+    // fyldspillerne (id ≥ [0xae2364]) har ingen konditionspost – 0x62c590 giver dem 100 %
+    const ps = Object.values(g.players).filter((p) => !p.regen && !p.virtual);
     expect(ps.every((p) => p.cmFit)).toBe(true);
     const hurt = ps.filter((p) => p.cmFit!.inj);
     expect(hurt.length).toBeGreaterThan(20);

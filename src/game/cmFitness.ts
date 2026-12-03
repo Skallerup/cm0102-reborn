@@ -174,8 +174,10 @@ const gkRating = (p: Player) => p.pos[0];                                       
 const ageAt = (p: Player, today: number) => ageOn(p.dob, isoOf(today));        // staff +0x18
 
 /** spilleren har en post (de genererede – id ≥ [0xae2364] – har ingen; 0x62edee m.fl.). Regens med PLAYER_REGEN har den pensioneredes
- *  staffpost (0x7abac0) under tælleren – cmGenerated */
-const real = (p: Player | undefined): p is Player => !!p && !(p.regen && cmGeneratedNow(p));   // (fyldspillerne: som før – se NOTES)
+ *  staffpost (0x7abac0) under tælleren – cmGenerated. Fyldspillerne (0x90e0a0) ligger i staffposter efter de rigtige (id ≥ [0xae2364]) og har
+ *  heller ingen: 0x62c590 0x62c5a6–0x62c5c4 giver dem 10000 (100 %). (3/12) Før fik de en konditionspost dateret spilstarten (fitOf), som
+ *  updateFitness slidte ned dag for dag – i s3 kun ~50–60 % for puljeklubbernes fyldhold, så ikke-ligaspillerne vandt baggrundskampene */
+const real = (p: Player | undefined): p is Player => !!p && !p.virtual && !(p.regen && cmGeneratedNow(p));
 export const newFit = (today: number): CmFit => ({ d: today, f: 10000, mc: 10000, fat: 0, inj: null, rt: -1, rl: 0, b1c: 0, lt: -1, load: 50 });
 function fitOf(g: GameState, p: Player): CmFit {
   return (p.cmFit ??= newFit(dayNum(g.cmFitStart ?? g.date)));
