@@ -356,6 +356,13 @@ export function npStaffOf(g: GameState, p: Player): Staff | undefined {
   const s = npStaffMap(g).get(p.id);
   return s && !s.exPlayer && s.last === p.last ? s : undefined;
 }
+/** den spillende stabsperson ved en klub uden for spillets stab (cmExtra med cmClub, fx Steve Davis/Northwich, +0x3d = 15): i originalen er
+ *  ikke-spillerposten og spillerposten samme person – kontrakten (0x4cf5a0) og staffState-rækken (+0xb) er spillerens */
+export function playingStaffPlayer(g: GameState, s: Staff): Player | undefined {
+  if (!s.cmExtra || s.club || s.cmClub === undefined || s.cmId === undefined) return undefined;
+  const p = g.players[s.cmId];
+  return p && p.club === s.cmClub && npStaffOf(g, p) === s ? p : undefined;
+}
 /** npStaffOf's opslag (person-id → Staff) – til løkker over mange personer (én optælling af staben pr. kald i stedet for pr. person) */
 export function npStaffMap(g: GameState): Map<number, Staff> {
   const n = Object.keys(g.staff).length;

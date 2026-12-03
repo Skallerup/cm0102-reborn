@@ -52,7 +52,9 @@
 // og uden ønskelisterne at kun klubber i de valgte lande henter stab. Ikke porteret: reserveholdets manager (rolle 7 – findes ikke i spillet),
 // 0x690890 for spillets genererede stab (ingen ikke-spillerpost), trupplanen for menneskets klub ved hans egen ansættelse (0x84abe0 – fyrer ikke),
 // arbejdstilladelsens 0x8c7950 for stab med landskampe/landshold (de slipper igennem).
-import type { Club, GameState, Staff, StaffRole } from './types';
+import type { Club, GameState, Player, Staff, StaffRole } from './types';
+import { playingStaffPlayer } from './cmRetire';
+import { cmGbp } from './cmMoney';
 import { addNews } from './state';
 import { cmStaffOn, cmRand, clubRepMem, cmPlanKick } from './cmPlayerData';
 import { boardEnv, memStaffPerson, sharedScope, staffJobInterest } from './cmBoardGame';
@@ -128,7 +130,14 @@ function scoutsOf(g: GameState, cid: number): Staff[] {
 
 /** findStaffTarget's personer efter de faste prøver (ikke-spillerpost, ikke klubbens manager, personposten, ikke manager-jobkode 5) med restkontrakten –
  *  i stabens rækkefølge; i en fælles løkke én gang for alle klubbens pladser (dato, kontrakter og jobs ændres ikke undervejs) */
-interface StaffCand { s: Staff; p: Person; w: number }
+interface StaffCand { s: Staff; p: Person; w: number; c39: number }
+/** 0x83fc56: kontrakten (0x4cf5a0) med +0x35 & 0x3f = 2 → ftol(0x85fa00 (dage til udløbet) · ugeløn / 7) – her spillerkontrakten */
+function playerRestGbp(g: GameState, p: Player): number {
+  const k = p.contract;
+  if (!k?.expires || !(k.wage > 0)) return 0;
+  const days = (dayNum(k.expires) - dayNum(g.date)) << 16 >> 16;
+  return Math.trunc((days * Math.round(k.wage * cmGbp(g, p.club))) / 7) | 0;
+}
 function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
   const sc = sharedScope(g);
   const cached = sc?.memo.staffCands as StaffCand[] | undefined;
@@ -138,14 +147,17 @@ function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
     if (!s.cmNp) continue;                                                          // 0x83fbdf: uden ikke-spillerpost
     // (runde 12) 0x83fa7c–0x83fbe4 tager alle personer i hukommelsen med ikke-spillerpost +0x69 – også de ledige, der hos os kun er Staff
     // Search-personer (cmExtra uden klub, fx Alan McLeary: oraklets klubløse mål 2,9/uge mod vores ~0,2). Personposten som i menneskets tilbud
-    // (memStaffPerson: databasens job +0x3d). *Ikke porteret*: cmExtra ved en klub uden for spillets stab (cmClub) – originalen har ham ved klubben.
+    // (memStaffPerson: databasens job +0x3d). (runde 24) cmExtra ved en klub uden for spillets stab (cmClub): den spillende træner/assistent
+    // (+0x3d 13/15, fx Steve Davis/Northwich, David Leworthy/Havant) er spillerposten med ikke-spillerpost – kontrakten 0x4cf5a0 er hans
+    // spillerkontrakt (restkontrakten nedenfor) og +0x39 hans klub. *Ikke porteret*: cmExtra ved en sådan klub uden spillerpost i spillet.
     const mem = !!s.cmExtra;
-    if (mem && (s.club || s.cmClub !== undefined || s.cmMem === false)) continue;
+    const pl = mem ? playingStaffPlayer(g, s) : undefined;
+    if (mem && (s.club || (s.cmClub !== undefined && !pl) || s.cmMem === false)) continue;
     if (s.role === 'manager' && s.club) continue;                                   // (klubbens manager – managerjobbet er MANAGER_MANAGER's)
     const p = mem ? memStaffPerson(g, s) : env.person(s.id);
     if (!p || !p.np) continue;
     if (p.job === 5 || p.natJob === 5) continue;                                    // 0x83fa68/0x83fa72: +0x3d = 5 eller +0x28 = 5 (managere)
-    out.push({ s, p, w: cmStaffRestGbp(g, s, false) });
+    out.push({ s, p, w: pl ? playerRestGbp(g, pl) : cmStaffRestGbp(g, s, false), c39: pl ? pl.club : s.club });
   }
   if (sc) sc.memo.staffCands = out;
   return out;
@@ -246,16 +258,16 @@ function findStaffTarget(g: GameState, env: BoardEnv, club: Club, job: number, b
   let best: Staff | null = null, bestV = T;                                        // 0x83f8b3: [esp+0x58] (bedste hidtil) = pladsens grænse T
   // (de faste prøver og restkontrakten: staffCands – samme rækkefølge, rene prøver uden talrække, så udfaldet er det samme)
   const wMax = (crep + 500) * 10;
-  for (const { s, p, w } of staffCands(g, env)) {
+  for (const { s, p, w, c39 } of staffCands(g, env)) {
     if (excl && s.id === excl) continue;                                            // 0x83fa4a: 0x83f3a0's 3. argument (genudfyldningens person)
-    if (w >= budget || w > wMax || s.club === cid) continue;                        // 0x83fc56–0x83fcbb
+    if (w >= budget || w > wMax || c39 === cid) continue;                           // 0x83fc56–0x83fcbb
     // 0x84b180 (permitFails, 0x83fc1c): britisk klub (+0x76 = 0xe) og hverken landets eller EU-borger og uden landshold +0x24/landskampe +0x22
     if (uk && s.nation !== club.nation && !euStaff(g, s) && !p.nat && !(p.b22 & 0xff)) continue;
     if (vac.has(s.id)) continue;                                                    // 0x69fc60: kandidat til et managerjob
     if ((lists.get(s.id) ?? 0) >= 0xa || mine.has(s.id)) continue;                  // rækkens tæller ≥ 10 / allerede på klubbens liste
     // 0x83fd2x: britisk klub og ikke EU-borger – stabens pladser (gruppe 5) er ikke blandt 2/4/6
     if (uk && !euStaff(g, s)) continue;
-    if (!((s.id + cid) % kk === 0) && !passesScouting(g, env, p, s, club, mgr, youth, rand)) continue;
+    if (!((s.id + cid) % kk === 0) && !passesScouting(g, env, p, c39, club, mgr, youth, rand)) continue;
     // 0x840112–0x840153: v = 0x69d1b0 ≥ T ([esp+0x68]) og ≥ bedste − 10.000
     const v = scoreStaffForJob(env, p, cid, job, mgr);
     if (v < T || v < bestV - 10000) continue;
@@ -272,9 +284,9 @@ function findStaffTarget(g: GameState, env: BoardEnv, club: Club, job: number, b
 const contOf = (g: GameState, n: number) => (n >= 0 ? g.cmNationCont?.[n] ?? -1 : -1);
 const SEER = { club: 0, nation: 0 };
 /** 0x5407e0(staff, seer, 1) ≥ rand(2000) + 3250 (stabens pladser, gruppe 5 = 0xa: + 2750) og landets/verdensdelens spærrer (0x83ff8x–0x840058) */
-function passesScouting(g: GameState, env: BoardEnv, p: Person, s: Staff, club: Club, mgr: Person | null, youth: boolean, rand: (n: number) => number): boolean {
+function passesScouting(g: GameState, env: BoardEnv, p: Person, c39: number, club: Club, mgr: Person | null, youth: boolean, rand: (n: number) => number): boolean {
   const cn = club.nation, crep = s16(clubRepMem(g, club.id));
-  const sc = s.club ? g.clubs[s.club] : undefined;
+  const sc = c39 ? g.clubs[c39] : undefined;                                        // personens +0x39
   if (p.nation === cn || (p.b22 & 0xff) > 0 || (sc && sc.nation === cn)) return true;          // 0x840060 → vurdering
   if (p.nation >= 0 && contOf(g, p.nation) !== contOf(g, cn)) {
     if (crep < 0xabe) return false;

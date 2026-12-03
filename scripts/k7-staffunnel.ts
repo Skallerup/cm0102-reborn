@@ -23,6 +23,8 @@ const wk = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDa
 const add = (o: Row, k: string, v = 1) => { o[k] = (o[k] ?? 0) + v; };
 const JOBS: Record<number, string> = { 6: 'ass', 8: 'coach', 9: 'scout', 10: 'physio' };
 
+/** de spillende trænere ved klubber uden for ligaerne (Steve Davis/Northwich, David Leworthy/Havant): oraklets id'er og world-dbs2-oraclekeep's */
+const PC_O = new Set([1321, 5103]), PC_U = new Set([14769, 15005]);
 interface S { role: number; b3: number; b7: number; bb: number; f: number; h: number; bm: number }
 function slotStats(r: Record<string, Row>, slots: S[], tgtClub: (f: number) => number, cix: number): void {
   for (const s of slots) {
@@ -74,6 +76,7 @@ function oracle(): Out {
         const slots: S[] = [];
         for (let i = 0; i < 40; i++) { const s = base + 0x25 * i; slots.push({ role: m.u8(s), b3: m.s32(s + 3), b7: m.s32(s + 7), bb: m.s32(s + 0xb), f: m.s32(s + 0xf), h: m.s32(s + 0x13), bm: m.s32(s + 0x17) }); }
         slotStats(r, slots, clubOf, cix);
+        for (const x of slots) if (JOBS[x.role] && x.f !== x.h && PC_O.has(x.f)) add(r[JOBS[x.role]] ??= {}, 'mål Davis/Leworthy');
       }
       weeks.push({ iso: e.iso, r });
       div = {};
@@ -129,7 +132,9 @@ async function ours(): Promise<Out> {
         if (!'P123'.includes(grp(c.id))) continue;
         const st = g.cmPlan?.[c.id]; if (!st) continue;
         const slots = st.s.map(fromRow).map((s) => ({ role: s.role, b3: s.b3 ?? 0, b7: s.b7 ?? 0, bb: s.bb ?? 0, f: s.f, h: s.s13, bm: s.s17 }));
-        slotStats(r, slots, (f) => { const s = g.staff[f]; return s ? (s.club || -1) : -1; }, c.id);
+        // +0x39: cmExtra ved en klub uden for spillets stab (spillende trænere, cmRetire.ts playingStaffPlayer) står ved cmClub, ikke klubløs
+        slotStats(r, slots, (f) => { const s = g.staff[f]; return s ? (s.club || (s.cmExtra && s.cmClub !== undefined ? s.cmClub : -1)) : -1; }, c.id);
+        for (const x of slots) if (JOBS[x.role] && x.f !== x.h && PC_U.has(x.f)) add(r[JOBS[x.role]] ??= {}, 'mål Davis/Leworthy');
       }
       weeks.push({ iso, r });
       div = {};

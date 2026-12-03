@@ -301,7 +301,7 @@
       "items": [
         {
           "id": "staff-jobs",
-          "title": "Spejderbud: ja-andel og trænerandel inden for oraklets frøspredning; stabens pension 1:1 (0x7a59e0 → 0x7aaeb0: +0x3d/+0x28 = 0, personen står klubløs til regen-køens dato 0x7abac0 – oraklets 10/9 og 20/9); tilbage: klubløse spejdermål 1,5–2,4/uge mod oraklets 3,1 (gabet er Agar, hvis jobnulstilling følger pensionens frøafhængige dato; McLeary vælges som i oraklet, 0x69d1b0/0x844780 ens), klubløse trænermål 0,7–0,9 mod 0 – årsag fundet: de spillende trænere ved klubber uden for spillets stab (Davis/Northwich, Leworthy/Havant, +0x3d 15) er ikke kandidater hos os; oraklet har dem som mål uden nogensinde at byde (0x84a020 → 0x8e5d60 for en person med spillerkontrakt mangler)",
+          "title": "Spejderbud: ja-andel og trænerandel inden for oraklets frøspredning; stabens pension 1:1 (0x7a59e0 → 0x7aaeb0); de spillende trænere ved klubber uden for spillets stab (Davis/Northwich, Leworthy/Havant, +0x3d 15) er nu 0x83f3a0-kandidater med spillerkontrakten som restkontrakt, og buddet stopper som i oraklet: 0x84b6f0 = 0 → kontrakttilbuddet 0x4cda70 afviser rækkens +0xb & 0x30 (pensionen meldt 0x7a4920) → build_bid 0 → 0x843e10. Klubløse trænermål 0,2/0,4/0,6 pr. uge mod 0 (før 0,7/0,6/0,9), klubløse spejdermål 2,2/2,4/1,8 mod 3,1; tilbage: Davis/Leworthy er trænermål 0,6–1,1/uge mod oraklets 5,9 – næste: følg 0x843e10(staff, klub, 1, 1) og genudfyldningen (holder oraklet ham som mål efter et mislykket bud?)",
           "size": "M",
           "hours": 6,
           "gain": 6,

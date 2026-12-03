@@ -51,6 +51,7 @@ import { cmDbJob, cmJobCode, registerStaffContractAnswer, registerStaffOfferChec
 
 /** € → £: 0,86 for den originale database, 2026/27's faktor pr. liga (cmMoney.ts) – beløbene tilhører den købende/tilbydende klub */
 import { cmGbp } from './cmMoney';
+import { playingStaffPlayer } from './cmRetire';
 import { cmNationLoaded, writeBudgetInputs } from './cmSlMem';
 const VALUE_FORMULA = typeof process !== 'undefined' && process.env?.CM_VALUE === 'formula';
 const MMOBJ = 0x2bff0000, MMREC = 0x2b000000, EURO0 = 0x2c000000, STAD0 = 0x2d000000, CITY0 = 0x2c800000, COMP0 = 0x3e000000, VT = 0x3dff0000, CONT0 = 0x3dfe0000, PREF0 = 0x2f000000, STATS0 = 0x3e800000, ROW4A = 0x3dfd0000, NOBODY = 0x2e000000;
@@ -713,6 +714,10 @@ function staffMemFill(g: GameState, M: WantMem, cur: StaffCur): { M: WantMem; st
     m.w16(np + 4, s.ca ?? (s.rep ?? 0) * 2); m.w16(np + 6, s.cmPa ?? s.ca ?? 0);
     s.cmNp?.slice(0, 21).forEach((v, k) => m.w8(np + 0x0e + k, v));
   }
+  // (runde 24) den spillende stabsperson ved en klub uden for spillets stab: staffState-rækken er spillerens – bit 0x10 = pensionen meldt
+  // (0x7a4920, Player.cmRetire), som 0x4cda70 afviser (rækkens +0xb & 0x30 → 0): build_bid 0x8e5d60 giver 0 og 0x84a9d4 → 0x843e10
+  const pl = playingStaffPlayer(g, s);
+  if (pl) { const rb = m.u32(G.ROWS) + 79 * m.s32(st) + 0xb; m.w8(rb, (m.u8(rb) & 0xcf) | (pl.cmRetire ? 0x10 : 0)); }
   // den nuværende kontrakt (buildWageMem skriver løn og klub): udløbet og typen
   const ix = m.s32(m.u32(G.ROWS) + 79 * m.s32(st));
   const k = ix >= 0 ? (m.u32(m.u32(G.CM)) + 80 * ix) >>> 0 : 0;
