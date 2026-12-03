@@ -39,9 +39,19 @@ function paReroll(ca: number, rand: Rand): number {
 
 /** Originalens PA for en spiller i et nyt spil. `paDb` = databasens PA (kan være −2, −1, 0 eller 1-200). */
 export function initialisePA(paDb: number, ca: number, age: number, clubLevel: number, rand: Rand): number {
-  let pa = paDb;
-  // tilfældige omslag for ALLE spillere (0x53621b)
-  if (rand(2000) === 0) pa = -2; else if (rand(750) === 0) pa = -1; else if (rand(100) === 0) pa = 0;
+  return resolvePA(paSwap(paDb, rand), ca, age, clubLevel, rand);
+}
+
+/** de tilfældige omslag for ALLE spillere (0x53621b): PA-feltet [esp+0x2c] bliver −2/−1/0. Omdømmet (0x536270–0x536783) læser PA EFTER omslaget. */
+export function paSwap(paDb: number, rand: Rand): number {
+  if (rand(2000) === 0) return -2;
+  if (rand(750) === 0) return -1;
+  if (rand(100) === 0) return 0;
+  return paDb;
+}
+
+/** PA-grenene (0x536a19–0x536c5d) efter omslaget. `age` = alder på databasens dato (1/1), som 0x536804 regner den (staff +0x18). */
+export function resolvePA(pa: number, ca: number, age: number, clubLevel: number, rand: Rand): number {
   if (pa === -2) return paMinus2(ca, rand);
   if (pa === -1) return paMinus1(ca, rand);
   if (pa > 140 && age < rand(30) && ca < 170 && rand(10010 - clubLevel) === 0) return paMinus1(ca, rand);

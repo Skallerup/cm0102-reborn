@@ -3,7 +3,7 @@ import { cmTransferRulesDay } from './cmTransferRules';
 import { cmLeagueRules, cmPlayoffRules } from './cmCalendar';
 import { cashRound } from './cmTransferBid';
 import { CLUB_INFO_2026 } from './data/clubInfo2026';
-import { capCA, cmFeet, fillMissing, freeAgentCA, initialisePA, makePool, makeRand, missingCA, repairPositions, shownFromStored } from './playerInit';
+import { capCA, cmFeet, fillMissing, freeAgentCA, makePool, makeRand, missingCA, paSwap, repairPositions, resolvePA, shownFromStored } from './playerInit';
 import { splitReserves } from './reserves';
 import { clubsChanged, hasReserveTeam, trimLinkedSquads } from './cmBTeam';
 import { initialTransferList } from './transfers';
@@ -417,11 +417,16 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
       const repByte = club ? ((((cm?.cmRaw?.clubRep[club] ?? 0) & 0xff) << 24) >> 24) : 0;
       const lvl0 = club ? rand(4) + 1 : rand(2) + 1;
       const clubLevel = repByte || lvl0;
-      const pa = initialisePA(rt.paRaw ?? rt.pa, rt.ca, age, clubLevel, rand);
+      // alderen i sub_535a80 (0x536804/0x536dee, staff +0x18) regnes på databasens dato 1/1 – create_game indlæser før forkørslen 1/1 → spilstarten
+      // (oraklet: staff +0x18 = alder pr. 1/1). Før brugte vi alderen på spilstartsdagen, så alle født 1/1–14/7 var et år ældre i PA-grenene
+      // (under 25: 1/25 ny PA; > 140: alder < rand(30)), CA mangler (|top − alder|), klubløses CA (over 32) og skabelonen (under 22).
+      const ageDb = ageOn(dob, `${date.slice(0, 4)}-01-01`);
+      const paSw = paSwap(rt.paRaw ?? rt.pa, rand);
+      const pa = resolvePA(paSw, rt.ca, ageDb, clubLevel, rand);
       // ægte tilstand: CA mangler (0x536c72 – reserveposterne) og klubløses CA (0x536e19) før CA over PA
       let ca0 = rt.ca;
-      if (cmStartGame && (rt.caRaw ?? ca0) < 1) ca0 = missingCA(pa, age, clubLevel, rand);
-      if (cmStartGame && !club) ca0 = freeAgentCA(ca0, p.caps, age, rand);
+      if (cmStartGame && (rt.caRaw ?? ca0) < 1) ca0 = missingCA(pa, ageDb, clubLevel, rand);
+      if (cmStartGame && !club) ca0 = freeAgentCA(ca0, p.caps, ageDb, rand);
       const ca = capCA(ca0, pa, rand);
       const stored = cm!.attrScale === 'stored';
       // positioner (sub_535a80 0x536f01): reparation, tabellen rand(182) og siderne – [GK SW D DM M AM F WB R L C]
@@ -436,14 +441,14 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
         const pv = personality_535ea4(PERS_IX.map((i) => rec.attrs[i] ?? 0), n76, cmRand(seed, p.id, 0x535ea4));
         PERS_IX.forEach((i, k) => { rec.attrs[i] = pv[k]; });
       }
-      fillMissing(rec, age, initPool ??= makePool(Object.values(cm!.ratings).filter((x) => x.tf === undefined || x.tf === 0 || x.ca >= 120).map((x) => ({ ...x, stored }))), rand);
+      fillMissing(rec, ageDb, initPool ??= makePool(Object.values(cm!.ratings).filter((x) => x.tf === undefined || x.tf === 0 || x.ca >= 120).map((x) => ({ ...x, stored }))), rand);
       if (rt.rep) p.cmRep = rt.rep;
       // sub_535a80 0x536270–0x536ec6: manglende omdømme udfyldes (egen talrække – spillets rng røres ikke) og Free Role (+0x1a)
       if (cm!.cmRaw && (season < 2020 || cmRawLogic)) {
         const cr = club ? cm!.cmRaw.clubRep[club] : undefined;
         // CA som spillerposten +5 står ved 0x536270 – databasens rå værdi (< 1 = mangler; 0x536c72 fylder den først bagefter): før blev de manglende
         // læst som 1 (rt.ca), så de fik rand(25) + 1 i stedet for grenen rand(di) + 1 (di af klubbens omdømmes lave byte – oftest 1)
-        p.cmRepMem = fillReputation({ rep: rt.rep ?? [0, 0, 0], ca: rt.caRaw ?? rt.ca, pa: rt.paRaw ?? rt.pa, club: club ? { rep: cr ?? 0, sameNation: g.clubs[club]?.nation === p.nation } : null,
+        p.cmRepMem = fillReputation({ rep: rt.rep ?? [0, 0, 0], ca: rt.caRaw ?? rt.ca, pa: paSw, club: club ? { rep: cr ?? 0, sameNation: g.clubs[club]?.nation === p.nation } : null,
           nationRep: cm!.cmRaw.nationRep[p.nation] ?? 0, caps: p.caps }, cmRand(seed, p.id, 535));
         if (rt.fr) p.cmFree = rt.fr;
         // staff +0x1e (anden nationalitet) og +0x3e (kom til klubben) – arbejdstilladelsens historik (cmPermit.ts)

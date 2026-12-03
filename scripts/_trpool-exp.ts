@@ -36,7 +36,7 @@ function ours() {
   for (const p of Object.values(g.players)) {
     if (p.virtual || !p.club || !p.contract) continue; const club = g.clubs[p.club]?.name ?? '';
     if (!pl.has(club)) continue;
-    ps.set(`${p.first} ${p.last}|${p.dob}`, { club, exp: p.contract.expires.slice(0, 10), st: (p.cmContract?.b4f ?? 0) >> 4, b4e: p.cmContract?.b4e ?? -1, age: ageOn(p.dob, g.date) });
+    ps.set(`${p.first} ${p.last}|${p.dob}`, { club, exp: p.contract.expires.slice(0, 10), st: (p.cmContract?.b4f ?? 0) >> 4, b4e: p.cmContract?.b4e ?? -1, age: ageOn(p.dob, '2001-01-01') });
   }
   return ps;
 }
