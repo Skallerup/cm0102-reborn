@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): Liga Cup collect_entrants 0x56ccc0 + seedet lodtrækning 0x51d2d0 (flag 0x403), lodtrækningsdatoer som originalen, flag g.cmLcSeed; Norge fundet (0x78f020/0x51f890) men ikke koblet ind; FP 0d3545eaace8c874 → 6f0a0b93dea92ba1
 - 2026-12-03 – Skudt live (v0.45.0): Trupkontrol 0x8cd450 (grænse 50, club +0xd7): udlejede tæller, tilgang 0 ved leje/prøve hos køberen (0x8cd5ae), byttespillere −1, ingen kontrol ved tilgang ≤0 (0x8cd794), B-hold via 0x540a50
 - 2026-12-03 – Skudt live (v0.45.0): sort_round_teams 0x51d2d0 → cmSortRoundTeams (flag 0x400); DFB-Pokal 0x5d9370 + hjemmeregel 0x5d9930; Norge 0x78f890 porteret men ikke koblet ind (pokalår ved spilstart); FP uændret 0d3545eaace8c874
 - 2026-12-03 – Skudt live (v0.45.0): INT_RETIREMENT fra player_setup.cfg (CM_SETUP_INTRET, 0x7a50f0-opslag); 0x76a4e0→0x7a30c0→0x7a4a30→0x547e70 sætter landsholdet som uønsket klub; 0x547d30 cmIntlRetiredFrom i 0x76cbe2/0x776060/0x76db00, tekst 0xa5b4c8; sel-retire/staff-coach done; FP ændret (32 spillere ude af landsholdene)
