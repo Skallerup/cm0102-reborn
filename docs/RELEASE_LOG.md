@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): compColors efter 0x53b7c0: land +0x90 tekst / +0x94 flade (pcol); Europas turneringer (club_comp +0x61/+0x65) kræver world-genbygning – åben; cal-cups uændret open
 - 2026-12-03 – Skudt live (v0.45.0): 0x412f00 award_raise_winner_reputation @0x413104–0x41314b: klubbens rec+6 +1000, klemt 1..10000, gulv 6500 (cmAwards raiseRep); w6 30/6 snit 7586→7605 (orakel 7777); FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): InternationalAwards 0x632e20 (0x7683c0, 0x768720→0x931d50) og EuropeanAwards 0x5836a0 (posmaske 0x5481a0, udelukkelse 0x68d020/0x68d0d0); modtagere 0x9304f0/0x786780/0x786640; FIFA World Player (afstemning 0x4178a0) mangler; + paritet økonomi 96 %, news-scope-værktøjer
 - 2026-12-03 – Skudt live (v0.45.0): Kontrakt +0x35 = cmType i cmSlMem writeWant og cmContractGame (læses i 0x846920@0x846aab, 0x83f3a0@0x83fc00/0x840b74, 0x84b6f0); k7-lowbuy-fill STAT/LDBG; FP uændret
