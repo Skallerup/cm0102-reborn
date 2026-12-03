@@ -112,15 +112,15 @@
         },
         {
           "id": "cal-title",
-          "title": "Turneringernes titelbjælke +0xa0",
+          "title": "Turneringernes titelbjælke +0xa0 – rettet 3/12: Database.cpp 0x53b7c0 = landets +0x90 tekst/+0x94 flade (pcol), ellers turneringens club_comp +0x61/+0x65. Rest: CL/UEFA/Super Cup m.fl. uden land er stadig konstanter – kræver club_comp-farverne i world (genbygning; 2026/27 har andre farver end 2001)",
           "size": "S",
           "hours": 2,
           "gain": 1,
-          "status": "open"
+          "status": "progress"
         },
         {
           "id": "cal-cups",
-          "title": "Pokal-/Europa-rester: Europa-uger søndag 0x5ae9d0, Liga Cup 3.–4. runde datoer, vejrudsættelser 0x923630, venskabskampe på Europa-dage (H) – tjek mod nuværende kode",
+          "title": "Pokal-/Europa-rester: Europa-uger søndag 0x5ae9d0, Liga Cup 3.–4. runde datoer, vejrudsættelser 0x923630, venskabskampe på Europa-dage (H) – tjekket 3/12: 0x5ae9d0 porteret 19/11 (cmEuroClubMoves); tilbage: vejrudsættelser 0x923630 (ikke porteret, cmWeather.ts), H 0x5abc30/0x5ab510 for venskabskampe, Liga Cup 3.–4. runde-datoer ikke målt mod dagsbillederne (næste: cm-day-lockstep STEP=7)",
           "size": "M",
           "hours": 8,
           "gain": 1.5,

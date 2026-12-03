@@ -419,6 +419,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       colours.set(C.i32(o), `#${hex(C.u8(o + 55))}${hex(C.u8(o + 56))}${hex(C.u8(o + 57))}`);
     }
   }
+  // (3/12: turneringernes titelbjælke bruger nu pcol – 0x53b7c0 tager +0x90/+0x94; `col` bruges af landskampenes trøjer i Match.tsx)
   // landets farver til turneringernes titelbjælke (classic.tsx compColors): baggrund nation +0x94, tekst +0xa0 ('' = ikke sat – spillets
   // mørkeblå). *Estimeret* ud fra originalens skærme: Danish Superliga rød (+0x94 = Red 1) med hvid tekst (+0xa0 = White), FA Premier
   // League hvid (+0x94 = White, +0xa0 = −2) med mørkeblå tekst

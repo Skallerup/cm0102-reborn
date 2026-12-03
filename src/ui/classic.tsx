@@ -225,14 +225,18 @@ export function compAbbr(name: string): string {
 }
 /** Turneringen, som turneringsskærmen viser lige nu */
 export const shownComp = (r: Route): string | undefined => (r.state?.cid as string | undefined) ?? (r.id !== undefined ? String(r.id) : undefined);
-/** Turneringernes titelbjælke i CM 01/02 – landets turneringer i landets farver fra databasen (nation.dat +0x94 baggrund, +0xa0 tekst; uden tekstfarve
- *  mørkeblå): Danish Superliga rød/hvid, FA Premier League hvid/mørkeblå (*estimeret* ud fra originalens skærme) */
+/** Turneringernes titelbjælke i CM 01/02 – Database.cpp 0x53b7c0 (turnering, &tekst, &flade): har turneringen et land (+0x5d), er teksten landets
+ *  +0x90 og fladen +0x94 (= nationens `pcol`, samme par som klubløse personers bjælke – før +0xa0 som tekst: Kroatien/Sverige/Østrig fik tekst i
+ *  fladens farve); ellers turneringens egne club_comp.dat +0x61 tekst / +0x65 flade (−2 = standardfarverne [0xae3184]/[0xaebe04]).
+ *  CL/UEFA er endnu konstanter (2001-databasens +0x61/+0x65: CL rød #e00000 på sort, UEFA #60c0ff på #0050d0; 2026/27 har andre – kræver
+ *  turneringsfarverne i world, se parity cal-title) */
 const compColors = (id?: string) => {
   if (id === 'CL') return { bg: '#000000', fg: '#e3262a' };
   if (id === 'UEFA') return { bg: '#2f5bd6', fg: '#ffffff' };
   const g = gs();
   const comp = id ? g.comps[id] : undefined;
-  const col = comp && comp.nation >= 0 ? g.nations[comp.nation]?.col : undefined;
+  const nat = comp && comp.nation >= 0 ? g.nations[comp.nation] : undefined;
+  const col = nat?.pcol ?? nat?.col;
   return col ? { bg: col[0], fg: col[1] || '#1a2a8c' } : { bg: '#ffffff', fg: '#1a2a8c' };
 };
 
