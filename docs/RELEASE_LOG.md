@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): FIFA-afstemning: 6/5 0x632e20 → 0x7683c0 (top 10 via 0x931ae0, 0x4178a0, navnesort 0x418340) + 6/6 0x768b20 → 0x417c50 (én stemme pr. land rand(i)); juni-kåringer Arsenal 8/8/8 mod 9/8/9; Sydamerika-prisens modtagerflag 0x8d1da0 mangler; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): Stabspension 0x7a59e0 → 0x7aaeb0 (+0x3d/+0x28 = 0), regen-kø 0x7abac0 springer ansatte over (+0xb&0x30, ryddes 0x7acfb0); cmRetQ; klubløse spejdermål/uge uændret 1,94/2,41/1,53 mod 3,12; FP uændret a8039ba8c81ec735
 - 2026-12-03 – Skudt live (v0.45.0): Reservekampe: find_fixture_clashes 0x5ad780 → callupOk 0x776fc0 (kode 0x15) dropper reservekampen; Arsenal 0x25 frø 1/2/3 27/28/24 mod 26/23/25; + staff-jobs runde 21/21b (ja-andel = frøspredning); FP 2001 cdc3a9ba906b250b → a8039ba8c81ec735
 - 2026-12-03 – Skudt live (v0.45.0): Naturalisering 0x8c5880 dag 100 (0x8c5b59–0x8c5ccf) + ankomstdato sub_535a80 0x535c96–0x535cfc (2/1-1996 → 2/1-(år−rand(2)−1)); staff +0x24 i cmSlMem; frø 1 12/4-02: 22 fælles/6 kun orakel/2 kun os (før 35); FP 2001 6f0a0b93dea92ba1 → cdc3a9ba906b250b (tilsigtet)

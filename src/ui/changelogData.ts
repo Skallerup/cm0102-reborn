@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-03',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "FIFA World Player of the Year uddeles nu i juni efter originalens afstemning blandt landene.", en: "FIFA World Player of the Year is now awarded in June after the original's vote among the nations." },
       { da: "Stabsfolk, der går på pension, står nu klubløse med jobkode 0, indtil deres afløser kommer – som i originalen.", en: "Retiring staff now remain unattached with job code 0 until their replacement arrives, as in the original." },
       { da: "Reserveholdet spiller ikke længere i dagene omkring en landskamp, når klubben har mere end to spillere udtaget til landsholdet – som i originalen.", en: "Reserve matches are no longer arranged around an international date when a club has more than two players called up – as in the original." },
       { da: "⚠ Kræver et nyt spil: Udenlandske spillere får nu som i originalen statsborgerskab i klubbens land efter 2, 5 eller 10 år i et europæisk land (11. april), og spillere uden EU-pas i europæiske klubber får ankomstdatoen 1999/2000 i stedet for 1996, så det kun er de rigtige spillere, der naturaliseres.", en: "⚠ Requires a new game: Foreign players now gain citizenship of their club's country after 2, 5 or 10 years in a European country (11 April), and non-EU players at European clubs get a 1999/2000 joined-club date instead of 1996, as in the original, so only the right players are naturalised." },
