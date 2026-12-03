@@ -1266,6 +1266,8 @@ export interface HumanSlot {
   /** Seneste læste chatbesked (id) */
   chatRead?: number;
   transferDigest?: TransferDeal[];
+  /** menneskets reserveudtagelse (0x8968f0(klub, plads, 1)) – pr. manager, som førsteholdets taktik */
+  resTactic?: Tactic;
 }
 
 export interface GameState {

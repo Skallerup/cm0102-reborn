@@ -76,7 +76,7 @@
         },
         {
           "id": "sel-resteam",
-          "title": "Menneskets reserveteam: \"Control Reserve Team\" (menu + Please Confirm, +0x9a05) styrer nu reservekampene 3/12 – setupTeam 0x6db8cc → menneskets egen udtagelse 0x6dbb80 (g.resTactic, utilgængelige lades tomme) i stedet for assistenten 0x600e90, nyheden 0x7e6f70 kun uden kontrol. Rest: run_match_steps 0x896fe0 (reserveudtagelsen nulstilles?, når assistenten styrer), om forkørslen stopper før en styret reservekamp, Belgiens bænk, skærmen mod et originalbillede",
+          "title": "Menneskets reserveteam: \"Control Reserve Team\" (+0x9a05) styrer reservekampene 3/12 – setupTeam 0x6db8cc → egen udtagelse 0x6dbb80 (g.resTactic pr. manager), nyheden 0x7e6f70 kun uden kontrol; 4/12: på ferie styrer assistenten (0x600a50 b = 0), udskiftningerne som genvalget 0x6c57b1 (computeren skifter kun uden kontrol), reserveudtagelsen tømmes efter kampen uden kontrol (0x6b992e → 0x896fe0). Rest: MATCH_DAY 0x6b4553 gør en styret reservekamp til menneskets egen kamp (dagsløkken stopper, kampskærmen 0x4542f0 i reservetilstand) – ikke porteret; Belgiens bænk; skærmen mod et originalbillede",
           "size": "M",
           "hours": 8,
           "gain": 1.5,

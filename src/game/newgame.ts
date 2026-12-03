@@ -1094,6 +1094,7 @@ export function takeOverClub(club: Club, viaJob = false) {
   }
   club.manager = -1;
   g.userClub = club.id;
+  g.resTactic = undefined;                                                                 // reserveudtagelsen hører til klubben (0x8982b0(klub, 1))
   const sq = squad(club.id);
   // vælg formationen der passer bedst til truppen
   let best = newTactic('4-4-2');

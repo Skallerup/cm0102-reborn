@@ -30,7 +30,10 @@
 // HUMAN_MANAGER +0x9a69 = 1, 0x5fbd00 → g.resTactic) og bruger, når han styrer reserverne (0x5fd480 ≠ 0), sin egen udtagelse 0x6dbb80: hver plads
 // 0..10+bænk fra reserveudtagelsen 0x8968f0(klub, plads, 1) – en skadet (0x62c400 = 2), udelukket (0x55d270) eller landsholdsudtaget (0x7757d0)
 // spiller lades tom, intet fyldes op; ellers assistenten 0x600e90 → pick_team. Nyheden 0x25 (0x7e6f70) kun uden kontrol.
-// Ikke porteret: run_match_steps 0x6b992e's 0x896fe0(klub, 1, 0, 0) (udtagelsen for reservesiden, når assistenten styrer), Belgiens bænk (+0x4d | 0x44 – Belgien er ikke spilbart i 2001), (0x5ad780's landsholdsudtagelser 0x776fc0 er med i clash).
+// Efter kampen tømmes reserveudtagelsen for et menneske, der ikke styrer reserverne (run_match_steps 0x6b992e → 0x896fe0(klub, 1, 0, 0),
+// rsvClearSelection); på ferie styrer assistenten (rsvControlled). Ikke porteret: at dagsløkken stopper før en styret reservekamp, så mennesket
+// selv ser/spiller den (MATCH_DAY 0x6b4553: 0x600a50(klub, 0, fixture+0x40, mgr, 0) er sand for reservesiden kun med 0x5fd480 ≠ 0 →
+// 0x765480+0xe2 = kampen, 0x4542f0(mgr, reserve = 1) – kampskærmen), Belgiens bænk (+0x4d | 0x44 – Belgien er ikke spilbart i 2001), (0x5ad780's landsholdsudtagelser 0x776fc0 er med i clash).
 import type { GameState, MatchReport, MiniReport, Player, Tactic } from './types';
 import { autoSelect, newTactic } from './tactics';
 import { packReport } from './miniReport';
@@ -42,6 +45,7 @@ import { asOwner, isHumanClub, ownerOf, withHuman } from './humans';
 import { addNews } from './state';
 import { cmFitOn, cmFitRead } from './cmFitnessGame';
 import { cmGeneratedNow } from './cmPlayerData';
+import { onHoliday } from './cmHoliday';
 
 /** spillets turnerings-id for reservekampene (ikke i g.comps – som venskabskampene en "turnering uden tabel") */
 export const RSV_COMP = 'RSV';
@@ -188,7 +192,7 @@ export function cmRsvTake(g: GameState): CmRsvFixture[] {
  *  brødteksten er exe'ens (31862-31870, med stadion når hjemmeklubben har et), set fra menneskeklubbens side */
 function rsvNews(g: GameState, r: CmRsvFixture, hg: number, ag: number): void {
   for (const mine of [r.home, r.away]) {
-    if (!isHumanClub(mine) || rsvControlled(g, mine)) continue;
+    if (!isHumanClub(mine) || rsvCtrlFlag(g, mine)) continue;                       // 0x7e704a: 0x5fd480 uden ferietjek
     const home = mine === r.home, opp = home ? r.away : r.home, a = home ? hg : ag, b = home ? ag : hg;
     const key = a > b ? 'res.win' : a === b ? 'res.draw' : 'res.loss';
     const venue = g.clubs[r.home]?.stadium ?? '';
@@ -196,14 +200,33 @@ function rsvNews(g: GameState, r: CmRsvFixture, hg: number, ag: number): void {
   }
 }
 
-/** 0x600a50(klub, 0, 0, 0, 0) for reservesiden: mennesket styrer selv klubbens reservehold – "Control Reserve Team" (HUMAN_MANAGER +0x9a05,
- *  0x5fd480; managermenuen 0x75ebd5 → 0x5fd590). Kun en klub med reservehold (menuvalget findes kun når 0x542740). Bruges af udtagelsen
- *  0x6db8cc (setupTeam: menneskets egen reserveudtagelse 0x6dbb80 i stedet for assistentens 0x600e90 → pick_team), run_match_steps
- *  0x6b9925/0x6b9988 og nyheden 0x7e6f70 (kun når han ikke styrer dem). */
-export function rsvControlled(g: GameState, club: number): boolean {
+/** HUMAN_MANAGER +0x9a05 (0x5fd480) for klubbens menneske: "Control Reserve Team" valgt (managermenuen 0x75ebd5 → 0x5fd590). Kun en klub med
+ *  reservehold (menuvalget findes kun når 0x542740). Læses rå (uden ferietjek) af nyheden 0x7e6f70 og run_match_steps' nulstilling 0x6b992e. */
+export function rsvCtrlFlag(g: GameState, club: number): boolean {
   if (!isHumanClub(club) || !hasReserveTeam(g, club)) return false;
   const o = ownerOf(club);
   return o ? withHuman(o, () => !!g.manager?.ctrlRes) : club === g.userClub && !!g.manager?.ctrlRes;
+}
+
+/** 0x600a50(klub, 0, 1, 0, 0) ≠ 0 og 0x5fd480 ≠ 0 for reservesiden: mennesket styrer selv klubbens reservehold og er ikke på ferie (b = 0 →
+ *  +0x9a01 / 0x5fe040 gør klubben til computerens). Bruges af udtagelsen 0x6db82a/0x6db8cc (setupTeam: menneskets egen reserveudtagelse
+ *  0x6dbb80 i stedet for assistentens 0x600e90 → pick_team) og af udskiftningerne: genvalget 0x6c57b1–0x6c581d (og samme formel i 0x6d0b60)
+ *  lader computeren skifte for et menneskes hold, når holdet er en reserveside (engine+0x904b = hold +0x19), klubben ikke er et landshold
+ *  (0x53b900) og han ikke styrer reserverne (0x5fd480 = 0) – eller når han er på ferie (0x5fd210); styrer han dem, skifter computeren ikke. */
+export function rsvControlled(g: GameState, club: number): boolean {
+  if (!rsvCtrlFlag(g, club)) return false;
+  const o = ownerOf(club);
+  return !(o ? withHuman(o, () => onHoliday(g)) : onHoliday(g));
+}
+
+/** run_match_steps 0x6b98f2–0x6b9947 / 0x6b9947–0x6b99a3 → 0x6baad3 (og de andre udgange 0x6ba7c2/0x6ba81f …): for hver reserveside (+0x40/
+ *  +0x41 = 0), hvis et menneske har klubben (0x600a50(klub, 1, 1, 0, 0) – også på ferie) og IKKE styrer reserverne (0x5fd480 = 0):
+ *  0x896fe0(klub, 1, 0, 0) – reserveudtagelsen (0x8982b0(klub, 1)) tømmes, alle 20 pladser = −1 (0x897114). */
+export function rsvClearSelection(g: GameState, club: number): void {
+  if (!isHumanClub(club) || rsvCtrlFlag(g, club)) return;
+  const o = ownerOf(club);
+  if (o) withHuman(o, () => { g.resTactic = undefined; });
+  else if (club === g.userClub) g.resTactic = undefined;
 }
 
 /** reserveskærmens udtagelse første gang (og menneskets reserveudtagelse, før han har gemt en): reservespillerne i 4-4-2 – `available`

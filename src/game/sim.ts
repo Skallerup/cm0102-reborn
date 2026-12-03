@@ -88,7 +88,7 @@ import { monthlyAwards, snapshotMonth } from './awards';
 import { asOwner, forEachHuman, isHumanClub, isMultiplayer, ownerOf, withHuman } from './humans';
 import { cmVirtualClear, cmVirtualDrop, cmVirtualHumans, cmVirtualMatch } from './cmVirtual';
 import { cmResDaily, cmResOn, RES_SKIP, setResMatchPlayer } from './cmReserves';
-import { cmRsvDaily, cmRsvOn, cmRsvRecord, cmRsvTake, RSV_CM_ID, RSV_COMP, rsvControlled, rsvDefaultTactic, rsvSenior, type CmRsvFixture } from './cmReserveMatches';
+import { cmRsvDaily, cmRsvOn, cmRsvRecord, cmRsvTake, RSV_CM_ID, RSV_COMP, rsvClearSelection, rsvControlled, rsvDefaultTactic, rsvSenior, type CmRsvFixture } from './cmReserveMatches';
 import { reserveExclusion, aiPickCtx } from './engine/grid/aiTeam';
 import { hasReserveTeam } from './cmBTeam';
 import { botsDaily, isBotClub } from './bots';
@@ -512,10 +512,13 @@ function playReserveMatch(r: CmRsvFixture): MatchReport | null {
     const rr = new RngClass(hash(g.seed ?? 0, -f.id, 0x6b98c0));
     const opts = { neutral: false, needsWinner: undefined, importance: m.importance, var: false, weather: m.weather, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, date: g.date };
     const grid = gridEngineOn(g) ? getGridFactory() : null;
-    // "Control Reserve Team": menneskets reserveside er hans egen (0x6dbb80 – ingen computerudtagelse/-taktik, holdets manager er hans)
+    // "Control Reserve Team": menneskets reserveside er hans egen (0x6dbb80 – ingen computerudtagelse/-taktik, holdets manager er hans); genvalget
+    // 0x6c57b1–0x6c581d skifter ikke for et menneske, der styrer reserverne (0x5fd480 ≠ 0) – uden kontrol/på ferie skifter computeren
     const ai: [boolean, boolean] = [!rsvControlled(g, f.home), !rsvControlled(g, f.away)];
     const rep = grid ? grid(m.home, m.away, { ...opts, commentary: false, aiSubs: ai }, rr).runToEnd() : new MatchSim(m.home, m.away, { ...opts, commentary: false, aiSubs: ai }, rr).runToEnd();
     cmRsvRecord(g, r, rep.stats[0].goals, rep.stats[1].goals, rep);
+    // run_match_steps 0x6b992e/0x6baad3: 0x896fe0(klub, 1, 0, 0) – et menneske, der ikke styrer reserverne, får reserveudtagelsen tømt
+    rsvClearSelection(g, f.home); rsvClearSelection(g, f.away);
     // 0x6b6cc0 (kamprapportens omdømme/moral) og 0x7c0d70 (kategori 1, karaktersnittet tæller) – ingen kontrakttællere (0x4ca6d0)
     cmAfterMatch(g, f, rep, squad, { cats: [1, 1], avg: true, contract: false });
     // 0x55ca00: venskabsgrenen (ligaorganerne uden afsoning) + reservekampens lige røde kort (0x7e8278)

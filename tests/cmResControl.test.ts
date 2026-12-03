@@ -7,7 +7,7 @@ import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, squad } from '../src/game/state';
 import { prepareMatch } from '../src/game/sim';
 import { applyAction } from '../src/game/actions';
-import { RSV_COMP, rsvControlled, rsvDefaultTactic, rsvSenior } from '../src/game/cmReserveMatches';
+import { RSV_COMP, rsvClearSelection, rsvControlled, rsvCtrlFlag, rsvDefaultTactic, rsvSenior } from '../src/game/cmReserveMatches';
 import type { Fixture, GameState } from '../src/game/types';
 
 describe('Control Reserve Team: reservekampens udtagelse', () => {
@@ -51,5 +51,28 @@ describe('Control Reserve Team: reservekampens udtagelse', () => {
       expect(xi.length).toBe(10);
     } finally { p.club = mu; }
     applyAction({ t: 'ctrlRes', on: false });
+  });
+
+  it('på ferie (0x600a50(klub, 0, 1, 0, 0) = 0): assistenten udtager og skifter, selv med kontrol; flaget 0x5fd480 er stadig sat', () => {
+    applyAction({ t: 'ctrlRes', on: true });
+    g.manager.holiday = { days: 7 } as never;
+    try {
+      expect(rsvCtrlFlag(g, mu)).toBe(true);
+      expect(rsvControlled(g, mu)).toBe(false);
+      for (const id of seniors) expect(lineupOf()).not.toContain(id);
+    } finally { delete (g.manager as { holiday?: unknown }).holiday; applyAction({ t: 'ctrlRes', on: false }); }
+  });
+
+  it('0x896fe0(klub, 1, 0, 0) efter kampen: reserveudtagelsen tømmes kun uden kontrol', () => {
+    const keep = g.resTactic;
+    applyAction({ t: 'ctrlRes', on: true });
+    rsvClearSelection(g, mu);
+    expect(g.resTactic).toBe(keep);
+    applyAction({ t: 'ctrlRes', on: false });
+    rsvClearSelection(g, ars);
+    expect(g.resTactic).toBe(keep);
+    rsvClearSelection(g, mu);
+    expect(g.resTactic).toBeUndefined();
+    g.resTactic = keep;
   });
 });
