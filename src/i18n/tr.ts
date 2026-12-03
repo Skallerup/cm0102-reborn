@@ -2880,7 +2880,7 @@ Object.assign(tr, {
   "intl.pickHint": "Kadroda 20 ile 24 arasında oyuncu olmalı. Sakatlanan oyuncular çekilir ve yerlerine uygun olan en iyiler alınır.",
   "intl.pickSave": "Kadroyu onayla",
   "intl.squadSize": "Kadroda 20 ile 24 arasında oyuncu olmalı.",
-  "intl.squadSaved": "Kadro onaylandı.",
+  "intl.squadSaved": "Kadro onaylandı.", 'intl.retiredIntl': "{player} milli takımı bıraktı.",
   "cl.nt.squad": "Kadro",
   "cl.nt.info": "Bilgi",
   "cl.nt.squadTitle": "Kadro ({n})",

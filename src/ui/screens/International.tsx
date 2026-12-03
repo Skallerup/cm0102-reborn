@@ -24,6 +24,7 @@ import { ClassicTournament, TOUR_KEYS, type TourKey } from './IntlTourClassic';
 import { rebornOn } from '../reborn';
 import { applyJobAsk, canApplyForJob } from './applyJob';
 import { natClub, nationalCoachName } from '../../game/cmVirtual';
+import { cmIntlRetiredFrom } from '../../game/cmIntlSquad';
 
 /** landstræneren: mennesket, bestyrelsens manager (ingen = "No Manager") eller – uden bestyrelsessystemet – databasens træner */
 function coachName(g: Parameters<typeof nationalCoachName>[0], n: number, db?: string): string {
@@ -173,7 +174,12 @@ function SquadPicker({ n }: { n: number }) {
   const cur = new Set(g.manager.national?.picks ?? nationSquad(n).map((p) => p.id));
   const [sel, setSel] = useState<Set<number>>(cur);
   const [msg, setMsg] = useState('');
-  const toggle = (id: number) => setSel((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; });
+  const toggle = (id: number) => {
+    // 0x76db00 (0x76dc35): en spiller, der har trukket sig fra landsholdet (0x547d30), kan ikke udtages – grunden 0xa5b4c8 vises
+    const p = g.players[id];
+    if (!sel.has(id) && p && cmIntlRetiredFrom(g, p)) { setMsg(t('intl.retiredIntl', { player: `${p.first} ${p.last}`.trim() })); return; }
+    setSel((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; });
+  };
   return (
     <Panel title={t('intl.pickTitle', { n: sel.size })} right={<button className="small primary" disabled={cmIntlOn(g) ? sel.size > 50 : sel.size < 20 || sel.size > 24} onClick={() => setMsg(t(act<string>({ t: 'nationalSquad', pids: [...sel] })))}>{t('intl.pickSave')}</button>}>
       <div className="muted" style={{ marginBottom: 6 }}>{msg || t('intl.pickHint')}</div>

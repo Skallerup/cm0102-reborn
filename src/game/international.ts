@@ -19,7 +19,7 @@ import { cmNationalFillers, natClub } from './cmVirtual';
 import { packReport } from './miniReport';
 import { cmIntlOn, postHooks, recordPlayerMatch, repMemOf } from './cmPlayerData';
 import { intlHooks } from './hooks';
-import { cmSquadOf, cmIntlMatchReport, selectFinals, selectSquad, type FixName } from './cmIntlSquad';
+import { cmSquadOf, cmIntlMatchReport, cmIntlRetiredFrom, selectFinals, selectSquad, type FixName } from './cmIntlSquad';
 import { cmFifaRanking, cmFifaRecord, type FifaComp } from './cmFifa';
 import { cmWpFifaRecord, cmWpIntlMatch } from './cmPermit';
 
@@ -711,7 +711,8 @@ export function selectNationalSquad(pids: number[]): string {
   const g = gs();
   const nj = g.manager.national;
   if (!nj) return 'error';
-  const ok = [...new Set(pids)].filter((id) => g.players[id]?.nation === nj.nation);
+  // 0x76db00: spillere, der har trukket sig fra landsholdet (0x547d30 – player_setup.cfg INT_RETIREMENT), kan ikke udtages
+  const ok = [...new Set(pids)].filter((id) => g.players[id]?.nation === nj.nation && !cmIntlRetiredFrom(g, g.players[id]));
   // ægte tilstand: listen (club +0xd7, 50 pladser) må have et hvilket som helst antal – størrelsen kontrolleres først i Respond-dialogen
   // (0x779a50: "Squad Invalid" uden for 0x775520..0x7754c0)
   if (cmIntlOn(g) ? ok.length > 50 : ok.length < 20 || ok.length > 24) return 'intl.squadSize';

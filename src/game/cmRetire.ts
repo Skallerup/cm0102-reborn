@@ -18,9 +18,9 @@
 //
 // Stabens pensioneringer (årsag 0x20, 0x7aaeb0/0x7ab340), 0x7a5cdb's "spilleren bliver træner" og process_regen_queue 0x7a65d0's tildeling af
 // ledige ikke-spillerposter til ældre spillere (0x7a66bd/0x7a6e60/0x7a7150 – oraklet: 8 spillere på dag 1) er porteret i cmStaffRetire.ts.
-// *Estimeret*/ikke porteret: tilfældige tal af spillets egen talrække (cmRand); player_setup.cfg's INT_RETIREMENT (0x76a4e0 → 0x7a30c0(4, 0) →
-// 0x7a4a30: 0x547e70(staff, landsholdets klub 0x53b3d0(+0x1a), 1) – landsholdsudtagelsen 0x76db00 afviser ham med 'has retired from international
-// football'); forsikringsnyheden 0x58a980; staffState +0xb's lave bits (0); personerne uden for originalens hukommelse (0x524d70) får
+// player_setup.cfg's INT_RETIREMENT (0x76a4e0 → 0x7a30c0(4, 0) → 0x7a4a30: 0x547e70(staff, landsholdets klub 0x53b3d0(+0x1a), 1)) er porteret i
+// cmIntlSquad.ts (cmIntRetireNewGame/cmIntlRetiredFrom – udtagelsen springer ham over, 0x76db00 afviser ham med 'has retired from international football').
+// *Estimeret*/ikke porteret: tilfældige tal af spillets egen talrække (cmRand); forsikringsnyheden 0x58a980; staffState +0xb's lave bits (0); personerne uden for originalens hukommelse (0x524d70) får
 // samme regler på en egen liste (st.ext), så de ikke blokerer originalens kø; for world-filer uden hukommelsesoplysningen = de ikke indlæste lande.
 import type { Club, GameState, Player, RegenSeed, Staff, StaffRole } from './types';
 import { cmRegenListsInit, cmRegenRetired, cmRegenSortQueue, STAFF_ATTRS } from './cmRegen';

@@ -2880,7 +2880,7 @@ Object.assign(es, {
   "intl.pickHint": "La plantilla debe tener entre 20 y 24 jugadores. Los lesionados causan baja y son sustituidos por los mejores disponibles.",
   "intl.pickSave": "Confirmar plantilla",
   "intl.squadSize": "La plantilla debe tener entre 20 y 24 jugadores.",
-  "intl.squadSaved": "Plantilla confirmada.",
+  "intl.squadSaved": "Plantilla confirmada.", 'intl.retiredIntl': "{player} se ha retirado de la selección nacional.",
   "cl.nt.squad": "Plantilla",
   "cl.nt.info": "Información",
   "cl.nt.squadTitle": "Plantilla ({n})",

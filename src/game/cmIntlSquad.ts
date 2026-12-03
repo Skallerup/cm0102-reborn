@@ -19,7 +19,10 @@
 //    næste 13 dages kampe 0x76d560; "squad chosen for" ved slutrunder), 0x76f1a0/0x76f370 (0x1e: menneskets eget landshold – "squad to be decided"),
 //    0x7706c0/0x770d20 (0x24 efter kampen: "X selected for Nation match" med originalens tekster efter resultat, anfører, mål, udvisning, kampens spiller
 //    og brændt straffe; rand(2) vælger mellem to formuleringer – egen talrække).
-// *Estimeret*: talrækken (cmRand i stedet for originalens rand), 0x53b620(+0x3d), 0x547d30 (forholdet til landsholdet), karantæner i turneringen 0x55d270,
+//  - pension fra landsholdet (player_setup.cfg INT_RETIREMENT): spilstarten 0x76a4e0 → 0x7a30c0(4, 0) → 0x7a4a30 giver personen A-landsholdets klub
+//    (0x53b3d0(staff +0x1a) – den første nationalitet) som uvenklub 0x547e70 (cmIntRetireNewGame); 0x547d30 springer ham over i udtagelsen
+//    (0x76cbe2), erstatningerne (0x776060) og 0x776380, og menneskets udtagelse 0x76db00 afviser ham med 0xa5b4c8 (0x76dc35, cmIntlRetiredFrom).
+// *Estimeret*: talrækken (cmRand i stedet for originalens rand), 0x53b620(+0x3d), karantæner i turneringen 0x55d270,
 // [this+0x24] (klubber med en kamp på dagen) og kontraktens +0x3d i venskabskampreglen, nøglelandet 0x9cf434 i puljens andet statsborgerskab, 23. plads i
 // slutrundeskabelonen (ikke sat i originalen – udeladt), andet statsborgerskabs +0x85-gren, afbud og erstatninger (0x775cd0/0x775f90 – skadede melder afbud, og
 // international.ts topUp fylder en trup under 16 eller uden målmand op af landets bedste og fyldspillerne), FIFA-ranglistens koefficient med én decimal
@@ -28,7 +31,7 @@ import type { GameState, MatchReport, Player } from './types';
 import { ageOn, addDays } from './dates';
 import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { addNews } from './state';
-import { cmGenerated, cmRand, clubRepMem, clubDivRep, nationRepMem, staffJoined } from './cmPlayerData';
+import { cmGenerated, cmLogic, cmRand, clubRepMem, clubDivRep, nationRepMem, staffJoined } from './cmPlayerData';
 import { aiPickCtx, playerRecord, roleDataOf } from './engine/grid/aiTeam';
 import { roleScore } from './engine/grid/roleScore';
 import { assignSquad } from './engine/grid/pickTeam';
@@ -36,9 +39,31 @@ import { naturalMask } from './engine/grid/aiTacticChoice';
 import { msvcQsort } from './engine/grid/subs';
 import { INJ_TYPES } from './cmFitness';
 import { onHoliday } from './cmHoliday';
+import { addDisClub, dislikesClub, personIndex } from './cmRelations';
+import { natClubId } from './cmVirtual';
+import { CM_SETUP_INTRET } from './data/cmPreseason';
 
 /** skadetypernes kategori (0x9e7ad9 +0 – 0x62ec00) */
 const INJ_CAT = INJ_TYPES.map((t) => t[0]);
+
+/** 0x776380 / 0x547d30(staff, 0x53b3d0(staff +0x1a)): personen har A-landsholdet for sin første nationalitet som uvenklub (staff +0x10..+0x18) –
+ *  "has retired from international football" */
+export const cmIntlRetiredFrom = (g: GameState, p: Player): boolean => !!p.cmRel && p.nation >= 0 && dislikesClub(p, natClubId(g, p.nation, false));
+
+/** Spilstarten (NationalTeams 0x76a4e0 → 0x7a30c0(4, 0), grenen 0x7a493c–0x7a4a38): hver INT_RETIREMENT-linje i player_setup.cfg, fundet som
+ *  0x7a50f0 (scripts/build-preseason.mts), får 0x547e70(staff, A-landsholdets klub 0x53b3d0(staff +0x1a), 1) – også en stabsperson. Kun med
+ *  databasens forhold (cmRelNewGame – cmLogic). Nøglen er databasens version/år som skaderne (cmSetupInjuries). */
+export function cmIntRetireNewGame(g: GameState): void {
+  const ids = CM_SETUP_INTRET[g.dbVersion ?? ((g.dbYear ?? 0) >= 2020 ? String(g.dbYear) : '3.9.60')];
+  if (!ids?.length) return;
+  const persons = personIndex(g);
+  const rand = cmRand(g.seed ?? 0, 0x7a4a30);
+  for (const id of ids) {
+    const o = persons.get(id);
+    if (!o || o.nation < 0) continue;
+    addDisClub(g, o, natClubId(g, o.nation, false), true, rand);
+  }
+}
 
 /** 0 = A-holdet, 1 = 'B', 2 = U21 */
 export type SquadSlot = 0 | 1 | 2;
@@ -61,7 +86,11 @@ export interface CmIntlSquads {
 
 const st = (g: GameState): CmIntlSquads => {
   const s = (g.intl ??= { results: [], history: [] });
-  return (s.cmSq ??= { sq: {} });
+  if (s.cmSq) return s.cmSq;
+  // NationalTeams' opbygning ved spilstarten: 0x76a4e0 læser først player_setup.cfg's INT_RETIREMENT (0x76a600: 0x7a30c0(4, 0))
+  s.cmSq = { sq: {} };
+  if (cmLogic(g)) cmIntRetireNewGame(g);
+  return s.cmSq;
 };
 
 const contOf = (g: GameState, n: number) => g.cmNationCont?.[n] ?? -1;
@@ -214,6 +243,7 @@ export function selectSquad(g: GameState, n: number, slot: SquadSlot, f: SelFixt
       for (const id of grp) {
         const p = g.players[id];
         if (!p || p.injury || p.cmRetire || !p.club) continue;
+        if (cmIntlRetiredFrom(g, p)) continue;                                        // 0x76cbe2
         if (onOtherDuty(g, id, n, slot, date)) continue;
         if (slot === 2 && ageOn(p.dob, date) > 23) continue;
         const club = g.clubs[p.club];
@@ -615,6 +645,7 @@ function callUpReplacement(g: GameState, n: number, slot: SquadSlot, out: Player
     if (!c || c.id === out.id || c.virtual) continue;
     if (c.injury) continue;                                                          // 0x62c400
     if (c.cmRetire && slot !== 0) continue;                                          // 0x7a7eb0
+    if (cmIntlRetiredFrom(g, c)) continue;                                           // 0x776060
     if (q.ids.includes(c.id)) continue;
     // på et landshold: et andet land → nej; en af landets andre trupper, der stadig gælder → nej (0x456770)
     let elsewhere: { n: number; s: number; q: CmSquad } | null = null;

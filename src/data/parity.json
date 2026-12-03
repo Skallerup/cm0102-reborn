@@ -67,11 +67,11 @@
         },
         {
           "id": "sel-retire",
-          "title": "Karrierestop: 0x7a65d0 er porteret (cmStaffRetire.ts); 33+ i eng. klub væk s1 20/19 %, s2 56/55 % (3 frø mod 3, alle aldre/CA-grupper inden for støj); 30+ væk s1 +5 %, s2 +1 %. Rest: player_setup.cfg INT_RETIREMENT (0x76a4e0 → 0x7a4a30 → 0x547e70, landsholdspension, 49 linjer) ikke porteret; s3 ikke målt",
+          "title": "Karrierestop: 0x7a65d0 er porteret (cmStaffRetire.ts); 33+ i eng. klub væk s1 20/19 %, s2 56/55 % (3 frø mod 3, alle aldre/CA-grupper inden for støj); 30+ væk s1 +5 %, s2 +1 %. Landsholdspension player_setup.cfg INT_RETIREMENT porteret 3/12 (0x76a4e0 → 0x7a4a30 → 0x547e70; 0x547d30 i udtagelsen 0x76cbe2/0x776060/0x776380 og 0x76db00's grund 0xa5b4c8 – cmIntlSquad.ts); s3 ikke målt",
           "size": "M",
           "hours": 6,
           "gain": 1.5,
-          "status": "progress",
+          "status": "done",
           "link": "backlog Karrierestop, rest"
         },
         {

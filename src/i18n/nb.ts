@@ -5627,7 +5627,7 @@ export const nb: Record<string, string> = {
   "intl.pickHint": "Troppen må ha mellom 20 og 24 spillere. Skadde melder forfall og erstattes av de beste ledige.",
   "intl.pickSave": "Bekreft troppen",
   "intl.squadSize": "Troppen må ha mellom 20 og 24 spillere.",
-  "intl.squadSaved": "Troppen er bekreftet.",
+  "intl.squadSaved": "Troppen er bekreftet.", 'intl.retiredIntl': "{player} har gitt seg på landslaget.",
   "cl.nt.squad": "Tropp",
   "cl.nt.info": "Informasjon",
   "cl.nt.squadTitle": "Tropp ({n})",

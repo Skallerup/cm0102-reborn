@@ -5,6 +5,9 @@
 //     efternavn med strncmp 0x1a, et tomt felt sammenlignes ikke) og skadens navn → type som 0x7a32e0 (strncmp med originalens længder).
 //     Filen er den i appens Data/ (= Original-3.9.68-Database) – originalen bruger den også med 3.9.60/3.9.65 (Data-3.9.6x har ingen; målt i
 //     oraklet fit1: Arsenals fire startskader Pires 26, Kanu 11, Ljungberg 37, Jeffers 13 = filens; Van Bronckhorst er ikke i Arsenal i 3.9.60).
+// (3) INT_RETIREMENT-linjerne (0x76a4e0 → 0x7a30c0(4, 0), grenen 0x7a493c–0x7a4a38): staff = 0x7a50f0(fornavn, kælenavn, efternavn, klub, 1) som
+//     INJURY; fundet og [esp+0x2f0]-flaget 0 → 0x547e70(staff, A-landsholdets klub 0x53b3d0(staff +0x1a), 1) – også for ikke-spillere (personen skal
+//     blot være i spillet). Samme fil som INJURY for 3.9.6x (49 linjer); 2026 = opdateringens fil.
 // (2) nation.dat-felterne, venskabskampenes planlægning læser (Friendly 0x5c4680/0x5c4cb0/0x5c5040): +0x86 (i16), +0x84 (u8), +0x7e (u8),
 //     +0x8e (i16), +0x75 (u8), +0x71 (verdensdelen) og de tre nabolande +0x110/+0x114/+0x118 (nation-id'er i filen, pegere i hukommelsen).
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -91,6 +94,19 @@ const nameOk = (s: { f: string | null; l: string | null; c: string | null }, e: 
 const cfg = parseCfg();
 const loanCfg = parseCfg('LOAN');
 const out: Record<string, [number, number, number, number][]> = {};
+const intRet: Record<string, number[]> = {};
+/** INT_RETIREMENT (0x7a493c): personerne (spillere og stab i world-filen), fundet som 0x7a50f0 */
+function intRetList(db: ReturnType<typeof readDb>, persons: Set<number>, lines: ReturnType<typeof parseCfg>, ver: string): number[] {
+  const l: number[] = [];
+  for (const e of lines) {
+    let hit: (typeof db.staff)[number] | undefined;
+    if (e.club) { const club = db.clubs.find((c) => strncmpEq(c.name, e.club, 0x33)); if (club) hit = db.staff.find((s) => s.club === club.id && nameOk(s, e)); }
+    else hit = db.staff.find((s) => nameOk(s, e));
+    if (!hit || !persons.has(hit.id)) { if (process.env.DEBUG) console.log(`  ${ver} INT_RETIREMENT ikke fundet: ${e.first} ${e.last} (${e.club})`); continue; }
+    l.push(hit.id);
+  }
+  return l;
+}
 const loans: Record<string, [number, number, string, string][]> = {};
 let nationsOut: Record<number, number[]> = {};
 /** INJURY-linjerne (0x7a50f0 + 0x7a32e0) for én database */
@@ -150,6 +166,10 @@ for (const [ver, dir] of Object.entries(DBS)) {
   const { list: ll, miss: lmiss } = loanList(db, players, worldClubs, loanCfg, 0, ver);
   loans[ver] = ll;
   console.log(ver, `LOAN: ${ll.length} fundet, ${lmiss} ikke fundet`);
+  const wf = JSON.parse(readFileSync(`public/data/${ver === '3.9.60' ? 'world-original' : `world-original-${ver.replace(/\./g, '')}`}.json`, 'utf8')) as { staff?: unknown[][] };
+  const persons = new Set([...players, ...(wf.staff ?? []).map((s) => s[0] as number)]);
+  intRet[ver] = intRetList(db, persons, parseCfg('INT_RETIREMENT'), ver);
+  console.log(ver, `INT_RETIREMENT: ${intRet[ver].length} fundet af ${parseCfg('INT_RETIREMENT').length}`);
 }
 {
   const db = readDb(DB2026);
@@ -167,6 +187,10 @@ for (const [ver, dir] of Object.entries(DBS)) {
   const { list: ll, miss: lmiss } = loanList(db, players, clubs26, parseCfg('LOAN', `${DB2026}/player_setup.cfg`), w26.season - 2001, '2026');
   loans['2026'] = ll;
   console.log('2026', `LOAN: ${ll.length} fundet, ${lmiss} ikke fundet`);
+  const ir = parseCfg('INT_RETIREMENT', `${DB2026}/player_setup.cfg`);
+  const persons = new Set([...players, ...((w26 as { staff?: unknown[][] }).staff ?? []).map((s) => s[0] as number)]);
+  intRet['2026'] = intRetList(db, persons, ir, '2026');
+  console.log('2026', `INT_RETIREMENT: ${intRet['2026'].length} fundet af ${ir.length}`);
 }
 // ONLY=2026 (kommasepareret): kun de nævnte databaser genbygges – de øvrige nøgler beholdes fra den nuværende cmPreseason.ts (fx når kun
 // world.json er bygget om, så 2001-spillenes lister ikke flytter sig uden en måling)
@@ -175,6 +199,16 @@ if (process.env.ONLY) {
   const cur = await import('../src/game/data/cmPreseason.ts');
   for (const [k, v] of Object.entries(cur.CM_SETUP_INJURIES)) if (!only.has(k)) out[k] = v as never;
   for (const [k, v] of Object.entries(cur.CM_SETUP_LOANS)) if (!only.has(k)) loans[k] = v as never;
+  for (const [k, v] of Object.entries(cur.CM_SETUP_INTRET ?? {})) if (!only.has(k)) intRet[k] = v as never;
+}
+// INTRET_ONLY=1: kun INT_RETIREMENT bygges – skader og lejeaftaler beholdes fra den nuværende cmPreseason.ts (3/12: en genbygning ville tilføje
+// 1–2 nye linjer pr. database, fordi world-filerne er bygget om siden – det er en egen ændring med egen måling)
+if (process.env.INTRET_ONLY) {
+  const cur = await import('../src/game/data/cmPreseason.ts');
+  for (const k of Object.keys(out)) delete out[k];
+  for (const k of Object.keys(loans)) delete loans[k];
+  Object.assign(out, cur.CM_SETUP_INJURIES);
+  Object.assign(loans, cur.CM_SETUP_LOANS);
 }
 const ts = `// Genereret af scripts/build-preseason.mts – ret ikke i hånden.
 // Originalens player_setup.cfg (INJURY-linjerne, appens Data/ – også brugt med 3.9.60/3.9.65; '2026' = opdateringens egen fil) fundet i databasen som 0x7a50f0:
@@ -182,6 +216,8 @@ const ts = `// Genereret af scripts/build-preseason.mts – ret ikke i hånden.
 export const CM_SETUP_INJURIES: Record<string, readonly (readonly [number, number, number, number])[]> = ${JSON.stringify(out)};
 // LOAN-linjerne (0x7a4d24): [spiller-id, lejeklubbens id, startdato, slutdato] – lejen sættes i spillet af cmSetupLoans (0x8bf400)
 export const CM_SETUP_LOANS: Record<string, readonly (readonly [number, number, string, string])[]> = ${JSON.stringify(loans)};
+// INT_RETIREMENT-linjerne (0x7a493c): personernes id – spilstarten giver dem A-landsholdet som uvenklub (0x547e70, cmIntRetireNewGame)
+export const CM_SETUP_INTRET: Record<string, readonly number[]> = ${JSON.stringify(intRet)};
 /** nation.dat pr. nation-id: [+0x86, +0x84, +0x7e, +0x8e, +0x75, +0x71 verdensdel, nabolandene +0x110, +0x114, +0x118] (3.9.60) */
 export const CM_NATION_FR: Record<number, readonly number[]> = ${JSON.stringify(nationsOut)};
 `;

@@ -2880,7 +2880,7 @@ Object.assign(fr, {
   "intl.pickHint": "L'effectif doit compter entre 20 et 24 joueurs. Les joueurs blessés déclarent forfait et sont remplacés par les meilleurs disponibles.",
   "intl.pickSave": "Confirmer l'effectif",
   "intl.squadSize": "L'effectif doit compter entre 20 et 24 joueurs.",
-  "intl.squadSaved": "Effectif confirmé.",
+  "intl.squadSaved": "Effectif confirmé.", 'intl.retiredIntl': "{player} a pris sa retraite internationale.",
   "cl.nt.squad": "Effectif",
   "cl.nt.info": "Informations",
   "cl.nt.squadTitle": "Effectif ({n})",

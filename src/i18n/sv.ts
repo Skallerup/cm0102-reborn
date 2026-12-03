@@ -5627,7 +5627,7 @@ export const sv: Record<string, string> = {
   "intl.pickHint": "Truppen måste ha mellan 20 och 24 spelare. Skadade lämnar återbud och ersätts av de bästa lediga.",
   "intl.pickSave": "Bekräfta truppen",
   "intl.squadSize": "Truppen måste ha mellan 20 och 24 spelare.",
-  "intl.squadSaved": "Truppen är bekräftad.",
+  "intl.squadSaved": "Truppen är bekräftad.", 'intl.retiredIntl': "{player} har slutat i landslaget.",
   "cl.nt.squad": "Trupp",
   "cl.nt.info": "Information",
   "cl.nt.squadTitle": "Trupp ({n})",

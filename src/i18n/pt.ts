@@ -2880,7 +2880,7 @@ Object.assign(pt, {
   "intl.pickHint": "O elenco deve ter entre 20 e 24 jogadores. Jogadores lesionados saem e são substituídos pelos melhores disponíveis.",
   "intl.pickSave": "Confirmar elenco",
   "intl.squadSize": "O elenco deve ter entre 20 e 24 jogadores.",
-  "intl.squadSaved": "Elenco confirmado.",
+  "intl.squadSaved": "Elenco confirmado.", 'intl.retiredIntl': "{player} retirou-se da seleção nacional.",
   "cl.nt.squad": "Elenco",
   "cl.nt.info": "Informações",
   "cl.nt.squadTitle": "Elenco ({n})",

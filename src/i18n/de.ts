@@ -2880,7 +2880,7 @@ Object.assign(de, {
   "intl.pickHint": "Der Kader muss aus 20 bis 24 Spielern bestehen. Verletzte Spieler scheiden aus und werden durch die besten verfügbaren ersetzt.",
   "intl.pickSave": "Kader bestätigen",
   "intl.squadSize": "Der Kader muss aus 20 bis 24 Spielern bestehen.",
-  "intl.squadSaved": "Kader bestätigt.",
+  "intl.squadSaved": "Kader bestätigt.", 'intl.retiredIntl': "{player} ist aus der Nationalmannschaft zurückgetreten.",
   "cl.nt.squad": "Kader",
   "cl.nt.info": "Information",
   "cl.nt.squadTitle": "Kader ({n})",

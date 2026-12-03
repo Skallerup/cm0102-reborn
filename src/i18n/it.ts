@@ -2880,7 +2880,7 @@ Object.assign(it, {
   "intl.pickHint": "La rosa deve avere tra 20 e 24 giocatori. I giocatori infortunati si ritirano e vengono sostituiti dai migliori disponibili.",
   "intl.pickSave": "Conferma rosa",
   "intl.squadSize": "La rosa deve avere tra 20 e 24 giocatori.",
-  "intl.squadSaved": "Rosa confermata.",
+  "intl.squadSaved": "Rosa confermata.", 'intl.retiredIntl': "{player} si è ritirato dalla nazionale.",
   "cl.nt.squad": "Rosa",
   "cl.nt.info": "Informazioni",
   "cl.nt.squadTitle": "Rosa ({n})",
