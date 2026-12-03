@@ -1430,7 +1430,8 @@ export function fillReputation(i: RepFillInput, rand: (n: number) => number): [n
   if (!okRep(cur)) {                                                          // 0x536321: det nuværende
     let c: number;
     if (okRep(home) && i.club && i.club.sameNation) c = clamp(home - rand(10) + rand(10));
-    else if (okRep(world)) c = world < 180 ? cr - rand(10) + 20 : rand(10) + 170;
+    // 0x5363ad/0x536542: [esp+0x20] efter push 0xa = [esp+0x1c] = verdensomdømmet +0xd (ikke klubbens byte [esp+0x20] fra 0x536305) – før stod cr
+    else if (okRep(world)) c = world < 180 ? world - rand(10) + 20 : rand(10) + 170;
     else if (i.pa === -1 && ca > 100) c = rand(40) + 60;
     else if (ca >= 1 && ca <= 200) c = ca > 75 ? ca - rand(50) : rand(25) + 1;
     else c = Math.min(rand(di) + 1, 25);
@@ -1439,7 +1440,7 @@ export function fillReputation(i: RepFillInput, rand: (n: number) => number): [n
   if (!okRep(home)) {                                                         // 0x5364a1: hjemme
     let h: number;
     if (okRep(cur)) h = cur < 10 ? rand(5) + 1 : cur > 190 ? rand(10) + 185 : cur - rand(10) + rand(10);
-    else if (okRep(world)) h = world > 180 ? rand(10) + 180 : cr - rand(10) + 20;
+    else if (okRep(world)) h = world > 180 ? rand(10) + 180 : world - rand(10) + 20;
     else if (i.pa === -1) h = rand(20) + 80;
     else if (ca >= 1 && ca <= 200) h = ca > 50 ? ca - rand(50) : rand(25) + 1;
     else h = Math.min(rand(di) + 1, 25);
