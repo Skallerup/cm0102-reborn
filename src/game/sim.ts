@@ -88,7 +88,7 @@ import { monthlyAwards, snapshotMonth } from './awards';
 import { asOwner, forEachHuman, isHumanClub, isMultiplayer, ownerOf, withHuman } from './humans';
 import { cmVirtualClear, cmVirtualDrop, cmVirtualHumans, cmVirtualMatch } from './cmVirtual';
 import { cmResDaily, cmResOn, RES_SKIP, setResMatchPlayer } from './cmReserves';
-import { cmRsvDaily, cmRsvOn, cmRsvRecord, cmRsvTake, RSV_CM_ID, RSV_COMP, rsvSenior, type CmRsvFixture } from './cmReserveMatches';
+import { cmRsvDaily, cmRsvOn, cmRsvRecord, cmRsvTake, RSV_CM_ID, RSV_COMP, rsvControlled, rsvDefaultTactic, rsvSenior, type CmRsvFixture } from './cmReserveMatches';
 import { reserveExclusion, aiPickCtx } from './engine/grid/aiTeam';
 import { hasReserveTeam } from './cmBTeam';
 import { botsDaily, isBotClub } from './bots';
@@ -217,8 +217,11 @@ export function prepareMatch(f: Fixture, userAuto = false): { home: EngineTeam; 
   const rsv = f.comp === RSV_COMP ? [rsvCands(f.home), rsvCands(f.away)] : null;
   // (zonemotorens udtagelse tæller ikke reserverne som ledige – tactics.ts available) reservesidens kandidater er alle spilleklare
   const free = (ps: Player[]) => ps.map((p) => (p.reserves ? { ...p, reserves: undefined } : p));
-  const ht = rsv ? aiTactic(f.home, f.away, true, free(rsv[0])) : tacticFor(f.home, f.away, true, userAuto, f.comp, f);
-  const at = rsv ? aiTactic(f.away, f.home, false, free(rsv[1])) : tacticFor(f.away, f.home, false, userAuto, f.comp, f);
+  // "Control Reserve Team" (0x6db8cc → 0x6dbb80): mennesket stiller selv reservesiden op (g.resTactic) – kun de spilleklare bliver, intet fyldes op
+  const own = rsv ? [rsvOwn(f.home), rsvOwn(f.away)] : null;
+  if (rsv && own) for (const i of [0, 1]) if (own[i]) rsv[i] = rsvOpen(i ? f.away : f.home);
+  const ht = rsv ? own![0] ?? aiTactic(f.home, f.away, true, free(rsv[0])) : tacticFor(f.home, f.away, true, userAuto, f.comp, f);
+  const at = rsv ? own![1] ?? aiTactic(f.away, f.home, false, free(rsv[1])) : tacticFor(f.away, f.home, false, userAuto, f.comp, f);
   if (cmFitOn(gs())) { setMatchSquad(f.home, [...ht.lineup, ...ht.bench].filter(Boolean)); setMatchSquad(f.away, [...at.lineup, ...at.bench].filter(Boolean)); }
   // MATCH_PLAYER::setup (0x6eb045): træningen 0x8b1750 for begge kamptrupper (cmTraining.ts; kun den originale database i ægte tilstand)
   cmTrainSquads(gs(), [...ht.lineup, ...ht.bench, ...at.lineup, ...at.bench].filter(Boolean) as number[], f.id);
@@ -479,6 +482,21 @@ function rsvCands(club: number): Player[] {
   return ps.filter((p) => !ex.has(p.id));
 }
 
+/** 0x6dbb80's kandidater for menneskets egen reserveudtagelse: alle klubbens spillere (også seniorerne), der ikke er skadede/udelukkede */
+function rsvOpen(club: number): Player[] {
+  return squad(club).filter((p) => !p.injury && !(p.banned > 0));
+}
+
+/** menneskets egen reserveudtagelse (0x6dbb80 med hold +0x19 = 1), når han styrer reserveholdet (rsvControlled): pladserne fra
+ *  reserveudtagelsen, en spiller, der ikke kan spille, lades tom (validateTactic). Uden kontrol: null (assistenten 0x600e90 → pick_team) */
+function rsvOwn(club: number): Tactic | null {
+  const g = gs();
+  if (!rsvControlled(g, club)) return null;
+  // uden en gemt reserveudtagelse: den, reserveskærmen (SquadClassic) viser første gang – reservespillerne i 4-4-2
+  const t = g.resTactic ?? rsvDefaultTactic(g, club);
+  return validateTactic(t, rsvOpen(club).map((p) => (p.reserves ? { ...p, reserves: undefined } : p)));
+}
+
 /** originalens reservekamp (cmReserveMatches.ts): MATCH_DAY's kamp med reservesiderne (+0x40 = +0x41 = 0, +0x3a = 1, turneringen Reserve)
  *  og 0x6b5f00's kæde for den – omdømme/moral (0x6b6cc0) og PlayerStats kategori 1 (0x7c0d70), ingen kontrakttællere (0x4ca6d0: +0x40 = 0),
  *  karantænerne som en venskabskamp (0x55ca00), halv træthed (0x62c080), økonomien uden tilskuere (0x59a5d0) og spejderne (0x7b5be0).
@@ -494,7 +512,9 @@ function playReserveMatch(r: CmRsvFixture): MatchReport | null {
     const rr = new RngClass(hash(g.seed ?? 0, -f.id, 0x6b98c0));
     const opts = { neutral: false, needsWinner: undefined, importance: m.importance, var: false, weather: m.weather, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, date: g.date };
     const grid = gridEngineOn(g) ? getGridFactory() : null;
-    const rep = grid ? grid(m.home, m.away, { ...opts, commentary: false, aiSubs: [true, true] }, rr).runToEnd() : new MatchSim(m.home, m.away, { ...opts, commentary: false, aiSubs: [true, true] }, rr).runToEnd();
+    // "Control Reserve Team": menneskets reserveside er hans egen (0x6dbb80 – ingen computerudtagelse/-taktik, holdets manager er hans)
+    const ai: [boolean, boolean] = [!rsvControlled(g, f.home), !rsvControlled(g, f.away)];
+    const rep = grid ? grid(m.home, m.away, { ...opts, commentary: false, aiSubs: ai }, rr).runToEnd() : new MatchSim(m.home, m.away, { ...opts, commentary: false, aiSubs: ai }, rr).runToEnd();
     cmRsvRecord(g, r, rep.stats[0].goals, rep.stats[1].goals, rep);
     // 0x6b6cc0 (kamprapportens omdømme/moral) og 0x7c0d70 (kategori 1, karaktersnittet tæller) – ingen kontrakttællere (0x4ca6d0)
     cmAfterMatch(g, f, rep, squad, { cats: [1, 1], avg: true, contract: false });

@@ -26,6 +26,7 @@ import { Cliques, SquadTable } from './Squad';
 import { ClassicSquadNumbers } from './SquadNumbers';
 import { PenaltyTakers } from './TacticsClassic';
 import { rebornOn } from '../reborn';
+import { rsvDefaultTactic } from '../../game/cmReserveMatches';
 
 type Place = { kind: 'xi' | 'bench'; i: number } | null;
 
@@ -375,7 +376,7 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   useEffect(() => { if (cmVirtualView(gs(), clubId)) notify(); }, [clubId]);
   if (!other && !g.tactic) g.tactic = autoSelect(newTactic('4-4-2'), squad(g.userClub));
   // reserveholdet: en egen udtagelse (CM 01/02 – man vælger holdet, men spiller ikke selv kampene)
-  if (reserves && !other && !g.resTactic) g.resTactic = autoSelect(newTactic('4-4-2'), squad(g.userClub).filter((p) => p.reserves));
+  if (reserves && !other && !g.resTactic) g.resTactic = rsvDefaultTactic(g, g.userClub);
   const tac = other ? aiTactic(cid!) : reserves ? g.resTactic! : g.tactic!;
   const orig = authentic();
   const [view, setView] = useRouteState('cview', 'trad');

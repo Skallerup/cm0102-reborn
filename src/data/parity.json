@@ -76,11 +76,12 @@
         },
         {
           "id": "sel-resteam",
-          "title": "Menneskets reserveteam: \"Control Reserve Team\" + egen reserveudtagelse, reservekampe i forkørslen, Belgiens mindre bænk (backlog 20/11 – tjek mod nuværende kode)",
+          "title": "Menneskets reserveteam: \"Control Reserve Team\" (menu + Please Confirm, +0x9a05) styrer nu reservekampene 3/12 – setupTeam 0x6db8cc → menneskets egen udtagelse 0x6dbb80 (g.resTactic, utilgængelige lades tomme) i stedet for assistenten 0x600e90, nyheden 0x7e6f70 kun uden kontrol. Rest: run_match_steps 0x896fe0 (reserveudtagelsen nulstilles?, når assistenten styrer), om forkørslen stopper før en styret reservekamp, Belgiens bænk, skærmen mod et originalbillede",
           "size": "M",
           "hours": 8,
           "gain": 1.5,
-          "status": "open"
+          "status": "progress",
+          "link": "0x6dbb80"
         },
         {
           "id": "sel-rep0xd",

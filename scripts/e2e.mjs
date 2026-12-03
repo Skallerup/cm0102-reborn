@@ -2374,6 +2374,21 @@ async function run(look) {
     await gs(() => { const g = window.__cm.gs(); g.news = g.news.filter((n) => !n.key.startsWith('res.')); });
     await go({ name: 'club' });
   });
+  // managermenuen "Control Reserve Team" / "Control Senior Team Only" (0x75ebd5 → Please Confirm → 0x5fd590, HUMAN_MANAGER +0x9a05): reservekampene
+  // bruger så menneskets egen reserveudtagelse (sim.ts rsvOwn, 0x6dbb80) – kun klubber med reservehold (0x542740)
+  if (look === 'klassisk' && ENGINE_GRID) await step('managermenuen: Control Reserve Team (klassisk)', async () => {
+    if (!(await gs(() => !!window.__cm.gs().cmRsv))) return;
+    for (const [label, want] of [['Control Reserve Team', true], ['Control Senior Team Only', false]]) {
+      await page.click('.cx-mgr');
+      const item = page.locator('.cx-drop-pop button', { hasText: label }).first();
+      if (!(await item.count())) throw new Error(`menuvalget "${label}" mangler`);
+      await item.click();
+      await page.waitForSelector('.cx-confirm', { timeout: 3000 });
+      await page.locator('.cx-confirm button.primary').click();
+      await page.waitForTimeout(200);
+      if ((await gs(() => !!window.__cm.gs().manager.ctrlRes)) !== want) throw new Error(`"${label}" satte ikke manager.ctrlRes = ${want}`);
+    }
+  });
   // CM 01/02's priser (cmAwards.ts / AwardsClassic.tsx): "English Awards" med databasens tidligere vindere og spillets egne vindere
   if (look === 'klassisk' && ENGINE_GRID) await step('Awards: English Awards (original)', async () => {
     await go({ name: 'awards', state: { awScope: 'nation' } });

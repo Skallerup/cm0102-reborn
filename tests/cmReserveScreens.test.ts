@@ -16,7 +16,7 @@ vi.mock('../src/ui/core', async (orig) => {
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { setGame } from '../src/game/state';
-import { cmRsvRecord, cmRsvRows } from '../src/game/cmReserveMatches';
+import { cmRsvRecord, cmRsvRows, rsvControlled } from '../src/game/cmReserveMatches';
 import { newsBody, newsTitle } from '../src/ui/screens/common';
 import { ReserveFixturesClassic } from '../src/ui/screens/Fixtures';
 import { ReserveMatchClassic } from '../src/ui/screens/ReserveMatchClassic';
@@ -103,5 +103,27 @@ describe('Reservevisningens skærme (klassisk)', () => {
     expect(html).toContain('Dublin');
     expect(html).toContain('23');
     expect(g.cmRsv!.last![1].s).toEqual([[23, 0, 9, 0]]);
+  });
+});
+
+// "Control Reserve Team" (HUMAN_MANAGER +0x9a05 – 0x5fd480/0x5fd590): mennesket styrer selv reserveholdet – udtagelsen 0x6db8cc → 0x6dbb80
+// (sim.ts rsvOwn) og nyheden 0x7e6f70 kun, når han IKKE styrer dem
+describe('Control Reserve Team (+0x9a05)', () => {
+  it('kun menneskets klub, og kun når valget er slået til', () => {
+    const g = mini();
+    setGame(g);
+    expect(rsvControlled(g, 1)).toBe(false);
+    g.manager = { ctrlRes: true } as GameState['manager'];
+    expect(rsvControlled(g, 1)).toBe(true);
+    expect(rsvControlled(g, 2)).toBe(false);
+  });
+
+  it('0x7e6f70: ingen reservenyhed, når mennesket selv styrer reserverne – resultatet gemmes stadig', () => {
+    const g = mini();
+    setGame(g);
+    g.manager = { ctrlRes: true } as GameState['manager'];
+    cmRsvRecord(g, fx(-1000000001, 1, 2), 3, 1);
+    expect(g.news).toHaveLength(0);
+    expect(g.cmRsv!.last![1]).toMatchObject({ hg: 3, ag: 1 });
   });
 });

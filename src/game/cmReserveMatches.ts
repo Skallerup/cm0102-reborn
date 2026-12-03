@@ -26,16 +26,19 @@
 //             omkostningerne delt), spejderne 0x7b5be0. Intet: tilladelsen 0x8c39f0, bestyrelsen 0x6951e0, priserne 0x4134c0, Staff_Records
 //             0x868830 (+0x3a = 1), Club_Records 0x444930 (0x7e6f20), 0x7f8c00's første del, tabellen.
 //
-// Ikke porteret (UI/nyheder – senere opgave): reservemanagerens vtbl+4 0x7e6f70 (nyheden 0x25 om reserveholdets resultat til mennesket), "Reserves
-// Latest" (0x723dd2), klubbens kampprogram/sidste kamp i reservevisningen (0x45ccf0/0x4671e0), "Control Reserve Team" (+0x9a05 – mennesket vælger
-// selv), menneskets reserveudtagelse 0x8972c0, Belgiens bænk (+0x4d | 0x44 – Belgien er ikke spilbart i 2001), (0x5ad780's landsholdsudtagelser 0x776fc0 er med i clash).
-import type { GameState, MatchReport, MiniReport, Player } from './types';
+// "Control Reserve Team" (+0x9a05, rsvControlled – 3/12): setupTeam 0x6db80a–0x6db996 kopierer menneskets taktik for reservesiden (0x5fbe20 sætter
+// HUMAN_MANAGER +0x9a69 = 1, 0x5fbd00 → g.resTactic) og bruger, når han styrer reserverne (0x5fd480 ≠ 0), sin egen udtagelse 0x6dbb80: hver plads
+// 0..10+bænk fra reserveudtagelsen 0x8968f0(klub, plads, 1) – en skadet (0x62c400 = 2), udelukket (0x55d270) eller landsholdsudtaget (0x7757d0)
+// spiller lades tom, intet fyldes op; ellers assistenten 0x600e90 → pick_team. Nyheden 0x25 (0x7e6f70) kun uden kontrol.
+// Ikke porteret: run_match_steps 0x6b992e's 0x896fe0(klub, 1, 0, 0) (udtagelsen for reservesiden, når assistenten styrer), Belgiens bænk (+0x4d | 0x44 – Belgien er ikke spilbart i 2001), (0x5ad780's landsholdsudtagelser 0x776fc0 er med i clash).
+import type { GameState, MatchReport, MiniReport, Player, Tactic } from './types';
+import { autoSelect, newTactic } from './tactics';
 import { packReport } from './miniReport';
 import { addDays, ageOn } from './dates';
 import { fixturesOn, squad } from './state';
 import { callupOk, cmWeekday } from './cmCalendar';
 import { hasReserveTeam } from './cmBTeam';
-import { asOwner, isHumanClub } from './humans';
+import { asOwner, isHumanClub, ownerOf, withHuman } from './humans';
 import { addNews } from './state';
 import { cmFitOn, cmFitRead } from './cmFitnessGame';
 import { cmGeneratedNow } from './cmPlayerData';
@@ -185,12 +188,28 @@ export function cmRsvTake(g: GameState): CmRsvFixture[] {
  *  brødteksten er exe'ens (31862-31870, med stadion når hjemmeklubben har et), set fra menneskeklubbens side */
 function rsvNews(g: GameState, r: CmRsvFixture, hg: number, ag: number): void {
   for (const mine of [r.home, r.away]) {
-    if (!isHumanClub(mine)) continue;
+    if (!isHumanClub(mine) || rsvControlled(g, mine)) continue;
     const home = mine === r.home, opp = home ? r.away : r.home, a = home ? hg : ag, b = home ? ag : hg;
     const key = a > b ? 'res.win' : a === b ? 'res.draw' : 'res.loss';
     const venue = g.clubs[r.home]?.stadium ?? '';
     asOwner(mine, () => addNews({ cat: 'match', key, params: { team: g.clubs[mine]?.name ?? '', opp: g.clubs[opp]?.name ?? '', a, b, ...(venue ? { venue } : {}) }, link: { kind: 'club', id: mine } }));
   }
+}
+
+/** 0x600a50(klub, 0, 0, 0, 0) for reservesiden: mennesket styrer selv klubbens reservehold – "Control Reserve Team" (HUMAN_MANAGER +0x9a05,
+ *  0x5fd480; managermenuen 0x75ebd5 → 0x5fd590). Kun en klub med reservehold (menuvalget findes kun når 0x542740). Bruges af udtagelsen
+ *  0x6db8cc (setupTeam: menneskets egen reserveudtagelse 0x6dbb80 i stedet for assistentens 0x600e90 → pick_team), run_match_steps
+ *  0x6b9925/0x6b9988 og nyheden 0x7e6f70 (kun når han ikke styrer dem). */
+export function rsvControlled(g: GameState, club: number): boolean {
+  if (!isHumanClub(club) || !hasReserveTeam(g, club)) return false;
+  const o = ownerOf(club);
+  return o ? withHuman(o, () => !!g.manager?.ctrlRes) : club === g.userClub && !!g.manager?.ctrlRes;
+}
+
+/** reserveskærmens udtagelse første gang (og menneskets reserveudtagelse, før han har gemt en): reservespillerne i 4-4-2 – `available`
+ *  regner reserverne som ikke ledige til førsteholdet, så de tælles med her */
+export function rsvDefaultTactic(_g: GameState, club: number): Tactic {
+  return autoSelect(newTactic('4-4-2'), squad(club).filter((p) => p.reserves).map((p) => ({ ...p, reserves: undefined })));
 }
 
 /** kampens resultat gemmes: dagens liste ("Reserves Latest"), menneskeklubbernes program og seneste kamp (Fixtures/Last Match i reservevisningen) og nyheden */
