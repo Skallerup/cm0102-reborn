@@ -238,7 +238,7 @@ const legCode = (f: Fixture) => { const w = f.cm?.w30 ?? 0; return w < 1000 ? w 
 /** turneringens vt+0x60(F, O): 0x48e360 = (0x4b0850(F +0x30) = 0) – Champions League og UEFA Cup (0x5839d0) altid 0 */
 const vt60 = (g: GameState, f: Fixture) => { const id = compIdOf(g, f.comp); return id !== 326 && id !== 328 && legCode(f) === 0; };
 /** 0x5c6710: venskabsturneringen */
-const isFriendly = (f: Fixture) => f.comp === 'FRIENDLY';
+const isFriendly = (f: Pick<Fixture, 'comp'>) => f.comp === 'FRIENDLY';
 
 /** 0x7771c0 (NationalTeams, fra daily_update 0x76b100 for landskampene på i dag + 14 dage, efter udtagelsen 0x76bab0): landsholdets liste
  *  (club +0xd7, 50 pladser – qsort 0x778ef0 efter spillernes klub-id, uden klub sidst) gennemgås klub for klub; for hver ny klub skrives den
@@ -279,8 +279,8 @@ export function cmCallupDaily(g: GameState): void {
 }
 
 /** 0x776fc0(F): venskabskampe altid; ellers må hverken hjemme- eller udeholdet have mere end 2 udtagne spillere dagen før, samme dag eller dagen
- *  efter (summen af tabellens poster – klubber, ikke landshold) */
-function callupOk(g: GameState, f: Fixture, date: string): boolean {
+ *  efter (summen af tabellens poster – klubber, ikke landshold). Også for reservekampene (0x5ad780 kalder den uden at se på +0x3a) */
+export function callupOk(g: GameState, f: Pick<Fixture, 'home' | 'away' | 'comp'>, date: string): boolean {
   if (isFriendly(f)) return true;
   const lo = addDays(date, -1), hi = addDays(date, 1);
   for (const club of [f.home, f.away]) {

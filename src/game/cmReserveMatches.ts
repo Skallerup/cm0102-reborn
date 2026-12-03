@@ -28,12 +28,12 @@
 //
 // Ikke porteret (UI/nyheder – senere opgave): reservemanagerens vtbl+4 0x7e6f70 (nyheden 0x25 om reserveholdets resultat til mennesket), "Reserves
 // Latest" (0x723dd2), klubbens kampprogram/sidste kamp i reservevisningen (0x45ccf0/0x4671e0), "Control Reserve Team" (+0x9a05 – mennesket vælger
-// selv), menneskets reserveudtagelse 0x8972c0, Belgiens bænk (+0x4d | 0x44 – Belgien er ikke spilbart i 2001), 0x5ad780's faste landsdage.
+// selv), menneskets reserveudtagelse 0x8972c0, Belgiens bænk (+0x4d | 0x44 – Belgien er ikke spilbart i 2001), (0x5ad780's landsholdsudtagelser 0x776fc0 er med i clash).
 import type { GameState, MatchReport, MiniReport, Player } from './types';
 import { packReport } from './miniReport';
 import { addDays, ageOn } from './dates';
 import { fixturesOn, squad } from './state';
-import { cmWeekday } from './cmCalendar';
+import { callupOk, cmWeekday } from './cmCalendar';
 import { hasReserveTeam } from './cmBTeam';
 import { asOwner, isHumanClub } from './humans';
 import { addNews } from './state';
@@ -132,11 +132,14 @@ function stadiumBusy(g: GameState, st: CmRsvState, home: number, date: string): 
 }
 
 /** 0x5ad780: en anden kamp for et af holdene samme dag. 0x5ad780 kalder 0x5adba0 for dagene −1, 0, +1 (og ±2), men 0x5adba0 returnerer
- *  straks for en kamp med +0x3a = 1 (reservekampen) og en forskydning ≠ 0 (0x5adc3b–0x5adc41) – kun dagen selv tæller */
+ *  straks for en kamp med +0x3a = 1 (reservekampen) og en forskydning ≠ 0 (0x5adc3b–0x5adc41) – kun dagen selv tæller. Intet sammenstød →
+ *  0x776fc0 (0x5adb5b, uden hensyn til +0x3a): mere end 2 landsholdsudtagne spillere i en af klubberne dagen før/samme dag/dagen efter → kode
+ *  0x15 → droppet (fx torsdagen efter landskampene 14/11 og 24/4) */
 function clash(g: GameState, st: CmRsvState, home: number, away: number, date: string): boolean {
   const hit = (h: number, a: number) => h === home || h === away || a === home || a === away;
   for (const id of fixturesOn(date)) { const f = g.fixtures[id]; if (f && hit(f.home, f.away)) return true; }
-  return st.fx.some((r) => r.date === date && hit(r.home, r.away));
+  if (st.fx.some((r) => r.date === date && hit(r.home, r.away))) return true;
+  return !callupOk(g, { home, away, comp: RSV_COMP }, date);
 }
 
 /** 0x7e6380(D): reservekampene for førsteholdenes ligakampe på D */
