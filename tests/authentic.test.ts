@@ -46,12 +46,15 @@ describe('ægte CM 01/02', () => {
   // (28/11) forkørslen (0x5cc850) spiller menneskets kampe før startdatoen (England først: start 11/7; Brøndbys venskabskampe 5/7 og 9/7) –
   // assistentens elleve gælder kun kampen, managerens udtagelse er stadig tom ved start (sim.ts prerunPlay). Før: 11 udtaget (e2e i CI)
   // (30/11) frø 1: med frø 101895241 lander Brøndbys første venskabskamp efter 1768494f (postens niveau omdømme/500) på startdagen 11/7 – testen kræver kampe før start (frø 1: 6/7 og 8/7)
-  it('kampe i forkørslen udtager ikke holdet (2026/27, England + Danmark, Brøndby)', () => {
+  // (3/12) Rosenborg i stedet for Brøndby: Brøndbys kampe før start var kun venskabskampe, hvis dato afhænger af talrækken (frø 1 efter
+  // Danish Cup-porten 9cc376f4: første venskabskamp på startdagen 11/7 – ingen kampe før start). Norges liga spilles fra april i forkørslen
+  // 0x5cc850 dag for dag (competitions.ts trinnet 'matches' → sim.ts playOverdue live) – menneskets kampe før start er altid der.
+  it('kampe i forkørslen udtager ikke holdet (2026/27, England + Norge, Rosenborg)', () => {
     const w0 = JSON.parse(readFileSync('public/data/world.json', 'utf8')) as WorldData;
     const w = { ...w0, cmRaw: JSON.parse(readFileSync('public/data/world-cm.json', 'utf8')).cmRaw } as WorldData;
     const nat = (n: string) => w.nations.findIndex((x) => x.name === n);
-    const cid = w.clubs.find((c) => String(c[1]).startsWith('Brøndby'))![0] as number;
-    createGame(w, { managerName: 'T', managerNation: nat('Denmark'), clubId: cid, activeNations: [nat('England'), nat('Denmark')], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+    const cid = w.clubs.find((c) => String(c[1]).startsWith('Rosenborg'))![0] as number;
+    createGame(w, { managerName: 'T', managerNation: nat('Norway'), clubId: cid, activeNations: [nat('England'), nat('Norway')], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
     const g = gs();
     expect(g.date).toBe('2026-07-11');
     const before = Object.values(g.fixtures).filter((f) => (f.home === cid || f.away === cid) && f.date < g.date);

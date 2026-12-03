@@ -59,6 +59,7 @@ describe('sæsonskiftet pr. land', () => {
     const engComp = g.comps.CM7, engFixtures = Object.values(g.fixtures).filter((f) => f.comp === 'CM7').length;
     const engP = Object.values(g.players).find((p) => g.clubs[p.club]?.nation === eng && p.contract)!;
     engP.stats.apps = 7;
+    const engHist = engP.history.length;
     const norP = Object.values(g.players).find((p) => g.clubs[p.club]?.league === top && p.stats.apps > 0)!;
     const norHist = norP.history.length;
 
@@ -84,7 +85,10 @@ describe('sæsonskiftet pr. land', () => {
     expect(norP.stats.apps).toBe(0);
     expect(norP.history.length).toBe(norHist + 1);
     expect(norP.history.at(-1)!.season).toBe(2001);
-    expect(engP.stats.apps).toBe(7);
+    // (3/12) ≥: spilleren (Chorley, ikke-aktiv liga) kan spille en baggrundskamp (playResMatch, fixture −2 – PlayerStats 0x7c0d70 kategori 3)
+    // på skiftedagene; det afgørende er, at Norges skifte ikke nulstiller/arkiverer hans tal
+    expect(engP.stats.apps).toBeGreaterThanOrEqual(7);
+    expect(engP.history.length).toBe(engHist);
     // England: samme turnering og samme kampe
     expect(g.comps.CM7).toBe(engComp);
     expect(Object.values(g.fixtures).filter((f) => f.comp === 'CM7').length).toBe(engFixtures);
