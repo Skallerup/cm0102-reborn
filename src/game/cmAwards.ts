@@ -824,6 +824,13 @@ function raiseRep(g: GameState, w: CmAwPlace, rep: [number, number]): void {
   const r8 = c && c.nation === nat ? Math.max(cur[0], a3) : Math.max(cur[0], Math.trunc(a3 / 2) + Math.trunc(a4 / 2));
   const next: [number, number, number] = [r8, Math.max(cur[1], a3), Math.max(cur[2], a4)];
   if (human) g.manager.cmRep = next; else s!.cmRep = next;
+  // klubbens bestyrelse (0x412f00 @0x413112): rec+6 = klem(rec+6 + 1000, 1, 10000), gulv 6500 – [0xb67a44] + 0x49·klub
+  const R = c ? g.cmBoard?.rec[c.id] : undefined;
+  if (R) {
+    let v = (((R.w6 + 1000) << 16) >> 16);
+    v = v > 10000 ? 10000 : v < 1 ? 1 : v;
+    R.w6 = v < 6500 ? 6500 : v;
+  }
 }
 
 const hsh = (a: number, b: number) => { let x = (a * 0x9e3779b1 + b * 0x85ebca6b) >>> 0; x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d) >>> 0; return (x ^ (x >>> 12)) >>> 0; };

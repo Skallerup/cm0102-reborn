@@ -88,7 +88,7 @@ Målet er en så præcis motor som muligt. Baggrund: `ORIGINAL-ENGINE-RESEARCH.m
   kalder ikke fundet → mandag, kampene torsdag–søndag; ingen nyhed), valget af nyhedsvariant (staff-id/utils_random → spillets id/hash), positionsordet,
   at priserne afgøres ved næste dags start, at managerens sæsonpoint nulstilles 1/7.
 - **Ikke porteret:** International 0x632e20 og European 0x5836a0 (YEAR_RATINGS 0x931d50 og AWARD_SHORTLIST-afstemningerne; 2001 springes over i
-  originalen), Conference-priserne, Fans Player of the Year (0x44c650/0x86dc30), klubbens +1000 og Shortlist-kaldet i 0x412f00. Oraklets kørsler logger
+  originalen), Conference-priserne, Fans Player of the Year (0x44c650/0x86dc30) og Shortlist-kaldet i 0x412f00 (klubbens +1000 på bestyrelsens tillid porteret 3/12). Oraklets kørsler logger
   ikke priser, så vinderne er ikke kontrolleret mod originalen (kræver en ny orakelkørsel med nyhederne).
 
 ## Bestyrelsens tekster og nyheder (2026-11-13, kun original DB i ægte tilstand – `src/game/cmBoardText.ts`, `cmBoardGame.ts`)

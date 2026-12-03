@@ -152,7 +152,7 @@
       "name": "Økonomi, kontrakter, lønninger",
       "nameEn": "Economy, contracts, wages",
       "weight": 12,
-      "pct": 96,
+      "pct": 96.5,
       "status": "Logik porteret (løn/Signing On, Release Clause, salgssvar, bonusser, lønloft 1:1 med 3.9.68). Fornyelserne målt ens med oraklet 3/12 (Arsenal-målefejl). Tilbage: 2026/27-økonomiens niveau og bestyrelsens rest.",
       "updated": "2026-12-03",
       "items": [
@@ -220,10 +220,10 @@
         },
         {
           "id": "eco-board",
-          "title": "Bestyrelsens tillid rest (målt 3/12, 3 frø mod frø 1): start/manager-skifter/nye managere ens (ny manager 7755–8120 mod 7893); wa/wc inden for spredningen; w6 hos klubber uden skifte ens til midt i marts, derefter oraklet +400–580 til 30/6 (7441–7646 mod 7952–8023) – oraklet hæver uden kampe sidst i maj (Man City +1079, w16 kun +84), vi først ved sæsonskiftet 20/6. Næste: daglig sporing 25/5→1/6 af 0x68f9c0/0x697c40 for Man City",
+          "title": "Bestyrelsens tillid rest: oraklets spring sidst i maj = årets priser 31/5 (0x412f00 @0x413112: managerens klub +1000 på w6, gulv 6500 – porteret 3/12, også månedens priser den 1.). 30/6 alle engelske ligaklubber (3 frø mod 3) før 7586 → efter 7605 mod oraklet 7777; prisspring pr. sæson ~20 mod 27. Rest ~170: ukendt (ugentlig 0x697c40 w6/w16 sidst i maj eller andre priser – næste: dagligt spor maj-juni med STEP=1 omkring 31/5)",
           "size": "S",
-          "hours": 4,
-          "gain": 1,
+          "hours": 3,
+          "gain": 0.5,
           "status": "open"
         },
         {
