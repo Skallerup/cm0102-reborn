@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
-import { gs, squad, setClub } from '../src/game/state';
+import { gs, loanedOut, squad, setClub } from '../src/game/state';
 import { act } from '../src/game/actions';
 import { processOffers } from '../src/game/transfers';
 import { addDays, daysBetween } from '../src/game/dates';
@@ -174,6 +174,24 @@ describe('accepteret bud → Offer Contract (3.9.60, ægte tilstand)', { timeout
       o.swap = undefined;
       for (const c of extra) { setClub(c, 0); delete g.players[c.id]; }
       expect(cmCheckOffer(g, o).code).toBe(0);
+      // 0x8cd450 tæller listen +0xd7, hvor de udlejede stadig står: 47 i klubben + 3 udlejede + den nye = 51 → grund 4
+      const out = loanedOut(g, mu).length;
+      expect(out).toBeGreaterThan(0);
+      const fill: Player[] = [];
+      for (let i = squad(mu).length + out; i < 50; i++) { const c = { ...p, id: g.nextId.player++, club: mu } as Player; g.players[c.id] = c; setClub(c, mu); fill.push(c); }
+      expect(cmCheckOffer(g, o)).toEqual({ code: 1, reason: 4 });
+      // spilleren står allerede i køberens liste (lejet/prøvekontrakt hos køberen, 0x8cd5ae): tilgangen 0 → ingen kontrol
+      const club0 = p.club;
+      setClub(p, mu);
+      expect(cmCheckOffer(g, o).reason).not.toBe(4);
+      setClub(p, club0);
+      for (const c of fill) { setClub(c, 0); delete g.players[c.id]; }
+      // en normal trup (35) får aldrig grund 4
+      const keep = squad(mu).sort((a, b) => a.ca - b.ca).slice(0, squad(mu).length - 35);
+      for (const x of keep) setClub(x, 0);
+      expect(squad(mu).length).toBe(35);
+      expect(cmCheckOffer(g, o).code).toBe(0);
+      for (const x of keep) setClub(x, mu);
       // udlændingegrænsen: England 50 (aldrig); Brasilien 3 – Man Utd som brasiliansk klub er udlænding-tjek, ikke andet
       const br = g.nations.findIndex((n) => n.name === 'Brazil');
       buyer.nation = br;

@@ -9,7 +9,7 @@
 //      (get_total_value 0x8e7a70(0,1,1,0): beløb + klausuler, ikke byttespillere). For lidt: grund 3, og er klubben menneskestyret
 //      (human_manager_is_human_club 0x600a50) returneres 1 straks. (Computerens gren – ventende salg lægges til, 1 eller 2 – er ikke nødvendig her.)
 //   3. trupplads: 0x8cd450(klub, bud, tæl_linkede = 1, &grund) – holdet må ikke blive over 50 spillere (spillerlisten klub+0xd7 har 50 pladser;
-//      køberen får +1 og mister byttespillerne). Fejl → grund 4 (køberen; 5 for sælgeren) og returværdi 1. Computerens klub frigiver selv en
+//      køberen får +1 og mister byttespillerne; de udlejede og B-holdets liste tæller med). Fejl → grund 4 (køberen; 5 for sælgeren) og returværdi 1. Computerens klub frigiver selv en
 //      billig spiller (0x8c1af0) – for mennesket afvises det. Kø af frie transfers (0x8c1780) tæller ikke med, *estimeret*. Personalepladserne
 //      (grund 0x22/0x23: 5 trænere, 7, 3, 1 – kun jobtilbud) gælder ikke spillerhandler.
 //   4. nationens regelsæt (TRANSFER_RULES, objektet hvis nation = klubbens, vtable +0xc = can_make_offer 0x8e8800 for England og de fleste):
@@ -21,7 +21,8 @@
 //      "skal acceptere" (0x8cd240) er ikke porteret – *estimeret*: de giver aldrig en fejl her.
 // Fejl i reglerne → returværdi 2 med grunden.
 import type { Club, GameState, Player, TransferOffer } from './types';
-import { squad } from './state';
+import { loanedOut, squad } from './state';
+import { linkedClub } from './cmBTeam';
 import { cmForeign } from './cmNewsScope';
 import { cmMarketOn } from './cmPlayerData';
 import { cmEuCitizen } from './cmPermit';
@@ -123,9 +124,17 @@ export function cmCheckOffer(g: GameState, o: TransferOffer): OfferCheck {
   const value = o.fee + (o.lgFee ?? 0) + (o.intFee ?? 0);
   if (value > Math.max(0, buyer.transferBudget) * 1.1) return { code: 1, reason: 3 };
 
-  // 3. trupplads (0x8cd450): køberen får spilleren og mister byttespillerne – 0x8cd7a2–0x8cd7bf tæller kun de rigtige spillere i +0xd7
-  //    (id < [0xae2364]); fyldspillerne (cmVirtual.ts) tæller ikke
-  if (squad(o.buyer).filter((x) => !x.virtual).length + 1 - swap.length > 50) return { code: 1, reason: 4 };
+  // 3. trupplads (0x8cd450, køberens gren 0x8cd51a): tilgangen bl = +1 for spilleren (0x53b620), men −1 først, når han allerede står i køberens
+  //    liste – på prøvekontrakt (0x4cf5a0, type 5) eller lejet (0x4cf6d0) hos køberen (0x8cd5ae) – og −1 pr. byttespiller (0x8cd629–0x8cd69b).
+  //    Er tilgangen ≤ 0, kontrolleres intet (0x8cd794). Ellers tælles de rigtige spillere (id < [0xae2364]; fyldspillerne cmVirtual.ts ikke) i
+  //    køberens liste +0xd7 – de udlejede står der stadig (state.ts loanedOut) – og i B-holdets/moderklubbens (0x540a50(klub, 0, 1), cmBTeam.ts)
+  //    (0x8cd7a2–0x8cd7e4); over 50 → grund 4. (Køen af frie transfers 0x8c1780 trækkes fra, men menneskets fritstilling sker straks hos os.)
+  const inc = (p.club === o.buyer ? 0 : 1) - swap.length;
+  if (inc > 0) {
+    const list = (cid: number) => squad(cid).filter((x) => !x.virtual).length + loanedOut(g, cid).filter((x) => !x.virtual).length;
+    const link = linkedClub(g, o.buyer);
+    if (inc + list(o.buyer) + (link ? list(link.other) : 0) > 50) return { code: 1, reason: 4 };
+  }
 
   // 4.–5. nationens regelsæt (0x8e8800) og vinduet: konstruktørernes tal står fast i exe'en – alle CM-databaser med originalens marked (cmMarketOn)
   if (!cmMarketOn(g)) return { code: 0, reason: 0 };
