@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): K3 143→136 (role.DM/CM/AM, Copa America); + paritetsoversigt med konkrete punkter pr. område (93,0 %); + oversat kode: 0x544410 n:2 (ingen spilændring, FP uændret)
 - 2026-12-03 – Skudt live (v0.45.0): cmFitness real(): fyldspillere (virtual) og nyskabte regens får ingen konditionspost – 0x62c590 giver staff-id ≥ [0xae2364] 10000; ikke-liga mod udenlandske s3 54/31/15 → 38/28/34 %; FP a7e0d29ecc76058a → 55dd790f2fadf986
 - 2026-12-03 – Skudt live (v0.45.0): Match Overview: ' FT %d-%d ET %d-%d' / ' Pens %d-%d' (exe-strenge), cl.mt.ftEt/cl.mt.pens på 10 sprog; paritet engine-view titel
 - 2026-12-02 – Skudt live (v0.44.0): writeSlots: plads med bud skrives med mål+budmærke, så 0x83b6e0 springer den over (0x83b92b/0x83b935) og budget forbliver 0; genudfyldninger 91–102→45–59 (orakel 49), mål/uge 25–29→21–24 (19,3); FP 4a8d5a6951e8e95f → a7e0d29ecc76058a
