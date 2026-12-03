@@ -118,7 +118,8 @@ echo "✓ tsc ($(tm))"
 E2E_PID=
 if [ $E2E = 1 ]; then
   T_E2E=$SECONDS
-  ( E2E_ENGINE=original PORT=5760 node scripts/e2e.mjs klassisk >/tmp/ship-e2e.$$ 2>&1; echo "rc=$? sek=$(( SECONDS - T_E2E ))" >>/tmp/ship-e2e.$$ ) &
+  # (4/12) ×4: nyt spil med den originale database tager 40–60 s alene, og testpakken kører samtidig – ×2 ramte 240 s gentagne gange
+  ( E2E_TIMEOUT_FACTOR=${E2E_TIMEOUT_FACTOR:-4} E2E_ENGINE=original PORT=5760 node scripts/e2e.mjs klassisk >/tmp/ship-e2e.$$ 2>&1; echo "rc=$? sek=$(( SECONDS - T_E2E ))" >>/tmp/ship-e2e.$$ ) &
   E2E_PID=$!
 fi
 # (2/12) e2e og vitest konkurrerer om CPU: "nyt spil" tog 87 s mod 25 s alene (150 testfiler); vitest på nice 15 mens e2e kører: 56 s
