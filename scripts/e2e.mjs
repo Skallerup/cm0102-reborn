@@ -2389,6 +2389,38 @@ async function run(look) {
       if ((await gs(() => !!window.__cm.gs().manager.ctrlRes)) !== want) throw new Error(`"${label}" satte ikke manager.ctrlRes = ${want}`);
     }
   });
+  // MATCH_DAY 0x6b4553: med "Control Reserve Team" er en reservekamp menneskets egen – dagsløkken stopper (pendingFixture, turneringen Reserve), og
+  // kampskærmen åbner med reservesiden (0x4542f0 reserve = 1); kampen gøres færdig hurtigt, og kontrollen slås fra igen
+  if (look === 'klassisk' && ENGINE_GRID) await step('styret reservekamp stopper dagsløkken (klassisk)', async () => {
+    const id = await page.evaluate(async () => {
+      const g = window.__cm.gs();
+      if (!g.cmRsv || g.pendingFixture) return 0;
+      const sim = await import('/cm0102-reborn/src/game/sim.ts');
+      const dates = await import('/cm0102-reborn/src/game/dates.ts');
+      const opp = Object.values(g.clubs).find((c) => c.league === g.clubs[g.userClub].league && c.id !== g.userClub);
+      const date = dates.addDays(g.date, 1);
+      if (Object.values(g.fixtures).some((f) => f.date === date && (f.home === g.userClub || f.away === g.userClub))) return 0;
+      g.manager.ctrlRes = true;
+      g.cmRsv.fx.push({ id: -1999999998, date, home: g.userClub, away: opp.id });
+      let r = sim.continueGame();
+      for (let i = 0; i < 3 && !r.match; i++) r = sim.continueGame();
+      return r.match ?? -1;
+    });
+    if (!id) return;
+    if (id !== -1999999998) throw new Error(`dagsløkken stoppede ikke ved den styrede reservekamp (${id})`);
+    await go({ name: 'match', id });
+    await page.waitForSelector('.match-screen', { timeout: 5000 });
+    if (!(await page.locator('.match-screen').innerText()).includes('Reserve')) throw new Error('kampskærmen viser ikke reservekampen');
+    const done = await page.evaluate(async () => {
+      const sim = await import('/cm0102-reborn/src/game/sim.ts');
+      sim.quickPlayUserMatch();
+      const g = window.__cm.gs();
+      g.manager.ctrlRes = false;
+      return !g.pendingFixture && g.cmRsv.last?.[g.userClub]?.id === -1999999998;
+    });
+    if (!done) throw new Error('den styrede reservekamp blev ikke efterbehandlet');
+    await go({ name: 'club' });
+  });
   // CM 01/02's priser (cmAwards.ts / AwardsClassic.tsx): "English Awards" med databasens tidligere vindere og spillets egne vindere
   if (look === 'klassisk' && ENGINE_GRID) await step('Awards: English Awards (original)', async () => {
     await go({ name: 'awards', state: { awScope: 'nation' } });

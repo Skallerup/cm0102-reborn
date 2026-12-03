@@ -281,10 +281,10 @@ const euroOnly = matchOnly;
 export function nextClubFixture(club: number): Fixture | undefined {
   const g = gs();
   const pf = g.pendingFixture ? g.fixtures[g.pendingFixture] : undefined;
-  if (pf && !pf.result && (pf.home === club || pf.away === club)) return pf;
+  if (pf && !pf.result && pf.comp !== RSV_COMP && (pf.home === club || pf.away === club)) return pf;
   let best: Fixture | undefined;
   for (const f of Object.values(g.fixtures)) {
-    if (f.result || f.date < g.date || (f.home !== club && f.away !== club)) continue;
+    if (f.result || f.date < g.date || f.comp === RSV_COMP || (f.home !== club && f.away !== club)) continue;
     if (!best || f.date < best.date) best = f;
   }
   return best;
@@ -399,14 +399,21 @@ export function makeQuickMatch(home: EngineTeam, away: EngineTeam, opts: Omit<En
 }
 
 /** Kampen man ser live; playByPlay = løbende spil-for-spil som i CM 01/02 (klassisk udseende) */
+/** menneskets kamp: spillets talrække – en styret reservekamp får kampens tal af frøet og kampen som baggrundens reservekampe (playReserveMatch) */
+function userRng(f: Fixture): Rng {
+  return f.comp === RSV_COMP ? new RngClass(hash(gs().seed ?? 0, -f.id, 0x6b98c0)) : rng;
+}
+
 export function createLiveMatch(f: Fixture, o: { playByPlay?: boolean } = {}): LiveSim {
   const m = prepareMatch(f);
   const g = gs();
+  const rsv = f.comp === RSV_COMP;
+  const r = userRng(f);
   return makeMatch(m.home, m.away, {
     // udvikling: window.__cmForcePens tvinger forlænget spilletid og straffespark (til test af visningen)
-    commentary: true, playByPlay: !!o.playByPlay, neutral: m.neutral, needsWinner: import.meta.env?.DEV && (globalThis as { __cmForcePens?: boolean }).__cmForcePens ? () => true : m.needsWinner, importance: m.importance, var: m.var, weather: m.weather, aggregate: m.aggregate, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, date: g.date,
+    commentary: true, playByPlay: !!o.playByPlay, neutral: rsv ? false : m.neutral, needsWinner: rsv ? undefined : import.meta.env?.DEV && (globalThis as { __cmForcePens?: boolean }).__cmForcePens ? () => true : m.needsWinner, importance: m.importance, var: rsv ? false : m.var, weather: m.weather, aggregate: rsv ? undefined : m.aggregate, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, date: g.date,
     aiSubs: [f.home !== g.userClub, f.away !== g.userClub],
-  }, rng);
+  }, r);
 }
 
 export function simulateFixture(f: Fixture, userAuto = true, commentary = false): MatchReport {
@@ -516,19 +523,7 @@ function playReserveMatch(r: CmRsvFixture): MatchReport | null {
     // 0x6c57b1–0x6c581d skifter ikke for et menneske, der styrer reserverne (0x5fd480 ≠ 0) – uden kontrol/på ferie skifter computeren
     const ai: [boolean, boolean] = [!rsvControlled(g, f.home), !rsvControlled(g, f.away)];
     const rep = grid ? grid(m.home, m.away, { ...opts, commentary: false, aiSubs: ai }, rr).runToEnd() : new MatchSim(m.home, m.away, { ...opts, commentary: false, aiSubs: ai }, rr).runToEnd();
-    cmRsvRecord(g, r, rep.stats[0].goals, rep.stats[1].goals, rep);
-    // run_match_steps 0x6b992e/0x6baad3: 0x896fe0(klub, 1, 0, 0) – et menneske, der ikke styrer reserverne, får reserveudtagelsen tømt
-    rsvClearSelection(g, f.home); rsvClearSelection(g, f.away);
-    // 0x6b6cc0 (kamprapportens omdømme/moral) og 0x7c0d70 (kategori 1, karaktersnittet tæller) – ingen kontrakttællere (0x4ca6d0)
-    cmAfterMatch(g, f, rep, squad, { cats: [1, 1], avg: true, contract: false });
-    // 0x55ca00: venskabsgrenen (ligaorganerne uden afsoning) + reservekampens lige røde kort (0x7e8278)
-    cmDiscAfterMatch(g, f, rep);
-    // 0x62c080: halv træthed (fixture +0x40 = 0)
-    cmFitMatch(g, rep, false, f.id, [f.home, f.away]);
-    // 0x59a5d0: ingen tilskuere (init_match 0x6b86c9) – omkostningerne og driften delt (ikke hjemmeklubbens liga), ingen tv-penge
-    if (cmFinOn(g)) cmMatchIncome(g, f, 0, { b3a: 1, b3b: 0xff, b3c: 0, compRep: g.cmCompRep?.[RSV_CM_ID] ?? 0, friendly: true, leagueOfHome: false, reserve: true });
-    // 0x7f8c00 → 0x7b5be0: spejderne ser også reservekampene
-    cmScoutMatch(g, f, rep);
+    rsvAfterMatch(f, rep);
     cmVirtualDrop(g, f.home); cmVirtualDrop(g, f.away);
     return rep;
   } finally {
@@ -536,11 +531,58 @@ function playReserveMatch(r: CmRsvFixture): MatchReport | null {
   }
 }
 
+/** reservekampens efterbehandling (0x6b5f00's kæde for reservesiderne – se playReserveMatch); også for menneskets egen, styrede reservekamp */
+function rsvAfterMatch(f: Fixture, rep: MatchReport): void {
+  const g = gs();
+  const r: CmRsvFixture = { id: f.id, date: f.date, home: f.home, away: f.away };
+  cmRsvRecord(g, r, rep.stats[0].goals, rep.stats[1].goals, rep);
+  // run_match_steps 0x6b992e/0x6baad3: 0x896fe0(klub, 1, 0, 0) – et menneske, der ikke styrer reserverne, får reserveudtagelsen tømt
+  rsvClearSelection(g, f.home); rsvClearSelection(g, f.away);
+  // 0x6b6cc0 (kamprapportens omdømme/moral) og 0x7c0d70 (kategori 1, karaktersnittet tæller) – ingen kontrakttællere (0x4ca6d0)
+  cmAfterMatch(g, f, rep, squad, { cats: [1, 1], avg: true, contract: false });
+  // 0x55ca00: venskabsgrenen (ligaorganerne uden afsoning) + reservekampens lige røde kort (0x7e8278)
+  cmDiscAfterMatch(g, f, rep);
+  // 0x62c080: halv træthed (fixture +0x40 = 0)
+  cmFitMatch(g, rep, false, f.id, [f.home, f.away]);
+  // 0x59a5d0: ingen tilskuere (init_match 0x6b86c9) – omkostningerne og driften delt (ikke hjemmeklubbens liga), ingen tv-penge
+  if (cmFinOn(g)) cmMatchIncome(g, f, 0, { b3a: 1, b3b: 0xff, b3c: 0, compRep: g.cmCompRep?.[RSV_CM_ID] ?? 0, friendly: true, leagueOfHome: false, reserve: true });
+  // 0x7f8c00 → 0x7b5be0: spejderne ser også reservekampene
+  cmScoutMatch(g, f, rep);
+}
+
 /** dagens reservekampe (efter dagens øvrige kampe – originalens tidspunkt 1, som lørdagens) */
-function playReserveDay(): void {
+function playReserveDay(stopFor?: number): number | undefined {
   const g = gs();
   if (!cmRsvOn(g)) return;
-  for (const r of cmRsvTake(g)) playReserveMatch(r);
+  let mine: number | undefined;
+  for (const r of cmRsvTake(g)) {
+    // MATCH_DAY 0x6b4546–0x6b45f8: 0x600a50(klub, 0, fixture+0x44/+0x45, mgr, 0) er for en reserveside kun sand, når mennesket styrer
+    // reserverne og ikke er på ferie (rsvControlled) → 0x765480(mgr)+0xe2 = kampen, +0xe6 = klubben, 0x4542f0(mgr, reserve = 1): dagsløkken
+    // stopper, og kampen bliver menneskets egen (kampskærmen i reservetilstand – han laver selv udskiftningerne). Én kamp pr. manager og dag.
+    if (stopFor && mine === undefined && (r.home === stopFor || r.away === stopFor) && rsvControlled(g, stopFor)) {
+      g.fixtures[r.id] = { id: r.id, comp: RSV_COMP, date: r.date, home: r.home, away: r.away, round: 0 };
+      mine = r.id;
+      continue;
+    }
+    playReserveMatch(r);
+  }
+  return mine;
+}
+
+/** menneskets styrede reservekamp er spillet (live eller hurtigt): efterbehandlingen som i baggrunden; kampen bliver i g.fixtures (med
+ *  resultat og rapport til kampskærmen) til næste dag (rsvDropPlayed) */
+function finishRsvMatch(f: Fixture, rep: MatchReport): void {
+  const g = gs();
+  rsvAfterMatch(f, rep);
+  cmVirtualDrop(g, f.home); cmVirtualDrop(g, f.away);
+  f.result = { hg: rep.stats[0].goals, ag: rep.stats[1].goals, scorers: rep.events.filter((e) => e.k === 'goal').map((e) => (e.og ? [e.m, e.t, e.p!, 1] : [e.m, e.t, e.p!])) as MatchResultShort['scorers'] };
+  g.reports[f.id] = rep;
+}
+
+/** næste dag: menneskets spillede reservekamp fjernes fra g.fixtures/g.reports (reservekampene står ellers kun i g.cmRsv) */
+function rsvDropPlayed(): void {
+  const g = gs();
+  for (const f of Object.values(g.fixtures)) if (f.comp === RSV_COMP && f.result && f.id !== g.pendingFixture) { delete g.fixtures[f.id]; delete g.reports[f.id]; }
 }
 
 // ---------- resultatbehandling ----------
@@ -1002,7 +1044,9 @@ function playDay(): DayResult {
     const human = isHumanClub(f.home) || isHumanClub(f.away);
     simulateFixture(f, !human, human);
   }
-  playReserveDay();
+  // MATCH_DAY: en styret reservekamp er menneskets kamp (kun når han ikke allerede har en førsteholdskamp – én kamp pr. manager og dag)
+  const rsvMine = playReserveDay(userMatch === undefined && (!isMultiplayer(g) || g.localMp) ? g.userClub : undefined);
+  if (rsvMine !== undefined) userMatch = rsvMine;
   if (userMatch !== undefined) {
     g.pendingFixture = userMatch;
     return { match: userMatch };
@@ -1139,6 +1183,7 @@ export function continueGame(pauseBefore?: (date: string) => boolean): DayResult
   if (g.pendingFixture) return { match: g.pendingFixture };
   if (!g.dayDone) return playDay();
   playMissedUserFixtures();
+  rsvDropPlayed();
   const lastNews = g.nextId.news;
   newDay();
   cmVirtualHumans(g, humanClubIds());
@@ -1156,7 +1201,7 @@ export function continueGame(pauseBefore?: (date: string) => boolean): DayResult
 export function finishUserMatch(rep: MatchReport) {
   const g = gs();
   const f = g.fixtures[g.pendingFixture!];
-  if (f && !f.result) applyMatchResult(f, rep);
+  if (f && !f.result) { if (f.comp === RSV_COMP) finishRsvMatch(f, rep); else applyMatchResult(f, rep); }
   g.pendingFixture = null;
   g.dayDone = true;
 }
@@ -1173,7 +1218,7 @@ export function quickPlayUserMatch(): MatchReport | null {
   if (h && !h.useTactics && !h.useSelection) g.tactic = null;   // assistentens egen formation og elleve (gendannes efter kampen)
   const m = prepareMatch(f, assistant);
   if (h) g.tactic = ownTactic;   // assistentens valg gælder kun kampen – managerens egen taktik røres ikke
-  const live = makeMatch(m.home, m.away, { commentary: true, neutral: m.neutral, needsWinner: m.needsWinner, importance: m.importance, var: m.var, weather: m.weather, aggregate: m.aggregate, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, aiSubs: [true, true], date: g.date }, rng);
+  const live = makeMatch(m.home, m.away, { commentary: true, neutral: m.neutral, needsWinner: m.needsWinner, importance: m.importance, var: m.var, weather: m.weather, aggregate: m.aggregate, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, aiSubs: [true, true], date: g.date }, userRng(f));
   // originalens pick_team skriver assistentens udtagelse ind i klubbens taktik: trupskærmen viser bagefter de 11 på pladserne og bænken
   // (SB1–…) – også efter en ferie (ejeren 30/11). Læses før kampen, så udskiftninger ikke tæller; kampen selv røres ikke.
   const picked = h ? live.teams[f.home === g.userClub ? 0 : 1]?.tactic : undefined;
@@ -1336,7 +1381,7 @@ export function quickReport(): MatchReport | null {
   const f = g.fixtures[g.pendingFixture!];
   if (!f) return null;
   const m = prepareMatch(f, false);
-  return makeMatch(m.home, m.away, { commentary: true, neutral: m.neutral, needsWinner: m.needsWinner, importance: m.importance, var: m.var, weather: m.weather, aggregate: m.aggregate, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, aiSubs: [true, true], date: g.date }, rng).runToEnd();
+  return makeMatch(m.home, m.away, { commentary: true, neutral: m.neutral, needsWinner: m.needsWinner, importance: m.importance, var: m.var, weather: m.weather, aggregate: m.aggregate, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, aiSubs: [true, true], date: g.date }, userRng(f)).runToEnd();
 }
 
 /** Mandag: ugens overblik – resultater, placering, økonomi, skader og de næste kampe */

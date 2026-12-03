@@ -31,9 +31,11 @@
 // 0..10+bænk fra reserveudtagelsen 0x8968f0(klub, plads, 1) – en skadet (0x62c400 = 2), udelukket (0x55d270) eller landsholdsudtaget (0x7757d0)
 // spiller lades tom, intet fyldes op; ellers assistenten 0x600e90 → pick_team. Nyheden 0x25 (0x7e6f70) kun uden kontrol.
 // Efter kampen tømmes reserveudtagelsen for et menneske, der ikke styrer reserverne (run_match_steps 0x6b992e → 0x896fe0(klub, 1, 0, 0),
-// rsvClearSelection); på ferie styrer assistenten (rsvControlled). Ikke porteret: at dagsløkken stopper før en styret reservekamp, så mennesket
-// selv ser/spiller den (MATCH_DAY 0x6b4553: 0x600a50(klub, 0, fixture+0x40, mgr, 0) er sand for reservesiden kun med 0x5fd480 ≠ 0 →
-// 0x765480+0xe2 = kampen, 0x4542f0(mgr, reserve = 1) – kampskærmen), Belgiens bænk (+0x4d | 0x44 – Belgien er ikke spilbart i 2001), (0x5ad780's landsholdsudtagelser 0x776fc0 er med i clash).
+// rsvClearSelection); på ferie styrer assistenten (rsvControlled). MATCH_DAY 0x6b4546–0x6b45f8 (4/12, sim.ts playReserveDay): 0x600a50(klub, 0,
+// fixture+0x44/+0x45, mgr, 0) er sand for reservesiden kun med 0x5fd480 ≠ 0 og uden ferie → 0x765480(mgr)+0xe2 = kampen, 0x4542f0(mgr,
+// reserve = 1): dagsløkken stopper, og mennesket spiller selv kampen (udskiftningerne hans). Ikke porteret: Belgiens bænk (0x7e6631–0x7e6648:
+// hjemmeklubbens land = Belgien [0x9cf244] → kopiens +0x4d = (+0x4d & 0xff44) | 0x44 – Belgien er ikke spilbart i 2001; +0x4d's bit 0x40 og
+// bænkens nibble i motoren ikke afkodet). (0x5ad780's landsholdsudtagelser 0x776fc0 er med i clash.)
 import type { GameState, MatchReport, MiniReport, Player, Tactic } from './types';
 import { autoSelect, newTactic } from './tactics';
 import { packReport } from './miniReport';

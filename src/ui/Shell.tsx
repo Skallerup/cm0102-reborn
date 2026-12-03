@@ -18,6 +18,7 @@ import { cmDatabase } from '../game/newgame';
 import { RebornSide, findLegend } from './RebornSide';
 import { APP_VERSION } from './changelogData';
 import { askConfirm, askNotice } from './confirm';
+import { RSV_COMP } from '../game/cmReserveMatches';
 import { ClassicManagerHistory } from './screens/ManagerHistoryClassic';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { flushAutosave, forgetLast, getLast, saveGame, scheduleAutosave } from '../game/save';
@@ -466,6 +467,13 @@ export function Shell() {
         const go = g.pendingFixture;
         // klassisk (CM 01/02): "Please Confirm – Proceed to the match ?"
         // klassisk: en skadet/udelukket spiller på holdet stopper kampen (Team Selection, som i CM 01/02)
+        // styret reservekamp (MATCH_DAY 0x6b455f–0x6b458c: 0x4542f0(mgr, reserve = 1)): skærmen åbner med klubben og reservesiden –
+        // reserveholdets udtagelse ("{klub} Reserves"), derfra "Proceed to the match ?"; førsteholdets kontroller gælder ikke reservesiden
+        if (cmNav && pf.comp === RSV_COMP) {
+          if (route.name !== 'squad' || (route as { tab?: string }).tab !== 'reserves') { nav({ name: 'squad', tab: 'reserves' }); return; }
+          void askConfirm(t('cl.mt.proceed'), { head: t('cl.mt.confirm') }).then((ok) => { if (ok) nav({ name: 'match', id: go }); });
+          return;
+        }
         if (cmNav) {
           // CM 01/02: "Til kampen" fra kampdagen (og alle andre skærme) går først til truppen – derfra går man til kampen (ejerens ønske 2026-11-10)
           if (route.name !== 'squad') { nav({ name: 'squad' }); return; }

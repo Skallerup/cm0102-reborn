@@ -11,6 +11,7 @@ import { ZONES } from '../../game/engine/match';
 import { opponentReport } from '../../game/analysis';
 import type { LiveSim } from '../../game/engine/liveSim';
 import { createLiveMatch, quickReport, userTactic } from '../../game/sim';
+import { RSV_COMP } from '../../game/cmReserveMatches';
 import { PITCH_ICON, WEATHER_ICON, pitchFor, refereeFor, weatherFor } from '../../game/weather';
 import { cmFixtureWeather, cmWeatherText, cmWxOn } from '../../game/cmWeather';
 import { act } from '../../game/actions';
@@ -108,8 +109,8 @@ const loadCxSpeed = () => { try { const v = Number(localStorage.getItem('cm-cx-s
 const saveCxSpeed = (v: number) => { try { localStorage.setItem('cm-cx-speed', String(v)); } catch { /* ignorer */ } };
 
 /** kampens turnering: originalens venskabskampe (cmFriendly.ts, comp 'FRIENDLY') har ingen post i g.comps – "Friendly" som i Fixtures */
-const fxComp = (f: Fixture) => f.comp === 'FRIENDLY' ? t('cl.fx.friendly') : compName(gs().comps[f.comp]?.name) ?? '';
-const fxTitle = (f: Fixture) => f.comp === 'FRIENDLY' ? t('cl.fx.friendly') : `${fxComp(f)} – ${stageLabel(f)}`;
+const fxComp = (f: Fixture) => f.comp === 'FRIENDLY' ? t('cl.fx.friendly') : f.comp === RSV_COMP ? t('cl.res.comp') : compName(gs().comps[f.comp]?.name) ?? '';
+const fxTitle = (f: Fixture) => f.comp === 'FRIENDLY' ? t('cl.fx.friendly') : f.comp === RSV_COMP ? t('cl.res.comp') : `${fxComp(f)} – ${stageLabel(f)}`;
 
 export function MatchScreen({ id }: { id: number }) {
   const g = useGame()!;
