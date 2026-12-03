@@ -392,7 +392,7 @@
       "nameEn": "News and press",
       "weight": 8,
       "pct": 90,
-      "status": "Medieporten (del A–C) udgivet. Tilbage: pokalnyheder, nyhedsomfanget (0x785d40) og klubløse stabsfolk i nyhederne.",
+      "status": "Medieporten (del A–C) udgivet. CL-gruppernes statusnyhed udgivet (3/12). Tilbage: ligaernes statusnyheder (0x686670), nyhedsomfanget (0x785d40) og klubløse stabsfolk i nyhederne.",
       "updated": "2026-12-03",
       "items": [
         {
@@ -422,11 +422,20 @@
         },
         {
           "id": "news-cup",
-          "title": "Europa-gruppernes statusnyheder: 0x684cd0 → 0x686670 type 0xc, tekst EuropeanCup vt+0x48 0x584550 (Phase 1/2, gruppe 0x4b4590, UEFA Cup) – erstatter comp.groupThrough/groupOut/qualified; kortlagt 3/12 (notes/agent-notes/news-cup-euro-2026-12-03.md)",
+          "title": "Champions League-gruppernes statusnyhed: 0x684cd0 (d9 = 8) → status 6 → 0x686670 type 0xc, tekst 0x584550 → 0x4b4590 (0x9a3e74/0x9a3ed4); de opfundne comp.groupThrough/groupOut/qualified fjernet (3/12)",
           "link": "0x584550",
           "size": "S",
+          "hours": 3,
+          "gain": 2,
+          "status": "done"
+        },
+        {
+          "id": "news-league",
+          "title": "Ligaernes statusnyheder 0x686670 type 0xc (mester/oprykning/nedrykning/play-off) – updateTablePositions sætter status, men nyheden og ligaernes vt+0x48-tekster er ikke porteret",
+          "link": "0x686670",
+          "size": "M",
           "hours": 5,
-          "gain": 4,
+          "gain": 2,
           "status": "open"
         },
         {
@@ -465,6 +474,7 @@
     "staff-jobs",
     "engine-badday",
     "news-cup",
+    "news-league",
     "tr-pool",
     "tr-loan",
     "eco-renew",
