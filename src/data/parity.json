@@ -1,24 +1,16 @@
 {
-  "_help": "Opdateres af Claude ved hver udgivelse (ingen kodeændring). pct = skøn 0-100 pr. område; weight = vægt (sum 100); items[].gain = estimeret gevinst i områdets procentpoint, hours = estimeret indsats i timer, size S/M/L, status open|progress|parked|done, link = valgfri note/commit. plan = rækkefølge (item-id'er). history = {date, pct} over den samlede procent. Vægtet total beregnes af fanen.",
-  "updated": "2026-12-02",
+  "_help": "Opdateres af Claude ved hver udgivelse (ingen kodeændring). pct = skøn 0-100 pr. område; weight = vægt (sum 100); items[].gain = estimeret gevinst i områdets procentpoint, hours = estimeret indsats i timer, size S/M/L, status open|progress|parked|done, link = valgfri note/commit. plan = rækkefølge (item-id'er). history = {date, pct} over den samlede procent. Vægtet total beregnes af fanen. Fra 3/12: pct pr. område = 100 − sum af gain for åbne/igangværende/parkerede punkter (scr-modern undtaget); statistiske K7-forskelle inden for oraklets spredning er ikke punkter.",
+  "updated": "2026-12-03",
   "areas": [
     {
       "id": "engine",
       "name": "Kampmotoren",
       "nameEn": "Match engine",
       "weight": 20,
-      "pct": 97,
-      "status": "Motor porteret; kampvisningen 1:1 inkl. pause i forlænget spilletid, Ball in play og golden goal (2/12). Kun småting tilbage.",
-      "updated": "2026-12-02",
+      "pct": 96,
+      "status": "Motor og kampvisning 1:1 (forumtjek KJ838383: 72 ✅, 2 ❌ – ferieudtagelsen rettet 2/12, dårlig dag-flaget åbent). Tilbage: småting i visningen, dårlig dag i standardspil og de 226 estimerede steder (K5).",
+      "updated": "2026-12-03",
       "items": [
-        {
-          "id": "engine-view",
-          "title": "Småting i kampvisning (delvist løst 3/12: ET-etiketter, tomme tilstande, FT/ET- og Pens-linje; rest uden originalbillede: 35yd, Match Abandoned, layout)",
-          "size": "S",
-          "hours": 2,
-          "gain": 1,
-          "status": "progress"
-        },
         {
           "id": "engine-pause",
           "title": "Kampskærmens pause i forlænget spilletid og \"Ball in play\"",
@@ -26,6 +18,32 @@
           "hours": 2,
           "gain": 1,
           "status": "done"
+        },
+        {
+          "id": "engine-view",
+          "title": "Småting i kampvisning uden originalbillede: 35yd, Match Abandoned, layout (ET-etiketter, tomme tilstande, FT/ET- og Pens-linje er rettet 3/12)",
+          "size": "S",
+          "hours": 2,
+          "gain": 1,
+          "status": "progress"
+        },
+        {
+          "id": "engine-badday",
+          "title": "\"Dårlig dag\"-flaget (kontrakt +0x45 & 0x40000) sættes i originalen af mediehistorien 0x72c1f0; kæden (cmMediaGame.ts) skal sætte det i standardspil (forumtjek punkt 65)",
+          "size": "S",
+          "hours": 3,
+          "gain": 1,
+          "status": "open",
+          "link": "notes/forum/kj838383-check.md"
+        },
+        {
+          "id": "engine-est",
+          "title": "K5: 226 *estimeret*-markeringer i src/game (mål <100) – de oftest kaldte først; positionslisterne 0x839e60/0x83a780 hører under tr-target",
+          "size": "L",
+          "hours": 20,
+          "gain": 2,
+          "status": "open",
+          "link": "tests/estimateBudget.baseline.json"
         }
       ]
     },
@@ -34,9 +52,9 @@
       "name": "Holdudtagelse, træning, udvikling",
       "nameEn": "Selection, training, development",
       "weight": 15,
-      "pct": 92,
-      "status": "Reglerne på plads; udtagelsen målt 1:1. K7-o3 (3 mod 3 frø, 2/12): ΔCA 24–29 er næsten alt støj. Resten er ligaprogrammets rundefølge (cal-rng) og stabsansættelser (staff-jobs).",
-      "updated": "2026-12-02",
+      "pct": 96.5,
+      "status": "Udtagelse, træning og udvikling målt 1:1 (FCK CL-XI, ΔCA 24–32 og veteranernes omdømme er støj inden for oraklets spredning – ikke punkter). Tilbage: karrierestoppets rest (0x7a65d0), reserveholdet og et lille omdømmeglid. Reservekampenes +2–4,5 % hører under cal-rng.",
+      "updated": "2026-12-03",
       "items": [
         {
           "id": "sel-fck",
@@ -48,21 +66,30 @@
           "link": "0x6e2f20"
         },
         {
-          "id": "sel-dca",
-          "title": "ΔCA 27–29: K7-o3 (3 mod 3 frø) viser støj inden for oraklets spredning; kun 24–26 s1 og 30–32 s1 er adskilt og absolut små",
+          "id": "sel-retire",
+          "title": "Karrierestop og regens: 0x7a65d0 (ældre spillere får stabsdata, 22 i oraklet) ikke porteret; pensioner væk fra hukommelsen s3 +8 %, regens PA>=150 s3 +11 % (K7s 3/12, samme mistænkte årsag)",
           "size": "M",
           "hours": 6,
-          "gain": 3,
-          "status": "parked"
+          "gain": 1.5,
+          "status": "open",
+          "link": "backlog Karrierestop, rest"
         },
         {
-          "id": "sel-res",
-          "title": "Reservekampe +2–4,5 % kat. 1: udtagelsen er 1:1 (runde 8); årsag = ligaprogrammets rundefølge fra RNG 0x68a030 – parkeret under cal-rng",
+          "id": "sel-resteam",
+          "title": "Menneskets reserveteam: \"Control Reserve Team\" + egen reserveudtagelse, reservekampe i forkørslen, Belgiens mindre bænk (backlog 20/11 – tjek mod nuværende kode)",
+          "size": "M",
+          "hours": 8,
+          "gain": 1.5,
+          "status": "open"
+        },
+        {
+          "id": "sel-rep0xd",
+          "title": "Omdømme (+0xd) glider −5..−9 % fra aug s2, NatFit −0,2 ved start (player-rep 3/12; ellers ens) – lille, ikke undersøgt",
           "size": "S",
           "hours": 3,
-          "gain": 1.5,
-          "status": "parked",
-          "link": "cal-rng"
+          "gain": 0.5,
+          "status": "open",
+          "link": "notes/agent-notes/player-rep-2026-12-03.md"
         }
       ]
     },
@@ -71,16 +98,16 @@
       "name": "Kalender, turneringer, pokaler",
       "nameEn": "Calendar, tournaments, cups",
       "weight": 8,
-      "pct": 93,
-      "status": "Strukturen er 1:1; afgørelsesreglerne under Match Rules (golden goal, forlænget, straffe, udebanemål) porteret 2/12. Rundernes rækkefølge følger RNG-strømmen (0x68a030). Titelbjælken +0xa0 mangler.",
-      "updated": "2026-12-02",
+      "pct": 91.0,
+      "status": "Struktur og afgørelsesregler 1:1. Tilbage: rundernes rækkefølge (RNG-strøm 0x68a030, parkeret – kan ikke 1:1 uden fuld RNG-port; rummer reservekampenes +2–4,5 %), titelbjælken, pokal-/Europa-rester og 2026/27-kalenderen.",
+      "updated": "2026-12-03",
       "items": [
         {
           "id": "cal-rng",
-          "title": "Rundernes rækkefølge afhænger af RNG-strømmen (kan ikke 1:1 uden fuld RNG-port)",
+          "title": "Rundernes rækkefølge afhænger af RNG-strømmen 0x68a030 (inkl. reservekampe +2–4,5 % kat. 1) – kræver fuld RNG-port",
           "size": "L",
           "hours": 30,
-          "gain": 6,
+          "gain": 5,
           "status": "parked"
         },
         {
@@ -90,6 +117,33 @@
           "hours": 2,
           "gain": 1,
           "status": "open"
+        },
+        {
+          "id": "cal-cups",
+          "title": "Pokal-/Europa-rester: Europa-uger søndag 0x5ae9d0, Liga Cup 3.–4. runde datoer, vejrudsættelser 0x923630, venskabskampe på Europa-dage (H) – tjek mod nuværende kode",
+          "size": "M",
+          "hours": 8,
+          "gain": 1.5,
+          "status": "open",
+          "link": "docs/MODERN_PARITY.md H"
+        },
+        {
+          "id": "cal-2026",
+          "title": "2026/27-kalenderen: spilstart 0x830520 kun afkodet for England, Liga Cup kræver 92 klubber, forkørslens landskampe er 2001-kampe (MODERN_PARITY F)",
+          "size": "M",
+          "hours": 8,
+          "gain": 1,
+          "status": "open",
+          "link": "docs/MODERN_PARITY.md F"
+        },
+        {
+          "id": "cal-europe",
+          "title": "Europa: CL-opfyldning (spare()) og 0x904580 ligacupvinder/semifinalister",
+          "size": "S",
+          "hours": 4,
+          "gain": 0.5,
+          "status": "open",
+          "link": "docs/MODERN_PARITY.md G"
         }
       ]
     },
@@ -99,8 +153,8 @@
       "nameEn": "Economy, contracts, wages",
       "weight": 12,
       "pct": 92,
-      "status": "Logikken porteret (løn/Signing On-trin, Release Clause inkl. Minimum Fee i tilbuddet, salgssvar, arbejdstilladelse, kontraktskærmens rullemenuer); lønloft afviger.",
-      "updated": "2026-12-01",
+      "status": "Logik porteret (løn/Signing On, Release Clause, salgssvar, bonusser, lønloft 1:1 med 3.9.68). Tilbage: computerklubbernes fornyelser (15–30 % færre, ~20 % lavere løn), 2026/27-økonomiens niveau og bestyrelsens rest.",
+      "updated": "2026-12-03",
       "items": [
         {
           "id": "eco-cap",
@@ -145,6 +199,40 @@
           "gain": 3,
           "status": "done",
           "link": "0x8c0080"
+        },
+        {
+          "id": "eco-renew",
+          "title": "Kontraktfornyelser i computerklubber: 15–30 % færre, løn ×1,62 mod ×2,02 (0x4c7ac0-grenen, 0x4cda70/0x85fc50-kravet); 314 forlængelser på én dag 20/7 (vi spreder 21–25/7)",
+          "size": "M",
+          "hours": 6,
+          "gain": 3,
+          "status": "open",
+          "link": "notes/agent-notes/pl-contracts-2026-12-03.md"
+        },
+        {
+          "id": "eco-2026",
+          "title": "2026/27-økonomi: løn 142 % af omsætning i PL, merch ≈ gate, 22 % af klubberne i minus ved sæsonslut (gen-måling 27/11, MODERN_PARITY top 5)",
+          "size": "M",
+          "hours": 8,
+          "gain": 3,
+          "status": "open",
+          "link": "docs/MODERN_PARITY.md"
+        },
+        {
+          "id": "eco-board",
+          "title": "Bestyrelsens tillid rest: wa/wc ~300 over, Man Utd 5250 i oraklet (formuebånd 2, flag 0x382), PL/Third lidt længere fra",
+          "size": "S",
+          "hours": 4,
+          "gain": 1,
+          "status": "open"
+        },
+        {
+          "id": "eco-prerun",
+          "title": "Forkørslens økonomi bogføres ikke (0x59b9c0); minimumsomkostning 500 ved normale kampe mangler – tjek om stadig åbne",
+          "size": "S",
+          "hours": 3,
+          "gain": 1,
+          "status": "open"
         }
       ]
     },
@@ -153,19 +241,10 @@
       "name": "Computerens transfers",
       "nameEn": "Computer transfers",
       "weight": 15,
-      "pct": 87,
-      "status": "Hovedparten 1:1; K7q (2/12, 3 frø mod 3): 29 adskilt (K7p 37), 327/426 støj. Juni-køb, køb 08 og udløber -> anden klub er støj. Tilbage: klubløse s3 (+20 %), udlejede s2 (+79 %, spredning stor), udløber -> klubløs/væk.",
-      "updated": "2026-12-02",
+      "pct": 89.0,
+      "status": "K7s 3/12 (3 frø mod 3): 349 af 426 felter inden for oraklets spredning, 34 adskilt; køb med sum s3 nu støj (fyldspiller-fix). De 34 har tre årsager: målvalget (PL byder halvt så ofte på PL, frie vælges 2×), klubløs-puljen og lejesporets/arbejdstilladelsens rest.",
+      "updated": "2026-12-03",
       "items": [
-        {
-          "id": "tr-u24",
-          "title": "Udløbere s2/s3 (+18–23 % skifter klub) og juni-køb (+26 % s3): trupplan 0x83b6e0/0x83cb40, rest-hul 0x4ce4e0",
-          "size": "L",
-          "hours": 20,
-          "gain": 7,
-          "status": "open",
-          "link": "0x83b6e0"
-        },
         {
           "id": "tr-sum",
           "title": "Køb med sum: støj ved 3 mod 3 frø (K7-o3 2/12); Vieira-salget var en målefil-effekt (ORACLE_KEEP) – lukket",
@@ -175,11 +254,38 @@
           "status": "done"
         },
         {
-          "id": "tr-loan",
-          "title": "Udlejninger: 34/33/34 mod 23/26/25 udlejede fra engelske klubber efter s1 (marts-lejer, K7-o3)",
+          "id": "tr-target",
+          "title": "Købsudvælgelsen: målvalget 0x83f3a0 for PL-pladser (PL→PL-bud O 92|U 33, frie vælges 2×) + positionslisterne 0x839e60/0x83a780 (estimeret); forklarer sum-medianer køb aug s2 +48 % og jun s3 +44 %, køb okt s3 +21 %, jun s3 fee/værdi +23 %",
+          "size": "L",
+          "hours": 16,
+          "gain": 6,
+          "status": "progress",
+          "link": "notes/agent-notes/finance-s2-2026-12-03.md"
+        },
+        {
+          "id": "tr-pool",
+          "title": "Klubløs-puljen: klubløse slut s1/s3 +6–14 %, <30 år 221/174 11/8-02, udløb/frigivelser juni–juli og udløber → klubløs/væk (K7s #8–10)",
           "size": "M",
           "hours": 6,
-          "gain": 3,
+          "gain": 2.5,
+          "status": "open",
+          "link": "notes/agent-notes/freeagents-2026-12-02.md"
+        },
+        {
+          "id": "tr-loan",
+          "title": "Lejesporets rest: udlejede fra engelske klubber slut s2 21/10/18 mod 9/9/6; arbejdstilladelsen 0x8c7950 mangler 0x8e55c0/0x58d710 (udland X 51|4); menneskets lejebud bruger gammel regel",
+          "size": "M",
+          "hours": 5,
+          "gain": 2,
+          "status": "progress",
+          "link": "notes/agent-notes/loans-2026-12-02.md"
+        },
+        {
+          "id": "tr-meas",
+          "title": "Mål køb fra ikke-liga til liga pr. sæson (K7r 123/156/199 mod 125/128/75) med BUYS+CLUBS og an.mjs – s3-overskuddet er sandsynligvis væk",
+          "size": "S",
+          "hours": 1,
+          "gain": 0.5,
           "status": "open"
         }
       ]
@@ -189,17 +295,26 @@
       "name": "Stabsskifter",
       "nameEn": "Staff changes",
       "weight": 7,
-      "pct": 86,
-      "status": "Tilbud ved bud og helt tilbud (0x4cda70/0x4ce4e0) porteret; dobbeltbud og klubløse stabsfolk som kandidater (r12: ja pr. vurdering 47–54 %). Spejdernes ja-andel stadig under oraklets 78 %; klubløse stabsfolk i kø.",
-      "updated": "2026-12-02",
+      "pct": 92.5,
+      "status": "Tilbud ved bud og helt tilbud porteret; genudfyldninger 45–59 (orakel 49); stabens genererede ansatte har ikke-spillerpost. Tilbage: spejdernes ja-andel (under oraklets 78 %), klubløse stabsfolk som kandidater og spillende trænere i konverteren.",
+      "updated": "2026-12-03",
       "items": [
         {
           "id": "staff-jobs",
-          "title": "Spejdermål (unikke, 14/7–15/9, 3 frø): trænerandel 60/51/52 % mod oraklets 56 % efter 0x527240's genererede stab fik ikke-spillerposten (sub_535a80); trænermål 1,5 mod 1,47 uger. Planens kørsler 1:1 (12 % af klub-dagene). Budpladser får ikke længere 0x83b6e0's andel (+0xf > −1 springes over → +7 = 0, genudfyldningen finder ingen): genudfyldninger 47/59/45 mod 49 (før 100/91/102), mål/uge aug–15/9 22/24/21 mod 19,3, trænerandel 62/54/54 % mod 56 %",
+          "title": "Spejdermål: ja-andel under oraklets 78 %, trænerandel 51–60 % mod 56; klubløse stabsfolk som kandidater (0x83f3a0 for staff)",
           "size": "M",
           "hours": 6,
-          "gain": 10,
-          "status": "progress"
+          "gain": 6,
+          "status": "progress",
+          "link": "notes/agent-notes/staff-jobs-2026-12-01.md"
+        },
+        {
+          "id": "staff-coach",
+          "title": "Spillende trænere i konverteren: Leicester (Andrews/Flowers), Liverpool/Southampton/Sunderland får genereret træner hvor databasen har Futcher/Clark/Peacock (build-cm-data.mts)",
+          "size": "S",
+          "hours": 4,
+          "gain": 1.5,
+          "status": "open"
         }
       ]
     },
@@ -208,18 +323,10 @@
       "name": "Skærme og knapper",
       "nameEn": "Screens and buttons",
       "weight": 15,
-      "pct": 91,
-      "status": "Klassisk tema tæt på; Scout Report-siden med tællere, advarsler før kampen, Irland/anden nationalitet og fejl #37 udgivet 1–2/12. Holiday-betingelsen på plads (3/12). Moderne design sat på pause af ejeren 1/12 aften.",
-      "updated": "2026-12-02",
+      "pct": 93,
+      "status": "Klassisk tema tæt på originalen; Scout Report, Staff Search, Holiday-betingelsen og kampskærmens FT/ET-linje udgivet. Tilbage: 144 ikke-originale tekster (K3), skærm-for-skærm-gennemgang mod originalbilleder (K4) og ejerens løbende meldinger. Moderne tema på pause (ejeren 1/12).",
+      "updated": "2026-12-03",
       "items": [
-        {
-          "id": "scr-owner",
-          "title": "Ejerens løbende meldinger",
-          "size": "M",
-          "hours": 6,
-          "gain": 3,
-          "status": "progress"
-        },
         {
           "id": "scr-search",
           "title": "Staff Search: sprog/alder-filtre",
@@ -227,14 +334,6 @@
           "hours": 3,
           "gain": 1.5,
           "status": "done"
-        },
-        {
-          "id": "scr-modern",
-          "title": "Moderne tema følger efter klassisk – parkeret: ejeren satte det moderne design på pause 1/12 aften",
-          "size": "L",
-          "hours": 30,
-          "gain": 5,
-          "status": "parked"
         },
         {
           "id": "scr-scout",
@@ -251,6 +350,39 @@
           "hours": 1,
           "gain": 0.5,
           "status": "done"
+        },
+        {
+          "id": "scr-k3",
+          "title": "K3: 144 ikke-originale tekster (cl 58, intl 11, staffrep 10, attr/player 7 hver) – ret til exe-ordlyd eller læg i Game Options",
+          "size": "M",
+          "hours": 8,
+          "gain": 2,
+          "status": "progress",
+          "link": "scripts/data/text-parity-baseline.json"
+        },
+        {
+          "id": "scr-k4",
+          "title": "K4: skærm-for-skærm mod originalbilleder (styling og alle elementer) – de skærme der ikke er gennemgået siden 16/11",
+          "size": "M",
+          "hours": 10,
+          "gain": 3,
+          "status": "open"
+        },
+        {
+          "id": "scr-owner",
+          "title": "Ejerens løbende skærmbilleder (nye meldinger fortløbende; sæt konkrete punkter ind her, når de kommer)",
+          "size": "M",
+          "hours": 6,
+          "gain": 2,
+          "status": "progress"
+        },
+        {
+          "id": "scr-modern",
+          "title": "Moderne tema følger efter klassisk – parkeret (ejeren 1/12: kun 100 % originalt); tæller ikke med i procenten",
+          "size": "L",
+          "hours": 30,
+          "gain": 5,
+          "status": "parked"
         }
       ]
     },
@@ -259,9 +391,9 @@
       "name": "Nyheder og presse",
       "nameEn": "News and press",
       "weight": 8,
-      "pct": 88,
-      "status": "Medieporten del B og C udgivet (0x33 og 0x34 med tekst, klubskjul og straffe; computermanagerens svar). I kø: pokalnyheder og klubløse stabsfolk.",
-      "updated": "2026-12-02",
+      "pct": 90,
+      "status": "Medieporten (del A–C) udgivet. Tilbage: pokalnyheder, nyhedsomfanget (0x785d40) og klubløse stabsfolk i nyhederne.",
+      "updated": "2026-12-03",
       "items": [
         {
           "id": "news-media",
@@ -287,6 +419,30 @@
           "hours": 4,
           "gain": 2,
           "status": "done"
+        },
+        {
+          "id": "news-cup",
+          "title": "Pokalnyheder (runder, udeblivende kampe, vindere) og UEFA Cup-nyheder",
+          "size": "S",
+          "hours": 5,
+          "gain": 4,
+          "status": "open"
+        },
+        {
+          "id": "news-scope",
+          "title": "Nyhedsomfang 0x785d40: antal og typer pr. dag mod oraklet (K2 19/11)",
+          "size": "M",
+          "hours": 6,
+          "gain": 4,
+          "status": "open"
+        },
+        {
+          "id": "news-freestaff",
+          "title": "Klubløse stabsfolk i nyhederne (ansættelser/afskedigelser)",
+          "size": "S",
+          "hours": 3,
+          "gain": 2,
+          "status": "open"
         }
       ]
     },
@@ -298,31 +454,39 @@
       "pct": 0,
       "limit": true,
       "status": "Kendt grænse: kan ikke blive 100 %. Enkeltpersoners navne, datoer og lodtrækninger matcher ikke oraklet, men reglerne gør. Indgår ikke i totalen.",
-      "updated": "2026-12-01",
+      "updated": "2026-12-03",
       "items": []
     }
   ],
   "plan": [
-    "news-media",
-    "news-cpu",
-    "news-own",
-    "eco-relclause",
-    "staff-jobs",
-    "eco-cap",
-    "tr-sum",
-    "sel-fck",
-    "sel-dca",
-    "eco-drop",
-    "sel-res",
     "engine-view",
-    "scr-owner",
-    "tr-u24",
+    "tr-meas",
+    "staff-jobs",
+    "engine-badday",
+    "news-cup",
+    "tr-pool",
     "tr-loan",
-    "scr-modern",
-    "cal-rng",
-    "engine-pause",
+    "eco-renew",
+    "tr-target",
+    "news-scope",
+    "news-freestaff",
+    "scr-owner",
+    "scr-k4",
+    "eco-2026",
+    "eco-prerun",
     "cal-title",
-    "scr-scout"
+    "sel-retire",
+    "scr-k3",
+    "eco-board",
+    "sel-resteam",
+    "staff-coach",
+    "sel-rep0xd",
+    "engine-est",
+    "cal-cups",
+    "cal-europe",
+    "cal-2026",
+    "cal-rng",
+    "scr-modern"
   ],
   "history": [
     {
@@ -340,6 +504,10 @@
     {
       "date": "2026-12-02",
       "pct": 91.14
+    },
+    {
+      "date": "2026-12-03",
+      "pct": 93.0
     }
   ]
 }
