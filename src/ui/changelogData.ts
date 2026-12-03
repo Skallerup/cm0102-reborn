@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-03',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Fyldspillerne i baggrundskampene spiller igen med fuld kondition som i originalen – udenlandske hold tabte ellers flere og flere kampe, og computerens klubber købte for mange ikke-ligaspillere fra sæson 3.", en: "Filler players in background matches now play at full condition as in the original – foreign sides lost more and more matches, and AI clubs bought too many non-league players from season 3." },
       { da: "Kampskærmen viser nu stillingen efter 90 minutter og forlænget spilletid samt straffesparkene i overskriftslinjen, som i CM 01/02.", en: "The match screen now shows the full-time and extra-time score and the penalty shoot-out result in the header line, as in CM 01/02." },
     ],
   },
