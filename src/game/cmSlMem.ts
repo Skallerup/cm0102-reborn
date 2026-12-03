@@ -326,6 +326,9 @@ function writeWant(m: SparseMem, e: Ent, staffOfId: StaffOfId, nNat: number): vo
     if (j) { const y = isoY(j); m.w16(k + 0x25, isoD(j)); m.w16(k + 0x27, y); m.w32(k + 0x29, leap(y)); }
     const y = isoY(ct.expires); m.w16(k + 0x2d, isoD(ct.expires)); m.w16(k + 0x2f, y); m.w32(k + 0x31, leap(y));
     m.w8(k + 0x35, 2 | (ct.partTime ? 0x80 : 0));
+    // +0x49: fri efter kontraktens udløb (Bosman – sat af 0x4c7ac0 @0x4c8a4d/0x4c9b15, cmContractManager.ts → Contract.cmB49).
+    // 0x846920 (@0x846ca8: restdage-leddet 0x846d2a) og 0x83f3a0's pris/sælger læser den; før stod den altid 0 her.
+    m.w8(k + 0x49, ct.cmB49 ? 1 : 0);
     const cc = p.cmContract;
     if (cc) { m.w8(k + 0x3d, cc.b3d); m.w8(k + 0x3e, cc.b3e); m.w8(k + 0x3f, cc.b3f); m.w8(k + 0x44, cc.b44); m.w8(k + 0x4e, cc.b4e ?? 0); }
     m.w32(k + 0x4a, -1);

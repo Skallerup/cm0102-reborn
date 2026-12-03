@@ -1,0 +1,263 @@
+// K7 lavligakøb (2/12, efter k7-loan-nltarget): den oversatte 0x83f3a0 på KØBSpladserne (rolle 0xb, +0x24 bit 0 = 0; LOAN=1 lejepladserne) hos engelske klubber på dato D – på oraklets
+// dagsbillede (SIDE=o) og på spillets hukommelse buildSlMem (SIDE=u) – plus pladsens nuværende mål +0xf. Tabel: købers division → målets division.
+//   SIDE=o [ORSEED=1] D=2003-01-12 DIR=<daysnap> npx tsx scripts/k7-lowbuy-fill.ts
+//   SIDE=u REAL=1 WORLD=<world-dbs2-oraclekeep.json> SEED=1 D=2003-01-12 npx tsx scripts/k7-lowbuy-fill.ts   (REAL=1 nødvendig: uden gives 0x846920 → 0x4a4850 fejlboks)
+import { readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { DEFAULT_DAYSNAP, loadDaySnap, readDaySnapIndex } from './oracle-days';
+import type { CmCtx, CmMem } from '../src/game/cmMem';
+import { genCtx } from '../src/game/cmGen/impls';
+import { getClubFinance_5a0590 } from '../src/game/cmWage';
+import { cmMemCall } from '../src/game/cmWageGame';
+import { slCall, slmOf } from '../src/game/cmShortlist';
+import { ensureCmp } from '../src/game/cmShortlistGame';
+import { PC_HOOK, TRACE } from '../src/game/cmGen/x86';
+import { getContract } from '../src/game/cmMem';
+import { deservedStatus_4ca470 } from '../src/game/cmContractWant';
+import { withMediaImpls, MEDIA_GEN } from '../src/game/cmMediaGame';
+
+const SIDE = process.env.SIDE ?? 'o', D = process.env.D ?? '2004-05-30', LOAN = !!process.env.LOAN, SEED = +(process.env.ORSEED ?? process.env.SEED ?? 1);
+const TIER: Record<string, string> = { 'English Premier Division': 'PL', 'English First Division': 'D1', 'English Second Division': 'D2', 'English Third Division': 'D3' };
+let m!: CmMem;
+let seasonOf: (cid: number) => number;
+let realC: CmCtx | null = null;
+let tierHook: ((a: number) => string) | null = null, ncHook = 0, nameHook: ((st: number) => string) | null = null;
+const miss = new Map<number, number>();
+let seed = 12345 + SEED;
+if (SIDE === 'o') {
+  const dir = process.env.DIR ?? `${homedir()}/cm0102-engine/oracle/daysnap/s${SEED}-3.9.60-y23-e14`; void DEFAULT_DAYSNAP;
+  const ix = readDaySnapIndex(dir)!;
+  m = loadDaySnap(ix, ix.snaps.find((s) => s.iso === D)!) as unknown as CmMem;
+  seasonOf = (cid) => m.u8(m.u32(m.u32(0xde1f54) + 0x91c) + 16 * cid);   // 0x579e46: TM +0x91c, 16 byte pr. klub
+} else {
+  const { loadOrCreate } = await import('./lib/snapshot');
+  const { buildSlMem } = await import('../src/game/cmShortlistGame');
+  const WF = process.env.WORLD!;
+  const w = JSON.parse(readFileSync(WF, 'utf8'));
+  const { continueGame, quickPlayUserMatch } = await import('../src/game/sim');
+  const { applyAction } = await import('../src/game/actions');
+  const advance = (g: any, until: string) => {
+    g.manager.holiday = {};
+    while (g.date < until) {
+      if (!g.userClub) { const offer = g.jobOffers.find((id: number) => g.clubs[id]?.manager === 0); if (offer) applyAction({ t: 'acceptJob', club: offer }); else for (const id of g.vacancies.slice(0, 3)) applyAction({ t: 'applyJob', club: id }); }
+      const r = continueGame(); if (r?.match) quickPlayUserMatch();
+    }
+  };
+  const g = loadOrCreate({ world: w, worldFile: WF, club: 'Arsenal', date: D, seed: SEED, mode: 'authentic', managerName: 'Test Smoke', advanceTag: 'k7-holiday-2', advance });
+  console.log('dato', g.date.slice(0, 10));
+  const SM = buildSlMem(g); m = SM.m; if (process.env.REAL) realC = SM.c;
+  nameHook = (st) => { const p = SM.byMem.get(m.s32(st)) as { first?: string; last?: string } | undefined; return p ? `${p.first ?? ''} ${p.last ?? ''}`.trim() : '?'; };
+  const since = `${+g.date.slice(0, 4) - (g.date.slice(5, 10) < '06-20' ? 1 : 0)}-06-20`, sea = new Map<number, number>();
+  for (const q of Object.values(g.players)) if (q.moves) for (const mv of q.moves) if (mv.loan && mv.date >= since) sea.set(mv.to, (sea.get(mv.to) ?? 0) + 1);
+  seasonOf = (cid) => sea.get(cid) ?? 0;   // rules2001.ts loanCounts
+  const engN = g.nations.findIndex((x: { name: string }) => x.name === 'England');
+  tierHook = (a) => { if (!a || m.u32(0xae23b4) + 0x245 * m.s32(a) !== a) return '-'; const cl = g.clubs[m.s32(a)]; if (!cl || cl.nation !== engN) return 'X'; return TIER[g.comps[cl.league]?.name ?? g.leagues[cl.league]?.name ?? ''] ?? 'NL'; };
+  ncHook = Math.max(...Object.keys(g.clubs).map(Number)) + 1;
+}
+// samme funktioner på begge sider (kun hukommelsen er forskellig): de oversatte (genCtx) + cmMemCall; frasorteringens genvej (PC_HOOK) slået fra.
+ensureCmp(); if (!process.env.REAL || process.env.NOHOOK) { delete PC_HOOK[0x83fa25]; delete PC_HOOK[0x843063]; }
+{ const dt = (a: number) => { const y = m.u16(a + 2), d = m.s16(a); return y > 1900 ? new Date(Date.UTC(y, 0, 1 + d)).toISOString().slice(0, 10) : `${y}/${d}`; }; console.log('DATOER', [0xae2c90, 0xae1010, 0xae1030, 0xae1040, 0xae1048, 0xae1058, 0xae1060, 0xae1090].map((a) => `${a.toString(16)}=${dt(a)}`).join(' ')); }
+const K = () => m.u32(m.u32(0xae1050)), ROWS = m.u32(0xae2d0c), CL = m.u32(0xae23b4);
+const loanees = new Map<number, number>();   // klubindeks → lejede i truppen (kontraktrækkens +4)
+{ const S = m.u32(0xae23bc), n = m.s32(0xae2364); for (let id = 0; id < n; id++) { if (!m.u32(S + 0x6e * id + 0x61)) continue; const lo = m.s32(ROWS + 79 * id + 4); if (lo < 0) continue; const ci = m.s32(K() + 80 * lo + 4); loanees.set(ci, (loanees.get(ci) ?? 0) + 1); } }
+const WHY = 0x5e7f0080;
+/** can_loan_player 0x8d0040 i hukommelsen (som canLoan_8d0040): kontrakt ≠ 5, ikke udlejet, job 0xb, 0x8ce990, og Englands 0x579d60 (PL fra samme
+ *  liga, 2 lejede i truppen; vinduet åbent i marts før sidste torsdag; sæsontælleren: oraklet TM +0x91c, os rules2001.ts loanCounts) – samme stub på begge sider */
+const canLoan = (club: number, st: number) => {
+  const k = getContract(m, st);
+  if (!k || (m.u8(k + 0x35) & 0x3f) === 5) return 0;
+  if (m.s32(ROWS + 79 * m.s32(st) + 4) >= 0) return 0;
+  if (m.u8(st + 0x3d) !== 0xb) return 0;
+  m.w16(WHY, 0);
+  if (!slCall(c, 0x8ce990, m.u32(0xde1f54), st, club, WHY, 0)) return 0;
+  const home = CL + 0x245 * m.s32(k + 4);
+  if (tierOfAdr(club) !== 'X') {
+    const dv = m.u32(club + 0x57);
+    if (dv && dv === m.u32(home + 0x57) && tierOfAdr(club) === 'PL') return 0;
+    if (seasonOf(m.s32(club)) >= 5) return 0;
+    if ((loanees.get(m.s32(club)) ?? 0) >= 2) return 0;
+  }
+  return 1;
+};
+const base: CmCtx = {
+  m,
+  rand: (k) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return k > 0 ? (seed >>> 8) % k : 0; },
+  call: (adr, ...a) => {
+    switch (adr) {
+      case 0x5a0590: return getClubFinance_5a0590(base, a[0]);
+      case 0x846920: case 0x849f00: case 0x844780: return slCall(c, adr, slmOf(m), ...a);
+      case 0x8cca10: return slCall(c, adr, m.u32(0xde1f54), ...a);
+      case 0x8d0040: { const n = a.length; return canLoan(a[n - 3] >>> 0, a[n - 2] >>> 0); }
+      // 0x8c7950's bsearch-sammenligning 0x8e55c0 (14-bytes poster efter staff-id, −1 sidst) og FIFA_RANKINGS::count_results_in_period 0x58d710
+      // (this = [0x?], nation, fra (måned, år), til (måned, år)) – oversat fra exe'en, så oraklets arbejdstilladelser er retvisende
+      case 0x8e55c0: { const x = m.s32(a[0] >>> 0), y = m.s32(a[1] >>> 0); if (x === -1 && y === -1) return 0; if (x === -1) return 1; if (y === -1) return -1; return (x - y) | 0; }
+      case 0x58d710: {
+        const fr = a[0] >>> 0, lo = (a[2] << 24 >> 24) + 12 * (a[3] & 0xffff), hi = (a[4] << 24 >> 24) + 12 * (a[5] & 0xffff);
+        const row = m.u32(fr) + 44 * m.s32(a[1] >>> 0), res = m.u32(row + 4); let k = 0;
+        for (let i = m.s16(row + 0xa) - 1; i >= 0; i--) { const e = res + 5 * i, v = m.u8(e + 2) + 12 * m.u16(e + 3); if (v < lo) break; if (v <= hi) k++; }
+        return k & 0xffff;
+      }
+    }
+    if (adr === 0x5e8290 && process.env.DBG && !miss.has(adr)) console.log('0x5e8290', a.map((x) => `${(x >>> 0).toString(16)}:${str(x >>> 0, 80)}`).join(' | '));
+    if (MEDIA_GEN[adr]) return MEDIA_GEN[adr](c, 0, a);
+    try { return cmMemCall(base, adr, ...a); } catch { miss.set(adr, (miss.get(adr) ?? 0) + 1); return 0; }
+  },
+};
+const c = genCtx(base);
+const str = (a: number, n = 60) => { let s = ''; if (!a) return s; for (let i = 0; i < n; i++) { const ch = m.u8(a + i); if (!ch) break; s += String.fromCharCode(ch); } return s.trim(); };
+const C = m.u32(0xae23b4), nc = ncHook || m.s32(0xae235c);
+const tierOfAdr = (a: number) => {
+  if (tierHook) return tierHook(a);
+  if (!a) return '-';
+  if (str(m.u32(a + 0x53) + 4, 51) !== 'England') return 'X';
+  const dv = m.u32(a + 0x57); return TIER[dv ? str(dv + 4, 51) : ''] ?? 'NL';
+};
+const stTier = (st: number) => (st ? tierOfAdr(m.u32(st + 0x39)) : '-');
+const S0 = m.u32(0xae23bc);
+if (process.env.PROBE) { for (const id of process.env.PROBE.split(',').map(Number)) { const st = S0 + 0x6e * id, k = getContract(m, st); console.log('PROBE', id, str(m.u32(st + 0x39) + 4), stTier(st), k ? `t${m.u8(k + 0x35) & 0x3f} exp ${m.u16(k + 0x2f)}/${m.s16(k + 0x2d)} ds ${deservedStatus_4ca470(m, st, k)} x49 ${m.u8(k + 0x49)} k4e ${m.u8(k + 0x4e)}` : 'ingen kontrakt', 'v52', m.s32(st + 0x52), 'age', m.u8(st + 0x22)); } process.exit(0); }
+// EXP=1: kontrakternes udløb (+0x2d) for spillere i PL-klubber pr. udløbsmåned og fortjent status (0x4ca470), derefter slut
+if (process.env.EXP) {
+  const h: Record<string, Record<string, number>> = {}, n = m.s32(0xae2364);
+  for (let id = 0; id < n; id++) { const st = S0 + 0x6e * id; if (stTier(st) !== 'PL') continue; const k = getContract(m, st); if (!k || (m.u8(k + 0x35) & 0x3f) !== 2) continue;
+    const y = m.u16(k + 0x2f), d = m.s16(k + 0x2d), ds = deservedStatus_4ca470(m, st, k); const mo = y > 1900 ? new Date(Date.UTC(y, 0, 1 + d)).toISOString().slice(0, 7) : `${y}`;
+    (h[`st${ds}`] ??= {})[mo] = (h[`st${ds}`][mo] ?? 0) + 1; (h.all ??= {})[mo] = (h.all[mo] ?? 0) + 1; }
+  for (const [k, o] of Object.entries(h)) console.log('EXP', k, JSON.stringify(Object.entries(o).sort()));
+  process.exit(0);
+}
+const slm = slmOf(m), ents = m.u32(slm + 0xdc);
+const cnt: Record<string, Record<string, number>> = {};
+const tab: Record<string, Record<string, number>> = {}, cur: Record<string, Record<string, number>> = {};
+const inc = (o: Record<string, Record<string, number>>, a: string, b: string) => { (o[a] ??= {})[b] = (o[a][b] ?? 0) + 1; };
+const rows: unknown[] = [];
+// RJ=1 (kræver NOHOOK=1 på vores side): hvorfor afvises kandidaterne på PL-købernes pladser – blokken i 0x83f3a0, der springer til 0x840a81,
+// pr. kandidatens division (PL/D1/…/X/-); kandidaten = listen [esp+0x90] + 12·[esp+0x40] ved 0x83fa25
+const RJ = !!process.env.RJ, rjTab: Record<string, Record<string, number>> = {};
+const rjSmp: Record<string, number[][]> = {}, rjWill: Record<string, number[][]> = {}; let rjClub = 0, wlBlocks: number[][] = [], wlPrev = NaN, wlPc = 0, wlSrc = ''; const wlTab: Record<string, Record<string, number[]>> = {}, stgTab: Record<string, Record<string, number>> = {}; let rjRaw = 0, rjSt = 0, rjLast = 0, rjOn = false, rjBuyer = '';
+// AF=1 (med RJ=1): pr. kandidat ved 0x840481 (sælgerens svar 0x84af00 på købsbuddet): bud [esp+0x24]+[esp+0x18], arg6/7 (ebx/edi), prisen
+// (esi @0x84b0e7, vej: arg6 / +0x52 / 0x4d1600), svaret og maks [esp+0x94] – rækkerne [køber, staffId, status, div, bud, a6, pris, vej, svar, +0x52, [esp+0x34] efter]
+const STG2 = new Set([0x84029a, 0x8402a7, 0x840327, 0x8404ad, 0x8404c1, 0x8404cd, 0x84060e, 0x840642, 0x84094e, 0x840586, 0x840159, 0x840167]);
+const RAW = !!process.env.RAW, rawRows: unknown[][] = []; const nmOf = (st: number) => (nameHook ? nameHook(st) : `${str(m.u32(st + 4))} ${str(m.u32(st + 8))}`);
+const AF = !!process.env.AF; const afRows: unknown[][] = [], bRows: unknown[][] = []; let b6Path: string[] = []; const b6Tab: Record<string, Record<string, number>> = {}; let afCur: unknown[] | null = null, afIn = false;
+if (RJ) TRACE.f = (pc, R) => {
+  if (!rjOn) return;
+  if (AF && pc >= 0x84b6f0 && pc < 0x84b8a0) { if (pc === 0x84b6f0) b6Path = []; b6Path.push(pc.toString(16).slice(3)); return; }
+  if (AF && (pc === 0x84029a || pc === 0x8402a7) && rjSt) { const k = getContract(m, rjSt); inc(b6Tab, `${stTier(rjSt)}:${k ? deservedStatus_4ca470(m, rjSt, k) : 'x'}`, `${pc === 0x84029a ? 1 : 0} ${b6Path.join(',')}`); if (k) { const y = m.u16(k + 0x2f), d = m.s16(k + 0x2d); inc(b6Tab, `exp:${stTier(rjSt)}:${deservedStatus_4ca470(m, rjSt, k)}`, y > 1900 ? new Date(Date.UTC(y, 0, 1 + d)).toISOString().slice(0, 7) : `${y}`); } }
+  if (AF && pc >= 0x84af00 && pc < 0x84b180) {
+    if (!afIn || !afCur) return;
+    if (pc === 0x84b0e7) afCur[6] = R.esi | 0;
+    else if (pc === 0x84b0c8) afCur[7] = 'v52'; else if (pc === 0x84b0cd) afCur[7] = 'ask'; else if (pc === 0x84b0ba || pc === 0x84b0bc) afCur[7] = afCur[7] ?? 'a6';
+    else if (pc === 0x84b031) afCur[7] = 'human';
+    else if (pc === 0x84b01c) afCur[8] = 2; else if (pc === 0x84b135 || pc === 0x84b159) afCur[8] = 1; else if (pc === 0x84b174) afCur[8] = 0; else if (pc === 0x84b162) afCur[8] = 'x';
+    return;
+  }
+  if (AF && afCur && pc >= 0x83f3a0 && pc <= 0x840c80 && afIn) { afIn = false; if (pc === 0x8404a9) afCur[10] = [R.m.s32((R.esp + 0x34) >>> 0), R.m.s32((R.esp + 0x94) >>> 0)]; }
+  if (AF && (pc === 0x840309 || pc === 0x840307) && rjSt) { const e = R.esp >>> 0, k = getContract(m, rjSt); bRows.push([rjClub, m.s32(rjSt), k ? deservedStatus_4ca470(m, rjSt, k) : -1, stTier(rjSt), pc === 0x840307 ? -9 : R.edi | 0, m.s32(e + 0x7c), m.s32(e + 0x44), m.s32(e + 0x18), m.s32(e + 0x14), m.s32(rjSt + 0x52), m.u32(e + 0x34) ? m.u8(m.u32(e + 0x34) + 0x49) : -1, m.u32(e + 0x34) ? m.u8(m.u32(e + 0x34) + 0x35) : -1, m.u32(e + 0x34) ? m.s32(m.u32(e + 0x34) + 4) : -1, str(m.u32(rjSt + 8) + 4) + ' ' + str(m.u32(rjSt + 4) + 4), rjRaw, (() => { const k = getContract(m, rjSt); return k ? `${m.u16(k + 0x2f)}/${m.s16(k + 0x2d)}` : ''; })(), str(m.u32(rjSt + 0x39) + 4)]); }
+  if (AF && pc === 0x840481 && rjSt) { const e = R.esp >>> 0, k = getContract(m, rjSt); afCur = [rjClub, m.s32(rjSt), k ? deservedStatus_4ca470(m, rjSt, k) : -1, stTier(rjSt), m.s32(e + 0x24) + m.s32(e + 0x18), [R.ebx | 0, R.edi | 0], null, null, null, m.s32(rjSt + 0x52), null]; afRows.push(afCur); afIn = true; }
+  if (pc >= 0x846920 && pc < 0x849c60) {   // viljen: faktorerne på [esp+0xc] (rammen (ebp & −8) − 0xf0) pr. blok
+    if (pc === 0x846920) { wlBlocks = []; wlPrev = NaN; wlPc = 0; wlSrc = ''; return; }
+    if (pc === 0x8474c4) wlSrc = 'ca'; else if (pc === 0x8474dc && wlSrc !== 'ca') wlSrc = 'nib'; else if (pc === 0x847585) wlBlocks.push([-2, 0, R.ebx & 0xff]);
+    if (pc < 0x846940) return;
+    const cv = m.f64((((R.ebp & ~7) - 0xf0) | 0) >>> 0);
+    if (cv !== wlPrev) { if (Number.isFinite(wlPrev) && wlPrev > 0 && cv > 0) wlBlocks.push([wlPc, Math.log(cv / wlPrev)]); else if (cv > 0) wlBlocks.push([-1, Math.log(cv)]); wlPrev = cv; }
+    wlPc = pc; return;
+  }
+  if (pc < 0x83f3a0 || pc > 0x840c80) return;
+  if (rjSt && (pc === 0x8400da || pc === 0x840148 || pc === 0x840481 || pc === 0x8404a9 || pc === 0x8405ea || pc === 0x8407a2 || pc === 0x84093f || STG2.has(pc))) { const k = getContract(m, rjSt); inc(stgTab, stTier(rjSt), `${pc.toString(16)}:${k ? deservedStatus_4ca470(m, rjSt, k) : 'x'}`); }
+  if (pc === 0x8407a2 && rjSt) { const o = (wlTab[stTier(rjSt)] ??= {}); for (const [b, f, x] of wlBlocks) { const k = b === -2 ? `bl:${wlSrc}${x}` : b < 0 ? 'init' : b.toString(16); const e = (o[k] ??= [0, 0]); e[0]++; e[1] += f; } const e = (o.calls ??= [0, 0]); e[0]++; }
+  if (pc === 0x83fa25) { rjSt = S0 + 0x6e * m.s32((R.edx + 12 * R.ecx) >>> 0); }
+  else if (pc === 0x840a81 && rjSt) { inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, rjLast.toString(16)); rjSt = 0; }
+  else if (pc === 0x8400da && rjSt) inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, 'eval');
+  else if (pc === 0x84093f && rjSt) inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, 'best');
+  else if (pc === 0x84013e && rjSt) {
+    rjRaw = R.ecx | 0;
+    // RAW=1: rå score ved 0x84013e (ecx = 0x840d80's ud-værdi [esp+0x2c]) mod tærsklen [esp+0x68] og bedste [esp+0x58]; [esp+0x18] = 0x840d80's retur (værdi),
+    // [esp+0x14] ≠ 0 = 0x840d80-grenen – rækkerne [køber, navn, status, div, score, [esp+0x68], [esp+0x58], [esp+0x18], [esp+0x14], udløb, +0x52, CA, PA, alder, klub]
+    if (RAW && stTier(rjSt) === 'PL') { const e = R.esp >>> 0, k = getContract(m, rjSt), rec = m.u32(rjSt + 0x61), y = k ? m.u16(k + 0x2f) : 0, d = k ? m.s16(k + 0x2d) : 0;
+      rawRows.push([rjClub, nmOf(rjSt), k ? deservedStatus_4ca470(m, rjSt, k) : -1, stTier(rjSt), R.ecx | 0, m.s32(e + 0x68), m.s32(e + 0x58), m.s32(e + 0x18), m.s32(e + 0x14), y > 1900 ? new Date(Date.UTC(y, 0, 1 + d)).toISOString().slice(0, 10) : `${y}`, m.s32(rjSt + 0x52), rec ? m.s16(rec + 5) : -1, rec ? m.s16(rec + 7) : -1, m.u8(rjSt + 0x22), str(m.u32(rjSt + 0x39) + 4)]); }
+  }
+  else if (pc === 0x8407a2 && rjSt) { const e = R.esp >>> 0; (rjWill[stTier(rjSt)] ??= []).push([m.f64(e + 0x34), m.s32(rjSt), rjClub, m.s32(e + 0x2c)]); }
+  else if (pc === 0x8405ea && rjSt) { const e = R.esp >>> 0; (rjSmp[stTier(rjSt)] ??= []).push([rjRaw, m.s32(e + 0x2c), m.s32(e + 0x34), m.s32(e + 0x94), m.s32(e + 0x58), m.s32(e + 0x18)]); }
+  rjLast = pc;
+};
+withMediaImpls(() => {
+for (let ix = 0; ix < nc; ix++) {
+  const club = C + 0x245 * ix, t = tierOfAdr(club);
+  if (t === 'X' || t === '-') continue;
+  const base = m.u32(ents + 9 * ix); if (!base) continue;
+  for (let i = 0; i < 40; i++) {
+    const s = base + 37 * i;
+    if (m.u8(s) !== 0xb || !!(m.u8(s + 0x24) & 1) !== LOAN) continue;
+    inc(cnt, t, 'slots'); if (m.s32(s + 0xf) < 0 || m.s32(s + 0xf) === m.s32(s + 0x13)) inc(cnt, t, 'empty'); if (m.s32(s + 0x17) >= 0) inc(cnt, t, 'mark');
+    { const yr = m.u16(s + 0x1d), dy = m.s16(s + 0x1b); inc(cnt, t, yr > 1900 ? `y${yr}` : 'y?'); if (yr > 1900) { const iso = new Date(Date.UTC(yr, 0, 1 + dy)).toISOString().slice(0, 10); inc(cnt, t, iso <= D ? 'due' : 'later'); } }
+    const f0 = m.s32(s + 0xf), st0 = f0 > -1 ? S0 + 0x6e * f0 : 0;
+    inc(cur, t, f0 > -1 ? stTier(st0) : 'ingen');
+    if (f0 > -1 && f0 !== m.s32(s + 0x13) && stTier(st0) === 'NL') { inc(cnt, t, m.s32(s + 0x17) >= 0 ? 'NLmark' : 'NLnomark'); const k = getContract(m, st0); inc(cnt, t, `NLk${k ? m.u8(k + 0x35) & 0x3f : 'x'}`); inc(cnt, t, `NLtr${m.u8(st0 + 0x3d)}`); }
+    // ny søgning på den tømte plads (som 0x83b6e0 @0x83ba96: +0x24 bit 0 ryddes før kaldet) – skrivningerne genskabes bagefter
+    const save = [...Array(37)].map((_, k) => m.u8(s + k));
+    m.w32(s + 0xf, -1); m.w32(s + 0x13, -1);
+    rjOn = RJ && t === 'PL'; rjBuyer = t; rjClub = ix; TRACE.on = rjOn;
+    slCall(realC ?? c, 0x83f3a0, slm, s, club, 0);
+    TRACE.on = false; rjOn = false;
+    const f1 = m.s32(s + 0xf), st1 = f1 > -1 ? S0 + 0x6e * f1 : 0;
+    inc(tab, t, f1 > -1 ? stTier(st1) : 'ingen');
+    rows.push({ club: str(club + 4), cix: ix, t, f0, f1, h: (save[0x13] | (save[0x14] << 8) | (save[0x15] << 16) | (save[0x16] << 24)) | 0, grp: save[0x24] & 0x1e, s0: st0 ? m.s32(m.u32(st0 + 0x39)) : null, s1: st1 ? m.s32(m.u32(st1 + 0x39)) : null, b7s: (save[7] | (save[8] << 8) | (save[9] << 16) | (save[10] << 24)) | 0, rawCur: f0,  cur: f0 > -1 ? stTier(st0) : null, neu: f1 > -1 ? stTier(st1) : null, b7: m.s32(s + 7), b3: m.s32(s + 3), age: f1 > -1 ? m.u8(st1 + 0x22) : null, name: f1 > -1 ? str(m.u32(st1 + 8) + 4) : '' });
+    save.forEach((v, k) => m.w8(s + k, v));
+  }
+}
+});
+{ // positionslisterne A (slm +0x18, antal +0x98): målets division × værdi 0 / > 0, og rækkefølgen (første 40 med værdi 0)
+  const pl: Record<string, number> = {}; let first = '';
+  for (let pos = 0; pos < 15; pos++) {
+    const A = m.u32(slm + 0x18 + 4 * pos), n = m.s32(slm + 0x98 + 4 * pos);
+    for (let i = 0; i < n; i++) { const id = m.s32(A + 12 * i), va = m.s32(A + 12 * i + 8); const st = S0 + 0x6e * id; const k = `${stTier(st)}${va > 0 ? '+' : '0'}`; pl[k] = (pl[k] ?? 0) + 1; if (pos === 14 && i < 400 && va <= 0) first += stTier(st)[0]; }
+  }
+  console.log('lister A', JSON.stringify(Object.fromEntries(Object.entries(pl).sort())), '\n pos14 va0 rækkefølge', first.slice(0, 200));
+}
+{ // spillerpuljen: frie ('-') og PL-spillere – antal, CA ≥ 100/120/140, værdi > 1M, verdensomdømme ≥ 5000, rækkens +0xb (status) og kontraktens +0x4f-type
+  const n = m.s32(0xae2364) - 16, pool: Record<string, Record<string, number>> = {};
+  for (let id = 0; id < n; id++) {
+    const st = S0 + 0x6e * id, rec = m.u32(st + 0x61); if (!rec || m.u8(st + 0x3d) !== 0xb) continue;
+    const t = stTier(st); if (t !== '-' && t !== 'PL') continue;
+    const ca = m.s16(rec + 5), o = (pool[t] ??= {}), k = getContract(m, st), rb = m.u8(ROWS + 79 * id + 0xb);
+    const add = (x: string) => { o[x] = (o[x] ?? 0) + 1; };
+    add('n'); if (ca >= 100) add('ca100'); if (ca >= 120) add('ca120'); if (ca >= 140) add('ca140'); if (m.s32(st + 0x52) > 1e6) add('v1M'); if (m.s16(rec + 0xd) >= 5000) add('rep5k');
+    add(`rb${(rb & 0xf).toString(16)}`); if ((rb & 0x30) === 0x10) add('ret'); if (k) add(`k4f${(m.u8(k + 0x4f) >> 4).toString(16)}`); if (k && m.u32(k + 0x45)) add('k45'); if (k && t === 'PL') { const cl = m.s8(k + 0x3d); add(`s${m.u8(k + 0x4f) >> 4}:${cl <= -30 ? 'a≤-30' : cl <= 0 ? 'b≤0' : cl <= 25 ? 'c≤25' : cl <= 45 ? 'd≤45' : cl <= 75 ? 'e≤75' : 'f>75'}`); add(`ds${deservedStatus_4ca470(m, st, k)}`); }
+  }
+  for (const [t, o] of Object.entries(pool)) console.log('pulje', t, JSON.stringify(Object.fromEntries(Object.entries(o).sort())));
+}
+const hist: Record<string, number[]> = {};
+for (let ix = 0; ix < nc; ix++) { const t = tierOfAdr(C + 0x245 * ix); if (t === 'X' || t === '-') continue; const h = (hist[t] ??= [0, 0, 0, 0, 0, 0, 0, 0, 0]); h[Math.min(5, seasonOf(m.s32(C + 0x245 * ix)))]++; h[6 + Math.min(2, loanees.get(m.s32(C + 0x245 * ix)) ?? 0)]++; }
+console.log('lejer i sæsonen 0/1/2/3/4/5+ | lejede i truppen 0/1/2+ pr. division');
+for (const [t, h] of Object.entries(hist)) console.log(` ${t.padEnd(3)} ${h.slice(0, 6).join('/')} | ${h.slice(6).join('/')}`);
+const COLS = ['PL', 'D1', 'D2', 'D3', 'NL', 'X', '-', 'ingen'];
+const pr = (title: string, o: Record<string, Record<string, number>>) => {
+  console.log(`${title}\n køber  ${COLS.map((x) => x.padStart(6)).join('')}`);
+  for (const t of ['PL', 'D1', 'D2', 'D3', 'NL']) console.log(` ${t.padEnd(6)} ${COLS.map((x) => String(o[t]?.[x] ?? 0).padStart(6)).join('')}`);
+};
+console.log(`${SIDE === 'o' ? 'oraklet' : 'os'} frø ${SEED} ${D}; ikke porterede: ${[...miss].map(([a, k]) => `0x${a.toString(16)}×${k}`).join(' ') || 'ingen'}`);
+for (const [t, o] of Object.entries(cnt)) console.log(' pladser', t, JSON.stringify(o));
+pr('pladsens mål +0xf nu (målets klubdivision)', cur);
+pr('0x83f3a0 kørt igen på den tømte plads', tab);
+if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(rows));
+if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-af.json'), JSON.stringify(afRows));
+if (RAW && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-raw.json'), JSON.stringify(rawRows));
+if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-b.json'), JSON.stringify(bRows));
+if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-b6.json'), JSON.stringify(b6Tab));
+if (RJ) { if (process.env.OUT) { writeFileSync(process.env.OUT.replace(/\.json$/, '-rj.json'), JSON.stringify(rjTab)); writeFileSync(process.env.OUT.replace(/\.json$/, '-smp.json'), JSON.stringify(rjSmp)); writeFileSync(process.env.OUT.replace(/\.json$/, '-will.json'), JSON.stringify(rjWill)); writeFileSync(process.env.OUT.replace(/\.json$/, '-wl.json'), JSON.stringify(wlTab)); writeFileSync(process.env.OUT.replace(/\.json$/, '-stg.json'), JSON.stringify(stgTab)); } for (const [k, o] of Object.entries(rjTab)) console.log('RJ', k, JSON.stringify(Object.entries(o).filter(([a]) => a === 'eval' || a === 'best' || parseInt(a, 16) >= 0x840148).sort((a, b) => b[1] - a[1]))); }
+{ // åbne bud (TM-tabellen) på lavligaspillere: købers division × tilstand +0x2c
+  const tm = m.u32(0xde1f54), offers = m.u32(tm), nOff = m.s32(tm + 4), ob: Record<string, Record<string, number>> = {};
+  for (let i = 0; i < nOff; i++) {
+    const o = m.u32(offers + 4 * i); if (!o || m.u8(o + 0x11) !== 0xb) continue;
+    const st = S0 + 0x6e * m.s32(o + 0xc); if (stTier(st) !== 'NL') continue;
+    inc(ob, tierOfAdr(C + 0x245 * m.s32(o + 8)), m.u8(o + 0x2c).toString(16)); if (m.u8(o + 0x2c) === 0x13) inc(ob, 'dato13', `${m.u16(o + 0x14)}-${String(new Date(Date.UTC(2000, 0, 1 + m.s16(o + 0x12))).getUTCMonth() + 1).padStart(2, '0')}`);
+  }
+  console.log('åbne bud på NL-spillere (køber → tilstand)', JSON.stringify(ob), 'nOff', nOff);
+}
+{ // dubletter: hvor mange D2/D3-pladser sigter mod samme lavligaspiller (nuværende mål og frisk fyldning)
+  const r = rows as { t: string; cur: string | null; neu: string | null; f0: number; f1: number }[];
+  for (const [nm, key, tk] of [['nu', 'f0', 'cur'], ['frisk', 'f1', 'neu']] as const) {
+    const xs = r.filter((x) => (x.t === 'D2' || x.t === 'D3') && x[tk] === 'NL').map((x) => x[key]);
+    console.log(`D2/D3 → NL ${nm}: mål ${xs.length}, forskellige spillere ${new Set(xs).size}`);
+  }
+}
+if (process.env.CM_SL_840CHECK) { const { EVAL_STATS } = await import('../src/game/cmSlEval'); console.log('EVAL_STATS', JSON.stringify(EVAL_STATS), 'klub', str(0x300171ef + 4), (0x300171ef - C) / 0x245, 'humanSlot?', str(m.u32(0x5f13aeec)), 'nc', nc); }
