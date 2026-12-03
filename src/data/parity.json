@@ -273,7 +273,7 @@
         },
         {
           "id": "tr-loan",
-          "title": "Lejesporets rest: udlejede fra engelske klubber slut s2 17/15/12 mod 9/9/6 (3/12, salg af udlejede jul–mar 80 mod 89); arbejdstilladelsen 0x8c7950 mangler 0x8e55c0/0x58d710 (udland X 51|4); menneskets lejebud bruger gammel regel",
+          "title": "Lejesporets rest: udlejede fra engelske klubber slut s2 17/15/12 mod 9/9/6 (3/12, salg af udlejede jul–mar 80 mod 89); kort/lang-valget 0x842740 (W2 0x846920 ≥ 2,75) er ens begge sider (s4f 6 → lang) – overskuddet er antallet af lejeforsøg (marts frø 1: 49 kald, ~33 lejer mod oraklets ~15 på 4 uger); arbejdstilladelsen 0x8c7950 mangler 0x8e55c0/0x58d710 (udland X 51|4); menneskets lejebud bruger gammel regel",
           "size": "M",
           "hours": 5,
           "gain": 2,
