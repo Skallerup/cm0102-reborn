@@ -309,7 +309,7 @@ function f_840d80_4(R: X86, pc: number): number {
       case 38: // 840fe8
         R.push(0x6); // 840fe8: push 6
         R.push((R.eax >>> 0)); // 840fea: push eax
-        R.call(0x544410, { n: 0, thisEcx: false, calleeClean: false }); // 840feb: call 0x544410
+        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); /* n rettet 0 → 2 (cdecl: personpost, egenskab) */ // 840feb: call 0x544410
         R.edx = (R.m.u32(((R.esp + 0x20) | 0) >>> 0)) | 0; // 840ff0: mov edx, dword ptr [esp + 0x20]
         R.m.w8(((R.esp + 0x16) | 0) >>> 0, ((R.eax >>> 0) & 0xff)); // 840ff4: mov byte ptr [esp + 0x16], al
         R.push((R.edx >>> 0)); // 840ff8: push edx
@@ -361,7 +361,7 @@ function f_840d80_5(R: X86, pc: number): number {
       case 46: // 84103d
         R.push(0x6); // 84103d: push 6
         R.push((R.eax >>> 0)); // 84103f: push eax
-        R.call(0x544410, { n: 0, thisEcx: false, calleeClean: false }); // 841040: call 0x544410
+        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); /* n rettet 0 → 2 (cdecl: personpost, egenskab) */ // 841040: call 0x544410
         R.ecx = (R.m.u32(((R.esi) | 0) >>> 0)) | 0; // 841045: mov ecx, dword ptr [esi]
         R.ebx = ((R.ebx & 0xffffff00) | (((((R.eax >>> 0) & 0xff)) & 0xff) << 0)) | 0; // 841047: mov bl, al
         R.push((R.ecx >>> 0)); // 841049: push ecx
@@ -433,7 +433,7 @@ function f_840d80_6(R: X86, pc: number): number {
         R.push(0x5); // 8410bd: push 5
         R.edx = (R.m.u32(((R.esi + 0x69) | 0) >>> 0)) | 0; // 8410bf: mov edx, dword ptr [esi + 0x69]
         R.push((R.edx >>> 0)); // 8410c2: push edx
-        R.call(0x544410, { n: 0, thisEcx: false, calleeClean: false }); // 8410c3: call 0x544410
+        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); /* n rettet 0 → 2 (cdecl: personpost, egenskab) */ // 8410c3: call 0x544410
         R.ebx = ((R.ebx & 0xffffff00) | (((((R.eax >>> 0) & 0xff)) & 0xff) << 0)) | 0; // 8410c8: mov bl, al
         R.push((R.esi >>> 0)); // 8410ca: push esi
         R.ebx = ((R.ebx & 0xffffff00) | (((R.add(((R.ebx >>> 0) & 0xff), 0x5, 8)) & 0xff) << 0)) | 0; // 8410cb: add bl, 5
@@ -484,7 +484,7 @@ function f_840d80_7(R: X86, pc: number): number {
       case 66: // 841110
         R.push(0x5); // 841110: push 5
         R.push((R.eax >>> 0)); // 841112: push eax
-        R.call(0x544410, { n: 0, thisEcx: false, calleeClean: false }); // 841113: call 0x544410
+        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); /* n rettet 0 → 2 (cdecl: personpost, egenskab) */ // 841113: call 0x544410
         R.ecx = (R.m.u32(((R.esi) | 0) >>> 0)) | 0; // 841118: mov ecx, dword ptr [esi]
         R.ebx = ((R.ebx & 0xffffff00) | (((((R.eax >>> 0) & 0xff)) & 0xff) << 0)) | 0; // 84111a: mov bl, al
         R.push((R.ecx >>> 0)); // 84111c: push ecx

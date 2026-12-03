@@ -202,7 +202,7 @@ function f_83f3a0_3(R: X86, pc: number): number {
       case 25: // 83f54f
         R.push(0x6); // 83f54f: push 6
         R.push((R.eax >>> 0)); // 83f551: push eax
-        R.call(0x544410, { n: 0, thisEcx: false, calleeClean: false }); // 83f552: call 0x544410
+        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); /* n rettet 0 → 2 (cdecl: personpost, egenskab) */ // 83f552: call 0x544410
         R.ecx = (R.m.u32(((R.edi) | 0) >>> 0)) | 0; // 83f557: mov ecx, dword ptr [edi]
         R.push(0x5); // 83f559: push 5
         R.esi = ((R.esi & 0xffff0000) | (((((((R.eax >>> 0) & 0xff)) << 24 >> 24)) & 0xffff) << 0)) | 0; // 83f55b: movsx si, al

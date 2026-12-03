@@ -325,7 +325,7 @@ function f_8b2880_4(R: X86, pc: number): number {
         R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esi + 0x10) | 0) >>> 0)) & 0xff) << 0)) | 0; // 8b2aac: mov dl, byte ptr [esi + 0x10]
         R.push((R.edx >>> 0)); // 8b2aaf: push edx
         R.push((R.esi >>> 0)); // 8b2ab0: push esi
-        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); // 8b2ab1: call 0x544410
+        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); /* n rettet 0 → 2 (cdecl: personpost, egenskab) */ // 8b2ab1: call 0x544410
         R.edx = (((R.m.u8(((R.esi + 0xe) | 0) >>> 0)) << 24 >> 24)) | 0; // 8b2ab6: movsx edx, byte ptr [esi + 0xe]
         R.ecx = (((((R.eax >>> 0) & 0xff)) << 24 >> 24)) | 0; // 8b2aba: movsx ecx, al
         R.eax = (((R.m.u8(((R.esi + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 8b2abd: movsx eax, byte ptr [esi + 0x12]
@@ -351,7 +351,7 @@ function f_8b2880_5(R: X86, pc: number): number {
         R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esi + 0x21) | 0) >>> 0)) & 0xff) << 0)) | 0; // 8b2add: mov dl, byte ptr [esi + 0x21]
         R.push((R.edx >>> 0)); // 8b2ae0: push edx
         R.push((R.esi >>> 0)); // 8b2ae1: push esi
-        R.call(0x544410, { n: 0, thisEcx: false, calleeClean: false }); // 8b2ae2: call 0x544410
+        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); /* n rettet 0 → 2 (cdecl: personpost, egenskab) */ // 8b2ae2: call 0x544410
         R.edi = (((((R.eax >>> 0) & 0xff)) << 24 >> 24)) | 0; // 8b2ae7: movsx edi, al
         R.eax = ((R.eax & 0xffffff00) | (((R.m.u8(((R.esi + 0x10) | 0) >>> 0)) & 0xff) << 0)) | 0; // 8b2aea: mov al, byte ptr [esi + 0x10]
         R.push((R.eax >>> 0)); // 8b2aed: push eax
@@ -373,7 +373,7 @@ function f_8b2880_5(R: X86, pc: number): number {
         R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esi + 0x10) | 0) >>> 0)) & 0xff) << 0)) | 0; // 8b2b14: mov dl, byte ptr [esi + 0x10]
         R.push((R.edx >>> 0)); // 8b2b17: push edx
         R.push((R.esi >>> 0)); // 8b2b18: push esi
-        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); // 8b2b19: call 0x544410
+        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); /* n rettet 0 → 2 (cdecl: personpost, egenskab) */ // 8b2b19: call 0x544410
         R.ecx = (((R.m.u8(((R.esi + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 8b2b1e: movsx ecx, byte ptr [esi + 0x12]
         R.eax = (((((R.eax >>> 0) & 0xff)) << 24 >> 24)) | 0; // 8b2b22: movsx eax, al
         R.eax = (R.add((R.eax >>> 0), (R.ecx >>> 0), 32)) | 0; // 8b2b25: add eax, ecx
@@ -386,7 +386,7 @@ function f_8b2880_5(R: X86, pc: number): number {
         R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esi + 0x10) | 0) >>> 0)) & 0xff) << 0)) | 0; // 8b2b31: mov dl, byte ptr [esi + 0x10]
         R.push((R.edx >>> 0)); // 8b2b34: push edx
         R.push((R.esi >>> 0)); // 8b2b35: push esi
-        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); // 8b2b36: call 0x544410
+        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); /* n rettet 0 → 2 (cdecl: personpost, egenskab) */ // 8b2b36: call 0x544410
         R.ecx = (((R.m.u8(((R.esi + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 8b2b3b: movsx ecx, byte ptr [esi + 0x12]
         R.eax = (((((R.eax >>> 0) & 0xff)) << 24 >> 24)) | 0; // 8b2b3f: movsx eax, al
         R.eax = (R.sub((R.eax >>> 0), (R.ecx >>> 0), 32)) | 0; // 8b2b42: sub eax, ecx
@@ -400,7 +400,7 @@ function f_8b2880_5(R: X86, pc: number): number {
         R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esi + 0x11) | 0) >>> 0)) & 0xff) << 0)) | 0; // 8b2b51: mov dl, byte ptr [esi + 0x11]
         R.push((R.edx >>> 0)); // 8b2b54: push edx
         R.push((R.esi >>> 0)); // 8b2b55: push esi
-        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); // 8b2b56: call 0x544410
+        R.call(0x544410, { n: 2, thisEcx: false, calleeClean: false }); /* n rettet 0 → 2 (cdecl: personpost, egenskab) */ // 8b2b56: call 0x544410
         R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 8b2b5b: add esp, 8
         pc = 56; continue;
       default: return pc;
