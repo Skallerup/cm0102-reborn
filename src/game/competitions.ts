@@ -12,7 +12,7 @@ import { econIncome } from './econ';
 import { cmActive, cmRand } from './cmPlayerData';
 import { CM_LEAGUE_CUT, cmCalendarOn, cmFaCupDate, cmFindNewDate, cmLeagueSchedule, cmPlaceFixture } from './cmCalendar';
 import { cmEuroFinished, cmEuroResult } from './cmEurope';
-import { FA_ENTRANTS, cmCupDrawDate, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupStructure, cmRandomizeRound, cmVansEntrants } from './cmCups';
+import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHomeFirst, cmCupRoundFlags, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupStructure, cmRandomizeRound, cmVansEntrants } from './cmCups';
 import { nation01 } from './cmFitness';
 import { CM_LEAGUE_FLAGS, cmLeaguePairs } from './cmFixtures';
 
@@ -255,6 +255,18 @@ export function setupCup(nation: number, name: string, clubs: number[], season: 
       meta: { roundsTotal: 9, byes: [], round: 0, cmYear: season, cmCup: 'ENG', cmDirect: true, cmFa: 1, cmDraw: {} } };
     return;
   }
+  // (3/12) landenes pokaler med porteret collect_entrants (cmCups.ts CM_CUP_ENTRANTS – DenCup 0x551240): listen samles ved sæsonens start
+  // (vt+8, fx 0x551500), og runderne trækkes på lodtrækningsdatoerne som FA Cup'en (cmFaCupDay)
+  const natKey = cmNatCupOn(g, nation);
+  if (natKey) {
+    // ved spilstart findes club.dat's divisioner (g.cmFinRaw/cmLowerDiv) først efter cmFinanceNewGame – så samles listen på første dag (cmFaCupDay)
+    const ent = g.cmFinRaw ? CM_CUP_ENTRANTS[natKey](g, nation) : null;
+    let rounds = 0;
+    while (cmCupRoundShape(natKey, season, rounds + 1)) rounds++;
+    g.comps[id] = { id, name, type: 'cup', nation, tier: 0, clubs: ent?.slice() ?? [], table: [], ties: [], stage: '', finished: false, pending: 0,
+      meta: { roundsTotal: rounds, byes: [], round: 0, cmYear: season, cmCup: natKey, cmDirect: true, cmFa: 1, ...(ent ? { cmEnt: ent } : {}), cmDraw: {} } };
+    return;
+  }
   const comp: Competition = { id, name, type: 'cup', nation, tier: 0, clubs: clubs.slice(), table: [], ties: [], stage: '', finished: false, pending: 0 };
   g.comps[id] = comp;
   const sorted = clubs.slice().sort((a, b) => g.clubs[b].rep - g.clubs[a].rep);
@@ -280,7 +292,8 @@ export function setupCup(nation: number, name: string, clubs: number[], season: 
 /** (16/11) Datoen for pokalens første kamp i sæsonen `season` (som setupCup/createCupRound) – sæsonskiftet pr. land vælger pokalens år efter den */
 export function cupFirstDate(nation: number, n: number, season: number): string {
   const g = gs();
-  const fa = cmFaOn(g, nation) ? cmCupRound('ENG', season, 1, 9, true)?.date : undefined;
+  const natKey = cmFaOn(g, nation) ? 'ENG' : cmNatCupOn(g, nation);
+  const fa = natKey ? cmCupRound(natKey, season, 1, 1, true)?.date : undefined;
   if (fa) return fa;
   let size = 1;
   while (size < n) size *= 2;
@@ -431,7 +444,9 @@ function createCupRound(comp: Competition, pairs: [number, number][], round: num
   comp.meta!.round = round;
   for (const [a, b] of pairs) {
     // lavere rangeret hold får hjemmebane (FA Cup'en som originalen: lodtrækningens side a – set_home_teams_for_round 0x51e870)
-    const [h, aw] = comp.meta?.cmFa || g.clubs[a].rep < g.clubs[b].rep ? [a, b] : [b, a];
+    // landenes pokaler: rundens +0x0b & 1 → divisionernes +0x69 (cmCupHomeFirst – 0x522360)
+    const homeA = comp.meta?.cmFa ? !(cmCupRoundFlags(comp.meta.cmCup as string, comp.meta.cmYear as number, round) & 1) || cmCupHomeFirst(g, a, b) : g.clubs[a].rep < g.clubs[b].rep;
+    const [h, aw] = homeA ? [a, b] : [b, a];
     if (info) {
       const tie: Tie = { id: g.nextId.tie++, a: h, b: aw, legs: info.legs, stage, fx: [] };
       comp.ties.push(tie);
@@ -459,6 +474,14 @@ export function cmFaOn(g: GameState, nation: number): boolean {
   return g.cmCupPort === 1 && cmCalendarOn(g) && cmCupKey(g, nation) === 'ENG';
 }
 
+/** (3/12) landets pokal med porteret deltagerliste (cmCups.ts CM_CUP_ENTRANTS): spil startet med modulet (g.cmNatCups) og originalens kalender →
+ *  tabel-nøglen, ellers null */
+export function cmNatCupOn(g: GameState, nation: number): string | null {
+  if (g.cmNatCups !== 1 || !cmCalendarOn(g)) return null;
+  const key = cmCupKey(g, nation);
+  return key && key !== 'ENG' && CM_CUP_ENTRANTS[key] ? key : null;
+}
+
 /** (22/11) FA Cup'ens dag (EngFaCup::update_for_date 0x570550 + Cup::update_for_date 0x51f890 – cmCups.ts):
  *   - 3/10 i pokalens år: deltagerne (collect_entrants 0x56fab0) → comp.clubs/meta.cmEnt
  *   - rundens lodtrækningsdato (+0x00): alle rundens hold kendt (forrige rundes kampe afgjort) → randomize_round_teams 0x51e220 og rundens
@@ -467,7 +490,11 @@ export function cmFaCupDay(g: GameState): void {
   for (const comp of Object.values(g.comps)) {
     const m = comp.meta;
     if (!m?.cmFa || comp.finished) continue;
-    const year = m.cmYear as number;
+    const year = m.cmYear as number, key = (m.cmCup as string | undefined) ?? 'ENG';
+    if (!m.cmEnt && key !== 'ENG') {
+      m.cmEnt = CM_CUP_ENTRANTS[key]?.(g, comp.nation) ?? [];
+      comp.clubs = (m.cmEnt as number[]).slice();
+    }
     if (!m.cmEnt) {
       if (g.date < `${year}-10-03`) continue;
       const ent = cmFaCupEntrants(g, comp.nation, year, cmRand(g.seed ?? 0, 0x56fab0, year));
@@ -478,16 +505,16 @@ export function cmFaCupDay(g: GameState): void {
     const r = (m.round as number) + 1;
     if (r > (m.roundsTotal as number)) continue;
     const draws = m.cmDraw as Record<number, string>;
-    const due = draws[r] ?? cmCupDrawDate('ENG', year, r);
+    const due = draws[r] ?? cmCupDrawDate(key, year, r);
     if (!due || g.date < due) continue;
     const prev = r > 1 ? comp.ties.filter((t) => t.stage === comp.stage) : [];
     if (prev.some((t) => !t.winner)) {
       const next = addDays(g.date, 1);
       draws[r] = next;
-      for (let k = r + 1; k <= (m.roundsTotal as number); k++) if ((draws[k] ?? cmCupDrawDate('ENG', year, k) ?? '') < next) draws[k] = next;
+      for (let k = r + 1; k <= (m.roundsTotal as number); k++) if ((draws[k] ?? cmCupDrawDate(key, year, k) ?? '') < next) draws[k] = next;
       continue;
     }
-    const shape = cmCupRoundShape('ENG', year, r);
+    const shape = cmCupRoundShape(key, year, r);
     if (!shape) continue;
     const ent = m.cmEnt as number[];
     // rundens faste antal kampe (+0x1a); mangler databasen deltagere (2026/27), går hold uden modstander videre (meta.cmFaBye)

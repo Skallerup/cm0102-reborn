@@ -312,3 +312,53 @@ export function cmCupRoundShape(key: string, year: number, round: number): [numb
   const r = roundsOf(key, year)?.[round - 1];
   return r ? [r[10], r[11], r[12], r[13]] : null;
 }
+
+// ------------------------------------------------------------------------------------------------ de øvrige landes pokaler (3/12-2026)
+// DenCup (vtabel 0x969590): vt+8 0x551500 (ny sæson: listen +0xa7, rundetabellen +0xa3 og kamptræet +0xad frigives, +0x40 år + 1,
+// collect_entrants 0x551240, set_up_rounds +0x8c, map_fixture_tree +0x94) – runderne trækkes derefter af Cup::update_for_date 0x51f890 /
+// draw_round 0x51c410 som FA Cup'en (competitions.ts cmFaCupDay): ikke-seedet (+0x0d & 0x400 = 0), +0x0b & 4 = 0 → randomize_round_teams
+// 0x51e220; +0x0b & 1 (DEN runde 1–6) → set_home_teams_for_round 0x51e870 spørger vt+0x90 = 0x522360 (cmCupHomeFirst).
+
+/** divisionens id fra ligaens navn – kørende eller skjult (comp.dat-id'et i 'CM<id>'/'HCM<id>'); −1 uden */
+function divIdByName(g: GameState, name: string): number {
+  for (const [id, l] of Object.entries(g.leagues)) { const m = /^H?CM(\d+)$/.exec(id); if (m && l.name === name) return +m[1]; }
+  return -1;
+}
+
+/** DenCup's antal deltagere (+0x3e = 0x5c, 0x551254) */
+export const DEN_ENTRANTS = 92;
+
+/** DenCup::collect_entrants 0x551240 → +0xa7 (klub-id'erne i listens rækkefølge; `nation` = Danmarks id i spillet). Klubberne i klubtabellens
+ *  rækkefølge (id'erne stiger som 0xae23b4), fire gennemløb:
+ *   (1) division +0x57 = "A Lower Division" [0x9cf764] og land +0x53 = [0x9cf2c0] (Danmark) – højst 48 (0x120 / 6 bytes, 0x55131c);
+ *   (2) division = Danish Second Division [0x9cf5b4] og land Danmark; (3) Danish First Division [0x9cf5b0]; (4) Danish Premier Division
+ *   [0x9cf5ac] (de to sidste uden landstjek) – hvert gennemløb til listen har 92. Svar 1, når der er 92; ellers 0 – ctor'en/vt+8 tjekker kun
+ *  for −1 (ingen hukommelse), så pokalen spilles med de deltagere, der er (tomme pladser = oversiddere, cmRandomizeRound). */
+export function cmDenCupEntrants(g: GameState, nation: number): number[] {
+  const clubs = Object.values(g.clubs).sort((a, b) => a.id - b.id);
+  const out: number[] = [];
+  const pass = (div: number, own: boolean, cap: number) => {
+    if (div < 0) return;
+    for (const c of clubs) if (out.length < cap && divOf(g, c) === div && (!own || c.nation === nation)) out.push(c.id);
+  };
+  pass(g.cmLowerDiv ?? -1, true, 48);
+  pass(divIdByName(g, 'Danish Second Division'), true, DEN_ENTRANTS);
+  pass(divIdByName(g, 'Danish First Division'), false, DEN_ENTRANTS);
+  pass(divIdByName(g, 'Danish Premier Division'), false, DEN_ENTRANTS);
+  return out;
+}
+
+/** de pokaler, hvis collect_entrants er porteret (nøgle → klassens liste) – resten bruger setupCup's egen lodtrækning */
+export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number) => number[]> = { DEN: cmDenCupEntrants };
+
+/** rundens +0x0b (b0b – 0x51e8b2) */
+export function cmCupRoundFlags(key: string, year: number, round: number): number {
+  return roundsOf(key, year)?.[round - 1]?.[4] ?? 0;
+}
+
+/** set_home_teams_for_round 0x51e870 med +0x0b & 1: vt+0x90 = Cup 0x522360(a, b) sammenligner divisionernes +0x69 (word – cmCompRep; uden
+ *  division 0): a's < b's → a, lige → 0, ellers b; svaret b → siderne byttes (b hjemme). Svar true = side a hjemme. */
+export function cmCupHomeFirst(g: GameState, a: number, b: number): boolean {
+  const rep = (cid: number) => { const c = g.clubs[cid]; const d = c ? divOf(g, c) : -1; return d >= 0 ? s16(g.cmCompRep?.[d] ?? 0) : 0; };
+  return rep(a) <= rep(b);
+}
