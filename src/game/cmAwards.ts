@@ -79,6 +79,8 @@ export interface CmAwDef {
   id: number; kind: CmAwKind; tier: number; age?: number; rep: [number, number];
   /** landet (nation.dat-navnet), pladsen i landets liste, turneringens navne (club_comp-nøglen), holdets opstilling 0x8afdc0, månedsvinduet (0–11) */
   nation: string; slot: number; comp?: string[]; layout?: number; months?: [number, number];
+  /** (InternationalAwards/EuropeanAwards) prisens verdensdel (continent.dat-id; −1 = hele verden) – nyhederne 0x786640 / 0x786780 */
+  cont?: number;
 }
 
 function buildDefs(nation: string, raw: RawNation): CmAwDef[] {
@@ -106,11 +108,23 @@ export const ENGLAND_AWARDS: CmAwDef[] = NATION_AWARDS.England;
 /** InternationalAwards 0x632b30 og EuropeanAwards 0x583480 – kun databasens historik (afstemningerne er ikke porteret) */
 export const INTL_AWARDS = ['FIFA World Player of the Year', 'World Footballer of the Year', 'European Footballer of the Year', 'South American Footballer of the Year',
   'African Footballer of the Year', 'European Goalkeeper of the Year', 'European Defender of the Year', 'European Midfielder of the Year', 'European Striker of the Year'].map(awardIdOf).filter((x) => x >= 0);
+/** InternationalAwards::init 0x632b30 og EuropeanAwards::init 0x583480 (YEAR_AWARD 0x92fe80: navn, omdømmetal a3/a4; spillerpriser uden turnering).
+ *  Verdensdelen (prisens +5, nyhedernes modtagere 0x9304f0) = staff_comp.dat-postens verdensdel (Afrika 0, Europa 2, Oceanien 4, Sydamerika 5). */
+const intlDef = (nation: string, slot: number, n: string, rep: [number, number]): CmAwDef => {
+  const id = awardIdOf(n);
+  return { id, kind: 'year', tier: 1, rep, nation, slot, cont: AWARDS[id]?.[3] ?? -1 };
+};
+export const INTERNATIONAL_AWARDS: CmAwDef[] = [
+  intlDef('International', 0, 'FIFA World Player of the Year', [9000, 8000]), intlDef('International', 1, 'World Footballer of the Year', [9000, 8000]),
+  intlDef('International', 2, 'African Footballer of the Year', [7000, 5250]), intlDef('International', 3, 'European Footballer of the Year', [9000, 8000]),
+  intlDef('International', 4, 'South American Footballer of the Year', [7000, 6000]), intlDef('International', 5, 'oceania player of the year', [5000, 3000]),
+];
+export const EUROPEAN_AWARDS: CmAwDef[] = ['Goalkeeper', 'Defender', 'Midfielder', 'Striker'].map((x, i) => intlDef('European', i, `European ${x} of the Year`, [8000, 7000]));
 /** turneringens korte navn (club_comp.dat +0x38) – Awards-skærmens titel "{competition} Awards" (0x414d67) */
 export const cmCompShort = (n: string) => RAW.short[n] ?? n;
 /** prisens definition (landet og pladsen) ud fra staff_comp-id'et */
 export function cmAwardDef(id: number): CmAwDef | undefined {
-  for (const defs of Object.values(NATION_AWARDS)) { const d = defs.find((x) => x.id === id); if (d) return d; }
+  for (const defs of [...Object.values(NATION_AWARDS), INTERNATIONAL_AWARDS, EUROPEAN_AWARDS]) { const d = defs.find((x) => x.id === id); if (d) return d; }
   return undefined;
 }
 
@@ -371,6 +385,7 @@ export function cmAwardsDaily(g: GameState): void {
       if (mr) s.mrN![n] = newMR(g);
     }
   }
+  intlAwardsDaily(g, s, y);
   // Staff_Records::daily_update 0x86dda0: månedens point nulstilles ved en ny måned
   if (s.mgM !== g.date.slice(0, 7)) { for (const r of Object.values(s.mg)) r[0] = 0; s.mgM = g.date.slice(0, 7); }
   // YEAR_RATINGS::daily 0x931aa0: dagen i året = +0xc → tømmes (+0xc: 364, +0x10: Date(20, 5) = 170)
@@ -636,6 +651,53 @@ function yrScore(g: GameState, e: YrEntry, mode: number): number {
   return v;
 }
 
+/** InternationalAwards::daily_update 0x632e20 og EuropeanAwards::daily_update 0x5836a0 (begge intet i år 2001: [dato +2] = 0x7d1):
+ *   Date(6, 4) 0x7683c0(FIFA World Player, +0x10, mode 2) – prisen har en afstemning (AWARD_SHORTLIST 0x4178a0/0x417a20, 0x1c "invited to vote");
+ *   Date(6, 5) 0x768b20(FIFA World Player – afstemningens tre første 0x417c50) og 0x7683c0(World Footballer, +0x10, alle −1, mode 3, alder −1);
+ *   Date(16, 5) 0x768720(pris, +0x10, verdensdel, posmaske 0, mode 1) for Afrika/Europa/Sydamerika/Oceanien og EuropeanAwards
+ *   0x768720(pris, +0x10, Europa, posmaske 1/6/0x38/0x40, mode 1, liste) – listen 0x68d020 udelukker de forrige prisers vindere (0x68d0d0).
+ *   Afstemningen (FIFA World Player: 0x417c50's stemmer 0x90cfc0 og menneskets stemme) er IKKE porteret – prisen uddeles ikke. */
+function intlAwardsDaily(g: GameState, s: CmAwState, y: string): void {
+  if (+y.slice(0, 4) === 2001) return;
+  const md = y.slice(5);
+  if (md === '06-06') ratingsAward(g, s, INTERNATIONAL_AWARDS[1], 'r', [-1, -1, -1, -1], undefined, 3, -1);
+  if (md !== '06-16') return;
+  for (const i of [2, 3, 4, 5]) continentAward(g, s, INTERNATIONAL_AWARDS[i], 0, 1);
+  const excl = new Set<number>();
+  [1, 6, 0x38, 0x40].forEach((pm, i) => continentAward(g, s, EUROPEAN_AWARDS[i], pm, 1, excl));
+}
+
+/** 0x768720 + YEAR_RATINGS::collect_candidates 0x931d50(ud, 3, verdensdel, posmaske, mode, liste): YEAR_RATINGS +0x10 sorteret efter mode (0x931f90..),
+ *  mindst 25 kampe (−5 ad gangen, til 3 er fundet), nationalitetens verdensdel = prisens (Sydamerika [0x9cfa1c]: også klubbens land), posmasken
+ *  0x5481a0 (kun med spillerpost), ikke på listen; de tre vindere kommer på listen (0x68d0d0) */
+function continentAward(g: GameState, s: CmAwState, def: CmAwDef, posmask: number, mode: number, excl?: Set<number>): void {
+  if (def.id < 0) return;
+  const cont = def.cont ?? -1;
+  const sorted = (s.yr?.r ?? []).slice().sort((a, b) => yrCompare(g, a, b, mode));
+  const picked: YrEntry[] = [];
+  for (let min = 25; min > 0 && picked.length < 3; min -= 5) {
+    for (const e of sorted) {
+      if (picked.length >= 3) break;
+      if (((e[5] << 24) >> 24) < min || picked.includes(e)) continue;
+      const p = g.players[e[0]];
+      if (cont !== -1) {
+        if (cont === CONT_SA) { const c = p?.club ? g.clubs[p.club] : undefined; if (!c || contOfNation(g, c.nation) !== cont) continue; }
+        if (e[1] > -1 && contOfNation(g, e[1]) !== cont) continue;
+      }
+      if (posmask && p && !(posGroup(p) & posmask & 0xffff)) continue;
+      if (excl?.has(e[0])) continue;
+      picked.push(e);
+    }
+  }
+  if (picked.length < 3) return;
+  for (const e of picked) excl?.add(e[0]);
+  award(g, def, '', picked.map((e) => { const p = g.players[e[0]]; return { id: e[0], club: p?.club ?? 0, name: p ? pname(p) : '?' }; }));
+}
+/** continent.dat-id'erne (Afrika 0, Asien 1, Europa 2, Nord- og Mellemamerika 3, Oceanien 4, Sydamerika 5) – nation +0x71 */
+const CONT_SA = 5;
+const contOfNation = (g: GameState, n: number | undefined) => (n !== undefined && n >= 0 ? g.cmNationCont?.[n] ?? -1 : -1);
+const ownerTest = (club: number, fn: () => boolean) => { let r = false; asOwner(club, () => { r = fn(); }); return r; };
+
 /** 0x768940 nation_awards_award_manager_of_year (0x86fab0) */
 function managerOfYear(g: GameState, s: CmAwState, comp: string, def: CmAwDef): void {
   const weeks28 = addDays(g.date, -1 - 28 * 7);
@@ -788,7 +850,14 @@ function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: num
   }
   const humans = Object.values(g.clubs).filter((c) => isHumanClub(c.id) || c.id === g.userClub).map((c) => c.id);
   const nat = natIdx(g, def.nation);
-  const inScope = (club: number) => (comp ? g.clubs[club]?.league === comp : (g.clubs[club]?.nation ?? -2) === nat);
+  // YEAR_AWARD::send_news 0x9304f0: turneringen 0x7862d0, landet 0x7863f0, verdensdelen 0x786640 (klubbens eller managerens land), ellers alle
+  // 0x786780; for de internationale priser dertil klubberne fra 0x8d1da0(vinderen, 0xda) uden for området: vinderens klub og menneskene med ham på
+  // ønskelisten (0x8d1da0's flag 0x10/0x40/0x80 ikke porteret)
+  const cont = def.cont;
+  const inScope = (club: number) => (comp ? g.clubs[club]?.league === comp
+    : cont === undefined ? (g.clubs[club]?.nation ?? -2) === nat
+    : cont < 0 || contOfNation(g, g.clubs[club]?.nation) === cont || ownerTest(club, () => contOfNation(g, g.manager.nation) === cont)
+      || (!!w[0] && !w[0].mgr && (w[0].club === club || ownerTest(club, () => (g.shortlist ?? []).includes(w[0].id)))));
   const date = addDays(g.date, -1);
   const seasonTxt = `${season}/${String(season + 1).slice(2)}`;
   // menneskets egne managerpriser i managerens historik (Staff_Records::add_month_award_record 0x86c8c0 / add_year_award_record 0x86c390)

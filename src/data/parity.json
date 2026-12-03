@@ -456,6 +456,14 @@
           "status": "open"
         },
         {
+          "id": "news-awards",
+          "title": "Sæsonslutkåringer 6/6+16/6 (InternationalAwards 0x632e20, EuropeanAwards 0x5836a0) – mangler FIFA-afstemningen 0x417c50",
+          "size": "M",
+          "hours": 4,
+          "gain": 2,
+          "status": "progress"
+        },
+        {
           "id": "news-freestaff",
           "title": "Klubløse stabsfolk i nyhederne (ansættelser/afskedigelser)",
           "size": "S",
@@ -489,6 +497,7 @@
     "eco-renew",
     "tr-target",
     "news-scope",
+    "news-awards",
     "news-freestaff",
     "scr-owner",
     "scr-k4",
