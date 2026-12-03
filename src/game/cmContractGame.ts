@@ -278,7 +278,7 @@ export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full
       const j = p.contract.cmStart ?? p.joined ?? p.cmJoined;   // +0x25: kontraktens start (0x85e960/forlængelsen), ellers ankomsten
       if (j) { const [d, y] = isoDay(j); m.w16(k + 0x25, d); m.w16(k + 0x27, y); m.w32(k + 0x29, leap(y)); }
       const [d, y] = isoDay(p.contract.expires); m.w16(k + 0x2d, d); m.w16(k + 0x2f, y); m.w32(k + 0x31, leap(y));
-      m.w8(k + 0x35, 2 | (p.contract.partTime ? 0x80 : 0));
+      m.w8(k + 0x35, (p.contract.cmType ?? 2) | (p.contract.partTime ? 0x80 : 0));   // +0x35 type (Contract.cmType – 1 udløbet, 5 prøve), som cmSlMem.ts
       m.w8(k + 0x49, p.contract.cmB49 ? 1 : 0);   // +0x49 fri ved udløb (Contract.cmB49, cmContractManager.ts) – 0x846920 @0x846ca8
       const cc = p.cmContract;
       if (cc) { m.w8(k + 0x3d, cc.b3d); m.w8(k + 0x3e, cc.b3e); m.w8(k + 0x3f, cc.b3f); m.w8(k + 0x44, cc.b44); m.w8(k + 0x4e, cc.b4e ?? 0); }

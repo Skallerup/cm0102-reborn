@@ -63,19 +63,22 @@ const loanees = new Map<number, number>();   // klubindeks → lejede i truppen 
 const WHY = 0x5e7f0080;
 /** can_loan_player 0x8d0040 i hukommelsen (som canLoan_8d0040): kontrakt ≠ 5, ikke udlejet, job 0xb, 0x8ce990, og Englands 0x579d60 (PL fra samme
  *  liga, 2 lejede i truppen; vinduet åbent i marts før sidste torsdag; sæsontælleren: oraklet TM +0x91c, os rules2001.ts loanCounts) – samme stub på begge sider */
-const canLoan = (club: number, st: number) => {
-  const k = getContract(m, st);
+const ldbg: Record<string, number> = {};   // LDBG=1: canLoan-afvisningens grund pr. kandidatens division
+const canLoan = (club: number, st: number) => { const r = canLoan0(club, st); if (process.env.LDBG) { const x = `${stTier(st)}:${r === 1 ? 'ok' : ldWhy}`; ldbg[x] = (ldbg[x] ?? 0) + 1; } return r === 1 ? 1 : 0; };
+let ldWhy = '';
+const canLoan0 = (club: number, st: number) => {
+  const k = getContract(m, st); ldWhy = 'k';
   if (!k || (m.u8(k + 0x35) & 0x3f) === 5) return 0;
-  if (m.s32(ROWS + 79 * m.s32(st) + 4) >= 0) return 0;
-  if (m.u8(st + 0x3d) !== 0xb) return 0;
+  ldWhy = 'lejet'; if (m.s32(ROWS + 79 * m.s32(st) + 4) >= 0) return 0;
+  ldWhy = 'job'; if (m.u8(st + 0x3d) !== 0xb) return 0;
   m.w16(WHY, 0);
-  if (!slCall(c, 0x8ce990, m.u32(0xde1f54), st, club, WHY, 0)) return 0;
+  if (!slCall(c, 0x8ce990, m.u32(0xde1f54), st, club, WHY, 0)) { ldWhy = `8ce990/${m.u16(WHY)}`; return 0; }
   const home = CL + 0x245 * m.s32(k + 4);
   if (tierOfAdr(club) !== 'X') {
     const dv = m.u32(club + 0x57);
-    if (dv && dv === m.u32(home + 0x57) && tierOfAdr(club) === 'PL') return 0;
-    if (seasonOf(m.s32(club)) >= 5) return 0;
-    if ((loanees.get(m.s32(club)) ?? 0) >= 2) return 0;
+    ldWhy = 'samme'; if (dv && dv === m.u32(home + 0x57) && tierOfAdr(club) === 'PL') return 0;
+    ldWhy = 'sæson'; if (seasonOf(m.s32(club)) >= 5) return 0;
+    ldWhy = 'lejede'; if ((loanees.get(m.s32(club)) ?? 0) >= 2) return 0;
   }
   return 1;
 };
@@ -115,6 +118,14 @@ const tierOfAdr = (a: number) => {
 const stTier = (st: number) => (st ? tierOfAdr(m.u32(st + 0x39)) : '-');
 const S0 = m.u32(0xae23bc);
 if (process.env.PROBE) { for (const id of process.env.PROBE.split(',').map(Number)) { const st = S0 + 0x6e * id, k = getContract(m, st); console.log('PROBE', id, str(m.u32(st + 0x39) + 4), stTier(st), k ? `t${m.u8(k + 0x35) & 0x3f} exp ${m.u16(k + 0x2f)}/${m.s16(k + 0x2d)} ds ${deservedStatus_4ca470(m, st, k)} x49 ${m.u8(k + 0x49)} k4e ${m.u8(k + 0x4e)}` : 'ingen kontrakt', 'v52', m.s32(st + 0x52), 'age', m.u8(st + 0x22)); } process.exit(0); }
+// STAT=1: alle kontrakter i hukommelsen pr. klubbens division – type +0x35&0x3f, trupstatus +0x4f>>4, +0x49 (fortsætter bagefter)
+if (process.env.STAT) {
+  const h: Record<string, Record<string, number>> = {}, n = m.s32(0xae2364);
+  for (let id = 0; id < n; id++) { const st = S0 + 0x6e * id; if (!m.u32(st + 0x61)) continue; const k = getContract(m, st); if (!k) continue;
+    const t = stTier(st), o = (h[t] ??= {}); const inc2 = (x: string) => { o[x] = (o[x] ?? 0) + 1; };
+    inc2('n'); inc2(`t${m.u8(k + 0x35) & 0x3f}`); inc2(`s${m.u8(k + 0x4f) >> 4}`); if (m.u8(k + 0x49)) inc2('b49'); }
+  console.log('STAT', JSON.stringify(h)); if (process.env.STAT === 'only') process.exit(0);
+}
 // EXP=1: kontrakternes udløb (+0x2d) for spillere i PL-klubber pr. udløbsmåned og fortjent status (0x4ca470), derefter slut
 if (process.env.EXP) {
   const h: Record<string, Record<string, number>> = {}, n = m.s32(0xae2364);
@@ -235,6 +246,7 @@ const pr = (title: string, o: Record<string, Record<string, number>>) => {
   for (const t of ['PL', 'D1', 'D2', 'D3', 'NL']) console.log(` ${t.padEnd(6)} ${COLS.map((x) => String(o[t]?.[x] ?? 0).padStart(6)).join('')}`);
 };
 console.log(`${SIDE === 'o' ? 'oraklet' : 'os'} frø ${SEED} ${D}; ikke porterede: ${[...miss].map(([a, k]) => `0x${a.toString(16)}×${k}`).join(' ') || 'ingen'}`);
+if (process.env.LDBG) console.log('LDBG', JSON.stringify(ldbg));
 for (const [t, o] of Object.entries(cnt)) console.log(' pladser', t, JSON.stringify(o));
 pr('pladsens mål +0xf nu (målets klubdivision)', cur);
 pr('0x83f3a0 kørt igen på den tømte plads', tab);
