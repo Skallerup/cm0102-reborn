@@ -422,7 +422,8 @@
         },
         {
           "id": "news-cup",
-          "title": "Pokalnyheder (runder, udeblivende kampe, vindere) og UEFA Cup-nyheder",
+          "title": "Europa-gruppernes statusnyheder: 0x684cd0 → 0x686670 type 0xc, tekst EuropeanCup vt+0x48 0x584550 (Phase 1/2, gruppe 0x4b4590, UEFA Cup) – erstatter comp.groupThrough/groupOut/qualified; kortlagt 3/12 (notes/agent-notes/news-cup-euro-2026-12-03.md)",
+          "link": "0x584550",
           "size": "S",
           "hours": 5,
           "gain": 4,
