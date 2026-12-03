@@ -129,6 +129,14 @@ describe('NM i fotball – collect_entrants 0x78f890', () => {
     expect(seed.slice(0, 14).every((f) => f === 1)).toBe(true);
     expect(seed.slice(14).every((f) => f === 0)).toBe(true);
     expect(e.slice(81).every((c) => g.cmFinRaw![c][0] === 346)).toBe(true);
+    // koblet ind (3/12) med seedningen +4 som 4. argument
+    const s2: number[] = [];
+    expect(CM_CUP_ENTRANTS.NOR(g, 138, () => 0, s2, 2001)).toEqual(e);
+    expect(s2).toEqual(seed);
+  });
+  it('2001-pokalen begynder før en spilstart i juli: R1 trækkes 4/4 (kampe 2/5) … R5 28/6 (kampe 1/8) – forkørslen 0x5cc850 (cmNatCupPrerun)', () => {
+    expect([1, 2, 3, 4, 5].map((r) => cmCupDrawDate('NOR', 2001, r))).toEqual(['2001-04-04', '2001-05-03', '2001-05-24', '2001-05-31', '2001-06-28']);
+    expect(cmCupDrawDate('NOR', 2002, 1)).toBe('2002-04-10');   // vt+8 0x78fb90: år + 1
   });
 });
 

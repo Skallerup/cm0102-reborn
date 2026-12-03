@@ -433,12 +433,12 @@ export function cmPorCupEntrants(g: GameState, nation: number, rand: (n: number)
  *  talrække (cmCupEntrantsRand) */
 export const CM_CUP_ENTRANTS: Record<string, (g: GameState, nation: number, rand: (n: number) => number, seed?: number[], year?: number) => number[]> = {
   DEN: cmDenCupEntrants, SCO: cmScoCupEntrants, POR: cmPorCupEntrants, GER: (g, n, r, s) => cmGerCupEntrants(g, n, r, s),
-  FRA: (g, n, _r, _s, y) => cmFraCupEntrants(g, n, y ?? 2001), SWE: cmSweCupEntrants,
+  FRA: (g, n, _r, _s, y) => cmFraCupEntrants(g, n, y ?? 2001), SWE: cmSweCupEntrants, NOR: (g, n, _r, s) => cmNorCupEntrants(g, n, s),
 };
-// NOR (cmNorCupEntrants) er porteret, men ikke koblet ind: pokalåret ved en spilstart i juli (Norge spiller forår–efterår; R1 trækkes 7/3) –
-// NorCup's konstruktør 0x78f020 (fra Norges opsætning 0x836050) får spilstartens år [0xdd6eca] (2001); Cup::update_for_date 0x51f890 trækker
-// hver runde med lodtrækningsdato ≤ i dag (0x51fa1b), og draw_round 0x51c410 flytter ikke kampdatoerne – runde 1–4 ville få kampe i fortiden.
-// Hvad originalen gør med dem (map_fixture_tree 0x518790/dagsløkken), er ikke afklaret.
+// NOR (3/12): NorCup's konstruktør 0x78f020 (fra Norges opsætning 0x836050 på databasens dato 1/1) får spilstartens år [0xdd6eca] (2001) – R1
+// trækkes 4/4 (kampe 2/5). Forkørslen 0x5cc850 kører 0x51f890 og dagens kampe hver dag fra 1/1, så R1–R4 trækkes og spilles før en start i juli
+// (competitions.ts cmNatCupPrerun); en kamp med passeret dato flyttes af add_fixture 0x5aa680 → 0x5ab510. Næste sæson: vt+8 0x78fb90 (år + 1,
+// 0x78f890, rundetabellen vt+0x8c) = setupCup ved Norges sæsonskifte.
 
 /** EngCcCup's antal deltagere (+0x3e = 0x5c, 0x56ccd4) */
 export const LC_ENTRANTS = 92;

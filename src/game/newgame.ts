@@ -9,7 +9,7 @@ import { clubsChanged, hasReserveTeam, trimLinkedSquads } from './cmBTeam';
 import { initialTransferList } from './transfers';
 import { startScoreSeason } from './rating';
 import { ATTRS, naturalRole } from './attributes';
-import { cupFirstDate, europeanQualifiers, setupChampionsLeague, setupCmCharity, setupCmLeagueCup, setupCmVans, setupCup, setupLeague, setupSuperCup, setupUefaCup } from './competitions';
+import { cmNatCupPrerun, cupFirstDate, europeanQualifiers, setupChampionsLeague, setupCmCharity, setupCmLeagueCup, setupCmVans, setupCup, setupLeague, setupSuperCup, setupUefaCup } from './competitions';
 import { addDays, ageOn } from './dates';
 import {
   caFromValue, defaultTraining, makePlayer, makeStaff, randomDob, randomName, SUB_ROLE, valueFromCA, wageFor, type SubPos,
@@ -983,6 +983,8 @@ export function createGamePhase(phase: NewGamePhase, ctx: NewGameCtx): void {
 /** (16/11) kampene før startdatoen (createGame/continueGame) */
 export function cmPlayStartOverdue(g: GameState): void {
   delete g.cmOverdue;
+  // landenes pokaler, der begynder før starten (Norge), trækkes og spilles dag for dag som i forkørslen (competitions.ts cmNatCupPrerun)
+  cmNatCupPrerun(g, g.date);
   compHooks.playOverdue?.(Object.values(g.comps).filter((c) => c.nation >= 0).map((c) => c.id), g.date);
 }
 
