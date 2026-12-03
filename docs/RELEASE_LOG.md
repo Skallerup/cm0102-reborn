@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): 0x686670 vt+0x48: Polen 0x7ca320 og Skotland 0x7f3080 skriver i 0xde1f64 uden 0x48c6d0 → tom nyhed i originalen; Polen i ligaerne, SCO status 1 sendes ikke; Argentina/Australien/Japan/Brasilien (slutspil 6/0xfe) ikke porteret; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): Modtagerflag 0x8d1da0 (0x10/0x40/0x80 + 2/8) i recipients_8d1da0 (cmNewsScope.ts), brugt af verdensdelspriserne; Arsenal juni 9/9/9 mod 9/8/9; news-awards færdig; FP uændret 1ec22da7c7ecfd42
 - 2026-12-03 – Skudt live (v0.45.0): Ydelse: npStaffMap (Object.keys pr. kald) fra playingStaffPlayer i staffCands/staffMemFill (a331f778, runde 24) → billige betingelser først + ét opslag pr. løkke; cmScout 226 → 47 s CPU; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): K3 136 → 134 (cl.sq.caps delt, intl.tab.fifa); resten uden exe-streng – sandsynligvis sprogfiler uden for exe'en

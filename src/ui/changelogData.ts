@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-03',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Polens liga og Skotlands mesterskabsgruppe sender ikke længere statusnyheder, som originalen ikke viser.", en: "Poland's league and Scotland's championship group no longer send status news items that the original never shows." },
       { da: "Årets kåringer i juni (fx Sydamerikas årets spiller) når nu de samme managere som i originalen, afhængigt af vinderens omdømme.", en: "The June awards (e.g. South American Footballer of the Year) now reach the same managers as in the original, depending on the winner's reputation." },
       { da: "Spillet kører igen i normal fart: en ændring i aftes gjorde hver spilledag cirka dobbelt så langsom.", en: "The game runs at normal speed again: a change last night made each game day about twice as slow." },
       { da: "Truppen viser nu \"Int. Caps\" og \"Int. Goals\" som to kolonner som i originalen, og FIFA-fanen hedder \"FIFA Rankings\".", en: "The squad screen now shows \"Int. Caps\" and \"Int. Goals\" as two separate columns as in the original, and the FIFA tab is called \"FIFA Rankings\"." },
