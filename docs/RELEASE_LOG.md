@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-03 – Skudt live (v0.45.0): sort_round_teams 0x51d2d0 → cmSortRoundTeams (flag 0x400); DFB-Pokal 0x5d9370 + hjemmeregel 0x5d9930; Norge 0x78f890 porteret men ikke koblet ind (pokalår ved spilstart); FP uændret 0d3545eaace8c874
 - 2026-12-03 – Skudt live (v0.45.0): INT_RETIREMENT fra player_setup.cfg (CM_SETUP_INTRET, 0x7a50f0-opslag); 0x76a4e0→0x7a30c0→0x7a4a30→0x547e70 sætter landsholdet som uønsket klub; 0x547d30 cmIntlRetiredFrom i 0x76cbe2/0x776060/0x76db00, tekst 0xa5b4c8; sel-retire/staff-coach done; FP ændret (32 spillere ude af landsholdene)
 - 2026-12-03 – Skudt live (v0.45.0): ScoFaCup 0x7edaf0 (50 deltagere, 8 amatører via 0x4afbd0, blanding 0x4afb40), PorCup 0x7ce220 (164); cmCupEntrantsRand; Tyskland/Norge kræver seedet lodtrækning 0x51d2d0; FP uændret 522640ae9d190d07
 - 2026-12-03 – Skudt live (v0.45.0): cmIntlFriendlyDay tager startdagen 14/7 med (0x5cbb00 planlægger 12 uger frem); U21 0x76b600→0x7706c0 @0x76ba80; Arsenal 0x1d 61→72–75 (orakel 64–73), 0x24 57→90–95 (83–98); ingen VM-kval. i oraklet 2001/02; FP ændret
