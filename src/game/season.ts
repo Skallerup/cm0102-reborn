@@ -29,6 +29,7 @@ import { LEAGUE_RULES } from './leagues';
 import { cmNonLeagueRollover } from './cmNonLeague';
 import { Rng, hash, hash01, rng } from './rng';
 import { addNews, addPlayer, newsRelevant, gs, movePlacement, pushCareerLine, rebuildIndexes, removePlayer, setClub, squad } from './state';
+import { cmLeagueNewsOn } from './cmLeagueNews';
 export { pushCareerLine };
 import { fansOnDeparture } from './fans';
 import { boardSeasonEnd, setBoardExpectation, strengthRank } from './board';
@@ -161,8 +162,9 @@ function promotionRelegation(sc: Scope | null = null) {
     for (const c of up) moves.set(c, upper);
     // CM 01/02: "[klub] avoid relegation" (lige over stregen) og "[klub] fail to win promotion" (lige under)
     const safe = uOrder.slice(Math.max(0, uOrder.length - down.length - 2), uOrder.length - down.length);
-    for (const c of safe) if (!down.includes(c)) asOwner(c, () => addNews({ cat: 'general', key: 'comp.avoidRelegation', params: { club: g.clubs[c].name, comp: U.name }, link: { kind: 'comp', id: U.id } }));
-    for (const c of lOrder.slice(up.length, up.length + 3)) if (!up.includes(c)) asOwner(c, () => addNews({ cat: 'general', key: 'comp.missedPromotion', params: { club: g.clubs[c].name, comp: L.name }, link: { kind: 'comp', id: L.id } }));
+    // ikke i ligaerne med originalens statusnyheder (cmLeagueNews.ts – 0x48c6d0 har ingen "avoid relegation"/"fail to win promotion")
+    if (!cmLeagueNewsOn(g, upper)) for (const c of safe) if (!down.includes(c)) asOwner(c, () => addNews({ cat: 'general', key: 'comp.avoidRelegation', params: { club: g.clubs[c].name, comp: U.name }, link: { kind: 'comp', id: U.id } }));
+    if (!cmLeagueNewsOn(g, rules.below)) for (const c of lOrder.slice(up.length, up.length + 3)) if (!up.includes(c)) asOwner(c, () => addNews({ cat: 'general', key: 'comp.missedPromotion', params: { club: g.clubs[c].name, comp: L.name }, link: { kind: 'comp', id: L.id } }));
   }
   for (const [cid, league] of moves) {
     const club = g.clubs[cid];
@@ -176,7 +178,8 @@ function promotionRelegation(sc: Scope | null = null) {
         p.listPrice = Math.max(10_000 * econ(), Math.round(p.value * 0.65 / 50_000) * 50_000);
       }
     }
-    forEachHuman(() => {
+    // originalen: op-/nedrykningen meldes, når 0x684cd0 sætter status 0/3 (cmLeagueNews.ts) – ikke ved sæsonskiftet
+    if (!cmLeagueNewsOn(g, oldLeague)) forEachHuman(() => {
       // kun op-/nedrykninger, der berører ens egen liga (eller ens land/verden, hvis man har valgt det)
       const me = g.clubs[g.userClub];
       const scope = g.options.newsScope ?? 'league';

@@ -4,6 +4,7 @@ import { addDays, nthWeekday, weekday } from './dates';
 import { CL_SPOTS, CONF_SPOTS, LEAGUE_RULES, UEFA_NATIONS, UEFA_SPOTS, inBreak, rulesFor } from './leagues';
 import { rng, rand90cfc0Of } from './rng';
 import { addNews, gs, indexFixture, newsRelevant } from './state';
+import { cmLeagueNewsOn } from './cmLeagueNews';
 import { asOwner, forEachHuman } from './humans';
 import { celebrateTrophy } from './fans';
 import type { Competition, Fixture, GameState, MatchResultShort, TableRow, Tie } from './types';
@@ -809,7 +810,8 @@ function checkLeagueProgress(comp: Competition) {
   const order = finalOrder(comp);
   comp.winner = order[0];
   compHooks.leagueDone?.(comp, order);
-  forEachHuman(() => { if (newsRelevant(...comp.clubs)) addNews({ cat: 'general', key: 'news.champions', params: { club: g.clubs[order[0]].name, comp: comp.name }, link: { kind: 'comp', id: comp.id } }); });
+  // originalen: mesterskabet meldes, når 0x684cd0 sætter status 5 (cmLeagueNews.ts) – ikke ved sæsonslut
+  if (!cmLeagueNewsOn(g, comp.id)) forEachHuman(() => { if (newsRelevant(...comp.clubs)) addNews({ cat: 'general', key: 'news.champions', params: { club: g.clubs[order[0]].name, comp: comp.name }, link: { kind: 'comp', id: comp.id } }); });
   celebrateTrophy(order[0], comp.name, 'league');
   if (rules?.playoff) {
     // Playoffs startes når alle involverede ligaer er færdige

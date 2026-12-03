@@ -431,11 +431,20 @@
         },
         {
           "id": "news-league",
-          "title": "Ligaernes statusnyheder 0x686670 type 0xc (mester/oprykning/nedrykning/play-off) – updateTablePositions sætter status, men nyheden og ligaernes vt+0x48-tekster er ikke porteret",
+          "title": "Ligaernes statusnyheder (England): 0x684cd0 → 0x686670 type 0xc (5 mester → landet/divisionen, 0 op → + divisionen over, 1/2 play-off, 3 ned → + divisionen under), tekst 0x5785b0 → 0x48c6d0; de opfundne mester-/op-/nedryknings-/avoid relegation-nyheder ved sæsonslut fjernet i de engelske ligaer (3/12)",
           "link": "0x686670",
           "size": "M",
           "hours": 5,
           "gain": 2,
+          "status": "done"
+        },
+        {
+          "id": "news-league2",
+          "title": "Ligaernes statusnyheder for de andre landes ligaklasser: ~60 klasser med egne vt+0x44/vt+0x48 (fx Argentina 0x406aa0, 0x432770, 0x654390) og deres +0xd9/zoner – kun England er porteret (cmLeagueNews.ts)",
+          "link": "0x48c6d0",
+          "size": "M",
+          "hours": 6,
+          "gain": 1,
           "status": "open"
         },
         {
@@ -474,7 +483,7 @@
     "staff-jobs",
     "engine-badday",
     "news-cup",
-    "news-league",
+    "news-league2",
     "tr-pool",
     "tr-loan",
     "eco-renew",

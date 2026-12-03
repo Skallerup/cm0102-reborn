@@ -181,7 +181,7 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   if (n.key.startsWith('cmcal.')) cmCalParams(n, p);
   // afgjort pokalopgør (cmCupNews.ts, type 0x10): overskriften 0x4b4420 med kampens korte navn (0x4bfa30 form 2), brødteksten 0x4b0b80 med det
   // lange (form 1), næste rundes navn (0x4b4850), turneringen og stadionet
-  if (n.key.startsWith('cmcup.')) {
+  if (n.key.startsWith('cmcup.') || n.key.startsWith('cmlg.')) {
     const q = n.params ?? {};
     const fc = String(q.fc ?? ''), fs = Number(q.fs ?? 0), fr = Number(q.fr ?? 0);
     p.fixS = cmFixtureName(fc, fs, fr, 2, compName);
@@ -244,7 +244,7 @@ export function possessiveName(x: string): string {
 
 function bodyKey(n: NewsItem): string {
   if (n.key === 'transfer.cmBidRej') return `transfer.cmBidRej.b${n.params?.body ?? ''}`;
-  if (n.key.startsWith('cmcup.') && typeof n.params?.body === 'string') return n.params.body;
+  if ((n.key.startsWith('cmcup.') || n.key.startsWith('cmlg.')) && typeof n.params?.body === 'string') return n.params.body;
   // pokalvinderen (competitions.ts finalBodyParams): comp_util.cpp 0x99f324 – med resultatet, samlet resultat eller blot "championship"
   if (n.key === 'news.cupWin' || n.key === 'news.playoffWin') return n.params?.body === 'win' ? 'news.cupWin.body' : n.params?.body === 'agg' ? 'news.cupWin.bodyAgg' : 'news.cupWin.bodyPlain';
   if ((n.key === 'cm.staffRenewOk' || n.key === 'cm.staffRenewNo') && typeof n.params?.body === 'string') return `cm.rn.${n.params.body}`;

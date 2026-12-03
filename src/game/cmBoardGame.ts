@@ -18,6 +18,7 @@ import { recordMgrHooks, tableStatusHooks } from './cmTableHooks';
 import type { Club, Fixture, GameState, MatchReport, Staff } from './types';
 import { coachSlots } from './cmCoachSlots';
 import { squad, addNews } from './state';
+import { cmLeagueStatusNews } from './cmLeagueNews';
 import { cmActive, cmBoardLogic, cmLogic, cmRand, clubRepMem, postHooks } from './cmPlayerData';
 import { cmGbp } from './cmMoney';
 import { cmAdjustMaxWage, cmFinCap14, cmFundsAfterDeal, cmTransferBudget } from './cmBudget';
@@ -327,7 +328,7 @@ export function updateTablePositions(g: GameState, st: CmBoardState, lid: string
     }
     r[0] = b & 0xff; r[1] = w & 0xff;
   }
-  // status (+0x37; nyhederne vt+0x40 og 0x4cd030 ved nedrykning er ikke porteret) og vt+0x68
+  // status (+0x37; vt+0x40-nyheden: cmLeagueNews.ts; 0x4cd030 ved nedrykning er ikke porteret) og vt+0x68
   const vt = VT68[g.leagues[lid]?.name ?? ''];
   for (let i = 0; i < n; i++) {
     const r = R[i], b = r[0], w = r[1];
@@ -351,9 +352,10 @@ export function updateTablePositions(g: GameState, st: CmBoardState, lid: string
       if (all && s === 0xff) s = 0xfe;
     }
     r[2] = s;
-    // 0x685291/0x685343: den nye status → vt+0x40 0x686670 (nyheden – ikke porteret) → ligaens vt+0x44 (England 0x576c50, ellers 0x686940; ligaens
-    // +0x44 = 0xff): 5 → add_league_champions_record, 0 → add_promotion_record, 3 → add_relegation_record (cmMedia.ts)
+    // 0x685291/0x685343: den nye status → vt+0x40 0x686670 → ligaens vt+0x44 (England 0x576c50, ellers 0x686940; ligaens +0x44 = 0xff):
+    // 5 → add_league_champions_record, 0 → add_promotion_record, 3 → add_relegation_record (cmMedia.ts) – og nyheden type 0xc (cmLeagueNews.ts)
     if (s !== s0 && (s === 5 || s === 0 || s === 3) && g.cmRecSt?.[lid]) tableStatusHooks.on?.(g, lid, rows[i].club, s);
+    if (s !== s0) cmLeagueStatusNews(g, lid, rows[i].club, s);
     let mb = b, mw = w;
     if (vt) { if (mb >= vt[0] && mb <= vt[1]) mb = vt[0]; if (mw >= vt[0] && mw <= vt[1]) mw = vt[1]; }
     r[3] = i + 1; r[4] = mb; r[5] = mw;
