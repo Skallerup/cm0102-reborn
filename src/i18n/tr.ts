@@ -5465,6 +5465,8 @@ Object.assign(tr, {
   "cl.sr.min": "Dk",
   "cmcup.win": "{club}, {fixS} maçını kazandı",
   "cmcup.lose": "{club}, {fixS} maçını kaybetti",
+  "cmcup.g6": "{club}, {compS} grubundan çıktı",
+  "cmcup.b.9a3ed4": "{club}, {comp} {grp} aşamasından bir üst tura yükseldi.",
   "cmcup.b.99ef6c": "{club}, {fix} maçında {stad} sahasında {opp} karşısında toplamda {x}-{y} skorlu mağlubiyetle elendi.",
   "cmcup.b.99f020": "{club}, {fix} maçında {opp} karşısında {x}-{y} skorlu galibiyetle kazandı.",
   "cmcup.b.99f0b0": "{club}, {fix} maçında {stad} sahasında {opp} karşısında {x}-{y} skorlu galibiyetle kazandı.",

@@ -3545,6 +3545,8 @@ export const da: Record<string, string> = {
   "cl.sr.min": "Min",
   "cmcup.win": "{club} vinder i {fixS}",
   "cmcup.lose": "{club} taber i {fixS}",
+  "cmcup.g6": "{club} går videre fra {compS}-gruppen",
+  "cmcup.b.9a3ed4": "{club} er gået videre fra {grp} i {comp}.",
   "cmcup.b.99ef6c": "{club} har tabt i {fix} med et samlet {x}-{y}-nederlag til {opp} på {stad}.",
   "cmcup.b.99f020": "{club} har vundet i {fix} med en {x}-{y}-sejr over {opp}.",
   "cmcup.b.99f0b0": "{club} har vundet i {fix} med en {x}-{y}-sejr over {opp} på {stad}.",

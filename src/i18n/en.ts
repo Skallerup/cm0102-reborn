@@ -3514,6 +3514,8 @@ export const en: Record<string, string> = {
   "cl.sr.min": "Min",
   "cmcup.win": "{club} win in {fixS}",
   "cmcup.lose": "{club} defeat in {fixS}",
+  "cmcup.g6": "{club} qualify from {compS} group",
+  "cmcup.b.9a3ed4": "{club} have qualified from {grp} in the {comp}.",
   "cmcup.b.99ef6c": "{club} have lost in the {fix} with a {x}-{y} aggregate defeat by {opp} at {stad}.",
   "cmcup.b.99f020": "{club} have won in the {fix} with a {x}-{y} win over {opp}.",
   "cmcup.b.99f0b0": "{club} have won in the {fix} with a {x}-{y} win over {opp} at {stad}.",

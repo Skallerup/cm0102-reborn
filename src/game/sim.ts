@@ -67,7 +67,7 @@ import { cmCalendarDay } from './cmCalendar';
 import { cmFinanceDay, cmFinOn, cmMatchIncome } from './cmFinance';
 import { cmGbp } from './cmMoney';
 import { fixtureCodesOf, gameCrowd } from './engine/grid/gameInputs';
-import { cmEuroCatchUp, cmEuroDay, cmEuroNextSeason, cmEuroPlayDay } from './cmEurope';
+import { cmEuroCatchUp, cmEuroDay, cmEuroNextSeason, cmEuroPlayDay, cmEuroGroupsDaily } from './cmEurope';
 import { compHooks, finHooks, intlHooks } from './hooks';
 import { cmCmOn, cmContractManagerDay } from './cmContractManager';
 import { cmReceivershipValues, cmValuesDaily } from './cmValueGame';
@@ -768,6 +768,8 @@ function newDay() {
   // fyldspillerne (cmVirtual.ts) findes kun omkring kampene – de daglige systemer ser dem aldrig (0x90d6b0)
   cmVirtualClear(g);
   // MANAGER_MANAGER::daily_update 0x68f9c0 for dagen, der lige er spillet (efter dagens kampe – cmBoardGame.ts; kun den originale database i ægte tilstand)
+  // turneringernes vt+0x14 0x6847c0 (før MANAGER_MANAGER): Champions League-gruppernes 0x684cd0 → statusnyheden (cmEurope.ts)
+  cmEuroGroupsDaily(g);
   cmBoardDaily(g);
   // Weather::update_city_weather 0x922ee0 (tidspunkt 2, efter dagens kampe – cmWeather.ts)
   cmWxDaily(g);

@@ -352,9 +352,7 @@ export function cmSetupEurope(season: number, prevTables: Record<string, number[
   mk('UEFA', 'UEFA Cup', [...ent.uefa[0], ...ent.uefa[1]], { Q: ent.uefa[1], R1: ent.uefa[0] });
   if (ent.uic[0].length) mk('UIC', 'Inter-Toto Cup', ent.uic.flat(), { R1: ent.uic[0], R2: ent.uic[1], R3: ent.uic[2] });
   if (clW !== undefined && uW !== undefined && clW !== uW) mk('ESC', 'European Super Cup', [clW, uW], { F: [clW, uW] });
-  for (const [ids, name] of [[ent.cl.flat(), 'Champions League'], [ent.uefa.flat(), 'UEFA Cup']] as const) {
-    for (const c of ids) asOwner(c, () => addNews({ cat: 'match', key: 'comp.qualified', params: { club: g.clubs[c]?.name ?? '', comp: name }, link: { kind: 'club', id: c } }));
-  }
+  // ingen "qualify for"-nyhed ved opsætningen: originalen sender ingen (gruppernes status 6 → cmEuroGroupsDaily)
   g.cmEuroCatchUp = true;
 }
 
@@ -634,6 +632,68 @@ function createTies(g: GameState, c: Competition, stage: string, r: Rnd, date: s
 const G1 = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const G2 = ['A2', 'B2', 'C2', 'D2'];
 
+// ---------------------------------------------------------------- gruppernes status (0x684cd0 → 0x686670 type 0xc)
+/** Gruppen er en League (0x68b100 fra draw 0x585290 / 0x585ab0): 4 hold, dobbeltturnering (+0x3c = 2), zonerne +0xbe..+0xc1 = [2, 0, 0, 0],
+ *  +0xd9 = 8, +0x44 = gruppens indeks (0–7, 2. gruppespil 8–11), +0x3a = etapen (1085 + gi / 1093 + gi), +4 = Champions League. League::update_table_
+ *  positions 0x684cd0 (vt+0x94, efter dagens gruppekampe – vt+0x14 0x6847c0) med d9 = 8: bedst/dårligst mulige plads (uden målforskel; afgjorte
+ *  rækker står), og ligger den dårligst mulige plads i zone 0 (top 2) med status 0xff/1 → status 6. d9 har hverken 1 (mester), 0x20 (0xfe) eller
+ *  nedrykningszoner: grupperne giver kun status 6 – "failed to qualify"-teksterne i 0x584550 nås ikke. Den nye status → vt+0x40 0x686670: CL's
+ *  vt+0x44 0x584ae0 (historikken 0x86bdd0, returnerer 0) og nyheden type 0xc (pladser klub, CL, +0x44, 6, +0x3a, 0) til klubbens manager 0x7861e0.
+ *  Visningen 0x77de82 → CL's vt+0x48 0x584550 → 0x4b4590: 0x9a3e74 (flag 0) / 0x9a3ed4 (flag 1). */
+export function cmEuroGroupsDaily(g: GameState): void {
+  if (!cmEuroOn(g)) return;
+  const c = g.comps.CL;
+  if (!c?.meta?.cmEuro || !c.groups) return;
+  const m = c.meta as Record<string, unknown>;
+  const gp = ((m.gp ??= {}) as Record<string, number>);
+  const gst = ((m.gst ??= {}) as Record<string, Record<number, number[]>>);
+  for (const [list, base] of [[G1, 1085], [G2, 1093]] as const) {
+    list.forEach((key, gi) => {
+      const grp = c.groups?.[key];
+      if (!grp?.length) return;
+      // +0xc9: gruppen har fået resultater siden sidst
+      const played = grp.reduce((a, r) => a + r.p, 0);
+      if ((gp[key] ?? 0) === played) return;
+      gp[key] = played;
+      const rows = sortTable(grp.slice()), n = rows.length;
+      const st = (gst[key] ??= {});
+      const R = rows.map((r) => (st[r.club] ??= [1, n, 0xff]));
+      const a7 = (n - 1) * 2, c2 = 3;
+      // zone 0 (top 2) fra toppen – rækker med status 0xfe/0xfc/3 springes over
+      const A: number[] = new Array(n).fill(0xff);
+      let cnt = 2;
+      for (let di = 0; di < n && cnt > 0; di++) { const s = R[di][2]; if (s !== 0xfe && s !== 0xfc && s !== 3) { A[di] = 0; cnt--; } }
+      for (let i = 0; i < n; i++) {
+        const r = R[i];
+        if (r[0] === r[1]) continue;
+        const gi2 = rows[i].p, mi = (a7 - gi2) * c2 + rows[i].pts;
+        let b = i + 1;
+        for (let j = 0; j < i; j++) {
+          const gj = rows[j].p, pj = rows[j].pts;
+          if (gi2 < a7 && gj < a7) { if (mi >= pj) b--; }
+          else if (gj < a7) { if (mi === pj) b--; }
+          else if (gi2 < a7) { if (mi >= pj) b--; }
+        }
+        let w = i + 1;
+        for (let k = i + 1; k < n; k++) {
+          const gk = rows[k].p, mk = (a7 - gk) * c2 + rows[k].pts;
+          if (gi2 < a7 && gk < a7) { if (mk >= rows[i].pts) w++; }
+          else if (gk < a7) { if (mk >= rows[i].pts) w++; }
+          else if (gi2 < a7) { if (mk === rows[i].pts) w++; }
+        }
+        r[0] = b & 0xff; r[1] = w & 0xff;
+      }
+      for (let i = 0; i < n; i++) {
+        const r = R[i];
+        if (A[r[1] - 1] !== 0 || (r[2] !== 0xff && r[2] !== 1)) continue;
+        r[2] = 6;
+        const club = rows[i].club;
+        asOwner(club, () => addNews({ cat: 'match', key: 'cmcup.g6', params: { club: g.clubs[club]?.short ?? g.clubs[club]?.name ?? '', fc: c.name, fs: base + gi, body: 'cmcup.b.9a3ed4' }, link: { kind: 'comp', id: c.id } }));
+      }
+    });
+  }
+}
+
 function createGroup(g: GameState, c: Competition, key: string, gi: number, clubs: number[], days: number[], stageBase: number): void {
   c.groups ??= {};
   c.groups[key] = clubs.map(emptyRow);
@@ -684,7 +744,6 @@ function drawStep(g: GameState, c: Competition, key: string, table: string, idx:
     const from = new Map<number, string>();
     const win: number[] = [], run: number[] = [];
     for (const k of G1) { const o = groupOrder(c, k); if (o[0] !== undefined) { win.push(o[0]); from.set(o[0], k); } if (o[1] !== undefined) { run.push(o[1]); from.set(o[1], k); } }
-    for (const k of G1) for (const [i, cl] of groupOrder(c, k).entries()) asOwner(cl, () => addNews({ cat: 'match', key: i < 2 ? 'comp.groupThrough' : 'comp.groupOut', params: { club: g.clubs[cl]?.name ?? '', comp: c.name, pos: i + 1 }, link: { kind: 'comp', id: c.id } }));
     const groups: number[][] = [[], [], [], []];
     for (const list of [rng.shuffle(win), rng.shuffle(run)]) {
       for (const cl of list) {
@@ -707,7 +766,6 @@ function drawStep(g: GameState, c: Competition, key: string, table: string, idx:
   let pairs: [number, number][];
   if (m.cmEuro === 'CL' && key === 'QF') {
     // draw_quarter_finals 0x586330: hver gruppevinder mod en toer fra en anden gruppe (toeren først)
-    for (const k of G2) for (const [i, cl] of groupOrder(c, k).entries()) asOwner(cl, () => addNews({ cat: 'match', key: i < 2 ? 'comp.groupThrough' : 'comp.groupOut', params: { club: g.clubs[cl]?.name ?? '', comp: c.name, pos: i + 1 }, link: { kind: 'comp', id: c.id } }));
     const win = G2.map((k) => groupOrder(c, k)[0]), run = G2.map((k) => groupOrder(c, k)[1]);
     for (let tries = 0; tries < 50; tries++) {
       const perm = rng.shuffle([0, 1, 2, 3]);

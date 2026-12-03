@@ -5465,6 +5465,8 @@ Object.assign(es, {
   "cl.sr.min": "Min",
   "cmcup.win": "{club} gana en {fixS}",
   "cmcup.lose": "{club} pierde en {fixS}",
+  "cmcup.g6": "{club} se clasifica en su grupo de la {compS}",
+  "cmcup.b.9a3ed4": "{club} se ha clasificado desde {grp} de la {comp}.",
   "cmcup.b.99ef6c": "{club} ha perdido en {fix} con una derrota global de {x}-{y} ante {opp} en {stad}.",
   "cmcup.b.99f020": "{club} ha ganado en {fix} con una victoria de {x}-{y} sobre {opp}.",
   "cmcup.b.99f0b0": "{club} ha ganado en {fix} con una victoria de {x}-{y} sobre {opp} en {stad}.",

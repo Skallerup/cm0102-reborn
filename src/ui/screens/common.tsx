@@ -188,6 +188,9 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
     p.fix = cmFixtureName(fc, fs, fr, 1, compName);
     p.round = cmRoundText(Number(q.nr ?? 0));
     p.comp = compName(fc);
+    // gruppens status (cmEurope.ts cmEuroGroupsDaily, 0x4b4590): overskriften med det korte navn (+0x38), brødteksten etapen (0x4b4850) og det lange (+4)
+    p.compS = compName(cmCompShort(fc));
+    p.grp = cmRoundText(fs);
   }
   // pokalpræmien (cmFinance.ts, 0x48e590)
   if (n.key.startsWith('cmprize.')) {
