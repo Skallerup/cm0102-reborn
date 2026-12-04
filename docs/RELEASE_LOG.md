@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): CmBidPanel/LoanBidPanel/ClassicNegotiation/PlayerClassic-paneler i useRouteState (+ funktionel opdatering og useRouteStateClear); Inbox-paneløbningerne og statuspanelerne stadig lokale
+- 2026-12-04 – Skudt live (v0.46.0): P-P-post: MATCH_DAY 0x6b3d2d–0x6b3d43 +0x43 = 0xfe, liste 0x7d7263 'P-P' (g.cmPP kun til visning); afbrudte kampe (init_match 0x6b805d, 0x6b9e98, 0x6b6021, nyhed 0x924050) læst, ikke porteret; FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): Præferencer for ekstra stab (0x524d70/0x5267c0) i cm0102.ts + build-cm-data (01/02-byggene genbygget) + personIndex i cmRelations; Shakespeare-faktor 1,275 som oraklet; julioverskuddet af trænerbud står (efter 0x844780); FP → c327dab774781311 (6790e1082c1a9f23 med 39e53bda)
 - 2026-12-04 – Skudt live (v0.46.0): 0x844780-input: mål-omdømme +0xdc[9·id]+5 = klubbens +0x80 for alle klubber ved start (0x839a80 @0x839b9e) + formanden i 0x83bf40 kun når han er i hukommelsen (chairInMem); åbent: favoritklubber for ekstra stab (build-cm-data l. 590, kræver world-genbygning); FP 183b090b1e6c2284 → 16690c034b69f132
 - 2026-12-04 – Skudt live (v0.46.0): Ejerens melding (Scholes): staff +0x5e (0x540980) – trupplanen 0x83cb40/0x4cc0b0/0x4cc0f0 og 0x4ca6d0 skrev kun cmPlace, skærmene brugte Player.reserves; setSquadPlace sætter begge i menneskets klub, humanPlace5e retter gemte spil (skærmens værdi gælder); overtagelsen 0x84abe0 sætter nu nedrykkede på reserverne; FP 2b9b7f4169b13b74 → 183b090b1e6c2284
