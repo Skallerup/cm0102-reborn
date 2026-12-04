@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): repairRenewStart: også uden nyheden (menneskets klub, ankomst, kontrakt uden start og type, klubben har andre databasekontrakter med start) → start = indlæsningsdagen; klassisk Offer New Contract-vej testet (41/45 fornyet, 4 afvist på lønloft); FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): 0xfb5: lejebud 0x8be300 → 0x8e1780 til sælgeren (0x8d1130 flag 0x2e), tekst 0x8e19c0 + lønsætning 0xa9c484/0xa9c42c; før stod incomingLoan i ORIGINAL_OFF_NEWS; 0xfa8 modtagerregel OK (færre handler = tr-target); FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): Forkørslen: playOverdue melder prerunSubProgress hver 8. kamp (kun beskeder); FP uændret 4a4679d9eb67f327
 - 2026-12-04 – Skudt live (v0.46.0): Ydelse: 0x69d1b0 huskes pr. (person, klub, manager, job) under 0x83b6e0 (callSlow), 0x69fc60 pr. person, scoreStaffForJob pr. (person, job) i staffSearch; hash 12 lande/England og FP 4a4679d9eb67f327 uændret; skønnet 10–15 s sparet med 12 lande (målt under belastning)
