@@ -26,7 +26,7 @@
   "world-original.json": {
     "source": ".orig-db/Original-3.9.60-Database-Swedish_fixed",
     "season": 2001,
-    "sha256": "f6bac01eb715dd3de152510380e5a38055ef6b50800ead6f0eedf3f1663a2b48",
+    "sha256": "48de060163091453eac8a899703e2d090a58867a0d545601c6a21519b11606e6",
     "careers": "careers-original.json",
     "careersSha256": "48c58b7adbfa70dd1d7601124e2243f5574efbaf4a44dd0710a04eecfa06896f",
     "reproducible": true

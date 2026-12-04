@@ -39,6 +39,10 @@ const LROST = process.env.LROST;   // fil: udlejede fra engelske klubber pr. bil
 const lrost: { o: Record<string, PRow[]>; u: Record<string, PRow[]> } = { o: {}, u: {} };
 const BUYS = process.env.BUYS;
 const STAFF = process.env.STAFF;
+// PREP=<fil>: spillernes omdømme +9/+0xb/+0xd pr. billede (engelske klubber, i hukommelsen): [nøgle, alder, CA, klub, division, +9, +0xb, +0xd]
+const PREP = process.env.PREP;
+const prepDump: { o: Record<string, unknown[]>; u: Record<string, unknown[]> } = { o: {}, u: {} };
+const prepAdd = (side: 'o' | 'u', iso: string, w: World) => { if (PREP) prepDump[side][iso] = w.players.filter((p) => p.mem && p.eng && p.rep).map((p) => [p.key, Math.round(p.age * 10) / 10, p.ca, p.club, p.div, ...p.rep!]); };
 const FREE = process.env.FREE;   // fil: klubløse-analysen (freeagents-2026-12-02): klubløse pr. billede + skift (klub->ingen, ingen->klub, væk, ny) pr. billede, begge sider
 const freeDump: { o: { snaps: Record<string, unknown[]>; ev: unknown[][] }; u: { snaps: Record<string, unknown[]>; ev: unknown[][] } } = { o: { snaps: {}, ev: [] }, u: { snaps: {}, ev: [] } };
 const freePrev: { o?: Map<string, PRow>; u?: Map<string, PRow> } = {};
@@ -66,7 +70,7 @@ const llSeries: { o: { iso: string; keys: string[] }[]; u: { iso: string; keys: 
 const CLUB = 'Arsenal';
 
 // ------------------------------------------------------------------ normaliseret verden (begge sider)
-interface PRow { key: string; id: number; age: number; ca: number; pa: number; club: string; eng: boolean; div: string; nat: string; exp: string; wage: number; loan: boolean; loanFromEng: boolean; parent?: string; mem: boolean; ll?: boolean; lu?: string; pdiv?: string }
+interface PRow { rep?: [number, number, number]; key: string; id: number; age: number; ca: number; pa: number; club: string; eng: boolean; div: string; nat: string; exp: string; wage: number; loan: boolean; loanFromEng: boolean; parent?: string; mem: boolean; ll?: boolean; lu?: string; pdiv?: string }
 interface CRow { name: string; div: string; bal: number; wb: number; rep: number; mgr: string; squad: number }
 interface TRow { key: string; date: string; from: string; to: string; fee: number; loan: boolean; free: boolean; eng: boolean; staff?: boolean; bosman?: boolean; pkey?: string; age?: number; ca?: number; fromNat?: string; toNat?: string; fromDiv?: string; toDiv?: string; role?: string }
 interface LRow { div: string; club: string; p: number; gf: number; ga: number; pos: number }
@@ -103,7 +107,7 @@ function oracleWorld(m: SparseMem): World {
     if (cix >= 0) squad.set(cix, (squad.get(cix) ?? 0) + 1);
     const row = rowOf(id), k = contractAt(m.s32(row)), kl = contractAt(m.s32(row + 4));
     const parent = k ? m.s32(k + 4) : -1;
-    players.push({ key: `${common || f + ' ' + l}|${dob}`, id, age: yrs(date, dob), ca: m.s16(pr + 5), pa: m.s16(pr + 7), club: cName(cix), eng: cEng(cix), div: cix >= 0 ? cDiv(cix) : '',
+    players.push({ rep: [m.s16(pr + 9), m.s16(pr + 0xb), m.s16(pr + 0xd)], key: `${common || f + ' ' + l}|${dob}`, id, age: yrs(date, dob), ca: m.s16(pr + 5), pa: m.s16(pr + 7), club: cName(cix), eng: cEng(cix), div: cix >= 0 ? cDiv(cix) : '',
       nat: str(m, m.u32(st + 0x1a) + 4, 51), exp: k ? dayIso(m.s16(k + 0x2d), m.u16(k + 0x2f)) : '', wage: k ? m.s32(k + 0xc) : 0, loan: !!kl, loanFromEng: !!kl && cEng(parent), parent: kl ? cName(parent) : '', mem: true, ll: k ? !!(m.u8(k + 0x4e) & 2) : false,
       ...(kl ? { lu: dayIso(m.s16(kl + 0x2d), m.u16(kl + 0x2f)), pdiv: parent >= 0 && parent < nc ? cDiv(parent) : '' } : {}) });
   }
@@ -160,7 +164,7 @@ function ourWorld(date: string): World {
     if (p.virtual) continue;
     const c = g.clubs[p.club];
     if (p.club) squad.set(p.club, (squad.get(p.club) ?? 0) + 1);
-    players.push({ key: `${p.first} ${p.last}|${p.dob}`, id: p.id, age: yrs(date, p.dob), ca: p.ca, pa: p.pa, club: c?.name ?? '', eng: !!c && c.nation === eng, div: p.club ? divOf(p.club) : '',
+    players.push({ rep: (p.cmRepMem ? p.cmRepMem.map((v) => Math.trunc(v * 50)) : [0, 0, 0]) as [number, number, number], key: `${p.first} ${p.last}|${p.dob}`, id: p.id, age: yrs(date, p.dob), ca: p.ca, pa: p.pa, club: c?.name ?? '', eng: !!c && c.nation === eng, div: p.club ? divOf(p.club) : '',
       nat: g.nations[p.nation]?.name ?? '', exp: p.contract?.expires.slice(0, 10) ?? '', wage: p.contract ? Math.round(p.contract.wage * GBP) : 0, loan: !!p.loan,
       loanFromEng: !!p.loan && g.clubs[p.loan.from]?.nation === eng, parent: p.loan ? g.clubs[p.loan.from]?.name ?? '' : '', mem: cmInMemory(g, p), ll: !!p.loanListed,
       ...(p.loan ? { lu: p.loan.until.slice(0, 10), pdiv: divOf(p.loan.from) } : {}) });
@@ -259,6 +263,7 @@ for (const s of snaps) {
     }
     const uw = ourWorld(s.iso);
     tally('u', s.iso, uw);
+    prepAdd('u', s.iso, uw);
     freeTrack('u', s.iso, uw);
     if (SNAPCLUB) snapClub.u[s.iso] = Object.fromEntries(uw.players.filter((p) => p.mem).map((p) => [p.key, p.club + (p.loan ? '~L' + p.parent : '')]));
     if (LOANS) llSeries.u.push({ iso: s.iso, keys: uw.players.filter((p) => p.ll && p.eng).map((p) => `${p.key}|${p.club}|${p.div}|${Math.round(p.age)}|${p.ca}|${p.loan ? 1 : 0}`) });
@@ -269,6 +274,7 @@ for (const s of snaps) {
   // PROBE_EXP=<åååå-mm>: oraklets engelske spillere med kontraktudløb i måneden pr. billede
   if (process.env.PROBE_EXP) { const pe = process.env.PROBE_EXP; const xs = ow.players.filter((p) => p.exp.startsWith(pe) && p.eng); console.log(`  PROBE ${s.iso} exp ${pe}: ${xs.length} (${xs.slice(0, 3).map((p) => `${p.key} ${p.club} ${Math.round(p.age)}`).join('; ')})`); }
   tally('o', s.iso, ow);
+  prepAdd('o', s.iso, ow);
   freeTrack('o', s.iso, ow);
   if (SNAPCLUB) snapClub.o[s.iso] = Object.fromEntries(ow.players.filter((p) => p.mem).map((p) => [p.key, p.club + (p.loan ? '~L' + p.parent : '')]));
   if (LOANS) llSeries.o.push({ iso: s.iso, keys: ow.players.filter((p) => p.ll && p.eng).map((p) => `${p.key}|${p.club}|${p.div}|${Math.round(p.age)}|${p.ca}|${p.loan ? 1 : 0}`) });
@@ -483,6 +489,7 @@ if (GONE) writeFileSync(GONE, JSON.stringify({ keyDates: Object.fromEntries(keyD
 if (AGE33) writeFileSync(AGE33, JSON.stringify({ keyDates: Object.fromEntries(keyDates), d: a33Dump, log: ONLY_ORACLE ? [] : g.cmRetLog ?? [] }));
 if (STAFF) writeFileSync(STAFF, JSON.stringify({ o: [...oTransfers.values()].filter((t) => t.staff && t.eng), u: [...uTransfers.values()].filter((t) => t.staff && t.eng) }));
 if (SNAPCLUB) writeFileSync(SNAPCLUB, JSON.stringify(snapClub));
+if (PREP) writeFileSync(PREP, JSON.stringify(prepDump));
 if (FREE) writeFileSync(FREE, JSON.stringify({ ...freeDump, log: ONLY_ORACLE ? [] : g.cmRetLog ?? [] }));
 if (EXP) writeFileSync(EXP, JSON.stringify(expDump));
 if (BUYS) writeFileSync(BUYS, JSON.stringify({ keyDates: Object.fromEntries(keyDates), o: [...oTransfers.values()].filter((t) => !t.staff), u: [...uTransfers.values()].filter((t) => !t.staff) }));

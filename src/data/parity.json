@@ -85,11 +85,11 @@
         },
         {
           "id": "sel-rep0xd",
-          "title": "Omdømme (+0xd) glider −5..−9 % fra aug s2, NatFit −0,2 ved start (player-rep 3/12; ellers ens) – lille, ikke undersøgt",
+          "title": "Omdømme (+0xd): landsholdsturneringernes omdømme (nation_comp.dat +0x69, VM 20/EM-kval. 18) manglede → VM-/kval.-spillere fik ~1/5 af stigningen; rettet 4/12 (glid −3..−10 % → −2..−5 %). Rest: NatFit −0,35 ved start = skabelonpuljen 0x537640 (levende staff-tabel med tomme træk) ikke 1:1",
           "size": "S",
           "hours": 3,
           "gain": 0.5,
-          "status": "open",
+          "status": "progress",
           "link": "notes/agent-notes/player-rep-2026-12-03.md"
         }
       ]

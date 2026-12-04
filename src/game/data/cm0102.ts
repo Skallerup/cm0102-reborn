@@ -409,6 +409,14 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   for (let o = 0; o + 107 <= files['club_comp.dat'].byteLength; o += 107) {
     comps.set(CC.i32(o), { name: CC.str(o + 4, 51), short: CC.str(o + 56, 26), nation: CC.i32(o + 93), rep: CC.i16(o + 105) });
   }
+  // nation_comp.dat (samme 107-bytes-post som club_comp.dat): landsholdsturneringerne ligger i originalens turneringsliste efter klubturneringerne
+  // med deres eget id (3.9.60: 390 VM-kval. … 404 VM, 406 EM, 401 U21) – omdømmet +0x69 (word) læses af 0x6d26b0/0x6d3610/0x6d3de0 (spillerens,
+  // managerens og holdets omdømme efter landskampen), kampmotorens fixture +0x14 og landsholdsudtagelsen. Kun id'er uden en klubturnering.
+  const natCompRep = new Map<number, number>();
+  if (files['nation_comp.dat']) {
+    const NC = new Reader(files['nation_comp.dat']);
+    for (let o = 0; o + 107 <= files['nation_comp.dat'].byteLength; o += 107) if (!comps.has(NC.i32(o))) natCompRep.set(NC.i32(o), NC.i16(o + 105));
+  }
 
   // farver
   const colours = new Map<number, string>();
@@ -1218,7 +1226,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       slots: Object.fromEntries(rawClubs.filter((c) => inGame.has(c.id) && c.slots.some((x) => x >= 0)).map((c) => [c.id, c.slots])),
       clubRep: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined).map((c) => [c.id, c.rep])), nationRep: [...nationIdx.keys()].map((id) => nationVal.get(id)![1]),
       clubStat: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id)).map((c) => [c.id, [c.status, c.minAtt, c.lastDiv, c.lastPos]])),
-      compRep: Object.fromEntries([...comps.entries()].map(([id, c]) => [id, c.rep])),
+      compRep: Object.fromEntries([...[...comps.entries()].map(([id, c]) => [id, c.rep] as [number, number]), ...natCompRep]),
       crowd: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id)).map((c) => {
         const st = stadiumRaw.get(c.stadium);
         return [c.id, [c.avgAtt, c.minAtt, c.maxAtt, st ? c.stadium : -1, st ? st[0] : -1, st ? st[1] : -1, ...c.rivals.map((r) => (r >= 0 ? r : -1))] as [number, number, number, number, number, number, number, number, number]];
