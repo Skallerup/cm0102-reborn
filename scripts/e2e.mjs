@@ -1003,6 +1003,15 @@ async function run(look) {
     await page.waitForSelector('.cx-subrow', { timeout: 10000 });
     if (await page.locator('.cx-subtitle', { hasText: /General Info|Finances/ }).count()) throw new Error('klubklik åbnede Finances & Info i stedet for spillerne');
   });
+  // ejerens ønske 4/12: statusbogstavet (rød boks) mellem placeringen og klubnavnet, når holdet har sikret sig noget (C mester, P oprykning, R nedrykning, Pl playoff, Q kvalificeret)
+  if (look === 'klassisk') await step('ligatabel: statusbogstav (C) mellem placering og klub', async () => {
+    const club = await gs(() => { const g = window.__cm.gs(); const c = Object.values(g.clubs).find((x) => x.id !== g.userClub && x.league === g.clubs[g.userClub].league).id; window.__e2eNoBoard = !g.cmBoard; g.cmBoard ??= {}; g.cmBoard.lt ??= {}; g.cmBoard.lt[c] = [1, 20, 5, 1, 1, 1]; window.__cm.notify(); return c; });
+    await go({ name: 'competitions' });
+    await page.locator('.cx-league td.btn-col .cx-cup-q', { hasText: /^C$/ }).first().waitFor({ timeout: 10000 });
+    await gs(() => { const g = window.__cm.gs(); g.cmBoard.lt[club][2] = 0xff; if (window.__e2eNoBoard) delete g.cmBoard; window.__cm.notify(); });
+    await go({ name: 'competitions' });
+    if (await page.locator('.cx-league .cx-cup-q', { hasText: /^C$/ }).count()) throw new Error('statusbogstavet C står stadig, selv om status er 0xff');
+  });
   if (look === 'klassisk') await step('anden klubs taktik (Tactics ▸)', async () => {
     const other = await gs(() => { const g = window.__cm.gs(); return Object.values(g.clubs).find((c) => c.id !== g.userClub && c.league === g.clubs[g.userClub].league).id; });
     await go({ name: 'club', id: other });

@@ -9,7 +9,8 @@ import { dateFmt, t } from '../../i18n';
 import { Tabs } from '../components';
 import { useGame, useNav, useRouteState } from '../core';
 import { ClassicSub, CxDrop, CxLink, clubRoute, cxShortDate, type Item } from '../classic';
-import { Scorers, ordinal } from './Competitions';
+import { Scorers, StatusBox, ordinal } from './Competitions';
+import { groupStatus } from '../tableStatus';
 import { stageLabel } from './Fixtures';
 import { rebornOn } from '../reborn';
 
@@ -111,7 +112,7 @@ function Rounds({ comp }: { comp: Competition }) {
                 return (
                   <tr key={r.club} className={isGroup && i === 2 ? 'zone-start' : ''}>
                     <td className="btn-col"><span className="cx-lg-pos">{ordinal(i + 1)}</span></td>
-                    <td className="btn-col">{isGroup && i < 2 && done ? <span className="cx-cup-q">{t('cl.cup.q')}</span> : null}</td>
+                    <td className="btn-col"><StatusBox s={isGroup ? (comp.meta?.gst ? groupStatus(g, comp.id, group, r.club) : i < 2 && done ? 6 : undefined) : undefined} /></td>
                     <td className={`cx-lg-club ${r.club === g.userClub ? 'me' : ''}`} onClick={() => nav({ name: 'club', id: r.club })}>{g.clubs[r.club]?.name}</td>
                     <td className="cx-cup-nat">{g.nations[g.clubs[r.club]?.nation]?.code}</td>
                     <td className="c-num">{r.p}</td><td className="c-num">{r.w}</td><td className="c-num">{r.d}</td><td className="c-num">{r.l}</td>

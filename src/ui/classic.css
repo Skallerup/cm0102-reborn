@@ -2117,7 +2117,8 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
   .cxs-field.static em, .cxs-field .gold { font-size: 20px; }
 }
 /* Stages-fanen (CM 01/02 Champions League): Q-mærke, gruppens kampliste */
-.cx-cup-q { display: grid; place-items: center; width: 40px; height: 21px; background: #a01818; border: 1px solid #e05050; color: #fff; font-size: 12px; font-weight: 700; }
+/* tabellens statusboks (C/P/R/Pl/Q, tableStatus.ts): flad mørkerød knap med affasning som på originalens skærm (fyld 120,21,13; lys kant 204,43,29; mørk kant 37,2,1) */
+.cx-cup-q { display: grid; place-items: center; width: 40px; height: 21px; background: #78150d; border: 2px solid; border-color: #cc2b1d #250201 #250201 #cc2b1d; color: #fff; font-size: 14px; font-weight: 500; }
 .cx-cup-tbl .cx-cup-nat { text-align: center; }
 .cx-stg-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 56px minmax(0, 1fr) minmax(0, 0.8fr) 70px; gap: 8px; align-items: center; min-height: 28px; }
 .cx-stg-row .cx-cup-score.go { cursor: pointer; }

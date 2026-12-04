@@ -22,6 +22,7 @@ import { ClassicPlayerStats } from './PlayerStatsClassic';
 import { ClassicCompHistory } from './CompHistoryClassic';
 import { ClassicSub, CxDrop, PrintMenu, cxShortDate } from '../classic';
 import { rebornOn } from '../reborn';
+import { statusLetter, leagueStatus } from '../tableStatus';
 
 export function Competitions({ id }: { id?: string }) {
   const g = useGame()!;
@@ -102,13 +103,19 @@ function order(c: Competition) {
 }
 
 /** "1st", "2nd" … på engelsk, "1." på dansk */
+/** tabellens statusboks (rød, hvidt bogstav) – kun når holdet har en sikret status (tableStatus.ts) */
+export function StatusBox({ s }: { s: number | undefined }) {
+  const l = statusLetter(s);
+  return l ? <span className="cx-cup-q" data-status={l}>{l}</span> : null;
+}
+
 export function ordinal(n: number): string {
   if (t('cl.locale').startsWith('da')) return `${n}.`;
   const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
   return `${n}${s}`;
 }
 
-export function LeagueTable({ rows, comp, compact, offset = 0, zones }: { rows: TableRow[]; comp: Competition; compact?: boolean; offset?: number; zones?: (i: number) => string }) {
+export function LeagueTable({ rows, comp, compact, offset = 0, zones, status }: { rows: TableRow[]; comp: Competition; compact?: boolean; offset?: number; zones?: (i: number) => string; status?: (club: number) => number | undefined }) {
   const g = gs();
   const { nav } = useNav();
   const sorted = sortTable(rows.slice());
@@ -139,11 +146,12 @@ export function LeagueTable({ rows, comp, compact, offset = 0, zones }: { rows: 
     return (
       <div className="cx-tbl-wrap cx-listpanel">
         <table className="cx-tbl cx-league">
-          <thead><tr><th className="btn-col" /><th className="btn-col" />{['cl.lg.pld', 'cl.lg.won', 'cl.lg.drn', 'cl.lg.lst', 'cl.lg.for', 'cl.lg.ag', 'cl.lg.pts'].map((k) => <th key={k} className="c-num">{t(k)}</th>)}</tr></thead>
+          <thead><tr><th className="btn-col" /><th className="btn-col" /><th />{['cl.lg.pld', 'cl.lg.won', 'cl.lg.drn', 'cl.lg.lst', 'cl.lg.for', 'cl.lg.ag', 'cl.lg.pts'].map((k) => <th key={k} className="c-num">{t(k)}</th>)}</tr></thead>
           <tbody>
             {sorted.map((r, i) => (
               <tr key={r.club} className={`${i > 0 && zone(i) !== zone(i - 1) ? 'zone-start' : ''} ${zone(i)}`}>
                 <td className="btn-col"><span className="cx-lg-pos">{ordinal(i + 1 + offset)}</span></td>
+                <td className="btn-col"><StatusBox s={(status ?? ((c) => (comp.type === 'league' ? leagueStatus(g, c) : undefined)))(r.club)} /></td>
                 <td className={`cx-lg-club ${r.club === g.userClub ? 'me' : ''}`} onClick={() => nav({ name: 'club', id: r.club })}>{g.clubs[r.club]?.short}</td>
                 <td className="c-num">{r.p}</td><td className="c-num">{r.w}</td><td className="c-num">{r.d}</td><td className="c-num">{r.l}</td>
                 <td className="c-num">{r.gf}</td><td className="c-num">{r.ga}</td><td className="c-val">{r.pts}</td>
