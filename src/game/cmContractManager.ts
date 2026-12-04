@@ -23,19 +23,20 @@
 // 31 dage, Bosman-tjekkets betingelser, forfaldne beslutninger); værdien +0x52 regnes for de byggede spillere (originalen fornyer den hver
 // anden dag – 0x4c7ec5). Kun spillere i klubber i de spilbare lande (originalens indlæste personer); udlejede spillere og menneskets klubber
 // har spillets eget system.
-// *Estimeret*: ingen nyheder (0x4d6790/0x4da590/0x4d49a0/0x4d6d70 går kun til mennesket), transfertilbuddene/
+// Svaret 0x4d49a0 er porteret (answer_4d49a0: 0x846920 + rand(3) for alle klubber, nyheden 0xbb8 kun til mennesket).
+// *Estimeret*: transfertilbuddene/
 // forhandlingerne (TRANSFER_MANAGER 0x8c5cf0/0x8c5e40/0x8c1870 = spillets åbne bud på spilleren), karrierens slut 0x7a7eb0 = Player.cmRetire,
 // sign_contract 0x4cf720's felter (+0x3d.. som cmPlayerData newCmContract).
 import { bookBlock, K as FK, memKnown } from './cmFinance';
 import type { Contract, GameState, Player } from './types';
-import { G, clubAt, getContract, cmAfter2330, DATE_2330, type CmMem } from './cmMem';
+import { G, clubAt, staffAt, getContract, cmAfter2330, DATE_2330, type CmMem } from './cmMem';
 import { buildWantMem, applyCmTerms, type CmTerms, type WantMem } from './cmContractGame';
-import { contractDailyUpdate_4c7ac0, daysSince_54cdb0, fixedDates_4c7ac0, offerContract_4cda70, listAdd_68d0d0, listInit_68d020, listNext_68d1b0 } from './cmContract';
+import { age_53ab90, contractDailyUpdate_4c7ac0, daysSince_54cdb0, fixedDates_4c7ac0, offerContract_4cda70, listAdd_68d0d0, listInit_68d020, listNext_68d1b0 } from './cmContract';
 import { humanClub_600a50 } from './cmWageGame';
-import { slCall } from './cmShortlist';
+import { slCall, slmOf } from './cmShortlist';
 import { cmSlOffer842c00 } from './cmShortlistGame';
 import { cmActive, cmContractOf, cmFlagClear, cmFlagSet, cmHid, cmInDeal, cmLogic, cmRand, contractExtHook, curRep, newCmContract, statusCode, withFlagCtx, type CmContract } from './cmPlayerData';
-import { contractSatisfaction_866620, deservedStatus_4ca470 } from './cmContractWant';
+import { contractForClub_4cf5f0, contractSatisfaction_866620, deservedStatus_4ca470 } from './cmContractWant';
 import type { CmCtx } from './cmMem';
 import { asOwner, isHumanClub } from './humans';
 import { addNews, recordFreeTransfer, setClub } from './state';
@@ -344,6 +345,13 @@ function cmContractManagerRun(g: GameState, renew?: Player[], ext?: Player[]): v
       }
       case 0x4da590: { const p = pOf(a[1] >>> 0); if (p) news.push({ p, kind: 0xbb9, code: a[2] | 0, bosman: a[3] | 0 }); return 0; }
       case 0x4d6d70: { const p = byCon.get(a[1] >>> 0); if (p) news.push({ p, kind: 0xbbe, code: a[2] | 0, bosman: 0 }); return 0; }
+      // 0x4d49a0(post, flag): svaret på et kontrakttilbud – tallene (0x846920, rand(3)) for alle klubber, nyheden 0xbb8 kun til mennesket
+      case 0x4d49a0: {
+        const x = answer_4d49a0(M!.c, a[1] >>> 0, a[2] | 0);
+        const p = x && pOf(x.st);
+        if (x && p) news.push({ p, kind: 0xbb8, code: 0, bosman: 0, rn: x });
+        return 0;
+      }
       // Shortlist_Manager 0x842c00(staff, flag): i ønskelisternes hukommelse efter dagen (cmShortlistGame.ts cmSlOffer842c00)
       case 0x842c00: { const p = pOf(a[1] >>> 0); if (p) offered.push([p.id, a[2] | 0]); return 0; }
       case 0x8c38b0: {
@@ -512,9 +520,10 @@ function cmContractManagerRun(g: GameState, renew?: Player[], ext?: Player[]): v
  *  – 0xbbe 0x4d6d70(kontrakt, 0) → 0x4d6ee0: 0x9ab1e4 "Owen to leave club" / 0x9ab258 "… has decided to leave {Club} at the end of his contract
  *    under the Bosman ruling."
  *  *Estimeret*: 0x4d6790's arg 4 (andre menneskeklubber med spilleren på ønskelisten, 0x842180) sendes ikke. */
-interface HumanNews { p: Player; kind: number; code: number; bosman: number }
+interface HumanNews { p: Player; kind: number; code: number; bosman: number; rn?: Answer4d49a0 }
 const REM_DAYS: Record<number, number> = { 1: 91, 2: 61, 3: 30, 4: 7, 5: 182, 6: 365 };
-function humanNews(g: GameState, { p, kind, code, bosman }: HumanNews): void {
+function humanNews(g: GameState, { p, kind, code, bosman, rn }: HumanNews): void {
+  if (kind === 0xbb8 && rn) { answerNews(g, p, rn); return; }
   const club = g.clubs[p.club];
   if (!club || !isHumanClub(club.id)) return;
   const name = `${p.first} ${p.last}`.trim(), link = { kind: 'player' as const, id: p.id };
@@ -527,6 +536,134 @@ function humanNews(g: GameState, { p, kind, code, bosman }: HumanNews): void {
       else if (code === 1) addNews({ cat: 'contract', key: 'cm.pLeaves', params: { name }, link });
     } else if (kind === 0xbbe && !code) addNews({ cat: 'contract', key: 'cm.pBosmanLeave', params: { name, last: p.last, club: club.name }, link });
   });
+}
+
+/** 0x4d49a0 CONTRACT_MANAGER::contract_offer_answer(post, flag) – nyheden 0xbb8 med pladserne fra tilbudsposten (tekst 0x4d4fb0) */
+export interface Answer4d49a0 {
+  st: number; id: number; club: number; ans: number; type: number; job: number; reasons: number; mgr: number; spec: number; r: number; own: boolean;
+  vet: boolean; rebel: boolean; human: boolean; start: [number, number]; exp: [number, number]; wage: number; signOn: number;
+  /** modtagerne: 0x8d1da0(staff, 0x21a) (spillerens klub + ønskelisterne) eller 0x7861e0(postens klub) (+ ønskelisterne 0x842180 ved ja til type 2) */
+  via8d1: boolean; slOk: boolean;
+}
+export const ANSWER_STATS = { calls: 0, err: 0, sent: 0 };
+function answer_4d49a0(c: CmCtx, L: number, flag: number): Answer4d49a0 | null {
+  const m = c.m;
+  ANSWER_STATS.calls++;
+  const st = staffAt(m, m.s32(L)), cid = m.s32(L + 4), club = clubAt(m, cid);
+  const con = contractForClub_4cf5f0(c, st, club);                                       // [esp+0x10]
+  const s8 = (v: number) => (v << 24) >> 24;
+  const type = s8((m.u8(L + 0x35) << 2) & 0xff) >> 2;                                    // slot 0xa
+  // slot 9: TRANSFER_MANAGER 0x8c61e0(+0x59) – uden post fejlboksen (contract_manager.cpp) og retur uden nyhed og uden rand
+  if (m.s32(L + 0x59) !== -1) {
+    const tp = c.call(0x8c61e0, m.u32(0xde1f54), m.s32(L + 0x59)) >>> 0;
+    if (!tp || !m.u32(tp)) { ANSWER_STATS.err++; return null; }
+  }
+  // 0x4d4bbe: 0x846920(staff, klub, 0, kontrakttype, trupstatus, &ud) – grundene (slot 0xc)
+  const OUT = alloc(m, 4);
+  m.w32(OUT, 0);
+  c.call(0x846920, slmOf(m), st, club, 0, type, m.u8(L + 0x4f) >> 4, OUT);
+  const reasons = m.u32(OUT);
+  const mp = m.u32(club + 0xcf), mgr = mp ? m.s32(mp) : -1;                              // slot 0xd
+  // slot 0x11: med flag udløbet inden for 91 dage ([0xae1010]) 0x3e7, inden for 365 ([0xae1068]) 0x3e8, ellers flag = 0
+  let spec = 0;
+  if (flag) {
+    const ed = m.s16(con + 0x2d), ey = m.u16(con + 0x2f);
+    const after = (a: number) => (ey !== m.u16(a + 2) ? ey > m.u16(a + 2) : ed > m.s16(a));
+    if (!after(0xae1010)) spec = 0x3e7;
+    else if (!after(0xae1068)) spec = 0x3e8;
+    else flag = 0;
+  }
+  const r = c.rand(3);                                                                   // 0x4d4d12 slot 0x13
+  const ans = s8(m.u8(L + 0x50));
+  const own = !!club && !!con && ans === 2;                                              // slot 0x14
+  const job = s8(m.u8(L + 0x61));                                                        // slot 0x15
+  // slot 0x1a (veteranen): spiller, kontrakttype 2 og alderen 0x53ab90 på udløbsdagen over grænsen for de fire bytes i spillerposten
+  let vet = false;
+  const pr = m.u32(st + 0x61);
+  if (pr && (m.u8(L + 0x35) & 0x3f) === 2) {
+    const age = () => age_53ab90(m, st, L + 0x2d);
+    vet = (m.u8(pr + 0xf) === 0x14 && age() > 0x25) || (s8(m.u8(pr + 0x11)) >= 0xf && age() > 0x24)
+      || (s8(m.u8(pr + 0x13)) >= 0xf && age() > 0x23) || (s8(m.u8(pr + 0x15)) >= 0xf && age() > 0x22);
+  }
+  const rebel = (m.u8((m.u32(0xae2d0c) + 79 * m.s32(st) + 0xb) >>> 0) & 0x80) !== 0;   // slot 0x1b
+  // modtagerne (0x4d4e4c)
+  let via8d1 = !!flag;
+  if (!flag && club && con && ans === 2 && ((daysSince_54cdb0(m, con + 0x2d, { d: m.s16(0xae2c90), y: m.u16(0xae2c92), x: m.u32(0xae2c94) }) << 16) >> 16) < 0xb4) via8d1 = true;
+  if (via8d1 && !pr) return null;                                                        // 0x4d4f39: kun spillere
+  return {
+    st, id: m.s32(L), club: cid, ans, type, job, reasons, mgr, spec, r, own, vet, rebel, human: false,
+    start: [m.s16(L + 0x25), m.u16(L + 0x27)], exp: [m.s16(L + 0x2d), m.u16(L + 0x2f)], wage: m.s32(L + 0xc), signOn: m.s32(L + 8),
+    via8d1, slOk: via8d1 || (ans === 2 && (m.u8(L + 0x35) & 0x3f) === 2),
+  };
+}
+
+/** Nyheden 0xbb8 hos mennesket (0x7861e0 leverer kun til en menneskemanager): overskrift og brødtekst efter 0x4d4fb0 (arg 0 / ≠ 0).
+ *  edi = den aktive menneskemanagers klub er postens klub; værdien ebp = ⌊dage/7⌋·ugeløn + signing-on (£; ≥ 3 mio. ned til hele mio., > 1 mio.
+ *  ned til halve); dage = 365·(år − startår) − startdag + dag; årene ⌊dage/365 + 0,5⌋. */
+function answerNews(g: GameState, p: Player, x: Answer4d49a0): void {
+  const club = g.clubs[x.club];
+  if (!club) return;
+  const userClub = g.userClub ?? 0;
+  const toClub = x.via8d1 ? p.club : x.club;
+  const deliver = (toClub && isHumanClub(toClub)) || (x.slOk && userClub !== x.club && (g.shortlist ?? []).includes(p.id));
+  if (!deliver) return;
+  ANSWER_STATS.sent++;
+  const edi = userClub === x.club;
+  const name = `${p.first} ${p.last}`.trim();
+  const days = 365 * (x.exp[1] - x.start[1]) - x.start[0] + x.exp[0];
+  const years = Math.trunc(days * 0.0027397260273972603 + 0.5);
+  let ebp = Math.trunc(days / 7) * x.wage + x.signOn;
+  if (ebp >= 3_000_000) ebp = Math.trunc(ebp / 1_000_000) * 1_000_000;
+  else if (ebp > 1_000_000) ebp = Math.trunc(ebp / 500_000) * 500_000;
+  const fl = x.reasons, ms = x.mgr > -1 && !isHumanClub(x.club) ? managerStaff(g, x.club) : null;
+  const mgr = x.mgr < 0 ? '' : isHumanClub(x.club) ? (g.manager?.name ?? '') : ms ? `${ms.first} ${ms.last}`.trim() : '';
+  const age = ageOn(p.dob, g.date);
+  const trial = x.type === 5, r = x.r;
+  // overskriften (arg 0)
+  let h: string;
+  if (x.ans === 2) h = trial ? 'trialOk' : x.job === 0xb && x.own ? (r === 0 ? 'signs' : r === 1 ? 'signsN' : 'tie') : edi ? 'ok' : 'okClub';
+  else if (x.ans === 1 || x.ans === 3) h = trial ? 'trialNo' : x.job === 0xb && x.own ? (x.rebel ? 'rebel' : r === 0 ? 'down' : r === 1 ? 'noN' : 'snubs') : edi ? 'no' : 'noClub';
+  else return;
+  // brødteksten (arg ≠ 0)
+  const rs: string[] = [];
+  let body: string;
+  const big = ebp > 1_000_000 * (r + 1);
+  if (x.ans === 2) {
+    if (trial) body = 'trialOk';
+    else {
+      const love = !!(fl & 8);
+      if (love) { rs.push('love'); if (fl & 0x40 && x.mgr > -1) rs.push('admire'); }
+      else if (fl & 0x40 && age < 24 && x.mgr > -1) rs.push('belief');
+      if (!rs.length) {
+        if (x.vet) body = x.own ? 'careerUntil' : big ? (r >= x.id % 3 ? 'join' : 'lucSign') : 'agreed';
+        else if (x.own) body = big ? (r >= x.id % 3 ? 'pledged' : 'putPen') : 'signed';
+        else body = big ? (r >= x.id % 3 ? 'join' : 'lucSign') : 'agreed';
+      } else if (fl & 0x40 && x.vet && x.mgr > -1) body = big ? 'careerYearsR' : 'careerDateR';
+      else if (x.vet) body = big ? (x.rebel ? 'negCareer' : 'careerYears') : 'ambition';
+      else if (love && rs.length === 1) {
+        if (r === 0) body = x.own ? 'delighted' : 'terms';
+        else if (r === 1) body = ebp > 1_000_000 ? (x.own ? (x.rebel ? 'endedSpec' : 'lucLove') : 'dreams') : x.own ? 'penLove' : 'penDeal';
+        else if (x.own) body = x.rebel ? (years === 1 ? 'sealedR1' : 'sealedRN') : years === 1 ? 'sealed1' : 'sealedN';
+        else body = x.id % 10 === 0 && x.wage >= 8000 ? 'overMoon' : 'aDelighted';
+      } else body = x.rebel && x.wage >= 5000 ? 'rebelOk' : 'reasons';
+    }
+  } else if (x.ans === 1) {
+    if (trial) body = 'trialNo';
+    else {
+      if (fl & 0x100 && x.mgr > -1) rs.push('boss');
+      if (fl & 4) rs.push('away');
+      const R = rs.length ? 'R' : '';
+      body = !edi && x.spec === 0x3e7 ? `spec${R}` : !edi && x.spec === 0x3e8 ? `doubt${R}` : rs.length ? 'rejR' : 'rej';
+    }
+  } else body = 'negotiate';
+  const gbp = cmGbp(g, club.id);
+  const params = {
+    last: p.last, name, club: club.short || club.name, clubFull: club.name, pid: p.id, body, years, worth: Math.round(ebp / gbp),
+    date: dayIso(x.exp[0], x.exp[1]), r1: rs[0] ?? '', r2: rs[1] ?? '', mgr,
+  };
+  const send = () => addNews({ cat: 'contract', key: `cm.rnh.${h}`, params, link: { kind: 'player', id: p.id } });
+  if (toClub && isHumanClub(toClub)) asOwner(toClub, send);
+  else if (userClub) asOwner(userClub, send);
 }
 
 /** Kontrakten (80 bytes) efter sign_contract som spillets kontrakt; Signing On Fee betales af klubben, moralen +20 (cmMedia.ts) */

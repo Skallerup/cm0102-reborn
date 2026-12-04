@@ -113,8 +113,8 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   // CM 01/02's karantæner (cmDiscipline.ts): længden i overskriften (0x7e5780), "Keane's" og forbundets nationalitetsord
   if (n.key.startsWith('cmban.')) cmBanParams(n, p);
   // egen stabs kontrakt (cmStaff.ts cmRenewNews / cmOwnStaffContractsDaily – 0x4d4fb0/0x4daa00): genitiven, beløbet og grundene
-  if (n.key.startsWith('cm.staffRenew') || n.key === 'cm.staffExpires') {
-    for (const k of ['club', 'clubFull', 'name'] as const) if (typeof p[k] === 'string') p[`${k}S`] = possessiveName(String(p[k]));
+  if (n.key.startsWith('cm.staffRenew') || n.key.startsWith('cm.rnh.') || n.key === 'cm.staffExpires') {
+    for (const k of ['club', 'clubFull', 'name', 'last'] as const) if (typeof p[k] === 'string') p[`${k}S`] = possessiveName(String(p[k]));
     if (typeof p.worth === 'number') p.worth = money(p.worth);
     const r = [p.r1, p.r2].filter((x) => typeof x === 'string' && x).map((x) => t(`cm.rn.r.${x}`, p));
     p.reasons = r.length > 1 ? t('cm.rn.r.and', { a: r[0], b: r[1] }) : r[0] ?? '';
@@ -250,7 +250,8 @@ function bodyKey(n: NewsItem): string {
   if ((n.key.startsWith('cmcup.') || n.key.startsWith('cmlg.')) && typeof n.params?.body === 'string') return n.params.body;
   // pokalvinderen (competitions.ts finalBodyParams): comp_util.cpp 0x99f324 – med resultatet, samlet resultat eller blot "championship"
   if (n.key === 'news.cupWin' || n.key === 'news.playoffWin') return n.params?.body === 'win' ? 'news.cupWin.body' : n.params?.body === 'agg' ? 'news.cupWin.bodyAgg' : 'news.cupWin.bodyPlain';
-  if ((n.key === 'cm.staffRenewOk' || n.key === 'cm.staffRenewNo') && typeof n.params?.body === 'string') return `cm.rn.${n.params.body}`;
+  // spillernes svar (CONTRACT_MANAGER 0x4d49a0 → 0x4d4fb0): overskriften cm.rnh.*, brødteksten cm.rn.*
+  if ((n.key === 'cm.staffRenewOk' || n.key === 'cm.staffRenewNo' || n.key.startsWith('cm.rnh.')) && typeof n.params?.body === 'string') return `cm.rn.${n.params.body}`;
   if (n.key.startsWith('cmsr.')) return 'cmsr.body';
   // uden stadion: exe'ens korte brødtekst (31865-31867)
   if (n.key.startsWith('res.') && !n.params?.venue) return `${n.key}.body0`;
