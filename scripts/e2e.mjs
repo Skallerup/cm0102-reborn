@@ -1194,7 +1194,7 @@ async function run(look) {
     const lg = await gs(() => { const g = window.__cm.gs(); return g.comps.CM8 && g.dbKind === 'cm0102' ? 'CM8' : ''; });
     if (!lg) return; // kun med originalens engelske ligaer (First Division har play-off)
     await go({ name: 'competitions', id: lg });
-    await page.locator('.tabs button, [role=tab]', { hasText: 'Stages' }).first().waitFor({ timeout: 5000 });
+    await page.locator('.cx-tabrow button, .tabs button', { hasText: 'Stages' }).first().waitFor({ timeout: 5000 });
     await page.locator('.cx-drop-btn', { hasText: 'Stage' }).first().click();
     await page.locator('.cx-drop-pop button', { hasText: 'League' }).first().waitFor({ timeout: 3000 });
     await page.keyboard.press('Escape');
