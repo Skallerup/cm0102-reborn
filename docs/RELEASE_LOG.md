@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Rapport #40 (tabt Porto-spil): requestPersist ved oprettet/genoptaget spil (PersistHint i AppPage), toast efter 30 dage/persisted=false uden konto, eksport i klassisk Game Options (Reborn-sektionen)
 - 2026-12-04 – Skudt live (v0.46.0): Skadenyheder: end_player_injury 0x62e700 tjekker ferie (0x600a50(klub,0) @0x62e7dd); 0x62e010 løkke 1 'resumes light training' (+0x2a > 5, +0x1c) + 0x62c680 dagligt; 0x7d1 34,3 mod 37,7 (før 58); FP ændret → cf83286fb52b3ec6 (på 72bee-basis)
 - 2026-12-04 – Skudt live (v0.46.0): Vejr 0x923630/0x923010: kun ligakampe uden tag, ikke sidste 60 dage (0x669360), regn 1–13 °C uden undersoil/< 20.000 (kode 9), sne/hagl i frost (kode 5), MATCH_DAY 0x6b3d20 → 0x5ab510/0x5aa680, nyhed 0x923cc0/0x923dd0; 5 mod oraklets 16 over 3 frø (vejrets talrække); afbrydelser/P-P-post ikke porteret; FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): Kontraktsvaret 0x4d49a0: 0x846920 @0x4d4bbe + rand(3) @0x4d4d12 for alle klubber, nyhed 0xbb8 via 0x8d1da0/0x7861e0, tekst 0x4d4fb0 spillervarianter (38 exe-strenge); 0xbb8 26,7 mod 23,7 pr. sæson (før 0); FP 72bee8a68780465a → d2bcb05a46dcd2bf
