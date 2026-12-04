@@ -1,0 +1,219 @@
+// Automatisk opgavekø ud fra dag-for-dag-sammenligningen (ejerens beslutning 4/12).
+//
+//   npx tsx scripts/divergence-queue.ts [--from <measure-nøgle|fil>] [--no-where]
+//
+// Kører scripts/cm-day-lockstep.ts (WORLD = world bygget med CM_DBSIZE=2 i ~/.cache/cm-divergence, STEP=7 = ugentligt, JSON_STDOUT=1) mod oraklets
+// dagsbilleder (~/cm0102-engine/oracle/daysnap/s1-3.9.60-e1, nyheder via scripts/oracle-news.ts) gennem `node scripts/measure.mjs`, så den
+// tunge kørsel caches (samme kode → kun én gang, ≈13 min). Uddata (tallene fra stdout efter markøren @@JSON@@) analyseres til:
+//   docs/DIVERGENCE_QUEUE.md + scripts/data/divergence-queue.json
+// pr. felt/område: første dag med afvigelse, ejer (klub/person fra første eksempel), størrelse (berørte, spidsandel, bias i fordelingen),
+// parity.json-punkt (src/data/parity.json, nøgleord pr. felt), exe-funktioner der skriver feltet (+ første notefil/src-fil fra where.ts).
+// Sorteret efter tidligste afvigelse (uge), derefter påvirkning (antal berørte × hvor længe den holder).
+// STØJ (ikke opgaver): (1) felter med [tilfældige inddata]/[klub uden for ligaerne] (originalen trækker dem med rand ved indlæsningen),
+// (2) felter, hvis fordeling (gns. vores/oraklet pr. billede) holder sig inden for tolerancen (6 % relativt; tællinger ≤ 3 absolut; andele ≤ 0,02) på
+// ≥ 75 % af billederne – enkeltværdierne trækkes med RNG-strømmen, men fordelingen er oraklets. Tolerancen er en tilnærmelse til oraklets frøspredning
+// (s1/s2/s3-billederne dækker kun ~14 dage); skærpes, når en lang orakelkørsel med flere frø findes.
+import { spawnSync, execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const CACHE = path.join(homedir(), '.cache', 'cm-divergence');
+const WORLD = path.join(CACHE, 'world-dbs2.json');
+const DB = path.join(ROOT, '.orig-db', 'Original-3.9.60-Database-Swedish_fixed');
+const argv = process.argv.slice(2);
+const fromIx = argv.indexOf('--from');
+const NOWHERE = argv.includes('--no-where');
+
+interface Stat { n: number; bad: number; ex: string[] }
+interface Dist { n: number; ours: number; theirs: number }
+interface Raw { days: string[]; stats: Record<string, Record<string, Stat>>; dists: Record<string, Record<string, Dist>> }
+
+// ------------------------------------------------------------------ kørslen (cachet af measure.mjs)
+function loadRaw(): { raw: Raw; ref: string } {
+  let out = '';
+  if (fromIx >= 0) {
+    const a = argv[fromIx + 1];
+    out = existsSync(a) ? readFileSync(a, 'utf8') : execFileSync('node', [path.join(ROOT, 'scripts/measure.mjs'), '--show', a], { encoding: 'utf8', maxBuffer: 1 << 30 });
+  } else {
+    if (!existsSync(WORLD)) {
+      mkdirSync(CACHE, { recursive: true });
+      execFileSync('npx', ['tsx', 'scripts/build-cm-data.mts', DB, WORLD, '2001'], { cwd: ROOT, env: { ...process.env, CM_DBSIZE: '2' }, stdio: 'inherit' });
+    }
+    const r = spawnSync('node', [path.join(ROOT, 'scripts/measure.mjs'), '--', 'env', `WORLD=${WORLD}`, 'STEP=7', 'EX=3', 'JSON_STDOUT=1', 'npx', 'tsx', 'scripts/cm-day-lockstep.ts', '2002-06-30'],
+      { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'inherit'] });
+    if (r.status !== 0) throw new Error(`measure.mjs fejlede (${r.status})`);
+    out = r.stdout;
+  }
+  const line = out.split('\n').find((l) => l.startsWith('@@JSON@@'));
+  if (!line) throw new Error('ingen @@JSON@@-linje i uddata (kør lockstep med JSON_STDOUT=1)');
+  const head = (() => { try { return execFileSync('git', ['rev-parse', '--short', 'origin/main'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return '?'; } })();
+  return { raw: JSON.parse(line.slice(8)) as Raw, ref: head };
+}
+
+// ------------------------------------------------------------------ ejer (exe-funktioner), parity-punkt
+/** feltmønster → exe-funktionerne der skriver feltet (adresse navn), nøgleord til where.ts, parity-punkter (i forrangsorden) */
+const MAP: { re: RegExp; fn: string[]; q: string; parity: string[] }[] = [
+  { re: /^transfers: leje|^spiller: udlejet|lejeklub/, fn: ['0x8c5880 TRANSFER_MANAGER-handlen', '0x8c0080 salg/leje'], q: '0x8c5880', parity: ['tr-loan'] },
+  { re: /^transfers: klubløs|^spiller: klubløse/, fn: ['0x8c5880 TRANSFER_MANAGER-handlen', '0x7a59e0 PLAYER_REGEN'], q: '0x8c5880', parity: ['tr-pool'] },
+  { re: /^transfers:|^spiller: klub|^klub: truppens/, fn: ['0x8c5880 TRANSFER_MANAGER-handlen', '0x83f3a0 målvalget'], q: '0x8c5880', parity: ['tr-target', 'tr-meas'] },
+  { re: /^kontrakt: (ugeløn)/, fn: ['0x864550 kontraktens løn', '0x4c7ac0 CONTRACT_MANAGER::daily_update'], q: '0x864550', parity: ['eco-renew'] },
+  { re: /^kontrakt: .*bonus/, fn: ['0x4ca6d0 bonusserne'], q: '0x4ca6d0', parity: ['eco-bonus'] },
+  { re: /^kontrakt: trupstatus|^transferstatus:/, fn: ['0x4c7ac0 CONTRACT_MANAGER::daily_update', 'transferlisten'], q: 'cmTransferList', parity: ['tr-target'] },
+  { re: /^kontrakt: flag \+0x45|^spiller: moral/, fn: ['0x5ce2d0 daglig (+0x45-flag)', '0x5d6d10 moral', '0x6b74a0 efter kampen'], q: '0x5d6d10', parity: ['engine-badday'] },
+  { re: /^kontrakt:/, fn: ['0x4c7ac0 CONTRACT_MANAGER::daily_update'], q: '0x4c7ac0', parity: ['eco-renew'] },
+  { re: /^spiller: (CA|PA|18 interne|direkte)/, fn: ['0x5d38f9 udvikling'], q: '0x5d38f9', parity: ['sel-fck', 'sel-retire'] },
+  { re: /^spiller: indkøringsbyte/, fn: ['staffStateDaily'], q: 'staffStateDaily', parity: [] },
+  { re: /^spiller: omdømme|^klub: omdømme/, fn: ['cmRepMem / cmClubRep (omdømme +9/+0xb/+0xd, +0x80)'], q: 'cmRepMem', parity: ['sel-rep0xd'] },
+  { re: /^spiller: værdi/, fn: ['0x4d0c60 spillerværdi'], q: '0x4d0c60', parity: [] },
+  { re: /^(kondition|skade):/, fn: ['0x62c080 kondition/skade', '0x62c400 skadestatus'], q: '0x62c080', parity: [] },
+  { re: /^økonomi:/, fn: ['0x59b9c0 FinanceTable::daily_update'], q: '0x59b9c0', parity: ['eco-renew', 'eco-board'] },
+  { re: /^bestyrelse:/, fn: ['0x68f9c0 MANAGER_MANAGER', '0x68a850 tillid'], q: '0x68f9c0', parity: ['eco-board', 'staff-jobs'] },
+  { re: /^stab:/, fn: ['0x68f9c0 MANAGER_MANAGER', '0x8c9720 job'], q: '0x68f9c0', parity: ['staff-jobs', 'news-freestaff'] },
+  { re: /^tabel: (PL-kamp på|antal PL-kampe|samme 380)/, fn: ['0x685640 kampprogrammet'], q: '0x685640', parity: ['cal-rng'] },
+  { re: /^tabel:/, fn: ['0x6b98c0 run_match_steps', '0x685640 kampprogrammet'], q: '0x6b98c0', parity: ['cal-rng', 'engine-view'] },
+  { re: /^nyheder:/, fn: ['0x785d40 deliver_to_manager'], q: '0x785d40', parity: ['news-scope', 'news-freestaff'] },
+];
+const mapOf = (f: string) => MAP.find((m) => m.re.test(f));
+const parityData = JSON.parse(readFileSync(path.join(ROOT, 'src/data/parity.json'), 'utf8')) as { areas: { id: string; items?: { id: string; status: string; title: string }[] }[] };
+const parityStatus = new Map(parityData.areas.flatMap((a) => (a.items ?? []).map((i) => [i.id, i.status] as const)));
+const whereCache = new Map<string, string>();
+function whereOf(q: string): string {
+  if (NOWHERE) return '';
+  if (!whereCache.has(q)) {
+    let s = '';
+    try {
+      const o = execFileSync('npx', ['tsx', 'scripts/where.ts', q], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, WHERE_MAX: '3' }, stdio: ['ignore', 'pipe', 'ignore'] });
+      const note = o.split('== noter')[1]?.split('\n')[1]?.match(/^(notes\/[^:]+)/)?.[1] ?? '';
+      const src = o.split('== src/')[1]?.split('\n')[1]?.match(/^(src\/[^:]+)/)?.[1] ?? '';
+      s = [src, note && `~/cm0102-engine/${note}`].filter(Boolean).join(' · ');
+    } catch { /* where.ts fejlede */ }
+    whereCache.set(q, s);
+  }
+  return whereCache.get(q)!;
+}
+
+// ------------------------------------------------------------------ analyse
+const isRandIn = (f: string) => f.includes('[tilfældige inddata]') || f.includes('[klub uden for ligaerne]');
+const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s*%/g, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+const week = (d: string) => d; // billederne er ugentlige
+/** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
+function okDist(o: number, t: number): boolean {
+  const diff = Math.abs(o - t), scale = Math.max(Math.abs(o), Math.abs(t));
+  if (scale < 1) return diff <= 0.02;
+  if (scale < 50) return diff <= 3 || diff / scale <= 0.06;
+  return diff / scale <= 0.06;
+}
+function distVerdict(byDay: Record<string, Dist>): { ok: number; tot: number; firstBad: string; bias: number; days: string[] } {
+  let ok = 0, tot = 0, firstBad = '', bias = 0; const bad: string[] = [];
+  for (const [d, x] of Object.entries(byDay).sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (!x.n) continue;
+    const o = x.ours / x.n, t = x.theirs / x.n;
+    tot++;
+    if (okDist(o, t)) ok++; else { bad.push(d); if (!firstBad) firstBad = d; bias += (o - t) / (Math.abs(t) || Math.abs(o) || 1); }
+  }
+  return { ok, tot, firstBad, bias: bad.length ? bias / bad.length : 0, days: bad };
+}
+const entityOf = (ex: string): string => {
+  const m = ex.match(/^(.+?) \(([^)]+)\): /);
+  if (m) return `${m[1]} (${m[2]})`;
+  const c = ex.match(/^([^:]{2,40}): /);
+  return c ? c[1] : ex.slice(0, 40);
+};
+
+interface Row {
+  id?: string; kind: 'felt' | 'fordeling'; day: string; field: string; area: string; owner: string; affected: string; peakFrac: number; peakBad: number;
+  daysBad: number; size: 'XS' | 'S' | 'M' | 'L'; impact: number; parity: string; parityStatus: string; fns: string[]; where: string; verdict: 'opgave' | 'støj'; why: string; example: string; bias?: string;
+}
+function analyse(raw: Raw): Row[] {
+  const rows: Row[] = [];
+  const distKeys = Object.keys(raw.dists);
+  const usedDists = new Set<string>();
+  const days = raw.days;
+  for (const [field, byDay] of Object.entries(raw.stats)) {
+    const dayList = days.filter((d) => byDay[d]?.bad);
+    if (!dayList.length) continue;
+    const first = dayList[0];
+    const fs = byDay[first];
+    let peakBad = 0, peakFrac = 0;
+    for (const d of dayList) { peakBad = Math.max(peakBad, byDay[d].bad); peakFrac = Math.max(peakFrac, byDay[d].bad / Math.max(1, byDay[d].n)); }
+    const mp = mapOf(field);
+    // tilknyttet fordeling (samme navn uden tolerance/tags; for «sæsonpost x» og «ugeløn (£)»)
+    const nf = norm(field);
+    const dk = distKeys.find((k) => norm(k) === nf && !isRandIn(k)) ?? distKeys.find((k) => { const nk = norm(k); return nk.startsWith(nf) || nf.startsWith(nk); });
+    let verdict: Row['verdict'] = 'opgave', why = '', bias: string | undefined;
+    if (isRandIn(field)) { verdict = 'støj'; why = 'tilfældige inddata: originalen trækker dem med rand ved indlæsningen'; }
+    else if (dk) {
+      usedDists.add(dk);
+      const v = distVerdict(raw.dists[dk]);
+      if (v.tot && v.ok / v.tot >= 0.75) { verdict = 'støj'; why = `fordelingen «${dk}» inden for spredningen på ${v.ok}/${v.tot} billeder`; }
+      else if (v.tot) { why = `fordelingen «${dk}» uden for spredningen fra ${v.firstBad} (${v.tot - v.ok}/${v.tot} billeder)`; bias = `${(v.bias * 100).toFixed(0)} % (vores − orakel)`; }
+    }
+    const affected = `${fs.bad}/${fs.n} første dag, spids ${peakBad}`;
+    const size: Row['size'] = peakBad <= 3 ? 'XS' : peakFrac < 0.02 || peakBad < 20 ? 'S' : peakFrac < 0.2 ? 'M' : 'L';
+    const persist = dayList.length / Math.max(1, days.filter((d) => d >= first).length);
+    rows.push({
+      kind: 'felt', day: first, field, area: field.split(':')[0], owner: entityOf(fs.ex[0] ?? ''), affected, peakFrac, peakBad, daysBad: dayList.length, size,
+      impact: Math.round(peakBad * (0.3 + persist) * 10) / 10, parity: mp?.parity.join(', ') || '(intet punkt)', parityStatus: mp?.parity.map((p) => `${p}:${parityStatus.get(p) ?? '?'}`).join(', ') ?? '',
+      fns: mp?.fn ?? [], where: mp ? whereOf(mp.q) : '', verdict, why, example: fs.ex[0] ?? '', bias,
+    });
+  }
+  // fordelinger uden tilknyttet felt (tællinger pr. dag, handler, ledige job, tabel …) – første billede uden for spredningen
+  for (const [field, byDay] of Object.entries(raw.dists)) {
+    if (usedDists.has(field) || isRandIn(field)) continue;
+    const v = distVerdict(byDay);
+    if (!v.tot || v.days.length < 2) continue;
+    const mp = mapOf(field);
+    const verdict: Row['verdict'] = v.ok / v.tot >= 0.75 ? 'støj' : 'opgave';
+    const x = byDay[v.firstBad], o = x.ours / x.n, t = x.theirs / x.n;
+    rows.push({
+      kind: 'fordeling', day: v.firstBad, field, area: field.split(':')[0], owner: '(alle)', affected: `${v.days.length}/${v.tot} billeder`, peakFrac: 0, peakBad: v.days.length,
+      daysBad: v.days.length, size: v.days.length / v.tot > 0.5 ? 'M' : 'S', impact: Math.round(v.days.length * 2 * 10) / 10, parity: mp?.parity.join(', ') || '(intet punkt)',
+      parityStatus: mp?.parity.map((p) => `${p}:${parityStatus.get(p) ?? '?'}`).join(', ') ?? '', fns: mp?.fn ?? [], where: mp ? whereOf(mp.q) : '', verdict,
+      why: verdict === 'støj' ? `inden for spredningen på ${v.ok}/${v.tot} billeder` : `uden for spredningen på ${v.tot - v.ok}/${v.tot} billeder`,
+      example: `${v.firstBad}: ${o.toFixed(2)} mod ${t.toFixed(2)}`, bias: `${(v.bias * 100).toFixed(0)} % (vores − orakel)`,
+    });
+  }
+  // opgaver øverst: tidligste uge, derefter påvirkning; åbne punkter før færdige
+  const byQ = (a: Row, b: Row) => week(a.day).localeCompare(week(b.day)) || b.impact - a.impact;
+  const tasks = rows.filter((r) => r.verdict === 'opgave').sort(byQ);
+  const noise = rows.filter((r) => r.verdict === 'støj').sort(byQ);
+  tasks.forEach((r, i) => { r.id = `dq-${String(i + 1).padStart(2, '0')}`; });
+  return [...tasks, ...noise];
+}
+
+// ------------------------------------------------------------------ skrivning
+const cell = (s: string) => s.replace(/\|/g, '/').replace(/\n/g, ' ');
+function writeOut(rows: Row[], raw: Raw, ref: string) {
+  const tasks = rows.filter((r) => r.verdict === 'opgave'), noise = rows.filter((r) => r.verdict === 'støj');
+  const when = new Date().toISOString().slice(0, 10);
+  const L: string[] = [];
+  L.push(`# Divergenskø – dag for dag mod originalen`, '');
+  L.push(`Genereret ${when} af \`scripts/divergence-queue.ts\` på origin/main ${ref}; ${raw.days.length} ugentlige billeder ${raw.days[0]} → ${raw.days[raw.days.length - 1]} (England, Arsenal, frø 1, 3.9.60, CM_DBSIZE=2). `
+    + `${tasks.length} opgaver, ${noise.length} støj. Data: \`scripts/data/divergence-queue.json\`. Regenerér: \`npx tsx scripts/divergence-queue.ts\` (kørslen caches af measure.mjs).`, '');
+  L.push('Sortering: tidligste afvigelse (uge), derefter påvirkning (spids antal berørte × udholdenhed). Støj = tilfældige inddata, eller fordelingen (gns. vores/oraklet) er inden for ±6 % (tællinger ±3, andele ±0,02) på ≥ 75 % af billederne – en tilnærmelse til oraklets frøspredning. '
+    + '«Berørte» = afvigende/tjekkede første dag, spids = største antal en dag. Størrelse: XS ≤ 3 berørte, S < 20 eller < 2 %, M < 20 %, L ellers.', '');
+  L.push('## Opgaver', '', '| # | første dag | felt | ejer (klub/person) | berørte | str. | parity-punkt | exe-funktioner (skriver feltet) | kode/noter | bemærkning |', '|---|---|---|---|---|---|---|---|---|---|');
+  for (const r of tasks) L.push(`| ${r.id} | ${r.day} | ${cell(r.field)} | ${cell(r.owner)} | ${r.affected}${r.bias ? `; bias ${r.bias}` : ''} | ${r.size} | ${cell(r.parityStatus || r.parity)} | ${cell(r.fns.join('; '))} | ${cell(r.where)} | ${cell(r.why ? r.why + '. ' : '')}${cell(r.example.slice(0, 110))} |`);
+  const areas = new Map<string, Row[]>();
+  for (const r of tasks) (areas.get(r.area) ?? areas.set(r.area, []).get(r.area)!).push(r);
+  L.push('', '## Pr. område', '', '| område | første dag | opgaver | største | parity-punkter |', '|---|---|---|---|---|');
+  for (const [a, xs] of [...areas].sort((p, q) => p[1][0].day.localeCompare(q[1][0].day))) {
+    const top = [...xs].sort((p, q) => q.impact - p.impact)[0];
+    L.push(`| ${a} | ${xs[0].day} | ${xs.length} | ${top.id} ${cell(top.field)} | ${cell([...new Set(xs.map((x) => x.parity))].join('; '))} |`);
+  }
+  L.push('', '## Støj (ikke opgaver)', '', '| første dag | felt | berørte | hvorfor |', '|---|---|---|---|');
+  for (const r of noise) L.push(`| ${r.day} | ${cell(r.field)} | ${r.affected} | ${cell(r.why)} |`);
+  const cleanN = Object.keys(raw.stats).filter((f) => !Object.values(raw.stats[f]).some((s) => s.bad)).length;
+  L.push('', `Ens hele vejen: ${cleanN} felter.`, '');
+  writeFileSync(path.join(ROOT, 'docs/DIVERGENCE_QUEUE.md'), L.join('\n'));
+  writeFileSync(path.join(ROOT, 'scripts/data/divergence-queue.json'), JSON.stringify({ generated: when, ref, days: [raw.days[0], raw.days[raw.days.length - 1]], count: raw.days.length, tasks, noise }, null, 1) + '\n');
+}
+
+const { raw, ref } = loadRaw();
+const rows = analyse(raw);
+writeOut(rows, raw, ref);
+const tasks = rows.filter((r) => r.verdict === 'opgave');
+console.log(`${tasks.length} opgaver, ${rows.length - tasks.length} støj → docs/DIVERGENCE_QUEUE.md`);
+for (const r of tasks.slice(0, 10)) console.log(`${r.id} ${r.day} ${r.field} [${r.size}] ${r.affected} → ${r.parity}`);
