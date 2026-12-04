@@ -68,10 +68,20 @@ export function t(key: string, params?: Record<string, string | number | undefin
   if (params) {
     for (let [k, v] of Object.entries(params)) {
       if ((k === 'comp' || k === 'league') && typeof v === 'string') v = compLabel(v, lang);
+      if (typeof v === 'string' && s.includes(`{${k}}s`)) s = genitive(s, k, v);
       s = s.split(`{${k}}`).join(v === undefined ? '' : typeof v === 'number' && (k === 'fee' || k === 'wage' || k === 'balance') ? money(v) : String(v));
     }
   }
   return s;
+}
+
+/** Genitiv-s efter et navn ("{scout}s kontrakt"): ender navnet på s/x/z, får det i dansk, norsk og tysk en apostrof ("Saunders' kontrakt")
+ *  og i svensk intet ("Saunders kontrakt") – ikke "Saunderss". Kun når s'et står for sig selv (intet bogstav efter). */
+const GEN_SUFFIX: Partial<Record<Lang, string>> = { da: "'", nb: "'", de: "'", sv: '' };
+export function genitive(s: string, k: string, v: string, l: Lang = lang): string {
+  const suf = GEN_SUFFIX[l];
+  if (suf === undefined || !/[sxzß]$/i.test(v.trim())) return s;
+  return s.replace(new RegExp(`\\{${k}\\}s(?!\\p{L})`, 'gu'), () => v.trim() + suf);
 }
 
 export function has(key: string): boolean {
