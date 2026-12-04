@@ -1008,7 +1008,7 @@ async function run(look) {
     const club = await gs(() => { const g = window.__cm.gs(); const c = Object.values(g.clubs).find((x) => x.id !== g.userClub && x.league === g.clubs[g.userClub].league).id; window.__e2eNoBoard = !g.cmBoard; g.cmBoard ??= {}; g.cmBoard.lt ??= {}; g.cmBoard.lt[c] = [1, 20, 5, 1, 1, 1]; window.__cm.notify(); return c; });
     await go({ name: 'competitions' });
     await page.locator('.cx-league td.btn-col .cx-cup-q', { hasText: /^C$/ }).first().waitFor({ timeout: 10000 });
-    await gs(() => { const g = window.__cm.gs(); g.cmBoard.lt[club][2] = 0xff; if (window.__e2eNoBoard) delete g.cmBoard; window.__cm.notify(); });
+    await gs((c) => { const g = window.__cm.gs(); g.cmBoard.lt[c][2] = 0xff; if (window.__e2eNoBoard) delete g.cmBoard; window.__cm.notify(); }, club);
     await go({ name: 'competitions' });
     if (await page.locator('.cx-league .cx-cup-q', { hasText: /^C$/ }).count()) throw new Error('statusbogstavet C står stadig, selv om status er 0xff');
   });
