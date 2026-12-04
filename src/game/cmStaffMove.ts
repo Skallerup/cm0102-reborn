@@ -58,7 +58,7 @@ import { cmGbp } from './cmMoney';
 import { addNews } from './state';
 import { cmStaffOn, cmRand, clubRepMem, cmPlanKick } from './cmPlayerData';
 import { boardEnv, memStaffPerson, sharedScope, staffJobInterest } from './cmBoardGame';
-import { repFor, scoreStaffForJob, type BoardEnv, type Person } from './cmBoard';
+import { isoToCm, repFor, scoreStaffForJob, type BoardEnv, type Person } from './cmBoard';
 import { bookBlockEur, K as CMK } from './cmFinance';
 import { cmFundsAfterDeal } from './cmBudget';
 import { cmStaffDemand, cmStaffRestGbp, cmStaffCompensation, registerStaffRivals, registerStaffMoveNews } from './cmStaff';
@@ -155,8 +155,13 @@ function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
     const pl = mem ? playingStaffPlayer(g, s, npM) : undefined;
     if (mem && (s.club || (s.cmClub !== undefined && !pl) || s.cmMem === false)) continue;
     if (s.role === 'manager' && s.club) continue;                                   // (klubbens manager – managerjobbet er MANAGER_MANAGER's)
-    const p = mem ? memStaffPerson(g, s) : env.person(s.id);
-    if (!p || !p.np) continue;
+    const p0 = mem ? memStaffPerson(g, s) : env.person(s.id);
+    if (!p0 || !p0.np) continue;
+    // (runde 27, 4/12) den spillende stab: i originalen er +0x39 (klubben, H i 0x844780), +0x3e (dato) og +0x61 (spillerposten) spillerens –
+    // oraklets 15/7 (Steve Davis 1321: Northwich, 1.8.2000) – så viljen 0x844780 for job 9/10 får ×0,25 (s->player) og H-siden Northwich.
+    // Før: klubløs (H = NULL, ×2,5) og uden ×0,25 → Davis/Leworthy spejdermål 3,7–6,3 pr. uge mod oraklets 0 (viljen 2,1 mod 0,44 hos Wigan)
+    const p: Person = pl ? Object.create(p0, { club: { value: pl.club }, job: { value: p0.job }, joined: { value: isoToCm(pl.cmJoined || g.date) },
+      player: { value: { fut: !!pl.contract?.futureClub } } }) : p0;
     if (p.job === 5 || p.natJob === 5) continue;                                    // 0x83fa68/0x83fa72: +0x3d = 5 eller +0x28 = 5 (managere)
     out.push({ s, p, w: pl ? playerRestGbp(g, pl) : cmStaffRestGbp(g, s, false), c39: pl ? pl.club : s.club });
   }

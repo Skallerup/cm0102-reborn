@@ -7,7 +7,7 @@
 // Kun kaldet med check = 0 (0x69f810 is_staff_suitable_for_job: (s, c, 0, 5, NULL)), så kontraktdelen 0x84662e (0x864550/0x597db0) indgår ikke.
 //
 // Inddata, spillet ikke har (*afvigelser*, ikke regler): personerne er ikke spillere (s->player = NULL → sproget Lf = 10, ingen fremtidig
-// overgang), kontrakten k med H har +0x44 = 0 og +0x45 = 0 (stabens tilfredshed/klager føres ikke), klubbernes [0xae2d14]-plads er −1
+// overgang) – undtagen den spillende stab ved en klub uden for spillets stab (Person.player, 4/12: ×0,25 for job 9/10, Lf, 0x8cca10), kontrakten k med H har +0x44 = 0 og +0x45 = 0 (stabens tilfredshed/klager føres ikke), klubbernes [0xae2d14]-plads er −1
 // (som i cmSquadPlanGame.ts), club +0x73 er databasens gennemsnitlige tilskuertal (0x48aff0's opdatering efter hjemmekampe er ikke porteret).
 import type { BoardEnv, Person, BoardRec, StatsEntry } from './cmBoard';
 import { ftol, f32, s16, s8, repFor } from './cmBoard';
@@ -147,11 +147,10 @@ function sideMix(E: InterestEnv, s: Person, X: number, job: number, target: bool
   return { mix, euro, div: dv };
 }
 
-/** niveau-/sprogfaktoren D (7b/8a): Lf = 10 (personerne er ikke spillere) */
-function levelFactor(n: number): number {
+/** niveau-/sprogfaktoren D (7b/8a): Lf = s->player ? (s8)0x7c6830(s, klub, nation +0x77, 1) : 10 */
+function levelFactor(n: number, Lf = 10.0): number {
   const nn = s16(n) + 5000;
   const Q = (nn * 6.666666666666667e-05) * nn;
-  const Lf = 10.0;
   let D = Q / (12000.0 - 200.0 * Lf);
   if (!(0.1 * Lf <= D)) D = 0.1 * Lf;
   return D + 0.2;
@@ -172,7 +171,8 @@ export function staffInterest(E: InterestEnv, s: Person, c: number, job: number)
   if (job !== 0) {
     if (job !== 5 && (cj === 5 || cj === 12 || nj === 5 || nj === 12) && (s16(s.rep[1]) > 4250 || s16(s.ca) > 100)) return 0.0;
     if (job === 10 && cj !== 10 && cj !== 0) return 0.0;
-    // (spillere med sekundærjob: s->player = NULL hos os)
+    // spiller (s->player) kan kun få et sekundærjob i egen klub
+    if (job !== 15 && job !== 12 && job !== 5 && s.player && cj === 11 && s.club && s.club !== c) return 0.0;
     if (job !== 10 && cj === 10) return 0.0;
   }
   if (job !== 5 && (cj === 5 || cj === 12 || nj === 5 || nj === 12) && s.club) {
@@ -254,8 +254,9 @@ export function staffInterest(E: InterestEnv, s: Person, c: number, job: number)
     if (dislikesPerson(E, s, m2)) S *= 2.0;
     if (favoursPerson(E, s, m2)) S *= 0.5;
   }
-  // (s->player: ingen fremtidig overgang); k->b44 = 0 → faktoren 1 + 0·0,0025 = 1
-  if (c === H) return S;                                                       // 0x8451ca → 0x84662a (check = 0)
+  if (s.player?.fut) return 0.0;                                              // s->player && 0x8cca10(s, NULL)
+  // k->b44 = 0 → faktoren 1 + 0·0,0025 = 1
+  if (c === H) return S;                                                      // 0x8451ca → 0x84662a (check = 0)
 
   // 5. det nuværende job (0x8451d6)
   switch (curJob) {
@@ -278,7 +279,7 @@ export function staffInterest(E: InterestEnv, s: Person, c: number, job: number)
     case 5: case 12: S *= 2.2222222222222223; if (mgr(curJob)) S *= 1.5; break;
     case 6: case 13: S *= 0.5; if (mgr(curJob)) S *= 0.4; break;
     case 7: case 8: case 14: case 15: S *= 0.4; if (mgr(curJob)) S *= 0.4; break;
-    case 9: case 10: S *= curJob === 9 || curJob === 10 ? 0.4 : 0.25; if (mgr(curJob)) S *= 0.4; break;
+    case 9: case 10: S *= curJob === 9 || curJob === 10 ? 0.4 : 0.25; if (s.player) S *= 0.25; if (mgr(curJob)) S *= 0.4; break;
     default: S *= 0.1; if (mgr(curJob)) S *= 0.4; break;
   }
   if (H && mgr(curJob)) {
@@ -294,7 +295,7 @@ export function staffInterest(E: InterestEnv, s: Person, c: number, job: number)
   const nT = ftol(1.5 * s16(cs.mix) - 5000.0);
   const cDiv = cs.div;
   // 7b. sprog/niveau for målet
-  S *= levelFactor(nT);
+  S *= levelFactor(nT, s.player ? s8(env.fluency(s, c)) : 10.0);
   // 7c. fremmed nation
   if (!H || ((cn < 0 || env.foreign(s, cn)) && Hn !== cn)) {
     const mg = env.manager(c);
@@ -331,7 +332,7 @@ export function staffInterest(E: InterestEnv, s: Person, c: number, job: number)
     const hs = sideMix(E, s, H, job, false, W);
     hEuro = hs.euro; hDiv = hs.div;
     nF = ftol(1.5 * s16(hs.mix) - 5000.0);
-    S = S / levelFactor(nF);                                                   // 8a
+    S = S / levelFactor(nF, s.player ? s8(env.fluency(s, H)) : 10.0);                                                 // 8a
   }
   void hEuro;
   // 8b

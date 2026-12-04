@@ -149,6 +149,9 @@ export interface Person {
   /** staff +0x24 landsholdsklubben (bestyrelsens id for landsholdet, 0 = ingen) og +0x28 landsholdsjobbet (efter 0x68f130: 0, medmindre en
    *  udnævnelse har sat 5) */
   nat?: number; natJob?: number;
+  /** staff +0x61 (spillerposten) ≠ NULL: personen er også spiller – `fut` = 0x8cca10(staff, 0) (aftalt fremtidigt skifte). Kun sat for den spillende
+   *  stab ved en klub uden for spillets stab (cmStaffMove.ts staffCands); ellers som før NULL */
+  player?: { fut: boolean };
 }
 export const HUMAN0 = 1_000_000_000;
 
