@@ -1536,6 +1536,7 @@ async function run(look) {
       window.__cm.notify(); return f.id;
     });
     if (fid === null) return; // ingen spillet kamp med rapport endnu
+    try {
     await go({ name: 'inbox' });
     await page.locator('.cx-nrow').first().click();
     await page.waitForSelector('[data-testid="news-result"]', { timeout: 5000 });
@@ -1545,6 +1546,10 @@ async function run(look) {
     for (const label of [/Competitions/, /Nations/, /Find/, /Game Options/]) if (!(await page.locator('.cx-side .cx-drop-btn', { hasText: label }).count())) throw new Error(`sidebaren mangler ${label} på en spillet kamp`);
     if (!(await page.locator('.cx-side .cx-continue', { hasText: /Continue/ }).count())) throw new Error('sidebaren mangler Continue Game på en spillet kamp');
     if ((await gs(() => window.__cm.gs().news.some((n) => !n.read))) && !(await page.locator('.cx-side .cx-news').count())) throw new Error('sidebaren mangler You Have News på en spillet kamp');
+    } finally {
+      // den indsprøjtede testnyhed (match.won findes ikke i ægte CM 01/02) må ikke blive liggende til "kun originalens nyheder"-trinnet
+      await gs(() => { const g = window.__cm.gs(); g.news = g.news.filter((n) => !(n.key === 'match.won' && n.link?.kind === 'fixture' && n.params?.comp === '')); window.__cm.notify(); });
+    }
   });
   if (look === 'klassisk') await step('holdmenuen uden All screens i ægte tilstand (C2)', async () => {
     if (!(await gs(() => window.__cm.gs().options.mode === 'authentic'))) return;

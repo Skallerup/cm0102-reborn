@@ -65,3 +65,12 @@ describe('sidebaren på en spillet kamp', () => {
     expect(readFileSync('src/ui/screens/PlayedMatchClassic.tsx', 'utf8')).toMatch(/kicked: true, paused: false, finished: true/);
   });
 });
+
+describe('match.won/drew/lost i ægte tilstand (original DB)', () => {
+  it('oprettes kun uden cmMediaOn (ægte CM 01/02 har ingen nyhed om egne kampresultater)', () => {
+    expect(readFileSync('src/game/sim.ts', 'utf8')).toMatch(/if \(!cmMediaOn\(g\)\) addNews\(\{ cat: 'match', key,/);
+  });
+  it('e2e-trinnet, der sprøjter en match.won-nyhed ind, fjerner den igen', () => {
+    expect(readFileSync('scripts/e2e.mjs', 'utf8')).toMatch(/finally \{[\s\S]*?g\.news = g\.news\.filter\(\(n\) => !\(n\.key === 'match\.won'/);
+  });
+});
