@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, squad } from '../src/game/state';
-import { humanRenewDemand, renewContract } from '../src/game/transfers';
+import { answerPendingRenewals, humanRenewDemand, offerRenewalLater, renewContract } from '../src/game/transfers';
 import { cmOfferStart } from '../src/game/cmBonusTab';
 import { cmContractDaily, cmContractOf, statusCode } from '../src/game/cmPlayerData';
 import { repairRenewStart } from '../src/game/save';
@@ -84,5 +84,57 @@ describe('forlængelse med egen klub: kontraktklagen (+0x45 bit 2)', { timeout: 
     p.contract!.cmStart = '2001-01-01';                                          // idempotent: en kendt start røres ikke
     repairRenewStart(g);
     expect(p.contract!.cmStart).toBe('2001-01-01');
+  });
+
+  // Ejeren 4/12 (2): klassisk Offer New Contract → renewLater → svaret dagen efter (answerPendingRenewals → renewContract). Kontrakten bliver
+  // tilbuddets (start i dag, ingen databasebonusser), nyheden contract.renewed sendes, og klagen ryddes. En kontrakt, der stadig har databasens
+  // start og 0x85e960's bonusser (cmBonusGbp), er aldrig blevet fornyet – den røres ikke ved indlæsning.
+  it('klassisk vej: renewLater → svaret næste dag fornyer, og klagen ryddes; uændret databasekontrakt røres ikke af reparationen', () => {
+    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+    const g = gs();
+    g.date = addDays(g.date, 200);
+    g.clubs[mu].wageBudget = 1e9;
+    const before = new Map(squad(mu).map((x) => [x.id, x.contract?.cmStart]));
+    repairRenewStart(g);
+    for (const x of squad(mu)) expect(x.contract?.cmStart).toBe(before.get(x.id));   // nyt spil: intet at rette
+    const p = squad(mu).find((x) => x.last === 'Neville' && x.first === 'Phil')!;
+    const q = squad(mu).find((x) => x.last === 'Neville' && x.first === 'Gary')!;
+    for (const x of [p, q]) { const c = cmContractOf(x); c.b45 = 2; c.b4e = 0; }
+    const d = humanRenewDemand(p, g.clubs[mu]);
+    expect(offerRenewalLater(p.id, d.wage, d.years, cmOfferStart(g, mu, d))).toBe('pending');
+    g.date = addDays(g.date, 1);
+    answerPendingRenewals();
+    expect(p.contract!.cmStart).toBe(g.date);
+    expect(p.contract!.cmBonusGbp).toBeUndefined();
+    expect(g.news.some((n) => n.key === 'contract.renewed' && n.params.player === 'Phil Neville')).toBe(true);
+    cmContractDaily(g, (id) => squad(id));
+    expect(cmContractOf(p).b45 & 2).toBe(0);
+    expect(cmContractOf(q).b45 & 2).toBe(2);                                      // ingen fornyelse: klagen står (som originalen)
+    const qs = q.contract!.cmStart;
+    repairRenewStart(g);
+    expect(q.contract!.cmStart).toBe(qs);
+  });
+
+  it('indlæsning: forlængelse før 3/12 uden start, og nyheden er ude af ringen → start = indlæsningsdagen', () => {
+    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+    const g = gs();
+    g.date = addDays(g.date, 30);
+    g.clubs[mu].wageBudget = 1e9;
+    const p = squad(mu).find((x) => x.last === 'Neville' && x.first === 'Phil')!;
+    const d = humanRenewDemand(p, g.clubs[mu]);
+    expect(renewContract(p.id, d.wage, d.years, cmOfferStart(g, mu, d))).toBe('accepted');
+    delete p.contract!.cmStart;                                                  // som før 3fc1a278
+    g.news = g.news.filter((n) => n.key !== 'contract.renewed');                 // faldet ud af ringen
+    const c = cmContractOf(p); c.b45 = 2;
+    g.date = addDays(g.date, 40);
+    repairRenewStart(g);
+    expect(p.contract!.cmStart).toBe(g.date);
+    g.date = addDays(g.date, 1);
+    cmContractDaily(g, (id) => squad(id));
+    expect(cmContractOf(p).b45 & 2).toBe(0);
+    // gemt spil fra før 0x85e960-startdatoerne (ingen i klubben har en start): røres ikke
+    for (const x of squad(mu)) if (x.contract) delete x.contract.cmStart;
+    repairRenewStart(g);
+    expect(squad(mu).every((x) => !x.contract?.cmStart)).toBe(true);
   });
 });

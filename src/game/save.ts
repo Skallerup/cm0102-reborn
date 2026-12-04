@@ -433,6 +433,19 @@ export function repairRenewStart(g: GameState = gs()): void {
       k.cmStart = n.date;
     }
   }
+  // Nyheden kan være faldet ud af ringen (100 pr. manager): en spiller, der har været i menneskets klub siden databasen (ingen flytning hertil i
+  // spillet, en ankomst), har fra spilstarten en start fra 0x85e960 (cmContractInit initialStart_85e960). Mangler starten nu, og har kontrakten
+  // ingen type, er den skrevet om af en forlængelse før 3/12 – den eneste vej uden start. Forlængelsesdagen kendes ikke; starten sættes til
+  // indlæsningsdagen, så 0x5ce2d0's C rydder klagen ved næste gennemløb (originalen ryddede den inden for 60 dage efter forlængelsen).
+  // Kun når klubben har andre spillere fra databasen MED start (gemte spil fra før startdatoerne 0x85e960 røres ikke).
+  const sinceDb = (p: Player) => !!p.club && !p.loan && !!p.contract && !!(p.joined ?? p.cmJoined) && p.contract.cmType === undefined && !p.contract.futureClub
+    && !p.virtual && !p.moves?.some((mv) => mv.to === p.club && !mv.loan);
+  const byClub = new Map<number, Player[]>();
+  for (const p of Object.values(g.players)) if (p.club && isHumanClub(p.club) && sinceDb(p)) { const l = byClub.get(p.club); if (l) l.push(p); else byClub.set(p.club, [p]); }
+  for (const list of byClub.values()) {
+    if (!list.some((p) => p.contract!.cmStart && p.contract!.cmStart <(g.cmStart ?? g.date))) continue;
+    for (const p of list) if (!p.contract!.cmStart) p.contract!.cmStart = g.date;
+  }
 }
 
 export function upgradeLoaded() {
