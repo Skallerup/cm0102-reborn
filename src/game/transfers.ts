@@ -1261,11 +1261,14 @@ export function renewContract(pid: number, wage: number, years: number, clauses?
   // trupstatussen fra Set Role At Club, vægtet med viljen 0x846920 (cmContractAnswer). Før: spillets eget skøn (agentens accept-faktor)
   // Tilbuddet er skærmens kontrakt med menneskets beløb, som de blev sendt (ikke cleanClauses' afrunding af signing-on/bonusser/klausulbeløbet),
   // med kravets klausuler, som skærmen bar videre (cmOfferStart) – før faldt den krævede Minimum Fee-klausul væk, og 0x866830 halverede værdien
-  const terms = cmLogic(g) ? { ...offerTerms(g, wage, years, clauses ?? {}, club.id), expires: renewalExpiry(p.contract?.expires, years, g.date) } : null;
+  // Udløbet er skærmens "Contract Expires" = juni år(i dag) + år, som kravet 0x85fc50 (humanRenewDemand: år = kravets år − år(i dag)) og
+  // transfertilbuddene (offerTerms). Før gav renewalExpiry et år ekstra fra september til december, så tilbuddet på præcis kravet fik værdien
+  // 0x866830 ~0,75 af kravets og et nej (ejeren 5/12, Matt Brown, Mansfield 27/12-2003: "Han vil have 2.200DKr om ugen i 3 år")
+  const terms = cmLogic(g) ? offerTerms(g, wage, years, clauses ?? {}, club.id) : null;
   const cmAns = terms ? cmContractAnswer(g, p, club.id, terms, p.squadStatus) : null;
   if (cmAns ? cmAns.accept : wage + clausesWorthFor(p, club.id, wage, years, cl) >= demand * AGENT_RULES[agentOf(p).style].accept) {
     const wasTrial = p.contract?.cmType === 5;
-    p.contract = { wage, expires: renewalExpiry(p.contract?.expires, years, g.date), ...cl };
+    p.contract = { wage, expires: terms ? terms.expires : renewalExpiry(p.contract?.expires, years, g.date), ...cl };
     // tilbuddets start +0x25 = i dag (0x861e14) – sign_contract 0x4cf720 beholder +0x45 (0x4cf9c7, samme klub), og 0x5ce2d0's C rydder så
     // kontraktklagen (bit 2) inden for 60 dage fra starten. Før faldt starten tilbage til ankomsten, og "Wants a new contract" blev stående.
     if (cmLogic(g)) p.contract.cmStart = g.date;

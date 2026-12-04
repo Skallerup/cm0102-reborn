@@ -131,7 +131,8 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
     const r = cmNoInterest(g, p, club.id, offer ? offer.cmRole : p.squadStatus);
     return { key: r.key, reasons: r.why ? cmWhyText(r.why) : '' };
   }, [roleStep, rw]); // eslint-disable-line react-hooks/exhaustive-deps
-  const end = (y: number) => `${t('cl.neg.jun')} ${g.season + y}`;
+  // CM-logik: udløbet er juni år(i dag) + år (offerTerms/renewContract – samme år som kravet); før viste skærmen ét år for tidligt i foråret
+  const end = (y: number) => `${t('cl.neg.jun')} ${(cmLogic(g) ? year(g.date) : g.season) + y}`;
   const set = (k: keyof ContractClauses, v: number | undefined) => setCl((c) => ({ ...c, [k]: v || undefined }));
   const toggle = (k: keyof ContractClauses, def: number) => set(k, cl[k] ? undefined : def);
   const wageOpts = [...new Set([0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.3, 1.5, 1.75, 2].map((f) => r50(demand * f)).map((v) => (cmAllow !== null && v > cmAllow ? Math.floor(cmAllow / 50) * 50 : v)))];

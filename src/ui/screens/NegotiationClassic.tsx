@@ -271,7 +271,8 @@ function NegotiationBody({ offer, renewPid, onClose, pre }: { offer?: TransferOf
     const r = cmNoInterest(g, p, club.id, offer ? offer.cmRole : p.squadStatus);
     return { key: r.key, reasons: r.why ? cmWhyText(r.why) : '' };
   }, [roleStep, rw]); // eslint-disable-line react-hooks/exhaustive-deps
-  const end = (y: number) => `${t('cl.neg.jun')} ${g.season + y}`;
+  // CM-logik: udløbet er juni år(i dag) + år (offerTerms/renewContract – samme år som kravet); før viste skærmen ét år for tidligt i foråret
+  const end = (y: number) => `${t('cl.neg.jun')} ${(cmLogic(g) ? year(g.date) : g.season) + y}`;
   const col = titleColors(p.club || undefined, p.nation);
   const set = (k: keyof ContractClauses, v: number | undefined) => setCl((c) => ({ ...c, [k]: v || undefined }));
   const toggle = (k: keyof ContractClauses, def: number) => set(k, cl[k] ? undefined : def);
