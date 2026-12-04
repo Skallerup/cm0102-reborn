@@ -2243,11 +2243,14 @@ async function run(look) {
     // en enkelt let dag kan være færdig, før .cx-running nås at blive set (eller dagen stopper straks på kamp/nyhed): kørslen er da gået, og der er intet at afbryde
     if (!(await page.locator('.cx-running').isVisible().catch(() => false)) && (await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; })) !== key0) return;
     if (!(await page.locator('.cx-running').isVisible().catch(() => false))) throw new Error('kørslen kom ikke i gang: log=[' + (await page.evaluate(() => (window.__cmContinueLog ?? []).join(' ; '))) + '] ' + await page.evaluate(async () => { const g = window.__cm.gs(); const nr = await import('/cm0102-reborn/src/ui/screens/newsRespond.ts').catch(() => null); return `ulæste=${g.news.filter((n) => !n.read).map((n) => n.key).join(',')} svar=${g.news.slice(0, 100).filter((n) => nr?.newsMustRespond(g, n)).map((n) => n.key).join(',')} confirm=${!!document.querySelector('.cx-confirm')} pending=${!!g.pendingFixture} ` + document.body.innerText.slice(0, 200).replace(/\n/g, ' | '); }));
+    const logN = await page.evaluate(() => (window.__cmContinueLog ??= []).length);
     await page.click('.cx-gopt', { force: true });
     // kørslen slutter (klikket udføres først bagefter) – derefter åbner det afspillede klik menuen, medmindre dagen selv stoppede på en ny besked/kamp
     await page.waitForSelector('.cx-running', { state: 'detached', timeout: 120000 });
     // dagen stopper selv ved nye beskeder, en kamp eller en fulgt dag/slutrundedag (Evening Fixtures/intlday: handle(dayEnd) åbner resultaterne – klikket droppes bevidst)
-    const stoppedBySelf = await page.evaluate(async () => {
+    // (4/12) kørslen kan selv være stoppet på en vigtig nyhed/kamp (r.stop/r.match i Shell: klikket droppes bevidst), og nyheden kan da allerede være læst, når vi kigger (indbakken åbner den) – læs derfor Continue-loggen i stedet for kun at kigge på ulæste
+    const ranStop = await page.evaluate((n) => (window.__cmContinueLog ?? []).slice(n).some((l) => /done stop=(?!-)|done stop=- match=(?!-)/.test(l)), logN);
+    const stoppedBySelf = ranStop || await page.evaluate(async () => {
       const g = window.__cm.gs();
       if (g.news.some((n) => !n.read) || g.pendingFixture) return true;
       // (30/11) den dynamiske import kan fejle under belastning ('Failed to fetch dynamically imported module') – kan det ikke afgøres, regnes dagen som selvstoppet
@@ -2257,7 +2260,7 @@ async function run(look) {
       } catch { return true; }
     });
     const pop = await page.waitForSelector('.cx-drop-pop', { timeout: stoppedBySelf ? 3000 : 20000 }).catch(() => null);
-    if (!pop && !stoppedBySelf) throw new Error('klikket blev ikke udført efter afbrydelsen');
+    if (!pop && !stoppedBySelf) throw new Error('klikket blev ikke udført efter afbrydelsen: log=[' + (await page.evaluate(() => (window.__cmContinueLog ?? []).slice(-6).join(' ; '))) + ']');
     const d1 = await gs(() => window.__cm.gs().date);
     const days = Math.round((Date.parse(d1) - Date.parse(d0)) / 86400000);
     const key1 = await gs(() => { const g = window.__cm.gs(); return g.date + '/' + g.dayDone; });
