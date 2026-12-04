@@ -56,6 +56,12 @@ export function setBgPack(p: BgPack | null) {
   try { if (p) localStorage.setItem(PACK_KEY, JSON.stringify(p)); else localStorage.removeItem(PACK_KEY); } catch { /* privat vindue */ }
 }
 
+/** Rækkefølge af billeder at prøve, hvis det valgte ikke kan hentes: det valgte, dagens Sunday League-billede, så faste billeder */
+export function photoFallbacks(first: string, daily: string): string[] {
+  const base = `${import.meta.env.BASE_URL}bg/`;
+  return [...new Set([first, daily, `${base}${NAMES[0]}.webp`, `${base}${NAMES[NAMES.length - 1]}.webp`])];
+}
+
 export function backgroundUrl(iso: string, seed: string | number = ''): string {
   const pack = bgPack();
   if (pack) return pack.images[(dayNo(iso) + String(seed).length) % pack.images.length];
@@ -69,7 +75,7 @@ let stadiumsLoading: Promise<void> | null = null;
 /** Henter oversigten stadionnavn → billeder (kun én gang; uden net = ingen stadionbilleder) */
 export function loadStadiumBgs(): Promise<void> {
   stadiumsLoading ??= fetch(`${import.meta.env.BASE_URL}data/stadium-bg.json`)
-    .then((r) => (r.ok ? r.json() : {})).then((d: Record<string, string[]>) => { stadiums = d; }).catch(() => { stadiums = {}; });
+    .then((r) => (r.ok ? r.json() : {})).then((d: Record<string, string[]>) => { stadiums = d; }).catch(() => { stadiums = {}; stadiumsLoading = null; });
   return stadiumsLoading;
 }
 /** Billede af stadionet (samme hele dagen, skifter mellem stadionets billeder fra kamp til kamp) – null hvis pakken ikke har det */
@@ -88,7 +94,7 @@ let screens: ScreenBgs | null = null;
 let screensLoading: Promise<void> | null = null;
 export function loadScreenBgs(): Promise<void> {
   screensLoading ??= fetch(`${import.meta.env.BASE_URL}data/screen-bg.json`)
-    .then((r) => (r.ok ? r.json() : null)).then((d: ScreenBgs | null) => { screens = d; }).catch(() => { screens = null; });
+    .then((r) => (r.ok ? r.json() : null)).then((d: ScreenBgs | null) => { screens = d; if (!d) screensLoading = null; }).catch(() => { screens = null; screensLoading = null; });
   return screensLoading;
 }
 /**
@@ -111,7 +117,7 @@ let originals: OriginalBgs | null = null;
 let originalsLoading: Promise<void> | null = null;
 export function loadOriginalBgs(): Promise<void> {
   originalsLoading ??= fetch(`${import.meta.env.BASE_URL}data/original-bg.json`)
-    .then((r) => (r.ok ? r.json() : null)).then((d: OriginalBgs | null) => { originals = d; }).catch(() => { originals = null; });
+    .then((r) => (r.ok ? r.json() : null)).then((d: OriginalBgs | null) => { originals = d; if (!d) originalsLoading = null; }).catch(() => { originals = null; originalsLoading = null; });
   return originalsLoading;
 }
 export const originalBgsReady = () => !!originals;

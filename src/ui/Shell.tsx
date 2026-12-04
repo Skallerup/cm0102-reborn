@@ -82,7 +82,7 @@ import { HelpScreen } from './help';
 import { VersionButton } from './Changelog';
 import { prefetchArticles } from './aiArticle';
 import { applyTheme, isRetro, chromeRetro, setThemeClub } from './theme';
-import { backgroundUrl, bgPack, clubBgUrl, clubPackUrl, loadClubPacks, compBgUrl, eveningFixture, genericMatchdayUrl, loadScreenBgs, loadStadiumBgs, matchdayBgUrl, miscBgUrl, nationBgUrl, sundayLeague, bgSet, loadOriginalBgs, originalBgUrl, originalBgsReady } from './backgrounds';
+import { backgroundUrl, bgPack, clubBgUrl, clubPackUrl, loadClubPacks, compBgUrl, eveningFixture, genericMatchdayUrl, loadScreenBgs, loadStadiumBgs, matchdayBgUrl, miscBgUrl, nationBgUrl, sundayLeague, bgSet, loadOriginalBgs, originalBgUrl, originalBgsReady, photoFallbacks } from './backgrounds';
 import { MultiplayerSideButtons } from './MultiplayerPanel';
 import { CompetitionsMenu, NationsClubsMenu, FindMenu, GameOptionsMenu, ManagerMenu, bgChanges, modernBackgrounds, stadiumBackgrounds } from './classicOptions';
 import { ClassicFind } from './screens/FindClassic';
@@ -311,7 +311,24 @@ export function Shell() {
   // kampdag: hjemmeholdets stadion indefra, ellers klubpakken, ellers et kampbillede med fulde tribuner fra pakken (også finaler på neutral bane)
   const matchPhoto = matchDay && venueFix ? (venue ? matchdayBgUrl(venue, venueFix.date ?? g.date) : null) ?? homePack ?? genericMatchdayUrl(venueFix.date ?? g.date, venueFix.home) : null;
   const cxPhoto = cmNav ? matchPhoto ?? (origBg ? originalBackground(g, route, bgDay) : null) ?? screenBackground(g, route, bgDay) ?? backgroundUrl(bgDay, g.userClub) : null;
-  useEffect(() => { if (cxPhoto) document.documentElement.style.setProperty('--cx-photo', `url("${cxPhoto}")`); }, [cxPhoto]);
+  // billedet kan mangle (netfejl/langsom cache/ukendt fil): prøv det valgte, derefter fallbacks – siden står aldrig uden baggrund (som originalen)
+  const [okPhoto, setOkPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (!cxPhoto) return;
+    let dead = false;
+    const chain = photoFallbacks(cxPhoto, backgroundUrl(bgDay, g.userClub));
+    document.documentElement.style.setProperty('--cx-photo', `url("${cxPhoto}")`);
+    setOkPhoto(null);
+    const tryAt = (i: number, retry: boolean) => {
+      if (dead || i >= chain.length) return;
+      const im = new Image();
+      im.onload = () => { if (dead || i === 0) return; document.documentElement.style.setProperty('--cx-photo', `url("${chain[i]}")`); setOkPhoto(chain[i]); };
+      im.onerror = () => { if (retry) setTimeout(() => tryAt(i, false), 1500); else tryAt(i + 1, true); };
+      im.src = chain[i];
+    };
+    tryAt(0, true);
+    return () => { dead = true; };
+  }, [cxPhoto, bgDay, g.userClub]);
   const matchSide = useClassicMatchSideState();
   // moderne udseende: dagens baggrundsfoto bag indholdet – på kampdage hjemmeholdets stadion
   const modernPhoto = !cmNav && !g.draft && g.userClub
@@ -748,7 +765,7 @@ export function Shell() {
       {menuOpen && <div className="menu-backdrop" onClick={() => setMenuOpen(false)} />}
       <ClassicSlotCtx.Provider value={cmNav ? { tabs: tabSlot, sub: subSlot, setTabs: setTabSlot } : null}>
         <main className={`main ${cmNav ? `cx-main cx-bg-${route.name}${matchPhoto ? ' cx-stadium' : ''}${origBg && originalBgsReady() ? ' cx-orig' : ''}${matchPhoto && night ? ' cx-night' : ''}` : modernPhoto ? `mbg${matchPhoto ? ' mbg-stadium' : ''}${matchPhoto && night ? ' mbg-night' : ''}` : ''}`} ref={mainRef}
-          style={!cmNav && modernPhoto ? ({ '--m-photo': `url("${modernPhoto}")` } as CSSProperties) : cmNav && cxPhoto ? ({ '--cx-photo': `url("${cxPhoto}")` } as CSSProperties) : undefined}>
+          style={!cmNav && modernPhoto ? ({ '--m-photo': `url("${modernPhoto}")` } as CSSProperties) : cmNav && cxPhoto ? ({ '--cx-photo': `url("${okPhoto ?? cxPhoto}")` } as CSSProperties) : undefined}>
           {online && !online.inGame ? <Lobby /> : <Screen allowed={allowed} />}
           {online?.status === 'error' && <div className="toast">{online.error}</div>}
         </main>
