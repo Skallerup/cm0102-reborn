@@ -256,7 +256,7 @@
         },
         {
           "id": "tr-target",
-          "title": "Købsudvælgelsen: målvalget 0x83f3a0 for PL-pladser (PL→PL-bud O 92|U 33, frie vælges 2×) + positionslisterne 0x839e60/0x83a780 (estimeret); forklarer sum-medianer køb aug s2 +48 % og jun s3 +44 %, køb okt s3 +21 %, jun s3 fee/værdi +23 %",
+          "title": "Købsudvælgelsen: målvalget 0x83f3a0 for PL-pladser (PL→PL-bud O 92|U 33, frie vælges 2×) + positionslisterne 0x839e60/0x83a780 (estimeret); forklarer sum-medianer køb aug s2 +48 % og jun s3 +44 %, køb okt s3 +21 %, jun s3 fee/værdi +23 %. 4/12: £5–10M-køb s2 stadig O ~2× os (frø 2+3 til 6/10: 23|17); jun–aug vi flere (O 7|U 16), gabet åbner sep–mar (sep–okt 9|1; jan–mar-03 alle PL-køb 54|10); transferbudgettet 14/7+11/8-02 ens (udelukket). Næste: målenes/budenes levetid efter sommeren (oraklets bud står ugevis i tilstand 0/7, vores 2–14 d)",
           "size": "L",
           "hours": 16,
           "gain": 6,
