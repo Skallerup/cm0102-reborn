@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Afbrydelse: init_match 0x6b805d–0x6b80f0 (0x923630 kode&3=2, minut rand(2)?rand(25)+15:rand(30)+50 før tilskuertallet 0x6b86bc), run_match_steps 0x6b9e98 (minut·11 < uret, kommentar 0x217b, return 8), efter 0x6b6021 kun 0x4ca6d0/0x55ca00/0x62c080, nyhed 0x924050 + ny dato; lockstep uændret; FP uændret 6790e1082c1a9f23
 - 2026-12-04 – Skudt live (v0.46.0): CmBidPanel/LoanBidPanel/ClassicNegotiation/PlayerClassic-paneler i useRouteState (+ funktionel opdatering og useRouteStateClear); Inbox-paneløbningerne og statuspanelerne stadig lokale
 - 2026-12-04 – Skudt live (v0.46.0): P-P-post: MATCH_DAY 0x6b3d2d–0x6b3d43 +0x43 = 0xfe, liste 0x7d7263 'P-P' (g.cmPP kun til visning); afbrudte kampe (init_match 0x6b805d, 0x6b9e98, 0x6b6021, nyhed 0x924050) læst, ikke porteret; FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): Præferencer for ekstra stab (0x524d70/0x5267c0) i cm0102.ts + build-cm-data (01/02-byggene genbygget) + personIndex i cmRelations; Shakespeare-faktor 1,275 som oraklet; julioverskuddet af trænerbud står (efter 0x844780); FP → c327dab774781311 (6790e1082c1a9f23 med 39e53bda)
