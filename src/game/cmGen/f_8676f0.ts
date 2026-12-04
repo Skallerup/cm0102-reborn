@@ -3,7 +3,8 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, type X86 } from './x86';
+import { enter, type X86, TRACE } from './x86';
+import { SETF } from './lift';
 
 
 function f_8676f0_0(R: X86, pc: number): number {
@@ -13,6 +14,7 @@ function f_8676f0_0(R: X86, pc: number): number {
   out: for (;;) {
     switch (pc) {
       case 0: // 8676f0
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x8676f0, R); }
         eax = m.s32((ecx + 0x40) >>> 0); // 8676f0: mov eax, dword ptr [ecx + 0x40]
         R.retN = 0; R.rv = eax; pc = -1; break out; // 8676f3: ret
       default: throw new Error(`f_8676f0: blok ${pc}`);

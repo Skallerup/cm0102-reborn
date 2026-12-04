@@ -3,7 +3,8 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 5e8290=9, 90d130=0, 944c9f=0, 944cff=5t
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, type X86 } from './x86';
+import { enter, type X86, TRACE } from './x86';
+import { SETF } from './lift';
 
 const CV0 = { n: 5, thisEcx: true, calleeClean: false };
 const CV1 = { n: 0, thisEcx: false, calleeClean: false };
@@ -16,12 +17,14 @@ function f_5409b0_0(R: X86, pc: number): number {
   out: for (;;) {
     switch (pc) {
       case 0: // 5409b0
-        eax = m.s32((esp + 0x4) >>> 0); // 5409b0: mov eax, dword ptr [esp + 4]
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x5409b0, R); }
+        eax = m.s32((esp + 0x4 /*arg0*/) >>> 0); // 5409b0: mov eax, dword ptr [esp + 4]
         esp = ((esp - 0x200) | 0) | 0; // 5409b4: sub esp, 0x200
         fr = (eax & eax) | 0; fk = 10; // 5409ba: test eax, eax
         if (fr !== 0) { pc = 2; continue; } // 5409bc: jne 0x540a2a
         { pc = 1; continue; }
       case 1: // 5409be
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x5409be, R); }
         eax = (((esp) | 0)) | 0; // 5409be: lea eax, [esp]
         ecx = (((esp + 0x100) | 0)) | 0; // 5409c2: lea ecx, [esp + 0x100]
         esp = (esp - 4) | 0; m.w32(esp >>> 0, eax); // 5409c9: push eax
@@ -51,6 +54,7 @@ function f_5409b0_0(R: X86, pc: number): number {
         esp = ((esp + 0x200) | 0) | 0; // 540a23: add esp, 0x200
         R.retN = 0; R.rv = eax; pc = -1; break out; // 540a29: ret
       case 2: // 540a2a
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x540a2a, R); }
         ecx = m.s32(0xae235c); // 540a2a: mov ecx, dword ptr [0xae235c]
         edx = m.s32(0xae2350); // 540a30: mov edx, dword ptr [0xae2350]
         esp = (esp - 4) | 0; m.w32(esp >>> 0, esi); // 540a36: push esi

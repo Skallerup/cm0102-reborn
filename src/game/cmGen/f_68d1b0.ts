@@ -3,7 +3,8 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, type X86 } from './x86';
+import { enter, type X86, TRACE } from './x86';
+import { SETF } from './lift';
 
 
 function f_68d1b0_0(R: X86, pc: number): number {
@@ -13,16 +14,19 @@ function f_68d1b0_0(R: X86, pc: number): number {
   out: for (;;) {
     switch (pc) {
       case 0: // 68d1b0
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x68d1b0, R); }
         edx = m.s32((ecx + 0xa) >>> 0); // 68d1b0: mov edx, dword ptr [ecx + 0xa]
         fr = (edx & edx) | 0; fk = 10; // 68d1b3: test edx, edx
         if (fr === 0) { pc = 2; continue; } // 68d1b5: je 0x68d1c0
         { pc = 1; continue; }
       case 1: // 68d1b7
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x68d1b7, R); }
         eax = m.s32((edx) >>> 0); // 68d1b7: mov eax, dword ptr [edx]
         edx = m.s32((edx + 0x6) >>> 0); // 68d1b9: mov edx, dword ptr [edx + 6]
         m.w32((ecx + 0xa) >>> 0, edx); // 68d1bc: mov dword ptr [ecx + 0xa], edx
         R.retN = 0; R.rv = eax; pc = -1; break out; // 68d1bf: ret
       case 2: // 68d1c0
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x68d1c0, R); }
         eax = 0; // 68d1c0: xor eax, eax
         R.retN = 0; R.rv = eax; pc = -1; break out; // 68d1c2: ret
       default: throw new Error(`f_68d1b0: blok ${pc}`);

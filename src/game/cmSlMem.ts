@@ -4,6 +4,7 @@
 // gemmes pr. spiller (genbruges, så længe dens inddata er de samme), og datoerne slås op i en tabel. Kontrol: scripts/cm-sl-memcheck.ts
 // sammenligner alle sider med de to oprindelige byggere (og cmShortlistGame.ts gør det selv med CM_SL_MEMCHECK=1). Ændres buildWageMem/
 // buildWantMem, skal denne følge med (kontrollen fanger det).
+import { STAFF, PLAYER, ROW, CONTRACT, CLUB, PREF } from './cmGen/schema';
 import type { GameState, Player, Staff } from './types';
 import { type CmCtx, type CmMem, G, SparseMem, writeMonthTables, cmAfter2330, writeDate2330 } from './cmMem';
 import { writeHolidayMem } from './cmHoliday';
@@ -267,90 +268,92 @@ function fpPref(o: unknown[], at: number, e: Ent, staffOfId: StaffOfId): number 
 }
 
 /** én spillers poster (buildWageMem playerRec + contract, buildWantMem's personløkke) i `m` – i originalens rækkefølge */
+/** en Date-post (dag s16, år s16, skudår s32) – schema.ts 'date' */
+function wrDate(m: SparseMem, a: number, d: number, y: number): void { m.w16(a, d); m.w16(a + 2, y); m.w32(a + 4, leap(y)); }
 function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   const p = e.p, id = e.id, cid = e.cid;
-  const st = STAFF0 + 0x6e * id, pr = recAdr(id);
-  m.w32(st, id); m.w32(ROWS0 + 79 * id, -1); m.w32(ROWS0 + 79 * id + 4, -1);
+  const st = STAFF0 + STAFF.size * id, pr = recAdr(id);
+  m.w32(st + STAFF.id, id); m.w32(ROWS0 + ROW.size * id + ROW.contract, -1); m.w32(ROWS0 + ROW.size * id + ROW.loan, -1);
   // staffState +0xb bit 0x10 (0x7a7eb0 ≠ 0: pensioneringen er meldt – Player.cmRetire, cmRetire.ts); de nederste 4 bit er ønskelisternes tæller.
   // Uden den afviste 0x846920's (rb & 0x30) == 0x10 (rj 6) aldrig en meldt spiller: computerklubberne hentede ham (mest Bosman i juni), og
   // 0x7a59e0 aflyste pensionen (nyt klubskifte < 210 dage) – K7n #5: 33+ med lav CA gik for sjældent på pension
-  const rb = ROWS0 + 79 * id + 0xb;
+  const rb = ROWS0 + ROW.size * id + ROW.slFlags;
   m.w8(rb, (m.u8(rb) & 0xcf) | (p.cmRetire ? 0x10 : 0));
-  m.w8(st + 0x18, ageOn(p.dob, date));
-  m.w32(st + 0x1a, natA(p.nation, nNat));
-  m.w8(st + 0x22, Math.min(255, p.caps ?? 0));
-  { const n24 = NAT24.get(p.id); m.w32(st + 0x24, n24 !== undefined ? (CLUB0 + 0x245 * n24) >>> 0 : 0); }
-  m.w32(st + 0x39, cid ? CLUB0 + 0x245 * cid : 0);
-  m.w8(st + 0x3d, 0xb);
+  m.w8(st + STAFF.age, ageOn(p.dob, date));
+  m.w32(st + STAFF.nation, natA(p.nation, nNat));
+  m.w8(st + STAFF.caps, Math.min(255, p.caps ?? 0));
+  { const n24 = NAT24.get(p.id); m.w32(st + STAFF.intClub, n24 !== undefined ? (CLUB0 + CLUB.size * n24) >>> 0 : 0); }
+  m.w32(st + STAFF.club, cid ? CLUB0 + CLUB.size * cid : 0);
+  m.w8(st + STAFF.job, 0xb);
   // staff +0x3e: for de klubløse datoen, han blev klubløs (0x53c190 – Player.cmFreeSince, cmRetire.ts)
   const j = staffJoined(p);
-  if (j) { m.w16(st + 0x3e, isoD(j)); m.w16(st + 0x40, isoY(j)); }
-  m.w8(st + 0x57, attrI(p, A_AMB)); m.w8(st + 0x58, attrI(p, A_DET)); m.w8(st + 0x59, attrI(p, A_LOY)); m.w8(st + 0x5a, attrI(p, A_PRE));
-  m.w32(st + 0x61, pr);
+  if (j) { m.w16(st + STAFF.joined, isoD(j)); m.w16(st + STAFF.joined + 2, isoY(j)); }
+  m.w8(st + STAFF.ambition, attrI(p, A_AMB)); m.w8(st + STAFF.determination, attrI(p, A_DET)); m.w8(st + STAFF.loyalty, attrI(p, A_LOY)); m.w8(st + STAFF.pressure, attrI(p, A_PRE));
+  m.w32(st + STAFF.player, pr);
   const rep = p.cmRepMem ?? p.cmRep;
-  m.w16(pr + 5, p.ca); m.w16(pr + 7, p.pa);
-  if (rep) { m.w16(pr + 9, Math.round(rep[0] * 50)); m.w16(pr + 0xb, Math.round(rep[1] * 50)); m.w16(pr + 0xd, Math.round(rep[2] * 50)); }
-  else { const v = Math.round(p.rep * 2 * 50); m.w16(pr + 9, v); m.w16(pr + 0xb, v); m.w16(pr + 0xd, v); }
-  for (let i = 0; i < 7; i++) m.w8(pr + 0xf + i, p.pos[i] ?? 1);
-  m.w32(st + 0x52, Math.round((p.value ?? 0) * gbpOf(e.cid || undefined)));
+  m.w16(pr + PLAYER.ca, p.ca); m.w16(pr + PLAYER.pa, p.pa);
+  if (rep) { m.w16(pr + PLAYER.repCurrent, Math.round(rep[0] * 50)); m.w16(pr + PLAYER.repHome, Math.round(rep[1] * 50)); m.w16(pr + PLAYER.repWorld, Math.round(rep[2] * 50)); }
+  else { const v = Math.round(p.rep * 2 * 50); m.w16(pr + PLAYER.repCurrent, v); m.w16(pr + PLAYER.repHome, v); m.w16(pr + PLAYER.repWorld, v); }
+  for (let i = 0; i < 7; i++) m.w8(pr + PLAYER.posGk + i, p.pos[i] ?? 1);
+  m.w32(st + STAFF.value, Math.round((p.value ?? 0) * gbpOf(e.cid || undefined)));
   // (en udskudt spiller – refreshClub – kan have mistet kontrakten i løbet af dagen: fritstillet eller solgt før klubbens tur; sæsonen 16/11 gik ned her)
   if (e.hasK && p.contract) {
-    const k = K0 + 80 * id, kc = e.home ?? cid;
-    m.w32(ROWS0 + 79 * id, id); m.w32(ROWS0 + 79 * id + 4, -1);
+    const k = K0 + CONTRACT.size * id, kc = e.home ?? cid;
+    m.w32(ROWS0 + ROW.size * id + ROW.contract, id); m.w32(ROWS0 + ROW.size * id + ROW.loan, -1);
     // kontraktens +0 = personens id (staff +0) – 0x84b6f0 (build_bid 0x8e636b), 0x8d0780/0x8d0a70 m.fl. finder personen ud fra kontrakten (før: 0 → person 0)
-    m.w32(k, id);
-    m.w32(k + 4, kc); m.w32(k + 0xc, Math.round(p.contract.wage * gbpOf(kc)));
-    m.w8(k + 0x35, p.contract?.partTime ? 0x80 : 0); m.w32(k + 0x45, p.cmContract?.b45 ?? 0); m.w8(k + 0x4f, p.cmContract?.b4f ?? 0);
+    m.w32(k + CONTRACT.staffId, id);
+    m.w32(k + CONTRACT.clubId, kc); m.w32(k + CONTRACT.wage, Math.round(p.contract.wage * gbpOf(kc)));
+    m.w8(k + CONTRACT.type, p.contract?.partTime ? 0x80 : 0); m.w32(k + CONTRACT.b45, p.cmContract?.b45 ?? 0); m.w8(k + CONTRACT.b4f, p.cmContract?.b4f ?? 0);
     if (e.home !== undefined) writeLoanContract(m, id, p, gbpOf(kc));   // (cmWageGame.ts writeLoanContract – den udlejede som i originalen)
   }
 }
 function writeWant(m: SparseMem, e: Ent, staffOfId: StaffOfId, nNat: number): void {
-  const p = e.p, id = e.id, st = STAFF0 + 0x6e * id;
-  if (p.dob) { const y = isoY(p.dob); m.w16(st + 0x10, isoD(p.dob)); m.w16(st + 0x12, y); m.w32(st + 0x14, leap(y)); }
-  if (p.cmNation2 !== undefined && p.cmNation2 >= 0) m.w32(st + 0x1e, natA(p.cmNation2, nNat));
+  const p = e.p, id = e.id, st = STAFF0 + STAFF.size * id;
+  if (p.dob) wrDate(m, st + STAFF.dob, isoD(p.dob), isoY(p.dob));
+  if (p.cmNation2 !== undefined && p.cmNation2 >= 0) m.w32(st + STAFF.nation2, natA(p.cmNation2, nNat));
   const ct = p.contract;
-  if (ct?.expires) { const y = isoY(ct.expires); m.w16(st + 0x46, isoD(ct.expires)); m.w16(st + 0x48, y); m.w32(st + 0x4a, leap(y)); }
-  m.w8(st + 0x5b, attrI(p, A_PRO));
+  if (ct?.expires) wrDate(m, st + STAFF.contractEnd, isoD(ct.expires), isoY(ct.expires));
+  m.w8(st + STAFF.professionalism, attrI(p, A_PRO));
   writePref(m, e, staffOfId);
   const rec = recOf(p).rec, pr = recAdr(id);
   const pg = m.page(pr >>> 12)!, po = pr & 0xfff;
   if (po + 0x46 <= 0x1000) { pg[po + 4] = rec[4]; for (let o = 0x16; o < 0x46; o++) pg[po + o] = rec[o]; }
   else { m.w8(pr + 4, rec[4]); for (let o = 0x16; o < 0x46; o++) m.w8(pr + o, rec[o]); }
   if (e.hasK && ct) {
-    const k = K0 + 80 * id;
+    const k = K0 + CONTRACT.size * id;
     const b = ct.cmBonusGbp ?? [-1, -1, -1];
-    for (let i = 0; i < 3; i++) m.w32(k + 0x10 + 4 * i, b[i]);
+    for (let i = 0; i < 3; i++) m.w32(k + CONTRACT.bonus + 4 * i, b[i]);
     const cl = ct.cmClauses ?? [0, 0, 0, 0, 0];
-    for (let i = 0; i < cl.length; i++) m.w8(k + 0x1c + i, cl[i]);
-    m.w32(k + 0x21, Math.round((ct.cmClauseFee ?? 0) * gbpOf(e.cid || undefined)));
+    for (let i = 0; i < cl.length; i++) m.w8(k + CONTRACT.clauses + i, cl[i]);
+    m.w32(k + CONTRACT.clauseFee, Math.round((ct.cmClauseFee ?? 0) * gbpOf(e.cid || undefined)));
     // +0x25: kontraktens START (0x85e960's fremrykkede år / forlængelsen – Contract.cmStart, som cmContractGame.ts), ellers ankomsten.
     // Før stod ankomsten, så 0x868210's FIFA-periode (3 år under 28) var udløbet for langt flere unge: engelske u24 med udløb 30/6-02
     // ubeskyttede pr. 1/1-02 360 (oraklet 39, cmStart 10) → build_bid gav forkontrakttilbuddene kompensation 0x8d0780 (n4k$ 18/5 ~90 mod 22).
     const j = ct.cmStart ?? p.joined ?? p.cmJoined;
-    if (j) { const y = isoY(j); m.w16(k + 0x25, isoD(j)); m.w16(k + 0x27, y); m.w32(k + 0x29, leap(y)); }
-    const y = isoY(ct.expires); m.w16(k + 0x2d, isoD(ct.expires)); m.w16(k + 0x2f, y); m.w32(k + 0x31, leap(y));
+    if (j) wrDate(m, k + CONTRACT.start, isoD(j), isoY(j));
+    wrDate(m, k + CONTRACT.end, isoD(ct.expires), isoY(ct.expires));
     // +0x35: kontraktens type (& 0x3f) – Contract.cmType (CONTRACT_MANAGER 0x4c7ac0: 1 = udløbet, bliver i klubben; 5 = prøve), ellers 2.
     // 0x846920 @0x846aab (type 5 → ingen klub), 0x83f3a0 @0x83fc00 (kun type 2 → 0x85fa00) og @0x840b74, 0x84b6f0 (udløbsbåndet kun type 2)
     // læser den; før stod den altid 2 her.
-    m.w8(k + 0x35, (ct.cmType ?? 2) | (ct.partTime ? 0x80 : 0));
+    m.w8(k + CONTRACT.type, (ct.cmType ?? 2) | (ct.partTime ? 0x80 : 0));
     // +0x49: fri efter kontraktens udløb (Bosman – sat af 0x4c7ac0 @0x4c8a4d/0x4c9b15, cmContractManager.ts → Contract.cmB49).
     // 0x846920 (@0x846ca8: restdage-leddet 0x846d2a) og 0x83f3a0's pris/sælger læser den; før stod den altid 0 her.
-    m.w8(k + 0x49, ct.cmB49 ? 1 : 0);
+    m.w8(k + CONTRACT.bosman, ct.cmB49 ? 1 : 0);
     const cc = p.cmContract;
-    if (cc) { m.w8(k + 0x3d, cc.b3d); m.w8(k + 0x3e, cc.b3e); m.w8(k + 0x3f, cc.b3f); m.w8(k + 0x44, cc.b44); m.w8(k + 0x4e, cc.b4e ?? 0); }
-    m.w32(k + 0x4a, -1);
+    if (cc) { m.w8(k + CONTRACT.b3d, cc.b3d); m.w8(k + CONTRACT.b3e, cc.b3e); m.w8(k + CONTRACT.b3f, cc.b3f); m.w8(k + CONTRACT.b44, cc.b44); m.w8(k + CONTRACT.b4e, cc.b4e ?? 0); }
+    m.w32(k + CONTRACT.b4a, -1);
   }
 }
 /** præferenceposten (PREF0 + 0x40 · nummer) og personpostens +0x65 */
 function writePref(m: SparseMem, e: Ent, staffOfId: StaffOfId): void {
   if (e.pref < 0) return;
-  const rel = e.p.cmRel!, pr = PREF0 + 0x40 * e.pref;
+  const rel = e.p.cmRel!, pr = PREF0 + PREF.size * e.pref;
   for (let k = 0; k < rel.length; k++) {
     const x = rel[k];
     if (!x) continue;
-    m.w32(pr + 4 + 4 * k, k < 6 ? (CLUB0 + 0x245 * x) >>> 0 : staffOfId.get(x) ?? (NOBODY + x) >>> 0);
+    m.w32(pr + PREF.favClubs + 4 * k, k < 6 ? (CLUB0 + CLUB.size * x) >>> 0 : staffOfId.get(x) ?? (NOBODY + x) >>> 0);
   }
-  m.w32(STAFF0 + 0x6e * e.id + 0x65, pr);
+  m.w32(STAFF0 + STAFF.size * e.id + STAFF.pref, pr);
 }
 function zeroRange(m: SparseMem, a: number, n: number): void {
   for (let i = 0; i < n; ) {

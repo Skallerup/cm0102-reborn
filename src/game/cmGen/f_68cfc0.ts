@@ -3,7 +3,8 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 944cf1=0
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, type X86 } from './x86';
+import { enter, type X86, TRACE } from './x86';
+import { SETF } from './lift';
 
 const CV0 = { n: 0, thisEcx: false, calleeClean: false };
 
@@ -14,10 +15,11 @@ function f_68cfc0_0(R: X86, pc: number): number {
   out: for (;;) {
     switch (pc) {
       case 0: // 68cfc0
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x68cfc0, R); }
         esp = (esp - 4) | 0; m.w32(esp >>> 0, ebx); // 68cfc0: push ebx
         esp = (esp - 4) | 0; m.w32(esp >>> 0, esi); // 68cfc1: push esi
         esp = (esp - 4) | 0; m.w32(esp >>> 0, edi); // 68cfc2: push edi
-        edi = (edi & -65536) | (((m.u16((esp + 0x14) >>> 0)) & 0xffff) << 0); // 68cfc3: mov di, word ptr [esp + 0x14]
+        edi = (edi & -65536) | (((m.u16((esp + 0x14 /*arg1*/) >>> 0)) & 0xffff) << 0); // 68cfc3: mov di, word ptr [esp + 0x14]
         esi = ((((edi & 0xffff)) << 16 >> 16)) | 0; // 68cfc8: movsx esi, di
         ebx = ecx; // 68cfcb: mov ebx, ecx
         eax = 0; // 68cfcd: xor eax, eax
@@ -27,7 +29,7 @@ function f_68cfc0_0(R: X86, pc: number): number {
         R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; R.call(0x944cf1, CV0); eax = R.eax; ebx = R.ebx; ecx = R.ecx; edx = R.edx; esi = R.esi; edi = R.edi; ebp = R.ebp; esp = R.esp; // 68cfd6: call 0x944cf1
         m.w16((ebx + 0x4) >>> 0, (edi & 0xffff)); // 68cfdb: mov word ptr [ebx + 4], di
         ecx = esi; // 68cfdf: mov ecx, esi
-        esi = m.s32((esp + 0x14) >>> 0); // 68cfe1: mov esi, dword ptr [esp + 0x14]
+        esi = m.s32((esp + 0x14 /*arg0*/) >>> 0); // 68cfe1: mov esi, dword ptr [esp + 0x14]
         m.w32((ebx) >>> 0, eax); // 68cfe5: mov dword ptr [ebx], eax
         edi = eax; // 68cfe7: mov edi, eax
         eax = ecx; // 68cfe9: mov eax, ecx

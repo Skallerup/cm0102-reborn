@@ -3,7 +3,8 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 7af600=1tc
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, type X86 } from './x86';
+import { enter, type X86, TRACE } from './x86';
+import { SETF } from './lift';
 
 const CV0 = { n: 1, thisEcx: true, calleeClean: true };
 
@@ -14,6 +15,7 @@ function f_804540_0(R: X86, pc: number): number {
   out: for (;;) {
     switch (pc) {
       case 0: // 804540
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x804540, R); }
         esp = (esp - 4) | 0; m.w32(esp >>> 0, ebx); // 804540: push ebx
         esp = (esp - 4) | 0; m.w32(esp >>> 0, esi); // 804541: push esi
         esi = ecx; // 804542: mov esi, ecx
@@ -21,6 +23,7 @@ function f_804540_0(R: X86, pc: number): number {
         ecx = (ecx & -256) | (((0x1) & 0xff) << 0); // 804546: mov cl, 1
         { pc = 1; continue; }
       case 1: // 804548
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x804548, R); }
         edx = ((((ebx & 0xff)) << 24 >> 24)) | 0; // 804548: movsx edx, bl
         eax = (((edx * 8) | 0)) | 0; // 80454b: lea eax, [edx*8]
         eax = ((eax - edx) | 0) | 0; // 804552: sub eax, edx
@@ -33,17 +36,20 @@ function f_804540_0(R: X86, pc: number): number {
         if (fa === fb) { pc = 4; continue; } // 804567: je 0x804577
         { pc = 2; continue; }
       case 2: // 804569
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x804569, R); }
         ebx = (ebx & -256) | (((((ebx & 0xff) + 1) & 0xff) & 0xff) << 0); // 804569: inc bl
         fa = (ebx & 0xff); fb = 0xa; fk = 0; // 80456b: cmp bl, 0xa
         if (((fa) << 24 >> 24) < ((fb) << 24 >> 24)) { pc = 1; continue; } // 80456e: jl 0x804548
         { pc = 3; continue; }
       case 3: // 804570
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x804570, R); }
         esi = m.s32(esp >>> 0); esp = (esp + 4) | 0; // 804570: pop esi
         eax = 0; // 804571: xor eax, eax
         ebx = m.s32(esp >>> 0); esp = (esp + 4) | 0; // 804573: pop ebx
         R.retN = 1; R.rv = eax; pc = -1; break out; // 804574: ret 4
       case 4: // 804577
-        ecx = m.s32((esp + 0xc) >>> 0); // 804577: mov ecx, dword ptr [esp + 0xc]
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x804577, R); }
+        ecx = m.s32((esp + 0xc /*arg0*/) >>> 0); // 804577: mov ecx, dword ptr [esp + 0xc]
         esp = (esp - 4) | 0; m.w32(esp >>> 0, ecx); // 80457b: push ecx
         ecx = eax; // 80457c: mov ecx, eax
         R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; R.call(0x7af600, CV0); eax = R.eax; ebx = R.ebx; ecx = R.ecx; edx = R.edx; esi = R.esi; edi = R.edi; ebp = R.ebp; esp = R.esp; // 80457e: call 0x7af600

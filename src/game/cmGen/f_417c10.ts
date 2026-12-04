@@ -3,7 +3,8 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, type X86 } from './x86';
+import { enter, type X86, TRACE } from './x86';
+import { SETF } from './lift';
 
 
 function f_417c10_0(R: X86, pc: number): number {
@@ -13,16 +14,17 @@ function f_417c10_0(R: X86, pc: number): number {
   out: for (;;) {
     switch (pc) {
       case 0: // 417c10
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x417c10, R); }
         esp = (esp - 4) | 0; m.w32(esp >>> 0, ecx); // 417c10: push ecx
-        eax = m.s32((esp + 0xc) >>> 0); // 417c11: mov eax, dword ptr [esp + 0xc]
-        m.w32((esp) >>> 0, 0x0); // 417c15: mov dword ptr [esp], 0
+        eax = m.s32((esp + 0xc /*arg1*/) >>> 0); // 417c11: mov eax, dword ptr [esp + 0xc]
+        m.w32((esp /*loc4*/) >>> 0, 0x0); // 417c15: mov dword ptr [esp], 0
         edx = (edx & -65536) | (((m.u16((eax + 0x2) >>> 0)) & 0xffff) << 0); // 417c1d: mov dx, word ptr [eax + 2]
         m.w16((ecx + 0x2) >>> 0, (edx & 0xffff)); // 417c21: mov word ptr [ecx + 2], dx
         edx = (edx & -65536) | (((m.u16((eax) >>> 0)) & 0xffff) << 0); // 417c25: mov dx, word ptr [eax]
         m.w16((ecx) >>> 0, (edx & 0xffff)); // 417c28: mov word ptr [ecx], dx
         eax = m.s32((eax + 0x4) >>> 0); // 417c2b: mov eax, dword ptr [eax + 4]
         m.w32((ecx + 0x4) >>> 0, eax); // 417c2e: mov dword ptr [ecx + 4], eax
-        eax = m.s32((esp + 0x8) >>> 0); // 417c31: mov eax, dword ptr [esp + 8]
+        eax = m.s32((esp + 0x8 /*arg0*/) >>> 0); // 417c31: mov eax, dword ptr [esp + 8]
         edx = m.s32((ecx) >>> 0); // 417c35: mov edx, dword ptr [ecx]
         m.w32((eax) >>> 0, edx); // 417c37: mov dword ptr [eax], edx
         ecx = m.s32((ecx + 0x4) >>> 0); // 417c39: mov ecx, dword ptr [ecx + 4]

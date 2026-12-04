@@ -3,7 +3,8 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 5e8290=9, 90d130=0, 944c9f=0, 944cff=5t
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, type X86 } from './x86';
+import { enter, type X86, TRACE } from './x86';
+import { SETF } from './lift';
 
 const CV0 = { n: 5, thisEcx: true, calleeClean: false };
 const CV1 = { n: 0, thisEcx: false, calleeClean: false };
@@ -16,12 +17,14 @@ function f_53ab90_0(R: X86, pc: number): number {
   out: for (;;) {
     switch (pc) {
       case 0: // 53ab90
-        eax = m.s32((esp + 0x4) >>> 0); // 53ab90: mov eax, dword ptr [esp + 4]
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x53ab90, R); }
+        eax = m.s32((esp + 0x4 /*arg0*/) >>> 0); // 53ab90: mov eax, dword ptr [esp + 4]
         esp = ((esp - 0x200) | 0) | 0; // 53ab94: sub esp, 0x200
         fr = (eax & eax) | 0; fk = 10; // 53ab9a: test eax, eax
         if (fr !== 0) { pc = 2; continue; } // 53ab9c: jne 0x53ac0a
         { pc = 1; continue; }
       case 1: // 53ab9e
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x53ab9e, R); }
         eax = (((esp) | 0)) | 0; // 53ab9e: lea eax, [esp]
         ecx = (((esp + 0x100) | 0)) | 0; // 53aba2: lea ecx, [esp + 0x100]
         esp = (esp - 4) | 0; m.w32(esp >>> 0, eax); // 53aba9: push eax
@@ -51,7 +54,8 @@ function f_53ab90_0(R: X86, pc: number): number {
         esp = ((esp + 0x200) | 0) | 0; // 53ac03: add esp, 0x200
         R.retN = 0; R.rv = eax; pc = -1; break out; // 53ac09: ret
       case 2: // 53ac0a
-        ecx = m.s32((esp + 0x208) >>> 0); // 53ac0a: mov ecx, dword ptr [esp + 0x208]
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x53ac0a, R); }
+        ecx = m.s32((esp + 0x208 /*arg1*/) >>> 0); // 53ac0a: mov ecx, dword ptr [esp + 0x208]
         esp = (esp - 4) | 0; m.w32(esp >>> 0, esi); // 53ac11: push esi
         edx = (((m.u16((eax + 0x10) >>> 0)) << 16 >> 16)) | 0; // 53ac12: movsx edx, word ptr [eax + 0x10]
         esi = (((m.u16((ecx) >>> 0)) << 16 >> 16)) | 0; // 53ac16: movsx esi, word ptr [ecx]
@@ -63,11 +67,13 @@ function f_53ab90_0(R: X86, pc: number): number {
         if ((fr === 0 || ((fr) | 0) < 0)) { pc = 4; continue; } // 53ac26: jle 0x53ac32
         { pc = 3; continue; }
       case 3: // 53ac28
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x53ac28, R); }
         eax = ((eax - edx) | 0) | 0; // 53ac28: sub eax, edx
         eax = ((eax - 1) | 0) | 0; // 53ac2a: dec eax
         esp = ((esp + 0x200) | 0) | 0; // 53ac2b: add esp, 0x200
         R.retN = 0; R.rv = eax; pc = -1; break out; // 53ac31: ret
       case 4: // 53ac32
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x53ac32, R); }
         eax = ((eax - edx) | 0) | 0; // 53ac32: sub eax, edx
         esp = ((esp + 0x200) | 0) | 0; // 53ac34: add esp, 0x200
         R.retN = 0; R.rv = eax; pc = -1; break out; // 53ac3a: ret

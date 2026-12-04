@@ -3,7 +3,8 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 944c94=0
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, type X86 } from './x86';
+import { enter, type X86, TRACE } from './x86';
+import { SETF } from './lift';
 
 const CV0 = { n: 0, thisEcx: false, calleeClean: false };
 
@@ -14,6 +15,7 @@ function f_68d010_0(R: X86, pc: number): number {
   out: for (;;) {
     switch (pc) {
       case 0: // 68d010
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x68d010, R); }
         eax = m.s32((ecx) >>> 0); // 68d010: mov eax, dword ptr [ecx]
         esp = (esp - 4) | 0; m.w32(esp >>> 0, eax); // 68d012: push eax
         R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; R.call(0x944c94, CV0); eax = R.eax; ebx = R.ebx; ecx = R.ecx; edx = R.edx; esi = R.esi; edi = R.edi; ebp = R.ebp; esp = R.esp; // 68d013: call 0x944c94

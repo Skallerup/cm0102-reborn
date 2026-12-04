@@ -3,7 +3,8 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, type X86 } from './x86';
+import { enter, type X86, TRACE } from './x86';
+import { SETF } from './lift';
 
 
 function f_68d020_0(R: X86, pc: number): number {
@@ -13,6 +14,7 @@ function f_68d020_0(R: X86, pc: number): number {
   out: for (;;) {
     switch (pc) {
       case 0: // 68d020
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x68d020, R); }
         eax = ecx; // 68d020: mov eax, ecx
         ecx = 0; // 68d022: xor ecx, ecx
         m.w32((eax + 0x2) >>> 0, ecx); // 68d024: mov dword ptr [eax + 2], ecx

@@ -3,7 +3,8 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, type X86 } from './x86';
+import { enter, type X86, TRACE } from './x86';
+import { SETF } from './lift';
 
 
 function f_5442f0_0(R: X86, pc: number): number {
@@ -13,11 +14,12 @@ function f_5442f0_0(R: X86, pc: number): number {
   out: for (;;) {
     switch (pc) {
       case 0: // 5442f0
-        eax = m.s32((esp + 0x4) >>> 0); // 5442f0: mov eax, dword ptr [esp + 4]
-        edx = (((m.u8((esp + 0x8) >>> 0)) << 24 >> 24)) | 0; // 5442f4: movsx edx, byte ptr [esp + 8]
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x5442f0, R); }
+        eax = m.s32((esp + 0x4 /*arg0*/) >>> 0); // 5442f0: mov eax, dword ptr [esp + 4]
+        edx = (((m.u8((esp + 0x8 /*arg1*/) >>> 0)) << 24 >> 24)) | 0; // 5442f4: movsx edx, byte ptr [esp + 8]
         ecx = (((m.u16((eax + 0x5) >>> 0)) << 16 >> 16)) | 0; // 5442f9: movsx ecx, word ptr [eax + 5]
-        m.w32((esp + 0x4) >>> 0, ecx); // 5442fd: mov dword ptr [esp + 4], ecx
-        m.w32((esp + 0x8) >>> 0, edx); // 544301: mov dword ptr [esp + 8], edx
+        m.w32((esp + 0x4 /*arg0*/) >>> 0, ecx); // 5442fd: mov dword ptr [esp + 4], ecx
+        m.w32((esp + 0x8 /*arg1*/) >>> 0, edx); // 544301: mov dword ptr [esp + 8], edx
         R.fpush(R.m.s32(((esp + 0x4) | 0) >>> 0)); // 544305: fild dword ptr [esp + 4]
         R.st[0] = R.st[0] * 0.1; // 544309: fmul qword ptr [0x967880]
         R.fpush(R.m.s32(((esp + 0x8) | 0) >>> 0)); // 54430f: fild dword ptr [esp + 8]
@@ -38,6 +40,7 @@ function f_5442f0_0(R: X86, pc: number): number {
         if (fr !== 0) { pc = 2; continue; } // 544348: jne 0x544359
         { pc = 1; continue; }
       case 1: // 54434a
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x54434a, R); }
         R.fpush(R.st[0]); // 54434a: fld st(0)
         R.fcom(R.st[0], 20.0); R.fpop(); // 54434c: fcomp qword ptr [0x968ea8]
         eax = (eax & -65536) | R.sw(); // 544352: fnstsw ax
@@ -45,20 +48,24 @@ function f_5442f0_0(R: X86, pc: number): number {
         if (fr === 0) { pc = 4; continue; } // 544357: je 0x544370
         { pc = 2; continue; }
       case 2: // 544359
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x544359, R); }
         R.fcom(R.st[0], 1.0); // 544359: fcom qword ptr [0x967890]
         eax = (eax & -65536) | R.sw(); // 54435f: fnstsw ax
         fr = (((eax >>> 8) & 0xff) & 0x41) & 0xff; fk = 8; // 544361: test ah, 0x41
         if (fr === 0) { pc = 5; continue; } // 544364: je 0x544378
         { pc = 3; continue; }
       case 3: // 544366
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x544366, R); }
         R.fpop(); // 544366: fstp st(0)
         R.fpush(1.0); // 544368: fld qword ptr [0x967890]
         { pc = 5; continue; } // 54436e: jmp 0x544378
       case 4: // 544370
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x544370, R); }
         R.fpop(); // 544370: fstp st(0)
         R.fpush(20.0); // 544372: fld qword ptr [0x968ea8]
         { pc = 5; continue; }
       case 5: // 544378
+        if (TRACE.on) { R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; SETF(R, fk, fa, fb, fr); TRACE.f!(0x544378, R); }
         R.ftol(); eax = R.eax; edx = R.edx; R.retN = 0; R.rv = eax; pc = -1; break out; // 544378: jmp 0x945640
       default: throw new Error(`f_5442f0: blok ${pc}`);
     }
@@ -73,4 +80,4 @@ export function f_5442f0(c: CmCtx, ecx: number, args: number[]): number {
   f_5442f0_0(R, 0);
   return R.rv;
 }
-f_5442f0.shared = false;
+f_5442f0.shared = true;
