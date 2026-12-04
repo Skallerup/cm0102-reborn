@@ -2205,7 +2205,8 @@ export function cmShortlistApply(events: SlEvent[]) {
     if (p.club && isHumanClub(p.club) && !human7) {
       if (refusedBy(p, buyer.id)) continue;
       g.offers.push(o);
-      asOwner(p.club, () => addNews({ cat: 'transfer', key: e.loan ? 'transfer.incomingLoan' : 'transfer.incomingBid', params: { club: buyer.name, player: pname(p), fee: o.fee }, link: { kind: 'offer', id: o.id } }));
+      if (e.loan && cmMediaOn(g)) asOwner(p.club, () => addNews(cmLoanOfferNews(o, p, buyer)));
+      else asOwner(p.club, () => addNews({ cat: 'transfer', key: e.loan ? 'transfer.incomingLoan' : 'transfer.incomingBid', params: { club: buyer.name, player: pname(p), fee: o.fee }, link: { kind: 'offer', id: o.id } }));
       cmBidNewsOthers(o, p, buyer, e);
       continue;
     }
@@ -2281,6 +2282,18 @@ function cm7News(o: TransferOffer, p: Player, buyer: Club, e: SlBid): void {
  * har kontraktteksterne (cm7Body; den klubløse: 0xa91390 uden "{Club 2}'s"). Et bud uden sælgerklub og uden kontrakttilbud findes ikke
  * (build_bid til en klubløs sætter altid +0x2f) – det springes over.
  */
+/** add_transfer_offer 0x8be300 → 0x8e1780 (lejebuddet, nyheden 0xfb5, 0x8d1130 flag 0x2e – flag 2: sælgerens menneske) for menneskets egen spiller.
+ *  Teksten 0x8e19c0: seeren styrer sælgerklubben (+0xcf = ham) → 0xa9c4c0 uden "{Club 2}'s"; derefter, hvis lejeklubbens lønandel (plads) > 0:
+ *  lig spillerens løn → 0xa9c484 "They will take over this player's wages for that period.", ellers 0xa9c42c "They will pay … towards the
+ *  player's wages for that period." (0x8e1c7a–0x8e1cbc). Før var det 'transfer.incomingLoan', der ikke findes i originalen (ORIGINAL_OFF_NEWS) –
+ *  mennesket fik ingen nyhed om lejebud på sine spillere (Arsenal frø 1: 0xfb5 21 hos oraklet, 0 hos os). */
+function cmLoanOfferNews(o: TransferOffer, p: Player, buyer: Club) {
+  const wage = p.contract?.wage ?? 0, share = o.loanShare ?? 0;
+  const pay = Math.round(wage * share);
+  const w = pay > 0 ? (pay >= wage ? 'take' : 'pay') : '';
+  return { cat: 'transfer' as const, key: 'transfer.cmLoanOffer', params: { club: buyer.name, player: pname(p), date: o.loanUntil ?? '', ...(w ? { w } : {}), ...(w === 'pay' ? { wage: pay } : {}) },
+    link: { kind: 'offer' as const, id: o.id } };
+}
 function cmBidNewsOthers(o: TransferOffer, p: Player, buyer: Club, e?: SlBid): void {
   const g = gs();
   if (!cmMediaOn(g) || isHumanClub(buyer.id)) return;

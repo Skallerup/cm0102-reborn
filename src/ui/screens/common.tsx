@@ -79,7 +79,7 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   // budet på menneskets stab (0x8d3520, 0xa91afc): "… a job as {job}" – jobnavnet uden artikel
   if (n.key === 'cm.stBid' && typeof p.job === 'number') p.job = t(`cm.stm.j.${p.job}`);
   // kontrakttilbuddet til menneskets spiller (0x8d3520) og aftalen (0xfb3, 0xa9bbec): originalens datoform "10th November 1998"
-  if ((n.key === 'transfer.cm7' || n.key === 'transfer.cmAgreed' || n.key === 'transfer.cmLoanSeen' || n.key === 'cmTrial.accepts') && typeof p.date === 'string') p.date = cmLongDate(p.date);
+  if ((n.key === 'transfer.cm7' || n.key === 'transfer.cmAgreed' || n.key === 'transfer.cmLoanSeen' || n.key === 'transfer.cmLoanOffer' || n.key === 'cmTrial.accepts') && typeof p.date === 'string') p.date = cmLongDate(p.date);
   // budnyheden til de andre (0x8d3520): byttespillerne 1 → navnet, 2 "A and B", 3 "A, B and C", flere "<n> players" (0xa91c40/0xa91bc0/0xa91ba0);
   // landsholdet (plads 0x11, staff +0x24) med navnet
   if (n.key === 'transfer.cmBidSeen') {
@@ -391,7 +391,9 @@ export function newsBody(n: NewsItem) {
   const k = bodyKey(n);
   if (!has(k)) return '';
   // 0x8d4dd0: kompensationslinjen 0xa8f6ec, når +0x2f ≠ 0 og +0x1b ≠ 0
-  const comp = n.key === 'transfer.cm7' && n.params?.fee ? t('transfer.cm7.comp', newsParams(n)) : '';
+  const comp = n.key === 'transfer.cm7' && n.params?.fee ? t('transfer.cm7.comp', newsParams(n))
+    // lejebuddet på egen spiller (0x8e19c0 @0x8e1c7a): lønsætningen 0xa9c484 (hele lønnen) / 0xa9c42c (en del) efter lejeklubbens andel
+    : n.key === 'transfer.cmLoanOffer' && (n.params?.w === 'take' || n.params?.w === 'pay') ? t(`transfer.cmLoanOffer.${n.params.w}`, { ...newsParams(n), wage: moneyWage(Number(n.params.wage ?? 0)) }) : '';
   const body = t(k, newsParams(n)) + comp + offerAnswer(n);
   // ældre nyheder uden de felter, brødteksten bruger: ingen brødtekst frem for {pladsholdere}
   return /\{[a-zA-Z]+\}/.test(body) ? '' : body;

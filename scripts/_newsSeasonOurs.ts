@@ -16,9 +16,13 @@ const end = process.env.END ?? '2002-06-30';
 const seen = new Map<number, string>(); const dts = new Map<number, string>();
 const kOf = (n: { key: string; params: Record<string, unknown> }) => n.key === 'board.cm' ? `board.cm(${String(n.params.k ?? n.params.bd ?? '').slice(0, 12)})` : n.key;
 let last = '';
+const DP = process.env.DUMPP ? new RegExp(process.env.DUMPP) : null;
 while (g.date < end) {
   const r = continueGame(); if (r?.match) quickPlayUserMatch();
-  if (g.date !== last) { last = g.date; for (const n of g.news ?? []) if (!seen.has(n.id)) { seen.set(n.id, kOf(n)); dts.set(n.id, n.date.slice(0, 10)); } }
+  if (g.date !== last) { last = g.date; for (const n of g.news ?? []) if (!seen.has(n.id)) { seen.set(n.id, kOf(n)); dts.set(n.id, n.date.slice(0, 10));
+    if (DP && DP.test(n.key)) console.log(`P\t${n.date.slice(0, 10)}\t${n.key}\t${JSON.stringify(n.params)}`); }
+    if (DP && g.date.endsWith('-01')) { const sq = Object.values(g.players).filter((p) => p.club === user && !p.loan);
+      console.log(`L\t${g.date}\tlisted ${sq.filter((p) => (p.cmContract?.b4e ?? 0) & 1).length} loanL ${sq.filter((p) => (p.cmContract?.b4e ?? 0) & 2).length} offers ${g.offers.filter((o) => o.seller === user).map((o) => `${o.loan ? 'L' : 'T'}:${o.status}`).join(',')}`); } }
 }
 for (const n of g.news ?? []) if (!seen.has(n.id)) seen.set(n.id, kOf(n));
 const by = new Map<string, number>();
