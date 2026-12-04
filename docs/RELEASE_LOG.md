@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Ejerens ønske: newsMatch.ts (fixture-link/fid/intl, ellers match på dato+hold+resultat), id ved oprettelse for board.c/news.injury/cmcup/scout/intl.my; Shell showLiveMatchSide kun under live; venskabskampe gemmer ingen kamp (ikke linket)
 - 2026-12-04 – Skudt live (v0.46.0): Ejerens melding: Inbox respond + CmIncomingBidPanel-tilstand i useRouteState (bid<id>.*); newsParams viser o.fee levende for incomingBid/aiFinalOffer/aiRaised (0x8d3520 læser buddet levende)
 - 2026-12-04 – Skudt live (v0.46.0): Versionstjek: /build.json (no-store) mod BUILD_SHA (VERCEL_GIT_COMMIT_SHA) ved åbning/synlig/10 min; toast → flushAutosave + SKIP_WAITING + genindlæs (ellers hardReload); kold start tager ventende SW i brug < 6 s; reloadOnce-spærre; aldrig under nyt spil
 - 2026-12-04 – Skudt live (v0.46.0): 0x844780 for spillende stab: s->player (0x84531a ×0,25, Lf 0x7c6830, 0x8cca10, cj==11) + klub/dato fra spillerposten (+0x39/+0x3e); spejdermål/uge 21,5/30,2/22,1 mod 23,2/23,0/25,4 (før 40,8/53,7/30,1); FP 4a4679d9eb67f327 → dc1701bdd0b15f4b
