@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-04',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Spillernes fremtidsønsker bruger nu originalens formsum og landets sæsonvindue.", en: "Player future remarks now use the original's form sum and the country's season window." },
       { da: "\"Control Reserve Team\" virker nu som i originalen: styrer du selv reserveholdet, bliver reservekampen din egen kamp – spillet stopper, og du spiller den på kampskærmen med din egen udtagelse og dine egne udskiftninger. På ferie tager assistenten over, og uden kontrol tømmes reserveudtagelsen efter hver kamp.", en: "\"Control Reserve Team\" now works as in the original: when you control the reserve team, the reserve match becomes your own match – the game stops and you play it on the match screen with your own selection and substitutions. On holiday the assistant takes over, and without control the reserve selection is cleared after each match." },
     ],
   },
