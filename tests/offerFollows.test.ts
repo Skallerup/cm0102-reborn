@@ -14,7 +14,7 @@ import { dropStaleOffers, offerLive } from '../src/game/offerLive';
 import { isHumanClub } from '../src/game/humans';
 import { repairStaleOffers } from '../src/game/save';
 import type { Player, TransferOffer } from '../src/game/types';
-import { SL_ON } from '../src/game/cmShortlistGame';
+import { SL_ON, cmMoveCheckNow } from '../src/game/cmShortlistGame';
 import { continueGame, quickPlayUserMatch } from '../src/game/sim';
 import { addDays } from '../src/game/dates';
 
@@ -212,5 +212,40 @@ describe('menneskets accepterede salg: spillerens kontraktbeslutning (ønskelist
     expect(o.cmSellWait).toBeUndefined();
     expect(p.club).toBe(mu);
     expect(g.news.some((x) => x.key === 'transfer.aiWithdrew' && x.params?.player === `${p.first} ${p.last}`.trim())).toBe(true);
+  });
+
+  it('accept_transfer_bid 0x8c0080 for menneskets sælger: viljen 0x846920 (ikke spillets skøn) – under 0,75 "rejects move" med grundene', () => {
+    const g = gs();
+    const free = squad(mu).filter((q) => !g.offers.some((o) => o.player === q.id) && !q.loan);
+    // (hver vilje bygger en hukommelse – få kald) de mindste klubber (afslag) og de største (ja) uden for menneskets
+    const byRep = Object.values(g.clubs).filter((c) => c.id !== mu && !isHumanClub(c.id) && c.rep > 0).sort((a, b) => a.rep - b.rep);
+    const clubs = [...byRep.slice(0, 3), ...byRep.slice(-3)];
+    // et par, som originalens vilje afviser, og et, den godtager, men spillets eget skøn (playerInterest) afviste
+    let no: [Player, number] | undefined, yes: [Player, number] | undefined;
+    for (const p of free.sort((a, b) => b.ca - a.ca).slice(0, 3)) for (const c of clubs) {
+      if (no && yes) break;
+      const mv = cmMoveCheckNow(g, p.id, c.id);
+      if (!mv) continue;
+      if (!no && mv.x < 0.75) no = [p, c.id];
+      if (!yes && mv.x >= 0.75 && playerInterest(p, c) !== 'yes') yes = [p, c.id];
+    }
+    expect(no).toBeTruthy();
+    const mk = (p: Player, buyer: number): TransferOffer => {
+      const o: TransferOffer = { id: g.nextId.offer++, player: p.id, buyer, seller: mu, fee: Math.round(p.value / 2), loan: false, status: 'pending', created: g.date, respondBy: addDays(g.date, 5) };
+      g.offers.push(o);
+      return o;
+    };
+    const o = mk(no![0], no![1]);
+    respondToOffer(o.id, 'accept', undefined, undefined, undefined, {});
+    expect(o.status).toBe('collapsed');
+    expect(o.cmSellWait).toBeUndefined();
+    expect(no![0].club).toBe(mu);
+    expect(g.news.some((x) => x.key === 'transfer.cmRejectsMove' && x.link?.id === no![0].id)).toBe(true);
+    expect(g.news.some((x) => x.key === 'transfer.playerRefusedMove' && x.params?.player === `${no![0].first} ${no![0].last}`.trim())).toBe(false);
+    if (yes) {
+      const o2 = mk(yes[0], yes[1]);
+      respondToOffer(o2.id, 'accept', undefined, undefined, undefined, {});
+      expect(o2.status).toBe('negotiating');
+    }
   });
 });

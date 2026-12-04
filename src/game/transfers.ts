@@ -26,12 +26,12 @@ import type { Club, Contract, ContractClauses, GameState, Player, Role, Transfer
 import { aiContract, cmAiTerms, cmContractAnswer, cmMoveInterest, cmTalkDemand } from './cmContractGame';
 import { cmBoardWageAllow, cmFundsAfterDeal, cmFundsNow, cmTransferBudget } from './cmBudget';
 import { cmCmOn, cmCmScope } from './cmContractManager';
-import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, offerTerms, setTalksCollapse } from './cmTransferTalks';
+import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, cmWhy, offerTerms, setTalksCollapse } from './cmTransferTalks';
 import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
 import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmWindowOpen } from './cmOfferCheck';
 import { cmRumourAdd } from './cmRumours';
-import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmOfferContractNow, cmDecideNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
+import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmOfferContractNow, cmDecideNow, cmMoveCheckNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
 import { ADDON_APPS, bidClauseWorth, cleanClauses, clauseWorth, defaultRelease, settleSellOn } from './clauses';
 import { asOwner, forEachHuman, isHumanClub, isMultiplayer } from './humans';
 import { AGENT_RULES, agentOf } from './agents';
@@ -638,7 +638,20 @@ function cmRespond(o: TransferOffer, p: Player, buyer: Club, action: 'accept' | 
     asOwner(buyer.id, () => addNews({ cat: 'transfer', key: 'transfer.bidAccepted', params: { player: pname(p), club: myName, fee: o.fee }, link: { kind: 'offer', id: o.id } }));
     return null;
   }
-  if (playerInterest(p, buyer) !== 'yes' && !o.loan) {
+  // accept_transfer_bid 0x8c0080 (@0x8c01c2–0x8c0220) – også når sælgeren er menneskets klub: viljen 0x846920(staff, køber, 0, 0,
+  // 0x849f00(staff, køber, 0), &grunde) < 0,75 ([0x969040]) → 0x8d8310(bud, grunde): nyheden 0xfae "<X> rejects move to {Køber}" med grundene
+  // (0x8e4ae0), tilstand 0xf, +0x2e = 3, 0x84aeb0(køber, staff), schedule_offer 0x8c6220(bud, 10, 0). Før brugte vi spillets eget skøn
+  // (playerInterest – omdømme/loyalitet/agent) uden grunde. (Uden ønskelisterne – SL_ON slået fra under vitest – som cmSellWaitDaily: det gamle.)
+  const mv = cmLogic(g) && cmShortlistOn(g) && !o.loan && !o.preContract ? cmMoveCheckNow(g, p.id, buyer.id) : null;
+  if (mv) {
+    if (mv.x < 0.75) {
+      cmTmClose(o, 0xf, 10, 'collapsed');
+      const why = cmWhy(g, p, buyer.id, mv.mask).join('|');
+      const params = { last: p.last || pname(p), player: pname(p), seller: g.clubs[o.seller]?.short ?? sellerName(o.seller), buyer: buyer.short ?? buyer.name };
+      asOwner(o.seller, () => addNews({ cat: 'transfer', key: 'transfer.cmRejectsMove', params: why ? { ...params, why } : params, link: { kind: 'player', id: p.id } }));
+      return null;
+    }
+  } else if (playerInterest(p, buyer) !== 'yes' && !o.loan) {
     o.status = 'collapsed';
     addNews({ cat: 'transfer', key: 'transfer.playerRefusedMove', params: { club: buyer.name, player: pname(p), last: p.last || pname(p), from: g.clubs[p.club]?.name ?? '' }, link: { kind: 'player', id: p.id } });
     return null;

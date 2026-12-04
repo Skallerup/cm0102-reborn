@@ -3103,6 +3103,17 @@ export function cmOfferContractNow(g: GameState, pid: number, buyer: number, off
   const S = buildSlMem(g);
   try { return offerContract_8c1e40(S, pid, buyer, offerId); } finally { (S.m as SparseMem).release(); }
 }
+/** accept_transfer_bid 0x8c0080 (@0x8c01c2–0x8c0220) for menneskets sælger, der accepterer en computerkøbers bud (transfers.ts cmRespond):
+ *  viljen 0x846920(staff, køber, 0, 0, status 0x849f00(staff, køber, 0), &ud) og grundene *ud i en hukommelse til lejligheden – samme kald
+ *  som computer → computer-buddene (moveInterest). Null = spilleren findes ikke i hukommelsen. */
+export function cmMoveCheckNow(g: GameState, pid: number, buyer: number): { x: number; mask: number } | null {
+  const S = buildSlMem(g);
+  try {
+    if (S.memOf.get(pid) === undefined || !S.clubAdr(buyer)) return null;
+    const x = moveInterest(S, pid, buyer);
+    return { x, mask: S.m.u32(DELAY_OUT + 8) >>> 0 };
+  } finally { (S.m as SparseMem).release(); }
+}
 export function cmDecideNow(g: GameState, pid: number, buyer: number, k: number[]): number {
   const S = buildSlMem(g);
   try { return decide_4ce4e0(S, pid, buyer, k); } finally { (S.m as SparseMem).release(); }
