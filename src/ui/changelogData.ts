@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.47.0',
+    date: '2026-12-05',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Stabsprofilen viser nu åbne bud under Offers på Transfer-fanen (\"{klub} - fri transfer\"), også når en anden klub har budt på din egen stab.", en: "The staff profile now shows open offers under Offers on the Transfer tab (\"{club} - free transfer\"), including when another club has made an offer for your own staff." },
+    ],
+  },
+  {
     version: '0.46.0',
     date: '2026-12-04',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
