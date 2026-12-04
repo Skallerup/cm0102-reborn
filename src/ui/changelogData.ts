@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-04',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Lejebud på dine egne spillere giver nu originalens nyhed (\"{klub} loan offer for {spiller}\") med lejeklubbens andel af lønnen – før kom der ingen nyhed.", en: "Loan offers for your own players now arrive as the original news item (\"{club} loan offer for {player}\") including the loan club's share of the wages – previously no news was sent." },
       { da: "Nyt spil: fremdriftsbjælken står ikke længere stille omkring 17–22 %, men bevæger sig også gennem dage med mange kampe.", en: "New game: the progress bar no longer stalls around 17–22 %, but keeps moving through days with many matches." },
       { da: "Oprettelse af et nyt spil er hurtigere – ønskelisterne genbruger stabens vurderinger inden for samme klub.", en: "Creating a new game is faster – shortlists reuse staff evaluations within the same club." },
       { da: "Ligaskærmen har fået fanen Stages med Round- og Stage-menu, og play-off-kampene vises med samlet resultat og \"e\" for forlænget spilletid, som i originalen.", en: "The league screen now has a Stages tab with Round and Stage menus, and play-off ties show the aggregate score and \"e\" for extra time, as in the original." },
