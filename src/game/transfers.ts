@@ -2564,7 +2564,11 @@ function cmAiAiDue(cx: SlDueCtx) {
       CM_AIAI.review++;
       const t = o.cmCounter ?? termsOf(o);
       const c = valueCtx(g, p, buyer.id);
-      const r = aiReview(t, c, toK(o.maxFee ?? o.fee, buyer.id), (id) => (g.players[id] ? toK(askingPrice(g.players[id]), g.players[id].club) : 0), toK(cmFundsNow(g, buyer.id), buyer.id));
+      // 0x8c0810 @0x8c0a09–0x8c0a45: pladsen med ham (ingen → trækkes) og M = 0x840d80(køber, staff, plads, &ud, −1, 1) på svardagen –
+      // ikke budtidens pladsbudget +7 (oraklet frø 1, aug–sep-02: M ≈ 0,4 × buddet hos de store PL-bud, så modbuddet trækkes – 4 af 4)
+      const M = cx.review(p.id, buyer.id);
+      if (M === null) { o.cmCounter = undefined; cmTmClose(o, 3, 10, 'withdrawn'); closed = true; continue; }
+      const r = aiReview(t, c, M, (id) => (g.players[id] ? toK(askingPrice(g.players[id]), g.players[id].club) : 0), toK(cmFundsNow(g, buyer.id), buyer.id));
       o.cmCounter = undefined;
       if (r.kind === 'withdraw') { cmTmClose(o, 3, 10, 'withdrawn'); closed = true; continue; }
       CM_AIAI.rebid++;

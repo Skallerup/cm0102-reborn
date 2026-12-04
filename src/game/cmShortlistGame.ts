@@ -3002,6 +3002,7 @@ export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { drop
     decide: (pid, buyer, k) => decide_4ce4e0(S, pid, buyer, k),
     asking: (pid, buyer) => askingPrice_8c8291(S, pid, buyer),
     buyAnswer: (pid, buyer, seller, value) => buyAnswer_84af00(S, pid, buyer, seller, value),
+    review: (pid, buyer) => review_840d80(S, pid, buyer),
     sched: (days, slices) => days + (S.m.u8(G.SLICE) + slices > 2 ? 1 : 0),
   }); } finally { DUE_S = null; }
   (S.m as SparseMem).release();
@@ -3030,6 +3031,9 @@ export interface SlDueCtx {
   /** process_due_offer 0x8c63a0, tilstand 0x11/0x12 (et udsat køb): shortlist_manager_predict_selling_club_response 0x84af00(sælger, staff,
    *  værdi 0x8e7b50(0,0,0,0,1) i £, køber, −1, −1, 0) – 0 = ja (0x8c0080), 1–2 = nej (0x8bf680) */
   buyAnswer(pid: number, buyer: number, seller: number, value: number): number;
+  /** review_ai_club_bid 0x8c0810: køberens værdisætning M = 0x840d80(køber, staff, plads, &ud, −1, 1) på svardagen (£); null = ingen plads
+   *  med ham (0x849ce0) – buddet trækkes */
+  review(pid: number, buyer: number): number | null;
   /** schedule_offer 0x8c6220(bud, dage, tidspunkter)'s dagsdel: dage + 1, når [0xae2c88] + tidspunkterne > 2 */
   sched(days: number, slices: number): number;
 }
@@ -3077,6 +3081,24 @@ function buyAnswer_84af00(S: SlMem, pid: number, buyer: number, seller: number, 
   const st = (S.m.u32(G.STAFF) + 0x6e * id) >>> 0, v = Math.round(value);
   S.M.setRand(cmRand(S.g.seed ?? 0, pid, buyer, dayNum(S.g.date), 0x8c6a1b));
   return s8(shared(() => slCall(S.c, 0x84af00, S.slm, sc, st, v >>> 0, Math.floor(v / 4294967296), bc, -1, -1, 0), S) & 0xff);
+}
+/** review_ai_club_bid 0x8c0810 @0x8c09f6–0x8c0a58: køberens plads med ham 0x849ce0(køber, staff, 0, 0) (ingen → null: buddet trækkes,
+ *  0x8bfcb0 @0x8c0a23) og M = Shortlist_Manager::value_player_for_club 0x840d80(køber, staff, plads, &ud, −1, 1) på svardagen (£) */
+const REV_OUT = 0x5e7f0580;
+function review_840d80(S: SlMem, pid: number, buyer: number): number | null {
+  const id = S.memOf.get(pid), bc = S.clubAdr(buyer), p = S.g.players[pid];
+  if (id === undefined || !bc || !p) return null;
+  const home = p.loan?.from ?? p.club;
+  if (home) refreshClub(S, home);
+  refreshClub(S, buyer); writeSlots(S, buyer, entryOf(S.g, buyer), true);
+  const st = (S.m.u32(G.STAFF) + 0x6e * id) >>> 0;
+  S.M.setRand(cmRand(S.g.seed ?? 0, pid, buyer, dayNum(S.g.date), 0x8c0810));
+  return shared(() => {
+    const sl = slCall(S.c, 0x849ce0, S.slm, bc, st, 0, 0) >>> 0;
+    if (!sl) return null;
+    S.m.w32(REV_OUT, 0);
+    return slCall(S.c, 0x840d80, S.slm, bc, st, sl, REV_OUT, -1, 1) | 0;
+  }, S);
 }
 function moveInterest(S: SlMem, pid: number, buyer: number): number {
   const id = S.memOf.get(pid), bc = S.clubAdr(buyer);
