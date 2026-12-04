@@ -457,6 +457,7 @@ export function upgradeLoaded() {
     splitReservesOnce();
     repairPositionsOnce(g);
   }
+  syncHumanPlaceOnce(g);
   // gamle gemte spil i udvidet tilstand åbnes, som de blev gemt (moderne udseende + udvidet) – tilstanden ændres ikke (setGame → setSavedModern)
   // fællesspil er altid det originale (classic + ægte tilstand) – alle klienter stiller samme spil om ens
   forceMultiplayerAuthentic(g);
@@ -509,6 +510,18 @@ function repairInjuryWave() {
  * Engangsrettelse (2026-11-07): gemte spil fra før førstehold/reservehold havde alle spillere på førsteholdet. Klubber, hvor
  * ingen er sat i reserverne, deles op (de 25 bedste på førsteholdet) – også ens egen; har man selv valgt reserver, røres de ikke.
  */
+/** Engangsrettelse (4/12-2026): staff +0x5e er ét felt i originalen (state.ts setSquadPlace). Før skrev trupplanen og 0x4ca6d0 kun Player.cmPlace,
+ *  så i menneskets klub kunne kontrakten regne en spiller som reserve (cmPlace 1), mens skærmene og udtagelsen (Player.reserves) havde ham på
+ *  førsteholdet (ejerens spil: Scholes). Det, mennesket så og valgte (Player.reserves), gælder. */
+function syncHumanPlaceOnce(g: GameState) {
+  if (g.fixes?.includes('humanPlace5e')) return;
+  for (const p of Object.values(g.players)) {
+    if (!p.club || p.cmPlace === undefined || g.clubs[p.club]?.manager !== -1) continue;
+    if ((p.cmPlace === 1) !== !!p.reserves) p.cmPlace = p.reserves ? 1 : 2;
+  }
+  (g.fixes ??= []).push('humanPlace5e');
+}
+
 function splitReservesOnce() {
   const g = gs();
   if (g.fixes?.includes('reserveSplit')) return;

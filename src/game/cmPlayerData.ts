@@ -16,7 +16,7 @@ import type { Fixture, GameState, MatchReport, Player } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
 import { rand90cfc0 } from './rng';
-import { gs, hasGame } from './state';
+import { gs, hasGame, setSquadPlace } from './state';
 import { origLogic } from './rules';
 import { contractLanguageNibble, languageDay, languageFluency } from './cmLanguage';
 import { x72 } from './engine/grid/gameTable';
@@ -576,7 +576,7 @@ export function contractAfterMatch(g: GameState, p: Player, o: { starter: boolea
     c.b3e = 0; if (c.b3f !== 100) c.b3f = u8(c.b3f + 1);
     // 0x4caba5–0x4cabc7: +0x3f ≥ 5 og ikke menneskets klub (0x600a50(klub, 0, 1, 0, 0)) → 0x540980(staff, 1): staff +0x5e's to lave bit = 1,
     // førsteholdet (placering 2 – som trupplanens 0x4cc0b0, men uden 0x4cbb60's kontrol)
-    if (s8(c.b3f) >= 5 && !humanClub0(g, o.club ?? p.club)) p.cmPlace = 2;
+    if (s8(c.b3f) >= 5 && !humanClub0(g, o.club ?? p.club)) setSquadPlace(g, p, 2);
     happyStep(p, c, o.clubRep, age);
   } else {
     c.b3f = 0; if (c.b3e !== 100) c.b3e = u8(c.b3e + 1);
@@ -614,7 +614,7 @@ export function contractNotPlayed(g: GameState, p: Player, clubRep: number, nati
   // oraklet 12/11-01 har 223 engelske trupstatus 2-spillere og 401 med status 4 på reserverne (+0x44 −68/−32, nøglespillernes 0x10 19–24), vi 1/0.
   if (s8(c.b3e) >= 8 && !humanClub0(g, club) && !linkedClub(g, club)) {
     // (4 – B-holdets moderklub – kan ikke forekomme her: klubber med B-hold er sorteret fra)
-    if (squadPlacement(g, p, club) === 2) p.cmPlace = 1;
+    if (squadPlacement(g, p, club) === 2) setSquadPlace(g, p, 1);
   }
   c.b3d = clamp100(s8(c.b3d) - 8);
   unhappyStep(g, p, c, club, clubRep, ageOn(p.dob, g.date), g.date, nationRep, cmRand(g.seed ?? 0, p.id, dayNum(g.date), seed, 0x4cb250));

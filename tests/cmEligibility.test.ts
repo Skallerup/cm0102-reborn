@@ -133,7 +133,9 @@ describe('spilleberettigelsen 0x8cf5e0 og udtagelsen', () => {
     const mine = { ...t, lineup: [a.id, ...t.lineup.slice(1)], bench: [b.id, ...t.bench] };
     expect(teamSelectionProblem(g, mu, f, [...mine.lineup, ...mine.bench])).toEqual({ key: 'cup', ids: [a.id] });
     expect(teamSelectionProblem(g, mu, f, [...t.lineup, b.id])).toEqual({ key: 'loanM', ids: [b.id] });
-    const [c, d] = best(mu).filter((p) => !picked(t).has(p.id) && p !== a && p !== b);
+    // uden for startopstillingen (bænken må gerne): siden staff +0x5e også er menneskets Player.reserves (state.ts setSquadPlace), står
+    // overtagelsens nedrykkede (Brown, May, Stewart, Wallwork) på reserverne, og der er færre ledige uden for de 16
+    const [c, d] = best(mu).filter((p) => !t.lineup.includes(p.id) && p !== a && p !== b);
     keep(a, b, c, d);
     c.banned = 1; d.injury = { key: 'knee', days: 10, total: 10 };
     expect(teamSelectionProblem(g, mu, f, [...t.lineup, c.id, d.id])).toEqual({ key: 'ban', ids: [c.id] });

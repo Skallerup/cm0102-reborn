@@ -15,7 +15,7 @@
 import type { GameState, Player, Staff } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
-import { loanedOut, recordFreeTransfer, setClub, squad } from './state';
+import { loanedOut, recordFreeTransfer, setClub, setSquadPlace, squad } from './state';
 import { isHumanClub } from './humans';
 import { holidayClub } from './cmHoliday';
 import { cmActive, cmGenerated, cmLogic, cmMarketOn, cmContractOf, cmLoanContractOf, cmRand, cmUnhappy, clubRepMem, clubDivRep, nationRepMem, staffJoined, squadPlacement, statusCode } from './cmPlayerData';
@@ -227,8 +227,8 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
     },
     judge: (pp, kind, hint) => dataOf(byId.get(pp.id)!).judge(kind, hint),
     // 0x4cc0b0/0x4cc0f0: staff +0x5e skiftes kun fra reserverne (1) til førsteholdet (2) og omvendt – klubber uden reservehold (0) intet
-    promote: (pp) => { const p = byId.get(pp.id); if (p && squadPlacement(g, p, cid) === 1) p.cmPlace = 2; },
-    demote: (pp) => { const p = byId.get(pp.id); if (p && squadPlacement(g, p, cid) === 2) p.cmPlace = 1; },
+    promote: (pp) => { const p = byId.get(pp.id); if (p && squadPlacement(g, p, cid) === 1) setSquadPlace(g, p, 2); },
+    demote: (pp) => { const p = byId.get(pp.id); if (p && squadPlacement(g, p, cid) === 2) setSquadPlace(g, p, 1); },
     // 0x842320: kontraktens +0x4e |= 1 (sat i planSquad) – Player.listed følger efter planen nedenfor
     transferList: () => {},
     // 0x8c16b0 TRANSFER_MANAGER::queue_free_transfer: lægges i listen +0x92c (hvornår den behandles, er ikke afkodet – hos os straks, *estimeret*)

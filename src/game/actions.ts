@@ -33,7 +33,7 @@ import { applyPress } from './press';
 import { answerComplaint } from './will';
 import { answerBet, proposeBet, sendJab } from './rivalry';
 import { isHumanClub, removeHuman } from './humans';
-import { addNews, gs, notify, pickNumber, squad } from './state';
+import { addNews, gs, notify, pickNumber, setSquadPlace, squad } from './state';
 import {
   acceptCounter, bidNow, cmCompleteAgreed, enquire, loanOut, makeBid, rebid, negotiate, raiseBid, releasePlayer, renewContract, offerRenewalLater, respondToOffer, setListPrice, startPreContract, toggleListed, recallLoan, terminateLoan } from './transfers';
 import { addBot } from './bots';
@@ -323,9 +323,8 @@ export function applyAction(a: Action): unknown {
       if (!p || p.club !== g.userClub) return 'error';
       // ægte CM 01/02 (0x4cbb60): kun i en klub med reservehold – Promote To Seniors (1) / Relegate To Reserves (2)
       if (squadMoveOption(g, p, g.userClub) !== (a.on ? 2 : 1)) return 'error';
-      p.reserves = a.on || undefined;
-      // ud af startopstillingen og bænken, når han rykkes ned
-      if (a.on && g.tactic) { g.tactic.lineup = g.tactic.lineup.map((id) => (id === p.id ? 0 : id)); g.tactic.bench = g.tactic.bench.filter((id) => id !== p.id); }
+      // 0x4cc0b0/0x4cc0f0 → 0x540980: staff +0x5e – samme felt som kontraktens placering 0x4cbb60 (Player.cmPlace); ud af opstillingen ved nedrykning
+      setSquadPlace(g, p, a.on ? 1 : 2);
       return 'ok';
     }
     // ægte CM 01/02 (0x4cbd20): Relegate To 'B' Team / Promote To 'A' Team

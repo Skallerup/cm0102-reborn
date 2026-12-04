@@ -216,6 +216,22 @@ function setPlace5e(p: Player, v: 1 | 2) {
   p.reserves = v === 2 ? true : undefined;
 }
 
+/** 0x4cc0b0/0x4cc0f0 → 0x4cbd20 → 0x540980(staff, 1/2) i en klub med reservehold: Player.cmPlace 2 (førsteholdet) / 1 (reserverne). Originalen
+ *  har ét felt (+0x5e) – squad-skærmen 0x4842b6 viser reserverne (+0x5e & 2) adskilt fra førsteholdet, og kontraktens 0x4cb250 læser samme bit.
+ *  Menneskets klub (manager −1): spillets Player.reserves (skærmene, udtagelsen, "Relegate To Reserves") følger med, og en spiller, der rykkes
+ *  ned, tages ud af menneskets opstilling. Før skrev trupplanen (overtagelsen 0x84abe0 ved spilstart, ferien) og 0x4ca6d0 kun cmPlace, så
+ *  menneskets skærme viste fx Scholes på førsteholdet, mens kontrakten regnede ham som reserve (0x4cb250's 0x10-klage over spilletid).
+ *  Computerklubberne: kun cmPlace (Player.reserves er spillets eget mærke for deres udtagelse – uændret) */
+export function setSquadPlace(g: GameState, p: Player, place: 1 | 2): void {
+  p.cmPlace = place;
+  if (!p.club || g.clubs[p.club]?.manager !== -1) return;
+  p.reserves = place === 1 ? true : undefined;
+  if (place === 1 && p.club === g.userClub && g.tactic) {
+    g.tactic.lineup = g.tactic.lineup.map((id) => (id === p.id ? 0 : id));
+    g.tactic.bench = g.tactic.bench.filter((id) => id !== p.id);
+  }
+}
+
 /** Lejens staff +0x5e. Start (`start`, før skiftet – p.club er moderklubben): sign_loan 0x4d0380–0x4d03d9 gemmer i hovedkontraktens +0x35
  *  bit 0x40 (Player.loan.res), at han stod på reserveholdet (moderklubben har reservehold 0x542740 og +0x5e & 1 = 0; uden reservehold og
  *  med B-hold-partner 0x540a50: sat, når hans klub ikke er moderklubben – den er det altid her), og kalderne – handle_player_accepted_terms
