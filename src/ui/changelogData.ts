@@ -13,6 +13,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-04',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Udsæt transfer (Delay) er tjekket mod originalen: bekræftelsen kommer igen efter præcis 7 dage.", en: "Delay transfer verified against the original: the confirmation returns after exactly 7 days." },
+      { da: "Computerklubbernes kontraktbehandling (forlængelser, udløb og frigivelser) kører nu som i originalen efter dagens transferbud, så frigivne spillere først er mål for computerklubberne dagen efter.", en: "Computer clubs' contract handling (renewals, expiries and releases) now runs after the day's transfer bids, as in the original, so released players only become targets for computer clubs the next day." },
+      { da: "Efter en ny kontrakt med egen klub forsvinder \"Ønsker en ny kontrakt\" nu også for spillere uden trupstatus – kontrakten får tilbuddets trupstatus som i originalen.", en: "After a new contract with your own club, \"Wants a new contract\" now also clears for players without a squad status – the contract takes the offer's squad status as in the original." },
       { da: "Kampprogrammet viste en styret reservekamp som \"Runde 0\" uden turnering – en styret reservekamp åbner nu direkte på reservesiden som i originalen.", en: "Fixtures showed a controlled reserve match as \"Round 0\" with no competition – a controlled reserve match now opens straight on the reserves screen, as in the original." },
       { da: "Rettet et sjældent nedbrud i indbakken, når browserens oversættelse ændrede nyhedstitler.", en: "Fixed a rare inbox crash when browser translation altered news titles." },
       { da: "Trupplanen giver nu en plads, der slipper et mål, en ny frist på 120 dage, som i originalen.", en: "The squad plan now gives a slot that drops a target a new 120-day deadline, as in the original." },

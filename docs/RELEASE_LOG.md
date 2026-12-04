@@ -2,6 +2,9 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): K5 220 → 212: Delay 0x8c36b0 → 0x8c6220(bud, 7, 0) bekræftet 1:1 (2 markeringer); 6 markeringer var kun ordet i kommentarer (adapter/shootout/challenge); åbent: Delay-nyheden 0x8dda90 sendes straks i originalen, vinduestabellen 0x579b30; FP uændret
+- 2026-12-04 – Skudt live (v0.46.0): 0x5cccd0: CONTRACT_MANAGER 0x4c7ac0 + 0x4c7ec5 efter klubløkken og TRANSFER_MANAGER (tidspunkt 0–2); frø 2: køb 29→30, mål-par 49→69 (frø 3 op, frø 1 ned – støj); FP c80cd475ae8fe04d → 72bee8a68780465a
+- 2026-12-04 – Skudt live (v0.46.0): Ejerens melding: trupstatus 0 springer 0x5ce2d0's rydning over (0x5d11a0 → 0x5d2392); sign_contract 0x4cf9de–0x4cf9f3 giver kontrakten tilbuddets status – renewContract beholdt 0; repairRenewStart ved indlæsning (kontraktstart fra nyhedens dato); FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): Ejerens melding: styret reservekamp (RSV, runde 0) blev vist på kampdagsskærmen; originalen 0x6b4553 → 0x4542f0(reserve=1) åbner reservesiden direkte; Shell/MatchDayClassic/Fixtures/Match rettet; ingen motorændring
 - 2026-12-04 – Skudt live (v0.46.0): removeChild (Firefox 161, pt, 457b148c): NewsTitle/linked/autoLink lagde løse tekstnoder i samme span – nu egne spans (sandsynlig årsag: oversætter-udvidelse)
 - 2026-12-04 – Skudt live (v0.46.0): Trupplanen 0x83d0ed kalder 0x843e10(mål, klub, 3, 0) med målet stadig i +0xf (i dag + 120, 0x8441e7) – afterPlan sætter målet tilbage før kaldet; PL-køb fra engelske klubber aug–jan nu inden for oraklets spredning (jan 4/4 mod 4/6); FP 0bc78c3c91f5b488 → c80cd475ae8fe04d
