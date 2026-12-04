@@ -1190,6 +1190,16 @@ async function run(look) {
     await page.waitForSelector('.cx-refs', { timeout: 5000 });
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-dommere.png` });
   });
+  if (look === 'klassisk') await step('liga med play-off: første fane hedder Stages, Stage-menuen har League/Playoff (billede 4/12)', async () => {
+    const lg = await gs(() => { const g = window.__cm.gs(); return g.comps.CM8 && g.dbKind === 'cm0102' ? 'CM8' : ''; });
+    if (!lg) return; // kun med originalens engelske ligaer (First Division har play-off)
+    await go({ name: 'competitions', id: lg });
+    await page.locator('.tabs button, [role=tab]', { hasText: 'Stages' }).first().waitFor({ timeout: 5000 });
+    await page.locator('.cx-drop-btn', { hasText: 'Stage' }).first().click();
+    await page.locator('.cx-drop-pop button', { hasText: 'League' }).first().waitFor({ timeout: 3000 });
+    await page.keyboard.press('Escape');
+    if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-liga-stages.png` });
+  });
   if (look === 'klassisk') await step('trup: Sort By Condition viser konditionen i kolonnen (brugerønske #8)', async () => {
     await go({ name: 'squad' });
     await page.locator('.cx-drop-btn', { hasText: 'Sort By' }).first().click();

@@ -2327,3 +2327,11 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 .cx-sr-bar { display: flex; justify-content: center; padding: 4px 0; }
 .cx-sr-grid th.num, .cx-sr-grid td.v { text-align: center; width: 7%; }
 .cx-sr-grid td:first-child { text-align: left; border-right: 1px solid rgba(255, 255, 255, 0.22); }
+
+/* Ligaens Stages-fane, play-off-rækker (CM 01/02: mærke · samlet mål · hjemme · resultat (cyan) + e · ude · samlet mål · mærke) */
+.cx-po-row { display: grid; grid-template-columns: 100fr 50fr 680fr 90fr 30fr 640fr 50fr 100fr; gap: 6px; align-items: center; min-height: 30px; }
+.cx-po-agg { color: #fff21f; font-size: 26px; font-weight: 800; text-align: center; text-shadow: 2px 2px 0 #000; }
+.cx-po-score { color: #5fe6ff; font-size: 26px; font-weight: 800; text-align: center; text-shadow: 2px 2px 0 #000; white-space: nowrap; }
+.cx-po-score.go { cursor: pointer; }
+.cx-po-mark { color: #5fe6ff; font-size: 13px; font-weight: 800; text-align: center; }
+@media (max-width: 760px) { .cx-po-row { grid-template-columns: 38px 22px minmax(0, 1fr) 44px 12px minmax(0, 1fr) 22px 38px; gap: 3px; } .cx-po-agg, .cx-po-score { font-size: 16px; } }

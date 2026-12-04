@@ -5158,6 +5158,7 @@ Object.assign(tr, {
   'sb.msg': "CM Reborn ücretsizdir ve öyle kalacak. Bağışlar sunucuları ve oyunun geliştirilmesini karşılar.",
   'sb.btn': "Ko-fi'de destekle",
   'cl.cup.stages': "Aşamalar", 'cl.cup.stage': "Aşama", 'cl.cup.q': "Q", 'cl.stg.G': "1. Aşama Grup Etabı", 'cl.stg.G2': "2. Aşama Grup Etabı", 'cl.stg.QF': "Çeyrek Final", 'cl.stg.SF': "Yarı Final", 'cl.stg.F': "Final", 'cl.stg.g1h': "1. Aşama Grup {g}", 'cl.stg.g2h': "2. Aşama Grup {g}",
+  'cl.stg.poSF': 'Play-off yarı finali', 'cl.stg.poF': 'Play-off finali', 'cl.stg.league': 'Lig', 'cl.stg.playoff': 'Play-off',
   'ui.staleBuild': "Bu sayfa açıkken CM Reborn'un yeni bir sürümü yayımlandı, bu yüzden oyun oluşturulamadı. Sayfayı yenile ve oyunu yeniden başlat.",
   'ui.outOfMemory': "Bu cihazın oyunu oluşturmak için yeterli belleği yok. Diğer sekmeleri ve programları kapat, daha az lig ve «Minimum» veritabanını (Preferences) seç ya da 64 bit bir tarayıcı kullan. Yeniden denediğinde en küçük veritabanı otomatik seçilir.",
   "cl.run.day": "Gün {d} / {n}", "cl.run.ph.daily": "Günlük güncellemeler", "cl.run.ph.transfers": "Transferler ve istek listeleri …", "cl.run.ph.contracts": "Sözleşmeler …", "cl.run.ph.finance": "Finans …", "cl.run.ph.market": "Transfer piyasası …", "cl.run.ph.news": "Haberler ve gözlemciler …", "cl.run.ph.matches": "Maçlar oynanıyor",

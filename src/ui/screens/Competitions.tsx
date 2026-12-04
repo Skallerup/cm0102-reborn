@@ -18,6 +18,8 @@ import { authentic, origLogic } from '../../game/rules';
 import { OrigStages } from './OrigStages';
 import { resultStr, stageLabel } from './Fixtures';
 import { ClassicCup } from './CupClassic';
+import { LeagueStages } from './LeagueStagesClassic';
+import { hasPlayoff } from '../../game/cmPlayoffView';
 import { ClassicPlayerStats } from './PlayerStatsClassic';
 import { ClassicCompHistory } from './CompHistoryClassic';
 import { ClassicSub, CxDrop, PrintMenu, cxShortDate } from '../classic';
@@ -54,8 +56,9 @@ export function Competitions({ id }: { id?: string }) {
       {/* klassisk liga (CM 01/02): Table · Results · Fixtures · Schedule øverst; Team Stats · Player Stats · Referee Stats · Awards ▸ · History ▸ nederst */}
       {comp && isRetro() && comp.type === 'league' && (
         <>
-          <Tabs tabs={[['table', t('comp.table')], ['results', t('cl.lg.results')], ['fixtures', t('comp.fixtures')], ['schedule', t('cl.lg.schedule')]]} value={['table', 'results', 'fixtures', 'schedule'].includes(tab) ? tab : ''} onChange={setTab} />
-          {tab === 'table' && <>
+          <Tabs tabs={[['table', hasPlayoff(g, comp) ? t('cl.cup.stages') : t('comp.table')], ['results', t('cl.lg.results')], ['fixtures', t('comp.fixtures')], ['schedule', t('cl.lg.schedule')]]} value={['table', 'results', 'fixtures', 'schedule'].includes(tab) ? tab : ''} onChange={setTab} />
+          {tab === 'table' && hasPlayoff(g, comp) && <LeagueStages comp={comp} />}
+          {tab === 'table' && !hasPlayoff(g, comp) && <>
             {/* CM 01/02: grå View-menu – Overall · Home Record · Away Record */}
             <div className="cx-tools"><CxDrop label={t('cl.sq.view')} items={(['overall', 'home', 'away'] as const).map((k) => ({ key: k, label: t(`cl.lg.v.${k}`), checked: tblView === k, onClick: () => setTblView(k) }))} /></div>
             <div className="cx-subtitle">{t('cl.lg.table')}</div><LeagueTables comp={comp} view={tblView as 'overall' | 'home' | 'away'} />
