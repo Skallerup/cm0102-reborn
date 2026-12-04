@@ -507,7 +507,8 @@ export function autoLink(text: string, n: NewsItem, keyBase: string | number = '
     } else { buf += tokens[i]; i++; }
   }
   flush();
-  return <Fragment key={keyBase}>{out.map((o, j) => (typeof o === 'string' ? <Fragment key={j}>{o}</Fragment> : o))}</Fragment>;
+  // tekststykker i egne <span> (ikke løse tekstnoder): browseroversættere/udvidelser, der skifter tekstnoder ud, får ellers React til at fejle med removeChild
+  return <Fragment key={keyBase}>{out.map((o, j) => (typeof o === 'string' ? <span key={j}>{o}</span> : o))}</Fragment>;
 }
 
 /** Oversæt en nyhedsskabelon, hvor spiller- og klubnavne bliver til links */
@@ -521,7 +522,7 @@ function linked(n: NewsItem, key: string): ReactNode {
     if (v === undefined) return <Fragment key={i}></Fragment>;
     // klassisk: originalens nyheder (transfers 0x8d3520…0x8e51d0, kontrakter 0x4d4fb0, bøder 0x758fe0) viser beløbet fuldt + rundet (flag 6),
     // lønninger via 0x85e750 (flag 0xA)
-    if (typeof v === 'number' && MONEY_PARAMS.has(part)) return <Fragment key={i}>{part.startsWith('wage') ? moneyWage(v) : moneyCm(v, 6)}</Fragment>;
+    if (typeof v === 'number' && MONEY_PARAMS.has(part)) return <span key={i}>{part.startsWith('wage') ? moneyWage(v) : moneyCm(v, 6)}</span>;
     const text = String(v);
     if (part === 'player') {
       const id = playerFor(n, text);
@@ -540,7 +541,7 @@ function linked(n: NewsItem, key: string): ReactNode {
       const sid = names().staff.get(text);
       if (sid?.length === 1) return <NewsLink key={i} kind="staff" id={sid[0]} text={text} />;
     }
-    return <Fragment key={i}>{typeof v === 'number' ? text : autoLink(text, n, `v${i}`)}</Fragment>;
+    return <span key={i}>{typeof v === 'number' ? text : autoLink(text, n, `v${i}`)}</span>;
   });
 }
 
