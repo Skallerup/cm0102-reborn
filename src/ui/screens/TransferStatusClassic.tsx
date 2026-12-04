@@ -254,10 +254,10 @@ function LoanBidPanel({ p, onClose, onSent }: { p: Player; loan: boolean; onClos
   const g = useGame()!;
   useClassicDialog();
   const [per] = useState(() => cmLoanPeriod(g, g.userClub, p));
-  const [cur, setCur] = useState(() => ({ m: per.sm, y: per.sy }));
-  const [share, setShare] = useState(0);
-  const [cup, setCup] = useState(true);
-  const [against, setAgainst] = useState(true);
+  const [cur, setCur] = useRouteState(`mybid${p.id}.loan.cur`, () => ({ m: per.sm, y: per.sy }));
+  const [share, setShare] = useRouteState(`mybid${p.id}.loan.share`, 0);
+  const [cup, setCup] = useRouteState(`mybid${p.id}.loan.cup`, true);
+  const [against, setAgainst] = useRouteState(`mybid${p.id}.loan.against`, true);
   const [err, setErr] = useState('');
   const club = g.clubs[g.userClub];
   const allow = useMemo(() => cmBoardWageAllow(g, p, g.userClub) ?? Math.max(0, (club?.wageBudget ?? 0) - Object.values(g.players).filter((x) => x.club === g.userClub).reduce((s, x) => s + (x.contract?.wage ?? 0), 0)), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -665,7 +665,7 @@ function CmBidPanel({ p, onClose, onSent, onAsk, change }: { p: Player; loan: bo
   const budget = bb?.budget ?? me?.transferBudget ?? 0;
   const boardKey = bb ? cmBoardLine(bb) : 'cl.bid.board';
   // "Submit transfer bid for X to Y ?" (No/Yes, 0x8ec420 → strengen "Submit transfer bid for …"): Offer spørger først
-  const [ask, setAsk] = useState(false);
+  const [ask, setAsk] = useRouteState(`mybid${p.id}.ask`, false);
   const asking = (v: boolean) => { setAsk(v); onAsk?.(v); };
   const known = knownEnquiry(p.id);
   // et modbud fra sælgeren står i skærmen, når man byder igen (0x8f1830 "Respond" på modbuddet)
@@ -673,8 +673,8 @@ function CmBidPanel({ p, onClose, onSent, onAsk, change }: { p: Player; loan: bo
   // Change Transfer Bid: skærmen åbnes med det ventende bud (0x8e9350 med buddet). Et nyt bud: build_bid 0x8e5d60 for menneskets køber
   // (0x8e630c–0x8e633e) = spillerens værdi +0x52, højst bestyrelsens loft 0x598800(spiller, 0, 0, 1, 0) – samme loft som linjen
   const pend = change ? myPendingBid(p.id) : undefined;
-  const [terms, setTerms] = useState<BidTerms>(() => pend ? termsOf(pend) : live?.cmCounter ? { ...live.cmCounter, swap: [...live.cmCounter.swap] } : lastBidTerms(g, p, g.userClub) ?? newTerms(g, p, g.userClub, Math.min(budget, known?.fee ?? p.value)));
-  const [exch, setExch] = useState(false);
+  const [terms, setTerms] = useRouteState<BidTerms>(`mybid${p.id}.terms`, () => pend ? termsOf(pend) : live?.cmCounter ? { ...live.cmCounter, swap: [...live.cmCounter.swap] } : lastBidTerms(g, p, g.userClub) ?? newTerms(g, p, g.userClub, Math.min(budget, known?.fee ?? p.value)));
+  const [exch, setExch] = useRouteState(`mybid${p.id}.exch`, false);
   const [err, setErr] = useState('');
   // 0x8e9760: sælgerens korte navn ("Kaiserslautern's Georg Koch", ejerens billede 144)
   const seller = g.clubs[p.club]?.short || g.clubs[p.club]?.name || '';

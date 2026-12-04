@@ -97,14 +97,20 @@ export function useNav() {
  * Som useState, men værdien gemmes på den aktuelle rute. Går man videre til en anden skærm og
  * tilbage igen, står faneblade, filtre og valg præcis som de var.
  */
-export function useRouteState<T>(key: string, init: T | (() => T)): [T, (v: T) => void] {
+/** Rydder rutetilstanden for alle nøgler med præfikset (et panel, der lukkes eller sender, skal starte forfra næste gang). */
+export function useRouteStateClear(): (prefix: string) => void {
+  const { route } = useNav();
+  return (prefix) => { for (const k of Object.keys(route.state ?? {})) if (k.startsWith(prefix)) delete route.state![k]; };
+}
+
+export function useRouteState<T>(key: string, init: T | (() => T)): [T, (v: T | ((prev: T) => T)) => void] {
   const { route } = useNav();
   const [, force] = useState(0);
   if (!route.state) route.state = {};
   if (!(key in route.state)) route.state[key] = typeof init === 'function' ? (init as () => T)() : init;
   const value = route.state[key] as T;
-  const set = (v: T) => {
-    route.state![key] = v;
+  const set = (v: T | ((prev: T) => T)) => {
+    route.state![key] = typeof v === 'function' ? (v as (p: T) => T)(route.state![key] as T) : v;
     force((x) => x + 1);
   };
   return [value, set];

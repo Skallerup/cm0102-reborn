@@ -1,6 +1,7 @@
 // "Offer Contract" som i CM 01/02: fanerne Basic · Bonuses · Clauses, rækker med − / værdi ▾ / + / =, et klik på en
 // bonus eller klausul slår den til (hvid tekst), og "Offer contract to …?" med No/Yes før tilbuddet sendes.
 import { useEffect, useMemo, useState } from 'react';
+import { useRouteState, useRouteStateClear } from '../core';
 import { act } from '../../game/actions';
 import { gs } from '../../game/state';
 import { humanRenewDemand, preferredYears, renewalDemand, signOnDemand, wageDemand } from '../../game/transfers';
@@ -173,9 +174,13 @@ export function ClassicStaffNegotiation({ staffId, role, onClose }: { staffId: n
 /** Offer Contract efter et accepteret bud / til en klubløs (CM 01/02 0x4dd0f0): først Set Role At Club – trupstatus hos KØBEREN med forvalget "* expected
  *  by the player" (hans plads i købers trup) – derefter Offer Contract, hvor kravet 0x85fc50 og viljen 0x4e06e0 afhænger af den valgte rolle. */
 export function ClassicNegotiation({ offer, renewPid, onClose }: { offer?: TransferOffer; renewPid?: number; onClose: () => void }) {
-  const [rolePicked, setRolePicked] = useState(!offer || offer.loan);
-  if (!rolePicked && offer) return <OfferRoleStep offer={offer} onClose={onClose} onSet={() => setRolePicked(true)} />;
-  return <NegotiationBody offer={offer} renewPid={renewPid} onClose={onClose} />;
+  // Back fra en spiller i forhandlingen går tilbage til samme forhandling med valgene (rutetilstanden); lukning/afsendelse rydder den
+  const pre = `neg${offer?.id ?? ''}.${offer?.player ?? renewPid}.`;
+  const clear = useRouteStateClear();
+  const done = () => { clear(pre); onClose(); };
+  const [rolePicked, setRolePicked] = useRouteState(`${pre}rolePicked`, !offer || !!offer.loan);
+  if (!rolePicked && offer) return <OfferRoleStep offer={offer} onClose={done} onSet={() => setRolePicked(true)} />;
+  return <NegotiationBody offer={offer} renewPid={renewPid} onClose={done} pre={pre} />;
 }
 
 function OfferRoleStep({ offer, onClose, onSet }: { offer: TransferOffer; onClose: () => void; onSet: () => void }) {
@@ -204,7 +209,7 @@ function OfferRoleStep({ offer, onClose, onSet }: { offer: TransferOffer; onClos
   );
 }
 
-function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; renewPid?: number; onClose: () => void }) {
+function NegotiationBody({ offer, renewPid, onClose, pre }: { offer?: TransferOffer; renewPid?: number; onClose: () => void; pre: string }) {
   useClassicDialog();
   const g = gs();
   const pid = offer?.player ?? renewPid!;
@@ -220,20 +225,20 @@ function NegotiationBody({ offer, renewPid, onClose }: { offer?: TransferOffer; 
   const cmStart = cmWant ?? rw;
   const demand = cmStart ? cmStart.wage : r50(offer?.demand?.wage ?? (offer ? wageDemand(p, club) : renewalDemand(p, club)));
   const wantYears = cmWant ? Math.max(1, Number(cmWant.expires.slice(0, 4)) - year(g.date)) : rw ? rw.years : offer?.demand?.years ?? preferredYears(p);
-  const [tab, setTab] = useState<Tab>('basic');
+  const [tab, setTab] = useRouteState<Tab>(`${pre}tab`, 'basic');
   // egen spiller (CM 01/02): først "Set Role At Club" – status i truppen og jobbeskrivelse
   // ægte CM 01/02: et aftalt skifte (Next club) – Offer Contract viser kun "… does not wish to negotiate a new contract at the current time." (0x9b0964)
   const noRenew = !offer && authentic() && !!p.contract?.futureClub;
-  const [roleStep, setRoleStep] = useState(!offer && !noRenew);
-  const [status, setStatus] = useState<SquadStatus | undefined>(p.squadStatus);
-  const [job, setJob] = useState<'player' | 'assistant' | 'coach'>(p.jobRole ?? 'player');
-  const [wage, setWage] = useState(demand);
-  const [years, setYears] = useState(wantYears);
+  const [roleStep, setRoleStep] = useRouteState(`${pre}roleStep`, !offer && !noRenew);
+  const [status, setStatus] = useRouteState<SquadStatus | undefined>(`${pre}status`, p.squadStatus);
+  const [job, setJob] = useRouteState<'player' | 'assistant' | 'coach'>(`${pre}job`, p.jobRole ?? 'player');
+  const [wage, setWage] = useRouteState(`${pre}wage`, demand);
+  const [years, setYears] = useRouteState(`${pre}years`, wantYears);
   const signReq = cmStart ? cmStart.signOn : signOnDemand(p, demand, !!offer && (!offer.fee || !!offer.preContract));
   // CM 01/02 Bonuses (0x4e30f0, cmBonusTab.ts): tilbuddet starter som kravets bonusser (£ → €)
   const reqBonus = cmWant?.bonusGbp ?? rw?.bonusGbp;
-  const [cl, setCl] = useState<ContractClauses>(() => (cmStart ? cmOfferStart(g, club.id, cmStart) : { ...cmBonusStart(g, club.id, reqBonus), ...(signReq ? { signOn: signReq } : {}) }));
-  const [ask, setAsk] = useState(false);
+  const [cl, setCl] = useRouteState<ContractClauses>(`${pre}cl`, () => (cmStart ? cmOfferStart(g, club.id, cmStart) : { ...cmBonusStart(g, club.id, reqBonus), ...(signReq ? { signOn: signReq } : {}) }));
+  const [ask, setAsk] = useRouteState(`${pre}ask`, false);
   const [msg, setMsg] = useState<string | null>(null);
   const name = `${p.first} ${p.last}`.trim();
   // loftet trunc(0x5968d0(spilleren, −1) / 10) i £ – kun med originalens krav

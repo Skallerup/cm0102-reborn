@@ -39,7 +39,7 @@ import { ClubList, CxDrop, CxLink, classicDate, nationRoute, titleColors, type D
 import { compareIds, setCompareSlot } from '../compare';
 import { ClubLink, Modal, Rating, Tabs, posStr } from '../components';
 import { gs } from '../../game/state';
-import { useGame, useNav, useRouteState } from '../core';
+import { useGame, useNav, useRouteState, useRouteStateClear } from '../core';
 import { realCareer, type RealSeason } from '../careers';
 import { ProposeEditModal, dbOf } from '../communityActions';
 import { Head } from './common';
@@ -618,16 +618,17 @@ export function ClassicPlayer({ id }: { id: number }) {
   const [tab, setTab] = useRouteState<Tab>('ptab', (useNav().route.tab as Tab | undefined) ?? 'profile');
   const [pmode, setPmode] = useRouteState<PMode>('pmode', 'pl');   // standard Playing (spillerens egen skærm)
   const [bid, setBid] = useState<boolean | number>(false);
-  const [bidPanel, setBidPanel] = useState<'buy' | 'loan' | 'change' | null>(null);
-  const [bidAsk, setBidAsk] = useState(false);
-  const [cmNeg, setCmNeg] = useState<number | null>(null);
+  const [bidPanel, setBidPanel] = useRouteState<'buy' | 'loan' | 'change' | null>('bidPanel', null);
+  const [bidAsk, setBidAsk] = useRouteState('bidAsk', false);
+  const [cmNeg, setCmNeg] = useRouteState<number | null>('cmNeg', null);
+  const clearRt = useRouteStateClear();
   const [neg, setNeg] = useState<{ offer?: TransferOffer; renew?: number } | null>(null);
   const [msg, setMsg] = useState('');
   const [loanOutOpen, setLoanOut] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [trainOpen, setTrainOpen] = useState(false);
-  const [statusOpen, setStatusOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useRouteState('statusOpen', false);
   const [discOpen, setDiscOpen] = useState(false);
   const [nickOpen, setNickOpen] = useState(false);
   const [trialOpen, setTrialOpen] = useState(false);
@@ -782,8 +783,8 @@ export function ClassicPlayer({ id }: { id: number }) {
   // CM 01/02: buddet på sin egen side; svaret kommer som en nyhed (udvidet tilstand: klubbens svar med det samme)
   // CM 01/02 (0x8e9760): budskærmen har køberens egen titelbjælke ("Vejle"), bekræftelsen klubbens fulde navn ("Vejle Boldklub")
   const own = authentic() ? g.clubs[g.userClub] : undefined;
-  if (bidPanel && (!mine || loanedIn)) return <div><Head menu={false} club={own?.id} title={own ? (bidAsk ? own.name : own.short) : `${p.first} ${p.last}`} /><BidPanel p={loanedIn ? { ...p, club: p.loan!.from } : p}loan={bidPanel === 'loan'} change={bidPanel === 'change'} onAsk={setBidAsk} onClose={() => { setBidPanel(null); setBidAsk(false); }} onSent={(o) => {
-    setBidPanel(null); setBidAsk(false);
+  if (bidPanel && (!mine || loanedIn)) return <div><Head menu={false} club={own?.id} title={own ? (bidAsk ? own.name : own.short) : `${p.first} ${p.last}`} /><BidPanel p={loanedIn ? { ...p, club: p.loan!.from } : p}loan={bidPanel === 'loan'} change={bidPanel === 'change'} onAsk={setBidAsk} onClose={() => { clearRt('mybid'); setBidPanel(null); setBidAsk(false); }} onSent={(o) => {
+    clearRt('mybid'); setBidPanel(null); setBidAsk(false);
     if (o.status === 'negotiating') setNeg({ offer: o });
     else if (extended()) { dispatch({ t: 'bidNow', offer: o.id }); setBid(o.id); }
     else setMsg(t('player.bidSent'));
