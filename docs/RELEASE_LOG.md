@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Forkørslen: playOverdue melder prerunSubProgress hver 8. kamp (kun beskeder); FP uændret 4a4679d9eb67f327
+- 2026-12-04 – Skudt live (v0.46.0): Ydelse: 0x69d1b0 huskes pr. (person, klub, manager, job) under 0x83b6e0 (callSlow), 0x69fc60 pr. person, scoreStaffForJob pr. (person, job) i staffSearch; hash 12 lande/England og FP 4a4679d9eb67f327 uændret; skønnet 10–15 s sparet med 12 lande (målt under belastning)
 - 2026-12-04 – Skudt live (v0.46.0): Ejerens billede (First Division 20.6.02): Stages-fane, Stage League/Playoff, Round Semi Final/Final, rækker med D1-mærke, samlet mål, cyan resultat og e; LeagueStagesClassic.tsx + cmPlayoffView.ts
 - 2026-12-04 – Skudt live (v0.46.0): Rapport #40 (tabt Porto-spil): requestPersist ved oprettet/genoptaget spil (PersistHint i AppPage), toast efter 30 dage/persisted=false uden konto, eksport i klassisk Game Options (Reborn-sektionen)
 - 2026-12-04 – Skudt live (v0.46.0): Skadenyheder: end_player_injury 0x62e700 tjekker ferie (0x600a50(klub,0) @0x62e7dd); 0x62e010 løkke 1 'resumes light training' (+0x2a > 5, +0x1c) + 0x62c680 dagligt; 0x7d1 34,3 mod 37,7 (før 58); FP ændret → cf83286fb52b3ec6 (på 72bee-basis)
