@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-04',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Delay på en transfer virker som i originalen: sælgeren får straks besked om udsættelsen, og sælgeren kan afvise en gentagen udsættelse, så handlen annulleres.", en: "Delaying a transfer now works as in the original: the selling club is told at once, and it may reject repeated delays, cancelling the transfer." },
       { da: "Udsæt transfer (Delay) er tjekket mod originalen: bekræftelsen kommer igen efter præcis 7 dage.", en: "Delay transfer verified against the original: the confirmation returns after exactly 7 days." },
       { da: "Computerklubbernes kontraktbehandling (forlængelser, udløb og frigivelser) kører nu som i originalen efter dagens transferbud, så frigivne spillere først er mål for computerklubberne dagen efter.", en: "Computer clubs' contract handling (renewals, expiries and releases) now runs after the day's transfer bids, as in the original, so released players only become targets for computer clubs the next day." },
       { da: "Efter en ny kontrakt med egen klub forsvinder \"Ønsker en ny kontrakt\" nu også for spillere uden trupstatus – kontrakten får tilbuddets trupstatus som i originalen.", en: "After a new contract with your own club, \"Wants a new contract\" now also clears for players without a squad status – the contract takes the offer's squad status as in the original." },
