@@ -85,7 +85,7 @@
         },
         {
           "id": "sel-rep0xd",
-          "title": "Omdømme (+0xd): landsholdsturneringernes omdømme (nation_comp.dat +0x69, VM 20/EM-kval. 18) manglede → VM-/kval.-spillere fik ~1/5 af stigningen; rettet 4/12 (glid −3..−10 % → −2..−5 %). Rest: NatFit −0,35 ved start = skabelonpuljen 0x537640 (levende staff-tabel med tomme træk) ikke 1:1",
+          "title": "Omdømme (+0xd): landsholdsturneringernes omdømme (nation_comp.dat +0x69) rettet 4/12 (glid −3..−10 % → −2..−5 %). Startegenskaber: skabelonpuljen 0x537640 som levende staff-tabel + fødderne før skabelonen rettet 4/12 (NatFit 11,5 → 12,2 = oraklet; alle udfyldte −0,28 → −0,14). Rest: ikke-spillernes antal i tabellen (1.769 mod 2.123)",
           "size": "S",
           "hours": 3,
           "gain": 0.5,

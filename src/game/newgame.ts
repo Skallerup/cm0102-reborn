@@ -3,7 +3,7 @@ import { cmTransferRulesDay } from './cmTransferRules';
 import { cmLeagueRules, cmPlayoffRules } from './cmCalendar';
 import { cashRound } from './cmTransferBid';
 import { CLUB_INFO_2026 } from './data/clubInfo2026';
-import { capCA, cmFeet, fillMissing, freeAgentCA, makePool, makeRand, missingCA, paSwap, repairPositions, resolvePA, shownFromStored } from './playerInit';
+import { capCA, cmFeet, fillMissing, freeAgentCA, makePool, poolSet, makeRand, type InitRec, missingCA, paSwap, repairPositions, resolvePA, shownFromStored } from './playerInit';
 import { splitReserves } from './reserves';
 import { clubsChanged, hasReserveTeam, trimLinkedSquads } from './cmBTeam';
 import { initialTransferList } from './transfers';
@@ -376,18 +376,54 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   if (cmStartGame && season < 2020 && !o.preview) g.cmSaveVer = CM_SAVE_VER;
   // (2/12) fremdriftsbjælken gennem spillerne (højst hvert 250. ms; rører intet i spillet) – før stod den stille hele trinnet (~1 s, 8+ s på en telefon)
   let pgT = 0, pgN = 0;
-  for (const r of rows) {
-    if (progressCb && (pgN++ & 255) === 0) { const t = typeof performance !== 'undefined' ? performance.now() : 0; if (t - pgT >= 250) { pgT = t; progress('players', 0.02 + 0.09 * (pgN / rows.length)); } }
+  // de rækker, spillet opretter som spillere
+  const keepRow = (r: (typeof rows)[number]): boolean => {
     const club = r[F.club] as number;
-    if (club && !g.clubs[club]) continue;
+    if (club && !g.clubs[club]) return false;
     // de klubløse (CMRatings.tf): i ægte tilstand dem, originalens 0x524d70 beholder for de valgte lande; ellers som før kun CA 120+
     // de skjulte ligaers spillere uden for talentudvalget (CMRatings.tc – fx Englands non-league): kun når 0x524d70 beholder dem for de valgte lande
     // (2026/27, mem26) også de klubløse: samme 0x524d70 (world-cm.json har hans svar som klubspiller eller klubløs)
-    if ((club || mem26) && !tcOk(r[F.id] as number)) continue;
+    if ((club || mem26) && !tcOk(r[F.id] as number)) return false;
     const tf = club ? undefined : rtOf(r[F.id] as number)?.tf;
     if (tf !== undefined) {
-      if (cmStartGame ? tf === 0 || (Array.isArray(tf) && !tf.some((n) => o.activeNations.includes(n))) : rtOf(r[F.id] as number)!.ca < 120) continue;
+      if (cmStartGame ? tf === 0 || (Array.isArray(tf) && !tf.some((n) => o.activeNations.includes(n))) : rtOf(r[F.id] as number)!.ca < 120) return false;
     }
+    return true;
+  };
+  // sub_535a80's skabelonpulje (0x537640): originalens staff-tabel i hukommelsen – personerne i staff-id-orden (spillerne, som 0x524d70 beholder, og
+  // ikke-spillerne i hukommelsen: staffMem/row[15] for de valgte lande), så reserveposterne 0x52638a og de 16 menneskepladser. Levende: hver spiller
+  // skrives tilbage, når han er behandlet (poolSet), så de senere skabeloner ser de udfyldte værdier (0x53a610 læser spillerposten).
+  const poolSlot = new Map<number, number>();
+  if (cm) {
+    const sel = new Set(o.activeNations), flags = cm.cmRaw?.staffMem;
+    const pids = new Set<number>(world.players.map((r) => r[F.id] as number));
+    const ids: [number, InitRec | null][] = [];
+    for (const r of world.players) {
+      const id = r[F.id] as number, rt = rtOf(id);
+      if (!rt || !keepRow(r) || (cmStartGame && !(rt.tm === 1 || rt.tf === 1 || memAll))) continue;
+      ids.push([id, { ca: rt.caRaw ?? rt.ca, pos: rt.pos, side: rt.side, attrs: rt.attrs, stored: cm.attrScale === 'stored', feet: rt.feet, fr: rt.fr }]);
+    }
+    for (const row of [...(cm.staff ?? []), ...(cm.staffX ?? [])]) {
+      const f = row[15] ?? flags?.[row[9]];
+      if (pids.has(row[9]) || !(f === 1 || (Array.isArray(f) && f.some((n) => sel.has(n))))) continue;
+      ids.push([row[9], null]);
+    }
+    ids.sort((a, b) => a[0] - b[0]);
+    const slots = ids.map(([, x]) => x);
+    ids.forEach(([id, x], k) => { if (x) poolSlot.set(id, k); });
+    for (const r of rows.slice(world.players.length)) {
+      const id = r[F.id] as number, rt = rtOf(id);
+      if (!rt || !keepRow(r)) continue;
+      poolSlot.set(id, slots.length);
+      slots.push({ ca: rt.caRaw ?? rt.ca, pos: rt.pos, side: rt.side, attrs: rt.attrs, stored: cm.attrScale === 'stored', feet: rt.feet, fr: rt.fr });
+    }
+    for (let k = 0; k < 16; k++) slots.push(null);
+    initPool = makePool(slots);
+  }
+  for (const r of rows) {
+    if (progressCb && (pgN++ & 255) === 0) { const t = typeof performance !== 'undefined' ? performance.now() : 0; if (t - pgT >= 250) { pgT = t; progress('players', 0.02 + 0.09 * (pgN / rows.length)); } }
+    const club = r[F.club] as number;
+    if (!keepRow(r)) continue;
     // (den originale database) kun fødselsåret i databasen: dag og måned trækkes ved hvert nyt spil som originalens indlæsning
     // (sub_535a80 0x536859, cmRandomDob – egen talrække, så spillets øvrige tal ikke flytter sig)
     const rd = cm && season < 2020 ? rtOf(r[F.id] as number)?.rd : undefined;
@@ -432,7 +468,9 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
       // positioner (sub_535a80 0x536f01): reparation, tabellen rand(182) og siderne – [GK SW D DM M AM F WB R L C]
       const pos11 = [...rt.pos, rt.side[2], rt.side[0], rt.side[1]];
       if (stored) repairPositions(pos11, rand);
-      const rec = { ca, pos: pos11.slice(0, 8), side: [pos11[9], pos11[10], pos11[8]], attrs: rt.attrs.slice(), stored };
+      // fødderne efter positionsreparationen (sub_535a80 0x5374f4–0x537636) – før skabelonen 0x537640, som sammenligner dem (+0x30/+0x3b)
+      const feet = stored ? cmFeet(rt.feet ? [rt.feet[0], rt.feet[1]] : [0, 0], pos11[9], pos11[8], rand) : undefined;
+      const rec: InitRec = { ca, pos: pos11.slice(0, 8), side: [pos11[9], pos11[10], pos11[8]], attrs: rt.attrs.slice(), stored, feet: feet ?? rt.feet, fr: rt.fr };
       // sub_535a80 0x535ea4–0x536195 (før PA og skabelonen): personpostens personlige egenskaber – de manglende (0 i databasen) trækkes, og
       // Sportsmanship/Temperament flyttes efter nationens +0x76 (cmStaffInit.ts personality_535ea4). Alle CM-databaser i ægte tilstand; egen
       // talrække, så kædens øvrige træk står, hvor de stod. Determination er udfyldt, før skabelonen (0x537640) ser den.
@@ -441,7 +479,9 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
         const pv = personality_535ea4(PERS_IX.map((i) => rec.attrs[i] ?? 0), n76, cmRand(seed, p.id, 0x535ea4));
         PERS_IX.forEach((i, k) => { rec.attrs[i] = pv[k]; });
       }
-      fillMissing(rec, ageDb, initPool ??= makePool(Object.values(cm!.ratings).filter((x) => x.tf === undefined || x.tf === 0 || x.ca >= 120).map((x) => ({ ...x, stored }))), rand);
+      fillMissing(rec, ageDb, initPool!, rand);
+      const slot = poolSlot.get(p.id);
+      if (slot !== undefined) poolSet(initPool!, slot, rec);
       if (rt.rep) p.cmRep = rt.rep;
       // sub_535a80 0x536270–0x536ec6: manglende omdømme udfyldes (egen talrække – spillets rng røres ikke) og Free Role (+0x1a)
       if (cm!.cmRaw && (season < 2020 || cmRawLogic)) {
@@ -478,9 +518,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
         }
       }
       let attrs = rec.attrs;
-      if (stored) {
-        // fødderne efter positionsreparationen (sub_535a80 0x5374f4–0x537636); bruges i afbalanceringen
-        const feet = cmFeet(rt.feet ? [rt.feet[0], rt.feet[1]] : [0, 0], pos11[9], pos11[8], rand);
+      if (stored && feet) {
         // de viste værdier ved spilstart: intern → sub_538ec0 → sub_538bc0 → sub_544380 (playerInit.ts)
         const internals: number[] = [];
         attrs = shownFromStored(attrs, ca, pos11[0], feet, internals);

@@ -122,20 +122,24 @@ export function storedFromShown(shown: number, ca: number, hi: boolean): number 
 
 /** En spiller som originalens udpakkede array: positioner (12) + egenskaber; 0 = mangler. `stored` = egenskaberne står
  *  allerede på databasens skala (nye world-filer); ellers er de 18 de viste værdier og regnes tilbage (ældre filer). */
-export interface InitRec { ca: number; pos: number[]; side: number[]; attrs: number[]; stored?: boolean }
+export interface InitRec { ca: number; pos: number[]; side: number[]; attrs: number[]; stored?: boolean; feet?: readonly number[]; fr?: number }
 interface Packed { ca: number; ent: Int16Array }
-const NPOS = 11; // GK, SW, D, DM, M, AM, F, WB, R, L, C (fri rolle har vi ikke)
+const NPOS = 11; // GK, SW, D, DM, M, AM, F, WB, R, L, C
+const X_FR = NPOS + ARR.length, NENT = X_FR + 3;
 
 /** Pak en world-post ud på databasens skala (de 18 omregnede regnes tilbage fra den viste værdi) */
 export function pack(r: InitRec, into?: Int16Array): Packed {
   const keeper = (r.pos[0] ?? 0) >= 15;
-  const ent = into ?? new Int16Array(NPOS + ARR.length);
+  const ent = into ?? new Int16Array(NENT);
   for (let i = 0; i < 8; i++) ent[i] = r.pos[i] ?? 0;
   ent[8] = r.side[2] ?? 0; ent[9] = r.side[0] ?? 0; ent[10] = r.side[1] ?? 0;
   ARR.forEach(([k], j) => {
     const v = r.attrs[IDX[j]] ?? 0;
     ent[NPOS + j] = v < 1 || v > 20 ? 0 : j < TECH && !r.stored ? storedFromShown(v, r.ca, high(k, keeper)) : v;
   });
+  // 0x53a610's øvrige indgange: Free Role +0x1a (indeks 8, vægt 25) og fødderne +0x30/+0x3b (indeks 12/13, vægt 16) – de tæller i skabelonens
+  // sammenligning (ugyldig = +100), ikke i udfyldningen
+  ent[X_FR] = r.fr ?? 0; ent[X_FR + 1] = r.feet?.[0] ?? 0; ent[X_FR + 2] = r.feet?.[1] ?? 0;
   return { ca: r.ca, ent };
 }
 
@@ -156,7 +160,6 @@ const FILL_CA = 10;
 /** Skabelonpuljen fladt (hastighed, telefoner 23/11): posterne efter hinanden i ét Int16Array (`NENT` pr. spiller), CA og
  *  `bad` = 100 × antal ugyldige indgange pr. post (det led, 0x537640 lægger til for hver ugyldig skabelonindgang – uafhængigt af spilleren) */
 export interface Pool { length: number; ca: Int32Array; bad: Int32Array; ent: Int16Array }
-const NENT = NPOS + ARR.length;
 // spillerens gyldige indgange og vægte (genbruges – kaldes for hver spiller ved spilstarten)
 const ME_I = new Int32Array(NENT), ME_V = new Int32Array(NENT), ME_W = new Int32Array(NENT), ME_ENT = new Int16Array(NENT), OUT = new Int16Array(ARR.length);
 
@@ -170,11 +173,13 @@ export function fillMissing(r: InitRec, age: number, pool: Pool, rand: Rand): bo
   // + vægtet afstand, hvor begge er gyldige; alle led ≥ 0, så rækkefølgen er ligegyldig, og summen kan stoppes, når den ikke længere
   // kan slå den bedste (samme valg)
   let nMe = 0;
-  for (let i = 0; i < NENT; i++) if (ok(me.ent[i])) { ME_I[nMe] = i; ME_V[nMe] = me.ent[i]; ME_W[nMe] = i === 0 ? 1000 : i < NPOS ? 25 : 16; nMe++; }
+  for (let i = 0; i < NENT; i++) if (ok(me.ent[i])) { ME_I[nMe] = i; ME_V[nMe] = me.ent[i]; ME_W[nMe] = i === 0 ? 1000 : i < NPOS || i === X_FR ? 25 : 16; nMe++; }
   const pe = pool.ent, pca = pool.ca, pbad = pool.bad, meCa = me.ca, meGk20 = me.ent[0] === 20;
   let tplI = -1, bestScore = Infinity;
   for (let n = 0; n < 250 && pool.length; n++) {
     const ti = rand(pool.length), base = ti * NENT;
+    // 0x53769a/0x5376a4: en post uden spillerpost (+0x61 = 0) eller med CA uden for 1..200 springes over – men trækket tæller med i de 250
+    if (pca[ti] < 1 || pca[ti] > 200) continue;
     let score: number;
     if (meGk20 && pe[base] === 20) score = 0;
     else {
@@ -217,16 +222,20 @@ export function fillMissing(r: InitRec, age: number, pool: Pool, rand: Rand): bo
   return true;
 }
 
-/** Skabelonpuljen: alle databasens spillere med en CA (originalen tager tilfældige staff-poster med CA 1-200) */
-export function makePool(recs: InitRec[]): Pool {
-  const ps = recs.filter((r) => r.ca >= 1 && r.ca <= 200).map((r) => pack(r));
-  const pool: Pool = { length: ps.length, ca: new Int32Array(ps.length), bad: new Int32Array(ps.length), ent: new Int16Array(ps.length * NENT) };
-  ps.forEach((p, k) => {
-    pool.ca[k] = p.ca; pool.ent.set(p.ent, k * NENT);
-    let bad = 0; for (let i = 0; i < NENT; i++) if (!ok(p.ent[i])) bad += 100;
-    pool.bad[k] = bad;
-  });
+/** Skabelonpuljen = originalens staff-tabel i hukommelsen ([0xae23bc], [0xae2364] poster i id-orden): 0x537640 trækker rand([0xae2364]) over HELE
+ *  tabellen, og skabelonen læses levende (0x53a610 på spillerposten) – de allerede behandlede spillere med deres udfyldte værdier, resten med
+ *  databasens. `slots[k]` = postens spiller (InitRec) eller null (ikke-spiller: trækket springes over); CA < 1 springes også over. */
+export function makePool(slots: (InitRec | null)[]): Pool {
+  const pool: Pool = { length: slots.length, ca: new Int32Array(slots.length), bad: new Int32Array(slots.length), ent: new Int16Array(slots.length * NENT) };
+  slots.forEach((r, k) => { if (r) poolSet(pool, k, r); });
   return pool;
+}
+/** Post k i den levende pulje får spillerens nuværende værdier (efter hans egen gennemgang i 0x535a80) */
+export function poolSet(pool: Pool, k: number, r: InitRec): void {
+  const p = pack(r, pool.ent.subarray(k * NENT, (k + 1) * NENT));
+  pool.ca[k] = p.ca;
+  let bad = 0; for (let i = 0; i < NENT; i++) if (!ok(p.ent[i])) bad += 100;
+  pool.bad[k] = bad;
 }
 
 // =============================================================================================================
