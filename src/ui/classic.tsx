@@ -313,7 +313,7 @@ const HUBS: Partial<Record<ScreenName, Hub>> = {
   managers: { tabs: MGR_TABS, sub: MGR_SUB },
   player: {
     // spillerens klub i titlen kan klikkes (som i originalen)
-    title: (g, r, st) => { const p = g.players[Number(r.id)]; return p ? <>{p.club && p.number && !g.draft ? `${p.number}. ` : ''}{p.first} {p.last}{p.club && g.clubs[p.club] ? <> (<CxLink to={clubRoute(p.club)}>{g.clubs[p.club].name}</CxLink>)</> : null}</> : st; },
+    title: (g, r, st) => { const p = g.players[Number(r.id)]; return p ? <>{p.club && p.number && !g.draft ? `${p.number}. ` : ''}{p.first} {p.last}{p.club && g.clubs[p.club] ? <> (<CxLink to={r.state?.res && p.club === g.userClub ? { name: 'squad', tab: 'reserves' } : clubRoute(p.club)}>{g.clubs[p.club].name}</CxLink>)</> : null}</> : st; },
     club: (g, r) => g.players[Number(r.id)]?.club || undefined,
     // fri spiller: landets farver
     colors: (g, r) => { const p = g.players[Number(r.id)]; return p && !p.club ? freeColors(p.nation) : undefined; },

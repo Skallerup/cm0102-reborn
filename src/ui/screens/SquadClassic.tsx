@@ -191,9 +191,9 @@ const TAG_TAB: Record<string, string> = { Abs: 'injuries', Inj: 'injuries', Sus:
 
 /** Mærket foran navnet – et klik åbner den del af spillerprofilen, der handler om det */
 export function Tag({ p, tag }: { p: Player; tag: { k: string; title: string } | null }) {
-  const { nav } = useNav();
+  const { nav, route } = useNav();
   if (!tag) return <span className="cx-sq-tag" />;
-  return <button className={`cx-sq-tag ${tag.k.toLowerCase()}`} title={tag.title} onClick={() => nav({ name: 'player', id: p.id, tab: TAG_TAB[tag.k] })}>{t(`cl.tag.${tag.k}`)}</button>;
+  return <button className={`cx-sq-tag ${tag.k.toLowerCase()}`} title={tag.title} onClick={() => nav({ name: 'player', id: p.id, tab: TAG_TAB[tag.k], ...(route.name === 'squad' && route.tab === 'reserves' ? { state: { res: 1 } } : {}) })}>{t(`cl.tag.${tag.k}`)}</button>;
 }
 
 /** Truppens tre bedste spillere (efter evne) – markeres med * efter navnet som i CM 01/02 */
@@ -214,7 +214,7 @@ export function ClassicClubSquad({ cid, players: given }: { cid: number; players
 function ClubSquadList({ cid, players: given }: { cid: number; players?: Player[] }) {
   const g = useGame()!;
   const orig = authentic();
-  const { nav } = useNav();
+  const { nav, route } = useNav();
   const [view, setView] = useRouteState('csqview', 'pos');
   const [sortKey, setSort] = useRouteState('csort', 'pos');
   const players = given ?? squad(cid);
@@ -233,7 +233,7 @@ function ClubSquadList({ cid, players: given }: { cid: number; players?: Player[
         <Tag p={p} tag={tag} />
         {/* landshold: egne spillere i gult (som i CM 01/02) */}
         <button className={`cx-sq-name ${!available(p) ? 'unavail' : ''} ${p.loan ? 'loan' : ''} ${given && g.userClub && p.club === g.userClub ? 'mine' : ''}`} title={stars.has(p.id) ? t('tag.star') : undefined}
-          onClick={() => nav({ name: 'player', id: p.id })}>{shortName(p, stars.has(p.id))}</button>
+          onClick={() => nav({ name: 'player', id: p.id, ...(route.name === 'squad' && route.tab === 'reserves' ? { state: { res: 1 } } : {}) })}>{shortName(p, stars.has(p.id))}</button>
         <span className="cx-sq-info">{info.show(p)}</span>
       </div>
     );
@@ -509,7 +509,7 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
             btn={{ className: selCls, draggable: true, onDragStart: dragStart(p.id), onDragEnd: dragEnd, title: orig ? undefined : t('cl.sq.selHint'), 'data-pid': p.id }} />}
         <Tag p={p} tag={tag} />
         <button className={`cx-sq-name ${!orig && !available(p) ? 'unavail' : ''} ${(ro || reserves || orig ? loanedOut : p.loan) ? 'loan' : ''} ${orig && !loanedOut && p.loan && p.club === clubId ? 'loanin' : ''} ${dim ? 'dim' : ''}`} draggable={!ro} onDragStart={dragStart(p.id)} onDragEnd={dragEnd}
-          onClick={() => (pick?.armed && pick.ok(p) ? pick.onPick(p.id) : armedTarget ? putArmed(p) : nav({ name: 'player', id: p.id }))}>{shortName(p, (!orig || ro || inSetup()) && starIds(players).has(p.id))}</button>
+          onClick={() => (pick?.armed && pick.ok(p) ? pick.onPick(p.id) : armedTarget ? putArmed(p) : nav({ name: 'player', id: p.id, ...(reserves ? { state: { res: 1 } } : {}) }))}>{shortName(p, (!orig || ro || inSetup()) && starIds(players).has(p.id))}</button>
         {cols.map((c) => <span key={c.key} className={`cx-sq-info ${trad && c.key === 'cond' ? 'cond' : ''}`} data-col={c.key}>{c.show(p)}</span>)}
       </div>
     );

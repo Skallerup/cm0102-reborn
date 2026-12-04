@@ -612,7 +612,7 @@ function AchievementList({ p }: { p: Player }) {
 
 export function ClassicPlayer({ id }: { id: number }) {
   const g = useGame()!;
-  const { nav } = useNav();
+  const { nav, route } = useNav();
   const p = g.players[id];
   // fanen kan vælges udefra (fx et klik på Inj/Wnt/Fgn i truppen) og huskes på ruten
   const [tab, setTab] = useRouteState<Tab>('ptab', (useNav().route.tab as Tab | undefined) ?? 'profile');
@@ -683,7 +683,7 @@ export function ClassicPlayer({ id }: { id: number }) {
       );
     }
     items.push(
-      ...(loanedIn ? [] : [{ key: 'release', label: t('cl.pl.releaseFree'), danger: true, onClick: async () => { if (await askConfirm(t(releaseCost(p) > 0 ? 'player.releaseConfirm' : 'player.releaseConfirm0', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.short ?? '', pay: moneyFull(releaseCost(p)) }), { danger: true, head: t('cl.pl.releaseQ', { player: `${p.first} ${p.last}`.trim() }) })) { if (dispatch<string>({ t: 'release', pid: p.id }) === 'blocked') setMsg(t('transfer.releaseBlocked.body', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.name ?? '' })); else nav({ name: 'squad' }); } } }]),
+      ...(loanedIn ? [] : [{ key: 'release', label: t('cl.pl.releaseFree'), danger: true, onClick: async () => { if (await askConfirm(t(releaseCost(p) > 0 ? 'player.releaseConfirm' : 'player.releaseConfirm0', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.short ?? '', pay: moneyFull(releaseCost(p)) }), { danger: true, head: t('cl.pl.releaseQ', { player: `${p.first} ${p.last}`.trim() }) })) { if (dispatch<string>({ t: 'release', pid: p.id }) === 'blocked') setMsg(t('transfer.releaseBlocked.body', { player: `${p.first} ${p.last}`.trim(), club: g.clubs[p.club]?.name ?? '' })); else nav(route.state?.res ? { name: 'squad', tab: 'reserves' } : { name: 'squad' }); } } }]),
       { key: 'nick', label: t(p.realName ? 'cl.pl.editNick' : 'cl.pl.setNick'), onClick: () => setNickOpen(true) },
       { key: 'sep-rep', sep: true },
       { key: 'physio', label: t('cl.pl.physioRep'), disabled: !Object.values(g.staff).some((s) => s.club === g.userClub && s.role === 'physio'), onClick: () => setRepRole('physio') },
