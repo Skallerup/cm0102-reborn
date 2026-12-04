@@ -96,7 +96,7 @@ export function shootoutStep(env: ShootoutEnv, st: ShootoutState | null): Shooto
       const s: ShootoutState = { first: side, side, taken: [0, 0], left: [5, 5], sudden: false, order: [[], []], score: [0, 0], kicks: [], queueMode: saved };
       // 0x6be86f–0x6be8b7: +0x1c5 = 0, +0x477e passTo, +0x8eaa boldfarten, +0x8ea9 højden, +0xf5aa/+0xf5a6 (modtager/aflever ved assisten),
       // +0xf576 lastPasser, +0xf57a receiver = 0, +0x8ea6/+0x8eb9 = 0xff, +0x8ed6 margin = 0, +0x91de = 0. Boldholderen +0xf582 røres IKKE
-      // (før: m.carrier = null *estimeret*).
+      // (før: m.carrier = null).
       m.passTo = null; m.ballSpeed = 0; m.ballH = 0; m.passRecv = null; m.passGiver = null; m.lastPasser = null; m.receiver = null; m.margin = 0;
       s.order = shootoutOrder(env);                                                   // 0x6be8d7
       m.shootout = 5;                                                                 // 0x6be8e3 (+0x8ea3 = 0)

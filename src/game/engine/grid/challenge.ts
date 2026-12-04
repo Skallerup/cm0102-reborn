@@ -1,5 +1,5 @@
 // Udfordringen af boldholderen i gittermotoren – porteret fra cm0102.exe 3.9.68 (~/cm0102-engine/notes/6c87e0-preshot.md og
-// 6f09f0-challenge.md). (sikker) = læst af koden; "?" = tolkning af en offset; *estimeret* = ukendt i originalen.
+// 6f09f0-challenge.md). (sikker) = læst af koden; "?" = tolkning af en offset.
 //   sub_6eecb0 (0x6ef840–0x6f05ac): handlingsevnerne +0x11a+2·kode (råværdi + efterbehandling)  → actionSkills
 //   sub_6c87e0 get_opposition_challenge: hvem i boldens felt går ind, med hvilken type og værdi → getOppositionChallenge
 //   sub_70d690: udfordringsværdien og ventetiderne → challengeValue

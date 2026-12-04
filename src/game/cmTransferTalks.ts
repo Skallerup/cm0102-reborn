@@ -62,7 +62,7 @@ export interface CmTalks {
   permitDone?: boolean;
   /** de aftalte vilkår (state 5) */
   agreed?: { wage: number; years: number; clauses?: ContractClauses };
-  /** Delay (0x8c36b0): bekræftelsen kommer igen først på denne dato (en uge, *estimeret*) */
+  /** Delay (0x8c36b0 → schedule_offer 0x8c6220(bud, 7, 0) = i dag + 7 dage, 0x8c388e): bekræftelsen kommer igen først på denne dato */
   delayUntil?: string;
   /** spillerens svar (0x4cd230) */
   due?: string;
@@ -498,7 +498,7 @@ export function cmConfirmScreen(g: GameState, o: TransferOffer): { code: 0 | 1 |
   return { code, reason, params, key };
 }
 
-/** Svaret: Yes (0x8c3310 – handlen gennemføres i næste dagsbehandling, tilstand 6), No/Cancel (buddet trækkes tilbage 0x8bfcb0), Delay (0x8c36b0 – en uge, *estimeret*). Back lukker kun. */
+/** Svaret: Yes (0x8c3310 – handlen gennemføres i næste dagsbehandling, tilstand 6), No/Cancel (buddet trækkes tilbage 0x8bfcb0), Delay (0x8c36b0 → 0x8c6220(bud, 7, 0): i dag + 7 dage). Back lukker kun. */
 export function cmConfirmAnswer(o: TransferOffer, answer: 'yes' | 'no' | 'delay' | 'cancelled', _complete: (o: TransferOffer, wage: number, years: number, clauses?: ContractClauses) => void): 'completed' | 'withdrawn' | 'delayed' | 'refused' | 'collapsed' {
   const g = gs();
   if (!cmConfirmOpen(g, o)) return 'refused';

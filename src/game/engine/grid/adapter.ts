@@ -201,11 +201,11 @@ export class GridSim implements LiveSim {
           const o = SHOT_OUT[outcome] ?? 'off';
           this.shots.push({ m: this.minute, t: p.side, zone: this.zoneOf(p.x, p.y), xg: 0, outcome: o, p: p.src.id, kind: 'normal' });
           this.bump(p.side, o === 'goal' ? 1.2 : o === 'saved' ? 0.6 : 0.3);                   // momentumgrafen (*visning*)
-          // redningen/afbrænderen/blokeringen står i køen (sub_702050, sub_70dfd0) – ingen *estimeret* linje oveni
+          // redningen/afbrænderen/blokeringen står i køen (sub_702050, sub_70dfd0) – ingen gættet linje oveni
         },
         card: (p, code, commented) => {
           const s = this.byId.get(p.src.id);
-          // commented: originalens kortkommentar står i køen (originalLines) – ingen *estimeret* linje oveni
+          // commented: originalens kortkommentar står i køen (originalLines) – ingen gættet linje oveni
           if (code === 2) { if (s) s.line.yellow++; this.events.push({ m: this.minute, t: p.side, k: 'yellow', p: p.src.id }); if (!commented) this.line('yellow', p, null); }
           else { if (s) s.line.red = true; this.events.push({ m: this.minute, t: p.side, k: 'red', p: p.src.id }); if (!commented) this.line('red', p, null); }
         },
@@ -226,7 +226,7 @@ export class GridSim implements LiveSim {
           const out: ShootoutKick['outcome'] = k.goal ? 'goal' : SHOT_OUT[k.outcome] === 'saved' ? 'saved' : 'off';
           this.shootout.kicks.push({ t: k.side, p: k.taker.src.id, gk: k.keeper?.src.id ?? 0, outcome: out });
           this.shootout.score = [st.score[0], st.score[1]];
-          // sparkets kommentar er originalens (sub_702050 med param 3 og sub_6be710's 0x2005/0x2006) – ingen *estimeret* linje
+          // sparkets kommentar er originalens (sub_702050 med param 3 og sub_6be710's 0x2005/0x2006) – ingen gættet linje
         },
       },
     });
@@ -415,7 +415,7 @@ export class GridSim implements LiveSim {
     this.sync();
     if (this.shootout) {
       this.pens = [this.shootout.score[0], this.shootout.score[1]];
-      // WIN_THE_SHOOTOUT (0x2004, sub_6be710 0x6bee52) står i køen – ingen *estimeret* slutlinje
+      // WIN_THE_SHOOTOUT (0x2004, sub_6be710 0x6bee52) står i køen – ingen gættet slutlinje
     }
     // 0x6b98c0 ved slutfløjtet (efter 0x6d0f80): kamprapporten 0x6d1cc0 (moral, omdømme) og dommerens karakter 0x6d4a20 med kampens tal
     this.post = gamePostReport(this.g, { home: this.teams[0].club, away: this.teams[1].club, fixtureId: this.opts.fixtureId, neutral: this.opts.neutral, quick: this.quickOf(), ...(this.opts.intl ? { intl: { ...this.opts.intl, major: this.opts.intl.b3a === 10 && MAJOR_COMPS.has(this.opts.intl.compId) } } : {}) }, this.rand);
