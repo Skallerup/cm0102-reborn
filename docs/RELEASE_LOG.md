@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): sel-rep0xd: nation_comp.dat +0x69 (VM-kval 20, EM-kval 18, VM 20, EM 19, Copa 17, ACN 13, U21 1) læst ind i cmCompRep (world-original genbygget) – 0x6d26b0, fixture +0x14, udtagelsen; VM-vinduet +0xd 42–55k mod 59–86k (før 10–14k); NatFit: skabelonpuljen 0x537640 ikke porteret; 3.9.65/68 id-forskydning åben; FP d6d2999d918749e4 → ba8ae708397d077b
 - 2026-12-04 – Skudt live (v0.46.0): Europa-rækkefølge 0x904040 (omdømmebyte, +0x69, +0x5f, nulstillet for ikke-indlæste lande) + qsort 0x905ce0 + euro.cfg 0x9059e0 (dublet 1.FC Synot); afvigende lande ved start CL 10→6, UEFA 24→16, IT 6→3; rest = klubtabellen efter trimning (25 af 51 lande); FP fbfa0e3dae8c6d3a → d6d2999d918749e4
 - 2026-12-04 – Skudt live (v0.46.0): Playoff: 0x904cb0 (kode 10·k+3), 0x902b90 (+0xb2), rundetabel UEFAP runde 160 (0x9025c0), lodtrækning flag 0x200; rettet: Europa-runde med én kamp afsluttede turneringen; Synot B: sortering 0x904040/0x905ce0 (+0x69, +0x5f) ikke porteret; FP uændret fbfa0e3dae8c6d3a
 - 2026-12-04 – Skudt live (v0.46.0): eco-board: YEAR_AWARD 0x9302f0 kalder 0x412f00 for alle tre pladser (1 / 0,75 / 0,5; @0x93036b/0x930405/0x93049f) → klubbens tillid +1000 (@0x413112); tillid 30/6 frø 1 7765 mod 7800, frø 2 7580 mod 7578; FP uændret fbfa0e3dae8c6d3a
