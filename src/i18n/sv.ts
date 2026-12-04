@@ -4768,7 +4768,6 @@ export const sv: Record<string, string> = {
   "transfer.o.fromClub": "från {from}",
   "transfer.ans.rejected": "{club} har avvisat budet.",
   "transfer.ans.accepted": "{club} har accepterat budet.",
-  "transfer.ans.countered": "{club} har bett om {fee}.",
   "res.win": "{teamR} vinner",
   "res.win.body": "{teamR} har slagit {oppR} {a}-{b} på {venue}.",
   "res.club": "{club}s reserver",

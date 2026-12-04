@@ -594,9 +594,12 @@ export function youthIntake() {
 /** Bogfør et klubskifte (til karriereoversigten) – kaldes før spilleren skifter */
 export function recordMove(p: Player, to: number, fee: number, loan = false, swap = false, bosman = false) {
   const g = gs();
-  recordsAfterMove(p, to, fee, loan);
+  // club_records 0x448760 kaldes én gang pr. handel (finalise_transfer 0x8c9390 @0x8c9496) med buddets gebyr +0x1b – bytte-spillerne flyttes
+  // bagefter af 0x8c9720 uden rekorder (+0x33b markerer kun, at rekordkøbet var med bytte). Før gav bytte-spillerens værdi "købt for 4.750.000 –
+  // det mest klubben nogensinde har betalt" for et byttekøb til 0 (ejerens fund 4/12, Hyde)
+  recordsAfterMove(p, to, swap ? 0 : fee, loan);
   // club_records 0x448760 (finalise_transfer 0x8c9390): købets gebyr +0x1b (£, køberens penge) over klubbens rekord +0x313 – kun med en sælgerklub
-  if (!loan && p.club && fee > 0) {
+  if (!swap && !loan && p.club && fee > 0) {
     const gbp = Math.round(fee * cmGbp(g, to));
     if (gbp > (g.cmRecFee?.[to] ?? -1)) (g.cmRecFee ??= {})[to] = gbp;
   }

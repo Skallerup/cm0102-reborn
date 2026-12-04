@@ -625,6 +625,8 @@ function cmRespond(o: TransferOffer, p: Player, buyer: Club, action: 'accept' | 
       asOwner(buyer.id, () => addNews({ cat: 'transfer', key: 'transfer.bidCountered', params: { player: pname(p), club: myName, fee: cm.terms!.fee }, link: { kind: 'offer', id: o.id } }));
       return null;
     }
+    // 0x8eef60 @0x8ef0b2: et endeligt bud (+0x31 & 0xf ≠ 0) kan ikke forhandles – budskærmens knap er grå "Accept" uden handling
+    if (o.final) return null;
     // add_transfer_negotiation 0x8be9d0: modbuddet gemmes (tilstand 1), og computerens køber svarer først, når det forfalder (2 dage – som
     // computer → computer-buddene i cmAiAiDue) – før kom "… is our final offer" samme dag (ejerens fund 16/11)
     o.status = 'countered';

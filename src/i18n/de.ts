@@ -2133,7 +2133,6 @@ Object.assign(de, {
   "transfer.o.fromClub": "von {from}",
   "transfer.ans.rejected": "{club} hat das Angebot abgelehnt.",
   "transfer.ans.accepted": "{club} hat das Angebot angenommen.",
-  "transfer.ans.countered": "{club} verlangt {fee}.",
   "res.win": "{teamR} gewinnt",
   "res.win.body": "{teamR} hat {oppR} in {venue} mit {a}-{b} geschlagen.",
   "res.club": "Reserve von {club}",

@@ -786,7 +786,9 @@ function CmIncomingBidPanel({ offer, onClose }: { offer: TransferOffer; onClose:
         <button onClick={() => onClose()}>{t('common.back')}</button>
         <button onClick={() => { setWhy(reasonForStatus(statusCode(p))); setRejecting(true); }}>{t('cl.bid.reject')}</button>
         <button onClick={() => setAsk('delay')}>{t('cl.bid.delay')}</button>
-        <button className="primary" onClick={() => setAsk(changed ? 'counter' : 'accept')}>{t(changed ? 'cl.bid.negotiateBtn' : 'cl.bid.accept')}</button>
+        {/* 0x8eef60 @0x8ef0b2: et ændret bud med endeligt/ikke-til-forhandling-flag (+0x31 & 0xf) får en grå "Accept" uden handling – et
+            sidste bud kan ikke forhandles videre (ejerens fund 4/12: modbuddet på det sidste bud gav "… have asked for 0") */}
+        <button className="primary" disabled={changed && !!offer.final} onClick={() => setAsk(changed ? 'counter' : 'accept')}>{t(changed && !offer.final ? 'cl.bid.negotiateBtn' : 'cl.bid.accept')}</button>
       </ClassicFoot>
     </div>
   );

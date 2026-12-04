@@ -2133,7 +2133,6 @@ Object.assign(tr, {
   "transfer.o.fromClub": "({from})",
   "transfer.ans.rejected": "{club} teklifi reddetti.",
   "transfer.ans.accepted": "{club} teklifi kabul etti.",
-  "transfer.ans.countered": "{club} {fee} istedi.",
   "res.win": "{teamR} kazandı",
   "res.win.body": "{teamR}, {venue} sahasında {oppR} karşısında {a}-{b} kazandı.",
   "res.club": "{club} Yedek Takımı",
