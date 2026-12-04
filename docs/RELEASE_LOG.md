@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Ejerens melding (Scholes): staff +0x5e (0x540980) – trupplanen 0x83cb40/0x4cc0b0/0x4cc0f0 og 0x4ca6d0 skrev kun cmPlace, skærmene brugte Player.reserves; setSquadPlace sætter begge i menneskets klub, humanPlace5e retter gemte spil (skærmens værdi gælder); overtagelsen 0x84abe0 sætter nu nedrykkede på reserverne; FP 2b9b7f4169b13b74 → 183b090b1e6c2284
 - 2026-12-04 – Skudt live (v0.46.0): Ferie-ja → tilstand 8 uden beslutningsdag (svaret før 0x4cc490 i 0x8bed60); fristtabellen 0x8c6bc0 = vinduernes slut + 1 dag; 0x8c4e10 → 0xfb4 (0xa9c180/0xa9c2e0/0xa9c218) eller trukket; menneskets ja → beslutningsdag 0x4cd230 via 0x8c2180; 0xfb5 4/2/1, 0xfb4 3/2/1 mod 21/0/2 og 19/0/2; FP → b72486cfd17f303d (fristerne trækker åbne computerbud – ikke delt op)
 - 2026-12-04 – Skudt live (v0.46.0): Ejerens melding: webp hentes først ved visning (CacheFirst) – fejl gav tom baggrund; listerne huskede fejlen hele sessionen; nu forhåndsindlæsning + genforsøg + photoFallbacks
 - 2026-12-04 – Skudt live (v0.46.0): accept_transfer_bid 0x8c0080 @0x8c01c2–0x8c0220: 0x846920(staff, køber, 0, 0, 0x849f00, &grunde) < 0,75 → 0x8d8310 rejects move (tilstand 0xf, +0x2e = 3, 10 dage) i stedet for playerInterest-skøn; listede spillere: originalen scanner ikke transferlisten (liste A 0x83a780 −£1,5 mio.), oraklet 6,5–33 % med bud; FP uændret
