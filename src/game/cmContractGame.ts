@@ -664,7 +664,9 @@ export type { ContractClauses };
  *  kontrakt (k = 0 uden kontrakt); 0x849f00 svarer med pladsens job og status, 0x597db0 er lønloftet og 0x844780 viljen af spillets data */
 function staffMem(g: GameState, s: import('./types').Staff, clubId: number, job: number, status: number): { M: WantMem; st: number; club: number; k: number } | null {
   const cur: StaffCur = { s, clubId, job, status, stAdr: 0 };
-  return staffMemFill(g, staffMemBuild(g, s.club ? [s.club, clubId] : [clubId], cur), cur);
+  // (runde 36) den spillende stabsperson: spillerens klub (+0x39 og kontraktens klub) bygges med
+  const c39 = s.club || playingStaffPlayer(g, s)?.club || 0;
+  return staffMemFill(g, staffMemBuild(g, c39 && c39 !== clubId ? [c39, clubId] : [clubId], cur), cur);
 }
 /** personen, staffMemBuild's kald svarer for (staffMemFill sætter stAdr) */
 interface StaffCur { s: import('./types').Staff; clubId: number; job: number; status: number; stAdr: number }
@@ -720,11 +722,25 @@ function staffMemFill(g: GameState, M: WantMem, cur: StaffCur): { M: WantMem; st
   // (runde 24) den spillende stabsperson ved en klub uden for spillets stab: staffState-rækken er spillerens – bit 0x10 = pensionen meldt
   // (0x7a4920, Player.cmRetire), som 0x4cda70 afviser (rækkens +0xb & 0x30 → 0): build_bid 0x8e5d60 giver 0 og 0x84a9d4 → 0x843e10
   const pl = playingStaffPlayer(g, s);
+  // (runde 36, 4/12) personposten uden klub i spillet (cmExtra): +0x3d er databasens job (oraklet 14/7-01: Steve Davis 15, Alan McLeary 8 – før 0,
+  // så 0x864550 regnede ham som spejder 9). Den spillende stabsperson er i originalen spillerposten med ikke-spillerpost: +0x39 spillerens klub,
+  // +0x3e ankomsten, +0x61 spillerposten (0x864550's job 15 → spillerlønnen) og den nuværende kontrakt 0x4cf5a0 = spillerkontrakten (løn £,
+  // udløb, +0x35 = 2 | 0x80 deltid) – her fra spillerens post i hukommelsen (hans klub bygges med, staffMem). Oraklet 14/7-01 Davis/Northwich:
+  // løn 325, udløb 30/6-2002, +0x35 0x82 → 0x864550 700,4 og viljen 0x844780 ved Hull (job 8) 5,34 (q = 988,8/325); før k = 0 → viljen = S 2,34
+  // < 3,15, så Davis aldrig blev trænermål (Hull valgte McLeary + en tom plads, oraklet Davis/Leworthy)
+  if (s.cmExtra && !s.club) m.w8(st + 0x3d, memStaffPerson(g, s)?.job ?? 0);
+  const ps = pl ? M.W.staffOf(pl) : 0;
   if (pl) { const rb = m.u32(G.ROWS) + 79 * m.s32(st) + 0xb; m.w8(rb, (m.u8(rb) & 0xcf) | (pl.cmRetire ? 0x10 : 0)); }
+  if (ps) {
+    m.w32(st + 0x39, m.u32(ps + 0x39)); m.w16(st + 0x3e, m.u16(ps + 0x3e)); m.w16(st + 0x40, m.u16(ps + 0x40));
+    m.w8(st + 0x22, m.u8(ps + 0x22)); m.w32(st + 0x61, m.u32(ps + 0x61));
+    m.w32(m.u32(G.ROWS) + 79 * m.s32(st), m.s32(m.u32(G.ROWS) + 79 * m.s32(ps)));
+  }
   // den nuværende kontrakt (buildWageMem skriver løn og klub): udløbet og typen
   const ix = m.s32(m.u32(G.ROWS) + 79 * m.s32(st));
   const k = ix >= 0 ? (m.u32(m.u32(G.CM)) + 80 * ix) >>> 0 : 0;
-  if (k && s.expires) { const [d, y] = isoDay(s.expires); m.w16(k + 0x2d, d); m.w16(k + 0x2f, y); m.w32(k + 0x31, leap(y)); m.w8(k + 0x35, 2); m.w32(k + 0x4a, -1); }
+  const exp = ps ? pl!.contract?.expires : s.expires;
+  if (k && exp) { const [d, y] = isoDay(exp); m.w16(k + 0x2d, d); m.w16(k + 0x2f, y); m.w32(k + 0x31, leap(y)); m.w8(k + 0x35, ps ? (m.u8(k + 0x35) & 0xc0) | 2 : 2); m.w32(k + 0x4a, -1); }
   return { M, st, club, k };
 }
 
