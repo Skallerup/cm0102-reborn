@@ -24,7 +24,7 @@ import { addNews, addPlayer, ensureNumbers, gs, rebuildIndexes, setAutoNumbers, 
 import { asOwner } from './humans';
 import { initReleaseClauses } from './clauses';
 import { refreshShortlists, windowLastDay, windowOpen } from './transfers';
-import { autoSelect, neutralPlayerInstructions, newTactic, ALL_FORMATIONS as FORMATIONS } from './tactics';
+import { autoSelect, dropForeignRoles, neutralPlayerInstructions, newTactic, ALL_FORMATIONS as FORMATIONS } from './tactics';
 import { cmLoadPreset } from './engine/grid/tacticTable';
 import type { Club, GameState, Lang, Player, Role, Staff, StaffRole } from './types';
 import { cmRandomDob, cmStaffDob, subPos, type CMTrim, type CMWorld } from './data/cm0102';
@@ -1177,7 +1177,7 @@ export function takeOverClub(club: Club, viaJob = false) {
   // ægte CM 01/02: ingen er udtaget fra start – manageren (eller assistenten, før kampen) udtager holdet; formationen passer til truppen
   // den originale database i ægte tilstand: taktikken hører til manageren (0x5fbd00) – ved spilstart forudindstillingen "4-4-2" (442_default,
   // human_manager.dat i oraklets gemte spil – tacticTable.ts cmLoadPreset), ved et jobskifte hans egen taktik uden udtagelse
-  if (cmMatchOn(g)) g.tactic = viaJob && g.tactic ? { ...g.tactic, lineup: g.tactic.lineup.map(() => 0), bench: [] } : cmLoadPreset(newTactic('4-4-2'), neutralPlayerInstructions);
+  if (cmMatchOn(g)) g.tactic = viaJob && g.tactic ? dropForeignRoles({ ...g.tactic, lineup: g.tactic.lineup.map(() => 0), bench: [] }, new Set(sq.map((p) => p.id))) : cmLoadPreset(newTactic('4-4-2'), neutralPlayerInstructions);
   else g.tactic = origLogic(g) ? newTactic(best.formation) : best;
   for (const p of sq) recordDevelopment(p);
   g.board = { confidence: 65, expectation: 'mid', expectedPos: 10, warnings: 0 };

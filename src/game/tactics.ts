@@ -226,6 +226,18 @@ export function autoSelect(t: Tactic, players: Player[], considerCondition = tru
   };
 }
 
+/** Nulstil kaptajn, skytter (straffe, frispark, hjørner, begge sider, straffeordenen) og modstanderinstruktioner, der peger på en spiller uden for `squadIds`
+ *  (jobskifte: den gamle klubs spillere, fx en frisparksskytte; 0 = ingen valgt, som i en ny taktik). Muterer ikke input. */
+export function dropForeignRoles(t: Tactic, squadIds: Set<number>): Tactic {
+  const ok = (id: number | undefined) => (id && squadIds.has(id) ? id : 0);
+  const r: Tactic = { ...t, captain: ok(t.captain), penalties: ok(t.penalties), freeKicks: ok(t.freeKicks), corners: ok(t.corners) };
+  if (t.freeKicksR !== undefined) r.freeKicksR = ok(t.freeKicksR);
+  if (t.cornersR !== undefined) r.cornersR = ok(t.cornersR);
+  if (t.penOrder) r.penOrder = t.penOrder.filter((id) => squadIds.has(id));
+  if (t.opp) r.opp = undefined;
+  return r;
+}
+
 /** Rens taktik for spillere der ikke længere er tilgængelige */
 export function validateTactic(t: Tactic, players: Player[]): Tactic {
   const ids = new Set(players.filter(available).map((p) => p.id));

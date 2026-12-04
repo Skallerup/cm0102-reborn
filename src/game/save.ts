@@ -1,3 +1,4 @@
+import { dropForeignRoles } from './tactics';
 // Gem/indlæs i IndexedDB som gzip-komprimeret JSON (≈4-5 MB pr. save).
 import { addMissingConference } from './competitions';
 import { MODERN_ENABLED } from '../ui/modernFlag';
@@ -458,6 +459,11 @@ export function upgradeLoaded() {
     repairPositionsOnce(g);
   }
   syncHumanPlaceOnce(g);
+  // (4/12) kaptajn/skytter fra en tidligere klub (jobskifte) nulstilles – menneskets taktik må kun pege på egen trup
+  if (g.tactic && g.userClub) {
+    const own = new Set(Object.values(g.players).filter((p) => p.club === g.userClub).map((p) => p.id));
+    g.tactic = dropForeignRoles(g.tactic, own);
+  }
   // gamle gemte spil i udvidet tilstand åbnes, som de blev gemt (moderne udseende + udvidet) – tilstanden ændres ikke (setGame → setSavedModern)
   // fællesspil er altid det originale (classic + ægte tilstand) – alle klienter stiller samme spil om ens
   forceMultiplayerAuthentic(g);
