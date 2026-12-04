@@ -1,0 +1,41 @@
+// Oraklets ikke-spillere i staff-tabellen [0xae23bc] ved 14/7-01 mod vores (navn + kategori). SEED=1 [OUT=fil.tsv] npx tsx scripts/_np-start.ts
+import { readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { loadDaySnap, readDaySnapIndex } from './oracle-days';
+import { createGame } from '../src/game/newgame';
+import { gs } from '../src/game/state';
+const seed = Number(process.env.SEED ?? 1);
+const dir = process.env.DAYSNAP ?? `${homedir()}/cm0102-engine/oracle/daysnap/${seed === 1 ? 's1-3.9.60-e1' : `s${seed}-3.9.60-e14`}`;
+const ix = readDaySnapIndex(dir)!;
+const m = loadDaySnap(ix, ix.snaps[0]);
+const S = m.u32(0xae23bc), n = m.s32(0xae2364);
+const str = (a: number, k = 60) => { let s = ''; if (!a) return s; for (let i = 0; i < k; i++) { const c = m.u8(a + i); if (!c) break; s += String.fromCharCode(c); } return s.trim(); };
+const WF = process.env.WORLD ?? `${homedir()}/cm0102-engine/oracle/world-dbs2-oraclekeep.json`;
+const w = JSON.parse(readFileSync(WF, 'utf8'));
+const eng = w.nations.findIndex((x: any) => x.name === 'England');
+createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c: any) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed, mode: 'authentic' });
+const g = gs();
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const cat = new Map<string, string[]>();
+const add = (k: string, c: string) => { const key = norm(k); (cat.get(key) ?? cat.set(key, []).get(key)!).push(c); };
+for (const s of Object.values(g.staff) as any[]) add(`${s.first ?? ''} ${s.last}`, s.cmId === undefined ? (s.cmMem ? 'gen527' : 'genOther') : (s.cmMem ? 'dbMem' : 'dbNoMem'));
+for (const p of Object.values(g.players) as any[]) add(`${p.first ?? ''} ${p.last}`, 'player');
+const out: string[] = [];
+const tally: Record<string, number> = {};
+let nonp = 0;
+for (let id = 0; id < n; id++) {
+  const a = S + 0x6e * id;
+  if (m.u32(a + 0x61)) continue;
+  nonp++;
+  const name = `${str(m.u32(a + 4))} ${str(m.u32(a + 8))}`;
+  const c = cat.get(norm(name)) ?? [];
+  const club = m.u32(a + 0x39);
+  const k = c.length ? [...new Set(c)].sort().join('+') : 'NONE';
+  tally[k] = (tally[k] ?? 0) + 1;
+  out.push(`${id}\t${k}\t${name}\tjob ${m.s8(a + 0x3d)}\tnat ${m.u32(a + 0x1a) ? m.s32(m.u32(a + 0x1a)) : -1}\tclub ${club ? str(club + 4) : '-'}\tdob ${m.s16(a + 0x12)}\tnp ${m.u32(a + 0x69) ? 1 : 0}`);
+}
+console.log(`frø ${seed}: poster ${n}, ikke-spillere ${nonp}`);
+console.log(Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join('\n'));
+const ug = (Object.values(g.staff) as any[]).filter((s) => s.cmMem);
+console.log(`vores cmMem stab ${ug.length}: gen527 ${ug.filter((s) => s.cmId === undefined).length}, db ${ug.filter((s) => s.cmId !== undefined).length}`);
+if (process.env.OUT) writeFileSync(process.env.OUT, out.join('\n'));

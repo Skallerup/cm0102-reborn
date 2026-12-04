@@ -390,6 +390,61 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     }
     return true;
   };
+  // (4/12) stabens forberedelse (hukommelsen 0x524d70, 0x527240's pladser) før spillerne: skabelonpuljen 0x537640 tæller 0x527240's genererede poster
+  // Staff – med den originale/CM-database: de rigtige trænere, spejdere og fysioterapeuter fra databasen (CMWorld.staff)
+  const dbStaff = new Map<number, NonNullable<CMWorld['staff']>>();
+  for (const row of cm?.staff ?? []) dbStaff.set(row[0], [...(dbStaff.get(row[0]) ?? []), row]);
+  // originalens spilstart for ikke-spillerposten (cmStaffInit.ts): skabelonpuljen = world-filens stab med hele posten (staff[11])
+  npInit = cm?.cmRaw && season < 2020 && cm.staff?.some((r) => r[11])
+    ? { pool: cm.staff.filter((r) => r[11]).map((r) => npTemplate(npFromWorld(r[7], r[11]!, r[11]![23] ?? r[10]?.[7] ?? 0))), nations: world.nations.map((n) => n.name), seed,
+      sel: cm.staffX ? new Set(o.activeNations) : null }
+    : null;
+  // (MODERN_PARITY 5+6) 2026/27 i ægte tilstand: samme spilstart for ikke-spillerposten (CA/PA, de manglende egenskaber, de interne) af world-cm.json's
+  // staffNp – træningens trænerbytes 0x8b2880, udviklingens trænere og fysioterapeuterne i injury.cpp læser Staff.cmNp; resten af 2001-stabens
+  // spilstart (løn, person-id, omdømme, hukommelse) hører til 2001-verdenen (npInit)
+  const sNp = cmRawLogic ? cm!.cmRaw!.staffNp : undefined;
+  npLogic = sNp && cm!.staff?.some((r) => sNp[r[9]])
+    ? { pool: cm!.staff!.filter((r) => sNp[r[9]]).map((r) => npTemplate(npFromWorld(r[7], sNp[r[9]], sNp[r[9]][23] ?? r[10]?.[7] ?? 0))), nations: world.nations.map((n) => n.name), seed, np: sNp,
+      bx: cm!.cmRaw!.staffBx, natOff: cm!.cmRaw!.natOff }
+    : null;
+  // (MODERN_PARITY 13) stabens modul på 2026/27: hukommelsen 0x524d70 (world-cm.json staffMem – Staff Search 0x7afa70), person-id'erne, databasens
+  // løn (startkontrakterne 0x4c7560/0x83a1b0) og stabsskifterne (cmStaffOn); kræver bestyrelsens poster (staffBx – omdømmerne, viljen 0x844780)
+  const staffLogic = !!npLogic?.bx && !!cm!.cmRaw!.staffMem;
+  memSel = npInit?.sel ?? (staffLogic ? new Set(o.activeNations) : null);
+  memFlags = staffLogic ? cm!.cmRaw!.staffMem! : null;
+  if (npLogic && staffLogic) npLogic.staff = true;
+  natDb = {};
+  staffDbWage.clear();
+  // 0x527240 tæller klubbens pladser (+0x19f/+0x1b3/+0x1cf) med databasens folk – også dem, der her kun er i Staff Search (staffX: klubber uden for
+  // spillets ligaer), så de genererede kun fylder op
+  extraSlots = new Map();
+  // 0x524d70/0x5267c0: en klub i spillet uden for spillets ligaer (de skjulte – fx Englands non-league, bygget efter databasens stab: staffX med
+  // klubben i [16]) har databasens stab, når personen er i originalens hukommelse – klubbens manager +0xcf, trænere +0x19f, spejdere +0x1b3 og
+  // fysioterapeuter +0x1cf er databasens personer, som i spillets ligaer (oraklet 14/7-01, størrelse 2: 122 af Englands 174 non-league-klubber har
+  // databasens manager). Før fik de en genereret manager uden for hukommelsen (+0xcf = 0 i cmValueMem/trupplanen: omdømmet 0x5407e0 med kendskab
+  // 4 = verdensomdømmet, så fx Bill Edwards/Margate +0x52 £5.562 mod oraklets £24.601)
+  const clubX = new Set<NonNullable<CMWorld['staff']>[number]>();
+  if (memSel && cm?.staffX) for (const row of cm.staffX) {
+    const cj = row[16];
+    if (!cj || cj[0] <= 0 || !g.clubs[cj[0]] || ![5, 6, 8, 9, 10, 12].includes(ldJob(cj[1])) || !memOf(row)) continue;
+    clubX.add(row);
+    const l = dbStaff.get(cj[0]);
+    if (l) l.push(row); else dbStaff.set(cj[0], [row]);
+  }
+  if (memSel && cm?.staffX) for (const row of cm.staffX) {
+    const cj = row[16];
+    // (19/11-backloggen) databasens spillende trænere (job 15, staffX/cmExtra) står også på en trænerplads +0x19f (oraklet 14/7-01: Leicester
+    // Andrews/Flowers, Cambridge Taylor, Sheffield W. Pressman) – før fik deres klubber en genereret træner for meget
+    if (!cj || cj[0] < 0 || ![8, 9, 10, 15].includes(cj[1]) || (cj[1] === 15 && cm.cmRaw?.coach15) || !memOf(row) || clubX.has(row)) continue;
+    const e = extraSlots.get(cj[0]) ?? extraSlots.set(cj[0], { 8: 0, 9: 0, 10: 0 }).get(cj[0])!;
+    e[(cj[1] === 15 ? 8 : cj[1]) as 8 | 9 | 10]++;
+  }
+  // job 15 fra databasen selv (cmRaw.coach15): alle klubbens spillende trænere tæller, også dem uden for hukommelsen
+  if (memSel && cm?.cmRaw?.coach15) for (const [k, v] of Object.entries(cm.cmRaw.coach15)) {
+    const id = Number(k);
+    if (!g.clubs[id]) continue;
+    (extraSlots.get(id) ?? extraSlots.set(id, { 8: 0, 9: 0, 10: 0 }).get(id)!)[8] += v;
+  }
   // sub_535a80's skabelonpulje (0x537640): originalens staff-tabel i hukommelsen – personerne i staff-id-orden (spillerne, som 0x524d70 beholder, og
   // ikke-spillerne i hukommelsen: staffMem/row[15] for de valgte lande), så reserveposterne 0x52638a og de 16 menneskepladser. Levende: hver spiller
   // skrives tilbage, når han er behandlet (poolSet), så de senere skabeloner ser de udfyldte værdier (0x53a610 læser spillerposten).
@@ -411,6 +466,9 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     ids.sort((a, b) => a[0] - b[0]);
     const slots = ids.map(([, x]) => x);
     ids.forEach(([id, x], k) => { if (x) poolSlot.set(id, k); });
+    // 0x527240 kører først i 0x524d70 (0x524ea0) og lægger sine poster efter databasens; trimningen bevarer rækkefølgen – oraklet 14/7-01 frø 1:
+    // databasens 8.359 poster, 0x527240's 355 (8359..8713), reserveposterne 0x52638a (174) og de 16 menneskepladser
+    for (let k = count0x527240(g, dbStaff); k > 0; k--) slots.push(null);
     for (const r of rows.slice(world.players.length)) {
       const id = r[F.id] as number, rt = rtOf(id);
       if (!rt || !keepRow(r)) continue;
@@ -710,60 +768,6 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // (MODERN_PARITY pengeprincip B) 2026/27 i ægte tilstand: € → originalens £ pr. liga = databasens løn / spillets løn (cmMoney.ts)
   if (cmRawLogic) g.cmGbp = cmGbpMeasure(g, dbWageGbp);
   progress('staff', 0.12);
-  // Staff – med den originale/CM-database: de rigtige trænere, spejdere og fysioterapeuter fra databasen (CMWorld.staff)
-  const dbStaff = new Map<number, NonNullable<CMWorld['staff']>>();
-  for (const row of cm?.staff ?? []) dbStaff.set(row[0], [...(dbStaff.get(row[0]) ?? []), row]);
-  // originalens spilstart for ikke-spillerposten (cmStaffInit.ts): skabelonpuljen = world-filens stab med hele posten (staff[11])
-  npInit = cm?.cmRaw && season < 2020 && cm.staff?.some((r) => r[11])
-    ? { pool: cm.staff.filter((r) => r[11]).map((r) => npTemplate(npFromWorld(r[7], r[11]!, r[11]![23] ?? r[10]?.[7] ?? 0))), nations: world.nations.map((n) => n.name), seed,
-      sel: cm.staffX ? new Set(o.activeNations) : null }
-    : null;
-  // (MODERN_PARITY 5+6) 2026/27 i ægte tilstand: samme spilstart for ikke-spillerposten (CA/PA, de manglende egenskaber, de interne) af world-cm.json's
-  // staffNp – træningens trænerbytes 0x8b2880, udviklingens trænere og fysioterapeuterne i injury.cpp læser Staff.cmNp; resten af 2001-stabens
-  // spilstart (løn, person-id, omdømme, hukommelse) hører til 2001-verdenen (npInit)
-  const sNp = cmRawLogic ? cm!.cmRaw!.staffNp : undefined;
-  npLogic = sNp && cm!.staff?.some((r) => sNp[r[9]])
-    ? { pool: cm!.staff!.filter((r) => sNp[r[9]]).map((r) => npTemplate(npFromWorld(r[7], sNp[r[9]], sNp[r[9]][23] ?? r[10]?.[7] ?? 0))), nations: world.nations.map((n) => n.name), seed, np: sNp,
-      bx: cm!.cmRaw!.staffBx, natOff: cm!.cmRaw!.natOff }
-    : null;
-  // (MODERN_PARITY 13) stabens modul på 2026/27: hukommelsen 0x524d70 (world-cm.json staffMem – Staff Search 0x7afa70), person-id'erne, databasens
-  // løn (startkontrakterne 0x4c7560/0x83a1b0) og stabsskifterne (cmStaffOn); kræver bestyrelsens poster (staffBx – omdømmerne, viljen 0x844780)
-  const staffLogic = !!npLogic?.bx && !!cm!.cmRaw!.staffMem;
-  memSel = npInit?.sel ?? (staffLogic ? new Set(o.activeNations) : null);
-  memFlags = staffLogic ? cm!.cmRaw!.staffMem! : null;
-  if (npLogic && staffLogic) npLogic.staff = true;
-  natDb = {};
-  staffDbWage.clear();
-  // 0x527240 tæller klubbens pladser (+0x19f/+0x1b3/+0x1cf) med databasens folk – også dem, der her kun er i Staff Search (staffX: klubber uden for
-  // spillets ligaer), så de genererede kun fylder op
-  extraSlots = new Map();
-  // 0x524d70/0x5267c0: en klub i spillet uden for spillets ligaer (de skjulte – fx Englands non-league, bygget efter databasens stab: staffX med
-  // klubben i [16]) har databasens stab, når personen er i originalens hukommelse – klubbens manager +0xcf, trænere +0x19f, spejdere +0x1b3 og
-  // fysioterapeuter +0x1cf er databasens personer, som i spillets ligaer (oraklet 14/7-01, størrelse 2: 122 af Englands 174 non-league-klubber har
-  // databasens manager). Før fik de en genereret manager uden for hukommelsen (+0xcf = 0 i cmValueMem/trupplanen: omdømmet 0x5407e0 med kendskab
-  // 4 = verdensomdømmet, så fx Bill Edwards/Margate +0x52 £5.562 mod oraklets £24.601)
-  const clubX = new Set<NonNullable<CMWorld['staff']>[number]>();
-  if (memSel && cm?.staffX) for (const row of cm.staffX) {
-    const cj = row[16];
-    if (!cj || cj[0] <= 0 || !g.clubs[cj[0]] || ![5, 6, 8, 9, 10, 12].includes(ldJob(cj[1])) || !memOf(row)) continue;
-    clubX.add(row);
-    const l = dbStaff.get(cj[0]);
-    if (l) l.push(row); else dbStaff.set(cj[0], [row]);
-  }
-  if (memSel && cm?.staffX) for (const row of cm.staffX) {
-    const cj = row[16];
-    // (19/11-backloggen) databasens spillende trænere (job 15, staffX/cmExtra) står også på en trænerplads +0x19f (oraklet 14/7-01: Leicester
-    // Andrews/Flowers, Cambridge Taylor, Sheffield W. Pressman) – før fik deres klubber en genereret træner for meget
-    if (!cj || cj[0] < 0 || ![8, 9, 10, 15].includes(cj[1]) || (cj[1] === 15 && cm.cmRaw?.coach15) || !memOf(row) || clubX.has(row)) continue;
-    const e = extraSlots.get(cj[0]) ?? extraSlots.set(cj[0], { 8: 0, 9: 0, 10: 0 }).get(cj[0])!;
-    e[(cj[1] === 15 ? 8 : cj[1]) as 8 | 9 | 10]++;
-  }
-  // job 15 fra databasen selv (cmRaw.coach15): alle klubbens spillende trænere tæller, også dem uden for hukommelsen
-  if (memSel && cm?.cmRaw?.coach15) for (const [k, v] of Object.entries(cm.cmRaw.coach15)) {
-    const id = Number(k);
-    if (!g.clubs[id]) continue;
-    (extraSlots.get(id) ?? extraSlots.set(id, { 8: 0, 9: 0, 10: 0 }).get(id)!)[8] += v;
-  }
   // (hukommelse, iPhone 22/11) staben før løkken pr. klub (id-orden) – createClubStaff skal kun se dem og sine egne nye (id'erne fra g.nextId.staff)
   const preStaff = new Map<number, Staff[]>();
   for (const s of Object.values(g.staff)) { const l = preStaff.get(s.club); if (l) l.push(s); else preStaff.set(s.club, [s]); }
@@ -1273,6 +1277,30 @@ function dob0x527240(rand: (n: number) => number): string {
 }
 
 /** `pre` = klubbens stab fra før løkken over klubberne (id-orden) */
+/** 0x527240's mål pr. klub (trænere +0x19f, spejdere +0x1b3, fysioterapeuter +0x1cf) minus databasens folk kun i Staff Search (extraSlots) –
+ *  null, når klubben ikke er med (uden for de valgte lande eller Englands med omdømme ≤ 500) */
+function targets0x527240(g: GameState, c: Club): { coach: number; scout: number; physio: number } | null {
+  const R = g.cmClubRep?.[c.id] ?? c.rep * 100;
+  if (!memSel?.has(c.nation) || (g.nations[c.nation]?.name === 'England' && R <= 500)) return null;
+  const target = (k: number, max: number) => Math.min(max, Math.max(1, Math.trunc(((R + 500) * k) / 10000)));
+  const xs = extraSlots.get(c.id);
+  return { coach: target(5, 5) - (xs?.[8] ?? 0), scout: target(7, 7) - (xs?.[9] ?? 0), physio: target(3, 3) - (xs?.[10] ?? 0) };
+}
+/** Antallet af 0x527240's genererede poster i hukommelsen (createClubStaff opretter dem senere): pr. klub målet minus databasens folk på pladsen
+ *  (createClubStaff's have: højst 7 trænere/spejdere, 3 fysioterapeuter) */
+function count0x527240(g: GameState, dbStaff: Map<number, NonNullable<CMWorld['staff']>>): number {
+  const ROLE: Record<number, 'coach' | 'scout' | 'physio'> = { 8: 'coach', 9: 'scout', 10: 'physio' };
+  const MAX = { coach: 7, scout: 7, physio: 3 };
+  let n = 0;
+  for (const c of Object.values(g.clubs)) {
+    const t = targets0x527240(g, c);
+    if (!t) continue;
+    const have = { coach: 0, scout: 0, physio: 0 };
+    for (const row of dbStaff.get(c.id) ?? []) { const role = ROLE[ldJob(row[5])]; if (role && have[role] < MAX[role]) have[role]++; }
+    n += Math.max(0, t.coach - have.coach) + Math.max(0, t.scout - have.scout) + Math.max(0, t.physio - have.physio);
+  }
+  return n;
+}
 function createClubStaff(c: Club, world: WorldData, seed: number, date: string, db: NonNullable<CMWorld['staff']>, pre: Staff[]) {
   const g = gs();
   const firstId = g.nextId.staff;
@@ -1320,18 +1348,16 @@ function createClubStaff(c: Club, world: WorldData, seed: number, date: string, 
   // (0x527334/0x527340) – fyldes op til ftol((omd + 500)·k/10000) i 1..max (0x527422/0x527725/0x527a26): trænere k = 5 (+0x19f, højst 5),
   // spejdere k = 7 (+0x1b3, højst 7), fysioterapeuter k = 3 (+0x1cf, højst 3); de nye får job 8/9/10. Ikke porteret: B-holdenes spring
   // (0x540a50) og 0x527d03's ledige managere for klubber uden manager. Ellers spillets egne tal (uden for originalens hukommelse).
-  const R = g.cmClubRep?.[c.id] ?? c.rep * 100;
-  const gen0x527240 = !!memSel?.has(c.nation) && !(g.nations[c.nation]?.name === 'England' && R <= 500);
-  const target = (k: number, max: number) => Math.min(max, Math.max(1, Math.trunc(((R + 500) * k) / 10000)));
-  const xs = gen0x527240 ? extraSlots.get(c.id) : undefined;
-  const coaches = gen0x527240 ? target(5, 5) - (xs?.[8] ?? 0) : 2 + Math.floor(c.rep / 25);
+  const t527 = targets0x527240(g, c);
+  const gen0x527240 = !!t527;
+  const coaches = t527 ? t527.coach : 2 + Math.floor(c.rep / 25);
   for (let i = have.coach; i < coaches; i++) mk('coach', lvl - 8 + r.int(-6, 6), gen0x527240);
-  if (gen0x527240) { for (let i = have.physio; i < target(3, 3) - (xs?.[10] ?? 0); i++) mk('physio', lvl - 5 - 5 * i, true); }
+  if (t527) { for (let i = have.physio; i < t527.physio; i++) mk('physio', lvl - 5 - 5 * i, true); }
   else {
     if (!have.physio) mk('physio', lvl - 5);
     if (c.rep > 55 && have.physio < 2) mk('physio', lvl - 10);
   }
-  const scouts = gen0x527240 ? target(7, 7) - (xs?.[9] ?? 0) : 1 + Math.floor(c.rep / 30);
+  const scouts = t527 ? t527.scout : 1 + Math.floor(c.rep / 30);
   for (let i = have.scout; i < scouts; i++) mk('scout', lvl - 8 + r.int(-6, 6), gen0x527240);
   // stabens løn følger klubbens lønniveau: højst 20 % af spillernes lønsum (*estimeret*) – ellers kostede seks stabsfolk i en
   // lille klub lige så meget som hele truppen, og hundredvis af små klubber gik i minus i første sæson
