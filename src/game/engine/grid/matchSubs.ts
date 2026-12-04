@@ -519,6 +519,40 @@ export function makeMatchSubs(env: MatchSubsEnv) {
       }
     },
     pending: (s: Side) => pending[s].length,
+    /** sub_6ce110 0x6ce12d–0x6ce1fa (side 0) / 0x6ce216–0x6ce2e3 (side 1), BEGGE sider ved hvert kald: holdets keeper = den første i
+     *  indeksrækkefølge på en plads 0..10 med positionsordet 1. Findes ingen (keeperen udvist/båret ud, og ingen har taget pladsen – fx
+     *  menneskets hold, hvor 0x6cdd50 ikke flytter nogen), bliver den første på banen i indeksrækkefølge keeper og får keeperpladsen: den,
+     *  der venter skadet ude (+0x19 = −2, +0x1a = keeperpladsen, +0x20 = −1), bytter sin +0x1a med hans plads (bl), ellers plads 0 – kun
+     *  når pladsen bl har positionsordet 1 (0x6ce1f3). Originalen skriver kun +0x19 (pladsens taktik følger pladsen; +0x37/handlingsevnerne
+     *  først ved 0x6eecb0). Ingen tilfældige tal. Returnerer holdets keeper (null = ingen på banen). (sikker) */
+    keeper(side: Side): GP | null {
+      let res: GP | null = null;
+      for (const s of [0, 1] as Side[]) {
+        const list = sideOf(s);
+        let k: GP | null = null, waiting: GP | null = null;
+        for (const q of list) {
+          if (!k && q.slot >= 0 && q.slot <= 10 && q.pos === L.POS.keeper) k = q;            // 0x6ce150–0x6ce171
+          const x = S(q);
+          if (q.slot === -2 && x.minuteOff === -1 && x.prevSlot >= 0 && x.prevSlot <= 10 && slotTab[s][x.prevSlot]?.pos === L.POS.keeper) waiting = q;   // 0x6ce177–0x6ce1a4 (den sidste)
+        }
+        if (!k) {
+          const first = list.find((q) => q.slot >= 0);                                    // 0x6ce1be: +0x19 ≥ 0
+          if (first) {
+            let bl = 0;
+            if (waiting) { bl = S(waiting).prevSlot; S(waiting).prevSlot = first.slot; }              // 0x6ce1d6–0x6ce1dc
+            k = first;
+            if (slotTab[s][bl]?.pos === L.POS.keeper) {                                               // 0x6ce1ec–0x6ce1fa
+              refresh(s);
+              const form = first.form, skill = first.skill;
+              applySlot(first, bl, slotTab[s][bl]);
+              first.form = form; first.skill = skill;
+            }
+          }
+        }
+        if (s === side) res = k;
+      }
+      return res;
+    },
   };
 }
 export type MatchSubs = ReturnType<typeof makeMatchSubs>;

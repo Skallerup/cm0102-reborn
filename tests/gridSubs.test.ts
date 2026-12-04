@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
-import { gs, squad } from '../src/game/state';
+import { gs, numberGroup, squad } from '../src/game/state';
 import { Rng } from '../src/game/rng';
 import { aiTactic } from '../src/game/sim';
 import { newTactic } from '../src/game/tactics';
@@ -188,5 +188,42 @@ describe('udskiftningerne i gittermotoren', () => {
     expect(m.teamFlags[0]).not.toBe(before);
     expect(m.tactics[0].formation).toBe(f);
     expect(masks()).not.toBe(mk);                                                             // pladsernes masker fra den nye tabel (mapTactic)
+  }, 60_000);
+
+  it('keeperen udvist uden reservemålmand (#41): sub_6ce110 sætter en markspiller i mål – for mennesket og computeren', () => {
+    for (const human of [true, false]) {
+      const [h, a] = teams('Arsenal', 'Leeds United');
+      h.tactic.bench = h.tactic.bench.filter((x) => numberGroup(h.players.find((p) => p.id === x)!) !== 'GK');
+      const home = { club: id('Arsenal'), ...h, players: new Map(h.players.map((p) => [p.id, p])) };
+      const away = { club: id('Leeds United'), ...a, players: new Map(a.players.map((p) => [p.id, p])) };
+      const sim = new GridSim(home, away, { commentary: false, aiSubs: [!human, true], subs: 3 }, new Rng(7));
+      while (sim.minute < 20) sim.step();
+      const eng = (sim as unknown as { g: ReturnType<typeof createGridMatch> }).g;
+      const mine = eng.m.gp.filter((q) => q.side === 0);
+      const gk = mine.find((q) => q.active && q.isKeeper)!;
+      expect(gk.slot).toBe(0);
+      eng.sendOff(gk);
+      const first = mine.find((q) => q.slot >= 0)!;                                          // 0x6ce1be: den første på banen i indeksrækkefølge
+      sim.step();
+      const k = mine.filter((q) => q.active && q.slot >= 0 && q.isKeeper);
+      expect(k.length).toBe(1);                                                              // altid én i mål
+      expect(k[0].slot).toBe(0);
+      expect(k[0]).not.toBe(gk);
+      if (!human) continue;
+      expect(k[0]).toBe(first);                                                              // mennesket: ingen 0x6cdd50-flytning, så 0x6ce110
+      expect(sim.live(0).subsLeft).toBe(3);
+      expect(sim.live(0).tactic.lineup[0]).toBe(first.src.id);                               // UI'ets opstilling følger motoren
+      expect(sim.live(0).on.find((x) => x.id === gk.src.id)?.off).toBe(true);
+      // mennesket kan selv sætte en anden markspiller i mål (taktikskærmen bytter pladser i opstillingen)
+      const other = sim.live(0).on.find((x) => !x.off && x.id !== first.src.id)!;
+      const tac = structuredClone(sim.live(0).tactic), i2 = tac.lineup.indexOf(other.id);
+      tac.lineup[0] = other.id; tac.lineup[i2] = first.src.id;
+      sim.setTactic(0, tac);
+      const oq = mine.find((q) => q.src.id === other.id)!;
+      for (let n = 0; n < 600 && !oq.isKeeper; n++) sim.step();
+      expect(mine.filter((q) => q.active && q.slot >= 0 && q.isKeeper)).toEqual([oq]);
+      expect(sim.live(0).tactic.lineup[0]).toBe(other.id);
+      sim.runToEnd();
+    }
   }, 60_000);
 });

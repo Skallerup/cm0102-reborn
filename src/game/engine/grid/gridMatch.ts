@@ -1186,6 +1186,8 @@ export interface GridMatch {
   substitute(side: Side, outId: number, inId: number): boolean;
   /** menneskets nye taktik (sker ved næste dødbold) */
   setTactic(side: Side, tactic: Tactic): void;
+  /** sub_6cda20(p, 0): rødt kort uden for en hændelse (kun tests/scripts – kampens egne kort går gennem kortlogikken) */
+  sendOff(p: GP): void;
   /** udskiftninger tilbage (minus de ventende) */
   subsLeft(side: Side): number;
   /** udskiftningernes bytes for en spiller (minut ind/ud/udvist/skadet) */
@@ -2019,7 +2021,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     // det modsatte hold scannet, så keeperen målte afstanden til sine egne
     // (runde 11B) sitLists' visninger = gp.filter(side).map(view) (samme liste, gemt pr. visningsepoke)
     nearestOppDist: (side, x, y) => H.nearestOpponent(sitLists().views[side], x, y, true),
-    ownKeeper: (side) => { for (const o of sidesOf(m)[side]) if (o.active && o.pos === L.POS.keeper) return o; return null; },
+    ownKeeper: (side) => subs.keeper(side),                                                    // sub_6ce110 (matchSubs.keeper: uden keeper flyttes den første på banen i mål)
     restartTick: () => restartTick(),                                                          // sub_6c54a0 (nulstilling, computerens taktik, opstillingen)
     incidentTick: () => incidentTick(),
     deadBallTemper: () => deadBallTemper(),
@@ -3440,10 +3442,9 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       return footCheck(type, (p.x === 4 && p.y === gyS ? m.ballDir : H.cellDirection(p.x, p.y, 4, gyS)) - p.facing, D, shotAttrs(p), p.strongFoot);
     },
     // sub_6ce110 (skuddets 0x70230c): holdets keeper – uden en spiller på keeperpladsen (keeperen udvist/båret ud, og mennesket har ikke
-    // skiftet) den første på banen i indeksrækkefølge (0x6ce1be–0x6ce1df; originalen stopper med en fejllog, hvis heller ingen findes). Før
-    // gav det null og en undtagelse i 0x703f4e (k.x) – e2e-fejlen "reading 'x'" (runde 10C). Pladsbyttet 0x6ce1d2–0x6ce1fa er ikke porteret.
-    // Ingen tilfældige tal; uændret, når keeperen er på banen.
-    keeper: (s) => gp.find((o) => o.active && o.side === s && o.pos === L.POS.keeper) ?? gp.find((o) => o.active && o.side === s && o.slot >= 0) ?? null,
+    // skiftet) den første på banen i indeksrækkefølge, som også får keeperpladsen (pladsbyttet 0x6ce1d2–0x6ce1fa, matchSubs.keeper). Før
+    // runde 10C gav det null og en undtagelse i 0x703f4e (k.x). Ingen tilfældige tal; uændret, når keeperen er på banen.
+    keeper: (s) => subs.keeper(s),
     highFlag: (type) => highFlag(type, rand),
     keeperValue: (k, p, type) => keeper700420(k, p.x, p.y, false, type),
     keeper700420: (k, x, y, high, type) => keeper700420(k, x, y, high, type),
@@ -3883,6 +3884,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   };
   return { m, tick, ballInPlay, get finished() { return finished; }, get abandoned() { return abandoned; }, crowdTotal: cr ? cr.total : null, result: () => ({ home: m.stats[0], away: m.stats[1], ticks: m.clock }),
     substitute: (s, o, i) => subs.human(s, o, i), setTactic: (s, t) => { pendingTactic[s] = t; },
+    sendOff: (q) => { st(q.side).reds++; sendOff(q); },
     subsLeft: (s) => subs.subsLeft[s] - subs.pending(s), subState: (p) => subs.state(p), events,
     manOfTheMatch: () => manOfTheMatch6d0f80([0, 1].map((s) => gp.filter((q) => q.side === s)), (q) => subs.state(q)?.minuteOff ?? -1),
     quickRun, teamBlock: (s) => teamBlk[s] };
