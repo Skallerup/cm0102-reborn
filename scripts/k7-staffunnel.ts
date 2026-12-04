@@ -19,7 +19,9 @@ interface Out { weeks: { iso: string; r: Record<string, Row> }[]; bids: Record<s
   /** (kun vores) vurderinger af computerens stabsbud 0x4ce4e0 pr. job: n og ja (købere P/1/2/3) */
   ans?: Record<string, Row>;
   /** skifter pr. job og fra→til (P/1/2/3/NL/X/-), og personer budt på pr. job (antal, heraf skiftet til en byder) */
-  mv2?: Record<string, number>; bp?: Record<string, number> }
+  mv2?: Record<string, number>; bp?: Record<string, number>;
+  /** (TRACE=1) trænere: første budtag pr. (person/køber) og skifterne med dato */
+  tr?: string[] }
 const str = (m: SparseMem, a: number, n = 54) => { let s = ''; if (!a) return s; for (let i = 0; i < n; i++) { const c = m.u8(a + i); if (!c) break; s += String.fromCharCode(c); } return s.trim(); };
 const wk = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 const add = (o: Row, k: string, v = 1) => { o[k] = (o[k] ?? 0) + v; };
@@ -46,6 +48,7 @@ function oracle(): Out {
   let div: Record<string, Row> = {};
   const mvKeys = new Map<string, string>(), mv2K = new Map<string, string>(), bidOn = new Map<string, string>(), bidBy = new Set<string>(), mvTo = new Set<string>(), mvM = new Map<string, string>();
   let last = '';
+  const trO = new Map<string, { a: string; b: string; st: string; sel: string; by: string }>(), trM: string[] = [];
   for (let si = 0; si < snaps.length; si++) {
     const e = snaps[si], m = loadDaySnap(ix, e);
     const C = m.u32(0xae23b4), nc = m.s32(0xae235c), S = m.u32(0xae23bc);
@@ -58,6 +61,8 @@ function oracle(): Out {
       if (!'P123'.includes(grp(buyer))) continue;
       const k = `${buyer}/${pl}`, prev = seen.get(k);
       bidOn.set(`${pl}`, JOBS[m.u8(S + 0x6e * pl + 0x3d)] ?? 'x'); bidBy.add(`${pl}/${buyer}`);
+      // budt job +0x11 (6/8/9, 0xb = spiller), tilstand +0x2c og tidsnibble +0x30 & 0xf; personens job +0x3d
+      if (m.u8(o + 0x11) === 8) { const z = `${m.u8(o + 0x2c)}/${m.u8(o + 0x30) & 0xf}`, f = trO.get(k); if (!f) trO.set(k, { a: e.iso, b: e.iso, st: `j${m.u8(S + 0x6e * pl + 0x3d)} ${z}`, sel: grp(clubOf(pl)), by: grp(buyer) }); else { f.b = e.iso; if (!f.st.endsWith(z)) f.st += `>${e.iso.slice(5)}:${z}`; } }
       if (prev === undefined || prev < si - 1) add(bids, JOBS[m.u8(S + 0x6e * pl + 0x3d)] ?? `j${m.u8(S + 0x6e * pl + 0x3d)}`);
       seen.set(k, si);
     }
@@ -70,6 +75,7 @@ function oracle(): Out {
       const jj = JOBS[m.u8(S + 0x6e * m.s32(r) + 0x3d)] ?? 'x';
       mvKeys.set(`${m.s32(r)}|${d}|${m.s32(r + 0x10)}`, jj);
       mv2K.set(`${m.s32(r)}|${d}|${m.s32(r + 0x10)}`, `${jj} ${grp(m.s32(r + 0x14))}>${grp(m.s32(r + 0x10))}`);
+      if (jj === 'coach' && !mvKeys.has(`${m.s32(r)}|${d}|${m.s32(r + 0x10)}|t`)) { mvKeys.set(`${m.s32(r)}|${d}|${m.s32(r + 0x10)}|t`, 'x'); trM.push(`MOVE ${d} ${m.s32(r)} ${grp(m.s32(r + 0x14))}>${grp(m.s32(r + 0x10))} buyer ${m.s32(r + 0x10)}`); }
       mvTo.add(`${m.s32(r)}/${m.s32(r + 0x10)}`); mvM.set(`${m.s32(r)}|${d}|${m.s32(r + 0x10)}`, `${jj} m${d.slice(2, 7)}`);
     }
     if (wk(e.iso) !== last) {
@@ -96,11 +102,12 @@ function oracle(): Out {
     (m as { release?: () => void }).release?.();
     process.stderr.write(`${e.iso}\n`);
   }
-  const moves: Record<string, number> = {}; for (const j of mvKeys.values()) add(moves, j);
+  const moves: Record<string, number> = {}; for (const [k2, j] of mvKeys) if (!k2.endsWith('|t')) add(moves, j);
+  const tr = [...trM, ...[...trO].map(([k2, f]) => `BID ${f.a} ${k2} last ${f.b} st ${f.st} ${f.sel}>${f.by}`)].sort((x, y) => x.slice(4, 14).localeCompare(y.slice(4, 14)));
   const mv2: Record<string, number> = {}; for (const j of mv2K.values()) add(mv2, j); for (const j of mvM.values()) add(mv2, j);
   const bp: Record<string, number> = {};
   for (const [pl, j] of bidOn) { add(bp, `${j} personer`); if ([...bidBy].some((x) => x.startsWith(pl + '/') && mvTo.has(x))) add(bp, `${j} skiftet til byder`); }
-  return { weeks, bids, div, moves, mv2, bp };
+  return { weeks, bids, div, moves, mv2, bp, tr };
 }
 
 async function ours(): Promise<Out> {
@@ -122,6 +129,7 @@ async function ours(): Promise<Out> {
   const grp = (cid: number) => { const c = g.clubs[cid]; if (!c) return '-'; if (c.nation !== eng) return 'X'; return TIER[g.comps[c.league]?.name ?? g.leagues[c.league]?.name ?? ''] ?? 'NL'; };
   const weeks: Out['weeks'] = [], bids: Record<string, number> = {}, seen = new Set<string>();
   const bidOnU = new Map<number, string>(), bidByU = new Set<string>();
+  const trU = new Map<string, { a: string; b: string; due: string; sel: string; by: string }>(), trM: string[] = [];
   let div: Record<string, Row> = {};
   let last = '', guard = 0;
   while (g.date < TO && guard++ < 40000) {
@@ -135,6 +143,7 @@ async function ours(): Promise<Out> {
       const k = `${mv.c}/${mv.s}/${mv.at ?? mv.due}`;
       if (!seen.has(k)) { seen.add(k); add(bids, JOBS[mv.job] ?? `j${mv.job}`); }
       bidOnU.set(mv.s, JOBS[mv.job] ?? `j${mv.job}`); bidByU.add(`${mv.s}/${mv.c}`);
+      if (mv.job === 8) { const k2 = `${mv.s}/${mv.c}`, f = trU.get(k2); if (!f) trU.set(k2, { a: mv.at ?? iso, b: iso, due: mv.due, sel: `${g.staff[mv.s]?.role} ${mv.from ? grp(mv.from) : '-'}`, by: grp(mv.c) }); else { f.b = iso; f.due = mv.due; } }
     }
     if (wk(iso) !== last) {
       last = wk(iso);
@@ -162,6 +171,7 @@ async function ours(): Promise<Out> {
   const mv2: Record<string, number> = {}, mvTo = new Set<string>();
   const rj = (r: string) => r === 'scout' ? 'scout' : r === 'coach' ? 'coach' : r === 'assistant' ? 'ass' : r;
   for (const s of Object.values(g.staff)) for (const mv of s.moves ?? []) if (mv.date >= FROM && 'P123'.includes(grp(mv.to))) {
+    if (rj(s.role) === 'coach') trM.push(`MOVE ${mv.date.slice(0, 10)} ${s.id} ${mv.from ? grp(mv.from) : '-'}>${grp(mv.to)} buyer ${mv.to}`);
     add(mv2, `${rj(s.role)} ${mv.from ? grp(mv.from) : '-'}>${grp(mv.to)}`); add(mv2, `${rj(s.role)} m${mv.date.slice(2, 7)}`); mvTo.add(`${s.id}/${mv.to}`);
     if (rj(s.role) === 'coach' && !bidByU.has(`${s.id}/${mv.to}`)) process.stderr.write(`UBUDT coach ${s.id} ${s.first} ${s.last} ${mv.date} ${mv.from}>${mv.to} ${mv.from ? grp(mv.from) : '-'}>${grp(mv.to)}\n`);
   }
@@ -171,7 +181,8 @@ async function ours(): Promise<Out> {
   }
   const bp: Record<string, number> = {};
   for (const [sid, j] of bidOnU) { add(bp, `${j} personer`); if ([...bidByU].some((x) => x.startsWith(sid + '/') && mvTo.has(x))) add(bp, `${j} skiftet til byder`); }
-  return { weeks, bids, div, moves, ans, mv2, bp };
+  const tr = [...trM, ...[...trU].map(([k2, f]) => `BID ${f.a.slice(0, 10)} ${k2} last ${f.b} due ${f.due.slice(0, 10)} ${f.sel}>${f.by}`)].sort((x, y) => x.slice(4, 14).localeCompare(y.slice(4, 14)));
+  return { weeks, bids, div, moves, ans, mv2, bp, tr };
 }
 
 function report(o: Out, us: Out[]): void {
