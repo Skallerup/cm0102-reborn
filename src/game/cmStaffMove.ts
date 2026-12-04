@@ -52,6 +52,7 @@
 // og uden ønskelisterne at kun klubber i de valgte lande henter stab. Ikke porteret: reserveholdets manager (rolle 7 – findes ikke i spillet),
 // 0x690890 for spillets genererede stab (ingen ikke-spillerpost), trupplanen for menneskets klub ved hans egen ansættelse (0x84abe0 – fyrer ikke),
 // arbejdstilladelsens 0x8c7950 for stab med landskampe/landshold (de slipper igennem).
+import { FNP } from './fnProbe';
 import type { Club, GameState, Player, Staff, StaffRole } from './types';
 import { npStaffMap, playingStaffPlayer } from './cmRetire';
 import { cmGbp } from './cmMoney';
@@ -279,12 +280,15 @@ function findStaffTarget(g: GameState, env: BoardEnv, club: Club, job: number, b
     const vk = s.id * 32 + job;
     let v = vMemo?.get(vk);
     if (v === undefined) { v = scoreStaffForJob(env, p, cid, job, mgr); vMemo?.set(vk, v); }
+    if (FNP.on) FNP.on(0x69d1b0, { club: cid, staff: s.id, job, v });
     if (v < T || v < bestV - 10000) continue;
     // 0x84060e–0x84063c: v' = ftol((rand(17) + 92) · 0,01 · v) skal slå den bedste
     const v2 = ftol((rand(17) + 0x5c) * 0.01 * v);
     if (v2 <= bestV) continue;
     // 0x840682/0x8407a2: viljen 0x844780(staff, klub, 1, job, NULL) ≥ 3,15 – ellers er han ikke mål
-    if (cmStaffWill(g, s, cid, job, staffJobInterest(g, env, p, cid, job)) < 3.15) continue;
+    const will = cmStaffWill(g, s, cid, job, staffJobInterest(g, env, p, cid, job));
+    if (FNP.on) FNP.on(0x844780, { club: cid, staff: s.id, job, will });
+    if (will < 3.15) continue;
     bestV = v2; best = s;                                                           // 0x84093f
   }
   return best;
@@ -357,6 +361,7 @@ function staffTail(g: GameState, cid: number, clubT: number, fire: boolean): voi
       env ??= boardEnv(g, g.date, undefined, true);
       const p = env.person(s.id);
       if (p && p.np) v = scoreStaffForJob(env, p, cid, sl.role, env.manager(cid));
+      if (FNP.on) FNP.on(0x69d1b0, { club: cid, staff: s.id, job: sl.role, v, tail: 1 });
     }
     if (v >= T) { sl.f = s.id; sl.bb = 0; }
     else if (fire) { sl.f = sl.s13 = -1; fireStaff(g, s, cid, sl.role); }
@@ -400,6 +405,7 @@ function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number
     const budget = opts.share ? Math.trunc(opts.share.budget / (SHARE[sl.role] * opts.share.n)) : sl.b7 ?? 0;
     const g2 = sl.b24 & 0x1e;
     const best = findStaffTarget(g, env, club, sl.role, budget, sl.b3 ?? 0, g2 === 0xa || g2 === 0xc, rand, pairs, opts.excl, vMemo);
+    if (FNP.on) FNP.on(0x83f3a0, { club: cid, job: sl.role, slot: i, budget, T: sl.b3 ?? 0, target: best ? best.id : -1 });
     if (!best) return;
     sl.f = best.id; changed = true;                                                 // målet (+0xf)
     // 0x840ad3: 0x8423f0(målet, klub) – parret på listen, så klubbens næste plads ikke vælger ham (0x83fd67)
