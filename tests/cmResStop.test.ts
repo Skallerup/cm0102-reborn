@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
-import { continueGame, createLiveMatch, finishUserMatch } from '../src/game/sim';
+import { continueGame, createLiveMatch, finishUserMatch, quickPlayUserMatch } from '../src/game/sim';
 import { applyAction } from '../src/game/actions';
 import { addDays } from '../src/game/dates';
 import { RSV_COMP } from '../src/game/cmReserveMatches';
@@ -19,14 +19,20 @@ describe('styret reservekamp stopper dagsløkken (MATCH_DAY 0x6b4553)', () => {
   createGame(world, { managerName: 'T', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
   const g = gs() as GameState;
   let nextId = -1000000900;
-  /** en reservekamp i morgen; spil frem til den dag (eller til dagsløkken stopper) */
+  /** en reservekamp i morgen; spil frem til den dag (eller til dagsløkken stopper). Menneskets førsteholdskampe undervejs (fx en
+   *  venskabskamp, hvis datoer følger frøet/startdataene) spilles hurtigt og tæller ikke – testen måler kun reservekampen. */
   const toRsvDay = () => {
     const id = nextId--;
     const date = addDays(g.date, 1);
     g.cmRsv!.fx.push({ id, date, home: mu, away: ars });
-    let r = continueGame();
-    for (let i = 0; i < 4 && !r.match && g.date < date; i++) r = continueGame();
-    if (!r.match && g.date === date && !g.dayDone) r = continueGame();
+    const step = () => {
+      let r = continueGame();
+      for (let k = 0; k < 4 && r.match && r.match !== id && g.fixtures[r.match]?.comp !== RSV_COMP; k++) { quickPlayUserMatch(); r = continueGame(); }
+      return r;
+    };
+    let r = step();
+    for (let i = 0; i < 4 && !r.match && g.date < date; i++) r = step();
+    if (!r.match && g.date === date && !g.dayDone) r = step();
     return { id, r };
   };
 
