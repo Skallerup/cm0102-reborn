@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Ejerens melding: webp hentes først ved visning (CacheFirst) – fejl gav tom baggrund; listerne huskede fejlen hele sessionen; nu forhåndsindlæsning + genforsøg + photoFallbacks
+- 2026-12-04 – Skudt live (v0.46.0): accept_transfer_bid 0x8c0080 @0x8c01c2–0x8c0220: 0x846920(staff, køber, 0, 0, 0x849f00, &grunde) < 0,75 → 0x8d8310 rejects move (tilstand 0xf, +0x2e = 3, 10 dage) i stedet for playerInterest-skøn; listede spillere: originalen scanner ikke transferlisten (liste A 0x83a780 −£1,5 mio.), oraklet 6,5–33 % med bud; FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): Ejerens ønske: newsMatch.ts (fixture-link/fid/intl, ellers match på dato+hold+resultat), id ved oprettelse for board.c/news.injury/cmcup/scout/intl.my; Shell showLiveMatchSide kun under live; venskabskampe gemmer ingen kamp (ikke linket)
 - 2026-12-04 – Skudt live (v0.46.0): Ejerens melding: Inbox respond + CmIncomingBidPanel-tilstand i useRouteState (bid<id>.*); newsParams viser o.fee levende for incomingBid/aiFinalOffer/aiRaised (0x8d3520 læser buddet levende)
 - 2026-12-04 – Skudt live (v0.46.0): Versionstjek: /build.json (no-store) mod BUILD_SHA (VERCEL_GIT_COMMIT_SHA) ved åbning/synlig/10 min; toast → flushAutosave + SKIP_WAITING + genindlæs (ellers hardReload); kold start tager ventende SW i brug < 6 s; reloadOnce-spærre; aldrig under nyt spil
