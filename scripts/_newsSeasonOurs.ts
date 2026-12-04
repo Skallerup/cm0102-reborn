@@ -9,6 +9,8 @@ const CLUB = process.env.CLUB ?? 'Arsenal';
 const user = w.clubs.find((c) => c[1] === CLUB)![0];
 createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, activeNations: [eng], lang: 'en', masking: true, seed: Number(process.env.SEED ?? 1), mode: 'authentic' });
 const g = gs();
+// oraklet: Arsenal på ferie (oracle/README.md – assistenten styrer); HOLIDAY=0 slår det fra
+if (process.env.HOLIDAY !== '0') g.manager.holiday = {};
 const end = process.env.END ?? '2002-06-30';
 const seen = new Map<number, string>(); const dts = new Map<number, string>();
 const kOf = (n: { key: string; params: Record<string, unknown> }) => n.key === 'board.cm' ? `board.cm(${String(n.params.k ?? n.params.bd ?? '').slice(0, 12)})` : n.key;

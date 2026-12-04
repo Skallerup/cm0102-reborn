@@ -451,7 +451,7 @@
         },
         {
           "id": "news-scope",
-          "title": "Nyhedsomfang 0x785d40: antal og typer pr. dag mod oraklet (K2 19/11) – 3/12: landskampenes 0x1d/0x24 klaret (startdagens venskabskampe 6/10-01 via 0x5cbb00, U21-kampenes 0x7706c0); reservenyhederne 0x25 klaret (0x5ad780's landsholdsudtagelser 0x776fc0 dropper reservekampen torsdagen efter landskampene; Arsenal frø 1/2/3 vi 27/28/24 mod orakel 26/23/25 – resten er førsteholdets søndags-/mandagskampe); åbent: mediehistorier 0xbdd/0xbdf, sæsonens kåringer 0x1b juni",
+          "title": "Nyhedsomfang 0x785d40: antal og typer pr. dag mod oraklet (K2 19/11) – 3/12: landskampenes 0x1d/0x24 klaret (startdagens venskabskampe 6/10-01 via 0x5cbb00, U21-kampenes 0x7706c0); reservenyhederne 0x25 klaret (0x5ad780's landsholdsudtagelser 0x776fc0 dropper reservekampen torsdagen efter landskampene; Arsenal frø 1/2/3 vi 27/28/24 mod orakel 26/23/25 – resten er førsteholdets søndags-/mandagskampe); 4/12: målingen kørte uden ferie (oraklet har Arsenal på ferie → 0x600a50(klub,0)=0, CONTRACT_MANAGER fornyer Arsenals kontrakter) – rettet i _newsSeasonOurs.ts; med ferie påmindelserne 0xbbd vi 21,0 mod orakel 23,7 (før 55). Største resterende (3 frø, vi/orakel): 0xbb8 kontraktsvaret 0x4d49a0 0/23,7 (cmContractManager FORCE springer 0x4d49a0 over – også dens 0x846920 + rand(3) 0x4d4d12 for alle klubber), raske 0x7d1 58/37,7, transfers 0xfa8 49,7/61,7; åbent: mediehistorier 0xbdd/0xbdf",
           "size": "M",
           "hours": 6,
           "gain": 4,
