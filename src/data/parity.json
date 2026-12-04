@@ -355,7 +355,7 @@
         },
         {
           "id": "scr-k3",
-          "title": "K3: 134 ikke-originale tekster (cl 55, intl 9, staffrep 10, attr/player 7 hver; resten har ingen exe-streng – se NOTES) – ret til exe-ordlyd eller læg i Game Options",
+          "title": "K3: 126 ikke-originale tekster (kilder: exe + Data/language.ldb + Data/*.cfg; cl 50, intl 9, staffrep 10, attr/player 7 hver; resten har ingen exe-streng – se NOTES) – ret til exe-ordlyd eller læg i Game Options",
           "size": "M",
           "hours": 8,
           "gain": 2,

@@ -1,5 +1,5 @@
 {
- "total": 134,
+ "total": 126,
  "areas": {
   "common": 1,
   "top": 2,
@@ -11,13 +11,12 @@
   "player": 7,
   "transfer": 6,
   "neg": 1,
-  "cl": 55,
+  "cl": 50,
   "tac": 1,
-  "fix": 3,
-  "cm": 3,
+  "fix": 2,
+  "cm": 2,
   "stage": 3,
   "comp": 3,
-  "tbl": 1,
   "role": 1,
   "staff": 3,
   "club": 6,

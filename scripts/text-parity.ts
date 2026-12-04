@@ -35,7 +35,8 @@ function norm(s: string): string {
 }
 
 function loadBlob(): string {
-  const raw = gunzipSync(readFileSync(join(DATA, 'cm0102-strings.txt.gz'))).toString('latin1');
+  // exe'ens strenge + sprogdatabasen (Data/language.ldb) og Data/*.cfg (se cm0102-language-strings.txt.gz, udtrukket med `strings -n 4`)
+  const raw = ['cm0102-strings.txt.gz', 'cm0102-language-strings.txt.gz'].map((f) => gunzipSync(readFileSync(join(DATA, f))).toString('latin1')).join('\n');
   const out: string[] = [];
   // pladsholderens eksempel kan indeholde linjeskift ("<%s - wage amount(e.g.\n 20000)> p/w") – `strings` deler strengen der
   const rawLines = raw.split('\n');
