@@ -3,6 +3,8 @@ import { compName, dateFmt, getLang, has, money, moneyCm, moneyWage, natName, t 
 import { useNav, type Route } from '../core';
 import { ClubLink, PlayerLink } from '../components';
 import type { NewsItem } from '../../game/types';
+import { hasMatchView } from '../../game/miniReport';
+import { matchTargetRoute, newsMatchTarget } from '../../game/newsMatch';
 import { cmOfferState, offerAnswerFee } from '../../game/offerFee';
 import { gs, onGameSwitch } from '../../game/state';
 import { cmScoutReportBody } from '../cmScoutNews';
@@ -412,7 +414,7 @@ export function useOpenLink() {
     if (!l) return;
     if (l.kind === 'player') nav({ name: 'player', id: l.id });
     else if (l.kind === 'club') nav({ name: gs().jobOffers.includes(Number(l.id)) ? 'jobs' : 'club', id: l.id });
-    else if (l.kind === 'fixture') nav(gs().reports[Number(l.id)] ? { name: 'report', id: l.id } : { name: 'fixtures' });
+    else if (l.kind === 'fixture') nav(hasMatchView(gs(), Number(l.id)) || gs().fixtures[Number(l.id)]?.result ? { name: 'report', id: l.id } : { name: 'fixtures' });
     else if (l.kind === 'offer') nav({ name: 'transfers', tab: 'offers' });
     else if (l.kind === 'comp') nav({ name: 'competitions', id: l.id });
     else if (l.kind === 'awards') nav({ name: 'awards', state: { awId: Number(l.id) } });
@@ -466,6 +468,15 @@ function playerFor(n: NewsItem, name: string): number | undefined {
   return ids.find((id) => g.players[id]?.club === g.userClub);
 }
 
+/** resultatet i en kampnyhed ("2-1") åbner kampen (kamprapport/landskamp/reservekamp) – ejerens ønske 4/12 */
+function ResultLink({ n, text }: { n: NewsItem; text: string }) {
+  const { nav } = useNav();
+  const tg = newsMatchTarget(gs(), n);
+  if (!tg) return <span>{text}</span>;
+  return <a className="link cx-news-result" data-testid="news-result" onClick={(e) => { e.stopPropagation(); nav(matchTargetRoute(gs(), tg) as Route); }}>{text}</a>;
+}
+const SCORE_RE = /^\d{1,2}[-–]\d{1,2}$/;
+
 function NewsLink({ kind, id, text }: { kind: 'player' | 'club' | 'staff' | 'nation' | 'comp'; id: number | string; text: string }) {
   const { nav } = useNav();
   const to: Route = kind === 'club' ? clubRoute(Number(id)) : kind === 'nation' ? nationRoute(Number(id)) : kind === 'comp' ? { name: 'competitions', id } as Route : { name: kind, id } as Route;
@@ -473,8 +484,9 @@ function NewsLink({ kind, id, text }: { kind: 'player' | 'club' | 'staff' | 'nat
 }
 
 /** Slå en tekstbid op som spiller / stabsperson / klub / nation / turnering (nyhedens eget link og entydige navne først) */
-function entityFor(n: NewsItem, label: string): { kind: 'player' | 'club' | 'staff' | 'nation' | 'comp'; id: number | string } | undefined {
+function entityFor(n: NewsItem, label: string): { kind: 'player' | 'club' | 'staff' | 'nation' | 'comp' | 'result'; id: number | string } | undefined {
   const x = names();
+  if (SCORE_RE.test(label)) return newsMatchTarget(gs(), n) ? { kind: 'result', id: 0 } : undefined;
   const pid = playerFor(n, label);
   if (pid) return { kind: 'player', id: pid };
   const sid = x.staff.get(label);
@@ -493,13 +505,13 @@ function entityFor(n: NewsItem, label: string): { kind: 'player' | 'club' | 'sta
  * nationer og turneringer – længste match først (op til fem ord), også med genitiv ("Coventry City's"). Teksten ændres ikke.
  */
 export function autoLink(text: string, n: NewsItem, keyBase: string | number = 'a'): ReactNode {
-  if (!text || !/\p{Lu}/u.test(text)) return text;
+  if (!text || !/\p{Lu}|\d[-–]\d/u.test(text)) return text;
   const tokens = text.split(/( +|\n+)/); // ord og skilletegn skiftevis
   const out: ReactNode[] = [];
   let buf = '';
   const flush = () => { if (buf) { out.push(buf); buf = ''; } };
   for (let i = 0; i < tokens.length; ) {
-    let hit: { kind: 'player' | 'club' | 'staff' | 'nation' | 'comp'; id: number | string; span: number; label: string; rest: string } | null = null;
+    let hit: { kind: 'player' | 'club' | 'staff' | 'nation' | 'comp' | 'result'; id: number | string; span: number; label: string; rest: string } | null = null;
     if (i % 2 === 0 && /^[\p{Lu}\p{N}]/u.test(tokens[i])) {
       for (let k = 5; k >= 1 && !hit; k--) {
         const sl = tokens.slice(i, i + k * 2 - 1);
@@ -507,7 +519,7 @@ export function autoLink(text: string, n: NewsItem, keyBase: string | number = '
         const raw = sl.join('');
         const m = /^(.*?)((?:'s|’s|'|’)?[.,!?:;"”)]*)$/su.exec(raw);
         const label = m ? m[1] : raw;
-        if (label.length < 4 && k === 1) continue;
+        if (label.length < 4 && k === 1 && !SCORE_RE.test(label)) continue;
         if (!label) continue;
         const e = entityFor(n, label);
         if (e) hit = { ...e, span: k * 2 - 1, label, rest: raw.slice(label.length) };
@@ -515,7 +527,7 @@ export function autoLink(text: string, n: NewsItem, keyBase: string | number = '
     }
     if (hit) {
       flush();
-      out.push(<NewsLink key={`${keyBase}${i}`} kind={hit.kind} id={hit.id} text={hit.label} />);
+      out.push(hit.kind === 'result' ? <ResultLink key={`${keyBase}${i}`} n={n} text={hit.label} /> : <NewsLink key={`${keyBase}${i}`} kind={hit.kind} id={hit.id} text={hit.label} />);
       buf = hit.rest;
       i += hit.span;
     } else { buf += tokens[i]; i++; }
@@ -536,6 +548,8 @@ function linked(n: NewsItem, key: string): ReactNode {
     if (v === undefined) return <Fragment key={i}></Fragment>;
     // klassisk: originalens nyheder (transfers 0x8d3520…0x8e51d0, kontrakter 0x4d4fb0, bøder 0x758fe0) viser beløbet fuldt + rundet (flag 6),
     // lønninger via 0x85e750 (flag 0xA)
+    // reservekampenes (a-b) og pokalkampenes (x-y) resultat
+    if (typeof v === 'number' && ((n.key.startsWith('res.') && (part === 'a' || part === 'b')) || (n.key.startsWith('cmcup.') && (part === 'x' || part === 'y')))) return <ResultLink key={i} n={n} text={String(v)} />;
     if (typeof v === 'number' && MONEY_PARAMS.has(part)) return <span key={i}>{part.startsWith('wage') ? moneyWage(v) : moneyCm(v, 6)}</span>;
     const text = String(v);
     if (part === 'player') {

@@ -75,7 +75,7 @@ export function setBoardExpectation() {
 }
 
 /** Efter hver kamp for brugerens hold */
-export function boardAfterMatch(scored: number, conceded: number, oppClub: number, compType: string) {
+export function boardAfterMatch(scored: number, conceded: number, oppClub: number, compType: string, fid?: number) {
   const g = gs();
   const club = g.clubs[g.userClub];
   if (!club) return;
@@ -86,11 +86,11 @@ export function boardAfterMatch(scored: number, conceded: number, oppClub: numbe
   const pts = scored > conceded ? 3 : scored === conceded ? 1 : 0;
   const weight = compType === 'league' ? 1.6 : compType === 'continental' ? 1.2 : 0.8;
   g.board.confidence = clamp(g.board.confidence + (pts - expected) * weight, 0, 100);
-  boardMatchComment(scored, conceded, oppClub, compType, diff);
+  boardMatchComment(scored, conceded, oppClub, compType, diff, fid);
 }
 
 /** Af og til siger bestyrelsen sin mening om en bestemt kamp */
-function boardMatchComment(scored: number, conceded: number, oppClub: number, compType: string, diff: number) {
+function boardMatchComment(scored: number, conceded: number, oppClub: number, compType: string, diff: number, fid?: number) {
   const g = gs();
   const opp = g.clubs[oppClub];
   if (!opp) return;
@@ -119,7 +119,7 @@ function boardMatchComment(scored: number, conceded: number, oppClub: number, co
   }
   if (!key || !rng.chance(p)) return;
   g.board.lastComment = g.date;
-  addNews({ cat: 'board', key, params: { opp: opp.name, score: `${scored}-${conceded}` } });
+  addNews({ cat: 'board', key, params: { opp: opp.name, score: `${scored}-${conceded}`, ...(fid !== undefined ? { fid } : {}) } });
 }
 
 /** Månedlig vurdering */

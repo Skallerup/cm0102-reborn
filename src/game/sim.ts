@@ -757,7 +757,7 @@ function userMatchResult(f: Fixture, rep: MatchReport) {
     const conceded = userHome ? as.goals : hs.goals;
     // draft-liga: ingen bestyrelse, presse eller fans
     if (!g.draft) {
-      if (!cmBoardOn(g)) boardAfterMatch(scored, conceded, opp, comp?.type ?? 'league');
+      if (!cmBoardOn(g)) boardAfterMatch(scored, conceded, opp, comp?.type ?? 'league', f.id);
       // "A scout from [klub] was spotted at your last match" (nyheden 0xfbd) kommer KUN fra ønskelisternes 0x83f3a0 → 0x587220 (cmShortlistGame.ts).
       // Det tidligere estimat her (30 % efter hver kamp) er fjernet; trækket bevares, så tilfældighederne i gamle spil er uændrede.
       rng.chance(0.3);
@@ -775,7 +775,7 @@ function userMatchResult(f: Fixture, rep: MatchReport) {
       // den originale database i ægte tilstand: konditionsmodulet sender originalens ene skadenyhed (cmFitnessGame.ts) – ikke også denne
       if (line.injured && g.players[line.id]?.club === g.userClub && !cmFitOn(g)) {
         const p = g.players[line.id];
-        addNews({ cat: 'injury', key: 'news.injury', params: { player: pname(p), injury: p.injury?.key ?? 'bruise', days: p.injury?.days ?? 0, club: g.clubs[g.userClub]?.short ?? '', opp: g.clubs[opp].name, score: `${scored}-${conceded}`, comp: comp?.name ?? '', res: key.slice(6) }, link: { kind: 'player', id: p.id } });
+        addNews({ cat: 'injury', key: 'news.injury', params: { fid: f.id, player: pname(p), injury: p.injury?.key ?? 'bruise', days: p.injury?.days ?? 0, club: g.clubs[g.userClub]?.short ?? '', opp: g.clubs[opp].name, score: `${scored}-${conceded}`, comp: comp?.name ?? '', res: key.slice(6) }, link: { kind: 'player', id: p.id } });
       }
     }
   }

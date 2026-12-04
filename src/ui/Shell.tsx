@@ -64,6 +64,7 @@ import { ClubScreen } from './screens/Club';
 import { Assistant, ComparePage } from './screens/Assistant';
 import { MatchScreen } from './screens/Match';
 import { ReportScreen } from './screens/Report';
+import { showLiveMatchSide } from './matchSideMode';
 import { PlayedMatchClassic } from './screens/PlayedMatchClassic';
 import { NoRecentMatchesClassic } from './screens/NoRecentMatchesClassic';
 import { ReserveMatchClassic } from './screens/ReserveMatchClassic';
@@ -625,7 +626,7 @@ export function Shell() {
           if (await askConfirm(t('top.quitConfirm')) && await saveBeforeQuit()) { forgetLast(); setGame(null); }
         };
         // kampskærmen (CM 01/02): minuttet øverst og kampens knapper i stedet for de almindelige
-        if (matchSide && (route.name === 'match' || route.name === 'report')) {
+        if (matchSide && showLiveMatchSide(route.name, matchSide.s)) {
           const ms = matchSide.s, ma = matchSide.a;
           return (
             <aside className="cx-side">

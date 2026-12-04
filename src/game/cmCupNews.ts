@@ -106,7 +106,7 @@ export function cmCupTieNews(comp: Competition, tie: Tie, f: Fixture, dec: CupDe
     const own = g.clubs[club], opp = g.clubs[club === f.home ? f.away : f.home];
     if (!own || !home || !away) continue;
     const item = () => addNews({ cat: 'match', key: win ? 'cmcup.win' : 'cmcup.lose', params: {
-      club: own.short, opp: opp?.short ?? '', x: dec.hg, y: dec.ag, fc, fs: w32, fr: rt, nr: next, stad, body }, link: { kind: 'comp', id: comp.id } });
+      fid: f.id, club: own.short, opp: opp?.short ?? '', x: dec.hg, y: dec.ag, fc, fs: w32, fr: rt, nr: next, stad, body }, link: { kind: 'comp', id: comp.id } });
     const wide = (status === 1 && rt === 150) || (status === 3 && rt === 0x8c);
     if (!wide) { asOwner(club, item); continue; }
     // 0x786860: turneringens land (+0x5d) → menneskene med klub eller landshold i landet; ellers (Europa) verdensdelen/alle

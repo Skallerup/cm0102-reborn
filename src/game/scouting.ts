@@ -370,7 +370,7 @@ export function scoutReport(scout: string, p: Player) {
   if (last?.result) {
     const home = last.home === p.club;
     const gf = home ? last.result.hg : last.result.ag, ga = home ? last.result.ag : last.result.hg;
-    Object.assign(ctx, { ctx: gf > ga ? 'win' : gf === ga ? 'draw' : 'loss', score: `${gf}-${ga}`, opp: g.clubs[home ? last.away : last.home]?.name ?? '', club: g.clubs[p.club]?.name ?? '' });
+    Object.assign(ctx, { fid: last.id, ctx: gf > ga ? 'win' : gf === ga ? 'draw' : 'loss', score: `${gf}-${ga}`, opp: g.clubs[home ? last.away : last.home]?.name ?? '', club: g.clubs[p.club]?.name ?? '' });
   } else Object.assign(ctx, { ctx: 'weeks', age, pos: naturalRole(p) });
   const pick = (cands: [string, boolean][]) => cands.find(([, ok]) => ok)?.[0] ?? '';
   const strength = pick([['loyalty', p.attrs[A.loyalty] >= 16], ['professionalism', p.attrs[A.professionalism] >= 16], ['bigGames', p.attrs[A.importantMatches] >= 16], ['consistency', p.attrs[A.consistency] >= 16], ['determination', p.attrs[A.determination] >= 17]]);

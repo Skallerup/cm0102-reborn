@@ -1525,6 +1525,27 @@ async function run(look) {
     await page.locator('.cx-nhead a.link').first().click();
     await page.waitForFunction((id) => window.__cm.gs() && document.querySelector('.cx-title')?.textContent?.includes(window.__cm.gs().players[id].last), pid, { timeout: 5000 });
   });
+  // kampnyhed: resultatet kan klikkes → kamprapporten, og sidebaren viser den normale menu (ikke live-kampens knapper) + You Have News
+  if (look === 'klassisk') await step('resultat i kampnyhed → kamp → sidebar med normal menu', async () => {
+    const fid = await gs(() => {
+      const g = window.__cm.gs();
+      const f = Object.values(g.fixtures).find((x) => x.result && (x.home === g.userClub || x.away === g.userClub) && (g.reports[x.id] || g.miniReports?.[x.id]));
+      if (!f) return null;
+      const opp = g.clubs[f.home === g.userClub ? f.away : f.home].name;
+      g.news.unshift({ id: g.nextId.news++, date: g.date, cat: 'match', key: 'match.won', params: { opp, score: `${f.result.hg}-${f.result.ag}`, comp: '', club: g.clubs[g.userClub].short, ha: 'h' }, read: false, link: { kind: 'fixture', id: f.id } });
+      window.__cm.notify(); return f.id;
+    });
+    if (fid === null) return; // ingen spillet kamp med rapport endnu
+    await go({ name: 'inbox' });
+    await page.locator('.cx-nrow').first().click();
+    await page.waitForSelector('[data-testid="news-result"]', { timeout: 5000 });
+    await page.locator('[data-testid="news-result"]').first().click();
+    await page.waitForSelector('.match-screen', { timeout: 5000 });
+    if (await page.locator('.cx-side .cx-minute').count()) throw new Error('sidebaren viser live-kampens knapper på en spillet kamp');
+    for (const label of [/Competitions/, /Nations/, /Find/, /Game Options/]) if (!(await page.locator('.cx-side .cx-drop-btn', { hasText: label }).count())) throw new Error(`sidebaren mangler ${label} på en spillet kamp`);
+    if (!(await page.locator('.cx-side .cx-continue', { hasText: /Continue/ }).count())) throw new Error('sidebaren mangler Continue Game på en spillet kamp');
+    if ((await gs(() => window.__cm.gs().news.some((n) => !n.read))) && !(await page.locator('.cx-side .cx-news').count())) throw new Error('sidebaren mangler You Have News på en spillet kamp');
+  });
   if (look === 'klassisk') await step('holdmenuen uden All screens i ægte tilstand (C2)', async () => {
     if (!(await gs(() => window.__cm.gs().options.mode === 'authentic'))) return;
     await go({ name: 'club', id: await gs(() => { const g = window.__cm.gs(); return Object.values(g.clubs).find((c) => c.id !== g.userClub && c.league === g.clubs[g.userClub].league).id; }) });
