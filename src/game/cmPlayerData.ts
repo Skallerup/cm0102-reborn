@@ -689,7 +689,7 @@ export function cmApplyPost(g: GameState, f: Fixture, rep: MatchReport, world200
 
 /** 0x7c0d70 + 0x4ca6d0 for en klubkamp: statistik pr. kategori, formen, karaktersnittet og kontraktens tællere for begge hold. */
 export function cmAfterMatch(g: GameState, f: Fixture, rep: MatchReport, squadOf: (club: number) => Player[],
-  bg?: { cats: [number, number]; avg?: boolean; contract?: boolean; quick?: boolean; post?: boolean; avgOf?: (p: Player) => boolean }, inMemory?: (p: Player) => boolean): void {
+  bg?: { cats: [number, number]; avg?: boolean; contract?: boolean; quick?: boolean; post?: boolean; avgOf?: (p: Player) => boolean; stats?: boolean }, inMemory?: (p: Player) => boolean): void {
   // 2026/27 i ægte tilstand (cmLogic uden cmActive): ældre spil uden moralmodulet (g.cmMedia) kun kampmotorens omdømme (spillerne +9/+0xb/+0xd,
   // klubben +0x80) – spillets egen moral i sim.ts gælder dér. Med cmMediaOn (MODERN_PARITY 8) som 2001: moralen, managerens omdømme, PlayerStats
   // og kontraktens tællere (0x5ce2d0's kontraktdel læser dem)
@@ -715,7 +715,8 @@ export function cmAfterMatch(g: GameState, f: Fixture, rep: MatchReport, squadOf
     const p = g.players[line.id]; if (!p) continue;
     played.add(p.id);
     const gf = goals[line.team], ga = goals[1 - line.team];
-    recordPlayerMatch(g, p, bg ? bg.cats[line.team] : cat, line, gf, ga, rep.mom === p.id, bg ? !!bg.avg && (bg.avgOf?.(p) ?? true) : true, quick);
+    // (afbrudt kamp, MATCH_DAY 0x6b6112: 0x7c0d70 kaldes ikke – bg.stats = false)
+    if (bg?.stats !== false) recordPlayerMatch(g, p, bg ? bg.cats[line.team] : cat, line, gf, ga, rep.mom === p.id, bg ? !!bg.avg && (bg.avgOf?.(p) ?? true) : true, quick);
     // reservekampene (cmReserveMatches.ts): 0x4ca6d0 gør intet, når fixture +0x40/+0x41 = 0
     if (bg?.contract === false) continue;
     // 0x4ca90a: kun personer i hukommelsen (id < [0xae2364] – databasestørrelsens udvalg, cmRetire.ts cmInMemory)

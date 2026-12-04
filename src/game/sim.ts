@@ -2,7 +2,7 @@
 import { cmTransferRulesDay } from './cmTransferRules';
 import { cmBoardAfterMatch, cmBoardDaily, cmBoardOn } from './cmBoardGame';
 import './cmQuickMatch';   // engine+0 (0x6b66a0) – registrerer postHooks.quick
-import { cmWxDaily, cmWxFix, cmWxPostponeDay } from './cmWeather';
+import { cmAbandoned, cmWxDaily, cmWxFix, cmWxPostponeDay } from './cmWeather';
 import { cmClubRepWeekly } from './cmClubRepWeek';
 import { cmOwnStaffContractsDaily, cmStaffOffersDaily } from './cmStaff';
 import { cmStaffMovesDaily, cmStaffNpDaily } from './cmStaffMove';
@@ -606,6 +606,17 @@ function cmGate(f: Fixture, rep?: MatchReport): { att: number; income: number } 
 export function applyMatchResult(f: Fixture, rep: MatchReport) {
   const g = gs();
   labHooks.report?.(f, rep);
+  // run_match_steps 0x6ba906 → MATCH_DAY 0x6b6021 (fixture +0x43 = 0xfd): nyheden 0x924050 og kopien på en ny dato (cmWeather.ts cmAbandoned);
+  // turneringens resultat (vt+4) og alt efter 0x6b6112 (0x7c0d70 statistikken, 0x8c39f0, 0x4134c0/0x868830, 0x6951e0, 0x59a5d0, 0x7f8c00) og
+  // 0x76b600 springes over. 0x6b6cc0 har ingen kamprapport (0x6d1cc0 kørte ikke); 0x4ca6d0 (uafgjort 0xfd–0xfd), 0x55ca00 og 0x62c080 kører
+  if (rep.abandoned) {
+    const fd = { ...rep, stats: [{ ...rep.stats[0], goals: 0xfd }, { ...rep.stats[1], goals: 0xfd }] as MatchReport['stats'] };
+    cmAfterMatch(g, f, fd, squad, { cats: [0, 0], stats: false }, (p) => cmInMemory(g, p));
+    cmDiscAfterMatch(g, f, fd);
+    if (cmFitOn(g)) cmFitAfterMatch(g, f, fd);
+    cmAbandoned(g, f);
+    return;
+  }
   const [hs, as] = rep.stats;
   const scorers: MatchResultShort['scorers'] = rep.events.filter((e) => e.k === 'goal').map((e) => (e.og ? [e.m, e.t, e.p!, 1] : [e.m, e.t, e.p!]));
   const gate = cmFinOn(g) ? cmGate(f, rep) : gateReceipts(f);

@@ -83,6 +83,7 @@ export class GridSim implements LiveSim {
   moment = 0;
   totalMoments = TOTAL_TICKS;
   finished = false;
+  get abandoned(): boolean { return this.g?.abandoned ?? false; }
   commentary: CommentaryLine[] = [];
   events: MatchEvent[] = [];
   shots: ShotRecord[] = [];
@@ -411,6 +412,8 @@ export class GridSim implements LiveSim {
   }
 
   private end() {
+    // run_match_steps 0x6ba906 (afbrudt kamp, return 8): hverken kampens spiller 0x6d0f80 eller kamprapporten 0x6d1cc0 – uret står
+    if (this.g.abandoned) { this.sync(); this.finished = true; return; }
     this.minute = this.extra ? 120 : 90;
     this.sync();
     if (this.shootout) {
@@ -456,6 +459,7 @@ export class GridSim implements LiveSim {
       ...(this.g.crowdTotal !== null ? { crowd: this.g.crowdTotal } : {}),
       ...(this.post ? { cmPost: this.post } : {}),
       ...(this.quick ? { cmQuick: true } : {}),
+      ...(this.g.abandoned ? { abandoned: true } : {}),
     };
   }
 

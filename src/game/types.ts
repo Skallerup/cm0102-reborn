@@ -1164,6 +1164,8 @@ export interface MatchReport {
   cmPost?: CmPostResult;
   /** engine+0 = 1: kampen var «hurtig» (cmQuickMatch.ts 0x6b66a0) – resultatposten +0x4c, 0x7c0d70's karaktersnit */
   cmQuick?: boolean;
+  /** run_match_steps 0x6ba906: kampen blev afbrudt (fixture +0x43 = 0xfd – "Match Abandoned"); 0x6b6021 lægger en kopi på en ny dato */
+  abandoned?: boolean;
   /** udskiftere, der ikke kom på (CM 01/02 Player Ratings viser dem grå), og anføreren pr. hold – ikke i ældre rapporter */
   bench?: [number[], number[]];
   capt?: [number, number];

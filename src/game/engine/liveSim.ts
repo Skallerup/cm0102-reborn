@@ -72,6 +72,8 @@ export interface LiveSim {
   /** forventet antal tik i kampen (fremdriftsbjælken) */
   totalMoments: number;
   finished: boolean;
+  /** run_match_steps 0x6ba906: kampen blev afbrudt (kampskærmen 0x71b4a0/0x71c270 viser "Match Abandoned" 0xa164e8) */
+  abandoned?: boolean;
 
   // ---- løbende lister (UI'et husker, hvor langt det er nået, og læser kun det nye: længden må kun vokse) ----
   commentary: CommentaryLine[];

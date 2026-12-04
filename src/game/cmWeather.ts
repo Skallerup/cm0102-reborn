@@ -17,8 +17,9 @@
 // tilstand er uafhængig af hinanden, så kun de byer, spillets klubber spiller i, føres.
 //   * Weather::check_postponement 0x923630 fra MATCH_DAY 0x6b3c10 (0x6b3d20): udsatte kampe (kode & 1) med nyheden 0x923cc0/0x923dd0 og
 //     ny dato 0x5ab510 + add_fixture 0x5aa680(kopi, 1) – cmWxPostponeDay.
-// Ikke porteret: init_match's andet kald 0x6b806a (kode & 3 = 2: afbrudt kamp ved en dårlig bane, minuttet engine+0xf638 = rand(2) ?
-// rand(25) + 15 : rand(30) + 50, nyheden 0x924050) – kampene afbrydes aldrig.
+//   * init_match's andet kald 0x6b806a (cmAbandonCode): kode & 3 = 2 → afbrydelsens minut engine+0xf638 = rand(2) ? rand(25) + 15 :
+//     rand(30) + 50 af kampens talrække (gridMatch.ts; ryddet ved normal/fugtig/tør bane), stoppet i run_match_steps 0x6b9e98, og efter kampen
+//     0x6b6021: nyheden 0x924050 + kopien på en ny dato (cmAbandoned).
 import WX from './data/cmWeather.json';
 import type { Fixture, GameState } from './types';
 import { clubRepMem, cmActive, cmLogic, cmRand } from './cmPlayerData';
@@ -269,6 +270,29 @@ export function cmWxPostponeDay(g: GameState, iso = g.date, news = true): number
     }
   }
   return n;
+}
+
+/** init_match 0x6b805d–0x6b8089: Weather::check_postponement 0x923630 igen (på kampdagen) → kode & 3 i fixture +0x4d bit 12–13; 2 (koderne
+ *  6/0x12) = kampen kan afbrydes. Talrækken: kampens egen vejrrække som MATCH_DAY's kald (adressen 0x6b806a) */
+export function cmAbandonCode(g: GameState, f: Fixture): number {
+  if (!cmWxOn(g)) return 0;
+  return cmCheckPostponement(g, f, cmRand(g.seed ?? 0, dayNum(g.date), 0x6b806a, f.id)) & 3;
+}
+
+/** 0x6b6021–0x6b6096 (MATCH_DAY efter kampen, fixture +0x43 = 0xfd): nyheden 0x924050(kampen, kode & 3 = 2 → altid "match abandoned"), den
+ *  gamle post beholdes (+0x43 = 0xfd) og kopien (+0x43..+0x4a = 0xff, +0x4d &= 0xcfff) får en ny dato 0x5ab510 og
+ *  add_fixture 0x5aa680(kopi, 1). Turneringens resultat (vt+4) springes over – kampen er stadig uspillet. */
+export function cmAbandoned(g: GameState, f: Fixture, news = true): void {
+  const H = g.clubs[f.home], A = g.clubs[f.away];
+  if (news && H && A) {
+    const params = { home: H.short ?? H.name, away: A.short ?? A.name, fc: g.comps[f.comp]?.name ?? '' };
+    for (const c of [f.home, f.away]) asOwner(c, () => addNews({ cat: 'match', key: 'cmwx.ab', params: { ...params }, link: { kind: 'fixture', id: f.id } }));
+  }
+  // (den gamle post med +0x43 = 0xfd vises af 0x7d7226 som "<+0x43>:<+0x44>" – ikke ført, da +0x44 i den gamle post ikke er læst)
+  delete f.wx;
+  delete f.result;
+  cmFindNewDate(g, f);
+  cmPlaceFixture(g, f);
 }
 
 /** 0x6b3d2d–0x6b3d43: den gamle post (kopien før den nye dato) med +0x43 = 0xfe; poster over et år gamle ryddes */

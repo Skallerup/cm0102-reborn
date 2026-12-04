@@ -45,7 +45,7 @@ import { crowd85cba0, type CrowdCity, type CrowdClub, type CrowdFixture, type Cr
 import { gameLeagueRow } from './gameTable';
 import type { AiModeInput } from './aiMode';
 import type { Fixture, GameState } from '../../types';
-import { cmFixtureWeather, cmWxOn, setCmWxCompId } from '../../cmWeather';
+import { cmAbandonCode, cmFixtureWeather, cmWxOn, setCmWxCompId } from '../../cmWeather';
 import { calIntl, setCalCompId } from '../../cmCalendar';
 import { daysBetween } from '../../dates';
 import { npShown } from '../../cmStaffInit';
@@ -319,6 +319,8 @@ export function gameInputsCtx(home: number, away: number, o: { compId?: string; 
     ...(fx.comp ? { compRep: fx.comp.rep } : {}),
     // init_match 0x6b8042/0x6b8055: kampens vejr engine+0x4756 og bane engine+1 (cmWeather.ts – gemt på kampen ved kampstarten)
     ...(g && fixture && !intl && cmWxOn(g) ? { weather: cmFixtureWeather(g, fixture) } : {}),
+    // init_match 0x6b806a: check_postponement igen – kode & 3 = 2 → afbrydelsens minut trækkes (gridMatch.ts, cmWeather.ts cmAbandonCode)
+    ...(g && fixture && !intl && cmAbandonCode(g, fixture) === 2 ? { abandon: true } : {}),
     rep: [sides[0].clubRep, sides[1].clubRep] as [number, number],
     ...(sides[0].national || sides[1].national ? { national: [!!sides[0].national, !!sides[1].national] as [boolean, boolean] } : {}),
     matchValuesEnv: (q: { side: number; src: Player }) => {

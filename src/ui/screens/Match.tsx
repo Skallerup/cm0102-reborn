@@ -919,7 +919,7 @@ function LiveMatch({ id }: { id: number }) {
 
   // kun kampe i samme turnering (samme liga eller pokal)
   const others = fixturesOn(f.date).map((fid) => g.fixtures[fid]).filter((x) => x && x.id !== id && x.result && x.comp === f.comp);
-  const minute = sim.finished ? t('match.ft') : `${sim.minute}'`;
+  const minute = sim.finished ? t(sim.abandoned ? 'match.abandoned' : 'match.ft') : `${sim.minute}'`;
   // straffesparkskonkurrencen: sparket, der afspilles, tæller først, når bolden er sparket
   const soKicks = sim.shootout ? sim.shootout.kicks.slice(0, sim.shootout.kicks.length - (hl?.label === 'hl.k.shootout' && hl.i < hl.frames.length - 1 ? 1 : 0)) : null;
   const soScore = soKicks ? [0, 1].map((tm) => soKicks.filter((k) => k.t === tm && k.outcome === 'goal').length) : null;
@@ -1059,7 +1059,7 @@ function LiveMatch({ id }: { id: number }) {
         </div></div>
       )}
       {tab === 'overview' && (
-        <CxOverview f={f} colors={colors} line={L.lines.at(-1)} poss={L.poss5 ?? []} half={waiting ? t('cl.mt.koLabel') : sim.finished ? t('match.ft') : L.atHalf ? (L.brk === 1155 ? t('match.end90') : L.brk === 1320 ? t('match.htEt') : t('cl.mt.halfTime')) : sim.periodEnd === 1155 || sim.periodEnd === 1320 ? (sim.periodEnd === 1320 ? t('match.et2') : t('match.et1')) : L.lines.some((x) => x.k === 'extratime') ? (sim.minute > 105 ? t('match.et2') : t('match.et1')) : sim.half === 2 ? t('match.half2') : t('match.half1')} ht={L.ht}
+        <CxOverview f={f} colors={colors} line={L.lines.at(-1)} poss={L.poss5 ?? []} half={waiting ? t('cl.mt.koLabel') : sim.finished ? t(sim.abandoned ? 'match.abandoned' : 'match.ft') : L.atHalf ? (L.brk === 1155 ? t('match.end90') : L.brk === 1320 ? t('match.htEt') : t('cl.mt.halfTime')) : sim.periodEnd === 1155 || sim.periodEnd === 1320 ? (sim.periodEnd === 1320 ? t('match.et2') : t('match.et1')) : L.lines.some((x) => x.k === 'extratime') ? (sim.minute > 105 ? t('match.et2') : t('match.et1')) : sim.half === 2 ? t('match.half2') : t('match.half1')} ht={L.ht}
           injuries={sim.events.filter((e) => e.k === 'injury' && e.p).map((e) => ({ t: e.t, p: e.p!, m: e.m }))}
           reds={sim.events.filter((e) => e.k === 'red' && e.p).map((e) => ({ t: e.t, p: e.p!, m: e.m }))}
           shootout={classic ? sim.shootout?.kicks : undefined} flash={classic && (L.goalUntil ?? 0) > Date.now() ? (L.goalTeam ?? 0) + 1 : false} quiet={classic && (!!L.atHalf || sim.finished)}

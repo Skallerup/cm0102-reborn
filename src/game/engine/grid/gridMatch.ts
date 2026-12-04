@@ -224,6 +224,9 @@ export interface GridMatchCtx {
   /** kampens vejr (cmWeather.ts – Weather 0x923010/0x923970): rekorden engine+0x4756 [vind, nedbør, temperatur, byens vind] og banen engine+1;
    *  mangler = GRID_UNKNOWN (laboratoriet, låsetrinet) */
   weather?: { rec: number[]; pitch: number };
+  /** init_match 0x6b806a–0x6b8089: Weather::check_postponement 0x923630's kode & 3 = 2 (fixture +0x4d bit 13 – vejret/lyset afbryder kampen,
+   *  cmWeather.ts cmAbandonCode); mangler = 0 (ingen træk) */
+  abandon?: boolean;
   /** engine+0x8ebb: kampen vises på skærmen (den kamp, mennesket ser live) – originalens ekstra kommentarer (appeller, buh) */
   watched?: boolean;
   /** turneringen hører til landet i [0x9cf2e4] (England): "10 yards"-reglen i sub_716e10 0x7171a0 (fixture+0x14 → +0x5d) */
@@ -1177,6 +1180,8 @@ export interface GridMatch {
   m: GridMatchState; tick(): boolean; readonly finished: boolean; result(): GridResult;
   /** tilskuertallet sub_85cba0 ved kampstart (ctx.crowdFn; null = ikke regnet) – økonomien bruger samme tal (0x59a5d0) */
   readonly crowdTotal: number | null;
+  /** run_match_steps 0x6ba906: kampen blev afbrudt (fixture +0x43 = 0xfd, scorerne engine+0xf5bd/+0xf5f3 = 0xfd) – motoren returnerede 8 */
+  readonly abandoned: boolean;
   /** menneskets udskiftning (sker ved næste dødbold); false = ikke tilladt */
   substitute(side: Side, outId: number, inId: number): boolean;
   /** menneskets nye taktik (sker ved næste dødbold) */
@@ -1242,6 +1247,13 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   const on = ctx.on;
   const onShot = ctx.onShot;                                                                  // kun spor (situation() skygger ctx)
   // init_match: publikums-bytene engine+0x1ad/+0x1ae (hjemmebanen), læst af kampværdierne, dommeren og motivationen
+  // init_match 0x6b8097–0x6b80f0: fixture +0x4d bit 13 → afbrydelsens minut engine+0xf638 = rand(2) ? rand(25) + 15 : rand(30) + 50 (byte);
+  // er banen engine+1 normal (0), fugtig (2) eller tør (4), ryddes bit 13 og minuttet bliver 0xff – trækket står, også når afbrydelsen bortfalder
+  let abandonMinute = 0xff, abandoned = false;
+  if (ctx.abandon) {
+    const mn = rand(2) ? rand(25) + 15 : rand(30) + 50;
+    if (WX_PITCH !== 0 && WX_PITCH !== 2 && WX_PITCH !== 4) abandonMinute = mn & 0xff;
+  }
   const cr = ctx.crowdFn?.(rand) ?? null;
   const crowd = cr ?? ctx.crowd ?? GRID_UNKNOWN.crowd, capacity = (cr && cr.capacity > 0 ? cr.capacity : null) ?? ctx.capacity ?? GRID_UNKNOWN.capacity, derby = ctx.derby ?? false;
   const sideByte = crowdBytes(crowd, ctx.ownGround ?? true);
@@ -2013,6 +2025,14 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     deadBallTemper: () => deadBallTemper(),
     treatInjured: () => subs.treat(),                                                          // sub_6d0b60 (matchSubs.ts)
     pickTaker: (side, state) => GRID_UNKNOWN.pickTaker(m, side, state, rand),
+    // run_match_steps 0x6b9e98–0x6b9ebc: movsx(engine+0xf638)·11 < uret → 0x6ba906: +0x8eb2 = 0, kommentaren 0x217b
+    // (MATCH_ABANDONED_PITCH_CONDITION, 0x6d6f70 uden spillere), return 8
+    abandonCheck: abandonMinute === 0xff ? undefined : () => {
+      if (((abandonMinute << 24) >> 24) * 11 >= m.clock) return false;
+      abandoned = true;
+      comment(0x217b, null, -1, null, -1, 0);
+      return true;
+    },
     periodCheck: () => {
       // sub_6bd930 (sikker for tid og afspark): intet under et ventende straffespark (state 5); pausen når uret er FORBI 495 + tillægstid:
       // uret sættes til 495, tillægstiden 0, afspark (state 8) til +0x8eb6, som så skifter, og tikket slutter (returværdi 1 → 0x6b98c0
@@ -3861,7 +3881,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     finished = true;
     return r;
   };
-  return { m, tick, ballInPlay, get finished() { return finished; }, crowdTotal: cr ? cr.total : null, result: () => ({ home: m.stats[0], away: m.stats[1], ticks: m.clock }),
+  return { m, tick, ballInPlay, get finished() { return finished; }, get abandoned() { return abandoned; }, crowdTotal: cr ? cr.total : null, result: () => ({ home: m.stats[0], away: m.stats[1], ticks: m.clock }),
     substitute: (s, o, i) => subs.human(s, o, i), setTactic: (s, t) => { pendingTactic[s] = t; },
     subsLeft: (s) => subs.subsLeft[s] - subs.pending(s), subState: (p) => subs.state(p), events,
     manOfTheMatch: () => manOfTheMatch6d0f80([0, 1].map((s) => gp.filter((q) => q.side === s)), (q) => subs.state(q)?.minuteOff ?? -1),

@@ -193,6 +193,9 @@ export interface Hooks {
   treatInjured?(): void;
   pickTaker(side: Side, state: number): Player;                  // sub_6ceb90 TODO
   periodCheck(): 0 | 1 | 2 | 3 | 4;                              // sub_6bd930
+  /** run_match_steps 0x6b9e98–0x6b9ebc: afbrudt kamp (engine+0xf638 ≠ 0xff og minut·11 < uret +0x8ed0) → 0x6ba906 (+0x43 = 0xfd, kommentaren
+   *  0x217b) og returværdi 8 – kampen slutter. Mangler = ingen afbrydelse (laboratoriet, låsetrinet) */
+  abandonCheck?(): boolean;
   ballOut(lastTouch: Side): void;                                // sub_6cd490 (ported below as ballOutOfPlay)
   /** sub_6d6f70 Match_Events::add_event(id, eng, p1, side1, p2, side2, extra) – p1/p2 = spilleren (+0x2e) eller null (−1); side1 mangler = p1's side */
   comment(id: number, p1?: Player | null, side1?: number, p2?: Player | null, side2?: number, extra?: number): void;
@@ -989,6 +992,7 @@ export function tick(m: Match, rand: Rand, h: Hooks): boolean {
   }
   m.subTick++;
   if (m.subTick >= 1 || m.paused) {
+    if (h.abandonCheck?.()) return false;               // 0x6b9e98: før uret tælles op (0x6ba906 → return 8)
     m.clock++; m.subTick = 0;
     const r = h.periodCheck();                          // sub_6bd930
     if (r === 1 || r === 2 || r === 3) return true;     // pausen/forlænget/dens pause: tikket slutter (0x6b9ef9 → 0x6baa10), kampen fortsætter

@@ -2817,6 +2817,9 @@ export const en: Record<string, string> = {
   "cmwx.ppb.weather": "The {fc} match between {home} and {away} has been postponed due to bad weather.",
   "cmwx.ppb.water": "The {fc} match between {home} and {away} has been postponed due to a water-logged pitch.",
   "cmwx.ppb.lights": "The {fc} match between {home} and {away} has been postponed due to flood-light failure.",
+  "cmwx.ab": "{home} vs {away} {fc} match abandoned",
+  "cmwx.ab.body": "The {fc} match between {home} and {away} was abandoned and will be replayed at a later date.",
+  "match.abandoned": "Match Abandoned",
   "pitch.dry": "Dry",
   // CM 01/02 spejderrapporterne (cmScout.ts / ui/cmScoutNews.ts): 0x7f9d10's tekster, nøglen = strengens adresse i exe'en; Scout Player 0x889880
   "cmsr.a7dd2c": "{last} impresses scout",
