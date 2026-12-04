@@ -883,14 +883,10 @@ function newDay() {
   cmContractDaily(g, squad);
   // 0x5ce2d0's gren for ikke-spillerne: stabens omdømme og CA (cmStaffMove.ts)
   cmStaffNpDaily(g);
-  // CONTRACT_MANAGER::daily_update 0x4c7ac0: computerklubbernes forlængelser, udløb og frigivelser (cmContractManager.ts)
-  cmContractManagerDay(g);
   // 0x5cdb2c (efter 0x4c7ac0): FIFA's nye transfersystem – nyhederne 6/8 og 1/9-2001, [0xa83608] = 5 (cmTransferRules.ts)
   cmTransferRulesDay(g);
   // menneskets prøvetid (Offer Trial – 0x4ce4e0-svarene og prøvekontrakternes udløb 0x4c9b76, cmTrial.ts)
   cmTrialDaily(g);
-  // 0x4c7ec5: spillernes værdi +0x52 (0x4d0c60 – cmValueGame.ts)
-  cmValuesDaily(g);
   // … og spillets eget udløb for dem, originalen ikke har i hukommelsen (season.ts)
   cmExpireOutsideDaily();
   // lejeaftaler i sæsonen (England: tre måneder, rules2001.ts) slutter – kun ægte tilstand med den originale database
@@ -945,6 +941,14 @@ function newDay() {
   forEachHuman(processOffers);
   answerPendingRenewals();
   if (cmStaffOn(g)) { cmStaffOffersDaily(g); cmStaffMovesDaily(g); forEachHuman(() => cmOwnStaffContractsDaily(g)); }
+  // CONTRACT_MANAGER::daily_update 0x4c7ac0 (0x5cd406) kører i 0x5cccd0 ved hvert tidspunkt lige EFTER TRANSFER_MANAGER 0x8c5880 (0x5cd3ee) –
+  // og dermed efter klubløkken (0x5cdc5b–0x5cdd6d, der kører ved datoskiftet før dagens tidspunkt 0). 0x4c7ac0 gør kun noget i tidspunkt 0
+  // (de faste datoer) og 2 (personløkken, beslutningerne, frigivelserne, værdierne 0x4c7ec5). Før (til 4/12) kørte den midt i dagsblokken,
+  // før klubløkken: dagens frigivne/udløbne spillere var synlige for computerens trupplan og bud samme dag – i originalen først dagen efter.
+  // CONTRACT_MANAGER 0x4c7ac0: computerklubbernes forlængelser, udløb og frigivelser (cmContractManager.ts)
+  cmContractManagerDay(g);
+  // 0x4c7ec5 (i 0x4c7ac0's tidspunkt 2): spillernes værdi +0x52 (0x4d0c60 – cmValueGame.ts)
+  cmValuesDaily(g);
   holidayDaily();
   squadNumbersDaily();
   euroSquadDaily();
