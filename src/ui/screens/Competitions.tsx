@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Select } from '../select';
 import { nationRanking, sortTable } from '../../game/competitions';
 import { cmInCompSeason } from '../../game/cmEurope';
+import { cmPPFixtures } from '../../game/cmWeather';
 import { CL_SPOTS, CONF_SPOTS, LEAGUE_RULES, UEFA_SPOTS } from '../../game/leagues';
 import { isOriginal2001 } from '../../game/rules2001';
 import { refereeFor } from '../../game/weather';
@@ -286,9 +287,10 @@ function CompSchedule({ comp, onPick }: { comp: Competition; onPick: () => void 
 function CompFixtures({ comp, mode }: { comp: Competition; mode?: 'results' | 'fixtures' }) {
   const g = useGame()!;
   const { nav } = useNav();
-  const all = Object.values(g.fixtures).filter((f) => f.comp === comp.id && cmInCompSeason(comp, f)).sort((a, b) => a.date.localeCompare(b.date));
+  // originalens "P-P"-poster (fixture +0x43 = 0xfe, 0x7d7263 – cmWeather.ts) står på den oprindelige dato blandt de spillede
+  const all = [...Object.values(g.fixtures), ...cmPPFixtures(g, (f) => f.comp === comp.id)].filter((f) => f.comp === comp.id && cmInCompSeason(comp, f)).sort((a, b) => a.date.localeCompare(b.date));
   // Results: kun spillede dage, Fixtures: kun kommende (klassisk)
-  const list = mode === 'results' ? all.filter((f) => f.result) : mode === 'fixtures' ? all.filter((f) => !f.result) : all;
+  const list = mode === 'results' ? all.filter((f) => f.result || f.pp) : mode === 'fixtures' ? all.filter((f) => !f.result && !f.pp) : all;
   const dates = [...new Set(list.map((f) => f.date))];
   const next = mode === 'results' ? dates[dates.length - 1] : dates.find((d) => d >= g.date) ?? dates[dates.length - 1];
   const [date0, setDate] = useRouteState(`date:${comp.id}`, next);

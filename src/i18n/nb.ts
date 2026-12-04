@@ -3177,7 +3177,7 @@ export const nb: Record<string, string> = {
   "fix.leg1": "1. kamp",
   "fix.leg2": "2. kamp",
   "fix.pens": "str.",
-  "fix.aet": "e.e.t.",
+  "fix.aet": "e.e.t.", "fix.pp": "Utsatt",
   "fix.stage": "Runde",
   "fix.venue": "Bane",
   "fix.opponent": "Motstander",

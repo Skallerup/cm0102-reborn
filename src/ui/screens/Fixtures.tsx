@@ -1,3 +1,4 @@
+import { cmPPFixtures } from '../../game/cmWeather';
 import { gs } from '../../game/state';
 import { hasMatchView } from '../../game/miniReport';
 import { useState } from 'react';
@@ -25,6 +26,7 @@ export function stageLabel(f: Fixture): string {
 }
 
 export function resultStr(f: Fixture) {
+  if (f.pp) return t('fix.pp');
   if (!f.result) return '-';
   const r = f.result;
   let s = `${r.hg} - ${r.ag}`;
@@ -104,6 +106,11 @@ export function ClassicFixtures({ clubId, embedded }: { clubId?: number; embedde
     const fr = f.comp === 'FRIENDLY';
     return { key: `f${f.id}`, date: f.date, opp: home ? f.away : f.home, home: f.stage === 'F' ? undefined : home, comp: fr ? t('cl.fx.friendly') : `${compName(g.comps[f.comp]?.name) ?? ''}${f.stage && f.stage !== 'LP' ? ` – ${stageLabel(f)}` : ''}`, cup: !fr && g.comps[f.comp]?.type !== 'league', cmFr: fr, res: r ? `${my}:${their}${r.pens ? ` (${home ? r.pens[0] : r.pens[1]}:${home ? r.pens[1] : r.pens[0]} ${t('fix.pens')})` : r.et ? ` ${t('fix.aet')}` : ''}` : undefined, win, fid: f.id };
   });
+  // originalens "P-P"-post (fixture +0x43 = 0xfe, 0x7d7263): den vejrudsatte kamp står også på den oprindelige dato (cmWeather.ts)
+  for (const f of cmPPFixtures(g, (x) => x.home === cid || x.away === cid)) {
+    const home = f.home === cid;
+    rows.push({ key: `pp${f.id}`, date: f.date, opp: home ? f.away : f.home, home, comp: compName(g.comps[f.comp]?.name) ?? '', cup: g.comps[f.comp]?.type !== 'league', res: t('fix.pp'), win: 0 });
+  }
   if (cmFr) for (const r of cmFrFixtureRows(g, cid)) rows.push({ key: r.key, date: r.date, opp: r.opp, home: r.home, comp: r.comp, cmFr: true, win: 0, label: r.label, frKind: r.kind, tour: r.tour });
   if (mine) for (const fr of g.manager.friendlies ?? []) rows.push({ key: `fr${fr.date}`, date: fr.date, opp: fr.opp, comp: t('cl.fx.friendly'), friendly: true, res: fr.result ? `${fr.result[0]}:${fr.result[1]}` : undefined, win: fr.result ? Math.sign(fr.result[0] - fr.result[1]) : 0, fid: undefined });
   rows.sort((a, b) => a.date.localeCompare(b.date));

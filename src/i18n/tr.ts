@@ -746,7 +746,7 @@ export const tr: Record<string, string> = {
   'train.shooting': 'Şut', 'train.fitness': 'Kondisyon', 'train.setpieces': 'Duran toplar', 'train.rest': 'Dinlenme',
 
   'fix.round': 'Tur', 'fix.group': 'Grup', 'fix.champ': 'Şampiyonluk grubu', 'fix.releg': 'Düşme grubu', 'fix.leg1': '1. maç', 'fix.leg2': 'Rövanş',
-  'fix.pens': 'pen', 'fix.aet': 'uz', 'fix.stage': 'Tur', 'fix.venue': 'Saha', 'fix.opponent': 'Rakip', 'fix.result': 'Sonuç',
+  'fix.pens': 'pen', 'fix.aet': 'uz', 'fix.pp': 'Ert.', 'fix.stage': 'Tur', 'fix.venue': 'Saha', 'fix.opponent': 'Rakip', 'fix.result': 'Sonuç',
   'fix.neutral': 'Tarafsız', 'fix.home': 'İç saha', 'fix.away': 'Deplasman', 'fix.report': 'Rapor',
   'stage.R1': '1. Tur', 'stage.R2': '2. Tur', 'stage.R3': '3. Tur', 'stage.R4': '4. Tur', 'stage.R5': '5. Tur', 'stage.R6': '6. Tur',
   'stage.R32': 'Son 32', 'stage.R16': 'Son 16', 'stage.QF': 'Çeyrek final', 'stage.SF': 'Yarı final', 'stage.AF': 'Bölge finali', 'stage.F': 'Final', 'stage.3P': 'Üçüncülük maçı', 'stage.F2': 'Play-off finali',

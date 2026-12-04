@@ -800,7 +800,7 @@ export const en: Record<string, string> = {
   'train.shooting': 'Shooting', 'train.fitness': 'Fitness', 'train.setpieces': 'Set pieces', 'train.rest': 'Rest',
 
   'fix.round': 'Round', 'fix.group': 'Group', 'fix.champ': 'Championship round', 'fix.releg': 'Relegation round', 'fix.leg1': 'Leg 1', 'fix.leg2': 'Leg 2',
-  'fix.pens': 'pens', 'fix.aet': 'aet', 'fix.stage': 'Round', 'fix.venue': 'Venue', 'fix.opponent': 'Opponent', 'fix.result': 'Result',
+  'fix.pens': 'pens', 'fix.aet': 'aet', 'fix.pp': 'P-P', 'fix.stage': 'Round', 'fix.venue': 'Venue', 'fix.opponent': 'Opponent', 'fix.result': 'Result',
   'fix.neutral': 'Neutral', 'fix.home': 'Home', 'fix.away': 'Away', 'fix.report': 'Report',
   'stage.Q': 'Qualifying Round', 'stage.Q1': 'First Qualifying Phase', 'stage.Q2': 'Second Qualifying Phase', 'stage.Q3': 'Third Qualifying Phase', 
   'cl.lg.v.overall': 'Overall', 'cl.lg.v.home': 'Home Record', 'cl.lg.v.away': 'Away Record', 

@@ -815,7 +815,7 @@ export const da: Record<string, string> = {
 
   // kampprogram og turneringer
   'fix.round': 'Runde', 'fix.group': 'Gruppe', 'fix.champ': 'Mesterskabsspil', 'fix.releg': 'Nedrykningsspil', 'fix.leg1': '1. kamp', 'fix.leg2': '2. kamp',
-  'fix.pens': 'str.', 'fix.aet': 'e.f.s.', 'fix.stage': 'Runde', 'fix.venue': 'Bane', 'fix.opponent': 'Modstander', 'fix.result': 'Resultat',
+  'fix.pens': 'str.', 'fix.aet': 'e.f.s.', 'fix.pp': 'Uds.', 'fix.stage': 'Runde', 'fix.venue': 'Bane', 'fix.opponent': 'Modstander', 'fix.result': 'Resultat',
   'fix.neutral': 'Neutral', 'fix.home': 'Hjemme', 'fix.away': 'Ude', 'fix.report': 'Rapport',
   'stage.Q': 'Kvalifikationsrunde', 'stage.Q1': '1. kvalifikationsrunde', 'stage.Q2': '2. kvalifikationsrunde', 'stage.Q3': '3. kvalifikationsrunde', 
   'cl.lg.v.overall': 'Samlet', 'cl.lg.v.home': 'Hjemmebane', 'cl.lg.v.away': 'Udebane', 

@@ -1,6 +1,6 @@
 // Vejrudsættelserne (cmWeather.ts): Weather::check_postponement 0x923630 – koden, MATCH_DAY 0x6b3c10 udsætter på (bit 0).
 import { describe, expect, it } from 'vitest';
-import { cmCheckPostponement } from '../src/game/cmWeather';
+import { cmCheckPostponement, cmPPAdd, cmPPFixtures } from '../src/game/cmWeather';
 import type { Fixture, GameState } from '../src/game/types';
 
 const pack = (b: number[]) => b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24);
@@ -63,5 +63,19 @@ describe('0x923630 Weather::check_postponement', () => {
     r = seq(0);
     expect(cmCheckPostponement(game(rain, fin(1)), fx(), r)).toBe(9);
     expect(r.asked).toEqual([50]);
+  });
+});
+
+describe('MATCH_DAY 0x6b3d2d–0x6b3d43: den udsatte kamps gamle post (+0x43 = 0xfe → "P-P")', () => {
+  it('posten står på den oprindelige dato med pp, uden vejr/resultat og med eget (negativt) id; år gamle poster ryddes', () => {
+    const g = game(SNOW, { cmPP: [{ ...fx({ id: 9, date: '2000-12-01' }), pp: 1 }] });
+    cmPPAdd(g, fx({ wx: [0, 9, -2, 2, 0x20] }), '2002-01-09');
+    expect(g.cmPP).toHaveLength(1);
+    const p = g.cmPP![0];
+    expect(p).toMatchObject({ pp: 1, date: '2002-01-09', home: 709, away: 676, comp: 'CM10' });
+    expect(p.id).toBeLessThan(0);
+    expect(p.wx).toBeUndefined();
+    expect(cmPPFixtures(g, (x) => x.home === 709)).toHaveLength(1);
+    expect(cmPPFixtures(g, (x) => x.comp === 'CUP')).toHaveLength(0);
   });
 });

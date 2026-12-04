@@ -746,7 +746,7 @@ export const it: Record<string, string> = {
   'train.shooting': 'Tiro', 'train.fitness': 'Preparazione atletica', 'train.setpieces': 'Calci piazzati', 'train.rest': 'Riposo',
 
   'fix.round': 'Giornata', 'fix.group': 'Girone', 'fix.champ': 'Poule scudetto', 'fix.releg': 'Poule retrocessione', 'fix.leg1': 'Andata', 'fix.leg2': 'Ritorno',
-  'fix.pens': 'rig', 'fix.aet': 'dts', 'fix.stage': 'Turno', 'fix.venue': 'Campo', 'fix.opponent': 'Avversario', 'fix.result': 'Risultato',
+  'fix.pens': 'rig', 'fix.aet': 'dts', 'fix.pp': 'Rinv.', 'fix.stage': 'Turno', 'fix.venue': 'Campo', 'fix.opponent': 'Avversario', 'fix.result': 'Risultato',
   'fix.neutral': 'Neutro', 'fix.home': 'Casa', 'fix.away': 'Trasferta', 'fix.report': 'Cronaca',
   'stage.R1': '1° turno', 'stage.R2': '2° turno', 'stage.R3': '3° turno', 'stage.R4': '4° turno', 'stage.R5': '5° turno', 'stage.R6': '6° turno',
   'stage.R32': 'Sedicesimi di finale', 'stage.R16': 'Ottavi di finale', 'stage.QF': 'Quarti di finale', 'stage.SF': 'Semifinale', 'stage.AF': 'Finale di zona', 'stage.F': 'Finale', 'stage.3P': 'Finale 3º posto', 'stage.F2': 'Finale play-off',

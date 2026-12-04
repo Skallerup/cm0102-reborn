@@ -746,7 +746,7 @@ export const es: Record<string, string> = {
   'train.shooting': 'Disparo', 'train.fitness': 'Preparación física', 'train.setpieces': 'Balón parado', 'train.rest': 'Descanso',
 
   'fix.round': 'Jornada', 'fix.group': 'Grupo', 'fix.champ': 'Fase por el título', 'fix.releg': 'Fase por la permanencia', 'fix.leg1': 'Ida', 'fix.leg2': 'Vuelta',
-  'fix.pens': 'pen.', 'fix.aet': 'prór.', 'fix.stage': 'Ronda', 'fix.venue': 'Campo', 'fix.opponent': 'Rival', 'fix.result': 'Resultado',
+  'fix.pens': 'pen.', 'fix.aet': 'prór.', 'fix.pp': 'Apl.', 'fix.stage': 'Ronda', 'fix.venue': 'Campo', 'fix.opponent': 'Rival', 'fix.result': 'Resultado',
   'fix.neutral': 'Neutral', 'fix.home': 'Local', 'fix.away': 'Visitante', 'fix.report': 'Crónica',
   'stage.R1': 'Ronda 1', 'stage.R2': 'Ronda 2', 'stage.R3': 'Ronda 3', 'stage.R4': 'Ronda 4', 'stage.R5': 'Ronda 5', 'stage.R6': 'Ronda 6',
   'stage.R32': 'Dieciseisavos de final', 'stage.R16': 'Octavos de final', 'stage.QF': 'Cuartos de final', 'stage.SF': 'Semifinal', 'stage.AF': 'Final de zona', 'stage.F': 'Final', 'stage.3P': 'Tercer puesto', 'stage.F2': 'Final del play-off',

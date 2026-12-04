@@ -746,7 +746,7 @@ export const fr: Record<string, string> = {
   'train.shooting': 'Tir', 'train.fitness': 'Condition physique', 'train.setpieces': 'Coups de pied arrêtés', 'train.rest': 'Repos',
 
   'fix.round': 'Journée', 'fix.group': 'Groupe', 'fix.champ': 'Poule pour le titre', 'fix.releg': 'Poule de relégation', 'fix.leg1': 'Match aller', 'fix.leg2': 'Match retour',
-  'fix.pens': 'tab', 'fix.aet': 'ap', 'fix.stage': 'Tour', 'fix.venue': 'Lieu', 'fix.opponent': 'Adversaire', 'fix.result': 'Résultat',
+  'fix.pens': 'tab', 'fix.aet': 'ap', 'fix.pp': 'Rep.', 'fix.stage': 'Tour', 'fix.venue': 'Lieu', 'fix.opponent': 'Adversaire', 'fix.result': 'Résultat',
   'fix.neutral': 'Neutre', 'fix.home': 'Domicile', 'fix.away': 'Extérieur', 'fix.report': 'Compte rendu',
   'stage.R1': '1er tour', 'stage.R2': '2e tour', 'stage.R3': '3e tour', 'stage.R4': '4e tour', 'stage.R5': '5e tour', 'stage.R6': '6e tour',
   'stage.R32': 'Seizièmes de finale', 'stage.R16': 'Huitièmes de finale', 'stage.QF': 'Quart de finale', 'stage.SF': 'Demi-finale', 'stage.AF': 'Finale de zone', 'stage.F': 'Finale', 'stage.3P': 'Troisième place', 'stage.F2': 'Finale des barrages',

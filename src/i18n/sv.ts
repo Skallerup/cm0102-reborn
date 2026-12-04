@@ -3177,7 +3177,7 @@ export const sv: Record<string, string> = {
   "fix.leg1": "1:a matchen",
   "fix.leg2": "2:a matchen",
   "fix.pens": "str.",
-  "fix.aet": "e.förl.",
+  "fix.aet": "e.förl.", "fix.pp": "Uppsk.",
   "fix.stage": "Omgång",
   "fix.venue": "Plan",
   "fix.opponent": "Motståndare",

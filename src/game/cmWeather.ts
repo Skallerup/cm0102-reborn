@@ -249,7 +249,8 @@ export function cmCheckPostponement(g: GameState, f: Fixture, rand: (n: number) 
 
 /** MATCH_DAY 0x6b3c10 (0x6b3d06–0x6b3d76) for dagen `iso`: hver uspillet kamp (tidspunkt 0, 1, 2) → 0x923630; bit 0 → kampen udsættes:
  *  nyheden 0x923cc0 (type 2, kun fra spilstarten – `news` = 0 i forkørslen – til begge klubbers manager), ny dato 0x5ab510 og add_fixture 0x5aa680(kampen, 1).
- *  (Originalen beholder den gamle post med +0x43 = 0xfe og lægger en kopi ind; her flyttes kampen.) */
+ *  Originalen beholder den gamle post med +0x43 = 0xfe ("P-P", 0x7d7263) og lægger en kopi ind med den nye dato: her bliver kampen kopien
+ *  (samme id), og den gamle post gemmes i g.cmPP (kun til visningen – MATCH_DAY 0x6b3d11 og resultaterne springer 0xfe over). */
 export function cmWxPostponeDay(g: GameState, iso = g.date, news = true): number {
   if (!cmWxOn(g)) return 0;
   const day = dayNum(iso);
@@ -262,11 +263,25 @@ export function cmWxPostponeDay(g: GameState, iso = g.date, news = true): number
       if (!(code & 1)) continue;
       n++;
       if (news) cmPostponedNews(g, f, code);
+      cmPPAdd(g, f, iso);
       cmFindNewDate(g, f);
       cmPlaceFixture(g, f);
     }
   }
   return n;
+}
+
+/** 0x6b3d2d–0x6b3d43: den gamle post (kopien før den nye dato) med +0x43 = 0xfe; poster over et år gamle ryddes */
+export function cmPPAdd(g: GameState, f: Fixture, iso: string): void {
+  const keep = (g.cmPP ?? []).filter((p) => dayNum(p.date) > dayNum(iso) - 400);
+  const { wx: _wx, result: _r, ...rest } = f;
+  keep.push({ ...rest, id: -(f.id * 1000 + (dayNum(iso) % 1000)) - 1, date: iso, pp: 1 });
+  g.cmPP = keep;
+}
+
+/** de udsatte kampes "P-P"-poster for en turnering eller en klub (Fixtures/Results/klubbens kampprogram) */
+export function cmPPFixtures(g: GameState, pred: (f: Fixture) => boolean): Fixture[] {
+  return (g.cmPP ?? []).filter(pred);
 }
 
 /** 0x923cc0 / 0x923dd0: overskrift ad5220 "{h} vs {a} {liga} match postponed", brødtekst efter grunden – bit 4 ad5164 (vejret), 8 ad50a0

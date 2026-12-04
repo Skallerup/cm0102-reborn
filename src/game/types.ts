@@ -706,6 +706,8 @@ export interface Fixture {
   tv?: number;
   /** (cmWeather.ts) vejret og banen ved kampstarten som originalens engine+0x4756/+1: [vind, nedbør, temperatur, byens vind, banen] */
   wx?: number[];
+  /** (cmWeather.ts) originalens "P-P"-post: den udsatte kamps gamle post med fixture +0x43 = 0xfe (MATCH_DAY 0x6b3d43) – kun i GameState.cmPP */
+  pp?: 1;
   /** (kalenderen, runde 10C) originalens fixture-koder fra turneringens rundetabel (Cup-runden +0x07/+0x09/+0x0d/+0x0f/+0x17, skemaet) –
    *  sat, når kampen oprettes efter originalens format (kun den originale database i ægte tilstand); gameInputs.ts fixtureCodesOf bruger dem
    *  før afbildningen af spillets egne formater. w30 = fixture +0x30 (runde-id, +3/+4 for første/andet ben), w32 = +0x32 (stage-id), b34 =
@@ -1626,6 +1628,9 @@ export interface GameState {
   cmSlFix?: 1;
   /** originalens vejr (cmWeather.ts, Weather 0x922810/0x922ee0): sidste opdaterede dag (dagnummer) og byernes fire bytes pakket (by-id → b0|b1<<8|b2<<16|b3<<24) */
   cmWx?: { d: number; c: Record<number, number> };
+  /** (cmWeather.ts) de vejrudsatte kampes gamle poster (+0x43 = 0xfe, vist som "P-P" på den oprindelige dato) – kopien med den nye dato er
+   *  kampen i `fixtures` */
+  cmPP?: Fixture[];
   /** (MODERN_PARITY 12) 2026/27 i ægte tilstand: databasens vejrtabeller (world-cm.json `wx` – weather.cfg's områder og pr. klub [by, område,
    *  kapacitet, overdækket, undersoil heating]); slår originalens vejr til (cmWxOn) */
   cmWxTab?: { r: [number, string, number[][]][]; c: Record<number, [number, number, number, number, number]> };

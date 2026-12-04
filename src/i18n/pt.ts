@@ -746,7 +746,7 @@ export const pt: Record<string, string> = {
   'train.shooting': 'Finalização', 'train.fitness': 'Físico', 'train.setpieces': 'Bolas paradas', 'train.rest': 'Descanso',
 
   'fix.round': 'Rodada', 'fix.group': 'Grupo', 'fix.champ': 'Fase do título', 'fix.releg': 'Fase do rebaixamento', 'fix.leg1': 'Ida', 'fix.leg2': 'Volta',
-  'fix.pens': 'pên', 'fix.aet': 'prorr', 'fix.stage': 'Fase', 'fix.venue': 'Local', 'fix.opponent': 'Adversário', 'fix.result': 'Resultado',
+  'fix.pens': 'pên', 'fix.aet': 'prorr', 'fix.pp': 'Adiad.', 'fix.stage': 'Fase', 'fix.venue': 'Local', 'fix.opponent': 'Adversário', 'fix.result': 'Resultado',
   'fix.neutral': 'Neutro', 'fix.home': 'Casa', 'fix.away': 'Fora', 'fix.report': 'Relatório',
   'stage.R1': '1ª fase', 'stage.R2': '2ª fase', 'stage.R3': '3ª fase', 'stage.R4': '4ª fase', 'stage.R5': '5ª fase', 'stage.R6': '6ª fase',
   'stage.R32': '16 avos de final', 'stage.R16': 'Oitavas de final', 'stage.QF': 'Quartas de final', 'stage.SF': 'Semifinal', 'stage.AF': 'Final de zona', 'stage.F': 'Final', 'stage.3P': 'Terceiro lugar', 'stage.F2': 'Final do playoff',
