@@ -915,7 +915,36 @@ function ensureFast(): void {
     FASTHOST.f.set(0x456740, host_456740); FASTHOST.f.set(0x4a7f20, host_4a7f20);
     FASTHOST.f.set(0x867d30, host_867d30); FASTHOST.f.set(0x544670, host_544670);
   }
+  // (hastighed, 4/12) 0x69d1b0(staff, klub, manager, job) fra 0x83f3a0's stabsgren (0x840127): samme svar for samme argumenter inden for én klubs
+  // 0x83b6e0-kørsel (ingen ansættelser/fyringer undervejs) – klubbens pladser med samme job (fx 7 spejderpladser) vurderer de samme personer.
+  // Første opslag kører den oversatte som før (callSlow); CM_SL_69MEMO=0: altid den oversatte
+  if (MEMO69) FASTHOST.f.set(0x69d1b0, host_69d1b0);
   FASTHOST.f.set(0x4b02e0, (R) => { const m = R.m, sp = R.esp >>> 0; return leagueClash(ACTIVE!.M.env(), m.s32(m.s32(sp)), m.s32(m.s32(sp + 4))); });
+}
+const MEMO69 = ENV.CM_SL_69MEMO !== '0';
+const CV69 = { n: 4, thisEcx: false, calleeClean: true };
+/** nøgle (staff, klub, manager, job) → svaret; ryddes før og efter hver klubs 0x83b6e0 (afterPlan) */
+const MEMO_69 = new Map<string, number>();
+let memo69On = false;
+/** 0x69fc60(this, staff) (kandidat til et managerjob – kun læser): samme svar inden for én klubs 0x83b6e0-kørsel (samme ryddeskop som MEMO_69) */
+const MEMO_FC = new Map<number, number>();
+let MEMO_FC_SM = 0;
+function call69fc60(c: CmCtx, sm: number, st: number): number {
+  if (!memo69On || sm !== MEMO_FC_SM) return slCall(c, 0x69fc60, sm, st);
+  let v = MEMO_FC.get(st);
+  if (v === undefined) { v = slCall(c, 0x69fc60, sm, st); MEMO_FC.set(st, v); }
+  return v;
+}
+function host_69d1b0(R: X86): number {
+  const m = R.m, sp = R.esp >>> 0;
+  const key = memo69On ? `${m.u32(sp)},${m.u32(sp + 4)},${m.u32(sp + 8)},${m.u32(sp + 12)}` : '';
+  if (memo69On) { const v = MEMO_69.get(key); if (v !== undefined) return v; }
+  const esp = R.esp;
+  R.callSlow(0x69d1b0, CV69);
+  const r = R.eax | 0;
+  R.esp = esp;
+  if (memo69On) MEMO_69.set(key, r);
+  return r;
 }
 // ---------------------------------------------------------------- 0x83f3a0's kandidatløkke: den hurtige frasortering (0x83fa25–0x83fed2)
 // Kandidaterne i positionslisten afvises af en række billige tjek, før 0x840d80 regner (~22.000 pr. klub). De samme tjek her i TS, i samme
@@ -1264,7 +1293,7 @@ function fastReject0(R: X86): number {
     if (humanClub_600a50(c, club)) return rz(102);
     if (m.u8(st + 0x3d) !== 0xb) return rj(3);
     const sm = m.u32(0xb67a44);
-    if (sm && slCall(c, 0x69fc60, sm, st) & 0xff) return rj(22);
+    if (sm && call69fc60(c, sm, st) & 0xff) return rj(22);
   } else if (humanClub_600a50(c, club)) return rz(102);
   if (m.u8(st + 0x3d) !== 0xb) return rj(3);
   if (m.u32(st + 0x24) && m.u8(st + 0x28) === 5) return rj(4);
@@ -1398,7 +1427,7 @@ function fastReject1(R: X86, f: FrCtx): number {
     if (f.human) return rz(102);
     if (b3d !== 0xb) return rj(3);
     const sm = m.u32(0xb67a44);
-    if (sm && slCall(c, 0x69fc60, sm, st) & 0xff) return rj(22);
+    if (sm && call69fc60(c, sm, st) & 0xff) return rj(22);
   } else if (f.human) return rz(102);
   if (b3d !== 0xb) return rj(3);
   const sc = pg32(pg, so + 0x39);
@@ -1471,7 +1500,7 @@ function fastReject1m(R: X86, f: FrCtx, S: SlMem, m: CmMem, c: CmCtx, entry: num
     if (f.human) return rz(102);
     if (b3d !== 0xb) return rj(3);
     const sm = m.u32(0xb67a44);
-    if (sm && slCall(c, 0x69fc60, sm, st) & 0xff) return rj(22);
+    if (sm && call69fc60(c, sm, st) & 0xff) return rj(22);
   } else if (f.human) return rz(102);
   if (b3d !== 0xb) return rj(3);
   const sc = m.u32(st + 0x39);
@@ -1539,7 +1568,7 @@ function staffSlot(R: X86, S: SlMem, st: number, entry: number, slot: number, cl
   // (hastighed, 14/11) 0x84b180 uden 0x8c7950 afviser senere alligevel – 0x69fc60, 0x85fa00 og 0x53d740 kun læser, så tjekket kan stå først
   if (FRPORT && permitFails(c, st, club)) return rj(26);
   const sm = m.u32(0xb67a44);
-  if (sm && slCall(c, 0x69fc60, sm, st) & 0xff) return rj(22);
+  if (sm && call69fc60(c, sm, st) & 0xff) return rj(22);
   const k = getContract(m, st);
   const w = k && (m.u8(k + 0x35) & 0x3f) === 2 ? (Math.imul(s16(slCall(c, 0x85fa00, k)), m.s32(k + 0xc)) / 7) | 0 : 0;
   if (w >= m.s32(slot + 7)) return rj(24);
@@ -2122,7 +2151,8 @@ export function afterPlan(S: SlMem, cid: number, dropped: number[], droppedIdx?:
     shared(() => slCall(S.c, 0x843e10, S.slm, (S.m.u32(G.STAFF) + 0x6e * id) >>> 0, club, 3, 0));
   }
   slRand(S, (f) => S.M.setRand(f), S.g.seed ?? 0, cid, dayNum(S.g.date), 0x83b6e0);
-  shared(() => slCall(S.c, 0x83b6e0, S.slm, club), S);
+  MEMO_69.clear(); MEMO_FC.clear(); MEMO_FC_SM = S.m.u32(0xb67a44); memo69On = MEMO69;
+  try { shared(() => slCall(S.c, 0x83b6e0, S.slm, club), S); } finally { memo69On = false; MEMO_69.clear(); MEMO_FC.clear(); }
   readSlots(S, cid);
   for (const h of afterBudgetHooks) h(S.g, cid);
 }

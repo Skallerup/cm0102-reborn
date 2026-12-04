@@ -253,6 +253,10 @@ export class X86 {
         return;
       }
     }
+    this.callSlow(adr, cv);
+  }
+  /** call uden FASTHOST (en FASTHOST-funktion, der selv vil køre den kaldte – fx en hukommelse med kaldet ved første opslag) */
+  callSlow(adr: number, cv: Conv): void {
     if (SHARED.on) { const f = GENF.get(adr); if (f !== undefined && !(this.c.useLog && this.c.useLog(adr))) { this.shared(f); if (this.c.probe) this.c.probe(adr, cv.float ? this.st[0] : this.eax); return; } }
     const f2 = FAST2.get(adr);
     if (f2 !== undefined && !(this.c.useLog && this.c.useLog(adr))) {

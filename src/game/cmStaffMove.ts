@@ -250,7 +250,7 @@ function staffPairsOld(g: GameState, cid: number): { lists: Map<number, number>;
 
 /** 0x83f3a0's stabsgren (0x83fa7c–0x840058, som cmShortlistGame.ts staffSlot) og vurderingen 0x840112–0x84094e for én stabsplads: målet eller null */
 function findStaffTarget(g: GameState, env: BoardEnv, club: Club, job: number, budget: number, T: number, youth: boolean, rand: (n: number) => number,
-  pairs: StaffPairs, excl = 0): Staff | null {
+  pairs: StaffPairs, excl = 0, vMemo?: Map<number, number>): Staff | null {
   const cid = club.id, crep = s16(clubRepMem(g, cid)), mgr = env.manager(cid);
   const vac = new Set(((g.cmBoard as { vac?: { cand?: number }[] } | undefined)?.vac ?? []).map((v) => v.cand));
   const { lists, mine } = pairs;
@@ -270,7 +270,10 @@ function findStaffTarget(g: GameState, env: BoardEnv, club: Club, job: number, b
     if (uk && !euStaff(g, s)) continue;
     if (!((s.id + cid) % kk === 0) && !passesScouting(g, env, p, c39, club, mgr, youth, rand)) continue;
     // 0x840112–0x840153: v = 0x69d1b0 ≥ T ([esp+0x68]) og ≥ bedste − 10.000
-    const v = scoreStaffForJob(env, p, cid, job, mgr);
+    // (hastighed, 4/12) samme (person, job) for klubbens næste plads med samme job: samme svar (env, klubben og manageren er de samme i staffSearch)
+    const vk = s.id * 32 + job;
+    let v = vMemo?.get(vk);
+    if (v === undefined) { v = scoreStaffForJob(env, p, cid, job, mgr); vMemo?.set(vk, v); }
     if (v < T || v < bestV - 10000) continue;
     // 0x84060e–0x84063c: v' = ftol((rand(17) + 92) · 0,01 · v) skal slå den bedste
     const v2 = ftol((rand(17) + 0x5c) * 0.01 * v);
@@ -385,12 +388,13 @@ function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number
   const rand = cmRand(g.seed ?? 0, cid, dayNum(g.date), 0x83fa7c);
   let changed = false;
   const pairs = staffPairs(g, cid);
+  const vMemo = new Map<number, number>();
   e.slots.forEach((sl, i) => {
     if (!isStaffSlot(sl.role) || sl.f !== -1 || sl.s13 !== -1 || sl.s17 !== -1) return;
     if (opts.only !== undefined && opts.only !== i) return;
     const budget = opts.share ? Math.trunc(opts.share.budget / (SHARE[sl.role] * opts.share.n)) : sl.b7 ?? 0;
     const g2 = sl.b24 & 0x1e;
-    const best = findStaffTarget(g, env, club, sl.role, budget, sl.b3 ?? 0, g2 === 0xa || g2 === 0xc, rand, pairs, opts.excl);
+    const best = findStaffTarget(g, env, club, sl.role, budget, sl.b3 ?? 0, g2 === 0xa || g2 === 0xc, rand, pairs, opts.excl, vMemo);
     if (!best) return;
     sl.f = best.id; changed = true;                                                 // målet (+0xf)
     // 0x840ad3: 0x8423f0(målet, klub) – parret på listen, så klubbens næste plads ikke vælger ham (0x83fd67)
