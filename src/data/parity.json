@@ -139,7 +139,7 @@
         },
         {
           "id": "cal-europe",
-          "title": "Europa: 0x904210/0x904580 porteret 4/12 – CL k-te klub (titelforsvareren taber landets plads, ingen spare()), UEFA pokalvinder → finalist → semifinalister + ligacupvinder (før: Vans Trophy-/Charity Shield-vinderen); 2001-CL = oraklet undtagen småklubbers rækkefølge. Rest: semifinalisternes playoff (kode 10k+3, +0xb2), Tjekkiets 1.FC Synot B",
+          "title": "Europa: 0x904210/0x904580 porteret 4/12 – CL k-te klub (titelforsvareren taber landets plads, ingen spare()), UEFA pokalvinder → finalist → semifinalister + ligacupvinder (før: Vans Trophy-/Charity Shield-vinderen); 2001-CL = oraklet undtagen småklubbers rækkefølge. Semifinalisternes playoff porteret 4/12 (kode 10k+3, +0xb2 → UEFA-runde 160 4/7+18/7). Rest: collect_european_clubs 0x904040/0x905ce0 sorterer efter divisionens +0x69 (faldende) og databasens placering +0x5f – vi bruger rækkens niveau (skjulte sidst), derfor mangler Tjekkiets 1.FC Synot B (HCM222)",
           "size": "S",
           "hours": 4,
           "gain": 0.5,
