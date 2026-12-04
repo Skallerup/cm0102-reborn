@@ -46,6 +46,7 @@ import { CM_EURO_CFG, CM_NATION_COEF } from './data/cmEuroData';
 import { emptyRow, finalOrder, newFixture, sortTable } from './competitions';
 import { cmVirtualOn } from './cmVirtual';
 import { clubRepMem, nationRepMem } from './cmPlayerData';
+import { msvcQsort } from './engine/grid/subs';
 
 export const cmEuroOn = (g: GameState): boolean => cmCalendarOn(g);
 
@@ -127,23 +128,57 @@ function playable(g: GameState, counts: Map<number, [number, number]>, cid: numb
   return !!c && c[0] >= 11 && c[1] >= 1;
 }
 
-/** Klubberne pr. land i seedingens rækkefølge (collect_european_clubs 0x904040: division, placering, omdømme; første sæson euro.cfg først) */
-function nationOrder(g: GameState, nationName: string, prevTables: Record<string, number[]>, first: boolean, ok: (c: number) => boolean): number[] {
+/** collect_european_clubs 0x904040: alle klubber (klubtabellens rækkefølge, ikke landshold 0x53b900) fra lande med verdensdelen Europa
+ *  (nation +0x71 = [0x9cfa10]) som 12-byte-poster: +4 landet, +8 omdømme +0x80 / 1000 (byte), +9 den sidste divisions club_comp +0x69 (word;
+ *  ingen sidste division +0x5b: −1) og +0xb placeringen +0x5f (byte; ingen: 0x7f). Derefter nulstilles +0x5b/+0x5f, hvis den sidste divisions
+ *  land (+0x5d) ikke er indlæst (+0x11c) – FØR det er de læst (oraklet 14/7-01: 1.FC Synot B, sidst i "Czech Third Division MSFL", i CL).
+ *  qsort 0x945333 (msvcQsort) med 0x905ce0: land stigende; divisionens +0x69 faldende; placering stigende; omdømmebyten faldende.
+ *  Sidste division/placering: sæsonens færdige liga (prevTables, ligaens slutning skriver +0x5b/+0x5f), ellers cmClubStat (club.dat +0x5b/+0x5f). */
+function collectEuroClubs(g: GameState, prevTables: Record<string, number[]>, inEurope: (nation: number) => boolean): Map<number, number[]> {
+  const last = new Map<number, [number, number]>();
+  for (const [lid, order] of Object.entries(prevTables)) {
+    const m = /^H?CM(\d+)$/.exec(lid);
+    if (m) order.forEach((c, i) => last.set(c, [+m[1], i + 1]));
+  }
+  const compNation = (id: number, club: number) => g.leagues[`CM${id}`]?.nation ?? g.leagues[`HCM${id}`]?.nation ?? g.clubs[club]?.nation ?? -1;
+  const loaded = (n: number) => n >= 0 && (g.activeNations?.length ? g.activeNations.includes(n) : true);
+  type E = { c: number; n: number; r: number; d: number; p: number };
+  const E: E[] = [];
+  for (const c of Object.values(g.clubs).sort((a, b) => a.id - b.id)) {
+    if (c.nation === undefined || c.nation < 0 || !g.nations[c.nation] || !inEurope(c.nation)) continue;
+    const st = g.cmClubStat?.[c.id];
+    const lp = last.get(c.id) ?? (st && st.length > 3 ? [st[2]!, st[3]!] as [number, number] : undefined);
+    const r = Math.trunc(clubRepMem(g, c.id) / 1000) << 24 >> 24;
+    if (lp && lp[0] >= 0) {
+      E.push({ c: c.id, n: c.nation, r, d: (g.cmCompRep?.[lp[0]] ?? 0) << 16 >> 16, p: lp[1] << 24 >> 24 });
+      if (!loaded(compNation(lp[0], c.id)) && st && st.length > 3) g.cmClubStat![c.id] = [st[0], st[1], -1, 0];
+    } else E.push({ c: c.id, n: c.nation, r, d: -1, p: 0x7f });
+  }
+  msvcQsort(E, (a, b) => a.n - b.n || (a.r === -1 || b.r === -1 ? 0 : b.d - a.d || a.p - b.p || b.r - a.r));
+  const out = new Map<number, number[]>();
+  for (const e of E) { let l = out.get(e.n); if (!l) out.set(e.n, (l = [])); l.push(e.c); }
+  return out;
+}
+
+/** Klubberne pr. land i seedingens rækkefølge (collect_european_clubs 0x904040 – collectEuroClubs; første sæson euro.cfg først) */
+function nationOrder(g: GameState, nationName: string, all: Map<number, number[]>, first: boolean, ok: (c: number) => boolean): number[] {
   const nation = g.nations.findIndex((x) => x.name === nationName);
   if (nation < 0) return [];
-  const clubs = Object.values(g.clubs).filter((c) => c.nation === nation && g.leagues[c.league] && ok(c.id));
-  const tier = (c: (typeof clubs)[number]) => (g.leagues[c.league].hidden ? 9 : g.leagues[c.league].tier);
-  const pos = (c: (typeof clubs)[number]) => { const t = prevTables[c.league]; const i = t ? t.indexOf(c.id) : -1; return i < 0 ? 999 : i; };
-  clubs.sort((a, b) => tier(a) - tier(b) || pos(a) - pos(b) || b.rep - a.rep);
-  let ids = clubs.map((c) => c.id);
+  const ids = (all.get(nation) ?? []).slice();
   if (first) {
     const cfg = (g.cmEuroDb?.cfg ?? CM_EURO_CFG)[nationName] ?? [];
     // apply_euro_cfg_order 0x9059e0 søger kun i landets egen blok (0x905bbe: næste posts klub +0x53 = landet) – en klub, databasen har under et
-    // andet land (2026/27: FC Vaduz for Liechtenstein, i databasen schweizisk), flyttes ikke
-    const listed = cfg.map((nm) => clubs.find((c) => c.name === nm)?.id).filter((x): x is number => x !== undefined);
-    ids = [...listed, ...ids.filter((x) => !listed.includes(x))];
+    // andet land (2026/27: FC Vaduz for Liechtenstein, i databasen schweizisk), flyttes ikke. For hvert navn søges fra markøren og frem; fundet
+    // byttes posten med markørens (0x905bc9), og markøren rykker én frem – et navn, der står to gange (Tjekkiet), findes ikke igen
+    let cur = 0;
+    for (const nm of cfg) {
+      const j = ids.findIndex((c, i) => i >= cur && g.clubs[c].name === nm);
+      if (j < 0) continue;
+      [ids[cur], ids[j]] = [ids[j], ids[cur]];
+      cur++;
+    }
   }
-  return ids;
+  return ids.filter((c) => ok(c));
 }
 
 interface Entrants { cl: number[][]; uefa: number[][]; uic: number[][] }
@@ -165,7 +200,10 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
   const cl: number[][] = [[], [], [], []];
   const CL_CAP = [16, 18, 19, 18];
   const orders = new Map<string, number[]>();
-  const order = (n: string) => { let o = orders.get(n); if (!o) { o = nationOrder(g, n, prevTables, first, ok); orders.set(n, o); } return o; };
+  // collect_european_clubs 0x904040 én gang pr. sæson (alle Europas klubber sorteres samlet – qsort'en er ikke stabil)
+  const inEurope = (n: number) => g.cmNationCont && g.cmEurope !== undefined && g.cmEurope >= 0 ? g.cmNationCont[n] === g.cmEurope : !!s.coef[g.nations[n]?.name ?? ''];
+  const all = collectEuroClubs(g, prevTables, inEurope);
+  const order = (n: string) => { let o = orders.get(n); if (!o) { o = nationOrder(g, n, all, first, ok); orders.set(n, o); } return o; };
   const next = (n: string) => order(n).find((c) => !placed.has(c));
   const enter = (n: string) => { s.entered[n] = (s.entered[n] ?? 0) + 1; };
   // CL: titelforsvareren i gruppespillet (lofterne 15 + 1)

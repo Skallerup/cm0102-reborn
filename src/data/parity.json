@@ -139,7 +139,7 @@
         },
         {
           "id": "cal-europe",
-          "title": "Europa: 0x904210/0x904580 porteret 4/12 – CL k-te klub (titelforsvareren taber landets plads, ingen spare()), UEFA pokalvinder → finalist → semifinalister + ligacupvinder (før: Vans Trophy-/Charity Shield-vinderen); 2001-CL = oraklet undtagen småklubbers rækkefølge. Semifinalisternes playoff porteret 4/12 (kode 10k+3, +0xb2 → UEFA-runde 160 4/7+18/7). Rest: collect_european_clubs 0x904040/0x905ce0 sorterer efter divisionens +0x69 (faldende) og databasens placering +0x5f – vi bruger rækkens niveau (skjulte sidst), derfor mangler Tjekkiets 1.FC Synot B (HCM222)",
+          "title": "Europa: 0x904210/0x904580 porteret 4/12 – CL k-te klub (titelforsvareren taber landets plads, ingen spare()), UEFA pokalvinder → finalist → semifinalister + ligacupvinder; semifinalisternes playoff (kode 10k+3, +0xb2 → UEFA-runde 160); klubbernes rækkefølge 0x904040/0x905ce0 (sidste divisions +0x69, placering +0x5f, omdømme/1000, msvc-qsort over hele Europa; +0x5b/+0x5f nulstilles for ikke-indlæste lande) og euro.cfg som byt 0x9059e0 (Tjekkiets dublet) – start CL 10 → 6 afvigende lande, UEFA 24 → 16. Rest: klubtabellens trim (cm-euro-clubset.ts: 25 af 51 lande har andre klubber end oraklet, fx CSKA Sofia, Zalgiris, Sigma Olomouc B)",
           "size": "S",
           "hours": 4,
           "gain": 0.5,
