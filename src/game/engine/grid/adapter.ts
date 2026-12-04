@@ -27,6 +27,7 @@ import { fixtureSubRule } from '../../rules';
 import { aiPickCtx, engineManager, perceivedFor, type AiPickCtx } from './aiTeam';
 import { EVENT_NAMES } from './eventTable';
 import { gameInputsCtx } from './gameInputs';
+import type { StoryPost } from './matchStories';
 import { gridTacOf } from '../../cmStaffInit';
 import { gamePostReport } from './postMatchGame';
 import { natOfClub } from '../../cmVirtual';
@@ -111,6 +112,8 @@ export class GridSim implements LiveSim {
   private rand: ReturnType<typeof randOf>;
   /** originalens kamprapport efter slutfløjt (postMatchGame.ts: 0x6d1cc0 og 0x6d4a20) */
   private post?: CmPostResult | null;
+  /** init_matchs historieposter (engine+0x478e) */
+  private stories: StoryPost[] = [];
   /** *visning* (ingen tæller i originalen): tik med bolden pr. hold, boldens felt (zonemotorens 15 zoner) pr. hold med bolden, momentum pr.
    *  5 minutter og holdet med bolden pr. tik (Match Overview's "sidste 5 minutter") – talt af motorens tilstand efter hvert tik */
   readonly heat: [number[], number[]] = [Array(15).fill(0), Array(15).fill(0)];
@@ -183,6 +186,8 @@ export class GridSim implements LiveSim {
       // spillets egne inddata (gameInputs.ts): spiller-/staffposterne, sub_6ec010's omgivelser, klubbernes omdømme club +0x80, fixture-posten
       ...(() => { const f = opts.fixtureId !== undefined ? gs().fixtures[opts.fixtureId] : undefined;
         return gameInputsCtx(home.club, away.club, { compId: f?.comp, stage: f?.stage, date: gs().date, fixtureId: opts.fixtureId, ai: [this.ai[0], this.ai[1]], intl: opts.intl, quick: quickOf }); })(),
+      // init_matchs historieposter (engine+0x478e, matchStories.ts) → kamprapporten 0x6d1cc0 (postMatchGame.ts gamePostReport)
+      onStories: (posts) => { this.stories = posts; },
       on: {
         goal: (p, assister, pen) => {
           const s = this.byId.get(p.src.id), a = assister ? this.byId.get(assister.src.id) : undefined;
@@ -436,7 +441,7 @@ export class GridSim implements LiveSim {
       // WIN_THE_SHOOTOUT (0x2004, sub_6be710 0x6bee52) står i køen – ingen gættet slutlinje
     }
     // 0x6b98c0 ved slutfløjtet (efter 0x6d0f80): kamprapporten 0x6d1cc0 (moral, omdømme) og dommerens karakter 0x6d4a20 med kampens tal
-    this.post = gamePostReport(this.g, { home: this.teams[0].club, away: this.teams[1].club, fixtureId: this.opts.fixtureId, neutral: this.opts.neutral, quick: this.quickOf(), ...(this.opts.intl ? { intl: { ...this.opts.intl, major: this.opts.intl.b3a === 10 && MAJOR_COMPS.has(this.opts.intl.compId) } } : {}) }, this.rand);
+    this.post = gamePostReport(this.g, { home: this.teams[0].club, away: this.teams[1].club, fixtureId: this.opts.fixtureId, neutral: this.opts.neutral, quick: this.quickOf(), stories: this.stories, ...(this.opts.intl ? { intl: { ...this.opts.intl, major: this.opts.intl.b3a === 10 && MAJOR_COMPS.has(this.opts.intl.compId) } } : {}) }, this.rand);
     this.finished = true;
   }
 

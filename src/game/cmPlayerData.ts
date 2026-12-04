@@ -287,7 +287,8 @@ export function archiveCmStats(p: Player): void {
 
 // ---------------------------------------------------------------- kontrakten +0x3d/+0x3e/+0x3f/+0x44/+0x45
 
-export interface CmContract { b3d: number; b3e: number; b3f: number; b44: number; b45: number; b4e?: number; b4f?: number }
+export interface CmContract { b3d: number; b3e: number; b3f: number; b44: number; b45: number; b4e?: number; b4f?: number;
+  /** +0x40 begivenhederne (0x8676f0; 0x867560 sætter, 0x8676d0 rydder – efterkampsfunktionen 0x6b74a0, cmMatchStoriesGame.ts) */ b40?: number }
 const s8 = (v: number) => (v << 24) >> 24;
 const clamp100 = (v: number) => (v > 100 ? 100 : v < -100 ? -100 : v);
 
@@ -425,7 +426,7 @@ function requestAfterFlag(g: GameState, p: Player, c: CmContract): void {
   if (!p.club || s8(c.b44) < 0 || p.contract?.futureClub || (c.b4e ?? 0) & 9) return;
   const rep = curRep(p);
   if (!wantsToLeave({ id: p.id, loy: sh(p, 'loyalty'), pres: sh(p, 'pressure'), prof: sh(p, 'professionalism'), temp: sh(p, 'temperament'), amb: sh(p, 'ambition'),
-    repCur: rep, b40: 0 }, c)) return;
+    repCur: rep, b40: c.b40 ?? 0 }, c)) return;
   if (!(ageOn(p.dob, g.date) > 20 || rep > 4250)) return;
   handleTransferRequest(p, c);
 }
@@ -673,7 +674,9 @@ export const postHooks: { managerRep?: (g: GameState, club: number, v: [number, 
   /** cmQuickMatch.ts registrerer engine+0 (0x6b66a0) – undgår en cirkulær import */
   quick?: (g: GameState, f: Fixture, picked: [Player[], Player[]], watched: boolean) => 0 | 1;
   /** postMatchGame.ts registrerer 0x4ca6d0's rapport for spillerne, der ikke spillede (0x4cafc8 → 0x6d26b0 uden MATCH_PLAYER) */
-  notPlayed?: (f: Fixture, side: 0 | 1, p: Player, goals: [number, number], rand: (n: number) => number) => { md: number; rep: [number, number, number] } | null } = {};
+  notPlayed?: (f: Fixture, side: 0 | 1, p: Player, goals: [number, number], rand: (n: number) => number) => { md: number; rep: [number, number, number] } | null;
+  /** cmMatchStoriesGame.ts registrerer efterkampsfunktionen 0x6b74a0 (listen [0xb67dc8]) */
+  stories?: (g: GameState, f: Fixture, items: NonNullable<NonNullable<MatchReport['cmPost']>['items']>) => void } = {};
 export function cmApplyPost(g: GameState, f: Fixture, rep: MatchReport, world2001 = true): void {
   const post = rep.cmPost;
   if (!post) return;
@@ -685,6 +688,8 @@ export function cmApplyPost(g: GameState, f: Fixture, rep: MatchReport, world200
   // 0x6b6cc0: managerens omdømme (og en fjerdedel til assistenten og trænerne) FØR klubbens omdømme
   if (world2001 && post.managers) [f.home, f.away].forEach((c, i) => { const v = post.managers![i]; if (v) postHooks.managerRep?.(g, c, v); });
   if (g.cmClubRep) [f.home, f.away].forEach((c, i) => { const v = post.clubRep[i]; if (v !== null) g.cmClubRep![c] = v; });
+  // MATCH_DAY 0x6b5f00: 0x6b74a0 efter 0x6b6cc0 – historieposterne og begivenhederne i [0xb67dc8] (kontraktens klager, cmMatchStoriesGame.ts)
+  if (world2001 && post.items?.length) postHooks.stories?.(g, f, post.items);
 }
 
 /** 0x7c0d70 + 0x4ca6d0 for en klubkamp: statistik pr. kategori, formen, karaktersnittet og kontraktens tællere for begge hold. */

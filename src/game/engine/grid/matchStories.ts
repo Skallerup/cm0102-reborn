@@ -24,7 +24,7 @@ export interface StoryPlayer {
   daysAt: number;
   /** 0x547d60(staff, klub): klubben er blandt hans yndlingsklubber */
   favClub: boolean;
-  /** 0x547810(staff, klub +0xcf): klubbens manager er blandt hans yndlingspersoner (false uden manager) */
+  /** 0x547810(staff, klub +0xcf): spilleren er blandt MANAGERENS yndlingspersoner (managerens +0x65 +0x1c..+0x24; false uden manager) */
   favMgr: boolean;
   /** PlayerStats 0x7c1e30([0xb74350], post, 6, art, 6,5): art 1 og 0x11 (kun læst for A < 23 / A > 32) */
   stat: (art: number) => number;

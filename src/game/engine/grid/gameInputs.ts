@@ -284,14 +284,14 @@ export function gameInputsCtx(home: number, away: number, o: { compId?: string; 
   const pick: AiPickCtx = { date, cm: true };
   // init_matchs historieløkke 0x6b8d2c–0x6b9745 (matchStories.ts) af spillets data. Globalt (0x6b8d32–0x6b8d95): hjemmeholdet er ikke et
   // landshold (0x53b900), fixture +0x40 ≠ 0 (reservekampene 0 – postMatchGame.ts fixtureOfGame), turneringen +0x14 findes (ikke
-  // baggrundskampene) og er ikke venskabsturneringen (0x5c6710). Kontraktens +0x40 er 0 som i cmPlayerData.ts LeaveIn (ikke afbildet);
+  // baggrundskampene) og er ikke venskabsturneringen (0x5c6710). Kontraktens +0x40 = CmContract.b40 (sat af 0x6b74a0, cmMatchStoriesGame.ts);
   // staff +0x3d = 11 (spiller – alle oraklets kampspillere, ls20), +0x22 = landskampene (byte).
   const storyComp = intl ? undefined : o.compId ?? fixture?.comp ?? g?.clubs[home]?.league;
   const storyInput = !g || intl || natOfClub(home) !== null || !storyComp || storyComp === RSV_COMP || storyComp === RES_COMP || isFriendlyComp(storyComp) ? undefined
     : (sides: [GP[], GP[]]): StoryInput => {
       const today = Math.round(Date.parse(date + 'T00:00:00Z') / 86400000), mean = leagueAverage(g);
       const side = (s: 0 | 1) => {
-        const c = [home, away][s], mk = personKey(managerStaff(g, c));
+        const c = [home, away][s], mg = managerStaff(g, c);
         return { skip: natOfClub(c) !== null || (g.clubs[c]?.nation ?? -1) < 0, rep: repOf(c),
           slots: Array.from({ length: 20 }, (_, i): StoryPlayer | null => {
             const q = sides[s][i];
@@ -300,8 +300,8 @@ export function gameInputsCtx(home: number, away: number, o: { compId?: string; 
             st[0x22] = s8(p.caps ?? 0); st[0x3d] = 11;
             const K = p.club !== c ? null : p.loan ? p.loan.cmK ?? { b45: 0, b3f: 0 } : p.cmContract ?? newCmContract(statusCode(p));
             const u = (o: number) => (st[o] & 0xff) | ((st[o + 1] & 0xff) << 8);
-            return { staff: p.id, rec: q.recRaw ?? recordBytes(p), st, contract: K ? { w40: 0, w45: K.b45 | 0, b3f: K.b3f } : null, a: q.pos, b: q.posAttack,
-              daysAt: today - (Date.UTC(u(0x40), 0, 1) / 86400000 + u(0x3e)), favClub: favoursClub(p, c), favMgr: favoursPerson(p, mk),
+            return { staff: p.id, rec: q.recRaw ?? recordBytes(p), st, contract: K ? { w40: (K as { b40?: number }).b40 ?? 0, w45: K.b45 | 0, b3f: K.b3f } : null, a: q.pos, b: q.posAttack,
+              daysAt: today - (Date.UTC(u(0x40), 0, 1) / 86400000 + u(0x3e)), favClub: favoursClub(p, c), favMgr: favoursPerson(mg, personKey(p)),
               stat: (art) => statAvg(p, 6, art, 6.5) };
           }) };
       };

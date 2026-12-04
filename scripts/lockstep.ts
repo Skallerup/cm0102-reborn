@@ -16,9 +16,9 @@ import { caseInput, parseMv } from './mv-check';
 import type { Player, Tactic } from '../src/game/types';
 import { initMatchStories, type StoryInput, type StoryPlayer, type StorySide } from '../src/game/engine/grid/matchStories';
 
-export interface Rec { side: Side; idx: number; slot: number; staff: number; rec: Uint8Array; mp: Uint8Array; sr?: Uint8Array; nat?: number; fit?: Uint8Array; injury?: Uint8Array | null; rel?: number[] }
+export interface Rec { side: Side; idx: number; slot: number; staff: number; rec: Uint8Array; mp: Uint8Array; sr?: Uint8Array; nat?: number; fit?: Uint8Array; injury?: Uint8Array | null; rel?: number[]; /** RQ: staff+0x65 +4/+8/+0xc (yndlingsklubber, −1 = ingen) */ favClubs?: number[] }
 export interface TickRec { T: string; XE?: Uint8Array; r: [number, number, number][]; other: string[] }
-export interface MatchTrace { CB?: number; CN?: [number, number]; SC?: number; TK?: number[][]; FL?: string[]; MVL?: string[]; CAP?: number[]; /** init_matchs historieløkke 0x6b8d2c–0x6b9745 + afsparkets rand(2) 0x6b9754 før M-linjen: [n, adresse, resultat] */ PR?: [number, number, number][]; RC?: Map<string, { club: boolean; clubRep: number; contract: boolean; b45: number; x: number }>; DT?: [number, number]; MG?: { b904b: number; mgr: Uint8Array | null; np: Uint8Array | null; tactic: string | null }[]; HU?: number[]; HU1?: number[]; M: number[]; P: Uint8Array[]; I: string[]; R: Rec[]; EN: Uint8Array; OF?: Uint8Array; FX?: Uint8Array; CP?: Uint8Array; CL: Uint8Array[]; KN?: number[]; RL: (number | null)[][]; pre: string[]; ticks: TickRec[] }
+export interface MatchTrace { /** MF: klubbens manager (klub+0xcf; −1 = ingen) og hans yndlingspersoner +0x1c..+0x24 pr. side */ MF?: { mgr: number; fav: number[] }[]; CB?: number; CN?: [number, number]; SC?: number; TK?: number[][]; FL?: string[]; MVL?: string[]; CAP?: number[]; /** init_matchs historieløkke 0x6b8d2c–0x6b9745 + afsparkets rand(2) 0x6b9754 før M-linjen: [n, adresse, resultat] */ PR?: [number, number, number][]; RC?: Map<string, { club: boolean; clubRep: number; contract: boolean; b45: number; x: number; /** RK: kontraktens +0x40 og +0x3f */ k40?: number; k3f?: number }>; DT?: [number, number]; MG?: { b904b: number; mgr: Uint8Array | null; np: Uint8Array | null; tactic: string | null }[]; HU?: number[]; HU1?: number[]; M: number[]; P: Uint8Array[]; I: string[]; R: Rec[]; EN: Uint8Array; OF?: Uint8Array; FX?: Uint8Array; CP?: Uint8Array; CL: Uint8Array[]; KN?: number[]; RL: (number | null)[][]; pre: string[]; ticks: TickRec[] }
 
 const hex = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
 
@@ -100,6 +100,9 @@ export async function readMatches(file: string, ks: number[], maxTicks = Infinit
     if (l.startsWith('RF ')) { const f = l.split(' '); const r = tr.R.find((x) => x.side === +f[1] && x.idx === +f[2]); if (r && f[3] !== '-') { r.fit = hex(f[3]); r.injury = f[4] === '-' ? null : hex(f[4]); } continue; }
     if (l.startsWith('RN ')) { const f = l.split(' '); const r = tr.R.find((x) => x.side === +f[1] && x.idx === +f[2]); if (r) r.nat = +f[3]; continue; }
     // (sjette runde) RP: forholdene staff+0x65 → +0x1c..+0x30 (3 yndlingspersoner, 3 uvenner) som staff-id'er; CN: klubbernes lands sprog
+    if (l.startsWith('RQ ')) { const f = l.split(' ').map(Number); const r = tr.R.find((x) => x.side === f[1] && x.idx === f[2]); if (r) r.favClubs = f.slice(3, 6).map((x) => (x === 4294967295 ? -1 : x)); continue; }
+    if (l.startsWith('RK ')) { const f = l.split(' ').map(Number); const e = tr.RC?.get(`${f[1]},${f[2]}`); if (e) { e.k40 = f[3] >>> 0; e.k3f = f[4]; } continue; }
+    if (l.startsWith('MF ')) { const f = l.split(' ').map(Number); (tr.MF ??= [])[f[1]] = { mgr: f[2] === 4294967295 ? -1 : f[2], fav: f.slice(3, 6) }; continue; }
     if (l.startsWith('RP ')) { const f = l.split(' ').map(Number); const r = tr.R.find((x) => x.side === f[1] && x.idx === f[2]); if (r) r.rel = f.slice(3, 9); continue; }
     if (l.startsWith('CN ')) { const f = l.split(' ').map(Number); tr.CN = [f[1], f[2]]; continue; }
     if (l.startsWith('CB ')) { tr.CB = +l.split(' ')[1]; continue; }
@@ -701,22 +704,25 @@ export function runLockstep(tr: MatchTrace, opts: { maxTicks?: number; log?: (s:
     ...(finished && !fail ? { end: { g, side: L.side, ix, rest: feed.slice(fi) } } : {}) };
 }
 
-/** init_matchs historieløkke 0x6b8d2c–0x6b9745 af sporets data (R/RS/RC/CL/MV/FX/DT-linjerne). Sporet mangler kontraktens +0x40/+0x3f,
- *  forholdene 0x547d60/0x547810 og PlayerStats 0x7c1e30 – de sættes til 0 (påvirker kun posterne, ikke talrækken, i ls20's kampe). */
+/** init_matchs historieløkke 0x6b8d2c–0x6b9745 af sporets data (R/RS/RC/CL/MV/FX/DT-linjerne). Kontraktens +0x40/+0x3f (RK), spillerens
+ *  yndlingsklubber 0x547d60 (RQ) og klubbens manager +0xcf med hans yndlinge 0x547810 (MF) findes kun i spor fra 4/12-2026 (ellers 0);
+ *  PlayerStats 0x7c1e30 sættes til 0 (påvirker kun posterne, ikke talrækken). */
 export function storyInputFromTrace(tr: MatchTrace): StoryInput {
   const today = tr.DT ? Date.UTC(tr.DT[1], 0, 1) / 86400000 + tr.DT[0] : 0;
   const posA = new Map<string, number>();
-  for (const l of tr.MVL ?? []) { const f = l.split(' '); if (f[0] === 'MV' && f[1] === '-1') { const m = /posA=(\d+)/.exec(l); if (m) posA.set(`${f[2]},${f[3]}`, +m[1]); } }
+  // kun linjerne for netop denne kampspiller (side, plads, staff-id), den sidste gælder: sporet uden turneringsfilter (ls20) kan have en anden kamps
+  // kampstartlinjer med samme (side, plads) efter kampens egen blok (kamp 6: 3368 efter 5041)
+  for (const l of tr.MVL ?? []) { const f = l.split(' '); if (f[0] === 'MV' && f[1] === '-1') { const m = /posA=(\d+)/.exec(l), k = `${f[2]},${f[3]},${f[4]}`; if (m) { posA.set(k, +m[1]); posA.set(`${f[2]},${f[3]}`, +m[1]); } } }
   const side = (s: 0 | 1): StorySide => {
     const C = tr.CL[s] ? new Mem(tr.CL[s]) : null;
-    const mg = tr.MG?.[s]?.np, mgr = mg ? new Mem(mg).u32(0) : 0;                      // klub +0xcf: managerens staff-id (MG-linjens np-post)
+    const mf = tr.MF?.[s];                                                            // klub +0xcf og hans yndlinge (MF; 0x547810(staff, manager))
     const slots = Array.from({ length: 20 }, (_, i): StoryPlayer | null => {
       const r = tr.R.find((x) => x.side === s && x.idx === i);
       if (!r || ((r.mp[0x19] << 24) >> 24) < 0 || !r.sr) return null;
       const rc = tr.RC?.get(`${s},${i}`), sr = r.sr, u = (o: number) => sr[o] | (sr[o + 1] << 8);
-      return { staff: r.staff, rec: r.rec, st: sr, contract: rc && rc.club && rc.contract ? { w40: 0, w45: rc.b45, b3f: 0 } : null,
-        a: r.mp[0x1bc] | (r.mp[0x1bd] << 8), b: posA.get(`${s},${i}`) ?? 0,
-        daysAt: Math.round(today - (Date.UTC(u(0x40), 0, 1) / 86400000 + u(0x3e))), favClub: false, favMgr: !!mgr && !!r.rel?.slice(0, 3).includes(mgr), stat: () => 0 };
+      return { staff: r.staff, rec: r.rec, st: sr, contract: rc && rc.club && rc.contract ? { w40: rc.k40 ?? 0, w45: rc.b45, b3f: rc.k3f ?? 0 } : null,
+        a: r.mp[0x1bc] | (r.mp[0x1bd] << 8), b: posA.get(`${s},${i},${r.staff}`) ?? posA.get(`${s},${i}`) ?? 0,
+        daysAt: Math.round(today - (Date.UTC(u(0x40), 0, 1) / 86400000 + u(0x3e))), favClub: !!C && !!r.favClubs?.includes(C.u32(0)), favMgr: !!mf && mf.mgr >= 0 && mf.fav.includes(r.staff), stat: () => 0 };
     });
     return { skip: !C || C.u32(0x53) === 0, rep: C ? C.s16(0x80) : 0, slots };
   };

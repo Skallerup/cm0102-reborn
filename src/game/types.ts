@@ -1195,6 +1195,8 @@ export interface CmPostResult {
   referee: number | null;
   /** 0x6d3610: managerens nye [+0xa, +8, +0xc] pr. side (0x6b6cc0 → cmBoardGame.ts cmManagerRepPost) */
   managers?: [[number, number, number] | null, [number, number, number] | null];
+  /** [0xb67dc8] efter rapporten (0x6d1cc0): historieposterne og begivenhederne 0xa/0xb – til efterkampsfunktionen 0x6b74a0 */
+  items?: { staff: number; club: number; d8: number; type: number }[];
 }
 
 export interface TacticChange { m: number; t: number; kind: 'formation' | 'mentality' | 'instructions'; from?: string; to?: string }

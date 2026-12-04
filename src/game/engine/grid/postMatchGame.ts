@@ -22,10 +22,13 @@ import { isResFixture } from '../../cmReserves';
 import { pmPlayerOf, pmSides, refereeInputs } from './postMatchInputs';
 import { natClubId, natOfClub, nationalManager } from '../../cmVirtual';
 import { RSV_COMP } from '../../cmReserveMatches';
+import type { StoryPost } from './matchStories';
+import '../../cmMatchStoriesGame';   // efterkampsfunktionen 0x6b74a0 (postHooks.stories)
 
 const s8 = (v: number) => (v << 24) >> 24;
 const u16 = (a: Int8Array, o: number) => ((a[o] & 0xff) | ((a[o + 1] & 0xff) << 8));
 const s16a = (a: Int8Array, o: number) => (u16(a, o) << 16) >> 16;
+const s16 = (v: number) => (v << 16) >> 16;
 
 /** turneringen "Friendly" (club_comp.dat 72 – crowd1.txt: A-venskabskampene) */
 const FRIENDLY_COMP = 72;
@@ -52,7 +55,8 @@ function staffOf(p: Player, S: Int8Array, R: Int8Array): PmStaff {
     prefs: p.cmRel ? { disClubs: p.cmRel.slice(0, 3).filter((x) => x > 0).map((x) => x + 1), favClubs: p.cmRel.slice(3, 6).filter((x) => x > 0).map((x) => x + 1) } : null };
 }
 
-type PostOpts = { home: number; away: number; fixtureId?: number; neutral?: boolean; intl?: { b3a: number; w30: number; compId: number; major: boolean }; quick?: number };
+type PostOpts = { home: number; away: number; fixtureId?: number; neutral?: boolean; intl?: { b3a: number; w30: number; compId: number; major: boolean }; quick?: number;
+  /** init_matchs historieposter engine+0x478e (matchStories.ts) */ stories?: StoryPost[] };
 
 /** kampposten (fixture) af spillets kamp – `fix`, når kampen ikke (længere) ligger i g.fixtures (baggrundskampene efter kampen) */
 function fixtureOfGame(o: PostOpts, goals: [number, number], fix?: Fixture): PmFixture {
@@ -118,7 +122,11 @@ export function gamePostReport(gm: GridMatch, o: PostOpts, rand: Rand): CmPostRe
   const env: PmEnv = {
     // engine+0 (cmQuickMatch.ts) og spillets to karaktersnit [0xb74350]+0x10/+0x18 og +0x20/+0x28 (cmPlayerData.ts recordPlayerMatch)
     b0: o.quick ?? 0, avg: [...(g.cmRatingAvg ?? [680, 100]), ...(g.cmRatingAvgQ ?? [680, 100])] as [number, number, number, number], clock: gm.m.clock, momSet: !!gm.manOfTheMatch(),
-    staffLimit: Infinity, list: true, trials: null, contract: contractOfGame,
+    staffLimit: Infinity, list: true, contract: contractOfGame,
+    // engine+0x478e: init_matchs historieposter (0x6d1d1e–0x6d205c kopierer/filtrerer dem til [0xb67dc8]); opslagene [0xae23bc]/[0xae23b4]
+    trials: (o.stories ?? []).map((t) => ({ staff: t.staff, club: t.side ? o.away : o.home, d8: t.b8, b0c: 0, b0d: t.side, b0e: 0, d0f: -1, type: t.type })),
+    staffById: (id) => { for (const s of sides) for (const q of s) if (q.src.id === id) return { key: id + 1, rb: q.recRaw ? s16a(q.recRaw, 0xb) : 0 }; return null; },
+    clubRepById: (id) => (id === fx.home.id ? fx.home.rep : id === fx.away.id ? fx.away.rep : 0),
   };
   // managerens omdømme 0x6d3610: ikke-spillerpostens +8/+0xa/+0xc (Staff.cmRep / ManagerProfile.cmRep – cmBoard.ts); uden post: springes over
   const mgrOf = (club: number): PmManager | null => {
@@ -139,7 +147,9 @@ export function gamePostReport(gm: GridMatch, o: PostOpts, rand: Rand): CmPostRe
   const refIn = refereeInputs(gm, sides);
   const ref = refereeReport6d4a20({ ref: 0, comp: fx.comp, ...refIn }, rand);
   const out: CmPostResult = { players: {}, clubRep: [res.clubRep[0], res.clubRep[1]], referee: ref ? ref.score : null,
-    managers: [res.managers[0] ? [res.managers[0].w0, res.managers[0].w2, res.managers[0].w4] : null, res.managers[1] ? [res.managers[1].w0, res.managers[1].w2, res.managers[1].w4] : null] };
+    managers: [res.managers[0] ? [res.managers[0].w0, res.managers[0].w2, res.managers[0].w4] : null, res.managers[1] ? [res.managers[1].w0, res.managers[1].w2, res.managers[1].w4] : null],
+    // [0xb67dc8] til efterkampsfunktionen 0x6b74a0 (cmMatchStoriesGame.ts)
+    items: res.items.map((it) => ({ staff: it.staff, club: it.club, d8: it.d8 >>> 0, type: s16(it.type) })) };
   for (const s of [0, 1] as const) players[s].forEach((p, i) => {
     if (!p || p.w47 === undefined || !byIdx[s][i]) return;
     // MATCH_PLAYER +0x17 og +0x49/+0x47/+0x4b = spillerpostens +0x45 og +9/+0xb/+0xd (0x6d35d5's gren uden kampspiller skriver dem dér)

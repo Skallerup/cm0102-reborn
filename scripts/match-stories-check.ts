@@ -2,7 +2,9 @@
 // r-linjer før M-linjen). Fil: tests/fixtures/match-stories-ls20.txt.gz (klippet af ~/cm0102-engine/oracle/runs/ls20.txt) eller et helt spor.
 import { checkPreStories, readMatches } from './lockstep';
 const file = process.argv[2] ?? 'tests/fixtures/match-stories-ls20.txt.gz';
-const ms = await readMatches(file, Array.from({ length: +(process.argv[3] ?? 20) }, (_, i) => i));
+// én kamp ad gangen: ved flere kampe i ét gennemløb tilskriver readMatches kampstartens MV −1-linjer (posA, 0x717450) forkert (kamp 6: 5041)
+const ms: Awaited<ReturnType<typeof readMatches>> = [];
+for (let k = 0; k < +(process.argv[3] ?? 20); k++) ms.push(...(await readMatches(file, [k])));
 let bad = 0;
 for (const [k, tr] of ms.entries()) {
   const d = checkPreStories(tr), n = (tr.PR ?? []).length;
