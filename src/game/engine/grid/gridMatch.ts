@@ -3,6 +3,7 @@
 // (passOptions.ts), skuddet (shot.ts) og hjælpefunktionerne (helpers.ts) – de er "sikre" (læst i koden).
 // Alt, der endnu er ukendt i originalen, ligger som navngivne kroge i GRID_UNKNOWN med et *estimeret* bud og
 // adressen på den funktion i cm0102.exe, de står i for. Kør en sæson: npx tsx scripts/grid-stats.ts
+import { initMatchStories, type StoryInput, type StoryPost } from './matchStories';
 import { crtPow } from '../crtMath';
 import * as L from './loop';
 import { ACTION, decideBallCarrier, type PassOption, type Situation } from './ballCarrier';
@@ -254,6 +255,10 @@ export interface GridMatchCtx {
   /** spillets egne inddata (gameInputs.ts): dagens dato – hver kampspiller får spiller-/staffposten bygget af spillerens data (GP.recRaw/staffRaw),
    *  så sub_6ec010 kører med ctx.matchValuesEnv ved kampstart og i kampen som i låsetrinet */
   gameRecords?: string;
+  /** init_matchs historieløkke 0x6b8d2c–0x6b9745 (matchStories.ts): kampens inddata pr. side i MATCH_PLAYER-rækkefølgen (null = de globale
+   *  betingelser 0x6b8d32–0x6b8d95 fejler – ingen tal); posterne gives til onStories (efterkampsfunktionen 0x6b74a0) */
+  storyInput?: (sides: [GP[], GP[]]) => StoryInput | null;
+  onStories?: (posts: StoryPost[]) => void;
 }
 export interface GridSideStats { goals: number; shots: number; onTarget: number; corners: number; fouls: number; offsides: number; yellows: number; reds: number; passes: number; passesCompleted: number;
   /** holdblokkens +0xf5c8 indkast (sub_6c4290 0x6c42c3) – kun en tæller */
@@ -3774,6 +3779,8 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   // holdets samspil sub_6bbb60(0), sub_6bbb60(1) og mandsopdækningens mål sub_6bbf60 (matchSubs.ts)
   subs.kickoffSetup();
   preMatchMode();
+  // init_match 0x6b8d2c–0x6b9745: historieposterne (engine+0x478e) – tallene før afsparket (matchStories.ts)
+  if (ctx.storyInput) { const si = ctx.storyInput([subs.sideOrder(0), subs.sideOrder(1)]); if (si) { const posts = initMatchStories(si, rand); ctx.onStories?.(posts); } }
   // init_match 0x6b974d: rand(2) ≠ 0 → side 0 sparker af og +0x8eb6 = 1 (anden halvleg), ellers side 1 og +0x8eb6 = 0
   { const r = rand(2); kickoffPositions(r ? 0 : 1); secondKick = r ? 1 : 0; }
   let guard = 0, finished = false;

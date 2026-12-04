@@ -418,6 +418,8 @@ export function makeMatchSubs(env: MatchSubsEnv) {
     resyncSlots() { refresh(0); refresh(1); },
     /** init_match 0x6b8bc5–0x6b8bd5: sub_6bbb60(0), sub_6bbb60(1), sub_6bbf60 ved kampstart (kaldt af gridMatch.ts) */
     kickoffSetup() { doCohesion(0); doCohesion(1); doMarking(); },
+    /** siden i MATCH_PLAYER-rækkefølgen (engine+0x4796 + side·20·0x1be) – init_matchs historieløkke 0x6b8d2c (matchStories.ts) */
+    sideOrder: (s: Side) => sideOf(s),
     state: (q: GP) => st.get(q),
     /** sub_6c54a0 0x6c581f–0x6c5879 (side 0) / 0x6c59c8 (side 1), efter tilstanden og tidsspildet: computerens genvalg */
     gate(entryClock: number, between?: () => void) {

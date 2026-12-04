@@ -34,7 +34,7 @@ import { cmClubEuroComp } from '../../cmFitnessGame';
 import { hidOf } from '../../cmRelations';
 import type { RotationInput } from './pickTeam';
 import { isHumanClub } from '../../humans';
-import { clubRepMem, cmGeneratedNow, statusCode } from '../../cmPlayerData';
+import { clubRepMem, cmGeneratedNow, leagueAverage, newCmContract, statAvg, statusCode } from '../../cmPlayerData';
 import { NATION_7F } from '../../cmKeyIds';
 import { cmStillInContention } from '../../cmContention';
 import { playerRecord, captainInputOf, engineManager, joinedOf, type AiPickCtx } from './aiTeam';
@@ -49,7 +49,9 @@ import { cmAbandonCode, cmFixtureWeather, cmWxOn, setCmWxCompId } from '../../cm
 import { calIntl, setCalCompId } from '../../cmCalendar';
 import { daysBetween } from '../../dates';
 import { npShown } from '../../cmStaffInit';
-import { captainRel, dislikesPerson, matchRelOf, personKey } from '../../cmRelations';
+import { captainRel, dislikesPerson, favoursClub, favoursPerson, managerStaff, matchRelOf, personKey } from '../../cmRelations';
+import type { StoryInput, StoryPlayer } from './matchStories';
+import type { GP } from './gridMatch';
 import type { MotivationEnv } from './gridMatch';
 import { natOfClub } from '../../cmVirtual';
 import { NO_CARRY, registerCarry } from '../../carry';
@@ -280,8 +282,34 @@ export function gameInputsCtx(home: number, away: number, o: { compId?: string; 
   const envs = new Map<string, MatchValuesEnv>();
   const caps = new Map<string, MatchValuesCaptain>();
   const pick: AiPickCtx = { date, cm: true };
+  // init_matchs historieløkke 0x6b8d2c–0x6b9745 (matchStories.ts) af spillets data. Globalt (0x6b8d32–0x6b8d95): hjemmeholdet er ikke et
+  // landshold (0x53b900), fixture +0x40 ≠ 0 (reservekampene 0 – postMatchGame.ts fixtureOfGame), turneringen +0x14 findes (ikke
+  // baggrundskampene) og er ikke venskabsturneringen (0x5c6710). Kontraktens +0x40 er 0 som i cmPlayerData.ts LeaveIn (ikke afbildet);
+  // staff +0x3d = 11 (spiller – alle oraklets kampspillere, ls20), +0x22 = landskampene (byte).
+  const storyComp = intl ? undefined : o.compId ?? fixture?.comp ?? g?.clubs[home]?.league;
+  const storyInput = !g || intl || natOfClub(home) !== null || !storyComp || storyComp === RSV_COMP || storyComp === RES_COMP || isFriendlyComp(storyComp) ? undefined
+    : (sides: [GP[], GP[]]): StoryInput => {
+      const today = Math.round(Date.parse(date + 'T00:00:00Z') / 86400000), mean = leagueAverage(g);
+      const side = (s: 0 | 1) => {
+        const c = [home, away][s], mk = personKey(managerStaff(g, c));
+        return { skip: natOfClub(c) !== null || (g.clubs[c]?.nation ?? -1) < 0, rep: repOf(c),
+          slots: Array.from({ length: 20 }, (_, i): StoryPlayer | null => {
+            const q = sides[s][i];
+            if (!q || q.slot < 0) return null;
+            const p = q.src, st = Int8Array.from(q.staffRaw ?? staffBytes(p, date));
+            st[0x22] = s8(p.caps ?? 0); st[0x3d] = 11;
+            const K = p.club !== c ? null : p.loan ? p.loan.cmK ?? { b45: 0, b3f: 0 } : p.cmContract ?? newCmContract(statusCode(p));
+            const u = (o: number) => (st[o] & 0xff) | ((st[o + 1] & 0xff) << 8);
+            return { staff: p.id, rec: q.recRaw ?? recordBytes(p), st, contract: K ? { w40: 0, w45: K.b45 | 0, b3f: K.b3f } : null, a: q.pos, b: q.posAttack,
+              daysAt: today - (Date.UTC(u(0x40), 0, 1) / 86400000 + u(0x3e)), favClub: favoursClub(p, c), favMgr: favoursPerson(p, mk),
+              stat: (art) => statAvg(p, 6, art, 6.5) };
+          }) };
+      };
+      return { sides: [side(0), side(1)], mean, fx40: true };
+    };
   return {
     gameRecords: date,
+    ...(storyInput ? { storyInput } : {}),
     // fixture+0x3a (låsetrinet: sporets FX-byte) – pick_team/0x6ddab0/sub_6d42a0 tester 1/9 (venskabskamp), skuddet 2/8
     compType: fx.fx3a,
     // ligakampen: fixture-posten som standarden (egen liga); en pokalkamp ligger uden for klubbernes liga (fixture+0x14 ≠ klub+0x57) –
