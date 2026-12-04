@@ -12,7 +12,7 @@ import { Head } from './common';
 import { CxDrop, cxShortDate } from '../classic';
 import { authentic, origLogic } from '../../game/rules';
 import { OrigFriendlies } from './OrigFriendlies';
-import { cmRsvRows } from '../../game/cmReserveMatches';
+import { RSV_COMP, cmRsvRows } from '../../game/cmReserveMatches';
 import { cmFriendlyOn } from '../../game/cmFriendly';
 import { FriendlyDates, FriendlyTourClubs, FriendlyTourNations, cmFrCancelRow, cmFrCancellable, cmFrFixtureRows } from './FriendlyClassic';
 
@@ -96,7 +96,7 @@ export function ClassicFixtures({ clubId, embedded }: { clubId?: number; embedde
   const [arr, setArr] = useRouteState<string>('fxarr', '');
   const [arrNat, setArrNat] = useRouteState<number>('fxnat', -1);
   type Row = { key: string; date: string; opp: number; home?: boolean; comp: string; cup?: boolean; friendly?: boolean; cmFr?: boolean; res?: string; win: number; fid?: number; label?: string; frKind?: 'match' | 'tour'; tour?: number };
-  const rows: Row[] = Object.values(g.fixtures).filter((f) => f.home === cid || f.away === cid).map((f) => {
+  const rows: Row[] = Object.values(g.fixtures).filter((f) => f.comp !== RSV_COMP && (f.home === cid || f.away === cid)).map((f) => {
     const home = f.home === cid, r = f.result;
     const my = r ? (home ? r.hg : r.ag) : 0, their = r ? (home ? r.ag : r.hg) : 0;
     const win = !r ? 0 : my > their || (r.pens && (home ? r.pens[0] > r.pens[1] : r.pens[1] > r.pens[0])) ? 1 : my === their ? 0 : -1;

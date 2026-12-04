@@ -1,7 +1,13 @@
 // MATCH_DAY 0x6b4553: en reservekamp er menneskets egen kamp, når han styrer reserverne (0x600a50(klub, 0, fixture+0x44, mgr, 0) – 0x5fd480 ≠ 0
 // og ikke på ferie) → 0x765480(mgr)+0xe2 = kampen, 0x4542f0(mgr, reserve = 1): dagsløkken stopper (g.pendingFixture), kampen spilles på
 // kampskærmen med menneskets udskiftninger og efterbehandles som baggrundens reservekampe (0x6b5f00). Uden kontrol/på ferie: i baggrunden.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// kampdagsskærmens modul (MatchDayClassic): kun dataene (matchDayComps) – UI-modulerne bagved læser window ved indlæsning (ingen DOM i vitest)
+vi.mock('../src/ui/screens/PlayedMatchClassic', () => ({ PlayedMatchClassic: () => null }));
+vi.mock('../src/ui/classic', () => ({ CxLink: () => null, clubRoute: () => ({}), compAbbr: (s: string) => s }));
+vi.mock('../src/ui/screens/common', () => ({ Head: () => null }));
+vi.mock('../src/ui/screens/Competitions', () => ({ ordinal: String }));
+vi.mock('../src/ui/screens/Fixtures', () => ({ stageLabel: () => '' }));
 import { readFileSync } from 'node:fs';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
@@ -9,6 +15,7 @@ import { continueGame, createLiveMatch, finishUserMatch, quickPlayUserMatch } fr
 import { applyAction } from '../src/game/actions';
 import { addDays } from '../src/game/dates';
 import { RSV_COMP } from '../src/game/cmReserveMatches';
+import { matchDayComps } from '../src/ui/screens/MatchDayClassic';
 import type { GameState } from '../src/game/types';
 
 describe('styret reservekamp stopper dagsløkken (MATCH_DAY 0x6b4553)', () => {
@@ -53,6 +60,11 @@ describe('styret reservekamp stopper dagsløkken (MATCH_DAY 0x6b4553)', () => {
     const f = g.fixtures[id];
     expect(f.comp).toBe(RSV_COMP);
     expect(g.dayDone).toBeFalsy();
+    // ejerens fejl 4/12 ("Kampprogram / Aftenens kamp: Runde 0, Man Utd v Tottenham, FPL – ingen turnering"): reservekampen hører ikke til
+    // nogen turnering – kampdagsskærmen viser kun turneringernes kampe, reservekampen åbner direkte på reservesiden (0x4542f0 reserve = 1)
+    const md = matchDayComps(g, id);
+    expect(md.comps).not.toContain(RSV_COMP);
+    expect(md.today.some((x) => x.id === id)).toBe(false);
     // kampskærmen: menneskets side uden computerens udskiftninger (genvalget 0x6c57b1 med 0x5fd480 ≠ 0)
     const live = createLiveMatch(f);
     const rep = live.runToEnd();

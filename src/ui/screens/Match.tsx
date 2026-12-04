@@ -12,6 +12,7 @@ import { opponentReport } from '../../game/analysis';
 import type { LiveSim } from '../../game/engine/liveSim';
 import { createLiveMatch, quickReport, userTactic } from '../../game/sim';
 import { RSV_COMP } from '../../game/cmReserveMatches';
+import { matchDayComps } from './MatchDayClassic';
 import { PITCH_ICON, WEATHER_ICON, pitchFor, refereeFor, weatherFor } from '../../game/weather';
 import { cmFixtureWeather, cmWeatherText, cmWxOn } from '../../game/cmWeather';
 import { act } from '../../game/actions';
@@ -902,7 +903,9 @@ function LiveMatch({ id }: { id: number }) {
     live = null;
     notify();
     // klassisk (CM 01/02): Continue Game fører til aftenens resultater
-    nav(classic ? { name: 'matchday', id } : { name: 'report', id });
+    // en styret reservekamp (comp RSV) står ikke på aftenens resultater: dagens øvrige turneringer, hvis der er nogen, ellers reservesiden
+    const rsv = gs().fixtures[id]?.comp === RSV_COMP;
+    nav(classic && rsv ? (matchDayComps(gs(), id).comps.length ? { name: 'matchday', id } : { name: 'squad', tab: 'reserves' }) : classic ? { name: 'matchday', id } : { name: 'report', id });
   };
 
   const st = sim.teams.map((tm) => tm.stats);

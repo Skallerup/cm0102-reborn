@@ -421,7 +421,9 @@ export function Shell() {
   const handle = (r: { match?: number; stop?: string }) => {
     notify();
     // klassisk tema: først dagens kampe (som i originalen) – Continue Game fører derefter til kampen
-    if (r.match !== undefined) nav(cmNav ? { name: 'matchday', id: r.match } : { name: 'match', id: r.match });
+    // styret reservekamp (MATCH_DAY 0x6b458c → 0x4542f0(mgr, reserve = 1)): ingen turnering og ingen kampdagsskærm – direkte til reservesiden
+    if (r.match !== undefined && cmNav && gs().fixtures[r.match]?.comp === RSV_COMP) nav({ name: 'squad', tab: 'reserves' });
+    else if (r.match !== undefined) nav(cmNav ? { name: 'matchday', id: r.match } : { name: 'match', id: r.match });
     else if (r.stop === 'dayStart' || r.stop === 'dayEnd') { const id = watchedDay(gs().date); if (id !== undefined) nav({ name: 'matchday', id }); else if (intlDayResults(gs().date).length) nav({ name: 'intlday' }); }
     else if (r.stop) {
       nav({ name: 'inbox' });

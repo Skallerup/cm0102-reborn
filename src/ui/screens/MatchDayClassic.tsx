@@ -11,6 +11,7 @@ import { Head } from './common';
 import { stageLabel } from './Fixtures';
 import { ordinal } from './Competitions';
 import { leagueRows, sortTable } from '../../game/competitions';
+import { RSV_COMP } from '../../game/cmReserveMatches';
 import { rebornOn } from '../reborn';
 
 /** Dagens turneringer på kampdagsskærmen: kun ens eget lands, de europæiske og dem, klubben er med i (ens egen først) */
@@ -18,7 +19,9 @@ export function matchDayComps(g: GameState, id: number): { comps: string[]; toda
   const mine = g.fixtures[id];
   const date = mine?.date ?? g.date;
   const myNation = g.clubs[g.userClub]?.nation;
-  const today = Object.values(g.fixtures).filter((f) => f.date === date && (f.home === g.userClub || f.away === g.userClub || g.comps[f.comp]?.nation === myNation || g.comps[f.comp]?.nation === -1 || g.comps[f.comp]?.clubs.includes(g.userClub)));
+  // menneskets styrede reservekamp (cmReserveMatches.ts, comp RSV) hører ikke til nogen turnering – originalens kampdagsskærme viser kun
+  // turneringernes kampe (reservekampen åbner direkte på reservesiden, MATCH_DAY 0x6b458c → 0x4542f0(mgr, reserve = 1))
+  const today = Object.values(g.fixtures).filter((f) => f.date === date && f.comp !== RSV_COMP && (f.home === g.userClub || f.away === g.userClub || g.comps[f.comp]?.nation === myNation || g.comps[f.comp]?.nation === -1 || g.comps[f.comp]?.clubs.includes(g.userClub)));
   const comps = [...new Set(today.map((f) => f.comp))].sort((a, b) => Number(b === mine?.comp) - Number(a === mine?.comp) || (compName(g.comps[a]?.name) ?? '').localeCompare(compName(g.comps[b]?.name) ?? ''));
   return { comps, today, mine };
 }
@@ -29,6 +32,9 @@ export function MatchDay({ id }: { id: number }) {
   const { comps, today, mine } = matchDayComps(g, id);
   const date = mine?.date ?? g.date;
   const [i, setI] = useRouteState('mdi', 0);
+  // en styret reservekamp uden andre turneringer i dag (fx et gemt spil, der stod her): reservesiden (0x4542f0(mgr, reserve = 1))
+  const rsvOnly = mine?.comp === RSV_COMP && !comps.length;
+  useEffect(() => { if (rsvOnly) nav({ name: 'squad', tab: 'reserves' }); }, [rsvOnly]);
   const cid = comps[Math.min(i, comps.length - 1)];
   // Continue Game fortsætter spillet (ejeren 13/11) – « » bladrer mellem turneringerne
   const comp = g.comps[cid];
