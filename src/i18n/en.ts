@@ -2803,6 +2803,10 @@ export const en: Record<string, string> = {
   "cmwx.p8": "Light Snow",
   "cmwx.p9": "Heavy Snow",
   "cmwx.temp": "{n}°C",
+  "cmwx.pp": "{home} vs {away} {fc} match postponed",
+  "cmwx.ppb.weather": "The {fc} match between {home} and {away} has been postponed due to bad weather.",
+  "cmwx.ppb.water": "The {fc} match between {home} and {away} has been postponed due to a water-logged pitch.",
+  "cmwx.ppb.lights": "The {fc} match between {home} and {away} has been postponed due to flood-light failure.",
   "pitch.dry": "Dry",
   // CM 01/02 spejderrapporterne (cmScout.ts / ui/cmScoutNews.ts): 0x7f9d10's tekster, nøglen = strengens adresse i exe'en; Scout Player 0x889880
   "cmsr.a7dd2c": "{last} impresses scout",

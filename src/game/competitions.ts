@@ -16,6 +16,7 @@ import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHome, cmCupRoundFlags
 import { CM_CUP_TABLES } from './data/cmCupTables';
 import { nation01 } from './cmFitness';
 import { registerPrerun } from './cmPrerun';
+import { cmWxPostponeDay } from './cmWeather';
 import { CM_LEAGUE_FLAGS, cmLeaguePairs } from './cmFixtures';
 
 // ---------- kalender ----------
@@ -552,7 +553,8 @@ registerPrerun('matches', (g, _day, iso, slot) => {
   if (!ids) natPrerunIds.set(g, ids = Object.values(g.comps).filter((c) => c.nation >= 0).map((c) => c.id));
   const keep = g.date;
   g.date = iso;
-  try { compHooks.playOverdue(ids, addDays(iso, 1), true); } finally { g.date = keep; }
+  // MATCH_DAY 0x6b3d20: vejrudsættelserne 0x923630 (cmWeather.ts – ingen nyhed før spilstarten, 0x923cc0)
+  try { cmWxPostponeDay(g, iso, false); compHooks.playOverdue(ids, addDays(iso, 1), true); } finally { g.date = keep; }
 });
 registerPrerun('comps0', (g, _day, iso, slot) => {
   if (slot !== 0 || !natPrerunDone.has(g)) return;

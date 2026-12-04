@@ -2,7 +2,7 @@
 import { cmTransferRulesDay } from './cmTransferRules';
 import { cmBoardAfterMatch, cmBoardDaily, cmBoardOn } from './cmBoardGame';
 import './cmQuickMatch';   // engine+0 (0x6b66a0) – registrerer postHooks.quick
-import { cmWxDaily, cmWxFix } from './cmWeather';
+import { cmWxDaily, cmWxFix, cmWxPostponeDay } from './cmWeather';
 import { cmClubRepWeekly } from './cmClubRepWeek';
 import { cmOwnStaffContractsDaily, cmStaffOffersDaily } from './cmStaff';
 import { cmStaffMovesDaily, cmStaffNpDaily } from './cmStaffMove';
@@ -1038,6 +1038,8 @@ function playDay(): DayResult {
   let userMatch: number | undefined;
   // AI-managere (botter) træffer dagens beslutninger, inden der spilles
   if (g.humans) botsDaily();
+  // MATCH_DAY 0x6b3c10 → Weather::check_postponement 0x923630: kampe udsat på grund af vejret (cmWeather.ts) får en ny dato før dagens kampe
+  cmWxPostponeDay(g);
   const todays = fixturesOn(g.date);
   let fi = 0;
   for (const id of todays) {

@@ -15,12 +15,20 @@
 //   * weather_format_description 0x9233a0 og pitch_condition_text 0x923b60: teksterne på kampskærmen og Next Match.
 // Talrækken: originalens rand (0x90cfc0) trækkes af en egen deterministisk talrække (cmRand af spillets frø, dagen og adressen) – byernes
 // tilstand er uafhængig af hinanden, så kun de byer, spillets klubber spiller i, føres.
-// Ikke porteret: Weather::check_postponement 0x923630 (udsatte/afbrudte kampe med nyhederne 0x923cc0/0x924050 og init_match's afbrydelsesminut
-// engine+0xf638) – kampene spilles altid.
+//   * Weather::check_postponement 0x923630 fra MATCH_DAY 0x6b3c10 (0x6b3d20): udsatte kampe (kode & 1) med nyheden 0x923cc0/0x923dd0 og
+//     ny dato 0x5ab510 + add_fixture 0x5aa680(kopi, 1) – cmWxPostponeDay.
+// Ikke porteret: init_match's andet kald 0x6b806a (kode & 3 = 2: afbrudt kamp ved en dårlig bane, minuttet engine+0xf638 = rand(2) ?
+// rand(25) + 15 : rand(30) + 50, nyheden 0x924050) – kampene afbrydes aldrig.
 import WX from './data/cmWeather.json';
 import type { Fixture, GameState } from './types';
-import { cmActive, cmLogic, cmRand } from './cmPlayerData';
+import { clubRepMem, cmActive, cmLogic, cmRand } from './cmPlayerData';
 import { registerPrerun } from './cmPrerun';
+import { clubSeason, seasonRow } from './cmFitness';
+import { wealthBand } from './cmFinance';
+import { cmGbp } from './cmMoney';
+import { cmFindNewDate, cmPlaceFixture } from './cmCalendar';
+import { addNews, fixturesOn } from './state';
+import { asOwner } from './humans';
 
 type Period = number[];   // [startdag, W0..W4, P0..P4, H0..H6]
 const REGIONS = (WX as unknown as { regions: [number, string, Period[]][] }).regions;
@@ -185,3 +193,88 @@ export function cmWeatherText(rec: CmWeatherRec, t: (k: string, p?: Record<strin
 
 /** 0x923b60 pitch_condition_text */
 export function cmPitchText(pitch: number, t: (k: string) => string): string { return t(PITCH_KEYS[pitch] ?? 'pitch.normal'); }
+
+// ---------------------------------------------------------------- udsatte kampe (0x923630 / 0x923cc0)
+
+/** 0x923630 Weather::check_postponement(fixture) → koden: 0 spilles, 9 udsat (vandlidende bane, bit 8), 5 udsat (vejret, bit 4),
+ *  6 afbrydes (vejret), 0x12 afbrydes (lyset, bit 0x10). MATCH_DAY udsætter ved bit 0; init_match bruger kun & 3 = 2 (ikke porteret).
+ *  `rand` = originalens 0x90cfc0 (her kampens egen talrække som resten af vejret). */
+export function cmCheckPostponement(g: GameState, f: Fixture, rand: (n: number) => number): number {
+  const v = venue(g, f), home = g.clubs[f.home];
+  // 0x923639–0x923686: stadion +0x18 med by +0x38 og kapacitet +0x3c, turnering +0x14 = hjemmeholdets division (+0x1c → +0x57), ikke overdækket +0x4c
+  if (!v || !v[0] || !v[2] || !home || g.comps[f.comp]?.type !== 'league' || home.league !== f.comp || v[3] !== 0) return 0;
+  // 0x669360(hjemmeholdet) → landets række i 0xb63d60: +0x39 slutdagen (dag i året), +0x3b året; uden række række 0 (dag 180)
+  const today = dayNum(g.date), T = doyOf(g.date), Y = +g.date.slice(0, 4);
+  const row = seasonRow(home.nation);
+  const endDay = row ? row[1] : 180;
+  const endIso = row ? new Date(clubSeason(home.nation, today)[2] * 86400000).toISOString().slice(0, 10) : null;
+  // (række 0's år = sæsonens startår, som cmContractGame.ts' sæsontabel)
+  const endYear = endIso ? +endIso.slice(0, 4) : g.season;
+  // 0x92368c–0x9236e8: ikke i sæsonens sidste 60 dage (slutdag ≤ 60: ikke efter dag 340 i slutåret)
+  if (endYear === Y && (endDay > 60 ? endDay - 60 < T : T > 340)) return 0;
+  // 0x9236ea–0x92373f: aftenkamp (+0x3f = 2) med klubbens finanspost 0x5a0590: velstanden 0x5986b0 −2 → rand(1000), −1 → +0x166 > 15 ? rand(2500)
+  // : rand(5000), ellers rand(5000); 0 → lyset svigter (0x12)
+  const fin = g.cmFin?.[f.home];
+  if ((f.slot ?? 1) === 2 && fin) {
+    const band = wealthBand(Math.round((home.balance ?? 0) * cmGbp(g, f.home)), (clubRepMem(g, f.home) << 16) >> 16);
+    const n = band === -2 ? 1000 : band === -1 && fin.s166 > 15 ? 2500 : 5000;
+    if (rand(n) === 0) return 0x12;
+  }
+  // 0x923741: kampens vejr 0x923010 [vind, nedbør, temperatur, byens vind]
+  const [wind, precip, temp] = cmMatchWeather(g, f);
+  const cap = v[2], heat = v[4] !== 0, pro = (g.cmFin?.[f.home]?.status ?? g.cmClubStat?.[f.home]?.[0] ?? 1) === 1;   // club +0x64 = 1
+  if (precip === 5) {                                                                              // 0x923752: kraftig regn
+    if (temp >= 14 || temp < 1 || heat || cap > 20000) return 0;
+    const n = cap > 12500 ? 250 : cap > 5000 ? (pro ? 150 : 30) : pro ? 50 : 10;
+    return rand(n) === 0 ? 9 : 0;
+  }
+  if (precip === 8) {                                                                              // 0x9237db
+    if (heat || cap > 15000) return 0;
+    if (cap > 7500 && pro) return rand(4) !== 0 ? 5 : rand(4) === 0 ? 6 : 0;
+    if (cap > 7500 || pro) return rand(30) === 0 ? 6 : rand(15) !== 0 ? 5 : 0;
+    return rand(25) !== 0 ? 5 : rand(3) !== 0 ? 6 : 0;
+  }
+  if (precip === 9) {                                                                              // 0x923878
+    if (wind === 4) {
+      if (heat && rand(10) !== 0) return 0;
+      if (cap > 10000) return rand(20) !== 0 ? 5 : rand(10) === 0 ? 6 : 0;
+      return rand(50) === 0 ? 6 : rand(8) !== 0 ? 5 : 0;
+    }
+    if (heat && rand(20) !== 0) return 0;
+    if (cap > 10000) return rand(10) === 0 ? 5 : rand(4) === 0 ? 6 : 0;
+    return rand(50) === 0 ? 6 : rand(4) !== 0 ? 5 : 0;
+  }
+  return 0;
+}
+
+/** MATCH_DAY 0x6b3c10 (0x6b3d06–0x6b3d76) for dagen `iso`: hver uspillet kamp (tidspunkt 0, 1, 2) → 0x923630; bit 0 → kampen udsættes:
+ *  nyheden 0x923cc0 (type 2, kun fra spilstarten – `news` = 0 i forkørslen – til begge klubbers manager), ny dato 0x5ab510 og add_fixture 0x5aa680(kampen, 1).
+ *  (Originalen beholder den gamle post med +0x43 = 0xfe og lægger en kopi ind; her flyttes kampen.) */
+export function cmWxPostponeDay(g: GameState, iso = g.date, news = true): number {
+  if (!cmWxOn(g)) return 0;
+  const day = dayNum(iso);
+  let n = 0;
+  for (const slot of [0, 1, 2]) {
+    for (const id of [...fixturesOn(iso)]) {
+      const f = g.fixtures[id];
+      if (!f || f.result || f.date !== iso || (f.slot ?? 1) !== slot || f.wx) continue;
+      const code = cmCheckPostponement(g, f, cmRand(g.seed ?? 0, day, 0x923630, f.id));
+      if (!(code & 1)) continue;
+      n++;
+      if (news) cmPostponedNews(g, f, code);
+      cmFindNewDate(g, f);
+      cmPlaceFixture(g, f);
+    }
+  }
+  return n;
+}
+
+/** 0x923cc0 / 0x923dd0: overskrift ad5220 "{h} vs {a} {liga} match postponed", brødtekst efter grunden – bit 4 ad5164 (vejret), 8 ad50a0
+ *  (vandlidende bane), 0x10 ad4fdc (lyset) */
+function cmPostponedNews(g: GameState, f: Fixture, code: number): void {
+  const H = g.clubs[f.home], A = g.clubs[f.away];
+  if (!H || !A) return;
+  const body = code & 4 ? 'weather' : code & 8 ? 'water' : 'lights';
+  const params = { home: H.short ?? H.name, away: A.short ?? A.name, fc: g.comps[f.comp]?.name ?? '', body };
+  for (const c of [f.home, f.away]) asOwner(c, () => addNews({ cat: 'match', key: 'cmwx.pp', params: { ...params }, link: { kind: 'fixture', id: f.id } }));
+}
