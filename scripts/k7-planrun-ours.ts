@@ -76,7 +76,7 @@ for (const c of clubs) {
   const n8 = st.c, st4 = st.st;
   F = []; CUR = c.name;
   const r = cmSquadPlanClub(g, c.id, true, false);
-  if (r) afterPlan(S, c.id, r.dropped);
+  if (r) afterPlan(S, c.id, r.dropped, r.droppedIdx);
   const fills = F; F = null;
   const club = S.clubAdr(c.id), base = club ? S.m.u32(S.m.u32(S.slm + 0xdc) + 9 * S.m.s32(club)) : 0;
   for (const f of fills) f.i = base ? Math.round((f.slot - base) / 0x25) : -1;

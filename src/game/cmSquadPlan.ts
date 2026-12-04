@@ -151,12 +151,13 @@ const dayNo = (d: number, y: number) => {
 };
 
 /** Udfaldet til sporet/spillet */
-/** dropped: mål (+0xf), pladserne slap – 0x83d0ed kalder 0x843e10(mål, klub, 3, 0), når parret står på ønskelisten */
-export interface PlanResult { ran: boolean; groups: { A: number[]; B: number[]; C: number[] }; dropped: number[] }
+/** dropped: mål (+0xf), pladserne slap – 0x83d0ed kalder 0x843e10(mål, klub, 3, 0), når parret står på ønskelisten; droppedIdx: pladsernes +0x23
+ *  (samme rækkefølge) – 0x843e10 kører, mens pladsen endnu har målet, og giver den datoen i dag + 120 (cmShortlistGame.ts afterPlan) */
+export interface PlanResult { ran: boolean; groups: { A: number[]; B: number[]; C: number[] }; dropped: number[]; droppedIdx: number[] }
 
 /** 0x83cb40 */
 export function planSquad(e: PlanEntry, ind: PlanInput, ctx: PlanCtx): PlanResult {
-  const res: PlanResult = { ran: false, groups: { A: [], B: [], C: [] }, dropped: [] };
+  const res: PlanResult = { ran: false, groups: { A: [], B: [], C: [] }, dropped: [], droppedIdx: [] };
   let first = ind.first;
   // 0x83cbb4: byten +0x23 = 0xff – også når pladserne har været gennem ønskelisternes hukommelse (readSlots læser +0x23 som 255, ikke −1);
   // før 22/11 blev en klub, hvis første plan faldt ud ved porten 0x83cc88 (inaktive divisioner, fx Englands non-league), aldrig planlagt igen
@@ -208,7 +209,7 @@ export function planSquad(e: PlanEntry, ind: PlanInput, ctx: PlanCtx): PlanResul
       const passed = s.year < ind.today.year || (s.year === ind.today.year && s.day < ind.today.day);
       if (!passed) continue;                                                   // (målets job 0x10 – ingen ønskeliste hos os)
     }
-    if (s.f > -1 && s.role === 0xb) res.dropped.push(s.f);                    // (stabens mål er stabens id'er – cmStaffMove.ts)
+    if (s.f > -1 && s.role === 0xb) { res.dropped.push(s.f); res.droppedIdx.push(s.idx); }                   // (stabens mål er stabens id'er – cmStaffMove.ts)
     s.f = -1; s.s13 = -1; s.b7 = 0;
     if (s.role !== 0xb) continue;
     const g = slotGroup(s);

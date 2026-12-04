@@ -2100,15 +2100,26 @@ function recheck_844660(S: SlMem, cid: number): void {
 }
 
 /** efter trupplanen for klubben (0x83a730 / 0x83a1b0 / 0x84abe0): de slupne mål af ønskelisten (0x843e10(mål, klub, 3, 0)) og 0x83b6e0 */
-export function afterPlan(S: SlMem, cid: number, dropped: number[]): void {
+export function afterPlan(S: SlMem, cid: number, dropped: number[], droppedIdx?: number[]): void {
   const club = S.clubAdr(cid);
   if (!club) return;
   refreshClub(S, cid);
   writeSlots(S, cid, entryOf(S.g, cid), true);
-  for (const pid of dropped) {
-    const id = S.memOf.get(pid);
+  const base = S.m.u32((S.m.u32(S.slm + 0xdc) + 9 * cid) >>> 0);
+  for (let k = 0; k < dropped.length; k++) {
+    const id = S.memOf.get(dropped[k]);
     if (id === undefined) continue;
-    if (onList(S, id, cid)) shared(() => slCall(S.c, 0x843e10, S.slm, (S.m.u32(G.STAFF) + 0x6e * id) >>> 0, club, 3, 0));
+    if (!onList(S, id, cid)) continue;
+    // 0x83d0ed kalder 0x843e10(mål, klub, 3, 0), mens pladsen endnu har målet (+0xf) – tilstand 3 (0x8441e7) rydder den og giver den datoen
+    // i dag + 120 (0x54c8e0(i dag, 0x78) → +0x1b/+0x1d), så pladsens næste mål lever til den dato (0x83d012 springer den over, til datoen er
+    // passeret). Planen her har allerede ryddet +0xf, så målet sættes tilbage i pladsen før kaldet – ellers fandt 0x843e10 ingen plads, datoen
+    // blev stående passeret, og pladsens næste mål blev ryddet ved næste plan (vores mål levede ≤ 14 dage, oraklets op til 120)
+    const ix = droppedIdx?.[k];
+    if (ix !== undefined) for (let i = 0; i < NSLOT; i++) {
+      const a = base + SLOT * i;
+      if (S.m.u8(a) === 0xb && S.m.u8(a + 0x23) === ix && S.m.s32(a + 0xf) === -1) { S.m.w32(a + 0xf, id); break; }
+    }
+    shared(() => slCall(S.c, 0x843e10, S.slm, (S.m.u32(G.STAFF) + 0x6e * id) >>> 0, club, 3, 0));
   }
   slRand(S, (f) => S.M.setRand(f), S.g.seed ?? 0, cid, dayNum(S.g.date), 0x83b6e0);
   shared(() => slCall(S.c, 0x83b6e0, S.slm, club), S);
@@ -2951,7 +2962,7 @@ export const SL_STATS = { days: 0, ms: 0, bids: 0, free: 0, startMs: 0, skipHit:
 const cpuNow = () => (typeof process !== 'undefined' && process.cpuUsage ? process.cpuUsage().user / 1000 : 0);
 
 /** 0x5cccd0 pr. klub: +8-tælleren og porten (0x844540), 0x83a730 (trupplanen 0x83cb40 → 0x83b6e0) og 0x84a020; så buddene i spillet */
-export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { dropped: number[] } | null, gateRand: (cid: number) => (n: number) => number,
+export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { dropped: number[]; droppedIdx?: number[] } | null, gateRand: (cid: number) => (n: number) => number,
   gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean): void {
   if (!cmShortlistOn(g) || !g.cmPlan) return;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0, c0 = cpuNow();
@@ -2978,7 +2989,7 @@ export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { drop
     const e = entryOf(g, c.id);
     const go = gate(e, gateRand(c.id), bids);
     storeEntry(g, c.id, e);
-    if (go) { recheck_844660(S, c.id); const r = planClub(c.id); tt = tick('d.gate', tt); if (r) afterPlan(S, c.id, r.dropped); tt = tick('d.plan', tt); }
+    if (go) { recheck_844660(S, c.id); const r = planClub(c.id); tt = tick('d.gate', tt); if (r) afterPlan(S, c.id, r.dropped, r.droppedIdx); tt = tick('d.plan', tt); }
     // 0x5cccd0 kalder 0x84a020 for alle klubber; den springer menneskets klub over med 0x600a50(klub, 0, 1, 0, 0) – på ferie ikke (kun "Do not buy
     // any players", ferievalg 4 = 1 – 0x84a0e2, i den oversatte funktion)
     if (!humanClub0(g, c.id)) makeBids(S, c.id, off);
