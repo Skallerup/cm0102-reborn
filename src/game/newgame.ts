@@ -36,7 +36,7 @@ import { initKnowledge } from './scouting';
 import { CHALLENGES } from './challenges';
 import { monthlyDevelopment, recordDevelopment } from './training';
 import { cmRand, fillReputation } from './cmPlayerData';
-import { npFromWorld, npTemplate, personality_535ea4, staffConvert, staffInitRecord, type NpTemplate } from './cmStaffInit';
+import { npFromWorld, npTemplate, personality_535ea4, staffConvert, staffInitRecord, type NpRec, type NpTemplate } from './cmStaffInit';
 import { initialLanguages } from './cmLanguage';
 import { cmActive, cmLogic, cmMarketOn, cmMatchOn, cmMediaOn } from './cmPlayerData';
 import { cmAwNewGame } from './cmAwards';
@@ -395,6 +395,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   const dbStaff = new Map<number, NonNullable<CMWorld['staff']>>();
   for (const row of cm?.staff ?? []) dbStaff.set(row[0], [...(dbStaff.get(row[0]) ?? []), row]);
   // originalens spilstart for ikke-spillerposten (cmStaffInit.ts): skabelonpuljen = world-filens stab med hele posten (staff[11])
+  npDone.clear();
   npInit = cm?.cmRaw && season < 2020 && cm.staff?.some((r) => r[11])
     ? { pool: cm.staff.filter((r) => r[11]).map((r) => npTemplate(npFromWorld(r[7], r[11]!, r[11]![23] ?? r[10]?.[7] ?? 0))), nations: world.nations.map((n) => n.name), seed,
       sel: cm.staffX ? new Set(o.activeNations) : null }
@@ -477,6 +478,31 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     }
     for (let k = 0; k < 16; k++) slots.push(null);
     initPool = makePool(slots);
+    // ikke-spillerpostens skabelonpulje 0x538200 er den samme staff-tabel: rand([0xae2364]) over alle poster, og posten +0x69 læses levende –
+    // hovedløkken i sub_535a80 går tabellen igennem i rækkefølge, så de tidligere personer (også spillere med ikke-spillerpost, staffX) har
+    // deres udfyldte værdier, de senere databasens. Før: kun world-filens stab (4.448, heraf 1.790 helt tomme) med de rå værdier – de genererede
+    // egenskaber blev for lave (npdist 14/7: +0x1c 6,5 mod oraklets 8,4, +0x20 6,7/8,9 …). Resultatet gemmes pr. person-id (npDone) til addDbStaff.
+    if (npInit) {
+      const npRows = new Map<number, NonNullable<CMWorld['staff']>[number]>();
+      const xs = new Set(cm.staffX ?? []);
+      for (const row of [...(cm.staff ?? []), ...(cm.staffX ?? [])]) if (row[11] && !npRows.has(row[9])) npRows.set(row[9], row);
+      const live: (NpTemplate | null)[] = new Array(slots.length).fill(null);
+      const pend: [number, NonNullable<CMWorld['staff']>[number]][] = [];
+      ids.forEach(([id], k) => {
+        const row = npRows.get(id);
+        if (row) { live[k] = npTemplate(npFromWorld(row[7], row[11]!, row[11]![23] ?? row[10]?.[7] ?? 0)); pend.push([k, row]); }
+      });
+      for (const [k, row] of pend) {
+        const np = npFromWorld(row[7], row[11]!, row[11]![23] ?? row[10]?.[7] ?? 0);
+        const club = xs.has(row) ? row[16]?.[0] ?? 0 : row[0];
+        const pl = pids.has(row[9]);
+        const job = staffInitRecord({ np, job: row[11]![22], nation: npInit.nations[row[3]] ?? null, clubRep: club > 0 ? (g.cmClubRep?.[club] ?? null) : null,
+          name: row[1] ? `${row[1]} ${row[2]}` : row[2], hasPlayer: pl }, live, cmRand(npInit.seed, row[9], 537));
+        live[k] = npTemplate(np);
+        if (!pl) npDone.set(row[9], { np, job });
+      }
+      npInit.pool = live; npInit.genAt = ids.length;
+    }
   }
   for (const r of rows) {
     if (progressCb && (pgN++ & 255) === 0) { const t = typeof performance !== 'undefined' ? performance.now() : 0; if (t - pgT >= 250) { pgT = t; progress('players', 0.02 + 0.09 * (pgN / rows.length)); } }
@@ -789,11 +815,13 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // egenskaber 0x535ea4. Oraklet 14/7-01: Burnley (5000) Cliff Roberts CA 100, omd. 1/1/1; Arsenal (9000) Scott Warner CA 180, omd. 3150.
   // Før havde de ingen post (np = NULL) og var aldrig stabsmål – oraklets spejdermål 14/7–15/9 er 20 % af dem
   const npGen = npInit ?? npLogic;
-  if (npGen) for (const st of gen527) {
+  if (npGen) for (const [gi, st] of gen527.entries()) {
     const np = npFromWorld(0, new Array(24).fill(0), 0);
     const clubRep = st.club ? (g.cmClubRep?.[st.club] ?? null) : null;
     const job = staffInitRecord({ np, job: st.role === 'coach' ? 8 : st.role === 'scout' ? 9 : 10, nation: npGen.nations[st.nation] ?? null, clubRep,
       name: st.first ? `${st.first} ${st.last}` : st.last, hasPlayer: false }, npGen.pool, cmRand(npGen.seed, st.id, 0x527a85));
+    // 0x527240's poster ligger efter databasens i staff-tabellen (npInit.genAt) – også de er levende skabeloner for de senere
+    if (npInit?.genAt !== undefined && npInit.genAt + gi < npInit.pool.length) npInit.pool[npInit.genAt + gi] = npTemplate(np);
     staffConvert(np, job);
     st.ca = np.ca; st.cmPa = np.pa; st.cmNp = [...np.a, np.f43];
     st.cmRep = initStaffRep([0, 0, 0], clubRep !== null ? [clubRep, g.clubs[st.club]?.nation ?? -1] : null, st.nation);
@@ -838,7 +866,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   }
   // (30/11) klubbernes trænerpladser +0xd3/+0x19f (cmCoachSlots.ts) – med stabens hukommelse (spillende trænere/assistenter er cmExtra-personer)
   if (memSel) initCoachSlots(g, cm?.cmRaw?.slots);
-  npInit = null; npLogic = null; memSel = null; memFlags = null; extraSlots = new Map();
+  npDone.clear(); npInit = null; npLogic = null; memSel = null; memFlags = null; extraSlots = new Map();
   const natDbGame = natDb; natDb = null;
   // (den originale database) turneringernes tidligere vindere fra club_comp_history.dat – "<turnering> History" → Winners
   if (cm?.compHist && season < 2020) {
@@ -1161,7 +1189,9 @@ export function takeOverClub(club: Club, viaJob = false) {
 }
 
 /** originalens spilstart for ikke-spillerposten (sat i createGame, mens databasens stab oprettes) */
-let npInit: { pool: NpTemplate[]; nations: string[]; seed: number; sel: Set<number> | null } | null = null;
+let npInit: { pool: (NpTemplate | null)[]; nations: string[]; seed: number; sel: Set<number> | null; genAt?: number } | null = null;
+/** sub_535a80's hovedløkke i staff-tabellens rækkefølge (den levende skabelonpulje): ikke-spillerposten efter staffInitRecord + jobkoden pr. person-id */
+const npDone = new Map<number, { np: NpRec; job: number }>();
 /** 2026/27 i ægte tilstand: ikke-spillerpostens spilstart af cmRaw.staffNp (pr. person-id) */
 let npLogic: { pool: NpTemplate[]; nations: string[]; seed: number; np: Record<number, number[]>; bx?: Record<number, [number[], string, number[]]>; natOff?: number;
   /** (MODERN_PARITY 13) stabens modul: person-id, databasens løn og hukommelsen som den originale database */
@@ -1229,10 +1259,12 @@ function addDbStaff(row: NonNullable<CMWorld['staff']>[number], club: number, ro
   const npSrc = npInit && raw ? { ...npInit, raw } : npRaw ? { ...npLogic!, raw: npRaw } : null;
   if (npSrc) {
     // +0x43 fra ikke-spillerposten ([11][23], alle job); ældre world-filer kun managerens [10][7]
-    const np = npFromWorld(ca, npSrc.raw, npSrc.raw[23] ?? tac?.[7] ?? 0);
-    const rand = cmRand(npSrc.seed, row[9], 537);
+    // den originale database: hovedløkkens resultat i staff-tabellens rækkefølge (npDone – den levende skabelonpulje), ellers her
+    const done = npInit ? npDone.get(row[9]) : undefined;
+    const np = done ? { ...done.np, a: done.np.a.slice() } : npFromWorld(ca, npSrc.raw, npSrc.raw[23] ?? tac?.[7] ?? 0);
     const name = first ? `${first} ${last}` : last;
-    const job = staffInitRecord({ np, job: npSrc.raw[22], nation: npSrc.nations[nation] ?? null, clubRep: club ? (g.cmClubRep?.[club] ?? null) : null, name, hasPlayer: false }, npSrc.pool, rand);
+    const job = done ? done.job : staffInitRecord({ np, job: npSrc.raw[22], nation: npSrc.nations[nation] ?? null, clubRep: club ? (g.cmClubRep?.[club] ?? null) : null, name, hasPlayer: false },
+      npSrc.pool, cmRand(npSrc.seed, row[9], 537));
     staffConvert(np, job);
     s.ca = np.ca; s.cmPa = np.pa; s.cmNp = [...np.a, np.f43];
   }

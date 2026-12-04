@@ -73,7 +73,7 @@ export const npTemplate = (np: NpRec): NpTemplate => ({ ca: np.ca, list: npList(
  * egenskaber (managerreglerne, skabelonen af 250 tilfældige, jobreglerne), navnelisten og +0x43, og jobkoden for jobløse.
  * Ændrer `s.np` på stedet; returnerer den (evt. nye) jobkode.
  */
-export function staffInitRecord(s: StaffInitIn, pool: readonly NpTemplate[], rand: Rand): number {
+export function staffInitRecord(s: StaffInitIn, pool: readonly (NpTemplate | null)[], rand: Rand): number {
   const np = s.np;
   // 0x537f75: CA uden for 1..200 → klubbens omdømme +0x80 / 50 (0x537f92: imul 0x51eb851f, sar 4 – før læst som / 100; oraklet 14/7-01:
   // Hessenthaler/Gillingham 4500 → 90, Parks/Halifax 3000 → 60, Macari/Huddersfield 5000 → 100), landsholdsklubben +0x24 (ikke i spillet), ellers rand(100) + 1
@@ -97,7 +97,8 @@ export function staffInitRecord(s: StaffInitIn, pool: readonly NpTemplate[], ran
       if (!ok(at(np, 0x1f))) put(np, 0x1f, rand(13) + 8);
       if (!ok(at(np, 0x21))) put(np, 0x21, big ? (it ? rand(7) + 14 : rand(9) + 12) : rand(11) + 10);
     }
-    // 0x538200: skabelonen – den mest lignende af 250 tilfældige (rand(antal stab); kun poster med CA 1..200)
+    // 0x538200: skabelonen – den mest lignende af 250 tilfældige (rand([0xae2364]) over hele staff-tabellen 0xae23bc, levende: de allerede
+    // behandlede med udfyldte værdier; et træk uden ikke-spillerpost +0x69 eller med CA uden for 1..200 springes over, men tæller med i de 250)
     const own = npList(np);
     let tpl: NpTemplate | null = null, best = 0;
     for (let n = 0; n < 250 && pool.length; n++) {
