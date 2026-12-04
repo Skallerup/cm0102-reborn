@@ -83,6 +83,8 @@ export class X86 {
   retN = 0;
   /** returværdien fra en delt funktions stykke (scripts/split-cmgen.py) */
   rv = 0;
+  /** (x86lift.py, 2. generation) de dovne flag mellem stykkerne: art (lift.ts), operander og resultat */
+  lk = 20; la = 0; lb = 0; lr = 0;
   constructor(c: CmCtx, m: CmMem) { this.c = c; this.m = m; }
   /** ret [N] i en oversat funktion: N noteres til kalderen (delt kald), returværdien er eax (eller ST(0) for float-funktioner) */
   ret(n: number, fl = false): number { this.retN = n; return fl ? this.st[0] : this.eax; }

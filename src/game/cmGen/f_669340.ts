@@ -1,54 +1,48 @@
-// 0x669340 – mekanisk oversat instruktion for instruktion fra cm0102.exe 3.9.68 af ~/cm0102-engine/tools/x86ts.py
-// (transfer/kontrakt runde 2, 13/11-2026). Ret ikke i hånden – generér igen. Køretid: ./x86.ts.
+// 0x669340 – mekanisk oversat af ~/cm0102-engine/tools/x86lift.py (2. generation, 4/12-2026) fra cm0102.exe 3.9.68:
+// lokale registre, dovne flag, 5 blokke i 1 stykker. Ret ikke i hånden – generér igen. Køretid: ./x86.ts, ./lift.ts.
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, TRACE, type X86 } from './x86';
+import { enter, type X86 } from './x86';
 
-// (delt af scripts/split-cmgen.py)
-const AD = new Int32Array([0x669340, 0x669346, 0x669355, 0x66935b, 0x66935d]);
-const CH = new Uint8Array([0, 0, 0, 0, 0]);
+
 function f_669340_0(R: X86, pc: number): number {
-  for (;;) {
-    if (TRACE.on) TRACE.f!(AD[pc], R);
+  const m = R.m;
+  let eax = R.eax, ebx = R.ebx, ecx = R.ecx, edx = R.edx, esi = R.esi, edi = R.edi, ebp = R.ebp, esp = R.esp;
+  let fk = R.lk, fa = R.la, fb = R.lb, fr = R.lr;
+  out: for (;;) {
     switch (pc) {
       case 0: // 669340
-        R.edx = (R.m.u32(((R.esp + 0x4) | 0) >>> 0)) | 0; // 669340: mov edx, dword ptr [esp + 4]
-        R.eax = ((R.eax & 0xffffff00) | (((R.logic(((R.eax >>> 0) & 0xff) ^ ((R.eax >>> 0) & 0xff), 8)) & 0xff) << 0)) | 0; // 669344: xor al, al
-        pc = 1; continue;
+        edx = m.s32((esp + 0x4) >>> 0); // 669340: mov edx, dword ptr [esp + 4]
+        eax = (eax & -256) | (((0) & 0xff) << 0); // 669344: xor al, al
+        { pc = 1; continue; }
       case 1: // 669346
-        R.ecx = (((((R.eax >>> 0) & 0xff)) << 24 >> 24)) | 0; // 669346: movsx ecx, al
-        R.ecx = (((R.ecx + R.ecx * 8) | 0)) | 0; // 669349: lea ecx, [ecx + ecx*8]
-        R.sub(R.m.u32(((R.ecx * 8 + 0xb63d60) | 0) >>> 0), (R.edx >>> 0), 32); // 66934c: cmp dword ptr [ecx*8 + 0xb63d60], edx
-        if (R.zf) { pc = 4; continue; } // 669353: je 0x66935d
-        pc = 2; continue;
+        ecx = ((((eax & 0xff)) << 24 >> 24)) | 0; // 669346: movsx ecx, al
+        ecx = (((ecx + ecx * 8) | 0)) | 0; // 669349: lea ecx, [ecx + ecx*8]
+        fa = m.s32((ecx * 8 + 0xb63d60) >>> 0); fb = edx; fk = 2; // 66934c: cmp dword ptr [ecx*8 + 0xb63d60], edx
+        if (fa === fb) { pc = 4; continue; } // 669353: je 0x66935d
+        { pc = 2; continue; }
       case 2: // 669355
-        R.eax = ((R.eax & 0xffffff00) | (((R.incdec(((R.eax >>> 0) & 0xff), 1, 8)) & 0xff) << 0)) | 0; // 669355: inc al
-        R.sub(((R.eax >>> 0) & 0xff), 0x23, 8); // 669357: cmp al, 0x23
-        if (R.cL) { pc = 1; continue; } // 669359: jl 0x669346
-        pc = 3; continue;
+        eax = (eax & -256) | (((((eax & 0xff) + 1) & 0xff) & 0xff) << 0); // 669355: inc al
+        fa = (eax & 0xff); fb = 0x23; fk = 0; // 669357: cmp al, 0x23
+        if (((fa) << 24 >> 24) < ((fb) << 24 >> 24)) { pc = 1; continue; } // 669359: jl 0x669346
+        { pc = 3; continue; }
       case 3: // 66935b
-        R.eax = ((R.eax & 0xffffff00) | (((0x4) & 0xff) << 0)) | 0; // 66935b: mov al, 4
-        pc = 4; continue;
+        eax = (eax & -256) | (((0x4) & 0xff) << 0); // 66935b: mov al, 4
+        { pc = 4; continue; }
       case 4: // 66935d
-        R.rv = R.ret(0); return -1; // 66935d: ret 
-      default: return pc;
+        R.retN = 0; R.rv = eax; pc = -1; break out; // 66935d: ret
+      default: throw new Error(`f_669340: blok ${pc}`);
     }
   }
+  R.eax = eax; R.ebx = ebx; R.ecx = ecx; R.edx = edx; R.esi = esi; R.edi = edi; R.ebp = ebp; R.esp = esp; R.lk = fk; R.la = fa; R.lb = fb; R.lr = fr;
+  return pc;
 }
+
 export function f_669340(c: CmCtx, ecx: number, args: number[]): number {
   const R = enter(c, ecx, args);
-  let pc = 0;
-  for (;;) {
-    let np: number;
-    if (pc < 0 || pc >= 5) throw new Error(`f_669340: ukendt adresse (spring nr. ${pc})`);
-    switch (CH[pc]) {
-      case 0: np = f_669340_0(R, pc); break;
-      default: throw new Error(`f_669340: ukendt stykke`);
-    }
-    if (np === -1) return R.rv;
-    if (CH[np] === CH[pc]) throw new Error(`f_669340: ukendt adresse ${AD[np].toString(16)}`);
-    pc = np;
-  }
+  R.lk = 20; R.lr = 0;
+  f_669340_0(R, 0);
+  return R.rv;
 }
 f_669340.shared = true;
