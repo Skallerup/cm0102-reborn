@@ -289,7 +289,6 @@ export interface GP extends L.Player {
   b16: number;                      // +0x16 (?) – 1 ved visse røde kort
   skill: number[];                  // +0x11a+2·kode: handlingsevnerne (sub_6eecb0 → challenge.ts actionSkills)
   momentum: number;                 // +0x19c (−200..200)
-  giver?: GP | null;                // adapteren: den, der sidst afleverede til ham (assisten)
   w29: number;                      // +0x29 "plads" (sættes af limen ud fra situationen)
   w31: number;                      // +0x31 temperament-ord (?), start 0 – sænkes af frispark
   w33: number;                      // +0x33 (0x6eb137–0x6eb18b): 10, +30 yndling og −10 (bx) hadet af egen klub (+0x9b../+0xa7.. – ingen data), +5 derby – udskiftningens klapsalver
@@ -305,7 +304,7 @@ export interface GP extends L.Player {
   b7: number; b8: number; b9: number;   // +7/+8/+9: hovedstødsdueller (boldhøjde 4) – forsøg, vundne, vundne farligt foran mål (sub_6f6c00 0x6f962d/0x6f9939)
   blocks: number;                   // +0x12 opsnapninger/blokeringer (sub_6f5c30, sub_70dfd0/sub_6cd3d0)
   shots: number; shotsOnTarget: number; // +0xa/+0xb skud og skud på mål i kampen (0x703c5b/0x703c90; "på mål" = notens tolkning)
-  penGoalsWon: number;              // +0x10 (zonevalgets "assists"): 0x706e44 tæller kun ved straffemål på den, der vandt straffen (+0x478a ≠ skytten)
+  penGoalsWon: number;              // +0x10 assists (resultatpostens +0x27): afleveren 0x707107, straffens vinder 0x706e44, retningsændret 0x706f7d (R4.ts)
   // skuddets felter (takeShot.ts, sub_702050): +0x39 skudkvaliteten (sat af sub_700bd0, 0 i ctor 0x6eb1a2), +3 assists, +0xc mål, +0xe straffemål,
   // +0xf (?), +0x3d…+0x45 målenes ord (?), +0x100 motivationen (initMotivation), staffpostens +0x58 Determination / +0x5b Professionalism,
   // spillerpostens +0x3f (Teamwork, rå)
@@ -1048,7 +1047,7 @@ function makePlayer(p: Player, side: Side, slot: number, tactic: Tactic, base?: 
     // (runde 10B) kondition/ventende kondition/agitation ligger i _cond/_pcond/_agit bag GP_F32's accessorer (prototypen) – se f32Fields
     // alle felter, der sættes senere, står her fra starten (samme skjulte klasse for alle spillere – et senere tilføjet felt efter en
     // prototype giver hver spiller sin egen klasse og megamorfe opslag)
-    __proto__: GP_F32, _f32: false, marker0: undefined, giver: undefined, markRef: undefined, view: undefined, recRaw: undefined, staffRaw: undefined,
+    __proto__: GP_F32, _f32: false, marker0: undefined, markRef: undefined, view: undefined, recRaw: undefined, staffRaw: undefined,
     // afleveringsmulighederne 0x6c82e0/0x6c82fe: staff+0x65's yndlingspersoner/uvenner (cmRelations.ts – kun den originale database)
     nationName: undefined, lang: undefined, favoured: p.cmRel ? relPersons(p, FAV_PERSON) : undefined, disliked: p.cmRel ? relPersons(p, DIS_PERSON) : undefined,
     side, slot, _act: true, x: bx, y: side === 0 ? by : 11 - by, action: L.ACT.none, rating: 6100, _cond: kickFit && p.cmFit ? kickFit(p) : 100 * Math.max(60, p.condition ?? 100), _pcond: 0, busy: 0,
@@ -1609,8 +1608,6 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     if (c) { m.x4786 = 0; m.poss = -1; m.carrier = null; c.w29 = 0; c.momentum = 0; }   // 0x6f0654: x4786 = 0 (kun med boldholder)
     m.x4786 = 0;                                                                              // 0x6f06b4
     const lp = m.lastPasser;
-    // assisten (*estimeret* – originalens +0x478a er ikke afkodet): den medspiller, der sidst afleverede til ham
-    p.giver = lp && lp.side === p.side ? lp as GP : null;
     if (lp && lp.side === p.side) {
       lp.c02 = (lp.c02 + 1) & 0xff;                                                           // 0x6f06dc: +0x2 afleveringer, der nåede en medspiller
       if (p.pos === L.POS.keeper) lp.rating += 0x6c;
@@ -3482,12 +3479,13 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     dbgOn && dbg(own ? 'intoOwnGoal' : 'intoGoal');
     const sh0 = p.shots, on0 = p.shotsOnTarget, g0 = [m.goals[0], m.goals[1]];
     shotGoal = null; ownGoalBy = null;
+    const a10 = m.gp.map((q) => q.penGoalsWon);                                               // +0x10 før (assisten, som i skuddet)
     if (own) intoOwnGoal(shotEnv, p, D); else intoGoal(shotEnv, p, D);
     syncShots(); st(p.side).onTarget += p.shotsOnTarget - on0;
     for (const s of [0, 1] as Side[]) if (m.goals[s] > g0[s]) {
       st(s).goals += m.goals[s] - g0[s]; goalsCounted[s] += m.goals[s] - g0[s];
       if (ownGoalBy) on?.ownGoal?.(ownGoalBy);
-      else { const g = (shotGoal as GP | null) ?? p; on?.goal?.(g, g.giver && g.giver.side === g.side && g.giver !== g ? g.giver : null, false); }
+      else { const g = (shotGoal as GP | null) ?? p, ai = m.gp.findIndex((q, i) => q !== g && q.penGoalsWon !== a10[i]); on?.goal?.(g, ai >= 0 ? m.gp[ai] : null, false); }
     }
     if (p.shots > sh0) on?.shot?.(p, m.goals[p.side] > g0[p.side] ? 'goal' : p.shotsOnTarget > on0 ? 'held' : 'wide');
     shotGoal = null; ownGoalBy = null;
@@ -3502,6 +3500,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     const prevP = shotP, prevS = shotS, sh0 = p.shots, on0 = p.shotsOnTarget, g0 = m.goals[p.side], c0 = goalsCounted[p.side];
     shotP = p; shotS = (a2 << 16) >> 16; shotGoal = null;
     ctx.onShot?.('H', [p.side, p.pslot ?? p.slot, p.x, p.y, a1, a2, a3, a4, a5, 0, p.facing, p.w29, p.momentum]);
+    const a10 = m.gp.map((q) => q.penGoalsWon);                                               // +0x10 før skuddet (assisten)
     takeShot(shotEnv, p, a1, a2, a3, a4, a5, a6);
     shotP = prevP; shotS = prevS;
     syncShots();
@@ -3513,7 +3512,11 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     if (stood && fresh > 0) {
       const g = (shotGoal as GP | null) ?? p;
       st(p.side).goals += fresh; goalsCounted[p.side] += fresh;
-      on?.goal?.(g, g.giver && g.giver.side === g.side && g.giver !== g ? g.giver : null, a1 === SHOT.PENALTY);
+      // assisten = den, hvis MATCH_PLAYER +0x10 (→ resultatpostens +0x27, 0x729ff0) steg i skuddet (R4.ts, ingen sidetjek): afleveren
+      // +0xf5a6, når skytten er modtageren +0xf5aa (0x7070e1–0x707107), straffens vinder +0x478a (0x706e44), eller skytten selv ved et
+      // retningsændret mål (0x706f7d)
+      const ai = m.gp.findIndex((q, i) => q !== g && q.penGoalsWon !== a10[i]);
+      on?.goal?.(g, ai >= 0 ? m.gp[ai] : null, a1 === SHOT.PENALTY);
     }
     shotGoal = null;
   };

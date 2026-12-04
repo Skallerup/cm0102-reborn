@@ -5,7 +5,7 @@
 // Begivenheder kommer fra GridListener (ingen tilfældige tal), så tallene er de samme som runGridMatch.
 // Udskiftninger (matchSubs.ts): computeren skifter selv (opts.aiSubs), menneskets substitute() sker ved næste dødbold; skadede bæres ud
 // (sub_6d0b60). Forlænget spilletid og straffesparkskonkurrence som originalen (sub_6bd930, sub_6be710 – shootout.ts), når opts.needsWinner.
-// *estimeret* (ikke originalens): assisten (den sidste medspiller, der afleverede); holdsnak findes ikke i originalen (applyTalk gør intet).
+// Assisten = MATCH_PLAYER +0x10 (R4.ts: afleveren 0x707107, straffens vinder 0x706e44, retningsændret 0x706f7d); holdsnak findes ikke i originalen (applyTalk gør intet).
 // Kommentaren: originalens kommentarkø (Match_Events, matchEvents.ts) kører inde i motoren ved originalens kaldsteder og trækker dens tilfældige
 // tal; efter hvert tik læses de nye poster (drain) og bliver til linjer med begivenheden og varianten (CommentaryLine.ev/v), som UI'et viser
 // uden eget valg (ui/matchTexts.ts). Begivenheder, hvis kaldsted endnu ikke er porteret (skud/mål, kort, frispark, udskiftninger, skader,
@@ -186,8 +186,8 @@ export class GridSim implements LiveSim {
         goal: (p, assister, pen) => {
           const s = this.byId.get(p.src.id), a = assister ? this.byId.get(assister.src.id) : undefined;
           if (s) s.line.goals++;
-          if (a && !pen) a.line.assists++;
-          this.events.push({ m: this.minute, t: p.side, k: 'goal', p: p.src.id, ...(a && !pen ? { p2: a.p.id } : {}), ...(pen ? { pen: true } : {}) });
+          if (a) a.line.assists++;                                                    // +0x10 (0x706e44) – efter kampen sat af tælleren (cmr[3])
+          this.events.push({ m: this.minute, t: p.side, k: 'goal', p: p.src.id, ...(a ? { p2: a.p.id } : {}), ...(pen ? { pen: true } : {}) });
           // målets kommentar er originalens (GOAL_SCORED/GOAL_ONE/SCORED_PENALTY i køen, sub_702050) – kun stillingslinjen (UI'et) står her
           this.line('score', null, null, true);
         },
@@ -345,6 +345,7 @@ export class GridSim implements LiveSim {
         l.cmr = [p.b0f & 0xff, p.pensTaken & 0xff, p.penGoals & 0xff, p.penGoalsWon & 0xff, p.shots & 0xff, p.shotsOnTarget & 0xff, p.dribblesPast & 0xff,
           p.yellows & 0xff, st && st.minuteRed >= 0 ? 1 : p.b23 ? p.b23 & 0xff : 0]; }                                   // 0x729ff0: resultatpostens +0x22..+0x2d (spillerstatistikken)
       // 0x729ff0: resultatpostens +0x40/+0x43/+0x46/+0x47 (MP +3/+6/+9/+0x12) og +0x29/+0x2a/+0x2b (+0x14/+0x15/+0x13) – kun spejdernes noter
+      l.assists = p.penGoalsWon & 0xff;                                                // 0x729ff0: resultatpostens +0x27 = MP +0x10
       l.cmx = [p.assists & 0xff, p.b6 & 0xff, p.b9 & 0xff, p.blocks & 0xff, p.fouls & 0xff, p.foulsSuffered & 0xff, p.offsidesCaught & 0xff];
       l.passes = p.c01 & 0xff; l.passesOk = p.c02 & 0xff; l.tckA = p.tacklesTried & 0xff; l.tackles = p.tacklesWon & 0xff; l.hea = p.b7 & 0xff; l.heaW = p.b8 & 0xff;
       // den viste karakter +0x1b (sub_6ce460: trunc((+0x35 + 500)/1000) klemt 1..10 – originalens Player Ratings og 0x6d26b0's karakter)

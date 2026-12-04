@@ -15,7 +15,7 @@ export interface ZonalPlayer {
   x: number; y: number;                           // +0x102/+0x103
   rating: number;                                 // +0x35 kampkarakter ×1000
   shots: number; shotsOnTarget: number;           // +0x0a / +0x0b
-  penGoalsWon: number;                            // +0x10 (notens "assists" – se gridMatch.ts: tælles kun ved straffemål)
+  penGoalsWon: number;                            // +0x10 assists (afleveren 0x707107, straffens vinder 0x706e44, retningsændret 0x706f7d – R4.ts)
   freeRoleRating: number;                         // rec+0x1a
   pos: number; posAttack: number;                 // sub_6c38c0 / sub_6c38f0 (0 uden for 0..10)
   instr: bigint;                                  // +0x188b+8·slot (lav dword bit 0x800000)
