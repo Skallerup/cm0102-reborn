@@ -5438,6 +5438,8 @@ export const sv: Record<string, string> = {
   "column.ratedHighly.body": "{player} är en av månadens formstarka spelare i {club} (snitt {rating}).",
   "column.underFire": "{player} i motvind",
   "column.underFire.body": "Kritikerna är inte imponerade av {player} (snitt {rating}).",
+  "injury.cmLight": "{player} återupptar lätt träning",
+  "injury.cmLight.body": "{player} har återupptagit lätt träning efter sin {injuryLc}.",
   "injury.lightTraining": "{player} återupptar lätt träning",
   "injury.lightTraining.body": "{player} är tillbaka i lätt träning och bör vara redo om ungefär en vecka.",
   "real.permit": "Kräver brittiskt arbetstillstånd, som han inte skulle få",

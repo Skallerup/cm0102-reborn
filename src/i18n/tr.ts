@@ -2539,6 +2539,8 @@ Object.assign(tr, {
   "column.ratedHighly.body": "{player}, {club} için ayın formda oyuncularından biri (ortalama {rating}).",
   "column.underFire": "{player} ateş altında",
   "column.underFire.body": "Eleştirmenler {player} oyuncusundan etkilenmedi (ortalama {rating}).",
+  "injury.cmLight": "{player} hafif antrenmanlara başladı",
+  "injury.cmLight.body": "{player}, {injuryLc} sonrası hafif antrenmanlara yeniden başladı.",
   "injury.lightTraining": "{player} hafif antrenmana döndü",
   "injury.lightTraining.body": "{player} hafif antrenmana döndü ve yaklaşık bir hafta içinde hazır olmalı.",
   "real.permit": "İngiltere çalışma izni gerekiyor, ancak alamazdı",

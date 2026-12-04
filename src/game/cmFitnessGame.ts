@@ -10,6 +10,7 @@ import {
 } from './cmFitness';
 import { addNews, gs, hasGame, loanPlacement, onGameSwitch, pickNumber, pushCareerLine, rebuildIndexes, squad } from './state';
 import { asOwner, isHumanClub } from './humans';
+import { humanClub0 } from './cmHoliday';
 import { cmRand } from './cmPlayerData';
 import { cmTrainPlayer, humanLevels, setTrainCtx } from './cmTraining';
 import { setDevCtx } from './cmDevelop';
@@ -27,7 +28,7 @@ export const cmFitOn = (g: GameState) => cmBodyOn(g) && !g.draft;
 /** formålene for talrækken (en pr. kaldested, så rækkefølgen inden for et formål er originalens) */
 const SALT = { daily: 1, recover: 2, match: 3, read: 4, init: 5, prerun: 6, setup: 7 } as const;
 
-type FitFns = Pick<FitCtx, 'squadOf' | 'human' | 'news' | 'retire' | 'onDuty' | 'intl' | 'inEurope' | 'train'>;
+type FitFns = Pick<FitCtx, 'squadOf' | 'human' | 'human0' | 'humanClubs' | 'news' | 'retire' | 'onDuty' | 'intl' | 'inEurope' | 'train'>;
 /** (hastighed) kontekstens funktioner afhænger kun af (spil, dag) – bygget én gang pr. dag i stedet for pr. aflæsning (linkPlayerCtx
  *  laver en kontekst for hver spiller, kontrakten spørger om); talrækken er stadig ny for hver kontekst som før */
 let FIT_FNS: { g: GameState; today: number; f: FitFns } | null = null;
@@ -37,6 +38,9 @@ function fitFns(g: GameState, today: number): FitFns {
   const f: FitFns = {
     squadOf: (club) => squad(club),
     human: (club) => isHumanClub(club),
+    human0: (club) => humanClub0(g, club),
+    // 0x62e010: menneskemanagernes klubber (forkørslen før spillets start har ingen – cmFitStart sættes i den første dag)
+    humanClubs: () => (g.cmFitStart && today >= dayNum(g.cmFitStart) ? humanClubIds(g) : []),
     news: (kind, p, inj) => injuryNews(g, kind, p, inj),
     // 0x62da70/0x62dbc6 → PLAYER_REGEN::schedule_injury_retirement 0x7a7f20 med skadens dage (+0x2a – cmRetire.ts)
     retire: (p, days) => cmRetireInjury(g, p, days, today),
@@ -51,7 +55,7 @@ function fitFns(g: GameState, today: number): FitFns {
 
 export function fitCtx(g: GameState, salt: number, today = dayNum(g.date)): FitCtx {
   const f = fitFns(g, today);
-  return { g, today, rand: fitRand(g, today, salt), squadOf: f.squadOf, human: f.human, news: f.news, retire: f.retire, onDuty: f.onDuty, intl: f.intl, inEurope: f.inEurope, train: f.train };
+  return { g, today, rand: fitRand(g, today, salt), squadOf: f.squadOf, human: f.human, human0: f.human0, humanClubs: f.humanClubs, news: f.news, retire: f.retire, onDuty: f.onDuty, intl: f.intl, inEurope: f.inEurope, train: f.train };
 }
 
 /** landsholdsopholdet (staff +0x24 og datoen 0x76e040) – international.ts sætter den (undgår en cirkulær import) */
@@ -118,9 +122,16 @@ function rangeKey(days: number): string {
   return 'injury.r.year';
 }
 
-function injuryNews(g: GameState, kind: 'injury' | 'recovered', p: Player, inj: CmInjury): void {
+/** menneskemanagernes klubber (singleplayer: g.userClub; flere mennesker: hver deres) */
+function humanClubIds(g: GameState): number[] {
+  return g.humans?.length ? g.humans.map((h) => (h.pid === g.active ? g.userClub : h.userClub) ?? 0) : [g.userClub ?? 0];
+}
+
+function injuryNews(g: GameState, kind: 'injury' | 'recovered' | 'light', p: Player, inj: CmInjury): void {
   if (!p.club) return;
   const key = `cm${inj.t}`;
+  // 0x630ee0(staff, 0, type, 0, +0x28 − +0x2a) fra 0x62e010: "<spiller> resumes light training" / "… has resumed light training following his <skade>."
+  if (kind === 'light') { asOwner(p.club, () => addNews({ cat: 'injury', key: 'injury.cmLight', params: { player: pname(p), injury: key, days: ((inj.w28 - inj.w2a) << 16) >> 16 }, link: { kind: 'player', id: p.id } })); return; }
   if (kind === 'recovered') asOwner(p.club, () => addNews({ cat: 'injury', key: 'news.recovered', params: { player: pname(p), last: p.last, injury: key }, link: { kind: 'player', id: p.id } }));
   // CM 01/02 (strengene i cm0102.exe): overskriften "Keane injured" / "suffers injury" / "injury shocker" / "Injury blow for …" / "out for …",
   // brødteksten "X will be out of action for <periode> after he suffered <skade>." – hvilken overskrift og periodens ord er *estimeret*

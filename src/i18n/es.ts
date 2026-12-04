@@ -2539,6 +2539,8 @@ Object.assign(es, {
   "column.ratedHighly.body": "{player} es uno de los jugadores más en forma del mes en el {club} (media de {rating}).",
   "column.underFire": "{player}, en el punto de mira",
   "column.underFire.body": "Los críticos no están impresionados con {player} (media de {rating}).",
+  "injury.cmLight": "{player} vuelve a entrenar suave",
+  "injury.cmLight.body": "{player} ha vuelto a entrenar suave tras su lesión ({injuryLc}).",
   "injury.lightTraining": "{player} vuelve a entrenar suave",
   "injury.lightTraining.body": "{player} ha vuelto a los entrenamientos suaves y debería estar disponible en una semana aproximadamente.",
   "real.permit": "Necesita un permiso de trabajo británico, que no obtendría",

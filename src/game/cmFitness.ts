@@ -194,8 +194,12 @@ export interface FitCtx {
   squadOf: (club: number) => Player[];
   /** klubben styres af et menneske (0x600a50) */
   human: (club: number) => boolean;
+  /** 0x600a50(klub, 0, 1, 0, 0): et menneske styrer klubben og er ikke på ferie (uden: som `human`) */
+  human0?: (club: number) => boolean;
+  /** Injury +0x10/0x62e010: menneskemanagernes klubber (de 16 sidste poster +0x39) – kun i spillets dag (ikke forkørslen) */
+  humanClubs?: () => number[];
   /** nyheder til mennesket (skade 0x62dca0, tilbage 0x630ee0) */
-  news?: (kind: 'injury' | 'recovered', p: Player, inj: CmInjury) => void;
+  news?: (kind: 'injury' | 'recovered' | 'light', p: Player, inj: CmInjury) => void;
   /** 0x7a7f20: karrieren slutter pga. skaden */
   /** 0x7a7f20(person, skadens dage +0x2a) */
   retire?: (p: Player, days: number) => void;
@@ -449,12 +453,14 @@ export function chooseInjuryType(c: FitCtx, cat: number, sev: number, p: Player)
   return res;
 }
 
-/** Injury::end_player_injury 0x62e700 (historikken 0x58e340 er ikke porteret; nyheden 0x630ee0 til mennesket) */
+/** Injury::end_player_injury 0x62e700 (historikken 0x58e340 er ikke porteret). Nyheden 0x630ee0(staff, 1, type, 0, 0) kun ved arg ≠ 0 og
+ *  0x600a50(klub, 0, 1, 0, 0) @0x62e7dd – andet argument 0: på ferie er klubben ikke menneskets, så ingen raskmelding – og i 0x630ee0 (arg 4 = 0)
+ *  staff +0x39 og 0x7875e0(klub) @0x630f2d. */
 export function endInjury(c: FitCtx, p: Player, post: boolean): void {
   if (!real(p)) return;
   const r = fitOf(c.g, p), e = r.inj;
   if (!e) return;
-  if (post && p.club && c.human(p.club)) c.news?.('recovered', p, e);
+  if (post && p.club && (c.human0 ?? c.human)(p.club) && c.human(p.club)) c.news?.('recovered', p, e);
   r.inj = null;
 }
 
@@ -681,7 +687,31 @@ export function injuryDaily(c: FitCtx, players: Player[], nonPlayers = 0, draw: 
       addInjury(c, t, false, p, 0, true, -1);
     }
   }
-  spreadOutbreaks(c);
+  injuryNewsDaily(c);                                                             // 0x62bca9
+  spreadOutbreaks(c);                                                             // 0x62bcb0 0x62e9e0
+}
+
+/** Injury 0x62e010 (fra 0x62b7b0 @0x62bca9), første løkke: for hver menneskemanager (de 16 sidste poster, klub +0x39 ≠ 0) klubbens trup +0xd7
+ *  (50 pladser): en skadet spiller, hvis træningsdag (startdatoen +0x20 + 0x2a dage, 0x54c5b0) er i dag, +0x2a > 5 og posten +0x1c = 0, får
+ *  +0x1c = 1 og nyheden 0x630ee0(staff, 0, type, 0, +0x28 − +0x2a) – 0x7d1 med plads 0 = 0, "resumes light training" (arg 4 = 0: staff +0x39 og
+ *  0x7875e0, ingen ferietjek); derefter 0x62c680 for alle skadede i truppen. Løkke 2/3 (listen Injury +0x10, antal +0x18) fyldes kun fra et gemt
+ *  spil (0x62af9a) – tom i et nyt spil. */
+export function injuryNewsDaily(c: FitCtx): void {
+  const clubs = c.humanClubs?.();
+  if (!clubs) return;
+  for (const club of clubs) {
+    if (!club) continue;
+    for (const p of c.squadOf(club)) {
+      if (!real(p)) continue;
+      const r = fitOf(c.g, p), e = r.inj;
+      if (!e) continue;
+      if (e.d + s16(e.w2a) === c.today && s16(e.w2a) > 5 && r.b1c === 0) {
+        r.b1c = 1;
+        if (p.club && c.human(p.club)) c.news?.('light', p, e);
+      }
+      updateFitness(c, p);
+    }
+  }
 }
 
 /** 0x62badc–0x62bc64: træningsskaden koster Acceleration (+0x1b), Pace (+0x36) eller Agility (+0x1d) for de bedste */
