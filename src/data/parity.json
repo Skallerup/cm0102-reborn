@@ -139,11 +139,11 @@
         },
         {
           "id": "cal-europe",
-          "title": "Europa: CL-opfyldning (spare()) og 0x904580 ligacupvinder/semifinalister",
+          "title": "Europa: 0x904210/0x904580 porteret 4/12 – CL k-te klub (titelforsvareren taber landets plads, ingen spare()), UEFA pokalvinder → finalist → semifinalister + ligacupvinder (før: Vans Trophy-/Charity Shield-vinderen); 2001-CL = oraklet undtagen småklubbers rækkefølge. Rest: semifinalisternes playoff (kode 10k+3, +0xb2), Tjekkiets 1.FC Synot B",
           "size": "S",
           "hours": 4,
           "gain": 0.5,
-          "status": "open",
+          "status": "progress",
           "link": "docs/MODERN_PARITY.md G"
         }
       ]

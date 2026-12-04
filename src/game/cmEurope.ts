@@ -28,10 +28,10 @@
 //     Fra 2. sæson ligger 1.–2. runde før sæsonskiftet 1/7 – de spilles som forkørslen ved sæsonskiftet (*afvigelse*).
 // IKKE porteret (se ENGINE_PORT_PLAN.md "Kalender og turneringer"): sort_round_teams/0x51d9f0/0x51e220/0x51e870 og gruppelodtrækningerne er porteret efter deres regler, ikke instruktion for instruktion
 // (seedningen bruger klubbens omdømme i stedet for postens seed-byte, og originalens tilfældige tal er spillets), kamppræmierne er spillets egne
-// (sim.ts), gruppekampenes parring er spillets cirkelmetode (League_Stage::create_fixtures / 0x68a030 ikke porteret), CL-pladser fra lande uden
-// klubber i world-filen går til de næstbedste klubber (UEFA Cup og Intertoto: hullerne fyldes nedefra – se nedenfor; world-filerne har siden 20/11
-// Europas lande uden liga som skjulte klubber HE<land>, også uden spillere), 0x904580's pokalvindere ud over den første plads (ligacupvinderen,
-// semifinalisterne +0x440) er ikke porteret, collect_european_clubs' sortering bruger sidste sæsons
+// (sim.ts), gruppekampenes parring er spillets cirkelmetode (League_Stage::create_fixtures / 0x68a030 ikke porteret), Intertoto-pladser fra lande
+// uden klubber i world-filen fyldes nedefra (se nedenfor; CL og UEFA Cup taber pladsen som originalen – 0x904210/0x904580 porteret 4/12: k-te
+// klub inkl. placerede, pokalvinder → finalist → semifinalister, ligacupvinderen), semifinalisternes indbyrdes kamp om en udskudt UEFA-plads (kode
+// 10·k + 3, +0xb2) er ikke porteret, collect_european_clubs' sortering bruger sidste sæsons
 // tabel/omdømmet (databasens sidste placering findes ikke i world-filen).
 import type { Competition, Fixture, GameState, Tie } from './types';
 import { addDays } from './dates';
@@ -167,17 +167,23 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
   // CL: titelforsvareren i gruppespillet (lofterne 15 + 1)
   const holderCl = s.holders?.cl;
   if (holderCl !== undefined && ok(holderCl)) { cl[0].push(holderCl); placed.add(holderCl); enter(g.nations[g.clubs[holderCl].nation].name); }
+  // assign_champions_league_places 0x904210 (0x904465..0x904553): for k = 1..7 landets k-te klub i rækkefølgen MED de placerede (0x9050d0 med
+  // n = k, uden at springe placerede over); første runde med pladser tilbage: er runden fuld, flyttes pladsen en runde ned (0x9044a7, ikke fra
+  // 1. kvalifikationsrunde), ellers får klubben pladsen, hvis den findes og ikke er placeret – ellers er pladsen tabt (0x90453e: titelforsvareren
+  // som landets k-te klub, oraklet 14/7-01: Tyskland 3 + Bayern München). Ingen opfyldning af tabte pladser.
   ranked.forEach((n, r) => {
-    clBand(r).forEach((k, round) => {
-      for (let i = 0; i < k; i++) {
-        let rr = round;
-        while (rr < 4 && cl[rr].length >= CL_CAP[rr]) rr++;
-        if (rr >= 4) return;
-        const c = next(n);
-        if (c === undefined) return;
-        cl[rr].push(c); placed.add(c); enter(n);
+    const band = clBand(r).slice();
+    const o = order(n);
+    for (let k = 1; k <= 7; k++) {
+      const c = o[k - 1];
+      for (let rr = 0; rr < 4; rr++) {
+        if (!band[rr]) continue;
+        if (cl[rr].length >= CL_CAP[rr]) { band[rr]--; if (rr + 1 < 4) band[rr + 1]++; continue; }
+        if (c !== undefined && ok(c) && !placed.has(c)) { cl[rr].push(c); placed.add(c); enter(n); }
+        band[rr]--;
+        break;
       }
-    });
+    }
   });
   // UEFA Cup – assign_uefa_cup_places 0x904580: [klub, kode] med kode 1 = 1. runde, 2 = kvalifikation (+0x1df); højst 118 (0x904b8c)
   const UEFA_SEEDED = 0x76;
@@ -192,45 +198,66 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
   const nr = ranked.length;
   const fp = [rng.rand90(nr), rng.rand90(nr), rng.rand90(nr)];
   while (fp[0] === fp[1] || fp[0] === fp[2] || fp[1] === fp[2]) { fp[1] = rng.rand90(nr); fp[2] = rng.rand90(nr); }
+  // landenes pokaler (kun lande, der spilles – nation +0x11c): nøglelandstabellen 0xb63d60 +0x1e (pokalen) / +0x22 (ligacuppen: England 352,
+  // Frankrig 336), 0x4afd80 = pokalhistorikkens seneste vinder (0)/finalist (1); semifinalisterne = UefaSeeding +0x440 (0x905790 fra 0x519fc0:
+  // semifinalens (runde 130) hold, der ikke er i finalen (150)). Ved spilstart: `cupWinners` (kun vinderen).
+  const newSeason = season !== g.season;
+  const cupOf = (nation: number, id: string): { w?: number; r?: number; sf?: number[] } | undefined => {
+    const c = g.comps[`${id}-${nation}`];
+    if (c?.type === 'cup' && c.finished && c.winner !== undefined) {
+      const fin = new Set(c.ties.filter((t) => t.stage === 'F').flatMap((t) => [t.a, t.b]));
+      const sf = c.ties.filter((t) => t.stage === 'SF').map((t) => (fin.has(t.a) ? t.b : t.a)).filter((x) => !fin.has(x));
+      return { w: c.winner, r: c.meta?.runnerUp as number | undefined, sf };
+    }
+    return id === 'CUP' && cupWinners[nation] !== undefined ? { w: cupWinners[nation] } : undefined;
+  };
+  const real = (c: number | undefined): c is number => c !== undefined && !!g.clubs[c];
   ranked.every((n, r) => {
     const band = uefaBand(r).slice();
     if (fp.includes(r)) band[1]++;
     if (holderNation === n) band[0]--;
     const nation = g.nations.findIndex((x) => x.name === n);
-    let firstPlace = true;
+    const active = g.activeNations.includes(nation);
+    let taken = 0, sf: number[] | undefined, lastRound = 1;
+    // 0x9047c6..0x904bc0: landets pladser i rækkefølge; [esp+0x16] = pladser behandlet (også tabte)
     for (let round = 0; round < 2; round++) {
       for (let i = 0; i < band[round]; i++) {
+        lastRound = round + 1;
         let c: number | undefined;
-        // første plads: pokalvinderen (er han placeret, går pladsen videre efter tabellen)
-        if (firstPlace) { firstPlace = false; const w = cupWinners[nation]; if (w !== undefined && !placed.has(w) && ok(w)) c = w; }
-        c ??= next(n);
-        // 0x9050d0 uden flere klubber i landet: originalen springer pladsen over (0x904a3c) – men den har alle landes klubber i hukommelsen (også
-        // uden spillere), world-filen ikke (2001: Albanien, Færøerne, Liechtenstein … ingen klubber). *afvigelse*: pladsen bliver et hul med sin
-        // runde, der tæller med i loftet, og fyldes nedenfor fra de nærmeste lavere rangerede lande
-        uefaE.push([c ?? -1, round + 1]);
-        if (c !== undefined) { placed.add(c); enter(n); }
+        if (taken === 0 && active) {
+          // 1. plads (0x9047ea): pokalvinderen; er han placeret, finalisten (0x9048ce – ikke Belgien 0x9cf244); er også han placeret, de to tabende
+          // semifinalister (0x904921 – ikke Spanien 0x9cf488/Belgien, og kun når pokalens år +0x40 ≠ landets sæson +0x1b: seedingen af næste
+          // sæson i juni, ikke spilstarten): to semifinalister → pladsen udskydes (0x904a27), én (semi1) → finalisten (placeret: pladsen tabt)
+          const cup = cupOf(nation, 'CUP');
+          if (!cup || !real(cup.w)) c = next(n);
+          else if (!placed.has(cup.w)) c = cup.w;
+          else if (!real(cup.r) || n === 'Belgium') c = next(n);
+          else if (!placed.has(cup.r)) c = cup.r;
+          else if (!newSeason || n === 'Spain' || n === 'Belgium' || !real(cup.sf?.[0])) c = next(n);
+          else if (real(cup.sf?.[1])) sf = cup.sf;
+          else c = cup.r;
+        } else if (taken === 1 && active) {
+          // 2. plads (0x904ad8): ligacupvinderen, hvis han ikke er placeret – ellers efter tabellen
+          const lc = cupOf(nation, 'LC');
+          c = lc && real(lc.w) && !placed.has(lc.w) ? lc.w : next(n);
+        } else c = next(n);
+        taken++;
+        // 0x904a3c/0x904a42: ingen klub, eller klubben er placeret → pladsen er tabt (ingen opfyldning)
+        if (c === undefined || placed.has(c) || !ok(c)) continue;
+        uefaE.push([c, round + 1]); placed.add(c); enter(n);
         if (uefaE.length >= UEFA_SEEDED) return false;
       }
     }
+    // 0x904bc6: den udskudte plads til semifinalisterne – er den ene placeret, får den anden pladsen; er begge placeret, går den efter tabellen
+    // (runden = landets sidste plads, [esp+0x1a]). Er ingen af dem placeret, spiller de om pladsen (kode 10·k + 3, UEFA Cup'ens ekstra runde
+    // +0xb2 i 0x902b90/0x9025c0) – IKKE porteret: pladsen går her efter tabellen
+    if (sf) {
+      const [a, b] = sf;
+      const c = placed.has(a) && placed.has(b) ? next(n) : placed.has(a) ? b : placed.has(b) ? a : next(n);
+      if (c !== undefined && !placed.has(c) && ok(c)) { uefaE.push([c, lastRound]); placed.add(c); enter(n); }
+    }
     return true;
   });
-  // hullerne: de lavest rangerede lande med flere klubber, én pr. land pr. omgang nedefra (som Intertoto-hullerne nedenfor) – i stedet for de næste
-  // klubber fra de øverste lande (England/Spanien/Italien – før 20/11-rettelsen: Spanien 3 + 29 i 2001, England 3 + 2 på 2026/27)
-  const uHoles = uefaE.filter((x) => x[0] < 0);
-  for (let pass = 0; uHoles.length && pass < 60; pass++) {
-    let got = false;
-    for (let idx = ranked.length - 1; idx >= 0 && uHoles.length; idx--) {
-      const c = next(ranked[idx]);
-      if (c === undefined) continue;
-      uHoles.shift()![0] = c; placed.add(c); enter(ranked[idx]); got = true;
-    }
-    if (!got) break;
-  }
-  for (let i = uefaE.length - 1; i >= 0; i--) if (uefaE[i][0] < 0) uefaE.splice(i, 1);
-  // CL: pladser fra lande uden klubber i world-filen → de næste klubber efter rang (*afvigelse*; originalen har alle landes klubber)
-  const spare = () => { for (const n of ranked) { const c = next(n); if (c !== undefined) return c; } return undefined; };
-  const fill = (arr: number[], n: number, nat?: boolean) => { while (arr.length < n) { const c = spare(); if (c === undefined) break; arr.push(c); placed.add(c); if (nat) enter(g.nations[g.clubs[c].nation].name); } arr.length = Math.min(arr.length, n); };
-  cl.forEach((a, i) => fill(a, CL_CAP[i], true));
   // Intertoto-pladserne +0xe (0x903cc0): faste – Liechtenstein, San Marino, Moldova, Andorra, Bosnien 0, Skotland 1, England 1 efter 2001
   // (i 2001 går England til tælleren – 0x903e73); 2001: Frankrig 4, Tyskland 3, Portugal/Norge/Spanien/Rusland 0, Italien 1. Resten efter
   // tælleren over de ikke-faste lande: de 16 første 2, de næste 27 1, ellers 0 (Belgien 2 i 2000).
