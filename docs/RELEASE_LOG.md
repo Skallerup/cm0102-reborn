@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Europa-rækkefølge 0x904040 (omdømmebyte, +0x69, +0x5f, nulstillet for ikke-indlæste lande) + qsort 0x905ce0 + euro.cfg 0x9059e0 (dublet 1.FC Synot); afvigende lande ved start CL 10→6, UEFA 24→16, IT 6→3; rest = klubtabellen efter trimning (25 af 51 lande); FP fbfa0e3dae8c6d3a → d6d2999d918749e4
 - 2026-12-04 – Skudt live (v0.46.0): Playoff: 0x904cb0 (kode 10·k+3), 0x902b90 (+0xb2), rundetabel UEFAP runde 160 (0x9025c0), lodtrækning flag 0x200; rettet: Europa-runde med én kamp afsluttede turneringen; Synot B: sortering 0x904040/0x905ce0 (+0x69, +0x5f) ikke porteret; FP uændret fbfa0e3dae8c6d3a
 - 2026-12-04 – Skudt live (v0.46.0): eco-board: YEAR_AWARD 0x9302f0 kalder 0x412f00 for alle tre pladser (1 / 0,75 / 0,5; @0x93036b/0x930405/0x93049f) → klubbens tillid +1000 (@0x413112); tillid 30/6 frø 1 7765 mod 7800, frø 2 7580 mod 7578; FP uændret fbfa0e3dae8c6d3a
 - 2026-12-04 – Skudt live (v0.46.0): Europa: CL 0x904210 (ingen spare-opfyldning, tabt plads 0x90453e), UEFA 0x904580 (pokal +0x1e/ligacup +0x22, 0x4afd80, semifinalister +0x440 0x905790/0x519fc0); cupWinners tog sidste engelske pokal (Vans Trophy); åbent: semifinalisternes playoff, Synot B (HCM222); FP ændret (cdc… målt på gammel base: 32b449e0b8a7bd41)
