@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Præferencer for ekstra stab (0x524d70/0x5267c0) i cm0102.ts + build-cm-data (01/02-byggene genbygget) + personIndex i cmRelations; Shakespeare-faktor 1,275 som oraklet; julioverskuddet af trænerbud står (efter 0x844780); FP → c327dab774781311 (6790e1082c1a9f23 med 39e53bda)
 - 2026-12-04 – Skudt live (v0.46.0): 0x844780-input: mål-omdømme +0xdc[9·id]+5 = klubbens +0x80 for alle klubber ved start (0x839a80 @0x839b9e) + formanden i 0x83bf40 kun når han er i hukommelsen (chairInMem); åbent: favoritklubber for ekstra stab (build-cm-data l. 590, kræver world-genbygning); FP 183b090b1e6c2284 → 16690c034b69f132
 - 2026-12-04 – Skudt live (v0.46.0): Ejerens melding (Scholes): staff +0x5e (0x540980) – trupplanen 0x83cb40/0x4cc0b0/0x4cc0f0 og 0x4ca6d0 skrev kun cmPlace, skærmene brugte Player.reserves; setSquadPlace sætter begge i menneskets klub, humanPlace5e retter gemte spil (skærmens værdi gælder); overtagelsen 0x84abe0 sætter nu nedrykkede på reserverne; FP 2b9b7f4169b13b74 → 183b090b1e6c2284
 - 2026-12-04 – Skudt live (v0.46.0): Ferie-ja → tilstand 8 uden beslutningsdag (svaret før 0x4cc490 i 0x8bed60); fristtabellen 0x8c6bc0 = vinduernes slut + 1 dag; 0x8c4e10 → 0xfb4 (0xa9c180/0xa9c2e0/0xa9c218) eller trukket; menneskets ja → beslutningsdag 0x4cd230 via 0x8c2180; 0xfb5 4/2/1, 0xfb4 3/2/1 mod 21/0/2 og 19/0/2; FP → b72486cfd17f303d (fristerne trækker åbne computerbud – ikke delt op)
