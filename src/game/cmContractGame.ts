@@ -610,7 +610,7 @@ export interface CmOfferTerms { wage: number; expires: string; signOn?: number; 
 /** CONTRACT_MANAGER::resolve_contract_offers 0x4ce4e0 for ét tilbud fra en anden klub (transfertilbud, job 0xb): point = 0x866830(tilbud)/
  *  0x866830(krav) − (staff +0x5b − +0x57 + +0x59 − 9)/300; under 0,6 → 0. x = 0x846920(staff, klub, 0, 0, status, 0).
  *  ≥ 0,9: x' = max(x, 3,15); 0,8–0,9 og x > 3,15: x; 0,7–0,8 og x > 3,5: x; ellers intet. Ja, når x'·point > 2,75 (startværdien `best`). */
-export function cmContractAnswer(g: GameState, p: Player, clubId: number, o: CmOfferTerms, role?: SquadStatus): { score: number; x: number; t: number; accept: boolean } | null {
+export function cmContractAnswer(g: GameState, p: Player, clubId: number, o: CmOfferTerms, role?: SquadStatus): { score: number; x: number; t: number; accept: boolean; status: number } | null {
   const T = talkMem(g, p, clubId, 0x4ce4e0, role);
   if (!T) return null;
   const c = T.M.c, m = c.m, st = T.st;
@@ -631,7 +631,10 @@ export function cmContractAnswer(g: GameState, p: Player, clubId: number, o: CmO
   const s8 = (v: number) => (v << 24) >> 24;
   const loyAdj = (s8(m.u8(st + 0x5b)) - s8(m.u8(st + 0x57)) + s8(m.u8(st + 0x59)) - 9) * 0.0033333333333333335;
   const a = calcContractValue_866830(c, LOCAL, st, LOCAL) | 0;
-  if (!(a > 0)) return { score: 0, x: 0, t: 0, accept: false };
+  // tilbuddets trupstatus (+0x4f >> 4 – 0x85fc50 skriver kaldets status, også den forventede uden valgt rolle); sign_contract 0x4cf9de–0x4cf9f3
+  // giver kontrakten den høje nibble herfra
+  const status = m.u8(OUT + 0x4f) >> 4;
+  if (!(a > 0)) return { score: 0, x: 0, t: 0, accept: false, status };
   const bv = calcContractValue_866830(c, OUT, st, LOCAL) | 0;
   let score = bv / a - loyAdj;
   // 0x4ceae2: ikke-spillerposten +0x69 findes ikke for spillere → 0x846920 alene
@@ -642,7 +645,7 @@ export function cmContractAnswer(g: GameState, p: Player, clubId: number, o: CmO
   else if (score > 0.8 && x > 3.15) f = x;
   else if (score > 0.7 && x > 3.5) f = x;
   const t = f * score;
-  return { score, x, t, accept: t > 2.75 };
+  return { score, x, t, accept: t > 2.75, status };
 }
 
 /** CONTRACT_MANAGER::resolve_contract_offers 0x4ce4e0 for et prøvetidstilbud (type 5, 0x4ce9f4): viljen 0x846920(staff, klub, 0, 1, 8, 0) –

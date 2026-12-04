@@ -19,7 +19,7 @@ import { legacyExtendedFromText, saveKindFromText, saveKindOf, type SaveKind } f
 import type { GameState, Player } from './types';
 import { cmSlRepairHung } from './cmShortlistGame';
 import { cmRsvNewGame } from './cmReserveMatches';
-import { cmMarketOn, cmRand, setStatusCode } from './cmPlayerData';
+import { cmLogic, cmMarketOn, cmRand, setStatusCode } from './cmPlayerData';
 import { cmRepairPermitConfirm, cmRoleExpected } from './cmTransferTalks';
 import { isHumanClub } from './humans';
 import { dropStaleOffers } from './offerLive';
@@ -413,6 +413,28 @@ export function repairHumanStatus0(g: GameState = gs()): void {
   }
 }
 
+/** (4/12) Forlængelser med egen klub før 3/12 fik ingen kontraktstart (Contract.cmStart – tilbuddets +0x25 = dagen, 0x861e14), så starten faldt
+ *  tilbage til ankomsten, og 0x5ce2d0's C ryddede aldrig kontraktklagen (+0x45 bit 2: "Wants a new contract" o.l.). Dagen findes entydigt i
+ *  nyheden "… has signed a new contract" (contract.renewed: spillerens navn + klubben): kun en spiller i menneskets klub med det navn, kontrakten
+ *  uden start og type (renewContract's), og nyheden efter ankomsten. Idempotent (sætter kun en manglende start). */
+export function repairRenewStart(g: GameState = gs()): void {
+  if (!cmLogic(g)) return;
+  const nm = (p: Player) => `${p.first} ${p.last}`.trim();
+  const lists = [g.news, ...(g.humans ?? []).map((h) => h.news)];
+  for (const list of lists) {
+    for (const n of list ?? []) {                                               // nyeste først
+      if (n.key !== 'contract.renewed') continue;
+      const club = Object.values(g.clubs).find((c) => c.name === n.params.club && isHumanClub(c.id));
+      if (!club) continue;
+      const same = Object.values(g.players).filter((p) => p.club === club.id && !p.loan && nm(p) === n.params.player);
+      if (same.length !== 1) continue;
+      const k = same[0].contract;
+      if (!k || k.cmStart || k.cmType !== undefined || k.futureClub || n.date < (same[0].joined ?? '') || n.date > g.date) continue;
+      k.cmStart = n.date;
+    }
+  }
+}
+
 export function upgradeLoaded() {
   repairCupNames();
   const g = gs();
@@ -426,6 +448,7 @@ export function upgradeLoaded() {
   // fællesspil er altid det originale (classic + ægte tilstand) – alle klienter stiller samme spil om ens
   forceMultiplayerAuthentic(g);
   repairHumanStatus0(g);
+  repairRenewStart(g);
   // (2/12) handler, der fik arbejdstilladelsen uden bekræftelsesnyheden 0x8da5e0, hang i "Awaiting Confirmation" – nyheden sendes nu
   cmRepairPermitConfirm(g);
   // spillere, der allerede er købt, men stod tilbage på kortlisten, fjernes (30/11)

@@ -1250,8 +1250,13 @@ export function renewContract(pid: number, wage: number, years: number, clauses?
       if (terms.signOn && terms.signOn > 0) cl.signOn = terms.signOn;
       if (terms.clauses?.some((v) => v)) { p.contract.cmClauses = terms.clauses.slice(); if (terms.clauseFee) p.contract.cmClauseFee = terms.clauseFee; }
     }
-    // en prøvespiller (cmTrial.ts) får en almindelig kontrakt: sign_contract 0x4cf9d5 – +0x4f's høje nibble fra tilbuddets trupstatus (ikke 8)
-    if (wasTrial) setStatusCode(p);
+    // sign_contract 0x4cf9de–0x4cf9f3: kontraktens +0x4f-høje nibble = tilbuddets trupstatus (Set Role At Club, uden valg den forventede 0x4dd0f0) –
+    // også for en prøvespiller (cmTrial.ts, ikke 8). Før beholdt forlængelsen den gamle status: med status 0 (ingen) springer 0x5ce2d0 over C
+    // (0x5d11a0 → 0x5d2392), og "Wants a new contract"/"… negotiate …" (+0x45 bit 2) blev stående efter den nye kontrakt (ejeren 4/12)
+    if (cmAns && cmAns.status >= 1 && cmAns.status <= 7) {
+      p.squadStatus = SQUAD_STATUSES[cmAns.status - 1];
+      if (p.cmContract?.b4f !== undefined) p.cmContract.b4f = (p.cmContract.b4f & 0xf) | (cmAns.status << 4);
+    } else if (wasTrial) setStatusCode(p);
     wageRecalc(g, club.id);   // (sign_contract 0x4cf720 → 0x598370)
     // CM 01/02 0x8c38b0 → Finance::add_signing_on 0x5998e0 (blokken; kun originalens økonomi – bookBlock tjekker cmFinOn)
     if (cl.signOn) { club.balance -= cl.signOn; club.finance.signOn = (club.finance.signOn ?? 0) + cl.signOn; bookBlockEur(g, club, CMK.signOn, cl.signOn); }
