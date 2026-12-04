@@ -1182,7 +1182,8 @@ function advance(comp: Competition, stage: string) {
   if (stageTies.some((t) => !t.winner)) return;
   const winners = stageTies.map((t) => t.winner!);
   const cal = calendar(g.season);
-  if (stage === 'F' || stage === 'F2' || winners.length === 1 && comp.type !== 'cup') {
+  // Europas turneringer slutter kun med finalen (UEFA Cup'ens playoff-runde 160 har én kamp – cmEurope.ts)
+  if (stage === 'F' || stage === 'F2' || winners.length === 1 && comp.type !== 'cup' && !comp.meta?.cmEuro) {
     comp.finished = true;
     comp.winner = winners[0];
     const runnerUp = stageTies[0].a === winners[0] ? stageTies[0].b : stageTies[0].a;

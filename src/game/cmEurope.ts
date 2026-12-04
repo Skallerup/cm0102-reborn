@@ -30,8 +30,8 @@
 // (seedningen bruger klubbens omdømme i stedet for postens seed-byte, og originalens tilfældige tal er spillets), kamppræmierne er spillets egne
 // (sim.ts), gruppekampenes parring er spillets cirkelmetode (League_Stage::create_fixtures / 0x68a030 ikke porteret), Intertoto-pladser fra lande
 // uden klubber i world-filen fyldes nedefra (se nedenfor; CL og UEFA Cup taber pladsen som originalen – 0x904210/0x904580 porteret 4/12: k-te
-// klub inkl. placerede, pokalvinder → finalist → semifinalister, ligacupvinderen), semifinalisternes indbyrdes kamp om en udskudt UEFA-plads (kode
-// 10·k + 3, +0xb2) er ikke porteret, collect_european_clubs' sortering bruger sidste sæsons
+// klub inkl. placerede, pokalvinder → finalist → semifinalister, ligacupvinderen, og semifinalisternes playoff om en udskudt UEFA-plads (kode
+// 10·k + 3, +0xb2 → runde 160 – porteret 4/12)), collect_european_clubs' sortering bruger sidste sæsons
 // tabel/omdømmet (databasens sidste placering findes ikke i world-filen).
 import type { Competition, Fixture, GameState, Tie } from './types';
 import { addDays } from './dates';
@@ -41,6 +41,7 @@ import { addNews, gs, indexFixture, unindexFixture } from './state';
 import { asOwner, isHumanClub } from './humans';
 import { cmCalendarOn, cmPlaceFixture } from './cmCalendar';
 import { CM_EURO_DATES, CM_EURO_ROUNDS } from './data/cmEuroTables';
+import { cmEuroRows } from './cmEuroRows';
 import { CM_EURO_CFG, CM_NATION_COEF } from './data/cmEuroData';
 import { emptyRow, finalOrder, newFixture, sortTable } from './competitions';
 import { cmVirtualOn } from './cmVirtual';
@@ -68,8 +69,11 @@ const STEPS: Record<string, [string, string, number][]> = {
   UIC: [['R1', 'UIC', 0], ['R2', 'UIC', 1], ['R3', 'UIC', 2], ['SF', 'UIC', 3], ['F', 'UIC', 4]],
 };
 
-interface EuroMeta { cmEuro: string; year: number; step: number; entry: Record<string, number[]>; drawn: Record<string, string>; [k: string]: unknown }
+interface EuroMeta { cmEuro: string; year: number; step: number; entry: Record<string, number[]>; drawn: Record<string, string>; cmPO?: number; [k: string]: unknown }
 const metaOf = (c: Competition) => c.meta as unknown as EuroMeta;
+/** UEFA Cup'en med semifinalisternes playoff (+0xb2 > 0): runde 160 (rundetabellen UEFAP) før kvalifikationsrunden */
+const UEFA_PO_STEPS: [string, string, number][] = [['P', 'UEFAP', 0], ...STEPS.UEFA];
+const stepsOf = (m: EuroMeta): [string, string, number][] => (m.cmEuro === 'UEFA' && m.cmPO ? UEFA_PO_STEPS : STEPS[m.cmEuro]);
 
 // ---------------------------------------------------------------- pladserne (UefaSeeding)
 
@@ -212,6 +216,7 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
     return id === 'CUP' && cupWinners[nation] !== undefined ? { w: cupWinners[nation] } : undefined;
   };
   const real = (c: number | undefined): c is number => c !== undefined && !!g.clubs[c];
+  let poK = 0;
   ranked.every((n, r) => {
     const band = uefaBand(r).slice();
     if (fp.includes(r)) band[1]++;
@@ -248,13 +253,18 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
         if (uefaE.length >= UEFA_SEEDED) return false;
       }
     }
-    // 0x904bc6: den udskudte plads til semifinalisterne – er den ene placeret, får den anden pladsen; er begge placeret, går den efter tabellen
-    // (runden = landets sidste plads, [esp+0x1a]). Er ingen af dem placeret, spiller de om pladsen (kode 10·k + 3, UEFA Cup'ens ekstra runde
-    // +0xb2 i 0x902b90/0x9025c0) – IKKE porteret: pladsen går her efter tabellen
+    // 0x904bc6: den udskudte plads til semifinalisterne ([esp+0x17] = k tælles op for hvert land med udskudt plads) – er den ene placeret, får
+    // den anden pladsen; er begge placeret, går den efter tabellen (runden = landets sidste plads, [esp+0x1a]). Er ingen af dem placeret (0x904cb0),
+    // får begge koden 10·k + 3 (runden efter løkken = 3) og spiller om pladsen i UEFA Cup'ens playoff (+0xb2 i 0x902b90, runde 160 i 0x9025c0)
     if (sf) {
       const [a, b] = sf;
-      const c = placed.has(a) && placed.has(b) ? next(n) : placed.has(a) ? b : placed.has(b) ? a : next(n);
-      if (c !== undefined && !placed.has(c) && ok(c)) { uefaE.push([c, lastRound]); placed.add(c); enter(n); }
+      poK++;
+      if (!placed.has(a) && !placed.has(b)) {
+        for (const c of [a, b]) if (ok(c)) { uefaE.push([c, 10 * poK + 3]); placed.add(c); enter(n); }
+      } else {
+        const c = placed.has(a) && placed.has(b) ? next(n) : placed.has(a) ? b : a;
+        if (c !== undefined && !placed.has(c) && ok(c)) { uefaE.push([c, lastRound]); placed.add(c); enter(n); }
+      }
     }
     return true;
   });
@@ -334,10 +344,13 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
   // UefaCup::build_entrants 0x902b90 (efter Intertoto – 0x902fac/0x902fb3): under 118, så klubberne i klubtabellens rækkefølge (uden landsholdene)
   // fra lande, der ikke spilles (nation +0x11c = 0), med landets omdømme +0x8e under 2000 og uden Europa-plads (+0x1db = −1), kode 3; ingen
   // +0x11 (landets deltagere tælles kun i 0x904580)
-  if (uefaE.length < UEFA_SEEDED) {
+  // 0x902c29..0x902c9d: +0xb2 = klubberne med kode ≥ 10 (playoff); grænsen er antallet − +0xb2/2 (0x902ca9/0x902ce2, 0x902d83: for mange → de sidste ud)
+  const po = uefaE.filter((x) => x[1] >= 10).length;
+  const over = () => uefaE.length - (po >> 1);
+  if (over() < UEFA_SEEDED) {
     const active = new Set(g.activeNations);
     for (const c of Object.values(g.clubs)) {
-      if (uefaE.length >= UEFA_SEEDED) break;
+      if (over() >= UEFA_SEEDED) break;
       if (placed.has(c.id) || active.has(c.nation) || !g.nations[c.nation] || !g.leagues[c.league] || !ok(c.id)) continue;
       if ((nationRepMem(g, c.nation) << 16 >> 16) >= 2000) continue;
       uefaE.push([c.id, 3]); placed.add(c.id);
@@ -345,10 +358,13 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
   }
   // 0x902dbf qsort 0x522190: koden faldende, så omdømmet (+0x80) stigende – kvalifikationsrunden tager de 82 første (rundetabellens +0x1c/+0x1e),
   // 1. runde resten: den 36. plads i 1. runde går til kvalifikationsklubben med det højeste omdømme (oraklet 14/7-01: Trabzonspor)
+  while (over() > UEFA_SEEDED) uefaE.pop();
   const repOf = new Map(uefaE.map(([c]) => [c, clubRepMem(g, c)]));
   uefaE.sort((a, b) => b[1] - a[1] || repOf.get(a[0])! - repOf.get(b[0])!);
-  const nq = rnd('UEFA', 0).nw;
-  const uefa = [uefaE.slice(nq).map((x) => x[0]), uefaE.slice(0, nq).map((x) => x[0])];
+  // playoff-klubberne (kode ≥ 10) på pladserne 0..po−1 (runde 160: nye = po fra plads 0), kvalifikationsrunden de næste 82 − po/2
+  const nq = rnd('UEFA', 0).nw - (po >> 1);
+  const ids = uefaE.map((x) => x[0]);
+  const uefa = [ids.slice(po + nq), ids.slice(po, po + nq), ids.slice(0, po)];
   return { cl, uefa, uic };
 }
 
@@ -368,15 +384,17 @@ export function cmSetupEurope(season: number, prevTables: Record<string, number[
   s.holders = { cl: clW, uefa: uW };
   for (const id of ['CL', 'UEFA', 'UECL', 'ESC', 'UIC']) delete g.comps[id];
   const ent = seedEuro(g, season, prevTables, cupWinners);
-  const mk = (id: string, name: string, clubs: number[], entry: Record<string, number[]>) => {
+  const mk = (id: string, name: string, clubs: number[], entry: Record<string, number[]>, po = 0) => {
     const comp: Competition = { id, name, type: 'continental', nation: -1, tier: 0, clubs, table: [], ties: [], stage: '', finished: false, pending: 0,
-      meta: { cmEuro: id, year: season, step: 0, entry, drawn: {}, roundsTotal: STEPS[id].length, ...(from ? { cmFrom: from } : {}) } };
+      meta: { cmEuro: id, year: season, step: 0, entry, drawn: {}, roundsTotal: STEPS[id].length + (po ? 1 : 0), ...(po ? { cmPO: po } : {}), ...(from ? { cmFrom: from } : {}) } };
     g.comps[id] = comp;
     return comp;
   };
   const [grp, q3, q2, q1] = ent.cl;
   mk('CL', 'Champions League', [...grp, ...q3, ...q2, ...q1], { Q1: q1, Q2: q2, Q3: q3, G1: grp });
-  mk('UEFA', 'UEFA Cup', [...ent.uefa[0], ...ent.uefa[1]], { Q: ent.uefa[1], R1: ent.uefa[0] });
+  // semifinalisternes playoff (UefaCup +0xb2): runde 160 før kvalifikationsrunden (meta.cmPO = +0xb2, entry.P)
+  const po = ent.uefa[2].length;
+  mk('UEFA', 'UEFA Cup', [...ent.uefa[2], ...ent.uefa[0], ...ent.uefa[1]], { ...(po ? { P: ent.uefa[2] } : {}), Q: ent.uefa[1], R1: ent.uefa[0] }, po);
   if (ent.uic[0].length) mk('UIC', 'Inter-Toto Cup', ent.uic.flat(), { R1: ent.uic[0], R2: ent.uic[1], R3: ent.uic[2] });
   if (clW !== undefined && uW !== undefined && clW !== uW) mk('ESC', 'European Super Cup', [clW, uW], { F: [clW, uW] });
   // ingen "qualify for"-nyhed ved opsætningen: originalen sender ingen (gruppernes status 6 → cmEuroGroupsDaily)
@@ -495,7 +513,7 @@ export function cmEuroPredict(g: GameState, c: Competition): void {
     for (let i = q.length - 1; i >= 0; i--) { const A = P; for (let j = 0; j < q[i][10]; j++) { put(A); P++; } }
     return;
   }
-  const R = CM_EURO_ROUNDS[m.cmEuro];
+  const R = cmEuroRows(m.cmEuro, m.cmPO);
   if (!R) return;
   for (let i = R.length - 2; i >= 0 && k < order.length; i--) {
     if (i === R.length - 2) for (let j = 0; j < R[i][10]; j++) { put(1); P++; }
@@ -533,8 +551,8 @@ function groupOrder(c: Competition, key: string): number[] { return sortTable((c
 /** holdene til et trin, eller null når et af dem endnu er ukendt (lodtrækningen udskydes – 0x51c4e9) */
 function teamsFor(g: GameState, c: Competition, step: number): number[] | null {
   const m = metaOf(c);
-  const [key] = STEPS[m.cmEuro][step];
-  const prev = step > 0 ? STEPS[m.cmEuro][step - 1][0] : null;
+  const [key] = stepsOf(m)[step];
+  const prev = step > 0 ? stepsOf(m)[step - 1][0] : null;
   const entry = m.entry[key] ?? [];
   if (m.cmEuro === 'CL') {
     if (key === 'Q1') return entry;
@@ -544,8 +562,9 @@ function teamsFor(g: GameState, c: Competition, step: number): number[] | null {
     return prev && decided(c, prev) ? [...entry, ...stageTies(c, prev).map((t) => t.winner!)] : null;
   }
   if (m.cmEuro === 'UEFA') {
-    if (key === 'Q') return entry;
-    if (!prev || !decided(c, prev)) return null;
+    if (key === 'P') return entry;
+    if (!prev || !decided(c, prev)) return key === 'Q' && !prev ? entry : null;
+    if (key === 'Q') return [...entry, ...stageTies(c, prev).map((t) => t.winner!)];
     const winners = stageTies(c, prev).map((t) => t.winner!);
     const cl = g.comps.CL;
     if (key === 'R1') {
@@ -575,8 +594,8 @@ export function cmEuroDay(g: GameState): void {
     if (!c?.meta?.cmEuro || c.finished) continue;
     for (let guard = 0; guard < 3; guard++) {
       const m = metaOf(c);
-      if (m.step >= STEPS[id].length) break;
-      const [key, table, idx] = STEPS[id][m.step];
+      if (m.step >= stepsOf(m).length) break;
+      const [key, table, idx] = stepsOf(m)[m.step];
       const dd = drawDate(m, idx, table);
       if (dd && g.date < dd) break;
       const teams = teamsFor(g, c, m.step);
@@ -788,7 +807,9 @@ function drawStep(g: GameState, c: Competition, key: string, table: string, idx:
     uefaAdd(g, G1.map((k) => groupOrder(c, k)[2]).filter((x) => x !== undefined));
     return;
   }
-  const r = rnd(table, idx);
+  // med playoff (+0xb2) har UEFA Cup'ens øvrige runder idx + 1 (0x9025c0 – fixture +0x34)
+  const r0 = rnd(table, idx);
+  const r = table === 'UEFA' && m.cmPO ? { ...r0, idx: r0.idx + 1 } : r0;
   const date = iso(m.year, dates(m.year, table)[idx][1]);
   let pairs: [number, number][];
   if (m.cmEuro === 'CL' && key === 'QF') {
@@ -801,6 +822,11 @@ function drawStep(g: GameState, c: Competition, key: string, table: string, idx:
   } else if (key === 'F' && teams.length === 2 && m.cmEuro !== 'ESC') {
     pairs = [[teams[0], teams[1]]];
     if (rng.chance(0.5)) pairs = [[teams[1], teams[0]]];
+  } else if (r.f0d & 0x200) {
+    // 0x51c5e4: 0x200 → ingen blanding (0x51e220 springes over); 0x51e870 (b0b 0, turneringens +0x24 = −1) bytter ikke – pladsernes rækkefølge,
+    // den første hjemme i 1. kamp (playoff-runden 160: koden faldende, så omdømmet stigende)
+    pairs = [];
+    for (let i = 0; i < teams.length; i += 2) pairs.push([teams[i], teams[i + 1] ?? -1]);
   } else {
     pairs = pairTeams(g, teams, r);
   }
@@ -853,7 +879,7 @@ export function cmEuroCatchUp(g: GameState, play: (f: Fixture) => void): void {
   const today = g.date;
   const ids = new Set(['UIC', 'CL', 'UEFA', 'ESC']);
   let d = Object.values(g.fixtures).filter((f) => ids.has(f.comp) && !f.result).map((f) => f.date).sort()[0];
-  const first = Object.values(g.comps).filter((c) => c.meta?.cmEuro).map((c) => drawDate(metaOf(c), 0, STEPS[c.id][0][1])).filter(Boolean).sort()[0];
+  const first = Object.values(g.comps).filter((c) => c.meta?.cmEuro).map((c) => drawDate(metaOf(c), 0, stepsOf(metaOf(c))[0][1])).filter(Boolean).sort()[0];
   if (first && (!d || first < d)) d = first;
   if (!d || d >= today) return;
   const userClub = g.userClub;

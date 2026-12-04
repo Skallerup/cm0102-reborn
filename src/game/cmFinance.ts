@@ -38,7 +38,7 @@ import { cmFinEvents } from './cmFinEvents';
 import { linkedClub } from './cmBTeam';
 import { CM_CUP_PRIZES } from './data/cmCupPrizes';
 import { CM_CUP_TABLES } from './data/cmCupTables';
-import { CM_EURO_ROUNDS } from './data/cmEuroTables';
+import { cmEuroRows } from './cmEuroRows';
 import { cmLeagueCupStructure } from './cmCups';
 import { cmGbp } from './cmMoney';
 import { keyNation } from './cmKeyNation';
@@ -868,7 +868,7 @@ export function cmCupRoundIds(g: GameState, comp: Competition, f: Fixture): numb
   }
   if (typeof euro === 'string') {
     const tk = euroTable(euro, f.stage);
-    const rows = tk ? CM_EURO_ROUNDS[tk] : undefined;
+    const rows = tk ? cmEuroRows(tk, comp.meta?.cmPO as number | undefined) : undefined;
     return rows ? rows.map((x) => x[1]) : null;
   }
   return null;
@@ -894,7 +894,7 @@ compHooks.cupTieDone = (comp, f, winner, loser) => {
     if (won) cmPrizeNews(g, comp.id, f, W, L, won, rounds.map((x) => x[2]), round);
   } else if (typeof euro === 'string') {
     const tk = euroTable(euro, f.stage);
-    const rows = tk ? CM_EURO_ROUNDS[tk] : undefined, r = rows?.[round];
+    const rows = tk ? cmEuroRows(tk, comp.meta?.cmPO as number | undefined) : undefined, r = rows?.[round];
     // slot, id, idx, b0b, f0d, f0f, f11, venue, b17, teams, ties, new, first, replays, legs, gap, pay, prizeW, prizeL
     if (!rows || !r) return;
     const won = cmRoundPrize(g, euro, EURO_FUND[euro] ?? 0, r[17], r[18], rows.length, round, r[10], W, L);
