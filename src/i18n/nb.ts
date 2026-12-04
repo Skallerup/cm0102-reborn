@@ -6685,7 +6685,7 @@ Object.assign(nb, {
   "transfer.cmRejectsMove": "{last} avslår overgang til {buyer}",
   "transfer.cmRejectsMove.body": "{player} har avslått overgangen til {buyer}.",
   "transfer.cmAgrees": "{last} godtar tilbudet fra {buyer}",
-  "transfer.cmAgrees.body": "{player} har blitt enig med {buyer} om vilkårene.",
+  "transfer.cmAgrees.body": "{player} har blitt enig med {buyer} om vilkårene.", "transfer.cmDelay": "{last}-overgang utsatt", "transfer.cmDelay.b": "{buyer} ønsker å utsette {playerS} overgang fra {seller} en uke.", "transfer.cmDelay.bFunds": "{buyer} ønsker å utsette {playerS} overgang fra {seller} en uke, ettersom de for øyeblikket ikke har råd til overgangssummen.", "transfer.cmDelay.bSquad": "{buyer} ønsker å utsette {playerS} overgang fra {seller} en uke, ettersom de for øyeblikket ikke har nok plass i stallen.", "transfer.cmDelay.bStaff": "{buyer} ønsker å utsette {playerS} overgang fra {seller} en uke, ettersom de for øyeblikket har for mange ansatte.", "transfer.cmBidRej.bDelay": "{club} har avvist {buyer}s ønske om å utsette overgangen til {player}.\n\nOvergangen er nå avlyst.", "transfer.cmBidRej.bpxDelay": "{club} har avvist {buyer}s ønske om å utsette byttehandelen for {player}.\n\nOvergangen er nå avlyst.",
   "transfer.cmRejects": "{last} avslår {buyer}",
   "transfer.cmRejects.body": "{seller}s {player} har avslått kontraktstilbudet fra {buyer}.",
   "transfer.cmRejects.again": "{player} har avslått kontraktstilbudet fra {buyer}.\n\nHan er imidlertid villig til å forhandle om vilkårene.",

@@ -2086,7 +2086,7 @@ Object.assign(es, {
   "transfer.cmRejectsMove": "{last} rechaza el traspaso al {buyer}",
   "transfer.cmRejectsMove.body": "{player} ha rechazado el traspaso al {buyer}.",
   "transfer.cmAgrees": "{last} acepta la oferta del {buyer}",
-  "transfer.cmAgrees.body": "{player} ha llegado a un acuerdo con el {buyer}.",
+  "transfer.cmAgrees.body": "{player} ha llegado a un acuerdo con el {buyer}.", "transfer.cmDelay": "Traspaso de {last} aplazado", "transfer.cmDelay.b": "El {buyer} quiere aplazar una semana el traspaso de {playerS} desde el {seller}.", "transfer.cmDelay.bFunds": "El {buyer} quiere aplazar una semana el traspaso de {playerS} desde el {seller}, ya que ahora mismo no puede pagar el traspaso.", "transfer.cmDelay.bSquad": "El {buyer} quiere aplazar una semana el traspaso de {playerS} desde el {seller}, ya que ahora mismo no tiene sitio suficiente en la plantilla.", "transfer.cmDelay.bStaff": "El {buyer} quiere aplazar una semana el traspaso de {playerS} desde el {seller}, ya que ahora mismo tiene demasiados empleados.", "transfer.cmBidRej.bDelay": "El {club} ha rechazado la petición de aplazamiento del {buyer} para el traspaso de {player}.\n\nEl traspaso queda cancelado.", "transfer.cmBidRej.bpxDelay": "El {club} ha rechazado la petición de aplazamiento del {buyer} para el intercambio de {player}.\n\nEl traspaso queda cancelado.",
   "transfer.cmRejects": "{last} rechaza al {buyer}",
   "transfer.cmRejects.body": "{player}, del {seller}, ha rechazado la oferta de contrato del {buyer}.",
   "transfer.cmRejects.again": "{player} ha rechazado la oferta de contrato del {buyer}.\n\nSin embargo, está dispuesto a negociar las condiciones.",

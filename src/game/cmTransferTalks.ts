@@ -24,7 +24,7 @@ import type { ContractClauses, GameState, Player, TransferOffer } from './types'
 import { offerLive } from './offerLive';
 import { addNews, gs } from './state';
 import { asOwner } from './humans';
-import { addDays, year } from './dates';
+import { addDays, daysBetween, year } from './dates';
 import { cmLogic, cmRand } from './cmPlayerData';
 import { cmGbp } from './cmMoney';
 import { cmAiTerms, cmContractAnswer, cmExpectedStatus, cmMoveCheck, cmOfferScreenData, cmTalkDemand, cmTalkStatus, type CmOfferTerms, type CmTerms } from './cmContractGame';
@@ -267,7 +267,8 @@ export function cmTalksDaily(o: TransferOffer, complete: (o: TransferOffer, wage
     cmConfirmNews(o, p);
     return;
   }
-  // Delay: efter en uge kommer bekræftelsen igen (nyheden sendes igen, *estimeret*)
+  // Delay (0x8c36b0: tilstand 0x12, 0x8c6220(bud, 7, 0)): efter en uge behandler 0x8c63a0 buddet igen (@0x8c697a: tilstand 0 og sælgerens svar
+  // 0x84af00 påny – ikke porteret for menneskets køber, *estimeret*: bekræftelsen kommer i stedet igen med de aftalte vilkår)
   if (t.state === 5 && t.delayUntil && g.date >= t.delayUntil) {
     t.delayUntil = undefined;
     asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'transfer.cmAgrees', params, link: { kind: 'offer', id: o.id } }));
@@ -498,7 +499,8 @@ export function cmConfirmScreen(g: GameState, o: TransferOffer): { code: 0 | 1 |
   return { code, reason, params, key };
 }
 
-/** Svaret: Yes (0x8c3310 – handlen gennemføres i næste dagsbehandling, tilstand 6), No/Cancel (buddet trækkes tilbage 0x8bfcb0), Delay (0x8c36b0 → 0x8c6220(bud, 7, 0): i dag + 7 dage). Back lukker kun. */
+/** Svaret: Yes (0x8c3310 – handlen gennemføres i næste dagsbehandling, tilstand 6), No/Cancel (buddet trækkes tilbage 0x8bfcb0), Delay (0x8c36b0 → 0x8c6220(bud, 7, 0): i dag + 7 dage,
+ *  cmHumanDelay). Back lukker kun. */
 export function cmConfirmAnswer(o: TransferOffer, answer: 'yes' | 'no' | 'delay' | 'cancelled', _complete: (o: TransferOffer, wage: number, years: number, clauses?: ContractClauses) => void): 'completed' | 'withdrawn' | 'delayed' | 'refused' | 'collapsed' {
   const g = gs();
   if (!cmConfirmOpen(g, o)) return 'refused';
@@ -524,9 +526,38 @@ export function cmConfirmAnswer(o: TransferOffer, answer: 'yes' | 'no' | 'delay'
     o.cmTalks = { ...o.cmTalks!, state: 6 };   // gennemføres i næste dagsbehandling (cmTalksDaily), ikke med det samme
     return 'completed';
   }
-  if (answer === 'delay') { o.cmTalks!.delayUntil = addDays(g.date, 7); return 'delayed'; }
+  if (answer === 'delay') return cmHumanDelay(o, cmConfirmScreen(g, o).reason);
   o.status = 'withdrawn';
   return 'withdrawn';
+}
+
+/** TRANSFER_MANAGER 0x8c36b0(bud, køber, grund) for menneskets køber (Delay på Confirm Transfer Offer 0x8f404e, grund = skærmens param 3):
+ *  +0x2e + 1, tilstand 0x12. Ligger spillerens kontrakt (0x4cf5a0 → +4, ikke prøvekontrakt +0x35 & 0x3f = 5) hos en computerklub, og er +0x2e > 1,
+ *  afviser sælgeren udsættelsen med sandsynligheden rand(2·+0x2e) ≠ 0 (0x8c3869 → reject_transfer_offer 0x8bf680(bud, 0, 6): nyheden 0xfa1 med
+ *  grund 6 "… have rejected the offer of a delay from …", 0x8d5b23). Ellers schedule_offer 0x8c6220(bud, 7, 0) og straks (0x8c38a2) nyheden
+ *  0x8dda90 (0xfab "<Player> transfer delayed", teksten 0x8ddc70) til modtagerne 0x8d1130(bud, 2 = sælgeren, …, 30): kun en menneskelig sælger */
+function cmHumanDelay(o: TransferOffer, reason: number): 'delayed' | 'collapsed' {
+  const g = gs();
+  const t = o.cmTalks!;
+  const p = g.players[o.player];
+  const rounds = t.rounds + 1;
+  const home = p ? p.loan?.from ?? p.club : undefined;
+  const params = { player: p ? pname(p) : '', last: p ? p.last || pname(p) : '', seller: short(g, o.seller), buyer: short(g, o.buyer) };
+  if (p && !(home && isHumanClub(home)) && rounds > 1
+    && cmRand(g.seed ?? 0, p.id, o.buyer, o.id, daysBetween('2000-01-01', g.date), 0x8c3869)(2 * rounds) !== 0) {
+    o.cmTalks = { ...t, rounds };
+    o.status = 'rejected';
+    asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'transfer.cmBidRej', params: { ...params, club: g.clubs[o.seller]?.name ?? params.seller, buyer: g.clubs[o.buyer]?.name ?? params.buyer,
+      body: o.swap?.length ? 'pxDelay' : 'Delay' }, link: { kind: 'player', id: p.id } }));
+    return 'collapsed';
+  }
+  o.cmTalks = { ...t, rounds, delayUntil: addDays(g.date, 7) };
+  // 0x8ddd38: tilstand 0x12 – grund 0 "… by a week.", 3 "… cannot afford the transfer …", 4 "… space in their squad …", 0x22 "… too many staff …"
+  const body = reason === 3 ? 'Funds' : reason === 4 ? 'Squad' : reason === 0x22 ? 'Staff' : '';
+  if (o.seller && o.seller !== o.buyer && isHumanClub(o.seller)) {
+    asOwner(o.seller, () => addNews({ cat: 'transfer', key: 'transfer.cmDelay', params: { ...params, body }, link: { kind: 'player', id: o.player } }));
+  }
+  return 'delayed';
 }
 
 // ---------------------------------------------------------------- bytte-spillerne til menneskets sælger (0x8c0080, 0x8d7cd0, 0x8c63a0, 0x8c28c0, 0x8c2f50)

@@ -2086,7 +2086,7 @@ Object.assign(de, {
   "transfer.cmRejectsMove": "{last} lehnt Wechsel zu {buyer} ab",
   "transfer.cmRejectsMove.body": "{player} hat den Wechsel zu {buyer} abgelehnt.",
   "transfer.cmAgrees": "{last} nimmt Angebot von {buyer} an",
-  "transfer.cmAgrees.body": "{player} hat sich mit {buyer} auf Konditionen geeinigt.",
+  "transfer.cmAgrees.body": "{player} hat sich mit {buyer} auf Konditionen geeinigt.", "transfer.cmDelay": "{last}: Transfer verschoben", "transfer.cmDelay.b": "{buyer} möchte {playerS} Wechsel von {seller} um eine Woche verschieben.", "transfer.cmDelay.bFunds": "{buyer} möchte {playerS} Wechsel von {seller} um eine Woche verschieben, da sie sich die Ablöse derzeit nicht leisten können.", "transfer.cmDelay.bSquad": "{buyer} möchte {playerS} Wechsel von {seller} um eine Woche verschieben, da sie derzeit nicht genug Platz im Kader haben.", "transfer.cmDelay.bStaff": "{buyer} möchte {playerS} Wechsel von {seller} um eine Woche verschieben, da sie derzeit zu viele Angestellte haben.", "transfer.cmBidRej.bDelay": "{club} hat das Angebot von {buyer}, den Transfer von {player} zu verschieben, abgelehnt.\n\nDer Transfer wurde abgesagt.", "transfer.cmBidRej.bpxDelay": "{club} hat das Angebot von {buyer}, den Tauschtransfer von {player} zu verschieben, abgelehnt.\n\nDer Transfer wurde abgesagt.",
   "transfer.cmRejects": "{last} lehnt {buyer} ab",
   "transfer.cmRejects.body": "{player} von {seller} hat das Vertragsangebot von {buyer} abgelehnt.",
   "transfer.cmRejects.again": "{player} hat das Vertragsangebot von {buyer} abgelehnt.\n\nEr ist jedoch bereit, über die Konditionen zu verhandeln.",

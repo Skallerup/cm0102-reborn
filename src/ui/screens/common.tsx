@@ -160,6 +160,8 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   if (typeof p.targetKey === 'string') p.target = t(p.targetKey);
   // CM 01/02 0x8d5420: sælgerens afvisning – grundene af bittene (højst 2)
   if (n.key === 'transfer.cmBidRej' && typeof p.why === 'number') p.reasons = cmRejWhy(p.why, String(p.comp ?? ''));
+  // 0x8ddc70: "<Player>{s} transfer" – genitiven efter spillerens navn
+  if (n.key === 'transfer.cmDelay') p.playerS = possessiveName(String(p.player ?? ''));
   if (n.key.startsWith('staffrep.')) for (const k of ['prone', 'cond', 'inj', 'now', 'future']) if (typeof p[k] === 'string' && p[k]) p[k] = t(String(p[k]));
   if (n.key.startsWith('intl.')) { if (typeof p.nation === 'string') p.nation = natName(p.nation); if (typeof p.runnerUp === 'string') p.runnerUp = natName(p.runnerUp); if (typeof p.opp === 'string' && p.opp) p.opp = natName(p.opp); }
   // "Ryan Giggs and Matthew Williams" (navnene gemmes med & imellem)
@@ -244,6 +246,7 @@ export function possessiveName(x: string): string {
 
 function bodyKey(n: NewsItem): string {
   if (n.key === 'transfer.cmBidRej') return `transfer.cmBidRej.b${n.params?.body ?? ''}`;
+  if (n.key === 'transfer.cmDelay') return `transfer.cmDelay.b${n.params?.body ?? ''}`;
   if ((n.key.startsWith('cmcup.') || n.key.startsWith('cmlg.')) && typeof n.params?.body === 'string') return n.params.body;
   // pokalvinderen (competitions.ts finalBodyParams): comp_util.cpp 0x99f324 – med resultatet, samlet resultat eller blot "championship"
   if (n.key === 'news.cupWin' || n.key === 'news.playoffWin') return n.params?.body === 'win' ? 'news.cupWin.body' : n.params?.body === 'agg' ? 'news.cupWin.bodyAgg' : 'news.cupWin.bodyPlain';

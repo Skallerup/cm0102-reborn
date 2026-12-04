@@ -2086,7 +2086,7 @@ Object.assign(fr, {
   "transfer.cmRejectsMove": "{last} refuse de rejoindre {buyer}",
   "transfer.cmRejectsMove.body": "{player} a refusé de rejoindre {buyer}.",
   "transfer.cmAgrees": "{last} accepte l'offre de {buyer}",
-  "transfer.cmAgrees.body": "{player} s'est mis d'accord avec {buyer}.",
+  "transfer.cmAgrees.body": "{player} s'est mis d'accord avec {buyer}.", "transfer.cmDelay": "Transfert de {last} reporté", "transfer.cmDelay.b": "{buyer} souhaite reporter d'une semaine le transfert de {playerS} depuis {seller}.", "transfer.cmDelay.bFunds": "{buyer} souhaite reporter d'une semaine le transfert de {playerS} depuis {seller}, car ils ne peuvent pas payer l'indemnité de transfert pour le moment.", "transfer.cmDelay.bSquad": "{buyer} souhaite reporter d'une semaine le transfert de {playerS} depuis {seller}, car ils n'ont pas assez de place dans leur effectif pour le moment.", "transfer.cmDelay.bStaff": "{buyer} souhaite reporter d'une semaine le transfert de {playerS} depuis {seller}, car ils ont trop de membres du staff pour le moment.", "transfer.cmBidRej.bDelay": "{club} a refusé la demande de report de {buyer} pour le transfert de {player}.\n\nLe transfert est annulé.", "transfer.cmBidRej.bpxDelay": "{club} a refusé la demande de report de {buyer} pour l'échange concernant {player}.\n\nLe transfert est annulé.",
   "transfer.cmRejects": "{last} rejette {buyer}",
   "transfer.cmRejects.body": "{player} ({seller}) a rejeté l'offre de contrat de {buyer}.",
   "transfer.cmRejects.again": "{player} a rejeté l'offre de contrat de {buyer}.\n\nIl est toutefois prêt à négocier les conditions.",

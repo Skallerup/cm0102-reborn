@@ -2086,7 +2086,7 @@ Object.assign(pt, {
   "transfer.cmRejectsMove": "{last} rejeita ir para o {buyer}",
   "transfer.cmRejectsMove.body": "{player} rejeitou a transferência para o {buyer}.",
   "transfer.cmAgrees": "{last} aceita proposta do {buyer}",
-  "transfer.cmAgrees.body": "{player} chegou a um acordo com o {buyer}.",
+  "transfer.cmAgrees.body": "{player} chegou a um acordo com o {buyer}.", "transfer.cmDelay": "Transferência de {last} adiada", "transfer.cmDelay.b": "O {buyer} quer adiar por uma semana a transferência de {playerS} do {seller}.", "transfer.cmDelay.bFunds": "O {buyer} quer adiar por uma semana a transferência de {playerS} do {seller}, pois neste momento não pode pagar o valor da transferência.", "transfer.cmDelay.bSquad": "O {buyer} quer adiar por uma semana a transferência de {playerS} do {seller}, pois neste momento não tem espaço suficiente no plantel.", "transfer.cmDelay.bStaff": "O {buyer} quer adiar por uma semana a transferência de {playerS} do {seller}, pois neste momento tem demasiados funcionários.", "transfer.cmBidRej.bDelay": "O {club} rejeitou o pedido de adiamento do {buyer} para a transferência de {player}.\n\nA transferência foi cancelada.", "transfer.cmBidRej.bpxDelay": "O {club} rejeitou o pedido de adiamento do {buyer} para a troca que envolve {player}.\n\nA transferência foi cancelada.",
   "transfer.cmRejects": "{last} rejeita o {buyer}",
   "transfer.cmRejects.body": "{player}, do {seller}, rejeitou a proposta de contrato do {buyer}.",
   "transfer.cmRejects.again": "{player} rejeitou a proposta de contrato do {buyer}.\n\nNo entanto, ele está disposto a negociar os termos.",

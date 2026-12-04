@@ -2086,7 +2086,7 @@ Object.assign(tr, {
   "transfer.cmRejectsMove": "{last}, {buyer} kulübüne gitmeyi reddetti",
   "transfer.cmRejectsMove.body": "{player}, {buyer} kulübüne gitmeyi reddetti.",
   "transfer.cmAgrees": "{last}, {buyer} teklifini kabul etti",
-  "transfer.cmAgrees.body": "{player}, {buyer} ile şartlarda anlaştı.",
+  "transfer.cmAgrees.body": "{player}, {buyer} ile şartlarda anlaştı.", "transfer.cmDelay": "{last} transferi ertelendi", "transfer.cmDelay.b": "{buyer}, {playerS} transferini {seller} kulübünden bir hafta ertelemek istiyor.", "transfer.cmDelay.bFunds": "{buyer}, {playerS} transferini {seller} kulübünden bir hafta ertelemek istiyor çünkü şu anda bonservis bedelini karşılayamıyor.", "transfer.cmDelay.bSquad": "{buyer}, {playerS} transferini {seller} kulübünden bir hafta ertelemek istiyor çünkü şu anda kadrosunda yeterli yer yok.", "transfer.cmDelay.bStaff": "{buyer}, {playerS} transferini {seller} kulübünden bir hafta ertelemek istiyor çünkü şu anda çok fazla personeli var.", "transfer.cmBidRej.bDelay": "{club}, {buyer} kulübünün {player} transferini erteleme teklifini reddetti.\n\nTransfer iptal edildi.", "transfer.cmBidRej.bpxDelay": "{club}, {buyer} kulübünün {player} takas transferini erteleme teklifini reddetti.\n\nTransfer iptal edildi.",
   "transfer.cmRejects": "{last}, {buyer} teklifini reddetti",
   "transfer.cmRejects.body": "{seller} kulübünden {player}, {buyer} kulübünün sözleşme teklifini reddetti.",
   "transfer.cmRejects.again": "{player}, {buyer} kulübünün sözleşme teklifini reddetti.\n\nAncak şartlar üzerinde görüşmeye istekli.",

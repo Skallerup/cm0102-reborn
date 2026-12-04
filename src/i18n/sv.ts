@@ -6685,7 +6685,7 @@ Object.assign(sv, {
   "transfer.cmRejectsMove": "{last} säger nej till flytt till {buyer}",
   "transfer.cmRejectsMove.body": "{player} har tackat nej till flytten till {buyer}.",
   "transfer.cmAgrees": "{last} godtar erbjudandet från {buyer}",
-  "transfer.cmAgrees.body": "{player} har kommit överens om villkor med {buyer}.",
+  "transfer.cmAgrees.body": "{player} har kommit överens om villkor med {buyer}.", "transfer.cmDelay": "{last}-övergång uppskjuten", "transfer.cmDelay.b": "{buyer} vill skjuta upp {playerS} övergång från {seller} en vecka.", "transfer.cmDelay.bFunds": "{buyer} vill skjuta upp {playerS} övergång från {seller} en vecka, eftersom de för närvarande inte har råd med övergångssumman.", "transfer.cmDelay.bSquad": "{buyer} vill skjuta upp {playerS} övergång från {seller} en vecka, eftersom de för närvarande inte har tillräckligt med plats i truppen.", "transfer.cmDelay.bStaff": "{buyer} vill skjuta upp {playerS} övergång från {seller} en vecka, eftersom de för närvarande har för många anställda.", "transfer.cmBidRej.bDelay": "{club} har avvisat {buyer}s begäran om att skjuta upp övergången av {player}.\n\nÖvergången har nu avbrutits.", "transfer.cmBidRej.bpxDelay": "{club} har avvisat {buyer}s begäran om att skjuta upp bytesaffären för {player}.\n\nÖvergången har nu avbrutits.",
   "transfer.cmRejects": "{last} avvisar {buyer}",
   "transfer.cmRejects.body": "{player} i {seller} har avvisat kontraktserbjudandet från {buyer}.",
   "transfer.cmRejects.again": "{player} har avvisat kontraktserbjudandet från {buyer}.\n\nHan är dock beredd att förhandla om villkoren.",
