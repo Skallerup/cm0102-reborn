@@ -4876,6 +4876,7 @@ export const nb: Record<string, string> = {
   "opt.save.monthly.hint": "Lagrer en gang i måneden i spillet. Du kan miste opptil en måneds spill ved omlasting.",
   "opt.save.off.hint": "Spillet lagres bare når du selv trykker Lagre spill. Laster du siden på nytt, mister du alt siden forrige lagring.",
   "opt.speed": "Kamphastighet",
+  "persist.hint": "Spillet ditt er bare lagret på denne enheten, og nettleseren kan slette det. Opprett en gratis konto (Game Options > Lagre spillet i skyen) eller bruk Eksporter lagringsfil.",
   "opt.saves": "Lagre / eksporter",
   "opt.export": "Eksporter lagringsfil",
   "opt.exportHint": "Lagre filen og last den inn på en annen enhet fra startskjermen.",

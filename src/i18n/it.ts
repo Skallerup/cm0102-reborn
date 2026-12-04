@@ -1436,6 +1436,7 @@ export const it: Record<string, string> = {
   'opt.save.weekly.hint': 'Salva una volta a settimana di gioco: un po\' più veloce sui dispositivi lenti.',
   'opt.save.monthly.hint': 'Salva una volta al mese di gioco. Se ricarichi, potresti perdere fino a un mese di gioco.',
   'opt.save.off.hint': "La partita viene salvata solo quando premi Salva partita. Ricaricando perdi tutto dall'ultimo salvataggio.", 'opt.speed': 'Velocità partita',
+  'persist.hint': 'La tua partita è salvata solo su questo dispositivo e il browser può cancellarla. Crea un account gratuito (Game Options > Salva la partita nel cloud) o usa Esporta file di salvataggio.',
   'opt.saves': 'Salva / esporta', 'opt.export': 'Esporta file di salvataggio', 'opt.exportHint': 'Salva il file e caricalo su un altro dispositivo dalla schermata iniziale.',
   'opt.about': 'Informazioni', 'opt.aboutText': 'CM Reborn è ispirato ai classici Championship Manager, costruito da zero come web app con tante novità. Il motore partita è un porting del motore partita originale di CM 01/02.',
   'opt.dataCredit': 'Dati dei giocatori: transfermarkt-datasets di David Cariboo (CC0). Gli attributi sono derivati, non ufficiali.',

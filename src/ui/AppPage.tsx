@@ -24,6 +24,7 @@ import { InstallTip } from './InstallTipBar';
 import { clearPlay, markPlay, playMarked } from './playFlag';
 import { reportError } from '../online/errors';
 import { UpdateToast } from './UpdateToast';
+import { PersistHint } from './PersistHint';
 import { ConfirmHost } from './confirm'; // bekræftelsesdialogerne bruges kun i spillet (og confirm.tsx trækker det klassiske tema med)
 import '../online/cloudSync'; // gemte spil i skyen, når man er logget ind
 import { useLoginLink } from './Login';
@@ -38,7 +39,7 @@ export default function AppPage() {
   const [missing, setMissing] = useState(false);
   useEffect(() => { const on = () => setMissing(true); window.addEventListener('cm-resume-missing', on); return () => window.removeEventListener('cm-resume-missing', on); }, []);
   useLoginLink((m) => { setToast(m); setTimeout(() => setToast(''), 6000); });
-  return <><AppInner /><ConsentBanner /><InAppBanner /><InstallTip /><UpdateToast /><ConfirmHost />{toast && <div className="acc-toast" role="status" onClick={() => setToast('')}>{toast}</div>}{missing && <div className="acc-toast" role="status" onClick={() => setMissing(false)}>{t(getAccount() ? 'start.lastMissingCloud' : 'start.lastMissing')} <button className="small">OK</button></div>}</>;
+  return <><AppInner /><ConsentBanner /><InAppBanner /><InstallTip /><UpdateToast /><PersistHint /><ConfirmHost />{toast && <div className="acc-toast" role="status" onClick={() => setToast('')}>{toast}</div>}{missing && <div className="acc-toast" role="status" onClick={() => setMissing(false)}>{t(getAccount() ? 'start.lastMissingCloud' : 'start.lastMissing')} <button className="small">OK</button></div>}</>;
 }
 
 function AppInner() {

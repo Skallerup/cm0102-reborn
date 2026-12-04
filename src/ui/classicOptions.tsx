@@ -116,6 +116,7 @@ export function GameOptionsMenu({ onSave, onQuit, online, allowed }: { onSave: (
   // Støt, Installér som app, Notifikationer, Profil og Fællesskab ligger i CM Reborn-sektionen nederst i sidebaren (RebornSide.tsx, ejeren 30/11)
   items.push({ key: 'sepR', sep: true });
   if (!online) items.push({ key: 'cloud', label: t('cl.go.cloud'), onClick: () => { if (getAccount()) void cloudSave(); else setLogin(true); } });
+  if (!online) items.push({ key: 'export', label: t('opt.export'), onClick: () => { void import('../game/save').then((m) => m.exportSave()); } });
   items.push({ key: 'sep', sep: true }, { key: 'quit', label: t('cl.go.exit'), onClick: onQuit });
   return (
     <>

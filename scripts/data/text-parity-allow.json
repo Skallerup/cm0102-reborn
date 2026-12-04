@@ -14,6 +14,10 @@
       "reason": "Forslag om at installere som app efter første gem – CM Reborn-område (diskret besked), ikke en original skærm"
     },
     {
+      "prefix": "persist.",
+      "reason": "Lukbar opfordring til spillere uden konto om at gemme i skyen/eksportere (rapport #40) – CM Reborn-område, ikke en original skærm"
+    },
+    {
       "prefix": "sb.",
       "reason": "Støt projektet (Ko-fi): forside og Game Options → Om projektet og støt – CM Reborn-område, ikke en original skærm"
     },

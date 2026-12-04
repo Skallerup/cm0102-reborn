@@ -1436,6 +1436,7 @@ export const fr: Record<string, string> = {
   'opt.save.weekly.hint': 'Sauvegarde une fois par semaine de jeu – un peu plus rapide sur les appareils lents.',
   'opt.save.monthly.hint': "Sauvegarde une fois par mois de jeu. Vous pouvez perdre jusqu'à un mois de jeu si vous rechargez.",
   'opt.save.off.hint': "La partie n'est sauvegardée que lorsque vous appuyez sur Sauvegarder la partie. Recharger fait perdre tout ce qui s'est passé depuis la dernière sauvegarde.", 'opt.speed': 'Vitesse des matchs',
+  'persist.hint': 'Ta partie n\'est enregistrée que sur cet appareil et le navigateur peut l\'effacer. Crée un compte gratuit (Game Options > Sauvegarder dans le cloud) ou utilise Exporter la sauvegarde.',
   'opt.saves': 'Sauvegarde / export', 'opt.export': 'Exporter la sauvegarde', 'opt.exportHint': "Enregistrez le fichier et chargez-le sur un autre appareil depuis l'écran d'accueil.",
   'opt.about': 'À propos', 'opt.aboutText': "CM Reborn s'inspire des jeux Championship Manager classiques – développé de zéro comme application web avec de nombreuses nouveautés. Le moteur de match est un portage du moteur de match original de CM 01/02.",
   'opt.dataCredit': 'Données des joueurs : transfermarkt-datasets par David Cariboo (CC0). Les attributs sont dérivés, non officiels.',

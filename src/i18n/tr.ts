@@ -1436,6 +1436,7 @@ export const tr: Record<string, string> = {
   'opt.save.weekly.hint': "Her oyun haftasında bir kez kaydeder – yavaş cihazlarda biraz daha hızlı.",
   'opt.save.monthly.hint': "Her oyun ayında bir kez kaydeder. Yeniden yüklersen bir aya kadar oyun kaybedebilirsin.",
   'opt.save.off.hint': "Oyun yalnızca Oyunu kaydet'e bastığında kaydedilir. Yeniden yüklemek son kayıttan beri her şeyi kaybettirir.", 'opt.speed': "Maç hızı",
+  'persist.hint': 'Oyunun yalnızca bu cihazda kayıtlı ve tarayıcı onu silebilir. Ücretsiz bir hesap oluştur (Game Options > Oyunu buluta kaydet) veya Kayıt dosyasını dışa aktar\'ı kullan.',
   'opt.saves': "Kaydet / dışa aktar", 'opt.export': "Kayıt dosyasını dışa aktar", 'opt.exportHint': "Dosyayı kaydet ve başka bir cihazda başlangıç ekranından yükle.",
   'opt.about': "Hakkında", 'opt.aboutText': "CM Reborn klasik Championship Manager oyunlarından ilham alır – birçok yeni özellikle sıfırdan bir web uygulaması olarak geliştirildi. Maç motoru, orijinal CM 01/02 maç motorunun bir portudur.",
   'opt.dataCredit': "Oyuncu verisi: David Cariboo'nun transfermarkt-datasets projesi (CC0). Özellikler türetilmiştir, resmi değildir.",

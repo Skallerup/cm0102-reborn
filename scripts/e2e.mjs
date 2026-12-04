@@ -819,6 +819,7 @@ async function run(look) {
     await go({ name: 'inbox' });
     await page.locator('.cx-side .cx-drop-btn', { hasText: 'Game Options' }).first().click();
     if (await page.locator('.cx-drop-pop button', { hasText: /^(Awards|Help|All Options.*)$/ }).count()) throw new Error('Awards/Help/All Options skal være væk fra Game Options');
+    if (!(await page.locator('.cx-drop-pop button', { hasText: 'Export save file' }).count())) throw new Error('Game Options mangler Export save file (CM Reborn-sektionen)');
     await page.locator('.cx-drop-pop button', { hasText: 'Game Settings' }).first().click();
     await page.waitForSelector('.gs .gs-row');
     const grp = page.locator('.gs-panel', { has: page.locator('h3', { hasText: 'CM Reborn features' }) });

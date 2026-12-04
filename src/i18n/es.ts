@@ -1436,6 +1436,7 @@ export const es: Record<string, string> = {
   'opt.save.weekly.hint': 'Guarda una vez por semana de juego: algo más rápido en dispositivos lentos.',
   'opt.save.monthly.hint': 'Guarda una vez por mes de juego. Si recargas, puedes perder hasta un mes de partida.',
   'opt.save.off.hint': 'La partida solo se guarda cuando pulsas Guardar partida. Si recargas, pierdes todo desde el último guardado.', 'opt.speed': 'Velocidad de los partidos',
+  'persist.hint': 'Tu partida solo está guardada en este dispositivo y el navegador puede borrarla. Crea una cuenta gratuita (Game Options > Guardar la partida en la nube) o usa Exportar archivo de guardado.',
   'opt.saves': 'Guardar / exportar', 'opt.export': 'Exportar archivo de partida', 'opt.exportHint': 'Guarda el archivo y cárgalo en otro dispositivo desde la pantalla de inicio.',
   'opt.about': 'Acerca de', 'opt.aboutText': 'CM Reborn está inspirado en los clásicos Championship Manager, creado desde cero como aplicación web con muchas funciones nuevas. El motor de partidos es una adaptación del motor de partidos original de CM 01/02.',
   'opt.dataCredit': 'Datos de jugadores: transfermarkt-datasets de David Cariboo (CC0). Los atributos son derivados, no oficiales.',

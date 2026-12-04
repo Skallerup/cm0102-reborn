@@ -1436,6 +1436,7 @@ export const de: Record<string, string> = {
   'opt.save.weekly.hint': 'Speichert einmal pro Spielwoche – etwas schneller auf langsamen Geräten.',
   'opt.save.monthly.hint': 'Speichert einmal pro Spielmonat. Beim Neuladen kannst du bis zu einen Monat Spielzeit verlieren.',
   'opt.save.off.hint': 'Das Spiel wird nur gespeichert, wenn du auf Spiel speichern drückst. Beim Neuladen geht alles seit dem letzten Speichern verloren.', 'opt.speed': 'Spieltempo',
+  'persist.hint': 'Dein Spiel ist nur auf diesem Gerät gespeichert und der Browser kann es löschen. Erstelle ein kostenloses Konto (Game Options > Spiel in der Cloud speichern) oder nutze Spielstand exportieren.',
   'opt.saves': 'Speichern / Export', 'opt.export': 'Spielstand exportieren', 'opt.exportHint': 'Speichere die Datei und lade sie auf einem anderen Gerät über den Startbildschirm.',
   'opt.about': 'Über', 'opt.aboutText': 'CM Reborn ist von den klassischen Championship Manager-Spielen inspiriert – von Grund auf als Web-App mit vielen neuen Features gebaut. Die Spiel-Engine ist eine Portierung der originalen CM-01/02-Spiel-Engine.',
   'opt.dataCredit': 'Spielerdaten: transfermarkt-datasets von David Cariboo (CC0). Die Attribute sind abgeleitet, nicht offiziell.',

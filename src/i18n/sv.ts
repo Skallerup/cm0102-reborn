@@ -4876,6 +4876,7 @@ export const sv: Record<string, string> = {
   "opt.save.monthly.hint": "Sparar en gång i månaden i spelet. Du kan förlora upp till en månads spel vid omladdning.",
   "opt.save.off.hint": "Spelet sparas bara när du själv trycker på Spara spel. Laddar du om sidan förlorar du allt sedan senaste sparningen.",
   "opt.speed": "Matchhastighet",
+  "persist.hint": "Ditt spel sparas bara på den här enheten och webbläsaren kan rensa det. Skapa ett gratis konto (Game Options > Spara spelet i molnet) eller använd Exportera sparfil.",
   "opt.saves": "Spara / exportera",
   "opt.export": "Exportera sparfil",
   "opt.exportHint": "Spara filen och läs in den på en annan enhet från startskärmen.",
