@@ -6,6 +6,7 @@ import { rng, rand90cfc0Of } from './rng';
 import { addNews, gs, indexFixture, newsRelevant } from './state';
 import { cmLeagueNewsOn } from './cmLeagueNews';
 import { asOwner, forEachHuman } from './humans';
+import { cmCupDrawNews } from './cmCupNews';
 import { celebrateTrophy } from './fans';
 import type { Competition, Fixture, GameState, MatchResultShort, TableRow, Tie } from './types';
 import { econIncome } from './econ';
@@ -469,7 +470,10 @@ function createCupRound(comp: Competition, pairs: [number, number][], round: num
       const tie: Tie = { id: g.nextId.tie++, a: h, b: aw, legs: info.legs, stage, fx: [] };
       comp.ties.push(tie);
       const single = info.legs === 1 ? { reps: info.replays, days: info.gap, fRep: [info.f0f, info.f11], rep: 0 } : {};
-      cmPlaceFixture(g, newFixture(comp.id, date, h, aw, round, { stage, tieId: tie.id, leg: 1, slot: info.slot, cm: { ...info.cm, ...single } }));
+      const f1 = newFixture(comp.id, date, h, aw, round, { stage, tieId: tie.id, leg: 1, slot: info.slot, cm: { ...info.cm, ...single } });
+      cmPlaceFixture(g, f1);
+      // set_up_round 0x51cb90: lodtrækningens nyhed (type 0x14) efter add_fixture (cmCupNews.ts)
+      cmCupDrawNews(g, comp, f1, date, info.legs);
       if (info.legs === 2) cmPlaceFixture(g, newFixture(comp.id, addDays(date, info.gap), aw, h, round, { stage, tieId: tie.id, leg: 2, slot: info.slot, cm: { ...info.cm, w30: info.cm.w30 + 1 } }));
       continue;
     }
@@ -1121,6 +1125,8 @@ function resolveTie(comp: Competition, f: Fixture) {
     // en dato med en ligakamp, når omkampens type er højere). Uden det blev ligakampen stående samme dag, og menneskets ene kamp blev aldrig
     // spillet (20/11: FA Cup-omkampen Man Utd–West Ham lørdag 2/3-02 oven i Sunderland–Man Utd → 37/38 ligakampe)
     cmPlaceFixture(g, fr);
+    // 0x51bb92–0x51bcfb: omkampens nyhed (type 0x14, cmCupNews.ts)
+    cmCupDrawNews(g, comp, fr, fr.date, 1);
     return;
   }
   // fixture +0x3d/+0x3e (vinderens afgørelseskode – pokalnyheden 0x4b0b80): 3 forlænget (0x686219), 4 straffe / 5 shootout (+0x38 & 0x20,

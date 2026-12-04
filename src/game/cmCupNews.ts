@@ -13,7 +13,7 @@ import type { Competition, Fixture, GameState, Tie } from './types';
 import { CM_CUP_BODY } from './data/cmCupNews';
 import { cmCupRoundIds } from './cmFinance';
 import { addNews, gs } from './state';
-import { asOwner, forEachHuman } from './humans';
+import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { compHooks } from './hooks';
 
 /** club +0x80 (omdømmet) */
@@ -119,3 +119,28 @@ export function cmCupTieNews(comp: Competition, tie: Tie, f: Fixture, dec: CupDe
 }
 
 compHooks.cupNews = cmCupTieNews;
+
+/** NewsItem type 0x14 – lodtrækningen: Cup::set_up_round 0x51cb90 (0x51cf5d–0x51d0e0; rundens +0x0d & 0x100 = 0), omkampen i process_fixture
+ *  0x51a150 (0x51bb92–0x51bcfb) og den senere datering 0x51ebe0 (+0x0d & 0x100) – lige efter add_fixture 0x5aa680, når hjemme- eller udeholdet
+ *  har en menneskelig manager (0x7875e0). Pladserne: 0 turneringen, 1 etapen (+0x3a), 2 rundens id (+7), 5 to ben (+0x21 = 2), 6 stadionet
+ *  (fixture +4), 7/8 kampdatoen (dag/år), 3 = hjemmeholdet, hvis det er et menneskes, ellers udeholdet, 4 = det andet hold. Leveres til begge
+ *  klubber (0x7861e0 – kun menneskene får den). Teksten 0x77bc80 type 0x14 (0x77e6f4): overskriften a6776c "{kampens navn} draw" (0x4bfa30
+ *  form 3), brødteksten a67958 "{hold} will play {hold} in the {kampens navn}." (form 2, korte navne +0x38) + stadion/dato (a678cc/a67854 med
+ *  stadion, a677f8/a677a8 uden; "first leg" ved to ben; datoen 0x54ba20 med ugedag og år). Stadionet: by-posten +0x38 findes, og navnet ≠ byens
+ *  og ≠ "Unknown" → "navn, by" (sprog 0: '%s, %s'), ellers byens navn (uden by: stadionets). Neutral bane (+0x3c): stadionet kendes ikke hos
+ *  os → uden "at …" (som cmCupTieNews). */
+export function cmCupDrawNews(g: GameState, comp: Competition, f: Fixture, date: string, legs: number): void {
+  const H = isHumanClub(f.home);
+  if (!H && !isHumanClub(f.away)) return;
+  const home = g.clubs[f.home], away = g.clubs[f.away];
+  if (!home || !away) return;
+  const own = H ? home : away, opp = H ? away : home;
+  const w30 = f.cm?.w30 ?? 0, rt = w30 < 1000 ? w30 - (w30 % 10) : w30;
+  const sn = !f.cm?.b3c && home.stadium ? home.stadium : '';
+  const city = g.cmCityNames?.[g.cmCrowd?.[f.home]?.[4] ?? -1] ?? '';
+  const stad = !sn ? '' : !city ? sn : sn !== city && sn !== 'Unknown' ? `${sn}, ${city}` : city;
+  const params = { club: own.short, opp: opp.short, fc: comp.name, fs: f.cm?.w32 ?? 0, fr: rt, d1: date, stad, legs: legs === 2 ? 1 : 0 };
+  for (const c of [f.home, f.away]) {
+    if (isHumanClub(c)) asOwner(c, () => addNews({ cat: 'match', key: 'cmcup.draw', params: { ...params }, link: { kind: 'comp', id: comp.id } }));
+  }
+}

@@ -57,11 +57,22 @@ describe('0x4b0b80 brødteksten', () => {
   });
   it('alle skabeloner findes på engelsk og dansk med samme pladsholdere', () => {
     const keys = Object.keys(en).filter((k) => k.startsWith('cmcup.'));
-    expect(keys.length).toBe(121); // + gruppens status cmcup.g6 + 0x9a3ed4 (cmEuroGroupNews.test.ts)
+    expect(keys.length).toBe(126); // + gruppens status cmcup.g6 + 0x9a3ed4 (cmEuroGroupNews.test.ts) + lodtrækningen 0x14 (5)
     for (const k of keys) {
       expect(da[k], k).toBeTruthy();
       const ph = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
       expect(ph(da[k]), k).toBe(ph(en[k]));
     }
+  });
+});
+
+describe('0x14 lodtrækningen (0x77e6f4)', () => {
+  it('overskriften a6776c og brødteksterne a67958 + a67854/a678cc/a677a8/a677f8 er exe-strengene', () => {
+    const head = '{club} will play {opp} in the {fixB}.\n\n';
+    expect(en['cmcup.draw']).toBe('{fixS} draw');
+    expect(en['cmcup.draw.s1']).toBe(`${head}The game will be played at {stad} on {date}.`);
+    expect(en['cmcup.draw.s2']).toBe(`${head}The first leg will be played at {stad} on {date}.`);
+    expect(en['cmcup.draw.n1']).toBe(`${head}The game will be played on {date}.`);
+    expect(en['cmcup.draw.n2']).toBe(`${head}The first leg will be played on {date}.`);
   });
 });

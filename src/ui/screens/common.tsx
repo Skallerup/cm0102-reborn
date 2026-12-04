@@ -8,7 +8,7 @@ import { matchTargetRoute, newsMatchTarget } from '../../game/newsMatch';
 import { cmOfferState, offerAnswerFee } from '../../game/offerFee';
 import { gs, onGameSwitch } from '../../game/state';
 import { cmScoutReportBody } from '../cmScoutNews';
-import { cmBddBody, cmBddHeadParams, cmDayMonth, cmMediaStoryBody } from '../cmMediaNews';
+import { cmBddBody, cmBddHeadParams, cmDayMonth, cmFullDate, cmMediaStoryBody } from '../cmMediaNews';
 import { cmScoutAsgParams } from '../cmScoutAsgNews';
 import { cmBanAnswerBody, cmBanBody, cmBanParams, cmLongDate } from '../cmBanText';
 import { requestBodyKind, requestReasons } from '../../game/cmTransferList';
@@ -201,6 +201,8 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
     // gruppens status (cmEurope.ts cmEuroGroupsDaily, 0x4b4590): overskriften med det korte navn (+0x38), brødteksten etapen (0x4b4850) og det lange (+4)
     p.compS = compName(cmCompShort(fc));
     p.grp = cmRoundText(fs);
+    // lodtrækningen (cmCupNews.ts cmCupDrawNews, 0x77e6f4): brødteksten med kampens korte navn (form 2, "friendly"/"reserve") og datoen 0x54ba20
+    if (n.key === 'cmcup.draw') { p.fixB = cmFixtureNameInText(String(p.fixS)); if (typeof q.d1 === 'string') p.date = cmFullDate(q.d1); }
   }
   // pokalpræmien (cmFinance.ts, 0x48e590)
   if (n.key.startsWith('cmprize.')) {
@@ -289,6 +291,8 @@ function bodyKey(n: NewsItem): string {
   // PLAYER_REGEN (cmRetire.ts): originalens brødtekst er valgt i spillet (0x7a9650/0x7aa4c0)
   if (n.key.startsWith('cmret.') && typeof n.params?.body === 'string') return `cmret.b.${n.params.body}`;
   // tv-flytningen (cmCalendar.ts): dagen, tidspunktet eller "chosen" (0x77c5ab/0x77c675); pokalpræmien (cmFinance.ts, 0x48e590)
+  // lodtrækningen (0x77e6f4): med/uden stadion, ét eller to ben (a67854/a678cc/a677a8/a677f8)
+  if (n.key === 'cmcup.draw') return `cmcup.draw.${n.params?.stad ? 's' : 'n'}${n.params?.legs ? 2 : 1}`;
   if (n.key === 'cmcal.tv' && typeof n.params?.body === 'string') return `cmcal.tvb.${n.params.body}`;
   // 0x77c2ac: 0x5aac70 uden sammenstød (plads 7 = −1, fra 0x5abb10) → a691c8 'due to international call-ups'
   if (n.key === 'cmcal.moved' && n.params?.nt) return 'cmcal.moved.bodyNt';

@@ -330,6 +330,13 @@ export function cmDayMonth(iso: string): string {
   return `${d.toLocaleDateString(loc, { weekday: 'long', timeZone: 'UTC' })} ${n}${suf} ${d.toLocaleDateString(loc, { month: 'long', timeZone: 'UTC' })}`;
 }
 
+/** 0x54ba20(…, 0xff): "Wednesday 31st October 2001" (ugedag, dag, måned og år – lodtrækningens nyhed 0x14) */
+export function cmFullDate(iso: string): string {
+  const loc = t('cl.locale');
+  if (!loc.startsWith('en')) return new Date(`${iso}T12:00:00Z`).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `${cmDayMonth(iso)} ${iso.slice(0, 4)}`;
+}
+
 /** et hold i 0x34-nyheden: spillets klub (id ≥ 0) eller landsholdet (nat: nationens navn) – kort (+0x38) eller langt (+4) navn */
 function team34(g: GameState, id: unknown, nat: unknown, long: boolean): string {
   if (typeof nat === 'string' && nat) return natName(nat);

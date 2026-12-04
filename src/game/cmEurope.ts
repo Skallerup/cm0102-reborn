@@ -39,6 +39,7 @@ import { compHooks } from './hooks';
 import { rng } from './rng';
 import { addNews, gs, indexFixture, unindexFixture } from './state';
 import { asOwner, isHumanClub } from './humans';
+import { cmCupDrawNews } from './cmCupNews';
 import { cmCalendarOn, cmPlaceFixture } from './cmCalendar';
 import { CM_EURO_DATES, CM_EURO_ROUNDS } from './data/cmEuroTables';
 import { cmEuroRows } from './cmEuroRows';
@@ -710,6 +711,8 @@ function createTies(g: GameState, c: Competition, stage: string, r: Rnd, date: s
     const f1 = newFixture(c.id, date, a, b, 1, { stage, tieId: tie.id, leg: 1, slot: r.slot, cm: codes(r, 1) });
     cmPlaceFixture(g, f1);
     if (tie.legs === 2) cmPlaceFixture(g, newFixture(c.id, addDays(date, r.gap), b, a, 2, { stage, tieId: tie.id, leg: 2, slot: r.slot, cm: codes(r, 2) }));
+    // Cup::set_up_round 0x51cb90: lodtrækningens nyhed (type 0x14, cmCupNews.ts) – rundens +0x0d & 0x100 → først ved dateringen 0x51ebe0 (ikke porteret)
+    if (!(r.f0d & 0x100)) cmCupDrawNews(g, c, f1, date, tie.legs);
   }
 }
 
