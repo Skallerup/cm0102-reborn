@@ -221,7 +221,7 @@
         },
         {
           "id": "eco-board",
-          "title": "Bestyrelsens tillid rest: oraklets spring sidst i maj = årets priser 31/5 (0x412f00 @0x413112: managerens klub +1000 på w6, gulv 6500 – porteret 3/12, også månedens priser den 1.). 30/6 alle engelske ligaklubber (3 frø mod 3) før 7586 → efter 7605 mod oraklet 7777; prisspring pr. sæson ~20 mod 27. Rest ~170: ukendt (ugentlig 0x697c40 w6/w16 sidst i maj eller andre priser – næste: dagligt spor maj-juni med STEP=1 omkring 31/5)",
+          "title": "Bestyrelsens tillid rest: årets priser 31/5 hæver alle 3 pladser (YEAR_AWARD 0x9302f0 → 0x412f00 @0x93036b/0x930405 ×0,75/0x93049f ×0,5; manager → klub +1000 w6, porteret 4/12). 30/6 alle engelske ligaklubber: frø 1 7492 → 7765 mod oraklet 7800, frø 2 7596 → 7580 mod 7578 (frø 3 ikke målt: dagsbillede manglede). Rest: små – næste: frø 3 og dagligt spor maj–juni",
           "size": "S",
           "hours": 3,
           "gain": 0.5,
