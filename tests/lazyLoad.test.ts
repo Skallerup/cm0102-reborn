@@ -57,3 +57,12 @@ describe('lazyRetry', () => {
     } finally { markNewGame(false); }
   });
 });
+
+import { takeReloadSlot } from "../src/ui/lazyLoad";
+describe("takeReloadSlot (spærren mod genindlæsningsløkker)", () => {
+  it("giver kun én plads pr. minut", () => {
+    (globalThis as any).sessionStorage.clear();
+    expect(takeReloadSlot()).toBe(true);
+    expect(takeReloadSlot()).toBe(false);
+  });
+});

@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { notifyUser } from './notify';
 import { allowSelfReload, creatingNewGame } from '../online/newGameTrace';
+import { hardReload, takeReloadSlot } from './lazyLoad';
+import { newBuildAvailable, CHECK_GAP_MS } from './versionCheck';
 
 let pending: ((reload?: boolean) => Promise<void>) | null = null;
 let stale = false;
@@ -13,22 +15,35 @@ export function staleBuildNotice() {
   stale = true;
   window.dispatchEvent(new Event('cm-sw-update'));
 }
-/** main.tsx: en ny service worker venter – vis knappen */
+/** Tag den nye version i brug: gem først (autogem), bed den ventende service worker om at tage over og genindlæs; findes der ingen
+ *  ventende (eller tog den ikke over), genindlæses hårdt (afregistrerer SW, tømmer caches – ui/lazyLoad.ts). `user` = spilleren trykkede selv;
+ *  ellers (kold start) højst én gang pr. minut (takeReloadSlot) og aldrig under oprettelse af et nyt spil (allowSelfReload). */
+export async function applyUpdate(user: boolean): Promise<boolean> {
+  if (!allowSelfReload(user ? 'updateToast' : 'updateAuto', user)) return false;
+  if (!user && !takeReloadSlot()) return false;
+  try { await Promise.race([import('../game/save').then((m) => m.flushAutosave()), new Promise((r) => setTimeout(r, 4000))]); } catch { /* intet spil/ingen lagring */ }
+  try { void pending?.(false); } catch { /* ignorér */ }
+  let waiting: ServiceWorker | null | undefined = null;
+  try { waiting = (await navigator.serviceWorker?.getRegistration())?.waiting; } catch { /* ingen service worker */ }
+  if (!waiting) return hardReload(user ? 'updateToast' : 'updateAuto', true);
+  await new Promise<void>((done) => {
+    const t = setTimeout(done, 2500);
+    waiting!.addEventListener('statechange', () => { if (waiting!.state === 'activated') { clearTimeout(t); done(); } });
+    waiting!.postMessage({ type: 'SKIP_WAITING' });
+  });
+  try { if ((await navigator.serviceWorker?.getRegistration())?.waiting) return hardReload('updateToast', true); } catch { /* ignorér */ }
+  location.reload();
+  return true;
+}
+
+/** main.tsx: en ny service worker venter. Lige efter åbning (intet spil i gang endnu) tages den i brug med det samme – ellers ventede den,
+ *  til alle faner/den installerede app var lukket, og spilleren blev på den gamle kode. */
 export function swUpdateReady(update: (reload?: boolean) => Promise<void>) {
   pending = update;
   window.dispatchEvent(new Event('cm-sw-update'));
+  if (typeof performance !== 'undefined' && performance.now() < COLD_MS && !creatingNewGame()) void applyUpdate(false);
 }
-
-/** Genindlæs med den nye version. updateSW(true) genindlæser først, når den ventende service worker tager over – er den allerede
- *  aktiveret (fx i en anden fane) eller væk, sker der intet. Derfor: bed den ventende om at tage over, og genindlæs selv efter kort tid. */
-function reloadNow() {
-  allowSelfReload('updateToast', true); // spilleren trykkede selv – skrives i nyt-spil-sporet
-  try { void pending?.(true); } catch { /* falder tilbage nedenfor */ }
-  try {
-    void navigator.serviceWorker?.getRegistration().then((r) => r?.waiting?.postMessage({ type: 'SKIP_WAITING' }));
-  } catch { /* ingen service worker */ }
-  setTimeout(() => location.reload(), 1500);
-}
+const COLD_MS = 6000;
 
 export function UpdateToast() {
   const [ready, setReady] = useState(() => !!pending || stale);
@@ -41,13 +56,21 @@ export function UpdateToast() {
     window.addEventListener('cm-creating', tick);
     return () => { window.removeEventListener('cm-sw-update', on); window.removeEventListener('cm-creating', tick); };
   }, []);
+  // versionstjek: ved åbning (også ved Continue Game – AppPage monterer toasten), når fanen bliver synlig og hver 10. minut; højst hver 10. minut i alt
+  useEffect(() => {
+    const check = () => { if (document.visibilityState === 'visible') void newBuildAvailable().then((n) => { if (n) { staleBuildNotice(); try { void navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {}); } catch { /* ingen SW */ } } }); };
+    check();
+    const iv = setInterval(check, CHECK_GAP_MS);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', check); };
+  }, []);
   useEffect(() => { if (ready && !creating && (pending || stale)) notifyUser('CM Reborn', t('update.ready'), 'version'); }, [ready, creating]);
   // (25/11, NewGameAbandoned) et tryk på toasten midt i oprettelsen genindlæste siden: skjult, til spillet er oprettet
   if (creating || creatingNewGame() || !ready || hidden || (!pending && !stale)) return null;
   return (
     <div className="acc-toast sw-toast" role="status">
       {t('update.ready')}{' '}
-      <button className="small primary" onClick={reloadNow}>{t('update.reload')}</button>{' '}
+      <button className="small primary" onClick={() => void applyUpdate(true)}>{t('update.reload')}</button>{' '}
       <button className="small" onClick={() => setHidden(true)} aria-label={t('common.close')}>×</button>
     </div>
   );

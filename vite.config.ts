@@ -41,7 +41,7 @@ if (!process.env.CI && process.env.CM_GAME_CACHE === undefined) process.env.CM_G
 
 export default defineConfig({
   // appens version til src/version.ts (uden at hente ændringsloggen på forsiden)
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_SHA__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? '') },
   base: process.env.BASE_PATH ?? (process.env.VERCEL ? '/' : '/cm0102-reborn/'),
   plugins: [
     react(),

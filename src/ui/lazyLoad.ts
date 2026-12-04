@@ -43,12 +43,18 @@ export function hardReload(reason = 'button', user = true): boolean {
 /** Genindlæser siden (hårdt, se hardReload) – dog højst én gang pr. minut i denne fane. Returnerer true, hvis der genindlæses. */
 export function reloadOnce(reason = 'auto'): boolean {
   if (blocked(reason, false)) return false;
+  if (!takeReloadSlot()) return false;
+  return hardReload(reason, false);
+}
+
+/** Spærren mod genindlæsningsløkker: true højst én gang pr. minut i denne fane (bruges også af versionstjekket, ui/UpdateToast.tsx) */
+export function takeReloadSlot(): boolean {
   try {
     const last = Number(sessionStorage.getItem(KEY));
     if (last && Date.now() - last < WINDOW_MS) return false;
     sessionStorage.setItem(KEY, String(Date.now()));
+    return true;
   } catch { return false; }
-  return hardReload(reason, false);
 }
 
 function LoadFailed() {

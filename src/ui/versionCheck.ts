@@ -1,0 +1,35 @@
+// Versionstjek (4/12): spillere blev hængende på gamle versioner (åben fane / installeret app navigerer aldrig, så service workeren
+// aldrig tjekker, og en ventende SW tager først over, når ALLE faner er lukket). /build.json (scripts/build-seo.ts, sha = Vercel-commit)
+// sammenlignes med den kørende bygnings sha (src/version.ts). Ingen motor-imports – forsiden bruger modulet.
+import { BUILD_SHA } from '../version';
+
+export const CHECK_GAP_MS = 10 * 60_000;
+
+/** ny version = begge sha'er kendt (lokalt/dev er den tom) og forskellige */
+export function isNewerBuild(running: string, remote: unknown): boolean {
+  return !!running && typeof remote === 'string' && remote.length > 0 && remote !== running;
+}
+
+/** tjekkes højst hver CHECK_GAP_MS */
+export function checkDue(now: number, last: number, gap = CHECK_GAP_MS): boolean {
+  return !last || now - last >= gap || now < last;
+}
+
+let last = 0;
+/** kun til tests */
+export function resetCheckForTest() { last = 0; }
+
+/** Henter /build.json (aldrig fra cache). true = der findes en nyere version. Fejl/offline = false. `force` springer tidsspærren over. */
+export async function newBuildAvailable(force = false, running = BUILD_SHA, fetcher: typeof fetch = fetch): Promise<boolean> {
+  if (!running) return false;
+  const now = Date.now();
+  if (!force && !checkDue(now, last)) return false;
+  last = now;
+  try {
+    const base = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
+    const r = await fetcher(`${base}build.json?_=${now}`, { cache: 'no-store' });
+    if (!r.ok) return false;
+    const j = (await r.json()) as { sha?: unknown };
+    return isNewerBuild(running, j.sha);
+  } catch { return false; }
+}
