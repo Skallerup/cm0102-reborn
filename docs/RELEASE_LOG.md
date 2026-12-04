@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): tr-loan: lejebud til mennesket forfalder ikke (cmMarketOn) – oraklet: åbne median 27 dage, 16/31 åbne ved sæsonslut, blokerer pladsen (0x83cb40 trin 4, +0x17 ≠ −1); udlejede s2 20/10/19 mod 9/9/6 (støj); lejesporet parkeres; FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): K5 226 → 224: formsummen 0x7c1950 (tom = 27, n → 4n, /4; delt fra cmStoriesGame til cmPlayerData) og 'i sæsonen' 0x87fff0–0x88005f (landets vindue som 0x7c6487); FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): Reservekontrol: 0x75ebd5 → +0x9a05 (0x5fd590/0x5fd480), egen udtagelse 0x6dbb80/0x8968f0, 0x25 kun uden kontrol, ferie 0x600a50 b=0, tømning 0x896fe0, resTactic pr. manager, MATCH_DAY 0x6b4546–0x6b45f8 stop (0x4542f0 reserve=1); åbent: skærmene mod originalbillede, Belgiens bænk (+0x4d); + tr-loan værktøjer; FP uændret
 - 2026-12-03 – Skudt live (v0.45.0): 0x686670 vt+0x48: Polen 0x7ca320 og Skotland 0x7f3080 skriver i 0xde1f64 uden 0x48c6d0 → tom nyhed i originalen; Polen i ligaerne, SCO status 1 sendes ikke; Argentina/Australien/Japan/Brasilien (slutspil 6/0xfe) ikke porteret; FP uændret
