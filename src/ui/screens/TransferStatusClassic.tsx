@@ -15,7 +15,7 @@ import { askConfirm } from '../confirm';
 import { compName, currencySymbol, fromCurExact, getCurrency, money, moneyFull, moneyWage, t } from '../../i18n';
 import { posStr } from '../components';
 import { jobTerms } from '../../game/board';
-import { useGame } from '../core';
+import { useGame, useRouteState } from '../core';
 import { CxDrop, CxPm, useClassicDialog, ClassicFoot } from '../classic';
 import { cmMarketOn, statusCode } from '../../game/cmPlayerData';
 import { cmGbp } from '../../game/cmMoney';
@@ -727,11 +727,11 @@ function CmIncomingBidPanel({ offer, onClose }: { offer: TransferOffer; onClose:
   const me = g.clubs[g.userClub];
   // 0x8e9550: et eksisterende bud åbnes med "Make transfer bid public" = Yes
   const orig = (): BidTerms => { const x = termsOf(offer); return { ...x, pub: x.pub || 2 }; };
-  const [terms, setTerms] = useState<BidTerms>(orig);
-  const [exch, setExch] = useState(false);
-  const [rejecting, setRejecting] = useState(false);
+  const [terms, setTerms] = useRouteState<BidTerms>(`bid${offer.id}.terms`, orig);
+  const [exch, setExch] = useRouteState(`bid${offer.id}.exch`, false);
+  const [rejecting, setRejecting] = useRouteState(`bid${offer.id}.rejecting`, false);
   // 0x8ef240: Negotiate (0x1c), Accept (0x1d) og Delay (0x23) spørger først – "Transfer offer for X" med No/Yes
-  const [ask, setAsk] = useState<'counter' | 'accept' | 'delay' | null>(null);
+  const [ask, setAsk] = useRouteState<'counter' | 'accept' | 'delay' | null>(`bid${offer.id}.ask`, null);
   const age = p ? ageOn(p.dob, g.date) : 30;
   const sameLeague = !!buyer && !!me && buyer.league === me.league;
   // rival (0x8c5560): køberen styres af et menneske, eller klubberne står som rivaler (klub +0xb3/+0xb7/+0xbb = club.dat 179–187, cmCrowd[6..8]);
@@ -739,7 +739,7 @@ function CmIncomingBidPanel({ offer, onClose }: { offer: TransferOffer; onClose:
   const rv = (a: number, b: number) => !!g.cmCrowd?.[a]?.slice(6, 9).includes(b);
   const rivals = !!buyer && !!me && (isHumanClub(buyer.id) || rv(me.id, buyer.id) || rv(buyer.id, me.id));
   const valid = (k: RejectKey) => rejectReasonValid(k, age, sameLeague, rivals);
-  const [why, setWhy] = useState<RejectKey>('none');
+  const [why, setWhy] = useRouteState<RejectKey>(`bid${offer.id}.why`, 'none');
   if (!p || !buyer) return null;
   const swapValue = (id: number) => g.players[id]?.value ?? 0;
   const changed = !sameTerms(terms, orig(), cmGbp(g, buyer.id));

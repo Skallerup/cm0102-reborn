@@ -70,7 +70,7 @@ export function Inbox() {
   const list = g.news.filter((n) => (classic && grp !== 'all' ? CX_CATS[grp].includes(n.cat) && (cat === 'all' || n.cat === cat)
     : cat === 'all' ? !n.muted : n.cat === cat));
   const [settings, setSettings] = useState(false);
-  const [respond, setRespond] = useState<number | null>(null);
+  const [respond, setRespond] = useRouteState<number | null>('respond', null);
   const [jobOpen, setJobOpen] = useState<number | null>(null);
   const [delayFor, setDelayFor] = useState<number | null>(null);
   const [sqnOpen, setSqnOpen] = useState(false);

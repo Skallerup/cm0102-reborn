@@ -57,6 +57,12 @@ export function cmRejWhy(why: number, comp: string): string {
 
 export function newsParams(n: NewsItem): Record<string, string | number> {
   const p: Record<string, string | number> = { ...n.params };
+  // 0x8d3520 læser buddet levende ved visningen: bud på menneskets spiller viser buddets AKTUELLE beløb (et forhøjet bud efter menneskets modbud
+  // ændrer samme bud – før stod det første beløb i den gamle nyhed)
+  if ((n.key === 'transfer.incomingBid' || n.key === 'transfer.aiFinalOffer' || n.key === 'transfer.aiRaised') && n.link?.kind === 'offer') {
+    const o = gs().offers.find((x) => x.id === Number(n.link!.id));
+    if (o && o.seller === gs().userClub && !o.loan) p.fee = o.fee;
+  }
   // bestyrelsens nyheder (cmBoardText.ts) og ansættelsen: teksten bygges igen på det valgte sprog (ældre nyheder uden `bd`/`full` beholder den gemte)
   if (n.key === 'board.cm' && typeof p.bd === 'string') { try { const r = boardCmText(JSON.parse(p.bd)); p.title = r.title; p.body = r.body; } catch { /* den gemte tekst bruges */ } }
   // reservekampenes nyhed (0x7e6f70, exe 31862-31870): klubnavnene står som "X Reserves" i pladserne
