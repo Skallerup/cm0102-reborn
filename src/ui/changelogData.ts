@@ -13,6 +13,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-04',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Kampprogrammet viste en styret reservekamp som \"Runde 0\" uden turnering – en styret reservekamp åbner nu direkte på reservesiden som i originalen.", en: "Fixtures showed a controlled reserve match as \"Round 0\" with no competition – a controlled reserve match now opens straight on the reserves screen, as in the original." },
+      { da: "Rettet et sjældent nedbrud i indbakken, når browserens oversættelse ændrede nyhedstitler.", en: "Fixed a rare inbox crash when browser translation altered news titles." },
       { da: "Trupplanen giver nu en plads, der slipper et mål, en ny frist på 120 dage, som i originalen.", en: "The squad plan now gives a slot that drops a target a new 120-day deadline, as in the original." },
       { da: "Computerklubber trækker nu deres bud, når sælgeren kommer med et modbud over det, spilleren er værd for dem – som i originalen.", en: "AI clubs now withdraw their bid when the selling club's counter-offer exceeds what the player is worth to them, as in the original." },
       { da: "Computerklubbernes trupplan og bud kommer nu sidst på dagen som i originalen – spillende trænere ved klubber uden for ligaerne skifter ikke længere på spillets første dag.", en: "AI squad planning and bids now run at the end of the day as in the original – player-coaches at non-league clubs no longer move on the first day of the game." },

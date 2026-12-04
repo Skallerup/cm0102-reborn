@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Ejerens melding: styret reservekamp (RSV, runde 0) blev vist på kampdagsskærmen; originalen 0x6b4553 → 0x4542f0(reserve=1) åbner reservesiden direkte; Shell/MatchDayClassic/Fixtures/Match rettet; ingen motorændring
+- 2026-12-04 – Skudt live (v0.46.0): removeChild (Firefox 161, pt, 457b148c): NewsTitle/linked/autoLink lagde løse tekstnoder i samme span – nu egne spans (sandsynlig årsag: oversætter-udvidelse)
 - 2026-12-04 – Skudt live (v0.46.0): Trupplanen 0x83d0ed kalder 0x843e10(mål, klub, 3, 0) med målet stadig i +0xf (i dag + 120, 0x8441e7) – afterPlan sætter målet tilbage før kaldet; PL-køb fra engelske klubber aug–jan nu inden for oraklets spredning (jan 4/4 mod 4/6); FP 0bc78c3c91f5b488 → c80cd475ae8fe04d
 - 2026-12-04 – Skudt live (v0.46.0): Køberens svar på modbud 0x8c0810: grænsen M = 0x840d80(køber, staff, plads, &ud, −1, 1) på svardagen (@0x8c0a45), uden plads trækkes buddet (@0x8c0a23) – før estimeret maxFee; oraklet: 4/4 modbud trukket; fejlede bud aug–sep 4/13 mod 13 (før 6/6); FP uændret 35f05dee0f58015f (målt før klubløkken)
 - 2026-12-04 – Skudt live (v0.46.0): Dagens rækkefølge 0x5cccd0: klubløkken (0x844540/0x83a730/0x84a020 @0x5cdc5b–0x5cdd6d, kun tidspunkt 0) efter dagens transfers/kontrakter/pensioner og datoskiftet – cmSquadPlanDaily flyttet; offerFollows-test frø 4 → 5; åbent: processOffers/cmStaffMovesDaily kører efter klubløkken (0x8c5880 før); FP ændret (7187a549c1ba34c4 før rebase)
