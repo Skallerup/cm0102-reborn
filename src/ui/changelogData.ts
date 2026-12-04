@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-04',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Trupplanen giver nu en plads, der slipper et mål, en ny frist på 120 dage, som i originalen.", en: "The squad plan now gives a slot that drops a target a new 120-day deadline, as in the original." },
       { da: "Computerklubber trækker nu deres bud, når sælgeren kommer med et modbud over det, spilleren er værd for dem – som i originalen.", en: "AI clubs now withdraw their bid when the selling club's counter-offer exceeds what the player is worth to them, as in the original." },
       { da: "Computerklubbernes trupplan og bud kommer nu sidst på dagen som i originalen – spillende trænere ved klubber uden for ligaerne skifter ikke længere på spillets første dag.", en: "AI squad planning and bids now run at the end of the day as in the original – player-coaches at non-league clubs no longer move on the first day of the game." },
       { da: "⚠ Kræver et nyt spil: Spillere uden en egenskab i databasen får den nu fra en skabelon som i originalen – den levende tabel med alle spillere og stabsfolk, også dem spillet genererer ved start – så fx Natural Fitness ved start ligger som i CM 01/02.", en: "⚠ Requires a new game: Players missing an attribute in the database now get it from a template exactly as the original does – the live table of all players and staff, including those generated at game start – so e.g. Natural Fitness at the start matches CM 01/02." },

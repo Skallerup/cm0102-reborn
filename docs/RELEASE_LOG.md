@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Trupplanen 0x83d0ed kalder 0x843e10(mål, klub, 3, 0) med målet stadig i +0xf (i dag + 120, 0x8441e7) – afterPlan sætter målet tilbage før kaldet; PL-køb fra engelske klubber aug–jan nu inden for oraklets spredning (jan 4/4 mod 4/6); FP 0bc78c3c91f5b488 → c80cd475ae8fe04d
 - 2026-12-04 – Skudt live (v0.46.0): Køberens svar på modbud 0x8c0810: grænsen M = 0x840d80(køber, staff, plads, &ud, −1, 1) på svardagen (@0x8c0a45), uden plads trækkes buddet (@0x8c0a23) – før estimeret maxFee; oraklet: 4/4 modbud trukket; fejlede bud aug–sep 4/13 mod 13 (før 6/6); FP uændret 35f05dee0f58015f (målt før klubløkken)
 - 2026-12-04 – Skudt live (v0.46.0): Dagens rækkefølge 0x5cccd0: klubløkken (0x844540/0x83a730/0x84a020 @0x5cdc5b–0x5cdd6d, kun tidspunkt 0) efter dagens transfers/kontrakter/pensioner og datoskiftet – cmSquadPlanDaily flyttet; offerFollows-test frø 4 → 5; åbent: processOffers/cmStaffMovesDaily kører efter klubløkken (0x8c5880 før); FP ændret (7187a549c1ba34c4 før rebase)
 - 2026-12-04 – Skudt live (v0.46.0): Skabelonpuljen 0x537640 (levende staff-tabel, rand(antal) med spring, poolSet, 0x53a610 med Free Role/fødder, fødder før skabelonen) + 0x527240's 355 genererede stabsfolk før reserverne (0x524ea0); ikke-spillere 2124 mod 2123; NatFit 12,19/12,11/12,10 mod 12,12/12,14/12,19; cmResStop-testen frøuafhængig; FP ba8ae708397d077b → ca2f73159388e56e
