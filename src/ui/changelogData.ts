@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-04',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Ligaskærmen har fået fanen Stages med Round- og Stage-menu, og play-off-kampene vises med samlet resultat og \"e\" for forlænget spilletid, som i originalen.", en: "The league screen now has a Stages tab with Round and Stage menus, and play-off ties show the aggregate score and \"e\" for extra time, as in the original." },
       { da: "Spillet beder nu browseren om varigt lager, så gemte spil ikke bliver ryddet; spillere uden konto får en påmindelse, der kan lukkes, om at gemme i skyen eller eksportere; Eksportér save-fil findes nu også i det klassiske Game Options.", en: "The game now asks the browser for persistent storage so saves aren't cleared; players without an account get a dismissable reminder to save to the cloud or export; Export save file is now also in the classic Game Options." },
       { da: "Skadede spillere melder nu \"genoptager let træning\" som i originalen, og der kommer ingen raskmeldinger, mens du er på ferie.", en: "Injured players now report \"resumes light training\" as in the original, and no recovery news arrives while you are on holiday." },
       { da: "Ligakampe kan nu blive udsat på grund af dårligt vejr eller en vandlidende bane, som i originalen, og begge klubber får en nyhed om det.", en: "League matches can now be postponed due to bad weather or a water-logged pitch, as in the original, with a news item to both clubs." },
