@@ -38,7 +38,7 @@
         },
         {
           "id": "engine-est",
-          "title": "K5: 224 *estimeret*-markeringer i src/game (mål <100) – de oftest kaldte først (4/12: 0x7c1950 + 0x87fff0 i cmFutureMore); positionslisterne 0x839e60/0x83a780 hører under tr-target",
+          "title": "K5: 222 *estimeret*-markeringer i src/game (mål <100) – de oftest kaldte først (4/12: 0x7c1950 + 0x87fff0 i cmFutureMore; 0x6e86d0-styrken 0x6df4ae i kampmotoren); positionslisterne 0x839e60/0x83a780 hører under tr-target",
           "size": "L",
           "hours": 20,
           "gain": 2,

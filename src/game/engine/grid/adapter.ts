@@ -24,7 +24,7 @@ import type { LiveSim, LiveSimPlayer, LiveSimTeam, LiveTeamView, PitchSnap } fro
 import { createGridMatch, randOf, randOfRng, type GP, type GridManager, type GridMatch, type GridSideStats } from './gridMatch';
 import { gs, hasGame } from '../../state';
 import { fixtureSubRule } from '../../rules';
-import { aiPickCtx, engineManager, type AiPickCtx } from './aiTeam';
+import { aiPickCtx, engineManager, perceivedFor, type AiPickCtx } from './aiTeam';
 import { EVENT_NAMES } from './eventTable';
 import { gameInputsCtx } from './gameInputs';
 import { gridTacOf } from '../../cmStaffInit';
@@ -159,6 +159,8 @@ export class GridSim implements LiveSim {
       // klubbernes omdømme club +0x80 kommer fra gameInputsCtx (databasens rå værdi); managerne fra den originale database (Staff.tac)
       // (Staff.cmNp: ikke-spillerposten efter originalens spilstart, +0x21 som intern værdi – gridTacOf, cmStaffInit.ts)
       managers: [home.club, away.club].map((c, i) => { const st = engineManager(c, this.ai[i]); const tac = gridTacOf(st); return st && tac ? { id: st.id, ca: st.ca ?? st.rep * 2, tac } : null; }) as [GridManager | null, GridManager | null],
+      // hold+0x1b's bedømmelse 0x6e86d0 (computerens styrke under kampen, 0x6df4ae)
+      perceived: [home.club, away.club].map((c, i) => perceivedFor(c, this.ai[i])) as [((p: Player) => number) | null, ((p: Player) => number) | null],
       // computerens holdudtagelse (aiTeam.ts): dato, spillets frø [0xdd7120] og managerens bedømmelse (viste Judging Ability/Potential)
       // (27/11) + holdarkets grænse for kampen (0x8cf7e0/0x8cf880 → pick_team's 0x6e8910, cmEligibility.ts) – ikke landskampe
       pick: [home.club, away.club].map((c, i) => {

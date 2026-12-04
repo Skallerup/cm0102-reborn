@@ -33,6 +33,9 @@ import { gridTacOf, npShown } from '../../cmStaffInit';
 import { isHumanClub } from '../../humans';
 import { holidayPickList } from '../../cmHoliday';
 import { nationalManager, natOfClub } from '../../cmVirtual';
+import { cmForeign } from '../../cmNewsScope';
+import { s16 } from '../../cmMem';
+import { clubRepMem } from '../../cmPlayerData';
 
 /** spillerens 12 positionsevner som spillerposten +0x0f..+0x1a: GK SW D DM M AM F WB, højre (+0x17, maske 0x800), venstre (+0x18, 0x80),
  *  midt (+0x19, 0x200), fri rolle (+0x1a). Vores Player.side er [L, C, R]. */
@@ -384,6 +387,45 @@ export function holidayManager(clubId: number): Staff | undefined {
     if (!best || v(s) > v(best)) best = s;
   }
   return best;
+}
+/** 0x6df4ae–0x6df59b → 0x6e86d0(hold+0x1b, spiller, egen klub, 2, −1) (sikker, notes/6df460-ai-mode.md): computerens styrke under kampen
+ *  bygger på holdets dommer = manageren (hold+0x1b, engineManager), der bedømmer BEGGE holds spillere. Frøet = spillerens nummer i hukommelsen
+ *  + [0xdd7120] + dommerens; est = trunc(0x5407e0(spiller, dommer ?: klub +0xcf, 0)/50) med 0x5408c0's kendskab (cmValue.ts: samme klub/klubbernes
+ *  land +0x53 → nuværende +0xb, hans land eller ikke udenlandsk 0x53d980 → hjemme +9, klubbens land ikke udenlandsk → halv verden + halv hjemme,
+ *  dommerens nummer ≥ [antal] − 16 → verden, ellers hjemme + dommerklubbens +0x80 ≥ 14000 → 3, ellers verden +0xd); Judging Ability = den viste
+ *  (0x544410 på ikke-spillerposten +0x17). Kun spillerens data (CA +5, omdømmet) – intet rand; svaret gemmes pr. spiller for kampen. */
+export function perceivedFor(clubId: number, aiControlled: boolean): ((p: Player) => number) | null {
+  if (!hasGame()) return null;
+  const g = gs();
+  const st = engineManager(clubId, aiControlled);
+  // 0x6e8721: dommer ?: klub +0xcf – menneskets post ligger blandt de sidste 16 numre ([0xae2364] = personerne + 16)
+  const viewer: { club: number; nation: number; cmNation2?: number; cmMemId?: number; id: number } | undefined = st ?? g.staff[g.clubs[clubId]?.manager ?? -1]
+    ?? (isHumanClub(clubId) && g.manager ? { club: clubId, nation: g.manager.nation, id: Infinity } : undefined);
+  const shownOf = (v: number, off: number) => npShown(st, off) ?? (st?.ca ? staffShown(st.ca, staffIntrinsic(v, st.ca)) : v);
+  const judge = st ? { id: st.cmMemId ?? st.id, ja: shownOf(st.attrs.judgingAbility, 0x17), jp: shownOf(st.attrs.judgingPotential, 0x18) } : null;
+  const nationOf = (c: number) => g.clubs[c]?.nation ?? -1;
+  const foreign = (n: number) => !viewer || cmForeign(g, viewer.nation, n, viewer.cmNation2);
+  const half = (v: number) => (v - (v >> 31)) >> 1;
+  const seen = (p: Player): number => {
+    const r = p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2];
+    const H = s16(Math.round(r[0] * 50)), C = s16(Math.round(r[1] * 50)), W = s16(Math.round(r[2] * 50));
+    if (!viewer) return W;                                                                // 0x5408c0: ingen seer → 4
+    const sc = p.club, mc = viewer.club;
+    if (sc && mc && (sc === mc || nationOf(sc) === nationOf(mc))) return C;               // 0x5408d5–0x5408f4 → 0
+    if (p.nation === viewer.nation || !foreign(p.nation)) return H;                       // → 2
+    if (sc && !foreign(nationOf(sc))) return s16(half(W) + half(H));                      // → 3
+    if ((viewer.cmMemId ?? viewer.id) >= (g.cmMemN ?? Infinity) - 16 || !mc) return W;    // → 4
+    return H + s16(clubRepMem(g, mc)) >= 0x36b0 ? s16(half(W) + half(H)) : W;
+  };
+  const memo = new Map<number, number>();
+  return (p: Player) => {
+    let v = memo.get(p.id);
+    if (v === undefined) {
+      v = judgeAbility({ playerId: p.cmMemId ?? p.id, ca: p.ca, pa: p.pa, age: 0, gk: p.pos[0], gameSeed: g.seed ?? 0, judge, kind: 2, hint: -1, repSeen: seen(p) });
+      memo.set(p.id, v);
+    }
+    return v;
+  };
 }
 /** Klubbens manager, som gittermotoren ser ham: computerens fra g.staff; en menneskeklub, som motoren styrer (ferien – quickPlayUserMatch med
  *  aiSubs [true, true]: originalens "computeren vælger" for et menneske med assistent, 0x600a50(klub, 0, …) = 0 med ferietjekket 0x5fe040 –

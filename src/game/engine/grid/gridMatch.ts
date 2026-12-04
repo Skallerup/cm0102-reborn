@@ -154,6 +154,9 @@ export interface GridMatchCtx {
   /** managernes taktiske egenskaber (Staff.tac fra den originale database: [Attacking, Directness, Free Roles, Marking, Offside, Pressing,
    *  Tactics, yndlingsformation]) og CA/id – null = ingen manager (originalens "uden mgr"-grene) */
   managers?: [GridManager | null, GridManager | null];
+  /** 0x6e86d0(hold+0x1b, spiller, egen klub, 2, −1) pr. side: holdets dommer (manageren) bedømmer en spiller (begge holds) – computerens
+   *  styrke under kampen (0x6df4ae, aiMode). aiTeam.ts perceivedFor; mangler den (laboratoriet), bruges spillerens CA. */
+  perceived?: [((p: Player) => number) | null, ((p: Player) => number) | null];
   /** taktikkens navn (engine+0x905d+0xd0·side, null = "Not set") – mangler = forudindstillingens navn */
   tacticName?: [string | null, string | null];
   /** computerens holdudtagelse pr. side (aiTeam.ts AiPickCtx: dato, spillets frø, bænkens størrelse, managerens bedømmelse …) */
@@ -2090,20 +2093,20 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     },
   };
   /** sub_6c54a0 §5 (notes/team-flags.md; ved hver dødbold): computerens tilstand pr. hold og, når den skifter (eller i kampens første
-   *  minut), holdflagene og de individuelle instruktioner. *estimeret*: tilstanden er altid 2 (normal) – 0x6df460's beregning af r (holdenes
-   *  styrke/stilling/tid, ~1.100 instr.) er ikke afkodet; uden managerens egenskaber bruges "uden mgr"-reglerne (tilstand 2 → normal,
+   *  minut), holdflagene og de individuelle instruktioner (0x6df460's r: aiMode.ts); uden managerens egenskaber bruges "uden mgr"-reglerne (tilstand 2 → normal,
    *  kontra nej, MBB nej). Tilstand 2–5: alle spillere får instruktionen 0x400000 (gruppen 0xc00000 – fremadløbet 0x800000 slås fra);
    *  bekræftet i kampsporet: originalens instruktioner i hukommelsen har 0x400000, .pct-filerne 0x800000. Tidsspild (3/4) og omlægningen
    *  0x6e1090 er ikke med. */
-  // computerens tilstand (0x6df460, aiMode.ts – 249.606 af 249.607 kald som originalen i kampsporene). *estimeret*: styrken = spillernes CA
-  // (originalen: managerens opfattede evne 0x6e86d0, i snit ~100 under CA summeret over 11 – begge hold), ingen ligatabel/manager i ctx,
+  // computerens tilstand (0x6df460, aiMode.ts – 249.606 af 249.607 kald som originalen i kampsporene). Styrken under kampen = managerens
+  // opfattede evne 0x6e86d0 (ctx.perceived – det kaldende holds dommer bedømmer begge hold; uden den i laboratoriet spillernes CA),
   // (runde 9) fixture +0x30/+0x38/+0x4b fra ctx.fixtureInfo (ligakampe: 0 – ls20-aimode.txt: alle Premier League-kald har +0x30 = 0; før stod
   // her 33, som tændte b14 = "anden kamp" i alle ligakampe: 2,2 mål i stedet for 2,8 – scripts/grid-free.ts), managerens Attacking i kampen.
   const aiR: [number, number] = [-1000, -1000];
   const territory: [number, number, number] = [0, 0, 0];
   const ballInPlay: [number, number, number, number] = [0, 0, 0, 0];                                 // engine+0x214..+0x21a (sub_6cf750)
   const modeInput = (s: Side, inMatch: boolean): AiModeInput => {
-    const strength = (side: Side) => inMatch ? teamStrength(gp.filter((q) => q.side === side && q.active).map((q) => q.src.ca)) : (ctx.rep?.[side] ?? 5000);
+    const judge = ctx.perceived?.[s] ?? null;                                                       // hold+0x1b (0x6df4ae)
+    const strength = (side: Side) => inMatch ? teamStrength(gp.filter((q) => q.side === side && q.active).map((q) => judge ? judge(q.src) : q.src.ca)) : (ctx.rep?.[side] ?? 5000);
     const inp: AiModeInput = {
       side: s, inMatch, strength: [strength(0), strength(1)], rep: [ctx.rep?.[0] ?? 5000, ctx.rep?.[1] ?? 5000], territory: [...territory] as [number, number, number],
       clock: m.clock, periodEnd: m.periodEnd, crowd: [sideByte[0], sideByte[1]], goals: [m.goals[0], m.goals[1]], firstLeg: ctx.fixtureInfo?.firstLeg ?? null,
