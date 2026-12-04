@@ -10,6 +10,7 @@ import type { GameState, NewsItem, Player } from './types';
 import { storyB42, storyTrigger, type StoryIn } from './cmStories';
 import { staffFavourite_547810 } from './cmMaxWage';
 import { buildMediaMem, clubTable, natClubIdx, storyCall_72c1f0, storyCall_741020, storyCall_744240, storyCall_pre, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
+import { formSum_7c1950 } from './cmPlayerData';
 import { cmGeneratedNow, cmHid, cmRand, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, ratingByte, type CmContract } from './cmPlayerData';
 import { punditList, type PunditRec } from './cmPundits';
 import { addNews, gs, hasGame } from './state';
@@ -25,13 +26,7 @@ const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:
 /** målinger (scripts): udløsninger, kæder, stop og leverede nyheder pr. type */
 export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0, s34: 0, bdd34: [] as number[], bdd33: [] as number[], bdd33to: 0, pre: {} as Record<string, number> };
 
-/** 0x7c1950: formsummen af de fem nibbles +0x24..+0x26 (0 → 27, ellers 4n), /4 (cdq/and 3/sar – mod nul) */
-export function formSum_7c1950(p: Player): number {
-  const v = p.cmForm ?? 0;
-  let s = 0;
-  for (const b of [0, 4, 8, 12, 16]) { const n = (v >>> b) & 0xf; s += n ? 4 * n : 27; }
-  return Math.trunc(((s << 16) >> 16) / 4);
-}
+export { formSum_7c1950 } from './cmPlayerData';
 /** 0x7c1a60: seneste karakter (+0x26 lav nibble), uden kamp 6,5 */
 export function lastRating_7c1a60(p: Player): number {
   const n = ((p.cmForm ?? 0) >>> 16) & 0xf;

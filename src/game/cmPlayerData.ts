@@ -622,6 +622,13 @@ export function contractNotPlayed(g: GameState, p: Player, clubRep: number, nati
 
 // ---------------------------------------------------------------- efter kampen (sim.ts applyMatchResult)
 
+/** 0x7c1950: formsummen af de fem nibbles +0x24..+0x26 (0 → 27, ellers 4n), /4 (cdq/and 3/sar – mod nul) */
+export function formSum_7c1950(p: Player): number {
+  const v = p.cmForm ?? 0;
+  let s = 0;
+  for (const b of [0, 4, 8, 12, 16]) { const n = (v >>> b) & 0xf; s += n ? 4 * n : 27; }
+  return Math.trunc(((s << 16) >> 16) / 4);
+}
 /** staff +0x3e/+0x40 for en spiller: datoen, han kom til klubben (skiftet i spillet – Player.joined – går forud for databasens dato
  *  Player.cmJoined); uden klub datoen, han blev klubløs (0x53c190 database_remove_staff_from_club – Player.cmFreeSince, cmRetire.ts) */
 export function staffJoined(p: Player): string | undefined {

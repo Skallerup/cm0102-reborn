@@ -9,8 +9,9 @@
 import type { Club, GameState, Player } from './types';
 import type { FutureLine } from './cmTransferList';
 import { ATTRS } from './attributes';
+import { clubSeason, hasSeasonRow } from './cmFitness';
 import { ageOn } from './dates';
-import { cmContractOf, curRep, leagueAverage, statAvg, type CmContract } from './cmPlayerData';
+import { cmContractOf, curRep, formSum_7c1950, leagueAverage, statAvg, type CmContract } from './cmPlayerData';
 import { dislikesClub, dislikesPerson, favoursClub, favoursPerson, personKey, managerStaff } from './cmRelations';
 import { gameLeagueRow } from './engine/grid/gameTable';
 import { DEMONYM } from '../ui/demonyms';
@@ -213,7 +214,7 @@ export function clubLines(x: FutX, out: FutureLine[]): void {
   if (club) {
     if (!x.fl && !(x.b4e & 9) && x.unhappy === 0 && prof > 14) push('goodAtmosphere');
     if (ev & 0x400) {
-      if (x.mood > 2) push(inSeason(g) ? 'squadDepthLeague' : 'squadDepth');
+      if (x.mood > 2) push(inSeason(g, club) ? 'squadDepthLeague' : 'squadDepth');
       else push(x.crep > 0x1676 ? 'believesDepth' : 'lackCompetition');
     }
   }
@@ -228,7 +229,7 @@ export function clubLines(x: FutX, out: FutureLine[]): void {
     else if (pos < 8 && last < 4 && amb > 10) push('shouldTop');
     else if (lossRun > 2 && loy > 15) push(pos < 8 && last < 4 ? 'shouldTop' : 'ashamed');
     else if (loy < 6 && (pos > 8 || last > 3) && ok1(x, 1, 2, 3)) push('poorPosition');
-    else if (!injured(p) && !winRun && loy > 15 && pres > 10 && s8(x.c.b3d) > 10 && formSum(p) < 0x1e && ok1(x, 1, 2)) push('partlyResponsible');
+    else if (!injured(p) && !winRun && loy > 15 && pres > 10 && s8(x.c.b3d) > 10 && formSum_7c1950(p) < 0x1e && ok1(x, 1, 2)) push('partlyResponsible');
     else push('underachieving');
   }
   // 0x8802ea: en dårlig stemning, men vilje til at hjælpe
@@ -276,14 +277,15 @@ export function clubLines(x: FutX, out: FutureLine[]): void {
   if (ev & 0x1000) push(x.future ? 'styleHopes' : !(p.renewal?.stance === 'refuses' && !p.renewal.convinced) && !(x.b4e & 8) ? 'styleAccept' : 'styleWants');
 }
 
-/** i sæsonen (august–maj) – *estimeret* (0x880003: dags dato mellem landets sæsonstart og -slut) */
-const inSeason = (g: GameState) => { const m = Number(g.date.slice(5, 7)); return m >= 8 || m <= 5; };
-
-/** 0x7c1950: summen af de fem seneste karakterer (nibbles) – *estimeret* */
-function formSum(p: Player): number {
-  const v = p.cmForm ?? 0;
-  return [0, 4, 8, 12, 16].reduce((a, b) => a + ((v >>> b) & 0xf), 0);
-}
+/** 0x87fff0–0x88005f: klubbens land (+0x53) → 0x669340's række i sæsontabellen 0xb63d60; i dag efter starten (+0x2a/+0x2c) og før slutningen
+ *  (+0x39/+0x3b) – samme sammenligning som 0x7c6487 (state.ts careerInWindow; tabellens datoer = clubSeason). Ikke et nøgleland: 0x669340 giver
+ *  række 4 (start = slut, cmFitness.ts hasSeasonRow) → aldrig i sæsonen. */
+const inSeason = (g: GameState, club: Club | undefined) => {
+  const n = club?.nation;
+  if (n === undefined || !hasSeasonRow(n)) return false;
+  const today = dayNum(g.date), [, start, end] = clubSeason(n, today);
+  return today > start && today < end;
+};
 
 // ---------------------------------------------------------------- 0x880dda–0x88128e
 
