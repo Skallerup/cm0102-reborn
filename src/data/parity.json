@@ -265,11 +265,11 @@
         },
         {
           "id": "tr-pool",
-          "title": "Klubløs-puljen: klubløse slut s1/s3 +6–14 %, <30 år 221/174 11/8-02, udløb/frigivelser juni–juli og udløber → klubløs/væk (K7s #8–10)",
+          "title": "Klubløs-puljen: frø 1 ens hele s1 (30/6-02 104|104); afviger 1.–14/7-02: nye regens 47 mod oraklets 31 (klubløse 20/9) trods færre pensioner (183/208) → <30 11/8 199/174; udløb, frigivelser og underskrifter ens. Næste: regenkøens forfaldsdatoer 30/6 (0x7a87d0/0x7a65d0) begge sider (K7s #8–10)",
           "size": "M",
           "hours": 6,
           "gain": 2.5,
-          "status": "open",
+          "status": "progress",
           "link": "notes/agent-notes/freeagents-2026-12-02.md"
         },
         {
