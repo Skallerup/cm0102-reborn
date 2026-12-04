@@ -265,7 +265,7 @@
         },
         {
           "id": "tr-pool",
-          "title": "Klubløs-puljen: frø 1 ens hele s1 (30/6-02 104|104); afviger 1.–14/7-02: nye regens 47 mod oraklets 31 (klubløse 20/9) trods færre pensioner (183/208) → <30 11/8 199/174; udløb, frigivelser og underskrifter ens. Næste: regenkøens forfaldsdatoer 30/6 (0x7a87d0/0x7a65d0) begge sider (K7s #8–10)",
+          "title": "Klubløs-puljen: ens hele s1 (30/6-02 104|104). Regenkøen læst i oraklet 4/12 (PLAYER_REGEN [0xb7434c] +0x10 kø/+0x3c pulje): forfaldsdatoer i dag + 1 + rand(65) og 0x7abac0's klub/klubløs-valg ens med vores; frø 1's 47/31 regens 1.–14/7 er tilfældighed (orakel s1 kun 18 forfaldne af køen 30/6 mod forventet ~25; s2 28, s3 22). Rettet: kø-datoen strengt (0x456770, regen dagen efter). Puljen 14/7|28/7|11/8 efter: s1 166|180|247 (orakel 147|151|218), s2 162|188|239 (157|174|235). Næste: s3-orakel juli + +nyKlub/-sign pr. frø (K7s #8–10)",
           "size": "M",
           "hours": 6,
           "gain": 2.5,

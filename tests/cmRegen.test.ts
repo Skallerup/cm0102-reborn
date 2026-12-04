@@ -12,9 +12,11 @@ describe('PLAYER_REGEN-puljen og køen (0x7a87d0/0x7a8350/0x7a65d0)', () => {
     cmRegenRetired(g, seed(90, 3), true, '2002-07-01', 3);
     cmRegenSortQueue(g);
     expect(g.cmRegenQ!.map((q) => q.id)).toEqual([3, 2]);
+    expect(cmRegenDue(g)).toEqual([]);                                // 0x456770 strengt: i dag > datoen – ikke samme dag
+    g.date = '2002-07-02';
     const a = cmRegenDue(g);
     expect(a.map((x) => [x.q.id, x.rec.pa])).toEqual([[3, 180]]);   // FIFO: den førstes post (PA 180) på plads 3
-    g.date = '2002-07-05';
+    g.date = '2002-07-06';
     const b = cmRegenDue(g);
     expect(b.map((x) => [x.q.id, x.rec.pa])).toEqual([[2, 60]]);
     expect(g.cmRegenPool!.map((r) => r.pa)).toEqual([90]);           // efterslæbet bliver i puljen
