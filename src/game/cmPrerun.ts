@@ -53,8 +53,16 @@ const run = (stage: PrerunStage, g: GameState, day: number, iso: string, slot: n
  *  trinene får den som argument) */
 /** fremdriftsbjælken ved nyt spil (0..1 gennem forkørslens dage) – sat af newgame.ts, rører intet i spillet */
 export const PRERUN_PROGRESS: { cb?: (frac: number) => void } = {};
+let dayFrom = 0, dayTo = 1, dayNow = 0;
+/** (4/12) fremdrift inde i en dag (sim.ts playOverdue melder, hver gang et par kampe er spillet): bjælken står ellers stille gennem dage med
+ *  mange kampe (forårsligaer/pokaler i mange lande). Kun en besked – rører intet i spillet. */
+export function prerunSubProgress(sub: number): void {
+  PRERUN_PROGRESS.cb?.((dayNow - dayFrom + Math.min(0.99, sub)) / Math.max(1, dayTo - dayFrom));
+}
 export function runPrerun(g: GameState, from: number, to: number): void {
+  dayFrom = from; dayTo = to;
   for (let d = from; d < to; d++) {
+    dayNow = d;
     PRERUN_PROGRESS.cb?.((d - from) / Math.max(1, to - from));
     beat();
     const iso = isoOf(d);

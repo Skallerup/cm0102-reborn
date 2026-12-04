@@ -100,6 +100,7 @@ import { unhappyMult } from './squadStatus';
 import { econIncome, modern26 } from './econ';
 import { euroPrize } from './econ26';
 import './cmStoriesGame'; // (medieporten trin 5f) registrerer storyHook – kun spil med g.cmStories
+import { prerunSubProgress } from './cmPrerun';
 
 export const INJURIES: [string, number, number, number][] = [
   // nøgle, min dage, max dage, vægt
@@ -1119,8 +1120,10 @@ export function playOverdue(compIds: string[], before: string | null, live = fal
     const keep = new Map<number, Pick<Player, 'injury' | 'banned' | 'yellowCount' | 'condition' | 'cmFit'>>();
     if (!live) for (const p of Object.values(g.players)) if (p.club && clubs.has(p.club)) keep.set(p.id, { injury: p.injury, banned: p.banned, yellowCount: p.yellowCount, condition: p.condition, cmFit: p.cmFit && structuredClone(p.cmFit) });
     for (let pass = 0; pass < 40 && past.length; pass++) {
+      let k = 0;
       for (const f of past) {
         if (f.result) continue;
+        if (live && ++k % 8 === 0) prerunSubProgress(k / past.length);
         simulateFixture(f, true, false);
         if (!live) for (const cid of [f.home, f.away]) for (const p of squad(cid)) { const b = keep.get(p.id); if (b) Object.assign(p, b, { cmFit: b.cmFit && structuredClone(b.cmFit) }); }
       }
