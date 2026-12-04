@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Kontraktsvaret 0x4d49a0: 0x846920 @0x4d4bbe + rand(3) @0x4d4d12 for alle klubber, nyhed 0xbb8 via 0x8d1da0/0x7861e0, tekst 0x4d4fb0 spillervarianter (38 exe-strenge); 0xbb8 26,7 mod 23,7 pr. sæson (før 0); FP 72bee8a68780465a → d2bcb05a46dcd2bf
+- 2026-12-04 – Skudt live (v0.46.0): Ejerens billede: statusboks 0x491380 (strenge 0x99c1b8–0x99c228) fra tabelstatus +0x37: 5 C, 0 P, 3 R, 1/2 Pl, 6–8 Q; #78150d; CL-grupper fra meta.gst
 - 2026-12-04 – Skudt live (v0.46.0): Delay 0x8c36b0: nyhed 0xfab (0x8dda90/0x8ddc70) straks til en menneskelig sælger; runder +0x2e, computersælger afviser med rand(2·runder) ≠ 0 (0x8bf680 grund 6); transfervinduet 0x579b30 → 0x8e8c40 allerede 1:1 (død englandLoanRefused slettet); K5 212 → 211
 - 2026-12-04 – Skudt live (v0.46.0): K5 220 → 212: Delay 0x8c36b0 → 0x8c6220(bud, 7, 0) bekræftet 1:1 (2 markeringer); 6 markeringer var kun ordet i kommentarer (adapter/shootout/challenge); åbent: Delay-nyheden 0x8dda90 sendes straks i originalen, vinduestabellen 0x579b30; FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): 0x5cccd0: CONTRACT_MANAGER 0x4c7ac0 + 0x4c7ec5 efter klubløkken og TRANSFER_MANAGER (tidspunkt 0–2); frø 2: køb 29→30, mål-par 49→69 (frø 3 op, frø 1 ned – støj); FP c80cd475ae8fe04d → 72bee8a68780465a
