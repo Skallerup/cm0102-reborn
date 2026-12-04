@@ -31,6 +31,7 @@ import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
 import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmDeadlineNations, cmRulesReason, cmWindowOpen } from './cmOfferCheck';
 import { cmRumourAdd } from './cmRumours';
+import { cmApproachToSign } from './cmApproachSign';
 import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmOfferContractNow, cmDecideNow, cmMoveCheckNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
 import { ADDON_APPS, bidClauseWorth, cleanClauses, clauseWorth, defaultRelease, settleSellOn } from './clauses';
 import { asOwner, forEachHuman, isHumanClub, isMultiplayer } from './humans';
@@ -1301,11 +1302,13 @@ export function renewContract(pid: number, wage: number, years: number, clauses?
   return 'counter';
 }
 
-/** Bosman: må forhandle frit når kontrakten udløber inden for 6 måneder (fra 1. januar) */
+/** Bosman: må forhandle frit når kontrakten udløber inden for 6 måneder (fra 1. januar). CM 01/02 (cmLogic): Action-menuens Approach To Sign
+ *  0x870650 (cmApproachSign.ts) – 182 dage før udløbet, uden datokrav */
 export function canPreContract(p: Player): boolean {
   const g = gs();
   if (!p.contract || p.club === g.userClub || !p.club) return false;
   if (p.contract.futureClub) return false;
+  if (cmLogic(g)) return cmApproachToSign(g, p);
   const m = month(g.date);
   const seasonEnd = `${year(g.date) + (m >= 7 ? 1 : 0)}-06-30`;
   return p.contract.expires <= seasonEnd && m >= 1 && m <= 6;
@@ -1316,6 +1319,7 @@ export function preContractBlock(p: Player): 'ok' | 'notExpiring' | 'fromJanuary
   const g = gs();
   if (!p.contract || !p.club || p.club === g.userClub) return null;
   if (canPreContract(p)) return 'ok';
+  if (cmLogic(g)) return p.contract.futureClub ? 'taken' : 'notExpiring';
   const m = month(g.date);
   const seasonEnd = `${year(g.date) + (m >= 7 ? 1 : 0)}-06-30`;
   if (p.contract.expires > seasonEnd) return 'notExpiring';

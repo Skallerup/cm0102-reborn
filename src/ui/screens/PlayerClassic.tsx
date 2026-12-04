@@ -740,7 +740,8 @@ export function ClassicPlayer({ id }: { id: number }) {
       if (authentic() && cmCanOfferTrial(g, p)) items.push({ key: 'cmtrial', label: t('cl.trial.menu'), onClick: () => offerTrialClick(p, () => setTrialOpen(true)) });
       if (!trialOf(p.id) && !authentic()) items.push({ key: 'trial', label: t('trial.invite'), onClick: () => { const r = dispatch<string>({ t: 'trial', pid: p.id }); setMsg(r === 'ok' ? t('trial.invited') : t(`trial.err.${r}`)); } });
     }
-    if (canPreContract(p) && !(cmLogic(g) && cmTalksSent(g, p.id))) items.push({ key: 'pre', label: t('player.preContract'), onClick: () => act(dispatch<TransferOffer | string>({ t: 'preContract', pid: p.id })) });
+    // CM 01/02 Approach To Sign (0x870650 @0x872b30, kommando 0xf – cmApproachSign.ts): 182 dage før kontraktens udløb
+    if (canPreContract(p) && !(cmLogic(g) && cmTalksSent(g, p.id))) items.push({ key: 'pre', label: t(authentic() ? 'cm.st.approach' : 'player.preContract'), onClick: () => act(dispatch<TransferOffer | string>({ t: 'preContract', pid: p.id })) });
     if (scoutPending(g, p.id) && !(authentic() && cmScoutOn(g))) { /* udvidet: opgaven givet, rapport ikke afleveret → ingen knap (ejeren 28/11); originalen (0x889880) beholder punktet og svarer "already scouting" */ } else if (authentic() && cmScoutOn(g)) {
       // CM 01/02 Action → Scout Player (0x889880): status 0x7f8ff0 → besked eller spørgsmålet, Yes → anmodningen 0x7f9290 (cmScout.ts)
       const nm = `${p.first} ${p.last}`.trim();
