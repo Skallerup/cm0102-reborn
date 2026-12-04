@@ -53,10 +53,11 @@ export function cmRegenRetired(g: GameState, seed: RegenSeed, toQueue: boolean, 
 export function cmRegenSortQueue(g: GameState): void {
   g.cmRegenQ?.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.id - b.id));
 }
-/** 0x7a65d0: de forfaldne kø-poster med puljens første post (FIFO) */
+/** 0x7a65d0: de forfaldne kø-poster med puljens første post (FIFO). Forfalden = i dag EFTER køens dato (0x7a660b → 0x456770: 1 kun når i dag >
+ *  datoen, år så dag – som pensionslistens 0x7a5a57) – posten fra i dag + 1 + rand(65) bliver regen dagen efter, en under 30 år dagen efter pensionen */
 export function cmRegenDue(g: GameState): { q: CmRegenQ; rec: RegenSeed }[] {
   const Q = g.cmRegenQ, P = g.cmRegenPool, out: { q: CmRegenQ; rec: RegenSeed }[] = [];
-  while (Q?.length && Q[0].due <= g.date && P?.length) {
+  while (Q?.length && Q[0].due < g.date && P?.length) {
     const q = Q.shift()!;
     if (q.st) {
       // 0x7abac0 0x7abad2–0x7abaf1: staffState +0xb & 0x30 = 0 eller en klub (+0x39) har ansat ham imens → flagene ryddes (0x7acfb0, & 0xcf),

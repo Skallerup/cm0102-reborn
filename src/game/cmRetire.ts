@@ -14,7 +14,7 @@
 // Årsager: 1 alder/evne/kontrakt, 2 klubløs i et kørende land (rand(25·Stamina) = 0), 8 skade, 0x10 arbejdsløs > 1 år, 0x20 stab (ikke porteret).
 // Bagefter: en spiller med ikke-spillerpost (+0x69 – databasens spillere med stabsegenskaber, Staff med samme person-id) bliver stab
 // (0x7a62c2: samme person, job efter 0x7aace0 – spillende manager/assistent/træner fortsætter i klubben, ellers ledig); de øvrige:
-// queue_staff_for_regen 0x7a87d0 – regen'en kommer samme dag (under 30 år) eller om 1 + rand(65) dage (season.ts spawnDueRegens).
+// queue_staff_for_regen 0x7a87d0 – kø-datoen er i dag (under 30 år) eller i dag + 1 + rand(65); regen'en kommer dagen EFTER datoen (0x456770 strengt, cmRegen.ts cmRegenDue).
 //
 // Stabens pensioneringer (årsag 0x20, 0x7aaeb0/0x7ab340), 0x7a5cdb's "spilleren bliver træner" og process_regen_queue 0x7a65d0's tildeling af
 // ledige ikke-spillerposter til ældre spillere (0x7a66bd/0x7a6e60/0x7a7150 – oraklet: 8 spillere på dag 1) er porteret i cmStaffRetire.ts.
