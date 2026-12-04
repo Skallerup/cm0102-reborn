@@ -9,7 +9,7 @@ import { gs } from '../src/game/state';
 import { G } from '../src/game/cmMem';
 import { buildSlMem, cmAskingPrice, SL_ON } from '../src/game/cmShortlistGame';
 import { humanClub_600a50 } from '../src/game/cmWageGame';
-import { cmHolidayAnswerBids } from '../src/game/transfers';
+import { cmHolidayAnswerBids, processOffers } from '../src/game/transfers';
 import { holidayJobAnswers, holidayJobs, holidayJobYes } from '../src/game/cmBoardGame';
 import type { SparseMem } from '../src/game/cmMem';
 
@@ -88,6 +88,30 @@ describe('ferien i spillet (3.9.60, ægte tilstand)', () => {
     const b = bid(1_000);
     cmHolidayAnswerBids();
     expect(b.status).not.toBe('pending');
+    g.manager.holiday = undefined;
+  });
+  it('lejebud på ferie: ja = tilstand 8 uden leje (0x8c0660 før 0x4cc490), til fristen 0x8c4e10 sætter det i bero (0xfb4)', () => {
+    const g = gs();
+    const buyer = Object.values(g.clubs).find((c) => c.name === 'Preston North End')!;
+    g.manager.holiday = {};
+    const ps = Object.values(g.players).filter((x) => x.club === mu && !x.loan).sort((a, b) => a.ca - b.ca).slice(0, 12);
+    const os = ps.map((p) => {
+      // lejelistet (kontrakt +0x4e bit 2) – oraklets frø 1: buddene kom på Arsenals lejelistede spillere
+      if (p.cmContract) p.cmContract.b4e = (p.cmContract.b4e ?? 0) | 2;
+      const o = { id: g.nextId.offer++, player: p.id, buyer: buyer.id, seller: mu, fee: 0, loan: true, status: 'pending' as const, created: g.date, respondBy: g.date };
+      g.offers.push(o);
+      return o;
+    });
+    cmHolidayAnswerBids();
+    for (const o of os) expect(['negotiating', 'rejected', 'collapsed']).toContain(o.status);
+    const held = os.filter((o) => o.status === 'negotiating');
+    expect(held.length).toBeGreaterThan(0);
+    for (const o of held) { expect(o.cmLoan8).toBe(true); expect(g.players[o.player].club).toBe(mu); expect(g.players[o.player].loan).toBeFalsy(); }
+    // dagen efter Englands vindue lukkede (fredagen nærmest 26/3 + 1): køberens regelsæt siger nej → i bero, nyheden til mennesket, trukket
+    g.date = '2002-03-30';
+    processOffers();
+    for (const o of held) expect(o.status).toBe('withdrawn');
+    expect(g.news.filter((n) => n.key === 'transfer.cmOnHold').length).toBe(held.length);
     g.manager.holiday = undefined;
   });
   it('udbudsprisen på ferie (ønskelisterne til): 0x4d16ce → 0x5fea50 i lønportenes hukommelse kaster ikke (20/11: ferien gik ned ved første bud)', () => {

@@ -6,7 +6,7 @@ import { cmBidChance, cmInterested, cmPlayerWantsToLeave, cmRequestNews } from '
 import { offerNewsToMe, transferNewsToMe } from './cmNewsScope';
 import { intlOnDuty } from './cmFitnessGame';
 import { cmSignContractMorale } from './cmMedia';
-import { cmLoanEndOk, cmLoanRules, isOriginal2001, loanBlocked, loanRecallOn, noteLoan, noteLoanEnd, permitOk, type LoanMsg } from './rules2001';
+import { cmLoanEndOk, cmLoanRules, cmNatAdj, isOriginal2001, loanBlocked, loanRecallOn, noteLoan, noteLoanEnd, permitOk, type LoanMsg } from './rules2001';
 import { A, naturalRole } from './attributes';
 import { addDays, ageOn, daysBetween, month, year } from './dates';
 import { makePlayer, randomDob, randomName, roundValue, wageFor } from './data/generate';
@@ -29,7 +29,7 @@ import { cmCmOn, cmCmScope } from './cmContractManager';
 import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, cmWhy, offerTerms, setTalksCollapse } from './cmTransferTalks';
 import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
-import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmWindowOpen } from './cmOfferCheck';
+import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmDeadlineNations, cmRulesReason, cmWindowOpen } from './cmOfferCheck';
 import { cmRumourAdd } from './cmRumours';
 import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmOfferContractNow, cmDecideNow, cmMoveCheckNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
 import { ADDON_APPS, bidClauseWorth, cleanClauses, clauseWorth, defaultRelease, settleSellOn } from './clauses';
@@ -670,6 +670,17 @@ function cmRespond(o: TransferOffer, p: Player, buyer: Club, action: 'accept' | 
   // accept_transfer_bid 0x8c0080: tilstand 5 og schedule_offer 0x8c6220(bud, 0, 1) – køberens kontrakttilbud (0x8c1e40) i næste dagsbehandling,
   // spillerens svar på beslutningsdagen 0x4cd230 (1–5 dage), først da "X accepts {Køber} offer" (cmSellWaitDaily). Før kom svaret samme dag.
   if (!o.loan) { o.status = 'negotiating'; o.respondBy = addDays(g.date, 3650); o.cmSellWait = {}; return null; }
+  // 0x8c0660 (lejebudskærmen 0x8f1c30 → ja): tilstand 8 og 0x4cc930 – lejeklubbens kontrakttilbud (0x4cc490, lagt på listen ved buddet) får
+  // beslutningsdagen 0x4cd230 (i dag + min(rand(5) + 1, max(1, 0x8cc5b0))); spilleren afgør det i konkurrence med sine andre tilbud (0x4ce4e0) og
+  // 0x8c2180's lejegren gennemfører lejen (cmAiAiDue, som menneskets egne lejebud – cmLoanH). Før gennemførtes lejen straks ved ja.
+  if (cmMarketOn(g) && cmShortlistOn(g)) {
+    o.status = 'negotiating';
+    o.cmLoanH = true;
+    o.cmK = LOAN_K;
+    const r = cmRand(g.seed ?? 0, p.id, buyer.id, daysBetween('2000-01-01', g.date), 0x4cd230)(5) + 1;
+    o.respondBy = addDays(g.date, Math.min(r, Math.max(1, cmOfferDelayNow(g, p.id, buyer.id, 0x4cd230))));
+    return null;
+  }
   completeTransfer(o, wageDemand(p, buyer), preferredYears(p));
   return null;
 }
@@ -1331,7 +1342,7 @@ export function startPreContract(pid: number): TransferOffer | string {
 
 export function processOffers() {
   const g = gs();
-  const skip = (o: TransferOffer) => !!o.signing || !!o.cmTalks || !!o.cmAi || !!o.cmSwapTalks || !!o.cmLoanH || !!o.cmSell || !!o.cmSellWait;
+  const skip = (o: TransferOffer) => !!o.signing || !!o.cmTalks || !!o.cmAi || !!o.cmSwapTalks || !!o.cmLoanH || !!o.cmLoan8 || !!o.cmSell || !!o.cmSellWait;
   const sellDone = (x: TransferOffer) => { const p = g.players[x.player], b = g.clubs[x.buyer]; if (p && b) completeTransfer(x, wageDemand(p, b), preferredYears(p)); };
   // CM 01/02: menneskets sælger har bekræftet (Yes) – handlen i dagsbehandlingen efter Continue (0x8c3310 → 0x8c6220(bud, 0, 1) → 0x8c34e0)
   for (const o of g.offers.slice()) if (o.cmSell) cmSellDaily(o, sellDone);
@@ -1339,6 +1350,8 @@ export function processOffers() {
   // CM 01/02: forhandlingerne efter et accepteret bud (svarene, fristerne)
   for (const o of g.offers.slice()) if (o.cmTalks) cmTalksDaily(o, cmCompleteAgreed);
   cmHumanFreeDue();
+  // uden ønskelisterne (SL_ON slået fra) kører dagsbehandlingen cmAiAiDue ikke: fristen 0x8c6bc0 herfra
+  if (!cmShortlistOn(g)) cmTransferDeadline();
   // CM 01/02: menneskets forhandlinger med bytte-spillerne i et accepteret computerbud (0x8c63a0 tilstand 8)
   // (alle enige → 0x8c2f50: menneskets sælger bekræfter som ved et bud uden bytte)
   for (const o of g.offers.slice()) if (o.cmSwapTalks) cmSwapDaily(o, (x) => { const p = g.players[x.player]; if (p && g.clubs[x.buyer] && !x.cmSell) cmSellAgreed(x, p); }, cmReviewKeep, (x) => x.value);
@@ -1494,7 +1507,15 @@ export function cmHolidayAnswerBids(): void {
     const p = g.players[o.player], buyer = g.clubs[o.buyer];
     if (!p || !buyer || !offerLive(g, o)) continue;
     if (o.loan) {
-      if (cmLoanAnswerNow(g, p.id, buyer.id, o.seller) === 0) respondToOffer(o.id, 'accept'); else reject(o);
+      // 0x784da4: 0x84af00 ≠ 0 → reject_loan_offer 0x8bfa30; 0 → 0x8c0660: spillerens svar 0x4cc930 (omdømme/500 > lejeklubbens → 0x8d8310,
+      // tilstand 0xf), ellers tilstand 8. Svaret kommer ved nyhedens levering (0x785d40) INDE i make_loan_offer 0x8bed60 – før lejekontrakten
+      // lægges på listen (0x4cc490 efter 0x8be300), så 0x4cc930 finder intet tilbud og planlægger ingen beslutning: buddet står i tilstand 8, til
+      // fristen 0x8c4e10 sætter det i bero (0xfb4). Oraklet frø 1: 21 lejebud på tre Arsenal-spillere, alle i tilstand 8 til 30/3 (kontrakttilbuddenes
+      // +0x62 = 0 hele vejen). Før gennemførte vi lejen straks.
+      if (cmLoanAnswerNow(g, p.id, buyer.id, o.seller) !== 0) { reject(o); continue; }
+      if (cmLoanRefuses(g, p, buyer.id)) { cmLoanRejectsMove(o, p); continue; }
+      o.status = 'negotiating';
+      o.cmLoan8 = true;
       continue;
     }
     const t = termsOf(o);
@@ -2390,6 +2411,51 @@ function cmHumanLoanDue(o: TransferOffer, cx: SlDueCtx | null) {
   }
 }
 
+/** TRANSFER_MANAGER::daily_update 0x8c5880 → 0x8c6bc0 (fristtabellen, cmOfferCheck.ts cmDeadlineNations) → 0x8c4e10(nation) for hvert land, hvis
+ *  vindue lukkede i går. For hvert åbent bud (ikke 2/3/0x14/0x10/4, ikke 0xf med +0x2e ≥ 3, ikke 0x13), hvis spiller har en kontrakt (+0x61) og
+ *  hvis tidsnibble (+0x30 & 0xf) er 0:
+ *   A) køberens nation = landet og landets regelsæt +0xc (can_make_offer 0x8e8800 – cmRulesReason) siger nej til køberen i dag (vinduet er lukket):
+ *   B) ellers, for et bud med byttespillere (+4), når kontraktklubbens nation = landet og regelsættet siger nej til kontraktklubben:
+ *  tilstand 1 og nibble 1 (næste vindue), køberens kontrakttilbud på spilleren fjernes (0x4cca70, byttespillerne 0x4ccb30). Er køberen eller
+ *  kontraktklubben menneskestyret (0x7875e0 – også på ferie) → nyheden 0xfb4 (0x8e1150, "… put on hold"); ellers A: trukket 0x8bfcb0, B: afvist
+ *  0x8bf680. Styres køberen ikke af et menneske (0x600a50(køber, 0, …) – på ferie: nej), tilstand 3 og fjernet næste dag (0x8c6220(bud, 1, 0)).
+ *  Tilstand 0xe (0x8c34e0 straks) og menneskekøberens bud i tilstand 1/nibble 1 er ikke porteret (kun nyheden). */
+function cmTransferDeadline(): void {
+  const g = gs();
+  if (!cmMarketOn(g)) return;
+  const today = g.date.slice(0, 10);
+  const names = cmDeadlineNations(today);
+  if (!names.length) return;
+  for (const name of names) {
+    const nat = g.nations.findIndex((n) => n.name === name);
+    if (nat < 0) continue;
+    for (const o of g.offers.slice()) {
+      if (!cmOpen(o) || o.cmSell) continue;
+      const p = g.players[o.player], buyer = g.clubs[o.buyer];
+      if (!p || !buyer || !p.club || (o.cmTime ?? 0) !== 0) continue;
+      const home = p.loan?.from ?? p.club, hc = g.clubs[home];
+      let branch: 'A' | 'B' | null = null;
+      if (buyer.nation === nat && cmRulesReason(g, o, buyer, today) !== 0) branch = 'A';
+      else if (o.swap?.length && hc && hc.nation === nat && cmRulesReason(g, o, hc, today) !== 0) branch = 'B';
+      if (!branch) continue;
+      const humanBuyer = humanClub0(g, buyer.id);
+      if (isHumanClub(buyer.id) || isHumanClub(home)) cmOnHoldNews(o, p, buyer, hc, nat);
+      if (humanBuyer) { o.cmTime = 1; continue; }
+      o.cmK = undefined; o.cmLoanH = undefined; o.cmLoan8 = undefined; o.cmSellWait = undefined; o.cmTalks = undefined; o.cmSwapTalks = undefined;
+      const viaNews = isHumanClub(buyer.id) || isHumanClub(home);
+      cmTmClose(o, 3, 1, 'withdrawn', viaNews ? 0 : 1);
+    }
+  }
+}
+/** 0x8e1150(bud, nation): nyheden 0xfb4 (sub 1, plads 0xa = tilstanden 1) til menneskene i handlen (0x8d1130(bud, 0xf)); teksten 0x8e1370:
+ *  overskriften 0xa9c180 "<spiller> transfer to <køber> put on hold", brødteksten 0xa9c2e0 (med kontraktklub, plads 5) / 0xa9c218 (uden) med
+ *  landets nationalitetsord (plads 9, 0x6181d0). ("A new offer was made by …" 0xa9c1dc kun ved plads 0xa = 0/3.) */
+function cmOnHoldNews(o: TransferOffer, p: Player, buyer: Club, from: Club | undefined, nat: number) {
+  const g = gs();
+  const params = { player: pname(p), buyer: buyer.name, from: from?.name ?? '', nat: cmNatAdj(g, nat), body: from ? 'from' : 'to' };
+  for (const c of new Set([o.buyer, o.seller, p.loan?.from ?? p.club])) if (c && isHumanClub(c)) asOwner(c, () => addNews({ cat: 'transfer', key: 'transfer.cmOnHold', params, link: { kind: 'player', id: p.id } }));
+}
+
 /** 0x8e23d0(bud, grund): nyheden 0xfb7 "<spiller> loan cancelled" (overskriften 0x8e293a, brødteksten 0x8e2570 pr. grund) til menneskene i
  *  handlen (0x8d1130(bud, 0xf)); "{klub}'s <spiller>", når modtageren ikke styrer spillerens klub (0x8e2602) */
 function cmLoanCancelled(o: TransferOffer, p: Player, why: number) {
@@ -2504,6 +2570,8 @@ function cmAiDelay(o: TransferOffer, p: Player, buyer: Club, cx: SlDueCtx): bool
 function cmAiAiDue(cx: SlDueCtx) {
   const g = gs();
   let closed = false;
+  // daily_update 0x8c5880 begynder med fristtabellen 0x8c6bc0 (→ 0x8c4e10)
+  cmTransferDeadline();
   // process_due_offer 0x8c63a0: de lukkede bud, hvis dag er kommet, fjernes (remove_offer 0x8d0f60)
   if (g.cmTmKept?.length) g.cmTmKept = g.cmTmKept.filter((k) => k.until > g.date);
   for (const o of g.offers.slice()) if (o.cmLoan && o.status === 'pending') cmHumanLoanDue(o, cx);
@@ -2523,7 +2591,7 @@ function cmAiAiDue(cx: SlDueCtx) {
     // blevet klubløs), svarer den NYE klub (og handlen 0x8c9390 går til den); før blev buddet lukket (0xf). Et menneske som ny klub får buddet via
     // offersFollowPlayer (offerLive.ts); er køberen selv den nye klub, er buddet faldet (0x8c47d0).
     if (p && buyer && home !== o.seller && home !== buyer.id && !isHumanClub(home)) { o.seller = home; CM_AIAI.follow++; }
-    if (!p || !buyer || home !== o.seller || (p.loan && o.loan) || p.contract?.futureClub || ((isHumanClub(home) || isHumanClub(p.club)) && !o.cm7) || (humanClub0(g, buyer.id) && !o.cmLoanH)) {
+    if (!p || !buyer || home !== o.seller || (p.loan && o.loan) || p.contract?.futureClub || ((isHumanClub(home) || isHumanClub(p.club)) && !o.cm7 && !o.cmLoanH) || (humanClub0(g, buyer.id) && !o.cmLoanH)) {
       // (han er skiftet: 0x8c47d0's 0xf; ellers trukket 0x8bfcb0)
       if (p && home !== o.seller) cmTmClose(o, 0xf, 10, 'withdrawn', 0); else cmTmClose(o, 3, 10, 'withdrawn');
       CM_AIAI.withdrawn++; closed = true; continue;
@@ -2632,7 +2700,7 @@ function cmAiAiDue(cx: SlDueCtx) {
       for (const x of cands) {
         if (x === win) continue;
         if (!x.cmK) { cmTalksRejected(x, p); continue; }
-        CM_AIAI.declined++; cmTmClose(x, 0xf, 10, 'collapsed', isHumanClub(x.buyer) ? 0 : 2); if (x.cmLoanH) cmLoanHumanRejected(x, p);
+        CM_AIAI.declined++; cmTmClose(x, 0xf, 10, 'collapsed', isHumanClub(x.buyer) ? 0 : 2); if (x.cmLoanH && isHumanClub(x.buyer)) cmLoanHumanRejected(x, p);
       }
       if (!win) { closed = true; continue; }
       if (!win.cmK) { const a = win.cmTalks!.terms!; cmAgreed(win, p, a, cmCompleteAgreed); closed = true; continue; }

@@ -89,6 +89,19 @@ export function cmInWindow(w: Win, date: string): boolean {
   return w[1] > w[4] ? date >= s || date <= e : date >= s && date <= e;
 }
 
+/** TRANSFER_MANAGER 0x8c6bc0 (først i daily_update 0x8c5880): fristtabellen TM +0x8a4 (76 poster à 6 byte: regelsæt, vindue, ugedag, dag,
+ *  måned 0–11, åbner = 1/lukker = 0 – læst i oraklets hukommelse) er vinduernes grænser (CM_WINDOWS). En lukkende post, hvis dato (0x40a7d0 –
+ *  windowDate) er i går (0x54c8e0(i dag, 1)), kalder regelsættets +0x2c og 0x8c4e10(regelsættets nation +0xa). Oraklet: England 30/3-02,
+ *  29/3-03, 27/3-04 (fredagen nærmest 26/3 + 1). Returnerer navnene på de nationer, hvis vindue lukkede i går. */
+export function cmDeadlineNations(today: string): string[] {
+  const y = addDays(today, -1);
+  const out: string[] = [];
+  for (const [nat, ws] of Object.entries(CM_WINDOWS)) {
+    if (ws.some((w) => windowDate(Number(y.slice(0, 4)), w[3], w[4], w[5]) === y)) out.push(nat);
+  }
+  return out;
+}
+
 /** Er der et åbent transfervindue for klubbens nation på datoen? (ingen vinduer = altid) */
 export function cmWindowOpen(g: GameState, club: Club, date: string): boolean {
   const ws = CM_WINDOWS[g.nations[club.nation]?.name ?? ''];

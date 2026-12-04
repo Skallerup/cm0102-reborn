@@ -5,13 +5,18 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import { windowLastDay, windowOpen, nextWindow, makeBid, completeTransfer } from '../src/game/transfers';
-import { cmInWindow, cmWindowOpen, CM_WINDOWS } from '../src/game/cmOfferCheck';
+import { cmDeadlineNations, cmInWindow, cmWindowOpen, CM_WINDOWS } from '../src/game/cmOfferCheck';
 import { needsWorkPermit } from '../src/game/rules2001';
 import { cmTransferBudget, cmTransferFunds } from '../src/game/cmBudget';
 import { addDays } from '../src/game/dates';
 import type { Club, GameState } from '../src/game/types';
 
 describe('vinduerne pr. nation (ren tabel)', () => {
+  it('fristen 0x8c6bc0 → 0x8c4e10 dagen efter vinduets slutning (oraklets 0xfb4: England 30/3-02, 29/3-03, 27/3-04)', () => {
+    for (const d of ['2002-03-30', '2003-03-29', '2004-03-27']) expect(cmDeadlineNations(d)).toContain('England');
+    for (const d of ['2002-03-29', '2002-03-31', '2003-03-28']) expect(cmDeadlineNations(d)).not.toContain('England');
+    expect(cmDeadlineNations('2002-02-01')).toContain('Italy');   // 31/1 uden ugedag
+  });
   const fake = (nation: string) => ({ nations: [{ name: nation }] }) as unknown as GameState;
   const club = { nation: 0 } as Club;
   it('Danmark og Sverige har ingen vinduer = altid åbent', () => {

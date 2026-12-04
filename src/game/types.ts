@@ -873,6 +873,10 @@ export interface TransferOffer {
   /** CM 01/02: menneskets lejebud, sælgeren har sagt ja – tilstand 8: lejekontrakten venter på spillerens beslutning (0x4cd230/0x4ce4e0) og
    *  lejegrenen i 0x8c2180 (cmAiAiDue) */
   cmLoanH?: true;
+  /** CM 01/02: computerens lejebud på menneskets spiller, som ferieassistenten har sagt ja til (auto_respond 0x784100 → 0x8c0660): tilstand 8
+   *  UDEN beslutningsdag – lejekontrakten (0x4cc490) lægges først på listen efter svaret, så 0x4cc930 finder den ikke. Buddet står til fristen
+   *  (0x8c4e10 → 0xfb4) */
+  cmLoan8?: true;
   /** computer → computer: køberens kontrakttilbud (0x8c1e40 → 0x4cda70, kontraktens 0x50 bytes), når sælgeren har accepteret – spilleren
    *  afgør det på respondBy (0x4ce4e0); TRANSFER_MANAGER-tilstand 7 */
   cmK?: number[];
