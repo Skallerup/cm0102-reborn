@@ -29,11 +29,11 @@
         },
         {
           "id": "engine-badday",
-          "title": "\"Dårlig dag\"-flaget (kontrakt +0x45 & 0x40000) sættes i originalen af mediehistorien 0x72c1f0; kæden (cmMediaGame.ts) skal sætte det i standardspil (forumtjek punkt 65)",
-          "size": "S",
-          "hours": 3,
+          "title": "\"Dårlig dag\"-flaget (kontrakt +0x45 & 0x40000): det daglige henfald 0x5cffdf (Pressure < 6 → +0x44 −5, rand(Pressure) ≥ rand(50) → ryddes) og motorens læsning 0x6ee2d9 er porteret i standardspil; sætterne mangler der: mediehistorien 0x72c1f0 @0x72d122 (kun bag g.cmStories) og efter kampen 0x6b74a0 (type 0x1e @0x6b7776 rand(Pressure) < rand(10); øvrige typer @0x6b7955 rand(Pressure) < rand(15/8/6) efter alder/Professionalism) med init_matchs historieposter 0x6b8fb0–0x6b9711 (trækker i kampens talrække før tik 0) – forumtjek punkt 65",
+          "size": "M",
+          "hours": 8,
           "gain": 1,
-          "status": "open",
+          "status": "progress",
           "link": "notes/forum/kj838383-check.md"
         },
         {

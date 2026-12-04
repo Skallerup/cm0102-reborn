@@ -903,8 +903,17 @@ function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: num
   // 0x5cfa64: en skade med +0x2c > 30 springer til 0x5d2392
   const w2c = pctx.injuryW2c?.(p) ?? null;
   if (!(w2c !== null && s16(w2c) > 30)) {
+    // 0x5cffdf–0x5d003c: "dårlig dag"-klagen 0x40000 (sat af mediehistorien 0x72c1f0 @0x72d122 og efter kampen 0x6b74a0 @0x6b7776/0x6b7955):
+    // Pressure < 6 → +0x44 −5; rand(Pressure) ≥ rand(50) → klagen ryddes (0x8674e0); derefter springes historierne 0x5d0041–0x5d0e23 over.
+    // Med g.cmStories oversættes stykket mekanisk i storyPre (cmStoriesGame.ts) – her kun for spil uden den kæde.
+    if (g.cmStories !== 1 && (c.b45 & 0x40000)) {
+      const pr = s8(sh(p, 'pressure'));
+      if (pr < 6) c.b44 = clamp100(s8(c.b44) - 5);
+      const r = rand(pr);
+      if (!(r < rand(0x32))) cmFlagClear(c, 0x40000);
+    }
     // 0x5d0601–0x5d0b3d: mediets historier (cmStoriesGame.ts – kun spil startet med dem, g.cmStories)
-    if (g.cmStories === 1) storyHook.f?.(g, p, c, rand, pctx.injury?.(p) ?? (p.injury ? 2 : 0), p.club ? pctx.inSeason?.(p.club) ?? false : false);
+    else if (g.cmStories === 1) storyHook.f?.(g, p, c, rand, pctx.injury?.(p) ?? (p.injury ? 2 : 0), p.club ? pctx.inSeason?.(p.club) ?? false : false);
     // R6 0x5d1119–0x5d1155: +0x49, karrieren slutter (0x7a7eb0); ikke-spillerjob findes ikke hos os
     if (p.cmRetire || p.contract?.cmB49) { cmFlagClear(c, 0x10); cmFlagClear(c, 2); }
     // R3 0x5d115b: skadet (0x62c400 = 2) med +0x2c > 14

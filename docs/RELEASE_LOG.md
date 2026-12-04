@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (motor, ingen spillerlinje): engine-badday: 0x5ce2d0's daglige henfald af kontraktklagen 0x40000 (0x5cffdf–0x5d003c) porteret for spil uden mediekæden; sættere kortlagt (0x72d122 bag cmStories, 0x6b74a0 @0x6b7776/0x6b7955 + init_matchs historieposter 0x6b8fb0–0x6b9711 ikke porteret); fp 83f17709bd06f4d0 uændret
 - 2026-12-04 – Skudt live (v0.46.0): Fællesskab #41: sub_6ce110 (0x6ce110, hvert tik 0x6ba05b) – første spiller på banen tager keeperpladsen (0x6ce1d2–0x6ce1fa) også for mennesket; UI-opstillingen bytter med den, der forlod pladsen; lockstep og FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): Stabens skabelon 0x538200 (sub_535a80): rand([0xae2364]) over hele staff-tabellen 0xae23bc med levende +0x69, træk uden post tæller med i de 250; staffX bruger egen klub; trænerskifter til 31/1 38/35/38 mod 35/34/35 (før 41/39/50); +0x23-fundet var målefejl (cmNp[21] = +0x43); FP 6790e1082c1a9f23 → 83f17709bd06f4d0
 - 2026-12-04 – Skudt live (v0.46.0): Afbrydelse: init_match 0x6b805d–0x6b80f0 (0x923630 kode&3=2, minut rand(2)?rand(25)+15:rand(30)+50 før tilskuertallet 0x6b86bc), run_match_steps 0x6b9e98 (minut·11 < uret, kommentar 0x217b, return 8), efter 0x6b6021 kun 0x4ca6d0/0x55ca00/0x62c080, nyhed 0x924050 + ny dato; lockstep uændret; FP uændret 6790e1082c1a9f23
