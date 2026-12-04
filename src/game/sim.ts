@@ -861,10 +861,7 @@ function newDay() {
   const cmFit = cmFitOn(g);
   // originalens daglige moral (cmPlayerData.ts moraleDay): 2001-verdenen og nye 2026/27-spil i ægte tilstand (cmMediaOn) – ældre 2026/27-spil glider som før
   const cmMorale = cmFit && cmMediaOn(g) && !MORALE_OFF;
-  // 0x5cccd0's planlægger (efter datoskiftet, før dagens konditionsmodul): computerens trupplan 0x83cb40 (cmSquadPlanGame.ts)
-  dayProg(0.02, 'transfers');
-  cmSquadPlanDaily(g);
-  dayProg(0.15, 'daily');
+  dayProg(0.02, 'daily');
   // League::update_for_date 0x6847c0: tv-flytningerne 4 uger frem (cmCalendar.ts – originalens skema for de engelske ligaer)
   cmCalendarDay(g);
   // (runde 10C) Europas lodtrækninger på deres dato (Cup::update_for_date 0x51f890 – cmEurope.ts); næste sæsons turneringer fra den første
@@ -916,6 +913,13 @@ function newDay() {
   // PLAYER_REGEN (0x5cda73/0x5cda7a/0x5cdaa9, lige efter FinanceTable): pensioneringerne, regen-køen og dag 0/80/173/250's nye kandidater (cmRetire.ts)
   cmRetireDaily(g);
   spawnDueRegens();
+  // 0x5cccd0's klubløkke (0x5cdcb4–0x5cdd6d: 0x844540, 0x83a730/0x83b6e0, 0x84a020 make_club_bids) kommer EFTER PLAYER_REGEN 0x7a59e0 (0x5cda73),
+  // FinanceTable 0x59b9c0 (0x5cda66), 0x5ce2d0 (0x5cd9f1) og CONTRACT_MANAGER 0x4c7ac0 (0x5cd406) – computerens trupplan 0x83cb40 (cmSquadPlanGame.ts).
+  // Før (til 4/12) kørte den først på dagen, før pensioneringerne: på spilstartens første dag bød klubberne på de spillende trænere Davis/Leworthy,
+  // før pensionen var meldt (rækkens +0xb bit 0x10), og de skiftede i juli – i oraklet afviser 0x4cda70 buddet samme dag (staff-jobs runde 25)
+  dayProg(0.21, 'transfers');
+  cmSquadPlanDaily(g);
+  dayProg(0.23, 'daily');
   for (const p of Object.values(g.players)) {
     if (p.injury && (!cmFit || p.injury.key === 'awol')) {
       p.injury.days--;
