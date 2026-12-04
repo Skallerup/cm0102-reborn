@@ -1175,7 +1175,9 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     if (bestP < probe * 0.05) PREF_REF = -1;
   }
   if (staffSize >= 145 || PREF_REF >= 0) {
-    const keep = new Set<number>([...players.map((p) => p[0] as number), ...staff.map((x) => x[9])]);
+    // 0x524d70/0x5267c0: præferenceposten følger hver person i hukommelsen – også ikke-spillerne uden for spillets stab (staffX: stab ved
+    // skjulte klubber, ledige …), fx Dick Shakespeare (UCD) og Jimmy Rimmer (oraklets 0x844780 @0x8451d6)
+    const keep = new Set<number>([...players.map((p) => p[0] as number), ...staff.map((x) => x[9]), ...staffX.map((x) => x[9])]);
     for (let i = 0; i < tStaff.count; i++) {
       const o = tStaff.offset + i * staffSize;
       if (o + staffSize > files['staff.dat'].byteLength) break;

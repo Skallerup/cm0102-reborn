@@ -588,7 +588,9 @@ if (w.staff) {
 }
 // (forholdene) præferencerne kun for de personer og klubber, der er med (cmRelations.ts – id'er uden for spillet bliver 0 ved nyt spil)
 if (w.cmRaw?.prefs) {
-  const keptStaff = new Set((w.staff ?? []).map((s) => s[9]));
+  // (staffX: de ikke-spillere i originalens hukommelse uden for spillets stab – 0x524d70 indlæser også deres præferencer; kun 2001, 2026/27's
+  // staffX er allerede flyttet til world-cm-staff.json her)
+  const keptStaff = new Set([...(w.staff ?? []), ...(w.staffX ?? [])].map((s) => s[9]));
   for (const k of Object.keys(w.cmRaw.prefs)) if (!keptPlayers.has(Number(k)) && !keptStaff.has(Number(k))) delete w.cmRaw.prefs[Number(k)];
   for (const k of Object.keys(w.cmRaw.clubPrefs ?? {})) if (!keptClubs.has(Number(k))) delete w.cmRaw.clubPrefs![Number(k)];
 }

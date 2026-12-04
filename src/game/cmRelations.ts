@@ -137,11 +137,13 @@ export function fadeRelations(o: Person, rand: (n: number) => number): void {
 
 // ---------------------------------------------------------------- nyt spil
 
-/** de indlæste personer pr. databasens id (spillere og databasens stab) */
+/** de indlæste personer pr. databasens id (spillere, databasens stab og de øvrige ikke-spillere i hukommelsen) */
 export function personIndex(g: GameState): Map<number, Person> {
   const m = new Map<number, Person>();
   for (const p of Object.values(g.players)) if (!p.regen) m.set(p.id, p);
   for (const s of Object.values(g.staff)) if (s.cmId !== undefined && !s.cmExtra) m.set(s.cmId, s);
+  // de øvrige ikke-spillere i hukommelsen (cmExtra – Staff Search) har også deres præferencepost (0x524d70/0x5267c0)
+  for (const s of Object.values(g.staff)) if (s.cmId !== undefined && s.cmExtra && !m.has(s.cmId)) m.set(s.cmId, s);
   return m;
 }
 
