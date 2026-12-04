@@ -102,6 +102,19 @@ function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, 
  *  med g.cmStaffMem – ønskelisternes hukommelse cmSlMem.ts skriver ham heller ikke), findes ikke i originalen – klubben har ingen manager (+0xcf = 0).
  *  Oraklet 14/7-01 (størrelse 2): F.C. Barcelonas +0xcf = 0, så 0x83c090 tager standardformationen (+7 = 0); før brugte planen Charly Rexach
  *  (formation 6) og fik andre pladsmasker og -grupper – Barcelona/Juventus satte Vieira (£16,7M) som mål ved spilstarten */
+/** club +0xbf ≠ NULL: databasens formand er i hukommelsen (newgame.ts' staffX-løkke: cmExtra, databasejob 1, cmClub = klubben). Uden stabens
+ *  hukommelse (cmStaffMem) som før: altid */
+const chairMem = new WeakMap<GameState, Set<number>>();
+export function chairInMem(g: GameState, cid: number): boolean {
+  if (!g.cmStaffMem) return true;
+  let set = chairMem.get(g);
+  if (!set) {
+    set = new Set<number>();
+    for (const s of Object.values(g.staff)) if (s.cmExtra && s.cmDbJob === 1 && s.cmClub !== undefined) set.add(s.cmClub);
+    chairMem.set(g, set);
+  }
+  return set.has(cid);
+}
 export function planManager(g: GameState, cid: number): Staff | null {
   const st = g.staff[g.clubs[cid]?.manager ?? -1];
   return st && (!g.cmStaffMem || st.cmMem) ? st : null;
@@ -239,7 +252,9 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   // 0x83bf40 (0x83cda7, når planen kører forbi indgangen): klubbens mål-omdømme til viljen 0x844780 (cmBoardInterest.ts)
   if (planRes.ran) {
     const mg = planManager(g, cid);
-    const ch = g.cmChair?.[cid], fch = g.cmFin?.[cid]?.chair;
+    // formanden club +0xbf (0x83bfc7): kun når han er i hukommelsen (0x527240/0x5267c0 – databasens formand, staffX-rækken med job 1). Oraklet
+    // 14/7-01: Dalian Shide/University College Dublin uden formand og manager → 7011 = 25111/10 + 4500 (vores 9596 med formanden)
+    const ch = chairInMem(g, cid) ? g.cmChair?.[cid] : undefined, fch = g.cmFin?.[cid]?.chair;
     (g.cmTargetRep ??= {})[cid] = targetRep(g.cmCrowd?.[cid]?.[0] ?? 0, rep, hum,
       mg?.cmNp ? [mg.cmHid?.[1] ?? 10, mg.cmNp[0x1d - 0x0e] ?? 0] : null, ch && fch ? [ch[2], ch[1], fch[1]] : null);
   }
@@ -308,6 +323,11 @@ export function cmSquadPlanStart(g: GameState): void {
   // (2026/27) cmMarketOn kræver posten fra første klub; den originale database som før (nøglernes rækkefølge i gemte spil uændret)
   if (!cmActive(g)) g.cmPlan ??= {};
   const clubs = Object.values(g.clubs), prog = SQUADPLAN_PROGRESS.cb;
+  // 0x839a80 (Shortlist_Manager's klubposter, 0x839b9e–0x839ba6): +5 mål-omdømmet = klubbens omdømme +0x80 for ALLE klubber – kun 0x83bf40
+  // (planen nedenfor/0x48aff0) skriver det siden. Oraklet 14/7-01: 1722 af 2346 klubber har +5 = omdømmet (University College Dublin 2000).
+  // Før stod 0 for klubberne uden plan, så viljen 0x844780 (eE = ·0,4 mål-omdømmet) gav dem for lidt (Shakespeare/UCD 2,19 mod oraklets 1,81)
+  const tr = (g.cmTargetRep ??= {});
+  for (const c of clubs) tr[c.id] ??= clubRepMem(g, c.id);
   // stabens hale (cmStaffMove.ts staffTail) deler personlisten for hele løkken (cmBoardGame.ts withSharedPersons – ingen fyringer ved starten)
   let progT = 0;
   withSharedPersons(g, () => {
