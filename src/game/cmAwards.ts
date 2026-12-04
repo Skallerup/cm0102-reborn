@@ -898,7 +898,13 @@ function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: num
   const win: CmAwWin = { a: def.id, y: season, d: addDays(g.date, -1), w, ...(m !== undefined ? { m } : {}), ...(team ? { team } : {}) };
   s.won.push(win);
   const name = cmAwardName(def.id);
-  for (const x of w.slice(0, 1)) raiseRep(g, x, def.rep);
+  // vinderen 0x412f00(a3, a4); årets priser (YEAR_AWARD 0x9302f0) også 2.- og 3.-pladsen med ftol(a·0,75) [0x969040] @0x930405 og
+  // ftol(a·0,5) [0x968968] @0x93049f – for managere dermed også klubbens +1000 på bestyrelsens tillid
+  const yearly = def.kind === 'year' || def.kind === 'mgrYear';
+  w.slice(0, yearly ? 3 : 1).forEach((x, i) => {
+    const f = [1, 0.75, 0.5][i];
+    raiseRep(g, x, i === 0 ? def.rep : [Math.trunc(def.rep[0] * f), Math.trunc(def.rep[1] * f)]);
+  });
   if (team) for (const [pid, club] of team) if (pid) raiseRep(g, { id: pid, club, name: '' }, def.rep);
   // Staff_Records::add_month_award_record 0x86c8c0 (set_winner 0x7671c0 – vinderen) / add_year_award_record 0x86c390 (0x9302f0 – de tre
   // pladser): spillere (ikke job 5/12) med kontrakt (ikke type 5) får forlængelsestilbuddet 0x86cb5d/0x86c62d (cmContractRenewals)
