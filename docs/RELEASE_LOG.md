@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Dagens rækkefølge 0x5cccd0: klubløkken (0x844540/0x83a730/0x84a020 @0x5cdc5b–0x5cdd6d, kun tidspunkt 0) efter dagens transfers/kontrakter/pensioner og datoskiftet – cmSquadPlanDaily flyttet; offerFollows-test frø 4 → 5; åbent: processOffers/cmStaffMovesDaily kører efter klubløkken (0x8c5880 før); FP ændret (7187a549c1ba34c4 før rebase)
 - 2026-12-04 – Skudt live (v0.46.0): Skabelonpuljen 0x537640 (levende staff-tabel, rand(antal) med spring, poolSet, 0x53a610 med Free Role/fødder, fødder før skabelonen) + 0x527240's 355 genererede stabsfolk før reserverne (0x524ea0); ikke-spillere 2124 mod 2123; NatFit 12,19/12,11/12,10 mod 12,12/12,14/12,19; cmResStop-testen frøuafhængig; FP ba8ae708397d077b → ca2f73159388e56e
 - 2026-12-04 – Skudt live (v0.46.0): tr-pool: kø-datoen 0x7a660b → 0x456770 streng (i dag > datoen); regenkøen 30/6-02 og klubvalget 0x7abac0 ellers 1:1 – frø 1's 47 mod 31 er tilfældighed; + k7-pool-flow.ts; FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): sel-rep0xd: nation_comp.dat +0x69 (VM-kval 20, EM-kval 18, VM 20, EM 19, Copa 17, ACN 13, U21 1) læst ind i cmCompRep (world-original genbygget) – 0x6d26b0, fixture +0x14, udtagelsen; VM-vinduet +0xd 42–55k mod 59–86k (før 10–14k); NatFit: skabelonpuljen 0x537640 ikke porteret; 3.9.65/68 id-forskydning åben; FP d6d2999d918749e4 → ba8ae708397d077b
