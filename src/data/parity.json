@@ -85,7 +85,7 @@
         },
         {
           "id": "sel-rep0xd",
-          "title": "Omdømme (+0xd): landsholdsturneringernes omdømme (nation_comp.dat +0x69) rettet 4/12 (glid −3..−10 % → −2..−5 %). Startegenskaber: skabelonpuljen 0x537640 som levende staff-tabel + fødderne før skabelonen rettet 4/12 (NatFit 11,5 → 12,2 = oraklet; alle udfyldte −0,28 → −0,14). Rest: ikke-spillernes antal i tabellen (1.769 mod 2.123)",
+          "title": "Omdømme (+0xd): landsholdsturneringernes omdømme (nation_comp.dat +0x69) rettet 4/12 (glid −3..−10 % → −2..−5 %). Startegenskaber: skabelonpuljen 0x537640 som levende staff-tabel + fødderne før skabelonen rettet 4/12 (NatFit 11,5 → 12,2 = oraklet; alle udfyldte −0,28 → −0,14). Ikke-spillerne i tabellen: 0x527240's 355 genererede (kaldt først i 0x524d70) talt med 4/12 – 1.769 → 2.124 (orakel 2.123), tabellen 8.871 mod 8.904. Rest: 33 spillerposter (databasens −27, reserver −6); udfyldte snit −0,14/−0,18 over 3 frø (støj)",
           "size": "S",
           "hours": 3,
           "gain": 0.5,
