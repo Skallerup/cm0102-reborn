@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): Vejr 0x923630/0x923010: kun ligakampe uden tag, ikke sidste 60 dage (0x669360), regn 1–13 °C uden undersoil/< 20.000 (kode 9), sne/hagl i frost (kode 5), MATCH_DAY 0x6b3d20 → 0x5ab510/0x5aa680, nyhed 0x923cc0/0x923dd0; 5 mod oraklets 16 over 3 frø (vejrets talrække); afbrydelser/P-P-post ikke porteret; FP uændret
 - 2026-12-04 – Skudt live (v0.46.0): Kontraktsvaret 0x4d49a0: 0x846920 @0x4d4bbe + rand(3) @0x4d4d12 for alle klubber, nyhed 0xbb8 via 0x8d1da0/0x7861e0, tekst 0x4d4fb0 spillervarianter (38 exe-strenge); 0xbb8 26,7 mod 23,7 pr. sæson (før 0); FP 72bee8a68780465a → d2bcb05a46dcd2bf
 - 2026-12-04 – Skudt live (v0.46.0): Ejerens billede: statusboks 0x491380 (strenge 0x99c1b8–0x99c228) fra tabelstatus +0x37: 5 C, 0 P, 3 R, 1/2 Pl, 6–8 Q; #78150d; CL-grupper fra meta.gst
 - 2026-12-04 – Skudt live (v0.46.0): Delay 0x8c36b0: nyhed 0xfab (0x8dda90/0x8ddc70) straks til en menneskelig sælger; runder +0x2e, computersælger afviser med rand(2·runder) ≠ 0 (0x8bf680 grund 6); transfervinduet 0x579b30 → 0x8e8c40 allerede 1:1 (død englandLoanRefused slettet); K5 212 → 211
