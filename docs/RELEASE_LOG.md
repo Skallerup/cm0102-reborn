@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-04 – Skudt live (v0.46.0): eco-board: YEAR_AWARD 0x9302f0 kalder 0x412f00 for alle tre pladser (1 / 0,75 / 0,5; @0x93036b/0x930405/0x93049f) → klubbens tillid +1000 (@0x413112); tillid 30/6 frø 1 7765 mod 7800, frø 2 7580 mod 7578; FP uændret fbfa0e3dae8c6d3a
 - 2026-12-04 – Skudt live (v0.46.0): Europa: CL 0x904210 (ingen spare-opfyldning, tabt plads 0x90453e), UEFA 0x904580 (pokal +0x1e/ligacup +0x22, 0x4afd80, semifinalister +0x440 0x905790/0x519fc0); cupWinners tog sidste engelske pokal (Vans Trophy); åbent: semifinalisternes playoff, Synot B (HCM222); FP ændret (cdc… målt på gammel base: 32b449e0b8a7bd41)
 - 2026-12-04 – Skudt live (v0.46.0): engine-est: 0x6df4ae styrke = 0x6e86d0 managerens bedømmelse (perceivedFor) + assists = MATCH_PLAYER +0x10 (0x706e44/0x706f7d/0x7070e1) – oraklet Beckham/Giggs 15; K5 224 → 220; + kalender: tv 0x685640 og add_fixture-rækkefølge 1:1 (rest = RNG); FP 1ec22da7c7ecfd42 → 6ceee712f04af288
 - 2026-12-04 – Skudt live (v0.46.0): tr-loan: lejebud til mennesket forfalder ikke (cmMarketOn) – oraklet: åbne median 27 dage, 16/31 åbne ved sæsonslut, blokerer pladsen (0x83cb40 trin 4, +0x17 ≠ −1); udlejede s2 20/10/19 mod 9/9/6 (støj); lejesporet parkeres; FP uændret
