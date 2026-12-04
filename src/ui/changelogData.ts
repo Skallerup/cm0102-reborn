@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-04',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Spillende trænere fra klubber uden for spillets stab (fx Steve Davis/Northwich) bliver ikke længere jagtet som spejdere – deres vilje til stabsjob regnes nu som i originalen.", en: "Player-coaches at clubs outside the game's staff (e.g. Steve Davis/Northwich) are no longer chased as scouts – their interest in staff jobs is now calculated as in the original." },
       { da: "Spillere, der blev fornyet før 3/12, men hvis nyhed om den nye kontrakt er forsvundet fra nyhedslisten, mister nu \"Wants a new contract\" ved indlæsning.", en: "Players renewed before 3 Dec whose new-contract news has dropped out of the news list now lose \"Wants a new contract\" when the game is loaded." },
       { da: "Lejebud på dine egne spillere giver nu originalens nyhed (\"{klub} loan offer for {spiller}\") med lejeklubbens andel af lønnen – før kom der ingen nyhed.", en: "Loan offers for your own players now arrive as the original news item (\"{club} loan offer for {player}\") including the loan club's share of the wages – previously no news was sent." },
       { da: "Nyt spil: fremdriftsbjælken står ikke længere stille omkring 17–22 %, men bevæger sig også gennem dage med mange kampe.", en: "New game: the progress bar no longer stalls around 17–22 %, but keeps moving through days with many matches." },
