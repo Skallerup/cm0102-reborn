@@ -7,13 +7,13 @@ import { act } from '../../game/actions';
 import { ageOn } from '../../game/dates';
 import { nationLanguage } from '../../game/languages';
 import { fireStaff } from '../../game/staff';
-import { cmCapsLine, cmDualNation, cmCoachingStyle, cmExpectedRole, cmJobKey, cmStaffClub, cmOtherStyles, cmPrefFormation, cmPrefStyle, cmRolesFor, cmStaffAttrList, cmStaffInterested, cmStaffOfferWithdrawable } from '../../game/cmStaff';
+import { cmCapsLine, cmDualNation, cmCoachingStyle, cmExpectedRole, cmJobKey, cmStaffClub, cmOtherStyles, cmPrefFormation, cmPrefStyle, cmRolesFor, cmStaffAttrList, cmStaffInterested, cmStaffOfferWithdrawable, cmStaffOpenOffers } from '../../game/cmStaff';
 import type { Staff, StaffRole } from '../../game/types';
 import { dateFmt, getLang, moneyWage, natName, t } from '../../i18n';
 import { CxDrop, classicDate, titleColors, useClassicDialog, type DropItem } from '../classic';
 import { DEMONYM } from '../demonyms';
 import { askConfirm } from '../confirm';
-import { Tabs } from '../components';
+import { ClubLink, Tabs } from '../components';
 import { useGame, useNav, useRouteState } from '../core';
 import { Head, possessiveName } from './common';
 import { ActionMenu, ModeBtn, ProfileTab as PlayerProfileTab, type PMode } from './PlayerClassic';
@@ -96,14 +96,15 @@ function TransferTab({ s }: { s: Staff }) {
   const lang = (code: string | undefined) => { if (!code) return ''; try { const n = new Intl.DisplayNames([t('cl.locale')], { type: 'language' }).of(code) ?? code; return n.charAt(0).toUpperCase() + n.slice(1); } catch { return code; } };
   // *estimeret*: modersmålet og klubbens lands sprog (originalens sprogliste pr. person er ikke i world-filerne)
   const fluent = [...new Set([nationLanguage(g, s.nation), s.club ? nationLanguage(g, g.clubs[s.club]?.nation ?? s.nation) : undefined].filter(Boolean))].map((c) => lang(c as string));
-  const offers = (g.cmStaffOffers ?? []).filter((o) => o.staff === s.id).map((o) => g.clubs[o.club]?.short ?? '');
+  // 0x87e599–0x87ec43: én linje pr. åbent bud – "{Club} - free transfer" (0xa8abb4), ellers "None" (0xa8ad44); se cmStaffOpenOffers
+  const offers = cmStaffOpenOffers(g, s);
   const interested = cmStaffInterested(g, s).map((c) => g.clubs[c]?.short || g.clubs[c]?.name || '');
   const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ${t('common.and')} ${xs[xs.length - 1]}` : xs[0] ?? '');
   return <Ruled rows={[
     [t('cl.pl.availability'), t('cm.tr.unknown')],
     [t('cl.pl.languages'), fluent.length ? and(fluent) : '-'],
     [t('cm.tr.basicLang'), '-'],
-    [t('cl.pl.offers'), offers.length ? offers.join(', ') : t('cm.ct.none')],
+    ...(offers.length ? offers.map((c, i): [ReactNode, ReactNode] => [i ? '' : t('cl.pl.offers'), <><ClubLink id={c} />{t('cl.st.offerFree')}</>]) : [[t('cl.pl.offers'), t('cm.ct.none')] as [ReactNode, ReactNode]]),
     [t('cl.pl.interested'), interested.length ? interested.join(', ') : t('cm.ct.none')],
     [t('cl.pl.future'), '-'],
   ]} />;

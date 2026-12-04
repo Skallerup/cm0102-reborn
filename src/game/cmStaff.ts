@@ -718,3 +718,19 @@ export function cmStaffConfirmAnswer(g: GameState, newsId: number, answer: 'yes'
 export function cmStaffOfferWithdrawable(g: GameState, sid: number): boolean {
   return (g.cmStaffOffers ?? []).some((o) => o.staff === sid && o.club === g.userClub && !o.confirmed);
 }
+
+/** Transfer-fanens "Offers" (0x87dd80 @0x87e599–0x87ec43) for en ikke-spillende stabsperson: TRANSFER_MANAGER's åbne bud på personen
+ *  (0x8cde70/0x68d1b0) – computerklubbernes stabsbud (build_bid 0x8e6444: +0x2f = 1, cmStaffMoves) og menneskets Offer Contract (0x4e4820 →
+ *  0x8e56a0(staff, klub, 0, −1, 1) → build_bid med +0x2f = 1, cmStaffOffers), i budrækkefølgen. Et bud vises (0x87e8c7–0x87e921), når personens
+ *  kontraktklub eller køberen er den seende managers klub (0x600c90(klub, 0, 1)), buddet er offentligt (+0x2d – aldrig for en ikke-spiller:
+ *  build_bid 0x8e5daf/0x8e6029 kræver spillerdata +0x61, ellers +0x2d = 0) eller personen er på managerens shortliste (0x7f7490 – stab kan ikke
+ *  shortlistes i spillet). Teksten (0x87ea58–0x87eb21): med +0x2f = 1, uden byttespiller og uden leje "{Club} - free transfer" (0xa8abb4). */
+export function cmStaffOpenOffers(g: GameState, s: Staff): number[] {
+  const me = g.userClub;
+  if (!me) return [];
+  const all: { c: number; d: string }[] = [
+    ...(g.cmStaffMoves ?? []).filter((m) => m.s === s.id).map((m) => ({ c: m.c, d: m.at ?? '' })),
+    ...(g.cmStaffOffers ?? []).filter((o) => o.staff === s.id).map((o) => ({ c: o.club, d: o.date })),
+  ];
+  return all.filter((x) => g.clubs[x.c] && (s.club === me || x.c === me)).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)).map((x) => x.c);
+}
