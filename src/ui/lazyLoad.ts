@@ -25,6 +25,8 @@ function blocked(reason: string, user: boolean): boolean {
 export function hardReload(reason = 'button', user = true): boolean {
   if (blocked(reason, user)) return false;
   reloading = true;
+  // (5/12) diagnose: hvorfor genindlæste spillet sig selv? (online/continueTrace.ts melder det ved næste start)
+  try { sessionStorage.setItem('cm-selfreload', `${reason}@${Date.now()}`); } catch { /* privat */ }
   const go = () => {
     try {
       const u = new URL(location.href);

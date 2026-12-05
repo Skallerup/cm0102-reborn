@@ -96,5 +96,8 @@ export function readContinueInterrupted(now = Date.now()): string | null {
     `hidden ${tr.hidden}x${tr.th ? ` (first at ${Math.round((tr.th - tr.t0) / 1000)} s)` : ''}`,
     ...(tr.tp ? [`last progress at ${Math.round((tr.tp - tr.t0) / 1000)} s${tr.ph ? ` (${tr.ph})` : ''}`] : []), tr.leave ? `pagehide at ${Math.round((tr.leave - tr.t0) / 1000)} s` : 'pagehide no',
   ];
+  let self = '';
+  try { const v = sessionStorage.getItem('cm-selfreload'); sessionStorage.removeItem('cm-selfreload'); if (v) { const [r, at] = v.split('@'); if (now - Number(at) < 10 * 60_000) self = r; } } catch { /* privat */ }
+  if (self) parts.push(`self-reload ${self}`);
   return `${head}: the page was ${tr.leave ? 'left' : 'reloaded'} ${Math.round((now - tr.t0) / 1000)} s into Continue Game (${parts.join(', ')})`;
 }
