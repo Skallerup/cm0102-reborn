@@ -154,6 +154,8 @@ export interface SlMem {
   rc?: Map<number, Float64Array>;
   /** offersSig ved sidste writeOfferRecs i dagens tilbudskørsler */
   offSig?: string;
+  /** writeFutFlags: spillerne og deres +0x86e-adresse (bygget, når W.players har en anden størrelse) */
+  fut?: { n: number; ps: Player[]; f: Int32Array };
   /** planValue: dommerens (0x6e6340's J) og arg6's dele pr. personpost; hukommelsens id → stabens person */
   jinf?: Map<number, JInf>; a6inf?: Map<number, A6Inf | null>; memStaff?: Map<number, Staff>;
   /** (runde 13) frasorteringens faste dele pr. person og liste for dagens hukommelse (frBits, skipRun) */
@@ -654,10 +656,17 @@ function writeFutFlags(S: SlMem): void {
   // 0x8cb9a0 (0x8cbb34): et aftalt fremtidigt skifte – spillerens +0x86e-byte |= 0x10 (get_future_transfer 0x8cca10; ønskelisterne springer ham over)
   const futFree = new Set<number>();
   for (const o of S.g.offers) if (o.cmAi && o.status === 'accepted' && o.cmFut && !o.seller) futFree.add(o.player);
-  for (const [p] of S.M.W.players) {
-    const pm = memOf.get(p.id);
-    if (pm === undefined) continue;
-    const f = (T86E0 + 8 * pm) >>> 0, b = m.u8(f);
+  // (hastighed, 5/12) spillerne med hukommelsespost og adressen én gang pr. hukommelse (dagens tilbudskørsler skriver flagene før hver kørsel)
+  const W = S.M.W.players;
+  let fu = S.fut;
+  if (!fu || fu.n !== W.length) {
+    const ps: Player[] = [], fs: number[] = [];
+    for (const [p] of W) { const pm = memOf.get(p.id); if (pm === undefined) continue; ps.push(p); fs.push((T86E0 + 8 * pm) >>> 0); }
+    fu = S.fut = { n: W.length, ps, f: Int32Array.from(fs) };
+  }
+  const { ps, f: fa } = fu;
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i], f = fa[i] >>> 0, b = m.u8(f);
     if (p.contract?.futureClub || (!p.club && futFree.has(p.id))) { if (!(b & 0x10)) m.w8(f, b | 0x10); } else if (b & 0x10) m.w8(f, b & ~0x10);
   }
 }
@@ -2554,19 +2563,24 @@ function run842c00(S: SlMem, reqs: [number, number][], rand: (n: number) => numb
   if (seen) {
     for (const cid of clubs) if (cid > maxC) maxC = cid;
     ent0 = m.u32(S.slm + 0xdc) >>> 0;
-    before = new Map();
-    const snap = (a0: number, a1: number) => { for (let p = a0 >>> 12; p <= (a1 - 1) >>> 12; p++) if (!before!.has(p)) before!.set(p, (m as SparseMem).readPage(p << 12).slice()); };
-    snap(SLOTS0, SLOTS0 + 0x5c8 * (maxC + 1)); snap(ent0, ent0 + 9 * (maxC + 1));
+    // (hastighed, 5/12) i stedet for en kopi af alle siderne før kørslen: siderne findes (som readPage før), og hukommelsen kopierer en side,
+    // første gang kørslen skriver i den (SparseMem.watchWrites) – de urørte sider er uændrede
+    const sp = m as SparseMem, a0 = SLOTS0 >>> 12, a1 = (SLOTS0 + 0x5c8 * (maxC + 1) - 1) >>> 12, b0 = ent0 >>> 12, b1 = (ent0 + 9 * (maxC + 1) - 1) >>> 12;
+    for (let p = a0; p <= a1; p++) sp.readPage(p << 12);
+    for (let p = b0; p <= b1; p++) sp.readPage(p << 12);
+    before = sp.watchWrites(a0, a1, b0, b1);
   }
   S.M.setRand(rand);
-  shared(() => {
-    for (const [pid, flag] of reqs) {
-      const id = S.memOf.get(pid);
-      if (id === undefined) continue;
-      SL_OFFERED.calls++;
-      slCall(S.c, 0x842c00, S.slm, (m.u32(G.STAFF) + 0x6e * id) >>> 0, flag);
-    }
-  }, S);
+  try {
+    shared(() => {
+      for (const [pid, flag] of reqs) {
+        const id = S.memOf.get(pid);
+        if (id === undefined) continue;
+        SL_OFFERED.calls++;
+        slCall(S.c, 0x842c00, S.slm, (m.u32(G.STAFF) + 0x6e * id) >>> 0, flag);
+      }
+    }, S);
+  } finally { if (before) (m as SparseMem).unwatchWrites(); }
   // (hastighed, 30/11) uden tællingen SL_OFFERED.changed (JSON af alle klubbers planer to gange om dagen – ingen læste den)
   if (before && seen) {
     // (hastighed, trin 5l) kun klubberne med ændrede bytes – de uændrede har allerede netop disse pladser i spillet

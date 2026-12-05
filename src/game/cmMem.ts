@@ -68,7 +68,22 @@ export class SparseMem implements CmMem {
     if (this.under) { const u = this.under.dir[p >>> 10][p & 1023]; if (u !== null) return u; }
     return this.page(p)!;
   }
+  /** (hastighed 5/12) før-billedet af de overvågede sider (watchWrites): en kopi af siden, første gang den hentes til skrivning */
+  private cow: Map<number, Uint8Array> | null = null;
+  private cwA0 = 0; private cwA1 = -1; private cwB0 = 0; private cwB1 = -1;
+  /** overvåg sidenumrene [a0, a1] og [b0, b1]: hver side, der hentes til skrivning (page), kopieres først (indholdet før skrivningen) – sider, der
+   *  ikke er i kortet, er uændrede. Siderne skal findes (egne eller den underliggendes), før overvågningen starter. */
+  watchWrites(a0: number, a1: number, b0: number, b1: number): Map<number, Uint8Array> {
+    this.cwA0 = a0; this.cwA1 = a1; this.cwB0 = b0; this.cwB1 = b1;
+    return (this.cow = new Map());
+  }
+  unwatchWrites(): void { this.cow = null; this.cwA1 = -1; this.cwB1 = -1; }
+  private cowSnap(p: number): void {
+    const b = this.dir[p >>> 10][p & 1023] ?? (this.under ? this.under.dir[p >>> 10][p & 1023] : null);
+    this.cow!.set(p, b ? b.slice() : new Uint8Array(1 << PAGE));
+  }
   page(p: number, create = true): Uint8Array | undefined {
+    if (this.cow !== null && ((p >= this.cwA0 && p <= this.cwA1) || (p >= this.cwB0 && p <= this.cwB1)) && !this.cow.has(p)) this.cowSnap(p);
     if (p === this.cp) return this.cb;
     const b = this.dir[p >>> 10][p & 1023];
     if (b !== null) { this.cp = p; this.cb = b; return b; }
