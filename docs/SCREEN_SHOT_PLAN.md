@@ -2,7 +2,7 @@
 
 Brug: hovedsessionen styrer originalen (Bosman Edition, testspil – ALDRIG ejerens karriere) med `cmctl` (`shot f.png`, `click x y`, `move`, `key`, `type`;
 billedet er 2560x1664 for et 1280x832-vindue). Byg: `swiftc -O scripts/cmctl.swift -o <scratch>/cmctl`. Én `shot` pr. skærm/fane/menu.
-Udtræk: `npx tsx scripts/text-parity.ts --list ""` (125 nøgler, 17/12-status) / `--top`. Eksisterende billeder: `~/cm0102-engine/work-ui/{history,newgame,r2,r3,r4}`,
+Udtræk: `npx tsx scripts/text-parity.ts --list ""` (125 nøgler, 5/12-status) / `--top`. Eksisterende billeder: `~/cm0102-engine/work-ui/{history,newgame,r2,r3,r4}`,
 `~/Claude-Screenshots` (107 ejerbilleder, ikke navngivet) og noter i `docs/ORIGINAL-UI.md` – de dækker Squad, Tactics, Training, Next Match, Finances, Last Match,
 sidemenuer, Game Options. Mangler billeder (ingen note): Player-skærmen i detaljer, International/VM/EM, Awards, Manager History, Job Information, Staff-rapporter, Competitions-faser, kampskærmen.
 `docs/k3-noter.md` har baggrunden: mange nøgler er kolonne-/knapetiketter fra datafiler (ikke exe-strenge) og kan kun findes ved at læse skærmen.
