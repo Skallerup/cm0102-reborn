@@ -150,6 +150,10 @@ export interface SlMem {
     rd: Map<string, ReturnType<typeof roleDataOf>> };
   /** spillerne pr. klub (refreshClub) */
   byClub?: Map<number, [Player, number][]>;
+  /** refreshClub's sidst skrevne tal pr. klub (8 pr. spiller i byClub-rækkefølgen: værdi, kontrakt, b3d, b3e, b3f, b4e, b4f) */
+  rc?: Map<number, Float64Array>;
+  /** offersSig ved sidste writeOfferRecs i dagens tilbudskørsler */
+  offSig?: string;
   /** planValue: dommerens (0x6e6340's J) og arg6's dele pr. personpost; hukommelsens id → stabens person */
   jinf?: Map<number, JInf>; a6inf?: Map<number, A6Inf | null>; memStaff?: Map<number, Staff>;
   /** (runde 13) frasorteringens faste dele pr. person og liste for dagens hukommelse (frBits, skipRun) */
@@ -574,6 +578,10 @@ function readPairs(S: SlMem): void {
  *  +0x86e-byte: +0 bit 0 = et åbent bud (ryddes, når det sidste lukkes – samme test som get_offers_for_player 0x8c5cf0: ikke 2/3/4/0x10/0x14 og
  *  ikke 0xf med +0x2e ≥ 3), +1 = antallet i tabellen. Oraklets dagsbilleder 15/7–29/8: flaget og antallet stemmer for alle spillere. */
 function writeOffers(S: SlMem): void {
+  writeOfferRecs(S);
+  writeFutFlags(S);
+}
+function writeOfferRecs(S: SlMem): void {
   const { m, g, memOf } = S;
   const tm = m.u32(0xde1f54);
   const n = g.nextId.offer + 1;
@@ -632,6 +640,17 @@ function writeOffers(S: SlMem): void {
     }
     i = j;
   }
+}
+/** (hastighed, 5/12) det, writeOfferRecs læser af spillet – dagens tilbudskørsler (cmSlOfferInline) skriver buddene igen kun, når det er ændret */
+function offersSig(g: GameState): string {
+  let s = `${g.nextId.offer}|`;
+  for (const o of g.offers) s += `${o.id},${o.status},${o.buyer},${o.seller},${o.player},${o.created},${o.fee},${o.loan ? 1 : 0},${o.cmFut ? 1 : 0},${o.cmTalks?.agreed ? 1 : 0},${o.cmTalks?.state},${o.cmSell?.state ?? '-'},${o.cmDelay ? 1 : 0},${o.cmAi ? 1 : 0},${o.cmK ? 1 : 0},${o.cmR},${o.pub},${o.lgFee},${o.lgApps},${o.intFee},${o.intApps},${o.sellOn},${o.months};`;
+  s += '|';
+  for (const k of g.cmTmKept ?? []) s += `${k.id},${k.buyer},${k.player},${k.created},${k.fee},${k.loan ? 1 : 0},${k.st},${k.r},${k.pub};`;
+  return s;
+}
+function writeFutFlags(S: SlMem): void {
+  const { m, memOf } = S;
   // 0x8cb9a0 (0x8cbb34): et aftalt fremtidigt skifte – spillerens +0x86e-byte |= 0x10 (get_future_transfer 0x8cca10; ønskelisterne springer ham over)
   const futFree = new Set<number>();
   for (const o of S.g.offers) if (o.cmAi && o.status === 'accepted' && o.cmFut && !o.seller) futFree.add(o.player);
@@ -2100,14 +2119,42 @@ function refreshClub(S: SlMem, cid: number): void {
   touchClub(S, cid);
   lazyValues(S, cid);
   const e = VALUES.get(g);
-  for (const [p, st] of S.byClub.get(cid) ?? []) {
+  const list = S.byClub.get(cid);
+  if (!list) return;
+  // (hastighed, 5/12) det, refreshClub sidst skrev for spilleren i denne hukommelse (værdien +0x52 og kontraktens 5 bytes): er spillets tal de
+  // samme, og står de samme bytes stadig i hukommelsen (RC_CHECK tæller afvigelser), springes skrivningerne over – dagens tilbudskørsler
+  // (cmSlOfferInline) genopfrisker alle klubber pr. kørsel
+  const rc = (S.rc ??= new Map());
+  let last = rc.get(cid);
+  if (!last || last.length !== 8 * list.length) { last = new Float64Array(8 * list.length).fill(NaN); rc.set(cid, last); }
+  const today = !!e && e.date === g.date;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i][0], st = list[i][1];
     if ((p.loan?.from ?? p.club) !== cid) continue;
     const k = S.M.W.contractOf(p);
-    m.w32(st + 0x52, memValueE(e, g, p));
-    const cc = p.cmContract;
-    if (k && cc) { m.w8(k + 0x3d, cc.b3d); m.w8(k + 0x3e, cc.b3e); m.w8(k + 0x3f, cc.b3f); m.w8(k + 0x4e, (cc.b4e ?? 0) | (m.u8(k + 0x4e) & 4)); m.w8(k + 0x4f, cc.b4f ?? 0); }
+    if (RC_STATS) memValueE(e, g, p);
+    const v = (today ? e!.v.get(p.id) : undefined) ?? Math.round(p.value * cmGbp(g, payClub(p)));
+    const cc = p.cmContract, o = 8 * i;
+    if (cc && k) {
+      const b4e = cc.b4e ?? 0, b4f = cc.b4f ?? 0;
+      if (last[o] === v && last[o + 1] === k && last[o + 2] === cc.b3d && last[o + 3] === cc.b3e && last[o + 4] === cc.b3f && last[o + 5] === b4e && last[o + 6] === b4f) {
+        if (RC_CHECK && (m.s32(st + 0x52) !== v || m.u8(k + 0x3d) !== (cc.b3d & 0xff) || m.u8(k + 0x3e) !== (cc.b3e & 0xff) || m.u8(k + 0x3f) !== (cc.b3f & 0xff) ||
+          m.u8(k + 0x4e) !== ((b4e | (m.u8(k + 0x4e) & 4)) & 0xff) || m.u8(k + 0x4f) !== (b4f & 0xff))) RC_MISS.n++;
+        continue;
+      }
+      m.w32(st + 0x52, v);
+      m.w8(k + 0x3d, cc.b3d); m.w8(k + 0x3e, cc.b3e); m.w8(k + 0x3f, cc.b3f); m.w8(k + 0x4e, b4e | (m.u8(k + 0x4e) & 4)); m.w8(k + 0x4f, b4f);
+      last[o] = v; last[o + 1] = k; last[o + 2] = cc.b3d; last[o + 3] = cc.b3e; last[o + 4] = cc.b3f; last[o + 5] = b4e; last[o + 6] = b4f;
+    } else {
+      if (last[o] === v && last[o + 1] === -1) { if (RC_CHECK && m.s32(st + 0x52) !== v) RC_MISS.n++; continue; }
+      m.w32(st + 0x52, v);
+      last[o] = v; last[o + 1] = -1;
+    }
   }
 }
+const RC_CHECK = ENV.CM_SL_RC_CHECK === '1', RC_STATS = ENV.CM_SL_RC_STATS === '1';
+/** kontrollen af refreshClub's overspringning (CM_SL_RC_CHECK=1): sprungne spillere, hvis bytes i hukommelsen ikke var de forventede */
+export const RC_MISS = { n: 0 };
 
 // ---------------------------------------------------------------- dagens forløb (0x5cccd0) og spilstarten (0x83a1b0)
 
@@ -2488,29 +2535,29 @@ export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {
       d.seen.set(c.id, v);
     }
     writePairs(S);
-    writeOffers(S);
+    const sig = offersSig(g);
+    if (sig !== S.offSig) { writeOfferRecs(S); S.offSig = sig; }
+    writeFutFlags(S);
   }
   run842c00(S, reqs, d.rand, d.seen);
   S.events = [];
   SL_OFFERED.days++; SL_OFFERED.ms += now() - t0;
-}
-/** klubbens pladser (0x5c8 bytes) + trupplanens post (9 bytes) – for at læse kun de klubber, 0x842c00 har ændret */
-const SLB = 0x5c8 + 12;   // (+3 nulbytes: hver klubs blok starter på et ord – sammenlignes i 32-bit ord)
-function copyMem(m: SparseMem, a: number, n: number, out: Uint8Array, off: number): void {
-  while (n > 0) { const pg = m.readPage(a), o = a & 0xfff, k = Math.min(n, 0x1000 - o); out.set(pg.subarray(o, o + k), off); a += k; off += k; n -= k; }
-}
-function slotBytes(S: SlMem, cid: number, out: Uint8Array, off: number): void {
-  const m = S.m as SparseMem;
-  copyMem(m, SLOTS0 + 0x5c8 * cid, 0x5c8, out, off);
-  copyMem(m, (m.u32(S.slm + 0xdc) + 9 * cid) >>> 0, 9, out, off + 0x5c8);
 }
 function run842c00(S: SlMem, reqs: [number, number][], rand: (n: number) => number, seen?: Map<number, PlanSeen>): void {
   const { m, g } = S;
   writeClubOrder(S);
   const clubs = Object.keys(g.cmPlan!).map(Number);
   for (const cid of clubs) refreshClub(S, cid);
-  let before: Uint8Array | null = null;
-  if (seen) { before = new Uint8Array(SLB * clubs.length); clubs.forEach((cid, i) => slotBytes(S, cid, before!, SLB * i)); }
+  // (hastighed, 5/12) før-billedet som kopier af de sider, klubbernes pladser og posterne står på (én memcpy pr. side i stedet for en kopi pr. klub);
+  // bagefter sammenlignes kun klubberne på sider, kørslen har ændret
+  let before: Map<number, Uint8Array> | null = null, ent0 = 0, maxC = 0;
+  if (seen) {
+    for (const cid of clubs) if (cid > maxC) maxC = cid;
+    ent0 = m.u32(S.slm + 0xdc) >>> 0;
+    before = new Map();
+    const snap = (a0: number, a1: number) => { for (let p = a0 >>> 12; p <= (a1 - 1) >>> 12; p++) if (!before!.has(p)) before!.set(p, (m as SparseMem).readPage(p << 12).slice()); };
+    snap(SLOTS0, SLOTS0 + 0x5c8 * (maxC + 1)); snap(ent0, ent0 + 9 * (maxC + 1));
+  }
   S.M.setRand(rand);
   shared(() => {
     for (const [pid, flag] of reqs) {
@@ -2523,16 +2570,25 @@ function run842c00(S: SlMem, reqs: [number, number][], rand: (n: number) => numb
   // (hastighed, 30/11) uden tællingen SL_OFFERED.changed (JSON af alle klubbers planer to gange om dagen – ingen læste den)
   if (before && seen) {
     // (hastighed, trin 5l) kun klubberne med ændrede bytes – de uændrede har allerede netop disse pladser i spillet
-    const now1 = new Uint8Array(SLB), n32 = new Int32Array(now1.buffer), b32 = new Int32Array(before.buffer), W = SLB >> 2;
-    clubs.forEach((cid, i) => {
-      slotBytes(S, cid, now1, 0);
-      const b0 = W * i;
-      let same = true;
-      for (let k = 0; k < W; k++) if (n32[k] !== b32[b0 + k]) { same = false; break; }
-      if (same) return;
+    const changed = new Set<number>();
+    for (const [p, b] of before) {
+      const c = (m as SparseMem).readPage(p << 12);
+      if (c === b) continue;
+      const c32 = new Int32Array(c.buffer, c.byteOffset, 1024), b32 = new Int32Array(b.buffer, b.byteOffset, 1024);
+      for (let k = 0; k < 1024; k++) if (c32[k] !== b32[k]) { changed.add(p); break; }
+    }
+    const differs = (a: number, n: number) => {
+      for (let x = a; x < a + n; x++) { const p = x >>> 12; if (changed.has(p) && (m as SparseMem).readPage(x)[x & 0xfff] !== before!.get(p)![x & 0xfff]) return true; }
+      return false;
+    };
+    const hit = (a: number, n: number) => changed.has(a >>> 12) || changed.has((a + n - 1) >>> 12);
+    if (changed.size) for (const cid of clubs) {
+      const a = SLOTS0 + 0x5c8 * cid, e9 = ent0 + 9 * cid;
+      if (!hit(a, 0x5c8) && !hit(e9, 9)) continue;
+      if (!differs(a, 0x5c8) && !differs(e9, 9)) continue;
       readSlots(S, cid);
       seen.set(cid, seenOf(g, cid));
-    });
+    }
   } else for (const cid of clubs) readSlots(S, cid);
   readPairs(S);
   applyHook(S.events);
