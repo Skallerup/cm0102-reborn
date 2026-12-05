@@ -1,7 +1,7 @@
 // Bestyrelse, forventninger, fyringer og jobmarked.
 import { bumpScan } from './scanEpoch';
 import { holidayHooks } from './cmHoliday';
-import { boardEnv, cmBoardAcceptJob, cmBoardApply, cmBoardDeclineJob, cmBoardOn, cmBoardRequest, cmBoardRequestAvailable, cmBoardResign } from './cmBoardGame';
+import { boardEnv, cmBoardAcceptJob, cmBoardApply, cmBoardDeclineJob, cmBoardOn, cmBoardRequest, cmFaRequest, cmBoardRequestAvailable, cmBoardResign } from './cmBoardGame';
 import { finalOrder, leagueRows } from './competitions';
 import { cmSquadPlanClub } from './cmSquadPlanGame';
 import { rng } from './rng';
@@ -942,6 +942,8 @@ export function faAvailable(kind: FaKind): boolean {
 /** CM 01/02's svar (strengene i cm0102.exe; hvornår hvert svar gives er *estimeret* – koden er ikke fundet) */
 function faRequestOriginal(kind: FaKind): string {
   const g = gs();
+  // originalens 0x6a9e60 (cmBoardGame.ts cmFaRequest) i spil med bestyrelsesmodulet; null = forbundet svarer ikke
+  if (cmBoardOn(g)) return cmFaRequest(g, kind === 'referee' ? 1 : 2) ?? 'none';
   const nn = g.nations[g.clubs[g.userClub].nation]?.name ?? '';
   const nat = DEMONYM[nn] ?? nn;
   const asked = g.board.faAsked?.season === g.season ? g.board.faAsked : { season: g.season, referee: 0, postpone: 0 };

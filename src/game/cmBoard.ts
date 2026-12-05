@@ -252,6 +252,10 @@ export interface BoardEnv {
   // ---- landsholdene (0x53b900: A-holdene som klubber i bestyrelsessystemet; U21-holdene er ikke med – se cmBoardGame.ts)
   /** 0x53b900 database_is_national_team */
   isNat?(c: number): boolean;
+  /** [0xae2d14] + 6·klub + 4 klubbens stemning (s8) – g.cmClubMood (FA-anmodningen 0x6a9e60 og 0x695240's kald af den) */
+  clubMood?(c: number): number;
+  /** Finance 0x599850(n): bøden – blokkens Fines (+0x88/+0x128) og saldoen − n (pund) */
+  faFine?(c: number, n: number): void;
   /** NationalTeams::get_current_competition 0x7751e0 (landsholdets aktuelle turnering): turneringens vtable +0x70 (forventningen) og id'et; null = ingen */
   natComp?(c: number): { f: number; t: number } | null;
   /** nation +0x88 for landsholdets nation (de indlæste spillere af nationaliteten) */
@@ -1138,9 +1142,10 @@ function afterMatchSide(env: BoardEnv, st: CmBoardState, m: MatchIn, isHome: boo
     }
     const mgr = env.manager(club);
     if (!skipLegs && s16(delta) < -50 && mgr && mgr.np && !env.isHumanClub(club)) {
+      // 0x6958ef–0x69594e: Temperament +0x5d < rand(6) + 6, klubbens stemning [0xae2d14]+6·klub+4 < 0 og rand(np +0x1d + 1) = 0 → manageren
+      // klager over dommeren til forbundet: handle_fa_request 0x6a9e60(klub, 1)
       const r = rand(6);
-      // klubbens stemning [0xae2d14]+6·klub+4 < 0 og formandens tålmodighed → FA-klagen 0x6a9e60 (ikke porteret: klubstemningen er spillets)
-      void r;
+      if (s8(mgr.temper) < s8(r + 6) && s8(env.clubMood?.(club) ?? 0) < 0 && rand(s8(mgr.at(0x1d)) + 1) === 0) faRequest(env, st, club, 1, rand);
     }
   } else {
     flags = 0x400;
@@ -1251,6 +1256,55 @@ function afterMatchSide(env: BoardEnv, st: CmBoardState, m: MatchIn, isHome: boo
   if (!isDiv && d >= 0) { const j = st.ult.indexOf(club); if (j >= 0) st.ult.splice(j, 1); return; }
   if (s16(m.w30) === 160) return;
   considerDeparture(env, st, club, GF < GA, rand);
+}
+
+// ---------------------------------------------------------------- 0x6a9e60 MANAGER_MANAGER::handle_fa_request
+
+/** Svaret i nyheden 0x1789 (0x6aaa90(klub, type, grund, ekstra)); 'human' = menneskets egen anmodning fortsætter (type 1 dommeren, 2 udsættelse
+ *  – cmBoardGame.ts cmFaRequest); null = intet svar. */
+export type FaOut = { reason: number; extra: number } | 'human' | null;
+
+/** 0x6a9e60(klub, type): klagen/anmodningen til forbundet. Klubbens division (+0x57), manager (+0xcf) og ikke-spillerpost (+0x69) kræves;
+ *  landshold (0x53b900) intet. Tælleren R.b0 (+0) tæller op; grænsen = 3 ved omdømme > 3250, ellers 2 (0x6a9f33–0x6a9f64: de to andre grene,
+ *  > 5250 → 4 og > 7750 → 7, kan ikke nås). Type 1 (dommeren – også computerens klage efter et stort nederlag, 0x69594e):
+ *  tælleren = grænsen og stemningen < −1 → mediehistorien 0x758de0(type 4), slut; tælleren > grænsen og (menneskeklub eller tælleren = grænsen
+ *  + 1) → mediehistorien 0x758de0(type 5, rand(3) + 1), bøden £25.000 (0x599850), tilliden +0x06 += stemning < 0 ? 250·grænse − tæller : 250
+ *  (klemt til 1..10000) og fyringsovervejelsen 0x69aba0(klub, 0), slut. Ellers for alle typer ≠ 5: tælleren = grænsen → svar 3; > grænsen →
+ *  svar 5 og tilliden −100. Mediehistorierne 0x758de0 (nyheden 0x178e) er ikke porteret (som i cmDiscipline.ts). */
+export function faRequest(env: BoardEnv, st: CmBoardState, c: number, type: number, rand: Rand): FaOut {
+  const m = env.manager(c);
+  if (!env.division(c) || !m || !m.np) return null;
+  if (env.isNat?.(c)) return null;
+  const R = recOf(st, c);
+  R.b0 = (R.b0 + 1) & 0xff;
+  const thr = s16(env.clubRep(c)) > 0xcb2 ? 3 : 2;
+  const n = s8(R.b0), mood = s8(env.clubMood?.(c) ?? 0);
+  if (type === 1) {
+    if (n === thr) {
+      if (mood < -1) return null;                                            // 0x758de0(klub, manager, 4) – ikke porteret
+    } else if (n > thr && (env.isHumanClub(c) || n === thr + 1)) {
+      rand(3);                                                               // 0x758de0(klub, manager, 5, …, rand(3) + 1) – ikke porteret
+      env.faFine?.(c, 25000);
+      const d = mood < 0 ? s16(250 * thr - n) : 250;
+      const w = s16(R.w6 + d);
+      R.w6 = w < 1 ? 1 : w > 10000 ? 10000 : w;
+      considerDeparture(env, st, c, false, rand);
+      return null;
+    }
+  }
+  if (n === thr && type !== 5) return { reason: 3, extra: 0 };
+  if (n > thr && type !== 5) { R.w6 = s16(R.w6 - 100); return { reason: 5, extra: 0 }; }
+  return env.isHumanClub(c) ? 'human' : null;
+}
+
+/** 0x6aab70: brødteksten til nyheden 0x1789 (type 1 dommeren, 2 udsættelsen) → nøglen i i18n (fa.o.*). Grund 12/4/10 (0xa11ea4/0xa11dcc/
+ *  0xa11cb0) sendes ikke af 0x6a9e60 (den sender 3/5 – som andre grunde). */
+export function faReplyKey(type: number, reason: number, extra: number): string {
+  if (reason === 12) return type === 1 ? 'fa.o.refWaste' : 'fa.o.postWaste';
+  if (reason === 4) return type === 1 ? 'fa.o.refAgain' : 'fa.o.postAgain';
+  if (type === 2) return reason === 0 ? 'fa.o.postOk' : reason === 6 ? 'fa.o.postPacked' : 'fa.o.postNo';
+  if (reason === 0) return 'fa.o.refDismissed';
+  return extra < 5 ? 'fa.o.refReview' : extra < 6 ? 'fa.o.refGood' : 'fa.o.refBack';
 }
 
 // ---------------------------------------------------------------- 0x69aba0 consider_sacking_manager

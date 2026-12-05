@@ -22,6 +22,8 @@ import { squad, addNews } from './state';
 import { cmLeagueStatusNews } from './cmLeagueNews';
 import { cmActive, cmBoardLogic, cmLogic, cmRand, clubRepMem, postHooks } from './cmPlayerData';
 import { cmGbp } from './cmMoney';
+import { book, K as FK } from './cmFinance';
+import { cmFindNewDate, cmPlaceFixture } from './cmCalendar';
 import { cmAdjustMaxWage, cmFinCap14, cmFundsAfterDeal, cmTransferBudget } from './cmBudget';
 import { personalFill_535a80, personality_535ea4 } from './cmStaffInit';
 import { financeStatus } from './cmSquadPlan';
@@ -38,7 +40,7 @@ import { fixtureCodesOf } from './engine/grid/gameInputs';
 import {
   type BoardEnv, type BoardNews, type BoardRec, type CmBoardState, type CmDate, type LeagueInfo, type MatchIn, type NewsScope, type Person, type StatsEntry,
   HUMAN0, addVacancy, after, afterMatch, currentRun, daysSince, leagueBand, s8, applyForJob, boardDaily, cmToIso, confidenceBand, initRecords, initStaffRep, humanAppointRep, isoToCm, resetForNewManager,
-  setSeasonExpectations, s16, weeklyUpdate, managerRepAfterMatch, newRec, reviewNational, removeClubManager,
+  setSeasonExpectations, s16, weeklyUpdate, faRequest, faReplyKey, managerRepAfterMatch, newRec, reviewNational, removeClubManager,
 } from './cmBoard';
 import type { CMWorld } from './data/cm0102';
 import { appointText, boardCmText, confidenceText, type BoardCmDesc, type ConfidenceIn } from './cmBoardText';
@@ -546,6 +548,8 @@ export function boardEnv(g: GameState, todayIso = g.date, startIso?: string, laz
     nat85: (n) => g.cmNationBoard?.[n]?.[1] ?? 0,
     nat7e: (n) => g.cmNation7e?.[n] ?? 0,
     isHumanClub: (c) => { const n = natOfClub(c); return n !== null ? !!humanOfNat(n) : g.clubs[c]?.manager === -1; },
+    clubMood: (c) => g.cmClubMood?.[c] ?? 0,
+    faFine: (c, n) => { const cl = g.clubs[c]; if (cl) book(g, cl, FK.fines, n); },
     dismissedBy: (p, c) => {
       const d = p.human && p.id === HUMAN0 ? g.manager.cmDismissed?.[c] : undefined;
       return !!d && daysBetween(d, g.date) < 180;
@@ -1051,6 +1055,58 @@ export function cmBoardRequest(g: GameState, req: 1 | 2 | 3 | 4 | 5): string | n
 }
 
 /** 0x6ae180: Meet with Board-skærmens punkt kan vælges (ellers gråt) – anmodning 1–5 */
+/** Game → Board → FA Request (0x58b296): 0x6a9e60(menneskets klub, type) – 1 klage over dommeren, 2 udsættelse af næste kamp. Svaret = nyheden
+ *  0x1789 (fa.o.*) eller null (intet svar). Menneskets fortsættelse (0x6aa148–0x6aa74b):
+ *  type 1: den seneste spillede kamp (+0x43 > −1) fra i dag − 8 til i dag (0x5acbe0, bagfra 0x68d1d0); ingen → intet svar. Dommerens tal i
+ *  kamprapporterne [0xb74340] (0x79d3e0 snittet, 0x79d3b0 karakteren) er ikke porteret: deres startværdier (6,0 / 0xff → 7) giver snit ≥ 5,5 →
+ *  svar 1 med karakteren 7 ("back the referee"); grenen snit < 5,5 (rand(200) = 0 → dommeren fyres, ny dommer 0x539c60/0x53a1b0, nyheden 0x2b)
+ *  nås derfor ikke.
+ *  type 2: den næste uspillede kamp (+0x43 = −1, ikke i dag) til i dag + 8; ingen → intet svar. Turneringen ≠ klubbens division → svar 6.
+ *  Landsholdsspillere borte (0x7757d0 – her landsholdenes udtagelsestabel 0x7771c0 for kampdatoen ±1, cmCalendar.ts) > 2 → udsat; > 1 → udsat ved
+ *  omdømme > rand(1250) + 4750, ellers svar 1. Udsat: kampen fjernes (0x5abc30), svar 0, ny dato 0x5ab510 og add_fixture 0x5aa680(kopi, 1).
+ *  Ikke porteret: sæsonslutningens 60 dage (0x669360-rækken → svar 6), de skadede nøglespillere (0x4cf5a0 +0x3d > 20 og 0x62c400 = 2, > 4 →
+ *  omdømmetesten) og nyheden 0x29 (0x6aa7d0) om den udsatte kamp. */
+export function cmFaRequest(g: GameState, type: 1 | 2): string | null {
+  if (!cmBoardOn(g)) return null;
+  const c = g.userClub, club = g.clubs[c];
+  if (!club) return null;
+  const env = boardEnv(g), st = stateOf(g);
+  const rand = rnd(g, dayNum(g.date), 0x6a9e60, type);
+  const nat = (() => { const nn = g.nations[club.nation]?.name ?? ''; return DEMONYM[nn] ?? nn; })();
+  const post = (reason: number, extra: number) => {
+    const key = faReplyKey(type, reason, extra);
+    addNews({ cat: 'board', key, params: { nat } });
+    return key;
+  };
+  const out = faRequest(env, st, c, type, rand);
+  if (out === null) return null;
+  if (out !== 'human') return post(out.reason, out.extra);
+  const mine = (f: Fixture) => f.home === c || f.away === c;
+  if (type === 1) {
+    const lo = addDaysIso(g.date, -8);
+    const last = Object.values(g.fixtures).filter((f) => mine(f) && f.result && f.date >= lo && f.date <= g.date)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id)).pop();
+    if (!last) return null;
+    return post(1, 7);
+  }
+  const hi = addDaysIso(g.date, 8);
+  const next = Object.values(g.fixtures).filter((f) => mine(f) && !f.result && f.date > g.date && f.date <= hi)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id))[0];
+  if (!next) return null;
+  if (next.comp !== club.league) return post(6, 0);
+  const lo1 = addDaysIso(next.date, -1), hi1 = addDaysIso(next.date, 1);
+  let intl = 0;
+  for (const [d, k] of g.cmCallup?.[c] ?? []) if (d >= lo1 && d <= hi1) intl = (intl + k) & 0xff;
+  const ok = intl > 2 || (intl > 1 && s16(clubRepMem(g, c)) > rand(1250) + 4750);
+  if (!ok) return post(1, 0);
+  const key = post(0, 0);
+  cmFindNewDate(g, next);
+  cmPlaceFixture(g, next);
+  return key;
+}
+
+const addDaysIso = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+
 export function cmBoardRequestAvailable(g: GameState, req: number): boolean {
   return boardRequestAvailable(req, g.clubs[g.userClub]?.facilities ?? 0);
 }
