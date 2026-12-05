@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (analyse): tr-target r9: 0x83f3a0-tragten 11/8-02 (3 frø) – loft +7, tærskel +3 og liste A ens; oraklets værdifulde kandidater klarer scoretærsklen 0x84013e oftere (D1 ≥ 1M afvist 74 % | 87 %) → årsag i vurderingen 0x840d80/0x6e6340 (vurderingsmand/viden); fp uændret
 - 2026-12-05 – Skudt live (motor, ingen spillerlinje): engine-est r3: ligaklassernes nedrykning +0xc1 via 0x60efd0/0x830520 (Dutch First = 0), Argentina 0x404480, lande uden ligaklasse (Mexico, Østrig, Schweiz, Tjekkiet, Kroatien) ingen ligapost; clubMood 0x98 = 0x684790; K5 201 → 199; fp 64f07f161c490fad uændret. OBS: Mexicos ligaer findes ikke som ligaklasse i originalen
 - 2026-12-05 – Skudt live (motor, ingen spillerlinje): engine-est r2: op-/nedrykningsflag 0x684790/0x6847b0 fra ligaklassen, cmStaffTerms.refuse fjernet, lønhukommelsen ser lejeaftaler/stabsskift samme dag (scanEpoch); K5 204 → 201; fp a4ba5bf561698132 → 64f07f161c490fad. Analyse: tr-target r8 (værdier +0x52 som oraklet) og sel (truppernes størrelse ens) udelukket; tr-loan r2 (ikke-liga flere lejemål pr. planlægning)
 - 2026-12-05 – Skudt live (v0.47.0): engine-est: AWOL 0x419840 porteret, 0x4d8610 pris = 0x4d1600, 0x8ce755 kontraktstart +0x25; K5 211→204; fp b178348eeda60cb7 → a4ba5bf561698132
