@@ -95,7 +95,15 @@ export async function guardWrite<T>(fn: (store?: UseStore) => Promise<T>, manual
   try { const r = await fn(); storageWorks(); return r; }
   catch (e) {
     // fuld disk: et nyt forsøg hjælper ikke; en IO-fejl (Chrome lukker forbindelsen) prøves igen på en ny forbindelse
-    if (isQuotaError(e)) { await handleStorageFull(e, manual, rescue); throw new StorageFullError(e); }
+    if (isQuotaError(e)) {
+      // (5/12, QuotaExceededError ChromeOS) først plads: forældreløse bidder fra afbrudte gem (en dræbt fane midt i et gem efterlader op til et helt
+      // spil) ryddes, og gemmet prøves én gang til – ellers den tydelige besked som før
+      try {
+        const { sweepSaveChunks } = await import('./saveStore');
+        if ((await sweepSaveChunks(true)).swept > 0) { const r = await fn(); storageWorks(); return r; }
+      } catch { /* oprydningen/det nye forsøg fejlede – beskeden nedenfor */ }
+      await handleStorageFull(e, manual, rescue); throw new StorageFullError(e);
+    }
     first = e;
   }
   await new Promise((r) => setTimeout(r, retry.delayMs));

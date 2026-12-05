@@ -23,7 +23,8 @@ import { ClassicManagerHistory } from './screens/ManagerHistoryClassic';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { flushAutosave, forgetLast, getLast, saveGame, scheduleAutosave } from '../game/save';
 import { runUntil, watchedDay } from '../game/sim';
-import { GameRunError, runDays } from './dayRunner';
+import { GameRunError, runDays, useDayWorker } from './dayRunner';
+import { markContinue, endContinue, noteContinueDay } from '../online/continueTrace';
 import { sealWorkerSave } from '../game/workerSave';
 import { reportError } from '../online/errors';
 import { realCompName, setCompEra } from '../i18n/comps';
@@ -569,20 +570,24 @@ export function Shell() {
     if (cmNav) { setRunning(g0.date); await painted(); }
     setRunFrac(0);
     let r: Awaited<ReturnType<typeof runDays>>;
+    // (5/12) markøren til ContinueInterrupted (online/continueTrace.ts): dræbes siden midt i kørslen, meldes det ved næste start
+    markContinue(g0.date, useDayWorker());
     try {
       r = await runDays({ ...opts, shouldStop: () => stopRef.current,
-        onProgress: (d) => { if (cmNav || Date.now() - t0 > 60) { setRunning(d); setRunFrac(0); } setRunNote(d.slice(5, 10) === '06-30' && !authentic() ? t('cl.run.season') : null); },
+        onProgress: (d) => { noteContinueDay(d); if (cmNav || Date.now() - t0 > 60) { setRunning(d); setRunFrac(0); } setRunNote(d.slice(5, 10) === '06-30' && !authentic() ? t('cl.run.season') : null); },
         // (arbejderen) dagen d regnes: datoen før og brøkdelen
-        onFrac: (d, f, phase, i, n) => { if (cmNav || Date.now() - t0 > 60) { setRunning(addDays(d, -1)); setRunFrac(f); setRunPhase(phase ? { phase, i, n } : null); } } });
+        onFrac: (d, f, phase, i, n) => { noteContinueDay(addDays(d, -1), f); if (cmNav || Date.now() - t0 > 60) { setRunning(addDays(d, -1)); setRunFrac(f); setRunPhase(phase ? { phase, i, n } : null); } } });
     } catch (e) {
       // (20/11) en fejl i kørslen: før blev fremdriftsbjælken stående (siden låst), og spilleren genindlæste til sidste gem uden at vide hvorfor –
       // og fejlen fra arbejderen nåede aldrig fejlloggen. Nu: rapportér den, slip bjælken og sig det
       setRunning(null); setRunNote(null); setRunFrac(0); setRunPhase(null); pendingClickRef.current = null;
       reportError(e, `\n--- Continue Game (${g0.date}${e instanceof GameRunError ? ` → ${e.date}, Worker` : ''}) ---`);
       notify();
+      endContinue();
       await askNotice(e instanceof GameRunError ? t('crash.run', { date: dateFmt(e.date) }) : t('crash.text'), { head: t('crash.title') });
       return {};
     }
+    endContinue();
     setRunning(null); setRunNote(null); setRunFrac(0); setRunPhase(null);
     clog(`done stop=${r.stop ?? '-'} match=${r.match ?? '-'}`);
     // (27/11) skærmens notify'er er sendt – arbejderens gem gælder spillet, til næste ændring (game/workerSave.ts)

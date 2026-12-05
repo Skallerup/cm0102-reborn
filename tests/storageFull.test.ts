@@ -4,7 +4,8 @@ vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventLis
 const notice = vi.hoisted(() => vi.fn(async () => {}));
 const confirm = vi.hoisted(() => vi.fn(async () => true));
 vi.mock('../src/ui/confirm', () => ({ askNotice: notice, askConfirm: confirm }));
-vi.mock('../src/game/saveStore', () => ({ saveStoreDiagText: async () => 'saves=1', usingSmallChunks: () => true }));
+const sweep = vi.hoisted(() => vi.fn(async () => ({ swept: 0 })));
+vi.mock('../src/game/saveStore', () => ({ saveStoreDiagText: async () => 'saves=1', usingSmallChunks: () => true, sweepSaveChunks: sweep }));
 vi.mock('../src/online/errors', () => ({ reportError: vi.fn() }));
 import { describeStorageError, guardWrite, isBlobWriteError, isQuotaError, isStorageProblem, resetStorageGuard, retry, StorageFullError } from '../src/game/storageGuard';
 import { reportError } from '../src/online/errors';
@@ -27,6 +28,13 @@ describe('fuld disk', () => {
     await expect(guardWrite(async () => { throw quota(); })).rejects.toBeInstanceOf(StorageFullError);
     expect(notice).toHaveBeenCalledTimes(2);
     expect(reportError).toHaveBeenCalledTimes(1);
+  });
+  it('(5/12) kvotefejl: forældreløse bidder ryddes, og gemmet prøves én gang til', async () => {
+    sweep.mockResolvedValueOnce({ swept: 3 });
+    let n = 0;
+    await expect(guardWrite(async () => { if (n++ === 0) throw quota(); return 7; })).resolves.toBe(7);
+    expect(n).toBe(2);
+    expect(notice).not.toHaveBeenCalled();
   });
   it('manuelt gem viser altid beskeden; andre fejl kastes uændret', async () => {
     await expect(guardWrite(async () => { throw quota(); }, true)).rejects.toThrow();

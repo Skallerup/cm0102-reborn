@@ -6,6 +6,7 @@ import { rankingAvailable } from './rank';
 import { previewInfo } from '../game/state';
 import { reloadOnce } from '../ui/lazyLoad';
 import { markNewGame as markNew, readInterrupted } from './newGameTrace';
+import { readContinueInterrupted } from './continueTrace';
 export { noteNewGameStep } from './newGameTrace';
 
 /** et nyt spil begynder/er færdigt (markør + spor, online/newGameTrace.ts) */
@@ -61,6 +62,9 @@ export function dismissNewGameInterrupted() { interrupted = false; }
 
 export function startErrorReport() {
   newGameInterrupted();
+  // (5/12) siden blev dræbt/genindlæst midt i Continue Game (telefon uden hukommelse – ingen JS-fejl): meldes nu ved næste start
+  const ci = readContinueInterrupted();
+  if (ci) reportError(new Error(ci));
   window.addEventListener('vite:preloadError', (ev) => { if (reloadOnce('preloadError')) ev.preventDefault(); });
   window.addEventListener('unhandledrejection', (ev) => { if (STALE.test(String((ev.reason as Error)?.message ?? ev.reason))) reloadOnce('staleImport'); });
   window.addEventListener('error', (ev) => reportError(ev.error ?? ev.message));

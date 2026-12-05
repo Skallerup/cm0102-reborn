@@ -87,6 +87,10 @@ function wantWorkerSave(): boolean {
  *  (scripts/day-worker-check.ts BOTS=n CLONE=1: samme sha1 pr. dag) */
 export function useDayWorker(): boolean {
   if (broken || typeof Worker === 'undefined' || !hasGame() || inSetup()) return false;
+  // (5/12, telefon: "Continue loader et par dage og genindlæser") iPhone/svage telefoner kører i hovedtråden: med arbejderen ligger spillet to gange
+  // i fanens hukommelse (hovedtråd + kopi, Normal ≈ 220 MB levende heap hver) og en tredje gang, når resultatet pakkes ud – browseren dræbte fanen.
+  // Samme spil (scripts/day-worker-check.ts), kun fremdriften inden for dagen mangler
+  if (lowMemMobile()) return false;
   const g = gs();
   return cmShortlistOn(g) && (!g.humans?.length || !!g.localMp);
 }

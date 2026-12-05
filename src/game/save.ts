@@ -96,7 +96,9 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
   // (iPhone 24/11 phase=buffer NotReadableError) bytes i sidens hukommelse, ikke en Blob, til lageret (saveStore.ts)
   // (27/11) lige efter en kørsel i dagens arbejder: arbejderens bytes for præcis dette spil (workerSave.ts) – ellers serialiseres her
   const wparts = await takeWorkerSave(g);
-  const parts = wparts ?? await serializeBytes(g);
+  // (5/12, telefon: Continue → siden genindlæst) på iPhone/svage telefoner i bidder – hele spillets JSON-tekst som én streng (UTF-16, ~2× bytes) ved
+  // siden af objekterne var autogemmets hukommelsestop; samme tekst, samme spil
+  const parts = wparts ?? await serializeBytes(g, lowMemMobile());
   if (wparts && saveCheck()) await checkWorkerBytes(g, wparts);
   if (tr) console.log(`ngtrace save: serialiseret ${(gzSize(parts) / 1048576).toFixed(1)} MB`);
   const name = opts?.name?.trim();
@@ -115,6 +117,7 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
   await guardWrite((st) => writeSave(id, parts, meta, st), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud));
   // "seneste spil" sættes først, når spillet er gemt (så den aldrig peger på et spil, der ikke findes)
   rememberLast({ kind: 'local', id });
+  noteContinueSaved(meta.date);
   fullUntil = 0;
   if (tr) console.log('ngtrace save: gemt');
   cloudHook?.(meta, new Blob(parts), !!opts?.cloud);
@@ -222,6 +225,8 @@ export async function getSaveMeta(id: string): Promise<SaveMeta | undefined> {
 // ---------- seneste spil (så en genindlæsning fortsætter hvor man slap) ----------
 
 import { forgetLast, getLast, rememberLast } from './last';
+import { noteContinueSaved } from '../online/continueTrace';
+import { lowMemMobile } from '../ui/dbSize';
 export { forgetLast, getLast, rememberLast, type LastGame } from './last';
 
 // ---------- autogem ----------
