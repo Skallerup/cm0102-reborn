@@ -1,4 +1,5 @@
 // Sæsonskifte: priser, historik, op/nedrykning, kontrakter, pensioneringer, regens.
+import { bumpScan } from './scanEpoch';
 import { cmDiscSeason } from './cmDiscipline';
 import { cmBoardOn, cmBoardSeasonSetup } from './cmBoardGame';
 import { archiveCmStats, cmActive, cmLogic, cmMarketOn, cmMediaOn } from './cmPlayerData';
@@ -202,7 +203,7 @@ function endLoanIfDue(p: Player, today: string) {
     // (art 7 – afbrudt af Recall/Terminate 0x4ccca0: 0x4c8077 springer 0x4da590(staff, 6, 0) over)
     if (!p.loan.ended) for (const c of [from, loanClub]) asOwner(c, () => addNews({ cat: 'transfer', key: 'transfer.loanEnded', params: { player: `${p.first} ${p.last}`.trim(), club: g.clubs[loanClub]?.name ?? '', from: g.clubs[from]?.name ?? '' }, link: { kind: 'player', id: p.id } }));
     setClub(p, p.loan.from);
-    p.loan = null;
+    bumpScan(); p.loan = null;
     noteLoanEnd(loanClub);
   }
 }

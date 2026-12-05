@@ -22,6 +22,7 @@
 // cmIntlSquad.ts (cmIntRetireNewGame/cmIntlRetiredFrom – udtagelsen springer ham over, 0x76db00 afviser ham med 'has retired from international football').
 // *Estimeret*/ikke porteret: tilfældige tal af spillets egen talrække (cmRand); forsikringsnyheden 0x58a980; staffState +0xb's lave bits (0); personerne uden for originalens hukommelse (0x524d70) får
 // samme regler på en egen liste (st.ext), så de ikke blokerer originalens kø; for world-filer uden hukommelsesoplysningen = de ikke indlæste lande.
+import { bumpScan } from './scanEpoch';
 import type { Club, GameState, Player, RegenSeed, Staff, StaffRole } from './types';
 import { cmRegenListsInit, cmRegenRetired, cmRegenSortQueue, STAFF_ATTRS } from './cmRegen';
 import { cmActive, cmLogic, cmRand, newCmContract, statusCode, type CmContract } from './cmPlayerData';
@@ -400,12 +401,12 @@ function becomeStaff(g: GameState, p: Player, s: Staff, job: number): void {
   if (s.cmExtra) { s.cmExtra = undefined; s.cmClub = undefined; s.cmJob = undefined; }
   s.cmDbJob = job;
   if (club) {
-    s.club = club;
+    bumpScan(); s.club = club;
     s.role = ROLE_OF[job] ?? s.role;
     s.wage = p.contract?.wage ?? s.wage;
     if (p.contract?.expires) s.expires = p.contract.expires;
   } else {
-    s.club = 0;
+    bumpScan(); s.club = 0;
     s.cmJob = 0;
     s.wage = 0;
   }

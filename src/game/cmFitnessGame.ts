@@ -1,6 +1,7 @@
 // Konditionsmodulet (cmFitness.ts – originalens injury.cpp) koblet til spillet: spilstarten, dagen, kampene og aflæsningerne.
 // Kun den originale database i ægte tilstand (cmActive); ellers gør intet her noget, og spillets egen model (sim.ts) gælder.
 
+import { bumpScan } from './scanEpoch';
 import { registerCarry } from './carry';
 import type { Competition, Fixture, GameState, MatchReport, Player } from './types';
 import { cmActive, cmBodyOn, cmGenerated, cmLogic, cmStaffStateInit, setCmPlayerCtx } from './cmPlayerData';
@@ -273,7 +274,7 @@ export function cmSetupLoans(g: GameState): number {
     if (!p.contract) continue;                                                    // 0x8bf504: 0x4cf5a0
     if (p.contract.expires.slice(0, 10) < end) p.contract.expires = end;           // 0x8bf527–0x8bf560
     const from = p.club;
-    p.loan = { from, until: end, share: 0 };
+    bumpScan(); p.loan = { from, until: end, share: 0 };
     // 0x4d01e0 @0x4d02dd: 0x7c5fe0(staff, −1, 0, 1, lejeklubben, 0) ved moderklubben – Playing Career-posten (art 1, også uden kampe);
     // 0x4d0380 (+0x35 bit 0x40) og 0x8bf5c8 0x540980(staff, 1): lejeklubbens førstehold (state.ts loanPlacement)
     if (hasGame() && p.stats) pushCareerLine(p, from, false, { kind: 1 });

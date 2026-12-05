@@ -19,6 +19,7 @@
 //   0x4cb990 hvilke job en person kan tilbydes (Set Role At Club 0x4dd0f0): Assistant Manager (6) fra 30 år, ellers kun for en manager/
 //            assistent/træner; Coach (8) fra 30 år undtagen fysioterapeuter, ellers kun manager/assistent/træner; Scout (9) kun for en
 //            spejder; Physio (10) kun for en fysioterapeut. Ledige har jobkoden 0 (Unemployed).
+import { bumpScan } from './scanEpoch';
 import { addDays, ageOn, daysBetween } from './dates';
 import { econ } from './econ';
 import { addNews } from './state';
@@ -409,7 +410,7 @@ function completeStaffOffer(g: GameState, s: Staff, club: import('./types').Club
     from.balance += fee; from.finance.transfersIn += fee; bookBlockEur(g, from, CMK.sold, fee);
   }
   recordStaffMove(s, o.club, fee);
-  s.club = o.club;
+  bumpScan(); s.club = o.club;
   s.role = o.role;
   // en cmExtra-person bliver almindelig stab i klubben
   if (s.cmExtra) { delete s.cmExtra; delete s.cmJob; delete s.cmClub; }

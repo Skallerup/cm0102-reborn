@@ -20,6 +20,7 @@
 // *Estimeret*: ingen relationer (+0x65 – formandens yndlingsspillere), lejede spillere regnes i moderklubben (spillets lejemodel), menneskets
 // manager uden ikke-spillerpost, ferietjekket 0x5fe040 i 0x600a50 ikke porteret.
 import type { Club, GameState, Player, Staff } from './types';
+import { scanEpoch } from './scanEpoch';
 import { type CmCtx, type CmMem, G, SparseMem, cmAfter2330, writeDate2330 } from './cmMem';
 import { holidayOpt_5fea50, onHoliday_5fd210, writeHolidayMem } from './cmHoliday';
 import { getMaxWage_5968d0, maxStaffWage_597db0, recalcWages_598370 } from './cmMaxWage';
@@ -273,11 +274,13 @@ export function cmMemNumber(g: GameState): void {
 }
 
 export function scanOf(g: GameState) {
-  // samme dag og ingen nye personer (lejeaftaler og stabsskift samme dag ses først næste dag – *estimeret*, kun for hastigheden)
-  const key = `${g.date}|${g.nextId?.player}|${g.nextId?.staff}`;
+  // samme dag, ingen nye personer og ingen lejeaftaler/stabsskift siden (scanEpoch.ts): originalens hukommelse er levende – en lejeaftale
+  // (0x7c5fe0-lejekontrakten) eller et stabsskift ses af det næste kald samme dag
+  const ep = scanEpoch();
+  const key = `${g.date}|${ep}|${g.nextId?.player}|${g.nextId?.staff}`;
   const c = SCAN.get(g);
   if (c && c.key === key) return c;
-  if (c && regenScope === g && inRegen.has(c) && c.key.startsWith(`${g.date}|`) && c.key.endsWith(`|${g.nextId?.staff}`)) { c.key = key; return c; }
+  if (c && regenScope === g && inRegen.has(c) && c.key.startsWith(`${g.date}|${ep}|`) &&c.key.endsWith(`|${g.nextId?.staff}`)) { c.key = key; return c; }
   const ps = Object.values(g.players), ss = Object.values(g.staff);
   let maxId = 0;
   const loanedOut = new Map<number, Player[]>(), staffOf = new Map<number, import('./types').Staff[]>();

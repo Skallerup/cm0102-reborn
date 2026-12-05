@@ -854,9 +854,9 @@ function staffWill(g: GameState, s: import('./types').Staff, clubId: number, job
  *  10 fysioterapeut): 0x4cda70(staff, klub, NULL, −1, 1,0, 2) → 0x85fc50 med Shortlist_Manager 0x849f00's job og status (pladsen i køberens
  *  trupplan med jobbet – gruppen +0x24 >> 1) og lønloftet 0x597db0(job). Uden tilbud: personens krav 0x85fc50(staff, klub, −1, status, job).
  *  Posterne: stabens ikke-spillerpost (omdømme +8/+0xa/+0xc, CA +4, PA +6, egenskaberne +0x0e..), personpostens alder/nationalitet/fødselsdato/
- *  skjulte egenskaber +0x56..+0x5d og den nuværende kontrakt (løn, udløb); viljen 0x844780 af spillets data. `refuse`: kravet er originalens
- *  250.000-loft (han skriver ikke under – *estimeret*: beslutningen 0x4ce4e0 er ikke porteret). Null uden for cmStaffOn. */
-export function cmStaffTerms(g: GameState, s: import('./types').Staff, clubId: number, job: number): { wage: number; signOn: number; expires: string; offered: boolean; refuse: boolean; b?: string } | null {
+ *  skjulte egenskaber +0x56..+0x5d og den nuværende kontrakt (løn, udløb); viljen 0x844780 af spillets data. Uden tilbud
+ *  (`offered` = 0) giver build_bid intet bud (0x8e77bd); med tilbud afgør 0x4ce4e0 på beslutningsdagen (cmStaffContractAnswer). Null uden for cmStaffOn. */
+export function cmStaffTerms(g: GameState, s: import('./types').Staff, clubId: number, job: number): { wage: number; signOn: number; expires: string; offered: boolean; b?: string } | null {
   if (!cmStaffOn(g) || g.draft || !g.clubs[clubId]) return null;
   const status = staffPlanStatus(g, clubId, job);
   const X = staffMem(g, s, clubId, job, status);
@@ -878,7 +878,7 @@ export function cmStaffTerms(g: GameState, s: import('./types').Staff, clubId: n
   // 0x8602f8: kravet 250.000 (£ om ugen) er originalens "umuligt" – lønnen over jobbets loft for klubbens omdømme; han skriver ikke under
   // hele tilbuddet (0x50 bytes, 0x4cc490 gemmer det på personens tilbudsliste) – 0x4ce4e0 vurderer det, inkl. +0x4f-nibblen (0x849f00's status)
   const b = offered ? contractHex(m, OUT) : undefined;
-  return { wage, signOn: Math.round(m.s32(OUT + 8) / cmGbp(g, clubId)), expires: exp, offered, refuse: !offered && raw >= 250000, ...(b ? { b } : {}) };
+  return { wage, signOn: Math.round(m.s32(OUT + 8) / cmGbp(g, clubId)), expires: exp, offered, ...(b ? { b } : {}) };
 }
 /** kontraktens 0x50 bytes som hex (gemt på buddet, CmStaffMove.k.b) */
 function contractHex(m: { u8(a: number): number }, a: number): string {

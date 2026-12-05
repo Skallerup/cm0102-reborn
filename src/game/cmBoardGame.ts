@@ -14,6 +14,7 @@
 //   - UefaSeeding: spillets CL_SPOTS/UEFA_SPOTS efter landets rang; ingen europæisk Comp_Stats-post (bit 0x400 sættes ikke)
 //   - transferbudgettet 0x598800 = Club.transferBudget (£), formuebåndet 0x5986b0 af saldoen (£)
 //   - 0x844780 (viljen) – se interestOf
+import { bumpScan } from './scanEpoch';
 import { recordMgrHooks, tableStatusHooks } from './cmTableHooks';
 import type { Club, Fixture, GameState, MatchReport, Staff } from './types';
 import { coachSlots } from './cmCoachSlots';
@@ -131,7 +132,7 @@ class StaffPerson implements Person {
     this.ca = s.ca ?? 0; this.pa = s.cmPa ?? 0;
     this.rep = (s.cmRep ??= [1, 1, 1]);
   }
-  get club() { return this.s.club; } set club(v: number) { this.s.club = v; }
+  get club() { return this.s.club; } set club(v: number) { bumpScan(); this.s.club = v; }
   get job() { return this.s.club ? JOB[this.s.role] ?? 8 : clublessJob(this.s); } set job(_v: number) { /* rollen sættes af setManager */ }
   get nat() { const d = this.g.cmBoard?.nd?.[this.s.id]; if (d) return natClub(d[0]); const n = natOfStaff(this.g, this.s.id); return n >= 0 ? natClub(n) : 0; }
   get natJob() { return this.g.cmBoard?.nd?.[this.s.id]?.[1] ?? this.g.cmBoard?.nj?.[this.s.id] ?? 0; }
@@ -398,6 +399,7 @@ const inContention = cmStillInContention;
 const ENG_ZONES: Record<string, [number, number, number]> = {
   'English Premier Division': [0, 0, 3], 'English First Division': [2, 4, 3], 'English Second Division': [2, 4, 4], 'English Third Division': [3, 4, 1],
 };
+export function cmLeagueInfo(g: GameState, lid: string): LeagueInfo | null { return leagueInfo(g, lid); }
 function leagueInfo(g: GameState, lid: string): LeagueInfo | null {
   const comp = g.comps[lid];
   if (!comp) return null;
@@ -668,7 +670,7 @@ function setManagerGame(g: GameState, _env: BoardEnv, c: number, p: Person | nul
     cmFineReset(g, c);                                                  // 0x69b8f5: 0x5a5960 (Discipline Player-tælleren)
     const m = club.manager;
     if (m === -1) humanLeaves(g, c);
-    else if (m > 0) { const s = g.staff[m]; if (s) { careerEnd(s, 'sacked'); keepJobCode(s); s.club = 0; } }
+    else if (m > 0) { const s = g.staff[m]; if (s) { careerEnd(s, 'sacked'); keepJobCode(s); bumpScan(); s.club = 0; } }
     club.manager = 0;
     club.tactic = null;
     return;
@@ -682,7 +684,7 @@ function setManagerGame(g: GameState, _env: BoardEnv, c: number, p: Person | nul
   // 0x690368–0x69043f: historikposten art 5 (0x8cb810 – Staff In/Out) kun for en person med spillerpost (staff +0x61 ≠ 0 @0x690368 – spillende
   // manager) fra en klub til en anden (ingen af dem landshold, +0x18 = 0); andre managerskifter skriver ingen historikpost
   if (old > 0 && old === s.club && natOfClub(old) === null && g.clubs[old] && hasPlayerRec(g, s)) recordStaffMove(s, c, 0, g);
-  s.club = c; s.role = 'manager';
+  bumpScan(); s.club = c; s.role = 'manager';
   club.manager = s.id; club.tactic = null;
   careerStart(s, c);
 }
@@ -711,7 +713,7 @@ function setNationalManager(g: GameState, n: number, p: Person | null, old: numb
     else {
       const from = g.clubs[old];
       if (from && from.manager === s.id) { from.manager = 0; from.tactic = null; }
-      if (s.club === old) { careerEnd(s, 'poached'); s.club = 0; s.role = 'coach'; keepJobCode(s); }   // +0x3d = 8 (np uden spillerpost)
+      if (s.club === old) { careerEnd(s, 'poached'); bumpScan(); s.club = 0; s.role = 'coach'; keepJobCode(s); }   // +0x3d = 8 (np uden spillerpost)
     }
   }
   st.nm[n] = s.id; st.nj[s.id] = 5; nmChanged();

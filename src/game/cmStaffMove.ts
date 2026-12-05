@@ -52,6 +52,7 @@
 // og uden ønskelisterne at kun klubber i de valgte lande henter stab. Ikke porteret: reserveholdets manager (rolle 7 – findes ikke i spillet),
 // 0x690890 for spillets genererede stab (ingen ikke-spillerpost), trupplanen for menneskets klub ved hans egen ansættelse (0x84abe0 – fyrer ikke),
 // arbejdstilladelsens 0x8c7950 for stab med landskampe/landshold (de slipper igennem).
+import { bumpScan } from './scanEpoch';
 import { FNP } from './fnProbe';
 import type { Club, GameState, Player, Staff, StaffRole } from './types';
 import { npStaffMap, playingStaffPlayer } from './cmRetire';
@@ -378,7 +379,7 @@ function fireStaff(g: GameState, s: Staff, cid: number, job: number): void {
   else (s.career ??= []).push({ club: cid, from: s.cmJoined || g.date, to: g.date, why: 'sacked' });
   if (s.cmNp && !s.cmExtra) s.cmDbJob = job;
   // ingen historikpost: 0x690890 kalder ikke add_past_transfer 0x8cb810 (dens eneste kaldere er 0x68f9c0, 0x8c2180 og 0x8c9720)
-  s.club = 0;
+  bumpScan(); s.club = 0;
   s.assignment = null;
   s.coachAreas = undefined;
   // (fælles løkke) restkontrakten og klubbens spejdere er ændret – kandidaterne og spejderne regnes forfra (personerne er levende)
@@ -586,7 +587,7 @@ function staffOfferScore(g: GameState, m: CmStaffMove): { t: number; terms: Retu
   if (m.k) {
     const ans = cmStaffContractAnswer(g, s, m.c, m.job, m.k);
     ansHook?.(m, !!ans?.accept, ans);
-    return { t: ans?.accept ? ans.t : 0, terms: { wage: m.k.wage, signOn: m.k.signOn, expires: m.k.expires, offered: true, refuse: false } };
+    return { t: ans?.accept ? ans.t : 0, terms: { wage: m.k.wage, signOn: m.k.signOn, expires: m.k.expires, offered: true } };
   }
   const terms = cmStaffTerms(g, s, m.c, m.job);
   if (terms) {
@@ -658,7 +659,7 @@ export function cmStaffMovesDaily(g: GameState): void {
     cmPlanKick(g, m.c);                                                          // køberens: 0x843e10 mode 2 @0x84418d (pladsens mål bliver indehaver)
     // en ledig fra hukommelsen (cmExtra) bliver en del af klubbens stab (samme person-id; jobbet følger pladsen)
     if (s.cmExtra) { s.cmExtra = undefined; s.cmClub = undefined; s.cmJob = undefined; s.cmDbJob = m.job; }
-    s.club = m.c;
+    bumpScan(); s.club = m.c;
     s.role = role;
     s.assignment = null;
     s.coachAreas = undefined;

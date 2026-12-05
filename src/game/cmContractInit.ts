@@ -26,14 +26,13 @@
 //   klubstatus 3 (amatør, 0x85f75e): ingen klausuler eller bonusser.
 // Rækkefølgen af rand-kald er originalens (rand(20) og beløbet pr. klausul, så de tre bonusser); talrækken er spillets egen pr. spiller
 // (cmRand – originalens globale rækkefølge over alle personer kan ikke genskabes uden hele hukommelsen).
-// *Estimeret* (ikke fundet/ikke koblet): ligaens op-/nedrykningsflag (+0xbe/+0xd9/+0xc1) = spillets regler (promoted/playoff/relegated;
-// nederste række i et spilbart land med flere rækker: nedrykning),
-// skjulte ligaer = ingen ligapost.
+// Ligaens op-/nedrykningsflag: 0x684790/0x6847b0 på ligaklassens +0xbe/+0xd9/+0xc1 (leagueOf); skjulte ligaer = ingen ligapost.
 //   startdatoen +0x25 (0x85eba8–0x85ec92 / 0x85ecf8–0x85ed7f): ankomsten staff +0x3e, men året rykkes frem (initialStart_85e960 → Contract.cmStart).
 import type { Contract, GameState, Player } from './types';
 import { ageOn } from './dates';
 import { ATTRS } from './attributes';
-import { rulesFor } from './leagues';
+import { cmLeagueInfo } from './cmBoardGame';
+import { CM_LEAGUE_FLAGS } from './cmFixtures';
 import { cmContractOf, cmLogic, cmRand, clubRepMem } from './cmPlayerData';
 import { cmGbp } from './cmMoney';
 import { contractLanguageNibble } from './cmLanguage';
@@ -138,18 +137,30 @@ function statusOf(g: GameState, club: number): number {
   return g.cmFin?.[club]?.status ?? g.cmClubStat?.[club]?.[0] ?? 1;
 }
 
-/** ligaposten for klubbens liga: op-/nedrykning efter spillets regler (*estimeret* for originalens +0xbe/+0xd9/+0xc1) */
+/** ligaposten for klubbens liga: 0x684790 (vtbl +0x98) has_automatic_promotion = +0xbe ≠ 0 og +0xd9 & 2; 0x6847b0 (vtbl +0x9c)
+ *  has_relegation = +0xc1 ≠ 0. Zonerne +0xbe/+0xc1 er ligaklassens (cmBoardGame.ts leagueInfo – ENG_ZONES, ellers reglerne med cmCalendar.ts
+ *  CM_ZONE_RULES – samme kilde som bestyrelsen og tabellen 0x684cd0), +0xd9 klassens flag (cmFixtures.ts CM_LEAGUE_FLAGS, ellers
+ *  League-konstruktøren 0x682200's 3). Databaseuafhængigt: ligaklassen er turneringens CM-id/navn. */
 export function leagueOf(g: GameState, club: number): InitContractIn['league'] {
   const c = g.clubs[club];
   const comp = c && g.comps[c.league];
   if (!comp || comp.type !== 'league' || g.leagues[c.league]?.hidden) return null;
-  const rules = g.customRules?.[c.league] ?? rulesFor(c.league, comp.clubs.length);
-  const playoffUp = !!rules.playoff?.seeds.some(([l]) => l === c.league) && rules.playoff?.winnerTo !== c.league;
-  // nederste række i et spilbart land rykker ned i "A Lower Division" (originalen: England Third Division → Conference, +0xc1 ≠ 0)
-  const lg = g.leagues[c.league];
-  const bottom = !!lg && !Object.values(g.leagues).some((x) => x.nation === lg.nation && !x.hidden && x.tier > lg.tier);
-  return { promotion: (rules.promoted ?? 0) > 0 || playoffUp, relegation: (rules.relegated ?? 0) > 0 || (bottom && lg.tier > 1) };
+  const L = cmLeagueInfo(g, c.league);
+  if (!L) return null;
+  const d9 = CM_LEAGUE_FLAGS[c.league] ?? 3;
+  let c1 = CLASS_C1[c.league] ?? L.relegation;
+  // nederste kørende række uden kendt klasse-+0xc1 (spillets regler har ingen nedrykning, når rækken under ikke køres): *estimeret* som
+  // klasserne ovenfor (Serie B/Danish First Division sætter +0xc1, selv om rækken under er skjult) – Dutch/Norwegian First, German/French/
+  // Spanish/Argentine/Portuguese Second, Mexican First A er ikke afkodet
+  if (!c1 && !(c.league in CLASS_C1)) {
+    const lg = g.leagues[c.league];
+    if (lg.tier > 1 && !Object.values(g.leagues).some((x) => x.nation === lg.nation && !x.hidden && x.tier > lg.tier)) c1 = 1;
+  }
+  return { promotion: L.promo !== 0 && (d9 & 2) !== 0, relegation: c1 !== 0 };
 }
+/** ligaklassernes egen +0xc1 for rækker, hvor spillets regler ikke har nedrykningen (rækken under køres ikke): Serie B 0x6468a0 (4),
+ *  Danish First Division 0x5523b0 (3), Danish Second Division 0x554b60 (4), Scottish Third Division 0x7f4f20 (0 – kun +0xbe = 2) */
+const CLASS_C1: Record<string, number> = { CM25: 4, CM5: 3, CM6: 4, CM37: 0 };
 
 /** spillerens inddata af spillets data */
 export function initContractInput(g: GameState, p: Player, dbWageGbp: number): InitContractIn | null {

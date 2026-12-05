@@ -1,4 +1,5 @@
 // Bestyrelse, forventninger, fyringer og jobmarked.
+import { bumpScan } from './scanEpoch';
 import { holidayHooks } from './cmHoliday';
 import { boardEnv, cmBoardAcceptJob, cmBoardApply, cmBoardDeclineJob, cmBoardOn, cmBoardRequest, cmBoardRequestAvailable, cmBoardResign } from './cmBoardGame';
 import { finalOrder, leagueRows } from './competitions';
@@ -397,7 +398,7 @@ export function aiSackings() {
       const p = (under >= 4 ? 0.05 + under * 0.015 : 0) + (inDrop ? 0.07 : 0) + (row.form === 'LLLLL' ? 0.1 : 0);
       if (p > 0 && rng.chance(p)) {
         const m = g.staff[club.manager];
-        if (m) { careerEnd(m, 'sacked'); m.club = 0; }
+        if (m) { careerEnd(m, 'sacked'); bumpScan(); m.club = 0; }
         club.manager = 0;
         openVacancy(club.id);
         forEachHuman(() => { if (newsRelevant(club.id)) addNews({ cat: 'job', key: 'news.managerSacked', params: { club: club.name, manager: m ? `${m.first} ${m.last}` : '?' }, link: { kind: 'club', id: club.id } }); });
@@ -409,7 +410,7 @@ export function aiSackings() {
   for (const club of Object.values(g.clubs)) {
     if (g.comps[club.league] || club.manager <= 0 || !rng.chance(0.02)) continue;
     const m = g.staff[club.manager];
-    if (m) { careerEnd(m, 'sacked'); m.club = 0; }
+    if (m) { careerEnd(m, 'sacked'); bumpScan(); m.club = 0; }
     club.manager = 0;
     openVacancy(club.id);
     forEachHuman(() => { if (newsRelevant(club.id)) addNews({ cat: 'job', key: 'news.managerSacked', params: { club: club.name, manager: m ? `${m.first} ${m.last}` : '?' }, link: { kind: 'club', id: club.id } }); });
@@ -430,7 +431,7 @@ export function summerManagerChanges() {
     }
     if (!rng.chance(p)) continue;
     const m = g.staff[club.manager];
-    if (m) { careerEnd(m, 'left'); m.club = 0; }
+    if (m) { careerEnd(m, 'left'); bumpScan(); m.club = 0; }
     club.manager = 0;
     openVacancy(club.id);
     forEachHuman(() => { if (newsRelevant(club.id)) addNews({ cat: 'job', key: 'news.managerSacked', params: { club: club.name, manager: m ? `${m.first} ${m.last}` : '?' }, link: { kind: 'club', id: club.id } }); });
@@ -501,7 +502,7 @@ export function fillVacancies() {
     if (rng.chance(open < 7 ? 0 : open < 21 ? 0.12 : 0.3)) {
       const m = pickManager(cid);
       if (m) {
-        m.club = cid;
+        bumpScan(); m.club = cid;
         careerStart(m, cid);
         club.manager = m.id;
         club.tactic = null;
@@ -749,7 +750,7 @@ removeHooks.onRemoved = (clubId) => {
   const g = gs();
   const club = g.clubs[clubId];
   const m = pickManager(clubId);
-  if (m && club) { m.club = clubId; careerStart(m, clubId); club.manager = m.id; }
+  if (m && club) { bumpScan(); m.club = clubId; careerStart(m, clubId); club.manager = m.id; }
   else openVacancy(clubId);
 };
 removeHooks.news = (name, club) => addNews({ cat: 'general', key: 'mp.removed', params: { manager: name, club } });

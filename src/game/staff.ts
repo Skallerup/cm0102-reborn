@@ -1,4 +1,5 @@
 // Staff: ansæt, fyr og køb fri fra andre klubber
+import { bumpScan } from './scanEpoch';
 import { addNews, gs, wageRecalc } from './state';
 import { addDays } from './dates';
 import { isMultiplayer, ownerOf, withHuman } from './humans';
@@ -95,7 +96,7 @@ function doHire(id: number, wage?: number): HireResult {
     addNews({ cat: 'general', key: 'staff.hired', params: { name: `${s.first} ${s.last}`, role: s.role } });
   }
   recordStaffMove(s, club.id, poached ? poachFee(s) : 0);
-  s.club = club.id;
+  bumpScan(); s.club = club.id;
   s.assignment = null;
   s.wage = wage ?? Math.round(s.wage * (poached ? 1.1 : 1));
   s.expires = `${Number(g.date.slice(0, 4)) + 2}-06-30`;
@@ -112,7 +113,7 @@ export function fireStaff(id: number): number {
   const club = g.clubs[g.userClub];
   if (!s || !club || s.club !== club.id) return 0;
   // ingen historikpost (Staff Out): originalens fyring skriver ingen – add_past_transfer 0x8cb810 kaldes kun ved ansættelser
-  s.club = 0;
+  bumpScan(); s.club = 0;
   s.assignment = null;
   wageRecalc(g, club.id);   // remove_contract 0x4d0b50 → 0x598370
   // ingen nyhed: 0x4e53e0 kalder 0x8c1af0 direkte (ikke køen 0x8c16b0 → 0x8c18c0, hvor 0x8df9b0 skriver 0xfb1 "given free transfer" – den hører

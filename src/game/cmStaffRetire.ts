@@ -21,6 +21,7 @@
 // Ikke porteret: 0x7ab340's navne (0x539c60/0x53a1b0/0x53a5b0 – spillets navneliste som regens), formandens egenskaber (job 1), nationernes kendskab
 // 0x7c6930/0x7c6a30, historikken 0x7c6bf0 og kontrakten 0x4ca1c0 (den gamle løber videre); 0x86fc20/0x86fb80 (ikke-spillerpostens poster);
 // nyhederne 0x7a92e0/0x7aa340 for stab; træningen 0x8b2880 og spejderopgaven 0x7f7270 i menneskets klub; kontrakttilbuddenes post 0x4ccada.
+import { bumpScan } from './scanEpoch';
 import type { GameState, Player, Staff, StaffRole } from './types';
 import { cmRand, cmPlanKick, clubRepMem } from './cmPlayerData';
 import { isHumanClub } from './humans';
@@ -153,7 +154,7 @@ export function settleStaff(g: GameState, e: CmRetEntry, rand: Rand): void {
   }
   s.assignment = null;
   s.coachAreas = undefined;
-  s.club = 0;
+  bumpScan(); s.club = 0;
   // 0x7aaeb0 0x7ab2ad: jobkoden +0x3d og landsholdsjobbet +0x28 = 0 (oraklet 10/9-01: Keith Agar 2 → 0, Simon Bell 10, Lang Yan Leung 9,
   // Yuji Ohkuma 8, Kris Lamb 5; 20/9 Riccardo Sogliano 3) – han står klubløs med ikke-spillerposten, til regen'en tager pladsen
   s.cmDbJob = 0; s.cmJob = undefined;

@@ -1,4 +1,5 @@
 // Transfers, kontrakter og AI-transfermarked (forbedring #7: behovsstyrede AI-klubber).
+import { bumpScan } from './scanEpoch';
 import { holidayOpt, humanClub0, onHoliday } from './cmHoliday';
 import { clubRepMem, repMemOf, cmLeaveFrom, cmLogic, cmMarketOn, cmMediaOn, cmRand, setRequestHooks, setStatusCode } from './cmPlayerData';
 import { SQUAD_STATUSES } from './squadStatus';
@@ -1006,7 +1007,7 @@ export function completeTransfer(o: TransferOffer, wage: number, years: number, 
   if (o.loan) {
     // CM 01/02: lejekontrakten 0x85e590 med buddets udløb og lønprocent (menneskets Loan bid / computerens 0x842740 – køberlandets lejeperiode
     // 0x8d0590, cmLoan.ts); lejeklubben betaler andelen `share`
-    p.loan = { from: p.club, until: o.loanUntil ?? `${year(g.date) + (month(g.date) >= 7 ? 1 : 0)}-06-30`, ...(o.loanShare !== undefined ? { share: o.loanShare } : {}), ...(o.option ? { option: o.option } : {}),
+    bumpScan(); p.loan = { from: p.club, until: o.loanUntil ?? `${year(g.date) + (month(g.date) >= 7 ? 1 : 0)}-06-30`, ...(o.loanShare !== undefined ? { share: o.loanShare } : {}), ...(o.option ? { option: o.option } : {}),
       ...(o.loanNoCup ? { noCup: true as const } : {}), ...(o.loanNoAgainst ? { noAgainst: true as const } : {}) };
     if (cmShortlistOn(g)) noteLoan(buyer.id);
   } else {
@@ -1052,7 +1053,7 @@ export function completeTransfer(o: TransferOffer, wage: number, years: number, 
   if (p.club) pushCareerLine(p, p.club, !!p.loan && p.loan.from !== p.club, o.loan ? { kind: 1 }
     : { fee: o.fee, kind: seller && o.swap?.length ? 2 : !o.fee && (o.cmTime === 3 || o.cmTime === 4) ? 3 : undefined });
   // en udlejet, der sælges (computerens ønskelister – cmShortlistApply): lejekontrakten ophører med handlen
-  if (!o.loan && p.loan) { noteLoanEnd(p.club); cmLeaveFrom(p, p.loan.from); p.loan = null; }
+  if (!o.loan && p.loan) { noteLoanEnd(p.club); cmLeaveFrom(p, p.loan.from); bumpScan(); p.loan = null; }
   // 0x8c9720 @0x8c9984: kontrakttilbud med sum 0 og tidsnibble 3/4 (forkontrakten – add_future_transfer 0x8cb9a0) → historikkens art 4
   // historikkens art 4 (0x8c9996): kontrakttilbud uden beløb med tidsnibble 3/4 (forkontrakten) – gennemført i dag eller på den aftalte dato
   recordMove(p, buyer.id, o.fee, o.loan, false, !o.loan && !o.fee && (o.cmTime === 3 || o.cmTime === 4));
@@ -1935,7 +1936,7 @@ export function exerciseLoanOption(p: Player): boolean {
   buyer.finance.transfersOut += loan.option;
   seller.balance += loan.option;
   seller.finance.transfersIn += loan.option;
-  p.loan = null;
+  bumpScan(); p.loan = null;
   p.contract = aiNewContract(p, buyer, () => ({ wage: wageDemand(p, buyer), expires: `${year(g.date) + preferredYears(p)}-06-30` }));
   p.joined = g.date;
   asOwner(seller.id, () => addNews({ cat: 'transfer', key: 'transfer.optionExercised', params: { club: buyer.name, player: pname(p), fee: loan.option! }, link: { kind: 'player', id: p.id } }));
@@ -2117,7 +2118,7 @@ export function loanOut(pid: number, club: number, share: number, fee: number): 
   const o: TransferOffer = { id: g.nextId.offer++, player: pid, buyer: club, seller: me.id, fee: 0, loan: true, status: 'negotiating', created: g.date, respondBy: g.date };
   g.offers.push(o);
   completeTransfer(o, p.contract?.wage ?? 0, 0);
-  p.loan = { from: me.id, until: `${year(g.date) + (month(g.date) >= 7 ? 1 : 0)}-06-30`, share, fee };
+  bumpScan(); p.loan = { from: me.id, until: `${year(g.date) + (month(g.date) >= 7 ? 1 : 0)}-06-30`, share, fee };
   if (fee > 0) {
     const borrower = g.clubs[club];
     borrower.balance -= fee;
@@ -3214,7 +3215,7 @@ function endLoanEarly(pid: number, terminate: boolean): string {
     p.loan.ended = 1;
   } else {
     setClub(p, parent);
-    p.loan = null;
+    bumpScan(); p.loan = null;
     if (!cmMarketOn(g)) p.joined = g.date;   // (end_loan 0x4d07e0 rører ikke staff +0x3e – se completeTransfer)
   }
   if (other > 0 && isHumanClub(other)) asOwner(other, () => addNews({ cat: 'transfer', key: terminate ? 'loan.terminatedNews' : 'loan.recalledNews', params, link: { kind: 'player', id: p.id } }));
