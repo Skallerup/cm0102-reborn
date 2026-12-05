@@ -22,7 +22,7 @@ import { cmScoutRec, cmRecScout, cmStaffOn, cmStaffClub, cmStaffInSearch, cmStaf
 import { cmMarketOn, cmScoutLogic } from '../../game/cmPlayerData';
 import { regionOf } from '../../game/leagues';
 import { askConfirm, askText } from '../confirm';
-import { FL_ATTRS, SF_ATTRS, countMins, encodeMins, parseMins, staffAttrValue, playerAttrMid } from './searchAttrs';
+import { FL_ATTRS, SF_ATTRS, countMins, encodeMins, parseMins, staffAttrValue, playerAttrMid, gkOnlyMiss } from './searchAttrs';
 import { ATTR_GROUPS, attrLabel, groupAttrs, groupLabel } from './TrainingCm';
 import { Select } from '../select';
 import { Stars, Tabs, posStr } from '../components';
@@ -668,7 +668,12 @@ export function ClassicPlayerTable({ players, title, desc, view: viewProp, initi
   const num = (key: string, label: string, get: (p: Player) => number, fmt = (v: number) => (v ? String(v) : '-')): CxCol<Player> =>
     ({ key, label, cls: 'c-num c-cyan', render: (p) => fmt(get(p)), sort: get });
   const attrCol = (k: string): CxCol<Player> => {
-    if (k === 'setPieces') return { key: 'aset', label: attrLabel(k).slice(0, 3), title: attrLabel(k), cls: 'c-num c-yel', sort: (p) => playerAttrMid(p, FL_ATTRS.findIndex((a) => a.key === k)), render: (p) => Math.round(playerAttrMid(p, FL_ATTRS.findIndex((a) => a.key === k))) };
+    if (k === 'setPieces') {
+      const spIdx = FL_ATTRS.findIndex((a) => a.key === k);
+      // Dødbold = snit af frispark/hjørne/straffe: skjult ("-") så snart en af dem ikke er kendt (som øvrige egenskaber, Attribute Masking)
+      const spMasked = (p: Player) => FL_ATTRS[spIdx].idx.some((x) => !gkOnlyMiss(p, x) && attrMasked(p, x));
+      return { key: 'aset', label: attrLabel(k).slice(0, 3), title: attrLabel(k), cls: 'c-num c-yel', sort: (p) => (spMasked(p) ? 0 : playerAttrMid(p, spIdx)), render: (p) => (spMasked(p) ? '-' : Math.round(playerAttrMid(p, spIdx))) };
+    }
     const i = ATTRS.indexOf(k as never);
     return { key: `a${i}`, label: attrLabel(k).slice(0, 3), title: t(`attr.${k}`), cls: 'c-num c-yel', sort: (p) => { const [lo, hi] = attrRange(p, i); return lo + hi; },
       render: (p) => { if (attrMasked(p, i)) return '-'; const [lo, hi] = attrRange(p, i); return lo === hi ? lo : `${lo}-${hi}`; } };
