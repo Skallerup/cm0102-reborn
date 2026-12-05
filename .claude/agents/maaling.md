@@ -25,3 +25,10 @@ Du arbejder i CM Reborn (browser-remake af CM 01/02). Din opgave er at måle og 
   - Vent højst 20 min på en udgivelse, og kun med præcis denne kommando: `while ps -axo command | grep -q "^nice -n 20 ./batchship.sh\|^/bin/bash ./batchship.sh\|^/bin/bash scripts/ship.sh\|^bash scripts/ship.sh"; do sleep 30; done`. Skriv aldrig din egen `grep`/`pgrep` på "ship", for den finder sig selv.
   - En måling må højst tage 30 min (halv sæson × 2 frø, snapshot frem for flere hele sæsoner). Lever en rapport senest 2 timer efter start, også hvis kun årsagen er fundet.
 - **Kører en udgivelse?** Brug `pgrep -f '^/bin/bash scripts/ship.sh'` (ankret). Den uankrede `pgrep -f scripts/ship.sh` matcher din egen venteløkke, så du venter for evigt. Kør ikke tunge målinger/vitest, mens en udgivelse tester (den går ellers over tiden).
+
+- **Effektivt flow (ejeren 5/12 – samme tempo, færre tokens):**
+  - AI-/motorafvigelse: brug fnreplay (`docs/FNREPLAY.md`) eller oraklets dagsbilleder på ét kald/én dag FØR sæsonmålinger. Første afvigende kald = opgaven.
+  - Læs aldrig hele `src/data/parity.json`, `docs/RELEASE_LOG.md` eller store genererede filer – grep efter dit punkt/din adresse.
+  - Analyse uden fund: når 3 frø viser "inden for oraklets spredning", så stop, skriv det i parity.json og rapportér – ingen ekstra runder.
+  - Hold tool-uddata små (`| head`, `| tail`, `grep -c`); dump aldrig store JSON/logfiler i konteksten.
+  - Rapport ≤ 15 linjer: ref, fund/rettelse, tal før/efter, fp, nyt spil, da/en-linje.
