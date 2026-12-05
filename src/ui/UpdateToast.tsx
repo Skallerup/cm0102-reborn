@@ -77,6 +77,18 @@ export function UpdateToast() {
     document.addEventListener('visibilitychange', check);
     return () => { clearInterval(iv); document.removeEventListener('visibilitychange', check); };
   }, []);
+  // (5/12) diagnose: hvorfor vises beskeden (ejeren: bliver ved på iPhone/Chrome)? Meldes én gang pr. session til admin-fejlloggen.
+  useEffect(() => {
+    if (!ready || creating || !(pending || stale)) return;
+    try { if (sessionStorage.getItem('cm-toast-diag')) return; sessionStorage.setItem('cm-toast-diag', '1'); } catch { /* privat */ }
+    void (async () => {
+      let remote = '';
+      try { const r = await fetch(`/build.json?_=${Date.now()}`, { cache: 'no-store' }); remote = JSON.stringify(await r.json()); } catch { remote = 'fetch-fail'; }
+      const sw = typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? (navigator.serviceWorker.controller ? 'ctrl' : 'nocontrol') : 'nosw';
+      const { BUILD_SHA, APP_VERSION } = await import('../version');
+      void import('../online/errors').then((m) => m.reportError(new Error(`UpdateToastShown: pending=${!!pending} stale=${stale} running=${APP_VERSION}/${BUILD_SHA.slice(0, 8)} remote=${remote} sw=${sw}`)));
+    })();
+  }, [ready, creating]);
   useEffect(() => { if (ready && !creating && (pending || stale)) notifyUser('CM Reborn', t('update.ready'), 'version'); }, [ready, creating]);
   // (25/11, NewGameAbandoned) et tryk på toasten midt i oprettelsen genindlæste siden: skjult, til spillet er oprettet
   if (creating || creatingNewGame() || !ready || hidden || (!pending && !stale)) return null;
