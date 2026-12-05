@@ -2,10 +2,10 @@
 // lokal/udenlandsk er kørt af i unicorn (hele exe'en på dagsbilledet k-2001-10-13, Everton = lokal for en engelsk manager, Roma = udenlandsk).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CM_MEDIA_STORY, cmBdd33Pick, cmBdd34Pick, cmBdd34Star, cmBddBody, cmBddHideClub, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
+import { CM_MEDIA_STORY, cmBdd33Pick, cmBdd34Pick, cmBdd34Star, cmBdd2f31Pick, cmBddBody, cmBddHideClub, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
 import { en } from '../src/i18n/en';
 import { STORY_TEXT, storyHeadline } from '../src/game/cmStoriesGame';
-import { cmBdd33HeadKey, cmBdd34HeadKey } from '../src/game/cmStory34';
+import { cmBdd33HeadKey, cmBdd34HeadKey, cmBddTypeHeadKey } from '../src/game/cmStory34';
 import type { GameState, NewsItem } from '../src/game/types';
 
 const g = {
@@ -67,6 +67,16 @@ describe('pressehistorien 0x72d270 del A', () => {
     expect(story({ t: 0, v: 8, club: 1 })).toBe("A national newspaper has suggested that Marc Vaughan's poor movement is leaving the Everton midfield short of attacking outlets.");
     expect(story({ t: 0, v: -1, club: 1 })).toBe(story({ t: 0, v: 8, club: 1 }));
     expect(story({ t: 0x20, v: 0, club: 1 })).toMatch(/^An Everton supporters' club spokesman/);
+  });
+});
+
+// NewsItem 0xbdd typerne 0x2f (0x749b63) og 0x31 (0x745ed9): strengvalget mod unicorn (tests/fixtures/cm-bdd2f31-744f80.json)
+describe('0xbdd typerne 0x2f og 0x31 (0x744f80)', () => {
+  const fx = JSON.parse(readFileSync(new URL('./fixtures/cm-bdd2f31-744f80.json', import.meta.url), 'utf8')) as {
+    pick: [number, number, number, number, number, number, string][]; head: [number, number, number, string][] };
+  it('brødtekstens streng (260 kald) og overskriften (16)', () => {
+    for (const [tp, v, st, sc, c4, s0, k] of fx.pick) expect(cmBdd2f31Pick(tp, v, st, sc, c4, s0), JSON.stringify([tp, v, st, sc, c4])).toBe(k);
+    for (const [tp, v, s0, k] of fx.head) expect(cmBddTypeHeadKey(tp, v, s0)).toBe(k);
   });
 });
 

@@ -269,6 +269,7 @@ export function cmBddBody(g: GameState, n: NewsItem): string {
   const { q, club, c, lang, clubNm, pos } = bddCommon(g, n);
   if (Number(q.t) === 0x34) return cmBdd34Body(g, n);
   if (Number(q.t) === 0x33) return cmBdd33Body(g, n);
+  if (Number(q.t) === 0x2f || Number(q.t) === 0x31) return cmBdd2f31Body(g, n);
   if (Number(q.t) !== 0x2b) return '';
   const local = cmMediaLocal(g, club);
   const F = Number(q.F) | 0;
@@ -281,6 +282,36 @@ export function cmBddBody(g: GameState, n: NewsItem): string {
   const body = t(`cmbb.${key}`, {
     club: clubNm, clubS: possessive(lang, clubNm), player, playerLast: last, playerLastS: possessive(lang, last), ptype,
     nation: g.nations[c?.nation ?? -1]?.name ?? '', nat, anNat: art(nat, false), AnNat: art(nat, true), media, AnMedia: art(media, true), comp,
+  });
+  const r = cmBddReply(Number(q.own) === 1, Number(q.s13) | 0, Number(q.age) | 0, Number(q.pm) > 0);
+  return r ? `${body}\n\n${t(`cmbp.${r}`, { mgr: String(q.mgr ?? ''), playerLast: last, playerLastS: possessive(lang, last) })}` : body;
+}
+
+// ── NewsItem 0xbdd type 0x2f (0x749b63) og 0x31 (0x745ed9) – tabellen 0x74ad2c; klubben = plads 4, derefter svaret 0x749d35 (som 0x2b) ──
+/** brødtekstens streng: 0x2f varianten 0 → a3b378, ellers a3b48c. 0x31 varianten 0/1: stjernen (plads 0x17) > −1 og hans klub (0x1f) > −1 →
+ *  a41f78/a42268 (klub, job, navn); stjernen > −1 og (plads 4 + stjernen + staff-id) % 11 < 6 → a41e78/a42158 (tidligere landsholdsstjerne);
+ *  ellers a41d94/a42084; andre varianter a42384. Kørt af i unicorn (tests/fixtures/cm-bdd2f31-744f80.json) */
+export function cmBdd2f31Pick(t: number, v: number, star: number, sc: number, c4: number, s0: number): string {
+  if (t === 0x2f) return v === 0 ? 'a3b378' : 'a3b48c';
+  if (v !== 0 && v !== 1) return 'a42384';
+  const k = star <= -1 ? 2 : sc > -1 ? 0 : (c4 + star + s0) % 11 < 6 ? 1 : 2;
+  return (v === 0 ? ['a41f78', 'a41e78', 'a41d94'] : ['a42268', 'a42158', 'a42084'])[k];
+}
+
+/** brødteksten for type 0x2f/0x31 + svaret. Spillertypen: 0x2f og 0x31 variant 0 kalder 0x5465a0 (beskrivelsen, ellers positionsordet) */
+function cmBdd2f31Body(g: GameState, n: NewsItem): string {
+  const { q, lang, clubNm, pos } = bddCommon(g, n);
+  const tp = Number(q.t), v = Number(q.v) | 0, s0 = Number(q.s0) | 0, F = Number(q.F) | 0;
+  const key = cmBdd2f31Pick(tp, v, Number(q.st17 ?? -1) | 0, Number(q.s1f ?? -1) | 0, Number(q.c4) | 0, s0);
+  const d = tp === 0x2f || v === 0 ? cmPlayerDesc(s0, Number(q.m), F, Number(q.a18), Number(q.b22)) : '';
+  const ptype = d ? t(`cmbw.${d}`) : pos;
+  const player = String(q.player ?? ''), last = String(q.playerLast ?? player);
+  const sc = Number(q.sc), sj = Number(q.sj), job = t(`cmret.jl.${sj}`);
+  const steam = g.clubs[sc]?.short || g.clubs[sc]?.name || '';
+  const body = t(`cmbb.${key}`, {
+    club: clubNm, clubS: possessive(lang, clubNm), player, playerS: possessive(lang, player), playerLast: last, playerLastS: possessive(lang, last),
+    ptype, ptypeS: possessive(lang, ptype), star: String(q.star ?? ''), snat: natName(g.nations[Number(q.snat)]?.name ?? ''), steam,
+    sjob: job === `cmret.jl.${sj}` ? '' : job,
   });
   const r = cmBddReply(Number(q.own) === 1, Number(q.s13) | 0, Number(q.age) | 0, Number(q.pm) > 0);
   return r ? `${body}\n\n${t(`cmbp.${r}`, { mgr: String(q.mgr ?? ''), playerLast: last, playerLastS: possessive(lang, last) })}` : body;

@@ -18,7 +18,7 @@ import { cmSlOfferInline } from './cmShortlistGame';
 import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { intlHooks } from './hooks';
 import { natClub } from './cmVirtual';
-import { cmBdd33HeadKey, cmBdd34HeadKey, csAddMatch, FINALS_COMPS, FINALS_NAMES, story34Trigger, type S34Side } from './cmStory34';
+import { cmBdd33HeadKey, cmBdd34HeadKey, cmBddTypeHeadKey, csAddMatch, FINALS_COMPS, FINALS_NAMES, story34Trigger, type S34Side } from './cmStory34';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -278,7 +278,7 @@ function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number
   if (t === 0x34) storyStats.bdd34 = Array.from({ length: 0x1e }, (_, i) => slot(0x11 + i));
   if (t === 0x34 && slot(0x11) !== 0) { deliverBdd34(g, x, p, item, to); return; }
   // plads 0x11 ≠ 0 forskyder pladserne fra 0x12 (0x7e4fa0) – for 0x2b sker det ikke; typer uden porteret tekst tælles
-  if (t !== 0x2b || slot(0x11) !== 0) { storyStats.noText++; return; }
+  if ((t !== 0x2b && t !== 0x2f && t !== 0x31) || slot(0x11) !== 0) { storyStats.noText++; return; }
   const st = x.M.W.W.staffOf(p) ?? 0, s0 = slot(0), sp = st >>> 0;
   const s23 = slot(0x23) >>> 0, mg = mgrOf(g, cid), mid = slot(0x21);
   const pr = x.pundits.find((q) => q.id === mid);
@@ -287,7 +287,13 @@ function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number
     F: slot(0xe), m: slot(0xf), s13: slot(0xd), age: slot(0x22), pm: s23 === 0 ? 0 : s23 === sp ? 2 : 1, mk: slot(0x20),
     a18: st ? m.s8(st + 0x18) : 0, b22: st ? m.u8(st + 0x22) : 0, ...(pr ? { mname: pr.name } : {}),
   };
-  const head = (v % 8) === (s0 % 7) ? 'a39a70' : 'a39708';
+  // 0x31 (0x745ed9): den tidligere stjerne (plads 0x17, staff), hans job (0x1e) og klub (0x1f) – som 0x33
+  if (t === 0x31) {
+    const sid = slot(0x17), sq = sid > -1 ? x.idOf.get(sid) : undefined, sc = slot(0x1f);
+    Object.assign(params, { st17: sid, sj: slot(0x1e), s1f: sc, sc: sc > -1 && x.order[sc] !== undefined ? x.order[sc] : -1,
+      ...(sq ? { star: nameOf(sq), snat: sq.nation } : {}) });
+  }
+  const head = cmBddTypeHeadKey(t, v, s0);
   asOwner(to, () => addNews({ cat: 'general', key: `cmbh.${head}`, params, link: { kind: 'player', id: p.id } }));
 }
 

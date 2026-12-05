@@ -28,6 +28,10 @@ export const cmBdd34HeadKey = (v: number, s0: number): string => (v % 8 === s0 %
 /** 0x33-nyhedens overskrift (0x744f80 med a2 = 0): varianten % 8 = staff-id % 7 → a39a70, ellers a39734 "<X> tipped to shine on world stage"
  *  (unicorn: 56 kald, tests/fixtures/cm-bdd33-744f80.json) */
 export const cmBdd33HeadKey = (v: number, s0: number): string => (v % 8 === s0 % 7 ? 'a39a70' : 'a39734');
+/** 0x2b/0x2f/0x31-nyhedens overskrift (0x744f80 med a2 = 0, tabellen 0x74ae2c): varianten % 8 = staff-id % 7 → a39a70, ellers 0x2b a39708
+ *  "<X> praised", 0x2f a39a3c "<X> attitude praised", 0x31 a399d0 "<X> world class talent" (unicorn: tests/fixtures/cm-bdd2f31-744f80.json) */
+export const cmBddTypeHeadKey = (t: number, v: number, s0: number): string =>
+  (v % 8 === s0 % 7 ? 'a39a70' : t === 0x2f ? 'a39a3c' : t === 0x31 ? 'a399d0' : 'a39708');
 
 /** slutrundernes navne i club_comp.dat (+4 langt, +0x38 kort – [0xae23d0] + 107·id på dagsbilledet k-2001-10-13) til 0x34-nyhedens tekst */
 export const FINALS_NAMES: Readonly<Record<number, [string, string]>> = {
