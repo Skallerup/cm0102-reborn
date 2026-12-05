@@ -116,7 +116,7 @@ export function newGameStages(opts: Pick<NewGameOptions, 'preview'>): NewGameJob
   // (hukommelse, iOS 26/11) efter et nyt spil, browseren lukkede (dbSize.ts newGameSafe): den mest konservative vej
   // (5/12, NewGameAbandoned på en 8 GB-pc: 'worker-start-N' og ønskelisternes portioner ~20 s hver, 285 s i alt) desktop med ≥ 8 GB: alt efter 'base'
   // i én arbejder (newGamePhaseGroups(0)) – bit for bit samme spil (scripts/newgame-phases-check.ts … desk: ENS)
-  let split = true, parts = newGameSafe() ? SL_PARTS_SAFE : iosOrUnknownMobile() ? SL_PARTS_MOBILE : roomyDesktop() ? 0 : SL_PARTS;
+  let split = true, parts = newGameSafe() ? SL_PARTS_SAFE : iosOrUnknownMobile() ? SL_PARTS_MOBILE : roomyDesktop() || roomyAndroid() ? 0 : SL_PARTS;
   try {
     split = localStorage.getItem('cm0102.ngSplit') !== '0';
     const v = localStorage.getItem('cm0102.ngSlParts'), n = Number(v);
@@ -137,6 +137,15 @@ export function roomyDesktop(ua = typeof navigator !== 'undefined' ? navigator.u
   if (mem === undefined || mem < 8) return false;
   if (/iPhone|iPad|iPod|Android|Mobile|CrOS|; wv\)|FBAN|FBAV|FB_IAB|Instagram|Messenger|Discord|TikTok|Snapchat|MicroMessenger|GSA\//i.test(ua)) return false;
   return !(/Macintosh/.test(ua) && touch > 1);
+}
+/** (5/12, Android 4 GB opgav nyt spil efter 630 s – nået til arbejder 8 af 15) Chrome på Android med navigator.deviceMemory ≥ 4 GB (ikke WebView/
+ *  in-app-browsere): som roomyDesktop alt efter 'base' i én arbejder i stedet for 12 ønskeliste-portioner (hvert skift ~1,3 s beregning + spillet
+ *  kopieret over). Chromium, Android-UA, deviceMemory 4, SLOW=5, Normal: Take Control 34,5 → 16,0 s, fp-top 852 → 861 MB; Maximum med V8-heap 512 MB:
+ *  49,6 → 25,1 s, fanens top 1033 → 1104 MB, arbejderens heap 275 MB. Bit for bit samme spil (scripts/newgame-phases-check.ts … desk: ENS). */
+export function roomyAndroid(ua = typeof navigator !== 'undefined' ? navigator.userAgent : '',
+  mem = typeof navigator !== 'undefined' ? (navigator as { deviceMemory?: number }).deviceMemory : undefined): boolean {
+  if (mem === undefined || mem < 4 || !/Android/.test(ua)) return false;
+  return !/; wv\)|FBAN|FBAV|FB_IAB|Instagram|Messenger|Discord|TikTok|Snapchat|MicroMessenger|GSA\//i.test(ua);
 }
 /** (målinger) arbejdernes trin i konsollen – localStorage['cm0102.ngTrace'] = '1' (scripts/webkit-newgame.mjs TIMELINE) */
 const NG_TRACE = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('cm0102.ngTrace') === '1'; } catch { return false; } })();

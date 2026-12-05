@@ -123,6 +123,19 @@ describe('roomyDesktop', () => {
 });
 
 // hovedtråden (startGame.ts runPhases): afsenderen afsluttes først, når modtageren har meldt 'received' – i alle browsere
+describe('roomyAndroid', () => {
+  it('(5/12) Chrome på Android med deviceMemory ≥ 4 kører spilstarten efter base i én arbejder – ikke WebView/in-app, ikke 2 GB', async () => {
+    const { roomyAndroid } = await import('../src/ui/startGame');
+    const and = 'Mozilla/5.0 (Linux; Android 13; SM-A135F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+    expect(roomyAndroid(and, 4)).toBe(true);
+    expect(roomyAndroid(and, 8)).toBe(true);
+    expect(roomyAndroid(and, 2)).toBe(false);
+    expect(roomyAndroid(and, undefined)).toBe(false);
+    expect(roomyAndroid('Mozilla/5.0 (Linux; Android 13; SM-A135F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36', 4)).toBe(false);
+    expect(roomyAndroid('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', 8)).toBe(false);
+  });
+});
+
 describe('runPhases: afsenderen lever til kvitteringen', () => {
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
   it("'handed' → afsenderen lever; 'received' fra den næste → afsenderen afsluttes", async () => {
