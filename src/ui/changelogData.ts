@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Stabsvurderingen og managerjobbets egnethed bruger nu klubbens division også i lande, der ikke spilles, som i originalen.", en: "Staff job ratings and manager suitability now use the club's division in non-playable nations too, as in the original." },
       { da: "Reserveholdet: åbner du en spiller fra reserverne, bliver Squad, klubnavnet og Release på reserveholdet i stedet for at hoppe til 1. holdet.", en: "Reserves: opening a player from the reserves now keeps Squad, the club name and Release on the reserve team instead of jumping to the first team." },
       { da: "Computerens bud på dine spillere står nu åbne i 28 dage som i originalen (før 5), så samme klub ikke byder igen få dage efter.", en: "Computer bids for your players now stay open for 28 days as in the original (was 5), so the same club no longer bids again a few days later." },
       { da: "Hurtigere spilstart: computerklubberne leder kun efter nye stabsfolk på de pladser, budgetfordelingen når frem til – som i originalen.", en: "Faster game start: computer clubs only look for new staff on the slots the budget allocation reaches – as in the original." },

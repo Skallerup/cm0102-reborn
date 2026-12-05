@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): staff-jobs runde 38 (fnreplay): club +0x57 = databasens division i 0x69d1b0 scoreTail og 0x69f810 (env.dbDivision) – 14/7 −10000-klassen Milan/Roma 572 → 0; Hulls 504 = stabens tilfældige egenskaber (data); fp 3b5f3d3d62365ad6 → 76faf59e4cae6266
 - 2026-12-05 – Skudt live (v0.47.0): klassisk (ejeren): reservespiller – Squad/klubnavn/Release bliver på reserveholdet (ruten bærer res); e2e-trin tilføjet
 - 2026-12-05 – Skudt live (v0.47.0): Ønskelistebud på menneskets spiller: svarfrist 28 d (0x8be884) i stedet for 5 (ejeren: Disley ~9 bud); £0-bud efter fornyelse og genbud efter afslag bekræftet som originale (oraklets dagsbilleder s1)
 - 2026-12-05 – Skudt live (v0.47.0): staff-jobs runde 37 (fnreplay): 0x83b6e0 søger kun de stabspladser, den selv kalder 0x83f3a0 for (0x83babc) – 7.472 → 323 kald 14/7 (o 292); fp 3b5f3d3d62365ad6 uændret; createGame 43 → 25 s; + fnreplay-værktøjet (docs/FNREPLAY.md)
