@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Ejerens datatab (2 faner): tabLock (Web Locks/BroadcastChannel), løbenummer + spildato-vagt lokalt, api save-commit 409 ved ældre, ~prev-backup lokalt+sky, Gendan forrige version
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren: staffAttrValue → cmStaffAttr (ikke-spillerposten) som StaffClassic
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren (Neil Saunders): linktype staff i stabsnyheder (scout.contractReminder, cm.staffExpires), useOpenLink/newsStaffId før navneopslag; linked() kører genitive()
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren iPhone + Samsung 2 GB (ContinueInterrupted i hovedtråd): dagen deles op (yield ~40 ms mellem faser/klubber/kampe, bit for bit), fremdrift i hovedtråd, autogem efter hver dag på telefoner; længste frys Pixel 5 ×4 7,3–9,6 → 1,2–4,4 s

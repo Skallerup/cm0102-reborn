@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Dit spil kan ikke længere overskrives af en ældre udgave: åbnes spillet i en ny fane, stopper den gamle fane, og et ældre gem afvises både lokalt og i skyen. Game Options → Gendan forrige version henter den seneste backup.", en: "Your game can no longer be overwritten by an older copy: opening it in a new tab stops the old tab, and an older save is rejected both locally and in the cloud. Game Options → Restore previous version brings back the latest backup." },
       { da: "Stabssøgning: egenskabsoversigten viser nu de samme tal som stabspersonens profil (også sortering og filter).", en: "Staff Search: the attribute columns now show the same numbers as the staff member's profile (also sorting and filters)." },
       { da: "Nyheder om din stab (fx scoutens kontrakt) åbner nu stabspersonen – ikke en spiller med samme navn – og navne på s får korrekt genitiv (\"Saunders' kontrakt\").", en: "News about your staff (e.g. a scout's contract) now opens the staff member, not a player with the same name, and names ending in s get the correct possessive." },
       { da: "Continue Game på telefoner: siden reagerer nu og viser fremdrift undervejs i dagen, og spillet gemmes efter hver dag.", en: "Continue Game on phones: the page now stays responsive and shows progress during each day, and the game is saved after every day." },
