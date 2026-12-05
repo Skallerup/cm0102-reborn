@@ -64,3 +64,13 @@ describe('verifyAfterReload', () => {
     expect(hard).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('autoaktivering (skipWaiting)', () => {
+  it('vite.config aktiverer en ny service worker selv', async () => {
+    const { readFileSync } = await import('node:fs');
+    const cfg = readFileSync('vite.config.ts', 'utf8');
+    expect(cfg).toMatch(/skipWaiting:\s*true/);
+    expect(cfg).toMatch(/clientsClaim:\s*true/);
+    expect(cfg).toMatch(/cleanupOutdatedCaches:\s*true/);
+  });
+});

@@ -48,7 +48,8 @@ export default defineConfig({
     seoHtml,
     ciTimeouts,
     VitePWA({
-      // prompt: siden genindlæser aldrig af sig selv – en ny version tages i brug ved næste besøg eller via knappen (ui/UpdateToast.tsx)
+      // prompt = pluginets klientkode genindlæser aldrig siden af sig selv (ui/UpdateToast.tsx); men selve service workeren aktiverer sig
+      // selv (skipWaiting + clientsClaim nedenfor, 5/12): ellers blev en ny SW i "waiting" og den gamle serverede gammel precache for evigt
       registerType: 'prompt',
       includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
@@ -73,6 +74,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,json}'],
         // gamle versioners forhåndscache (hash-nøgler) ryddes ved hver ny service worker – ellers hober de sig op på spillerens disk (fuld disk 20/11)
         cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         // store sekundære datafiler precaches ikke (de hentes ved kørsel, når de vælges):
         // karrierehistorik, den originale 2001-database og den gamle moderne database (kun til tests)
         globIgnores: ['**/data/careers*.json', '**/data/world-original*.json', '**/data/world-modern.json', '**/data/world-cm-staff.json',

@@ -1,4 +1,4 @@
-// "Ny version klar": service workeren er i prompt-tilstand (vite.config.ts), så siden aldrig genindlæser af sig selv –
+// "Ny version klar": siden genindlæser aldrig af sig selv midt i spillet (vite.config.ts: prompt; SW'en selv aktiverer sig med skipWaiting) –
 // før genindlæste autoUpdate siden lige efter åbning, første gang efter hver udgivelse (ejerens fejlmelding 2026-11-10).
 // Den nye version tages i brug ved næste besøg; her kan man vælge at genindlæse med det samme.
 import { useEffect, useState } from 'react';
@@ -38,6 +38,14 @@ export function swUpdateReady(update: (reload?: boolean) => Promise<void>) {
   if (typeof performance !== 'undefined' && performance.now() < COLD_MS && !creatingNewGame()) void applyUpdate(false);
 }
 const COLD_MS = 6000;
+/** main.tsx: den aktive service worker blev skiftet ud (skipWaiting) – `had` = siden var allerede styret af en SW, dvs. koden er gammel.
+ *  Gem spillet; lige efter åbning genindlæses straks, ellers vises "ny version klar" (tryk = gem + hård genindlæsning). */
+export function swControllerChanged(had: boolean) {
+  if (!had) return; // første installation (clientsClaim) – koden er ny
+  void import('../game/save').then((m) => m.flushAutosave()).catch(() => {});
+  staleBuildNotice();
+  if (typeof performance !== 'undefined' && performance.now() < COLD_MS && !creatingNewGame()) void applyUpdate(false);
+}
 
 export function UpdateToast() {
   const [ready, setReady] = useState(() => !!pending || stale);
