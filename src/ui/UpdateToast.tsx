@@ -34,7 +34,7 @@ export async function applyUpdate(user: boolean): Promise<boolean> {
  *  til alle faner/den installerede app var lukket, og spilleren blev på den gamle kode. */
 export function swUpdateReady(update: (reload?: boolean) => Promise<void>) {
   pending = update;
-  window.dispatchEvent(new Event('cm-sw-update'));
+  // (5/12) ingen besked: SW'en aktiverer sig selv (skipWaiting) – beskeden kommer kun ved ny spillerversion (versionCheck.ts)
   if (typeof performance !== 'undefined' && performance.now() < COLD_MS && !creatingNewGame()) void applyUpdate(false);
 }
 const COLD_MS = 6000;
@@ -43,7 +43,9 @@ const COLD_MS = 6000;
 export function swControllerChanged(had: boolean) {
   if (!had) return; // første installation (clientsClaim) – koden er ny
   void import('../game/save').then((m) => m.flushAutosave()).catch(() => {});
-  staleBuildNotice();
+  // (5/12) INGEN besked her: en ny SW aktiverer sig selv ved hver udgivelse (skipWaiting) – også lige efter en genindlæsning, fordi
+  // navigationen henter den nye sw.js. Beskeden her gav ejerens reload-løkke på Chrome mobil. Næste indlæsning har den nye bygning;
+  // brugeren får kun besked ved en ny spillerversion (versionCheck.ts).
   if (typeof performance !== 'undefined' && performance.now() < COLD_MS && !creatingNewGame()) void applyUpdate(false);
 }
 
