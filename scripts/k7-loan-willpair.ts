@@ -105,6 +105,16 @@ async function calls() {
   // delt processortilstand (x86.ts shared): argumenterne ligger over den falske returadresse, svaret i st0
   const argsOf = (a: number[], n: number) => { const P = pendingX86(); return P ? Array.from({ length: n }, (_, i) => P.m.s32((P.esp + 4 + 4 * i) >>> 0)) : a; };
   registerImpl(0x846920, (c, ecx, a) => { const P = pendingX86(); const x = argsOf(a, 6); const r = f920(c, ecx, a); if (cur) cur.k.push([x[3] | 0, x[4] | 0, P ? P.st[0] : r]); return r; }, true);
+  // SLOT=1: pladsen i hukommelsen (rolle, +0x24, +0x17, +0xb) og trupplanens post i spillet (g.cmPlan) for samme klub og mål
+  const SLOTX = !!process.env.SLOT;
+  const { entryOf } = await import('../src/game/cmSquadPlanGame');
+  const slotInfo = (m: SparseMem, cid: number, sm: number) => {
+    const slm = m.u32(m.u32(0xde1f54) + 0x856), ent = m.u32(slm + 0xdc) + 9 * cid, base = m.u32(ent);
+    const mem: string[] = []; for (let i = 0; base && i < 40; i++) { const s = base + 37 * i; if (m.s32(s + 0xf) === sm) mem.push(`m#${i} r${m.u8(s)} b24=${m.u8(s + 0x24)} x17=${m.s32(s + 0x17)} b=${m.s32(s + 0xb)} h=${m.s32(s + 0x13)}`); }
+    const e = gs().cmPlan?.[cid] ? entryOf(gs(), cid) : null; const pl = inv.get(sm);
+    const gp: string[] = []; e?.slots.forEach((s, i) => { if (s.f === pl) gp.push(`g#${i} r${s.role} b24=${s.b24} x17=${s.s17}`); });
+    return ` | mem +4=${m.u8(ent + 4)} +8=${m.u8(ent + 8)} ${mem.join(',') || 'ingen plads'} | spil ${e ? `${e.state}/${e.counter} ${gp.join(',') || 'ingen plads'}` : 'ingen post'}`;
+  };
   const out: string[] = []; let n = 0, lo = 0;
   registerImpl(0x842740, (c, ecx, a) => {
     const x = argsOf(a, 2);
@@ -116,7 +126,7 @@ async function calls() {
     const k = cur.k; cur = null; const v1 = k.find((y) => y[0] === 1), v2 = k.find((y) => y[0] === 0 && y[1] === 1);
     const v = [v1 ? v1[2] : NaN, ...(v2 ? [v2[2]] : [])];
     if (v.length >= 2) { n++; if (v[1] < 2.75) lo++; }
-    out.push(`${g.date} ${p ? `${p.first} ${p.last}` : `#${pid}`} (${p ? g.clubs[p.club]?.name : '?'}${p?.loan ? ' leje' : ''}) → ${g.clubs[cid]?.name} v=${v.map((y) => y.toFixed(2)).join('/')}`);
+    out.push(`${g.date} ${p ? `${p.first} ${p.last}` : `#${pid}`} (${p ? g.clubs[p.club]?.name : '?'}${p?.loan ? ' leje' : ''}) → ${g.clubs[cid]?.name} v=${v.map((y) => y.toFixed(2)).join('/')}` + (SLOTX ? slotInfo(m, cid, (st - m.u32(0xae23bc)) / 0x6e) : ''));
     return r;
   }, true);
   advance(g, process.env.TO ?? '2002-03-31');
