@@ -13,6 +13,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Stabssøgning: egenskabsoversigten viser nu de samme tal som stabspersonens profil (også sortering og filter).", en: "Staff Search: the attribute columns now show the same numbers as the staff member's profile (also sorting and filters)." },
+      { da: "Nyheder om din stab (fx scoutens kontrakt) åbner nu stabspersonen – ikke en spiller med samme navn – og navne på s får korrekt genitiv (\"Saunders' kontrakt\").", en: "News about your staff (e.g. a scout's contract) now opens the staff member, not a player with the same name, and names ending in s get the correct possessive." },
       { da: "Continue Game på telefoner: siden reagerer nu og viser fremdrift undervejs i dagen, og spillet gemmes efter hver dag.", en: "Continue Game on phones: the page now stays responsive and shows progress during each day, and the game is saved after every day." },
       { da: "Intern: fejlmeldingen ved afbrudt Continue viser, om spillet selv genindlæste og hvorfor.", en: "Internal: the interrupted Continue report shows whether the game reloaded itself and why." },
       { da: "Intern: opdateringsbeskeden melder sin årsag, så vi kan finde den sidste iPhone-fejl.", en: "Internal: the update message reports its cause so we can find the last iPhone issue." },
