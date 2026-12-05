@@ -1469,7 +1469,7 @@ function cmAiAnswer(o: TransferOffer, p: Player, buyer: Club) {
   const g = gs();
   // (MODERN_PARITY 3) buddets beløb med køberens €→£-faktor, værdien/saldoen sælgerens (cmMoney.ts; den originale database 0,86)
   const c = valueCtx(g, p, buyer.id);
-  // asking price 0x4d1600 er ikke porteret: spillets askingPrice (med 'ikke til salg'-tillægget som ved en forespørgsel), *estimeret*
+  // asking price 0x4d1600 (cmAskingPrice); ældre spil uden ønskelisterne (cmShortlistOn fra): spillets askingPrice med 'ikke til salg'-tillægget
   // 0x8c8291: 0x4d1600 med grunden som ud-parameter (0x100 nyligt købt, 0x200/0x400 trupstatus, 0x800 rival, 0x1000 samme division, 0x2000 lovende)
   const why = { reason: 0 };
   const asking = cmAskingPrice(g, p, buyer.id, why) ?? toK(askingPrice(p) * Math.max(1, notForSaleMult(p, buyer)), o.seller);
@@ -3290,10 +3290,11 @@ export function signOnDemand(p: Player, wage: number, free: boolean): number {
   return Math.round(wage * weeks / 5_000) * 5_000;
 }
 
-// 0x4d8610's dele, som spillet selv har (cmPlayerData.ts handleTransferRequest): prisen (0x4d1600 er ikke porteret – vores udbudspris, *estimeret*)
-// og menneskets nyhed 0xbbf (spillerens henvendelse om spilletid eller trivsel – will.ts)
+// 0x4d8610's dele, som spillet selv har (cmPlayerData.ts handleTransferRequest): prisen 0x4d8705 = 0x4d1600(sælger, 0, staff, 0, 1, 1) –
+// cmAskingPrice uden køber, i spillets valuta (÷ cmGbp, som Player.value); ældre spil uden ønskelisterne: spillets askingPrice.
+// Menneskets nyhed 0xbbf (spillerens henvendelse om spilletid eller trivsel – will.ts)
 setRequestHooks({
-  asking: (p) => askingPrice(p),
+  asking: (p) => { const g = gs(), a = cmAskingPrice(g, p); return a !== null ? a / cmGbp(g, p.loan?.from ?? p.club) : askingPrice(p); },
   // menneskets klub: originalens nyhed 0xbbf "X requests move" med grundene og Respond (cmTransferList.ts – 0x4d87ff/0x4d8990/0x4dcd70)
   human: (p, c) => { const g = gs(); cmRequestNews(g, p, c, cmRand(g.seed ?? 0, p.id, daysBetween('2000-01-01', g.date), 0x4d8610)); },
   isHuman: (club) => isHumanClub(club),

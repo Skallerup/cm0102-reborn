@@ -22,14 +22,15 @@ import { ATTRS } from './attributes';
 import { ageOn, addDays } from './dates';
 import { addNews, squad } from './state';
 import { asOwner, isHumanClub } from './humans';
-import { cmDiscLogic, cmContractOf, cmFlagSet, cmRand, clubRepMem, curRep, statusCode, wantsToLeave, withFlagCtx } from './cmPlayerData';
-import { addDisClub, favoursPerson } from './cmRelations';
+import { cmDiscLogic, cmContractOf, cmFlagSet, cmGenerated, cmRand, clubRepMem, curRep, repMemOf, statusCode, wantsToLeave, withFlagCtx } from './cmPlayerData';
+import { addDisClub, addDisPerson, favoursPerson, managerStaff, personKey } from './cmRelations';
 import { npShown } from './cmStaffInit';
 import { newRec } from './cmBoard';
 import { coachSlots } from './cmCoachSlots';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const u8 = (v: number) => v & 0xff;
+const s16 = (v: number) => (v << 16) >> 16;
 const cl100 = (v: number) => (v > 100 ? 100 : v < -100 ? -100 : v);
 const cl10k = (v: number) => (v < 1 ? 1 : v > 10000 ? 10000 : v);
 const dayNum = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
@@ -163,13 +164,34 @@ function fineNews(g: GameState, p: Player, why: number, react: 0 | 1 | 2, sev: n
   asOwner(p.club, () => addNews({ cat: 'general', key, params: { player: pname(p), last: p.last, why: whyCode(why), body }, link: { kind: 'player', id: p.id } }));
 }
 
-/** 0x419840 (spilleren udebliver): varigheden er *estimeret* som rules2001.ts' awolMonthly (3–10 dage) */
-function goAwol(g: GameState, p: Player, rand: (n: number) => number): void {
+/** 0x419840 AWOL(staff, klub, art) – spilleren udebliver (bøderne 0x5a606d/0x5a6892: art 0). Ikke genererede (id < [0xae2364]) og ikke allerede
+ *  udeblevet (0x41989c: bit 1 i [this+0xc]+id). Omdømmet: +0xb, +9, +0xd ×= 1 − rand(41)·0,01 (0x4198b1–0x41994a, _ftol). Klubben (+0x39):
+ *  0x547af0(spiller, manager +0xcf, 1); computerens klub (0x600a50(klub,1,1,0,0) = 0) 0x547af0(manager, spiller, 1); truppens 50 pladser
+ *  (+0xd7) rand(Loyalty +0x59) ≠ 0 og rand(Professionalism +0x5b) = 0 → 0x547af0(holdkammerat, spiller, 1); formanden +0xbf 0x547af0(formand,
+ *  spiller, 1). Slutdatoen (0x419a15): art 4 i dag + 2 + rand(31), ellers i dag + 21 + rand(150); 0x4190d0 sender ham tilbage dagen efter.
+ *  Menneskets manager og formanden har ingen person hos os (kaldene til dem udelades som i 0x5a65dd); nyheden 0x419ad0 er spillets awol.gone.
+ *  Vores skade og udeblivelsen deler én plads: en skadet spiller får omdømme og uvenner, men ingen udeblivelse. */
+function goAwol(g: GameState, p: Player, rand: (n: number) => number, kind = 0): void {
+  if (cmGenerated(g, p) || p.injury?.key === 'awol') return;                   // 0x41988b / 0x4198a2
+  const r = p.cmRepMem;
+  const cut = (v: number) => s16(Math.trunc(Math.round(v * 50) * (1.0 - rand(41) * 0.01)));
+  const cur = cut(r?.[1] ?? 0), home = cut(r?.[0] ?? 0), world = cut(r?.[2] ?? 0);   // +0xb, +9, +0xd i den rækkefølge
+  if (r) p.cmRepMem = [repMemOf(home), repMemOf(cur), repMemOf(world)];
+  const club = p.club;
+  if (club) {
+    const mgr = isHumanClub(club) ? null : managerStaff(g, club);
+    if (mgr) addDisPerson(p, personKey(mgr), true, rand);                      // 0x419963
+    if (mgr) addDisPerson(mgr, personKey(p), true, rand);                      // 0x41998d (0x600a50 = 0)
+    for (const t of squad(club)) {                                             // 0x419997
+      if (t === p) continue;
+      if (rand(sh(t, 'loyalty')) !== 0 && rand(sh(t, 'professionalism')) === 0) addDisPerson(t, personKey(p), true, rand);
+    }
+  }
+  const days = kind === 4 ? 2 + rand(31) : 21 + rand(150);
   if (p.injury) return;
-  const days = 3 + rand(8);
-  p.injury = { key: 'awol', days, total: days };
+  p.injury = { key: 'awol', days: days + 1, total: days + 1 };
   p.lastIncident = g.date;
-  asOwner(p.club, () => addNews({ cat: 'injury', key: 'awol.gone', params: { player: pname(p), days }, link: { kind: 'player', id: p.id } }));
+  asOwner(p.club, () => addNews({ cat: 'injury', key: 'awol.gone', params: { player: pname(p), days: days + 1 }, link: { kind: 'player', id: p.id } }));
 }
 
 /** klubbens assistent (club +0xd3) med ikke-spillerpost */

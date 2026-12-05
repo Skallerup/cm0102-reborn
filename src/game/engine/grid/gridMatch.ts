@@ -882,7 +882,8 @@ export const GRID_UNKNOWN = {
    *  (0,02·træner+0x0e + 0,1, holdets stab engine+0x904d) – ingen af delene findes i laboratoriet; *estimeret* 4,5 = medianen af
    *  2·(+0xf5 − Work Rate − motivationen) i kampsporet tfoul2 (R-linjerne). */
   workRateX: 4.5,
-  /** sub_600a50(nation, 0, 1, 0, 0) i indlæggets grundtal (sub_6fad40 §4.1, +62/+75 i stedet for +45/+62) – ikke læst, *estimeret* nej. */
+  /** sub_600a50(spillerens klub +0xf9, 0, 1, 0, 0) i indlæggets grundtal (sub_6fad40 §4.1, +62/+75 i stedet for +45/+62): klubben styres af et
+   *  menneske – laboratoriet har intet menneske (nej); spillets kampe: ctx.humanClub/ctx.ai (nationOk i makeCtx). */
   nationOk: false,
   /** sub_6ceb90 pick_taker (sikker; notes/referee-taker.md §3): bedste score (signeret ord, 0x6cf5b4) blandt sidens 20 i rækkefølge – den første
    *  kandidat tages altid (0x6cf5b2). Dødboldsskytterne = klubbens taktikliste sub_897990(klub, k, j, flag): m.takers (10 staff-id pr. side,
@@ -1610,7 +1611,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     teamFoul: (side) => { st(side).fouls++; },
     passStarted: (p) => { st(p.side).passes++; m.pendingPass = p.side; },
     // sub_600a50(spillerens klub +0xf9, 0, 1, 0, 0) (0x6fb306): klubben styres af et menneske (managerens stab-id blandt de 16 sidste; med arg2 = 1
-    // uden ferie-/automatiktjekket 0x5fd6b0/0x5fd480) – ctx.humanClub, ellers menneskets hold (ctx.ai); uden begge *estimeret* nej
+    // uden ferie-/automatiktjekket 0x5fd6b0/0x5fd480) – ctx.humanClub, ellers menneskets hold (ctx.ai); uden begge intet menneske (laboratoriet)
     nationOk: (p) => (ctx.humanClub ? ctx.humanClub[p.side] : ctx.ai ? !ctx.ai[p.side] : GRID_UNKNOWN.nationOk),
     advantagePending: () => advantagePending(m),
     queueIncident: (type, d, p, res, x, y, jC, jB) => queueIncident(type, d, p, res, x, y, jC, jB),

@@ -417,7 +417,7 @@ export function wantsToLeave(i: LeaveIn, c: CmContract): boolean {
   return b44 < -70 - loy;
 }
 
-/** spillets egne dele af 0x4d8610: prisen (0x4d1600 er ikke porteret – transfers.ts' askingPrice, *estimeret*) og menneskets nyhed (0xbbf – will.ts) */
+/** spillets egne dele af 0x4d8610: prisen 0x4d1600 (transfers.ts – cmAskingPrice i spillets valuta) og menneskets nyhed (0xbbf – will.ts) */
 export interface RequestHooks { asking: (p: Player) => number; human: (p: Player, c: CmContract) => void; isHuman: (club: number) => boolean }
 let reqHooks: RequestHooks | null = null;
 export function setRequestHooks(h: RequestHooks): void { reqHooks = h; }

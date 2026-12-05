@@ -174,8 +174,8 @@ function grievance(g: GameState, p: Player, c: CmContract, old: number, next: nu
     return;
   }
   if (next === 3 && old === 2 && clubRep(g, p.club) >= 0x1676) return;        // 0x8ce731
-  // 0x8ce755: dage siden kontrakten (+0x25) – hos os ankomstdatoen (*estimeret*)
-  if (daysSince(g, p.joined ?? p.cmJoined) < (amb + 6) * 5) { unfair(); return; }
+  // 0x8ce755: dage siden kontraktens start (+0x25: Contract.cmStart – 0x85e960/forlængelsen, som cmContractGame.ts), ellers ankomsten
+  if (daysSince(g, p.contract?.cmStart?.slice(0, 10) ?? p.joined ?? p.cmJoined) < (amb + 6) * 5) { unfair(); return; }
   switch (deservedStatus(p, c, age)) {                                         // 0x8ce779, springtabellen 0x8ce90c
     case 1:
       if (rand(prof) === 0 || rand(loy) === 0 || rand(3) === 0) { cmFlagSet(c, 0x200); c.b44 = cl100(s8(c.b44) - 10); }
@@ -388,7 +388,7 @@ export function cmFutureLines(g: GameState, p: Player, interested = 0): FutureLi
   const club0 = g.clubs[p.club];
   const x: FutX = {
     g, p, c, club: club0, fl, b4e, b44: s8(c.b44), age, st, loy, prof, temp, amb, pres, future, leave: false, crep, rc, wr: worldRep(p),
-    daysJoined: daysSince(g, p.joined ?? p.cmJoined), daysStart: daysSince(g, p.contract?.cmStart ?? p.joined ?? p.cmJoined),
+    daysJoined: daysSince(g, p.joined ?? p.cmJoined), daysStart: daysSince(g, p.contract?.cmStart?.slice(0, 10) ?? p.joined ?? p.cmJoined),
     daysLeft: p.contract?.expires ? dayNum(p.contract.expires) - dayNum(g.date) : 10000,
     ev: 0, mood: g.cmClubMood?.[p.club] ?? 0, unhappy: g.cmClubUnhappy?.[p.club] ?? 0,
   };
