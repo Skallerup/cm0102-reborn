@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): K5 r4: prisoverskrift 0x931070 ((toer/max(1,staff+0x69)+vinder)%6 → 0x93134c / 0xad59e4), skadeoverskrift 0x780615/0x78068c ((type+staff)%3, >100 dage); K5 198 → 197; fp 755fe97ff423455d → a7ba7960f8ce7d23
 - 2026-12-05 – Skudt live (v0.47.0): Bosman-listen: navneindeks 0x539862–0x539a03 (sidste række uden indeks; 3.9.65/3.9.68 genbygget), staff +0x22/+0x23 & 0xff, 0x4e5610 allerede 1:1; fp uændret 755fe97ff423455d
 - 2026-12-05 – Skudt live (motor, ingen spillerlinje): K5: turneringens vigtighed i managerpointene 0x68a3e0 = trunc((liga+0x51 − 10)/4) + 10 (+0x51 fra ligaklassernes konstruktører; standard 20 → 12) + tillæg runde 1–3/uafgjort status/0x68a4d0; K5 199 → 198; fp 1365872603746fa2 → 755fe97ff423455d
 - 2026-12-05 – Skudt live (v0.47.0): Fejltjek 5/12: NextMatchClassic Progress uden tabel (reading 'clubs'), dayWorker-onerror uden besked = advarsel (fallback i hovedtråden), loadGame 3 forsøg + start.readFailed

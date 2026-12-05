@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Overskrifterne på nyheder om årets priser og om skader vælges nu som i originalen.", en: "Headlines for yearly award and injury news are now chosen as in the original." },
       { da: "Landskampe og landsholdsmål starter forfra ved 256, og regennavne på 3.9.65/3.9.68-databaserne bruger originalens navneindeks (som i CM 01/02).", en: "International caps and goals wrap at 256, and regen names on the 3.9.65/3.9.68 databases use the original name index (as in CM 01/02)." },
       { da: "Rettet et nedbrud på Næste kamp, når Progress var åben og du bladrede videre til en pokalkamp uden tabel. Genoptag prøver nu igen ved en forbigående læsefejl (iPhone) og viser en forståelig besked – spillet slettes ikke.", en: "Fixed a crash on Next Match when Progress was open and you paged on to a cup match without a table. Resume now retries on a temporary read error (iPhone) and shows a clear message – your game is not deleted." },
       { da: "Computerklubbernes ønskelister bedømmer nu andre klubbers spilleres potentiale som i originalen.", en: "AI clubs' shortlists now judge other clubs' players' potential as in the original." },
