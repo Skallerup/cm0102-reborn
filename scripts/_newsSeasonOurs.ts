@@ -4,6 +4,7 @@ import { createGame, type WorldData } from '../src/game/newgame';
 import { continueGame, quickPlayUserMatch } from '../src/game/sim';
 import { gs } from '../src/game/state';
 import { ANSWER_STATS } from '../src/game/cmContractManager';
+import { storyStats } from '../src/game/cmStoriesGame';
 const w = JSON.parse(readFileSync(process.env.WORLD!, 'utf8')) as WorldData;
 const eng = w.nations.findIndex((x) => x.name === 'England');
 const CLUB = process.env.CLUB ?? 'Arsenal';
@@ -30,5 +31,6 @@ const by = new Map<string, number>();
 for (const k of seen.values()) by.set(k, (by.get(k) ?? 0) + 1);
 console.log(`${CLUB} frø ${process.env.SEED ?? 1}: ${seen.size} nyheder til ${g.date} · cmStories ${g.cmStories ?? '-'} · ${((Date.now() - t0) / ((Date.parse(g.date) - d0) / 864e5)).toFixed(0)} ms/dag`);
 console.log(`0x4d49a0 ${JSON.stringify(ANSWER_STATS)}`);
+{ const { bdd34: _a, bdd33: _b, pre: _c, ...ss } = storyStats; console.log(`stories ${JSON.stringify(ss)}`); }
 for (const [k, n] of [...by].sort((a, b) => b[1] - a[1])) console.log(`${n}\t${k}`);
 if (process.env.DUMP) for (const [id, k] of seen) console.log(`D\t${dts.get(id) ?? ''}\t${k}`);
