@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { compName, dateFmt, getLang, has, money, moneyCm, moneyWage, natName, t } from '../../i18n';
+import { compName, dateFmt, genitive, getLang, has, money, moneyCm, moneyWage, natName, t } from '../../i18n';
 import { useNav, type Route } from '../core';
 import { ClubLink, PlayerLink } from '../components';
 import type { NewsItem } from '../../game/types';
@@ -421,6 +421,7 @@ export function useOpenLink() {
     const l = n.link;
     if (!l) return;
     if (l.kind === 'player') nav({ name: 'player', id: l.id });
+    else if (l.kind === 'staff') nav({ name: 'staff', id: l.id } as Route);
     else if (l.kind === 'club') nav({ name: gs().jobOffers.includes(Number(l.id)) ? 'jobs' : 'club', id: l.id });
     else if (l.kind === 'fixture') nav(hasMatchView(gs(), Number(l.id)) || gs().fixtures[Number(l.id)]?.result ? { name: 'report', id: l.id } : { name: 'fixtures' });
     else if (l.kind === 'offer') nav({ name: 'transfers', tab: 'offers' });
@@ -463,8 +464,19 @@ function names() {
 }
 
 /** Find spilleren bag et navn: nyhedens eget link først, ellers et entydigt navn */
+/** Stabsperson, nyheden handler om: nyhedens staff-link (eller params.sid) – aldrig et navneopslag, der kan ramme en spiller med samme navn */
+function newsStaffId(n: NewsItem): number | undefined {
+  const id = n.link?.kind === 'staff' ? Number(n.link.id) : typeof n.params?.sid === 'number' ? n.params.sid : undefined;
+  return id !== undefined && gs().staff[id] ? id : undefined;
+}
+const staffNamed = (n: NewsItem, name: string): number | undefined => {
+  const id = newsStaffId(n), s = id !== undefined ? gs().staff[id] : undefined;
+  return s && `${s.first} ${s.last}`.trim() === name ? id : undefined;
+};
+
 function playerFor(n: NewsItem, name: string): number | undefined {
   const g = gs();
+  if (staffNamed(n, name) !== undefined) return undefined; // stabsnyhed: navnet er stabspersonens, ikke en spillers
   if (n.link?.kind === 'player') {
     const p = g.players[Number(n.link.id)];
     if (p && `${p.first} ${p.last}`.trim() === name) return p.id;
@@ -497,6 +509,8 @@ function entityFor(n: NewsItem, label: string): { kind: 'player' | 'club' | 'sta
   if (SCORE_RE.test(label)) return newsMatchTarget(gs(), n) ? { kind: 'result', id: 0 } : undefined;
   const pid = playerFor(n, label);
   if (pid) return { kind: 'player', id: pid };
+  const own = staffNamed(n, label);
+  if (own !== undefined) return { kind: 'staff', id: own };
   const sid = x.staff.get(label);
   if (sid?.length === 1) return { kind: 'staff', id: sid[0] };
   const cid = x.clubs.get(label);
@@ -547,8 +561,10 @@ export function autoLink(text: string, n: NewsItem, keyBase: string | number = '
 
 /** Oversæt en nyhedsskabelon, hvor spiller- og klubnavne bliver til links */
 function linked(n: NewsItem, key: string): ReactNode {
-  const tpl = t(key);
   const params = newsParams(n);
+  // "{scout}s kontrakt": genitiv-s efter navn på s/x/z ("Saunders'") – skabelonen deles i dele, så t() når ikke at rette det
+  let tpl = t(key);
+  for (const [k, v] of Object.entries(params)) if (typeof v === 'string' && tpl.includes(`{${k}}s`)) tpl = genitive(tpl, k, v);
   const parts = tpl.split(/\{(\w+)\}/);
   return parts.map((part, i) => {
     if (i % 2 === 0) return <Fragment key={i}>{autoLink(part, n, `t${i}`)}</Fragment>;
@@ -574,6 +590,8 @@ function linked(n: NewsItem, key: string): ReactNode {
       // øvrige personer (managere, trænere, spejdere, ansøgere …): spiller først, ellers stab/manager med entydigt navn
       const id = playerFor(n, text);
       if (id) return <NewsLink key={i} kind="player" id={id} text={text} />;
+      const own = staffNamed(n, text);
+      if (own !== undefined) return <NewsLink key={i} kind="staff" id={own} text={text} />;
       const sid = names().staff.get(text);
       if (sid?.length === 1) return <NewsLink key={i} kind="staff" id={sid[0]} text={text} />;
     }

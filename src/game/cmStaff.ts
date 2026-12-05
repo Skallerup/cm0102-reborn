@@ -499,8 +499,8 @@ export function cmOwnStaffContractsDaily(g: GameState): void {
     if (s.club !== g.userClub || s.role === 'manager' || !s.expires) continue;
     const left = daysBetween(g.date, s.expires);
     const name = `${s.first} ${s.last}`.trim();
-    if (left === 182 || left === 91 || left === 7) addNews({ cat: 'contract', key: 'scout.contractReminder', params: { scout: name, date: s.expires, days: left } });
-    else if (left === 0) addNews({ cat: 'contract', key: 'cm.staffExpires', params: { name, sid: s.id } });
+    if (left === 182 || left === 91 || left === 7) addNews({ cat: 'contract', key: 'scout.contractReminder', params: { scout: name, date: s.expires, days: left }, link: { kind: 'staff', id: s.id } });
+    else if (left === 0) addNews({ cat: 'contract', key: 'cm.staffExpires', params: { name, sid: s.id }, link: { kind: 'staff', id: s.id } });
   }
 }
 

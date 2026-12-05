@@ -156,7 +156,7 @@ export function scoutDaily() {
   if (!cmStaffOn(g)) for (const s of scouts) {
     if (!s.expires) continue;
     const left = daysBetween(g.date, s.expires);
-    if ([365, 182, 91, 61, 30, 7].includes(left)) addNews({ cat: 'contract', key: 'scout.contractReminder', params: { scout: `${s.first} ${s.last}`, date: s.expires, days: left } });
+    if ([365, 182, 91, 61, 30, 7].includes(left)) addNews({ cat: 'contract', key: 'scout.contractReminder', params: { scout: `${s.first} ${s.last}`, date: s.expires, days: left }, link: { kind: 'staff', id: s.id } });
   }
   // CM 01/02 (den originale database): Scout Player er originalens anmodning (cmScout.ts) – ældre gemte spils bestillinger flyttes dertil
   if (cmScoutOn(g)) for (const s of scouts) {

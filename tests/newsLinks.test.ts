@@ -71,4 +71,20 @@ describe('nyhedslinks', { timeout: 600_000 }, () => {
     const n = mk('cm.rum', { player: `${p.first} ${p.last}`.trim(), pid: q.id, cur: q.club, clubs: String(g.userClub), n: 1, v: 0, amt: 1, h: 'rumour', ptype: 'CM', own: 0, local: 1 }, { kind: 'player', id: q.id });
     expect(link(body(n)).length).toBeGreaterThan(0);
   });
+
+  it('stabsnyhed: navnet linker til stabspersonen (id), ikke til en spiller med samme navn; genitiv-s efter s', () => {
+    const st = Object.values(g.staff).find((x) => x.role === 'scout')!;
+    const p = Object.values(g.players)[0];
+    const name = `${st.first} ${st.last}`.trim();
+    const savedP = { first: p.first, last: p.last }; p.first = st.first; p.last = st.last; // spiller med samme navn
+    try {
+      for (const lk of [{ kind: 'staff' as const, id: st.id }]) {
+        const n = mk('scout.contractReminder', { scout: name, days: 7 }, lk);
+        const h = body(n);
+        expect(link(h)).toContain(name);
+      }
+      const n = mk('scout.contractReminder', { scout: 'Neil Saunders', days: 7 }, { kind: 'staff', id: st.id });
+      expect(plain(body(n))).not.toContain('Saunderss');
+    } finally { p.first = savedP.first; p.last = savedP.last; }
+  });
 });

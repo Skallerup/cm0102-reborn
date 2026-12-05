@@ -786,7 +786,7 @@ export interface NewsItem {
   params: Record<string, string | number>;
   read: boolean;
   /** link til spiller/klub/kamp/tilbud */
-  link?: { kind: 'player' | 'club' | 'fixture' | 'offer' | 'comp' | 'awards' | 'press' | 'chat'; id: number | string };
+  link?: { kind: 'player' | 'staff' | 'club' | 'fixture' | 'offer' | 'comp' | 'awards' | 'press' | 'chat'; id: number | string };
   /** Ugentligt transferoverblik: ugens handler mellem andre klubber */
   deals?: TransferDeal[];
   /** originalens kalender: tidspunktet på dagen, da nyheden kom (0 AM, 1 PM, 2 EVE – News-listens dato) */
