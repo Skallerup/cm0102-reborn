@@ -201,8 +201,8 @@ class IdMap<T> {
   delete(k: number): void { if (this.a[k] !== undefined) { this.a[k] = undefined; this.size--; } }
   keys(): number[] { const out: number[] = []; for (let i = 0; i < this.a.length; i++) if (this.a[i] !== undefined) out.push(i); return out; }
 }
-interface Base { P: SparseMem; fp: IdMap<Float64Array>; fs: IdMap<(string | undefined)[]>; fpPref: IdMap<unknown[]>; prefs: IdMap<number[]>; prefMax: number }
-const BASES = new WeakMap<GameState, Base>();
+interface Base { P: SparseMem; fp: IdMap<Float64Array>; fs: IdMap<(string | undefined)[]>; fpPref: IdMap<unknown[]>; prefs: IdMap<number[]>; prefMax: number; /** (order) klubtabellen, posterne er skrevet med */ ordSig?: string }
+const BASES = new WeakMap<GameState, Base>(), BASES_ORD = new WeakMap<GameState, Base>();
 const ENV = typeof process !== 'undefined' ? process.env ?? {} : {};
 /** målinger: personer i alt, skrevet igen, hele genopbygninger */
 export const SLMEM_STATS = { persons: 0, rewritten: 0, prefOnly: 0, builds: 0, stale: 0, deferredWritten: 0, copied: 0 };
@@ -222,12 +222,15 @@ export function slMemPages(m: SparseMem): Map<number, Uint8Array> {
   return out;
 }
 /** glem den varige hukommelse (fx efter en kontrol) */
-export function resetSlBase(g: GameState): void { BASES.delete(g); }
+export function resetSlBase(g: GameState): void { BASES.delete(g); BASES_ORD.delete(g); }
 
 let FP = new Float64Array(256);
 const recAdr = (id: number) => PREC0 + 0x50 * (id % 0x200000);
 /** spiller-id → landsholdets klubindeks (staff +0x24) for dagens opbygning (buildSlWantMem) */
-const NAT24 = new Map<number, number>();
+let NAT24 = new Map<number, number>();
+/** (mediekæden, `order`) klubbens indeks i hukommelsens klubtabel for dagens opbygning (uden `order` spillets id) – sat af buildSlWantMem og af
+ *  dens lukninger (addGenerated, refreshClub), før de skriver poster */
+let CIX: (cid: number) => number = (cid) => cid;
 const natA = (n: number | undefined, nNat: number) => (n === undefined || n < 0 || n >= nNat ? 0 : NAT0 + 0x200 * n);
 
 /** fingeraftrykket for én post (alt, writeRec/writeWant læser, undtagen præferenceposten): tallene i `o` fra `at` (giver den nye længde),
@@ -283,7 +286,7 @@ function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   m.w32(st + STAFF.nation, natA(p.nation, nNat));
   m.w8(st + STAFF.caps, Math.min(255, p.caps ?? 0));
   { const n24 = NAT24.get(p.id); m.w32(st + STAFF.intClub, n24 !== undefined ? (CLUB0 + CLUB.size * n24) >>> 0 : 0); }
-  m.w32(st + STAFF.club, cid ? CLUB0 + CLUB.size * cid : 0);
+  m.w32(st + STAFF.club, cid ? CLUB0 + CLUB.size * CIX(cid) : 0);
   m.w8(st + STAFF.job, 0xb);
   // staff +0x3e: for de klubløse datoen, han blev klubløs (0x53c190 – Player.cmFreeSince, cmRetire.ts)
   const j = staffJoined(p);
@@ -302,9 +305,9 @@ function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
     m.w32(ROWS0 + ROW.size * id + ROW.contract, id); m.w32(ROWS0 + ROW.size * id + ROW.loan, -1);
     // kontraktens +0 = personens id (staff +0) – 0x84b6f0 (build_bid 0x8e636b), 0x8d0780/0x8d0a70 m.fl. finder personen ud fra kontrakten (før: 0 → person 0)
     m.w32(k + CONTRACT.staffId, id);
-    m.w32(k + CONTRACT.clubId, kc); m.w32(k + CONTRACT.wage, Math.round(p.contract.wage * gbpOf(kc)));
+    m.w32(k + CONTRACT.clubId, CIX(kc)); m.w32(k + CONTRACT.wage, Math.round(p.contract.wage * gbpOf(kc)));
     m.w8(k + CONTRACT.type, p.contract?.partTime ? 0x80 : 0); m.w32(k + CONTRACT.b45, p.cmContract?.b45 ?? 0); m.w8(k + CONTRACT.b4f, p.cmContract?.b4f ?? 0);
-    if (e.home !== undefined) writeLoanContract(m, id, p, gbpOf(kc));   // (cmWageGame.ts writeLoanContract – den udlejede som i originalen)
+    if (e.home !== undefined) writeLoanContract(m, id, p, gbpOf(kc), CIX);   // (cmWageGame.ts writeLoanContract – den udlejede som i originalen)
   }
 }
 function writeWant(m: SparseMem, e: Ent, staffOfId: StaffOfId, nNat: number): void {
@@ -351,7 +354,7 @@ function writePref(m: SparseMem, e: Ent, staffOfId: StaffOfId): void {
   for (let k = 0; k < rel.length; k++) {
     const x = rel[k];
     if (!x) continue;
-    m.w32(pr + PREF.favClubs + 4 * k, k < 6 ? (CLUB0 + CLUB.size * x) >>> 0 : staffOfId.get(x) ?? (NOBODY + x) >>> 0);
+    m.w32(pr + PREF.favClubs + 4 * k, k < 6 ? (CLUB0 + CLUB.size * CIX(x)) >>> 0 : staffOfId.get(x) ?? (NOBODY + x) >>> 0);
   }
   m.w32(STAFF0 + STAFF.size * e.id + STAFF.pref, pr);
 }
@@ -374,30 +377,37 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   stale?: (p: Player, cid: number) => boolean;
   /** (hukommelse, 25/11 – ønskelisternes portioner ved spilstarten) dagens hukommelse overtager den varige hukommelses side ved første skrivning i
    *  stedet for at kopiere den: den varige læses kun for de sider, dagens ikke har, og bruges ikke igen (kalderen nulstiller den – resetSlBase) */
-  moveBase?: boolean }): WantMem & { refreshClub?: (cid: number, pids?: Set<number>) => number[]; deferredPids?: { has(pid: number): boolean }; pidStaff?: (pid: number) => number | undefined; staffMemId?: (sid: number) => number | undefined; slState?: () => SlWantState; slRestore?: (s: SlWantState) => void } {
+  moveBase?: boolean;
+  /** (mediekæden, cmMediaGame.ts) originalens klubtabel som cmWageGame.ts buildWageMem's `order`: klubberne fortløbende i databasens rækkefølge,
+   *  landsholdene ([0xae2350] · 2) bagefter. Egen varig hukommelse (BASES_ORD); staff +0x24 skrives ikke (som buildWageMem – writeIntlMem gør det) */
+  order?: number[] }): WantMem & { refreshClub?: (cid: number, pids?: Set<number>) => number[]; deferredPids?: { has(pid: number): boolean }; pidStaff?: (pid: number) => number | undefined; staffMemId?: (sid: number) => number | undefined; slState?: () => SlWantState; slRestore?: (s: SlWantState) => void } {
   let tq = tnow();
   gbpOf = (cid) => cmGbp(g, cid);
   const incr = ENV.CM_SL_INCR !== '0';
-  let B = incr ? BASES.get(g) : undefined;
-  // (hastighed 28/11) en ny varig hukommelse, som dagens overtager (moveBase – spilstartens portioner: kalderen nulstiller den bagefter, resetSlBase):
-  // fingeraftrykkene sammenlignes aldrig (ingen gamle) og bruges ikke af en senere opbygning – de regnes og gemmes ikke (samme sider)
-  let noFp = false;
-  if (!B) { B = { P: new SparseMem(), fp: new IdMap(), fs: new IdMap(), fpPref: new IdMap(), prefs: new IdMap(), prefMax: 0 }; if (incr) BASES.set(g, B); SLMEM_STATS.builds++; noFp = !!opts.moveBase && ENV.CM_SL_NOFP !== '0'; }
-  const P = B.P;
+  const order = opts.order, BS = order ? BASES_ORD : BASES;
   const date = g.date;
   const dYear = Number(date.slice(0, 4)), dMd = Number(date.slice(5, 7)) * 100 + Number(date.slice(8, 10));
   const nNat = g.nations.length;
   // staff +0x24 = landsholdets klub (0x7757d0 ved udtagelsen; oraklet 12/1-03: ~430 af 877 udenlandske kandidater) – som cmMediaGame.ts writeIntlMem:
   // dagens trupper (g.intl.cmSq), ældste først; A/'B' → A-holdet (klub maxClub + 1 + land), U21 → maxClub + 1 + lande + land. Læses af 0x84b180
   // (uden landskampe +0x22 og uden +0x24 → 0 uden 0x8c7950)
-  NAT24.clear();
-  { const sq = g.intl?.cmSq?.sq;
+  const nat24 = NAT24 = new Map();
+  // (order) klubindekset som buildWageMem's clubIdx: de ukendte klubber efter tabellen, i den rækkefølge de ses
+  const ordIx = order ? new Map(order.map((cid, i) => [cid, i])) : null;
+  const nOrd = order ? order.length + 2 * nNat : 0;
+  let extra = 0;
+  const ix = CIX = !ordIx ? (cid: number) => cid : (cid: number) => {
+    let i = ordIx.get(cid);
+    if (i === undefined) { i = nOrd + extra++; ordIx.set(cid, i); }
+    return i;
+  };
+  { const sq = order ? undefined : g.intl?.cmSq?.sq;
     if (sq) {
       let mc = 0; for (const id of Object.keys(g.clubs)) if (+id > mc) mc = +id;
       const all: { n: number; slot: number; from: string; ids: number[] }[] = [];
       for (const k in sq) (sq[+k] ?? []).forEach((q, slot) => { if (q) all.push({ n: +k, slot, from: q.from, ids: q.ids }); });
       all.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
-      for (const q of all) for (const id of q.ids) NAT24.set(id, mc + 1 + q.n + (q.slot === 2 ? nNat : 0));
+      for (const q of all) for (const id of q.ids) nat24.set(id, mc + 1 + q.n + (q.slot === 2 ? nNat : 0));
     } }
   const clubIds = [...new Set(clubs)].filter((id) => g.clubs[id]);
   const sc = scanOf(g);
@@ -435,6 +445,22 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   let prefN = 0;
   for (const e of ents) { const rel = e.p.cmRel; if (rel && rel.some((x) => x)) e.pref = prefN++; }
   const players: [Player, number][] = ents.map((e) => [e.p, STAFF0 + 0x6e * e.id]);
+  // (order) de ukendte klubber (ikke i tabellen) får numre efter tabellen i den rækkefølge, buildWantMem ser dem: lejekontrakternes moderklub,
+  // rivalerne (klub +0xb3), præferenceposternes klubber – på forhånd, så de varige poster (præferencerne) har de samme numre hver dag
+  if (order) {
+    for (const e of ents) if (e.home !== undefined) ix(e.home);
+    for (const cid of clubIds) for (const r of g.cmCrowd?.[cid]?.slice(6, 9) ?? []) if (r >= 0) ix(r);
+    for (const e of ents) if (e.pref >= 0) e.p.cmRel!.forEach((x, k) => { if (x && k < 6) ix(x); });
+  }
+  const ordSig = order ? order.join(',') + '|' + [...ordIx!].filter(([, v]) => v >= nOrd).map(([c]) => c).join(',') : undefined;
+  let B = incr ? BS.get(g) : undefined;
+  // (order) posternes klubadresser følger tabellen og de ukendte klubbers numre: en anden (en klub mere/mindre) → forfra
+  if (B && B.ordSig !== ordSig) B = undefined;
+  // (hastighed 28/11) en ny varig hukommelse, som dagens overtager (moveBase – spilstartens portioner: kalderen nulstiller den bagefter, resetSlBase):
+  // fingeraftrykkene sammenlignes aldrig (ingen gamle) og bruges ikke af en senere opbygning – de regnes og gemmes ikke (samme sider)
+  let noFp = false;
+  if (!B) { B = { P: new SparseMem(), fp: new IdMap(), fs: new IdMap(), fpPref: new IdMap(), prefs: new IdMap(), prefMax: 0, ordSig }; if (incr) BS.set(g, B); SLMEM_STATS.builds++; noFp = !!opts.moveBase && ENV.CM_SL_NOFP !== '0'; }
+  const P = B.P;
   // spillets id → personposten (alle spillere; de genererede i genPid); staffOfId: kun de ikke-regenererede med id < 1.000.000 (præferenceposterne)
   const byPid = new PidMap(), genPid = new Map<number, number>();
   for (const [p, st] of players) byPid.set(p.id, st);
@@ -532,7 +558,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const wc: CmCtx = { m, rand: () => { throw new Error('cmWageGame: rand'); }, call: (adr, ...a) => cmMemCall(wc, adr, ...a) };
   let maxClub = 0;
   for (const id of Object.keys(g.clubs)) if (+id > maxClub) maxClub = +id;
-  m.w32(G.CLUBS, CLUB0); m.w32(G.STAFF, STAFF0); m.w32(0xae235c, maxClub + 1 + 2 * nNat); m.w32(0xae2350, nNat);
+  m.w32(G.CLUBS, CLUB0); m.w32(G.STAFF, STAFF0); m.w32(0xae235c, order ? nOrd : maxClub + 1 + 2 * nNat); m.w32(0xae2350, nNat);
   m.w32(0xae2a38, PTRS); m.w32(PTRS, FIN0);
   m.w32(G.CM, PTRS + 8); m.w32(PTRS + 8, K0); m.w32(G.ROWS, ROWS0);
   m.w32(0xde1f54, TM0); m.w32(TM0 + 0x856, TM0 + 0x1000); m.w32(TM0 + 0x1000 + 0xdc, TM0 + 0x10000);
@@ -559,7 +585,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     return a;
   };
   // landsholdsklubberne, som staff +0x24 peger på: +0 id, +0x53 landet (writeNatClubs i cmMediaGame.ts)
-  for (const idx of new Set(NAT24.values())) { const a = CLUB0 + 0x245 * idx, n = (idx - maxClub - 1) % nNat; m.w32(a, idx); m.w32(a + 0x53, natAdr(n)); }
+  for (const idx of new Set(nat24.values())) { const a = CLUB0 + 0x245 * idx, n = (idx - maxClub - 1) % nNat; m.w32(a, idx); m.w32(a + 0x53, natAdr(n)); }
   const divs = new Map<number, number>();
   const divAdr = (id: number | undefined) => {
     if (id === undefined || id < 0) return 0;
@@ -567,8 +593,8 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     if (a === undefined) { a = DIV0 + 0x80 * divs.size; divs.set(id, a); m.w32(a, id); m.w16(a + 0x69, g.cmCompRep?.[id] ?? 0); }
     return a;
   };
-  const clubAdr = (cid: number) => CLUB0 + 0x245 * cid;
-  const finAdr = (cid: number) => FIN0 + 0x167 * cid;
+  const clubAdr = (cid: number) => CLUB0 + 0x245 * ix(cid);
+  const finAdr = (cid: number) => FIN0 + 0x167 * ix(cid);
   const staffAdr = (id: number) => STAFF0 + 0x6e * id;
   const noContract = (id: number) => { m.w32(ROWS0 + 79 * id, -1); m.w32(ROWS0 + 79 * id + 4, -1); };
   let contracts: Map<number, number> | null = null;
@@ -576,7 +602,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const staffContract = (id: number, club: number, wage: number) => {
     const k = K0 + 80 * id;
     m.w32(ROWS0 + 79 * id, id); m.w32(ROWS0 + 79 * id + 4, -1);
-    m.w32(k, id); m.w32(k + 4, club); m.w32(k + 0xc, wage);
+    m.w32(k, id); m.w32(k + 4, ix(club)); m.w32(k + 0xc, wage);
   };
   const npRec = (id: number, f: (np: number) => void) => { const np = PREC0 + 0x0c000000 + 0x30 * id; f(np); return np; };
   const humanMgr: number[] = [];
@@ -585,7 +611,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   for (const cid of clubIds) {
     const club = g.clubs[cid], a = clubAdr(cid);
     built.add(cid);
-    m.w32(a, cid);
+    m.w32(a, ix(cid));
     m.w32(a + 0x53, natAdr(club.nation));
     const lm = /^CM(\d+)$/.exec(club.league ?? '');
     m.w32(a + 0x57, divAdr(lm ? +lm[1] : g.cmFinRaw?.[cid]?.[0]));
@@ -595,7 +621,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     m.w16(a + 0x80, clubRepMem(g, cid));
     m.w8(a + 0x82, g.cmFinRaw?.[cid]?.[1] ?? 0);
     m.w8(a + 0x244, 0);
-    m.w16(TM0 + 0x10000 + 9 * cid + 5, g.cmTargetRep?.[cid] ?? 0);
+    m.w16(TM0 + 0x10000 + 9 * ix(cid) + 5, g.cmTargetRep?.[cid] ?? 0);
     const sts = squads.get(cid)!;
     for (let i = 0; i < sts.length; i++) m.w32(a + 0xd7 + 4 * i, sts[i]);
     const ch = g.cmFin?.[cid]?.chair;
@@ -618,7 +644,8 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
       m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
       // personpostens skjulte egenskaber +0x56..+0x5d (Adaptability … Temperament – Staff.cmHid, som cmContractGame.ts): 0x6e6340's managerblok
       // læser dommerens Loyalty +0x59 (0x6e7b09). Før stod kun +0x57 (de øvrige 0)
-      for (let k = 0; k < 8; k++) m.w8(st + 0x56 + k, s.cmHid?.[k] ?? 10);
+      if (!order) for (let k = 0; k < 8; k++) m.w8(st + 0x56 + k, s.cmHid?.[k] ?? 10);
+      else m.w8(st + 0x57, s.cmHid?.[1] ?? 10);   // (order: som buildWageMem – kun +0x57; managernes øvrige skriver buildMediaMem)
       // ankomstdatoen +0x3e/+0x40 (0x846920 @0x8474a2) – som cmWageGame.ts
       if (s.cmJoined) { m.w16(st + 0x3e, isoD(s.cmJoined)); m.w16(st + 0x40, isoY(s.cmJoined)); }
       m.w8(st + 0x3d, s.role === 'manager' ? 5 : s.role === 'assistant' ? 6 : s.role === 'coach' ? 8 : s.role === 'scout' ? 9 : 10);
@@ -629,7 +656,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
       const r = byRole[s.role]; if (r && (used[s.role] ?? 0) < r[1]) m.w32(a + r[0] + 4 * (used[s.role] = (used[s.role] ?? 0) + 1) - 4, st);
     }
     const f = finAdr(cid), bal = Math.round(club.balance * gbpOf(cid));
-    m.w32(f, bal >>> 0); m.w32(f + 4, Math.floor(bal / 4294967296)); m.w32(f + 8, cid);
+    m.w32(f, bal >>> 0); m.w32(f + 4, Math.floor(bal / 4294967296)); m.w32(f + 8, ix(cid));
     const r = g.cmFin?.[cid];
     m.w32(f + 0xc, r?.wb ?? 0); m.w32(f + 0x10, r?.top ?? 0);
   }
@@ -644,14 +671,31 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   // (2026/27 uden originalens økonomi – g.cmFin) lønsummen +0xc/+0x10 af kontrakterne som buildWageMem: 0x598370 to gange (den første med +0x14 = 0)
   for (const cid of clubIds) { const f = finAdr(cid); if (!g.cmFin) { m.w32(f + 0x14, 0); recalcWages_598370(wc, f); recalcWages_598370(wc, f); } else m.w32(f + 0x14, getMaxWage_5968d0(wc, f, 0, -1)); const k14 = g.cmFin?.[cid]?.cap14; if (k14 !== undefined) m.w32(f + 0x14, k14); }
   let gen = count;
+  const npStaff = new Map<number, number>();
   const W: WageMem = {
     c: wc,
     staffOf: (p) => byPid.get(p.id) ?? genPid.get(p.id) ?? 0,
-    addGenerated: (p, club) => { const id = gen++; const st = staffAdr(id); writeRec(m, { p, id, cid: club, hasK: false, pref: -1 }, date, nNat); natAdr(p.nation); genPid.set(p.id, st); return st; },
+    addGenerated: (p, club) => { CIX = ix; NAT24 = nat24; const id = gen++; const st = staffAdr(id); writeRec(m, { p, id, cid: club, hasK: false, pref: -1 }, date, nNat); natAdr(p.nation); genPid.set(p.id, st); return st; },
+    // (mediekæden: landstrænerne uden klub – cmMediaGame.ts writeNatClubs) som cmWageGame.ts buildWageMem's npStaffOf
+    npStaffOf: (s) => {
+      let st = npStaff.get(s.id);
+      if (st === undefined) {
+        const id = gen++;
+        st = staffAdr(id);
+        m.w32(st, id); noContract(id);
+        m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
+        m.w8(st + 0x57, s.cmHid?.[1] ?? 10);
+        if (s.cmJoined) { m.w16(st + 0x3e, isoD(s.cmJoined)); m.w16(st + 0x40, isoY(s.cmJoined)); }
+        m.w8(st + 0x3d, s.club ? (s.role === 'manager' ? 5 : s.role === 'assistant' ? 6 : s.role === 'coach' ? 8 : s.role === 'scout' ? 9 : 10) : 0);
+        m.w32(st + 0x69, npRec(id, (np) => { m.w16(np + 0xa, s.cmRep?.[1] ?? (s.rep ?? 0) * 2); }));
+        npStaff.set(s.id, st);
+      }
+      return st;
+    },
     clubOf: (cid) => (built.has(cid) ? clubAdr(cid) : 0),
     finOf: (cid) => (built.has(cid) ? finAdr(cid) : 0),
-    clubIdx: (cid) => cid,
-    clubAt: (i) => i,
+    clubIdx: ix,
+    clubAt: (i) => (order ? order[i] ?? [...ordIx!].find(([, v]) => v === i)?.[0] ?? -1 : i),
     players,
     staffAdr,
     natOf: natAdr,
@@ -694,7 +738,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     if (a && !natDone[n!]) {
       natDone[n!] = 1;
       const nm = g.nations[n!]?.name;
-      m.w32(a + 0x71, contOf(nm)); m.w8(a + 0x77, nationLanguage(nm)); m.w16(a + 0x8e, nat8e.get(n!) ?? 0);
+      m.w32(a + 0x71, contOf(nm)); m.w8(a + 0x77, nationLanguage(nm)); m.w16(a + 0x8e, (order ? g.cmNationRep?.[n!] : undefined) ?? nat8e.get(n!) ?? 0);   // (order: nation.dat som buildWantMem)
     }
     return a;
   };
@@ -705,11 +749,11 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     nat(g.clubs[cid].nation);
     const cr = g.cmCrowd?.[cid];
     m.w32(a + 0x73, cr?.[0] ?? 0);
-    if (cr) for (let k = 0; k < 3 && 6 + k < cr.length; k++) { const r = cr[6 + k]; m.w32(a + 0xb3 + 4 * k, r >= 0 ? (CLUB0 + 0x245 * r) >>> 0 : 0); }
+    if (cr) for (let k = 0; k < 3 && 6 + k < cr.length; k++) { const r = cr[6 + k]; m.w32(a + 0xb3 + 4 * k, r >= 0 ? (CLUB0 + 0x245 * ix(r)) >>> 0 : 0); }
     m.w32(a + 0x1db, E.id(cid));
     const br = g.cmBoard?.rec[cid];
-    if (br) { const ra = MMREC + 73 * cid; m.w16(ra + 6, br.w6); m.w16(ra + 8, br.w8); m.w16(ra + 0xa, br.wa); m.w16(ra + 0xc, br.wc); }
-    m.w32(EURO0 + 6 * cid, -1);
+    if (br) { const ra = MMREC + 73 * ix(cid); m.w16(ra + 6, br.w6); m.w16(ra + 8, br.w8); m.w16(ra + 0xa, br.wa); m.w16(ra + 0xc, br.wc); }
+    m.w32(EURO0 + 6 * ix(cid), -1);
     if (cr && cr[3] >= 0) {
       const sa = STAD0 + 0x80 * (cid % 0x8000);
       m.w32(a + 0x69, sa);
@@ -789,6 +833,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     if (!pids) deferred.delete(cid);
     const out: number[] = [];
     SLMEM_DEFER.inRefresh = true;
+    CIX = ix; NAT24 = nat24;
     for (const e of l) {
       done.add(e);
       SLMEM_DEFER.ids?.delete(e.id);
