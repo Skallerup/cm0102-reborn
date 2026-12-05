@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12 iPhone Chrome: staleBuildNotice (dayWorker WorkerStaleError/lazy) gav falsk 'ny version' – nu kun ved ny APP_VERSION i build.json, højst én gang pr. session
 - 2026-12-05 – Skudt live (v0.47.0): K5 r7: positionsnavn 0x5482f0 i fremtidslinjerne (8 originalnavne, wing back); K5 189 → 188; fp uændret (kun tekst)
 - 2026-12-05 – Skudt live (v0.47.0): Fejltjek ContinueInterrupted 2026-11-10: ingen hængning (3 × 2026/27 til 12/11, ingen fase > 20 s) – sandsynligvis frosset/kasseret skjult fane; meldingen viser nu sidste fremdrift + fase + skjult-tid
 - 2026-12-05 – Skudt live (v0.47.0): Fejltjek ResumeMissing (IDB UnknownError): freshStore-genforsøg (idb-keyval husker fejlet åbning), ResumeFallback-skærm med skykopi (loadGameFromBlob), kategori i rapporten

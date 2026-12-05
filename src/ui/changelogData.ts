@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Opdateringsbeskeden kommer ikke længere igen og igen på iPhone: den vises kun, når der faktisk er en ny version, og højst én gang.", en: "The update message no longer keeps coming back on iPhone: it only shows when there really is a new version, and at most once." },
       { da: "Spillerens fremtidsønsker nævner nu positionen som i originalen (fx left back, central midfielder).", en: "Player future lines now name the position as in the original (e.g. left back, central midfielder)." },
       { da: "Fejlmeldingen ved en afbrudt Continue Game viser nu, hvornår spillet sidst kom videre, og om fanen var skjult.", en: "The interrupted Continue Game report now shows when the game last made progress and whether the tab was hidden." },
       { da: "Genoptag virker nu bedre, når browserens lager ikke kan læses (Chrome \"Internal error opening backing store\"): spillet prøver en ny forbindelse, viser en forståelig besked og tilbyder at fortsætte fra skykopien.", en: "Resuming is more robust when the browser storage cannot be read (Chrome \"Internal error opening backing store\"): the game retries on a fresh connection, shows a clear message and offers to continue from your cloud copy." },
