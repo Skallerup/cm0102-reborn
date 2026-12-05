@@ -85,7 +85,14 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         // guiderne (statiske SEO-sider, scripts/build-seo.ts) er rigtige sider – ikke appen
         navigateFallbackDenylist: [/^\/(play-cm-01-02-online|cm-01-02-[\w-]+|cm-01-02|2026-27|faq|changelog|about|free-football-manager-browser-game|da|sv|no|de|es|fr|it|pt|tr)\//, /^\/api\//, /^\/llms\.txt$/, /^\/sitemap/],
+        // (5/12) sider hentes altid fra nettet først (index.html peger på de nye hash-filer) – før kom index.html fra precachen, så en
+        // almindelig genindlæsning efter en udgivelse viste den gamle version, og kun Cmd+Shift+R hjalp (ejeren). Offline: cachen.
+        navigateFallback: null,
         runtimeCaching: [{
+          urlPattern: ({ request }: { request: Request }) => request.mode === 'navigate',
+          handler: 'NetworkFirst',
+          options: { cacheName: 'pages', networkTimeoutSeconds: 4, expiration: { maxEntries: 8 } },
+        }, {
           // originalens kamplyde: hentes første gang de spilles, derefter fra cachen
           urlPattern: /\/sounds\/[\w.-]+\.m4a$/,
           handler: 'CacheFirst',
