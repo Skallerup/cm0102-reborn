@@ -192,6 +192,9 @@ export interface BoardEnv {
   clubNation(c: number): number;
   /** klubbens division: liga-id eller null; level = club_comp +0x69 */
   division(c: number): string | null;
+  /** club +0x57 som i databasen: divisionen også i lande, der ikke spilles (oraklet 14/7-01: AC Milan → Serie A med Italien inaktiv) – kun hvor
+   *  originalen læser +0x57 direkte og ikke turneringen; uden metoden `division` */
+  dbDivision?(c: number): string | null;
   lastDivision(c: number): string | null;
   divLevel(div: string): number;
   league(div: string): LeagueInfo | null;
@@ -456,13 +459,15 @@ function scoreTail(env: BoardEnv, s: Person, c: number, job: number, cur: number
       if (r < 7250 && after({ day: 203, year: 2003 }, env.today)) sc = ftol(sc * 0.75);
     }
   } else {
-    const div = env.division(c);
+    // 0x69e8b8/0x69e95c: club +0x57 / staff-klubbens +0x57 – databasens division, også i et land, der ikke spilles (fnreplay 14/7: AC Milan/AS Roma)
+    const dbDiv = (x: number) => (env.dbDivision ? env.dbDivision(x) : env.division(x));
+    const div = dbDiv(c);
     if (crep > 7250 && div && cn >= 0 && s8(env.nat85(cn)) > 10) {
       const d = s.club ? s16(env.clubRep(s.club)) - crep : s16(s.rep[2]) - crep;
       sc += s16(ftol(d * 0.15));
       if (crep > 8250 && s16(s.rep[2]) < 4250) {
         if (env.foreign(s, cn)) return -10000;
-        const sd = s.club ? env.division(s.club) : null;
+        const sd = s.club ? dbDiv(s.club) : null;
         if (!s.club || !sd) return -10000;
         if (s16(env.divLevel(sd)) < s16(env.divLevel(div))) return -10000;
       }

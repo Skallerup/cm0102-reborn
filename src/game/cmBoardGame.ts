@@ -505,6 +505,7 @@ export function boardEnv(g: GameState, todayIso = g.date, startIso?: string, laz
     clubRep: (c) => { const n = natOfClub(c); return n !== null ? natRep(n) : clubRepMem(g, c); },
     clubNation: (c) => { const n = natOfClub(c); return n !== null ? n : g.clubs[c]?.nation ?? -1; },
     division: (c) => leagueOf(g, c),
+    dbDivision: (c) => { if (natOfClub(c) !== null) return null; const lid = g.clubs[c]?.league; return lid && compNum(lid) >= 0 && g.cmCompRep?.[compNum(lid)] !== undefined ? lid : null; },
     lastDivision: (c) => { if (natOfClub(c) !== null) return null; const ld = g.cmClubStat?.[c]?.[2]; return ld !== undefined && ld > 0 ? `CM${ld}` : leagueOf(g, c); },
     divLevel: (div) => { const n = compNum(div); return n >= 0 ? g.cmCompRep?.[n] ?? 0 : 0; },
     league: (div) => leagueInfo(g, div),
