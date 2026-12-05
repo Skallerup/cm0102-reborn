@@ -1,7 +1,7 @@
 // Versionstjek (4/12): spillere blev hængende på gamle versioner (åben fane / installeret app navigerer aldrig, så service workeren
 // aldrig tjekker, og en ventende SW tager først over, når ALLE faner er lukket). /build.json (scripts/build-seo.ts, sha = Vercel-commit)
 // sammenlignes med den kørende bygnings sha (src/version.ts). Ingen motor-imports – forsiden bruger modulet.
-import { BUILD_SHA } from '../version';
+import { APP_VERSION, BUILD_SHA } from '../version';
 
 export const CHECK_GAP_MS = 10 * 60_000;
 
@@ -29,7 +29,10 @@ export async function newBuildAvailable(force = false, running = BUILD_SHA, fetc
     const base = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
     const r = await fetcher(`${base}build.json?_=${now}`, { cache: 'no-store' });
     if (!r.ok) return false;
-    const j = (await r.json()) as { sha?: unknown };
+    const j = (await r.json()) as { sha?: unknown; version?: unknown };
+    // (5/12) der udgives flere gange om dagen: samme spillerversion (fx 0.47.0) med ny sha opdateres stille – service workeren aktiverer sig
+    // selv (skipWaiting/clientsClaim), så næste indlæsning har den nye bygning. Beskeden vises kun ved en ny version (ejeren: reload-løkke).
+    if (typeof j.version === 'string' && j.version && APP_VERSION && j.version === APP_VERSION) return false;
     return isNewerBuild(running, j.sha);
   } catch { return false; }
 }

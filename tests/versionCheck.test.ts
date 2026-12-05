@@ -25,6 +25,13 @@ describe('versionstjek', () => {
     expect(f).toHaveBeenCalledTimes(1);
     expect(await newBuildAvailable(true, 'old', f as unknown as typeof fetch)).toBe(true); // force
   });
+  it('samme spillerversion med ny sha giver ingen besked (5/12: reload-løkke ved flere udgivelser om dagen)', async () => {
+    const { APP_VERSION } = await import('../src/version');
+    const f = (async () => ({ ok: true, json: async () => ({ sha: 'ny', version: APP_VERSION }) })) as unknown as typeof fetch;
+    expect(await newBuildAvailable(true, 'gammel', f)).toBe(false);
+    const g = (async () => ({ ok: true, json: async () => ({ sha: 'ny', version: '999.0.0' }) })) as unknown as typeof fetch;
+    expect(await newBuildAvailable(true, 'gammel', g)).toBe(true);
+  });
   it('samme sha, fejl og tom kørende sha giver false', async () => {
     expect(await newBuildAvailable(true, 'x', ok('x'))).toBe(false);
     expect(await newBuildAvailable(true, 'x', (async () => { throw new Error('offline'); }) as unknown as typeof fetch)).toBe(false);
