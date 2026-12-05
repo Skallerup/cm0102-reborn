@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12: swUpdate.ts – reg.update() → waiting → SKIP_WAITING → controllerchange → reload; nødudgang afregistrér SW + ryd caches én gang pr. fane
+- 2026-12-05 – Skudt live (v0.47.0): cm-sl-memcheck 0 afvigelser: nation +0x8e fra nation.dat i hukommelsesbroen (15 lande havde 0), referencen skriver staff +0x56..+0x5d og landsholdsklubber (natSquadClubs); fp a7ba7960f8ce7d23 → 8b3cf3e2120b3748
 - 2026-12-05 – Skudt live (intern): mediets hukommelse bygges med buildSlWantMem i databasens klubrækkefølge (opts.order; landstrænere med), byte for byte som før (cm-sl-memcheck ORD=1 13/13); ingen fart vundet endnu (+33 % med kæden)
 - 2026-12-05 – Skudt live (ydelse/analyse, ingen spillerlinje): mediekæden (g.cmStories, slået fra som standard) +71 % → +28 % pr. dag bit for bit (tilbudskørslerne springer uændrede spillere over, side-kopier i stedet for alle pladser, bud kun ved ændring); tr-target r12 (tærsklen 1:1, r11-tal var målefejl – parkeret)
 - 2026-12-05 – Skudt live (v0.47.0): K5 r4: prisoverskrift 0x931070 ((toer/max(1,staff+0x69)+vinder)%6 → 0x93134c / 0xad59e4), skadeoverskrift 0x780615/0x78068c ((type+staff)%3, >100 dage); K5 198 → 197; fp 755fe97ff423455d → a7ba7960f8ce7d23
