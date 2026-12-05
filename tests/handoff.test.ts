@@ -109,6 +109,19 @@ describe('senderMayClose', () => {
   });
 });
 
+describe('roomyDesktop', () => {
+  it('(5/12) kun en computer med deviceMemory ≥ 8 kører spilstarten efter base i én arbejder', async () => {
+    const { roomyDesktop } = await import('../src/ui/startGame');
+    const win = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36';
+    expect(roomyDesktop(win, 0, 8)).toBe(true);
+    expect(roomyDesktop(win, 0, 4)).toBe(false);
+    expect(roomyDesktop(win, 0, undefined)).toBe(false);
+    expect(roomyDesktop('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36', 5, 8)).toBe(false);
+    expect(roomyDesktop('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 0, 8)).toBe(true);
+    expect(roomyDesktop('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15', 5, 8)).toBe(false);
+  });
+});
+
 // hovedtråden (startGame.ts runPhases): afsenderen afsluttes først, når modtageren har meldt 'received' – i alle browsere
 describe('runPhases: afsenderen lever til kvitteringen', () => {
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });

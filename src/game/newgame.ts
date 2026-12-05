@@ -155,7 +155,10 @@ export type NewGamePhase = (typeof NEW_GAME_PHASES)[number] | `shortlists:${numb
 /** (30/11) spilstartens arbejdere i browseren (ui/startGame.ts newGameStages): ét trin-sæt pr. arbejder, spillet overdrages mellem dem – ønskelisternes
  *  sidste portion og 'rest' i samme arbejder (cmWageGame.ts scanOf: 'rest' genbruger gennemløbet fra portionen). scripts/newgame-bytes-check.ts og
  *  tests/newGameHandoff.test.ts følger samme opdeling, så spillernes spil er det, vi måler. */
+/** (5/12) `parts` = 0: alt efter 'base' i én arbejder (desktop med ≥ 8 GB – startGame.ts roomyDesktop): hvert arbejderskift (scriptet, kopien af hele
+ *  spillet, ønskelisternes hukommelse bygget igen) kostede ~1,3 s af en portions ~2,6 s (Chromium, Maximum, Mac mini) – Take Control 42,7 → 22,6 s */
 export function newGamePhaseGroups(parts: number): ('base' | NewGamePhase)[][] {
+  if (parts === 0) return [['base'], ['fitness', 'plan', 'shortlists:0/1', 'rest']];
   return [['base'], ['fitness'], ['plan'], ...Array.from({ length: parts }, (_, k): NewGamePhase[] => (k === parts - 1 ? [`shortlists:${k}/${parts}`, 'rest'] : [`shortlists:${k}/${parts}`]))];
 }
 export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx {

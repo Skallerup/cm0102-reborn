@@ -114,11 +114,13 @@ export async function openStartWorld(db: Db, ver: OriginalVersion, size: DbSize 
  *  arbejder uden om hovedtråden (MessageChannel). `localStorage['cm0102.ngSplit'] = '0'`: alt i én arbejder som før (til målinger). */
 export function newGameStages(opts: Pick<NewGameOptions, 'preview'>): NewGameJob['phases'][] {
   // (hukommelse, iOS 26/11) efter et nyt spil, browseren lukkede (dbSize.ts newGameSafe): den mest konservative vej
-  let split = true, parts = newGameSafe() ? SL_PARTS_SAFE : iosOrUnknownMobile() ? SL_PARTS_MOBILE : SL_PARTS;
+  // (5/12, NewGameAbandoned på en 8 GB-pc: 'worker-start-N' og ønskelisternes portioner ~20 s hver, 285 s i alt) desktop med ≥ 8 GB: alt efter 'base'
+  // i én arbejder (newGamePhaseGroups(0)) – bit for bit samme spil (scripts/newgame-phases-check.ts … desk: ENS)
+  let split = true, parts = newGameSafe() ? SL_PARTS_SAFE : iosOrUnknownMobile() ? SL_PARTS_MOBILE : roomyDesktop() ? 0 : SL_PARTS;
   try {
     split = localStorage.getItem('cm0102.ngSplit') !== '0';
-    const n = Number(localStorage.getItem('cm0102.ngSlParts'));
-    if (Number.isInteger(n) && n >= 1 && n <= 64) parts = n;
+    const v = localStorage.getItem('cm0102.ngSlParts'), n = Number(v);
+    if (v !== null && v !== '' && Number.isInteger(n) && n >= 0 && n <= 64) parts = n;
   } catch { /* ingen lagring */ }
   if (!split) return [undefined];
   // (26/11, 2 GB-telefoner: forhåndsvisningen tog 4–10 min) den midlertidige verden til Select Team er let – uden forkørslen, trupplanen, ønskelisterne
@@ -126,6 +128,15 @@ export function newGameStages(opts: Pick<NewGameOptions, 'preview'>): NewGameJob
   if (opts.preview) return [['base'], ['fitness', 'plan', 'shortlists', 'rest']];
   // (22/11) ønskelisternes klubløkke i `parts` portioner – hver i sin egen arbejder (cmShortlistGame.ts cmShortlistStartPart: bit for bit som én løkke)
   return newGamePhaseGroups(parts);
+}
+/** (5/12) en computer (ikke telefon/tablet/in-app-browser) med navigator.deviceMemory ≥ 8 GB (Chromium melder højst 8): spilstarten efter 'base' i én
+ *  arbejder. Chromium, Maximum: toppen 1590 → 1436 MB (færre samtidige arbejdere ved overdragelserne), Take Control 42,7 → 22,6 s. Firefox/Safari melder
+ *  ingen deviceMemory og beholder portionerne. */
+export function roomyDesktop(ua = typeof navigator !== 'undefined' ? navigator.userAgent : '', touch = typeof navigator !== 'undefined' ? navigator.maxTouchPoints ?? 0 : 0,
+  mem = typeof navigator !== 'undefined' ? (navigator as { deviceMemory?: number }).deviceMemory : undefined): boolean {
+  if (mem === undefined || mem < 8) return false;
+  if (/iPhone|iPad|iPod|Android|Mobile|CrOS|; wv\)|FBAN|FBAV|FB_IAB|Instagram|Messenger|Discord|TikTok|Snapchat|MicroMessenger|GSA\//i.test(ua)) return false;
+  return !(/Macintosh/.test(ua) && touch > 1);
 }
 /** (målinger) arbejdernes trin i konsollen – localStorage['cm0102.ngTrace'] = '1' (scripts/webkit-newgame.mjs TIMELINE) */
 const NG_TRACE = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('cm0102.ngTrace') === '1'; } catch { return false; } })();

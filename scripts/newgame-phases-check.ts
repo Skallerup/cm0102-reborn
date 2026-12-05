@@ -10,7 +10,8 @@ import type { WorldData } from '../src/game/newgame';
 const [file = 'public/data/world-original.json', nat = 'England', daysS = '2', previewS = '0', partsS = '0', jsonS = '0'] = process.argv.slice(2);
 // json = 1 (dagenes fingeraftryk med sorterede felter): det sidste trin sender spillet som det gemte spils gzip-bytes (ui/newGameWorker.ts fra 23/11), hovedtråden pakker det ud
 const json = jsonS === '1';
-const parts = Number(partsS);
+// portioner = desk: alt efter 'base' i én arbejder (newGamePhaseGroups(0) – desktop med ≥ 8 GB)
+const desk = partsS === 'desk', parts = desk ? 0 : Number(partsS);
 const days = Number(daysS), preview = previewS === '1';
 const w0 = JSON.parse(readFileSync(file, 'utf8')) as WorldData;
 const act = [w0.nations.findIndex((x) => x.name === nat)];
@@ -36,7 +37,7 @@ const allSha = shaGame(all.game);
 const allDays = (await run({ kind: 'continue', days, canon: json }, { game: all.game })).days;
 console.log(`ét forløb:  ${allSha}  ${allDays.join('  ')}`);
 
-const stages: string[][] = preview ? [['base'], ['fitness'], ['plan', 'shortlists', 'rest']] : !parts ? [['base'], ['fitness'], ['plan'], ['shortlists', 'rest']]
+const stages: string[][] = desk ? [['base'], ['fitness', 'plan', 'shortlists:0/1', 'rest']] : preview ? [['base'], ['fitness'], ['plan', 'shortlists', 'rest']] : !parts ? [['base'], ['fitness'], ['plan'], ['shortlists', 'rest']]
   : [['base'], ['fitness'], ['plan'], ...Array.from({ length: parts }, (_, k) => (k === parts - 1 ? [`shortlists:${k}/${parts}`, 'rest'] : [`shortlists:${k}/${parts}`]))];
 let h: any = {};
 for (let i = 0; i < stages.length; i++) h = await run({ kind: 'phases', phases: stages[i], file: i === 0 ? file : undefined, opts, last: i === stages.length - 1, json }, h);
