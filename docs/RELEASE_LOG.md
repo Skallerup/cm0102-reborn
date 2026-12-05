@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): cal-nations: lande uden ligaklasse (0x60efd0/0x830520) gjort til skjulte ligaer i de 4 originale world-filer (37 synlige ligaer mod 43); 2026/27 ikke rørt; fp a5e302557981106d uændret
 - 2026-12-05 – Skudt live (analyse): tr-loan r4: +7/transferbudget-sporet udelukket (ikke-liga +7 > 0 49–64 mod 52–63, 0x598800 = saldoen, 3 frø); lejefaldet 0x840c84 ens pr. kald, S1-marts støj; næste S2 marts-03; FP uændret
 - 2026-12-05 – Skudt live (analyse): tr-loan r3: porten 0x83cc88 1:1 (støj over 3 frø); ikke-liga-lejemål fra 0x83f3a0-lejegren 0x840c84–0x840d46 (fntrace loan0321/0325); spor: budget +7 > 0 på ikke-liga-pladser hos os (11/31 mod 0/4, 0x83b6e0); FP uændret
 - 2026-12-05 – Skudt live (analyse): tr-target r9: 0x83f3a0-tragten 11/8-02 (3 frø) – loft +7, tærskel +3 og liste A ens; oraklets værdifulde kandidater klarer scoretærsklen 0x84013e oftere (D1 ≥ 1M afvist 74 % | 87 %) → årsag i vurderingen 0x840d80/0x6e6340 (vurderingsmand/viden); fp uændret
