@@ -32,6 +32,10 @@ brugermappe – aldrig ejerens gemte spil. Kører gennem `measure.mjs --oracle` 
     npx tsx scripts/fnreplay.ts <fil> gen  [--fn 83f3a0] [--grep Hull] [--max 500] # oversat funktion på oraklets hukommelse
     npx tsx scripts/fnreplay.ts <fil> ours [--fn 69d1b0] [--grep Hull] [--all]      # vores spil mod oraklet, række for række
 
+- `gen --watch 83f5e0,83fee7 --wesp 28,14`: registrene (og stakord [esp+off]) hver gang en blokstart nås – også inde i kaldte oversatte
+  funktioner (kun blokstarter: adresser i den oversatte funktions AD-tabel).
+- `npx tsx scripts/fntrace/callers.ts <fil> <adr> [--grep tekst]`: kalderne (returadresser) pr. dato + de kald, hvis adapterrække matcher.
+- `npx tsx scripts/fntrace/peek.ts <fil> <adr> <seq> 's16:a1+80' 'u32:a1+57*' 'tab:adadfc*,a1+57**'`: oraklets hukommelse ved indgangen.
 - `gen` kræver intet adapter: GEN[adr] med GEN_N/GEN_THIS, oraklets tilfældige tal (n tjekkes), optagne underkald sammenlignes i
   rækkefølge (oversatte regnes, andre får oraklets svar), returværdi og skrevne bytes. Rapport: første afvigende kald pr. funktion.
 - `ours` kører vores spil (world-dbs2-oraclekeep.json, samme frø) gennem dagene og sammenligner adapterrækker pr. (funktion, dato):
@@ -68,3 +72,11 @@ Næste: prologen 0x83f3f6–0x83f5d8 (spejderviden [esp+0x28], flaget [esp+0x14]
 `ours` (measure df9f3850eb8c): oraklet kalder 0x83f3a0 3.140 gange 14/7 (alle klubbers pladser; Hull 5 stabspladser), vores
 staffSearch melder kun 29 kald 14/7 – ingen for Hull. Vores Hull-mål (McLeary, r35) sættes altså ikke af staffSearch/findStaffTarget
 14/7, men ad en anden vej (eller dagen før spilstarten) – første sted at lede.
+
+## Første brug 5/12 (Hull 14/7)
+
+- `ours` lyttede først efter createGame – startens 0x83b6e0-gennemløb (alle 3.140 kald af 0x83f3a0 14/7 kommer fra 0x83babc) manglede; rettet
+  (meldingerne under createGame gemmes og afkodes på startdagen). Med dem: Hull's stabspladser ligger på andre indeks/roller end oraklets.
+- `gen`-køerne for børn matches i rækkefølge: når én kandidat afviger, ser alle senere børn forkerte ud ("argument 0 vi X, oraklet Y") – læs kun
+  den første linje. Pilotens "Jean Rousseau uden spejderprøve" var en sådan forskydning: oraklet spejderprøvede ham (8000); den egentlige forskel er
+  en tidligere kandidat (72ccf05a, genvejen (id + klub) % 14 = 0), som oraklet afviser før 0x83fed8 og vi ikke.

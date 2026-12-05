@@ -160,9 +160,14 @@ if (mode === 'gen') {
     // cdecl-børn (GEN_N 0): argumenterne aflæses på stakken ved funktionens første instruktion (første 3 ord efter justering) (3 ord – antallet kendes ikke) – sammenlignes i probe
     const cdeclKids = [...kidQ.keys()].filter((a) => GEN[a] && !((GEN_N[a] ?? 0) > 0));
     entryArgs.clear();
-    TRACE.on = !!(cdeclKids.length || flag('pcs') || follow);
+    // --watch pc,pc[:esp-forskydning,…]: registrene (og stakord) hver gang en af adresserne nås – højst 300 linjer pr. kald
+    const watch = new Set((opt('watch') ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16)));
+    const wOff = (opt('wesp') ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16));
+    let wN = 0;
+    TRACE.on = !!(cdeclKids.length || flag('pcs') || follow || watch.size);
     {
       TRACE.f = (pc, R) => {
+        if (watch.has(pc) && wN++ < 300) console.log(`  @${pc.toString(16)} eax=${hex(R.eax)} ebx=${hex(R.ebx)} ecx=${hex(R.ecx)} edx=${hex(R.edx)} esi=${hex(R.esi)} edi=${hex(R.edi)}${wOff.map((o) => ` [esp+${o.toString(16)}]=${hex(R.m.s32((R.esp + o) >>> 0))}`).join('')}`);
         if (cdeclKids.includes(pc)) { const q = entryArgs.get(pc) ?? []; q.push([1, 2, 3, 4, 5].map((i) => R.m.s32((R.esp + 4 * i) >>> 0))); entryArgs.set(pc, q); }
         if (!flag('pcs') && !follow) return;
         if (follow && (R.esi >>> 0) !== follow && (R.edi >>> 0) !== follow && (R.ebx >>> 0) !== follow) return;
@@ -224,12 +229,22 @@ if (mode === 'ours') {
   const { FNP } = await import('../src/game/fnProbe');
   const w = JSON.parse(readFileSync(worldFile, 'utf8'));
   const eng = w.nations.findIndex((x: { name: string }) => x.name === 'England');
+  // meldingerne under createGame (startens 0x83b6e0-gennemløb for alle klubber – cmShortlistStart → afterPlan → staffSearch) gemmes og afkodes
+  // bagefter med det færdige spil på startdagen; før lyttede afspilleren først efter createGame og så kun dagens kald (oraklet 14/7: 3.140 kald af
+  // 0x83f3a0 fra 0x83babc, vi "29" – startens kald manglede)
+  const pre: [number, Record<string, number>][] = [];
+  FNP.on = (adr, d) => { if (fns.has(adr)) pre.push([adr, { ...d }]); };
   createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c: unknown[]) => c[1] === 'Arsenal')[0], activeNations: [eng],
     lang: 'en', masking: true, seed, mode: 'authentic' });
   let g = gs();
   g.manager.holiday = {};
   const uRows = new Map<string, Row[]>();
-  let day = '';
+  let day = g.date.slice(0, 10);
+  for (const [adr, d] of pre) {
+    const r = ADAPTERS[adr]?.ours(g, d);
+    if (r) { const k = `${hex(adr)} ${day}`; (uRows.get(k) ?? uRows.set(k, []).get(k)!).push(r); }
+  }
+  console.log(`(startens meldinger: ${pre.length})`);
   FNP.on = (adr, d) => {
     if (!fns.has(adr)) return;
     const r = ADAPTERS[adr]?.ours(g, d);
