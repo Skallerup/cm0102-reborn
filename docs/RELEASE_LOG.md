@@ -2,6 +2,8 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12 (højeste prioritet): reload-løkke = toast ved hver udgivelse (flere om dagen); build.json + version, newBuildAvailable false ved samme APP_VERSION
+- 2026-12-05 – Skudt live (v0.47.0): cmStories standard i nye spil (cmMediaOn, alle databaser) + Game Options-kontakt; +36 % pr. dag; 0xbdd Arsenal 2/9/3 mod oraklets 27,3 (undersøges); fp 95bcb7c913dbedce → a264441cd36ea05b
 - 2026-12-05 – Skudt live (v0.47.0): Brugerrapport (telefon, hvid skærm/genindlæsning under Continue): telefoner kører dage i hovedtråden (top 490 → 361 MB heap), autogem i bidder, QuotaExceeded → ryd + nyt forsøg, ContinueInterrupted-melding, Genindlæs gemmer først
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12 reload-løkke: workbox skipWaiting + clientsClaim (registerType prompt beholdt – ingen auto-reload midt i spil); controllerchange → flushAutosave + toast
 - 2026-12-05 – Skudt live (v0.47.0): K5 r6: 0x8c28c0 → 0x8d8e90 type 4; 0x8d9480 skriver kun forhandlingssætningen ved type 3 (0x8d971f); K5 190 → 189; fp uændret
