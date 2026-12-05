@@ -2,6 +2,9 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Fejltjek 5/12: NextMatchClassic Progress uden tabel (reading 'clubs'), dayWorker-onerror uden besked = advarsel (fallback i hovedtråden), loadGame 3 forsøg + start.readFailed
+- 2026-12-05 – Skudt live (v0.47.0): tr-target r11: 0x6e6340's potentialehint 0x6e6a29–0x6e6a64 1:1 (25·snit+25·PA kun når kontrakten 0x4cf5a0 hører til den vurderende klub); 0x6e86d0 som oraklet; tærskelafvisning uændret; PL-bud £5–10M 11 → 12 (O 26); fp ccfea1a8b326e9ff → 1365872603746fa2
+- 2026-12-05 – Skudt live (v0.47.0): Fejltjek NewGameAbandoned: roomyDesktop (deviceMemory ≥ 8, ikke mobil) → newGamePhaseGroups(0), 2 arbejdere i stedet for 15; Chromium Maximum 42,7 → 25,5 s; bit for bit ens; fp uændret
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren (José Carlos): build_bid 0x8e76c5–0x8e76ee tidsnibble 1 ved lukket vindue (0x8ced40 grund 9) → 0x8c3310 fremtidigt skifte på næste vindues første dag; gemte bud repareres
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12: TransfersClassic Set Pieces-kolonnen maskeres efter klubbens viden (før midtværdi 10,5 → ~11); sortering 0 for ukendte
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12: transferRows Value = 0 for klubløse
