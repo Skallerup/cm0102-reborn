@@ -155,7 +155,8 @@ export function ClassicNextMatch({ onAssistant }: { onAssistant?: () => void }) 
     [t('cl.nm.referee'), refereeFor(f).name],
     [t('cl.nm.news', { club: club(me)?.short ?? '' }), myNews.length ? myNews.slice(0, 4) : t('common.none')],
   ];
-  if (prog) return <>{tools}<Progress f={f} /></>;
+  // (5/12) Progress følger kun med, hvis kampen har en tabel – ved Næste/Forrige til en knockoutkamp var progressRows undefined (TypeError 'clubs')
+  if (prog && f && progressRows(g, f)) return <>{tools}<Progress f={f} /></>;
   return (
     <>
       {tools}

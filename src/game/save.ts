@@ -584,10 +584,21 @@ async function repairStadiums(): Promise<void> {
 }
 
 export async function loadGame(id: string): Promise<boolean> {
-  let blob: Blob | undefined;
-  try { blob = await readSaveBlob(id); } catch { return false; }
-  if (!blob) return false;
-  const g = await deserializeState(blob);
+  // (5/12) iOS Safari: "The I/O read operation failed" ved genoptag – et forbigående læsefejl i IndexedDB/Blob. Prøv op til 3 gange (0,4 s / 1,2 s imellem),
+  // før det meldes; kun en blob, der ikke findes (undefined), giver false uden nyt forsøg.
+  let g: GameState | undefined;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      let blob: Blob | undefined;
+      try { blob = await readSaveBlob(id); } catch (e) { if (attempt >= 2) return false; throw e; }
+      if (!blob) return false;
+      g = await deserializeState(blob);
+      break;
+    } catch (e) {
+      if (attempt >= 2) throw e;
+      await new Promise((r) => setTimeout(r, attempt === 0 ? 400 : 1200));
+    }
+  }
   // en gammel lokal kopi af et online-spil: åbn ikke den (det rigtige spil ligger på serveren)
   if (g.humans?.length) return false;
   setGame(g);

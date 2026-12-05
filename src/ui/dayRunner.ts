@@ -113,7 +113,8 @@ async function runDaysNow(opts: Opts): Promise<DayResult> {
       failPendingSaves();
       return runUntil(opts);
     }
-    reportError(e, '\n--- dayWorker (infrastruktur) – kører i hovedtråden ---');
+    // (5/12) arbejderen kunne ikke startes uden nogen besked (iOS Safari m.fl.): spillet kører videre i hovedtråden – ikke en fejl, kun en advarsel
+    if (!(e instanceof Error && /^dayWorker: script failed to load or start without a message/.test(e.message))) reportError(e, '\n--- dayWorker (infrastruktur) – kører i hovedtråden ---');
     console.warn('Continue Game i en Worker fejlede – kører i hovedtråden', e);
     broken = true;
     worker?.terminate(); worker = null;

@@ -49,6 +49,7 @@ export const sv: Record<string, string> = {
   "start.loading": "Laddar…",
   "start.resuming": "Fortsätter ditt spel…",
   "start.lastMissing": "Ditt senaste spel hittades inte i den här webbläsaren. Starta ett nytt spel eller importera en sparfil.",
+  "start.readFailed": "Ditt sparade spel kunde inte läsas just nu (enhetens lagring gav ett fel). Spelet är inte raderat – stäng andra flikar/appar och ladda om för att försöka igen.",
   "start.lastMissingCloud": "Ditt senaste spel hittades inte i den här webbläsaren. Starta ett nytt spel, hämta en sparning från molnet eller importera en fil.",
   "start.loadingDb": "Laddar spelardatabasen…",
   "start.noSaves": "Inga sparade spel ännu.",

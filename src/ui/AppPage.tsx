@@ -38,8 +38,10 @@ export default function AppPage() {
   const [toast, setToast] = useState('');
   const [missing, setMissing] = useState(false);
   useEffect(() => { const on = () => setMissing(true); window.addEventListener('cm-resume-missing', on); return () => window.removeEventListener('cm-resume-missing', on); }, []);
+  const [readFail, setReadFail] = useState(false);
+  useEffect(() => { const on = () => setReadFail(true); window.addEventListener('cm-resume-readfail', on); return () => window.removeEventListener('cm-resume-readfail', on); }, []);
   useLoginLink((m) => { setToast(m); setTimeout(() => setToast(''), 6000); });
-  return <><AppInner /><ConsentBanner /><InAppBanner /><InstallTip /><UpdateToast /><PersistHint /><ConfirmHost />{toast && <div className="acc-toast" role="status" onClick={() => setToast('')}>{toast}</div>}{missing && <div className="acc-toast" role="status" onClick={() => setMissing(false)}>{t(getAccount() ? 'start.lastMissingCloud' : 'start.lastMissing')} <button className="small">OK</button></div>}</>;
+  return <><AppInner /><ConsentBanner /><InAppBanner /><InstallTip /><UpdateToast /><PersistHint /><ConfirmHost />{toast && <div className="acc-toast" role="status" onClick={() => setToast('')}>{toast}</div>}{readFail && <div className="acc-toast" role="status" onClick={() => setReadFail(false)}>{t('start.readFailed')} <button className="small">OK</button></div>}{missing && <div className="acc-toast" role="status" onClick={() => setMissing(false)}>{t(getAccount() ? 'start.lastMissingCloud' : 'start.lastMissing')} <button className="small">OK</button></div>}</>;
 }
 
 function AppInner() {
@@ -121,8 +123,15 @@ function AppInner() {
           else forgetLast();
         }
       } catch (e) {
-        reportError(e instanceof Error ? new Error(`ResumeFailed: ${e.message}`) : e);
-        forgetLast();
+        // (5/12) en læsefejl i enhedens lager (iOS: "The I/O read operation failed", efter 3 forsøg i loadGame): spillet er ikke væk – pegeren beholdes,
+        // så næste genindlæsning prøver igen, og spilleren får en forståelig besked (ikke en nedbrudsmelding)
+        if (e instanceof Error && /I\/O|read operation|NotReadable|NotFoundError|UnknownError/i.test(`${e.name} ${e.message}`)) {
+          console.warn('Genoptag: læsefejl i lageret', e);
+          window.dispatchEvent(new Event('cm-resume-readfail'));
+        } else {
+          reportError(e instanceof Error ? new Error(`ResumeFailed: ${e.message}`) : e);
+          forgetLast();
+        }
       }
       setResuming(false);
     })();
