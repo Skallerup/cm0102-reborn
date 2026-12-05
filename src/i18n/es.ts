@@ -5543,6 +5543,7 @@ Object.assign(es, {
   "cmlg.b.99b698": "{club} ha logrado una plaza de promoción en {comp}.",
   "cmlg.b.99b5e8": "{club} ha caído a los puestos de promoción en {comp}.",
   "cmlg.b.99b540": "{club} ha descendido de {comp}.",
+  "cmlg.b.987420": "{club} ha descendido de {compS} debido a su mal promedio de puntos en las tres últimas temporadas.",
   "cmlg.sco1": "{club} se clasifica para el grupo por el título",
   "cmlg.b.9b54d0": "{club} se ha clasificado para la fase de grupo por el título de {compS}.",
   "cmcup.b.99ef6c": "{club} ha perdido en {fix} con una derrota global de {x}-{y} ante {opp} en {stad}.",

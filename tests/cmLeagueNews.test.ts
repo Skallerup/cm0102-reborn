@@ -137,7 +137,42 @@ describe('ligaernes status 5/0/1/3 (0x684cd0 → 0x686670 → 0x48c6d0)', { time
     expect(cnt('cmlg.s0')).toBe(b0);
     expect(cnt('cmlg.s3')).toBe(b3 + 2);
   });
+  it('news-league2: Argentina 0x406aa0/0x408ec0, Brasilien 0x42ac70, Japan 0x6640a0, Korea 0x66ae70 → 0x48c6d0; Australien 0x411a30/USA 0x908360 kun status 6', () => {
+    const nat = (n: string) => world.nations.findIndex((x) => x.name === n);
+    const arg = nat('Argentina');
+    const ids = ['Brazil', 'Japan', 'South Korea', 'Australia', 'United States'].map(nat).filter((x) => x >= 0);
+    createGame(world, { managerName: 'T', managerNation: arg, clubId: world.clubs.find((c) => c[1] === 'Boca Juniors')![0], activeNations: [arg, ...ids], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
+    const g = gs();
+    const lid = (name: string) => Object.keys(g.leagues).find((k) => g.leagues[k].name === name)!;
+    const cnt = () => g.news.length;
+    for (const name of ['Argentine Premier Division', 'Argentine Second Division', 'Brazilian National First Division', 'Japanese J-League 1', 'Korean League']) {
+      const ln = lid(name);
+      (g.cmRecSt ??= {})[ln] = 1;
+      expect(cmLeagueNewsOn(g, ln), name).toBe(true);
+      g.userClub = g.comps[ln].clubs[0];
+      const b = cnt();
+      cmLeagueStatusNews(g, ln, g.userClub, 3);
+      expect(cnt(), name).toBe(b + 1);
+      const it3 = g.news.find((x) => x.key === 'cmlg.s3' && x.params.fc === g.comps[ln].name)!;
+      const body = newsBody(it3);
+      // Argentina 1: 0x987420 (det korte navn +0x38); de andre 0x48c6d0's 0x99b540
+      if (name === 'Argentine Premier Division') expect(body).toMatch(/ have been relegated from the .+ as a result of their poor average of points over the last three seasons\.$/);
+      else expect(body, name).toMatch(/ have been relegated from the .+\.$/);
+      expect(newsTitle(it3)).toMatch(/ relegated$/);
+    }
+    for (const name of ['Australian National Soccer League', 'American Major League']) {
+      const ln = lid(name);
+      if (!ln) continue;
+      (g.cmRecSt ??= {})[ln] = 1;
+      expect(cmLeagueNewsOn(g, ln), name).toBe(true);
+      g.userClub = g.comps[ln].clubs[0];
+      const b = cnt();
+      for (const s of [5, 0, 1, 2, 3]) cmLeagueStatusNews(g, ln, g.userClub, s);
+      expect(cnt(), name).toBe(b);
+    }
+  });
   it('exe-strengene (K3)', () => {
+    expect(en['cmlg.b.987420']).toBe('{club} have been relegated from the {compS} as a result of their poor average of points over the last three seasons.');
     expect(en['cmlg.sco1']).toBe('{club} qualify for championship group');
     expect(en['cmlg.b.9b54d0']).toBe('{club} have qualified for the championship group stage of the {compS}.');
     expect(en['cmlg.s5']).toBe('{club} win {compS}');

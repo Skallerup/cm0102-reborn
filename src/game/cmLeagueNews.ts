@@ -22,10 +22,12 @@
 // retur = 0x9cf6bc; vt+0x44 0x791080 giver 0 for hovedligaen; 0x4ae660 erstatter teksten, så brødteksten er 0x48c6d0's). Polen (vtable 0x96e360,
 // vt+0x48 0x7ca320): hovedligaen (+0x44 = 0xff < 1) formaterer kun ved status 1 (0x9b549c/0x9b54d0 i 0xde1f64, uden 0x4ae660 som Skotland), alle
 // andre statusser skriver intet – kun +0x44 = 1 går til 0x48c6d0 → alle Polens statusnyheder er tomme: ingen nyhed, og ingen opfundne
-// sæsonslutnyheder. Ikke porteret (beholder de gamle nyheder ved sæsonslut – slutspil/konferencer 0x4b4590/0x4b0b80, statusser 6/0xfe, som
-// spillets ligaer ikke har): Swedish First 0x88f7f0 (skjult i databasen), Argentina 0x406aa0/0x408ec0, Brasilien, Japan 1 0x6640a0,
-// Australien 0x411a30, Italien C 0x654390, Spanien 2B 0x857e20, Nordirland 1 0x78c4f0 (de fire sidste skjulte) – og Østrig, Schweiz, Tjekkiet,
-// Mexico og Kroatien: deres navne findes ikke i exe'en (0x60efd0 kender dem ikke), så klassen er ikke afkodet.
+// sæsonslutnyheder. Slutspils-/konferenceklasser (statusser 6/0xfe – spillets ligaer giver kun 5/0/1/2/3, +0xd9 = 3): hovedligaen (+0x44 = 0xff)
+// Japan 1 0x6640a0, Brasilien 1 0x42ac70 (status ≠ 6) og Argentina 2 0x408ec0 (vt+0x44 0x408cd0 → 0x686940, retur 0) → 0x48c6d0; Korea 0x66ae70
+// har 0x48c6d0/0x686940 selv; Argentina 1 0x406aa0: status 3 brødtekst 0x987420 (det korte navn), resten 0x48c6d0 med plads 5 = 0; Australien
+// 0x411a30 og USA 0x908360 skriver kun ved status 6 → ingen nyheder (som Polen). Ikke porteret: Swedish First 0x88f7f0, Italien C 0x654390,
+// Spanien 2B 0x857e20, Nordirland 1 0x78c4f0 (skjulte i databasen); Østrig, Schweiz, Tjekkiet og Mexico (navnene findes ikke i 0x60efd0) og
+// Kroatien (0x60efd0 sætter 0x9cf87c, men fabrikken 0x830520 bygger ingen klasse for den) – ingen ligaklasse i exe'en.
 import type { GameState } from './types';
 import { addNews } from './state';
 import { forEachHuman } from './humans';
@@ -41,11 +43,20 @@ const CM_LEAGUE_NEWS = new Set([
   'Belgian First Division', 'Turkish Premier Division', 'Russian Premier Division', 'Greek National A Division', // 0x967940, 0x97052c, 0x96f278, 0x96b568
   'Scottish First Division', 'Dutch First Division', 'Norwegian First Division',                             // 0x96f4b4 (0x7ef7c0), 0x96b86c (0x5f7110), 0x96de20 (0x791270)
   'Polish First Division',                                                                                    // 0x96e360 (0x7ca320)
+  'Korean League', 'Japanese J-League 1', 'Brazilian National First Division',                              // 0x96cdd0 (0x48c6d0), 0x96ca40 (0x6640a0), 0x967d98 (0x42ac70)
+  'Argentine Premier Division', 'Argentine Second Division',                                                 // 0x967324 (0x406aa0), 0x9673d8 (0x408ec0)
+  'Australian National Soccer League', 'American Major League',                                              // 0x967768 (0x411a30), 0x970844 (0x908360)
 ]);
 /** ligaer, hvis vt+0x48 ikke lægger tekst i tekstobjektet for en status (null = alle statusser) → tom nyhed, sendes ikke */
 const NO_TEXT: Record<string, ReadonlySet<number> | null> = {
   'Scottish Premier Division': new Set([1]),   // 0x7f3080: 0x9b549c/0x9b54d0 kun i 0xde1f64
   'Polish First Division': null,               // 0x7ca320: hovedligaen når aldrig 0x48c6d0/0x4ae660
+  'Australian National Soccer League': null,   // 0x411a30: hovedligaen (+0x44 = 0xff) skriver kun ved status 6 (0x987c88 / 0x4b4590)
+  'American Major League': null,               // 0x908360: +0x44 < 2 skriver kun ved status 6 (0xaa2064 / 0x4b4590)
+};
+/** egne brødtekster (a9 = 1) for hovedligaen: Argentine Premier 0x406aa0 status 3 → 0x987420 med det korte navn (+0x38) og 0x4ae660 */
+const OWN_BODY: Record<string, Record<number, string>> = {
+  'Argentine Premier Division': { 3: 'cmlg.b.987420' },
 };
 
 /** får ligaen originalens statusnyheder (sæsonen sat op med 0x684cd0's status – cmRecSt – og ligaklassens tekst porteret)? Så sendes de opfundne
@@ -86,6 +97,7 @@ export function cmLeagueStatusNews(g: GameState, lid: string, club: number, s: n
     // 0x7863f0: menneskets klub eller landshold i landet; 0x7862d0: menneskets klub i divisionen
     const to = nation ? (!!me && me.nation === ln) || g.manager.national?.nation === ln : !!me && divs.includes(me.league);
     if (!to) return;
-    addNews({ cat: 'general', key: k[0], params: { club: c?.short ?? c?.name ?? '', fc: comp.name, body: k[1] }, link: { kind: 'comp', id: comp.id } });
+    const body = OWN_BODY[name]?.[s] ?? k[1];
+    addNews({ cat: 'general', key: k[0], params: { club: c?.short ?? c?.name ?? '', fc: comp.name, body }, link: { kind: 'comp', id: comp.id } });
   });
 }

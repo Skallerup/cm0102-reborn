@@ -3622,6 +3622,7 @@ export const da: Record<string, string> = {
   "cmlg.b.99b698": "{club} har sikret sig en play-off-plads i {comp}.",
   "cmlg.b.99b5e8": "{club} er faldet ned på play-off-pladserne i {comp}.",
   "cmlg.b.99b540": "{club} er rykket ned fra {comp}.",
+  "cmlg.b.987420": "{club} er rykket ned fra {compS} på grund af et dårligt pointgennemsnit over de seneste tre sæsoner.",
   "cmlg.sco1": "{club} kvalificerer sig til mesterskabsspillet",
   "cmlg.b.9b54d0": "{club} har kvalificeret sig til mesterskabsspillet i {compS}.",
   "cmcup.b.99ef6c": "{club} har tabt i {fix} med et samlet {x}-{y}-nederlag til {opp} på {stad}.",

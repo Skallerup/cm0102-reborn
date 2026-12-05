@@ -5543,6 +5543,7 @@ Object.assign(fr, {
   "cmlg.b.99b698": "{club} a décroché une place en barrages en {comp}.",
   "cmlg.b.99b5e8": "{club} est retombé en position de barrages en {comp}.",
   "cmlg.b.99b540": "{club} est relégué de {comp}.",
+  "cmlg.b.987420": "{club} est relégué de {compS} en raison de sa mauvaise moyenne de points sur les trois dernières saisons.",
   "cmlg.sco1": "{club} qualifié pour la poule du titre",
   "cmlg.b.9b54d0": "{club} s'est qualifié pour la poule du titre de {compS}.",
   "cmcup.b.99ef6c": "{club} a perdu lors de {fix} avec une défaite de {x}-{y} au cumul face à {opp} à {stad}.",

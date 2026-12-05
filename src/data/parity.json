@@ -442,12 +442,12 @@
         },
         {
           "id": "news-league2",
-          "title": "Ligaernes statusnyheder for de andre landes ligaklasser (0x686670 → vt+0x48): klaret – England, de generiske 0x48c6d0-klasser (Skotland 2/3, Italien A/B, Spanien 1/2, Tyskland 1/2, Frankrig 1/2, Holland PL, Portugal 1/2, Danmark PL/1, Sverige PL, Norge PL, Belgien 1, Tyrkiet PL, Rusland PL, Grækenland A), Skotlands Premier (0x7f3080: status 1 formaterer kun i 0xde1f64 uden 0x4ae660 → tom tekst, ingen nyhed) og (3/12) Skotland 1 0x7ef7c0, Holland 1 0x5f7110, Norge 1 0x791270 (hovedligaen → 0x48c6d0; egne tekster kun for slutspilstrin); zonerne fra vt+0x8c for Serie A/B (4/4, +0xe6 = 1) og Skotland (1; 1/2; 2/2; 2). Polen 0x7ca320 (hovedligaen lægger aldrig tekst i tekstobjektet → ingen statusnyheder, ingen opfundne). Åbent (slutspil/konferencer 0x4b4590/0x4b0b80, statusser 6/0xfe): Argentina 0x406aa0/0x408ec0, Brasilien, Japan 0x6640a0, Australien 0x411a30; skjulte: Sverige 1, Italien C, Spanien 2B, Nordirland 1; Østrig, Schweiz, Tjekkiet, Mexico, Kroatien (navnene findes ikke i exe'en), Korea (0x60efd0 kender navnet – klassen ikke afkodet)",
+          "title": "Ligaernes statusnyheder for de andre landes ligaklasser (0x686670 → vt+0x48): klaret – England, de generiske 0x48c6d0-klasser (Skotland 2/3, Italien A/B, Spanien 1/2, Tyskland 1/2, Frankrig 1/2, Holland PL, Portugal 1/2, Danmark PL/1, Sverige PL, Norge PL, Belgien 1, Tyrkiet PL, Rusland PL, Grækenland A), Skotlands Premier (0x7f3080: status 1 formaterer kun i 0xde1f64 uden 0x4ae660 → tom tekst, ingen nyhed) og (3/12) Skotland 1 0x7ef7c0, Holland 1 0x5f7110, Norge 1 0x791270 (hovedligaen → 0x48c6d0; egne tekster kun for slutspilstrin); zonerne fra vt+0x8c for Serie A/B (4/4, +0xe6 = 1) og Skotland (1; 1/2; 2/2; 2). Polen 0x7ca320 (hovedligaen lægger aldrig tekst i tekstobjektet → ingen statusnyheder, ingen opfundne). (5/12) Japan 1 0x6640a0, Brasilien 1 0x42ac70, Argentina 2 0x408ec0, Korea 0x66ae70 → 0x48c6d0; Argentina 1 0x406aa0 status 3 = 0x987420 (gennemsnit over tre sæsoner); Australien 0x411a30 og USA 0x908360 skriver kun ved status 6 → ingen nyheder. Rest uden betydning: skjulte (Sverige 1, Italien C, Spanien 2B, Nordirland 1) og Østrig, Schweiz, Tjekkiet, Mexico, Kroatien (ingen ligaklasse i 0x830520). Statusserne 6/0xfe (slutspil/konferencer, +0xd9) hører under ligaernes struktur",
           "link": "0x48c6d0",
           "size": "M",
           "hours": 6,
           "gain": 1,
-          "status": "open"
+          "status": "done"
         },
         {
           "id": "news-scope",
