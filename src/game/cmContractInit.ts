@@ -33,7 +33,7 @@ import { ageOn } from './dates';
 import { ATTRS } from './attributes';
 import { cmLeagueInfo } from './cmBoardGame';
 import { CM_LEAGUE_FLAGS } from './cmFixtures';
-import { cmContractOf, cmLogic, cmRand, clubRepMem } from './cmPlayerData';
+import { cmContractOf, cmLogic, cmRand, clubRepMem, leagueClassHooks } from './cmPlayerData';
 import { cmGbp } from './cmMoney';
 import { contractLanguageNibble } from './cmLanguage';
 import { cmStandardWages } from './cmWageGame';
@@ -145,22 +145,27 @@ export function leagueOf(g: GameState, club: number): InitContractIn['league'] {
   const c = g.clubs[club];
   const comp = c && g.comps[c.league];
   if (!comp || comp.type !== 'league' || g.leagues[c.league]?.hidden) return null;
+  if (NO_CLASS.has(g.nations[g.leagues[c.league]?.nation ?? -1]?.name ?? '')) return null;
   const L = cmLeagueInfo(g, c.league);
   if (!L) return null;
   const d9 = CM_LEAGUE_FLAGS[c.league] ?? 3;
-  let c1 = CLASS_C1[c.league] ?? L.relegation;
-  // nederste kørende række uden kendt klasse-+0xc1 (spillets regler har ingen nedrykning, når rækken under ikke køres): *estimeret* som
-  // klasserne ovenfor (Serie B/Danish First Division sætter +0xc1, selv om rækken under er skjult) – Dutch/Norwegian First, German/French/
-  // Spanish/Argentine/Portuguese Second, Mexican First A er ikke afkodet
-  if (!c1 && !(c.league in CLASS_C1)) {
-    const lg = g.leagues[c.league];
-    if (lg.tier > 1 && !Object.values(g.leagues).some((x) => x.nation === lg.nation && !x.hidden && x.tier > lg.tier)) c1 = 1;
-  }
-  return { promotion: L.promo !== 0 && (d9 & 2) !== 0, relegation: c1 !== 0 };
+  const ov = CLASS_VT[c.league];
+  const c1 = CLASS_C1[c.league] ?? L.relegation;
+  return { promotion: ov?.[0] ?? (L.promo !== 0 && (d9 & 2) !== 0), relegation: ov?.[1] ?? c1 !== 0 };
 }
-/** ligaklassernes egen +0xc1 for rækker, hvor spillets regler ikke har nedrykningen (rækken under køres ikke): Serie B 0x6468a0 (4),
- *  Danish First Division 0x5523b0 (3), Danish Second Division 0x554b60 (4), Scottish Third Division 0x7f4f20 (0 – kun +0xbe = 2) */
-const CLASS_C1: Record<string, number> = { CM25: 4, CM5: 3, CM6: 4, CM37: 0 };
+leagueClassHooks.promotion = (g, club) => leagueOf(g, club)?.promotion ?? false;
+/** ligaklassernes egen +0xc1 (vt+0x8c-opsætningen; klassen = fabrikken 0x830520's konstruktør for navnets plads i 0x60efd0) for rækker,
+ *  hvor spillets regler ikke har nedrykningen (rækken under køres ikke): Serie B 0x6468a0 (4), Danish First Division 0x5523b0 (3), Danish
+ *  Second Division 0x554b60 (4), Scottish Third Division 0x7f4f20 (0 – kun +0xbe = 2), German Second 0x5df3e0 (4), Dutch First (Toto) 0x5f6340
+ *  (0 – +0xbe = 1, +0x20 = −1), Norwegian First 0x790b00 (4), Portuguese Second League 0x7d16a0 (3), French Second 0x5bf0a0 (2 når +0x40 =
+ *  2001, ellers 3), Spanish Second 0x855cc0 (4) */
+const CLASS_C1: Record<string, number> = { CM25: 4, CM5: 3, CM6: 4, CM37: 0, CM17: 4, CM23: 0, CM316: 4, CM47: 3, CM12: 2, CM53: 4 };
+/** klasser, der selv overskriver vt+0x98/+0x9c: Argentine Premier 0x967324 (+0x9c = 0x404480 → 1), Argentine Second 0x9673d8 (+0x98 og +0x9c
+ *  = 0x404480 → 1) */
+const CLASS_VT: Record<string, [boolean | undefined, boolean | undefined]> = { CM63: [undefined, true], CM64: [true, true] };
+/** lande uden ligaklasse i exe'en (0x60efd0 kender ikke navnene / fabrikken 0x830520 bygger ingen – Kroatien): klubbens turnering har intet
+ *  objekt i [0xadadfc], så 0x85eecd springer begge klausuler over */
+const NO_CLASS = new Set(['Mexico', 'Austria', 'Switzerland', 'Czech Republic', 'Croatia']);
 
 /** spillerens inddata af spillets data */
 export function initContractInput(g: GameState, p: Player, dbWageGbp: number): InitContractIn | null {

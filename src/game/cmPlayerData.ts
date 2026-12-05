@@ -781,10 +781,12 @@ export function lastRank(g: GameState, league: string, club: number): number {
   const order = comp.clubs.slice().sort((a, b) => { const ka = key(a), kb = key(b); return ka[0] - kb[0] || ka[1] - kb[1]; });
   return order.indexOf(club) + 1;
 }
+/** 0x684790 ligaklassens has_automatic_promotion – sat af cmContractInit.ts (leagueOf; ingen import herfra: modulernes rækkefølge) */
+export const leagueClassHooks: { promotion?: (g: GameState, club: number) => boolean } = {};
 /** 0x5cd61d–0x5cd75f: klubbens stemning [0xae2d14] + 6·klub + 4 (målt mod oraklet 1.648/1.648 uge-værdier af originalens input): efter mindst 9
  *  kampe (Comp_Stats +4) trunc((+0x72 − placeringen +0x73)·w), w = 22/antal hold (turneringens +0x3e); i en liga med omdømme ≥ 10 og klubomdømme over
- *  500·ligaens: w = (((omd − 500·liga) + (omd − 5000))·0,0002 + 1)·w)^1,5. Nr. 1–2 (og 3–4 i ligaer, hvis virtuelle 0x98 svarer ja – i oraklet
- *  Division 1, ikke Premier League; hos os ligaer under øverste niveau, *estimeret*) får højst −1. Ellers 0. */
+ *  500·ligaens: w = (((omd − 500·liga) + (omd − 5000))·0,0002 + 1)·w)^1,5. Nr. 1–2 (og 3–4 i ligaer, hvis virtuelle 0x98 svarer ja – 0x684790
+ *  has_automatic_promotion af ligaklassen, cmContractInit.ts leagueOf; i oraklet Division 1, ikke Premier League) får højst −1. Ellers 0. */
 function clubMood(g: GameState, c: { id: number; league: string }): number {
   const lg = g.leagues[c.league];
   const comp = g.comps[c.league];
@@ -793,7 +795,7 @@ function clubMood(g: GameState, c: { id: number; league: string }): number {
   const i = rows.findIndex((r) => r.club === c.id);
   if (i < 0 || rows[i].p <= 8) return 0;
   const cr = g.cmCompRep?.[+(c.league.match(/(\d+)$/)?.[1] ?? NaN)] ?? 0;
-  return moodValue(rows[i].p, x72(g, c.league, c.id), i + 1, comp.clubs.length, cr, clubRepMem(g, c.id), lg.tier > 1);
+  return moodValue(rows[i].p, x72(g, c.league, c.id), i + 1, comp.clubs.length, cr, clubRepMem(g, c.id), leagueClassHooks.promotion!(g, c.id));
 }
 /** 0x5cd638–0x5cd745 som ren funktion: kampe, +0x72, placeringen +0x73, holdene (+0x3e), ligaens og klubbens omdømme, og om ligaen svarer ja i 0x98 */
 export function moodValue(played: number, x72: number, pos: number, teams: number, compRep: number, clubRep: number, floor5: boolean): number {
