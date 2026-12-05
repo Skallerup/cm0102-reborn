@@ -7,6 +7,7 @@ import { notifyUser } from './notify';
 import { allowSelfReload, creatingNewGame } from '../online/newGameTrace';
 import { hardReload, takeReloadSlot } from './lazyLoad';
 import { newBuildAvailable, CHECK_GAP_MS } from './versionCheck';
+import { runUpdate, verifyAfterReload, type SwLike } from './swUpdate';
 
 let pending: ((reload?: boolean) => Promise<void>) | null = null;
 let stale = false;
@@ -23,17 +24,10 @@ export async function applyUpdate(user: boolean): Promise<boolean> {
   if (!user && !takeReloadSlot()) return false;
   try { await Promise.race([import('../game/save').then((m) => m.flushAutosave()), new Promise((r) => setTimeout(r, 4000))]); } catch { /* intet spil/ingen lagring */ }
   try { void pending?.(false); } catch { /* ignorér */ }
-  let waiting: ServiceWorker | null | undefined = null;
-  try { waiting = (await navigator.serviceWorker?.getRegistration())?.waiting; } catch { /* ingen service worker */ }
-  if (!waiting) return hardReload(user ? 'updateToast' : 'updateAuto', true);
-  await new Promise<void>((done) => {
-    const t = setTimeout(done, 2500);
-    waiting!.addEventListener('statechange', () => { if (waiting!.state === 'activated') { clearTimeout(t); done(); } });
-    waiting!.postMessage({ type: 'SKIP_WAITING' });
-  });
-  try { if ((await navigator.serviceWorker?.getRegistration())?.waiting) return hardReload('updateToast', true); } catch { /* ignorér */ }
-  location.reload();
-  return true;
+  const kind = user ? 'updateToast' : 'updateAuto';
+  // registration.update() + vent på waiting → SKIP_WAITING → controllerchange → reload; ellers hård nødudgang (ui/swUpdate.ts)
+  return runUpdate(typeof navigator !== 'undefined' ? (navigator.serviceWorker as unknown as SwLike | undefined) : undefined,
+    () => hardReload(kind, true), () => location.reload());
 }
 
 /** main.tsx: en ny service worker venter. Lige efter åbning (intet spil i gang endnu) tages den i brug med det samme – ellers ventede den,
@@ -56,6 +50,8 @@ export function UpdateToast() {
     window.addEventListener('cm-creating', tick);
     return () => { window.removeEventListener('cm-sw-update', on); window.removeEventListener('cm-creating', tick); };
   }, []);
+  // efter et opdateringsforsøg: viser /build.json stadig en nyere sha, ryddes SW + caches én gang (swUpdate.ts)
+  useEffect(() => { void verifyAfterReload(() => newBuildAvailable(true), () => hardReload('updateVerify', true)); }, []);
   // versionstjek: ved åbning (også ved Continue Game – AppPage monterer toasten), når fanen bliver synlig og hver 10. minut; højst hver 10. minut i alt
   useEffect(() => {
     const check = () => { if (document.visibilityState === 'visible') void newBuildAvailable().then((n) => { if (n) { staleBuildNotice(); try { void navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {}); } catch { /* ingen SW */ } } }); };
