@@ -17,6 +17,7 @@ import type { GameState } from '../game/types';
 import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
 import { SL_PROGRESS } from '../game/cmShortlistGame';
 import { autosaveNow } from '../game/save';
+import { tabInactive } from '../game/tabLock';
 import { reportError } from '../online/errors';
 
 /** Spillets egen kode fejlede i arbejderen (ikke arbejderen selv): hovedtrådens spil er urørt – det samme spil ville fejle på samme måde i
@@ -103,7 +104,11 @@ const STATS = { sendMs: 0, recvMs: 0, runMs: 0, days: 0 };
 /** kørsler efter hinanden: to samtidige (dobbeltklik på Continue, ugentlige dage + en fulgt dag) sendte to 'run' til samme arbejder – den anden
  *  satte spillet, og den første nulstillede det bagefter ('Intet spil indlæst' i arbejderen, fejl 29/11) */
 const serial = serialRuns();
-export function runDays(opts: Opts): Promise<DayResult> { return serial(() => runDaysNow(opts)); }
+// (5/12) spillet er åbnet i en anden fane (game/tabLock.ts): Continue stopper efter den igangværende dag
+export function runDays(opts: Opts): Promise<DayResult> {
+  const stop = opts.shouldStop;
+  return serial(() => runDaysNow({ ...opts, shouldStop: () => tabInactive() || !!stop?.() }));
+}
 
 /** (5/12, telefoner: "reloaded 12–35 s into Continue (main thread, 0 days done, saved none)") Continue i hovedtråden: dagen regnes i bidder på
  *  ~40 ms (sim.ts sliceDay – samme spil), så siden reagerer, og fremdriftsbjælken følger dagens faser som i arbejderen. På telefonerne gemmes

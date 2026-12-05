@@ -405,7 +405,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     try {
       if (r.cloud && (!r.local || r.cloud.saved > r.local.saved)) {
         const blob = await downloadCloudSave(r.cloud);
-        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved }, blob);
+        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved, seq: r.cloud.seq }, blob);
       }
       if (!(await loadGame(r.id))) setErr(t('start.importFailed'));
     } catch { setErr(t('acc.err.other')); }
@@ -447,7 +447,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     try {
       if (r.cloud && (!r.local || r.cloud.saved > r.local.saved)) {
         const blob = await downloadCloudSave(r.cloud);
-        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved }, blob);
+        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved, seq: r.cloud.seq }, blob);
       }
       const old = await withConvertTimeout(readSave(r.id), 300_000);
       const prep = old && (await withConvertTimeout(prepareConversion(old), 300_000));

@@ -1,0 +1,144 @@
+// (5/12, ejerens datatab ved 2 faner) fanelåsen (én aktiv fane pr. spil), gem-vagten (et ældre gem overskriver aldrig et nyere – lokalt og i
+// skyen) og den rullende backup `<id>~prev`.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; }, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) }; });
+const db = vi.hoisted(() => ({ m: new Map<string, unknown>() }));
+vi.mock('idb-keyval', () => ({
+  get: async (k: string) => db.m.get(k),
+  set: async (k: string, v: unknown) => { db.m.set(k, v); },
+  setMany: async (es: [string, unknown][]) => { for (const [k, v] of es) db.m.set(k, v); },
+  getMany: async (ks: string[]) => ks.map((k) => db.m.get(k)),
+  del: async (k: string) => { db.m.delete(k); },
+  delMany: async (ks: string[]) => { for (const k of ks) db.m.delete(k); },
+  keys: async () => [...db.m.keys()],
+  createStore: () => undefined,
+}));
+import { createTabLock, type TabLockEnv } from '../src/game/tabLock';
+import { staleWrite, baseOf, type SaveMeta } from '../src/game/save';
+import { readSaveBlob, sweepSaveChunks, writeSave, deleteSaveData } from '../src/game/saveStore';
+import { cloudConflict } from '../api/_lib/saveGuard';
+
+/** Web Locks som i browseren: `steal` afviser den hidtidige indehavers løfte med AbortError */
+function fakeLocks() {
+  const held = new Map<string, (e: Error) => void>();
+  return {
+    request(name: string, opts: { steal?: boolean }, cb: (l: unknown) => Promise<unknown>) {
+      return new Promise((resolve, reject) => {
+        const prev = held.get(name);
+        if (prev && opts.steal) { const e = new Error('stolen'); e.name = 'AbortError'; prev(e); }
+        held.set(name, reject);
+        void cb({ name }).then((v) => { if (held.get(name) === reject) held.delete(name); resolve(v); });
+      });
+    },
+  };
+}
+/** BroadcastChannel mellem faner (beskeden når ikke afsenderen selv) */
+function fakeBus() {
+  const subs: { f: (e: { data: unknown }) => void; ch: object }[] = [];
+  return () => {
+    const ch = {
+      postMessage(m: unknown) { for (const s of subs) if (s.ch !== ch) s.f({ data: m }); },
+      addEventListener(_t: 'message', f: (e: { data: unknown }) => void) { subs.push({ f, ch }); },
+    };
+    return ch;
+  };
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+describe('fanelåsen', () => {
+  it('Web Locks: åbnes samme spil i en ny fane, bliver den gamle inaktiv; andre spil og den nye fane røres ikke', async () => {
+    const locks = fakeLocks();
+    const a = createTabLock({ locks }), b = createTabLock({ locks }), c = createTabLock({ locks });
+    let lost = 0;
+    a.onInactive(() => { lost++; });
+    a.claim('g1'); c.claim('g2');
+    await tick();
+    expect(a.isInactive()).toBe(false);
+    b.claim('g1');
+    await tick();
+    expect(a.isInactive()).toBe(true);
+    expect(lost).toBe(1);
+    expect(b.isInactive()).toBe(false);
+    expect(c.isInactive()).toBe(false);
+  });
+  it('Web Locks: et nyt spil i samme fane frigiver det gamle uden at fanen bliver inaktiv', async () => {
+    const locks = fakeLocks();
+    const a = createTabLock({ locks });
+    a.claim('g1'); a.claim('g2');
+    await tick();
+    expect(a.isInactive()).toBe(false);
+    // en anden fane åbner det gamle spil: a har det ikke længere
+    createTabLock({ locks }).claim('g1');
+    await tick();
+    expect(a.isInactive()).toBe(false);
+  });
+  it('uden Web Locks: BroadcastChannel/localStorage-claim gør den gamle fane inaktiv', async () => {
+    const bus = fakeBus();
+    const env = (): TabLockEnv => ({ channel: bus() });
+    const a = createTabLock(env()), b = createTabLock(env());
+    a.claim('g1');
+    expect(a.isInactive()).toBe(false);
+    b.claim('g1');
+    expect(a.isInactive()).toBe(true);
+    expect(b.isInactive()).toBe(false);
+    // kun localStorage-hændelsen
+    let fire: (k: string | null, v: string | null) => void = () => {};
+    const store = { setItem(k: string, v: string) { fire(k, v); } };
+    const c = createTabLock({ onStorage: (f) => { fire = f; } });
+    c.claim('g3');
+    createTabLock({ storage: store }).claim('g3');
+    expect(c.isInactive()).toBe(true);
+  });
+});
+
+describe('gem-vagten', () => {
+  const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
+  it('ældre over nyere afvises (ejerens tilfælde: gammel fane fra 29/5 over 23/6), egen videreførelse tilladt', () => {
+    const loaded = meta('2004-05-29', 10);
+    const base = baseOf(loaded);
+    // den nye fane har gemt siden (højere løbenummer, senere dato)
+    expect(staleWrite(meta('2004-06-23', 25), base, '2004-05-30')).toBe(true);
+    // samme dato, men en anden fane har gemt imellem
+    expect(staleWrite(meta('2004-05-29', 11), base, '2004-05-29')).toBe(true);
+    // det gemte er præcis vores udgangspunkt: vi må gemme videre
+    expect(staleWrite(loaded, base, '2004-05-30')).toBe(false);
+    // intet gemt endnu
+    expect(staleWrite(undefined, base, '2004-05-30')).toBe(false);
+    // gemt af en ældre version (uden løbenummer) siden vi indlæste, med senere spildato
+    expect(staleWrite(meta('2004-06-23', undefined, '2026-12-05T12:00:00Z'), baseOf(meta('2004-05-29')), '2004-05-30')).toBe(true);
+    // ukendt udgangspunkt: aldrig over en senere spildato
+    expect(staleWrite(meta('2004-06-23', 3), undefined, '2004-05-30')).toBe(true);
+    expect(staleWrite(meta('2004-05-01', 3), undefined, '2004-05-30')).toBe(false);
+  });
+  it('skyen: et ældre gem over et nyere afvises (409), force = spillerens eget valg', () => {
+    expect(cloudConflict({ date: '2004-06-23', seq: 25 }, { date: '2004-05-29', seq: 26 })).toBe(true);
+    expect(cloudConflict({ date: '2004-06-23', seq: 25 }, { date: '2004-05-29' }, true)).toBe(false);
+    expect(cloudConflict({ date: '2004-06-23', seq: 25 }, { date: '2004-06-23', seq: 24 })).toBe(true);
+    expect(cloudConflict({ date: '2004-06-23', seq: 25 }, { date: '2004-06-23', seq: 26 })).toBe(false);
+    expect(cloudConflict({ date: '2004-06-23' }, { date: '2004-06-24', seq: 1 })).toBe(false);
+    expect(cloudConflict(undefined, { date: '2001-07-14' })).toBe(false);
+  });
+});
+
+describe('rullende backup ~prev (lokalt)', () => {
+  beforeEach(() => db.m.clear());
+  const bytes = (n: number, seed: number) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = (i * 7 + seed) & 255; return a; };
+  const rot = (oldMeta: unknown, prev: unknown) => !prev || (oldMeta as { date: string }).date > '2004-06-01';
+  it('det forrige gem bliver ~prev uden kopi; kun én backup; oprydningen rører den ikke', async () => {
+    const a = bytes(5000, 1), b = bytes(6000, 2), c = bytes(7000, 3);
+    await writeSave('g', new Blob([a]), { id: 'g', date: '2004-05-01' }, undefined, rot);
+    expect(db.m.get('save:g~prev')).toBeUndefined();
+    await writeSave('g', new Blob([b]), { id: 'g', date: '2004-05-02' }, undefined, rot);
+    expect(new Uint8Array(await (await readSaveBlob('g~prev'))!.arrayBuffer())).toEqual(a);
+    expect((db.m.get('meta:g~prev') as { prev: boolean; date: string })).toMatchObject({ prev: true, date: '2004-05-01', id: 'g~prev' });
+    // rotate siger nej: backuppen (a) bliver, og dens bidder ryddes ikke
+    await writeSave('g', new Blob([c]), { id: 'g', date: '2004-05-03' }, undefined, rot);
+    expect(new Uint8Array(await (await readSaveBlob('g~prev'))!.arrayBuffer())).toEqual(a);
+    expect(new Uint8Array(await (await readSaveBlob('g'))!.arrayBuffer())).toEqual(c);
+    const d = await sweepSaveChunks(false);
+    expect(d.orphans).toBe(0);
+    expect(d.gens).toBe(2);
+    await deleteSaveData('g');
+    expect(db.m.get('save:g~prev')).toBeUndefined();
+  });
+});

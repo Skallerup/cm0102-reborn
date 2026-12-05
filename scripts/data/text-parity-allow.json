@@ -2,6 +2,10 @@
   "minLetters": 2,
   "prefixes": [
     {
+      "prefix": "guard.",
+      "reason": "Gem-vagten (5/12, datatab ved 2 faner): fanelås, afvist ældre gem og gendan forrige version – CM Reborn-sikkerhed for browserens lager/skyen, findes ikke i originalen"
+    },
+    {
       "prefix": "cl.run.ph.",
       "reason": "Continue Game: fremdriftsbjælkens fase (kampe, transfers …) – CM Reborn-forbedring af indlæsningsbjælken (ejeren 25/11), originalen har kun datoen"
     },

@@ -93,7 +93,7 @@ export function GameOptionsMenu({ onSave, onQuit, online, allowed }: { onSave: (
   const [login, setLogin] = useState(false);
   const cloudSave = async () => {
     try { await saveGame({ cloud: true }); await askNotice(t('cl.go.cloudSaved'), { head: t('cl.go.cloud') }); }
-    catch (e) { if ((e as Error).name === 'StorageFullError') return; await askNotice(t('cl.go.cloudFail', { err: String((e as Error).message ?? e) }), { head: t('cl.go.cloud') }); }
+    catch (e) { if (['StorageFullError', 'SaveConflictError', 'TabInactiveError'].includes((e as Error).name)) return; await askNotice(t('cl.go.cloudFail', { err: String((e as Error).message ?? e) }), { head: t('cl.go.cloud') }); }
   };
   const items: DropItem[] = [];
   if (!online) items.push({ key: 'save', label: t('cl.go.save'), onClick: onSave });
@@ -117,6 +117,7 @@ export function GameOptionsMenu({ onSave, onQuit, online, allowed }: { onSave: (
   items.push({ key: 'sepR', sep: true });
   if (!online) items.push({ key: 'cloud', label: t('cl.go.cloud'), onClick: () => { if (getAccount()) void cloudSave(); else setLogin(true); } });
   if (!online) items.push({ key: 'export', label: t('opt.export'), onClick: () => { void import('../game/save').then((m) => m.exportSave()); } });
+  if (!online) items.push({ key: 'restorePrev', label: t('guard.restoreMenu'), onClick: () => { void import('./SaveGuard').then((m) => m.restorePrevious()); } });
   items.push({ key: 'sep', sep: true }, { key: 'quit', label: t('cl.go.exit'), onClick: onQuit });
   return (
     <>

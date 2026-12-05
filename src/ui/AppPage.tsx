@@ -25,6 +25,7 @@ import { clearPlay, markPlay, playMarked } from './playFlag';
 import { reportError } from '../online/errors';
 import { UpdateToast } from './UpdateToast';
 import { ResumeFallback } from './ResumeFallback';
+import { SaveGuard } from './SaveGuard';
 import { PersistHint } from './PersistHint';
 import { ConfirmHost } from './confirm'; // bekræftelsesdialogerne bruges kun i spillet (og confirm.tsx trækker det klassiske tema med)
 import '../online/cloudSync'; // gemte spil i skyen, når man er logget ind
@@ -42,7 +43,7 @@ export default function AppPage() {
   const [readFail, setReadFail] = useState(false);
   useEffect(() => { const on = () => setReadFail(true); window.addEventListener('cm-resume-readfail', on); return () => window.removeEventListener('cm-resume-readfail', on); }, []);
   useLoginLink((m) => { setToast(m); setTimeout(() => setToast(''), 6000); });
-  return <><AppInner /><ResumeFallback /><ConsentBanner /><InAppBanner /><InstallTip /><UpdateToast /><PersistHint /><ConfirmHost />{toast && <div className="acc-toast" role="status" onClick={() => setToast('')}>{toast}</div>}{readFail && <div className="acc-toast" role="status" onClick={() => setReadFail(false)}>{t('start.readFailed')} <button className="small">OK</button></div>}{missing && <div className="acc-toast" role="status" onClick={() => setMissing(false)}>{t(getAccount() ? 'start.lastMissingCloud' : 'start.lastMissing')} <button className="small">OK</button></div>}</>;
+  return <><AppInner /><ResumeFallback /><SaveGuard /><ConsentBanner /><InAppBanner /><InstallTip /><UpdateToast /><PersistHint /><ConfirmHost />{toast && <div className="acc-toast" role="status" onClick={() => setToast('')}>{toast}</div>}{readFail && <div className="acc-toast" role="status" onClick={() => setReadFail(false)}>{t('start.readFailed')} <button className="small">OK</button></div>}{missing && <div className="acc-toast" role="status" onClick={() => setMissing(false)}>{t(getAccount() ? 'start.lastMissingCloud' : 'start.lastMissing')} <button className="small">OK</button></div>}</>;
 }
 
 function AppInner() {

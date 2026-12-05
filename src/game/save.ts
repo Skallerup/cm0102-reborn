@@ -7,7 +7,8 @@ const modernEnabledHere = () => { if (MODERN_ENABLED) return true; try { return 
 import { fixClubName } from './data/clubNames';
 import { cmDatabase } from './newgame';
 import { get, keys, set } from 'idb-keyval';
-import { deleteSaveData, readSaveBlob, sweepSaveChunksOnce, writeSave } from './saveStore';
+import { deleteSaveData, PREV_SUFFIX, readSaveBlob, sweepSaveChunksOnce, writeSave } from './saveStore';
+import { tabInactive, tabLock, TabInactiveError } from './tabLock';
 import { gs, setGame, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
 import { splitReserves } from './reserves';
 import { cmCupName, cmLeagueRules, cmPlayoffRules } from './cmCalendar';
@@ -41,7 +42,57 @@ export interface SaveMeta {
   kind?: SaveKind;
   /** gammelt udvidet spil (legacyExtended) – mærkes i listen over gemte spil */
   ext?: boolean;
+  /** (5/12, datatab ved 2 faner) gemmets løbenummer for dette id: stiger med 1 pr. gem – et gem overskriver aldrig et nyere (saveGuard) */
+  seq?: number;
+  /** rullende backup (`<id>~prev`, saveStore.ts) – vises ikke i listen over gemte spil */
+  prev?: boolean;
+  /** tidspunkt (ms), hvor backuppen blev lavet */
+  rot?: number;
+  /** skyen: overskriv selv et nyere gem (kun efter spillerens eget valg – gendan backup) */
+  force?: boolean;
 }
+
+// ---------- gem-vagten (5/12, ejerens datatab: en gammel fane overskrev det nyere gem lokalt og i skyen) ----------
+/** det gem af et id, denne fane bygger videre på (indlæst eller selv skrevet) */
+export interface SaveBase { seq: number; saved?: string }
+const known = new Map<string, SaveBase>();
+/** id'er, hvor næste upload til skyen må overskrive et nyere gem (spilleren har selv valgt den ældre udgave) */
+const cloudForce = new Set<string>();
+export const baseOf = (m: SaveMeta | undefined): SaveBase => ({ seq: m?.seq ?? 0, saved: m?.saved });
+/** Er det gemte (`stored`) nyere end det, denne fane bygger videre på? Så må det ikke overskrives.
+ *  – højere løbenummer end vores udgangspunkt: skrevet af en anden fane/enhed siden;
+ *  – gemt af en ældre version (uden løbenummer) siden vores udgangspunkt og med en senere spildato;
+ *  – intet kendt udgangspunkt og en senere spildato. */
+export function staleWrite(stored: SaveMeta | undefined, base: SaveBase | undefined, myDate: string): boolean {
+  if (!stored) return false;
+  if (!base) return stored.date > myDate;
+  if ((stored.seq ?? 0) > base.seq) return true;
+  return stored.saved !== base.saved && stored.date > myDate;
+}
+/** Gemmet blev afvist: der findes en nyere udgave af spillet (lokalt eller i skyen). ui/SaveGuard.tsx giver valget: gem som kopi / indlæs den nyere */
+export class SaveConflictError extends Error {
+  current: SaveMeta & { device?: string };
+  where: 'local' | 'cloud';
+  constructor(where: 'local' | 'cloud', current: SaveMeta & { device?: string }) { super(`save-conflict-${where}`); this.name = 'SaveConflictError'; this.where = where; this.current = current; }
+}
+/** afvist gem venter på spillerens valg: autogemmet og skyen holder pause for dette id */
+let conflictId: string | null = null;
+export const saveConflictId = () => conflictId;
+export function reportSaveConflict(e: SaveConflictError, id: string) {
+  conflictId = id;
+  try { window.dispatchEvent(new CustomEvent('cm-save-conflict', { detail: e })); } catch { /* ingen window */ }
+}
+/** (skyen) næste upload for id må overskrive – nulstilles af cloudSync efter et vellykket upload */
+export const takeCloudForce = (id: string) => cloudForce.has(id);
+export const clearCloudForce = (id: string) => { cloudForce.delete(id); };
+/** rullende backup lokalt: den nuværende udgave bliver `~prev`, når backuppen er over 10 min gammel – eller når et gem ville føre spildatoen tilbage */
+export const PREV_EVERY_MS = 10 * 60_000;
+const rotatePrev = (date: string) => (oldMeta: unknown, prevMeta: unknown) => {
+  const o = oldMeta as SaveMeta, p = prevMeta as SaveMeta | undefined;
+  return !p || Date.now() - (p.rot ?? 0) > PREV_EVERY_MS || o.date > date;
+};
+/** Kun til tests */
+export function resetSaveGuard() { known.clear(); cloudForce.clear(); conflictId = null; }
 
 /** id'et for et navngivet gemt spil */
 export const namedSaveId = (gameId: string, name: string) => `${gameId}~${name.trim().toLowerCase().replace(/[^a-z0-9æøåäöü-]+/gi, '-').slice(0, 40)}`;
@@ -88,6 +139,8 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
   const g = gs();
   // online-spil gemmes på serveren – en lokal kopi ville blive genoptaget i stedet for det rigtige spil
   if (g.humans?.length) throw new Error('online');
+  // spillet er åbnet i en anden fane: denne fane gemmer aldrig mere (tabLock.ts)
+  if (tabInactive()) throw new TabInactiveError();
   const meta0 = { id: g.id, manager: g.manager.name, club: g.clubs[g.userClub]?.name ?? '—', date: g.date, saved: new Date().toISOString() };
   // admin-preview af en andens spil: gem aldrig (hverken lokalt eller i skyen)
   if (previewInfo()) return meta0;
@@ -103,6 +156,16 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
   if (tr) console.log(`ngtrace save: serialiseret ${(gzSize(parts) / 1048576).toFixed(1)} MB`);
   const name = opts?.name?.trim();
   const id = name ? namedSaveId(g.id, name) : g.id;
+  // gem-vagten: spillets eget gem overskriver aldrig en nyere udgave (en anden fane/enhed har gemt siden); et navngivet gem er spillerens eget valg
+  let seq: number | undefined;
+  if (!name) {
+    if (conflictId === id) throw new SaveConflictError('local', (await getSaveMeta(id)) ?? meta0);
+    const stored = await getSaveMeta(id);
+    if (tabInactive()) throw new TabInactiveError();
+    if (staleWrite(stored, known.get(id), g.date)) { const e = new SaveConflictError('local', stored!); reportSaveConflict(e, id); throw e; }
+    seq = Math.max(stored?.seq ?? 0, known.get(id)?.seq ?? 0) + 1;
+    if (tabLock.current() !== id) tabLock.claim(id);
+  }
   const meta: SaveMeta = {
     id,
     manager: g.manager.name,
@@ -112,15 +175,17 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
     ...(name ? { name } : {}),
     kind: saveKindOf(g),
     ext: extOf(g),
+    ...(seq ? { seq } : {}),
   };
   requestPersistentStorage();
-  await guardWrite((st) => writeSave(id, parts, meta, st), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud));
+  await guardWrite((st) => writeSave(id, parts, meta, st, name ? undefined : rotatePrev(g.date)), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud));
+  if (!name) known.set(id, baseOf(meta));
   // "seneste spil" sættes først, når spillet er gemt (så den aldrig peger på et spil, der ikke findes)
   rememberLast({ kind: 'local', id });
   noteContinueSaved(meta.date);
   fullUntil = 0;
   if (tr) console.log('ngtrace save: gemt');
-  cloudHook?.(meta, new Blob(parts), !!opts?.cloud);
+  cloudHook?.(cloudForce.has(id) ? { ...meta, force: true } : meta, new Blob(parts), !!opts?.cloud);
   try { window.dispatchEvent(new Event('cm-saved')); } catch { /* ingen window */ }
   return meta;
 }
@@ -161,6 +226,8 @@ export function saveMetaOf(g: GameState): SaveMeta {
  *  (seneste spil, varig lagring, skyen) uden at serialisere spillet igen – Shell.tsx' første gem springes så over (seneste = dette spil) */
 export function adoptWorkerSave(meta: SaveMeta, blob: Blob): void {
   requestPersistentStorage();
+  known.set(meta.id, baseOf(meta));
+  tabLock.claim(meta.id);
   rememberLast({ kind: 'local', id: meta.id });
   cloudHook?.(meta, blob, false);
 }
@@ -181,7 +248,12 @@ export async function storedLegacyExt(meta: SaveMeta): Promise<boolean | null> {
 export async function storeSave(meta: SaveMeta, blob: Blob) {
   // læses én gang ind i sidens hukommelse (en Blob kan blive ulæselig i WebKit – genforsøget skal ikke læse den igen)
   const parts = [new Uint8Array(await blob.arrayBuffer())];
-  await guardWrite((st) => writeSave(meta.id, parts, meta, st), true);
+  // løbenummeret følger med fra skyen (så denne enheds næste gem ligger over skyens), og aldrig under det lokale
+  const local = await getSaveMeta(meta.id);
+  const seq = Math.max(meta.seq ?? 0, local?.seq ?? 0);
+  const m: SaveMeta = { ...meta, ...(seq ? { seq } : {}) };
+  delete m.force;
+  await guardWrite((st) => writeSave(meta.id, parts, m, st, rotatePrev(meta.date)), true);
 }
 
 /** Slags for et lokalt gemt spil uden `kind` i metadata (gemt af en ældre version): den udpakkede tekst læses (uden at bygge spillet) og
@@ -264,6 +336,8 @@ export async function flushAutosave() {
   if (timer) { clearTimeout(timer); timer = null; }
   // (5/12) midt i en dag i hovedtråden (sim.ts sliceDay giver browseren plads): ikke gemme en halv dag – dagens gem kommer bagefter
   if (!dirty || saving || IN_DAY.on || Date.now() < fullUntil) return;
+  // (5/12) spillet er åbnet i en anden fane, eller et nyere gem venter på spillerens valg: intet autogem
+  if (tabInactive() || (conflictId && conflictId === gs().id)) return;
   saving = true;
   dirty = false;
   try { await saveGame(); fullUntil = 0; } catch (e) { dirty = true; if (e instanceof StorageFullError) fullUntil = Date.now() + AUTOSAVE_FULL_PAUSE_MS; } finally { saving = false; }
@@ -297,7 +371,7 @@ export async function listSaves(): Promise<SaveMeta[]> {
   try {
     const all = (await keys()) as string[];
     const metas = await Promise.all(all.filter((k) => k.startsWith('meta:')).map((k) => get<SaveMeta>(k)));
-    return (metas.filter(Boolean) as SaveMeta[]).sort((a, b) => b.saved.localeCompare(a.saved));
+    return (metas.filter((m) => m && !m.prev && !m.id.endsWith(PREV_SUFFIX)) as SaveMeta[]).sort((a, b) => b.saved.localeCompare(a.saved));
   } catch { return []; }
 }
 
@@ -614,6 +688,9 @@ export async function loadGame(id: string): Promise<boolean> {
   }
   // en gammel lokal kopi af et online-spil: åbn ikke den (det rigtige spil ligger på serveren)
   if (g.humans?.length) return false;
+  // gem-vagten bygger videre på præcis det indlæste gem; denne fane tager spillet (en anden fane med samme spil bliver inaktiv)
+  known.set(id, baseOf(await getSaveMeta(id)));
+  if (!id.includes('~')) tabLock.claim(id);
   setGame(g);
   upgradeLoaded();
   repairClubNames();
@@ -629,10 +706,14 @@ export async function loadGame(id: string): Promise<boolean> {
 }
 
 /** (5/12) Genoptag fra en kopi uden om det lokale lager (skyen), når IndexedDB ikke kan læses: spillet åbnes, og et gem prøves bagefter (kan fejle stille). */
-export async function loadGameFromBlob(blob: Blob, id: string): Promise<boolean> {
+export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean }): Promise<boolean> {
   const g = await deserializeState(blob);
   if (!g.players || !g.clubs || g.humans?.length) return false;
   g.id = id;
+  // spilleren har selv valgt denne udgave: den må overskrive det lokale gem (og skyens ved næste upload)
+  known.set(id, baseOf(await getSaveMeta(id)));
+  if (opts?.force) cloudForce.add(id);
+  tabLock.claim(id);
   setGame(g);
   upgradeLoaded();
   repairClubNames();
@@ -694,4 +775,33 @@ export async function importSave(file: File): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+// ---------- gem-vagtens valg (ui/SaveGuard.tsx) og den rullende backup (Game Options) ----------
+
+/** "Gem som kopi": spillet i denne fane fortsætter som et nyt gemt spil (eget id) – den nyere udgave røres ikke */
+export async function saveAsCopy(): Promise<SaveMeta> {
+  const g = gs();
+  const old = g.id;
+  g.id = `${old.split('~')[0]}-c${Date.now().toString(36)}`;
+  if (conflictId === old) conflictId = null;
+  known.set(g.id, { seq: 0 });
+  tabLock.claim(g.id);
+  return saveGame({ cloud: true });
+}
+
+/** Den lokale rullende backup (`<id>~prev`) af spillet – eller undefined */
+export async function localPrev(id: string): Promise<SaveMeta | undefined> {
+  return getSaveMeta(id + PREV_SUFFIX);
+}
+
+/** Gendan backuppen (lokal, eller `blob` hentet fra skyen): den åbnes som spillet selv (samme id) og gemmes straks – også over et nyere gem
+ *  i skyen (spillerens eget valg) */
+export async function restorePrev(id: string, blob?: Blob): Promise<boolean> {
+  const b = blob ?? await readSaveBlob(id + PREV_SUFFIX);
+  if (!b) return false;
+  if (!(await loadGameFromBlob(b, id, { force: true }))) return false;
+  if (conflictId === id) conflictId = null;
+  await saveGame({ cloud: true });
+  return true;
 }

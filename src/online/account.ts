@@ -14,7 +14,12 @@ const KEY = 'cm0102.account';
 const PROFILE_KEY = 'cm0102.rankProfile';
 
 export interface Account { sid: string; email: string }
-export interface CloudSave { id: string; manager: string; club: string; date: string; saved: string; url: string; size: number; device: string }
+export interface CloudSave { id: string; manager: string; club: string; date: string; saved: string; url: string; size: number; device: string; seq?: number; prev?: boolean }
+/** (5/12) skyen afviste gemmet: der ligger en nyere udgave af spillet (409) – `current` = dens metadata */
+export class CloudConflictError extends Error {
+  current: Omit<CloudSave, 'url'>;
+  constructor(current: Omit<CloudSave, 'url'>) { super('conflict'); this.name = 'CloudConflictError'; this.current = current; }
+}
 
 let mailOn: Promise<boolean> | null = null;
 /** Kan man logge ind? (Vercel-udgaven, og serveren kan sende login-mails) */
@@ -44,6 +49,7 @@ async function call<T>(op: string, body?: unknown, method: 'GET' | 'POST' = 'POS
   });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && a) setAccount(null); // sessionen er udløbet eller logget ud andetsteds
+  if (r.status === 409 && (j as { error?: string }).error === 'conflict') throw new CloudConflictError((j as { current: Omit<CloudSave, 'url'> }).current);
   if (!r.ok) throw new Error(String((j as { error?: string }).error ?? r.status));
   return j as T;
 }
@@ -95,6 +101,11 @@ export async function deleteAccount(): Promise<void> {
 
 export async function cloudSaves(): Promise<CloudSave[]> {
   if (!getAccount()) return [];
+  return (await cloudSavesAll()).filter((s) => !s.prev && !s.id.endsWith('~prev'));
+}
+/** alle gemte spil i skyen, også de rullende backupper (`<id>~prev`) */
+export async function cloudSavesAll(): Promise<CloudSave[]> {
+  if (!getAccount()) return [];
   return (await call<{ saves: CloudSave[] }>('saves', undefined, 'GET')).saves;
 }
 
@@ -110,7 +121,7 @@ function deviceName(): string {
 }
 
 /** Upload et gemt spil til skyen (direkte til Vercel Blob) og registrér det på kontoen */
-export async function uploadCloudSave(meta: { id: string; manager: string; club: string; date: string; saved: string }, blob: Blob): Promise<void> {
+export async function uploadCloudSave(meta: { id: string; manager: string; club: string; date: string; saved: string; seq?: number; force?: boolean }, blob: Blob): Promise<void> {
   const a = getAccount();
   if (!a) return;
   const uid = await myUid();

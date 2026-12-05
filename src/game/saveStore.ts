@@ -20,7 +20,12 @@ export const SMALL_CHUNK_BYTES = 60 * 1024;
 /** små bidder skrives/læses/slettes i transaktioner à så mange (≈2,3 MB) */
 const SMALL_BATCH = 40;
 
-export interface SaveManifest { v: 2; gen: string; n: number; size: number; cs?: number }
+/** of = bidderne tilhører et andet spils id (rullende backup `<id>~prev` peger på `<id>`s forrige generation – ingen kopi) */
+export interface SaveManifest { v: 2; gen: string; n: number; size: number; cs?: number; of?: string }
+/** (5/12, datatab ved 2 faner) rullende backup: `<id>~prev` = forrige generation af `<id>` (bidderne bliver liggende, ingen ekstra skrivning) */
+export const PREV_SUFFIX = '~prev';
+/** skal den nuværende generation blive til `~prev` før dette gem? (gammel metadata, nuværende `~prev`s metadata) */
+export type PrevRotate = (oldMeta: unknown, prevMeta: unknown) => boolean;
 const isManifest = (x: unknown): x is SaveManifest => !!x && typeof x === 'object' && !(x instanceof Blob) && (x as SaveManifest).v === 2;
 
 export type SavePhase = 'buffer' | 'chunk' | 'commit';
@@ -40,11 +45,11 @@ export class SavePhaseError extends Error {
 const chunkKey = (id: string, gen: string, i: number) => `savec:${id}:${gen}:${i}`;
 
 /** Skriv et gemt spil (blob er allerede serialiseret og komprimeret FØR første transaktion åbnes) + metadata. Kvotefejl kastes uændret, andre som SavePhaseError. */
-export function writeSave(id: string, blob: SaveData, meta: unknown, st?: UseStore): Promise<void> {
+export function writeSave(id: string, blob: SaveData, meta: unknown, st?: UseStore, rotate?: PrevRotate): Promise<void> {
   // (23/11) to gem af samme spil på én gang (autogem + Save/skyen) må ikke flettes: det seneste manifest kunne pege på bidder, som det andet gems
   // oprydning havde slettet ("ResumeMissing") – gemmene af ét spil køres efter hinanden
   const prev = queue.get(id) ?? Promise.resolve();
-  const run = prev.catch(() => {}).then(() => writeSaveNow(id, blob, meta, st));
+  const run = prev.catch(() => {}).then(() => writeSaveNow(id, blob, meta, st, rotate));
   const tail = run.catch(() => {});
   queue.set(id, tail);
   void tail.then(() => { if (queue.get(id) === tail) queue.delete(id); });
@@ -71,26 +76,30 @@ let smallChunks = false;
 export function resetSaveStore() { smallChunks = false; }
 export const usingSmallChunks = () => smallChunks;
 
-async function writeSaveNow(id: string, blob: SaveData, meta: unknown, st?: UseStore): Promise<void> {
-  try { await writeGen(id, blob, meta, st, smallChunks); return; }
+async function writeSaveNow(id: string, blob: SaveData, meta: unknown, st?: UseStore, rotate?: PrevRotate): Promise<void> {
+  try { await writeGen(id, blob, meta, st, smallChunks, rotate); return; }
   catch (e) {
     if (smallChunks || !isBlobWriteError((e as SavePhaseError).cause ?? e)) { await freeSpace(id, st, e); throw e; }
   }
   // blob-filen kunne ikke skrives: samme gem igen i bidder under 64 KB (ingen blob-fil)
   smallChunks = true;
-  try { await writeGen(id, blob, meta, st, true); }
+  try { await writeGen(id, blob, meta, st, true, rotate); }
   catch (e) { await freeSpace(id, st, e); throw e; }
 }
 
 /** et fejlet gem af et lagerproblem: ryd forældreløse bidder (også dette spils egne gamle generationer), så disken ikke fyldes yderligere */
 async function freeSpace(id: string, st: UseStore | undefined, e: unknown) {
-  if (isQuotaError(e) || isBlobWriteError((e as SavePhaseError).cause ?? e)) await sweepSaveChunks(true, st, id).catch(() => {});
+  if (!(isQuotaError(e) || isBlobWriteError((e as SavePhaseError).cause ?? e))) return;
+  // backuppen (~prev) opgives først – dens bidder ryddes så med de forældreløse
+  try { await del(`save:${id}${PREV_SUFFIX}`, st); await del(`meta:${id}${PREV_SUFFIX}`, st); } catch { /* ignorér */ }
+  await sweepSaveChunks(true, st, id).catch(() => {});
 }
 
 /** skriv én generation af bidder + manifest + metadata; en halvt skrevet generation ryddes. Kvotefejl kastes uændret, andre som SavePhaseError */
-async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore | undefined, small: boolean): Promise<void> {
+async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore | undefined, small: boolean, rotate?: PrevRotate): Promise<void> {
   let phase: SavePhase = 'buffer';
   let i = 0;
+  let keepGen = '';
   const gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const size = dataSize(blob);
   const cs = small ? SMALL_CHUNK_BYTES : CHUNK_BYTES;
@@ -117,6 +126,18 @@ async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore 
       }
     }
     phase = 'commit';
+    // rullende backup: den nuværende generation bliver `<id>~prev` (dens bidder bliver liggende), når `rotate` siger ja
+    const pid = id + PREV_SUFFIX;
+    const prevMan = await get<unknown>(`save:${pid}`, st).catch(() => undefined);
+    keepGen = isManifest(prevMan) && prevMan.of === id ? prevMan.gen : '';
+    if (rotate && !id.endsWith(PREV_SUFFIX)) {
+      const [oldMan, oldMeta, prevMeta] = await Promise.all([get<unknown>(`save:${id}`, st), get<unknown>(`meta:${id}`, st), get<unknown>(`meta:${pid}`, st)]).catch(() => [undefined, undefined, undefined]);
+      if (isManifest(oldMan) && !oldMan.of && oldMeta && typeof oldMeta === 'object' && rotate(oldMeta, prevMeta)) {
+        await set(`save:${pid}`, { ...oldMan, of: id } satisfies SaveManifest, st);
+        await set(`meta:${pid}`, { ...(oldMeta as object), id: pid, prev: true, rot: Date.now() }, st);
+        keepGen = oldMan.gen;
+      }
+    }
     await set(`save:${id}`, { v: 2, gen, n, size, ...(small ? { cs } : {}) } satisfies SaveManifest, st);
     await set(`meta:${id}`, meta, st);
   } catch (e) {
@@ -124,17 +145,17 @@ async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore 
     if (isQuotaError(e)) throw e;
     throw new SavePhaseError(phase, size, i, e, small);
   }
-  await cleanupChunks(id, gen, st, false);
+  await cleanupChunks(id, gen, st, false, keepGen);
 }
 
 /** Slet bidder: alle uden for generationen `gen` (drop=false), eller kun generationen `gen` (drop=true). Bedste bud, kaster aldrig. */
-async function cleanupChunks(id: string, gen: string, st: UseStore | undefined, drop: boolean) {
+async function cleanupChunks(id: string, gen: string, st: UseStore | undefined, drop: boolean, keep = '') {
   try {
     const prefix = `savec:${id}:`;
     const doomed = ((await keys(st)) as unknown[]).filter((k): k is string => {
       if (typeof k !== 'string' || !k.startsWith(prefix)) return false;
       const g = k.slice(prefix.length).split(':')[0];
-      return drop ? g === gen : g !== gen;
+      return drop ? g === gen : g !== gen && g !== keep;
     });
     await delKeys(doomed, st);
   } catch { /* ignorér */ }
@@ -160,13 +181,13 @@ export interface SaveStoreDiag { saves: number; chunks: number; gens: number; or
  *  er fejlet i køen: dets gamle forældreløse generationer ryddes også). Kaster ikke ved sletning. */
 export async function sweepSaveChunks(sweep = true, st?: UseStore, own?: string): Promise<SaveStoreDiag> {
   const all = ((await keys(st)) as unknown[]).filter((k): k is string => typeof k === 'string');
-  const live = new Map<string, string>();
+  const live = new Set<string>();
   let saves = 0, liveBytes = 0;
   for (const k of all) {
     if (!k.startsWith('save:')) continue;
     saves++;
     const v = await get<unknown>(k, st);
-    if (isManifest(v)) { live.set(k.slice(5), v.gen); liveBytes += v.size; } else if (v instanceof Blob) liveBytes += v.size;
+    if (isManifest(v)) { live.add(`${v.of ?? k.slice(5)}:${v.gen}`); if (!v.of) liveBytes += v.size; } else if (v instanceof Blob) liveBytes += v.size;
   }
   const gens = new Set<string>(), orphanGens = new Set<string>();
   const doomed: string[] = [];
@@ -178,7 +199,7 @@ export async function sweepSaveChunks(sweep = true, st?: UseStore, own?: string)
     if (j2 < 0) continue;
     const id = rest.slice(0, j2), gen = rest.slice(j2 + 1, j);
     gens.add(`${id}:${gen}`);
-    if (live.get(id) === gen) continue;
+    if (live.has(`${id}:${gen}`)) continue;
     orphans++; orphanGens.add(`${id}:${gen}`);
     if (sweep && (id === own || !queue.has(id)) && genAge(gen) > SWEEP_MIN_AGE_MS) doomed.push(k);
   }
@@ -210,7 +231,7 @@ export async function readSaveBlob(id: string, st?: UseStore): Promise<Blob | un
   // små bidder (cs): hundredvis – læses i transaktioner à SMALL_BATCH
   const step = v.cs ? SMALL_BATCH : 1;
   for (let i = 0; i < v.n; i += step) {
-    const ks = Array.from({ length: Math.min(step, v.n - i) }, (_, k) => chunkKey(id, v.gen, i + k));
+    const ks = Array.from({ length: Math.min(step, v.n - i) }, (_, k) => chunkKey(v.of ?? id, v.gen, i + k));
     const bs = step === 1 ? [await get<ArrayBuffer>(ks[0], st)] : await getMany<ArrayBuffer>(ks, st);
     for (const b of bs) { if (!b) return undefined; parts.push(b); }
   }
@@ -219,5 +240,6 @@ export async function readSaveBlob(id: string, st?: UseStore): Promise<Blob | un
 
 export async function deleteSaveData(id: string): Promise<void> {
   await del(`save:${id}`); await del(`meta:${id}`);
+  if (!id.endsWith(PREV_SUFFIX)) { await del(`save:${id}${PREV_SUFFIX}`); await del(`meta:${id}${PREV_SUFFIX}`); }
   await cleanupChunks(id, '', undefined, false);
 }

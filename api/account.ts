@@ -15,6 +15,7 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { SITE } from './_lib/discord.js';
 import { makeRedis } from './_lib/redis.js';
 import { isSubscribed, subscribe, unsubscribe, validUnsub } from './_lib/mail.js';
+import { cloudConflict } from './_lib/saveGuard.js';
 
 const redis = makeRedis();
 const LOGIN_TTL = 15 * 60;
@@ -27,8 +28,8 @@ const rid = (n: number) => randomBytes(n).toString('base64url');
 const normEmail = (e: unknown) => String(e ?? '').trim().toLowerCase().slice(0, 200);
 const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
-interface SaveRec { id: string; manager: string; club: string; date: string; saved: string; url: string; size: number; device: string }
-
+interface SaveRec { id: string; manager: string; club: string; date: string; saved: string; url: string; size: number; device: string; seq?: number; prev?: boolean }
+const PREV = '~prev';
 // ---------- mail ----------
 
 const MAIL: Record<string, { subject: string; intro: string; button: string; code: string; ignore: string }> = {
@@ -267,19 +268,34 @@ export async function POST(request: Request) {
         id: String(m.id).slice(0, 60), manager: String(m.manager ?? '').slice(0, 60), club: String(m.club ?? '').slice(0, 60),
         date: String(m.date ?? '').slice(0, 10), saved: String(m.saved ?? new Date().toISOString()).slice(0, 30), url,
         size: Number(body.size) || 0, device: String(body.device ?? '').slice(0, 60),
+        ...(Number(m.seq) > 0 ? { seq: Math.floor(Number(m.seq)) } : {}),
       };
+      if (rec.id.endsWith(PREV)) return json({ error: 'missing' }, 400);
       const saves = await listSaves(uid);
       const old = saves.find((s) => s.id === rec.id);
-      await redis.hset(`saves:${uid}`, { [rec.id]: JSON.stringify(rec) });
-      const drop = [old?.url, ...saves.filter((s) => s.id !== rec.id).slice(MAX_SAVES - 1).map((s) => s.url)].filter((u): u is string => !!u && u !== url);
-      for (const s of saves.filter((s) => s.id !== rec.id).slice(MAX_SAVES - 1)) await redis.hdel(`saves:${uid}`, s.id);
+      // et ældre gem over et nyere: afvises (409 + det nyeres metadata); den uploadede fil slettes igen
+      if (cloudConflict(old, rec, !!(m as { force?: unknown }).force)) {
+        await del(url).catch(() => {});
+        const { url: _u, ...current } = old!;
+        return json({ error: 'conflict', current }, 409);
+      }
+      // rullende backup: det forrige gem bliver `<id>~prev` (højst én; den ældre backup slettes)
+      const prevId = rec.id + PREV;
+      const oldPrev = saves.find((s) => s.id === prevId);
+      const keep = old && old.url !== url ? { ...old, id: prevId, prev: true } : null;
+      await redis.hset(`saves:${uid}`, { [rec.id]: JSON.stringify(rec), ...(keep ? { [prevId]: JSON.stringify(keep) } : {}) });
+      // højst MAX_SAVES spil (backupperne tæller ikke med, men ryger med deres spil)
+      const others = saves.filter((s) => !s.prev && !s.id.endsWith(PREV) && s.id !== rec.id).slice(MAX_SAVES - 1);
+      const gone = [...others, ...others.map((o) => saves.find((s) => s.id === o.id + PREV)).filter((s): s is SaveRec => !!s)];
+      const drop = [keep ? oldPrev?.url : old?.url, ...gone.map((s) => s.url)].filter((u): u is string => !!u && u !== url && u !== keep?.url);
+      for (const s of gone) await redis.hdel(`saves:${uid}`, s.id);
       if (drop.length) await del(drop).catch(() => {});
       return json({ ok: true, saves: await listSaves(uid) });
     }
     case 'save-delete': {
       const id = String(body.id ?? '');
-      const s = (await listSaves(uid)).find((x) => x.id === id);
-      if (s) { await redis.hdel(`saves:${uid}`, id); await del(s.url).catch(() => {}); }
+      const all = await listSaves(uid);
+      for (const s of all.filter((x) => x.id === id || (!id.endsWith(PREV) && x.id === id + PREV))) { await redis.hdel(`saves:${uid}`, s.id); await del(s.url).catch(() => {}); }
       return json({ ok: true, saves: await listSaves(uid) });
     }
     case 'delete-account': {
