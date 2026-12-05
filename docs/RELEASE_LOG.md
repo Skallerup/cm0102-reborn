@@ -2,6 +2,9 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): klassisk (ejeren): reservespiller – Squad/klubnavn/Release bliver på reserveholdet (ruten bærer res); e2e-trin tilføjet
+- 2026-12-05 – Skudt live (v0.47.0): Ønskelistebud på menneskets spiller: svarfrist 28 d (0x8be884) i stedet for 5 (ejeren: Disley ~9 bud); £0-bud efter fornyelse og genbud efter afslag bekræftet som originale (oraklets dagsbilleder s1)
+- 2026-12-05 – Skudt live (v0.47.0): staff-jobs runde 37 (fnreplay): 0x83b6e0 søger kun de stabspladser, den selv kalder 0x83f3a0 for (0x83babc) – 7.472 → 323 kald 14/7 (o 292); fp 3b5f3d3d62365ad6 uændret; createGame 43 → 25 s; + fnreplay-værktøjet (docs/FNREPLAY.md)
 - 2026-12-05 – Skudt live (v0.47.0): i18n genitive() i t(): {x}s efter navn på s/x/z → apostrof (da/nb/de) / intet (sv); 'Neil Saunders'-påmindelsen var Mansfields scout (staff 24337), motoren korrekt
 - 2026-12-05 – Skudt live (v0.47.0): Approach To Sign 1:1 (0x870650 @0x8729e8–0x872b30: udløb ≤ 182 dage 0x867d30 / FIFA-beskyttelse 0x868210, ikke menneskeklub 0x600c90, 0x8d0a70) – ejerens Raselemane/Mansfield 17/8-2003; fp uændret
 - 2026-12-05 – Skudt live (v0.47.0): cal-cups: Cup::update_for_date 0x51f890 – runden trækkes på rundetabellens dato med tomme pladser; kamp + 0x14 sættes op, når begge hold kendes (cmCupPendResolve, Tie.k); Arsenal FA R3 9/12 (før 20/12), LC R4/QF som oraklet; fp 439946615fa6c724 → f355528df924df5d
