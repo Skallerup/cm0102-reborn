@@ -491,6 +491,10 @@ export function makeBid(pid: number, fee: number, loan = false, extra?: { sellOn
   }
   // CM 01/02: hele budskærmens vilkår (rater, klausuler, offentligt) – den originale database i ægte tilstand og 2026/27 med originalens marked
   if (p.club && !loan && extra?.terms && cmMarketOn(g)) putTerms(o, { ...extra.terms, fee: o.fee, swap: o.swap ?? [] });
+  // budskærmen 0x8e9760 bygger buddet med build_bid 0x8e5d60 (0x8e9a17 → 0x8e56a0): 0x8ced40 (can_sign_player) svarer nej med grund 9 – det
+  // lukkede vindue – → tidsnibble 1 (0x8e76c5–0x8e76ee): Confirm Transfer Offer (0x8cfc90) er i orden, og handlen gennemføres på første dag i
+  // købers vindue (0x8cee70, add_future_transfer). Uden nibblen blev en aftale efter transferfristen "Transfer Cancelled" (ejerens fund 5/12: José Carlos)
+  if (p.club && !loan && cmMarketOn(g) && cmCanSign(g, buyer, p, g.date.slice(0, 10)) === 9) o.cmTime = 1;
   g.offers.push(o);
   if (humanSeller) {
     // Bud til en anden menneskelig manager
@@ -2803,11 +2807,12 @@ function cmSignFree(o: TransferOffer, p: Player, buyer: Club): void {
   cmTmClose(o, 0x14, 10);
   forEachHuman(() => { originalTransferNews(p, buyer, undefined, 0, false); });
 }
-/** Menneskets aftale med en klubløs med tidsnibble ≠ 0 (negotiate: 0x4e526b): 0x8c3310 → get_offer_completion_date 0x8cee70 senere end i dag →
- *  add_future_transfer 0x8cb9a0 (tilstand 0x13) – han skriver under på datoen (0x8cbbe0, cmHumanFreeDue). true = udskudt. */
+/** Menneskets aftale med tidsnibble ≠ 0 – en klubløs (negotiate: 0x4e526b) eller et køb i det lukkede vindue (build_bid: nibble 1, makeBid):
+ *  0x8c3310 → get_offer_completion_date 0x8cee70 senere end i dag → add_future_transfer 0x8cb9a0 (tilstand 0x13) – skiftet sker på datoen
+ *  (0x8cbbe0, cmHumanFreeDue). true = udskudt. */
 function cmHumanFreeFuture(o: TransferOffer, wage: number, years: number, clauses?: ContractClauses): boolean {
   const g = gs();
-  if (o.seller || o.loan || !o.cmTime || !cmMarketOn(g) || !isHumanClub(o.buyer)) return false;
+  if (o.loan || !o.cmTime || !cmMarketOn(g) || !isHumanClub(o.buyer)) return false;
   const date = cmCompletionDate(g, o);
   if (date <= g.date.slice(0, 10)) return false;
   o.status = 'accepted';
@@ -2815,17 +2820,18 @@ function cmHumanFreeFuture(o: TransferOffer, wage: number, years: number, clause
   o.cmTalks = { ...(o.cmTalks ?? { rounds: 0 }), state: 5, agreed: { wage, years, clauses } };
   const p = g.players[o.player], buyer = g.clubs[o.buyer];
   if (p && buyer) cmAgreedNews(o, p, buyer, date);   // 0x8c3493 → 0x8e05d0
+  if (p?.contract && o.seller) p.contract.futureClub = o.buyer;
   return true;
 }
 /** process_due_future_transfers 0x8cbbe0 for menneskets aftalte klubløse og forkontrakter: på datoen kontrollen 0x8cfc90 (grund 9 tæller ikke) og handlen 0x8c38b0 */
 function cmHumanFreeDue(): void {
   const g = gs();
   for (const o of g.offers.slice()) {
-    if (o.cmAi || (o.seller && !o.preContract) || o.status !== 'accepted' || !o.cmFut || o.cmFut > g.date || !o.cmTalks?.agreed) continue;
+    if (o.cmAi || o.status !== 'accepted' || !o.cmFut || o.cmFut > g.date || !o.cmTalks?.agreed) continue;
     const p = g.players[o.player];
     // forkontrakten (0x8cbcce/0x8cbdc8): han skal stadig være i sælgerens klub (ellers 0x8c44e0)
     if (p?.contract?.futureClub === o.buyer) p.contract.futureClub = undefined;
-    if (!p || (o.preContract ? p.club !== o.seller || !!p.loan : !!p.club) || !g.clubs[o.buyer] || cmAiRulesReason(g, o, true)) { o.status = 'collapsed'; continue; }
+    if (!p || (o.preContract ? p.club !== o.seller || !!p.loan : !offerLive(g, o)) || !g.clubs[o.buyer] || cmAiRulesReason(g, o, true)) { o.status = 'collapsed'; continue; }
     o.status = 'negotiating';
     const a = o.cmTalks.agreed;
     if (!completeTransfer(o, a.wage, a.years, a.clauses) && o.status === 'negotiating') o.status = 'collapsed';

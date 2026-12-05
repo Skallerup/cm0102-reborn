@@ -25,14 +25,14 @@ import { offerLive } from './offerLive';
 import { addNews, gs } from './state';
 import { asOwner } from './humans';
 import { addDays, daysBetween, year } from './dates';
-import { cmLogic, cmRand } from './cmPlayerData';
+import { cmLogic, cmMarketOn, cmRand } from './cmPlayerData';
 import { cmGbp } from './cmMoney';
 import { cmAiTerms, cmContractAnswer, cmExpectedStatus, cmMoveCheck, cmOfferScreenData, cmTalkDemand, cmTalkStatus, type CmOfferTerms, type CmTerms } from './cmContractGame';
 import { cmBoardWageAllowGbp } from './cmBudget';
 import { isHumanClub } from './humans';
 import { humanClub0 } from './cmHoliday';
 import { regionOf } from './leagues';
-import { cmCheckOffer } from './cmOfferCheck';
+import { cmCanSign, cmCheckOffer } from './cmOfferCheck';
 import { cmNeedsPermit, cmPermitOn, cmWorkPermit } from './cmPermit';
 import { expectedStatus, type SquadStatus } from './squadStatus';
 
@@ -317,6 +317,17 @@ function cmConfirmNews(o: TransferOffer, p: Player): void {
 
 /** Gemte spil fra før 2/12: handlen fik tilladelsen (tilstand 5 efter 0xa), men bekræftelsesnyheden 0x8da5e0 kom aldrig – send den nu, når
  *  den seneste "granted work permit" er nyere end den seneste bekræftelsesnyhed for buddet */
+/** (5/12) Menneskets bud på en spiller med kontrakt, afgivet i det lukkede vindue, fik ikke build_bid's tidsnibble 1 (0x8e5d60: 0x8ced40 grund 9 –
+ *  makeBid): bekræftelsen blev "Transfer Cancelled". Åbne bud fra før rettelsen får nibblen ud fra vinduet på buddets dato. */
+export function cmRepairClosedWindowBids(g: GameState): void {
+  if (!cmMarketOn(g)) return;
+  for (const o of g.offers) {
+    if (o.cmTime !== undefined || o.loan || o.preContract || !o.seller || !isHumanClub(o.buyer)) continue;
+    if (!['pending', 'countered', 'negotiating'].includes(o.status) || (o.cmTalks?.state ?? 0) >= 6) continue;
+    const p = g.players[o.player], buyer = g.clubs[o.buyer];
+    if (p && buyer && cmCanSign(g, buyer, p, o.created.slice(0, 10)) === 9) o.cmTime = 1;
+  }
+}
 export function cmRepairPermitConfirm(g: GameState): void {
   for (const o of g.offers) {
     const t = o.cmTalks;
