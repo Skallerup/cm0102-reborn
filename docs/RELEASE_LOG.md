@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): K5 r5: 0x7e5780 skadens varighed, 0x4d45f0/0x669bd0 sæsonslut uden række (februar), 0x6a89a0 sæson i gang, 0x881185 lønlinjen; K5 197 → 190; fp df55b3fc029814a3 → 95bcb7c913dbedce
 - 2026-12-05 – Skudt live (v0.47.0): Fejltjek Android 4 GB: roomyAndroid → 5 arbejdere i stedet for 15 (Chrome, ikke WebView); SLOW=5 normal 34,5 → 16–21 s; bit for bit ens
 - 2026-12-05 – Skudt live (v0.47.0): Fællesskab #43: databaseegenskab cupModern (world-cm.json) → FA Cup-rundeposten +0x0d = 3, omkampe 0 i 2026/27; 01/02 urørt; fp uændret
 - 2026-12-05 – Skudt live (v0.47.0): Fællesskab #42: gitteradapteren satte xg 0 – nu pr. skud ud fra afstand/vinkel (ingen RNG, motor uændret)

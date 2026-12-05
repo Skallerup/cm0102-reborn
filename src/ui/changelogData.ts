@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "⚠ Kræver et nyt spil: Skadenyheder angiver nu, hvor længe spilleren er ude, som i originalen (dagene til fuld kondition, med alle originalens trin), og kontrakter i lande uden egen sæsonslut udløber i februar.", en: "⚠ Requires a new game: Injury news now gives the time out as the original does (days until fully fit, with all of the original's steps), and contracts in nations without their own season end expire in February." },
       { da: "Nyt spil er cirka dobbelt så hurtigt på Android-telefoner med 4 GB hukommelse eller mere (færre arbejderskift).", en: "New game is about twice as fast on Android phones with 4 GB of memory or more (fewer worker switches)." },
       { da: "⚠ Kræver et nyt spil: FA Cup (2026/27): ingen omkampe længere – uafgjort går til forlænget spilletid og straffespark fra 1. runde.", en: "⚠ Requires a new game: FA Cup (2026/27): no more replays – drawn ties go to extra time and penalties from the first round." },
       { da: "xG i kampstatistik, kamprapport og ligastatistik viser igen rigtige tal (var altid 0 med den originale motor).", en: "xG in match stats, match report and league stats shows real values again (was always 0 with the original engine)." },
