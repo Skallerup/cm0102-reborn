@@ -17,6 +17,10 @@ describe('lejebud på en lejelistet spiller (0x84af00, lejegrenen)', () => {
   createGame(world, { managerName: 'T', managerNation: eng, clubId: mt, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
   const g = gs();
   const p = Object.values(g.players).find((x) => x.club === su && x.last === 'Croissant')!;
+  // lejelistningen (+0x4e bit 2), trupstatus (+0x4f) og +0x3d sættes af trupplanen (cmSquadPlan, 0x83a1b0) og afhænger af RNG-strømmen ved
+  // spilstarten – de flytter sig, når world-filen ændres (5/12: lande uden ligaklasse skjult → Not Needed, +0x3d −100, ikke listet). Testen gælder
+  // svaret 0x84af00 på en lejelistet spiller, så felterne sættes som i ejerens spil (listet, 0x60 Youngster, +0x3d −50 – ikke Youngster-grenen)
+  p.cmContract!.b4e = (p.cmContract!.b4e ?? 0) | 2; p.cmContract!.b4f = 0x60; p.cmContract!.b3d = -50;
 
   it('Croissant er lejelistet af Sheffield Utd (+0x4e bit 2) – Mansfields omdømme · 1,25 er under hans: nej', () => {
     expect(p.cmContract!.b4e! & 2).toBe(2);
