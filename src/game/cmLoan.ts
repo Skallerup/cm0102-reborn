@@ -33,7 +33,7 @@
 // ingen (spilleberettiget). Ikke porteret: de europæiske turneringer (Europas 0x5832e0 springer grundreglen over for de fleste runder og bruger
 // tilmeldingen staff +0x6d – vores European Squad, euroSquad.ts) og de øvrige koder (3 kontrakttype 5, 9 0x418f60, pokalbundne 1).
 import type { Fixture, GameState, Player } from './types';
-import { NATION_MONTH } from './cmContractEnd';
+import { nationEndMonth } from './cmContractEnd';
 import { clubRepMem, curRep } from './cmPlayerData';
 import { regionOf } from './leagues';
 
@@ -49,8 +49,8 @@ export function loanDate(today: string, m: number, y: number): string {
   return `${y}-${pad(m + 1)}-${pad(Math.min(Number(today.slice(8, 10)), 28))}`;
 }
 
-/** 0x4d45f0: måneden (0..11) for nationens sæsonslut + 10 dage (*estimeret* juni for nationer uden post – cmContractEnd.ts) */
-const seasonEndMonth = (nation: string) => (NATION_MONTH[nation] ?? 6) - 1;
+/** 0x4d45f0: måneden (0..11) for nationens sæsonslut + 10 dage (uden post: februar – cmContractEnd.ts nationEndMonth) */
+const seasonEndMonth = (nation: string) => nationEndMonth(nation) - 1;
 
 /** TRANSFER_RULES +0x28 pr. nation (vtabellerne i TM +0x8ac, læst i oraklets hukommelse): 0x90f1a0 (start = slut) og 0x7ec8e0 (start om 3 måneder)
  *  deles af flere lande (foldede ens funktioner) – før havde kun Wales og Rusland dem. Grundreglen 0x8e8bd0: Argentina, Danmark, Italien, Japan,

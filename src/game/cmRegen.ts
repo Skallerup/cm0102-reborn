@@ -18,7 +18,7 @@ import type { Club, GameState, RegenSeed } from './types';
 import { cmRand } from './cmPlayerData';
 import { nationLoaded } from './cmFinance';
 import { linkedClub } from './cmBTeam';
-import { NATION_MONTH } from './cmContractEnd';
+import { nationEndMonth } from './cmContractEnd';
 import { isHumanClub } from './humans';
 import { npShown } from './cmStaffInit';
 import { KEY_CLUB_GLOBALS } from './cmKeyIds';
@@ -324,7 +324,7 @@ export function cmRegenPlan(g: GameState, rec: RegenSeed, id: number): CmRegenPl
   if (club) {
     // 0x7a6f10: staff +0x46 = under 19 → om 2 år, ellers om 1 + rand(6) år; dagen rand(28) + 1 i landets sæsonslutmåned (0x4d45f0)
     const y = age < 19 ? year + 2 : year + rand(6) + 1;
-    const month = NATION_MONTH[g.nations[club.nation]?.name ?? ''] ?? 6;
+    const month = nationEndMonth(g.nations[club.nation]?.name);
     const day = rand(28) + 1;
     const staffEnd = `${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;   // staff +0x46 (0x7a7061)
     // 0x7a7078 add_staff_contract 0x4c7950 → generate_initial_contract 0x85e960: staff +0x4e (databasens løn) er 0 for en regen (0x7a6f76) →

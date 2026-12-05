@@ -26,7 +26,7 @@ import { cmAdjustMaxWage, cmFinCap14, cmFundsAfterDeal, cmTransferBudget } from 
 import { personalFill_535a80, personality_535ea4 } from './cmStaffInit';
 import { financeStatus } from './cmSquadPlan';
 import { cmClubPredictValue, cmSquadPlanNewManager } from './cmSquadPlanGame';
-import { clubSeason } from './cmFitness';
+import { clubSeason, hasSeasonRow } from './cmFitness';
 import { CL_SPOTS, UEFA_SPOTS, UEFA_NATIONS, rulesFor } from './leagues';
 import { leagueRows, nationRanking } from './competitions';
 import { ageOn, daysBetween } from './dates';
@@ -942,7 +942,7 @@ export function cmBoardScreenText(g: GameState): string | null {
 }
 
 /** 0x6a8810 handle_board_request(klub, anmodning) – 1 stadion, 2 træningsanlæg, 3 transferpenge, 4 løn og 5 tid (notes/board/notes-C-match.md
- *  §6c). *Estimeret* i 3/4: sæsonen i gang (inWin). Lønloftet Finance +0x14 og adjust_max_wage 0x598340: cmBudget.ts cmFinCap14/cmAdjustMaxWage
+ *  §6c). Sæsonen i gang (inWin) i 3/4 efter landets række i 0xb63d60. Lønloftet Finance +0x14 og adjust_max_wage 0x598340: cmBudget.ts cmFinCap14/cmAdjustMaxWage
  *  (CmFinRec.cap14). Svaret er nyheden 0x1786 (tekst
  *  0x6a9470); null = ikke porteret / intet svar. Bevillingerne (b2 0x40/0x80) bygger først ved sæsonslut i originalen (0x59cfa0 – ikke porteret). */
 export function cmBoardRequest(g: GameState, req: 1 | 2 | 3 | 4 | 5): string | null {
@@ -996,15 +996,13 @@ export function cmBoardRequest(g: GameState, req: 1 | 2 | 3 | 4 | 5): string | n
     R.b2 |= 0x80;
     return reply(0);
   }
-  // inWin (0x6a89a0): landets sæson er i gang ([0xb63d8a + 72·x] start/slut) – hos os: klubben har spillet og har ligakampe tilbage (*estimeret*)
+  // inWin (0x6a897f–0x6a89e1): rækken x = 0x669340(klubbens nation) i 0..34, ellers 0; i dag > startdatoen [0xb63d8a + 72·x] (+0x2a) og
+  // < slutdatoen [0xb63d99 + 72·x] (+0x39) – tabellens datoer som i 0x4cb250's læsning (cmFitnessGame.ts inSeason: clubSeason)
   const inWin = () => {
-    let played = false, left = false;
-    for (const f of Object.values(g.fixtures)) {
-      if (f.comp !== club.league || (f.home !== c && f.away !== c)) continue;
-      if (f.result) played = true; else left = true;
-      if (played && left) return true;
-    }
-    return false;
+    const n = club.nation, today = dayNum(g.date);
+    if (!hasSeasonRow(n)) return false;
+    const [inS, start, end] = clubSeason(n, today);
+    return inS && today > start && today < end;
   };
   // dd = bestyrelsens mål for placeringen (R +0x2c) − tabellens placering (e +0x72)
   const ddPos = () => s8(R.t2c - (env.entry(c)?.pos ?? R.t2c));

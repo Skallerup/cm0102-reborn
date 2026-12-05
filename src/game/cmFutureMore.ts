@@ -11,6 +11,8 @@ import type { FutureLine } from './cmTransferList';
 import { ATTRS } from './attributes';
 import { clubSeason, hasSeasonRow } from './cmFitness';
 import { ageOn } from './dates';
+import { linkedClub } from './cmBTeam';
+import { cmGbp } from './cmMoney';
 import { cmContractOf, curRep, formSum_7c1950, leagueAverage, statAvg, type CmContract } from './cmPlayerData';
 import { dislikesClub, dislikesPerson, favoursClub, favoursPerson, personKey, managerStaff } from './cmRelations';
 import { gameLeagueRow } from './engine/grid/gameTable';
@@ -311,10 +313,11 @@ export function careerLines(x: FutX, out: FutureLine[]): void {
       } else if (prof < 6 && temp < 10) push('losingPlace');
     }
   }
-  // 0x881185: lønnen (+0x45 & 0x1000000) – klubbens højeste løn er *estimeret* (0x5a0590 er ikke porteret)
+  // 0x881185: lønnen (+0x45 & 0x1000000). 0x5a0590 = klubbens økonomipost (et B-hold → moderklubbens, 0x540a50(klub, &første, 1));
+  // 0x8811c5: Finance +0x10 (højeste løn, £) · 0.9 < kontraktens løn (+0xc, £) → "deserves to be paid more", ellers de andre (også uden post)
   if (club && has(x, 0x1000000)) {
-    const top = Math.max(0, ...Object.values(g.players).filter((q) => q.club === club.id && q !== p && q.contract && !q.virtual).map((q) => q.contract!.wage));
-    if (top && (p.contract?.wage ?? 0) <= top * 0.9) push('paidMore');
+    const l = linkedClub(g, club.id), rec = g.cmFin?.[l && !l.first ? l.other : club.id];
+    if (rec && rec.top * 0.9 < Math.round((p.contract?.wage ?? 0) * cmGbp(g, club.id))) push('paidMore');
     else if (loy < 10 && prof < 5 && x.wr > 0x128e) push('payParity');
     else if (amb > 15 && loy < 6) push('payDemand');
     else push('payMatch');

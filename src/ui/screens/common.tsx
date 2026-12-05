@@ -101,7 +101,7 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   if (n.key.startsWith('cm.stm.') && typeof p.job === 'number') { const jn = t(`cm.stm.j.${p.job}`); p.job = getLang() === 'en' ? `${/^[aeiou]/i.test(jn) ? 'an' : 'a'} ${jn}` : jn; }
   if (typeof p.injury === 'string') { p.injury = t(`injury.${p.injury}`); p.injuryLc = String(p.injury).toLowerCase(); }
   // originalens skadenyhed: periodens ord ("about three weeks") og skaden med lille forbogstav i brødteksten
-  if (typeof p.range === 'string' && p.range.startsWith('injury.r.')) p.range = t(p.range);
+  if (typeof p.range === 'string' && p.range.startsWith('injury.r.')) p.range = t(p.range, { n: p.rn as number | undefined });
   if (n.key.startsWith('injury.o.')) p.injury = p.injuryLc;
   if (typeof p.comp === 'string') p.comp = compName(p.comp) ?? p.comp;
   // spillerens grunde til at afvise et skifte (cmWhy): "k:argument|k" → "han vil ikke … og …"

@@ -113,14 +113,23 @@ export function cmClubEuroComp(g: GameState, club: number): Competition | null {
   return null;
 }
 
-/** periodens ord (originalen: "a few days", "about a week", "about a month", "about a year" …) */
-function rangeKey(days: number): string {
-  if (days <= 5) return 'injury.r.few';
-  if (days <= 10) return 'injury.r.week';
-  if (days <= 24) return `injury.r.weeks${Math.round(days / 7)}`;
-  if (days <= 45) return 'injury.r.month';
-  if (days <= 300) return `injury.r.months${Math.min(9, Math.round(days / 30))}`;
-  return 'injury.r.year';
+/** 0x7e5780(dage, buf, 0x32, 1): periodens ord i den omtrentlige form (arg 4 ≠ 0) – heltalsdivision som exe'en (trunc).
+ *  < 1 tom, 1 "one day", < 6 "a few days", < 9 "about a week", < 14 "about ten days", < 28 "about <d/7> weeks", < 40 "about a month",
+ *  < 365 "about <d/30+1> months", < 450 "about a year", < 630 "about 18 months", < 910 "about 2 years", ellers "about <d/365> years". */
+export function cmPeriodApprox(days: number): { range: string; rn?: number } {
+  const d = days | 0;
+  if (d < 1) return { range: '' };
+  if (d === 1) return { range: 'injury.r.day' };
+  if (d < 6) return { range: 'injury.r.few' };
+  if (d < 9) return { range: 'injury.r.week' };
+  if (d < 14) return { range: 'injury.r.ten' };
+  if (d < 28) return { range: 'injury.r.weeksN', rn: Math.trunc(d / 7) };
+  if (d < 40) return { range: 'injury.r.month' };
+  if (d < 365) return { range: 'injury.r.monthsN', rn: Math.trunc(d / 30) + 1 };
+  if (d < 450) return { range: 'injury.r.year' };
+  if (d < 630) return { range: 'injury.r.m18' };
+  if (d < 910) return { range: 'injury.r.years2' };
+  return { range: 'injury.r.yearsN', rn: Math.trunc(d / 365) };
 }
 
 /** menneskemanagernes klubber (singleplayer: g.userClub; flere mennesker: hver deres) */
@@ -138,8 +147,8 @@ function injuryNews(g: GameState, kind: 'injury' | 'recovered' | 'light', p: Pla
   // brødteksten "X will be out of action for <periode> after he suffered <skade>." Overskriften (0x77bc80, nyhed 0x7d0 fra 0x62dca0 –
   // 0x780615/0x78068c): r = (plads 4 = skadetypen (byte) + plads 0 = staff) % 3; plads 7 = skadens +0x28 > 100 → shocker/blow/out for,
   // ellers injured/suffers/out for. Staff = spillerens id i spillet. Ikke porteret: kategori 0 (sygdom, 0x62ec00 → "struck down with",
-  // 0xa66740) og 0xc (typerne 0x4d–0x51, 0x78049d) – de får her de almindelige. Periodens ord (0x7e5780) er *estimeret*.
-  else asOwner(p.club, () => addNews({ cat: 'injury', key: `injury.o.h${[[0, 1, 4], [2, 3, 4]][inj.w28 > 100 ? 1 : 0][(inj.t + Math.max(0, p.id)) % 3]}`, params: { player: pname(p), last: p.last || pname(p), injury: key, range: rangeKey(inj.w2a), days: inj.w2a }, link: { kind: 'player', id: p.id } }));
+  // 0xa66740) og 0xc (typerne 0x4d–0x51, 0x78049d) – de får her de almindelige. Periodens ord: 0x7e5780(+0x28, buf, 0x32, 1) i overskrift (0x780642) og brødtekst (0x780782).
+  else asOwner(p.club, () => addNews({ cat: 'injury', key: `injury.o.h${[[0, 1, 4], [2, 3, 4]][inj.w28 > 100 ? 1 : 0][(inj.t + Math.max(0, p.id)) % 3]}`, params: { player: pname(p), last: p.last || pname(p), injury: key, ...cmPeriodApprox(inj.w28), days: inj.w2a }, link: { kind: 'player', id: p.id } }));
   void g;
 }
 

@@ -9,8 +9,8 @@
 //   * Udløbet er før transfervinduets slutdato [0xae2330] (31/8-2001, derefter 1/2-2002 – K8, scripts/cm-data-check.ts mod oraklet: alle
 //     databasedatoer til og med 31/8-2001 er flyttet, ingen fra 14/9; før antog vi startdatoen + 8 dage): læg 52 uger (364 dage) til, så længe
 //     det gælder (30/6-2001 → 29/6-2002; 30/6-1999 → 26/6-2002; 31/8-2001 → 30/8-2002).
-// *Estimeret:* nationens sæsonslutmåned for nationer uden post i tabellen (juni); selve tabellens datoer er målt i øjebliksbilledet
-// (de står i NATION_MONTH som måneden for dato + 10 dage).
+// Tabellens datoer er målt i øjebliksbilledet (de står i NATION_MONTH som måneden for dato + 10 dage). Nationer uden post: 0x669bd0
+// springer rækkesøgningen over (0x669c0a/0x669c22), og slutdatoen er den tomme Date fra 0x54a110 (dag 40 = 10/2) → + 10 dage = februar.
 import { cmRand } from './cmPlayerData';
 
 /** måneden (1–12) for nationens sæsonslut + 10 dage (0x669bd0 → 0x54c5b0 → 0x54cfb0; datoerne i tabellen 0xb63d60+0x39) */
@@ -19,6 +19,8 @@ export const NATION_MONTH: Record<string, number> = {
   Holland: 6, 'Republic of Ireland': 5, Italy: 6, Japan: 12, 'Northern Ireland': 5, Norway: 11, Poland: 6, Portugal: 6, Russia: 11,
   Scotland: 6, 'South Korea': 12, Spain: 6, Sweden: 11, Turkey: 5, 'United States': 1, Wales: 5,
 };
+/** 0x4d45f0: måneden (1–12) for nationens sæsonslut + 10 dage; uden post i 0xb63d60 den tomme Date (dag 40) + 10 = februar */
+export const nationEndMonth = (nation: string | undefined): number => NATION_MONTH[nation ?? ''] ?? 2;
 
 const dayNum = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
 const isoOf = (n: number) => new Date(n * 86400000).toISOString().slice(0, 10);
@@ -29,7 +31,7 @@ export function cmContractEnd(dbEnd: string, today: string, nation: string | und
   if (!end) {
     const rand = cmRand(seed, id, 0x4c7560);
     const year = Number(today.slice(0, 4)) + rand(6) + 1;
-    const month = NATION_MONTH[nation ?? ''] ?? 6;
+    const month = nationEndMonth(nation);
     const day = rand(28) + 1;
     end = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   }
