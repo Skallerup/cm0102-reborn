@@ -78,19 +78,22 @@ export function posGroup(p: Player | null | undefined): number {
   return 0x10;
 }
 
-/** 0x5482f0(gruppe): positionens navn (cm.fut.pos.*) – gruppens bitmaske til den nærmeste almindelige position (*estimeret*) */
-export function posKey(code: number): string {
-  if (code === 1) return 'goalkeeper';
-  if (code === 2) return 'sweeper';
-  if (code === 4) return 'defender';
-  if (code === 0x18 || code === 0x10) return 'defensiveMidfielder';
-  if (code === 0x38) return 'midfielder';
-  if (code === 0x30) return 'attackingMidfielder';
-  if (code === 0x40) return 'striker';
-  if (code === 0x740 || code === 0x700) return 'forward';
-  if (code & 0x100 || code === 0x80) return 'wingBack';
-  if (code & 0xf00) return 'winger';
-  return 'player';
+/** 0x5482f0(gruppe, buf, stort): positionens navn (cm.fut.pos.*) – originalens rækkefølge af masketests 0x548309–0x548626 (engelsk;
+ *  sprogets køn i bl bruges ikke hos os). Gruppe 0 = "substitute", en ukendt maske = "defender" (0x548626). */
+export function posKey(c: number): string {
+  if (c & 1) return 'goalkeeper';
+  if ((c & 0x260) === 0x260 || (c & 0x160) === 0x160 || (c & 0x460) === 0x460) return 'supportPlayer';
+  if ((c & 0x40) && (c & 0x700) === 0x700) return 'striker';
+  if ((c & 0x88) === 0x88 || (c & 0x808) === 0x808) return 'wingBack';
+  if ((c & 0x90) === 0x90 || (c & 0xa0) === 0xa0) return 'leftWinger';
+  if ((c & 0x810) === 0x810 || (c & 0x820) === 0x820) return 'rightWinger';
+  if ((c & 0x700) && (c & 0x18)) return 'centralMidfielder';
+  if ((c & 0x700) && (c & 0x20)) return 'attackingMidfielder';
+  if ((c & 0x204) === 0x204 || (c & 0x104) === 0x104 || (c & 0x404) === 0x404) return 'centreBack';
+  if ((c & 0x84) === 0x84) return 'leftBack';
+  if ((c & 0x804) === 0x804) return 'rightBack';
+  if (c & 2) return 'sweeper';
+  return c ? 'defender' : 'substitute';
 }
 
 // ---------------------------------------------------------------- 0x548da0 – den beundrede holdkammerat
