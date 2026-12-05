@@ -576,7 +576,7 @@ export function Shell() {
       r = await runDays({ ...opts, shouldStop: () => stopRef.current,
         onProgress: (d) => { noteContinueDay(d); if (cmNav || Date.now() - t0 > 60) { setRunning(d); setRunFrac(0); } setRunNote(d.slice(5, 10) === '06-30' && !authentic() ? t('cl.run.season') : null); },
         // (arbejderen) dagen d regnes: datoen før og brøkdelen
-        onFrac: (d, f, phase, i, n) => { noteContinueDay(addDays(d, -1), f); if (cmNav || Date.now() - t0 > 60) { setRunning(addDays(d, -1)); setRunFrac(f); setRunPhase(phase ? { phase, i, n } : null); } } });
+        onFrac: (d, f, phase, i, n) => { noteContinueDay(addDays(d, -1), f, phase, i, n); if (cmNav || Date.now() - t0 > 60) { setRunning(addDays(d, -1)); setRunFrac(f); setRunPhase(phase ? { phase, i, n } : null); } } });
     } catch (e) {
       // (20/11) en fejl i kørslen: før blev fremdriftsbjælken stående (siden låst), og spilleren genindlæste til sidste gem uden at vide hvorfor –
       // og fejlen fra arbejderen nåede aldrig fejlloggen. Nu: rapportér den, slip bjælken og sig det

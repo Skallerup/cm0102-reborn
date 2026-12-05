@@ -36,6 +36,15 @@ describe('continueTrace', () => {
     expect(txt).toContain('ios');
     expect(readContinueInterrupted()).toBeNull();
   });
+  it('fanen skjult + seneste fremdrift med fase (frosset/kasseret fane vs. regnetid)', () => {
+    markContinue('2026-11-10', true);
+    (globalThis as any).document.visibilityState = 'hidden'; h.fire('visibilitychange'); (globalThis as any).document.visibilityState = 'visible';
+    noteContinueDay('2026-11-11');
+    const raw = h.ls.get('cm0102.running')!;
+    endContinue(); h.ls.set('cm0102.running', raw);
+    const txt = readContinueInterrupted(JSON.parse(raw).t0 + 482_000)!;
+    expect(txt).toMatch(/hidden 1x \(first at 0 s\), last progress at 0 s \(day\), pagehide no\)$/);
+  });
   it('pagehide → ContinueAbandoned; gamle markører ignoreres', () => {
     markContinue('2001-08-01', true);
     h.fire('pagehide');

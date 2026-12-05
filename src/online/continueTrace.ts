@@ -20,6 +20,11 @@ export interface ContinueTrace {
   heapMax: number | null;
   hidden: number;
   leave: number;
+  /** (5/12, "reloaded 482 s … +91 %, hidden 1x, pagehide no": regnede den, eller stod fanen frosset/kasseret?) tidspunktet (ms) for seneste
+   *  fremdrift og dens fase (kampe i/n), og hvornår fanen første gang blev skjult – sekunderne i meldingen er vægtid fra start, ikke regnetid */
+  tp?: number;
+  ph?: string;
+  th?: number;
   mem: number | null;
   ua: string;
 }
@@ -47,7 +52,7 @@ export function markContinue(date: string, worker: boolean): void {
   cur = { t0: Date.now(), from: date, at: date, days: 0, worker, frac: 0, saved: '', heap0: h, heapMax: h, hidden: 0, leave: 0, mem: n.deviceMemory ?? null, ua: /iPhone|iPad|iPod/.test(n.userAgent ?? '') ? 'ios' : /Android/.test(n.userAgent ?? '') ? 'android' : /CrOS/.test(n.userAgent ?? '') ? 'chromeos' : 'other' };
   write();
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
-  const vis = () => { if (cur && document.visibilityState === 'hidden') { cur.hidden++; write(); } };
+  const vis = () => { if (cur && document.visibilityState === 'hidden') { cur.hidden++; cur.th = cur.th || Date.now(); write(); } };
   const leave = () => { if (cur) { cur.leave = cur.leave || Date.now(); write(); } };
   document.addEventListener('visibilitychange', vis);
   window.addEventListener('pagehide', leave);
@@ -62,8 +67,10 @@ export function continueRunning(): boolean { return !!cur; }
 export function endContinue(): void { off?.(); off = null; cur = null; put(null); }
 
 /** en dag er færdig (frac = 1) eller undervejs (arbejderen); dagsskift skrives straks, brøkdele højst hvert 2. sekund */
-export function noteContinueDay(date: string, frac = 1): void {
+export function noteContinueDay(date: string, frac = 1, phase?: string, i?: number, n?: number): void {
   if (!cur) return;
+  cur.tp = Date.now();
+  cur.ph = frac >= 1 ? 'day' : phase ? `${phase}${i !== undefined && n ? ` ${i}/${n}` : ''}` : undefined;
   const h = heapMB();
   if (h !== null) cur.heapMax = Math.max(cur.heapMax ?? 0, h);
   if (frac >= 1) { if (date !== cur.at) cur.days++; cur.at = date; cur.frac = 0; write(); return; }
@@ -86,7 +93,8 @@ export function readContinueInterrupted(now = Date.now()): string | null {
   const parts = [
     `${tr.worker ? 'worker' : 'main thread'}`, `from ${tr.from}`, `${tr.days} days done (at ${tr.at}${tr.frac ? ` +${Math.round(tr.frac * 100)}%` : ''})`,
     `saved ${tr.saved || 'none'}`, `mem ${tr.mem ?? '?'}`, `heap ${tr.heap0 ?? '?'}→${tr.heapMax ?? '?'} MB`, `${tr.ua}`,
-    `hidden ${tr.hidden}x`, tr.leave ? `pagehide at ${Math.round((tr.leave - tr.t0) / 1000)} s` : 'pagehide no',
+    `hidden ${tr.hidden}x${tr.th ? ` (first at ${Math.round((tr.th - tr.t0) / 1000)} s)` : ''}`,
+    ...(tr.tp ? [`last progress at ${Math.round((tr.tp - tr.t0) / 1000)} s${tr.ph ? ` (${tr.ph})` : ''}`] : []), tr.leave ? `pagehide at ${Math.round((tr.leave - tr.t0) / 1000)} s` : 'pagehide no',
   ];
   return `${head}: the page was ${tr.leave ? 'left' : 'reloaded'} ${Math.round((now - tr.t0) / 1000)} s into Continue Game (${parts.join(', ')})`;
 }
