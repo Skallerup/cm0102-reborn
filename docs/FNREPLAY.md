@@ -99,3 +99,4 @@ Optagelser `loan0203.fnt` (+ `s2`/`s3`, frø 2/3) og `loan0303.fnt` (fns 842740,
 hukommelse, snapshot SNAP) og `calls` (vores 0x842740-kald SNAP → TO: omslag med `registerImpl` + `pendingX86()` – i delt tilstand ligger
 argumenterne over den falske returadresse og svaret i st0; `GEN[...]` at erstatte virker IKKE, 0x84a020 kalder gennem x86.ts' IMPL).
 Fund: længdevalget (vilje ≥ 2,75) er som oraklet; vi laver flere lejebud (marts S1 118 mod 88, 3 frø).
+tr-loan r5: `loan0303f.fnt` (+ `s2`/`s3`; fns 83f3a0 mem 83f3a0, 1–31/3-03, ~97 MB, 352 s hver) – `ALL=1 k7-loan-fill.ts` → `scripts/k7-loan-fillsum.py` (samme opgørelse på `k7-loan-fill-ours.ts`).
