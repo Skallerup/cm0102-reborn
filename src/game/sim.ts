@@ -6,14 +6,14 @@ import { cmAbandoned, cmWxDaily, cmWxFix, cmWxPostponeDay } from './cmWeather';
 import { cmClubRepWeekly } from './cmClubRepWeek';
 import { cmOwnStaffContractsDaily, cmStaffOffersDaily } from './cmStaff';
 import { cmStaffMovesDaily, cmStaffNpDaily } from './cmStaffMove';
-import { cmActive, cmGenerated, cmLogic, cmMarketOn, cmMediaOn, cmStaffOn, cmAfterMatch, clubRepMem, cmContractDaily, cmFlagSet, cmRand, cmSquadMoraleDaily, MORALE_OFF, withFlagCtx } from './cmPlayerData';
+import { cmActive, cmGenerated, cmLogic, cmMarketOn, cmMediaOn, cmStaffOn, cmAfterMatch, clubRepMem, cmContractDailyGen, cmFlagSet, cmRand, cmSquadMoraleDaily, MORALE_OFF, withFlagCtx } from './cmPlayerData';
 import { HOLIDAY_AI } from './cmHoliday';
 import { cmCupTiedAfterMatch, cmIneligible, cmSquadCounts, cmSquadRule } from './cmEligibility';
 import { quotaFix } from './engine/grid/pickTeam';
 import { cmFitAfterMatch, cmFitDay, cmFitMatch, cmFitOn, cmFitPreMatch, setMatchSquad } from './cmFitnessGame';
 import { cmNeedsPermit, cmPermitAfterMatch, cmPermitDaily, cmPermitOn } from './cmPermit';
 import { cmScoutDaily, cmScoutMatch } from './cmScout';
-import { cmSquadPlanDaily } from './cmSquadPlanGame';
+import { cmSquadPlanDailyGen } from './cmSquadPlanGame';
 import { cmDevDaily } from './cmDevelop';
 import { cmRelDaily } from './cmRelations';
 import { cmFineDaily } from './cmFine';
@@ -58,7 +58,7 @@ import { counterPlan, type CounterPlan } from './aitactics';
 import { autoSelect, available, lineupComplete, newTactic, slotValue, validateTactic } from './tactics';
 import type { Fixture, GameState, MatchReport, MatchResultShort, NewsItem, Player, PlayerMatchLine, Tactic } from './types';
 import { monthlyDevelopment, monthlyTrainingReport, monthlyValues, weeklyDevelopment } from './training';
-import { dayProg } from './dayProgress';
+import { dayProg, drain, IN_DAY, SLICE_STATS, type DayGen } from './dayProgress';
 import { aiLoanOptions, aiPursuits, aiBidsForListed, aiBosman, aiFillSquads, aiReleaseClauses, aiRenewals, aiTransferTick, answerPendingRenewals, contractReminders, processOffers, refreshShortlists, resolveAuctions, resolveSignings, weeklyTransferDigest, windowNews, respondToOffer, askingPrice, cmMonthlyInstalments, cmAppsAfterMatch, holidaySignings, cmHolidayAnswerBids } from './transfers';
 import { afterAppearance } from './clauses';
 import { cmBonusPaid } from './cmContractInit';
@@ -840,7 +840,9 @@ export function watchedDay(date: string): number | undefined {
   return hit?.id;
 }
 
-function newDay() {
+function newDay() { drain(newDayGen()); }
+/** newDay som en dags generator (dayProgress.ts): yield mellem dagens trin – samme rækkefølge og tal */
+function* newDayGen(): DayGen {
   const g = gs();
   // fyldspillerne (cmVirtual.ts) findes kun omkring kampene – de daglige systemer ser dem aldrig (0x90d6b0)
   cmVirtualClear(g);
@@ -858,6 +860,7 @@ function newDay() {
   g.dayDone = false;
   const d = g.date;
   dayProg(0.01, 'daily');
+  yield;
   // draft-liga: kun kondition, moral og skader – ingen økonomi, transfers, bestyrelse eller ny sæson
   if (g.draft) { draftDay(); return; }
   // (16/11) den originale database i ægte tilstand: sæsonskiftet pr. land på nøglelandstabellens dag (cmSeason.ts – Europa 20/6, Norge 27/11 …),
@@ -876,6 +879,7 @@ function newDay() {
   // originalens daglige moral (cmPlayerData.ts moraleDay): 2001-verdenen og nye 2026/27-spil i ægte tilstand (cmMediaOn) – ældre 2026/27-spil glider som før
   const cmMorale = cmFit && cmMediaOn(g) && !MORALE_OFF;
   dayProg(0.02, 'daily');
+  yield;
   // League::update_for_date 0x6847c0: tv-flytningerne 4 uger frem (cmCalendar.ts – originalens skema for de engelske ligaer)
   cmCalendarDay(g);
   // (runde 10C) Europas lodtrækninger på deres dato (Cup::update_for_date 0x51f890 – cmEurope.ts); næste sæsons turneringer fra den første
@@ -894,42 +898,57 @@ function newDay() {
   cmClubRepWeekly(g);
   // 0x5ce2d0's kontraktdel (+0x44/+0x45) og klubtabellen [0xae2d14] (cmPlayerData.ts)
   dayProg(0.17, 'contracts');
-  cmContractDaily(g, squad);
+  yield;
+  yield* cmContractDailyGen(g, squad);
   // 0x5ce2d0's gren for ikke-spillerne: stabens omdømme og CA (cmStaffMove.ts)
   cmStaffNpDaily(g);
+  yield;
   // 0x5cdb2c (efter 0x4c7ac0): FIFA's nye transfersystem – nyhederne 6/8 og 1/9-2001, [0xa83608] = 5 (cmTransferRules.ts)
   cmTransferRulesDay(g);
+  yield;
   // menneskets prøvetid (Offer Trial – 0x4ce4e0-svarene og prøvekontrakternes udløb 0x4c9b76, cmTrial.ts)
   cmTrialDaily(g);
+  yield;
   // … og spillets eget udløb for dem, originalen ikke har i hukommelsen (season.ts)
   cmExpireOutsideDaily();
   // lejeaftaler i sæsonen (England: tre måneder, rules2001.ts) slutter – kun ægte tilstand med den originale database
   if (cmShortlistOn(g)) endDueLoansDaily();
   // 0x5ce0b0 (efter 0x5ce2d0): truppens moral efter førernes indflydelse og kontrakternes +0x44 (cmPlayerData.ts, runde 10A)
   cmSquadMoraleDaily(g, squad);
+  yield;
   // 0x5ce2d0's udviklingsblok (0x5d38f9–0x5d578d) og træningens ugetæller 0x8b1730 (cmDevelop.ts) – erstatter training.ts' develop()
   cmDevDaily(g);
+  yield;
   // Fine 0x5a5820 (0x5cdb05, lige før 0x5d6d10): de udløbne Discipline Player-poster og trænerens rapport (cmFine.ts)
   cmFineDaily(g);
+  yield;
   // AWARD_MANAGER::process_date 0x413540 (EnglandAwards 0x579610/0x579900): månedens og årets priser (cmAwards.ts)
   cmAwardsDaily(g);
+  yield;
   // game_update_squad_relationships 0x5d6d10 (0x5cdb0a, efter 0x5ce2d0/0x5ce0b0): forholdene i trupperne (cmRelations.ts)
   cmRelDaily(g, squad, (p, flag) => { const c = p.cmContract; if (c) withFlagCtx(g, p, cmRand(g.seed ?? 0, p.id, Math.round(Date.parse(g.date + 'T00:00:00Z') / 86400000), 0x867700), () => cmFlagSet(c, flag)); });
+  yield;
   // FinanceTable::daily_update 0x59b9c0 (cmFinance.ts): søndagens løn/merchandise/sæsonkort, månedens poster, sæsonopdateringen
   dayProg(0.2, 'finance');
+  yield;
   cmFinanceDay(g);
+  yield;
   // Funds = Finance::get_transfer_budget 0x598800 (cmBudget.ts – originalen gemmer intet budget): menneskets klub(ber) hver dag, alle den 1.
   if (cmFinOn(g)) cmRefreshTransferBudgets(g, day(d) === 1 ? undefined : cmHumanClubIds(g));
   // PLAYER_REGEN (0x5cda73/0x5cda7a/0x5cdaa9, lige efter FinanceTable): pensioneringerne, regen-køen og dag 0/80/173/250's nye kandidater (cmRetire.ts)
   cmRetireDaily(g);
+  yield;
   spawnDueRegens();
+  yield;
   // 0x5cccd0's klubløkke (0x5cdcb4–0x5cdd6d: 0x844540, 0x83a730/0x83b6e0, 0x84a020 make_club_bids) kommer EFTER PLAYER_REGEN 0x7a59e0 (0x5cda73),
   // FinanceTable 0x59b9c0 (0x5cda66), 0x5ce2d0 (0x5cd9f1) og CONTRACT_MANAGER 0x4c7ac0 (0x5cd406) – computerens trupplan 0x83cb40 (cmSquadPlanGame.ts).
   // Før (til 4/12) kørte den først på dagen, før pensioneringerne: på spilstartens første dag bød klubberne på de spillende trænere Davis/Leworthy,
   // før pensionen var meldt (rækkens +0xb bit 0x10), og de skiftede i juli – i oraklet afviser 0x4cda70 buddet samme dag (staff-jobs runde 25)
   dayProg(0.21, 'transfers');
-  cmSquadPlanDaily(g);
+  yield;
+  yield* cmSquadPlanDailyGen(g);
   dayProg(0.23, 'daily');
+  yield;
   for (const p of Object.values(g.players)) {
     if (p.injury && (!cmFit || p.injury.key === 'awol')) {
       p.injury.days--;
@@ -950,21 +969,31 @@ function newDay() {
     // (runde 10A) original DB i ægte tilstand: originalens daglige moral 0x5cf4c8 (cmPlayerData.ts moraleDay) i stedet for glidningen mod 13
     if (p.morale !== 13 && !(cmMorale && p.contract && p.cmContract && p.club && !cmGenerated(g, p))) p.morale += (13 - p.morale) * 0.02;
   }
+  yield;
   if (g.humans) { resolveAuctions(); resolveSignings(); resolveStaffBids(); }
+  yield;
   forEachHuman(windowNews);
+  yield;
   forEachHuman(processOffers);
+  yield;
   answerPendingRenewals();
+  yield;
   if (cmStaffOn(g)) { cmStaffOffersDaily(g); cmStaffMovesDaily(g); forEachHuman(() => cmOwnStaffContractsDaily(g)); }
   // CONTRACT_MANAGER::daily_update 0x4c7ac0 (0x5cd406) kører i 0x5cccd0 ved hvert tidspunkt lige EFTER TRANSFER_MANAGER 0x8c5880 (0x5cd3ee) –
   // og dermed efter klubløkken (0x5cdc5b–0x5cdd6d, der kører ved datoskiftet før dagens tidspunkt 0). 0x4c7ac0 gør kun noget i tidspunkt 0
   // (de faste datoer) og 2 (personløkken, beslutningerne, frigivelserne, værdierne 0x4c7ec5). Før (til 4/12) kørte den midt i dagsblokken,
   // før klubløkken: dagens frigivne/udløbne spillere var synlige for computerens trupplan og bud samme dag – i originalen først dagen efter.
   // CONTRACT_MANAGER 0x4c7ac0: computerklubbernes forlængelser, udløb og frigivelser (cmContractManager.ts)
+  yield;
   cmContractManagerDay(g);
   // 0x4c7ec5 (i 0x4c7ac0's tidspunkt 2): spillernes værdi +0x52 (0x4d0c60 – cmValueGame.ts)
+  yield;
   cmValuesDaily(g);
+  yield;
   holidayDaily();
+  yield;
   squadNumbersDaily();
+  yield;
   euroSquadDaily();
   if (!cmBoardOn(g)) forEachHuman(processJobTalks);
   forEachHuman(() => {
@@ -975,19 +1004,26 @@ function newDay() {
       if (f && g.userClub && (f.home === g.userClub || f.away === g.userClub) && legacyExtended()) invitePress(f, 'pre');
     }
   });
+  yield;
   completeProjects();
   // udvidet spil: træningslejre og prøvespillere (ikke i CM 01/02)
   if (legacyExtended()) { campDaily(); trialsDaily(); }
   dayProg(0.24, 'market');
+  yield;
   friendliesDaily();
+  yield;
   // originalens venskabskampe for computerens klubber (Friendly::update 0x5c2460 – cmFriendly.ts; kun den originale database i ægte tilstand)
   cmFriendlyDay(g);
+  yield;
   forEachHuman(aiBidsForListed);
+  yield;
   aiPursuits();
+  yield;
   if (weekday(d) === 4 && legacyExtended()) forEachHuman(aiLoanOptions);
   aiTransferTick();
   // mediets daglige rygter 0x754a30 (0x5cdd8f): dagens nye bud → køen, rygterne og computerens svar (cmRumours.ts)
   dayProg(0.27, 'news');
+  yield;
   cmRumoursDaily(g);
   forEachHuman(scoutDaily);
   // SCOUT_MANAGER::daily_update 0x7f8750: spejderanmodningerne (Scout Player) – originalens rapporter 0x138e (cmScout.ts)
@@ -1047,7 +1083,9 @@ function humanClubIds(): number[] {
 }
 
 /** Spil dagens kampe (undtagen brugerens) */
-function playDay(): DayResult {
+function playDay(): DayResult { return drain(playDayGen()); }
+/** playDay som en dags generator (yield før hver kamp) */
+function* playDayGen(): DayGen<DayResult> {
   const g = gs();
   let userMatch: number | undefined;
   // AI-managere (botter) træffer dagens beslutninger, inden der spilles
@@ -1058,6 +1096,7 @@ function playDay(): DayResult {
   let fi = 0;
   for (const id of todays) {
     dayProg(0.3 + 0.65 * (fi++ / todays.length), 'matches', fi, todays.length);
+    yield;
     const f = g.fixtures[id];
     if (!f || f.result) continue;
     if ((!isMultiplayer(g) || g.localMp) && g.userClub && (f.home === g.userClub || f.away === g.userClub)) {
@@ -1196,7 +1235,9 @@ function playMissedUserFixtures() {
 }
 
 /** "Fortsæt" – én dag frem */
-export function continueGame(pauseBefore?: (date: string) => boolean): DayResult {
+export function continueGame(pauseBefore?: (date: string) => boolean): DayResult { return drain(continueGameGen(pauseBefore)); }
+/** continueGame som en dags generator (runUntil sliceMs – hovedtråden giver browseren plads undervejs) */
+function* continueGameGen(pauseBefore?: (date: string) => boolean): DayGen<DayResult> {
   const g = gs();
   cmEuroCatchUp(g, (f) => simulateFixture(f, true, false));
   if (g.cmOverdue) cmPlayStartOverdue(g);
@@ -1207,15 +1248,15 @@ export function continueGame(pauseBefore?: (date: string) => boolean): DayResult
     if (!f || f.result || (f.home !== g.userClub && f.away !== g.userClub)) playPendingAsAi();
   }
   if (g.pendingFixture) return { match: g.pendingFixture };
-  if (!g.dayDone) return playDay();
+  if (!g.dayDone) return yield* playDayGen();
   playMissedUserFixtures();
   rsvDropPlayed();
   const lastNews = g.nextId.news;
-  newDay();
+  yield* newDayGen();
   cmVirtualHumans(g, humanClubIds());
   // klassisk: stop før dagens kampe (dayDone er stadig false – næste kald spiller dagen)
   if (pauseBefore?.(g.date)) return { stop: 'dayStart' };
-  const r = playDay();
+  const r = yield* playDayGen();
   if (r.match) return r;
   const fresh = g.news.filter((n) => n.id >= lastNews);
   const important = fresh.find((n) => ['transfer.incomingBid', 'transfer.cmLoanOffer', 'transfer.bidAccepted', 'transfer.cmAccepted', 'transfer.cmLoanAccepted', 'transfer.cmAgrees', 'transfer.cmRejects', 'transfer.bidCountered', 'news.jobOffer', 'job.invite', 'board.sacked', 'board.sackedSeason', 'board.warning'].includes(n.key));
@@ -1271,7 +1312,27 @@ export function needsAttention(n: NewsItem): boolean {
   return !!me && (n.params.to === me || n.params.from === me || n.params.club === me);
 }
 
-export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean; untilNews?: boolean; maxDays?: number; autoPlay?: boolean; onProgress?: (date: string) => void; shouldStop?: () => boolean; minOneDay?: boolean; watchDays?: boolean }): Promise<DayResult> {
+/** en dag i hovedtråden i bidder: generatoren regner, til der er gået `sliceMs`, og giver så browseren plads (tegning, klik, fremdriftsbjælken);
+ *  imens står IN_DAY (autogemmet venter – et gem midt i dagen ville være en halv dag). Rører hverken rækkefølgen eller tilfældighederne. */
+async function sliceDay<T>(it: DayGen<T>, sliceMs: number): Promise<T> {
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  let t = now();
+  IN_DAY.on = true;
+  try {
+    for (;;) {
+      const t1 = now();
+      const r = it.next();
+      const dt = now() - t1;
+      if (dt > SLICE_STATS.maxMs) { SLICE_STATS.maxMs = dt; SLICE_STATS.maxAt = `${SLICE_STATS.phase}${r.done ? ' (end)' : ''}`; }
+      if (r.done) return r.value;
+      if (now() - t >= sliceMs) { await new Promise((res) => setTimeout(res, 0)); t = now(); }
+    }
+  } finally { IN_DAY.on = false; }
+}
+
+export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean; untilNews?: boolean; maxDays?: number; autoPlay?: boolean; onProgress?: (date: string) => void; shouldStop?: () => boolean; minOneDay?: boolean; watchDays?: boolean;
+  /** (hovedtråden, telefoner) giv browseren plads, når dagen har regnet så mange ms – samme spil (dayProgress.ts) */ sliceMs?: number;
+  /** efter hver færdig dag (før næste): fx telefonens gem (ui/dayRunner.ts) */ afterDay?: () => Promise<void> }): Promise<DayResult> {
   const g = gs();
   let steps = 0;
   const firstNews = g.nextId.news;
@@ -1291,7 +1352,7 @@ export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean;
     const clubWatch = opts.watchDays && !opts.autoPlay ? (d: string) => watchedDay(d) !== undefined : undefined;
     // slutrundedage (VM/EM …) stopper også – på resultaterne, da landskampene spilles i newDay
     const watch = clubWatch ? (d: string) => clubWatch(d) || intlDayResults(d).length > 0 : undefined;
-    const r = continueGame(watch);
+    const r = opts.sliceMs ? await sliceDay(continueGameGen(watch), opts.sliceMs) : continueGame(watch);
     // en fulgt kampdag er spillet færdig: vis resultaterne
     if (paused && clubWatch && g.dayDone && clubWatch(g.date)) return { stop: 'dayEnd' };
     if (r.match !== undefined) {
@@ -1307,6 +1368,7 @@ export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean;
     // hver dag giver pladsen tilbage, så fremdriftsbjælken kan tegnes og siden ikke fryser
     if (++steps) {
       opts.onProgress?.(g.date);
+      if (opts.afterDay) await opts.afterDay();
       await new Promise((res) => setTimeout(res, 0));
     }
     if (steps > 800) return {};

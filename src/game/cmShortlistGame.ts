@@ -43,7 +43,8 @@ import { msvcQsort, naturalPositions, type PositionRecord } from './engine/grid/
 import { getClubFinance_5a0590 } from './cmWage';
 import { leagueClash } from './cmBoardInterest';
 import { GEN } from './cmGen/index';
-import { humanClub_600a50, withMemScope } from './cmWageGame';
+import { humanClub_600a50, withMemScope, withMemScopeGen } from './cmWageGame';
+import { drain, type DayGen } from './dayProgress';
 import { contractFlag_5445x0, value_840d80_impl, value_840d80_any, PV_DIRECT } from './cmSlEval';
 import { registerAskingPrice, askingForget } from './cmAskingPrice';
 import { cmStaffBudget } from './cmBudget';
@@ -67,7 +68,7 @@ import { recPositions, type Day } from './engine/grid/roleScore';
 import { nationLanguage, playerLanguages } from './languages';
 import { planLanguage } from './cmLanguage';
 import { dislikesClub, dislikesPerson, favoursClub, favoursPerson, managerStaff, relHas, DIS_CLUB, FAV_CLUB } from './cmRelations';
-import { withSharedPersons } from './cmBoardGame';
+import { withSharedPersons, withSharedPersonsGen } from './cmBoardGame';
 import { beat } from './beat';
 
 const SLOTS0 = 0x5f100000, OFFERS0 = 0x5e800000, OREC0 = 0x5e900000, RIV0 = 0x5eb00000, T86E0 = 0x5ec00000, INJ0 = 0x5e780000, LISTS0 = 0x61000000;
@@ -3090,7 +3091,10 @@ const cpuNow = () => (typeof process !== 'undefined' && process.cpuUsage ? proce
 
 /** 0x5cccd0 pr. klub: +8-tælleren og porten (0x844540), 0x83a730 (trupplanen 0x83cb40 → 0x83b6e0) og 0x84a020; så buddene i spillet */
 export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { dropped: number[]; droppedIdx?: number[] } | null, gateRand: (cid: number) => (n: number) => number,
-  gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean): void {
+  gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean): void { drain(cmShortlistDailyGen(g, planClub, gateRand, gate)); }
+/** cmShortlistDaily som en dags generator (dayProgress.ts): yield mellem klubberne i løkken – samme rækkefølge og tal */
+export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { dropped: number[]; droppedIdx?: number[] } | null, gateRand: (cid: number) => (n: number) => number,
+  gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean): DayGen {
   if (!cmShortlistOn(g) || !g.cmPlan) return;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0, c0 = cpuNow();
   const S = buildSlMem(g);
@@ -3105,7 +3109,8 @@ export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { drop
   // (hastighed, 25/11) trupplanens stabshale og stabens mål (cmStaffMove.ts staffTail/staffSearch) deler personlisten, kandidaterne og spejderne for
   // hele klubløkken (cmBoardGame.ts withSharedPersons) – før byggede hver klub sit eget boardEnv med alle personer (sorteret stab) og sine egne
   // kandidater (~12 % af dagen); en fyring i halen (cmStaffMove.ts fireStaff) kasserer kandidaterne og spejderne
-  withMemScope(g, () => withSharedPersons(g, () => { for (let ci = 0; ci < clubs.length; ci++) {
+  yield* withMemScopeGen(g, withSharedPersonsGen(g, (function* (): DayGen { for (let ci = 0; ci < clubs.length; ci++) {
+    if (ci) yield;
     const c = clubs[ci];
     // fremdriftsbjælken (dagens Web Worker – ui/dayWorker.ts): dagens brøkdel, klubløkken er det meste af dagen
     if (prog && (ci & 15) === 0) prog(0.1 + 0.8 * (ci / clubs.length));
@@ -3121,7 +3126,7 @@ export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { drop
     // any players", ferievalg 4 = 1 – 0x84a0e2, i den oversatte funktion)
     if (!humanClub0(g, c.id)) makeBids(S, c.id, off);
     tt = tick('d.bids', tt);
-  } }));
+  } })()));
   SL_DIAG.end?.(S);
   const ev = finishSl(S);
   SL_STATS.days++; SL_STATS.bids += ev.filter((x) => x.kind === 'bid').length;

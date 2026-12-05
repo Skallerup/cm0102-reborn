@@ -68,8 +68,14 @@ for (let i = 0; i < days; i++) {
   }
   t = performance.now();
   // som Shell: Continue Game kører runUntil (hele uger på én gang her: én dag ad gangen, autoPlay spiller egne kampe)
-  await runUntil({ maxDays: 1, autoPlay: true });
-  console.log(`${gs().date} ${Math.round(performance.now() - t)} ms sha1 ${sha()}`);
+  // SLICE=ms: dagen i bidder som hovedtråden på telefonerne (ui/dayRunner.ts runMain – sim.ts sliceDay); gap = længste tid uden at siden kunne reagere
+  let gap = 0, tick = performance.now();
+  const iv = setInterval(() => { const n = performance.now(); gap = Math.max(gap, n - tick); tick = n; }, 1);
+  await runUntil({ maxDays: 1, autoPlay: true, sliceMs: +(process.env.SLICE ?? 0) || undefined });
+  clearInterval(iv); gap = Math.max(gap, performance.now() - tick);
+  const { SLICE_STATS: ss } = await import('../src/game/dayProgress');
+  console.log(`${gs().date} ${Math.round(performance.now() - t)} ms gap ${Math.round(gap)} ms${ss.maxMs ? ` (længste trin ${Math.round(ss.maxMs)} ms: ${ss.maxAt})` : ''} sha1 ${sha()}`);
+  ss.maxMs = 0;
 }
 console.log(`${days} dage: ${Math.round((performance.now() - tAll) / days)} ms pr. dag`);
 // CM_SL_ASK=check / CM_SL_WILL=check: udbudsprisen 0x4d1600 (cmAskingPrice.ts) / viljen 0x846920 (cmPlayerWill.ts) kontrolleret mod den

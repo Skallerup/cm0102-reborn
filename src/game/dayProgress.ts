@@ -3,4 +3,26 @@
 export type DayPhase = 'daily' | 'transfers' | 'contracts' | 'finance' | 'market' | 'news' | 'matches';
 export const DAY_PROGRESS: { cb?: (frac: number, phase: DayPhase, i?: number, n?: number) => void } = {};
 /** frac = brøkdelen af dagen (0..1), phase = hvad der sker (tekst: cl.run.ph.<phase>), i/n = tæller (kampe) */
-export const dayProg = (frac: number, phase: DayPhase, i?: number, n?: number): void => { DAY_PROGRESS.cb?.(frac, phase, i, n); };
+export const dayProg = (frac: number, phase: DayPhase, i?: number, n?: number): void => { SLICE_STATS.phase = phase; DAY_PROGRESS.cb?.(frac, phase, i, n); };
+/** målinger (sim.ts sliceDay): dagens længste trin mellem to yield (ms) og fasen, det sluttede i */
+export const SLICE_STATS = { phase: '' as string, maxMs: 0, maxAt: '' };
+
+// (5/12, telefoner: Continue i hovedtråden frøs hele dagen – 8–35 s uden at siden reagerede, og spilleren genindlæste) dagens kode er også en
+// generator: `yield` står kun MELLEM dagens trin (faser, klubber i ønskelisternes løkke, kampe) og ændrer hverken rækkefølgen eller tilfældighederne.
+// Den synkrone dag (drain) og den, der giver browseren plads undervejs (sim.ts runUntil sliceMs), regner præcis det samme (scripts/day-worker-check.ts SLICE=n).
+export type DayGen<T = void> = Generator<void, T, void>;
+/** kør generatoren færdig i ét stræk (den synkrone dag, som før) */
+export function drain<T>(it: DayGen<T>): T { for (;;) { const r = it.next(); if (r.done) return r.value; } }
+/** generatoren inde i et af modulernes områder (withMemScope, withSharedPersons): området sættes kun, mens generatoren regner – ikke mens browseren
+ *  har pladsen (skærmene ser aldrig et halvt område); `enter` sætter samme områdeobjekt hver gang og giver funktionen, der sætter det forrige tilbage */
+export function* inScope<T>(enter: () => () => void, it: DayGen<T>): DayGen<T> {
+  for (;;) {
+    const leave = enter();
+    let r: IteratorResult<void, T>;
+    try { r = it.next(); } finally { leave(); }
+    if (r.done) return r.value;
+    yield;
+  }
+}
+/** sand, mens en dag er midt i sin beregning i hovedtråden og har givet browseren plads (autogemmet venter – save.ts flushAutosave) */
+export const IN_DAY = { on: false };

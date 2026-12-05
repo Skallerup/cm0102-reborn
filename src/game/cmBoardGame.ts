@@ -14,6 +14,7 @@
 //   - UefaSeeding: spillets CL_SPOTS/UEFA_SPOTS efter landets rang; ingen europæisk Comp_Stats-post (bit 0x400 sættes ikke)
 //   - transferbudgettet 0x598800 = Club.transferBudget (£), formuebåndet 0x5986b0 af saldoen (£)
 //   - 0x844780 (viljen) – se interestOf
+import { inScope, type DayGen } from './dayProgress';
 import { bumpScan } from './scanEpoch';
 import { recordMgrHooks, tableStatusHooks } from './cmTableHooks';
 import type { Club, Fixture, GameState, MatchReport, Staff } from './types';
@@ -438,6 +439,12 @@ export function withSharedPersons<T>(g: GameState, fn: () => T): T {
   const prev = personsScope, d = isoToCm(g.date);
   personsScope = { g, day: d.day, year: d.year, persons: null, byId: new Map(), memo: {} };
   try { return fn(); } finally { personsScope = prev; }
+}
+/** withSharedPersons for en dags generator (dayProgress.ts inScope): samme område, sat kun mens generatoren regner */
+export function withSharedPersonsGen<T>(g: GameState, it: DayGen<T>): DayGen<T> {
+  const d = isoToCm(g.date);
+  const mine: PersonsScope = { g, day: d.day, year: d.year, persons: null, byId: new Map(), memo: {} };
+  return inScope(() => { const prev = personsScope; personsScope = mine; return () => { personsScope = prev; }; }, it);
 }
 export function boardEnv(g: GameState, todayIso = g.date, startIso?: string, lazy = false): BoardEnv {
   const today = isoToCm(todayIso);

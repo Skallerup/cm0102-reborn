@@ -19,6 +19,7 @@
 //   Shortlist_Manager [0xde1f54] → [+0x856] → [+0xdc] + 9·klub + 5 = klubbens mål-omdømme (GameState.cmTargetRep, 0x83bf40).
 // *Estimeret*: ingen relationer (+0x65 – formandens yndlingsspillere), lejede spillere regnes i moderklubben (spillets lejemodel), menneskets
 // manager uden ikke-spillerpost, ferietjekket 0x5fe040 i 0x600a50 ikke porteret.
+import { inScope, type DayGen } from './dayProgress';
 import type { Club, GameState, Player, Staff } from './types';
 import { scanEpoch } from './scanEpoch';
 import { type CmCtx, type CmMem, G, SparseMem, cmAfter2330, writeDate2330 } from './cmMem';
@@ -112,6 +113,11 @@ export function withMemScope<T>(g: GameState, fn: () => T): T {
   const prev = MEM_SCOPE;
   MEM_SCOPE = { g };
   try { return fn(); } finally { MEM_SCOPE = prev; }
+}
+/** withMemScope for en dags generator (dayProgress.ts inScope): samme område med de samme mellemresultater, sat kun mens generatoren regner */
+export function withMemScopeGen<T>(g: GameState, it: DayGen<T>): DayGen<T> {
+  const mine: MemScope = { g };
+  return inScope(() => { const prev = MEM_SCOPE; MEM_SCOPE = mine; return () => { MEM_SCOPE = prev; }; }, it);
 }
 export function memScope(g: GameState): MemScope | null { return MEM_SCOPE && MEM_SCOPE.g === g ? MEM_SCOPE : null; }
 /** landenes navn → indeks (det første ved dubletter, som new Map(...) – den sidste vinder; samme som før) */

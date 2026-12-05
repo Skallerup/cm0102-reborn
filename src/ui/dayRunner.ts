@@ -14,7 +14,9 @@ import { getLang } from '../i18n';
 import { rng } from '../game/rng';
 import type { DayIn, DayOut, RunOpts } from './dayWorker';
 import type { GameState } from '../game/types';
-import type { DayPhase } from '../game/dayProgress';
+import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
+import { SL_PROGRESS } from '../game/cmShortlistGame';
+import { autosaveNow } from '../game/save';
 import { reportError } from '../online/errors';
 
 /** Spillets egen kode fejlede i arbejderen (ikke arbejderen selv): hovedtrådens spil er urørt – det samme spil ville fejle på samme måde i
@@ -103,8 +105,39 @@ const STATS = { sendMs: 0, recvMs: 0, runMs: 0, days: 0 };
 const serial = serialRuns();
 export function runDays(opts: Opts): Promise<DayResult> { return serial(() => runDaysNow(opts)); }
 
+/** (5/12, telefoner: "reloaded 12–35 s into Continue (main thread, 0 days done, saved none)") Continue i hovedtråden: dagen regnes i bidder på
+ *  ~40 ms (sim.ts sliceDay – samme spil), så siden reagerer, og fremdriftsbjælken følger dagens faser som i arbejderen. På telefonerne gemmes
+ *  der desuden efter hver færdig dag (højst hvert 4. sekund), så en genindlæsning eller en dræbt fane ikke taber dagene. */
+export const MAIN_SLICE_MS = 40;
+async function runMain(opts: Opts): Promise<DayResult> {
+  const { onFrac, ...rest } = opts;
+  let last = 0, lastPhase = '';
+  const frac = (f: number, phase: DayPhase, i?: number, n?: number) => {
+    const now = performance.now();
+    if (phase === lastPhase && now - last < 100) return;
+    last = now; lastPhase = phase;
+    onFrac?.(gs().date, f, phase, i, n);
+  };
+  DAY_PROGRESS.cb = frac;
+  SL_PROGRESS.cb = (f) => frac(0.02 + 0.13 * f, 'transfers');
+  let saved = performance.now();
+  const afterDay = lowMemMobile() && wantPhoneSave() ? async () => {
+    if (performance.now() - saved < 4000) return;
+    await autosaveNow();
+    saved = performance.now();
+  } : undefined;
+  try {
+    return await runUntil({ ...rest, sliceMs: MAIN_SLICE_MS, afterDay });
+  } finally { DAY_PROGRESS.cb = undefined; SL_PROGRESS.cb = undefined; }
+}
+function wantPhoneSave(): boolean {
+  const g = gs();
+  const mode = g.options.autosaveMode ?? (g.options.autosave === false ? 'off' : 'changes');
+  return mode !== 'off' && !g.humans?.length && !previewInfo();
+}
+
 async function runDaysNow(opts: Opts): Promise<DayResult> {
-  if (!useDayWorker()) { dropWorkerSave(); return runUntil(opts); }
+  if (!useDayWorker()) { dropWorkerSave(); return runMain(opts); }
   try {
     return await inWorker(opts);
   } catch (e) {
@@ -115,7 +148,7 @@ async function runDaysNow(opts: Opts): Promise<DayResult> {
       broken = true;
       worker?.terminate(); worker = null;
       failPendingSaves();
-      return runUntil(opts);
+      return runMain(opts);
     }
     // (5/12) arbejderen kunne ikke startes uden nogen besked (iOS Safari m.fl.): spillet kører videre i hovedtråden – ikke en fejl, kun en advarsel
     if (!(e instanceof Error && /^dayWorker: script failed to load or start without a message/.test(e.message))) reportError(e, '\n--- dayWorker (infrastruktur) – kører i hovedtråden ---');
@@ -123,7 +156,7 @@ async function runDaysNow(opts: Opts): Promise<DayResult> {
     broken = true;
     worker?.terminate(); worker = null;
     failPendingSaves();
-    return runUntil(opts);
+    return runMain(opts);
   }
 }
 

@@ -12,6 +12,7 @@
 // disse opdateringer (rand(30) to gange, rand(21 − Ambition) og spilstartens udfyldning) trækkes af en egen deterministisk talrække
 // (hash af spillets frø, spilleren og datoen), så spillets rng er uændret.
 
+import { drain, type DayGen } from './dayProgress';
 import type { Fixture, GameState, MatchReport, Player } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
@@ -1126,13 +1127,17 @@ function abroadOrRelations_5d1fd4(g: GameState, p: Player, c: CmContract, rand: 
 
 /** 0x5cccd0's klubtabel (ugentlig) og 0x5ce2d0 for alle spillere med kontrakt – hver dag (sim.ts newDay). Spillere i en klub i en aktiv liga
  *  (eller med verdensomdømme ≥ 4750) hver dag, de øvrige på dag id % 365, +120 og +240 (0x5ce412–0x5ce496). Egen talrække pr. spiller og dag. */
-export function cmContractDaily(g: GameState, squadOf: (club: number) => Player[]): void {
+export function cmContractDaily(g: GameState, squadOf: (club: number) => Player[]): void { drain(cmContractDailyGen(g, squadOf)); }
+/** cmContractDaily som en dags generator (dayProgress.ts): yield for hver 256. spiller – samme rækkefølge og tal */
+export function* cmContractDailyGen(g: GameState, squadOf: (club: number) => Player[]): DayGen {
   if (!cmMediaOn(g)) return;
   const d = new Date(`${g.date}T00:00:00Z`), y = d.getUTCFullYear();
   const doy = Math.round((d.getTime() - Date.UTC(y, 0, 1)) / 86400000);
   if (doy % 7 === 0 || !g.cmClubUnhappy) clubGrievanceCounts(g, squadOf);
   const day = dayNum(g.date);
+  let k = 0;
   for (const p of Object.values(g.players)) {
+    if ((++k & 255) === 0) yield;
     if (cmGenerated(g, p) || !p.club || !p.contract) continue;                       // 0x5ce306: staffposterne 0..[0xae2364]
     const c = p.cmContract; if (!c) continue;
     const cl = g.clubs[p.club];

@@ -227,6 +227,7 @@ export async function getSaveMeta(id: string): Promise<SaveMeta | undefined> {
 import { forgetLast, getLast, rememberLast } from './last';
 import { noteContinueSaved } from '../online/continueTrace';
 import { lowMemMobile } from '../ui/dbSize';
+import { IN_DAY } from './dayProgress';
 export { forgetLast, getLast, rememberLast, type LastGame } from './last';
 
 // ---------- autogem ----------
@@ -261,11 +262,15 @@ function autosaveWhenQuiet() {
 
 export async function flushAutosave() {
   if (timer) { clearTimeout(timer); timer = null; }
-  if (!dirty || saving || Date.now() < fullUntil) return;
+  // (5/12) midt i en dag i hovedtråden (sim.ts sliceDay giver browseren plads): ikke gemme en halv dag – dagens gem kommer bagefter
+  if (!dirty || saving || IN_DAY.on || Date.now() < fullUntil) return;
   saving = true;
   dirty = false;
   try { await saveGame(); fullUntil = 0; } catch (e) { dirty = true; if (e instanceof StorageFullError) fullUntil = Date.now() + AUTOSAVE_FULL_PAUSE_MS; } finally { saving = false; }
 }
+
+/** (5/12) telefonen i hovedtråden: gem efter en færdig dag midt i Continue (ui/dayRunner.ts), så en genindlæsning ikke taber dagene */
+export async function autosaveNow(): Promise<void> { dirty = true; await flushAutosave(); }
 
 /** (ResumeMissing, 23/11) hvad lageret har for det seneste spil: antal nøgler i alt/gemte spil (meta:), om manifestet/metadata/bidderne findes –
  *  og fejlen, hvis IndexedDB ikke kunne læses (listSaves sluger fejlen og gav saves=0, som om alt var væk). `idbError` = lageret svarede ikke. */

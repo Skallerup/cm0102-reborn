@@ -31,7 +31,8 @@ import { planLanguage } from './cmLanguage';
 import { SQUAD_STATUSES } from './squadStatus';
 import { dislikesClub, dislikesPerson, favoursClub, favoursPerson } from './cmRelations';
 import { targetRep } from './cmBoardInterest';
-import { cmShortlistDaily, cmShortlistOn } from './cmShortlistGame';
+import { cmShortlistDailyGen, cmShortlistOn } from './cmShortlistGame';
+import { drain, type DayGen } from './dayProgress';
 import { memKnown, nationLoaded } from './cmFinance';
 import { cmGbp } from './cmMoney';
 import { withSharedPersons } from './cmBoardGame';
@@ -346,12 +347,14 @@ export function cmSquadPlanStart(g: GameState): void {
 }
 
 /** 0x5cccd0 (hver dag, efter datoskiftet – sim.ts newDay før konditionsmodulet): +8-tælleren og 0x83a730 for de klubber, porten åbner */
-export function cmSquadPlanDaily(g: GameState): void {
+export function cmSquadPlanDaily(g: GameState): void { drain(cmSquadPlanDailyGen(g)); }
+/** cmSquadPlanDaily som en dags generator (dayProgress.ts – yield mellem ønskelisternes klubber) */
+export function* cmSquadPlanDailyGen(g: GameState): DayGen {
   if (!cmMarketOn(g) || !g.cmPlan) return;
   const day = dayNum(g.date);
   // ønskelisterne (cmShortlistGame.ts): samme løkke med 0x844540, 0x83b6e0 og 0x84a020
   if (cmShortlistOn(g)) {
-    cmShortlistDaily(g, (cid) => cmSquadPlanClub(g, cid, true, false), (cid) => cmRand(g.seed ?? 0, cid, day, 0x5cdc68), dailyGate);
+    yield* cmShortlistDailyGen(g, (cid) => cmSquadPlanClub(g, cid, true, false), (cid) => cmRand(g.seed ?? 0, cid, day, 0x5cdc68), dailyGate);
     return;
   }
   for (const c of Object.values(g.clubs)) {
