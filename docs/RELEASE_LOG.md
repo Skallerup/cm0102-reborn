@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): news-league2 done: 0x686670 vt+0x48 for Korea/Japan/Brasilien/Argentina 2 → 0x48c6d0; Argentina 1 0x406aa0 status 3 = 0x987420; Australien/USA kun status 6 → ingen; fp uændret 76faf59e4cae6266
 - 2026-12-05 – Skudt live (v0.47.0): cal-cups-rester: 0x27 'draw today' (0x51c647/0x77f20c, 10 sprog), LC 0x200-træ 0x518790, CL-faseskift 0x5851d0 efter dagens kampe (QF 13/3 som oraklet); LC R4 21/11 = flytning i 0x5aa680 (næste); fp d3a294fb5e91b321 → ec0e1bccffb414cb
 - 2026-12-05 – Skudt live (motor/værktøj, ingen spillerlinje): x86lift 2. generation (0x83f3a0-grafen, sporing, postskema schema.ts) + kontraktsvaret 0x4d49a0 maskinoversat (håndporten answer_4d49a0 fjernet; fnreplay gen 498/500 ens; fp d3a294fb5e91b321 uændret); divergenskøen scripts/divergence-queue.ts; lejebud på lejelistet spiller låst med test (0x84af00 ×1,25); bestyrelsens kampnyhed 0x138c målt 1:1
 - 2026-12-05 – Skudt live (v0.47.0): staff-jobs runde 38 (fnreplay): club +0x57 = databasens division i 0x69d1b0 scoreTail og 0x69f810 (env.dbDivision) – 14/7 −10000-klassen Milan/Roma 572 → 0; Hulls 504 = stabens tilfældige egenskaber (data); fp 3b5f3d3d62365ad6 → 76faf59e4cae6266
