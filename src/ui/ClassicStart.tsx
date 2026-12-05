@@ -34,7 +34,7 @@ import { setTheme, modernOn, setStartSkin } from './theme';
 import { ORIGINAL_VERSIONS, type OriginalVersion } from './world';
 import { createOnlineGame } from '../online/client';
 import { markNewGame } from '../online/errors';
-import { DB_SIZES, dbSizeReason, readDbSize, writeDbSize, type DbSize } from './dbSize';
+import { DB_SIZES, dbSizeReason, maxRiskDevice, readDbSize, writeDbSize, type DbSize } from './dbSize';
 import { useHiddenWhile } from './NewGameLoader';
 import { createGameAsync, openStartWorld, LANG_NATION, ORIG_LANG_NATION, hasStoredVer, prepareConversion, readDb, readVer, runConversion, ConvertTimeoutError, withConvertTimeout, writeDb, writeVer, type ConvertPrep, type Db, type StartWorld } from './startGame';
 
@@ -752,6 +752,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
             <select value={dbSize} data-dbsize onChange={(e) => setDbSize(e.target.value as DbSize)}>{DB_SIZES.map((z) => <option key={z} value={z}>{t(`cxs.dbSize.${z}`)}</option>)}</select>
             {/* CM Reborns forklaring (ikke i originalen): hvorfor Normal er valgt, og at den kun findes for 3.9.60 */}
             <span className="cxs-hint" data-dbsize-hint>{t(dbSizeReason() === 'interrupted' ? 'cxs.dbSize.whyKilled' : dbSizeReason() === 'device' ? 'cxs.dbSize.whyPhone' : 'cxs.dbSize.hint')}</span>
+            {dbSize === 'maximum' && maxRiskDevice() && <span className="cxs-hint cxs-warn" data-dbsize-warn role="alert">{t('cxs.dbSize.maxWarn')}</span>}
           </label>
           {modernOn() && <label className="cxs-field"><span>{t('cxs.look')}</span>
             <select value="classic" data-look onChange={(e) => { if (e.target.value === 'modern') { setTheme('club'); onLook(); } }}>

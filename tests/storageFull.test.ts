@@ -5,7 +5,8 @@ const notice = vi.hoisted(() => vi.fn(async () => {}));
 const confirm = vi.hoisted(() => vi.fn(async () => true));
 vi.mock('../src/ui/confirm', () => ({ askNotice: notice, askConfirm: confirm }));
 const sweep = vi.hoisted(() => vi.fn(async () => ({ swept: 0 })));
-vi.mock('../src/game/saveStore', () => ({ saveStoreDiagText: async () => 'saves=1', usingSmallChunks: () => true, sweepSaveChunks: sweep }));
+const dropPrev = vi.hoisted(() => vi.fn(async () => 0));
+vi.mock('../src/game/saveStore', () => ({ saveStoreDiagText: async () => 'saves=1', usingSmallChunks: () => true, sweepSaveChunks: sweep, dropPrevBackups: dropPrev }));
 vi.mock('../src/online/errors', () => ({ reportError: vi.fn() }));
 import { describeStorageError, guardWrite, isBlobWriteError, isQuotaError, isStorageProblem, resetStorageGuard, retry, StorageFullError } from '../src/game/storageGuard';
 import { reportError } from '../src/online/errors';
@@ -35,6 +36,15 @@ describe('fuld disk', () => {
     await expect(guardWrite(async () => { if (n++ === 0) throw quota(); return 7; })).resolves.toBe(7);
     expect(n).toBe(2);
     expect(notice).not.toHaveBeenCalled();
+  });
+  it('(5/12) kvotefejl uden forældreløse: de rullende backups slettes, og gemmet prøves én gang til; ellers meldes kvoten med diagnose', async () => {
+    dropPrev.mockResolvedValueOnce(4);
+    let n = 0;
+    await expect(guardWrite(async () => { if (n++ === 0) throw quota(); return 8; })).resolves.toBe(8);
+    expect(n).toBe(2);
+    expect(notice).not.toHaveBeenCalled();
+    await expect(guardWrite(async () => { throw quota(); })).rejects.toThrow();
+    expect(String(vi.mocked(reportError).mock.calls[0][0])).toMatch(/QuotaExceededError: QuotaExceededError .*\| .*small=true.* saves=1/);
   });
   it('manuelt gem viser altid beskeden; andre fejl kastes uændret', async () => {
     await expect(guardWrite(async () => { throw quota(); }, true)).rejects.toThrow();

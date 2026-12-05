@@ -47,7 +47,8 @@ export async function handleStorageFull(e: unknown, manual: boolean, rescue?: Sa
     try {
       const { reportError } = await import('../online/errors');
       const { saveStoreDiagText, usingSmallChunks } = await import('./saveStore');
-      const msg = isQuotaError(e) ? (e instanceof Error ? e : new Error(String(e)))
+      // (5/12) også kvotefejlen med diagnosen (brugt/kvote, gemte spil, bidder) – før kom den rå QuotaExceededError uden spor af, hvad der fyldte
+      const msg = isQuotaError(e) ? new Error(`QuotaExceededError: ${describeStorageError(e)} | ${await storageDiag({ small: usingSmallChunks() })} ${await saveStoreDiagText()}`)
         : new Error(`${isBlobWriteError(e) ? 'SaveIOError' : 'SaveFailed'}: ${describeStorageError(e)} | ${await storageDiag({ small: usingSmallChunks() })} ${await saveStoreDiagText()}`);
       reportError(msg);
     } catch { /* ignorér */ }
@@ -99,8 +100,10 @@ export async function guardWrite<T>(fn: (store?: UseStore) => Promise<T>, manual
       // (5/12, QuotaExceededError ChromeOS) først plads: forældreløse bidder fra afbrudte gem (en dræbt fane midt i et gem efterlader op til et helt
       // spil) ryddes, og gemmet prøves én gang til – ellers den tydelige besked som før
       try {
-        const { sweepSaveChunks } = await import('./saveStore');
+        const { sweepSaveChunks, dropPrevBackups } = await import('./saveStore');
         if ((await sweepSaveChunks(true)).swept > 0) { const r = await fn(); storageWorks(); return r; }
+        // (5/12) intet forældreløst: de rullende backups (en hel ekstra generation pr. gemt spil) må vige for selve gemmet
+        if ((await dropPrevBackups()) > 0) { const r = await fn(); storageWorks(); return r; }
       } catch { /* oprydningen/det nye forsøg fejlede – beskeden nedenfor */ }
       await handleStorageFull(e, manual, rescue); throw new StorageFullError(e);
     }

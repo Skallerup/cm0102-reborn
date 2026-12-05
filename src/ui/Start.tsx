@@ -10,7 +10,7 @@ import { Select } from './select';
 import { CHALLENGES, challengeClub } from '../game/challenges';
 import type { WorldData } from '../game/newgame';
 import { createGameAsync, hasStoredVer, openStartWorld, readVer, LANG_NATION, ORIG_LANG_NATION, type StartWorld } from './startGame';
-import { DB_SIZES, dbSizeReason, readDbSize, writeDbSize, type DbSize } from './dbSize';
+import { DB_SIZES, dbSizeReason, maxRiskDevice, readDbSize, writeDbSize, type DbSize } from './dbSize';
 import { NewGameLoader, type NewGameProgress } from './NewGameLoader';
 import { setupBots, type BotScope } from '../game/bots';
 import { enableMultiplayer } from '../game/humans';
@@ -315,6 +315,7 @@ function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initial
             <div className="db-ver-h">{t('cxs.dbSize')}</div>
             <select value={dbSize} data-dbsize onChange={(e) => setDbSize(e.target.value as DbSize)}>{DB_SIZES.map((z) => <option key={z} value={z}>{t(`cxs.dbSize.${z}`)}</option>)}</select>
             <span className="muted" data-dbsize-hint>{t(dbSizeReason() === 'interrupted' ? 'cxs.dbSize.whyKilled' : dbSizeReason() === 'device' ? 'cxs.dbSize.whyPhone' : 'cxs.dbSize.hint')}</span>
+            {dbSize === 'maximum' && maxRiskDevice() && <span className="muted cxs-warn" data-dbsize-warn role="alert">{t('cxs.dbSize.maxWarn')}</span>}
           </label>
         )}
         {mine.map((d) => (

@@ -207,6 +207,26 @@ export async function sweepSaveChunks(sweep = true, st?: UseStore, own?: string)
   return { saves, chunks, gens: gens.size, orphans, orphanGens: orphanGens.size, swept: doomed.length, liveMB: Math.round(liveBytes / 1048576) };
 }
 
+/** (5/12, QuotaExceededError på Linux/Chrome trods oprydningen) fuld kvote: de rullende backups (`<id>~prev`) holder hver en hel ekstra generation af
+ *  bidder – de slettes (manifest, metadata og generationens bidder, medmindre gemmet selv stadig bruger den), så det egentlige gem kan skrives.
+ *  Returnerer antal slettede bidder. Kaster ikke ved sletning. */
+export async function dropPrevBackups(st?: UseStore): Promise<number> {
+  const all = ((await keys(st)) as unknown[]).filter((k): k is string => typeof k === 'string');
+  const doomed: string[] = [];
+  for (const k of all) {
+    if (!k.startsWith('save:') || !k.endsWith(PREV_SUFFIX)) continue;
+    const pid = k.slice(5), v = await get<unknown>(k, st).catch(() => undefined);
+    doomed.push(k, `meta:${pid}`);
+    if (!isManifest(v)) continue;
+    const owner = v.of ?? pid, cur = await get<unknown>(`save:${owner}`, st).catch(() => undefined);
+    if (isManifest(cur) && !cur.of && cur.gen === v.gen && owner !== pid) continue;
+    const prefix = `savec:${owner}:${v.gen}:`;
+    for (const c of all) if (c.startsWith(prefix)) doomed.push(c);
+  }
+  await delKeys(doomed, st);
+  return doomed.filter((k) => k.startsWith('savec:')).length;
+}
+
 let swept: Promise<unknown> | null = null;
 /** én oprydning pr. session (ved første listning af de gemte spil); kaster aldrig */
 export function sweepSaveChunksOnce(): void {

@@ -36,6 +36,13 @@ export function lowMemMobile(ua = UA, touch = typeof navigator === 'undefined' ?
   return dm === undefined || dm <= 4;
 }
 
+/** (5/12, NewGameInterrupted på iPhone, ContinueInterrupted på en 2 GB-Samsung med Maximum) enheder, hvor Maximum kan få browseren til at lukke
+ *  siden: navigator.deviceMemory ≤ 2 GB, iPhone/iPad (Safari oplyser ingen hukommelse) eller en telefon/tablet uden oplysning. Minimum er standard dér
+ *  (smallDevice), og vælges Maximum, vises en advarsel (cxs.dbSize.maxWarn). */
+export function maxRiskDevice(dm = typeof navigator === 'undefined' ? undefined : (navigator as { deviceMemory?: number }).deviceMemory): boolean {
+  return iosOrUnknownMobile() || (dm !== undefined && dm <= 2);
+}
+
 const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const set = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* ingen lagring */ } };
 

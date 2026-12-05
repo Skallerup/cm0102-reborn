@@ -1942,6 +1942,7 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 
 /* Startmenuen: lille forklaring under felterne (ejeren 16/11) */
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cxs-field .cxs-hint { display: block; margin-top: 6px; font-style: normal; font-size: 12px; font-weight: 400; color: #c9d3ff; opacity: .85; }
+:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cxs-field .cxs-warn { color: #ffd84a; font-weight: 700; opacity: 1; }
 
 /* CM 01/02's venskabskampe (FriendlyClassic.tsx): datoskærmen "Arrange Friendly At Home" (0x470400) og turnéens lande (0x471a90) */
 .cx-frd-row .cx-frd-st { grid-column: 2 / 6; font-size: 15px; font-weight: 700; text-shadow: 1px 1px 0 #000; }

@@ -12,7 +12,7 @@ vi.mock('idb-keyval', () => ({
   keys: async () => [...db.m.keys()],
   createStore: () => undefined,
 }));
-import { CHUNK_BYTES, deleteSaveData, readSaveBlob, resetSaveStore, saveStoreDiagText, SavePhaseError, SMALL_CHUNK_BYTES, sweepSaveChunks, SWEEP_MIN_AGE_MS, usingSmallChunks, writeSave } from '../src/game/saveStore';
+import { CHUNK_BYTES, deleteSaveData, dropPrevBackups, readSaveBlob, resetSaveStore, saveStoreDiagText, SavePhaseError, SMALL_CHUNK_BYTES, sweepSaveChunks, SWEEP_MIN_AGE_MS, usingSmallChunks, writeSave } from '../src/game/saveStore';
 import { isStorageProblem } from '../src/game/storageGuard';
 import { gunzipText, gzipChunks } from '../src/game/snapshot';
 
@@ -147,5 +147,18 @@ describe('saveStore', () => {
     await same(await readSaveBlob('g'), a);
     expect(db.m.get('meta:g')).toEqual({ v: 1 });
     expect(chunksOf('g')).toBe(1);
+  });
+  it('(5/12) fuld kvote: dropPrevBackups sletter den rullende backup og dens generation, gemmet selv er urørt', async () => {
+    const a = bytes(CHUNK_BYTES + 10), b = bytes(CHUNK_BYTES + 20, 3);
+    await writeSave('g', new Blob([a]), { id: 'g' });
+    await writeSave('g', new Blob([b]), { id: 'g' }, undefined, () => true);
+    expect(db.m.get('save:g~prev')).toBeTruthy();
+    expect(chunksOf('g')).toBe(4);
+    expect(await dropPrevBackups()).toBe(2);
+    expect(db.m.has('save:g~prev')).toBe(false);
+    expect(db.m.has('meta:g~prev')).toBe(false);
+    expect(chunksOf('g')).toBe(2);
+    await same(await readSaveBlob('g'), b);
+    expect(await dropPrevBackups()).toBe(0);
   });
 });
