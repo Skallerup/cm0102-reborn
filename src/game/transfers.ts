@@ -45,6 +45,7 @@ import { cmGbp } from './cmMoney';
 import { offerLive, offersFollowPlayer } from './offerLive';
 import { cashRound, cashUnits } from '../i18n';
 import { cmNeedsPermit, cmPermitOn, cmWorkPermit } from './cmPermit';
+import { drain, type DayGen } from './dayProgress';
 
 /** (MODERN_PARITY 3) € ↔ originalens £ med faktoren for klubben, pengene tilhører (cmMoney.ts – den originale database: 0,86 som toGbp/fromGbp) */
 const toK = (eur: number, cid?: number) => Math.round(eur * cmGbp(gs(), cid || undefined));
@@ -2588,7 +2589,8 @@ function cmAiDelay(o: TransferOffer, p: Player, buyer: Club, cx: SlDueCtx): bool
   o.respondBy = addDays(g.date, cx.sched(7, 0));
   return false;
 }
-function cmAiAiDue(cx: SlDueCtx) {
+/** (telefoner, hovedtråden) dagens behandling som generator: yield før hvert forfaldent bud – samme rækkefølge og tal (dayProgress.ts) */
+function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
   const g = gs();
   let closed = false;
   // daily_update 0x8c5880 begynder med fristtabellen 0x8c6bc0 (→ 0x8c4e10)
@@ -2604,6 +2606,7 @@ function cmAiAiDue(cx: SlDueCtx) {
   }
   for (let o of g.offers.slice()) {
     if ((!o.cmAi && !o.cmLoanH) || !cmOpen(o) || o.respondBy > g.date) continue;
+    yield;
     const p = g.players[o.player];
     let buyer = g.clubs[o.buyer];
     const home = p ? p.loan?.from ?? p.club : 0;   // hovedkontraktens klub (en udlejet: moderklubben)
@@ -2863,7 +2866,8 @@ function cmFutureDue(): boolean {
   }
   return any;
 }
-setSlDue(cmAiAiDue);
+const cmAiAiDue = (cx: SlDueCtx): void => drain(cmAiAiDueGen(cx));
+setSlDue(cmAiAiDue, cmAiAiDueGen);
 setSlApply(cmShortlistApply);
 
 // ---------- frikøbsklausuler hos menneskestyrede klubber ----------

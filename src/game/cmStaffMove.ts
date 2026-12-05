@@ -75,6 +75,7 @@ import { NAT7F } from './cmWageGame';
 import { addDays, ageOn } from './dates';
 import { recordStaffMove } from './staffMoves';
 import { coachSlots } from './cmCoachSlots';
+import { drain, type DayGen } from './dayProgress';
 
 const s16 = (v: number) => (v << 16) >> 16;
 const ftol = (x: number) => (Number.isFinite(x) ? Math.trunc(x) : 0) | 0;
@@ -544,10 +545,14 @@ function staffBidDone(g: GameState, m: CmStaffMove, refill: boolean): void {
  *  CA += rand(6) − rand(6); højst PA) og afbalanceringen 0x539490. Oraklet: Keith Creamer/Norwich omdømme 1 → 225 → 438 … → 4.440 (21/11-01) – uden
  *  den stod stabens omdømme stille (mange på 1), så den nye managers vurdering 0x69d1b0 fyrede for mange (punkt 14b). Kontraktdelen (+0x4f/sproget
  *  0x5d3378) springes over i originalen (kontrakten er nulstillet før grenen). */
-export function cmStaffNpDaily(g: GameState): void {
+export function cmStaffNpDaily(g: GameState): void { drain(cmStaffNpDailyGen(g)); }
+/** cmStaffNpDaily som generator (telefonernes hovedtråd, dayProgress.ts): yield pr. 64 personer – samme rækkefølge og tal */
+export function* cmStaffNpDailyGen(g: GameState): DayGen {
   if (!cmStaffOn(g)) return;
   const day = dayNum(g.date);
+  let k = 0;
   for (const s of Object.values(g.staff)) {
+    if ((++k & 63) === 0) yield;
     if (!s.club || s.cmExtra || !s.cmNp || s.role === 'manager') continue;
     const club = g.clubs[s.club];
     if (!club || club.nation === undefined || club.nation < 0) continue;
@@ -616,7 +621,9 @@ function staffRivals(g: GameState, sid: number): number {
 }
 
 /** dagligt: buddene, hvis tid er kommet – sælgeren har sagt ja (0x8c8160), personen svarer (se filhovedet), handlen og nyheden (0x8c34e0/0x8dbef0) */
-export function cmStaffMovesDaily(g: GameState): void {
+export function cmStaffMovesDaily(g: GameState): void { drain(cmStaffMovesDailyGen(g)); }
+/** cmStaffMovesDaily som generator (telefonernes hovedtråd, dayProgress.ts): yield før hver person – samme rækkefølge og tal */
+export function* cmStaffMovesDailyGen(g: GameState): DayGen {
   if (!cmStaffOn(g) || !g.cmStaffMoves?.length) return;
   // ældre gemte spil: bud, der ventede på menneskets Respond, får personens svar som alle andre (1–5 dage)
   for (const m of g.cmStaffMoves) if (m.h) {
@@ -631,6 +638,7 @@ export function cmStaffMovesDaily(g: GameState): void {
   const bySid = new Map<number, CmStaffMove[]>();
   for (const m of due) { const l = bySid.get(m.s); if (l) l.push(m); else bySid.set(m.s, [m]); }
   for (const [, ms] of bySid) {
+    yield;
     let best = 2.75, win: { m: CmStaffMove; terms: ReturnType<typeof cmStaffTerms> } | null = null;
     for (const m of ms) {
       const r = staffOfferScore(g, m);

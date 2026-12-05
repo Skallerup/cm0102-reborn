@@ -22,6 +22,7 @@ import { intlHooks } from './hooks';
 import { cmSquadOf, cmIntlMatchReport, cmIntlRetiredFrom, selectFinals, selectSquad, type FixName } from './cmIntlSquad';
 import { cmFifaRanking, cmFifaRecord, type FifaComp } from './cmFifa';
 import { cmWpFifaRecord, cmWpIntlMatch } from './cmPermit';
+import { drain, type DayGen } from './dayProgress';
 
 export interface IntlRow { n: number; p: number; w: number; d: number; l: number; gf: number; ga: number; pts: number }
 export interface IntlTie { stage: string; a: number; b: number; hg?: number; ag?: number; pens?: boolean; winner?: number }
@@ -611,7 +612,9 @@ function dutyIds(): Set<number> {
 setIntlDuty(onIntlDuty);
 
 /** Hver dag (fra sim.ts): landsholdsvinduer og slutrunder */
-export function intlDaily() {
+export function intlDaily() { drain(intlDailyGen()); }
+/** intlDaily som generator (telefonernes hovedtråd, dayProgress.ts – landskampene én ad gangen) */
+export function* intlDailyGen(): DayGen {
   const g = gs();
   if (g.draft) return;
   const md = g.date.slice(5);
@@ -619,7 +622,7 @@ export function intlDaily() {
   // ægte tilstand med den originale database: originalens kalender (cmIntl.ts – landskampdatoerne 0x5ca4f0, venskabskampene 0x5cbdf0, U21-kampene
   // 0x7e6720, EM-kvalifikationen) i stedet for de fire vinduer, VM-kvalifikationen i 2001 og de 64 stærkestes venskabskampe
   const cm = !!intlHooks.cmDay && cmIntlOn(g);
-  if (cm) intlHooks.cmDay!();
+  if (cm) { if (intlHooks.cmDayGen) yield* intlHooks.cmDayGen(); else intlHooks.cmDay!(); }
   else {
     if (WINDOWS.some((w) => addDays(g.date, 2).slice(5) === w)) { const opp = planWindow(addDays(g.date, 2)); callUpNews([...opp.keys()], opp); }
     if (WINDOWS.includes(md)) { const busy = qualRound(); friendlies(busy); u21Friendlies(); }

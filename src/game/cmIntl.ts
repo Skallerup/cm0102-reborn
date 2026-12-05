@@ -32,6 +32,7 @@ import { intlState, playNation, type IntlRow, type IntlTie } from './internation
 import { cmIntlSquadDaily, cmNatList, cmSquadOf, cmWithdrawInjured, initSquads, selectForFixture, type SelFixture } from './cmIntlSquad';
 import { cmFifaDaily, cmFifaInit } from './cmFifa';
 import { cmFinalsBusy, cmFinalsDay, cmFinalsDuty } from './cmIntlFinals';
+import { drain, type DayGen } from './dayProgress';
 
 export { cmIntlOn };
 
@@ -277,7 +278,9 @@ export function cmIntlFriendlyDay(g: GameState, iso: string): void {
 }
 
 /** dagens planlagte landskampe (U21 og venskabskampe) og EM-kvalifikationen */
-export function cmIntlPlayDay(g: GameState): void {
+export function cmIntlPlayDay(g: GameState): void { drain(cmIntlPlayDayGen(g)); }
+/** cmIntlPlayDay som generator (telefonernes hovedtråd, dayProgress.ts): yield før hver landskamp – samme rækkefølge og tal */
+export function* cmIntlPlayDayGen(g: GameState): DayGen {
   if (!cmIntlOn(g)) return;
   const s = cmState(g);
   const today = s.fix.filter((f) => f.d === g.date);
@@ -285,7 +288,7 @@ export function cmIntlPlayDay(g: GameState): void {
     s.fix = s.fix.filter((f) => f.d !== g.date);
     if (g.cmPickNt === 1) s.played = [...(s.played ?? []).filter((f) => f.d >= addDays(g.date, -1)), ...today];
     // kampens fyldspillere (0x90dc66) laver playNation for begge hold
-    for (const f of today) playNation(f.h, f.a, f.u21 ? 'u21' : 'friendly');
+    for (const f of today) { yield; playNation(f.h, f.a, f.u21 ? 'u21' : 'friendly'); }
   }
   s.fix = s.fix.filter((f) => f.d >= g.date);
   cmEuroQualDay(g);
@@ -496,7 +499,8 @@ function dutyNations(): number[] {
 
 // Friendly::update_for_date er en af turneringerne (0x5cc850's vtbl+0x14(dato, 1)): også i forkørslen – dage før starten lægger kampe efter den
 registerPrerun('comps1', (g, _day, iso) => { inPrerun = true; try { cmIntlFriendlyDay(g, iso); if (cmIntlOn(g)) euroQualDrawDay(g, iso); } finally { inPrerun = false; } });
-intlHooks.cmDay = () => {
+intlHooks.cmDay = () => drain(intlHooks.cmDayGen!());
+intlHooks.cmDayGen = function* (): DayGen {
   const g = gs();
   // NationalTeams (0x76a4e0/0x76a840) og FIFA_RANKINGS (0x58dd50) bygges ved spilstarten – hos os på den første dag
   if (!g.intl?.cmSq) { cmFifaInit(g); initSquads(g); }
@@ -505,7 +509,7 @@ intlHooks.cmDay = () => {
   cmCallupDaily(g);
   callUps(g);
   cmIntlFriendlyDay(g, g.date);
-  cmIntlPlayDay(g);
+  yield* cmIntlPlayDayGen(g);
   // 0x76b56d–0x76b579: [this+0x24] er bygget (en landskamp på i dag + 14) → 0x7777e0 – efter udtagelserne (også EM-kvalifikationens i cmEuroQualDay)
   const D = addDays(g.date, 14);
   if (cmIntlOn(g) && calIntl.on?.(g, D)?.length) cmNtCallupClash(g, D);

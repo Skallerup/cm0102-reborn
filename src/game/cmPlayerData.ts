@@ -1133,11 +1133,11 @@ export function* cmContractDailyGen(g: GameState, squadOf: (club: number) => Pla
   if (!cmMediaOn(g)) return;
   const d = new Date(`${g.date}T00:00:00Z`), y = d.getUTCFullYear();
   const doy = Math.round((d.getTime() - Date.UTC(y, 0, 1)) / 86400000);
-  if (doy % 7 === 0 || !g.cmClubUnhappy) clubGrievanceCounts(g, squadOf);
+  if (doy % 7 === 0 || !g.cmClubUnhappy) { clubGrievanceCounts(g, squadOf); yield; }
   const day = dayNum(g.date);
   let k = 0;
   for (const p of Object.values(g.players)) {
-    if ((++k & 255) === 0) yield;
+    if ((++k & 63) === 0) yield;
     if (cmGenerated(g, p) || !p.club || !p.contract) continue;                       // 0x5ce306: staffposterne 0..[0xae2364]
     const c = p.cmContract; if (!c) continue;
     const cl = g.clubs[p.club];

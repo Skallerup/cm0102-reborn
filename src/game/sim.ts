@@ -5,7 +5,7 @@ import './cmQuickMatch';   // engine+0 (0x6b66a0) – registrerer postHooks.quic
 import { cmAbandoned, cmWxDaily, cmWxFix, cmWxPostponeDay } from './cmWeather';
 import { cmClubRepWeekly } from './cmClubRepWeek';
 import { cmOwnStaffContractsDaily, cmStaffOffersDaily } from './cmStaff';
-import { cmStaffMovesDaily, cmStaffNpDaily } from './cmStaffMove';
+import { cmStaffMovesDailyGen, cmStaffNpDailyGen } from './cmStaffMove';
 import { cmActive, cmGenerated, cmLogic, cmMarketOn, cmMediaOn, cmStaffOn, cmAfterMatch, clubRepMem, cmContractDailyGen, cmFlagSet, cmRand, cmSquadMoraleDaily, MORALE_OFF, withFlagCtx } from './cmPlayerData';
 import { HOLIDAY_AI } from './cmHoliday';
 import { cmCupTiedAfterMatch, cmIneligible, cmSquadCounts, cmSquadRule } from './cmEligibility';
@@ -24,7 +24,7 @@ import { cmRumoursDaily } from './cmRumours';
 import { cmTrainSquads } from './cmTraining';
 import { recordAiTactics } from './engine/grid/aiTeam';
 import { promoteIfShort } from './reserves';
-import { intlDayResults, intlDaily } from './international';
+import { intlDayResults, intlDailyGen } from './international';
 import { reservesDaily } from './reserves';
 import { awolMonthly } from './rules2001';
 import { squadNumbersDaily } from './squadNumbers';
@@ -71,7 +71,7 @@ import { cmEuroCatchUp, cmEuroDay, cmEuroNextSeason, cmEuroPlayDay, cmEuroGroups
 import { compHooks, finHooks, intlHooks } from './hooks';
 import { cmCmOn, cmContractManagerDayGen } from './cmContractManager';
 import { cmReceivershipValues, cmValuesDaily } from './cmValueGame';
-import { cmContractsDaily, cmExpireOutsideDaily, cmSeasonDaily, endDueLoansDaily, freeAgentDrift, monthlyClubReps, seasonRollover, spawnDueRegens, youthIntake, youthPreview } from './season';
+import { cmContractsDailyGen, cmExpireOutsideDaily, cmSeasonDaily, endDueLoansDaily, freeAgentDrift, monthlyClubReps, seasonRollover, spawnDueRegens, youthIntake, youthPreview } from './season';
 import { cmMainNation, cmSeasonForNewNation, cmSeasonOn } from './cmSeason';
 import { cmRefreshTransferBudgets, cmTransferBudgetRaw, humanClubIds as cmHumanClubIds } from './cmBudget';
 import { cmInMemory, cmRetireDaily } from './cmRetire';
@@ -849,9 +849,12 @@ function* newDayGen(): DayGen {
   // MANAGER_MANAGER::daily_update 0x68f9c0 for dagen, der lige er spillet (efter dagens kampe – cmBoardGame.ts; kun den originale database i ægte tilstand)
   // turneringernes vt+0x14 0x6847c0 (før MANAGER_MANAGER): Champions League-gruppernes 0x684cd0 → statusnyheden (cmEurope.ts)
   cmEuroGroupsDaily(g);
+  yield;
   // Cup::update_for_date 0x51f890 → 0x5851d0: Champions League's næste fase, når alle grupper/kvalifikationen er færdigspillet (cmEurope.ts)
   cmEuroDay(g, true);
+  yield;
   cmBoardDaily(g);
+  yield;
   // Weather::update_city_weather 0x922ee0 (tidspunkt 2, efter dagens kampe – cmWeather.ts)
   cmWxDaily(g);
   g.date = addDays(g.date, 1);
@@ -865,11 +868,14 @@ function* newDayGen(): DayGen {
   if (g.draft) { draftDay(); return; }
   // (16/11) den originale database i ægte tilstand: sæsonskiftet pr. land på nøglelandstabellens dag (cmSeason.ts – Europa 20/6, Norge 27/11 …),
   // kontrakterne og lejeaftalerne udløber dagligt; ellers alle lande 1/7
-  if (cmSeasonOn(g)) { cmSeasonDaily(); cmContractsDaily(); } else if (month(d) === 7 && day(d) === 1) seasonRollover();
-  intlDaily();
+  if (cmSeasonOn(g)) { cmSeasonDaily(); yield; SLICE_STATS.phase = 'cmContractsDaily'; yield* cmContractsDailyGen(); } else if (month(d) === 7 && day(d) === 1) seasonRollover();
+  yield;
+  yield* intlDailyGen();
+  yield;
   // ægte tilstand med den originale database: originalens baggrundskampe (fixture −2, 0x84be20 – cmReserves.ts); spillets egne reserve-
   // nyheder (reserves.ts – findes ikke i exe'en) kun i ældre spil uden originalens reservekampe (cmReserveMatches.ts)
   if (cmResOn(g)) { if (!RES_SKIP.on) cmResDaily(g); } else if (!cmRsvOn(g)) reservesDaily();
+  yield;
   // originalens reservekampe for de spilbare klubber (FIXTURE_MANAGER 0x5aaf00 → 0x7e6380 – cmReserveMatches.ts)
   if (cmRsvOn(g)) cmRsvDaily(g);
   // vinduerne lukket: frie agenter, ingen ville have, forsvinder til lavere rækker/udlandet
@@ -880,18 +886,24 @@ function* newDayGen(): DayGen {
   const cmMorale = cmFit && cmMediaOn(g) && !MORALE_OFF;
   dayProg(0.02, 'daily');
   yield;
+  SLICE_STATS.phase = 'cal';
   // League::update_for_date 0x6847c0: tv-flytningerne 4 uger frem (cmCalendar.ts – originalens skema for de engelske ligaer)
   cmCalendarDay(g);
   // (runde 10C) Europas lodtrækninger på deres dato (Cup::update_for_date 0x51f890 – cmEurope.ts); næste sæsons turneringer fra den første
   // lodtrækning i juni (CL-kvalifikationen 26/6 – før sæsonskiftet)
+  SLICE_STATS.phase = 'euro';
   cmEuroNextSeason(g);
   cmEuroDay(g);
+  SLICE_STATS.phase = 'cups';
   // (22/11) FA Cup'en som originalen: deltagerne 3/10 og runderne på deres lodtrækningsdato (competitions.ts)
   cmFaCupDay(g);
   // (30/11) English Vans Trophy (EngAutoglassTrophy – competitions.ts cmVansDay)
   cmVansDay(g);
+  SLICE_STATS.phase = 'fit';
   cmFitDay(g);
+  SLICE_STATS.phase = 'permit';
   cmPermitDaily(g);
+  SLICE_STATS.phase = 'records';
   // Staff_Records ved turneringernes afslutning (mester/op-/nedrykning/pokal – gårsdagens sidste kampe, cmMedia.ts)
   cmRecordsDaily(g, squad);
   // 0x5cccd0 om tirsdagen: klubbernes omdømme efter ligaplaceringen (cmClubRepWeek.ts – lige før klubtabellen 0x5cd776)
@@ -901,7 +913,8 @@ function* newDayGen(): DayGen {
   yield;
   yield* cmContractDailyGen(g, squad);
   // 0x5ce2d0's gren for ikke-spillerne: stabens omdømme og CA (cmStaffMove.ts)
-  cmStaffNpDaily(g);
+  SLICE_STATS.phase = 'staffNp';
+  yield* cmStaffNpDailyGen(g);
   yield;
   // 0x5cdb2c (efter 0x4c7ac0): FIFA's nye transfersystem – nyhederne 6/8 og 1/9-2001, [0xa83608] = 5 (cmTransferRules.ts)
   cmTransferRulesDay(g);
@@ -978,7 +991,7 @@ function* newDayGen(): DayGen {
   yield;
   answerPendingRenewals();
   yield;
-  if (cmStaffOn(g)) { cmStaffOffersDaily(g); cmStaffMovesDaily(g); forEachHuman(() => cmOwnStaffContractsDaily(g)); }
+  if (cmStaffOn(g)) { cmStaffOffersDaily(g); yield; SLICE_STATS.phase = 'staffMoves'; yield* cmStaffMovesDailyGen(g); yield; SLICE_STATS.phase = 'ownStaff'; forEachHuman(() => cmOwnStaffContractsDaily(g)); }
   // CONTRACT_MANAGER::daily_update 0x4c7ac0 (0x5cd406) kører i 0x5cccd0 ved hvert tidspunkt lige EFTER TRANSFER_MANAGER 0x8c5880 (0x5cd3ee) –
   // og dermed efter klubløkken (0x5cdc5b–0x5cdd6d, der kører ved datoskiftet før dagens tidspunkt 0). 0x4c7ac0 gør kun noget i tidspunkt 0
   // (de faste datoer) og 2 (personløkken, beslutningerne, frigivelserne, værdierne 0x4c7ec5). Før (til 4/12) kørte den midt i dagsblokken,
@@ -1320,10 +1333,10 @@ async function sliceDay<T>(it: DayGen<T>, sliceMs: number): Promise<T> {
   IN_DAY.on = true;
   try {
     for (;;) {
-      const t1 = now();
+      const t1 = now(), ph = SLICE_STATS.phase;
       const r = it.next();
       const dt = now() - t1;
-      if (dt > SLICE_STATS.maxMs) { SLICE_STATS.maxMs = dt; SLICE_STATS.maxAt = `${SLICE_STATS.phase}${r.done ? ' (end)' : ''}`; }
+      if (dt > SLICE_STATS.maxMs) { SLICE_STATS.maxMs = dt; SLICE_STATS.maxAt = `${ph}→${SLICE_STATS.phase}${r.done ? ' (end)' : ''}`; }
       if (r.done) return r.value;
       if (now() - t >= sliceMs) { await new Promise((res) => setTimeout(res, 0)); t = now(); }
     }

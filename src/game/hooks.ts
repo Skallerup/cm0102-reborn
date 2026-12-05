@@ -1,5 +1,6 @@
 // Kroge mellem moduler, der ellers ville importere hinanden i ring (ingen imports her).
 import type { Competition, GameState } from './types';
+import type { DayGen } from './dayProgress';
 
 /** Draft-ligaen registrerer, hvad der sker, når ligaen er færdig */
 export const compHooks: {
@@ -28,7 +29,7 @@ export const compHooks: {
 /** (ægte tilstand) NationalTeams::get_current_competition 0x7751e0 + turneringens vtable +0x70 for landsholdet (cmNatTeams.ts sætter den) */
 export const natCompHook: { fn?: (g: GameState, n: number) => { f: number; t: number } | null } = {};
 
-export const intlHooks: { cmDay?: () => void; dutyNations?: () => number[]; gridOn?: () => boolean;
+export const intlHooks: { cmDay?: () => void; /** cmDay som generator (yield mellem landskampene – telefonernes hovedtråd) */ cmDayGen?: () => DayGen; dutyNations?: () => number[]; gridOn?: () => boolean;
   /** (ægte tilstand) 0x7757d0: spilleren er hos sit landshold på datoen (pick_teams kandidatløkke 0x6dcbc9) */
   ntAway?: (p: import('./types').Player, club: number, date: string) => boolean;
   /** (ægte tilstand) 0x775cd0: en udtaget spiller skadet i `days` dage (Injury::add_injury 0x62d994) */

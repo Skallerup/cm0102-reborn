@@ -44,7 +44,7 @@ import { getClubFinance_5a0590 } from './cmWage';
 import { leagueClash } from './cmBoardInterest';
 import { GEN } from './cmGen/index';
 import { humanClub_600a50, withMemScope, withMemScopeGen } from './cmWageGame';
-import { drain, type DayGen } from './dayProgress';
+import { drain, SLICE_STATS, type DayGen } from './dayProgress';
 import { contractFlag_5445x0, value_840d80_impl, value_840d80_any, PV_DIRECT } from './cmSlEval';
 import { registerAskingPrice, askingForget } from './cmAskingPrice';
 import { cmStaffBudget } from './cmBudget';
@@ -3108,7 +3108,9 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
   gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean): DayGen {
   if (!cmShortlistOn(g) || !g.cmPlan) return;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0, c0 = cpuNow();
+  SLICE_STATS.phase = 'sl.build';
   const S = yield* buildSlMemGen(g);
+  SLICE_STATS.phase = 'sl.order';
   yield;
   // 0x5cdab0: 0x53db40(0) – [0xae2d1c] efter omdømmet (før klubløkken)
   clubOrderDaily(g);
@@ -3124,6 +3126,7 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
   yield* withMemScopeGen(g, withSharedPersonsGen(g, (function* (): DayGen { for (let ci = 0; ci < clubs.length; ci++) {
     if (ci) yield;
     const c = clubs[ci];
+    SLICE_STATS.phase = `sl.club ${c.id}`;
     // fremdriftsbjælken (dagens Web Worker – ui/dayWorker.ts): dagens brøkdel, klubløkken er det meste af dagen
     if (prog && (ci & 15) === 0) prog(0.1 + 0.8 * (ci / clubs.length));
     // (0x5cdcb4: alle klubber med land +0x53 – også de inaktive divisioner, fx Englands non-league, og de skjulte ligaer)
@@ -3139,16 +3142,19 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
     if (!humanClub0(g, c.id)) makeBids(S, c.id, off);
     tt = tick('d.bids', tt);
   } })()));
+  SLICE_STATS.phase = 'sl.finish';
   SL_DIAG.end?.(S);
   const ev = finishSl(S);
   SL_STATS.days++; SL_STATS.bids += ev.filter((x) => x.kind === 'bid').length;
   if (t0) SL_STATS.ms += performance.now() - t0;
   SL_STATS.cpuMs += cpuNow() - c0;
   tt = now();
+  SLICE_STATS.phase = 'sl.apply';
   applyHook(ev);
+  SLICE_STATS.phase = 'sl.due';
   // TRANSFER_MANAGER::daily_update 0x8c5880 → process_due_offer 0x8c63a0: de computer → computer-bud, hvis tid er kommet (også dagens med 0 dage)
   DUE_S = S;
-  try { dueHook({
+  try { yield* dueHook({
     loanAnswer: (pid, buyer, seller) => loanAnswer_84af00(S, pid, buyer, seller),
     delay: (pid, buyer, site, loan) => offerDelay(S, pid, buyer, site, loan),
     interest: (pid, buyer) => moveInterest(S, pid, buyer),
@@ -3196,8 +3202,10 @@ export interface SlDueCtx {
   /** schedule_offer 0x8c6220(bud, dage, tidspunkter)'s dagsdel: dage + 1, når [0xae2c88] + tidspunkterne > 2 */
   sched(days: number, slices: number): number;
 }
-export function setSlDue(f: (cx: SlDueCtx) => void): void { (globalThis as { __cmSlDue?: (cx: SlDueCtx) => void }).__cmSlDue = f; }
-const dueHook = (cx: SlDueCtx) => (globalThis as { __cmSlDue?: (cx: SlDueCtx) => void }).__cmSlDue?.(cx);
+type SlDueHooks = { __cmSlDue?: (cx: SlDueCtx) => void; __cmSlDueGen?: (cx: SlDueCtx) => DayGen };
+/** `gen` = samme behandling som generator (yield mellem buddene – telefonernes hovedtråd, dayProgress.ts) */
+export function setSlDue(f: (cx: SlDueCtx) => void, gen?: (cx: SlDueCtx) => DayGen): void { const h = globalThis as SlDueHooks; h.__cmSlDue = f; h.__cmSlDueGen = gen; }
+function* dueHook(cx: SlDueCtx): DayGen { const h = globalThis as SlDueHooks; if (h.__cmSlDueGen) yield* h.__cmSlDueGen(cx); else h.__cmSlDue?.(cx); }
 
 /** menneskets lejebud, når ønskelisterne ikke kører (SL_ON slået fra – fx under vitest): en hukommelse til lejligheden (buildSlMem) for
  *  sælgerens svar 0x84af00 og svartiden 0x8cc5b0 – de samme funktioner som dagens behandling */

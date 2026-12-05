@@ -55,6 +55,7 @@ import { legacyExtended } from './rules';
 import { cmEuroPrepareNext, cmEuroRolloverStart } from './cmEurope';
 import { cmMainNation, cmNatSeason, cmSeasonDue, cmSeasonOn, seasonYearAfter } from './cmSeason';
 import { compHooks } from './hooks';
+import { drain, type DayGen } from './dayProgress';
 
 const pname = (p: Player) => `${p.first} ${p.last}`.trim();
 
@@ -215,11 +216,15 @@ export function endDueLoansDaily() {
   for (const p of Object.values(g.players)) if (p.loan && p.loan.until <= g.date) endLoanIfDue(p, g.date);
 }
 
-function contractsAndLoans() {
+function contractsAndLoans() { drain(contractsAndLoansGen()); }
+/** contractsAndLoans som generator (telefonernes hovedtråd, dayProgress.ts): yield pr. 64 spillere – samme rækkefølge og tal */
+function* contractsAndLoansGen(): DayGen {
   const g = gs();
   const today = g.date; // 1. juli (den originale database i ægte tilstand: hver dag)
   const cmOn = cmCmOn(g);
+  let k = 0;
   for (const p of Object.values(g.players)) {
+    if ((++k & 63) === 0) yield;
     endLoanIfDue(p, today);
     // den originale database i ægte tilstand: computerklubbernes udløb styres af CONTRACT_MANAGER 0x4c7ac0 (cmContractManager.ts – spilleren bliver
     // med den udløbne kontrakt, til han vil væk eller er sat fri)
@@ -253,8 +258,9 @@ function contractsAndLoans() {
 
 /** (16/11) Den originale database i ægte tilstand: sæsonskiftet sker pr. land (cmSeason.ts), så kontrakter og lejeaftaler udløber dagen efter
  *  datoen i stedet for ved sæsonskiftet 1/7 (originalens CONTRACT_MANAGER kører dagligt – computerklubberne i hukommelsen: cmContractManager.ts) */
-export function cmContractsDaily() {
-  if (cmSeasonOn(gs())) contractsAndLoans();
+export function cmContractsDaily() { drain(cmContractsDailyGen()); }
+export function* cmContractsDailyGen(): DayGen {
+  if (cmSeasonOn(gs())) yield* contractsAndLoansGen();
 }
 
 /** kontrakten er udløbet: spilleren forlader klubben uden kontrakt */
