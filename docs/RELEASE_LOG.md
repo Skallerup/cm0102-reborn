@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): K5 r8: 0x5a7f20/0x5a8090 overskrift efter param 14 (altid 0 via 0x77bbe0) → altid 'can't handle the pressure'; K5 188 → 187; fp uændret
 - 2026-12-05 – Skudt live (v0.47.0): Ejerens datatab (2 faner): tabLock (Web Locks/BroadcastChannel), løbenummer + spildato-vagt lokalt, api save-commit 409 ved ældre, ~prev-backup lokalt+sky, Gendan forrige version
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren: staffAttrValue → cmStaffAttr (ikke-spillerposten) som StaffClassic
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren (Neil Saunders): linktype staff i stabsnyheder (scout.contractReminder, cm.staffExpires), useOpenLink/newsStaffId før navneopslag; linked() kører genitive()
