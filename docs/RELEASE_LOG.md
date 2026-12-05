@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Fællesskab #43: databaseegenskab cupModern (world-cm.json) → FA Cup-rundeposten +0x0d = 3, omkampe 0 i 2026/27; 01/02 urørt; fp uændret
 - 2026-12-05 – Skudt live (v0.47.0): Fællesskab #42: gitteradapteren satte xg 0 – nu pr. skud ud fra afstand/vinkel (ingen RNG, motor uændret)
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12: swUpdate.ts – reg.update() → waiting → SKIP_WAITING → controllerchange → reload; nødudgang afregistrér SW + ryd caches én gang pr. fane
 - 2026-12-05 – Skudt live (v0.47.0): cm-sl-memcheck 0 afvigelser: nation +0x8e fra nation.dat i hukommelsesbroen (15 lande havde 0), referencen skriver staff +0x56..+0x5d og landsholdsklubber (natSquadClubs); fp a7ba7960f8ce7d23 → 8b3cf3e2120b3748
