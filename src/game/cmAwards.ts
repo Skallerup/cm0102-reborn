@@ -1026,8 +1026,14 @@ function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: num
     const r = first.mgr || !club ? 0 : hsh(first.id, m + yr! * 12) % 3;
     params.body = !club ? 'nc' : r === 0 ? 'c' : r === 1 ? 'w' : 't';
   } else {
-    // 0x931070: ((staff / x) + y) % 6 – *estimeret* id + sæson
-    key = `cmaw.yh.${(Math.max(0, first.id) + season) % 6}`;
+    // 0x930880 overskrift (arg3 = 0): send_news 0x9304f0's pladser 6 = vinderens staff (+0xe), 11 = toerens staff (+0x26, −1 uden),
+    // 20 = vinderens staff +0x69 (ikke-spillerposten) som byte. 0x931070: (trunc(plads11 / max(1, byte)) + plads6) % 6 (C-rest), 0–4 =
+    // tabellen 0x93134c, ellers 0xad59e4 "{award} award decided" – den også for prisen [0x9cfae8] (French Most Unpopular Player of the
+    // Year, 0x611ba6 / 0x93105a). Spillere har ingen ikke-spillerpost (byte 0 → 1); for managere er byten adressens laveste byte (heapen –
+    // findes ikke uden for exe'en), her 1. Staff-id = spillerens/managerens id i spillet (som 0x767907).
+    const q = (w[1] ? Math.max(0, w[1].id) : -1) + Math.max(0, first.id);
+    const h = q % 6;
+    key = `cmaw.yh.${name === 'French Most Unpopular Player of the Year' || h < 0 || h > 4 ? 5 : h}`;
     const r = hsh(first.id, season) % 3;
     params.body = `${w.length >= 3 ? 3 : 2}${'cwp'[r]}`;
   }

@@ -135,8 +135,11 @@ function injuryNews(g: GameState, kind: 'injury' | 'recovered' | 'light', p: Pla
   if (kind === 'light') { asOwner(p.club, () => addNews({ cat: 'injury', key: 'injury.cmLight', params: { player: pname(p), injury: key, days: ((inj.w28 - inj.w2a) << 16) >> 16 }, link: { kind: 'player', id: p.id } })); return; }
   if (kind === 'recovered') asOwner(p.club, () => addNews({ cat: 'injury', key: 'news.recovered', params: { player: pname(p), last: p.last, injury: key }, link: { kind: 'player', id: p.id } }));
   // CM 01/02 (strengene i cm0102.exe): overskriften "Keane injured" / "suffers injury" / "injury shocker" / "Injury blow for …" / "out for …",
-  // brødteksten "X will be out of action for <periode> after he suffered <skade>." – hvilken overskrift og periodens ord er *estimeret*
-  else asOwner(p.club, () => addNews({ cat: 'injury', key: `injury.o.h${p.id % 5}`, params: { player: pname(p), last: p.last || pname(p), injury: key, range: rangeKey(inj.w2a), days: inj.w2a }, link: { kind: 'player', id: p.id } }));
+  // brødteksten "X will be out of action for <periode> after he suffered <skade>." Overskriften (0x77bc80, nyhed 0x7d0 fra 0x62dca0 –
+  // 0x780615/0x78068c): r = (plads 4 = skadetypen (byte) + plads 0 = staff) % 3; plads 7 = skadens +0x28 > 100 → shocker/blow/out for,
+  // ellers injured/suffers/out for. Staff = spillerens id i spillet. Ikke porteret: kategori 0 (sygdom, 0x62ec00 → "struck down with",
+  // 0xa66740) og 0xc (typerne 0x4d–0x51, 0x78049d) – de får her de almindelige. Periodens ord (0x7e5780) er *estimeret*.
+  else asOwner(p.club, () => addNews({ cat: 'injury', key: `injury.o.h${[[0, 1, 4], [2, 3, 4]][inj.w28 > 100 ? 1 : 0][(inj.t + Math.max(0, p.id)) % 3]}`, params: { player: pname(p), last: p.last || pname(p), injury: key, range: rangeKey(inj.w2a), days: inj.w2a }, link: { kind: 'player', id: p.id } }));
   void g;
 }
 
