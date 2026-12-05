@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Hurtigere spildage: kontraktfasen bruger ca. 13 % mindre tid.", en: "Faster game days: the contract phase takes about 13% less time." },
       { da: "Opdateringsbeskeden kommer ikke længere igen og igen på iPhone: den vises kun, når der faktisk er en ny version, og højst én gang.", en: "The update message no longer keeps coming back on iPhone: it only shows when there really is a new version, and at most once." },
       { da: "Spillerens fremtidsønsker nævner nu positionen som i originalen (fx left back, central midfielder).", en: "Player future lines now name the position as in the original (e.g. left back, central midfielder)." },
       { da: "Fejlmeldingen ved en afbrudt Continue Game viser nu, hvornår spillet sidst kom videre, og om fanen var skjult.", en: "The interrupted Continue Game report now shows when the game last made progress and whether the tab was hidden." },
