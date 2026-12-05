@@ -25,6 +25,7 @@ import { aiPrematch, PREMATCH_ATTR_KEYS, recordAttr } from './aiPrematch';
 import { aiTeamSetup, captainInputOf, joinedOf, keepBack, type AiPickCtx } from './aiTeam';
 import { captainValue } from './roleScore';
 import { pickFlags, rotationMode, ROT_MASKS } from './pickTeam';
+import { FNP } from '../../fnProbe';
 import { PRESET_TACTICS } from './presetTactics';
 import { presetTable } from './tacticTable';
 import { aiMode as aiModeOf, teamStrength, type AiModeInput } from './aiMode';
@@ -1314,6 +1315,14 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       const r = aiTeamSetup({ squad: cands, tac: ctx.managers?.[side]?.tac ?? null, mode: pre.mode, rep: rep(side as Side), oppRep: rep(other(side as Side)),
         compType: ctx.compType ?? 0, rand, pick: ctx.contention ? { ...ctx.pick?.[side], leagueMember: ctx.contention[side] } : ctx.pick?.[side] ?? undefined, reserve: !!ctx.reserve,
         b1a: rotMode[side], b16: rot16[side] });
+      // fnreplay (docs/FNREPLAY.md): pick_team 0x6dbc50's svar – flag, rotation (hold +0x1a/+0x16), de 11 og bænken (ingen virkning uden lytter)
+      if (FNP.on) {
+        const d: Record<string, number> = { club: ctx.pick?.[side]?.clubId ?? -1, side, rep: rep(side as Side), opp: rep(other(side as Side)), flags: r.flags, b1a: rotMode[side], b16: rot16[side] ? 1 : 0,
+          n: cands.length, compRep: passCompRep ?? -1, compType: ctx.compType ?? 0 };
+        r.lineup.forEach((id, i) => { d[`x${i}`] = id ?? 0; });
+        r.bench.forEach((id, i) => { d[`b${i}`] = id; });
+        FNP.on(0x6dbc50, d);
+      }
       const pr = PRESET_TACTICS[r.presetIndex];
       if (pr && r.lineup.every((id) => id !== null)) {
         map = maps[side] = { preset: pr, table: presetTable(pr), slotOf: r.entry.masks.map((_, i) => i), masks: r.entry.masks, masks2: r.entry.masks2, flags: r.entry.flags,
