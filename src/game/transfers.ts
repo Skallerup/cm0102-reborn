@@ -2247,6 +2247,10 @@ export function cmShortlistApply(events: SlEvent[]) {
     const human7 = !!(p.club && isHumanClub(p.club) && e.free7 && e.k);
     if (p.club && isHumanClub(p.club) && !human7) {
       if (refusedBy(p, buyer.id)) continue;
+      // add_transfer_offer 0x8be884: et menneske som sælger får 28 dage til at svare (addBid: e.days). Før 5 dage: et ubesvaret bud udløb, pladsen
+      // blev genudfyldt (0x843e10 → 0x83f3a0), og samme klub bød igen få dage efter (ejeren 5/12: ~9 bud på Disley på 6 uger). Ingen cmAi: det er
+      // mennesket, der svarer (Respond), ikke dagsbehandlingen 0x4ce4e0/0x8c63a0 (cmAiAiDue)
+      o.respondBy = addDays(g.date, e.days ?? 28);
       g.offers.push(o);
       if (e.loan && cmMediaOn(g)) asOwner(p.club, () => addNews(cmLoanOfferNews(o, p, buyer)));
       else asOwner(p.club, () => addNews({ cat: 'transfer', key: e.loan ? 'transfer.incomingLoan' : 'transfer.incomingBid', params: { club: buyer.name, player: pname(p), fee: o.fee }, link: { kind: 'offer', id: o.id } }));
