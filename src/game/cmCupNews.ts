@@ -144,3 +144,20 @@ export function cmCupDrawNews(g: GameState, comp: Competition, f: Fixture, date:
     if (isHumanClub(c)) asOwner(c, () => addNews({ cat: 'match', key: 'cmcup.draw', params: { ...params }, link: { kind: 'comp', id: comp.id } }));
   }
 }
+
+/** NewsItem type 0x27 – "draw today": Cup::draw_round 0x51c410 (0x51c647–0x51c7d3) efter lodtrækningen, når rundens kampe +0x1a ≥ 2, rundens
+ *  +0x0d & 0x200 = 0 (fast parring – ingen lodtrækning) og turneringen hverken er en slutrunde (0x76d940) eller en venskabsturnering (0x5c6710).
+ *  Pladserne: 0 turneringen, 1 etapen (+0x3a), 2 rundens id (+7), 4 +0x44, 5 runden, 6 0, 7 = (+0xab + 1 < +0xac – en tidligere trukket runde
+ *  er endnu ikke sat op), 3 = klubben. Modtagerne: turneringens første Σ(+0x1c, runde 0..r) deltagere (+0xa7 – de hold, der er kommet med til og
+ *  med runden) med +5 = 0 (ikke ude) og en menneskelig manager (0x7875e0); hver får sin egen (0x7861e0). Teksten 0x77bc80 type 0x27 (0x77f20c):
+ *  overskriften a67414 "{kampens navn} draw today" (0x4bfa30 form 2), brødteksten med form 1: plads 7 ≠ 0 → a674f4 "The draw for the {navn} is
+ *  made today.", ellers a67458 "{klubbens korte navn +0x38} have been entered into the draw for the {navn} which is decided today."
+ *  Oraklet frø 1 (Arsenal): 27/9 Liga Cup R3 og 9/12 FA Cup R3, tidspunkt 1 (PM), plads 7 = 0; ingen ved R4/QF/SF (0x200) og CL QF (0x200). */
+export function cmCupDrawTodayNews(g: GameState, comp: Competition, clubs: number[], w30: number, w32: number, early: boolean): void {
+  const rt = w30 < 1000 ? w30 - (w30 % 10) : w30;
+  for (const c of new Set(clubs)) {
+    if (c < 0 || !g.clubs[c] || !isHumanClub(c)) continue;
+    asOwner(c, () => addNews({ cat: 'match', key: 'cmcup.today', params: { club: g.clubs[c].short, fc: comp.name, fs: w32, fr: rt, early: early ? 1 : 0 },
+      link: { kind: 'comp', id: comp.id } }));
+  }
+}

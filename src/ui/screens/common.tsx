@@ -293,6 +293,8 @@ function bodyKey(n: NewsItem): string {
   // tv-flytningen (cmCalendar.ts): dagen, tidspunktet eller "chosen" (0x77c5ab/0x77c675); pokalpræmien (cmFinance.ts, 0x48e590)
   // lodtrækningen (0x77e6f4): med/uden stadion, ét eller to ben (a67854/a678cc/a677a8/a677f8)
   if (n.key === 'cmcup.draw') return `cmcup.draw.${n.params?.stad ? 's' : 'n'}${n.params?.legs ? 2 : 1}`;
+  // "draw today" (0x77f20c, type 0x27): plads 7 ≠ 0 → a674f4, ellers a67458
+  if (n.key === 'cmcup.today') return `cmcup.today.${n.params?.early ? 'a' : 'b'}`;
   if (n.key === 'cmcal.tv' && typeof n.params?.body === 'string') return `cmcal.tvb.${n.params.body}`;
   // 0x77c2ac: 0x5aac70 uden sammenstød (plads 7 = −1, fra 0x5abb10) → a691c8 'due to international call-ups'
   if (n.key === 'cmcal.moved' && n.params?.nt) return 'cmcal.moved.bodyNt';

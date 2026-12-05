@@ -39,7 +39,7 @@ import { compHooks } from './hooks';
 import { rng } from './rng';
 import { addNews, gs, indexFixture, unindexFixture } from './state';
 import { asOwner, isHumanClub } from './humans';
-import { cmCupDrawNews } from './cmCupNews';
+import { cmCupDrawNews, cmCupDrawTodayNews } from './cmCupNews';
 import { cmCalendarOn, cmPlaceFixture } from './cmCalendar';
 import { CM_EURO_DATES, CM_EURO_ROUNDS } from './data/cmEuroTables';
 import { cmEuroRows } from './cmEuroRows';
@@ -619,24 +619,35 @@ function teamsFor(g: GameState, c: Competition, step: number): number[] | null {
   return entry;
 }
 
-/** sim.ts newDay: lodtrækningerne på deres dato (eller dagen efter, at holdene kendes) */
-export function cmEuroDay(g: GameState): void {
+/** sim.ts newDay: lodtrækningerne på deres dato (eller dagen efter, at holdene kendes); `end` = efter dagens kampe (CL's faseskift 0x5851d0) */
+export function cmEuroDay(g: GameState, end = false): void {
   if (!cmEuroOn(g)) return;
+  if (end) {
+    const c = g.comps.CL;
+    if (!c?.meta?.cmEuro || c.finished) return;
+  }
   // set_predicted_positions ved opsætningen: første dag med turneringerne efter forkørslen/indhentningen før spilstarten (0x4c0720 læser
   // konditionen 0x62c400, der opdaterer posterne – i forkørslen ville det flytte dens kampdage, oraklet 2001: Intertoto 1/8); også gamle spil
-  if (!g.cmEuroCatchUp) for (const id of ['CL', 'UEFA', 'UIC']) { const c = g.comps[id]; if (c?.meta?.cmEuro && !c.finished && !c.meta.cmPP) cmEuroPredict(g, c); }
+  if (!end && !g.cmEuroCatchUp) for (const id of ['CL', 'UEFA', 'UIC']) { const c = g.comps[id]; if (c?.meta?.cmEuro && !c.finished && !c.meta.cmPP) cmEuroPredict(g, c); }
   // IntertotoCup 0x633d40: finalens vindere til UEFA Cup'en
   const uic = g.comps.UIC, uefa = g.comps.UEFA;
-  if (uic?.meta?.cmEuro && uefa?.meta?.cmEuro && !uefa.meta.cmUic && decided(uic, 'F')) { uefa.meta.cmUic = 1; uefaAdd(g, stageTies(uic, 'F').map((t) => t.winner!)); }
-  for (const id of ['UIC', 'CL', 'UEFA', 'ESC']) {
+  if (!end && uic?.meta?.cmEuro && uefa?.meta?.cmEuro && !uefa.meta.cmUic && decided(uic, 'F')) { uefa.meta.cmUic = 1; uefaAdd(g, stageTies(uic, 'F').map((t) => t.winner!)); }
+  for (const id of end ? ['CL'] : ['UIC', 'CL', 'UEFA', 'ESC']) {
     const c = g.comps[id];
     if (!c?.meta?.cmEuro || c.finished) continue;
     for (let guard = 0; guard < 3; guard++) {
       const m = metaOf(c);
       if (m.step >= stepsOf(m).length) break;
       const [key, table, idx] = stepsOf(m)[m.step];
+      // (5/12) Champions League's næste fase (gruppespil 1/2, kvartfinalen) trækkes ikke på en dato: Cup::update_for_date 0x51f890 (0x51f8cb–
+      // 0x51f904) kalder vt+0x28 = 0x5851d0, når alle under-turneringer er færdige – stage + 1 → 0: draw_phase1_groups 0x585290, 8:
+      // draw_phase2_groups 0x585ab0, 12: draw_quarter_finals 0x586330 (+ set_up_round 0x51c800 → nyheden 0x14) – samme dag som de sidste
+      // kampe, efter dem (oraklet frø 1: CL QF-nyheden 13/3 tidspunkt 2, rundetabellens lodtrækningsdato er 14/3). Her: `end` (sim.ts newDay
+      // før datoskiftet, efter dagens kampe).
+      const adv = id === 'CL' && (key === 'G1' || key === 'G2' || key === 'QF');
+      if (adv !== end) break;
       const dd = drawDate(m, idx, table);
-      if (dd && g.date < dd) break;
+      if (!adv && dd && g.date < dd) break;
       const teams = teamsFor(g, c, m.step);
       if (!teams) break;
       drawStep(g, c, key, table, idx, teams);
@@ -871,6 +882,9 @@ function drawStep(g: GameState, c: Competition, key: string, table: string, idx:
   } else {
     pairs = pairTeams(g, teams, r);
   }
+  // draw_round 0x51c647: nyheden 0x27 ("draw today") til de menneskelige hold i lodtrækningen – ikke ved fast parring (0x200), finaler (+0x1a < 2)
+  // og draw_quarter_finals 0x586330 (kalder ikke 0x51c410)
+  if (r.ties >= 2 && !(r.f0d & 0x200) && !(m.cmEuro === 'CL' && key === 'QF')) cmCupDrawTodayNews(g, c, teams, r.id, 0, false);
   createTies(g, c, key, r, date, pairs!);
 }
 
@@ -907,6 +921,7 @@ export function cmEuroPlayDay(g: GameState, d: string, play: (f: Fixture) => voi
   try {
     cmEuroDay(g);
     for (const f of Object.values(g.fixtures).filter((x) => ids.has(x.comp) && !x.result && x.date === d)) play(f);
+    cmEuroDay(g, true);
   } finally {
     g.userClub = userClub;
   }
@@ -930,6 +945,7 @@ export function cmEuroCatchUp(g: GameState, play: (f: Fixture) => void): void {
       cmEuroDay(g);
       const todays = Object.values(g.fixtures).filter((f) => ids.has(f.comp) && !f.result && f.date === d);
       for (const f of todays) play(f);
+      cmEuroDay(g, true);
     }
   } finally {
     g.date = today;

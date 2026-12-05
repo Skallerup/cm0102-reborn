@@ -847,6 +847,8 @@ function newDay() {
   // MANAGER_MANAGER::daily_update 0x68f9c0 for dagen, der lige er spillet (efter dagens kampe – cmBoardGame.ts; kun den originale database i ægte tilstand)
   // turneringernes vt+0x14 0x6847c0 (før MANAGER_MANAGER): Champions League-gruppernes 0x684cd0 → statusnyheden (cmEurope.ts)
   cmEuroGroupsDaily(g);
+  // Cup::update_for_date 0x51f890 → 0x5851d0: Champions League's næste fase, når alle grupper/kvalifikationen er færdigspillet (cmEurope.ts)
+  cmEuroDay(g, true);
   cmBoardDaily(g);
   // Weather::update_city_weather 0x922ee0 (tidspunkt 2, efter dagens kampe – cmWeather.ts)
   cmWxDaily(g);

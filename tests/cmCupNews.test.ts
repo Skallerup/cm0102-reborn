@@ -57,7 +57,7 @@ describe('0x4b0b80 brødteksten', () => {
   });
   it('alle skabeloner findes på engelsk og dansk med samme pladsholdere', () => {
     const keys = Object.keys(en).filter((k) => k.startsWith('cmcup.'));
-    expect(keys.length).toBe(126); // + gruppens status cmcup.g6 + 0x9a3ed4 (cmEuroGroupNews.test.ts) + lodtrækningen 0x14 (5)
+    expect(keys.length).toBe(129); // + gruppens status cmcup.g6 + 0x9a3ed4 (cmEuroGroupNews.test.ts) + lodtrækningen 0x14 (5) + 'draw today' 0x27 (3)
     for (const k of keys) {
       expect(da[k], k).toBeTruthy();
       const ph = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
@@ -70,6 +70,10 @@ describe('0x14 lodtrækningen (0x77e6f4)', () => {
   it('overskriften a6776c og brødteksterne a67958 + a67854/a678cc/a677a8/a677f8 er exe-strengene', () => {
     const head = '{club} will play {opp} in the {fixB}.\n\n';
     expect(en['cmcup.draw']).toBe('{fixS} draw');
+    // 0x77f20c (type 0x27): a67414 / a674f4 / a67458
+    expect(en['cmcup.today']).toBe('{fixS} draw today');
+    expect(en['cmcup.today.a']).toBe('The draw for the {fix} is made today.');
+    expect(en['cmcup.today.b']).toBe('{club} have been entered into the draw for the {fix} which is decided today.');
     expect(en['cmcup.draw.s1']).toBe(`${head}The game will be played at {stad} on {date}.`);
     expect(en['cmcup.draw.s2']).toBe(`${head}The first leg will be played at {stad} on {date}.`);
     expect(en['cmcup.draw.n1']).toBe(`${head}The game will be played on {date}.`);

@@ -6,7 +6,7 @@ import { rng, rand90cfc0Of } from './rng';
 import { addNews, gs, indexFixture, newsRelevant } from './state';
 import { cmLeagueNewsOn } from './cmLeagueNews';
 import { asOwner, forEachHuman } from './humans';
-import { cmCupDrawNews } from './cmCupNews';
+import { cmCupDrawNews, cmCupDrawTodayNews } from './cmCupNews';
 import { celebrateTrophy } from './fans';
 import type { Competition, Fixture, GameState, MatchResultShort, TableRow, Tie } from './types';
 import { econIncome } from './econ';
@@ -661,13 +661,40 @@ function cmFaCupCompDay(g: GameState, comp: Competition): void {
     // draw_round 0x51c4c7: +0x0d & 0x400 → sort_round_teams 0x51d2d0 (seedet – GER R1–R3); ellers randomize_round_teams 0x51e220
     // (+0x0b & 4 → 0x51d9f0 er ikke porteret – ingen af de porterede landes runder har den)
     const seed = m.cmSeed as number[] | undefined;
-    const pairs = cmCupRoundMatchFlags(key, year, r) & 0x400
+    const f0d = cmCupRoundMatchFlags(key, year, r);
+    // (5/12) +0x0d & 0x200 (Liga Cup R4/QF/SF): ingen lodtrækning (0x51c5e4 springer 0x51e220 over) – parringen er kamptræets map_fixture_tree
+    // 0x518790 (0x518fb1–0x5190f6): forrige rundes kamp i (i rækkefølge) får kamp rand(rundens +0x1a) i runden, første ledige side (+0xa = a, så
+    // +0xc = b), ellers næste kamp (rundt). Kun runder uden nye hold (+0x1c = 0) og uden oversiddere.
+    const pairs = f0d & 0x200 && shape[2] === 0 && !bye.length && pool.length === prev.length && pool.length === 2 * ties
+      ? cmTreePairs(pool, ties, cmRand(g.seed ?? 0, 0x518790, year, r))
+      : f0d & 0x400
       ? cmSortRoundTeams(pool, ties, (c) => { const i = ent.indexOf(c); return i >= 0 ? seed?.[i] ?? 0 : 0; }, cmRand(g.seed ?? 0, 0x51d2d0, year, r),
         !!(cmCupRoundFlags(key, year, r) & 4), (c) => g.clubs[c]?.nation, alone)
       : cmRandomizeRound(pool, ties, cmRand(g.seed ?? 0, 0x51e220, year, r), alone);
     if (alone.length || bye.length) m.cmFaBye = alone;
+    // draw_round 0x51c647: nyheden 0x27 til de menneskelige hold, der stadig er med (en uafgjort kamps to hold for dens tomme plads)
+    if (ties >= 2 && !(f0d & 0x200)) {
+      const info = cmCupRound(key, year, r, m.roundsTotal as number, !!m.cmDirect);
+      const still = pool.flatMap((c) => (c >= 0 ? [c] : prev.filter((t) => cmPendOf(t.id) === c).flatMap((t) => [t.a, t.b])));
+      if (info) cmCupDrawTodayNews(g, comp, still, info.cm.w30, 0, false);
+    }
     createCupRound(comp, pairs, r, calendar(g.season));
   }
+}
+
+/** map_fixture_tree 0x518790 (0x518fb1–0x5190f6) for en runde med fast parring (+0x0d & 0x200): forrige rundes kampe i rækkefølge – kamp i's
+ *  vinder (`pool[i]`) får kamp j = rand(ties) i runden; er side a (+0xa) optaget, side b (+0xc); er begge optaget, j + 1 (rundt). Side a er
+ *  hjemme (set_home_teams_for_round 0x51e870 med +0x0b = 0 bytter ikke). */
+export function cmTreePairs(pool: number[], ties: number, rand: (n: number) => number): [number, number][] {
+  const slots: [number | null, number | null][] = Array.from({ length: ties }, () => [null, null]);
+  for (const c of pool) {
+    const j0 = rand(ties);
+    for (let j = j0, n = 0; n < ties; j = (j + 1) % ties, n++) {
+      if (slots[j][0] === null) { slots[j][0] = c; break; }
+      if (slots[j][1] === null) { slots[j][1] = c; break; }
+    }
+  }
+  return slots.map(([a, b]) => [a ?? -1, b ?? -1] as [number, number]);
 }
 
 /** etapenavnene for SWE's hovedrunder (runde-id 30, 40, 50, 120, 130, 150) */
