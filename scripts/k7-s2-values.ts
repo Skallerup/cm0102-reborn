@@ -28,11 +28,13 @@ if (process.argv[2] === 'o') {
     const { loadOrCreate } = await import('./lib/snapshot');
     const w = JSON.parse(readFileSync(process.env.WORLD!, 'utf8'));
     loadOrCreate({ world: w, worldFile: process.env.WORLD, club: 'Arsenal', seed: Number(process.argv[3]), mode: 'authentic', managerName: 'Test Smoke', advanceTag: 'k7third', advance: () => { throw new Error('intet snapshot'); }, date: process.env.SNAPD ?? '2002-07-13' });
+    const { cmGbp } = await import('../src/game/cmMoney');
     const g = gs(); const V: Record<string, number[]> = {};
-    for (const p of Object.values(g.players) as { club: number; value: number; virtual?: boolean }[]) {
+    // Player.value er i € (cmValuesApply: +0x52 / cmGbp) – oraklets +0x52 er £ (r8: uden omregningen ser vores værdier 1/0,86 = 1,16× for høje ud)
+    for (const p of Object.values(g.players) as any[]) {
       const c = g.clubs[p.club]; if (!c || p.virtual) continue;
       const t = TIER[g.comps[c.league]?.name ?? g.leagues[c.league]?.name ?? '']; if (!t) continue;
-      if (p.value > 0) (V[t] ??= []).push(p.value);
+      if (p.value > 0) (V[t] ??= []).push(p.value * cmGbp(g, p.club));
     }
     out('U', g.date.slice(0, 10), V);
     if (process.env.NAMES) for (const l of readFileSync(process.env.NAMES, 'utf8').trim().split('\n')) {
