@@ -2,6 +2,11 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): i18n genitive() i t(): {x}s efter navn på s/x/z → apostrof (da/nb/de) / intet (sv); 'Neil Saunders'-påmindelsen var Mansfields scout (staff 24337), motoren korrekt
+- 2026-12-05 – Skudt live (v0.47.0): Approach To Sign 1:1 (0x870650 @0x8729e8–0x872b30: udløb ≤ 182 dage 0x867d30 / FIFA-beskyttelse 0x868210, ikke menneskeklub 0x600c90, 0x8d0a70) – ejerens Raselemane/Mansfield 17/8-2003; fp uændret
+- 2026-12-05 – Skudt live (v0.47.0): cal-cups: Cup::update_for_date 0x51f890 – runden trækkes på rundetabellens dato med tomme pladser; kamp + 0x14 sættes op, når begge hold kendes (cmCupPendResolve, Tie.k); Arsenal FA R3 9/12 (før 20/12), LC R4/QF som oraklet; fp 439946615fa6c724 → f355528df924df5d
+- 2026-12-05 – Skudt live (v0.47.0): Byttehandler 1:1 (ejeren, Disley/Hyde): 0x8d3520's svar efter buddets tilstand, 0x8eef60 sidste bud kan ikke forhandles, club_records 0x448760 kun med buddets beløb; fp uændret
+- 2026-12-05 – Skudt live (v0.47.0): tr-target r6: 0x8cd240 selling_club_must_accept i computer→computer-svaret (0x8c81bb); 0x8c8090 ellers ens; £5–10M-gabet er sæson 2 og antallet af dyre PL-bud, ikke sælgerens svar; fp uændret
 - 2026-12-05 – Skudt live (v0.47.0): renew-expiry (ejeren, Matt Brown): forlængelsens udløb = juni år(i dag)+år som kravet 0x85fc50 (før +1 år sep–dec → 0x866830 ~0,75 → nej); Contract Expires viser samme år; Mansfield 27/12 11/28 → 28/28 ja; tests/cmRenewExpiry.test.ts
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren (Beckham): jobskifte nulstiller roller/skytter fra gammel klub (dropForeignRoles i takeOverClub + reparation i upgradeLoaded); test jobSwitchTakers
 - 2026-12-05 – Skudt live (v0.47.0): engine-badday del 3+4: init_matchs historieløkke 0x6b8d2c–0x6b9745 (matchStories.ts) + 0x6b74a0 uden mediekæden (cmMatchStoriesGame.ts; 0x40000 @0x6b7776/0x6b7955, 0x2000000/0x4000000, +0x40), poster via 0x6d1d1e til [0xb67dc8], 0x547810 = managerens yndlinge; ls20 16/16 bit for bit før tik 0; fp ab2839887cc8946f → d5a28be0e4140f7b
