@@ -591,6 +591,7 @@ function slotsOf_bb8(m: CmMem, item: number): Answer4d49a0 | null {
 function answerNews(g: GameState, p: Player, x: Answer4d49a0, toClub: number): void {
   const club = g.clubs[x.club];
   if (!club || !toClub || !isHumanClub(toClub)) return;
+  ANSWER_STATS.sent++;
   const userClub = g.userClub ?? 0;
   ANSWER_STATS.sent++;
   const edi = userClub === x.club;
