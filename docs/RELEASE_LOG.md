@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Ejeren (Beckham): jobskifte nulstiller roller/skytter fra gammel klub (dropForeignRoles i takeOverClub + reparation i upgradeLoaded); test jobSwitchTakers
 - 2026-12-05 – Skudt live (v0.47.0): engine-badday del 3+4: init_matchs historieløkke 0x6b8d2c–0x6b9745 (matchStories.ts) + 0x6b74a0 uden mediekæden (cmMatchStoriesGame.ts; 0x40000 @0x6b7776/0x6b7955, 0x2000000/0x4000000, +0x40), poster via 0x6d1d1e til [0xb67dc8], 0x547810 = managerens yndlinge; ls20 16/16 bit for bit før tik 0; fp ab2839887cc8946f → d5a28be0e4140f7b
 - 2026-12-05 – Skudt live (v0.47.0): staff-offers (ejeren): stabsprofilens Transfer → Offers som 0x87dd80 @0x87e599 (bud +0x2f=1 → 0xa8abb4 "{Club} - free transfer", synlighed 0x600c90/+0x2d/0x7f7490); cmStaffOpenOffers
 - 2026-12-04 – Skudt live (v0.46.0): news-scope 0x14: lodtrækningens nyhed (0x51cb90/0x51bbc9 → tekst 0x77e6f4, 10 sprog); Arsenal 9,3 mod orakel 5,7 (lodtrækningsdag afviger: 0x51f890); fp → ab0990c029cc5100 (kun nyheder; NONEWS dc44400c047fbf60 uændret)

@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Rettet: efter et jobskifte står kaptajn, straffe-, frispark- og hjørnesparkskytter fra den gamle klub ikke længere i taktikken (også i gemte spil).", en: "Fixed: after changing club, captain and penalty, free-kick and corner takers from the old club no longer stay in your tactic (also in saved games)." },
       { da: "Kampmotoren trækker nu originalens kampoptakt (spillerhistorierne) før afsparket, og efter kampen kan spillerne få klager i kontrakten som i originalen (bl.a. \"dårlig dag\" og utilfredshed med at blive skiftet ud).", en: "The match engine now runs the original's pre-match player stories before kick-off, and after a match players can get contract grievances as in the original (e.g. \"bad day\" and being substituted)." },
       { da: "Stabsprofilen viser nu åbne bud under Offers på Transfer-fanen (\"{klub} - fri transfer\"), også når en anden klub har budt på din egen stab.", en: "The staff profile now shows open offers under Offers on the Transfer tab (\"{club} - free transfer\"), including when another club has made an offer for your own staff." },
     ],
