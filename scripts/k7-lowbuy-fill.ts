@@ -195,8 +195,10 @@ const inc = (o: Record<string, Record<string, number>>, a: string, b: string) =>
 const rows: unknown[] = [];
 // RJ=1 (kræver NOHOOK=1 på vores side): hvorfor afvises kandidaterne på PL-købernes pladser – blokken i 0x83f3a0, der springer til 0x840a81,
 // pr. kandidatens division (PL/D1/…/X/-); kandidaten = listen [esp+0x90] + 12·[esp+0x40] ved 0x83fa25
+// RJV=1 (tr-target r9): nøglen deles på målets værdi +0x52 (≥ 1M: '+'); RJB=1: kun pladser med budget +7 > 0
+const rjKey = () => `${rjBuyer}>${stTier(rjSt)}${process.env.RJV && m.s32(rjSt + 0x52) >= 1e6 ? '+' : ''}`;
 const RJ = !!process.env.RJ, rjTab: Record<string, Record<string, number>> = {};
-const rjSmp: Record<string, number[][]> = {}, rjWill: Record<string, number[][]> = {}; let rjClub = 0, wlBlocks: number[][] = [], wlPrev = NaN, wlPc = 0, wlSrc = ''; const wlTab: Record<string, Record<string, number[]>> = {}, stgTab: Record<string, Record<string, number>> = {}; let rjRaw = 0, rjSt = 0, rjLast = 0, rjOn = false, rjBuyer = '';
+const rjSmp: Record<string, number[][]> = {}, rjWill: Record<string, number[][]> = {}; let rjClub = 0, wlBlocks: number[][] = [], wlPrev = NaN, wlPc = 0, wlSrc = ''; const wlTab: Record<string, Record<string, number[]>> = {}, stgTab: Record<string, Record<string, number>> = {}; let rjSlot = 0, rjB24 = 0; let rjRaw = 0, rjSt = 0, rjLast = 0, rjOn = false, rjBuyer = '';
 // AF=1 (med RJ=1): pr. kandidat ved 0x840481 (sælgerens svar 0x84af00 på købsbuddet): bud [esp+0x24]+[esp+0x18], arg6/7 (ebx/edi), prisen
 // (esi @0x84b0e7, vej: arg6 / +0x52 / 0x4d1600), svaret og maks [esp+0x94] – rækkerne [køber, staffId, status, div, bud, a6, pris, vej, svar, +0x52, [esp+0x34] efter]
 const STG2 = new Set([0x84029a, 0x8402a7, 0x840327, 0x8404ad, 0x8404c1, 0x8404cd, 0x84060e, 0x840642, 0x84094e, 0x840586, 0x840159, 0x840167]);
@@ -205,6 +207,8 @@ const XP = !!process.env.XP, xpRows: unknown[][] = []; let xpPend: unknown[] | n
 const xpKey = (st: number) => `${m.u16(st + 0x12)}/${m.s16(st + 0x10)}/${m.u32(st + 0x1a) ? m.s32(m.u32(st + 0x1a)) : -1}`;
 const AF = !!process.env.AF; const afRows: unknown[][] = [], bRows: unknown[][] = []; let b6Path: string[] = []; const b6Tab: Record<string, Record<string, number>> = {}; let afCur: unknown[] | null = null, afIn = false;
 if (RJ) TRACE.f = (pc, R) => {
+  // B24W=1 (r9): første blok, hvor pladsens +0x24 skifter (forrige blok → denne, før/efter)
+  if (process.env.B24W && rjSlot) { const v = m.u8(rjSlot + 0x24); if (v !== rjB24) { inc(rjTab, 'B24W', `${rjLast.toString(16)}>${pc.toString(16)}:${rjB24.toString(16)}>${v.toString(16)}`); rjB24 = v; } }
   if (!rjOn) return;
   if (AF && pc >= 0x84b6f0 && pc < 0x84b8a0) { if (pc === 0x84b6f0) b6Path = []; b6Path.push(pc.toString(16).slice(3)); return; }
   if (AF && (pc === 0x84029a || pc === 0x8402a7) && rjSt) { const k = getContract(m, rjSt); inc(b6Tab, `${stTier(rjSt)}:${k ? deservedStatus_4ca470(m, rjSt, k) : 'x'}`, `${pc === 0x84029a ? 1 : 0} ${b6Path.join(',')}`); if (k) { const y = m.u16(k + 0x2f), d = m.s16(k + 0x2d); inc(b6Tab, `exp:${stTier(rjSt)}:${deservedStatus_4ca470(m, rjSt, k)}`, y > 1900 ? new Date(Date.UTC(y, 0, 1 + d)).toISOString().slice(0, 7) : `${y}`); } }
@@ -250,9 +254,9 @@ if (RJ) TRACE.f = (pc, R) => {
   // b24@fe12: pladsens +0x24 ved 0x8d0040-kaldet (bit 0 er sat dér – lejevejen, også på pladser, der startede som købspladser)
   if (pc === 0x83fe12 && rjSt) inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, `b24@fe12:${m.u8(m.u32((R.ebp + 8) >>> 0) + 0x24) & 0x1f}`);
   if (pc === 0x83fa25) { rjSt = S0 + 0x6e * m.s32((R.edx + 12 * R.ecx) >>> 0); }
-  else if (pc === 0x840a81 && rjSt) { inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, rjLast.toString(16)); rjSt = 0; }
-  else if (pc === 0x8400da && rjSt) inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, 'eval');
-  else if (pc === 0x84093f && rjSt) inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, 'best');
+  else if (pc === 0x840a81 && rjSt) { inc(rjTab, rjKey(), rjLast.toString(16)); rjSt = 0; }
+  else if (pc === 0x8400da && rjSt) inc(rjTab, rjKey(), 'eval');
+  else if (pc === 0x84093f && rjSt) inc(rjTab, rjKey(), 'best');
   else if (pc === 0x84013e && rjSt) {
     rjRaw = R.ecx | 0;
     // RAW=1: rå score ved 0x84013e (ecx = 0x840d80's ud-værdi [esp+0x2c]) mod tærsklen [esp+0x68] og bedste [esp+0x58]; [esp+0x18] = 0x840d80's retur (værdi),
@@ -280,12 +284,12 @@ for (let ix = 0; ix < nc; ix++) {
     // ny søgning på den tømte plads (som 0x83b6e0 @0x83ba96: +0x24 bit 0 ryddes før kaldet) – skrivningerne genskabes bagefter
     const save = [...Array(37)].map((_, k) => m.u8(s + k));
     m.w32(s + 0xf, -1); m.w32(s + 0x13, -1);
-    rjOn = RJ && t === 'PL'; rjBuyer = t; rjClub = ix; TRACE.on = rjOn;
+    rjSlot = s; rjB24 = m.u8(s + 0x24); rjOn = RJ && t === 'PL' && (!process.env.RJB || (save[7] | (save[8] << 8) | (save[9] << 16) | (save[10] << 24)) > 0); rjBuyer = t; rjClub = ix; TRACE.on = rjOn;
     slCall(realC ?? c, 0x83f3a0, slm, s, club, 0);
     TRACE.on = false; rjOn = false;
     const f1 = m.s32(s + 0xf), st1 = f1 > -1 ? S0 + 0x6e * f1 : 0;
     inc(tab, t, f1 > -1 ? stTier(st1) : 'ingen');
-    rows.push({ club: str(club + 4), cix: ix, t, f0, f1, h: (save[0x13] | (save[0x14] << 8) | (save[0x15] << 16) | (save[0x16] << 24)) | 0, grp: save[0x24] & 0x1e, s0: st0 ? m.s32(m.u32(st0 + 0x39)) : null, s1: st1 ? m.s32(m.u32(st1 + 0x39)) : null, b7s: (save[7] | (save[8] << 8) | (save[9] << 16) | (save[10] << 24)) | 0, rawCur: f0,  cur: f0 > -1 ? stTier(st0) : null, neu: f1 > -1 ? stTier(st1) : null, b7: m.s32(s + 7), b3: m.s32(s + 3), age: f1 > -1 ? m.u8(st1 + 0x22) : null, name: f1 > -1 ? str(m.u32(st1 + 8) + 4) : '' });
+    rows.push({ club: str(club + 4), cix: ix, t, f0, f1, h: (save[0x13] | (save[0x14] << 8) | (save[0x15] << 16) | (save[0x16] << 24)) | 0, grp: save[0x24] & 0x1e, s0: st0 ? m.s32(m.u32(st0 + 0x39)) : null, s1: st1 ? m.s32(m.u32(st1 + 0x39)) : null, b7s: (save[7] | (save[8] << 8) | (save[9] << 16) | (save[10] << 24)) | 0, rawCur: f0,  cur: f0 > -1 ? stTier(st0) : null, neu: f1 > -1 ? stTier(st1) : null, v0: st0 ? m.s32(st0 + 0x52) : null, v1: st1 ? m.s32(st1 + 0x52) : null, b7: m.s32(s + 7), b3: m.s32(s + 3), age: f1 > -1 ? m.u8(st1 + 0x22) : null, name: f1 > -1 ? str(m.u32(st1 + 8) + 4) : '' });
     save.forEach((v, k) => m.w8(s + k, v));
   }
 }
