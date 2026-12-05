@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Brugerrapport (telefon, hvid skærm/genindlæsning under Continue): telefoner kører dage i hovedtråden (top 490 → 361 MB heap), autogem i bidder, QuotaExceeded → ryd + nyt forsøg, ContinueInterrupted-melding, Genindlæs gemmer først
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12 reload-løkke: workbox skipWaiting + clientsClaim (registerType prompt beholdt – ingen auto-reload midt i spil); controllerchange → flushAutosave + toast
 - 2026-12-05 – Skudt live (v0.47.0): K5 r6: 0x8c28c0 → 0x8d8e90 type 4; 0x8d9480 skriver kun forhandlingssætningen ved type 3 (0x8d971f); K5 190 → 189; fp uændret
 - 2026-12-05 – Skudt live (v0.47.0): K5 r5: 0x7e5780 skadens varighed, 0x4d45f0/0x669bd0 sæsonslut uden række (februar), 0x6a89a0 sæson i gang, 0x881185 lønlinjen; K5 197 → 190; fp df55b3fc029814a3 → 95bcb7c913dbedce

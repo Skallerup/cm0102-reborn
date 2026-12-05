@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Continue på telefoner bruger nu langt mindre hukommelse – siden skulle ikke længere genindlæses midt i kørslen; fuldt lager ryddes og prøves igen.", en: "Continue on phones now uses far less memory – the page should no longer reload mid-run; a full storage is cleaned up and retried." },
       { da: "Opdateringsbeskeden bliver ikke længere hængende: en ny version aktiverer sig selv, og spillet gemmer, før du genindlæser.", en: "The update message no longer gets stuck: a new version activates itself, and the game saves before you reload." },
       { da: "Afviser en spiller dit kontrakttilbud, står der ikke længere \"However, he is willing to negotiate terms.\" – som i originalen.", en: "A player rejecting your contract offer no longer adds \"However, he is willing to negotiate terms.\" – as in the original." },
       { da: "⚠ Kræver et nyt spil: Skadenyheder angiver nu, hvor længe spilleren er ude, som i originalen (dagene til fuld kondition, med alle originalens trin), og kontrakter i lande uden egen sæsonslut udløber i februar.", en: "⚠ Requires a new game: Injury news now gives the time out as the original does (days until fully fit, with all of the original's steps), and contracts in nations without their own season end expire in February." },
