@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Intern: opdateringsbeskeden melder sin årsag, så vi kan finde den sidste iPhone-fejl.", en: "Internal: the update message reports its cause so we can find the last iPhone issue." },
       { da: "Forbundet: computerklubberne klager nu selv over dommeren efter store nederlag (bøde og bestyrelsens tillid), og forbundets svar på dine klager og udsættelser følger originalen.", en: "FA: AI clubs now complain about referees after heavy defeats (fine and board confidence), and the FA's replies to your complaints and postponement requests follow the original." },
       { da: "Hurtigere spildage: kontraktfasen bruger ca. 13 % mindre tid.", en: "Faster game days: the contract phase takes about 13% less time." },
       { da: "Opdateringsbeskeden kommer ikke længere igen og igen på iPhone: den vises kun, når der faktisk er en ny version, og højst én gang.", en: "The update message no longer keeps coming back on iPhone: it only shows when there really is a new version, and at most once." },
