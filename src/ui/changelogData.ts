@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Genoptag virker nu bedre, når browserens lager ikke kan læses (Chrome \"Internal error opening backing store\"): spillet prøver en ny forbindelse, viser en forståelig besked og tilbyder at fortsætte fra skykopien.", en: "Resuming is more robust when the browser storage cannot be read (Chrome \"Internal error opening backing store\"): the game retries on a fresh connection, shows a clear message and offers to continue from your cloud copy." },
       { da: "En almindelig genindlæsning henter nu altid den nyeste version af spillet (før krævede det en hård genindlæsning).", en: "A normal reload now always loads the newest version of the game (before it took a hard reload)." },
       { da: "Opdateringsbeskeden dukker ikke længere op igen efter en genindlæsning – den vises kun, når der er en ny version af spillet.", en: "The update message no longer reappears after a reload – it only shows when there is a new game version." },
       { da: "Mediernes historier om en spillers holdning og om spillere i verdensklasse vises nu med originalens tekst.", en: "Media stories about a player's attitude and world-class players now appear with the original text." },
