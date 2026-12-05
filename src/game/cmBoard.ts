@@ -501,7 +501,9 @@ export function suitable(env: BoardEnv, s: Person, c: number, minInterest: numbe
   if (C > 4250 && s.nation >= 0 && cn >= 0 && s.nation !== cn && s8(env.nat85(cn)) < 10) return false;
   if (H > 6250 && s.nation !== cn && s.job === 5 && crep < 5750) return false;
   // R3 (landsholdet på personens liste over ikke-likede klubber – præferencelisterne har kun klubber) / R4 (spiller → manager): findes ikke i spillet
-  const div = env.division(c), sdiv = s.club ? env.division(s.club) : null;
+  // R5: c->division / s->club->division (club +0x57) – databasens division, også i lande, der ikke spilles (som 0x69d1b0)
+  const dbDiv = (x: number) => (env.dbDivision ? env.dbDivision(x) : env.division(x));
+  const div = dbDiv(c), sdiv = s.club ? dbDiv(s.club) : null;
   if (s.job === 5 && div && s.club && sdiv) {
     if (s16(env.divLevel(div)) < s16(env.divLevel(sdiv))) return false;
     const srep = s16(env.clubRep(s.club));
