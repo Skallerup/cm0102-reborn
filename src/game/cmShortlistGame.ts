@@ -1774,7 +1774,9 @@ function smallWantMem(g: GameState, clubs: number[], hold: { S?: SlMem }): WantM
 }
 
 /** Bygger dagens hukommelse (alle klubber, de klubløse, pladserne, parrene, buddene, positionslisterne) */
-export function buildSlMem(g: GameState, opts: { noStale?: boolean; resume?: SlResume; moveBase?: boolean } = {}): SlMem {
+export function buildSlMem(g: GameState, opts: { noStale?: boolean; resume?: SlResume; moveBase?: boolean } = {}): SlMem { return drain(buildSlMemGen(g, opts)); }
+/** (telefoner, 5/12) buildSlMem som en dags generator: yield mellem opbygningens trin (hukommelsen, pladserne, værdierne) – samme hukommelse */
+export function* buildSlMemGen(g: GameState, opts: { noStale?: boolean; resume?: SlResume; moveBase?: boolean } = {}): DayGen<SlMem> {
   ensureCmp();
   slDayRelease(g);
   // (portionerne) som en ny arbejder: ingen varig hukommelse fra forrige portion (ellers udskydes spillerne – cmSlMem.ts stale)
@@ -1909,6 +1911,7 @@ export function buildSlMem(g: GameState, opts: { noStale?: boolean; resume?: SlR
     (O.c.m as SparseMem).release();
   }
   t = tick('want', t);
+  yield;
   // (runde 14) 0x540a50 går her gennem kæden til cmClubLinks.ts linkedClub_540a50 (ingen adapter svarer på den) – contractForClub_4cf5f0's genvej
   if (ENV.CM_SL_FAST540 !== '0') (M.c as { fast540?: boolean }).fast540 = true;
   const m = M.c.m;
@@ -1954,8 +1957,10 @@ export function buildSlMem(g: GameState, opts: { noStale?: boolean; resume?: SlR
   writePairs(S);
   writeOffers(S);
   t = tick('rest', t);
+  yield;
   writeValues(S);
   t = tick('values', t);
+  yield;
   buildPositionLists(S);
   tick('lists', t);
   return S;
@@ -2553,11 +2558,14 @@ export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {
   S.events = [];
   SL_OFFERED.days++; SL_OFFERED.ms += now() - t0;
 }
-function run842c00(S: SlMem, reqs: [number, number][], rand: (n: number) => number, seen?: Map<number, PlanSeen>): void {
+function run842c00(S: SlMem, reqs: [number, number][], rand: (n: number) => number, seen?: Map<number, PlanSeen>): void { drain(run842c00Gen(S, reqs, rand, seen)); }
+/** run842c00 som en dags generator: yield mellem klubbernes opfriskning (i portioner) og mellem tilbuddene (shared pr. tilbud – det samme som om
+ *  hele løkken: shared sætter kun den delte processortilstand og sætter den forrige tilbage) */
+function* run842c00Gen(S: SlMem, reqs: [number, number][], rand: (n: number) => number, seen?: Map<number, PlanSeen>): DayGen {
   const { m, g } = S;
   writeClubOrder(S);
   const clubs = Object.keys(g.cmPlan!).map(Number);
-  for (const cid of clubs) refreshClub(S, cid);
+  for (let i = 0; i < clubs.length; i++) { if (i && (i & 63) === 0) yield; refreshClub(S, clubs[i]); }
   // (hastighed, 5/12) før-billedet som kopier af de sider, klubbernes pladser og posterne står på (én memcpy pr. side i stedet for en kopi pr. klub);
   // bagefter sammenlignes kun klubberne på sider, kørslen har ændret
   let before: Map<number, Uint8Array> | null = null, ent0 = 0, maxC = 0;
@@ -2573,14 +2581,13 @@ function run842c00(S: SlMem, reqs: [number, number][], rand: (n: number) => numb
   }
   S.M.setRand(rand);
   try {
-    shared(() => {
-      for (const [pid, flag] of reqs) {
-        const id = S.memOf.get(pid);
-        if (id === undefined) continue;
-        SL_OFFERED.calls++;
-        slCall(S.c, 0x842c00, S.slm, (m.u32(G.STAFF) + 0x6e * id) >>> 0, flag);
-      }
-    }, S);
+    for (const [pid, flag] of reqs) {
+      const id = S.memOf.get(pid);
+      if (id === undefined) continue;
+      SL_OFFERED.calls++;
+      shared(() => slCall(S.c, 0x842c00, S.slm, (m.u32(G.STAFF) + 0x6e * id) >>> 0, flag), S);
+      yield;
+    }
   } finally { if (before) (m as SparseMem).unwatchWrites(); }
   // (hastighed, 30/11) uden tællingen SL_OFFERED.changed (JSON af alle klubbers planer to gange om dagen – ingen læste den)
   if (before && seen) {
@@ -2608,19 +2615,23 @@ function run842c00(S: SlMem, reqs: [number, number][], rand: (n: number) => numb
   readPairs(S);
   applyHook(S.events);
 }
-function offer842c00(g: GameState, reqs: [number, number][], rand: (n: number) => number): void {
+function offer842c00(g: GameState, reqs: [number, number][], rand: (n: number) => number): void { drain(offer842c00Gen(g, reqs, rand)); }
+/** (telefoner, 5/12) offer842c00 som en dags generator: yield efter opbygningens trin og mellem tilbuddene – samme rækkefølge og tal */
+function* offer842c00Gen(g: GameState, reqs: [number, number][], rand: (n: number) => number): DayGen {
   const t0 = now();
-  const S = buildSlMem(g);
-  try { run842c00(S, reqs, rand); } finally { (S.m as SparseMem).release(); }
+  const S = yield* buildSlMemGen(g);
+  try { yield; yield* run842c00Gen(S, reqs, rand); } finally { (S.m as SparseMem).release(); }
   SL_OFFERED.days++; SL_OFFERED.ms += now() - t0;
 }
 
-export function cmSlOffer842c00(g: GameState, reqs: [number, number][]): void {
+export function cmSlOffer842c00(g: GameState, reqs: [number, number][]): void { drain(cmSlOffer842c00Gen(g, reqs)); }
+/** cmSlOffer842c00 som en dags generator (kontraktmanagerens dag i hovedtråden – cmContractManager.ts cmContractManagerDayGen) */
+export function* cmSlOffer842c00Gen(g: GameState, reqs: [number, number][]): DayGen {
   slDayRelease(g);
   if (!cmShortlistOn(g) || !g.cmPlan || !reqs.length || ENV.CM_SL_842C00 === '0') return;
   // dagens talrække fortsætter efter historiernes tilbud (uden dem: fra start som før)
   const d = SL_DAY.get(g);
-  offer842c00(g, reqs, d?.date === g.date ? d.rand : cmRand(g.seed ?? 0, dayNum(g.date), 0x842c00));
+  yield* offer842c00Gen(g, reqs, d?.date === g.date ? d.rand : cmRand(g.seed ?? 0, dayNum(g.date), 0x842c00));
 }
 
 /** TRANSFER_MANAGER::move_player_to_club 0x8c9720, 0x8ca75d–0x8ca7a0 (efter skiftet: staff +0x39 = den nye klub, den nye kontrakt): har han en
@@ -3097,7 +3108,8 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
   gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean): DayGen {
   if (!cmShortlistOn(g) || !g.cmPlan) return;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0, c0 = cpuNow();
-  const S = buildSlMem(g);
+  const S = yield* buildSlMemGen(g);
+  yield;
   // 0x5cdab0: 0x53db40(0) – [0xae2d1c] efter omdømmet (før klubløkken)
   clubOrderDaily(g);
   writeClubOrder(S);

@@ -69,7 +69,7 @@ import { cmGbp } from './cmMoney';
 import { fixtureCodesOf, gameCrowd } from './engine/grid/gameInputs';
 import { cmEuroCatchUp, cmEuroDay, cmEuroNextSeason, cmEuroPlayDay, cmEuroGroupsDaily } from './cmEurope';
 import { compHooks, finHooks, intlHooks } from './hooks';
-import { cmCmOn, cmContractManagerDay } from './cmContractManager';
+import { cmCmOn, cmContractManagerDayGen } from './cmContractManager';
 import { cmReceivershipValues, cmValuesDaily } from './cmValueGame';
 import { cmContractsDaily, cmExpireOutsideDaily, cmSeasonDaily, endDueLoansDaily, freeAgentDrift, monthlyClubReps, seasonRollover, spawnDueRegens, youthIntake, youthPreview } from './season';
 import { cmMainNation, cmSeasonForNewNation, cmSeasonOn } from './cmSeason';
@@ -985,7 +985,7 @@ function* newDayGen(): DayGen {
   // før klubløkken: dagens frigivne/udløbne spillere var synlige for computerens trupplan og bud samme dag – i originalen først dagen efter.
   // CONTRACT_MANAGER 0x4c7ac0: computerklubbernes forlængelser, udløb og frigivelser (cmContractManager.ts)
   yield;
-  cmContractManagerDay(g);
+  yield* cmContractManagerDayGen(g);
   // 0x4c7ec5 (i 0x4c7ac0's tidspunkt 2): spillernes værdi +0x52 (0x4d0c60 – cmValueGame.ts)
   yield;
   cmValuesDaily(g);

@@ -57,6 +57,7 @@
 
 import { G, ftol, s8, s16, u8, staffAt, clubAt, getContract, type CmCtx, type CmMem } from './cmMem';
 import { msvcQsort } from './engine/grid/subs';
+import { drain, type DayGen } from './dayProgress';
 import { constructContract_85e410, setToDesiredContract_85fc50, calcContractValue_866830, expiryBand_867d30, hasActiveReleaseClause_867b50, contractForClub_4cf5f0 } from './cmContractWant';
 
 
@@ -299,7 +300,9 @@ export function fixedDates_4c7ac0(m: CmMem, D: number): void {
     [0xae1090, 0xb6], [0xae1068, 0x16d], [0xae1008, 0x226], [0xae1020, 0x447]]) wrDate(m, a, addDays_54c5b0(m, D, n));
 }
 
-export function contractDailyUpdate_4c7ac0(c: CmCtx, D: number, slice: number, flag: number, only?: number[]): void {
+export function contractDailyUpdate_4c7ac0(c: CmCtx, D: number, slice: number, flag: number, only?: number[]): void { drain(contractDailyUpdate_4c7ac0Gen(c, D, slice, flag, only)); }
+/** (telefoner, 5/12) 0x4c7ac0 som en dags generator: yield mellem personerne i personløkken (i portioner à 64) – samme rækkefølge og tal */
+export function* contractDailyUpdate_4c7ac0Gen(c: CmCtx, D: number, slice: number, flag: number, only?: number[]): DayGen {
   const m = c.m;
   const self = m.u32(G.CM);
   const sp0 = SP;
@@ -324,8 +327,8 @@ export function contractDailyUpdate_4c7ac0(c: CmCtx, D: number, slice: number, f
       if (m.s32(self + 0x2c) !== 0) qsortMem(m, m.u32(self + 0x28), m.s32(self + 0x2c), 0x15, cmpTalks);
       // statuslinjen (ftol([0xae2364]·0,004), 0x66f4e0/0x802f80 den 31/12) – udeladt
       // (2) personerne
-      if (only) { if ((flag & 0xff) === 1) for (const s of only) staffStep(c, self, D, s); }
-      else for (let i = 0; i < m.s32(G.STAFF_COUNT) && (flag & 0xff) === 1; i++, st = (st + 0x6e) >>> 0) staffStep(c, self, D, st);
+      if (only) { if ((flag & 0xff) === 1) for (let j = 0; j < only.length; j++) { if (j && (j & 63) === 0) yield; staffStep(c, self, D, only[j]); } }
+      else for (let i = 0; i < m.s32(G.STAFF_COUNT) && (flag & 0xff) === 1; i++, st = (st + 0x6e) >>> 0) { if (i && (i & 63) === 0) yield; staffStep(c, self, D, st); }
       // (3) dag 36 og 200: beslutningslisten komprimeres
       const dd = m.s16(D);
       if (dd === 0x24 || dd === 0xc8) {

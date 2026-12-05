@@ -31,10 +31,11 @@ import { bookBlock, K as FK, memKnown } from './cmFinance';
 import type { Contract, GameState, Player } from './types';
 import { G, clubAt, staffAt, getContract, cmAfter2330, DATE_2330, type CmMem } from './cmMem';
 import { buildWantMem, applyCmTerms, type CmTerms, type WantMem } from './cmContractGame';
-import { contractDailyUpdate_4c7ac0, daysSince_54cdb0, fixedDates_4c7ac0, offerContract_4cda70, listAdd_68d0d0, listInit_68d020, listNext_68d1b0 } from './cmContract';
+import { contractDailyUpdate_4c7ac0Gen, daysSince_54cdb0, fixedDates_4c7ac0, offerContract_4cda70, listAdd_68d0d0, listInit_68d020, listNext_68d1b0 } from './cmContract';
 import { humanClub_600a50 } from './cmWageGame';
 import { slCall } from './cmShortlist';
-import { cmSlOffer842c00 } from './cmShortlistGame';
+import { cmSlOffer842c00Gen } from './cmShortlistGame';
+import { drain, type DayGen } from './dayProgress';
 import { cmActive, cmContractOf, cmFlagClear, cmFlagSet, cmHid, cmInDeal, cmLogic, cmRand, contractExtHook, curRep, newCmContract, statusCode, withFlagCtx, type CmContract } from './cmPlayerData';
 import { contractSatisfaction_866620, deservedStatus_4ca470 } from './cmContractWant';
 import type { CmCtx } from './cmMem';
@@ -163,10 +164,13 @@ const FORCE = new Set([0x7875e0, 0x7a7eb0, 0x8d0a70, 0x842c00, 0x4d6790, 0x4da59
   0x53c190, 0x8b2880, 0x7f7270, 0x77bbe0, 0x785790, 0x7861e0, 0x842180, 0x8d1da0, 0x7a6e20, 0x7a6e30, 0x547a10, 0x547d90, 0x866f60, 0x944cf1, 0x944e46, 0x945667, 0x944c94, 0x9452ca]);
 
 /** En dag af CONTRACT_MANAGER::daily_update 0x4c7ac0 for computerklubberne (sim.ts newDay og spilstarten) */
-export function cmContractManagerDay(g: GameState): void {
+export function cmContractManagerDay(g: GameState): void { drain(cmContractManagerDayGen(g)); }
+/** (telefoner, 5/12) cmContractManagerDay som en dags generator (sim.ts newDayGen): yield mellem trinene, i personløkken og i ønskelisternes
+ *  tilbud – samme rækkefølge og tal (den synkrone dag = drain) */
+export function* cmContractManagerDayGen(g: GameState): DayGen {
   const ext = extQueue.filter((p) => g.players[p.id] === p && !!p.contract && !!p.cmContract && !!p.club && !!g.clubs[p.club]);
   extQueue = [];
-  cmContractManagerRun(g, undefined, ext);
+  yield* cmContractManagerRunGen(g, undefined, ext);
 }
 
 // ---------------------------------------------------------------- 0x5ce2d0's forlængelsesgren 0x5d188f–0x5d1eea
@@ -298,7 +302,8 @@ export function cmContractRenewals(g: GameState, ps: Player[]): void {
 
 renewalHooks.offer = cmContractRenewals;
 
-function cmContractManagerRun(g: GameState, renew?: Player[], ext?: Player[]): void {
+function cmContractManagerRun(g: GameState, renew?: Player[], ext?: Player[]): void { drain(cmContractManagerRunGen(g, renew, ext)); }
+function* cmContractManagerRunGen(g: GameState, renew?: Player[], ext?: Player[]): DayGen {
   if (!cmCmOn(g)) return;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   const S: CmCmState = (g.cmCm ??= { dec: [], off: [], row: {} });
@@ -408,7 +413,9 @@ function cmContractManagerRun(g: GameState, renew?: Player[], ext?: Player[]): v
   { const [d, y] = isoDay(g.cmFitStart ?? g.date); m.w16(0xdd6ec8, d); m.w16(0xdd6eca, y); m.w32(0xdd6ecc, leap(y)); }
   { const [d, y] = isoDay(isoOf(A)); m.w16(0xae2330, d); m.w16(0xae2332, y); m.w32(0xae2334, leap(y)); }
   m.w32(G.TODAY + 4, leap(+g.date.slice(0, 4)));
+  yield;
   for (const cid of clubs) writeSlots(g, m, cid, memOf);
+  yield;
   // kontrakterne: +0x25 start, +0x35 type, +0x49, rækkens +0xb; værdien +0x52 (0x4d0c60 som 0x4c7ec5)
   for (const [p, st] of W.players) {
     const k = W.contractOf(p);
@@ -421,6 +428,7 @@ function cmContractManagerRun(g: GameState, renew?: Player[], ext?: Player[]): v
     const cl = clubAt(m, m.s32(k + 4));
     m.w32(st + 0x52, slCall(c, 0x4d0c60, 0, st, cl, 0, -1, humanClub_600a50(c, cl) ? 1 : 0) | 0);
   }
+  yield;
   // CONTRACT_MANAGER (this = [0xae1050]): beslutningsdatoerne (+0xc/+0x10/+0x14/+0x18/+0x1c) og tilbudslisten +0x34
   const self = m.u32(G.CM);
   const ph = new Map<number, number>();                                       // pladsholdere for ikke-byggede spillere
@@ -485,8 +493,10 @@ function cmContractManagerRun(g: GameState, renew?: Player[], ext?: Player[]): v
   if (!renew) for (let slice = 0; slice <= 2; slice++) {
     m.w8(G.SLICE, slice);
     m.w8(G.B_AE233C, cmAfter2330(g.date, slice === 0));
-    contractDailyUpdate_4c7ac0(c, G.TODAY, slice, 1, slice === 2 ? only : []);
+    yield;
+    yield* contractDailyUpdate_4c7ac0Gen(c, G.TODAY, slice, 1, slice === 2 ? only : []);
   }
+  yield;
   // tilbage i spillet: kontrakterne (type, +0x49, +0x4e), rækkerne, tilbuddene og beslutningerne
   for (const [p, st] of W.players) {
     const k = W.contractOf(p);
@@ -536,7 +546,8 @@ function cmContractManagerRun(g: GameState, renew?: Player[], ext?: Player[]): v
   for (const k of Object.keys(S.row)) if (!live(+k)) delete S.row[+k];
   CMD_STATS.cand += cands.length; CMD_STATS.clubs += clubs.size; CMD_STATS.signed += signed.length;
   if (t0) CMD_STATS.ms += performance.now() - t0;
-  cmSlOffer842c00(g, offered.filter(([pid]) => g.players[pid]?.club));
+  yield;
+  yield* cmSlOffer842c00Gen(g, offered.filter(([pid]) => g.players[pid]?.club));
 }
 
 /** CONTRACT_MANAGER's nyheder til menneskets klub (0x7861e0: kun klubbens menneskemanager):
