@@ -13,8 +13,15 @@ let pending: ((reload?: boolean) => Promise<void>) | null = null;
 let stale = false;
 /** en fil fra en ældre udgivelse findes ikke mere (fx dayWorker-scriptet i en fane åben over en deploy): vis "ny version – genindlæs" */
 export function staleBuildNotice() {
-  stale = true;
-  window.dispatchEvent(new Event('cm-sw-update'));
+  // (5/12, ejeren: beskeden blev ved på iPhone/Chrome) kun når /build.json faktisk viser en ny spillerversion – ellers var det en falsk
+  // alarm (fx dayWorker, der ikke kan startes på iOS, blev tolket som "gammel bygning"), og så kører spillet bare videre i hovedtråden.
+  // Højst én gang pr. fane-session efter en genindlæsning, så den aldrig kan blive en løkke.
+  void newBuildAvailable(true).then((n) => {
+    if (!n) return;
+    try { if (sessionStorage.getItem('cm-stale-shown')) return; sessionStorage.setItem('cm-stale-shown', '1'); } catch { /* privat tilstand */ }
+    stale = true;
+    window.dispatchEvent(new Event('cm-sw-update'));
+  });
 }
 /** Tag den nye version i brug: gem først (autogem), bed den ventende service worker om at tage over og genindlæs; findes der ingen
  *  ventende (eller tog den ikke over), genindlæses hårdt (afregistrerer SW, tømmer caches – ui/lazyLoad.ts). `user` = spilleren trykkede selv;
