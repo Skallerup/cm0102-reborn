@@ -200,8 +200,8 @@ export async function saveStoreDiagText(): Promise<string> {
 }
 
 /** Læs et gemt spil (gammelt Blob-format eller bidder) som Blob; undefined = findes ikke / bidder mangler */
-export async function readSaveBlob(id: string): Promise<Blob | undefined> {
-  const v = await get<unknown>(`save:${id}`);
+export async function readSaveBlob(id: string, st?: UseStore): Promise<Blob | undefined> {
+  const v = await get<unknown>(`save:${id}`, st);
   if (!v) return undefined;
   if (v instanceof Blob) return v;
   if (v instanceof ArrayBuffer) return new Blob([v]);
@@ -211,7 +211,7 @@ export async function readSaveBlob(id: string): Promise<Blob | undefined> {
   const step = v.cs ? SMALL_BATCH : 1;
   for (let i = 0; i < v.n; i += step) {
     const ks = Array.from({ length: Math.min(step, v.n - i) }, (_, k) => chunkKey(id, v.gen, i + k));
-    const bs = step === 1 ? [await get<ArrayBuffer>(ks[0])] : await getMany<ArrayBuffer>(ks);
+    const bs = step === 1 ? [await get<ArrayBuffer>(ks[0], st)] : await getMany<ArrayBuffer>(ks, st);
     for (const b of bs) { if (!b) return undefined; parts.push(b); }
   }
   return new Blob(parts);

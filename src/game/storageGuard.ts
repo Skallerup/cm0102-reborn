@@ -85,7 +85,7 @@ export function describeStorageError(e: unknown): string {
 }
 
 /** en ny IndexedDB-forbindelse til idb-keyvals standardlager (en lukket/afbrudt forbindelse genbruges ellers for evigt) */
-const freshStore = (): UseStore | undefined => { try { return createStore('keyval-store', 'keyval'); } catch { return undefined; } };
+export const freshStore = (): UseStore | undefined => { try { return createStore('keyval-store', 'keyval'); } catch { return undefined; } };
 
 /** Kør en skrivning til IndexedDB: ved fuld disk behandles fejlen, og StorageFullError kastes; en anden fejl (fx en afbrudt transaktion – iOS) prøves igen
  *  én gang efter en kort pause på en ny forbindelse (fn får lageret som argument; udefineret = standardlageret), og først hvis genforsøget også fejler,

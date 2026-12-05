@@ -51,6 +51,7 @@ export const sv: Record<string, string> = {
   "start.lastMissing": "Ditt senaste spel hittades inte i den här webbläsaren. Starta ett nytt spel eller importera en sparfil.",
   "start.readFailed": "Ditt sparade spel kunde inte läsas just nu (enhetens lagring gav ett fel). Spelet är inte raderat – stäng andra flikar/appar och ladda om för att försöka igen.",
   "start.lastMissingCloud": "Ditt senaste spel hittades inte i den här webbläsaren. Starta ett nytt spel, hämta en sparning från molnet eller importera en fil.",
+  "start.idbFail": "Din lokala lagring kunde inte läsas (webbläsaren rapporterar ett internt lagringsfel). Ditt spel är troligen inte förlorat. Stäng ALLA webbläsarfönster och öppna spelet igen – eller starta om datorn. Om du är inloggad kan du fortsätta från din molnkopia nedan.", "start.idbCloud": "Fortsätt från molnet ({date})", "start.idbRetry": "Försök igen", "start.idbCloudFail": "Molnkopian kunde inte hämtas. Starta om webbläsaren och försök igen.", "start.idbLogin": "Logga in (Game Options → Konto) för att fortsätta från din molnkopia.",
   "start.loadingDb": "Laddar spelardatabasen…",
   "start.noSaves": "Inga sparade spel ännu.",
   "start.savedAt": "sparat",

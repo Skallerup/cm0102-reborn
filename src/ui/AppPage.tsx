@@ -24,6 +24,7 @@ import { InstallTip } from './InstallTipBar';
 import { clearPlay, markPlay, playMarked } from './playFlag';
 import { reportError } from '../online/errors';
 import { UpdateToast } from './UpdateToast';
+import { ResumeFallback } from './ResumeFallback';
 import { PersistHint } from './PersistHint';
 import { ConfirmHost } from './confirm'; // bekræftelsesdialogerne bruges kun i spillet (og confirm.tsx trækker det klassiske tema med)
 import '../online/cloudSync'; // gemte spil i skyen, når man er logget ind
@@ -41,7 +42,7 @@ export default function AppPage() {
   const [readFail, setReadFail] = useState(false);
   useEffect(() => { const on = () => setReadFail(true); window.addEventListener('cm-resume-readfail', on); return () => window.removeEventListener('cm-resume-readfail', on); }, []);
   useLoginLink((m) => { setToast(m); setTimeout(() => setToast(''), 6000); });
-  return <><AppInner /><ConsentBanner /><InAppBanner /><InstallTip /><UpdateToast /><PersistHint /><ConfirmHost />{toast && <div className="acc-toast" role="status" onClick={() => setToast('')}>{toast}</div>}{readFail && <div className="acc-toast" role="status" onClick={() => setReadFail(false)}>{t('start.readFailed')} <button className="small">OK</button></div>}{missing && <div className="acc-toast" role="status" onClick={() => setMissing(false)}>{t(getAccount() ? 'start.lastMissingCloud' : 'start.lastMissing')} <button className="small">OK</button></div>}</>;
+  return <><AppInner /><ResumeFallback /><ConsentBanner /><InAppBanner /><InstallTip /><UpdateToast /><PersistHint /><ConfirmHost />{toast && <div className="acc-toast" role="status" onClick={() => setToast('')}>{toast}</div>}{readFail && <div className="acc-toast" role="status" onClick={() => setReadFail(false)}>{t('start.readFailed')} <button className="small">OK</button></div>}{missing && <div className="acc-toast" role="status" onClick={() => setMissing(false)}>{t(getAccount() ? 'start.lastMissingCloud' : 'start.lastMissing')} <button className="small">OK</button></div>}</>;
 }
 
 function AppInner() {
@@ -111,7 +112,12 @@ function AppInner() {
             const rd = await resumeDiag(last.id);
             // (25/11) et ryddet lager er ikke en kodefejl (browseren sletter, persisted=false): ingen fejlmelding – pegeren ryddes stille og spilleren får en
             // venlig besked. Kun et lager, der slet ikke kunne læses (idbError), meldes og huskes.
-            if (rd.idbError) reportError(new Error(`ResumeMissing: the last local game could not be read from storage | ${await storageDiag({ saves: n })} ${rd.text} id=${last.id.slice(0, 40)}`));
+            if (rd.idbError) {
+              // (5/12) lageret kan ikke åbnes (Chrome "Internal error opening backing store"): fejlen meldes med kategori (cat=idb-open) og om skykopien er
+              // en udvej (fallback=cloud-offered/login-needed); spilleren får en besked + knap til skykopien (ui/ResumeFallback.tsx) – aldrig en tom skærm
+              reportError(new Error(`ResumeMissing: the last local game could not be read from storage | cat=idb-open fallback=${getAccount() ? 'cloud-offered' : 'login-needed'} ${await storageDiag({ saves: n })} ${rd.text} id=${last.id.slice(0, 40)}`));
+              window.dispatchEvent(new CustomEvent('cm-resume-idbfail', { detail: { id: last.id } }));
+            }
             else { forgetLast(); window.dispatchEvent(new Event('cm-resume-missing')); }
             // var det en lokal kopi af et online-spil, så åbn det seneste online-spil i stedet
             const room = savedRooms()[0];

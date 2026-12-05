@@ -51,6 +51,7 @@ export const nb: Record<string, string> = {
   "start.lastMissing": "Det siste spillet ditt ble ikke funnet i denne nettleseren. Start et nytt spill eller importer en lagringsfil.",
   "start.readFailed": "Det lagrede spillet ditt kunne ikke leses akkurat nå (enhetens lagring ga en feil). Spillet er ikke slettet – lukk andre faner/apper og last inn på nytt for å prøve igjen.",
   "start.lastMissingCloud": "Det siste spillet ditt ble ikke funnet i denne nettleseren. Start et nytt spill, hent en lagring fra skyen eller importer en fil.",
+  "start.idbFail": "Det lokale lageret kunne ikke leses (nettleseren melder en intern lagringsfeil). Spillet ditt er sannsynligvis ikke tapt. Lukk ALLE nettleservinduer og åpne spillet på nytt – eller start datamaskinen på nytt. Er du logget inn, kan du fortsette fra skykopien din nedenfor.", "start.idbCloud": "Fortsett fra skyen ({date})", "start.idbRetry": "Prøv igjen", "start.idbCloudFail": "Skykopien kunne ikke hentes. Start nettleseren på nytt og prøv igjen.", "start.idbLogin": "Logg inn (Game Options → Konto) for å fortsette fra skykopien din.",
   "start.loadingDb": "Laster spillerdatabasen…",
   "start.noSaves": "Ingen lagrede spill ennå.",
   "start.savedAt": "lagret",

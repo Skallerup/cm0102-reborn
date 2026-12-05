@@ -15,7 +15,7 @@ import { cashRound } from './cmTransferBid';
 import { deserializeState, gunzipText, gzSize, serializeBytes, serializeState } from './snapshot';
 import { rng } from './rng';
 import { takeWorkerSave } from './workerSave';
-import { guardWrite, isQuotaError, StorageFullError, type SaveRescue } from './storageGuard';
+import { freshStore, guardWrite, isQuotaError, StorageFullError, type SaveRescue } from './storageGuard';
 import { legacyExtendedFromText, saveKindFromText, saveKindOf, type SaveKind } from './saveKind';
 import type { GameState, Player } from './types';
 import { cmSlRepairHung } from './cmShortlistGame';
@@ -271,10 +271,11 @@ export async function flushAutosave() {
  *  og fejlen, hvis IndexedDB ikke kunne læses (listSaves sluger fejlen og gav saves=0, som om alt var væk). `idbError` = lageret svarede ikke. */
 export async function resumeDiag(id: string): Promise<{ text: string; idbError: boolean }> {
   try {
-    const all = (await keys()) as string[];
+    const st = freshStore();
+    const all = (await keys(st)) as string[];
     const metas = all.filter((k) => typeof k === 'string' && k.startsWith('meta:')).length;
     const chunks = all.filter((k) => typeof k === 'string' && k.startsWith(`savec:${id}:`));
-    const v = await get<unknown>(`save:${id}`);
+    const v = await get<unknown>(`save:${id}`, st);
     const kind = v === undefined ? 'none' : v instanceof Blob ? 'blob' : (v as SaveManifestLike)?.v === 2 ? `manifest n=${(v as SaveManifestLike).n} gen=${(v as SaveManifestLike).gen}` : typeof v;
     const gens = [...new Set(chunks.map((k) => k.split(':')[2]))].join('/');
     return { text: `keys=${all.length} metas=${metas} save=${kind} meta=${all.includes(`meta:${id}`) ? 'yes' : 'no'} chunks=${chunks.length}${gens ? ` gens=${gens}` : ''}`, idbError: false };
@@ -595,7 +596,9 @@ export async function loadGame(id: string): Promise<boolean> {
   for (let attempt = 0; ; attempt++) {
     try {
       let blob: Blob | undefined;
-      try { blob = await readSaveBlob(id); } catch (e) { if (attempt >= 2) return false; throw e; }
+      // (5/12 Chrome "UnknownError: Internal error opening backing store") en mislykket åbning huskes af idb-keyvals standardlager for evigt:
+      // genforsøgene bruger en ny forbindelse (freshStore)
+      try { blob = await readSaveBlob(id, attempt === 0 ? undefined : freshStore()); } catch (e) { if (attempt >= 2) return false; throw e; }
       if (!blob) return false;
       g = await deserializeState(blob);
       break;
@@ -606,6 +609,25 @@ export async function loadGame(id: string): Promise<boolean> {
   }
   // en gammel lokal kopi af et online-spil: åbn ikke den (det rigtige spil ligger på serveren)
   if (g.humans?.length) return false;
+  setGame(g);
+  upgradeLoaded();
+  repairClubNames();
+  await repairStadiums();
+  ensureAllNumbers();
+  repairOldMarket();
+  repairStaleOffers();
+  repairFakePlayers();
+  repairRetiredIntl();
+  repairStaffMem();
+  rememberLast({ kind: 'local', id });
+  return true;
+}
+
+/** (5/12) Genoptag fra en kopi uden om det lokale lager (skyen), når IndexedDB ikke kan læses: spillet åbnes, og et gem prøves bagefter (kan fejle stille). */
+export async function loadGameFromBlob(blob: Blob, id: string): Promise<boolean> {
+  const g = await deserializeState(blob);
+  if (!g.players || !g.clubs || g.humans?.length) return false;
+  g.id = id;
   setGame(g);
   upgradeLoaded();
   repairClubNames();
