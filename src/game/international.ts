@@ -277,12 +277,13 @@ export function playNation(home: number, away: number, kind: IntlResult['kind'],
     // 0x7c0d70 @0x7c0e9a: turneringerne Reserve [0x9cf684], Under 21 International [0x9cf798] og 'B' International [0x9cf794] → kategori 1
     // (som venskabskampe) – U21-kampene tæller i spillerens statistik, men ikke som landskampe (caps, kat. 5)
     if (u21) { if (cmIntlOn(g)) recordPlayerMatch(g, p, 1, line, line.team === 0 ? hs.goals : as.goals, line.team === 0 ? as.goals : hs.goals, rep.mom === p.id, true, intlQuick); continue; }
-    p.caps = (p.caps ?? 0) + 1;
+    // staff +0x22 (landskampe) og +0x23 (landsholdsmål) er bytes: de starter forfra ved 256 i originalen (Bosman 0.7.0 retter det) – gengivet
+    p.caps = ((p.caps ?? 0) + 1) & 0xff;
     // originalens spillerstatistik 0x7c0d70: landskampe i kategori 5 (International – tæller ikke i Senior Club)
     if (cmIntlOn(g)) recordPlayerMatch(g, p, 5, line, line.team === 0 ? hs.goals : as.goals, line.team === 0 ? as.goals : hs.goals, rep.mom === p.id, true, intlQuick);
     // CM 01/02 0x8c39f0: "Fee after N International Apps." tæller landskampe
     if (p.cmApps) cmAppsAfterMatch(p, 'int');
-    p.intGoals = (p.intGoals ?? 0) + line.goals;
+    p.intGoals = ((p.intGoals ?? 0) + line.goals) & 0xff;
     p.stats.intApps = (p.stats.intApps ?? 0) + 1;
     p.stats.intGoals = (p.stats.intGoals ?? 0) + line.goals;
     // kampreferat til spillerens klub (CM 01/02: "scored", "hat-trick", "sent off", "man of the match")

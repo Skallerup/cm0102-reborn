@@ -1197,6 +1197,9 @@ export function releaseBlocked(p: Player): boolean {
   return p.value >= (vals[4] ?? 0);
 }
 
+/** Menneskets "Terminate Contract" (0x4e5610: remove_contract 0x4d0b50, database_remove_staff_from_club 0x53c190, fri transfer 0x8c1af0,
+ *  0x600a50/0x7f7270/0x8b2880). Ingen bud røres – heller ikke bud, hvor spilleren indgår som byttespiller (part exchange); de står, som i
+ *  originalen (Bosman 0.8.0 retter det) */
 export function releasePlayer(pid: number): 'ok' | 'blocked' | 'error' {
   const g = gs();
   const p = g.players[pid];

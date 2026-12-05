@@ -1126,14 +1126,20 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     for (let i = 0; i < tStaff.count; i++) { const o = tStaff.offset + i * staffSize; if (o + staffSize > files['staff.dat'].byteLength) break;
       if (SV.getUint8(o + 61) === 15) { const c = SV.getInt32(o + 57, true); if (c >= 0) coach15[c] = (coach15[c] ?? 0) + 1; } } }
   // 0x539c60/0x53a1b0's navnetabeller: first/second_names.dat i filens rækkefølge (= hukommelsens [0xae23f0]/[0xae23f4]) og pr. land start/antal
-  // ([0xae2338]; landets poster ligger samlet – filens sidste post tælles ikke med, som i oraklet: Myanmars ene navn)
+  // ([0xae2338], 0x539862-0x539a03): en række (run) af poster med samme land skrives først, når landet skifter (0x5398b2/0x539984) – filens
+  // SIDSTE række får derfor intet indeks (exe-fejl, Bosman item 305 – 3.9.60: Myanmars ene navn; 3.9.65/3.9.68: land 56's sidste 1-4 navne).
+  // Poster uden gyldigt land springes over uden at bryde rækken; et land med flere rækker beholder den sidst skrevne.
   const nameTab = (file: string): [string, number[], number[]] => {
     const rd = new Reader(files[file]); const ns: string[] = [], cs: number[] = [], per: number[] = [];
     const n = Math.floor(files[file].byteLength / 60);
+    let cur = -1, runStart = 0, runCnt = 0;
     for (let i = 0; i < n; i++) {
       const o = 60 * i; ns.push(rd.str(o, 51)); cs.push(rd.i8(o + 59));
       const nat = nationIdx.get(rd.i32(o + 55)) ?? -1;
-      if (i < n - 1 && nat >= 0) { if (per[2 * nat + 1] === undefined || per[2 * nat + 1] === 0) { per[2 * nat] = i; per[2 * nat + 1] = 0; } per[2 * nat + 1]++; }
+      if (nat < 0) continue;
+      if (nat === cur) { runCnt++; continue; }
+      if (cur >= 0) { per[2 * cur] = runStart; per[2 * cur + 1] = runCnt; }
+      cur = nat; runStart = i; runCnt = 1;
     }
     for (let i = 0; i < per.length; i++) per[i] ??= 0;
     return [ns.join('|'), cs, per];
