@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Opdateringsbeskeden dukker ikke længere op igen efter en genindlæsning – den vises kun, når der er en ny version af spillet.", en: "The update message no longer reappears after a reload – it only shows when there is a new game version." },
       { da: "Mediernes historier om en spillers holdning og om spillere i verdensklasse vises nu med originalens tekst.", en: "Media stories about a player's attitude and world-class players now appear with the original text." },
       { da: "Opdateringsbeskeden vises nu kun ved en ny version af spillet – flere udgivelser samme dag opdateres stille ved næste indlæsning.", en: "The update message now only shows for a new game version – several releases on the same day update silently on the next load." },
       { da: "⚠ Kræver et nyt spil: Originalens mediehistorier (ros, kritik og rygter om dine spillere, som du kan svare på) er nu med i alle nye spil. De kan slås fra under Game Options → Settings for hurtigere spilledage.", en: "⚠ Requires a new game: The original's media stories (praise, criticism and rumours about your players that you can respond to) are now on in every new game. Switch them off in Game Options → Settings for faster game days." },

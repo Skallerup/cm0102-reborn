@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12 (Chrome mobil, verificeret live): controllerchange/onNeedRefresh viste beskeden ved hver udgivelses SW-skift, også lige efter genindlæsning – nu kun flushAutosave
 - 2026-12-05 – Skudt live (v0.47.0): news-scope: 0x744f80-tekster for 0xbdd-typerne 0x2f (0x749b63) og 0x31 (0x745ed9) porteret (unicorn-fixture 260/16 kald); 0xbdd uændret – udløseren 0x744240 vælger dem ikke (stjernernes karakterer ~0,13 lavere – motoropgave); fp uændret a264441cd36ea05b
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12 (højeste prioritet): reload-løkke = toast ved hver udgivelse (flere om dagen); build.json + version, newBuildAvailable false ved samme APP_VERSION
 - 2026-12-05 – Skudt live (v0.47.0): cmStories standard i nye spil (cmMediaOn, alle databaser) + Game Options-kontakt; +36 % pr. dag; 0xbdd Arsenal 2/9/3 mod oraklets 27,3 (undersøges); fp 95bcb7c913dbedce → a264441cd36ea05b
