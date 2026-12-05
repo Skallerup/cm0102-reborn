@@ -95,7 +95,13 @@ async function ours(): Promise<Out> {
   const { fromRow } = await import('../src/game/cmSquadPlanGame');
   const w = JSON.parse(readFileSync(process.env.WORLD!, 'utf8')) as WorldData;
   const eng = w.nations.findIndex((x) => x.name === 'England');
-  createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: +(process.env.SEED ?? 1), mode: 'authentic' });
+  const job = (g: GameState) => { if (!g.userClub) { const offer = g.jobOffers.find((id) => g.clubs[id]?.manager === 0); if (offer) applyAction({ t: 'acceptJob', club: offer }); else for (const id of g.vacancies.slice(0, 3)) applyAction({ t: 'applyJob', club: id }); } };
+  if (process.env.SNAP) {
+    // SNAP=1: snapshot ved FROM (scripts/lib/snapshot.ts – bit for bit som fra bunden; samme fremspoling som løkken nedenfor)
+    const { loadOrCreate } = await import('./lib/snapshot');
+    loadOrCreate({ world: w, worldFile: process.env.WORLD, club: 'Arsenal', date: FROM, seed: +(process.env.SEED ?? 1), mode: 'authentic', managerName: 'Test Smoke', advanceTag: 'k7-bidfunnel',
+      advance: (g, until) => { while (g.date < until) { job(g); const r = continueGame(); if (r?.match) quickPlayUserMatch(); } } });
+  } else createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: +(process.env.SEED ?? 1), mode: 'authentic' });
   let g: GameState = gs();
   const grp = (cid: number) => { const c = g.clubs[cid]; if (!c) return '-'; if (c.nation !== eng) return 'X'; return TIER[g.comps[c.league]?.name ?? g.leagues[c.league]?.name ?? ''] ?? 'NL'; };
   const bids = new Map<number, Bid>(), trs = new Map<string, Tr>(), plans: Plan[] = [];

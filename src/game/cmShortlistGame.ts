@@ -3042,6 +3042,7 @@ export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { drop
     offerContract: (pid, buyer, offerId) => offerContract_8c1e40(S, pid, buyer, offerId),
     decide: (pid, buyer, k) => decide_4ce4e0(S, pid, buyer, k),
     asking: (pid, buyer) => askingPrice_8c8291(S, pid, buyer),
+    mustAccept: (pid, buyer, seller, fee, plain, w) => mustAccept_8cd240(S, pid, buyer, seller, fee, plain, w),
     buyAnswer: (pid, buyer, seller, value) => buyAnswer_84af00(S, pid, buyer, seller, value),
     review: (pid, buyer) => review_840d80(S, pid, buyer),
     sched: (days, slices) => days + (S.m.u8(G.SLICE) + slices > 2 ? 1 : 0),
@@ -3069,6 +3070,9 @@ export interface SlDueCtx {
   /** ai_respond_to_bid 0x8c8291: CONTRACT_MANAGER::calc_asking_price 0x4d1600(sælger, køber, staff, &grund, 1, 1) i dagens hukommelse (£) –
    *  samme hukommelse, som køberens build_bid 0x8e6533 regnede sin pris i */
   asking(pid: number, buyer: number): number | null;
+  /** TRANSFER_MANAGER::selling_club_must_accept 0x8cd240(bud, 0, 0) – ai_respond_to_bid 0x8c81bb spørger den, før udbudsprisen: sælgeren SKAL sige ja
+   *  (→ accept_transfer_bid 0x8c0080). `fee` = buddets +0x1b (£), `plain` = ingen bytte-spillere (+4) og ingen rater (+0x40), `w` = 0x8e7b50(0,0,1,0,1) (£) */
+  mustAccept(pid: number, buyer: number, seller: number, fee: number, plain: boolean, w: number): boolean;
   /** process_due_offer 0x8c63a0, tilstand 0x11/0x12 (et udsat køb): shortlist_manager_predict_selling_club_response 0x84af00(sælger, staff,
    *  værdi 0x8e7b50(0,0,0,0,1) i £, køber, −1, −1, 0) – 0 = ja (0x8c0080), 1–2 = nej (0x8bf680) */
   buyAnswer(pid: number, buyer: number, seller: number, value: number): number;
@@ -3125,6 +3129,22 @@ function loanAnswer_84af00(S: SlMem, pid: number, buyer: number, seller: number)
   const st = (S.m.u32(G.STAFF) + 0x6e * id) >>> 0;
   S.M.setRand(cmRand(S.g.seed ?? 0, pid, buyer, dayNum(S.g.date), 0x84af00));
   return shared(() => slCall(S.c, 0x84af00, S.slm, sc, st, 0, 0, bc, -1, -1, 1), S) & 0xff;
+}
+/** selling_club_must_accept 0x8cd240 (@0x8cd25b–0x8cd433): (1) spilleren uden kontrakt eller på prøve (+0x35 & 0x3f = 5) → ja; (2) frikøbsklausulen
+ *  0x867b50 og et bud uden bytte/rater med beløbet +0x1b ≥ klausulen +0x21 → ja (grund 0x1b); (3) sælgeren i betalingsstandsning (Finance 0x5a0590
+ *  +0x165 = 1): udbudsprisen A = 0x4d1600(sælger, køber, staff, 0, 1, 1) ≥ max(omdømme +0x80 · 20, 20.000), 2·W > A og W > 50.000 → ja (0x1c) */
+function mustAccept_8cd240(S: SlMem, pid: number, buyer: number, seller: number, fee: number, plain: boolean, w: number): boolean {
+  const { m, g } = S;
+  const id = S.memOf.get(pid), sc = S.clubAdr(seller);
+  if (id === undefined || !sc) return false;
+  const k = getContract(m, (m.u32(G.STAFF) + 0x6e * id) >>> 0);
+  if (!k || (m.u8(k + 0x35) & 0x3f) === 5) return true;
+  if (plain && hasActiveReleaseClause_867b50(m, k) && fee >= m.s32(k + 0x21)) return true;
+  if (g.cmFin?.[seller]?.s165 !== 1) return false;
+  const A = askingPrice_8c8291(S, pid, buyer);
+  if (A === null) return false;
+  let lim = m.s16(sc + 0x80) * 20; if (lim < 20000) lim = 20000;
+  return A >= lim && 2 * w > A && w > 50000;
 }
 function buyAnswer_84af00(S: SlMem, pid: number, buyer: number, seller: number, value: number): number {
   const id = S.memOf.get(pid), sc = S.clubAdr(seller), bc = S.clubAdr(buyer);

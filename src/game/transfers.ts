@@ -2388,7 +2388,7 @@ function cmBidNewsOthers(o: TransferOffer, p: Player, buyer: Club, e?: SlBid): v
   });
 }
 /** målinger (fejlsøgning): computer → computer-svarene på ønskelisternes bud */
-export const CM_AIAI = { delayed: 0, money: 0, declined: 0, noContract: 0, free: 0, freeRefused: 0, freeDone: 0, pre: 0, preFut: 0, preDone: 0, loan: 0, loanOk: 0, bid: 0, accept: 0, counter: 0, counterOk: 0, reject: 0, refused: 0, withdrawn: 0, follow: 0, review: 0, rebid: 0, rules: 0, done: 0, open: 0, openDays: 0 };
+export const CM_AIAI = { must: 0, delayed: 0, money: 0, declined: 0, noContract: 0, free: 0, freeRefused: 0, freeDone: 0, pre: 0, preFut: 0, preDone: 0, loan: 0, loanOk: 0, bid: 0, accept: 0, counter: 0, counterOk: 0, reject: 0, refused: 0, withdrawn: 0, follow: 0, review: 0, rebid: 0, rules: 0, done: 0, open: 0, openDays: 0 };
 const cmOpen = (o: TransferOffer) => o.status === 'pending' || o.status === 'countered' || o.status === 'negotiating';
 /** CM 01/02: menneskets lejebud til en computerklub. add_transfer_offer 0x8be300 giver svartiden 0x8cc5b0 (+ 0x8c6220, regnet første gang
  *  dagens behandling ser buddet, fra buddets dag); på svardagen process_due_offer 0x8c63a0 (tilstand 0, +0x1f = 1) →
@@ -2654,8 +2654,11 @@ function cmAiAiDue(cx: SlDueCtx) {
       const asking = askS ?? cmAskingPrice(g, p, buyer.id) ?? toK(askingPrice(p), home);
       const rivals = g.offers.filter((x) => x !== o && x.player === p.id && x.status === 'pending' && !x.loan).map(termsOf);
       const t = termsOf(o);
-      const r = aiRespond(t, c, { asking, rivals, unwanted: false, final: !!o.final, base: newTerms(g, p, buyer.id, 0), clause: clauseOptIn(g, p, buyer.id) });
+      // ai_respond_to_bid 0x8c81bb: selling_club_must_accept 0x8cd240 først (klausulen betalt / sælgeren i betalingsstandsning) → 0x8c0080
+      const must = cx.mustAccept(p.id, buyer.id, o.seller, totalValue(t, c, true, true, false), !t.swap.length && !t.months, weightedValue(t, c, false, false, false, true));
+      const r = must ? { kind: 'accept' as const } : aiRespond(t, c, { asking, rivals, unwanted: false, final: !!o.final, base: newTerms(g, p, buyer.id, 0), clause: clauseOptIn(g, p, buyer.id) });
       CM_AIAI[r.kind]++;
+      if (must) CM_AIAI.must++;
       if (r.kind === 'accept') {
         if (cx.interest(p.id, buyer.id) < 0.75) { CM_AIAI.refused++; cmTmClose(o, 0xf, 10, 'collapsed'); closed = true; continue; }
         if (!cmAiOfferContract(o, p, cx)) { closed = true; continue; }
