@@ -18,7 +18,9 @@
 //   fx for lidt penge) eller 2 (Transfer Cancelled: Back). Yes → 0x8c3310 (handlen gennemføres), No/Cancel → buddet trækkes tilbage (0x8bfcb0),
 //   Delay → 0x8c36b0 ("Delay the transfer for a week ?"). Nej (0x8c28c0) → +0x10 = 4,
 //   tilstand 0xf, runder + 1 (menneskets køber, ikke leje), planlagt +10 dage; nyheden 0xfa4 "<Player> rejects {Club}" – "… has rejected the contract
-//   offer from {Club}." og, mens runderne er under 3, "However, he is willing to negotiate terms." (*estimeret*: hvornår 0x8d9480 vælger den variant).
+//   offer from {Club}." – 0x8c28c0 kalder 0x8d8e90 med type 4 (0x8c2ccc/0x8c2e08 → nyhedens felt 6); 0x8d9480 skriver "However, he is willing
+//   to negotiate terms." (0xa968cc/0xa9696c) kun for type 3 (0x8d971f), så afslaget har aldrig den variant. Type 4's grene "… with the fee being
+//   increased to" (0x8d9959: felt 10 ≠ 11, ny/gammel pris) og "He <reasons to stay>." (0x8d9a55: 0x8e4ae0 + felt 0x1b) er ikke porteret.
 //   Når tilbuddet forfalder i tilstand 0xf (0x8c6708): runder < 3 → runder = 3 og +10 dage; ellers fjernes det (0x8d0f60, ingen nyhed).
 import type { ContractClauses, GameState, Player, TransferOffer } from './types';
 import { offerLive } from './offerLive';
@@ -302,7 +304,7 @@ export function cmTalksRejected(o: TransferOffer, p: Player): void {
   const rounds = Math.min(3, t.rounds + 1);
   o.cmTalks = { rounds, state: 4 };
   o.respondBy = addDays(g.date, 10);
-  asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'transfer.cmRejects', params: { ...params, again: rounds < 3 ? 1 : 0 }, link: { kind: 'offer', id: o.id } }));
+  asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'transfer.cmRejects', params, link: { kind: 'offer', id: o.id } }));
 }
 
 /** 0x4ce4e0 ja: "<Player> accepts {Club} offer". Menneskets køber skal bekræfte (0x8f2ec0), computerens handel gennemføres straks */

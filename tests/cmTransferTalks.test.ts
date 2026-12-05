@@ -279,7 +279,7 @@ describe('accepteret bud → Offer Contract (3.9.60, ægte tilstand)', { timeout
     expect(why, `${hit} afvisninger`).toBeGreaterThan(0);
   });
 
-  it('et for lavt tilbud: "rejects" med "willing to negotiate", +10 dage, så runder 3 og +10 dage, så lukket', () => {
+  it('et for lavt tilbud: "rejects" (type 4 – aldrig "willing to negotiate", 0x8d971f), +10 dage, så runder 3 og +10 dage, så lukket', () => {
     const g = gs();
     const { o, p } = accepted(2);
     expect(act({ t: 'negotiate', pid: p.id, wage: 50, years: 1 })).toBe('cmSent');
@@ -287,7 +287,7 @@ describe('accepteret bud → Offer Contract (3.9.60, ægte tilstand)', { timeout
     g.date = o.cmTalks!.due!;
     processOffers();
     const rej = g.news.filter((x) => x.id >= from).reverse().find((x) => x.key === 'transfer.cmRejects')!;
-    expect(rej.params.again).toBe(1);
+    expect(rej.params.again).toBeUndefined(); // 0x8c28c0 sender type 4; "However…" kun ved type 3
     expect(o.cmTalks).toMatchObject({ rounds: 1, state: 4 });
     expect(o.status).toBe('negotiating');
     expect(cmTalksOpen(g, o)).toBe(true);
