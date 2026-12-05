@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Nyt spil er cirka dobbelt så hurtigt på Android-telefoner med 4 GB hukommelse eller mere (færre arbejderskift).", en: "New game is about twice as fast on Android phones with 4 GB of memory or more (fewer worker switches)." },
       { da: "⚠ Kræver et nyt spil: FA Cup (2026/27): ingen omkampe længere – uafgjort går til forlænget spilletid og straffespark fra 1. runde.", en: "⚠ Requires a new game: FA Cup (2026/27): no more replays – drawn ties go to extra time and penalties from the first round." },
       { da: "xG i kampstatistik, kamprapport og ligastatistik viser igen rigtige tal (var altid 0 med den originale motor).", en: "xG in match stats, match report and league stats shows real values again (was always 0 with the original engine)." },
       { da: "Opdatering: knappen 'Genindlæs' henter nu aktivt den nye version, venter på den og rydder om nødvendigt gammel cache, så ændringerne faktisk ses.", en: "Update: the 'Reload' button now actively fetches the new version, waits for it and, if needed, clears the old cache so the changes actually show up." },
