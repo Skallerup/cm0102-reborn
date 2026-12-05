@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Continue fryser kortere på telefoner: kontraktmanageren og ønskelisternes tilbud deles op, så siden kan reagere undervejs.", en: "Shorter freezes during Continue on phones: the contract manager and shortlist offers now run in smaller steps so the page stays responsive." },
       { da: "Trænerens rapport efter en straf har nu altid originalens overskrift: \"X thinks Y can't handle the pressure\".", en: "The coach's report after a punishment now always uses the original headline: \"X thinks Y can't handle the pressure\"." },
       { da: "Dit spil kan ikke længere overskrives af en ældre udgave: åbnes spillet i en ny fane, stopper den gamle fane, og et ældre gem afvises både lokalt og i skyen. Game Options → Gendan forrige version henter den seneste backup.", en: "Your game can no longer be overwritten by an older copy: opening it in a new tab stops the old tab, and an older save is rejected both locally and in the cloud. Game Options → Restore previous version brings back the latest backup." },
       { da: "Stabssøgning: egenskabsoversigten viser nu de samme tal som stabspersonens profil (også sortering og filter).", en: "Staff Search: the attribute columns now show the same numbers as the staff member's profile (also sorting and filters)." },
