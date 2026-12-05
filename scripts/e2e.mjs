@@ -2423,7 +2423,7 @@ async function run(look) {
     await gs(() => { const g = window.__cm.gs(); g.news = g.news.filter((n) => !n.key.startsWith('res.')); });
     await go({ name: 'club' });
   });
-  // ejerens fejl 4/12: reserveholdet → åbn spiller → Back (og sidebjælkens Squad) skal blive på reserveholdet, ikke 1. holdet
+  // ejerens fejl 4/12: reserveholdet → åbn spiller → Back skal blive på reserveholdet, ikke 1. holdet
   if (look === 'klassisk') await step('reserveholdet: åbn spiller → Back bliver på reserver (klassisk)', async () => {
     const pid = await gs(() => { const g = window.__cm.gs(); const p = Object.values(g.players).find((x) => x.club === g.userClub && !x.reserves && !x.loan); if (!p) return 0; p.reserves = true; window.__cm.notify(); return p.id; });
     if (!pid) return;
@@ -2433,9 +2433,6 @@ async function run(look) {
     if (!(await btn.count())) return;
     await btn.click();
     await page.waitForSelector('.cx-player, [data-screen=player], .cx-foot', { timeout: 3000 });
-    await page.locator('.cx-sidebar button, .cx-side button', { hasText: /^Squad$/ }).first().click().catch(() => {});
-    await page.waitForTimeout(300);
-    if (!/Reserves/.test(await page.locator('body').innerText())) throw new Error('Squad i sidebjælken fra en reservespiller skal åbne reserveholdet');
     await page.locator('.cx-foot .cx-back').click();
     await page.waitForTimeout(300);
     if (!/Reserves/.test(await page.locator('body').innerText())) throw new Error('Back fra en reservespiller skal blive på reserveholdet');

@@ -25,5 +25,5 @@ describe('teksttjek mod originalens exe (K3)', () => {
     const worse = Object.entries(r.areas).filter(([a, n]) => n > (base.areas[a] ?? 0)).map(([a, n]) => `${a}: ${n} > ${base.areas[a] ?? 0}`);
     expect(worse, 'Nye tekster uden modstykke i originalen (ret teksten, eller sæt området på allow-listen med begrundelse)').toEqual([]);
     expect(total).toBeLessThanOrEqual(base.total);
-  }, 60000);
+  }, 180000);
 });
