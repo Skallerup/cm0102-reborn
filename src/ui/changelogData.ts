@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Continue Game på telefoner: siden reagerer nu og viser fremdrift undervejs i dagen, og spillet gemmes efter hver dag.", en: "Continue Game on phones: the page now stays responsive and shows progress during each day, and the game is saved after every day." },
       { da: "Intern: fejlmeldingen ved afbrudt Continue viser, om spillet selv genindlæste og hvorfor.", en: "Internal: the interrupted Continue report shows whether the game reloaded itself and why." },
       { da: "Intern: opdateringsbeskeden melder sin årsag, så vi kan finde den sidste iPhone-fejl.", en: "Internal: the update message reports its cause so we can find the last iPhone issue." },
       { da: "Forbundet: computerklubberne klager nu selv over dommeren efter store nederlag (bøde og bestyrelsens tillid), og forbundets svar på dine klager og udsættelser følger originalen.", en: "FA: AI clubs now complain about referees after heavy defeats (fine and board confidence), and the FA's replies to your complaints and postponement requests follow the original." },
