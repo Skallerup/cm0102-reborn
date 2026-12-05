@@ -26,7 +26,8 @@ import { aiPickCtx, playerRecord, roleDataOf } from './engine/grid/aiTeam';
 import { roleScore, type Day } from './engine/grid/roleScore';
 import { planScore, type ManagerBlockIn } from './engine/grid/planScore';
 import { assignSquad } from './engine/grid/pickTeam';
-import { nationLanguage, playerLanguages } from './languages';
+import { nationLanguage } from './languages';
+import { planLanguage } from './cmLanguage';
 import { SQUAD_STATUSES } from './squadStatus';
 import { dislikesClub, dislikesPerson, favoursClub, favoursPerson } from './cmRelations';
 import { targetRep } from './cmBoardInterest';
@@ -220,7 +221,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
         hasClub: true, atClub: pp.clubId === cid, stHasClub: pp.clubId > 0, sameNationClub: (g.clubs[pp.clubId]?.nation ?? -1) === club.nation,
         mgrJoined: hum ? mj : null, today, yearAgo,
         nationRep: nationRepMem(g, p.nation), british: BRITISH.has(g.nations[p.nation]?.code ?? ''), caps: p.caps, b56: sh(p, 'adaptability'),
-        langDiff: !!clubLang && !!pLang && clubLang !== pLang, lang: clubLang && playerLanguages(g, p).includes(clubLang) ? 10 : 0,
+        langDiff: !!clubLang && !!pLang && clubLang !== pLang, lang: planLanguage(g, p, cid),
         nationOfClub: p.nation === club.nation || p.cmNation2 === club.nation,
         clubRep: rep, stClubRep: clubRepMem(g, pp.clubId), listed: !!p.listed, daysNoClub: 0,
         league69: leagueRep, mgr: mgrOf(p) ?? { np: null, j59: 10, b59: 10, b5b: 10, rel: { d30: false, d60: false, m840: false, m810: false } },
@@ -407,7 +408,7 @@ export function cmClubPredictValue(g: GameState, cid: number, money: number | nu
       hasClub: true, atClub: pp.clubId === cid, stHasClub: pp.clubId > 0, sameNationClub: (g.clubs[pp.clubId]?.nation ?? -1) === club.nation,
       mgrJoined: null, today, yearAgo,
       nationRep: nationRepMem(g, p.nation), british: BRITISH.has(g.nations[p.nation]?.code ?? ''), caps: p.caps, b56: sh(p, 'adaptability'),
-      langDiff: !!clubLang && !!pLang && clubLang !== pLang, lang: clubLang && playerLanguages(g, p).includes(clubLang) ? 10 : 0,
+      langDiff: !!clubLang && !!pLang && clubLang !== pLang, lang: planLanguage(g, p, cid),
       nationOfClub: p.nation === club.nation || p.cmNation2 === club.nation,
       clubRep: rep, stClubRep: clubRepMem(g, pp.clubId), listed: !!p.listed, daysNoClub: 0,
       league69: leagueRep, mgr: { np: null, j59: 10, b59: 10, b5b: 10, rel: { d30: false, d60: false, m840: false, m810: false } },

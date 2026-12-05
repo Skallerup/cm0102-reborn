@@ -65,6 +65,7 @@ import { aiPickCtx, roleDataOf, playerRecord } from './engine/grid/aiTeam';
 import { planScore, type ManagerBlockIn } from './engine/grid/planScore';
 import { recPositions, type Day } from './engine/grid/roleScore';
 import { nationLanguage, playerLanguages } from './languages';
+import { planLanguage } from './cmLanguage';
 import { dislikesClub, dislikesPerson, favoursClub, favoursPerson, managerStaff, relHas, DIS_CLUB, FAV_CLUB } from './cmRelations';
 import { withSharedPersons } from './cmBoardGame';
 import { beat } from './beat';
@@ -704,7 +705,7 @@ function planValue(S: SlMem, st: number, mask: number, flags: number, clubAdr: n
   i.pos = mask & 0xffff; i.flags = flags; i.thr = thr;
   i.hasClub = !!clubAdr; i.atClub = B.pClub === cid; i.stHasClub = B.pClub > 0; i.sameNationClub = !!club && B.pClubNation === CB.nation;
   i.today = B.today; i.yearAgo = B.yearAgo; i.nationRep = B.nationRep; i.british = B.british; i.caps = B.caps; i.b56 = B.b56;
-  i.langDiff = !!CB.lang && !!B.pLang && CB.lang !== B.pLang; i.lang = CB.lang && B.langs.includes(CB.lang) ? 10 : 0;
+  i.langDiff = !!CB.lang && !!B.pLang && CB.lang !== B.pLang; i.lang = planLanguage(g, p, cid);
   i.nationOfClub = !!club && (B.nation === CB.nation || B.nation2 === CB.nation);
   i.clubRep = CB.clubRep; i.stClubRep = B.stClubRep; i.listed = !!p.listed; i.daysNoClub = B.daysNoClub; i.league69 = CB.league69;
   i.mgrJoined = A6 ? A6.joined : null;
@@ -872,7 +873,7 @@ function planValue0(S: SlMem, st: number, mask: number, flags: number, clubAdr: 
     hasClub: !!clubAdr, atClub: pClub === cid, stHasClub: pClub > 0, sameNationClub: !!club && (g.clubs[pClub]?.nation ?? -1) === club.nation,
     mgrJoined: A6 ? A6.joined : null, today, yearAgo,
     nationRep: nationRepMem(g, p.nation), british: BRITISH.has(g.nations[p.nation]?.code ?? ''), caps: p.caps, b56: sh(p, 'adaptability'),
-    langDiff: !!clubLang && !!pLang && clubLang !== pLang, lang: clubLang && P.langs.includes(clubLang) ? 10 : 0,
+    langDiff: !!clubLang && !!pLang && clubLang !== pLang, lang: planLanguage(g, p, cid),
     nationOfClub: !!club && (p.nation === club.nation || p.cmNation2 === club.nation),
     clubRep: club ? clubRepMem(g, cid) : 0, stClubRep: clubRepMem(g, pClub), listed: !!p.listed, daysNoClub: pClub ? 0 : Math.max(0, dayNum(g.date) - dayNum(staffJoined(p) ?? g.date)),
     league69: club ? clubDivRep(g, cid) : null, mgr,

@@ -110,6 +110,20 @@ export function languageFluency(g: GameState, p: Player, club: number, L: number
   return p.cmLang?.[L] ?? 0;
 }
 
+/** 0x7c6830(spiller, klub, klubbens sprog +0x77, 1) – sproget i 0x6e6340's alders-/sprogblok (0x6e72c5, planScore.ts): har spilleren en kontrakt
+ *  med klubben (0x4cf5f0: hovedkontrakten eller lejekontrakten) og ligger hans klub (+0x39 = moderklubben) i klubbens land → kontraktens +0x4f
+ *  lave nibble (lejekontraktens som cmWageGame.ts skriver den); ellers 0x7c6830(…, 0) (languageFluency – sprogtabellen, 0 uden post).
+ *  Før (tr-target r10, 5/12): 10, hvis playerLanguages (2 sæsoner i landet) havde sproget, ellers 0 – udlændinge uden 2 sæsoner fik ×0,71–0,84 */
+export function planLanguage(g: GameState, p: Player, cid: number): number {
+  const club = g.clubs[cid];
+  const L = g.nations[club?.nation ?? -1]?.lang?.[0] ?? 0;
+  const home = p.loan ? p.loan.from : p.club;
+  const k = p.loan && p.club === cid ? 'loan' : home === cid ? 'main' : null;
+  if (k && home > 0 && club && g.clubs[home]?.nation === club.nation)
+    return k === 'loan' ? contractLanguageNibble(g, p, cid) & 0xf : (p.cmContract?.b4f ?? 0) & 0xf;
+  return languageFluency(g, p, cid, L);
+}
+
 /** kontraktens +0x4f lave nibble ved en ny kontrakt (0x85e960/0x866ee0): min(10, flydende i klubbens sprog); 10 uden sprogdata */
 export function contractLanguageNibble(g: GameState, p: Player, club: number): number {
   const cn = g.nations[g.clubs[club]?.nation ?? -1];

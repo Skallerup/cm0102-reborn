@@ -189,6 +189,26 @@ if (process.env.GATE) {
   if (process.env.LDBG) console.log("LDBG", JSON.stringify(ldbg));
   process.exit(0);
 }
+// ASR=1 (tr-target r10): PL-klubbernes vurderingsmænd (0x840ded: manageren +0xcf og spejderne +0x1b3, 7) – ikke-spillerpostens +4 (0x544410 → Judging
+// 5/6), job +0x3d, land, de skjulte bytes np+0x0e..+0x22, og den valgte e for en engelsk kandidat (kendskab 0 → a5+5/a5 eller a6) pr. klub; derefter slut
+if (process.env.ASR) {
+  const ja = (np: number, b: number) => { const x = (m.s16(np + 4) + 2 * b) * 0.05 + 10, y = (x * x * 0.1 + x) / 3 + 0.5; return Math.trunc(y > 1 ? (y < 20 ? y : 20) : 1); };
+  const out: unknown[] = []; const H: Record<string, number> = {}; const hi = (k: string) => { H[k] = (H[k] ?? 0) + 1; };
+  for (let ix = 0; ix < nc; ix++) {
+    const club = C + 0x245 * ix; if (tierOfAdr(club) !== (process.env.ASR_T ?? 'PL')) continue;
+    const mg = m.u32(club + 0xcf), mnp = mg ? m.u32(mg + 0x69) : 0;
+    const sc: number[] = []; for (let i = 0; i < 7; i++) { const p = m.u32(club + 0x1b3 + 4 * i); if (p && m.u32(p + 0x69)) sc.push(p); }
+    const d = (p: number) => { const np = m.u32(p + 0x69); return { ca: m.s16(np + 4), pa: m.s16(np + 6), job: m.u8(p + 0x3d), j5: ja(np, 5), j6: ja(np, 6), nat: str(m.u32(p + 0x1a) + 4, 30), age: m.u8(p + 0x18), npb: [...Array(21)].map((_, k) => m.u8(np + 0x0e + k)).join('.'), loy: m.u8(p + 0x59) }; };
+    const M = mnp ? d(mg) : null, S = sc.map(d);
+    let e5 = M ? M.j5 + 5 : 0, w5 = 'mgr'; for (const s of S) if (s.j5 > e5) { e5 = s.j5; w5 = 'sc'; }
+    let e6 = M ? M.j6 : 0, w6 = 'mgr'; for (const s of S) if (s.j6 > e6) { e6 = s.j6; w6 = 'sc'; }
+    hi(`nsc${S.length}`); hi(`w5:${w5}`); hi(`w6:${w6}`); hi(`e5:${e5}`); hi(`e6:${e6}`);
+    out.push({ club: str(club + 4, 40), mgr: M, scouts: S, e5, w5, e6, w6 });
+  }
+  console.log(`ASR ${SIDE} frø ${SEED} ${D}`, JSON.stringify(Object.fromEntries(Object.entries(H).sort())));
+  if (process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-asr.json'), JSON.stringify(out));
+  process.exit(0);
+}
 const cnt: Record<string, Record<string, number>> = {};
 const tab: Record<string, Record<string, number>> = {}, cur: Record<string, Record<string, number>> = {};
 const inc = (o: Record<string, Record<string, number>>, a: string, b: string) => { (o[a] ??= {})[b] = (o[a][b] ?? 0) + 1; };
@@ -268,6 +288,21 @@ if (RJ) TRACE.f = (pc, R) => {
   else if (pc === 0x8405ea && rjSt) { const e = R.esp >>> 0; (rjSmp[stTier(rjSt)] ??= []).push([rjRaw, m.s32(e + 0x2c), m.s32(e + 0x34), m.s32(e + 0x94), m.s32(e + 0x58), m.s32(e + 0x18)]); }
   rjLast = pc;
 };
+// PVX=1 (r10, med RJ=1): pr. 0x6e6340-kald i 0x840d80 for PL-købernes kandidater fra PL/D1 med værdi ≥ 1M: svaret med tærskel −1 og med hver
+// maskebit slået fra (0x6e6340 er ren læsning; PVX=T: på vores side også den oversatte f_6e6340 på hukommelsen – ag.T, ufuldstændig hukommelse) – rækkerne [div, CA, PA, alder, maske, o, {bit: o uden bit}, dommerens np+4, rjClub, +0x52]
+const pvxRows: unknown[][] = [];
+if (process.env.PVX) {
+  const { EVAL_DIAG } = await import('../src/game/cmSlEval');
+  EVAL_DIAG.pv = (st, a1, mask, club, _a4, v18) => {
+    if (!rjOn) return; const t = stTier(st); if ((t !== 'PL' && t !== 'D1') || m.s32(st + 0x52) < 1e6) return;
+    const was = TRACE.on; TRACE.on = false; const cc = realC ?? c, rec = m.u32(st + 0x61);
+    const pv = (mk: number) => cc.call(0x6e6340, st, a1, mk, club | 0, -1, v18 | 0) | 0;
+    const ag: Record<string, number> = {}; const o = pv(mask); const by: Record<string, number> = {}; if (realC) { let t = 0; try { t = c.call(0x6e6340, st, a1, mask, club | 0, -1, v18 | 0) | 0; } catch (e) { t = -1; } ag.T = t; if (process.env.PVX === 'T') for (let b = 1; b < 0x8000000; b <<= 1) if (mask & b && b !== 0x800) { try { ag['T' + b.toString(16)] = c.call(0x6e6340, st, a1, mask & ~b, club | 0, -1, v18 | 0) | 0; } catch { ag['T' + b.toString(16)] = -1; } } }
+    for (let b = 1; b < 0x8000000; b <<= 1) if (mask & b && b !== 0x800) by[b.toString(16)] = pv(mask & ~b);
+    TRACE.on = was;
+    pvxRows.push([t, m.s16(rec + 5), m.s16(rec + 7), m.u8(st + 0x18), mask, o, by, v18 ? m.s16(m.u32(v18 + 0x69) + 4) : -1, rjClub, m.s32(st + 0x52), m.s16(rec + 9), m.s16(rec + 0xb), m.s16(rec + 0xd), ag]);
+  };
+}
 withMediaImpls(() => {
 for (let ix = 0; ix < nc; ix++) {
   const club = C + 0x245 * ix, t = tierOfAdr(club);
@@ -331,6 +366,7 @@ pr('0x83f3a0 kørt igen på den tømte plads', tab);
 if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(rows));
 if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-af.json'), JSON.stringify(afRows));
 if (XP && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-xp.json'), JSON.stringify(xpRows));
+if (process.env.PVX && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-pvx.json'), JSON.stringify(pvxRows));
 if (RAW && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-raw.json'), JSON.stringify(rawRows));
 if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-b.json'), JSON.stringify(bRows));
 if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-b6.json'), JSON.stringify(b6Tab));
