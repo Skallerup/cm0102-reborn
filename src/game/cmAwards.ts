@@ -40,7 +40,10 @@
 import AW from './data/cmAwards.json';
 import NA from './data/cmNationAwards.json';
 import { ATTRS } from './attributes';
-import { leagueRows } from './competitions';
+import { leagueRows, sortTable } from './competitions';
+import { cmLeagueInfo } from './cmBoardGame';
+import { CM_LEAGUE_FLAGS } from './cmFixtures';
+import { rulesFor } from './leagues';
 import { ageOn, addDays, day, month, weekday } from './dates';
 import { asOwner, isHumanClub } from './humans';
 import { addNews } from './state';
@@ -325,10 +328,72 @@ export function cmAwardsAfterMatch(g: GameState, f: Fixture, rep: MatchReport): 
     rec[2]++;
     const res = me.goals > them.goals ? 900 : me.goals === them.goals ? 300 : 0;
     const x = 50 * (me.goals + me.onTarget) + 10 * (me.shots - me.onTarget) + 5 * me.corners;
-    const imp = 10;                                                                        // *estimeret* League::get_match_importance
+    if (!(league && g.clubs[club]?.league === f.comp)) continue;                            // +0xce/+0xba: kun klubbens liga (+0xca/+0xb6 føres ikke)
+    const imp = leagueMatchImportance(g, f, club);
     const pts = Math.trunc((imp * Math.trunc(clubRepMem(g, opp) / 1000) * compRep * (x + res) * 50) / 100000);
-    if (league && g.clubs[club]?.league === f.comp) { rec[0] += pts; rec[1] += pts; }      // +0xce/+0xba: kun klubbens liga
+    rec[0] += pts; rec[1] += pts;
   }
+}
+
+/** ligaklassens +0x51 (konstruktøren efter 0x682200; ellers Comp-basen 0x48c580's 20): Argentine Premier 0x404250 / Second 0x406bf0 og
+ *  J-League 1 0x662b30 15, Australian NSL 0x410e90, Brazilian National First 0x429850 / Second 0x42be40 og MLS (usa_mls) 10. Etaperne
+ *  (League_stage 0x68b100, argument 16): den skotske split 0x7f2d90 og Holland 0x5f6720 20. */
+const CLASS_51: Record<string, number> = { CM63: 15, CM64: 15, CM69: 15, CM151: 10, CM65: 10, CM79: 10, CM31: 10 };
+/** ligaklasser, hvis vt+0x8c sætter +0xc5 ≠ 1/2 (Belgien, Brasilien 1/2 og Rusland 3; Polen, Portugal, Spanien og Tyrkiet 1/2 4 – resten 1):
+ *  pointlighed med førstepladsen/zonen afgør ikke 0x68a4d0 der */
+const C5_NOT12 = new Set(['CM0', 'CM1', 'CM2', 'CM3', 'CM65', 'CM79', 'CM176', 'CM177', 'CM133', 'CM134', 'CM46', 'CM47', 'CM49', 'CM50', 'CM52', 'CM53',
+  'CM55', 'CM56', 'CM174']);
+/** League::get_match_importance 0x68a3e0 (Comp vt+0x54 via 0x48e190, fixture +0x42 → etapen): trunc((+0x51 − 10)/4) + 10; klubbens række i
+ *  tabellen (+0xb1) og skemaets rækker +0xa9 > 10: runde ≤ 3 (fixture +0x34 = runden − 1 < 3) → +1; ellers status +0x37 = 0xff → +1 og
+ *  0x68a4d0 (kun i sidste og næstsidste runde: +0x11 ≥ +0xa9 − 1), der sætter 20, når førstepladsen (+0xd9 & 1, toppens status ≠ 5), en plads
+ *  i oprykningszonen (+0xbe + +0xbf) eller over nedrykningszonen (+0xc0 + +0xc1) kan nås af den første uafgjorte række efter zonen
+ *  (dens point + c2 ≥ klubbens). Returværdien (målforskellen ved +0xc5) bruges ikke af 0x868830. Tabellen er efter kampen (vt+4 0x6b60ad før
+ *  0x6b6161), statusserne fra den seneste 0x684cd0 (cmBoardGame.ts updateTablePositions). */
+function leagueMatchImportance(g: GameState, f: Fixture, club: number): number {
+  const comp = g.comps[f.comp];
+  const b51 = f.stage ? 20 : CLASS_51[f.comp] ?? 20;
+  let imp = Math.trunc((b51 - 10) / 4) + 10;
+  if (!comp) return imp;
+  const rows = f.stage ? sortTable((comp.groups?.[f.stage] ?? []).slice()) : leagueRows(comp);
+  const n = rows.length;
+  const me = rows.findIndex((r) => r.club === club);
+  if (me < 0) return imp;
+  const rules = g.customRules?.[f.comp] ?? rulesFor(f.comp, comp.clubs.length);
+  const a9 = f.stage ? (n - 1) * (rules.split?.rounds ?? 1) : (n - 1) * (rules.rounds ?? 2);
+  if (a9 <= 10) return imp;
+  if (f.round - 1 < 3) return imp + 1;
+  const status = (i: number) => g.cmBoard?.lt?.[rows[i].club]?.[2] ?? 0xff;
+  if (status(me) !== 0xff) return imp;
+  imp++;
+  // 0x68a4d0
+  const r = rows[me], c2 = 3;
+  if (r.p < a9 - 1) return imp;
+  const L = cmLeagueInfo(g, f.comp);
+  if (!L) return imp;
+  const d9 = CM_LEAGUE_FLAGS[f.comp] ?? 3;
+  const be = L.promo, bf = L.playoff, c0 = 0, c1 = L.relegation;
+  const c5stop = !C5_NOT12.has(f.comp);   // +0xc5 = 1/2: pointlighed → returværdien (målforskellen), 0x68a4d0 slutter
+  if ((d9 & 1) && status(0) !== 5) {
+    if (me > 0) {
+      if (r.pts + c2 > rows[0].pts) return imp;
+      if (r.pts + c2 === rows[0].pts && c5stop) return imp;
+    } else if (n > 1) {
+      return rows[1].pts + c2 >= r.pts ? 20 : imp;
+    }
+  }
+  if (be !== 0 || bf !== 0) {
+    const z = be + bf;
+    if (me < z) {
+      for (let i = z; i < n; i++) if (status(i) === 0xff) return rows[i].pts + c2 >= r.pts ? 20 : imp;
+    } else {
+      for (let i = 0; i < z; i++) if (status(i) === 0xff && (r.pts + c2 > rows[i].pts || (r.pts + c2 === rows[i].pts && c5stop))) return imp;
+    }
+  }
+  if (c1 === 0 && c0 === 0) return imp;
+  const top = n - (c0 + c1);
+  if (me >= top) return imp;
+  for (let i = top; i < n; i++) if (status(i) === 0xff) return rows[i].pts + c2 >= r.pts ? 20 : imp;
+  return imp;
 }
 
 /** 0x414b40: de udvalgte lande – en dansk, fransk eller svensk spiller, eller en kamp i en belgisk, fransk, hollandsk eller svensk turnering */
