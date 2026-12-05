@@ -29,7 +29,7 @@ console.log(`frø ${seed} ${g.date} (${((Date.now() - t0) / 1000).toFixed(0)} s)
 console.log(`nyheder til mennesket pr. type: ${JSON.stringify(mine)} · log ${g.cmMediaLog?.length ?? 0}`);
 // FP=1: fingeraftryk af hele spiltilstanden (trin 5l: inline-tilbuddene med genbrugt hukommelse = CM_SL_INLINE_FRESH=1 bit for bit)
 if (process.env.FP) {
-  const h = (o: unknown) => createHash('sha256').update(JSON.stringify(o)).digest('hex').slice(0, 16);
+  const h = (o: unknown) => createHash('sha256').update(JSON.stringify(o) ?? "u").digest('hex').slice(0, 16);
   const keys: Record<string, string> = {};
   for (const [k, v] of Object.entries(g)) keys[k] = h(v);
   if (process.env.FP === 'keys') console.log(`FP keys ${JSON.stringify(keys)}`);
