@@ -69,7 +69,7 @@ import { cmStaffTerms, cmStaffWill, cmStaffContractAnswer } from './cmContractGa
 import { rebalanceStaffNp } from './cmStaffInit';
 import { transferNewsToMe } from './cmNewsScope';
 import { afterPlanHooks, afterBudgetHooks, staffBidHooks, entryOf, storeEntry, staffTailed, type StaffBidCtx } from './cmSquadPlanGame';
-import { cmShortlistOn } from './cmShortlistGame';
+import { cmShortlistOn, b6StaffSlots } from './cmShortlistGame';
 import { NAT7F } from './cmWageGame';
 import { addDays, ageOn } from './dates';
 import { recordStaffMove } from './staffMoves';
@@ -390,7 +390,7 @@ function fireStaff(g: GameState, s: Staff, cid: number, job: number): void {
 /** 0x83f3a0 for klubbens åbne stabspladser (+0xf = +0x13 = +0x17 = −1) med pladsens budget +7 – med ønskelisterne (SL) det, 0x83b6e0 har givet
  *  pladsen (cmShortlistGame.ts afterPlan → afterBudgetHooks); uden dem (se filhovedet) 0x83b6e0's første andel B/(k·n) (tabellen 0x83bce0: assistent
  *  og træner 10, spejder og fysioterapeut 20; n = åbne pladser + højst 4 åbne spillerpladser). `only`: kun den ene plads (0x843e10's genudfyldning). */
-function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number; n: number }; only?: number; excl?: number }): void {
+function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number; n: number }; only?: number; excl?: number; at?: Set<number> }): void {
   const club = g.clubs[cid];
   if (!club || isHumanClub(cid)) return;
   const e = entryOf(g, cid);
@@ -402,6 +402,7 @@ function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number
   e.slots.forEach((sl, i) => {
     if (!isStaffSlot(sl.role) || sl.f !== -1 || sl.s13 !== -1 || sl.s17 !== -1) return;
     if (opts.only !== undefined && opts.only !== i) return;
+    if (opts.at && !opts.at.has(i)) return;
     const budget = opts.share ? Math.trunc(opts.share.budget / (SHARE[sl.role] * opts.share.n)) : sl.b7 ?? 0;
     const g2 = sl.b24 & 0x1e;
     const best = findStaffTarget(g, env, club, sl.role, budget, sl.b3 ?? 0, g2 === 0xa || g2 === 0xc, rand, pairs, opts.excl, vMemo);
@@ -515,7 +516,10 @@ export function cmStaffPlan(g: GameState, cid: number, clubT: number, openPlayer
 function afterBudget(g: GameState, cid: number): void {
   if (!cmStaffOn(g) || isHumanClub(cid) || g.cmPlan?.[cid]?.st !== 1) return;
   if (!staffTailed(entryOf(g, cid).slots)) return;
-  staffSearch(g, cid, {});
+  // kun de pladser, 0x83b6e0 selv kaldte 0x83f3a0 for (0x83babc) – i dens rækkefølge efter sorteringen
+  const at = b6StaffSlots();
+  if (at && !at.size) return;
+  staffSearch(g, cid, at ? { at } : {});
 }
 
 /** buddet er afgjort: pladsens mål og budmærke væk; et afslag genudfylder pladsen (0x8bf680 → 0x843e10(staff, køber, 1, 1) → 0x83f3a0) */

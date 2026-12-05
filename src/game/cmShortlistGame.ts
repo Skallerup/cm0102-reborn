@@ -919,6 +919,7 @@ function ensureFast(): void {
   // 0x83b6e0-kørsel (ingen ansættelser/fyringer undervejs) – klubbens pladser med samme job (fx 7 spejderpladser) vurderer de samme personer.
   // Første opslag kører den oversatte som før (callSlow); CM_SL_69MEMO=0: altid den oversatte
   if (MEMO69) FASTHOST.f.set(0x69d1b0, host_69d1b0);
+  FASTHOST.f.set(0x83f3a0, host_83f3a0);
   FASTHOST.f.set(0x4b02e0, (R) => { const m = R.m, sp = R.esp >>> 0; return leagueClash(ACTIVE!.M.env(), m.s32(m.s32(sp)), m.s32(m.s32(sp + 4))); });
 }
 const MEMO69 = ENV.CM_SL_69MEMO !== '0';
@@ -2152,9 +2153,30 @@ export function afterPlan(S: SlMem, cid: number, dropped: number[], droppedIdx?:
   }
   slRand(S, (f) => S.M.setRand(f), S.g.seed ?? 0, cid, dayNum(S.g.date), 0x83b6e0);
   MEMO_69.clear(); MEMO_FC.clear(); MEMO_FC_SM = S.m.u32(0xb67a44); memo69On = MEMO69;
-  try { shared(() => slCall(S.c, 0x83b6e0, S.slm, club), S); } finally { memo69On = false; MEMO_69.clear(); MEMO_FC.clear(); }
+  const rec: number[] = [];
+  B6REC = FAST_ON ? rec : null; B6DEPTH = 0;
+  try { shared(() => slCall(S.c, 0x83b6e0, S.slm, club), S); } finally { memo69On = false; MEMO_69.clear(); MEMO_FC.clear(); B6REC = null; }
   readSlots(S, cid);
-  for (const h of afterBudgetHooks) h(S.g, cid);
+  const base2 = S.m.u32((S.m.u32(S.slm + 0xdc) + 9 * cid) >>> 0);
+  b6Staff = FAST_ON ? new Set(rec.map((a) => (a - base2) / SLOT)) : null;
+  try { for (const h of afterBudgetHooks) h(S.g, cid); } finally { b6Staff = null; }
+}
+/** stabspladserne (indeks efter 0x83b6e0's sortering), som 0x83b6e0 kaldte 0x83f3a0 for (0x83babc) – kun under afterBudgetHooks; null = ukendt
+ *  (CM_SL_FASTHOST=0). Oraklet 14/7: 0x83b6e0 behandler kun de første pladser efter sorteringen (stop ved den 4. åbne spillerplads), så de
+ *  fleste stabspladser får hverken budget eller søgning (292 stabskald af 3.140; før søgte vi alle åbne stabspladser – 7.472) */
+let b6Staff: Set<number> | null = null;
+export const b6StaffSlots = (): Set<number> | null => b6Staff;
+let B6REC: number[] | null = null, B6DEPTH = 0;
+const CV3F = { n: 3, thisEcx: true, calleeClean: true };
+/** 0x83f3a0 fra 0x83b6e0 (@0x83bab7): pladsen noteres (stabspladser), så kører den oversatte; rekursive kald (0x840d46) noteres ikke */
+function host_83f3a0(R: X86): number {
+  if (B6REC && B6DEPTH === 0) { const slot = R.m.u32(R.esp >>> 0); if (R.m.u8(slot) !== 0xb) B6REC.push(slot); }
+  const esp = R.esp;
+  B6DEPTH++;
+  try { R.callSlow(0x83f3a0, CV3F); } finally { B6DEPTH--; }
+  const r = R.eax | 0;
+  R.esp = esp;
+  return r;
 }
 function onList(S: SlMem, id: number, cid: number): boolean {
   const { m, slm } = S;
