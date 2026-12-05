@@ -127,6 +127,8 @@ export interface CMWorld extends WorldData {
     nationCont?: number[]; europe?: number; city33?: number[];
     /** (2026/27, MODERN_PARITY 12) originalens vejr (cmWeather.ts): Data-mappens weather.cfg (0x922c40/0x922d20 – [indeks, navn, fire perioder à 18])
      *  og pr. klub [byen, området, stadionets kapacitet +0x3c, overdækket +0x4c, undersoil heating +0x4d] (0x923010's kæde – build-cm-data.mts) */
+    /** 2026/27: moderne pokalregler (FA Cup uden omkampe, Liga Cup direkte straffe) – cmCups.ts cmCupModernRound */
+    cupModern?: boolean;
     wx?: { r: [number, string, number[][]][]; c: Record<number, [number, number, number, number, number]> };
     /** (2026/27, MODERN_PARITY 12) prisernes tidligere vindere (staff_comp_history.dat): [år, [1., 2., 3.]] pr. pris-id, nyeste først */
     awHist?: Record<number, [number, (string | null)[]][]>;

@@ -25,6 +25,7 @@ import { msvcQsort } from './engine/grid/subs';
 import { FA_TROPHY } from './data/cm0102';
 import { KEY_COMP_GLOBALS } from './cmKeyIds';
 import { linkedClub } from './cmBTeam';
+import { gs } from './state';
 
 export interface CmCupRoundInfo {
   date: string; slot: number; legs: number; gap: number; replays: number;
@@ -44,7 +45,25 @@ export function cmCupKey(g: GameState, nation: number): string | null {
 function roundsOf(key: string, year: number): CmCupRound[] | null {
   const t = CM_CUP_TABLES[key];
   if (!t) return null;
-  return t.years?.[year] ?? t.rounds;
+  const rs = t.years?.[year] ?? t.rounds;
+  return key === 'ENG' && cmCupModern() ? modernFaRounds(rs) : rs;
+}
+
+/** (5/12, fællesskabsønske #43) 2026/27-databasen: moderne FA Cup – ingen omkampe; uafgjort → forlænget spilletid + straffe fra 1. runde
+ *  (rundeposten: kampflag +0x0d = 3, omkampe +0x20 = 0, dage +0x22 = 0). Databasens egenskab (world-cm.json cupModern → g.cmCupModern); originalens
+ *  tabel for 01/02 er uændret. Liga Cup: originalens flag 3 kræver allerede en vinder uden omkamp; direkte straffe uden forlænget spilletid i de
+ *  tidlige runder kan motoren ikke udtrykke (needsWinner spiller altid forlænget) – ikke porteret. */
+function cmCupModern(): boolean {
+  try { return !!gs().cmCupModern; } catch { return false; }
+}
+const modernMemo = new WeakMap<CmCupRound[], CmCupRound[]>();
+function modernFaRounds(rs: CmCupRound[]): CmCupRound[] {
+  let m = modernMemo.get(rs);
+  if (!m) {
+    m = rs.map((r) => (r[14] > 0 ? ([r[0], r[1], r[2], r[3], r[4], 3, r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], 0, r[15], 0] as CmCupRound) : r));
+    modernMemo.set(rs, m);
+  }
+  return m;
 }
 
 /** rundeposten for spillets runde `round` af `total` (sidste = finalen), talt fra finalen; `index` = den direkte runde (Liga Cup/Charity Shield) */

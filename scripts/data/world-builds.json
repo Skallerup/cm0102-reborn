@@ -38,7 +38,7 @@
     "careers": "careers-cm.json",
     "careersSha256": "b23e9bdfbd2a1707d0e3ab3127b636066de0e9fb84e02504faab3ac65337dee7",
     "cm": "world-cm.json",
-    "cmSha256": "8d42d8b4bfd26c14178966463356f062cbb758044bebc725d8c4a8163df3af53",
+    "cmSha256": "bc91e1cf2969ee8f8616fddd9b88be444267f6c49bf01d621794409aa54ef322",
     "cmStaff": "world-cm-staff.json",
     "cmStaffSha256": "de6fdb19e3174150382520db925656db4dae6192afaeac2db2b71f49e0b6d149",
     "reproducible": true

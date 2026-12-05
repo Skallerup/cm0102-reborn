@@ -269,6 +269,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     if (raw.nationCont) { g.cmNationCont = raw.nationCont.slice(); g.cmEurope = raw.europe ?? -1; }
     if (raw.city33) g.cmCity33 = raw.city33.slice();
     // (MODERN_PARITY 12) originalens vejr (cmWeather.ts): opdateringens weather.cfg og byerne – forkørslen 0x5cc850 kører 0x922ee0 fra 1/1
+    if (raw.cupModern) g.cmCupModern = true;
     if (raw.wx) g.cmWxTab = { r: raw.wx.r, c: { ...raw.wx.c } };
     // (MODERN_PARITY 12) originalens priser (cmAwards.ts) og databasens tidligere vindere
     cmAwNewGame(g, raw.awHist);

@@ -1639,6 +1639,8 @@ export interface GameState {
   cmPP?: Fixture[];
   /** (MODERN_PARITY 12) 2026/27 i ægte tilstand: databasens vejrtabeller (world-cm.json `wx` – weather.cfg's områder og pr. klub [by, område,
    *  kapacitet, overdækket, undersoil heating]); slår originalens vejr til (cmWxOn) */
+  /** moderne pokalregler (2026/27-databasen): FA Cup uden omkampe, Liga Cup direkte straffe */
+  cmCupModern?: boolean;
   cmWxTab?: { r: [number, string, number[][]][]; c: Record<number, [number, number, number, number, number]> };
   dbKind?: 'cm0102';
   /** den originale databases udgave ('3.9.60' | '3.9.65' | '3.9.68'); mangler = 3.9.60 (eller 3.9.68 i meget gamle spil) */

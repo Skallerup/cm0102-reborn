@@ -742,6 +742,8 @@ if (cmSide && files['nation.dat'] && files['club_comp_history.dat']) {
     if (!last[cid] || last[cid][0] < year) last[cid] = [year, w, ru];
   }
   cmSide.euro = { coef, cfg, last };
+  // (5/12, fællesskabsønske #43) 2026/27: moderne pokalregler – FA Cup uden omkampe (forlænget spilletid + straffe fra 1. runde), Liga Cup uden forlænget spilletid i de tidlige runder (direkte straffe). Databasens egenskab → cmCups.ts cmCupModern
+  cmSide.cupModern = true;
   if (euroClubs?.clubs.length) cmSide.euroClubs = euroClubs;
   console.error(`Europa: ${Object.keys(coef).length} lande med koefficienter, euro.cfg ${Object.keys(cfg).length} lande, ${Object.keys(last).length} turneringer med vindere`);
 }
