@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "xG i kampstatistik, kamprapport og ligastatistik viser igen rigtige tal (var altid 0 med den originale motor).", en: "xG in match stats, match report and league stats shows real values again (was always 0 with the original engine)." },
       { da: "Opdatering: knappen 'Genindlæs' henter nu aktivt den nye version, venter på den og rydder om nødvendigt gammel cache, så ændringerne faktisk ses.", en: "Update: the 'Reload' button now actively fetches the new version, waits for it and, if needed, clears the old cache so the changes actually show up." },
       { da: "Computerklubbernes ønskelister bruger nu det rigtige landeomdømme for spillere fra lande uden klubber, som i originalen.", en: "AI shortlists now use the correct nation reputation for players from nations without clubs, as in the original." },
       { da: "Overskrifterne på nyheder om årets priser og om skader vælges nu som i originalen.", en: "Headlines for yearly award and injury news are now chosen as in the original." },
