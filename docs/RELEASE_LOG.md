@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (motor/værktøj, ingen spillerlinje): x86lift 2. generation (0x83f3a0-grafen, sporing, postskema schema.ts) + kontraktsvaret 0x4d49a0 maskinoversat (håndporten answer_4d49a0 fjernet; fnreplay gen 498/500 ens; fp d3a294fb5e91b321 uændret); divergenskøen scripts/divergence-queue.ts; lejebud på lejelistet spiller låst med test (0x84af00 ×1,25); bestyrelsens kampnyhed 0x138c målt 1:1
 - 2026-12-05 – Skudt live (v0.47.0): staff-jobs runde 38 (fnreplay): club +0x57 = databasens division i 0x69d1b0 scoreTail og 0x69f810 (env.dbDivision) – 14/7 −10000-klassen Milan/Roma 572 → 0; Hulls 504 = stabens tilfældige egenskaber (data); fp 3b5f3d3d62365ad6 → 76faf59e4cae6266
 - 2026-12-05 – Skudt live (v0.47.0): klassisk (ejeren): reservespiller – Squad/klubnavn/Release bliver på reserveholdet (ruten bærer res); e2e-trin tilføjet
 - 2026-12-05 – Skudt live (v0.47.0): Ønskelistebud på menneskets spiller: svarfrist 28 d (0x8be884) i stedet for 5 (ejeren: Disley ~9 bud); £0-bud efter fornyelse og genbud efter afslag bekræftet som originale (oraklets dagsbilleder s1)
