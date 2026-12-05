@@ -3518,7 +3518,7 @@ export const da: Record<string, string> = {
   "cmbh.a39a3c": "{playerLast} rost for sin indstilling",
   "cmbh.a399d0": "{playerLast} er et talent i verdensklasse",
   "cmbb.a3b378": "En medieekspert har antydet, at han mener, at {ptype} {player} er en nøglespiller i {clubS} trup. \n\nHan mener også, at spilleren er et godt forbillede for klubbens unge spillere.",
-  "cmbb.a3b48c": "En klummeskribent på en landsdækkende avis mener, at {player} er et indflydelsesrigt medlem af {clubS} trup. \n\nHan udtalte, at {ptype}ens erfaring er uvurderlig, når klubbens unge spillere skal guides.",
+  "cmbb.a3b48c": "En klummeskribent på en landsdækkende avis mener, at {player} er et indflydelsesrigt medlem af {clubS} trup. \n\nHan udtalte, at {ptypeS} erfaring er uvurderlig, når klubbens unge spillere skal guides.",
   "cmbb.a41f78": "{steam}s {sjob} {star} sagde, at han mener, at {clubS} {ptype} {player} i øjeblikket er en af de bedste spillere på den internationale scene.",
   "cmbb.a41e78": "Den tidligere {snat}-stjerne {star} sagde, at han mener, at {clubS} {ptype} {player} i øjeblikket er en af de bedste spillere på den internationale scene.",
   "cmbb.a41d94": "En tidligere VM-vindende manager har antydet, at han mener, at {clubS} {ptype} {player} i øjeblikket er en af de bedste spillere på den internationale scene.",

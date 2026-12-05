@@ -8877,7 +8877,7 @@ Object.assign(nb, {
   "cmbh.a39a3c": "{playerLast} rost for sin innstilling",
   "cmbh.a399d0": "{playerLast} er et talent i verdensklasse",
   "cmbb.a3b378": "En medieekspert har antydet at han mener at {ptype} {player} er en nøkkelspiller i {clubS} tropp. \n\nHan mener også at spilleren er et godt forbilde for klubbens unge spillere.",
-  "cmbb.a3b48c": "En spaltist i en riksdekkende avis mener at {player} er et innflytelsesrikt medlem av {clubS} tropp. \n\nHan uttalte at {ptype}ens erfaring er uvurderlig når klubbens unge spillere skal veiledes.",
+  "cmbb.a3b48c": "En spaltist i en riksdekkende avis mener at {player} er et innflytelsesrikt medlem av {clubS} tropp. \n\nHan uttalte at {ptypeS} erfaring er uvurderlig når klubbens unge spillere skal veiledes.",
   "cmbb.a41f78": "{steam}s {sjob} {star} sa at han mener at {clubS} {ptype} {player} for tiden er en av de beste spillerne på verdensscenen.",
   "cmbb.a41e78": "Den tidligere {snat}-stjernen {star} sa at han mener at {clubS} {ptype} {player} for tiden er en av de beste spillerne på verdensscenen.",
   "cmbb.a41d94": "En tidligere VM-vinnende manager har antydet at han mener at {clubS} {ptype} {player} for tiden er en av de beste spillerne på verdensscenen.",
