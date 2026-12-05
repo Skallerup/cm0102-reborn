@@ -9,7 +9,7 @@ import type { GameState, Player, Staff } from './types';
 import { type CmCtx, type CmMem, G, SparseMem, writeMonthTables, cmAfter2330, writeDate2330 } from './cmMem';
 import { writeHolidayMem } from './cmHoliday';
 import { writeEuroMem } from './cmEuroMem';
-import { cmMemCall, installMemIdf, writeHumanMgr, scanOf, writeKeyIds, writeLoanContract, LOAN_IX, KEY_NATIONS, OTHER_GLOBALS, NAT7F, STAFF0, PREC0, CLUB0, NAT0, DIV0, FIN0, K0, ROWS0, TM0, PTRS, type WageMem } from './cmWageGame';
+import { cmMemCall, installMemIdf, writeHumanMgr, scanOf, writeKeyIds, writeLoanContract, LOAN_IX, KEY_NATIONS, OTHER_GLOBALS, NAT7F, STAFF0, PREC0, CLUB0, NAT0, DIV0, FIN0, K0, ROWS0, TM0, PTRS, natSquadClubs, type WageMem } from './cmWageGame';
 import type { WantMem } from './cmContractGame';
 import { getMaxWage_5968d0, recalcWages_598370 } from './cmMaxWage';
 import { getClubFinance_5a0590 } from './cmWage';
@@ -401,14 +401,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     if (i === undefined) { i = nOrd + extra++; ordIx.set(cid, i); }
     return i;
   };
-  { const sq = order ? undefined : g.intl?.cmSq?.sq;
-    if (sq) {
-      let mc = 0; for (const id of Object.keys(g.clubs)) if (+id > mc) mc = +id;
-      const all: { n: number; slot: number; from: string; ids: number[] }[] = [];
-      for (const k in sq) (sq[+k] ?? []).forEach((q, slot) => { if (q) all.push({ n: +k, slot, from: q.from, ids: q.ids }); });
-      all.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
-      for (const q of all) for (const id of q.ids) nat24.set(id, mc + 1 + q.n + (q.slot === 2 ? nNat : 0));
-    } }
+  if (!order) { let mc = 0; for (const id of Object.keys(g.clubs)) if (+id > mc) mc = +id; for (const [k, v] of natSquadClubs(g, mc, nNat)) nat24.set(k, v); }
   const clubIds = [...new Set(clubs)].filter((id) => g.clubs[id]);
   const sc = scanOf(g);
   // ---------------------------------------------------------------- id'erne (som buildWageMem: truppernes spillere, formanden, staben pr. klub; de klubløse; menneskets manager)
@@ -738,7 +731,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     if (a && !natDone[n!]) {
       natDone[n!] = 1;
       const nm = g.nations[n!]?.name;
-      m.w32(a + 0x71, contOf(nm)); m.w8(a + 0x77, nationLanguage(nm)); m.w16(a + 0x8e, (order ? g.cmNationRep?.[n!] : undefined) ?? nat8e.get(n!) ?? 0);   // (order: nation.dat som buildWantMem)
+      m.w32(a + 0x71, contOf(nm)); m.w8(a + 0x77, nationLanguage(nm)); m.w16(a + 0x8e, g.cmNationRep?.[n!] ?? nat8e.get(n!) ?? 0);   // nation.dat (landets omdømme, som buildWantMem) – også lande uden klubber
     }
     return a;
   };

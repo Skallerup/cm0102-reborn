@@ -304,6 +304,17 @@ export function scanOf(g: GameState) {
  *  databasens løn). `recalc` = 0x598370 for klubberne (ellers +0xc/+0x10 fra cmFinance og +0x14 = 0x5968d0(fin, 0, −1)). */
 /** `full` (ønskelisterne, cmShortlistGame.ts): også de klubløse spillere (+0x39 = 0), værdien staff +0x52 (£), staben på originalens pladser
  *  (+0xd3 assistenten, +0x19f trænerne, +0x1b3 spejderne, +0x1cf fysioterapeuterne) og ikke-spillerpostens +4 (CA) */
+/** staff +0x24 = landsholdets klub (0x7757d0 ved udtagelsen): spiller-id → klubindeks fra dagens trupper (g.intl.cmSq), ældste først; A/'B' →
+ *  A-holdet (maxClub + 1 + land), U21 → maxClub + 1 + lande + land. Fælles for cmSlMem.ts buildSlWantMem og buildWageMem(full) */
+export function natSquadClubs(g: GameState, maxClub: number, nNat: number): Map<number, number> {
+  const out = new Map<number, number>(), sq = g.intl?.cmSq?.sq;
+  if (!sq) return out;
+  const all: { n: number; slot: number; from: string; ids: number[] }[] = [];
+  for (const k in sq) (sq[+k] ?? []).forEach((q, slot) => { if (q) all.push({ n: +k, slot, from: q.from, ids: q.ids }); });
+  all.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  for (const q of all) for (const id of q.ids) out.set(id, maxClub + 1 + q.n + (q.slot === 2 ? nNat : 0));
+  return out;
+}
 export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<number> = new Set(), recalc = true, full = false, order?: number[]): WageMem {
   const m = new SparseMem();
   const c: CmCtx = { m, rand: () => { throw new Error('cmWageGame: rand'); }, call: (adr, ...a) => cmMemCall(c, adr, ...a) };
@@ -365,6 +376,9 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     return a;
   };
   const clubAdr = (cid: number) => CLUB0 + 0x245 * clubIdx(cid);
+  // (full uden order – ønskelisterne, som cmSlMem.ts buildSlWantMem) landsholdenes klubposter: +0 id, +0x53 landet
+  const nat24 = full && !order ? natSquadClubs(g, maxClub, nNat) : null;
+  if (nat24) for (const idx of new Set(nat24.values())) { const a = CLUB0 + 0x245 * idx; m.w32(a, idx); m.w32(a + 0x53, natAdr((idx - maxClub - 1) % nNat)); }
   const finAdr = (cid: number) => FIN0 + 0x167 * clubIdx(cid);
   const staffAdr = (id: number) => STAFF0 + 0x6e * id;
   /** rækken uden kontrakt (0x4cf5a0 → 0) */
@@ -385,6 +399,8 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     if (p.dob) { const [d, y] = isoDay(p.dob.slice(0, 10)); m.w16(st + 0x10, d); m.w16(st + 0x12, y); m.w32(st + 0x14, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 1 : 0); }
     m.w32(st + 0x1a, natAdr(p.nation));
     m.w8(st + 0x22, Math.min(255, p.caps ?? 0));
+    // (full uden order – som cmSlMem.ts) landsholdets klub +0x24
+    if (nat24) { const n24 = nat24.get(p.id); if (n24 !== undefined) m.w32(st + 0x24, (CLUB0 + 0x245 * n24) >>> 0); }
     m.w32(st + 0x39, club ? clubAdr(club) : 0);
     m.w8(st + 0x3d, 0xb);
     const j = staffJoined(p);
@@ -471,7 +487,9 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
       m.w32(st, id); noContract(id); m.w32(st + 0x39, a);
       // alderen +0x18 og landet +0x1a (0x862720/0x864550 og udlændingeloftet 0x83a2d0 læser dem)
       m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
-      m.w8(st + 0x57, s.cmHid?.[1] ?? 10);
+      // de skjulte egenskaber: full uden order alle +0x56..+0x5d (Staff.cmHid – personposten har dem i originalen; som cmSlMem.ts), ellers kun +0x57
+      if (full && !order) for (let k = 0; k < 8; k++) m.w8(st + 0x56 + k, s.cmHid?.[k] ?? 10);
+      else m.w8(st + 0x57, s.cmHid?.[1] ?? 10);
       // ankomstdatoen +0x3e/+0x40 (0x846920 @0x8474a2: spillerklubbens managers ankomst mod i dag − 150 dage)
       if (s.cmJoined) { const [d, y] = isoDay(s.cmJoined); m.w16(st + 0x3e, d); m.w16(st + 0x40, y); }
       m.w8(st + 0x3d, s.role === 'manager' ? 5 : s.role === 'assistant' ? 6 : s.role === 'coach' ? 8 : s.role === 'scout' ? 9 : 10);
