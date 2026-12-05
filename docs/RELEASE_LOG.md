@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Ejeren (José Carlos): build_bid 0x8e76c5–0x8e76ee tidsnibble 1 ved lukket vindue (0x8ced40 grund 9) → 0x8c3310 fremtidigt skifte på næste vindues første dag; gemte bud repareres
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12: TransfersClassic Set Pieces-kolonnen maskeres efter klubbens viden (før midtværdi 10,5 → ~11); sortering 0 for ukendte
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12: transferRows Value = 0 for klubløse
 - 2026-12-05 – Skudt live (analyse + paritetsoversigt): tr-loan r5 (S2 marts-03 pr. kald inden for oraklets spredning), tr-pool s2 (juni-03: vi forlænger flere juni-kontrakter i s2); gevinster genberegnet efter nattens fund (tr-loan 0,5, news-scope 1,5, cal-cups 0,5, tr-target 2, staff-jobs 0,5, engine-badday 0,3, tr-pool 1) → 96,4 %

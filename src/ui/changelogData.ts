@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Transfers efter transferfristen: en aftale med en spiller annulleres ikke længere ved \"Confirm Transfer Offer\" – handlen gennemføres, når transfervinduet åbner, som i CM 01/02.", en: "Transfers after the deadline: an agreed deal is no longer cancelled at \"Confirm Transfer Offer\" – it goes through when the transfer window opens, as in CM 01/02." },
       { da: "Spillersøgning: dødboldskolonnen viser nu \"-\" for spillere, hvis egenskaber klubben ikke kender (som originalen).", en: "Player Search: the set-pieces column now shows \"-\" for players whose attributes the club doesn't know (as in the original)." },
       { da: "Spillerprofilens Transfer-fane viser nu værdien 0 for spillere uden klub (free transfer), som i originalen.", en: "The player profile's Transfer tab now shows a value of 0 for players without a club (free transfer), as in the original." },
       { da: "Computerklubberne vurderer nu udenlandske spilleres sprog som originalen (kontraktens sprogniveau eller sprogtabellen) i stedet for et ja/nej efter to sæsoner i landet.", en: "AI clubs now rate foreign players' language like the original (contract fluency or the language table) instead of a yes/no after two seasons in the country." },
