@@ -133,15 +133,20 @@ if (ORIGINAL && !/3\.9\.6[05]/.test(dir) && !process.env.NO_LEGACY && existsSync
   }
 }
 
-// Originalen: flere rækker i de lande, hvor de lavere rækker rummer kendte køb (Zamora, Earnshaw, Mexicos 2. række …)
-const EXTRA_TIERS: Record<string, number> = ORIGINAL ? { England: 4, Scotland: 4, Holland: 2, Portugal: 2, Argentina: 2, Mexico: 2, Norway: 2 }
+// Originalen: flere rækker i de lande, hvor de lavere rækker rummer kendte køb (Zamora, Earnshaw …)
+const EXTRA_TIERS: Record<string, number> = ORIGINAL ? { England: 4, Scotland: 4, Holland: 2, Portugal: 2, Argentina: 2, Norway: 2 }
   // 2026/27: Danmarks 2. division (12 klubber med trupper i datasættet) – rækkerne rettet i divisions-2026.json; (24/11) Englands fire ligaer som
   // originalen (Premier, First, Second, Third – datasættets Second/Third er League One/Two 2026/27, 24 + 24 klubber som Wikipedia)
   : { Denmark: 3, England: 4 };
 const nationName = (idx: number) => w.nations[idx]?.name ?? '';
 const keptLeagues = new Set<string>();
+// (5/12, engine-est r3) den originale database: lande uden ligaklasse i exe'en – turneringsglobalerne 0x60efd0 kender ikke navnene (Mexico, Østrig,
+// Schweiz, Tjekkiet) eller fabrikken 0x830520 bygger ingen klasse for dem (Kroatien) – kan ikke vælges på startskærmen og spilles aldrig i CM 01/02:
+// deres klubber er som de øvrige ikke-spilbare landes (skjult liga, trimmet med 0x5267c0/0x524d70 – clubMem/tc). Samme liste som cmContractInit NO_CLASS
+const NO_LEAGUE_CLASS = new Set(ORIGINAL ? ['Mexico', 'Austria', 'Switzerland', 'Czech Republic', 'Croatia'] : []);
 for (const l of w.leagues) {
   const nm = nationName(l.nation);
+  if (NO_LEAGUE_CLASS.has(nm)) continue;
   if (l.tier <= (EXTRA_TIERS[nm] ?? (TWO_TIER.has(nm) ? 2 : ONE_TIER.has(nm) ? 1 : 0))) keptLeagues.add(l.id);
 }
 // Originalen: klubber uden for de spilbare ligaer kommer med, hvis de har en spiller, man går efter i CM 01/02

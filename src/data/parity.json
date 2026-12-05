@@ -104,6 +104,14 @@
       "updated": "2026-12-04",
       "items": [
         {
+          "id": "cal-nations",
+          "title": "Spilbare lande (5/12): Mexico, Østrig, Schweiz, Tjekkiet og Kroatien har ingen ligaklasse i originalen (0x60efd0 kender ikke navnene / fabrikken 0x830520 bygger ingen for Kroatien) – i 01/02 nu skjulte ligaer (ikke valgbare, ingen ligakampe, klubberne trimmet som de øvrige ikke-spilbare lande via 0x5267c0/0x524d70). 2026/27 ikke rørt (01/02 først)",
+          "size": "S",
+          "hours": 1,
+          "gain": 0.5,
+          "status": "done"
+        },
+        {
           "id": "cal-rng",
           "title": "Rundernes rækkefølge afhænger af RNG-strømmen 0x68a030 (inkl. reservekampe +2–4,5 % kat. 1) – kræver fuld RNG-port",
           "size": "L",
