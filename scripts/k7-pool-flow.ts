@@ -97,6 +97,7 @@ for (const s of snaps) {
   O.hist.push(oracle(loadDaySnap(s.ix, s.e))); O.dates.push(s.e.iso);
   process.stderr.write(`${s.e.iso} `);
 }
+const EXPH = !!process.env.EXPH;
 const PERIOD = process.env.PERIOD ?? 'half'; // half = halv måned, mon = måned, day
 const per = (d: string) => (PERIOD === 'day' ? d : PERIOD === 'mon' ? d.slice(0, 7) : `${d.slice(0, 7)}${+d.slice(8) <= 15 ? 'a' : 'b'}`);
 type Row = Record<string, number>;
@@ -121,6 +122,7 @@ function flows(S: Side) {
         else if (q.club) { inc(k, '-sign'); inc(k, `-sign${band(p.age)}`); }
         continue;
       }
+      if (q && q.club && q.club !== p.club) { inc(k, 'skAlle'); if (EXPH && (k.startsWith('2003-0') || k.startsWith('2002-07'))) inc(`H ${k}`, `exp ${p.exp.startsWith(k.slice(0, 4)) ? p.exp : p.exp.slice(0, 7)}`); }
       if (p.exp && p.exp <= bd) { // kontrakt udløber i intervallet
         const f = !q ? 'væk' : !q.club ? 'fri' : q.club !== p.club ? 'skift' : q.exp > p.exp ? 'forny' : 'uændr';
         inc(k, `x${f}`); inc(k, `x${f}${band(p.age)}`);
@@ -130,16 +132,17 @@ function flows(S: Side) {
   return rows;
 }
 const pool = (H: Map<string, P>) => { const r: Row = {}; for (const p of H.values()) if (p.mem && !p.club) { r[band(p.age)] = (r[band(p.age)] ?? 0) + 1; r.n = (r.n ?? 0) + 1; } return r; };
-const FIELDS = ['+nyKlub', '+nyKlub<21', '+nyP<21', '+udløb', '+frigiv', '+nyP', '+indMem', '-sign', '-væk', 'xforny', 'xskift', 'xfri', 'xvæk', 'xuændr', 'kfri', 'kvæk', '+alle<21', '+alle21-29', '-sign<21', '-sign21-29', '-væk<21', '-væk21-29', 'xfri<21', 'xfri21-29', 'xforny<21', 'xforny21-29'];
+const FIELDS = ['skAlle', '+nyKlub', '+nyKlub<21', '+nyP<21', '+udløb', '+frigiv', '+nyP', '+indMem', '-sign', '-væk', 'xforny', 'xskift', 'xfri', 'xvæk', 'xuændr', 'kfri', 'kvæk', '+alle<21', '+alle21-29', '-sign<21', '-sign21-29', '-væk<21', '-væk21-29', 'xfri<21', 'xfri21-29', 'xforny<21', 'xforny21-29'];
 const fo = flows(O), fu = ONLY_ORACLE ? null : flows(U);
 console.log(`\n# frø ${SEED} ${FROM}→${UNTIL}, orakel/vores`);
 console.log(['periode', ...FIELDS].join('\t'));
 const tot: Record<string, [number, number]> = {};
-for (const k of [...fo.keys()]) {
+for (const k of [...fo.keys()].filter((x) => !x.startsWith('H '))) {
   const a = fo.get(k)!, b = fu?.get(k) ?? {};
   console.log([k, ...FIELDS.map((f) => { (tot[f] ??= [0, 0]); tot[f][0] += a[f] ?? 0; tot[f][1] += b[f] ?? 0; return `${a[f] ?? 0}/${b[f] ?? 0}`; })].join('\t'));
 }
 console.log(['SUM', ...FIELDS.map((f) => `${tot[f][0]}/${tot[f][1]}`)].join('\t'));
+if (EXPH) for (const [nm, R] of [['orakel', fo], ['vores', fu ?? new Map<string, Row>()]] as const) for (const [k, r] of [...R].filter(([k]) => k.startsWith('H ')).sort()) console.log(nm, k, Object.entries(r).sort().map(([a, b]) => `${a}=${b}`).join(' | '));
 console.log('\n# puljen (klubløse i hukommelsen) orakel | vores');
 for (let i = 0; i < O.dates.length; i++) {
   const d = O.dates[i];

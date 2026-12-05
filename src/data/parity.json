@@ -273,7 +273,7 @@
         },
         {
           "id": "tr-pool",
-          "title": "Klubløs-puljen: ens hele s1 (30/6-02 104|104). Regenkøen læst i oraklet 4/12 (PLAYER_REGEN [0xb7434c] +0x10 kø/+0x3c pulje): forfaldsdatoer i dag + 1 + rand(65) og 0x7abac0's klub/klubløs-valg ens med vores; frø 1's 47/31 regens 1.–14/7 er tilfældighed (orakel s1 kun 18 forfaldne af køen 30/6 mod forventet ~25; s2 28, s3 22). Rettet: kø-datoen strengt (0x456770, regen dagen efter). Puljen 14/7|28/7|11/8 efter: s1 166|180|247 (orakel 147|151|218), s2 162|188|239 (157|174|235). Næste: s3-orakel juli + +nyKlub/-sign pr. frø (K7s #8–10)",
+          "title": "Klubløs-puljen: ens hele s1 (30/6-02 104|104). Regenkøen læst i oraklet 4/12 (PLAYER_REGEN [0xb7434c] +0x10 kø/+0x3c pulje): forfaldsdatoer i dag + 1 + rand(65) og 0x7abac0's klub/klubløs-valg ens med vores; frø 1's 47/31 regens 1.–14/7 er tilfældighed (orakel s1 kun 18 forfaldne af køen 30/6 mod forventet ~25; s2 28, s3 22). Rettet: kø-datoen strengt (0x456770, regen dagen efter). Puljen 14/7|28/7|11/8 efter: s1 166|180|247 (orakel 147|151|218), s2 162|188|239 (157|174|235). S2 5/12 (3 frø, k7-pool-flow PERIOD=half + k7-expiry-dist): puljen 29/6-03 537|626 (frø 1 ens, frø 2/3 +39/+44, 21–29 år); strømmene i s2 ens inden for ~5 % (underskrifter 583/559, udløb→klubløs 383/409). Konsistent: juni-03 udløbne → anden klub 292/193, fornyet 32/51; udløbsdagene 30/6-02 ens, men juni-03-kontrakter, der stadig løber i juni-03, 1849/1667 (−10 %) → vi forlænger flere i s2. Næste: vores udløbsdage 4/5-03 mod oraklets + forlængelser pr. måned (0x867d30/0x842c00)",
           "size": "M",
           "hours": 6,
           "gain": 1.5,
