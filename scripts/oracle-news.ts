@@ -48,7 +48,7 @@ export const ORIG_NEWS_KIND: Record<number, string> = {
   0xfac: 'transfer.cmTalks',                             // 0x8d7cd0/0x8d7fb0
   0xfae: 'transfer.cmRejectsMove',                       // 0x8d8310
   0xfa8: 'transfer.o.N|transfer.oFree.N|cm.stm.N',       // 0x8dbef0 (tekst 0x8dc370) transfers.ts / cmStaffMove.ts
-  0x1394: 'cmfine.coachPleased|cmfine.coachPressure',    // 0x5a7f20 cmFine.ts
+  0x1394: 'cmfine.coachPressure',    // 0x5a7f20 cmFine.ts
   0x1770: 'news.managerSacked|board.cm(k=d)|job.resigned|board.sacked',  // 0x6a1b00/0x6a1d60 cmBoardGame.ts 'departed'
   0x1771: 'board.cm(k=e)',                               // 0x6a4a20 forventningerne
   0x1772: 'board.cm(k=c)',                               // 0x6a4c40 Board Confidence Update

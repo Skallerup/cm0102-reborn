@@ -376,11 +376,12 @@ export function cmFineDaily(g: GameState): void {
   const s = g.staff[e.coach], p = g.players[e.pid];
   if (!s || !p || !p.club || s.club !== p.club) return;
   if (s.cmJoined && today - dayNum(s.cmJoined) <= 30) return;
-  // 0x5a8090: brødteksten efter flaget (1 → p9 = rand(5): 0 motivere, 1 den rette virkning, ellers fokus; 2 → presset). Overskriften læser
-  // p14, som 0x5a7f20 ikke sætter – her efter flaget (*estimeret*)
+  // 0x5a8090: brødteksten efter flaget p5 (1 → p9 = rand(5): 0 motivere, 1 den rette virkning, ellers fokus; ellers presset). Overskriften
+  // (0x5a822d) læser p14: 1 → 0x9cbc44 "pleased by … reaction", ellers 0x9cbbe4 "thinks … can't handle the pressure". 0x5a7f20 sætter kun
+  // p0..p9, og nyhedens parametre nulstilles af 0x77bbe0 (0x77bc29 rep stosd) – p14 = 0, så overskriften er altid presset
   const r = cmRand(g.seed ?? 0, p.id, today, 0x5a7f20)(5);
   const body = e.flag === 1 ? (r === 0 ? 'coachMotivate' : r === 1 ? 'coachEffect' : 'coachFocus') : 'coachPressure';
-  asOwner(p.club, () => addNews({ cat: 'general', key: e.flag === 1 ? 'cmfine.coachPleased' : 'cmfine.coachPressure',
+  asOwner(p.club, () => addNews({ cat: 'general', key: 'cmfine.coachPressure',
     params: { coach: `${s.first} ${s.last}`.trim(), coachLast: s.last, player: pname(p), last: p.last, body }, link: { kind: 'player', id: p.id } }));
 }
 
