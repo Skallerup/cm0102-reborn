@@ -751,6 +751,8 @@ export interface Tie {
   winner?: number;
   stage: string;
   fx: number[];
+  /** (4/12) pladsen i lodtrækningen (originalens pokaler – næste rundes hold tages i den rækkefølge, competitions.ts cmCupTie) */
+  k?: number;
 }
 
 export interface Competition {

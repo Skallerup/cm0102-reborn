@@ -439,6 +439,41 @@ function cupStageName(round: number, total: number): string {
   return left === 0 ? 'F' : left === 1 ? 'SF' : left === 2 ? 'QF' : `R${round}`;
 }
 
+/** en lodtrukket kamp, hvis ene (eller begge) side(r) er vinderen af en endnu uafgjort kamp i forrige runde: −(tie.id + 1) */
+interface CmPend { k: number; h: number; aw: number; round: number; stage: string }
+const cmPendOf = (tieId: number) => -(tieId + 1);
+
+/** set_up_round 0x51c800/0x51cb90 for én kamp: add_fixture 0x5aa680, lodtrækningens nyhed (type 0x14) og ben 2. `k` = kampens plads i
+ *  lodtrækningen (rundens +0xad-post – næste rundes hold tages i den rækkefølge) */
+function cmCupTie(g: GameState, comp: Competition, h: number, aw: number, round: number, stage: string, info: NonNullable<ReturnType<typeof cmCupRound>>, date: string, k: number) {
+  const tie: Tie = { id: g.nextId.tie++, a: h, b: aw, legs: info.legs, stage, fx: [], k };
+  comp.ties.push(tie);
+  const single = info.legs === 1 ? { reps: info.replays, days: info.gap, fRep: [info.f0f, info.f11], rep: 0 } : {};
+  const f1 = newFixture(comp.id, date, h, aw, round, { stage, tieId: tie.id, leg: 1, slot: info.slot, cm: { ...info.cm, ...single } });
+  cmPlaceFixture(g, f1);
+  // set_up_round 0x51cb90: lodtrækningens nyhed (type 0x14) efter add_fixture (cmCupNews.ts)
+  cmCupDrawNews(g, comp, f1, date, info.legs);
+  if (info.legs === 2) cmPlaceFixture(g, newFixture(comp.id, addDays(date, info.gap), aw, h, round, { stage, tieId: tie.id, leg: 2, slot: info.slot, cm: { ...info.cm, w30: info.cm.w30 + 1 } }));
+}
+
+/** (4/12) en afgjort kamp udfylder sin plads i næste rundes allerede trukne kamp; kendes begge hold nu, sættes kampen op samme dag
+ *  (oraklet: FA Cup R3 trækkes 9/12 på rundetabellens dato, mens R2's omkampe 19/12 mangler – kampene mod omkampsvinderne og deres
+ *  0x14-nyhed kommer, når omkampen er spillet; Liga Cup R4 for Arsenal 4/11, den dag modstanderens R3-kamp blev afgjort) */
+function cmCupPendResolve(comp: Competition, tie: Tie) {
+  const m = comp.meta, pend = m?.cmPend as CmPend[] | undefined;
+  if (!pend?.length || tie.winner === undefined) return;
+  const g = gs(), ph = cmPendOf(tie.id);
+  for (let i = 0; i < pend.length; i++) {
+    const p = pend[i];
+    if (p.h === ph) p.h = tie.winner;
+    if (p.aw === ph) p.aw = tie.winner;
+    if (p.h < 0 || p.aw < 0) continue;
+    pend.splice(i--, 1);
+    const info = cmCupRound(m!.cmCup as string, m!.cmYear as number, p.round, m!.roundsTotal as number, !!m!.cmDirect);
+    if (info) cmCupTie(g, comp, p.h, p.aw, p.round, p.stage, info, info.date, p.k);
+  }
+}
+
 /** `opt` (Vans Trophy): rundetabellens nøgle/runde, etapens navn og fixture +0x32 (sektionen) */
 function createCupRound(comp: Competition, pairs: [number, number][], round: number, cal: SeasonCalendar, opt?: { key: string; idx: number; stage: string; w32?: number }) {
   const g = gs();
@@ -460,21 +495,16 @@ function createCupRound(comp: Competition, pairs: [number, number][], round: num
   }
   comp.stage = stage;
   comp.meta!.round = round;
-  for (const [a, b] of pairs) {
+  for (const [k, [a, b]] of pairs.entries()) {
     // lavere rangeret hold får hjemmebane (FA Cup'en som originalen: lodtrækningens side a – set_home_teams_for_round 0x51e870)
-    // landenes pokaler: rundens +0x0b & 1 → divisionernes +0x69 (cmCupHomeFirst – 0x522360)
+    // landenes pokaler: rundens +0x0b & 1 → divisionernes +0x69 (cmCupHomeFirst – 0x522360). En ukendt side (cmPendOf) kun med +0x0b & 1 = 0.
     const fk = opt?.key ?? (comp.meta?.cmCup as string), fr = opt ? opt.idx : round;
     const homeA = comp.meta?.cmFa ? !(cmCupRoundFlags(fk, comp.meta.cmYear as number, fr) & 1) || cmCupHome(g, comp.meta.cmCup as string, a, b) : g.clubs[a].rep < g.clubs[b].rep;
     const [h, aw] = homeA ? [a, b] : [b, a];
     if (info) {
-      const tie: Tie = { id: g.nextId.tie++, a: h, b: aw, legs: info.legs, stage, fx: [] };
-      comp.ties.push(tie);
-      const single = info.legs === 1 ? { reps: info.replays, days: info.gap, fRep: [info.f0f, info.f11], rep: 0 } : {};
-      const f1 = newFixture(comp.id, date, h, aw, round, { stage, tieId: tie.id, leg: 1, slot: info.slot, cm: { ...info.cm, ...single } });
-      cmPlaceFixture(g, f1);
-      // set_up_round 0x51cb90: lodtrækningens nyhed (type 0x14) efter add_fixture (cmCupNews.ts)
-      cmCupDrawNews(g, comp, f1, date, info.legs);
-      if (info.legs === 2) cmPlaceFixture(g, newFixture(comp.id, addDays(date, info.gap), aw, h, round, { stage, tieId: tie.id, leg: 2, slot: info.slot, cm: { ...info.cm, w30: info.cm.w30 + 1 } }));
+      // en side er vinderen af en uafgjort kamp fra forrige runde: kampen sættes op, når den er afgjort (cmCupPendResolve)
+      if (h < 0 || aw < 0) { ((comp.meta!.cmPend ??= []) as CmPend[]).push({ k, h, aw, round, stage }); continue; }
+      cmCupTie(g, comp, h, aw, round, stage, info, date, k);
       continue;
     }
     const tie: Tie = { id: g.nextId.tie++, a: h, b: aw, legs: 1, stage, fx: [] };
@@ -601,22 +631,33 @@ function cmFaCupCompDay(g: GameState, comp: Competition): void {
     const draws = m.cmDraw as Record<number, string>;
     const due = draws[r] ?? cmCupDrawDate(key, year, r);
     if (!due || g.date < due) return;
-    const prev = r > 1 ? comp.ties.filter((t) => t.stage === comp.stage) : [];
-    if (prev.some((t) => !t.winner)) {
+    // forrige rundes kampe i lodtrækningens rækkefølge (en kamp mod en omkampsvinder sættes først op senere – cmCupPendResolve)
+    const prev = r > 1 ? comp.ties.filter((t) => t.stage === comp.stage).sort((x, y) => (x.k ?? 0) - (y.k ?? 0)) : [];
+    // (4/12) Cup::update_for_date 0x51f890 trækker runden på rundetabellens dato (+0x00), også når forrige runde ikke er færdigspillet:
+    // en uafgjort kamps vinder er en tom plads i lodtrækningen, og kampen mod den sættes op, når den er afgjort (oraklet: FA Cup R3 9/12 med
+    // R2's omkampe 19/12; Liga Cup R4 4/11 og 1/11 med R3-kampe 7/11). Ikke porteret (som før: lodtrækningen venter til dagen efter): seedet
+    // runde (0x400 – 0x51d2d0 bruger holdenes seedning), hjemmebane efter divisionen (+0x0b & 1 – 0x522360), forrige runde endnu ikke sat op
+    // (cmPend) og runder uden fuldt antal hold (meta.cmFaBye).
+    const pendPrev = ((m.cmPend as CmPend[] | undefined) ?? []).length > 0;
+    const open = prev.some((t) => !t.winner) && (pendPrev || !!(cmCupRoundMatchFlags(key, year, r) & 0x400) || !!(cmCupRoundFlags(key, year, r) & 1)
+      || !!(m.cmFaBye as number[] | undefined)?.length);
+    // draw_round 0x51c4e9–0x51c5cf: lodtrækningen i morgen, senere runders datoer flyttes med, når de ligger før
+    const postpone = () => {
       const next = addDays(g.date, 1);
       draws[r] = next;
       for (let k = r + 1; k <= (m.roundsTotal as number); k++) if ((draws[k] ?? cmCupDrawDate(key, year, k) ?? '') < next) draws[k] = next;
-      return;
-    }
+    };
+    if (open || pendPrev) { postpone(); return; }
     // Liga Cup'en: rundens hold/kampe/nye efter antallet i Europa (create_round_table 0x56c570 – +0xb2)
     const shape = key === 'ENG_LC' ? cmLeagueCupStructure(year, (m.cmLcK as number | undefined) ?? 0)?.[r - 1] ?? null : cmCupRoundShape(key, year, r);
     if (!shape) return;
     const ent = m.cmEnt as number[];
     // rundens faste antal kampe (+0x1a); mangler databasen deltagere (2026/27), går hold uden modstander videre (meta.cmFaBye)
     const bye = (m.cmFaBye as number[] | undefined) ?? [];
-    const pool = [...prev.map((t) => t.winner!), ...bye, ...ent.slice(shape[3], shape[3] + shape[2])].filter((c) => g.clubs[c]);
+    const pool = [...prev.map((t) => t.winner ?? cmPendOf(t.id)), ...bye, ...ent.slice(shape[3], shape[3] + shape[2])].filter((c) => c < 0 || g.clubs[c]);
     const alone: number[] = [];
     const ties = Math.max(shape[1], Math.ceil(pool.length / 2));
+    if (pool.length !== 2 * ties && pool.some((c) => c < 0)) { postpone(); return; }
     // draw_round 0x51c4c7: +0x0d & 0x400 → sort_round_teams 0x51d2d0 (seedet – GER R1–R3); ellers randomize_round_teams 0x51e220
     // (+0x0b & 4 → 0x51d9f0 er ikke porteret – ingen af de porterede landes runder har den)
     const seed = m.cmSeed as number[] | undefined;
@@ -1154,6 +1195,7 @@ function resolveTie(comp: Competition, f: Fixture) {
   // 0x519690 (type 0x10) for begge hold, når kampen har originalens koder; ellers spillets egne nyheder
   const cmNews = !!compHooks.cupNews?.(comp, tie, f, dec);
   if (!cmNews) tieNews(comp, tie);
+  cmCupPendResolve(comp, tie);
   // med originalens nyhed er finalevinderens nyhed (status 1, +0x30 = 150 → 0x786860) allerede sendt – ingen ekstra news.cupWin
   cupWinSent = cmNews;
   advance(comp, tie.stage);
