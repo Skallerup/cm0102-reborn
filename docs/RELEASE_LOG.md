@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (analyse/værktøj): tr-loan: fnreplay på lejebuddet 0x842740 (k7-loan-willpair.ts): længdevalget som oraklet; vi giver flere lejebud (marts S1 118 mod 88, S2 frø 1 46 mod 27, lange fra ikke-liga-klubber); næste 0x83f3a0/0x84a020 @0x84aab7; FP uændret
 - 2026-12-05 – Skudt live (måling, ingen spillerlinje): cal-cups: Liga Cup-holdudtagelsen (pick_team 0x6dbc50 flag/rotation/CA) målt 1:1 mod oraklets PICK_TRACE på 3 frø; FNP-melding i gridMatch; rest = færre uafgjorte i LC-kampe (inden for ~2 SE)
 - 2026-12-05 – Skudt live (v0.47.0): news-league2 done: 0x686670 vt+0x48 for Korea/Japan/Brasilien/Argentina 2 → 0x48c6d0; Argentina 1 0x406aa0 status 3 = 0x987420; Australien/USA kun status 6 → ingen; fp uændret 76faf59e4cae6266
 - 2026-12-05 – Skudt live (v0.47.0): cal-cups-rester: 0x27 'draw today' (0x51c647/0x77f20c, 10 sprog), LC 0x200-træ 0x518790, CL-faseskift 0x5851d0 efter dagens kampe (QF 13/3 som oraklet); LC R4 21/11 = flytning i 0x5aa680 (næste); fp d3a294fb5e91b321 → ec0e1bccffb414cb
