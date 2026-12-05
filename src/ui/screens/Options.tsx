@@ -83,6 +83,8 @@ export function Options() {
             <div className="gs-range"><small>{t('gs.speed.slow')}</small><input type="range" min={60} max={1500} step={20} value={1560 - g.options.matchSpeed} onChange={(e) => { g.options.matchSpeed = 1560 - Number(e.target.value); bump(); }} /><small>{t('gs.speed.fast')}</small></div>
           </Row>
           <Row label={t('opt.ai')} help={t('opt.ai.hint')}>{onOff(g.options.ai !== false, (v) => { g.options.ai = v; })}</Row>
+          {/* CM Reborns egen kontakt (5/12): originalens mediehistorier (g.cmStories) koster ~30 % pr. spilledag – kun spil startet med dem, ikke fællesspil */}
+          {g.cmStories !== undefined && !g.humans && <Row label={t('opt.stories')} help={t('opt.stories.hint')}>{onOff(g.cmStories === 1, (v) => { g.cmStories = v ? 1 : 0; if (v) g.cmMediaLog ??= []; })}</Row>}
           {!g.draft && <Row label={t('start.masking')} help={`${t('gs.h.masking')} ${t('start.maskingHint')}`}>{onOff(!!g.options.masking, (v) => { g.options.masking = v; })}</Row>}
           {g.humans && <Row label={t('opt.h2hTime')} help={t('gs.h.h2h')}>
             <select value={g.options.h2hHalfMinutes ?? 3} disabled={notHost} title={notHost ? t('opt.hostOnly') : undefined} onChange={(e) => { act({ t: 'setH2hTime', minutes: Number(e.target.value) }); bump(); }}>

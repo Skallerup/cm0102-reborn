@@ -936,6 +936,7 @@ export const en: Record<string, string> = {
   'opt.general': 'General', 'opt.currency': 'Currency', 'cur.EUR': 'Euro (€)', 'cur.DKK': 'Danish kroner (kr.)', 'cur.BRL': "Brazilian real (R$)", 'cur.TRY': "Turkish lira (₺)", 'cur.SEK': "Swedish krona (kr)", 'cur.NOK': "Norwegian krone (kr)", 'cur.GBP': 'Pound sterling (£)', 'opt.language': 'Language', 'opt.autosave': 'Autosave',
   // ---------- AI: press, talks, media, fans, managers ----------
   'opt.ai': 'AI text (press conferences, talks, articles)', 'opt.ai.hint': 'Journalists, players, agents and fans reply with text written by a language model. The game rules still decide every outcome. Needs internet and only works on the Vercel-hosted version.',
+  'opt.stories': "Media stories", 'opt.stories.hint': "The original's press stories about your players (praise, criticism, rumours) that you can respond to. Switching them off makes each game day roughly a quarter faster.",
   'ai.writing': 'Writing the article…',
   'press.title': 'Press conference', 'press.titlePre': 'Pre-match press conference: {opp}', 'press.titlePost': 'Post-match press conference: {opp}', 'press.none': 'There are no press conferences right now.',
   'press.intro': 'Your answers affect player morale, the fans, the board – and can fire up the opposition. Pick one of the answers – the effect is shown under each – or write your own.',

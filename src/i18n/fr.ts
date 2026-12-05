@@ -866,6 +866,7 @@ export const fr: Record<string, string> = {
   'opt.general': 'Général', 'opt.currency': 'Devise', 'cur.EUR': 'Euro (€)', 'cur.DKK': 'Couronne danoise (kr.)', 'cur.BRL': "Réal brésilien (R$)", 'cur.TRY': "Livre turque (₺)", 'cur.SEK': "Couronne suédoise (kr)", 'cur.NOK': "Couronne norvégienne (kr)", 'cur.GBP': 'Livre sterling (£)', 'opt.language': 'Langue', 'opt.autosave': 'Sauvegarde automatique',
   // ---------- AI: press, talks, media, fans, managers ----------
   'opt.ai': 'Texte IA (conférences de presse, discussions, articles)', 'opt.ai.hint': "Journalistes, joueurs, agents et supporters répondent avec des textes rédigés par un modèle de langage. Les règles du jeu décident toujours de chaque résultat. Nécessite Internet et ne fonctionne que sur la version hébergée sur Vercel.",
+  'opt.stories': "Histoires des médias", 'opt.stories.hint': "Les articles de presse de l'original sur tes joueurs (éloges, critiques, rumeurs), auxquels tu peux répondre. Désactivés, chaque journée de jeu passe environ un quart plus vite.",
   'ai.writing': "Rédaction de l'article…",
   'press.title': 'Conférence de presse', 'press.titlePre': "Conférence de presse d'avant-match : {opp}", 'press.titlePost': "Conférence de presse d'après-match : {opp}", 'press.none': "Il n'y a aucune conférence de presse pour le moment.",
   'press.intro': "Vos réponses influent sur le moral des joueurs, les supporters, la direction – et peuvent motiver l'adversaire. Choisissez l'une des réponses – l'effet est indiqué sous chacune – ou rédigez la vôtre.",

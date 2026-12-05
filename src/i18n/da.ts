@@ -960,6 +960,7 @@ export const da: Record<string, string> = {
   'opt.general': 'Generelt', 'opt.currency': 'Valuta', 'cur.EUR': 'Euro (€)', 'cur.DKK': 'Danske kroner (kr.)', 'cur.BRL': "Brasilianske real (R$)", 'cur.TRY': "Tyrkiske lira (₺)", 'cur.SEK': "Svenske kroner (kr)", 'cur.NOK': "Norske kroner (kr)", 'cur.GBP': 'Britiske pund (£)', 'opt.language': 'Sprog', 'opt.autosave': 'Gem automatisk',
   // ---------- AI: pressemøder, samtaler, medier, fans, trænere ----------
   'opt.ai': 'AI-tekster (pressemøder, samtaler, artikler)', 'opt.ai.hint': 'Journalister, spillere, agenter og fans svarer med tekst skrevet af en sprogmodel. Spillets regler afgør stadig alle udfald. Kræver internet og virker kun på den Vercel-hostede udgave.',
+  'opt.stories': "Mediehistorier", 'opt.stories.hint': "Originalens pressehistorier om dine spillere (ros, kritik, rygter), som du kan svare på. Slået fra går hver spilledag cirka en fjerdedel hurtigere.",
   'ai.writing': 'Skriver artiklen…',
   'press.title': 'Pressemøde', 'press.titlePre': 'Pressemøde før kampen mod {opp}', 'press.titlePost': 'Pressemøde efter kampen mod {opp}', 'press.none': 'Der er ingen pressemøder lige nu.',
   'press.intro': 'Dine svar påvirker spillernes moral, fansene, bestyrelsen – og kan tænde modstanderen. Vælg et af svarene – effekten står under hvert svar – eller skriv dit eget.',

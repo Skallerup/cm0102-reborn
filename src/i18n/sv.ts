@@ -3554,6 +3554,8 @@ export const sv: Record<string, string> = {
   "opt.autosave": "Spara automatiskt",
   "opt.ai": "AI-texter (presskonferenser, samtal, artiklar)",
   "opt.ai.hint": "Journalister, spelare, agenter och fans svarar med text skriven av en språkmodell. Spelets regler avgör fortfarande alla utfall. Kräver internet och fungerar bara på den Vercel-hostade versionen.",
+  "opt.stories": "Mediehistorier",
+  "opt.stories.hint": "Originalets pressartiklar om dina spelare (beröm, kritik, rykten) som du kan svara på. Avstängda går varje speldag ungefär en fjärdedel snabbare.",
   "ai.writing": "Skriver artikeln…",
   "press.title": "Presskonferens",
   "press.titlePre": "Presskonferens inför matchen mot {opp}",

@@ -866,6 +866,7 @@ export const pt: Record<string, string> = {
   'opt.general': 'Geral', 'opt.currency': 'Moeda', 'cur.EUR': 'Euro (€)', 'cur.DKK': 'Coroa dinamarquesa (kr.)', 'cur.BRL': "Real (R$)", 'cur.TRY': "Lira turca (₺)", 'cur.SEK': "Coroa sueca (kr)", 'cur.NOK': "Coroa norueguesa (kr)", 'cur.GBP': 'Libra esterlina (£)', 'opt.language': 'Idioma', 'opt.autosave': 'Salvamento automático',
   // ---------- AI: press, talks, media, fans, managers ----------
   'opt.ai': 'Textos com AI (coletivas, conversas, matérias)', 'opt.ai.hint': 'Jornalistas, jogadores, empresários e torcedores respondem com textos escritos por um modelo de linguagem. As regras do jogo continuam decidindo cada resultado. Precisa de internet e só funciona na versão hospedada na Vercel.',
+  'opt.stories': "Histórias da mídia", 'opt.stories.hint': "As matérias de imprensa do original sobre seus jogadores (elogios, críticas, rumores), às quais você pode responder. Desligadas, cada dia de jogo passa cerca de um quarto mais rápido.",
   'ai.writing': 'Escrevendo a matéria…',
   'press.title': 'Entrevista coletiva', 'press.titlePre': 'Coletiva pré-jogo: {opp}', 'press.titlePost': 'Coletiva pós-jogo: {opp}', 'press.none': 'Não há entrevistas coletivas no momento.',
   'press.intro': 'Suas respostas afetam a moral dos jogadores, a torcida, a diretoria – e podem motivar o adversário. Escolha uma das respostas – o efeito aparece embaixo de cada uma – ou escreva a sua.',

@@ -866,6 +866,7 @@ export const it: Record<string, string> = {
   'opt.general': 'Generale', 'opt.currency': 'Valuta', 'cur.EUR': 'Euro (€)', 'cur.DKK': 'Corona danese (kr.)', 'cur.BRL': "Real brasiliano (R$)", 'cur.TRY': "Lira turca (₺)", 'cur.SEK': "Corona svedese (kr)", 'cur.NOK': "Corona norvegese (kr)", 'cur.GBP': 'Sterlina (£)', 'opt.language': 'Lingua', 'opt.autosave': 'Salvataggio automatico',
   // ---------- AI: press, talks, media, fans, managers ----------
   'opt.ai': 'Testi AI (conferenze stampa, colloqui, articoli)', 'opt.ai.hint': "Giornalisti, giocatori, procuratori e tifosi rispondono con testi scritti da un modello linguistico. Le regole del gioco decidono comunque ogni esito. Richiede internet e funziona solo nella versione ospitata su Vercel.",
+  'opt.stories': "Storie dei media", 'opt.stories.hint': "Gli articoli di stampa dell'originale sui tuoi giocatori (elogi, critiche, voci) a cui puoi rispondere. Disattivate, ogni giornata di gioco scorre circa un quarto più veloce.",
   'ai.writing': "Scrittura dell'articolo…",
   'press.title': 'Conferenza stampa', 'press.titlePre': 'Conferenza stampa pre-partita: {opp}', 'press.titlePost': 'Conferenza stampa post-partita: {opp}', 'press.none': 'Al momento non ci sono conferenze stampa.',
   'press.intro': "Le tue risposte influiscono sul morale dei giocatori, sui tifosi, sulla dirigenza, e possono caricare gli avversari. Scegli una delle risposte (l'effetto è indicato sotto ciascuna) o scrivine una tua.",

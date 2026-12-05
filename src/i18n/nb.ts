@@ -3554,6 +3554,8 @@ export const nb: Record<string, string> = {
   "opt.autosave": "Lagre automatisk",
   "opt.ai": "AI-tekster (pressekonferanser, samtaler, artikler)",
   "opt.ai.hint": "Journalister, spillere, agenter og fans svarer med tekst skrevet av en språkmodell. Spillets regler avgjør fortsatt alle utfall. Krever internett og fungerer bare på den Vercel-hostede utgaven.",
+  "opt.stories": "Mediehistorier",
+  "opt.stories.hint": "Originalens pressehistorier om spillerne dine (ros, kritikk, rykter) som du kan svare på. Slått av går hver spilledag omtrent en firedel raskere.",
   "ai.writing": "Skriver artikkelen…",
   "press.title": "Pressekonferanse",
   "press.titlePre": "Pressekonferanse før kampen mot {opp}",

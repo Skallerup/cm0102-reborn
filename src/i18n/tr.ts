@@ -866,6 +866,7 @@ export const tr: Record<string, string> = {
   'opt.general': 'Genel', 'opt.currency': 'Para birimi', 'cur.EUR': 'Euro (€)', 'cur.DKK': 'Danimarka kronu (kr.)', 'cur.BRL': "Brezilya reali (R$)", 'cur.TRY': "Türk lirası (₺)", 'cur.SEK': "İsveç kronu (kr)", 'cur.NOK': "Norveç kronu (kr)", 'cur.GBP': 'İngiliz sterlini (£)', 'opt.language': 'Dil', 'opt.autosave': 'Otomatik kayıt',
   // ---------- AI: press, talks, media, fans, managers ----------
   'opt.ai': 'AI metni (basın toplantıları, görüşmeler, makaleler)', 'opt.ai.hint': 'Gazeteciler, oyuncular, menajerler ve taraftarlar bir dil modelinin yazdığı metinlerle cevap verir. Her sonucu yine oyun kuralları belirler. İnternet gerektirir ve sadece Vercel üzerinde barındırılan sürümde çalışır.',
+  'opt.stories': "Medya haberleri", 'opt.stories.hint': "Orijinal oyundaki, oyuncuların hakkında yanıt verebileceğin basın haberleri (övgü, eleştiri, söylentiler). Kapalıyken her oyun günü yaklaşık dörtte bir daha hızlı geçer.",
   'ai.writing': 'Makale yazılıyor…',
   'press.title': 'Basın toplantısı', 'press.titlePre': 'Maç öncesi basın toplantısı: {opp}', 'press.titlePost': 'Maç sonrası basın toplantısı: {opp}', 'press.none': 'Şu anda basın toplantısı yok.',
   'press.intro': 'Cevapların oyuncu moralini, taraftarları, yönetimi etkiler – ve rakibi hırslandırabilir. Cevaplardan birini seç – etkisi her birinin altında gösterilir – ya da kendi cevabını yaz.',
