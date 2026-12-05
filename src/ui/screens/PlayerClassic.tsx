@@ -426,7 +426,7 @@ export function transferRows(p: Player, mine: boolean, modern = false): [string,
   const langs = playerLanguages(g, p).map((l: string) => { try { return new Intl.DisplayNames([t('cl.locale')], { type: 'language' }).of(l) ?? l; } catch { return l; } });
   const rows: [string, ReactNode, string?][] = [
     [t('cl.pl.availability'), availability],
-    [t('col.value'), moneyFull(p.value)], // 0x87dd80: Value flag 6, tilbuddene flag 5
+    [t('col.value'), moneyFull(p.club ? p.value : 0)], // 0x87dd80: Value flag 6, tilbuddene flag 5; uden klub (free transfer) viser originalen 0 (ejerens meldning 5/12)
     [t('cl.pl.languages'), langs.length ? langs.map((l: string) => l.charAt(0).toUpperCase() + l.slice(1)).join(', ') : '-'],
     [t('cl.pl.offers'), offerText],
     [t('cl.pl.interested'), <ClubList ids={interestIds} empty={t('common.none')} modern={modern} />],
