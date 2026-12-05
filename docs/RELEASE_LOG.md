@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Fejltjek: Maximum-advarsel (≤ 2 GB/iOS/ukendt), storageGuard sletter auto-reservekopier ved kvote + diagnose
 - 2026-12-05 – Skudt live (v0.47.0): Telefon-frys del 3: yield efter hvert bud/landskamp/person (bit for bit; 2001 og 2026/27 fp ens); Pixel 5 ×4 længste frys 768–901 ms
 - 2026-12-05 – Skudt live (v0.47.0): Telefon-frys del 2: cmSlOffer842c00/buildSlMem/run842c00 som generatorer (yield pr. 64 personer/pr. tilbud), bit for bit (2001 + 2026/27 fp ens); Pixel 5 ×4 længste frys 1,5–2,9 s
 - 2026-12-05 – Skudt live (v0.47.0): K5 r8: 0x5a7f20/0x5a8090 overskrift efter param 14 (altid 0 via 0x77bbe0) → altid 'can't handle the pressure'; K5 188 → 187; fp uændret

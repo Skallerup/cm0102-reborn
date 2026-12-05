@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Maksimum-databasen viser en advarsel på telefoner og enheder med lidt hukommelse; fuld lagerplads sletter nu de automatiske reservekopier, så spillet stadig kan gemmes.", en: "The Maximum database now shows a warning on phones and low-memory devices; when storage is full, the automatic backup copies are deleted so the game can still be saved." },
       { da: "Continue Game på telefoner fryser ikke længere over 1 sekund ad gangen (landskampe, computerklubbernes bud og kontraktudløb deles op).", en: "Continue Game on phones no longer freezes for more than a second at a time (internationals, AI club bids and contract expiries are split up)." },
       { da: "Continue fryser kortere på telefoner: kontraktmanageren og ønskelisternes tilbud deles op, så siden kan reagere undervejs.", en: "Shorter freezes during Continue on phones: the contract manager and shortlist offers now run in smaller steps so the page stays responsive." },
       { da: "Trænerens rapport efter en straf har nu altid originalens overskrift: \"X thinks Y can't handle the pressure\".", en: "The coach's report after a punishment now always uses the original headline: \"X thinks Y can't handle the pressure\"." },
