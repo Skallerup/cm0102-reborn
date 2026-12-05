@@ -225,6 +225,7 @@ const rjSmp: Record<string, number[][]> = {}, rjWill: Record<string, number[][]>
 // AF=1 (med RJ=1): pr. kandidat ved 0x840481 (sælgerens svar 0x84af00 på købsbuddet): bud [esp+0x24]+[esp+0x18], arg6/7 (ebx/edi), prisen
 // (esi @0x84b0e7, vej: arg6 / +0x52 / 0x4d1600), svaret og maks [esp+0x94] – rækkerne [køber, staffId, status, div, bud, a6, pris, vej, svar, +0x52, [esp+0x34] efter]
 const STG2 = new Set([0x84029a, 0x8402a7, 0x840327, 0x8404ad, 0x8404c1, 0x8404cd, 0x84060e, 0x840642, 0x84094e, 0x840586, 0x840159, 0x840167]);
+const RAW2 = !!process.env.RAW2, raw2Rows: unknown[][] = []; let raw2Pv: number[] | null = null;
 const RAW = !!process.env.RAW, rawRows: unknown[][] = []; const nmOf = (st: number) => (nameHook ? nameHook(st) : `${str(m.u32(st + 4))} ${str(m.u32(st + 8))}`);
 const XP = !!process.env.XP, xpRows: unknown[][] = []; let xpPend: unknown[] | null = null, xpBest = false;
 const xpKey = (st: number) => `${m.u16(st + 0x12)}/${m.s16(st + 0x10)}/${m.u32(st + 0x1a) ? m.s32(m.u32(st + 0x1a)) : -1}`;
@@ -284,6 +285,8 @@ if (RJ) TRACE.f = (pc, R) => {
     rjRaw = R.ecx | 0;
     // RAW=1: rå score ved 0x84013e (ecx = 0x840d80's ud-værdi [esp+0x2c]) mod tærsklen [esp+0x68] og bedste [esp+0x58]; [esp+0x18] = 0x840d80's retur (værdi),
     // [esp+0x14] ≠ 0 = 0x840d80-grenen – rækkerne [køber, navn, status, div, score, [esp+0x68], [esp+0x58], [esp+0x18], [esp+0x14], udløb, +0x52, CA, PA, alder, klub]
+    // RAW2=1 (tr-target r12): PL/D1-kandidater – [div, score, [esp+0x68], [esp+0x58], +0x52, CA, PA, alder, 0x6e6340 med a4, a4, 0x6e6340 med −1, maske, f]
+    if (RAW2 && (stTier(rjSt) === 'PL' || stTier(rjSt) === 'D1')) { const e = R.esp >>> 0, rec = m.u32(rjSt + 0x61); raw2Rows.push([stTier(rjSt), R.ecx | 0, m.s32(e + 0x68), m.s32(e + 0x58), m.s32(rjSt + 0x52), rec ? m.s16(rec + 5) : -1, rec ? m.s16(rec + 7) : -1, m.u8(rjSt + 0x18), ...(raw2Pv ?? [0, 0, 0, 0]), rjClub, (m.u8(rjSlot + 0x24) >>> 1) & 0xf, (() => { const mg = m.u32(C + 0x245 * rjClub + 0xcf); return mg ? (m.u32(mg + 0x69) ? 1 : 0) : -1; })(), m.s16(rjSlot + 1)]); raw2Pv = null; }
     if (RAW && stTier(rjSt) === 'PL') { const e = R.esp >>> 0, k = getContract(m, rjSt), rec = m.u32(rjSt + 0x61), y = k ? m.u16(k + 0x2f) : 0, d = k ? m.s16(k + 0x2d) : 0;
       rawRows.push([rjClub, nmOf(rjSt), k ? deservedStatus_4ca470(m, rjSt, k) : -1, stTier(rjSt), R.ecx | 0, m.s32(e + 0x68), m.s32(e + 0x58), m.s32(e + 0x18), m.s32(e + 0x14), y > 1900 ? new Date(Date.UTC(y, 0, 1 + d)).toISOString().slice(0, 10) : `${y}`, m.s32(rjSt + 0x52), rec ? m.s16(rec + 5) : -1, rec ? m.s16(rec + 7) : -1, m.u8(rjSt + 0x22), str(m.u32(rjSt + 0x39) + 4)]); }
   }
@@ -294,6 +297,13 @@ if (RJ) TRACE.f = (pc, R) => {
 // PVX=1 (r10, med RJ=1): pr. 0x6e6340-kald i 0x840d80 for PL-købernes kandidater fra PL/D1 med værdi ≥ 1M: svaret med tærskel −1 og med hver
 // maskebit slået fra (0x6e6340 er ren læsning; PVX=T: på vores side også den oversatte f_6e6340 på hukommelsen – ag.T, ufuldstændig hukommelse) – rækkerne [div, CA, PA, alder, maske, o, {bit: o uden bit}, dommerens np+4, rjClub, +0x52]
 const pvxRows: unknown[][] = [];
+if (RAW2) {
+  const { EVAL_DIAG } = await import('../src/game/cmSlEval');
+  EVAL_DIAG.pv = (st, a1, mask, club, a4, v18, o) => {
+    if (!rjOn || st !== rjSt) return; const was = TRACE.on; TRACE.on = false; const cc = realC ?? c;
+    const o1 = cc.call(0x6e6340, st, a1, mask, club | 0, -1, v18 | 0) | 0; TRACE.on = was; raw2Pv = [o, a4, o1, mask];
+  };
+}
 if (process.env.PVX) {
   const { EVAL_DIAG } = await import('../src/game/cmSlEval');
   EVAL_DIAG.pv = (st, a1, mask, club, _a4, v18) => {
@@ -372,6 +382,7 @@ if (process.env.OUT) writeFileSync(process.env.OUT, JSON.stringify(rows));
 if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-af.json'), JSON.stringify(afRows));
 if (XP && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-xp.json'), JSON.stringify(xpRows));
 if (process.env.PVX && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-pvx.json'), JSON.stringify(pvxRows));
+if (RAW2 && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-raw2.json'), JSON.stringify(raw2Rows));
 if (RAW && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-raw.json'), JSON.stringify(rawRows));
 if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-b.json'), JSON.stringify(bRows));
 if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-b6.json'), JSON.stringify(b6Tab));
