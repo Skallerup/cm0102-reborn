@@ -75,6 +75,16 @@ const SHOT_OUT: Record<string, ShotRecord['outcome']> = {
   goal: 'goal', goalInOffWoodwork: 'goal', parried: 'saved', held: 'saved', tippedForCorner: 'saved', blocked: 'blocked', deflectedWide: 'blocked',
 };
 
+/** xG (*visning*, ingen RNG): sparkets afstand og vinkel til mål fra gitterfeltet (9 × 12 felter ≈ 68 × 105 m; side 0 angriber række 11, side 1 række 0) */
+function shotXg(side: number, x: number, y: number): number {
+  const dl = (side === 0 ? 11 - y : y) * 8.75 + 4, dw = (x - 4) * 7.5;
+  const d = Math.hypot(dl, dw);
+  const ang = Math.atan2(7.32 * dl, dl * dl + dw * dw - 3.66 * 3.66);
+  const a = ang < 0 ? ang + Math.PI : ang;
+  const v = 1 / (1 + Math.exp(-(-1.9 - 0.07 * d + 2.2 * a)));
+  return Math.round(Math.min(0.8, Math.max(0.01, v)) * 100) / 100;
+}
+
 export class GridSim implements LiveSim {
   readonly engine = 'original' as const;
   readonly teams: [LiveSimTeam, LiveSimTeam];
@@ -205,7 +215,7 @@ export class GridSim implements LiveSim {
         shot: (p, outcome) => {
           const s = this.byId.get(p.src.id); if (s) { s.line.shots++; if (outcome !== 'blocked' && outcome !== 'deflectedWide' && outcome !== 'wide' && outcome !== 'overBar') s.line.on = (s.line.on ?? 0) + 1; }
           const o = SHOT_OUT[outcome] ?? 'off';
-          this.shots.push({ m: this.minute, t: p.side, zone: this.zoneOf(p.x, p.y), xg: 0, outcome: o, p: p.src.id, kind: 'normal' });
+          this.shots.push({ m: this.minute, t: p.side, zone: this.zoneOf(p.x, p.y), xg: shotXg(p.side, p.x, p.y), outcome: o, p: p.src.id, kind: 'normal' });
           this.bump(p.side, o === 'goal' ? 1.2 : o === 'saved' ? 0.6 : 0.3);                   // momentumgrafen (*visning*)
           // redningen/afbrænderen/blokeringen står i køen (sub_702050, sub_70dfd0) – ingen gættet linje oveni
         },
@@ -337,6 +347,7 @@ export class GridSim implements LiveSim {
       // hurtigkampen tæller kun holdblokkens ord (+0xf5e2… afleveringer, tacklinger, hovedstød) – ikke spillernes
       if (this.quickDone) { const b = this.g.teamBlock(i as 0 | 1); pa = b[0x26]; pc = b[0x28]; ta = b[0x2a]; tw = b[0x2c]; ha = b[0x2e]; hw = b[0x30]; }
       Object.assign(t.stats, { goals: s.goals, shots: s.shots, onTarget: s.onTarget, corners: s.corners, fouls: s.fouls, yellows: s.yellows, reds: s.reds, offsides: s.offsides,
+        xg: Math.round(this.shots.filter((q) => q.t === i).reduce((a, q) => a + q.xg, 0) * 100) / 100,
         passes: pa, passesCompleted: pc, throwIns: s.throwIns, tackles: ta, tacklesWon: tw, headers: ha, headersWon: hw });
     });
     // besiddelsen: andelen af tikkene med bolden (*visning*)
