@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Landskampe og landsholdsmål starter forfra ved 256, og regennavne på 3.9.65/3.9.68-databaserne bruger originalens navneindeks (som i CM 01/02).", en: "International caps and goals wrap at 256, and regen names on the 3.9.65/3.9.68 databases use the original name index (as in CM 01/02)." },
       { da: "Rettet et nedbrud på Næste kamp, når Progress var åben og du bladrede videre til en pokalkamp uden tabel. Genoptag prøver nu igen ved en forbigående læsefejl (iPhone) og viser en forståelig besked – spillet slettes ikke.", en: "Fixed a crash on Next Match when Progress was open and you paged on to a cup match without a table. Resume now retries on a temporary read error (iPhone) and shows a clear message – your game is not deleted." },
       { da: "Computerklubbernes ønskelister bedømmer nu andre klubbers spilleres potentiale som i originalen.", en: "AI clubs' shortlists now judge other clubs' players' potential as in the original." },
       { da: "Nyt spil på en computer med mindst 8 GB hukommelse: spilstarten kører nu i én arbejder i stedet for 15 – Take Control går op til dobbelt så hurtigt og bruger mindre hukommelse, samme spil.", en: "New game on a computer with at least 8 GB of memory: the game start now runs in one worker instead of 15 – Take Control is up to twice as fast and uses less memory, same game." },
