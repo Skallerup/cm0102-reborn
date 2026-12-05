@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): handle_fa_request 0x6a9e60 for menneske og computer (tæller 3/2 efter omdømme 3250, bøde £25.000, tillid, fyring); udsættelse/dommer inden for 8 dage; fp uændret a264441cd36ea05b; ikke porteret: 0x178e/0x29-nyheder, dommerstatistik
 - 2026-12-05 – Skudt live (v0.47.0): Ydelse: SparseMem.watchWrites (kun skrevne sider kopieres/sammenlignes ved 0x842c00-kørsler) + writeFutFlags-liste pr. hukommelse; 2026/27 kontraktfase 1,23 → 1,07 s/dag; fp ens på 2001 og 2026/27
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12 iPhone Chrome: staleBuildNotice (dayWorker WorkerStaleError/lazy) gav falsk 'ny version' – nu kun ved ny APP_VERSION i build.json, højst én gang pr. session
 - 2026-12-05 – Skudt live (v0.47.0): K5 r7: positionsnavn 0x5482f0 i fremtidslinjerne (8 originalnavne, wing back); K5 189 → 188; fp uændret (kun tekst)
