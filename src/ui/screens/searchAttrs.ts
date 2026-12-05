@@ -3,6 +3,7 @@
 // filtrene stadig kan sammenlignes og huskes som almindelige værdier.
 import { A } from '../../game/attributes';
 import { attrRange } from '../../game/scouting';
+import { cmStaffAttr, type CmStaffAttr } from '../../game/cmStaff';
 import type { Player, Staff, StaffAttrs } from '../../game/types';
 
 /** Spillerfilterets 31 egenskaber i originalens rækkefølge (alfabetisk; felterne fyldes skiftevis venstre/højre). "Set Pieces" = snit af
@@ -37,4 +38,6 @@ export function playerAttrMid(p: Player, i: number): number {
   return idx.reduce((sum, k) => { const [lo, hi] = attrRange(p, k); return sum + (lo + hi) / 2; }, 0) / idx.length;
 }
 
-export const staffAttrValue = (s: Staff, i: number): number => s.attrs[SF_ATTRS[i]] ?? 0;
+/** samme kilde som profilen (cmStaffAttr 0x543fd0), ikke spillets egne attrs */
+const SF_PROFILE: Record<string, CmStaffAttr> = { coaching: 'coachingOutfield', physio: 'physiotherapy' };
+export const staffAttrValue = (s: Staff, i: number): number => cmStaffAttr(s, SF_PROFILE[SF_ATTRS[i]] ?? (SF_ATTRS[i] as CmStaffAttr));
