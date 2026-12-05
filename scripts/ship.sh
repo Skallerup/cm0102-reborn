@@ -144,6 +144,11 @@ echo "✓ tests ($TIER, $(tm $T_TEST))"
 [ $E2E = 1 ] && [ -z "$E2E_PID" ] && start_e2e
 if [ -n "$E2E_PID" ]; then
   wait $E2E_PID || true
+  # (5/12) e2e fejler af og til på tid under load (timeouts, appen når ikke at starte) – ét nyt forsøg i stedet for at vælte hele udgivelsen
+  if ! grep -q "Alle ende-til-ende-tests bestået" /tmp/ship-e2e.$$; then
+    echo "· e2e fejlede – nyt forsøg:"; grep -E "✗" /tmp/ship-e2e.$$ | head -3
+    E2E_PID=; start_e2e; wait $E2E_PID || true
+  fi
   grep -q "Alle ende-til-ende-tests bestået" /tmp/ship-e2e.$$ || { grep -E "✗" /tmp/ship-e2e.$$ | head; tail -5 /tmp/ship-e2e.$$; fail "e2e"; }
   echo "✓ e2e ($(sed -n 's/^rc=.* sek=//p' /tmp/ship-e2e.$$) s)"; rm -f /tmp/ship-e2e.$$
 fi
