@@ -15,7 +15,10 @@ import { PC_HOOK, TRACE } from '../src/game/cmGen/x86';
 import { getContract } from '../src/game/cmMem';
 import { deservedStatus_4ca470 } from '../src/game/cmContractWant';
 import { withMediaImpls, MEDIA_GEN } from '../src/game/cmMediaGame';
-import { euCitizen_53d740 } from '../src/game/cmValue';
+import { euCitizen_53d740, JUDGE_DIAG, shownAttr_544410 } from '../src/game/cmValue';
+import { implGet, registerImpl } from '../src/game/cmGen/x86';
+import { GEN } from '../src/game/cmGen/index';
+const s16v = (x: number) => (x << 16) >> 16;
 
 const SIDE = process.env.SIDE ?? 'o', D = process.env.D ?? '2004-05-30', LOAN = !!process.env.LOAN, SEED = +(process.env.ORSEED ?? process.env.SEED ?? 1);
 const TIER: Record<string, string> = { 'English Premier Division': 'PL', 'English First Division': 'D1', 'English Second Division': 'D2', 'English Third Division': 'D3' };
@@ -297,10 +300,12 @@ if (process.env.PVX) {
     if (!rjOn) return; const t = stTier(st); if ((t !== 'PL' && t !== 'D1') || m.s32(st + 0x52) < 1e6) return;
     const was = TRACE.on; TRACE.on = false; const cc = realC ?? c, rec = m.u32(st + 0x61);
     const pv = (mk: number) => cc.call(0x6e6340, st, a1, mk, club | 0, -1, v18 | 0) | 0;
-    const ag: Record<string, number> = {}; const o = pv(mask); const by: Record<string, number> = {}; if (realC) { let t = 0; try { t = c.call(0x6e6340, st, a1, mask, club | 0, -1, v18 | 0) | 0; } catch (e) { t = -1; } ag.T = t; if (process.env.PVX === 'T') for (let b = 1; b < 0x8000000; b <<= 1) if (mask & b && b !== 0x800) { try { ag['T' + b.toString(16)] = c.call(0x6e6340, st, a1, mask & ~b, club | 0, -1, v18 | 0) | 0; } catch { ag['T' + b.toString(16)] = -1; } } }
+    const jd: number[][] = []; const jrec = (c2: CmCtx, mgr: number, st2: number, _cl: number, kind: number, rep: number, ret: number) => { if (st2 !== st) return; const mm = c2.m, np = mgr ? mm.u32(mgr + 0x69) : 0, r2 = mm.u32(st2 + 0x61); const esi = (mm.s32(st2) + mm.s32(0xdd7120) + (mgr ? mm.s32(mgr) : 0)) | 0; jd.push([kind & 0xff, s16v(rep), mgr ? mm.s32(mgr) : -1, np ? shownAttr_544410(mm, np, mm.u8(np + 0x17)) : -1, np ? shownAttr_544410(mm, np, mm.u8(np + 0x18)) : -1, np ? mm.s16(np + 4) : -1, esi, mm.u8(st2 + 0x18), mm.u8(r2 + 0xf), mm.s16(r2 + 5), mm.s16(r2 + 7), s16v(ret)]); };
+    JUDGE_DIAG.f = jrec; const oimp = implGet(0x6e86d0) ?? GEN[0x6e86d0]; registerImpl(0x6e86d0, (c2, e, a) => { const f0 = JUDGE_DIAG.f; JUDGE_DIAG.f = undefined; const r = oimp(c2, e, a); JUDGE_DIAG.f = f0; jrec(c2, a[0] >>> 0, a[1] >>> 0, a[2] >>> 0, a[3] | 0, a[4] | 0, r | 0); return r; });
+    const ag: Record<string, number> = {}; const o = pv(mask); JUDGE_DIAG.f = undefined; registerImpl(0x6e86d0, oimp); const by: Record<string, number> = {}; if (realC) { let t = 0; try { t = c.call(0x6e6340, st, a1, mask, club | 0, -1, v18 | 0) | 0; } catch (e) { t = -1; } ag.T = t; if (process.env.PVX === 'T') for (let b = 1; b < 0x8000000; b <<= 1) if (mask & b && b !== 0x800) { try { ag['T' + b.toString(16)] = c.call(0x6e6340, st, a1, mask & ~b, club | 0, -1, v18 | 0) | 0; } catch { ag['T' + b.toString(16)] = -1; } } }
     for (let b = 1; b < 0x8000000; b <<= 1) if (mask & b && b !== 0x800) by[b.toString(16)] = pv(mask & ~b);
     TRACE.on = was;
-    pvxRows.push([t, m.s16(rec + 5), m.s16(rec + 7), m.u8(st + 0x18), mask, o, by, v18 ? m.s16(m.u32(v18 + 0x69) + 4) : -1, rjClub, m.s32(st + 0x52), m.s16(rec + 9), m.s16(rec + 0xb), m.s16(rec + 0xd), ag]);
+    pvxRows.push([t, m.s16(rec + 5), m.s16(rec + 7), m.u8(st + 0x18), mask, o, by, v18 ? m.s16(m.u32(v18 + 0x69) + 4) : -1, rjClub, m.s32(st + 0x52), m.s16(rec + 9), m.s16(rec + 0xb), m.s16(rec + 0xd), ag, jd, m.s32(0xdd7120)]);
   };
 }
 withMediaImpls(() => {

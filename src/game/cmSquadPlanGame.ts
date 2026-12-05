@@ -36,6 +36,8 @@ import { memKnown, nationLoaded } from './cmFinance';
 import { cmGbp } from './cmMoney';
 import { withSharedPersons } from './cmBoardGame';
 import { beat } from './beat';
+/** 0x6e6a29–0x6e6a64: spillerens kontrakt 0x4cf5a0 (+4 = klubben; udlejede: moderklubben) er den vurderende klubs (a4) – ikke blot 'ikke udlejet' */
+const ownContract = (p: Player, cid: number) => (p.loan ? p.loan.from : p.club) === cid;
 
 const dayNum = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
 const dayOf = (iso: string): Day => { const d = new Date(iso + 'T00:00:00Z'), y = d.getUTCFullYear(); return { day: Math.round((d.getTime() - Date.UTC(y, 0, 1)) / 86400000), year: y }; };
@@ -226,7 +228,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
         clubRep: rep, stClubRep: clubRepMem(g, pp.clubId), listed: !!p.listed, daysNoClub: 0,
         league69: leagueRep, mgr: mgrOf(p) ?? { np: null, j59: 10, b59: 10, b5b: 10, rel: { d30: false, d60: false, m840: false, m810: false } },
         data: { ...d, contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b44: planContract(p, cid).b44, b45: c.b45, b4f: c.b4f } : null,
-          injury: () => (inj ? { w28: inj.w28, w2c: inj.w2c } : null) },
+          contractClubIsOwn: () => ownContract(p, cid), injury: () => (inj ? { w28: inj.w28, w2c: inj.w2c } : null) },
       });
     },
     role: (pp, mask, flags) => {
@@ -413,7 +415,7 @@ export function cmClubPredictValue(g: GameState, cid: number, money: number | nu
       clubRep: rep, stClubRep: clubRepMem(g, pp.clubId), listed: !!p.listed, daysNoClub: 0,
       league69: leagueRep, mgr: { np: null, j59: 10, b59: 10, b5b: 10, rel: { d30: false, d60: false, m840: false, m810: false } },
       data: { ...d, contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b44: planContract(p, cid).b44, b45: c.b45, b4f: c.b4f } : null,
-        injury: () => (inj ? { w28: inj.w28, w2c: inj.w2c } : null) },
+        contractClubIsOwn: () => ownContract(p, cid), injury: () => (inj ? { w28: inj.w28, w2c: inj.w2c } : null) },
     });
   }
   return v | 0;

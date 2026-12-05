@@ -718,6 +718,7 @@ function planValue(S: SlMem, st: number, mask: number, flags: number, clubAdr: n
     i.mgr = mg;
   } else i.mgr = MG_NONE;
   const d = R.data;
+  d.contractClubIsOwn = B.pClub === cid ? OWN_T : OWN_F;
   JUDGE.p = p; JUDGE.S = S; JUDGE.J = J; JUDGE.st = st; JUDGE.club = clubAdr;
   d.repSeen = s16(seenRep_5407e0(S.c, st, J, 0));                                   // 0x6e6440: [esp+0x24]
   const k = B.cc ? contractForClub_4cf5f0(S.c, st, clubAdr) : 0;
@@ -765,6 +766,9 @@ const PI: PlanIn = { id: 0, real: false, age: 0, joined: D0, rec: [], pos: 0, fl
   mgrJoined: null, today: D0, yearAgo: D0, nationRep: 0, british: false, caps: 0, b56: 0, langDiff: false, lang: 0, nationOfClub: false, clubRep: 0, stClubRep: 0,
   listed: false, daysNoClub: 0, league69: null, mgr: MG_NONE, data: null as unknown as PlanD, posRec: undefined, nat: undefined };
 /** den aktuelle vurderings dommer: 0x6e86d0(J, staff, klub, art, hint) på hukommelsen (cmValue.ts) */
+/** 0x6e6a29–0x6e6a64: potentialets hint 25·snit + 25·PA kun, når spillerens kontrakt 0x4cf5a0 hører til den vurderende klub (a4) – ellers 50·snit.
+ *  (roleDataOf's '!p.loan' gælder kun egne spillere; ønskelisternes kandidater fra andre klubbe fik før PA-hintet.) */
+const OWN_T = () => true, OWN_F = () => false;
 const JUDGE = { p: null as Player | null, S: null as SlMem | null, J: 0, st: 0, club: 0 };
 // (hukommelse) de genbrugte inddata peger på forrige spils data (PlanD's load-lukning holder spillet) – alle felter skrives før hver brug
 onGameSwitch(() => { PI.data = null as unknown as PlanD; PI.rec = []; PI.mgr = MG_NONE; PI.mgrJoined = null; MG_IN.np = null; JUDGE.p = null; JUDGE.S = null; });
@@ -877,7 +881,7 @@ function planValue0(S: SlMem, st: number, mask: number, flags: number, clubAdr: 
     nationOfClub: !!club && (p.nation === club.nation || p.cmNation2 === club.nation),
     clubRep: club ? clubRepMem(g, cid) : 0, stClubRep: clubRepMem(g, pClub), listed: !!p.listed, daysNoClub: pClub ? 0 : Math.max(0, dayNum(g.date) - dayNum(staffJoined(p) ?? g.date)),
     league69: club ? clubDivRep(g, cid) : null, mgr,
-    data: { ...d, repSeen: s16(seenRep_5407e0(S.c, st, J, 0)), judge: (kind: 1 | 2, hint: number) => s16(judge_6e86d0(S.c, J, st, clubAdr, kind, hint)), contract: k && cc ? { b3d: s8(m.u8(k + 0x3d)), b3e: s8(m.u8(k + 0x3e)), b3f: s8(m.u8(k + 0x3f)), b44: s8(m.u8(k + 0x44)), b45: m.u32(k + 0x45), b4f: m.u8(k + 0x4f) } : null,
+    data: { ...d, contractClubIsOwn: pClub === cid ? OWN_T : OWN_F, repSeen: s16(seenRep_5407e0(S.c, st, J, 0)), judge: (kind: 1 | 2, hint: number) => s16(judge_6e86d0(S.c, J, st, clubAdr, kind, hint)), contract: k && cc ? { b3d: s8(m.u8(k + 0x3d)), b3e: s8(m.u8(k + 0x3e)), b3f: s8(m.u8(k + 0x3f)), b44: s8(m.u8(k + 0x44)), b45: m.u32(k + 0x45), b4f: m.u8(k + 0x4f) } : null,
       injury: () => (inj ? { w28: inj.w28, w2c: inj.w2c } : null) },
   });
 }

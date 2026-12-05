@@ -135,7 +135,9 @@ export function shownAttr_544410(m: CmMem, np: number, b: number): number {
 }
 
 /** 0x6e86d0 (manager, staff, klub, art, omdømme): managerens bud på spillerens talent (16 bit) – frø [0xdd7120] + id'erne */
+export const JUDGE_DIAG: { f?: (c: CmCtx, mgr: number, st: number, club: number, kind: number, rep: number, ret: number) => void } = {};
 export function judge_6e86d0(c: CmCtx, mgr: number, st: number, club: number, kind: number, rep: number): number {
+  if (JUDGE_DIAG.f) { const f = JUDGE_DIAG.f; JUDGE_DIAG.f = undefined; const r = judge_6e86d0(c, mgr, st, club, kind, rep); JUDGE_DIAG.f = f; f(c, mgr, st, club, kind, rep, r); return r; }
   const m = c.m;
   let esi = (m.s32(st) + m.s32(0xdd7120)) | 0;
   let bl = 1;
