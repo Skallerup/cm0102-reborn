@@ -91,3 +91,11 @@ menneskets ønskeliste = `g.shortlist`). Optagelse `ans0714.fnt` (4d49a0, 14/7�
 
 rand(3) ens i 498/500 kald; de 2 andre går i fejlboksen, fordi [[0xde1f54]] (TRANSFER_MANAGER's budtabel) er 0 i optagelsen (+0x59 = 0).
 Skrevne forskelle kun 0xde1f60 (alle kald), 0xae2470/74 og enkelte heapbytes fra den ikke optagne levering 0x7861e0 / 0x8d1da0.
+
+## Lejebuddet 0x842740 (5/12, tr-loan)
+
+Optagelser `loan0203.fnt` (+ `s2`/`s3`, frø 2/3) og `loan0303.fnt` (fns 842740,846920 mem 842740, marts; ~190 s hver). `scripts/k7-loan-willpair.ts`:
+`oracle <fnt>` → par (spiller, køber, vilje 1/2, &ud-bits; den oversatte 0x846920 genregner 28/28), `ours <par.json>` (samme par i vores
+hukommelse, snapshot SNAP) og `calls` (vores 0x842740-kald SNAP → TO: omslag med `registerImpl` + `pendingX86()` – i delt tilstand ligger
+argumenterne over den falske returadresse og svaret i st0; `GEN[...]` at erstatte virker IKKE, 0x84a020 kalder gennem x86.ts' IMPL).
+Fund: længdevalget (vilje ≥ 2,75) er som oraklet; vi laver flere lejebud (marts S1 118 mod 88, 3 frø).
