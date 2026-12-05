@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (analyse + paritetsoversigt): tr-loan r5 (S2 marts-03 pr. kald inden for oraklets spredning), tr-pool s2 (juni-03: vi forlænger flere juni-kontrakter i s2); gevinster genberegnet efter nattens fund (tr-loan 0,5, news-scope 1,5, cal-cups 0,5, tr-target 2, staff-jobs 0,5, engine-badday 0,3, tr-pool 1) → 96,4 %
 - 2026-12-05 – Skudt live (v0.47.0): tr-target r10: 0x6e6340's sprog 0x7c6830(…, 1) 1:1 (kontraktens +0x4f-nibble, ellers sprogtabellen) i ønskelisterne og trupplanen; vurderingsmændene ens; tærskelafvisningen uændret (rest i 0x100-leddet); fp 64f07f161c490fad → ccfea1a8b326e9ff
 - 2026-12-05 – Skudt live (v0.47.0): cal-nations: lande uden ligaklasse (0x60efd0/0x830520) gjort til skjulte ligaer i de 4 originale world-filer (37 synlige ligaer mod 43); 2026/27 ikke rørt; fp a5e302557981106d uændret
 - 2026-12-05 – Skudt live (analyse): tr-loan r4: +7/transferbudget-sporet udelukket (ikke-liga +7 > 0 49–64 mod 52–63, 0x598800 = saldoen, 3 frø); lejefaldet 0x840c84 ens pr. kald, S1-marts støj; næste S2 marts-03; FP uændret
