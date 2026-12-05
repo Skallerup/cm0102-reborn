@@ -80,3 +80,14 @@ staffSearch melder kun 29 kald 14/7 – ingen for Hull. Vores Hull-mål (McLeary
 - `gen`-køerne for børn matches i rækkefølge: når én kandidat afviger, ser alle senere børn forkerte ud ("argument 0 vi X, oraklet Y") – læs kun
   den første linje. Pilotens "Jean Rousseau uden spejderprøve" var en sådan forskydning: oraklet spejderprøvede ham (8000); den egentlige forskel er
   en tidligere kandidat (72ccf05a, genvejen (id + klub) % 14 = 0), som oraklet afviser før 0x83fed8 og vi ikke.
+
+## Kontraktsvaret 0x4d49a0 (5/12)
+
+Håndporten (answer_4d49a0) er erstattet af den oversatte `f_4d49a0` (x86lift) på kontraktmanagerens hukommelse; broen i cmContractManager.ts:
+0x77bbe0/0x785790 (oversatte NewsItem-funktioner), 0x7861e0 (pladserne → spillets nyhed 0xbb8, kun menneske), 0x842180/0x8d1da0 (modtagerne:
+menneskets ønskeliste = `g.shortlist`). Optagelse `ans0714.fnt` (4d49a0, 14/7–31/7):
+
+    npx tsx scripts/fnreplay.ts ~/cm0102-engine/oracle/fntrace/ans0714.fnt gen --fn 4d49a0 --impl 77bbe0,785790 --all
+
+rand(3) ens i 498/500 kald; de 2 andre går i fejlboksen, fordi [[0xde1f54]] (TRANSFER_MANAGER's budtabel) er 0 i optagelsen (+0x59 = 0).
+Skrevne forskelle kun 0xde1f60 (alle kald), 0xae2470/74 og enkelte heapbytes fra den ikke optagne levering 0x7861e0 / 0x8d1da0.

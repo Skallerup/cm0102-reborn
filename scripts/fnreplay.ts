@@ -1,7 +1,7 @@
 // fnreplay – differentiel test funktion for funktion mod oraklet (docs/FNREPLAY.md). Optag med scripts/fntrace/record.sh, så:
 //   npx tsx scripts/fnreplay.ts <fil.fnt> list [--fn 83f3a0] [--n 20] [--grep Hull]
 //       oversigt (kald pr. funktion og dato) og de første kald afkodet (adapterens række, ellers rå argumenter)
-//   npx tsx scripts/fnreplay.ts <fil.fnt> gen [--fn 83f3a0] [--max 500] [--grep Hull] [--all]
+//   npx tsx scripts/fnreplay.ts <fil.fnt> gen [--fn 83f3a0] [--max 500] [--grep Hull] [--all] [--impl 77bbe0,785790]
 //       kører den mekanisk oversatte funktion (src/game/cmGen GEN[adr]) på ORAKLETS hukommelse ved indgangen med oraklets tilfældige tal og
 //       sammenligner returværdi, tilfældige tal (n), optagne underkald (returværdi i rækkefølge) og skrevne bytes – første afvigende kald pr. funktion
 //   npx tsx scripts/fnreplay.ts <fil.fnt> ours [--fn 69d1b0,83f3a0] [--grep Hull] [--seed 1] [--world <fil>] [--all]
@@ -85,6 +85,14 @@ if (mode === 'gen') {
   const { cmMemCall } = await import('../src/game/cmWageGame');
   const { getClubFinance_5a0590 } = await import('../src/game/cmWage');
   ensureImpls();
+  // --impl 77bbe0,785790: oversatte funktioner uden for GEN (fx mediekædens NewsItem-konstruktør/pladser) registreres til afspilningen
+  if (opt('impl')) {
+    const { registerImpl } = await import('../src/game/cmGen/x86');
+    for (const h of opt('impl')!.split(',')) {
+      const mod = await import(`../src/game/cmGen/f_${h}`);
+      registerImpl(parseInt(h, 16), mod[`f_${h}`], true);
+    }
+  }
   const max = +(opt('max') ?? 500);
   const stats = new Map<number, { n: number; ok: number; first?: string }>();
   const unknown = new Map<number, number>();
