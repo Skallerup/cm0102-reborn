@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-05 – Skudt live (v0.47.0): Fejltjek ContinueInterrupted 2026-11-10: ingen hængning (3 × 2026/27 til 12/11, ingen fase > 20 s) – sandsynligvis frosset/kasseret skjult fane; meldingen viser nu sidste fremdrift + fase + skjult-tid
 - 2026-12-05 – Skudt live (v0.47.0): Fejltjek ResumeMissing (IDB UnknownError): freshStore-genforsøg (idb-keyval husker fejlet åbning), ResumeFallback-skærm med skykopi (loadGameFromBlob), kategori i rapporten
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12: navigation NetworkFirst (pages, 4 s timeout) i stedet for precachet index.html (navigateFallback null); offline bruger cachen
 - 2026-12-05 – Skudt live (v0.47.0): Ejeren 5/12 (Chrome mobil, verificeret live): controllerchange/onNeedRefresh viste beskeden ved hver udgivelses SW-skift, også lige efter genindlæsning – nu kun flushAutosave
