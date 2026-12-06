@@ -4,8 +4,8 @@
 //   gate(entry)       sub_6c54a0 0x6c581f/0x6c59c8: computerens genvalg ved hver dødbold (rand(50) for hvert computerhold)
 //   treat()           sub_6d0b60 (kaldt fra 0x6ba73e efter et tik med engine+0x8eb5): de skadede behandles/bæres ud
 //   sendOff(p)        sub_6cda20: rødt kort – plads −3, 6cdd50(p, −3), omrokering/genvalg for computeren
-//   human(...)        menneskets udskiftning: lægges i kø og sker ved næste dødbold (engine+0x8eb4 "udskiftning venter", 0x6b9aea – *estimeret*
-//                     at den samme kø gælder; originalens skærm venter selv på dødbolden)
+//   human(...)        menneskets udskiftning: lægges i kø; apply(side) = taktikskærmens Ok (0x8a80d0/0x8ac3d0). Kampskærmen 0x71a9e2 åbner
+//                     taktikskærmen mellem to tik, når engine+0x8eb2 ≠ 0 (død bold) – limen kalder apply ved tikkets start (loop.ts humanCommit)
 //
 // Spillernes plads (+0x19) er GP.slot: ≥ 0 på banen, −1 bænk, −2 skadet ude, −3 udvist, −4 skiftet ud (active = slot ≥ 0).
 // Pladsens taktik (positionsflag 0x717410/0x717450, instruktioner 0x5b5270, taktikbyte 0x5b57c0, tabelpladsen) følger pladsen, ikke spilleren:
@@ -495,8 +495,8 @@ export function makeMatchSubs(env: MatchSubsEnv) {
       lastChange[s] = m.clock;
       afterChange(s);
     },
-    /** menneskets udskiftning: gyldig når der er udskiftninger tilbage (også efter de ventende), `inn` sidder på bænken og `out` er på banen
-     *  eller skadet ude (−2). Sker ved næste dødbold (apply). */
+    /** menneskets udskiftning (taktikskærmen 0x89f710: +0x4a0d ind / +0x4a16 ud / +0x4a1f antal): gyldig når der er udskiftninger tilbage
+     *  (også efter de ventende), `inn` sidder på bænken og `out` er på banen eller skadet ude (−2). Sker ved Ok (apply). */
     human(s: Side, outId: number, inId: number): boolean {
       const out = gp.find((q) => q.side === s && q.src.id === outId), inn = gp.find((q) => q.side === s && q.src.id === inId);
       if (!out || !inn || !st.has(out) || !st.has(inn)) return false;
@@ -506,19 +506,32 @@ export function makeMatchSubs(env: MatchSubsEnv) {
       pending[s].push({ side: s, out, inn });
       return true;
     },
-    /** de ventende menneskelige udskiftninger (ved dødbold, før sub_6c54a0's øvrige arbejde) */
-    apply() {
-      for (const s of [0, 1] as Side[]) {
-        const list = pending[s]; if (!list.length) continue;
-        pending[s] = [];
-        refresh(s);
-        for (const { out, inn } of list) {
-          if (subsLeft[s] <= 0 || inn.slot !== -1 || !(out.slot >= 0 || out.slot === -2)) continue;
-          const slot = out.slot >= 0 ? out.slot : S(out).prevSlot;
-          goOff(out); comeOn(inn, slot, s); subsLeft[s]--;
-          env.onSub?.(inn, out, false);
-        }
+    /** taktikskærmens Ok i kamp, 0x8a80d0's motordel (efter taktikkopien): kommentaren MAKING_CHANGES 0x1f59 (n > 2) / DOUBLE_SUBSTITUTION
+     *  0x1f5c (2) / MAKING_CHANGE 0x1f5a (1) (p1 −1, side), så pr. par 0x8ac3d0(ind, ud): 0x6cdd00(ind) (x 8, y 6), ind+0x1f = minuttet (loft),
+     *  ind+0x19 = ud+0x19 (ud −2 → ud+0x1a), 0x6cdd50(ud, −1), ud +0x19 = −4/+0x20/+0x1e, hold+0x17 −= 1 (ingen test), kommentaren
+     *  REPLACING_INJURED_PLAYER 0x20d7 (ud+0x22 > −1) ellers SUBSTITUTION 0x1f5b (ind, side, ud, side) – ingen buh/klapsalver, ingen
+     *  omrokering, uret +0x8ecc røres ikke (slutningen: afterOk). */
+    apply(s: Side) {
+      // køen lægges i kø mellem to tik (vores skærm stopper ikke kampen): et par, der ikke længere er gyldigt (ud udvist/ind brugt), springes
+      // over – originalens skærm tillader det ikke ved Ok
+      const list = pending[s].filter(({ out, inn }) => inn.slot === -1 && (out.slot >= 0 || out.slot === -2)).slice(0, Math.max(0, subsLeft[s]));
+      pending[s] = [];
+      if (!list.length) return;
+      refresh(s);
+      const n = list.length;
+      env.comment?.(n > 2 ? 0x1f59 : n === 2 ? 0x1f5c : 0x1f5a, null, s, null, -1, 0);
+      for (const { out, inn } of list) {
+        const slot = out.slot >= 0 ? out.slot : S(out).prevSlot;
+        comeOn(inn, slot, s); goOff(out); subsLeft[s]--;
+        env.comment?.(S(out).minuteInjured > -1 ? 0x20d7 : 0x1f5b, inn, s, out, s, 0);
+        env.onSub?.(inn, out, false);
       }
+    },
+    /** 0x8a80d0's slutning ved hvert Ok i kamp: 0x6ce0f0/0x6ce110(side) (keeperne) og 0x6bbb60(side)/0x6bbf60 (samspillet – trækker tal –
+     *  og mandsopdækningen) */
+    afterOk(s: Side) {
+      this.keeper(s);
+      afterChange(s);
     },
     pending: (s: Side) => pending[s].length,
     /** sub_6ce110 0x6ce12d–0x6ce1fa (side 0) / 0x6ce216–0x6ce2e3 (side 1), BEGGE sider ved hvert kald: holdets keeper = den første i

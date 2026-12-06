@@ -1554,21 +1554,21 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     for (const k of A_KEYS) if (q.f[k] !== undefined) q.a[k] = q.f[k];   // loop.ts' kampfloats (samme felter; nøglerne fra makePlayer's literal)
     viewFloats(q);   // afleveringsmulighederne m.fl. læser visningen – originalen læser spillerens felter direkte (før: kampstartens værdier hele kampen)
   };
-  /** menneskets taktikændring venter på dødbolden (applyTactic) */
+  /** menneskets taktikændring venter på taktikskærmens Ok (humanCommit) */
   const pendingTactic: (Tactic | null)[] = [null, null];
-  /** menneskets nye taktik midt i kampen (*estimeret* tidspunkt: ved dødbold, som originalens taktikskærm): positionstabellen (mapTactic →
-   *  engine+0xf56e/+0xf572), pladsernes masker/instruktioner/taktikbyte og holdflagene +0x584 som ved kampstart (0x6db8a2); spillerne på banen
-   *  får deres plads i den nye opstilling (uden for den: samme plads). 0x6eecb0(p, 0) for hver. */
-  const applyTactic = () => {
-    for (const s of [0, 1] as Side[]) {
-      const t = pendingTactic[s]; if (!t) continue;
+  /** taktikskærmens Ok i kamp (0x8a80d0: 0x5b7160 + kopien af skærmens taktik til holdets taktik i motoren, før udskiftningerne):
+   *  positionstabellen (mapTactic → engine+0xf56e/+0xf572), pladsernes masker/instruktioner/taktikbyte og holdflagene +0x584 som ved
+   *  kampstart (0x6db8a2); spillerne på banen får deres plads i den nye opstilling (uden for den: samme plads). 0x6eecb0(p, 0) for hver. */
+  const applyTactic = (s: Side) => {
+    {
+      const t = pendingTactic[s]; if (!t) return;
       pendingTactic[s] = null;
       const map = maps[s] = mapTactic(t.slots, t.formation, t.positions);
       m.tactics[s] = t;
       m.teamFlags[s] = humanTeamFlags(t, map.flags);
       const on = gp.filter((q) => q.side === s && q.active && q.slot >= 0);
       const want = on.map((q) => { const i = t.lineup.indexOf(q.src.id); return i >= 0 && i < t.slots.length ? i : q.slot; });
-      if (new Set(want).size !== want.length) continue;                                       // opstillingen passer ikke med banen
+      if (new Set(want).size !== want.length) return;                                         // opstillingen passer ikke med banen
       on.forEach((q, n) => {
         const slot = want[n], ps0 = map.slotOf[slot] ?? slot, ts = t.slots[slot];
         q.slot = slot; q.pslot = ps0; q.tbl = map.table; q.pos = map.masks[ps0]; q.posAttack = map.masks2[ps0]; q.tacticByte = map.tb[ps0];
@@ -1582,6 +1582,18 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
         const v = q.view as unknown as Record<string, unknown>;
         v.posFlags = q.pos; v.pos = q.pos; v.posAttack = q.posAttack; v.instr = { lo: Number(q.instr & 0xffffffffn), hi: Number(q.instr >> 32n) };
       });
+    }
+  };
+  /** kampskærmen 0x718aa0 efter hvert tik (step_live_match 0x6b55c0 = run_match_steps(1)): 0x71a9e2 åbner taktikskærmen, når engine+0x8eb2 ≠ 0
+   *  (død bold) og ingen kommentarlinje venter; Ok (0x8a2a86 → 0x8a80d0) ændrer motoren straks, før næste tik. Limen: ved tikkets start, når
+   *  m.state ≠ 0 (loop.ts tick, før optøjerne 0x6b9aea og genstarten 0x6c54a0) – side 0 før 1. */
+  const humanCommit = () => {
+    for (const s of [0, 1] as Side[]) {
+      const tac = !!pendingTactic[s];
+      if (!tac && !subs.pending(s)) continue;
+      // udskiftningerne før taktikkens pladser: opstillingen fra vores skærm indeholder allerede de indskiftede (originalens skærm
+      // flytter selv +0x19 – ind overtager uds plads, 0x8ac3d0); ingen af delene trækker tal, så rækkefølgen ændrer ikke tallene
+      subs.apply(s); applyTactic(s); subs.afterOk(s);
     }
   };
   // afleveringen, opsnapningen, modtagelsen, landingen og blokeringen (pass.ts) – limens funktioner kaldes først, når kampen kører
@@ -1858,7 +1870,6 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     m.b1cd = 0;                                                                                // 0x6c54fc
     if (m.paused) return;
     const entry = m.clock;                                                                     // [esp+0x24]: minuttet før tidsspildet (0x6c55b5)
-    subs.apply(); applyTactic();                                                               // menneskets ventende udskiftninger/taktik (*estimeret* her)
     // 0x6c55ce–0x6c568d: efter minut 60 ved rand(6) = 0 "knackered" (0x21cf) om den første (side 0 før 1, indeks 0–19) på banen med
     // kondition < 6750 (0x96d30c) uden arbejdsrul (+0x10d) – højst én
     if (((Math.trunc(entry / 11) << 24) >> 24) > 60 && rand(6) === 0) {
@@ -2037,6 +2048,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     // (runde 11B) sitLists' visninger = gp.filter(side).map(view) (samme liste, gemt pr. visningsepoke)
     nearestOppDist: (side, x, y) => H.nearestOpponent(sitLists().views[side], x, y, true),
     ownKeeper: (side) => subs.keeper(side),                                                    // sub_6ce110 (matchSubs.keeper: uden keeper flyttes den første på banen i mål)
+    humanCommit: () => humanCommit(),                                                          // 0x71a9e2 → 0x8a80d0 (taktikskærmens Ok mellem to tik)
     restartTick: () => restartTick(),                                                          // sub_6c54a0 (nulstilling, computerens taktik, opstillingen)
     incidentTick: () => incidentTick(),
     deadBallTemper: () => deadBallTemper(),
