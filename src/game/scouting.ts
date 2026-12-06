@@ -6,7 +6,7 @@ import { regionOf } from './leagues';
 import { natName } from '../i18n';
 import { hash01 } from './rng';
 import { addNews, gs, hasGame, squad } from './state';
-import type { Club, GameState, Player, ScoutAssignment } from './types';
+import type { GameState, Player, ScoutAssignment } from './types';
 import { cmScoutLogic, cmStaffOn } from './cmPlayerData';
 import { rng } from './rng';
 import { NO_CARRY, registerCarry } from './carry';
@@ -17,6 +17,7 @@ import { ATTRS } from './attributes';
 import { cmAttrVisible, cmKnowDaily, cmKnowInit, cmKnowLevel, cmKnowOn, cmKnowSee, KNOW_PCT } from './cmKnow';
 import { cmStaffAttr } from './cmStaff';
 import { addScoutRequest, cmScoutOn, scoutRequestStatus } from './cmScout';
+import { scoutHooks } from './scoutHooks';
 import { cmAsgOf, cmAsgOn, cmAssignScout, cmRecallScout } from './cmScoutAsg';
 
 /** opgavetyperne, CM 01/02 har som originalens (cmScoutAsg.ts) – Club kører som før */
@@ -464,17 +465,17 @@ export function scoutRecommendation(p: Player): ScoutRecommendation {
   if (age >= 31) { score -= 1; reasons.push({ key: 'rec.r.old', params: { age } }); }
   if (mates.length <= 1) { score += 0.8; reasons.push({ key: 'rec.r.weNeed' }); }
   // pris og vilkår
-  const fee = p.club ? askingPriceSafe(p) : 0;
+  const fee = p.club ? scoutHooks.askingPrice(p) : 0;
   if (!p.club) { score += 0.8; reasons.push({ key: 'rec.r.free' }); }
   else if (fee > club.transferBudget * 1.2) { score -= fee > club.transferBudget * 2 ? 3 : 1.5; reasons.unshift({ key: 'rec.r.tooExpensive' }); }
   else if (p.value > fee * 1.3) { score += 0.6; reasons.push({ key: 'rec.r.bargain' }); }
-  if (interestFn(p, club) !== 'yes') { score -= 2; reasons.unshift({ key: 'rec.r.wontCome' }); }
+  if (scoutHooks.interest(p, club) !== 'yes') { score -= 2; reasons.unshift({ key: 'rec.r.wontCome' }); }
   if (p.attrs[A.injuryProneness] >= 15 && k >= 70) { score -= 0.8; reasons.push({ key: 'rec.r.injuryProne' }); }
   if (p.attrs[A.professionalism] >= 15 && k >= 70) { score += 0.3; reasons.push({ key: 'rec.r.professional' }); }
   if (p.attrs[A.temperament] <= 6 && k >= 70) { score -= 0.4; reasons.push({ key: 'rec.r.temper' }); }
   let lvl = score >= 3.5 ? 0 : score >= 2 ? 1 : score >= 0.8 ? 2 : score >= -0.5 ? 3 : 4;
   // urealistiske handler anbefales aldrig – højst "brugbar" hvis han er lidt svær at hente
-  const real = realismFn(p);
+  const real = scoutHooks.realism(p);
   // god nok, men urealistisk: "uden for rækkevidde" – ikke "ikke bedre end det, vi har"
   let out = false;
   // god nok til holdet, men for dyr eller urealistisk: "uden for rækkevidde" (fx Zidane for Vejle) – aldrig "ikke bedre"
@@ -486,18 +487,10 @@ export function scoutRecommendation(p: Player): ScoutRecommendation {
   return { level: lvl, key: out ? 'rec.lOut' : `rec.l${lvl}`, reasons: reasons.slice(0, 3), out };
 }
 
-// undgå cirkulær import: transfers → scouting → transfers
-let askingPriceSafe: (p: Player) => number = (p) => p.value;
-let interestFn: (p: Player, c: Club) => string = () => 'yes';
-/** Transfer-realisme for brugerens klub (0 realistisk, 1 måske, 2 urealistisk) */
-let realismFn: (p: Player) => number = () => 0;
-export function registerAskingPrice(fn: (p: Player) => number, interest?: (p: Player, c: Club) => string, realism?: (p: Player) => number) {
-  askingPriceSafe = fn;
-  if (interest) interestFn = interest;
-  if (realism) realismFn = realism;
-}
+// undgå cirkulær import: transfers → scouting → transfers (krogene ligger i bladmodulet scoutHooks.ts)
+export { registerAskingPrice } from './scoutHooks';
 
 /** Kan klubben realistisk hente spilleren? Scouterne bruger ikke tid på urealistiske mål */
 function realistic(p: Player): boolean {
-  return p.club === gs().userClub || realismFn(p) < 2;
+  return p.club === gs().userClub || scoutHooks.realism(p) < 2;
 }

@@ -607,11 +607,14 @@ function repairInjuryWave() {
  *  førsteholdet (ejerens spil: Scholes). Det, mennesket så og valgte (Player.reserves), gælder. */
 function syncHumanPlaceOnce(g: GameState) {
   if (g.fixes?.includes('humanPlace5e')) return;
+  let fixed = false;
   for (const p of Object.values(g.players)) {
     if (!p.club || p.cmPlace === undefined || g.clubs[p.club]?.manager !== -1) continue;
-    if ((p.cmPlace === 1) !== !!p.reserves) p.cmPlace = p.reserves ? 1 : 2;
+    if ((p.cmPlace === 1) !== !!p.reserves) { p.cmPlace = p.reserves ? 1 : 2; fixed = true; }
   }
-  (g.fixes ??= []).push('humanPlace5e');
+  // flaget kun, når noget blev rettet: et spil fra efter 4/12 er allerede i takt, og et indlæst gem skal fortsætte bit for bit som uafbrudt
+  // (snapCarry: g.fixes må ikke vokse ved gem/indlæs); uden flag er gennemløbet en uskadelig tom kørsel ved næste indlæsning
+  if (fixed) (g.fixes ??= []).push('humanPlace5e');
 }
 
 function splitReservesOnce() {
