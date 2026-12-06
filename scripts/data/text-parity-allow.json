@@ -2,6 +2,10 @@
   "minLetters": 2,
   "prefixes": [
     {
+      "prefix": "cmfc.0.body",
+      "reason": "Originalens tekst 1:1 (0x74ae60, NewsItem 0x1790) – exe-strengudtrækket deler den ved 'exposé' (latin1 é), så segmenterne står ikke i samme streng"
+    },
+    {
       "prefix": "guard.",
       "reason": "Gem-vagten (5/12, datatab ved 2 faner): fanelås, afvist ældre gem og gendan forrige version – CM Reborn-sikkerhed for browserens lager/skyen, findes ikke i originalen"
     },

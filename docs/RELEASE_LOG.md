@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 · v0.48.0: klub i krise 0x59c212 (cmFinCrisis.ts, +0x45 bit 0x400000 + nyhed 0x74ae60; nyt spil). 2001-fp → df69c13896e9338e. K3: cmfc.0.body på allow-listen (exe-strengen delt ved 'exposé').
 - 2026-12-06 · Klubomdømme +0x80 lukket som støj (3 frø −21,0 mod oraklets −23,3 ved sæsonslut; skrivere 0x6d3de0/0x5cd423/0x8c9720 porteret); lockstep-fordeling + DIST_TOL ±8, PRINTALL=<felt>.
 - 2026-12-06 – Skudt live (v0.48.0): 0x59c212 cmFinCrisis.ts: kontrakt +0x45 bit 0x400000 + nyhed 0x74ae60 (g.cmFinCrisis, nyt spil); 3 frø samme størrelsesorden som oraklet; 2001-fp 584262f68bbbafb4 → df69c13896e9338e. 0x200 diagnosticeret (computerklubbernes bøder 0x41a360/0x41add0 mangler)
 - 2026-12-06 · Continue-hæng ved +23 % (sim.ts:963 'daily' → 0.24 'market'): ikke genskabt i tsx (2026/27 nye spil + spillerens Porto-skygem 26/12→5/1, maks 354 ms/dag) – mistanke browsermiljø (worker/hukommelse). Nyt værktøj scripts/day-hang-hunt.ts (vagthund, LOAD=skygem).
