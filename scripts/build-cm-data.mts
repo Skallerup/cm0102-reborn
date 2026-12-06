@@ -72,7 +72,7 @@ if (Object.keys(DIV_FIXES).length) {
 // i stedet for den faste hash for 0x524d70's rand(k) (scripts/lib/oracleKeep.ts) – spillernes databaser bygges aldrig sådan
 if (process.env.ORACLE_KEEP && (process.env.CM_DBSIZE !== '2' || !ORIGINAL || resolve(dirname(out)) === resolve('public/data'))) throw new Error('ORACLE_KEEP kun med CM_DBSIZE=2 og den originale database, uden for public/data');
 const oracleKeep = process.env.ORACLE_KEEP ? oracleKeepSet(process.env.ORACLE_KEEP) : undefined;
-const w = parseCM0102(files, ORIGINAL ? { maxTiers: 4, allClubs: true, cmMem: true, oracleKeep } : { maxTiers: 4, staffMem: true, compHist: true });
+const w = parseCM0102(files, ORIGINAL ? { maxTiers: 4, allClubs: true, cmMem: true, oracleKeep, trimReplay: (globalThis as { __trimReplay?: (k: number, i: number) => number }).__trimReplay } : { maxTiers: 4, staffMem: true, compHist: true });
 let histNames2026: Record<number, [string, number]> | null = null;
 
 // skub en ISO-dato (yyyy-mm-dd) frem med SHIFT år

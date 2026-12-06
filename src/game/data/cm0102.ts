@@ -308,7 +308,7 @@ export const FA_TROPHY = 'English FA Trophy';
  *  datoen ved indlæsningen, så kun navne + nation) */
 export const oracleKeyOf = (fn: string, sn: string, cn: string, day: number, year: number, nat: number) => `${fn.trim()}|${sn.trim()}|${cn.trim()}|${year === 1900 ? '*' : `${day}|${year}`}|${nat}`;
 
-export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers?: number; allClubs?: boolean; cmMem?: boolean; staffMem?: boolean; compHist?: boolean; oracleKeep?: Set<string> } = {}): CMWorld {
+export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers?: number; allClubs?: boolean; cmMem?: boolean; staffMem?: boolean; compHist?: boolean; oracleKeep?: Set<string>; trimReplay?: (k: number, i: number) => number } = {}): CMWorld {
   const MAX_TIERS = opts.maxTiers ?? DEFAULT_TIERS;
   const missing = CM_REQUIRED.filter((f) => !files[f]);
   if (missing.length) throw new Error(`missing:${missing.join(',')}`);
@@ -796,25 +796,29 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   // porte i 0x524d70, der beholder ved rand = 0, beholder ham, og dem, der kasserer ved rand ≠ 0, lader ham passere (og omvendt for de andre)
   const ok = opts.oracleKeep;
   const okOf = (i: number) => { const o = tStaff.offset + i * staffSize; return ok!.has(oracleKeyOf(first[S.i32(o + 4)] ?? '', second[S.i32(o + 8)] ?? '', common[S.i32(o + 0xc)] ?? '', S.i16(o + 0x10), S.i16(o + 0x12), S.i32(o + 26))); };
-  const r0 = (k: number, i: number, salt: number) => (ok ? okOf(i) : r0h(k, i, salt));
+  // TRIM_REPLAY (kun målingen, scripts/trim-replay.ts): originalens egne rand(k)-svar i kaldsrækkefølge (optaget i oraklet, 0x90cfc0 inden i
+  // 0x524d70) – sætter `rr` under ét trim2-kald og kontrollerer, at vi trækker samme k i samme rækkefølge
+  let rr: ((k: number, i: number) => number) | undefined;
+  const r0 = (k: number, i: number, salt: number) => (rr ? rr(k, i) === 0 : ok ? okOf(i) : r0h(k, i, salt));
   if (ok) { let hit = 0; for (let i = 0; i < tStaff.count; i++) if (okOf(i)) hit++; console.error(`ORACLE_KEEP: ${hit} af staff.dat's ${tStaff.count} personer genkendt`); }
   const BIG8 = new Set(['China PR', 'Mexico', 'Czech Republic', 'South Africa', 'South Korea', 'Yugoslavia', 'Austria', 'Switzerland']);
   const natName = new Map<number, string>();
   for (let o = 0; o + 290 <= files['nation.dat'].byteLength; o += 290) natName.set(N.i32(o), N.str(o + 4, 51));
+  let memOv: Int32Array | undefined;   // TRIM_MEMNAT (kun målingen): oraklets nation/klub pr. person ved indgangen
   function trim2(sel: Set<number>) {
     const keep = new Uint8Array(tStaff.count);
     let kept = 0;
-    const n85 = (i: number) => nationVal.get(S.i32(tStaff.offset + i * staffSize + 26))?.[2] ?? 99;   // [ebp+0x1a] = 0 (ingen nation): 0x525883/0x52591c springer begge grænser over
+    const n85 = (i: number) => nationVal.get(memOv ? memOv[i * 3] : S.i32(tStaff.offset + i * staffSize + 26))?.[2] ?? 99;   // [ebp+0x1a] = 0 (ingen nation): 0x525883/0x52591c springer begge grænser over
     for (let i = 0; i < tStaff.count; i++) {
       const o = tStaff.offset + i * staffSize;
       if (o + staffSize > files['staff.dat'].byteLength) break;
       const type = S.u8(o + 0x5f);
-      const club = trimClub.get(S.i32(o + 57));
+      const club = trimClub.get(memOv ? memOv[i * 3 + 2] : S.i32(o + 57));
       // +0x57 (divisionen) er 0, når klubbens division ikke findes (fx −2: Mullingar Town) – så trækker 0x5254dc rand(20) som uden klub
       const div = club && comps.has(club.division) ? club.division : 0, cnat = club?.nation ?? -1;
       const pl = playerAt.get(S.i32(o + PLAYER_REF)), np = NON_REF >= 0 ? nonAt.get(S.i32(o + NON_REF)) : undefined;
       const fn = first[S.i32(o + 4)] ?? '', sn = second[S.i32(o + 8)] ?? '';
-      const nat = S.i32(o + 26), nat2 = S.i32(o + 30);
+      const nat = memOv ? memOv[i * 3] : S.i32(o + 26), nat2 = S.i32(o + 30);
       const k = (v: 1 | 2) => { keep[i] = v; kept++; };
       if (type === 6) continue;
       if (i >= tStaff.count - 16) { k(1); continue; }
@@ -901,6 +905,27 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     }
     if (process.env.CM_TRIM_CHECK) {
       const eng = [...natName.entries()].find(([, v]) => v === 'England')![0];
+      if (opts.trimReplay && process.env.TRIM_MEMNAT) {
+        const M = new Int32Array((process as unknown as { getBuiltinModule(n: string): typeof import('fs') }).getBuiltinModule('fs').readFileSync(process.env.TRIM_MEMNAT).buffer.slice(0));
+        const c: Record<string, number> = {}; const ex: string[] = [];
+        for (let i = 0; i < tStaff.count; i++) {
+          const o = tStaff.offset + i * staffSize, id = S.i32(o);
+          const f = [S.i32(o + 26), S.i32(o + 30), S.i32(o + 57)], mm = [M[id * 3], M[id * 3 + 1], M[id * 3 + 2]];
+          for (let j = 0; j < 3; j++) if (f[j] !== mm[j]) { const key = `${j}:${f[j] < 0 ? f[j] : 'pos'}`; c[key] = (c[key] ?? 0) + 1; if (ex.length < 12) ex.push(`${i}/${id} f${j} ${f[j]}→${mm[j]} (klub ${f[2]} land ${trimClub.get(f[2])?.nation})`); }
+        }
+        console.log('MEMNAT', tStaff.count, JSON.stringify(c), ex.join(' | '));
+        memOv = M;
+      }
+      if (opts.trimReplay) {
+        rr = opts.trimReplay;
+        const t = trim2(new Set([eng]));
+        rr = undefined; memOv = undefined;
+        // mod oraklets hukommelse ved spilstart (ORACLE_KEEP, nøgle = navne/fødsel/nation): kun vi / kun oraklet / begge
+        let onlyUs = 0, onlyOr = 0, both = 0;
+        const first: number[] = [];
+        if (ok) for (let i = 0; i < tStaff.count; i++) { const a = !!t.keep[i], b = okOf(i); if (a && b) both++; else if (a) onlyUs++; else if (b) onlyOr++; if (a !== b && first.length < 6) first.push(a ? i : -i); }
+        (globalThis as { __trimReplayOut?: unknown }).__trimReplayOut = { kept: t.kept, onlyUs, onlyOr, both, first };
+      }
       const e = trim2(new Set([eng]));
       let fe = 0, fo = 0;
       for (let i = 0; i < tStaff.count; i++) { const o = tStaff.offset + i * staffSize; if (e.keep[i] && S.i32(o + 57) === -1 && playerAt.has(S.i32(o + PLAYER_REF))) { if (S.i32(o + 26) === eng) fe++; else fo++; } }

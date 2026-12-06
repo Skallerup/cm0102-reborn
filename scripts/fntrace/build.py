@@ -48,6 +48,19 @@ idx = open(os.path.join(REPO, 'src/game/cmGen/index.ts')).read()
 gen = idx[idx.index('export const GEN:'):]
 gen = gen[:gen.index('};')]
 want = sorted({int(x, 16) for x in re.findall(r'0x([0-9a-f]+):', gen)} | {int(x, 16) for x in sys.argv[1:]})
+# omsluttet af en runtime-krog (RT_WRAP i en anden fil), der kalder originalen præcis én gang som `o_00xxxxxx();` på sin egen linje
+# (fx 0x524d70 i season_clubs.c): fn_enter/fn_leave lægges om det kald i kopien (rsync ovenfor gendanner filen ved næste byg)
+for a in want:
+    if a in hooked or a not in wrapped: continue
+    for n in os.listdir(WIN):
+        if not n.endswith('.c') or n in ('fn_trace.c', 'sn_trace.c'): continue
+        fp = os.path.join(WIN, n); t = open(fp).read()
+        if not re.search(rf'^RT_WRAP\(00{a:06x},', t, re.M): continue
+        hits = re.findall(rf'^(\s*)o_00{a:06x}\(\);$', t, re.M)
+        if len(hits) != 1: break
+        t = re.sub(rf'^(\s*)o_00{a:06x}\(\);$', rf'\1fn_enter(0x{a:06x}u); o_00{a:06x}(); fn_leave(0x{a:06x}u);', t, flags=re.M)
+        t = t.replace(f'void o_00{a:06x}(void);', f'void o_00{a:06x}(void); void fn_enter(uint32_t adr); void fn_leave(uint32_t adr);', 1)
+        open(fp, 'w').write(t); hooked.add(a); break
 new, ok, lost = [], [], []
 for a in want:
     if a in hooked: ok.append(a)
