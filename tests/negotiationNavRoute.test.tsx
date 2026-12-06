@@ -25,7 +25,8 @@ import { renderToString } from 'react-dom/server';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, squad } from '../src/game/state';
 import { setLang, t } from '../src/i18n';
-import { BidPanel } from '../src/ui/screens/TransferStatusClassic';
+import { BidPanel, IncomingBidPanel, bidRouteKey } from '../src/ui/screens/TransferStatusClassic';
+import type { TransferOffer } from '../src/game/types';
 import { ClassicNegotiation } from '../src/ui/screens/NegotiationClassic';
 
 describe('forhandlingspaneler: valgene ligger i rutetilstanden (Back går ét skridt)', { timeout: 600_000 }, () => {
@@ -59,5 +60,25 @@ describe('forhandlingspaneler: valgene ligger i rutetilstanden (Back går ét sk
     route.current.state[wk] = 777_000;
     renderToString(createElement(ClassicNegotiation, { renewPid: p.id, onClose: () => {} }));
     expect(route.current.state[wk]).toBe(777_000);
+  });
+  // Ejerens fund 6/12: "X har givet et sidste bud … Jeg har trykket ja, men der sker ikke noget" (væk efter genindlæsning). Samme bud (id) kommer
+  // igen som endeligt bud efter menneskets modbud (0x8c0810); rutetilstanden fra modbudsrunden ("Negotiate?" + de ændrede vilkår) stod tilbage,
+  // så det sidste bud åbnede i "Negotiate?", og Ja sendte et modbud, som et endeligt bud ignorerer. Hver runde har sin egen tilstand.
+  it('det sidste bud åbner frisk (ikke i forrige rundes "Negotiate?")', () => {
+    const p = squad(vejle)[0];
+    const buyer = Object.values(g.clubs).find((c) => c.id !== vejle && c.league === g.clubs[vejle].league)!;
+    const o = { id: 990001, player: p.id, buyer: buyer.id, seller: vejle, fee: 1_000_000, status: 'pending', date: g.date } as unknown as TransferOffer;
+    g.offers.push(o);
+    try {
+      const k1 = bidRouteKey(o);
+      // modbudsrunden: mennesket ændrede beløbet og svarede Ja på "Negotiate?" (panelet lukket uden at rydde i den gamle kode)
+      route.current = { name: 'inbox', state: { [`${k1}ask`]: 'counter', [`${k1}terms`]: { fee: 2_000_000 } } };
+      o.fee = 1_500_000; o.final = true;   // computerens endelige bud på samme bud
+      expect(bidRouteKey(o)).not.toBe(k1);
+      const html = renderToString(createElement(IncomingBidPanel, { offer: o, onClose: () => {} }));
+      expect(html).not.toContain(t('cl.bid.negotiateQ', { player: `${p.first} ${p.last}`.trim() }));
+      expect(html).toContain(`>${t('cl.bid.accept')}<`);
+      expect(html).not.toMatch(/disabled=""[^>]*>Accept</);
+    } finally { g.offers = g.offers.filter((x) => x.id !== o.id); }
   });
 });

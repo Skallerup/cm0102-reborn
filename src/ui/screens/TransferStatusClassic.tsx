@@ -15,7 +15,7 @@ import { askConfirm } from '../confirm';
 import { compName, currencySymbol, fromCurExact, getCurrency, money, moneyFull, moneyWage, t } from '../../i18n';
 import { posStr } from '../components';
 import { jobTerms } from '../../game/board';
-import { useGame, useRouteState } from '../core';
+import { useGame, useRouteState, useRouteStateClear } from '../core';
 import { CxDrop, CxPm, useClassicDialog, ClassicFoot } from '../classic';
 import { cmMarketOn, statusCode } from '../../game/cmPlayerData';
 import { cmGbp } from '../../game/cmMoney';
@@ -718,20 +718,29 @@ function CmBidPanel({ p, onClose, onSent, onAsk, change }: { p: Player; loan: bo
 
 const CM_REASONS: RejectKey[] = ['none', 'indispensable', 'important', 'prospect', 'division', 'rival'];
 
+/** Rutetilstandens præfiks for ét bud i én runde (beløb + endeligt-flag skifter, når computerens køber svarer på et modbud) */
+export const bidRouteKey = (o: TransferOffer): string => `bid${o.id}.${o.fee}.${o.final ? 1 : 0}.`;
+
 /** Bud på egen spiller (CM 01/02 "Negotiate {klub} bid for {spiller}"): alle rækker kan ændres; Back · Reject · Delay · Accept/Negotiate */
-function CmIncomingBidPanel({ offer, onClose }: { offer: TransferOffer; onClose: (msg?: string) => void }) {
+function CmIncomingBidPanel({ offer, onClose: close }: { offer: TransferOffer; onClose: (msg?: string) => void }) {
   const g = useGame()!;
   useClassicDialog();
+  // Rutetilstanden pr. budrunde: samme bud (id) kommer igen som forhøjet/endeligt bud (0x8c0810). Før stod modbuddets vilkår og "Negotiate?"-
+  // spørgsmålet fra forrige runde tilbage – det sidste bud åbnede i "Negotiate?", og Ja sendte et modbud, som et endeligt bud ignorerer
+  // (ejerens fund 6/12: "har trykket ja, men der sker ikke noget"; væk efter genindlæsning). Ryddes også, når panelet lukkes.
+  const rk = bidRouteKey(offer);
+  const clearRt = useRouteStateClear();
+  const onClose = (msg?: string) => { clearRt(`bid${offer.id}.`); close(msg); };
   const p = g.players[offer.player];
   const buyer = g.clubs[offer.buyer];
   const me = g.clubs[g.userClub];
   // 0x8e9550: et eksisterende bud åbnes med "Make transfer bid public" = Yes
   const orig = (): BidTerms => { const x = termsOf(offer); return { ...x, pub: x.pub || 2 }; };
-  const [terms, setTerms] = useRouteState<BidTerms>(`bid${offer.id}.terms`, orig);
-  const [exch, setExch] = useRouteState(`bid${offer.id}.exch`, false);
-  const [rejecting, setRejecting] = useRouteState(`bid${offer.id}.rejecting`, false);
+  const [terms, setTerms] = useRouteState<BidTerms>(`${rk}terms`, orig);
+  const [exch, setExch] = useRouteState(`${rk}exch`, false);
+  const [rejecting, setRejecting] = useRouteState(`${rk}rejecting`, false);
   // 0x8ef240: Negotiate (0x1c), Accept (0x1d) og Delay (0x23) spørger først – "Transfer offer for X" med No/Yes
-  const [ask, setAsk] = useRouteState<'counter' | 'accept' | 'delay' | null>(`bid${offer.id}.ask`, null);
+  const [ask, setAsk] = useRouteState<'counter' | 'accept' | 'delay' | null>(`${rk}ask`, null);
   // 0x8ec420: Reject (0x1b)/Delay (0x23)/Negotiate (0x1c) spørger først selling_club_must_accept 0x8cd240 – ja → beskedskærmen 0x8f0bc0 med "Back"
   const [must, setMust] = useState<string | null>(null);
   const age = p ? ageOn(p.dob, g.date) : 30;
@@ -741,7 +750,7 @@ function CmIncomingBidPanel({ offer, onClose }: { offer: TransferOffer; onClose:
   const rv = (a: number, b: number) => !!g.cmCrowd?.[a]?.slice(6, 9).includes(b);
   const rivals = !!buyer && !!me && (isHumanClub(buyer.id) || rv(me.id, buyer.id) || rv(buyer.id, me.id));
   const valid = (k: RejectKey) => rejectReasonValid(k, age, sameLeague, rivals);
-  const [why, setWhy] = useRouteState<RejectKey>(`bid${offer.id}.why`, 'none');
+  const [why, setWhy] = useRouteState<RejectKey>(`${rk}why`, 'none');
   if (!p || !buyer) return null;
   const swapValue = (id: number) => g.players[id]?.value ?? 0;
   const changed = !sameTerms(terms, orig(), cmGbp(g, buyer.id));

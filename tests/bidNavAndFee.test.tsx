@@ -30,7 +30,7 @@ import { processOffers } from '../src/game/transfers';
 import { termsOf } from '../src/game/cmTransferBid';
 import { setLang, t } from '../src/i18n';
 import { newsBody, newsParams } from '../src/ui/screens/common';
-import { IncomingBidPanel } from '../src/ui/screens/TransferStatusClassic';
+import { IncomingBidPanel, bidRouteKey } from '../src/ui/screens/TransferStatusClassic';
 import type { TransferOffer } from '../src/game/types';
 
 describe('bud på egen spiller: Back og beløbet i nyheden', { timeout: 600_000 }, () => {
@@ -48,7 +48,7 @@ describe('bud på egen spiller: Back og beløbet i nyheden', { timeout: 600_000 
     g.offers.push(o);
     // rute 1 (Inbox): Respond + byttevisningen + de valgte vilkår lagt i rutens tilstand (som Back-stakken beholder)
     const terms = { ...termsOf(o), fee: o.fee * 2 };
-    route.current = { name: 'inbox', state: { [`bid${o.id}.exch`]: true, [`bid${o.id}.terms`]: terms } };
+    route.current = { name: 'inbox', state: { [`${bidRouteKey(o)}exch`]: true, [`${bidRouteKey(o)}terms`]: terms } };
     const html = renderToString(createElement(IncomingBidPanel, { offer: o, onClose: () => {} }));
     expect(html).toContain(t('cl.bid.addTitle', { player: p.last }));   // byttelisten – ikke budskærmen
     // uden rutetilstanden (før rettelsen: lokal useState) starter panelet på budskærmen
@@ -57,7 +57,7 @@ describe('bud på egen spiller: Back og beløbet i nyheden', { timeout: 600_000 
     // vilkårene (beløbet) står i rutetilstanden og overlever en ny tegning
     const st = route.current.state as Record<string, { fee: number }>;
     renderToString(createElement(IncomingBidPanel, { offer: o, onClose: () => {} }));
-    expect(st[`bid${o.id}.terms`].fee).toBe(o.fee);
+    expect(st[`${bidRouteKey(o)}terms`].fee).toBe(o.fee);
     g.offers = g.offers.filter((x) => x !== o);
   });
 
