@@ -17,8 +17,9 @@
 // den – masker, instruktioner, taktikbyte, holdflag og positionstabellen – og kører 0x6ddab0 (aiPrematch.ts) før fordelingen 0x6e2000.
 // Efter genvalget ved dødbold, udvisningen og behandlingen: 0x6bbb60(side) (holdets samspil engine+0x1ce, engine+0xaf = 0, rand(20)/rand(7000)/
 // rand(6)/rand(Professionalism) pr. spiller, 0x6eecb0(p, 1)) og 0x6bbf60 (mandsopdækningens mål for taktikbyte 0x14, 0x6d4330/0x5b5910).
-// *estimeret*: samspillet læses af 0x6ec010 (kamp-CA'en), som ikke bruger det i porten endnu (gemmes i `cohesion`); 0x897590 (klubbens
-// anfører i den gemte taktik) = anføreren fra udtagelsen (uden: indeks 0); 0x6eecb0(p, 1) = positionstilpasningen og handlingsevnerne.
+// Samspillet (`cohesion`, engine+0x1ce) læses af 0x6ec010 (matchValues.ts, sat af limen gridMatch.ts ved hvert kald); 0x897590 (klubbens anfører
+// i den gemte taktik) = taktikskærmens anfører for mennesket, udtagelsens for computeren (captainIdx; uden udtagelse indeks 0); 0x6eecb0(p, 1) =
+// env.refresh (hele sub_6eecb0: positionstilpasningen og handlingsevnerne).
 
 import type { Player } from '../../types';
 import { ATTRS } from '../../attributes';

@@ -4,8 +4,9 @@
 // Den originale database i ægte tilstand og 2026/27 med originalens marked (cmMarketOn) – det udvidede spil bruger transfers.ts' egne regler.
 // Originalen regner i pund (int32); spillet gemmer euro – omregningen sker med spillets faste kurs (£ = € · 0,86, i18n RATE.GBP), på 2026/27
 // med faktoren for klubben, pengene tilhører (cmMoney.ts: buddet køberens, værdien spillerens klubs).
-// *estimeret* (ikke i koden/ikke porteret): Shortlist_Manager 0x840d80/0x843800 (købers
-// værdisætning = buddets maxFee, sælgerens ønske om bytte-spillere = swapCandidates), bytte-muligheden 0x8c8860, uroen efter et offentligt bud 0x8c1290.
+// Købers værdisætning Shortlist_Manager 0x840d80: med ønskelisterne den oversatte på svardagen (transfers.ts reviewM → cmReviewNow), ældre spil
+// buddets maxFee. *estimeret* (ikke i koden/ikke porteret): 0x843800 (sælgerens ønske om bytte-spillere = swapCandidates), bytte-muligheden
+// 0x8c8860, uroen efter et offentligt bud 0x8c1290.
 
 import type { Club, GameState, Player, TransferOffer } from './types';
 import { ageOn } from './dates';
@@ -268,7 +269,7 @@ export function aiRespond(t: BidTerms, c: ValueCtx, o: { asking: number; rivals:
   return { kind: 'reject', reason };
 }
 
-/** TRANSFER_MANAGER::review_ai_club_bid 0x8c0810 (computerens køber vurderer menneskets modbud). `M` = 0x840d80's værdisætning (£, *estimeret*),
+/** TRANSFER_MANAGER::review_ai_club_bid 0x8c0810 (computerens køber vurderer menneskets modbud). `M` = 0x840d80's værdisætning (£, transfers.ts reviewM),
  *  `askingOf` = asking price for de krævede bytte-spillere (£), `budget` = købers transferbudget (£). */
 export function aiReview(t: BidTerms, c: ValueCtx, M: number, askingOf: (pid: number) => number, budget: number): { kind: 'withdraw' } | { kind: 'rebid'; terms: BidTerms } {
   const n: BidTerms = { ...t, swap: [...t.swap] };

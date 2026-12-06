@@ -35,7 +35,7 @@ import { cmBuildBid } from './cmAiBid';
 import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmDeadlineNations, cmRulesReason, cmWindowOpen } from './cmOfferCheck';
 import { cmRumourAdd } from './cmRumours';
 import { cmApproachToSign } from './cmApproachSign';
-import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmOfferContractNow, cmDecideNow, cmMoveCheckNow, cmMustAcceptNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
+import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmOfferContractNow, cmDecideNow, cmMoveCheckNow, cmMustAcceptNow, cmReviewNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
 import { ADDON_APPS, bidClauseWorth, cleanClauses, clauseWorth, defaultRelease, settleSellOn } from './clauses';
 import { asOwner, forEachHuman, isHumanClub, isMultiplayer } from './humans';
 import { AGENT_RULES, agentOf } from './agents';
@@ -785,7 +785,8 @@ function cmReviewKeep(o: TransferOffer): boolean {
   if (!p || !buyer) { o.status = 'withdrawn'; return false; }
   const c = valueCtx(g, p, buyer.id);
   const funds = cmFundsNow(g, buyer.id);   // 0x8c0810: 0x598800 på dagen
-  const M = toK(o.maxFee ?? Math.min(funds, Math.round(o.fee * 1.25)), buyer.id);
+  const M = reviewM(g, o, p, funds);
+  if (M === null) { o.status = 'withdrawn'; asOwner(o.seller, () => addNews({ cat: 'transfer', key: 'transfer.aiWithdrew', params: { club: buyer.name, player: pname(p) } })); return false; }
   const r = aiReview(termsOf(o), c, M, (id) => (g.players[id] ? toK(askingPrice(g.players[id]), g.players[id].club) : 0), toK(funds, buyer.id));
   if (r.kind === 'withdraw') {
     o.status = 'withdrawn';
@@ -799,8 +800,16 @@ function cmReviewKeep(o: TransferOffer): boolean {
   return true;
 }
 
-/** 0x8c0810 (process_due_offer, tilstand 1): computerens køber vurderer menneskets modbud mod sin værdisætning M (0x840d80 – hos os buddets
- *  loft maxFee, *estimeret*) – trækker buddet eller byder endeligt */
+/** 0x8c0810's værdisætning M (£): med ønskelisterne (cmShortlistOn) køberens plads med ham 0x849ce0 og 0x840d80 på svardagen (cmReviewNow –
+ *  som computer → computer-buddene; null = ingen plads → buddet trækkes 0x8bfcb0). Ældre spil uden ønskelisterne: buddets loft maxFee. Før
+ *  brugte også spil med ønskelisterne budtidens loft (0x840d80 på buddagen), ikke svardagens. */
+function reviewM(g: GameState, o: TransferOffer, p: Player, funds: number): number | null {
+  if (cmShortlistOn(g)) return cmReviewNow(g, p.id, o.buyer);
+  return toK(o.maxFee ?? Math.min(funds, Math.round(o.fee * 1.25)), o.buyer);
+}
+
+/** 0x8c0810 (process_due_offer, tilstand 1): computerens køber vurderer menneskets modbud mod sin værdisætning M (reviewM) – trækker buddet
+ *  eller byder endeligt */
 function cmReviewHumanCounter(o: TransferOffer): void {
   const g = gs();
   const p = g.players[o.player], buyer = g.clubs[o.buyer];
@@ -810,7 +819,8 @@ function cmReviewHumanCounter(o: TransferOffer): void {
   // (MODERN_PARITY 3) pengene i £ med køberens faktor (bytte-spillerne deres klubs – cmMoney.ts; den originale database 0,86)
   const c = valueCtx(g, p, buyer.id);
   const funds = cmFundsNow(g, buyer.id);   // 0x8c0810: 0x598800 på dagen
-  const M = toK(o.maxFee ?? Math.min(funds, Math.round(o.fee * 1.25)), buyer.id);
+  const M = reviewM(g, o, p, funds);
+  if (M === null) { o.status = 'withdrawn'; asOwner(o.seller, () => addNews({ cat: 'transfer', key: 'transfer.aiWithdrew', params: { club: buyer.name, player: pname(p) } })); return; }
   const r = aiReview(t, c, M, (id) => (g.players[id] ? toK(askingPrice(g.players[id]), g.players[id].club) : 0), toK(funds, buyer.id));
   if (r.kind === 'withdraw') {
     o.status = 'withdrawn';
@@ -2283,7 +2293,8 @@ export function cmShortlistApply(events: SlEvent[]) {
     // det et ventende bud på buddets +0x1b (oftest £0: "Swindon Town har budt £0", ejeren 24/11).
     const human7 = !!(p.club && isHumanClub(p.club) && e.free7 && e.k);
     if (p.club && isHumanClub(p.club) && !human7) {
-      if (refusedBy(p, buyer.id)) continue;
+      // (ingen refusedBy her: et afslag fjerner ham fra køberens ønskeliste 0x843e10 (cmSlBidClosed/dropDeadBids), og add_transfer_offer
+      // 0x8be300 har ingen spærre for en klub, han har afvist – byder køberen igen, er det ønskelisternes eget valg som i originalen)
       // add_transfer_offer 0x8be884: et menneske som sælger får 28 dage til at svare (addBid: e.days). Før 5 dage: et ubesvaret bud udløb, pladsen
       // blev genudfyldt (0x843e10 → 0x83f3a0), og samme klub bød igen få dage efter (ejeren 5/12: ~9 bud på Disley på 6 uger). Ingen cmAi: det er
       // mennesket, der svarer (Respond), ikke dagsbehandlingen 0x4ce4e0/0x8c63a0 (cmAiAiDue)
