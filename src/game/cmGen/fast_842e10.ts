@@ -9,7 +9,7 @@ import type { CmCtx } from '../cmMem';
 import { f_842e10 } from './f_842e10';
 import { MEMO84 } from './fast_84b6f0';
 
-/** PC_HOOK ved 0x843063: 0 = fortsæt i de oversatte instruktioner (pladsen ved esi), 1 = løkken er slut (videre ved 0x8436e4) */
+/** PC_HOOK ved 0x843063: 0 = fortsæt i de oversatte instruktioner (pladsen ved esi), 0x8436e4 = løkken er slut (x86lift-krog: næste adresse) */
 export function skip842e10Slots(R: X86): number {
   if (TRACE.on) return 0;
   const m = R.m, esp = R.esp >>> 0;
@@ -38,7 +38,7 @@ export function skip842e10Slots(R: X86): number {
   if (n === 0) return 0;
   R.esi = esi | 0; R.eax = eax;
   R.sub(c >>> 0, 0x28, 32);                                                  // 8436d7: cmp eax, 0x28 (sætter alle fire flag)
-  return c < 0x28 ? 0 : 1;
+  return c < 0x28 ? 0 : 0x8436e4;
 }
 
 // (hastighed, trin 5n 1/12) 0x842e10's indgang: alle veje før 0x842f44 ender enten i 0x8436e4 (svar 0) eller ved 0x842f44, hvor klubbens
@@ -100,7 +100,7 @@ export function loop842c00(R: X86): number {
       R.ebp = ebp | 0; R.esi = club | 0; R.edx = edx; R.eax = i; R.ecx = n;
       R.sub(i >>> 0, n >>> 0, 32);
       LOOP842C00.skipped += k;
-      return 1;
+      return 0x842df7;                                                       // løkken slut (x86lift-krog: næste adresse)
     }
   }
   LOOP842C00.skipped += k;
