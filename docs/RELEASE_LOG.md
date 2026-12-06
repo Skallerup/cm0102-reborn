@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-06 – Skudt live (v0.48.0): Hukommelse: storeEntry genbruger rækker, buildSlWantMem genbruger tabeller, ageFast uden ny funktion pr. kald; gammel generation 2636 → 2252 MB/3 dage (Maximum, node); bit for bit; alloc-prof.ts
 - 2026-12-06 – Skudt live (v0.48.0): Samsung 2 GB: dayMem – svage telefoner slipper ønskeliste-/mediehukommelse + sidepulje efter hver dag (bit for bit, 7 dage ENS); mellem dage ~645 → ~475 MB; toppe inde i dagen uændrede
 - 2026-12-06 – Skudt live (v0.48.0): K5 r9: 0x4d8610 transferanmodning 1:1 (ny anmodning pr. kald); 0x4d1600-markering forældet; K5 187 → 185; fp uændret; cmctl finder vinduet på ejernavn 'CM 01/02: Bosman Edition'
 - 2026-12-06 – Skudt live (v0.48.0): iPhone NewGameInterrupted: worldFetch tolker databasen element for element (ratings 23 MB), 300 ms GC-pause; WebKit prod 1083 → 777 MB; newgame-phases-check ENS
