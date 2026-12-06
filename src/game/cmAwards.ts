@@ -175,7 +175,8 @@ const keyNation = (g: GameState, v: unknown) => (typeof v === 'string' ? natIdx(
 
 // ---------------------------------------------------------------- tilstanden
 
-type MR = { y: number; m: number; r: Record<number, [string, number, number, number]> };
+/** `o` = posternes rækkefølge i MONTH_RATINGS-arrayet (0x767fa0 tilføjer bagest; 0x768130 sorterer det på stedet) – ældre gem uden: spiller-id */
+type MR = { y: number; m: number; r: Record<number, [string, number, number, number]>; o?: number[] };
 /** YEAR_RATINGS-posten (0x15 bytes): [spiller, nationalitet, +8, +0xa, +0xc, kampe +0xe, mål +0xf, assists +0x11, kort +0x13] */
 export type YrEntry = [number, number, number, number, number, number, number, number, number];
 /** en vinder: spiller-id (eller staff-id for en manager / −1 for menneskets klub), klubben og værdien (snit/point) */
@@ -231,7 +232,7 @@ function st(g: GameState): CmAwState {
   if (!s.mrN) { s.mrN = s.mr ? { England: s.mr } : {}; delete s.mr; }
   return s;
 }
-const newMR = (g: GameState): MR => ({ y: +g.date.slice(0, 4), m: month(g.date), r: {} });
+const newMR = (g: GameState): MR => ({ y: +g.date.slice(0, 4), m: month(g.date), r: {}, o: [] });
 
 /** de engelske ligaer (tier 1..4) i spillet */
 export function englandLeagues(g: GameState): string[] {
@@ -310,7 +311,7 @@ export function cmAwardsAfterMatch(g: GameState, f: Fixture, rep: MatchReport): 
     if (mr) {
       const e = mr.r[p.id];
       if (e) { e[1] += r; e[2]++; }
-      else mr.r[p.id] = [g.clubs[p.club]?.league ?? '', r, 1, ageOn(p.dob, g.date)];
+      else { mr.r[p.id] = [g.clubs[p.club]?.league ?? '', r, 1, ageOn(p.dob, g.date)]; mr.o?.push(p.id); }
     }
     if (week && (!line.sub || line.minutes > 0)) {
       const e: [number, number, string, number?, number?, number?, number?] = [p.id, r, f.date, line.team === 0 ? f.home : f.away, line.sub ? 1 : 0, f.id];
@@ -552,14 +553,19 @@ function inWindow(def: CmAwDef, m: number): boolean {
 
 /** MONTH_RATINGS::find_best_player 0x768130 */
 export function bestRated(g: GameState, s: { mr?: MR }, comp: string, maxAge: number): number {
-  const rows = Object.entries(s.mr?.r ?? {}).map(([pid, e]) => ({ pid: +pid, e }));
-  // 0x768200: < 3 kampe bagest, ellers snittet faldende (qsort – rækkefølgen ved lige snit er *estimeret*: spiller-id; også 0x4ad250, 0x76a4b0, 0x931f90)
-  rows.sort((a, b) => {
-    const A = a.e[2] >= 3, B = b.e[2] >= 3;
-    if (A !== B) return A ? -1 : 1;
-    if (!A) return a.pid - b.pid;
-    return b.e[1] / b.e[2] - a.e[1] / a.e[2] || a.pid - b.pid;
+  const mr = s.mr;
+  if (!mr) return 0;
+  const order = mr.o ??= Object.keys(mr.r).map(Number);
+  const rows = order.map((pid) => ({ pid, e: mr.r[pid] }));
+  // qsort(array, n, 0xc, 0x768200) på selve arrayet: a < 3 kampe → b ≥ 3 ? 1 : 0; b < 3 → −1; ellers snittet (x87 fidiv) faldende, lige = 0
+  // (msvcQsort – lige poster bliver, hvor qsort efterlader dem; den næste pris samme dag sorterer den nye rækkefølge)
+  msvcQsort(rows, (a, b) => {
+    if (a.e[2] < 3) return b.e[2] >= 3 ? 1 : 0;
+    if (b.e[2] < 3) return -1;
+    const x = a.e[1] * b.e[2], y = b.e[1] * a.e[2];   // sum/kampe – krydsprodukt: sum < 2^15, kampe < 2^7, eksakt som x87
+    return x > y ? -1 : x < y ? 1 : 0;
   });
+  for (let i = 0; i < rows.length; i++) order[i] = rows[i].pid;
   let older = 0;
   for (let min = 3; min >= 0; min--) {
     for (const { pid, e } of rows) {
@@ -575,7 +581,8 @@ export function bestRated(g: GameState, s: { mr?: MR }, comp: string, maxAge: nu
 }
 
 /** Comp_Stats' sorterede tabel 0x4a4dc0 (værdien 0x4a3250): 0x11 snit for spillere med kampe ≥ ½ af klubbens, 2 mål, 12 kampens spiller,
- *  18 mål imod pr. kamp; sorteret 0x4ad250 (18 stigende, ellers faldende); nul bagest tages ud */
+ *  18 mål imod pr. kamp; sorteret 0x4ad250 (18 stigende, ellers faldende); nul bagest tages ud. Rækkefølgen ved lige værdi er *estimeret*
+ *  (spiller-id): 0x4a4dc0 sorterer Comp_Stats' array på stedet og kun ved skift af statistik (+0x25) – arrayets rækkefølge har spillet ikke */
 function statTable(g: GameState, s: CmAwState, comp: string, stat: number) {
   const played = new Map(leagueRows(g.comps[comp]).map((r) => [r.club, r.p]));
   const out: { pid: number; v: number; starts: number; apps: number }[] = [];
@@ -679,8 +686,9 @@ function ratingsAward(g: GameState, s: CmAwState, def: CmAwDef, obj: 's' | 'r', 
 }
 /** YEAR_RATINGS::collect 0x931ae0(ud, n, …): de n første efter sorteringen med mindst 25 kampe (−5 ad gangen, til n er fundet); null = færre end n */
 function collectRatings(g: GameState, s: CmAwState, obj: 's' | 'r', filt: number[], division: string | null | undefined, mode: number, maxAge: number, n: number): YrEntry[] | null {
-  const list = s.yr?.[obj] ?? [];
-  const sorted = list.slice().sort((a, b) => yrCompare(g, a, b, mode));
+  // qsort(+0xc/+0x10, n, 0x15, 0x931f90…) på selve listen (0x931b83) – lige poster bliver, hvor qsort efterlader dem
+  const sorted = s.yr?.[obj] ?? [];
+  msvcQsort(sorted, (a, b) => yrCompare(g, a, b, mode));
   let min = (+addDays(g.date, -1).slice(0, 4) === 2001 && obj === 's') ? 15 : 25;
   const picked: YrEntry[] = [];
   for (; min > 0 && picked.length < n; min -= 5) {
@@ -702,10 +710,10 @@ function collectRatings(g: GameState, s: CmAwState, obj: 's' | 'r', filt: number
 }
 /** YEAR_RATINGS' sortering 0x931f90 / 0x9320e0 / 0x932230 / 0x9323b0 / 0x932500 / 0x932590 (højeste først; < 3 kampe bagest) */
 function yrCompare(g: GameState, a: YrEntry, b: YrEntry, mode: number): number {
-  const A = a[5] >= 3, B = b[5] >= 3;
-  if (!A || !B) return A === B ? a[0] - b[0] : A ? -1 : 1;
-  const d = yrScore(g, b, mode) - yrScore(g, a, mode);
-  return d || a[0] - b[0];
+  if (((a[5] << 24) >> 24) < 3) return ((b[5] << 24) >> 24) >= 3 ? 1 : 0;   // byte +0xe (signed)
+  if (((b[5] << 24) >> 24) < 3) return -1;
+  const x = yrScore(g, a, mode), y = yrScore(g, b, mode);
+  return x > y ? -1 : x < y ? 1 : 0;                                       // lige = 0 (0x9320cd)
 }
 function yrScore(g: GameState, e: YrEntry, mode: number): number {
   const f32 = Math.fround;
@@ -797,7 +805,8 @@ function fifaVote(g: GameState, s: CmAwState, def: CmAwDef, y: string): void {
 function continentAward(g: GameState, s: CmAwState, def: CmAwDef, posmask: number, mode: number, excl?: Set<number>): void {
   if (def.id < 0) return;
   const cont = def.cont ?? -1;
-  const sorted = (s.yr?.r ?? []).slice().sort((a, b) => yrCompare(g, a, b, mode));
+  const sorted = s.yr?.r ?? [];
+  msvcQsort(sorted, (a, b) => yrCompare(g, a, b, mode));                  // på stedet (0x931dd8)
   const picked: YrEntry[] = [];
   for (let min = 25; min > 0 && picked.length < 3; min -= 5) {
     for (const e of sorted) {

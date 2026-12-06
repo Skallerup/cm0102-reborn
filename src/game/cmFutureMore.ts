@@ -279,7 +279,7 @@ export function clubLines(x: FutX, out: FutureLine[]): void {
     else push(x.leave ? 'financeSecure' : 'financeConcerned');
   }
   // 0x8809e7: spillestilen (+0x40 & 0x1000)
-  if (ev & 0x1000) push(x.future ? 'styleHopes' : !(p.renewal?.stance === 'refuses' && !p.renewal.convinced) && !(x.b4e & 8) ? 'styleAccept' : 'styleWants');
+  if (ev & 0x1000) push(x.future ? 'styleHopes' : !p.contract?.cmB49 && !(x.b4e & 8) ? 'styleAccept' : 'styleWants');
 }
 
 /** 0x87fff0–0x88005f: klubbens land (+0x53) → 0x669340's række i sæsontabellen 0xb63d60; i dag efter starten (+0x2a/+0x2c) og før slutningen
@@ -298,7 +298,7 @@ const inSeason = (g: GameState, club: Club | undefined) => {
 export function careerLines(x: FutX, out: FutureLine[]): void {
   const { g, p, club, loy, prof, temp, amb, age } = x;
   const push = (k: string, pr?: Record<string, string | number>): void => { out.push(pr ? { k, p: pr } : { k }); };
-  const b49 = !!(p.renewal?.stance === 'refuses' && !p.renewal.convinced);
+  const b49 = !!p.contract?.cmB49;                                            // kontrakt +0x49 (0x880df1)
   // 0x880dda: agenten (kontrakten udløber inden for 210 dage)
   if (club && !b49 && x.daysLeft < 0xd2 && loy < 6 && prof < 10 && age < 0x20 && x.rc > x.crep && x.rc > 0x109a) push('agentMove');
   // 0x880ec2: en lille klub for en ung, ambitiøs spiller

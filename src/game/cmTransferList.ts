@@ -515,8 +515,8 @@ function managerOf(g: GameState, club: number): { key: number; joined?: string }
 
 /** Future-blokkene 0x883bcf–0x8853ba i originalens rækkefølge (efter klagen 0x10). Felter, spillet ikke har (*estimeret* – grenen findes, men
  *  tages aldrig): kontraktens +0x40 (0x8676f0: managerens disciplin & 2 og "Willing to stay"-grenen), mediehistorien 0x735780 ([0xb6b7c8], type 2),
- *  tvisten 0x569e30, ikke-spillerposten staff +0x69 (spillertrænere) og spillermanagere (job 12). Kontraktens +0x49 ("sat fri" – Bosman) =
- *  spillerens afviste forlængelse (Player.renewal 'refuses', *estimeret*). Sproget [0x9eb2dc] (0x66f4d0) = engelsk (0). */
+ *  tvisten 0x569e30, ikke-spillerposten staff +0x69 (spillertrænere) og spillermanagere (job 12). Kontraktens +0x49 ("sat fri" – Bosman, 0x8857e0) =
+ *  Contract.cmB49 fra CONTRACT_MANAGER 0x4c7ac0 (cmContractManager.ts). Sproget [0x9eb2dc] (0x66f4d0) = engelsk (0). */
 function tailLines(g: GameState, p: Player, c: CmContract, out: FutureLine[], x: TailCtx): void {
   const { fl, b4e, age, loy, prof, temp, amb, pres, future, crep, rc, st } = x;
   const push = (k: string, pr?: FutureLine['p']) => out.push(pr ? { k, p: pr } : { k });
@@ -565,7 +565,7 @@ function tailLines(g: GameState, p: Player, c: CmContract, out: FutureLine[], x:
   else {
     // 0x8842dd: 0x80 – må ikke skifte klub
     if (fl & 0x80) push(temp < 6 && prof < 15 ? 'angryMove' : prof > 14 ? 'frustratedMove' : 'unhappyMove');
-    const b49 = p.renewal?.stance === 'refuses' && !p.renewal.convinced;      // +0x49 (*estimeret*)
+    const b49 = !!p.contract?.cmB49;                                           // 0x88437d: 0x8857e0 = kontrakt +0x49
     if (b49 && expiry) push('bosman', { date: expiry });                        // 0x88437d
     else if (st === 0) push('clarification');                                   // 0x884406: ingen trupstatus (job 0xb = spiller)
     else happyLines(g, p, c, out, x, { b44, b40, media, dispute, listedClub, loanListed, listed9, ca, daysLeft, joinedDays });
