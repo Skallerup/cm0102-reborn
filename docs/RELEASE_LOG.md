@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.11): K5 r28: 0x6cda20 menneskehold uden assistent → retur 0x6cdb3c (ingen 0x6bbb60/0x6bbf60); K5 → 165
 - 2026-12-06 – Skudt live (v0.48.10): K5 r27: MATCH_PLAYER::init 0x6eaea0 bænk: positionsord 0 (0x6eb097), 0x6c38c0 = 0 (0x6eb998), dårlig dag 0x6eb515 kun +0xf = 20; K5 → 166. 2001-fp efdb4fbaad55c008 → 9c901ce0f0fe20ef
 - 2026-12-06 – Skudt live (v0.48.9): K5 r26: Team Instructions 0x8a3ce9–0x8a4338 / 0x97039c: k 0..3 = FK L/R, hjørne L/R; Tactic.takers2 (j 1, 9000 point); cl.mt.ti.or 10 sprog; K5 → 167; fp uændret
 - 2026-12-06 – Skudt live (v0.48.8): K5 r25: humanCommit ved død bold (0x71a9e2 → 0x8a80d0) før optøjer/genstart; kommentarer 0x1f59/0x1f5c/0x1f5a/0x20d7/0x1f5b (0x8ac3d0), keeper 0x6ce110, 0x6bbb60/0x6bbf60; K5 → 168; fp uændret

@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.11',
+    date: '2026-12-06',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Efter et rødt kort til dit hold i kampen genberegnes holdets samspil og mandsopdækning ikke længere – som i originalen.", en: "After a red card for your team during a match, the team's cohesion and man-marking are no longer recalculated – as in the original." },
+    ],
+  },
+  {
     version: '0.48.10',
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
