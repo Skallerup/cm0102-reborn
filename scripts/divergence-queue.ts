@@ -122,17 +122,25 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  ens til 15/6. 30/6 (0,056 mod 0,040) er et sammenligningsartefakt: oraklets billede er taget efter dagens process_due_future_transfers
  *  0x8cbbe0 (57 aftalte skifter med dato 30/6, alle tidsnibble 4 = 0x8cf0e0: max(i dag, udløbet +0x2d)), spillet står på 29/6 – vi har 59/47/63
  *  med dato 30/6 (FUTSTAT=1). Med dem gennemført: 0,037/0,037/0,042 mod 0,039/0,042/0,039 (measure 6ec70c8ffe4d/de8d01092b3b/2e228e0fd227). */
-const DIST_TOL: Record<string, number> = { 'klub: omdømme Δ fra start': 8 };
+/*  dq-17/dq-20 sold/bought (6/12): handlernes summer følger hvilke handler der sker (tr-target, tilfældigt). 3 frø mod 3 orakelfrø til 12/1-02
+ *  (measure ff1e939aea6e/3212c015e2f4/a6954da3c4c6), sum over alle klubber med posten: bought 106,4/120,8/122,6 M mod 110,0/140,7/94,7 M,
+ *  sold 137,9/153,0/138,6 M mod 161,6/187,9/122,1 M – oraklets egne frø spreder ±20 %, vores gennemsnit ligger inden for. Relativ tolerance 0,3.
+ *  dq-18 signOn: 82,5/89,8/82,0 M mod 90,6/92,0/87,6 M (−6 %, frø 1 −10…−18 % hele efteråret) – IKKE støj-mærket: oraklets kontrakter (+8)
+ *  siden start, frø 1–3: fornyede 785/781/814 (88–90 % med sign-on, 68,7/63,1/70,2 M), ny klub 524/533/494 (18–30 M); vores 814/823/866
+ *  fornyede og 479/512/542 nye (measure 583519d1c893/ff71909f867a/adb1e3ff27b9). Vores Contract gemmer ikke +8 (applyCmTerms), så
+ *  delingen fornyelse/handel hos os mangler – næste skridt: tæl bookBlock(signOn) pr. vej (cmContractManager 0x8c38b0 / transfers / staff). */
+const DIST_TOL: Record<string, number | { rel: number }> = { 'klub: omdømme Δ fra start': 8, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 } };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
-function okDist(o: number, t: number, tol?: number): boolean {
+function okDist(o: number, t: number, tol?: number | { rel: number }): boolean {
+  if (typeof tol === 'object') return Math.abs(o - t) <= tol.rel * Math.max(Math.abs(o), Math.abs(t), 1);
   if (tol !== undefined) return Math.abs(o - t) <= tol;
   const diff = Math.abs(o - t), scale = Math.max(Math.abs(o), Math.abs(t));
   if (scale < 1) return diff <= 0.02;
   if (scale < 50) return diff <= 3 || diff / scale <= 0.06;
   return diff / scale <= 0.06;
 }
-function distVerdict(byDay: Record<string, Dist>, tol?: number): { ok: number; tot: number; firstBad: string; bias: number; days: string[] } {
+function distVerdict(byDay: Record<string, Dist>, tol?: number | { rel: number }): { ok: number; tot: number; firstBad: string; bias: number; days: string[] } {
   let ok = 0, tot = 0, firstBad = '', bias = 0; const bad: string[] = [];
   for (const [d, x] of Object.entries(byDay).sort((a, b) => a[0].localeCompare(b[0]))) {
     if (!x.n) continue;
