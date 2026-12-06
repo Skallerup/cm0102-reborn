@@ -3,8 +3,10 @@
 // "Confirm Transfer Offer"-skærmen 0x8f2ec0 vælger teksten efter. Kaldet fra skærmen er (bud, menneskets klub, &grund, 1): fjerde argument = 1.
 //
 // Forløbet for køberen (deciding = buyer, bud med +0x30 lav nibble 0 = ingen særlig tidspunkt – de øvrige timing-nibbler (0x8cee70: 1/2/4/5)
-// og tilbud af typen 0x13 er ikke modelleret, *estimeret*):
-//   1. (kun når fjerde argument = 0) bestyrelsens veto 0x8cdb80/0x696b10 (grund 0x24, 0x17, 0x18) – IKKE med i bekræftelsesskærmen
+// og tilbud af typen 0x13 er ikke modelleret – heller ikke de andre nationers egne regler under trin 4, *estimeret*):
+//   1. (kun når fjerde argument = 0) bestyrelsens veto 0x8cdb80/0x696b10 (grund 0x24, 0x17, 0x18) – IKKE med i bekræftelsesskærmen. Kun her
+//      spørges selling_club_must_accept 0x8cd240 (@0x8cfdd3: den menneskestyrede sælger, +0x2f = 0 – ja → intet veto); menneskets "skal
+//      acceptere" ligger i budskærmen 0x8ec420/bekræftelsen 0x8f2ec0 før Reject/Delay/Negotiate (transfers.ts cmMustAcceptMsg)
 //   2. penge: 0x8cfe16–0x8cfeb1. Budgettet (Finance::get_transfer_budget 0x598800, ikke under 0) × 1,1 ([0x9689c0]) mod buddets værdi
 //      (get_total_value 0x8e7a70(0,1,1,0): beløb + klausuler, ikke byttespillere). For lidt: grund 3, og er klubben menneskestyret
 //      (human_manager_is_human_club 0x600a50) returneres 1 straks. (Computerens gren – ventende salg lægges til, 1 eller 2 – er ikke nødvendig her.)
@@ -17,8 +19,8 @@
 //         redder handlen) – grund 0x14; Tyrkiet: 0 uden for Premier Division ([0x9cf8d8]). Grænserne står i hver nations konstruktør (sweep-rulebooks §3.2).
 //      b) transfervinduerne (+4/+8, 12 byte pr. vindue, 0x8e8c40): ligger datoen i intet vindue → grund 9. Er buddets timing-nibble 5 (ved
 //         sæsonskifte), er grund 9 i orden. Vinduerne for 2001/02 står i sweep-rulebooks §3.1.
-//      Andre nationers egne regler (Argentina 0xe, Frankrig 0xc/0xd/0xf/0x10, Italien/Spanien 0x11 m.fl.) og begrænsningerne ved
-//      "skal acceptere" (0x8cd240) er ikke porteret – *estimeret*: de giver aldrig en fejl her.
+//      Andre nationers egne regler (Argentina 0xe, Frankrig 0xc/0xd/0xf/0x10, Italien/Spanien 0x11 m.fl.) er ikke porteret (se ovenfor): de
+//      giver aldrig en fejl her.
 // Fejl i reglerne → returværdi 2 med grunden.
 import type { Club, GameState, Player, TransferOffer } from './types';
 import { loanedOut, squad } from './state';

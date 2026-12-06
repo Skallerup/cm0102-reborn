@@ -20,7 +20,7 @@ import { CxDrop, CxPm, useClassicDialog, ClassicFoot } from '../classic';
 import { cmMarketOn, statusCode } from '../../game/cmPlayerData';
 import { cmGbp } from '../../game/cmMoney';
 import { isHumanClub } from '../../game/humans';
-import { exchangeList, myPendingBid } from '../../game/transfers';
+import { cmMustAcceptMsg, exchangeList, myPendingBid } from '../../game/transfers';
 import { BID_AMOUNTS_GBP, lastBidTerms, MAX_SWAP, addSwap, bidAct, clauseAtMin as clauseAtMin0, feeAtMax as feeAtMax0, feeEquals, newTerms, stepDown, stepUp, reasonForStatus, rejectReasonValid, removeSwap, sameTerms, termsOf,
   type BidAct, type BidTerms, type RejectKey } from '../../game/cmTransferBid';
 import { ClassicFirstSquad } from './SquadClassic';
@@ -732,6 +732,8 @@ function CmIncomingBidPanel({ offer, onClose }: { offer: TransferOffer; onClose:
   const [rejecting, setRejecting] = useRouteState(`bid${offer.id}.rejecting`, false);
   // 0x8ef240: Negotiate (0x1c), Accept (0x1d) og Delay (0x23) spørger først – "Transfer offer for X" med No/Yes
   const [ask, setAsk] = useRouteState<'counter' | 'accept' | 'delay' | null>(`bid${offer.id}.ask`, null);
+  // 0x8ec420: Reject (0x1b)/Delay (0x23)/Negotiate (0x1c) spørger først selling_club_must_accept 0x8cd240 – ja → beskedskærmen 0x8f0bc0 med "Back"
+  const [must, setMust] = useState<string | null>(null);
   const age = p ? ageOn(p.dob, g.date) : 30;
   const sameLeague = !!buyer && !!me && buyer.league === me.league;
   // rival (0x8c5560): køberen styres af et menneske, eller klubberne står som rivaler (klub +0xb3/+0xb7/+0xbb = club.dat 179–187, cmCrowd[6..8]);
@@ -766,6 +768,14 @@ function CmIncomingBidPanel({ offer, onClose }: { offer: TransferOffer; onClose:
       </ClassicFoot>
     </div>
   );
+  const guard = (kind: 'reject' | 'counter' | 'delay', go: () => void) => { const m = cmMustAcceptMsg(g, offer, kind, kind === 'counter' ? terms : undefined); if (m) setMust(t(m.key, m.params)); else go(); };
+  if (must) return (
+    <div className="cx-tstatus cx-bid cx-bid-confirm">
+      <div className="cx-subtitle">{t('cl.bid.mustTitle', { club: buyer.short || buyer.name, player: name })}</div>
+      <div className="cx-ts-body center"><p className="cx-ts-intro">{must}</p></div>
+      <ClassicFoot cols="1fr"><button onClick={() => setMust(null)}>{t('common.back')}</button></ClassicFoot>
+    </div>
+  );
   if (ask) return (
     <div className="cx-tstatus cx-bid cx-bid-confirm">
       <div className="cx-subtitle">{t('cl.bid.offerFor', { player: name })}</div>
@@ -784,11 +794,11 @@ function CmIncomingBidPanel({ offer, onClose }: { offer: TransferOffer; onClose:
         intro={<p className="cx-ts-intro">{t('cl.bid.valued', { club: me?.short ?? '', player: name, value: moneyFull(p.value) })}</p>} />
       <ClassicFoot cols="3fr 1fr 1fr 1fr" className="cx-bid-answer">
         <button onClick={() => onClose()}>{t('common.back')}</button>
-        <button onClick={() => { setWhy(reasonForStatus(statusCode(p))); setRejecting(true); }}>{t('cl.bid.reject')}</button>
-        <button onClick={() => setAsk('delay')}>{t('cl.bid.delay')}</button>
+        <button onClick={() => guard('reject', () => { setWhy(reasonForStatus(statusCode(p))); setRejecting(true); })}>{t('cl.bid.reject')}</button>
+        <button onClick={() => guard('delay', () => setAsk('delay'))}>{t('cl.bid.delay')}</button>
         {/* 0x8eef60 @0x8ef0b2: et ændret bud med endeligt/ikke-til-forhandling-flag (+0x31 & 0xf) får en grå "Accept" uden handling – et
             sidste bud kan ikke forhandles videre (ejerens fund 4/12: modbuddet på det sidste bud gav "… have asked for 0") */}
-        <button className="primary" disabled={changed && !!offer.final} onClick={() => setAsk(changed ? 'counter' : 'accept')}>{t(changed && !offer.final ? 'cl.bid.negotiateBtn' : 'cl.bid.accept')}</button>
+        <button className="primary" disabled={changed && !!offer.final} onClick={() => (changed ? guard('counter', () => setAsk('counter')) : setAsk('accept'))}>{t(changed && !offer.final ? 'cl.bid.negotiateBtn' : 'cl.bid.accept')}</button>
       </ClassicFoot>
     </div>
   );

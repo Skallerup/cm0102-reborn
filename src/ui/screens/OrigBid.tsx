@@ -12,7 +12,7 @@ import { cmLoanPeriod, loanDate } from '../../game/cmLoan';
 import { cmGbp } from '../../game/cmMoney';
 import { statusCode } from '../../game/cmPlayerData';
 import { isHumanClub } from '../../game/humans';
-import { exchangeList, knownEnquiry, myPendingBid } from '../../game/transfers';
+import { cmMustAcceptMsg, exchangeList, knownEnquiry, myPendingBid } from '../../game/transfers';
 import { ageOn } from '../../game/dates';
 import { money, moneyFull, moneyWage, t } from '../../i18n';
 import { Modal, posStr } from '../components';
@@ -218,6 +218,9 @@ export function OrigIncomingBidModal({ offer, onClose }: { offer: TransferOffer;
   const [exch, setExch] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [ask, setAsk] = useState<'counter' | 'accept' | 'delay' | null>(null);
+  // 0x8ec420: Reject/Delay/Negotiate spørger først selling_club_must_accept 0x8cd240 – ja → beskedskærmen 0x8f0bc0 med "Back"
+  const [must, setMust] = useState<string | null>(null);
+  const guard = (kind: 'reject' | 'counter' | 'delay', go: () => void) => { const m = cmMustAcceptMsg(g, offer, kind, kind === 'counter' ? terms : undefined); if (m) setMust(t(m.key, m.params)); else go(); };
   const age = p ? ageOn(p.dob, g.date) : 30;
   const sameLeague = !!buyer && !!me && buyer.league === me.league;
   const rv = (a: number, b: number) => !!g.cmCrowd?.[a]?.slice(6, 9).includes(b);
@@ -236,6 +239,14 @@ export function OrigIncomingBidModal({ offer, onClose }: { offer: TransferOffer;
   if (exch) return (
     <Modal title={title} onClose={() => onClose()}>
       <Exchange giver={buyer.id} receiver={g.userClub} p={p} taken={terms.swap} onBack={() => setExch(false)} onPick={(id) => { setTerms(addSwap(terms, id, swapValue(id))); setExch(false); }} />
+    </Modal>
+  );
+  if (must) return (
+    <Modal title={t('cl.bid.mustTitle', { club: buyer.short || buyer.name, player: name })} onClose={() => onClose()}>
+      <div className="col">
+        <p>{must}</p>
+        <div className="row" style={{ justifyContent: 'flex-end' }}><button onClick={() => setMust(null)}>{t('common.back')}</button></div>
+      </div>
     </Modal>
   );
   if (rejecting) return (
@@ -272,9 +283,9 @@ export function OrigIncomingBidModal({ offer, onClose }: { offer: TransferOffer;
         <BidRows terms={terms} set={setTerms} value={p.value} k={cmGbp(g, buyer.id)} kv={cmGbp(g, p.club)} onExchange={() => setExch(true)} reset={changed ? () => setTerms(orig()) : undefined} />
         <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
           <button onClick={() => onClose()}>{t('common.back')}</button>
-          <button className="danger" onClick={() => { setWhy(reasonForStatus(statusCode(p))); setRejecting(true); }}>{t('cl.bid.reject')}</button>
-          <button onClick={() => setAsk('delay')}>{t('cl.bid.delay')}</button>
-          <button className="primary" onClick={() => setAsk(changed ? 'counter' : 'accept')}>{t(changed ? 'cl.bid.negotiateBtn' : 'cl.bid.accept')}</button>
+          <button className="danger" onClick={() => guard('reject', () => { setWhy(reasonForStatus(statusCode(p))); setRejecting(true); })}>{t('cl.bid.reject')}</button>
+          <button onClick={() => guard('delay', () => setAsk('delay'))}>{t('cl.bid.delay')}</button>
+          <button className="primary" onClick={() => (changed ? guard('counter', () => setAsk('counter')) : setAsk('accept'))}>{t(changed ? 'cl.bid.negotiateBtn' : 'cl.bid.accept')}</button>
         </div>
       </div>
     </Modal>

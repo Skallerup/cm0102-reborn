@@ -34,7 +34,7 @@ import { cmBuildBid } from './cmAiBid';
 import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmDeadlineNations, cmRulesReason, cmWindowOpen } from './cmOfferCheck';
 import { cmRumourAdd } from './cmRumours';
 import { cmApproachToSign } from './cmApproachSign';
-import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmOfferContractNow, cmDecideNow, cmMoveCheckNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
+import { cmAskingPrice, cmExchangeCheck, cmHumanLoanCheck, type CmLoanCheck, cmInterestedClubs, cmLoanAnswerNow, cmLoanDelayNow, cmOfferDelayNow, cmOfferContractNow, cmDecideNow, cmMoveCheckNow, cmMustAcceptNow, cmSlPlayerGone, cmShortlistOn, cmSlBidClosed, cmSlMoved, cmSlLoaned, setSlApply, setSlDue, type SlBid, type SlDueCtx, type SlEvent } from './cmShortlistGame';
 import { ADDON_APPS, bidClauseWorth, cleanClauses, clauseWorth, defaultRelease, settleSellOn } from './clauses';
 import { asOwner, forEachHuman, isHumanClub, isMultiplayer } from './humans';
 import { AGENT_RULES, agentOf } from './agents';
@@ -606,10 +606,27 @@ export function respondToOffer(id: number, action: 'accept' | 'reject' | 'counte
   completeTransfer(o, wageDemand(p, buyer), preferredYears(p));
 }
 
+/** CM 01/02: budskærmen 0x8ec420 spørger selling_club_must_accept 0x8cd240, før menneskets sælger må afvise (knapperne 2/0x1b @0x8ec95b/0x8ecae7),
+ *  udsætte (0x23 @0x8ec84f) eller forhandle (0x1c @0x8ecc18 – andet argument = arbejdskopien `terms`); bekræftelsen 0x8f2ec0 ligeså (@0x8f3ed2/
+ *  0x8f3fc0). Ja → beskedskærmen 0x8f0bc0 med "Back" (handlingen sker ikke): frikøbsklausulen (grund 0x1b) eller bestyrelsen og økonomien
+ *  (ellers). Null = handlingen må gerne. Kun originalens marked med ønskelisterne (hukommelsen til lejligheden). */
+export function cmMustAcceptMsg(g: GameState, o: TransferOffer, kind: 'reject' | 'counter' | 'delay', terms?: BidTerms): { key: string; params: Record<string, string> } | null {
+  if (!cmMarketOn(g) || !cmShortlistOn(g) || o.loan || o.seller !== g.userClub) return null;
+  const p = g.players[o.player], buyer = g.clubs[o.buyer];
+  if (!p || !buyer) return null;
+  const c = valueCtx(g, p, buyer.id), t = termsOf(o);
+  const w2 = kind === 'counter' && terms ? weightedValue(terms, c, false, false, false, true) : undefined;
+  const r = cmMustAcceptNow(g, p.id, buyer.id, o.seller, totalValue(t, c, true, true, false), !t.swap.length && !t.months, weightedValue(t, c, false, false, false, true), w2);
+  if (!r) return null;
+  return { key: `cl.bid.must.${kind}.${r === 0x1b ? 'clause' : 'board'}`, params: { player: pname(p), club: g.clubs[o.seller]?.name ?? '' } };
+}
+
 /** CM 01/02: mennesket svarer på et bud på sin spiller (budskærmen 0x8ec420, afvisningen 0x8f06f0, computerkøberens vurdering 0x8c0810) */
 function cmRespond(o: TransferOffer, p: Player, buyer: Club, action: 'accept' | 'reject' | 'counter', cm: { terms?: BidTerms; reject?: RejectKey; changed?: boolean; all?: boolean }): string | null {
   const g = gs();
   const myName = g.clubs[g.userClub]?.name ?? '';
+  // 0x8cd240 før afvisning/forhandling (budskærmen 0x8ec420): sælgeren skal acceptere – intet sker (beskedskærmen 0x8f0bc0)
+  if (action !== 'accept') { const must = cmMustAcceptMsg(g, o, action, action === 'counter' ? cm.terms : undefined); if (must) return must.key; }
   if (action === 'reject') {
     // Reject All (handling 4): alle åbne bud på spilleren afvises med samme grund
     const offers = cm.all ? g.offers.filter((x) => x.player === p.id && x.seller === g.userClub && x.status === 'pending') : [o];
