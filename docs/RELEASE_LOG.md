@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-06 – Skudt live (v0.48.0): K5 r11: 0x8c1780 cmFreeQueueCount i 0x8cd450 @0x8cd806; K5 184 → 183; fp uændret 8b99ced7e2d3af7c
 - 2026-12-06 – Skudt live (v0.48.0): K5 r10: kø for frie transfers 0x8c16b0 → 0x8c18c0 (cmFreeQueue) efter klubløkken, uvenskab, tilbagetrækning af menneskets bud; K5 185 → 184; fp a264441cd36ea05b → 8b99ced7e2d3af7c
 - 2026-12-06 – Skudt live (v0.48.0): Hukommelse: runToEnd-kampe skriver spiller-/holdtal ved slutfløjt (felternes rækkefølge bevaret); gammel generation 2517 → 2198 MB/3 dage; bit for bit (kamprapporter, daymem 7 dage, fp)
 - 2026-12-06 – Skudt live (v0.48.0): Hukommelse: storeEntry genbruger rækker, buildSlWantMem genbruger tabeller, ageFast uden ny funktion pr. kald; gammel generation 2636 → 2252 MB/3 dage (Maximum, node); bit for bit; alloc-prof.ts
