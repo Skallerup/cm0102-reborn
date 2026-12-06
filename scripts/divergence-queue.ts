@@ -104,11 +104,15 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
 /*  dq-19 (6/12): +0x45's 0x10 (R4 0x5d1327, rand(20) pr. dag) – blandt spillere med trupstatus 7 hos begge er andelen oraklets (frø 1/2 8/9:
  *  136/144 og 134/137 af ~285); resten er dq-03 (hvem der har trupstatus 7) og de ikke porterede klagebit (≈1 %, egen fordeling) */
 const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)',
-  'kontrakt: flag +0x45': 'kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', 'klub: omdømme': 'klub: omdømme Δ fra start' };
+  'kontrakt: flag +0x45': 'kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', 'klub: omdømme': 'klub: omdømme Δ fra start',
+  'kontrakt: udløb': 'kontrakt: andel fornyet siden start (samme klub)' };
 /*  dq-11 +0x80 (6/12): klubomdømmet skrives efter hver kamp (0x6d3de0), om tirsdagen af placeringen (0x5cd423), ved klubskifter (0x8c9720) og
  *  op/nedrykning/titler – resultaterne og handlerne er vores egne. Gns. Δ fra start, 92 engelske ligaklubber, 3 frø mod 3 orakelfrø: 29/12 −10,0
  *  mod −10,0, 9/3 −13,3 mod −15,0, 30/6 −21,0 mod −23,3 (vores frøs sd 10,5); dagsbillederne har kun frø 1, hvis forskel er op til ±8 jul–apr
  *  (op/nedrykningen i maj ±30). Fordelinger med egen absolutte tolerance (≈ 2× vores frøspredning på gennemsnittet jul–apr): */
+/*  dq-02 «kontrakt: udløb» (6/12): hvem der fornyer (0x4c7ac0-grenen trækker rand) og handlerne er tilfældige; antallet passer. Fornyede i samme
+ *  klub, 3 frø mod 3 orakelfrø: 28/7 272/287, 17/11 331/349, 12/1 646/630, 30/6 914/911; længde 2,74/2,82 år; andel der udløber ved sæsonslut
+ *  ens til 15/6 (30/6 0,056 mod 0,040 – oraklet flytter ~40 udløbende kontrakter 29/6, ikke fundet). */
 const DIST_TOL: Record<string, number> = { 'klub: omdømme Δ fra start': 8 };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */

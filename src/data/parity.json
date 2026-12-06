@@ -211,7 +211,7 @@
         },
         {
           "id": "eco-renew",
-          "title": "Kontraktfornyelser i computerklubber: 15–30 % færre, løn ×1,62 mod ×2,02 (0x4c7ac0-grenen, 0x4cda70/0x85fc50-kravet); 314 forlængelser på én dag 20/7 (vi spreder 21–25/7)",
+          "title": "Kontraktfornyelser i computerklubber: 15–30 % færre, løn ×1,62 mod ×2,02 (0x4c7ac0-grenen, 0x4cda70/0x85fc50-kravet); 314 forlængelser på én dag 20/7 (vi spreder 21–25/7). dq-02 6/12 «kontrakt: udløb» = støj (hvem der fornyer): 3 frø mod 3 orakelfrø, fornyede i samme klub 28/7 272/287, 17/11 331/349, 30/6 914/911; længde 30/6 2,74/2,82 år; andel der udløber ved sæsonslut ens til 15/6. Rest: 30/6-billedet 0,056 mod 0,040 i alle frø (oraklet flytter ~40 udløbende kontrakter 29/6 – ikke fundet)",
           "size": "M",
           "hours": 6,
           "gain": 3,

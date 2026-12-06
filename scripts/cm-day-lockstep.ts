@@ -96,6 +96,23 @@ function chk(field: string, ok: boolean, label: () => string) {
   s.n++;
   if (!ok) { s.bad++; if (s.ex.length < EXN) s.ex.push(label()); if (process.env.PRINTALL && field.includes(process.env.PRINTALL)) console.log(`PA ${today} ${field}: ${label()}`); }
 }
+/*  dq-02 (6/12): kontraktudløbet flyttes af fornyelserne (0x4c7ac0 m.fl.) og handlerne – hvem der fornyer hvornår, er tilfældigt (forhandlingerne
+ *  trækker rand). Fordelingerne over spillere med databasens udløb: år til udløb, andel der udløber ved sæsonslut (30/6), andel fornyet siden
+ *  start i samme klub og fornyede kontrakters længde. CSTAT=1 skriver dem pr. billede. */
+const conStart = new Map<number, { oe: string; me: string; oc: string; mc: string }>();
+const cstat = new Map<string, { n: number; oR: number; mR: number; oY: number; mY: number; o630: number; m630: number }>();
+function conDist(pid: number, oe: string, me: string, oc: string, mc: string) {
+  if (days.length === 1 && !conStart.has(pid)) conStart.set(pid, { oe, me, oc, mc });
+  const yrs = (iso: string) => (Date.parse(iso) - Date.parse(today)) / (365.25 * 864e5);
+  const end = `${+today.slice(0, 4) + (today.slice(5) > '06-30' ? 1 : 0)}-06-30`;
+  dist('kontrakt: år til udløb (gns.)', yrs(oe), yrs(me));
+  dist('kontrakt: andel udløber ved sæsonslut', oe <= end ? 1 : 0, me <= end ? 1 : 0);
+  const f0 = conStart.get(pid); if (!f0) return;
+  const oR = oc === f0.oc && oe !== f0.oe, mR = mc === f0.mc && me !== f0.me;
+  dist('kontrakt: andel fornyet siden start (samme klub)', oR ? 1 : 0, mR ? 1 : 0);
+  const s = cstat.get(today) ?? cstat.set(today, { n: 0, oR: 0, mR: 0, oY: 0, mY: 0, o630: 0, m630: 0 }).get(today)!;
+  s.n++; if (oR) { s.oR++; s.oY += yrs(oe); if (oe.endsWith('06-30')) s.o630++; } if (mR) { s.mR++; s.mY += yrs(me); if (me.endsWith('06-30')) s.m630++; }
+}
 function dist(field: string, ours: number, theirs: number) {
   const byDay = dists.get(field) ?? dists.set(field, new Map()).get(field)!;
   const d = byDay.get(today) ?? byDay.set(today, { n: 0, ours: 0, theirs: 0 }).get(today)!;
@@ -253,6 +270,7 @@ function compareDay(v: View) {
       dist('kontrakt: ugeløn (£)', wo, wm);
       const exp = dayIso(m.s16(k + 0x2d), m.u16(k + 0x2f));
       chk('kontrakt: udløb' + tag(dbExp), c.expires.slice(0, 10) === exp, lab(`${c.expires.slice(0, 10)} mod ${exp}`));
+      if (dbExp) conDist(pid, c.expires.slice(0, 10), exp, oClub, mClub);
       chk('kontrakt: type (+0x35)', (c.cmType ?? 2) === (m.u8(k + 0x35) & 0x3f), lab(`${c.cmType ?? 2} mod ${m.u8(k + 0x35) & 0x3f}`));
       chk('kontrakt: trupstatus (+0x4f høj nibble)' + (/^H/.test(g.clubs[p.club]?.league ?? 'H') ? ' [klub uden for ligaerne]' : ''), ((p.cmContract?.b4f ?? 0) >> 4) === (m.u8(k + 0x4f) >> 4), lab(`${(p.cmContract?.b4f ?? 0) >> 4} mod ${m.u8(k + 0x4f) >> 4}`));
       const b4e = m.u8(k + 0x4e);
@@ -831,6 +849,8 @@ if (days.length <= 8) {
     out(f.padEnd(54) + days.map((d) => { const s = byDay.get(d); return (s ? `${s.bad}/${s.n}` : '-').padStart(16); }).join(''));
   }
 }
+if (process.env.CSTAT) for (const [d, x] of cstat) console.log(`CSTAT ${d} n=${x.n} fornyet ${x.oR}/${x.mR} gns.år ${(x.oY / (x.oR || 1)).toFixed(2)}/${(x.mY / (x.mR || 1)).toFixed(2)} 30/6 ${x.o630}/${x.m630}` +
+  ['kontrakt: år til udløb (gns.)', 'kontrakt: andel udløber ved sæsonslut'].map((f) => { const q = dists.get(f)?.get(d); return q ? ` ${f.slice(10)} ${(q.ours / q.n).toFixed(3)}/${(q.theirs / q.n).toFixed(3)}` : ''; }).join(''));
 if (process.env.REPORT) writeFileSync(process.env.REPORT, lines.join('\n') + '\n');
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ days, first: [...firstField.values()].sort(byDate), stats: Object.fromEntries([...stats].map(([f, m]) => [f, Object.fromEntries(m)])), dists: Object.fromEntries([...dists].map(([f, m]) => [f, Object.fromEntries(m)])) }));
 // JSON_STDOUT=1: samme tal som JSON=<fil>, men på stdout efter en markørlinje – så measure.mjs gemmer dem (scripts/divergence-queue.ts)
