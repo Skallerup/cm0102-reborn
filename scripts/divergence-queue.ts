@@ -97,6 +97,9 @@ function whereOf(q: string): string {
 // ------------------------------------------------------------------ analyse
 const isRandIn = (f: string) => f.includes('[tilfældige inddata]') || f.includes('[klub uden for ligaerne]');
 const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s*%/g, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+/** felter, hvis fordeling har et andet navn i cm-day-lockstep.ts (norm(felt) → fordelingens nøgle). dq-06 (6/12): hvem der er skadet ved
+ *  start trækkes i forkørslen 0x5cc850 (0x62b7b0 hver dag fra 1/1) med vores egen talrække – andelen skadede er oraklets (52/52 billeder) */
+const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede' };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
 function okDist(o: number, t: number): boolean {
@@ -141,7 +144,8 @@ function analyse(raw: Raw): Row[] {
     const mp = mapOf(field);
     // tilknyttet fordeling (samme navn uden tolerance/tags; for «sæsonpost x» og «ugeløn (£)»)
     const nf = norm(field);
-    const dk = distKeys.find((k) => norm(k) === nf && !isRandIn(k)) ?? distKeys.find((k) => { const nk = norm(k); return nk.startsWith(nf) || nf.startsWith(nk); });
+    const dk = (DIST_ALIAS[nf] && distKeys.includes(DIST_ALIAS[nf]) ? DIST_ALIAS[nf] : undefined)
+      ?? distKeys.find((k) => norm(k) === nf && !isRandIn(k)) ?? distKeys.find((k) => { const nk = norm(k); return nk.startsWith(nf) || nf.startsWith(nk); });
     let verdict: Row['verdict'] = 'opgave', why = '', bias: string | undefined;
     if (isRandIn(field)) { verdict = 'støj'; why = 'tilfældige inddata: originalen trækker dem med rand ved indlæsningen'; }
     else if (dk) {

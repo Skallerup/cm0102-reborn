@@ -491,8 +491,8 @@
       "weight": 0,
       "pct": 0,
       "limit": true,
-      "status": "Kendt grænse: kan ikke blive 100 %. Enkeltpersoners navne, datoer og lodtrækninger matcher ikke oraklet, men reglerne gør. Indgår ikke i totalen.",
-      "updated": "2026-12-03",
+      "status": "Kendt grænse: kan ikke blive 100 %. Enkeltpersoners navne, datoer og lodtrækninger matcher ikke oraklet, men reglerne gør. Indgår ikke i totalen. dq-06 (6/12): hvem der er skadet ved start (forkørslen 0x5cc850/0x62b7b0) og senere – andelen skadede er oraklets (3 frø dag 1: 1,68/1,76/1,86 mod 1,71 pr. klub; sæsonen 14.061 mod 14.023 skade-uger).",
+      "updated": "2026-12-06",
       "items": []
     }
   ],
