@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "En spiller, der vender hjem fra leje til din klub, bliver nu på reserveholdet, som i originalen.", en: "A player returning from loan to your club now stays in the reserves, as in the original." },
       { da: "Træningen efter kampe gælder nu de spillere, der faktisk er udtaget (også 9 udskiftere i venskabskampe) – unge spillere trænes og udvikler sig som i originalen.", en: "Match training now applies to the players actually selected (including 9 substitutes in friendlies) – young players are trained and develop as in the original." },
       { da: "Nytårsdagene i lange karrierer er lidt hurtigere.", en: "The New Year days in long careers are slightly faster." },
       { da: "Nytårsdagene (28.–29/12) går ca. 25 % hurtigere: klubber, der ikke kan bruge spilleren, springes over uden beregning.", en: "The New Year days (28–29 Dec) run about 25% faster: clubs that can't use the player are skipped without any calculation." },

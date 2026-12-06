@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): setClub rydder ikke reserves ved lejens start/slut (end_loan); snap-verify LOAD=gem (2026 nytår), day-phase-times HASH=canon. fp uændret. Rest: cmSlMem INCR/STALE ≠ frisk opbygning ved gem 31/12
 - 2026-12-06 – Skudt live (v0.48.0): 0x8b1750 på gitterets egen trup (pick_team 0x6dbc50 inkl. bænk) – ikke zone-autoSelect; ≤20 interne ΣΔ 68–71 → 79–80,5 (orakel 79,4–80,2); k7-trainlag. 2001-fp → 12ef4104ba251a1b
 - 2026-12-06 – Skudt live (v0.48.0): x86lift ny udgave for 0x842e10/0x842c00/0x84b6f0/0x868210/0x8c5cf0/0x8ccb80 (0x598800 holdt tilbage – afviger i ny udgave); 2026 hash cc63675da45eeef1, 2001-fp 395d55a221c67551 uændret; ~3 %
 - 2026-12-06 – Skudt live (v0.48.0): loop842c00 i TS (0x842d97: afviste klubber springes over uden 0x842e10-kald, 35–83 mio./dag) + bsearch 0x946464/0x757ea0 i TS; 2026 hash cc63675da45eeef1 og 2001-fp 395d55a221c67551 uændret on/off; 28/12 39–46 → 31 s, 29/12 61 → 46 s
