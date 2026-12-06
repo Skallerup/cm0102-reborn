@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Mindre hukommelsesforbrug på svage telefoner: kampe i baggrunden opdaterer først tallene ved slutfløjtet.", en: "Lower memory use on weak phones: background matches only update their figures at the final whistle." },
       { da: "Mindre hukommelsesforbrug i løbet af dagen på svage telefoner.", en: "Lower memory use during the day on low-memory phones." },
       { da: "Continue på telefoner med lidt hukommelse: spillet slipper midlertidig hukommelse efter hver dag (Maximum ca. 170 MB mindre mellem dagene).", en: "Continue on low-memory phones: the game frees temporary memory after each day (Maximum about 170 MB less between days)." },
       { da: "En utilfreds spiller sender nu en ny transferanmodning ved hver ny klage, ligesom i originalen.", en: "An unhappy player now sends a new transfer request with each new complaint, as in the original." },
