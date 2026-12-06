@@ -31,7 +31,7 @@ describe('regens som i originalen', () => {
     const toStaff = new Set(Object.values(g.staff).map((s) => s.exPlayer?.pid).filter((x): x is number => x !== undefined));
     expect(fresh.length).toBeGreaterThanOrEqual(gone.filter((id) => !toStaff.has(id)).length);
     const pas = fresh.map((p) => p.pa);
-    for (const p of old) { const i = pas.indexOf(Math.max(20, p.pa)); // makePlayer: PA mindst 20
+    for (const p of old) { const i = pas.indexOf(p.pa); // 0x7abac0: puljepostens PA uændret (før: makePlayer klemte til ≥ 20)
       expect(i).toBeGreaterThanOrEqual(0); pas.splice(i, 1); }
     expect(g.regenQueue ?? []).toHaveLength(0);
     // (24/11) ≤ 27: et ikke-indlæst land med under 350 spillere i hukommelsen (0x7abea0, sti 1: rand(5) + 23) – med 0x524d70 for alle lande har

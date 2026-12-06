@@ -371,6 +371,10 @@ function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[]) {
     id: g.nextId.player++, first, last, dob: plan.dob, nation: plan.nation, club: club?.id ?? 0, sub,
     foot: rec.foot === 'L' ? 'L' : 'R', height: 0, ca: Math.max(1, Math.min(plan.ca, pa)), pa, date: g.date, seed: g.seed, regen: true, contractEnd: plan.contractEnd,
   });
+  // 0x7abac0: CA (pr +5) og PA (pr +7) er præcis stiens tal og puljepostens PA – makePlayer lægger støj N(0,3) på CA, klemmer den til ≥ 20 og
+  // løfter PA til CA (spillets egen generator), så en puljepost med PA 10–19 gav CA/PA ≥ 20 (K7 dag 80 2002: oraklets regens CA < 10: 59 af 182,
+  // vores 2–5; PA 10–19: 34 mod 0)
+  p.ca = Math.max(1, Math.min(plan.ca, pa)); p.pa = pa;
   if (rec.cmInt) regenInherit(g, p, rec, s, plan.rb); else regenProfile(p, rec, r);
   p.cmMem = 1;                                                     // posten er i originalens hukommelse
   p.cmRepMem = cmRegenRepMem(plan.rep);
