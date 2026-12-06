@@ -804,13 +804,14 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   function trim2(sel: Set<number>) {
     const keep = new Uint8Array(tStaff.count);
     let kept = 0;
-    const n85 = (i: number) => nationVal.get(S.i32(tStaff.offset + i * staffSize + 26))?.[2] ?? 0;
+    const n85 = (i: number) => nationVal.get(S.i32(tStaff.offset + i * staffSize + 26))?.[2] ?? 99;   // [ebp+0x1a] = 0 (ingen nation): 0x525883/0x52591c springer begge grænser over
     for (let i = 0; i < tStaff.count; i++) {
       const o = tStaff.offset + i * staffSize;
       if (o + staffSize > files['staff.dat'].byteLength) break;
       const type = S.u8(o + 0x5f);
       const club = trimClub.get(S.i32(o + 57));
-      const div = club?.division ?? 0, cnat = club?.nation ?? -1;
+      // +0x57 (divisionen) er 0, når klubbens division ikke findes (fx −2: Mullingar Town) – så trækker 0x5254dc rand(20) som uden klub
+      const div = club && comps.has(club.division) ? club.division : 0, cnat = club?.nation ?? -1;
       const pl = playerAt.get(S.i32(o + PLAYER_REF)), np = NON_REF >= 0 ? nonAt.get(S.i32(o + NON_REF)) : undefined;
       const fn = first[S.i32(o + 4)] ?? '', sn = second[S.i32(o + 8)] ?? '';
       const nat = S.i32(o + 26), nat2 = S.i32(o + 30);
@@ -819,7 +820,8 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       if (i >= tStaff.count - 16) { k(1); continue; }
       if ((fn === 'Collin' && sn === 'Samuel') || (fn === 'Devon' && sn === 'Mitchell')) { k(1); continue; }
       if (sel.has(nat)) {
-        if (!club || div === trimLower) { if (r0(20, i, 1)) { k(2); continue; } }
+        // 0x5254c3–0x5254da: ingen klub, ingen division (+0x57 = 0) eller Lower Division → rand(20); ellers beholdt
+        if (!club || !div || div === trimLower) { if (r0(20, i, 1)) { k(2); continue; } }
         else { k(2); continue; }
       }
       if (sel.has(nat2) && club && div && div !== trimLower && r0(50, i, 2)) { k(2); continue; }
