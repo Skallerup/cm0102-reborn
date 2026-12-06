@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.8): K5 r25: humanCommit ved død bold (0x71a9e2 → 0x8a80d0) før optøjer/genstart; kommentarer 0x1f59/0x1f5c/0x1f5a/0x20d7/0x1f5b (0x8ac3d0), keeper 0x6ce110, 0x6bbb60/0x6bbf60; K5 → 168; fp uændret
 - 2026-12-06 · Internt: K5 r24 (død stepTo-gren i carrierMove, K5 → 172); dq-10 del 2 spillerdel 1:1 (rest = tilfældigt omdømme); dq-17/20 sold/bought = støj; dq-18 signOn = målefejl (lockstep kører nu Arsenal på ferie som oraklet, HOLIDAY=0 slår fra). Ingen spilændring.
 - 2026-12-06 – Skudt live (v0.48.7): K5 r18 0x767580 + r19 0x930880
 - 2026-12-06 – Skudt live (v0.48.6): Kontraktmanageren frigiver sin hukommelse før 0x842c00; JUDGE.S/EV.c/FC.sp ryddes efter brug; 2026 top 479 → 415 MB (GCK=300); hash uændret
