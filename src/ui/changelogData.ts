@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.9',
+    date: '2026-12-06',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Dødbolde: som i CM 01/02 kan du nu vælge en andenskytte ('eller …') til frispark og hjørnespark fra venstre og højre – han tager sparket, når førstevalget ikke er på banen.", en: "Set pieces: as in CM 01/02 you can now pick a second-choice taker ('or …') for left and right free kicks and corners – he takes it when the first choice isn't on the pitch." },
+    ],
+  },
+  {
     version: '0.48.8',
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
