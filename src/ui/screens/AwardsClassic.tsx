@@ -6,7 +6,7 @@
 // Awards (0x490171: 0x414ac0) den første pris for turneringen. En pris uden vindere viser "No awards have been made." (0x41555f).
 // Spillets vindere kommer fra cmAwards.ts (`g.cmAw.won`), de tidligere år fra databasens staff_comp_history.dat.
 // *Estimeret*: opstillingen af rækkerne (ingen skærmbilleder af originalens skærm) og at den seneste Team of the Week vises.
-import { awardsStart, cmAwardHistory, cmAwardName, cmAwardShort, cmAwardWins, cmCompShort, INTL_AWARDS, NATION_AWARDS, natIdx, type CmAwDef } from '../../game/cmAwards';
+import { awardsStart, cmAwardHistory, cmAwardName, cmAwardShort, cmAwardWins, cmCompShort, cmTeamOfWeekView, INTL_AWARDS, NATION_AWARDS, natIdx, type CmAwDef } from '../../game/cmAwards';
 import type { GameState } from '../../game/types';
 import { compName as compTitle, getLang, natName, t } from '../../i18n';
 import { CxDrop, CxLink, titleColors } from '../classic';
@@ -71,6 +71,8 @@ export function AwardsClassic() {
   const defs: { id: number; def?: CmAwDef }[] = nation === null ? INTL_AWARDS.map((id) => ({ id })) : (NATION_AWARDS[nation] ?? []).filter((d) => d.id >= 0).map((d) => ({ id: d.id, def: d }));
   const [sel, setSel] = useRouteState<number>('awSel', start.id);
   const cur = defs.find((d) => d.id === sel) ?? defs[0];
+  // 0x414c20 @0x415300: ugens hold regnes, før prisen tegnes (0x769c70)
+  if (cur?.def?.kind === 'week') cmTeamOfWeekView(g, cur.id);
   const wins = cur ? cmAwardWins(g, cur.id) : [];
   const past = cur ? cmAwardHistory(cur.id, g) : [];
   const kind = cur?.def?.kind;

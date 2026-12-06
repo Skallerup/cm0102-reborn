@@ -44,13 +44,13 @@ import { leagueRows, sortTable } from './competitions';
 import { cmLeagueInfo } from './cmBoardGame';
 import { CM_LEAGUE_FLAGS } from './cmFixtures';
 import { rulesFor } from './leagues';
-import { ageOn, addDays, day, month, weekday } from './dates';
+import { ageOn, addDays, day, month } from './dates';
 import { asOwner, isHumanClub } from './humans';
 import { addNews } from './state';
 import { cmActive, cmLogic, cmRand, clubRepMem, curRep, repMemOf, statAvg } from './cmPlayerData';
 import { msvcQsort } from './engine/grid/loop';
 import { recipients_8d1da0 } from './cmNewsScope';
-import { cmDate } from './cmCalendar';
+import { cmDate, nearestWeekday } from './cmCalendar';
 import { renewalHooks } from './cmTableHooks';
 import { posGroup } from './cmFutureMore';
 import { naturalMask } from './engine/grid/aiTacticChoice';
@@ -200,8 +200,11 @@ export interface CmAwState {
   mg: Record<string, [number, number, number]>;
   mgM: string;
   won: CmAwWin[];
-  /** Team of the Week: ligakampenes viste karakterer [spiller, karakter, dato] pr. liga (0x769c70 læser Match_Stats' kampposter) */
-  wk?: Record<string, [number, number, string][]>;
+  /** Team of the Week: ligakampenes poster [spiller, karakter, dato, klub, indskifter (1/0), kamp-id] pr. liga (0x769c70 læser Match_Stats'
+   *  kampposter; ældre spil har kun de tre første) */
+  wk?: Record<string, [number, number, string, number?, number?, number?][]>;
+  /** TEAM-prisens +0x1d (0x8aff00): datoen, ugens hold sidst blev regnet for, pr. pris-id */
+  wkD?: Record<number, string>;
   /** YEAR_RATINGS: s = AWARD_MANAGER +0xc (udvalgte lande), r = +0x10 (omdømme > 2000) */
   yr?: { s: YrEntry[]; r: YrEntry[] };
   /** FIFA World Player-prisens AWARD_SHORTLIST (YEAR_AWARD +0x1f, 0x417440): [spiller, klub, værdi (f32)] i listens rækkefølge (navnesorteret
@@ -309,7 +312,7 @@ export function cmAwardsAfterMatch(g: GameState, f: Fixture, rep: MatchReport): 
       if (e) { e[1] += r; e[2]++; }
       else mr.r[p.id] = [g.clubs[p.club]?.league ?? '', r, 1, ageOn(p.dob, g.date)];
     }
-    if (week) ((s.wk ??= {})[f.comp] ??= []).push([p.id, r, f.date]);
+    if (week && (!line.sub || line.minutes > 0)) ((s.wk ??= {})[f.comp] ??= []).push([p.id, r, f.date, line.team === 0 ? f.home : f.away, line.sub ? 1 : 0, f.id]);
     if (cs) {
       const c = (cs[p.id] ??= [0, 0, 0, 0, p.club, 0, 0]);
       const keeper = !line.sub && (p.pos[0] ?? 0) >= 15;
@@ -460,9 +463,9 @@ export function cmAwardsDaily(g: GameState): void {
   if (s.mgM !== g.date.slice(0, 7)) { for (const r of Object.values(s.mg)) r[0] = 0; s.mgM = g.date.slice(0, 7); }
   // YEAR_RATINGS::daily 0x931aa0: dagen i året = +0xc → tømmes (+0xc: 364, +0x10: Date(20, 5) = 170)
   if (s.yr) { const dy = doyOf(y); if (dy === 364) s.yr.s = []; if (dy === 170) s.yr.r = []; }
-  // Team of the Week (0x769c70 – *estimeret* hver mandag). Originalen: eneste kalder af update_team_of_the_week (NationAwards vtbl+0x10,
-  // England 0x579af0) er prisskærmen 0x414c20 @0x415300 (prisposten edi, før tegningen) – holdet regnes, når skærmen vises (ikke porteret)
-  if (weekday(g.date) === 1) for (const n of cmAwardNations(g)) for (const d of NATION_AWARDS[n]) if (d.kind === 'week') { const c = compOf(g, d.comp); if (c) teamOfWeek(g, s, c, d); }
+  // Team of the Week regnes ikke her: eneste kalder af update_team_of_the_week (NationAwards vtbl+0x10, England 0x579af0) er prisskærmen
+  // 0x414c20 @0x415300 – cmTeamOfWeekView. Posterne ældre end 0x769c70's grænse (i dag − 100 dage, en uge mere for ugedagen) ryddes.
+  if (s.wk) { const old = addDays(g.date, -110); for (const k of Object.keys(s.wk)) s.wk[k] = s.wk[k].filter((e) => e[2] >= old); }
 }
 
 /** Ved landets sæsonskifte: Comp_Stats og Team of the Week-kampene for turneringerne og managernes sæsonpoint (end_season_for_nation 0x86d6e0) */
@@ -847,7 +850,10 @@ export const TEAM_SLOTS = teamSlots(0);
 /** 0x5b7d20 + udvidelsen i 0x8afaeb–0x8afb39 */
 export function awardMask(p: Player): number {
   // spillerpostens +0x0f..+0x19: positionerne og siderne +0x17 højre (side[2]), +0x18 venstre (side[0]), +0x19 midt (side[1])
-  let m = naturalMask([...p.pos.slice(0, 8), p.side?.[2] ?? 1, p.side?.[0] ?? 1, p.side?.[1] ?? 1]);
+  return expandMask(naturalMask([...p.pos.slice(0, 8), p.side?.[2] ?? 1, p.side?.[0] ?? 1, p.side?.[1] ?? 1]));
+}
+/** add_candidate 0x8afaeb–0x8afb39: masken udvides (også en medgivet) */
+function expandMask(m: number): number {
   if (m & 2) m |= 4;
   if (m & 8) m |= 0x10;
   if (m & 0x20) m |= 0x10;
@@ -896,21 +902,85 @@ function teamOfSeason(g: GameState, s: CmAwState, comp: string, def: CmAwDef): v
 }
 
 /** 0x769c70 Team of the Week: ligaens kampe torsdag–søndag, karaktererne faldende */
+/** 0x5481a0: indskifterens pladsmaske – positionerne med 20 (spillerpostens +0x0f..+0x19), ellers den første med mindst 15 */
+export function subMask(p: Player): number {
+  const b = (o: number) => o <= 0x16 ? (p.pos[o - 0xf] ?? 1) : (o === 0x17 ? p.side?.[2] : o === 0x18 ? p.side?.[0] : p.side?.[1]) ?? 1;
+  if (b(0xf) === 20) return 1;
+  let m = 0;
+  if (b(0x18) === 20) m = b(0x19) > 10 ? 0x180 : 0x80;
+  if (b(0x17) === 20) { m |= 0x800; if (b(0x19) > 10) m |= 0x400; }
+  if (b(0x19) === 20) m |= 0x700;
+  if (b(0x10) === 20) m |= 2;
+  if (b(0x11) === 20) m |= 4;
+  if (b(0x12) === 20) m |= 0x18;
+  if (b(0x13) === 20) m |= 0x38;
+  if (b(0x14) === 20) m |= 0x30;
+  if (b(0x15) === 20) { m |= 0x40; if (b(0x14) !== 20 && b(0x13) !== 20 && b(0x12) !== 20 && b(0x11) !== 20 && b(0x10) !== 20) m |= 0x700; }
+  if (m) return m;
+  if (b(0x10) >= 15) return 2;
+  if (b(0x11) >= 15) return 4;
+  if (b(0x12) >= 15) return 0x18;
+  if (b(0x13) >= 15) return 0x38;
+  if (b(0x14) >= 15) return 0x30;
+  if (b(0x15) >= 15) return b(0x14) === 20 || b(0x13) === 20 || b(0x12) === 20 || b(0x11) === 20 || b(0x10) === 20 ? 0x40 : 0x740;
+  return 0x10;
+}
+
+/** 0x769c70 NationAwards::update_team_of_the_week(comp, award) – kaldes af prisskærmen 0x414c20 @0x415300 (vtbl+0x10, England 0x579af0),
+ *  når TEAM-ugeprisen vises. Grænsen L = max(i dag − 100, prisens +0x1d); cur = mandagen nærmest i dag (0x54a2d0(0)). Så længe L < cur:
+ *  turneringens kampe i [cur − 3, cur] (0x5acbe0); ≥ 2 kampe → alle kampenes spillere (begge hold, startere og de indskiftere, der kom på;
+ *  en kamp uden post nulstiller tællingen); > 20 spillere → færdig, ellers en uge tilbage (0x54cab0(1)) og tælle videre. Ingen spillere →
+ *  intet ændres. Ellers qsort efter karakter (0x76a460, VC6), holdet tømmes (0x8afd90), add_candidate for alle (startere: kampens pladsmaske
+ *  +0x404, indskiftere 0x5481a0) og set_dates (0x8aff00: +0x1d = cur). Ingen tilfældighed, ingen nyhed, intet omdømme. */
 function teamOfWeek(g: GameState, s: CmAwState, comp: string, def: CmAwDef): void {
-  const from = addDays(g.date, -4), to = addDays(g.date, -1);
+  const today = g.date;
+  const seen = s.wkD?.[def.id];
+  const minus100 = addDays(today, -100);
+  const L = seen && seen > minus100 ? seen : minus100;
+  let cur = nearestWeekday(today, 0);
   const all = s.wk?.[comp] ?? [];
-  const lines = all.filter(([, , d]) => d >= from && d <= to).map(([pid, r]) => ({ pid, r }));
-  if (s.wk) s.wk[comp] = all.filter(([, , d]) => d > to);
-  if (lines.length <= 20) return;
-  lines.sort((a, b) => b.r - a.r || a.pid - b.pid);
+  let lines: { pid: number; r: number; mask: number }[] = [];
+  const fx = Object.values(g.fixtures).filter((f) => f.comp === comp && f.date >= addDays(cur, -3 - 7 * 16) && f.date <= cur);
+  while (L < cur) {
+    const from = addDays(cur, -3);
+    const games = fx.filter((f) => f.date >= from && f.date <= cur);
+    if (games.length > 1) {
+      // en kamp uden kamppost (fixture +8 = −1: ikke spillet) → tællingen nulstilles, og ugen før prøves (0x76a0e0)
+      if (games.some((f) => !f.result)) lines = [];
+      else {
+        const ids = new Set(games.map((f) => f.id));
+        for (const e of all) {
+          if (e[2] < from || e[2] > cur || (e[5] !== undefined && !ids.has(e[5]))) continue;
+          const p = g.players[e[0]];
+          if (!p || p.virtual) continue;
+          // startere: *estimeret* spillerens maske (0x5b7d20) – kampposten +0x404 (pladsen i kampen) gemmes ikke hos os
+          lines.push({ pid: p.id, r: e[1], mask: e[4] ? expandMask(subMask(p)) : awardMask(p) });
+        }
+        if (lines.length > 20) break;
+      }
+    }
+    cur = addDays(cur, -7);
+  }
+  if (!lines.length) return;
+  lines = lines.slice();
+  msvcQsort(lines, (a, b) => b.r - a.r);
   const slots = teamSlots(def.layout);
   const team: (number | null)[] = slots.map(() => null);
   const masks = new Map<number, number>();
-  for (const l of lines) { const p = g.players[l.pid]; if (p && !p.virtual && addCandidate(team, masks, p.id, awardMask(p), slots)) break; }
+  for (const l of lines) { const p = g.players[l.pid]; if (p) addCandidate(team, masks, p.id, l.mask, slots); }
+  if (!team.some((x) => x !== null)) return;
+  (s.wkD ??= {})[def.id] = cur;
   const prev = s.won.findIndex((w) => w.a === def.id);
-  const win: CmAwWin = { a: def.id, y: seasonOfDate(g.date), d: to, w: [], team: team.map((pid, i) => [pid ?? 0, pid ? g.players[pid]?.club ?? 0 : 0, slots[i]]) };
+  const win: CmAwWin = { a: def.id, y: seasonOfDate(cur), d: cur, w: [], team: team.map((pid, i) => [pid ?? 0, pid ? g.players[pid]?.club ?? 0 : 0, slots[i]]) };
   if (prev >= 0) s.won.splice(prev, 1);
   s.won.push(win);                                                                     // kun den seneste uge gemmes
+}
+
+/** Prisskærmen 0x414c20: før en TEAM-ugepris tegnes, regnes ugens hold (0x415300 → 0x769c70). Uden tilfældighed – kaldet igen samme dag
+ *  ændrer intet (L = +0x1d = cur). */
+export function cmTeamOfWeekView(g: GameState, awardId: number): void {
+  if (!cmAwOn(g) || !g.cmAw) return;
+  for (const n of cmAwardNations(g)) for (const d of NATION_AWARDS[n]) if (d.id === awardId && d.kind === 'week') { const c = compOf(g, d.comp); if (c) teamOfWeek(g, g.cmAw, c, d); }
 }
 
 // ---------------------------------------------------------------- vinderen
