@@ -112,7 +112,9 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  (op/nedrykningen i maj ±30). Fordelinger med egen absolutte tolerance (≈ 2× vores frøspredning på gennemsnittet jul–apr): */
 /*  dq-02 «kontrakt: udløb» (6/12): hvem der fornyer (0x4c7ac0-grenen trækker rand) og handlerne er tilfældige; antallet passer. Fornyede i samme
  *  klub, 3 frø mod 3 orakelfrø: 28/7 272/287, 17/11 331/349, 12/1 646/630, 30/6 914/911; længde 2,74/2,82 år; andel der udløber ved sæsonslut
- *  ens til 15/6 (30/6 0,056 mod 0,040 – oraklet flytter ~40 udløbende kontrakter 29/6, ikke fundet). */
+ *  ens til 15/6. 30/6 (0,056 mod 0,040) er et sammenligningsartefakt: oraklets billede er taget efter dagens process_due_future_transfers
+ *  0x8cbbe0 (57 aftalte skifter med dato 30/6, alle tidsnibble 4 = 0x8cf0e0: max(i dag, udløbet +0x2d)), spillet står på 29/6 – vi har 59/47/63
+ *  med dato 30/6 (FUTSTAT=1). Med dem gennemført: 0,037/0,037/0,042 mod 0,039/0,042/0,039 (measure 6ec70c8ffe4d/de8d01092b3b/2e228e0fd227). */
 const DIST_TOL: Record<string, number> = { 'klub: omdømme Δ fra start': 8 };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */

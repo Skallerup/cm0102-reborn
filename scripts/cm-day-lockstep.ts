@@ -91,6 +91,7 @@ const stats = new Map<string, Map<string, Stat>>();     // felt → dag → tal
 const dists = new Map<string, Map<string, Dist>>();
 const sysOf = (f: string) => f.split(':')[0];
 let today = '';
+const futDue = new Set<number>();
 function chk(field: string, ok: boolean, label: () => string) {
   const byDay = stats.get(field) ?? stats.set(field, new Map()).get(field)!;
   const s = byDay.get(today) ?? byDay.set(today, { n: 0, bad: 0, ex: [] }).get(today)!;
@@ -108,6 +109,10 @@ function conDist(pid: number, oe: string, me: string, oc: string, mc: string) {
   const end = `${+today.slice(0, 4) + (today.slice(5) > '06-30' ? 1 : 0)}-06-30`;
   dist('kontrakt: år til udløb (gns.)', yrs(oe), yrs(me));
   dist('kontrakt: andel udløber ved sæsonslut', oe <= end ? 1 : 0, me <= end ? 1 : 0);
+  // oraklets billede er taget efter dagens process_due_future_transfers 0x8cbbe0 (tidspunkt før 0x4c7ac0), spillet står på dagen før: vores
+  // aftalte skifter med dato = billedets dag tælles som gennemført (de sker hos os først på dagen efter sammenligningen)
+  const due = futDue.has(pid);
+  dist('kontrakt: andel udløber ved sæsonslut (dagens aftalte skifter gennemført)', oe <= end && !due ? 1 : 0, me <= end ? 1 : 0);
   const f0 = conStart.get(pid); if (!f0) return;
   const oR = oc === f0.oc && oe !== f0.oe, mR = mc === f0.mc && me !== f0.me;
   dist('kontrakt: andel fornyet siden start (samme klub)', oR ? 1 : 0, mR ? 1 : 0);
@@ -221,6 +226,20 @@ const near = (a: number, b: number, rel: number, abs = 0) => Math.abs(a - b) <= 
 
 function compareDay(v: View) {
   const m = v.m;
+  // aftalte fremtidige skifter (add_future_transfer 0x8cb9a0): vores med dato ≤ billedets dag (dem, 0x8cbbe0 gennemfører i dagens morgen) og
+  // FUTSTAT=1: begge siders tabel pr. dato (≤ 2 dage frem) og tidsnibble
+  futDue.clear();
+  for (const o of g.offers) if (o.status === 'accepted' && o.cmFut && o.cmFut <= today) futDue.add(o.player);
+  if (process.env.FUTSTAT) {
+    const lim = addDays(today, 2), our: Record<string, number> = {}, mem: Record<string, number> = {};
+    for (const o of g.offers) if (o.status === 'accepted' && o.cmFut && o.cmFut <= lim) { const k = `${o.cmFut} t${o.cmTime ?? 0}`; our[k] = (our[k] ?? 0) + 1; }
+    const tm = m.u32(0xde1f54), fa = m.u32(tm + 0x920), nf = m.s32(tm + 0x928), offs = m.u32(tm);
+    for (let i = 0; i < nf; i++) {
+      const e = fa + 12 * i, d = dayIso(m.s16(e), m.u16(e + 2)); if (d > lim) continue;
+      const k = `${d} t${m.u8(m.u32(offs + 4 * m.s32(e + 8)) + 0x30) & 0xf}`; mem[k] = (mem[k] ?? 0) + 1;
+    }
+    console.log(`FUTSTAT ${today} vores ${JSON.stringify(our)} oraklet ${JSON.stringify(mem)}`);
+  }
   if (X44_DUMP && m.u32(0xae2d14)) for (const c of Object.values(g.clubs)) {
     if (c.nation !== eng) continue;
     const ix = v.clubByName.get(c.name); if (ix === undefined) continue;
@@ -853,7 +872,7 @@ if (days.length <= 8) {
   }
 }
 if (process.env.CSTAT) for (const [d, x] of cstat) console.log(`CSTAT ${d} n=${x.n} fornyet ${x.oR}/${x.mR} gns.år ${(x.oY / (x.oR || 1)).toFixed(2)}/${(x.mY / (x.mR || 1)).toFixed(2)} 30/6 ${x.o630}/${x.m630}` +
-  ['kontrakt: år til udløb (gns.)', 'kontrakt: andel udløber ved sæsonslut'].map((f) => { const q = dists.get(f)?.get(d); return q ? ` ${f.slice(10)} ${(q.ours / q.n).toFixed(3)}/${(q.theirs / q.n).toFixed(3)}` : ''; }).join(''));
+  ['kontrakt: år til udløb (gns.)', 'kontrakt: andel udløber ved sæsonslut', 'kontrakt: andel udløber ved sæsonslut (dagens aftalte skifter gennemført)'].map((f) => { const q = dists.get(f)?.get(d); return q ? ` ${f.slice(10)} ${(q.ours / q.n).toFixed(3)}/${(q.theirs / q.n).toFixed(3)}` : ''; }).join(''));
 // computerklubbernes bøder (cmLate.ts: 0x41a360 for sent / 0x41add0 dårlig form) – oraklet ~243 + 139 pr. sæson
 out(`\nAI-bøder: for sent ${LATE_COUNT.late}, dårlig form ${LATE_COUNT.unfit}`);
 if (process.env.REPORT) writeFileSync(process.env.REPORT, lines.join('\n') + '\n');
