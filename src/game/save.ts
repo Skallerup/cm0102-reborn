@@ -399,9 +399,23 @@ export function repairStaleOffers(g: GameState = gs()): void {
   (g.fixes ??= []).push('staleOffers');
 }
 
+/** (6/12) gemte spil fra før rettelsen af playNation: slutrundernes knockoutkampe gik altid i forlænget og straffe (needsWinner var altid sand),
+ *  også med en klar vinder – mærket '(straffe)' fjernes én gang ved indlæsningen fra enkeltkampe, der ikke endte lige (vinderen var allerede rigtig) */
+export function repairIntlPens(g: GameState = gs()): void {
+  if (g.draft || g.fixes?.includes('intlPens')) return;
+  const single = new Set(['wc', 'euro', 'copa', 'afcon', 'asian']);
+  const st = g.intl;
+  if (st) {
+    for (const t of [st.tournament, ...(st.cont ?? [])]) for (const k of t?.ko ?? []) if (k.pens && k.hg !== k.ag) k.pens = false;
+    for (const r of st.results) if (r.pens && single.has(r.kind) && r.hg !== r.ag) delete r.pens;
+  }
+  (g.fixes ??= []).push('intlPens');
+}
+
 /** (28/11) gemte spil fra før cmIntlRetire (cmIntlSquad.ts – 0x775ba0/0x7aace0): pensionerede spillere stod tilbage i landsholdstrupperne og den
  *  menneskelige landstræners udtagelse (id'er, der ikke findes) – de fjernes én gang ved indlæsningen */
 export function repairRetiredIntl(g: GameState = gs()): void {
+  repairIntlPens(g);
   if (g.draft || g.fixes?.includes('intlRetired')) return;
   dropFromSquads(g, (id) => id < VIRTUAL_ID0 && !g.players[id]);
   (g.fixes ??= []).push('intlRetired');

@@ -71,7 +71,9 @@ function ofcDay(g: GameState, doy: number): void {
       q.final.push({ stage: 'F1', a: top[0], b: top[1] }, { stage: 'F2', a: top[1], b: top[0] });
     }
     const tie = q.final[fi];
-    const r = playNation(tie.a, tie.b, 'wcq', tie.stage, fi === 1);
+    // returkampen: forlænget/straffe kun ved samlet lige og lige mange udebanemål (hjemme i 2. kamp = t1.b)
+    const f1 = q.final[0];
+    const r = playNation(tie.a, tie.b, 'wcq', tie.stage, fi === 1 && ((hg: number, ag: number) => (f1.hg ?? 0) + ag === (f1.ag ?? 0) + hg && ag === (f1.ag ?? 0)));
     tie.hg = r.hg; tie.ag = r.ag; tie.pens = !!r.pens;
     if (fi === 1) {
       const [t1, t2] = q.final;

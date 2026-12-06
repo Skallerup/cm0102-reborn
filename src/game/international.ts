@@ -224,7 +224,7 @@ function applyNationalPost(g: GameState, home: number, away: number, rep: MatchR
 }
 
 /** Spil en landskamp i kampmotoren og bogfør landskampe, mål og skader */
-export function playNation(home: number, away: number, kind: IntlResult['kind'], stage?: string, needsWinner = false): IntlResult & { pens?: [number, number] } {
+export function playNation(home: number, away: number, kind: IntlResult['kind'], stage?: string, needsWinner: boolean | ((hg: number, ag: number) => boolean) = false): IntlResult & { pens?: [number, number] } {
   const g = gs();
   const u21 = kind === 'u21';
   const cm = cmFitOn(g);
@@ -248,7 +248,7 @@ export function playNation(home: number, away: number, kind: IntlResult['kind'],
     caps[n === home ? 0 : 1] = tactic.captain;
     return { club: grid ? natClub(n) : -1 - n, tactic, players: new Map(sq.map((p) => [p.id, p])) };
   };
-  const opts = { commentary: false, aiSubs: [true, true] as [boolean, boolean], importance: kind === 'friendly' ? 0.3 : 1, neutral: kind !== 'friendly', ...(needsWinner ? { needsWinner: () => true } : {}), date: g.date };
+  const opts = { commentary: false, aiSubs: [true, true] as [boolean, boolean], importance: kind === 'friendly' ? 0.3 : 1, neutral: kind !== 'friendly', ...(needsWinner ? { needsWinner: typeof needsWinner === 'function' ? needsWinner : (hg: number, ag: number) => hg === ag } : {}), date: g.date };
   let rep: MatchReport;
   try {
     const H = team(home), A = team(away);
