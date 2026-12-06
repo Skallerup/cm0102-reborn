@@ -515,3 +515,19 @@ export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: n
   const c = mediaCtx({ m, rand });
   return { W, c, media: MEDIA_OBJ };
 }
+
+/** Månedsprisens spillerord (MONTH_AWARD send_news 0x767330 → brødteksten 0x767580): plads 0xc = 0x5b7d20(spillerposten) positionsmasken,
+ *  0xd = 0x546ab0(staff, klub) kvaliteterne F, 0xe = jobbet +0x3d = 0xc (spiller-manager → 'player-boss' 0xa5b0f8), staff-id (+0) og
+ *  0x5465a0's alder (+0x18)/+0x22 – på mediets hukommelse (bygget til kaldet og sluppet igen; ingen ændring af spillet). null = ingen post. */
+export function cmAwardPlayerSlots(g: GameState, p: Player, club: number): { sid: number; F: number; a18: number; b22: number; boss: boolean } | null {
+  const M = buildMediaMem(g, clubTable(g), () => 0);
+  try {
+    const m = M.c.m, st = M.W.W.staffOf(p), ca = club ? M.W.W.clubOf(club) : 0;
+    if (!st) return null;
+    const F = withMediaImpls(() => f_546ab0(M.c, 0, [st, ca]));
+    return { sid: m.s32(st), F: F | 0, a18: m.s8(st + 0x18), b22: m.u8(st + 0x22), boss: m.u8(st + 0x3d) === 0xc };
+  } catch (e) {
+    if (e instanceof MediaStop) return null;
+    throw e;
+  } finally { (M.c.m as { release?: () => void }).release?.(); }
+}

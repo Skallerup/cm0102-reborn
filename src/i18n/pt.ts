@@ -2680,7 +2680,7 @@ Object.assign(pt, {
   "cmaw.team.2.body": "{p1} e {p2} foram escolhidos para {award} da temporada {season}.",
   "cmaw.team.3.body": "{p1}, {p2} e {p3} foram escolhidos para {award} da temporada {season}.",
   "cmaw.team.n.body": "{numw} jogadores do {club} foram escolhidos para {award} da temporada {season}.",
-  "cmaw.pos.gk": "goleiro",
+  "cmaw.boss": "jogador-treinador", "cmaw.pos.gk": "goleiro",
   "cmaw.pos.def": "zagueiro",
   "cmaw.pos.mid": "meio-campista",
   "cmaw.pos.st": "atacante",

@@ -6860,7 +6860,7 @@ Object.assign(nb, {
   "cmaw.team.2.body": "{p1} og {p2} er tatt ut i {award} for sesongen {season}.",
   "cmaw.team.3.body": "{p1}, {p2} og {p3} er tatt ut i {award} for sesongen {season}.",
   "cmaw.team.n.body": "{numw} spillere fra {club} er tatt ut i {award} for sesongen {season}.",
-  "cmaw.pos.gk": "keeper",
+  "cmaw.boss": "spillende manager", "cmaw.pos.gk": "keeper",
   "cmaw.pos.def": "forsvarsspiller",
   "cmaw.pos.mid": "midtbanespiller",
   "cmaw.pos.st": "spiss",

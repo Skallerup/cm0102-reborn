@@ -2680,7 +2680,7 @@ Object.assign(tr, {
   "cmaw.team.2.body": "{p1} ve {p2}, {season} sezonu için {award} kadrosuna seçildi.",
   "cmaw.team.3.body": "{p1}, {p2} ve {p3}, {season} sezonu için {award} kadrosuna seçildi.",
   "cmaw.team.n.body": "{club} takımından {numw} oyuncu, {season} sezonu için {award} kadrosuna seçildi.",
-  "cmaw.pos.gk": "kaleci",
+  "cmaw.boss": "oyuncu-teknik direktör", "cmaw.pos.gk": "kaleci",
   "cmaw.pos.def": "defans oyuncusu",
   "cmaw.pos.mid": "orta saha oyuncusu",
   "cmaw.pos.st": "forvet",

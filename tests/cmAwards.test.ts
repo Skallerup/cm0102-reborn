@@ -6,6 +6,7 @@ import { addCandidate, awardsStart, bestRated, cmAwardsDaily, cmAwardHistory, cm
 import { createGame, type WorldData } from '../src/game/newgame';
 import { runUntil } from '../src/game/sim';
 import { gs } from '../src/game/state';
+import { cmAwardPlayerSlots } from '../src/game/cmMediaGame';
 import type { GameState } from '../src/game/types';
 
 describe('priserne – originalens regler', () => {
@@ -103,6 +104,11 @@ describe('priserne i et spil (original DB, ægte tilstand)', { timeout: 600_000 
     const news = g.news.filter((n) => n.key.startsWith('cmaw.mh.'));
     expect(news.length).toBe(3);
     expect(news.every((n) => n.date === '2001-08-31')).toBe(true);
+    // 0x767580 brødtekst 0xa5b004/0xa5af10: spillerordet af pladserne 0xc (0x5b7d20), 0xd (0x546ab0 F) og 0xe (jobbet) – mediets hukommelse
+    for (const n of news) if (n.params?.body === 'w' || n.params?.body === 't') expect([typeof n.params.pm, typeof n.params.F]).toEqual(['number', 'number']);
+    const w0 = g.players[cmAwardWins(g, pom[0].id)[0].w[0].id];
+    const slots = cmAwardPlayerSlots(g, w0, w0.club);
+    expect(slots && typeof slots.F === 'number' && slots.sid >= 0).toBe(true);
     // spillets egne månedspriser er slået fra i ægte tilstand
     expect(g.news.some((n) => n.key.startsWith('award.month'))).toBe(false);
 

@@ -7,8 +7,8 @@ import { hasMatchView } from '../../game/miniReport';
 import { matchTargetRoute, newsMatchTarget } from '../../game/newsMatch';
 import { cmOfferState, offerAnswerKey } from '../../game/offerFee';
 import { gs, onGameSwitch } from '../../game/state';
-import { cmScoutReportBody } from '../cmScoutNews';
-import { cmBddBody, cmBddHeadParams, cmSaleBody, cmDayMonth, cmFullDate, cmMediaStoryBody } from '../cmMediaNews';
+import { cmScoutReportBody, positionWord } from '../cmScoutNews';
+import { cmBddBody, cmBddHeadParams, cmPlayerDesc, cmSaleBody, cmDayMonth, cmFullDate, cmMediaStoryBody } from '../cmMediaNews';
 import { cmScoutAsgParams } from '../cmScoutAsgNews';
 import { cmBanAnswerBody, cmBanBody, cmBanParams, cmLongDate } from '../cmBanText';
 import { requestBodyKind, requestReasons } from '../../game/cmTransferList';
@@ -116,6 +116,11 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   if (n.key.startsWith('cmaw.')) {
     if (typeof p.mon === 'number') { try { p.month = new Date(Date.UTC(2001, p.mon - 1, 15)).toLocaleDateString(t('cl.locale'), { month: 'long', timeZone: 'UTC' }); } catch { p.month = String(p.mon); } }
     if (typeof p.pos === 'string') p.posw = t(`cmaw.pos.${p.pos}`);
+    // månedsprisens 0x767580: positionsordet 0x5461b0 (plads 0xc), beskrivelsen 0x5465a0 ovenpå (plads 0xd F), 'player-boss' 0xa5b0f8 (plads 0xe)
+    if (typeof p.pm === 'number') {
+      const d = typeof p.F === 'number' ? cmPlayerDesc(Number(p.s0) | 0, p.pm, p.F, Number(p.a18) | 0, Number(p.b22) | 0) : '';
+      p.posw = p.boss ? t('cmaw.boss') : d ? t(`cmbw.${d}`) : positionWord(p.pm);
+    }
     if (typeof p.num === 'number') p.numw = has(`num.${p.num}`) ? t(`num.${p.num}`) : String(p.num);
   }
   // CM 01/02's karantæner (cmDiscipline.ts): længden i overskriften (0x7e5780), "Keane's" og forbundets nationalitetsord

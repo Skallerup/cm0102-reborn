@@ -32,11 +32,11 @@
 //     +0xce (månedens, kun klubbens liga) nulstilles den 1. (0x86dda0), +0xba (sæsonens) ved landets sæsonslut (0x86d6e0).
 //   award_raise_winner_reputation 0x412f00, nyhederne 0x767330/0x767580 (måned), 0x9304f0/0x930880 (år), 0x8b0140/0x8b0370 (hold).
 //
-// *Estimeret* / ikke porteret: turneringens vigtighed (League::get_match_importance 0x68a3e0 – liga+0x51 kendes ikke; sat til 10, så den kun
-//   skalerer), Team of the Week (0x769c70's datovindue er ikke porteret: her mandag, kampene fra torsdag til søndag, uden nyhed),
-//   hvilken af nyhedernes varianter der vælges (originalen bruger staff-id/utils_random – her en fast hash), positionsordet (0x5465a0 er
-//   rigere), International/European Awards (0x632e20/0x5836a0: kun databasens tidligere vindere vises), landskampene i YEAR_RATINGS
-//   (0x931690's landsholdsgren), klubbens +1000 (0x41310e) og Shortlist-kaldet 0x842c00. Prisen afgøres ved dagens start dagen efter.
+// Porteret (se funktionerne): vigtigheden 0x68a3e0, Team of the Week 0x769c70, klubbens +1000 (0x41310e), overskrifterne 0x767907/0x931070 (med
+//   spillets id som staff-id) og månedsprisens brødtekst 0x767580 (plads 0xb/0xa-grenene, spillerordet 0x5461b0 → 0x5465a0 → 'player-boss').
+// Ikke porteret: utils_random(3) (0x90cfc0, plads 0xa i 0x767330/0x9304f0) trækkes af spillets hash, ikke originalens talrække; årsprisens
+//   brødtekst 0x930880 (spillerordet her positionsgruppen, posWord); International/European Awards (0x632e20/0x5836a0: kun databasens tidligere
+//   vindere vises), landskampene i YEAR_RATINGS (0x931690's landsholdsgren) og Shortlist-kaldet 0x842c00. Prisen afgøres ved dagens start dagen efter.
 import AW from './data/cmAwards.json';
 import NA from './data/cmNationAwards.json';
 import { ATTRS } from './attributes';
@@ -54,6 +54,7 @@ import { cmDate, nearestWeekday } from './cmCalendar';
 import { renewalHooks } from './cmTableHooks';
 import { posGroup } from './cmFutureMore';
 import { naturalMask } from './engine/grid/aiTacticChoice';
+import { cmAwardPlayerSlots } from './cmMediaGame';
 import type { Fixture, GameState, MatchReport, Player } from './types';
 
 type AwardRow = [number, string, string, number, number];
@@ -1108,9 +1109,18 @@ function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: num
     params.mon = m;
     // 0x767907: (staff / (måned + 1)) % 6 – her spillerens/managerens id i spillet
     key = `cmaw.mh.${Math.trunc(Math.max(0, first.id) / m) % 6}`;
-    // 0x7676ba: uden klub → "for the month of"; manager/ingen klub-variant 0xa5ae44; ellers utils_random(3) (her en hash)
+    // 0x767580 @0x7676ba: uden klub (plads 6 = −1) → 0xa5ad8c "for the month of"; plads 0xb (ingen spillerpost: manageren) eller plads 0xa =
+    // utils_random(3) (0x90cfc0, @0x767440 – her spillets hash) = 0 → 0xa5ae44; 1 → 0xa5b004, ellers 0xa5af10 (plads 9 = 0x420e9 altid)
     const r = first.mgr || !club ? 0 : hsh(first.id, m + yr! * 12) % 3;
     params.body = !club ? 'nc' : r === 0 ? 'c' : r === 1 ? 'w' : 't';
+    // spillerordet i 0xa5b004/0xa5af10: 0x5461b0(plads 0xc = 0x5b7d20-masken) i bufferen, så 0x5465a0(staff, maske, plads 0xd = 0x546ab0 F)
+    // ovenpå (beskrivelsen, ellers står positionsordet), og plads 0xe (jobbet +0x3d = 0xc) → sprintf 'player-boss' 0xa5b0f8 til sidst
+    // (teksten laves ved visningen – common.tsx: positionWord / cmPlayerDesc, som mediernes 0xbdd)
+    if (p && club && r !== 0) {
+      params.pm = naturalMask([...p.pos.slice(0, 8), p.side?.[2] ?? 1, p.side?.[0] ?? 1, p.side?.[1] ?? 1]);
+      const q = cmAwardPlayerSlots(g, p, club.id);
+      if (q) Object.assign(params, { s0: q.sid, F: q.F, a18: q.a18, b22: q.b22, ...(q.boss ? { boss: 1 } : {}) });
+    }
   } else {
     // 0x930880 overskrift (arg3 = 0): send_news 0x9304f0's pladser 6 = vinderens staff (+0xe), 11 = toerens staff (+0x26, −1 uden),
     // 20 = vinderens staff +0x69 (ikke-spillerposten) som byte. 0x931070: (trunc(plads11 / max(1, byte)) + plads6) % 6 (C-rest), 0–4 =
