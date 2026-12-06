@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 · Analyse dq-06: skader ved spilstart = RNG-støj (andel som oraklet); divergenskøen kobler 'skadet' til fordelingen. Ingen motorændring.
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
