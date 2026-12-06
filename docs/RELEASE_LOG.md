@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): ship.sh: patch-version + ny changelog-post pr. udgivelse; UpdateToast cm-stale-shown pr. fjernversion; CLAUDE.md
 - 2026-12-06 – Skudt live (v0.48.0): K5 r21: careerInWindow uden sæsonrække → false (0x669340 → række 4, start = slut); forsæsonens skadenyhed bekræftet fraværende i oraklet; K5 176 → 175; fp uændret
 - 2026-12-06 – Skudt live (v0.48.0): stallWatch STALL_MS 20 → 60 s
 - 2026-12-06 – Skudt live (v0.48.0): K5 r17: cmRepSeenByScout 0x5407e0/0x5408c0 (Rec, 0x7b62a0, 0x7b5be0 @0x7b608b); K5 177 → 176; fp uændret 01e7ee7e1b15156a
