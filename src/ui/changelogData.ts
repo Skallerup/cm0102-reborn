@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.2',
+    date: '2026-12-06',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Udvist spiller: hans plads er nu ledig på kampens taktikskærm, så du kan flytte en anden spiller dertil (ikke længere rød).", en: "Sent-off player: his position is now free on the in-match tactics screen, so you can move another player into it (no longer marked red)." },
+    ],
+  },
+  {
     version: '0.48.1',
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
