@@ -7,7 +7,7 @@ const [file, daysS = '7', snapOut] = process.argv.slice(2);
 const DAYS = Number(daysS), SNAPDAY = Number(process.env.SNAPDAY ?? 3);
 const PORT = Number(process.env.PORT) || 5197;
 const URL = `http://localhost:${PORT}/cm0102-reborn/`;
-const W = '/Users/martinskallerup/cm0102/.claude/worktrees/agent-ad0f8bdcb8c518f6f';
+const W = new URL('..', import.meta.url).pathname;
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cwd: W, stdio: 'ignore', env: { ...process.env, BROWSER: 'none' } });
 process.on('exit', () => { try { server.kill(); } catch { /* */ } });
 for (let i = 0; i < 80; i++) { try { if ((await fetch(URL)).ok) break; } catch { /* */ } await new Promise((r) => setTimeout(r, 500)); }

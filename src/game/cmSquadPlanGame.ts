@@ -66,8 +66,18 @@ export function entryOf(g: GameState, cid: number): PlanEntry {
   if (!st) return newPlanEntry();
   return { slots: st.s.map(fromRow), state: st.st, form: st.fm, counter: st.c };
 }
+/** pladsen er rækken (toRow's indhold) */
+const sameRow = (s: PlanSlot, r: SlotRow): boolean => {
+  const n = s.b3 || s.b7 || s.bb ? 12 : 9;
+  return r.length === n && r[0] === s.role && r[1] === s.mask && r[2] === s.b24 && r[3] === s.f && r[4] === s.s13 && r[5] === s.s17 && r[6] === s.idx
+    && r[7] === s.day && r[8] === s.year && (n === 9 || (r[9] === (s.b3 ?? 0) && r[10] === (s.b7 ?? 0) && r[11] === (s.bb ?? 0)));
+};
 export function storeEntry(g: GameState, cid: number, e: PlanEntry): void {
-  (g.cmPlan ??= {})[cid] = { s: e.slots.map(toRow), st: e.state, fm: e.form, c: e.counter } satisfies PlanStore;
+  // (hukommelse 6/12) uændrede pladser beholder rækkerne: før nye rækker for hver klub hver dag – ~100 MB affald pr. dag i den gamle generation
+  // (Maximum). Posten er stadig ny (cmSlOfferInline ser en ny post som ændret, som før); rækkerne ændres ingen steder på stedet.
+  const old = g.cmPlan?.[cid];
+  const same = !!old && old.s.length === e.slots.length && e.slots.every((sl, i) => sameRow(sl, old.s[i]));
+  (g.cmPlan ??= {})[cid] = { s: same ? old!.s : e.slots.map(toRow), st: e.state, fm: e.form, c: e.counter } satisfies PlanStore;
 }
 
 // ---------------------------------------------------------------- spillerne

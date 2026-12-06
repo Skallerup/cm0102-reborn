@@ -83,9 +83,10 @@ const OCEANIA = new Set(['Australia', 'New Zealand', 'Fiji', 'Papua New Guinea',
 const DIGITS = [0, 1, 2, 3, 5, 6, 8, 9];
 function ageFast(dob: string, dy: number, dmd: number, date: string): number {
   if (dob.length < 10) return ageOn(dob, date);
-  const c = (i: number) => dob.charCodeAt(i) - 48;
-  for (const i of DIGITS) { const d = c(i); if (!(d >= 0 && d <= 9)) return ageOn(dob, date); }
-  const y = c(0) * 1000 + c(1) * 100 + c(2) * 10 + c(3), md = (c(5) * 10 + c(6)) * 100 + c(8) * 10 + c(9);
+  // (hukommelse 6/12) uden lukning pr. kald (~50 MB pr. 3 dage, Maximum)
+  for (let k = 0; k < DIGITS.length; k++) { const d = dob.charCodeAt(DIGITS[k]) - 48; if (!(d >= 0 && d <= 9)) return ageOn(dob, date); }
+  const y = dob.charCodeAt(0) * 1000 + dob.charCodeAt(1) * 100 + dob.charCodeAt(2) * 10 + dob.charCodeAt(3) - 48 * 1111;
+  const md = dob.charCodeAt(5) * 1000 + dob.charCodeAt(6) * 100 + dob.charCodeAt(8) * 10 + dob.charCodeAt(9) - 48 * 1111;
   return dmd < md ? dy - y - 1 : dy - y;
 }
 const leap = (y: number) => (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 1 : 0);
@@ -522,11 +523,14 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
       prefOnly.push(es[0]);
     } else {
       if (old) { zeroId(P, id); zeroPrefs(id); }
-      B.fp.set(id, FP.slice(0, n)); B.fs.set(id, strs.slice(0, ns));
+      // (hukommelse 6/12) samme længde: den gamle tabel overskrives (kun basens egen kopi – læses kun her) i stedet for en ny pr. ændret person pr. dag
+      if (old && old.length === n) old.set(FP.subarray(0, n)); else B.fp.set(id, FP.slice(0, n));
+      const oldS = B.fs.get(id);
+      if (oldS && oldS.length === ns) { for (let k = 0; k < ns; k++) oldS[k] = strs[k]; } else B.fs.set(id, strs.slice(0, ns));
       changed.push([id, es === ONE ? [es[0]] : es]);
     }
-    B.fpPref.set(id, scr2.slice(0, n2));
-    if (es.length === 1) { if (es[0].pref >= 0) B.prefs.set(id, [es[0].pref]); else B.prefs.delete(id); }
+    if (oldP && oldP.length === n2) { for (let k = 0; k < n2; k++) oldP[k] = scr2[k]; } else B.fpPref.set(id, scr2.slice(0, n2));
+    if (es.length === 1) { const v = es[0].pref, op = B.prefs.get(id); if (v >= 0) { if (op?.length !== 1) B.prefs.set(id, [v]); else op[0] = v; } else B.prefs.delete(id); }
     else { const pr = es.filter((e) => e.pref >= 0).map((e) => e.pref); if (pr.length) B.prefs.set(id, pr); else B.prefs.delete(id); }
   }
   // id'er uden spiller i dag: nulstilles
