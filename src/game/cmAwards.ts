@@ -34,8 +34,9 @@
 //
 // Porteret (se funktionerne): vigtigheden 0x68a3e0, Team of the Week 0x769c70, klubbens +1000 (0x41310e), overskrifterne 0x767907/0x931070 (med
 //   spillets id som staff-id) og månedsprisens brødtekst 0x767580 (plads 0xb/0xa-grenene, spillerordet 0x5461b0 → 0x5465a0 → 'player-boss').
-// Ikke porteret: utils_random(3) (0x90cfc0, plads 0xa i 0x767330/0x9304f0) trækkes af spillets hash, ikke originalens talrække; årsprisens
-//   brødtekst 0x930880 (spillerordet her positionsgruppen, posWord); International/European Awards (0x632e20/0x5836a0: kun databasens tidligere
+//   Årsprisens brødtekst 0x930880 (12 varianter + 0xad5b68, spillerordet 0x5461b0/0x5465a0, sæsonteksten "%d"/"%d/%02d").
+// Ikke porteret: utils_random(3) (0x90cfc0, plads 0xa i 0x767330/0x9304f0) trækkes af spillets hash, ikke originalens talrække; 0x930880's
+//   fornavns-id % 10 = 0-gren (id'et gemmes ikke); International/European Awards (0x632e20/0x5836a0: kun databasens tidligere
 //   vindere vises), landskampene i YEAR_RATINGS (0x931690's landsholdsgren) og Shortlist-kaldet 0x842c00. Prisen afgøres ved dagens start dagen efter.
 import AW from './data/cmAwards.json';
 import NA from './data/cmNationAwards.json';
@@ -1080,6 +1081,8 @@ function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: num
       || extra.includes(club));
   const date = addDays(g.date, -1);
   const seasonTxt = `${season}/${String(season + 1).slice(2)}`;
+  // YEAR_AWARD 0x930aa4: prisens +0x1d (sæsonen krydser nytår) → "%d/%02d" 0x988070, ellers "%d" 0x98806c (overskrift og brødtekst)
+  const yearTxt = crosses ? seasonTxt : String(season);
   // menneskets egne managerpriser i managerens historik (Staff_Records::add_month_award_record 0x86c8c0 / add_year_award_record 0x86c390)
   if ((def.kind === 'mgrMonth' || def.kind === 'mgrYear') && w[0] && g.clubs[w[0].club]?.manager === -1) {
     asOwner(w[0].club, () => g.manager.trophies.push({ season, comp: m !== undefined ? `${name} (${monthName(m)} ${yr})` : name, club: w[0].club }));
@@ -1101,7 +1104,7 @@ function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: num
   const p = first.mgr ? undefined : g.players[first.id];
   const club = g.clubs[first.club];
   const params: Record<string, string | number> = {
-    award: name, short: AWARDS[def.id]?.[2] ?? name, player: first.name, last: first.name.split(' ').at(-1) ?? first.name, club: club?.short ?? club?.name ?? '', season: seasonTxt,
+    award: name, short: AWARDS[def.id]?.[2] ?? name, player: first.name, last: first.name.split(' ').at(-1) ?? first.name, club: club?.short ?? club?.name ?? '', season: m !== undefined ? seasonTxt : yearTxt,
     pos: first.mgr ? 'manager' : posWord(p), r2: w[1]?.name ?? '', r3: w[2]?.name ?? '',
   };
   let key: string;
@@ -1130,8 +1133,25 @@ function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: num
     const q = (w[1] ? Math.max(0, w[1].id) : -1) + Math.max(0, first.id);
     const h = q % 6;
     key = `cmaw.yh.${name === 'French Most Unpopular Player of the Year' || h < 0 || h > 4 ? 5 : h}`;
+    // 0x930880 brødtekst (arg3 ≠ 0): sæsonteksten (prisens +0x1d ≠ 0 → "%d/%02d" (år − b1d, år % 100), ellers "%d" – også overskriftens) står
+    // ovenfor. 0x930b0f: ikke-spillerpost (plads 20 ≠ 0: manageren) eller French Most Unpopular [0x9cfae8] → 0xad5b68 'f' (kun toeren).
+    // Ikke porteret: plads 3 = vinderens fornavns-id (staff +4 → +0x33) % 10 = 0 → også 'f' – fornavnenes id'er gemmes ikke i spillet.
+    // Ellers plads 17 (treerens staff) > −1 → tre, ellers to; plads 0x13 = utils_random(3) (her spillets hash): 0 'c', 1 'w', 2 'p';
+    // plads 7 (vinderens klub) = −1 → varianten uden klub ('n'). Spillerordet: 0x5461b0(plads 0x15 = 0x5b7d20-masken) i bufferen (0x9309e7);
+    // 0x5465a0(staff, maske, plads 0x16 = 0x546ab0 F) ovenpå kun i 3wn/3cn/2p/2wn/2cn (0x930ca7/0x930d6e/0x930df5/0x930f1a/0x930fd1)
     const r = hsh(first.id, season) % 3;
-    params.body = `${w.length >= 3 ? 3 : 2}${'cwp'[r]}`;
+    const n3 = w.length >= 3, nc = !club;
+    if (first.mgr || name === 'French Most Unpopular Player of the Year') params.body = 'f';
+    else {
+      const v = 'cwp'[r];
+      params.body = `${n3 ? 3 : 2}${v}${nc ? 'n' : ''}`;
+      if (p) {
+        params.pm = naturalMask([...p.pos.slice(0, 8), p.side?.[2] ?? 1, p.side?.[0] ?? 1, p.side?.[1] ?? 1]);
+        const desc = nc ? v !== 'p' : !n3 && v === 'p';
+        const q = desc ? cmAwardPlayerSlots(g, p, club?.id ?? 0) : null;
+        if (q) Object.assign(params, { s0: q.sid, F: q.F, a18: q.a18, b22: q.b22 });
+      }
+    }
   }
   for (const c of humans) if (inScope(c)) asOwner(c, () => addNews({ cat: 'award', key, date, params, link: { kind: 'awards', id: def.id } }));
 }

@@ -2671,7 +2671,7 @@ Object.assign(fr, {
   "cmaw.yb.2p": "{player}, {posw} de {club}, a remporté le trophée {award} de cette année.\n\n{r2} termine à la deuxième place.",
   "cmaw.yb.3c": "{player} ({club}) a remporté le trophée {award} pour {season}.\n\nLe dauphin est {r2}, et {r3} termine troisième.",
   "cmaw.yb.3w": "{player}, {posw} de {club}, est le lauréat du trophée {award} de cette année.\n\n{last} a repoussé la concurrence de {r2} et de {r3}, classés respectivement deuxième et troisième.",
-  "cmaw.yb.3p": "{player}, {posw} de {club}, a remporté le trophée {award} de cette année.\n\n{r2} termine deuxième, devant {r3}, troisième.",
+  "cmaw.yb.3p": "{player}, {posw} de {club}, a remporté le trophée {award} de cette année.\n\n{r2} termine deuxième, devant {r3}, troisième.", "cmaw.yb.f": "{player} a remporté le trophée {award} pour {season}.\n\nLe dauphin est {r2}.", "cmaw.yb.3pn": "{player} a remporté le trophée {award} de cette année.\n\n{r2} termine deuxième, devant {r3}, troisième.", "cmaw.yb.3wn": "{player} est le lauréat du trophée {award} de cette année.\n\nLe {posw} a repoussé la concurrence de {r2} et de {r3}, classés respectivement deuxième et troisième.", "cmaw.yb.3cn": "{Posw} {player} a remporté le trophée {award} pour {season}.\n\nLe dauphin est {r2}, et {r3} termine troisième.", "cmaw.yb.2pn": "{player} a remporté le trophée {award} de cette année.\n\n{r2} termine deuxième.", "cmaw.yb.2wn": "{player} est le lauréat du trophée {award} de cette année.\n\nLe {posw} a repoussé la concurrence de {r2}, deuxième.", "cmaw.yb.2cn": "{Posw} {player} a remporté le trophée {award} pour {season}.\n\nLe dauphin est {r2}.",
   "cmaw.team.1": "{award} attribué",
   "cmaw.team.2": "{award} attribué",
   "cmaw.team.3": "{award} attribué",

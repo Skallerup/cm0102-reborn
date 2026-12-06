@@ -2671,7 +2671,7 @@ Object.assign(es, {
   "cmaw.yb.2p": "El {posw} {player}, del {club}, se ha llevado el premio {award} de este año.\n\n{r2} ha quedado en segundo lugar.",
   "cmaw.yb.3c": "{player}, del {club}, ha ganado el premio {award} de {season}.\n\nEl segundo clasificado ha sido {r2}, y {r3} ha quedado tercero.",
   "cmaw.yb.3w": "El {posw} {player}, del {club}, es el ganador del premio {award} de este año.\n\n{last} se ha impuesto a {r2} y {r3}, que han quedado segundo y tercero respectivamente.",
-  "cmaw.yb.3p": "El {posw} {player}, del {club}, se ha llevado el premio {award} de este año.\n\n{r2} ha quedado segundo, y {r3} tercero.",
+  "cmaw.yb.3p": "El {posw} {player}, del {club}, se ha llevado el premio {award} de este año.\n\n{r2} ha quedado segundo, y {r3} tercero.", "cmaw.yb.f": "{player} ha ganado el premio {award} de {season}.\n\nEl segundo clasificado ha sido {r2}.", "cmaw.yb.3pn": "{player} se ha llevado el premio {award} de este año.\n\n{r2} ha quedado segundo, y {r3} tercero.", "cmaw.yb.3wn": "{player} es el ganador del premio {award} de este año.\n\nEl {posw} se ha impuesto a {r2} y {r3}, que han quedado segundo y tercero respectivamente.", "cmaw.yb.3cn": "{Posw} {player} ha ganado el premio {award} de {season}.\n\nEl segundo clasificado ha sido {r2}, y {r3} ha quedado tercero.", "cmaw.yb.2pn": "{player} se ha llevado el premio {award} de este año.\n\n{r2} ha quedado segundo.", "cmaw.yb.2wn": "{player} es el ganador del premio {award} de este año.\n\nEl {posw} se ha impuesto a {r2}, que ha quedado segundo.", "cmaw.yb.2cn": "{Posw} {player} ha ganado el premio {award} de {season}.\n\nEl segundo clasificado ha sido {r2}.",
   "cmaw.team.1": "Decidido: {award}",
   "cmaw.team.2": "Decidido: {award}",
   "cmaw.team.3": "Decidido: {award}",

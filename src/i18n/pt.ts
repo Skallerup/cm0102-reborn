@@ -2671,7 +2671,7 @@ Object.assign(pt, {
   "cmaw.yb.2p": "{player}, {posw} do {club}, levou o prêmio {award} deste ano.\n\n{r2} ficou em segundo lugar.",
   "cmaw.yb.3c": "{player}, do {club}, ganhou o prêmio {award} de {season}.\n\nO segundo colocado foi {r2}, e {r3} ficou em terceiro.",
   "cmaw.yb.3w": "{player}, {posw} do {club}, é o vencedor do prêmio {award} deste ano.\n\n{last} superou a concorrência de {r2} e {r3}, que ficaram em segundo e terceiro, respectivamente.",
-  "cmaw.yb.3p": "{player}, {posw} do {club}, levou o prêmio {award} deste ano.\n\n{r2} ficou em segundo, e {r3} veio logo atrás, em terceiro.",
+  "cmaw.yb.3p": "{player}, {posw} do {club}, levou o prêmio {award} deste ano.\n\n{r2} ficou em segundo, e {r3} veio logo atrás, em terceiro.", "cmaw.yb.f": "{player} ganhou o prêmio {award} de {season}.\n\nO segundo colocado foi {r2}.", "cmaw.yb.3pn": "{player} levou o prêmio {award} deste ano.\n\n{r2} ficou em segundo, e {r3} veio logo atrás, em terceiro.", "cmaw.yb.3wn": "{player} é o vencedor do prêmio {award} deste ano.\n\nO {posw} superou a concorrência de {r2} e {r3}, que ficaram em segundo e terceiro, respectivamente.", "cmaw.yb.3cn": "{Posw} {player} ganhou o prêmio {award} de {season}.\n\nO segundo colocado foi {r2}, e {r3} ficou em terceiro.", "cmaw.yb.2pn": "{player} levou o prêmio {award} deste ano.\n\n{r2} ficou em segundo.", "cmaw.yb.2wn": "{player} é o vencedor do prêmio {award} deste ano.\n\nO {posw} superou a concorrência de {r2}, que ficou em segundo.", "cmaw.yb.2cn": "{Posw} {player} ganhou o prêmio {award} de {season}.\n\nO segundo colocado foi {r2}.",
   "cmaw.team.1": "{award} definido",
   "cmaw.team.2": "{award} definido",
   "cmaw.team.3": "{award} definido",

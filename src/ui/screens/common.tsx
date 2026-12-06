@@ -121,6 +121,8 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
       const d = typeof p.F === 'number' ? cmPlayerDesc(Number(p.s0) | 0, p.pm, p.F, Number(p.a18) | 0, Number(p.b22) | 0) : '';
       p.posw = p.boss ? t('cmaw.boss') : d ? t(`cmbw.${d}`) : positionWord(p.pm);
     }
+    // årsprisens 0xad627c/0xad5c4c: "{upper}<position>{}" – ordet med stort begyndelsesbogstav
+    if (typeof p.posw === 'string') p.Posw = p.posw.charAt(0).toUpperCase() + p.posw.slice(1);
     if (typeof p.num === 'number') p.numw = has(`num.${p.num}`) ? t(`num.${p.num}`) : String(p.num);
   }
   // CM 01/02's karantæner (cmDiscipline.ts): længden i overskriften (0x7e5780), "Keane's" og forbundets nationalitetsord

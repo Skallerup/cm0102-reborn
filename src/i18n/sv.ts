@@ -6851,7 +6851,7 @@ Object.assign(sv, {
   "cmaw.yb.2p": "{posw} {player} i {club} har tagit hem årets {award}.\n\n{r2} kom på andra plats.",
   "cmaw.yb.3c": "{player} i {club} har vunnit utmärkelsen {award} för {season}.\n\nTvåa blev {r2}, medan {r3} kom på tredje plats.",
   "cmaw.yb.3w": "{posw} {player} i {club} är vinnare av årets {award}.\n\n{last} höll undan utmaningen från både {r2} och {r3}, som kom tvåa respektive trea.",
-  "cmaw.yb.3p": "{posw} {player} i {club} har tagit hem årets {award}.\n\n{r2} kom tvåa, medan {r3} låg bakom honom på tredje plats.",
+  "cmaw.yb.3p": "{posw} {player} i {club} har tagit hem årets {award}.\n\n{r2} kom tvåa, medan {r3} låg bakom honom på tredje plats.", "cmaw.yb.f": "{player} har vunnit utmärkelsen {award} för {season}.\n\nTvåa blev {r2}.", "cmaw.yb.3pn": "{player} har tagit hem årets {award}.\n\n{r2} kom tvåa, medan {r3} låg bakom honom på tredje plats.", "cmaw.yb.3wn": "{player} är vinnare av årets {award}.\n\nDenna {posw} höll undan utmaningen från både {r2} och {r3}, som kom tvåa respektive trea.", "cmaw.yb.3cn": "{Posw} {player} har vunnit utmärkelsen {award} för {season}.\n\nTvåa blev {r2}, medan {r3} kom på tredje plats.", "cmaw.yb.2pn": "{player} har tagit hem årets {award}.\n\n{r2} kom på andra plats.", "cmaw.yb.2wn": "{player} är vinnare av årets {award}.\n\nDenna {posw} höll undan utmaningen från {r2}, som kom tvåa.", "cmaw.yb.2cn": "{Posw} {player} har vunnit utmärkelsen {award} för {season}.\n\nTvåa blev {r2}.",
   "cmaw.team.1": "{award} avgjord",
   "cmaw.team.2": "{award} avgjord",
   "cmaw.team.3": "{award} avgjord",

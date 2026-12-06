@@ -2671,7 +2671,7 @@ Object.assign(tr, {
   "cmaw.yb.2p": "{club} takımından {posw} {player} bu yılın {award} ödülünü aldı.\n\nİkinci sırada {r2} yer aldı.",
   "cmaw.yb.3c": "{club} oyuncusu {player}, {season} için {award} ödülünü kazandı.\n\nİkinci olan {r2}, üçüncü olan {r3} oldu.",
   "cmaw.yb.3w": "{club} takımından {posw} {player}, bu yılın {award} ödülünün sahibi.\n\n{last}, sırasıyla ikinci ve üçüncü sırada yer alan {r2} ve {r3} oyuncularının meydan okumasını bertaraf etti.",
-  "cmaw.yb.3p": "{club} takımından {posw} {player} bu yılın {award} ödülünü aldı.\n\nİkinci sırada {r2}, üçüncü sırada {r3} yer aldı.",
+  "cmaw.yb.3p": "{club} takımından {posw} {player} bu yılın {award} ödülünü aldı.\n\nİkinci sırada {r2}, üçüncü sırada {r3} yer aldı.", "cmaw.yb.f": "{player}, {season} için {award} ödülünü kazandı.\n\nİkinci olan {r2} oldu.", "cmaw.yb.3pn": "{player} bu yılın {award} ödülünü aldı.\n\nİkinci sırada {r2}, üçüncü sırada {r3} yer aldı.", "cmaw.yb.3wn": "{player}, bu yılın {award} ödülünün sahibi.\n\nBu {posw}, sırasıyla ikinci ve üçüncü sırada yer alan {r2} ve {r3} oyuncularının meydan okumasını bertaraf etti.", "cmaw.yb.3cn": "{Posw} {player}, {season} için {award} ödülünü kazandı.\n\nİkinci olan {r2}, üçüncü olan {r3} oldu.", "cmaw.yb.2pn": "{player} bu yılın {award} ödülünü aldı.\n\nİkinci sırada {r2} yer aldı.", "cmaw.yb.2wn": "{player}, bu yılın {award} ödülünün sahibi.\n\nBu {posw}, ikinci sırada yer alan {r2} oyuncusunun meydan okumasını bertaraf etti.", "cmaw.yb.2cn": "{Posw} {player}, {season} için {award} ödülünü kazandı.\n\nİkinci olan {r2} oldu.",
   "cmaw.team.1": "{award} belirlendi",
   "cmaw.team.2": "{award} belirlendi",
   "cmaw.team.3": "{award} belirlendi",
