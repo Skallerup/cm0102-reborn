@@ -296,10 +296,12 @@ function compareDay(v: View) {
     }
     chk('spiller: klub (staff +0x39 = den nuværende, også lejeklubben)', mClub === oClub, lab(`${oClub || '-'} mod ${mClub || '-'}`));
     // inddata, databasen ikke har (originalen trækker dem med tilfældige tal ved indlæsningen): sammenlignes kun som fordeling
-    const r = w.ratings[p.id] as undefined | { ca: number; pa: number; tf?: unknown; paRaw?: number; rep?: number[]; rd?: number; attrs: number[] };
+    const r = w.ratings[p.id] as undefined | { ca: number; pa: number; tf?: unknown; paRaw?: number; rep?: number[]; rd?: number; feet?: number[]; attrs: number[] };
     const dbCa = !!r && r.ca > 1 && !r.tf, dbPa = !!r && r.paRaw === undefined, dbRep = !!r?.rep && r.rep.every((x) => x > 0);
     const dbRow = rowById.get(p.id), dbWage = dbRow ? +(dbRow[W_IX] ?? 0) > 0 : false, dbExp = dbRow ? !!dbRow[C_IX] : false;
     const dbAttrs = !!r && !r.attrs.some((x, i) => x === 0 && i < 36);
+    // dq-05 (6/12): en manglende fod (0) trækkes med rand(rand(20)) + 1 (cmFeet 0x5374f4), og den svage fod indgår i sub_538ec0's afbalancering af de interne
+    const dbFeet = !!r?.feet && r.feet.every((x) => x >= 1 && x <= 20);
     const tag = (known: boolean) => (known ? '' : ' [tilfældige inddata]');
     chk('spiller: udlejet (række +4 ≥ 0)', !!kl === !!p.loan, lab(`${p.loan ? 'leje' : '-'} mod ${kl ? 'leje' : '-'}`));
     if (kl && p.loan) { const ln = m.s32(kl + 4) >= 0 ? clubName(v, v.C + 0x245 * m.s32(kl + 4)) : ''; chk('spiller: lejeklub', ln === oClub, lab(`${oClub} mod ${ln}`)); }
@@ -375,7 +377,7 @@ function compareDay(v: View) {
     if (p.cmInt) {
       const bad = INT_OFFS.map((o, i) => (p.cmInt![i] === m.s8(pr + o) ? -1 : i)).filter((i) => i >= 0);
       dist('spiller: interne egenskaber, gns. |forskel| pr. egenskab' + tag(dbAttrs && dbCa), INT_OFFS.reduce((t, o, i) => t + Math.abs(p.cmInt![i] - m.s8(pr + o)), 0) / 18, 0);
-      chk('spiller: 18 interne egenskaber ens' + tag(dbAttrs && dbCa), !bad.length, lab(bad.slice(0, 3).map((i) => `${INTRINSIC_KEYS[i]} ${p.cmInt![i]}/${m.s8(pr + INT_OFFS[i])}`).join(' ')));
+      chk('spiller: 18 interne egenskaber ens' + tag(dbAttrs && dbCa && dbFeet), !bad.length, lab(bad.slice(0, 3).map((i) => `${INTRINSIC_KEYS[i]} ${p.cmInt![i]}/${m.s8(pr + INT_OFFS[i])}`).join(' ')));
     }
     let dBad = '';
     for (const [key, f] of Object.entries(DIRECT)) { if (!f || INTERNAL.has(key)) continue; const ki = ATTRS.indexOf(key as never); if (ki < 0) continue; const mv = m.s8(pr + recOff(f)); if (Math.round(p.attrs[ki]) !== mv && !dBad) dBad = `${key} ${Math.round(p.attrs[ki])}/${mv}`; }
