@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): cmLate.ts: 0x5d6aa0→0x41a360 for sent (AWOL-listen 0x4190d0, Prof/Work Rate ned), 0x5d3786→0x41add0 dårlig form + listen 0x419070; g.cmLate nyt spil. 3 frø: for sent 46–101 (oraklet ~73), form 32–41 (~42); 0x200 2,2–4,0 ‰ mod 1,6. 2001-fp 87d5457bb9161925 → 389bb2bf024e67e4
 - 2026-12-06 · dq-02 kontraktudløb = støj (3 frø: fornyede 914/911, længde 2,74/2,82 år); rest: 30/6 udløbsandel 0,056 mod 0,040 (oraklet ændrer ~40 udløbende kontrakter 29/6 – ikke fundet). Lockstep CSTAT + 3 fordelinger. Ingen motorændring.
 - 2026-12-06 – Skudt live (v0.48.0): playNation needsWinner kun ved uafgjort (fejl siden a447ca0d); VM-kvalifikationens 2. playoffkamp samlet/udebanemål; save.ts repairIntlPens. 2001-fp df69c13896e9338e → 87d5457bb9161925 (Copa América 2001)
 - 2026-12-06 – Skudt live (v0.48.0): Continue-hæng: dayStep-delskridt i sim.ts (daily.players … projects) → SLICE_STATS.phase/continueTrace; arbejderen sender trin; stallWatch 20 s → ContinueStalled. fp uændret
