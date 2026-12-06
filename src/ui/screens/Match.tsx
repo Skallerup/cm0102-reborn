@@ -4,7 +4,7 @@ import { fromPitch, pitchPoint } from './pitchGeom';
 import { ZonePitch, type Zone } from './ZonePitch';
 import { movePost, slotMoved } from '../../game/engine/grid/tacticPositions';
 import { estimateGate } from '../../game/finance';
-import { FORMATIONS, changeFormation, slotTaken, snapSlot } from '../../game/tactics';
+import { FORMATIONS, changeFormation, slotTaken, snapSlot, vacatedSlots } from '../../game/tactics';
 import type { DropItem } from '../classic';
 import { askConfirm } from '../confirm';
 import { ZONES } from '../../game/engine/match';
@@ -1519,6 +1519,8 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
   // løbepile (højreklik og træk) – som på taktikskærmen
   const rd = useRunDrag(pitchRef, (slot, run) => edit((t2) => { t2.individual[slot] = { ...t2.individual[slot], run: run ?? undefined }; return t2; }), (slot, x, y) => setCtx({ slot, x, y }));
   const on = lv.on.filter((s) => !s.off);
+  // udvist spiller: hans plads i opstillingen er ledig, så en anden spiller kan flyttes dertil (som i CM 01/02)
+  const vacated = vacatedSlots(tac.lineup, on.map((x) => x.id));
   const pl = (id: number) => g.players[id];
   // spillerne i holdets trøjefarve (CM 01/02)
   const kit = (cid && g.clubs[cid]?.colors?.[0]) || '';
@@ -1549,7 +1551,7 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
     const { x, y } = fromPitch(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
     // CM 01/02: spilleren lander på den nærmeste faste plads
     const s = snapSlot(x, y);
-    edit((t2) => { const i = t2.lineup.indexOf(drag); if (i >= 0 && t2.slots[i].pos !== 'GK' && !slotTaken(t2.slots, i, s)) { t2.slots[i] = s; t2.formation = shapeName(t2.slots); return slotMoved(t2, i); } return t2; });
+    edit((t2) => { const i = t2.lineup.indexOf(drag); if (i >= 0 && t2.slots[i].pos !== 'GK' && !slotTaken(t2.slots, i, s, vacated)) { t2.slots[i] = s; t2.formation = shapeName(t2.slots.filter((_, j) => !vacated.includes(j))); return slotMoved(t2, i); } return t2; });
     setDrag(null);
   };
   type Row = { id: number; num?: number | string; note?: string; noteOn?: boolean; cond?: number; rating?: number; goals?: number; dim: boolean; live: boolean; slot?: number; yel?: boolean; inj?: boolean };
@@ -1649,7 +1651,7 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
               <rect x="14" y="1" width="40" height="16" /><rect x="14" y="83" width="40" height="16" /><rect x="25" y="1" width="18" height="6" /><rect x="25" y="93" width="18" height="6" />
             </g>
           </svg>
-          {(() => { const d = drag ?? pick; const self = d !== null ? tac.lineup.indexOf(d) : -1; return <SlotGuides pitch={pitchRef} active={!!editable && !dragCapt && self >= 0 && tac.slots[self]?.pos !== 'GK'} slots={tac.slots} self={self} />; })()}
+          {(() => { const d = drag ?? pick; const self = d !== null ? tac.lineup.indexOf(d) : -1; return <SlotGuides pitch={pitchRef} active={!!editable && !dragCapt && self >= 0 && tac.slots[self]?.pos !== 'GK'} slots={tac.slots} self={self} skip={vacated} />; })()}
           <RunArrows items={on.map((s) => { const i = tac.lineup.indexOf(s.id) >= 0 ? tac.lineup.indexOf(s.id) : s.slot; const sl = tac.slots[i]; return sl ? { key: s.id, s: sl, run: rd.shown(i, sl, tac.individual[i]?.run) } : { key: s.id, s: tac.slots[0], run: null }; })} />
           {on.map((s) => {
             const sl = tac.slots[tac.lineup.indexOf(s.id)] ?? tac.slots[s.slot];

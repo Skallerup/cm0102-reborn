@@ -89,8 +89,13 @@ export function shapeName(slots: Slot[]): string {
 }
 
 /** Står en anden spiller allerede på den faste plads? */
-export function slotTaken(slots: Slot[], i: number, s: Slot): boolean {
-  return slots.some((o, j) => j !== i && o.pos !== 'GK' && Math.abs(o.x - s.x) < 5 && Math.abs(o.y - s.y) < 6);
+export function slotTaken(slots: Slot[], i: number, s: Slot, skip?: readonly number[]): boolean {
+  return slots.some((o, j) => j !== i && !skip?.includes(j) && o.pos !== 'GK' && Math.abs(o.x - s.x) < 5 && Math.abs(o.y - s.y) < 6);
+}
+
+/** Pladser, hvis spiller er udvist/ude af banen (opstillingen bevarer hans plads, men den er ledig – CM 01/02: holdet kan omorganiseres med 10) */
+export function vacatedSlots(lineup: number[], onPitch: number[]): number[] {
+  return lineup.map((id, i) => (onPitch.includes(id) ? -1 : i)).filter((i) => i >= 0);
 }
 
 /**

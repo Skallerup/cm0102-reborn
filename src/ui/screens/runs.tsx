@@ -102,7 +102,7 @@ export const dirTarget = (s: Slot, fx: number, fy: number) => runTarget(s, s.x +
  * Pladsgitteret, mens en spiller flyttes (træk eller klik → klik): de faste pladser som ringe og den, spilleren lander på,
  * fremhævet med navnet – så man kan se, hvor rækkerne (fx AM og F) går til. `self` = pladsen der flyttes (−1 = ukendt).
  */
-export function SlotGuides({ pitch, active, slots, self }: { pitch: React.RefObject<HTMLDivElement | null>; active: boolean; slots: Slot[]; self: number }) {
+export function SlotGuides({ pitch, active, slots, self, skip }: { pitch: React.RefObject<HTMLDivElement | null>; active: boolean; slots: Slot[]; self: number; skip?: readonly number[] }) {
   const [hot, setHot] = useState<Slot | null>(null);
   useEffect(() => {
     const el = pitch.current;
@@ -125,7 +125,7 @@ export function SlotGuides({ pitch, active, slots, self }: { pitch: React.RefObj
       {GRID_X.flatMap((x) => GRID_Y.map((y) => {
         const s = snapSlot(x, y);
         const on = hot && hot.x === x && hot.y === y;
-        const taken = slotTaken(slots, self, s);
+        const taken = slotTaken(slots, self, s, skip);
         return <i key={`${x}-${y}`} className={`${on ? 'hot' : ''} ${taken ? 'taken' : ''}`} style={{ left: `${pitchPoint(s, slots).l}%`, top: `${pitchPoint(s, slots).t}%` }}>{on && <b>{name(s)}</b>}</i>;
       }))}
     </div>
