@@ -12,6 +12,7 @@
 // (0x4cc0b0/0x4cc0f0), fritstilling (0x8c16b0) og transferlisten (0x842320) skrives kun i kontrakten (+0x4e) – de driver ikke vores
 // Player.reserves/listed (transfers.ts' egen AI-listning er uændret; næste skridt i docs/ENGINE_PORT_PLAN.md).
 
+import { FNP } from './fnProbe';
 import { afterPlanHooks } from './cmPlanHooks';
 import type { GameState, Player, Staff } from './types';
 import { ATTRS } from './attributes';
@@ -456,7 +457,7 @@ export function cmClubPredictValue(g: GameState, cid: number, money: number | nu
     const p = all[i], pp = pl[i], d = data[i], c = pp.contract;
     const inj = pp.injW2c !== null ? fit.injury(p) : null;
     const pLang = nationLanguage(g, p.nation);
-    v += planScore({
+    const ps = planScore({
       id: p.id, real: !cmGenerated(g, p), age: pp.age, joined: { day: pp.joinedDay, year: pp.joinedYear }, rec: pp.rec!, pos: PREDICT_MASKS[j], flags: 0x840,
       hasClub: true, atClub: pp.clubId === cid, stHasClub: pp.clubId > 0, sameNationClub: (g.clubs[pp.clubId]?.nation ?? -1) === club.nation,
       mgrJoined: null, today, yearAgo,
@@ -468,6 +469,8 @@ export function cmClubPredictValue(g: GameState, cid: number, money: number | nu
       data: { ...d, contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b44: planContract(p, cid).b44, b45: c.b45, b4f: c.b4f } : null,
         contractClubIsOwn: () => ownContract(p, cid), injury: () => (inj ? { w28: inj.w28, w2c: inj.w2c } : null) },
     });
+    if (FNP.on) FNP.on(0x4c08c4, { club: cid, staff: p.id, slot: j, v: ps });   // fnreplay: 0x6e6340 pr. plads (0x4c08ba)
+    v += ps;
   }
   return v | 0;
 }

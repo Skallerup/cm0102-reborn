@@ -12,7 +12,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ADAPTERS, type Row } from './fntrace/adapters';
+import { ADAPTERS, oStaffName, oClubName, type Row } from './fntrace/adapters';
 import { overlay, readCalls, type FnCall } from './fntrace/fnt';
 import type { CmCtx, CmMem } from '../src/game/cmMem';
 import type { SparseMem } from '../src/game/cmMem';
@@ -88,9 +88,12 @@ if (mode === 'gen') {
   // --impl 77bbe0,785790: oversatte funktioner uden for GEN (fx mediekædens NewsItem-konstruktør/pladser) registreres til afspilningen
   if (opt('impl')) {
     const { registerImpl } = await import('../src/game/cmGen/x86');
-    for (const h of opt('impl')!.split(',')) {
+    // h:n – også som rod (GEN[h] med n stakargumenter), fx dq-10: --impl 4c0720:1,541f90,6e2000,6e2f20,6e6340 --fn 4c0720
+    for (const hn of opt('impl')!.split(',')) {
+      const [h, n] = hn.split(':');
       const mod = await import(`../src/game/cmGen/f_${h}`);
       registerImpl(parseInt(h, 16), mod[`f_${h}`], true);
+      if (n !== undefined && !GEN[parseInt(h, 16)]) { GEN[parseInt(h, 16)] = mod[`f_${h}`]; GEN_N[parseInt(h, 16)] = +n; }
     }
   }
   const max = +(opt('max') ?? 500);
@@ -172,10 +175,11 @@ if (mode === 'gen') {
     const watch = new Set((opt('watch') ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16)));
     const wOff = (opt('wesp') ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16));
     let wN = 0;
+    if (flag('wname')) { wN = 0; console.log(`KLUB ${oClubName(m, c.args[0] >>> 0)} oraklet=${c.eax}`); }
     TRACE.on = !!(cdeclKids.length || flag('pcs') || follow || watch.size);
     {
       TRACE.f = (pc, R) => {
-        if (watch.has(pc) && wN++ < 300) console.log(`  @${pc.toString(16)} eax=${hex(R.eax)} ebx=${hex(R.ebx)} ecx=${hex(R.ecx)} edx=${hex(R.edx)} esi=${hex(R.esi)} edi=${hex(R.edi)}${wOff.map((o) => ` [esp+${o.toString(16)}]=${hex(R.m.s32((R.esp + o) >>> 0))}`).join('')}`);
+        if (watch.has(pc) && wN++ < 300) console.log(`  @${pc.toString(16)} eax=${hex(R.eax)} ebx=${hex(R.ebx)} ecx=${hex(R.ecx)} edx=${hex(R.edx)} esi=${hex(R.esi)} edi=${hex(R.edi)}${wOff.map((o) => ` [esp+${o.toString(16)}]=${hex(R.m.s32((R.esp + o) >>> 0))}`).join('')}${flag('wname') ? ` ${oStaffName(R.m, R.m.u32(R.ebx >>> 0))}` : ''}`);
         if (cdeclKids.includes(pc)) { const q = entryArgs.get(pc) ?? []; q.push([1, 2, 3, 4, 5].map((i) => R.m.s32((R.esp + 4 * i) >>> 0))); entryArgs.set(pc, q); }
         if (!flag('pcs') && !follow) return;
         if (follow && (R.esi >>> 0) !== follow && (R.edi >>> 0) !== follow && (R.ebx >>> 0) !== follow) return;

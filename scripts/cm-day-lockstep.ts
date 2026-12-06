@@ -593,7 +593,10 @@ function compareDay(v: View) {
         const o = [e.played & 0xff, e.pos & 0xff, e.p73 & 0xff, e.p74 & 0xff, e.p75 & 0xff], or = [m.u8(row + 4), m.u8(row + 0x72), m.u8(row + 0x73), m.u8(row + 0x74), m.u8(row + 0x75)];
         tpost = [o, or];
         chk('bestyrelse: tabelpost kampe (+4)', o[0] === or[0], lab(`${o[0]} mod ${or[0]}`));
-        chk('bestyrelse: tabelpost +0x72 (udgangsplacering)', o[1] === or[1], lab(`${o[1]} mod ${or[1]}`));
+        // dq-10 (6/12): nøglen 0x4c0720 er 1:1 (fnreplay pred0101m: den oversatte 0x4c0720/0x6e2000/0x6e6340 = oraklet 441/441; vores port = den
+        // oversatte for alle klubber uden udfyldt omdømme, fx Leeds/Man Utd/WBA). Resten er spillerdelens nuværende omdømme (0x6e6340 flag 0x40):
+        // 0 i databasen → sub_535a80 trækker det ved indlæsningen (fillReputation, egen talrække) – gns. pr. plads 14052 mod vores 14152 (n 189)
+        chk('bestyrelse: tabelpost +0x72 (udgangsplacering) [tilfældige inddata]', o[1] === or[1], lab(`${o[1]} mod ${or[1]}`));
         if (o[0] === or[0]) {
           chk('bestyrelse: tabelpost +0x73 (placering nu)', o[2] === or[2], lab(`${o[2]} mod ${or[2]} (${o[0]} kampe)`));
           chk('bestyrelse: tabelpost +0x74/+0x75 (bedst/dårligst)', o[3] === or[3] && o[4] === or[4], lab(`${o[3]}/${o[4]} mod ${or[3]}/${or[4]} (nu ${o[2]}/${or[2]}, ${o[0]} kampe)`));
