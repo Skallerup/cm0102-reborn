@@ -31,9 +31,10 @@ import { staffShown, judgeAbility, recPositions } from './engine/grid/roleScore'
 import { combineScore, positionFactor } from './engine/grid/subs';
 import { playerRecord } from './engine/grid/aiTeam';
 import { clubRepMem } from './cmPlayerData';
+import { cmForeignIn } from './cmPermit';
 import { STAFF_LIMITS } from './staff';
 import { bookBlockEur, K as CMK } from './cmFinance';
-import type { GameState, Staff, StaffRole } from './types';
+import type { GameState, Player, Staff, StaffRole } from './types';
 import { recordStaffMove } from './staffMoves';
 import { NO_CARRY, registerCarry } from './carry';
 
@@ -621,18 +622,38 @@ export function scoutJudgement(i: ScoutRecIn, raw?: { est: number; pot: number }
   return [stars(est, 10750), stars(pot, 10500)];
 }
 
+/** 0x5407e0(spiller, spejder, 0) – 0x6e2f20 (0x6e303c) får spejderen som seer (arg7 = 0x7b62a0's [esp+0x34], spejderens stabspost
+ *  [edi+0x180]). Koden 0x5408c0(spiller, seer): ingen seer → 4; spillerens klub +0x39 = seerens, eller begge klubber i samme land (+0x53) → 0;
+ *  samme nation (+0x1a), eller 0x53d980(seer, spillerens nation, 1) = 0 → 2; spillerens klubs land ikke udenlandsk for seeren → 3; en menneskelig
+ *  seer (spejderen er aldrig det), ingen spillerpost eller seer uden klub → 4; ellers hjemme +9 + seerklubbens +0x80 ≥ 14000 → 3, ellers 4.
+ *  Omdømmet af spillerposten: 0 → +0xb, 2 → +9, 4 → +0xd, 3 → trunc(+0xd/2) + trunc(+9/2) (16 bit). */
+export function cmRepSeenByScout(g: GameState, p: Player, rec: ArrayLike<number>, scout: Staff | null): number {
+  const w = (o: number) => s16(rec[o] | (rec[o + 1] << 8));
+  const H = w(9), C = w(0xb), W = w(0xd);
+  const pc = p.club ? g.clubs[p.club] : undefined;
+  const vc = scout?.club ? g.clubs[scout.club] : undefined;
+  // seeren som 0x53d980's person: nation +0x1a, kontrakt og startdato (Portugal-leddet 0x53daae) og anden nation +0x1e
+  const viewer = scout ? ({ nation: scout.nation, cmNation2: scout.cmNation2, contract: vc ? 1 : 0, cmJoined: scout.cmJoined } as unknown as Player) : null;
+  let code: number;
+  if (!scout || !viewer) code = 4;
+  else if (pc && vc && (pc.id === vc.id || pc.nation === vc.nation)) code = 0;
+  else if (p.nation === scout.nation || !cmForeignIn(g, viewer, p.nation)) code = 2;
+  else if (pc && !cmForeignIn(g, viewer, pc.nation)) code = 3;
+  else if (!vc) code = 4;
+  else code = H + s16(clubRepMem(g, vc.id)) >= 14000 ? 3 : 4;
+  const half = (v: number) => Math.trunc(v / 2);
+  return s16(code === 4 ? W : code === 2 ? H : code === 0 ? C : half(W) + half(H));
+}
+
 /** Rec i Player Search (0x80d164/0x80d199): den største af spejderens to stjernetal (0x7b62a0). Spejderen = klubbens spejder med den bedste viste
  *  Judging Ability (*estimeret* – originalen bruger den, der lavede rapporten; uden spejder assistenten). arg3 = −1000 (0x7f8750's kald); de fire
- *  rand(500) er en fast hash pr. spiller/spejder/sæson (*estimeret* – originalen trækker dem, når rapporten laves). 0x5407e0: samme klub eller
- *  division → nuværende omdømme, samme land → hjemme, ellers verden (*estimeret*: 0x53d980's region-regel er ikke med). */
+ *  rand(500) er en fast hash pr. spiller/spejder/sæson (*estimeret* – originalen trækker dem, når rapporten laves). Omdømmet = cmRepSeenByScout. */
 export function cmScoutRec(g: GameState, p: import('./types').Player, scout?: Staff | null): number {
   const club = g.clubs[g.userClub];
   if (!club) return 0;
   const sc = scout === undefined ? cmRecScout(g) : scout;
   const rec = playerRecord(p);
-  const w = (o: number) => s16(rec[o] | (rec[o + 1] << 8));
-  const pc = p.club ? g.clubs[p.club] : undefined;
-  const repSeen = pc && (pc.id === club.id || pc.league === club.league) ? w(0xb) : (pc?.nation ?? p.nation) === club.nation ? w(9) : w(0xd);
+  const repSeen = cmRepSeenByScout(g, p, rec, sc);
   const ja = sc ? cmStaffAttr(sc, 'judgingAbility') : 10, jp = sc ? cmStaffAttr(sc, 'judgingPotential') : 10;
   const jid = sc ? sc.cmId ?? sc.id : 0;
   const yr = Number(g.date.slice(0, 4)) || 0;

@@ -39,7 +39,7 @@ import { asOwner, isHumanClub } from './humans';
 import { clubRepMem, cmActive, cmMediaOn, cmRand, cmScoutLogic, statusCode } from './cmPlayerData';
 import { SCOUT_RUMOUR, cmRumourAdd } from './cmRumQueue';
 import { cmGbp } from './cmMoney';
-import { cmClubLevelOf, cmStaffAttr, scoutJudgement } from './cmStaff';
+import { cmClubLevelOf, cmRepSeenByScout, cmStaffAttr, scoutJudgement } from './cmStaff';
 import { cmKnowSee } from './cmKnow';
 import { cmNeedsPermit, cmPermitOn, cmWorkPermit } from './cmPermit';
 import { workPermitGranted } from './rules2001';
@@ -142,14 +142,6 @@ function recordScoutReport(g: GameState, pid: number, club: number): void {
   if (r) { r.date = ANCIENT; r.n++; }
 }
 
-/** 0x5407e0(spiller, spejder, 0): samme klub eller division → nuværende omdømme, samme land → hjemme, ellers verden (som cmScoutRec) */
-function repSeen(g: GameState, p: Player, club: number): number {
-  const r = p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2];
-  const w = (i: number) => s16(Math.round(r[i] * 50));
-  const me = g.clubs[club], pc = p.club ? g.clubs[p.club] : undefined;
-  return pc && me && (pc.id === me.id || pc.league === me.league) ? w(1) : (pc?.nation ?? p.nation) === me?.nation ? w(0) : w(2);
-}
-
 /** 0x5b7d20: spillerens positionsmaske (spillerposten +0x0f..+0x19) */
 export const posMask = (p: Player) => naturalMask([...p.pos.slice(0, 8), p.side?.[2] ?? 1, p.side?.[0] ?? 1, p.side?.[1] ?? 1]);
 
@@ -163,7 +155,8 @@ export function reportOnPlayer(g: GameState, s: Staff, p: Player, force: 0 | 1 |
   const age = ageOn(p.dob, g.date);
   const rand: [number, number, number, number] = [rnd(500), rnd(500), rnd(500), rnd(500)];
   const level = cmClubLevelOf(g, club), raw = { est: 0, pot: 0 };
-  const [ab, pot] = scoutJudgement({ rec: playerRecord(p), age, playerId: p.id, ca: p.ca, pa: p.pa, free: !p.club, repSeen: repSeen(g, p, club),
+  const prec = playerRecord(p);
+  const [ab, pot] = scoutJudgement({ rec: prec, age, playerId: p.id, ca: p.ca, pa: p.pa, free: !p.club, repSeen: cmRepSeenByScout(g, p, prec, s),
     judge: { id: s.cmId ?? s.id, ja: cmStaffAttr(s, 'judgingAbility'), jp: cmStaffAttr(s, 'judgingPotential') }, clubRep: clubRepMem(g, club),
     level, gameSeed: g.seed, bias: score, rand }, raw);
   // 0x7b67b1: begge skøn højst 0,6·L, eller viljen 0x846920(spiller, klub, 1, 0, 1) under 3,15 → ingen rapport (undtagen anmodningerne, force 1)
@@ -348,7 +341,7 @@ function scoutMatchList(g: GameState, s: Staff, f: Fixture, rep: MatchReport, rn
       if ((p.loan ? p.loan.from : p.club) === club) continue;
       if (g.options.masking) cmKnowSee(g, p, cmStaffAttr(s, 'judgingAbility'), s.id);
       const req = hasScoutRequest(g, p.id, club, false);
-      if (!req && !compMatch && repSeen(g, p, club) >= 4000) continue;
+      if (!req && !compMatch && cmRepSeenByScout(g, p, playerRecord(p), s) >= 4000) continue;
       if (l.minutes < 15) continue;
       const rating = Math.trunc(l.rating);
       const score = Math.trunc(((rating * 40 - 260) * l.minutes) / 2);
