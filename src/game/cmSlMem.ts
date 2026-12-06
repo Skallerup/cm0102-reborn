@@ -255,6 +255,8 @@ function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: num
   o[at++] = NAT24.get(p.id) ?? 0;
   if (ct) {
     o[at++] = 1; o[at++] = ct.wage; o[at++] = ct.partTime ? 1 : 0; o[at++] = num(ct.cmClauseFee);
+    // kontraktens type +0x35 og +0x49 (writeRec) – CONTRACT_MANAGER 0x4c7ac0 sætter dem uden at andet i posten skifter (manglede: trinvis ≠ frisk)
+    o[at++] = num(ct.cmType); o[at++] = ct.cmB49 ? 1 : 0;
     const b = ct.cmBonusGbp; if (b) { o[at++] = 3; o[at++] = num(b[0]); o[at++] = num(b[1]); o[at++] = num(b[2]); } else o[at++] = -1;
     const cl = ct.cmClauses; if (cl) { o[at++] = cl.length; for (let i = 0; i < cl.length; i++) o[at++] = num(cl[i]); } else o[at++] = -1;
   } else o[at++] = 0;
