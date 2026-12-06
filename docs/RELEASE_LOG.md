@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): TransferStatusClassic: skærmens valg knyttes til buddets runde (bud, beløb, sidste bud) og ryddes ved lukning
 - 2026-12-06 – Skudt live (v0.48.0): 0x729ff0 +0x404: startmaske fra kickoff-taktikken (engine+0xc3a8, 0x6b8b0f) på kamplinjen (pm); ToW bruger den; K5 180 → 179. fp ændres kun af det gemte felt
 - 2026-12-06 – Skudt live (v0.48.0): possessiveName('') = ''; cm.staffRejects-genitiv regnes ved visning (gamle nyheder); uden sælger → cm.staffRejectsFree.body; newsBody trimmer indledende mellemrum
 - 2026-12-06 – Skudt live (v0.48.0): Nytårsdagene: 0x842c00→0x842e10→0x84b6f0 memo pr. kald (samme kontrakt+klub; 2026 hash ee77ecbc0e000a7f uændret, 2001-fp uændret 6ca4e8b6174b816b); contractManager 2026-12-28 62–75 → 44 s. ContinueStalled ved trinnets slut med samlet tid, ≤1/Continue, ≤3/side. scripts/day-phase-times.ts
