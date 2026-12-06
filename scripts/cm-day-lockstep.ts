@@ -347,12 +347,13 @@ function compareDay(v: View) {
         dist('kontrakt: flag +0x45 ≠ 0 (andel)', o45 ? 1 : 0, m45 ? 1 : 0);
         dist('kontrakt: trupstatus 7 (andel)', o7 ? 1 : 0, m7 ? 1 : 0);
         if (o7 && m7) dist('kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', o45 & 0x10 ? 1 : 0, m45 & 0x10 ? 1 : 0);
-        const NP = 0x20 | 0x100 | 0x200 | 0x20000 | 0x400000 | 0x20000000;
+        const NP = 0x20 | 0x100 | 0x200 | 0x20000 | 0x400000 | 0x20000000 | 0x40000000 | 0x80000000;
         dist('kontrakt: flag +0x45 ikke porterede bit (andel)', o45 & NP ? 1 : 0, m45 & NP ? 1 : 0);
         // pr. bit (6/12: 0x20/0x20000 = hjemve/tilpasning 0x5d304e, cmHomesick.ts)
         // 0x5d6aa0's anden vej (cmLate.ts): klagerne 0x8000 / 0x30000 / 0x7800 hos spillere med Professionalism < 10
         if (Math.round(p.attrs[ATTRS.indexOf('professionalism' as never)] || 10) < 10) dist('kontrakt: +0x45 & 0x3f800 ved Prof < 10 (‰)', o45 & 0x3f800 ? 1000 : 0, m45 & 0x3f800 ? 1000 : 0);
-        for (const b of [0x20, 0x100, 0x200, 0x20000, 0x400000, 0x20000000]) dist(`kontrakt: flag +0x45 bit 0x${b.toString(16)} (‰)`, o45 & b ? 1000 : 0, m45 & b ? 1000 : 0); }
+        // 0x20000000/0x40000000/0x80000000 = 0x758200 (cmSaleUpset.ts)
+        for (const b of [0x20, 0x100, 0x200, 0x20000, 0x400000, 0x20000000, 0x40000000, 0x80000000]) dist(`kontrakt: flag +0x45 bit 0x${(b >>> 0).toString(16)} (‰)`, (o45 >>> 0) & b ? 1000 : 0, (m45 >>> 0) & b ? 1000 : 0); }
       // bonusserne +0x10/+0x14/+0x18 (−1 = ingen) – 0x4ca6d0 betaler dem efter kampen (Finance::add_bonus 0x599960)
       const ob = c.cmBonusGbp ?? [-1, -1, -1], mb = [m.s32(k + 0x10), m.s32(k + 0x14), m.s32(k + 0x18)];
       ['mål', 'assist', 'clean sheet'].forEach((nm, i) => {

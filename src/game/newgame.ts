@@ -925,6 +925,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // (6/12) computerklubbernes bøder: for sent til træning 0x5d6aa0/0x41a360 og dårlig form 0x5d3786/0x41add0 (cmLate.ts) – nye spil
   if (!g.draft) g.cmLate = 1;
   if (!g.draft) g.cmFinCrisis = 1;
+  // (6/12) holdkammeraternes reaktion på et klubskifte 0x758200 (cmSaleUpset.ts: +0x45 0x20000000/0x40000000/0x80000000) – nye spil
+  if (!g.draft) g.cmSaleUpset = 1;
 
   progress('board', 0.17);
   // Brugerens klub

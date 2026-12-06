@@ -1,6 +1,7 @@
 // Transfers, kontrakter og AI-transfermarked (forbedring #7: behovsstyrede AI-klubber).
 import { bumpScan } from './scanEpoch';
 import { holidayOpt, humanClub0, onHoliday } from './cmHoliday';
+import { cmSaleUpset } from './cmSaleUpset';
 import { clubRepMem, repMemOf, cmLeaveFrom, cmLogic, cmMarketOn, cmMediaOn, cmRand, setRequestHooks, setStatusCode } from './cmPlayerData';
 import { SQUAD_STATUSES } from './squadStatus';
 import { cmBidChance, cmInterested, cmPlayerWantsToLeave, cmRequestNews } from './cmTransferList';
@@ -1011,6 +1012,8 @@ export function completeTransfer(o: TransferOffer, wage: number, years: number, 
   // sælgeren er spillerens kontraktklub (offerLive.ts): er han skiftet, er buddet ikke længere til den klub – intet nyt skifte (et andet
   // accepteret bud solgte ham før en gang til)
   if (o.seller && !offerLive(g, o)) { o.status = 'withdrawn'; return false; }
+  // 0x8c97a9–0x8c9806: [esp+0x38] = den gamle kontrakts +0x3d > 0 og +0x3e < 5 (han spillede fast) – til 0x758200 (cmSaleUpset.ts)
+  const k0 = p.cmContract, regular = !!k0 && ((k0.b3d << 24) >> 24) > 0 && ((k0.b3e << 24) >> 24) < 5;
   if (o.loan && p.loan) { o.status = 'withdrawn'; return false; }
   // CM 01/02 0x8c7690 (handlen: 0x8c7560(spiller, køber, 0) 0x8c7704) / 0x8c38b0 (den klubløse: flag 1 0x8c38d5) og 0x8c7950 med det aftalte kontrakttilbud (klub, løn,
   // udløb) – afslag: nyheden 0x13 ("Work permit refused"), tilbuddet +0x2c = 0x10 (spil startet med porten – cmPermit.ts)
@@ -1133,6 +1136,8 @@ export function completeTransfer(o: TransferOffer, wage: number, years: number, 
     if (p.squadStatus) setStatusCode(p);
   }
   if (!o.loan) movePlacement(g, p);   // 0x8ca7d9–0x8ca81f: staff +0x5e efter skiftet (den nye kontrakts trupstatus)
+  // 0x8ca879: 0x758200 – holdkammeraternes reaktion i begge klubber (+0x45 0x20000000/0x40000000/0x80000000) – nye spil (g.cmSaleUpset)
+  if (!o.loan && g.cmSaleUpset) cmSaleUpset(g, p, buyer.id, seller?.id, regular);
   p.wantsAway = false;
   p.promiseUntil = undefined;
   p.renewal = undefined;
