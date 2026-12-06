@@ -73,6 +73,9 @@ const BOARD_DUMP = process.env.BOARD_DUMP ?? '';
 /** CON_DUMP=<fil>: kontrakterne (løn, bonusser, start +0x25, klub) pr. parret engelsk spiller og billede, begge sider – til bonusanalysen */
 const CON_DUMP = process.env.CON_DUMP ?? '';
 const conRows: unknown[] = [];
+/** X44_DUMP=<fil>: kontraktens +0x3d/+0x3e/+0x3f/+0x44 pr. parret engelsk spiller og billede, begge sider (eco-x44) */
+const X44_DUMP = process.env.X44_DUMP ?? '';
+const x44Rows: unknown[] = [];
 const boardRows: unknown[] = [];
 
 // ------------------------------------------------------------------ statistik pr. dag og felt
@@ -193,6 +196,12 @@ const near = (a: number, b: number, rel: number, abs = 0) => Math.abs(a - b) <= 
 
 function compareDay(v: View) {
   const m = v.m;
+  if (X44_DUMP && m.u32(0xae2d14)) for (const c of Object.values(g.clubs)) {
+    if (c.nation !== eng) continue;
+    const ix = v.clubByName.get(c.name); if (ix === undefined) continue;
+    const t = m.u32(0xae2d14) + 6 * m.s32(v.C + 0x245 * ix);
+    x44Rows.push(['C', v.date, c.name, g.cmClubUnhappy?.[c.id] ?? -1, g.cmClubMood?.[c.id] ?? -99, m.u8(t + 5), m.s8(t + 4)]);
+  }
   // ---------------- spillere
   const injBase = m.u32(0xb63d28) ? m.u32(m.u32(0xb63d28)) : 0;
   let pairedEng = 0;
@@ -254,6 +263,7 @@ function compareDay(v: View) {
       // Billederne på kampdage er skæve (oraklets billede har dagens kampe, vores ikke – 14/7 Intertoto Villa/Newcastle +0x3f 10 → 11; 11/8
       // Football League: andel ≠ 0 0,69 mod 0,90). OFFSET=6 STEP=14 = fredagsbilleder. 3 frø 6/12 (fredage): andelen ens, men gns. vores
       // +1,7–2,8 over oraklet fra 17/8 i alle frø (oraklets frøspredning ±0,6), allerede +1,4 i opstarten 20/7 → 3/8 – ikke støj, årsag ikke fundet.
+      if (X44_DUMP) { const o = p.cmContract; x44Rows.push([days[days.length - 1], pid, oClub, mClub, o?.b44 ?? 0, o?.b3e ?? 0, o?.b3f ?? 0, o?.b3d ?? 0, m.s8(k + 0x44), m.u8(k + 0x3e), m.u8(k + 0x3f), m.s8(k + 0x3d), (o?.b4f ?? 0) >> 4, m.u8(k + 0x4f) >> 4, o?.b45 ?? 0, m.u32(k + 0x45), p.attrs[ATTRS.indexOf('professionalism' as never)] ?? -1, m.s8(a.st + 0x5b), m.u8(k + 0x4e), p.cmContract?.b4e ?? -1]); }
       dist('kontrakt: tilfredshed +0x44 (gns.)', p.cmContract?.b44 ?? 0, m.s8(k + 0x44));
       dist('kontrakt: tilfredshed +0x44 (andel ≠ 0)', (p.cmContract?.b44 ?? 0) ? 1 : 0, m.s8(k + 0x44) ? 1 : 0);
       chk('kontrakt: flag +0x45', (p.cmContract?.b45 ?? 0) === m.u32(k + 0x45), lab(`${(p.cmContract?.b45 ?? 0).toString(16)} mod ${m.u32(k + 0x45).toString(16)}`));
@@ -774,6 +784,7 @@ if (process.env.KDUMP) writeFileSync(process.env.KDUMP, JSON.stringify(kRows));
 if (DUMP) writeFileSync(DUMP, JSON.stringify(dumpRows));
 if (BOARD_DUMP) writeFileSync(BOARD_DUMP, JSON.stringify(boardRows));
 if (CON_DUMP) writeFileSync(CON_DUMP, JSON.stringify(conRows));
+if (X44_DUMP) writeFileSync(X44_DUMP, JSON.stringify(x44Rows));
 out(`\n# Dag for dag mod originalen – ${days[0]} → ${days[days.length - 1]} (${days.length} billeder, ${CLUB}, frø 1, ${worldFile})`);
 out('Eksempler: «vores mod originalen». Berørte = afvigelser/tjekket den dag. Billedet for dag D er taget før 0x4c7ac0(D, 2, 1); vores spil står ved dag D−1, færdigspillet.');
 out('\n## Første afvigelse pr. område (uden felter med tilfældige inddata)');

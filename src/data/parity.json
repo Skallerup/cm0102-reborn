@@ -220,12 +220,12 @@
         },
         {
           "id": "eco-x44",
-          "title": "dq-01 kontraktens tilfredshed +0x44: pr. spiller = talrækken (støj), men gns. ligger +1,7–2,8 over oraklet fra 17/8 i alle 3 frø (fredagsbilleder; oraklets spredning ±0,6), allerede +1,4 i opstarten 20/7→3/8 (0x4ca6d0/0x4cb0a0/0x4cb250, venskabskampene?)",
+          "title": "dq-01 kontraktens tilfredshed +0x44 gns. +1,4–2,8 over oraklet: IKKE kampene – 0x5ce2d0 R1 0x5cf8c8 (+5 hver dag, Professionalism +0x5b > 14, ingen klager, klubtabellen +5 = 0 – ens hos begge) rammer flere hos os. Engelske spillere med Professionalism udfyldt (0 i databasen, 0x535ff6: trunc((rand(20)+1 + rand(20)+1)/2)) > 14: vores 524/513/499 af 2945 (frø 1–3; = teorien 486 ± 20, vores udfyldning er bit for bit 0x535ff6), oraklets 461/460/453 – systematisk under teorien; puljen 0xaa2454's nabopar giver teorien (16,5 %), så årsagen er en senere skriver til staff +0x5b eller en anden udfyldningsvej i oraklet (ikke fundet). Databasens værdier ens (1996/1996). X44_DUMP i lockstep",
           "size": "M",
           "hours": 4,
           "gain": 1,
           "status": "open",
-          "link": "0x4ca6d0"
+          "link": "0x5cf8c8"
         },
         {
           "id": "eco-2026",
