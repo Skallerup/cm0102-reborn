@@ -701,8 +701,9 @@ export function cmMatchIncome(g: GameState, f: Fixture, att: number, codes: Matc
   let tv = 0;
   if (codes.b3b === 0) tv = 25000; else if (codes.b3b === 1) tv = 75000; else if (codes.b3b === 2) tv = 125000;
   else if (codes.b3a === 8 || codes.b3a === 7) { const s = repH + repOf(g, A); tv = s > 10000 ? 125000 : s > 7500 ? 75000 : 25000; }
-  else if (codes.b3a === 6) tv = 12500 * Math.max(codes.compRep, 5);
-  else if (codes.b3a === 4) tv = 2500 * Math.max(codes.compRep, 5);
+  // 0x59ab17/0x59ab6a: max(rep, 5) × 125000 resp. × 25000, så imul 0x66666667 + sar 3 = /20 (ikke /10) → 6250 resp. 1250 pr. omdømmepoint
+  else if (codes.b3a === 6) tv = 6250 * Math.max(codes.compRep, 5);
+  else if (codes.b3a === 4) tv = 1250 * Math.max(codes.compRep, 5);
   const k = nation7e(g, H);
   if (k === 2) { tv = idiv(tv, 5); plus = idiv(plus, 2); cost = idiv(cost, 4); ops = idiv(ops, 2); }
   else if (k !== 1) { tv = idiv(tv, 10); plus = idiv(plus, 10); cost = idiv(cost, 15); ops = idiv(ops, 10); }
