@@ -276,6 +276,9 @@ function compareDay(v: View) {
     chk('spiller: moral (+0x45)', Math.round(p.morale) === m.s8(pr + 0x45), lab(`${p.morale} mod ${m.s8(pr + 0x45)}`));
     dist('spiller: moral (+0x45)', p.morale, m.s8(pr + 0x45));
     if (p.cmStaffState !== undefined) chk('spiller: indkøringsbyte (række +0xa)', p.cmStaffState === m.u8(row + 0xa), lab(`${p.cmStaffState} mod ${m.u8(row + 0xa)}`));
+    // byten drives af rand pr. ferie-/skadedag og dag (0x62c680/0x62d250/0x5ce2d0) – originalens globale rand-strøm kan ikke ramme samme spiller,
+    // så den enkelte værdi er støj; fordelingen er målet (dq-02, 6/12: dag 1 gns. 9,56 mod 9,69, sd 7,08 mod 7,13)
+    dist('spiller: indkøringsbyte (række +0xa)', p.cmStaffState ?? 0, m.u8(row + 0xa));
     if (p.cmRepMem) {
       const rm = [m.u16(pr + 9), m.u16(pr + 0xb), m.u16(pr + 0xd)], ro = p.cmRepMem.map((x) => Math.round(x * 50));
       chk('spiller: omdømme (+9/+0xb/+0xd)' + tag(dbRep), ro.every((x, i) => x === rm[i]), lab(`${ro} mod ${rm}`));
