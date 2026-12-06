@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Ugens hold: startspillerne placeres efter deres plads i kampens opstilling, som i originalen.", en: "Team of the Week: starting players are placed by their position in the match line-up, as in the original." },
       { da: "Nyheder uden sælgerklub begynder ikke længere med et ensomt 's' (fx 's Ronald Hamming har afvist kontrakttilbuddet'); gælder også gamle nyheder.", en: "News with no selling club no longer starts with a stray 's' (e.g. 's Ronald Hamming has rejected the contract offer'); also fixed for older saved news." },
       { da: "Hurtigere dage omkring nytår i lange karrierer, og færre fejlmeldinger om langsomme dage.", en: "Faster days around New Year in long careers, and fewer slow-day error reports." },
       { da: "Nye unge regens får nu originalens præcise CA og PA – også de svageste (før havde de altid mindst 20).", en: "New youth regens now get the original's exact CA and PA – including the weakest ones (previously never below 20)." },
