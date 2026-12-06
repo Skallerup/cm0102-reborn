@@ -2527,6 +2527,13 @@ function slDayRelease(g: GameState): void {
   const d = SL_DAY.get(g);
   if (d?.S) { (d.S.m as SparseMem).release(); d.S = undefined; d.seen = undefined; }
 }
+/** (hukommelse, 6/12 – game/dayMem.ts) efter dagen: dagens genbrugte hukommelse og 0x840d80's hurtige kontekst (FC.sp/day) slippes – det samme,
+ *  som en ny dato (slDay) og et spilskifte gør, så næste dag er den samme. Før lå gårsdagens hukommelse (Maximum ~60 MB sider) i live via FC.sp. */
+export function slForgetDay(g: GameState): void {
+  slDayRelease(g);
+  SL_DAY.delete(g);
+  FC.sp = null; FC.day = null;
+}
 const seenOf = (g: GameState, cid: number): PlanSeen => { const o = g.cmPlan?.[cid]; return { o, s: o?.s, st: o?.st ?? 0, fm: o?.fm ?? 0, c: o?.c ?? 0 }; };
 const INLINE_FRESH = ENV.CM_SL_INLINE_FRESH === '1';
 export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {

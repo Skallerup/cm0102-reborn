@@ -17,6 +17,7 @@ import type { GameState } from '../game/types';
 import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
 import { SL_PROGRESS } from '../game/cmShortlistGame';
 import { autosaveNow } from '../game/save';
+import { releaseDayMem } from '../game/dayMem';
 import { tabInactive } from '../game/tabLock';
 import { reportError } from '../online/errors';
 
@@ -126,8 +127,10 @@ async function runMain(opts: Opts): Promise<DayResult> {
   DAY_PROGRESS.cb = frac;
   SL_PROGRESS.cb = (f) => frac(0.02 + 0.13 * f, 'transfers');
   let saved = performance.now();
-  const afterDay = lowMemMobile() && wantPhoneSave() ? async () => {
-    if (performance.now() - saved < 4000) return;
+  const low = lowMemMobile(), save = low && wantPhoneSave();
+  const afterDay = low ? async () => {
+    if (!(globalThis as { __noDayMem?: boolean }).__noDayMem) releaseDayMem(gs());
+    if (!save || performance.now() - saved < 4000) return;
     await autosaveNow();
     saved = performance.now();
   } : undefined;

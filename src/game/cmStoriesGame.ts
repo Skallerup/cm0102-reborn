@@ -53,6 +53,14 @@ const DAY = new WeakMap<GameState, DayMem>();
 const LOG = 0x7f800000, LOG_CAP = 0x8000;
 type LogRec = [number, number, number, number, number, number];
 
+/** (hukommelse, 6/12 – 2 GB-telefoner, Continue i hovedtråden) dagens mediehukommelse slippes efter dagen: den bygges alligevel igen for en ny dato
+ *  (dayMem), så spillet er det samme – før lå gårsdagens (Maximum ~50 MB sider) i live, til den næste var bygget. Siderne går tilbage til puljen. */
+export function dropStoriesDayMem(g: GameState): void {
+  const d = DAY.get(g);
+  if (!d) return;
+  DAY.delete(g);
+  (d.M.c.m as { release?: () => void }).release?.();
+}
 function dayMem(g: GameState): DayMem {
   const d = DAY.get(g);
   if (d && d.date === g.date) return d;
