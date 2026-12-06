@@ -99,7 +99,9 @@ const isRandIn = (f: string) => f.includes('[tilfældige inddata]') || f.include
 const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s*%/g, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
 /** felter, hvis fordeling har et andet navn i cm-day-lockstep.ts (norm(felt) → fordelingens nøgle). dq-06 (6/12): hvem der er skadet ved
  *  start trækkes i forkørslen 0x5cc850 (0x62b7b0 hver dag fra 1/1) med vores egen talrække – andelen skadede er oraklets (52/52 billeder) */
-const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede' };
+/*  dq-11 (6/12): PA ved spilstart (paSwap 0x53621b + under 25 år 1/25 ny PA) trækkes med vores egen talrække – andelen med PA ≠ databasens er
+ *  oraklets (3 frø: over 25 år 1,20 % mod 1,24 %, under 25 år 5,53 % mod 4,89 %) */
+const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)' };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
 function okDist(o: number, t: number): boolean {

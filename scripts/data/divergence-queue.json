@@ -33,6 +33,29 @@
   {
    "kind": "felt",
    "day": "2001-07-14",
+   "field": "spiller: indkøringsbyte (række +0xa)",
+   "area": "spiller",
+   "owner": "Alex Allen (Gainsborough Trinity)",
+   "affected": "3969/4360 første dag, spids 3969",
+   "peakFrac": 0.9530443756449949,
+   "peakBad": 3969,
+   "daysBad": 52,
+   "size": "L",
+   "impact": 5159.7,
+   "parity": "(intet punkt)",
+   "parityStatus": "",
+   "fns": [
+    "staffStateDaily"
+   ],
+   "where": "src/game/cmPlayerData.ts · ~/cm0102-engine/notes/staff-state.md",
+   "verdict": "opgave",
+   "why": "",
+   "example": "Alex Allen (Gainsborough Trinity): 5 mod 0",
+   "id": "dq-02"
+  },
+  {
+   "kind": "felt",
+   "day": "2001-07-14",
    "field": "kontrakt: trupstatus (+0x4f høj nibble)",
    "area": "kontrakt",
    "owner": "Andreas Dahl (Coventry City)",
@@ -52,7 +75,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Andreas Dahl (Coventry City): 5 mod 6",
-   "id": "dq-02"
+   "id": "dq-03"
   },
   {
    "kind": "felt",
@@ -75,7 +98,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Nicky Banger (Plymouth Argyle): 2002-08-04 mod 2003-06-07",
-   "id": "dq-03"
+   "id": "dq-04"
   },
   {
    "kind": "felt",
@@ -99,30 +122,6 @@
    "verdict": "opgave",
    "why": "",
    "example": "Keith Evans (Leigh RMI): false mod true",
-   "id": "dq-04"
-  },
-  {
-   "kind": "felt",
-   "day": "2001-07-14",
-   "field": "skade: skadet (Injury +0xe ≠ −1)",
-   "area": "skade",
-   "owner": "Stuart Edwards (Leeds United)",
-   "affected": "159/4942 første dag, spids 568",
-   "peakFrac": 0.11382765531062124,
-   "peakBad": 568,
-   "daysBad": 52,
-   "size": "M",
-   "impact": 738.4,
-   "parity": "(intet punkt)",
-   "parityStatus": "",
-   "fns": [
-    "0x62c080 kondition/skade",
-    "0x62c400 skadestatus"
-   ],
-   "where": "src/game/cmFitness.ts · ~/cm0102-engine/notes/agent-notes/agent-a0202f53071c19313.md",
-   "verdict": "opgave",
-   "why": "",
-   "example": "Stuart Edwards (Leeds United): type 64 mod -",
    "id": "dq-05"
   },
   {
@@ -222,29 +221,6 @@
   {
    "kind": "felt",
    "day": "2001-07-14",
-   "field": "spiller: PA",
-   "area": "spiller",
-   "owner": "Carlos Edwards (Wrexham)",
-   "affected": "161/2963 første dag, spids 166",
-   "peakFrac": 0.055167829843801926,
-   "peakBad": 166,
-   "daysBad": 52,
-   "size": "M",
-   "impact": 215.8,
-   "parity": "sel-fck, sel-retire",
-   "parityStatus": "sel-fck:done, sel-retire:done",
-   "fns": [
-    "0x5d38f9 udvikling"
-   ],
-   "where": "src/game/cmDevelop.ts · ~/cm0102-engine/notes/cm-development.md",
-   "verdict": "opgave",
-   "why": "",
-   "example": "Carlos Edwards (Wrexham): 113 mod 135",
-   "id": "dq-10"
-  },
-  {
-   "kind": "felt",
-   "day": "2001-07-14",
    "field": "økonomi: saldo ±1 %",
    "area": "økonomi",
    "owner": "Arsenal",
@@ -264,7 +240,7 @@
    "why": "fordelingen «økonomi: saldo (£)» uden for spredningen fra 2001-10-06 (37/52 billeder)",
    "example": "Arsenal: 24674747 mod 27526742",
    "bias": "-17 % (vores − orakel)",
-   "id": "dq-11"
+   "id": "dq-10"
   },
   {
    "kind": "felt",
@@ -287,7 +263,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Aston Villa: 7000 mod 7002",
-   "id": "dq-12"
+   "id": "dq-11"
   },
   {
    "kind": "felt",
@@ -311,7 +287,7 @@
    "why": "fordelingen «økonomi: sæsonpost tv (£)» uden for spredningen fra 2001-07-14 (47/52 billeder)",
    "example": "Aston Villa: 0 mod 62500",
    "bias": "12 % (vores − orakel)",
-   "id": "dq-13"
+   "id": "dq-12"
   },
   {
    "kind": "felt",
@@ -335,7 +311,7 @@
    "why": "fordelingen «økonomi: sæsonpost gate (£)» uden for spredningen fra 2001-07-14 (13/49 billeder)",
    "example": "Aston Villa: 0 mod 222650",
    "bias": "-15 % (vores − orakel)",
-   "id": "dq-14"
+   "id": "dq-13"
   },
   {
    "kind": "felt",
@@ -359,7 +335,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Aston Villa: 8 mod 7",
-   "id": "dq-15"
+   "id": "dq-14"
   },
   {
    "kind": "felt",
@@ -383,7 +359,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Exeter City: Freddie Little mod -",
-   "id": "dq-16"
+   "id": "dq-15"
   },
   {
    "kind": "felt",
@@ -407,7 +383,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Paul Morgan (Lincoln City): true mod false",
-   "id": "dq-17"
+   "id": "dq-16"
   },
   {
    "kind": "felt",
@@ -431,7 +407,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-07-17 Stuart Evans → Nuneaton Borough mod ingen handel",
-   "id": "dq-18"
+   "id": "dq-17"
   },
   {
    "kind": "felt",
@@ -455,7 +431,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-07-16 John Karelse → Sparta: ingen mod 2001-07-16 → Sparta",
-   "id": "dq-19"
+   "id": "dq-18"
   },
   {
    "kind": "felt",
@@ -480,7 +456,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Bruce Dyer (Barnsley): 10 mod 0",
-   "id": "dq-20"
+   "id": "dq-19"
   },
   {
    "kind": "felt",
@@ -503,7 +479,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Alain Sutter (-): nej mod ja",
-   "id": "dq-21"
+   "id": "dq-20"
   },
   {
    "kind": "felt",
@@ -527,7 +503,7 @@
    "why": "fordelingen «økonomi: sæsonpost sold (£)» uden for spredningen fra 2001-07-21 (34/51 billeder)",
    "example": "Blackpool: 0 mod 42478",
    "bias": "-12 % (vores − orakel)",
-   "id": "dq-22"
+   "id": "dq-21"
   },
   {
    "kind": "felt",
@@ -551,7 +527,7 @@
    "why": "fordelingen «økonomi: sæsonpost signOn (£)» uden for spredningen fra 2001-07-21 (49/51 billeder)",
    "example": "Barnsley: 0 mod 3061",
    "bias": "-11 % (vores − orakel)",
-   "id": "dq-23"
+   "id": "dq-22"
   },
   {
    "kind": "felt",
@@ -575,7 +551,7 @@
    "why": "fordelingen «økonomi: sæsonpost bought (£)» uden for spredningen fra 2001-07-28 (44/51 billeder)",
    "example": "Barnsley: 0 mod 8969",
    "bias": "8 % (vores − orakel)",
-   "id": "dq-24"
+   "id": "dq-23"
   },
   {
    "kind": "fordeling",
@@ -600,7 +576,7 @@
    "why": "uden for spredningen på 51/52 billeder",
    "example": "2001-07-21: 3.00 mod 47.00",
    "bias": "-97 % (vores − orakel)",
-   "id": "dq-25"
+   "id": "dq-24"
   },
   {
    "kind": "fordeling",
@@ -625,7 +601,7 @@
    "why": "uden for spredningen på 26/51 billeder",
    "example": "2001-07-21: 9.00 mod 20.00",
    "bias": "9 % (vores − orakel)",
-   "id": "dq-26"
+   "id": "dq-25"
   },
   {
    "kind": "felt",
@@ -649,7 +625,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Paul Hall (Walsall): true mod false",
-   "id": "dq-27"
+   "id": "dq-26"
   },
   {
    "kind": "felt",
@@ -672,7 +648,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-07-27: 0 () mod 1 (0x7d1×1)",
-   "id": "dq-28"
+   "id": "dq-27"
   },
   {
    "kind": "felt",
@@ -696,7 +672,7 @@
    "why": "fordelingen «økonomi: sæsonpost otherIn (£)» uden for spredningen fra 2001-08-04 (22/46 billeder)",
    "example": "Arsenal: 28326 mod 14661",
    "bias": "7 % (vores − orakel)",
-   "id": "dq-29"
+   "id": "dq-28"
   },
   {
    "kind": "fordeling",
@@ -721,7 +697,7 @@
    "why": "uden for spredningen på 40/51 billeder",
    "example": "2001-08-04: 7.00 mod 14.00",
    "bias": "14 % (vores − orakel)",
-   "id": "dq-30"
+   "id": "dq-29"
   },
   {
    "kind": "fordeling",
@@ -743,7 +719,7 @@
    "why": "uden for spredningen på 39/52 billeder",
    "example": "2001-08-04: 47.00 mod 54.00",
    "bias": "17 % (vores − orakel)",
-   "id": "dq-31"
+   "id": "dq-30"
   },
   {
    "kind": "felt",
@@ -767,7 +743,7 @@
    "why": "fordelingen «økonomi: sæsonpost interestOut (£)» uden for spredningen fra 2001-09-01 (38/46 billeder)",
    "example": "AFC Bournemouth: 0 mod 668",
    "bias": "37 % (vores − orakel)",
-   "id": "dq-32"
+   "id": "dq-31"
   },
   {
    "kind": "felt",
@@ -791,7 +767,7 @@
    "why": "fordelingen «økonomi: sæsonpost investments (£)» uden for spredningen fra 2001-08-04 (41/46 billeder)",
    "example": "Bolton Wanderers: 6800 mod 8369",
    "bias": "743 % (vores − orakel)",
-   "id": "dq-33"
+   "id": "dq-32"
   },
   {
    "kind": "felt",
@@ -814,7 +790,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-03 0xfa8 transfer.o.N|transfer.oFree.N|cm.stm.N [7504,2429,45339,0]: mangler hos os mod findes",
-   "id": "dq-34"
+   "id": "dq-33"
   },
   {
    "kind": "felt",
@@ -838,7 +814,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Barnsley: 0 mod 1",
-   "id": "dq-35"
+   "id": "dq-34"
   },
   {
    "kind": "felt",
@@ -862,7 +838,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Bradford City: 0 mod 14 (0 kampe)",
-   "id": "dq-36"
+   "id": "dq-35"
   },
   {
    "kind": "felt",
@@ -886,7 +862,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Bradford City: 0/0 mod 1/24 (nu 0/14, 0 kampe)",
-   "id": "dq-37"
+   "id": "dq-36"
   },
   {
    "kind": "felt",
@@ -910,7 +886,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Alan Miller (Scunthorpe United): Scunthorpe United mod Swansea City",
-   "id": "dq-38"
+   "id": "dq-37"
   },
   {
    "kind": "felt",
@@ -933,7 +909,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-18 Arsenal–West Ham United mangler hos os",
-   "id": "dq-39"
+   "id": "dq-38"
   },
   {
    "kind": "felt",
@@ -957,7 +933,7 @@
    "why": "fordelingen «økonomi: sæsonpost prize (£)» uden for spredningen fra 2001-09-29 (18/43 billeder)",
    "example": "Barnsley: 3480 mod 3723",
    "bias": "-18 % (vores − orakel)",
-   "id": "dq-40"
+   "id": "dq-39"
   },
   {
    "kind": "felt",
@@ -981,7 +957,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Fulham 6 mod 3",
-   "id": "dq-41"
+   "id": "dq-40"
   },
   {
    "kind": "felt",
@@ -1005,7 +981,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Fulham mod Leeds United (20 hold)",
-   "id": "dq-42"
+   "id": "dq-41"
   },
   {
    "kind": "felt",
@@ -1028,7 +1004,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-24 cm.stm.0 {\"to\":\"Ipswich\",\"last\":\"Woods\",\"name\":\"Charlie Woods\",\"from\": findes mod mangler (0xfa8)",
-   "id": "dq-43"
+   "id": "dq-42"
   },
   {
    "kind": "fordeling",
@@ -1053,7 +1029,7 @@
    "why": "uden for spredningen på 37/51 billeder",
    "example": "2001-09-01: 35.00 mod 39.00",
    "bias": "7 % (vores − orakel)",
-   "id": "dq-44"
+   "id": "dq-43"
   },
   {
    "kind": "felt",
@@ -1077,7 +1053,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-09-08 Arsenal–Sunderland 3-1 mod 3-0",
-   "id": "dq-45"
+   "id": "dq-44"
   },
   {
    "kind": "fordeling",
@@ -1102,7 +1078,7 @@
    "why": "uden for spredningen på 30/51 billeder",
    "example": "2001-09-15: 14.00 mod 4.00",
    "bias": "22 % (vores − orakel)",
-   "id": "dq-46"
+   "id": "dq-45"
   },
   {
    "kind": "felt",
@@ -1125,7 +1101,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Rik Lopez (Bristol Rovers): 2 mod 1",
-   "id": "dq-47"
+   "id": "dq-46"
   },
   {
    "kind": "fordeling",
@@ -1150,7 +1126,7 @@
    "why": "uden for spredningen på 21/46 billeder",
    "example": "2001-10-06: 24.00 mod 18.00",
    "bias": "16 % (vores − orakel)",
-   "id": "dq-48"
+   "id": "dq-47"
   },
   {
    "kind": "fordeling",
@@ -1175,7 +1151,7 @@
    "why": "uden for spredningen på 14/52 billeder",
    "example": "2001-10-20: 0.04 mod 0.02",
    "bias": "-9 % (vores − orakel)",
-   "id": "dq-49"
+   "id": "dq-48"
   },
   {
    "kind": "fordeling",
@@ -1200,7 +1176,7 @@
    "why": "uden for spredningen på 32/40 billeder",
    "example": "2001-12-01: 0.00 mod 4.00",
    "bias": "-100 % (vores − orakel)",
-   "id": "dq-50"
+   "id": "dq-49"
   },
   {
    "kind": "felt",
@@ -1224,7 +1200,7 @@
    "why": "fordelingen «økonomi: sæsonpost fines (£)» uden for spredningen fra 2002-04-27 (8/8 billeder)",
    "example": "Halifax Town: 0 mod 25000",
    "bias": "-100 % (vores − orakel)",
-   "id": "dq-51"
+   "id": "dq-50"
   },
   {
    "kind": "fordeling",
@@ -1249,7 +1225,7 @@
    "why": "uden for spredningen på 5/5 billeder",
    "example": "2002-06-08: 37.00 mod 0.00",
    "bias": "100 % (vores − orakel)",
-   "id": "dq-52"
+   "id": "dq-51"
   },
   {
    "kind": "felt",
@@ -1273,7 +1249,7 @@
    "why": "fordelingen «økonomi: sæsonpost seasonTickets (£)» uden for spredningen fra 2002-06-29 (2/2 billeder)",
    "example": "Barnsley: 438150 mod 946670",
    "bias": "-9 % (vores − orakel)",
-   "id": "dq-53"
+   "id": "dq-52"
   },
   {
    "kind": "felt",
@@ -1296,7 +1272,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-22: 6 mod 7",
-   "id": "dq-54"
+   "id": "dq-53"
   }
  ],
  "noise": [
@@ -1390,28 +1366,6 @@
    "verdict": "støj",
    "why": "fordelingen «spiller: moral (+0x45)» inden for spredningen på 52/52 billeder",
    "example": "Kieron Dyer (Newcastle United): 10 mod 16"
-  },
-  {
-   "kind": "felt",
-   "day": "2001-07-14",
-   "field": "spiller: indkøringsbyte (række +0xa)",
-   "area": "spiller",
-   "owner": "Alex Allen (Gainsborough Trinity)",
-   "affected": "3969/4360 første dag, spids 3969",
-   "peakFrac": 0.9530443756449949,
-   "peakBad": 3969,
-   "daysBad": 52,
-   "size": "L",
-   "impact": 5159.7,
-   "parity": "(intet punkt)",
-   "parityStatus": "",
-   "fns": [
-    "staffStateDaily"
-   ],
-   "where": "src/game/cmPlayerData.ts · ~/cm0102-engine/notes/staff-state.md",
-   "verdict": "støj",
-   "why": "fordelingen «spiller: indkøringsbyte (række +0xa)» inden for spredningen på 52/52 billeder",
-   "example": "Alex Allen (Gainsborough Trinity): 5 mod 0"
   },
   {
    "kind": "felt",
@@ -1751,6 +1705,29 @@
   {
    "kind": "felt",
    "day": "2001-07-14",
+   "field": "skade: skadet (Injury +0xe ≠ −1)",
+   "area": "skade",
+   "owner": "Stuart Edwards (Leeds United)",
+   "affected": "159/4942 første dag, spids 568",
+   "peakFrac": 0.11382765531062124,
+   "peakBad": 568,
+   "daysBad": 52,
+   "size": "M",
+   "impact": 738.4,
+   "parity": "(intet punkt)",
+   "parityStatus": "",
+   "fns": [
+    "0x62c080 kondition/skade",
+    "0x62c400 skadestatus"
+   ],
+   "where": "src/game/cmFitness.ts · ~/cm0102-engine/notes/agent-notes/agent-a0202f53071c19313.md",
+   "verdict": "støj",
+   "why": "fordelingen «skade: andel skadede» inden for spredningen på 52/52 billeder",
+   "example": "Stuart Edwards (Leeds United): type 64 mod -"
+  },
+  {
+   "kind": "felt",
+   "day": "2001-07-14",
    "field": "kondition: Fitness (Injury +8)",
    "area": "kondition",
    "owner": "Tony Roberts (Dagenham and Redbridge)",
@@ -1770,6 +1747,28 @@
    "verdict": "støj",
    "why": "fordelingen «kondition: Fitness (Injury +8)» inden for spredningen på 52/52 billeder",
    "example": "Tony Roberts (Dagenham and Redbridge): 8650 mod 8425"
+  },
+  {
+   "kind": "felt",
+   "day": "2001-07-14",
+   "field": "spiller: PA",
+   "area": "spiller",
+   "owner": "Carlos Edwards (Wrexham)",
+   "affected": "161/2963 første dag, spids 166",
+   "peakFrac": 0.055167829843801926,
+   "peakBad": 166,
+   "daysBad": 52,
+   "size": "M",
+   "impact": 215.8,
+   "parity": "sel-fck, sel-retire",
+   "parityStatus": "sel-fck:done, sel-retire:done",
+   "fns": [
+    "0x5d38f9 udvikling"
+   ],
+   "where": "src/game/cmDevelop.ts · ~/cm0102-engine/notes/cm-development.md",
+   "verdict": "støj",
+   "why": "fordelingen «spiller: PA ≠ databasens (andel)» inden for spredningen på 52/52 billeder",
+   "example": "Carlos Edwards (Wrexham): 113 mod 135"
   },
   {
    "kind": "felt",

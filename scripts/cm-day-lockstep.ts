@@ -218,7 +218,7 @@ function compareDay(v: View) {
     }
     chk('spiller: klub (staff +0x39 = den nuværende, også lejeklubben)', mClub === oClub, lab(`${oClub || '-'} mod ${mClub || '-'}`));
     // inddata, databasen ikke har (originalen trækker dem med tilfældige tal ved indlæsningen): sammenlignes kun som fordeling
-    const r = w.ratings[p.id] as undefined | { ca: number; tf?: unknown; paRaw?: number; rep?: number[]; rd?: number; attrs: number[] };
+    const r = w.ratings[p.id] as undefined | { ca: number; pa: number; tf?: unknown; paRaw?: number; rep?: number[]; rd?: number; attrs: number[] };
     const dbCa = !!r && r.ca > 1 && !r.tf, dbPa = !!r && r.paRaw === undefined, dbRep = !!r?.rep && r.rep.every((x) => x > 0);
     const dbRow = rowById.get(p.id), dbWage = dbRow ? +(dbRow[W_IX] ?? 0) > 0 : false, dbExp = dbRow ? !!dbRow[C_IX] : false;
     const dbAttrs = !!r && !r.attrs.some((x, i) => x === 0 && i < 36);
@@ -265,6 +265,9 @@ function compareDay(v: View) {
     chk('spiller: CA' + tag(dbCa), p.ca === m.s16(pr + 5), lab(`${p.ca} mod ${m.s16(pr + 5)}`));
     dist('spiller: CA', p.ca, m.s16(pr + 5));
     chk('spiller: PA' + tag(dbPa), p.pa === m.s16(pr + 7), lab(`${p.pa} mod ${m.s16(pr + 7)}`));
+    // dq-11 (6/12): PA ved spilstart trækkes om for alle (0x53621b paSwap 1/2000·1/750·1/100; under 25 år 1/25 ny PA 0x536a19) med vores egen
+    // talrække – hvem der rammes, er tilfældigt; andelen med PA ≠ databasens er fordelingen, der skal ramme oraklets (3 frø 6/12: ~1,2 %/~5 % over/under 25)
+    if (dbPa) dist('spiller: PA ≠ databasens (andel)', p.pa !== r!.pa ? 1 : 0, m.s16(pr + 7) !== r!.pa ? 1 : 0);
     if (p.cmInt) {
       const bad = INT_OFFS.map((o, i) => (p.cmInt![i] === m.s8(pr + o) ? -1 : i)).filter((i) => i >= 0);
       dist('spiller: interne egenskaber, gns. |forskel| pr. egenskab' + tag(dbAttrs && dbCa), INT_OFFS.reduce((t, o, i) => t + Math.abs(p.cmInt![i] - m.s8(pr + o)), 0) / 18, 0);
