@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): stallWatch STALL_MS 20 → 60 s
 - 2026-12-06 – Skudt live (v0.48.0): K5 r17: cmRepSeenByScout 0x5407e0/0x5408c0 (Rec, 0x7b62a0, 0x7b5be0 @0x7b608b); K5 177 → 176; fp uændret 01e7ee7e1b15156a
 - 2026-12-06 – Skudt live (v0.48.0): K5 r16: 0x768130/0x768200 + 0x931f90–0x932590 qsort lige = 0 (indsætningsrækkefølge), 0x8857e0 +0x49 direkte; K5 179 → 177. fp ændres kun af gemt rækkefølgefelt
 - 2026-12-06 – Skudt live (v0.48.0): dq-05 støj (fødder 0x5374f4 + udvikling) + dq-07: 0x537648 → 0x537b95 → målmandsreglen 0x537bb0 rand(6)+5 også uden manglende egenskaber (fillMissing); lockstep-tags + DIST_ALIAS, ATTRDUMP. 2001-fp → e547d51832cb25da
