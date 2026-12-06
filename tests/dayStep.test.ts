@@ -24,15 +24,15 @@ describe('dayStep', () => {
     expect(steps.indexOf('daily.processOffers')).toBeLessThan(steps.indexOf('contractManager'));
     expect(SLICE_STATS.phase).not.toBe('');
   });
-  it('vagthunden melder et trin, der hænger over 20 s, én gang pr. kørsel med trinnets samlede tid (6/12: højst 1 pr. kørsel, 3 pr. side)', () => {
+  it('vagthunden melder et trin, der hænger over 60 s, én gang pr. kørsel med trinnets samlede tid (6/12: højst 1 pr. kørsel, 3 pr. side)', () => {
     reported.length = 0; resetStallReports();
     let t = 0, step = 'daily.processOffers';
     const wd = stallWatch(() => step, () => '2001-08-20', () => t);
-    wd.check(); t = 19000; wd.check(); expect(reported).toEqual([]);
-    t = 21000; wd.check(); t = 40000; wd.check(); expect(reported).toEqual([]);
-    step = 'values'; t = 41000; wd.check();
-    expect(reported).toEqual(['ContinueStalled: daily.processOffers 2001-08-20 41s']);
-    t = 70000; wd.check(); step = 'x'; wd.check(); wd.end();
+    wd.check(); t = 59000; wd.check(); expect(reported).toEqual([]);
+    t = 61000; wd.check(); t = 80000; wd.check(); expect(reported).toEqual([]);
+    step = 'values'; t = 81000; wd.check();
+    expect(reported).toEqual(['ContinueStalled: daily.processOffers 2001-08-20 81s']);
+    t = 150000; wd.check(); step = 'x'; wd.check(); wd.end();
     expect(reported.length).toBe(1);
   });
 });

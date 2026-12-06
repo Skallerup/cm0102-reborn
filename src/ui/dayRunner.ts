@@ -23,11 +23,11 @@ import { reportError } from '../online/errors';
 import { noteContinueStep } from '../online/continueTrace';
 import { SLICE_STATS } from '../game/dayProgress';
 
-/** (6/12, Continue-hæng: 'N days done … last progress at Ns (daily)') hænger ét trin i 20 s, meldes trinnets navn (kun en melding, intet afbrydes).
+/** (6/12, Continue-hæng: 'N days done … last progress at Ns (daily)') hænger ét trin i 60 s, meldes trinnets navn (kun en melding, intet afbrydes).
  *  Fremdrift = trinnet eller datoen skifter. Meldingen sendes, når det langsomme trin er slut (med trinnets samlede tid), ved kørslens slutning
  *  (`end`, trinnet ikke færdigt: '+') eller senest efter STALL_OPEN_MS. Højst én melding pr. Continue-kørsel (én stallWatch) og STALL_PAGE_MAX pr. side.
  *  `now` kan overstyres i tests. */
-export const STALL_MS = 20000, STALL_OPEN_MS = 300000, STALL_PAGE_MAX = 3;
+export const STALL_MS = 60000, STALL_OPEN_MS = 300000, STALL_PAGE_MAX = 3;
 let stallReports = 0;
 /** kun til tests */
 export const resetStallReports = (): void => { stallReports = 0; };

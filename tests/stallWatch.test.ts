@@ -10,32 +10,32 @@ describe('stallWatch', () => {
     let t = 0, step = 'contractManager', date = '2002-12-30';
     const wd = stallWatch(() => step, () => date, () => t);
     wd.check();
-    t = 25000; wd.check();
+    t = 65000; wd.check();
     expect(sent).toEqual([]);
-    t = 61000; step = 'transfers'; wd.check();
-    expect(sent).toEqual(['ContinueStalled: contractManager 2002-12-30 61s']);
-    t = 100000; date = '2002-12-31'; step = 'contractManager'; wd.check();
-    t = 150000; wd.check(); step = 'x'; wd.check(); wd.end();
+    t = 75000; step = 'transfers'; wd.check();
+    expect(sent).toEqual(['ContinueStalled: contractManager 2002-12-30 75s']);
+    t = 120000; date = '2002-12-31'; step = 'contractManager'; wd.check();
+    t = 200000; wd.check(); step = 'x'; wd.check(); wd.end();
     expect(sent.length).toBe(1);
   });
   it('et trin, der stadig kører ved kørslens slutning, meldes med +', () => {
     let t = 0;
     const wd = stallWatch(() => 'transfers', () => '2001-07-27', () => t);
-    wd.check(); t = 30000; wd.check(); wd.end();
-    expect(sent).toEqual(['ContinueStalled: transfers 2001-07-27 30s+']);
+    wd.check(); t = 90000; wd.check(); wd.end();
+    expect(sent).toEqual(['ContinueStalled: transfers 2001-07-27 90s+']);
   });
   it('højst STALL_PAGE_MAX meldinger pr. side', () => {
     for (let i = 0; i < 6; i++) {
       let t = 0;
       const wd = stallWatch(() => 'daily', () => '2003-01-08', () => t);
-      wd.check(); t = 21000; wd.check(); wd.end();
+      wd.check(); t = 61000; wd.check(); wd.end();
     }
     expect(sent.length).toBe(STALL_PAGE_MAX);
   });
   it('korte trin meldes ikke', () => {
     let t = 0, step = 'a';
     const wd = stallWatch(() => step, () => 'd', () => t);
-    wd.check(); t = 19000; step = 'b'; wd.check(); wd.end();
+    wd.check(); t = 59000; step = 'b'; wd.check(); wd.end();
     expect(sent).toEqual([]);
   });
 });
