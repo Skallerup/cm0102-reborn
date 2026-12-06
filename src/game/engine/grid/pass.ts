@@ -223,7 +223,8 @@ export interface PassCtx {
   teamFoul(side: Side): void;
   /** afleveringen er sendt af sted efter duellen (statistik) */
   passStarted(p: GP): void;
-  /** match+0x4756 (1..4, *estimeret*) og match+1 (?) */
+  /** engine+0x4756's laveste byte = vinden 0..4 og banen engine+1 (init_match 0x6b8042/0x6b8055) – spillets kampe fra cmWeather.ts (Weather
+   *  0x923010/0x923970, ctx.weather → gridMatch WX_WIND/WX_PITCH); låsetrinet/laboratoriet fra GRID_UNKNOWN */
   weather: number;
   byte1: number;
   /** sub_600a50(spillerens klub +0xf9, 0, 1, 0, 0) for indlæg fra baglinjen (0x6fb306): klubben styres af et menneske (limen: ctx.humanClub/ctx.ai) */

@@ -3431,7 +3431,9 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       weather: WX_WIND, matchByte1: WX_PITCH } as Parameters<typeof shotScore>[0];
   };
   /** sub_700420(k: x, y, høj, type, &tilstand, &fumle): keeperværdien (shot.ts keeperValue). Grundværdien er handlingsevnen +0x16a (høj) /
-   *  +0x168 (0x700440), afstanden er keeperens til BOLDEN (0x70045e), mål imod = keeperens +0xf (0x700a5d). Uden keeper (sub_6ce110 = 0) *estimeret* */
+   *  +0x168 (0x700440), afstanden er keeperens til BOLDEN (0x70045e), mål imod = keeperens +0xf (0x700a5d). Uden keeper (sub_6ce110 = 0) når
+   *  originalen aldrig hertil: skuddet 0x702319 → 0x70231b–0x702389 og målet 0x70c0db logger fejlen (0x5e8290) og afslutter (0x945934(−1));
+   *  grenen k = null er kun et værn i porten */
   const keeper700420 = (k: GP | null, x: number, y: number, high: boolean, type: number) => k ? (sync(m), keeperValue)({ base: k.skill[high ? 0x28 : 0x27],
     w3b: k.matchCA, reflexes: k.f.reflexes, goalsConceded: k.b0f & 0xff, b8eaa: m.ballSpeed, distToBall: L.distFlat(k.x, k.y, m.ballX, m.ballY),
     isKeeper: k.pos === L.POS.keeper, down: k.busy, side: k.side, x: k.x, y: k.y, covers: H.keeperCovers(k.view!, x, y) }, { x, y }, type, rand)
