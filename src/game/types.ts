@@ -1079,6 +1079,9 @@ export interface PlayerMatchLine {
   /** gittermotoren: resultatpostens +0x36 = ftol(MATCH_PLAYER +0x4d) (0x72a934–0x72a93c), konditionen ved slutfløjt 0..10000 uden afrunding –
    *  0x62c080 sender den til Injury::set_match_condition 0x62bd10 (kampkonditionen Injury +0xa) */
   cmc?: number;
+  /** gittermotoren, startere: kamppostens holdblok +0x35 + 2·række (0x729ff0) = starttaktikkens pladsmaske +0x12d (engine+0xc3a8, kopieret
+   *  ved kampstart) – Team of the Week 0x769c70 (+0x404). Ikke i ældre rapporter */
+  pm?: number;
 }
 
 export interface MatchEvent {

@@ -266,6 +266,9 @@ export class GridSim implements LiveSim {
     });
     // spillerne efter indeks på holdet (MATCH_PLAYER+0x2e) – samme rækkefølge som gridMatch's idxOf
     this.byIdx = [0, 1].map((s) => this.g.m.gp.filter((q) => q.side === s)) as [GP[], GP[]];
+    // kampposten holdblok +0x35 + 2·i (0x729ff0 0x72a711–0x72a743: 0x5b2ae0(i, 0) på engine+0xc3a8 + 6371·side = starttaktikken,
+    // kopieret i init_match 0x6b8b0f) – startertes pladsmaske (+0x12d), som Team of the Week 0x769c70 læser (+0x404)
+    for (const t of this.teams) for (const sp of t.all) { const q = this.gpById.get(sp.p.id); if (!sp.line.sub && q && q.slot >= 0) sp.line.pm = q.pos & 0xffff; }
   }
 
   private makeSP(p: Player, team: number, slot: number, enteredAt: number): LiveSimPlayer {

@@ -200,9 +200,9 @@ export interface CmAwState {
   mg: Record<string, [number, number, number]>;
   mgM: string;
   won: CmAwWin[];
-  /** Team of the Week: ligakampenes poster [spiller, karakter, dato, klub, indskifter (1/0), kamp-id] pr. liga (0x769c70 læser Match_Stats'
-   *  kampposter; ældre spil har kun de tre første) */
-  wk?: Record<string, [number, number, string, number?, number?, number?][]>;
+  /** Team of the Week: ligakampenes poster [spiller, karakter, dato, klub, indskifter (1/0), kamp-id, startmaske] pr. liga (0x769c70 læser
+   *  Match_Stats' kampposter; ældre spil har kun de tre første). Startmasken (kun startere fra gittermotoren) = kamppostens +0x35 + 2·række */
+  wk?: Record<string, [number, number, string, number?, number?, number?, number?][]>;
   /** TEAM-prisens +0x1d (0x8aff00): datoen, ugens hold sidst blev regnet for, pr. pris-id */
   wkD?: Record<number, string>;
   /** YEAR_RATINGS: s = AWARD_MANAGER +0xc (udvalgte lande), r = +0x10 (omdømme > 2000) */
@@ -312,7 +312,11 @@ export function cmAwardsAfterMatch(g: GameState, f: Fixture, rep: MatchReport): 
       if (e) { e[1] += r; e[2]++; }
       else mr.r[p.id] = [g.clubs[p.club]?.league ?? '', r, 1, ageOn(p.dob, g.date)];
     }
-    if (week && (!line.sub || line.minutes > 0)) ((s.wk ??= {})[f.comp] ??= []).push([p.id, r, f.date, line.team === 0 ? f.home : f.away, line.sub ? 1 : 0, f.id]);
+    if (week && (!line.sub || line.minutes > 0)) {
+      const e: [number, number, string, number?, number?, number?, number?] = [p.id, r, f.date, line.team === 0 ? f.home : f.away, line.sub ? 1 : 0, f.id];
+      if (!line.sub && line.pm !== undefined) e.push(line.pm);                       // kamppostens +0x35 + 2·række (startmasken, 0x729ff0)
+      ((s.wk ??= {})[f.comp] ??= []).push(e);
+    }
     if (cs) {
       const c = (cs[p.id] ??= [0, 0, 0, 0, p.club, 0, 0]);
       const keeper = !line.sub && (p.pos[0] ?? 0) >= 15;
@@ -953,8 +957,9 @@ function teamOfWeek(g: GameState, s: CmAwState, comp: string, def: CmAwDef): voi
           if (e[2] < from || e[2] > cur || (e[5] !== undefined && !ids.has(e[5]))) continue;
           const p = g.players[e[0]];
           if (!p || p.virtual) continue;
-          // startere: *estimeret* spillerens maske (0x5b7d20) – kampposten +0x404 (pladsen i kampen) gemmes ikke hos os
-          lines.push({ pid: p.id, r: e[1], mask: e[4] ? expandMask(subMask(p)) : awardMask(p) });
+          // startere: kampposten +0x404 = holdblok +0x35 + 2·række (starttaktikkens pladsmaske, 0x729ff0); ældre gemte spil og kampe uden
+          // gittermotoren har den ikke → spillerens maske (0x5b7d20) som før
+          lines.push({ pid: p.id, r: e[1], mask: e[4] ? expandMask(subMask(p)) : e[6] !== undefined ? expandMask(e[6]) : awardMask(p) });
         }
         if (lines.length > 20) break;
       }

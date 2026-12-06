@@ -108,6 +108,10 @@ describe('priserne i et spil (original DB, ægte tilstand)', { timeout: 600_000 
 
     // Team of the Week (0x769c70) regnes først, når prisskærmen viser den (0x414c20 @0x415300) – mandagen nærmest i dag
     const wk = ENGLAND_AWARDS.find((d) => d.kind === 'week' && d.tier === 1)!;
+    // startere har kamppostens +0x35 + 2·række (starttaktikkens pladsmaske, 0x729ff0) med; indskiftere ikke (0x5481a0 regnes ved visning)
+    const ents = Object.values(g.cmAw!.wk ?? {}).flat();
+    expect(ents.filter((e) => !e[4]).every((e) => typeof e[6] === 'number' && e[6] > 0 && e[6] <= 0xfff)).toBe(true);
+    expect(ents.filter((e) => e[4]).every((e) => e[6] === undefined)).toBe(true);
     expect(cmAwardWins(g, wk.id)).toHaveLength(0);
     cmTeamOfWeekView(g, wk.id);
     const tw = cmAwardWins(g, wk.id)[0];
