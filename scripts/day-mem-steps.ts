@@ -28,9 +28,11 @@ const close = () => {
   for (const e of st?.statistics ?? []) { r.n++; if (/Mark/.test(String(e.gcType))) r.live = Math.max(r.live, e.afterGC.heapStatistics.usedHeapSize); r.pre = Math.max(r.pre, e.beforeGC.heapStatistics.usedHeapSize); }
   r.ab = Math.max(r.ab, process.memoryUsage().arrayBuffers);
 };
-const flip = (ph: string) => { if (ph === phase) return; close(); phase = ph; tPh = performance.now(); prof = new GCProfiler(); prof.start(); };
+// GCK=n: fuld GC ved hvert trinskift (tæller i det gamle trin) og ved hvert n'te fremskridtskald – deterministisk levende top (uden flydende affald)
+const GCK = +(process.env.GCK ?? 0); let gck = 0;
+const flip = (ph: string) => { if (ph === phase) return; if (GCK) gc(); close(); phase = ph; tPh = performance.now(); prof = new GCProfiler(); prof.start(); };
 DAY_PROGRESS.step = (s) => flip(s);
-DAY_PROGRESS.cb = (_f, ph) => { if (ph) flip(`${SLICE_STATS.phase}>${ph}`); };
+DAY_PROGRESS.cb = (_f, ph) => { if (ph) flip(`${SLICE_STATS.phase}>${ph}`); if (GCK && ++gck % GCK === 0) gc(); };
 for (let d = 0; d < +daysS; d++) {
   const date = gs().date;
   gc(); console.log(`dagens start ${date}: levende ${MB(process.memoryUsage().heapUsed)} MB ab ${MB(process.memoryUsage().arrayBuffers)} MB`);

@@ -2531,16 +2531,21 @@ function slDay(g: GameState) {
 function slDayRelease(g: GameState): void {
   const d = SL_DAY.get(g);
   if (d?.S) { (d.S.m as SparseMem).release(); d.S = undefined; d.seen = undefined; }
+  slScratchForget();
+}
+/** (hukommelse, iPhone 6/12 del 2) kladdefelterne, der peger på en ønskelistehukommelse (EV 0x840d80, JUDGE 0x6e86d0, FC 0x840d80's hurtige
+ *  kontekst – alle sættes igen lige før brug; FC.day er S.frDay pr. hukommelse): slippes, når hukommelsen er færdig – før holdt de morgenens SlMem
+ *  (~100 MB JS) i live under kontraktmanagerens dag og 0x842c00's nye hukommelse. FR_DIAG.m er kun til målescripts. */
+function slScratchForget(): void {
+  EV.c = null; JUDGE.p = null; JUDGE.S = null; FC.sp = null; FC.day = null; FR_DIAG.m = undefined;
 }
 /** (hukommelse, 6/12 – game/dayMem.ts) efter dagen: dagens genbrugte hukommelse og 0x840d80's hurtige kontekst (FC.sp/day) slippes – det samme,
  *  som en ny dato (slDay) og et spilskifte gør, så næste dag er den samme. Før lå gårsdagens hukommelse (Maximum ~60 MB sider) i live via FC.sp. */
 export function slForgetDay(g: GameState): void {
   slDayRelease(g);
   SL_DAY.delete(g);
-  FC.sp = null; FC.day = null;
-  // (6/12, iPhone dræbt lige efter Continue-dagens slut) kladdefelterne pegede stadig på dagens hukommelse (~120 MB levende ind i næste dag);
-  // de sættes altid lige før brug (EV 0x840d80, JUDGE 0x6e86d0) – FR_DIAG.m er kun til målescripts
-  EV.c = null; JUDGE.p = null; JUDGE.S = null; FR_DIAG.m = undefined;
+  // (6/12, iPhone dræbt lige efter Continue-dagens slut) kladdefelterne (slScratchForget i slDayRelease) pegede stadig på dagens hukommelse
+  // (~120 MB levende ind i næste dag)
 }
 const seenOf = (g: GameState, cid: number): PlanSeen => { const o = g.cmPlan?.[cid]; return { o, s: o?.s, st: o?.st ?? 0, fm: o?.fm ?? 0, c: o?.c ?? 0 }; };
 const INLINE_FRESH = ENV.CM_SL_INLINE_FRESH === '1';
@@ -2635,7 +2640,7 @@ function offer842c00(g: GameState, reqs: [number, number][], rand: (n: number) =
 function* offer842c00Gen(g: GameState, reqs: [number, number][], rand: (n: number) => number): DayGen {
   const t0 = now();
   const S = yield* buildSlMemGen(g);
-  try { yield; yield* run842c00Gen(S, reqs, rand); } finally { (S.m as SparseMem).release(); }
+  try { yield; yield* run842c00Gen(S, reqs, rand); } finally { (S.m as SparseMem).release(); slScratchForget(); }
   SL_OFFERED.days++; SL_OFFERED.ms += now() - t0;
 }
 

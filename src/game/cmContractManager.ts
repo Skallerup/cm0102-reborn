@@ -304,7 +304,15 @@ renewalHooks.offer = cmContractRenewals;
 
 function cmContractManagerRun(g: GameState, renew?: Player[], ext?: Player[]): void { drain(cmContractManagerRunGen(g, renew, ext)); }
 function* cmContractManagerRunGen(g: GameState, renew?: Player[], ext?: Player[]): DayGen {
-  if (!cmCmOn(g)) return;
+  const offered = yield* cmContractManagerMemGen(g, renew, ext);
+  if (!offered) return;
+  yield;
+  yield* cmSlOffer842c00Gen(g, offered.filter(([pid]) => g.players[pid]?.club));
+}
+/** (hukommelse, iPhone 6/12) CONTRACT_MANAGER på sin egen hukommelse; svarer med 0x842c00's anmodninger. Hukommelsen (sider + W/byMem/lukninger
+ *  i denne generators ramme) slippes, før ønskelisternes hukommelse bygges til 0x842c00 – før levede begge samtidig (nytårsdagenes top). */
+function* cmContractManagerMemGen(g: GameState, renew?: Player[], ext?: Player[]): DayGen<[number, number][] | null> {
+  if (!cmCmOn(g)) return null;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   const S: CmCmState = (g.cmCm ??= { dec: [], off: [], row: {} });
   const T = dayNum(g.date), A = date2330();
@@ -319,7 +327,7 @@ function* cmContractManagerRunGen(g: GameState, renew?: Player[], ext?: Player[]
   for (const p of ext ?? []) clubs.add(p.club);
   for (const pid of due) { const p = g.players[pid]; if (p?.club && g.clubs[p.club]) clubs.add(p.loan?.from ?? p.club); }
   if (!renew) CMD_STATS.days++;
-  if (!clubs.size) { if (t0) CMD_STATS.ms += performance.now() - t0; return; }
+  if (!clubs.size) { if (t0) CMD_STATS.ms += performance.now() - t0; return null; }
   const signed: { p: Player; k: number }[] = [], released: Player[] = [], offered: [number, number][] = [];
   const news: HumanNews[] = [];
   let M: WantMem | null = null;
@@ -546,8 +554,8 @@ function* cmContractManagerRunGen(g: GameState, renew?: Player[], ext?: Player[]
   for (const k of Object.keys(S.row)) if (!live(+k)) delete S.row[+k];
   CMD_STATS.cand += cands.length; CMD_STATS.clubs += clubs.size; CMD_STATS.signed += signed.length;
   if (t0) CMD_STATS.ms += performance.now() - t0;
-  yield;
-  yield* cmSlOffer842c00Gen(g, offered.filter(([pid]) => g.players[pid]?.club));
+  (m as { release?: () => void }).release?.();
+  return offered;
 }
 
 /** CONTRACT_MANAGER's nyheder til menneskets klub (0x7861e0: kun klubbens menneskemanager):
