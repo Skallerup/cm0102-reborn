@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.4',
+    date: '2026-12-06',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "iPhone: Continue Game blev genindlæst efter en dag – gårsdagens hukommelse frigives nu mellem dagene (ca. 100 MB mindre), og spillet opdaterer sig ikke længere selv midt i Continue.", en: "iPhone: Continue Game reloaded after a day – the previous day's memory is now released between days (about 100 MB less), and the game no longer updates itself in the middle of Continue." },
+    ],
+  },
+  {
     version: '0.48.3',
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
