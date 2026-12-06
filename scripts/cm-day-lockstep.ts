@@ -58,7 +58,7 @@ const dayIx = process.env.SNAPS ? null : readDaySnapIndex(process.env.DAYSNAP ??
 const STEP = Math.max(1, Number(process.env.STEP ?? 1));
 type Snap = [string, string, () => SparseMem];
 const snaps: Snap[] = dayIx
-  ? dayIx.snaps.filter((e, i, xs) => e.iso <= until && (i % STEP === 0 || i === xs.length - 1 || e.iso === until)).map((e) => [`${dayIx.dir}/${e.file}`, e.iso, () => loadDaySnap(dayIx, e)])
+  ? dayIx.snaps.filter((e, i, xs) => e.iso <= until && (i % STEP === Number(process.env.OFFSET ?? 0) || i === xs.length - 1 || e.iso === until)).map((e) => [`${dayIx.dir}/${e.file}`, e.iso, () => loadDaySnap(dayIx, e)])
   : (process.env.SNAPS ? process.env.SNAPS.split(',').map((x) => x.split(':') as [string, string]) : KNOWN)
     .filter(([f, d]) => d <= until && existsSync(f)).sort((a, b) => a[1].localeCompare(b[1])).map(([f, d]) => [f, d, () => loadSnap(f)]);
 const missing = dayIx ? [] : KNOWN.filter(([f]) => !existsSync(f)).map(([f]) => f);
@@ -249,6 +249,13 @@ function compareDay(v: View) {
       dist('transferstatus: andel transferønske (bit 8)', ob4e & 8 ? 1 : 0, b4e & 8 ? 1 : 0);
       dist('transferstatus: andel lejelistet', p.loanListed ? 1 : 0, b4e & 2 ? 1 : 0);
       chk('kontrakt: tællere +0x44 (tilfredshed)', (p.cmContract?.b44 ?? 0) === m.s8(k + 0x44), lab(`${p.cmContract?.b44} mod ${m.s8(k + 0x44)}`));
+      // dq-01 (6/12): +0x44 flyttes af tilfældige hændelser (kampens rand(21 − Ambition) < 4 → ±3, 0x4cb0a0/0x4cb250, 0x5d188f's tilbud/klager,
+      // medierne) med vores egen talrække – hvem der rammes, er tilfældigt; gennemsnit og andelen ≠ 0 er fordelingen, der skal ramme oraklets.
+      // Billederne på kampdage er skæve (oraklets billede har dagens kampe, vores ikke – 14/7 Intertoto Villa/Newcastle +0x3f 10 → 11; 11/8
+      // Football League: andel ≠ 0 0,69 mod 0,90). OFFSET=6 STEP=14 = fredagsbilleder. 3 frø 6/12 (fredage): andelen ens, men gns. vores
+      // +1,7–2,8 over oraklet fra 17/8 i alle frø (oraklets frøspredning ±0,6), allerede +1,4 i opstarten 20/7 → 3/8 – ikke støj, årsag ikke fundet.
+      dist('kontrakt: tilfredshed +0x44 (gns.)', p.cmContract?.b44 ?? 0, m.s8(k + 0x44));
+      dist('kontrakt: tilfredshed +0x44 (andel ≠ 0)', (p.cmContract?.b44 ?? 0) ? 1 : 0, m.s8(k + 0x44) ? 1 : 0);
       chk('kontrakt: flag +0x45', (p.cmContract?.b45 ?? 0) === m.u32(k + 0x45), lab(`${(p.cmContract?.b45 ?? 0).toString(16)} mod ${m.u32(k + 0x45).toString(16)}`));
       // bonusserne +0x10/+0x14/+0x18 (−1 = ingen) – 0x4ca6d0 betaler dem efter kampen (Finance::add_bonus 0x599960)
       const ob = c.cmBonusGbp ?? [-1, -1, -1], mb = [m.s32(k + 0x10), m.s32(k + 0x14), m.s32(k + 0x18)];

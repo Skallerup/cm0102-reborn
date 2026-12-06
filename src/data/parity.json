@@ -219,6 +219,15 @@
           "link": "notes/agent-notes/eco-renew/NOTES.md"
         },
         {
+          "id": "eco-x44",
+          "title": "dq-01 kontraktens tilfredshed +0x44: pr. spiller = talrækken (støj), men gns. ligger +1,7–2,8 over oraklet fra 17/8 i alle 3 frø (fredagsbilleder; oraklets spredning ±0,6), allerede +1,4 i opstarten 20/7→3/8 (0x4ca6d0/0x4cb0a0/0x4cb250, venskabskampene?)",
+          "size": "M",
+          "hours": 4,
+          "gain": 1,
+          "status": "open",
+          "link": "0x4ca6d0"
+        },
+        {
           "id": "eco-2026",
           "title": "2026/27-økonomi: løn 142 % af omsætning i PL, merch ≈ gate, 22 % af klubberne i minus ved sæsonslut (gen-måling 27/11, MODERN_PARITY top 5)",
           "size": "M",
