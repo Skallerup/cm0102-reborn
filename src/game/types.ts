@@ -175,6 +175,10 @@ export interface Player {
   cmMem?: 1;
   /** nummeret i originalens hukommelse (staff +0 efter 0x524d70 – cmWageGame.ts cmMemNumber; 0x864550's id / [0xae2364]) */
   cmMemId?: number;
+  /** spillerpostens id (+0, [staff+0x61]→+0): 0x524d70 nummererer spillerposterne fortløbende i staff-rækkefølgen blandt de beholdte (oraklets
+   *  dagsbillede 14/7-01: 0..6780 uden huller, stigende med staff-indekset); en regen (0x7abac0) får den pensioneredes post (RegenSeed.rec).
+   *  cmWageGame.ts cmMemNumber; computerens opstilling før kampen (matchSubs.ts recordId) */
+  cmRec?: number;
   /** staff +0x1e: anden nationalitet fra den originale database (eller fået efter fem år i Storbritannien, 0x8c7330) – cmPermit.ts */
   cmNation2?: number;
   /** staff +0x3e: datoen han kom til klubben ifølge den originale database – cmPermit.ts */
@@ -1780,6 +1784,8 @@ export interface RegenSeed { from: string; nation: number; pos: number[]; side: 
   due?: string;
   /** (cmRetire.ts) den pensionerede spillers id – regen'en får hans spillerpost (0x7abac0: staff +0x61 = posten fra køens indgang) */
   fromId?: number;
+  /** den pensionerede spillers spillerpost-id (Player.cmRec) – regen'en får posten (0x7abac0: staff +0x61 = puljens post) */
+  rec?: number;
   /** (cmRegen.ts) puljepostens anden nation (+8, staff +0x1e) */
   n2?: number;
   /** (cmRegen.ts) puljepostens øvrige bytes, som regen'en arver (0x7abac0): de interne (Player.cmInt), fødderne +0x30/+0x3b, Free Role */

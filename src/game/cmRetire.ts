@@ -473,7 +473,7 @@ function retire(g: GameState, p: Player, e: CmRetEntry, today: string, rand: Ran
     if (d > 365) { d = rand(35); y++; }
     due = new Date((D0(y) + d) * 86400000).toISOString().slice(0, 10);
   }
-  const seed: RegenSeed = { from: pname(p), nation: p.nation, pos: p.pos.slice(), side: p.side.slice(), foot: p.foot === 'L' ? 'L' : p.foot === 'B' ? 'B' : 'R', pa: p.pa, attrs: p.attrs.map((a) => Math.round(a)), fromId: p.id };
+  const seed: RegenSeed = { from: pname(p), nation: p.nation, pos: p.pos.slice(), side: p.side.slice(), foot: p.foot === 'L' ? 'L' : p.foot === 'B' ? 'B' : 'R', pa: p.pa, attrs: p.attrs.map((a) => Math.round(a)), fromId: p.id, ...(p.cmRec !== undefined ? { rec: p.cmRec } : {}) };
   // (cmRegen.ts) i originalens hukommelse: posten i puljen (0x7a6335 – også når han bliver stab) og uden ikke-spillerpost en kø-post (0x7a64e2);
   // de øvrige (uden for hukommelsen – findes ikke i originalen): som før – regen'en af hans egen post på datoen
   // (0x7abac0) regen'en arver puljepostens bytes uændret – også de interne (cmInt; spillere uden: skønnet som ensureCmInt) og fødderne – og

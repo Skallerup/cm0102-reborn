@@ -414,6 +414,7 @@ function regenInherit(g: GameState, p: Player, rec: RegenSeed, s: number[] | und
   }
   cmIntSync(g, p);
   if (rec.fromId !== undefined) p.regenOf = rec.fromId;
+  if (rec.rec !== undefined) p.cmRec = rec.rec;                                     // 0x7abac0: den pensioneredes spillerpost
   p.value = Math.max(10_000, p.value);
 }
 
@@ -426,6 +427,7 @@ function regenProfile(p: Player, old: RegenSeed, r: Rng) {
   for (let i = 36; i < p.attrs.length && i < old.attrs.length; i++) p.attrs[i] = Math.max(1, Math.min(20, Math.round(old.attrs[i] + r.normal(0, 2))));
   p.pos = old.pos.slice(); p.side = old.side.slice();
   if (old.fromId !== undefined) p.regenOf = old.fromId;
+  if (old.rec !== undefined) p.cmRec = old.rec;
   p.value = Math.max(10_000, p.value);
 }
 

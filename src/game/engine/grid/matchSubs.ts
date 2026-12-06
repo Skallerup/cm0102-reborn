@@ -94,8 +94,10 @@ export interface MatchSubsEnv {
 const sh = (p: Player, k: string) => p.attrs[ATTRS.indexOf(k as never)] || 10;
 const s8 = (v: number) => (v << 24) >> 24;
 const s16 = (v: number) => (v << 16) >> 16;
-/** spillerpostens id (+0, dword) – 0x6ddd8b læser [player+0x6d]→+0. Kun låsetrinstesten har posten (GP.recRaw); ellers *estimeret* stab-id'et */
-export const recordId = (g: GP) => (g.recRaw ? ((g.recRaw[0] & 0xff) | ((g.recRaw[1] & 0xff) << 8) | ((g.recRaw[2] & 0xff) << 16) | ((g.recRaw[3] & 0xff) << 24)) >>> 0 : g.src.id);
+/** spillerpostens id (+0, dword) – 0x6ddd8b læser [player+0x6d]→+0. Låsetrinstesten har posten (GP.recRaw); ellers spilstartens nummerering
+ *  (Player.cmRec – cmWageGame.ts cmMemNumber: fortløbende i staff-rækkefølgen blandt de beholdte spillerposter, regens arver posten). Spillere uden
+ *  spillerpost i originalens hukommelse (spillets opdigtede, ikke-CM-spil, gamle gem) beholder spillets id */
+export const recordId = (g: GP) => (g.recRaw ? ((g.recRaw[0] & 0xff) | ((g.recRaw[1] & 0xff) << 8) | ((g.recRaw[2] & 0xff) << 16) | ((g.recRaw[3] & 0xff) << 24)) >>> 0 : g.src.cmRec ?? g.src.id);
 /** pladsens grundposition (gridMatch maskSlot → makePlayer): kolonne og række ud fra masken */
 function baseOf(mask: number, side: Side): { baseX: number; baseY: number } {
   if (mask & 1) return { baseX: 4, baseY: 0 };
