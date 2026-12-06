@@ -22,6 +22,14 @@ function done(R: X86, v: number): number {
   R.rv = R.ret(4); return R.rv;
 }
 
+/** (hastighed, 6/12 – Continue-hæng nytår: kontraktmanagerens 0x842c00 for tusinder af spillere × alle klubber) 0x842e10's pladsløkke kalder
+ *  0x84b6f0 for hver plads med samme kontrakt og klub – underkaldene 0x868210(kontrakt, klub), 0x8d0a70(person) og 0x8d0780(person, klub, flag)
+ *  afhænger ikke af pladsen, så svarene (og ecx/edx efter det sidste kald) genbruges for det næste kald med samme kontrakt og klub inden for samme
+ *  0x842e10-kald (`epoch` – fast_842e10.ts tæller op ved hvert kald). Underkaldene skriver kun deres stak og 0x54cc30's faste datofelter
+ *  [0xae2428..] (samme værdier ved samme inddata). Spillet 2026-12-28: 11,1 mio. kald, 9,2 mio. gentagelser. CM_84B6F0_MEMO=0: uden;
+ *  CM_84B6F0_MEMO=check: kalder alligevel og tæller afvigelser (MEMO84.bad). */
+export const MEMO84 = { epoch: 0, on: (typeof process !== 'undefined' ? process.env?.CM_84B6F0_MEMO : undefined) ?? '1', hits: 0, bad: 0 };
+const memo = { epoch: -1, con: 0, club: 0, a: 0, b: 0, d: 0, ecx: 0, edx: 0 };
 export function fast_84b6f0(c: CmCtx, ecx: number, args: number[]): number {
   if (TRACE.on) return f_84b6f0(c, ecx, args);
   const R = enter(c, ecx, args), m = R.m;
@@ -45,39 +53,54 @@ export function fast_84b6f0(c: CmCtx, ecx: number, args: number[]): number {
   R.logic(al, 8);
   if (al !== 0) return done(R, 1);
   const edi = m.u32(E + 0xc) | 0; R.edi = edi;                               // 84b721: 3. argument
-  R.push(0); R.push(0); R.push(edi >>> 0); R.ecx = esi;
-  R.call(0x868210, C3);
-  R.logic(R.eax >>> 0, 32);
-  if (R.eax === 0) {
-    // 84b735
-    R.push(R.eax >>> 0);
-    R.push(edi >>> 0);
-    let rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
-    R.push(rec >>> 0);
-    R.ecx = m.u32(0xde1f54) | 0;
-    R.call(0x8d0780, C3c);
-    const r = R.eax | 0;
-    m.w32(out, r >>> 0);                                                     // 84b756
-    rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
-    R.sub(r >>> 0, m.u32((rec + 0x52) >>> 0), 32);                            // 84b76f: cmp eax, [rec + 0x52]
+  // 868210 → (0: 8d0780(rec, klub, 0)) / (≠ 0: 8d0a70(rec) → ≠ 0: 8d0780(rec, klub, 1)); a, b, d = svarene
+  let a: number, b = 0, d = 0;
+  const hit = MEMO84.on !== '0' && memo.epoch === MEMO84.epoch && memo.con === esi && memo.club === edi;
+  if (hit && MEMO84.on !== 'check') {
+    MEMO84.hits++;
+    a = memo.a; b = memo.b; d = memo.d; R.ecx = memo.ecx; R.edx = memo.edx;
+  } else {
+    R.push(0); R.push(0); R.push(edi >>> 0); R.ecx = esi;
+    R.call(0x868210, C3);
+    a = R.eax | 0;
+    if (a === 0) {
+      // 84b735
+      R.push(0);
+      R.push(edi >>> 0);
+      R.push(((m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0) >>> 0);
+      R.ecx = m.u32(0xde1f54) | 0;
+      R.call(0x8d0780, C3c);
+      d = R.eax | 0;
+    } else {
+      // 84b77d
+      R.push(((m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0) >>> 0);
+      R.ecx = m.u32(0xde1f54) | 0;
+      R.call(0x8d0a70, C1c);
+      b = R.eax | 0;
+      if (b !== 0) {
+        // 84b7a4
+        R.push(1); R.push(edi >>> 0); R.push(((m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0) >>> 0);
+        R.ecx = m.u32(0xde1f54) | 0;
+        R.call(0x8d0780, C3c);
+        d = R.eax | 0;
+      }
+    }
+    if (hit && (a !== memo.a || b !== memo.b || d !== memo.d || (R.ecx | 0) !== memo.ecx || (R.edx | 0) !== memo.edx)) MEMO84.bad++;
+    memo.epoch = MEMO84.epoch; memo.con = esi; memo.club = edi; memo.a = a; memo.b = b; memo.d = d; memo.ecx = R.ecx | 0; memo.edx = R.edx | 0;
+  }
+  if (a === 0) {
+    m.w32(out, d >>> 0);                                                     // 84b756
+    const rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
+    R.sub(d >>> 0, m.u32((rec + 0x52) >>> 0), 32);                            // 84b76f: cmp eax, [rec + 0x52]
     const lt = R.cL ? 1 : 0;
     return done(R, lt);
   }
-  // 84b77d
-  let rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
-  R.push(rec >>> 0);
-  R.ecx = m.u32(0xde1f54) | 0;
-  R.call(0x8d0a70, C1c);
-  R.logic(R.eax >>> 0, 32);
-  if (R.eax === 0) return done(R, 0);
-  // 84b7a4
-  rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
-  R.push(1); R.push(edi >>> 0); R.push(rec >>> 0);
-  R.ecx = m.u32(0xde1f54) | 0;
-  R.call(0x8d0780, C3c);
-  m.w32(out, R.eax >>> 0);                                                   // 84b7c7
-  rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
-  R.sub(R.eax >>> 0, m.u32((rec + 0x52) >>> 0), 32);                          // 84b7da
+  R.eax = b; R.logic(b >>> 0, 32);
+  if (b === 0) return done(R, 0);
+  R.eax = d;
+  m.w32(out, d >>> 0);                                                       // 84b7c7
+  const rec = (m.u32(0xae23bc) + 110 * m.u32(esi >>> 0)) | 0;
+  R.sub(d >>> 0, m.u32((rec + 0x52) >>> 0), 32);                              // 84b7da
   if (!R.cLE) return done(R, 0);
   R.ecx = esi;                                                               // 84b7e4
   R.call(0x867d30, C0t);

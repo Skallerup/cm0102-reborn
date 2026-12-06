@@ -7,7 +7,7 @@ import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import { runUntil } from '../src/game/sim';
 import { DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
-import { stallWatch } from '../src/ui/dayRunner';
+import { stallWatch, resetStallReports } from '../src/ui/dayRunner';
 
 describe('dayStep', () => {
   it('en dag sætter trinnene (kun en tekst) i rækkefølge', async () => {
@@ -24,14 +24,15 @@ describe('dayStep', () => {
     expect(steps.indexOf('daily.processOffers')).toBeLessThan(steps.indexOf('contractManager'));
     expect(SLICE_STATS.phase).not.toBe('');
   });
-  it('vagthunden melder et trin, der hænger over 20 s, én gang', () => {
-    reported.length = 0;
+  it('vagthunden melder et trin, der hænger over 20 s, én gang pr. kørsel med trinnets samlede tid (6/12: højst 1 pr. kørsel, 3 pr. side)', () => {
+    reported.length = 0; resetStallReports();
     let t = 0, step = 'daily.processOffers';
     const wd = stallWatch(() => step, () => '2001-08-20', () => t);
     wd.check(); t = 19000; wd.check(); expect(reported).toEqual([]);
-    t = 21000; wd.check(); t = 40000; wd.check();
-    expect(reported).toEqual(['ContinueStalled: daily.processOffers 2001-08-20 21s']);
-    step = 'values'; t = 41000; wd.check(); t = 70000; wd.check();
-    expect(reported.length).toBe(2);
+    t = 21000; wd.check(); t = 40000; wd.check(); expect(reported).toEqual([]);
+    step = 'values'; t = 41000; wd.check();
+    expect(reported).toEqual(['ContinueStalled: daily.processOffers 2001-08-20 41s']);
+    t = 70000; wd.check(); step = 'x'; wd.check(); wd.end();
+    expect(reported.length).toBe(1);
   });
 });

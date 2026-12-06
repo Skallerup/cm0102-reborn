@@ -1,0 +1,50 @@
+// Tid pr. trin (SLICE_STATS.phase / dayStep) pr. dag i et langt spil + hash af spillet hver dag (til optimeringer, der ikke må ændre noget).
+//   [WORLD=public/data/world-original.json] [LOAD=gem.bin] [SAVE=gem.bin SAVE_AT=2002-12-26] [CLUB=Wrexham] [SEED=1] [SLOW=2000]
+//   npx tsx scripts/day-phase-times.ts <slutdato>
+// LOAD/SAVE: spillets eget gem (snapshot.ts) – kør til lige før vinduet én gang, og mål derefter kun vinduet.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readWorld } from './lib/world';
+import { createGame } from '../src/game/newgame';
+import { gs, setGame } from '../src/game/state';
+import { rng } from '../src/game/rng';
+import { continueGame, quickPlayUserMatch } from '../src/game/sim';
+import { DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
+import { serializeState, deserializeState } from '../src/game/snapshot';
+import { upgradeLoaded, ensureAllNumbers } from '../src/game/save';
+import { SL_OFFERED } from '../src/game/cmShortlistGame';
+import { FAST842E10 } from '../src/game/cmGen/fast_842e10';
+import { MEMO84 } from '../src/game/cmGen/fast_84b6f0';
+
+const until = process.argv[2] ?? '2003-01-20';
+if (process.env.LOAD) {
+  setGame(await deserializeState(new Blob([readFileSync(process.env.LOAD)]))); upgradeLoaded(); ensureAllNumbers();
+} else {
+  const world = readWorld(process.env.WORLD ?? 'public/data/world-original.json');
+  const eng = world.nations.findIndex((x) => x.name === 'England');
+  createGame(world, { managerName: 'Lab', managerNation: eng, clubId: world.clubs.find((c) => c[1] === (process.env.CLUB ?? 'Wrexham'))![0], activeNations: [eng], lang: 'en', masking: true, seed: +(process.env.SEED ?? 1), mode: 'authentic' });
+  gs().options.engine = 'original';
+}
+const rep = function (this: unknown, k: string, v: unknown) { return this === gs() && k === 'id' ? 0 : v instanceof Map ? { __map: [...v] } : v instanceof Set ? { __set: [...v] } : v; };
+const hash = () => createHash('sha256').update(`${rng.state}\n`).update(JSON.stringify(gs(), rep)).digest('hex').slice(0, 16);
+const HASH = process.env.HASH === '1';
+const all = createHash('sha256');
+let cur = '', t = 0;
+const times = new Map<string, number>();
+const flip = () => { const now = performance.now(); if (cur) times.set(cur, (times.get(cur) ?? 0) + now - t); t = now; cur = SLICE_STATS.phase; };
+DAY_PROGRESS.cb = () => flip();
+DAY_PROGRESS.step = () => flip();
+const SLOW = +(process.env.SLOW ?? 2000);
+const tAll = performance.now();
+while (gs().date < until) {
+  if (process.env.SAVE && gs().date === process.env.SAVE_AT) { writeFileSync(process.env.SAVE, Buffer.from(await (await serializeState(gs())).arrayBuffer())); console.log(`gemt ${gs().date}`); }
+  const st0 = [SL_OFFERED.calls, FAST842E10.calls, FAST842E10.quick];
+  const d = gs().date; times.clear(); cur = ''; t = performance.now();
+  const t0 = t;
+  const r = continueGame(); if (r.match !== undefined) quickPlayUserMatch();
+  flip();
+  const ms = performance.now() - t0;
+  if (HASH) { const h = hash(); all.update(h); if (process.env.DAILY) console.log(`${d} ${h}`); }
+  if (ms > SLOW) console.log(`${d} ${Math.round(ms)} ms [842c00 ${SL_OFFERED.calls - st0[0]}, 842e10 ${FAST842E10.calls - st0[1]} (hurtige ${FAST842E10.quick - st0[2]}) 84b6f0-genbrug ${MEMO84.hits}${MEMO84.bad ? ` AFVIGELSER ${MEMO84.bad}` : ''}]: ${[...times].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`);
+}
+console.log(`færdig ${gs().date} ${Math.round((performance.now() - tAll) / 1000)} s${HASH ? ` samlet ${all.digest('hex').slice(0, 16)}` : ''}`);

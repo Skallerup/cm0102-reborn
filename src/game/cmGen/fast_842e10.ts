@@ -7,6 +7,7 @@
 import { TRACE, type X86, enter, pendingX86 } from './x86';
 import type { CmCtx } from '../cmMem';
 import { f_842e10 } from './f_842e10';
+import { MEMO84 } from './fast_84b6f0';
 
 /** PC_HOOK ved 0x843063: 0 = fortsæt i de oversatte instruktioner (pladsen ved esi), 1 = løkken er slut (videre ved 0x8436e4) */
 export function skip842e10Slots(R: X86): number {
@@ -61,5 +62,7 @@ export function fast_842e10(c: CmCtx, ecx: number, args: number[]): number {
       }
     }
   }
-  return f_842e10(c, ecx, args);
+  // et nyt kald: 0x84b6f0's genbrug (fast_84b6f0.ts) gælder kun inden for ét kald – og ikke for kald, der kommer efter det
+  MEMO84.epoch++;
+  try { return f_842e10(c, ecx, args); } finally { MEMO84.epoch++; }
 }

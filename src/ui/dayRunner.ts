@@ -23,21 +23,32 @@ import { reportError } from '../online/errors';
 import { noteContinueStep } from '../online/continueTrace';
 import { SLICE_STATS } from '../game/dayProgress';
 
-/** (6/12, Continue-hæng: 'N days done … last progress at Ns (daily)') hænger ét trin i 20 s, meldes trinnets navn én gang (kun en melding, intet afbrydes).
- *  Fremdrift = trinnet eller datoen skifter (`touch`). `now` kan overstyres i tests. */
-export const STALL_MS = 20000;
+/** (6/12, Continue-hæng: 'N days done … last progress at Ns (daily)') hænger ét trin i 20 s, meldes trinnets navn (kun en melding, intet afbrydes).
+ *  Fremdrift = trinnet eller datoen skifter. Meldingen sendes, når det langsomme trin er slut (med trinnets samlede tid), ved kørslens slutning
+ *  (`end`, trinnet ikke færdigt: '+') eller senest efter STALL_OPEN_MS. Højst én melding pr. Continue-kørsel (én stallWatch) og STALL_PAGE_MAX pr. side.
+ *  `now` kan overstyres i tests. */
+export const STALL_MS = 20000, STALL_OPEN_MS = 300000, STALL_PAGE_MAX = 3;
+let stallReports = 0;
+/** kun til tests */
+export const resetStallReports = (): void => { stallReports = 0; };
 export function stallWatch(getStep: () => string, getDate: () => string, now: () => number = () => performance.now()) {
-  let last = now(), key = '', reported = false;
-  const touch = () => { last = now(); reported = false; };
+  let last = now(), key = '', step = '', date = '', stalled = false, sent = false;
+  const send = (open: boolean) => {
+    stalled = false;
+    if (sent || stallReports >= STALL_PAGE_MAX) return;
+    sent = true; stallReports++;
+    reportError(new Error(`ContinueStalled: ${step || '?'} ${date} ${Math.round((now() - last) / 1000)}s${open ? '+' : ''}`));
+  };
   const check = () => {
     const k = `${getDate()}|${getStep()}`;
-    if (k !== key) { key = k; touch(); return; }
-    if (!reported && now() - last >= STALL_MS) {
-      reported = true;
-      reportError(new Error(`ContinueStalled: ${getStep() || '?'} ${getDate()} ${Math.round((now() - last) / 1000)}s`));
-    }
+    if (k !== key) { if (stalled) send(false); key = k; step = getStep(); date = getDate(); last = now(); return; }
+    if (sent) return;
+    if (!stalled && now() - last >= STALL_MS) stalled = true;
+    if (stalled && now() - last >= STALL_OPEN_MS) send(true);
   };
-  return { touch, check };
+  /** kørslen er slut: et trin, der stadig er langsomt, meldes med tiden indtil nu */
+  const end = () => { check(); if (stalled) send(true); };
+  return { check, end };
 }
 
 /** Spillets egen kode fejlede i arbejderen (ikke arbejderen selv): hovedtrådens spil er urørt – det samme spil ville fejle på samme måde i
@@ -158,7 +169,7 @@ async function runMain(opts: Opts): Promise<DayResult> {
   } : undefined;
   try {
     return await runUntil({ ...rest, sliceMs: MAIN_SLICE_MS, afterDay });
-  } finally { clearInterval(wdTimer); DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined; SL_PROGRESS.cb = undefined; }
+  } finally { clearInterval(wdTimer); wd.end(); DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined; SL_PROGRESS.cb = undefined; }
 }
 function wantPhoneSave(): boolean {
   const g = gs();
@@ -218,7 +229,7 @@ function inWorker(opts: Opts): Promise<DayResult> {
     let wStep = '', wDate = start;
     const wd = stallWatch(() => wStep, () => wDate);
     const poll = setInterval(() => { wd.check(); if (!stopSent && shouldStop?.()) { stopSent = true; w.postMessage({ type: 'stop' } satisfies DayIn); } }, 100);
-    const done = () => { clearInterval(poll); w.onmessage = null; w.onerror = null; };
+    const done = () => { clearInterval(poll); wd.end(); w.onmessage = null; w.onerror = null; };
     w.onmessage = (e: MessageEvent<DayOut>) => {
       const m = e.data;
       if (m.type === 'save') return;
