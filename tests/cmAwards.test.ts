@@ -2,7 +2,7 @@
 // 0x8afa40 og en spillet august 2001 med Man Utd (den originale database i ægte tilstand).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { addCandidate, awardsStart, bestRated, cmAwardsDaily, cmAwardHistory, cmAwardName, cmAwardNations, cmAwardWins, ENGLAND_AWARDS, NATION_AWARDS, TEAM_SLOTS, teamSlots, type CmAwState, type YrEntry } from '../src/game/cmAwards';
+import { addCandidate, awardsStart, bestRated, cmAwardsDaily, cmAwardHistory, cmAwardName, cmAwardNations, cmAwardWins, cmTeamOfWeekView, ENGLAND_AWARDS, subMask, NATION_AWARDS, TEAM_SLOTS, teamSlots, type CmAwState, type YrEntry } from '../src/game/cmAwards';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { runUntil } from '../src/game/sim';
 import { gs } from '../src/game/state';
@@ -15,6 +15,15 @@ describe('priserne – originalens regler', () => {
     expect(cmAwardName(ENGLAND_AWARDS[0].id)).toBe('English Players Player of the Year');
     expect(cmAwardHistory(ENGLAND_AWARDS[0].id)[0]).toEqual([2001, ['Teddy Sheringham']]);
     expect(cmAwardHistory(ENGLAND_AWARDS[1].id)[0]).toEqual([2001, ['Steven Gerrard', 'Joe Cole', 'Wes Brown']]);
+  });
+
+  it('0x5481a0 indskifterens pladsmaske', () => {
+    const p = (pos: number[], side: number[]) => ({ pos, side }) as never;
+    expect(subMask(p([20, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1]))).toBe(1);
+    expect(subMask(p([1, 1, 20, 1, 1, 1, 1, 1], [1, 20, 1]))).toBe(0x704);                 // D + midt (side[1] = +0x19)
+    expect(subMask(p([1, 1, 1, 1, 1, 1, 20, 1], [1, 1, 1]))).toBe(0x740);                  // kun angriber → 0x40 | 0x700
+    expect(subMask(p([1, 1, 1, 16, 1, 1, 1, 1], [1, 1, 1]))).toBe(0x18);                   // ingen 20: første ≥ 15
+    expect(subMask(p([1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1]))).toBe(0x10);
   });
 
   it('landenes priser (award/*_awards.cpp): 27 lande, Danmark har 10 – ingen månedspriser', () => {
@@ -97,6 +106,15 @@ describe('priserne i et spil (original DB, ægte tilstand)', { timeout: 600_000 
     // spillets egne månedspriser er slået fra i ægte tilstand
     expect(g.news.some((n) => n.key.startsWith('award.month'))).toBe(false);
 
+    // Team of the Week (0x769c70) regnes først, når prisskærmen viser den (0x414c20 @0x415300) – mandagen nærmest i dag
+    const wk = ENGLAND_AWARDS.find((d) => d.kind === 'week' && d.tier === 1)!;
+    expect(cmAwardWins(g, wk.id)).toHaveLength(0);
+    cmTeamOfWeekView(g, wk.id);
+    const tw = cmAwardWins(g, wk.id)[0];
+    expect(new Date(tw.d + 'T00:00:00Z').getUTCDay()).toBe(1);
+    expect(tw.team!.filter(([pid]) => pid).length).toBeGreaterThanOrEqual(11);
+    cmTeamOfWeekView(g, wk.id);                                                          // samme dag: L = +0x1d = cur → intet ændres
+    expect(cmAwardWins(g, wk.id)[0]).toBe(tw);
     // 5/4 (0x579610 Date(5,3) – 0x549f70: dag 5 i april): PFA-priserne og årets hold af ligaens tal; Date(30,4) = 30/5: årets manager
     // (her med augusts tal – kravene sænkes −0,1 ad gangen)
     const date = g.date;

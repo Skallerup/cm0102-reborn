@@ -967,7 +967,8 @@ function teamOfWeek(g: GameState, s: CmAwState, comp: string, def: CmAwDef): voi
   const slots = teamSlots(def.layout);
   const team: (number | null)[] = slots.map(() => null);
   const masks = new Map<number, number>();
-  for (const l of lines) { const p = g.players[l.pid]; if (p) addCandidate(team, masks, p.id, l.mask, slots); }
+  // en flyttet beboers maske regnes af spilleren (0x8afbf4: 0x5b7d20), ikke den medgivne
+  for (const l of lines) { const p = g.players[l.pid]; if (p) { addCandidate(team, masks, p.id, l.mask, slots); masks.set(p.id, awardMask(p)); } }
   if (!team.some((x) => x !== null)) return;
   (s.wkD ??= {})[def.id] = cur;
   const prev = s.won.findIndex((w) => w.a === def.id);
