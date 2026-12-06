@@ -104,22 +104,28 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
 /*  dq-19 (6/12): +0x45's 0x10 (R4 0x5d1327, rand(20) pr. dag) – blandt spillere med trupstatus 7 hos begge er andelen oraklets (frø 1/2 8/9:
  *  136/144 og 134/137 af ~285); resten er dq-03 (hvem der har trupstatus 7) og de ikke porterede klagebit (≈1 %, egen fordeling) */
 const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)',
-  'kontrakt: flag +0x45': 'kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)' };
+  'kontrakt: flag +0x45': 'kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', 'klub: omdømme': 'klub: omdømme Δ fra start' };
+/*  dq-11 +0x80 (6/12): klubomdømmet skrives efter hver kamp (0x6d3de0), om tirsdagen af placeringen (0x5cd423), ved klubskifter (0x8c9720) og
+ *  op/nedrykning/titler – resultaterne og handlerne er vores egne. Gns. Δ fra start, 92 engelske ligaklubber, 3 frø mod 3 orakelfrø: 29/12 −10,0
+ *  mod −10,0, 9/3 −13,3 mod −15,0, 30/6 −21,0 mod −23,3 (vores frøs sd 10,5); dagsbillederne har kun frø 1, hvis forskel er op til ±8 jul–apr
+ *  (op/nedrykningen i maj ±30). Fordelinger med egen absolutte tolerance (≈ 2× vores frøspredning på gennemsnittet jul–apr): */
+const DIST_TOL: Record<string, number> = { 'klub: omdømme Δ fra start': 8 };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
-function okDist(o: number, t: number): boolean {
+function okDist(o: number, t: number, tol?: number): boolean {
+  if (tol !== undefined) return Math.abs(o - t) <= tol;
   const diff = Math.abs(o - t), scale = Math.max(Math.abs(o), Math.abs(t));
   if (scale < 1) return diff <= 0.02;
   if (scale < 50) return diff <= 3 || diff / scale <= 0.06;
   return diff / scale <= 0.06;
 }
-function distVerdict(byDay: Record<string, Dist>): { ok: number; tot: number; firstBad: string; bias: number; days: string[] } {
+function distVerdict(byDay: Record<string, Dist>, tol?: number): { ok: number; tot: number; firstBad: string; bias: number; days: string[] } {
   let ok = 0, tot = 0, firstBad = '', bias = 0; const bad: string[] = [];
   for (const [d, x] of Object.entries(byDay).sort((a, b) => a[0].localeCompare(b[0]))) {
     if (!x.n) continue;
     const o = x.ours / x.n, t = x.theirs / x.n;
     tot++;
-    if (okDist(o, t)) ok++; else { bad.push(d); if (!firstBad) firstBad = d; bias += (o - t) / (Math.abs(t) || Math.abs(o) || 1); }
+    if (okDist(o, t, tol)) ok++; else { bad.push(d); if (!firstBad) firstBad = d; bias += (o - t) / (Math.abs(t) || Math.abs(o) || 1); }
   }
   return { ok, tot, firstBad, bias: bad.length ? bias / bad.length : 0, days: bad };
 }
@@ -155,7 +161,7 @@ function analyse(raw: Raw): Row[] {
     if (isRandIn(field)) { verdict = 'støj'; why = 'tilfældige inddata: originalen trækker dem med rand ved indlæsningen'; }
     else if (dk) {
       usedDists.add(dk);
-      const v = distVerdict(raw.dists[dk]);
+      const v = distVerdict(raw.dists[dk], DIST_TOL[dk]);
       if (v.tot && v.ok / v.tot >= 0.75) { verdict = 'støj'; why = `fordelingen «${dk}» inden for spredningen på ${v.ok}/${v.tot} billeder`; }
       else if (v.tot) { why = `fordelingen «${dk}» uden for spredningen fra ${v.firstBad} (${v.tot - v.ok}/${v.tot} billeder)`; bias = `${(v.bias * 100).toFixed(0)} % (vores − orakel)`; }
     }
@@ -171,7 +177,7 @@ function analyse(raw: Raw): Row[] {
   // fordelinger uden tilknyttet felt (tællinger pr. dag, handler, ledige job, tabel …) – første billede uden for spredningen
   for (const [field, byDay] of Object.entries(raw.dists)) {
     if (usedDists.has(field) || isRandIn(field)) continue;
-    const v = distVerdict(byDay);
+    const v = distVerdict(byDay, DIST_TOL[field]);
     if (!v.tot || v.days.length < 2) continue;
     const mp = mapOf(field);
     const verdict: Row['verdict'] = v.ok / v.tot >= 0.75 ? 'støj' : 'opgave';

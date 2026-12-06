@@ -21,7 +21,7 @@
 //   CM_DBSIZE=2 npx tsx scripts/build-cm-data.mts <.orig-db/Original-3.9.60-Database-Swedish_fixed> <scratch>/world-dbs2.json 2001
 //   WORLD=<scratch>/world-dbs2.json node scripts/measure.mjs -- npx tsx scripts/cm-day-lockstep.ts [til-dato=2002-06-30]   (hel sæson pr. dag ≈ 19 min)
 // Miljø: SNAPS=<fil:iso,…> (ellers de kendte billeder nedenfor, de manglende springes over), EX=antal eksempler, ONLY=feltfilter, FINLOG=gate,tv,… (sæsonposterne pr. klub og dag),
-//        JSON=<fil> (alle tal), CLUB=Arsenal, SQUAD_DIFF=1 (pr. billede: engelske ligaklubbers spillere kun hos os / kun i originalen efter årsag;
+//        PRINTALL=<felt> (skriv hver afvigelse i feltet pr. dag), JSON=<fil> (alle tal), CLUB=Arsenal, SQUAD_DIFF=1 (pr. billede: engelske ligaklubbers spillere kun hos os / kun i originalen efter årsag;
 //        SQUAD_PICK=<dato> PL-klubbernes kandidater uden skadede/udelukkede), INJ=1 skadede pr. klub efter 0x62c400-status begge sider + vores kilder
 //        (NB: spillet står på dagen FØR billedet – oraklets billede har dagens kampskader med, sammenlign kampdage med næste dags linje).
 import { execFileSync } from 'node:child_process';
@@ -94,7 +94,7 @@ function chk(field: string, ok: boolean, label: () => string) {
   const byDay = stats.get(field) ?? stats.set(field, new Map()).get(field)!;
   const s = byDay.get(today) ?? byDay.set(today, { n: 0, bad: 0, ex: [] }).get(today)!;
   s.n++;
-  if (!ok) { s.bad++; if (s.ex.length < EXN) s.ex.push(label()); }
+  if (!ok) { s.bad++; if (s.ex.length < EXN) s.ex.push(label()); if (process.env.PRINTALL && field.includes(process.env.PRINTALL)) console.log(`PA ${today} ${field}: ${label()}`); }
 }
 function dist(field: string, ours: number, theirs: number) {
   const byDay = dists.get(field) ?? dists.set(field, new Map()).get(field)!;
@@ -148,6 +148,8 @@ createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, act
 const g: GameState = gs();
 console.log(`cmHomesick=${g.cmHomesick ?? 0} cmStories=${g.cmStories ?? 0}`);
 const start = g.date;
+/** klubomdømmet ved spilstart (= databasens, ens begge sider) – grundlaget for fordelingen «klub: omdømme Δ fra start» (dq-11 +0x80) */
+const rep0: Record<number, number> = { ...(g.cmClubRep ?? {}) };
 const nationName = (i: number) => g.nations[i]?.name ?? '';
 const engClub = (cid: number) => !!cid && g.clubs[cid]?.nation === eng;
 /** leje slut: lejerne ved forrige billede (spiller → "moderklub>lejeklub") og antallet af afsluttede siden spilstart */
@@ -485,6 +487,9 @@ function compareDay(v: View) {
       }
     }
     chk('klub: omdømme (+0x80)', (g.cmClubRep?.[c.id] ?? c.rep * 100) === m.s16(adr + 0x80), lab(`${g.cmClubRep?.[c.id]} mod ${m.s16(adr + 0x80)}`));
+    // +0x80 skrives efter hver kamp (0x6d3de0, resultatet), om tirsdagen af placeringen (0x5cd423), ved klubskifter (0x8c9720, gebyret) og op/nedrykning/
+    // titler – resultaterne og handlerne er vores egne, så den enkelte klubs værdi er støj; gns. ændring siden start er målet (dq-11 +0x80, 6/12)
+    { const r0 = rep0[c.id] ?? c.rep * 100; dist('klub: omdømme Δ fra start', (g.cmClubRep?.[c.id] ?? c.rep * 100) - r0, m.s16(adr + 0x80) - r0); }
     // staff +0x39 = den nuværende klub (lejeklubben for de udlejede) – samme hos os: p.club
     const ours = Object.values(g.players).filter((p) => !p.virtual && p.club === c.id).length;
     chk('klub: truppens størrelse (staff +0x39)', ours === (memSquad.get(ix) ?? 0), lab(`${ours} mod ${memSquad.get(ix) ?? 0}`));
