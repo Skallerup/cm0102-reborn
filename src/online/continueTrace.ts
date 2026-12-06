@@ -78,6 +78,14 @@ export function noteContinueDay(date: string, frac = 1, phase?: string, i?: numb
   if (Date.now() - lastWrite > 2000) write();
 }
 
+/** (6/12) dagens finere trin (game/dayProgress.ts dayStep): navnet står i markøren som 'ph' – ved et hæng ses det sidste trin */
+export function noteContinueStep(step: string): void {
+  if (!cur) return;
+  cur.tp = Date.now();
+  cur.ph = step;
+  if (Date.now() - lastWrite > 2000) write();
+}
+
 /** et gem lykkedes undervejs (game/save.ts) */
 export function noteContinueSaved(date: string): void { if (cur) { cur.saved = date; write(); } }
 

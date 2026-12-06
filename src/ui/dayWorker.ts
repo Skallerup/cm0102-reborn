@@ -19,7 +19,7 @@ export type DayIn =
   | { type: 'run'; seq: number; save: boolean; game?: GameState; gz?: GzBytes; bytes?: boolean; idx: IndexSnapshot; opts: RunOpts; env: { engine: string | null; lang: Lang } }
   | { type: 'stop' };
 export type DayOut =
-  | { type: 'progress'; date: string; frac: number; phase?: DayPhase; i?: number; n?: number }
+  | { type: 'progress'; date: string; frac: number; phase?: DayPhase; i?: number; n?: number; step?: string }
   | { type: 'done'; result: { match?: number; stop?: string }; game?: GameState; gz?: GzBytes; idx: IndexSnapshot }
   | { type: 'error'; message: string; date?: string }
   /** gemmets bytes for kørsel `seq` (null = afbrudt af en ny kørsel eller fejlet – hovedtråden gemmer så selv) */
@@ -80,6 +80,8 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
       last = now; lastPhase = phase;
       post({ type: 'progress', date: gs().date, frac, phase, i, n });
     };
+    // (6/12) dagens finere trin (dayStep): hver for sig (få pr. dag), så hovedtråden kan navngive trinnet, hvis arbejderen hænger
+    DAY_PROGRESS.step = (step) => post({ type: 'progress', date: gs().date, frac: 0, step });
     // ønskelisternes klubløkke (0,1–0,9 af dens del af dagen: 0,02–0,15)
     SL_PROGRESS.cb = (frac) => {
       const now = performance.now();
@@ -88,7 +90,7 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
       post({ type: 'progress', date: gs().date, frac: 0.02 + 0.13 * frac, phase: 'transfers' });
     };
     const result = await runUntil({ ...m.opts, shouldStop: () => stop, onProgress: (date) => post({ type: 'progress', date, frac: 1 }) });
-    SL_PROGRESS.cb = undefined; DAY_PROGRESS.cb = undefined;
+    SL_PROGRESS.cb = undefined; DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined;
     // tilfældighedernes tilstand gemmes i spillet (som hovedtrådens notify)
     notify();
     packCarry(gs());
@@ -115,7 +117,7 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
     try { date = gs().date; } catch { date = undefined; }
     post({ type: 'error', message: err instanceof Error ? `${err.message}\n${err.stack ?? ''}` : String(err), date });
   } finally {
-    SL_PROGRESS.cb = undefined; DAY_PROGRESS.cb = undefined;
+    SL_PROGRESS.cb = undefined; DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined;
     // arbejderen beholder ikke spillet (hukommelsen) – næste kørsel får hovedtrådens udgave (efter gemmet: saveAfterRun)
     if (!keep) setGame(null);
   }

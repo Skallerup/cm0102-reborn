@@ -20,6 +20,25 @@ import { autosaveNow } from '../game/save';
 import { releaseDayMem } from '../game/dayMem';
 import { tabInactive } from '../game/tabLock';
 import { reportError } from '../online/errors';
+import { noteContinueStep } from '../online/continueTrace';
+import { SLICE_STATS } from '../game/dayProgress';
+
+/** (6/12, Continue-hæng: 'N days done … last progress at Ns (daily)') hænger ét trin i 20 s, meldes trinnets navn én gang (kun en melding, intet afbrydes).
+ *  Fremdrift = trinnet eller datoen skifter (`touch`). `now` kan overstyres i tests. */
+export const STALL_MS = 20000;
+export function stallWatch(getStep: () => string, getDate: () => string, now: () => number = () => performance.now()) {
+  let last = now(), key = '', reported = false;
+  const touch = () => { last = now(); reported = false; };
+  const check = () => {
+    const k = `${getDate()}|${getStep()}`;
+    if (k !== key) { key = k; touch(); return; }
+    if (!reported && now() - last >= STALL_MS) {
+      reported = true;
+      reportError(new Error(`ContinueStalled: ${getStep() || '?'} ${getDate()} ${Math.round((now() - last) / 1000)}s`));
+    }
+  };
+  return { touch, check };
+}
 
 /** Spillets egen kode fejlede i arbejderen (ikke arbejderen selv): hovedtrådens spil er urørt – det samme spil ville fejle på samme måde i
  *  hovedtråden (20/11: ferien gik ned midt i en dag, og genkørslen i hovedtråden efterlod et halvt regnet spil), så kørslen stopper her */
@@ -125,6 +144,9 @@ async function runMain(opts: Opts): Promise<DayResult> {
     onFrac?.(gs().date, f, phase, i, n);
   };
   DAY_PROGRESS.cb = frac;
+  DAY_PROGRESS.step = noteContinueStep;
+  const wd = stallWatch(() => SLICE_STATS.phase, () => gs().date);
+  const wdTimer = setInterval(wd.check, 2000);
   SL_PROGRESS.cb = (f) => frac(0.02 + 0.13 * f, 'transfers');
   let saved = performance.now();
   const low = lowMemMobile(), save = low && wantPhoneSave();
@@ -136,7 +158,7 @@ async function runMain(opts: Opts): Promise<DayResult> {
   } : undefined;
   try {
     return await runUntil({ ...rest, sliceMs: MAIN_SLICE_MS, afterDay });
-  } finally { DAY_PROGRESS.cb = undefined; SL_PROGRESS.cb = undefined; }
+  } finally { clearInterval(wdTimer); DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined; SL_PROGRESS.cb = undefined; }
 }
 function wantPhoneSave(): boolean {
   const g = gs();
@@ -193,12 +215,15 @@ function inWorker(opts: Opts): Promise<DayResult> {
   const start = gs().date;
   return new Promise<DayResult>((resolve, reject) => {
     let stopSent = false;
-    const poll = setInterval(() => { if (!stopSent && shouldStop?.()) { stopSent = true; w.postMessage({ type: 'stop' } satisfies DayIn); } }, 100);
+    let wStep = '', wDate = start;
+    const wd = stallWatch(() => wStep, () => wDate);
+    const poll = setInterval(() => { wd.check(); if (!stopSent && shouldStop?.()) { stopSent = true; w.postMessage({ type: 'stop' } satisfies DayIn); } }, 100);
     const done = () => { clearInterval(poll); w.onmessage = null; w.onerror = null; };
     w.onmessage = (e: MessageEvent<DayOut>) => {
       const m = e.data;
       if (m.type === 'save') return;
       if (m.type === 'progress') {
+        wDate = m.date; if (m.step) { wStep = m.step; noteContinueStep(m.step); return; } if (m.phase) wStep = m.phase;
         if (m.frac >= 1) onProgress?.(m.date);
         else onFrac?.(m.date, m.frac, m.phase, m.i, m.n);
         return;

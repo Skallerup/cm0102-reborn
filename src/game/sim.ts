@@ -58,7 +58,7 @@ import { counterPlan, type CounterPlan } from './aitactics';
 import { autoSelect, available, lineupComplete, newTactic, slotValue, validateTactic } from './tactics';
 import type { Fixture, GameState, MatchReport, MatchResultShort, NewsItem, Player, PlayerMatchLine, Tactic } from './types';
 import { monthlyDevelopment, monthlyTrainingReport, monthlyValues, weeklyDevelopment } from './training';
-import { dayProg, drain, IN_DAY, SLICE_STATS, type DayGen } from './dayProgress';
+import { dayProg, dayStep, drain, IN_DAY, SLICE_STATS, type DayGen } from './dayProgress';
 import { aiLoanOptions, aiPursuits, aiBidsForListed, aiBosman, aiFillSquads, aiReleaseClauses, aiRenewals, aiTransferTick, answerPendingRenewals, contractReminders, processOffers, refreshShortlists, resolveAuctions, resolveSignings, weeklyTransferDigest, windowNews, respondToOffer, askingPrice, cmMonthlyInstalments, cmAppsAfterMatch, holidaySignings, cmHolidayAnswerBids } from './transfers';
 import { afterAppearance } from './clauses';
 import { cmBonusPaid } from './cmContractInit';
@@ -963,6 +963,7 @@ function* newDayGen(): DayGen {
   yield* cmSquadPlanDailyGen(g);
   dayProg(0.23, 'daily');
   yield;
+  dayStep('daily.players');
   for (const p of Object.values(g.players)) {
     if (p.injury && (!cmFit || p.injury.key === 'awol')) {
       p.injury.days--;
@@ -984,31 +985,41 @@ function* newDayGen(): DayGen {
     if (p.morale !== 13 && !(cmMorale && p.contract && p.cmContract && p.club && !cmGenerated(g, p))) p.morale += (13 - p.morale) * 0.02;
   }
   yield;
+  dayStep('daily.auctions');
   if (g.humans) { resolveAuctions(); resolveSignings(); resolveStaffBids(); }
   yield;
+  dayStep('daily.windowNews');
   forEachHuman(windowNews);
   yield;
+  dayStep('daily.processOffers');
   forEachHuman(processOffers);
   yield;
+  dayStep('daily.renewals');
   answerPendingRenewals();
   yield;
-  if (cmStaffOn(g)) { cmStaffOffersDaily(g); yield; SLICE_STATS.phase = 'staffMoves'; yield* cmStaffMovesDailyGen(g); yield; SLICE_STATS.phase = 'ownStaff'; forEachHuman(() => cmOwnStaffContractsDaily(g)); }
+  if (cmStaffOn(g)) { dayStep('staffOffers'); cmStaffOffersDaily(g); yield; dayStep('staffMoves'); yield* cmStaffMovesDailyGen(g); yield; dayStep('ownStaff'); forEachHuman(() => cmOwnStaffContractsDaily(g)); }
   // CONTRACT_MANAGER::daily_update 0x4c7ac0 (0x5cd406) kører i 0x5cccd0 ved hvert tidspunkt lige EFTER TRANSFER_MANAGER 0x8c5880 (0x5cd3ee) –
   // og dermed efter klubløkken (0x5cdc5b–0x5cdd6d, der kører ved datoskiftet før dagens tidspunkt 0). 0x4c7ac0 gør kun noget i tidspunkt 0
   // (de faste datoer) og 2 (personløkken, beslutningerne, frigivelserne, værdierne 0x4c7ec5). Før (til 4/12) kørte den midt i dagsblokken,
   // før klubløkken: dagens frigivne/udløbne spillere var synlige for computerens trupplan og bud samme dag – i originalen først dagen efter.
   // CONTRACT_MANAGER 0x4c7ac0: computerklubbernes forlængelser, udløb og frigivelser (cmContractManager.ts)
   yield;
+  dayStep('contractManager');
   yield* cmContractManagerDayGen(g);
   // 0x4c7ec5 (i 0x4c7ac0's tidspunkt 2): spillernes værdi +0x52 (0x4d0c60 – cmValueGame.ts)
   yield;
+  dayStep('values');
   cmValuesDaily(g);
   yield;
+  dayStep('holiday');
   holidayDaily();
   yield;
+  dayStep('squadNumbers');
   squadNumbersDaily();
   yield;
+  dayStep('euroSquad');
   euroSquadDaily();
+  dayStep('jobTalks');
   if (!cmBoardOn(g)) forEachHuman(processJobTalks);
   forEachHuman(() => {
     expirePress();
@@ -1019,6 +1030,7 @@ function* newDayGen(): DayGen {
     }
   });
   yield;
+  dayStep('projects');
   completeProjects();
   // udvidet spil: træningslejre og prøvespillere (ikke i CM 01/02)
   if (legacyExtended()) { campDaily(); trialsDaily(); }

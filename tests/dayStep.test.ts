@@ -1,0 +1,37 @@
+// Continue-hæng (6/12): dagens finere trin navngives i SLICE_STATS.phase / DAY_PROGRESS.step, og vagthunden melder et hængende trin én gang.
+import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+const reported = vi.hoisted(() => [] as string[]);
+vi.mock('../src/online/errors', () => ({ reportError: (e: Error) => { reported.push(e.message); } }));
+import { createGame, type WorldData } from '../src/game/newgame';
+import { gs } from '../src/game/state';
+import { runUntil } from '../src/game/sim';
+import { DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
+import { stallWatch } from '../src/ui/dayRunner';
+
+describe('dayStep', () => {
+  it('en dag sætter trinnene (kun en tekst) i rækkefølge', async () => {
+    const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
+    const eng = world.nations.findIndex((n) => n.name === 'England');
+    const mu = world.clubs.find((c) => c[1] === 'Manchester United')![0];
+    createGame(world, { managerName: 'T', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 5, mode: 'authentic' });
+    const steps: string[] = [];
+    DAY_PROGRESS.step = (s) => steps.push(s);
+    const start = gs().date;
+    try { await runUntil({ autoPlay: true, maxDays: 2 }); } finally { DAY_PROGRESS.step = undefined; }
+    expect(gs().date > start).toBe(true);
+    for (const s of ['daily.players', 'daily.processOffers', 'contractManager', 'values', 'holiday', 'squadNumbers', 'projects']) expect(steps, s).toContain(s);
+    expect(steps.indexOf('daily.processOffers')).toBeLessThan(steps.indexOf('contractManager'));
+    expect(SLICE_STATS.phase).not.toBe('');
+  });
+  it('vagthunden melder et trin, der hænger over 20 s, én gang', () => {
+    reported.length = 0;
+    let t = 0, step = 'daily.processOffers';
+    const wd = stallWatch(() => step, () => '2001-08-20', () => t);
+    wd.check(); t = 19000; wd.check(); expect(reported).toEqual([]);
+    t = 21000; wd.check(); t = 40000; wd.check();
+    expect(reported).toEqual(['ContinueStalled: daily.processOffers 2001-08-20 21s']);
+    step = 'values'; t = 41000; wd.check(); t = 70000; wd.check();
+    expect(reported.length).toBe(2);
+  });
+});
