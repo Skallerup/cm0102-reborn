@@ -105,11 +105,14 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
  *  136/144 og 134/137 af ~285); resten er dq-03 (hvem der har trupstatus 7) og de ikke porterede klagebit (≈1 %, egen fordeling) */
 const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)',
   'kontrakt: flag +0x45': 'kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', 'klub: omdømme': 'klub: omdømme Δ fra start',
-  'kontrakt: udløb': 'kontrakt: andel fornyet siden start (samme klub)', 'spiller: 18 interne egenskaber ens': 'udvikling: andel med ændret intern egenskab' };
+  'kontrakt: udløb': 'kontrakt: andel fornyet siden start (samme klub)', 'spiller: 18 interne egenskaber ens': 'udvikling: andel med ændret intern egenskab',
+  'spiller: direkte egenskaber ens': 'udvikling: andel med ændret direkte egenskab' };
 /*  dq-05 «18 interne egenskaber ens» (6/12): dag 1's 3/227 (Mitchell, Ellender, Pinnock) har alle venstre fod 0 i databasen – cmFeet 0x5374f4 trækker
  *  den svage fod med rand(rand(20)) + 1, og sub_538ec0 lægger min(fødder)·0,75 i afbalanceringen af de interne (nu tagget [tilfældige inddata] i
  *  lockstep). Resten er udviklingen 0x5d38f9 (rand, dag = staff-id mod 365). 3 frø (measure 4d303a57b350/4f6d7ce0af97/236b402a5920) mod oraklet:
- *  andel med ændret intern egenskab 21/7 0,23/0,23/0,24 mod 0,26, 4/8 0,80 mod 0,78, 18/8 0,91–0,92 mod 0,90; Σ Δ pr. aldersgruppe inden for spredningen */
+ *  andel med ændret intern egenskab 21/7 0,23/0,23/0,24 mod 0,26, 4/8 0,80 mod 0,78, 18/8 0,91–0,92 mod 0,90; Σ Δ pr. aldersgruppe inden for spredningen
+ *  dq-07 «direkte egenskaber ens» (6/12): dag 1's 2/166 var Richard Williams (GK, Jumping 7: 0x537bb0 trækker rand(6) + 5 for målmænd med Jumping < 8
+ *  også, når intet mangler – porteret i playerInit.ts fillMissing) og Pratt (skadet ved spilstarten i oraklet). Begge tagget [tilfældige inddata]; resten udviklingen */
 /*  dq-11 +0x80 (6/12): klubomdømmet skrives efter hver kamp (0x6d3de0), om tirsdagen af placeringen (0x5cd423), ved klubskifter (0x8c9720) og
  *  op/nedrykning/titler – resultaterne og handlerne er vores egne. Gns. Δ fra start, 92 engelske ligaklubber, 3 frø mod 3 orakelfrø: 29/12 −10,0
  *  mod −10,0, 9/3 −13,3 mod −15,0, 30/6 −21,0 mod −23,3 (vores frøs sd 10,5); dagsbillederne har kun frø 1, hvis forskel er op til ±8 jul–apr

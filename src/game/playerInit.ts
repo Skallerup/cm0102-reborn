@@ -167,7 +167,9 @@ export function fillMissing(r: InitRec, age: number, pool: Pool, rand: Rand): bo
   const me = pack(r, ME_ENT);
   let missing = false;
   for (let j = 0; j < ARR.length; j++) if (!ok(me.ent[NPOS + j])) { missing = true; break; }
-  if (!missing) return false;
+  // 0x537648: intet mangler → direkte til 0x537b95 (53aa10 pakker posten), og målmandsreglen 0x537bb0 (GK 20, Jumping < 8 → rand(6) + 5)
+  // gælder også her – før sprang vi den over, så fx Richard Williams (Stafford, Jumping 7) beholdt 7 mod oraklets 9 (dq-07)
+  if (!missing) { if (me.ent[0] === 20 && r.attrs[A_JUMP] < 8) r.attrs[A_JUMP] = rand(6) + 5; return false; }
   const keeper = me.ent[0] >= 15;
   // skabelon: den mest lignende af 250 tilfældige spillere (0x537640). Summen = trunc(|ΔCA| · 2,5) + 100 pr. ugyldig skabelonindgang
   // + vægtet afstand, hvor begge er gyldige; alle led ≥ 0, så rækkefølgen er ligegyldig, og summen kan stoppes, når den ikke længere

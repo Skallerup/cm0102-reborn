@@ -92,6 +92,9 @@ const dists = new Map<string, Map<string, Dist>>();
 const sysOf = (f: string) => f.split(':')[0];
 let today = '';
 const futDue = new Set<number>();
+// ATTRDUMP=<fil> (dq-07): alle direkte egenskaber ved første billede [id, navn, egenskab, db, vores, oraklet, dbCA, CA, oraklets CA, dbAll, db-række]
+const attrDump: unknown[] = [];
+let attrDumpDone = false;
 function chk(field: string, ok: boolean, label: () => string) {
   const byDay = stats.get(field) ?? stats.set(field, new Map()).get(field)!;
   const s = byDay.get(today) ?? byDay.set(today, { n: 0, bad: 0, ex: [] }).get(today)!;
@@ -296,12 +299,15 @@ function compareDay(v: View) {
     }
     chk('spiller: klub (staff +0x39 = den nuværende, også lejeklubben)', mClub === oClub, lab(`${oClub || '-'} mod ${mClub || '-'}`));
     // inddata, databasen ikke har (originalen trækker dem med tilfældige tal ved indlæsningen): sammenlignes kun som fordeling
-    const r = w.ratings[p.id] as undefined | { ca: number; pa: number; tf?: unknown; paRaw?: number; rep?: number[]; rd?: number; feet?: number[]; attrs: number[] };
+    const r = w.ratings[p.id] as undefined | { ca: number; pa: number; tf?: unknown; paRaw?: number; rep?: number[]; rd?: number; feet?: number[]; pos?: number[]; attrs: number[] };
     const dbCa = !!r && r.ca > 1 && !r.tf, dbPa = !!r && r.paRaw === undefined, dbRep = !!r?.rep && r.rep.every((x) => x > 0);
     const dbRow = rowById.get(p.id), dbWage = dbRow ? +(dbRow[W_IX] ?? 0) > 0 : false, dbExp = dbRow ? !!dbRow[C_IX] : false;
     const dbAttrs = !!r && !r.attrs.some((x, i) => x === 0 && i < 36);
     // dq-05 (6/12): en manglende fod (0) trækkes med rand(rand(20)) + 1 (cmFeet 0x5374f4), og den svage fod indgår i sub_538ec0's afbalancering af de interne
     const dbFeet = !!r?.feet && r.feet.every((x) => x >= 1 && x <= 20);
+    // dq-07 (6/12): målmænd (GK 20) med Jumping < 8 får rand(6) + 5 i 0x537bb0 – også når intet mangler (playerInit.ts fillMissing); Jumping
+    // indgår i sub_538ec0's afbalancering af de interne. Og en skade ved spilstarten (Pratt 14/7: oraklet skadet, acceleration −1) er tilfældig
+    const gkJump = !!r && !((r.pos?.[0] ?? 0) >= 15 && r.attrs[ATTRS.indexOf('jumping')] < 8);
     const tag = (known: boolean) => (known ? '' : ' [tilfældige inddata]');
     chk('spiller: udlejet (række +4 ≥ 0)', !!kl === !!p.loan, lab(`${p.loan ? 'leje' : '-'} mod ${kl ? 'leje' : '-'}`));
     if (kl && p.loan) { const ln = m.s32(kl + 4) >= 0 ? clubName(v, v.C + 0x245 * m.s32(kl + 4)) : ''; chk('spiller: lejeklub', ln === oClub, lab(`${oClub} mod ${ln}`)); }
@@ -377,14 +383,15 @@ function compareDay(v: View) {
     if (p.cmInt) {
       const bad = INT_OFFS.map((o, i) => (p.cmInt![i] === m.s8(pr + o) ? -1 : i)).filter((i) => i >= 0);
       dist('spiller: interne egenskaber, gns. |forskel| pr. egenskab' + tag(dbAttrs && dbCa), INT_OFFS.reduce((t, o, i) => t + Math.abs(p.cmInt![i] - m.s8(pr + o)), 0) / 18, 0);
-      chk('spiller: 18 interne egenskaber ens' + tag(dbAttrs && dbCa && dbFeet), !bad.length, lab(bad.slice(0, 3).map((i) => `${INTRINSIC_KEYS[i]} ${p.cmInt![i]}/${m.s8(pr + INT_OFFS[i])}`).join(' ')));
+      chk('spiller: 18 interne egenskaber ens' + tag(dbAttrs && dbCa && dbFeet && gkJump), !bad.length, lab(bad.slice(0, 3).map((i) => `${INTRINSIC_KEYS[i]} ${p.cmInt![i]}/${m.s8(pr + INT_OFFS[i])}`).join(' ')));
     }
     let dBad = '';
-    for (const [key, f] of Object.entries(DIRECT)) { if (!f || INTERNAL.has(key)) continue; const ki = ATTRS.indexOf(key as never); if (ki < 0) continue; const mv = m.s8(pr + recOff(f)); if (Math.round(p.attrs[ki]) !== mv && !dBad) dBad = `${key} ${Math.round(p.attrs[ki])}/${mv}`; }
+    for (const [key, f] of Object.entries(DIRECT)) { if (!f || INTERNAL.has(key)) continue; const ki = ATTRS.indexOf(key as never); if (ki < 0) continue; const mv = m.s8(pr + recOff(f)); if (process.env.ATTRDUMP && !attrDumpDone) attrDump.push([p.id, `${p.first} ${p.last}`, key, r ? r.attrs[ki] : -1, Math.round(p.attrs[ki]), mv, r?.ca ?? -1, p.ca, m.s16(pr + 5), (!!r && !r.attrs.some((x) => x === 0) && dbCa) ? 1 : 0, JSON.stringify(r?.attrs ?? [])]); if (Math.round(p.attrs[ki]) !== mv && !dBad) dBad = `${key} ${Math.round(p.attrs[ki])}/${mv}`; }
     // dq-05 (6/12): de skjulte (indeks ≥ 36: importantMatches, injuryProneness, dirtiness …) med 0 i databasen og spillere uden CA (1) trækkes
     // med rand ved indlæsningen – dag 1's afvigelser hos «kendte» spillere var netop dem
     const dbAll = !!r && !r.attrs.some((x) => x === 0) && dbCa;
-    chk('spiller: direkte egenskaber ens' + tag(dbAll), !dBad, lab(dBad));
+    const injAny = !!p.cmFit?.inj || (!!injBase && m.s32(injBase + 31 * mid + 0xe) !== -1);
+    chk('spiller: direkte egenskaber ens' + tag(dbAll && gkJump && !injAny), !dBad, lab(dBad));
     devDist(pid, mid, a.yob, p.ca, m.s16(pr + 5), ATTRS.map((key, ki) => { const f = DIRECT[key]; return f && !INTERNAL.has(key) ? [Math.round(p.attrs[ki]), m.s8(pr + recOff(f))] : null; })
       .filter((x): x is number[] => !!x), p.cmInt ? INT_OFFS.map((o, i) => [p.cmInt![i], m.s8(pr + o)]) : []);
     chk('spiller: moral (+0x45)', Math.round(p.morale) === m.s8(pr + 0x45), lab(`${p.morale} mod ${m.s8(pr + 0x45)}`));
@@ -783,6 +790,7 @@ for (const [, iso, load] of snaps) {
   if (!pair.size) buildPairs(v);
   console.log(`  ${iso}: billedets dato ${v.date}, spillets ${g.date} (færdig); ${v.people.filter((p) => p.pr).length} spillere i hukommelsen, ${pair.size} parret (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   compareDay(v);
+  if (process.env.ATTRDUMP && !attrDumpDone) { writeFileSync(process.env.ATTRDUMP, JSON.stringify(attrDump)); attrDumpDone = true; }
   compareNews(v, prev);
   if (process.env.CA_GROUPS) caGroups(v);
 }
