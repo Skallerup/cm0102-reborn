@@ -119,6 +119,29 @@ function conDist(pid: number, oe: string, me: string, oc: string, mc: string) {
   const s = cstat.get(today) ?? cstat.set(today, { n: 0, oR: 0, mR: 0, oY: 0, mY: 0, o630: 0, m630: 0 }).get(today)!;
   s.n++; if (oR) { s.oR++; s.oY += yrs(oe); if (oe.endsWith('06-30')) s.o630++; } if (mR) { s.mR++; s.mY += yrs(me); if (me.endsWith('06-30')) s.m630++; }
 }
+/*  dq-05/dq-06 (6/12): udviklingen 0x5d38f9 er trace-verificeret 1:1 (cm-development.md), men kører pr. spiller på dag i året = staff-id mod 365
+ *  (+120/+240) – originalens staff-id er spillets eget, ikke databasens – og trækker rand; den enkelte spillers egenskaber er derfor støj.
+ *  Fordelingerne Δ fra første billede (hver side mod sin egen start, så også spillere med tilfældige inddata tæller): CA pr. aldersgruppe,
+ *  andel med ændret direkte/intern egenskab, andel CA op/ned, sum af direkte egenskaber. DSTAT=1 skriver dem pr. billede. */
+const devStart = new Map<number, { oc: number; mc: number; od: number[]; md: number[]; oi: number[]; mi: number[] }>();
+const dstat = new Map<string, Map<string, { n: number; o: number; m: number }>>();
+const AGE_GRP = (yob: number) => { const age = 2001 - yob; return age <= 20 ? '≤20' : age <= 23 ? '21-23' : age <= 29 ? '24-29' : '30+'; };
+function devDist(pid: number, mid: number, yob: number, oc: number, mc: number, dir: number[][], int: number[][]) {
+  if (days.length === 1 && !devStart.has(pid)) devStart.set(pid, { oc, mc, od: dir.map((x) => x[0]), md: dir.map((x) => x[1]), oi: int.map((x) => x[0]), mi: int.map((x) => x[1]) });
+  const s0 = devStart.get(pid); if (!s0) return;
+  const grp = AGE_GRP(yob), sum = (a: number[]) => a.reduce((t, x) => t + x, 0);
+  const st = dstat.get(today) ?? dstat.set(today, new Map()).get(today)!;
+  const put = (f: string, o: number, t: number) => { dist(f, o, t); const q = st.get(f) ?? st.set(f, { n: 0, o: 0, m: 0 }).get(f)!; q.n++; q.o += o; q.m += t; };
+  dist('udvikling: staff-id = vores id (andel)', mid === pid ? 1 : 0, 1);
+  put(`udvikling: CA Δ fra start ${grp}`, oc - s0.oc, mc - s0.mc);
+  put('udvikling: andel CA op', oc > s0.oc ? 1 : 0, mc > s0.mc ? 1 : 0);
+  put('udvikling: andel CA ned', oc < s0.oc ? 1 : 0, mc < s0.mc ? 1 : 0);
+  put(`udvikling: direkte egenskaber Σ Δ ${grp}`, sum(dir.map((x) => x[0])) - sum(s0.od), sum(dir.map((x) => x[1])) - sum(s0.md));
+  put('udvikling: andel med ændret direkte egenskab', dir.some((x, i) => x[0] !== s0.od[i]) ? 1 : 0, dir.some((x, i) => x[1] !== s0.md[i]) ? 1 : 0);
+  if (!int.length || s0.oi.length !== int.length) return;
+  put('udvikling: andel med ændret intern egenskab', int.some((x, i) => x[0] !== s0.oi[i]) ? 1 : 0, int.some((x, i) => x[1] !== s0.mi[i]) ? 1 : 0);
+  put(`udvikling: interne egenskaber Σ Δ ${grp}`, sum(int.map((x) => x[0])) - sum(s0.oi), sum(int.map((x) => x[1])) - sum(s0.mi));
+}
 function dist(field: string, ours: number, theirs: number) {
   const byDay = dists.get(field) ?? dists.set(field, new Map()).get(field)!;
   const d = byDay.get(today) ?? byDay.set(today, { n: 0, ours: 0, theirs: 0 }).get(today)!;
@@ -355,7 +378,12 @@ function compareDay(v: View) {
     }
     let dBad = '';
     for (const [key, f] of Object.entries(DIRECT)) { if (!f || INTERNAL.has(key)) continue; const ki = ATTRS.indexOf(key as never); if (ki < 0) continue; const mv = m.s8(pr + recOff(f)); if (Math.round(p.attrs[ki]) !== mv && !dBad) dBad = `${key} ${Math.round(p.attrs[ki])}/${mv}`; }
-    chk('spiller: direkte egenskaber ens' + tag(dbAttrs), !dBad, lab(dBad));
+    // dq-05 (6/12): de skjulte (indeks ≥ 36: importantMatches, injuryProneness, dirtiness …) med 0 i databasen og spillere uden CA (1) trækkes
+    // med rand ved indlæsningen – dag 1's afvigelser hos «kendte» spillere var netop dem
+    const dbAll = !!r && !r.attrs.some((x) => x === 0) && dbCa;
+    chk('spiller: direkte egenskaber ens' + tag(dbAll), !dBad, lab(dBad));
+    devDist(pid, mid, a.yob, p.ca, m.s16(pr + 5), ATTRS.map((key, ki) => { const f = DIRECT[key]; return f && !INTERNAL.has(key) ? [Math.round(p.attrs[ki]), m.s8(pr + recOff(f))] : null; })
+      .filter((x): x is number[] => !!x), p.cmInt ? INT_OFFS.map((o, i) => [p.cmInt![i], m.s8(pr + o)]) : []);
     chk('spiller: moral (+0x45)', Math.round(p.morale) === m.s8(pr + 0x45), lab(`${p.morale} mod ${m.s8(pr + 0x45)}`));
     dist('spiller: moral (+0x45)', p.morale, m.s8(pr + 0x45));
     if (p.cmStaffState !== undefined) chk('spiller: indkøringsbyte (række +0xa)', p.cmStaffState === m.u8(row + 0xa), lab(`${p.cmStaffState} mod ${m.u8(row + 0xa)}`));
@@ -875,6 +903,7 @@ if (process.env.CSTAT) for (const [d, x] of cstat) console.log(`CSTAT ${d} n=${x
   ['kontrakt: år til udløb (gns.)', 'kontrakt: andel udløber ved sæsonslut', 'kontrakt: andel udløber ved sæsonslut (dagens aftalte skifter gennemført)'].map((f) => { const q = dists.get(f)?.get(d); return q ? ` ${f.slice(10)} ${(q.ours / q.n).toFixed(3)}/${(q.theirs / q.n).toFixed(3)}` : ''; }).join(''));
 // computerklubbernes bøder (cmLate.ts: 0x41a360 for sent / 0x41add0 dårlig form) – oraklet ~243 + 139 pr. sæson
 out(`\nAI-bøder: for sent ${LATE_COUNT.late}, dårlig form ${LATE_COUNT.unfit}`);
+if (process.env.DSTAT) for (const [d, st] of dstat) console.log(`DSTAT ${d} ` + [...st].sort((a, b) => a[0].localeCompare(b[0])).map(([f, q]) => `${f.slice(11)} n=${q.n} ${(q.o / q.n).toFixed(3)}/${(q.m / q.n).toFixed(3)}`).join(' | '));
 if (process.env.REPORT) writeFileSync(process.env.REPORT, lines.join('\n') + '\n');
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ days, first: [...firstField.values()].sort(byDate), stats: Object.fromEntries([...stats].map(([f, m]) => [f, Object.fromEntries(m)])), dists: Object.fromEntries([...dists].map(([f, m]) => [f, Object.fromEntries(m)])) }));
 // JSON_STDOUT=1: samme tal som JSON=<fil>, men på stdout efter en markørlinje – så measure.mjs gemmer dem (scripts/divergence-queue.ts)
