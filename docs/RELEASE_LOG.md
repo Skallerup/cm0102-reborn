@@ -2,6 +2,7 @@
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
 
+- 2026-12-06 – Skudt live (v0.48.0): K5 r9: 0x4d8610 transferanmodning 1:1 (ny anmodning pr. kald); 0x4d1600-markering forældet; K5 187 → 185; fp uændret; cmctl finder vinduet på ejernavn 'CM 01/02: Bosman Edition'
 - 2026-12-06 – Skudt live (v0.48.0): iPhone NewGameInterrupted: worldFetch tolker databasen element for element (ratings 23 MB), 300 ms GC-pause; WebKit prod 1083 → 777 MB; newgame-phases-check ENS
 - 2026-12-05 – Skudt live (v0.47.0): Fejltjek: Maximum-advarsel (≤ 2 GB/iOS/ukendt), storageGuard sletter auto-reservekopier ved kvote + diagnose
 - 2026-12-05 – Skudt live (v0.47.0): Telefon-frys del 3: yield efter hvert bud/landskamp/person (bit for bit; 2001 og 2026/27 fp ens); Pixel 5 ×4 længste frys 768–901 ms
