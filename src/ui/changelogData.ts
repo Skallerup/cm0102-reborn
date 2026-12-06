@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Playing Career: en leje uden kampe i en klub fra et land uden egen sæsonplan giver nu lejeklubbens nul-linje som i originalen.", en: "Playing Career: a loan without appearances at a club from a country without its own season schedule now gets the loan club's zero line, as in the original." },
       { da: "Færre falske fejlmeldinger om langsomme dage på telefoner.", en: "Fewer false slow-day error reports on phones." },
       { da: "Spejdernes stjerner (Rec) og rapporter bruger nu originalens regel for, hvilket omdømme spejderen kender (klub, land og nationalitet).", en: "Scout star ratings (Rec) and reports now use the original rule for which reputation the scout knows (club, country and nationality)." },
       { da: "Månedens og årets spiller afgøres ved lige karaktersnit som i originalen, og spillerprofilens Bosman-linje følger nu kontraktens 'sat fri'-flag.", en: "Player of the Month and Year ties are now resolved as in the original, and the player profile's Bosman line now follows the contract's 'released' flag." },
