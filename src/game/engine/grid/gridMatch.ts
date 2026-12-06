@@ -522,7 +522,8 @@ export interface MotivationEnv {
 export function initMotivation(rand: Rand, o: { prof: number; im: number; ca: number; cons: number; dirt: number; gk: boolean; gkRating: number; side: Side;
   byte0: number; compRep: number; derby: boolean; crowd: number; capacity: number }, e?: MotivationEnv): { formRoll: number; badDay: number; motivation: number; bff: number } {
   const formRoll = rand(20);
-  const badDay = o.gk && o.gkRating === 20 ? rand(35 - o.cons) : rand(2 * (30 - o.cons));
+  // 0x6eb50f–0x6eb537: spillerposten +0xf (Goalkeeper) = 20 → rand(35 − Consistency), ellers rand(2·(30 − Consistency)) – uden pladsen
+  const badDay = o.gkRating === 20 ? rand(35 - o.cons) : rand(2 * (30 - o.cons));
   const s8 = (v: number) => ((v << 24) >> 24);
   if (!e) {
     const imp = o.compRep + (o.derby ? 10 : 0);
@@ -1352,14 +1353,16 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       g.tbl = map.table; g.pslot = ps0; gp.push(g);
     });
     // bænken (idx 11..10 + turneringens +0x4d & 0xf, plads −1): MATCH_PLAYER::init 0x6eaea0 kører for alle 20 i truppen (0x6e0d00) – samme
-    // motivation/rand som starterne, lige efter dem ("?" om rækkefølgen mod 0x6ddab0). Keeper = naturlig målmand (*estimeret*); karakter 6400.
+    // motivation/rand som starterne, lige efter dem ("?" om rækkefølgen mod 0x6ddab0). Pladsen uden for 0..10 (0x6eb067–0x6eb0a1): +0x19 = 0xff,
+    // positionsordet +0x1bc = 0 og karakteren +0x35 = 0x1900 (6400) – sub_6c38c0 giver 0 (aldrig målmand), så motivationens målmandsgren
+    // 0x6eb998 tages ikke på bænken. Spillets pladsmaske (0x1 naturlig målmand, ellers 0x210) bruges kun til taktikpladsen (maskSlot).
     for (const id of aiBench[side] ?? benchFor(ps, tactic.lineup, t.tactic, !ctx.ai || ctx.ai[side])) {
       const p = ps.get(id)!;
       const sh = (k: string) => p.attrs[ATTRS.indexOf(k as never)] || 10, gk = p.pos[0] >= 15;
       const mask = gk ? 0x1 : 0x210, bt = { ...tactic, slots: [maskSlot(mask)], individual: [] } as Tactic;
-      const mot = initMotivation(rand, { prof: sh('professionalism'), im: sh('importantMatches'), ca: p.ca, cons: sh('consistency'), dirt: sh('dirtiness'), gk,
+      const mot = initMotivation(rand, { prof: sh('professionalism'), im: sh('importantMatches'), ca: p.ca, cons: sh('consistency'), dirt: sh('dirtiness'), gk: false,
         gkRating: p.pos[0], side: side as Side, byte0: sideByte[0], compRep, derby, crowd: crowd.total, capacity }, motEnv(p, side as Side, false));
-      const g = makePlayer(p, side as Side, 0, bt, { lo: 0x15552221, hi: 0xa, tb: 0x12, pos: mask, posAttack: mask }, { byte: sideByte[side], compRep, final, mot });
+      const g = makePlayer(p, side as Side, 0, bt, { lo: 0x15552221, hi: 0xa, tb: 0x12, pos: 0, posAttack: 0 }, { byte: sideByte[side], compRep, final, mot });
       g.w31 = derby ? -10 : 0; g.w33 = derby ? 15 : 10; g.slot = -1; g.active = false; g.rating = 6400; g.tbl = map.table; g.pslot = -1;
       gp.push(g);
     }
