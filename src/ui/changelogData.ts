@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Nye unge regens får nu originalens præcise CA og PA – også de svageste (før havde de altid mindst 20).", en: "New youth regens now get the original's exact CA and PA – including the weakest ones (previously never below 20)." },
       { da: "Ugens hold beregnes nu som i originalen, når prisskærmen vises – også med indskiftere, der kom på banen.", en: "Team of the Week is now worked out as in the original when the awards screen is shown – including substitutes who came on." },
       { da: "⚠ Kræver et nyt spil: Når en klub køber en stjerne eller sælger en nøglespiller, skriver medierne historier om, hvordan fans og holdkammerater reagerer, og bestyrelsens vurdering stiger ved et stjernekøb – som i originalen.", en: "⚠ Requires a new game: When a club signs a star or sells a key player, the media now run stories on how fans and team-mates react, and a star signing raises the board's rating – as in the original." },
       { da: "⚠ Kræver et nyt spil: Spillende trænere får nu den rigtige styrke fra spillets start, som i originalen, så de unge udvikler sig lidt mere.", en: "⚠ Requires a new game: Player-coaches now start with the correct ability, as in the original, so young players develop slightly more." },
