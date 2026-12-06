@@ -30,6 +30,7 @@ import { gs, hasGame } from './state';
 import { NO_CARRY, registerCarry } from './carry';
 import { cmInMemory } from './cmRetire';
 import { coachSlots, syncCoachSlots } from './cmCoachSlots';
+import { FNP } from './fnProbe';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const s16 = (v: number) => (v << 16) >> 16;
@@ -158,8 +159,10 @@ export function developCore(i: DevIn, r: CmRec, P: DevPers, rand: (n: number) =>
   }
   // 0x5d4320: skaden
   let injured = false;
+  i.dbg?.('T1', T);
   if (i.injury !== null && rand(s16(i.injury)) > 30) {
     T = rand(-5);
+    i.dbg?.('inj', T);
     if (rand(10) === 0) flag = s8(flag - rand(2));
     injured = true;
   }
@@ -497,12 +500,19 @@ export function cmDevelopPlayer(g: GameState, p: Player, club: DevClub | null, m
   const P = Object.fromEntries(PERS.map(([k, a]) => [k, Math.round(p.attrs[AX(a)] ?? 10)])) as unknown as DevPers;
   // træningsposten oprettes først ved den første træning (cmTraining.ts) – uden post er alle effekter 0
   const e: CmTrainEntry | null = p.cmTrain ?? null;
-  const T = developCore({
+  const din: DevIn = {
     id: p.id, age: ageOn(p.dob, g.date), club,
     stats: [statAvg(p, 6, 1, 6.5), statAvg(p, 6, 0x11, 6.5), statAvg(p, 1, 0x11, 6.5), statAvg(p, 1, 1, 6.5)], mean,
     fatigue: dctx?.fatigue(p) ?? 0, injury: dctx?.injuryW2c(p) ?? null, train0: e ? nibble(e, 0) : 0,
     rel: { favClub: (fl) => addFavClub(g, p, p.club, fl !== 0, rand), unfavClub: () => removeFavClub(p, p.club) },
-  }, r, P, rand);
+  };
+  // fnreplay/scripts: inddata og mellemtal pr. kald (kun med lytter – ændrer intet)
+  const fd: Record<string, number> | null = FNP.on ? {} : null;
+  if (fd) din.dbg = (k, v) => { fd[k === 'inj' ? 'injT' : k] = +v; };
+  const ca0 = r.ca;
+  const T = developCore(din, r, P, rand);
+  if (fd && FNP.on) FNP.on(0x5d38f9, { ...fd, id: p.id, age: din.age, div: club?.div ?? -9999, s1: din.stats[0], s2: din.stats[1], s3: din.stats[2], s4: din.stats[3],
+    mean, fat: din.fatigue, inj: din.injury ?? -1, pa: r.pa, ca: ca0, T, dCA: r.ca - ca0 });
   normaliseRec(r, e);
   fadeRelations(p, rand);                                                      // 0x5d5778: 0x547f90 (forholdene falmer)
   for (const [k, a] of PERS) p.attrs[AX(a)] = P[k];
