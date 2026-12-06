@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Bøder: når du gentagne gange giver uretfærdige bøder, falder bestyrelsens tillid nu efter formandens egen egenskab som i originalen (før et fast skøn).", en: "Fines: repeated unfair fines now lower the board's confidence by the chairman's own attribute, as in the original (previously a fixed estimate)." },
       { da: "⚠ Kræver et nyt spil: Computerklubberne giver nu bøder som i originalen, når spillere kommer for sent til træning eller møder op i dårlig form, med originalens nyheder.", en: "⚠ Requires a new game: Computer clubs now fine players as in the original when they are late for training or turn up unfit, with the original news items." },
       { da: "VM, EM og de andre slutrunder: knockoutkampe går nu kun i forlænget spilletid og straffe ved uafgjort (før endte alle i straffe, også ved 0-1). Kørende spil rettes ved indlæsning.", en: "World Cup, Euro and other international tournaments: knockout matches now only go to extra time and penalties when level (previously every match went to penalties, even at 0-1). Running games are fixed on load." },
       { da: "Hvis Continue går i stå i mere end 20 sekunder, melder spillet nu automatisk hvilket trin det står i, så fejlen kan findes.", en: "If Continue stalls for more than 20 seconds, the game now automatically reports which step it is stuck on, so the bug can be found." },
