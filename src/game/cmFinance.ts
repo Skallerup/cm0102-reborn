@@ -35,6 +35,7 @@ import { compHooks } from './hooks';
 import { npFromWorld, npTemplate, personalFill_535a80, staffConvert, staffInitRecord, type NpTemplate } from './cmStaffInit';
 import type { CMWorld } from './data/cm0102';
 import { cmFinEvents } from './cmFinEvents';
+import { cmFinCrisis } from './cmFinCrisis';
 import { linkedClub } from './cmBTeam';
 import { CM_CUP_PRIZES } from './data/cmCupPrizes';
 import { CM_CUP_TABLES } from './data/cmCupTables';
@@ -554,8 +555,11 @@ function clampInactive(g: GameState, c: Club, r: CmFinRec, rand: (n: number) => 
 /** månedens slutning (0x59c17d–0x59cc78) for én klub */
 function monthEndClub(g: GameState, c: Club, r: CmFinRec, rand: (n: number) => number): void {
   const rep = repOf(g, c);
-  // 0x59c212: dyb gæld → nyhed og spillere vil sælges (Media 0x74ae60, STAFF_CONTRACT 0x867700) – ikke porteret; tallene trækkes
-  if (wealthBand(balGbp(g, c), rep) === -2) { rand(rep); rand(20000); }
+  // 0x59c212: dyb gæld → nyhed og spillere vil sælges (Media 0x74ae60, STAFF_CONTRACT 0x867700 0x400000) – cmFinCrisis.ts (nye spil, g.cmFinCrisis)
+  if (wealthBand(balGbp(g, c), rep) === -2) {
+    const a = rand(rep), b = rand(20000);
+    if (a > b && g.cmFinCrisis) cmFinCrisis(g, c, rep, rand);
+  }
   // 0x59c3d4: stadionet (+0x4c/+0x4d)
   const [, , h4c, h4d] = rawOf(g, c);
   if (capOf(g, c) >= 0) {

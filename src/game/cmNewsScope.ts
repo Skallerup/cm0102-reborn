@@ -220,6 +220,14 @@ export function clubNewsToMe(g: GameState, c: number, humanManager = false): boo
   return (!!me && me.nation === club.nation) || g.manager.national?.nation === club.nation;
 }
 
+/** 0x74ae60 (klub i krise, cmFinCrisis.ts): omdømme ≥ 9000 og divisionens +0x69 > 12 → alle (0x786780), ellers landets managere (0x7863f0:
+ *  managerens klub eller landshold i klubbens land +0x53) */
+export function finCrisisNewsToMe(g: GameState, club: Club, rep: number): boolean {
+  if (rep >= 9000 && divRep(g, club.league) > 12) return true;
+  const me = g.clubs[g.userClub];
+  return (!!me && me.nation === club.nation) || g.manager.national?.nation === club.nation;
+}
+
 /** 0x8d1da0(person, flag, ud, 30) uden 0x200/0x20: de menneskelige klubber, der får en nyhed om spilleren `p` (ud-listen uden dubletter).
  *  `humans` = de menneskelige klubber; `mgrNat(klub)` = managerens nationalitet (staff +0x1a); `onShortlist(klub)` = flag 8 (0x842180).
  *   flag 2: spillerens kontraktklub (0x4cf5a0 +4), hvis den har en menneskelig manager (0x7875e0);

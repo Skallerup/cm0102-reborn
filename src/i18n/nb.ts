@@ -6929,6 +6929,7 @@ Object.assign(nb, {
   "cmfine.b.boardUpset": "Styret er opprørt over at du ikke har tatt hensyn til advarselen deres om den overdrevne bruken av bøter mot spillerne. Fortsetter du å ignorere hva vi mener om dette, kan vi bli tvunget til å lete etter en ny manager.",
   "cmfine.b.boardConcern": "Styret er bekymret for at den hyppige bruken av bøter mot spillere vil skade troppens moral. Vi anbefaler at du er mer overbærende når du vurderer spillernes handlinger.",
   "cmfine.coachPressure": "{coachLast} mener {last} ikke takler presset",
+  "cmfc.0": "Økonomisk rot i {club}", "cmfc.0.body": "En riksdekkende avis har avslørt den sjokkerende tilstanden i {clubS} økonomi.\n\nDet antas at klubben må selge spillere for å blidgjøre investorene sine.", "cmfc.1": "Økonomiske problemer i {club}", "cmfc.1.body": "{club} skal ha økonomiske vanskeligheter.\n\nIfølge rapporten må klubben kutte i lønnsutgiftene og selge spillere for å holde seg flytende.", "cmfc.2": "Økonomiske problemer i {club}", "cmfc.2.body": "{club} er angivelig på randen av nedleggelse.\n\nRyktet sier at klubben ikke vil overleve mye lenger med mindre den raskt finner en investor.",
   "cmfine.coachPleased": "{coachLast} fornøyd med {last}s reaksjon",
   "cmfine.b.coachPressure": "{coach} har latt deg forstå at han mener {player} har problemer med å takle presset ved å spille på A-laget i klubben.",
   "cmfine.b.coachMotivate": "{coach} har latt deg forstå at han mener at disiplinærtiltakene dine har bidratt til å motivere {player}.",

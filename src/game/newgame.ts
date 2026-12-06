@@ -921,6 +921,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   if (g.cmBoard && cm?.cmRaw?.chairName) g.cmChairName = { ...cm.cmRaw.chairName };
   // (6/12) hjemve-/tilpasningsklagerne 0x5ce2d0 0x5d304e (cmHomesick.ts) – nye spil med nationernes +0x75/+0x71 (bestyrelsens data); gemte spil uændrede
   if (!g.draft && g.cmNationBoard?.length && g.cmNationCont?.length) g.cmHomesick = 1;
+  // (6/12) klub i krise 0x59c212 (cmFinCrisis.ts: +0x45 0x400000 og nyheden 0x74ae60) – nye spil; gemte spil uændrede
+  if (!g.draft) g.cmFinCrisis = 1;
 
   progress('board', 0.17);
   // Brugerens klub
