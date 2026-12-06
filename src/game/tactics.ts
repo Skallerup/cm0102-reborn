@@ -238,6 +238,7 @@ export function dropForeignRoles(t: Tactic, squadIds: Set<number>): Tactic {
   const r: Tactic = { ...t, captain: ok(t.captain), penalties: ok(t.penalties), freeKicks: ok(t.freeKicks), corners: ok(t.corners) };
   if (t.freeKicksR !== undefined) r.freeKicksR = ok(t.freeKicksR);
   if (t.cornersR !== undefined) r.cornersR = ok(t.cornersR);
+  if (t.takers2) r.takers2 = t.takers2.map(ok);
   if (t.penOrder) r.penOrder = t.penOrder.filter((id) => squadIds.has(id));
   if (t.opp) r.opp = undefined;
   return r;

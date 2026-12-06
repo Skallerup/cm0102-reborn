@@ -3227,6 +3227,7 @@ Object.assign(fr, {
   "cl.mt.ti.freeKicksR": "Coups francs (D)",
   "cl.mt.ti.corners": "Corners (G)",
   "cl.mt.ti.cornersR": "Corners (D)",
+  "cl.mt.ti.or": "ou",
   "cl.mt.ti.playmaker": "Meneur de jeu",
   "cl.noRecent.title": "Aucun match récent",
   "cl.noRecent.text": "Aucun match n'a été joué récemment.",

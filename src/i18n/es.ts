@@ -3227,6 +3227,7 @@ Object.assign(es, {
   "cl.mt.ti.freeKicksR": "Faltas (D)",
   "cl.mt.ti.corners": "Córners (I)",
   "cl.mt.ti.cornersR": "Córners (D)",
+  "cl.mt.ti.or": "o",
   "cl.mt.ti.playmaker": "Organizador",
   "cl.noRecent.title": "Sin partidos recientes",
   "cl.noRecent.text": "No se ha jugado ningún partido recientemente.",

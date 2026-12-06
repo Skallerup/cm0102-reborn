@@ -932,6 +932,10 @@
 .cx-tidlg-pick { grid-column: 2 / span 2; position: relative; display: flex; justify-content: flex-end; margin-right: 6px; }
 .cx-tidlg-arrow { width: 46px; height: 34px; background: #000; color: #fff; border: 1px solid #1a1aa0; cursor: pointer; }
 .cx-tidlg-name { grid-column: 4 / span 2; color: #fff21f; font-weight: 600; }
+.cx-tidlg-or { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; color: #e8f0e0; }
+.cx-tidlg-or > span:last-child { color: #fff21f; }
+.cx-tidlg-pick2 { position: relative; display: inline-flex; }
+.cx-tidlg-pick2 .cx-tidlg-arrow { width: 30px; height: 26px; }
 .cx-tidlg-menu { position: absolute; right: 52px; top: 0; z-index: 70; min-width: 200px; background: #3f8f2a; border: 2px solid #2a6a1a; max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; box-shadow: 0 4px 16px #000a; }
 .cx-tidlg-menu button { background: none; border: 0; border-bottom: 1px solid #4fa034; color: #fff; text-align: left; padding: 5px 14px; font-size: 14px; cursor: pointer; }
 .cx-tidlg-menu button:hover, .cx-tidlg-menu button.on { background: #57b03c; color: #fff21f; }

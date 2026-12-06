@@ -3227,6 +3227,7 @@ Object.assign(de, {
   "cl.mt.ti.freeKicksR": "Freistöße (R)",
   "cl.mt.ti.corners": "Ecken (L)",
   "cl.mt.ti.cornersR": "Ecken (R)",
+  "cl.mt.ti.or": "oder",
   "cl.mt.ti.playmaker": "Spielmacher",
   "cl.noRecent.title": "Keine letzten Spiele",
   "cl.noRecent.text": "Es wurden keine letzten Spiele ausgetragen.",

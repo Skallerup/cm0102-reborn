@@ -564,6 +564,7 @@ function OrigTeamPanel({ tactic, players, change }: { tactic: Tactic; players: P
   const byId = new Map(players.map((p) => [p.id, p]));
   const val = (k: (typeof TI_CHOICES)[number]['k']) => { const v = tm[k]; return typeof v === 'boolean' ? (v ? 1 : 0) : (v ?? 0); };
   const taker = (k: (typeof TAKERS)[number]) => k === 'playmaker' ? (tm.playmaker ?? 0) : k === 'freeKicksR' ? (tactic.freeKicksR ?? tactic.freeKicks) : k === 'cornersR' ? (tactic.cornersR ?? tactic.corners) : tactic[k];
+  const setTaker2 = (i: number, id: number) => { const v = [0, 1, 2, 3].map((j) => (j === i ? id : tactic.takers2?.[j] ?? 0)); change({ ...tactic, takers2: v.some(Boolean) ? v : undefined }); };
   const setTaker = (k: (typeof TAKERS)[number], id: number) => change(k === 'playmaker' ? { ...tactic, team: { ...tm, playmaker: id || undefined } } : { ...tactic, [k]: id });
   return (
     <Panel title={t('cl.mt.teamInstr')}>
@@ -579,12 +580,20 @@ function OrigTeamPanel({ tactic, players, change }: { tactic: Tactic; players: P
           ))}
         </div>
         <div className="ti-group">
-          {TAKERS.map((k) => (
+          {TAKERS.map((k, i) => (
             <label key={k} className="row setpiece-row"><span>{t(`cl.mt.ti.${k}`)}</span>
               <select value={taker(k)} onChange={(e) => setTaker(k, Number(e.target.value))}>
                 <option value={0}>—</option>
                 {tactic.lineup.map((id) => byId.get(id)).filter(Boolean).map((p) => <option key={p!.id} value={p!.id}>{p!.number ?? ''} {p!.last}</option>)}
               </select>
+              {/* andetvalget "or <navn>" (taktikskærmens kolonne 3, sub_897990 j 1) – kun når førstevalget er sat (0x8a3e1d) */}
+              {i < 4 && !!taker(k) && (<>
+                <span>{t('cl.mt.ti.or')}</span>
+                <select value={tactic.takers2?.[i] ?? 0} onChange={(e) => setTaker2(i, Number(e.target.value))}>
+                  <option value={0}>—</option>
+                  {tactic.lineup.map((id) => byId.get(id)).filter(Boolean).map((p) => <option key={p!.id} value={p!.id}>{p!.number ?? ''} {p!.last}</option>)}
+                </select>
+              </>)}
             </label>
           ))}
         </div>

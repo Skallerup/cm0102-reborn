@@ -5972,6 +5972,7 @@ export const sv: Record<string, string> = {
   "cl.mt.ti.freeKicksR": "Frispark (H)",
   "cl.mt.ti.corners": "Hörnor (V)",
   "cl.mt.ti.cornersR": "Hörnor (H)",
+  "cl.mt.ti.or": "eller",
   "cl.mt.ti.playmaker": "Playmaker",
   "cl.mt.lastMatch": "Senaste matchen",
   "cl.mt.lastHint": "Startelvan från din senaste match",

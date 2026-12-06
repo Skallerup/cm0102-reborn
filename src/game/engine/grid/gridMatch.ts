@@ -239,8 +239,9 @@ export interface GridMatchCtx {
   expose?: (x: Record<string, unknown>) => void;
   /** dagens dato (staffpostens +0x3e: dage ved klubben i historierne 0x717827) – mangler = ingen dato (≥ 90 dage) */
   date?: string;
-  /** klubbernes dødboldsskytter sub_897990(klub, k 0..4, j 0..1): 10 staff-id pr. side (k·2 + j, 0 = ingen) – pick_taker 0x6ceb90. Uden: taktikkens
-   *  frisparks-/hjørneskytter som j = 0 (k 0/1 freeKicks/freeKicksR, 2/3 corners/cornersR – *estimeret* side) */
+  /** klubbernes dødboldsskytter sub_897990(klub, k 0..4, j 0..1): 10 staff-id pr. side (k·2 + j, 0 = ingen) – pick_taker 0x6ceb90. Uden: taktikken
+   *  (taktikskærmen 0x8a3ce9–0x8a4338: række 7–10 = k 0..3 "Free Kicks (L)"/"Free Kicks (R)"/"Corners (L)"/"Corners (R)" via tabellen 0x97039c,
+   *  kolonne 1 = j 0 freeKicks/freeKicksR/corners/cornersR, kolonne 3 "or <navn>" = j 1 takers2) */
   takers?: [number[], number[]];
   /** kun låsetrinstesten: hold+0x3b (anføreren) og +6/+0xa/+0xe (dødboldsskytterne) som staff-id, når udtagelsen ikke køres (aiTeam fra) */
   pickTeam?: [{ captain: number | null; setPieces: number[] } | null, { captain: number | null; setPieces: number[] } | null];
@@ -1400,7 +1401,8 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     tactics: [aiTactics[0] ?? home.tactic, aiTactics[1] ?? away.tactic],
     // computerens klubber har ingen skytter i taktiklisten (oraklet: alle 40 TK-linjer i ls17 er 0) – kun menneskets taktik har dem
     takers: ctx.takers ?? ([home.tactic, away.tactic].map((t, s) => (aiTactics[s] ? Array(10).fill(0)
-      : [t.freeKicks ?? 0, 0, t.freeKicksR ?? t.freeKicks ?? 0, 0, t.corners ?? 0, 0, t.cornersR ?? t.corners ?? 0, 0, t.penalties ?? 0, 0])) as [number[], number[]]),
+      : [t.freeKicks ?? 0, t.takers2?.[0] ?? 0, t.freeKicksR ?? t.freeKicks ?? 0, t.takers2?.[1] ?? 0, t.corners ?? 0, t.takers2?.[2] ?? 0,
+        t.cornersR ?? t.corners ?? 0, t.takers2?.[3] ?? 0, t.penalties ?? 0, 0])) as [number[], number[]]),
     clubNation: ctx.clubNation, repView: ctx.repView,
     ageOf: (p: GP) => (p.staffRaw ? p.staffRaw[0x18] : ctx.date ? ageAt(p.src.dob, ctx.date) : 25),
     nations: [home.nation ?? 'England', away.nation ?? 'England'],

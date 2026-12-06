@@ -3227,6 +3227,7 @@ Object.assign(it, {
   "cl.mt.ti.freeKicksR": "Punizioni (dx)",
   "cl.mt.ti.corners": "Angoli (sx)",
   "cl.mt.ti.cornersR": "Angoli (dx)",
+  "cl.mt.ti.or": "o",
   "cl.mt.ti.playmaker": "Regista",
   "cl.noRecent.title": "Nessuna partita recente",
   "cl.noRecent.text": "Non sono state giocate partite di recente.",

@@ -657,6 +657,9 @@ export interface Tactic {
   corners: number;
   /** hjørnespark fra højre; ellers corners */
   cornersR?: number;
+  /** andetvalgene "or <navn>" på taktikskærmen (0x8a3e1d–0x8a4338, tabellen 0x97039c: række k, kolonne 3 = j 1) i rækkefølgen
+   *  Free Kicks (L), Free Kicks (R), Corners (L), Corners (R) = taktikpladserne sub_897990 k 0..3, j 1 (0 = ingen) */
+  takers2?: number[];
   /** Instruktioner mod modstanderen – gælder kun kampen med dette id */
   opp?: OppInstructions;
   /** CM 01/02 With Ball / Without Ball: taktikkens positionsgitter (taktikfilens blok +0x164), kun når brugeren har flyttet en position.

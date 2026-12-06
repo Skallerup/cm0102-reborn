@@ -5972,6 +5972,7 @@ export const nb: Record<string, string> = {
   "cl.mt.ti.freeKicksR": "Frispark (H)",
   "cl.mt.ti.corners": "Corner (V)",
   "cl.mt.ti.cornersR": "Corner (H)",
+  "cl.mt.ti.or": "eller",
   "cl.mt.ti.playmaker": "Playmaker",
   "cl.mt.lastMatch": "Siste kamp",
   "cl.mt.lastHint": "Startoppstillingen fra din siste kamp",

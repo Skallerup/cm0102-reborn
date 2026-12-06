@@ -3227,6 +3227,7 @@ Object.assign(pt, {
   "cl.mt.ti.freeKicksR": "Faltas (D)",
   "cl.mt.ti.corners": "Escanteios (E)",
   "cl.mt.ti.cornersR": "Escanteios (D)",
+  "cl.mt.ti.or": "ou",
   "cl.mt.ti.playmaker": "Armador",
   "cl.noRecent.title": "Sem Partidas Recentes",
   "cl.noRecent.text": "Nenhuma partida foi disputada recentemente.",

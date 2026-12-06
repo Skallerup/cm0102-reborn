@@ -1401,7 +1401,9 @@ export function TeamInstrDialog({ tac, on, editable, onClose, onOk }: { tac: Tac
   const g = useGame()!;
   const [ti, setTi] = useState(() => ({ ...tac.team }));
   const [tk, setTk] = useState<Record<TakerKey, number>>(() => ({ freeKicks: tac.freeKicks, freeKicksR: tac.freeKicksR ?? tac.freeKicks, corners: tac.corners, cornersR: tac.cornersR ?? tac.corners, playmaker: tac.team.playmaker ?? 0 }));
-  const [pick, setPick] = useState<TakerKey | null>(null);
+  // andetvalgene (taktikskærmens kolonne 3 "or <navn>", sub_897990 j 1) for Free Kicks (L)/(R) og Corners (L)/(R)
+  const [tk2, setTk2] = useState<number[]>(() => [0, 1, 2, 3].map((i) => tac.takers2?.[i] ?? 0));
+  const [pick, setPick] = useState<string | null>(null);
   useClassicDialog(true);
   const short = (id: number) => { const p = g.players[id]; return p ? `${p.first ? `${p.first[0]}.` : ''}${p.last}` : ''; };
   const val = (k: TiKey) => { const v = ti[k]; return typeof v === 'boolean' ? (v ? 1 : 0) : (v ?? 0); };
@@ -1418,7 +1420,7 @@ export function TeamInstrDialog({ tac, on, editable, onClose, onOk }: { tac: Tac
             {c.opts.map(([l, o]) => <button key={l} className={`cx-tich ${c.is(val(c.k), o) ? 'on' : ''}`} disabled={!editable} onClick={() => set(c.k, o)}>{t(l)}</button>)}
           </div>
         ))}
-        {TAKERS.map((k) => (
+        {TAKERS.map((k, i) => (
           <div key={k} className="cx-tidlg-row"><span className="cx-tidlg-lbl">{t(`cl.mt.ti.${k}`)}</span>
             <span className="cx-tidlg-pick">
               <button className="cx-tidlg-arrow" disabled={!editable} onClick={(e) => { e.stopPropagation(); setPick(pick === k ? null : k); }}>◂</button>
@@ -1429,13 +1431,29 @@ export function TeamInstrDialog({ tac, on, editable, onClose, onOk }: { tac: Tac
                 </div>
               )}
             </span>
-            <span className="cx-tidlg-name">{tk[k] ? short(tk[k]) : ''}</span>
+            <span className="cx-tidlg-name">{tk[k] ? short(tk[k]) : ''}
+              {i < 4 && !!tk[k] && (
+                <span className="cx-tidlg-or">
+                  <span>{t('cl.mt.ti.or')}</span>
+                  <span className="cx-tidlg-pick2">
+                    <button className="cx-tidlg-arrow" disabled={!editable} onClick={(e) => { e.stopPropagation(); setPick(pick === `${k}2` ? null : `${k}2`); }}>◂</button>
+                    {pick === `${k}2` && (
+                      <div className="cx-tidlg-menu" onClick={(e) => e.stopPropagation()}>
+                        <button className={!tk2[i] ? 'on' : ''} onClick={() => { setTk2(tk2.map((v, j) => (j === i ? 0 : v))); setPick(null); }}>{t('common.none')}</button>
+                        {on.map((id) => <button key={id} className={tk2[i] === id ? 'on' : ''} onClick={() => { setTk2(tk2.map((v, j) => (j === i ? id : v))); setPick(null); }}>{g.players[id]?.number ?? ''} {short(id)}</button>)}
+                      </div>
+                    )}
+                  </span>
+                  <span>{tk2[i] ? short(tk2[i]) : ''}</span>
+                </span>
+              )}
+            </span>
           </div>
         ))}
       </div>
       <div className="cx-ts-buttons cx-tidlg-foot">
         <button onClick={onClose}>{t('common.cancel')}</button>
-        <button className="primary" disabled={!editable} onClick={() => onOk((t2) => ({ ...t2, team: { ...ti, playmaker: tk.playmaker || undefined }, freeKicks: tk.freeKicks, freeKicksR: tk.freeKicksR, corners: tk.corners, cornersR: tk.cornersR }))}>{t('common.ok')}</button>
+        <button className="primary" disabled={!editable} onClick={() => onOk((t2) => ({ ...t2, team: { ...ti, playmaker: tk.playmaker || undefined }, freeKicks: tk.freeKicks, freeKicksR: tk.freeKicksR, corners: tk.corners, cornersR: tk.cornersR, takers2: tk2.some(Boolean) ? tk2 : undefined }))}>{t('common.ok')}</button>
       </div>
     </div>
   );

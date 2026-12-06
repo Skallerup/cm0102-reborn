@@ -3227,6 +3227,7 @@ Object.assign(tr, {
   "cl.mt.ti.freeKicksR": "Frikikler (Sağ)",
   "cl.mt.ti.corners": "Kornerler (Sol)",
   "cl.mt.ti.cornersR": "Kornerler (Sağ)",
+  "cl.mt.ti.or": "veya",
   "cl.mt.ti.playmaker": "Oyun Kurucu",
   "cl.noRecent.title": "Yakın Zamanda Maç Yok",
   "cl.noRecent.text": "Yakın zamanda oynanmış maç yok.",
