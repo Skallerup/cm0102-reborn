@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.0',
+    date: '2026-12-06',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Nyt spil bruger mindre hukommelse på iPhone: databasen indlæses i mindre bidder (toppen før Select Team ca. 1,1 GB → 0,78 GB).", en: "New game uses less memory on iPhone: the database is loaded in smaller pieces (peak before Select Team about 1.1 GB → 0.78 GB)." },
+    ],
+  },
+  {
     version: '0.47.0',
     date: '2026-12-05',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
