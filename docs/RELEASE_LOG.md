@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): dq-05 støj (fødder 0x5374f4 + udvikling) + dq-07: 0x537648 → 0x537b95 → målmandsreglen 0x537bb0 rand(6)+5 også uden manglende egenskaber (fillMissing); lockstep-tags + DIST_ALIAS, ATTRDUMP. 2001-fp → e547d51832cb25da
 - 2026-12-06 – Skudt live (v0.48.0): cmOfferTerms: 0x8c38b0 → sign_contract 0x4cf720 skriver det aftalte tilbud (o.cmK fra 0x8c1e40/0x4cda70) – completeTransfer/cmSignFree kaldte 0x4cda70 igen og faldt til reservekontrakten; målmænd m. clean sheet-bonus stabil 0,97 mod 0,98–1,00 (3 frø). 2001-fp 12ef4104ba251a1b → 665baf846c3920ee
 - 2026-12-06 – Skudt live (v0.48.0): cmSlMem fpInto: +0x35 cmType og +0x49 cmB49 i fingeraftrykket (0x4c7ac0 sætter dem); stalecheck LOAD=; snap-verify 2026 27/12–2/1 OK; 2001-fp uændret 12ef4104ba251a1b
 - 2026-12-06 · Divergenskøen genkørt efter træningsrettelsen (50 opgaver/64 støj); dq-04 clean sheet-bonus: AI-handlernes kontrakt er en estimeret reserve (aiContract) uden bonusser i stedet for 0x8c7950's aftalte tilbud.
