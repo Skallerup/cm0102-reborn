@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.1',
+    date: '2026-12-06',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Bestyrelsens forventede placering ved spilstarten beregnes nu som i originalen ud fra klubbens databasesaldo.", en: "⚠ Requires a new game: The board's predicted league position at game start is now calculated as in the original, from the club's database balance." },
+    ],
+  },
+  {
     version: '0.48.0',
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
