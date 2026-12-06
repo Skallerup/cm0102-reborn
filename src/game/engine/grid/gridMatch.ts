@@ -3207,7 +3207,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
 
   /**
    * sub_6f09f0 MATCH_PLAYER::move_to for boldholderen (sikker fra 0x6f0ccf; notes/6f09f0-challenge.md). action 0xf/0x11/0x12.
-   * stepTo = false: holdebolden (handling 0x10, sub_70ec80 er ikke læst) – *estimeret* som move_to med evnen 0xf og uden skridt.
+   * (Holdebolden, handling 0x10, er sin egen port: holdBall = sub_70ec80, notes/70ec80-hold.md – ikke en variant af move_to.)
    * Ikke modelleret: banens byte +1 (intet fradrag), konditionstabet for skridtet (0x6f3c88), markørerne der følger (sub_714d40).
    */
   /** sub_6c3950(side, x, y, 1) (sikker): mindste afstand fra (x, y) til sidens markspillere på banen (5000 uden; 0, hvis én står i feltet) */
@@ -3275,12 +3275,12 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     if (arg4 && clean(false)) return;                                                         // 0x6f347d
     runPath(p, nx, ny, prevAction);
   };
-  const carrierMove = (p: GP, tx: number, ty: number, action: number, arg4In: number, arg5: number, stepTo = true) => {
+  const carrierMove = (p: GP, tx: number, ty: number, action: number, arg4In: number, arg5: number) => {
     // arg4 = sub_6cb780's frie løb ([esp+0x68] i sub_7109f0) og arg5 = sub_7109f0's eget argument for 0x11/0x12 (0x713b67/0x713b95); 0, 0 for 0xf
     let arg4 = arg4In;
     const prevAction = p.action;                                                              // +0x198 = den forrige handling (sættes efter kaldet)
     p.busy++;
-    if (stepTo && p.x === tx && p.y === ty && action !== 0xf) { markersFollow(p); return; }      // 0x6f0a62
+    if (p.x === tx && p.y === ty && action !== 0xf) { markersFollow(p); return; }      // 0x6f0a62
     const nx = clampX(p.x + Math.sign(tx - p.x)), ny = clampY(p.y + Math.sign(ty - p.y));
     const tired = rand(Math.trunc(((10000 - Math.trunc(p.condition)) ** 2) / 50000));
     // 0x6f0cff–0x6f0d43: arg4 (E+0x10, samme byte som 0x6f2737) ≠ 0 → momentum += ftol(finishing +0x99 + 20), klemt til ±200
@@ -3347,7 +3347,6 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       m.ballH = 0;
       keepEvents(p, d, action, nx, ny, arg4, arg5, prevAction);                               // 0x6f2bb7: kommentaren efter handlingen
     }
-    if (!stepTo) return;
     // boldholderens retning ændres ikke af skridtet (0x6f4150: ingen slutvending for +0xf582) – kun af sub_6f4920 før løbet
     const ox = p.x, oy = p.y;
     setPos(m, p, nx, ny);
