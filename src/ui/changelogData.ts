@@ -13,6 +13,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "En klubløs spiller, du skriver kontrakt med, står ikke længere som på vej til en anden klub – når han aftaler et skifte med en anden klub, lukker din forhandling med ham, som i originalen. Gemte spil rettes ved indlæsning.", en: "A free agent you sign no longer shows as moving to another club – when he agrees a move elsewhere, your negotiation with him is closed, as in the original. Saved games are fixed on load." },
+      { da: "Lidt hurtigere dage omkring nytår i lange karrierer.", en: "Slightly faster days around New Year in long careers." },
       { da: "Et sidste bud på en af dine spillere kunne ikke accepteres – skærmen åbnede i forrige rundes 'Forhandle?', og Ja gjorde ingenting.", en: "A final offer for one of your players could not be accepted – the screen opened on the previous round's 'Negotiate?' and Yes did nothing." },
       { da: "Ugens hold: startspillerne placeres efter deres plads i kampens opstilling, som i originalen.", en: "Team of the Week: starting players are placed by their position in the match line-up, as in the original." },
       { da: "Nyheder uden sælgerklub begynder ikke længere med et ensomt 's' (fx 's Ronald Hamming har afvist kontrakttilbuddet'); gælder også gamle nyheder.", en: "News with no selling club no longer starts with a stray 's' (e.g. 's Ronald Hamming has rejected the contract offer'); also fixed for older saved news." },

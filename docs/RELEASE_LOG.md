@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): cmTmCollapseGroup lukker også menneskets bud (0x8c2f50); save.ts repairFutAfterHuman. fp uændret 0609f634d68bd12c
+- 2026-12-06 – Skudt live (v0.48.0): 0x868210 memo pr. kontrakt i ét 0x842c00-kald (CM_868210_MEMO; 0 afvigelser/6,4 mio.); 2026 daghash 2502d04f10398e14 uændret, 2001-fp 0609f634d68bd12c uændret
 - 2026-12-06 – Skudt live (v0.48.0): TransferStatusClassic: skærmens valg knyttes til buddets runde (bud, beløb, sidste bud) og ryddes ved lukning
 - 2026-12-06 – Skudt live (v0.48.0): 0x729ff0 +0x404: startmaske fra kickoff-taktikken (engine+0xc3a8, 0x6b8b0f) på kamplinjen (pm); ToW bruger den; K5 180 → 179. fp ændres kun af det gemte felt
 - 2026-12-06 – Skudt live (v0.48.0): possessiveName('') = ''; cm.staffRejects-genitiv regnes ved visning (gamle nyheder); uden sælger → cm.staffRejectsFree.body; newsBody trimmer indledende mellemrum
