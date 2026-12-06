@@ -242,6 +242,14 @@
           "hours": 3,
           "gain": 1,
           "status": "done"
+        },
+        {
+          "id": "eco-cuptv",
+          "title": "Pokalkampenes tv-penge (dq-13): 0x59ab17/0x59ab6a giver 6250/1250 × max(omdømme, 5) (/20, ikke /10) – vores var dobbelt. tv-bias frø 2 +16..24 % → +4..7 %. dq-11 saldo (−16/+58/−18 % i frø 1/2/3) = støj fra de tilfældige investeringsbegivenheder (cmFinEvents); dq-14 gate i sæsonen +2..+8 % (forsæsonen = eco-prerun/venskabskampe). Porteret 6/12",
+          "size": "S",
+          "hours": 1,
+          "gain": 0.5,
+          "status": "done"
         }
       ]
     },
