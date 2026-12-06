@@ -195,6 +195,10 @@ if (INJ) FIT_TRACE.on = (p, t) => {
 };
 createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, activeNations: [eng], lang: 'en', masking: true, seed: Number(process.env.SEED ?? 1), mode: 'authentic' });
 const g: GameState = gs();
+// Oraklet går på ferie 14/7-01 med alle valg fra (oracle/README.md, run_season.py: Go on Holiday → Yes): assistenten styrer Arsenal, og
+// 0x600a50(klub, 0, …) regner klubben som computerens (cmHoliday.ts holidayClub – kontraktmanageren 0x4c7ac0 forlænger og betaler sign-on,
+// trupplanen køber/sælger). Før kørte vi Arsenal som et menneske uden ferie: Arsenals sign-on 0 mod oraklets 8,1–8,4 M (dq-18). HOLIDAY=0 slår fra.
+if (process.env.HOLIDAY !== '0') g.manager.holiday = {};
 console.log(`cmHomesick=${g.cmHomesick ?? 0} cmStories=${g.cmStories ?? 0}`);
 const start = g.date;
 /** klubomdømmet ved spilstart (= databasens, ens begge sider) – grundlaget for fordelingen «klub: omdømme Δ fra start» (dq-11 +0x80) */

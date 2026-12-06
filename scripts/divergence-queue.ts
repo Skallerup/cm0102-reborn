@@ -125,11 +125,12 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
 /*  dq-17/dq-20 sold/bought (6/12): handlernes summer følger hvilke handler der sker (tr-target, tilfældigt). 3 frø mod 3 orakelfrø til 12/1-02
  *  (measure ff1e939aea6e/3212c015e2f4/a6954da3c4c6), sum over alle klubber med posten: bought 106,4/120,8/122,6 M mod 110,0/140,7/94,7 M,
  *  sold 137,9/153,0/138,6 M mod 161,6/187,9/122,1 M – oraklets egne frø spreder ±20 %, vores gennemsnit ligger inden for. Relativ tolerance 0,3.
- *  dq-18 signOn: 82,5/89,8/82,0 M mod 90,6/92,0/87,6 M (−6 %, frø 1 −10…−18 % hele efteråret) – IKKE støj-mærket: oraklets kontrakter (+8)
- *  siden start, frø 1–3: fornyede 785/781/814 (88–90 % med sign-on, 68,7/63,1/70,2 M), ny klub 524/533/494 (18–30 M); vores 814/823/866
- *  fornyede og 479/512/542 nye (measure 583519d1c893/ff71909f867a/adb1e3ff27b9). Vores Contract gemmer ikke +8 (applyCmTerms), så
- *  delingen fornyelse/handel hos os mangler – næste skridt: tæl bookBlock(signOn) pr. vej (cmContractManager 0x8c38b0 / transfers / staff). */
-const DIST_TOL: Record<string, number | { rel: number }> = { 'klub: omdømme Δ fra start': 8, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 } };
+ *  dq-18 signOn (6/12): −6 % skyldtes målingen – oraklet spiller Arsenal på ferie (oracle/README.md), cm-day-lockstep.ts kørte Arsenal som
+ *  menneske uden ferie → kontraktmanageren 0x4c7ac0 forlængede ikke (0x600a50(klub, 0) = menneske), Arsenals sign-on 0 mod 8,2/8,05/8,4 M.
+ *  Med ferie (HOLIDAY, standard) 3 frø mod 3 orakelfrø til 12/1-02: 85,6/90,7/90,0 M mod 90,6/92,0/87,6 M (−6/−1/+3 %, gns. −1,4 %; frø 1
+ *  −4…−8 % hele efteråret mod før −10…−18 %; measure c836f00f3f2b/9b609b0a26cf/cad7be26fd48). Vores egne frø spreder 85,6–90,7 → støj,
+ *  relativ tolerance 0,1 (resten = hvilke spillere fornyer/skifter, tilfældigt). */
+const DIST_TOL: Record<string, number | { rel: number }> = { 'klub: omdømme Δ fra start': 8, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
 function okDist(o: number, t: number, tol?: number | { rel: number }): boolean {
