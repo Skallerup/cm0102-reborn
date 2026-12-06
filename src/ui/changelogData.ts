@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Nytårsdagene i lange karrierer er lidt hurtigere.", en: "The New Year days in long careers are slightly faster." },
       { da: "Nytårsdagene (28.–29/12) går ca. 25 % hurtigere: klubber, der ikke kan bruge spilleren, springes over uden beregning.", en: "The New Year days (28–29 Dec) run about 25% faster: clubs that can't use the player are skipped without any calculation." },
       { da: "En klubløs spiller, du skriver kontrakt med, står ikke længere som på vej til en anden klub – når han aftaler et skifte med en anden klub, lukker din forhandling med ham, som i originalen. Gemte spil rettes ved indlæsning.", en: "A free agent you sign no longer shows as moving to another club – when he agrees a move elsewhere, your negotiation with him is closed, as in the original. Saved games are fixed on load." },
       { da: "Lidt hurtigere dage omkring nytår i lange karrierer.", en: "Slightly faster days around New Year in long careers." },

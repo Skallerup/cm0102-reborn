@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): x86lift ny udgave for 0x842e10/0x842c00/0x84b6f0/0x868210/0x8c5cf0/0x8ccb80 (0x598800 holdt tilbage – afviger i ny udgave); 2026 hash cc63675da45eeef1, 2001-fp 395d55a221c67551 uændret; ~3 %
 - 2026-12-06 – Skudt live (v0.48.0): loop842c00 i TS (0x842d97: afviste klubber springes over uden 0x842e10-kald, 35–83 mio./dag) + bsearch 0x946464/0x757ea0 i TS; 2026 hash cc63675da45eeef1 og 2001-fp 395d55a221c67551 uændret on/off; 28/12 39–46 → 31 s, 29/12 61 → 46 s
 - 2026-12-06 – Skudt live (v0.48.0): cmTmCollapseGroup lukker også menneskets bud (0x8c2f50); save.ts repairFutAfterHuman. fp uændret 0609f634d68bd12c
 - 2026-12-06 – Skudt live (v0.48.0): 0x868210 memo pr. kontrakt i ét 0x842c00-kald (CM_868210_MEMO; 0 afvigelser/6,4 mio.); 2026 daghash 2502d04f10398e14 uændret, 2001-fp 0609f634d68bd12c uændret
