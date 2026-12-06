@@ -54,7 +54,7 @@ import './cmNatTeams';                                          // landstrænern
 import './cmPrerunMatches';                                      // forkørslens konkurrencekampe (registerPrerun 'matches')
 import './cmFriendly';                                              // forkørslens venskabskampe (registerPrerun 'comps1')
 import { cmRelNewGame } from './cmRelations';
-import { cmClubDataFill_829960, cmFinanceNewGame, cmFinanceWageBills, cmStartBalanceGbp } from './cmFinance';
+import { cmClubDataFill_829960, cmFinanceNewGame, cmFinanceWageBills, cmDbBalanceGbp } from './cmFinance';
 import { cmContractsNewGame } from './cmContractInit';
 import { cmContractEnd } from './cmContractEnd';
 import { cmEuCitizenIn, cmPermitNewGame } from './cmPermit';
@@ -919,7 +919,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // originalens bestyrelse: init_club_board_records 0x68f130 på databasens dato (cmBoardGame.ts – kun den originale database i ægte tilstand)
   // formændenes præferencepost (0x547810/0x547840 i 0x697c40 §15 og 0x69d1b0)
   if (cm?.cmRaw?.chairPrefs) g.cmChairPrefs = { ...cm.cmRaw.chairPrefs };
-  cmBoardInit(g, cm?.cmRaw?.chairBoard, cm?.cmRaw?.nationBoard, natDbGame ?? undefined, cm ? (c) => cmStartBalanceGbp(g, cm, seed, c) : undefined);
+  cmBoardInit(g, cm?.cmRaw?.chairBoard, cm?.cmRaw?.nationBoard, natDbGame ?? undefined, cm ? (c) => cmDbBalanceGbp(g, cm, c) : undefined);
   // formændenes navne (0x6a1190's brødtekster) – kun med bestyrelsens poster
   if (g.cmBoard && cm?.cmRaw?.chairName) g.cmChairName = { ...cm.cmRaw.chairName };
   // (6/12) hjemve-/tilpasningsklagerne 0x5ce2d0 0x5d304e (cmHomesick.ts) – nye spil med nationernes +0x75/+0x71 (bestyrelsens data); gemte spil uændrede

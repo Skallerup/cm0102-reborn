@@ -415,7 +415,7 @@ const OPEN = new Set(['pending', 'countered', 'negotiating']);
 
 // ---------------------------------------------------------------- 0x4c0720 klubbens styrke (League::set_predicted_positions 0x68a850)
 
-/** 0x4c0720(klub): økonomien (FinanceTable [0xae2a38]: 0x5a0590's saldo (i64) / 300 (__alldiv 0x945e80, mod 0); uden tabellen club +0x65 / 100)
+/** 0x4c0720(klub): økonomien (FinanceTable [0xae2a38]: 0x5a0590's saldo (i64) / 300 (__alldiv 0x945e80, mod 0); uden tabellen – spilstarten – club +0x65 / 400)
  *  + omdømmet · 16 + 0x6e6340(spiller, maske, 0x840, klub, −1, 0) for de 15 pladser, 0x6e2000(truppen, n, maskerne, 15, 0, ud, 0x840, klub, 0 …)
  *  besætter (0x6e2f20 uden manager). Truppen = 0x541f90(klub, liste, 0): klubbens højst 50 spillere med spillerpost (staff +0x61).
  *  `money` = saldoen i £ (null = intet økonomiobjekt). */
@@ -423,7 +423,7 @@ const PREDICT_MASKS = [1, 0x804, 0x84, 0x204, 0x204, 0x204, 0x810, 0x90, 0x210, 
 export function cmClubPredictValue(g: GameState, cid: number, money: number | null, rawBal: number): number {
   const club = g.clubs[cid];
   if (!club) return -10000000;                                            // 0xff676980
-  let v = money !== null ? Math.trunc(money / 300) : Math.trunc(rawBal / 100);
+  let v = money !== null ? Math.trunc(money / 300) : Math.trunc(rawBal / 400);   // 0x4c074d: imul 0x51eb851f, sar 7 = /400
   const rep = clubRepMem(g, cid);
   v += ((rep << 16) >> 16) * 16;
   const fit = cmFitRead(g);

@@ -371,15 +371,16 @@ export function updateTablePositions(g: GameState, st: CmBoardState, lid: string
 
 /** League::set_predicted_positions 0x68a850 (ligaens opsætning – spilstarten og hver ny sæson): tabelrækkernes klubber (+0xb1-rækkefølgen)
  *  sorteres med 0x4c08f0 – nøglen 0x4c0720 (cmSquadPlanGame.ts cmClubPredictValue), byttesortering faldende (i < k: nøgle[i] < nøgle[k] → byt) –
- *  og Comp_Stats +0x72 = pladsen (0x4a2540). Oraklet 14/7-01 (frø 1): 56/92 engelske klubber på samme plads, gns. afvigelse 0,54 plads. */
-function predictLeagues(g: GameState, st: CmBoardState, money?: (c: Club) => number, only?: Set<string>): void {
+ *  og Comp_Stats +0x72 = pladsen (0x4a2540). Ved spilstarten (dbBal) findes FinanceTable endnu ikke: økonomidelen er club.dat +0x65 / 400
+ *  (fnreplay pred0101); ved hver ny sæson saldoen / 300. */
+function predictLeagues(g: GameState, st: CmBoardState, dbBal?: (c: Club) => number, only?: Set<string>): void {
   const pp = (st.pp ??= {});
   for (const comp of Object.values(g.comps)) {
     if (comp.type !== 'league' || g.leagues[comp.id]?.hidden || (only && !only.has(comp.id))) continue;
     const cl = comp.table.length ? comp.table.map((r) => r.club) : comp.clubs;
     const a = cl.filter((c) => g.clubs[c]).map((c) => {
       const club = g.clubs[c];
-      return { c, v: cmClubPredictValue(g, c, money ? money(club) : Math.round(club.balance * cmGbp(g, c)), 0) };
+      return { c, v: dbBal ? cmClubPredictValue(g, c, null, dbBal(club)) : cmClubPredictValue(g, c, Math.round(club.balance * cmGbp(g, c)), 0) };
     });
     for (let i = 0; i < a.length - 1; i++) for (let k = i + 1; k < a.length; k++) if (a[i].v < a[k].v) { const t = a[i]; a[i] = a[k]; a[k] = t; }
     a.forEach((x, i) => { pp[x.c] = i + 1; });
@@ -1191,7 +1192,7 @@ export function cmInitStaffRep(g: GameState, s: Staff, row: NonNullable<CMWorld[
 
 /** newgame.ts: spilstarten 0x68f130 (på databasens dato 1/1) – efter at klubber, stab og turneringer findes */
 export function cmBoardInit(g: GameState, chair: Record<number, [number, number, number, number]> | undefined, nationBoard: [number, number, number][] | undefined,
-  natDb?: Record<number, [number, number]>, money?: (c: Club) => number): void {
+  natDb?: Record<number, [number, number]>, dbBal?: (c: Club) => number): void {
   if (!cmLogic(g) || g.draft) return;
   // (MODERN_PARITY 7) 2026/27 i ægte tilstand: kun når world-filen har bestyrelsens data (formændene, nationerne – world-cm.json)
   const world2001 = cmActive(g);
@@ -1205,7 +1206,7 @@ export function cmBoardInit(g: GameState, chair: Record<number, [number, number,
   const natBoard = world2001 || g.cmIntl === 1;
   g.cmBoard = natBoard ? { rec: {}, dep: [], vac: [], ult: [], month: -1, tab: {}, nm: {}, nj: {} } : { rec: {}, dep: [], vac: [], ult: [], month: -1, tab: {}, nd: natDb ?? {} };
   if (natBoard) cmBoardNationalInit(g);
-  predictLeagues(g, stateOf(g), money);
+  predictLeagues(g, stateOf(g), dbBal);
   g.cmRecSt = {};
   for (const comp of Object.values(g.comps)) if (comp.type === 'league' && !g.leagues[comp.id]?.hidden) g.cmRecSt[comp.id] = 1;
   const db =`${g.date.slice(0, 4)}-01-01`;
