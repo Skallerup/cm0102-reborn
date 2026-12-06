@@ -378,6 +378,13 @@ export function* cmSquadPlanDailyGen(g: GameState): DayGen {
  *  Spilleren er derfor stadig i klubben for resten af dagens klubløkke. Fyldes og tømmes samme dag (ingen tilstand over natten). */
 const freeQ: number[] = [];
 
+/** 0x8c1780 TRANSFER_MANAGER: antallet af poster i køen +0x92c, hvis spiller (staff +0x39) står i klubben eller i dens B-hold/moderklub
+ *  (0x540a50(klub, 0, 1)) – trukket fra trupladsen i 0x8cd450 (@0x8cd806). Med klub = 0 (0x8c1798) skrives kun en fejl i loggen → 0. */
+export function cmFreeQueueCount(g: GameState, clubs: number[]): number {
+  let n = 0;
+  for (const id of freeQ) { const p = g.players[id]; if (p?.club && clubs.includes(p.club)) n++; }
+  return n & 0xff;
+}
 /** 0x8c18c0 TRANSFER_MANAGER::process_free_transfer_queue: pr. post P = staff, C = klubben fra P's kontrakt (0x4cf5a0 → +4); uden klub intet.
  *  Menneskets klub (0x7875e0) går gennem bestyrelsen 0x696940/0x6a0990/0x697430 – trupplanen lægger kun computerens klubber i køen (mennesket:
  *  releasePlayer i transfers.ts). Posten +4 = 0: rand(Professionalism +0x5b) < rand(20) eller P holder af C (0x547d60) → 0x547af0(P, C +0xcf
