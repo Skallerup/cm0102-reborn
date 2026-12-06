@@ -8,7 +8,7 @@ const s8 = (v: number) => (v << 24) >> 24;
 const kc = (sl: ({ ca: number; b10: number; b22: number } | null)[], age: number) => { let K = 1, ed: any = null; for (let k = 0; k < 6; k++) { if (sl[k]) ed = sl[k]; if (!ed) continue; const bl = displayFromX(ed.ca + 2 * s8(ed.b10)); const x = age < 20 ? (bl + 2 * s8(ed.b22)) * 0.33 : age < 23 ? (s8(ed.b22) + 2 * bl) * 0.33 : bl; K *= x * 0.018796992481203006 + 0.875; } return K; };
 const KO: number[][] = [], KU: number[][] = [];
 const ix = readDaySnapIndex(DEFAULT_DAYSNAP)!;
-const m = loadDaySnap(ix, ix.snaps[0]);
+const m = loadDaySnap(ix, process.env.D ? ix.snaps.find((s) => s.iso === process.env.D)! : ix.snaps[0]);
 const str = (a: number, n = 60) => { let s = ''; if (!a) return s; for (let i = 0; i < n; i++) { const c = m.u8(a + i); if (!c) break; s += String.fromCharCode(c); } return s.trim(); };
 const C = m.u32(0xae23b4), nc = m.s32(0xae235c);
 const pn = (st: number) => st ? (str(m.u32(st + 0xc)) || `${str(m.u32(st + 4))} ${str(m.u32(st + 8))}`) : '-';
@@ -24,6 +24,7 @@ for (let i = 0; i < nc; i++) {
   KO.push([kc(sl.map(rec), 19), kc(sl.map(rec), 21), kc(sl.map(rec), 25), mg ? s8(mg.b22) : -99, s8(m.u8(a + 0x7f))]);
   O.set(cn, [pn(m.u32(a + 0xcf)) + ' ' + npv(m.u32(a + 0xcf)), ...sl.map((s) => pn(s) + (s ? ' ' + npv(s) : ''))]);
 }
+if (process.env.ONLY_O) { console.log("O", "Kcoach 19/21/25", [0, 1, 2].map((j) => (KO.reduce((a, x) => a + x[j], 0) / KO.length).toFixed(4)).join(" "), "trænere", KO.length, O.size, [...O.values()].reduce((a, o) => a + o.slice(2).filter((x) => x !== "-").length, 0), "assist", [...O.values()].filter((o) => o[1] !== "-").length, "mgr", [...O.values()].filter((o) => !o[0].startsWith("-")).length); process.exit(0); }
 const w = JSON.parse(readFileSync(process.env.WORLD!, 'utf8')) as WorldData;
 const eng = w.nations.findIndex((n) => n.name === 'England');
 createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
