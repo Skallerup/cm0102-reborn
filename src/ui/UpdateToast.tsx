@@ -92,6 +92,9 @@ export function UpdateToast() {
       try { const r = await fetch(`/build.json?_=${Date.now()}`, { cache: 'no-store' }); remote = JSON.stringify(await r.json()); } catch { remote = 'fetch-fail'; }
       const sw = typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? (navigator.serviceWorker.controller ? 'ctrl' : 'nocontrol') : 'nosw';
       const { BUILD_SHA, APP_VERSION } = await import('../version');
+      // (6/12) kun en fejl, hvis beskeden vises uden en ny version (løkken) – en ny patch-version er normal
+      let rv = ''; try { rv = String(JSON.parse(remote).version ?? ''); } catch { /* fetch-fail */ }
+      if (rv && rv !== APP_VERSION) return;
       void import('../online/errors').then((m) => m.reportError(new Error(`UpdateToastShown: pending=${!!pending} stale=${stale} running=${APP_VERSION}/${BUILD_SHA.slice(0, 8)} remote=${remote} sw=${sw}`)));
     })();
   }, [ready, creating]);
