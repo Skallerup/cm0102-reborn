@@ -392,6 +392,8 @@ function qsortPairs(A0: Int32Array, A1: Int32Array, n: number, cmp: (a0: number,
   }
 }
 const arg = (R: X86, i: number) => R.m.u32((R.esp + 4 * i) >>> 0);
+export const BSEARCH = { on: (typeof process !== 'undefined' ? process.env?.CM_BSEARCH_TS : undefined) ?? '1', n: 0, bad: 0, why: 0 };
+const CV946464 = { n: 5, thisEcx: false, calleeClean: false };
 const CRT: Record<number, (R: X86) => void> = {
   // operator new / malloc
   0x944e46: (R) => { R.eax = heapAlloc(R.m, arg(R, 0)) | 0; },
@@ -407,6 +409,44 @@ const CRT: Record<number, (R: X86) => void> = {
     const a = heapAlloc(m, n);
     if (p) { const old = Math.min(m.u32(p - 4), n); for (let i = 0; i < old; i++) m.w8(a + i, m.u8(p + i)); }
     R.eax = a | 0;
+  },
+  // bsearch(key, base, num, width, cmp) 0x946464 – (hastighed, nytår del 4) MSVC 6's halveringsløkke i TS for sammenligningen 0x757ea0
+  // (0x842e10's par-tabel [this]/[this+0x10]: kaldt for hver klub, der består trupplanstjekket); eax = posten/0, ecx = den sidst sammenlignede
+  // post (pop ecx efter kaldet) eller base, edx = nøglen (0x757ea0's mov edx) – som originalen; ebx/esi/edi/ebp urørte. Andre sammenligninger
+  // og CM_BSEARCH_TS=0: den oversatte; =check: begge, afvigelser i BSEARCH.bad
+  0x946464: (R) => {
+    const cmpA = arg(R, 4) >>> 0;
+    if (cmpA !== 0x757ea0 || BSEARCH.on === '0') { R.callSlow(0x946464, CV946464); return; }
+    const m = R.m, key = arg(R, 0) >>> 0, w = arg(R, 3) >>> 0;
+    let lo = arg(R, 1) >>> 0, num = arg(R, 2) >>> 0, ecx = lo, edx = R.edx | 0, eax = 0;
+    const cmp = (b: number): number => {
+      edx = key | 0; ecx = b | 0;
+      if (key === 0) return -1;
+      if (b === 0) return 1;
+      const a0 = m.u32(key), b0 = m.u32(b);
+      if (a0 === b0) { const a1 = m.s32(key + 4); if (a1 === -1 || m.s32(b + 4) === -1) return 0; return (a1 - m.s32(b + 4)) | 0; }
+      return (a0 - b0) | 0;
+    };
+    let hi = (lo + Math.imul((num - 1) | 0, w)) >>> 0;
+    if (lo <= hi) {
+      for (;;) {
+        const half = num >>> 1;
+        if (half === 0) { if (num !== 0 && cmp(lo) === 0) eax = lo; break; }
+        const odd = num & 1;
+        const mid = (lo + Math.imul(odd ? half : half - 1, w)) >>> 0;
+        const r = cmp(mid);
+        if (r === 0) { eax = mid; break; }
+        if (r < 0) { hi = (mid - w) >>> 0; num = odd ? half : half - 1; } else { lo = (mid + w) >>> 0; num = half; }
+        if (!(lo <= hi)) break;
+      }
+    }
+    if (BSEARCH.on === 'check') {
+      const e0 = R.ebx, s0 = R.esi, d0 = R.edi, b0 = R.ebp, sp = R.esp, dx0 = R.edx;
+      R.callSlow(0x946464, CV946464);
+      if ((R.eax | 0) !== (eax | 0) || (R.ecx | 0) !== (ecx | 0) || (R.edx | 0) !== (edx | 0) || R.ebx !== e0 || R.esi !== s0 || R.edi !== d0 || R.ebp !== b0 || R.esp !== sp) { BSEARCH.bad++; BSEARCH.why |= ((R.eax | 0) !== (eax | 0) ? 1 : 0) | ((R.ecx | 0) !== (ecx | 0) ? 2 : 0) | ((R.edx | 0) !== (edx | 0) ? 4 : 0) | (R.esp !== sp ? 8 : 0); }
+      void dx0; BSEARCH.n++; return;
+    }
+    R.eax = eax | 0; R.ecx = ecx | 0; R.edx = edx | 0; BSEARCH.n++;
   },
   // qsort(base, n, w, cmp)
   0x945333: (R) => {

@@ -66,3 +66,44 @@ export function fast_842e10(c: CmCtx, ecx: number, args: number[]): number {
   MEMO84.epoch++;
   try { return f_842e10(c, ecx, args); } finally { MEMO84.epoch++; }
 }
+
+// (hastighed, nytår del 4 – 6/12) 0x842c00's klubløkke 0x842d97–0x842df5 i TS for de klubber, der afvises uden 0x842e10's arbejde: landshold
+// (0x53b900: id ≥ [0xae235c] − 2·[0xae2350]), spillerens egen kontraktklub ([esp+0x2c]), [spiller+0x39] og klubber, hvis trupplanspost afviser
+// (+4 ≠ 1 eller +8 ≥ 100 – fast_842e10's hurtige svar 0, uden skrivninger). Nytårsdagene: ~34 mio. klubber pr. dag, 95 % afvises sådan.
+// Samme tæller [esp+0x10] og ebp; ved løkkens slutning eax = ecx = [0xae235c] og flagene fra `cmp eax, ecx` (0x842de5–0x842def), edx som
+// 0x842da2–0x842da8 (kaldenes skrald på stakken under esp skrives ikke). Når en klub skal have det fulde kald (eller fem har taget spilleren,
+// 0x842dae), fortsætter de oversatte instruktioner ved 0x842d97 for den klub. CM_GEN_FAST=0 / CM_842C00_LOOP=0: som oversat. Ikke med fnreplay.
+export const LOOP842C00 = { on: (typeof process !== 'undefined' ? process.env?.CM_842C00_LOOP : undefined) ?? '1', skipped: 0 };
+export function loop842c00(R: X86): number {
+  if (TRACE.on || LOOP842C00.on === '0') return 0;
+  const c = R.c;
+  if (c.probe || (c.useLog && (c.useLog(0x53b900) || c.useLog(0x842e10)))) return 0;
+  const m = R.m, esp = R.esp >>> 0;
+  if (((m.u8((esp + 0x28) >>> 0) << 24) >> 24) >= 5) return 0;
+  const n = m.s32(0xae235c), nat = (n - 2 * m.s32(0xae2350)) | 0, base = m.u32(0xae23b4) >>> 0;
+  const plan = m.u32((m.u32((esp + 0x18) >>> 0) + 0xdc) >>> 0) >>> 0;
+  const own = m.u32((esp + 0x2c) >>> 0) >>> 0, p39 = m.u32(((R.edi >>> 0) + 0x39) >>> 0) >>> 0;
+  let i = m.s32((esp + 0x10) >>> 0), ebp = R.ebp >>> 0, k = 0, edx = R.edx | 0;
+  for (;;) {
+    const id = m.u32(ebp) | 0;
+    const club = (base + id + 4 * Math.imul(id, 0x91)) >>> 0;
+    if (!(club !== 0 && m.s32(club) >= nat) && own !== club && p39 !== club) {
+      if (club === 0) break;
+      const e = (plan + 9 * m.u32(club)) >>> 0;
+      if (m.u8((e + 4) >>> 0) === 1 && m.u8((e + 8) >>> 0) < 0x64) break;            // det fulde kald
+      FAST842E10.calls++; FAST842E10.quick++;
+    }
+    edx = Math.imul(id, 0x91);
+    k++; i = (i + 1) | 0; ebp = (ebp + 4) >>> 0;
+    m.w32((esp + 0x10) >>> 0, i >>> 0);
+    if (!(i < n)) {
+      R.ebp = ebp | 0; R.esi = club | 0; R.edx = edx; R.eax = i; R.ecx = n;
+      R.sub(i >>> 0, n >>> 0, 32);
+      LOOP842C00.skipped += k;
+      return 1;
+    }
+  }
+  LOOP842C00.skipped += k;
+  R.ebp = ebp | 0;
+  return 0;
+}

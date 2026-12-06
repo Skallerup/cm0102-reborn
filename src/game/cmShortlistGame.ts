@@ -52,7 +52,7 @@ import { registerPlayerWill } from './cmPlayerWill';
 import { ensureImpls } from './cmGen/impls';
 import { fast_8c5cf0 } from './cmGen/fast_8c5cf0';
 import { fast_84b6f0, EP842C00, host_456740, host_4a7f20, host_544670, host_867d30 } from './cmGen/fast_84b6f0';
-import { skip842e10Slots, fast_842e10 } from './cmGen/fast_842e10';
+import { skip842e10Slots, fast_842e10, loop842c00 } from './cmGen/fast_842e10';
 import { isHumanClub } from './humans';
 import { onGameSwitch } from './state';
 import { ageOn } from './dates';
@@ -1675,7 +1675,7 @@ export function ensureCmp(): void {
   // (hastighed, 28/11) get_offers_for_player 0x8c5cf0 med tilbudsløkken i TS (cmGen/fast_8c5cf0.ts – samme registre, flag og hukommelse)
   if (ENV.CM_GEN_FAST !== '0') registerImpl(0x8c5cf0, fast_8c5cf0, true);
   // (hastighed, 28/11) 0x842e10's pladsløkke 0x843063: de afviste pladser i TS (cmGen/fast_842e10.ts)
-  if (ENV.CM_GEN_FAST !== '0') PC_HOOK[0x843063] = skip842e10Slots;
+  if (ENV.CM_GEN_FAST !== '0') { PC_HOOK[0x843063] = skip842e10Slots; PC_HOOK[0x842d97] = loop842c00; }
   // (hastighed, trin 5n) 0x842e10's indgang: klubber, hvis trupplanspost afviser (+4 ≠ 1 eller +8 ≥ 100), svarer 0 straks (cmGen/fast_842e10.ts)
   if (ENV.CM_GEN_FAST !== '0') registerImpl(0x842e10, fast_842e10, true);
   // (hastighed, 29/11) 0x84b6f0 (0x842e10's kandidattjek) i TS med samme stak og registre (cmGen/fast_84b6f0.ts); bladene er værtsfunktioner (ensureFast)

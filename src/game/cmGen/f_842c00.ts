@@ -3,7 +3,7 @@
 // Kaldte funktioner (n argumenter, this, kaldte rydder, float): 4cf5a0=1c, 53b900=1, 54c8e0=2tc, 5b7d20=1, 842e10=3tc, 8cca10=2tc
 /* eslint-disable */
 import type { CmCtx } from '../cmMem';
-import { enter, TRACE, type X86 } from './x86';
+import { enter, TRACE, type X86, PC_HOOK } from './x86';
 
 // (delt af scripts/split-cmgen.py)
 const AD = new Int32Array([0x842c00, 0x842c1c, 0x842c22, 0x842c2e, 0x842c4c, 0x842c56, 0x842c5b, 0x842c65, 0x842c6c, 0x842c7b, 0x842c90, 0x842c95, 0x842cc4, 0x842cc6, 0x842cd3, 0x842ce3, 0x842cee, 0x842cf7, 0x842d0c, 0x842d28, 0x842d2c, 0x842d59, 0x842d5c, 0x842d61, 0x842d64, 0x842d69, 0x842d6c, 0x842d71, 0x842d74, 0x842d81, 0x842d84, 0x842d97, 0x842db5, 0x842dc2, 0x842dc8, 0x842dcd, 0x842ddd, 0x842de1, 0x842df7]);
@@ -224,6 +224,7 @@ function f_842c00_3(R: X86, pc: number): number {
         if (R.cLE) { pc = 38; continue; } // 842d95: jle 0x842df7
         pc = 31; continue;
       case 31: // 842d97
+        { const h = PC_HOOK[0x842d97]; if (h && h(R)) { pc = 38; continue; } } // (håndindsat: fast_842e10.ts loop842c00 – klubber, der afvises uden 0x842e10's arbejde, i TS; 1 = løkken slut → 0x842df7)
         R.eax = (R.m.u32(((R.ebp) | 0) >>> 0)) | 0; // 842d97: mov eax, dword ptr [ebp]
         R.ecx = (R.m.u32(((0xae23b4) | 0) >>> 0)) | 0; // 842d9a: mov ecx, dword ptr [0xae23b4]
         R.ecx = (R.add((R.ecx >>> 0), (R.eax >>> 0), 32)) | 0; // 842da0: add ecx, eax
