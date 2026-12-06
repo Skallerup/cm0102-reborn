@@ -2553,7 +2553,7 @@ function cmTmCollapseOthers(pid: number, o: TransferOffer): void {
  *  enige, får ALLE de andre bud i buddets gruppe (+0: de bud på samme spiller, add_transfer_offer 0x8be300 @0x8be73f deler listen) tilstand 0xf,
  *  +0x2e = 3, 0x84aeb0 (køberens ønskeliste) og schedule_offer 0x8c6220(bud, 20, 0) – uden at se på tilstanden: også de lukkede, der stadig står i
  *  tabellen (cmTmKept), og de taberne fra 0x4ce4e0 (0x8c28c0: 0xf, 10 dage) lige før. Lejen (0x8c2180's lejegren) kalder den ikke. */
-function cmTmCollapseGroup(o: TransferOffer): void {
+export function cmTmCollapseGroup(o: TransferOffer): void {
   const g = gs();
   const until = addDays(g.date, 20);
   for (const k of g.cmTmKept ?? []) {
@@ -2561,7 +2561,10 @@ function cmTmCollapseGroup(o: TransferOffer): void {
     k.st = 0xf; k.r = 3; k.until = until;
     cmSlBidClosed(g, k, 0);
   }
-  for (const x of g.offers) if (x !== o && x.cmAi && x.player === o.player && cmOpen(x)) cmTmClose(x, 0xf, 20, 'collapsed', 0);
+  // (også menneskets åbne bud og kontraktforhandlinger på spilleren – gruppen er alle bud på ham. Før kun computerens: en klubløs, der aftalte et
+  // fremtidigt skifte med en computerklub (0x13), mens menneskets forhandling stod åben, kunne bagefter skrive under hos mennesket, og det
+  // aftalte skifte stod stadig på spillerprofilen – ejerens Hamilton Ricard 6/12)
+  for (const x of g.offers) if (x !== o && x.player === o.player && cmOpen(x)) cmTmClose(x, 0xf, 20, 'collapsed', 0);
 }
 setTalksCollapse(cmTmCollapseGroup);
 /** TRANSFER_MANAGER::daily_update 0x8c5880 → process_due_offer 0x8c63a0 for computer → computer-buddene, hvis tid er kommet:

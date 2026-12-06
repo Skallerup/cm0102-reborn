@@ -496,6 +496,20 @@ export function repairPositionsOnce(g: GameState = gs()) {
   (g.fixes ??= []).push('posRepair');
 }
 
+/** (6/12) gemte spil fra før rettelsen af cmTmCollapseGroup (0x8c2f50 lukker ALLE bud på spilleren, også menneskets): en klubløs aftalte et
+ *  fremtidigt skifte med en computerklub (tilstand 0x13) og skrev så under hos mennesket – det aftalte skifte stod på profilen ("skifter til …")
+ *  til datoen, hvor 0x8cbbe0 lod det falde. Det falder nu straks ved indlæsningen (idempotent – ingen markør). */
+export function repairFutAfterHuman(g: GameState = gs()): void {
+  if (!cmMarketOn(g)) return;
+  for (const o of g.offers) {
+    if (!o.cmAi || o.status !== 'accepted' || !o.cmFut) continue;
+    const p = g.players[o.player];
+    if (!p || !p.club || !isHumanClub(p.club) || p.club === o.seller || p.loan?.from === o.seller) continue;
+    o.status = 'collapsed';
+    if (p.contract?.futureClub === o.buyer) p.contract.futureClub = undefined;
+  }
+}
+
 /** (25/11) Menneskets nye spillere fik trupstatus 0 i kontrakten (+0x4f): forkontrakten gemte ikke Set Role At Club-valget, og den nye
  *  kontrakt ved skiftet var uden status ("Fut", "Uncertain"). Originalen skriver altid tilbuddets status (sign_contract 0x4cf720) – her det
  *  valgte (buddets cmRole, hvis det findes endnu) eller Set Role At Club's forvalg (cmRoleExpected – det, skærmen foreslog). Også ventende forkontrakter. */
@@ -567,6 +581,7 @@ export function upgradeLoaded() {
   // fællesspil er altid det originale (classic + ægte tilstand) – alle klienter stiller samme spil om ens
   forceMultiplayerAuthentic(g);
   repairHumanStatus0(g);
+  repairFutAfterHuman(g);
   repairRenewStart(g);
   // (2/12) handler, der fik arbejdstilladelsen uden bekræftelsesnyheden 0x8da5e0, hang i "Awaiting Confirmation" – nyheden sendes nu
   cmRepairPermitConfirm(g);

@@ -71,8 +71,9 @@ describe('bud på en spiller, der skifter klub (3.9.68, ægte tilstand)', { time
     expect(p.club).toBe(b1.id);
     const got = g.clubs[mu].balance - bal;
     expect(got).toBeGreaterThan(0);
-    // det andet bud var til menneskets klub – nu står spilleren hos en computerklub: trukket, kan ikke accepteres
-    expect(o2.status).toBe('withdrawn');
+    // det andet bud var til menneskets klub – det faldt allerede, da spilleren aftalte vilkår med b1 (0x8c2f50 lukker ALLE andre bud i gruppen,
+    // tilstand 0xf – rettet 6/12, før kun computerens bud, og det blev først trukket ved skiftet): kan ikke accepteres
+    expect(o2.status).toBe('collapsed');
     respondToOffer(o2.id, 'accept', undefined, undefined, undefined, {});
     expect(p.club).toBe(b1.id);
     expect(g.clubs[mu].balance - bal).toBe(got);
