@@ -338,6 +338,15 @@ export class GridSim implements LiveSim {
 
   /** gitterets tal og spillernes karakter/kondition → UI'ets genstande (de samme genstande hele kampen) */
   private sync() {
+    this.syncSlots();
+    if (!this.headless) { this.syncStats(); return; }
+    // (hukommelse 6/12) runToEnd: ingen ser kampen – tallene skrives først ved slutfløjtet (end()); motoren læser dem ikke. En linje,
+    // der endnu ikke har tal (kampens start, indskiftet), får dem straks som før, så linjens felter står i samme rækkefølge i det gemte
+    // spil (cy/cw kommer til senere ved det første kort). Før skrev hvert tik alle tal (~220 MB affald pr. 3 dage, Maximum).
+    for (const p of this.g.m.gp) { const sp = this.byId.get(p.src.id); if (sp && sp.line.cmr === undefined) this.syncLine(p, sp); }
+  }
+  private headless = false;
+  private syncStats() {
     const m = this.g.m;
     this.teams.forEach((t, i) => {
       const s: GridSideStats = m.stats[i];
@@ -353,23 +362,13 @@ export class GridSim implements LiveSim {
     // besiddelsen: andelen af tikkene med bolden (*visning*)
     const tot = this.possTicks[0] + this.possTicks[1];
     if (tot > 0) { this.teams[0].stats.possession = Math.round((100 * this.possTicks[0]) / tot); this.teams[1].stats.possession = 100 - this.teams[0].stats.possession; }
-    // motoren flyttede en spiller ind på en ledig plads (sub_6ce110: den første på banen i mål, når keeperen er udvist/båret ud;
-    // 0x6cdd50: computerens markspiller) – UI'ets opstilling følger med: han bytter plads med den, der forlod pladsen. Er pladsen i UI'et
-    // stadig en anden på banens (menneskets taktik venter på dødbolden), røres intet.
     for (const p of m.gp) {
-      if (!p.active || p.slot < 0 || p.slot > 10) continue;
-      const sp = this.byId.get(p.src.id); if (!sp || sp.slot === p.slot) continue;
-      const side = p.side, other = this.on[side].find((s) => s !== sp && s.slot === p.slot);
-      const oq = other ? this.gpById.get(other.p.id) : undefined;
-      if (oq && oq.active && oq.slot >= 0) continue;
-      const from = sp.slot, lu = this.teams[side].tactic.lineup.slice();
-      // (linjens +0x154-plads – line.slot, clean sheet-bonussen 0x4ca6d0 – røres ikke)
-      if (other) { other.slot = from; if (from >= 0 && from < lu.length) lu[from] = other.p.id; }
-      sp.slot = p.slot; if (p.slot < lu.length) lu[p.slot] = p.src.id;
-      this.teams[side].tactic = { ...this.teams[side].tactic, lineup: lu };
+      const sp = this.byId.get(p.src.id); if (sp) this.syncLine(p, sp);
     }
-    for (const p of m.gp) {
-      const sp = this.byId.get(p.src.id); if (!sp) continue;
+  }
+
+  /** spillerlinjens tal (rapporten/kampskærmen) – kun visning; motoren læser dem ikke */
+  private syncLine(p: GP, sp: LiveSimPlayer) {
       // MATCH_PLAYER-tællerne (se filens hoved); tckA/tackles = forsøgt/vundet som zonemotorens linjer (Team Stats: Tck · Won)
       const l = sp.line;
       if (p.yellows || p.reasons[0] || p.reasons[1]) { l.cy = p.yellows; l.cw = [p.reasons[0], p.reasons[1]]; }   // kampposten +0x9d/+0x9f/+0xa0 (Fine 0x5a69b0)
@@ -388,6 +387,24 @@ export class GridSim implements LiveSim {
       sp.line.cond = Math.round(sp.cond * 100);
       sp.line.cmc = Math.trunc(p.condition);                                                                          // 0x72a934: result +0x36 = ftol(+0x4d)
       sp.line.minutes = this.minutesOf(p, sp);
+  }
+
+  private syncSlots() {
+    const m = this.g.m;
+    // motoren flyttede en spiller ind på en ledig plads (sub_6ce110: den første på banen i mål, når keeperen er udvist/båret ud;
+    // 0x6cdd50: computerens markspiller) – UI'ets opstilling følger med: han bytter plads med den, der forlod pladsen. Er pladsen i UI'et
+    // stadig en anden på banens (menneskets taktik venter på dødbolden), røres intet.
+    for (const p of m.gp) {
+      if (!p.active || p.slot < 0 || p.slot > 10) continue;
+      const sp = this.byId.get(p.src.id); if (!sp || sp.slot === p.slot) continue;
+      const side = p.side, other = this.on[side].find((s) => s !== sp && s.slot === p.slot);
+      const oq = other ? this.gpById.get(other.p.id) : undefined;
+      if (oq && oq.active && oq.slot >= 0) continue;
+      const from = sp.slot, lu = this.teams[side].tactic.lineup.slice();
+      // (linjens +0x154-plads – line.slot, clean sheet-bonussen 0x4ca6d0 – røres ikke)
+      if (other) { other.slot = from; if (from >= 0 && from < lu.length) lu[from] = other.p.id; }
+      sp.slot = p.slot; if (p.slot < lu.length) lu[p.slot] = p.src.id;
+      this.teams[side].tactic = { ...this.teams[side].tactic, lineup: lu };
     }
   }
 
@@ -444,6 +461,7 @@ export class GridSim implements LiveSim {
 
   private end() {
     // run_match_steps 0x6ba906 (afbrudt kamp, return 8): hverken kampens spiller 0x6d0f80 eller kamprapporten 0x6d1cc0 – uret står
+    this.headless = false;
     if (this.g.abandoned) { this.sync(); this.finished = true; return; }
     this.minute = this.extra ? 120 : 90;
     this.sync();
@@ -457,6 +475,7 @@ export class GridSim implements LiveSim {
   }
 
   runToEnd(): MatchReport {
+    this.headless = true;
     while (this.step()) { /* tik */ }
     return this.report();
   }
