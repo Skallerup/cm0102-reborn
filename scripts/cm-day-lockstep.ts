@@ -44,6 +44,7 @@ import type { GameState, Player } from '../src/game/types';
 import { _test as boardTest } from '../src/game/cmBoardGame';
 import { isoToCm } from '../src/game/cmBoard';
 import { FIT_TRACE, dayNum } from '../src/game/cmFitness';
+import { LATE_COUNT } from '../src/game/cmLate';
 
 const E = `${homedir()}/cm0102-engine`;
 const KNOWN: [string, string][] = [
@@ -307,6 +308,8 @@ function compareDay(v: View) {
         const NP = 0x20 | 0x100 | 0x200 | 0x20000 | 0x400000 | 0x20000000;
         dist('kontrakt: flag +0x45 ikke porterede bit (andel)', o45 & NP ? 1 : 0, m45 & NP ? 1 : 0);
         // pr. bit (6/12: 0x20/0x20000 = hjemve/tilpasning 0x5d304e, cmHomesick.ts)
+        // 0x5d6aa0's anden vej (cmLate.ts): klagerne 0x8000 / 0x30000 / 0x7800 hos spillere med Professionalism < 10
+        if (Math.round(p.attrs[ATTRS.indexOf('professionalism' as never)] || 10) < 10) dist('kontrakt: +0x45 & 0x3f800 ved Prof < 10 (‰)', o45 & 0x3f800 ? 1000 : 0, m45 & 0x3f800 ? 1000 : 0);
         for (const b of [0x20, 0x100, 0x200, 0x20000, 0x400000, 0x20000000]) dist(`kontrakt: flag +0x45 bit 0x${b.toString(16)} (‰)`, o45 & b ? 1000 : 0, m45 & b ? 1000 : 0); }
       // bonusserne +0x10/+0x14/+0x18 (−1 = ingen) – 0x4ca6d0 betaler dem efter kampen (Finance::add_bonus 0x599960)
       const ob = c.cmBonusGbp ?? [-1, -1, -1], mb = [m.s32(k + 0x10), m.s32(k + 0x14), m.s32(k + 0x18)];
@@ -851,6 +854,8 @@ if (days.length <= 8) {
 }
 if (process.env.CSTAT) for (const [d, x] of cstat) console.log(`CSTAT ${d} n=${x.n} fornyet ${x.oR}/${x.mR} gns.år ${(x.oY / (x.oR || 1)).toFixed(2)}/${(x.mY / (x.mR || 1)).toFixed(2)} 30/6 ${x.o630}/${x.m630}` +
   ['kontrakt: år til udløb (gns.)', 'kontrakt: andel udløber ved sæsonslut'].map((f) => { const q = dists.get(f)?.get(d); return q ? ` ${f.slice(10)} ${(q.ours / q.n).toFixed(3)}/${(q.theirs / q.n).toFixed(3)}` : ''; }).join(''));
+// computerklubbernes bøder (cmLate.ts: 0x41a360 for sent / 0x41add0 dårlig form) – oraklet ~243 + 139 pr. sæson
+out(`\nAI-bøder: for sent ${LATE_COUNT.late}, dårlig form ${LATE_COUNT.unfit}`);
 if (process.env.REPORT) writeFileSync(process.env.REPORT, lines.join('\n') + '\n');
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ days, first: [...firstField.values()].sort(byDate), stats: Object.fromEntries([...stats].map(([f, m]) => [f, Object.fromEntries(m)])), dists: Object.fromEntries([...dists].map(([f, m]) => [f, Object.fromEntries(m)])) }));
 // JSON_STDOUT=1: samme tal som JSON=<fil>, men på stdout efter en markørlinje – så measure.mjs gemmer dem (scripts/divergence-queue.ts)

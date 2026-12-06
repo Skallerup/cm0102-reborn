@@ -1320,6 +1320,10 @@ export interface GameState {
   cmHomesick?: 0 | 1;
   /** spillet er startet med originalens klub i krise 0x59c212 (+0x45 0x400000, nyheden 0x74ae60 – cmFinCrisis.ts) – databaseuafhængig kontakt */
   cmFinCrisis?: 0 | 1;
+  /** spillet er startet med originalens AI-bøder: for sent til træning 0x5d6aa0/0x41a360 og dårlig form 0x5d3786/0x41add0 (cmLate.ts) – databaseuafhængig kontakt */
+  cmLate?: 0 | 1;
+  /** cmLate.ts: [AWOL+4]'s poster og bit 2 (for sent) */
+  cmLateS?: { recs: { pid: number; d: string }[]; late: number[]; l8?: { pid: number; club: number; d: string }[] };
   /** mediets log [0xb6b7c8] (0x757a50/0x757da0): [dag (dayNum), spiller-id, klub-id, undertype +0x11, nyhedstype +0x13, +0x10] – cmStoriesGame.ts */
   cmMediaLog?: [number, number, number, number, number, number][];
   /** (medieporten, historietype 0x34) slutrundernes Comp_Stats pr. turnering (0x76d940-listen) – kun med cmStories (cmStory34.ts) */

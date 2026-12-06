@@ -121,8 +121,8 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   // CM 01/02's karantæner (cmDiscipline.ts): længden i overskriften (0x7e5780), "Keane's" og forbundets nationalitetsord
   if (n.key.startsWith('cmban.')) cmBanParams(n, p);
   // egen stabs kontrakt (cmStaff.ts cmRenewNews / cmOwnStaffContractsDaily – 0x4d4fb0/0x4daa00): genitiven, beløbet og grundene
-  if (n.key.startsWith('cm.staffRenew') || n.key.startsWith('cm.rnh.') || n.key === 'cm.staffExpires' || n.key.startsWith('cmfc.')) {
-    for (const k of ['club', 'clubFull', 'name', 'last'] as const) if (typeof p[k] === 'string') p[`${k}S`] = possessiveName(String(p[k]));
+  if (n.key.startsWith('cm.staffRenew') || n.key.startsWith('cm.rnh.') || n.key === 'cm.staffExpires' || n.key.startsWith('cmfc.') || n.key.startsWith('cmlate.') || n.key.startsWith('cmlfit.')) {
+    for (const k of ['club', 'clubFull', 'name', 'last', 'player'] as const) if (typeof p[k] === 'string') p[`${k}S`] = possessiveName(String(p[k]));
     if (typeof p.worth === 'number') p.worth = money(p.worth);
     const r = [p.r1, p.r2].filter((x) => typeof x === 'string' && x).map((x) => t(`cm.rn.r.${x}`, p));
     p.reasons = r.length > 1 ? t('cm.rn.r.and', { a: r[0], b: r[1] }) : r[0] ?? '';
@@ -329,6 +329,8 @@ function bodyKey(n: NewsItem): string {
   if (n.key === 'transfer.cmPermitWait' && (n.params?.w === 'all' || n.params?.w === 'for')) return `transfer.cmPermitWait.${n.params.w}`;
   // fælles brødtekster: bestyrelsens forventning (board.exp.*), managerens modsvar (jab.botBack.1-3), spillerens svar på afvisningen (reject.r.*),
   // pressemødet uden overskrift (med referatet, hvis der er et)
+  // AI-bøderne (cmLate.ts): 0xbc9/0x138f's brødtekst vælges for sig (params.b)
+  if ((n.key.startsWith('cmlate.') || n.key.startsWith('cmlfit.')) && typeof n.params?.b === 'string') return n.params.b;
   if (n.key.startsWith('board.exp.')) return 'board.exp.title.body';
   if (n.key.startsWith('jab.botBack.')) return 'jab.botBack.body';
   if (n.key.startsWith('reject.r.')) return 'reject.r.body';

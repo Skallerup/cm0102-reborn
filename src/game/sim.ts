@@ -100,6 +100,7 @@ import { unhappyMult } from './squadStatus';
 import { econIncome, modern26 } from './econ';
 import { euroPrize } from './econ26';
 import './cmHomesick'; // registrerer homesickHook – kun spil med g.cmHomesick
+import { cmLateDaily, cmLateListDaily } from './cmLate'; // registrerer unfitHook – kun spil med g.cmLate
 import './cmStoriesGame'; // (medieporten trin 5f) registrerer storyHook – kun spil med g.cmStories
 import { prerunSubProgress } from './cmPrerun';
 
@@ -934,6 +935,8 @@ function* newDayGen(): DayGen {
   cmDevDaily(g);
   yield;
   // Fine 0x5a5820 (0x5cdb05, lige før 0x5d6d10): de udløbne Discipline Player-poster og trænerens rapport (cmFine.ts)
+  // 0x4190d0 (før 0x5a5820): de forsinkedes lister [AWOL+4]/[AWOL+8] (cmLate.ts)
+  cmLateListDaily(g);
   cmFineDaily(g);
   yield;
   // AWARD_MANAGER::process_date 0x413540 (EnglandAwards 0x579610/0x579900): månedens og årets priser (cmAwards.ts)
@@ -941,6 +944,8 @@ function* newDayGen(): DayGen {
   yield;
   // game_update_squad_relationships 0x5d6d10 (0x5cdb0a, efter 0x5ce2d0/0x5ce0b0): forholdene i trupperne (cmRelations.ts)
   cmRelDaily(g, squad, (p, flag) => { const c = p.cmContract; if (c) withFlagCtx(g, p, cmRand(g.seed ?? 0, p.id, Math.round(Date.parse(g.date + 'T00:00:00Z') / 86400000), 0x867700), () => cmFlagSet(c, flag)); });
+  // 0x5d6aa0 (efter 0x5d6d10): for sent til træning – computerklubbernes bøder (cmLate.ts)
+  cmLateDaily(g);
   yield;
   // FinanceTable::daily_update 0x59b9c0 (cmFinance.ts): søndagens løn/merchandise/sæsonkort, månedens poster, sæsonopdateringen
   dayProg(0.2, 'finance');

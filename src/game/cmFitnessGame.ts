@@ -6,7 +6,7 @@ import { registerCarry } from './carry';
 import type { Competition, Fixture, GameState, MatchReport, Player } from './types';
 import { cmActive, cmBodyOn, cmGenerated, cmLogic, cmStaffStateInit, setCmPlayerCtx } from './cmPlayerData';
 import {
-  applyMatchEffects, clearKnocks, clubSeason, condition, currentInjury, dayNum, fatigue, fitIso, fitRand, hasSeasonRow, initRecords, initSquadFitness, injuryDaily, injuryStatus,
+  applyMatchEffects, clearKnocks, clubSeason, condition, currentInjury, matchCondition, setMatchCondition, dayNum, fatigue, fitIso, fitRand, hasSeasonRow, initRecords, initSquadFitness, injuryDaily, injuryStatus,
   HURT, newFit, recordKnock, recoverFatigue, setKnockHook, syncPlayer, trainingLoad, updateFitness, type CmInjury, type FitCtx, type MatchEntry,
 } from './cmFitness';
 import { addNews, gs, hasGame, loanPlacement, onGameSwitch, pickNumber, pushCareerLine, rebuildIndexes, squad } from './state';
@@ -27,7 +27,7 @@ const pname = (p: Player) => `${p.first} ${p.last}`.trim();
 export const cmFitOn = (g: GameState) => cmBodyOn(g) && !g.draft;
 
 /** formålene for talrækken (en pr. kaldested, så rækkefølgen inden for et formål er originalens) */
-const SALT = { daily: 1, recover: 2, match: 3, read: 4, init: 5, prerun: 6, setup: 7 } as const;
+const SALT = { daily: 1, recover: 2, match: 3, read: 4, init: 5, prerun: 6, setup: 7, late: 8 } as const;
 
 type FitFns = Pick<FitCtx, 'squadOf' | 'human' | 'human0' | 'humanClubs' | 'news' | 'retire' | 'onDuty' | 'intl' | 'inEurope' | 'train'>;
 /** (hastighed) kontekstens funktioner afhænger kun af (spil, dag) – bygget én gang pr. dag i stedet for pr. aflæsning (linkPlayerCtx
@@ -398,6 +398,22 @@ export function cmFitMatch(g: GameState, rep: MatchReport, competitive: boolean,
   clearKnocks();
   const rd = fitCtx(g, SALT.read);
   for (const e of entries) syncPlayer(rd, e.p);
+}
+
+/** AI-bøderne (cmLate.ts): staff-tabellen (som 0x62b7b0's træk – spillerne i hukommelsen, så ikke-spillerne) og konditionens 0x62c590/0x62c510/
+ *  0x62c400/0x62ed70/0x62bd10 */
+export function cmFitLateOps(g: GameState) {
+  const c = fitCtx(g, SALT.late), rd = fitCtx(g, SALT.read);
+  const pool = injuryPool(g, realPlayers(g));
+  return {
+    table: pool.ps, nonPlayers: pool.staff,
+    condition: (p: Player) => condition(c, p),
+    matchCondition: (p: Player) => matchCondition(c, p),
+    status: (p: Player) => injuryStatus(c, p),
+    injured: (p: Player) => !!currentInjury(c, p),
+    /** 0x62bd10(staff, v, 0) */
+    setCondition: (p: Player, v: number) => { setMatchCondition(c, p, v, 0); syncPlayer(rd, p); },
+  };
 }
 
 /** 0x62c590/0x62c3d0/0x62ed70 til computerens udtagelse (aiTeam.ts roleDataOf) */

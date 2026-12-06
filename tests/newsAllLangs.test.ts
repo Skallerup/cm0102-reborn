@@ -93,7 +93,7 @@ const NOT_NEWS = [/^cm\.confirm\./, /^cm\.neg\./, /^transfer\.o\.(fromClub|more)
 const BUILT = [/^board\.update$/, /^cmban\.h/, /^cmban\.fa\./, /^cm\.req$/, /^cm\.rum$/];
 /** brødteksten vælges i spillet (params.body – originalens exe-varianter): mindst én variant med præfikset (cmmh.: pressehistoriens 0x72d270-tekster cmmn.*, cmMediaNews.ts) */
 const BY_PARAM: [RegExp, string][] = [
-  [/^cmmh\./, 'cmmn.a'], [/^cmbh\./, 'cmbb.a'], [/^cmfine\./, 'cmfine.b.'], [/^cmret\./, 'cmret.b.'], [/^cmcal\.tv$/, 'cmcal.tvb.'], [/^cmwx\.pp$/, 'cmwx.ppb.'], [/^cmprize\./, 'cmprize.b.'], [/^cmcup\.(win|lose|g6)$/, 'cmcup.b.'], [/^cmcup\.draw$/, 'cmcup.draw.'], [/^cmcup\.today$/, 'cmcup.today.'], [/^cmfe\./, 'cmfe.b.'],
+  [/^cmmh\./, 'cmmn.a'], [/^cmbh\./, 'cmbb.a'], [/^cmfine\./, 'cmfine.b.'], [/^cmlate\.h/, 'cmlate.b.'], [/^cmlfit\.h/, 'cmlfit.b.'], [/^cmret\./, 'cmret.b.'], [/^cmcal\.tv$/, 'cmcal.tvb.'], [/^cmwx\.pp$/, 'cmwx.ppb.'], [/^cmprize\./, 'cmprize.b.'], [/^cmcup\.(win|lose|g6)$/, 'cmcup.b.'], [/^cmcup\.draw$/, 'cmcup.draw.'], [/^cmcup\.today$/, 'cmcup.today.'], [/^cmfe\./, 'cmfe.b.'],
   [/^cmint\.r\./, 'cmint.r.body'], [/^cmint\./, 'cmint.b.'], [/^cmaw\.mh\./, 'cmaw.mb.'], [/^cmaw\.yh\./, 'cmaw.yb.'], [/^cm\.staffRenew(Ok|No)$/, 'cm.rn.'], [/^cm\.rnh\./, 'cm.rn.'],
   [/^transfer\.cm7$/, 'transfer.cm7.b.'], [/^transfer\.cmBidSeen$/, 'transfer.cmBidSeen.b.'], [/^transfer\.cmLoanCancelled$/, 'transfer.cmLoanCancelled.b.'], [/^transfer\.cmOnHold$/, 'transfer.cmOnHold.b.'], [/^transfer\.cmBidRej$/, 'transfer.cmBidRej.b'], [/^transfer\.cmDelay$/, 'transfer.cmDelay.b'],
 ];

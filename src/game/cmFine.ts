@@ -42,6 +42,8 @@ const worldRep = (p: Player) => Math.round((p.cmRepMem ?? p.cmRep ?? [p.rep * 2,
 
 /** straffen: 1 advarsel, 2 én uges bøde, 3 to ugers bøde (dialogens tal) */
 export type FineSev = 1 | 2 | 3;
+/** cmLate.ts registrerer 0x419070 (posterne på [AWOL+8]) – undgår en importcirkel */
+export const lateHook: { unfitListed?: (g: GameState, id: number) => boolean } = {};
 /** grunden: 0 no reason, 1 unprofessional, 2 dismissal, 3 violent, 4 poor performance (5 = AWOL, sat af 0x5a5980 selv) */
 export const FINE_REASONS = ['none', 'unprofessional', 'dismissal', 'violent', 'poor'] as const;
 
@@ -88,8 +90,11 @@ export function fineDeserved(g: GameState, p: Player, sev: number, why: number, 
     case 1: case 5: {                                                           // 0x5a6b45 unprofessional (og AWOL)
       // 0x7357c0 (mediernes historie om spilleren) findes ikke hos os
       if (p.injury?.key === 'awol') return true;                                // 0x418f60(staff, 0)
-      // 0x418ff0 (AWOL-bit 2) findes ikke hos os; 0x419070 (AWOL-listen +8) *estimeret*: udeblevet inden for 30 dage (rules2001.ts sætter lastIncident)
-      if (p.lastIncident && today - dayNum(p.lastIncident) <= 30 && (sev === 1 || sev === 2)) return true;
+      // 0x418ff0: bit 2 i [AWOL+0xc]+id (for sent til træning – cmLate.ts) og straf ≤ 3 → fortjent (0x5a6b80 → 0x5a6a65)
+      if (g.cmLateS?.late.includes(p.id) && sev <= 3) return true;
+      // 0x419070 (AWOL-listen +8) *estimeret*: udeblevet inden for 30 dage (rules2001.ts sætter lastIncident)
+      if (g.cmLate === 1 ? lateHook.unfitListed?.(g, p.id) && (sev === 1 || sev === 2)                            // 0x419070: [AWOL+8] (cmLate.ts)
+        : p.lastIncident && today - dayNum(p.lastIncident) <= 30 && (sev === 1 || sev === 2)) return true;
       if (s8(c.b44) < -25 && sh(p, 'workRate') < 10 && sh(p, 'professionalism') < 10 && curRep(p) > clubRepMem(g, p.club) + 250) return true;
       const m = lastMatchLine(g, p);
       if (m.match && m.line) {                                                  // 0x5a6d59

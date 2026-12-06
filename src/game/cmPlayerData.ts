@@ -943,7 +943,11 @@ function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: num
   // 0x5d2fb3: klubbens sprog læres (kontraktens +0x4f lave nibble og sprogtabellen – cmLanguage.ts)
   // 0x5d304e–0x5d3362 (ingen indlæring i dag): hjemve 0x20000/tilpasning 0x20 og udeblivelsen (cmHomesick.ts – kun spil med g.cmHomesick)
   if (!languageDay(g, p, c, rand) && g.cmHomesick === 1) homesickHook.f?.(g, p, c, rand, age);
+  // 0x5d3786–0x5d38f4: kommer i dårlig form → 0x41add0 (nyheden 0x138f og computerklubbens bøde – cmLate.ts, kun spil med g.cmLate)
+  if (g.cmLate === 1) unfitHook.f?.(g, p, rand);
 }
+/** 0x5ce2d0 0x5d3786–0x5d38f4 (cmLate.ts registrerer sig – sim.ts importerer modulet) */
+export const unfitHook: { f?: (g: GameState, p: Player, rand: (n: number) => number) => void } = {};
 /** 0x5ce2d0 0x5d304e–0x5d3362 (cmHomesick.ts registrerer sig – sim.ts importerer modulet) */
 export const homesickHook: { f?: (g: GameState, p: Player, c: CmContract, rand: (n: number) => number, age: number) => void } = {};
 
