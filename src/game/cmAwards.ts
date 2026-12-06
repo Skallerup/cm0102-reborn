@@ -460,7 +460,8 @@ export function cmAwardsDaily(g: GameState): void {
   if (s.mgM !== g.date.slice(0, 7)) { for (const r of Object.values(s.mg)) r[0] = 0; s.mgM = g.date.slice(0, 7); }
   // YEAR_RATINGS::daily 0x931aa0: dagen i året = +0xc → tømmes (+0xc: 364, +0x10: Date(20, 5) = 170)
   if (s.yr) { const dy = doyOf(y); if (dy === 364) s.yr.s = []; if (dy === 170) s.yr.r = []; }
-  // Team of the Week (0x769c70 – *estimeret* hver mandag)
+  // Team of the Week (0x769c70 – *estimeret* hver mandag). Originalen: eneste kalder af update_team_of_the_week (NationAwards vtbl+0x10,
+  // England 0x579af0) er prisskærmen 0x414c20 @0x415300 (prisposten edi, før tegningen) – holdet regnes, når skærmen vises (ikke porteret)
   if (weekday(g.date) === 1) for (const n of cmAwardNations(g)) for (const d of NATION_AWARDS[n]) if (d.kind === 'week') { const c = compOf(g, d.comp); if (c) teamOfWeek(g, s, c, d); }
 }
 
