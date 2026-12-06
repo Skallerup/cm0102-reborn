@@ -457,8 +457,9 @@ export function makeMatchSubs(env: MatchSubsEnv) {
       }
       m.b8eb5 = 0;
     },
-    /** sub_6cda20(p, 0) efter stats/kortet: +0x21 = minuttet, 6cdd50(p, −3), plads −3; computeren omrokerer/vælger igen (*estimeret*: altid straks –
-     *  originalen venter, når en hændelse er i gang, +0x1a3 → 0x6d1210) */
+    /** sub_6cda20(p, 0) efter stats/kortet: +0x21 = minuttet, 6cdd50(p, −3), plads −3; computeren omrokerer/vælger igen – ikke, når en hændelse
+     *  er i gang (0x6cdb85: engine+0x1a3 ≠ 0 → 0x6cdcf6; 0x6d1210 tager keeperen). Menneskets hold (managerposten et menneske, hold+0x19 = 0,
+     *  0x6cdb3c – eller landshold 0x6cdb65 / 0x5fd480 0x6cdb7f) springer også samspillet 0x6bbb60 og mandsopdækningen 0x6bbf60 over: 0x6cdcf6 */
     sendOff(q: GP, fightsPending = false) {
       const x = S(q); if (!x) { q.active = false; return; }
       const slot = q.slot, wasKeeper = q.pos === L.POS.keeper;
@@ -468,7 +469,7 @@ export function makeMatchSubs(env: MatchSubsEnv) {
       const s = q.side;
       fillFor(s, q, slot, -3, wasKeeper);
       if (fightsPending) return;                                                     // 0x6cdb85: engine+0x1a3 ≠ 0 (optøjer afgøres) → intet mere her (0x6d1210 tager keeperen)
-      if (!env.ai(s)) { afterChange(s); return; }                                    // 0x6cdce4: samspillet og mandsopdækningen også for mennesket
+      if (!env.ai(s)) return;                                                        // 0x6cdb3c/0x6cdb65/0x6cdb7f → 0x6cdcf6 (ingen 0x6bbb60/0x6bbf60)
       for (const a of afterSendOff(wasKeeper, subsLeft[s])) {
         if (a === 'reselectKeeper') doReselect(s, true);
         else if (a === 'rearrange') doRearrange(s);
