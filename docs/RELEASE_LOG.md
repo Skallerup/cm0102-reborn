@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): playNation needsWinner kun ved uafgjort (fejl siden a447ca0d); VM-kvalifikationens 2. playoffkamp samlet/udebanemål; save.ts repairIntlPens. 2001-fp df69c13896e9338e → 87d5457bb9161925 (Copa América 2001)
 - 2026-12-06 – Skudt live (v0.48.0): Continue-hæng: dayStep-delskridt i sim.ts (daily.players … projects) → SLICE_STATS.phase/continueTrace; arbejderen sender trin; stallWatch 20 s → ContinueStalled. fp uændret
 - 2026-12-06 · v0.48.0: klub i krise 0x59c212 (cmFinCrisis.ts, +0x45 bit 0x400000 + nyhed 0x74ae60; nyt spil). 2001-fp → df69c13896e9338e. K3: cmfc.0.body på allow-listen (exe-strengen delt ved 'exposé').
 - 2026-12-06 · Klubomdømme +0x80 lukket som støj (3 frø −21,0 mod oraklets −23,3 ved sæsonslut; skrivere 0x6d3de0/0x5cd423/0x8c9720 porteret); lockstep-fordeling + DIST_TOL ±8, PRINTALL=<felt>.
