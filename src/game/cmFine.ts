@@ -233,8 +233,10 @@ function boardPart(g: GameState, club: number, why: number, sev: number, rand: (
         news(false);
         return true;
       }
-      // 0x5a620e: tilliden −100·formandens np +0x14 (findes ikke i world-filerne – *estimeret* 10)
-      R.w6 = cl10k(w6 - 100 * 10);
+      // 0x5a620e: tilliden += −100·movsx(formandens np +0x14) – esi = [club +0xbf]+0x69 (0x5a6168). Den udfyldte post +0x0e..+0x22
+      // (sub_535a80) står i g.cmChair[club][4] (cmFinance.ts); ældre spil uden posten: 10 (skabelonens midte)
+      const np = ch[4];
+      R.w6 = cl10k(w6 - 100 * (np && np.length > 0x14 - 0x0e ? s8(np[0x14 - 0x0e]) : 10));
     } else R.w6 = cl10k(w6 - 500);                                             // 0x5a622d
     R.wa = cl10k(((R.wa << 16) >> 16) - 250);
     R.wc = cl10k(((R.wc << 16) >> 16) - 250);

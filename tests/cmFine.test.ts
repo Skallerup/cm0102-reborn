@@ -105,4 +105,18 @@ describe('Discipline Player i spillet (3.9.68 som ejerens billeder, ægte tilsta
     expect(fineDeserved(g, p, 3, 3, cmRand(4))).toBe(true);
     delete g.fixtures[fid]; delete g.reports[fid];
   });
+  it('gentagne uretfærdige bøder: bestyrelsens tillid falder 100 · formandens np +0x14 (0x5a620e, ikke længere et skøn på 10)', () => {
+    createGame(world, { managerName: 'M S', managerNation: eng, clubId: bolton, activeNations: [eng], lang: 'en', masking: true, seed: 5, mode: 'authentic' });
+    const g = gs();
+    const ch = g.cmChair![bolton];
+    expect(ch[4]?.length).toBe(21);                                             // den udfyldte post +0x0e..+0x22 (cmFinance.ts)
+    const b14 = (ch[4]![6] << 24) >> 24;
+    const thr = (((ch[1] << 24) >> 24) >> 2) + 5;
+    act({ t: 'interact', pid: tofting().id, kind: 'fine', reason: 'none' });  // opretter tilstanden (g.cmFine)
+    g.cmFine!.count[bolton] = thr + 3;                                          // n > grænsen, ikke grænsen + 1 (fyringen 0x5a618f)
+    const R = g.cmBoard!.rec[bolton];
+    R.w6 = 4000;
+    act({ t: 'interact', pid: tofting().id, kind: 'fine', reason: 'none' });
+    expect(R.w6).toBe(Math.max(1, 4000 - 100 * b14));
+  });
 });
