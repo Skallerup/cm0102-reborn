@@ -226,8 +226,11 @@ export function prepareMatch(f: Fixture, userAuto = false): { home: EngineTeam; 
   const ht = rsv ? own![0] ?? aiTactic(f.home, f.away, true, free(rsv[0])) : tacticFor(f.home, f.away, true, userAuto, f.comp, f);
   const at = rsv ? own![1] ?? aiTactic(f.away, f.home, false, free(rsv[1])) : tacticFor(f.away, f.home, false, userAuto, f.comp, f);
   if (cmFitOn(gs())) { setMatchSquad(f.home, [...ht.lineup, ...ht.bench].filter(Boolean)); setMatchSquad(f.away, [...at.lineup, ...at.bench].filter(Boolean)); }
-  // MATCH_PLAYER::setup (0x6eb045): træningen 0x8b1750 for begge kamptrupper (cmTraining.ts; kun den originale database i ægte tilstand)
-  cmTrainSquads(gs(), [...ht.lineup, ...ht.bench, ...at.lineup, ...at.bench].filter(Boolean) as number[], f.id);
+  // MATCH_PLAYER::setup (0x6eb045): træningen 0x8b1750 for begge kamptrupper (cmTraining.ts; kun den originale database i ægte tilstand).
+  // I gittermotoren vælger pick_team 0x6dbc50 (aiTeam.ts) truppen selv – træningen sker dér på motorens 11 + bænk (adapter.ts), ikke på
+  // zonemotorens autoSelect (før: CM Reborns egen udtagelse med 5 på bænken også i venskabskampe → for få unge trænet)
+  const viaGrid = gridEngineOn(gs()) && !!getGridFactory() && (!gs().fixtures[f.id] || gridFixture(f.home, f.away, f.id));
+  if (!viaGrid) cmTrainSquads(gs(), [...ht.lineup, ...ht.bench, ...at.lineup, ...at.bench].filter(Boolean) as number[], f.id);
   labHooks.preMatch?.(f);
   return {
     home: engineTeam(f.home, ht, rsv ? new Set(rsv[0].map((p) => p.id)) : euroOnly(f.home, f.comp, f)),

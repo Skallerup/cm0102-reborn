@@ -23,6 +23,7 @@ import type { EngineOptions, EngineTeam } from '../match';
 import type { LiveSim, LiveSimPlayer, LiveSimTeam, LiveTeamView, PitchSnap } from '../liveSim';
 import { createGridMatch, randOf, randOfRng, type GP, type GridManager, type GridMatch, type GridSideStats } from './gridMatch';
 import { gs, hasGame } from '../../state';
+import { cmTrainSquads } from '../../cmTraining';
 import { fixtureSubRule } from '../../rules';
 import { aiPickCtx, engineManager, perceivedFor, type AiPickCtx } from './aiTeam';
 import { EVENT_NAMES } from './eventTable';
@@ -247,6 +248,9 @@ export class GridSim implements LiveSim {
       },
     });
     for (const p of this.g.m.gp) this.gpById.set(p.src.id, p);
+    // MATCH_PLAYER::setup 0x6eb045 → TRAINING_MANAGER 0x8b1750 for hver spiller i begge kamptrupper (0x6e0d00: de 11 + turneringens bænk,
+    // fixture +0x4d & 0xf – 9 i venskabskampe) – motorens egen udtagelse (pick_team 0x6dbc50), ikke prepareMatch's (sim.ts viaGrid)
+    if (opts.fixtureId !== undefined && !opts.intl && hasGame() && gs().fixtures[opts.fixtureId]) cmTrainSquads(gs(), this.g.m.gp.map((q) => q.src.id), opts.fixtureId);
     this.bench = [0, 1].map((s) => this.g.m.gp.filter((q) => q.side === s && q.slot === -1).map((q) => q.src.id)) as [number[], number[]];
     // computerens holdudtagelse (pick_team 0x6dbc50, aiTeam.ts) vælger sin egen opstilling og bænk – UI'ets lister og rapportens
     // spillerlinjer skal følge motorens 11 (før stod spillets opstilling i rapporten: målscorere uden linje, spillere uden minutter)

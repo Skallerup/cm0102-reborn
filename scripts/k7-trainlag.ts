@@ -31,7 +31,7 @@ if (side === 'o') {
     const cadr = m.u32(st + 0x39); if (!cadr) continue;
     const cix = (cadr - C) / 0x245; if (!eng.has(cix)) continue;
     const dv = m.u32(cadr + 0x57); if (!dv) continue;
-    const yob = m.s16(st + 0x10) > 1800 ? m.s16(st + 0x10) : 0;
+    const yob = m.u16(st + 0x12) > 1800 ? m.u16(st + 0x12) : 0; // dato {s16 dag 0x10, u16 år 0x12}
     const age = m.s8(st + 0x18);
     const p = base + 6 * m.s32(pr);
     const b3 = m.u8(p + 3), b4 = m.u8(p + 4), b5 = m.u8(p + 5);
