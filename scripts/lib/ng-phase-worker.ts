@@ -9,6 +9,7 @@ import { rng } from '../../src/game/rng';
 import type { GameState } from '../../src/game/types';
 import { deserializeState, gzConcat, serializeNewGame } from '../../src/game/snapshot';
 import { setPagePoolMax } from '../../src/game/cmMem';
+import { jsonTopKeys } from '../../src/ui/worldFetch';
 // POOLMAX=n: sidepuljens loft (som newGameWorker.ts' poolMax på iOS)
 if (process.env.POOLMAX) setPagePoolMax(Number(process.env.POOLMAX));
 
@@ -39,7 +40,9 @@ port.once('message', async (msg: { game?: GameState; gz?: ArrayBuffer; ctx?: New
     port.postMessage({ days: out });
     return;
   }
-  let world: WorldData | undefined = wd.file ? JSON.parse(readFileSync(wd.file, 'utf8')) as WorldData : undefined;
+  // (6/12) trinene tolker databasen som nyt spils arbejder i browseren (worldFetch.ts fetchOriginalWorld perKey: element for element); ét forløb med JSON.parse
+  let world: WorldData | undefined = !wd.file ? undefined : wd.kind === 'phases' ? jsonTopKeys(new Uint8Array(readFileSync(wd.file)), null, 1 << 20) as unknown as WorldData
+    : JSON.parse(readFileSync(wd.file, 'utf8')) as WorldData;
   if (wd.kind === 'all') { createGame(world!, wd.opts!); world = undefined; packCarry(gs()); port.postMessage({ game: gs() }); return; }
   let ctx = msg.ctx;
   if (msg.game) { setGame(msg.game); rng.state = msg.rng!; }

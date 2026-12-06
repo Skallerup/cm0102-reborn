@@ -52,7 +52,7 @@ export type PhaseHandoff = { game: GameState; ctx: NewGameCtx; rng: number } | {
 export type LoadJob = { type: 'load'; src: WorldSrc; slimOnly?: boolean };
 
 export async function loadSrc(src: WorldSrc): Promise<WorldData> {
-  let w = src.base === 'original' ? await fetchOriginalWorld(src.ver, src.size) : await fetchModernWorld();
+  let w = src.base === 'original' ? await fetchOriginalWorld(src.ver, src.size, true) : await fetchModernWorld();
   if (src.custom) { const { applyDb } = await import('../game/dbEdit'); w = applyDb(w, src.custom); }
   return applyCommunityEdits(w, src.edits);
 }
@@ -107,6 +107,11 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
       else if (job.src) heldWorld = await loadSrc(job.src);
       job.world = take();
       tr('database parset');
+      // (6/12, iPhone: nyt spils forhåndsvisning) en kort pause efter tolkningen: Safaris GC (timerstyret – kører kun, når arbejderen er ledig) rydder
+      // tolkningens affald, før spillet bygges oven i det. WebKit (iPhone-UA, Normal, produktionsbygning): forhåndsvisningens top 1038–1092 →
+      // 772–784 MB sammen med tolkningen element for element (worldFetch.ts jsonTopKeys deep). Rører ikke spillet.
+      await new Promise((r) => setTimeout(r, 300));
+      tr('pause efter tolkning');
     }
     if (job.phases) {
       for (const ph of job.phases) {

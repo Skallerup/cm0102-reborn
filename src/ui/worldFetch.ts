@@ -15,10 +15,11 @@ export const originalFile = (v: OriginalVersion, size: 'normal' | 'maximum' = 'm
 
 const base = () => import.meta.env.BASE_URL;
 
-export async function fetchOriginalWorld(v: OriginalVersion, size: 'normal' | 'maximum' = 'maximum'): Promise<WorldData> {
+export async function fetchOriginalWorld(v: OriginalVersion, size: 'normal' | 'maximum' = 'maximum', perKey = false): Promise<WorldData> {
   const file = originalFile(v, size);
   const r = await fetch(`${base()}data/${file}`);
   if (!r.ok) throw new Error(`${file}: ${r.status}`);
+  if (perKey) return jsonTopKeys(new Uint8Array(await r.arrayBuffer()), null, 1 << 20) as unknown as WorldData;
   return r.json() as Promise<WorldData>;
 }
 
@@ -96,8 +97,11 @@ export function slimWorld(w: WorldData): WorldData {
 
 /** (hukommelse, telefoner 22/11) JSON-filens øverste nøgler `want` (null = alle) én ad gangen: bytes skannes (strenge/indlejring), og hver værdi
  *  dekodes og tolkes for sig. Samme værdier som JSON.parse (tests/worldSlim.test.ts). Bruges til startforløbets lister (fetchSlimWorld – rå WebKit:
- *  Select League-top 642–684 → 357–400 MB); hele databasen tolkes stadig med r.json() (pr. nøgle i arbejderne målte ikke parvis bedre i forløbet). */
-export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = null): Record<string, unknown> {
+ *  Select League-top 642–684 → 357–400 MB).
+ *  (6/12, iPhone: nyt spils forhåndsvisning) `deep`: en værdi (objekt/array) større end `deep` bytes tolkes element for element – ingen tekst på
+ *  mere end ét element ad gangen (ratings er 23 MB af Normal-databasens 32 MB). Nyt spils arbejder tolker hele databasen sådan (fetchOriginalWorld
+ *  perKey) – med pausen i newGameWorker.ts: WebKit, Normal, forhåndsvisningens top 1038–1092 → 772–784 MB. */
+export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = null, deep = 0): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const dec = new TextDecoder();
   const n = buf.length;
@@ -105,6 +109,38 @@ export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = 
   const ws = () => { while (i < n && (buf[i] === 0x20 || buf[i] === 0x0a || buf[i] === 0x0d || buf[i] === 0x09)) i++; };
   // i står på '"' – bagefter lige efter strengen
   const str = () => { i++; while (i < n) { const c = buf[i++]; if (c === 0x5c) i++; else if (c === 0x22) return; } };
+  // i står på en værdi – bagefter lige efter den
+  const skip = () => {
+    let depth = 0;
+    while (i < n) {
+      const c = buf[i];
+      if (c === 0x22) { str(); if (depth === 0) return; continue; }
+      if (c === 0x7b || c === 0x5b) depth++;
+      else if (c === 0x7d || c === 0x5d) { if (depth === 0) return; if (--depth === 0) { i++; return; } }
+      else if (depth === 0 && c === 0x2c) return;
+      i++;
+    }
+  };
+  const parse = (a: number, b: number): unknown => JSON.parse(dec.decode(buf.subarray(a, b)));
+  // objektets/arrayets elementer ét ad gangen (i står på '{' eller '[' – bagefter lige efter det lukkende tegn)
+  const members = (): unknown => {
+    const obj = buf[i] === 0x7b, close = obj ? 0x7d : 0x5d;
+    const o: Record<string, unknown> = {}, arr: unknown[] = [];
+    i++;
+    for (;;) {
+      ws();
+      if (i >= n) break;
+      if (buf[i] === close) { i++; break; }
+      if (buf[i] === 0x2c) { i++; ws(); }
+      if (obj) {
+        const k0 = i; str();
+        const key = parse(k0, i) as string;
+        ws(); i++; ws();
+        const v0 = i; skip(); o[key] = parse(v0, i);
+      } else { const v0 = i; skip(); arr.push(parse(v0, i)); }
+    }
+    return obj ? o : arr;
+  };
   ws();
   if (buf[i] !== 0x7b) throw new Error('jsonTopKeys: not an object');
   i++;
@@ -114,19 +150,13 @@ export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = 
     if (buf[i] === 0x2c) { i++; ws(); }
     const k0 = i;
     str();
-    const key = JSON.parse(dec.decode(buf.subarray(k0, i))) as string;
+    const key = parse(k0, i) as string;
     ws(); i++; ws(); // ':'
     const v0 = i;
-    let depth = 0;
-    while (i < n) {
-      const c = buf[i];
-      if (c === 0x22) { str(); if (depth === 0) break; continue; }
-      if (c === 0x7b || c === 0x5b) depth++;
-      else if (c === 0x7d || c === 0x5d) { if (depth === 0) break; if (--depth === 0) { i++; break; } }
-      else if (depth === 0 && c === 0x2c) break;
-      i++;
-    }
-    if (!want || want.has(key)) out[key] = JSON.parse(dec.decode(buf.subarray(v0, i)));
+    skip();
+    if (want && !want.has(key)) continue;
+    if (deep > 0 && i - v0 > deep && (buf[v0] === 0x7b || buf[v0] === 0x5b)) { const e = i; i = v0; out[key] = members(); i = e; }
+    else out[key] = parse(v0, i);
   }
   return out;
 }

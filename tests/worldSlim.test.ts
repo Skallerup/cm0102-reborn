@@ -14,11 +14,16 @@ describe('jsonTopKeys', () => {
     const buf = new TextEncoder().encode(txt);
     expect(jsonTopKeys(buf, new Set(['a', 's', 'n', 't', 'z', 'o']))).toEqual(JSON.parse(txt));
     expect(jsonTopKeys(buf, new Set(['o']))).toEqual({ o: { k: [[]] } });
+    // (6/12) element for element (deep): samme værdier og samme nøglerækkefølge
+    const txt2 = '{"a":[1,{"b":"x\\"]}"},[ ], "s" ],"o":{ "2":{"k":[[]]}, "x" : "y,}" ,"1":[] },"e":{},"f":[ ]}';
+    expect(JSON.stringify(jsonTopKeys(new TextEncoder().encode(txt2), null, 1))).toBe(JSON.stringify(JSON.parse(txt2)));
   });
   it('hele world-filen', () => {
     const buf = new Uint8Array(readFileSync(FILES.original));
     const full = JSON.parse(new TextDecoder().decode(buf));
     expect(jsonTopKeys(buf, new Set(Object.keys(full)))).toEqual(full);
+    // (6/12) nyt spils arbejder: hele filen element for element – bit for bit samme JSON (også nøglernes rækkefølge)
+    expect(JSON.stringify(jsonTopKeys(buf, null, 1 << 20))).toBe(JSON.stringify(full));
   });
 });
 
