@@ -4,7 +4,7 @@
 import { bumpScan } from './scanEpoch';
 import { registerCarry } from './carry';
 import type { Competition, Fixture, GameState, MatchReport, Player } from './types';
-import { cmActive, cmBodyOn, cmGenerated, cmLogic, cmStaffStateInit, setCmPlayerCtx } from './cmPlayerData';
+import { setAbroadHook, cmActive, cmBodyOn, cmGenerated, cmLogic, cmStaffStateInit, setCmPlayerCtx } from './cmPlayerData';
 import {
   applyMatchEffects, clearKnocks, clubSeason, condition, currentInjury, matchCondition, setMatchCondition, dayNum, fatigue, fitIso, fitRand, hasSeasonRow, initRecords, initSquadFitness, injuryDaily, injuryStatus,
   HURT, newFit, recordKnock, recoverFatigue, setKnockHook, syncPlayer, trainingLoad, updateFitness, type CmInjury, type FitCtx, type MatchEntry,
@@ -431,3 +431,4 @@ export function cmFitRead(g: GameState) {
   };
 }
 export { fitIso };
+setAbroadHook({ clubEuro: cmClubEuro });   // 0x5ce2d0 0x5d20d5 (cmPlayerData.ts abroad_5d20d5)

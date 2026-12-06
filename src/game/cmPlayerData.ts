@@ -940,12 +940,37 @@ function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: num
   const settled = (amb > 15 && tmp < 6 && b3f > 3) || (amb > 10 && tmp < 10 && b3f > 2) || b3f > 1;
   if (c.b45 & 0x10 && settled) cmFlagClear(c, 0x10);
   if (c.b45 & 4 && settled) cmFlagClear(c, 4);
+  if (g.cmGrievDecay === 1) grievDecay_5d2d9f(p, c, rand);
   // 0x5d2fb3: klubbens sprog læres (kontraktens +0x4f lave nibble og sprogtabellen – cmLanguage.ts)
   // 0x5d304e–0x5d3362 (ingen indlæring i dag): hjemve 0x20000/tilpasning 0x20 og udeblivelsen (cmHomesick.ts – kun spil med g.cmHomesick)
   if (!languageDay(g, p, c, rand) && g.cmHomesick === 1) homesickHook.f?.(g, p, c, rand, age);
   // 0x5d3786–0x5d38f4: kommer i dårlig form → 0x41add0 (nyheden 0x138f og computerklubbens bøde – cmLate.ts, kun spil med g.cmLate)
   if (g.cmLate === 1) unfitHook.f?.(g, p, rand);
 }
+/** 0x5ce2d0 0x5d2d9f–0x5d2fb3: klagerne aftager (alle spillere med kontrakt i en klub, der når 0x5d2392 – efter R5; 0x5d2426's medie-
+ *  historie/+0x40 og 0x5d29de–0x5d2d9b's +0x40-begivenheder og historier ligger før og rører ikke disse bit). P = Professionalism, L = Loyalty:
+ *  0x200 rand(50 − P − L) = 0 → ryddes; 0x400 rand(40 − P − L); 0x80 rand(105 − P − L); 0x10000: +0x44 −5 og ryddes, når han er listet
+ *  (0x544520(staff, 0)) – den anden vej `(+0x45 & 1) == 0x10000` er aldrig sand (sic); 0x800000: +0x44 −5, aftalt skifte (0x8cca10) → ryddes,
+ *  ellers id % 14 = 0 og rand(Temperament + 5) = 0 → ryddes, ellers ryddes og +0x44 +15; 0x4000 rand(100 − P − L); 0x8000 ryddes, når
+ *  0x8b4db0([0xde1f44], staff) = 0 (træningens poster med +7 > 50 – ikke porteret; vi sætter aldrig 0x8000). */
+function grievDecay_5d2d9f(p: Player, c: CmContract, rand: (n: number) => number): void {
+  const P = s8(sh(p, 'professionalism')), L = s8(sh(p, 'loyalty'));
+  if (c.b45 & 0x200 && rand(50 - P - L) === 0) cmFlagClear(c, 0x200);
+  if (c.b45 & 0x400 && rand(40 - P - L) === 0) cmFlagClear(c, 0x400);
+  if (c.b45 & 0x80 && rand(105 - P - L) === 0) cmFlagClear(c, 0x80);
+  if (c.b45 & 0x10000) {
+    c.b44 = clamp100(s8(c.b44) - 5);
+    if (listedOrRequest(p)) cmFlagClear(c, 0x10000);
+  }
+  if (c.b45 & 0x800000) {
+    c.b44 = clamp100(s8(c.b44) - 5);
+    if (p.contract?.futureClub) cmFlagClear(c, 0x800000);
+    else if (p.id % 14 === 0 && rand(s8(sh(p, 'temperament')) + 5) === 0) cmFlagClear(c, 0x800000);
+    else { cmFlagClear(c, 0x800000); c.b44 = clamp100(s8(c.b44) + 15); }
+  }
+  if (c.b45 & 0x4000 && rand(100 - P - L) === 0) cmFlagClear(c, 0x4000);
+}
+
 /** 0x5ce2d0 0x5d3786–0x5d38f4 (cmLate.ts registrerer sig – sim.ts importerer modulet) */
 export const unfitHook: { f?: (g: GameState, p: Player, rand: (n: number) => number) => void } = {};
 /** 0x5ce2d0 0x5d304e–0x5d3362 (cmHomesick.ts registrerer sig – sim.ts importerer modulet) */
@@ -1087,13 +1112,51 @@ function relPerson(g: GameState, key: number): { club: number; main: number; b4e
 /** 0x5ce2d0 0x5d1fd4–0x5d28f3 (kontrakten er ikke udløbet, en leje eller en handel – E's andre gren):
  *  0x5d1fd4 (vil til udlandet, flag 0x100): uden 0x100, Loyalty < 17, over 25 år (32+: ikke i sit eget land), ingen handel (0x8c1870), verdens-
  *  omdømme > 4250, rand(2000) + klubbens omdømme · 0,5 < nuværende omdømme, rand(1000) + klubbens · 0,25 < verdens og rand(50) = 0 → 0x5d20d5's
- *  beregning (dage i klubben/kontrakten, 0x53d980, 0x547d60, klubtabellens +4, klub +0x1db) og ved et ja +0x44 −20 og flag 0x100 – IKKE porteret
- *  (klub +0x1db og 0xdd7120 kendes ikke); grenen ender i 0x5d2392 uden forholdsblokken.
+ *  beregning (abroad_5d20d5) og ved et ja +0x44 −20 og flag 0x100; grenen ender i 0x5d2392 uden forholdsblokken.
  *  Ellers 0x5d24e7 (forholdene): rand(50) = 0 og rand(Professionalism²) = 0 → klubben er yndlingsklub (0x547d60) +rand(100), uvenklub (0x547d30)
  *  +rand(−100) og flag 0x40 under −50; han kan lide manageren (0x547810) +rand(75), ikke (0x547840) +rand(−75) og flag 8 under −50; n uvenner i
  *  klubben (0x547c90) +rand(−25n), og for hver uven med kontrakt i klubben (0x4cf5a0), der er listet (0x544520: +0x4e & 9), +rand(Loyalty + 10)
  *  (over 50: ikke længere utilfreds), derefter flag 0x40 under −50; m venner i klubben (0x547ce0) +rand(25m). Intet af det utilfredse → flag 0x40
  *  og 8 ryddes (0x8674e0). */
+/** 0x5ce2d0 0x5d20d5–0x5d238e (vil til udlandet): D = dage i klubben (staff +0x3e/+0x40 → i dag, 365 pr. år), eller dage på kontrakten (+0x25/+0x27),
+ *  hvis de er færre end rand(150) + 250; L = dage tilbage (+0x2d/+0x2f). I udlandet (0x53d980(staff, klubbens land, 1)) med L < 300: D += L + 400,
+ *  ellers L > 600: D += (600 − L)·10. Grænsen T = ftol(66·Loyalty + 2200 − nuværende omdømme · 2/15 + a² − b²), a = (id + [0xdd7120]) % 31,
+ *  b = (…) % 26 (_CIpow 0x945ff0, eksponent 2,0); yndlingsklub (0x547d60): T = ftol(((id % 6)·5/9 + 1,25)·T) og med L > 300 igen med id % 7;
+ *  klubtabellens stemning ([0xae2d14] + 6·klub + 4) ≥ 0: T += (Loyalty + 30)·(stemning + 1); næste sæsons Europa (+0) eller club +0x1db ≠ −1:
+ *  T += 50·(Loyalty + 10); i udlandet: T = ftol((0,75 − ((id + klub) % 11)·0,05)·T). D > 700 og D ≥ T → +0x44 −20 (±100) og flag 0x100 (0x867700). */
+/** 0x53d980 (cmPermit.ts cmForeignIn) og club +0x1db (cmFitnessGame.ts cmClubEuro) – registreres af modulerne (uden importcirkel) */
+export function setAbroadHook(h: { foreignIn?: (g: GameState, p: Player, nation: number | undefined) => boolean; clubEuro?: (g: GameState, club: number) => number }): void {
+  Object.assign(abroadHookFn, h);   // en hoistet funktion som holder: modulerne registrerer sig, før denne fil er færdigevalueret (importcirkel)
+}
+function abroadHookFn(): void { /* holder */ }
+const abroadHook = abroadHookFn as unknown as { foreignIn: (g: GameState, p: Player, nation: number | undefined) => boolean; clubEuro: (g: GameState, club: number) => number };
+function abroad_5d20d5(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, loy: number, curR: number): void {
+  const club = p.club, cl = g.clubs[club];
+  const doy = (iso: string): [number, number] => { const y = +iso.slice(0, 4); return [dayNum(iso.slice(0, 10)) - dayNum(`${y}-01-01`), y]; };
+  const [D, Y] = doy(g.date);
+  const sinceOf = (iso: string | undefined) => { const [d, y] = iso ? doy(iso) : [0, 0]; return 365 * ((Y & 0xffff) - (y & 0xffff)) - s16(d) + D; };
+  let edi = sinceOf(staffJoined(p) ?? g.date);
+  const esi0 = sinceOf(p.contract?.cmStart ?? p.joined ?? p.cmJoined);
+  if (esi0 < rand(150) + 250) edi = esi0;
+  const [ed, ey] = p.contract?.expires ? doy(p.contract.expires) : [0, 0];
+  const left = 365 * ((ey & 0xffff) - (Y & 0xffff)) - D + s16(ed);
+  const abroad = abroadHook.foreignIn(g, p, cl?.nation);
+  if (abroad && left < 300) edi = edi + left + 400;
+  else if (left > 600) edi += (600 - left) * 10;
+  const id = p.id;
+  const k = (id + (g.seed ?? 0)) | 0, a = k % 31, b = k % 26;
+  let ebx = Math.trunc(66 * loy + 2200 - s16(curR) * 0.13333333333333333 + a * a - b * b);
+  if (rel3(p, 0).includes(club) && club) {
+    ebx = Math.trunc(((id % 6) * 0.5555555555555556 + 1.25) * ebx);
+    if (left > 300) ebx = Math.trunc(((id % 7) * 0.5555555555555556 + 1.25) * ebx);
+  }
+  const mood = s8(g.cmClubMood?.[club] ?? 0);   // som 0x5d0e2x (linje ~910): ikke beregnet = 0
+  if (mood >= 0) ebx += (loy + 30) * (mood + 1);
+  if ((g.cmEuroQ?.[club] ?? -1) !== -1 || abroadHook.clubEuro(g, club) !== -1) ebx += 50 * (loy + 10);
+  if (abroad) ebx = Math.trunc((0.75 - ((id + club) % 11) * 0.05) * ebx);
+  if (edi > 700 && edi >= ebx) { c.b44 = clamp100(s8(c.b44) - 20); cmFlagSet(c, 0x100); }
+}
+
 function abroadOrRelations_5d1fd4(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, age: number): void {
   const club = p.club;
   const cl = g.clubs[club];
@@ -1104,7 +1167,7 @@ function abroadOrRelations_5d1fd4(g: GameState, p: Player, c: CmContract, rand: 
     && rand(2000) + s16(clubRepMem(g, club)) * 0.5 < s16(curR)
     && rand(1000) + s16(clubRepMem(g, club)) * 0.25 < s16(worldR)
     && rand(50) === 0;
-  if (gates) return;   // 0x5d20d5 (flag 0x100) – ikke porteret, se ovenfor
+  if (gates) { if (g.cmGrievDecay === 1) abroad_5d20d5(g, p, c, rand, loy, curR); return; }
   // 0x5d24e7
   if (!cl) return;
   if (rand(50) !== 0) return;

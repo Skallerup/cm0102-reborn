@@ -28,7 +28,7 @@
 // FIFA_RANKINGS::count_results_in_period 0x58d710 på FIFA-listens resultater (cmFifa.ts – uden den: g.cmWp.res med samme regler 0x58cf70/0x58d460).
 
 import type { Fixture, GameState, MatchReport, Player } from './types';
-import { cmActive, cmLogic, staffJoined } from './cmPlayerData';
+import { setAbroadHook, cmActive, cmLogic, staffJoined } from './cmPlayerData';
 import { keyNation } from './cmKeyNation';
 import { squad } from './state';
 import { ageOn } from './dates';
@@ -368,3 +368,4 @@ export function cmWorkPermit(g: GameState, p: Player, offer: PermitOffer | null,
   if (played > 11) return true;
   return n !== 0 && Math.trunc((played * 100) / n) > 70;
 }
+setAbroadHook({ foreignIn: cmForeignIn });   // 0x5ce2d0 0x5d20d5 (cmPlayerData.ts abroad_5d20d5)

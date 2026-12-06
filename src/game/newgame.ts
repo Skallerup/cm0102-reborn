@@ -927,6 +927,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // (6/12) klub i krise 0x59c212 (cmFinCrisis.ts: +0x45 0x400000 og nyheden 0x74ae60) – nye spil; gemte spil uændrede
   // (6/12) computerklubbernes bøder: for sent til træning 0x5d6aa0/0x41a360 og dårlig form 0x5d3786/0x41add0 (cmLate.ts) – nye spil
   if (!g.draft) g.cmLate = 1;
+  // (6/12) 0x5ce2d0: "vil til udlandet" 0x5d20d5 (+0x45 0x100) og klagernes aftagen 0x5d2d9f (cmPlayerData.ts) – nye spil; gemte spil uændrede
+  if (!g.draft) g.cmGrievDecay = 1;
   if (!g.draft) g.cmFinCrisis = 1;
   // (6/12) holdkammeraternes reaktion på et klubskifte 0x758200 (cmSaleUpset.ts: +0x45 0x20000000/0x40000000/0x80000000) – nye spil
   if (!g.draft) g.cmSaleUpset = 1;
