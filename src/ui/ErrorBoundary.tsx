@@ -31,5 +31,6 @@ async function saveThenReload(): Promise<void> {
       await Promise.race([flushAutosave(), new Promise((r) => setTimeout(r, 5000))]);
     } catch { /* spillet kan ikke gemmes – genindlæs alligevel */ }
   }
+  try { sessionStorage.setItem('cm-selfreload', `crashButton@${Date.now()}`); } catch { /* privat */ }
   location.reload();
 }

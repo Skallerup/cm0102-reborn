@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { notifyUser } from './notify';
 import { allowSelfReload, creatingNewGame } from '../online/newGameTrace';
-import { hardReload, takeReloadSlot } from './lazyLoad';
+import { continueRunning } from '../online/continueTrace';
+import { hardReload, markSelfReload, takeReloadSlot } from './lazyLoad';
 import { newBuildAvailable, remoteVersionSeen, CHECK_GAP_MS } from './versionCheck';
 import { runUpdate, verifyAfterReload, type SwLike } from './swUpdate';
 
@@ -31,13 +32,15 @@ export function staleBuildNotice() {
  *  ellers (kold start) højst én gang pr. minut (takeReloadSlot) og aldrig under oprettelse af et nyt spil (allowSelfReload). */
 export async function applyUpdate(user: boolean): Promise<boolean> {
   if (!allowSelfReload(user ? 'updateToast' : 'updateAuto', user)) return false;
+  // (6/12, iPhone: genindlæst 1–6 s inde i Continue) aldrig automatisk midt i Continue Game – næste koldstart tager den nye version
+  if (!user && continueRunning()) return false;
   if (!user && !takeReloadSlot()) return false;
   try { await Promise.race([import('../game/save').then((m) => m.flushAutosave()), new Promise((r) => setTimeout(r, 4000))]); } catch { /* intet spil/ingen lagring */ }
   try { void pending?.(false); } catch { /* ignorér */ }
   const kind = user ? 'updateToast' : 'updateAuto';
   // registration.update() + vent på waiting → SKIP_WAITING → controllerchange → reload; ellers hård nødudgang (ui/swUpdate.ts)
   return runUpdate(typeof navigator !== 'undefined' ? (navigator.serviceWorker as unknown as SwLike | undefined) : undefined,
-    () => hardReload(kind, true), () => location.reload());
+    () => hardReload(kind, true), () => { markSelfReload(`${kind}Swap`); location.reload(); });
 }
 
 /** main.tsx: en ny service worker venter. Lige efter åbning (intet spil i gang endnu) tages den i brug med det samme – ellers ventede den,

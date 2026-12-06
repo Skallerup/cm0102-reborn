@@ -232,6 +232,19 @@ let NAT24 = new Map<number, number>();
 /** (mediekæden, `order`) klubbens indeks i hukommelsens klubtabel for dagens opbygning (uden `order` spillets id) – sat af buildSlWantMem og af
  *  dens lukninger (addGenerated, refreshClub), før de skriver poster */
 let CIX: (cid: number) => number = (cid) => cid;
+/** (6/12, iPhone dræbt mellem to Continue-dage) gbpOf/CIX lever i modulet til næste opbygning: som lukninger inde i buildSlWantMem delte de
+ *  funktionens kontekst og holdt dermed hele den sidst byggede hukommelse (SparseMem + sider, ~170 MB på 2026/27) i live efter resetSlBase.
+ *  Bygget her fanger de kun det, de selv bruger – samme værdier. */
+const gbpFor = (g: GameState) => (cid: number | undefined) => cmGbp(g, cid);
+function ixFor(ordIx: Map<number, number> | null, nOrd: number): (cid: number) => number {
+  if (!ordIx) return (cid) => cid;
+  let extra = 0;
+  return (cid) => {
+    let i = ordIx.get(cid);
+    if (i === undefined) { i = nOrd + extra++; ordIx.set(cid, i); }
+    return i;
+  };
+}
 const natA = (n: number | undefined, nNat: number) => (n === undefined || n < 0 || n >= nNat ? 0 : NAT0 + 0x200 * n);
 
 /** fingeraftrykket for én post (alt, writeRec/writeWant læser, undtagen præferenceposten): tallene i `o` fra `at` (giver den nye længde),
@@ -385,7 +398,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
    *  landsholdene ([0xae2350] · 2) bagefter. Egen varig hukommelse (BASES_ORD); staff +0x24 skrives ikke (som buildWageMem – writeIntlMem gør det) */
   order?: number[] }): WantMem & { refreshClub?: (cid: number, pids?: Set<number>) => number[]; deferredPids?: { has(pid: number): boolean }; pidStaff?: (pid: number) => number | undefined; staffMemId?: (sid: number) => number | undefined; slState?: () => SlWantState; slRestore?: (s: SlWantState) => void } {
   let tq = tnow();
-  gbpOf = (cid) => cmGbp(g, cid);
+  gbpOf = gbpFor(g);
   const incr = ENV.CM_SL_INCR !== '0';
   const order = opts.order, BS = order ? BASES_ORD : BASES;
   const date = g.date;
@@ -398,12 +411,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   // (order) klubindekset som buildWageMem's clubIdx: de ukendte klubber efter tabellen, i den rækkefølge de ses
   const ordIx = order ? new Map(order.map((cid, i) => [cid, i])) : null;
   const nOrd = order ? order.length + 2 * nNat : 0;
-  let extra = 0;
-  const ix = CIX = !ordIx ? (cid: number) => cid : (cid: number) => {
-    let i = ordIx.get(cid);
-    if (i === undefined) { i = nOrd + extra++; ordIx.set(cid, i); }
-    return i;
-  };
+  const ix = CIX = ixFor(ordIx, nOrd);
   if (!order) { let mc = 0; for (const id of Object.keys(g.clubs)) if (+id > mc) mc = +id; for (const [k, v] of natSquadClubs(g, mc, nNat)) nat24.set(k, v); }
   const clubIds = [...new Set(clubs)].filter((id) => g.clubs[id]);
   const sc = scanOf(g);

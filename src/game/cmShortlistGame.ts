@@ -1409,7 +1409,7 @@ const FRHOIST = ENV.CM_SL_FRHOIST !== '0';
 const FC: FrCtx = { ebp: 0, esp: 0, slot: 0, club: 0, self: 0, staff: 0, cnt16: 0, flag: 0, human: false, x9cf: 0, b24: 0, slot7: 0, clubs: 0, rows: 0, cmArr: 0, cnt: 0, list10: 0,
   clubId: 0, cn0: 0, brit: false, tm86e: 0, e84: 0, kk: 0, idClub: 0, cn: 0, mgc: 0, dNp: 0, cr: 0, cn75: 0, cn85: 0, dSet: false, dY: 0, dD: 0, sp: null, day: null };
 // (hukommelse) dagens hukommelse (og under den spillets varige) – skrives igen ved hvert frCtx
-onGameSwitch(() => { FC.sp = null; FC.day = null; keyMemForget(); askingForget(); });
+onGameSwitch(() => { FC.sp = null; FC.day = null; keyMemForget(); askingForget(); FR_DIAG.m = undefined; });
 function frCtx(R: X86, S: SlMem): FrCtx {
   const m = R.m, c = S.c, f = FC;
   const ebp = R.ebp >>> 0, esp = R.esp >>> 0;
@@ -2538,6 +2538,9 @@ export function slForgetDay(g: GameState): void {
   slDayRelease(g);
   SL_DAY.delete(g);
   FC.sp = null; FC.day = null;
+  // (6/12, iPhone dræbt lige efter Continue-dagens slut) kladdefelterne pegede stadig på dagens hukommelse (~120 MB levende ind i næste dag);
+  // de sættes altid lige før brug (EV 0x840d80, JUDGE 0x6e86d0) – FR_DIAG.m er kun til målescripts
+  EV.c = null; JUDGE.p = null; JUDGE.S = null; FR_DIAG.m = undefined;
 }
 const seenOf = (g: GameState, cid: number): PlanSeen => { const o = g.cmPlan?.[cid]; return { o, s: o?.s, st: o?.st ?? 0, fm: o?.fm ?? 0, c: o?.c ?? 0 }; };
 const INLINE_FRESH = ENV.CM_SL_INLINE_FRESH === '1';

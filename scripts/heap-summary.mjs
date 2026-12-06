@@ -82,3 +82,29 @@ if (process.env.PATHS) {
   }
   for (const [k, s] of [...by].sort((a, b) => b[1] - a[1]).slice(0, TOP)) console.log(`${(s / 1048576).toFixed(1).padStart(7)} MB  ${k}`);
 }
+// ROOTP=n: egen størrelse samlet pr. de n egenskabsnavne nærmest roden (hvilken modulvariabel/hvilket felt holder det hele?)
+if (process.env.ROOTP) {
+  const depth = Number(process.env.ROOTP); const by = new Map();
+  for (let i = 0; i < n; i++) {
+    const s = nodes[i * NF + iS]; if (!s) continue;
+    const names = []; let c = i;
+    for (let d = 0; d < 400 && owner[c] >= 0; d++) {
+      const e = oedge[c]; const et = etypes[edges[e * EF + eT]];
+      if (et === 'property' || et === 'context') names.push(strings[edges[e * EF + eN]].slice(0, 24));
+      c = owner[c];
+    }
+    const k = names.slice(-depth).reverse().join('.');
+    // ROOTCHAIN=nøgle: hele kæden fra roden for det første objekt med den nøgle
+    if (process.env.ROOTCHAIN === k && !by.has(k)) {
+      const path = []; let c2 = i;
+      for (let d = 0; d < 400 && owner[c2] >= 0; d++) { path.push(`${ename(oedge[c2])}<${strings[nodes[owner[c2] * NF + iN]].slice(0, 40)}>`); c2 = owner[c2]; }
+      console.log('ROOTCHAIN', k, '\n  ' + path.reverse().slice(0, 14).join('\n  '));
+      // felterne på knuderne nær roden (hvilken slags objekt er det?)
+      const chain = []; let c3 = i; while (owner[c3] >= 0) { chain.push(c3); c3 = owner[c3]; }
+      if (process.env.MODNAME) for (const x of chain.slice().reverse()) { if (!/SourceTextModule/.test(strings[nodes[x * NF + iN]])) continue; const seen = new Set(); const q = [[x, 0]]; const urls = []; while (q.length && urls.length < 3) { const [y, d] = q.shift(); if (seen.has(y) || d > 3) continue; seen.add(y); const nm = strings[nodes[y * NF + iN]]; if (/\/src\/|file:/.test(nm)) urls.push(nm.slice(-60)); for (let e = first[y]; e < first[y + 1]; e++) q.push([edges[e * EF + eTo] / NF, d + 1]); } console.log('   modul', urls.join(' | ')); }
+      for (const x of chain.reverse().slice(+(process.env.CF ?? 9), +(process.env.CT ?? 13))) { const fs = []; for (let e = first[x]; e < first[x + 1] && fs.length < 25; e++) fs.push(ename(e)); console.log('   felter', strings[nodes[x * NF + iN]].slice(0, 30), ':', fs.join(',')); }
+    }
+    by.set(k, (by.get(k) ?? 0) + s);
+  }
+  for (const [k, s] of [...by].sort((a, b) => b[1] - a[1]).slice(0, TOP)) console.log(`${(s / 1048576).toFixed(1).padStart(7)} MB  ${k}`);
+}

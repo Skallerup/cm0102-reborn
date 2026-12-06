@@ -124,7 +124,7 @@ function outdatedClient() {
       await reg?.update();
       reg?.waiting?.postMessage({ type: 'SKIP_WAITING' });
     } catch { /* ingen service worker */ }
-    setTimeout(() => location.reload(), 1500);
+    setTimeout(() => { try { sessionStorage.setItem('cm-selfreload', `mpProtocol@${Date.now()}`); } catch { /* privat */ } location.reload(); }, 1500);
   })();
 }
 
