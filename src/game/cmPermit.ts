@@ -152,7 +152,8 @@ export function cmPermitMove(g: GameState, p: Player, club: number): void {
 }
 
 /** 0x8c39f0(fixture, resultat) – efter en klubkamp (sim.ts applyMatchResult; alle vores turneringskampe tæller – venskabskampene spilles i
- *  friendlies.ts og kalder ikke her). Reservekampe (fixture −2) har ingen kamptrup hos os (reserves.ts) og tæller ikke (*estimeret*). */
+ *  friendlies.ts og kalder ikke her). Baggrundskampene (fixture −2, cmReserves.ts) kalder også her (sim.ts playResMatch – 0x84c339–0x84c493
+ *  kalder 0x8c39f0); reserveturneringens kampe (0x7e6380, cmReserveMatches.ts) kalder ikke 0x8c39f0 – som originalen. */
 export function cmPermitAfterMatch(g: GameState, f: Fixture, rep: MatchReport, unavailable: (p: Player) => boolean): void {
   if (!permitGate(g) || !g.cmPermit) return;
   const tab = g.cmPermit;

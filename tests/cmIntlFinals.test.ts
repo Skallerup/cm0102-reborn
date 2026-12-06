@@ -1,7 +1,8 @@
 // Landsholdsfodbold, del 3 (cmIntlFinals.ts, cmVirtual.ts' landsholdsgren, international.ts intlCodes): slutrundernes kampprogram som originalen
 // (tv-pladserne fra create_schedule 0x92c290/0x4012e0/0x5e0900), landsholdenes fyldspillere 0x90dc66 og landskampenes fixture-koder.
 import { describe, expect, it } from 'vitest';
-import { ACN_TV, COPA_TV, WC_TV, groupMatches } from '../src/game/cmIntlFinals';
+import { ACN_TV, COPA_TV, WC_TV, groupMatches, wcGroupPairs } from '../src/game/cmIntlFinals';
+import { WC2002 } from '../src/game/international';
 import { cmDate } from '../src/game/cmCalendar';
 import { nationalPlan, GROUP_TARGET_NAT } from '../src/game/cmVirtual';
 import { intlCodes } from '../src/game/international';
@@ -28,6 +29,22 @@ describe('slutrundernes kampprogram', () => {
     const m = groupMatches(groups(8), rounds, WC_TV);
     expect([...new Set(m.filter((x) => x.grp === 0).map((x) => x.d))]).toEqual(['2002-06-12', '2002-06-18', '2002-06-25']);
     expect(m.filter((x) => x.grp === 6 && x.d === '2002-06-26').length).toBe(1);
+  });
+  it('VM 2002: gruppernes par og hjemmehold som oraklet (0x6835c0 – +0x44 = −1 for A, 0..6 for B–H; s1-3.9.60-e1 fixtures_2002.tmp)', () => {
+    const ORACLE = [
+      'France-Senegal / Denmark-Uruguay|Senegal-Denmark / Uruguay-France|France-Denmark / Senegal-Uruguay',
+      'Paraguay-South Africa / Slovenia-Spain|Spain-Paraguay / South Africa-Slovenia|South Africa-Spain / Paraguay-Slovenia',
+      'Costa Rica-China PR / Brazil-Turkey|China PR-Brazil / Turkey-Costa Rica|Brazil-Costa Rica / Turkey-China PR',
+      'Poland-South Korea / United States-Portugal|Portugal-Poland / South Korea-United States|Portugal-South Korea / United States-Poland',
+      'Cameroon-Republic of Ireland / Germany-Saudi Arabia|Saudi Arabia-Cameroon / Republic of Ireland-Germany|Germany-Cameroon / Saudi Arabia-Republic of Ireland',
+      'England-Sweden / Nigeria-Argentina|Sweden-Nigeria / Argentina-England|Sweden-Argentina / England-Nigeria',
+      'Italy-Ecuador / Mexico-Croatia|Ecuador-Mexico / Croatia-Italy|Italy-Mexico / Ecuador-Croatia',
+      'Russia-Tunisia / Belgium-Japan|Tunisia-Belgium / Japan-Russia|Tunisia-Japan / Russia-Belgium',
+    ];
+    WC2002.forEach((grp, gi) => {
+      const got = wcGroupPairs([0, 1, 2, 3], gi, 2002).map((r) => r.map(([h, a]) => `${grp[h]}-${grp[a]}`).sort().join(' / '));
+      expect(got.join('|')).toBe(ORACLE[gi].split('|').map((r) => r.split(' / ').sort().join(' / ')).join('|'));
+    });
   });
 });
 

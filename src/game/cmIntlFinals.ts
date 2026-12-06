@@ -18,11 +18,17 @@
 //    18 gruppekampe ligger i forkørslen som i oraklet (dag 184–193); slutspillet create_knockout_stage 0x5e18a0: de tre treere rangeres (0x6827d0),
 //    listen A1 A2 B1 B2 C1 C2 T1 T2 blandes (0x4afb40: 3·8 ombytninger af rand(8) og rand(8)) og parres; kvartfinaler 15/7 og 16/7 (oraklet: to og to),
 //    semifinaler 18/7, bronzekamp 21/7, finale 22/7.
-// *estimeret*: kampenes rækkefølge i en grupperunde (League::create_fixtures 0x6835c0's par ikke læst – 1–2/3–4, 1–3/2–4, 1–4/2–3 som spillets
-// gruppespil) og dermed hvilken kamp, der får rundens første tv-plads.
+//  - VM-gruppernes kampe: League::create_fixtures 0x6835c0 (cmFixtures.ts cmLeaguePairs) på hver gruppe – gruppe A er VM-posten selv (0x92e7f0
+//    @0x92e841: +0x44 = 0xff fra konstruktøren 0x92bf50 @0x92c058), B–H laves af 0x92d540(edi = 0..6) → League-konstruktøren 0x68b100 med
+//    +0x40 = VM-postens år og +0x44 = edi (arg 12/13 @0x68b1e4/0x68b206), og 0x68b100 kalder 0x6835c0 (@0x68b3b9). Turnering 404 blandes ikke
+//    (0x686a70 springes over), ét ben → rækkerne 0, 1, 2; hjemmeholdet efter Berger-tabellens fortegn og (år + +0x44) & 1 – gruppe A/C/E/G
+//    1–2, 4–3 / 3–1, 2–4 / 1–4, 2–3 og B/D/F/H omvendt (oraklet s1-3.9.60-e1 fixtures_2002.tmp: France–Senegal, Denmark–Uruguay, Slovenia–Spain …).
+// *estimeret*: kampenes rækkefølge i Afrikamesterskabets og Copa Américas grupper (turnering 408/407 blandes af 0x686a70 med landsholdenes
+// stadioner – 1–2/3–4, 1–3/2–4, 1–4/2–3 som spillets gruppespil) og dermed hvilken kamp, der får rundens første tv-plads.
 import type { GameState } from './types';
 import { cmDate, nearestWeekday } from './cmCalendar';
 import { addDays } from './dates';
+import { cmLeaguePairs } from './cmFixtures';
 import { rng } from './rng';
 import { msvcQsort } from './engine/grid/subs';
 import { forEachHuman } from './humans';
@@ -37,13 +43,27 @@ export interface CmFinals { sched: CmFinMatch[]; out: number[]; first: string; f
 
 const PAIRS = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
 
-/** gruppernes kampe: tre runder (ISO-datoerne) og tv-pladsernes ugedage pr. gruppe [runde][kamp] (−1 = ikke flyttet) */
-export function groupMatches(groups: number[][], rounds: string[], tv: number[][][]): CmFinMatch[] {
+/** VM-gruppens kampe pr. runde [hjemme, ude] i oprettelsesrækkefølgen: 0x6835c0 for turnering 404 med +0x40 = `year`, +0x44 = −1 for gruppe A
+ *  (VM-posten) og gi − 1 for B–H (0x92d540 → 0x68b100), ét ben, 4 hold (+0x3e = 4, 0x92d0f0) */
+export function wcGroupPairs(grp: number[], gi: number, year: number): [number, number][][] {
+  const rounds: [number, number][][] = [[], [], []];
+  const ps = cmLeaguePairs({ comp: 404, clubs: grp, year, legs: 1, rows: 3, flags: 0x28, b44: gi - 1, seed: 0,
+    stadium: () => undefined, near: () => undefined, rand: () => 0 });
+  for (const p of ps) rounds[p.row].push([p.home, p.away]);
+  return rounds;
+}
+
+/** gruppernes kampe: tre runder (ISO-datoerne) og tv-pladsernes ugedage pr. gruppe [runde][kamp] (−1 = ikke flyttet); `wcYear` = VM-grupperne
+ *  med originalens par (wcGroupPairs) */
+export function groupMatches(groups: number[][], rounds: string[], tv: number[][][], wcYear?: number): CmFinMatch[] {
   const out: CmFinMatch[] = [];
-  groups.forEach((grp, gi) => PAIRS.forEach((pairs, r) => pairs.forEach(([i, j], k) => {
-    const wd = tv[gi]?.[r]?.[k] ?? -1;
-    out.push({ d: wd >= 0 ? nearestWeekday(rounds[r], wd) : rounds[r], a: grp[i], b: grp[j], st: 'G', grp: gi });
-  })));
+  groups.forEach((grp, gi) => {
+    const rs = wcYear !== undefined ? wcGroupPairs(grp, gi, wcYear) : PAIRS.map((pairs) => pairs.map(([i, j]) => [grp[i], grp[j]] as [number, number]));
+    rs.forEach((pairs, r) => pairs.forEach(([a, b], k) => {
+      const wd = tv[gi]?.[r]?.[k] ?? -1;
+      out.push({ d: wd >= 0 ? nearestWeekday(rounds[r], wd) : rounds[r], a, b, st: 'G', grp: gi });
+    }));
+  });
   return out.sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : 0));
 }
 
@@ -87,7 +107,7 @@ function wcDraw(g: GameState): void {
   const groups = WC2002.map((grp) => grp.map((nm) => nationIdx(g, nm)));
   if (groups.flat().some((n) => n < 0)) return;
   const rounds = [cmDate(12, 5, 2002, 4), cmDate(19, 5, 2002, 4), cmDate(24, 5, 2002, 2)];
-  create(g, 'wc', 2002, groups, groupMatches(groups, rounds, WC_TV), '2002-07-14');
+  create(g, 'wc', 2002, groups, groupMatches(groups, rounds, WC_TV, 2002), '2002-07-14');
   intlHooks.ntStart?.('wc', 2002, groups.flat());                      // 0x92f680 set_predicted_positions → 0x775220 (NationalTeams)
 }
 
