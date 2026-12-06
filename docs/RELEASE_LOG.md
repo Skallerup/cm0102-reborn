@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-07 · Internt: 0x524d70 kører også ved Maximum (kun rand(30)-resten 0x5259a5 er tilfældig); spor med frø 1: indgang puljeplads 110/forskydning 18467, 77.369 træk; hukommelsen har 155.738 personer mod staff.dat-ens 132.722, nation −2 får land, 251 klubskift. scripts/trim-replay.ts.
 - 2026-12-07 · Internt: K5 r29 (keeperværdi uden keeper + vind/bane i pass.ts dokumenteret fra exe; kun kommentarer); 0x524d70 trim2 (CM_DBSIZE=2) – ugyldig division → rand(20)-grenen, person uden nation springer nationsgrænserne over. Ingen spilændring (kun måle-world).
 - 2026-12-07 – Skudt live (v0.48.13): +0x45: klageaftagning 0x5ce2d0 @0x5d2d9f–0x5d2fb3 (0x200/0x400/0x80/0x10000/0x800000/0x4000), 0x100 udland 0x5d2389 (0x53d980, [0xdd7120]); g.cmGrievDecay nyt spil; 0x200 3 frø som oraklet; divergenskø med ferie. 2001-fp → b7897e0ed9cb0c75
 - 2026-12-07 – Skudt live (v0.48.13): recordId = Player.cmRec (spillerposter 0..n i staff-rækkefølge, reserve 0x52638a efter trænere, regen arver post); 0 inversioner/4918; K5 −1. 2001-fp 9c901ce0f0fe20ef → b8f0375e9e34e782
