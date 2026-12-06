@@ -504,7 +504,10 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
         const job = staffInitRecord({ np, job: row[11]![22], nation: npInit.nations[row[3]] ?? null, clubRep: club > 0 ? (g.cmClubRep?.[club] ?? null) : null,
           name: row[1] ? `${row[1]} ${row[2]}` : row[2], hasPlayer: pl }, live, cmRand(npInit.seed, row[9], 537));
         live[k] = npTemplate(np);
-        if (!pl) npDone.set(row[9], { np, job });
+        // også spillere med ikke-spillerpost: de spillende trænere/assistenter (staffX, job 13/15 – addDbStaff med club 0) får hovedløkkens post
+        // med klubbens omdømme (0x537f75: CA = +0x80 / 50; oraklet 14/7-01 Bristol City Mercer/Tinnion 100, Halifax Redfearn/Lee 60) – før
+        // regnede addDbStaff dem igen uden klub (CA rand(100) + 1), så Englands trænerpladser var for svage (udviklingens K 0x5d4384)
+        npDone.set(row[9], { np, job });
       }
       npInit.pool = live; npInit.genAt = ids.length;
     }
