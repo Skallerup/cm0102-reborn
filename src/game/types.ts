@@ -1326,6 +1326,8 @@ export interface GameState {
   cmLateS?: { recs: { pid: number; d: string }[]; late: number[]; l8?: { pid: number; club: number; d: string }[] };
   /** spillet er startet med originalens holdkammerat-reaktion på klubskifter 0x758200 (+0x45 0x20000000/0x40000000/0x80000000 – cmSaleUpset.ts) – databaseuafhængig kontakt */
   cmSaleUpset?: 0 | 1;
+  /** spillet er startet med 0x758200's mediedel: bestyrelsesposten +8 ved stjernekøbet og historierne 0x75b6e0/0x75cfc0 (cmStoriesGame.ts cmSaleStory) – databaseuafhængig kontakt */
+  cmSaleStory?: 0 | 1;
   /** mediets log [0xb6b7c8] (0x757a50/0x757da0): [dag (dayNum), spiller-id, klub-id, undertype +0x11, nyhedstype +0x13, +0x10] – cmStoriesGame.ts */
   cmMediaLog?: [number, number, number, number, number, number][];
   /** (medieporten, historietype 0x34) slutrundernes Comp_Stats pr. turnering (0x76d940-listen) – kun med cmStories (cmStory34.ts) */

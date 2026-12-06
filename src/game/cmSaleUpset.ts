@@ -5,12 +5,12 @@
 //   0x758244–0x75839e  mediets første logpost (+0x13 = 0xbd0, +0x11 = 0x25, NY = klub 0x25) – mediets log findes ikke hos os (ikke porteret)
 //   0x7583a2–0x758657  NY's trup (+0xd7, 50 pladser): konkurrenterne på P's plads får klagen 0x80000000 / begivenhederne +0x40 0x200/0x80;
 //                      0x400 ryddes, når truppen har fået plads; en stjerne (omdømme > 5250 / klubbens − 1250) RYDDER klagen 0x20000000
-//   0x75865d–0x7586e7  medieværdien [0xb67a44] +500 og historien 0x75b6e0(P, NY, 1, 1, 0) – mediet er ikke porteret
-//   0x7586e7–0x758800  historien 0x75b6e0(P, NY, 2, 1, T) om den holdkammerat T, der vinder rand(omdømme + 20·(Prof + Loy) ± alder) – kun
-//                      lodtrækningen (historien ikke porteret)
+//   0x75865d–0x7586e7  P's verdensomdømme > 6250 og (omdømme + 750 > NY's eller > 8750): bestyrelsesposten [0xb67a44] NY +8 += 500 (1..10000)
+//                      og historien 0x75b6e0(P, NY, 1, 1, 0) – NewsItem 0xbe5 (g.cmSaleStory, cmStoriesGame.ts cmSaleStory)
+//   0x7586e7–0x758800  historien 0x75b6e0(P, NY, 2, 1, T) om den holdkammerat T, der vinder rand(omdømme + 20·(Prof + Loy) ± alder)
 //   0x758800–0x758cab  GL's trup: klagerne 0x20000000 (solgt en stjerne) / 0x40000000 (solgt et talent), ellers +0x44 −25 (0x548810: T havde
 //                      valgt P som sin beundrede holdkammerat i NY); begivenhederne 0x400/0x200/0x800 og klagen 0x80000000 ryddes
-//   0x758cb1–0x758dd3  historien 0x75cfc0(GL, NY, P, T) – kun lodtrækningen (historien ikke porteret)
+//   0x758cb1–0x758dd3  historien 0x75cfc0(GL, NY, P, T) – NewsItem 0xbe4 til GL (g.cmSaleStory); teksterne 0x75b9c0/0x75d210 er ikke porteret
 // Kun spil startet med modulet (g.cmSaleUpset – databaseuafhængig kontakt, nye spil). transfers.ts completeTransfer kalder (køb, klubløs og
 // forkontrakten – ikke lejen og ikke byttespillerne).
 import type { Club, GameState, Player } from './types';
@@ -23,6 +23,7 @@ import { cmContractOf, cmFlagClear, cmFlagSet, cmGenerated, cmRand, clubRepMem, 
 import { dislikesPerson, favoursPerson, personKey } from './cmRelations';
 import { posGroup } from './cmFutureMore';
 import { deservedStatus_4ca470 } from './cmContractWant';
+import { cmSaleStory } from './cmStoriesGame';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const s16 = (v: number) => (v << 16) >> 16;
@@ -167,9 +168,16 @@ export function cmSaleUpset(g: GameState, P: Player, toId: number, fromId: numbe
       }
     });
   }
-  // 0x75865d: medieværdien og historien 0x75b6e0(P, NY, 1, 1, 0) – ikke porteret
+  // 0x75865d–0x7586e2: stjernekøbet – bestyrelsesposten [0xb67a44] (NY·0x49) +8 +500 (1..10000) og historien 0x75b6e0(P, NY, 1, 1, 0)
+  const story = g.cmSaleStory === 1;
+  if (story && pWr > 0x186a && (pRep + 0x2ee > nyRep || pRep > 0x222e)) {
+    const B = g.cmBoard?.rec[toId];
+    if (B) { const v = s16(B.w8 + 500); B.w8 = v < 1 ? 1 : v > 10000 ? 10000 : v; }
+    cmSaleStory(g, 0x75b6e0, P, toId, fromId, 1, null, rand);
+  }
   if (told && pWr > 0x186a && pRep + 0x2ee > nyRep && sh(P, 'professionalism') > 10 && sh(P, 'loyalty') > 6 && rand(3) !== 0) {
-    storyPick(g, nyList, P, rand);                                                // → 0x75b6e0(P, NY, 2, 1, T) – ikke porteret
+    const T = storyPick(g, nyList, P, rand);                                      // 0x7587e4–0x7587fb: 0x75b6e0(P, NY, 2, 1, T)
+    if (story && T) cmSaleStory(g, 0x75b6e0, P, toId, fromId, 2, T, rand);
   }
   told = false;
   // ---- GL's trup
@@ -229,5 +237,8 @@ export function cmSaleUpset(g: GameState, P: Player, toId: number, fromId: numbe
   }
   // 0x758cb1: historien 0x75cfc0(GL, NY, P, T) – kun lodtrækningen
   if (told && pAge < 0x23 && P.ca > 100 && pWr > 0x186a && pRep + 0x2ee > glRep && sh(P, 'professionalism') > 10 && sh(P, 'loyalty') > 6
-    && rand(3) !== 0) storyPick(g, glList, P, rand);
+    && rand(3) !== 0) {
+    const T = storyPick(g, glList, P, rand);                                      // 0x758db6–0x758dce: 0x75cfc0(GL, NY, P, T)
+    if (g.cmSaleStory === 1 && T) cmSaleStory(g, 0x75cfc0, P, toId, GL.id, 0, T, rand);
+  }
 }

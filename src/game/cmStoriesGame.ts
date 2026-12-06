@@ -9,7 +9,7 @@
 import type { GameState, NewsItem, Player } from './types';
 import { storyB42, storyTrigger, type StoryIn } from './cmStories';
 import { staffFavourite_547810 } from './cmMaxWage';
-import { buildMediaMem, clubTable, natClubIdx, storyCall_72c1f0, storyCall_741020, storyCall_744240, storyCall_pre, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
+import { buildMediaMem, clubTable, natClubIdx, storyCall_sale, storyCall_72c1f0, storyCall_741020, storyCall_744240, storyCall_pre, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
 import { formSum_7c1950 } from './cmPlayerData';
 import { cmGeneratedNow, cmHid, cmRand, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, ratingByte, type CmContract } from './cmPlayerData';
 import { punditList, type PunditRec } from './cmPundits';
@@ -24,7 +24,7 @@ const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
 
 /** målinger (scripts): udløsninger, kæder, stop og leverede nyheder pr. type */
-export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0, s34: 0, bdd34: [] as number[], bdd33: [] as number[], bdd33to: 0, pre: {} as Record<string, number> };
+export const storyStats = { trig: 0, b42: 0, calls: 0, ret: 0, stops: {} as Record<string, number>, errs: 0, news: {} as Record<string, number>, mem: 0, deliv: 0, own: 0, toHuman: 0, b2b: 0, bde: 0, bdeHuman: 0, wide: 0, noText: 0, sl842: 0, s34: 0, bdd34: [] as number[], bdd33: [] as number[], bdd33to: 0, pre: {} as Record<string, number>, sale: {} as Record<string, number> };
 
 export { formSum_7c1950 } from './cmPlayerData';
 /** 0x7c1a60: seneste karakter (+0x26 lav nibble), uden kamp 6,5 */
@@ -274,6 +274,66 @@ function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => n
   // 0x744240's NewsItem 0xbdd: teksten 0x744f80 er porteret for type 0x2b (src/ui/cmMediaNews.ts cmBddBody) – andre typer talt, ingen nyhed
   if (fn === 0x744240) for (const [item, to, cont] of delivered) deliverBdd(g, x, p, item, to, cont);
   else for (const [item, to] of delivered) deliver(g, x, p, item, to);
+}
+
+/** klubskiftets historier fra 0x758200 (cmSaleUpset.ts, kun g.cmSaleStory): 0x75b6e0(P, NY, art, 1, T) – NewsItem 0xbe5 til P's (nye) klub – og
+ *  0x75cfc0(GL, NY, P, T) – NewsItem 0xbe4 til den gamle klub – kørt i dagens mediehukommelse med 0x758200's talrække (rand(2), 0x757fa0/
+ *  0x757f30 medietypen, 0x75cfc0's rand(5)/rand(2), 0x735870 NY-managerens svar). Hukommelsen bygges på ny (P står i NY – klubskiftet er sket i
+ *  dagens løb). Leveringen 0x7861e0 når kun en menneskelig manager; teksterne 0x75b9c0 (0xbe5) / 0x75d210 (0xbe4) er ikke porteret endnu → talt
+ *  (storyStats.news.be5/be4), ingen nyhed. */
+const saleCnt = (k: string) => { storyStats.sale[k] = (storyStats.sale[k] ?? 0) + 1; };
+export function cmSaleStory(g: GameState, fn: 0x75b6e0 | 0x75cfc0, P: Player, ny: number, gl: number | undefined, kind: number, T: Player | null,
+  rand: (n: number) => number): void {
+  dropStoriesDayMem(g);
+  const x = dayMem(g), M = x.M, m = M.c.m, W = M.W.W;
+  const sp = W.staffOf(P), cNy = W.clubOf(ny), cGl = gl !== undefined ? W.clubOf(gl) : 0, sT = T ? W.staffOf(T) ?? 0 : 0;
+  if (!sp || !cNy || (fn === 0x75cfc0 && (!cGl || !sT))) { storyStats.stops.sale = (storyStats.stops.sale ?? 0) + 1; return; }
+  const snaps = [clubIn(x, ny), ...(gl !== undefined ? [clubIn(x, gl)] : [])];
+  const delivered: [number, number][] = [];
+  x.rand = rand;
+  const c0 = M.c;
+  const c = { ...c0, call: (adr: number, ...a: number[]): number => {
+    if (adr === 0x7861e0) { storyStats.deliv++; const cid = a[1] ? x.order[m.s32(a[1] >>> 0)] : undefined;
+      saleCnt(`${fn.toString(16)}deliv`);
+      if (cid !== undefined && isHumanClub(cid)) { storyStats.toHuman++; delivered.push([a[0] >>> 0, cid]); }
+      return 0; }
+    return c0.call(adr, ...a);
+  } };
+  saleCnt(`${fn.toString(16)}${fn === 0x75b6e0 ? `k${kind}` : ''}`);
+  const post = m.u32(sp + 0x61), rep0 = post ? [m.s16(post + 9), m.s16(post + 0xb), m.s16(post + 0xd)] : [];
+  storyStats.calls++;
+  let r: { ret?: number; stop?: number };
+  try { r = storyCall_sale(c, M.media, fn, fn === 0x75b6e0 ? [sp, cNy, kind, 1, sT] : [cGl, cNy, sp, sT]); } finally { x.rand = () => 0; }
+  if (r.stop !== undefined) { const k = r.stop.toString(16); storyStats.stops[k] = (storyStats.stops[k] ?? 0) + 1; } else storyStats.ret++;
+  for (const s of snaps) clubOut(g, x, P, s, 0, []);
+  if (post) clubOut(g, x, P, new Map(), post, rep0);
+  const k = fn === 0x75b6e0 ? 'be5' : 'be4';
+  for (const [item, to] of delivered) {
+    storyStats.news[k] = (storyStats.news[k] ?? 0) + 1;
+    deliverSale(g, x, fn, item, to, P, T, gl);
+  }
+}
+
+/** NewsItem 0xbe5/0xbe4 → spillets nyhed 'cmbe.<overskrift>'; pladserne gemmes, brødteksten 0x75b9c0/0x75d210 laves ved visningen (cmMediaNews.ts
+ *  cmSaleBody). 0xbe5: 4 klubben, 5 varianten (rand(2)), 6 medietypen, 7 medielistens id, 8 positionsmasken (0x5b7d20), 9 arten, ved art 2 0xb T,
+ *  derefter klubbens +0x80 > 7250 og managerens id/navn. 0xbe4: 0xc GL, 0xd NY, 0xe varianten (0..3). Overskriften: 0xbe5 art 1 a587b0 / art 2
+ *  a587f4 (0x75c1d4–); 0xbe4 variant 0–1 a59dd4, ellers a59d70 (0x75d91e). Te-damens tekster (0xbe5 art ∉ {1,2}, 0xbe4 plads 0x11 ≠ 2) rammes
+ *  ikke herfra. */
+function deliverSale(g: GameState, x: DayMem, fn: 0x75b6e0 | 0x75cfc0, item: number, to: number, P: Player, T: Player | null, gl: number | undefined): void {
+  const m = x.M.c.m, slot = (i: number) => m.s32(item + 5 + 4 * i);
+  const tp: Record<string, string | number> = T ? { tName: nameOf(T), tLast: T.last || nameOf(T) } : {};
+  const base = { player: nameOf(P), playerLast: P.last || nameOf(P), ...tp };
+  if (fn === 0x75b6e0) {
+    const kind = slot(9), b = kind === 2 ? 0xf : 0xb, club = x.order[slot(4)] ?? P.club, mid = slot(7);
+    const pr = x.pundits.find((q) => q.id === mid), mg = mgrOf(g, club);
+    const params: Record<string, string | number> = { ...base, w: 0xbe5, kind, v: slot(5), big: slot(b) ? 1 : 0, club, mk: slot(6), pm: slot(8),
+      mgr: nameOf(mg), ...(pr ? { mname: pr.name } : {}) };
+    asOwner(to, () => addNews({ cat: 'general', key: `cmbe.${kind === 2 ? 'a587f4' : 'a587b0'}`, params, link: { kind: 'player', id: P.id } }));
+    return;
+  }
+  const v = slot(0xe), sell = x.order[slot(0xc)] ?? gl ?? -1, buy = x.order[slot(0xd)] ?? P.club, mg = mgrOf(g, sell);
+  const params: Record<string, string | number> = { ...base, w: 0xbe4, v, sell, buy, mgr: nameOf(mg), mgrLast: mg?.last || nameOf(mg) };
+  asOwner(to, () => addNews({ cat: 'general', key: `cmbe.${v === 0 || v === 1 ? 'a59dd4' : 'a59d70'}`, params, link: { kind: 'player', id: P.id } }));
 }
 
 /** NewsItem 0xbdd (0x744240) → spillets nyhed: pladserne gemmes, teksten 0x744f80 laves ved visningen (cmMediaNews.ts cmBddBody) */

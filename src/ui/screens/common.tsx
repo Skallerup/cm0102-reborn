@@ -8,7 +8,7 @@ import { matchTargetRoute, newsMatchTarget } from '../../game/newsMatch';
 import { cmOfferState, offerAnswerKey } from '../../game/offerFee';
 import { gs, onGameSwitch } from '../../game/state';
 import { cmScoutReportBody } from '../cmScoutNews';
-import { cmBddBody, cmBddHeadParams, cmDayMonth, cmFullDate, cmMediaStoryBody } from '../cmMediaNews';
+import { cmBddBody, cmBddHeadParams, cmSaleBody, cmDayMonth, cmFullDate, cmMediaStoryBody } from '../cmMediaNews';
 import { cmScoutAsgParams } from '../cmScoutAsgNews';
 import { cmBanAnswerBody, cmBanBody, cmBanParams, cmLongDate } from '../cmBanText';
 import { requestBodyKind, requestReasons } from '../../game/cmTransferList';
@@ -402,6 +402,8 @@ export function newsBody(n: NewsItem) {
   if (n.key.startsWith('cmmh.')) return cmMediaStoryBody(gs(), n);
   // CM 01/02's positive historie 0xbdd (cmStoriesGame.ts deliverBdd): brødteksten 0x744f80 (cmMediaNews.ts)
   if (n.key.startsWith('cmbh.')) return cmBddBody(gs(), n);
+  // CM 01/02's klubskiftehistorier 0xbe5/0xbe4 (cmStoriesGame.ts deliverSale): brødteksten 0x75b9c0/0x75d210 (cmMediaNews.ts)
+  if (n.key.startsWith('cmbe.')) return cmSaleBody(gs(), n);
   // CM 01/02's 0xbde (cmStoriesGame.ts storyBde): brødteksten 0x589480 – plads 5 = 1 → "local", ellers "national"
   if (n.key === 'cmbde.9c651c') { const q = n.params ?? {}; return t('cmbde.9c654c', { player: String(q.player ?? ''), mgr: String(q.mgr ?? ''), paper: t(Number(q.k) === 1 ? 'cmbde.9c666c' : 'cmbde.9c6640') }); }
   // 0x1774 besvaret (felt 1 = 1/2): "{club} offer you the position of manager." + "You have accepted/declined this job offer."

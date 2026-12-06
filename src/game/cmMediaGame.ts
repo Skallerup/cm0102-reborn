@@ -92,6 +92,9 @@ import { f_541f90 } from './cmGen/f_541f90';
 import { f_547940 } from './cmGen/f_547940';
 import { f_867560 } from './cmGen/f_867560';
 import { f_744240 } from './cmGen/f_744240';
+import { f_75b6e0 } from './cmGen/f_75b6e0';
+import { f_75cfc0 } from './cmGen/f_75cfc0';
+import { f_757f30 } from './cmGen/f_757f30';
 import { f_5fa7d0 } from './cmGen/f_5fa7d0';
 import { f_72b810 } from './cmGen/f_72b810';
 import { f_76e070 } from './cmGen/f_76e070';
@@ -120,6 +123,8 @@ export const MEDIA_GEN: Record<number, Impl> = {
   0x744240: f_744240, 0x5fa7d0: f_5fa7d0, 0x72b810: f_72b810, 0x76e070: f_76e070, 0x7751e0: f_7751e0,
   // trin 5j: 0x5ce2d0's historiegrene (storyCall_pre): 0x76d940 (landsholdsturneringerne); 0x7c3a40 registreres i storyCall_pre; 0x7c1a60 (seneste karakter)
   0x76d940: f_76d940, 0x7c1a60: f_7c1a60,
+  // klubskiftets historier fra 0x758200 (cmSaleUpset.ts): 0x75b6e0 (NewsItem 0xbe5, købet) og 0x75cfc0 (0xbe4, salget) + klubbens medietype 0x757f30
+  0x75b6e0: f_75b6e0, 0x75cfc0: f_75cfc0, 0x757f30: f_757f30,
 };
 
 /** trin 3's oversættelser (computerklubbens svar og køen) – kontrolleret mod unicorn 1075/1075 (cm-media-check.ts, trin 4 30/11; fixturen dækker dem) */
@@ -208,6 +213,16 @@ export function storyCall_744240(c: CmCtx, media: number, staff: number, club: n
       if (e instanceof MediaStop) return { stop: e.adr };
       throw e;
     } finally { if (prev) registerImpl(0x842c00, prev, gen); else unregisterImpl(0x842c00); }
+  });
+}
+
+/** 0x75b6e0(P, NY, art, 1, T) / 0x75cfc0(GL, NY, P, T) med this = mediet (klubskiftets historier fra 0x758200, cmSaleUpset.ts) */
+export function storyCall_sale(c: CmCtx, media: number, fn: 0x75b6e0 | 0x75cfc0, args: number[]): { ret?: number; stop?: number } {
+  return withMediaImpls(() => {
+    try { return { ret: (fn === 0x75b6e0 ? f_75b6e0 : f_75cfc0)(c, media, args) }; } catch (e) {
+      if (e instanceof MediaStop) return { stop: e.adr };
+      throw e;
+    }
   });
 }
 

@@ -930,6 +930,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   if (!g.draft) g.cmFinCrisis = 1;
   // (6/12) holdkammeraternes reaktion på et klubskifte 0x758200 (cmSaleUpset.ts: +0x45 0x20000000/0x40000000/0x80000000) – nye spil
   if (!g.draft) g.cmSaleUpset = 1;
+  // (6/12) 0x758200's mediedel: bestyrelsesposten +8 og historierne 0x75b6e0/0x75cfc0 (cmStoriesGame.ts cmSaleStory) – nye spil
+  if (!g.draft) g.cmSaleStory = 1;
 
   progress('board', 0.17);
   // Brugerens klub

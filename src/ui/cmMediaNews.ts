@@ -442,3 +442,26 @@ export function cmBdd33Body(g: GameState, n: NewsItem): string {
   };
   return keys.map((k) => t(`cmbb.${k}`, P)).join('');
 }
+
+// ── NewsItem 0xbe5 (0x75b6e0, stjernekøbet) / 0xbe4 (0x75cfc0, salget) fra 0x758200 – visningsteksterne 0x75b9c0 (0x781ea6) / 0x75d210 (0x781e80) ──
+// Kørt af i unicorn (memu.py på k-2001-10-13; art × variant × stor klub × lokal/udenlandsk). 0xbe5 (0x75bea5): art 1 → klubbens +0x80 > 7250
+// a58b9c, ellers variant 0 a588cc / ≠ 0 a58a78; art 2 → stor: variant 0 a58fe4 / ≠ 0 a59144, ellers 0 a58d0c / ≠ 0 a58df0. Medietypen (kun
+// a588cc) som 0x72d270 (lokal = seerens land; listens navn, plads 7). 0xbe4 (0x75d705): variant 0 a59e14, 1 a59f70, 2 a5a080, ellers a5a1ec;
+// GL = sælgeren (+4 navnet, +0x38 kortnavnet), NY = køberen.
+export function cmSaleBody(g: GameState, n: NewsItem): string {
+  const q = n.params ?? {}, lang = getLang();
+  const nm = (id: unknown) => { const c = g.clubs[Number(id)]; return [c?.name || c?.short || '', c?.short || c?.name || '', c?.stadium ?? ''] as const; };
+  const player = String(q.player ?? ''), tName = String(q.tName ?? ''), mgr = String(q.mgr ?? ''), v = Number(q.v) | 0;
+  if (Number(q.w) === 0xbe5) {
+    const club = Number(q.club), [full, short, stadium] = nm(club), big = Number(q.big) === 1, kind = Number(q.kind);
+    const key = kind === 2 ? (big ? (v ? 'a59144' : 'a58fe4') : v ? 'a58df0' : 'a58d0c') : big ? 'a58b9c' : v ? 'a58a78' : 'a588cc';
+    const media = cmMediaTypeName(g, Number(q.mk), club, cmMediaLocal(g, club), q.mname === undefined ? undefined : String(q.mname));
+    return t(`cmbe.${key}`, { club: full, clubS: possessive(lang, full), clubShort: short, clubShortS: possessive(lang, short), stadium,
+      player, tName, mgr, pos: positionWord(Number(q.pm)), AnMedia: art(media, true) });
+  }
+  const [sell, sellShort] = nm(q.sell), [buy, buyShort] = nm(q.buy);
+  const key = v === 0 ? 'a59e14' : v === 1 ? 'a59f70' : v === 2 ? 'a5a080' : 'a5a1ec';
+  const mgrLast = String(q.mgrLast ?? mgr);
+  return t(`cmbe.${key}`, { sell, sellShort, buy, buyS: possessive(lang, buy), buyShort, player, tName, mgr, mgrS: possessive(lang, mgr),
+    mgrLast, mgrLastS: possessive(lang, mgrLast) });
+}
