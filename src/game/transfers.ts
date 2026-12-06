@@ -26,7 +26,7 @@ import { fansOnDeparture, fansOnRenewal, fansOnSigning } from './fans';
 import { pushCareerLine, recordMove } from './season';
 import { blockedMoveReaction, playerPraises, targetReaction, type RejectReason } from './will';
 import type { Club, Contract, ContractClauses, GameState, Player, Role, TransferOffer } from './types';
-import { aiContract, cmAiTerms, cmContractAnswer, cmMoveInterest, cmTalkDemand } from './cmContractGame';
+import { aiContract, cmAiTerms, cmContractAnswer, cmMoveInterest, cmOfferTerms, cmTalkDemand } from './cmContractGame';
 import { cmBoardWageAllow, cmFundsAfterDeal, cmFundsNow, cmTransferBudget } from './cmBudget';
 import { cmCmOn, cmCmScope } from './cmContractManager';
 import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, cmWhy, offerTerms, setTalksCollapse } from './cmTransferTalks';
@@ -995,10 +995,10 @@ function currentBill(clubId: number) {
 
 /** CM 01/02 (den originale database i ægte tilstand): computerklubbens nye kontrakt som originalens 0x4cda70/0x85fc50 (løn, længde,
  *  bonusser, klausuler – cmContractGame.ts); Signing On Fee betales af klubben ved underskriften. Menneskeklubber og andre databaser: `fallback`. */
-function aiNewContract(p: Player, club: Club, fallback: () => Contract): Contract {
+function aiNewContract(p: Player, club: Club, fallback: () => Contract, offer?: readonly number[]): Contract {
   const g = gs();
   if (isHumanClub(club.id)) return fallback();
-  const r = aiContract(g, p, club, fallback);
+  const r = aiContract(g, p, club, fallback, undefined, offer);
   if (r.signOn > 0) { club.balance -= r.signOn; club.finance.signOn = (club.finance.signOn ?? 0) + r.signOn; bookBlockEur(g, club, CMK.signOn, r.signOn); }
   return r.contract;
 }
@@ -1015,11 +1015,15 @@ export function completeTransfer(o: TransferOffer, wage: number, years: number, 
   // 0x8c97a9–0x8c9806: [esp+0x38] = den gamle kontrakts +0x3d > 0 og +0x3e < 5 (han spillede fast) – til 0x758200 (cmSaleUpset.ts)
   const k0 = p.cmContract, regular = !!k0 && ((k0.b3d << 24) >> 24) > 0 && ((k0.b3e << 24) >> 24) < 5;
   if (o.loan && p.loan) { o.status = 'withdrawn'; return false; }
+  // computerens køber: det aftalte kontrakttilbud (0x8c1e40 → 0x4cda70 → add_contract_offer 0x4cc490, o.cmK) – arbejdstilladelsen 0x8c7950 ser
+  // dets løn og udløb, og sign_contract 0x4cf720 (0x8c38b0) gør det til hans kontrakt
+  const agreed = !o.loan && o.cmK && o.cmK !== LOAN_K && !isHumanClub(buyer.id) && cmLogic(g) ? cmOfferTerms(g, o.cmK, buyer.id) : null;
   // CM 01/02 0x8c7690 (handlen: 0x8c7560(spiller, køber, 0) 0x8c7704) / 0x8c38b0 (den klubløse: flag 1 0x8c38d5) og 0x8c7950 med det aftalte kontrakttilbud (klub, løn,
   // udløb) – afslag: nyheden 0x13 ("Work permit refused"), tilbuddet +0x2c = 0x10 (spil startet med porten – cmPermit.ts)
   // (menneskets køb uden tidsnibble: afgjort før bekræftelsen – 0x8c2f50 tilstand 0xa → 0x8c7690, cmTransferTalks.ts cmAgreed – permitDone)
   if (!o.loan && cmPermitOn(g) && !o.cmTalks?.permitDone && cmNeedsPermit(g, p, buyer.id, !seller)
-    && !cmWorkPermit(g, p, { club: buyer.id, wageGbp: Math.round(wage * cmGbp(g, buyer.id)), expires: `${year(g.date) + Math.max(1, years)}-06-30` }, null)) {
+    && !cmWorkPermit(g, p, agreed ? { club: buyer.id, wageGbp: agreed.raw.wage, expires: agreed.expires }
+      : { club: buyer.id, wageGbp: Math.round(wage * cmGbp(g, buyer.id)), expires: `${year(g.date) + Math.max(1, years)}-06-30` }, null)) {
     o.status = 'collapsed';
     // 0x8c7744: nyheden 0xfb0 med grunden 0x13 (0x8de790; modtagerne 0x8d1130 med flagene 0x2f – køberen og sælgeren her): overskriften
     // 0xa9d514 "<X> fails to get work permit" (0x8e3aee), brødteksten 0xa9ade8 (med kontraktklub) / 0xa9ad4c (uden) (0x8dee56)
@@ -1059,7 +1063,7 @@ export function completeTransfer(o: TransferOffer, wage: number, years: number, 
     }
     const exp = `${year(g.date) + Math.max(1, years)}-06-30`;
     const rel = isHumanClub(buyer.id) ? undefined : defaultRelease(p, buyer);
-    p.contract = aiNewContract(p, buyer, () => ({ wage, expires: exp, ...(clauses ?? {}), ...(rel ? { release: rel } : {}) }));
+    p.contract = aiNewContract(p, buyer, () => ({ wage, expires: exp, ...(clauses ?? {}), ...(rel ? { release: rel } : {}) }), agreed ? o.cmK : undefined);
     if (clauses?.signOn) { buyer.balance -= clauses.signOn; buyer.finance.signOn = (buyer.finance.signOn ?? 0) + clauses.signOn; bookBlockEur(g, buyer, CMK.signOn, clauses.signOn); }
     p.addOn = undefined;
     if (seller && o.sellOn && !cm) p.sellOn = { club: seller.id, pct: o.sellOn, base: o.fee };
@@ -2828,7 +2832,9 @@ const cmFutOpen = (o: TransferOffer) => o.status === 'accepted' && !!o.cmFut;
 function cmSignFree(o: TransferOffer, p: Player, buyer: Club): void {
   const g = gs();
   CM_AIAI.freeDone++;
-  p.contract = aiNewContract(p, buyer, () => ({ wage: wageDemand(p, buyer), expires: `${year(g.date) + preferredYears(p)}-06-30` }));
+  // sign_contract 0x4cf720 (0x8c38b0) med det aftalte tilbud (build_bid → add_contract_offer 0x4cc490, o.cmK)
+  const offer = o.cmK && o.cmK !== LOAN_K && cmLogic(g) ? o.cmK : undefined;
+  p.contract = aiNewContract(p, buyer, () => ({ wage: wageDemand(p, buyer), expires: `${year(g.date) + preferredYears(p)}-06-30` }), offer);
   recordMove(p, buyer.id, 0);
   cmSlMoved(g, p, buyer.id, buyer.id);   // 0x8c9720/0x8c9390: ønskelisterne (før skiftet)
   setClub(p, buyer.id);

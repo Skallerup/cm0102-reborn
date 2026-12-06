@@ -446,9 +446,27 @@ export function applyCmTerms(c: Contract, t: CmTerms): void {
   c.release = undefined; c.wageRise = undefined; c.relegationCut = undefined; c.promotionRise = undefined;
 }
 
-/** En ny kontrakt for en computerklub: originalens tilbud 0x4cda70 (cmLogic) eller `fallback` (spillets egen). `signOn` betales af kalderen. */
-export function aiContract(g: GameState, p: Player, club: Club, fallback: () => Contract, mem?: WantMem): { contract: Contract; signOn: number } {
-  const t = cmAiTerms(g, p, club.id, { mem });
+/** Et aftalt kontrakttilbud (0x4cda70's 0x50 bytes, som add_contract_offer 0x4cc490 lagde på tilbudslisten – TransferOffer.cmK) i spillets
+ *  enheder – det tilbud, spilleren tog (resolve_contract_offers 0x4ce4e0 → 0x8c2180), og som sign_contract 0x4cf720 (via 0x8c38b0) gør til
+ *  hans kontrakt: +0xc løn, +8 Signing On, +0x10/+0x14/+0x18 bonusserne, +0x1c..+0x20 klausulerne (+0x21 beløbet), +0x2d/+0x2f udløbet,
+ *  +0x35 bit 0x80 deltid. Beløbene i £ omregnes med køberens faktor (cmGbp). */
+export function cmOfferTerms(g: GameState, k: readonly number[], clubId: number): CmTerms {
+  const s32 = (o: number) => (k[o] | (k[o + 1] << 8) | (k[o + 2] << 16) | (k[o + 3] << 24)) | 0;
+  const u16 = (o: number) => k[o] | (k[o + 1] << 8);
+  const gbp = cmGbp(g, clubId);
+  const eur = (v: number) => Math.max(0, Math.round(v / gbp));
+  const cl = [0, 1, 2, 3, 4].map((i) => k[0x1c + i]);
+  return {
+    wage: eur(s32(0xc)), expires: dayIso((u16(0x2d) << 16) >> 16, u16(0x2f)), signOn: eur(s32(8)), bonusGbp: [s32(0x10), s32(0x14), s32(0x18)], clauses: cl,
+    clauseFee: cl.some((x) => x) ? eur(s32(0x21)) : 0, partTime: (k[0x35] & 0x80) !== 0, offered: true, raw: { wage: s32(0xc), value: 0 }, gbp,
+  };
+}
+
+/** En ny kontrakt for en computerklub: originalens tilbud 0x4cda70 (cmLogic) eller `fallback` (spillets egen). `signOn` betales af kalderen.
+ *  `offer` = det aftalte tilbud fra handlen (TransferOffer.cmK – 0x8c1e40/build_bid's 0x4cda70): det skrives under, som originalen gør (0x8c38b0
+ *  → sign_contract 0x4cf720), i stedet for et nyt 0x4cda70-kald på handelsdagen (som kunne sige nej → fallback uden bonusser). */
+export function aiContract(g: GameState, p: Player, club: Club, fallback: () => Contract, mem?: WantMem, offer?: readonly number[]): { contract: Contract; signOn: number } {
+  const t = offer && cmLogic(g) && !g.draft ? cmOfferTerms(g, offer, club.id) : cmAiTerms(g, p, club.id, { mem });
   // ingen tilbud fra 0x4cda70 (originalen ville ikke have budt – fx et krav over 1,4 × lønloftet eller originalens 250.000-spærre): spillets
   // egen kontrakt, så handlen, spillet har besluttet, ikke får en urimelig løn (*estimeret*)
   if (!t || !t.offered) return { contract: fallback(), signOn: 0 };
