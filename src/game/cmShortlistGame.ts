@@ -3112,7 +3112,7 @@ export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { drop
   gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean): void { drain(cmShortlistDailyGen(g, planClub, gateRand, gate)); }
 /** cmShortlistDaily som en dags generator (dayProgress.ts): yield mellem klubberne i løkken – samme rækkefølge og tal */
 export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { dropped: number[]; droppedIdx?: number[] } | null, gateRand: (cid: number) => (n: number) => number,
-  gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean): DayGen {
+  gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean, freeQueue?: () => void): DayGen {
   if (!cmShortlistOn(g) || !g.cmPlan) return;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0, c0 = cpuNow();
   SLICE_STATS.phase = 'sl.build';
@@ -3158,6 +3158,8 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
   tt = now();
   SLICE_STATS.phase = 'sl.apply';
   applyHook(ev);
+  // 0x8c5880 @0x8c599c: køen af frie transfers 0x8c18c0 (cmSquadPlanGame.ts cmFreeQueue) før de forfaldne bud @0x8c5a2f
+  freeQueue?.();
   SLICE_STATS.phase = 'sl.due';
   // TRANSFER_MANAGER::daily_update 0x8c5880 → process_due_offer 0x8c63a0: de computer → computer-bud, hvis tid er kommet (også dagens med 0 dage)
   DUE_S = S;

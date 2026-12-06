@@ -15,8 +15,8 @@
 import type { GameState, Player, Staff } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
-import { loanedOut, recordFreeTransfer, setClub, setSquadPlace, squad } from './state';
-import { isHumanClub } from './humans';
+import { addNews, loanedOut, recordFreeTransfer, setClub, setSquadPlace, squad } from './state';
+import { asOwner, isHumanClub } from './humans';
 import { holidayClub } from './cmHoliday';
 import { cmActive, cmGenerated, cmLogic, cmMarketOn, cmContractOf, cmLoanContractOf, cmRand, cmUnhappy, clubRepMem, clubDivRep, nationRepMem, staffJoined, squadPlacement, statusCode } from './cmPlayerData';
 export { clubDivRep };
@@ -29,7 +29,7 @@ import { assignSquad } from './engine/grid/pickTeam';
 import { nationLanguage } from './languages';
 import { planLanguage } from './cmLanguage';
 import { SQUAD_STATUSES } from './squadStatus';
-import { dislikesClub, dislikesPerson, favoursClub, favoursPerson } from './cmRelations';
+import { addDisPerson, dislikesClub, dislikesPerson, favoursClub, favoursPerson, managerStaff, personKey } from './cmRelations';
 import { targetRep } from './cmBoardInterest';
 import { cmShortlistDailyGen, cmShortlistOn } from './cmShortlistGame';
 import { drain, type DayGen } from './dayProgress';
@@ -220,7 +220,6 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   const cache = new Map<number, ReturnType<typeof roleDataOf>>();
   const dataOf = (p: Player) => { let d = cache.get(p.id); if (!d) { d = roleDataOf(p, ctxPick, ageOn(p.dob, g.date)); cache.set(p.id, d); } return d; };
   const rand = cmRand(g.seed ?? 0, cid, dayNum(g.date), 0x83cb40);
-  const releaseQ: number[] = [];
   // 0x83cc44: +4 = 2 (managerskiftet 0x694c80) og en computerklub → [esp+0x60] = 1: halen fyrer de svage indehavere af stabens pladser (0x690890)
   const fire = e.state === 2 && !hum;
   const planRes = planSquad(e, ind, {
@@ -258,8 +257,8 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
     demote: (pp) => { const p = byId.get(pp.id); if (p && squadPlacement(g, p, cid) === 2) setSquadPlace(g, p, 1); },
     // 0x842320: kontraktens +0x4e |= 1 (sat i planSquad) – Player.listed følger efter planen nedenfor
     transferList: () => {},
-    // 0x8c16b0 TRANSFER_MANAGER::queue_free_transfer: lægges i listen +0x92c (hvornår den behandles, er ikke afkodet – hos os straks, *estimeret*)
-    release: (pp) => { if (!hum) releaseQ.push(pp.id); },
+    // 0x83db6b: 0x8c16b0(staff, 0, −1) TRANSFER_MANAGER::queue_free_transfer – posten (staff-id, +4 = 0, +5 = −1) i listen +0x92c (cmFreeQueue)
+    release: (pp) => { if (!hum && !freeQ.includes(pp.id)) freeQ.push(pp.id); },
     unhappy: (pp) => { const p = byId.get(pp.id); if (p && pp.contract) { syncBack(p, pp, cid); cmUnhappy(g, p, cid); } },
     leaguePos: () => count,
   });
@@ -287,14 +286,6 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
       if (!!(k & 1) !== !!p.listed) { p.listed = !!(k & 1); p.listPrice = undefined; }
       p.loanListed = k & 2 ? true : undefined;
     }
-  }
-  for (const id of releaseQ) {
-    const p = byId.get(id);
-    if (!p || p.club !== cid || p.loan || p.contract?.futureClub) continue;
-    // 0x8c16b0 → køen +0x92c → 0x8c18c0 → 0x8c1af0: historikposten art 3 (fri transfer)
-    recordFreeTransfer(g, p);
-    setClub(p, 0, { fee: 0, kind: 1 });   // 0x8c1ca5: 0x7c5fe0(staff, 0, 0, −1, …) – "Free" i Playing Career
-    p.contract = null;
   }
   storeEntry(g, cid, e);
   // halen 0x83ebfb–0x83f32b (stabens pladser) – cmStaffMove.ts registrerer sig her
@@ -360,11 +351,13 @@ export function cmSquadPlanStart(g: GameState): void {
 export function cmSquadPlanDaily(g: GameState): void { drain(cmSquadPlanDailyGen(g)); }
 /** cmSquadPlanDaily som en dags generator (dayProgress.ts – yield mellem ønskelisternes klubber) */
 export function* cmSquadPlanDailyGen(g: GameState): DayGen {
+  freeQ.length = 0;
   if (!cmMarketOn(g) || !g.cmPlan) return;
   const day = dayNum(g.date);
-  // ønskelisterne (cmShortlistGame.ts): samme løkke med 0x844540, 0x83b6e0 og 0x84a020
+  // ønskelisterne (cmShortlistGame.ts): samme løkke med 0x844540, 0x83b6e0 og 0x84a020; køen tømmes dér før buddene 0x8c63a0
   if (cmShortlistOn(g)) {
-    yield* cmShortlistDailyGen(g, (cid) => cmSquadPlanClub(g, cid, true, false), (cid) => cmRand(g.seed ?? 0, cid, day, 0x5cdc68), dailyGate);
+    yield* cmShortlistDailyGen(g, (cid) => cmSquadPlanClub(g, cid, true, false), (cid) => cmRand(g.seed ?? 0, cid, day, 0x5cdc68), dailyGate,
+      () => cmFreeQueue(g));
     return;
   }
   for (const c of Object.values(g.clubs)) {
@@ -375,7 +368,50 @@ export function* cmSquadPlanDailyGen(g: GameState): DayGen {
     storeEntry(g, c.id, e);
     if (go) cmSquadPlanClub(g, c.id, true, false);
   }
+  cmFreeQueue(g);
 }
+
+// ---------------------------------------------------------------- 0x8c16b0/0x8c18c0 køen af frie transfers (TRANSFER_MANAGER +0x92c)
+
+/** TRANSFER_MANAGER +0x92c: trupplanens fritstillinger (0x8c16b0) venter her, til 0x8c18c0 tømmer køen – kaldt ubetinget fra daily_update
+ *  0x8c5880 (@0x8c599c) ved hvert tidspunkt, dvs. efter hele klubløkken (0x5cdc5b–0x5cdd6d) og før de forfaldne bud 0x8c63a0 (@0x8c5a2f).
+ *  Spilleren er derfor stadig i klubben for resten af dagens klubløkke. Fyldes og tømmes samme dag (ingen tilstand over natten). */
+const freeQ: number[] = [];
+
+/** 0x8c18c0 TRANSFER_MANAGER::process_free_transfer_queue: pr. post P = staff, C = klubben fra P's kontrakt (0x4cf5a0 → +4); uden klub intet.
+ *  Menneskets klub (0x7875e0) går gennem bestyrelsen 0x696940/0x6a0990/0x697430 – trupplanen lægger kun computerens klubber i køen (mennesket:
+ *  releasePlayer i transfers.ts). Posten +4 = 0: rand(Professionalism +0x5b) < rand(20) eller P holder af C (0x547d60) → 0x547af0(P, C +0xcf
+ *  manageren, 1). Så 0x86d800(P) (managerens historik – findes ikke hos os), 0x8df9b0(P): buddene på P trækkes tilbage (+0x2c = 0x10), og
+ *  en menneskelig budgiver (+8, 0x7875e0) får 0xfb1 "{last} given free transfer"; til sidst free_transfer_staff 0x8c1af0(P, C, 0, −1, 0). */
+export function cmFreeQueue(g: GameState): void {
+  const q = freeQ.splice(0);
+  if (!q.length) return;
+  const day = dayNum(g.date);
+  for (const id of q) {
+    const p = g.players[id];
+    const cid = p?.club;
+    if (!p || !cid || !g.clubs[cid] || p.loan || p.contract?.futureClub) continue;
+    const rand = cmRand(g.seed ?? 0, id, day, 0x8c18c0);
+    const r1 = rand(plProf(p)), r2 = rand(20);                               // 0x8c1a12/0x8c1a1b
+    if (r1 < r2 || favoursClub(p, cid)) addDisPerson(p, personKey(managerStaff(g, cid)), true, rand);   // 0x8c1a29 0x547d60 → 0x8c1a3f 0x547af0
+    // 0x8df9b0: menneskets åbne bud på spilleren trækkes tilbage, og budgiveren får 0xfb1 (tekst 0x8dffe0: 0xa9b79c/0xa9b7d0)
+    const club = g.clubs[cid], name = `${p.first} ${p.last}`.trim();
+    const told = new Set<number>();
+    for (const o of g.offers) {
+      if (o.player !== id || !OPEN.has(o.status)) continue;
+      o.status = 'withdrawn';
+      if (isHumanClub(o.buyer) && !told.has(o.buyer)) {
+        told.add(o.buyer);
+        asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'cm.rel', params: { last: p.last, name, club: club.name }, link: { kind: 'player', id } }));
+      }
+    }
+    // 0x8c1af0: historikposten art 3 (fri transfer)
+    recordFreeTransfer(g, p);
+    setClub(p, 0, { fee: 0, kind: 1 });   // 0x8c1ca5: 0x7c5fe0(staff, 0, 0, −1, …) – "Free" i Playing Career
+    p.contract = null;
+  }
+}
+const OPEN = new Set(['pending', 'countered', 'negotiating']);
 
 // ---------------------------------------------------------------- 0x4c0720 klubbens styrke (League::set_predicted_positions 0x68a850)
 
