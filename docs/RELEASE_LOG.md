@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 · K5 181 → 180: Change Transfer Bid 0x8be300 (fjern købers bud 0x8d0f60 + nyt bud med ny svartid 0x8cc5b0) er allerede som originalen – kun kommentaren. k7-coach-cmp D=/ONLY_O=1 (unges udvikling: kun engelske klubber, PlayerStats udelukket).
 - 2026-12-06 – Skudt live (v0.48.0): K5 r13: 0x5a620e bestyrelsens del af en uretfærdig bøde = 100 · formandens +0x14 (g.cmChair[klub][4][6]); K5 182 → 181; fp uændret
 - 2026-12-06 · dq-02 30/6-rest = måleartefakt (forkontrakter 0x8cbbe0 gennemføres før oraklets billede; med dem 0,037–0,042 mod 0,039–0,042), FUTSTAT. Udvikling (DSTAT): unge ≤20 udvikler sig systematisk for lidt (interne Σ 69 mod 80, CA +3,98 mod +4,48, 3 frø) – inddata til 0x5d3eba undersøges. Ingen motorændring.
 - 2026-12-06 – Skudt live (v0.48.0): cmLate.ts: 0x5d6aa0→0x41a360 for sent (AWOL-listen 0x4190d0, Prof/Work Rate ned), 0x5d3786→0x41add0 dårlig form + listen 0x419070; g.cmLate nyt spil. 3 frø: for sent 46–101 (oraklet ~73), form 32–41 (~42); 0x200 2,2–4,0 ‰ mod 1,6. 2001-fp 87d5457bb9161925 → 389bb2bf024e67e4

@@ -457,7 +457,8 @@ export function makeBid(pid: number, fee: number, loan = false, extra?: { sellOn
   if (loan && loanBlocked(p, buyer)) return 'transfer.loanNonEu';
   // (spil startet med porten: som originalen ingen kontrol ved buddet – 0x8c7950 afgør det ved handlens gennemførelse 0x8c7690, completeTransfer)
   if (!cmPermitOn(g) && !permitOk(p, buyer)) return 'transfer.noWorkPermit';
-  // Change Transfer Bid (CM 01/02): det ventende bud erstattes af det ændrede (*estimeret*: et nyt bud med ny svartid)
+  // Change Transfer Bid (CM 01/02): add_transfer_offer 0x8be300 finder samme købers bud på spilleren (0x8be497–0x8be4a7), fjerner det
+  // (remove_offer 0x8d0f60, 0x8be553) og lægger et nyt bud i pladsen (0x8e5680) med ny svartid 0x8cc5b0 – her: det gamle trækkes, et nyt oprettes
   if (extra?.change && cmMarketOn(g)) { const old = myPendingBid(pid); if (old) { old.status = 'withdrawn'; old.cmCounter = undefined; } }
   // klubløs (CM 01/02): det åbne kontrakttilbud (intet svar ventende) åbnes igen med Offer Contract
   const again = !p.club && cmLogic(g) ? g.offers.find((o) => o.player === pid && o.buyer === buyer.id && !o.loan && o.cmTalks?.state !== 1 && cmTalksOpen(g, o)) : undefined;
