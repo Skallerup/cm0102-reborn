@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.3',
+    date: '2026-12-06',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: VM 2002: gruppekampenes hjemmehold og rækkefølge er nu som i originalen.", en: "⚠ Requires a new game: World Cup 2002: group matches now have the original's home teams and order." },
+    ],
+  },
+  {
     version: '0.48.2',
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
