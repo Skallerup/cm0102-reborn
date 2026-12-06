@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Computerklubbers handler giver nu spilleren den kontrakt, der blev aftalt (løn, bonusser og klausuler som i originalen), i stedet for en nødkontrakt uden bonusser.", en: "AI club transfers now give the player the contract that was agreed (wage, bonuses and clauses as in the original) instead of a fallback contract without bonuses." },
       { da: "Et gemt og indlæst spil fortsætter nu præcis som et uafbrudt – ønskelisternes hukommelse opdagede ikke, når en kontrakt blev markeret som udløbende (Bosman) eller skiftede type.", en: "A saved and reloaded game now continues exactly like an uninterrupted one – the shortlist memory missed contracts being flagged as expiring (Bosman) or changing type." },
       { da: "En spiller, der vender hjem fra leje til din klub, bliver nu på reserveholdet, som i originalen.", en: "A player returning from loan to your club now stays in the reserves, as in the original." },
       { da: "Træningen efter kampe gælder nu de spillere, der faktisk er udtaget (også 9 udskiftere i venskabskampe) – unge spillere trænes og udvikler sig som i originalen.", en: "Match training now applies to the players actually selected (including 9 substitutes in friendlies) – young players are trained and develop as in the original." },
