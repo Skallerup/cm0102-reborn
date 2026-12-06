@@ -257,6 +257,17 @@ function compareDay(v: View) {
       dist('kontrakt: tilfredshed +0x44 (gns.)', p.cmContract?.b44 ?? 0, m.s8(k + 0x44));
       dist('kontrakt: tilfredshed +0x44 (andel ≠ 0)', (p.cmContract?.b44 ?? 0) ? 1 : 0, m.s8(k + 0x44) ? 1 : 0);
       chk('kontrakt: flag +0x45', (p.cmContract?.b45 ?? 0) === m.u32(k + 0x45), lab(`${(p.cmContract?.b45 ?? 0).toString(16)} mod ${m.u32(k + 0x45).toString(16)}`));
+      // dq-19 (6/12): +0x45's 0x10 sættes næsten kun af R4 0x5d1327 (trupstatus 7 over 21 år, ikke listet, rand(20) = 0 pr. dag) – hvem, er vores
+      // talrække, og hvem der HAR trupstatus 7, er dq-03 (+0x4f afviger fra spilstart: 379 mod 432 dag 1). Andelen med 0x10 blandt spillere med
+      // trupstatus 7 hos begge er derfor portens fordeling; bit, vi aldrig sætter (0x20/0x100/0x200/0x20000/0x400000/0x20000000 – ikke porterede
+      // klager), tælles for sig.
+      { const o45 = p.cmContract?.b45 ?? 0, m45 = m.u32(k + 0x45);
+        const o7 = ((p.cmContract?.b4f ?? 0) >> 4) === 7, m7 = (m.u8(k + 0x4f) >> 4) === 7;
+        dist('kontrakt: flag +0x45 ≠ 0 (andel)', o45 ? 1 : 0, m45 ? 1 : 0);
+        dist('kontrakt: trupstatus 7 (andel)', o7 ? 1 : 0, m7 ? 1 : 0);
+        if (o7 && m7) dist('kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', o45 & 0x10 ? 1 : 0, m45 & 0x10 ? 1 : 0);
+        const NP = 0x20 | 0x100 | 0x200 | 0x20000 | 0x400000 | 0x20000000;
+        dist('kontrakt: flag +0x45 ikke porterede bit (andel)', o45 & NP ? 1 : 0, m45 & NP ? 1 : 0); }
       // bonusserne +0x10/+0x14/+0x18 (−1 = ingen) – 0x4ca6d0 betaler dem efter kampen (Finance::add_bonus 0x599960)
       const ob = c.cmBonusGbp ?? [-1, -1, -1], mb = [m.s32(k + 0x10), m.s32(k + 0x14), m.s32(k + 0x18)];
       ['mål', 'assist', 'clean sheet'].forEach((nm, i) => {
