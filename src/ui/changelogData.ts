@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.13',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Spillernes klager over uretfærdige bøder m.m. aftager nu med tiden som i originalen, og spillere kan nu ønske at prøve lykken i udlandet.", en: "⚠ Requires a new game: Players' grievances (unfair fines etc.) now fade over time as in the original, and players can now want to try their luck abroad." },
+      { da: "⚠ Kræver et nyt spil: Computerens holdudtagelse før kampen bruger nu originalens nummerering af spillerposterne.", en: "⚠ Requires a new game: The computer's pre-match team selection now uses the original's player record numbering." },
+    ],
+  },
+  {
     version: '0.48.12',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
