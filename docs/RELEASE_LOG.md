@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 · eco-x44 lukket som støj: kun to skrivere til staff +0x5b (0x535a80 udfyldning, 0x5d3ca6 drift – begge porteret); oraklets Prof > 14 ligger −0,9…−1,4 σ, vores +0,6…+1,7 σ (alle 7 personlighedsegenskaber samme spredning). Lockstep PERS_DUMP. Ingen motorændring.
 - 2026-12-06 · eco-x44: +0x44 stiger via 0x5ce2d0 R1 (0x5cf8c8, +5/dag ved Prof > 14); vi har ~55 flere med tilfældig Prof > 14 (0x535ff6-udfyldning er bit for bit som exe'en; oraklet ligger under teorien i 3 frø → ukendt senere skriver til staff +0x5b). Lockstep X44_DUMP. Ingen motorændring.
 - 2026-12-06 · dq-19/20 (kontrakt +0x45): bit 0x10 (R4 0x5d1327) har oraklets andel blandt trupstatus 7 hos begge = talrække + dq-03; ikke porterede klagebit 0x20/0x100/0x200/0x20000/0x400000/0x20000000 (≈1 %) står tilbage. Lockstep-fordelinger + DIST_ALIAS. Ingen motorændring.
 - 2026-12-06 · dq-01 (+0x44 tilfredshed): pr. spiller støj; gennemsnittet ligger ~1–2 over oraklet fra 17/8 i 3 frø (opstarten 20/7–3/8, mistanke 0x4ca6d0/venskabskampe) – eco-x44 åbent. Lockstep OFFSET/STEP (fredagsbilleder) + fordelinger for +0x44. Ingen motorændring.
