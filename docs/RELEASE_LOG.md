@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): newgame.ts: spillende trænere/assistenter (job 15/13) får CA = omdømme/50 (0x537f75) fra startens hovedløkke – ikke rand(100)+1; trænerpladsernes CA 97,23/97,23; klubfaktor K19 1,986 → 2,006 (orakel 2,005). 2001-fp → 917ceddba1da1dbc (før cmSaleUpset)
 - 2026-12-06 – Skudt live (v0.48.0): 0x758200 cmSaleUpset.ts (fra 0x8c9720 @0x8ca879): +0x45 0x20000000/0x40000000/0x80000000, +0x44 −25, +0x40-begivenheder (g.cmSaleUpset, nyt spil); medienyhederne 0x75b6e0/0x75cfc0 ikke porteret. 2001-fp → d3b95c21ceeaa19f (målt før cmLate – efter mål)
 - 2026-12-06 · K5 181 → 180: Change Transfer Bid 0x8be300 (fjern købers bud 0x8d0f60 + nyt bud med ny svartid 0x8cc5b0) er allerede som originalen – kun kommentaren. k7-coach-cmp D=/ONLY_O=1 (unges udvikling: kun engelske klubber, PlayerStats udelukket).
 - 2026-12-06 – Skudt live (v0.48.0): K5 r13: 0x5a620e bestyrelsens del af en uretfærdig bøde = 100 · formandens +0x14 (g.cmChair[klub][4][6]); K5 182 → 181; fp uændret

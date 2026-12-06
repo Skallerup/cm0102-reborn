@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "⚠ Kræver et nyt spil: Spillende trænere får nu den rigtige styrke fra spillets start, som i originalen, så de unge udvikler sig lidt mere.", en: "⚠ Requires a new game: Player-coaches now start with the correct ability, as in the original, so young players develop slightly more." },
       { da: "⚠ Kræver et nyt spil: Holdkammerater reagerer nu som i originalen, når en klub sælger en stjerne eller et talent (utilfreds med salget) eller køber en konkurrent på deres plads.", en: "⚠ Requires a new game: Team-mates now react as in the original when the club sells a star or a prospect (unhappy at the sale) or signs a rival for their position." },
       { da: "Bøder: når du gentagne gange giver uretfærdige bøder, falder bestyrelsens tillid nu efter formandens egen egenskab som i originalen (før et fast skøn).", en: "Fines: repeated unfair fines now lower the board's confidence by the chairman's own attribute, as in the original (previously a fixed estimate)." },
       { da: "⚠ Kræver et nyt spil: Computerklubberne giver nu bøder som i originalen, når spillere kommer for sent til træning eller møder op i dårlig form, med originalens nyheder.", en: "⚠ Requires a new game: Computer clubs now fine players as in the original when they are late for training or turn up unfit, with the original news items." },
