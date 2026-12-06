@@ -251,7 +251,9 @@ export function cmFitConvert(g: GameState): void {
 
 /** player_setup.cfg 0x7a30c0(0x203b) efter forkørslen (0x5cc850, før 0x62a920): INJURY-linjerne → add_injury(type, 0, staff, 0, 1, −1, niveau,
  *  future) på startdagen (0x7a44c4/0x7a44fa). Linjerne er fundet i databasen af scripts/build-preseason.mts (0x7a50f0 – data/cmPreseason.ts).
- *  Nyheden 0x62dca0 til mennesket sendes ikke (*estimeret* – spillet er ikke begyndt). LOAN/INT_RETIREMENT/MISCONDUCT er ikke porteret. */
+ *  Nyheden 0x62dca0 når ikke mennesket (c.news = undefined): målt i oraklet (daysnap s1-3.9.60-e1 14/7-01, mennesket i Arsenal, der har 5 af
+ *  filens skader – Ljungberg, Pires, Kanu, Jeffers, Van Bronckhorst): kun udnævnelsen #1 (0x1787), 0x1771 og 0xd i hans nyheder, ingen 0x7d0 –
+ *  heller ikke 0x786780's udsendelse til alle (> 100 dage og verdensomdømme > 8000). LOAN/INT_RETIREMENT/MISCONDUCT er ikke porteret. */
 export function cmSetupInjuries(g: GameState, start: number): void {
   // 2026/27 (dbVersion findes kun for 2001-databaserne): opdateringens egen player_setup.cfg under databasens år (scripts/build-preseason.mts)
   const list = CM_SETUP_INJURIES[g.dbVersion ?? ((g.dbYear ?? 0) >= 2020 ? String(g.dbYear) : '3.9.60')] ?? [];

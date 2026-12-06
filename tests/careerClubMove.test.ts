@@ -156,6 +156,14 @@ describe('Playing Career: leje', () => {
     expect(p.history.map((h) => [h.club, h.apps, !!h.loan])).toEqual([[1, 0, false], [3, 0, true]]);
     setGame(null);
   });
+  it('uden kampe, lejeklubbens land uden række i sæsontabellen (0x669340 → række 4, start = slut): aldrig i sæsonen → nul-linje', () => {
+    const { g, p } = loanGame('2001-09-01');
+    g.nations[1] = { name: 'Faroe Islands' } as GameState['nations'][number];
+    setGame(g);
+    loanOutAndBack(g, p, '2001-11-30', 0);
+    expect(p.history.map((h) => [h.club, h.apps, !!h.loan])).toEqual([[1, 0, false], [3, 0, true]]);
+    setGame(null);
+  });
   it('salg: beløbet står på køberens række; fri transfer "Free"', () => {
     const { g, p } = mini();
     setGame(g);

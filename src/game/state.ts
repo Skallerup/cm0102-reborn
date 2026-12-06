@@ -200,11 +200,14 @@ export interface CareerLeft {
   toClub?: boolean;
 }
 
-/** 0x7c6487–0x7c64f2: klubbens land har en række i sæsontabellen 0xb63d60 (0x669340 < 0x23), og i dag ligger efter starten (+0x2a) og før
- *  slutningen (+0x39) – som cmFitnessGame.ts inSeason (tabellens år følger clubSeason). Uden klub/land/række: sand (0x7c648c/0x7c6493/0x7c64a0) */
+/** 0x7c6487–0x7c64f2: i dag ligger efter starten (+0x2a) og før slutningen (+0x39) af klubbens lands række 0x669340 i sæsontabellen
+ *  0xb63d60 – som cmFitnessGame.ts inSeason (tabellens år følger clubSeason). Uden klub/land: sand (0x7c648c/0x7c6493). Uden nøgleland-række
+ *  giver 0x669340 række 4 (0x66935b; aldrig < 0 eller ≥ 0x23, så 0x7c64a0/0x7c64a4 springer aldrig), hvis start og slut bygges ens af
+ *  0x667150 (0xb63eaa/0xb63eb9) → falsk (som cmFutureMore.ts inSeason) */
 function careerInWindow(g: GameState, club: number): boolean {
   const n = g.clubs[club]?.nation;
-  if (n === undefined || !hasSeasonRow(n)) return true;
+  if (n === undefined) return true;
+  if (!hasSeasonRow(n)) return false;
   const today = dayNum(g.date);
   const [inS, start, end] = clubSeason(n, today);
   return inS && today > start && today < end;
