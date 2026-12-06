@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Continue på telefoner med lidt hukommelse: spillet slipper midlertidig hukommelse efter hver dag (Maximum ca. 170 MB mindre mellem dagene).", en: "Continue on low-memory phones: the game frees temporary memory after each day (Maximum about 170 MB less between days)." },
       { da: "En utilfreds spiller sender nu en ny transferanmodning ved hver ny klage, ligesom i originalen.", en: "An unhappy player now sends a new transfer request with each new complaint, as in the original." },
       { da: "Nyt spil bruger mindre hukommelse på iPhone: databasen indlæses i mindre bidder (toppen før Select Team ca. 1,1 GB → 0,78 GB).", en: "New game uses less memory on iPhone: the database is loaded in smaller pieces (peak before Select Team about 1.1 GB → 0.78 GB)." },
     ],
