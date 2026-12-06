@@ -14,6 +14,7 @@ import CoreGraphics
 import Foundation
 
 let TITLE = "Championship Manager 01/02"
+let OWNERS = ["CM 01/02: Bosman Edition"]
 
 func window() -> (id: CGWindowID, frame: CGRect, pid: pid_t)? {
   let list = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as! [[String: Any]]
@@ -23,7 +24,17 @@ func window() -> (id: CGWindowID, frame: CGRect, pid: pid_t)? {
     let b = w[kCGWindowBounds as String] as! [String: CGFloat]
     return (w[kCGWindowNumber as String] as! CGWindowID, CGRect(x: b["X"]!, y: b["Y"]!, width: b["Width"]!, height: b["Height"]!), w[kCGWindowOwnerPID as String] as! pid_t)
   }
-  return nil
+  // fallback: vinduet kan have tom titel – match på ejernavnet (appens procesnavn), største normale vindue (lag 0)
+  var best: (id: CGWindowID, frame: CGRect, pid: pid_t)? = nil
+  for w in list where OWNERS.contains(w[kCGWindowOwnerName as String] as? String ?? "") && ((w[kCGWindowName as String] as? String) ?? "").isEmpty && (w[kCGWindowLayer as String] as? Int ?? 0) == 0 {
+    let b = w[kCGWindowBounds as String] as! [String: CGFloat]
+    let f = CGRect(x: b["X"]!, y: b["Y"]!, width: b["Width"]!, height: b["Height"]!)
+    if f.width < 200 || f.height < 200 { continue }
+    if best == nil || f.width * f.height > best!.frame.width * best!.frame.height {
+      best = (w[kCGWindowNumber as String] as! CGWindowID, f, w[kCGWindowOwnerPID as String] as! pid_t)
+    }
+  }
+  return best
 }
 
 func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data(using: .utf8)!); exit(1) }

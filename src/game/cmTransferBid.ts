@@ -4,7 +4,7 @@
 // Den originale database i ægte tilstand og 2026/27 med originalens marked (cmMarketOn) – det udvidede spil bruger transfers.ts' egne regler.
 // Originalen regner i pund (int32); spillet gemmer euro – omregningen sker med spillets faste kurs (£ = € · 0,86, i18n RATE.GBP), på 2026/27
 // med faktoren for klubben, pengene tilhører (cmMoney.ts: buddet køberens, værdien spillerens klubs).
-// *estimeret* (ikke i koden/ikke porteret): asking price 0x4d1600 (transfers.ts askingPrice), Shortlist_Manager 0x840d80/0x843800 (købers
+// *estimeret* (ikke i koden/ikke porteret): Shortlist_Manager 0x840d80/0x843800 (købers
 // værdisætning = buddets maxFee, sælgerens ønske om bytte-spillere = swapCandidates), bytte-muligheden 0x8c8860, uroen efter et offentligt bud 0x8c1290.
 
 import type { Club, GameState, Player, TransferOffer } from './types';
@@ -241,7 +241,7 @@ export function clauseOption(base: BidTerms, c: ValueCtx, i: ClauseOptIn): { ter
 
 export type AiAnswer = { kind: 'accept' } | { kind: 'counter'; terms: BidTerms } | { kind: 'reject'; reason: number };
 
-/** TRANSFER_MANAGER::ai_respond_to_bid 0x8c8090 (computerens klub sælger). `asking` = asking price 0x4d1600 (£, *estimeret*), `rivals` =
+/** TRANSFER_MANAGER::ai_respond_to_bid 0x8c8090 (computerens klub sælger). `asking` = asking price 0x4d1600 (£, cmAskingPrice – 0x8c8291; ældre spil uden ønskelisterne spillets askingPrice), `rivals` =
  *  de andre åbne buds vilkår, `unwanted` = en bytte-spiller, sælgeren ikke vil have (0x843800, *estimeret*), `final` = buddet er endeligt. */
 export function aiRespond(t: BidTerms, c: ValueCtx, o: { asking: number; rivals: BidTerms[]; unwanted: boolean; final: boolean; base: BidTerms; clause: ClauseOptIn; reason?: number }): AiAnswer {
   let P = o.asking;

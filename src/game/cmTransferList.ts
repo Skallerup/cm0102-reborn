@@ -262,10 +262,10 @@ export function cmToggleListed(g: GameState, p: Player, loan = false): void {
 
 /** 0x4d8610's menneskegren (0x4d87ff): ingen aftalt skifte/åbne forhandlinger (0x8c1870/0x8c5cf0/0x8c5e40) → nyheden 0xbbf med pladserne
  *  6 = +0x45, 9 = agent (rand(Loyalty) = 0 eller rand(Professionalism) = 0, og verdensomdømmet +0xd > 4750), 10 = hjemlandet, 11 = over 32 år,
- *  12 = +0x40 (0 hos os). *estimeret*: kun én ubesvaret anmodning ad gangen (originalen sender en ny ved hver ny klage). */
+ *  12 = +0x40 (0 hos os). Som originalen (0x4d87ff–0x4d883e: kun 0x8c1870/0x8c5cf0/0x8c5e40 stopper den) sendes en ny nyhed ved hvert kald –
+ *  også når en tidligere anmodning står ubesvaret (hver kan besvares for sig, cmAnswerRequest). */
 export function cmRequestNews(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): void {
   if (p.contract?.futureClub || g.offers.some((o) => o.player === p.id && (o.status === 'pending' || o.status === 'negotiating'))) return;
-  if (p.cmReq !== undefined && g.news.some((n) => n.id === p.cmReq && !n.params?.ans)) return;
   const agent = (rand(sh(p, 'loyalty')) === 0 || rand(sh(p, 'professionalism')) === 0) && worldRep(p) > 0x128e ? 1 : 0;
   const club = g.clubs[p.club];
   asOwner(p.club, () => {
