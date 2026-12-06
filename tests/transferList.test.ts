@@ -226,10 +226,10 @@ describe('i spillet (3.9.60, ægte tilstand)', { timeout: 120_000 }, () => {
     expect(n).toBeTruthy();
     expect(n.params.flags).toBe(0x210);
     expect(n.params.player).toBe(p.last);
-    // kun én ubesvaret ad gangen
+    // som originalen (0x4d87ff): en ny nyhed ved hvert kald, også med en ubesvaret anmodning
     const cnt = g.news.filter((x) => x.key === 'cm.req').length;
     cmRequestNews(g, p, c, cmRand(1, 2, 4));
-    expect(g.news.filter((x) => x.key === 'cm.req').length).toBe(cnt);
+    expect(g.news.filter((x) => x.key === 'cm.req').length).toBe(cnt + 1);
     expect(cmAnswerRequest(g, n.id, true)).toBe('ok');
     expect(n.params.ans).toBe(1);
     expect(cmAvailability(p)).toBe('request');
