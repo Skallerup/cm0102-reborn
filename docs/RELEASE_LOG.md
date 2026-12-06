@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 · Analyse dq-02 (indkøringsbyte +0xa) og dq-11 (PA ved spilstart) = støj (egen talrække; fordelinger som oraklet, 3 frø); lockstep måler fordelingerne. Trupplanens kroge → cmPlanHooks.ts (importcirkel, CI). Ingen motorændring.
 - 2026-12-06 · Analyse dq-06: skader ved spilstart = RNG-støj (andel som oraklet); divergenskøen kobler 'skadet' til fordelingen. Ingen motorændring.
 
 Flyttet fra CLAUDE.md 17/11-2026 (så CLAUDE.md er kort i hver session). Nyeste først. Tilføj en linje øverst ved hver udgivelse.
