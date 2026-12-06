@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.7): K5 r18 0x767580 + r19 0x930880
 - 2026-12-06 – Skudt live (v0.48.6): Kontraktmanageren frigiver sin hukommelse før 0x842c00; JUDGE.S/EV.c/FC.sp ryddes efter brug; 2026 top 479 → 415 MB (GCK=300); hash uændret
 - 2026-12-06 – Skudt live (v0.48.5): K5 r23: cmEuroQual [0xae2d14] – liga 0x684cd0, pokal 0x519890, nulstil 0x904040, 0x905c60/0x903cc0 pladser; læsere cmContractGame/cmSlMem/0x83cd46; K5 −1 (baseline = faktisk antal ved konflikt). fp uændret; soak 1 sæson uden fejl
 - 2026-12-06 – Skudt live (v0.48.4): slForgetDay rydder FR_DIAG.m/EV.c/JUDGE.S; cmSlMem gbpOf/CIX små lukninger; ingen kold opdatering under Continue; cm-selfreload ved alle egne genindlæsninger. Mellem dage 2026 368–399 → 263 MB; hash uændret

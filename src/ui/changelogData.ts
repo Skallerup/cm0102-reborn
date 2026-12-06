@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.7',
+    date: '2026-12-06',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Pris-nyhederne beskriver vinderne som i originalen: præcis position ('central defender', 'right winger'), spillertype ('free-scoring midfielder') eller 'player-boss', og årets priser bruger alle originalens tekstvarianter (kalenderårspriser viser kun året).", en: "Award news now describes the winners as the original does: exact position ('central defender', 'right winger'), player type ('free-scoring midfielder') or 'player-boss', and the yearly awards use all the original's text variants (calendar-year awards show just the year)." },
+    ],
+  },
+  {
     version: '0.48.6',
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
