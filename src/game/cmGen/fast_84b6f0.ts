@@ -30,6 +30,38 @@ function done(R: X86, v: number): number {
  *  CM_84B6F0_MEMO=check: kalder alligevel og tæller afvigelser (MEMO84.bad). */
 export const MEMO84 = { epoch: 0, on: (typeof process !== 'undefined' ? process.env?.CM_84B6F0_MEMO : undefined) ?? '1', hits: 0, bad: 0 };
 const memo = { epoch: -1, con: 0, club: 0, a: 0, b: 0, d: 0, ecx: 0, edx: 0 };
+/** (hastighed, 6/12 – nytår del 2) 0x868210(kontrakten; klub, 0, 0) læser ikke klubben (1. argument – kun [esp+0x38]/[esp+0x40] = 2./3.
+ *  argument, her 0): svaret afhænger kun af kontrakten, personens fødselsdato og datoerne [0xae233c]/[0xae2330]/i dag. 0x842c00 kalder
+ *  0x842e10 for hver af de ~12.000 klubber med samme spiller, så svaret genbruges inden for ét 0x842c00-kald (`EP842C00` – cmShortlistGame.ts
+ *  tæller op ved ind- og udgang). Det, kaldet efterlader: eax, ecx, edx (genbrugt, når kaldet ændrede den; ellers kun ved samme edx ind) og
+ *  0x54cc30's statiske dato [0xae2428..0xae242f]/[0xae249d] (skrives tilbage, når kaldet ændrede dem; ellers kun, når de stadig er de samme).
+ *  Stakken under esp (skrald) som MEMO84. Ikke med fnreplay (probe/useLog). CM_868210_MEMO=0: uden; =check: kalder alligevel og tæller
+ *  afvigelser (MEMO868.bad). */
+export const EP842C00 = { n: 0 };
+export const MEMO868 = { on: (typeof process !== 'undefined' ? process.env?.CM_868210_MEMO : undefined) ?? '1', hits: 0, bad: 0 };
+const m868 = { ep: -1, con: 0, eax: 0, ecx: 0, edx0: 0, edx: 0, d0: 0, d1: 0, f: 0, wr: false };
+function call868210(R: X86, con: number): void {
+  const m = R.m, c = R.c;
+  if (MEMO868.on === '0' || c.probe || c.useLog?.(0x868210)) { R.call(0x868210, C3); return; }
+  const edx0 = R.edx | 0;
+  const hit = m868.ep === EP842C00.n && m868.con === con
+    && (m868.edx !== m868.edx0 || edx0 === m868.edx0)
+    && (m868.wr || (m.u32(0xae2428) === m868.d0 && m.u32(0xae242c) === m868.d1 && m.u8(0xae249d) === m868.f));
+  if (hit && MEMO868.on !== 'check') {
+    MEMO868.hits++;
+    R.esp = (R.esp + 12) | 0;                                                // ret 0xc
+    R.eax = m868.eax; R.ecx = m868.ecx; if (m868.edx !== m868.edx0) R.edx = m868.edx;
+    m.w32(0xae2428, m868.d0); m.w32(0xae242c, m868.d1); m.w8(0xae249d, m868.f);
+    return;
+  }
+  const p0 = m.u32(0xae2428), p1 = m.u32(0xae242c), pf = m.u8(0xae249d);
+  R.call(0x868210, C3);
+  const d0 = m.u32(0xae2428), d1 = m.u32(0xae242c), f = m.u8(0xae249d);
+  if (hit && ((R.eax | 0) !== m868.eax || (R.ecx | 0) !== m868.ecx || (m868.edx !== m868.edx0 && (R.edx | 0) !== m868.edx)
+    || d0 !== m868.d0 || d1 !== m868.d1 || f !== m868.f)) MEMO868.bad++;
+  m868.ep = EP842C00.n; m868.con = con; m868.eax = R.eax | 0; m868.ecx = R.ecx | 0; m868.edx0 = edx0; m868.edx = R.edx | 0;
+  m868.d0 = d0; m868.d1 = d1; m868.f = f; m868.wr = d0 !== p0 || d1 !== p1 || f !== pf;
+}
 export function fast_84b6f0(c: CmCtx, ecx: number, args: number[]): number {
   if (TRACE.on) return f_84b6f0(c, ecx, args);
   const R = enter(c, ecx, args), m = R.m;
@@ -61,7 +93,7 @@ export function fast_84b6f0(c: CmCtx, ecx: number, args: number[]): number {
     a = memo.a; b = memo.b; d = memo.d; R.ecx = memo.ecx; R.edx = memo.edx;
   } else {
     R.push(0); R.push(0); R.push(edi >>> 0); R.ecx = esi;
-    R.call(0x868210, C3);
+    call868210(R, esi);
     a = R.eax | 0;
     if (a === 0) {
       // 84b735

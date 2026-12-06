@@ -14,7 +14,7 @@ import { serializeState, deserializeState } from '../src/game/snapshot';
 import { upgradeLoaded, ensureAllNumbers } from '../src/game/save';
 import { SL_OFFERED } from '../src/game/cmShortlistGame';
 import { FAST842E10 } from '../src/game/cmGen/fast_842e10';
-import { MEMO84 } from '../src/game/cmGen/fast_84b6f0';
+import { MEMO84, MEMO868 } from '../src/game/cmGen/fast_84b6f0';
 
 const until = process.argv[2] ?? '2003-01-20';
 if (process.env.LOAD) {
@@ -45,6 +45,6 @@ while (gs().date < until) {
   flip();
   const ms = performance.now() - t0;
   if (HASH) { const h = hash(); all.update(h); if (process.env.DAILY) console.log(`${d} ${h}`); }
-  if (ms > SLOW) console.log(`${d} ${Math.round(ms)} ms [842c00 ${SL_OFFERED.calls - st0[0]}, 842e10 ${FAST842E10.calls - st0[1]} (hurtige ${FAST842E10.quick - st0[2]}) 84b6f0-genbrug ${MEMO84.hits}${MEMO84.bad ? ` AFVIGELSER ${MEMO84.bad}` : ''}]: ${[...times].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`);
+  if (ms > SLOW) console.log(`${d} ${Math.round(ms)} ms [842c00 ${SL_OFFERED.calls - st0[0]}, 842e10 ${FAST842E10.calls - st0[1]} (hurtige ${FAST842E10.quick - st0[2]}) 84b6f0-genbrug ${MEMO84.hits}${MEMO84.bad ? ` AFVIGELSER ${MEMO84.bad}` : ''} 868210-genbrug ${MEMO868.hits}${MEMO868.bad ? ` AFV868 ${MEMO868.bad}` : ''}]: ${[...times].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`);
 }
 console.log(`færdig ${gs().date} ${Math.round((performance.now() - tAll) / 1000)} s${HASH ? ` samlet ${all.digest('hex').slice(0, 16)}` : ''}`);

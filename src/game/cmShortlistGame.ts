@@ -38,7 +38,7 @@ import { getMaxWage_5968d0 } from './cmMaxWage';
 import { addDays_54c5b0, subDays_54c8e0, listRemove_68d1f0, offerContract_4cda70, daysSince_54cdb0 } from './cmContract';
 import { entryOf, storeEntry, fromRow, staffTailed, afterBudgetHooks, staffBidHooks, clubDivRep, managerNp, planManager } from './cmSquadPlanGame';
 import { newPlanEntry, type PlanEntry } from './cmSquadPlan';
-import { registerImpl, enter, QSORT_CMP, QSORT_CMP8, SHARED, PC_HOOK, FASTHOST, stackBelow, FAKE_RET, HEAP0, HEAP_PTR, type X86 } from './cmGen/x86';
+import { registerImpl, enter, QSORT_CMP, QSORT_CMP8, SHARED, PC_HOOK, FASTHOST, stackBelow, FAKE_RET, HEAP0, HEAP_PTR, type X86, type Impl } from './cmGen/x86';
 import { msvcQsort, naturalPositions, type PositionRecord } from './engine/grid/subs';
 import { getClubFinance_5a0590 } from './cmWage';
 import { leagueClash } from './cmBoardInterest';
@@ -51,7 +51,7 @@ import { cmStaffBudget } from './cmBudget';
 import { registerPlayerWill } from './cmPlayerWill';
 import { ensureImpls } from './cmGen/impls';
 import { fast_8c5cf0 } from './cmGen/fast_8c5cf0';
-import { fast_84b6f0, host_456740, host_4a7f20, host_544670, host_867d30 } from './cmGen/fast_84b6f0';
+import { fast_84b6f0, EP842C00, host_456740, host_4a7f20, host_544670, host_867d30 } from './cmGen/fast_84b6f0';
 import { skip842e10Slots, fast_842e10 } from './cmGen/fast_842e10';
 import { isHumanClub } from './humans';
 import { onGameSwitch } from './state';
@@ -1680,6 +1680,11 @@ export function ensureCmp(): void {
   if (ENV.CM_GEN_FAST !== '0') registerImpl(0x842e10, fast_842e10, true);
   // (hastighed, 29/11) 0x84b6f0 (0x842e10's kandidattjek) i TS med samme stak og registre (cmGen/fast_84b6f0.ts); bladene er værtsfunktioner (ensureFast)
   if (ENV.CM_GEN_FAST !== '0') registerImpl(0x84b6f0, fast_84b6f0, true);
+  // (hastighed, 6/12) 0x842c00: tæller EP842C00 op ved ind- og udgang – 0x868210's svar genbruges kun inden for ét kald (cmGen/fast_84b6f0.ts)
+  if (ENV.CM_GEN_FAST !== '0' && !ADAPTED.has(0x842c00)) {
+    const f842c00 = GEN[0x842c00 as keyof typeof GEN] as Impl;
+    registerImpl(0x842c00, (c, e, a) => { EP842C00.n++; try { return f842c00(c, e, a); } finally { EP842C00.n++; } }, true);
+  }
   // 0x4d0c60 håndporteret (cmValue.ts – bit for bit som den oversatte, scripts/cm-value-check.ts)
   if (ENV.CM_SL_GENVALUE !== '1') registerImpl(0x4d0c60, (c, _e, a) => playerValue_4d0c60(c, a[0] >>> 0, a[1] >>> 0, a[2], a[3], a[4]));
   // (hastighed, 14/11) de små hjælpefunktioner, 0x840d80 og 0x83f3a0 kalder, håndporteret (cmValue.ts, frasorteringen) – som delte (cdecl)
