@@ -127,6 +127,12 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
     const r = [p.r1, p.r2].filter((x) => typeof x === 'string' && x).map((x) => t(`cm.rn.r.${x}`, p));
     p.reasons = r.length > 1 ? t('cm.rn.r.and', { a: r[0], b: r[1] }) : r[0] ?? '';
   }
+  // 0xa964d8: "{}<Selling Club>{s} <Player> has rejected …" – genitiven regnes ved visningen (ældre nyheder gemte et ensomt "s" uden klub)
+  if (n.key.startsWith('cm.staffRejects')) {
+    const fn = String(p.from ?? '').trim();
+    p.fromEn = fn ? (/s$/i.test(fn) ? `${fn}'` : `${fn}'s`) : '';
+    p.fromDa = fn ? (/[sxz]$/i.test(fn) ? `${fn}'` : `${fn}s`) : '';
+  }
   // klubøkonomiens begivenheder: beløbene (€) i den viste valuta, antallet af pladser
   if (n.key.startsWith('cmfe.')) {
     if (typeof p.amt === 'number') p.amt = money(p.amt);
@@ -248,6 +254,7 @@ function cmIntParams(n: NewsItem, p: Record<string, string | number>): void {
 
 /** originalens genitiv efter et navn: engelsk 's (' efter s), de nordiske sprog og tysk s (' efter s/x/z), ellers navnet selv */
 export function possessiveName(x: string): string {
+  if (!x.trim()) return ''; // ingen klub/navn: ingen genitiv ("s" alene)
   const l = getLang();
   if (l === 'en') return /s$/i.test(x) ? `${x}'` : `${x}'s`;
   if (l === 'da' || l === 'nb' || l === 'sv' || l === 'de') return /[sxz]$/i.test(x) ? `${x}'` : `${x}s`;
@@ -260,6 +267,8 @@ function bodyKey(n: NewsItem): string {
   if ((n.key.startsWith('cmcup.') || n.key.startsWith('cmlg.')) && typeof n.params?.body === 'string') return n.params.body;
   // pokalvinderen (competitions.ts finalBodyParams): comp_util.cpp 0x99f324 – med resultatet, samlet resultat eller blot "championship"
   if (n.key === 'news.cupWin' || n.key === 'news.playoffWin') return n.params?.body === 'win' ? 'news.cupWin.body' : n.params?.body === 'agg' ? 'news.cupWin.bodyAgg' : 'news.cupWin.bodyPlain';
+  // uden sælgerklub (tom genitiv): teksten uden "{fromEn}" – også for ældre nyheder
+  if (n.key === 'cm.staffRejects' && !String(n.params?.from ?? '').trim()) return 'cm.staffRejectsFree.body';
   // spillernes svar (CONTRACT_MANAGER 0x4d49a0 → 0x4d4fb0): overskriften cm.rnh.*, brødteksten cm.rn.*
   if ((n.key === 'cm.staffRenewOk' || n.key === 'cm.staffRenewNo' || n.key.startsWith('cm.rnh.')) && typeof n.params?.body === 'string') return `cm.rn.${n.params.body}`;
   if (n.key.startsWith('cmsr.')) return 'cmsr.body';
@@ -414,7 +423,7 @@ export function newsBody(n: NewsItem) {
   const comp = n.key === 'transfer.cm7' && n.params?.fee ? t('transfer.cm7.comp', newsParams(n))
     // lejebuddet på egen spiller (0x8e19c0 @0x8e1c7a): lønsætningen 0xa9c484 (hele lønnen) / 0xa9c42c (en del) efter lejeklubbens andel
     : n.key === 'transfer.cmLoanOffer' && (n.params?.w === 'take' || n.params?.w === 'pay') ? t(`transfer.cmLoanOffer.${n.params.w}`, { ...newsParams(n), wage: moneyWage(Number(n.params.wage ?? 0)) }) : '';
-  const body = t(k, newsParams(n)) + comp + offerAnswer(n);
+  const body = (t(k, newsParams(n)) + comp + offerAnswer(n)).replace(/^\s+/, ''); // tom genitiv foran: ingen indledende mellemrum
   // ældre nyheder uden de felter, brødteksten bruger: ingen brødtekst frem for {pladsholdere}
   return /\{[a-zA-Z]+\}/.test(body) ? '' : body;
 }
