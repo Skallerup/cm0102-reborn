@@ -941,8 +941,11 @@ function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: num
   if (c.b45 & 0x10 && settled) cmFlagClear(c, 0x10);
   if (c.b45 & 4 && settled) cmFlagClear(c, 4);
   // 0x5d2fb3: klubbens sprog læres (kontraktens +0x4f lave nibble og sprogtabellen – cmLanguage.ts)
-  languageDay(g, p, c, rand);
+  // 0x5d304e–0x5d3362 (ingen indlæring i dag): hjemve 0x20000/tilpasning 0x20 og udeblivelsen (cmHomesick.ts – kun spil med g.cmHomesick)
+  if (!languageDay(g, p, c, rand) && g.cmHomesick === 1) homesickHook.f?.(g, p, c, rand, age);
 }
+/** 0x5ce2d0 0x5d304e–0x5d3362 (cmHomesick.ts registrerer sig – sim.ts importerer modulet) */
+export const homesickHook: { f?: (g: GameState, p: Player, c: CmContract, rand: (n: number) => number, age: number) => void } = {};
 
 /** TRANSFER_MANAGER 0x8c1870/0x8c5cf0/0x8c5e40: spilleren er med i et bud/en handel – spillets åbne bud (*estimeret*) */
 export function cmInDeal(g: GameState, p: Player): boolean {

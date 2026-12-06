@@ -1316,6 +1316,8 @@ export interface GameState {
   /** (medieporten trin 5f) spillet er startet med mediets historier 0x5ce2d0 → 0x72c1f0 (cmStories.ts) – databaseuafhængig kontakt;
    *  0 = slået fra i Game Options → Settings (CM Reborns egen kontakt for fart) */
   cmStories?: 0 | 1;
+  /** spillet er startet med originalens hjemve-/tilpasningsklager 0x5ce2d0 0x5d304e (+0x45 0x20000/0x20, AWOL – cmHomesick.ts) – databaseuafhængig kontakt */
+  cmHomesick?: 0 | 1;
   /** mediets log [0xb6b7c8] (0x757a50/0x757da0): [dag (dayNum), spiller-id, klub-id, undertype +0x11, nyhedstype +0x13, +0x10] – cmStoriesGame.ts */
   cmMediaLog?: [number, number, number, number, number, number][];
   /** (medieporten, historietype 0x34) slutrundernes Comp_Stats pr. turnering (0x76d940-listen) – kun med cmStories (cmStory34.ts) */

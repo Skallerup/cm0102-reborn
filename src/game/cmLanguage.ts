@@ -23,7 +23,7 @@ import type { GameState, Player } from './types';
 import { ATTRS } from './attributes';
 
 const s8 = (v: number) => (v << 24) >> 24;
-const adaptOf = (p: Player) => s8(p.attrs[ATTRS.indexOf('adaptability' as never)] || 10);
+export const adaptOf = (p: Player) => s8(p.attrs[ATTRS.indexOf('adaptability' as never)] || 10);
 type Nat = { name: string; lang?: number[] } | undefined;
 
 /** 0x7c6930: point for sproget L af spillerens land og anden nationalitet */
@@ -131,17 +131,19 @@ export function contractLanguageNibble(g: GameState, p: Player, club: number): n
   return Math.min(10, languageFluency(g, p, club, cn.lang[0]));
 }
 
-/** 0x5ce2d0 0x5d2fb3–0x5d3049: den daglige indlæring af klubbens sprog (kontraktens nibble og tabellen) */
-export function languageDay(g: GameState, p: Player, c: { b4f?: number }, rand: (n: number) => number): void {
-  if (c.b4f === undefined) return;
-  if ((c.b4f & 0xf) >= 10) return;
-  if (rand(Math.trunc(100 - adaptOf(p) * 3.5)) !== 0) return;
+/** 0x5ce2d0 0x5d2fb3–0x5d3049: den daglige indlæring af klubbens sprog (kontraktens nibble og tabellen). Svar: true = han lærte (→ 0x5d352d),
+ *  false = nibble ≥ 10 eller rand ≠ 0 (→ 0x5d304e, hjemve-/tilpasningsgrenen – cmHomesick.ts) */
+export function languageDay(g: GameState, p: Player, c: { b4f?: number }, rand: (n: number) => number): boolean {
+  if (c.b4f === undefined) return false;
+  if ((c.b4f & 0xf) >= 10) return false;
+  if (rand(Math.trunc(100 - adaptOf(p) * 3.5)) !== 0) return false;
   c.b4f = (c.b4f & 0xf0) | ((c.b4f & 0xf) + 1);
   const L = g.nations[g.clubs[p.club]?.nation ?? -1]?.lang?.[0];
-  if (L === undefined) return;
+  if (L === undefined) return true;
   const tab = (p.cmLang ??= {});
   // nibble 1 → add_language(L, 1) (en ny post – en eksisterende bliver stående, og opslaget finder den første: samme værdi som før + 1 ikke);
   // ellers improve_language(+1, højst 10)
   if ((c.b4f & 0xf) === 1) { if (tab[L] === undefined) tab[L] = 1; }
   else tab[L] = Math.min(10, (tab[L] ?? 0) + 1);
+  return true;
 }

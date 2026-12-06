@@ -146,6 +146,7 @@ if (INJ) FIT_TRACE.on = (p, t) => {
 };
 createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: user, activeNations: [eng], lang: 'en', masking: true, seed: Number(process.env.SEED ?? 1), mode: 'authentic' });
 const g: GameState = gs();
+console.log(`cmHomesick=${g.cmHomesick ?? 0} cmStories=${g.cmStories ?? 0}`);
 const start = g.date;
 const nationName = (i: number) => g.nations[i]?.name ?? '';
 const engClub = (cid: number) => !!cid && g.clubs[cid]?.nation === eng;
@@ -284,7 +285,9 @@ function compareDay(v: View) {
         dist('kontrakt: trupstatus 7 (andel)', o7 ? 1 : 0, m7 ? 1 : 0);
         if (o7 && m7) dist('kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', o45 & 0x10 ? 1 : 0, m45 & 0x10 ? 1 : 0);
         const NP = 0x20 | 0x100 | 0x200 | 0x20000 | 0x400000 | 0x20000000;
-        dist('kontrakt: flag +0x45 ikke porterede bit (andel)', o45 & NP ? 1 : 0, m45 & NP ? 1 : 0); }
+        dist('kontrakt: flag +0x45 ikke porterede bit (andel)', o45 & NP ? 1 : 0, m45 & NP ? 1 : 0);
+        // pr. bit (6/12: 0x20/0x20000 = hjemve/tilpasning 0x5d304e, cmHomesick.ts)
+        for (const b of [0x20, 0x100, 0x200, 0x20000, 0x400000, 0x20000000]) dist(`kontrakt: flag +0x45 bit 0x${b.toString(16)} (‰)`, o45 & b ? 1000 : 0, m45 & b ? 1000 : 0); }
       // bonusserne +0x10/+0x14/+0x18 (−1 = ingen) – 0x4ca6d0 betaler dem efter kampen (Finance::add_bonus 0x599960)
       const ob = c.cmBonusGbp ?? [-1, -1, -1], mb = [m.s32(k + 0x10), m.s32(k + 0x14), m.s32(k + 0x18)];
       ['mål', 'assist', 'clean sheet'].forEach((nm, i) => {

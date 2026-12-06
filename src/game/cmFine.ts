@@ -171,7 +171,7 @@ function fineNews(g: GameState, p: Player, why: number, react: 0 | 1 | 2, sev: n
  *  spiller, 1). Slutdatoen (0x419a15): art 4 i dag + 2 + rand(31), ellers i dag + 21 + rand(150); 0x4190d0 sender ham tilbage dagen efter.
  *  Menneskets manager og formanden har ingen person hos os (kaldene til dem udelades som i 0x5a65dd); nyheden 0x419ad0 er spillets awol.gone.
  *  Vores skade og udeblivelsen deler én plads: en skadet spiller får omdømme og uvenner, men ingen udeblivelse. */
-function goAwol(g: GameState, p: Player, rand: (n: number) => number, kind = 0): void {
+export function goAwol(g: GameState, p: Player, rand: (n: number) => number, kind = 0): void {
   if (cmGenerated(g, p) || p.injury?.key === 'awol') return;                   // 0x41988b / 0x4198a2
   const r = p.cmRepMem;
   const cut = (v: number) => s16(Math.trunc(Math.round(v * 50) * (1.0 - rand(41) * 0.01)));
