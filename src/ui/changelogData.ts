@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "Tv-pengene fra pokalkampe er nu som i originalen (de var dobbelt så store).", en: "Cup-match TV money now matches the original (it was double)." },
       { da: "Et bud, der når spillerens frikøbsklausul, eller som bestyrelsen ikke vil lade dig afvise på grund af dårlig økonomi, kan nu ikke afvises, udsættes eller forhandles – som i originalen.", en: "A bid that meets the player's release clause, or that the board won't let you reject because of poor finances, can no longer be rejected, delayed or negotiated – as in the original." },
       { da: "Spillere i køen for fri transfer tæller nu som i originalen med i kontrollen af trupladsen ved bud.", en: "Players queued for free transfer now count toward the squad-space check on offers, as in the original." },
       { da: "Computerklubbernes fritstillinger sker nu som i originalen efter dagens trupplaner; har du et åbent bud på spilleren, trækkes det tilbage, og du får nyheden \"… given free transfer\".", en: "AI clubs' free-transfer releases now happen as in the original, after the day's squad planning; any open bid you have for the player is withdrawn and you get the \"… given free transfer\" news." },

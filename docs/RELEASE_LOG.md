@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 – Skudt live (v0.48.0): eco-cuptv: 0x59a5d0 @0x59ab17/0x59ab6a max(omdømme,5)×6250 (type 6)/×1250 (type 4) – /20 ikke /10; tv-bias frø 2 +16–24 % → +4–7 %; saldo dq-11 = støj (investments skifter fortegn pr. frø). 2001-fp 8b99ced7e2d3af7c → 44f7a92e5b5bfb23
 - 2026-12-06 – Skudt live (v0.48.0): K5 r12: 0x8cd240 menneskets side (0x8ec420/0x8f2ec0, grund 0x1b frikøb/0x1c økonomi, Negotiate-kopi 1,3×); K5 183 → 182; fp uændret 8b99ced7e2d3af7c
 - 2026-12-06 · CI grøn igen: scouting-krogene → bladmodulet scoutHooks.ts (TDZ i importcirklen scouting → transfers); save.ts syncHumanPlaceOnce sætter kun fixes.humanPlace5e, når noget rettes (snapCarry). fp uændret.
 - 2026-12-06 · Analyse dq-02 (indkøringsbyte +0xa) og dq-11 (PA ved spilstart) = støj (egen talrække; fordelinger som oraklet, 3 frø); lockstep måler fordelingerne. Trupplanens kroge → cmPlanHooks.ts (importcirkel, CI). Ingen motorændring.
