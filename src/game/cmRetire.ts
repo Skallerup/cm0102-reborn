@@ -66,7 +66,7 @@ const s16 = (v: number) => (v << 16) >> 16;
 
 // ------------------------------------------------------------------------------------------------ sæsontabellen 0xb63d60 (+0x15, +0x1d)
 /** +0x15 (sæsonopdateringens dag) for nøglelandene – aflæst i oraklet (pre-0-2001.bin, 3.9.60) */
-const KEY_UPD: Record<string, number> = {
+export const KEY_UPD: Record<string, number> = {
   Argentina: 212, Australia: 212, Belgium: 170, Brazil: 0, Croatia: 170, Denmark: 170, England: 170, Finland: 360, France: 170, Germany: 170, Greece: 170,
   Holland: 170, 'Republic of Ireland': 170, Italy: 170, Japan: 24, 'Northern Ireland': 170, Norway: 330, Poland: 170, Portugal: 170, Russia: 360,
   Scotland: 170, 'South Korea': 19, Spain: 170, Sweden: 360, Turkey: 170, 'United States': 50, Wales: 170,

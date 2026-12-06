@@ -35,6 +35,8 @@ import { CM_COMP_ID } from './engine/grid/gameInputs';
 import { signHooks, squad } from './state';
 import { recordMgrHooks, renewalHooks, tableStatusHooks } from './cmTableHooks';
 import { cmForeign } from './cmNewsScope';
+import { cmEuroQualCup } from './cmEuroQual';
+import { KEY_UPD } from './cmRetire';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const s16 = (v: number) => (v << 16) >> 16;
@@ -254,6 +256,11 @@ export function cmRecordsDaily(g: GameState, squadOf: (c: number) => Player[]): 
       if (comp.id === 'UIC' || comp.meta?.cmEuro === 'UIC') continue;
       // 0x51afd3/0x51aff8: vinderen (status 1 → 0x86a800), så taberen (status 2 → 0x86b0b0)
       recCupWinners(g, comp.winner, comp, squadOf);
+      // 0x519890 (de nationale pokalers vt+0x44, status 1): English League Cup [0x9cf750] eller nøglelandets pokal (0xb63d60 +0x1e) → UEFA Cup-pladsen
+      if (comp.type === 'cup' && comp.nation >= 0) {
+        const nat = g.nations[comp.nation]?.name ?? '';
+        cmEuroQualCup(g, comp.winner, comp.nation, comp.id.startsWith('LC-') && nat === 'England', comp.id === `CUP-${comp.nation}` && KEY_UPD[nat] !== undefined);
+      }
       const ru = finalLoser(comp);
       if (ru !== undefined && ru !== comp.winner && g.clubs[ru]) recCupFinalist(g, ru, comp);
     }

@@ -53,6 +53,7 @@ import { cmDbJob, cmJobCode, registerStaffContractAnswer, registerStaffOfferChec
 import { cmGbp } from './cmMoney';
 import { playingStaffPlayer } from './cmRetire';
 import { cmNationLoaded, writeBudgetInputs } from './cmSlMem';
+import { cmEuroQualOf } from './cmEuroQual';
 const VALUE_FORMULA = typeof process !== 'undefined' && process.env?.CM_VALUE === 'formula';
 const MMOBJ = 0x2bff0000, MMREC = 0x2b000000, EURO0 = 0x2c000000, STAD0 = 0x2d000000, CITY0 = 0x2c800000, COMP0 = 0x3e000000, VT = 0x3dff0000, CONT0 = 0x3dfe0000, PREF0 = 0x2f000000, STATS0 = 0x3e800000, ROW4A = 0x3dfd0000, NOBODY = 0x2e000000;
 /** de skrabeområder, kontrakterne skrives i (under cmContractWant.ts' SCR 0x300000 og cmContract.ts' stak 0x2ff000) */
@@ -212,8 +213,8 @@ export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full
     // MANAGER_MANAGER [0xb67a44] → klubbernes bestyrelsesposter (73 bytes, cmBoard.ts BoardRec): +6/+8/+0xa vurderingerne
     const br = g.cmBoard?.rec[cid];
     if (br) { const ra = MMREC + 73 * W.clubIdx(cid); m.w16(ra + 6, br.w6); m.w16(ra + 8, br.w8); m.w16(ra + 0xa, br.wa); m.w16(ra + 0xc, br.wc); }
-    // [0xae2d14] + 6·id: klubbens europæiske turnering (−1 = ingen – *estimeret*: spillets europæiske turneringer er ikke originalens poster)
-    m.w32(EURO0 + 6 * W.clubIdx(cid), -1);
+    // [0xae2d14] + 6·id: næste sæsons europæiske turnering (−1 = ingen – cmEuroQual.ts: 0x684cd0/0x519890, nulstillet af 0x904040)
+    m.w32(EURO0 + 6 * W.clubIdx(cid), cmEuroQualOf(g, cid));
     // stadion +0x69 → by +0x38 → +0x33 (GameState.cmCrowd [3] stadion, [4] by; cmCity33) – som cmBoardGame.ts' city33
     if (cr && cr[3] >= 0) {
       const sa = STAD0 + 0x80 * (cid % 0x8000);

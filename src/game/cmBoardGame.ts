@@ -31,6 +31,7 @@ import { financeStatus } from './cmSquadPlan';
 import { cmClubPredictValue, cmSquadPlanNewManager } from './cmSquadPlanGame';
 import { clubSeason, hasSeasonRow } from './cmFitness';
 import { CL_SPOTS, UEFA_SPOTS, UEFA_NATIONS, rulesFor } from './leagues';
+import { cmEuroQualLeague } from './cmEuroQual';
 import { leagueRows, nationRanking } from './competitions';
 import { ageOn, daysBetween } from './dates';
 import { careerEnd, careerStart } from './careers';
@@ -363,6 +364,8 @@ export function updateTablePositions(g: GameState, st: CmBoardState, lid: string
     // 5 → add_league_champions_record, 0 → add_promotion_record, 3 → add_relegation_record (cmMedia.ts) – og nyheden type 0xc (cmLeagueNews.ts)
     if (s !== s0 && (s === 5 || s === 0 || s === 3) && g.cmRecSt?.[lid]) tableStatusHooks.on?.(g, lid, rows[i].club, s);
     if (s !== s0) cmLeagueStatusNews(g, lid, rows[i].club, s);
+    // 0x685346–0x68544f: afgjort plads (+0x39 = +0x3a) < 9 i den øverste division (+0x1c = −1 – tier 1) → næste sæsons Europa-plads [0xae2d14]
+    if (b === w) cmEuroQualLeague(g, rows[i].club, b, g.leagues[lid]?.tier === 1);
     let mb = b, mw = w;
     if (vt) { if (mb >= vt[0] && mb <= vt[1]) mb = vt[0]; if (mw >= vt[0] && mw <= vt[1]) mw = vt[1]; }
     r[3] = i + 1; r[4] = mb; r[5] = mw;

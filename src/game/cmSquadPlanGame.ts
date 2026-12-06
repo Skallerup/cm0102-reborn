@@ -5,7 +5,7 @@
 // Tidspunkterne som i originalen: spilstarten 0x83a1b0 (alle klubber: arg3 = 0, arg4 = 1; menneskets klub også med P1 = P2 = 1 som ved
 // overtagelsen 0x84abe0), hver dag 0x5cccd0 → dailyGate → 0x83a730 (arg3 = 1, arg4 = 0) og managerskiftet 0x84abe0 (0, 1, cmSquadPlanClub).
 //
-// *estimeret* (findes ikke i vores spil): B-holdene 0x540a50 (ingen partner), klubbernes plads i landets turneringsliste [0xae2d14] (−1),
+// *estimeret* (findes ikke i vores spil): B-holdene 0x540a50 (ingen partner),
 // kontraktens +0xc (lønnen i £ – ved spilstarten −1 som originalens poster før 0x83a1b0's lønberegning), +0x35 (2, deltid 1), +0x49 (0),
 // forhandlingerne 0x8c1870/0x8cca10/0x8c5cf0/0x8c5e40 (ingen), managerens ikke-spillerpost (databasens rå værdier, ellers 10),
 // staff+0x65's lister (tomme), sproget 0x7c6830 (10 når han taler klubbens sprog, ellers 0). Sidevirkningerne til førsteholdet/reserverne
@@ -38,6 +38,7 @@ import { memKnown, nationLoaded } from './cmFinance';
 import { cmGbp } from './cmMoney';
 import { withSharedPersons } from './cmBoardGame';
 import { beat } from './beat';
+import { cmEuroQualOf } from './cmEuroQual';
 /** 0x6e6a29–0x6e6a64: spillerens kontrakt 0x4cf5a0 (+4 = klubben; udlejede: moderklubben) er den vurderende klubs (a4) – ikke blot 'ikke udlejet' */
 const ownContract = (p: Player, cid: number) => (p.loan ? p.loan.from : p.club) === cid;
 
@@ -203,7 +204,8 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
     clubId: cid, daily, first, rep, status, national: false, hasNation: true, activeLeague: !!lg && !lg.hidden && !!g.comps[club.league],
     // 0x600a50(klub, 0, 1, 0, 0) (human1) er 0 på ferie; (klub, 1, 1, 0, 0) (human2) ser mennesket, og så [esp+0x30] = 0x5fd210 (på ferie)
     human1: hum && !hol, human2: hum, humanSettings: hum && hol, bTeam: false, partnerIsParent: false,
-    x18: euro > -1 && (euro !== 330 || rep < 5000),
+    // 0x83cd46–0x83cd89: +0x1db, ellers [0xae2d14] + 6·klub (næste sæsons europæiske turnering, cmEuroQual.ts)
+    x18: (euro > -1 && (euro !== 330 || rep < 5000)) || cmEuroQualOf(g, cid) > -1,
     managerId: st ? st.id : null, managerForm: st ? (st.tac?.[7] ?? null) : null, managerJoinedDay: mj.day, managerJoinedYear: mj.year,
     T, R, daysSinceStart: dayNum(g.date) - dayNum(g.cmStart ?? g.date), today, squad: pl,
   };

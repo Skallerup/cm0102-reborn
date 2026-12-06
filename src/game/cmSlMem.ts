@@ -31,6 +31,7 @@ import type { BoardEnv } from './cmBoard';
 import { cmGbp, GBP_2001 } from './cmMoney';
 import { K } from './cmFinance';
 import { coachSlotOffsets } from './cmCoachSlots';
+import { cmEuroQualOf } from './cmEuroQual';
 
 /** € → £ (cmMoney.ts: 0,86 for den originale database, 2026/27's faktor pr. liga) – sat af buildSlWantMem for spillet */
 let gbpOf: (cid: number | undefined) => number = () => GBP_2001;
@@ -760,7 +761,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     m.w32(a + 0x1db, E.id(cid));
     const br = g.cmBoard?.rec[cid];
     if (br) { const ra = MMREC + 73 * ix(cid); m.w16(ra + 6, br.w6); m.w16(ra + 8, br.w8); m.w16(ra + 0xa, br.wa); m.w16(ra + 0xc, br.wc); }
-    m.w32(EURO0 + 6 * ix(cid), -1);
+    m.w32(EURO0 + 6 * ix(cid), cmEuroQualOf(g, cid));   // [0xae2d14] + 6·klub: næste sæsons europæiske turnering (cmEuroQual.ts)
     if (cr && cr[3] >= 0) {
       const sa = STAD0 + 0x80 * (cid % 0x8000);
       m.w32(a + 0x69, sa);

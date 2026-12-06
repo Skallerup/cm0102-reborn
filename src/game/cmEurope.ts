@@ -204,6 +204,8 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
   // collect_european_clubs 0x904040 én gang pr. sæson (alle Europas klubber sorteres samlet – qsort'en er ikke stabil)
   const inEurope = (n: number) => g.cmNationCont && g.cmEurope !== undefined && g.cmEurope >= 0 ? g.cmNationCont[n] === g.cmEurope : !!s.coef[g.nations[n]?.name ?? ''];
   const all = collectEuroClubs(g, prevTables, inEurope);
+  // 0x904040 (0x904135/0x904143): Europas klubber +0x1db = −1 og [0xae2d14] + 6·klub = −1 (cmEuroQual.ts – kun Europas klubber har en plads)
+  g.cmEuroQ = undefined;
   const order = (n: string) => { let o = orders.get(n); if (!o) { o = nationOrder(g, n, all, first, ok); orders.set(n, o); } return o; };
   const next = (n: string) => order(n).find((c) => !placed.has(c));
   const enter = (n: string) => { s.entered[n] = (s.entered[n] ?? 0) + 1; };

@@ -1387,6 +1387,8 @@ export interface GameState {
   /** (kalender runde 10C) originalens UEFA-seeding (cmEurope.ts): landenes seks sæsonkoefficienter (nation +0xe0..+0x108), sæsonens point/
    *  deltagere og titelforsvarerne */
   cmUefa?: import('./cmEurope').CmUefaState;
+  /** [0xae2d14] + 6·klub (+0 dword): næste sæsons europæiske turnering (comp.dat-id 326/328; mangler = −1) – cmEuroQual.ts */
+  cmEuroQ?: Record<number, number>;
   /** (runde 10C) de europæiske kampe før spillets start skal spilles (forkørslen – cmEurope.ts cmEuroCatchUp) */
   cmEuroCatchUp?: boolean;
   /** (20/11, "Altid som originalen") spillet er startet med originalens kalender (cmCalendar.ts: ligaernes skemaer, pokalerne, sæsonskiftet pr. land
