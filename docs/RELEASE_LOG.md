@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-06 · Klubomdømme +0x80 lukket som støj (3 frø −21,0 mod oraklets −23,3 ved sæsonslut; skrivere 0x6d3de0/0x5cd423/0x8c9720 porteret); lockstep-fordeling + DIST_TOL ±8, PRINTALL=<felt>.
+- 2026-12-06 – Skudt live (v0.48.0): 0x59c212 cmFinCrisis.ts: kontrakt +0x45 bit 0x400000 + nyhed 0x74ae60 (g.cmFinCrisis, nyt spil); 3 frø samme størrelsesorden som oraklet; 2001-fp 584262f68bbbafb4 → df69c13896e9338e. 0x200 diagnosticeret (computerklubbernes bøder 0x41a360/0x41add0 mangler)
 - 2026-12-06 · Continue-hæng ved +23 % (sim.ts:963 'daily' → 0.24 'market'): ikke genskabt i tsx (2026/27 nye spil + spillerens Porto-skygem 26/12→5/1, maks 354 ms/dag) – mistanke browsermiljø (worker/hukommelse). Nyt værktøj scripts/day-hang-hunt.ts (vagthund, LOAD=skygem).
 - 2026-12-06 – Skudt live (v0.48.0): 0x5ce2d0 @0x5d304e–0x5d3362 cmHomesick.ts: hjemve 0x20000, tilpasning 0x20, AWOL 0x419840, admiredOf 0x548da0 (g.cmHomesick, nyt spil); 3 frø som oraklet; 2001-fp 44f7a92e5b5bfb23 → 584262f68bbbafb4
 - 2026-12-06 · eco-x44 lukket som støj: kun to skrivere til staff +0x5b (0x535a80 udfyldning, 0x5d3ca6 drift – begge porteret); oraklets Prof > 14 ligger −0,9…−1,4 σ, vores +0,6…+1,7 σ (alle 7 personlighedsegenskaber samme spredning). Lockstep PERS_DUMP. Ingen motorændring.

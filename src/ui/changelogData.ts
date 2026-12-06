@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
     items: [
+      { da: "⚠ Kræver et nyt spil: Klubber i økonomisk krise giver nu nyheden og spillernes ønske om at blive solgt som i originalen.", en: "⚠ Requires a new game: Clubs in financial crisis now trigger the news story and players wanting to be sold, as in the original." },
       { da: "⚠ Kræver et nyt spil: Spillere i et fremmed land kan nu få hjemve eller have svært ved at falde til, som i originalen – utilfredse, illoyale spillere kan udeblive.", en: "⚠ Requires a new game: Players abroad can now become homesick or struggle to settle, as in the original – unhappy, disloyal players may go AWOL." },
       { da: "Tv-pengene fra pokalkampe er nu som i originalen (de var dobbelt så store).", en: "Cup-match TV money now matches the original (it was double)." },
       { da: "Et bud, der når spillerens frikøbsklausul, eller som bestyrelsen ikke vil lade dig afvise på grund af dårlig økonomi, kan nu ikke afvises, udsættes eller forhandles – som i originalen.", en: "A bid that meets the player's release clause, or that the board won't let you reject because of poor finances, can no longer be rejected, delayed or negotiated – as in the original." },
