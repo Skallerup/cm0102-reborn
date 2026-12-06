@@ -16,8 +16,11 @@ export function checkDue(now: number, last: number, gap = CHECK_GAP_MS): boolean
 }
 
 let last = 0;
+let lastRemoteVersion = '';
+/** spillerversionen /build.json viste ved seneste tjek (til besked-spærren pr. version i UpdateToast) */
+export function remoteVersionSeen(): string { return lastRemoteVersion; }
 /** kun til tests */
-export function resetCheckForTest() { last = 0; }
+export function resetCheckForTest() { last = 0; lastRemoteVersion = ''; }
 
 /** Henter /build.json (aldrig fra cache). true = der findes en nyere version. Fejl/offline = false. `force` springer tidsspærren over. */
 export async function newBuildAvailable(force = false, running = BUILD_SHA, fetcher: typeof fetch = fetch): Promise<boolean> {
@@ -30,6 +33,8 @@ export async function newBuildAvailable(force = false, running = BUILD_SHA, fetc
     const r = await fetcher(`${base}build.json?_=${now}`, { cache: 'no-store' });
     if (!r.ok) return false;
     const j = (await r.json()) as { sha?: unknown; version?: unknown };
+    if (typeof j.version === 'string') lastRemoteVersion = j.version;
+    // (6/12) hver udgivelse får en ny patch-version (0.48.0 → 0.48.1), så beskeden vises ved hver udgivelse.
     // (5/12) der udgives flere gange om dagen: samme spillerversion (fx 0.47.0) med ny sha opdateres stille – service workeren aktiverer sig
     // selv (skipWaiting/clientsClaim), så næste indlæsning har den nye bygning. Beskeden vises kun ved en ny version (ejeren: reload-løkke).
     if (typeof j.version === 'string' && j.version && APP_VERSION && j.version === APP_VERSION) return false;

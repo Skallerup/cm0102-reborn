@@ -35,7 +35,7 @@ regler, arkitektur og faldgruber.
 - **Agenttyper** (`.claude/agents/`): `port` (Opus – exe-kode/motor), `ui` (Sonnet – skærme/tekster/tests), `maaling` (Sonnet – bisect/målinger). De faste regler (RAM, measure.mjs, NOTES.md i worktree'en, ingen polling, rapportformat) står i filerne – gentag dem ikke i opgaven.
 - **Udgivelseskø (27/11):** udgiv kun gennem `scripts/shipq.sh add <ref|commit> "<da>" "<en>" "<log>" [--new-game]` + én `scripts/shipq.sh run` (lås, samlet pakke, falder tilbage til ét ad gangen; fejlede i `~/.cache/cm-shipq/failed/`). Aldrig flere ventende kø-scripts. Agenternes udgivelsesregler står i `.claude/agents/*.md`.
 - **Udgivelse af en agents arbejde:** `scripts/ship.sh <worktree-gren|commit> "<da-linje>" "<en-linje>" [--new-game]`; flere på én gang: `--item <gren> "<da>" "<en>" [--new-game] [--log …] --item …` eller `--file punkter.json` (én tsc/testrunde/e2e/push for det hele; konflikt i ét punkt → meldes, main nulstilles, intet push) – cherry-picker, lægger
-  ændringslogslinjen i dagens version (ny version pr. dag), typetjekker, kører de berørte tests + K3/K5/ændringslog, én e2e, committer, pusher og
+  ændringslogslinjen i en ny patch-version (ny version pr. udgivelse), typetjekker, kører de berørte tests + K3/K5/ændringslog, én e2e, committer, pusher og
   rydder worktree'en. `--no-e2e` kun ved ren motor/data uden UI. Stopper ved første fejl uden at pushe.
 - **Dag for dag mod originalen (vigtigste værktøj):** `scripts/cm-day-lockstep.ts` (WORLD = world bygget med CM_DBSIZE=2, REPORT=fil.md, STEP=7 = ugentligt) sammenligner hver dag 14/7-01 → 30/6-02 med oraklets dagsbilleder (`~/cm0102-engine/oracle/daysnap/s1-3.9.60-e1`, `scripts/oracle-day-snaps.py`, nyheder `scripts/oracle-news.ts`); første afvigelse pr. felt + ejer = én opgave.
 - **Divergenskø (4/12):** `npx tsx scripts/divergence-queue.ts` kører lockstep (STEP=7, via measure.mjs, cachet) og skriver `docs/DIVERGENCE_QUEUE.md` + `scripts/data/divergence-queue.json`: pr. felt første afvigelsesdag, ejer, størrelse, parity-punkt, exe-funktioner; støj (tilfældige inddata/inden for spredningen) er skilt fra opgaver. Tag næste opgave herfra.
@@ -53,7 +53,7 @@ regler, arkitektur og faldgruber.
   billedet, 2560×1664), `rclick`, `dclick`, `drag`, `key return|escape|…`, `type tekst`. Cursor har Tilgængelighed (7/11).
   Klik flytter ejerens mus og lægger spillet forrest – spørg før lange rundture, og spil ikke videre i hans karriere uden lov.
 - Spillernes ændringslog: `src/ui/changelogData.ts` (da+en, nyeste først) – tilføj punkter ved hver udgivelse, der kan
-  mærkes i spillet, og hæv versionen i `package.json`/`package-lock.json` ved en ny version (ny version pr. udgivelsesdag – ellers ses
+  mærkes i spillet, og hæv versionen i `package.json`/`package-lock.json` ved en ny version (ny patch-version pr. udgivelse, 0.48.0 → 0.48.1 – ellers ses
   ændringerne ikke som nye i spillet). Kræver noget et nyt spil, så skriv det i en "⚠ Kræver et nyt spil"-linje øverst i versionen (testet i tests/changelog.test.ts).
 - Langtidstest: `npx tsx scripts/soak.ts <sæsoner> <world-fil> [klub]` (motorens invarianter pr. sæson),
   `npx tsx scripts/features.ts <world-fil> [klub]` (20 funktioner gennem actions) og `node scripts/e2e-soak.mjs <modern|original>

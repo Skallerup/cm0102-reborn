@@ -11,7 +11,7 @@
 #   --full-tests (eller SHIP_TIER=full): som før – alle `vitest related` for de ændrede src-filer.
 # e2e: kun når noget, browseren kører, er ændret (src/, public/, index.html, vite.config.ts, package-lock.json, scripts/e2e.mjs), og den kører
 #   samtidig med testene. --no-e2e: aldrig, --e2e: altid.
-# Trin: cherry-pick (alle punkter; konflikt → meld punktet, nulstil main, intet push) → ændringslog i dagens version (ny version pr. dag)
+# Trin: cherry-pick (alle punkter; konflikt → meld punktet, nulstil main, intet push) → ændringslog i en ny patch-version (ny version pr. udgivelse)
 #       + RELEASE_LOG → tsc → berørte tests (scripts/test.mjs: resultat-cachen) + K3/K5/ændringslog → én e2e (klassisk, original motor)
 #       → commit → push → live-tjek → ryd worktree'erne. Stopper ved første fejl uden at pushe.
 set -euo pipefail
@@ -84,10 +84,9 @@ const items = process.env.ITEMS.split("\n").filter(Boolean).map((l) => {
 const m = s.match(/export const CHANGELOG: ChangelogEntry\[\] = \[\n  \{\n    version: \x27([\d.]+)\x27,\n    date: \x27([\d-]+)\x27,[\s\S]*?items: \[\n/);
 if (!m) throw new Error("ændringsloggens top ikke fundet");
 let ver = m[1];
-if (m[2] === today) {
-  s = s.replace(m[0], m[0] + items);
-} else {
-  const [a, b] = ver.split(".").map(Number); ver = `${a}.${b + 1}.0`;
+{
+  // (6/12, ejeren vil informeres om hver ændring) ny PATCH-version pr. udgivelse: 0.48.0 → 0.48.1 …; versionstjekket viser så "ny version" ved hver
+  const [a, b, c] = ver.split(".").map(Number); ver = `${a}.${b}.${(c || 0) + 1}`;
   const entry = `  {\n    version: \x27${ver}\x27,\n    date: \x27${today}\x27,\n    title: { da: \x27Mere af det originale CM 01/02\x27, en: \x27More of the original CM 01/02\x27 },\n    items: [\n${items}    ],\n  },\n`;
   s = s.replace("export const CHANGELOG: ChangelogEntry[] = [\n", "export const CHANGELOG: ChangelogEntry[] = [\n" + entry);
   for (const f of ["package.json", "package-lock.json"]) {

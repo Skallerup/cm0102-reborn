@@ -40,3 +40,13 @@ describe('versionstjek', () => {
     expect(f).not.toHaveBeenCalled();
   });
 });
+
+describe('patch-version', () => {
+  it('ny patch-version (0.48.0 → 0.48.1) giver besked og huskes pr. version', async () => {
+    const { remoteVersionSeen } = await import('../src/ui/versionCheck');
+    resetCheckForTest();
+    const f = (async () => ({ ok: true, json: async () => ({ sha: 'ny', version: '999.0.1' }) })) as unknown as typeof fetch;
+    expect(await newBuildAvailable(true, 'gammel', f)).toBe(true);
+    expect(remoteVersionSeen()).toBe('999.0.1');
+  });
+});
