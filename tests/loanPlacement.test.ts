@@ -25,3 +25,25 @@ describe('lejens førstehold/reservehold (staff +0x5e)', () => {
     expect([p.reserves, p.cmPlace]).toEqual([undefined, 2]);
   });
 });
+
+// setClub ved lejens slut til menneskets klub: loanPlacement sætter reserveholdet (cmPlace 1 + reserves), og klubskiftets rydning af sælgerens
+// reservemærke må ikke fjerne reserves igen – ellers står han i utakt, og indlæsningens humanPlace5e (save.ts) flytter ham til førsteholdet, så et
+// gemt/indlæst spil afviger fra det uafbrudte (2026-spil 31/12: Sagoe Jr hjem fra leje i Kalmar til Arsenal)
+describe('lejens slut i menneskets klub (setClub)', () => {
+  it('hjem på reserveholdet: cmPlace 1 og reserves følges ad', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { createGame } = await import('../src/game/newgame');
+    const { gs, setClub } = await import('../src/game/state');
+    const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8'));
+    const eng = world.nations.findIndex((x: { name: string }) => x.name === 'England');
+    const club = world.clubs.find((c: unknown[]) => c[1] === 'Wrexham')[0];
+    createGame(world, { managerName: 'T', managerNation: eng, clubId: club, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+    const gg = gs();
+    const other = Object.values(gg.players).find((x) => x.club && x.club !== club && gg.clubs[x.club]?.nation === eng)!.club!;
+    const p = Object.values(gg.players).find((x) => x.club === club)!;
+    setClub(p, other);
+    p.loan = { from: club, until: '2002-05-30', share: 0, res: 1 } as Player['loan'];
+    setClub(p, club);
+    expect([p.club, p.cmPlace, p.reserves]).toEqual([club, 1, true]);
+  }, 120_000);
+});

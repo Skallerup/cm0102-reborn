@@ -5,7 +5,7 @@
 // ved hvert punkt gemmes en kopi. Bagefter (inproc/save): kopien sættes ind i SAMME proces (motorens modulhukommelse er "snavset" af resten
 // af referencekørslen – som at indlæse et spil i samme fane) og spilles frem; fresh/save-fresh: kopien fortsættes i en ny proces (som at
 // genindlæse siden). Første afvigende skridt og hvilke dele af GameState, der afviger, udskrives.
-// WORLD=fil, CLUB=navn (Wrexham), SEED=n (1). Udskriver "OK <punkt>" eller "DIFF <punkt> skridt <n> …". Afslutningskode 1 ved afvigelse.
+// WORLD=fil, CLUB=navn (Wrexham), SEED=n (1), LOAD=gem.bin (start fra et gemt spil, fx 2026/27 omkring nytår). Udskriver "OK <punkt>" eller "DIFF <punkt> skridt <n> …". Afslutningskode 1 ved afvigelse.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { readWorld } from './lib/world';
 import { spawnSync } from 'node:child_process';
@@ -105,11 +105,16 @@ if (childFile) {
 }
 
 const [until = '2001-08-15', pointsArg = '2001-07-20', mode = 'inproc'] = args;
-const world = readWorld(worldFile);
-const eng = world.nations.findIndex((x) => x.name === 'England');
-const club = world.clubs.find((c) => c[1] === (process.env.CLUB ?? 'Wrexham'))![0];
-createGame(world, { managerName: 'Lab', managerNation: eng, clubId: club, activeNations: [eng], lang: 'en', masking: true, seed: +(process.env.SEED ?? 1), mode: 'authentic' });
-gs().options.engine = 'original';
+if (process.env.LOAD) {
+  // LOAD=gem.bin (spillets eget gem, fx et 2026/27-spil før nytår fra day-phase-times.ts SAVE=…): referencen starter fra gemmet i stedet for newgame
+  setGame(await deserializeState(new Blob([readFileSync(process.env.LOAD)]))); upgradeLoaded(); ensureAllNumbers();
+} else {
+  const world = readWorld(worldFile);
+  const eng = world.nations.findIndex((x) => x.name === 'England');
+  const club = world.clubs.find((c) => c[1] === (process.env.CLUB ?? 'Wrexham'))![0];
+  createGame(world, { managerName: 'Lab', managerNation: eng, clubId: club, activeNations: [eng], lang: 'en', masking: true, seed: +(process.env.SEED ?? 1), mode: 'authentic' });
+  gs().options.engine = 'original';
+}
 
 const pts = pointsArg.split(',').filter(Boolean);
 const kind: Snap['kind'] = mode.startsWith('save') ? 'save' : 'v8';

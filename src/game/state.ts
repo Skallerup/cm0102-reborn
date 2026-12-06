@@ -311,7 +311,10 @@ export function setClub(p: Player, club: number, left?: CareerLeft) {
   }
   // en nyindkøbt spiller kommer på førsteholdet: reserve-mærket hører til den gamle klub (spillerrapport #25: Obi og Arthur
   // stod som reserver hos ejeren – røde, uden "+ Sub" og uden at kunne vælges)
-  if (moved && club && p.reserves && hasGame() && gs().clubs[club]?.manager === -1) p.reserves = undefined;
+  // Ikke ved lejens start/slut (loanMove): dér har loanPlacement netop sat +0x5e (end_loan 0x4d0ad3: hjem på reserveholdet = cmPlace 1 +
+  // reserves) – før fjernede linjen reserves igen, så cmPlace 1 og reserves gik i utakt i menneskets klub, og indlæsningens humanPlace5e
+  // rettede ham til førsteholdet: et gemt/indlæst spil afveg fra det uafbrudte (2026-spil 31/12: Sagoe Jr hjem fra leje til Arsenal)
+  if (moved && club && p.reserves && !loanMove && hasGame() && gs().clubs[club]?.manager === -1) p.reserves = undefined;
   // sign_contract 0x4cf720: en ny almindelig kontrakt (ikke leje) giver moralen +20 (cmMedia.ts)
   if (moved && club && !p.loan && hasGame()) signHooks.onSign?.(gs(), p);
   if (club) {

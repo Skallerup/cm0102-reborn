@@ -1,5 +1,5 @@
 // Tid pr. trin (SLICE_STATS.phase / dayStep) pr. dag i et langt spil + hash af spillet hver dag (til optimeringer, der ikke må ændre noget).
-//   [WORLD=public/data/world-original.json] [LOAD=gem.bin] [SAVE=gem.bin SAVE_AT=2002-12-26] [CLUB=Wrexham] [SEED=1] [SLOW=2000]
+//   [HASH=1|canon DAILY=1] [WORLD=public/data/world-original.json] [LOAD=gem.bin] [SAVE=gem.bin SAVE_AT=2002-12-26] [CLUB=Wrexham] [SEED=1] [SLOW=2000]
 //   npx tsx scripts/day-phase-times.ts <slutdato>
 // LOAD/SAVE: spillets eget gem (snapshot.ts) – kør til lige før vinduet én gang, og mål derefter kun vinduet.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,6 +12,7 @@ import { continueGame, quickPlayUserMatch } from '../src/game/sim';
 import { DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
 import { serializeState, deserializeState } from '../src/game/snapshot';
 import { upgradeLoaded, ensureAllNumbers } from '../src/game/save';
+import { captureCarry } from '../src/game/carry';
 import { SL_OFFERED } from '../src/game/cmShortlistGame';
 import { FAST842E10, LOOP842C00 } from '../src/game/cmGen/fast_842e10';
 import { BSEARCH } from '../src/game/cmGen/x86';
@@ -27,8 +28,23 @@ if (process.env.LOAD) {
   gs().options.engine = 'original';
 }
 const rep = function (this: unknown, k: string, v: unknown) { return this === gs() && k === 'id' ? 0 : v instanceof Map ? { __map: [...v] } : v instanceof Set ? { __set: [...v] } : v; };
-const hash = () => createHash('sha256').update(`${rng.state}\n`).update(JSON.stringify(gs(), rep)).digest('hex').slice(0, 16);
-const HASH = process.env.HASH === '1';
+// HASH=1: rå JSON af gs() – feltrækkefølgen og de gamle kopier g.rng/g.cmCarry (skrives kun ved gem) tæller med, så et indlæst gem giver en anden
+// hash end et sammenhængende forløb, selv om spillet er ens (6/12: 12-27 45cdc85f mod 414eb975 – samme spil). Kun til on/off-sammenligning fra
+// SAMME start. HASH=canon: sorterede felter uden g.rng/g.cmCarry + carry.ts' modultilstand – ens for sammenhængende og gemt/indlæst spil.
+const canon = function (this: unknown, k: string, v: unknown) {
+  if (this === gs() && (k === 'id' || k === 'rng' || k === 'cmCarry')) return undefined;
+  if (v instanceof Map) return { __map: [...v] };
+  if (v instanceof Set) return { __set: [...v] };
+  if (!v || typeof v !== 'object' || Array.isArray(v) || ArrayBuffer.isView(v)) return v;
+  const o = v as Record<string, unknown>, out: Record<string, unknown> = {};
+  for (const key of Object.keys(o).sort()) out[key] = o[key];
+  return out;
+};
+const CANON = process.env.HASH === 'canon';
+const hash = () => CANON
+  ? createHash('sha256').update(`${rng.state}\n`).update(JSON.stringify(gs(), canon)).update(JSON.stringify(captureCarry(), canon)).digest('hex').slice(0, 16)
+  : createHash('sha256').update(`${rng.state}\n`).update(JSON.stringify(gs(), rep)).digest('hex').slice(0, 16);
+const HASH = process.env.HASH === '1' || CANON;
 const all = createHash('sha256');
 let cur = '', t = 0;
 const times = new Map<string, number>();
