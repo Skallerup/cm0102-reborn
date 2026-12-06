@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.10',
+    date: '2026-12-06',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Kampmotoren: bænkspillere får ved kampstart samme position og motivation som i originalen (en målmand på bænken behandles ikke som målmand, før han kommer på banen).", en: "Match engine: substitutes start the match with the same position and motivation as in the original (a goalkeeper on the bench is not treated as a keeper until he comes on)." },
+    ],
+  },
+  {
     version: '0.48.9',
     date: '2026-12-06',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
