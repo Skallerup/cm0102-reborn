@@ -34,6 +34,16 @@ export const newPlanEntry = (): PlanEntry => ({
   state: 0, form: 0, counter: 0,
 });
 
+/** Shortlist_Manager 0x849ce0(klub, staff, 1, 0) + 0x849f00's 0x84a005–0x84a01b på klubbens gemte pladser (GameState.cmPlan – rækkerne
+ *  [rolle, maske, +0x24, +0xf, …]): den første af de 40 pladser (0x849d32: < 0x28) med spilleren som mål +0xf og rolle 0xb → job = rollen
+ *  (byte +0), status = (+0x24 >> 1) & 0xf; ingen → null (0x849f00 går videre: kontrakten 0x4cf5f0, menneskets 0x849d60, ellers 7). */
+export function planSlotStatus(rows: readonly (readonly number[])[] | undefined, pid: number): { job: number; status: number } | null {
+  if (!rows) return null;
+  const n = Math.min(rows.length, 0x28);
+  for (let i = 0; i < n; i++) { const r = rows[i]; if (r[3] === pid && r[0] === 0xb) return { job: r[0], status: (r[2] >> 1) & 0xf }; }
+  return null;
+}
+
 /** 0x83c090: pladsernes positionsmasker pr. formation (+7 = managerens yndlingsformation, ikke-spiller +0x43; 1..9, ellers standarden) */
 const FORMATION_MASKS: Record<number, number[]> = {
   0: [0x1, 0x804, 0x84, 0x404, 0x104, 0x810, 0x90, 0x410, 0x110, 0x440, 0x140, 0x4, 0x8, 0x10, 0x10, 0x20, 0x40, 0x4, 0x10, 0x1, 0x40, 0x4, 0x10, 0x10, 0x1],

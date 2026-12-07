@@ -43,7 +43,6 @@ import { nationLanguage } from './engine/grid/nationLanguage';
 import { regionOf } from './leagues';
 import { ATTRS } from './attributes';
 import { ageOn, daysBetween } from './dates';
-import { squadIds } from './state';
 import { boardEnv, memStaffPerson, staffJobInterest } from './cmBoardGame';
 import { leagueClash } from './cmBoardInterest';
 import type { BoardEnv } from './cmBoard';
@@ -54,6 +53,7 @@ import { cmGbp } from './cmMoney';
 import { playingStaffPlayer } from './cmRetire';
 import { cmNationLoaded, writeBudgetInputs } from './cmSlMem';
 import { cmEuroQualOf } from './cmEuroQual';
+import { planSlotStatus } from './cmSquadPlan';
 const VALUE_FORMULA = typeof process !== 'undefined' && process.env?.CM_VALUE === 'formula';
 const MMOBJ = 0x2bff0000, MMREC = 0x2b000000, EURO0 = 0x2c000000, STAD0 = 0x2d000000, CITY0 = 0x2c800000, COMP0 = 0x3e000000, VT = 0x3dff0000, CONT0 = 0x3dfe0000, PREF0 = 0x2f000000, STATS0 = 0x3e800000, ROW4A = 0x3dfd0000, NOBODY = 0x2e000000;
 /** de skrabeområder, kontrakterne skrives i (under cmContractWant.ts' SCR 0x300000 og cmContract.ts' stak 0x2ff000) */
@@ -301,16 +301,19 @@ export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full
       return call(adr, a);
     },
   };
-  const caIdx = clubCaIdx(g);
   const call = (adr: number, a: number[]): number => {
       if (opts.call) { const v = opts.call(adr, a); if (v !== undefined) return v; }
       switch (adr) {
         case 0x849f00: {
-          // Shortlist_Manager 0x849f00: trupstatussen hos klubben. Hos en ny klub har spillet ingen ønskeliste (originalens 0x83a730/0x84a020) –
-          // status efter hans plads i køberens trup (*estimeret*), job 0xb
+          // Shortlist_Manager 0x849f00(staff, klub, &job): trupstatussen hos klubben (pladsen på dens ønskeliste, kontrakten, ellers 7)
           const withThis = a.length === 4, st = a[withThis ? 1 : 0] >>> 0, club = a[withThis ? 2 : 1] >>> 0, out = withThis ? a[3] >>> 0 : 0;
           const p = byStaff.get(st), cid = W.clubAt(m.s32(club));
-          if (p && m.u32(st + 0x39) !== club && g.clubs[cid]) { if (out) m.w32(out, 0xb); return newClubStatus(g, p, cid, caIdx); }
+        if (p && m.u32(st + 0x39) !== club && g.clubs[cid]) {
+          // en anden klub end hans: 0x849ce0 på køberens pladser (ønskelisten, som spillet gemmer i GameState.cmPlan – hukommelsen her har
+          // ikke pladserne); ikke på listen → originalens kode (kontrakt/menneske/7)
+          const s = planSlotStatus(g.cmPlan?.[cid]?.s, p.id);
+          if (s) { if (out) m.w8(out, s.job); return s.status; }
+        }
           return withThis ? slCall(gc, adr, a[0], ...a.slice(1)) : slCall(gc, adr, slmOf(m), ...a);
         }
         case 0x846920: case 0x844780: return slCall(gc, adr, slmOf(m), ...a);
@@ -344,38 +347,6 @@ function valueOf(g: GameState, p: Player | undefined, clubId: number): number {
   if (!p) return 0;
   if (!club?.vc || !p.cmRep) return Math.round((p.value ?? 0) * cmGbp(g, clubId));
   return Math.trunc(formulaValueGbp({ pa: p.pa, age: ageOn(p.dob, g.date), pos: p.pos, attrs: p.attrs, rep: p.cmRep, caps: p.caps ?? 0, staffId: p.id, clubId, vc: club.vc }));
-}
-
-/** klubbernes spillere (ikke lejede) som [id, CA] – af trupindekset (state.ts squadIds, som setClub holder ved lige), bygget ved første opslag
- *  pr. klub; gælder så længe hukommelsen lever (ingen skifter imens – ønskelisternes dag udfører buddene bagefter) */
-interface ClubCaIdx { of(cid: number): [number, number][] }
-function clubCaIdx(g: GameState): ClubCaIdx {
-  const byClub = new Map<number, [number, number][]>();
-  return {
-    of(cid) {
-      let l = byClub.get(cid);
-      if (!l) {
-        l = [];
-        for (const id of squadIds(cid)) { const x = g.players[id]; if (x && x.club === cid && !x.loan) l.push([x.id, x.ca]); }
-        byClub.set(cid, l);
-      }
-      return l;
-    },
-  };
-}
-
-/** trupstatus 1–7 for en spiller hos en ny klub: pladsen efter CA i køberens trup (1 Key de 2 bedste, 2 First Team til 11, 3 Rotation til 16,
- *  ellers 5 Hot Prospect/6 Youngster for de unge og 4 Backup) – *estimeret* (originalen har klubbens ønskeliste) */
-function newClubStatus(g: GameState, p: Player, cid: number, idx?: ClubCaIdx): number {
-  let better = 0;
-  if (idx) { for (const [id, ca] of idx.of(cid)) if (id !== p.id && ca > p.ca) better++; }
-  else better = Object.values(g.players).filter((x) => x.club === cid && !x.loan && x.id !== p.id && x.ca > p.ca).length;
-  if (better < 2) return 1;
-  if (better < 11) return 2;
-  if (better < 16) return 3;
-  const age = ageOn(p.dob, g.date);
-  if (age <= 21) return p.pa > p.ca + 20 ? 5 : 6;
-  return 4;
 }
 
 /** Kontrakten (80 bytes på adressen) i spillets enheder */

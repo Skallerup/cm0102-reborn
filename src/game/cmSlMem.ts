@@ -32,6 +32,7 @@ import { cmGbp, GBP_2001 } from './cmMoney';
 import { K } from './cmFinance';
 import { coachSlotOffsets } from './cmCoachSlots';
 import { cmEuroQualOf } from './cmEuroQual';
+import { planSlotStatus } from './cmSquadPlan';
 
 /** € → £ (cmMoney.ts: 0,86 for den originale database, 2026/27's faktor pr. liga) – sat af buildSlWantMem for spillet */
 let gbpOf: (cid: number | undefined) => number = () => GBP_2001;
@@ -147,28 +148,6 @@ function recOf(p: Player): RecMemo {
   return m;
 }
 
-/** klubbernes spillere [id, CA] (cmContractGame.ts clubCaIdx) */
-function clubCaIdx(g: GameState) {
-  const byClub = new Map<number, [number, number][]>();
-  return {
-    of(cid: number) {
-      let l = byClub.get(cid);
-      if (!l) { l = []; for (const id of squadIds(cid)) { const x = g.players[id]; if (x && x.club === cid && !x.loan) l.push([x.id, x.ca]); } byClub.set(cid, l); }
-      return l;
-    },
-  };
-}
-/** (cmContractGame.ts newClubStatus) */
-function newClubStatus(g: GameState, p: Player, cid: number, idx: ReturnType<typeof clubCaIdx>): number {
-  let better = 0;
-  for (const [id, ca] of idx.of(cid)) if (id !== p.id && ca > p.ca) better++;
-  if (better < 2) return 1;
-  if (better < 11) return 2;
-  if (better < 16) return 3;
-  const age = ageOn(p.dob, g.date);
-  if (age <= 21) return p.pa > p.ca + 20 ? 5 : 6;
-  return 4;
-}
 /** (cmContractGame.ts valueOf) */
 function valueOf(g: GameState, p: Player | undefined, clubId: number): number {
   const club = g.clubs[clubId];
@@ -800,14 +779,18 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   let rand: (n: number) => number = () => { throw new Error('cmContractGame: rand uden frø'); };
   const envOf = () => (env ??= boardEnv(g, g.date, undefined, true));
   const base: CmCtx = { m, rand: (n) => rand(n), useLog: opts.useLog, call: (adr, ...a) => call(adr, a) };
-  const caIdx = clubCaIdx(g);
   const call = (adr: number, a: number[]): number => {
     if (opts.call) { const v = opts.call(adr, a); if (v !== undefined) return v; }
     switch (adr) {
       case 0x849f00: {
         const withThis = a.length === 4, st = a[withThis ? 1 : 0] >>> 0, club = a[withThis ? 2 : 1] >>> 0, out = withThis ? a[3] >>> 0 : 0;
         const p = byStaffOf().get(st), cid = m.s32(club);
-        if (p && m.u32(st + 0x39) !== club && g.clubs[cid]) { if (out) m.w32(out, 0xb); return newClubStatus(g, p, cid, caIdx); }
+      if (p && m.u32(st + 0x39) !== club && g.clubs[cid]) {
+        // en anden klub end hans: 0x849ce0 på køberens pladser (ønskelisten, som spillet gemmer i GameState.cmPlan – hukommelsen her har
+        // ikke pladserne); ikke på listen → originalens kode (kontrakt/menneske/7)
+        const s = planSlotStatus(g.cmPlan?.[cid]?.s, p.id);
+        if (s) { if (out) m.w8(out, s.job); return s.status; }
+      }
         return withThis ? slCall(gc, adr, a[0], ...a.slice(1)) : slCall(gc, adr, slmOf(m), ...a);
       }
       case 0x846920: case 0x844780: return slCall(gc, adr, slmOf(m), ...a);

@@ -61,7 +61,10 @@ describe('computerklubbernes kontrakter på spillets data', () => {
     const [from, to] = [ai[0], ai[1]];
     // en spiller, køberen giver et tilbud (0x4cda70); uden tilbud gælder spillets egen kontrakt
     const cands = Object.values(g.players).filter((x) => x.club === from.id && !x.loan && x.contract).sort((a, b) => b.ca - a.ca);
-    const p = cands.find((x) => cmAiTerms(g, x, to.id)?.offered)!;
+    // køberen har ham på sin ønskeliste (0x849f00 → 0x849ce0: pladsens status, her +0x24 = 4 → 2 First Team) – uden plads giver 0x849f00
+    // status 7 som i originalen, og 0x4cda70 byder ikke (før: newClubStatus' skøn efter CA)
+    const onList = (x: typeof cands[number]) => { (g.cmPlan ??= {})[to.id] = { s: [[0xb, 0, 4, x.id, -1, -1, 0, 1, 2001]], st: 0, fm: 0, c: 0 }; return x; };
+    const p = cands.find((x) => cmAiTerms(g, onList(x), to.id)?.offered)!;
     expect(p).toBeDefined();
     const t = cmAiTerms(g, p, to.id)!;
     expect(t.offered).toBe(true);
