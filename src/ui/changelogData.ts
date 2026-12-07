@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.32',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillerinstruktioner: med Marking Man kan du nu vælge den modstander, spilleren skal dække (eller \"Opposition\" = manden over for), og motoren dækker ham. Instruktionskolonnerne bevarer dialogens øvrige valg, og et langt tryk åbner dialogen på mobil.", en: "Player instructions: with Marking Man you can now pick the opponent to mark (or \"Opposition\" = the man opposite), and the engine marks him. The instruction columns keep the dialog's other choices, and a long press opens the dialog on mobile." },
+    ],
+  },
+  {
     version: '0.48.31',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
