@@ -36,6 +36,7 @@ import { STAFF_LIMITS } from './staff';
 import { bookBlockEur, K as CMK } from './cmFinance';
 import type { GameState, Player, Staff, StaffRole } from './types';
 import { recordStaffMove } from './staffMoves';
+import { underOffer } from './cmRetire';
 import { NO_CARRY, registerCarry } from './carry';
 
 export { cmActive, cmStaffOn };
@@ -262,10 +263,34 @@ export function cmStaffInterested(g: GameState, s: Staff): number[] {
   return out;
 }
 
-/** Inf-mærket i Staff Search: 0x4849f0(staff, 0, 0) uden klub (0x485161–0x485466) – Wnt (0x842180-listen ikke tom, se cmStaffInterested)
- *  før Inj (spillerposten +0x61 skadet: 0x62c400 – vores stab har ingen spillerpost, så kun tidligere spillere med en skade), som originalens
- *  rækkefølge (Trn/Bid/Wnt … Inj sidst) */
-export function cmStaffInf(g: GameState, s: Staff): 'Inj' | 'Wnt' | null {
+/** Trn for en stabsperson: get_future_transfer 0x8cca10(staff, 0) – personens +0x86e-byte bit 0x10 og et TRANSFER_MANAGER-bud med tilstand
+ *  +0x2c = 0x13 (add_future_transfer 0x8cb9a0). For en spillende stabsperson er det spillerens bud (cmStatusCode.ts arrangedMove). En
+ *  ikke-spillers bud har tidsnibblen 0 (computerkøberne build_bid 0x8e6444, menneskets Offer Contract 0x8e56a0(staff, klub, 0, −1, 1)), så
+ *  0x8cee70 giver i dag, 0x8c3310 gennemfører straks og kalder aldrig 0x8cb9a0 – bit 0x10 bliver aldrig sat. */
+export function cmStaffFuture(g: GameState, s: Staff): boolean {
+  if (s.cmId === undefined) return false;
+  const pl = s.exPlayer ? g.players[s.exPlayer.pid] : undefined;
+  return !!(pl && pl.club === s.club && (pl.contract?.futureClub || g.offers.some((o) => o.player === pl.id && o.status === 'accepted' && o.cmFut)));
+}
+/** Bid for en stabsperson: is_player_under_offer 0x8cde70(staff, 1) (0x8cdeec–0x8ce0b3). Kun databasens personer (id < [0xae2364]). Med
+ *  den seende manager ([0xb74c26 + 0x300·[0xb77c7a]] ≠ 0): personens bud (0x8c5cf0) tæller, når buddet er offentligt (+0x2d), køberen +8 eller
+ *  personens kontraktklub (0x4cf5a0, ikke type 5) er managerens klub (0x600c90(klub, 0, 1)), eller personen er på managerens shortliste
+ *  (0x7f7490 – stab kan ikke shortlistes); bagefter managerklubbens kontrakttilbud 0x4cc9e0(staff, klub) af type 5. For en ikke-spiller er +0x2d
+ *  altid 0 (build_bid 0x8e5daf/0x8e6029), og menneskets kontrakttilbud er selv et bud med køberen = hans klub – altså cmStaffOpenOffers ikke tom.
+ *  En spillende stabsperson: spillerens bud (cmStatusCode.ts underOffer). */
+export function cmStaffUnderOffer(g: GameState, s: Staff): boolean {
+  if (s.cmId === undefined) return false;
+  const pl = s.exPlayer ? g.players[s.exPlayer.pid] : undefined;
+  if (pl && pl.club === s.club && underOffer(g, pl)) return true;
+  return cmStaffOpenOffers(g, s).length > 0;
+}
+
+/** Inf-mærket i Staff Search: 0x4849f0(staff, 0, 0) uden klub (0x485161–0x485466) i originalens rækkefølge – Trn (cmStaffFuture), Bid
+ *  (cmStaffUnderOffer), Wnt (0x842180-listen ikke tom, se cmStaffInterested) … Inj sidst (spillerposten +0x61 skadet: 0x62c400 – vores stab har
+ *  ingen spillerpost, så kun tidligere spillere med en skade) */
+export function cmStaffInf(g: GameState, s: Staff): 'Trn' | 'Bid' | 'Inj' | 'Wnt' | null {
+  if (cmStaffFuture(g, s)) return 'Trn';
+  if (cmStaffUnderOffer(g, s)) return 'Bid';
   if (cmStaffInterested(g, s).length) return 'Wnt';
   const p = s.exPlayer ? g.players[s.exPlayer.pid] : undefined;
   return p?.injury && p.club === s.club ? 'Inj' : null;

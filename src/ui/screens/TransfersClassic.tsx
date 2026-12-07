@@ -472,7 +472,7 @@ function StaffSearch() {
     render: (s) => <span className="link" onClick={() => nav({ name: 'staff', id: s.id })}>{s.last}{s.first ? `, ${s.first}` : ''}</span> };
   // Inf (CM 01/02): Inj/Wnt for stab, sorterbar (ejerens billede 44) – kun den originale database i ægte tilstand
   const infCol: CxCol<Staff> = cm
-    ? { key: 'inf', label: t('cl.tn.inf'), sort: (s) => { const x = cmStaffInf(g, s); return x === 'Inj' ? 2 : x === 'Wnt' ? 1 : 0; },
+    ? { key: 'inf', label: t('cl.tn.inf'), sort: (s) => { const x = cmStaffInf(g, s); return x === 'Inj' ? 4 : x === 'Trn' ? 3 : x === 'Bid' ? 2 : x === 'Wnt' ? 1 : 0; },
       render: (s) => { const x = cmStaffInf(g, s); return x ? <button className={`cx-inf ${x === 'Inj' ? 'bad full' : ''}`} onClick={() => nav({ name: 'staff', id: s.id, state: { sttab: 'transfer' } })}>{t(`cl.tag.${x}`)}</button> : null; } }
     : { key: 'inf', label: t('cl.tn.inf'), render: () => null };
   const clubCol: CxCol<Staff> = { key: 'club', label: t('cl.st.clubNation'), cls: 'c-club', render: (s) => (clubOf(s) ? <span className="link" onClick={() => nav({ name: 'club', id: clubOf(s) })}>{where(s)}</span> : where(s)), sort: where };
