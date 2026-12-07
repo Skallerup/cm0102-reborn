@@ -940,6 +940,14 @@
 .cx-tidlg-menu button { background: none; border: 0; border-bottom: 1px solid #4fa034; color: #fff; text-align: left; padding: 5px 14px; font-size: 14px; cursor: pointer; }
 .cx-tidlg-menu button:hover, .cx-tidlg-menu button.on { background: #57b03c; color: #fff21f; }
 .cx-tidlg-foot { margin-top: 18px; }
+.cx-pidlg { top: 70px; padding-top: 10px; }
+.cx-pidlg-head { position: relative; margin-bottom: 12px; padding: 10px; font-size: 20px; border-left: 2px solid #1a1aa0; }
+.cx-pidlg-pick { position: absolute; left: 6px; top: 6px; width: 16px; height: 18px; padding: 0; background: #000; color: #fff; border: 1px solid #1a1aa0; font-size: 10px; cursor: pointer; }
+.cx-pidlg-menu { left: 22px; right: auto; top: 4px; text-align: left; font-weight: 400; }
+.cx-pidlg-menu button { font-size: 13px; padding: 3px 12px; }
+.cx-pidlg-row { grid-template-columns: minmax(150px, 2.4fr) repeat(5, minmax(60px, 1fr)); min-height: 33px; }
+.cx-pidlg .cx-tich { min-height: 28px; margin: 1px 4px; }
+@media (max-width: 760px) { .cx-pidlg-row { grid-template-columns: 1fr repeat(5, auto); } }
 @media (max-width: 760px) { .cx-tidlg { left: 0; right: 0; } .cx-tidlg-row { grid-template-columns: 1fr repeat(4, auto); } .cx-tidlg-lbl { font-size: 15px; } }
 .cm-agg { position: absolute; right: 110px; bottom: 4px; font-size: 13px; font-weight: 800; color: inherit; opacity: 0.9; } .cm-team.away { position: relative; }
 .cx-menu-pop.cx-menu-clubs { max-height: 80vh; overflow-y: auto; }

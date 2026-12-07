@@ -25,6 +25,7 @@ import type { Fixture, TableRow, MatchReport, MatchStatsSide, Tactic, OppInstruc
 import { compName, natName, t } from '../../i18n';
 import { Bar, ClubLink, Crest, Panel, Pct, PlayerLink, posStr, Rating, Tabs } from '../components';
 import { useGame, useNav } from '../core';
+import { PlayerInstrDialog, applyPlayerInstr } from './PlayerInstrDialog';
 import { commentaryText, lineSounds, reportLines } from '../commentary';
 import { loadMatchTexts } from '../matchTexts';
 import { chant, playSample, preloadMatchSounds, startCrowd, stopCrowd, stopMatchSounds } from '../matchSound';
@@ -1533,6 +1534,8 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
   const [zone, setZone] = useState<Zone>({ zx: 0, zy: 0 });
   const [ctx, setCtx] = useState<{ slot: number; x: number; y: number } | null>(null);
   const tac = (editable && draft) || lv.tactic;
+  /** CM 01/02: højreklik på en af de 11 i listen → spillerinstruktionerne (0x8a5330) */
+  const [piSlot, setPiSlot] = useState<number | null>(null);
   const edit = (f: (t: Tactic) => Tactic) => { if (editable && setDraft) setDraft(f(structuredClone(tac))); };
   // løbepile (højreklik og træk) – som på taktikskærmen
   const rd = useRunDrag(pitchRef, (slot, run) => edit((t2) => { t2.individual[slot] = { ...t2.individual[slot], run: run ?? undefined }; return t2; }), (slot, x, y) => setCtx({ slot, x, y }));
@@ -1597,6 +1600,7 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
     const cur = instrVal(t2, slot, vc.k);
     const next = (cur + 1) % vc.n;
     (t2.individual[slot] as unknown as Record<string, number | boolean>)[vc.k] = vc.n === 2 ? next === 1 : next;
+    delete t2.individual[slot].cm;                                // det gamle trin gælder igen (dialogens ord ville skjule det)
     return t2;
   });
   const saved = g.savedTactics;
@@ -1624,6 +1628,7 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
         <button className="cx-mt-tbtn" disabled={!editable || !g.lastMatchTactic} title={!rebornOn('helpTexts') ? undefined : t('cl.mt.lastHint')} onClick={() => onLastMatch?.()}>{t('cl.mt.lastMatch')}</button>
         <CxDrop className="cx-green" label={t('cl.mt.edit')} fixed align="right" items={editMenu} />
       </div>
+      {piSlot !== null && tac.lineup[piSlot] > 0 && <PlayerInstrDialog tac={tac} slot={piSlot} editable={!!editable} onClose={() => setPiSlot(null)} onOk={(cm) => { edit((t2) => applyPlayerInstr(t2, cm)); setPiSlot(null); }} />}
       {pane === 'ti' && <TeamInstrDialog tac={tac} on={on.map((x) => x.id)} editable={!!editable} onClose={() => setPane('list')} onOk={(f) => { edit(f); setPane('list'); }} />}
       {pane === 'save' && (
         <div className="cx-ts-body cx-mt-tibox">
@@ -1642,7 +1647,8 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
             const p = pl(r.id);
             const iv = vc && r.slot !== undefined ? instrVal(tac, r.slot, vc.k) : undefined;
             return (
-              <tr key={r.id} className={`${r.dim ? 'dim' : ''} ${(drag ?? pick) !== null && r.id !== (drag ?? pick) ? 'drop' : ''} ${pick === r.id ? 'picked' : ''}`} {...dnd(r.id, r.live || lv.bench.includes(r.id))}>
+              <tr key={r.id} className={`${r.dim ? 'dim' : ''} ${(drag ?? pick) !== null && r.id !== (drag ?? pick) ? 'drop' : ''} ${pick === r.id ? 'picked' : ''}`} {...dnd(r.id, r.live || lv.bench.includes(r.id))}
+                onContextMenu={(e) => { const i = tac.lineup.indexOf(r.id); if (!r.live || i < 0 || i >= 11) return; e.preventDefault(); setPiSlot(i); }}>
                 <td className="btn-col"><span className="cx-rowbtn narrow">{r.num ?? ''}</span></td>
                 <td className="c-name">{p ? <span className="link" onClick={(e) => { e.stopPropagation(); navP({ name: 'player', id: p.id }); }}>{`${p.first} ${p.last}`.trim()}</span> : '?'}</td>
                 <td className={`c-pos ${r.noteOn ? 'cx-on-note' : ''}`}>{r.note ?? (tac.captain === r.id && r.live ? <span className="cx-capt" draggable={editable} onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.setData('text/plain', 'capt'); setTimeout(() => setDragCapt(true), 0); }} onDragEnd={() => setTimeout(() => setDragCapt(false), 0)}>capt</span> : '')}</td>

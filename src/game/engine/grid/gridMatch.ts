@@ -20,7 +20,7 @@ import './shotParts/R4';
 import './shotParts/R6';
 import './shotParts/R7';
 import * as H from './helpers';
-import { humanTeamFlags, instrBig, instrOf, mapTactic, setTeamOption, tableCell, tableCellTo, TC, type Table } from './tacticTable';
+import { humanTeamFlags, instrBig, instrOf, mapTactic, setTeamOption, tbOf, tableCell, tableCellTo, TC, type Table } from './tacticTable';
 import { aiPrematch, PREMATCH_ATTR_KEYS, recordAttr } from './aiPrematch';
 import { aiTeamSetup, captainInputOf, joinedOf, keepBack, type AiPickCtx } from './aiTeam';
 import { captainValue } from './roleScore';
@@ -1045,7 +1045,7 @@ function makePlayer(p: Player, side: Side, slot: number, tactic: Tactic, base?: 
   // MATCH_PLAYER::init 0x6eaea0 (player-state-bytes.md): agitation = gulvet 2·(25 − Temperament), +0xff = trunc((trunc(mot/2) + Dirtiness + 10)/4)
   // med motivationen +0x100 fra initMotivation
   const bff = mv.bff;
-  const iv = instrOf(tactic.individual?.[slot], base), instr = instrBig(iv), tacticByte = base?.tb ?? 0x12;
+  const iv = instrOf(tactic.individual?.[slot], base), instr = instrBig(iv), tacticByte = tbOf(tactic.individual?.[slot], base?.tb);
   const form = Math.min(0, H.positionFit(pos, posAttack, r, sh('versatility'), (iv.lo & 0x200000) !== 0));
   // fødderne: spillerposten +0x30/+0x3b (Player.feet, original database); ellers *estimeret* 20/8 ud fra p.foot
   const lf = p.feet?.[0] ?? (p.foot === 'L' || p.foot === 'B' ? 20 : 8), rf = p.feet?.[1] ?? (p.foot === 'R' || p.foot === 'B' ? 20 : 8);
@@ -1577,7 +1577,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       if (new Set(want).size !== want.length) return;                                         // opstillingen passer ikke med banen
       on.forEach((q, n) => {
         const slot = want[n], ps0 = map.slotOf[slot] ?? slot, ts = t.slots[slot];
-        q.slot = slot; q.pslot = ps0; q.tbl = map.table; q.pos = map.masks[ps0]; q.posAttack = map.masks2[ps0]; q.tacticByte = map.tb[ps0];
+        q.slot = slot; q.pslot = ps0; q.tbl = map.table; q.pos = map.masks[ps0]; q.posAttack = map.masks2[ps0]; q.tacticByte = tbOf(t.individual?.[slot], map.tb[ps0]);
         q.instr = instrBig(instrOf(t.individual?.[slot], { lo: map.lo[ps0], hi: map.hi[ps0] }));
         q.isKeeper = q.pos === L.POS.keeper;
         let bx = clampX(Math.round((ts.y / 100) * 8)), by = Math.min(10, Math.round((ts.x / 100) * 11));

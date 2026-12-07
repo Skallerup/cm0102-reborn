@@ -288,9 +288,11 @@ export function teamFlagsOf(team: TeamLike, base = TEAM_DEFAULT): number {
  *  0x200 holdets tackling, 0x800/0x1000 let/hård). *estimeret*: vores mellemværdier (runs 1, longShots 1, crossing 1, false) beholder
  *  pladsens værdi; "blandet" afleveringer 0x2, normal tackling 0x400 og pres 0 = 0x4000 er gæt ("?"). */
 export function instrOf(pi: { runs: number; runWithBall: boolean; longShots: number; throughBalls: boolean; crossing: number; freeRole: boolean; holdUp?: boolean;
-  passing?: number; tackling?: number; closingDown?: number } | undefined, base: { lo: number; hi: number } = INSTR_DEFAULT): { lo: number; hi: number } {
+  passing?: number; tackling?: number; closingDown?: number; cm?: CmInstr } | undefined, base: { lo: number; hi: number } = INSTR_DEFAULT): { lo: number; hi: number } {
   let v = { lo: base.lo >>> 0, hi: base.hi >>> 0 };
   if (!pi) return v;
+  // CM 01/02's spillerinstruktionsdialog (0x8a5330) skriver hele ordet +0x188b – brugt som det er (ingen oversættelse)
+  if (pi.cm) return { lo: pi.cm.lo >>> 0, hi: pi.cm.hi >>> 0 };
   if (pi.passing !== undefined) v = setInstr(v, pi.passing === 0 ? 0x4 : pi.passing === 2 ? 0x10 : 0x2);
   if (pi.tackling !== undefined) v = setInstr(v, pi.tackling === 0 ? 0x800 : pi.tackling === 2 ? 0x1000 : 0x400);
   if (pi.closingDown !== undefined) v = setInstr(v, pi.closingDown === 0 ? 0x4000 : pi.closingDown === 2 ? 0x8000 : 0x2000);
@@ -302,4 +304,47 @@ export function instrOf(pi: { runs: number; runWithBall: boolean; longShots: num
   if (pi.throughBalls) v = setInstr(v, 0x1, true);
   if (pi.crossing === 0) v = setInstr(v, 0x8, true); else if (pi.crossing === 2) v = setInstr(v, 0x4, true);
   return v;
+}
+
+// ---------------------------------------------------------------- spillerinstruktionsdialogen (0x8a5330, taktikskærmen: højreklik på en af de 11)
+/** Originalens fulde instruktion for en plads: +0x188b (lo/hi, sub_5b5270) og taktikbyten +0x5b4 (sub_5b57c0; Marking i bit 0..2) */
+export interface CmInstr { lo: number; hi: number; tb: number }
+/** pladsens taktikbyte: dialogens værdi, ellers pladsens (forudindstillingens/standardens) */
+export const tbOf = (pi: { cm?: CmInstr } | undefined, base: number | undefined): number => (pi?.cm ? pi.cm.tb & 0xff : base ?? TACTIC_BYTE_DEFAULT);
+/** Dialogens rækker i originalens rækkefølge: [label-nøgle, valg [tekst-nøgle, bit]] – bittene fra 0x8a5330 (and edi/ebx, bit pr. knap).
+ *  Marking (row 'mark') er taktikbyten: None 1, Zonal 2, Man 4 (setter 0x5b57d0, gruppen 0x7). */
+export const PI_ROWS: { k: string; hi?: true; tb?: true; opts: [string, number][] }[] = [
+  { k: 'passing', opts: [['team', 0x1], ['mixed', 0x2], ['short', 0x4], ['direct', 0x8], ['long', 0x10]] },
+  { k: 'tackling', opts: [['team', 0x200], ['normal', 0x400], ['easy', 0x800], ['hard', 0x1000]] },
+  { k: 'pressing', opts: [['team', 0x2000], ['no', 0x4000], ['yes', 0x8000]] },
+  { k: 'passTo', opts: [['rlc', 0x20], ['left', 0x40], ['centre', 0x80], ['right', 0x100]] },
+  { k: 'spA', opts: [['normal', 0x10000], ['back', 0x40000000], ['forward', 0x20000]] },
+  { k: 'spD', opts: [['normal', 0x40000], ['back', 0x80000], ['forward', 0x80000000]] },
+  { k: 'free', opts: [['no', 0x100000], ['yes', 0x200000]] },
+  { k: 'runs', opts: [['no', 0x400000], ['yes', 0x800000]] },
+  { k: 'runBall', opts: [['no', 0x1000000], ['yes', 0x2000000]] },
+  { k: 'holdUp', opts: [['no', 0x4000000], ['yes', 0x8000000]] },
+  { k: 'long', opts: [['no', 0x10000000], ['yes', 0x20000000]] },
+  { k: 'through', hi: true, opts: [['no', 0x2], ['yes', 0x1]] },
+  { k: 'cross', hi: true, opts: [['no', 0x8], ['yes', 0x4]] },
+  { k: 'marking', tb: true, opts: [['zonal', 0x2], ['none', 0x1], ['man', 0x4]] },
+];
+/** sat-tjek som dialogen (bit i ordet/byten) */
+export function piIsSet(v: CmInstr, row: (typeof PI_ROWS)[number], bit: number): boolean {
+  return ((row.tb ? v.tb : row.hi ? v.hi : v.lo) & bit) >>> 0 !== 0;
+}
+/** et klik i dialogen: sub_5b5290 (gruppen ryddes) / 0x5b57d0 (taktikbyte & 0xf8 | værdi) */
+export function piSet(v: CmInstr, row: (typeof PI_ROWS)[number], bit: number): CmInstr {
+  if (row.tb) return { ...v, tb: ((v.tb & 0xf8) | bit) & 0xff };
+  const r = setInstr(v, bit, !!row.hi);
+  return { lo: r.lo, hi: r.hi, tb: v.tb };
+}
+/** pladsens gældende instruktion (det motoren bruger, gridMatch.ts): dialogens ord, ellers instrOf over pladsens værdi i taktikken */
+export function slotCmInstr(t: { slots: { pos: string; x: number; y: number }[]; formation: string; positions?: PositionsLike | null;
+  individual: Parameters<typeof instrOf>[0][] & { cm?: CmInstr }[] }, slot: number): CmInstr {
+  const pi = t.individual[slot];
+  if (pi?.cm) return { ...pi.cm };
+  const map = mapTactic(t.slots, t.formation, t.positions), ps = map.slotOf[slot] ?? slot;
+  const v = instrOf(pi, { lo: map.lo[ps], hi: map.hi[ps] });
+  return { lo: v.lo, hi: v.hi, tb: tbOf(pi, map.tb[ps]) };
 }

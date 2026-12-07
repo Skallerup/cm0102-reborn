@@ -23,6 +23,8 @@ import { useGame, useNav, useRouteState } from '../core';
 import { Head } from './common';
 import { shapeName } from './Tactics';
 import { LastMatchView, TeamInstrDialog } from './Match';
+import { PlayerInstrDialog, applyPlayerInstr, piRowLabel } from './PlayerInstrDialog';
+import { slotCmInstr } from '../../game/engine/grid/tacticTable';
 import { ZonePitch, type Zone } from './ZonePitch';
 import { mirrorPositions, movePost, slotMoved } from '../../game/engine/grid/tacticPositions';
 import { cmLoadPreset, positionsValid } from '../../game/engine/grid/tacticTable';
@@ -38,6 +40,8 @@ const lum = (hex: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m)
 const VIEWS = ['pos', 'cond', 'goals', 'form', 'avr', '-', 'passing', 'tackling', 'pressing', 'passTo', 'spA', 'spD', 'free', 'runs', 'runBall', 'holdUp', 'long', 'through', 'cross', 'marking'] as const;
 type View = Exclude<(typeof VIEWS)[number], '-'>;
 /** View-menuens tekster (CM 01/02: Position(s) · Condition · Goals · Form · Average Rating · — · Passing … Marking) */
+/** View-menuens instruktionskolonner = dialogens rækker (PI_ROWS) */
+const VIEW_PI = new Set<string>(['passing', 'tackling', 'pressing', 'passTo', 'spA', 'spD', 'free', 'runs', 'runBall', 'holdUp', 'long', 'through', 'cross', 'marking']);
 const VIEW_LABEL: Record<View, string> = { pos: 'cl.sq.positions', cond: 'cl.tac.v.cond', goals: 'cl.sq.goals', form: 'col.form', avr: 'cl.tac.vm.avr', passing: 'attr.passing', tackling: 'attr.tackling', pressing: 'cl.mt.ti.pressing', passTo: 'cl.tac.vm.passTo', spA: 'cl.tac.vm.spA', spD: 'cl.tac.vm.spD', free: 'cl.tac.vm.free', runs: 'cl.tac.vm.runs', runBall: 'cl.tac.vm.runBall', holdUp: 'cl.tac.vm.holdUp', long: 'attr.longShots', through: 'cl.tac.vm.through', cross: 'cl.tac.vm.cross', marking: 'attr.marking' };
 type Pane = 'overview' | 'with' | 'without';
 
@@ -63,6 +67,8 @@ export function ClassicTactics() {
   const [lastOpen, setLastOpen] = useRouteState('tlast', false);
   const [penScreen, setPenScreen] = useRouteState('tpens', false);
   const [tiOpen, setTiOpen] = useState(false);
+  /** CM 01/02: højreklik på en af de 11 i listen → spillerinstruktionerne (0x8a5330) */
+  const [piSlot, setPiSlot] = useState<number | null>(null);
   const [runMenu, setRunMenu] = useState<{ slot: number; x: number; y: number } | null>(null);
   const [pick, setPick] = useState<number | null>(null); // valgt spiller (i listen)
   const [slotSel, setSlotSel] = useState<number | null>(null); // valgt plads (på banen)
@@ -156,28 +162,13 @@ export function ClassicTactics() {
   /** Højre kolonne i listen følger View-menuens valg (instruktionerne gælder kun de 11 – udskiftere har ingen plads) */
   const value = (p: Player, slot?: Slot): ReactNode => {
     const i = tac.lineup.indexOf(p.id);
-    const ind = i >= 0 ? tac.individual[i] : undefined;
-    const yn = (b: boolean | undefined) => (ind ? (b ? t('common.yes') : t('common.no')) : '');
-    const lvl = (k: string, v: number | undefined) => (ind && v !== undefined ? t(`cl.mt.lvl.${k}${v}`) : '');
+    // instruktionskolonnerne: dialogens valg (originalens tekster) for pladsens gældende ord
+    if (VIEW_PI.has(view)) return i >= 0 && i < 11 ? piRowLabel(slotCmInstr(tac, i), view) : '';
     switch (view) {
       case 'pos': return slot ? slotName(slot) : '';
       case 'goals': return p.stats.goals;
       case 'form': return p.form.length ? (p.form.slice(-5).reduce((a, x) => a + x, 0) / Math.min(5, p.form.length)).toFixed(1) : '-';
       case 'avr': return p.stats.ratingCount ? avgRating(p).toFixed(2) : '-';
-      case 'passing': return lvl('p', ind && (ind.passing ?? tac.team.passing));
-      case 'tackling': return lvl('t', ind && (ind.tackling ?? tac.team.tackling));
-      case 'pressing': return lvl('g', ind && (ind.closingDown ?? tac.team.closingDown));
-      case 'passTo': return tac.team.playmaker === p.id ? '✓' : '';
-      case 'spA': return lvl('g', ind?.setPieces);
-      case 'spD': return '';
-      case 'free': return yn(ind?.freeRole);
-      case 'runs': return lvl('g', ind?.runs);
-      case 'runBall': return yn(ind?.runWithBall);
-      case 'holdUp': return yn(ind?.holdUp);
-      case 'long': return lvl('g', ind?.longShots);
-      case 'through': return yn(ind?.throughBalls);
-      case 'cross': return lvl('g', ind?.crossing);
-      case 'marking': return yn(ind?.tightMarking);
       default: return <Cond p={p} />;
     }
   };
@@ -185,7 +176,8 @@ export function ClassicTactics() {
     <div key={p.id} className={`cx-tac-row ${kind} ${pick === p.id ? 'on' : ''} ${!available(p) ? 'unavail' : ''}`} draggable={!coarse()}
       onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(p.id)); setTimeout(() => setDrag(p.id), 0); }} onDragEnd={() => setTimeout(() => setDrag(null), 0)} onClick={() => clickRow(p)}
       onDragOver={(e) => { if (dragCapt ? tac.lineup.includes(p.id) : drag !== null && drag !== p.id) e.preventDefault(); }}
-      onDrop={(e) => { e.preventDefault(); if (dragCapt) giveCaptain(p.id); else if (drag !== null) swapPlayers(drag, p.id); setDrag(null); }}>
+      onDrop={(e) => { e.preventDefault(); if (dragCapt) giveCaptain(p.id); else if (drag !== null) swapPlayers(drag, p.id); setDrag(null); }}
+      onContextMenu={(e) => { const i = tac.lineup.indexOf(p.id); if (kind !== 'xi' || i < 0 || i >= 11) return; e.preventDefault(); setPiSlot(i); }}>
       <button className="cx-tac-num" title={kind === 'xi' || !rebornOn('helpTexts') ? undefined : t(kind === 'bench' ? 'cl.tac.fromBench' : 'cl.tac.toBench')}
         onClick={(e) => { e.stopPropagation(); toggleBench(p.id); }}>{label}</button>
       <span className="cx-tac-name" onDoubleClick={(e) => { e.stopPropagation(); nav({ name: 'player', id: p.id }); }}>{p.first ? `${p.first} ` : ''}{p.last}</span>
@@ -316,6 +308,9 @@ export function ClassicTactics() {
         <div className="cx-tac-hint">
           <button className="cx-greybtn cx-run-btn" onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setRunMenu({ slot: slotSel, x: r.left, y: r.top - 320 }); }}>➚ {t('cl.tac.run')}</button>
         </div>
+      )}
+      {piSlot !== null && tac.lineup[piSlot] > 0 && (
+        <PlayerInstrDialog tac={tac} slot={piSlot} onClose={() => setPiSlot(null)} onOk={(cm) => { change(applyPlayerInstr(tac, cm)); setPiSlot(null); }} />
       )}
       <ClassicFoot cols="3fr 1fr">
         <button className="cx-tac-cancel" onClick={cancel}>{t('common.cancel')}</button>

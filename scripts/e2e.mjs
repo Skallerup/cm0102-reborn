@@ -1146,6 +1146,20 @@ async function run(look) {
     const eItems = (await page.locator('.cx-drop-pop button').allInnerTexts()).map((x) => x.replace(/^\W+/, '').trim());
     if (eItems.join('|') !== 'Undo|Copy|Copy All|Paste|Reflect|Show Runs') throw new Error(`Edit-menuen: ${eItems.join(' | ')}`);
     await page.keyboard.press('Escape');
+    // spillerinstruktionerne (0x8a5330): højreklik på en af de 11 i listen → dialogen med 14 rækker, ▸-listen med de 10 andre, Ok gemmer ordet
+    await page.locator('.cx-tac-row.xi').nth(3).click({ button: 'right' });
+    await page.waitForSelector('.cx-pidlg', { timeout: 5000 });
+    if ((await page.locator('.cx-pidlg .cx-pidlg-row').count()) !== 14) throw new Error('spillerinstruktionerne: ikke 14 rækker');
+    await page.locator('.cx-pidlg-pick').click();
+    if ((await page.locator('.cx-pidlg-menu button').count()) !== 10) throw new Error('▸-listen viser ikke de 10 andre af de 11');
+    await page.locator('.cx-pidlg-menu button').first().click();
+    await page.locator('.cx-pidlg .cx-pidlg-row', { hasText: 'Long Shots' }).locator('.cx-tich', { hasText: 'Yes' }).click();
+    if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-spillerinstruktioner.png` });
+    await page.locator('.cx-pidlg .cx-tidlg-foot button.primary').click();
+    await page.waitForSelector('.cx-pidlg', { state: 'detached', timeout: 5000 });
+    await page.locator('.cx-foot .cx-tac-ok').click();
+    await page.waitForTimeout(150);
+    if (!(await gs(() => (window.__cm.gs().tactic.individual ?? []).some((x) => x?.cm && (x.cm.lo & 0x20000000))))) throw new Error('spillerinstruktionen (Long Shots Yes) blev ikke gemt');
   });
   await step('konto og opdateringsmails efter første sæson', async () => {
     const title = await t('news.title');

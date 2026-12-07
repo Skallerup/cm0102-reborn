@@ -633,6 +633,9 @@ export interface PlayerInstructions {
   closingDown?: number;
   /** Dødbolde: 0 bliver hjemme, 1 normal, 2 går med frem i feltet */
   setPieces?: number;
+  /** CM 01/02's spillerinstruktionsdialog (højreklik på en af de 11 i listen, 0x8a5330): hele pladsens instruktionsord +0x188b (lo/hi) og
+   *  taktikbyten +0x5b4 (Marking) – motoren bruger dem som de er (tacticTable.ts instrOf/tbOf). Udeladt = felterne ovenfor oven på pladsens værdi. */
+  cm?: { lo: number; hi: number; tb: number };
 }
 
 export interface Slot {
