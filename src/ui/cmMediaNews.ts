@@ -270,6 +270,7 @@ export function cmBddBody(g: GameState, n: NewsItem): string {
   if (Number(q.t) === 0x34) return cmBdd34Body(g, n);
   if (Number(q.t) === 0x33) return cmBdd33Body(g, n);
   if (Number(q.t) === 0x2f || Number(q.t) === 0x31) return cmBdd2f31Body(g, n);
+  if (Number(q.t) === 0x2a) return cmBdd2aBody(g, n);
   if (Number(q.t) !== 0x2b) return '';
   const local = cmMediaLocal(g, club);
   const F = Number(q.F) | 0;
@@ -282,6 +283,29 @@ export function cmBddBody(g: GameState, n: NewsItem): string {
   const body = t(`cmbb.${key}`, {
     club: clubNm, clubS: possessive(lang, clubNm), player, playerLast: last, playerLastS: possessive(lang, last), ptype,
     nation: g.nations[c?.nation ?? -1]?.name ?? '', nat, anNat: art(nat, false), AnNat: art(nat, true), media, AnMedia: art(media, true), comp,
+  });
+  const r = cmBddReply(Number(q.own) === 1, Number(q.s13) | 0, Number(q.age) | 0, Number(q.pm) > 0);
+  return r ? `${body}\n\n${t(`cmbp.${r}`, { mgr: String(q.mgr ?? ''), playerLast: last, playerLastS: possessive(lang, last) })}` : body;
+}
+
+// ── NewsItem 0xbdd type 0x2a (den unge spiller, 0x744240 @0x744660: alder < 22, +0x22 = 0, ikke 0x2e/0x29; varianten rand(4)) – tabellen
+// 0x74ad2c[1] = 0x746851, derefter svaret 0x749d35 (som 0x2b). Kørt af i unicorn (tests/fixtures/cm-bdd2a-744f80.json) ──
+/** brødtekstens streng: varianten 0 → a406d0 (medietypen), 1 → a408c0/a407e4 (nationaliteten), 2 → a40aa0/a40978, ellers a40cdc/a40bb0
+ *  (lokal/udenlandsk klub som 0x2b). Beskrivelsen 0x5465a0 kun for variant ≥ 2 */
+export const cmBdd2aPick = (v: number, local: boolean): string =>
+  v === 0 ? 'a406d0' : v === 1 ? (local ? 'a408c0' : 'a407e4') : v === 2 ? (local ? 'a40aa0' : 'a40978') : local ? 'a40cdc' : 'a40bb0';
+
+function cmBdd2aBody(g: GameState, n: NewsItem): string {
+  const { q, club, c, lang, clubNm, pos } = bddCommon(g, n);
+  const v = Number(q.v) | 0, F = Number(q.F) | 0, local = cmMediaLocal(g, club);
+  const d = v >= 2 ? cmPlayerDesc(Number(q.s0), Number(q.m), F, Number(q.a18), Number(q.b22)) : '';
+  const ptype = d ? t(`cmbw.${d}`) : pos;
+  const player = String(q.player ?? ''), last = String(q.playerLast ?? player);
+  const nation = g.nations[c?.nation ?? -1]?.name ?? '';
+  const media = cmMediaTypeName(g, Number(q.mk), club, local, q.mname === undefined ? undefined : String(q.mname));
+  const body = t(`cmbb.${cmBdd2aPick(v, local)}`, {
+    club: clubNm, clubS: possessive(lang, clubNm), player, ptype, Ptype: ptype.charAt(0).toUpperCase() + ptype.slice(1),
+    nation, nationS: possessive(lang, nation), nat: cmNatAdj(g, c?.nation), media, AnMedia: art(media, true),
   });
   const r = cmBddReply(Number(q.own) === 1, Number(q.s13) | 0, Number(q.age) | 0, Number(q.pm) > 0);
   return r ? `${body}\n\n${t(`cmbp.${r}`, { mgr: String(q.mgr ?? ''), playerLast: last, playerLastS: possessive(lang, last) })}` : body;

@@ -346,7 +346,7 @@ function deliverBdd(g: GameState, x: DayMem, p: Player, item: number, to: number
   if (t === 0x34) storyStats.bdd34 = Array.from({ length: 0x1e }, (_, i) => slot(0x11 + i));
   if (t === 0x34 && slot(0x11) !== 0) { deliverBdd34(g, x, p, item, to); return; }
   // plads 0x11 ≠ 0 forskyder pladserne fra 0x12 (0x7e4fa0) – for 0x2b sker det ikke; typer uden porteret tekst tælles
-  if ((t !== 0x2b && t !== 0x2f && t !== 0x31) || slot(0x11) !== 0) { storyStats.noText++; return; }
+  if ((t !== 0x2a && t !== 0x2b && t !== 0x2f && t !== 0x31) || slot(0x11) !== 0) { storyStats.noText++; return; }
   const st = x.M.W.W.staffOf(p) ?? 0, s0 = slot(0), sp = st >>> 0;
   const s23 = slot(0x23) >>> 0, mg = mgrOf(g, cid), mid = slot(0x21);
   const pr = x.pundits.find((q) => q.id === mid);

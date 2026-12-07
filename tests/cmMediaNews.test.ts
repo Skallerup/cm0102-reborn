@@ -2,7 +2,7 @@
 // lokal/udenlandsk er kørt af i unicorn (hele exe'en på dagsbilledet k-2001-10-13, Everton = lokal for en engelsk manager, Roma = udenlandsk).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CM_MEDIA_STORY, cmBdd33Pick, cmBdd34Pick, cmBdd34Star, cmBdd2f31Pick, cmBddBody, cmBddHideClub, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
+import { CM_MEDIA_STORY, cmBdd2aPick, cmBdd33Pick, cmBdd34Pick, cmBdd34Star, cmBdd2f31Pick, cmBddBody, cmBddHideClub, cmBddHeadKey, cmBddPick, cmBddReply, cmMediaStoryBody, cmMediaTypeName, cmPlayerDesc } from '../src/ui/cmMediaNews';
 import { en } from '../src/i18n/en';
 import { STORY_TEXT, storyHeadline } from '../src/game/cmStoriesGame';
 import { cmBdd33HeadKey, cmBdd34HeadKey, cmBddTypeHeadKey } from '../src/game/cmStory34';
@@ -77,6 +77,29 @@ describe('0xbdd typerne 0x2f og 0x31 (0x744f80)', () => {
   it('brødtekstens streng (260 kald) og overskriften (16)', () => {
     for (const [tp, v, st, sc, c4, s0, k] of fx.pick) expect(cmBdd2f31Pick(tp, v, st, sc, c4, s0), JSON.stringify([tp, v, st, sc, c4])).toBe(k);
     for (const [tp, v, s0, k] of fx.head) expect(cmBddTypeHeadKey(tp, v, s0)).toBe(k);
+  });
+});
+
+// NewsItem 0xbdd type 0x2a (den unge spiller, 0x746851): strengvalget mod unicorn (tests/fixtures/cm-bdd2a-744f80.json; 908 Everton = lokal)
+describe('0xbdd type 0x2a «Youngster X praised» (0x744f80)', () => {
+  const fx = JSON.parse(readFileSync(new URL('./fixtures/cm-bdd2a-744f80.json', import.meta.url), 'utf8')) as {
+    pick: [number, number, number, string][]; head: [number, number, number, string][]; desc: [number, number, number, string][] };
+  it('brødtekstens streng (40), overskriften (80) og beskrivelsen kun fra variant 2 (20)', () => {
+    for (const [v, c4, l, k] of fx.pick) expect(cmBdd2aPick(v, l === 1), `${v}/${c4}`).toBe(k);
+    for (const [tp, v, s0, k] of fx.head) expect(cmBddTypeHeadKey(tp, v, s0), `${v}/${s0}`).toBe(k);
+    for (const [v, F, w, k] of fx.desc) {
+      expect(cmBdd2aPick(v, true)).toBe(k);
+      if (F) expect(Number(v >= 2 && cmPlayerDesc(8248, 672, F, 19, 0) !== ''), `${v}/${F}`).toBe(w);
+    }
+  });
+  it('teksten bygges på engelsk', () => {
+    for (const [, , , k] of fx.pick) expect(en[`cmbb.${k}`], k).toBeTruthy();
+    for (const [, , , k] of fx.head) expect(en[`cmbh.${k}`], k).toBeTruthy();
+    const body = (p: Record<string, string | number>) => cmBddBody(g,
+      { params: { t: 0x2a, player: 'Marc Vaughan', playerLast: 'Vaughan', mgr: 'Walter Smith', mk: 1, m: 0x240, s0: 196, a18: 19, b22: 0, F: 0, ...p } } as unknown as NewsItem);
+    expect(body({ v: 1, club: 1 })).toMatch(/^Everton .+ Marc Vaughan has been heralded by the media as an exciting prospect for the future\.$/);
+    expect(body({ v: 2, club: 2 })).toMatch(/^An exciting future lies ahead for Roma's .+ Marc Vaughan according to one of Italy's daily newspapers\./);
+    expect(body({ v: 3, club: 2 })).toMatch(/^[A-Z].+ Marc Vaughan has been touted .+ journalists in Italy\.\n\nThe talented Roma youngster is said/);
   });
 });
 
