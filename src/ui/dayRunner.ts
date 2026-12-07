@@ -31,7 +31,7 @@ export const STALL_MS = 60000, STALL_OPEN_MS = 300000, STALL_PAGE_MAX = 3;
 let stallReports = 0;
 /** kun til tests */
 export const resetStallReports = (): void => { stallReports = 0; };
-export function stallWatch(getStep: () => string, getDate: () => string, now: () => number = () => performance.now()) {
+export function stallWatch(getStep: () => string, getDate: () => string, now: () => number = () => performance.now(), getBeat: () => number = () => 0) {
   let last = now(), key = '', step = '', date = '', stalled = false, sent = false;
   const send = (open: boolean) => {
     stalled = false;
@@ -40,7 +40,7 @@ export function stallWatch(getStep: () => string, getDate: () => string, now: ()
     reportError(new Error(`ContinueStalled: ${step || '?'} ${date} ${Math.round((now() - last) / 1000)}s${open ? '+' : ''}`));
   };
   const check = () => {
-    const k = `${getDate()}|${getStep()}`;
+    const k = `${getDate()}|${getStep()}|${getBeat()}`;
     if (k !== key) { if (stalled) send(false); key = k; step = getStep(); date = getDate(); last = now(); return; }
     if (sent) return;
     if (!stalled && now() - last >= STALL_MS) stalled = true;
@@ -156,7 +156,7 @@ async function runMain(opts: Opts): Promise<DayResult> {
   };
   DAY_PROGRESS.cb = frac;
   DAY_PROGRESS.step = noteContinueStep;
-  const wd = stallWatch(() => SLICE_STATS.phase, () => gs().date);
+  const wd = stallWatch(() => SLICE_STATS.phase, () => gs().date, undefined, () => SLICE_STATS.beat);
   const wdTimer = setInterval(wd.check, 2000);
   SL_PROGRESS.cb = (f) => frac(0.02 + 0.13 * f, 'transfers');
   let saved = performance.now();
@@ -226,15 +226,15 @@ function inWorker(opts: Opts): Promise<DayResult> {
   const start = gs().date;
   return new Promise<DayResult>((resolve, reject) => {
     let stopSent = false;
-    let wStep = '', wDate = start;
-    const wd = stallWatch(() => wStep, () => wDate);
+    let wStep = '', wDate = start, wBeat = 0;
+    const wd = stallWatch(() => wStep, () => wDate, undefined, () => wBeat);
     const poll = setInterval(() => { wd.check(); if (!stopSent && shouldStop?.()) { stopSent = true; w.postMessage({ type: 'stop' } satisfies DayIn); } }, 100);
     const done = () => { clearInterval(poll); wd.end(); w.onmessage = null; w.onerror = null; };
     w.onmessage = (e: MessageEvent<DayOut>) => {
       const m = e.data;
       if (m.type === 'save') return;
       if (m.type === 'progress') {
-        wDate = m.date; if (m.step) { wStep = m.step; noteContinueStep(m.step); return; } if (m.phase) wStep = m.phase;
+        wDate = m.date; wBeat++; if (m.step) { wStep = m.step; noteContinueStep(m.step); return; } if (m.phase && !(m.phase === 'contracts' && m.n)) wStep = m.phase;
         if (m.frac >= 1) onProgress?.(m.date);
         else onFrac?.(m.date, m.frac, m.phase, m.i, m.n);
         return;

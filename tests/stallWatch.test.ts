@@ -4,6 +4,28 @@ const sent: string[] = [];
 vi.mock('../src/online/errors', () => ({ reportError: (e: Error) => { sent.push(e.message); } }));
 const { stallWatch, resetStallReports, STALL_PAGE_MAX } = await import('../src/ui/dayRunner');
 
+import { dayBeat, DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
+describe('dayBeat (fremdrift pr. spiller under contractManager)', () => {
+  it('bjælken stiger jævnt, trinnets navn bevares, og hænge-vagten ser liv', () => {
+    const seen: [number, string, number | undefined, number | undefined][] = [];
+    DAY_PROGRESS.cb = (f, ph, i, n) => seen.push([f, ph, i, n]);
+    SLICE_STATS.phase = 'contractManager';
+    const b0 = SLICE_STATS.beat;
+    for (let k = 0; k < 5; k++) dayBeat(0.23, 0.24, k, 5);
+    DAY_PROGRESS.cb = undefined;
+    expect(SLICE_STATS.phase).toBe('contractManager');
+    expect(SLICE_STATS.beat - b0).toBe(5);
+    for (let k = 1; k < seen.length; k++) expect(seen[k][0]).toBeGreaterThan(seen[k - 1][0]);
+    expect(seen[0][0]).toBeCloseTo(0.23); expect(seen[4]).toEqual([expect.closeTo(0.238), 'contracts', 4, 5]);
+  });
+  it('fremdrift pr. spiller tæller som liv: ingen stall-melding, selv om trinnet varer 5 min', () => {
+    let t = 0, beat = 0;
+    const wd = stallWatch(() => 'contractManager', () => '2026-12-28', () => t, () => beat);
+    for (; t < 300000; t += 2000) { beat++; wd.check(); }
+    wd.end();
+    expect(sent).toEqual([]);
+  });
+});
 describe('stallWatch', () => {
   beforeEach(() => { sent.length = 0; resetStallReports(); });
   it('melder ét langsomt trin med den samlede tid, når trinnet er slut – kun én gang pr. kørsel', () => {

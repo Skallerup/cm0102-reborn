@@ -7,7 +7,10 @@ export const dayProg = (frac: number, phase: DayPhase, i?: number, n?: number): 
 /** (6/12, Continue-hæng) finere trin inden for en fase: kun en tekst i SLICE_STATS.phase (+ en valgfri melding fra arbejderen) – rører hverken spillet eller tilfældighederne */
 export const dayStep = (name: string): void => { SLICE_STATS.phase = name; DAY_PROGRESS.step?.(name); };
 /** målinger (sim.ts sliceDay): dagens længste trin mellem to yield (ms) og fasen, det sluttede i */
-export const SLICE_STATS = { phase: '' as string, maxMs: 0, maxAt: '' };
+export const SLICE_STATS = { phase: '' as string, maxMs: 0, maxAt: '', beat: 0 };
+/** (7/12, ContinueStalled: contractManager) fremdrift inden for et langt trin (pr. spiller): bjælken rykker (frac fra..til, tæller i/n som 'contracts'), og
+ *  SLICE_STATS.beat tælles op, så hænge-vagten ser liv. Sætter ikke SLICE_STATS.phase (trinnets navn bevares) og rører hverken spillet eller tilfældighederne. */
+export const dayBeat = (from: number, to: number, i: number, n: number): void => { SLICE_STATS.beat++; DAY_PROGRESS.cb?.(from + (to - from) * (n ? i / n : 1), 'contracts', i, n); };
 
 // (5/12, telefoner: Continue i hovedtråden frøs hele dagen – 8–35 s uden at siden reagerede, og spilleren genindlæste) dagens kode er også en
 // generator: `yield` står kun MELLEM dagens trin (faser, klubber i ønskelisternes løkke, kampe) og ændrer hverken rækkefølgen eller tilfældighederne.

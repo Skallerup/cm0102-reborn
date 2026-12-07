@@ -44,7 +44,7 @@ import { getClubFinance_5a0590 } from './cmWage';
 import { leagueClash } from './cmBoardInterest';
 import { GEN } from './cmGen/index';
 import { humanClub_600a50, withMemScope, withMemScopeGen } from './cmWageGame';
-import { drain, SLICE_STATS, type DayGen } from './dayProgress';
+import { drain, SLICE_STATS, dayBeat, type DayGen } from './dayProgress';
 import { contractFlag_5445x0, value_840d80_impl, value_840d80_any, PV_DIRECT } from './cmSlEval';
 import { registerAskingPrice, askingForget } from './cmAskingPrice';
 import { cmStaffBudget } from './cmBudget';
@@ -2581,7 +2581,7 @@ export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {
 function run842c00(S: SlMem, reqs: [number, number][], rand: (n: number) => number, seen?: Map<number, PlanSeen>): void { drain(run842c00Gen(S, reqs, rand, seen)); }
 /** run842c00 som en dags generator: yield mellem klubbernes opfriskning (i portioner) og mellem tilbuddene (shared pr. tilbud – det samme som om
  *  hele løkken: shared sætter kun den delte processortilstand og sætter den forrige tilbage) */
-function* run842c00Gen(S: SlMem, reqs: [number, number][], rand: (n: number) => number, seen?: Map<number, PlanSeen>): DayGen {
+function* run842c00Gen(S: SlMem, reqs: [number, number][], rand: (n: number) => number, seen?: Map<number, PlanSeen>, prog = false): DayGen {
   const { m, g } = S;
   writeClubOrder(S);
   const clubs = Object.keys(g.cmPlan!).map(Number);
@@ -2601,7 +2601,9 @@ function* run842c00Gen(S: SlMem, reqs: [number, number][], rand: (n: number) => 
   }
   S.M.setRand(rand);
   try {
+    let k = 0;
     for (const [pid, flag] of reqs) {
+      if (prog) dayBeat(0.23, 0.24, k++, reqs.length);
       const id = S.memOf.get(pid);
       if (id === undefined) continue;
       SL_OFFERED.calls++;
@@ -2640,7 +2642,7 @@ function offer842c00(g: GameState, reqs: [number, number][], rand: (n: number) =
 function* offer842c00Gen(g: GameState, reqs: [number, number][], rand: (n: number) => number): DayGen {
   const t0 = now();
   const S = yield* buildSlMemGen(g);
-  try { yield; yield* run842c00Gen(S, reqs, rand); } finally { (S.m as SparseMem).release(); slScratchForget(); }
+  try { yield; yield* run842c00Gen(S, reqs, rand, undefined, true); } finally { (S.m as SparseMem).release(); slScratchForget(); }
   SL_OFFERED.days++; SL_OFFERED.ms += now() - t0;
 }
 
