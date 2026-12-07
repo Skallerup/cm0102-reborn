@@ -137,9 +137,15 @@ describe('accepteret bud → Offer Contract (3.9.60, ægte tilstand)', { timeout
     g.date = addDays(d0, 6);
     processOffers();
     expect(cmConfirmOpen(g, o)).toBe(false);
+    // et bud fra en anden klub, kommet i ugen: 0x8c2f50 igen (0x8c63a0 tilstand 0x12, +0x10 = 2) lader det falde (0xf)
+    const other = Object.values(g.clubs).find((c) => c.id !== mu && c.id !== o.seller)!;
+    const o2 = { ...o, id: o.id + 100000, buyer: other.id, status: 'pending', cmTalks: undefined } as TransferOffer;
+    g.offers.push(o2);
     g.date = addDays(d0, 7);
     processOffers();
     expect(cmConfirmOpen(g, o)).toBe(true);
+    expect(o2.status).toBe('collapsed');
+    g.offers = g.offers.filter((x) => x !== o2);
     expect(g.news.filter((x) => x.id >= n0).some((x) => x.key === 'transfer.cmAgrees')).toBe(true);
     expect(act({ t: 'cmConfirm', offer: o.id, answer: 'no' })).toBe('withdrawn');
     expect(o.status).toBe('withdrawn');

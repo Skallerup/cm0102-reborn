@@ -239,7 +239,6 @@ export function cmTalksDaily(o: TransferOffer, complete: (o: TransferOffer, wage
   if (!t || o.status !== 'negotiating') return;
   const p = g.players[o.player];
   if (!p || !offerLive(g, o)) { o.status = 'collapsed'; return; }
-  const params = { player: pname(p), last: p.last || pname(p), seller: short(g, o.seller), buyer: short(g, o.buyer) };
   // Yes på Confirm Transfer Offer: skiftet gennemføres først i dagsbehandlingen efter Continue (ejerens fund 29/11)
   if (t.state === 6 && t.agreed) { const a = t.agreed; complete(o, a.wage, a.years, a.clauses); return; }
   if (t.state === 1 && t.due && g.date >= t.due && t.terms) {
@@ -269,11 +268,14 @@ export function cmTalksDaily(o: TransferOffer, complete: (o: TransferOffer, wage
     cmConfirmNews(o, p);
     return;
   }
-  // Delay (0x8c36b0: tilstand 0x12, 0x8c6220(bud, 7, 0)): efter en uge behandler 0x8c63a0 buddet igen (@0x8c697a: tilstand 0 og sælgerens svar
-  // 0x84af00 påny – ikke porteret for menneskets køber, *estimeret*: bekræftelsen kommer i stedet igen med de aftalte vilkår)
+  // Delay (0x8c36b0: tilstand 0x12, 0x8c6220(bud, 7, 0)): efter en uge behandler 0x8c63a0 buddet igen (@0x8c697a: +0x2c = 0; buddets +0x10 er
+  // 2 – spilleren har aftalt vilkår, 0x8c2180 @0x8c226d – så ikke sælgerens svar 0x84af00 (kun +0x10 = 0), men 0x8c2f50 igen (@0x8c6a65):
+  // de andre bud på spilleren falder (0xf, runder 3, 20 dage – også dem, der er kommet i ugen), arbejdstilladelsen springes over (+0x2e ≥ 1
+  // efter 0x8c36b0, @0x8c31b6), tilstand 0xb og bekræftelsesnyheden 0x8da5e0 til køberen og en menneskelig sælger (@0x8c31e7–0x8c3216)
   if (t.state === 5 && t.delayUntil && g.date >= t.delayUntil) {
     t.delayUntil = undefined;
-    asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'transfer.cmAgrees', params, link: { kind: 'offer', id: o.id } }));
+    collapseGroup?.(o);
+    cmConfirmNews(o, p);
     return;
   }
   if (t.state === 4 && g.date >= o.respondBy) {
