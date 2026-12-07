@@ -2276,6 +2276,8 @@ export const en: Record<string, string> = {
   "cm.stm.2": "{to} seal {last} deal",
   "cm.stm.3": "{to} sign {last}",
   "cm.stm.body": "{to} have appointed {name} as {job}.",
+  "cm.assure": "{last} seeks assurances",
+  "cm.assure.body": "{player} is seeking immediate assurances regarding his future.",
   "cm.stm.bodyFrom": "{to} have appointed {from}'s {name} as {job}.",
   "cm.stm.j.6": "assistant manager",
   "cm.stm.j.8": "coach",

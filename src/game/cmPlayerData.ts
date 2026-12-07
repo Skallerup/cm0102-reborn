@@ -17,7 +17,8 @@ import type { Fixture, GameState, MatchReport, Player } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
 import { rand90cfc0 } from './rng';
-import { gs, hasGame, setSquadPlace } from './state';
+import { addNews, gs, hasGame, setSquadPlace } from './state';
+import { asOwner } from './humans';
 import { origLogic } from './rules';
 import { contractLanguageNibble, languageDay, languageFluency } from './cmLanguage';
 import { x72 } from './engine/grid/gameTable';
@@ -929,10 +930,11 @@ function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: num
     else if ((pctx.injury?.(p) ?? 0) === 2 && w2c !== null && s16(w2c) > 14) cmFlagClear(c, 0x10);
     // 0x5d11a0–0x5d1322: trupstatus 0 med klubmanager, ikke i en handel (0x8c1870) og ikke listet (0x544520) → venter han på at få en
     // trupstatus: dato = managerens staff +0x3e + ftol(min(min((klub +0x80 / max(1, spillerpost +0xb))^6, 6)·50 + 10, 120) + id % 33)
-    // (0x54c5b0); er datoen nået → +0x44 −20 hver dag og i menneskets klub (0x600a50) nyheden 0xbc1 (0x4d9840 – ikke porteret, derfor kun
-    // computerklubber: g.cmSquadSt0). Derefter 0x5d2392 (ingen kontraktlængde/R4).
+    // (0x54c5b0); er datoen nået → +0x44 −20 hver dag og i menneskets klub (0x600a50) desuden nyheden 0xbc1 (0x4d9840, cm.assure – hver dag,
+    // så længe datoen er nået). Nye spil: g.cmSquadSt0 (1 = kun computerklubber, v0.48.37; 2 = også menneskets klub med nyheden). Derefter
+    // 0x5d2392 (ingen kontraktlængde/R4).
     else if (statusCode(p) === 0 && !!g.clubs[club]?.manager && !cmInDeal(g, p) && !listedOrRequest(p)) {
-      if (g.cmSquadSt0 === 1 && !humanClub0(g, club)) squadSt0Wait_5d11aa(g, p, c, club);
+      if (g.cmSquadSt0 === 2 || (g.cmSquadSt0 === 1 && !humanClub0(g, club))) squadSt0Wait_5d11aa(g, p, c, club);
     }
     // R4 0x5d1327
     else if (!listedOrRequest(p) && statusCode(p) === 7 && !(c.b45 & 0x10) && !(c.b45 & 4) && rand(20) === 0 && age > 21
@@ -1086,7 +1088,7 @@ export function clubPull_545e90(g: GameState, club: number, p: Player | null): n
 }
 /** 0x5d11aa–0x5d12f6: spilleren uden trupstatus (0) mister +0x44 −20 pr. dag, når managerens ankomst (+0x3e) ligger mindst
  *  ftol(min(min(r^6, 6)·50 + 10, 120) + id % 33) dage tilbage; r = klubbens omdømme +0x80 / max(1, spillerens nuværende omdømme +0xb). */
-function squadSt0Wait_5d11aa(g: GameState, p: Player, c: CmContract, club: number): void {
+export function squadSt0Wait_5d11aa(g: GameState, p: Player, c: CmContract, club: number): void {
   const mid = g.clubs[club]?.manager ?? 0;
   const joined = mid === -1 ? g.manager?.cmJoined : g.staff[mid]?.cmJoined;
   const rep = Math.max(1, s16(curRep(p)));
@@ -1096,7 +1098,21 @@ function squadSt0Wait_5d11aa(g: GameState, p: Player, c: CmContract, club: numbe
   if (!(f < 120)) f = 120;
   const n = Math.trunc((p.id % 33) + f);
   const since = joined ? Math.round((Date.parse(g.date.slice(0, 10)) - Date.parse(joined.slice(0, 10))) / 86400000) : 0x7fff;
-  if (since >= n) c.b44 = clamp100(s8(c.b44) - 20);
+  if (!(since >= n)) return;
+  c.b44 = clamp100(s8(c.b44) - 20);
+  if (humanClub0(g, club)) assuranceNews_4d9840(g, p, club);
+}
+
+/** 0x4d9840 (this = kontrakterne [0xae1050]; kontrakten): NewsItem 0xbc1 til klubben (0x7861e0 – kun menneskets manager får den). Intet,
+ *  når spilleren er i en handel (0x8c1870) eller forhandling (0x8c5cf0(s, 0, 0)/0x8c5e40(s, 0) – findes ikke i spillets model, som
+ *  cmSquadPlanGame's deal1/deal2), eller hans kontrakt [0xae1080] +0x35 & 0x3f = 5 (ikke i spillets model). Pladserne: 0 klubben, 2 staff,
+ *  3–5 navnene, 6/7 = 0 (svaret – "Respond"-knappen 0x78345f → skærmen 0x8f66d0 er ikke porteret), 8/9 kontraktens +0x4e, 0xb staff +0x18.
+ *  Teksten 0x4d9a90 (plads 6 = 0 → kun første afsnit): overskriften 0x9ad8b8 "<navn, format 5> seeks assurances", brødteksten 0x9ae604
+ *  "<navn, format 1> is seeking immediate assurances regarding his future." (links 0x7d5 klubben, 0x7d7 spilleren). Ingen tilfældige tal. */
+function assuranceNews_4d9840(g: GameState, p: Player, club: number): void {
+  if (cmInDeal(g, p)) return;
+  asOwner(club, () => addNews({ cat: 'general', key: 'cm.assure', params: { player: `${p.first} ${p.last}`.trim(), last: p.last || p.first },
+    link: { kind: 'player', id: p.id } }));
 }
 
 /** 0x9b59c0: point pr. kamp efter tabelplads (20-holds skala) */

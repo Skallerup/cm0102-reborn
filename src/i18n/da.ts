@@ -2307,6 +2307,8 @@ export const da: Record<string, string> = {
   "cm.stm.2": "{to} sikrer sig {last}",
   "cm.stm.3": "{to} skriver kontrakt med {last}",
   "cm.stm.body": "{to} har ansat {name} som {job}.",
+  "cm.assure": "{last} søger forsikringer",
+  "cm.assure.body": "{player} søger omgående forsikringer om sin fremtid.",
   "cm.stm.bodyFrom": "{to} har ansat {name} fra {from} som {job}.",
   "cm.stm.j.6": "assistent",
   "cm.stm.j.8": "træner",

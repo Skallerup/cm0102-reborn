@@ -4709,6 +4709,8 @@ Object.assign(pt, {
   "cm.stm.2": "{to} garante {last}",
   "cm.stm.3": "{to} assina com {last}",
   "cm.stm.body": "{to} contratou {name} como {job}.",
+  "cm.assure": "{last} pede garantias",
+  "cm.assure.body": "{player} pede garantias imediatas quanto ao seu futuro.",
   "cm.stm.bodyFrom": "{to} contratou {name}, vindo de {from}, como {job}.",
   "cm.stm.j.6": "treinador adjunto",
   "cm.stm.j.8": "treinador",

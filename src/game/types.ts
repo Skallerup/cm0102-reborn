@@ -1334,8 +1334,8 @@ export interface GameState {
   /** spillet er startet med 0x5ce2d0's "vil til udlandet" 0x5d20d5 (+0x45 0x100) og klagernes aftagen 0x5d2d9f (0x200/0x400/0x80/0x10000/
    *  0x800000/0x4000 – cmPlayerData.ts) – databaseuafhængig kontakt */
   cmGrievDecay?: 0 | 1;
-  /** spillet er startet med 0x5ce2d0's spiller uden trupstatus 0x5d11aa (+0x44 −20 pr. dag – cmPlayerData.ts) – databaseuafhængig kontakt */
-  cmSquadSt0?: 0 | 1;
+  /** spillet er startet med 0x5ce2d0's spiller uden trupstatus 0x5d11aa (+0x44 −20 pr. dag – cmPlayerData.ts; 1 kun computerklubber, 2 også menneskets klub + nyheden 0xbc1) – databaseuafhængig kontakt */
+  cmSquadSt0?: 0 | 1 | 2;
   /** spillet er startet med originalens klub i krise 0x59c212 (+0x45 0x400000, nyheden 0x74ae60 – cmFinCrisis.ts) – databaseuafhængig kontakt */
   cmFinCrisis?: 0 | 1;
   /** spillet er startet med originalens AI-bøder: for sent til træning 0x5d6aa0/0x41a360 og dårlig form 0x5d3786/0x41add0 (cmLate.ts) – databaseuafhængig kontakt */

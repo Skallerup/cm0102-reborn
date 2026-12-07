@@ -8144,6 +8144,8 @@ Object.assign(sv, {
   "cm.stm.2": "{to} säkrar {last}",
   "cm.stm.3": "{to} skriver på {last}",
   "cm.stm.body": "{to} har anställt {name} som {job}.",
+  "cm.assure": "{last} söker försäkringar",
+  "cm.assure.body": "{player} söker omedelbara försäkringar om sin framtid.",
   "cm.stm.bodyFrom": "{to} har anställt {name} från {from} som {job}.",
   "cm.stm.j.6": "assisterande tränare",
   "cm.stm.j.8": "tränare",

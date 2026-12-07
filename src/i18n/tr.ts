@@ -4709,6 +4709,8 @@ Object.assign(tr, {
   "cm.stm.2": "{to}, {last} transferini bitirdi",
   "cm.stm.3": "{to}, {last} ile sözleşme imzaladı",
   "cm.stm.body": "{to}, {name} ile {job} olarak anlaştı.",
+  "cm.assure": "{last} güvence istiyor",
+  "cm.assure.body": "{player} geleceğiyle ilgili acilen güvence istiyor.",
   "cm.stm.bodyFrom": "{to}, {from} takımından {name} ile {job} olarak anlaştı.",
   "cm.stm.j.6": "yardımcı antrenör",
   "cm.stm.j.8": "antrenör",
