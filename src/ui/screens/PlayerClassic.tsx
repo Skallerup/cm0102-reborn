@@ -635,6 +635,8 @@ export function ClassicPlayer({ id }: { id: number }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [repRole, setRepRole] = useState<'physio' | 'coach' | null>(null);
   useEffect(() => setMsg(''), [id]);
+  // profilen (0x870650, 0x879a6a) opdaterer spillerens træning 0x8b1750 – Player Search viser de nye egenskaber bagefter
+  useEffect(() => { if (tab === 'profile' && g.players[id]) dispatch({ t: 'viewPlayers', pids: [id], site: 0x879a6a }); }, [id, tab]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return <div><Head menu={false} title={t('player.gone')} /></div>;
   const mine = p.club === g.userClub && !!g.userClub;
   // indlejet: menneskets klub har ham på leje fra en anden klub (moderklubben ejer kontrakten)

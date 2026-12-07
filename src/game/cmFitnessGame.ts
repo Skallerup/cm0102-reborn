@@ -346,6 +346,15 @@ export function cmFitSync(g: GameState, ps: Player[]): void {
   for (const p of ps) syncPlayer(c, p);
 }
 
+/** skærmene opdaterer de viste spilleres træning (sic: at se en spiller opdaterer ham): 0x8b1750(staff, 0) fra profilen 0x870650 (0x879a6a)
+ *  og stabsprofilen 0x87a510 (0x87a720), trupskærmen 0x456900 (0x45ae98: hver spiller i listen med spillerpost) – cmTraining.ts cmTrainPlayer.
+ *  Før besøget viser fx Player Search egenskaberne uden de uger, der er gået (Youssef 28/10-01: Acc 12 → 11 efter profilen). */
+export function cmTrainOnView(g: GameState, ps: Player[], site: number): void {
+  if (!cmFitOn(g)) return;
+  linkPlayerCtx(g);
+  for (const p of ps) cmTrainPlayer(g, p, site);
+}
+
 /** kamptrupperne (de 11 + bænken) pr. klub – sat før kampen (sim.ts prepareMatch og computerens udtagelse aiTeam.ts) */
 const matchSquads = new Map<number, number[]>();
 export function setMatchSquad(club: number, ids: number[]): void { matchSquads.set(club, ids); }
