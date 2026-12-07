@@ -1800,6 +1800,9 @@ async function run(look) {
     // Set Role At Club først (0x4dd0f0), derefter Offer Contract med kravet efter den valgte rolle
     await page.waitForSelector('.cx-offer-role', { timeout: 5000 });
     if (await page.locator('.cx-neg-tabs').count()) throw new Error('Offer Contract vist før Set Role At Club');
+    // (7/12, 0x4dd6c0) intet er valgt på forhånd – vælg den forventede rolle (*) eller første mulige, før Set
+    const exp = page.locator('.cx-offer-role .cx-opt:not([disabled])', { hasText: '* ' });
+    await ((await exp.count()) ? exp.first() : page.locator('.cx-offer-role .cx-opt:not([disabled])').first()).click();
     await page.locator('.cx-offer-role .cx-dlg-foot button.primary').click();
     await page.waitForSelector('.cx-neg-tabs', { timeout: 5000 });
     const role = await gs((oid) => window.__cm.gs().offers.find((x) => x.id === oid)?.cmRole, r.oid);
