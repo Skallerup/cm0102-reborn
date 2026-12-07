@@ -85,7 +85,7 @@ function ourRows(date: string): DRow[] {
   return rows;
 }
 
-const ix = readDaySnapIndex(DEFAULT_DAYSNAP)!;
+const ix = readDaySnapIndex(process.env.DAYSNAP ?? DEFAULT_DAYSNAP)!;
 const ix2 = readDaySnapIndex(process.env.Y23 ?? `${homedir()}/cm0102-engine/oracle/daysnap/s1-3.9.60-y23-e14`);
 const out: { dates: string[]; o: Record<string, DRow[]>; u: Record<string, DRow[]> } = { dates: DATES, o: {}, u: {} };
 if (!ONLY_ORACLE) {
