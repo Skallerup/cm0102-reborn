@@ -63,6 +63,7 @@ const MAP: { re: RegExp; fn: string[]; q: string; parity: string[] }[] = [
   { re: /^kontrakt: trupstatus|^transferstatus:/, fn: ['0x4c7ac0 CONTRACT_MANAGER::daily_update', 'transferlisten'], q: 'cmTransferList', parity: ['tr-target'] },
   { re: /^kontrakt: flag \+0x45|^spiller: moral/, fn: ['0x5ce2d0 daglig (+0x45-flag)', '0x5d6d10 moral', '0x6b74a0 efter kampen'], q: '0x5d6d10', parity: ['engine-badday'] },
   { re: /^kontrakt:/, fn: ['0x4c7ac0 CONTRACT_MANAGER::daily_update'], q: '0x4c7ac0', parity: ['eco-renew'] },
+  { re: /^udvikling: (CA|direkte egenskaber Σ) Δ.* (≤20|21-23)$/, fn: ['0x6dbc50 pick_team (bænken)', 'motorens indskiftninger', 'venskabskampenes indskiftninger', '0x5d38f9 udvikling (1:1, inddata A = kampe)'], q: '0x6dbc50', parity: ['engine-est'] },
   { re: /^spiller: (CA|PA|18 interne|direkte)/, fn: ['0x5d38f9 udvikling'], q: '0x5d38f9', parity: ['sel-fck', 'sel-retire'] },
   { re: /^spiller: indkøringsbyte/, fn: ['staffStateDaily'], q: 'staffStateDaily', parity: [] },
   { re: /^spiller: omdømme|^klub: omdømme/, fn: ['cmRepMem / cmClubRep (omdømme +9/+0xb/+0xd, +0x80)'], q: 'cmRepMem', parity: ['sel-rep0xd'] },
@@ -156,6 +157,13 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  52ad2a288eb4/61cf625dbaba), og summen over alle klubber 25/8 er 57,3/54,9/35,0M mod oraklets 45,1M (frø 1); uden ORACLE_KEEP 81,9M = 47,9M + Arsenals
  *  34,0M (a5b05cacfe4e). Ingen portfejl – fordelingen uden managerens klub (rel 0,3 som sold). */
 const DIST_TOL: Record<string, number | { rel: number }> = { 'klub: omdømme Δ fra start': 8, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold uden managerens klub (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
+/*  dq-18/dq-21 «udvikling: CA Δ fra start» (7/12): 0x5d38f9 kører på dag = staff-id mod 365 (+120/+240) – vores id ≠ originalens, så juli
+ *  (21/7: 0,03 mod 0,07, ~5 % udviklet) er støj. 3 frø mod s1/s2/s3 (STEP=14 DSTAT=1; measure 0a2fef9b693e/bd6275b16f09 + 7546fde6), vores/orakel:
+ *  17/11 (alle udviklet én gang) 24-29 −0,31/−0,28 −0,19/−0,13 −0,21/−0,32; 26/1 −0,46/−0,48 −0,40/−0,25 −0,51/−0,59 → støj (tol 0,2 ≈ 2× frøspredning).
+ *  21-23 og ≤20 er IKKE støj: 26/1 21-23 0,99/1,40 0,66/0,97 1,04/1,20 (−25 %), ≤20 2,45/2,72 2,61/2,90 2,52/2,86 (−11 %), alle frø lavere.
+ *  Ikke udviklingskoden (1:1 mod dv-sporet), men dens inddata: de unges kampe (K7l, notes/agent-notes/agent-a6a09cb43c1b2a5b4.md – unge skiftes
+ *  for sjældent ind, venskabskampenes indskiftninger halveret, færre pokalkampe → A = 0 → D = −1,125) – MAP peger dér hen. */
+const DIST_TOL: Record<string, number | { rel: number }> = { 'klub: omdømme Δ fra start': 8, 'udvikling: CA Δ fra start 24-29': 0.2, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
 function okDist(o: number, t: number, tol?: number | { rel: number }): boolean {

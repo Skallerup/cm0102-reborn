@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-06",
+ "generated": "2026-12-07",
  "ref": "47433d51",
  "days": [
   "2001-07-14",
@@ -434,10 +434,15 @@
    "daysBad": 20,
    "size": "S",
    "impact": 40,
-   "parity": "(intet punkt)",
-   "parityStatus": "",
-   "fns": [],
-   "where": "",
+   "parity": "engine-est",
+   "parityStatus": "engine-est:open",
+   "fns": [
+    "0x6dbc50 pick_team (bænken)",
+    "motorens indskiftninger",
+    "venskabskampenes indskiftninger",
+    "0x5d38f9 udvikling (1:1, inddata A = kampe)"
+   ],
+   "where": "src/game/cmContention.ts · ~/cm0102-engine/notes/6dbc50-pick-team.md",
    "verdict": "opgave",
    "why": "uden for spredningen på 20/52 billeder",
    "example": "2001-07-21: 0.03 mod 0.07",
@@ -493,28 +498,6 @@
   {
    "kind": "fordeling",
    "day": "2001-07-28",
-   "field": "udvikling: CA Δ fra start 24-29",
-   "area": "udvikling",
-   "owner": "(alle)",
-   "affected": "31/52 billeder",
-   "peakFrac": 0,
-   "peakBad": 31,
-   "daysBad": 31,
-   "size": "M",
-   "impact": 62,
-   "parity": "(intet punkt)",
-   "parityStatus": "",
-   "fns": [],
-   "where": "",
-   "verdict": "opgave",
-   "why": "uden for spredningen på 31/52 billeder",
-   "example": "2001-07-28: -0.02 mod -0.05",
-   "bias": "1 % (vores − orakel)",
-   "id": "dq-21"
-  },
-  {
-   "kind": "fordeling",
-   "day": "2001-07-28",
    "field": "kontrakt: flag +0x45 bit 0x100 (‰)",
    "area": "kontrakt",
    "owner": "(alle)",
@@ -536,7 +519,7 @@
    "why": "uden for spredningen på 30/52 billeder",
    "example": "2001-07-28: 0.00 mod 0.20",
    "bias": "-100 % (vores − orakel)",
-   "id": "dq-22"
+   "id": "dq-21"
   },
   {
    "kind": "fordeling",
@@ -561,7 +544,7 @@
    "why": "uden for spredningen på 18/51 billeder",
    "example": "2001-07-28: 4.00 mod 8.00",
    "bias": "7 % (vores − orakel)",
-   "id": "dq-23"
+   "id": "dq-22"
   },
   {
    "kind": "felt",
@@ -585,7 +568,7 @@
    "why": "fordelingen «økonomi: sæsonpost otherIn (£)» uden for spredningen fra 2001-08-04 (17/46 billeder)",
    "example": "Arsenal: 28038 mod 14661",
    "bias": "7 % (vores − orakel)",
-   "id": "dq-24"
+   "id": "dq-23"
   },
   {
    "kind": "felt",
@@ -609,7 +592,7 @@
    "why": "fordelingen «økonomi: sæsonpost interestIn (£)» uden for spredningen fra 2001-08-04 (46/46 billeder)",
    "example": "Arsenal: 135738 mod 50094",
    "bias": "10 % (vores − orakel)",
-   "id": "dq-25"
+   "id": "dq-24"
   },
   {
    "kind": "felt",
@@ -633,7 +616,7 @@
    "why": "fordelingen «økonomi: sæsonpost interestOut (£)» uden for spredningen fra 2001-09-01 (38/46 billeder)",
    "example": "AFC Bournemouth: 10 mod 668",
    "bias": "37 % (vores − orakel)",
-   "id": "dq-26"
+   "id": "dq-25"
   },
   {
    "kind": "felt",
@@ -657,7 +640,7 @@
    "why": "fordelingen «økonomi: sæsonpost investments (£)» uden for spredningen fra 2001-08-04 (40/46 billeder)",
    "example": "Bolton Wanderers: 6778 mod 8369",
    "bias": "716 % (vores − orakel)",
-   "id": "dq-27"
+   "id": "dq-26"
   },
   {
    "kind": "felt",
@@ -681,7 +664,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Lucas Neill (Chesterfield): Chesterfield mod Cheltenham Town",
-   "id": "dq-28"
+   "id": "dq-27"
   },
   {
    "kind": "felt",
@@ -704,7 +687,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-03: 4 (injury.o.h0 media.youngsterPraised transfer.o.0 transfer.o.1) mod 1 (0xfa8×1)",
-   "id": "dq-29"
+   "id": "dq-28"
   },
   {
    "kind": "felt",
@@ -728,7 +711,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Barnsley: 0 mod 1",
-   "id": "dq-30"
+   "id": "dq-29"
   },
   {
    "kind": "felt",
@@ -752,7 +735,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Bradford City: 0 mod 14 (0 kampe)",
-   "id": "dq-31"
+   "id": "dq-30"
   },
   {
    "kind": "felt",
@@ -776,7 +759,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Bradford City: 0/0 mod 1/24 (nu 0/14, 0 kampe)",
-   "id": "dq-32"
+   "id": "dq-31"
   },
   {
    "kind": "felt",
@@ -799,7 +782,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-18 Arsenal–West Ham United mangler hos os",
-   "id": "dq-33"
+   "id": "dq-32"
   },
   {
    "kind": "felt",
@@ -823,7 +806,7 @@
    "why": "fordelingen «økonomi: sæsonpost prize (£)» uden for spredningen fra 2001-09-22 (39/43 billeder)",
    "example": "Barnsley: 3480 mod 3723",
    "bias": "-20 % (vores − orakel)",
-   "id": "dq-34"
+   "id": "dq-33"
   },
   {
    "kind": "felt",
@@ -847,7 +830,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Fulham 6 mod 3",
-   "id": "dq-35"
+   "id": "dq-34"
   },
   {
    "kind": "felt",
@@ -871,7 +854,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Fulham mod Leeds United (20 hold)",
-   "id": "dq-36"
+   "id": "dq-35"
   },
   {
    "kind": "fordeling",
@@ -897,7 +880,7 @@
    "why": "uden for spredningen på 27/52 billeder",
    "example": "2001-09-01: 0.20 mod 0.40",
    "bias": "18 % (vores − orakel)",
-   "id": "dq-37"
+   "id": "dq-36"
   },
   {
    "kind": "felt",
@@ -920,7 +903,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-31 0x20 cmint.wd [1818,2442,7643,0]: mangler hos os mod findes",
-   "id": "dq-38"
+   "id": "dq-37"
   },
   {
    "kind": "felt",
@@ -943,7 +926,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-31 cm.stm.0 {\"to\":\"Newcastle\",\"last\":\"Richardson\",\"name\":\"Matthew Richar: findes mod mangler (0xfa8)",
-   "id": "dq-39"
+   "id": "dq-38"
   },
   {
    "kind": "felt",
@@ -967,7 +950,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-09-08 Chelsea–West Ham United 1-3 mod 2-0",
-   "id": "dq-40"
+   "id": "dq-39"
   },
   {
    "kind": "fordeling",
@@ -992,7 +975,7 @@
    "why": "uden for spredningen på 32/51 billeder",
    "example": "2001-09-15: 12.00 mod 4.00",
    "bias": "-6 % (vores − orakel)",
-   "id": "dq-41"
+   "id": "dq-40"
   },
   {
    "kind": "felt",
@@ -1015,7 +998,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Rik Lopez (Bristol Rovers): 2 mod 1",
-   "id": "dq-42"
+   "id": "dq-41"
   },
   {
    "kind": "fordeling",
@@ -1040,7 +1023,7 @@
    "why": "uden for spredningen på 31/52 billeder",
    "example": "2001-10-27: 0.02 mod 0.04",
    "bias": "-23 % (vores − orakel)",
-   "id": "dq-43"
+   "id": "dq-42"
   },
   {
    "kind": "fordeling",
@@ -1065,7 +1048,7 @@
    "why": "uden for spredningen på 12/46 billeder",
    "example": "2001-10-27: 27.00 mod 22.00",
    "bias": "17 % (vores − orakel)",
-   "id": "dq-44"
+   "id": "dq-43"
   },
   {
    "kind": "fordeling",
@@ -1090,7 +1073,7 @@
    "why": "uden for spredningen på 30/49 billeder",
    "example": "2001-11-17: 7.00 mod 11.00",
    "bias": "-25 % (vores − orakel)",
-   "id": "dq-45"
+   "id": "dq-44"
   },
   {
    "kind": "fordeling",
@@ -1115,7 +1098,7 @@
    "why": "uden for spredningen på 32/40 billeder",
    "example": "2001-12-01: 0.00 mod 4.00",
    "bias": "-100 % (vores − orakel)",
-   "id": "dq-46"
+   "id": "dq-45"
   },
   {
    "kind": "fordeling",
@@ -1140,7 +1123,7 @@
    "why": "uden for spredningen på 17/52 billeder",
    "example": "2002-03-09: 217.00 mod 234.00",
    "bias": "-13 % (vores − orakel)",
-   "id": "dq-47"
+   "id": "dq-46"
   },
   {
    "kind": "felt",
@@ -1164,7 +1147,7 @@
    "why": "fordelingen «økonomi: sæsonpost fines (£)» uden for spredningen fra 2002-04-27 (8/8 billeder)",
    "example": "Halifax Town: 0 mod 25000",
    "bias": "-100 % (vores − orakel)",
-   "id": "dq-48"
+   "id": "dq-47"
   },
   {
    "kind": "fordeling",
@@ -1189,7 +1172,7 @@
    "why": "uden for spredningen på 5/5 billeder",
    "example": "2002-06-08: 45.00 mod 0.00",
    "bias": "100 % (vores − orakel)",
-   "id": "dq-49"
+   "id": "dq-48"
   },
   {
    "kind": "felt",
@@ -1213,7 +1196,7 @@
    "why": "fordelingen «økonomi: sæsonpost seasonTickets (£)» uden for spredningen fra 2002-06-29 (2/2 billeder)",
    "example": "Aston Villa: 2444288 mod 2628288",
    "bias": "-10 % (vores − orakel)",
-   "id": "dq-50"
+   "id": "dq-49"
   },
   {
    "kind": "felt",
@@ -1236,7 +1219,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-22: 6 mod 7",
-   "id": "dq-51"
+   "id": "dq-50"
   }
  ],
  "noise": [
@@ -1415,7 +1398,7 @@
    "fns": [
     "cmRepMem / cmClubRep (omdømme +9/+0xb/+0xd, +0x80)"
    ],
-   "where": "src/game/cmNewsScope.ts · ~/cm0102-engine/notes/agent-notes/buys-data/k7i/tmp-orep.ts",
+   "where": "src/game/cmBTeam.ts · ~/cm0102-engine/notes/agent-notes/buys-data/k7i/tmp-orep.ts",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alex Allen (Gainsborough Trinity): 950,950,400 mod 1300,1300,400"
@@ -1503,7 +1486,7 @@
    "fns": [
     "cmRepMem / cmClubRep (omdømme +9/+0xb/+0xd, +0x80)"
    ],
-   "where": "src/game/cmNewsScope.ts · ~/cm0102-engine/notes/agent-notes/buys-data/k7i/tmp-orep.ts",
+   "where": "src/game/cmBTeam.ts · ~/cm0102-engine/notes/agent-notes/buys-data/k7i/tmp-orep.ts",
    "verdict": "støj",
    "why": "fordelingen «spiller: omdømme aktuel (+0xb)» inden for spredningen på 52/52 billeder",
    "example": "Kieron Dyer (Newcastle United): 7450,7450,3000 mod 7450,7450,3006"
@@ -1794,7 +1777,7 @@
    "fns": [
     "cmRepMem / cmClubRep (omdømme +9/+0xb/+0xd, +0x80)"
    ],
-   "where": "src/game/cmNewsScope.ts · ~/cm0102-engine/notes/agent-notes/buys-data/k7i/tmp-orep.ts",
+   "where": "src/game/cmBTeam.ts · ~/cm0102-engine/notes/agent-notes/buys-data/k7i/tmp-orep.ts",
    "verdict": "støj",
    "why": "fordelingen «klub: omdømme Δ fra start» inden for spredningen på 44/52 billeder",
    "example": "Aston Villa: 7000 mod 7002"
@@ -2297,10 +2280,15 @@
    "daysBad": 6,
    "size": "S",
    "impact": 12,
-   "parity": "(intet punkt)",
-   "parityStatus": "",
-   "fns": [],
-   "where": "",
+   "parity": "engine-est",
+   "parityStatus": "engine-est:open",
+   "fns": [
+    "0x6dbc50 pick_team (bænken)",
+    "motorens indskiftninger",
+    "venskabskampenes indskiftninger",
+    "0x5d38f9 udvikling (1:1, inddata A = kampe)"
+   ],
+   "where": "src/game/cmContention.ts · ~/cm0102-engine/notes/6dbc50-pick-team.md",
    "verdict": "støj",
    "why": "inden for spredningen på 46/52 billeder",
    "example": "2001-07-28: 0.16 mod 0.21",
@@ -2318,10 +2306,15 @@
    "daysBad": 3,
    "size": "S",
    "impact": 6,
-   "parity": "(intet punkt)",
-   "parityStatus": "",
-   "fns": [],
-   "where": "",
+   "parity": "engine-est",
+   "parityStatus": "engine-est:open",
+   "fns": [
+    "0x6dbc50 pick_team (bænken)",
+    "motorens indskiftninger",
+    "venskabskampenes indskiftninger",
+    "0x5d38f9 udvikling (1:1, inddata A = kampe)"
+   ],
+   "where": "src/game/cmContention.ts · ~/cm0102-engine/notes/6dbc50-pick-team.md",
    "verdict": "støj",
    "why": "inden for spredningen på 49/52 billeder",
    "example": "2001-07-28: 0.19 mod 0.17",
@@ -2360,10 +2353,15 @@
    "daysBad": 2,
    "size": "S",
    "impact": 4,
-   "parity": "(intet punkt)",
-   "parityStatus": "",
-   "fns": [],
-   "where": "",
+   "parity": "engine-est",
+   "parityStatus": "engine-est:open",
+   "fns": [
+    "0x6dbc50 pick_team (bænken)",
+    "motorens indskiftninger",
+    "venskabskampenes indskiftninger",
+    "0x5d38f9 udvikling (1:1, inddata A = kampe)"
+   ],
+   "where": "src/game/cmContention.ts · ~/cm0102-engine/notes/6dbc50-pick-team.md",
    "verdict": "støj",
    "why": "inden for spredningen på 50/52 billeder",
    "example": "2001-07-28: 0.38 mod 0.34",
