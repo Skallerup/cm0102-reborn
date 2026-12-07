@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.30',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Taktik: højreklik på en af de 11 i spillerlisten åbner originalens spillerinstruktioner (Passing, Pass To, Set Pieces (A)/(D), Marking m.fl.) – også under kampen – og kampmotoren bruger dem præcis som CM 01/02.", en: "Tactics: right-click one of the starting eleven in the player list to open the original Player Instructions (Passing, Pass To, Set Pieces (A)/(D), Marking and more) – also during matches – and the match engine uses them exactly like CM 01/02." },
+    ],
+  },
+  {
     version: '0.48.29',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
