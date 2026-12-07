@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-07 – Skudt live (v0.48.23): +0x45: ugentlig aftagen 0x5cf6dc–0x5cf8c8 + hjemve-rydning 0x5d24b3 bag g.cmFlagDecay; fp 0a5240abdcb99b6a → dd3617ce981a77e4
 - 2026-12-07 – Skudt live (v0.48.22): dq-34 prize: Cup::process_fixture 0x51a150 (0x51a2e4/0x51a313, +0x5c → Prize 0x5999a0) – CL kvart/semi pr. ben; dq-24 otherIn støj; fp uændret
 - 7/12 (internt, ingen spilændring): lockstep/divergenskø – bestyrelsestabel efter dagens kampe (dq-30–32), dq-12 = pensioneringer, investments/interestOut og sold uden managerens klub = støj, CA 24-29 støj (21-23 = spilletid), køens world med ORACLE_KEEP (51 → 46 opgaver).
 - 2026-12-07 – Skudt live (v0.48.21): Mediehistorie 0x2a (0x744240 @0x744660): brødtekst 0x746851, overskrift 0x74a47f, unicorn-fixture; fp uændret
