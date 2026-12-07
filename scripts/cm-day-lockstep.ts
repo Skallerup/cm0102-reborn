@@ -268,7 +268,32 @@ const near = (a: number, b: number, rel: number, abs = 0) => Math.abs(a - b) <= 
 const tabPending: { c: number; name: string; t: number[][] }[] = [];
 /** Comp_Stats-tabelposten (+4, +0x72..+0x75) mod oraklets billede, efter at spillet har kørt billedets dag (se compareDay) */
 const finPending: { c: number; name: string; i: number; mo: number }[] = [];
+/*  dq-05 (7/12): saldoen. Startsaldoen er tilfældig (init_for_club 0x5961d0: databasens B ± rand(B/10) − rand(B/10) – oraklet frø 1/2 Arsenal
+ *  27,53M/25,87M, vores 24,67M/27,47M), og summen over klubberne flyttes af de sjældne store begivenheder 0x59dd40/0x59e050/0x59e5a0/0x59e940
+ *  (rand: hvilke klubber, dq-26) og handlerne (hvem der køber/sælger). Fordelingen «saldo Δ fra start uden handler og begivenheder» er klubbens
+ *  egen drift (løn, kampe, tv, merchandise, renter …) mod oraklets: Δ saldo − (sold − bought − signOn), uden klubber med en begivenhed og uden
+ *  managerens klub; sammenlignet efter billedets dag (oraklets billede har dagens kampindtægter, som gate). Sæsonblokken nulstilles 20/6. */
+const salPending: { c: number; bal: number; tr: number; evt: boolean; mp: number[] }[] = [];
+const sal0 = new Map<number, [number, number]>();
+const salR0 = new Map<number, [number, number]>();
+// posternes fortegn (FINK): ind +1, ud −1
+const FSIGN = [-1, 1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 1, 1, 1, 1, 1, 1, 1];
 function finPost() {
+  for (const { c, bal, tr, evt, mp } of salPending.splice(0)) {
+    const cf = g.cmFin?.[c], ob = Math.round(g.clubs[c].balance * GBP);
+    if (!cf) continue;
+    const otr = Math.round((cf.ty[1] ?? 0) - (cf.ty[0] ?? 0) - (cf.ty[9] ?? 0));
+    if (!sal0.has(c)) sal0.set(c, [ob - otr, bal - tr]);
+    const [o0, m0] = sal0.get(c)!;
+    if (evt || Math.round(cf.ty[15] ?? 0) > 250000 || c === g.userClub || today >= '2002-06-20') continue;
+    dist('økonomi: saldo Δ fra start uden handler og begivenheder (£)', ob - otr - o0, bal - tr - m0);
+    // saldo minus summen af sæsonposterne (Δ fra start): det, der flytter saldoen uden at blive bogført i en post
+    const oR = ob - FSIGN.reduce((a, sg, i) => a + sg * Math.round(cf.ty[i] ?? 0), 0), mR = bal - FSIGN.reduce((a, sg, i) => a + sg * mp[i], 0);
+    if (!salR0.has(c)) salR0.set(c, [oR, mR]);
+    dist('økonomi: saldo uden for posterne Δ fra start (£)', oR - salR0.get(c)![0], mR - salR0.get(c)![1]);
+    if (process.env.SALLOG && (oR - salR0.get(c)![0] || mR - salR0.get(c)![1])) console.log(`  [sal ${today}] ${g.clubs[c].name} uden for posterne ${oR - salR0.get(c)![0]} mod ${mR - salR0.get(c)![1]}`);
+    for (let i = 0; i < 18; i++) if (i !== 0 && i !== 1 && i !== 9) dist(`økonomi: drift ${FINK[i]} (£)`, Math.round(cf.ty[i] ?? 0), mp[i]);
+  }
   for (const { c, name, i, mo } of finPending.splice(0)) {
     const oo = Math.round(g.cmFin?.[c]?.ty[i] ?? 0);
     if (!oo && !mo) continue;
@@ -633,6 +658,9 @@ function compareDay(v: View) {
     const bal = m.u32(f) + m.s32(f + 4) * 4294967296, ob = Math.round(c.balance * GBP);
     chk('økonomi: saldo ±1 %', near(ob, bal, 0.01, 1000), lab(`${ob} mod ${bal}`));
     dist('økonomi: saldo (£)', ob, bal);
+    { const o64 = (k: number) => m.u32(f + 0x110 + 8 * k) + m.s32(f + 0x114 + 8 * k) * 4294967296;
+      salPending.push({ c: c.id, bal, tr: o64(1) - o64(0) - m.s32(f + 0x120 + 4 * 7), evt: m.s32(f + 0x120 + 4 * 13) > 250000,
+        mp: Array.from({ length: 18 }, (_, i) => i < 2 ? o64(i) : m.s32(f + 0x120 + 4 * (i - 2))) }); }
     const cf = g.cmFin?.[c.id];
     if (cf) {
       chk('økonomi: ugens lønsum (fin +0xc) ±2 %', near(cf.wb, m.s32(f + 0xc), 0.02, 50), lab(`${cf.wb} mod ${m.s32(f + 0xc)}`));
@@ -900,7 +928,7 @@ for (const [, iso, load] of snaps) {
   compareNews(v, prev);
   // tabelposten: spil billedets dag færdig (dagens kampe) og kør dens dagsskifte (cmBoardDaily → 0x684cd0 for ligaerne med dagens resultater)
   // uden at spille næste dags kampe (pauseBefore) – begge er med i oraklets billede
-  if (tabPending.length || finPending.length) {
+  if (tabPending.length || finPending.length || salPending.length) {
     while (g.date < iso || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
     finPost();
     continueGame(() => true);

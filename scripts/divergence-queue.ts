@@ -154,7 +154,8 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
   'økonomi: sæsonpost interestIn': 'økonomi: sæsonpost interestIn uden managerens klub (£)',
   'økonomi: sæsonpost investments': 'økonomi: sæsonpost investments uden klubber med begivenheder (£)',
   'økonomi: sæsonpost interestOut': 'økonomi: sæsonpost interestOut uden klubber med begivenheder (£)',
-  'økonomi: sæsonpost sold': 'økonomi: sæsonpost sold uden managerens klub (£)' };
+  'økonomi: sæsonpost sold': 'økonomi: sæsonpost sold uden managerens klub (£)',
+  'økonomi: saldo': 'økonomi: saldo Δ fra start uden handler og begivenheder (£)' };
 /*  dq-05 «18 interne egenskaber ens» (6/12): dag 1's 3/227 (Mitchell, Ellender, Pinnock) har alle venstre fod 0 i databasen – cmFeet 0x5374f4 trækker
  *  den svage fod med rand(rand(20)) + 1, og sub_538ec0 lægger min(fødder)·0,75 i afbalanceringen af de interne (nu tagget [tilfældige inddata] i
  *  lockstep). Resten er udviklingen 0x5d38f9 (rand, dag = staff-id mod 365). 3 frø (measure 4d303a57b350/4f6d7ce0af97/236b402a5920) mod oraklet:

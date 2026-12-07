@@ -733,9 +733,11 @@ export function applyMatchResult(f: Fixture, rep: MatchReport) {
     }
   }
   // præmiepenge i Europa
-  if (comp?.type === 'continental' && modern26() && !g.econ && cmFinOn(g) && typeof comp.meta?.cmEuro === 'string') {
+  if (comp?.type === 'continental' && cmFinOn(g) && typeof comp.meta?.cmEuro === 'string') {
     // originalens økonomi og originalens Europa (cmEurope.ts): præmierne betales kun af originalens kode – Cup::pay_round_prize_money 0x522240
-    // (cmFinance.ts cupTieDone) og gruppe-/pointpengene (compHooks.prize). UEFA-fordelingen nedenfor kom oveni (PL £82m af £160m, orakel fin2026 £84m i alt)
+    // (cmFinance.ts cupTieDone) og gruppe-/pointpengene (compHooks.prize). UEFA-fordelingen nedenfor kom oveni (PL £82m af £160m, orakel fin2026 £84m i alt).
+    // dq-05 (7/12): også på 2001-databasen – CM Reborns egne sejrs-/rundepenge nedenfor (2,8M/800k) gik i saldoen uden nogen post (oraklet: saldoen
+    // = posternes sum på hver dag; hos os +0,98M/+1,45M/+1,04M uden post for Aston Villa/Liverpool/Newcastle til 1/9-01, frø 1)
   } else if (comp?.type === 'continental' && modern26() && !g.econ) {
     // den kalibrerede moderne økonomi (econ26.ts): UEFA's 2025/26-fordeling – deltagelse og værdisøjle i ligafasen, resultatpræmier, runde-/finalebeløb
     const tie = f.tieId !== undefined ? comp.ties.find((t) => t.id === f.tieId) : undefined;
