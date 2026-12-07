@@ -14,12 +14,12 @@ import { cmStaffBasedNation, cmStaffSearchJobOk } from '../../game/cmBoardGame';
 import { attrMasked, attrRange, knowledgeOf, scoutStars } from '../../game/scouting';
 import type { Trait } from '../../game/personality';
 import type { GameState, Player, ScoutAssignment, Staff, StaffRole } from '../../game/types';
-import { compName, dateFmt, money, moneyWage, natName, t } from '../../i18n';
+import { compName, money, moneyWage, natName, t } from '../../i18n';
 import { ClassicFoot, ClassicSub, CxDrop, CxPm, nationRoute, type DropItem } from '../classic';
 import { REGIONS, Seg, regionOfNation, showRealism } from '../classicOptions';
 import { authentic } from '../../game/rules';
 import { cmScoutRec, cmRecScout, cmStaffOn, cmStaffClub, cmStaffInSearch, cmStaffInf, cmJobKey, cmStaffRep, cmStaffRepRank, cmStaffRepWord } from '../../game/cmStaff';
-import { cmMarketOn, cmScoutLogic } from '../../game/cmPlayerData';
+import { cmMarketOn, cmMediaOn, cmScoutLogic, statCell, statColumns } from '../../game/cmPlayerData';
 import { regionOf } from '../../game/leagues';
 import { askConfirm, askText } from '../confirm';
 import { FL_ATTRS, SF_ATTRS, countMins, encodeMins, parseMins, staffAttrValue, playerAttrMid, gkOnlyMiss } from './searchAttrs';
@@ -35,7 +35,8 @@ import { cmAsgOf, cmAsgOn, cmAsgShown } from '../../game/cmScoutAsg';
 import { cmRegionName } from '../cmScoutAsgNews';
 import { rebornOn } from '../reborn';
 
-const PAGE = 16;
+// CM 01/02: 11 rækker pr. side (3133 spillere = Pg 1/285)
+const PAGE = 11;
 
 export function ClassicTransfers({ tab: initial }: { tab?: string }) {
   const g = useGame()!;
@@ -96,7 +97,7 @@ const PRESETS: Preset[] = [
 ];
 
 /** Visningerne i View ▾ (samme rækkefølge som originalen; "Andet" er scouternes vurdering) */
-const VIEWS = ['general', 'contract', 'stats', 'attributes', 'notes', 'scouting'];
+const VIEWS = ['general', 'contract', 'stats', 'more', 'attributes', 'notes', 'scouting'];
 
 function ViewMenu({ view, setView }: { view: string; setView: (v: string) => void }) {
   return <CxDrop label={t('cl.sq.view')} items={VIEWS.map((k) => ({ key: k, label: t(`cl.tr.v.${k}`), checked: view === k, onClick: () => setView(k) }))} />;
@@ -187,7 +188,7 @@ export function ClassicSearch({ f, setF, defaults, results, total, active, natio
         <button className="cx-greybtn" disabled>{t('cl.tr.delete')}</button>
       </div>
       <ClassicPlayerTable players={results} title={shortlist ? t('cl.tr.shortlist') : t('tr.search')} view={view} total={total} filterMins={f.attrMins}
-        desc={named || (shortlist && !active ? t('cl.tr.shortlistDesc') : preset ? (authentic() && preset.key === 'all' ? t('cl.tr.famous') : t(`cl.tr.p.${preset.key}`)) : t('cl.tr.custom', { n: active }))} initialSort={f.realism && realism ? 'real' : 'val'} />
+        desc={named || (shortlist && !active ? t('cl.tr.shortlistDesc') : preset ? (authentic() && preset.key === 'all' ? t('cl.tr.famous') : t(`cl.tr.p.${preset.key}`)) : t('cl.tr.custom', { n: active }))} initialSort={f.realism && realism ? 'real' : 'name'} />
       {open && <FilterDialog f={f} defaults={defaults} nations={nations} onOk={(v) => { setF(v); setOpen(false); }} onClose={() => setOpen(false)} />}
     </div>
   );
@@ -222,6 +223,9 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
   const [f, setF] = useState<Filters>(initial);
   const [tab, setTab] = useState<'general' | 'attributes'>('general');
   const [textOn, setTextOn] = useState(!!initial.name);
+  // Language: managerens sprog (CM 01/02 viser landets sprog, engelsk og tysk for en dansk manager)
+  const langs = [...new Set([nationLanguage(g, g.clubs[g.userClub]?.nation ?? g.manager.nation), 'en', 'de'].filter((l): l is string => !!l))]
+    .map((l) => ({ value: l, label: langLabel(l, t('cl.locale')) })).sort((a, b) => a.label.localeCompare(b.label));
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF({ ...f, [k]: v });
   const home = g.clubs[g.userClub]?.nation ?? g.manager.nation;
   const homeCode = g.nations[home]?.code ?? '';
@@ -240,7 +244,7 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
   return (
     <div className="modal-bg" onClick={onClose}>
       <div className="modal cx-settings cx-filters" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head"><span>{t('cl.fl.title', { name: t('tr.search') })}</span><button className="x" onClick={onClose}>×</button></div>
+        <div className="modal-head"><span>{t('cl.fl.title', { name: t('tr.search') })}</span></div>
         <div className="modal-body">
           <div className="cx-set-top">
             <div className="cx-fl-tabs">
@@ -263,6 +267,7 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
               </>)}
               {row(t('col.age'), <Seg value={age} opts={AGES.map(([k]) => [k, k === 'any' ? any : k] as [string, string])}
                 onChange={(v) => { const a = AGES.find(([k]) => k === v)!; setF({ ...f, minAge: a[1], maxAge: a[2] }); }} />)}
+              {row(t('cl.sf.language'), <Seg value={f.lang || 'any'} opts={[['any', any], ...langs.map((l) => [l.value, l.label] as [string, string])]} onChange={(v) => set('lang', v === 'any' ? '' : v)} />)}
               {row(t('cl.fl.based'), <>
                 <Seg value={based} opts={[['any', any], ['home', homeCode], ['abroad', t('cl.fl.abroad')], ['other', t('cl.fl.other')]]}
                   onChange={(v) => setF({ ...f, based: v === 'home' || v === 'abroad' ? v : '', league: v === 'other' ? (f.league || g.leagueOrder.find((l) => g.leagues[l]) || '') : '' })} />
@@ -277,7 +282,7 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
                   <select value={f.maxValue} onChange={(e) => set('maxValue', Number(e.target.value))}><option value={0}>–</option>{VALUES.map((v) => <option key={v} value={v}>{money(v)}</option>)}</select>
                 </span>}
               </>)}
-              {row(t('cl.fl.status'), <Seg value={status} opts={[['any', any], ['listed', t('cl.fl.listed')], ['forLoan', t('cl.fl.forLoan')], ['loan', t('cl.fl.onLoan')]]}
+              {row(t('cl.fl.status'), <Seg value={status} opts={[['any', any], ['listed', t('cl.fl.listed')], ['forLoan', t('cl.fl.forLoan')]]}
                 onChange={(v) => setF({ ...f, onlyListed: v === 'listed', forLoan: v === 'forLoan', onLoan: v === 'loan' })} />)}
               {row(t('cl.fl.contract'), <Seg value={contract} opts={[['any', any], ['free', t('cl.fl.expired')], ['expiring', t('cl.fl.expiring')]]}
                 onChange={(v) => setF({ ...f, onlyFree: v === 'free', expiring: v === 'expiring' })} />)}
@@ -287,8 +292,7 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
                 onChange={(v) => set('side', v === 'any' ? '' : v as Filters['side'])} />)}
               {row(t('cl.fl.injuries'), <Seg value={f.noInjured} opts={[[false, any], [true, t('cl.fl.none')]]} onChange={(v) => set('noInjured', v)} />)}
               {g.userClub > 0 && row(t('cl.fl.interested'), yesNo(f.interested, (v) => set('interested', v)))}
-              {g.userClub > 0 && row(t('tr.f.scouted'), yesNo(!!f.scouted, (v) => set('scouted', v)))}
-              {g.options.masking && row(t('cl.fl.scouted'), yesNo(f.onlyKnown, (v) => set('onlyKnown', v), t('cl.fl.no')))}
+              {g.userClub > 0 && row(t('cl.fl.scouted'), yesNo(!!f.scouted, (v) => setF({ ...f, scouted: v, onlyKnown: v && !!g.options.masking }), t('cl.fl.no')))}
               {g.userClub > 0 && row(t('cl.fl.squad'), yesNo(f.includeSquad, (v) => set('includeSquad', v), t('cl.fl.no')))}
               {ext && <>
                 {row(t('player.ability'), <Seg value={String(f.minAbility)} opts={[0, 1, 2, 3, 4, 5].map((n) => [String(n), n ? '★'.repeat(n) : any] as [string, string])} onChange={(v) => set('minAbility', Number(v))} />)}
@@ -307,7 +311,7 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
         </div>
         <div className="modal-foot cx-set-foot">
           <button onClick={onClose}>{t('common.cancel')}</button>
-          <button className="primary" onClick={() => onOk({ ...f, name: textOn ? f.name : '' })}>{t('common.ok')}</button>
+          <button className="primary" onClick={() => onOk({ ...f, name: textOn ? f.name : '' })}>{t('cl.ci.fin.ok')}</button>
         </div>
       </div>
     </div>
@@ -600,6 +604,11 @@ function ScoutTab({ scout, n, onPick }: { scout?: Staff; n: number; onPick?: (f:
   );
 }
 
+/** d.m.yy som i originalens søgelister (6.2.06) */
+const dmy = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}.${iso.slice(2, 4)}`;
+const CM_STAT_HEAD: Record<number, string> = { 1: 'col.apps', 2: 'col.goals', 3: 'cl.pl.con', 4: 'cl.pl.pens', 5: 'cl.pl.asts', 6: 'cl.pl.tgls', 7: 'cl.pl.tcon', 8: 'cl.pl.won',
+  9: 'cl.pl.lost', 10: 'cl.pl.yel', 11: 'cl.pl.red', 12: 'cl.pl.mom', 13: 'cl.pl.pass', 14: 'cl.pl.tck', 15: 'cl.pl.drb', 16: 'cl.pl.shTar', 17: 'col.avr' };
+
 export function Pager({ desc, pg, pages, setPg }: { desc: string; pg: number; pages: number; setPg: (n: number) => void }) {
   return (
     <div className="cx-pager-line">
@@ -684,10 +693,15 @@ export function ClassicPlayerTable({ players, title, desc, view: viewProp, initi
       { key: 'pot', label: t('player.potential'), render: (p) => <Stars range={scoutStars(p).potential} />, sort: (p) => { const s = scoutStars(p).potential; return s[0] * 10 + s[1]; } },
       { key: 'k', label: t('tr.known'), cls: 'c-num c-yel', render: (p) => `${Math.round(knowledgeOf(p))}%`, sort: (p) => knowledgeOf(p) }, ...real]
     : view === 'contract'
-    ? [...base, club, age,
-      { key: 'wage', label: t('col.wage'), cls: 'c-yel', render: (p) => moneyWage(p.contract?.wage ?? 0, 8), sort: (p) => p.contract?.wage ?? 0 },
-      { key: 'exp', label: t('col.expires'), cls: 'c-yel', render: (p) => (p.contract ? dateFmt(p.contract.expires) : '-'), sort: (p) => p.contract?.expires ?? '' }, val]
-    : view === 'stats'
+    ? [...base, club,
+      { key: 'wage', label: t('cl.sq.wage'), cls: 'c-yel', render: (p) => (p.contract ? moneyWage(p.contract.wage, 8) : '-'), sort: (p) => p.contract?.wage ?? 0 },
+      { key: 'exp', label: t('cl.sq.expiry'), cls: 'c-yel', render: (p) => (p.contract ? dmy(p.contract.expires) : '-'), sort: (p) => p.contract?.expires ?? '' },
+      { key: 'rel', label: t('cl.sq.c.releases'), cls: 'c-yel', render: (p) => (p.contract?.release ? money(p.contract.release) : '-'), sort: (p) => p.contract?.release ?? 0 }, val]
+    : (view === 'stats' || view === 'more') && cmMediaOn(g)
+    // CM 01/02: Stats = profilens første statistiksider (Apps Gls Asts MoM Pass Tck Drb Sh Tar Av R), More Stats = anden side (Con Pens Yel Red Won Lost Tgls Tcon Av R) – senior-rækken (0x7c25b0)
+    ? [...base, ...statColumns(view === 'more' ? 1 : 0, false).map((k): CxCol<Player> => ({ key: `st${k}`, label: t(CM_STAT_HEAD[k]), cls: k === 17 ? 'c-num c-yel' : 'c-num c-cyan', render: (p) => statCell(p.cmStats?.[6], k),
+        sort: (p) => { const c = statCell(p.cmStats?.[6], k); const n = parseFloat(c); return Number.isFinite(n) ? n : -1; } })), val]
+    : view === 'stats' || view === 'more'
     ? [...base, pos, num('apps', t('cl.tn.apps'), (p) => st(p).apps + st(p).subs), num('gls', t('cl.tn.gls'), (p) => st(p).goals), num('asts', t('cl.tn.asts'), (p) => st(p).assists),
       num('mom', t('cl.tn.mom'), (p) => st(p).mom), num('yel', t('cl.tn.yel'), (p) => st(p).yellows), num('red', t('cl.tn.red'), (p) => st(p).reds),
       num('avr', t('cl.tn.avr'), avr, (v) => (v ? v.toFixed(2) : '----')), val]
@@ -701,13 +715,13 @@ export function ClassicPlayerTable({ players, title, desc, view: viewProp, initi
       {viewMenu && <div className="cx-tools cx-tools-inline"><ViewMenu view={view} setView={setOwnView} />{view === 'attributes' && <AttrMenu grp={grp} setGrp={setGrp} />}</div>}
       <Pager desc={desc ?? ''} pg={pg} pages={pages} setPg={setPg} />
       <div className="cx-subtitle small">{title}</div>
-      <CxTable rows={players} cols={cols} rowKey={(p) => p.id} initialSort={rec ? 'rec' : initialSort} page={{ size: PAGE, index: Math.min(pg, pages - 1) }}
+      <CxTable rows={players} cols={cols} rowKey={(p) => p.id} noArrow initialSort={rec ? 'rec' : initialSort} page={{ size: PAGE, index: Math.min(pg, pages - 1) }}
         onPage={(n) => { if (n !== pages) queueMicrotask(() => setPages(n)); }}
         btn={(p) => {
           const on = g.shortlist.includes(p.id);
           return <button className={`cx-rowbtn ${on ? 'on' : ''}`} title={on ? t('player.unshortlist') : t('player.shortlist')} onClick={() => act({ t: 'shortlist', pid: p.id, on: !on })}>{on ? '★' : ''}</button>;
         }} />
-      <div className="cx-found">{players.length === 0 && total === undefined ? t('cl.tr.noneFound') : t(players.length === 1 ? 'cl.tr.found1' : 'cl.tr.found', { n: players.length.toLocaleString(t('cl.locale')) })}{total !== undefined && players.length < total ? ` ${t('cl.tr.filteredOut', { n: (total - players.length).toLocaleString(t('cl.locale')) })}` : ''}</div>
+      <div className="cx-found">{players.length === 0 && total === undefined ? t('cl.tr.noneFound') : t(players.length === 1 ? 'cl.tr.found1' : 'cl.tr.found', { n: players.length })}{total !== undefined && players.length < total ? ` ${t('cl.tr.filteredOut', { n: (total - players.length).toLocaleString(t('cl.locale')) })}` : ''}</div>
     </>
   );
 }

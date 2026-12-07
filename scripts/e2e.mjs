@@ -687,6 +687,12 @@ async function run(look) {
     if (!(await heads()).includes('Han')) throw new Error('Goalkeeping skal have kolonnen Han');
     await dropBtn(/^View/).click(); await popItem(/General/).click(); await page.waitForTimeout(300);
     if (await dropBtn(/^Attributes/).count()) throw new Error('Attributes ▾ skal forsvinde igen i General');
+    // (7/12, ejerens billeder 16-18) Contract = Basic Wage/Contract Expiry/Releases; Stats og More Stats som profilens to statistiksider
+    for (const [v, col] of [['Contract', 'Releases'], ['More Stats', 'Tcon']]) {
+      await dropBtn(/^View/).click(); await popItem(new RegExp(`^\\s*✓?\\s*${v}$`)).click(); await page.waitForTimeout(300);
+      if (!(await heads()).includes(col)) throw new Error(`View ${v} mangler kolonnen ${col}`);
+    }
+    await dropBtn(/^View/).click(); await popItem(/General/).click(); await page.waitForTimeout(300);
     // egenskabsfilter: Passing mindst 14
     await page.getByRole('button', { name: /^Filters/ }).click();
     await page.locator('.cx-fl-tabs button', { hasText: 'Attributes' }).click();

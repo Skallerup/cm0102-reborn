@@ -2069,7 +2069,7 @@ export const nb: Record<string, string> = {
   "cl.tr.p.expiring": "Utløpende kontrakter",
   "cl.tr.p.young": "Unge talenter (21 og yngre)",
   "cl.tr.p.realistic": "Realistiske mål",
-  "cl.tr.v.general": "Generelt",
+  "cl.tr.v.general": "Generelt", "cl.tr.v.more": "Mer statistikk",
   "cl.tr.v.scouting": "Annet",
   "cl.tr.v.contract": "Kontrakt",
   "cl.mm.squad": "{club} tropp",

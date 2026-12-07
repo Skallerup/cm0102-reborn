@@ -2069,7 +2069,7 @@ export const sv: Record<string, string> = {
   "cl.tr.p.expiring": "Kontrakt som går ut",
   "cl.tr.p.young": "Unga talanger (21 och yngre)",
   "cl.tr.p.realistic": "Realistiska mål",
-  "cl.tr.v.general": "Allmänt",
+  "cl.tr.v.general": "Allmänt", "cl.tr.v.more": "Mer statistik",
   "cl.tr.v.scouting": "Övrigt",
   "cl.tr.v.contract": "Kontrakt",
   "cl.mm.squad": "{club} trupp",

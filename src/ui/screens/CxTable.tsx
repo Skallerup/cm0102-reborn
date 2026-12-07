@@ -12,7 +12,9 @@ export interface CxCol<T> {
   title?: string;
 }
 
-export function CxTable<T>({ rows, cols, rowKey, btn, initialSort, page, onPage, rowAttrs }: {
+export function CxTable<T>({ rows, cols, rowKey, btn, initialSort, page, onPage, rowAttrs, noArrow }: {
+  /** CM 01/02 søgelisterne viser ingen sorteringspil */
+  noArrow?: boolean;
   /** ekstra egenskaber til rækken (fx draggable og klik) */
   rowAttrs?: (r: T) => HTMLAttributes<HTMLTableRowElement>;
   rows: T[]; cols: CxCol<T>[]; rowKey: (r: T) => string | number;
@@ -44,9 +46,9 @@ export function CxTable<T>({ rows, cols, rowKey, btn, initialSort, page, onPage,
           <tr>
             {btn && <th className="btn-col" />}
             {cols.map((c) => (
-              <th key={c.key} className={`col-${c.key} ${sort?.key === c.key ? 'on' : ''}`} title={c.title}
+              <th key={c.key} className={`col-${c.key} ${sort?.key === c.key && !noArrow ? 'on' : ''}`} title={c.title}
                 onClick={() => c.sort && setSort(sort?.key === c.key ? { key: c.key, dir: sort.dir === 1 ? -1 : 1 } : { key: c.key, dir: 1 })}>
-                {c.label}{sort?.key === c.key ? (sort.dir === 1 ? ' ▾' : ' ▴') : ''}
+                {c.label}{sort?.key === c.key && !noArrow ? (sort.dir === 1 ? ' ▾' : ' ▴') : ''}
               </th>
             ))}
           </tr>
