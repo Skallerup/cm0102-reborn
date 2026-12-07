@@ -100,7 +100,12 @@ function whereOf(q: string): string {
 }
 
 // ------------------------------------------------------------------ analyse
-const isRandIn = (f: string) => f.includes('[tilfældige inddata]') || f.includes('[klub uden for ligaerne]');
+/*  dq-05 (7/12): saldoen pr. klub og summen er tilfældige inddata – startsaldoen init_for_club 0x5961d0 (B ± rand(B/10) − rand(B/10); oraklet frø 1/2
+ *  Arsenal 27,53M/25,87M) og de sjældne begivenheder 0x59dd40 … (dq-26), handlerne (hvem). Målet er driften: «saldo Δ fra start uden handler og
+ *  begivenheder» (3 frø efter Europarettelsen, measure b2b611f6c95b/f74589783bcd/be23874afd2d: −2,31/−1,93, −2,37/−2,60, −2,47/−2,37 M pr. klub –
+ *  blandede fortegn, oraklets egen frøspredning ±15 %) og «saldo uden for posterne» (oraklet altid 0: saldoen = posternes sum; vores ±0,2 £ afrunding) */
+const RAND_FIELDS = new Set(['økonomi: saldo ±1 %', 'økonomi: saldo (£)']);
+const isRandIn = (f: string) => f.includes('[tilfældige inddata]') || f.includes('[klub uden for ligaerne]') || RAND_FIELDS.has(f);
 const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s*%/g, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
 /** felter, hvis fordeling har et andet navn i cm-day-lockstep.ts (norm(felt) → fordelingens nøgle). dq-06 (6/12): hvem der er skadet ved
  *  start trækkes i forkørslen 0x5cc850 (0x62b7b0 hver dag fra 1/1) med vores egen talrække – andelen skadede er oraklets (52/52 billeder) */
@@ -154,8 +159,7 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
   'økonomi: sæsonpost interestIn': 'økonomi: sæsonpost interestIn uden managerens klub (£)',
   'økonomi: sæsonpost investments': 'økonomi: sæsonpost investments uden klubber med begivenheder (£)',
   'økonomi: sæsonpost interestOut': 'økonomi: sæsonpost interestOut uden klubber med begivenheder (£)',
-  'økonomi: sæsonpost sold': 'økonomi: sæsonpost sold uden managerens klub (£)',
-  'økonomi: saldo': 'økonomi: saldo Δ fra start uden handler og begivenheder (£)' };
+  'økonomi: sæsonpost sold': 'økonomi: sæsonpost sold uden managerens klub (£)' };
 /*  dq-05 «18 interne egenskaber ens» (6/12): dag 1's 3/227 (Mitchell, Ellender, Pinnock) har alle venstre fod 0 i databasen – cmFeet 0x5374f4 trækker
  *  den svage fod med rand(rand(20)) + 1, og sub_538ec0 lægger min(fødder)·0,75 i afbalanceringen af de interne (nu tagget [tilfældige inddata] i
  *  lockstep). Resten er udviklingen 0x5d38f9 (rand, dag = staff-id mod 365). 3 frø (measure 4d303a57b350/4f6d7ce0af97/236b402a5920) mod oraklet:
@@ -236,7 +240,7 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  8/9→26/1 21-23 0,89/1,31/1,26 mod 1,52/1,11/1,47 (overlap). Kløften opstår aug–sep ved ens kampantal → næste spor: udviklingens øvrige
  *  inddata (K: trænerne/anlæg/managerens np+0x22 i aug–sep efter stabsskiftene, divisionens +0x69) og spillets snit 0x5d5a60 (dq-06: lavere hos
  *  os – det burde dog give MERE udvikling, D = (X − snit)·4,5). */
-const DIST_TOL: Record<string, number | { rel: number }> = { 'klub: omdømme Δ fra start': 8, 'udvikling: CA Δ fra start 24-29': 0.2, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold uden managerens klub (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
+const DIST_TOL: Record<string, number | { rel: number }> = { 'økonomi: saldo Δ fra start uden handler og begivenheder (£)': { rel: 0.15 }, 'økonomi: saldo uden for posterne Δ fra start (£)': 1, 'klub: omdømme Δ fra start': 8, 'udvikling: CA Δ fra start 24-29': 0.2, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold uden managerens klub (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
 function okDist(o: number, t: number, tol?: number | { rel: number }): boolean {

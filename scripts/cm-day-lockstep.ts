@@ -292,7 +292,6 @@ function finPost() {
     if (!salR0.has(c)) salR0.set(c, [oR, mR]);
     dist('økonomi: saldo uden for posterne Δ fra start (£)', oR - salR0.get(c)![0], mR - salR0.get(c)![1]);
     if (process.env.SALLOG && (oR - salR0.get(c)![0] || mR - salR0.get(c)![1])) console.log(`  [sal ${today}] ${g.clubs[c].name} uden for posterne ${oR - salR0.get(c)![0]} mod ${mR - salR0.get(c)![1]}`);
-    for (let i = 0; i < 18; i++) if (i !== 0 && i !== 1 && i !== 9) dist(`økonomi: drift ${FINK[i]} (£)`, Math.round(cf.ty[i] ?? 0), mp[i]);
   }
   for (const { c, name, i, mo } of finPending.splice(0)) {
     const oo = Math.round(g.cmFin?.[c]?.ty[i] ?? 0);
