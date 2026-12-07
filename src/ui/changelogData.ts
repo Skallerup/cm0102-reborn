@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.39',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Spillere uden trupstatus i din klub beder nu om forsikringer om deres fremtid (\"X seeks assurances\") og bliver utilfredse, som i originalen: med Respond vælger du hans trupstatus (Set Staff Transfer Status), og nyheden viser hans reaktion.", en: "⚠ Requires a new game: Players without a squad status at your club now seek assurances about their future (\"X seeks assurances\") and become unhappy, as in the original: Respond lets you set his squad status (Set Staff Transfer Status), and the news shows his reaction." },
+    ],
+  },
+  {
     version: '0.48.38',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
