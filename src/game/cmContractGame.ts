@@ -490,19 +490,10 @@ function talkMem(g: GameState, p: Player, clubId: number, site: number, role?: S
   const [d] = isoDay(g.date);
   M.byStaff.set(st, p);
   M.setRand(cmRand(g.seed ?? 0, p.id, clubId, d, site));
-  // uden valgt rolle: den forventede (0x4dd0f0 – med sin egen talrække, før kaldets første træk), ellers newClubStatus (*estimeret*)
-  let status = role ? roleCode(role) : 0;
-  return {
-    M, st, club,
-    get status() {
-      if (!status) {
-        M.setRand(cmRand(g.seed ?? 0, p.id, clubId, d, 0x4dd0f0));
-        status = expectedStatus_4dd0f0(M.c, st, club) || newClubStatus(g, p, clubId);
-        M.setRand(cmRand(g.seed ?? 0, p.id, clubId, d, site));
-      }
-      return status;
-    },
-  };
+  // uden valgt rolle: status 0 – Set Role At Club's Set uden valg (0x4de0c8) giver Offer Contract (0x4de5d0/0x4de1f0) skærmparameter 0xd = 0,
+  // og kravet 0x85fc50 (0x4decca), loftet 0x5968d0 (0x4de9ce), tilbuddets +0x4f og svaret 0x4ce4e0 får 0 (ikke den forventede)
+  const status = role ? roleCode(role) : 0;
+  return { M, st, club, status };
 }
 
 /** Set Role At Club's "* Expected by the player" – 0x4dd0f0 (skærmparameter 6 til 0x4dd6c0, 0x4dd3ff–0x4dd636; uden et åbent tilbud
@@ -575,8 +566,8 @@ export function cmMoveCheck(g: GameState, p: Player, clubId: number): { x: numbe
   return { x, mask: c.m.u32(OUT) >>> 0 };
 }
 
-/** trupstatussen, køberen tilbyder: den valgte, ellers den forventede (0x4dd0f0 – samme som kravet 0x85fc50 bruger; uden en: newClubStatus) */
-export function cmTalkStatus(g: GameState, p: Player, clubId: number, role?: SquadStatus): number { return role ? roleCode(role) : cmExpectedStatus(g, p, clubId) || newClubStatus(g, p, clubId); }
+/** trupstatussen, køberen tilbyder: den valgte, ellers 0 (Offer Contract's skærmparameter 0xd efter Set uden valg 0x4de0c8 – talkMem) */
+export function cmTalkStatus(_g: GameState, _p: Player, _clubId: number, role?: SquadStatus): number { return role ? roleCode(role) : 0; }
 
 /** Set Role At Club → trupstatuskoden 1–6 (Key, First Team, Rotation, Backup, Hot Prospect, Decent Young Player; surplus = 4) */
 export function roleCode(r: SquadStatus): number { return r === 'key' ? 1 : r === 'first' ? 2 : r === 'rotation' ? 3 : r === 'prospect' ? 5 : r === 'young' ? 6 : 4; }

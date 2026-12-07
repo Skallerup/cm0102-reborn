@@ -129,7 +129,7 @@ export function humanClubIds(g: GameState): number[] {
 
 /** Offer Contract-skærmens loft "Your board will allow wages up to …" (skærmparameter 0x18): 0x4de1f0/0x4de5d0 → Finance::get_max_wage
  *  0x5968d0(klubbens finanspost, spilleren, −1) – for menneskets egen spiller læser 0x5968d0 trupstatussen i kontrakten (+0x4f, sat af Set Role
- *  At Club); for en spiller fra en anden klub den rolle, han er tilbudt (`role`; uden rolle hans forventede plads – som ønskekontrakten, cmTalkStatus). Ugeløn i € (null uden for ægte tilstand). */
+ *  At Club); for en spiller fra en anden klub den rolle, han er tilbudt (`role`; uden rolle 0 – 0x4de5d0's parameter 0xd efter Set uden valg, cmTalkStatus). Ugeløn i € (null uden for ægte tilstand). */
 export function cmBoardWageAllow(g: GameState, p: Player, clubId: number, role?: import('./squadStatus').SquadStatus): number | null {
   const w = cmBoardWageAllowGbp(g, p, clubId, role);
   return w === null ? null : w / cmGbp(g, clubId);
