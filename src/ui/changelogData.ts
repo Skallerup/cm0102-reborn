@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.36',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Europakampe giver ikke længere ekstra penge uden om regnskabet i CM 01/02 – kun originalens præmier.", en: "European matches no longer pay extra money outside the accounts in CM 01/02 – only the original prize money." },
+    ],
+  },
+  {
     version: '0.48.35',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
