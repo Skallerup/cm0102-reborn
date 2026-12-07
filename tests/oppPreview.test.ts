@@ -25,7 +25,9 @@ describe('forudsagt modstanderhold før kampen (0x8abe30)', () => {
     const opp = f.home === mu ? f.away : f.home;
     expect(pv.opp).toBe(opp);
     const ids = pv.ids.filter((x): x is number => x !== null);
-    expect(ids.length).toBe(16);                                   // 11 + 5 udskiftere (fixture +0x4d & 0xf)
+    // 11 + 5 udskiftere (fixture +0x4d & 0xf) – højst truppen: (dq-03) modstanderen i første kamp afhænger af spilstartens træk (fx Santos med 11)
+    const avail = Object.values(g.players).filter((p) => p.club === opp).length;
+    expect(ids.length).toBe(Math.min(16, avail));
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(g.players[id].club).toBe(opp);
     expect(g.players[pv.ids[0]!].pos[0]).toBeGreaterThan(10);      // plads 0 = målmandsmasken 1

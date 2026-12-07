@@ -139,7 +139,7 @@ export function pack(r: InitRec, into?: Int16Array): Packed {
   });
   // 0x53a610's øvrige indgange: Free Role +0x1a (indeks 8, vægt 25) og fødderne +0x30/+0x3b (indeks 12/13, vægt 16) – de tæller i skabelonens
   // sammenligning (ugyldig = +100), ikke i udfyldningen
-  ent[X_FR] = r.fr ?? 0; ent[X_FR + 1] = r.feet?.[0] ?? 0; ent[X_FR + 2] = r.feet?.[1] ?? 0;
+  ent[X_FR] = r.fr ?? 1;   // (dq-03) world-postens fr mangler = databasens 1 ent[X_FR + 1] = r.feet?.[0] ?? 0; ent[X_FR + 2] = r.feet?.[1] ?? 0;
   return { ca: r.ca, ent };
 }
 

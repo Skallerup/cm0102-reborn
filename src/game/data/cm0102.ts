@@ -1118,8 +1118,10 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       // shownFromStored – originalens kæde med afbalanceringen sub_538ec0/sub_538bc0)
       return raw;
     });
-    const pos = ['Goalkeeper', 'Sweeper', 'Defender', 'DefensiveMidfielder', 'Midfielder', 'AttackingMidfielder', 'Attacker', 'WingBack'].map((f) => Math.max(1, Math.min(20, get(f as PField))));
-    const side = [get('LeftSide'), get('Central'), get('RightSide')].map((v) => Math.max(1, Math.min(20, v)));
+    // positionerne, siderne og Free Role som i databasen – 0 = ikke sat (dq-03: originalens spillerpost +0xf..+0x1a har 0'erne fra databasen; kun
+    // sub_535a80's reparation 0x536f01 sætter 1'ere, og skabelonen 0x537640 regner 0 som ugyldig). Før blev 0 klemt til 1.
+    const pos = ['Goalkeeper', 'Sweeper', 'Defender', 'DefensiveMidfielder', 'Midfielder', 'AttackingMidfielder', 'Attacker', 'WingBack'].map((f) => Math.max(0, Math.min(20, get(f as PField))));
+    const side = [get('LeftSide'), get('Central'), get('RightSide')].map((v) => Math.max(0, Math.min(20, v)));
     const lf = get('LeftFoot'), rf = get('RightFoot');
     const foot = lf >= 15 && rf >= 15 ? 'B' : lf > rf ? 'L' : 'R';
     const firstName = first[S.i32(o + 4)] ?? '', lastName = second[S.i32(o + 8)] ?? '', commonName = S.i32(o + 12) >= 0 ? common[S.i32(o + 12)] ?? '' : '';
@@ -1136,7 +1138,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     ]);
     const rep: [number, number, number] = [S.i16(po + 9), S.i16(po + 11), S.i16(po + 13)];
     const feet: [number, number] = [Math.max(0, Math.min(20, lf)), Math.max(0, Math.min(20, rf))];
-    const fr = Math.max(1, Math.min(20, get('FreeRole')));
+    const fr = Math.max(0, Math.min(20, get('FreeRole')));
     // 0x52d2d1 (som stabens [13]): klubløs, uden landshold, med ikke-spillerpost og ankomst før 1998 → 1/9-1997
     const c0 = S.i32(o + 57), np0 = NON_REF >= 0 && nonAt.has(S.i32(o + NON_REF));
     const reset52d = np0 && (c0 < 0 || (clubNatOk.has(c0) && !clubNatOk.get(c0))) && S.i32(o + 0x24) < 0 && (S.i16(o + 64) & 0xffff) < 1998;

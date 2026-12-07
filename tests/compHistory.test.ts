@@ -12,11 +12,13 @@ describe('turneringens historik', () => {
     const eng = w.nations.findIndex((n) => n.name === 'England');
     createGame(w, { managerName: 'T', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Brentford FC')![0], activeNations: [eng], lang: 'en', masking: true, mode: 'extended', seed: 5 });
     const g = gs();
+    // (dq-03) klubben fra starten – efter 40 kampe kan manageren være fyret (userClub tom), afhængigt af spillets tilfældigheder
+    const club0 = g.userClub;
     for (let i = 0; i < 40; i++) {
       const r = await runUntil({ untilMatch: true, maxDays: 14 });
       if (r.match !== undefined) quickPlayUserMatch();
     }
-    const comp = g.comps[g.clubs[g.userClub].league];
+    const comp = g.comps[g.clubs[club0].league];
     const fx = compFixtures(comp);
     expect(fx.length).toBeGreaterThan(40);
     const r = compSeasonRec(comp);
@@ -44,6 +46,7 @@ describe('turneringens historik', () => {
     expect(r.top!.n).toBe(Math.max(...goals.values()));
     expect(r.matchGoals!.n).toBeGreaterThanOrEqual(1);
     // gemmes pr. sæson
+    g.clubs[club0].manager = -1;                                    // (dq-03) gemmes kun for menneskets nationer – også hvis han blev fyret undervejs
     storeCompRecords();
     expect(g.compRecs![comp.id][g.season].pts!.n).toBe(r.pts!.n);
     expect(initialName('Ryan Giggs')).toBe('R.Giggs');
