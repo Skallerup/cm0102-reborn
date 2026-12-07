@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.18',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Set Role At Club: som i originalen er ingen rolle valgt på forhånd, medmindre du allerede har tilbudt spilleren en. Trykker du Set uden at vælge, regner spillerens krav, bestyrelsens lønloft og hans svar med 'ingen rolle' som i originalen.", en: "Set Role At Club: as in the original, no role is preselected unless you have already offered the player one. Pressing Set without choosing now means 'no role' for the player's demands, the board's wage limit and his reply, as in the original." },
+    ],
+  },
+  {
     version: '0.48.17',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
