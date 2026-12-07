@@ -707,7 +707,8 @@ function compareDay(v: View) {
     for (let i = 0; i < nT; i++) {
       const r = arr + 37 * i, d = dayIso(m.s16(r + 0x1d), m.s16(r + 0x1f)); if (!d || d < start || d > today) continue;
       const art = m.u8(r + 0x1c); if (art === 5) continue;
-      const to = m.s32(r + 0x10);   // +0x10 = den nye klub (k7-seasons.ts, målt 1/9-01 på 253/253 køb) (memTo.get(m.s32(r)) ?? memTo.set(m.s32(r), []).get(m.s32(r))!).push(to >= 0 ? str(m, v.C + 0x245 * to + 4, 51) : '');
+      // +0x10 = den nye klub (k7-seasons.ts, målt 1/9-01 på 253/253 køb)
+      const to = m.s32(r + 0x10); (memTo.get(m.s32(r)) ?? memTo.set(m.s32(r), []).get(m.s32(r))!).push(to >= 0 ? str(m, v.C + 0x245 * to + 4, 51) : '');
     }
     const back = new Map([...pair].map(([a, b]) => [b, a]));
     for (const [pid, mvs] of ourMoves) {
