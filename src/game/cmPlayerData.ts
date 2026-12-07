@@ -904,7 +904,6 @@ function leagueRuns(g: GameState): Map<number, [number, number]> {
 function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): void {
   const club = p.club;
   const age = s8(ageOn(p.dob, g.date));
-  if (g.cmFlagDecay === 1) saleUpsetDecay_5cf6dc(g, p, c, rand);
   // R1 0x5cf8c8–0x5cf923
   if (c.b45 === 0 && !listedOrRequest(p) && (g.cmClubUnhappy?.[club] ?? 0) === 0 && s8(sh(p, 'professionalism')) > 14) c.b44 = clamp100(s8(c.b44) + 5);
   // R2 0x5cf923: ingen klager, klubbens stemning +4 over 2 og Loyalty over 10 → +5
@@ -941,12 +940,6 @@ function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: num
   const settled = (amb > 15 && tmp < 6 && b3f > 3) || (amb > 10 && tmp < 10 && b3f > 2) || b3f > 1;
   if (c.b45 & 0x10 && settled) cmFlagClear(c, 0x10);
   if (c.b45 & 4 && settled) cmFlagClear(c, 4);
-  // 0x5d24b3–0x5d24e2: hjemve (0x20000) ryddes, når klubbens land (+0x53) har hans lands kultur (nation +0x75); ellers 0x5d290f (en
-  // mediehistorie 0x72c1f0 for staff +0x3d = 11 – ikke porteret)
-  if (g.cmFlagDecay === 1 && c.b45 & 0x20000 && club) {
-    const n75 = (n: number) => g.cmNationBoard?.[n]?.[0] ?? 0, cn = g.clubs[club]?.nation;
-    if (cn !== undefined && n75(p.nation) === n75(cn)) cmFlagClear(c, 0x20000);
-  }
   if (g.cmGrievDecay === 1) grievDecay_5d2d9f(p, c, rand);
   // 0x5d2fb3: klubbens sprog læres (kontraktens +0x4f lave nibble og sprogtabellen – cmLanguage.ts)
   // 0x5d304e–0x5d3362 (ingen indlæring i dag): hjemve 0x20000/tilpasning 0x20 og udeblivelsen (cmHomesick.ts – kun spil med g.cmHomesick)
@@ -954,32 +947,6 @@ function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: num
   // 0x5d3786–0x5d38f4: kommer i dårlig form → 0x41add0 (nyheden 0x138f og computerklubbens bøde – cmLate.ts, kun spil med g.cmLate)
   if (g.cmLate === 1) unfitHook.f?.(g, p, rand);
 }
-/** 0x5ce2d0 0x5cf6dc–0x5cf8c8: holdkammerat-klagerne fra 0x758200 (cmSaleUpset.ts) aftager. Uden klub ryddes 0x40000000 og 0x20000000.
- *  Ellers på dage med (dag-i-året + id) % 7 = 0 efter klubtabellens stemning ([0xae2d14] + 6·klub + 4, s8): over 2 → ryddes ved rand(Pressure + 4) ≠ 0
- *  (0x40000000) / rand(Pressure) ≠ 0 (0x20000000); 1–2 → ryddes ved rand(Pressure [+4]) > rand(Ambition + 5); ellers ved rand(Pressure [+4]) >
- *  rand(Ambition + 25). 0x80000000: rand(Pressure) ≠ 0 og rand(15) = 0 → ryddes; ellers +0x3f > 2, dag-i-året % 10 + id = 0 (sic), +0x3d > 0 og
- *  rand(Pressure) ≠ 0 → ryddes. (0x5cf57c–0x5cf6d7 – +0x40-begivenhederne 0x10/0x1000/0x200 – er ikke porteret.) */
-function saleUpsetDecay_5cf6dc(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): void {
-  const club = p.club;
-  const pres = s8(sh(p, 'pressure')), amb = s8(sh(p, 'ambition'));
-  const [doy] = doyOf(g.date);
-  const tryClear = (bit: number, add: number) => {
-    if (!club) { cmFlagClear(c, bit); return; }                                     // 0x5cf6e7 / 0x5cf7b1
-    if ((doy + p.id) % 7 !== 0) return;                                             // 0x5cf70e / 0x5cf7d0
-    const mood = s8(g.cmClubMood?.[club] ?? 0);
-    if (mood > 2) { if (rand(pres + add) !== 0) cmFlagClear(c, bit); return; }
-    const a = rand(s16(amb + (mood > 0 ? 5 : 0x19)));                               // 0x5cf752: movsx dx, +0x57
-    const b = rand(pres + add);
-    if (b > a) cmFlagClear(c, bit);
-  };
-  if (c.b45 & 0x40000000) tryClear(0x40000000, 4);
-  if (c.b45 & 0x20000000) tryClear(0x20000000, 0);
-  if (c.b45 & 0x80000000) {                                                         // 0x5cf862
-    if (rand(pres) !== 0 && rand(15) === 0) { cmFlagClear(c, 0x80000000); return; }
-    if (s8(c.b3f) > 2 && (doy % 10) + p.id === 0 && s8(c.b3d) > 0 && rand(pres) !== 0) cmFlagClear(c, 0x80000000);
-  }
-}
-
 /** 0x5ce2d0 0x5d2d9f–0x5d2fb3: klagerne aftager (alle spillere med kontrakt i en klub, der når 0x5d2392 – efter R5; 0x5d2426's medie-
  *  historie/+0x40 og 0x5d29de–0x5d2d9b's +0x40-begivenheder og historier ligger før og rører ikke disse bit). P = Professionalism, L = Loyalty:
  *  0x200 rand(50 − P − L) = 0 → ryddes; 0x400 rand(40 − P − L); 0x80 rand(105 − P − L); 0x10000: +0x44 −5 og ryddes, når han er listet
