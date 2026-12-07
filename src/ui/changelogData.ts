@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.34',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Klubløse spilleres omdømme falder nu over tid som i originalen, så Player Search viser omtrent det samme antal spillere.", en: "Unattached players' reputations now decay over time as in the original, so Player Search lists about the same number of players." },
+    ],
+  },
+  {
     version: '0.48.33',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
