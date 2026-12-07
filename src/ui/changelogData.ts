@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.37',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Computerklubbernes spillere uden en trupstatus bliver nu utilfredse med kontrakten efter en ventetid, som i originalen.", en: "⚠ Requires a new game: AI clubs' players without a squad status now grow unhappy with their contract after a waiting period, as in the original." },
+    ],
+  },
+  {
     version: '0.48.36',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
