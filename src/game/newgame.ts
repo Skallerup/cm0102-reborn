@@ -1230,6 +1230,10 @@ let natDb: Record<number, [number, number]> | null = null;
 // 0x528540 (indlæsningen, 0x52d33f/0x52d349): databasens job 7 bliver assistent (job 6) – klubjobbet +0x3d og landsholdsjobbet +0x28, før
 // opfyldningen 0x527240 (oraklet 14/7-01: 20 af databasens 22 job 7 i spillets klubber er klubbens assistent +0xd3; de 2 øvrige er navnefæller)
 const ldJob = (j: number) => (j === 7 ? 6 : j);
+// 0x528540 (0x52d371/0x52d780, indlæsningen med 3. argument 0): en ikke-spillerpost bevarer kun landsholdet (+0x24) som landstræner (+0x28 = 5);
+// alle andre (assistent/træner/fysioterapeut/talentspejder …) mister landsholdet og jobbet (+0x24 = 0, +0x28 = 0). Oraklet frø 1 (fnt trim524):
+// 107 job 5 beholdt, 142 andre ryddet – ingen undtagelser
+const ldNat = (nc: number, j: number): [number, number] => (nc >= 0 && ldJob(j) === 5 ? [nc, 5] : [-1, 0]);
 const memFlag = (row: NonNullable<CMWorld['staff']>[number]) => row[15] ?? memFlags?.[row[9]];
 const memOf = (row: NonNullable<CMWorld['staff']>[number]): boolean => { const f = memFlag(row); return !!memSel && (f === 1 || (Array.isArray(f) && f.some((n) => memSel!.has(n)))); };
 
@@ -1271,7 +1275,7 @@ function addDbStaff(row: NonNullable<CMWorld['staff']>[number], club: number, ro
     s.expires = cmContractEnd(db, date, g.nations[g.leagues[g.clubs[club]?.league]?.nation]?.name, seed, row[9]);
   }
   // (forholdene) databasens person-id og de skjulte egenskaber +0x56..+0x5d (kun den originale database – cmRelations.ts)
-  if (npInit) { s.cmId = row[9]; if (row[12]) s.cmHid = row[12].slice(2, 11); if (row[14]) s.cmNat = [row[14][0], ldJob(row[14][1])]; }   // [12] = [+8, +0xc, +0x56..+0x5d, +0x22] (cmBoard)
+  if (npInit) { s.cmId = row[9]; if (row[12]) s.cmHid = row[12].slice(2, 11); if (row[14]) s.cmNat = ldNat(row[14][0], row[14][1]); }   // [12] = [+8, +0xc, +0x56..+0x5d, +0x22] (cmBoard)
   // den originale database: ikke-spillerposten som i originalens hukommelse efter spilstarten (sub_535a80 – cmStaffInit.ts):
   // CA/PA, de manglende egenskaber (skabelonen, egen talrække pr. staff-id), navnelisten/+0x43, de 8 interne og afbalanceringen 0x539490
   const raw = row[11];
@@ -1305,7 +1309,7 @@ function addDbStaff(row: NonNullable<CMWorld['staff']>[number], club: number, ro
     // (MODERN_PARITY §0 A) landsholdene i bestyrelsen som den originale database (0x68f130 2a – cmBoardNationalInit): personpost +0x24/+0x28,
     // og landstræneren (+0x28 = 5) i landsholdets data
     if (g.cmIntl === 1) {
-      s.cmNat = [nat[0], ldJob(nat[1])];
+      s.cmNat = ldNat(nat[0], nat[1]);
       const inf = nat[1] === 5 && n >= 0 && n < g.nations.length ? g.intl?.info?.[n] : undefined;
       if (inf) inf.coach = `${s.first} ${s.last}`.trim();
     }
