@@ -264,6 +264,15 @@
           "link": "0x59c81b"
         },
         {
+          "id": "eco-interest-out",
+          "title": "Divergenskø dq-24/dq-30 «interestOut» pr. klub og sum = støj (3 frø): renten 0x59c516 er instruktion for instruktion ens med cmFinance.ts (saldo > 0 → 0,25 % ind; ellers 1,2/1,8/2,4 % ved > −1000·rep / > −2500·rep); renter/(−saldo) rammer satserne på begge sider. Startsaldi ens; forskellen er saldoen ved månedsslut, flyttet af AI-salg/kontrakter og de tilfældige store investeringer (frø 1 29/12: Sheffield Wednesday 0 mod 22,9M). Summen 29/12 +22,8/+0,9/+10,0 % (frø 1/2/3), klubber uden handelsforskel −2,5/−0,4/−1,4 % 8/9",
+          "size": "S",
+          "hours": 1,
+          "gain": 0,
+          "status": "done",
+          "link": "0x59c516"
+        },
+        {
           "id": "eco-2026",
           "title": "2026/27-økonomi: løn 142 % af omsætning i PL, merch ≈ gate, 22 % af klubberne i minus ved sæsonslut (gen-måling 27/11, MODERN_PARITY top 5)",
           "size": "M",

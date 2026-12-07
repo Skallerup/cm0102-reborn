@@ -920,7 +920,7 @@ function compareNews(v: View, day: string) {
 
 // ------------------------------------------------------------------ kørslen
 const t0 = Date.now();
-console.log(`K2 dag-lockstep: ${worldFile} (cmTrim.pct ${w.cmTrim?.pct ?? '?'} – 0,02 = CM_DBSIZE=2), ${CLUB}, frø 1; start ${start}`);
+console.log(`K2 dag-lockstep: ${worldFile} (cmTrim.pct ${w.cmTrim?.pct ?? '?'} – 0,02 = CM_DBSIZE=2), ${CLUB}, frø ${process.env.SEED ?? 1}; start ${start}`);
 if (w.cmTrim && w.cmTrim.pct !== 0.02) console.log('ADVARSEL: world-filen er ikke bygget med CM_DBSIZE=2 – klubløse/trupper er ikke sammenlignelige med oraklet');
 console.log(`billeder: ${snaps.map(([, d]) => d).join(', ') || '(ingen)'}${missing.length ? `; mangler: ${missing.join(', ')}` : ''}`);
 for (const [, iso, load] of snaps) {
