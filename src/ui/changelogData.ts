@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.45',
+    date: '2026-12-08',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Squad Numbers før kampen viser og træner nu kun kamptruppen (startopstilling og udskiftere) som i originalen, og træningsskemaets Ok opdaterer belastningen med det samme.", en: "The pre-match Squad Numbers screen now lists and trains only the match squad (starting XI and substitutes) as in the original, and the training Ok updates the training load at once." },
+    ],
+  },
+  {
     version: '0.48.44',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
