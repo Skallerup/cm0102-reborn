@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.38',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillerinstruktioner: Marking Man-menuen på taktikskærmen viser nu før kampen næste modstanders forventede spillere som i originalen.", en: "Player instructions: before a match, the Marking Man menu on the tactics screen now lists the next opponent's expected players, as in the original." },
+    ],
+  },
+  {
     version: '0.48.37',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
