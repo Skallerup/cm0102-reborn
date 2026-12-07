@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.20',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "\"Youngster X praised\" kommer ikke længere efter en enkelt god kamp – i originalen er det en mediehistorie, ikke en karakterregel.", en: "\"Youngster X praised\" no longer appears after a single good match rating – in the original it is a media story, not a rating rule." },
+    ],
+  },
+  {
     version: '0.48.19',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
