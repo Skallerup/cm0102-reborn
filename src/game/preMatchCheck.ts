@@ -56,3 +56,13 @@ export function pickCaptain(g: GameState, xi: number[]): number | null {
   const k = chooseCaptain(ps.map((p) => captainInputOf(p, ctx, rep)), ctx.judge ? { ja: ctx.judge.ja, npMod20: ctx.judge.id % 20 } : null);
   return ps[Math.max(0, k)].id;
 }
+
+/** 0x474e00/0x475520 (Squad Numbers før kampen, tilstand 1 med kamp, 0x478d0b–0x478d6d): kun spillere, hvis plads i taktikken 0x8972c0
+ *  (de 20 pladser: 0–10 startopstillingen, 11+ udskifterne) er under 11 + kampens navngivne udskiftere (turneringens +0x4d & 0xf),
+ *  og hvis trøjenummer 0x85a760 (signed byte, 0 = intet) ikke er negativt – altid sandt for 0–99. */
+export function matchSquadIds(g: GameState, f: Fixture | undefined): number[] {
+  const tac = g.tactic;
+  if (!tac) return [];
+  const named = fixtureSubRule(f)?.named ?? benchSize();
+  return [...tac.lineup.slice(0, 11), ...tac.bench.slice(0, named)].filter((id) => !!id && !!g.players[id] && g.players[id].club === g.userClub);
+}

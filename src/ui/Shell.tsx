@@ -33,7 +33,7 @@ import { cmTimeOfDay } from '../game/cmCalendar';
 import { compLogoUrl } from './logos';
 import { isOriginal2001 } from '../game/rules2001';
 import { intlDayResults } from '../game/international';
-import { gs, hasGame, notify, previewInfo, setGame, squad, subscribe } from '../game/state';
+import { gs, hasGame, notify, previewInfo, setGame, subscribe } from '../game/state';
 import { cmActive, cmScoutLogic } from '../game/cmPlayerData';
 import { cmFinOn } from '../game/cmFinance';
 import { compName, dateFmt, money, setCashStyle, setMoneyRounding, t } from '../i18n';
@@ -45,7 +45,7 @@ import { submitPending } from '../online/rank';
 import { focusNews } from './inboxFocus';
 import { newsDue } from './screens/newsRespond';
 import { teamSelectionProblem } from '../game/teamSelection';
-import { preMatchWarnings } from '../game/preMatchCheck';
+import { matchSquadIds, preMatchWarnings } from '../game/preMatchCheck';
 import { act } from '../game/actions';
 import { setScrollElement, useGame, useNav, type ScreenName } from './core';
 import { Inbox } from './screens/Inbox';
@@ -500,8 +500,8 @@ export function Shell() {
           if (route.name !== 'squad') { nav({ name: 'squad' }); return; }
           const sel = selectionProblems();
           if (sel) { void askNotice(sel, { head: t('cl.mt.teamSel') }).then(() => nav({ name: 'squad' })); return; }
-          // CM 01/02: spillere uden trøjenummer skal have et før kampen (Squad Numbers med kun dem)
-          if (squad(g.userClub).some((p) => !p.reserves && !p.number)) { nav({ name: 'squad', state: { cview: 'tbl:numbers', sqnMissing: 1 } }); return; }
+          // CM 01/02 (0x474e00): spillere i kampens trup (0x8968f0-pladserne < 11 + udskifterne) uden trøjenummer skal have et før kampen
+          if (matchSquadIds(g, pf).some((id) => !g.players[id].number)) { nav({ name: 'squad', state: { cview: 'tbl:numbers', sqnMissing: 1 } }); return; }
         }
         if (cmNav) {
           // 0x7273a7: under 11 i startopstillingen stopper kampen med Team Selection; ellers advarsler (anfører, dødbolde, udskiftere) før "Proceed to the match ?"

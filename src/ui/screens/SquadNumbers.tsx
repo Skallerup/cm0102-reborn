@@ -12,6 +12,7 @@ import { askConfirm } from '../confirm';
 import { useGame, useNav } from '../core';
 import { coarse } from './runs';
 import { rebornOn } from '../reborn';
+import { matchSquadIds } from '../../game/preMatchCheck';
 
 /** Primær position (GK først … angribere sidst), som truppens sortering */
 const POS_ORDER = (p: Player) => {
@@ -59,12 +60,13 @@ export function SquadNumbers({ players, classic = false }: { players: Player[]; 
 export function ClassicSquadNumbers({ onClose, missing = false }: { onClose?: () => void; missing?: boolean }) {
   const g = useGame()!;
   const { nav } = useNav();
-  // før en kamp (CM 01/02): kun spillerne uden nummer, og kun de ledige numre kan vælges
-  const [only] = useState(() => (missing ? new Set(squad(g.userClub).filter((p) => !p.reserves && !p.number).map((p) => p.id)) : null));
+  // før en kamp (0x474e00 → 0x475520 tilstand 1 med kamp): kun kampens trup – startopstillingen og de navngivne udskiftere
+  // (0x8972c0-pladsen < 11 + kampens udskiftere, 0x85a760 ≥ 0; 0x478d0b–0x478d6d) vises og trænes ved visning
+  const [only] = useState(() => (missing ? new Set(matchSquadIds(g, g.pendingFixture ? g.fixtures[g.pendingFixture] : undefined)) : null));
   const all = squad(g.userClub).filter((p) => !p.reserves);
   const players = all.filter((p) => !only || only.has(p.id)).sort((a, b) => POS_ORDER(a) - POS_ORDER(b) || b.ca - a.ca);
   const others = only ? all.filter((p) => !only.has(p.id) && p.number) : [];
-  // 0x475520 (0x478d87): skærmen opdaterer træningen 0x8b1750 for hver spiller i listen med spillerpost
+  // 0x475520 (0x478d87): skærmen opdaterer træningen 0x8b1750 for hver spiller i listen med spillerpost (før kampen kun kamptruppen)
   useViewTraining(players.map((p) => p.id), 0x478d87);
   const initial = () => Object.fromEntries(players.map((p) => [p.id, p.number ?? 0])) as Record<number, number>;
   // CM 01/02 foreslår selv et nummer til hver, der mangler (målmænd 1/13, øvrige over 20 – Auto)

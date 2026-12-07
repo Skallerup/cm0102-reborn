@@ -6,7 +6,8 @@ import { cmFinePlayer, FINE_REASONS } from './cmFine';
 // til serveren, hvor den manager der simulerer næste træk, afspiller dem i rækkefølge.
 import { submitSquadNumbers } from './squadNumbers';
 import { cmDiscLogic, cmMarketOn, cmMediaOn, cmStaffOn, setStatusCode } from './cmPlayerData';
-import { CM_INTENSITIES, CM_SCHED_SLOTS, setPlayerSlot } from './cmTraining';
+import { CM_INTENSITIES, CM_SCHED_SLOTS, humanLevels, setPlayerSlot } from './cmTraining';
+import { trainingLoad } from './cmFitness';
 import { cmTrainOnView } from './cmFitnessGame';
 import { cmOfferStaff } from './cmStaff';
 import { cmAnswerRequest, cmSetTransferStatus, cmToggleListed } from './cmTransferList';
@@ -359,6 +360,9 @@ export function applyAction(a: Action): unknown {
         if (p?.club !== g.userClub || !(slot >= 1 && slot < CM_SCHED_SLOTS)) continue;
         if (p.cmTrain?.s !== slot) cmTrainOnView(g, [p], 0x8b2297);
         setPlayerSlot(p, slot);
+        // 0x8b22a2–0x8b22b6: træningsbelastningen +0x1e = 0x8b4f60 af den (nye) plads' skema (0x62c660). 0x8b42d0 (positionstræningen
+        // TM+0x6521, 0x8b4450) er ikke porteret – spillet har ingen positionstræningsposter, så den har intet at gøre her.
+        if (p.cmFit) p.cmFit.load = trainingLoad(p, true, humanLevels(g, p));
       }
       for (const [id, areas] of a.coaches) { const st = g.staff[id]; if (st?.club === g.userClub) st.coachAreas = areas ?? undefined; }
       return 'ok';

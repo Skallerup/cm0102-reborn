@@ -33,7 +33,8 @@ import { setLang } from '../src/i18n';
 import { ClassicSquadNumbers } from '../src/ui/screens/SquadNumbers';
 import { ClassicEuroSquad } from '../src/ui/screens/EuroSquad';
 import { CmTraining } from '../src/ui/screens/TrainingCm';
-import { newHumanSchedules, playerSlot } from '../src/game/cmTraining';
+import { humanLevels, newHumanSchedules, playerSlot } from '../src/game/cmTraining';
+import { trainingLoad } from '../src/game/cmFitness';
 
 const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
 const eng = world.nations.findIndex((x) => x.name === 'England');
@@ -64,6 +65,13 @@ describe('viewPlayers (0x8b1750 ved visning)', () => {
     expect(at(0x478d87).at(-1)!.ids.slice().sort()).toEqual(own);                    // Squad Numbers 0x475520
     seen.length = 0; renderToString(createElement(ClassicEuroSquad, { onClose: () => {} }));
     expect(at(0x478d87).at(-1)!.ids.length).toBe(squad(g.userClub).length);            // European Squad 0x475520 (hele truppen)
+    // før kampen (0x474e00 → tilstand 1 med kamp): kun kamptruppen (0x8972c0-pladsen < 11 + udskifterne, 0x478d0b–0x478d6d)
+    const ids = squad(g.userClub).filter((p) => !p.reserves).map((p) => p.id);
+    const xi = ids.slice(0, 11), bench = ids.slice(11, 18);
+    g.tactic!.lineup = xi.slice(); g.tactic!.bench = bench.slice();
+    seen.length = 0; renderToString(createElement(ClassicSquadNumbers, { missing: true }));
+    expect(at(0x478d87).at(-1)!.ids.slice().sort()).toEqual([...xi, ...bench.slice(0, 5)].sort());
+    // European Squad (tilstand 2): intet filter – hele listen (0x478d0b springer filteret over)
     seen.length = 0; renderToString(createElement(CmTraining));
     expect(at(0x8b79f1).at(-1)!.ids.length).toBe(squad(g.userClub).filter((p) => !p.virtual).length); // træningsskærmen 0x8b5930
   });
@@ -80,5 +88,7 @@ describe('viewPlayers (0x8b1750 ved visning)', () => {
     expect(a.cmTrain?.w).toBe(g.cmTrainWeek);
     expect(a.cmTrain?.s).toBe(newA);
     expect(b.cmTrain?.w).not.toBe(g.cmTrainWeek);
+    // 0x62c660: belastningen +0x1e følger den nye plads' skema (0x8b4f60) med det samme
+    if (a.cmFit) expect(a.cmFit.load).toBe(trainingLoad(a, true, humanLevels(g, a)));
   });
 });
