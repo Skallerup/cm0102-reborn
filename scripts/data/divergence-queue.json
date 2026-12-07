@@ -1,6 +1,6 @@
 {
  "generated": "2026-12-07",
- "ref": "e2017093",
+ "ref": "dda8c71f",
  "days": [
   "2001-07-14",
   "2002-06-30"
@@ -288,6 +288,32 @@
   {
    "kind": "fordeling",
    "day": "2001-07-21",
+   "field": "transfers: køb med sum div 4 (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "46/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 46,
+   "daysBad": 46,
+   "size": "M",
+   "impact": 92,
+   "parity": "tr-target, tr-meas",
+   "parityStatus": "tr-target:progress, tr-meas:open",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x83f3a0 målvalget"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 46/51 billeder",
+   "example": "2001-07-21: 6.00 mod 11.00",
+   "bias": "-30 % (vores − orakel)",
+   "id": "dq-12",
+   "seeds": "1!,2,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-07-21",
    "field": "transfers: køb med sum (England, siden spilstart)",
    "area": "transfers",
    "owner": "(alle)",
@@ -308,7 +334,7 @@
    "why": "uden for spredningen på 41/51 billeder",
    "example": "2001-07-21: 40.00 mod 45.00",
    "bias": "-17 % (vores − orakel)",
-   "id": "dq-12",
+   "id": "dq-13",
    "seeds": "1!,2!,3!"
   },
   {
@@ -335,7 +361,7 @@
    "why": "uden for spredningen på 28/52 billeder",
    "example": "2001-07-21: 0.20 mod 0.00",
    "bias": "-46 % (vores − orakel)",
-   "id": "dq-13",
+   "id": "dq-14",
    "seeds": "1!,2!,3!"
   },
   {
@@ -359,7 +385,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-07-20: 2 (transfer.o.1) mod 0 ()",
-   "id": "dq-14",
+   "id": "dq-15",
    "seeds": "1!,2!,3!"
   },
   {
@@ -383,7 +409,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-07-20 transfer.o.1 {\"to\":\"Lazio\",\"from\":\"Chelsea\",\"player\":\"Roberto Di Matteo\",: findes mod mangler (0xfa8)",
-   "id": "dq-15",
+   "id": "dq-16",
    "seeds": "1!,2!,3!"
   },
   {
@@ -408,7 +434,33 @@
    "verdict": "opgave",
    "why": "",
    "example": "Allan Smart (Watford): true mod false",
-   "id": "dq-16",
+   "id": "dq-17",
+   "seeds": "1!,2!,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-07-28",
+   "field": "transfers: køb med sum £100k–500k (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "49/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 49,
+   "daysBad": 49,
+   "size": "M",
+   "impact": 98,
+   "parity": "tr-target, tr-meas",
+   "parityStatus": "tr-target:progress, tr-meas:open",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x83f3a0 målvalget"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 49/51 billeder",
+   "example": "2001-07-28: 10.00 mod 16.00",
+   "bias": "-20 % (vores − orakel)",
+   "id": "dq-18",
    "seeds": "1!,2!,3!"
   },
   {
@@ -431,7 +483,33 @@
    "why": "uden for spredningen på 42/52 billeder",
    "example": "2001-07-28: 44.00 mod 48.00",
    "bias": "18 % (vores − orakel)",
-   "id": "dq-17",
+   "id": "dq-19",
+   "seeds": "1!,2!,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-07-28",
+   "field": "transfers: køb med sum div 9 (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "37/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 37,
+   "daysBad": 37,
+   "size": "M",
+   "impact": 74,
+   "parity": "tr-target, tr-meas",
+   "parityStatus": "tr-target:progress, tr-meas:open",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x83f3a0 målvalget"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 37/51 billeder",
+   "example": "2001-07-28: 25.00 mod 29.00",
+   "bias": "-11 % (vores − orakel)",
+   "id": "dq-20",
    "seeds": "1!,2!,3!"
   },
   {
@@ -457,7 +535,33 @@
    "why": "uden for spredningen på 37/51 billeder",
    "example": "2001-07-28: 5.00 mod 0.00",
    "bias": "74 % (vores − orakel)",
-   "id": "dq-18",
+   "id": "dq-21",
+   "seeds": "1!,2!,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-07-28",
+   "field": "transfers: køb med sum £500k–2M (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "25/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 25,
+   "daysBad": 25,
+   "size": "S",
+   "impact": 50,
+   "parity": "tr-target, tr-meas",
+   "parityStatus": "tr-target:progress, tr-meas:open",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x83f3a0 målvalget"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 25/51 billeder",
+   "example": "2001-07-28: 5.00 mod 1.00",
+   "bias": "24 % (vores − orakel)",
+   "id": "dq-22",
    "seeds": "1!,2!,3!"
   },
   {
@@ -482,7 +586,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Lucas Neill (Leyton Orient): Leyton Orient mod Cheltenham Town",
-   "id": "dq-19",
+   "id": "dq-23",
    "seeds": "1!,2!,3!"
   },
   {
@@ -508,7 +612,7 @@
    "why": "uden for spredningen på 18/52 billeder",
    "example": "2001-07-28: 260.00 mod 239.00",
    "bias": "7 % (vores − orakel)",
-   "id": "dq-20",
+   "id": "dq-24",
    "seeds": "1!,2!,3!"
   },
   {
@@ -533,8 +637,60 @@
    "why": "fordelingen «økonomi: sæsonpost interestIn uden managerens klub (£)» uden for spredningen fra 2002-03-02 (16/46 billeder)",
    "example": "Arsenal: 38493 mod 50094",
    "bias": "-8 % (vores − orakel)",
-   "id": "dq-21",
+   "id": "dq-25",
    "seeds": "1!,2,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-08-04",
+   "field": "transfers: køb med sum div 2 (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "47/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 47,
+   "daysBad": 47,
+   "size": "M",
+   "impact": 94,
+   "parity": "tr-target, tr-meas",
+   "parityStatus": "tr-target:progress, tr-meas:open",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x83f3a0 målvalget"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 47/51 billeder",
+   "example": "2001-08-04: 26.00 mod 30.00",
+   "bias": "-19 % (vores − orakel)",
+   "id": "dq-26",
+   "seeds": "1!,2!,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-08-04",
+   "field": "transfers: klubløs skriver under div 9 (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "45/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 45,
+   "daysBad": 45,
+   "size": "M",
+   "impact": 90,
+   "parity": "tr-pool",
+   "parityStatus": "tr-pool:progress",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x7a59e0 PLAYER_REGEN"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 45/51 billeder",
+   "example": "2001-08-04: 12.00 mod 16.00",
+   "bias": "18 % (vores − orakel)",
+   "id": "dq-27",
+   "seeds": "1!,2!,3!"
   },
   {
    "kind": "fordeling",
@@ -559,7 +715,7 @@
    "why": "uden for spredningen på 44/51 billeder",
    "example": "2001-08-04: 10.00 mod 14.00",
    "bias": "12 % (vores − orakel)",
-   "id": "dq-22",
+   "id": "dq-28",
    "seeds": "1!,2!,3"
   },
   {
@@ -583,8 +739,86 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-03 0xfa8 transfer.o.N|transfer.oFree.N|cm.stm.N [7504,2429,45339,0]: mangler hos os mod findes",
-   "id": "dq-23",
+   "id": "dq-29",
    "seeds": "1!,2!,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-08-11",
+   "field": "transfers: køb med sum <£100k (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "36/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 36,
+   "daysBad": 36,
+   "size": "M",
+   "impact": 72,
+   "parity": "tr-target, tr-meas",
+   "parityStatus": "tr-target:progress, tr-meas:open",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x83f3a0 målvalget"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 36/51 billeder",
+   "example": "2001-08-11: 109.00 mod 101.00",
+   "bias": "-20 % (vores − orakel)",
+   "id": "dq-30",
+   "seeds": "1!,2!,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-08-11",
+   "field": "transfers: køb med sum div 3 (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "27/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 27,
+   "daysBad": 27,
+   "size": "M",
+   "impact": 54,
+   "parity": "tr-target, tr-meas",
+   "parityStatus": "tr-target:progress, tr-meas:open",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x83f3a0 målvalget"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 27/51 billeder",
+   "example": "2001-08-11: 23.00 mod 19.00",
+   "bias": "-2 % (vores − orakel)",
+   "id": "dq-31",
+   "seeds": "1!,2!,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-08-11",
+   "field": "transfers: klubløs skriver under div 4 (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "13/25 billeder",
+   "peakFrac": 0,
+   "peakBad": 13,
+   "daysBad": 13,
+   "size": "M",
+   "impact": 26,
+   "parity": "tr-pool",
+   "parityStatus": "tr-pool:progress",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x7a59e0 PLAYER_REGEN"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 13/25 billeder",
+   "example": "2001-08-11: 10.00 mod 14.00",
+   "bias": "26 % (vores − orakel)",
+   "seeds": "1,2!,3!",
+   "id": "dq-32"
   },
   {
    "kind": "fordeling",
@@ -610,7 +844,7 @@
    "why": "uden for spredningen på 27/52 billeder",
    "example": "2001-08-18: 0.40 mod 0.20",
    "bias": "39 % (vores − orakel)",
-   "id": "dq-24",
+   "id": "dq-33",
    "seeds": "1!,2!,3!"
   },
   {
@@ -635,7 +869,33 @@
    "why": "fordelingen «økonomi: sæsonpost prize (£)» uden for spredningen fra 2001-11-10 (28/43 billeder)",
    "example": "Barnsley: 3480 mod 3723",
    "bias": "-16 % (vores − orakel)",
-   "id": "dq-25",
+   "id": "dq-34",
+   "seeds": "1!,2!,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-09-01",
+   "field": "transfers: køb med sum div 1 (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "35/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 35,
+   "daysBad": 35,
+   "size": "M",
+   "impact": 70,
+   "parity": "tr-target, tr-meas",
+   "parityStatus": "tr-target:progress, tr-meas:open",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x83f3a0 målvalget"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 35/51 billeder",
+   "example": "2001-09-01: 17.00 mod 21.00",
+   "bias": "-13 % (vores − orakel)",
+   "id": "dq-35",
    "seeds": "1!,2!,3!"
   },
   {
@@ -662,7 +922,7 @@
    "example": "2001-09-08: 54.00 mod 50.00",
    "bias": "10 % (vores − orakel)",
    "seeds": "1,2!,3!",
-   "id": "dq-26"
+   "id": "dq-36"
   },
   {
    "kind": "fordeling",
@@ -689,7 +949,7 @@
    "example": "2001-09-08: 0.20 mod 1.00",
    "bias": "73 % (vores − orakel)",
    "seeds": "1,2!,3!",
-   "id": "dq-27"
+   "id": "dq-37"
   },
   {
    "kind": "felt",
@@ -713,7 +973,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-09-08 Chelsea–West Ham United 0-0 mod 2-0",
-   "id": "dq-28",
+   "id": "dq-38",
    "seeds": "1!,3!"
   },
   {
@@ -739,7 +999,7 @@
    "why": "uden for spredningen på 16/51 billeder",
    "example": "2001-09-15: 9.00 mod 4.00",
    "bias": "-1 % (vores − orakel)",
-   "id": "dq-29",
+   "id": "dq-39",
    "seeds": "1!,2!,3!"
   },
   {
@@ -765,7 +1025,7 @@
    "why": "uden for spredningen på 36/52 billeder",
    "example": "2001-10-13: 0.07 mod 0.02",
    "bias": "33 % (vores − orakel)",
-   "id": "dq-30",
+   "id": "dq-40",
    "seeds": "1!,2!,3!"
   },
   {
@@ -791,8 +1051,34 @@
    "why": "uden for spredningen på 29/46 billeder",
    "example": "2001-11-24: 33.00 mod 29.00",
    "bias": "-4 % (vores − orakel)",
-   "id": "dq-31",
+   "id": "dq-41",
    "seeds": "1!,2!,3!"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2001-12-22",
+   "field": "transfers: køb med sum ≥£2M (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "29/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 29,
+   "daysBad": 29,
+   "size": "M",
+   "impact": 58,
+   "parity": "tr-target, tr-meas",
+   "parityStatus": "tr-target:progress, tr-meas:open",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x83f3a0 målvalget"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "opgave",
+   "why": "uden for spredningen på 29/51 billeder",
+   "example": "2001-12-22: 13.00 mod 9.00",
+   "bias": "46 % (vores − orakel)",
+   "id": "dq-42",
+   "seeds": "1!,2!"
   },
   {
    "kind": "fordeling",
@@ -816,7 +1102,7 @@
    "why": "uden for spredningen på 24/46 billeder",
    "example": "2002-01-05: 59126.64 mod 63508.21",
    "bias": "-9 % (vores − orakel)",
-   "id": "dq-32",
+   "id": "dq-43",
    "seeds": "1!,2!,3!"
   },
   {
@@ -841,7 +1127,7 @@
    "why": "uden for spredningen på 14/52 billeder",
    "example": "2002-01-05: 4.76 mod 1.19",
    "bias": "125 % (vores − orakel)",
-   "id": "dq-33",
+   "id": "dq-44",
    "seeds": "1!,2!,3!"
   },
   {
@@ -866,7 +1152,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "Arsenal: 1/20 mod 1/19 (nu 2/2, 24 kampe)",
-   "id": "dq-34",
+   "id": "dq-45",
    "seeds": "1!,2!,3!"
   },
   {
@@ -891,7 +1177,7 @@
    "why": "fordelingen «økonomi: sæsonpost fines (£)» uden for spredningen fra 2002-04-27 (8/8 billeder)",
    "example": "Halifax Town: 0 mod 25000",
    "bias": "-100 % (vores − orakel)",
-   "id": "dq-35",
+   "id": "dq-46",
    "seeds": "1!,2!,3!"
   },
   {
@@ -915,7 +1201,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "2001-08-22: 6 mod 7",
-   "id": "dq-36",
+   "id": "dq-47",
    "seeds": "1!,2!,3!"
   },
   {
@@ -939,7 +1225,7 @@
    "verdict": "opgave",
    "why": "",
    "example": "1 par mangler",
-   "id": "dq-37",
+   "id": "dq-48",
    "seeds": "2!,3!"
   }
  ],
@@ -2070,7 +2356,7 @@
    "why": "afgjort: ikke spilletid/udviklingskald; inden for ét orakelfrøs støj (notes/dq16-NOTES.md)",
    "example": "2001-07-21: 0.03 mod 0.06",
    "bias": "-31 % (vores − orakel)",
-   "id": "dq-16",
+   "id": "dq-17",
    "seeds": "1!,2!,3!"
   },
   {
@@ -2451,7 +2737,7 @@
    "why": "afgjort: støj – store begivenheder følger formændenes np, trukket pr. frø i begge (notes/dq23-NOTES.md)",
    "example": "2001-08-04: 489799.36 mod 8480.79",
    "bias": "707 % (vores − orakel)",
-   "id": "dq-26",
+   "id": "dq-32",
    "seeds": "1!,2!,3!"
   },
   {
@@ -2476,7 +2762,7 @@
    "why": "afgjort: støj – renten 0x59c516 er 1:1, forskellen er saldoen ved månedsslut (notes/dq24-NOTES.md)",
    "example": "Blackpool: 143 mod 0",
    "bias": "-13 % (vores − orakel)",
-   "id": "dq-27",
+   "id": "dq-33",
    "seeds": "1!,2,3!"
   },
   {
@@ -2599,6 +2885,32 @@
   },
   {
    "kind": "fordeling",
+   "day": "2001-08-11",
+   "field": "transfers: klubløs skriver under div 2 (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "22/25 billeder",
+   "peakFrac": 0,
+   "peakBad": 22,
+   "daysBad": 22,
+   "size": "M",
+   "impact": 44,
+   "parity": "tr-pool",
+   "parityStatus": "tr-pool:progress",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x7a59e0 PLAYER_REGEN"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "støj",
+   "why": "kun 1/3 frø afviger; uden for spredningen på 22/25 billeder",
+   "example": "2001-08-11: 4.00 mod 0.00",
+   "bias": "180 % (vores − orakel)",
+   "id": "dq-29",
+   "seeds": "3!"
+  },
+  {
+   "kind": "fordeling",
    "day": "2001-08-18",
    "field": "nyheder: pr. dag",
    "area": "nyheder",
@@ -2642,7 +2954,7 @@
    "verdict": "støj",
    "why": "afgjort: målefejl i tabPost (64037555), rest = kampprogram/støj (notes/dq28-NOTES.md)",
    "example": "2001-08-18 Arsenal–West Ham United mangler hos os",
-   "id": "dq-30",
+   "id": "dq-38",
    "seeds": "1!,2!,3!"
   },
   {
@@ -2667,7 +2979,7 @@
    "verdict": "støj",
    "why": "afgjort: målefejl i tabPost (64037555), rest = kampprogram/støj (notes/dq28-NOTES.md)",
    "example": "Southampton 6 mod 4",
-   "id": "dq-32",
+   "id": "dq-40",
    "seeds": "1!,2!,3!"
   },
   {
@@ -2692,7 +3004,7 @@
    "verdict": "støj",
    "why": "afgjort: målefejl i tabPost (64037555), rest = kampprogram/støj (notes/dq28-NOTES.md)",
    "example": "Southampton mod Leeds United (20 hold)",
-   "id": "dq-33",
+   "id": "dq-41",
    "seeds": "1!,2!,3!"
   },
   {
@@ -2717,7 +3029,7 @@
    "why": "afgjort: støj – renten 0x59c516 er 1:1, forskellen er saldoen ved månedsslut (notes/dq24-NOTES.md)",
    "example": "2001-09-01: 101015.38 mod 110870.59",
    "bias": "29 % (vores − orakel)",
-   "id": "dq-34",
+   "id": "dq-42",
    "seeds": "1!,2!,3!"
   },
   {
@@ -2740,7 +3052,7 @@
    "why": "kun 1/3 frø afviger; uden for spredningen på 16/26 billeder",
    "example": "2001-09-08: -0.01 mod -0.25",
    "bias": "38 % (vores − orakel)",
-   "id": "dq-34",
+   "id": "dq-43",
    "seeds": "3!"
   },
   {
@@ -2866,6 +3178,32 @@
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alan Kimble (Wimbledon): ja mod nej",
    "seeds": "1,2,3"
+  },
+  {
+   "kind": "fordeling",
+   "day": "2002-01-19",
+   "field": "transfers: klubløs skriver under div 3 (England, siden spilstart)",
+   "area": "transfers",
+   "owner": "(alle)",
+   "affected": "22/51 billeder",
+   "peakFrac": 0,
+   "peakBad": 22,
+   "daysBad": 22,
+   "size": "S",
+   "impact": 44,
+   "parity": "tr-pool",
+   "parityStatus": "tr-pool:progress",
+   "fns": [
+    "0x8c5880 TRANSFER_MANAGER-handlen",
+    "0x7a59e0 PLAYER_REGEN"
+   ],
+   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/83cb40-squad-plan.md",
+   "verdict": "støj",
+   "why": "kun 1/3 frø afviger; uden for spredningen på 22/51 billeder",
+   "example": "2002-01-19: 12.00 mod 8.00",
+   "bias": "52 % (vores − orakel)",
+   "id": "dq-51",
+   "seeds": "1!"
   },
   {
    "kind": "fordeling",
