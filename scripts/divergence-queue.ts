@@ -124,9 +124,16 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
  *  +1 % (frø 2), +0,2 % (frø 3) – fordelingerne uden klubber med begivenheder */
 /*  dq-19 (6/12): +0x45's 0x10 (R4 0x5d1327, rand(20) pr. dag) – blandt spillere med trupstatus 7 hos begge er andelen oraklets (frø 1/2 8/9:
  *  136/144 og 134/137 af ~285); resten er dq-03 (hvem der har trupstatus 7) og de ikke porterede klagebit (≈1 %, egen fordeling) */
+/*  dq-41 «kontrakt: type (+0x35)» (7/12, afsluttet – støj): type 1 = udløbet (0x4c7ac0 sætter +0x35 & 0xc1 | 1 på udløbsdagen; ellers kun
+ *  2 = normal, 5 = prøve, 7 = leje). Afvigelsen er altid «hvem fornyede før udløbet», ikke typen: Michael Price (Hull, databasens udløb 31/10-01,
+ *  løn 0) fornyes i originalen 14/7 (frø 1), 1/9 (frø 2), 1/8 (frø 3); hos os kun i frø 3. Kontrakter med udløb 14/7–17/11 (begge sider ens 14/7):
+ *  fornyet før udløbet vores 20/23, 19/23, 21/22 mod oraklets 21/23, 22/23, 19/22 (3 frø, measure f9e8fe197e74/534053bd7d33/88c613cf4fdd,
+ *  CON_DUMP) – samme spillere byttes rundt fra frø til frø. Juni-spidsen (1→2 74, 2→1 55 på 30/6) er symmetrisk = fornyelsernes timing (tilbud/
+ *  accept med rand), og «andel fornyet siden start» er inden for spredningen – derfor samme fordeling som «kontrakt: udløb» */
 const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)',
   'kontrakt: flag +0x45': 'kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', 'klub: omdømme': 'klub: omdømme Δ fra start',
-  'kontrakt: udløb': 'kontrakt: andel fornyet siden start (samme klub)', 'spiller: 18 interne egenskaber ens': 'udvikling: andel med ændret intern egenskab',
+  'kontrakt: udløb': 'kontrakt: andel fornyet siden start (samme klub)', 'kontrakt: type': 'kontrakt: andel fornyet siden start (samme klub)',
+  'spiller: 18 interne egenskaber ens': 'udvikling: andel med ændret intern egenskab',
   'spiller: direkte egenskaber ens': 'udvikling: andel med ændret direkte egenskab',
   'økonomi: sæsonpost interestIn': 'økonomi: sæsonpost interestIn uden managerens klub (£)',
   'økonomi: sæsonpost investments': 'økonomi: sæsonpost investments uden klubber med begivenheder (£)',
