@@ -70,6 +70,7 @@ const CLUB = process.env.CLUB ?? 'Arsenal';
 const DUMP = process.env.DUMP ?? '';
 const dumpRows: unknown[] = [];
 const kRows: unknown[] = [];
+const lRows: unknown[] = [];
 /** BOARD_DUMP=<fil>: bestyrelsesposterne (+0..+0x38) og manageren pr. engelsk klub og billede, begge sider – til analysen af managerskifterne */
 const BOARD_DUMP = process.env.BOARD_DUMP ?? '';
 /** CON_DUMP=<fil>: kontrakterne (løn, bonusser, start +0x25, klub) pr. parret engelsk spiller og billede, begge sider – til bonusanalysen */
@@ -402,6 +403,13 @@ function compareDay(v: View) {
     const gkJump = !!r && !((r.pos?.[0] ?? 0) >= 15 && r.attrs[ATTRS.indexOf('jumping')] < 8);
     const tag = (known: boolean) => (known ? '' : ' [tilfældige inddata]');
     chk('spiller: udlejet (række +4 ≥ 0)', !!kl === !!p.loan, lab(`${p.loan ? 'leje' : '-'} mod ${kl ? 'leje' : '-'}`));
+    if (process.env.LOAN_DUMP && (kl || p.loan)) {
+      const lg = (cid?: number) => (cid ? g.clubs[cid]?.league ?? '' : '');
+      const oFrom = k ? (m.s32(k + 4) >= 0 ? clubName(v, v.C + 0x245 * m.s32(k + 4)) : '') : '', oTo = kl && m.s32(kl + 4) >= 0 ? clubName(v, v.C + 0x245 * m.s32(kl + 4)) : '';
+      lRows.push({ d: v.date, name: `${p.first} ${p.last}`, yob: a.yob, ca: [p.ca, m.s16(a.pr + 5)],
+        o: p.loan ? { from: g.clubs[p.loan.from]?.name, fl: lg(p.loan.from), tl: lg(p.club), until: p.loan.until } : null,
+        m: kl ? { from: oFrom, fl: lg(ourClubByName.get(oFrom)), tl: lg(ourClubByName.get(oTo)), start: dayIso(m.s16(kl + 0x25), m.u16(kl + 0x27)), until: dayIso(m.s16(kl + 0x2d), m.u16(kl + 0x2f)) } : null });
+    }
     if (kl && p.loan) { const ln = m.s32(kl + 4) >= 0 ? clubName(v, v.C + 0x245 * m.s32(kl + 4)) : ''; chk('spiller: lejeklub', ln === oClub, lab(`${oClub} mod ${ln}`)); }
     const c = p.contract;
     const oRet = !k && !!c && (origRetStop.get(mid) ?? '9999') < days[days.length - 1];
@@ -1018,6 +1026,7 @@ const lines: string[] = [];
 const out = (s = '') => { console.log(s); lines.push(s); };
 const cell = (s: string) => s.replace(/\|/g, '/');
 if (process.env.KDUMP) writeFileSync(process.env.KDUMP, JSON.stringify(kRows));
+if (process.env.LOAN_DUMP) writeFileSync(process.env.LOAN_DUMP, JSON.stringify(lRows));
 if (DUMP) writeFileSync(DUMP, JSON.stringify(dumpRows));
 if (BOARD_DUMP) writeFileSync(BOARD_DUMP, JSON.stringify(boardRows));
 if (CON_DUMP) writeFileSync(CON_DUMP, JSON.stringify(conRows));

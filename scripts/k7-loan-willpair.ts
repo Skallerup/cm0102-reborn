@@ -74,8 +74,8 @@ async function ours(file: string) {
     m.w32(OUT, 0);
     let v = NaN; try { v = slCall(c, 0x846920, slm, st, cl, 0, 0, 1, OUT); } catch (e) { rows.push(`fejl ${String(e).slice(0, 80)}`); }
     const bits = m.u32(OUT);
-    n++; if (p.long) lo++; if (v < 2.75) lu++; if (bits === p.bits2) eqb++;
-    rows.push(`${p.iso} ${p.name.padEnd(24)} → ${p.club.padEnd(22)} orakel v2=${p.v2.toFixed(3)} (gen ${p.re2.toFixed(3)}) bits ${p.bits2.toString(16)} | os ${v.toFixed(3)} bits ${bits.toString(16)}`
+    n++; if (p.v2 == null) { rows.push(`${p.iso} ${p.name}: intet længdevalg i oraklet`); continue; } if (p.long) lo++; if (v < 2.75) lu++; if (bits === p.bits2) eqb++;
+    rows.push(`${p.iso} ${p.name.padEnd(24)} → ${p.club.padEnd(22)} orakel v2=${p.v2?.toFixed(3)} (gen ${p.re2?.toFixed(3)}) bits ${p.bits2.toString(16)} | os ${v.toFixed(3)} bits ${bits.toString(16)}`
       + ` | os: klub ${pl ? g.clubs[pl.club]?.name : '?'}${pl?.loan ? ` (leje fra ${g.clubs[pl.loan.from]?.name})` : ''}`);
   }
   console.log(`os ${g.date}: ${n} par; lange (vilje < 2,75) orakel ${lo}, os ${lu} på samme par; ens bits ${eqb}`);
