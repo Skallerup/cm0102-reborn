@@ -16,9 +16,18 @@ const ix = readDaySnapIndex(process.env.DIR ?? DEFAULT_DAYSNAP)!;
 const dates = ix.snaps.map((e) => e.iso).filter((d, i, a) => a.indexOf(d) === i).sort();
 let prev: Map<string, R> | null = null;
 const perMonth = new Map<string, number>(), perSt = new Map<number, number>();
+// RATES=1: overgange blandt spillere med samme trupstatus ST (7) i to billeder i træk – berettigede til R4 (alder > 21, uden 0x14) → sat; med FLAG → ryddet
+const ST = Number(process.env.ST ?? 7), tr = { el: 0, set: 0, has: 0, clr: 0, nel: 0, nset: 0 };
 function feed(iso: string, s: Map<string, R>) {
   if (prev) for (const [k, x] of s) {
-    const y = prev.get(k); if (!y || (y.b45 & FLAG) || !(x.b45 & FLAG)) continue;
+    const y = prev.get(k); if (!y) continue;
+    if (y.st === ST && x.st === ST) {
+      if (y.b45 & FLAG) { tr.has++; if (!(x.b45 & FLAG)) tr.clr++; }
+      else if (y.age > 21 && !(y.b45 & 0x14)) { tr.el++; if (x.b45 & FLAG) tr.set++; }
+      else { tr.nel++; if (x.b45 & FLAG) tr.nset++; }
+    }
+    if ((y.b45 & FLAG) || !(x.b45 & FLAG)) continue;
+    if (process.env.RATES) continue;
     console.log(`${iso} ${x.name.padEnd(26)} st ${x.st} alder ${x.age} +0x44 ${y.b44}→${x.b44} +0x3e ${y.b3e}→${x.b3e} +0x3d ${x.b3d} klager ${y.b45.toString(16)}→${x.b45.toString(16)}`);
     perMonth.set(iso.slice(0, 7), (perMonth.get(iso.slice(0, 7)) ?? 0) + 1); perSt.set(x.st, (perSt.get(x.st) ?? 0) + 1);
   }
@@ -26,6 +35,7 @@ function feed(iso: string, s: Map<string, R>) {
 }
 if (side === 'o') {
   for (const iso of dates) {
+    if (process.argv[3] && iso > process.argv[3]) break;
     const e = ix.snaps.find((x) => x.iso === iso)!;
     const m = loadDaySnap(ix, e);
     const S = m.u32(0xae23bc), n = m.s32(0xae2364), C = m.u32(0xae23b4), nc = m.s32(0xae235c), K = m.u32(m.u32(0xae1050));
@@ -71,5 +81,6 @@ if (side === 'o') {
     const r = continueGame(); if (r?.match) quickPlayUserMatch();
   }
 }
+console.log(`st ${ST}: berettigede ${tr.el} sat ${tr.set} (${(tr.set / tr.el).toFixed(3)}) · med flaget ${tr.has} ryddet ${tr.clr} (${(tr.clr / tr.has).toFixed(3)}) · ikke berettigede ${tr.nel} sat ${tr.nset}`);
 console.log('pr. måned', [...perMonth].sort().map(([k, v]) => `${k}:${v}`).join(' '));
 console.log('pr. trupstatus', [...perSt].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k}:${v}`).join(' '));

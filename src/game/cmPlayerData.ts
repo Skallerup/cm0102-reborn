@@ -354,8 +354,8 @@ function happyStep(p: Player, c: CmContract, clubRep: number, age: number): void
   for (const bit of [1, 8, 0x20, 0x40, 0x80, 0x100]) { if (cap < -50) break; if (fl & bit) cap = s8(cap - 50); }
   c.b44 = clamp100(s8(c.b44) + y);
   if (c.b44 > cap) c.b44 = cap;
-  // 0x4cb1f7–0x4cb238: flag 4/0x10 ryddes (0x8674e0) – flagene sættes af systemer, der ikke er porteret
-  if (!((y <= 5 || s8(c.b44) + y <= 0) && s8(c.b3d) < 75 - y)) c.b45 &= ~0x14;
+  // 0x4cb1f7–0x4cb238: flag 4/0x10 ryddes (0x8674e0) – ikke når kontraktens +0x49 er sat (0x4cb1fc, dq-08)
+  if (!(c === p.cmContract && p.contract?.cmB49) && !((y <= 5 || s8(c.b44) + y <= 0) && s8(c.b3d) < 75 - y)) c.b45 &= ~0x14;
 }
 
 /** 0x867700 (STAFF_CONTRACT::apply_event_flags): +0x45 |= flag for en spiller (job 11/13/15 – alle vores), derefter transferønsket (0x8677a0–
@@ -544,7 +544,7 @@ function unhappyStep(g: GameState, p: Player, c: CmContract, club: number, clubR
     daysAt: daysClamp(days, today), daysContract: daysClamp(days, today),
     // 0x4cb3d2: trupstatus = [den givne kontrakt + 0x4f] >> 4 – i lejeklubben lejekontraktens (lejeklubbens plan), ikke hovedkontraktens
     status: p.loan?.cmK && c === p.loan.cmK ? (c.b4f ?? 0) >> 4 & 0xf : statusCode(p),
-    injury: pctx.injury?.(p) ?? (p.injury ? 2 : 0), onLoan: !!p.loan, retiring: !!p.cmRetire, b49: 0, placement: squadPlacement(g, p, club),
+    injury: pctx.injury?.(p) ?? (p.injury ? 2 : 0), onLoan: !!p.loan, retiring: !!p.cmRetire, b49: c === p.cmContract ? p.contract?.cmB49 ?? 0 : 0, placement: squadPlacement(g, p, club),
     // 0x4cb5d0: kontraktklubbens land (den primære kontrakt – hos os spillerens klub)
     inSeason: p.club ? pctx.inSeason?.(p.club) ?? false : false,
   }, c, rand));
