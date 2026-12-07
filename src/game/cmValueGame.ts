@@ -23,6 +23,11 @@ import { humanClub_600a50, writeHumanMgr } from './cmWageGame';
 import { cmActive, cmLogic } from './cmPlayerData';
 import { isHumanClub } from './humans';
 import { cmGbp } from './cmMoney';
+import { cmValuesPersist } from './cmValuePersist';
+
+/** CM_VALUE_PERSIST=0: uden den vedvarende hukommelse (målinger/kontrol) */
+const PERSIST_OFF = typeof process !== 'undefined' && process.env?.CM_VALUE_PERSIST === '0';
+const persistOn = (_g: GameState) => !PERSIST_OFF;
 
 /** (MODERN_PARITY §0 E) originalens +0x52 (CONTRACT_MANAGER::daily_update 0x4c7ec5): 2001-verdenen, eller en CM-database i ægte tilstand fra et
  *  spil startet med CONTRACT_MANAGER (g.cmCmMgr – newgame.ts). Ældre 2026/27-spil beholder spillets egen værdimodel (training.ts). */
@@ -76,18 +81,25 @@ export function cmValueAt(M: WantMem, st: number): number {
     m.w32(st, s0); if (mg) m.w32(mg, m0);
     if ((J & 0xffff) === 0xffff) J = -1;
   }
-  let v = playerValue_4d0c60(c, st, club, 0, J, humanClub_600a50(c, club) ? 1 : 0) | 0;
+  let v = playerValue_4d0c60(c, st, club, 0, J, humanClub_600a50(c, club) ? 1 : 0, !!ids) | 0;
   if (hasActiveReleaseClause_867b50(m, k) && v > m.s32(k + 0x21)) v = m.s32(k + 0x21);
   return v;
 }
 
 /** +0x52 (£) for spillerne i `players` (standard: alle med kontrakt) – nøgle = spiller-id */
 export function cmValuesGbp(g: GameState, players?: Iterable<Player>): Map<number, number> {
-  const ps = [...(players ?? Object.values(g.players))].filter((p) => p.club && p.contract && !p.virtual);
+  const all = [...(players ?? Object.values(g.players))].filter((p) => p.club && p.contract && !p.virtual);
+  // klubberne uden for de valgte lande (ikke menneskets): den vedvarende hukommelse (cmValuePersist.ts – samme tal, bygges ikke hver gang)
+  const active = new Set(g.activeNations ?? []), ps: Player[] = [], rest: Player[] = [];
+  for (const p of all) {
+    const home = p.loan?.from ?? p.club;
+    (persistOn(g) && !isHumanClub(home) && !active.has(g.clubs[home]?.nation ?? -1) ? rest : ps).push(p);
+  }
+  const out = rest.length ? cmValuesPersist(g, rest) : new Map<number, number>();
+  if (!ps.length) return out;
   const clubs = new Set<number>();
   for (const p of ps) clubs.add(p.loan?.from ?? p.club);
   const M = cmValueMem(g, clubs);
-  const out = new Map<number, number>();
   for (const p of ps) { const st = M.W.staffOf(p); if (st) out.set(p.id, cmValueAt(M, st)); }
   return out;
 }

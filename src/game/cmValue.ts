@@ -204,7 +204,9 @@ function canSell_8d0a70(c: CmCtx, st: number): number {
 
 /** 0x4d0c60 (staff, klub, flag, bedømmelse, a5): spillerens værdi i £ (int32). flag ≠ 0: kun landet [0x9cf434]'s loft; flag = 0: kontraktens
  *  restløbetid, landene [0x9cf434]/[0x9cf300]/[0x9cf484]. bedømmelse = −1 (16 bit): managerens bud 0x6e86d0. */
-export function playerValue_4d0c60(c: CmCtx, st: number, club: number, flag: number, judge: number, a5: number): number {
+/** `judged` (cmValueGame.ts cmValueAt): `judge` er allerede 0x6e86d0's svar med de stabile id'er – også når det er −1 (0xffff), som 0x4d0c60 ellers
+ *  ville regne om (med hukommelsens byggede id'er, der afhænger af, hvilke klubber der er bygget) */
+export function playerValue_4d0c60(c: CmCtx, st: number, club: number, flag: number, judge: number, a5: number, judged = false): number {
   const m = c.m;
   club >>>= 0; st >>>= 0;
   if (!st || !club) return slCall(c, 0x4d0c60, 0, st, club, flag, judge, a5) | 0;   // (uden klub: rand(3))
@@ -246,7 +248,7 @@ export function playerValue_4d0c60(c: CmCtx, st: number, club: number, flag: num
   const M = f32(mf < 0.01 ? 0.01 : cap < mf ? cap : mf);
   // evnen
   const R = seenRep_5407e0(c, st, m.u32(club + 0xcf), 0);
-  const J = (judge & 0xffff) === 0xffff ? judge_6e86d0(c, m.u32(club + 0xcf), st, club, 1, R) : judge;
+  const J = !judged && (judge & 0xffff) === 0xffff ? judge_6e86d0(c, m.u32(club + 0xcf), st, club, 1, R) : judge;
   let jv = s16(Math.imul(J, 50) & 0xffff);
   if (jv < 0) jv = 0;
   const rc = (R >>> 0) < 0x1388 ? R : 0x1388;
