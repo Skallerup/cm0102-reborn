@@ -15,6 +15,7 @@ import { cmNeedsPermit, cmPermitAfterMatch, cmPermitDaily, cmPermitOn } from './
 import { cmScoutDaily, cmScoutMatch } from './cmScout';
 import { cmSquadPlanDailyGen } from './cmSquadPlanGame';
 import { cmDevDaily } from './cmDevelop';
+import { cmClublessRepDaily } from './cmClublessRep';
 import { cmRelDaily } from './cmRelations';
 import { cmFineDaily } from './cmFine';
 import { cmBanPreMatch, cmDiscAfterMatch, cmDiscDaily, cmDiscOn } from './cmDiscipline';
@@ -922,6 +923,8 @@ function* newDayGen(): DayGen {
   // 0x5ce2d0's gren for ikke-spillerne: stabens omdømme og CA (cmStaffMove.ts)
   SLICE_STATS.phase = 'staffNp';
   yield* cmStaffNpDailyGen(g);
+  // 0x5ce2d0's blok for spillerne uden kontraktklub (0x5d3539–0x5d366b): omdømmet falder mod CA'en (cmClublessRep.ts)
+  cmClublessRepDaily(g);
   yield;
   // 0x5cdb2c (efter 0x4c7ac0): FIFA's nye transfersystem – nyhederne 6/8 og 1/9-2001, [0xa83608] = 5 (cmTransferRules.ts)
   cmTransferRulesDay(g);

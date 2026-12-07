@@ -46,7 +46,7 @@ describe('bud på en spiller, der skifter klub (3.9.68, ægte tilstand)', { time
   };
 
   it('mennesket accepterer to bud: spilleren sælges kun én gang, det andet bud trækkes', () => {
-    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 5, mode: 'authentic' });
+    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 6, mode: 'authentic' });
     const g = gs();
     const buyers = Object.values(g.clubs).filter((c) => c.id !== mu && c.league === g.clubs[mu].league);
     const p = squad(mu).sort((a, b) => b.ca - a.ca).slice(12, 30).find((q) => buyers.filter((b) => playerInterest(q, b) === 'yes').length >= 2)!;
@@ -164,8 +164,10 @@ describe('menneskets accepterede salg: spillerens kontraktbeslutning (ønskelist
     createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 6, mode: 'authentic' });
     for (const p of squad(mu).sort((a, b) => b.ca - a.ca).slice(8, 30)) act({ t: 'listed', pid: p.id });
     // menneskets kampe spilles (ellers står continueGame stille på første kamp, og buddene skal nå frem inden – RNG-afhængigt)
-    for (let d = 0; d < 20 && pending().length < 2; d++) if (continueGame().match !== undefined) quickPlayUserMatch();
-    bids = pending();
+    // (7/12) ét bud pr. spiller: med klubløses omdømme (0x5d3539) bød to klubber på samme spiller – når den ene aftale går igennem, lukkes den anden uden "rejects"
+    const distinct = () => pending().filter((o, i, all) => all.findIndex((x) => x.player === o.player) === i);
+    for (let d = 0; d < 20 && distinct().length < 2; d++) if (continueGame().match !== undefined) quickPlayUserMatch();
+    bids = distinct();
     expect(bids.length).toBeGreaterThanOrEqual(2);
     for (const o of bids) expect(paired(o)).toBe(true);
   });
@@ -173,6 +175,8 @@ describe('menneskets accepterede salg: spillerens kontraktbeslutning (ønskelist
   it('accept: køberens kontrakt i næste dagsbehandling, spilleren siger ja på beslutningsdagen ("X accepts")', () => {
     const g = gs();
     const [a, b] = bids;
+    // (7/12) de andre bud på de to spillere afvises først – et ventende bud udsætter beslutningen 2 dage ad gangen (0x8cd150)
+    for (const o of pending()) if (o !== a && o !== b && (o.player === a.player || o.player === b.player)) respondToOffer(o.id, 'reject', undefined, undefined, undefined, {});
     respondToOffer(a.id, 'accept', undefined, undefined, undefined, {});
     respondToOffer(b.id, 'accept', undefined, undefined, undefined, {});
     processOffers();
