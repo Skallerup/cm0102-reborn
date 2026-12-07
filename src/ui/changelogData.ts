@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.17',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Udsætter du dit eget køb en uge (Delay), behandles buddet som i originalen: andre bud på spilleren falder, og bekræftelsen kommer igen – også til en menneskelig sælger.", en: "Delaying your own purchase by a week now works as in the original: other bids for the player collapse and the confirmation comes back – to a human seller too." },
+      { da: "⚠ Kræver et nyt spil: B-holdene ved spilstart: de samme spillere frigives som i originalen (truppens pladsrækkefølge og databasens omdømme); klubløse trænere uden landshold har som i originalen 1/9-1997 som ankomstdato.", en: "⚠ Requires a new game: B teams at game start: the same players are released as in the original (squad slot order and database reputation); clubless staff without a national team get the original's 1/9/1997 joined date." },
+    ],
+  },
+  {
     version: '0.48.16',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

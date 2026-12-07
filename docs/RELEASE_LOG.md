@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-07 – Skudt live (v0.48.17): K5 r33: Delay +0x10 = 2 → 0x8c63a0 → 0x8c2f50 (andre bud falder, tilladelse sprunget over, 0x8da5e0 til begge); K5 → 156; fp uændret
+- 2026-12-07 – Skudt live (v0.48.17): 0x541e60: club.dat-pladsrækkefølge (cmRaw.squadOrd), kun pladslistede tæller, databasens omdømme; 139/140 som oraklet; 0x52d2d1 1/9-1997; world-filer genbygget. fp uændret
 - 2026-12-07 – Skudt live (v0.48.16): K5 r31: 0x842180 stabens Interested/Wnt; cmInterestedClubs uden 100-spærre (0x484afa/0x87ed60); K5 → 158; fp uændret
 - 2026-12-07 – Skudt live (v0.48.16): K5 r32b: 0x87f6a1 staff +0x5e; K5 → 157; fp uændret
 - 2026-12-07 – Skudt live (v0.48.16): K5 r32a: 0x8cca10/0x8cde70 for stab (Inf-kolonnen)
