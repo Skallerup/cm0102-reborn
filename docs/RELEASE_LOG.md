@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-07 – Skudt live (v0.48.21): Mediehistorie 0x2a (0x744240 @0x744660): brødtekst 0x746851, overskrift 0x74a47f, unicorn-fixture; fp uændret
 - 2026-12-07 – Skudt live (v0.48.20): dq-29: media.youngsterPraised slået fra i ægte tilstand (originalen: mediehistorie 0xbdd/0x744240, ikke porteret); dq-38/39 støj; NEWS_DUMP i lockstep; fp uændret
 - 2026-12-07 – Skudt live (v0.48.19): K5 r36: 0x849f00 → ønskelisten 0x849ce0 (rolle 0xb, (+0x24>>1)&0xf), ellers kontrakt/0x849d60/7; newClubStatus fjernet; K5 154 → 152; fp uændret 0a5240abdcb99b6a
 - 7/12 (internt, ingen spilændring): lockstep-målefejl rettet (art 4 = forkontrakt 0x8c9996, memTo-kommentar), interestIn og forsæsonens klubløse/køb (85/89, 245/256 over 3 frø) = støj – parity.json noteret.
