@@ -10,6 +10,8 @@ import { traits, type Trait } from '../../game/personality';
 import { regionOf, type Region } from '../../game/leagues';
 import { playerInterest, transferRealism } from '../../game/transfers';
 import { cmSearchInterested } from '../../game/cmSearchInterest';
+import { cmPlayerInSearch } from '../../game/cmPlayerSearch';
+import { cmStaffOn } from '../../game/cmPlayerData';
 import { act } from '../../game/actions';
 import { gs } from '../../game/state';
 import { session } from '../../online/client';
@@ -147,7 +149,10 @@ export function Search({ classic, shortlist }: { classic?: boolean; shortlist?: 
   // klassisk: uden kolonnen Realism (slået fra i ægte CM 01/02) gælder realismefilteret heller ikke
   const useRealism = !classic || showRealism();
   // "(N filtered out)" regnes fra alle spillere i standardaldersintervallet
-  const total = useMemo(() => shortlist ? g.shortlist.length : Object.values(g.players).filter((p) => (p.club !== g.userClub || f.includeSquad) && ageOn(p.dob, g.date) >= DEFAULTS.minAge && ageOn(p.dob, g.date) <= DEFAULTS.maxAge).length, [g, f.includeSquad]);
+  // CM-database i ægte tilstand: originalens liste 0x7afa70 type 2 ("Famous players in your region" – cmPlayerSearch.ts) + Short List (0x7af870)
+  const cmBase = classic && !shortlist && cmStaffOn(g);
+  const inBase = (p: Player) => !cmBase || p.club === g.userClub || cmPlayerInSearch(g, p) || g.shortlist.includes(p.id);
+  const total = useMemo(() => shortlist ? g.shortlist.length : Object.values(g.players).filter((p) => (p.club !== g.userClub || f.includeSquad) && inBase(p) && ageOn(p.dob, g.date) >= DEFAULTS.minAge && ageOn(p.dob, g.date) <= DEFAULTS.maxAge).length, [g, f.includeSquad, cmBase]);
   const results = useMemo(() => {
     const q = nameQuery(f.name);
     const mins = Object.entries(parseMins(f.attrMins ?? '')).map(([i, v]) => [Number(i), v] as [number, number]);
@@ -155,6 +160,7 @@ export function Search({ classic, shortlist }: { classic?: boolean; shortlist?: 
     const out: Player[] = [];
     for (const p of shortlist ? g.shortlist.map((id) => g.players[id]).filter(Boolean) : Object.values(g.players)) {
       if (p.club === g.userClub && !f.includeSquad && !shortlist) continue;
+      if (!inBase(p)) continue;
       if (q && !q(p.first, p.last)) continue;
       const a = ageOn(p.dob, g.date);
       if (a < f.minAge || a > f.maxAge) continue;
@@ -213,7 +219,7 @@ export function Search({ classic, shortlist }: { classic?: boolean; shortlist?: 
       out.push(p);
     }
     return out;
-  }, [g, f, seasonEnd, me, homeNation, useRealism]);
+  }, [g, f, seasonEnd, me, homeNation, useRealism, cmBase]);
   const groupOf = (i: number) => t(i <= 13 ? 'group.technical' : i <= 24 ? 'group.mental' : i <= 32 ? 'group.physical' : 'group.goalkeeping');
   const attrOptions = ATTRS.slice(0, 36).map((k, i) => ({ value: i, label: t(`attr.${k}`), group: groupOf(i) }))
     .sort((a, b) => a.value - b.value).sort((a, b) => (a.group === b.group ? a.label.localeCompare(b.label) : 0));
