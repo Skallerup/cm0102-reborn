@@ -19,7 +19,7 @@ const rows: Record<string, number | string>[] = [];
 const lg0 = (p: { club: number }) => g.clubs[p.club]?.league ?? '';
 const start = Object.values(g.players).map((p) => ({ id: p.id, ca: Math.trunc(p.ca), lg: lg0(p), dob: p.dob }));
 FNP.on = (adr, d) => {
-  if (adr !== 0x5d38f9 || d.age < 18 || d.age > 20) return;
+  if (adr !== 0x5d38f9 || d.age < +(process.env.AGEMIN ?? 18) || d.age > +(process.env.AGEMAX ?? 20)) return;
   const p = g.players[d.id];
   rows.push({ ...d, date: g.date, nat: p ? g.clubs[p.club]?.nation ?? -1 : -1 });
 };

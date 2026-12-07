@@ -246,6 +246,13 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  8/9→26/1 21-23 0,89/1,31/1,26 mod 1,52/1,11/1,47 (overlap). Kløften opstår aug–sep ved ens kampantal → næste spor: udviklingens øvrige
  *  inddata (K: trænerne/anlæg/managerens np+0x22 i aug–sep efter stabsskiftene, divisionens +0x69) og spillets snit 0x5d5a60 (dq-06: lavere hos
  *  os – det burde dog give MERE udvikling, D = (X − snit)·4,5). */
+/*  dq-16 «CA Δ fra start 21-23» (7/12, 2 runder, 3 frø; scripts/k7-devcalls.ts AGEMIN=0 AGEMAX=99 START=1, scripts/dv-trace-dump.ts + dev-orc-ca.ts
+ *  mod dv2/dagsbilleder s1): IKKE spilletiden og ikke udviklingskaldet. Hele hukommelsespuljen 14/7→29/9 total/rå/omfordeling pr. alder = oraklets
+ *  (21-23 0,45 mod 0,51/0,43/0,50). England div. 1–4, 21-23, 14/7→14/11: orakel 1,43 (rå 3,98, omfordeling −2,56) mod 1,03/1,13/1,11 (rå 3,78/
+ *  3,72/3,57, −2,75/−2,58/−2,45); kaldtal ens (599/602), kampe s1/s4, karakterer, træthed, skade, snit, f/A/R/D/hi/T1 ens; Kc4 (anlæg+trænere)
+ *  1,496 mod 1,499/1,452/1,498, slut-K 1,198 mod 1,178/1,158/1,146; dCA pr. kald med T > 0 3,89 mod 3,75/3,74/3,53 (SE ≈ 0,25 med n = 585 og ét
+ *  orakelfrø). Resten ligger inden for ét orakelfrøs stikprøvestøj; næste skridt kun hvis flere orakelfrø med dv-spor viser det: trænerpladserne
+ *  efter stabsskiftene (K −2..−4 % i frø 2/3). */
 const DIST_TOL: Record<string, number | { rel: number }> = { 'økonomi: saldo Δ fra start uden handler og begivenheder (£)': { rel: 0.15 }, 'økonomi: saldo uden for posterne Δ fra start (£)': 1, 'klub: omdømme Δ fra start': 8, 'udvikling: CA Δ fra start 24-29': 0.2, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold uden managerens klub (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
