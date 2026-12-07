@@ -109,7 +109,7 @@ let today = '';
 // dq-42 (7/12): tabPost's dagsskifte (continueGame(() => true)) kører næste dags 0x59b9c0 (søndagens sæsonkort/løn/merchandise) – er næste
 // billede dagen efter (dagsbillederne 29/6 → 30/6), stod vi en dag foran oraklet (frø 1 30/6: sæsonkort uge 2 mod 1, +55 %). Økonomiposterne
 // sammenlignes da med tilstanden før dagsskiftet.
-let finBefore: { date: string; fin: GameState['cmFin'] } | undefined;
+let finBefore: { date: string; fin: GameState['cmFin']; bal: Record<string, number> } | undefined;
 const futDue = new Set<number>();
 // ATTRDUMP=<fil> (dq-07): alle direkte egenskaber ved første billede [id, navn, egenskab, db, vores, oraklet, dbCA, CA, oraklets CA, dbAll, db-række]
 const attrDump: unknown[] = [];
@@ -669,7 +669,7 @@ function compareDay(v: View) {
     const adr = v.C + 0x245 * ix;
     const lab = (e: string) => () => `${c.name}: ${e}`;
     const f = m.u32(m.u32(0xae2a38)) + 0x167 * ix;
-    const bal = m.u32(f) + m.s32(f + 4) * 4294967296, ob = Math.round(c.balance * GBP);
+    const bal = m.u32(f) + m.s32(f + 4) * 4294967296, ob = Math.round(((finBefore && finBefore.date < today && g.date >= today ? finBefore.bal[c.id] : undefined) ?? c.balance) * GBP); // saldo før dagsskiftet som sæsonposterne (finBefore): månedsslut 1/8, ikke 31/7
     chk('økonomi: saldo ±1 %', near(ob, bal, 0.01, 1000), lab(`${ob} mod ${bal}`));
     dist('økonomi: saldo (£)', ob, bal);
     if (process.env.BALLOG) console.log(`  [bal ${today}] ${c.name}: ${ob} mod ${bal} s165 ${g.cmFin?.[c.id]?.s165} mod ${m.u8(f + 0x165)} s166 ${g.cmFin?.[c.id]?.s166} mod ${m.u8(f + 0x166)} ch ${JSON.stringify(g.cmFin?.[c.id]?.chair)} ${JSON.stringify(g.cmChair?.[c.id]?.slice(0, 2))} mod ${(() => { const p = m.u32(adr + 0xbf); const np = p ? m.u32(p + 0x69) : 0; return np ? [0x0f, 0x20, 0x16, 0x1d].map((o) => (m.u8(np + o) << 24) >> 24).join(',') : '-'; })()} plc ${g.cmFinRaw?.[c.id]?.[1]} mod ${m.u8(adr + 0x82)} b6d ${m.u8(adr + 0x6d)}`);
@@ -946,7 +946,7 @@ for (const [, iso, load] of snaps) {
   if (tabPending.length || finPending.length || salPending.length) {
     while (g.date < iso || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
     finPost();
-    finBefore = { date: g.date, fin: structuredClone(g.cmFin) };
+    finBefore = { date: g.date, fin: structuredClone(g.cmFin), bal: Object.fromEntries(Object.values(g.clubs).map((k) => [k.id, k.balance])) };
     continueGame(() => true);
     tabPost();
   }
