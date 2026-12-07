@@ -85,7 +85,7 @@ describe('CRT i x86.ts', () => {
 });
 
 describe('Interested 0x842180 (computerklubberne)', () => {
-  it('klubber, hvis plads med ham har en budgetandel +7 over hans værdi +0x52 – ikke hans egen klub og ikke tælleren ≥ 100', () => {
+  it('klubber, hvis plads med ham har en budgetandel +7 over hans værdi +0x52 – ikke hans egen klub; tælleren ≥ 100 tæller med (skærmene giver arg3 = 1 – 0x8422c6)', () => {
     const p = { id: 7, club: 1, value: 1_000_000 / 0.86 } as unknown as Player;
     const row = (f: number, b7: number) => toRow({ ...newPlanEntry().slots[0], f, b7, b3: 1, bb: 1 });
     const g = {
@@ -101,7 +101,7 @@ describe('Interested 0x842180 (computerklubberne)', () => {
     } as unknown as GameState;
     expect(cmInterestedClubs(g, p)).toEqual([]);                            // slået fra (SL_ON)
     SL_ON.on = true;
-    expect(cmInterestedClubs(g, p)).toEqual([2]);
+    expect(cmInterestedClubs(g, p)).toEqual([2, 4]);                        // klub 4 (+8 = 100): spærren 0x8422ca gælder kun arg3 = 0
     expect(cmInterestedClubs({ ...g, options: { mode: 'extended' } } as unknown as GameState, p)).toEqual([]);
     SL_ON.on = false;
   });

@@ -2754,7 +2754,8 @@ export const bidDay = (g: GameState) => cmRand(g.seed ?? 0, dayNum(g.date), 0x5c
 // ---------------------------------------------------------------- Interested (0x842180's computerdel) og udbudsprisen 0x4d1600
 
 /** 0x842180 (computerklubberne): parrene (spiller, klub), hvor klubbens plads med ham (+0xf) har +7 over hans værdi +0x52 – og ikke hans klub.
- *  (Klubben uden plads med ham: pladsen 0's +7 – sic, 0x8422bf.) Klubber med tælleren +8 ≥ 100 springes over. */
+ *  (Klubben uden plads med ham: pladsen 0's +7 – sic, 0x8422bf.) Tællerens spærre +8 ≥ 100 (0x8422ca) gælder kun med arg3 = 0 (0x84b5c1) –
+ *  alle skærmenes kald (trupmærket 0x4849f0 → 0x484afa, profilen 0x87dd80 → 0x87ed60, Staff Search) giver arg3 = 1 og springer den over. */
 export function cmInterestedClubs(g: GameState, p: Player): number[] {
   if (!cmShortlistOn(g)) return [];
   const value = memValue(g, p), own = p.loan?.from ?? p.club;
@@ -2763,7 +2764,6 @@ export function cmInterestedClubs(g: GameState, p: Player): number[] {
     if (pid !== p.id || g.clubs[cid]?.manager === -1) continue;   // (menneskets klubber: deres egen shortliste)
     const st = g.cmPlan?.[cid];
     if (!st || !st.s.length) continue;
-    if (st.c >= 100) continue;
     const row = st.s.find((r) => r[3] === p.id) ?? st.s[0];
     const v = fromRow(row).b7 ?? 0;
     if (v > value && cid !== own) out.push(cid);

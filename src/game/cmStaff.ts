@@ -234,43 +234,41 @@ export function cmStaffInSearch(g: GameState, s: Staff, myRegion: string): boole
   return regionOf(g.nations[nation]?.name) === myRegion;
 }
 
-/** Klubber, der vil ansætte en ledig stabsperson (Transfer: Interested, mærket Wnt). *estimeret*: klubber i hans land med en ledig plads
- *  i hans fag (under klubbens grænse) og et omdømme, der passer til hans (klubbens omdømme × 100 inden for ±2500), højst tre. */
+/** Interested-listen for en stabsperson – Shortlist_Manager::collect_interested_clubs 0x842180(staff, liste, 1, arg4, 0), som Staff Search's
+ *  Inf-mærke (0x808690 → 0x4849f0 → 0x484afa, arg4 = 2) og profilens Transfer-fane (0x87dd80 → 0x87ed60, arg4 = 1) kalder. Computerdelen
+ *  (0x842226–0x842311): parrene (personen, klub) i Shortlist_Manager – for stab de mål, 0x83f3a0 har lagt på listen (0x840ad3 → 0x8423f0: en
+ *  stabsplads' +0xf ≠ indehaveren +0x13) og de ventende bud (cmStaffMove.ts staffPairs) – hvor klubbens plads med ham som mål (+0xf; ellers
+ *  plads 0 – sic, 0x8422bf) har budgettet +7 over personens værdi +0x52, og klubben ikke er hans egen (+0x39). arg3 = 1 springer
+ *  tællerens +8 ≥ 100-spærre over (0x8422c6). Menneskedelen (0x7f7490: de andre menneskers ønskelister) har kun spillere hos os. Kun personer
+ *  under [0xae2364] (0x4851f1) – dem i originalens hukommelse; spillets genererede stab står aldrig i parrene. */
 export function cmStaffInterested(g: GameState, s: Staff): number[] {
-  if (s.club || s.cmId === undefined || (s.cmExtra && cmJobCode(s) !== 0)) return [];
-  const cache = interestCache(g);
-  const rep = cmStaffRep(s);
+  const plan = g.cmPlan;
+  if (!plan) return [];
+  const pl = s.exPlayer ? g.players[s.exPlayer.pid] : undefined;
+  const value = pl && pl.club === s.club ? Math.round((pl.value ?? 0) * cmGbp(g, pl.club)) : 0;   // +0x52 (ikke-spillere: 0)
+  const clubs = new Set<number>();
+  for (const k in plan) {
+    for (const r of plan[k as unknown as number].s) if ((r[0] === 6 || r[0] === 8 || r[0] === 9 || r[0] === 10) && r[3] === s.id && r[3] !== r[4]) { clubs.add(+k); break; }
+  }
+  for (const m of g.cmStaffMoves ?? []) if (m.s === s.id) clubs.add(m.c);
   const out: number[] = [];
-  for (const c of cache.byNation.get(s.nation) ?? []) {
-    if (c.id === g.userClub || (cache.count.get(`${c.id}:${s.role}`) ?? 0) >= STAFF_LIMITS[s.role]) continue;
-    if (Math.abs(c.rep * 100 - rep) > 2500) continue;
-    out.push(c.id);
-    if (out.length >= 3) break;
+  for (const cid of [...clubs].sort((a, b) => a - b)) {                        // parrene efter (person, klub) – bsearch 0x946464 + løkken
+    if (cid === s.club || !g.clubs[cid] || g.clubs[cid].manager === -1) continue;   // +0x39; (menneskets klubber: deres egen ønskeliste)
+    const st = plan[cid];
+    if (!st?.s.length) continue;
+    const row = st.s.find((r) => r[3] === s.id) ?? st.s[0];
+    if ((row[10] ?? 0) > value) out.push(cid);                                 // +7 > +0x52
   }
   return out;
 }
-let icache: { key: string; byNation: Map<number, { id: number; rep: number }[]>; count: Map<string, number> } | null = null;
-function interestCache(g: GameState) {
-  const key = `${g.seed}:${g.date}:${Object.keys(g.staff).length}`;
-  if (icache?.key === key) return icache;
-  const byNation = new Map<number, { id: number; rep: number }[]>();
-  for (const c of Object.values(g.clubs)) {
-    if (g.leagues[c.league]?.hidden) continue;
-    byNation.set(c.nation, [...(byNation.get(c.nation) ?? []), { id: c.id, rep: c.rep }]);
-  }
-  for (const xs of byNation.values()) xs.sort((a, b) => b.rep - a.rep);
-  const count = new Map<string, number>();
-  for (const st of Object.values(g.staff)) if (st.club) count.set(`${st.club}:${st.role}`, (count.get(`${st.club}:${st.role}`) ?? 0) + 1);
-  icache = { key, byNation, count };
-  return icache;
-}
 
-/** Inf-mærket i Staff Search: Inj (en stabsperson, der også er spiller og er skadet – spillerposten +0x61; vores stab har ingen
- *  spillerpost, så kun tidligere spillere med en skade) ellers Wnt (en klub vil have ham, se cmStaffInterested) */
+/** Inf-mærket i Staff Search: 0x4849f0(staff, 0, 0) uden klub (0x485161–0x485466) – Wnt (0x842180-listen ikke tom, se cmStaffInterested)
+ *  før Inj (spillerposten +0x61 skadet: 0x62c400 – vores stab har ingen spillerpost, så kun tidligere spillere med en skade), som originalens
+ *  rækkefølge (Trn/Bid/Wnt … Inj sidst) */
 export function cmStaffInf(g: GameState, s: Staff): 'Inj' | 'Wnt' | null {
+  if (cmStaffInterested(g, s).length) return 'Wnt';
   const p = s.exPlayer ? g.players[s.exPlayer.pid] : undefined;
-  if (p?.injury && p.club === s.club) return 'Inj';
-  return cmStaffInterested(g, s).length ? 'Wnt' : null;
+  return p?.injury && p.club === s.club ? 'Inj' : null;
 }
 
 // ---------------------------------------------------------------- kontrakttilbuddet (Approach To Sign → Set Role → Offer Contract)
@@ -664,7 +662,7 @@ export function cmScoutRec(g: GameState, p: import('./types').Player, scout?: St
 }
 let lvCache: { key: string; v: number } | null = null;
 // (19/11) nulstilles ved et nyt spil (carry.ts) – ellers lækker den fra spillet før i samme fane/proces
-registerCarry('cmStaff.caches', () => NO_CARRY, () => {}, () => { icache = null; lvCache = null; });
+registerCarry('cmStaff.caches', () => NO_CARRY, () => {}, () => { lvCache = null; });
 const levelCached = (g: GameState, cid: number) => {
   const key = `${g.seed}:${g.date}:${cid}:${g.clubs[cid]?.balance}`;
   if (lvCache?.key !== key) lvCache = { key, v: cmClubLevelOf(g, cid) };
