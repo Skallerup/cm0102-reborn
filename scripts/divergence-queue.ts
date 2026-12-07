@@ -178,7 +178,20 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  motor og først efter 1. spilledag → en tilstand, der udvikler sig fra kamp til kamp (kamp-CA/kondition/moral/form eller klubomdømmet i
  *  hurtigkampens 0x6c04c3-faktor), ikke karakterreglen 0x7c0d70 (+0x35 i begge snit, kontrolleret i exe'en). Fordelingerne af moral/
  *  kondition/kampkondition er inden for spredningen for ALLE spillere – næste: samme fordeling kun for de engelske ligaspillere uge for uge,
- *  og fnreplay af én PL-kamp 18/8 (karaktererne pr. spiller). Scripts: ~/cm0102-engine/notes/rep-avg/ (tmp-dayavg.ts, tmp-ops.ts, tmp-oclub.ts). */
+ *  og fnreplay af én PL-kamp 18/8 (karaktererne pr. spiller). Scripts: ~/cm0102-engine/notes/rep-avg/ (tmp-dayavg.ts, tmp-ops.ts, tmp-oclub.ts).
+ *  (5, 7/12 3. agent; frø 1, KDUMP med mor/ca, measure ff6b65e313f7 engelske + bd1b08c32e84 udlandet, tmp-statsum.ts = PlayerStats kat 2):
+ *  - Kondition/fitness/CA/moral hos de engelske spillere UDELUKKET: justeret for datoen (vores X+1 = orakel X) er kampkonditionen i PL ~+100
+ *    højere hos os og moralen ~+0,3 højere, fitness og CA ens – det ville hæve karaktererne, ikke sænke dem.
+ *  - Klubomdømmet +0x80 i 0x6c04c3-faktoren UDELUKKET: ens 11/8 (gns. |Δ| 3–5; ENG 2122/2123, andre 2548/2548).
+ *  - Kat 2 er ens på første ligadag både England (4/8 7,441/7,429) og baggrund (7,156/7,150) – ikke niveau, men drift; 11/8 England 7,235/7,253,
+ *    baggrund 7,125/7,182; 8/9 England 7,134/7,191, baggrund 7,097/7,161.
+ *  - England scorer færre mål efter 1. dag (8/9 mål pr. kamp 0,105/0,112, holdets mål 1,26/1,35 pr. spillerkamp); baggrunden scorer FLERE
+ *    (1,10/1,07) men får lavere karakterer – målene forklarer det ikke. Hurtigkampen giver færre straffe (+4: 0,001/0,004) og røde kort
+ *    (+0xc: 0,005/0,013).
+ *  - Udlandets (parrede) spilleres moral +0x45 står stille hos os fra august (11,7) mens oraklets stiger (12,2) – modsat England.
+ *  Næste: kampens inddata, der udvikler sig fra kamp til kamp og ikke er i dagsbillederne: formens nibbles (+0x24..+0x26 → motorens form/
+ *  formRoll), indkøringsbyten (række +0xa, trækkes fra kamp-CA'en i 0x6ec010), kontraktens +0x45-flag (samspillet 0x6bbbff, dq-12/24/38/42)
+ *  og at sub_6ec010 ikke regnes igen efter moralændringer i kampen (gridMatch.ts recompute, *afvigelse*). Optag 0x6ec010 (fnreplay) 18/8. */
 /*  dq-18/dq-21 «udvikling: CA Δ fra start» (7/12): 0x5d38f9 kører på dag = staff-id mod 365 (+120/+240) – vores id ≠ originalens, så juli
  *  (21/7: 0,03 mod 0,07, ~5 % udviklet) er støj. 3 frø mod s1/s2/s3 (STEP=14 DSTAT=1; measure 0a2fef9b693e/bd6275b16f09 + 7546fde6), vores/orakel:
  *  17/11 (alle udviklet én gang) 24-29 −0,31/−0,28 −0,19/−0,13 −0,21/−0,32; 26/1 −0,46/−0,48 −0,40/−0,25 −0,51/−0,59 → støj (tol 0,2 ≈ 2× frøspredning).

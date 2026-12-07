@@ -462,7 +462,7 @@ function compareDay(v: View) {
       dist('kondition: Fitness (Injury +8)', p.cmFit.f, m.u16(rec + 8));
       chk('kondition: kampkondition (Injury +0xa)', p.cmFit.mc === m.u16(rec + 0xa), lab(`${p.cmFit.mc} mod ${m.u16(rec + 0xa)}`));
       dist('kondition: kampkondition (Injury +0xa)', p.cmFit.mc, m.u16(rec + 0xa));
-      if (process.env.KDUMP) kRows.push({ d: v.date, pid, name: `${p.first} ${p.last}`, club: oClub, lg: g.clubs[p.club]?.league, ours: [p.cmFit.f, p.cmFit.mc], orc: [m.u16(rec + 8), m.u16(rec + 0xa)] });
+      if (process.env.KDUMP) kRows.push({ d: v.date, pid, name: `${p.first} ${p.last}`, club: oClub, lg: g.clubs[p.club]?.league, ours: [p.cmFit.f, p.cmFit.mc], orc: [m.u16(rec + 8), m.u16(rec + 0xa)], mor: [p.morale, m.s8(pr + 0x45)], ca: [p.ca, m.s16(pr + 5)] });
       const injM = m.s32(rec + 0xe) !== -1;
       chk('skade: skadet (Injury +0xe ≠ −1)', injM === !!p.cmFit.inj, lab(`${p.cmFit.inj ? `type ${p.cmFit.inj.t}` : '-'} mod ${injM ? 'skadet' : '-'}`));
       dist('skade: andel skadede', p.cmFit.inj ? 1 : 0, injM ? 1 : 0);
