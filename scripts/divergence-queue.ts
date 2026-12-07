@@ -160,6 +160,16 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  end oraklets hukommelse 14/7. Med ORACLE_KEEP-world (oraklets personsæt) sælger Arsenal intet til 25/8 i 3 frø (measure 136b1926dc6b/
  *  52ad2a288eb4/61cf625dbaba), og summen over alle klubber 25/8 er 57,3/54,9/35,0M mod oraklets 45,1M (frø 1); uden ORACLE_KEEP 81,9M = 47,9M + Arsenals
  *  34,0M (a5b05cacfe4e). Ingen portfejl – fordelingen uden managerens klub (rel 0,3 som sold). */
+/*  dq-06 +0x80 (7/12, ORACLE_KEEP-world): (1) dag 1 (Villa 7000/7002, Newcastle 7000/7001) er målingen: oraklets 14/7-billede har dagens kampe
+ *  (Intertoto R3, 1. kamp – også de to klubbers spilleres moral afviger dag 1), lockstep sammenligner starten før dagen; vores egne 14/7-kampe
+ *  (1-1, 0-0) flyttede ikke omdømmet (lille turneringsvægt i 0x6d3de0) → støj. (2) apr–jun-svingene i gns. er ±500 op/nedrykning (0x869480/
+ *  0x86a1c0) og 350/750 pokal/Europa – hvilken uge resultaterne afgør det, tilfældigt. (3) MEN dec–mar er biasen reel, 3 frø mod 3 orakelfrø
+ *  (measure 877015f8ddef/f085eeb930ec/f41e38292e97), gns. Δ vores/orakel 26/1: −7,6/−15,8, −5,7/−13,0, −7,5/−11,7; 23/3: −7,3/−14,3,
+ *  −9,8/−15,9, −7,6/−12,3. Spor: spillets karaktersnit [0xb74350]+0x10/+0x18 (d = holdsnit − snit i 0x6d3de0) er lavere hos os – frø 1 8/9
+ *  6,885 mod 6,935, 26/1 6,909 mod 6,939 (antal ens: 49413 mod 49295; measure 4b084e0c1b56). Tilvæksten aug–sep 6,89 mod 6,97, okt–dec 6,91
+ *  mod 6,95. Et ensartet lavere niveau går ud i d; snittet må derfor have en anden sammensætning (hvilke kampe tæller med og deres
+ *  karakterer) – næste skridt: split vores +0x10/+0x18-tilvækst pr. kamptype (liga/pokal/Europa/reserve/venskab) og sammenlign de engelske
+ *  ligakampes karakterer med oraklets (kampmotoren, engine-view). 14/7: oraklet lægger 49 karakterer i +0x10 og 312 i +0x20 (quick), vi 207/104. */
 /*  dq-18/dq-21 «udvikling: CA Δ fra start» (7/12): 0x5d38f9 kører på dag = staff-id mod 365 (+120/+240) – vores id ≠ originalens, så juli
  *  (21/7: 0,03 mod 0,07, ~5 % udviklet) er støj. 3 frø mod s1/s2/s3 (STEP=14 DSTAT=1; measure 0a2fef9b693e/bd6275b16f09 + 7546fde6), vores/orakel:
  *  17/11 (alle udviklet én gang) 24-29 −0,31/−0,28 −0,19/−0,13 −0,21/−0,32; 26/1 −0,46/−0,48 −0,40/−0,25 −0,51/−0,59 → støj (tol 0,2 ≈ 2× frøspredning).
