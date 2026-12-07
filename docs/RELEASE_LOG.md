@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-07 – Skudt live (v0.48.41): dq-03: parseren cm0102.ts klemmer positioner/sider/Free Role 0..20 (ikke 1..20); reparation kun i sub_535a80 0x536f01 (repairPositions); fillMissing 0x537640 ser nu 0'erne; world genbygget. HN60 lejelistede 369/456→428/449, i alt 1592/1646→1653/1644 (3 frø); fp 55911d646d8690bc→6e75e8d782e99da7
 - 2026-12-07 – Skudt live (v0.48.40): contractManager-fremdrift: dayBeat pr. spiller i run842c00Gen (offer842c00Gen), stallWatch ser beat som liv (hovedtråd + worker); resultat uændret
 - 2026-12-07 – Skudt live (v0.48.39): dq-01 menneskets klub: 0x5d12d5 + nyhed 0xbc1 via 0x4d9840/0x600a50 (tekst 0x4d9a90), Respond 0x78345f → 0x8f66d0, OK 0x8f7f42 (plads 6/7/9/0xa), kræver svar (0x782b70=2); g.cmSquadSt0=2; fp 6d145d6755d2331f→55911d646d8690bc
 - 2026-12-07 – Skudt live (v0.48.38): Marking Man før kamp: 0x8ab480(i,1)/0x8a6c97 (11+udskiftere), kamp 0x8a7440 (0x5acbe0, 8/24 dage), forudsigelse 0x8abe30 (0x6e2000 flag 0x2042, taktik +0x601 0x893dc0/0x8967d0); cmOppPreview.ts, clubTacticIndex i carry.ts

@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.41',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Spillere uden position, side eller Free Role i databasen beholder 0 som i originalen, så deres udfyldte egenskaber og computerklubbernes trupplaner (fx lejelister uden for ligaerne) bliver som originalens.", en: "⚠ Requires a new game: Players with no position, side or Free Role set in the database keep it as 0 like the original, so their generated attributes and the AI clubs' squad plans (e.g. non-league loan lists) match the original." },
+    ],
+  },
+  {
     version: '0.48.40',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
