@@ -169,7 +169,16 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  6,885 mod 6,935, 26/1 6,909 mod 6,939 (antal ens: 49413 mod 49295; measure 4b084e0c1b56). Tilvæksten aug–sep 6,89 mod 6,97, okt–dec 6,91
  *  mod 6,95. Et ensartet lavere niveau går ud i d; snittet må derfor have en anden sammensætning (hvilke kampe tæller med og deres
  *  karakterer) – næste skridt: split vores +0x10/+0x18-tilvækst pr. kamptype (liga/pokal/Europa/reserve/venskab) og sammenlign de engelske
- *  ligakampes karakterer med oraklets (kampmotoren, engine-view). 14/7: oraklet lægger 49 karakterer i +0x10 og 312 i +0x20 (quick), vi 207/104. */
+ *  ligakampes karakterer med oraklets (kampmotoren, engine-view). 14/7: oraklet lægger 49 karakterer i +0x10 og 312 i +0x20 (quick), vi 207/104.
+ *  (4, 7/12 forts.) Klassificeringen er IKKE årsagen: dag for dag (vores dag X = oraklets billede X+1) er antallet i +0x10 og +0x20 ens
+ *  (PL-dage 936/909, 1168/1177, 1008/992 …; frem til 8/9 12324/12019 og 20865/18585), og 207/104 ovenfor var en forskudt dato. Forskellen er
+ *  karakterniveauet: snittet pr. ligadag i +0x10 er ens på 1. spilledag (11/8: 6,965 mod 6,967) og glider så ned hos os (18/8 6,94/6,98,
+ *  21/8 6,92/7,01, 27/8 6,88/6,98, 1/9 6,77/6,90). PlayerStats kategori 2 pr. division 8/9 (vores/orakel): Prem 6,99/7,05, Div1 6,93/7,01,
+ *  Div2 6,98/6,98, Div3 6,84/6,90 – og også baggrundsligaerne (hurtigkampen 0x6beeb0, −2-kampe) er ~0,08 lavere. Fælles for fuld og hurtig
+ *  motor og først efter 1. spilledag → en tilstand, der udvikler sig fra kamp til kamp (kamp-CA/kondition/moral/form eller klubomdømmet i
+ *  hurtigkampens 0x6c04c3-faktor), ikke karakterreglen 0x7c0d70 (+0x35 i begge snit, kontrolleret i exe'en). Fordelingerne af moral/
+ *  kondition/kampkondition er inden for spredningen for ALLE spillere – næste: samme fordeling kun for de engelske ligaspillere uge for uge,
+ *  og fnreplay af én PL-kamp 18/8 (karaktererne pr. spiller). Scripts: ~/cm0102-engine/notes/rep-avg/ (tmp-dayavg.ts, tmp-ops.ts, tmp-oclub.ts). */
 /*  dq-18/dq-21 «udvikling: CA Δ fra start» (7/12): 0x5d38f9 kører på dag = staff-id mod 365 (+120/+240) – vores id ≠ originalens, så juli
  *  (21/7: 0,03 mod 0,07, ~5 % udviklet) er støj. 3 frø mod s1/s2/s3 (STEP=14 DSTAT=1; measure 0a2fef9b693e/bd6275b16f09 + 7546fde6), vores/orakel:
  *  17/11 (alle udviklet én gang) 24-29 −0,31/−0,28 −0,19/−0,13 −0,21/−0,32; 26/1 −0,46/−0,48 −0,40/−0,25 −0,51/−0,59 → støj (tol 0,2 ≈ 2× frøspredning).
