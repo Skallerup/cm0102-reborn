@@ -554,6 +554,14 @@ export function boardEnv(g: GameState, todayIso = g.date, startIso?: string, laz
     assistant: (c) => { const s = Object.values(g.staff).find((x) => x.club === c && x.role === 'assistant'); return s ? (s.cmNp ? personOfStaff(s.id) : noNp(s)) : null; },
     firstCoach: (c) => { const s = Object.values(g.staff).find((x) => x.club === c && x.role === 'coach'); return s ? (s.cmNp ? personOfStaff(s.id) : noNp(s)) : null; },
     persons: allPersons,
+    // (dq-36) 0x69c540's pulje: også de klubløse cmExtra med np i hukommelsen (oraklet 14/7: 173 klubløse np-rækker, vores persons() 108 + disse);
+    // cmExtra ved en klub (cmClub: stab uden for spillet, spillende trænere) mangler stadig – deres klub +0x39 er ikke modelleret her
+    memPool: () => {
+      const natM = new Set(Object.values(g.cmBoard?.nm ?? {}));
+      return Object.values(g.staff).filter((s) => s.cmExtra && s.cmNp && !s.club && s.cmClub === undefined && !natM.has(s.id) && s.cmMem !== false)
+        .map((s) => memStaffPerson(g, s)!);
+    },
+    dyn30: (p) => !p.human && !!g.staff[p.id]?.cmRetQ,
     person: (id) => { allPersons(); return byId.get(id) ?? (g.staff[id] ? noNp(g.staff[id]) : null); },
     nat75: (n) => g.cmNationBoard?.[n]?.[0] ?? 0,
     nat85: (n) => g.cmNationBoard?.[n]?.[1] ?? 0,

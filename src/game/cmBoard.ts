@@ -218,6 +218,11 @@ export interface BoardEnv {
   firstCoach(c: number): Person | null;
   /** alle staffrækker med ikke-spillerpost i rækkefølge (menneskene sidst) */
   persons(): Person[];
+  /** (dq-36) de øvrige klubløse rækker med ikke-spillerpost i originalens staff-tabel [0xae23bc] (hos os cmExtra uden klub – kun i hukommelsen,
+   *  fx Joe Royle) – 0x69c540's løkke gennemgår dem; valgfri (ældre/andre miljøer: ingen) */
+  memPool?(): Person[];
+  /** staffState [0xae2d0c] + 0x4f·i + 0xb & 0x30 (0x69c540 @0x69c5a0): bit 0x20 = stabspensionen afgjort (Staff.cmRetQ) */
+  dyn30?(p: Person): boolean;
   person(id: number): Person | null;
   /** nation +0x75, +0x85, +0x88, +0x7e */
   nat75(n: number): number; nat85(n: number): number; nat7e(n: number): number;
@@ -541,8 +546,11 @@ export function suitable(env: BoardEnv, s: Person, c: number, minInterest: numbe
 export function bestCandidateScore(env: BoardEnv, st: CmBoardState, c: number, exclude: Person | null): number {
   let best = -10000;
   const cn = env.clubNation(c), crep = s16(env.clubRep(c));
-  for (const s of env.persons()) {
+  // 0x69c540: ALLE staff-rækker med np (+0x69) – spillets stab og (memPool) de klubløse, der kun er i hukommelsen; max er uafhængig af rækkefølgen
+  const pool = env.memPool ? [...env.persons(), ...env.memPool()] : env.persons();
+  for (const s of pool) {
     if (exclude && s.id === exclude.id) continue;
+    if (env.dyn30?.(s)) continue;                                      // 0x69c5a0: staffState +0xb & 0x30
     if (isVacancyCandidate(st, s)) continue;
     if (cn !== s.nation && s16(s.rep[1]) < 3750) continue;
     if (cn < 0 || s.nation < 0) continue;
