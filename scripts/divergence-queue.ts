@@ -101,12 +101,15 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
  *  start trækkes i forkørslen 0x5cc850 (0x62b7b0 hver dag fra 1/1) med vores egen talrække – andelen skadede er oraklets (52/52 billeder) */
 /*  dq-11 (6/12): PA ved spilstart (paSwap 0x53621b + under 25 år 1/25 ny PA) trækkes med vores egen talrække – andelen med PA ≠ databasens er
  *  oraklets (3 frø: over 25 år 1,20 % mod 1,24 %, under 25 år 5,53 % mod 4,89 %) */
+/*  interestIn (7/12): renterne = 0,25 % af saldoen ved månedsslut (0x59c516) er ens; managerens klubs tilfældige salg (dq-06/13/25) dominerer
+ *  summen – fordelingen uden managerens klub */
 /*  dq-19 (6/12): +0x45's 0x10 (R4 0x5d1327, rand(20) pr. dag) – blandt spillere med trupstatus 7 hos begge er andelen oraklets (frø 1/2 8/9:
  *  136/144 og 134/137 af ~285); resten er dq-03 (hvem der har trupstatus 7) og de ikke porterede klagebit (≈1 %, egen fordeling) */
 const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)',
   'kontrakt: flag +0x45': 'kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', 'klub: omdømme': 'klub: omdømme Δ fra start',
   'kontrakt: udløb': 'kontrakt: andel fornyet siden start (samme klub)', 'spiller: 18 interne egenskaber ens': 'udvikling: andel med ændret intern egenskab',
-  'spiller: direkte egenskaber ens': 'udvikling: andel med ændret direkte egenskab' };
+  'spiller: direkte egenskaber ens': 'udvikling: andel med ændret direkte egenskab',
+  'økonomi: sæsonpost interestIn': 'økonomi: sæsonpost interestIn uden managerens klub (£)' };
 /*  dq-05 «18 interne egenskaber ens» (6/12): dag 1's 3/227 (Mitchell, Ellender, Pinnock) har alle venstre fod 0 i databasen – cmFeet 0x5374f4 trækker
  *  den svage fod med rand(rand(20)) + 1, og sub_538ec0 lægger min(fødder)·0,75 i afbalanceringen af de interne (nu tagget [tilfældige inddata] i
  *  lockstep). Resten er udviklingen 0x5d38f9 (rand, dag = staff-id mod 365). 3 frø (measure 4d303a57b350/4f6d7ce0af97/236b402a5920) mod oraklet:

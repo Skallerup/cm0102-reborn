@@ -228,6 +228,15 @@
           "link": "0x5cf8c8"
         },
         {
+          "id": "eco-interest",
+          "title": "Divergenskø «sæsonpost interestIn» uden for spredningen (+7–14 %) = støj: renterne 0,25 % af saldoen ved månedsslut (0x59c516) er ens (frø 1 4/8-01: renter/(0,0025·saldo) median 1,006 mod 1,005); summen domineres af managerens klub (Arsenal på ferie, tilfældigt Vieira-salg dq-06/13/25: +85k af +71k). Uden managerens klub, 3 frø til 12/1-02: −1,6…+1,2 % (frø 1, 7 billeder), +3,7 % (frø 2), +4,9 % (frø 3) – inden for ±6 % (7/12)",
+          "size": "S",
+          "hours": 1,
+          "gain": 0,
+          "status": "done",
+          "link": "0x59c516"
+        },
+        {
           "id": "eco-2026",
           "title": "2026/27-økonomi: løn 142 % af omsætning i PL, merch ≈ gate, 22 % af klubberne i minus ved sæsonslut (gen-måling 27/11, MODERN_PARITY top 5)",
           "size": "M",

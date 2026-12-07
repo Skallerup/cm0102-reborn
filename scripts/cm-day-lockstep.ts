@@ -565,6 +565,9 @@ function compareDay(v: View) {
         if (!oo && !mo) continue;
         chk(`økonomi: sæsonpost ${FINK[i]} ±5 %`, near(oo, mo, 0.05, 100), lab(`${oo} mod ${mo}`));
         dist(`økonomi: sæsonpost ${FINK[i]} (£)`, oo, mo);
+        // renterne = 0,25 % af saldoen ved månedens slutning (0x59c516) – formlen er ens (4/8-01 frø 1: renter/(0,0025·saldo) median 1,006 mod 1,005);
+        // managerens klub (Arsenal på ferie) sælger tilfældigt (Vieira, dq-06/13/25) og fylder +85k af +71k i summen – fordelingen uden den (7/12)
+        if (FINK[i] === 'interestIn' && c.id !== g.userClub) dist('økonomi: sæsonpost interestIn uden managerens klub (£)', oo, mo);
         if (process.env.FINLOG && process.env.FINLOG.split(',').includes(FINK[i]) && oo !== mo) console.log(`  [fin ${today}] ${c.name} ${FINK[i]}: ${oo} mod ${mo}`);
       }
     }
