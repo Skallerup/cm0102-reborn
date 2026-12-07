@@ -1,5 +1,6 @@
-// Player/Staff Search' standardliste (0x7afa70 type 2/3) – antal for en dansk manager i FC København (originalen 28/10-01: 3133 / 5213).
-//   npx tsx scripts/search-count.ts [dato = spilstart] [lande = Denmark,England] [frø = 1]
+// Player/Staff Search' standardliste (0x7afa70 type 2/3) – antal for en dansk manager i FC København (originalen 28/10-01: 3133 / 5213 –
+//   ejerens eget spil i Bosman-appen, database 3.9.68 → standardverdenen er world-original-3968.json; 1/7: omdømme ≥ 4000 = 2894 i begge).
+//   npx tsx scripts/search-count.ts [dato = spilstart] [lande = Denmark] [frø = 1]
 import { readFileSync } from 'node:fs';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { continueGame, quickPlayUserMatch } from '../src/game/sim';
@@ -8,8 +9,8 @@ import { cmPlayerInSearch } from '../src/game/cmPlayerSearch';
 import { cmStaffInSearch } from '../src/game/cmStaff';
 import { regionOf } from '../src/game/leagues';
 
-const world = JSON.parse(readFileSync(process.env.WORLD ?? 'public/data/world-original.json', 'utf8')) as WorldData;
-const until = process.argv[2] ?? '', lands = (process.argv[3] ?? 'Denmark,England').split(','), seed = Number(process.argv[4] ?? 1);
+const world = JSON.parse(readFileSync(process.env.WORLD ?? 'public/data/world-original-3968.json', 'utf8')) as WorldData;
+const until = process.argv[2] ?? '', lands = (process.argv[3] ?? 'Denmark').split(','), seed = Number(process.argv[4] ?? 1);
 const nat = (n: string) => world.nations.findIndex((x) => x.name === n);
 createGame(world, { managerName: 'Lab', managerNation: nat('Denmark'), clubId: world.clubs.find((c) => c[2] === 'FC København')![0], activeNations: lands.map(nat), lang: 'en', masking: true, seed, mode: 'authentic' });
 const g = gs();
