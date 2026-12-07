@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.15',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Ved spilstart beholder kun landstrænerne deres landshold, som i originalen; landsholdenes trænere, fysioterapeuter og talentspejdere står nu uden landsholdsjob.", en: "⚠ Requires a new game: At game start only national team managers keep their national team, as in the original; national team coaches, physios and scouts no longer start with a national team job." },
+    ],
+  },
+  {
     version: '0.48.14',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

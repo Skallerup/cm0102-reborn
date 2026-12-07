@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-07 – Skudt live (v0.48.15): 0x52d780/0x52d371 ldNat: kun job 5 beholder landsholdet (142 andre mister det; som oraklet). Fund: 23.016 ekstra = tomme reservepladser + 16 menneskepladser; nation −2 = ikke-spillere. 2001-fp eac0b5898d03e1b9 → 0a5240abdcb99b6a
 - 2026-12-07 – Skudt live (v0.48.14): K5 r30: cmReviewNow 0x8c0810 → 0x840d80 på svardagen, 0x849ce0 = 0 → træk 0x8bfcb0; refusedBy-spærre fjernet for ønskelistebud (0x843e10 fjerner fra listen); K5 → 159; fp uændret
 - 2026-12-07 · Internt: 0x524d70 kører også ved Maximum (kun rand(30)-resten 0x5259a5 er tilfældig); spor med frø 1: indgang puljeplads 110/forskydning 18467, 77.369 træk; hukommelsen har 155.738 personer mod staff.dat-ens 132.722, nation −2 får land, 251 klubskift. scripts/trim-replay.ts.
 - 2026-12-07 · Internt: K5 r29 (keeperværdi uden keeper + vind/bane i pass.ts dokumenteret fra exe; kun kommentarer); 0x524d70 trim2 (CM_DBSIZE=2) – ugyldig division → rand(20)-grenen, person uden nation springer nationsgrænserne over. Ingen spilændring (kun måle-world).
