@@ -2,7 +2,7 @@
 // egenskab (1 = intet krav). Minimumsværdierne gemmes som en kort tekst ("0:12,5:14" = egenskab nr. 0 mindst 12, nr. 5 mindst 14), så
 // filtrene stadig kan sammenlignes og huskes som almindelige værdier.
 import { A } from '../../game/attributes';
-import { attrRange } from '../../game/scouting';
+import { attrMasked, attrRange } from '../../game/scouting';
 import { cmStaffAttr, type CmStaffAttr } from '../../game/cmStaff';
 import type { Player, Staff, StaffAttrs } from '../../game/types';
 
@@ -41,3 +41,18 @@ export function playerAttrMid(p: Player, i: number): number {
 /** samme kilde som profilen (cmStaffAttr 0x543fd0), ikke spillets egne attrs */
 const SF_PROFILE: Record<string, CmStaffAttr> = { coaching: 'coachingOutfield', physio: 'physiotherapy' };
 export const staffAttrValue = (s: Staff, i: number): number => cmStaffAttr(s, SF_PROFILE[SF_ATTRS[i]] ?? (SF_ATTRS[i] as CmStaffAttr));
+
+/** CM 01/02 0x807450 0x808021–0x8080c6: de valgte egenskaber gennemgås i rækkefølge; en egenskab, managerens kendskab ikke viser (0x543280 –
+ *  Attribute Masking), afviser spilleren; ellers tæller den med, når min ≤ værdien (0x5431e0) ≤ 20. Spilleren er med, så snart "Match"-tallet
+ *  ([+0x64]; 0 her = alle valgte) er nået. (Rækkefølgen er dialogens alfabetiske – exe'ens interne egenskabsnumre er ikke læst; den betyder kun
+ *  noget, når en skjult egenskab står efter det nåede tal.) */
+export function cmAttrMatch(p: Player, mins: [number, number][], match: number): boolean {
+  if (!mins.length) return true;
+  const need = match > 0 ? Math.min(match, mins.length) : mins.length;
+  let ok = 0;
+  for (const [i, v] of mins) {
+    if (FL_ATTRS[i].idx.some((k) => attrMasked(p, k))) return false;
+    if (playerAttrMid(p, i) >= v && ++ok >= need) return true;
+  }
+  return false;
+}

@@ -10,7 +10,9 @@ import { traits, type Trait } from '../../game/personality';
 import { regionOf, type Region } from '../../game/leagues';
 import { playerInterest, transferRealism } from '../../game/transfers';
 import { cmSearchInterested } from '../../game/cmSearchInterest';
-import { cmPlayerInSearch } from '../../game/cmPlayerSearch';
+import { cmPlayerInSearch, cmSearchContractOk, cmSearchLanguageOk, cmSearchSquadOk } from '../../game/cmPlayerSearch';
+import { cmContractProtected } from '../../game/cmApproachSign';
+import { bTeamOf, hasReserveTeam } from '../../game/cmBTeam';
 import { cmStaffOn } from '../../game/cmPlayerData';
 import { act } from '../../game/actions';
 import { gs } from '../../game/state';
@@ -23,7 +25,7 @@ import { useGame, useNav, useRouteState } from '../core';
 import { Head } from './common';
 import { isRetro } from '../theme';
 import { ClassicSearch, ClassicTransfers } from './TransfersClassic';
-import { FL_ATTRS, countMins, gkOnlyMiss, parseMins, playerAttrMid } from './searchAttrs';
+import { FL_ATTRS, cmAttrMatch, countMins, gkOnlyMiss, parseMins, playerAttrMid } from './searchAttrs';
 import { ATTR_GROUPS, attrLabel, groupAttrs, groupLabel } from './TrainingCm';
 import { showRealism } from '../classicOptions';
 import type { RejectReason } from '../../game/will';
@@ -108,6 +110,8 @@ const DEFAULTS = {
   // klassisk filterdialog: positionsgruppe, side, hvor spilleren spiller, lejet ud, egen trup med
   posGroup: '' as '' | 'GK' | 'D' | 'M' | 'A', side: '' as '' | 'L' | 'C' | 'R', based: '' as '' | 'home' | 'abroad',
   onLoan: false, forLoan: false, includeSquad: false, lang: '',
+  // CM 01/02 (0x807450/0x7b0e40): Contract "Unprotected", Include Squad Senior/Reserve, attributfanens "Match n/n" (0 = alle valgte)
+  unprotected: false, squadPart: '' as '' | 'senior' | 'reserve', attrMatch: 0,
   // klassisk filterdialog, fanen Attributes: minimum pr. egenskab (searchAttrs.ts, "idx:min,idx:min")
   attrMins: '',
 };
@@ -145,22 +149,25 @@ export function Search({ classic, shortlist }: { classic?: boolean; shortlist?: 
   const me = g.clubs[g.userClub];
   const homeNation = me?.nation ?? g.manager.nation;
   const [prevFilters, setPrevFilters] = useState(lastCareerFilters);
-  const active = (Object.keys(DEFAULTS) as (keyof Filters)[]).filter((k) => k !== 'attr1Min' && k !== 'attr2Min' && k !== 'attr3Min' && k !== 'attrMins' && f[k] !== DEFAULTS[k]).length + countMins(f.attrMins ?? '');
+  const active = (Object.keys(DEFAULTS) as (keyof Filters)[]).filter((k) => k !== 'attr1Min' && k !== 'attr2Min' && k !== 'attr3Min' && k !== 'attrMins' && k !== 'attrMatch' && f[k] !== DEFAULTS[k]).length + countMins(f.attrMins ?? '');
   // klassisk: uden kolonnen Realism (slået fra i ægte CM 01/02) gælder realismefilteret heller ikke
   const useRealism = !classic || showRealism();
   // "(N filtered out)" regnes fra alle spillere i standardaldersintervallet
   // CM-database i ægte tilstand: originalens liste 0x7afa70 type 2 ("Famous players in your region" – cmPlayerSearch.ts) + Short List (0x7af870)
   const cmBase = classic && !shortlist && cmStaffOn(g);
-  const inBase = (p: Player) => !cmBase || p.club === g.userClub || cmPlayerInSearch(g, p) || g.shortlist.includes(p.id);
-  const total = useMemo(() => shortlist ? g.shortlist.length : Object.values(g.players).filter((p) => (p.club !== g.userClub || f.includeSquad) && inBase(p) && ageOn(p.dob, g.date) >= DEFAULTS.minAge && ageOn(p.dob, g.date) <= DEFAULTS.maxAge).length, [g, f.includeSquad, cmBase]);
+  const inBase = (p: Player) => !cmBase || cmPlayerInSearch(g, p) || g.shortlist.includes(p.id);
+  // Include Squad (0x7b0e40): managerens trup – i CM-tilstand også B-holdet (0x541f90) og Senior/Reserve
+  const userRes = cmBase && g.userClub > 0 && hasReserveTeam(g, g.userClub), userB = cmBase && g.userClub > 0 ? bTeamOf(g, g.userClub) : null;
+  const inSquad = (p: Player) => f.includeSquad && (cmBase ? cmSearchSquadOk(g, p, f.squadPart ?? '', !!userRes, userB) : p.club === g.userClub);
+  const total = useMemo(() => shortlist ? g.shortlist.length : Object.values(g.players).filter((p) => (p.club !== g.userClub || f.includeSquad) && (inBase(p) || inSquad(p)) && ageOn(p.dob, g.date) >= DEFAULTS.minAge && ageOn(p.dob, g.date) <= DEFAULTS.maxAge).length, [g, f.includeSquad, f.squadPart, cmBase]);
   const results = useMemo(() => {
     const q = nameQuery(f.name);
     const mins = Object.entries(parseMins(f.attrMins ?? '')).map(([i, v]) => [Number(i), v] as [number, number]);
     const attrs = ([[f.attr1, f.attr1Min], [f.attr2, f.attr2Min], [f.attr3, f.attr3Min]] as [number, number][]).filter(([a]) => a >= 0);
     const out: Player[] = [];
     for (const p of shortlist ? g.shortlist.map((id) => g.players[id]).filter(Boolean) : Object.values(g.players)) {
-      if (p.club === g.userClub && !f.includeSquad && !shortlist) continue;
-      if (!inBase(p)) continue;
+      if (p.club === g.userClub && !inSquad(p) && !shortlist) continue;
+      if (!inBase(p) && !inSquad(p)) continue;
       if (q && !q(p.first, p.last)) continue;
       const a = ageOn(p.dob, g.date);
       if (a < f.minAge || a > f.maxAge) continue;
@@ -173,7 +180,13 @@ export function Search({ classic, shortlist }: { classic?: boolean; shortlist?: 
       if (f.tier && (g.leagues[club?.league ?? '']?.tier ?? 0) !== f.tier) continue;
       if (f.region && (!club || regionOf(g.nations[club.nation]?.name) !== f.region)) continue;
       // tilgængelighed (klubløs / til salg / udløbende kontrakt) lægges sammen: mindst én af de valgte
-      if (f.onlyFree || f.onlyListed || f.expiring) {
+      if (cmBase) {
+        // 0x807450: Status (Listed/For Loan) og Contract (Expired/Expiring/Unprotected) er hver sin række – begge skal opfyldes
+        if (f.onlyListed && !p.listed) continue;
+        if (f.onlyFree && !cmSearchContractOk(g, p, 'free', cmContractProtected)) continue;
+        if (f.expiring && !cmSearchContractOk(g, p, 'expiring', cmContractProtected)) continue;
+        if (f.unprotected && !cmSearchContractOk(g, p, 'unprotected', cmContractProtected)) continue;
+      } else if (f.onlyFree || f.onlyListed || f.expiring) {
         const free = !p.club, listed = !!p.listed, exp = !!p.contract && p.contract.expires <= seasonEnd;
         if (!((f.onlyFree && free) || (f.onlyListed && listed) || (f.expiring && exp))) continue;
       }
@@ -185,7 +198,7 @@ export function Search({ classic, shortlist }: { classic?: boolean; shortlist?: 
       if (f.side && p.side[SIDES.indexOf(f.side)] < 15) continue;
       if (f.based && (!club || (f.based === 'home') !== (club.nation === homeNation))) continue;
       if (f.onLoan && !p.loan) continue;
-      if (f.lang && !playerLanguages(g, p).includes(f.lang)) continue;
+      if (f.lang && (cmBase && /^\d+$/.test(f.lang) ? !cmSearchLanguageOk(g, p, Number(f.lang)) : !playerLanguages(g, p).includes(f.lang))) continue;
       if (f.forLoan && !p.loanListed) continue;
       if (f.foot && p.foot !== f.foot && p.foot !== 'B') continue;
       if (f.minHeight && p.height < f.minHeight) continue;
@@ -210,7 +223,7 @@ export function Search({ classic, shortlist }: { classic?: boolean; shortlist?: 
       if (f.interested && me && !(cmSearchInterested(g, p, me.id) ?? playerInterest(p, me) === 'yes')) continue;
       // CM 01/02: "Scouted Only"
       if (f.scouted && p.club !== g.userClub && (g.knowledge[p.id] ?? 0) < 60) continue;
-      if (mins.some(([i, v]) => playerAttrMid(p, i) < v)) continue;
+      if (cmBase ? !cmAttrMatch(p, mins, f.attrMatch ?? 0) : mins.some(([i, v]) => playerAttrMid(p, i) < v)) continue;
       if (f.realism && useRealism) {
         const r = transferRealism(p);
         if (r.level > (f.realism === 1 ? 0 : 1)) continue;
@@ -219,7 +232,7 @@ export function Search({ classic, shortlist }: { classic?: boolean; shortlist?: 
       out.push(p);
     }
     return out;
-  }, [g, f, seasonEnd, me, homeNation, useRealism, cmBase]);
+  }, [g, f, seasonEnd, me, homeNation, useRealism, cmBase, userRes, userB]);
   const groupOf = (i: number) => t(i <= 13 ? 'group.technical' : i <= 24 ? 'group.mental' : i <= 32 ? 'group.physical' : 'group.goalkeeping');
   const attrOptions = ATTRS.slice(0, 36).map((k, i) => ({ value: i, label: t(`attr.${k}`), group: groupOf(i) }))
     .sort((a, b) => a.value - b.value).sort((a, b) => (a.group === b.group ? a.label.localeCompare(b.label) : 0));

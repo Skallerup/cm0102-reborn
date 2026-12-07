@@ -32,6 +32,8 @@ import { CxTable, type CxCol } from './CxTable';
 import { Deals, Offers, Search, type Filters } from './Transfers';
 import { ClassicNations } from './NationsClassic';
 import { cmAsgOf, cmAsgOn, cmAsgShown } from '../../game/cmScoutAsg';
+import { CM_LANG_ISO, CM_LANG_NAMES, cmSearchLanguages } from '../../game/cmPlayerSearch';
+import { hasReserveTeam } from '../../game/cmBTeam';
 import { cmRegionName } from '../cmScoutAsgNews';
 import { rebornOn } from '../reborn';
 
@@ -200,8 +202,10 @@ const AGES: [string, number, number][] = [['any', 15, 40], ['0-21', 15, 21], ['1
 const VALUES = [250_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000];
 
 /** Fanen Attributes: to kolonner (felterne fyldes skiftevis), hver med navn, "-", værdien (grøn, start 1) og "+" – som i CM 01/02 */
-function AttrMinGrid({ labels, mins, onChange }: { labels: string[]; mins: Record<number, number>; onChange: (m: Record<number, number>) => void }) {
+function AttrMinGrid({ labels, mins, onChange, match }: { labels: string[]; mins: Record<number, number>; onChange: (m: Record<number, number>) => void; match?: { m: number; set: (m: number) => void } }) {
   const val = (i: number) => mins[i] ?? 1;
+  // CM 01/02 (0x8141da–0x8142ee): "Match" og "m/n" vises, når mere end én egenskab er valgt; "-" kun ved m > 1, "+" kun ved m < n
+  const n = Object.keys(mins).length, m = match ? (match.m > 0 ? Math.min(match.m, n) : n) : 0;
   const step = (i: number, d: number) => onChange({ ...mins, [i]: Math.max(1, Math.min(20, val(i) + d)) });
   return (
     <div className="cx-fl-attrs">
@@ -213,6 +217,14 @@ function AttrMinGrid({ labels, mins, onChange }: { labels: string[]; mins: Recor
           <CxPm className="" aria-label={`${l} +`} onClick={() => step(i, 1)}>+</CxPm>
         </div>
       ))}
+      {match && n > 1 && (
+        <div className="cx-fl-attr cx-fl-match">
+          <span>{t('cl.fl.match')}</span>
+          <CxPm className="" aria-label={`${t('cl.fl.match')} -`} disabled={m <= 1} onClick={() => match.set(m - 1)}>-</CxPm>
+          <b>{m}/{n}</b>
+          <CxPm className="" aria-label={`${t('cl.fl.match')} +`} disabled={m >= n} onClick={() => match.set(m + 1 >= n ? 0 : m + 1)}>+</CxPm>
+        </div>
+      )}
     </div>
   );
 }
@@ -223,8 +235,9 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
   const [f, setF] = useState<Filters>(initial);
   const [tab, setTab] = useState<'general' | 'attributes'>('general');
   const [textOn, setTextOn] = useState(!!initial.name);
-  // Language: managerens sprog (CM 01/02 viser landets sprog, engelsk og tysk for en dansk manager)
-  const langs = [...new Set([nationLanguage(g, g.clubs[g.userClub]?.nation ?? g.manager.nation), 'en', 'de'].filter((l): l is string => !!l))]
+  // Language: CM-database (0x815572–0x8157d1) – hjemlandets tre sprog (+0x77/+0x78/+0x79) med exe'ens navne (0x53cee0); ellers spillets gæt
+  const cm = cmStaffOn(g);
+  const langs = cm ? cmSearchLanguages(g).map((L) => ({ value: String(L), label: cmLangLabel(L) })) : [...new Set([nationLanguage(g, g.clubs[g.userClub]?.nation ?? g.manager.nation), 'en', 'de'].filter((l): l is string => !!l))]
     .map((l) => ({ value: l, label: langLabel(l, t('cl.locale')) })).sort((a, b) => a.label.localeCompare(b.label));
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF({ ...f, [k]: v });
   const home = g.clubs[g.userClub]?.nation ?? g.manager.nation;
@@ -235,7 +248,7 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
   const nat = f.nation < 0 ? 'any' : f.nation === home ? 'home' : 'other';
   const based = f.league ? 'other' : f.based || 'any';
   const status = f.onlyListed ? 'listed' : f.forLoan ? 'forLoan' : f.onLoan ? 'loan' : 'any';
-  const contract = f.onlyFree ? 'free' : f.expiring ? 'expiring' : 'any';
+  const contract = f.onlyFree ? 'free' : f.expiring ? 'expiring' : f.unprotected ? 'unprotected' : 'any';
   const valueRange = f.minValue > 0 || f.maxValue > 0;
   const [rangeOn, setRangeOn] = useState(valueRange);
   const yesNo = (v: boolean, on: (b: boolean) => void, anyLabel = any) => <Seg value={v} opts={[[false, anyLabel], [true, t('cl.fl.yes')]]} onChange={on} />;
@@ -284,8 +297,8 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
               </>)}
               {row(t('cl.fl.status'), <Seg value={status} opts={[['any', any], ['listed', t('cl.fl.listed')], ['forLoan', t('cl.fl.forLoan')]]}
                 onChange={(v) => setF({ ...f, onlyListed: v === 'listed', forLoan: v === 'forLoan', onLoan: v === 'loan' })} />)}
-              {row(t('cl.fl.contract'), <Seg value={contract} opts={[['any', any], ['free', t('cl.fl.expired')], ['expiring', t('cl.fl.expiring')]]}
-                onChange={(v) => setF({ ...f, onlyFree: v === 'free', expiring: v === 'expiring' })} />)}
+              {row(t('cl.fl.contract'), <Seg value={contract} opts={[['any', any], ['free', t('cl.fl.expired')], ['expiring', t('cl.fl.expiring')], ...(cm ? [['unprotected', t('cl.fl.unprotected')] as [string, string]] : [])]}
+                onChange={(v) => setF({ ...f, onlyFree: v === 'free', expiring: v === 'expiring', unprotected: v === 'unprotected' })} />)}
               {row(t('cl.fl.pos'), <Seg value={f.posGroup || 'any'} opts={[['any', any], ['GK', 'GK'], ['D', t('cl.fl.def')], ['M', t('cl.fl.mid')], ['A', t('cl.fl.att')]]}
                 onChange={(v) => setF({ ...f, posGroup: v === 'any' ? '' : v as Filters['posGroup'], role: '' })} />)}
               {row(t('cl.fl.side'), <Seg value={f.side || 'any'} opts={[['any', any], ['L', t('cl.fl.left')], ['C', t('cl.fl.centre')], ['R', t('cl.fl.right')]]}
@@ -293,7 +306,11 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
               {row(t('cl.fl.injuries'), <Seg value={f.noInjured} opts={[[false, any], [true, t('cl.fl.none')]]} onChange={(v) => set('noInjured', v)} />)}
               {g.userClub > 0 && row(t('cl.fl.interested'), yesNo(f.interested, (v) => set('interested', v)))}
               {g.userClub > 0 && row(t('cl.fl.scouted'), yesNo(!!f.scouted, (v) => setF({ ...f, scouted: v, onlyKnown: v && !!g.options.masking }), t('cl.fl.no')))}
-              {g.userClub > 0 && row(t('cl.fl.squad'), yesNo(f.includeSquad, (v) => set('includeSquad', v), t('cl.fl.no')))}
+              {g.userClub > 0 && row(t('cl.fl.squad'), cm
+                // 0x817c40–0x817f54: No · Yes · Senior · Reserve (Reserve kun, når klubben har reservehold – 0x542740)
+                ? <Seg value={!f.includeSquad ? 'no' : f.squadPart || 'yes'} opts={[['no', t('cl.fl.no')], ['yes', t('cl.fl.yes')], ['senior', t('cl.fl.senior')], ...(hasReserveTeam(g, g.userClub) ? [['reserve', t('cl.fl.reserve')] as [string, string]] : [])]}
+                    onChange={(v) => setF({ ...f, includeSquad: v !== 'no', squadPart: v === 'senior' || v === 'reserve' ? v : '' })} />
+                : yesNo(f.includeSquad, (v) => set('includeSquad', v), t('cl.fl.no')))}
               {ext && <>
                 {row(t('player.ability'), <Seg value={String(f.minAbility)} opts={[0, 1, 2, 3, 4, 5].map((n) => [String(n), n ? '★'.repeat(n) : any] as [string, string])} onChange={(v) => set('minAbility', Number(v))} />)}
                 {row(t('player.potential'), <Seg value={String(f.minPotential)} opts={[0, 1, 2, 3, 4, 5].map((n) => [String(n), n ? '★'.repeat(n) : any] as [string, string])} onChange={(v) => set('minPotential', Number(v))} />)}
@@ -306,7 +323,8 @@ function FilterDialog({ f: initial, defaults, nations, onOk, onClose }: { f: Fil
               {g.userClub > 0 && realism && row(t('real.col'), <Seg value={String(f.realism)} opts={[['0', any], ['1', t('real.only')], ['2', t('real.maybe')]]} onChange={(v) => set('realism', Number(v))} />)}
             </div>
           ) : (
-            <AttrMinGrid labels={FL_ATTRS.map((a) => (a.key === 'setPieces' ? t('cl.fl.setPieces') : t(`attr.${a.key}`)))} mins={parseMins(f.attrMins)} onChange={(m) => set('attrMins', encodeMins(m))} />
+            <AttrMinGrid labels={FL_ATTRS.map((a) => (a.key === 'setPieces' ? t('cl.fl.setPieces') : t(`attr.${a.key}`)))} mins={parseMins(f.attrMins)} onChange={(m) => set('attrMins', encodeMins(m))}
+              match={cm ? { m: f.attrMatch ?? 0, set: (m) => set('attrMatch', m) } : undefined} />
           )}
         </div>
         <div className="modal-foot cx-set-foot">
@@ -336,6 +354,8 @@ interface StaffFilters {
 const SF_DEFAULT: StaffFilters = { text: '', nation: -1, minAge: 0, maxAge: 0, lang: '', based: '', basedNation: -1, role: '', interested: false, attrMins: '' };
 const STAFF_ROLES = ['manager', 'assistant', 'coach', 'physio', 'scout'] as const;
 const STAFF_AGE_OPTS = Array.from({ length: 66 }, (_, i) => ({ value: 15 + i, label: String(15 + i) }));
+/** sprogets navn: engelsk = exe'ens (0x53cee0), de andre sprog via Intl */
+const cmLangLabel = (L: number) => (t('cl.locale').startsWith('en') ? CM_LANG_NAMES[L] ?? String(L) : langLabel(CM_LANG_ISO[L] ?? 'und', t('cl.locale')));
 const langLabel = (code: string, loc: string) => { try { const n = new Intl.DisplayNames([loc], { type: 'language' }).of(code) ?? code; return n.charAt(0).toUpperCase() + n.slice(1); } catch { return code; } };
 const sfActive = (f: StaffFilters) => (Object.keys(SF_DEFAULT) as (keyof StaffFilters)[]).filter((k) => k !== 'attrMins' && k !== 'basedNation' && k !== 'maxAge' && f[k] !== SF_DEFAULT[k]).length + countMins(f.attrMins);
 const STAFF_PRESETS: { key: string; set: Partial<StaffFilters> }[] = [
