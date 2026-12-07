@@ -808,6 +808,16 @@ function compareDay(v: View) {
   let sameDeal = 0, memPairedDeals = 0;
   const ourMoves = new Map<number, { to: number; from: number; fee: number; loan?: boolean; date: string }[]>();
   for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= start && mv.date <= today) { (ourMoves.get(p.id) ?? ourMoves.set(p.id, []).get(p.id)!).push(mv); mvPid.set(mv, p.id); }
+  // DEAL_DUMP=<fil> (dq-02d): alle handler fra 1/5-02 begge sider (sidste billede vinder) – [dato, art, sum, fra, til, vores spiller-id]
+  if (process.env.DEAL_DUMP) {
+    const cn = (ix: number) => (ix >= 0 ? str(m, v.C + 0x245 * ix + 4, 51) : '');
+    const mem: unknown[] = [], ours: unknown[] = [];
+    for (let i = 0; i < nT; i++) { const r = arr + 37 * i, d = dayIso(m.s16(r + 0x1d), m.s16(r + 0x1f)); if (!d || d < '2002-05-01' || d > today) continue;
+      mem.push([d, m.u8(r + 0x1c), m.s32(r + 0x18), cn(m.s32(r + 0x14)), cn(m.s32(r + 0x10)), pair.get(m.s32(r)) ?? -1]); }
+    for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= '2002-05-01' && mv.date <= today)
+      ours.push([mv.date, mv.loan ? 'L' : mv.bosman ? 'B' : mv.swap ? 'S' : '', mv.fee, g.clubs[mv.from]?.name ?? '', g.clubs[mv.to]?.name ?? '', p.id]);
+    writeFileSync(process.env.DEAL_DUMP, JSON.stringify({ today, mem, ours }));
+  }
   for (let i = 0; i < nT; i++) {
     const r = arr + 37 * i, y = m.s16(r + 0x1f), d = dayIso(m.s16(r + 0x1d), y);
     if (!d || d < start || d > today) continue;
