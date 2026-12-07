@@ -157,5 +157,37 @@ async function aiai() {
   console.log('lukkede lejebud', JSON.stringify(st));
 }
 
+/** dq-04: 0x84af00-forudsigelserne fra målvalget 0x83f3a0 (@0x8405a7: (sælger, staff, 0, 0, køber, −1, −1, 1)) SNAP → TO: køber, svar */
+async function pred() {
+  await import('../src/game/newgame'); const { continueGame, quickPlayUserMatch } = await import('../src/game/sim'); const { applyAction } = await import('../src/game/actions'); const { gs } = await import('../src/game/state');
+  const { loadOrCreate } = await import('./lib/snapshot');
+  const { buildSlMem } = await import('../src/game/cmShortlistGame');
+  const w = JSON.parse(readFileSync(process.env.WORLD!, 'utf8'));
+  const advance = (g: import('../src/game/types').GameState, until: string) => {
+    let guard = 0;
+    while ((g.date < until || !g.dayDone || g.pendingFixture) && guard++ < 100000) {
+      if (!g.userClub) { const o = g.jobOffers.find((id) => g.clubs[id]?.manager === 0); if (o) applyAction({ t: 'acceptJob', club: o }); else for (const id of g.vacancies.slice(0, 3)) applyAction({ t: 'applyJob', club: id }); }
+      const r = continueGame(); if (r?.match) quickPlayUserMatch();
+    }
+  };
+  loadOrCreate({ world: w, worldFile: process.env.WORLD, club: 'Arsenal', seed: Number(process.env.CM_SEED ?? 1), mode: 'authentic', managerName: 'Test Smoke', advanceTag: 'k7b6f0', advance, date: process.env.SNAP ?? '2001-11-30' } as never);
+  const g = gs();
+  const inv = new Map<number, number>(); { const S = buildSlMem(g); for (const p of Object.values(g.players)) { const i = S.memOf.get(p.id); if (i !== undefined) inv.set(i, p.id); } }
+  const { implGet, registerImpl, pendingX86 } = await import('../src/game/cmGen/x86');
+  const f = implGet(0x84af00)!;
+  const out: string[] = [];
+  registerImpl(0x84af00, (c, ecx, a) => {
+    const P = pendingX86(); const x = P ? Array.from({ length: 8 }, (_, i) => P.m.s32((P.esp + 4 + 4 * i) >>> 0)) : a;
+    const r = f(c, ecx, a);
+    if (x[5] === -1 && x[6] === -1 && (x[7] & 0xff) === 1 && x[2] === 0 && (new Error().stack ?? '').includes('f_83f3a0')) {
+      const m = c.m; const pid = inv.get(((x[1] >>> 0) - m.u32(0xae23bc)) / 0x6e); const p = pid !== undefined ? g.players[pid] : undefined;
+      out.push(`${g.date} r=${r & 0xff} ${p ? `${p.first} ${p.last}` : '?'} (${g.clubs[m.s32(x[0] >>> 0)]?.name}) → ${g.clubs[m.s32(x[4] >>> 0)]?.name}`);
+    }
+    return r;
+  }, true);
+  advance(g, process.env.TO ?? '2001-12-31');
+  for (const l of out) console.log(l);
+}
+
 const [mode, f] = process.argv.slice(2);
-(mode === 'oracle' ? oracle(f) : mode === 'calls' ? calls() : mode === 'aiai' ? aiai() : ours(f)).catch((e) => { console.error(e); process.exit(1); });
+(mode === 'oracle' ? oracle(f) : mode === 'calls' ? calls() : mode === 'aiai' ? aiai() : mode === 'pred' ? pred() : ours(f)).catch((e) => { console.error(e); process.exit(1); });
