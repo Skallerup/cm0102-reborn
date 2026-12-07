@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.31',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillere opdaterer nu deres træning, når du ser deres profil eller trup, som i originalen – Player Search viser derfor de samme egenskaber som profilen bagefter.", en: "Viewing a player's profile or a squad now brings the players' training up to date as in the original, so Player Search shows the same attributes as the profile afterwards." },
+    ],
+  },
+  {
     version: '0.48.30',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
