@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.26',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillernes værdi regnes nu som i originalen: computerens spillere i alle lande hver anden dag, dine egne hver dag (før blev landene uden for de valgte ligaer kun regnet én gang om måneden).", en: "Player values are now calculated as in the original: computer players in all nations every other day, yours every day (previously nations outside the selected leagues were only updated once a month)." },
+    ],
+  },
+  {
     version: '0.48.25',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
