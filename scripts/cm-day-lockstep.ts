@@ -45,7 +45,7 @@ import { _test as boardTest } from '../src/game/cmBoardGame';
 import { isoToCm } from '../src/game/cmBoard';
 import { FIT_TRACE, dayNum } from '../src/game/cmFitness';
 import { LATE_COUNT } from '../src/game/cmLate';
-import { clubRepMem } from '../src/game/cmPlayerData';
+import { clubRepMem, statusCode } from '../src/game/cmPlayerData';
 
 const E = `${homedir()}/cm0102-engine`;
 const KNOWN: [string, string][] = [
@@ -386,7 +386,7 @@ function compareDay(v: View) {
         joined: p.joined ?? p.cmJoined, mJoined: dayIso(m.s16(a.st + 0x3e), m.u16(a.st + 0x40)), age: p.dob,
         ss: p.cmStaffState ?? 0, mss: m.u8(row + 0xa), row: Array.from({ length: 79 }, (_, i) => m.u8(row + i)),
         wage: c0 ? Math.round(c0.wage * GBP) : null, mwage: k ? m.s32(k + 0xc) : null, bon: c0?.cmBonusGbp ?? null, mbon: k ? [m.s32(k + 0x10), m.s32(k + 0x14), m.s32(k + 0x18)] : null,
-        st: (p.cmContract?.b4f ?? 0) >> 4, mst: k ? m.u8(k + 0x4f) >> 4 : null, b4e: p.cmContract?.b4e, mb4e: k ? m.u8(k + 0x4e) : null, b3d: p.cmContract?.b3d, mb3d: k ? m.s8(k + 0x3d) : null,
+        st: statusCode(p), mst: k ? m.u8(k + 0x4f) >> 4 : null, b4e: p.cmContract?.b4e, mb4e: k ? m.u8(k + 0x4e) : null, b3d: p.cmContract?.b3d, mb3d: k ? m.s8(k + 0x3d) : null,
         value: Math.round(p.value * GBP), mvalue: m.s32(a.st + 0x52), inj: p.cmFit?.inj ?? null, minj: rec ? m.s32(rec + 0xe) : null, minjRec: rec ? Array.from({ length: 31 }, (_, i) => m.u8(rec + i)) : null, fit: p.cmFit ?? null,
         loan: p.loan ?? null, mloan: !!kl, dbw: +(rowById.get(p.id)?.[W_IX] ?? 0), mpos: Array.from({ length: 7 }, (_, i) => m.s8(a.pr + 0xf + i)), mk: k ? Array.from({ length: 80 }, (_, i) => m.u8(k + i)) : null, P: p });
     }
@@ -433,7 +433,7 @@ function compareDay(v: View) {
       chk('kontrakt: udløb' + tag(dbExp), c.expires.slice(0, 10) === exp, lab(`${c.expires.slice(0, 10)} mod ${exp}`));
       if (dbExp) conDist(pid, c.expires.slice(0, 10), exp, oClub, mClub);
       chk('kontrakt: type (+0x35)', (c.cmType ?? 2) === (m.u8(k + 0x35) & 0x3f), lab(`${c.cmType ?? 2} mod ${m.u8(k + 0x35) & 0x3f}`));
-      chk('kontrakt: trupstatus (+0x4f høj nibble)' + (/^H/.test(g.clubs[p.club]?.league ?? 'H') ? ' [klub uden for ligaerne]' : ''), ((p.cmContract?.b4f ?? 0) >> 4) === (m.u8(k + 0x4f) >> 4), lab(`${(p.cmContract?.b4f ?? 0) >> 4} mod ${m.u8(k + 0x4f) >> 4}`));
+      chk('kontrakt: trupstatus (+0x4f høj nibble)' + (/^H/.test(g.clubs[p.club]?.league ?? 'H') ? ' [klub uden for ligaerne]' : ''), statusCode(p) === (m.u8(k + 0x4f) >> 4), lab(`${statusCode(p)} mod ${m.u8(k + 0x4f) >> 4}`));
       const b4e = m.u8(k + 0x4e);
       // spillets kontraktbyte (cmContract.b4e) mod hukommelsens: bit 1 = klubbens transferliste (0x842320; 0x5444a0 – Player.listed), bit 8 =
       // spillerens transferønske (0x4d8610; 0x544520 tester 1|8 = "transfer listed by request"), bit 2 = lejelisten
@@ -451,7 +451,7 @@ function compareDay(v: View) {
       // Billederne på kampdage er skæve (oraklets billede har dagens kampe, vores ikke – 14/7 Intertoto Villa/Newcastle +0x3f 10 → 11; 11/8
       // Football League: andel ≠ 0 0,69 mod 0,90). OFFSET=6 STEP=14 = fredagsbilleder. 3 frø 6/12 (fredage): andelen ens, men gns. vores
       // +1,7–2,8 over oraklet fra 17/8 i alle frø (oraklets frøspredning ±0,6), allerede +1,4 i opstarten 20/7 → 3/8 – ikke støj, årsag ikke fundet.
-      if (ST_DUMP) stRows.push([days[days.length - 1], pid, oClub, mClub, (p.cmContract?.b4f ?? 0) >> 4, m.u8(k + 0x4f) >> 4, p.dob, p.loan ? 1 : 0, kl ? 1 : 0, p.joined ?? p.cmJoined ?? '', dayIso(m.s16(a.st + 0x3e), m.u16(a.st + 0x40)), p.cmContract?.b4e ?? 0, m.u8(k + 0x4e), g.clubs[p.club]?.league ?? '', p.ca, m.s16(a.pr + 5), p.cmFit ? s16x(p.cmFit.fat) : null, injBase ? m.s16(injBase + 31 * mid + 0xc) : null, p.cmContract?.b3d ?? null, m.s8(k + 0x3d)]);
+      if (ST_DUMP) stRows.push([days[days.length - 1], pid, oClub, mClub, statusCode(p), m.u8(k + 0x4f) >> 4, p.dob, p.loan ? 1 : 0, kl ? 1 : 0, p.joined ?? p.cmJoined ?? '', dayIso(m.s16(a.st + 0x3e), m.u16(a.st + 0x40)), p.cmContract?.b4e ?? 0, m.u8(k + 0x4e), g.clubs[p.club]?.league ?? '', p.ca, m.s16(a.pr + 5), p.cmFit ? s16x(p.cmFit.fat) : null, injBase ? m.s16(injBase + 31 * mid + 0xc) : null, p.cmContract?.b3d ?? null, m.s8(k + 0x3d)]);
       if (X44_DUMP) { const o = p.cmContract; x44Rows.push([days[days.length - 1], pid, oClub, mClub, o?.b44 ?? 0, o?.b3e ?? 0, o?.b3f ?? 0, o?.b3d ?? 0, m.s8(k + 0x44), m.u8(k + 0x3e), m.u8(k + 0x3f), m.s8(k + 0x3d), (o?.b4f ?? 0) >> 4, m.u8(k + 0x4f) >> 4, o?.b45 ?? 0, m.u32(k + 0x45), p.attrs[ATTRS.indexOf('professionalism' as never)] ?? -1, m.s8(a.st + 0x5b), m.u8(k + 0x4e), p.cmContract?.b4e ?? -1,
         PERS8.map((kk) => p.attrs[ATTRS.indexOf(kk as never)] ?? -1), [0, 1, 2, 3, 4, 5, 6, 7].map((j) => m.s8(a.st + 0x56 + j))]); }
       dist('kontrakt: tilfredshed +0x44 (gns.)', p.cmContract?.b44 ?? 0, m.s8(k + 0x44));
@@ -466,7 +466,7 @@ function compareDay(v: View) {
       // trupstatus 7 hos begge er derfor portens fordeling; bit, vi aldrig sætter (0x20/0x100/0x200/0x20000/0x400000/0x20000000 – ikke porterede
       // klager), tælles for sig.
       { const o45 = p.cmContract?.b45 ?? 0, m45 = m.u32(k + 0x45);
-        const o7 = ((p.cmContract?.b4f ?? 0) >> 4) === 7, m7 = (m.u8(k + 0x4f) >> 4) === 7;
+        const o7 = statusCode(p) === 7, m7 = (m.u8(k + 0x4f) >> 4) === 7;
         dist('kontrakt: flag +0x45 ≠ 0 (andel)', o45 ? 1 : 0, m45 ? 1 : 0);
         dist('kontrakt: trupstatus 7 (andel)', o7 ? 1 : 0, m7 ? 1 : 0);
         if (o7 && m7) dist('kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', o45 & 0x10 ? 1 : 0, m45 & 0x10 ? 1 : 0);
