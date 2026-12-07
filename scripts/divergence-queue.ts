@@ -139,6 +139,13 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
  *  0x80000000 0/0,012, 0/0, 0/0 (før +100 %); 0x20000000 0,36/0,44, 0,82/0,21, 0,65/0,33; 0x100 0,84/0,78, 0,82/0,00, 0,41/0,08 (oraklets egen
  *  spredning 0–0,8 – støj, 1‰ ≈ 5 spillere); 0x20000 0,70/0,51, 0,90/0,57, 1,35/0,33 – vores ~2× i alle frø: rest, sætteren 0x5d311d (cmHomesick)
  *  eller den manglende rydder 0x630ee0 @0x63108f (skadenyhed, kun mennesket) – næste spor. 0x10 se dq-19. */
+/*  dq-40 +0x45 0x20000 (7/12): sætteren 0x5d304e–0x5d31c4 linje for linje = cmHomesick.ts (d, halvering, ·0,8, grænsen 50·(Prof+Loy+16)+20·(Adapt−alder)
+ *  +id%200, +0x44 −5); 0x5d290f rydder ikke (kun mediehistorien 0x72c1f0), 0x630ee0 kun mennesket. HS_DUMP (3 frø, STEP=14, measure 3c6ba47ad89e
+ *  m.fl.): klubbens nation +0x75 (nation.dat) passer (0 oraklets flag ved samme kultur), alder/sprognibble ens; de berettigede (anden kultur,
+ *  d > grænsen) er så godt som alle spillere med tilfældig personlighed (databasens værdi uden for 1..20 → 0x535ea4): vores 9/12/16 mod
+ *  oraklets 4/7/3 spillere – samme marginale fordeling og pr. tid i klubben, halen grænse < 1000 62 mod 44 (3 frø). Rest = tilfældige inddata
+ *  (få spillere); næste spor, hvis det skal videre: den fælles fordeling af Adapt/Loy/Prof i 0x535ea4 (cmBoardGame.ts ~1186).
+ *  Målt med rydderne 1e4808ac/d93fe203 (cmFlagDecay) – de er revertet på main (91845a28/e6394538). */
 const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)',
   'kontrakt: flag +0x45': 'kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', 'klub: omdømme': 'klub: omdømme Δ fra start',
   'kontrakt: udløb': 'kontrakt: andel fornyet siden start (samme klub)', 'kontrakt: type': 'kontrakt: andel fornyet siden start (samme klub)',

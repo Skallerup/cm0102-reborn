@@ -79,6 +79,9 @@ const conRows: unknown[] = [];
 const X44_DUMP = process.env.X44_DUMP ?? '';
 const x44Rows: unknown[] = [];
 const PERS_DUMP = process.env.PERS_DUMP ?? '';
+/** HS_DUMP=<fil> (dq-40): hjemvesætterens 0x5d311d inddata pr. parret spiller og billede, begge sider – start +0x25, +0x18/+0x56/+0x59/+0x5b, bit 0x20000 */
+const HS_DUMP = process.env.HS_DUMP ?? '';
+const hsRows: unknown[] = [];
 const FINDES_DUMP = process.env.FINDES_DUMP ?? '';
 /** originalens pensioneringsliste: person → stopdato (iso), set i et billede (dq-12) */
 const origRetStop = new Map<number, string>();
@@ -405,6 +408,10 @@ function compareDay(v: View) {
         PERS8.map((kk) => p.attrs[ATTRS.indexOf(kk as never)] ?? -1), [0, 1, 2, 3, 4, 5, 6, 7].map((j) => m.s8(a.st + 0x56 + j))]); }
       dist('kontrakt: tilfredshed +0x44 (gns.)', p.cmContract?.b44 ?? 0, m.s8(k + 0x44));
       dist('kontrakt: tilfredshed +0x44 (andel ≠ 0)', (p.cmContract?.b44 ?? 0) ? 1 : 0, m.s8(k + 0x44) ? 1 : 0);
+      if (HS_DUMP) { const at = (kk: string) => p.attrs[ATTRS.indexOf(kk as never)] ?? -1;
+        hsRows.push([days[days.length - 1], pid, oClub, mClub, g.clubs[p.club]?.nation ?? -1, p.nation, p.cmNation2 ?? -1, c.cmStart ?? p.joined ?? p.cmJoined ?? null,
+          dayIso(m.s16(k + 0x25), m.u16(k + 0x27)), (p.cmContract?.b45 ?? 0) & 0x20000 ? 1 : 0, m.u32(k + 0x45) & 0x20000 ? 1 : 0,
+          [at('adaptability'), at('loyalty'), at('professionalism')], [m.s8(a.st + 0x56), m.s8(a.st + 0x59), m.s8(a.st + 0x5b), m.s8(a.st + 0x18)], p.dob, (p.cmContract?.b4f ?? 0) & 15, m.u8(k + 0x4f) & 15]); }
       chk('kontrakt: flag +0x45', (p.cmContract?.b45 ?? 0) === m.u32(k + 0x45), lab(`${(p.cmContract?.b45 ?? 0).toString(16)} mod ${m.u32(k + 0x45).toString(16)}`));
       // dq-19 (6/12): +0x45's 0x10 sættes næsten kun af R4 0x5d1327 (trupstatus 7 over 21 år, ikke listet, rand(20) = 0 pr. dag) – hvem, er vores
       // talrække, og hvem der HAR trupstatus 7, er dq-03 (+0x4f afviger fra spilstart: 379 mod 432 dag 1). Andelen med 0x10 blandt spillere med
@@ -971,6 +978,7 @@ if (CON_DUMP) writeFileSync(CON_DUMP, JSON.stringify(conRows));
 if (FINDES_DUMP) writeFileSync(FINDES_DUMP, JSON.stringify(findesRows));
 if (X44_DUMP) writeFileSync(X44_DUMP, JSON.stringify(x44Rows));
 if (PERS_DUMP) writeFileSync(PERS_DUMP, JSON.stringify(persRows));
+if (HS_DUMP) writeFileSync(HS_DUMP, JSON.stringify(hsRows));
 out(`\n# Dag for dag mod originalen – ${days[0]} → ${days[days.length - 1]} (${days.length} billeder, ${CLUB}, frø 1, ${worldFile})`);
 out('Eksempler: «vores mod originalen». Berørte = afvigelser/tjekket den dag. Billedet for dag D er taget før 0x4c7ac0(D, 2, 1); vores spil står ved dag D−1, færdigspillet.');
 out('\n## Første afvigelse pr. område (uden felter med tilfældige inddata)');
