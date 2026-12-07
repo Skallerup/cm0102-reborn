@@ -1150,16 +1150,22 @@ async function run(look) {
     await page.locator('.cx-tac-row.xi').nth(3).click({ button: 'right' });
     await page.waitForSelector('.cx-pidlg', { timeout: 5000 });
     if ((await page.locator('.cx-pidlg .cx-pidlg-row').count()) !== 14) throw new Error('spillerinstruktionerne: ikke 14 rækker');
-    await page.locator('.cx-pidlg-pick').click();
+    await page.locator('.cx-pidlg-head .cx-pidlg-pick').click();
     if ((await page.locator('.cx-pidlg-menu button').count()) !== 10) throw new Error('▸-listen viser ikke de 10 andre af de 11');
     await page.locator('.cx-pidlg-menu button').first().click();
     await page.locator('.cx-pidlg .cx-pidlg-row', { hasText: 'Long Shots' }).locator('.cx-tich', { hasText: 'Yes' }).click();
+    // Marking Man → Opposition-cellen (0x8a6c1c): "Opposition" og ▸-menuen (uden kamp kun "Opposition")
+    await page.locator('.cx-pidlg .cx-pidlg-row', { hasText: 'Marking' }).locator('.cx-tich', { hasText: 'Man' }).click();
+    if (!(await page.locator('.cx-pidlg-opp', { hasText: 'Opposition' }).count())) throw new Error('Marking Man viser ikke Opposition-cellen');
+    await page.locator('.cx-pidlg-opp .cx-pidlg-pick').click();
+    if ((await page.locator('.cx-pidlg-oppmenu button').count()) < 1) throw new Error('Opposition-menuen er tom');
+    await page.locator('.cx-pidlg-oppmenu button').last().click();
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-spillerinstruktioner.png` });
     await page.locator('.cx-pidlg .cx-tidlg-foot button.primary').click();
     await page.waitForSelector('.cx-pidlg', { state: 'detached', timeout: 5000 });
     await page.locator('.cx-foot .cx-tac-ok').click();
     await page.waitForTimeout(150);
-    if (!(await gs(() => (window.__cm.gs().tactic.individual ?? []).some((x) => x?.cm && (x.cm.lo & 0x20000000))))) throw new Error('spillerinstruktionen (Long Shots Yes) blev ikke gemt');
+    if (!(await gs(() => (window.__cm.gs().tactic.individual ?? []).some((x) => x?.cm && (x.cm.lo & 0x20000000) && (x.cm.tb & 0x14) === 0x14)))) throw new Error('spillerinstruktionen (Long Shots Yes, Marking Man/Opposition) blev ikke gemt');
   });
   await step('konto og opdateringsmails efter første sæson', async () => {
     const title = await t('news.title');

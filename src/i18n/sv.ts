@@ -9169,4 +9169,6 @@ Object.assign(sv, {
   "cl.pi.o.forward": "Framåt",
   "cl.pi.o.zonal": "Zon",
   "cl.pi.o.man": "Man",
+  "cl.pi.opposition": "Motståndare",
+  "cl.pi.opp": "Motst. ({p})",
 });

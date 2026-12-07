@@ -1059,7 +1059,8 @@ function makePlayer(p: Player, side: Side, slot: number, tactic: Tactic, base?: 
     // (runde 10B) kondition/ventende kondition/agitation ligger i _cond/_pcond/_agit bag GP_F32's accessorer (prototypen) – se f32Fields
     // alle felter, der sættes senere, står her fra starten (samme skjulte klasse for alle spillere – et senere tilføjet felt efter en
     // prototype giver hver spiller sin egen klasse og megamorfe opslag)
-    __proto__: GP_F32, _f32: false, marker0: undefined, markRef: undefined, view: undefined, recRaw: undefined, staffRaw: undefined,
+    __proto__: GP_F32, _f32: false, marker0: undefined, markRef: tactic.individual?.[slot]?.cm?.mark as unknown, // +0x5bf (sub_7160f0 via 0x5b58e0): dialogens valgte modstander
+    view: undefined, recRaw: undefined, staffRaw: undefined,
     // afleveringsmulighederne 0x6c82e0/0x6c82fe: staff+0x65's yndlingspersoner/uvenner (cmRelations.ts – kun den originale database)
     nationName: undefined, lang: undefined, favoured: p.cmRel ? relPersons(p, FAV_PERSON) : undefined, disliked: p.cmRel ? relPersons(p, DIS_PERSON) : undefined,
     side, slot, _act: true, x: bx, y: side === 0 ? by : 11 - by, action: L.ACT.none, rating: 6100, _cond: kickFit && p.cmFit ? kickFit(p) : 100 * Math.max(60, p.condition ?? 100), _pcond: 0, busy: 0,
@@ -1578,6 +1579,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       on.forEach((q, n) => {
         const slot = want[n], ps0 = map.slotOf[slot] ?? slot, ts = t.slots[slot];
         q.slot = slot; q.pslot = ps0; q.tbl = map.table; q.pos = map.masks[ps0]; q.posAttack = map.masks2[ps0]; q.tacticByte = tbOf(t.individual?.[slot], map.tb[ps0]);
+        const cmMark = t.individual?.[slot]?.cm?.mark; if (cmMark !== undefined) q.markRef = cmMark;              // +0x5bf: Marking Man på en bestemt modstander
         q.instr = instrBig(instrOf(t.individual?.[slot], { lo: map.lo[ps0], hi: map.hi[ps0] }));
         q.isKeeper = q.pos === L.POS.keeper;
         let bx = clampX(Math.round((ts.y / 100) * 8)), by = Math.min(10, Math.round((ts.x / 100) * 11));

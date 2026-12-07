@@ -308,7 +308,7 @@ export function instrOf(pi: { runs: number; runWithBall: boolean; longShots: num
 
 // ---------------------------------------------------------------- spillerinstruktionsdialogen (0x8a5330, taktikskærmen: højreklik på en af de 11)
 /** Originalens fulde instruktion for en plads: +0x188b (lo/hi, sub_5b5270) og taktikbyten +0x5b4 (sub_5b57c0; Marking i bit 0..2) */
-export interface CmInstr { lo: number; hi: number; tb: number }
+export interface CmInstr { lo: number; hi: number; tb: number; /** +0x5bf+4·plads: den mandsopdækkede modstander (spiller-id; udeladt = −1) */ mark?: number }
 /** pladsens taktikbyte: dialogens værdi, ellers pladsens (forudindstillingens/standardens) */
 export const tbOf = (pi: { cm?: CmInstr } | undefined, base: number | undefined): number => (pi?.cm ? pi.cm.tb & 0xff : base ?? TACTIC_BYTE_DEFAULT);
 /** Dialogens rækker i originalens rækkefølge: [label-nøgle, valg [tekst-nøgle, bit]] – bittene fra 0x8a5330 (and edi/ebx, bit pr. knap).
@@ -337,7 +337,12 @@ export function piIsSet(v: CmInstr, row: (typeof PI_ROWS)[number], bit: number):
 export function piSet(v: CmInstr, row: (typeof PI_ROWS)[number], bit: number): CmInstr {
   if (row.tb) return { ...v, tb: ((v.tb & 0xf8) | bit) & 0xff };
   const r = setInstr(v, bit, !!row.hi);
-  return { lo: r.lo, hi: r.hi, tb: v.tb };
+  return { ...v, lo: r.lo, hi: r.hi };
+}
+/** Marking Man → Opposition-menuen (0x8a5330 kolonne 6, handler 0x8a73a7): en modstander = taktikbyte & 0xe7 | 8 og +0x5bf = ham
+ *  (0x5b57d0(8) + 0x5b5910); "Opposition" = & 0xe7 | 0x10 og +0x5bf = −1 (kampen giver ham modstanderen over for, 0x6bbf60) */
+export function piSetMark(v: CmInstr, mark: number | undefined): CmInstr {
+  return mark === undefined ? { lo: v.lo, hi: v.hi, tb: ((v.tb & 0xe7) | 0x10) & 0xff } : { lo: v.lo, hi: v.hi, tb: ((v.tb & 0xe7) | 8) & 0xff, mark };
 }
 /** pladsens gældende instruktion (det motoren bruger, gridMatch.ts): dialogens ord, ellers instrOf over pladsens værdi i taktikken */
 export function slotCmInstr(t: { slots: { pos: string; x: number; y: number }[]; formation: string; positions?: PositionsLike | null;
@@ -347,4 +352,12 @@ export function slotCmInstr(t: { slots: { pos: string; x: number; y: number }[];
   const map = mapTactic(t.slots, t.formation, t.positions), ps = map.slotOf[slot] ?? slot;
   const v = instrOf(pi, { lo: map.lo[ps], hi: map.hi[ps] });
   return { lo: v.lo, hi: v.hi, tb: tbOf(pi, map.tb[ps]) };
+}
+
+/** Ok: dialogens ord lagt på taktikkens pladser (PlayerInstructions.cm – motoren bruger dem som de er) */
+export function applyPlayerInstr<T extends { individual: ({ cm?: CmInstr } | undefined)[] }>(tac: T, cm: Map<number, CmInstr>): T {
+  if (!cm.size) return tac;
+  const individual = tac.individual.slice();
+  for (const [s, v] of cm) individual[s] = { ...individual[s], cm: { lo: v.lo >>> 0, hi: v.hi >>> 0, tb: v.tb & 0xff, ...(v.mark !== undefined && v.tb & 8 ? { mark: v.mark } : {}) } };
+  return { ...tac, individual };
 }

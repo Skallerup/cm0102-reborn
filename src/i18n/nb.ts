@@ -9169,4 +9169,6 @@ Object.assign(nb, {
   "cl.pi.o.forward": "Fremover",
   "cl.pi.o.zonal": "Sone",
   "cl.pi.o.man": "Mann",
+  "cl.pi.opposition": "Motstander",
+  "cl.pi.opp": "Motst. ({p})",
 });

@@ -25,7 +25,9 @@ import type { Fixture, TableRow, MatchReport, MatchStatsSide, Tactic, OppInstruc
 import { compName, natName, t } from '../../i18n';
 import { Bar, ClubLink, Crest, Panel, Pct, PlayerLink, posStr, Rating, Tabs } from '../components';
 import { useGame, useNav } from '../core';
-import { PlayerInstrDialog, applyPlayerInstr } from './PlayerInstrDialog';
+import { PI_OPT_LABEL, PI_ROW_LABEL, PlayerInstrDialog, applyPlayerInstr, piRowLabel, useLongPress } from './PlayerInstrDialog';
+import { PI_ROWS, mapTactic, piIsSet, piSet, slotCmInstr } from '../../game/engine/grid/tacticTable';
+import { oppositeIndex } from '../../game/engine/grid/aiPrematch';
 import { commentaryText, lineSounds, reportLines } from '../commentary';
 import { loadMatchTexts } from '../matchTexts';
 import { chant, playSample, preloadMatchSounds, startCrowd, stopCrowd, stopMatchSounds } from '../matchSound';
@@ -1358,19 +1360,14 @@ export function StatsPanel({ stats, home, away, colors }: { stats: [MatchReport[
 /** Kommentarlinjer, hvor bolden er ude af spil (taktikken kan åbnes) */
 const DEAD_BALL = new Set(['foul', 'freekick', 'corner', 'corner-edge', 'short-corner', 'offside', 'yellow', 'red', 'injury', 'sub', 'halftime', 'kickoff', 'penalty', 'gk-holds', 'gk-claims', 'long-throw', 'second-yellow', 'professional-foul', 'dive-booked', 'own-goal', 'score', 'time-waste', 'fk-wall']);
 
-type InstrKey = 'runs' | 'longShots' | 'crossing' | 'passing' | 'tackling' | 'closingDown' | 'runWithBall' | 'throughBalls' | 'tightMarking' | 'freeRole' | 'holdUp' | 'setPieces';
-/** View-menuens kolonner (CM 01/02): Condition/Rating eller én spillerinstruktion – klik på værdien skifter den */
-const VIEW_COLS: { k: InstrKey; n: number }[] = [
-  { k: 'passing', n: 3 }, { k: 'tackling', n: 3 }, { k: 'closingDown', n: 3 }, { k: 'runs', n: 3 }, { k: 'runWithBall', n: 2 }, { k: 'longShots', n: 3 },
-  { k: 'throughBalls', n: 2 }, { k: 'crossing', n: 3 }, { k: 'tightMarking', n: 2 }, { k: 'freeRole', n: 2 }, { k: 'holdUp', n: 2 }, { k: 'setPieces', n: 3 },
-];
-const instrVal = (tac: Tactic, slot: number, k: InstrKey): number => {
-  const v = (tac.individual[slot] as unknown as Record<string, number | boolean | undefined>)?.[k];
-  if (typeof v === 'boolean') return v ? 1 : 0;
-  if (v === undefined) return k === 'passing' ? tac.team.passing : k === 'tackling' ? tac.team.tackling : k === 'closingDown' ? tac.team.closingDown : 1;
-  return v;
+/** View-menuens instruktionskolonner (CM 01/02) = spillerinstruktionsdialogens rækker (PI_ROWS); værdien åbner en menu med rækkens valg,
+ *  og et valg skriver bitten i pladsens ord som dialogen (kontrol 0x1a i 0x89f710: 0x8ade80 → 0x5b5290; Marking 0x5b57d0) */
+const VIEW_PI = PI_ROWS.map((r) => r.k);
+/** et valg i en række for en plads: pladsens gældende ord (slotCmInstr) med bitten sat – dialogens øvrige valg bevares */
+const piPick = (t2: Tactic, slot: number, k: string, bit: number): Tactic => {
+  const row = PI_ROWS.find((r) => r.k === k)!;
+  return applyPlayerInstr(t2, new Map([[slot, piSet(slotCmInstr(t2, slot), row, bit)]]));
 };
-const instrLabel = (k: InstrKey, v: number, n: number) => (n === 2 ? t(v ? 'common.yes' : 'common.no') : t(`cl.mt.lvl.${k === 'passing' ? 'p' : k === 'tackling' ? 't' : 'g'}${v}`));
 
 export type TiKey = 'mentality' | 'passing' | 'tackling' | 'closingDown' | 'offside' | 'counter' | 'menBehind';
 /** Valgmulighederne i Team Instructions (CM 01/02): [tekst, værdi]; markeret = værdien passer (ekstremerne tæller med) */
@@ -1529,13 +1526,14 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
   const [note, setNote] = useState('');
   const [dragCapt, setDragCapt] = useState(false);
   const pitchRef = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<'cond' | InstrKey>('cond');
+  const [view, setView] = useState<string>('cond');
   const [pv, setPv] = useState<'ov' | 'with' | 'without'>('ov');
   const [zone, setZone] = useState<Zone>({ zx: 0, zy: 0 });
   const [ctx, setCtx] = useState<{ slot: number; x: number; y: number } | null>(null);
   const tac = (editable && draft) || lv.tactic;
   /** CM 01/02: højreklik på en af de 11 i listen → spillerinstruktionerne (0x8a5330) */
   const [piSlot, setPiSlot] = useState<number | null>(null);
+  const longPress = useLongPress(setPiSlot);
   const edit = (f: (t: Tactic) => Tactic) => { if (editable && setDraft) setDraft(f(structuredClone(tac))); };
   // løbepile (højreklik og træk) – som på taktikskærmen
   const rd = useRunDrag(pitchRef, (slot, run) => edit((t2) => { t2.individual[slot] = { ...t2.individual[slot], run: run ?? undefined }; return t2; }), (slot, x, y) => setCtx({ slot, x, y }));
@@ -1595,14 +1593,17 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
     onDragOver: (e: React.DragEvent) => { if (editable) e.preventDefault(); },
     onDrop: (e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); drop(id); },
   });
-  const vc = VIEW_COLS.find((c) => c.k === view);
-  const cycle = (slot: number) => vc && edit((t2) => {
-    const cur = instrVal(t2, slot, vc.k);
-    const next = (cur + 1) % vc.n;
-    (t2.individual[slot] as unknown as Record<string, number | boolean>)[vc.k] = vc.n === 2 ? next === 1 : next;
-    delete t2.individual[slot].cm;                                // det gamle trin gælder igen (dialogens ord ville skjule det)
-    return t2;
-  });
+  const vrow = PI_ROWS.find((r) => r.k === view);
+  /** Opposition-menuen i dialogen (0x8ab480(i, 1)): modstanderne på banen; "Opp (…)" = modstanderen over for (0x8aba70 → 0x6d4330) */
+  const olv = sim.live((1 - side) as 0 | 1);
+  const oppOn = olv.on.filter((s2) => !s2.off);
+  const oppList = oppOn.map((s2) => { const p = pl(s2.id); return { id: s2.id, num: s2.num, name: p ? `${p.first} ${p.last}`.trim() : '?', initials: p ? `${p.first?.[0] ?? ''}${p.last?.[0] ?? ''}` : '' }; });
+  const opposite = (slot: number) => {
+    const mo = mapTactic(olv.tactic.slots, olv.tactic.formation, olv.tactic.positions), mm = mapTactic(tac.slots, tac.formation, tac.positions);
+    const arr = oppOn.map((s2) => { const i = olv.tactic.lineup.indexOf(s2.id); return { id: s2.id, slot: i >= 0 && i < 11 ? i : -1, pos: i >= 0 && i < 11 ? mo.masks[mo.slotOf[i] ?? i] : 0 }; });
+    const idx = oppositeIndex(slot, mm.masks[mm.slotOf[slot] ?? slot], arr);
+    return idx >= 0 ? arr[idx].id : undefined;
+  };
   const saved = g.savedTactics;
   const tacticsMenu: DropItem[] = [
     { key: 'ti', label: t('cl.mt.teamInstr'), onClick: () => setPane(pane === 'ti' ? 'list' : 'ti') },
@@ -1623,12 +1624,12 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
       <div className="cx-mt-tools">
         <CxDrop className="cx-green" label={t('cl.mt.tacMenu')} fixed items={tacticsMenu} />
         <CxDrop className="cx-green" label={t('cl.sq.view')} fixed
-          items={[{ key: 'cond', label: t('cl.mt.condRating'), checked: view === 'cond', onClick: () => setView('cond') }, ...VIEW_COLS.map((c) => ({ key: c.k, label: t(`pi.${c.k}`), checked: view === c.k, onClick: () => setView(c.k) }))]} />
+          items={[{ key: 'cond', label: t('cl.mt.condRating'), checked: view === 'cond', onClick: () => setView('cond') }, ...VIEW_PI.map((k) => ({ key: k, label: t(PI_ROW_LABEL[k]), checked: view === k, onClick: () => setView(k) }))]} />
         <span className="cx-mt-gap" />
         <button className="cx-mt-tbtn" disabled={!editable || !g.lastMatchTactic} title={!rebornOn('helpTexts') ? undefined : t('cl.mt.lastHint')} onClick={() => onLastMatch?.()}>{t('cl.mt.lastMatch')}</button>
         <CxDrop className="cx-green" label={t('cl.mt.edit')} fixed align="right" items={editMenu} />
       </div>
-      {piSlot !== null && tac.lineup[piSlot] > 0 && <PlayerInstrDialog tac={tac} slot={piSlot} editable={!!editable} onClose={() => setPiSlot(null)} onOk={(cm) => { edit((t2) => applyPlayerInstr(t2, cm)); setPiSlot(null); }} />}
+      {piSlot !== null && tac.lineup[piSlot] > 0 && <PlayerInstrDialog tac={tac} slot={piSlot} editable={!!editable} opp={oppList} opposite={opposite} onClose={() => setPiSlot(null)} onOk={(cm) => { edit((t2) => applyPlayerInstr(t2, cm)); setPiSlot(null); }} />}
       {pane === 'ti' && <TeamInstrDialog tac={tac} on={on.map((x) => x.id)} editable={!!editable} onClose={() => setPane('list')} onOk={(f) => { edit(f); setPane('list'); }} />}
       {pane === 'save' && (
         <div className="cx-ts-body cx-mt-tibox">
@@ -1645,15 +1646,19 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
           <div className="cx-mt-form">{tac.formation}</div>
           <table className="cx-tbl"><tbody>{rows.map((r) => {
             const p = pl(r.id);
-            const iv = vc && r.slot !== undefined ? instrVal(tac, r.slot, vc.k) : undefined;
+            const pv = vrow && r.slot !== undefined && r.live ? slotCmInstr(tac, r.slot) : undefined;
             return (
               <tr key={r.id} className={`${r.dim ? 'dim' : ''} ${(drag ?? pick) !== null && r.id !== (drag ?? pick) ? 'drop' : ''} ${pick === r.id ? 'picked' : ''}`} {...dnd(r.id, r.live || lv.bench.includes(r.id))}
-                onContextMenu={(e) => { const i = tac.lineup.indexOf(r.id); if (!r.live || i < 0 || i >= 11) return; e.preventDefault(); setPiSlot(i); }}>
+                onContextMenu={(e) => { const i = tac.lineup.indexOf(r.id); if (!r.live || i < 0 || i >= 11) return; e.preventDefault(); setPiSlot(i); }}
+                {...(r.live && tac.lineup.indexOf(r.id) >= 0 && tac.lineup.indexOf(r.id) < 11 ? longPress(tac.lineup.indexOf(r.id)) : {})}>
                 <td className="btn-col"><span className="cx-rowbtn narrow">{r.num ?? ''}</span></td>
                 <td className="c-name">{p ? <span className="link" onClick={(e) => { e.stopPropagation(); navP({ name: 'player', id: p.id }); }}>{`${p.first} ${p.last}`.trim()}</span> : '?'}</td>
                 <td className={`c-pos ${r.noteOn ? 'cx-on-note' : ''}`}>{r.note ?? (tac.captain === r.id && r.live ? <span className="cx-capt" draggable={editable} onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.setData('text/plain', 'capt'); setTimeout(() => setDragCapt(true), 0); }} onDragEnd={() => setTimeout(() => setDragCapt(false), 0)}>capt</span> : '')}</td>
                 <td className="c-yel">{p ? posStr(p) : ''}</td>
-                {vc ? <td className="c-cyan">{iv !== undefined ? (editable ? <button className="cx-opt on cx-ti-btn" onClick={(e) => { e.stopPropagation(); if (r.slot !== undefined) cycle(r.slot); }}>{instrLabel(vc.k, iv, vc.n)}</button> : instrLabel(vc.k, iv, vc.n)) : ''}</td> : <>
+                {vrow ? <td className="c-cyan">{pv && r.slot !== undefined ? (editable
+                  ? <CxDrop className="cx-opt on cx-ti-btn" fixed caret={false} label={piRowLabel(pv, vrow.k)}
+                      items={vrow.opts.map(([l, bit]) => ({ key: l, label: t(PI_OPT_LABEL[l]), checked: piIsSet(pv, vrow, bit), onClick: () => edit((t2) => piPick(t2, r.slot!, vrow.k, bit)) }))} />
+                  : piRowLabel(pv, vrow.k)) : ''}</td> : <>
                   <td className={`c-num ${(r.cond ?? 100) >= 85 ? 'c-good' : 'c-yel'}`}>{r.cond !== undefined && !r.inj ? `${r.cond}%` : ''}</td>
                   <td className="c-num c-cyan">{r.rating !== undefined ? Math.round(r.rating) : ''}</td>
                   <td className="c-num">{r.goals ? r.goals : ''}</td></>}
@@ -1707,7 +1712,7 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
           })}
           <button onClick={() => { edit((t2) => { t2.individual[ctx.slot] = { ...t2.individual[ctx.slot], run: undefined }; return t2; }); setCtx(null); }}><span className="cx-drop-check">{!tac.individual[ctx.slot]?.run ? '✓' : ''}</span>{t('cl.tac.run.none')}</button>
           <div className="cx-menu-head">{t('pi.runs')}</div>
-          {[2, 1, 0].map((v) => <button key={v} className={instrVal(tac, ctx.slot, 'runs') === v ? 'on' : ''} onClick={() => { edit((t2) => { t2.individual[ctx.slot].runs = v; return t2; }); setCtx(null); }}><span className="cx-drop-check">{instrVal(tac, ctx.slot, 'runs') === v ? '✓' : ''}</span>{t(`cl.mt.lvl.g${v}`)}</button>)}
+          {(() => { const row = PI_ROWS.find((r) => r.k === 'runs')!, cv = slotCmInstr(tac, ctx.slot); return row.opts.map(([l, bit]) => { const on2 = piIsSet(cv, row, bit); return <button key={l} className={on2 ? 'on' : ''} onClick={() => { edit((t2) => piPick(t2, ctx.slot, 'runs', bit)); setCtx(null); }}><span className="cx-drop-check">{on2 ? '✓' : ''}</span>{t(PI_OPT_LABEL[l])}</button>; }); })()}
         </div>
       )}
     </div>

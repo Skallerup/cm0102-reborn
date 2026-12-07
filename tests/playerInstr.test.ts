@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newTactic } from '../src/game/tactics';
-import { INSTR_DEFAULT, PI_ROWS, TACTIC_BYTE_DEFAULT, cmLoadPreset, instrOf, mapTactic, piIsSet, piSet, slotCmInstr, tbOf } from '../src/game/engine/grid/tacticTable';
+import { INSTR_DEFAULT, PI_ROWS, TACTIC_BYTE_DEFAULT, cmLoadPreset, instrOf, mapTactic, piIsSet, piSet, piSetMark, slotCmInstr, tbOf, applyPlayerInstr } from '../src/game/engine/grid/tacticTable';
 import { neutralPlayerInstructions } from '../src/game/tactics';
 
 const row = (k: string) => PI_ROWS.find((r) => r.k === k)!;
@@ -39,5 +39,23 @@ describe('spillerinstruktionerne (CM 01/02 0x8a5330)', () => {
     const t = newTactic('4-4-2');
     t.individual[2] = { ...t.individual[2], cm: { lo: 1, hi: 1, tb: 1 } };
     expect(cmLoadPreset(t, neutralPlayerInstructions).individual[2].cm).toBeUndefined();
+  });
+  it('Marking Man → Opposition-menuen (0x8a73a7): modstander = bit 8 + +0x5bf, "Opposition" = bit 0x10 og ingen mand', () => {
+    let v = piSet({ ...INSTR_DEFAULT, tb: TACTIC_BYTE_DEFAULT }, row('marking'), bit('marking', 'man'));
+    expect(v.tb).toBe(0x14);                                   // standardbyten 0x12 har allerede 0x10 (modstanderen over for)
+    v = piSetMark(v, 1234);
+    expect(v.tb).toBe(0x0c); expect(v.mark).toBe(1234);
+    v = piSet(v, row('passing'), bit('passing', 'long'));      // et andet valg bevarer manden
+    expect(v.mark).toBe(1234); expect(v.tb).toBe(0x0c);
+    v = piSetMark(v, undefined);
+    expect(v.tb).toBe(0x14); expect(v.mark).toBeUndefined();
+  });
+  it('View-kolonnens valg skriver i dialogens ord og bevarer de andre valg (kontrol 0x1a → 0x5b5290)', () => {
+    const t = newTactic('4-4-2');
+    const a = applyPlayerInstr(t, new Map([[5, piSet(slotCmInstr(t, 5), row('passTo'), bit('passTo', 'left'))]]));
+    const b = applyPlayerInstr(a, new Map([[5, piSet(slotCmInstr(a, 5), row('runs'), bit('runs', 'yes'))]]));
+    const v = slotCmInstr(b, 5);
+    expect(piIsSet(v, row('passTo'), bit('passTo', 'left'))).toBe(true);
+    expect(piIsSet(v, row('runs'), bit('runs', 'yes'))).toBe(true);
   });
 });

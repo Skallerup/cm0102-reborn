@@ -3803,4 +3803,6 @@ export const da: Record<string, string> = {
   "cl.pi.o.forward": "Frem",
   "cl.pi.o.zonal": "Zone",
   "cl.pi.o.man": "Mand",
+  "cl.pi.opposition": "Modstander",
+  "cl.pi.opp": "Modst. ({p})",
 };

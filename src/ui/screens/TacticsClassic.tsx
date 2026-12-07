@@ -23,8 +23,8 @@ import { useGame, useNav, useRouteState } from '../core';
 import { Head } from './common';
 import { shapeName } from './Tactics';
 import { LastMatchView, TeamInstrDialog } from './Match';
-import { PlayerInstrDialog, applyPlayerInstr, piRowLabel } from './PlayerInstrDialog';
-import { slotCmInstr } from '../../game/engine/grid/tacticTable';
+import { PI_OPT_LABEL, PlayerInstrDialog, applyPlayerInstr, piRowLabel, useLongPress } from './PlayerInstrDialog';
+import { PI_ROWS, piIsSet, piSet, slotCmInstr } from '../../game/engine/grid/tacticTable';
 import { ZonePitch, type Zone } from './ZonePitch';
 import { mirrorPositions, movePost, slotMoved } from '../../game/engine/grid/tacticPositions';
 import { cmLoadPreset, positionsValid } from '../../game/engine/grid/tacticTable';
@@ -69,6 +69,7 @@ export function ClassicTactics() {
   const [tiOpen, setTiOpen] = useState(false);
   /** CM 01/02: højreklik på en af de 11 i listen → spillerinstruktionerne (0x8a5330) */
   const [piSlot, setPiSlot] = useState<number | null>(null);
+  const longPress = useLongPress(setPiSlot);
   const [runMenu, setRunMenu] = useState<{ slot: number; x: number; y: number } | null>(null);
   const [pick, setPick] = useState<number | null>(null); // valgt spiller (i listen)
   const [slotSel, setSlotSel] = useState<number | null>(null); // valgt plads (på banen)
@@ -163,7 +164,13 @@ export function ClassicTactics() {
   const value = (p: Player, slot?: Slot): ReactNode => {
     const i = tac.lineup.indexOf(p.id);
     // instruktionskolonnerne: dialogens valg (originalens tekster) for pladsens gældende ord
-    if (VIEW_PI.has(view)) return i >= 0 && i < 11 ? piRowLabel(slotCmInstr(tac, i), view) : '';
+    if (VIEW_PI.has(view)) {
+      if (i < 0 || i >= 11) return '';
+      // kontrol 0x1a (0x89f710): værdien åbner rækkens valg; et valg sætter bitten i pladsens ord som dialogen (0x8ade80 → 0x5b5290 / Marking 0x5b57d0)
+      const cv = slotCmInstr(tac, i), row = PI_ROWS.find((r) => r.k === view)!;
+      return <span onClick={(e) => e.stopPropagation()}><CxDrop fixed caret={false} label={piRowLabel(cv, view)}
+        items={row.opts.map(([l, bit]) => ({ key: l, label: t(PI_OPT_LABEL[l]), checked: piIsSet(cv, row, bit), onClick: () => change(applyPlayerInstr(tac, new Map([[i, piSet(cv, row, bit)]]))) }))} /></span>;
+    }
     switch (view) {
       case 'pos': return slot ? slotName(slot) : '';
       case 'goals': return p.stats.goals;
@@ -177,7 +184,8 @@ export function ClassicTactics() {
       onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(p.id)); setTimeout(() => setDrag(p.id), 0); }} onDragEnd={() => setTimeout(() => setDrag(null), 0)} onClick={() => clickRow(p)}
       onDragOver={(e) => { if (dragCapt ? tac.lineup.includes(p.id) : drag !== null && drag !== p.id) e.preventDefault(); }}
       onDrop={(e) => { e.preventDefault(); if (dragCapt) giveCaptain(p.id); else if (drag !== null) swapPlayers(drag, p.id); setDrag(null); }}
-      onContextMenu={(e) => { const i = tac.lineup.indexOf(p.id); if (kind !== 'xi' || i < 0 || i >= 11) return; e.preventDefault(); setPiSlot(i); }}>
+      onContextMenu={(e) => { const i = tac.lineup.indexOf(p.id); if (kind !== 'xi' || i < 0 || i >= 11) return; e.preventDefault(); setPiSlot(i); }}
+      {...(kind === 'xi' && tac.lineup.indexOf(p.id) >= 0 && tac.lineup.indexOf(p.id) < 11 ? longPress(tac.lineup.indexOf(p.id)) : {})}>
       <button className="cx-tac-num" title={kind === 'xi' || !rebornOn('helpTexts') ? undefined : t(kind === 'bench' ? 'cl.tac.fromBench' : 'cl.tac.toBench')}
         onClick={(e) => { e.stopPropagation(); toggleBench(p.id); }}>{label}</button>
       <span className="cx-tac-name" onDoubleClick={(e) => { e.stopPropagation(); nav({ name: 'player', id: p.id }); }}>{p.first ? `${p.first} ` : ''}{p.last}</span>

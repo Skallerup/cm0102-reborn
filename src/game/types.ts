@@ -635,7 +635,7 @@ export interface PlayerInstructions {
   setPieces?: number;
   /** CM 01/02's spillerinstruktionsdialog (højreklik på en af de 11 i listen, 0x8a5330): hele pladsens instruktionsord +0x188b (lo/hi) og
    *  taktikbyten +0x5b4 (Marking) – motoren bruger dem som de er (tacticTable.ts instrOf/tbOf). Udeladt = felterne ovenfor oven på pladsens værdi. */
-  cm?: { lo: number; hi: number; tb: number };
+  cm?: { lo: number; hi: number; tb: number; /** +0x5bf: den mandsopdækkede modstanders spiller-id (Marking Man → en modstander, taktikbyte bit 8) */ mark?: number };
 }
 
 export interface Slot {

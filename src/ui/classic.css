@@ -947,6 +947,10 @@
 .cx-pidlg-menu button { font-size: 13px; padding: 3px 12px; }
 .cx-pidlg-row { grid-template-columns: minmax(150px, 2.4fr) repeat(5, minmax(60px, 1fr)); min-height: 33px; }
 .cx-pidlg .cx-tich { min-height: 28px; margin: 1px 4px; }
+.cx-pidlg-opp { grid-column: span 2; position: relative; display: flex; align-items: center; gap: 6px; padding-left: 6px; }
+.cx-pidlg-opp .cx-pidlg-pick { position: static; flex: none; }
+.cx-pidlg-oppname { flex: 1; color: #ff0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-pidlg-oppmenu { left: auto; right: 0; top: 26px; max-height: 60vh; overflow-y: auto; }
 @media (max-width: 760px) { .cx-pidlg-row { grid-template-columns: 1fr repeat(5, auto); } }
 @media (max-width: 760px) { .cx-tidlg { left: 0; right: 0; } .cx-tidlg-row { grid-template-columns: 1fr repeat(4, auto); } .cx-tidlg-lbl { font-size: 15px; } }
 .cm-agg { position: absolute; right: 110px; bottom: 4px; font-size: 13px; font-weight: 800; color: inherit; opacity: 0.9; } .cm-team.away { position: relative; }

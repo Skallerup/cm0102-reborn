@@ -5734,4 +5734,6 @@ Object.assign(tr, {
   "cl.pi.o.forward": "İleri",
   "cl.pi.o.zonal": "Alan",
   "cl.pi.o.man": "Adam",
+  "cl.pi.opposition": "Rakip",
+  "cl.pi.opp": "Rak. ({p})",
 });

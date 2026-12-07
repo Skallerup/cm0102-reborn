@@ -3772,4 +3772,6 @@ export const en: Record<string, string> = {
   "cl.pi.o.forward": "Forward",
   "cl.pi.o.zonal": "Zonal",
   "cl.pi.o.man": "Man",
+  "cl.pi.opposition": "Opposition",
+  "cl.pi.opp": "Opp ({p})",
 };

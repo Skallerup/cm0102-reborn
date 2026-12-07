@@ -5734,4 +5734,6 @@ Object.assign(it, {
   "cl.pi.o.forward": "Avanti",
   "cl.pi.o.zonal": "A zona",
   "cl.pi.o.man": "A uomo",
+  "cl.pi.opposition": "Avversario",
+  "cl.pi.opp": "Avv. ({p})",
 });
