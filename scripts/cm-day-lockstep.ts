@@ -78,6 +78,10 @@ const conRows: unknown[] = [];
 const X44_DUMP = process.env.X44_DUMP ?? '';
 const x44Rows: unknown[] = [];
 const PERS_DUMP = process.env.PERS_DUMP ?? '';
+const FINDES_DUMP = process.env.FINDES_DUMP ?? '';
+/** originalens pensioneringsliste: person → stopdato (iso), set i et billede (dq-12) */
+const origRetStop = new Map<number, string>();
+const findesRows: unknown[] = [];
 const persRows: unknown[] = [];
 /** staff +0x56..+0x5d (personligheden) – i X44_DUMP's to sidste felter: vores og oraklets */
 const PERS8 = ['adaptability', 'ambition', 'determination', 'loyalty', 'pressure', 'professionalism', 'sportsmanship', 'temperament'];
@@ -305,6 +309,11 @@ function compareDay(v: View) {
   // ---------------- spillere
   const injBase = m.u32(0xb63d28) ? m.u32(m.u32(0xb63d28)) : 0;
   let pairedEng = 0;
+  // dq-12 (7/12): originalens pensioneringsliste (PLAYER_REGEN [0xb7434c]: +4 poster à 26 bytes, +8 antal; +0 person, +0x10/+0x12 stopdato) –
+  // en pensioneret spiller går dagen efter stopdatoen og står i originalen stadig som spillerpost uden kontrakt, mens vores (removePlayer) ikke
+  // parres mere. Stopdatoen = sæsonopdateringen + rand(30) (cmRetire.ts dates, vores egen talrække) → «ja mod nej» for dem er tilfældige inddata
+  { const PR = m.u32(0xb7434c), ra = PR ? m.u32(PR + 4) : 0; for (let i = 0, nn = PR ? m.s32(PR + 8) : 0; i < nn; i++) { const q = ra + 26 * i;
+    const st = dayIso(m.s16(q + 0x10), m.u16(q + 0x12)); if (st) origRetStop.set(m.s32(q), st); } }
   for (const [mid, pid] of pair) {
     const a = v.byId.get(mid), p = g.players[pid];
     if (!a || !a.pr || !p) continue;
@@ -342,7 +351,17 @@ function compareDay(v: View) {
     chk('spiller: udlejet (række +4 ≥ 0)', !!kl === !!p.loan, lab(`${p.loan ? 'leje' : '-'} mod ${kl ? 'leje' : '-'}`));
     if (kl && p.loan) { const ln = m.s32(kl + 4) >= 0 ? clubName(v, v.C + 0x245 * m.s32(kl + 4)) : ''; chk('spiller: lejeklub', ln === oClub, lab(`${oClub} mod ${ln}`)); }
     const c = p.contract;
-    chk('kontrakt: findes', !!k === !!c, lab(`${c ? 'ja' : 'nej'} mod ${k ? 'ja' : 'nej'}`));
+    const oRet = !k && !!c && (origRetStop.get(mid) ?? '9999') < days[days.length - 1];
+    chk('kontrakt: findes' + (oRet ? ', pensioneret i originalen [tilfældige inddata]' : ''), !!k === !!c, lab(`${c ? 'ja' : 'nej'} mod ${k ? 'ja' : 'nej'}`));
+    // FINDES_DUMP=<fil> (dq-12): de spillere, hvor kun den ene side har en kontrakt – retning, klubber, udløb (vores/oraklets), databasens udløb
+    if (FINDES_DUMP && !!k !== !!c) findesRows.push({ d: days[days.length - 1], name: `${p.first} ${p.last}`, pid, dir: c ? 'ja' : 'nej', oc: oClub, mc: mClub,
+      lg: g.clubs[p.club]?.league ?? '', oe: c?.expires.slice(0, 10) ?? null, me: k ? dayIso(m.s16(k + 0x2d), m.u16(k + 0x2f)) : null, db: rowById.get(p.id)?.[C_IX] ?? null,
+      os: c?.cmStart ?? null, ot: c?.cmType ?? null, ob4f: p.cmContract?.b4f ?? null, tl: !!p.listed, age: p.dob.slice(0, 4),
+      // originalens historik (TRANSFER_MANAGER +0x862, 37 bytes) for spilleren i sæsonen: [art, dato, fra, til] – hvornår/hvordan han blev klubløs
+      mh: (() => { const tA = m.u32(0xde1f54), ar = m.u32(tA + 0x862), out: unknown[] = []; for (let i = 0, nn = m.s32(tA + 0x86a); i < nn; i++) { const r = ar + 37 * i;
+        if (m.s32(r) !== mid) continue; const fr = m.s32(r + 0x14), to = m.s32(r + 0x10);
+        out.push([m.u8(r + 0x1c), dayIso(m.s16(r + 0x1d), m.s16(r + 0x1f)), fr >= 0 ? str(m, v.C + 0x245 * fr + 4, 51) : '-', to >= 0 ? str(m, v.C + 0x245 * to + 4, 51) : '-']); } return out; })(),
+      ohist: (p.moves ?? []).filter((mv) => mv.date >= '2001-07-14').map((mv) => [mv.date, mv.from, mv.to, mv.fee]) });
     if (k && c) {
       const wm = m.s32(k + 0xc), wo = Math.round(c.wage * GBP);
       if (CON_DUMP) conRows.push({ d: days[days.length - 1], pid, mid, sc: m.s32(0xae2364), oc: oClub, mc: mClub, wo, wm, ob: c.cmBonusGbp ?? null, mb: [m.s32(k + 0x10), m.s32(k + 0x14), m.s32(k + 0x18)],
@@ -921,6 +940,7 @@ if (process.env.KDUMP) writeFileSync(process.env.KDUMP, JSON.stringify(kRows));
 if (DUMP) writeFileSync(DUMP, JSON.stringify(dumpRows));
 if (BOARD_DUMP) writeFileSync(BOARD_DUMP, JSON.stringify(boardRows));
 if (CON_DUMP) writeFileSync(CON_DUMP, JSON.stringify(conRows));
+if (FINDES_DUMP) writeFileSync(FINDES_DUMP, JSON.stringify(findesRows));
 if (X44_DUMP) writeFileSync(X44_DUMP, JSON.stringify(x44Rows));
 if (PERS_DUMP) writeFileSync(PERS_DUMP, JSON.stringify(persRows));
 out(`\n# Dag for dag mod originalen – ${days[0]} → ${days[days.length - 1]} (${days.length} billeder, ${CLUB}, frø 1, ${worldFile})`);

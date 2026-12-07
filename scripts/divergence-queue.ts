@@ -103,10 +103,16 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
  *  oraklets (3 frø: over 25 år 1,20 % mod 1,24 %, under 25 år 5,53 % mod 4,89 %) */
 /*  interestIn (7/12): renterne = 0,25 % af saldoen ved månedsslut (0x59c516) er ens; managerens klubs tilfældige salg (dq-06/13/25) dominerer
  *  summen – fordelingen uden managerens klub */
-/*  dq-12 «kontrakt: findes» (7/12, ikke afsluttet): dag 1 (Taribo West ja/Alain Sutter nej) = byttede klubløse underskrifter (tr-pool, støj);
- *  3 frø (STEP=7) samme forløb 0 → 13-15 (okt) → 27 (jan) → 38-47 (maj) → 137-147 (30/6). Frø 1 (measure 6a49ab3ac82c): 1/2 24 ja/15 nej
- *  (balanceret), 30/6 101 ja/46 nej – vi beholder ~55 kontrakter ved sæsonslut, som originalen har frigivet. Næste: frø 2/3 med retning og
- *  «spiller: klub» + CON_DUMP (vores udløbsdato) for ja-spillerne: udløbsdagen 0x4c7ac0 (sat fri/trupstatus 7) eller dagsforskydningen 29/6↔30/6 */
+/*  dq-12 «kontrakt: findes» (7/12, afsluttet – støj): dag 1 (Taribo West ja/Alain Sutter nej) = byttede klubløse underskrifter (tr-pool);
+ *  3 frø samme forløb 0 → 13-15 (okt) → 27 (jan) → 38-47 (maj) → 137-147 (30/6). 30/6 frø 2/3 (measure 22afe1bc69da/ba7412e45217): 90/95 ja,
+ *  47/43 nej. «ja» (vi kontrakt, orig. klubløs) frø 2 (4f4a3c2cf043, FINDES_DUMP): 59/90 uden historikpost i originalen, 32–40 år, 58 af dem på
+ *  originalens pensioneringsliste med stopdato dag 170–177 (pensioneret dagen efter) – vores stopdatoer for samme spillere dag 179–199: stopdatoen
+ *  = sæsonopdateringen + rand(30) (cmRetire.ts dates) med vores egen talrække; fordelingen ens (England 2002: orig 247, dag 170–199 52/38/34/43/44/36
+ *  pr. 5 dage, vores 251, 39/38/39/44/48/43). Skævheden ja ≫ nej er målingen: originalens pensionerede står stadig som spillerpost uden kontrakt,
+ *  vores fjernes (removePlayer) og parres ikke mere. Resten (31 ja med fritstilling art 3/køb mod 47 nej) er fritstillingerne (tr-pool), balanceret.
+ *  Udløbet 0x4c7ac0 er ikke årsagen (udløbsdatoerne er 2002–2007), og ingen datoforskydning (billedet D = før 0x4c7ac0(D), vi står ved D−1 færdig).
+ *  Lockstep tagger nu «ja» for spillere på originalens pensioneringsliste med passeret stopdato som [tilfældige inddata] */
+
 /*  dq-19 (6/12): +0x45's 0x10 (R4 0x5d1327, rand(20) pr. dag) – blandt spillere med trupstatus 7 hos begge er andelen oraklets (frø 1/2 8/9:
  *  136/144 og 134/137 af ~285); resten er dq-03 (hvem der har trupstatus 7) og de ikke porterede klagebit (≈1 %, egen fordeling) */
 const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)',
