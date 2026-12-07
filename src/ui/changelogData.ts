@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.40',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Continue Game viser nu fremdrift pr. spiller under kontraktforhandlingerne (nytår/lange spil), så det ikke ligner, at spillet er gået i stå.", en: "Continue Game now shows per-player progress during contract negotiations (new year/long games), so it no longer looks like the game has stalled." },
+    ],
+  },
+  {
     version: '0.48.39',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
