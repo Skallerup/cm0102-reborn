@@ -36,7 +36,8 @@ import { fansOnDeparture } from './fans';
 import { boardSeasonEnd, setBoardExpectation, strengthRank } from './board';
 import { seasonCareers } from './careers';
 import { computeSeasonScore, recordSeasonScore, startScoreSeason } from './rating';
-import { cmBeforeRollover, cmFinOn, cmLeagueTv } from './cmFinance';
+import { cmBeforeRollover, cmFinOn, cmLeagueTv, nationLoaded } from './cmFinance';
+import { cmCrowdSeason } from './cmCrowdSeason';
 import { ffpReview, newSeasonBudgets, seasonPrizeMoney, sponsorSeasonBonus } from './finance';
 import { fillSquad, setupSeasonComps } from './newgame';
 import { aiFillSquads, exerciseLoanOption } from './transfers';
@@ -881,6 +882,8 @@ export function seasonRollover(sc: Scope | null = null) {
   }
   // rekordbogen: før op/nedrykning (placeringen i den liga, klubben spillede i) og før statistikken nulstilles
   recordsSeasonEnd((c) => (prevTables[c.league] ?? []).indexOf(c.id) + 1, inClub);
+  // originalens sæsonopdatering 0x5d5ae0 (0x5d5cfb): klubbernes tilskuersnit af den afsluttede sæson (0x5d6280) – før op-/nedrykningen
+  cmCrowdSeason(g, Object.values(g.comps).filter((c) => c.type === 'league' && inComp(c.id) && nationLoaded(g, c.nation)).map((c) => c.id));
   const tierBefore = new Map(Object.values(g.clubs).map((c) => [c.id, g.leagues[c.league]?.tier ?? 9]));
   promotionRelegation(sc);
   // originalens sæsonskifte: Conference ↔ Third Division (eng_prm.cpp 0x574e60, efter ombytningerne 0x5752e0)

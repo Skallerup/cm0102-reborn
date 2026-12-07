@@ -160,6 +160,8 @@ leagueClassHooks.promotion = (g, club) => leagueOf(g, club)?.promotion ?? false;
  *  (0 – +0xbe = 1, +0x20 = −1), Norwegian First 0x790b00 (4), Portuguese Second League 0x7d16a0 (3), French Second 0x5bf0a0 (2 når +0x40 =
  *  2001, ellers 3), Spanish Second 0x855cc0 (4) */
 const CLASS_C1: Record<string, number> = { CM25: 4, CM5: 3, CM6: 4, CM37: 0, CM17: 4, CM23: 0, CM316: 4, CM47: 3, CM12: 2, CM53: 4 };
+/** ligaklassens +0xc1 (nedrykningspladser) for ligaen `lid` – som leagueOf */
+export const leagueC1 = (g: GameState, lid: string): number => CLASS_C1[lid] ?? cmLeagueInfo(g, lid)?.relegation ?? 0;
 /** klasser, der selv overskriver vt+0x98/+0x9c: Argentine Premier 0x967324 (+0x9c = 0x404480 → 1), Argentine Second 0x9673d8 (+0x98 og +0x9c
  *  = 0x404480 → 1) */
 const CLASS_VT: Record<string, [boolean | undefined, boolean | undefined]> = { CM63: [undefined, true], CM64: [true, true] };

@@ -1342,6 +1342,8 @@ export interface GameState {
   /** spillet er startet med 0x5ce2d0's aftagen af holdkammerat-klagerne 0x5cf6dc–0x5cf8c8 (+0x45 0x40000000/0x20000000/0x80000000) og hjemvens
    *  0x5d24b3 (0x20000 ryddes i et land med samme kultur, nation +0x75) – cmPlayerData.ts; databaseuafhængig kontakt */
   cmFlagDecay?: 0 | 1;
+  /** spillet er startet med tilskuersnittets opdatering ved sæsonskiftet 0x5d6280 (club +0x73/+0x77/+0x7b = cmCrowd[0..2] – cmCrowdSeason.ts) – databaseuafhængig kontakt */
+  cmCrowdSeason?: 0 | 1;
   /** spillet er startet med 0x758200's mediedel: bestyrelsesposten +8 ved stjernekøbet og historierne 0x75b6e0/0x75cfc0 (cmStoriesGame.ts cmSaleStory) – databaseuafhængig kontakt */
   cmSaleStory?: 0 | 1;
   /** mediets log [0xb6b7c8] (0x757a50/0x757da0): [dag (dayNum), spiller-id, klub-id, undertype +0x11, nyhedstype +0x13, +0x10] – cmStoriesGame.ts */

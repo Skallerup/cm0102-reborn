@@ -650,6 +650,8 @@ function compareDay(v: View) {
         }
       }
     }
+    // club +0x73 tilskuersnittet (cmCrowd[0]) – skrives kun ved sæsonskiftet 0x5d6280 (cmCrowdSeason.ts)
+    if (g.cmCrowd?.[c.id]) dist('økonomi: sæsonpost-inddata tilskuersnit (club +0x73)', g.cmCrowd[c.id][0], m.s32(adr + 0x73));
     chk('klub: omdømme (+0x80)', (g.cmClubRep?.[c.id] ?? c.rep * 100) === m.s16(adr + 0x80), lab(`${g.cmClubRep?.[c.id]} mod ${m.s16(adr + 0x80)}`));
     // +0x80 skrives efter hver kamp (0x6d3de0, resultatet), om tirsdagen af placeringen (0x5cd423), ved klubskifter (0x8c9720, gebyret) og op/nedrykning/
     // titler – resultaterne og handlerne er vores egne, så den enkelte klubs værdi er støj; gns. ændring siden start er målet (dq-11 +0x80, 6/12)
