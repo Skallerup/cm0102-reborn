@@ -108,6 +108,10 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
  *  oraklets (3 frø: over 25 år 1,20 % mod 1,24 %, under 25 år 5,53 % mod 4,89 %) */
 /*  interestIn (7/12): renterne = 0,25 % af saldoen ved månedsslut (0x59c516) er ens; managerens klubs tilfældige salg (dq-06/13/25) dominerer
  *  summen – fordelingen uden managerens klub */
+/*  prize Newcastle (7/12, afsluttet – støj): 0/0/30k mod oraklets 880k/605k/246k er ikke UEFA-adgangen. Oraklet (+0x1db): s1 UIC→UEFA 21/8,
+ *  s2 ude af Intertoto senest 28/7 (605k = FA Cup-løb), s3 UIC→UEFA 25/8. Vores (world-dbs2, frø 1-3 til 1/9): s1 ude i semifinalen (Köln),
+ *  s2/s3 vinder finalen → UEFA Cup 1. runde (0x633d40 uefaAdd) – samme rate 2/3. UEFA-andelen bogføres (s3: 1. runde vundet → 7.268 mod
+ *  oraklets 7.807 i s1, puljen 3M/(8−1)/48 efter kvalifikationen). Resten = pokalresultater (LC R3-indgang for UIC-klubber ens: +0x1db ≠ −1). */
 /*  dq-12 «kontrakt: findes» (7/12, afsluttet – støj): dag 1 (Taribo West ja/Alain Sutter nej) = byttede klubløse underskrifter (tr-pool);
  *  3 frø samme forløb 0 → 13-15 (okt) → 27 (jan) → 38-47 (maj) → 137-147 (30/6). 30/6 frø 2/3 (measure 22afe1bc69da/ba7412e45217): 90/95 ja,
  *  47/43 nej. «ja» (vi kontrakt, orig. klubløs) frø 2 (4f4a3c2cf043, FINDES_DUMP): 59/90 uden historikpost i originalen, 32–40 år, 58 af dem på
