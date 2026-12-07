@@ -184,7 +184,16 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  17/11 (alle udviklet én gang) 24-29 −0,31/−0,28 −0,19/−0,13 −0,21/−0,32; 26/1 −0,46/−0,48 −0,40/−0,25 −0,51/−0,59 → støj (tol 0,2 ≈ 2× frøspredning).
  *  21-23 og ≤20 er IKKE støj: 26/1 21-23 0,99/1,40 0,66/0,97 1,04/1,20 (−25 %), ≤20 2,45/2,72 2,61/2,90 2,52/2,86 (−11 %), alle frø lavere.
  *  Ikke udviklingskoden (1:1 mod dv-sporet), men dens inddata: de unges kampe (K7l, notes/agent-notes/agent-a6a09cb43c1b2a5b4.md – unge skiftes
- *  for sjældent ind, venskabskampenes indskiftninger halveret, færre pokalkampe → A = 0 → D = −1,125) – MAP peger dér hen. */
+ *  for sjældent ind, venskabskampenes indskiftninger halveret, færre pokalkampe → A = 0 → D = −1,125) – MAP peger dér hen.
+ *  Opfølgning 7/12 (k7-devx, 3 frø, England div 1–4; scratchpad-analyser an6–an12): K7l-sporet er udtømt – IKKE kampene:
+ *  (1) reserve/venskabsoptrædener 6/10→26/1 pr. division ens (±5 %, begge fortegn) → antallet af reservekampe (0x7e6380/0x7e6ba0) OK;
+ *  (2) pr. CA-rang i klubben er reserveoptrædenerne ens (r1-11 2,00/1,95, r15-17 4,76/4,75, r21-24 6,45/6,03, r31+ 1,43/1,63) – "randspillerne
+ *  8,2 mod 5,6" var en grupperingsartefakt (grupperet efter kat.6, som rotationen fordeler anderledes) → udelukkelsen 0x6dc5b4 er ikke årsagen;
+ *  (3) snitkarakter kat.1/kat.6, træthed (0x62c3d0 > 750 / < −500), skadesandel ens pr. alder. ΔCA 14/7→11/8 ens; 11/8→22/9 (measure
+ *  e33b8824064b/dc60ac46e467/0a601a3a11d1) 21-23 0,15/0,44/0,20 mod 0,55/0,47/0,55, 24-26 0,06/0,03/−0,05 mod 0,44/0,26/0,17 med ens kampe;
+ *  8/9→26/1 21-23 0,89/1,31/1,26 mod 1,52/1,11/1,47 (overlap). Kløften opstår aug–sep ved ens kampantal → næste spor: udviklingens øvrige
+ *  inddata (K: trænerne/anlæg/managerens np+0x22 i aug–sep efter stabsskiftene, divisionens +0x69) og spillets snit 0x5d5a60 (dq-06: lavere hos
+ *  os – det burde dog give MERE udvikling, D = (X − snit)·4,5). */
 const DIST_TOL: Record<string, number | { rel: number }> = { 'klub: omdømme Δ fra start': 8, 'udvikling: CA Δ fra start 24-29': 0.2, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold uden managerens klub (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
