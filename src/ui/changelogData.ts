@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.33',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "At se spillerne på Squad Numbers, European Squad, træningsskærmen, byttelisten og stabsprofilen (Playing) opdaterer nu deres træning som i originalen; flytter du en spiller til et andet træningsskema, trænes han først færdig på det gamle.", en: "Viewing players on Squad Numbers, European Squad, the training screen, the exchange list and the staff profile (Playing) now updates their training as in the original; moving a player to another training schedule first completes his training on the old one." },
+    ],
+  },
+  {
     version: '0.48.32',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
