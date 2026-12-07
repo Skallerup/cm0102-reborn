@@ -776,6 +776,10 @@ function compareNews(v: View, day: string) {
   const mine = readOracleNews(v.m).filter((x) => x.club === CLUB);
   const om = mine.filter((x) => x.date === day);
   const ours = (g.news ?? []).filter((n) => n.date.slice(0, 10) === day);
+  if (process.env.NEWS_DUMP) {
+    for (const x of om) console.log(`NEWS ${day} orig ${hx(x.type)}/${x.sub} scope=${x.scope} cat=${x.cat} [${(x.slots ?? []).slice(0, 6).join(',')}]`);
+    for (const n of ours) console.log(`NEWS ${day} ours ${n.key} ${JSON.stringify(n.params).slice(0, 120)}`);
+  }
   const tv = (xs: number[]) => [...xs.reduce((mp, t) => mp.set(t, (mp.get(t) ?? 0) + 1), new Map<number, number>())].map(([t, n]) => `${hx(t)}×${n}`).join(' ');
   chk('nyheder: antal på dagen (menneskemanageren)', om.length === ours.length, () => `${day}: ${ours.length} (${[...new Set(ours.map((n) => n.key + (kOf(n) ? `(k=${kOf(n)})` : '')))].join(' ')}) mod ${om.length} (${tv(om.map((x) => x.type))})`);
   dist('nyheder: pr. dag', ours.length, om.length);

@@ -237,6 +237,15 @@
           "link": "0x59c516"
         },
         {
+          "id": "news-dq29",
+          "title": "Divergenskø dq-29/38/39 (nyheder til menneskemanageren 0x785d40): «Youngster X praised» var et skøn (≤ 20 år, karakter ≥ 8,5) – originalens overskrift a398cc hører kun til mediehistorien NewsItem 0xbdd (0x744240, tekst 0x744f80 @0x74a4a6); fjernet i ægte tilstand. Resten støj: 0x20 (ud af landsholdstruppen) kommer samme dag som skaden 0x7d0 på begge sider (tilfældig skade), cm.stm/0xfa8 = andre tilfældige handler/stabsskifter",
+          "size": "S",
+          "hours": 1,
+          "gain": 0,
+          "status": "done",
+          "link": "0x74a4a6"
+        },
+        {
           "id": "eco-2026",
           "title": "2026/27-økonomi: løn 142 % af omsætning i PL, merch ≈ gate, 22 % af klubberne i minus ved sæsonslut (gen-måling 27/11, MODERN_PARITY top 5)",
           "size": "M",

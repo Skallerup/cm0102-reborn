@@ -685,7 +685,9 @@ export function applyMatchResult(f: Fixture, rep: MatchReport) {
       const age = ageOn(p.dob, g.date);
       if (age <= 19 && s.apps + s.subs === 1 && (p.history?.length ?? 0) === 0 && !cmMediaOn(g)) // ægte tilstand: debutnyheden findes ikke i exe'en
         asOwner(p.club, () => addNews({ cat: 'youth', key: 'youth.debut', params: { player: pname(p), age }, link: { kind: 'player', id: p.id } }));
-      else if (age <= 20 && line.rating >= 8.5) asOwner(p.club, () => addNews({ cat: 'general', key: 'media.youngsterPraised', params: { player: pname(p), age, rating: line.rating.toFixed(1) }, link: { kind: 'player', id: p.id } }));
+      // ægte tilstand: "Youngster <X> praised" (a398cc) er en mediehistorie – NewsItem 0xbdd fra 0x744240, overskriften i 0x744f80 (push @0x74a4a6),
+      // ikke en kampkarakter-regel; skønnet (≤ 20 år, karakter ≥ 8,5) gav nyheder, originalen ikke har (divergenskø dq-29, 7/12)
+      else if (age <= 20 && line.rating >= 8.5 && !cmMediaOn(g)) asOwner(p.club, () => addNews({ cat: 'general', key: 'media.youngsterPraised', params: { player: pname(p), age, rating: line.rating.toFixed(1) }, link: { kind: 'player', id: p.id } }));
     }
     if (line.injured && !fit) injure(p);
     const res = line.team === 0 ? Math.sign(hs.goals - as.goals) : Math.sign(as.goals - hs.goals);
