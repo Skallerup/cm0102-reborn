@@ -932,6 +932,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   if (!g.draft) g.cmFinCrisis = 1;
   // (6/12) holdkammeraternes reaktion på et klubskifte 0x758200 (cmSaleUpset.ts: +0x45 0x20000000/0x40000000/0x80000000) – nye spil
   if (!g.draft) g.cmSaleUpset = 1;
+  // (7/12) 0x5ce2d0: holdkammerat-klagernes aftagen 0x5cf6dc (+0x45 0x40000000/0x20000000/0x80000000) og hjemvens 0x5d24b3 (0x20000) – nye spil
+  if (!g.draft) g.cmFlagDecay = 1;
   // (6/12) 0x758200's mediedel: bestyrelsesposten +8 og historierne 0x75b6e0/0x75cfc0 (cmStoriesGame.ts cmSaleStory) – nye spil
   if (!g.draft) g.cmSaleStory = 1;
 
