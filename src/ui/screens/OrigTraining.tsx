@@ -2,6 +2,7 @@
 // står på ét skema ad gangen, Edit (fem områder × None/Light/Medium/Intensive), Coaches (træner × område) og Ok/Cancel – ændringerne gælder først ved Ok.
 import { useState } from 'react';
 import { act } from '../../game/actions';
+import { useViewTraining } from '../viewTraining';
 import { ageOn } from '../../game/dates';
 import { squad } from '../../game/state';
 import { CM_AREAS, CM_INTENSITIES, CM_SCHED_SLOTS, clubCoaches, newHumanSchedules, playerSlot } from '../../game/cmTraining';
@@ -86,6 +87,8 @@ export function OrigTraining() {
   const count = (k: number) => players.filter((p) => d.slot[p.id] === k).length;
   const label = (k: number) => { const s = d.sched[k]; return s.t < 0 || s.t === 7 ? schedName(s) : `${schedName(s)} (${count(k)})`; };
   const rows = players.filter((p) => (tab === 0 || d.slot[p.id] === tab) && (!pos || posGroup(p) === pos)).sort((a, b) => b.ca - a.ca);
+  // træningsskærmen 0x8b5930 (0x8b79f1): træningen 0x8b1750 for hver spiller i den viste liste
+  useViewTraining(rows.map((p) => p.id), 0x8b79f1);
   // Schedule ▾ (originalen skriver skemaerne som .tsh-filer; i browseren ligger de i localStorage): Load · Save · Save As · Delete
   const files = tshFiles();
   const names = Object.keys(files).sort((a, b) => a.localeCompare(b));

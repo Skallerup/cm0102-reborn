@@ -6,6 +6,7 @@
 import { isInternational } from '../../game/international';
 import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
 import { act } from '../../game/actions';
+import { useViewTraining } from '../viewTraining';
 import { gs, inSetup, notify, squad } from '../../game/state';
 import { cmVirtualView } from '../../game/cmVirtual';
 import { autoSelect, available, newTactic } from '../../game/tactics';
@@ -411,9 +412,9 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   const fil = FILTERS.find(([k]) => k === filter) ?? FILTERS[0];
   const euroIds = g.clubs[g.userClub]?.euroSquad?.season === g.season ? new Set(g.clubs[g.userClub]!.euroSquad!.ids) : null;
   const list = players.filter((p) => (orig ? origFilter(of, p, euroIds) : fil[1](p, tac))).sort(sort.cmp);
-  // 0x456900 (0x45ae98): skærmen opdaterer træningen 0x8b1750 for hver spiller i listen (med spillerpost) – egen og andres trup
-  const listKey = list.map((p) => p.id).join(',');
-  useEffect(() => { if (listKey) act({ t: 'viewPlayers', pids: listKey.split(',').map(Number), site: 0x45ae98 }); }, [listKey]);
+  // 0x456900 (0x45ae98): skærmen opdaterer træningen 0x8b1750 for hver spiller i listen (med spillerpost) – egen og andres trup;
+  // byttelisten 0x47c180 (0x47fd42) ligeså; Squad Numbers (tbl:numbers) er 0x475520 og kalder selv (SquadNumbers.tsx)
+  useViewTraining(list.map((p) => p.id), pick ? 0x47fd42 : 0x45ae98, view !== 'tbl:numbers' || !!g.draft);
   const INFO = infos(g);
   const info = INFO.find((x) => x.key === infoKey) ?? INFO[0];
 

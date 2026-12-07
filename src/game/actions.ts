@@ -352,7 +352,14 @@ export function applyAction(a: Action): unknown {
       const lvOk = (v: number) => (CM_INTENSITIES as readonly number[]).includes(v);
       c.cmSched = a.sched.map((s, k) => ({ t: k === 0 ? -1 : Math.max(0, Math.min(8, s.t | 0)), n: String(s.n ?? '').slice(0, 11),
         lv: k === 0 ? [0, 0, 0, 0, 0] : [0, 1, 2, 3, 4].map((i) => (lvOk(s.lv?.[i]) ? s.lv[i] : 0)), ...(s.f ? { f: String(s.f).slice(0, 60) } : {}) }));
-      for (const [pid, slot] of a.assign) { const p = g.players[pid]; if (p?.club === g.userClub && slot >= 1 && slot < CM_SCHED_SLOTS) setPlayerSlot(p, slot); }
+      // skærmens Ok 0x8b0b40: skemaerne skrives først, så 0x8b2250(staff, plads) for hver spiller – ny plads ≠ postens (+0) → 0x8b1750(staff, 0)
+      // (0x8b2297) med den gamle plads, før pladsen skrives
+      for (const [pid, slot] of a.assign) {
+        const p = g.players[pid];
+        if (p?.club !== g.userClub || !(slot >= 1 && slot < CM_SCHED_SLOTS)) continue;
+        if (p.cmTrain?.s !== slot) cmTrainOnView(g, [p], 0x8b2297);
+        setPlayerSlot(p, slot);
+      }
       for (const [id, areas] of a.coaches) { const st = g.staff[id]; if (st?.club === g.userClub) st.coachAreas = areas ?? undefined; }
       return 'ok';
     }

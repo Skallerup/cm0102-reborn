@@ -9,6 +9,7 @@
 // og trænerne × de fem områder (0/1 – 0x8b2880 regner dem om til trænerværdier). Ændringerne gælder først ved Ok (training_edit_session.cpp).
 import { useMemo, useState, type HTMLAttributes } from 'react';
 import { act } from '../../game/actions';
+import { useViewTraining } from '../viewTraining';
 import { ageOn } from '../../game/dates';
 import { squad } from '../../game/state';
 import { A } from '../../game/attributes';
@@ -120,6 +121,8 @@ export function CmTraining() {
     if (k > 0 && id && d.slot[id] !== undefined) upd((x) => ({ ...x, slot: { ...x.slot, [id]: k } }));
   };
   const rows = players.filter((p) => (tab === 0 || d.slot[p.id] === tab) && (!pos || posGroup(p) === pos) && SIDE_OK[side](p));
+  // træningsskærmen 0x8b5930 (0x8b79f1): træningen 0x8b1750 for hver spiller i den viste liste
+  useViewTraining(rows.map((p) => p.id), 0x8b79f1);
 
   // ---------------------------------------------------------------- Schedule ▾ (0x8b5f9c …)
   const files = tshFiles();

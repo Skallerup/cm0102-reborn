@@ -8,7 +8,8 @@ import { ageOn } from '../../game/dates';
 import { nationLanguage } from '../../game/languages';
 import { fireStaff } from '../../game/staff';
 import { cmCapsLine, cmDualNation, cmCoachingStyle, cmExpectedRole, cmJobKey, cmStaffClub, cmOtherStyles, cmPrefFormation, cmPrefStyle, cmRolesFor, cmStaffAttrList, cmStaffInterested, cmStaffOfferWithdrawable, cmStaffOpenOffers } from '../../game/cmStaff';
-import type { Staff, StaffRole } from '../../game/types';
+import type { GameState, Player, Staff, StaffRole } from '../../game/types';
+import { useViewTraining } from '../viewTraining';
 import { dateFmt, getLang, moneyWage, natName, t } from '../../i18n';
 import { CxDrop, classicDate, titleColors, useClassicDialog, type DropItem } from '../classic';
 import { DEMONYM } from '../demonyms';
@@ -165,6 +166,11 @@ function TextPanel({ title, value, area, onSave, onRemove, onClose }: { title: s
   );
 }
 
+/** personens spillerpost (+0x61), når han også er spiller */
+function staffPlayer(g: GameState, s: Staff): Player | undefined {
+  return s.cmId !== undefined && !s.exPlayer && g.players[s.cmId]?.last === s.last && npStaffMap(g).get(s.cmId) === s ? g.players[s.cmId] : undefined;
+}
+
 export function ClassicStaffProfile({ id }: { id: number }) {
   const g = useGame()!;
   const { nav } = useNav();
@@ -174,12 +180,15 @@ export function ClassicStaffProfile({ id }: { id: number }) {
   const [offerRole, setOfferRole] = useRouteState<StaffRole | ''>('stoffer', '');
   const [panel, setPanel] = useState<'role' | 'nick' | 'note' | null>(null);
   const [smode, setSmode] = useRouteState<PMode>('smode', 'np');   // standard Non-Playing (stabens egen skærm)
+  // 0x87a510 (0x87a720): Playing-tilstanden for en person med spillerpost (+0x61) opdaterer hans træning 0x8b1750(staff, 0)
+  const plrId = s && tab === 'profile' && smode === 'pl' ? staffPlayer(g, s)?.id : undefined;
+  useViewTraining(plrId !== undefined ? [plrId] : [], 0x87a720);
   if (!s) return <div><Head menu={false} title={t('player.gone')} /></div>;
   const mine = !!g.userClub && s.club === g.userClub;
   const name = staffName(s);
   const club = cmStaffClub(g, s);
   // personen har også en spillerpost (+0x61): ▸-menuen Non-Playing/Playing
-  const plr = s.cmId !== undefined && !s.exPlayer && g.players[s.cmId]?.last === s.last && npStaffMap(g).get(s.cmId) === s ? g.players[s.cmId] : undefined;
+  const plr = staffPlayer(g, s);
   const title = `${name}${club ? ` (${club.name})` : ''}`;
   // CM 01/02: efter "Offer contract to X ?" Yes er man tilbage på profilen uden besked – svaret kommer som nyhed (før "Your contract offer has been sent …")
   if (offerRole) return <div><ClassicStaffNegotiation staffId={s.id} role={offerRole} onClose={() => setOfferRole('')} /></div>;

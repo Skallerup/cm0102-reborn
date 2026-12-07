@@ -3,6 +3,7 @@
 import { ClassicFoot } from '../classic';
 import { useState } from 'react';
 import { act } from '../../game/actions';
+import { useViewTraining } from '../viewTraining';
 import { EURO_MAX, autoEuroSquad, euroRegistered } from '../../game/euroSquad';
 import { POSITIONS, type Player } from '../../game/types';
 import { squad } from '../../game/state';
@@ -21,6 +22,8 @@ export function ClassicEuroSquad({ onClose }: { onClose: () => void }) {
   const g = useGame()!;
   const players = squad(g.userClub) /* CM 01/02: hele truppen, også reserveholdet */.sort((a, b) => POS_ORDER(a) - POS_ORDER(b) || b.ca - a.ca);
   const [sel, setSel] = useState<Set<number>>(() => euroRegistered(g.userClub) ?? new Set());
+  // 0x475520 i European Squad-tilstand (0x478d87): træningen 0x8b1750 for hver spiller i listen
+  useViewTraining(players.map((p) => p.id), 0x478d87);
   const toggle = (id: number) => {
     const next = new Set(sel);
     if (next.has(id)) next.delete(id);

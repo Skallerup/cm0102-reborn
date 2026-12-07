@@ -3,6 +3,7 @@
 import { ClassicFoot } from '../classic';
 import { useState } from 'react';
 import { act } from '../../game/actions';
+import { useViewTraining } from '../viewTraining';
 import { gs, squad } from '../../game/state';
 import { POSITIONS, type Player } from '../../game/types';
 import { t } from '../../i18n';
@@ -63,6 +64,8 @@ export function ClassicSquadNumbers({ onClose, missing = false }: { onClose?: ()
   const all = squad(g.userClub).filter((p) => !p.reserves);
   const players = all.filter((p) => !only || only.has(p.id)).sort((a, b) => POS_ORDER(a) - POS_ORDER(b) || b.ca - a.ca);
   const others = only ? all.filter((p) => !only.has(p.id) && p.number) : [];
+  // 0x475520 (0x478d87): skærmen opdaterer træningen 0x8b1750 for hver spiller i listen med spillerpost
+  useViewTraining(players.map((p) => p.id), 0x478d87);
   const initial = () => Object.fromEntries(players.map((p) => [p.id, p.number ?? 0])) as Record<number, number>;
   // CM 01/02 foreslår selv et nummer til hver, der mangler (målmænd 1/13, øvrige over 20 – Auto)
   const suggest = (cur: Record<number, number>) => {
