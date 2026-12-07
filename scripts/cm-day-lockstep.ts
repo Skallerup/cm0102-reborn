@@ -271,8 +271,19 @@ function finPost() {
     if (!oo && !mo) continue;
     chk(`økonomi: sæsonpost ${FINK[i]} ±5 %`, near(oo, mo, 0.05, 100), () => `${name}: ${oo} mod ${mo}`);
     dist(`økonomi: sæsonpost ${FINK[i]} (£)`, oo, mo);
-    if (process.env.FINLOG && process.env.FINLOG.split(',').includes(FINK[i]) && oo !== mo) console.log(`  [fin ${today}] ${name} ${FINK[i]}: ${oo} mod ${mo}`);
+    if (process.env.FINLOG && process.env.FINLOG.split(',').includes(FINK[i]) && oo !== mo) console.log(`  [fin ${today}] ${name} ${FINK[i]}: ${oo} mod ${mo}${FINK[i] === 'gate' ? ' ' + gateMix(c) : ''}`);
   }
+}
+/** FINLOG=gate: vores spillede kampe denne sæson pr. turneringstype (h = hjemme, a = ude) – l liga, c pokal, e Europa, p play-off, f venskab */
+function gateMix(c: number): string {
+  const n: Record<string, number> = {};
+  for (const f of Object.values(g.fixtures)) {
+    if (!f.result || f.date < '2001-07-01' || f.date > today || (f.home !== c && f.away !== c)) continue;
+    const t = g.comps[f.comp]?.type ?? 'friendly';
+    const k = `${t[0] === 'c' && t[1] === 'o' ? 'e' : t[0]}${f.home === c ? 'h' : 'a'}`;
+    n[k] = (n[k] ?? 0) + 1;
+  }
+  return Object.keys(n).sort().map((k) => `${k}${n[k]}`).join(' ');
 }
 function tabPost() {
   for (const { c, name, t } of tabPending.splice(0)) {
