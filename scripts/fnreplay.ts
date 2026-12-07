@@ -9,7 +9,7 @@
 //       adapterne (scripts/fntrace/adapters.ts) gør begge sider til rækker { nøgle → værdi } pr. dag – første afvigende række pr. funktion,
 //       nøgler kun i oraklet / kun hos os
 // Kør tunge varianter (ours, gen på mange kald) gennem node scripts/measure.mjs -- npx tsx scripts/fnreplay.ts …
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ADAPTERS, oStaffName, oClubName, type Row } from './fntrace/adapters';
@@ -276,6 +276,9 @@ if (mode === 'ours') {
   // sammenlign pr. (funktion, dato): nøgle (+ løbenummer) → værdi
   const number = (rows: Row[]) => { const seen = new Map<string, number>(); const out = new Map<string, Row>();
     for (const r of rows) { const i = seen.get(r.key) ?? 0; seen.set(r.key, i + 1); out.set(i ? `${r.key}#${i + 1}` : r.key, r); } return out; };
+  // --dump <fil>: alle rækker (oraklet + vores) pr. (funktion, dato) som JSON – til fordelinger, når tilstandene ikke er parvis ens
+  const dumpFile = opt('dump');
+  if (dumpFile) writeFileSync(dumpFile, JSON.stringify({ oracle: Object.fromEntries(oRows), ours: Object.fromEntries(uRows) }));
   const keys = [...new Set([...oRows.keys(), ...uRows.keys()])].sort();
   for (const k of keys) {
     const [a] = k.split(' ');

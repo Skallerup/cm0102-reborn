@@ -60,4 +60,18 @@ export const ADAPTERS: Record<number, Adapter> = {
     },
     ours: (g, d) => ({ key: `${uClubName(g, d.club)}|r${d.job}|plads${d.slot}`, val: uStaffName(g, d.target), info: `T=${d.T} b7=${d.budget}` }),
   },
+  /** 0x6eecb0(p, flag) – MATCH_PLAYER (ecx): kamp-CA'en +0x3b efter kaldet (sub_6ec010 0x6eecb9) + inddata moral +0x17, motivation +0x100,
+   *  formRoll +0x118, dårlig dag +0x119, spillerpostens CA (+0x6d → +5). Rækkerne nummereres pr. spiller (1. = afsparket). */
+  0x6eecb0: {
+    name: 'kamp-CA 0x6eecb0/0x6ec010',
+    oracle: (c, m, post) => {
+      const q = c.ecx >>> 0, pr = m.u32(q + 0x6d), z = post ?? m;
+      return { key: oStaffName(m, m.u32(q + 0x69)), val: post ? String(post.s16(q + 0x3b)) : '?',
+        info: `mor=${z.s8(q + 0x17)} mot=${z.s8(q + 0x100)} fr=${z.s8(q + 0x118)} bd=${z.s8(q + 0x119)} ca=${pr ? m.s16(pr + 5) : 0} pm=${pr ? m.s8(pr + 0x45) : 0} ss=${m.u8(m.u32(0xae2d0c) + 79 * oStaffIdx(m, m.u32(q + 0x69)) + 0xa)} f=${c.args[0] & 0xff}` };
+    },
+    ours: (g, d) => {
+      const p = g.players[d.player];
+      return { key: p ? `${p.first} ${p.last}`.trim() : `#${d.player}`, val: String(d.mca), info: `mor=${d.mor} mot=${d.mot} fr=${d.fr} bd=${d.bd} ca=${d.ca} ss=${d.ss} cr=${d.crowd} pm=${p?.morale} cl=${p ? uClubName(g, p.club).replace(/ /g, "_") : "-"}` };
+    },
+  },
 };

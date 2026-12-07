@@ -1530,8 +1530,8 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   const langOf = (p: GP) => p.lang ?? nationLanguage(p.nationName ?? (hasGame() ? gs().nations[p.src.nation]?.name : undefined));
   const sendOff = (p: GP) => subs.sendOff(p, fights.length > 0);   // 0x6cda20: engine+0x1a3 ≠ 0 → ingen omrokering (0x6cdb85)
   /** sub_6eecb0(q, 0) efter en moralændring m.m.: handlingsevnerne, loftene 0x6ef5af–0x6ef840 (Flair-loftet bruger moralen) og til sidst
-   *  rullene sub_6f44a0 (0x6f05b9 – trækker tal). Kampværdierne sub_6ec010 (0x6eecb9) regnes ikke igen her: limens udgave af sub_6ec010 er
-   *  ikke fuldstændig (moralens led i kamp-CA'en 0x6ec890 m.fl.) – *afvigelse* */
+   *  rullene sub_6f44a0 (0x6f05b9 – trækker tal). Kampværdierne sub_6ec010 (0x6eecb9) regnes først igen (matchValues.ts, siden ba3a9fc5 –
+   *  også kamp-CA'ens moralled 0x6ec890 med den nye moral). */
   const recompute = (q: GP) => { matchValues(q); q.skill = actionSkills(q); q.cap = L.rollCaps(q); L.rollTick(q, rand); };
   /** sub_6eecb0's første kald 0x6eecb9: sub_6ec010 (matchValues.ts) med spillets data fra ctx.matchValuesEnv og motorens dynamiske felter */
   const matchValues = (q: GP) => {
@@ -1555,6 +1555,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     };
     matchValues6ec010(mv, env, rand);
     q.matchCA = mv.matchCA;
+    if (FNP.on) FNP.on(0x6eecb0, { player: q.src.id, mca: q.matchCA, mor: q.morale, mot: q.motivation, fr: q.formRoll ?? 0, bd: q.badDay ?? 0, ca: q.src.ca, ss: env.staffState & 0xff, crowd: env.crowd });
     ctx.onMatchValues?.(q, env);
     for (const k of A_KEYS) if (q.f[k] !== undefined) q.a[k] = q.f[k];   // loop.ts' kampfloats (samme felter; nøglerne fra makePlayer's literal)
     viewFloats(q);   // afleveringsmulighederne m.fl. læser visningen – originalen læser spillerens felter direkte (før: kampstartens værdier hele kampen)
