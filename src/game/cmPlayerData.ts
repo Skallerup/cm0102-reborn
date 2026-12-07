@@ -927,8 +927,13 @@ function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: num
     if (p.cmRetire || p.contract?.cmB49) { cmFlagClear(c, 0x10); cmFlagClear(c, 2); }
     // R3 0x5d115b: skadet (0x62c400 = 2) med +0x2c > 14
     else if ((pctx.injury?.(p) ?? 0) === 2 && w2c !== null && s16(w2c) > 14) cmFlagClear(c, 0x10);
-    // 0x5d11a0: trupstatus 0 med klubmanager, ikke i en handel og ikke listet → 0x5d11aa's kontraktforlængelse (ikke porteret) og videre til 0x5d2392
-    else if (statusCode(p) === 0 && !!g.clubs[club]?.manager && !cmInDeal(g, p) && !listedOrRequest(p)) { /* 0x5d11aa–0x5d1322 */ }
+    // 0x5d11a0–0x5d1322: trupstatus 0 med klubmanager, ikke i en handel (0x8c1870) og ikke listet (0x544520) → venter han på at få en
+    // trupstatus: dato = managerens staff +0x3e + ftol(min(min((klub +0x80 / max(1, spillerpost +0xb))^6, 6)·50 + 10, 120) + id % 33)
+    // (0x54c5b0); er datoen nået → +0x44 −20 hver dag og i menneskets klub (0x600a50) nyheden 0xbc1 (0x4d9840 – ikke porteret, derfor kun
+    // computerklubber: g.cmSquadSt0). Derefter 0x5d2392 (ingen kontraktlængde/R4).
+    else if (statusCode(p) === 0 && !!g.clubs[club]?.manager && !cmInDeal(g, p) && !listedOrRequest(p)) {
+      if (g.cmSquadSt0 === 1 && !humanClub0(g, club)) squadSt0Wait_5d11aa(g, p, c, club);
+    }
     // R4 0x5d1327
     else if (!listedOrRequest(p) && statusCode(p) === 7 && !(c.b45 & 0x10) && !(c.b45 & 4) && rand(20) === 0 && age > 21
       && (p.pos[0] !== 20 || age > 24 + ((p.id % 4) | 0))) {
@@ -1079,6 +1084,21 @@ export function clubPull_545e90(g: GameState, club: number, p: Player | null): n
   if (!(v >= 0)) v = 0; else if (v > 10) v = 10;
   return s16(Math.trunc(((10 - v) * rep + s16(500 * s16(divRep)) * v) * 0.1) + bonus);
 }
+/** 0x5d11aa–0x5d12f6: spilleren uden trupstatus (0) mister +0x44 −20 pr. dag, når managerens ankomst (+0x3e) ligger mindst
+ *  ftol(min(min(r^6, 6)·50 + 10, 120) + id % 33) dage tilbage; r = klubbens omdømme +0x80 / max(1, spillerens nuværende omdømme +0xb). */
+function squadSt0Wait_5d11aa(g: GameState, p: Player, c: CmContract, club: number): void {
+  const mid = g.clubs[club]?.manager ?? 0;
+  const joined = mid === -1 ? g.manager?.cmJoined : g.staff[mid]?.cmJoined;
+  const rep = Math.max(1, s16(curRep(p)));
+  let f = Math.pow(s16(clubRepMem(g, club)) / rep, 6);
+  if (!(f < 6)) f = 6;
+  f = f * 50 + 10;
+  if (!(f < 120)) f = 120;
+  const n = Math.trunc((p.id % 33) + f);
+  const since = joined ? Math.round((Date.parse(g.date.slice(0, 10)) - Date.parse(joined.slice(0, 10))) / 86400000) : 0x7fff;
+  if (since >= n) c.b44 = clamp100(s8(c.b44) - 20);
+}
+
 /** 0x9b59c0: point pr. kamp efter tabelplads (20-holds skala) */
 const T9b59c0 = [2.1, 2.025, 1.95, 1.85, 1.75, 1.65, 1.55, 1.45, 1.4, 1.35, 1.35, 1.3, 1.25, 1.2, 1.15, 1.1, 1.05, 1.0, 0.95, 0.9];
 

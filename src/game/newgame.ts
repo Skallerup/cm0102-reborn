@@ -929,6 +929,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   if (!g.draft) g.cmLate = 1;
   // (6/12) 0x5ce2d0: "vil til udlandet" 0x5d20d5 (+0x45 0x100) og klagernes aftagen 0x5d2d9f (cmPlayerData.ts) – nye spil; gemte spil uændrede
   if (!g.draft) g.cmGrievDecay = 1;
+  // (7/12) 0x5ce2d0 0x5d11aa: spiller uden trupstatus mister +0x44 −20 pr. dag efter managerens ankomst + ventetid – nye spil
+  if (!g.draft) g.cmSquadSt0 = 1;
   if (!g.draft) g.cmFinCrisis = 1;
   // (6/12) holdkammeraternes reaktion på et klubskifte 0x758200 (cmSaleUpset.ts: +0x45 0x20000000/0x40000000/0x80000000) – nye spil
   if (!g.draft) g.cmSaleUpset = 1;
