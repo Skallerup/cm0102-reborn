@@ -26,7 +26,7 @@ import { cmMaxContractYears } from '../../game/cmTransferRules';
 import { expDown, expDownOff, expIso, expUp, expUpOff, ymOf, type YM } from '../../game/cmContractScreen';
 import { negReleaseOptions, negSignOnOptions, negWageOptions } from '../../game/cmContractScreen';
 import { authentic } from '../../game/rules';
-import { cmNoInterest, cmOfferScreen, cmRoleDefault, cmRoleExpected, cmTalksDemand } from '../../game/cmTransferTalks';
+import { cmNoInterest, cmOfferScreen, cmRoleExpected, cmRoleMarks, cmTalksDemand } from '../../game/cmTransferTalks';
 import { cmWhyText } from './common';
 
 type Tab = 'basic' | 'bonuses' | 'clauses';
@@ -187,8 +187,9 @@ function OfferRoleStep({ offer, onClose, onSet }: { offer: TransferOffer; onClos
   useClassicDialog();
   const g = gs();
   const p = g.players[offer.player];
-  const exp = cmRoleExpected(g, p, offer.buyer);
-  const [status, setStatus] = useState<SquadStatus>(() => offer.cmRole ?? exp ?? cmRoleDefault(g, p, offer.buyer));
+  // 0x4dd0f0 → 0x4dd6c0: forvalget og stjernen (cmRoleMarks) – uden en tilbudt rolle er intet valgt (parameter 1 = 0)
+  const [{ sel, exp }] = useState(() => cmRoleMarks(g, p, offer));
+  const [status, setStatus] = useState<SquadStatus | undefined>(sel);
   const col = titleColors(p.club || undefined, p.nation);
   const name = `${p.first} ${p.last}`.trim();
   return (
@@ -204,7 +205,8 @@ function OfferRoleStep({ offer, onClose, onSet }: { offer: TransferOffer; onClos
         <p className="cx-ts-intro">* {t('cl.role.expected')}</p>
       </div>
       <div className="cx-ts-buttons cx-dlg-foot"><button onClick={onClose}>{t('common.back')}</button>
-        <button className="primary" onClick={() => { act({ t: 'cmOfferRole', pid: p.id, role: status }); onSet(); }}>{t('cl.ts.set')}</button></div>
+        {/* Set uden valg: 0x4de0c8 sender |parameter 1| = 0 til 0x4c9f60 – ingen rolle (o.cmRole urørt) */}
+        <button className="primary" onClick={() => { if (status) act({ t: 'cmOfferRole', pid: p.id, role: status }); onSet(); }}>{t('cl.ts.set')}</button></div>
     </div>
   );
 }

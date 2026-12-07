@@ -41,10 +41,12 @@ import { expectedStatus, type SquadStatus } from './squadStatus';
 const STATUS_OF: SquadStatus[] = ['key', 'first', 'rotation', 'backup', 'prospect', 'young'];
 /** Set Role At Club: "* Expected by the player" hos klubben `buyer` (også menneskets egen ved forlængelsen) – originalens 0x4dd0f0
  *  (cmContractGame.ts cmExpectedStatus; undefined = ingen stjerne); uden for cmLogic pladsen i klubbens trup */
-/** Set Role At Club's forvalg: den forventede (cmRoleExpected), ellers pladsen i klubbens trup (*estimeret* – originalens 0x4dd6c0 får
- *  forvalget 0 uden et åbent tilbud; her vælges altid en rolle, så dialogen ikke kan stå uden valg) */
-export function cmRoleDefault(g: GameState, p: Player, buyer: number): SquadStatus {
-  return cmRoleExpected(g, p, buyer) ?? expectedStatus(p, Object.values(g.players).filter((y) => y.club === buyer && !y.loan), g.date);
+/** Set Role At Club's forvalg og stjerne (0x4dd0f0, 0x4dd3ce–0x4dd636 → parametrene 1 og 6 til 0x4dd6c0): er rollen allerede tilbudt
+ *  (0x4ca2a0's post +0x14 ≥ 0 – o.cmRole), står den valgt (parameter 1), og stjernen "* Expected by the player" står på den samme (parameter 6);
+ *  ellers er intet valgt (parameter 1 = 0 – 0x4dd6c0 tegner kun rækken med status = parameter 1 markeret, 0x8040a0) og stjernen på den
+ *  forventede (0x4dd0f0, cmRoleExpected) */
+export function cmRoleMarks(g: GameState, p: Player, o: TransferOffer): { sel: SquadStatus | undefined; exp: SquadStatus | undefined } {
+  return o.cmRole ? { sel: o.cmRole, exp: o.cmRole } : { sel: undefined, exp: cmRoleExpected(g, p, o.buyer) };
 }
 export function cmRoleExpected(g: GameState, p: Player, buyer: number): SquadStatus | undefined {
   const x = cmExpectedStatus(g, p, buyer);

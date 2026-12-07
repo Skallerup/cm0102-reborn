@@ -13,7 +13,7 @@ import { cmBonusClamp, cmBonusMaxGbp, cmBonusRows, cmBonusStart, cmOfferStart } 
 import { SQUAD_STATUSES, statusAllowed, type SquadStatus } from '../../game/squadStatus';
 import { ageOn, year } from '../../game/dates';
 import { authentic } from '../../game/rules';
-import { cmNoInterest, cmOfferScreen, cmRoleDefault, cmRoleExpected, cmTalksDemand } from '../../game/cmTransferTalks';
+import { cmNoInterest, cmOfferScreen, cmRoleExpected, cmRoleMarks, cmTalksDemand } from '../../game/cmTransferTalks';
 import { cmWhyText } from './common';
 import { cxDayMonth } from '../classic';
 import { Modal } from '../components';
@@ -142,11 +142,13 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
 
   if (roleStep) {
     const own = !offer;
-    const exp = cmRoleExpected(g, p, own ? p.club : offer!.buyer);
-    return <RoleStep pid={pid} own={own} expected={exp} status0={own ? p.squadStatus : offer!.cmRole ?? exp ?? cmRoleDefault(g, p, offer!.buyer)} job0={p.jobRole ?? 'player'} onClose={onClose}
+    // fremmed spiller: 0x4dd0f0 → 0x4dd6c0's forvalg og stjerne (cmRoleMarks – uden en tilbudt rolle er intet valgt)
+    const mk = own ? null : cmRoleMarks(g, p, offer!);
+    const exp = mk ? mk.exp : cmRoleExpected(g, p, p.club);
+    return <RoleStep pid={pid} own={own} expected={exp} status0={mk ? mk.sel : p.squadStatus} job0={p.jobRole ?? 'player'} onClose={onClose}
       onSet={(status, job, locked) => {
         // rollen er allerede tilbudt: trupstatussen sættes ikke igen, kun jobbet kan skiftes (som klassisk)
-        if (offer) { const r = status ?? exp; if (r && !locked) act({ t: 'cmOfferRole', pid, role: r }); }
+        if (offer) { const r = status; if (r && !locked) act({ t: 'cmOfferRole', pid, role: r }); }
         else {
           if (!locked) act({ t: 'squadStatus', pid, status: status ?? null, loanListed: !!p.loanListed });
           p.jobRole = job;
