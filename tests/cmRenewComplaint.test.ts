@@ -43,27 +43,31 @@ describe('forlængelse med egen klub: kontraktklagen (+0x45 bit 2)', { timeout: 
   });
   // Ejeren 4/12: stadig "Wants a new contract"/"… negotiate a new contract" efter fornyelsen. (1) Spillere med trupstatus 0 i kontrakten (+0x4f >> 4):
   // 0x5ce2d0 hopper ved status 0 over C (0x5d11a0 → 0x5d2392), og vores forlængelse beholdt den gamle status – sign_contract 0x4cf9de–0x4cf9f3
-  // giver kontrakten tilbuddets status (Set Role At Club; uden valg den forventede 0x4dd0f0). (2) Forlængelser før 3/12 uden start: rettes ved indlæsning.
-  it('status 0 og uden valgt rolle: kontrakten får tilbuddets status, og klagen ryddes næste og næste dag', () => {
+  // giver kontrakten tilbuddets status. Offer New Contract 0x4dd0f0: kontraktstatus 0 → Set Role At Club; Set MED valg → tilbuddet får rollen
+  // (og klagen ryddes); Set UDEN valg → parameter 1 = 0 (0x4dd620) → Offer Contract 0xd = 0 (0x4de0dd → 0x4de19a), 0x85fc50 erstatter kun 0xff
+  // (0x85fd73), kontrakten får 0, og klagen står – som originalen (K5 r35). (2) Forlængelser før 3/12 uden start: rettes ved indlæsning.
+  it('status 0: med valgt rolle får kontrakten rollen, og klagen ryddes; uden valg (0x4dd620) bliver status 0 og klagen står som originalen', () => {
     createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
     const g = gs();
     g.clubs[mu].wageBudget = 1e9;
     const zero = squad(mu).filter((x) => statusCode(x) === 0);
     expect(zero.length).toBeGreaterThan(2);
-    zero.forEach((p, i) => { if (i % 2) p.squadStatus = undefined; const c = cmContractOf(p); c.b45 = 2; c.b4e = 0; });
+    zero.forEach((p, i) => { if (i % 2) p.squadStatus = undefined; else p.squadStatus ??= 'rotation'; const c = cmContractOf(p); c.b45 = 2; c.b4e = 0; });
+    const chosen = zero.filter((_, i) => i % 2 === 0), none = zero.filter((_, i) => i % 2);
     for (const p of zero) {
       const d = humanRenewDemand(p, g.clubs[mu]);
       expect(renewContract(p.id, d.wage, d.years, cmOfferStart(g, mu, d))).toBe('accepted');
-      expect(statusCode(p)).toBeGreaterThan(0);
-      expect(p.squadStatus).toBeTruthy();
     }
+    for (const p of chosen) { expect(statusCode(p)).toBeGreaterThan(0); expect(p.squadStatus).toBeTruthy(); }
+    for (const p of none) expect(statusCode(p)).toBe(0);
     for (let day = 1; day <= 2; day++) {
       g.date = addDays(g.date, 1);
       cmContractDaily(g, (id) => squad(id));
-      for (const p of zero) {
+      for (const p of chosen) {
         expect(cmContractOf(p).b45 & 2).toBe(0);
         expect(cmFutureLines(g, p).map((l) => l.k).filter((k) => COMPLAINT.includes(k))).toEqual([]);
       }
+      for (const p of none) expect(cmContractOf(p).b45 & 2).toBe(2);         // 0x5d11a0: status 0 → C springes over
     }
   });
 
