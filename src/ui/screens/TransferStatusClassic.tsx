@@ -39,15 +39,15 @@ const amountLabel = (a: number) => {
 const PRICE_LIST = [0, 100_000, 250_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000, 15_000_000, 20_000_000];
 const round = (v: number) => Math.max(10_000, Math.round(v / 10_000) * 10_000);
 
-export function TransferStatusPanel({ p, onClose }: { p: Player; onClose: () => void }) {
+export function TransferStatusPanel({ p, onClose, news }: { p: Player; onClose: () => void; news?: number }) {
   const g = useGame()!;
-  if (cmMarketOn(g)) return <CmTransferStatusPanel p={p} onClose={onClose} />;
+  if (cmMarketOn(g)) return <CmTransferStatusPanel p={p} onClose={onClose} news={news} />;
   return <OwnTransferStatusPanel p={p} onClose={onClose} />;
 }
 
 /** Den originale database i ægte tilstand: Set Staff Transfer Status som originalen (0x8f6a10/0x8f7640) – udbudsprisen er værdien +0x52 (sat
  *  uafhængigt af listen; "=" → formlen 0x4d0c60), trupstatus, transfer-/lejeliste og "listed by request"; OK → 0x8f7f08 (cmTransferList.ts) */
-function CmTransferStatusPanel({ p, onClose }: { p: Player; onClose: () => void }) {
+function CmTransferStatusPanel({ p, onClose, news }: { p: Player; onClose: () => void; news?: number }) {
   const g = useGame()!;
   useClassicDialog();
   const [status, setStatus] = useState<SquadStatus | undefined>(p.squadStatus);
@@ -67,7 +67,8 @@ function CmTransferStatusPanel({ p, onClose }: { p: Player; onClose: () => void 
   const toggleAuto = () => { if (!auto) setPrice(valueTarget(p)); setAuto(!auto); };
   const name = `${p.first} ${p.last}`.trim();
   const save = () => {
-    act({ t: 'cmTransferStatus', pid: p.id, status: statusNum(status), price: price !== p.value ? price : null, listed, loan, request, auto });
+    // news: åbnet med Respond fra nyheden 0xbc1 (0x8f66d0, skærmparameter 7/8) – OK skriver svaret i nyheden (0x8f7f42)
+    act({ t: 'cmTransferStatus', pid: p.id, status: statusNum(status), price: price !== p.value ? price : null, listed, loan, request, auto, news });
     onClose();
   };
   return (

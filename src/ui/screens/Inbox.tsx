@@ -31,9 +31,9 @@ import { isRetro } from '../theme';
 import { FIFA_NEWS, isFifaNews } from '../../game/cmTransferRules';
 import { Tabs } from '../components';
 import { ClassicSub, cxShortDate } from '../classic';
-import { IncomingBidPanel, JobOfferPanel, MediaResponsePanel, TransferRequestPanel } from './TransferStatusClassic';
+import { IncomingBidPanel, JobOfferPanel, MediaResponsePanel, TransferRequestPanel, TransferStatusPanel } from './TransferStatusClassic';
 import { mediaResponseOpen } from './mediaResponse';
-import { requestOpen } from '../../game/cmTransferList';
+import { cmAssureOpen, requestOpen } from '../../game/cmTransferList';
 import { cmConfirmOpen, cmConfirmScreen, cmSwapOpen, cmSwapView, cmTalksOpen, cmTalksSent } from '../../game/cmTransferTalks';
 import { cmAppealAsk, cmAppealOpen } from '../../game/cmDiscipline';
 import { newsMustRespond } from './newsRespond';
@@ -76,6 +76,7 @@ export function Inbox() {
   const [sqnOpen, setSqnOpen] = useState(false);
   const [eurOpen, setEurOpen] = useState(false);
   const [reqOpen, setReqOpen] = useState(false);
+  const [assureOpen, setAssureOpen] = useState(false);
   const [rumOpen, setRumOpen] = useState(false);
   const [renewOpen, setRenewOpen] = useState<number | null>(null);
   const [talkOpen, setTalkOpen] = useState<number | null>(null);
@@ -170,6 +171,8 @@ export function Inbox() {
     // CM 01/02: Respond på "X requests move" (0x4dca40) åbner Transfer Request
     // CM 01/02: Respond på "X rumour" (0xfbc) åbner Select Media Response (0x7423c0)
     if (rumOpen && item && mediaResponseOpen(g, item)) return <div><Head title={g.manager.name} /><MediaResponsePanel news={item} onClose={() => setRumOpen(false)} /></div>;
+    // CM 01/02: Respond på "X seeks assurances" (0xbc1, 0x8f66d0) åbner Set Staff Transfer Status for spilleren; OK skriver svaret i nyheden
+    if (assureOpen && item && cmAssureOpen(g, item)) { const ap = g.players[Number(item.link!.id)]; return <div><Head menu={false} title={`${ap.first} ${ap.last}`} /><TransferStatusPanel p={ap} news={item.id} onClose={() => setAssureOpen(false)} /></div>; }
     if (reqOpen && item && requestOpen(g, item)) return <div><Head title={g.clubs[g.userClub]?.short ?? ''} /><TransferRequestPanel news={item} onClose={() => setReqOpen(false)} /></div>;
     // Confirm Transfer Offer for stab (cmStaff.ts cmStaffConfirmScreen): Back · No · Delay · Yes (ingen plads: Delay Transfer Offer – Back · Cancel · Delay)
     const stNews = stConfirm !== null ? g.news.find((x) => x.id === stConfirm) : undefined;
@@ -215,6 +218,7 @@ export function Inbox() {
           {item?.key === 'eur.request' && euroDue(g.userClub) && <button className="cx-grey cx-respond" onClick={() => setEurOpen(true)}>{t('cl.bid.respond')}</button>}
           {mediaResponseOpen(g, item) && <button className="cx-grey cx-respond cx-rum-respond" onClick={() => setRumOpen(true)}>{t('cl.bid.respond')}</button>}
           {requestOpen(g, item) && <button className="cx-grey cx-respond cx-req-respond" onClick={() => setReqOpen(true)}>{t('cl.bid.respond')}</button>}
+          {cmAssureOpen(g, item) && <button className="cx-grey cx-respond cx-assure-respond" onClick={() => setAssureOpen(true)}>{t('cl.bid.respond')}</button>}
           {jobOffer !== undefined && <button className="cx-grey cx-respond" onClick={() => setJobOpen(jobOffer)}>{t('cl.bid.respond')}</button>}
           {/* CM 01/02 (0xa6943c): "X rejects Y" har knappen Negotiate – kontrakttilbuddet igen (stab: cmStaff.ts, egne spillere: forlængelsen) */}
           {delayOpen && item && <button className="cx-grey cx-respond" onClick={() => setDelayFor(item.id)}>{t('cl.bid.respond')}</button>}

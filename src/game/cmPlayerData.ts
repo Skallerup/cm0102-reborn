@@ -1100,19 +1100,21 @@ export function squadSt0Wait_5d11aa(g: GameState, p: Player, c: CmContract, club
   const since = joined ? Math.round((Date.parse(g.date.slice(0, 10)) - Date.parse(joined.slice(0, 10))) / 86400000) : 0x7fff;
   if (!(since >= n)) return;
   c.b44 = clamp100(s8(c.b44) - 20);
-  if (humanClub0(g, club)) assuranceNews_4d9840(g, p, club);
+  if (humanClub0(g, club)) assuranceNews_4d9840(g, p, c, club);
 }
 
 /** 0x4d9840 (this = kontrakterne [0xae1050]; kontrakten): NewsItem 0xbc1 til klubben (0x7861e0 – kun menneskets manager får den). Intet,
  *  når spilleren er i en handel (0x8c1870) eller forhandling (0x8c5cf0(s, 0, 0)/0x8c5e40(s, 0) – findes ikke i spillets model, som
  *  cmSquadPlanGame's deal1/deal2), eller hans kontrakt [0xae1080] +0x35 & 0x3f = 5 (ikke i spillets model). Pladserne: 0 klubben, 2 staff,
- *  3–5 navnene, 6/7 = 0 (svaret – "Respond"-knappen 0x78345f → skærmen 0x8f66d0 er ikke porteret), 8/9 kontraktens +0x4e, 0xb staff +0x18.
- *  Teksten 0x4d9a90 (plads 6 = 0 → kun første afsnit): overskriften 0x9ad8b8 "<navn, format 5> seeks assurances", brødteksten 0x9ae604
+ *  3–5 navnene, 6/7 = 0 (svaret: Respond 0x8f66d0 → Set Staff Transfer Status, cmAssureAnswer i cmTransferList.ts), 8/9 kontraktens +0x4e
+ *  (params f8/f9), 0xb staff +0x18.
+ *  Teksten 0x4d9a90 (common.tsx; plads 6 = 0 → kun første afsnit): overskriften 0x9ad8b8 "<navn, format 5> seeks assurances", brødteksten 0x9ae604
  *  "<navn, format 1> is seeking immediate assurances regarding his future." (links 0x7d5 klubben, 0x7d7 spilleren). Ingen tilfældige tal. */
-function assuranceNews_4d9840(g: GameState, p: Player, club: number): void {
+function assuranceNews_4d9840(g: GameState, p: Player, c: CmContract, club: number): void {
   if (cmInDeal(g, p)) return;
-  asOwner(club, () => addNews({ cat: 'general', key: 'cm.assure', params: { player: `${p.first} ${p.last}`.trim(), last: p.last || p.first },
-    link: { kind: 'player', id: p.id } }));
+  const f = s8((c.b4e ?? (p.listed ? 1 : 0) | (p.loanListed ? 2 : 0)) & 0xff);
+  asOwner(club, () => addNews({ cat: 'general', key: 'cm.assure', params: { player: `${p.first} ${p.last}`.trim(), last: p.last || p.first,
+    club, f8: f, f9: f }, link: { kind: 'player', id: p.id } }));
 }
 
 /** 0x9b59c0: point pr. kamp efter tabelplads (20-holds skala) */

@@ -14,7 +14,8 @@ import { askConfirm, askNotice } from '../confirm';
 import { useGame, useNav } from '../core';
 import { cmMarketOn } from '../../game/cmPlayerData';
 import { mediaResponse, mediaResponseOpen } from './mediaResponse';
-import { requestOpen } from '../../game/cmTransferList';
+import { cmAssureOpen, requestOpen } from '../../game/cmTransferList';
+import { TransferStatusPanel } from './TransferStatusClassic';
 import { cmConfirmOpen, cmConfirmScreen, cmSwapOpen, cmSwapView, cmTalksOpen, cmTalksSent } from '../../game/cmTransferTalks';
 import { cmAppealAsk, cmAppealOpen } from '../../game/cmDiscipline';
 import { cmActive, cmRejectStaff, cmStaffConfirmOpen, cmStaffConfirmScreen, cmStaffDelayOpen, cmStaffOn } from '../../game/cmStaff';
@@ -147,7 +148,7 @@ async function squadRespond(item: NewsItem, nav: (r: { name: 'international'; id
 export function OrigNewsActions({ item }: { item: NewsItem }) {
   const g = useGame()!;
   const { nav } = useNav();
-  const [modal, setModal] = useState<'bid' | 'eur' | 'rum' | 'req' | 'delay' | 'confirm' | 'stconfirm' | 'talk' | 'swap' | 'renew' | null>(null);
+  const [modal, setModal] = useState<'bid' | 'eur' | 'rum' | 'req' | 'assure' | 'delay' | 'confirm' | 'stconfirm' | 'talk' | 'swap' | 'renew' | null>(null);
   const offerOf = item.link?.kind === 'offer' ? g.offers.find((o) => o.id === Number(item.link!.id)) : undefined;
   const pendingBid = offerOf && offerOf.status === 'pending' && offerOf.seller === g.userClub ? offerOf : undefined;
   const jobOffer = item.link?.kind === 'club' && g.jobOffers.includes(Number(item.link.id)) ? Number(item.link.id) : undefined;
@@ -174,6 +175,7 @@ export function OrigNewsActions({ item }: { item: NewsItem }) {
   if (item.key === 'eur.request' && euroDue(g.userClub)) add('eur', respond, () => setModal('eur'));
   if (mediaResponseOpen(g, item)) add('rum', respond, () => setModal('rum'));
   if (requestOpen(g, item)) add('req', respond, () => setModal('req'));
+  if (cmAssureOpen(g, item)) add('assure', respond, () => setModal('assure'));
   if (jobOffer !== undefined) add('job', respond, () => nav({ name: 'jobs' } as never));
   if (delayOpen) add('delay', respond, () => setModal('delay'));
   if (rejStaff) add('rejs', t('cl.negotiate'), () => nav({ name: 'staff', id: rejStaff.id, state: { stoffer: String(item.params.role ?? rejStaff.role) } } as never));
@@ -203,6 +205,7 @@ export function OrigNewsActions({ item }: { item: NewsItem }) {
       {modal === 'eur' && <EuroSquadModal onClose={close} />}
       {modal === 'rum' && <MediaResponseModal news={item} onClose={close} />}
       {modal === 'req' && <TransferRequestModal news={item} onClose={close} />}
+      {modal === 'assure' && cmAssureOpen(g, item) && <Modal title={t('cl.ts.title')} onClose={close}><TransferStatusPanel p={g.players[Number(item.link!.id)]} news={item.id} onClose={close} /></Modal>}
       {modal === 'delay' && <ConfirmModal title={t('cm.staffNoRoom')} text={newsBody(item)} cancelLabel={t('common.cancel')} onBack={close} onAnswer={(a) => { act({ t: 'staffDelay', news: item.id, delay: a === 'delay' }); close(); }} />}
       {modal === 'talk' && offer && <OrigNegotiation offer={offer} onClose={close} />}
       {modal === 'swap' && swapOffer && <OrigNegotiation key={`sw${swapPid}`} offer={cmSwapView(swapOffer, swapPid)} onClose={close} />}

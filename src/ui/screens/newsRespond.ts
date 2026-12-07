@@ -19,7 +19,7 @@ import { squadNumbersDue } from '../../game/squadNumbers';
 import { euroDue } from '../../game/euroSquad';
 import { cmRumourOpen } from '../../game/cmRumours';
 import { cmStoryOpen } from '../../game/cmStoriesGame';
-import { requestOpen } from '../../game/cmTransferList';
+import { cmAssureOpen, requestOpen } from '../../game/cmTransferList';
 import { cmConfirmOpen, cmSwapOpen, cmTalksOpen } from '../../game/cmTransferTalks';
 import { cmActive, cmStaffConfirmOpen, cmStaffDelayOpen, cmStaffOn } from '../../game/cmStaff';
 import { cmFrProposalOpen } from '../../game/cmFriendlyOffers';
@@ -40,6 +40,8 @@ export function newsMustRespond(g: GameState, n: NewsItem | undefined): boolean 
   if (n.key === 'eur.request' && euroDue(g.userClub)) return true;
   // medienyhederne (Select Media Response) og transferønsket 0xbbf
   if (cmRumourOpen(g, n) || cmStoryOpen(g, n) || requestOpen(g, n)) return true;
+  // 0xbc1 "seeks assurances" (0x8f66d0 → Set Staff Transfer Status), plads 6 = 0
+  if (cmAssureOpen(g, n)) return true;
   // 0x1e landsholdets trupudtagelse (felt 2 = 0) og 0x22 erstatningen for et afbud (felt 7 = 0, samme dag)
   if (cmSquadAnswerOpen(g, n)) return true;
   // 0x1774: jobtilbuddet (felt 1 = 0, ikke besvaret)

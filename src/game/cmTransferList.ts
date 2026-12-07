@@ -195,7 +195,14 @@ function grievance(g: GameState, p: Player, c: CmContract, old: number, next: nu
 /** auto = skærmparameter 0xa ("Auto"-prisen): ved åbningen +0x4e & 4 (0x8f6923), Auto-knappen (område 5, 0x8f7735) slår den til/fra og sætter
  *  prisen til formlen 0x4d0c60, når den slås til; − / + (0x8f7aca / 0x8f7c78) og et valgt beløb (område 0xb, 0x8f7813) slår den fra. Uden auto:
  *  slået fra, når en pris er sendt, ellers +0x4e & 4 (som en skærm, der ikke er rørt). */
-export interface TransferStatusIn { status: number; price: number | null; listed: boolean; loan: boolean; request: boolean; auto?: boolean }
+export interface TransferStatusIn { status: number; price: number | null; listed: boolean; loan: boolean; request: boolean; auto?: boolean;
+  /** skærmparameter 7/8: åbnet med Respond fra nyheden 0xbc1 (0x8f66d0) – nyhedens id */
+  news?: number }
+
+/** 0xbc1 (cm.assure, 0x4d9840) kræver svar (0x782b70 = 2 / Respond-knappen 0x78345f): nyheden gælder managerens klub (plads 0 = staff +0x39)
+ *  og er ikke besvaret (plads 6 = 0). Respond → 0x8f66d0 → Set Staff Transfer Status (0x8f6770(staff, item, indeks, 1)) for spilleren. */
+export const cmAssureOpen = (g: GameState, n: NewsItem | undefined) => !!n && n.key === 'cm.assure' && !n.params?.ans && !!n.link
+  && Number(n.params?.club) === g.userClub && !!g.players[Number(n.link.id)];
 
 /** Set Staff Transfer Status-skærmens rækker (0x8f6a10 byg / 0x8f7640 klik): de tre transferrækker er et valg ad gangen (klik på én nulstiller de to
  *  andre). "Transfer listed by request" (parameter 6 = +0x4e & 8 ved åbning, parameter 0xe = +0x45 ≠ 0) kan KUN vælges, når spilleren allerede er
@@ -215,7 +222,15 @@ export function cmSetTransferStatus(g: GameState, p: Player, o: TransferStatusIn
   c.b4e = flags;
   const auto = o.auto ?? (o.price === null && !!(flags & 4));
   const formula = valueTarget(p);
-  setSquadStatus(g, p, o.price, o.status || 0xff, flags, rand);
+  // 0x8f7f42–0x8f7f83: åbnet fra nyheden 0xbc1 → plads 6 = 1, plads 7 = den valgte status, plads 9 = +0x4e (før ændringerne); efter 0x8ce0e0
+  // (0x8f7fc1) plads 0xa = dens ud (*ud = 1: uden status før og transfer-/lejelistet – 1–4 med +0x4e & 3, 5 med & 1)
+  const n = o.news !== undefined ? g.news.find((x) => x.id === o.news && x.key === 'cm.assure' && x.link?.id === p.id) : undefined;
+  const old = ((c.b4f ?? statusCode(p) << 4) >> 4) & 0xf, next = o.status || 0xff;
+  setSquadStatus(g, p, o.price, next, flags, rand);
+  if (n) {
+    const ud = old === 0 && ((next >= 1 && next <= 4 && (flags & 3) !== 0) || (next === 5 && (flags & 1) !== 0)) ? 1 : 0;
+    n.params = { ...n.params, ans: 1, st: s8(o.status & 0xff), f9: s8(flags), ud };
+  }
   if (p.loan) { syncFlags(p, c); return; }                                    // 0x8f7fe9: lejekontrakten (type 6) – ingen listning og +0x4e & 4 røres ikke
   if (o.listed) listPlayer(g, p, true, rand);                                  // 0x8f801d: 0x842320(staff, 1)
   else if (c.b4e & 1) c.b4e &= ~1;                                             // 0x8f8056: 0x844280

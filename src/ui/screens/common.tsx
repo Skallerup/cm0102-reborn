@@ -422,6 +422,20 @@ export function newsBody(n: NewsItem) {
   if (n.key.startsWith('cmbe.')) return cmSaleBody(gs(), n);
   // CM 01/02's 0xbde (cmStoriesGame.ts storyBde): brødteksten 0x589480 – plads 5 = 1 → "local", ellers "national"
   if (n.key === 'cmbde.9c651c') { const q = n.params ?? {}; return t('cmbde.9c654c', { player: String(q.player ?? ''), mgr: String(q.mgr ?? ''), paper: t(Number(q.k) === 1 ? 'cmbde.9c666c' : 'cmbde.9c6640') }); }
+  // CM 01/02's 0xbc1 "seeks assurances" (cmPlayerData.ts assuranceNews_4d9840): teksten 0x4d9a90 – besvaret (plads 6 ≠ 0, plads 9 ≠ −1):
+  // trupstatussen (plads 7, 1–7) i en af fem tabeller (plads 8 = 9 → uændret; plads 9 & 2 lejelistet, & 1 transferlistet; plads 8 & 1 / & 2 taget af
+  // listen) og med 0x8ce0e0's ud (plads 0xa) reaktionen: plads 9 & 1 forvirret, status 1 glad, 2/3 skuffet over rollen, ellers skuffet
+  if (n.key === 'cm.assure') {
+    const q = n.params ?? {}, ps = newsParams(n);
+    const out = [t('cm.assure.body', ps)];
+    const st = Number(q.st ?? 0), f8 = Number(q.f8 ?? 0), f9 = Number(q.f9 ?? 0);
+    if (q.ans && f9 !== -1) {
+      const tab = f8 === f9 ? 'N' : f9 & 2 ? 'L' : f9 & 1 ? 'T' : f8 & 1 ? 'R' : f8 & 2 ? 'O' : 'N';
+      if (st >= 1 && st <= 7) out.push(t(`cm.assure.v.${tab}${st}`, ps));
+      if (q.ud) out.push(t(`cm.assure.r.${f9 & 1 ? 'confused' : st === 1 ? 'pleased' : st === 2 || st === 3 ? 'hoping' : 'disappointed'}`, ps));
+    }
+    return out.join('\n\n');
+  }
   // 0x1774 besvaret (felt 1 = 1/2): "{club} offer you the position of manager." + "You have accepted/declined this job offer."
   if (n.key === 'news.jobOffer' && (n.params?.st === 1 || n.params?.st === 2)) return `${t('news.jobOffer.lead', newsParams(n))} ${t(n.params.st === 1 ? 'news.jobOffer.acc' : 'news.jobOffer.dec')}`;
   const k = bodyKey(n);
