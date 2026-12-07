@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-07 – Skudt live (v0.48.42): dq-23: investments +674 % = støj (overtagelse 0x59e940 som porten; formændenes værdier trækkes pr. frø hos os, ens i oraklet). Rettet +0x166 = 10 ved spilstart (0x596593–0x5965d8, +0x6d endnu 0 ved 0x5961d0); BALLOG i lockstep; fp 6e75e8d782e99da7→956280bf798f4b79
 - 2026-12-07 – Skudt live (v0.48.41): dq-03: parseren cm0102.ts klemmer positioner/sider/Free Role 0..20 (ikke 1..20); reparation kun i sub_535a80 0x536f01 (repairPositions); fillMissing 0x537640 ser nu 0'erne; world genbygget. HN60 lejelistede 369/456→428/449, i alt 1592/1646→1653/1644 (3 frø); fp 55911d646d8690bc→6e75e8d782e99da7
 - 2026-12-07 – Skudt live (v0.48.40): contractManager-fremdrift: dayBeat pr. spiller i run842c00Gen (offer842c00Gen), stallWatch ser beat som liv (hovedtråd + worker); resultat uændret
 - 2026-12-07 – Skudt live (v0.48.39): dq-01 menneskets klub: 0x5d12d5 + nyhed 0xbc1 via 0x4d9840/0x600a50 (tekst 0x4d9a90), Respond 0x78345f → 0x8f66d0, OK 0x8f7f42 (plads 6/7/9/0xa), kræver svar (0x782b70=2); g.cmSquadSt0=2; fp 6d145d6755d2331f→55911d646d8690bc

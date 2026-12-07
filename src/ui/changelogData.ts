@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.42',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Klubbernes stadionforfald starter nu fra samme niveau som i originalen (nogle klubber fik lukkede tribuner/jordvarme for tidligt eller for sent).", en: "⚠ Requires a new game: Clubs' stadium neglect now starts from the same level as in the original (some clubs had stands/undersoil heating closed too early or too late)." },
+    ],
+  },
+  {
     version: '0.48.41',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
