@@ -113,13 +113,19 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
  *  Udløbet 0x4c7ac0 er ikke årsagen (udløbsdatoerne er 2002–2007), og ingen datoforskydning (billedet D = før 0x4c7ac0(D), vi står ved D−1 færdig).
  *  Lockstep tagger nu «ja» for spillere på originalens pensioneringsliste med passeret stopdato som [tilfældige inddata] */
 
+/*  dq-26/27 investments/interestOut (7/12): månedens PLC-post 0x59c81b og renten 0x59c516 er ens med exe'en (disassembleret); summen domineres af
+ *  de sjældne store begivenheder 0x59dd40/0x59e050/0x59e5a0/0x59e940 (rand: hvilke klubber). 3 frø (fs: measure 7362457e42fc/58fb1e826383/
+ *  21422f7684d2): begivenheder > 250k 17/22, 8/7, 7/10 (vores/oraklet); månedsposten uden dem +1,7 %, −2,8 %, −4,7 %; interestOut uden dem
+ *  +1 % (frø 2), +0,2 % (frø 3) – fordelingerne uden klubber med begivenheder */
 /*  dq-19 (6/12): +0x45's 0x10 (R4 0x5d1327, rand(20) pr. dag) – blandt spillere med trupstatus 7 hos begge er andelen oraklets (frø 1/2 8/9:
  *  136/144 og 134/137 af ~285); resten er dq-03 (hvem der har trupstatus 7) og de ikke porterede klagebit (≈1 %, egen fordeling) */
 const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)',
   'kontrakt: flag +0x45': 'kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', 'klub: omdømme': 'klub: omdømme Δ fra start',
   'kontrakt: udløb': 'kontrakt: andel fornyet siden start (samme klub)', 'spiller: 18 interne egenskaber ens': 'udvikling: andel med ændret intern egenskab',
   'spiller: direkte egenskaber ens': 'udvikling: andel med ændret direkte egenskab',
-  'økonomi: sæsonpost interestIn': 'økonomi: sæsonpost interestIn uden managerens klub (£)' };
+  'økonomi: sæsonpost interestIn': 'økonomi: sæsonpost interestIn uden managerens klub (£)',
+  'økonomi: sæsonpost investments': 'økonomi: sæsonpost investments uden klubber med begivenheder (£)',
+  'økonomi: sæsonpost interestOut': 'økonomi: sæsonpost interestOut uden klubber med begivenheder (£)' };
 /*  dq-05 «18 interne egenskaber ens» (6/12): dag 1's 3/227 (Mitchell, Ellender, Pinnock) har alle venstre fod 0 i databasen – cmFeet 0x5374f4 trækker
  *  den svage fod med rand(rand(20)) + 1, og sub_538ec0 lægger min(fødder)·0,75 i afbalanceringen af de interne (nu tagget [tilfældige inddata] i
  *  lockstep). Resten er udviklingen 0x5d38f9 (rand, dag = staff-id mod 365). 3 frø (measure 4d303a57b350/4f6d7ce0af97/236b402a5920) mod oraklet:

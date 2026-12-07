@@ -604,6 +604,10 @@ function compareDay(v: View) {
     if (cf) {
       chk('økonomi: ugens lønsum (fin +0xc) ±2 %', near(cf.wb, m.s32(f + 0xc), 0.02, 50), lab(`${cf.wb} mod ${m.s32(f + 0xc)}`));
       dist('økonomi: ugens lønsum (£)', cf.wb, m.s32(f + 0xc));
+      // dq-26/27 (7/12): Investments = månedens PLC-post (0x59c81b, ≤ ~210k/sæson) + de sjældne store begivenheder 0x59dd40/0x59e050/0x59e5a0/0x59e940
+      // (rand, hvilke klubber der rammes er tilfældigt: Reading 6,77M hos os, 0 i oraklet). Klubber med en begivenhed (> 250k hos en af dem) holdes
+      // ude af fordelingerne for investments og interestOut (renten 0x59c516 af saldoen, som begivenhederne flytter)
+      const evt = Math.round(cf.ty[15] ?? 0) > 250000 || m.s32(f + 0x120 + 4 * 13) > 250000;
       for (let i = 0; i < 18; i++) {
         const mo = i < 2 ? m.u32(f + 0x110 + 8 * i) + m.s32(f + 0x114 + 8 * i) * 4294967296 : m.s32(f + 0x110 + 0x10 + 4 * (i - 2));
         const oo = Math.round(cf.ty[i] ?? 0);
@@ -612,6 +616,7 @@ function compareDay(v: View) {
         dist(`økonomi: sæsonpost ${FINK[i]} (£)`, oo, mo);
         // renterne = 0,25 % af saldoen ved månedens slutning (0x59c516) – formlen er ens (4/8-01 frø 1: renter/(0,0025·saldo) median 1,006 mod 1,005);
         // managerens klub (Arsenal på ferie) sælger tilfældigt (Vieira, dq-06/13/25) og fylder +85k af +71k i summen – fordelingen uden den (7/12)
+        if ((FINK[i] === 'investments' || FINK[i] === 'interestOut') && !evt) dist(`økonomi: sæsonpost ${FINK[i]} uden klubber med begivenheder (£)`, oo, mo);
         if (FINK[i] === 'interestIn' && c.id !== g.userClub) dist('økonomi: sæsonpost interestIn uden managerens klub (£)', oo, mo);
         if (process.env.FINLOG && process.env.FINLOG.split(',').includes(FINK[i]) && oo !== mo) console.log(`  [fin ${today}] ${c.name} ${FINK[i]}: ${oo} mod ${mo}`);
       }
