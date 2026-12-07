@@ -20,7 +20,11 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CACHE = path.join(homedir(), '.cache', 'cm-divergence');
-const WORLD = path.join(CACHE, 'world-dbs2.json');
+// ORACLE_KEEP (7/12): world = præcis oraklets personsæt ved spilstart (første dagsbillede 14/7); uden den får køen startsæt-effekter (fx Arsenal sælger Vieira, dq-13).
+// Dagsbillederne med hel sæson findes kun for frø 1 (s1-3.9.60-e1; s2/s3 dækker ~14 dage), så køen er én kørsel (frø 1). NO_KEEP=1 = gammel world.
+const KEEP_DIR = process.env.DAYSNAP || path.join(homedir(), 'cm0102-engine', 'oracle', 'daysnap', 's1-3.9.60-e1');
+const NO_KEEP = !!process.env.NO_KEEP;
+const WORLD = path.join(CACHE, NO_KEEP ? 'world-dbs2.json' : 'world-dbs2-keep.json');
 const DB = path.join(ROOT, '.orig-db', 'Original-3.9.60-Database-Swedish_fixed');
 const argv = process.argv.slice(2);
 const fromIx = argv.indexOf('--from');
@@ -39,7 +43,7 @@ function loadRaw(): { raw: Raw; ref: string } {
   } else {
     if (!existsSync(WORLD)) {
       mkdirSync(CACHE, { recursive: true });
-      execFileSync('npx', ['tsx', 'scripts/build-cm-data.mts', DB, WORLD, '2001'], { cwd: ROOT, env: { ...process.env, CM_DBSIZE: '2' }, stdio: 'inherit' });
+      execFileSync('npx', ['tsx', 'scripts/build-cm-data.mts', DB, WORLD, '2001'], { cwd: ROOT, env: { ...process.env, CM_DBSIZE: '2', ...(NO_KEEP ? {} : { ORACLE_KEEP: KEEP_DIR }) }, stdio: 'inherit' });
     }
     const r = spawnSync('node', [path.join(ROOT, 'scripts/measure.mjs'), '--', 'env', `WORLD=${WORLD}`, 'STEP=7', 'EX=3', 'JSON_STDOUT=1', 'npx', 'tsx', 'scripts/cm-day-lockstep.ts', '2002-06-30'],
       { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -260,7 +264,7 @@ function writeOut(rows: Row[], raw: Raw, ref: string) {
   const when = new Date().toISOString().slice(0, 10);
   const L: string[] = [];
   L.push(`# Divergenskø – dag for dag mod originalen`, '');
-  L.push(`Genereret ${when} af \`scripts/divergence-queue.ts\` på origin/main ${ref}; ${raw.days.length} ugentlige billeder ${raw.days[0]} → ${raw.days[raw.days.length - 1]} (England, Arsenal, frø 1, 3.9.60, CM_DBSIZE=2). `
+  L.push(`Genereret ${when} af \`scripts/divergence-queue.ts\` på origin/main ${ref}; ${raw.days.length} ugentlige billeder ${raw.days[0]} → ${raw.days[raw.days.length - 1]} (England, Arsenal, frø 1, 3.9.60, CM_DBSIZE=2${NO_KEEP ? '' : ', ORACLE_KEEP = oraklets personsæt'}). `
     + `${tasks.length} opgaver, ${noise.length} støj. Data: \`scripts/data/divergence-queue.json\`. Regenerér: \`npx tsx scripts/divergence-queue.ts\` (kørslen caches af measure.mjs).`, '');
   L.push('Sortering: tidligste afvigelse (uge), derefter påvirkning (spids antal berørte × udholdenhed). Støj = tilfældige inddata, eller fordelingen (gns. vores/oraklet) er inden for ±6 % (tællinger ±3, andele ±0,02) på ≥ 75 % af billederne – en tilnærmelse til oraklets frøspredning. '
     + '«Berørte» = afvigende/tjekkede første dag, spids = største antal en dag. Størrelse: XS ≤ 3 berørte, S < 20 eller < 2 %, M < 20 %, L ellers.', '');
