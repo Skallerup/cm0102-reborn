@@ -344,7 +344,10 @@ export function supporterInit(g: GameState, c: Club, rand: (n: number) => number
   if (v < 5750) v = rand(500) + 5750; else if (v > 10000) v = 10000;
   (g.cmSup ??= {})[c.id] = v;
 }
-const supporters = (g: GameState, c: Club) => g.cmSup?.[c.id] ?? 5000;
+/** tilhængernes tillid [0xb67a44]+73·id+8 (0x599a20 læser den levende værdi): bestyrelsesposten w8, som kampene (0x695240), managerskifterne
+ *  (0x694c80) og sæsonen flytter. dq-45 (7/12): før læste sæsonkortene startværdien g.cmSup (gns. 6000 mod oraklets 7800 ved 29/6-02 i 3 frø →
+ *  sæsonkortsalget −9 %). g.cmSup kun uden bestyrelsesmodulet (ældre spil). */
+const supporters = (g: GameState, c: Club) => g.cmBoard?.rec[c.id]?.w8 ?? g.cmSup?.[c.id] ?? 5000;
 
 // ------------------------------------------------------------------------------------------------ Finance::update_wage_bill 0x598370
 

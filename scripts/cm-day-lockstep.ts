@@ -45,6 +45,7 @@ import { _test as boardTest } from '../src/game/cmBoardGame';
 import { isoToCm } from '../src/game/cmBoard';
 import { FIT_TRACE, dayNum } from '../src/game/cmFitness';
 import { LATE_COUNT } from '../src/game/cmLate';
+import { clubRepMem } from '../src/game/cmPlayerData';
 
 const E = `${homedir()}/cm0102-engine`;
 const KNOWN: [string, string][] = [
@@ -260,6 +261,16 @@ const near = (a: number, b: number, rel: number, abs = 0) => Math.abs(a - b) <= 
 
 const tabPending: { c: number; name: string; t: number[][] }[] = [];
 /** Comp_Stats-tabelposten (+4, +0x72..+0x75) mod oraklets billede, efter at spillet har kørt billedets dag (se compareDay) */
+const finPending: { c: number; name: string; i: number; mo: number }[] = [];
+function finPost() {
+  for (const { c, name, i, mo } of finPending.splice(0)) {
+    const oo = Math.round(g.cmFin?.[c]?.ty[i] ?? 0);
+    if (!oo && !mo) continue;
+    chk(`økonomi: sæsonpost ${FINK[i]} ±5 %`, near(oo, mo, 0.05, 100), () => `${name}: ${oo} mod ${mo}`);
+    dist(`økonomi: sæsonpost ${FINK[i]} (£)`, oo, mo);
+    if (process.env.FINLOG && process.env.FINLOG.split(',').includes(FINK[i]) && oo !== mo) console.log(`  [fin ${today}] ${name} ${FINK[i]}: ${oo} mod ${mo}`);
+  }
+}
 function tabPost() {
   for (const { c, name, t } of tabPending.splice(0)) {
     const e = boardTest.entryOf(g, c, isoToCm(today));
@@ -610,6 +621,9 @@ function compareDay(v: View) {
       const evt = Math.round(cf.ty[15] ?? 0) > 250000 || m.s32(f + 0x120 + 4 * 13) > 250000;
       for (let i = 0; i < 18; i++) {
         const mo = i < 2 ? m.u32(f + 0x110 + 8 * i) + m.s32(f + 0x114 + 8 * i) * 4294967296 : m.s32(f + 0x110 + 0x10 + 4 * (i - 2));
+        // dq-07 (7/12): kampenes poster (gate 0x59a* fra kampen, bonuses 0x599960 fra 0x4ca6d0) er i oraklets billede MED dagens kampe (lørdagene),
+        // vores side står før dagen – sammenlignes derfor efter billedets dag (finPost, som tabelposten)
+        if (FINK[i] === 'bonuses' || FINK[i] === 'gate') { finPending.push({ c: c.id, name: c.name, i, mo }); continue; }
         const oo = Math.round(cf.ty[i] ?? 0);
         if (!oo && !mo) continue;
         chk(`økonomi: sæsonpost ${FINK[i]} ±5 %`, near(oo, mo, 0.05, 100), lab(`${oo} mod ${mo}`));
@@ -622,6 +636,11 @@ function compareDay(v: View) {
         // Arsenal intet (3 frø); fordelingen uden managerens klub
         if (FINK[i] === 'sold' && c.id !== g.userClub) dist('økonomi: sæsonpost sold uden managerens klub (£)', oo, mo);
         if (process.env.FINLOG && process.env.FINLOG.split(',').includes(FINK[i]) && oo !== mo) console.log(`  [fin ${today}] ${c.name} ${FINK[i]}: ${oo} mod ${mo}`);
+        // dq-45: sæsonkortenes inddata (0x599a20) – kortholdere fin +0x18, uge +0x164, klub +0x73 (snit), +0x80 omdømme, 0xb67a44 +8 (tilhængere)
+        if (process.env.STLOG && FINK[i] === 'seasonTickets' && (oo || mo) && MM) {
+          const cr = g.cmCrowd?.[c.id];
+          console.log(`  [st ${today}] ${c.name} st ${cf.st}/${m.s32(f + 0x18)} wk ${cf.wk}/${m.s8(f + 0x164)} avg ${cr?.[0]}/${m.s32(adr + 0x73)} rep ${clubRepMem(g, c.id)}/${m.s16(adr + 0x80)} sup ${g.cmBoard?.rec[c.id]?.w8 ?? g.cmSup?.[c.id]}/${m.s16(m.u32(MM) + 0x49 * ix + 8)} cap ${cr?.[5]}`);
+        }
       }
     }
     chk('klub: omdømme (+0x80)', (g.cmClubRep?.[c.id] ?? c.rep * 100) === m.s16(adr + 0x80), lab(`${g.cmClubRep?.[c.id]} mod ${m.s16(adr + 0x80)}`));
@@ -857,8 +876,9 @@ for (const [, iso, load] of snaps) {
   compareNews(v, prev);
   // tabelposten: spil billedets dag færdig (dagens kampe) og kør dens dagsskifte (cmBoardDaily → 0x684cd0 for ligaerne med dagens resultater)
   // uden at spille næste dags kampe (pauseBefore) – begge er med i oraklets billede
-  if (tabPending.length) {
+  if (tabPending.length || finPending.length) {
     while (g.date < iso || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
+    finPost();
     continueGame(() => true);
     tabPost();
   }

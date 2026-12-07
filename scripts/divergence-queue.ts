@@ -176,6 +176,11 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  end oraklets hukommelse 14/7. Med ORACLE_KEEP-world (oraklets personsæt) sælger Arsenal intet til 25/8 i 3 frø (measure 136b1926dc6b/
  *  52ad2a288eb4/61cf625dbaba), og summen over alle klubber 25/8 er 57,3/54,9/35,0M mod oraklets 45,1M (frø 1); uden ORACLE_KEEP 81,9M = 47,9M + Arsenals
  *  34,0M (a5b05cacfe4e). Ingen portfejl – fordelingen uden managerens klub (rel 0,3 som sold). */
+/*  dq-07 bonuses (7/12, ORACLE_KEEP-world): målingen. Oraklets lørdagsbillede har dagens kampe med (også gate: 18/8 55,8k mod 104,8k), lockstep
+ *  sammenlignede før dagen. Med bonuses/gate efter billedets dag (cm-day-lockstep finPost) er bonusserne vores/orakel 3 frø (measure 563125245da2/
+ *  b340664f34ba/befdc7ef258b): frø 1 27/10 8518/9183, 18/5 30209/31770; frø 2 20/10 8398/8569, 4/5 30554/30970; frø 3 8643/8132, 31380/31090 →
+ *  inden for frøspredningen (oraklet selv 8132–9183). Logikken 0x4ca6d0 (mål/assist/CS×assist via 0x599960, venskab/reserve/B-hold) = cmBonusPaid/
+ *  afterAppearance. NB gate efter dagen: vores +5–8 % for høj i alle 3 frø (fx 4/5 2,83M/2,59M) – egen opgave. */
 /*  dq-06 +0x80 (7/12, ORACLE_KEEP-world): (1) dag 1 (Villa 7000/7002, Newcastle 7000/7001) er målingen: oraklets 14/7-billede har dagens kampe
  *  (Intertoto R3, 1. kamp – også de to klubbers spilleres moral afviger dag 1), lockstep sammenligner starten før dagen; vores egne 14/7-kampe
  *  (1-1, 0-0) flyttede ikke omdømmet (lille turneringsvægt i 0x6d3de0) → støj. (2) apr–jun-svingene i gns. er ±500 op/nedrykning (0x869480/
