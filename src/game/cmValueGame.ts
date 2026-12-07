@@ -123,17 +123,15 @@ export function cmValuesApply(g: GameState, players?: Iterable<Player>): number 
 
 const dayOfYear = (iso: string) => { const y = +iso.slice(0, 4); return Math.round((Date.parse(iso.slice(0, 10) + 'T00:00:00Z') - Date.UTC(y, 0, 1)) / 86400000); };
 
-/** Dagens 0x4c7ec5 (sim.ts, lige efter CONTRACT_MANAGER-porten): menneskets spillere hver dag, computerens på ulige dage i året – for hastighedens
- *  skyld kun klubberne i de valgte lande (resten den 1. i måneden, training.ts monthlyValues – *estimeret*: originalen regner dem også på ulige dage) */
+/** Dagens 0x4c7ec5 (sim.ts, lige efter CONTRACT_MANAGER-porten): menneskets spillere hver dag, computerens på ulige dage i året – alle i
+ *  hukommelsen (klubberne uden for de valgte lande via den vedvarende hukommelse, cmValuePersist.ts) */
 export function cmValuesDaily(g: GameState): number {
-  if (!cmValueOn(g) || g.date.slice(8, 10) === '01') return 0;
+  if (!cmValueOn(g)) return 0;
   const odd = dayOfYear(g.date) % 2 !== 0;
-  const active = new Set(g.activeNations ?? []);
   const ps: Player[] = [];
   for (const p of Object.values(g.players)) {
     if (!p.club || !p.contract || p.virtual) continue;
-    const home = p.loan?.from ?? p.club;
-    if (isHumanClub(home) || (odd && active.has(g.clubs[home]?.nation ?? -1))) ps.push(p);
+    if (odd || isHumanClub(p.loan?.from ?? p.club)) ps.push(p);
   }
   const t0 = performance.now();
   const n = ps.length ? cmValuesApply(g, ps) : 0;

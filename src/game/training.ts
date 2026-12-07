@@ -7,7 +7,7 @@ import { gs } from './state';
 import type { CoachArea, Player, Role, Staff } from './types';
 import { valueFromCA } from './data/generate';
 import { formulaValueGbp, originalValueGbp, repTriple } from './originalValue';
-import { cmValueOn, cmValuesApply } from './cmValueGame';
+import { cmValueOn } from './cmValueGame';
 import { ROLE_WEIGHTS, naturalRole } from './attributes';
 import { isHumanClub } from './humans';
 import { squad } from './state';
@@ -218,8 +218,7 @@ export function monthlyValues() {
     p.value = g.econ ? cashRound(Math.max(1000, v)) : roundV(Math.max(1000, v));
     p.rep = Math.max(1, Math.min(100, p.rep * 0.97 + ((p.ca - 40) * 0.55) * 0.03));
   }
-  // originalens værdi 0x4d0c60 for alle med kontrakt (de valgte landes klubber også på ulige dage – cmValuesDaily)
-  if (cmValueOn(g)) cmValuesApply(g);
+  // (originalens værdi 0x4d0c60 for spillerne med kontrakt: dagligt i cmValuesDaily – computerens på ulige dage, menneskets hver dag)
 }
 
 function roundV(v: number) {

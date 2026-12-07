@@ -85,5 +85,7 @@ mark(`slut ${gs().date}`);
 const t3 = performance.now();
 const mem = process.memoryUsage();
 if (process.env.CM_GAME_CACHE_USE === '1') console.error('cache', GAME_CACHE_STATS);
+// VALUES=1: tiden for spillernes værdi (cmValuesDaily, cmValueGame.ts) og den vedvarende hukommelse (cmValuePersist.ts)
+if (process.env.VALUES === '1') { const { VALUE_STATS } = await import('../src/game/cmValueGame'); const { PERSIST_STATS } = await import('../src/game/cmValuePersist'); console.error('værdier', JSON.stringify(VALUE_STATS), `${(VALUE_STATS.ms / Math.max(1, VALUE_STATS.days)).toFixed(1)} ms/dag`, JSON.stringify(PERSIST_STATS)); }
 console.log(`samlet ${doHash ? all.digest('hex').slice(0, 16) : '-'}`);
 console.error(`tid: json ${(t1 - t0).toFixed(0)} ms · createGame ${(t2 - t1).toFixed(0)} ms · spil ${((t3 - t2 - hashMs) / 1000).toFixed(1)} s (hash ${(hashMs / 1000).toFixed(1)} s) · rss ${(mem.rss / 1e6).toFixed(0)} MB heap ${(mem.heapUsed / 1e6).toFixed(0)} MB`);
