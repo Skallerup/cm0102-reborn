@@ -800,11 +800,14 @@ function compareDay(v: View) {
   }
   // ---------------- transfers (TRANSFER_MANAGER +0x862, se ct-season-club.ts for felterne)
   const tmA = m.u32(0xde1f54), arr = m.u32(tmA + 0x862), nT = m.s32(tmA + 0x86a);
+  const clubByName = new Map(Object.values(g.clubs).map((c) => [c.name, c] as const));
+  const feeBand = (f: number) => (f < 100000 ? '<£100k' : f < 500000 ? '£100k–500k' : f < 2000000 ? '£500k–2M' : '≥£2M');
+  const mvPid = new Map<object, number>();
   const engIx = (ix: number) => ix >= 0 && str(m, m.u32(v.C + 0x245 * ix + 0x53) + 4, 51) === 'England';
   const memKinds: Record<string, number> = {};
   let sameDeal = 0, memPairedDeals = 0;
   const ourMoves = new Map<number, { to: number; from: number; fee: number; loan?: boolean; date: string }[]>();
-  for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= start && mv.date <= today) (ourMoves.get(p.id) ?? ourMoves.set(p.id, []).get(p.id)!).push(mv);
+  for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= start && mv.date <= today) { (ourMoves.get(p.id) ?? ourMoves.set(p.id, []).get(p.id)!).push(mv); mvPid.set(mv, p.id); }
   for (let i = 0; i < nT; i++) {
     const r = arr + 37 * i, y = m.s16(r + 0x1f), d = dayIso(m.s16(r + 0x1d), y);
     if (!d || d < start || d > today) continue;
@@ -818,6 +821,12 @@ function compareDay(v: View) {
     const userName = g.clubs[g.userClub]?.name ?? '';
     const userDeal = (from >= 0 && str(m, v.C + 0x245 * from + 4, 51) === userName) || (to >= 0 && str(m, v.C + 0x245 * to + 4, 51) === userName);
     if (!userDeal) memKinds[kind] = (memKinds[kind] ?? 0) + 1;
+    // dq-06/07 (7/12): opdeling pr. købers division og beløbsklasse (køb med sum / klubløs til en engelsk klub)
+    if (!userDeal && to >= 0 && engIx(to) && (kind === 'køb med sum' || kind === 'klubløs skriver under')) {
+      const cl = clubByName.get(str(m, v.C + 0x245 * to + 4, 51)); const tier = cl ? (g.leagues[cl.league]?.tier ?? '?') : '?';
+      memKinds[`${kind} div ${tier}`] = (memKinds[`${kind} div ${tier}`] ?? 0) + 1;
+      if (kind === 'køb med sum') { const fb = `${kind} ${feeBand(m.s32(r + 0x18))}`; memKinds[fb] = (memKinds[fb] ?? 0) + 1; }
+    }
     const pid = pair.get(m.s32(r));
     if (pid !== undefined) {
       memPairedDeals++;
@@ -853,6 +862,12 @@ function compareDay(v: View) {
     if (mv.from === g.userClub || mv.to === g.userClub) continue;
     const kind = mv.loan ? 'leje' : !mv.to ? 'kontrakt udløbet (fri)' : !mv.from ? 'klubløs skriver under' : mv.bosman ? 'forkontrakt-skifte (art 4)' : mv.fee > 0 ? 'køb med sum' : 'køb uden sum';
     ourKinds[kind] = (ourKinds[kind] ?? 0) + 1;
+    if (engClub(mv.to) && (kind === 'køb med sum' || kind === 'klubløs skriver under')) {
+      const tier = g.leagues[g.clubs[mv.to].league]?.tier ?? '?';
+      ourKinds[`${kind} div ${tier}`] = (ourKinds[`${kind} div ${tier}`] ?? 0) + 1;
+      if (kind === 'køb med sum') { const fb = `${kind} ${feeBand(mv.fee)}`; ourKinds[fb] = (ourKinds[fb] ?? 0) + 1; }
+    }
+    if (kind === 'kontrakt udløbet (fri)' && process.env.DEBUG_FREE) console.log(`    [fri] ${mv.date} ${g.players[mvPid.get(mv)!]?.last} fra ${g.clubs[mv.from]?.name}`);
   }
   // leje slut (art 4): vores lejeaftaler noteres ikke ved afslutningen – lejerne mellem to billeder sammenlignes (en leje, der både starter og
   // slutter mellem to billeder, ses ikke)
