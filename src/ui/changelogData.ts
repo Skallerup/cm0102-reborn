@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.29',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillersøgningens filtre som i CM 01/02: Language viser landets tre sprog, Contract har \"Unprotected\", Include Squad har Senior/Reserve, og fanen Attributes har \"Match\" (hvor mange af de valgte egenskaber der skal opfyldes).", en: "Player Search filters as in CM 01/02: Language lists your nation's three languages, Contract gains \"Unprotected\", Include Squad gains Senior/Reserve, and the Attributes tab gains \"Match\" (how many of the chosen attributes must be met)." },
+    ],
+  },
+  {
     version: '0.48.28',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
