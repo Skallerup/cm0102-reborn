@@ -57,6 +57,8 @@ const KNOWN: [string, string][] = [
 const until = process.argv[2] ?? '2002-06-30';
 // dagsbillederne (scripts/oracle-day-snaps.py → DAYSNAP-mappen, index.json): hver STEP. dag (1 = hver dag, 7 = pr. uge); ellers de 4 kendte
 const dayIx = process.env.SNAPS ? null : readDaySnapIndex(process.env.DAYSNAP ?? DEFAULT_DAYSNAP);
+// (dq-23b) en DAYSNAP-sti uden index.json faldt før stille tilbage til frø 1's KNOWN-billeder (dq-23 sammenlignede frø 2/3 med frø 1)
+if (process.env.DAYSNAP && !dayIx) throw new Error(`DAYSNAP ${process.env.DAYSNAP}: ingen index.json`);
 const STEP = Math.max(1, Number(process.env.STEP ?? 1));
 type Snap = [string, string, () => SparseMem];
 const snaps: Snap[] = dayIx
