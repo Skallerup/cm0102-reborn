@@ -47,7 +47,7 @@ const kinds: Record<string, number> = {};
 let feeSum = 0;
 for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) {
   if (mv.date < start || (!engClub(mv.from) && !engClub(mv.to))) continue;
-  const kind = mv.loan ? 'leje' : !mv.to ? 'kontrakt udløbet (fri)' : !mv.from ? 'klubløs skriver under' : mv.fee > 0 ? 'køb med sum' : 'køb uden sum';
+  const kind = mv.loan ? 'leje' : !mv.to ? 'kontrakt udløbet (fri)' : !mv.from ? 'klubløs skriver under' : mv.bosman ? 'forkontrakt-skifte (art 4)' : mv.fee > 0 ? 'køb med sum' : 'køb uden sum';
   kinds[kind] = (kinds[kind] ?? 0) + 1;
   if (kind === 'køb med sum') feeSum += mv.fee * GBP;
 }

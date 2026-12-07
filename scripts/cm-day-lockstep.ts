@@ -681,13 +681,18 @@ function compareDay(v: View) {
   for (let i = 0; i < nT; i++) {
     const r = arr + 37 * i, y = m.s16(r + 0x1f), d = dayIso(m.s16(r + 0x1d), y);
     if (!d || d < start || d > today) continue;
-    const art = m.u8(r + 0x1c), own = m.s32(r + 0x14), other = m.s32(r + 0x10);
-    const from = art === 4 ? other : own, to = art === 4 ? own : other;
+    // art 4 = forkontrakt-skiftet (0x8c9720 @0x8c9984–0x8c9996: kontrakttilbud med sum 0 og tidsnibble 3/4 → art 4), skrevet af samme 0x8c9720
+    // som art 0 og med samme felter (+0x14 = den gamle klub, +0x10 = den nye) – ikke en lejeafslutning (før: byttet om og kaldt «leje slut i
+    // historikken», mens vores forkontrakter (mv.bosman) blev talt som «køb uden sum» – dq-46/dq-49)
+    const art = m.u8(r + 0x1c), from = m.s32(r + 0x14), to = m.s32(r + 0x10);
     if (!engIx(from) && !engIx(to)) continue;
-    const kind = art === 0 ? (from < 0 ? 'klubløs skriver under' : m.s32(r + 0x18) > 0 ? 'køb med sum' : 'køb uden sum') : art === 2 ? 'leje' : art === 3 ? 'kontrakt udløbet (fri)' : art === 4 ? 'leje slut i historikken (art 4)' : `art ${art}`;
-    memKinds[kind] = (memKinds[kind] ?? 0) + 1;
+    const kind = art === 0 ? (from < 0 ? 'klubløs skriver under' : m.s32(r + 0x18) > 0 ? 'køb med sum' : 'køb uden sum') : art === 2 ? 'leje' : art === 3 ? 'kontrakt udløbet (fri)' : art === 4 ? 'forkontrakt-skifte (art 4)' : `art ${art}`;
+    // managerens klub (Arsenal på ferie) køber/sælger tilfældigt – holdes ude af tællingerne på begge sider (som interestIn, 0f04f395)
+    const userName = g.clubs[g.userClub]?.name ?? '';
+    const userDeal = (from >= 0 && str(m, v.C + 0x245 * from + 4, 51) === userName) || (to >= 0 && str(m, v.C + 0x245 * to + 4, 51) === userName);
+    if (!userDeal) memKinds[kind] = (memKinds[kind] ?? 0) + 1;
     const pid = pair.get(m.s32(r));
-    if (pid !== undefined && art !== 4) {
+    if (pid !== undefined) {
       memPairedDeals++;
       const toName = to >= 0 ? str(m, v.C + 0x245 * to + 4, 51) : '';
       const ok = (ourMoves.get(pid) ?? []).some((mv) => (g.clubs[mv.to]?.name ?? '') === toName && (art === 2) === !!mv.loan);
@@ -701,8 +706,8 @@ function compareDay(v: View) {
     const memTo = new Map<number, string[]>();
     for (let i = 0; i < nT; i++) {
       const r = arr + 37 * i, d = dayIso(m.s16(r + 0x1d), m.s16(r + 0x1f)); if (!d || d < start || d > today) continue;
-      const art = m.u8(r + 0x1c); if (art === 4) continue;
-      const to = m.s32(r + 0x14); (memTo.get(m.s32(r)) ?? memTo.set(m.s32(r), []).get(m.s32(r))!).push(to >= 0 ? str(m, v.C + 0x245 * to + 4, 51) : '');
+      const art = m.u8(r + 0x1c); if (art === 5) continue;
+      const to = m.s32(r + 0x10);   // +0x10 = den nye klub (k7-seasons.ts, målt 1/9-01 på 253/253 køb) (memTo.get(m.s32(r)) ?? memTo.set(m.s32(r), []).get(m.s32(r))!).push(to >= 0 ? str(m, v.C + 0x245 * to + 4, 51) : '');
     }
     const back = new Map([...pair].map(([a, b]) => [b, a]));
     for (const [pid, mvs] of ourMoves) {
@@ -717,7 +722,8 @@ function compareDay(v: View) {
   const ourKinds: Record<string, number> = {};
   for (const [, mvs] of ourMoves) for (const mv of mvs) {
     if (!engClub(mv.from) && !engClub(mv.to)) continue;
-    const kind = mv.loan ? 'leje' : !mv.to ? 'kontrakt udløbet (fri)' : !mv.from ? 'klubløs skriver under' : mv.fee > 0 ? 'køb med sum' : 'køb uden sum';
+    if (mv.from === g.userClub || mv.to === g.userClub) continue;
+    const kind = mv.loan ? 'leje' : !mv.to ? 'kontrakt udløbet (fri)' : !mv.from ? 'klubløs skriver under' : mv.bosman ? 'forkontrakt-skifte (art 4)' : mv.fee > 0 ? 'køb med sum' : 'køb uden sum';
     ourKinds[kind] = (ourKinds[kind] ?? 0) + 1;
   }
   // leje slut (art 4): vores lejeaftaler noteres ikke ved afslutningen – lejerne mellem to billeder sammenlignes (en leje, der både starter og
