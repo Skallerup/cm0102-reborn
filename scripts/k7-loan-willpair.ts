@@ -134,5 +134,28 @@ async function calls() {
   for (const l of out) console.log(l);
 }
 
+/** lejebuddenes udfald SNAP → TO (CM_AIAI-tællerne + de lukkede lejebud pr. tilstand) – til sammenligning med oraklets 0x84af00/0x4ce4e0 */
+async function aiai() {
+  await import('../src/game/newgame'); const { continueGame, quickPlayUserMatch } = await import('../src/game/sim'); const { applyAction } = await import('../src/game/actions'); const { gs } = await import('../src/game/state');
+  const { loadOrCreate } = await import('./lib/snapshot');
+  const { CM_AIAI } = await import('../src/game/transfers');
+  const w = JSON.parse(readFileSync(process.env.WORLD!, 'utf8'));
+  const advance = (g: import('../src/game/types').GameState, until: string) => {
+    let guard = 0;
+    while ((g.date < until || !g.dayDone || g.pendingFixture) && guard++ < 100000) {
+      if (!g.userClub) { const o = g.jobOffers.find((id) => g.clubs[id]?.manager === 0); if (o) applyAction({ t: 'acceptJob', club: o }); else for (const id of g.vacancies.slice(0, 3)) applyAction({ t: 'applyJob', club: id }); }
+      const r = continueGame(); if (r?.match) quickPlayUserMatch();
+    }
+  };
+  loadOrCreate({ world: w, worldFile: process.env.WORLD, club: 'Arsenal', seed: Number(process.env.CM_SEED ?? 1), mode: 'authentic', managerName: 'Test Smoke', advanceTag: 'k7b6f0', advance, date: process.env.SNAP ?? '2001-11-30' });
+  const g = gs();
+  const before = { ...CM_AIAI }; const k0 = g.cmTmKept?.length ?? 0;
+  advance(g, process.env.TO ?? '2001-12-31');
+  const d: Record<string, number> = {}; for (const k of Object.keys(CM_AIAI) as (keyof typeof CM_AIAI)[]) if (CM_AIAI[k] !== before[k]) d[k] = CM_AIAI[k] - before[k];
+  console.log('CM_AIAI', JSON.stringify(d));
+  const st: Record<string, number> = {}; for (const x of (g.cmTmKept ?? []).slice(k0)) if (x.loan) { const k = `st${x.st.toString(16)}${x.created >= (process.env.SNAP ?? '2001-11-30') ? '' : ' (før)'}`; st[k] = (st[k] ?? 0) + 1; }
+  console.log('lukkede lejebud', JSON.stringify(st));
+}
+
 const [mode, f] = process.argv.slice(2);
-(mode === 'oracle' ? oracle(f) : mode === 'calls' ? calls() : ours(f)).catch((e) => { console.error(e); process.exit(1); });
+(mode === 'oracle' ? oracle(f) : mode === 'calls' ? calls() : mode === 'aiai' ? aiai() : ours(f)).catch((e) => { console.error(e); process.exit(1); });
