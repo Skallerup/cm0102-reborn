@@ -294,9 +294,10 @@ export function cmFinanceNewGame(g: GameState, world: CMWorld, seed: number): vo
       // hele den udfyldte post (+0x0e..+0x22) til 0x69d1b0's forenelighed med formanden (ev = club +0xbf med np)
       if (cc && pool.length) { cc[0] = np.a[0x16 - 0x0e]; cc[1] = np.a[0x1d - 0x0e]; cc[4] = np.a.slice(0, 21); }
     }
-    // 0x5965a2: +0x166 efter velstanden (ejer stadion: 5 rig / 15 gæld, ellers 10)
-    const band = wealthBand(bal, repOf(g, c));
-    const s166 = b6d(c) && band !== 0 ? (band > 0 && band <= 2 ? 5 : 15) : 10;
+    // 0x596593–0x5965d8: +0x166 efter velstanden (club +0x6d ≠ 0: 5 rig / 15 gæld, ellers 10). +0x6d (ejer stadion, 0x8298fd) er endnu 0,
+    // når init_for_club kører ved spilstarten – oraklet 14/7-01 har +0x166 = 10 i alle 92 engelske ligaklubber (3 frø), mens +0x6d = 1 i 90
+    // (dq-23, 7/12). Vejen 5/15 nås derfor aldrig her.
+    const s166 = 10;
     g.cmFin[c.id] = { wb: 0, top: 0, st: 0, share: f32(0.1), wk: 3, s165: 0, s166, status, chair, tm: blank(), lm: blank(), ty: blank(), ly: blank() };
     if (!fin) continue;
     if (world.clubBalance?.[c.id] === undefined) c.balance = bal / gbp(g, c);

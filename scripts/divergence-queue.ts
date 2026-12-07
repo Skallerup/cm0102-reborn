@@ -131,6 +131,12 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
  *  de sjældne store begivenheder 0x59dd40/0x59e050/0x59e5a0/0x59e940 (rand: hvilke klubber). 3 frø (fs: measure 7362457e42fc/58fb1e826383/
  *  21422f7684d2): begivenheder > 250k 17/22, 8/7, 7/10 (vores/oraklet); månedsposten uden dem +1,7 %, −2,8 %, −4,7 %; interestOut uden dem
  *  +1 % (frø 2), +0,2 % (frø 3) – fordelingerne uden klubber med begivenheder */
+/*  dq-23 «sæsonpost investments (£)» rå sum (7/12, støj + én rettelse): +674 % 4/8 = én begivenhed (frø 1 Reading 6,74M 31/7). 26/1 summen
+ *  vores/oraklet 25,7M/104M, 36,2M/36,9M, 54,4M/95,5M (3 frø, measure 359c534f5c17 m.fl.) – fortegnet skifter; uden de store ens. Overtagelsen
+ *  0x59e940 disassembleret = porten. De store beløb følger formændenes np (+0x0f/+0x20/+0x16/+0x1d), som oraklet har ENS i alle 3 frø (udfyldt
+ *  før frøet), vores trukket pr. frø for ~1/3 af klubberne (261 klub×frø: 87–115 forskellige) – derfor rammer oraklet de samme klubber
+ *  (Sheffield United 3/3, Everton 2/3): tilfældige inddata. Rettet undervejs: +0x166 ved spilstarten = 10 for alle (+0x6d er 0 ved 0x5961d0;
+ *  oraklet 92/92 i 3 frø, vores før 24 med 5/15). BALLOG=1 i lockstep viser saldo, +0x165/+0x166, formandens np, +0x82 og +0x6d pr. klub. */
 /*  dq-19 (6/12): +0x45's 0x10 (R4 0x5d1327, rand(20) pr. dag) – blandt spillere med trupstatus 7 hos begge er andelen oraklets (frø 1/2 8/9:
  *  136/144 og 134/137 af ~285); resten er dq-03 (hvem der har trupstatus 7) og de ikke porterede klagebit (≈1 %, egen fordeling) */
 /*  dq-41 «kontrakt: type (+0x35)» (7/12, afsluttet – støj): type 1 = udløbet (0x4c7ac0 sætter +0x35 & 0xc1 | 1 på udløbsdagen; ellers kun

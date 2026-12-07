@@ -658,6 +658,7 @@ function compareDay(v: View) {
     const bal = m.u32(f) + m.s32(f + 4) * 4294967296, ob = Math.round(c.balance * GBP);
     chk('økonomi: saldo ±1 %', near(ob, bal, 0.01, 1000), lab(`${ob} mod ${bal}`));
     dist('økonomi: saldo (£)', ob, bal);
+    if (process.env.BALLOG) console.log(`  [bal ${today}] ${c.name}: ${ob} mod ${bal} s165 ${g.cmFin?.[c.id]?.s165} mod ${m.u8(f + 0x165)} s166 ${g.cmFin?.[c.id]?.s166} mod ${m.u8(f + 0x166)} ch ${JSON.stringify(g.cmFin?.[c.id]?.chair)} ${JSON.stringify(g.cmChair?.[c.id]?.slice(0, 2))} mod ${(() => { const p = m.u32(adr + 0xbf); const np = p ? m.u32(p + 0x69) : 0; return np ? [0x0f, 0x20, 0x16, 0x1d].map((o) => (m.u8(np + o) << 24) >> 24).join(',') : '-'; })()} plc ${g.cmFinRaw?.[c.id]?.[1]} mod ${m.u8(adr + 0x82)} b6d ${m.u8(adr + 0x6d)}`);
     { const o64 = (k: number) => m.u32(f + 0x110 + 8 * k) + m.s32(f + 0x114 + 8 * k) * 4294967296;
       salPending.push({ c: c.id, bal, tr: o64(1) - o64(0) - m.s32(f + 0x120 + 4 * 7), evt: m.s32(f + 0x120 + 4 * 13) > 250000,
         mp: Array.from({ length: 18 }, (_, i) => i < 2 ? o64(i) : m.s32(f + 0x120 + 4 * (i - 2))) }); }
