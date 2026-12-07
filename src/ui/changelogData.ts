@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.35',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Computerklubberne sætter ikke længere ældre spillere, der har meldt deres pensionering, uden for truppen resten af sæsonen.", en: "AI clubs no longer leave older players who have announced their retirement out of their squad plans for the rest of the season." },
+    ],
+  },
+  {
     version: '0.48.34',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
