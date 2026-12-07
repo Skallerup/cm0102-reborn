@@ -103,6 +103,10 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
  *  oraklets (3 frø: over 25 år 1,20 % mod 1,24 %, under 25 år 5,53 % mod 4,89 %) */
 /*  interestIn (7/12): renterne = 0,25 % af saldoen ved månedsslut (0x59c516) er ens; managerens klubs tilfældige salg (dq-06/13/25) dominerer
  *  summen – fordelingen uden managerens klub */
+/*  dq-12 «kontrakt: findes» (7/12, ikke afsluttet): dag 1 (Taribo West ja/Alain Sutter nej) = byttede klubløse underskrifter (tr-pool, støj);
+ *  3 frø (STEP=7) samme forløb 0 → 13-15 (okt) → 27 (jan) → 38-47 (maj) → 137-147 (30/6). Frø 1 (measure 6a49ab3ac82c): 1/2 24 ja/15 nej
+ *  (balanceret), 30/6 101 ja/46 nej – vi beholder ~55 kontrakter ved sæsonslut, som originalen har frigivet. Næste: frø 2/3 med retning og
+ *  «spiller: klub» + CON_DUMP (vores udløbsdato) for ja-spillerne: udløbsdagen 0x4c7ac0 (sat fri/trupstatus 7) eller dagsforskydningen 29/6↔30/6 */
 /*  dq-19 (6/12): +0x45's 0x10 (R4 0x5d1327, rand(20) pr. dag) – blandt spillere med trupstatus 7 hos begge er andelen oraklets (frø 1/2 8/9:
  *  136/144 og 134/137 af ~285); resten er dq-03 (hvem der har trupstatus 7) og de ikke porterede klagebit (≈1 %, egen fordeling) */
 const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)',
