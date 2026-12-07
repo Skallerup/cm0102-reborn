@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.27',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spiller- og stabssøgning (klassisk) er tættere på originalen: 11 rækker pr. side, alfabetisk standardsortering, nye visninger Contract/Stats/More Stats og forbedret filterdialog (sprog).", en: "Player & Staff Search (classic) is closer to the original: 11 rows per page, alphabetical default sort, new Contract/Stats/More Stats views and an improved filter dialog (language)." },
+    ],
+  },
+  {
     version: '0.48.26',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
