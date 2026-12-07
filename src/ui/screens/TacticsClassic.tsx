@@ -14,6 +14,7 @@ import { FORMATIONS, autoSelect, available, changeFormation, neutralPlayerInstru
 import { cmMatchOn } from '../../game/cmPlayerData';
 import type { Fixture, Player, PlayerInstructions, Slot, Tactic } from '../../game/types';
 import { aiTactic } from '../../game/sim';
+import { oppPreview } from '../../game/cmOppPreview';
 import { avgRating } from '../../game/season';
 import { t } from '../../i18n';
 import { ClassicFoot, CxDrop, useClassicDialog, type DropItem } from '../classic';
@@ -318,7 +319,7 @@ export function ClassicTactics() {
         </div>
       )}
       {piSlot !== null && tac.lineup[piSlot] > 0 && (
-        <PlayerInstrDialog tac={tac} slot={piSlot} onClose={() => setPiSlot(null)} onOk={(cm) => { change(applyPlayerInstr(tac, cm)); setPiSlot(null); }} />
+        <PlayerInstrDialog tac={tac} slot={piSlot} opp={oppPreviewList()} onClose={() => setPiSlot(null)} onOk={(cm) => { change(applyPlayerInstr(tac, cm)); setPiSlot(null); }} />
       )}
       <ClassicFoot cols="3fr 1fr">
         <button className="cx-tac-cancel" onClick={cancel}>{t('common.cancel')}</button>
@@ -514,3 +515,18 @@ export function PenaltyTakers({ tac, players, change, onClose }: { tac: Tactic; 
 /** CM 01/02: konditionen i grønt ved 100 %, ellers orange */
 const Cond = ({ p }: { p: Player }) => <span className={p.condition >= 99.5 ? 'cx-cond-full' : 'cx-cond-low'}>{Math.round(p.condition)}%</span>;
 const roleRank = (p: Player) => ['GK', 'CB', 'FB', 'DM', 'CM', 'WM', 'AM', 'W', 'ST'].indexOf(naturalRole(p));
+
+/** Marking Man-menuen før kampen (0x8ab480(i, 1) = Tactics +0xdf0[i], 0x8abe30): næste modstanders forudsagte 11 + bænk – nummer og navn */
+function oppPreviewList(): { id: number; num?: number; name: string; initials: string }[] {
+  const g = gs();
+  const key = `${g.date}|${g.userClub}`;
+  if (oppCache?.key === key) return oppCache.list;
+  const pv = oppPreview(g.userClub);
+  const list = !pv ? [] : pv.ids.flatMap((id) => {
+    const p = id === null ? undefined : g.players[id];
+    return p ? [{ id: p.id, num: p.number, name: `${p.first} ${p.last}`.trim(), initials: `${p.first?.[0] ?? ''}${p.last?.[0] ?? ''}` }] : [];
+  });
+  oppCache = { key, list };
+  return list;
+}
+let oppCache: { key: string; list: ReturnType<typeof oppPreviewList> } | null = null;

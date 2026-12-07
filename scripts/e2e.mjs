@@ -1158,7 +1158,10 @@ async function run(look) {
     await page.locator('.cx-pidlg .cx-pidlg-row', { hasText: 'Marking' }).locator('.cx-tich', { hasText: 'Man' }).click();
     if (!(await page.locator('.cx-pidlg-opp', { hasText: 'Opposition' }).count())) throw new Error('Marking Man viser ikke Opposition-cellen');
     await page.locator('.cx-pidlg-opp .cx-pidlg-pick').click();
-    if ((await page.locator('.cx-pidlg-oppmenu button').count()) < 1) throw new Error('Opposition-menuen er tom');
+    // før kampen (0x8abe30): med en kamp inden for 8 dage næste modstanders forudsagte 11 + bænk (0x8ab480(i, 1)) + "Opposition", ellers kun "Opposition"
+    const nOpp = await page.locator('.cx-pidlg-oppmenu button').count();
+    if (nOpp !== 1 && nOpp < 12) throw new Error(`Opposition-menuen før kampen: ${nOpp} punkter (1 eller 11 + bænk + Opposition)`);
+    if (!/Opposition/.test(await page.locator('.cx-pidlg-oppmenu button').last().innerText())) throw new Error('Opposition-menuens sidste punkt er ikke Opposition');
     await page.locator('.cx-pidlg-oppmenu button').last().click();
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-spillerinstruktioner.png` });
     await page.locator('.cx-pidlg .cx-tidlg-foot button.primary').click();

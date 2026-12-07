@@ -471,7 +471,12 @@ export function aiPickCtx(clubId: number, aiControlled = false): AiPickCtx | nul
 
 /** klubbens senest valgte taktik i listen (0x8967d0, pick_team og omrokeringen 0x6e1aa0) til 0x896290 efter kampen */
 const chosenTactic = new Map<number, number>();
-export function setChosenTactic(clubId: number | undefined, index: number): void { if (clubId !== undefined) chosenTactic.set(clubId, index); }
+export function setChosenTactic(clubId: number | undefined, index: number): void { if (clubId !== undefined) { chosenTactic.set(clubId, index); clubTactic.set(clubId, index); } }
+/** Tactics +0x601: klubbens taktikindeks (word pr. klub, 0x8967d0 skriver, 0x896290 lader det stå; nulstillet til 0 ved 0x893dc0) –
+ *  0x896660(klub, 0) for en computerklub læser det (fx taktikskærmens forudsagte modstanderhold 0x8abe30) */
+const clubTactic = new Map<number, number>();
+export function clubTacticIndex(clubId: number): number { return clubTactic.get(clubId) ?? 0; }
+registerCarry('aiTeam.clubTactic', () => (clubTactic.size ? [...clubTactic] : NO_CARRY), (v: [number, number][]) => { clubTactic.clear(); for (const [k, x] of v) clubTactic.set(k, x); }, () => clubTactic.clear());
 // carry.ts: udtagelser uden et efterfølgende 0x896290 bliver liggende (som i originalen) – følger med en kopi/et gemt spil
 registerCarry('aiTeam.chosenTactic', () => (chosenTactic.size ? [...chosenTactic] : NO_CARRY), (v: [number, number][]) => { chosenTactic.clear(); for (const [k, x] of v) chosenTactic.set(k, x); }, () => chosenTactic.clear());
 /** Tactics::record_tactic_result 0x896290 (kaldt ved 0x6ba9a0 efter kampen): begge holds taktik får resultatet – springes helt over, når et
