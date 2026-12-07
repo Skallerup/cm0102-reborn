@@ -40,11 +40,16 @@ describe('B-holdene som CM 01/02 (original DB, ægte tilstand)', () => {
     for (const c of Object.values(g.clubs)) if (g.nations[c.nation]?.name === 'Spain') for (const p of squad(c.id)) expect(p.reserves).toBeFalsy();
   });
 
-  it('create_game 0x541e60: moderklub + B-hold højst 48 spillere', () => {
+  it('create_game 0x541e60: moderklub + B-hold højst 48 spillere på listen +0xd7 (club.dat-pladserne, world cmRaw.squadOrd)', () => {
+    // kun spillerne på klubbens pladsliste tæller – en spiller med klubben i +0x39 uden plads bliver (oraklet frø 1: Real Oviedo C.F. B m.fl.)
+    const ord = (world as unknown as { cmRaw: { squadOrd: Record<number, number[]> } }).cmRaw.squadOrd;
+    const onList = (cid: number) => { const s = new Set(ord[cid] ?? []); return squad(cid).filter((p) => !p.virtual && s.has(p.id)).length; };
+    let n = 0;
     for (const c of Object.values(g.clubs)) {
       const b = bTeamOf(g, c.id);
-      if (b !== null) expect(squad(c.id).filter((p) => !p.virtual).length + squad(b).filter((p) => !p.virtual).length).toBeLessThanOrEqual(48);
+      if (b !== null) { n++; expect(onList(c.id) + onList(b)).toBeLessThanOrEqual(48); }
     }
+    expect(n).toBeGreaterThan(20);
   });
 
   it("Relegate To 'B' Team / Promote To 'A' Team (0x4cbb60/0x4cbd20): kontrakten og lønnen bliver hos Barcelona", () => {

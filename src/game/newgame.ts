@@ -668,7 +668,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     fillSquad(c, sq, lvl, date, seed);
   }
   // ægte CM 01/02 (create_game 0x541e60): moderklub + B-hold højst 48 spillere tilsammen (cmBTeam.ts)
-  if (cmStartGame || cmRawLogic) trimLinkedSquads(g);
+  if (cmStartGame || cmRawLogic) trimLinkedSquads(g, cm?.cmRaw?.squadOrd);
   // trøjenumre: alle i hver trup får et unikt nummer
   for (const c of Object.values(g.clubs)) ensureNumbers(c.id);
   // førstehold og reservehold (CM 01/02): de 25 bedste på førsteholdet, resten i reserverne – ægte CM 01/02: kun klubber med reservehold

@@ -217,15 +217,27 @@ export function moveLinked(g: GameState, p: Player, cid: number): boolean {
 }
 
 /** 0x541e60 (create_game): moderklub + B-hold højst 48 spillere – de laveste efter nuværende omdømme fjernes, mindst to målmænd bliver */
-export function trimLinkedSquads(g: GameState): void {
+export function trimLinkedSquads(g: GameState, ord?: Record<number, number[]>): void {
   if (!bTeamsOn(g)) return;
+  // klubbens pladser +0xd7 i club.dat's rækkefølge (world cmRaw.squadOrd) – kun spillerne på listen (en spiller med klubben i +0x39, men uden
+  // plads, tælles ikke: oraklet frø 1, Real Oviedo/Real Sporting/Espanyol B); ældre world-filer uden listen: hele truppen i id-orden
+  const slots = (cid: number): Player[] => {
+    const sq = squad(cid).filter((p) => !p.virtual);
+    const o = ord?.[cid];
+    if (!o) return sq;
+    const by = new Map(sq.map((p) => [p.id, p]));
+    return o.map((id) => by.get(id)).filter((p): p is Player => !!p);
+  };
   for (const c of Object.values(g.clubs).sort((x, y) => x.id - y.id)) {
     const l = links(g).get(c.id);
     if (!l?.first) continue;
-    // 0x541f90(klub, liste, 1): førsteholdets 50 pladser, så B-holdets, op til 100 (de genererede spillere id ≥ [0xae2364] springes over)
-    const list: (Player | null)[] = [...squad(c.id), ...squad(l.other)].filter((p) => !p.virtual).slice(0, 100);
+    // 0x541f90(klub, liste, 1): førsteholdets 50 pladser, så B-holdets, op til 100 (de genererede spillere id ≥ [0xae2364] springes over) –
+    // pladsernes rækkefølge afgør qsort'ens lige omdømmer (frø 1: 140 af 140 som oraklet, i id-orden 109)
+    const list: (Player | null)[] = [...slots(c.id), ...slots(l.other)].slice(0, 100);
     while (list.length < 100) list.push(null);
-    const rep = (p: Player) => p.cmRepMem?.[1] ?? p.cmRep?.[1] ?? 0;
+    // +0xb er databasens tal (ingen = 0): create_game kører 0x541e60 før 0x524d70 og sub_535a80's udfyldning (cmRepMem) – oraklet ved 0x524d70
+    // (trim524.fnt) har stadig 0 for spillere uden omdømme i databasen
+    const rep = (p: Player) => p.cmRep?.[1] ?? 0;
     // 0x5402f0: tom bagerst, ellers faldende efter +0xb
     msvcQsort(list, (a, b) => (!a ? (b ? 1 : 0) : !b ? -1 : rep(b) - rep(a)));
     let bl = 0, gk = 0;

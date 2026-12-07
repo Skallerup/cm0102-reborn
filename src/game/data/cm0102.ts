@@ -65,6 +65,9 @@ export interface CMWorld extends WorldData {
     coach15?: Record<number, number>;
     /** club.dat's trænerpladser +0xd3 (assistent) og +0x19f ×5 (staff-id'er, −1 = tom) pr. klub i spillet – spilstartens pladser (cmCoachSlots.ts) */
     slots?: Record<number, number[]>;
+    /** club.dat's trup +0xd7 (spillernes id'er i pladsernes rækkefølge, kun spillere i world-filen) for klubberne i Spanien/Tyskland/Portugal –
+     *  create_game 0x541e60 (cmBTeam.trimLinkedSquads) bygger sin liste i denne rækkefølge, før qsort 0x945333 (de lige omdømmer) */
+    squadOrd?: Record<number, number[]>;
     /** club.dat +100 status (1 professionel, 2 semiprofessionel, 3 amatør) og +119 (mindste tilskuertal) – computerens trupplan 0x83cb40/0x7bca90 */
     clubStat?: Record<number, [number, number] | [number, number, number, number]>;
     /** club_comp.dat +105 (turneringens omdømme, i hukommelsen +0x69) pr. turnerings-id (ligaen `CM<id>`, Europa 326/328/330) */
@@ -479,7 +482,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
 
   // klubber
   const CL = new Reader(files['club.dat']);
-  type RawClub = { id: number; name: string; short: string; nation: number; division: number; lastDiv: number; lastPos: number; rep: number; status: number; stadium: number; maxAtt: number; fg: number; bg: number; balance: number; avgAtt: number; minAtt: number; training: number; manager: number; rivals: [number, number, number]; prefs: number[]; plc: number; chairman: number; slots: number[] }
+  type RawClub = { id: number; name: string; short: string; nation: number; division: number; lastDiv: number; lastPos: number; rep: number; status: number; stadium: number; maxAtt: number; fg: number; bg: number; balance: number; avgAtt: number; minAtt: number; training: number; manager: number; rivals: [number, number, number]; prefs: number[]; plc: number; chairman: number; slots: number[]; squad: number[] }
   const rawClubs: RawClub[] = [];
   for (let o = 0; o + 581 <= files['club.dat'].byteLength; o += 581) {
     rawClubs.push({
@@ -500,6 +503,8 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       plc: CL.i8(o + 130), chairman: CL.i32(o + 191),
       // trænerpladserne: assistenten +0xd3 og de fem trænere +0x19f (staff-id'er, −1 = tom) – klubposten i hukommelsen har samme opbygning (0x245)
       slots: [0xd3, 0x19f, 0x1a3, 0x1a7, 0x1ab, 0x1af].map((k) => CL.i32(o + k)),
+      // truppens 50 pladser +0xd7 (staff-id'er, −1 = tom) i filens rækkefølge – klubposten i hukommelsen har samme (0x541e60 bygger sin liste herfra)
+      squad: Array.from({ length: 50 }, (_, k) => CL.i32(o + 0xd7 + 4 * k)),
     });
   }
   // ligaer: divisioner med mindst 8 klubber; niveau efter omdømme inden for landet
@@ -580,6 +585,8 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     valueClub[c.id] = [nv ? (25 * x * x + c.rep) / (f * 1000) : 0, nv?.[1] ?? 0, 0, c.manager];
   }
   const inGame = new Set(clubs.map((c) => c[0]));
+  // klub-id → har klubben et land (club +0x53 ≠ 0) – 0x52d23c gør personer i en klub uden land klubløse
+  const clubNatOk = new Map(rawClubs.map((c) => [c.id, nationIdx.has(c.nation)]));
   for (const id of Object.keys(valueClub)) if (!inGame.has(+id)) delete valueClub[+id];
   // managerne (club.dat 207 → staff.dat): navnet i clubs[7], så spillet bruger databasens rigtige managere
   {
@@ -733,7 +740,11 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       // [12][14..17] (kun den originale database) = fødselsdatoen som i staff.dat (+0x10 dag, +0x12 år), fødselsåret +0x18 og spillerposten (+0x61
       // findes: 1) – sub_535a80's kontrol 0x537c47 for ikke-spillere (newgame.ts cmStaffDob): alder uden for 29..75 → ny dato
       if (opts.cmMem) { const pr = S.i32(o + PLAYER_REF); bx.push(S.i16(o + 16), S.i16(o + 18), S.i16(o + 24), pr >= 0 && playerAt.has(pr) ? 1 : 0); }
-      const row: NonNullable<CMWorld['staff']>[number] = [core && here ? club : 0, fn, ln, nation, dob, core ? (here ? job : 0) : job, att, ca, S.i16(np + 10), S.i32(o), tac, raw, bx, S.date(o + 62) ?? '', [S.i32(o + 0x24), S.u8(o + 0x28), nationIdx.get(S.i32(o + 30)) ?? -1]];
+      // [13] ankomsten +0x3e – indlæseren 0x528540 (0x52d2d1): klubløs (+0x39 = 0, også klub uden land: 0x52d23c), uden landshold (+0x24) og med
+      // ikke-spillerpost (+0x69), ankomst før 1/1-1998 (årstallet sammenlignes uden fortegn; intet årstal = 0) → 0x549f70(1, 8, 1997) = 1/9-1997
+      const clubless = club < 0 || (clubNatOk.has(club) && !clubNatOk.get(club));
+      const joined = clubless && S.i32(o + 0x24) < 0 && (S.i16(o + 64) & 0xffff) < 1998 ? '1997-09-01' : S.date(o + 62) ?? '';
+      const row: NonNullable<CMWorld['staff']>[number] = [core && here ? club : 0, fn, ln, nation, dob, core ? (here ? job : 0) : job, att, ca, S.i16(np + 10), S.i32(o), tac, raw, bx, joined, [S.i32(o + 0x24), S.u8(o + 0x28), nationIdx.get(S.i32(o + 30)) ?? -1]];
       // [15] = hukommelsen (0x524d70), [16] = [klubben +0x39 (databasens id, −1 = ingen), jobbet +0x3d] – kun til Staff Search
       if (sMem) { const m = sMem(o); if (m === 0 && !core) continue; row.push(m === 0 ? [] : m, [club, job]); }
       (core ? staff : staffX).push(row);
@@ -1126,7 +1137,10 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     const rep: [number, number, number] = [S.i16(po + 9), S.i16(po + 11), S.i16(po + 13)];
     const feet: [number, number] = [Math.max(0, Math.min(20, lf)), Math.max(0, Math.min(20, rf))];
     const fr = Math.max(1, Math.min(20, get('FreeRole')));
-    const n2 = nationIdx.get(S.i32(o + 30)), joined = S.date(o + 62);
+    // 0x52d2d1 (som stabens [13]): klubløs, uden landshold, med ikke-spillerpost og ankomst før 1998 → 1/9-1997
+    const c0 = S.i32(o + 57), np0 = NON_REF >= 0 && nonAt.has(S.i32(o + NON_REF));
+    const reset52d = np0 && (c0 < 0 || (clubNatOk.has(c0) && !clubNatOk.get(c0))) && S.i32(o + 0x24) < 0 && (S.i16(o + 64) & 0xffff) < 1998;
+    const n2 = nationIdx.get(S.i32(o + 30)), joined = reset52d ? '1997-09-01' : S.date(o + 62);
     // databasens CA under 1 (ikke sat) for en klubspiller: caRaw – originalens 0x536c72 (sub_535a80, CA uden for 1..200) finder på en (newgame.ts
     // missingCA); oraklet 14/7-01: 338 med CA 1 i hukommelsen mod vores 1.228, da den blev klemt til 1 (de klubløse har ca 0 – tf)
     const caRaw = S.i16(po + 5) < 1 && tf === undefined && opts.cmMem ? S.i16(po + 5) : undefined;
@@ -1256,11 +1270,16 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   const chair = Object.fromEntries(finClubs.filter((c) => chairOf.has(c.chairman)).map((c) => [c.id, chairOf.get(c.chairman)!])) as Record<number, number[]>;
   const chairPrefs = Object.fromEntries(finClubs.filter((c) => chairPrefOf.has(c.chairman)).map((c) => [c.id, chairPrefOf.get(c.chairman)!])) as Record<number, number[]>;
 
+  // 0x540a50's lande (cmBTeam.ts B_NATIONS) – kun dér kan en klub have et B-hold
+  const B_SQ = new Set(['Spain', 'Germany', 'Portugal']);
+  const plIds = new Set(players.map((r) => r[0] as number));
   return {
     kind: 'cm0102', version: 1, attrScale: 'stored', source: 'Championship Manager 01/02 (brugerens egen installation)', season: 2001,
     nations, leagues, clubs, playerFields: fields, players, names: pool, ratings, clubRep, clubColors, clubFinance, valueClub,
     cmRaw: { names539, coach15,
       slots: Object.fromEntries(rawClubs.filter((c) => inGame.has(c.id) && c.slots.some((x) => x >= 0)).map((c) => [c.id, c.slots])),
+      squadOrd: Object.fromEntries(rawClubs.filter((c) => inGame.has(c.id) && B_SQ.has(natName.get(c.nation) ?? ''))
+        .map((c) => [c.id, c.squad.filter((x) => x >= 0 && plIds.has(x))] as const).filter(([, l]) => l.length)),
       clubRep: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined).map((c) => [c.id, c.rep])), nationRep: [...nationIdx.keys()].map((id) => nationVal.get(id)![1]),
       clubStat: Object.fromEntries(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id)).map((c) => [c.id, [c.status, c.minAtt, c.lastDiv, c.lastPos]])),
       compRep: Object.fromEntries([...[...comps.entries()].map(([id, c]) => [id, c.rep] as [number, number]), ...natCompRep]),
