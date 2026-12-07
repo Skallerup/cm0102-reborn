@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.44',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Bestyrelsens fyringsovervejelse sammenligner nu også manageren med klubløse managere, der kun findes i spillets hukommelse (fx Joe Royle), som i originalen.", en: "When considering sacking the manager, the board now also compares him with unemployed managers held only in the game's memory (e.g. Joe Royle), as in the original." },
+    ],
+  },
+  {
     version: '0.48.43',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
