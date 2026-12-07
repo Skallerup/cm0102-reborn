@@ -106,6 +106,10 @@ const stats = new Map<string, Map<string, Stat>>();     // felt → dag → tal
 const dists = new Map<string, Map<string, Dist>>();
 const sysOf = (f: string) => f.split(':')[0];
 let today = '';
+// dq-42 (7/12): tabPost's dagsskifte (continueGame(() => true)) kører næste dags 0x59b9c0 (søndagens sæsonkort/løn/merchandise) – er næste
+// billede dagen efter (dagsbillederne 29/6 → 30/6), stod vi en dag foran oraklet (frø 1 30/6: sæsonkort uge 2 mod 1, +55 %). Økonomiposterne
+// sammenlignes da med tilstanden før dagsskiftet.
+let finBefore: { date: string; fin: GameState['cmFin'] } | undefined;
 const futDue = new Set<number>();
 // ATTRDUMP=<fil> (dq-07): alle direkte egenskaber ved første billede [id, navn, egenskab, db, vores, oraklet, dbCA, CA, oraklets CA, dbAll, db-række]
 const attrDump: unknown[] = [];
@@ -672,7 +676,7 @@ function compareDay(v: View) {
     { const o64 = (k: number) => m.u32(f + 0x110 + 8 * k) + m.s32(f + 0x114 + 8 * k) * 4294967296;
       salPending.push({ c: c.id, bal, tr: o64(1) - o64(0) - m.s32(f + 0x120 + 4 * 7), evt: m.s32(f + 0x120 + 4 * 13) > 250000,
         mp: Array.from({ length: 18 }, (_, i) => i < 2 ? o64(i) : m.s32(f + 0x120 + 4 * (i - 2))) }); }
-    const cf = g.cmFin?.[c.id];
+    const cf = (finBefore && finBefore.date < today && g.date >= today ? finBefore.fin : g.cmFin)?.[c.id];
     if (cf) {
       chk('økonomi: ugens lønsum (fin +0xc) ±2 %', near(cf.wb, m.s32(f + 0xc), 0.02, 50), lab(`${cf.wb} mod ${m.s32(f + 0xc)}`));
       dist('økonomi: ugens lønsum (£)', cf.wb, m.s32(f + 0xc));
@@ -942,6 +946,7 @@ for (const [, iso, load] of snaps) {
   if (tabPending.length || finPending.length || salPending.length) {
     while (g.date < iso || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
     finPost();
+    finBefore = { date: g.date, fin: structuredClone(g.cmFin) };
     continueGame(() => true);
     tabPost();
   }

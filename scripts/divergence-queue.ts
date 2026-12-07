@@ -246,6 +246,7 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  8/9→26/1 21-23 0,89/1,31/1,26 mod 1,52/1,11/1,47 (overlap). Kløften opstår aug–sep ved ens kampantal → næste spor: udviklingens øvrige
  *  inddata (K: trænerne/anlæg/managerens np+0x22 i aug–sep efter stabsskiftene, divisionens +0x69) og spillets snit 0x5d5a60 (dq-06: lavere hos
  *  os – det burde dog give MERE udvikling, D = (X − snit)·4,5). */
+<<<<<<< HEAD
 /*  dq-16 «CA Δ fra start 21-23» (7/12, 2 runder, 3 frø; scripts/k7-devcalls.ts AGEMIN=0 AGEMAX=99 START=1, scripts/dv-trace-dump.ts + dev-orc-ca.ts
  *  mod dv2/dagsbilleder s1): IKKE spilletiden og ikke udviklingskaldet. Hele hukommelsespuljen 14/7→29/9 total/rå/omfordeling pr. alder = oraklets
  *  (21-23 0,45 mod 0,51/0,43/0,50). England div. 1–4, 21-23, 14/7→14/11: orakel 1,43 (rå 3,98, omfordeling −2,56) mod 1,03/1,13/1,11 (rå 3,78/
@@ -253,6 +254,13 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  1,496 mod 1,499/1,452/1,498, slut-K 1,198 mod 1,178/1,158/1,146; dCA pr. kald med T > 0 3,89 mod 3,75/3,74/3,53 (SE ≈ 0,25 med n = 585 og ét
  *  orakelfrø). Resten ligger inden for ét orakelfrøs stikprøvestøj; næste skridt kun hvis flere orakelfrø med dv-spor viser det: trænerpladserne
  *  efter stabsskiftene (K −2..−4 % i frø 2/3). */
+=======
+/*  dq-42 «sæsonpost seasonTickets» (7/12, støj + målefejl): 0x599a20/0x59b4c0 som porten (dq-45). Frø 1's 30/6 +55 % (1336k/862k) var lockstep:
+ *  dagsbillederne 29/6 → 30/6, og tabPost's dagsskifte kørte 30/6's søndag (sæsonkortuge 2 mod oraklets 1) før sammenligningen – rettet i
+ *  cm-day-lockstep (finBefore): frø 1 30/6 835k/862k (measure dcebbc918fe6). Frø 2/3 (justeret) 818k/836k, 829k/853k: uge ens, kortholdere −3/−4 %,
+ *  inddata tilhængere (bestyrelsens w8) −3 %, snit −0,5 %, omdømme ens → resten følger w8 (resultaterne); pr. klub ±5 % (Barnsley w8 4021/8786) er
+ *  klubbernes egne resultater, ikke 0x599a20. */
+>>>>>>> c2389d8e (dq-42 sæsonkort: målefejl i lockstep (dagsbilleder 29/6→30/6 – tabPost's dagsskifte kørte 30/6's søndag før sammenligningen; finBefore). Frø 1 30/6 1336k→835k mod oraklets 862k; frø 2/3 −2/−3 % = tilhængernes w8 (resultater), støj. Spillet uændret)
 const DIST_TOL: Record<string, number | { rel: number }> = { 'økonomi: saldo Δ fra start uden handler og begivenheder (£)': { rel: 0.15 }, 'økonomi: saldo uden for posterne Δ fra start (£)': 1, 'klub: omdømme Δ fra start': 8, 'udvikling: CA Δ fra start 24-29': 0.2, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold uden managerens klub (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
