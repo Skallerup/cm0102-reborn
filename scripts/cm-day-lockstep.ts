@@ -254,6 +254,32 @@ const oracleSeason = (() => { try { return JSON.parse(readFileSync(dayIx && exis
 const FINK = ['bought', 'sold', 'otherOut', 'interestOut', 'fines', 'maintenance', 'wages', 'dividends', 'bonuses', 'signOn', 'gate', 'otherIn', 'prize', 'seasonTickets', 'interestIn', 'investments', 'tv', 'merch'];
 const near = (a: number, b: number, rel: number, abs = 0) => Math.abs(a - b) <= Math.max(abs, rel * Math.max(Math.abs(a), Math.abs(b)));
 
+const tabPending: { c: number; name: string; t: number[][] }[] = [];
+/** Comp_Stats-tabelposten (+4, +0x72..+0x75) mod oraklets billede, efter at spillet har kørt billedets dag (se compareDay) */
+function tabPost() {
+  for (const { c, name, t } of tabPending.splice(0)) {
+    const e = boardTest.entryOf(g, c, isoToCm(today));
+    if (!e) continue;
+    const o = [e.played & 0xff, e.pos & 0xff, e.p73 & 0xff, e.p74 & 0xff, e.p75 & 0xff], or = t[1];
+    t[0] = o;
+    const lab = (x: string) => () => `${name}: ${x}`;
+    chk('bestyrelse: tabelpost kampe (+4)', o[0] === or[0], lab(`${o[0]} mod ${or[0]}`));
+    // dq-10 (6/12): nøglen 0x4c0720 er 1:1 (fnreplay pred0101m: den oversatte 0x4c0720/0x6e2000/0x6e6340 = oraklet 441/441; vores port = den
+    // oversatte for alle klubber uden udfyldt omdømme, fx Leeds/Man Utd/WBA). Resten er spillerdelens nuværende omdømme (0x6e6340 flag 0x40):
+    // 0 i databasen → sub_535a80 trækker det ved indlæsningen (fillReputation, egen talrække) – gns. pr. plads 14052 mod vores 14152 (n 189)
+    chk('bestyrelse: tabelpost +0x72 (udgangsplacering) [tilfældige inddata]', o[1] === or[1], lab(`${o[1]} mod ${or[1]}`));
+    if (o[0] === or[0]) {
+      chk('bestyrelse: tabelpost +0x73 (placering nu)', o[2] === or[2], lab(`${o[2]} mod ${or[2]} (${o[0]} kampe)`));
+      chk('bestyrelse: tabelpost +0x74/+0x75 (bedst/dårligst)', o[3] === or[3] && o[4] === or[4], lab(`${o[3]}/${o[4]} mod ${or[3]}/${or[4]} (nu ${o[2]}/${or[2]}, ${o[0]} kampe)`));
+    }
+    // +4 og +0x73 følger kampprogrammet (dq-33, cal-rng) og resultaterne (dq-35, kampmotorens talrække): den enkelte klubs værdi er støj,
+    // fordelingen er målet (divergence-queue.ts parrer felt og fordeling ved navnet). +0x74/+0x75 (0x684cd0) er ens hele vejen (frø 1, 1588 tjek)
+    dist('bestyrelse: tabelpost kampe (+4)', o[0], or[0]);
+    dist('bestyrelse: tabelpost +0x73 (placering nu)', o[2], or[2]);
+    dist('bestyrelse: tabelpost +0x74 bedst', o[3], or[3]);
+    dist('bestyrelse: tabelpost +0x75 dårligst', o[4], or[4]);
+  }
+}
 function compareDay(v: View) {
   const m = v.m;
   // aftalte fremtidige skifter (add_future_transfer 0x8cb9a0): vores med dato ≤ billedets dag (dem, 0x8cbbe0 gennemfører i dagens morgen) og
@@ -595,22 +621,10 @@ function compareDay(v: View) {
       const rows = m.u32(sp + 0xc), nr = m.s32(sp + 0x14);
       let row = 0;
       for (let i = 0; i < nr && i < 200; i++) if (m.s32(rows + 0x76 * i) === m.s32(adr)) { row = rows + 0x76 * i; break; }
-      const e = row ? boardTest.entryOf(g, c.id, isoToCm(today)) : null;
-      if (row && e) {
-        const o = [e.played & 0xff, e.pos & 0xff, e.p73 & 0xff, e.p74 & 0xff, e.p75 & 0xff], or = [m.u8(row + 4), m.u8(row + 0x72), m.u8(row + 0x73), m.u8(row + 0x74), m.u8(row + 0x75)];
-        tpost = [o, or];
-        chk('bestyrelse: tabelpost kampe (+4)', o[0] === or[0], lab(`${o[0]} mod ${or[0]}`));
-        // dq-10 (6/12): nøglen 0x4c0720 er 1:1 (fnreplay pred0101m: den oversatte 0x4c0720/0x6e2000/0x6e6340 = oraklet 441/441; vores port = den
-        // oversatte for alle klubber uden udfyldt omdømme, fx Leeds/Man Utd/WBA). Resten er spillerdelens nuværende omdømme (0x6e6340 flag 0x40):
-        // 0 i databasen → sub_535a80 trækker det ved indlæsningen (fillReputation, egen talrække) – gns. pr. plads 14052 mod vores 14152 (n 189)
-        chk('bestyrelse: tabelpost +0x72 (udgangsplacering) [tilfældige inddata]', o[1] === or[1], lab(`${o[1]} mod ${or[1]}`));
-        if (o[0] === or[0]) {
-          chk('bestyrelse: tabelpost +0x73 (placering nu)', o[2] === or[2], lab(`${o[2]} mod ${or[2]} (${o[0]} kampe)`));
-          chk('bestyrelse: tabelpost +0x74/+0x75 (bedst/dårligst)', o[3] === or[3] && o[4] === or[4], lab(`${o[3]}/${o[4]} mod ${or[3]}/${or[4]} (nu ${o[2]}/${or[2]}, ${o[0]} kampe)`));
-        }
-        dist('bestyrelse: tabelpost +0x74 bedst', o[3], or[3]);
-        dist('bestyrelse: tabelpost +0x75 dårligst', o[4], or[4]);
-      }
+      // dq-30/31/32 (7/12): oraklets billede er taget EFTER dagens kampe og League::update_table_positions 0x684cd0 (vt+0x68), spillet står på
+      // dagen før – på kampdage manglede vores side dagens kampe (+4) og hele ligaens nye placeringer (også for hold uden kamp: Bradford 0 mod
+      // 14, 0/0 mod 1/24). Tabelposten sammenlignes derfor, når spillet har kørt billedets dag færdig (tabPost nedenfor).
+      if (row) { tpost = [[], [m.u8(row + 4), m.u8(row + 0x72), m.u8(row + 0x73), m.u8(row + 0x74), m.u8(row + 0x75)]]; tabPending.push({ c: c.id, name: c.name, t: tpost }); }
     }
     if (BOARD_DUMP && MM && c.id !== g.userClub) {
       const R = g.cmBoard?.rec[c.id], rb = m.u32(MM) + 0x49 * ix;
@@ -805,7 +819,8 @@ for (const [, iso, load] of snaps) {
   // 30/6's udløb først efter billedet). Dagens kampe/økonomi (tidspunkt 0–2) er dog kørt i billedet – det giver en lille skævhed på kampdage.
   // Spilstarten sammenlignes lige efter createGame (14/7, før dagen).
   const prev = new Date(Date.parse(iso) - 86400000).toISOString().slice(0, 10);
-  if (iso !== start) while (g.date < prev || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
+  // (efter tabelpostens dagsskifte står spillet på billedets dag + 1 før kampene – ved STEP=1 er det næste billedes dag; den spilles ikke)
+  if (iso !== start) while (g.date <= prev && (g.date < prev || !g.dayDone || g.pendingFixture)) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
   const v = scan(load());
   today = iso; days.push(iso);
   if (!pair.size) buildPairs(v);
@@ -813,6 +828,13 @@ for (const [, iso, load] of snaps) {
   compareDay(v);
   if (process.env.ATTRDUMP && !attrDumpDone) { writeFileSync(process.env.ATTRDUMP, JSON.stringify(attrDump)); attrDumpDone = true; }
   compareNews(v, prev);
+  // tabelposten: spil billedets dag færdig (dagens kampe) og kør dens dagsskifte (cmBoardDaily → 0x684cd0 for ligaerne med dagens resultater)
+  // uden at spille næste dags kampe (pauseBefore) – begge er med i oraklets billede
+  if (tabPending.length) {
+    while (g.date < iso || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
+    continueGame(() => true);
+    tabPost();
+  }
   if (process.env.CA_GROUPS) caGroups(v);
 }
 
