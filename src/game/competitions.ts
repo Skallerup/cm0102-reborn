@@ -1014,7 +1014,7 @@ export function recordResult(f: Fixture, res: MatchResultShort) {
     return;
   }
   // (runde 10C) Europa i originalens format: landets point; lodtrækningerne sker på deres dato (cmEurope.ts cmEuroDay)
-  if (comp.meta?.cmEuro) cmEuroResult(f);
+  if (comp.meta?.cmEuro) { cmEuroResult(f); compHooks.cupFixture?.(comp, f); }
   // ny ligafase (samlet tabel)
   if (comp.type === 'continental' && f.stage === 'LP') {
     const h = comp.table.find((r) => r.club === f.home);

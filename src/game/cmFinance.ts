@@ -876,6 +876,22 @@ export function cmCupRoundIds(g: GameState, comp: Competition, f: Fixture): numb
   }
   return null;
 }
+/** Cup::process_fixture 0x51a150, udslagskampene (fixture +0x42 = cup +0x44, 0x51a271): hver spillet kamp (begge ben, omkampe) giver BEGGE hold
+ *  rundepostens +0x5c (0x51a2e4/0x51a313 → Finance 0x5999a0 – Prize), før opgøret afgøres (0x519c90 → pay_round_prize_money). Kun Champions
+ *  Leagues udslagsrunder har beløbet (CLKO: kvartfinalen 1.600.000, semifinalen 2.000.000; finalen 0 – den har +0x60/+0x64); de hjemlige pokalers
+ *  create_round_table skriver 0 (ebx) i alle 20 klasser, UEFA/Intertoto/Super Cup 0 (euro.py). Grænsen fixture +0x28 (år) ≥ cup +0x40 er altid opfyldt. */
+compHooks.cupFixture = (comp, f) => {
+  const g = gs();
+  const euro = comp.meta?.cmEuro;
+  if (!cmFinOn(g) || !f.cm || typeof euro !== 'string') return;
+  const tk = euroTable(euro, f.stage);
+  const r = tk ? cmEuroRows(tk, comp.meta?.cmPO as number | undefined)?.[f.cm.b34] : undefined;
+  const pay = r?.[16] ?? 0;
+  if (pay <= 0) return;
+  const H = g.clubs[f.home], A = g.clubs[f.away];
+  if (H) book(g, H, K.prize, pay);
+  if (A) book(g, A, K.prize, pay);
+};
 compHooks.prize = (club, amount) => { const g = gs(), c = g.clubs[club]; if (c && cmFinOn(g)) book(g, c, K.prize, amount); };
 compHooks.cupTieDone = (comp, f, winner, loser) => {
   const g = gs();

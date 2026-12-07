@@ -19,6 +19,8 @@ export const compHooks: {
   playOverdue?: (compIds: string[], before: string | null, live?: boolean) => void;
   /** (økonomien, cmFinance.ts) en pokalrunde er afgjort for et par: Cup::process_fixture 0x51a150 → pay_round_prize_money 0x522240 */
   cupTieDone?: (comp: Competition, decider: import('./types').Fixture, winner: number, loser: number) => void;
+  /** (økonomien, cmFinance.ts) en spillet udslagskamp i Europa: Cup::process_fixture 0x51a150's rundepost +0x5c til begge hold (0x51a2e4) */
+  cupFixture?: (comp: Competition, f: import('./types').Fixture) => void;
   /** (nyhederne, cmCupNews.ts) det afgjorte opgørs nyhed 0x519690 (type 0x10) til begge hold – false: kampen har ikke originalens koder */
   cupNews?: (comp: Competition, tie: import('./types').Tie, decider: import('./types').Fixture, dec: { code: number; hg: number; ag: number; agg: boolean }) => boolean;
   /** (økonomien, cmFinance.ts) en præmie i pund til klubben (Finance 0x5999a0 – Prize): Champions Leagues gruppepenge (cmEurope.ts) */
