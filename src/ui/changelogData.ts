@@ -9,6 +9,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.16',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Wnt-mærket og Interested-listen for stab og spillere følger nu originalen: klubber, der har personen som mål eller et ventende bud på ham.", en: "The Wnt flag and Interested list for staff and players now follow the original: clubs that are targeting the person or have a pending bid for him." },
+      { da: "Future-linjen 'Honoured to be training alongside' følger nu originalens regel.", en: "The Future line 'Honoured to be training alongside' now follows the original rule." },
+      { da: "Staff Search viser nu stabens Trn- og Bid-mærker som i originalen.", en: "Staff Search now shows staff Trn and Bid flags as in the original." },
+    ],
+  },
+  {
     version: '0.48.15',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

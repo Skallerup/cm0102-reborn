@@ -1,4 +1,7 @@
 # CM Reborn – udgivelseslog
+- 2026-12-07 – Skudt live (v0.48.16): K5 r31: 0x842180 stabens Interested/Wnt; cmInterestedClubs uden 100-spærre (0x484afa/0x87ed60); K5 → 158; fp uændret
+- 2026-12-07 – Skudt live (v0.48.16): K5 r32b: 0x87f6a1 staff +0x5e; K5 → 157; fp uændret
+- 2026-12-07 – Skudt live (v0.48.16): K5 r32a: 0x8cca10/0x8cde70 for stab (Inf-kolonnen)
 - 2026-12-07 – Skudt live (v0.48.15): 0x52d780/0x52d371 ldNat: kun job 5 beholder landsholdet (142 andre mister det; som oraklet). Fund: 23.016 ekstra = tomme reservepladser + 16 menneskepladser; nation −2 = ikke-spillere. 2001-fp eac0b5898d03e1b9 → 0a5240abdcb99b6a
 - 2026-12-07 – Skudt live (v0.48.14): K5 r30: cmReviewNow 0x8c0810 → 0x840d80 på svardagen, 0x849ce0 = 0 → træk 0x8bfcb0; refusedBy-spærre fjernet for ønskelistebud (0x843e10 fjerner fra listen); K5 → 159; fp uændret
 - 2026-12-07 · Internt: 0x524d70 kører også ved Maximum (kun rand(30)-resten 0x5259a5 er tilfældig); spor med frø 1: indgang puljeplads 110/forskydning 18467, 77.369 træk; hukommelsen har 155.738 personer mod staff.dat-ens 132.722, nation −2 får land, 251 klubskift. scripts/trim-replay.ts.
