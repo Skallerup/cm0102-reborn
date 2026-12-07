@@ -959,6 +959,13 @@ for (const [, iso, load] of snaps) {
   const prev = new Date(Date.parse(iso) - 86400000).toISOString().slice(0, 10);
   // (efter tabelpostens dagsskifte står spillet på billedets dag + 1 før kampene – ved STEP=1 er det næste billedes dag; den spilles ikke)
   if (iso !== start) while (g.date <= prev && (g.date < prev || !g.dayDone || g.pendingFixture)) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
+  // 30/6 (dq-02d, 7/12): oraklets billede indeholder forkontraktskifterne (art 4, 0x8cbbe0) dateret billedets dag, og hos os kører dagens
+  // kontraktsystemer i newDay (før kampene). Spillet stilles derfor ALTID på billedets dags newDay (dagsskiftet kørt, kampene ikke) – også
+  // når forrige billede ikke var tabPost (STEP=7); ved STEP=14 har tabPost fra 29/6 allerede gjort det (før læstes 30/6 en dag for sent).
+  if (iso !== start && iso.endsWith('-06-30') && g.date < iso && g.dayDone && !g.pendingFixture) {
+    finBefore = { date: g.date, fin: structuredClone(g.cmFin), bal: Object.fromEntries(Object.values(g.clubs).map((k) => [k.id, k.balance])) };
+    continueGame(() => true);
+  }
   const v = scan(load());
   today = iso; days.push(iso);
   if (!pair.size) buildPairs(v);

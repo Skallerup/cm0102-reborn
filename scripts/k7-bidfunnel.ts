@@ -170,7 +170,8 @@ function report(o: Out, u: Out): void {
     for (const t of x.trs) (by.get(`${t.pid}|${t.to}`) ?? by.set(`${t.pid}|${t.to}`, []).get(`${t.pid}|${t.to}`)!).push(t);
     for (const b of x.bids) { const t = (by.get(`${b.pid}|${b.bix}`) ?? []).find((t) => t.date >= b.first.slice(0, 10)); if (t) b.done = t.date; }
   }
-  const kind = (b: Bid) => (b.loan ? 'leje' : b.free ? 'fri' : 'køb');
+  // bud med beløb 0, der første gang ses i tilstand f/14 (klubløse spillere set efter skiftet), er frie – ikke købsbud (7/12)
+  const kind = (b: Bid) => (b.loan ? 'leje' : b.free || (b.fee === 0 && ['f', '14'].includes(b.states[0])) ? 'fri' : 'køb');
   const L: string[] = [];
   const tab = (title: string, f: (x: Out) => Record<string, Record<string, number>>, cols: string[]) => {
     const A = f(o), B = f(u);
