@@ -78,6 +78,9 @@ const conRows: unknown[] = [];
 /** X44_DUMP=<fil>: kontraktens +0x3d/+0x3e/+0x3f/+0x44 pr. parret engelsk spiller og billede, begge sider (eco-x44) */
 const X44_DUMP = process.env.X44_DUMP ?? '';
 const x44Rows: unknown[] = [];
+/** ST_DUMP=<fil> (dq-02): trupstatus (+0x4f høj nibble) pr. parret engelsk spiller og billede, begge sider, med leje/ankomst/alder */
+const ST_DUMP = process.env.ST_DUMP ?? '';
+const stRows: unknown[] = [];
 const PERS_DUMP = process.env.PERS_DUMP ?? '';
 /** HS_DUMP=<fil> (dq-40): hjemvesætterens 0x5d311d inddata pr. parret spiller og billede, begge sider – start +0x25, +0x18/+0x56/+0x59/+0x5b, bit 0x20000 */
 const HS_DUMP = process.env.HS_DUMP ?? '';
@@ -415,6 +418,7 @@ function compareDay(v: View) {
       // Billederne på kampdage er skæve (oraklets billede har dagens kampe, vores ikke – 14/7 Intertoto Villa/Newcastle +0x3f 10 → 11; 11/8
       // Football League: andel ≠ 0 0,69 mod 0,90). OFFSET=6 STEP=14 = fredagsbilleder. 3 frø 6/12 (fredage): andelen ens, men gns. vores
       // +1,7–2,8 over oraklet fra 17/8 i alle frø (oraklets frøspredning ±0,6), allerede +1,4 i opstarten 20/7 → 3/8 – ikke støj, årsag ikke fundet.
+      if (ST_DUMP) stRows.push([days[days.length - 1], pid, oClub, mClub, (p.cmContract?.b4f ?? 0) >> 4, m.u8(k + 0x4f) >> 4, p.dob, p.loan ? 1 : 0, kl ? 1 : 0, p.joined ?? p.cmJoined ?? '', dayIso(m.s16(a.st + 0x3e), m.u16(a.st + 0x40)), p.cmContract?.b4e ?? 0, m.u8(k + 0x4e), g.clubs[p.club]?.league ?? '', p.ca, m.s16(a.pr + 5)]);
       if (X44_DUMP) { const o = p.cmContract; x44Rows.push([days[days.length - 1], pid, oClub, mClub, o?.b44 ?? 0, o?.b3e ?? 0, o?.b3f ?? 0, o?.b3d ?? 0, m.s8(k + 0x44), m.u8(k + 0x3e), m.u8(k + 0x3f), m.s8(k + 0x3d), (o?.b4f ?? 0) >> 4, m.u8(k + 0x4f) >> 4, o?.b45 ?? 0, m.u32(k + 0x45), p.attrs[ATTRS.indexOf('professionalism' as never)] ?? -1, m.s8(a.st + 0x5b), m.u8(k + 0x4e), p.cmContract?.b4e ?? -1,
         PERS8.map((kk) => p.attrs[ATTRS.indexOf(kk as never)] ?? -1), [0, 1, 2, 3, 4, 5, 6, 7].map((j) => m.s8(a.st + 0x56 + j))]); }
       dist('kontrakt: tilfredshed +0x44 (gns.)', p.cmContract?.b44 ?? 0, m.s8(k + 0x44));
@@ -990,6 +994,7 @@ if (BOARD_DUMP) writeFileSync(BOARD_DUMP, JSON.stringify(boardRows));
 if (CON_DUMP) writeFileSync(CON_DUMP, JSON.stringify(conRows));
 if (FINDES_DUMP) writeFileSync(FINDES_DUMP, JSON.stringify(findesRows));
 if (X44_DUMP) writeFileSync(X44_DUMP, JSON.stringify(x44Rows));
+if (ST_DUMP) writeFileSync(ST_DUMP, JSON.stringify(stRows));
 if (PERS_DUMP) writeFileSync(PERS_DUMP, JSON.stringify(persRows));
 if (HS_DUMP) writeFileSync(HS_DUMP, JSON.stringify(hsRows));
 out(`\n# Dag for dag mod originalen – ${days[0]} → ${days[days.length - 1]} (${days.length} billeder, ${CLUB}, frø 1, ${worldFile})`);

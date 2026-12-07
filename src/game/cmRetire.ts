@@ -494,6 +494,16 @@ function retire(g: GameState, p: Player, e: CmRetEntry, today: string, rand: Ran
 }
 
 /** under bud (TRANSFER_MANAGER::is_player_under_offer 0x8cde70) */
+/** 0x7a7ed0(staff, injury) PLAYER_REGEN: spillerens første post i listen [0xb7434c] – med injury = 1 kun, når årsagen (+0x18) er 8 (en skade
+ *  slutter karrieren), ellers når pensioneringen er meldt (+0x19). Trupplanen 0x83cb40 (@0x83d3cb, arg 1) holder kun de skadesramte uden for
+ *  truppen – ikke dem, der stopper af alder (dq-02: før Player.cmRetire, så 33+-årige med meldt/fundet pensionering blev stående på status 7).
+ *  Spillerne uden for originalens hukommelse står på egen liste (ext) med samme regler. Uden modulet (udvidet spil): Player.cmRetire. */
+export function cmRetireListed(g: GameState, p: Player, injury: boolean): boolean {
+  if (!cmRetireOn(g) || !g.cmRet) return !!p.cmRetire;
+  const e = g.cmRet.list.find((x) => x.id === p.id && !x.st) ?? g.cmRet.ext?.find((x) => x.id === p.id && !x.st);
+  if (!e) return false;
+  return injury ? e.why === 8 : !!e.ann;
+}
 export const underOffer = (g: GameState, p: Player) => g.offers.some((o) => o.player === p.id && (o.status === 'pending' || o.status === 'negotiating' || o.status === 'countered' || o.status === 'accepted'));
 
 /** en forfalden post (0x7a5a73–0x7a6587): aflyst eller gennemført – posten fjernes fra listen */

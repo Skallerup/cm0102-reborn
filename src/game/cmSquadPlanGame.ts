@@ -37,6 +37,7 @@ import { cmShortlistDailyGen, cmShortlistOn } from './cmShortlistGame';
 import { drain, type DayGen } from './dayProgress';
 import { memKnown, nationLoaded } from './cmFinance';
 import { cmGbp } from './cmMoney';
+import { cmRetireListed } from './cmRetire';
 import { withSharedPersons } from './cmBoardGame';
 import { beat } from './beat';
 import { cmEuroQualOf } from './cmEuroQual';
@@ -105,7 +106,7 @@ function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, 
     contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b45: c.b45, b49: 0, b4e: c.b4e ?? 0, b4f: c.b4f ?? ((statusCode(p) << 4) | 10),
       b35: li ? (p.loan!.ended ? 7 : 6) : p.contract?.partTime ? 1 : 2, endDay: end.day, endYear: end.year,
       wage: startCall ? -1 : Math.round((p.contract?.wage ?? 0) * (li ? p.loan!.share ?? 0 : 1) * GBP) } : null,
-    injW2c: inj ? inj.w2c : null, recurring: r && r.rt !== -1 ? Math.max(1, r.rl) : 0, retiring: !!p.cmRetire,
+    injW2c: inj ? inj.w2c : null, recurring: r && r.rt !== -1 ? Math.max(1, r.rl) : 0, retiring: cmRetireListed(g, p, true),
     loan: !!p.loan, inTransfer: false, bid: false, deal1: false, deal2: false, fatigue: fit.fatigue(p),
   };
 }
