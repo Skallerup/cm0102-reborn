@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.22',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Champions League: begge hold får nu originalens betaling for hver kamp i kvartfinalen (£1,6M) og semifinalen (£2,0M).", en: "Champions League: both clubs now receive the original per-match payment in the quarter-finals (£1.6M) and semi-finals (£2.0M)." },
+    ],
+  },
+  {
     version: '0.48.21',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
