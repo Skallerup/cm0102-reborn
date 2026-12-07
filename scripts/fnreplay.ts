@@ -233,6 +233,8 @@ if (mode === 'ours') {
     if (c.iso > lastIso) lastIso = c.iso;
   }
   if (!lastIso) { console.log('ingen afkodelige kald i optagelsen (adapterne kræver hukommelse: optag med mem for funktionen eller dens forælder)'); process.exit(1); }
+  // --oracle-only --dump <fil>: kun oraklets rækker (ingen kørsel af vores spil)
+  if (flag('oracle-only')) { writeFileSync(opt('dump')!, JSON.stringify({ oracle: Object.fromEntries(oRows), ours: {} })); console.log('oraklet dumpet'); process.exit(0); }
   const seed = +(opt('seed') ?? 1);
   const worldFile = opt('world', join(homedir(), 'cm0102-engine/oracle/world-dbs2-oraclekeep.json'))!;
   const { createGame } = await import('../src/game/newgame');

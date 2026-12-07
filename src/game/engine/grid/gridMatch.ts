@@ -10,7 +10,7 @@ import { ACTION, decideBallCarrier, type PassOption, type Situation } from './ba
 import { passOptions, type Helpers as PassHelpers, type MatchPlayer as PassPlayer, type MatchState as PassState } from './passOptions';
 import { intoGoal, intoOwnGoal } from './intoGoal';
 import { score6ce310 } from './shotParts/R2';
-import { matchValues6ec010, type MatchValuesEnv } from './matchValues';
+import { matchValues6ec010, MV_TERMS, type MatchValuesEnv } from './matchValues';
 import { LANG_ENGLISH, nationLanguage } from './nationLanguage';
 import { SHOT, footCheck, highFlag, keeperValue, shotScore, type Attrs as ShotAttrs } from './shot';
 import { takeShot, type ShotEnv } from './takeShot';
@@ -1555,7 +1555,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     };
     matchValues6ec010(mv, env, rand);
     q.matchCA = mv.matchCA;
-    if (FNP.on) FNP.on(0x6eecb0, { player: q.src.id, mca: q.matchCA, mor: q.morale, mot: q.motivation, fr: q.formRoll ?? 0, bd: q.badDay ?? 0, ca: q.src.ca, ss: env.staffState & 0xff, crowd: env.crowd });
+    if (FNP.on) FNP.on(0x6eecb0, { player: q.src.id, mca: q.matchCA, mor: q.morale, mot: q.motivation, fr: q.formRoll ?? 0, bd: q.badDay ?? 0, ca: q.src.ca, ss: env.staffState & 0xff, crowd: env.crowd, coh: env.cohesion, c18: MV_TERMS.c18, n1c: MV_TERMS.n1c, cap: env.captain ? 1 : 0, ind: env.inDb ? 1 : 0, side: q.side });
     ctx.onMatchValues?.(q, env);
     for (const k of A_KEYS) if (q.f[k] !== undefined) q.a[k] = q.f[k];   // loop.ts' kampfloats (samme felter; nøglerne fra makePlayer's literal)
     viewFloats(q);   // afleveringsmulighederne m.fl. læser visningen – originalen læser spillerens felter direkte (før: kampstartens værdier hele kampen)

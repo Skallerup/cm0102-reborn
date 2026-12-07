@@ -135,6 +135,8 @@ export function noWideMidAttack5b8960(t: { prim: number[]; sec: number[] }): boo
 
 /** sub_6ec010. rand = utils_random 0x90cfc0 (højst 3 kald: rand(50) 0x6ee2e8, rand(20) 0x6ee59e, rand(25) 0x6ee6af). */
 const FR_BYTES = new Uint8Array(0x80), FR_VIEW = new DataView(FR_BYTES.buffer);
+/** anfører·samspil-leddet [esp+0x18] og nervøsiteten [esp+0x1c] ved 0x6ec647 (kun til målinger/fnreplay) */
+export const MV_TERMS = { c18: 0, n1c: 0 };
 export function matchValues6ec010(q: MatchValuesPlayer, env: MatchValuesEnv, rand: (n: number) => number): void {
   // stakrammen: offset fra esp efter prologen (sub esp,0x54 + 4 push); celler 0x10..0x63
   // (ydelse 14/11) én nulstillet ramme genbruges (før en ny ArrayBuffer pr. kald – også nul); funktionen kalder ikke sig selv
@@ -246,6 +248,7 @@ export function matchValues6ec010(q: MatchValuesPlayer, env: MatchValuesEnv, ran
     if (lt(gF(0x1c), 1.0)) FR.setUint32(0x1c, 0x3f800000, true);       // 0x6ec62e
   }
   // 0x6ec647–0x6eca87: kamp-CA'en
+  MV_TERMS.c18 = gF(0x18); MV_TERMS.n1c = gF(0x1c);                   // til fnreplay-dekomponeringen (ingen virkning)
   sF(0x30, fild(0x30, rec(0x21)));                                     // Consistency → float [esp+0x30]
   if (!env.inDb) {                                                     // 0x6ec665: staff-id ≥ staff_count
     let st0 = fild(0x34, recW(5)) + gF(0x18) * 1.75;

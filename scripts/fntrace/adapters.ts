@@ -66,12 +66,15 @@ export const ADAPTERS: Record<number, Adapter> = {
     name: 'kamp-CA 0x6eecb0/0x6ec010',
     oracle: (c, m, post) => {
       const q = c.ecx >>> 0, pr = m.u32(q + 0x6d), z = post ?? m;
+      // staffState: [0xae2d0c] + 79·[staff] + 0xa (0x6ec737: eax = [ecx], staff-id ved +0); engine [q+0x19e], side q+0x27 (0x6ec024/0x6ec027)
+      const st = m.u32(q + 0x69), sid = m.s32(st), ind = sid < m.s32(0xae2364) ? 1 : 0, ss = ind ? m.u8(m.u32(0xae2d0c) + 79 * sid + 0xa) : 0;
+      const eng = m.u32(q + 0x19e), side = m.u8(q + 0x27), fx = m.u32(eng + 0x4792);
       return { key: oStaffName(m, m.u32(q + 0x69)), val: post ? String(post.s16(q + 0x3b)) : '?',
-        info: `mor=${z.s8(q + 0x17)} mot=${z.s8(q + 0x100)} fr=${z.s8(q + 0x118)} bd=${z.s8(q + 0x119)} ca=${pr ? m.s16(pr + 5) : 0} pm=${pr ? m.s8(pr + 0x45) : 0} ss=${m.u8(m.u32(0xae2d0c) + 79 * oStaffIdx(m, m.u32(q + 0x69)) + 0xa)} f=${c.args[0] & 0xff}` };
+        info: `mor=${z.s8(q + 0x17)} mot=${z.s8(q + 0x100)} fr=${z.s8(q + 0x118)} bd=${z.s8(q + 0x119)} ca=${pr ? m.s16(pr + 5) : 0} pm=${pr ? m.s8(pr + 0x45) : 0} ss=${ss} cr=${m.s8(eng + 0x1ad + side)} coh=${m.s16(eng + 0x1ce + 2 * side)} ind=${ind} side=${side} f=${c.args[0] & 0xff} fx0=${m.s32(fx)} st=${m.u32(fx + 0x18) === m.u32(m.u32(fx + 0x1c) + 0x69) ? 'H' : m.u32(fx + 0x18) === m.u32(m.u32(fx + 0x20) + 0x69) ? 'A' : 'N'} hc=${oClubName(m, m.u32(fx + 0x1c)).replace(/ /g, '_')} ac=${oClubName(m, m.u32(fx + 0x20)).replace(/ /g, '_')} eng=${eng.toString(16)} fxp=${fx.toString(16)} q=${q.toString(16)}` };
     },
     ours: (g, d) => {
       const p = g.players[d.player];
-      return { key: p ? `${p.first} ${p.last}`.trim() : `#${d.player}`, val: String(d.mca), info: `mor=${d.mor} mot=${d.mot} fr=${d.fr} bd=${d.bd} ca=${d.ca} ss=${d.ss} cr=${d.crowd} pm=${p?.morale} cl=${p ? uClubName(g, p.club).replace(/ /g, "_") : "-"}` };
+      return { key: p ? `${p.first} ${p.last}`.trim() : `#${d.player}`, val: String(d.mca), info: `mor=${d.mor} mot=${d.mot} fr=${d.fr} bd=${d.bd} ca=${d.ca} ss=${d.ss} cr=${d.crowd} coh=${d.coh} c18=${(+d.c18).toFixed(3)} n1c=${(+d.n1c).toFixed(3)} cap=${d.cap} ind=${d.ind} side=${d.side} pm=${p?.morale} cl=${p ? uClubName(g, p.club).replace(/ /g, "_") : "-"}` };
     },
   },
 };
