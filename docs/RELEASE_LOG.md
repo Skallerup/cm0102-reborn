@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-07 – Skudt live (v0.48.28): Player Search: originalens liste 0x7afa70 (omdømme ≥ 4000 via 0x5407e0/0x5408c0, spejderanmodning 0x7f8d70, region+listet 0x544520/0x544590, + Short List 0x7af870), cmPlayerSearch.ts; FCK 28/10 2759 mod originalens 3133 (rest −12 % uforklaret)
 - 2026-12-07 – Skudt live (v0.48.27): Player & Staff Search 1:1 efter originalbilleder 7/12 (~/cm0102-engine/notes/screens/search-2026-12-07): 11 rækker, sortering navn, Contract/Stats/More Stats-visninger, filterdialog Language/Status/Scouted Only/Ok
 - 2026-12-07 – Skudt live (v0.48.26): 0x4c7ec5 cmValuesDaily 1:1 via vedvarende klubhukommelse (cmValuePersist, signatur pr. klub); 0xffff-bedømmelse rettet; K5 152 → 151; fp b75c5efa → e1e29568 → 7695fd6e463d9344 (før v0.48.25-tilskuer)
 - 2026-12-07 – Skudt live (v0.48.25): +0x73 tilskuersnit: 0x5d6280 fra sæsonopdateringen 0x5d5ae0 (cmCrowdSeason, nye spil); fp e958358f → a27cb8a79a4f53c2; gate +1–5 % uafklaret (inddata)

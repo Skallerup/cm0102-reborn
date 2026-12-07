@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.28',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Player Search viser nu originalens standardliste (kendte spillere og listede spillere i din region) i stedet for alle spillere i databasen.", en: "Player Search now shows the original default list (famous players and listed players in your region) instead of every player in the database." },
+    ],
+  },
+  {
     version: '0.48.27',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
