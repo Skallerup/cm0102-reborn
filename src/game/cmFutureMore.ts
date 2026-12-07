@@ -17,6 +17,7 @@ import { cmContractOf, curRep, formSum_7c1950, leagueAverage, statAvg, type CmCo
 import { dislikesClub, dislikesPerson, favoursClub, favoursPerson, personKey, managerStaff } from './cmRelations';
 import { gameLeagueRow } from './engine/grid/gameTable';
 import { DEMONYM } from '../ui/demonyms';
+import { cmSquadOf } from './cmIntlSquad';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const dayNum = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
@@ -24,6 +25,10 @@ const sh = (p: Player, k: string) => Math.round(p.attrs[ATTRS.indexOf(k as never
 const pname = (p: Player) => `${p.first} ${p.last}`.trim();
 const worldRepOf = (p: Player) => Math.round((p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2])[2] * 50);
 const b4eOf = (p: Player) => cmContractOf(p).b4e ?? (p.listed ? 1 : 0);
+/** staff +0x5e: de to lave bit = klubbens placering (0x540980: 1 førsteholdet, 2 reserverne – Player.cmPlace 2/1, ellers spillets reserves),
+ *  bit 4 = udtaget til et landsholds A-trup (staff +0x24, cmIntlSquad.ts slot 0), bit 8 = 'B'-truppen (findes ikke i spillet) */
+const b5e = (g: GameState, p: Player) => ((p.cmPlace === 1 || (p.cmPlace === undefined && p.reserves)) ? 2 : 1)
+  | ([p.nation, p.cmNation2].some((n) => n !== undefined && n >= 0 && cmSquadOf(g, n, 0)?.ids.includes(p.id)) ? 4 : 0);
 
 /** det, grupperne læser af den viste spiller (bygges af cmTransferList.cmFutureLines) */
 export interface FutX {
@@ -163,7 +168,7 @@ export function admiredLines(x: FutX, out: FutureLine[]): void {
   if (x.age < 0x18 && x.pres > 10 && posGroup(p) === posGroup(s)) return push('learnFrom');
   if (s8(cs.b3e) > 2 && s8(cs.b3d) < 0x32) return push('moreImportant');
   if ((sAge > 0x1c || (sAge > 0x18 && s.caps > 10)) && sRep > 0x1c52 && x.age < 0x19 && s8(cs.b3d) > 0 && s8(cs.b3f) > 0 && s8(x.c.b3d) < 0 && x.rc < 0x128e)
-    return push(s8(x.c.b3f) !== 0 ? 'honouredPlaying' : !!p.reserves === !!s.reserves ? 'honouredTraining' : 'honouredClub');   // +0x5e: *estimeret* (samme hold)
+    return push(s8(x.c.b3f) !== 0 ? 'honouredPlaying' : b5e(x.g, p) === b5e(x.g, s) ? 'honouredTraining' : 'honouredClub');   // 0x87f6a1: staff +0x5e lig
   if (sAge < 0x1d && sRep > 0x1c52 && x.crep < 0x1a5e) return push('hangOnto');
   if (sAge > 0x1a && s8(cs.b3d) > 0 && sh(s, 'influence') > 15 && sRep > 0xea6 && (sRep > x.crep - 0x4e2 || worldRepOf(s) > 0x1676) && sh(p, 'influence') < 14)
     return push('inspiredLeader');
