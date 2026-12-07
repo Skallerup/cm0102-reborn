@@ -134,6 +134,11 @@ const norm = (f: string) => f.replace(/\[[^\]]*\]/g, '').replace(/±\s*[\d,.]+\s
  *  fornyet før udløbet vores 20/23, 19/23, 21/22 mod oraklets 21/23, 22/23, 19/22 (3 frø, measure f9e8fe197e74/534053bd7d33/88c613cf4fdd,
  *  CON_DUMP) – samme spillere byttes rundt fra frø til frø. Juni-spidsen (1→2 74, 2→1 55 på 30/6) er symmetrisk = fornyelsernes timing (tilbud/
  *  accept med rand), og «andel fornyet siden start» er inden for spredningen – derfor samme fordeling som «kontrakt: udløb» */
+/*  dq-24/38/40/42 +0x45-bit (7/12): ryddere manglede – 0x5ce2d0 0x5cf6dc (0x40000000/0x20000000/0x80000000 aftager ugentligt) og 0x5d24b3 (0x20000
+ *  ryddes ved samme kultur) porteret (g.cmFlagDecay). 3 frø efter (measure 230d9c359e79/447dd160d4ae m.fl., sæsonsnit ‰ vores/oraklet):
+ *  0x80000000 0/0,012, 0/0, 0/0 (før +100 %); 0x20000000 0,36/0,44, 0,82/0,21, 0,65/0,33; 0x100 0,84/0,78, 0,82/0,00, 0,41/0,08 (oraklets egen
+ *  spredning 0–0,8 – støj, 1‰ ≈ 5 spillere); 0x20000 0,70/0,51, 0,90/0,57, 1,35/0,33 – vores ~2× i alle frø: rest, sætteren 0x5d311d (cmHomesick)
+ *  eller den manglende rydder 0x630ee0 @0x63108f (skadenyhed, kun mennesket) – næste spor. 0x10 se dq-19. */
 const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skadede', 'spiller: PA': 'spiller: PA ≠ databasens (andel)',
   'kontrakt: flag +0x45': 'kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', 'klub: omdømme': 'klub: omdømme Δ fra start',
   'kontrakt: udløb': 'kontrakt: andel fornyet siden start (samme klub)', 'kontrakt: type': 'kontrakt: andel fornyet siden start (samme klub)',
