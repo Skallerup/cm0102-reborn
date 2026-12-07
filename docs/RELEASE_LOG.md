@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-07 – Skudt live (v0.48.25): +0x73 tilskuersnit: 0x5d6280 fra sæsonopdateringen 0x5d5ae0 (cmCrowdSeason, nye spil); fp e958358f → a27cb8a79a4f53c2; gate +1–5 % uafklaret (inddata)
 - 2026-12-07 – Skudt live (v0.48.24): dq-45: 0x599a20 læser bestyrelsens w8 [0xb67a44]+8 løbende (ikke start-cmSup); dq-07 bonuses = målefejl (lockstep efter dagens kampe); fp 0a5240abdcb99b6a → e958358fc8cb2de4
 - 2026-12-07 – Skudt live (v0.48.23): +0x45: ugentlig aftagen 0x5cf6dc–0x5cf8c8 + hjemve-rydning 0x5d24b3 bag g.cmFlagDecay; fp 0a5240abdcb99b6a → dd3617ce981a77e4
 - 2026-12-07 – Skudt live (v0.48.22): dq-34 prize: Cup::process_fixture 0x51a150 (0x51a2e4/0x51a313, +0x5c → Prize 0x5999a0) – CL kvart/semi pr. ben; dq-24 otherIn støj; fp uændret

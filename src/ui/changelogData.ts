@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.25',
+    date: '2026-12-07',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Klubbernes gennemsnitlige tilskuertal opdateres nu ved sæsonskiftet ud fra placering og sæsonens hjemmekampe som i originalen – påvirker sæsonkortsalget.", en: "⚠ Requires a new game: Clubs' average attendance is now updated at the end of the season from league position and home crowds, as in the original – affects season ticket sales." },
+    ],
+  },
+  {
     version: '0.48.24',
     date: '2026-12-07',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
