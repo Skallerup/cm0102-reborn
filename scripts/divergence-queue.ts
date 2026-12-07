@@ -126,6 +126,7 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
   'økonomi: sæsonpost interestIn': 'økonomi: sæsonpost interestIn uden managerens klub (£)',
   'økonomi: sæsonpost investments': 'økonomi: sæsonpost investments uden klubber med begivenheder (£)',
   'økonomi: sæsonpost interestOut': 'økonomi: sæsonpost interestOut uden klubber med begivenheder (£)' };
+  'økonomi: sæsonpost interestIn': 'økonomi: sæsonpost interestIn uden managerens klub (£)', 'økonomi: sæsonpost sold': 'økonomi: sæsonpost sold uden managerens klub (£)' };
 /*  dq-05 «18 interne egenskaber ens» (6/12): dag 1's 3/227 (Mitchell, Ellender, Pinnock) har alle venstre fod 0 i databasen – cmFeet 0x5374f4 trækker
  *  den svage fod med rand(rand(20)) + 1, og sub_538ec0 lægger min(fødder)·0,75 i afbalanceringen af de interne (nu tagget [tilfældige inddata] i
  *  lockstep). Resten er udviklingen 0x5d38f9 (rand, dag = staff-id mod 365). 3 frø (measure 4d303a57b350/4f6d7ce0af97/236b402a5920) mod oraklet:
@@ -149,7 +150,12 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  Med ferie (HOLIDAY, standard) 3 frø mod 3 orakelfrø til 12/1-02: 85,6/90,7/90,0 M mod 90,6/92,0/87,6 M (−6/−1/+3 %, gns. −1,4 %; frø 1
  *  −4…−8 % hele efteråret mod før −10…−18 %; measure c836f00f3f2b/9b609b0a26cf/cad7be26fd48). Vores egne frø spreder 85,6–90,7 → støj,
  *  relativ tolerance 0,1 (resten = hvilke spillere fornyer/skifter, tilfældigt). */
-const DIST_TOL: Record<string, number | { rel: number }> = { 'klub: omdømme Δ fra start': 8, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
+/*  dq-13 «sæsonpost sold» (7/12): Arsenal (managerens klub på ferie) 34,0M mod 0 fra 21/7 = Vieira-salget til Barcelona (arsenal-vieira-2026-12-01.md).
+ *  Ferie-svaret (cmHolidayAnswerBids → 0x8c8090) er porten; buddet kommer af startsættet: køens world (CM_DBSIZE=2, vores trim) har andre personer
+ *  end oraklets hukommelse 14/7. Med ORACLE_KEEP-world (oraklets personsæt) sælger Arsenal intet til 25/8 i 3 frø (measure 136b1926dc6b/
+ *  52ad2a288eb4/61cf625dbaba), og summen over alle klubber 25/8 er 57,3/54,9/35,0M mod oraklets 45,1M (frø 1); uden ORACLE_KEEP 81,9M = 47,9M + Arsenals
+ *  34,0M (a5b05cacfe4e). Ingen portfejl – fordelingen uden managerens klub (rel 0,3 som sold). */
+const DIST_TOL: Record<string, number | { rel: number }> = { 'klub: omdømme Δ fra start': 8, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold uden managerens klub (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
 function okDist(o: number, t: number, tol?: number | { rel: number }): boolean {

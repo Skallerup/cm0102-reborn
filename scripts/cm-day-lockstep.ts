@@ -618,6 +618,9 @@ function compareDay(v: View) {
         // managerens klub (Arsenal på ferie) sælger tilfældigt (Vieira, dq-06/13/25) og fylder +85k af +71k i summen – fordelingen uden den (7/12)
         if ((FINK[i] === 'investments' || FINK[i] === 'interestOut') && !evt) dist(`økonomi: sæsonpost ${FINK[i]} uden klubber med begivenheder (£)`, oo, mo);
         if (FINK[i] === 'interestIn' && c.id !== g.userClub) dist('økonomi: sæsonpost interestIn uden managerens klub (£)', oo, mo);
+        // dq-13 (7/12): Arsenals Vieira-salg (+34M 15–25/7) er startsæt-effekten (world uden ORACLE_KEEP) – med oraklets personsæt sælger
+        // Arsenal intet (3 frø); fordelingen uden managerens klub
+        if (FINK[i] === 'sold' && c.id !== g.userClub) dist('økonomi: sæsonpost sold uden managerens klub (£)', oo, mo);
         if (process.env.FINLOG && process.env.FINLOG.split(',').includes(FINK[i]) && oo !== mo) console.log(`  [fin ${today}] ${c.name} ${FINK[i]}: ${oo} mod ${mo}`);
       }
     }
