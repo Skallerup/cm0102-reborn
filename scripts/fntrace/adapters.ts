@@ -4,6 +4,7 @@
 import type { CmMem } from '../../src/game/cmMem';
 import type { GameState } from '../../src/game/types';
 import { cstr, type FnCall } from './fnt';
+import { slotSummary } from '../../src/game/cmShortlistGame';
 
 export interface Row { key: string; val: string; info?: string }
 export interface Adapter {
@@ -47,6 +48,15 @@ export const ADAPTERS: Record<number, Adapter> = {
     oracle: (c, m) => (STAFF_SLOT.has(c.args[3] & 0xff)
       ? { key: `${oClubName(m, c.args[1])}|j${c.args[3] & 0xff}|${oStaffName(m, c.args[0])}`, val: c.st0.toFixed(4) } : null),
     ours: (g, d) => ({ key: `${uClubName(g, d.club)}|j${d.job}|${uStaffName(g, d.staff)}`, val: d.will.toFixed(4) }),
+  },
+  /** 0x83b6e0(slm, klub) (dq-05f): spillerpladserne ved indgangen (idx/gruppe:T,b7,bb + F mål/H indehaver/B bud) */
+  0x83b6e0: {
+    name: 'pladser ved 0x83b6e0',
+    oracle: (c, m) => {
+      const slm = m.u32(m.u32(0xde1f54) + 0x856), base = m.u32(m.u32(slm + 0xdc) + 9 * oClubIdx(m, c.args[0]));
+      return { key: oClubName(m, c.args[0]), val: slotSummary(m, base, (h) => (h > -1 ? cstr(m, m.u32(S(m) + 0x6e * h + 8)).replace(/ /g, '_') : String(h))) };
+    },
+    ours: (g, d) => ({ key: uClubName(g, d.club), val: String((d as unknown as { sum: string }).sum) }),
   },
   /** 0x83f3a0(plads, klub, udelukket) – kun stabspladserne (rolle 6/8/9/10): målet +0xf efter kaldet */
   0x83f3a0: {

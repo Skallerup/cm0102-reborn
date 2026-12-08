@@ -1,0 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+const { createGame } = await import('/Users/martinskallerup/cm0102-wt/dq05f/src/game/newgame');
+const { gs } = await import('/Users/martinskallerup/cm0102-wt/dq05f/src/game/state');
+const { cmGenerated } = await import('/Users/martinskallerup/cm0102-wt/dq05f/src/game/cmPlayerData');
+const w = JSON.parse(readFileSync(homedir() + '/cm0102-engine/oracle/world-dbs2-oraclekeep.json', 'utf8'));
+const eng = w.nations.findIndex((x: { name: string }) => x.name === 'England');
+createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c: unknown[]) => c[1] === 'Arsenal')[0], activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' } as never);
+const g = gs();
+const { staffJoined } = await import('/Users/martinskallerup/cm0102-wt/dq05f/src/game/cmPlayerData');
+const { planManager } = await import('/Users/martinskallerup/cm0102-wt/dq05f/src/game/cmSquadPlanGame');
+const cn = process.argv[2] ?? 'Kidderminster Harriers';
+const cid = +(Object.entries(g.clubs).find(([, c]: any) => c?.name === cn)?.[0] ?? -9);
+const st: any = planManager(g, cid);
+console.log("mgr", st?.id, st?.cmMemId, st?.last, st?.cmJoined, JSON.stringify(st?.career?.slice(-1)));
+console.log((Object.values(g.players) as any[]).filter((p) => p && p.club === cid).map((p) => `${p.last}#${p.id}/${p.cmMemId}`).join(' '));

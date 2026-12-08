@@ -2259,6 +2259,8 @@ export function afterPlan(S: SlMem, cid: number, dropped: number[], droppedIdx?:
   const rec: number[] = [];
   B6REC = FAST_ON ? rec : null; B6DEPTH = 0;
   B6CID = cid;
+  // fnreplay (dq-05f): pladserne ved indgangen til 0x83b6e0 (scripts/fntrace/adapters.ts slotSummary læser dem fra hukommelsen)
+  if (FNP.on) { const sum = slotSummary(S.m, S.m.u32((S.m.u32(S.slm + 0xdc) + 9 * cid) >>> 0), (h) => { const p = h > -1 ? S.byMem.get(h) : undefined; return p ? (p.last ?? '').replace(/ /g, '_') : String(h); }); FNP.on(0x83b6e0, { club: cid, sum } as unknown as Record<string, number>); }
   try { shared(() => slCall(S.c, 0x83b6e0, S.slm, club), S); } finally { B6CID = -1; memo69On = false; MEMO_69.clear(); MEMO_FC.clear(); B6REC = null; }
   readSlots(S, cid);
   const base2 = S.m.u32((S.m.u32(S.slm + 0xdc) + 9 * cid) >>> 0);
@@ -2270,6 +2272,16 @@ export function afterPlan(S: SlMem, cid: number, dropped: number[], droppedIdx?:
  *  fleste stabspladser får hverken budget eller søgning (292 stabskald af 3.140; før søgte vi alle åbne stabspladser – 7.472) */
 let b6Staff: Set<number> | null = null;
 export const b6StaffSlots = (): Set<number> | null => b6Staff;
+/** fnreplay (dq-05f): spillerpladserne (rolle 0xb) i sorteret rækkefølge: idx(+0x23)/gruppe(+0x24) T(+3) b7(+7) bb(+0xb) mål/indehaver/bud */
+export function slotSummary(m: CmMem, base: number, nm?: (id: number) => string): string {
+  const r: string[] = [];
+  for (let i = 0; i < NSLOT; i++) {
+    const a = base + SLOT * i;
+    if (m.u8(a) !== 0xb) continue;
+    r.push(`${m.u8(a + 0x23)}/${m.u8(a + 0x24)}:${m.s32(a + 3)},${m.s32(a + 7)},${m.s32(a + 0xb)}${m.s32(a + 0xf) > -1 ? 'F' : ''}${m.s32(a + 0x13) > -1 ? 'H' : ''}${m.s32(a + 0x17) !== -1 ? 'B' : ''}${nm ? `[${m.u16(a + 1).toString(16)} ${nm(m.s32(a + 0x13))}]` : ''}`);
+  }
+  return r.join(' ');
+}
 let B6REC: number[] | null = null, B6DEPTH = 0, B6CID = -1, SL_CUR: SlMem | null = null;
 const CV3F = { n: 3, thisEcx: true, calleeClean: true };
 /** 0x83f3a0 fra 0x83b6e0 (@0x83bab7): pladsen noteres (stabspladser), så kører den oversatte; rekursive kald (0x840d46) noteres ikke */
