@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.50',
+    date: '2026-12-08',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillere, der spiller hele kampen, får nu tillægstiden med i minuttallet (91–94 min) som i originalen.", en: "Players who play the full match now have stoppage time included in their minutes (91–94) as in the original." },
+    ],
+  },
+  {
     version: '0.48.49',
     date: '2026-12-08',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
