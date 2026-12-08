@@ -106,6 +106,7 @@ const stats = new Map<string, Map<string, Stat>>();     // felt → dag → tal
 const dists = new Map<string, Map<string, Dist>>();
 const sysOf = (f: string) => f.split(':')[0];
 let today = '';
+const oSeenFree = new Set<number>();   // DEBUG_FREE: oraklets art 3 udskrives én gang
 // dq-42 (7/12): tabPost's dagsskifte (continueGame(() => true)) kører næste dags 0x59b9c0 (søndagens sæsonkort/løn/merchandise) – er næste
 // billede dagen efter (dagsbillederne 29/6 → 30/6), stod vi en dag foran oraklet (frø 1 30/6: sæsonkort uge 2 mod 1, +55 %). Økonomiposterne
 // sammenlignes da med tilstanden før dagsskiftet.
@@ -431,6 +432,8 @@ function compareDay(v: View) {
       ohist: (p.moves ?? []).filter((mv) => mv.date >= '2001-07-14').map((mv) => [mv.date, mv.from, mv.to, mv.fee]) });
     if (k && c) {
       const wm = m.s32(k + 0xc), wo = Math.round(c.wage * GBP);
+      // dq-21 (8/12): REL_DBG=navn,navn – trupplanens fritstillingsinddata (0x83da02–0x83db5c) begge sider: værdi +0x52, ugeløn, udløb, type +0x35, +0x3d
+      if (process.env.REL_DBG && process.env.REL_DBG.split(',').includes(p.last)) console.log(`    [rel] ${days[days.length - 1]} ${p.last} ${mClub} værdi ${Math.round(p.value * GBP)}/${m.s32(a.st + 0x52)} løn ${wo}/${wm} udløb ${c.expires.slice(0, 10)}/${dayIso(m.s16(k + 0x2d), m.u16(k + 0x2f))} type ${c.cmType ?? 2}/${m.u8(k + 0x35) & 0x3f} b3d ${p.cmContract?.b3d}/${m.s8(k + 0x3d)} b4e ${p.cmContract?.b4e}/${m.u8(k + 0x4e)} alder ${p.dob.slice(0, 4)}`);
       if (CON_DUMP) conRows.push({ d: days[days.length - 1], pid, mid, sc: m.s32(0xae2364), oc: oClub, mc: mClub, wo, wm, ob: c.cmBonusGbp ?? null, mb: [m.s32(k + 0x10), m.s32(k + 0x14), m.s32(k + 0x18)],
         os: c.cmStart ?? null, ms: dayIso(m.s16(k + 0x25), m.u16(k + 0x27)), oe: c.expires.slice(0, 10), me: dayIso(m.s16(k + 0x2d), m.u16(k + 0x2f)), ot: c.cmType ?? 2, mt: m.u8(k + 0x35) & 0x3f });
       chk('kontrakt: ugeløn (£)' + tag(dbWage), wo === wm, lab(`${wo} mod ${wm}`));
@@ -653,6 +656,15 @@ function compareDay(v: View) {
   const memSquad = new Map<number, number>();
   let memFree = 0;
   for (const a of v.people) if (a.pr) { if (a.clubAdr) memSquad.set(clubIdx(v, a.clubAdr), (memSquad.get(clubIdx(v, a.clubAdr)) ?? 0) + 1); else memFree++; }
+  // dq-21 (8/12): SQDBG=1 – engelske klubber (også skjulte ligaer), hvor en af siderne har flere spillere end trupplanens fritstillingsgrænse
+  // omd/500 + 25 (0x83db5c); vores tal = 0x53c590's liste (p.club eller udlejet herfra)
+  if (process.env.SQDBG) for (const c of Object.values(g.clubs)) {
+    if (c.nation !== eng) continue;
+    const ix = v.clubByName.get(c.name); if (ix === undefined) continue;
+    const thr = Math.trunc(m.s16(v.C + 0x245 * ix + 0x80) / 500) + 25, thrU = Math.trunc(clubRepMem(g, c.id) / 500) + 25;
+    const ours = Object.values(g.players).filter((p) => !p.virtual && (p.club === c.id || p.loan?.from === c.id)).length, mem = memSquad.get(ix) ?? 0;
+    if (ours > thrU || mem > thr) console.log(`    [sq] ${today} ${c.name} (${c.league}) ${ours}/${mem} grænse ${thrU}/${thr}`);
+  }
   dist('spiller: klubløse i hukommelsen (alle)', Object.values(g.players).filter((p) => !p.club && !p.virtual).length, memFree);
   // kun de spillere, originalen har i hukommelsen: klubløse ved start, i en klub i de valgte lande (eller Player.cmMem) på et billede, nyskabte.
   // Spillets spillere i de andre landes klubber findes ikke i originalen; når deres kontrakt udløber (cmExpireOutsideDaily), bliver de klubløse
@@ -803,6 +815,7 @@ function compareDay(v: View) {
   const clubByName = new Map(Object.values(g.clubs).map((c) => [c.name, c] as const));
   const feeBand = (f: number) => (f < 100000 ? '<£100k' : f < 500000 ? '£100k–500k' : f < 2000000 ? '£500k–2M' : '≥£2M');
   const mvPid = new Map<object, number>();
+  const iso_seen_free = { s: oSeenFree, add(x: number) { if (this.s.has(x)) return false; this.s.add(x); return true; } };
   const engIx = (ix: number) => ix >= 0 && str(m, m.u32(v.C + 0x245 * ix + 0x53) + 4, 51) === 'England';
   const memKinds: Record<string, number> = {};
   let sameDeal = 0, memPairedDeals = 0;
@@ -831,6 +844,7 @@ function compareDay(v: View) {
     const userName = g.clubs[g.userClub]?.name ?? '';
     const userDeal = (from >= 0 && str(m, v.C + 0x245 * from + 4, 51) === userName) || (to >= 0 && str(m, v.C + 0x245 * to + 4, 51) === userName);
     if (!userDeal) memKinds[kind] = (memKinds[kind] ?? 0) + 1;
+    if (kind === 'kontrakt udløbet (fri)' && process.env.DEBUG_FREE && iso_seen_free.add(m.s32(r))) { const pp = g.players[pair.get(m.s32(r)) ?? -1]; console.log(`    [ofri] ${d} ${pp?.last ?? '(uparret)'} fra ${str(m, v.C + 0x245 * from + 4, 51)}`); }
     // dq-06/07 (7/12): opdeling pr. købers division og beløbsklasse (køb med sum / klubløs til en engelsk klub)
     if (!userDeal && to >= 0 && engIx(to) && (kind === 'køb med sum' || kind === 'klubløs skriver under')) {
       const cl = clubByName.get(str(m, v.C + 0x245 * to + 4, 51)); const tier = cl ? (g.leagues[cl.league]?.tier ?? '?') : '?';
@@ -871,6 +885,9 @@ function compareDay(v: View) {
     if (!engClub(mv.from) && !engClub(mv.to)) continue;
     if (mv.from === g.userClub || mv.to === g.userClub) continue;
     const kind = mv.loan ? 'leje' : !mv.to ? 'kontrakt udløbet (fri)' : !mv.from ? 'klubløs skriver under' : mv.bosman ? 'forkontrakt-skifte (art 4)' : mv.fee > 0 ? 'køb med sum' : 'køb uden sum';
+    // dq-21 (8/12): 30/6-billedet er taget før CONTRACT_MANAGER::daily_update (udløbene 0x8c1af0 art 3), men vi har kørt 30/6's newDay –
+    // dagens fri transfers talte kun hos os (3 frø: +32/+56/+43 mod oraklets +2/+10/+0)
+    if (kind === 'kontrakt udløbet (fri)' && mv.date === today && today.endsWith('-06-30')) continue;
     ourKinds[kind] = (ourKinds[kind] ?? 0) + 1;
     if (engClub(mv.to) && (kind === 'køb med sum' || kind === 'klubløs skriver under')) {
       const tier = g.leagues[g.clubs[mv.to].league]?.tier ?? '?';
