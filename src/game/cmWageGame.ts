@@ -187,7 +187,7 @@ export function writeLoanContract(m: SparseMem, id: number, p: Player, gbp: numb
   m.w8(k + 0x4e, lk ? lk.b4e : 4);
   if (hasGame()) m.w8(k + 0x4f, (lk ? lk.b4f & 0xf0 : 0) | (contractLanguageNibble(gs(), p, p.club) & 0xf));
   m.w8(k + 0x3d, lk?.b3d ?? 0); m.w8(k + 0x3e, lk?.b3e ?? 0); m.w8(k + 0x3f, lk?.b3f ?? 0); m.w8(k + 0x44, lk?.b44 ?? 0); m.w32(k + 0x45, lk?.b45 ?? 0);
-  const since = p.moves?.findLast((x) => x.loan && x.to === p.club)?.date;
+  const since = p.moves ? [...p.moves].reverse().find((x) => x.loan && x.to === p.club)?.date : undefined;   // ikke findLast – findes ikke i ældre Safari/Chrome
   if (since) { const [d0, y0] = isoDay(since.slice(0, 10)); m.w16(k + 0x25, d0); m.w16(k + 0x27, y0); }
 }
 
