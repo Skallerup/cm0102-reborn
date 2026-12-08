@@ -1814,6 +1814,7 @@ export function buildSlMem(g: GameState, opts: { noStale?: boolean; resume?: SlR
 export function* buildSlMemGen(g: GameState, opts: { noStale?: boolean; resume?: SlResume; moveBase?: boolean } = {}): DayGen<SlMem> {
   ensureCmp();
   slDayRelease(g);
+  if (LOAN_BATCH?.S) cmSlLoanBatchDirty();   // (en anden hukommelse – den fælles grundhukommelse)
   // (portionerne) som en ny arbejder: ingen varig hukommelse fra forrige portion (ellers udskydes spillerne – cmSlMem.ts stale)
   if (opts.resume) resetSlBase(g);
   let S!: SlMem;
@@ -2479,6 +2480,18 @@ export function cmSlMoved(g: GameState, p: Player, to: number, buyer: number, sw
   }
 }
 
+/** (hastighed, 8/12 – 14/6-hænget) lejeløkkens fælles hukommelse: season.ts' lejeløkker (endDueLoansDaily/contractsAndLoansGen) bygger
+ *  hukommelsen højst én gang (første cmSlLoanEnded) i stedet for én buildSlMem pr. leje (893 lejer 14/6-2027 → 141 s). cmSlLoanEnded holder den
+ *  synkron (lejeklubbens pladser, parrene, +0x39 og lejekontrakten – som originalens vedvarende hukommelse); alt andet, der ændrer spillernes klub i
+ *  løkken, eller en anden buildSlMem (de deler grundhukommelsen) kasserer den (cmSlLoanBatchDirty), så næste leje bygger en ny.
+ *  Ikke bit for bit som en ny opbygning pr. leje: de hjemsendte spilleres øvrige poster (writeRec) skrives ikke igen, så 0x843e10's genudfyldning
+ *  kan se dem anderledes (14/6-2027: parrene afviger fra leje 289 af 892). CM_SL_LOANBATCH=0: en opbygning pr. leje (referencen). */
+let LOAN_BATCH: { S?: SlMem } | null = null;
+export const SL_LOANEND = { n: 0, builds: 0 };
+export function cmSlLoanBatchBegin(): void { cmSlLoanBatchEnd(); if (ENV.CM_SL_LOANBATCH !== '0') LOAN_BATCH = {}; }
+export function cmSlLoanBatchDirty(): void { if (LOAN_BATCH?.S) { (LOAN_BATCH.S.m as SparseMem).release(); LOAN_BATCH.S = undefined; } }
+export function cmSlLoanBatchEnd(): void { cmSlLoanBatchDirty(); LOAN_BATCH = null; }
+
 /** Ønskelisternes del af lejens slutning – CONTRACT_MANAGER::end_loan 0x4d07e0 @0x4d0a44–0x4d0a70, før +0x39 sættes til kontraktklubben
  *  (0x4d0ad0): edi = staff +0x39 (lejeklubben; B-hold → hovedklubben 0x540a50 @0x4d0834–0x4d0855). Har en af lejeklubbens pladser ham
  *  (0x849ce0(lejeklub, staff, 0, 0) ≠ 0 – mål +0xf eller indehaver +0x13), kaldes 0x843e10(staff, lejeklub, 4, 0) (0x8441db: indehaver/mål
@@ -2488,13 +2501,26 @@ export function cmSlLoanEnded(g: GameState, p: Player): void {
   if (!cmShortlistOn(g) || !g.cmPlan || !p.loan || ENV.CM_SL_LOANEND === '0') return;   // (CM_SL_LOANEND=0: til målinger før/efter)
   const lc = p.club;
   if (!lc || !g.cmPlan[lc]) return;
-  const own = !DUE_S;
-  const S = DUE_S ?? buildSlMem(g);
+  const B = LOAN_BATCH;
+  const own = !DUE_S && !B;
+  let S: SlMem;
+  if (DUE_S) S = DUE_S;
+  else if (B) { if (!B.S) { B.S = buildSlMem(g); SL_LOANEND.builds++; } S = B.S; }
+  else { S = buildSlMem(g); SL_LOANEND.builds++; }
+  SL_LOANEND.n++;
+  let sync: (() => void) | undefined;
   try {
     const { m } = S;
     const id = S.memOf.get(p.id);
     if (id === undefined) return;
     const st = (m.u32(G.STAFF) + 0x6e * id) >>> 0;
+    // (lejeløkkens fælles hukommelse) resten af end_loan 0x4d07e0, som en ny opbygning ville se: +0x39 = kontraktklubben (0x4d0ad0) og ingen
+    // lejekontrakt (rækkens +4 = −1, 0x4cf6d0)
+    if (B && S === B.S) sync = () => {
+      const hAdr = S.clubAdr(p.loan!.from);
+      if (hAdr) m.w32(st + 0x39, hAdr);
+      m.w32((m.u32(G.ROWS) + 79 * id + 4) >>> 0, -1);
+    };
     refreshClub(S, lc); writeSlots(S, lc, entryOf(g, lc), true);
     const lAdr = S.clubAdr(lc);
     if (!lAdr) return;
@@ -2505,6 +2531,7 @@ export function cmSlLoanEnded(g: GameState, p: Player): void {
     readSlots(S, lc);
     readPairs(S);
   } finally {
+    sync?.();
     if (own) (S.m as SparseMem).release();
   }
 }

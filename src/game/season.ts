@@ -5,7 +5,7 @@ import { cmBoardOn, cmBoardSeasonSetup } from './cmBoardGame';
 import { archiveCmStats, cmActive, cmLogic, cmMarketOn, cmMediaOn } from './cmPlayerData';
 import { initContractBytes } from './cmContractInit';
 import { cmVirtualOn } from './cmVirtual';
-import { cmShortlistOn, cmSlLoanEnded } from './cmShortlistGame';
+import { cmShortlistOn, cmSlLoanBatchBegin, cmSlLoanBatchDirty, cmSlLoanBatchEnd, cmSlLoanEnded } from './cmShortlistGame';
 import { cmRetireOn } from './cmRetire';
 import { cmRegenDue, cmRegenPlan, repMem as cmRegenRepMem, STAFF_ATTRS } from './cmRegen';
 import { ATTRS } from './attributes';
@@ -199,7 +199,9 @@ function endLoanIfDue(p: Player, today: string) {
   const g = gs();
   // CONTRACT_MANAGER 0x4c8077: lejekontraktens slutdato = i dag → end_loan 0x4d07e0 (samme dag, ikke dagen efter – oraklets billeder: lejen med
   // slut D er væk i billedet D+1, taget før dagens 0x4c7ac0)
-  if (p.loan && p.loan.until <= today && !exerciseLoanOption(p)) {
+  if (!p.loan || p.loan.until > today) return;
+  if (exerciseLoanOption(p)) { cmSlLoanBatchDirty(); return; }   // (lejeløkkens fælles hukommelse: spillerens kontrakt/klub ændret uden om den)
+  {
     // CM 01/02: "[person]'s loan finishes" – til begge klubbers managere
     const loanClub = p.club, from = p.loan.from;
     // (art 7 – afbrudt af Recall/Terminate 0x4ccca0: 0x4c8077 springer 0x4da590(staff, 6, 0) over)
@@ -215,7 +217,9 @@ function endLoanIfDue(p: Player, today: string) {
  *  (CONTRACT_MANAGER 0x4c8077 → end_loan 0x4d07e0 – også 30/6) */
 export function endDueLoansDaily() {
   const g = gs();
-  for (const p of Object.values(g.players)) if (p.loan && p.loan.until <= g.date) endLoanIfDue(p, g.date);
+  // (8/12) hukommelsen til cmSlLoanEnded bygges én gang for hele løkken – ikke pr. leje (14/6-2027: 893 lejer, 141 s)
+  cmSlLoanBatchBegin();
+  try { for (const p of Object.values(g.players)) if (p.loan && p.loan.until <= g.date) endLoanIfDue(p, g.date); } finally { cmSlLoanBatchEnd(); }
 }
 
 function contractsAndLoans() { drain(contractsAndLoansGen()); }
@@ -225,6 +229,8 @@ function* contractsAndLoansGen(): DayGen {
   const today = g.date; // 1. juli (den originale database i ægte tilstand: hver dag)
   const cmOn = cmCmOn(g);
   let k = 0;
+  cmSlLoanBatchBegin();   // (8/12) én hukommelse til løkkens cmSlLoanEnded (endDueLoansDaily)
+  try {
   for (const p of Object.values(g.players)) {
     if ((++k & 63) === 0) yield;
     endLoanIfDue(p, today);
@@ -254,8 +260,10 @@ function* contractsAndLoansGen(): DayGen {
         asOwner(to, () => { knowFull(p.id); addNews(msg); });
         if (fromClub !== to) asOwner(fromClub, () => addNews(msg));
       } else leaveOnFree(p);
+      cmSlLoanBatchDirty();   // (klubskiftet uden om lejeløkkens fælles hukommelse)
     }
   }
+  } finally { cmSlLoanBatchEnd(); }
 }
 
 /** (16/11) Den originale database i ægte tilstand: sæsonskiftet sker pr. land (cmSeason.ts), så kontrakter og lejeaftaler udløber dagen efter
