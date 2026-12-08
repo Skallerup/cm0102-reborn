@@ -5,7 +5,7 @@ import { cmBoardOn, cmBoardSeasonSetup } from './cmBoardGame';
 import { archiveCmStats, cmActive, cmLogic, cmMarketOn, cmMediaOn } from './cmPlayerData';
 import { initContractBytes } from './cmContractInit';
 import { cmVirtualOn } from './cmVirtual';
-import { cmShortlistOn } from './cmShortlistGame';
+import { cmShortlistOn, cmSlLoanEnded } from './cmShortlistGame';
 import { cmRetireOn } from './cmRetire';
 import { cmRegenDue, cmRegenPlan, repMem as cmRegenRepMem, STAFF_ATTRS } from './cmRegen';
 import { ATTRS } from './attributes';
@@ -204,6 +204,7 @@ function endLoanIfDue(p: Player, today: string) {
     const loanClub = p.club, from = p.loan.from;
     // (art 7 – afbrudt af Recall/Terminate 0x4ccca0: 0x4c8077 springer 0x4da590(staff, 6, 0) over)
     if (!p.loan.ended) for (const c of [from, loanClub]) asOwner(c, () => addNews({ cat: 'transfer', key: 'transfer.loanEnded', params: { player: `${p.first} ${p.last}`.trim(), club: g.clubs[loanClub]?.name ?? '', from: g.clubs[from]?.name ?? '' }, link: { kind: 'player', id: p.id } }));
+    cmSlLoanEnded(g, p);   // end_loan 0x4d07e0 @0x4d0a56: lejeklubbens plads med ham → 0x843e10(staff, lejeklub, 4, 0)
     setClub(p, p.loan.from);
     bumpScan(); p.loan = null;
     noteLoanEnd(loanClub);

@@ -2479,6 +2479,36 @@ export function cmSlMoved(g: GameState, p: Player, to: number, buyer: number, sw
   }
 }
 
+/** Ønskelisternes del af lejens slutning – CONTRACT_MANAGER::end_loan 0x4d07e0 @0x4d0a44–0x4d0a70, før +0x39 sættes til kontraktklubben
+ *  (0x4d0ad0): edi = staff +0x39 (lejeklubben; B-hold → hovedklubben 0x540a50 @0x4d0834–0x4d0855). Har en af lejeklubbens pladser ham
+ *  (0x849ce0(lejeklub, staff, 0, 0) ≠ 0 – mål +0xf eller indehaver +0x13), kaldes 0x843e10(staff, lejeklub, 4, 0) (0x8441db: indehaver/mål
+ *  ham → −1). Før beholdt lejeklubbens plads den hjemsendte spiller som indehaver til næste trupplan, så pladsen aldrig blev tom og fik et
+ *  nyt mål (oraklet 12/11 gruppe 2/3: 16 af 22 tomme pladser er lejespillere, der er sendt hjem). */
+export function cmSlLoanEnded(g: GameState, p: Player): void {
+  if (!cmShortlistOn(g) || !g.cmPlan || !p.loan || ENV.CM_SL_LOANEND === '0') return;   // (CM_SL_LOANEND=0: til målinger før/efter)
+  const lc = p.club;
+  if (!lc || !g.cmPlan[lc]) return;
+  const own = !DUE_S;
+  const S = DUE_S ?? buildSlMem(g);
+  try {
+    const { m } = S;
+    const id = S.memOf.get(p.id);
+    if (id === undefined) return;
+    const st = (m.u32(G.STAFF) + 0x6e * id) >>> 0;
+    refreshClub(S, lc); writeSlots(S, lc, entryOf(g, lc), true);
+    const lAdr = S.clubAdr(lc);
+    if (!lAdr) return;
+    S.M.setRand(cmRand(g.seed ?? 0, p.id, dayNum(g.date), 0x4d07e0));
+    shared(() => {
+      if (slCall(S.c, 0x849ce0, S.slm, lAdr, st, 0, 0)) slCall(S.c, 0x843e10, S.slm, st, lAdr, 4, 0);
+    }, S);
+    readSlots(S, lc);
+    readPairs(S);
+  } finally {
+    if (own) (S.m as SparseMem).release();
+  }
+}
+
 /** Ønskelisternes del af lejens start: handle_player_accepted_terms 0x8c2180, lejegrenen – efter sign_loan_contract 0x4d01e0 (0x8c2684; staff
  *  +0x39 = lejeklubben, 0x53bd10 @0x53c136) står parret (staff, lejeklub) på ønskelisten (0x842080 @0x8c26ad), kaldes 0x843e10(staff, lejeklub,
  *  5, 0) @0x8c26c2: parret ryddes af listerne, og den første spillerplads (rolle 0xb) med ham som mål får ham som indehaver (0x84412a: +0x13 =
