@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.51',
+    date: '2026-12-08',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Gem: fejler gemmet med \"lageret er fuldt\", selv om der er plads, prøver spillet igen i mindre bidder, og fejlmeldingen viser nu præcis, hvilken skrivning der fejlede.", en: "Saving: if a save fails with \"storage full\" despite free space, the game retries in smaller pieces, and the error report now shows exactly which write failed." },
+    ],
+  },
+  {
     version: '0.48.50',
     date: '2026-12-08',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
