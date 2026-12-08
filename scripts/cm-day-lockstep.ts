@@ -45,7 +45,7 @@ import { _test as boardTest } from '../src/game/cmBoardGame';
 import { isoToCm } from '../src/game/cmBoard';
 import { FIT_TRACE, dayNum } from '../src/game/cmFitness';
 import { LATE_COUNT } from '../src/game/cmLate';
-import { clubRepMem } from '../src/game/cmPlayerData';
+import { clubRepMem, statusCode } from '../src/game/cmPlayerData';
 
 const E = `${homedir()}/cm0102-engine`;
 const KNOWN: [string, string][] = [
@@ -57,6 +57,8 @@ const KNOWN: [string, string][] = [
 const until = process.argv[2] ?? '2002-06-30';
 // dagsbillederne (scripts/oracle-day-snaps.py → DAYSNAP-mappen, index.json): hver STEP. dag (1 = hver dag, 7 = pr. uge); ellers de 4 kendte
 const dayIx = process.env.SNAPS ? null : readDaySnapIndex(process.env.DAYSNAP ?? DEFAULT_DAYSNAP);
+// (dq-23b) en DAYSNAP-sti uden index.json faldt før stille tilbage til frø 1's KNOWN-billeder (dq-23 sammenlignede frø 2/3 med frø 1)
+if (process.env.DAYSNAP && !dayIx) throw new Error(`DAYSNAP ${process.env.DAYSNAP}: ingen index.json`);
 const STEP = Math.max(1, Number(process.env.STEP ?? 1));
 type Snap = [string, string, () => SparseMem];
 const snaps: Snap[] = dayIx
@@ -70,6 +72,7 @@ const CLUB = process.env.CLUB ?? 'Arsenal';
 const DUMP = process.env.DUMP ?? '';
 const dumpRows: unknown[] = [];
 const kRows: unknown[] = [];
+const lRows: unknown[] = [];
 /** BOARD_DUMP=<fil>: bestyrelsesposterne (+0..+0x38) og manageren pr. engelsk klub og billede, begge sider – til analysen af managerskifterne */
 const BOARD_DUMP = process.env.BOARD_DUMP ?? '';
 /** CON_DUMP=<fil>: kontrakterne (løn, bonusser, start +0x25, klub) pr. parret engelsk spiller og billede, begge sider – til bonusanalysen */
@@ -103,6 +106,10 @@ const stats = new Map<string, Map<string, Stat>>();     // felt → dag → tal
 const dists = new Map<string, Map<string, Dist>>();
 const sysOf = (f: string) => f.split(':')[0];
 let today = '';
+// dq-42 (7/12): tabPost's dagsskifte (continueGame(() => true)) kører næste dags 0x59b9c0 (søndagens sæsonkort/løn/merchandise) – er næste
+// billede dagen efter (dagsbillederne 29/6 → 30/6), stod vi en dag foran oraklet (frø 1 30/6: sæsonkort uge 2 mod 1, +55 %). Økonomiposterne
+// sammenlignes da med tilstanden før dagsskiftet.
+let finBefore: { date: string; fin: GameState['cmFin']; bal: Record<string, number> } | undefined;
 const futDue = new Set<number>();
 // ATTRDUMP=<fil> (dq-07): alle direkte egenskaber ved første billede [id, navn, egenskab, db, vores, oraklet, dbCA, CA, oraklets CA, dbAll, db-række]
 const attrDump: unknown[] = [];
@@ -385,7 +392,7 @@ function compareDay(v: View) {
         joined: p.joined ?? p.cmJoined, mJoined: dayIso(m.s16(a.st + 0x3e), m.u16(a.st + 0x40)), age: p.dob,
         ss: p.cmStaffState ?? 0, mss: m.u8(row + 0xa), row: Array.from({ length: 79 }, (_, i) => m.u8(row + i)),
         wage: c0 ? Math.round(c0.wage * GBP) : null, mwage: k ? m.s32(k + 0xc) : null, bon: c0?.cmBonusGbp ?? null, mbon: k ? [m.s32(k + 0x10), m.s32(k + 0x14), m.s32(k + 0x18)] : null,
-        st: (p.cmContract?.b4f ?? 0) >> 4, mst: k ? m.u8(k + 0x4f) >> 4 : null, b4e: p.cmContract?.b4e, mb4e: k ? m.u8(k + 0x4e) : null, b3d: p.cmContract?.b3d, mb3d: k ? m.s8(k + 0x3d) : null,
+        st: statusCode(p), mst: k ? m.u8(k + 0x4f) >> 4 : null, b4e: p.cmContract?.b4e, mb4e: k ? m.u8(k + 0x4e) : null, b3d: p.cmContract?.b3d, mb3d: k ? m.s8(k + 0x3d) : null,
         value: Math.round(p.value * GBP), mvalue: m.s32(a.st + 0x52), inj: p.cmFit?.inj ?? null, minj: rec ? m.s32(rec + 0xe) : null, minjRec: rec ? Array.from({ length: 31 }, (_, i) => m.u8(rec + i)) : null, fit: p.cmFit ?? null,
         loan: p.loan ?? null, mloan: !!kl, dbw: +(rowById.get(p.id)?.[W_IX] ?? 0), mpos: Array.from({ length: 7 }, (_, i) => m.s8(a.pr + 0xf + i)), mk: k ? Array.from({ length: 80 }, (_, i) => m.u8(k + i)) : null, P: p });
     }
@@ -402,6 +409,13 @@ function compareDay(v: View) {
     const gkJump = !!r && !((r.pos?.[0] ?? 0) >= 15 && r.attrs[ATTRS.indexOf('jumping')] < 8);
     const tag = (known: boolean) => (known ? '' : ' [tilfældige inddata]');
     chk('spiller: udlejet (række +4 ≥ 0)', !!kl === !!p.loan, lab(`${p.loan ? 'leje' : '-'} mod ${kl ? 'leje' : '-'}`));
+    if (process.env.LOAN_DUMP && (kl || p.loan)) {
+      const lg = (cid?: number) => (cid ? g.clubs[cid]?.league ?? '' : '');
+      const oFrom = k ? (m.s32(k + 4) >= 0 ? clubName(v, v.C + 0x245 * m.s32(k + 4)) : '') : '', oTo = kl && m.s32(kl + 4) >= 0 ? clubName(v, v.C + 0x245 * m.s32(kl + 4)) : '';
+      lRows.push({ d: v.date, name: `${p.first} ${p.last}`, yob: a.yob, ca: [p.ca, m.s16(a.pr + 5)],
+        o: p.loan ? { from: g.clubs[p.loan.from]?.name, fl: lg(p.loan.from), tl: lg(p.club), until: p.loan.until } : null,
+        m: kl ? { from: oFrom, fl: lg(ourClubByName.get(oFrom)), tl: lg(ourClubByName.get(oTo)), start: dayIso(m.s16(kl + 0x25), m.u16(kl + 0x27)), until: dayIso(m.s16(kl + 0x2d), m.u16(kl + 0x2f)) } : null });
+    }
     if (kl && p.loan) { const ln = m.s32(kl + 4) >= 0 ? clubName(v, v.C + 0x245 * m.s32(kl + 4)) : ''; chk('spiller: lejeklub', ln === oClub, lab(`${oClub} mod ${ln}`)); }
     const c = p.contract;
     const oRet = !k && !!c && (origRetStop.get(mid) ?? '9999') < days[days.length - 1];
@@ -425,7 +439,7 @@ function compareDay(v: View) {
       chk('kontrakt: udløb' + tag(dbExp), c.expires.slice(0, 10) === exp, lab(`${c.expires.slice(0, 10)} mod ${exp}`));
       if (dbExp) conDist(pid, c.expires.slice(0, 10), exp, oClub, mClub);
       chk('kontrakt: type (+0x35)', (c.cmType ?? 2) === (m.u8(k + 0x35) & 0x3f), lab(`${c.cmType ?? 2} mod ${m.u8(k + 0x35) & 0x3f}`));
-      chk('kontrakt: trupstatus (+0x4f høj nibble)' + (/^H/.test(g.clubs[p.club]?.league ?? 'H') ? ' [klub uden for ligaerne]' : ''), ((p.cmContract?.b4f ?? 0) >> 4) === (m.u8(k + 0x4f) >> 4), lab(`${(p.cmContract?.b4f ?? 0) >> 4} mod ${m.u8(k + 0x4f) >> 4}`));
+      chk('kontrakt: trupstatus (+0x4f høj nibble)' + (/^H/.test(g.clubs[p.club]?.league ?? 'H') ? ' [klub uden for ligaerne]' : ''), statusCode(p) === (m.u8(k + 0x4f) >> 4), lab(`${statusCode(p)} mod ${m.u8(k + 0x4f) >> 4}`));
       const b4e = m.u8(k + 0x4e);
       // spillets kontraktbyte (cmContract.b4e) mod hukommelsens: bit 1 = klubbens transferliste (0x842320; 0x5444a0 – Player.listed), bit 8 =
       // spillerens transferønske (0x4d8610; 0x544520 tester 1|8 = "transfer listed by request"), bit 2 = lejelisten
@@ -443,7 +457,7 @@ function compareDay(v: View) {
       // Billederne på kampdage er skæve (oraklets billede har dagens kampe, vores ikke – 14/7 Intertoto Villa/Newcastle +0x3f 10 → 11; 11/8
       // Football League: andel ≠ 0 0,69 mod 0,90). OFFSET=6 STEP=14 = fredagsbilleder. 3 frø 6/12 (fredage): andelen ens, men gns. vores
       // +1,7–2,8 over oraklet fra 17/8 i alle frø (oraklets frøspredning ±0,6), allerede +1,4 i opstarten 20/7 → 3/8 – ikke støj, årsag ikke fundet.
-      if (ST_DUMP) stRows.push([days[days.length - 1], pid, oClub, mClub, (p.cmContract?.b4f ?? 0) >> 4, m.u8(k + 0x4f) >> 4, p.dob, p.loan ? 1 : 0, kl ? 1 : 0, p.joined ?? p.cmJoined ?? '', dayIso(m.s16(a.st + 0x3e), m.u16(a.st + 0x40)), p.cmContract?.b4e ?? 0, m.u8(k + 0x4e), g.clubs[p.club]?.league ?? '', p.ca, m.s16(a.pr + 5), p.cmFit ? s16x(p.cmFit.fat) : null, injBase ? m.s16(injBase + 31 * mid + 0xc) : null, p.cmContract?.b3d ?? null, m.s8(k + 0x3d)]);
+      if (ST_DUMP) stRows.push([days[days.length - 1], pid, oClub, mClub, statusCode(p), m.u8(k + 0x4f) >> 4, p.dob, p.loan ? 1 : 0, kl ? 1 : 0, p.joined ?? p.cmJoined ?? '', dayIso(m.s16(a.st + 0x3e), m.u16(a.st + 0x40)), p.cmContract?.b4e ?? 0, m.u8(k + 0x4e), g.clubs[p.club]?.league ?? '', p.ca, m.s16(a.pr + 5), p.cmFit ? s16x(p.cmFit.fat) : null, injBase ? m.s16(injBase + 31 * mid + 0xc) : null, p.cmContract?.b3d ?? null, m.s8(k + 0x3d)]);
       if (X44_DUMP) { const o = p.cmContract; x44Rows.push([days[days.length - 1], pid, oClub, mClub, o?.b44 ?? 0, o?.b3e ?? 0, o?.b3f ?? 0, o?.b3d ?? 0, m.s8(k + 0x44), m.u8(k + 0x3e), m.u8(k + 0x3f), m.s8(k + 0x3d), (o?.b4f ?? 0) >> 4, m.u8(k + 0x4f) >> 4, o?.b45 ?? 0, m.u32(k + 0x45), p.attrs[ATTRS.indexOf('professionalism' as never)] ?? -1, m.s8(a.st + 0x5b), m.u8(k + 0x4e), p.cmContract?.b4e ?? -1,
         PERS8.map((kk) => p.attrs[ATTRS.indexOf(kk as never)] ?? -1), [0, 1, 2, 3, 4, 5, 6, 7].map((j) => m.s8(a.st + 0x56 + j))]); }
       dist('kontrakt: tilfredshed +0x44 (gns.)', p.cmContract?.b44 ?? 0, m.s8(k + 0x44));
@@ -458,7 +472,7 @@ function compareDay(v: View) {
       // trupstatus 7 hos begge er derfor portens fordeling; bit, vi aldrig sætter (0x20/0x100/0x200/0x20000/0x400000/0x20000000 – ikke porterede
       // klager), tælles for sig.
       { const o45 = p.cmContract?.b45 ?? 0, m45 = m.u32(k + 0x45);
-        const o7 = ((p.cmContract?.b4f ?? 0) >> 4) === 7, m7 = (m.u8(k + 0x4f) >> 4) === 7;
+        const o7 = statusCode(p) === 7, m7 = (m.u8(k + 0x4f) >> 4) === 7;
         dist('kontrakt: flag +0x45 ≠ 0 (andel)', o45 ? 1 : 0, m45 ? 1 : 0);
         dist('kontrakt: trupstatus 7 (andel)', o7 ? 1 : 0, m7 ? 1 : 0);
         if (o7 && m7) dist('kontrakt: flag +0x45 bit 0x10, trupstatus 7 hos begge (andel)', o45 & 0x10 ? 1 : 0, m45 & 0x10 ? 1 : 0);
@@ -655,14 +669,14 @@ function compareDay(v: View) {
     const adr = v.C + 0x245 * ix;
     const lab = (e: string) => () => `${c.name}: ${e}`;
     const f = m.u32(m.u32(0xae2a38)) + 0x167 * ix;
-    const bal = m.u32(f) + m.s32(f + 4) * 4294967296, ob = Math.round(c.balance * GBP);
+    const bal = m.u32(f) + m.s32(f + 4) * 4294967296, ob = Math.round(((finBefore && finBefore.date < today && g.date >= today ? finBefore.bal[c.id] : undefined) ?? c.balance) * GBP); // saldo før dagsskiftet som sæsonposterne (finBefore): månedsslut 1/8, ikke 31/7
     chk('økonomi: saldo ±1 %', near(ob, bal, 0.01, 1000), lab(`${ob} mod ${bal}`));
     dist('økonomi: saldo (£)', ob, bal);
     if (process.env.BALLOG) console.log(`  [bal ${today}] ${c.name}: ${ob} mod ${bal} s165 ${g.cmFin?.[c.id]?.s165} mod ${m.u8(f + 0x165)} s166 ${g.cmFin?.[c.id]?.s166} mod ${m.u8(f + 0x166)} ch ${JSON.stringify(g.cmFin?.[c.id]?.chair)} ${JSON.stringify(g.cmChair?.[c.id]?.slice(0, 2))} mod ${(() => { const p = m.u32(adr + 0xbf); const np = p ? m.u32(p + 0x69) : 0; return np ? [0x0f, 0x20, 0x16, 0x1d].map((o) => (m.u8(np + o) << 24) >> 24).join(',') : '-'; })()} plc ${g.cmFinRaw?.[c.id]?.[1]} mod ${m.u8(adr + 0x82)} b6d ${m.u8(adr + 0x6d)}`);
     { const o64 = (k: number) => m.u32(f + 0x110 + 8 * k) + m.s32(f + 0x114 + 8 * k) * 4294967296;
       salPending.push({ c: c.id, bal, tr: o64(1) - o64(0) - m.s32(f + 0x120 + 4 * 7), evt: m.s32(f + 0x120 + 4 * 13) > 250000,
         mp: Array.from({ length: 18 }, (_, i) => i < 2 ? o64(i) : m.s32(f + 0x120 + 4 * (i - 2))) }); }
-    const cf = g.cmFin?.[c.id];
+    const cf = (finBefore && finBefore.date < today && g.date >= today ? finBefore.fin : g.cmFin)?.[c.id];
     if (cf) {
       chk('økonomi: ugens lønsum (fin +0xc) ±2 %', near(cf.wb, m.s32(f + 0xc), 0.02, 50), lab(`${cf.wb} mod ${m.s32(f + 0xc)}`));
       dist('økonomi: ugens lønsum (£)', cf.wb, m.s32(f + 0xc));
@@ -786,11 +800,24 @@ function compareDay(v: View) {
   }
   // ---------------- transfers (TRANSFER_MANAGER +0x862, se ct-season-club.ts for felterne)
   const tmA = m.u32(0xde1f54), arr = m.u32(tmA + 0x862), nT = m.s32(tmA + 0x86a);
+  const clubByName = new Map(Object.values(g.clubs).map((c) => [c.name, c] as const));
+  const feeBand = (f: number) => (f < 100000 ? '<£100k' : f < 500000 ? '£100k–500k' : f < 2000000 ? '£500k–2M' : '≥£2M');
+  const mvPid = new Map<object, number>();
   const engIx = (ix: number) => ix >= 0 && str(m, m.u32(v.C + 0x245 * ix + 0x53) + 4, 51) === 'England';
   const memKinds: Record<string, number> = {};
   let sameDeal = 0, memPairedDeals = 0;
   const ourMoves = new Map<number, { to: number; from: number; fee: number; loan?: boolean; date: string }[]>();
-  for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= start && mv.date <= today) (ourMoves.get(p.id) ?? ourMoves.set(p.id, []).get(p.id)!).push(mv);
+  for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= start && mv.date <= today) { (ourMoves.get(p.id) ?? ourMoves.set(p.id, []).get(p.id)!).push(mv); mvPid.set(mv, p.id); }
+  // DEAL_DUMP=<fil> (dq-02d): alle handler fra 1/5-02 begge sider (sidste billede vinder) – [dato, art, sum, fra, til, vores spiller-id]
+  if (process.env.DEAL_DUMP) {
+    const cn = (ix: number) => (ix >= 0 ? str(m, v.C + 0x245 * ix + 4, 51) : '');
+    const mem: unknown[] = [], ours: unknown[] = [];
+    for (let i = 0; i < nT; i++) { const r = arr + 37 * i, d = dayIso(m.s16(r + 0x1d), m.s16(r + 0x1f)); if (!d || d < '2002-05-01' || d > today) continue;
+      mem.push([d, m.u8(r + 0x1c), m.s32(r + 0x18), cn(m.s32(r + 0x14)), cn(m.s32(r + 0x10)), pair.get(m.s32(r)) ?? -1]); }
+    for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= '2002-05-01' && mv.date <= today)
+      ours.push([mv.date, mv.loan ? 'L' : mv.bosman ? 'B' : mv.swap ? 'S' : '', mv.fee, g.clubs[mv.from]?.name ?? '', g.clubs[mv.to]?.name ?? '', p.id]);
+    writeFileSync(process.env.DEAL_DUMP, JSON.stringify({ today, mem, ours }));
+  }
   for (let i = 0; i < nT; i++) {
     const r = arr + 37 * i, y = m.s16(r + 0x1f), d = dayIso(m.s16(r + 0x1d), y);
     if (!d || d < start || d > today) continue;
@@ -804,6 +831,12 @@ function compareDay(v: View) {
     const userName = g.clubs[g.userClub]?.name ?? '';
     const userDeal = (from >= 0 && str(m, v.C + 0x245 * from + 4, 51) === userName) || (to >= 0 && str(m, v.C + 0x245 * to + 4, 51) === userName);
     if (!userDeal) memKinds[kind] = (memKinds[kind] ?? 0) + 1;
+    // dq-06/07 (7/12): opdeling pr. købers division og beløbsklasse (køb med sum / klubløs til en engelsk klub)
+    if (!userDeal && to >= 0 && engIx(to) && (kind === 'køb med sum' || kind === 'klubløs skriver under')) {
+      const cl = clubByName.get(str(m, v.C + 0x245 * to + 4, 51)); const tier = cl ? (g.leagues[cl.league]?.tier ?? '?') : '?';
+      memKinds[`${kind} div ${tier}`] = (memKinds[`${kind} div ${tier}`] ?? 0) + 1;
+      if (kind === 'køb med sum') { const fb = `${kind} ${feeBand(m.s32(r + 0x18))}`; memKinds[fb] = (memKinds[fb] ?? 0) + 1; }
+    }
     const pid = pair.get(m.s32(r));
     if (pid !== undefined) {
       memPairedDeals++;
@@ -839,6 +872,12 @@ function compareDay(v: View) {
     if (mv.from === g.userClub || mv.to === g.userClub) continue;
     const kind = mv.loan ? 'leje' : !mv.to ? 'kontrakt udløbet (fri)' : !mv.from ? 'klubløs skriver under' : mv.bosman ? 'forkontrakt-skifte (art 4)' : mv.fee > 0 ? 'køb med sum' : 'køb uden sum';
     ourKinds[kind] = (ourKinds[kind] ?? 0) + 1;
+    if (engClub(mv.to) && (kind === 'køb med sum' || kind === 'klubløs skriver under')) {
+      const tier = g.leagues[g.clubs[mv.to].league]?.tier ?? '?';
+      ourKinds[`${kind} div ${tier}`] = (ourKinds[`${kind} div ${tier}`] ?? 0) + 1;
+      if (kind === 'køb med sum') { const fb = `${kind} ${feeBand(mv.fee)}`; ourKinds[fb] = (ourKinds[fb] ?? 0) + 1; }
+    }
+    if (kind === 'kontrakt udløbet (fri)' && process.env.DEBUG_FREE) console.log(`    [fri] ${mv.date} ${g.players[mvPid.get(mv)!]?.last} fra ${g.clubs[mv.from]?.name}`);
   }
   // leje slut (art 4): vores lejeaftaler noteres ikke ved afslutningen – lejerne mellem to billeder sammenlignes (en leje, der både starter og
   // slutter mellem to billeder, ses ikke)
@@ -910,7 +949,7 @@ function compareNews(v: View, day: string) {
 
 // ------------------------------------------------------------------ kørslen
 const t0 = Date.now();
-console.log(`K2 dag-lockstep: ${worldFile} (cmTrim.pct ${w.cmTrim?.pct ?? '?'} – 0,02 = CM_DBSIZE=2), ${CLUB}, frø 1; start ${start}`);
+console.log(`K2 dag-lockstep: ${worldFile} (cmTrim.pct ${w.cmTrim?.pct ?? '?'} – 0,02 = CM_DBSIZE=2), ${CLUB}, frø ${process.env.SEED ?? 1}; start ${start}`);
 if (w.cmTrim && w.cmTrim.pct !== 0.02) console.log('ADVARSEL: world-filen er ikke bygget med CM_DBSIZE=2 – klubløse/trupper er ikke sammenlignelige med oraklet');
 console.log(`billeder: ${snaps.map(([, d]) => d).join(', ') || '(ingen)'}${missing.length ? `; mangler: ${missing.join(', ')}` : ''}`);
 for (const [, iso, load] of snaps) {
@@ -920,6 +959,13 @@ for (const [, iso, load] of snaps) {
   const prev = new Date(Date.parse(iso) - 86400000).toISOString().slice(0, 10);
   // (efter tabelpostens dagsskifte står spillet på billedets dag + 1 før kampene – ved STEP=1 er det næste billedes dag; den spilles ikke)
   if (iso !== start) while (g.date <= prev && (g.date < prev || !g.dayDone || g.pendingFixture)) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
+  // 30/6 (dq-02d, 7/12): oraklets billede indeholder forkontraktskifterne (art 4, 0x8cbbe0) dateret billedets dag, og hos os kører dagens
+  // kontraktsystemer i newDay (før kampene). Spillet stilles derfor ALTID på billedets dags newDay (dagsskiftet kørt, kampene ikke) – også
+  // når forrige billede ikke var tabPost (STEP=7); ved STEP=14 har tabPost fra 29/6 allerede gjort det (før læstes 30/6 en dag for sent).
+  if (iso !== start && iso.endsWith('-06-30') && g.date < iso && g.dayDone && !g.pendingFixture) {
+    finBefore = { date: g.date, fin: structuredClone(g.cmFin), bal: Object.fromEntries(Object.values(g.clubs).map((k) => [k.id, k.balance])) };
+    continueGame(() => true);
+  }
   const v = scan(load());
   today = iso; days.push(iso);
   if (!pair.size) buildPairs(v);
@@ -932,6 +978,7 @@ for (const [, iso, load] of snaps) {
   if (tabPending.length || finPending.length || salPending.length) {
     while (g.date < iso || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
     finPost();
+    finBefore = { date: g.date, fin: structuredClone(g.cmFin), bal: Object.fromEntries(Object.values(g.clubs).map((k) => [k.id, k.balance])) };
     continueGame(() => true);
     tabPost();
   }
@@ -1018,6 +1065,7 @@ const lines: string[] = [];
 const out = (s = '') => { console.log(s); lines.push(s); };
 const cell = (s: string) => s.replace(/\|/g, '/');
 if (process.env.KDUMP) writeFileSync(process.env.KDUMP, JSON.stringify(kRows));
+if (process.env.LOAN_DUMP) writeFileSync(process.env.LOAN_DUMP, JSON.stringify(lRows));
 if (DUMP) writeFileSync(DUMP, JSON.stringify(dumpRows));
 if (BOARD_DUMP) writeFileSync(BOARD_DUMP, JSON.stringify(boardRows));
 if (CON_DUMP) writeFileSync(CON_DUMP, JSON.stringify(conRows));

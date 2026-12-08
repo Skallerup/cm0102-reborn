@@ -35,25 +35,38 @@ interface Dist { n: number; ours: number; theirs: number }
 interface Raw { days: string[]; stats: Record<string, Record<string, Stat>>; dists: Record<string, Record<string, Dist>> }
 
 // ------------------------------------------------------------------ kørslen (cachet af measure.mjs)
-function loadRaw(): { raw: Raw; ref: string } {
+// 3 frø (7/12): hvert frø mod sine egne orakelbilleder (s1-3.9.60-e1 daglig, s2/s3-3.9.60-e14 hver 14. dag) og sit eget personsæt (ORACLE_KEEP). `--seeds 1` = kun frø 1.
+const DAYSNAP_ROOT = path.join(homedir(), 'cm0102-engine', 'oracle', 'daysnap');
+const SEEDS = [{ seed: 1, dir: KEEP_DIR, step: 7 }, { seed: 2, dir: path.join(DAYSNAP_ROOT, 's2-3.9.60-e14'), step: 1 }, { seed: 3, dir: path.join(DAYSNAP_ROOT, 's3-3.9.60-e14'), step: 1 }]
+  .filter((x) => (argv.includes('--seeds') ? argv[argv.indexOf('--seeds') + 1].split(',').map(Number).includes(x.seed) : true));
+function worldFor(sd: { seed: number; dir: string }): string {
+  const w = sd.seed === 1 ? WORLD : WORLD.replace('.json', `-s${sd.seed}.json`);
+  if (!existsSync(w)) {
+    mkdirSync(CACHE, { recursive: true });
+    execFileSync('npx', ['tsx', 'scripts/build-cm-data.mts', DB, w, '2001'], { cwd: ROOT, env: { ...process.env, CM_DBSIZE: '2', ...(NO_KEEP ? {} : { ORACLE_KEEP: sd.dir }) }, stdio: 'inherit' });
+  }
+  return w;
+}
+function loadRaw1(sd: { seed: number; dir: string; step: number }): Raw {
   let out = '';
-  if (fromIx >= 0) {
+  if (fromIx >= 0 && sd.seed === 1) {
     const a = argv[fromIx + 1];
     out = existsSync(a) ? readFileSync(a, 'utf8') : execFileSync('node', [path.join(ROOT, 'scripts/measure.mjs'), '--show', a], { encoding: 'utf8', maxBuffer: 1 << 30 });
   } else {
-    if (!existsSync(WORLD)) {
-      mkdirSync(CACHE, { recursive: true });
-      execFileSync('npx', ['tsx', 'scripts/build-cm-data.mts', DB, WORLD, '2001'], { cwd: ROOT, env: { ...process.env, CM_DBSIZE: '2', ...(NO_KEEP ? {} : { ORACLE_KEEP: KEEP_DIR }) }, stdio: 'inherit' });
-    }
-    const r = spawnSync('node', [path.join(ROOT, 'scripts/measure.mjs'), '--', 'env', `WORLD=${WORLD}`, 'STEP=7', 'EX=3', 'JSON_STDOUT=1', 'npx', 'tsx', 'scripts/cm-day-lockstep.ts', '2002-06-30'],
+    const world = worldFor(sd);
+    const r = spawnSync('node', [path.join(ROOT, 'scripts/measure.mjs'), '--', 'env', `WORLD=${world}`, `DAYSNAP=${sd.dir}`, `SEED=${sd.seed}`, `STEP=${sd.step}`, 'EX=3', 'JSON_STDOUT=1', 'npx', 'tsx', 'scripts/cm-day-lockstep.ts', '2002-06-30'],
       { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'inherit'] });
-    if (r.status !== 0) throw new Error(`measure.mjs fejlede (${r.status})`);
+    if (r.status !== 0) throw new Error(`measure.mjs fejlede for frø ${sd.seed} (${r.status})`);
     out = r.stdout;
   }
   const line = out.split('\n').find((l) => l.startsWith('@@JSON@@'));
-  if (!line) throw new Error('ingen @@JSON@@-linje i uddata (kør lockstep med JSON_STDOUT=1)');
+  if (!line) throw new Error(`ingen @@JSON@@-linje i uddata for frø ${sd.seed} (kør lockstep med JSON_STDOUT=1)`);
+  return JSON.parse(line.slice(8)) as Raw;
+}
+function loadRaw(): { raws: { seed: number; raw: Raw }[]; raw: Raw; ref: string } {
+  const raws = SEEDS.map((sd) => ({ seed: sd.seed, raw: loadRaw1(sd) }));
   const head = (() => { try { return execFileSync('git', ['rev-parse', '--short', 'origin/main'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return '?'; } })();
-  return { raw: JSON.parse(line.slice(8)) as Raw, ref: head };
+  return { raws, raw: raws[0].raw, ref: head };
 }
 
 // ------------------------------------------------------------------ ejer (exe-funktioner), parity-punkt
@@ -246,6 +259,19 @@ const DIST_ALIAS: Record<string, string> = { 'skade: skadet': 'skade: andel skad
  *  8/9→26/1 21-23 0,89/1,31/1,26 mod 1,52/1,11/1,47 (overlap). Kløften opstår aug–sep ved ens kampantal → næste spor: udviklingens øvrige
  *  inddata (K: trænerne/anlæg/managerens np+0x22 i aug–sep efter stabsskiftene, divisionens +0x69) og spillets snit 0x5d5a60 (dq-06: lavere hos
  *  os – det burde dog give MERE udvikling, D = (X − snit)·4,5). */
+/*  dq-16 «CA Δ fra start 21-23» (7/12, 2 runder, 3 frø; scripts/k7-devcalls.ts AGEMIN=0 AGEMAX=99 START=1, scripts/dv-trace-dump.ts + dev-orc-ca.ts
+ *  mod dv2/dagsbilleder s1): IKKE spilletiden og ikke udviklingskaldet. Hele hukommelsespuljen 14/7→29/9 total/rå/omfordeling pr. alder = oraklets
+ *  (21-23 0,45 mod 0,51/0,43/0,50). England div. 1–4, 21-23, 14/7→14/11: orakel 1,43 (rå 3,98, omfordeling −2,56) mod 1,03/1,13/1,11 (rå 3,78/
+ *  3,72/3,57, −2,75/−2,58/−2,45); kaldtal ens (599/602), kampe s1/s4, karakterer, træthed, skade, snit, f/A/R/D/hi/T1 ens; Kc4 (anlæg+trænere)
+ *  1,496 mod 1,499/1,452/1,498, slut-K 1,198 mod 1,178/1,158/1,146; dCA pr. kald med T > 0 3,89 mod 3,75/3,74/3,53 (SE ≈ 0,25 med n = 585 og ét
+ *  orakelfrø). Resten ligger inden for ét orakelfrøs stikprøvestøj; næste skridt kun hvis flere orakelfrø med dv-spor viser det: trænerpladserne
+ *  efter stabsskiftene (K −2..−4 % i frø 2/3). */
+
+/*  dq-42 «sæsonpost seasonTickets» (7/12, støj + målefejl): 0x599a20/0x59b4c0 som porten (dq-45). Frø 1's 30/6 +55 % (1336k/862k) var lockstep:
+ *  dagsbillederne 29/6 → 30/6, og tabPost's dagsskifte kørte 30/6's søndag (sæsonkortuge 2 mod oraklets 1) før sammenligningen – rettet i
+ *  cm-day-lockstep (finBefore): frø 1 30/6 835k/862k (measure dcebbc918fe6). Frø 2/3 (justeret) 818k/836k, 829k/853k: uge ens, kortholdere −3/−4 %,
+ *  inddata tilhængere (bestyrelsens w8) −3 %, snit −0,5 %, omdømme ens → resten følger w8 (resultaterne); pr. klub ±5 % (Barnsley w8 4021/8786) er
+ *  klubbernes egne resultater, ikke 0x599a20. */
 const DIST_TOL: Record<string, number | { rel: number }> = { 'økonomi: saldo Δ fra start uden handler og begivenheder (£)': { rel: 0.15 }, 'økonomi: saldo uden for posterne Δ fra start (£)': 1, 'klub: omdømme Δ fra start': 8, 'udvikling: CA Δ fra start 24-29': 0.2, 'økonomi: sæsonpost bought (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold (£)': { rel: 0.3 }, 'økonomi: sæsonpost sold uden managerens klub (£)': { rel: 0.3 }, 'økonomi: sæsonpost signOn (£)': { rel: 0.1 } };
 const week = (d: string) => d; // billederne er ugentlige
 /** tilladt forskel mellem gns. vores og oraklet ≈ oraklets frøspredning (tilnærmelse, se hovedet) */
@@ -275,7 +301,7 @@ const entityOf = (ex: string): string => {
 };
 
 interface Row {
-  id?: string; kind: 'felt' | 'fordeling'; day: string; field: string; area: string; owner: string; affected: string; peakFrac: number; peakBad: number;
+  seeds?: string; id?: string; kind: 'felt' | 'fordeling'; day: string; field: string; area: string; owner: string; affected: string; peakFrac: number; peakBad: number;
   daysBad: number; size: 'XS' | 'S' | 'M' | 'L'; impact: number; parity: string; parityStatus: string; fns: string[]; where: string; verdict: 'opgave' | 'støj'; why: string; example: string; bias?: string;
 }
 function analyse(raw: Raw): Row[] {
@@ -336,6 +362,42 @@ function analyse(raw: Raw): Row[] {
   return [...tasks, ...noise];
 }
 
+
+/** punkter, agenterne har afgjort (7/12): felt-mønster (+ evt. første dag senest) → hvorfor + note. Gælder kun rækker, der ellers ville være opgaver. */
+const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
+  { re: /trupstatus/, why: 'afgjort: støj/forældet – start −7 % = startplanens tilfældige inddata, 26/1 −2 %, rest = slutjunis salg (notes/dq02-NOTES.md, dq02c-NOTES.md)' },
+  { re: /lejelistet/, maxDay: '2001-07-14', why: 'afgjort som dag 1-punkt: oraklets 14/7-billede er efter startplanen med tilfældige inddata; lejelisten 26/1 428 mod 449 (notes/dq03-NOTES.md)' },
+  { re: /^økonomi: saldo ±1 %/, maxDay: '2001-07-14', why: 'afgjort: startsaldoen er tilfældig (init_for_club ± rand), drift-Δ blandede fortegn i 3 frø (notes/dq05-NOTES.md); månedsslut-måling rettet (finBefore)' },
+  { re: /stab: manager/, maxDay: '2001-07-14', why: 'afgjort som dag 1-punkt: oraklets 14/7-billede har dagens kampe/ansættelser (notes/dq06-rep80-NOTES.md)' },
+  { re: /^tabel: /, maxDay: '2001-08-31', why: 'afgjort: målefejl i tabPost (64037555), rest = kampprogram/støj (notes/dq28-NOTES.md)' },
+  { re: /CA Δ fra start 21-23/, why: 'afgjort: ikke spilletid/udviklingskald; inden for ét orakelfrøs støj (notes/dq16-NOTES.md)' },
+  { re: /sæsonpost investments/, why: 'afgjort: støj – store begivenheder følger formændenes np, trukket pr. frø i begge (notes/dq23-NOTES.md)' },
+  { re: /interestOut/, why: 'afgjort: støj – renten 0x59c516 er 1:1, forskellen er saldoen ved månedsslut (notes/dq24-NOTES.md)' },
+  { re: /seasonTickets/, why: 'afgjort: støj + målefejl (finBefore); resten følger tilhængerne w8 (notes/dq42-NOTES.md / divergence-queue.ts dq-42)' },
+];
+/** flere frø: en række er opgave, hvis den er det i ≥ 2 af frøene (frø uden rækken = ens) – første dag/størrelse fra frø 1 (ellers første frø med rækken) */
+function mergeSeeds(per: { seed: number; rows: Row[] }[]): Row[] {
+  const n = per.length;
+  const by = new Map<string, { seed: number; r: Row }[]>();
+  for (const { seed, rows } of per) for (const r of rows) { const k = `${r.kind}|${r.field}`; (by.get(k) ?? by.set(k, []).get(k)!).push({ seed, r }); }
+  const out: Row[] = [];
+  for (const xs of by.values()) {
+    const base = { ...xs[0].r };
+    const tasksN = xs.filter((x) => x.r.verdict === 'opgave').length;
+    base.seeds = xs.map((x) => `${x.seed}${x.r.verdict === 'opgave' ? '!' : ''}`).join(',');
+    const need = n === 1 ? 1 : 2;
+    if (tasksN >= need) { base.verdict = 'opgave'; const t = xs.find((x) => x.r.verdict === 'opgave')!.r; Object.assign(base, { ...t, seeds: base.seeds }); }
+    else { base.verdict = 'støj'; if (tasksN && !base.why) base.why = `kun frø ${xs.filter((x) => x.r.verdict === 'opgave').map((x) => x.seed).join(',')} afviger (${tasksN}/${n})`; else if (tasksN) base.why = `kun ${tasksN}/${n} frø afviger; ${base.why}`; }
+    if (base.verdict === 'opgave') { const st = SETTLED.find((x) => x.re.test(base.field) && (!x.maxDay || base.day <= x.maxDay)); if (st) { base.verdict = 'støj'; base.why = st.why; } }
+    out.push(base);
+  }
+  const byQ = (a: Row, b: Row) => a.day.localeCompare(b.day) || b.impact - a.impact;
+  const tasks = out.filter((r) => r.verdict === 'opgave').sort(byQ);
+  const noise = out.filter((r) => r.verdict === 'støj').sort(byQ);
+  tasks.forEach((r, i) => { r.id = `dq-${String(i + 1).padStart(2, '0')}`; });
+  return [...tasks, ...noise];
+}
+
 // ------------------------------------------------------------------ skrivning
 const cell = (s: string) => s.replace(/\|/g, '/').replace(/\n/g, ' ');
 function writeOut(rows: Row[], raw: Raw, ref: string) {
@@ -343,12 +405,12 @@ function writeOut(rows: Row[], raw: Raw, ref: string) {
   const when = new Date().toISOString().slice(0, 10);
   const L: string[] = [];
   L.push(`# Divergenskø – dag for dag mod originalen`, '');
-  L.push(`Genereret ${when} af \`scripts/divergence-queue.ts\` på origin/main ${ref}; ${raw.days.length} ugentlige billeder ${raw.days[0]} → ${raw.days[raw.days.length - 1]} (England, Arsenal, frø 1, 3.9.60, CM_DBSIZE=2${NO_KEEP ? '' : ', ORACLE_KEEP = oraklets personsæt'}). `
+  L.push(`Genereret ${when} af \`scripts/divergence-queue.ts\` på origin/main ${ref}; ${raw.days.length} ugentlige billeder ${raw.days[0]} → ${raw.days[raw.days.length - 1]} (England, Arsenal, frø ${SEEDS.map((x) => x.seed).join('+')} mod hver sit orakelfrø, 3.9.60, CM_DBSIZE=2${NO_KEEP ? '' : ', ORACLE_KEEP = oraklets personsæt'}). `
     + `${tasks.length} opgaver, ${noise.length} støj. Data: \`scripts/data/divergence-queue.json\`. Regenerér: \`npx tsx scripts/divergence-queue.ts\` (kørslen caches af measure.mjs).`, '');
   L.push('Sortering: tidligste afvigelse (uge), derefter påvirkning (spids antal berørte × udholdenhed). Støj = tilfældige inddata, eller fordelingen (gns. vores/oraklet) er inden for ±6 % (tællinger ±3, andele ±0,02) på ≥ 75 % af billederne – en tilnærmelse til oraklets frøspredning. '
     + '«Berørte» = afvigende/tjekkede første dag, spids = største antal en dag. Størrelse: XS ≤ 3 berørte, S < 20 eller < 2 %, M < 20 %, L ellers.', '');
   L.push('## Opgaver', '', '| # | første dag | felt | ejer (klub/person) | berørte | str. | parity-punkt | exe-funktioner (skriver feltet) | kode/noter | bemærkning |', '|---|---|---|---|---|---|---|---|---|---|');
-  for (const r of tasks) L.push(`| ${r.id} | ${r.day} | ${cell(r.field)} | ${cell(r.owner)} | ${r.affected}${r.bias ? `; bias ${r.bias}` : ''} | ${r.size} | ${cell(r.parityStatus || r.parity)} | ${cell(r.fns.join('; '))} | ${cell(r.where)} | ${cell(r.why ? r.why + '. ' : '')}${cell(r.example.slice(0, 110))} |`);
+  for (const r of tasks) L.push(`| ${r.id} | ${r.day} | ${cell(r.field)} | ${cell(r.owner)} | ${r.affected}${r.bias ? `; bias ${r.bias}` : ''} | ${r.size} | ${cell(r.parityStatus || r.parity)} | ${cell(r.fns.join('; '))} | ${cell(r.where)} | ${r.seeds ? `[frø ${r.seeds}] ` : ''}${cell(r.why ? r.why + '. ' : '')}${cell(r.example.slice(0, 110))} |`);
   const areas = new Map<string, Row[]>();
   for (const r of tasks) (areas.get(r.area) ?? areas.set(r.area, []).get(r.area)!).push(r);
   L.push('', '## Pr. område', '', '| område | første dag | opgaver | største | parity-punkter |', '|---|---|---|---|---|');
@@ -364,8 +426,8 @@ function writeOut(rows: Row[], raw: Raw, ref: string) {
   writeFileSync(path.join(ROOT, 'scripts/data/divergence-queue.json'), JSON.stringify({ generated: when, ref, days: [raw.days[0], raw.days[raw.days.length - 1]], count: raw.days.length, tasks, noise }, null, 1) + '\n');
 }
 
-const { raw, ref } = loadRaw();
-const rows = analyse(raw);
+const { raws, raw, ref } = loadRaw();
+const rows = mergeSeeds(raws.map((x) => ({ seed: x.seed, rows: analyse(x.raw) })));
 writeOut(rows, raw, ref);
 const tasks = rows.filter((r) => r.verdict === 'opgave');
 console.log(`${tasks.length} opgaver, ${rows.length - tasks.length} støj → docs/DIVERGENCE_QUEUE.md`);
