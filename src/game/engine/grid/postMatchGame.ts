@@ -23,7 +23,8 @@ import { pmPlayerOf, pmSides, refereeInputs } from './postMatchInputs';
 import { natClubId, natOfClub, nationalManager } from '../../cmVirtual';
 import { RSV_COMP } from '../../cmReserveMatches';
 import type { StoryPost } from './matchStories';
-import '../../cmMatchStoriesGame';   // efterkampsfunktionen 0x6b74a0 (postHooks.stories)
+import '../../cmMatchStoriesGame';
+import { FNP } from '../../fnProbe';   // efterkampsfunktionen 0x6b74a0 (postHooks.stories)
 
 const s8 = (v: number) => (v << 24) >> 24;
 const u16 = (a: Int8Array, o: number) => ((a[o] & 0xff) | ((a[o + 1] & 0xff) << 8));
@@ -143,6 +144,11 @@ export function gamePostReport(gm: GridMatch, o: PostOpts, rand: Rand): CmPostRe
     const nat = c.manager === -1 ? g.manager.nation : g.staff[c.manager]?.nation;
     return rp && nat !== undefined ? { nation: nat + 1, w8: rp[0], wa: rp[1], wc: rp[2] } : null;
   };
+  // fnreplay (rep-avg 11): kamprapportens indgang 0x6d1cc0 – MATCH_PLAYER-tællerne +0x1..+0x16, +0x35, +0x1b pr. spiller (inert uden lytter)
+  if (FNP.on) FNP.on(0x6d1cc0, { home: o.home, away: o.away, gh: gm.m.goals[0], ga: gm.m.goals[1], quick: o.quick ?? 0, clock: gm.m.clock,
+    P: sides.flatMap((s, side) => s.slice(0, 20).map((q, i) => ({ side, i, id: q.src.id, slot: q.slot, r: q.rating, rb: q.b1b, mor: q.morale, mca: q.matchCA,
+      on: players[side][i]?.minOn ?? -1, c: [q.c01, q.c02, q.assists, q.tacklesTried, q.tacklesWon, q.b6, q.b7, q.b8, q.b9, q.shots, q.shotsOnTarget, q.goals,
+        q.pensTaken, q.penGoals, q.b0f, q.penGoalsWon, q.dribblesPast, q.blocks, q.offsidesCaught, q.fouls, q.foulsSuffered, q.b16].map((x) => (x ?? 0) & 0xff) }))) } as unknown as Record<string, number>);
   const res = matchReport6d1cc0({ fx, players, managers: [mgrOf(o.home), mgrOf(o.away)] }, env, rand);
   const refIn = refereeInputs(gm, sides);
   const ref = refereeReport6d4a20({ ref: 0, comp: fx.comp, ...refIn }, rand);

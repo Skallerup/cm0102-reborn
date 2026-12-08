@@ -77,4 +77,26 @@ export const ADAPTERS: Record<number, Adapter> = {
       return { key: p ? `${p.first} ${p.last}`.trim() : `#${d.player}`, val: String(d.mca), info: `mor=${d.mor} mot=${d.mot} fr=${d.fr} bd=${d.bd} ca=${d.ca} ss=${d.ss} cr=${d.crowd} coh=${d.coh} c18=${(+d.c18).toFixed(3)} n1c=${(+d.n1c).toFixed(3)} cap=${d.cap} ind=${d.ind} side=${d.side} pm=${p?.morale} cl=${p ? uClubName(g, p.club).replace(/ /g, "_") : "-"}` };
     },
   },
+  /** 0x6d1cc0(engine) – kamprapporten efter slutfløjtet (rep-avg 11): pr. spiller (side, i < 20) MATCH_PLAYER engine+0x4796+0x1be·(20·side+i):
+   *  karakter +0x35, vist +0x1b, moral +0x17, kamp-CA +0x3b, plads +0x19, indskiftet +0x1f, tællerne +0x1..+0x16. val = JSON. */
+  0x6d1cc0: {
+    name: 'kamprapport 0x6d1cc0',
+    oracle: (c, m) => {
+      const e = c.args[0] >>> 0, fx = m.u32(e + 0x4792);
+      const P: unknown[] = [];
+      for (let side = 0; side < 2; side++) for (let i = 0; i < 20; i++) {
+        const q = e + 0x4796 + 0x1be * (20 * side + i), st = m.u32(q + 0x69);
+        if (!st || !m.u32(q + 0x6d)) continue;
+        P.push({ side, i, n: oStaffName(m, st), slot: m.s8(q + 0x19), r: m.s16(q + 0x35), rb: m.s8(q + 0x1b), mor: m.s8(q + 0x17), mca: m.s16(q + 0x3b), on: m.s8(q + 0x1f),
+          c: Array.from({ length: 22 }, (_, k) => m.u8(q + 1 + k)) });
+      }
+      return { key: `${oClubName(m, m.u32(fx + 0x1c))}|${oClubName(m, m.u32(fx + 0x20))}`,
+        val: JSON.stringify({ gh: m.u8(e + 0xf5bd), ga: m.u8(e + 0xf5f3), quick: m.u8(e), clock: m.s16(e + 0x8ed0), P }) };
+    },
+    ours: (g, d) => {
+      const x = d as unknown as { home: number; away: number; gh: number; ga: number; quick: number; clock: number; P: { id: number }[] };
+      return { key: `${uClubName(g, x.home)}|${uClubName(g, x.away)}`,
+        val: JSON.stringify({ lg: [g.clubs[x.home]?.league, g.clubs[x.away]?.league], gh: x.gh, ga: x.ga, quick: x.quick, clock: x.clock, P: x.P.map((p) => ({ ...p, n: (() => { const q = g.players[p.id]; return q ? `${q.first} ${q.last}`.trim() : `#${p.id}`; })() })) }) };
+    },
+  },
 };
