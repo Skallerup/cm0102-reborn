@@ -29,6 +29,7 @@
 // (0x540a50), spillende managere (staff +0x61), staffs præferencelister (+0x65), klubbens yndlings-/uønskede personer (+0x9b..+0xaf), lån af
 // stab, dyn+0xb & 0x30, Media::post_team_media_story 0x74b060 (dens tilfældige tal trækkes ikke), nyhederne til andre end mennesket.
 
+import { FNP } from './fnProbe';
 import { crtPow } from './engine/crtMath';
 import type { Club, GameState, Staff } from './types';
 import { cmRand } from './cmPlayerData';
@@ -1318,6 +1319,15 @@ export function faReplyKey(type: number, reason: number, extra: number): string 
 // ---------------------------------------------------------------- 0x69aba0 consider_sacking_manager
 
 export function considerDeparture(env: BoardEnv, st: CmBoardState, c: number, lost: boolean, rand: Rand): void {
+  if (!FNP.on) { considerDepartureRun(env, st, c, lost, rand); return; }
+  // fnreplay (docs/FNREPLAY.md): tillid før/efter, afgang (b2 & 2) og terningerne (n, svar) – ændrer intet i spillet
+  const R = recOf(st, c), w6 = s16(R.w6), b2 = R.b2, d: Record<string, number> = {};
+  let k = 0;
+  considerDepartureRun(env, st, c, lost, (n) => { const v = rand(n); if (k < 12) { d[`n${k}`] = n; d[`r${k}`] = v; } k++; return v; });
+  FNP.on(0x69aba0, { club: c, lost: lost ? 1 : 0, w6, w6b: s16(R.w6), sack: (R.b2 & 2) && !(b2 & 2) ? 1 : 0, k, ...d });
+}
+
+function considerDepartureRun(env: BoardEnv, st: CmBoardState, c: number, lost: boolean, rand: Rand): void {
   const today = env.today;
   if (after(env.gameStart, today)) return;                             // 0x456770: i dag < spillets start
   const R = recOf(st, c);

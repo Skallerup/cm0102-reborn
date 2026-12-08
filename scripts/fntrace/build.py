@@ -56,9 +56,11 @@ for a in want:
         if not n.endswith('.c') or n in ('fn_trace.c', 'sn_trace.c'): continue
         fp = os.path.join(WIN, n); t = open(fp).read()
         if not re.search(rf'^RT_WRAP\(00{a:06x},', t, re.M): continue
-        hits = re.findall(rf'^(\s*)o_00{a:06x}\(\);$', t, re.M)
-        if len(hits) != 1: break
-        t = re.sub(rf'^(\s*)o_00{a:06x}\(\);$', rf'\1fn_enter(0x{a:06x}u); o_00{a:06x}(); fn_leave(0x{a:06x}u);', t, flags=re.M)
+        # også `if (!skip(2, 0)) o_00xxxxxx();` (tier_a.c 0x69aba0): kaldet bliver en blok
+        pat = rf'^(\s*)o_00{a:06x}\(\);$'
+        if len(re.findall(pat, t, re.M)) != 1: pat = rf'^(.*?)o_00{a:06x}\(\);$'
+        if len(re.findall(pat, t, re.M)) != 1: break
+        t = re.sub(pat, rf'\1{{ fn_enter(0x{a:06x}u); o_00{a:06x}(); fn_leave(0x{a:06x}u); }}', t, flags=re.M)
         t = t.replace(f'void o_00{a:06x}(void);', f'void o_00{a:06x}(void); void fn_enter(uint32_t adr); void fn_leave(uint32_t adr);', 1)
         open(fp, 'w').write(t); hooked.add(a); break
 new, ok, lost = [], [], []

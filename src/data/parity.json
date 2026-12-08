@@ -265,7 +265,7 @@
         },
         {
           "id": "eco-board",
-          "title": "Bestyrelsens tillid rest: årets priser 31/5 hæver alle 3 pladser (YEAR_AWARD 0x9302f0 → 0x412f00 @0x93036b/0x930405 ×0,75/0x93049f ×0,5; manager → klub +1000 w6, porteret 4/12). 30/6 alle engelske ligaklubber: frø 1 7492 → 7765 mod oraklet 7800, frø 2 7596 → 7580 mod 7578 (frø 3 ikke målt: dagsbillede manglede). Rest: små – næste: frø 3 og dagligt spor maj–juni",
+          "title": "Bestyrelsens tillid rest: årets priser 31/5 hæver alle 3 pladser (YEAR_AWARD 0x9302f0 → 0x412f00 @0x93036b/0x930405 ×0,75/0x93049f ×0,5; manager → klub +1000 w6, porteret 4/12). 30/6 alle engelske ligaklubber: frø 1 7492 → 7765 mod oraklet 7800, frø 2 7596 → 7580 mod 7578 (frø 3 ikke målt: dagsbillede manglede). Rest: små – næste: frø 3 og dagligt spor maj–juni dq-36d (8/12): fyringsovervejelsen 0x69aba0 optaget kald for kald i oraklet (fntrace, 3 frø, 1/11–31/12) – grenene/terningerne er som porten; fyringer 7/5/9 mod vores 4/6/4, w6≤3500-kald 9/38/25 mod 13/20/15, gennemsnitlig tillid 7353/7271/7433 mod 7236/7368/7286 – inden for oraklets spredning.",
           "size": "S",
           "hours": 3,
           "gain": 0.5,
