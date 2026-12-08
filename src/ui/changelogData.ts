@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.49',
+    date: '2026-12-08',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Reserve- og baggrundskampe giver nu kun 8 minutter pr. starter i spillerstatistikken, ligesom i originalen.", en: "Reserve and background matches now add only 8 minutes per starter to player statistics, as in the original." },
+    ],
+  },
+  {
     version: '0.48.48',
     date: '2026-12-08',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
