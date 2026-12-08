@@ -758,6 +758,7 @@ function compareDay(v: View) {
       // dq-30/31/32 (7/12): oraklets billede er taget EFTER dagens kampe og League::update_table_positions 0x684cd0 (vt+0x68), spillet står på
       // dagen før – på kampdage manglede vores side dagens kampe (+4) og hele ligaens nye placeringer (også for hold uden kamp: Bradford 0 mod
       // 14, 0/0 mod 1/24). Tabelposten sammenlignes derfor, når spillet har kørt billedets dag færdig (tabPost nedenfor).
+      if (row && process.env.CARDROWS && today >= (process.env.CARDFROM ?? '2002-06-28')) console.log('@@CARD@@' + JSON.stringify({ c: c.name, lg: c.league, o: [m.u8(row + 0x70), m.u8(row + 0x71)], m: g.cmCompCards?.[c.league]?.m[c.id] ?? null, s: g.cmCompCards?.[c.league]?.s ?? null, season: g.season }));
       if (row) { tpost = [[], [m.u8(row + 4), m.u8(row + 0x72), m.u8(row + 0x73), m.u8(row + 0x74), m.u8(row + 0x75)]]; tabPending.push({ c: c.id, name: c.name, t: tpost }); }
     }
     if (BOARD_DUMP && MM && c.id !== g.userClub) {
@@ -1159,6 +1160,7 @@ out(`\nAI-bøder: for sent ${LATE_COUNT.late}, dårlig form ${LATE_COUNT.unfit}`
 if (process.env.DSTAT) for (const [d, st] of dstat) console.log(`DSTAT ${d} ` + [...st].sort((a, b) => a[0].localeCompare(b[0])).map(([f, q]) => `${f.slice(11)} n=${q.n} ${(q.o / q.n).toFixed(3)}/${(q.m / q.n).toFixed(3)}`).join(' | '));
 if (process.env.REPORT) writeFileSync(process.env.REPORT, lines.join('\n') + '\n');
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ days, first: [...firstField.values()].sort(byDate), stats: Object.fromEntries([...stats].map(([f, m]) => [f, Object.fromEntries(m)])), dists: Object.fromEntries([...dists].map(([f, m]) => [f, Object.fromEntries(m)])) }));
+if (process.env.CARDROWS) for (const [cid, e] of Object.entries(g.cmCompCards ?? {})) console.log('@@CARDCOMP@@' + JSON.stringify({ comp: g.comps[Number(cid)]?.name ?? cid, type: g.comps[Number(cid)]?.type, s: e.s, season: g.season, rows: Object.entries(e.m) }));
 // JSON_STDOUT=1: samme tal som JSON=<fil>, men på stdout efter en markørlinje – så measure.mjs gemmer dem (scripts/divergence-queue.ts)
 if (process.env.JSON_STDOUT) console.log('@@JSON@@' + JSON.stringify({ days, first: [...firstField.values()].sort(byDate), stats: Object.fromEntries([...stats].map(([f, m]) => [f, Object.fromEntries(m)])), dists: Object.fromEntries([...dists].map(([f, m]) => [f, Object.fromEntries(m)])) }));
 console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} s`);
