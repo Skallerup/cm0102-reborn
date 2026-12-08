@@ -6,7 +6,7 @@ const R = new URL('..', import.meta.url).pathname;
 const { createGame } = await import(R + 'src/game/newgame');
 const { gs } = await import(R + 'src/game/state');
 const { FNP } = await import(R + 'src/game/fnProbe');
-const w = JSON.parse(readFileSync(homedir() + '/cm0102-engine/oracle/world-dbs2-oraclekeep.json', 'utf8'));
+const w = JSON.parse(readFileSync(process.env.WORLD ?? homedir() + '/cm0102-engine/oracle/world-dbs2-oraclekeep.json', 'utf8'));
 const cn = process.argv[2] ?? 'Kidderminster Harriers';
 const cid = w.clubs.find((c: unknown[]) => c[1] === cn)[0];
 const eng = w.nations.findIndex((x: { name: string }) => x.name === 'England');

@@ -14,7 +14,7 @@
 // ≥ 75 % af billederne – enkeltværdierne trækkes med RNG-strømmen, men fordelingen er oraklets. Tolerancen er en tilnærmelse til oraklets frøspredning
 // (s1/s2/s3-billederne dækker kun ~14 dage); skærpes, når en lang orakelkørsel med flere frø findes.
 import { spawnSync, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
@@ -41,7 +41,9 @@ const SEEDS = [{ seed: 1, dir: KEEP_DIR, step: 7 }, { seed: 2, dir: path.join(DA
   .filter((x) => (argv.includes('--seeds') ? argv[argv.indexOf('--seeds') + 1].split(',').map(Number).includes(x.seed) : true));
 function worldFor(sd: { seed: number; dir: string }): string {
   const w = sd.seed === 1 ? WORLD : WORLD.replace('.json', `-s${sd.seed}.json`);
-  if (!existsSync(w)) {
+  // (dq-05h) en cachet world fra før den seneste ændring af konverteren er forældet (frø 1 var bygget før dq-03 6379e9c4: positioner 0 klemt til 1)
+  const conv = +execFileSync('git', ['log', '-1', '--format=%ct', '--', 'src/game/data/cm0102.ts', 'scripts/build-cm-data.mts'], { cwd: ROOT, encoding: 'utf8' }).trim() || 0;
+  if (!existsSync(w) || statSync(w).mtimeMs / 1000 < conv) {
     mkdirSync(CACHE, { recursive: true });
     execFileSync('npx', ['tsx', 'scripts/build-cm-data.mts', DB, w, '2001'], { cwd: ROOT, env: { ...process.env, CM_DBSIZE: '2', ...(NO_KEEP ? {} : { ORACLE_KEEP: sd.dir }) }, stdio: 'inherit' });
   }
