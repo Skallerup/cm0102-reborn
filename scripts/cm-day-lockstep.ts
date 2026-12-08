@@ -981,13 +981,19 @@ const t0 = Date.now();
 console.log(`K2 dag-lockstep: ${worldFile} (cmTrim.pct ${w.cmTrim?.pct ?? '?'} – 0,02 = CM_DBSIZE=2), ${CLUB}, frø ${process.env.SEED ?? 1}; start ${start}`);
 if (w.cmTrim && w.cmTrim.pct !== 0.02) console.log('ADVARSEL: world-filen er ikke bygget med CM_DBSIZE=2 – klubløse/trupper er ikke sammenlignelige med oraklet');
 console.log(`billeder: ${snaps.map(([, d]) => d).join(', ') || '(ingen)'}${missing.length ? `; mangler: ${missing.join(', ')}` : ''}`);
+const offSeen = new Map<number, { c: string; pl: number; b: number; last: string; st: string }>();
+// (lukkede computerbud fjernes samme dag – derfor efter hver continueGame)
+const offTick = () => { if (!process.env.OFFER_DUMP) return;
+  for (const o of g.offers) if (o.cmAi && o.cmK && !o.loan && !o.seller && engClub(o.buyer)) {
+    const r = offSeen.get(o.id); if (r) { r.last = g.date; r.st = o.status; } else offSeen.set(o.id, { c: o.created, pl: o.player, b: o.buyer, last: g.date, st: o.status });
+  } };
 for (const [, iso, load] of snaps) {
   // spillet stilles på dagen FØR billedets dag, færdigspillet: oraklets billede er taget før CONTRACT_MANAGER::daily_update på dagen (fx kører
   // 30/6's udløb først efter billedet). Dagens kampe/økonomi (tidspunkt 0–2) er dog kørt i billedet – det giver en lille skævhed på kampdage.
   // Spilstarten sammenlignes lige efter createGame (14/7, før dagen).
   const prev = new Date(Date.parse(iso) - 86400000).toISOString().slice(0, 10);
   // (efter tabelpostens dagsskifte står spillet på billedets dag + 1 før kampene – ved STEP=1 er det næste billedes dag; den spilles ikke)
-  if (iso !== start) while (g.date <= prev && (g.date < prev || !g.dayDone || g.pendingFixture)) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
+  if (iso !== start) while (g.date <= prev && (g.date < prev || !g.dayDone || g.pendingFixture)) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); offTick(); }
   // 30/6 (dq-02d, 7/12): oraklets billede indeholder forkontraktskifterne (art 4, 0x8cbbe0) dateret billedets dag, og hos os kører dagens
   // kontraktsystemer i newDay (før kampene). Spillet stilles derfor ALTID på billedets dags newDay (dagsskiftet kørt, kampene ikke) – også
   // når forrige billede ikke var tabPost (STEP=7); ved STEP=14 har tabPost fra 29/6 allerede gjort det (før læstes 30/6 en dag for sent).
@@ -1000,12 +1006,20 @@ for (const [, iso, load] of snaps) {
   if (!pair.size) buildPairs(v);
   console.log(`  ${iso}: billedets dato ${v.date}, spillets ${g.date} (færdig); ${v.people.filter((p) => p.pr).length} spillere i hukommelsen, ${pair.size} parret (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
   compareDay(v);
+  // OFFER_DUMP=<fil> (dq-05b): vores kontrakttilbud (build_bid +0x2f, cmAi + cmK) til klubløse fra engelske klubber – [oprettet, spiller-id, f.,
+  // køber, sidst set, status, skrev under hos køberen 0/1, køberens liga] (som scripts/dq05b-oracle-offers.ts for oraklet)
+  if (process.env.OFFER_DUMP) {
+    offTick();
+    const rows = [...offSeen.values()].map((r) => { const p = g.players[r.pl];
+      return [r.c, r.pl, p?.dob ?? '', g.clubs[r.b]?.name ?? '', r.last, r.st, (p?.moves ?? []).some((mv) => mv.to === r.b && mv.date >= r.c) ? 1 : 0, g.clubs[r.b]?.league ?? '']; });
+    writeFileSync(process.env.OFFER_DUMP, JSON.stringify(rows));
+  }
   if (process.env.ATTRDUMP && !attrDumpDone) { writeFileSync(process.env.ATTRDUMP, JSON.stringify(attrDump)); attrDumpDone = true; }
   compareNews(v, prev);
   // tabelposten: spil billedets dag færdig (dagens kampe) og kør dens dagsskifte (cmBoardDaily → 0x684cd0 for ligaerne med dagens resultater)
   // uden at spille næste dags kampe (pauseBefore) – begge er med i oraklets billede
   if (tabPending.length || finPending.length || salPending.length) {
-    while (g.date < iso || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
+    while (g.date < iso || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); offTick(); }
     finPost();
     finBefore = { date: g.date, fin: structuredClone(g.cmFin), bal: Object.fromEntries(Object.values(g.clubs).map((k) => [k.id, k.balance])) };
     continueGame(() => true);
