@@ -4,7 +4,7 @@
 import { bumpScan } from './scanEpoch';
 import { registerCarry } from './carry';
 import type { Competition, Fixture, GameState, MatchReport, Player } from './types';
-import { setAbroadHook, cmActive, cmBodyOn, cmGenerated, cmLogic, cmStaffStateInit, setCmPlayerCtx } from './cmPlayerData';
+import { setAbroadHook, cmActive, cmBodyOn, cmGenerated, cmLogic, cmNumbersOn, cmStaffStateInit, setCmPlayerCtx } from './cmPlayerData';
 import {
   applyMatchEffects, clearKnocks, clubSeason, condition, currentInjury, matchCondition, setMatchCondition, dayNum, fatigue, fitIso, fitRand, hasSeasonRow, initRecords, initSquadFitness, injuryDaily, injuryStatus,
   HURT, newFit, recordKnock, recoverFatigue, setKnockHook, syncPlayer, trainingLoad, updateFitness, type CmInjury, type FitCtx, type MatchEntry,
@@ -294,7 +294,7 @@ export function cmSetupLoans(g: GameState): number {
     if (hasGame() && p.stats) pushCareerLine(p, from, false, { kind: 1 });
     loanPlacement(g, p, true);
     p.club = to;
-    p.number = pickNumber(p, to, p.number);
+    if (!cmNumbersOn(g)) p.number = pickNumber(p, to, p.number);
     cmPermitMove(g, p, to);
     moved.push(p);
   }

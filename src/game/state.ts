@@ -19,7 +19,7 @@ export function hasGame(): boolean {
 import { setEconomy, setModern26 } from './econ';
 import { setSavedModern } from '../ui/modernFlag';
 import { cmPermitMove } from './cmPermit';
-import { archiveCmStats, cmActive, cmMarketOn, cmMediaOn, cmStaffStateMove, statusCode } from './cmPlayerData';
+import { archiveCmStats, cmActive, cmMarketOn, cmMediaOn, cmNumbersOn, cmStaffStateMove, statusCode } from './cmPlayerData';
 import { offInOriginal } from './newsFilter';
 import { legacyExtended } from './rules';
 import { captureCarry, registerCarry, restoreCarry } from './carry';
@@ -325,8 +325,9 @@ export function setClub(p: Player, club: number, left?: CareerLeft) {
     if (!arr) squadIndex.set(club, (arr = []));
     arr.push(p.id);
   }
-  // nyt trøjenummer ved klubskifte: det gamle, hvis det er ledigt – ellers et passende ledigt nummer
-  if (moved) p.number = club ? pickNumber(p, club, p.number) : undefined;
+  // nyt trøjenummer ved klubskifte: det gamle, hvis det er ledigt – ellers et passende ledigt nummer. Originalen (cmNumbersOn) rører ikke byten
+  // staff +0x61 → +0x4 (oraklet s1: 1350 klubskift i sæsonen, alle med samme nummer – også klubløse og dubletter i den nye klub)
+  if (moved && !(hasGame() && cmNumbersOn(gs()))) p.number = club ? pickNumber(p, club, p.number) : undefined;
 }
 
 /** Bogfør sæsonens tal siden sidste skifte (p.split) på en klub i karrieren (0x7c5fe0); idempotent (intet nyt siden skiftet = ingen linje).
@@ -423,7 +424,8 @@ export function addPlayer(p: Player) {
     if (!arr) squadIndex.set(p.club, (arr = []));
     arr.push(p.id);
     // nye spillere i truppen (ungdomsindtag, regens) får et ledigt nummer
-    if (autoNumbers && !p.number) p.number = pickNumber(p, p.club);
+    // (originalen, cmNumbersOn: nye spillere har 0 – oraklet s1: 194 af 203 nye i sæsonen uden nummer; resten databasens fra hukommelsen)
+    if (autoNumbers && !p.number && !cmNumbersOn(gs())) p.number = pickNumber(p, p.club);
   }
 }
 
@@ -437,7 +439,7 @@ export function moveSquadOnly(p: Player, club: number) {
   let to = squadIndex.get(club);
   if (!to) squadIndex.set(club, (to = []));
   to.push(p.id);
-  p.number = pickNumber(p, club, p.number);
+  if (!cmNumbersOn(gs())) p.number = pickNumber(p, club, p.number);
 }
 
 /** fjern en spiller helt uden klubskiftets følger (cmVirtual.ts' genererede spillere) */

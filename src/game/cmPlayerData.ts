@@ -59,6 +59,12 @@ export function cmMarketOn(g: GameState): boolean {
   return cmActive(g) || (cmLogic(g) && !g.draft && g.cmPlan !== undefined);
 }
 
+/** originalens trøjenumre: spilstarten uddeler ingen (databasens byte, også 0 og dubletter), og byten ændres ikke ved klubskifte, leje,
+ *  B-holdsflytning eller indtag – kun menneskets Squad Numbers sætter den. Spil startet med modulet (g.cmNum – newgame.ts), alle CM-databaser. */
+export function cmNumbersOn(g: GameState): boolean {
+  return !g.draft && g.cmNum === 1;
+}
+
 /** (MODERN_PARITY 7) originalens bestyrelse og managerjob – MANAGER_MANAGER (cmBoard.ts/cmBoardGame.ts), viljen 0x844780 og bestyrelsens loft
  *  0x598800 på budskærmen: 2001-verdenen, eller en CM-database i ægte tilstand fra et spil, hvis spilstart kørte 0x68f130 (g.cmBoard – cmBoardInit).
  *  Ældre 2026/27-spil uden bestyrelsens poster beholder board.ts' regler. For den originale database = cmActive && g.cmBoard. */

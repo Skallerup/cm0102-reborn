@@ -669,8 +669,11 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   }
   // ægte CM 01/02 (create_game 0x541e60): moderklub + B-hold højst 48 spillere tilsammen (cmBTeam.ts)
   if (cmStartGame || cmRawLogic) trimLinkedSquads(g, cm?.cmRaw?.squadOrd);
-  // trøjenumre: alle i hver trup får et unikt nummer
-  for (const c of Object.values(g.clubs)) ensureNumbers(c.id);
+  // trøjenumre: originalens spilstart uddeler ingen – staff +0x61 → +0x4 er databasens byte uændret (0 og dubletter i samme klub bliver stående;
+  // oraklet 14/7-01: 3511/3511 numre = databasens, 3010/3010 nuller = 0); i sæsonen ændres byten ikke ved klubskifte/indtag (cmNumbersOn, state.ts) –
+  // menneskets kamptrup får numre via før-kampens Squad Numbers (0x474e00). Ellers (udvidet tilstand): alle i hver trup får et unikt nummer
+  if (cmStartGame && !g.draft) g.cmNum = 1;
+  else for (const c of Object.values(g.clubs)) ensureNumbers(c.id);
   // førstehold og reservehold (CM 01/02): de 25 bedste på førsteholdet, resten i reserverne – ægte CM 01/02: kun klubber med reservehold
   // (0x542740: ikke klubber med B-hold eller i Spanien/Tyskland/Portugal)
   for (const c of Object.values(g.clubs)) if (!g.leagues[c.league]?.hidden && hasReserveTeam(g, c.id)) splitReserves(c.id);
@@ -752,7 +755,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
       const sv = squad(c.id).map((p) => p.value).sort((a, b) => b - a).slice(0, 20).reduce((s, v) => s + v, 0);
       c.rep = cm?.clubRep[c.id] ?? Math.round(Math.max(5, Math.min(98, (Math.log10(Math.max(sv, 1e6)) - 6) * 30)));
       if (leagueById.get(c.league)?.tier === 2 && !world.clubRepEdited?.includes(c.id)) c.rep = Math.min(c.rep, 62);
-      if (!c.seats || c.seats < 1000) c.seats = Math.round(2000 + c.rep * c.rep * 6);
+      if (!c.seats || (c.seats < 1000 && !cmStartGame)) c.seats = Math.round(2000 + c.rep * c.rep * 6);
     }
     g.m26 = calibrateWages(g, (cid) => squad(cid).map((p) => p.value));
     setModern26(g.m26);
@@ -796,7 +799,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     const fin26 = cmRawLogic && !g.draft ? cm?.cmRaw?.clubFin?.[c.id] : undefined;
     if (fin26 && fin26[2] > 0) c.facilities = clampInt(fin26[2], 1, 20);
     c.ticketPrice = fairTicketPrice(c.rep, c.league);
-    if (!c.seats || c.seats < 1000) c.seats = Math.round(2000 + c.rep * c.rep * 6);
+    // originalens spilstart beholder databasens kapacitet (oraklet 14/7-01: Lordswood 600) – kun en manglende udfyldes
+    if (!c.seats || (c.seats < 1000 && !cmStartGame)) c.seats = Math.round(2000 + c.rep * c.rep * 6);
   }
 
   // (MODERN_PARITY pengeprincip B) 2026/27 i ægte tilstand: € → originalens £ pr. liga = databasens løn / spillets løn (cmMoney.ts)

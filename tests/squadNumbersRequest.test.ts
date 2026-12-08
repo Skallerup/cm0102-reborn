@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { continueGame, quickPlayUserMatch } from '../src/game/sim';
 import { applyAction } from '../src/game/actions';
-import { gs, squad } from '../src/game/state';
+import { gs, setClub, squad } from '../src/game/state';
 import { squadNumbersDue } from '../src/game/squadNumbers';
 
 const w = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
@@ -14,6 +14,25 @@ const start = (seed: number) => createGame(w, { managerName: 'T', managerNation:
 const until = (stop: () => boolean) => { for (let i = 0; i < 400 && !stop(); i++) { const r = continueGame(); if (r.match !== undefined) quickPlayUserMatch(); } };
 
 describe('Squad Numbers-beskeden', () => {
+  it('spilstarten uddeler ingen numre: databasens byte uændret (0 og dubletter), klubskifte beholder nummeret (oraklet 14/7-01 + sæsonen s1)', () => {
+    start(7);
+    const g = gs();
+    const F = Object.fromEntries(w.playerFields.map((f, i) => [f, i]));
+    let n = 0, zero = 0;
+    for (const r of w.players) {
+      const p = g.players[r[F.id] as number];
+      if (!p || p.virtual) continue;
+      const db = Number(r[F.number] ?? 0) || 0;
+      expect(p.number ?? 0).toBe(db);
+      n++; if (!db) zero++;
+    }
+    expect(n).toBeGreaterThan(1000);
+    expect(zero).toBeGreaterThan(100);
+    const beck = squad(g.userClub).find((p) => p.last === 'Beckham')!;
+    const other = Object.values(g.clubs).find((c) => c.id !== g.userClub && squad(c.id).some((p) => p.number === beck.number))!.id;
+    setClub(beck, other);
+    expect(beck.number).toBe(7);
+  }, 600_000);
   it('kommer den 4/8, og Submit sætter numrene', () => {
     start(7);
     const g = gs();

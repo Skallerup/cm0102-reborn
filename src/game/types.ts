@@ -1326,6 +1326,8 @@ export interface GameState {
   cmRum?: import('./cmRumours').CmRumState;
   /** (MODERN_PARITY 8) 2026/27 i ægte tilstand: spillet er startet med originalens forhold/medier/rygter/moral/nyhedsomfang (cmMediaOn) */
   cmMedia?: 1;
+  /** spillet er startet med originalens trøjenumre (databasens byte staff +0x61 → +0x4 uændret ved start, klubskifte og indtag – cmNumbersOn) */
+  cmNum?: 1;
   /** (medieporten trin 5f) spillet er startet med mediets historier 0x5ce2d0 → 0x72c1f0 (cmStories.ts) – databaseuafhængig kontakt;
    *  0 = slået fra i Game Options → Settings (CM Reborns egen kontakt for fart) */
   cmStories?: 0 | 1;

@@ -241,6 +241,8 @@ function compare(p: Player, a0: MemP, a1: MemP | null) {
     chk('PA −1/−2: oraklets værdi inden for intervallet', m0.s16(pr + 7) >= lo - 2 && m0.s16(pr + 7) <= hi + 2, lab(`orig ${m0.s16(pr + 7)} uden for ${lo}-${hi}`));
   }
   const dbNum = m0.s8(pr + 4);
+  { const wr = rowOf.get(p.id), wi = w.playerFields.indexOf('number'); const wn = wr && wi >= 0 ? Number(wr[wi] ?? 0) || 0 : -1;
+    if (wn >= 0) chk(wn > 0 ? 'trøjenummer: oraklet = databasens nummer (db > 0)' : 'trøjenummer: oraklet 0, hvor databasen har 0', dbNum === wn, lab(`orig ${dbNum} mod db ${wn} (vores ${p.number ?? 0})`)); }
   if (dbNum > 0) chk('trøjenummer (databasen > 0)', (p.number ?? 0) === dbNum, lab(`${p.number ?? 0} mod ${dbNum}`), agree(a0, 'pr', 4));
   else chk('trøjenummer: spillet giver nummer, hvor originalen har 0', (p.number ?? 0) === 0, lab(`${p.number ?? 0} mod 0`), agree(a0, 'pr', 4));
   // ---- egenskaber (kun ikke-udfyldte)
