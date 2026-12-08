@@ -9,6 +9,7 @@
 //       adapterne (scripts/fntrace/adapters.ts) gør begge sider til rækker { nøgle → værdi } pr. dag – første afvigende række pr. funktion,
 //       nøgler kun i oraklet / kun hos os
 // Kør tunge varianter (ours, gen på mange kald) gennem node scripts/measure.mjs -- npx tsx scripts/fnreplay.ts …
+import { WILLLOG, willTrace } from './lib/willLog';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -194,6 +195,7 @@ if (mode === 'gen') {
     TRACE.on = !!(cdeclKids.length || flag('pcs') || follow || watch.size);
     {
       TRACE.f = (pc, R) => {
+        if (WILLLOG) willTrace(pc, R as never, 'O');
         if (watch.has(pc) && wN++ < 300) console.log(`  @${pc.toString(16)} eax=${hex(R.eax)} ebx=${hex(R.ebx)} ecx=${hex(R.ecx)} edx=${hex(R.edx)} esi=${hex(R.esi)} edi=${hex(R.edi)}${wOff.map((o) => ` [esp+${o.toString(16)}]=${hex(R.m.s32((R.esp + o) >>> 0))}`).join('')}${flag('wname') ? ` ${oStaffName(R.m, R.m.u32(R.ebx >>> 0))}` : ''}`);
         if (cdeclKids.includes(pc)) { const q = entryArgs.get(pc) ?? []; q.push([1, 2, 3, 4, 5].map((i) => R.m.s32((R.esp + 4 * i) >>> 0))); entryArgs.set(pc, q); }
         if (!flag('pcs') && !follow) return;

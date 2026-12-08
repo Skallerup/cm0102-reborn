@@ -11,6 +11,7 @@ import { FR_DIAG, SL_DIAG, SL_CLOSED, type SlMem } from '../src/game/cmShortlist
 import { FNP } from '../src/game/fnProbe';
 import { getContract } from '../src/game/cmMem';
 import { TRACE } from '../src/game/cmGen/x86';
+import { WILLLOG, willTrace } from './lib/willLog';
 
 const w = JSON.parse(readFileSync(process.env.WORLD ?? join(homedir(), 'cm0102-engine/oracle/world-dbs2-oraclekeep.json'), 'utf8')) as WorldData;
 const eng = w.nations.findIndex((x) => x.name === 'England');
@@ -22,7 +23,8 @@ let SM: SlMem | null = null;
 SL_DIAG.after = (S) => { SM = S; };
 type Buf = { rej: Record<string, number>; ev: { n: string; s: number; t: number; l: number }[]; who: string[] };
 let path: number[] = [], pathName = '', pathBuf: Buf | null = null;
-TRACE.f = (pc) => {
+TRACE.f = (pc, R) => {
+  if (WILLLOG) willTrace(pc, R as never, 'U');
   if (pc === 0x840a81 || pc === 0x840a99 || pc === 0x83fa25) {
     TRACE.on = false;
     if (pathBuf) pathBuf.who.push(`${pathName}: ${path.includes(0x84093f) ? 'NY BEDSTE ' : ''}… ${path.slice(-10).map((x) => x.toString(16)).join(' ')} → ${pc.toString(16)}`);
@@ -44,7 +46,7 @@ FR_DIAG.rej = (k, st) => {
 FR_DIAG.ev = (st, s, t, l) => {
   if (!on()) return; const cid = clubOf(); if (cid < 0) return;
   const b = get(cid); b.ev.push({ n: cand(st), s, t, l });
-  if (s >= t && s >= l && process.env.PATHS) { path = []; pathName = cand(st); pathBuf = b; TRACE.on = true; }
+  if (s >= t && s >= l && (process.env.PATHS || WILLLOG)) { path = []; pathName = cand(st); pathBuf = b; TRACE.on = true; }
   if (WHO.has(nm(st))) b.who.push(`${cand(st)}: score ${s} +3 ${t} grænse ${l}`);
 };
 FNP.on = (adr, d) => {
