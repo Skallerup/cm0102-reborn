@@ -38,7 +38,7 @@ import { getMaxWage_5968d0 } from './cmMaxWage';
 import { addDays_54c5b0, subDays_54c8e0, listRemove_68d1f0, offerContract_4cda70, daysSince_54cdb0 } from './cmContract';
 import { entryOf, storeEntry, fromRow, staffTailed, afterBudgetHooks, staffBidHooks, clubDivRep, managerNp, planManager } from './cmSquadPlanGame';
 import { newPlanEntry, type PlanEntry } from './cmSquadPlan';
-import { registerImpl, enter, QSORT_CMP, QSORT_CMP8, SHARED, PC_HOOK, FASTHOST, stackBelow, FAKE_RET, HEAP0, HEAP_PTR, type X86, type Impl } from './cmGen/x86';
+import { registerImpl, enter, QSORT_CMP, QSORT_CMP8, SHARED, PC_HOOK, FASTHOST, stackBelow, FAKE_RET, HEAP0, HEAP_PTR, TRACE, type X86, type Impl } from './cmGen/x86';
 import { FNP } from './fnProbe';
 import { msvcQsort, naturalPositions, type PositionRecord } from './engine/grid/subs';
 import { getClubFinance_5a0590 } from './cmWage';
@@ -713,12 +713,21 @@ function a6Inf(S: SlMem, a6: number): A6Inf | null {
  *  spejder med bedre Judging), ellers klubbens manager; bedømmelsen 0x6e86d0 og det sete omdømme 0x5407e0 regnes på hukommelsen (frøet [0xdd7120]
  *  + hukommelsens id'er – før spillets id'er og altid klubbens manager, og repSeen = omdømmet · 50) */
 function planValue(S: SlMem, st: number, mask: number, flags: number, clubAdr: number, thr: number, a6 = 0): number {
-  const { g, m } = S;
+  const { m } = S;
   const mid = m.s32(st);
   const p = S.byMem.get(mid);
   if (!p) return -10000;
   const cid = clubAdr ? m.s32(clubAdr) : 0;
   PV_STATS.n++;
+  if (PV_LOG.on) { const v = planValueX(S, st, mask, flags, clubAdr, thr, a6, p, cid); const nm = (s: { first: string; last: string } | null | undefined) => (s ? `${s.first} ${s.last}`.trim() : '?'), a6s = a6 ? a6Inf(S, a6)?.st : null;
+    PV_LOG.on(`${S.g.date.slice(0, 10)}|${nm(p)}|${clubAdr ? S.g.clubs[cid]?.name ?? '?' : '-'}|${mask & 0xffff}|${flags}|${thr}|${a6 ? nm(a6s) : '-'}|${v}`); return v; }
+  return planValueX(S, st, mask, flags, clubAdr, thr, a6, p, cid);
+}
+/** diagnose (dq-05e): hvert planValue-kald (dato, hukommelsens id'er) – fnreplay ours --pvlog */
+export const PV_LOG: { on: ((s: string) => void) | null } = { on: null };
+function planValueX(S: SlMem, st: number, mask: number, flags: number, clubAdr: number, thr: number, a6: number, p: Player, cid: number): number {
+  const { g, m } = S;
+  const mid = m.s32(st);
   const J = a6 ? a6 : clubAdr ? m.u32(clubAdr + 0xcf) : 0;
   const JI = jInf(S, J), A6 = a6Inf(S, a6);
   if (!PVPAIR) {
@@ -1773,6 +1782,15 @@ function slShared(S: SlMem, adr: number, a: number[]): number | undefined {
       if (!PVGEN) return v;
       const w = f_6e6340(S.c, 0, [a[0], a[1], a[2], a[3], a[4], a[5] ?? 0]) | 0;
       PVGEN_STATS.n++;
+      if (w !== v && PVGEN_STATS.bad < 6 && ENV.CM_SL_PVTRACE === '1') {
+        // diagnose: kaldte funktioners svar + besøgte blokke i den oversatte
+        const log: string[] = [], pr = S.c.probe, pcs: number[] = [];
+        S.c.probe = (adr2, r) => { log.push(`${adr2.toString(16)}=${r}`); pr?.(adr2, r); };
+        TRACE.on = true; TRACE.f = (pc) => { if (pc >= 0x6e6340 && pc < 0x6e8700 && pcs[pcs.length - 1] !== pc) pcs.push(pc); };
+        try { f_6e6340(S.c, 0, [a[0], a[1], a[2], a[3], a[4], a[5] ?? 0]); } finally { S.c.probe = pr; TRACE.on = false; }
+        console.log(`PVTRACE kald: ${log.join(' ')}`);
+        console.log(`PVTRACE blokke: ${pcs.map(x => x.toString(16)).join(' ')}`);
+      }
       if (w !== v) { PVGEN_STATS.bad++; if (PVGEN_STATS.bad <= 30) console.log(`PVGEN ${S.byMem.get(S.m.s32(a[0] >>> 0))?.id} klub ${a[3] ? S.m.s32(a[3] >>> 0) : -1} maske ${a[1]} flag ${a[2]} thr ${a[4]} a6 ${a[5] ?? 0}: hånd ${v} oversat ${w}`); }
       return PVGEN === 'gen' ? w : v;
     }

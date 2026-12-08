@@ -96,6 +96,19 @@ if (mode === 'gen') {
       if (n !== undefined && !GEN[parseInt(h, 16)]) { GEN[parseInt(h, 16)] = mod[`f_${h}`]; GEN_N[parseInt(h, 16)] = +n; }
     }
   }
+  // --pvlog fil (dq-05e): hvert 0x6e6340-kald (oversat, på oraklets hukommelse) skrives som dato pid klub maske flag tærskel a6 → værdi
+  const PVL: string[] = [];
+  let pvDay = '';
+  if (opt('pvlog')) {
+    const { registerImpl } = await import('../src/game/cmGen/x86');
+    const { f_6e6340 } = await import('../src/game/cmGen/f_6e6340');
+    registerImpl(0x6e6340, (c2, e, a) => {
+      const v = f_6e6340(c2, e, a) | 0, mm = c2.m;
+      PVL.push(`${pvDay}|${oStaffName(mm, a[0] >>> 0)}|${a[3] ? oClubName(mm, a[3] >>> 0) : '-'}|${a[1] & 0xffff}|${a[2]}|${a[4]}|${a[5] ? oStaffName(mm, a[5] >>> 0) : '-'}|${v}`);
+      return v;
+    });
+    process.on('exit', () => writeFileSync(opt('pvlog')!, PVL.join('\n') + '\n'));
+  }
   const max = +(opt('max') ?? 500);
   const stats = new Map<number, { n: number; ok: number; first?: string }>();
   const unknown = new Map<number, number>();
@@ -107,7 +120,9 @@ if (mode === 'gen') {
     if (!f || !c.mem) continue;
     if (opt('seq') && c.seq !== +opt('seq')!) continue;
     if (grep) { const r = rowOf(c); if (!r || !`${r.key} ${r.val}`.includes(grep)) continue; }
+    if (opt('pvto') && c.iso > opt('pvto')!) break;
     done++;
+    pvDay = c.iso;
     const diffs: string[] = [];
     const m = overlay(c.mem);
     for (let i = 0; i < c.stkIn.length; i++) m.w8(c.esp + i, c.stkIn[i]);
@@ -246,6 +261,13 @@ if (mode === 'ours') {
   const { gs } = await import('../src/game/state');
   const { continueGame, quickPlayUserMatch } = await import('../src/game/sim');
   const { FNP } = await import('../src/game/fnProbe');
+  if (opt('pvlog')) {
+    // --pvlog fil [--pvto dato] (dq-05e): vores planValue-kald (håndporten) i samme form som gen --pvlog
+    const { PV_LOG } = await import('../src/game/cmShortlistGame');
+    const L: string[] = [], to = opt('pvto') ?? '9999';
+    PV_LOG.on = (s) => { if (s.slice(0, 10) >= '2001-08-01' && s.slice(0, 10) <= to) L.push(s); };
+    process.on('exit', () => writeFileSync(opt('pvlog')!, L.join('\n') + '\n'));
+  }
   const w = JSON.parse(readFileSync(worldFile, 'utf8'));
   const eng = w.nations.findIndex((x: { name: string }) => x.name === 'England');
   // meldingerne under createGame (startens 0x83b6e0-gennemløb for alle klubber – cmShortlistStart → afterPlan → staffSearch) gemmes og afkodes
