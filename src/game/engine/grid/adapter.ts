@@ -476,6 +476,17 @@ export class GridSim implements LiveSim {
     if (this.g.abandoned) { this.sync(); this.finished = true; return; }
     this.minute = this.extra ? 120 : 90;
     this.sync();
+    // 0x7c0d70 (0x7c11ee–0x7c1251) efter den fulde kamp: minutterne i PlayerStats = resultatposten +0x34 (udvist) > −1 ? den : +0x30 (skiftet ud)
+    // > −1 ? den : resultat +0x4d = trunc(engine+0x8ed0 / 11) (0x72a1a4 – uret med tillægstid, fx 91–94); indskiftede (+0x32 ≠ 0xff) minus +0x32
+    if (!this.quickDone) {
+      const full = Math.trunc(((this.g.m.clock << 16) >> 16) / 11);
+      for (const t of this.teams) for (const sp of t.all) {
+        const q = this.gpById.get(sp.p.id), st = q ? this.g.subState(q) : undefined;
+        const red = st ? st.minuteRed : -1, off = st ? st.minuteOff : -1, on = st ? st.minuteOn : sp.line.sub ? sp.enteredAt : -1;
+        const end = red > -1 ? red : off > -1 ? off : full;
+        sp.line.cmMin = !sp.line.sub ? end : on < 0 ? 0 : end - on;
+      }
+    }
     if (this.shootout) {
       this.pens = [this.shootout.score[0], this.shootout.score[1]];
       // WIN_THE_SHOOTOUT (0x2004, sub_6be710 0x6bee52) står i køen – ingen gættet slutlinje
