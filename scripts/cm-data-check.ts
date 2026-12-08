@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { loadSnap } from './ct-snap';
+import { loadDaySnap, readDaySnapIndex } from './oracle-days';
 import type { SparseMem } from '../src/game/cmMem';
 import { createGame, type WorldData } from '../src/game/newgame';
 import type { CMWorld } from '../src/game/data/cm0102';
@@ -21,20 +22,32 @@ import { ageOn } from '../src/game/dates';
 
 const dir = `${homedir()}/cm0102-engine/work-r3/snap-start`;
 const [startName = 'pre-194-2001', dbName = 'pre-0-2001', natArg = 'England', clubArg = 'Arsenal'] = process.argv.slice(2);
-const MS = loadSnap(`${dir}/${startName}.bin`);
-const MD = dbName === startName ? MS : loadSnap(`${dir}/${dbName}.bin`);
+/** billede: navn i work-r3/snap-start, eller `daysnap:<mappe>:<iso>` (oraklets dagsbilleder, scripts/oracle-days.ts – K8 bruger s1-3.9.60-e1 14/7) */
+function loadAnySnap(spec: string): SparseMem {
+  if (!spec.startsWith('daysnap:')) return loadSnap(`${dir}/${spec}.bin`);
+  const [, d, iso] = spec.split(':');
+  const ix = readDaySnapIndex(d);
+  const e = ix?.snaps.find((x) => x.iso === iso);
+  if (!ix || !e) throw new Error(`intet dagsbillede ${iso} i ${d}`);
+  return loadDaySnap(ix, e);
+}
+const MS = loadAnySnap(startName);
+const MD = dbName === startName ? MS : loadAnySnap(dbName);
 
 // ------------------------------------------------------------------ rapport
 const EXN = Number(process.env.EX ?? 4);
 const ONLY = process.env.ONLY ?? '';
-interface Stat { n: number; bad: number; ex: string[]; skip: number }
+interface Stat { n: number; bad: number; ex: string[]; skip: number; rng: number; rex: string[]; unk: number }
 const stats = new Map<string, Stat>();
 const order: string[] = [];
-function chk(field: string, ok: boolean, label: () => string) {
+/** det: K8 (scripts/k8-datacheck.ts) – false = oraklets frø 1/2/3 er uenige om feltet for netop denne post (tilfældigt udfyldt), så en afvigelse
+ *  tælles som "frø-uenig" og ikke som fejl; undefined = ikke tjekket (ingen frø 2/3 eller posten ikke entydig dér) */
+function chk(field: string, ok: boolean, label: () => string, det?: boolean) {
   let s = stats.get(field);
-  if (!s) { s = { n: 0, bad: 0, ex: [], skip: 0 }; stats.set(field, s); order.push(field); }
+  if (!s) { s = { n: 0, bad: 0, ex: [], skip: 0, rng: 0, rex: [], unk: 0 }; stats.set(field, s); order.push(field); }
   s.n++;
-  if (!ok) { s.bad++; if (s.ex.length < EXN) s.ex.push(label()); }
+  if (!ok && det === undefined && SEEDV.length) s.unk++;
+  if (!ok && det === false) { s.rng++; if (s.rex.length < 1) s.rex.push(label()); } else if (!ok) { s.bad++; if (s.ex.length < EXN && (det || !SEEDV.length || process.env.K8_UNK)) s.ex.push(label()); }
 }
 /** fordelingsmål for felter, der er tilfældige i originalen: sum/antal for oraklet og spillet (vises efter tabellen) */
 const dists = new Map<string, { n: number; ours: number; theirs: number; ratios: number[] }>();
@@ -46,7 +59,7 @@ function dist(field: string, ours: number, theirs: number) {
 }
 function skip(field: string, why = '') {
   let s = stats.get(field);
-  if (!s) { s = { n: 0, bad: 0, ex: [], skip: 0 }; stats.set(field, s); order.push(field); }
+  if (!s) { s = { n: 0, bad: 0, ex: [], skip: 0, rng: 0, rex: [], unk: 0 }; stats.set(field, s); order.push(field); }
   s.skip++; void why;
 }
 
@@ -87,6 +100,24 @@ function scan(m: SparseMem): MemView {
   return { m, S, n, C, nc, people, clubs, byKey };
 }
 const VS = scan(MS), VD = dbName === startName ? VS : scan(MD);
+// K8: oraklets andre frø på samme dag (globalThis.__K8_SEEDS, sat af scripts/k8-datacheck.ts); personerne parres efter navn + hel fødselsdato
+const SEEDV = ((globalThis as { __K8_SEEDS?: SparseMem[] }).__K8_SEEDS ?? []).map(scan);
+const dobKey = (p: MemP) => `${p.first}|${p.last}|${p.dobIso}|${p.nat}`;
+const seedBy = SEEDV.map((v) => { const mp = new Map<string, MemP | null>(); for (const p of v.people) { const k = dobKey(p); mp.set(k, mp.has(k) ? null : p); } return mp; });
+const baseBy = (() => { const mp = new Map<string, number>(); for (const p of VS.people) { const k = dobKey(p); mp.set(k, (mp.get(k) ?? 0) + 1); } return mp; })();
+type Kind = 'st' | 'pr' | 'np' | 'k';
+const addrOf = (v: MemView, p: MemP, kind: Kind) => (kind === 'st' ? p.st : kind === 'pr' ? p.pr : kind === 'np' ? p.np : contractOf(v, p.id));
+/** er oraklets frø enige om bytes [off, off+n) i postens del `kind`? (undefined = kan ikke afgøres) */
+function agree(p: MemP | null, kind: Kind, off: number, n = 1): boolean | undefined {
+  if (!p || !SEEDV.length || baseBy.get(dobKey(p)) !== 1) return undefined;
+  const a = addrOf(VS, p, kind); if (!a) return undefined;
+  for (let j = 0; j < SEEDV.length; j++) {
+    const q = seedBy[j].get(dobKey(p)); if (!q) return undefined;
+    const b = addrOf(SEEDV[j], q, kind); if (!b) return undefined;
+    for (let o = 0; o < n; o++) if (SEEDV[j].m.u8(b + off + o) !== VS.m.u8(a + off + o)) return false;
+  }
+  return true;
+}
 
 // ------------------------------------------------------------------ spillet
 const w = JSON.parse(readFileSync(process.env.WORLD ?? 'public/data/world-original.json', 'utf8')) as CMWorld;
@@ -172,11 +203,11 @@ function compare(p: Player, a0: MemP, a1: MemP | null) {
   else chk('fødselsdato', p.dob === a0.dobIso, lab(`${p.dob} mod ${a0.dobIso}`));
   chk('nationalitet', nationName(p.nation) === a0.nat, lab(`${nationName(p.nation)} mod ${a0.nat}`));
   const n2 = p.cmNation2 !== undefined ? nationName(p.cmNation2) : '';
-  chk('2. statsborgerskab', n2 === (a0.nat2 === a0.nat ? '' : a0.nat2), lab(`${n2 || '-'} mod ${a0.nat2 || '-'}`));
-  chk('landskampe (databasen)', p.caps === m0.u8(st + 0x22), lab(`${p.caps} mod ${m0.u8(st + 0x22)}`));
-  chk('landsholdsmål (databasen)', p.intGoals === m0.u8(st + 0x23), lab(`${p.intGoals} mod ${m0.u8(st + 0x23)}`));
+  chk('2. statsborgerskab', n2 === (a0.nat2 === a0.nat ? '' : a0.nat2), lab(`${n2 || '-'} mod ${a0.nat2 || '-'}`), agree(a0, 'st', 0x1e, 4) === false && SEEDV.length ? false : undefined);
+  chk('landskampe (databasen)', p.caps === m0.u8(st + 0x22), lab(`${p.caps} mod ${m0.u8(st + 0x22)}`), agree(a0, 'st', 0x22));
+  chk('landsholdsmål (databasen)', p.intGoals === m0.u8(st + 0x23), lab(`${p.intGoals} mod ${m0.u8(st + 0x23)}`), agree(a0, 'st', 0x23));
   const joinedMem = dayIso(m0.s16(st + 0x3e), m0.u16(st + 0x40));
-  chk('ankomstdato (staff +0x3e, databasen)', (p.cmJoined ?? '') === joinedMem || (!p.cmJoined && !joinedMem), lab(`${p.cmJoined ?? '-'} mod ${joinedMem}`));
+  chk('ankomstdato (staff +0x3e, databasen)', (p.cmJoined ?? '') === joinedMem || (!p.cmJoined && !joinedMem), lab(`${p.cmJoined ?? '-'} mod ${joinedMem}`), agree(a0, 'st', 0x3e, 4));
   // ---- klub
   if (!p.loan) {
     if (a1) chk('klub (spilstart 14/7)', (g.clubs[p.club]?.name ?? '') === a1.club, lab(`${g.clubs[p.club]?.name ?? '-'} mod ${a1.club || '-'}`));
@@ -189,19 +220,19 @@ function compare(p: Player, a0: MemP, a1: MemP | null) {
   // databasens celler (> 1) skal være uændrede; hvor databasen havde ≤ 1 må originalens reparation (0x536f01) have tilføjet værdier
   let posBad = false, posAdded = false;
   for (let i = 0; i < 8; i++) { const mv = Math.max(1, Math.min(20, rawPos[i])); if (dbPos[i] > 1) { if (p.pos[i] !== mv) posBad = true; } else if (mv > 1 || p.pos[i] > 1) posAdded = true; }
-  chk('positioner (8, databasens celler >1 = oraklet)', !posBad, lab(`${p.pos.join(',')} mod ${rawPos.join(',')} (db ${dbPos.join(',')})`));
+  chk('positioner (8, databasens celler >1 = oraklet)', !posBad, lab(`${p.pos.join(',')} mod ${rawPos.join(',')} (db ${dbPos.join(',')})`), agree(a0, 'pr', 0x0f, 8));
   if (posAdded) skip('positioner: celler uden databaseværdi (repareret tilfældigt)');
   let sBad = false;
   for (let i = 0; i < 3; i++) { const mv = Math.max(1, Math.min(20, sides[i])); if (dbSide[i] > 1 && p.side[i] !== mv) sBad = true; }
-  chk('sider (L,C,R; databasens celler >1)', !sBad, lab(`${p.side.join(',')} mod ${sides.join(',')} (db ${dbSide.join(',')})`));
+  chk('sider (L,C,R; databasens celler >1)', !sBad, lab(`${p.side.join(',')} mod ${sides.join(',')} (db ${dbSide.join(',')})`), agree(a0, 'pr', recOff('RightSide'), 4));
   const lf = m0.s8(pr + recOff('LeftFoot')), rf = m0.s8(pr + recOff('RightFoot'));
   if (r?.feet && r.feet[0] > 0 && r.feet[1] > 0) {
     chk('fødder (V,H) – begge kendt i databasen', !p.feet || (p.feet[0] === lf && p.feet[1] === rf), lab(`${p.feet} mod ${lf},${rf} (db ${r.feet})`));
     chk('fod (R/L/B) – begge kendt', p.foot === (lf >= 15 && rf >= 15 ? 'B' : lf > rf ? 'L' : 'R'), lab(`${p.foot} mod ${lf},${rf}`));
   } else skip('fødder (mangler i databasen: tilfældig)');
   const mCa = m0.s16(pr + 5);
-  if (r && r.ca > 1 && !r.tf) chk('CA (databasen > 1)', p.ca === mCa, lab(`${p.ca} mod ${mCa} (db ${r.ca})`)); else skip('CA (mangler i databasen)');
-  if (r?.paRaw === undefined) chk('PA', p.pa === m0.s16(pr + 7), lab(`${p.pa} mod ${m0.s16(pr + 7)}`));
+  if (r && r.ca > 1 && !r.tf) chk('CA (databasen > 1)', p.ca === mCa, lab(`${p.ca} mod ${mCa} (db ${r.ca})`), agree(a0, 'pr', 5, 2)); else skip('CA (mangler i databasen)');
+  if (r?.paRaw === undefined) chk('PA', p.pa === m0.s16(pr + 7), lab(`${p.pa} mod ${m0.s16(pr + 7)}`), agree(a0, 'pr', 7, 2));
   else {
     skip('PA (databasens −1/−2/0/under CA: tilfældig)');
     const lo = r.paRaw === -2 ? 150 : r.paRaw === -1 ? 100 : mCa;
@@ -210,8 +241,8 @@ function compare(p: Player, a0: MemP, a1: MemP | null) {
     chk('PA −1/−2: oraklets værdi inden for intervallet', m0.s16(pr + 7) >= lo - 2 && m0.s16(pr + 7) <= hi + 2, lab(`orig ${m0.s16(pr + 7)} uden for ${lo}-${hi}`));
   }
   const dbNum = m0.s8(pr + 4);
-  if (dbNum > 0) chk('trøjenummer (databasen > 0)', (p.number ?? 0) === dbNum, lab(`${p.number ?? 0} mod ${dbNum}`));
-  else chk('trøjenummer: spillet giver nummer, hvor originalen har 0', (p.number ?? 0) === 0, lab(`${p.number ?? 0} mod 0`));
+  if (dbNum > 0) chk('trøjenummer (databasen > 0)', (p.number ?? 0) === dbNum, lab(`${p.number ?? 0} mod ${dbNum}`), agree(a0, 'pr', 4));
+  else chk('trøjenummer: spillet giver nummer, hvor originalen har 0', (p.number ?? 0) === 0, lab(`${p.number ?? 0} mod 0`), agree(a0, 'pr', 4));
   // ---- egenskaber (kun ikke-udfyldte)
   const missing = r ? r.attrs.some((v, i) => v === 0 && i < 36) : true;
   const gk = m0.s8(pr + 0x0f);
@@ -226,11 +257,11 @@ function compare(p: Player, a0: MemP, a1: MemP | null) {
       if (missing || dbv === 0) { skip('egenskab (intern) – udfyldt/ikke sammenlignelig'); continue; }
       const io = INTRINSIC_KEYS.indexOf(key as never);
       const shown = gk === 20 && (key === 'crossing' || key === 'creativity' || key === 'offTheBall') ? displayFromX(mCa * 0.1 + 2 * mv) : displayFromX(mCa + 2 * mv);
-      chk('egenskab (viste, de 18 interne)', Math.round(p.attrs[k]) === shown, lab(`${key} ${Math.round(p.attrs[k])} mod ${shown}`));
-      if (p.cmInt) chk('egenskab (intern byte, Player.cmInt)', p.cmInt[io] === mv, lab(`${key} ${p.cmInt[io]} mod ${mv} (+0x${INT_OFFS[io].toString(16)})`));
+      chk('egenskab (viste, de 18 interne)', Math.round(p.attrs[k]) === shown, lab(`${key} ${Math.round(p.attrs[k])} mod ${shown}`), agree(a0, 'pr', INT_OFFS[INTRINSIC_KEYS.indexOf(key as never)]));
+      if (p.cmInt) chk('egenskab (intern byte, Player.cmInt)', p.cmInt[io] === mv, lab(`${key} ${p.cmInt[io]} mod ${mv} (+0x${INT_OFFS[io].toString(16)})`), agree(a0, 'pr', INT_OFFS[io]));
     } else {
       if (dbv === 0) { skip('egenskab (direkte) – udfyldt/ikke sammenlignelig'); continue; }
-      chk('egenskab (direkte 1-20)', Math.round(p.attrs[k]) === mv, lab(`${key} ${Math.round(p.attrs[k])} mod ${mv}`));
+      chk('egenskab (direkte 1-20)', Math.round(p.attrs[k]) === mv, lab(`${key} ${Math.round(p.attrs[k])} mod ${mv}`), SRC[key] ? agree(a0, 'pr', recOff(SRC[key])) : agree(a0, 'st', STAFF_OFS[key]));
       if (Math.round(p.attrs[k]) !== mv) { const t = `${key}${gk === 20 ? ' (målmand)' : ''}: ${Math.round(p.attrs[k]) < mv ? 'vores lavere' : 'vores højere'}`; attrDiff.set(t, (attrDiff.get(t) ?? 0) + 1); }
     }
   }
@@ -238,14 +269,14 @@ function compare(p: Player, a0: MemP, a1: MemP | null) {
   if (p.cmRepMem && r?.rep) {
     const rm = [m0.u16(pr + 9), m0.u16(pr + 0xb), m0.u16(pr + 0xd)];
     for (let i = 0; i < 3; i++) {
-      if (r.rep[i] > 0) chk('omdømme (databasens værdi >0, ×50)', Math.round(p.cmRepMem[i] * 50) === rm[i], lab(`#${i} ${Math.round(p.cmRepMem[i] * 50)} mod ${rm[i]} (db ${r.rep[i]})`));
+      if (r.rep[i] > 0) chk('omdømme (databasens værdi >0, ×50)', Math.round(p.cmRepMem[i] * 50) === rm[i], lab(`#${i} ${Math.round(p.cmRepMem[i] * 50)} mod ${rm[i]} (db ${r.rep[i]})`), agree(a0, 'pr', 9 + 2 * i, 2));
       else { skip('omdømme (mangler i databasen: tilfældig)'); dist('omdømme udfyldt (gns. ×50)', p.cmRepMem[i] * 50, rm[i]); }
     }
   }
   // ---- spilstartens billede (14/7): moral, værdi, kontrakt, kondition
   if (!a1) return;
   const pr1 = a1.pr, st1 = a1.st;
-  chk('moral (spillerpost +0x45, spilstart)', Math.round(p.morale) === m1.s8(pr1 + 0x45), lab(`${p.morale} mod ${m1.s8(pr1 + 0x45)}`));
+  chk('moral (spillerpost +0x45, spilstart)', Math.round(p.morale) === m1.s8(pr1 + 0x45), lab(`${p.morale} mod ${m1.s8(pr1 + 0x45)}`), agree(a1, 'pr', 0x45));
   const memVal = m1.s32(st1 + 0x52);
   if (memVal > 0 && p.club) {
     const ours = p.value * GBP;
@@ -260,14 +291,14 @@ function compare(p: Player, a0: MemP, a1: MemP | null) {
   if (k1 && p.contract && !p.loan) {
     const c = p.contract;
     const wDb = k0 ? m0.s32(k0 + 0xc) : -1;
-    if (wDb > 0) chk('løn (£/uge) – databasens løn > 0', Math.round(c.wage * GBP) === m1.s32(k1 + 0xc), lab(`${Math.round(c.wage * GBP)} mod ${m1.s32(k1 + 0xc)} (db ${wDb})`));
+    if (wDb > 0) chk('løn (£/uge) – databasens løn > 0', Math.round(c.wage * GBP) === m1.s32(k1 + 0xc), lab(`${Math.round(c.wage * GBP)} mod ${m1.s32(k1 + 0xc)} (db ${wDb})`), agree(a1, 'k', 0xc, 4));
     else { skip('løn (mangler i databasen: fyldes af 0x862720 med tilfældige tal)'); dist('løn udfyldt (£/uge)', c.wage * GBP, m1.s32(k1 + 0xc)); }
     const exp = dayIso(m1.s16(k1 + 0x2d), m1.u16(k1 + 0x2f));
     const exp0 = k0 ? dayIso(m0.s16(k0 + 0x2d), m0.u16(k0 + 0x2f)) : '';
     const dbRow = rowOf.get(p.id), dbExp = dbRow ? String(dbRow[w.playerFields.indexOf('contract')] ?? '') : '';
-    if (dbExp) chk('kontraktudløb – databasen har en dato', c.expires.slice(0, 10) === exp, lab(`${c.expires} mod ${exp} (db ${dbExp}, orakel 1/1 ${exp0})`));
+    if (dbExp) chk('kontraktudløb – databasen har en dato', c.expires.slice(0, 10) === exp, lab(`${c.expires} mod ${exp} (db ${dbExp}, orakel 1/1 ${exp0})`), agree(a1, 'k', 0x2d, 4));
     else { skip('kontraktudløb (mangler i databasen: år + rand)'); dist('kontraktudløb udfyldt (år efter 2001)', +c.expires.slice(0, 4) - 2001, +exp.slice(0, 4) - 2001); }
-    chk('kontrakttype (+0x35)', (c.cmType ?? 2) === (m1.u8(k1 + 0x35) & 0x3f), lab(`${c.cmType ?? 2} mod ${m1.u8(k1 + 0x35) & 0x3f}`));
+    chk('kontrakttype (+0x35)', (c.cmType ?? 2) === (m1.u8(k1 + 0x35) & 0x3f), lab(`${c.cmType ?? 2} mod ${m1.u8(k1 + 0x35) & 0x3f}`), agree(a1, 'k', 0x35));
     chk('deltid (+0x35 bit 7)', !!c.partTime === !!(m1.u8(k1 + 0x35) & 0x80), lab(`${!!c.partTime} mod ${!!(m1.u8(k1 + 0x35) & 0x80)}`));
     const bon = [m1.s32(k1 + 0x10), m1.s32(k1 + 0x14), m1.s32(k1 + 0x18)];
     const bonOur = c.cmBonusGbp ?? [-1, -1, -1];
@@ -277,8 +308,8 @@ function compare(p: Player, a0: MemP, a1: MemP | null) {
     const cl = [0x1c, 0x1d, 0x1e, 0x1f, 0x20].map((o) => m1.u8(k1 + o));
     ['Non Promotion', 'Minimum Fee', 'Non Playing', 'Relegation', 'Manager Job'].forEach((nm, i) => dist(`klausul ${nm}: andel`, c.cmClauses?.[i] ?? 0, cl[i]));
     const start = dayIso(m1.s16(k1 + 0x25), m1.u16(k1 + 0x27));
-    chk('kontraktstart (+0x25)', (c.cmStart ?? p.cmJoined ?? '') === start, lab(`${c.cmStart ?? p.cmJoined ?? '-'} mod ${start}`));
-    chk('trupstatus (+0x4f høj nibble)', ((p.cmContract?.b4f ?? 0) >> 4) === (m1.u8(k1 + 0x4f) >> 4), lab(`${(p.cmContract?.b4f ?? 0) >> 4} mod ${m1.u8(k1 + 0x4f) >> 4}`));
+    chk('kontraktstart (+0x25)', (c.cmStart ?? p.cmJoined ?? '') === start, lab(`${c.cmStart ?? p.cmJoined ?? '-'} mod ${start}`), agree(a1, 'k', 0x25, 4));
+    chk('trupstatus (+0x4f høj nibble)', ((p.cmContract?.b4f ?? 0) >> 4) === (m1.u8(k1 + 0x4f) >> 4), lab(`${(p.cmContract?.b4f ?? 0) >> 4} mod ${m1.u8(k1 + 0x4f) >> 4}`), agree(a1, 'k', 0x4f));
   } else if (!k1 && p.contract && !p.loan) chk('kontrakt findes (som i originalen)', false, lab('originalen uden kontrakt'));
   else if (k1 && !p.contract && !p.loan) chk('kontrakt findes (som i originalen)', false, lab('vi uden kontrakt'));
   const inj = m1.u32(0xb63d28);
@@ -287,7 +318,7 @@ function compare(p: Player, a0: MemP, a1: MemP | null) {
     const nfK = (r?.attrs[ATTRS.indexOf('naturalFitness')] ?? 0) > 0 && (r?.attrs[ATTRS.indexOf('professionalism')] ?? 0) > 0;
     if (nfK && p.club) chk('Fitness (Injury +8; Natural Fitness og Professionalism kendt)', p.cmFit.f === m1.u16(rec + 8), lab(`${p.cmFit.f} mod ${m1.u16(rec + 8)}`));
     else dist('Fitness (Injury +8; tilfældige inddata)', p.cmFit.f, m1.u16(rec + 8));
-    chk('kampkondition (Injury +0xa)', p.cmFit.mc === m1.u16(rec + 0xa), lab(`${p.cmFit.mc} mod ${m1.u16(rec + 0xa)}`));
+    chk('kampkondition (Injury +0xa)', p.cmFit.mc === m1.u16(rec + 0xa), lab(`${p.cmFit.mc} mod ${m1.u16(rec + 0xa)}`), SEEDV.length ? false : undefined);
   }
 }
 
@@ -363,14 +394,14 @@ for (const s of Object.values(g.staff)) {
     for (let o = 0x0e; o <= 0x22; o++) {
       const dbv = raw[1 + (o - 0x0e)];
       if (!dbv) { skip('stab: egenskab (mangler i databasen: tilfældig)'); continue; }
-      chk('stab: egenskaber (+0x0e..+0x22, byte; databasens celler)', s.cmNp[o - 0x0e] === m.s8(np + o), lab(`+0x${o.toString(16)}: ${s.cmNp[o - 0x0e]} mod ${m.s8(np + o)} (db ${dbv})`));
+      chk('stab: egenskaber (+0x0e..+0x22, byte; databasens celler)', s.cmNp[o - 0x0e] === m.s8(np + o), lab(`+0x${o.toString(16)}: ${s.cmNp[o - 0x0e]} mod ${m.s8(np + o)} (db ${dbv})`), agree(a, 'np', o));
     }
     const fdb = row?.[10]?.[7] ?? 0;
     if (fdb > 0) chk('stab: yndlingsformation (+0x43) – databasen har den', s.cmNp[21] === m.s8(np + 0x43), lab(`${s.cmNp[21]} mod ${m.s8(np + 0x43)} (db ${fdb})`)); else skip('stab: yndlingsformation (mangler: tilfældig)');
   }
   const rep = m.s16(np + 0xa), repDb = row?.[8] ?? 0;
   if (s.cmRep) {
-    if (repDb > 0) chk('stab: omdømme (+0xa) – databasen har det', (s.cmRep as unknown as number[])[1] === rep, lab(`${s.cmRep} mod ${rep} (db ${repDb})`)); else skip('stab: omdømme (mangler: tilfældig)');
+    if (repDb > 0) chk('stab: omdømme (+0xa) – databasen har det', (s.cmRep as unknown as number[])[1] === rep, lab(`${s.cmRep} mod ${rep} (db ${repDb})`), agree(a, 'np', 0xa, 2)); else skip('stab: omdømme (mangler: tilfældig)');
   }
   const kc = contractOf(VS, a.id), wDb = row?.[12]?.[11] ?? 0;
   if (s.wage && kc) {
@@ -393,10 +424,11 @@ for (const [f, d] of [...dists.entries()]) {
   const rs = d.ratios.sort((a, b) => a - b), q = (x: number) => (rs.length ? rs[Math.min(rs.length - 1, Math.floor(rs.length * x))].toFixed(2) : '-');
   console.log(`fordeling ${f}: n ${d.n}, gns. vores ${(d.ours / d.n).toFixed(2)} mod oraklet ${(d.theirs / d.n).toFixed(2)}${rs.length ? `; forhold p10/p50/p90 ${q(0.1)}/${q(0.5)}/${q(0.9)}; inden for ±5 % ${(100 * rs.filter((x) => Math.abs(x - 1) <= 0.05).length / rs.length).toFixed(0)} %, ±25 % ${(100 * rs.filter((x) => Math.abs(x - 1) <= 0.25).length / rs.length).toFixed(0)} %` : ''}`);
 }
-console.log('felt'.padEnd(52), 'tjekket'.padStart(8), 'afvigelser'.padStart(11), 'sprunget'.padStart(9));
+console.log('felt'.padEnd(52), 'tjekket'.padStart(8), 'afvigelser'.padStart(11), 'sprunget'.padStart(9), SEEDV.length ? 'frø-uenige (tilfældige)   heraf uafgjort (ikke entydig i frø 2/3)' : '');
 for (const f of order) {
   if (ONLY && !f.includes(ONLY)) continue;
   const s = stats.get(f)!;
-  console.log(f.padEnd(52), String(s.n).padStart(8), String(s.bad).padStart(11), String(s.skip).padStart(9));
+  console.log(f.padEnd(52), String(s.n).padStart(8), String(s.bad).padStart(11), String(s.skip).padStart(9), SEEDV.length ? `${String(s.rng).padStart(9)} ${String(s.unk).padStart(9)}` : '');
   for (const e of s.ex) console.log('      ' + e);
+  for (const e of s.rex) console.log('      (frø-uenig) ' + e);
 }
