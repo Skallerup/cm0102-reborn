@@ -1,6 +1,6 @@
 // Spillets dag-for-dag-løkke.
 import { cmTransferRulesDay } from './cmTransferRules';
-import { cmBoardAfterMatch, cmBoardDaily, cmBoardOn } from './cmBoardGame';
+import { cmBoardAfterMatch, cmBoardDaily, cmBoardOn, cmFaDisciplineAfterMatch } from './cmBoardGame';
 import './cmQuickMatch';   // engine+0 (0x6b66a0) – registrerer postHooks.quick
 import { cmAbandoned, cmWxDaily, cmWxFix, cmWxPostponeDay } from './cmWeather';
 import { cmClubRepWeekly } from './cmClubRepWeek';
@@ -703,6 +703,8 @@ export function applyMatchResult(f: Fixture, rep: MatchReport) {
   cmAwardsAfterMatch(g, f, rep);
   // 0x8c39f0: arbejdstilladelsens historik (kampe spillet/ikke spillet – cmPermit.ts)
   cmPermitAfterMatch(g, f, rep, (p) => !!p.injury || p.banned > 0);
+  // Comp_Stats::record_match_result 0x4a070f–0x4a08bc: forbundets bøde for holdets kort i turneringen (cmBoardGame.ts)
+  cmFaDisciplineAfterMatch(g, f, rep);
   // Comp_Stats::record_match_result 0x4a0bdb: klubben, spillerne sidst spillede for i pokalen (pokalbundne – cmEligibility.ts)
   cmCupTiedAfterMatch(g, f, rep);
   // 0x62c080: kampkonditionen, trætheden og kampens skader (konditionsmodulet, cmFitness.ts)

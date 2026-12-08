@@ -1410,6 +1410,52 @@ function teamBlock89(lines: MatchReport['players']): { b8: number; b9: number } 
   return { b8, b9 };
 }
 
+/** Comp_Stats::record_match_result 0x49f570 (0x4a070f–0x4a08bc), for hver side med kort i kampen (+0x12e gule / +0x12f røde – kampens
+ *  holdstatistik): rækkens +0x70/+0x71 (u8, turneringens sæson) tælles op, point = gule + 4·røde. Klubbens disciplintrin = MANAGER_MANAGER-postens
+ *  +0x40 bit 0–2 (b40, nulstilles kun ved spilstart 0x68f130): trin 0 og point > 65 → bøden 3·omdømme + 2500; trin 1 og > 90 → (omdømme + 2000)·5;
+ *  trin 2 og > 115 → (omdømme + 2500)·10; trin ≥ 3 og > 140 og rand(10) = 0 → (omdømme + 2500)·10 (omdømme = club +0x80). Nyheden 0x58a4d0
+ *  (0x178c, "{nat} FA impose fine on {club}"), trinnet + 1 (højst 4) og Finance::pay_league_fine 0x599850. Oraklet frø 2 Arsenal 29.227 (= 3·8909 + 2500)
+ *  9/3-02 ved 39 gule + 7 røde (67 point). */
+export function cmFaDisciplineAfterMatch(g: GameState, f: Fixture, rep: MatchReport): void {
+  if (!cmBoardOn(g) || !f.comp) return;
+  const st = stateOf(g);
+  const all = (g.cmCompCards ??= {});
+  let e = all[f.comp];
+  if (!e || e.s !== g.season) e = all[f.comp] = { s: g.season, m: {} };
+  for (const t of [0, 1] as const) {
+    const c = t ? f.away : f.home, s = rep.stats[t];
+    const y = (s?.yellows ?? 0) & 0xff, r = (s?.reds ?? 0) & 0xff;
+    if (!y && !r) continue;                                                // 0x4a070f–0x4a0723
+    const cur = (e.m[c] ??= [0, 0]);
+    cur[0] = (cur[0] + y) & 0xff; cur[1] = (cur[1] + r) & 0xff;
+    const club = g.clubs[c], R = st?.rec?.[c];
+    if (!club || !R || !g.cmFin?.[c]) continue;                           // 0x4a074e/0x4a0761: FinanceTable, MANAGER_MANAGER
+    const pts = cur[0] + 4 * cur[1], lvl = ((R.b40 & 7) << 29) >> 29, rep80 = s16(clubRepMem(g, c));
+    let fine: number;
+    if (lvl === 0) { if (pts <= 0x41) continue; fine = rep80 * 3 + 2500; }
+    else if (lvl === 1) { if (pts <= 0x5a) continue; fine = (rep80 + 2000) * 5; }
+    else if (lvl === 2) { if (pts <= 0x73) continue; fine = (rep80 + 2500) * 10; }
+    else if (lvl > 2) { if (pts <= 0x8c || rnd(g, f.id, 0x4a084f, c)(10) !== 0) continue; fine = (rep80 + 2500) * 10; }
+    else continue;
+    faFineNews(g, c, lvl, fine);
+    if (lvl < 4) R.b40 = (R.b40 & ~7) | ((lvl + 1) & 7);
+    book(g, club, FK.fines, fine);                                         // 0x4a08b7 Finance::pay_league_fine
+  }
+}
+/** 0x58a4d0 (nyheden 0x178c, tekst 0x58a660): klubbens land (+0x53) og manager (+0xcf) kræves; trin ≠ 0 og omdømme > 4750 → landets managere
+ *  (0x7863f0), ellers klubbens manager (0x7861e0). Brødtekst: trin 0 "poor disciplinary record this season" (0x9c6ee0), ellers "continuing
+ *  disciplinary problems" (0x9c6dac). */
+function faFineNews(g: GameState, c: number, lvl: number, fine: number): void {
+  const club = g.clubs[c];
+  if (!club || club.nation === undefined || club.nation < 0) return;
+  const env = boardEnv(g, g.date, undefined, true);
+  if (!env.manager(c)) return;
+  const sc: NewsScope = lvl !== 0 && s16(clubRepMem(g, c)) > 0x128e ? 'nation' : 'club';
+  if (!scopeToMe(g, env, sc, c)) return;
+  addNews({ cat: 'finance', key: 'cmfa.fine', params: { nat: natAdj(g, club.nation), club: club.name, amt: fine / gbpOf(g, c), body: lvl ? 'cont' : 'season' },
+    link: { kind: 'club', id: c } });
+}
+
 /** sim.ts applyMatchResult (efter tabellen): 0x6951e0 */
 export function cmBoardAfterMatch(g: GameState, f: Fixture, rep: MatchReport): void {
   if (!cmBoardOn(g)) return;

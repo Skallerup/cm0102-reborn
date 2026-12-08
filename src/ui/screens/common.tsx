@@ -217,6 +217,8 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
     // lodtrækningen (cmCupNews.ts cmCupDrawNews, 0x77e6f4): brødteksten med kampens korte navn (form 2, "friendly"/"reserve") og datoen 0x54ba20
     if (n.key === 'cmcup.draw') { p.fixB = cmFixtureNameInText(String(p.fixS)); if (typeof q.d1 === 'string') p.date = cmFullDate(q.d1); }
   }
+  // forbundets disciplinbøde (cmBoardGame.ts, 0x58a660: beløbet 0x43f460(6, 6))
+  if (n.key === 'cmfa.fine' && typeof p.amt === 'number') p.amt = moneyCm(p.amt, 6);
   // pokalpræmien (cmFinance.ts, 0x48e590)
   if (n.key.startsWith('cmprize.')) {
     if (typeof p.amt === 'number') p.amt = moneyCm(p.amt, 6); // 0x48e590: flag 6
@@ -318,6 +320,8 @@ function bodyKey(n: NewsItem): string {
   // vejrudsættelsen (cmWeather.ts, 0x923dd0): brødteksten efter grundens bit (4 vejret, 8 vandlidende bane, 0x10 lyset)
   if (n.key === 'cmwx.pp' && typeof n.params?.body === 'string') return `cmwx.ppb.${n.params.body}`;
   if (n.key.startsWith('cmprize.') && typeof n.params?.body === 'string') return `cmprize.b.${n.params.body}`;
+  // 0x58a797: trin 0 → 0x9c6ee0 ("this season"), ellers 0x9c6dac ("continuing")
+  if (n.key === 'cmfa.fine') return `cmfa.fine.b.${n.params?.body === 'cont' ? 'cont' : 'season'}`;
   // klubøkonomiens begivenheder (cmFinEvents.ts): originalens brødtekst er valgt i spillet (0x59f3e0 m.fl.)
   if (n.key.startsWith('cmfe.') && typeof n.params?.body === 'string') return `cmfe.b.${n.params.body}`;
   // venskabskampens tilbud til mennesket (0x77ce44): arrangøren hjemme "have offered …", ellers "have challenged …"
