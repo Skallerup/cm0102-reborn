@@ -250,13 +250,15 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
     },
     role: (pp, mask, flags) => {
       const p = byId.get(pp.id)!, d = dataOf(p), c = pp.contract;
-      return roleScore({
+      const r = roleScore({
         id: p.id, age: pp.age, atClub: pp.clubId === cid, joined: { day: pp.joinedDay, year: pp.joinedYear }, realPlayer: !cmGenerated(g, p), nationFlag11c: true,
         rec: pp.rec!, pos: mask, att: 0, lo: 0, hi: 0, tb: 0, tf: 0, flags,
         mgrJoined: st ? mj : null, today, yearAgo, captain: false, setPiece: 0,
         data: { ...d, contract: c ? { b3e: c.b3e, b3f: c.b3f, b44: planContract(p, cid).b44, b45: c.b45, b4f: c.b4f } : null },
         ...(np ? { mgrBlock: mgrOf(p), hasClub: true } : {}),
       });
+      FNP.on?.(0x6e2f20, { club: cid, id: p.id, mask, flags, ret: r });   // fnreplay/dq-05g: 0x6e2f20 i 0x6e2000
+      return r;
     },
     judge: (pp, kind, hint) => dataOf(byId.get(pp.id)!).judge(kind, hint),
     // 0x4cc0b0/0x4cc0f0: staff +0x5e skiftes kun fra reserverne (1) til førsteholdet (2) og omvendt – klubber uden reservehold (0) intet

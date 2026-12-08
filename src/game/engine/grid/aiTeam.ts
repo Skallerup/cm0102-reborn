@@ -15,6 +15,7 @@
 // *estimeret* (findes ikke uden for originalen): ikke-spillerpostens adresse mod 20 (anføreren) = id mod 20. Uden for den originale database:
 // kondition = Player.condition, ingen træthed/skade.
 
+import { FNP } from '../../fnProbe';
 import { NO_CARRY, registerCarry } from '../../carry';
 import type { Player, Staff } from '../../types';
 import { ATTRS } from '../../attributes';
@@ -214,10 +215,18 @@ export interface AiTeamResult {
   captain: number | null; setPieces: number[]; flags: number;
 }
 
+/** kun diagnose (dq-05g, scripts/dq05g-role0714.mts): oraklets id'er/CA/PA ind i 0x6e86d0 – null i spillet */
+export const JUDGE_OVR: { f: ((p: Player) => { id: number; judgeId: number; ca: number; pa: number } | null) | null } = { f: null };
 /** 0x6e86d0's spillerdel: id, CA, PA, alder, GK */
 function judgeFor(p: Player, ctx: AiPickCtx, age: number) {
-  return (kind: 1 | 2, hint: number) => judgeAbility({ playerId: p.id, ca: p.ca, pa: p.pa, age, gk: p.pos[0], gameSeed: ctx.gameSeed ?? 0,
-    judge: ctx.judge ? { id: ctx.judge.id, ja: ctx.judge.ja, jp: ctx.judge.jp } : null, kind, hint, repSeen: repOf(p)[1] * 50 });
+  return (kind: 1 | 2, hint: number) => {
+    const o = JUDGE_OVR.f?.(p);
+    const r = judgeAbility({ playerId: o?.id ?? p.id, ca: o?.ca ?? p.ca, pa: o?.pa ?? p.pa, age, gk: p.pos[0], gameSeed: ctx.gameSeed ?? 0,
+      judge: ctx.judge ? { id: o?.judgeId ?? ctx.judge.id, ja: ctx.judge.ja, jp: ctx.judge.jp } : null, kind, hint, repSeen: repOf(p)[1] * 50 });
+    FNP.on?.(0x6e86d0, { id: p.id, kind, hint, ret: r, ca: p.ca, pa: p.pa, age, gk: p.pos[0], seed: ctx.gameSeed ?? 0, jid: ctx.judge?.id ?? -1,
+      ja: ctx.judge?.ja ?? -1, jp: ctx.judge?.jp ?? -1, rep: repOf(p)[1] * 50 });   // fnreplay/dq-05g
+    return r;
+  };
 }
 /** RoleData af vores spiller (se filhovedet for de *estimerede* dele) */
 export function roleDataOf(p: Player, ctx: AiPickCtx, age: number): RoleData {
