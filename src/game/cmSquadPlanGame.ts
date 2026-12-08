@@ -227,6 +227,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   const rand = cmRand(g.seed ?? 0, cid, dayNum(g.date), 0x83cb40);
   // 0x83cc44: +4 = 2 (managerskiftet 0x694c80) og en computerklub → [esp+0x60] = 1: halen fyrer de svage indehavere af stabens pladser (0x690890)
   const fire = e.state === 2 && !hum;
+  const stB = e.state, f0 = first || (e.slots[0].idx & 0xff) === 0xff, openB = e.slots.some((s) => s.f > -1 && s.s17 > -1); let nRel = 0;
   const planRes = planSquad(e, ind, {
     rand,
     value: (pp, mask, flags) => {
@@ -263,10 +264,12 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
     // 0x842320: kontraktens +0x4e |= 1 (sat i planSquad) – Player.listed følger efter planen nedenfor
     transferList: () => {},
     // 0x83db6b: 0x8c16b0(staff, 0, −1) TRANSFER_MANAGER::queue_free_transfer – posten (staff-id, +4 = 0, +5 = −1) i listen +0x92c (cmFreeQueue)
-    release: (pp) => { if (!hum && !freeQ.includes(pp.id)) freeQ.push(pp.id); },
+    release: (pp) => { nRel++; if (!hum && !freeQ.includes(pp.id)) freeQ.push(pp.id); },
     unhappy: (pp) => { const p = byId.get(pp.id); if (p && pp.contract) { syncBack(p, pp, cid); cmUnhappy(g, p, cid); } },
     leaguePos: () => count,
   });
+  // fnreplay/dq-21b: 0x83cb40's indgang (tilstand +4, åbne bud 0x844540) og udfald (forbi porten 0x83cc88, fritstillinger 0x8c16b0)
+  if (FNP.on) FNP.on(0x83cb40, { club: cid, daily: +daily, first: +f0, st: stB, open: +openB, ran: +planRes.ran, rel: nRel, n: count });
   // 0x83bf40 (0x83cda7, når planen kører forbi indgangen): klubbens mål-omdømme til viljen 0x844780 (cmBoardInterest.ts)
   if (planRes.ran) {
     const mg = planManager(g, cid);
