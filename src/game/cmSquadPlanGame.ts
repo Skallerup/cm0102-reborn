@@ -273,7 +273,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
     trace: FNP.on ? (d) => FNP.on!(0x83da02, { club: cid, R: ind.R, ...d }) : undefined,
   });
   // fnreplay/dq-21b: 0x83cb40's indgang (tilstand +4, åbne bud 0x844540) og udfald (forbi porten 0x83cc88, fritstillinger 0x8c16b0)
-  if (FNP.on) FNP.on(0x83cb40, { club: cid, daily: +daily, first: +f0, st: stB, open: +openB, ran: +planRes.ran, rel: nRel, n: count });
+  if (FNP.on) FNP.on(0x83cb40, { club: cid, daily: +daily, first: +f0, st: stB, open: +openB, ran: +planRes.ran, rel: nRel, n: count, g: g as unknown as number, e: e as unknown as number });
   // 0x83bf40 (0x83cda7, når planen kører forbi indgangen): klubbens mål-omdømme til viljen 0x844780 (cmBoardInterest.ts)
   if (planRes.ran) {
     const mg = planManager(g, cid);
