@@ -72,6 +72,7 @@ const CLUB = process.env.CLUB ?? 'Arsenal';
 const DUMP = process.env.DUMP ?? '';
 const dumpRows: unknown[] = [];
 const kRows: unknown[] = [];
+const rRows: unknown[] = [];
 const lRows: unknown[] = [];
 /** BOARD_DUMP=<fil>: bestyrelsesposterne (+0..+0x38) og manageren pr. engelsk klub og billede, begge sider – til analysen af managerskifterne */
 const BOARD_DUMP = process.env.BOARD_DUMP ?? '';
@@ -518,6 +519,13 @@ function compareDay(v: View) {
     chk('spiller: direkte egenskaber ens' + tag(dbAll && gkJump && !injAny), !dBad, lab(dBad));
     devDist(pid, mid, a.yob, p.ca, m.s16(pr + 5), ATTRS.map((key, ki) => { const f = DIRECT[key]; return f && !INTERNAL.has(key) ? [Math.round(p.attrs[ki]), m.s8(pr + recOff(f))] : null; })
       .filter((x): x is number[] => !!x), p.cmInt ? INT_OFFS.map((o, i) => [p.cmInt![i], m.s8(pr + o)]) : []);
+    // rep-avg (8/12): RDUMP=<fil> – pr. spiller og billede: kategori 2 (kampe, karaktersum, minutter) vores/orakel + inddata (CA, moral, kondition)
+    if (process.env.RDUMP) { const PS = m.u32(0xb74350), pn = m.s32(pr); let o2 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      if (PS && pn >= 0 && pn < m.s32(0xae236c)) { const ix = m.s32(m.u32(PS + 0x30) + 39 * pn + 4); if (ix >= 0) { const r = m.u32(PS + 4) + 32 * ix; o2 = [m.u8(r), m.u16(r + 0xe), m.u16(r + 0x1c), ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 13].map((j) => m.u8(r + j))]; } }
+      const e = (p as any).cmStats?.[2]; const ib = injBase ? injBase + 31 * mid : 0;
+      rRows.push({ d: v.date, pid, club: oClub, mClub, lg: g.clubs[p.club]?.league, ca: [p.ca, m.s16(pr + 5)], mor: [p.morale, m.s8(pr + 0x45)],
+        fit: [p.cmFit?.f ?? -1, ib ? m.u16(ib + 8) : -1], mc: [p.cmFit?.mc ?? -1, ib ? m.u16(ib + 0xa) : -1], u2: e ? [e[0], e[14], e[21], ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 13].map((j) => e[j])] : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], o2, pos: p.pos });
+    }
     chk('spiller: moral (+0x45)', Math.round(p.morale) === m.s8(pr + 0x45), lab(`${p.morale} mod ${m.s8(pr + 0x45)}`));
     dist('spiller: moral (+0x45)', p.morale, m.s8(pr + 0x45));
     if (p.cmStaffState !== undefined) chk('spiller: indkøringsbyte (række +0xa)', p.cmStaffState === m.u8(row + 0xa), lab(`${p.cmStaffState} mod ${m.u8(row + 0xa)}`));
@@ -1086,6 +1094,7 @@ const lines: string[] = [];
 const out = (s = '') => { console.log(s); lines.push(s); };
 const cell = (s: string) => s.replace(/\|/g, '/');
 if (process.env.KDUMP) writeFileSync(process.env.KDUMP, JSON.stringify(kRows));
+if (process.env.RDUMP) writeFileSync(process.env.RDUMP, JSON.stringify(rRows));
 if (process.env.LOAN_DUMP) writeFileSync(process.env.LOAN_DUMP, JSON.stringify(lRows));
 if (DUMP) writeFileSync(DUMP, JSON.stringify(dumpRows));
 if (BOARD_DUMP) writeFileSync(BOARD_DUMP, JSON.stringify(boardRows));
