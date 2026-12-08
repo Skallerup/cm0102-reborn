@@ -271,6 +271,7 @@ function buildPairs(v: View) {
 // ------------------------------------------------------------------ sammenligningen af én dag
 const PL_COMP = g.clubs[user].league;
 const ourPL = new Map<number, GameState['fixtures'][number]>();
+let oracleNamed = false;
 const oracleSeason = (() => { try { return JSON.parse(readFileSync(dayIx && existsSync(`${dayIx.dir}/season.json`) ? `${dayIx.dir}/season.json` : `${E}/oracle/out/season-s1a.json`, 'utf8')) as { matches: { year: number; day: number; home_name: string; away_name: string; h: { goals: number }; a: { goals: number } }[] }; } catch { return null; } })();
 const FINK = ['bought', 'sold', 'otherOut', 'interestOut', 'fines', 'maintenance', 'wages', 'dividends', 'bonuses', 'signOn', 'gate', 'otherIn', 'prize', 'seasonTickets', 'interestIn', 'investments', 'tv', 'merch'];
 const near = (a: number, b: number, rel: number, abs = 0) => Math.abs(a - b) <= Math.max(abs, rel * Math.max(Math.abs(a), Math.abs(b)));
@@ -778,6 +779,9 @@ function compareDay(v: View) {
   if (oracleSeason) {
     const iso = (y: number, d: number) => dayIso(d, y);
     // til og med D−1 på begge sider (billedet D har også dagens tidlige kampe, vores spil står ved D−1)
+    // s2/s3-kørslerne (e14) har season.json med home_name/away_name = null (s3: 19 hjemmekampe med forkert navn) – navnet tages altid fra
+    // oraklets klubtabel (home/away = klubindeks, C + 0x245·ix; s1: 380/380 ens). Før blev alle null-kampe ét "hold" (dq-18: mester 1071 point).
+    if (!oracleNamed) { oracleNamed = true; const C0 = m.u32(0xae23b4); for (const x of oracleSeason.matches as (typeof oracleSeason.matches[number] & { home: number; away: number })[]) { x.home_name = str(m, C0 + 0x245 * x.home + 4, 51); x.away_name = str(m, C0 + 0x245 * x.away + 4, 51); } }
     const om = oracleSeason.matches.filter((x) => iso(x.year, x.day) < today);
     // vores PL-kampe gemmes løbende (sæsonskiftet fjerner sæsonens kampe fra g.fixtures)
     for (const f of Object.values(g.fixtures)) if (f.comp === PL_COMP && f.date >= start && f.date <= '2002-06-30') ourPL.set(f.id, { ...f });
