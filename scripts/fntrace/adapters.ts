@@ -53,12 +53,25 @@ export const ADAPTERS: Record<number, Adapter> = {
     name: 'stabsmål 0x83f3a0',
     oracle: (c, m, post) => {
       const slot = c.args[0] >>> 0, role = m.u8(slot);
-      if (!STAFF_SLOT.has(role)) return null;
+      if (!STAFF_SLOT.has(role)) {
+        // dq-05c: spillerpladserne fra 0x83b6e0 (0x83babc)
+        if (c.parent && c.parent.adr !== 0x83b6e0) return null;
+        const src = c.parent ? 'b6' : 'rf';
+        const tgt = post ? post.s32(slot + 0xf) : -9, st = tgt >= 0 ? S(m) + 0x6e * tgt : 0;
+        const tv = tgt < 0 ? String(tgt) : `${oStaffName(m, st)}|${m.u16(st + 0x12)}|${(post ?? m).u32(st + 0x39) ? oClubName(m, (post ?? m).u32(st + 0x39)) : 'FRI'}`;
+        return { key: `${oClubName(m, c.args[1])}|r${role}|plads${slotIndex(m, slot, c.args[1])}`, val: tv, info: `T=${m.s32(slot + 3)} b7=${m.s32(slot + 7)} ${src}` };
+      }
       const tgt = post ? post.s32(slot + 0xf) : NaN;
       return { key: `${oClubName(m, c.args[1])}|r${role}|plads${slotIndex(m, slot, c.args[1])}`, val: post ? oStaffById(m, tgt) : '?',
         info: `T=${m.s32(slot + 3)} b7=${m.s32(slot + 7)}${c.args[2] > 0 ? ` udel=${oStaffName(m, c.args[2])}` : ''}` };
     },
-    ours: (g, d) => ({ key: `${uClubName(g, d.club)}|r${d.job}|plads${d.slot}`, val: uStaffName(g, d.target), info: `T=${d.T} b7=${d.budget}` }),
+    ours: (g, d) => {
+      if (!d.pl) return ({ key: `${uClubName(g, d.club)}|r${d.job}|plads${d.slot}`, val: uStaffName(g, d.target), info: `T=${d.T} b7=${d.budget}` });
+      if (STAFF_SLOT.has(d.job)) return null;
+      const p = d.target >= 0 ? g.players[d.target] : undefined;
+      const tv = !p ? String(d.target) : `${p.first} ${p.last}`.trim() + `|${p.dob?.slice(0, 4) ?? '?'}|${p.club >= 0 ? uClubName(g, p.club) : 'FRI'}`;
+      return { key: `${uClubName(g, d.club)}|r${d.job}|plads${d.slot}`, val: tv, info: `T=${d.T} b7=${d.budget} ${d.src ? 'b6' : 'rf'}` };
+    },
   },
   /** 0x6eecb0(p, flag) – MATCH_PLAYER (ecx): kamp-CA'en +0x3b efter kaldet (sub_6ec010 0x6eecb9) + inddata moral +0x17, motivation +0x100,
    *  formRoll +0x118, dårlig dag +0x119, spillerpostens CA (+0x6d → +5). Rækkerne nummereres pr. spiller (1. = afsparket). */

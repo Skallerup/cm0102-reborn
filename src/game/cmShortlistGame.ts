@@ -39,6 +39,7 @@ import { addDays_54c5b0, subDays_54c8e0, listRemove_68d1f0, offerContract_4cda70
 import { entryOf, storeEntry, fromRow, staffTailed, afterBudgetHooks, staffBidHooks, clubDivRep, managerNp, planManager } from './cmSquadPlanGame';
 import { newPlanEntry, type PlanEntry } from './cmSquadPlan';
 import { registerImpl, enter, QSORT_CMP, QSORT_CMP8, SHARED, PC_HOOK, FASTHOST, stackBelow, FAKE_RET, HEAP0, HEAP_PTR, type X86, type Impl } from './cmGen/x86';
+import { FNP } from './fnProbe';
 import { msvcQsort, naturalPositions, type PositionRecord } from './engine/grid/subs';
 import { getClubFinance_5a0590 } from './cmWage';
 import { leagueClash } from './cmBoardInterest';
@@ -1927,6 +1928,7 @@ export function* buildSlMemGen(g: GameState, opts: { noStale?: boolean; resume?:
   const memOf = pidStaff ? { get: (pid: number) => { const st = pidStaff(pid); return st === undefined ? undefined : (st - base0) / 0x6e; } } : memOfM;
   const byMem = { get: (id: number) => (id >= 0 ? byMemA[id] : undefined) };
   S = { M, m, c: M.c, g, slm: m.u32(m.u32(0xde1f54) + 0x856), memOf, byMem, clubAdr: (cid) => M.W.clubOf(cid), events: [], slotted: new Set(), inj: injC, rnd: null };
+  if (FNP.on) SL_CUR = S; // fnreplay (dq-05c) – kun med lytter (holder ellers den gamle hukommelse i live)
   if (ENV.CM_SL_PVDIRECT !== '0') { const S0 = S; PV_DIRECT.c = M.c; PV_DIRECT.f = (st, a1, mask, club, a4, a6) => planValue(S0, st >>> 0, a1, mask, club >>> 0, a4, a6 >>> 0); }
   // (portionerne) M.setRand uden for slRand: talrækkens tilstand kendes ikke (en portion kan da ikke gives videre)
   const rawSet = M.setRand;
@@ -2227,7 +2229,8 @@ export function afterPlan(S: SlMem, cid: number, dropped: number[], droppedIdx?:
   MEMO_69.clear(); MEMO_FC.clear(); MEMO_FC_SM = S.m.u32(0xb67a44); memo69On = MEMO69;
   const rec: number[] = [];
   B6REC = FAST_ON ? rec : null; B6DEPTH = 0;
-  try { shared(() => slCall(S.c, 0x83b6e0, S.slm, club), S); } finally { memo69On = false; MEMO_69.clear(); MEMO_FC.clear(); B6REC = null; }
+  B6CID = cid;
+  try { shared(() => slCall(S.c, 0x83b6e0, S.slm, club), S); } finally { B6CID = -1; memo69On = false; MEMO_69.clear(); MEMO_FC.clear(); B6REC = null; }
   readSlots(S, cid);
   const base2 = S.m.u32((S.m.u32(S.slm + 0xdc) + 9 * cid) >>> 0);
   b6Staff = FAST_ON ? new Set(rec.map((a) => (a - base2) / SLOT)) : null;
@@ -2238,15 +2241,24 @@ export function afterPlan(S: SlMem, cid: number, dropped: number[], droppedIdx?:
  *  fleste stabspladser får hverken budget eller søgning (292 stabskald af 3.140; før søgte vi alle åbne stabspladser – 7.472) */
 let b6Staff: Set<number> | null = null;
 export const b6StaffSlots = (): Set<number> | null => b6Staff;
-let B6REC: number[] | null = null, B6DEPTH = 0;
+let B6REC: number[] | null = null, B6DEPTH = 0, B6CID = -1, SL_CUR: SlMem | null = null;
 const CV3F = { n: 3, thisEcx: true, calleeClean: true };
 /** 0x83f3a0 fra 0x83b6e0 (@0x83bab7): pladsen noteres (stabspladser), så kører den oversatte; rekursive kald (0x840d46) noteres ikke */
 function host_83f3a0(R: X86): number {
   if (B6REC && B6DEPTH === 0) { const slot = R.m.u32(R.esp >>> 0); if (R.m.u8(slot) !== 0xb) B6REC.push(slot); }
   const esp = R.esp;
   B6DEPTH++;
+  const slot0 = R.m.u32(R.esp >>> 0), b70 = R.m.s32(slot0 + 7), t0 = R.m.s32(slot0 + 3);
   try { R.callSlow(0x83f3a0, CV3F); } finally { B6DEPTH--; }
   const r = R.eax | 0;
+  // fnreplay (dq-05c): spillerpladserne fra 0x83b6e0 (0x83babc) – rolle, T +3, budget +7 ved indgangen, målet +0xf efter
+  if (FNP.on && SL_CUR && B6DEPTH === 0) {
+    const S = SL_CUR, clubA = R.m.u32((R.esp + 4) >>> 0);
+    let cid = B6CID;
+    if (cid < 0) for (const k in S.g.clubs) if (S.clubAdr(+k) === clubA) { cid = +k; break; }
+    const base = R.m.u32((R.m.u32(S.slm + 0xdc) + 9 * cid) >>> 0), tg = R.m.s32(slot0 + 0xf), p = tg >= 0 ? S.byMem.get(tg) : undefined;
+    FNP.on(0x83f3a0, { pl: 1, src: B6CID >= 0 ? 1 : 0, club: cid, job: R.m.u8(slot0), slot: (slot0 - base) / SLOT, T: t0, budget: b70, target: p ? p.id : tg >= 0 ? -2 : -1 });
+  }
   R.esp = esp;
   return r;
 }
@@ -2787,6 +2799,7 @@ export function cmAskingPrice(g: GameState, p: Player, buyer?: number, why?: { r
   const memOf = new Map<number, number>(), byMem = new Map<number, Player>();
   for (const [q, a] of M.W.players) { const id = m.s32(a); memOf.set(q.id, id); byMem.set(id, q); }
   const S: SlMem = hold.S = { M, m, c: M.c, g, slm: m.u32(m.u32(0xde1f54) + 0x856), memOf, byMem, clubAdr: (cid) => M.W.clubOf(cid), events: [], slotted: new Set() };
+  if (FNP.on) SL_CUR = S; // fnreplay (dq-05c) – kun med lytter (holder ellers den gamle hukommelse i live)
   for (const cid of buyer && buyer !== home ? [home, buyer] : [home]) if (g.cmPlan?.[cid]) writeSlots(S, cid, entryOf(g, cid), true);
   {
     m.w32(st + 0x52, value52(g, M.c, p, st));
@@ -2846,6 +2859,7 @@ function rumourCore(g: GameState, p: Player, buyer: number, rand: (n: number) =>
   const memOf = new Map<number, number>(), byMem = new Map<number, Player>();
   for (const [q, a] of M.W.players) { const id = m.s32(a); memOf.set(q.id, id); byMem.set(id, q); }
   const S: SlMem = hold.S = { M, m, c: M.c, g, slm: m.u32(m.u32(0xde1f54) + 0x856), memOf, byMem, clubAdr: (cid) => M.W.clubOf(cid), events: [], slotted: new Set() };
+  if (FNP.on) SL_CUR = S; // fnreplay (dq-05c) – kun med lytter (holder ellers den gamle hukommelse i live)
   try {
     for (const cid of clubs) if (g.cmPlan?.[cid]) writeSlots(S, cid, entryOf(g, cid), true);
     {
@@ -2901,6 +2915,7 @@ export function cmExchangeCheck(g: GameState, giver: number, receiver: number, c
   const memOf = new Map<number, number>(), byMem = new Map<number, Player>();
   for (const [q, a] of M.W.players) { const id = m.s32(a); memOf.set(q.id, id); byMem.set(id, q); }
   const S: SlMem = hold.S = { M, m, c: M.c, g, slm: m.u32(m.u32(0xde1f54) + 0x856), memOf, byMem, clubAdr: (cid) => M.W.clubOf(cid), events: [], slotted: new Set() };
+  if (FNP.on) SL_CUR = S; // fnreplay (dq-05c) – kun med lytter (holder ellers den gamle hukommelse i live)
   if (g.cmPlan?.[receiver]) writeSlots(S, receiver, entryOf(g, receiver), true);
   const human = humanClub_600a50(M.c, club);
   const LOCAL_K = 0x5f0f3000;
@@ -2975,6 +2990,7 @@ export function cmHumanLoanCheck(g: GameState, p: Player, buyer: number): CmLoan
   const memOf = new Map<number, number>(), byMem = new Map<number, Player>();
   for (const [q, a] of M.W.players) { const id = m.s32(a); memOf.set(q.id, id); byMem.set(id, q); }
   const S: SlMem = hold.S = { M, m, c: M.c, g, slm: m.u32(m.u32(0xde1f54) + 0x856), memOf, byMem, clubAdr: (cid) => M.W.clubOf(cid), events: [], slotted: new Set() };
+  if (FNP.on) SL_CUR = S; // fnreplay (dq-05c) – kun med lytter (holder ellers den gamle hukommelse i live)
   writeOffers(S);
   try {
     m.w16(CANLOAN_WHY, 0);
@@ -3007,6 +3023,7 @@ export function cmHumanTrialCheck(g: GameState, p: Player, buyer: number): CmLoa
   for (const [q, a] of M.W.players) { const id = m.s32(a); memOf.set(q.id, id); byMem.set(id, q); }
   memOf.set(p.id, m.s32(st)); byMem.set(m.s32(st), p);
   const S: SlMem = hold.S = { M, m, c: M.c, g, slm: m.u32(m.u32(0xde1f54) + 0x856), memOf, byMem, clubAdr: (cid) => M.W.clubOf(cid), events: [], slotted: new Set() };
+  if (FNP.on) SL_CUR = S; // fnreplay (dq-05c) – kun med lytter (holder ellers den gamle hukommelse i live)
   writeOffers(S);
   try {
     m.w16(CANLOAN_WHY, 0);
