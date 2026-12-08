@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.52',
+    date: '2026-12-08',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når en lejeaftale slutter, frigøres spillerens plads i lejeklubbens trupplan nu som i originalen, så klubben kan lede efter en afløser.", en: "When a loan ends, the player's place in the loan club's squad plan is now freed as in the original, so the club can look for a replacement." },
+    ],
+  },
+  {
     version: '0.48.51',
     date: '2026-12-08',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
