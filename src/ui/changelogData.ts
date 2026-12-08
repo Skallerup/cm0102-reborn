@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.48',
+    date: '2026-12-08',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Klubber uden for ligaerne fritstiller ikke længere mange spillere på deltidskontrakt på én gang – kontrakttypen læses nu som i originalen.", en: "Non-league clubs no longer mass-release players on part-time contracts – the contract type is now read as in the original." },
+    ],
+  },
+  {
     version: '0.48.47',
     date: '2026-12-08',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
