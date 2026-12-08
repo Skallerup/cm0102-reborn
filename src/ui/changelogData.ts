@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.55',
+    date: '2026-12-08',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Forbundet giver nu klubber med mange gule og røde kort i sæsonen en bøde, med nyhed, som i originalen.", en: "The FA now fines clubs with a poor disciplinary record (yellow/red cards) during the season, with a news item, as in the original." },
+    ],
+  },
+  {
     version: '0.48.54',
     date: '2026-12-08',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
