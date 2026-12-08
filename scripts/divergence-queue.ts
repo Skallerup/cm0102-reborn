@@ -374,6 +374,18 @@ const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
   { re: /sæsonpost investments/, why: 'afgjort: støj – store begivenheder følger formændenes np, trukket pr. frø i begge (notes/dq23-NOTES.md)' },
   { re: /interestOut/, why: 'afgjort: støj – renten 0x59c516 er 1:1, forskellen er saldoen ved månedsslut (notes/dq24-NOTES.md)' },
   { re: /seasonTickets/, why: 'afgjort: støj + målefejl (finBefore); resten følger tilhængerne w8 (notes/dq42-NOTES.md / divergence-queue.ts dq-42)' },
+  // 8/12: afgjort efter dq-01/03b/08/23/36c/K8/21c (noter i ~/cm0102-engine/notes)
+  { re: /^kontrakt: tællere \+0x44/, maxDay: '2001-07-14', why: 'afgjort: dag 1-punkt – spillerattributter trækkes ved indlæsningen (notes/dq01-NOTES.md)' },
+  { re: /^transfers: (originalens handel findes hos os|vores handel findes i originalen|originalens handler \(parret spiller\))/, why: 'afgjort: støj – enkelthandler kan ikke matche, attributter trækkes med rand ved indlæsning; fordelingerne er inden for spredningen (notes/dq0607-NOTES.md)' },
+  { re: /^kontrakt: flag \+0x45/, why: 'afgjort: dq-08 rettet; rest = bit-andele inden for oraklets spredning (notes/dq08)' },
+  { re: /^nyheder: vores nyhed \(kendt type\)/, why: 'afgjort: støj – følger udviklingen/handlerne (notes/dq16-NOTES.md)' },
+  { re: /^økonomi: sæsonpost (interestIn|interestOut|investments)/, why: 'afgjort: støj – renter/investeringer følger saldoen og formændenes np (notes/dq23-NOTES.md, dq24-NOTES.md)' },
+  { re: /^spiller: (klub \(staff|lejeklub|udlejet|udlejede fra engelske)/, why: 'afgjort: status/udlån – støj + parkeret (notes/dq02c/d-NOTES.md, dq03b-NOTES.md)' },
+  { re: /^transfers: leje( slut)? /, why: 'afgjort: lån parkeret (notes/dq02d-NOTES.md, dq03b-NOTES.md)' },
+  // 8/12 (dq-02/dq-03 i køen 5aa5c94a, lockstep frø 1 STEP=1 14/7–28/7)
+  { re: /^transferstatus: transferlistet af klubben/, maxDay: '2001-07-14', why: 'afgjort som dag 1-punkt: startplanen 0x83a1b0 → 0x83db75 (judge + rec +0xb/+0xf) på tilfældige indlæsningsværdier; 14/7 7 kun hos os / 3 kun i originalen, 9/10 uden CA/egenskaber i databasen, konstant ~10 til 28/7 (notes/dq0203-NOTES.md)' },
+  { re: /^kontrakt: findes$/, maxDay: '2001-07-31', why: 'afgjort: støj – byttede klubløs-signeringer 19–20/7 (orig 4, vi 3, alle uden CA/egenskaber i databasen) + Palmer fritstillet 15/7 af planen; som dq-12 (notes/dq12-contract-exists.md, dq0203-NOTES.md)' },
+  { re: /^bestyrelse: andel klubber med en anden manager/, why: 'afgjort: fyringer nov–dec = spredning (notes/dq36d-NOTES.md)' },
 ];
 /** flere frø: en række er opgave, hvis den er det i ≥ 2 af frøene (frø uden rækken = ens) – første dag/størrelse fra frø 1 (ellers første frø med rækken) */
 function mergeSeeds(per: { seed: number; rows: Row[] }[]): Row[] {

@@ -825,10 +825,14 @@ function compareDay(v: View) {
   if (process.env.DEAL_DUMP) {
     const cn = (ix: number) => (ix >= 0 ? str(m, v.C + 0x245 * ix + 4, 51) : '');
     const mem: unknown[] = [], ours: unknown[] = [];
-    for (let i = 0; i < nT; i++) { const r = arr + 37 * i, d = dayIso(m.s16(r + 0x1d), m.s16(r + 0x1f)); if (!d || d < '2002-05-01' || d > today) continue;
-      mem.push([d, m.u8(r + 0x1c), m.s32(r + 0x18), cn(m.s32(r + 0x14)), cn(m.s32(r + 0x10)), pair.get(m.s32(r)) ?? -1]); }
-    for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= '2002-05-01' && mv.date <= today)
-      ours.push([mv.date, mv.loan ? 'L' : mv.bosman ? 'B' : mv.swap ? 'S' : '', mv.fee, g.clubs[mv.from]?.name ?? '', g.clubs[mv.to]?.name ?? '', p.id]);
+    const from0 = process.env.DEAL_FROM || '2002-05-01'; // dq-04/05: DEAL_FROM=2001-07-14 giver hele sæsonen
+    for (let i = 0; i < nT; i++) { const r = arr + 37 * i, d = dayIso(m.s16(r + 0x1d), m.s16(r + 0x1f)); if (!d || d < from0 || d > today) continue;
+      const pp = g.players[pair.get(m.s32(r)) ?? -1];
+      const op = v.byId.get(m.s32(r));
+      mem.push([d, m.u8(r + 0x1c), m.s32(r + 0x18), cn(m.s32(r + 0x14)), cn(m.s32(r + 0x10)), pair.get(m.s32(r)) ?? -1, pp?.dob ?? '', pp?.ca ?? -1, op?.yob ?? -1, op?.pr ? m.s16(op.pr + 5) : -1, m.s32(r)]); }
+    const backP = new Set(pair.values());
+    for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= from0 && mv.date <= today)
+      ours.push([mv.date, mv.loan ? 'L' : mv.bosman ? 'B' : mv.swap ? 'S' : '', mv.fee, g.clubs[mv.from]?.name ?? '', g.clubs[mv.to]?.name ?? '', p.id, p.dob, p.ca, backP.has(p.id) ? 1 : 0, p.regen ? 1 : 0]);
     writeFileSync(process.env.DEAL_DUMP, JSON.stringify({ today, mem, ours }));
   }
   for (let i = 0; i < nT; i++) {

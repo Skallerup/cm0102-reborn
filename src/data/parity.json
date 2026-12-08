@@ -1,15 +1,15 @@
 {
   "_help": "Opdateres af Claude ved hver udgivelse (ingen kodeændring). pct = skøn 0-100 pr. område; weight = vægt (sum 100); items[].gain = estimeret gevinst i områdets procentpoint, hours = estimeret indsats i timer, size S/M/L, status open|progress|parked|done, link = valgfri note/commit. plan = rækkefølge (item-id'er). history = {date, pct} over den samlede procent. Vægtet total beregnes af fanen. Fra 3/12: pct pr. område = 100 − sum af gain for åbne/igangværende/parkerede punkter (scr-modern undtaget); statistiske K7-forskelle inden for oraklets spredning er ikke punkter.",
-  "updated": "2026-12-05",
+  "updated": "2026-12-08",
   "areas": [
     {
       "id": "engine",
       "name": "Kampmotoren",
       "nameEn": "Match engine",
       "weight": 20,
-      "pct": 97.2,
+      "pct": 97.83,
       "status": "Motor og kampvisning 1:1 (forumtjek KJ838383: 72 ✅, 2 ❌ – ferieudtagelsen rettet 2/12, dårlig dag-flaget åbent). Tilbage: småting i visningen, dårlig dag i standardspil og de 226 estimerede steder (K5).",
-      "updated": "2026-12-05",
+      "updated": "2026-12-08",
       "items": [
         {
           "id": "engine-pause",
@@ -32,16 +32,16 @@
           "title": "\\\"Dårlig dag\\\"-flaget (kontrakt +0x45 & 0x40000): det daglige henfald 0x5cffdf (Pressure < 6 → +0x44 −5, rand(Pressure) ≥ rand(50) → ryddes) og motorens læsning 0x6ee2d9 er porteret i standardspil; sætterne mangler der: mediehistorien 0x72c1f0 @0x72d122 (kun bag g.cmStories) og efter kampen 0x6b74a0 (type 0x1e @0x6b7776 rand(Pressure) < rand(10); øvrige typer @0x6b7955 rand(Pressure) < rand(15/8/6) efter alder/Professionalism) med init_matchs historieposter 0x6b8fb0–0x6b9711 (trækker i kampens talrække før tik 0) – forumtjek punkt 65. Del 2 (4/12): init-løkken 0x6b8d2c–0x6b9745 (blok 0x13/0x1e/5/4/6, rand(7)+rand(Temperament) pr. spiller før afsparket; bekræftet i ls20.txts pre-blok) og 0x6b74a0 skrevet ud som pseudokode i notes/6b74a0-match-stories.md. Del 3 (4/12): init-løkken porteret (gittermotoren/matchStories.ts, før afsparkets rand(2), af spillets data – gameInputs.ts) og målt mod ls20's tal før tik 0: 15 kampe bit for bit, kamp 6 mangler sporets 0x547810-manager; tilbage: efterkampen 0x6b74a0 (sætter 0x40000). Del 4 (4/12): 0x6b74a0 porteret uden mediekæden (cmMatchStoriesGame.ts: 0x13 +0x40/0x2000000, 0xa 0x4000000, 0x1e 0x40000 @0x6b7776 + managerens uven 0x547af0, øvrige 0x40000 @0x6b7955; egen talrække pr. kamp som 0x6b6cc0), historieposterne går nu gennem rapportens 0x6d1d1e til [0xb67dc8]; 0x547810 = MANAGERENS yndlinge (porten læste spillerens); kontrakt +0x40 (CmContract.b40). Oraklets spor har klubbens manager/yndlinge (MF), yndlingsklubber (RQ) og kontrakt +0x40/+0x3f (RK): ls20 16/16 bit for bit (kamp 6 var låsetrinets MV −1-tilskrivning ved flere kampe, ikke manageren). Tilbage: mediekæden 0x72c1f0/0x733a60/0x759610/0x7daf50 i 0x6b74a0 (bag g.cmStories)",
           "size": "M",
           "hours": 8,
-          "gain": 0.3,
+          "gain": 0.1,
           "status": "progress",
           "link": "notes/forum/kj838383-check.md"
         },
         {
           "id": "engine-est",
-          "title": "K5: 211 *estimeret*-markeringer i src/game (mål <100) – de oftest kaldte først (4/12: Delay 0x8c36b0 → 0x8c6220(bud, 7, 0) bekræftet, nyheden 0xfab ved udsættelsen og afslaget rand(2·+0x2e); det døde engelske lejevindue i rules2001 væk (cmOfferCheck har 0x8e8c40 1:1: fredag nærmest 26/3, tirsdag nærmest 2/6); 6 falske markeringer i gittermotorens kommentarer fjernet; 0x7c1950 + 0x87fff0 i cmFutureMore; 0x6e86d0-styrken 0x6df4ae og +0x10-assisten i kampmotoren); positionslisterne 0x839e60/0x83a780 hører under tr-target",
+          "title": "K5: 151 *estimeret*-markeringer i src/game (mål <100) – tæl brugen af selve fallback-grenene (tools/k5count.mjs) før valg",
           "size": "L",
           "hours": 20,
-          "gain": 1.5,
+          "gain": 1.07,
           "status": "open",
           "link": "tests/estimateBudget.baseline.json"
         }
@@ -54,7 +54,7 @@
       "weight": 15,
       "pct": 99.2,
       "status": "Udtagelse, træning og udvikling målt 1:1 (FCK CL-XI, ΔCA 24–32 og veteranernes omdømme er støj inden for oraklets spredning – ikke punkter). Tilbage: karrierestoppets rest (0x7a65d0), reserveholdet og et lille omdømmeglid. Reservekampenes +2–4,5 % hører under cal-rng. dq-05 (18 interne egenskaber, 6/12): støj – dag 1 er den tilfældige svage fod (cmFeet → sub_538ec0), sæsonen udviklingens rand; andel ændrede 3 frø inden for spredningen. dq-07 (direkte egenskaber, 6/12): målmandsreglen 0x537bb0 (GK, Jumping < 8 → rand(6) + 5) kørte ikke, når intet manglede – porteret; resten er tilfældige inddata (den trukne Jumping, skade ved spilstarten) og udviklingen.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-08",
       "items": [
         {
           "id": "sel-fck",
@@ -85,7 +85,7 @@
         },
         {
           "id": "sel-rep0xd",
-          "title": "Omdømme (+0xd): landsholdsturneringernes omdømme (nation_comp.dat +0x69) rettet 4/12 (glid −3..−10 % → −2..−5 %). Startegenskaber: skabelonpuljen 0x537640 som levende staff-tabel + fødderne før skabelonen rettet 4/12 (NatFit 11,5 → 12,2 = oraklet; alle udfyldte −0,28 → −0,14). Ikke-spillerne i tabellen: 0x527240's 355 genererede (kaldt først i 0x524d70) talt med 4/12 – 1.769 → 2.124 (orakel 2.123), tabellen 8.871 mod 8.904. Rest: 33 spillerposter (databasens −27, reserver −6); udfyldte snit −0,14/−0,18 over 3 frø (støj). Klubomdømme +0x80 (dq-11, 6/12): støj – skrives af kampen 0x6d3de0, tirsdagens placering 0x5cd423, klubskifter 0x8c9720 og op/nedrykning; gns. Δ fra start 3 frø −21,0 mod −23,3 (sd 10,5), lockstep-fordeling «klub: omdømme Δ fra start». Maj-hoppet hos PL-klubber (8/12): pokalrekorderne 0x86a800 (vinder, mod 500·turneringens +0x69, højst 750) / 0x86b0b0 (finalist, højst 350) – disasm 0x86a852 = porten (cmMedia repTowards). Vores 3 frø har en engelsk CL-finalist hver gang (Arsenal tab/Liverpool/Arsenal vinder; + Liverpool UEFA-vinder frø 1), oraklets 3 frø ingen (engelsk CL-semifinaletaber Man Utd/Liverpool/Arsenal, UefaSeeding +0x440) – afvigelsen ligger i Europa-cupens kampresultater, ikke i +0x80. Pokalrekorderne giver +6,2/+12,0/+10,2 pr. engelsk klub/sæson; uden ±500 og pokaler +5,7/−11,8/−8,6 (snit −4,9) mod oraklets −9",
+          "title": "Omdømme (+0xd): landsholdsturneringernes omdømme (nation_comp.dat +0x69) rettet 4/12 (glid −3..−10 % → −2..−5 %). Startegenskaber: skabelonpuljen 0x537640 som levende staff-tabel + fødderne før skabelonen rettet 4/12 (NatFit 11,5 → 12,2 = oraklet; alle udfyldte −0,28 → −0,14). Ikke-spillerne i tabellen: 0x527240's 355 genererede (kaldt først i 0x524d70) talt med 4/12 – 1.769 → 2.124 (orakel 2.123), tabellen 8.871 mod 8.904. Rest: 33 spillerposter (databasens −27, reserver −6); udfyldte snit −0,14/−0,18 over 3 frø (støj). Klubomdømme +0x80 (dq-11, 6/12): støj – skrives af kampen 0x6d3de0, tirsdagens placering 0x5cd423, klubskifter 0x8c9720 og op/nedrykning; gns. Δ fra start 3 frø −21,0 mod −23,3 (sd 10,5), lockstep-fordeling «klub: omdømme Δ fra start». Maj-hoppet hos PL-klubber (8/12): pokalrekorderne 0x86a800 (vinder, mod 500·turneringens +0x69, højst 750) / 0x86b0b0 (finalist, højst 350) – disasm 0x86a852 = porten (cmMedia repTowards). Vores 3 frø har en engelsk CL-finalist hver gang (Arsenal tab/Liverpool/Arsenal vinder; + Liverpool UEFA-vinder frø 1), oraklets 3 frø ingen (engelsk CL-semifinaletaber Man Utd/Liverpool/Arsenal, UefaSeeding +0x440) – afvigelsen ligger i Europa-cupens kampresultater, ikke i +0x80. Pokalrekorderne giver +6,2/+12,0/+10,2 pr. engelsk klub/sæson; uden ±500 og pokaler +5,7/−11,8/−8,6 (snit −4,9) mod oraklets −9. dq-04 (8/12): kampleddet 0x6d3de0 er tal for tal mod oraklets inddata (tests/gridPostMatch.test.ts); biasen (+~10 pr. engelsk klub/sæson) er inddataet d = holdsnit − spillets karaktersnit [0xb74350]: vores fulde snit +0x10/+0x18 ~0,03 lavere (6,91 mod 6,94–6,96). Med oraklets snit pr. dato i samme kald (scripts/tmp-rep6d.ts) falder kampenes ΣΔ pr. klub/sæson fra +19,3/+10,6/+16,4 til +9,3/−0,2/+6,0 (3 frø, measure 82601999b4e5 m.fl.) – årsagen er karakterniveauet (rep-avg), ikke 0x6d3de0.",
           "size": "S",
           "hours": 3,
           "gain": 0.3,
@@ -101,7 +101,7 @@
       "weight": 8,
       "pct": 92.2,
       "status": "Struktur og afgørelsesregler 1:1. Tilbage: rundernes rækkefølge (RNG-strøm 0x68a030, parkeret – kan ikke 1:1 uden fuld RNG-port; rummer reservekampenes +2–4,5 %), titelbjælken, pokal-/Europa-rester og 2026/27-kalenderen.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-08",
       "items": [
         {
           "id": "cal-nations",
@@ -163,7 +163,7 @@
       "weight": 12,
       "pct": 97,
       "status": "Logik porteret (løn/Signing On, Release Clause, salgssvar, bonusser, lønloft 1:1 med 3.9.68). Fornyelserne målt ens med oraklet 3/12 (Arsenal-målefejl). Tilbage: 2026/27-økonomiens niveau og bestyrelsens rest.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-08",
       "items": [
         {
           "id": "eco-cap",
@@ -312,9 +312,9 @@
       "name": "Computerens transfers",
       "nameEn": "Computer transfers",
       "weight": 15,
-      "pct": 96,
+      "pct": 96.6,
       "status": "K7s 3/12 (3 frø mod 3): 349 af 426 felter inden for oraklets spredning, 34 adskilt; køb med sum s3 nu støj (fyldspiller-fix). De 34 har tre årsager: målvalget (PL byder halvt så ofte på PL, frie vælges 2×), klubløs-puljen og lejesporets/arbejdstilladelsens rest.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-08",
       "items": [
         {
           "id": "tr-sum",
@@ -335,10 +335,10 @@
         },
         {
           "id": "tr-pool",
-          "title": "Klubløs-puljen: ens hele s1 (30/6-02 104|104). Regenkøen læst i oraklet 4/12 (PLAYER_REGEN [0xb7434c] +0x10 kø/+0x3c pulje): forfaldsdatoer i dag + 1 + rand(65) og 0x7abac0's klub/klubløs-valg ens med vores; frø 1's 47/31 regens 1.–14/7 er tilfældighed (orakel s1 kun 18 forfaldne af køen 30/6 mod forventet ~25; s2 28, s3 22). Rettet: kø-datoen strengt (0x456770, regen dagen efter). Puljen 14/7|28/7|11/8 efter: s1 166|180|247 (orakel 147|151|218), s2 162|188|239 (157|174|235). S2 5/12 (3 frø, k7-pool-flow PERIOD=half + k7-expiry-dist): puljen 29/6-03 537|626 (frø 1 ens, frø 2/3 +39/+44, 21–29 år); strømmene i s2 ens inden for ~5 % (underskrifter 583/559, udløb→klubløs 383/409). Konsistent: juni-03 udløbne → anden klub 292/193, fornyet 32/51; udløbsdagene 30/6-02 ens, men juni-03-kontrakter, der stadig løber i juni-03, 1849/1667 (−10 %) → vi forlænger flere i s2. Næste: vores udløbsdage 4/5-03 mod oraklets + forlængelser pr. måned (0x867d30/0x842c00)",
+          "title": "Klubløs-puljen: ens hele s1 (30/6-02 104|104). Regenkøen læst i oraklet 4/12 (PLAYER_REGEN [0xb7434c] +0x10 kø/+0x3c pulje): forfaldsdatoer i dag + 1 + rand(65) og 0x7abac0's klub/klubløs-valg ens med vores; frø 1's 47/31 regens 1.–14/7 er tilfældighed (orakel s1 kun 18 forfaldne af køen 30/6 mod forventet ~25; s2 28, s3 22). Rettet: kø-datoen strengt (0x456770, regen dagen efter). Puljen 14/7|28/7|11/8 efter: s1 166|180|247 (orakel 147|151|218), s2 162|188|239 (157|174|235). S2 5/12 (3 frø, k7-pool-flow PERIOD=half + k7-expiry-dist): puljen 29/6-03 537|626 (frø 1 ens, frø 2/3 +39/+44, 21–29 år); strømmene i s2 ens inden for ~5 % (underskrifter 583/559, udløb→klubløs 383/409). Konsistent: juni-03 udløbne → anden klub 292/193, fornyet 32/51; udløbsdagene 30/6-02 ens, men juni-03-kontrakter, der stadig løber i juni-03, 1849/1667 (−10 %) → vi forlænger flere i s2. Næste: vores udløbsdage 4/5-03 mod oraklets + forlængelser pr. måned (0x867d30/0x842c00) dq-04/05 (8/12, 3 frø til 23/2-02, DEAL_DUMP m. alder/CA, measure e971019f0825/a7825c6f628b/b53e81b9f3c7): klubløse → eng. klub 287|239; 21+ år ens (96|98), hele overskuddet er unge <21 med CA ~12–20: 0x52638a-reservepersonerne (f. 1982) 130|109 og øvrige unge 61|30; CA-fordelingen af de signede ens. Juli ens (58|61 reserver), aug–feb 72|48 → vores købere (NL/D3) bliver ved med at hente unge klubløse. Div 4 −23 % = kun juli-timing (D3 jul 34|47, aug– 27|12). Næste: hvorfor vores NL/D3-trupplaner efter juli vælger unge klubløse (0x83f3a0 kandidatfilter/0x840682 krav ≥ 3,15 for CA<40-spillere, eller spillerens accept af kontrakten)",
           "size": "M",
           "hours": 6,
-          "gain": 1,
+          "gain": 0.6,
           "status": "progress",
           "link": "notes/agent-notes/freeagents-2026-12-02.md"
         },
@@ -347,7 +347,7 @@
           "title": "Lejesporets rest: udlejede fra engelske klubber slut s2 20/10/19 (før 17/15/12) mod 9/9/6. Fundet 4/12 (k7-loan-slotdump, orakel s1 dagligt): friske lejemål får bud samme dag begge sider (+0xb i tusinder); oraklets stående mål er lejebud på MENNESKETS spillere, der står åbne (median 27 dage, 16/31 ved sæsonslut; andre ~1 dag) og blokerer 0–20 engelske lejepladser pr. frø. Vores 5-dages tilbagetrækning af disse bud er fjernet (1:1), men flyttede ikke tallet (støj). Næste: tæl ventende lejebud til mennesket hos os pr. billede (virker rettelsen?), og find hvad der ellers giver 2× lejer, der løber ud i juli (marts-starter). 4/12 sent: lejebud på menneskets spillere – ferie-ja står i tilstand 8 uden beslutning til fristen (0x8c4e10, 0xfb4), ikke-ferie-ja får beslutningsdagen 0x4cd230 (cmLoanH i cmAiAiDue); fristen trækker også åbne computerbud (nibble 0) dagen efter vinduets lukning 5/12 fnreplay (loan0203/0303.fnt, scripts/k7-loan-willpair.ts): længdevalget 0x842740 @0x8428e8 er IKKE årsagen – samme par giver samme vilje 0x846920 i begge, S1 marts lange 58 % mod 55 % (3 frø); afvigelsen er ANTALLET af computerens lejebud (0x842740-kald): marts S1 88 mod 118 (3 frø), S2 frø 1 27 mod 46 (korte ens 16/17, overskuddet er lange til ikke-liga-klubber). Næste: lejemålene bag 0x84a020 @0x84aab7 (pladser med +0x4e bit 2 fra 0x83f3a0) – optag 0x83f3a0 i marts og tæl lejemål pr. klub/dag mod os 5/12 r2 (k7-loan-stock.ts, daglige billeder frø 1): oraklets 28 marts-kald ligger alle på lejepladser med friske mål (22 samme dag); vores kald ligger også på rigtige lejepladser (hukommelse = g.cmPlan). NL nye lejemål 46 mod 26 (fyld-hændelser 18 mod 14, 2,6 mod 1,9 mål pr. fyldning; genplan fra tilstand 1 forbliver 1 hos os 6/14, oraklet 0/4). Næste: fntrace 0x83f3a0 på en NL-genplan-dag (fyldte pladser pr. genplan) og 1→1-overgangen med 3 frø 5/12 r3 (k7-loan-replan(-ours).ts, k7-loan-fill(-ours).ts; fntrace loan0321/loan0325): porten 0x83cc88 er 1:1 (disasm) og støj – NL-genplaner marts 125 mod 131/126/116, porten åben 24 mod 35/20/24 (forventet ud fra omd. 27 mod 25/24/23). Oraklets NL-lejemål kommer fra 0x83f3a0's lejefald 0x840c84–0x840d46 (købsplads +0x24=4/6 uden mål → +0x24|=1, samme plads igen), oversat begge sider; lejekald fyldt orakel 10/12, os 50/94 (frø 1). Ny kandidat: pladsernes budget +7 > 0 hos 11 af 31 NL-klubber hos os mod 0 af 4 i oraklet (0x83b6e0) – næste: optag 0x83b6e0/0x598800 for en NL-klub 5/12 r4 (k7-loan-budget(-ours).ts, 3 frø, 9+23/3-02): +7-sporet UDELUKKET – NL-klubber med +7 > 0 49–64 mod 52–63, TB (0x598800 = saldoen for NL) > 0 82–96 mod 76–92, sum +7/TB 1,36 mod 1,30; lejefaldet bruger kun +7 < 50000 (næsten alle NL). r3's '10/12 mod 50/94' var 2 dage mod en måned: pr. kald ens (NL-købssøgning → lejefald 75 % mod 70/52/59 %, lejesøgning fylder 10/12 mod 53–66 %); NL-plankørsler marts 40/23/24 (frø 1 er udliggeren, 41 nye lejemål). S1-marts er støj; næste: S2 (marts-03, 46 mod 27 lejebud) med samme værktøjer – kræver fntrace 0x83f3a0 i S2 (fx 2003-03) og 3 frø 5/12 r5: S2 marts-03 0x83f3a0 pr. kald 3 frø mod 3 (fntrace loan0303f/s2/s3, k7-loan-fillsum.py): NL planlægninger orakel 33/35/35 mod os 41/35/31, købskald pr. plan 3,4–3,8 mod 3,2–3,8, lejefald 49–53 % mod 56–66 %, lejefyld 27/35/23 mod 42/58/19, ægte købsfyld 30–38 % mod 11–51 % – overlapper (vores frø 2 udligger); intet trin afviger pr. kald. Næste: lejesøgningens kandidatbestand i S2 (unge PL/D1-spillere med lav spilletid) eller 0x842740-lejebud med 3 orakelfrø.",
           "size": "M",
           "hours": 5,
-          "gain": 0.5,
+          "gain": 0.3,
           "status": "progress",
           "link": "notes/agent-notes/loans-2026-12-02.md"
         },
@@ -366,16 +366,16 @@
       "name": "Stabsskifter",
       "nameEn": "Staff changes",
       "weight": 7,
-      "pct": 99.5,
+      "pct": 99.7,
       "status": "Tilbud ved bud og helt tilbud porteret; genudfyldninger 45–59 (orakel 49); stabens genererede ansatte har ikke-spillerpost. Tilbage: spejdernes ja-andel (under oraklets 78 %), klubløse stabsfolk som kandidater og spillende trænere i konverteren.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-08",
       "items": [
         {
           "id": "staff-jobs",
           "title": "Spejderbud: ja-andel og trænerandel inden for oraklets frøspredning; stabens pension 1:1 (0x7a59e0 → 0x7aaeb0); de spillende trænere ved klubber uden for spillets stab (Davis/Northwich, Leworthy/Havant, +0x3d 15) er nu 0x83f3a0-kandidater med spillerkontrakten som restkontrakt, og buddet stopper som i oraklet: 0x84b6f0 = 0 → kontrakttilbuddet 0x4cda70 afviser rækkens +0xb & 0x30 (pensionen meldt 0x7a4920) → build_bid 0 → 0x843e10. Klubløse trænermål 0,2/0,4/0,6 pr. uge mod 0 (før 0,7/0,6/0,9), klubløse spejdermål 2,2/2,4/1,8 mod 3,1; (runde 25) 0x5cccd0's klubløkke (0x844540/0x83a730/0x84a020 @0x5cdcdf–0x5cdd6d) kører nu efter PLAYER_REGEN 0x7a59e0 (@0x5cda73) som i exe'en – før bød klubberne på Davis/Leworthy på spillets første dag, før pensionen var meldt, og de skiftede i juli; nu er de trænermål hele efteråret uden bud: måldage 14/7–31/10 955/1332/537 (episoder 304/448/185, gns. ~3 dage) mod oraklets 633 (201 episoder, gns. 3,1); 0x843e10 mode 1 = vores (udelukker kun i det ene 0x83f3a0-kald) (runde 26, origin/main 95769181, 3 frø TO 31/10) Klubløse spejdermål 0,9/1,5/1,7 pr. uge – inden for oraklets frøspredning 3,1/0,5/2,0 (s1-e1, s2/s3-e14); r22–r25's 3,1 var kun frø 1. (runde 27) 0x844780 for den spillende stab: s->player (+0x61) giver ×0,25 for job 9/10 og sproget Lf/0x8cca10, og +0x39/+0x3e er spillerens (Northwich, 1.8.2000) – før klubløs og uden ×0,25 (viljen 2,1 mod oraklets 0,44 hos Wigan). Spejdermål i alt 21,5/30,2/22,1 pr. uge mod oraklets 23,2/23,0/25,4 (før 40,8/53,7/30,1), Davis/Leworthy som spejdermål 0/0/0 (o 0). Tilbage: trænerskifter 32/30/31 mod 26/24/24, Davis/Leworthy som trænermål 2,9/2,2/0,7 mod 5,9/0/0. (runde 28, origin/main 49f5bde8, fingeraftryk dc1701bdd0b15f4b uændret) Til 31/1: trænerskifter 40/38/42 mod oraklets 35/34/35 (+15 %, ~1σ Poisson); personer budt på 36/37/40 mod 39/45/42, heraf skiftet til en byder 36/33/40 mod 35/39/37 – accepten og antallet af mål/bud er som oraklets; ingen trænere skifter to gange; overskuddet ligger i september (sum 3 frø 46 mod 27; jul–aug 30 mod 32, okt–jan 44 mod 45). Davis/Leworthy som trænermål inden for oraklets spredning (5,9/0/0). (runde 29, origin/main 1af96f37, fingeraftryk 2b9b7f4169b13b74 uændret) Frø 1 dag for dag: stabsbuddene (TRANSFER_MANAGER, +0x11 = budt job, +0x2c tilstand 7 → 0xf afslag / 0x14 ja) overlever 31/8 – fristen 0x8c6bc0/0x8c4e10 rører dem ikke (4505: bud 22/8 → ja 12/9) – og afgøres 4–7 dage efter sidste bud på personen som vores 0x4cd230; ja-andel pr. bud 26 % (o) mod vores 29 skifter/78 bud. Trænerbud pr. måned jul/aug/sep/okt≤15 o 15/28/32/7 mod vores 28/32/16/2, 25/42/31/2, 18/29/28/12 (for mange i juli), skifter i september o 12 mod 14/15/17. Tilbage: julibuddene (lodtrækningen 0x84a697's [esp+0xf]/0x8ce990) og septembertoppen i frø 2/3. (runde 32) Præferencerne 0x524d70/0x5267c0 følger nu også ikke-spillerne uden for spillets stab (staffX/cmExtra: Shakespeare/UCD, Rimmer, ledige) – viljen 0x844780 for Shakespeare som oraklets (×0,85 @0x8451d6; Wigan 1,80/o 1,81, Hull 1,68/o 1,70), men han får stadig 4–5 julibud (X/klubløse juli 6/11/11 mod o 0/5/0); afvigelsen ligger efter viljen. (runde 33) Wigan/Shakespeare 15/7: oraklets 0x4cda70 giver tilbud (1) – han er bare aldrig mål: 0x69d1b0 2437 < T 2733 (vores 2736) af tilfældige egenskaber (Determination +0x58 og fødselsdag trukket, managerens genererede ikke-spillerpost); men de genererede ikke-spillerbytes har en systematisk anden fordeling end oraklets (1735 personer: +0x19/+0x1b −17/−17 mod −12/−12, +0x1e −13 mod −18, +0x1c/+0x20 6,5/6,7 mod 8,4/8,9, +0x23 3 mod 0). (runde 34) RETTET: skabelonen 0x538200 trækker rand([0xae2364]) over hele staff-tabellen 0xae23bc og læser +0x69 levende (de tidligere i hovedløkken udfyldt; spillere og staffX med) – vores pulje var world-filens 4.448 stab med rå værdier (1.790 tomme). '+0x23 3 mod 0' var en værktøjsfejl (cmNp[21] = +0x43, ens). Efter (3 frø): +0x19/+0x1b −12,9/−11,4 (o −11,2/−11,1), +0x1c/+0x20 7,6/8,8 (o 8,3/8,8), +0x1e −20,6 (o −18,9); trænerbud jul 20/26/16 (før 28/25/20, o 15/12/12), trænerskifter til 31/1 38/35/38 (før 41/39/50, o 35/34/35). (runde 35, diagnose) Julioverskuddet 20/26/16 mod 15/12/12 = Shakespeare (X) 2/4/5 + McLeary (klubløs) 2/3/5 bud. Shakespeare er tilfældighed: Determination trækkes (o 3/10/3 → 0x69d1b0 2437/2577/2272 < T; vores 11/14/11 → 2687/3600/2929), fordelingen af Determination og fødselsmåneder ens med oraklets (snit 11,10/11,15). McLeary: oraklet s1 har ham aldrig som trænermål i juli (kun spejdermål); Hull 14/7 o trænerpladser Davis (0x69d1b0 3186)/Leworthy (2559) skønt McLeary 2997 ≥ T 2500, vores McLeary + en tom plads – Davis/Leworthy er staffCands (playingStaffPlayer) men vælges ikke dag 1; pladsernes b7 forskellige (o 185144/207687, vores 277680/905682). Næste: 0x83f3a0 for Hull 14/7 kandidat for kandidat (o3f.ts) mod findStaffTarget. (runde 36) Hull 14/7 kandidat for kandidat: Davis faldt på viljen 0x844780 (vores 2,34 < 3,15, oraklet 5,34) – kontraktdelen manglede for den spillende stab: originalen læser spillerkontrakten (løn 325, +0x35 0x82) og spillerposten +0x61 (0x864550 job 15 → spillerlønnen 700,4, q = 3,04). RETTET 1:1 (staffMemFill): spillerens post/kontrakt og databasens job +0x3d for cmExtra (McLeary 8, før 0 = spejder). Davis er nu Hulls trænermål dag 1 som i oraklet (vilje 5,07, R 705). Leworthy udelukkes af restkontrakten > (omdømme+500)·10 – hans udløb er trukket (vores 2004, o 2003; tilfældigt). McLeary: oraklets rækketæller er 10 ved dagsbilledet (spejdermål ved 10 klubber) – derfor aldrig trænermål. Trænerbud juli uændret 20/26/16 (o 15/12/12; Hull byder ikke i juli), aug 22/35/40. fp 2001-08-20 83f17709bd06f4d0 → ab2839887cc8946f. Næste: McLearys spejdermål-tæller (vores 4 ved Hulls tur, o 10) – hvilke klubber gør ham til spejdermål 14/7. (runde 37) Startens 0x83b6e0: kun de stabspladser, 0x83b6e0 selv kalder 0x83f3a0 for (0x83babc), søges – 7.472 → 323 kald 14/7 (oraklet 292); resten af forskellen er sorteringen efter halens +0xb = (T − v)·2,5 med 0x69d1b0's v. (runde 38, fnreplay) 0x69d1b0 oversat = oraklet på oraklets hukommelse (3000/3000). ours 14/7 alle klubber: RETTET club +0x57 i scoreTail og suitable() 0x69f810 R5 = databasens division også i lande, der ikke spilles (AC Milan/AS Roma gav −10000 i oraklet, tal hos os): ens 73.691 → 74.258, −10000-klassen 572 → 0. Hulls 504 afvigelser er data: stabens tilfældigt udfyldte ikke-spillerpost/skjulte egenskaber (egen talrække pr. person, ikke spilstartens pulje) – fx Jeff Watson (databasepost helt 0) o 1980/vi 956. fp 2001-08-20 3b5f3d3d62365ad6 → 76faf59e4cae6266.",
           "size": "M",
           "hours": 6,
-          "gain": 0.5,
+          "gain": 0.3,
           "status": "progress",
           "link": "notes/agent-notes/staff-jobs-2026-12-01.md"
         },
@@ -395,9 +395,9 @@
       "name": "Skærme og knapper",
       "nameEn": "Screens and buttons",
       "weight": 15,
-      "pct": 93.2,
+      "pct": 93.36,
       "status": "Klassisk tema tæt på originalen; Scout Report, Staff Search, Holiday-betingelsen og kampskærmens FT/ET-linje udgivet. Tilbage: 144 ikke-originale tekster (K3), skærm-for-skærm-gennemgang mod originalbilleder (K4) og ejerens løbende meldinger. Moderne tema på pause (ejeren 1/12).",
-      "updated": "2026-12-05",
+      "updated": "2026-12-08",
       "items": [
         {
           "id": "scr-search",
@@ -425,10 +425,10 @@
         },
         {
           "id": "scr-k3",
-          "title": "K3: 126 ikke-originale tekster (kilder: exe + Data/language.ldb + Data/*.cfg; cl 50, intl 9, staffrep 10, attr/player 7 hver; resten har ingen exe-streng – se NOTES) – ret til exe-ordlyd eller læg i Game Options",
+          "title": "K3: 115 ikke-originale tekster (8/12: 125→115, v0.48.47 fysioterapeut/playoff; ejeren 8/12: behold løbemenu, CL-ligafase, landshold – kun teksterne rettes; rest kræver originalbilleder)",
           "size": "M",
           "hours": 8,
-          "gain": 1.8,
+          "gain": 1.64,
           "status": "progress",
           "link": "scripts/data/text-parity-baseline.json"
         },
@@ -463,9 +463,9 @@
       "name": "Nyheder og presse",
       "nameEn": "News and press",
       "weight": 8,
-      "pct": 96.5,
+      "pct": 96.8,
       "status": "Medieporten (del A–C) udgivet. CL-gruppernes statusnyhed udgivet (3/12). Tilbage: ligaernes statusnyheder (0x686670), nyhedsomfanget (0x785d40) og klubløse stabsfolk i nyhederne.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-08",
       "items": [
         {
           "id": "news-media",
@@ -524,7 +524,7 @@
           "title": "Nyhedsomfang 0x785d40: antal og typer pr. dag mod oraklet (K2 19/11) – 3/12: landskampenes 0x1d/0x24 klaret (startdagens venskabskampe 6/10-01 via 0x5cbb00, U21-kampenes 0x7706c0); reservenyhederne 0x25 klaret (0x5ad780's landsholdsudtagelser 0x776fc0 dropper reservekampen torsdagen efter landskampene; Arsenal frø 1/2/3 vi 27/28/24 mod orakel 26/23/25 – resten er førsteholdets søndags-/mandagskampe); 4/12: målingen kørte uden ferie (oraklet har Arsenal på ferie → 0x600a50(klub,0)=0, CONTRACT_MANAGER fornyer Arsenals kontrakter) – rettet i _newsSeasonOurs.ts; med ferie påmindelserne 0xbbd vi 21,0 mod orakel 23,7 (før 55). 4/12 aften: 0xbb8 kontraktsvaret 0x4d49a0 porteret (0x846920 + rand(3) for alle klubber, 0x4d4fb0's spillervarianter) – vi 32/25/23 (snit 26,7) mod orakel 23,7 (før 0); 2001-fp 72bee8a68780465a → d2bcb05a46dcd2bf. Største resterende (3 frø, vi/orakel): raske 0x7d1 58/37,7 → 34,3/37,7 (4/12: 0x62e700 sender kun uden ferie, 0x600a50(klub,0); oraklets 0x7d1 er 0x62e010's 'resumes light training' – port 0x62e010 løkke 1 + 0x62c680) (0x62e700 → 0x630ee0(staff, 1, type, 0, 0); 0x630ee0 har leveringsgrene til 0x63152a – filteret ikke fundet endnu), transfers 0xfa8 49,7/61,7; åbent: mediehistorier 0xbdd/0xbdf. 4/12 sen: 0xfa8 efter kategori (vi/orakel) Arsenal 3,0/5,7, England 36,3/40,4, udland 7,7/14,3 – modtagerreglen 0x8d1130 holder (alle vores udlandsnyheder er handler ≥ €8,9 mio, som omdømmereglen altid lukker ind); resten er færre handler (tr-target). Lejebuddet på egen spiller 0xfb5 (0x8e1780/0x8e19c0) gav før ingen nyhed ('transfer.incomingLoan' i ORIGINAL_OFF_NEWS) – nu transfer.cmLoanOffer med lønsætningen; vi 1/2/x mod orakel 21/0/2: 4/12 sent: årsagen fundet og porteret – auto_respond 0x784100 svarer på ferie (0x84af00 → 0x8c0660), men inde i make_loan_offer 0x8bed60 FØR lejekontrakten lægges på listen (0x4cc490), så 0x4cc930 planlægger ingen beslutning: buddet står i tilstand 8 til fristen 0x8c6bc0 → 0x8c4e10 → 0xfb4 (0x8e1150, transfer.cmOnHold, 10 sprog). Ikke-ferie-ja giver nu beslutningsdag (0x4cd230). Vi 0xfb5 4/2/1, 0xfb4 3/2/1 mod orakel 21/0/2 og 19/0/2 (før 1/2/1 og 0) – resten er færre lejebud på Arsenals spillere (oraklet: 2 lejelistede i frø 1) 4/12 nat: lodtrækningen 0x14 porteret (Cup::set_up_round 0x51cb90 / omkamp 0x51bbc9 efter add_fixture, til menneskets klub; tekst 0x77e6f4 'X draw' + 'will play … in the …' med stadion/dato, 10 sprog) – vi 12/8/8 mod orakel 5/5/7: vores lodtrækninger ligger på rundetabellens datoer (LC R4 8/11, FA R3 20/12), oraklets dagen efter forrige runde (1/11 el. 4/11, 9/12, 6/1, 27/1) → næste: trækningsdagen i Cup::update_for_date 0x51f890. Største resterende (3 frø): 0xbdd 27,3/0 = g.cmStories er standard FRA (fart, ikke port); 0xfa8 −13,7 og 0xfa0 −5 (tr-target); 0x1 7,0/5,3 (cmcal.moved, flere pr. dag i oraklet) og 0xc 7,7/5,7.; 5/12: bestyrelsens kampnyhed 0x138c (ejerens melding \"for ofte\") er 1:1 – 0x695240 §1.9 har ingen frekvensgrænse/tilfældighed, nyhed ved |delta| > 30; Arsenal frø 1/2/3 vi 19/14/20 mod orakel 19/15/17; kampe med delta > 30 i Third Division (Δw6/Δwa/Δwc dagligt) vi 20,4/17,5/18,7 % mod orakel 19,5 %, < −30 vi 35,8/33,6/34,5 % mod 30,2 % (1 orakelfrø)",
           "size": "M",
           "hours": 6,
-          "gain": 1.5,
+          "gain": 1.2,
           "status": "progress",
           "link": "notes/agent-notes/news-scope-2026-12-03.md"
         },
@@ -618,6 +618,10 @@
     {
       "date": "2026-12-05",
       "pct": 96.4
+    },
+    {
+      "date": "2026-12-08",
+      "pct": 96.68
     }
   ]
 }

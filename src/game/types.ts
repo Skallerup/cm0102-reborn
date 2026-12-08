@@ -1089,6 +1089,10 @@ export interface PlayerMatchLine {
   /** gittermotoren: resultatpostens +0x36 = ftol(MATCH_PLAYER +0x4d) (0x72a934–0x72a93c), konditionen ved slutfløjt 0..10000 uden afrunding –
    *  0x62c080 sender den til Injury::set_match_condition 0x62bd10 (kampkonditionen Injury +0xa) */
   cmc?: number;
+  /** hurtigkampen (engine+0 ≠ 0, quickSim.ts 0x6beeb0): spillerstatistikkens minutter +0x1c (0x7c11ee–0x7c1251). Hurtigkampen tæller engine+0x8ed0 i
+   *  MINUTTER (0x6bfe01), men 0x729ff0 (0x72a1a4) deler med 11 som for tiks → resultatpost +0x4d = trunc(minut/11) = 8 (10 efter forlængelse) for
+   *  hver starter (ingen +0x30/+0x34 – udvisningens minut +0x21 skrives ikke, 0x6cda20(p, 1)); udskiftere har intet indskiftningsminut → 0 */
+  cmMin?: number;
   /** gittermotoren, startere: kamppostens holdblok +0x35 + 2·række (0x729ff0) = starttaktikkens pladsmaske +0x12d (engine+0xc3a8, kopieret
    *  ved kampstart) – Team of the Week 0x769c70 (+0x404). Ikke i ældre rapporter */
   pm?: number;

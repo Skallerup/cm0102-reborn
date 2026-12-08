@@ -143,7 +143,7 @@ export const ratingByte = (r: number) => Math.max(1, Math.min(10, Math.trunc((Ma
  *  +0x3f afleveringer der nåede en medspiller (+2), +0x42 vundne tacklinger (+5). Gittermotoren giver dem som `cmr` (adapter.ts); andre
  *  kampe (zonemotoren har ikke tællerne) bruger linjens egne tal: mål imod = holdets for en keeper i startopstillingen, ingen driblinger, ingen straffe. */
 export interface StatLine {
-  rating: number; goals: number; minutes: number; sub: boolean;
+  rating: number; goals: number; minutes: number; sub: boolean; cmMin?: number;
   assists?: number; shots?: number; on?: number; passes?: number; passesOk?: number; tackles?: number; yellow?: number; red?: boolean; cmr?: number[];
 }
 function lineFields(line: StatLine, ga: number, keeper: boolean): number[] {
@@ -190,7 +190,7 @@ export function recordPlayerMatch(g: GameState, p: Player, cat: number, line: St
     e[ST.w16] = u16(e[ST.w16] + (drb & 0xff));
     e[ST.w18] = u16(e[ST.w18] + (shots & 0xff));
     e[ST.w1a] = u16(e[ST.w1a] + (on & 0xff));
-    e[ST.minutes] = (e[ST.minutes] + line.minutes) | 0;
+    e[ST.minutes] = (e[ST.minutes] + (line.cmMin ?? line.minutes)) | 0;          // 0x7c11ee: hurtigkampen trunc(minut/11) (MatchLine.cmMin)
   }
   // 0x7c12e1: formen – fem nibbles (+0x24..+0x26, nyeste i bit 16..19), skubbes for hver kamp i alle kategorier
   const v = p.cmForm ?? 0;

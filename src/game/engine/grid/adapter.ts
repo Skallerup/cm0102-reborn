@@ -116,6 +116,8 @@ export class GridSim implements LiveSim {
   private extra = false;
   /** hurtigkampen (quick_simulate_match 0x6beeb0) er kørt – den viste karakter er +0x1b fra den (quickSim.ts) */
   private quickDone = false;
+  /** hurtigkampens engine+0x8ed0 ved slutningen (minutter: 90/120) */
+  private quickMin = 90;
   /** ctx.ai – samme array hele kampen, så UI'ets ændring af opts.aiSubs (fællesspil) når motoren */
   private ai: [boolean, boolean];
   private byIdx: [GP[], GP[]] = [[], []];
@@ -394,6 +396,8 @@ export class GridSim implements LiveSim {
       sp.line.cond = Math.round(sp.cond * 100);
       sp.line.cmc = Math.trunc(p.condition);                                                                          // 0x72a934: result +0x36 = ftol(+0x4d)
       sp.line.minutes = this.minutesOf(p, sp);
+      // 0x7c0d70 efter hurtigkampen: starterne resultatpost +0x4d = trunc(engine+0x8ed0 / 11) med +0x8ed0 i minutter (types.ts MatchLine.cmMin)
+      if (this.quickDone) sp.line.cmMin = sp.line.sub ? 0 : Math.trunc(this.quickMin / 11);
   }
 
   private syncSlots() {
@@ -420,7 +424,7 @@ export class GridSim implements LiveSim {
     // run_match_steps 0x6b98ce: engine+0 ≠ 0 → quick_simulate_match 0x6beeb0 i ét kald (ingen trin), så 0x6d0f80/0x6d1cc0 som efter slutfløjtet
     if (this.moment === 0 && this.quickOf() === 1) {
       const r = this.g.quickRun();
-      this.quickDone = true;
+      this.quickDone = true; this.quickMin = r.minutes;
       this.extra = r.minutes > 90;
       if (r.pens) this.pens = [r.pens[0], r.pens[1]];
       this.moment = 1;

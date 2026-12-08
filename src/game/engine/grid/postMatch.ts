@@ -18,6 +18,7 @@
 // Resultaterne skrives i de samme felter som originalen (PmPlayer.morale/w47/w49/w4b, PmTeamOut, clubRep) – spillet overfører dem bagefter.
 
 import { crtPow } from '../crtMath';
+import { FNP } from '../../fnProbe';
 
 export type PmRand = (n: number) => number;
 
@@ -511,7 +512,10 @@ export function matchReport6d1cc0(M: PmMatch, env: PmEnv, rand: PmRand): PmResul
     const avgF = f32(avgD);
     out.teamAvg[side] = avgF;
     out.managers[side] = managerReport6d3610(M.managers[side], own, opp, fx, avgF, env.b0, 1, env);
-    if (!own.national) out.clubRep[side] = clubReport6d3de0(side, fx, avgF, env.b0, 1, env);
+    if (!own.national) {
+      out.clubRep[side] = clubReport6d3de0(side, fx, avgF, env.b0, 1, env);
+      if (FNP.on) FNP.on(0x6d3de0, { club: own.id, side, a3: avgF, b0: env.b0, rep: s16(own.rep), r: out.clubRep[side]!, avg: average(env, env.b0) });
+    }
   }
   return out;
 }
