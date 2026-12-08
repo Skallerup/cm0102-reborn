@@ -104,7 +104,8 @@ function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, 
     b5a: sh(p, 'pressure'), b5b: sh(p, 'professionalism'), value: Math.round(p.value * GBP), joinedDay: joined.day, joinedYear: joined.year,
     rec: playerRecord(p),
     contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b45: c.b45, b49: 0, b4e: c.b4e ?? 0, b4f: c.b4f ?? ((statusCode(p) << 4) | 10),
-      b35: li ? (p.loan!.ended ? 7 : 6) : p.contract?.partTime ? 1 : 2, endDay: end.day, endYear: end.year,
+      // +0x35: type & 0x3f (Contract.cmType, 2 = almindelig), deltid = bit 0x80 (som cmContractGame.ts) – trin 7 (0x83da02) tester (type & 0x3f) == 2
+      b35: li ? (p.loan!.ended ? 7 : 6) : (p.contract?.cmType ?? 2) | (p.contract?.partTime ? 0x80 : 0), endDay: end.day, endYear: end.year,
       wage: startCall ? -1 : Math.round((p.contract?.wage ?? 0) * (li ? p.loan!.share ?? 0 : 1) * GBP) } : null,
     injW2c: inj ? inj.w2c : null, recurring: r && r.rt !== -1 ? Math.max(1, r.rl) : 0, retiring: cmRetireListed(g, p, true),
     loan: !!p.loan, inTransfer: false, bid: false, deal1: false, deal2: false, fatigue: fit.fatigue(p),
@@ -267,6 +268,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
     release: (pp) => { nRel++; if (!hum && !freeQ.includes(pp.id)) freeQ.push(pp.id); },
     unhappy: (pp) => { const p = byId.get(pp.id); if (p && pp.contract) { syncBack(p, pp, cid); cmUnhappy(g, p, cid); } },
     leaguePos: () => count,
+    trace: FNP.on ? (d) => FNP.on!(0x83da02, { club: cid, R: ind.R, ...d }) : undefined,
   });
   // fnreplay/dq-21b: 0x83cb40's indgang (tilstand +4, åbne bud 0x844540) og udfald (forbi porten 0x83cc88, fritstillinger 0x8c16b0)
   if (FNP.on) FNP.on(0x83cb40, { club: cid, daily: +daily, first: +f0, st: stB, open: +openB, ran: +planRes.ran, rel: nRel, n: count });

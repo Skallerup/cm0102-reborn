@@ -146,6 +146,8 @@ export interface PlanCtx {
   unhappy: (p: PlanPlayer) => void;
   /** 0x53c590(klub, 0, 0): placeringen i ligaen */
   leaguePos: () => number;
+  /** fnreplay/dq-21c: trin 7 pr. spiller (0x83da02) */
+  trace?: (d: { id: number; age: number; V: number; j1: number; pen: number; b35: number; value: number; wage: number; left: number; atClub: number; rel: number }) => void;
   /** kun sammenligning med sporet: fordelingen 0x6e2000 givet udefra (ellers assignSquad med role) */
   assign?: (masks: number[], flags: number, cand: PlanPlayer[]) => (PlanPlayer | null)[];
 }
@@ -304,7 +306,9 @@ export function planSquad(e: PlanEntry, ind: PlanInput, ctx: PlanCtx): PlanResul
     const k24 = tdiv(R, 68) - 35;
     const V = ftol(W(p.rec, 0xb) * 0.25 + W(p.rec, 7) * 12.5 + W(p.rec, 5) * 12.5 + s16(ind.rep) * 0.25);
     const keepOrDemote = () => { if (Bt && W(p.rec, 0xd) >= 5000) return; ctx.demote(p); };
-    if (p.job === 0xb && s16(ctx.judge(p, 1, V)) < s16(agePen)) {            // 0x83da02: for svag til sin alder
+    const j1 = p.job === 0xb ? s16(ctx.judge(p, 1, V)) : 0;
+    if (ctx.trace && p.job === 0xb && j1 >= s16(agePen)) ctx.trace({ id: p.id, age, V, j1, pen: s16(agePen), b35: c.b35 & 0x3f, value: p.value, wage: c.wage, left: 0, atClub: 0, rel: -1 });
+    if (p.job === 0xb && j1 < s16(agePen)) {            // 0x83da02: for svag til sin alder
       let sell = true;
       if ((c.b35 & 0x3f) === 2) {
         const atClub = todayNo - dayNo(p.joinedDay, p.joinedYear), left = dayNo(c.endDay, c.endYear) - todayNo;
@@ -314,6 +318,10 @@ export function planSquad(e: PlanEntry, ind: PlanInput, ctx: PlanCtx): PlanResul
       if (sell) {
         const days = ((c.endYear & 0xffff) - (ind.today.year & 0xffff)) * 365 + s16(c.endDay) - s16(ind.today.day);
         if (p.value >= tdiv(Math.imul(days, c.wage), 30)) sell = false;
+      }
+      if (ctx.trace) {
+        const left = dayNo(c.endDay, c.endYear) - todayNo, atClub = todayNo - dayNo(p.joinedDay, p.joinedYear);
+        ctx.trace({ id: p.id, age, V, j1, pen: s16(agePen), b35: c.b35 & 0x3f, value: p.value, wage: c.wage, left, atClub, rel: sell ? 1 : 0 });
       }
       if (sell) {
         if (!ind.human2 && !first && !p.deal1 && !p.deal2 && !p.inTransfer && s8(ctx.leaguePos()) > tdiv(s16(ind.rep), 500) + 25) ctx.release(p);

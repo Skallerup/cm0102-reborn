@@ -13,6 +13,10 @@ const WF = process.env.WORLD!, w = JSON.parse(readFileSync(WF, 'utf8'));
 const TO = process.env.TO ?? '2001-11-30';
 let today = '';
 FNP.on = (adr, d) => {
+  if (adr === 0x83da02) {
+    if (process.env.PL && (!process.env.DAY || today === process.env.DAY) && gs()?.clubs[d.club]?.name === process.env.PL) console.log(JSON.stringify(['P', today, d]));
+    return;
+  }
   if (adr !== 0x83cb40) return;
   const g = gs(), club = g?.clubs[d.club];
   if (!club || g.nations[club.nation]?.name !== 'England') return;
