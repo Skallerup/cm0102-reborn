@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.46',
+    date: '2026-12-08',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Trøjenumre som i CM 01/02: spillet uddeler ingen numre ved start eller ved klubskifte – spillerne har databasens numre (også ingen og dubletter), og du vælger selv numrene til din trup. Små stadioner beholder databasens kapacitet.", en: "⚠ Requires a new game: Squad numbers as in CM 01/02: the game assigns no numbers at the start or on transfers – players keep their database numbers (including none and duplicates), and you choose your own squad's numbers. Small grounds keep their database capacity." },
+    ],
+  },
+  {
     version: '0.48.45',
     date: '2026-12-08',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
