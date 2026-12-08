@@ -69,6 +69,21 @@ describe('saveStore', () => {
     await deleteSaveData('g');
     expect(db.m.size).toBe(0);
   });
+  it('(8/12) kvotefejl på de store bidder: samme gem i små bidder lykkes (resten af sessionen); fejler også de små, meldes fase/bid/størrelse i diagnosen', async () => {
+    const q = Object.assign(new Error('quota'), { name: 'QuotaExceededError', code: 22 });
+    const data = bytes(CHUNK_BYTES + 5000, 3);
+    let firstGen = '';
+    db.failOn = (k) => { if (!k.startsWith('savec:')) return undefined; const gen = k.split(':')[2]; firstGen ||= gen; return gen === firstGen ? q : undefined; };
+    await writeSave('g', [data], { id: 'g' });
+    expect(usingSmallChunks()).toBe(true);
+    await same(await readSaveBlob('g'), data);
+    resetSaveStore();
+    db.m.clear();
+    db.failOn = () => q;
+    await expect(writeSave('h', [data], {})).rejects.toBe(q);
+    expect(chunksOf('h')).toBe(0);
+    expect(await saveStoreDiagText()).toMatch(/saves=0 .* fail=chunk#0\/\d+:4\.0MB:small:QuotaExceededError#22$/);
+  });
   it('bytes som bidder (komprimeringens uddata) deles op uden Blob – skæve grænser', async () => {
     const a = bytes(CHUNK_BYTES * 2 + 777, 9);
     const parts = [a.slice(0, 5), a.slice(5, CHUNK_BYTES + 3), a.slice(CHUNK_BYTES + 3, CHUNK_BYTES * 2 + 100), a.slice(CHUNK_BYTES * 2 + 100)];

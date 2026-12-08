@@ -72,19 +72,24 @@ function sliceParts(parts: Uint8Array<ArrayBuffer>[], start: number, end: number
 
 /** Blob-skrivningen fejlede i denne session (Chrome "Failed to write blobs"): resten af sessionen gemmes i små bidder */
 let smallChunks = false;
+/** (8/12, QuotaExceededError ved 61 MB af 10 GB, 0 gemte spil) det seneste fejlede gems fase, bid og størrelse – til diagnosen (kvotefejl kastes
+ *  uændret, så uden dette vidste meldingen ikke, om det var første bid, manifestet eller et gem på 80 MB) */
+let lastFail = '';
 /** Kun til tests */
-export function resetSaveStore() { smallChunks = false; }
+export function resetSaveStore() { smallChunks = false; lastFail = ''; }
 export const usingSmallChunks = () => smallChunks;
 
 async function writeSaveNow(id: string, blob: SaveData, meta: unknown, st?: UseStore, rotate?: PrevRotate): Promise<void> {
   try { await writeGen(id, blob, meta, st, smallChunks, rotate); return; }
   catch (e) {
-    if (smallChunks || !isBlobWriteError((e as SavePhaseError).cause ?? e)) { await freeSpace(id, st, e); throw e; }
+    // (8/12) kvotefejl trods masser af plads (61 MB af 10 GB): Chrome lægger bidder over 64 KB i egne blob-filer med deres egen pladskontrol –
+    // samme gem prøves i små bidder (direkte i LevelDB), før fejlen gives videre; lykkes det, bruges små bidder resten af sessionen
+    if (smallChunks || !(isBlobWriteError((e as SavePhaseError).cause ?? e) || isQuotaError(e))) { await freeSpace(id, st, e); throw e; }
+    await freeSpace(id, st, e);
   }
   // blob-filen kunne ikke skrives: samme gem igen i bidder under 64 KB (ingen blob-fil)
-  smallChunks = true;
-  try { await writeGen(id, blob, meta, st, true, rotate); }
-  catch (e) { await freeSpace(id, st, e); throw e; }
+  try { await writeGen(id, blob, meta, st, true, rotate); smallChunks = true; }
+  catch (e) { smallChunks = true; await freeSpace(id, st, e); throw e; }
 }
 
 /** et fejlet gem af et lagerproblem: ryd forældreløse bidder (også dette spils egne gamle generationer), så disken ikke fyldes yderligere */
@@ -142,6 +147,8 @@ async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore 
     await set(`meta:${id}`, meta, st);
   } catch (e) {
     await cleanupChunks(id, gen, st, true); // en halvt skrevet generation ryddes (det forrige gem er urørt)
+    const c = (e as { name?: string; code?: number } | null);
+    lastFail = `fail=${phase}${phase === 'commit' ? '' : `#${i}`}/${n}:${(size / 1048576).toFixed(1)}MB${small ? ':small' : ''}:${c?.name ?? String(c)}${c?.code ? `#${c.code}` : ''}`;
     if (isQuotaError(e)) throw e;
     throw new SavePhaseError(phase, size, i, e, small);
   }
@@ -236,7 +243,7 @@ export function sweepSaveChunksOnce(): void {
 export async function saveStoreDiagText(): Promise<string> {
   try {
     const d = await sweepSaveChunks(false);
-    return `saves=${d.saves} chunks=${d.chunks} gens=${d.gens} orphans=${d.orphans}/${d.orphanGens}g liveMB=${d.liveMB}`;
+    return `saves=${d.saves} chunks=${d.chunks} gens=${d.gens} orphans=${d.orphans}/${d.orphanGens}g liveMB=${d.liveMB}${lastFail ? ` ${lastFail}` : ''}`;
   } catch (e) { return `saveDiag=err ${String((e as Error)?.name ?? e)}`; }
 }
 

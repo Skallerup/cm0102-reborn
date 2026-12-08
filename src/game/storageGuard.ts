@@ -41,15 +41,15 @@ export function storageWorks() { warned = false; failWarned = false; }
 export function resetStorageGuard() { warned = false; reported = false; failWarned = false; failReported = false; }
 
 /** Vis beskeden (højst én gang, indtil et gem lykkes; et manuelt gem viser den altid) og meld fejlen til admin (højst én gang pr. session). Kaster aldrig. */
-export async function handleStorageFull(e: unknown, manual: boolean, rescue?: SaveRescue): Promise<void> {
+export async function handleStorageFull(e: unknown, manual: boolean, rescue?: SaveRescue, what = 'save'): Promise<void> {
   if (!reported) {
     reported = true;
     try {
       const { reportError } = await import('../online/errors');
       const { saveStoreDiagText, usingSmallChunks } = await import('./saveStore');
       // (5/12) også kvotefejlen med diagnosen (brugt/kvote, gemte spil, bidder) – før kom den rå QuotaExceededError uden spor af, hvad der fyldte
-      const msg = isQuotaError(e) ? new Error(`QuotaExceededError: ${describeStorageError(e)} | ${await storageDiag({ small: usingSmallChunks() })} ${await saveStoreDiagText()}`)
-        : new Error(`${isBlobWriteError(e) ? 'SaveIOError' : 'SaveFailed'}: ${describeStorageError(e)} | ${await storageDiag({ small: usingSmallChunks() })} ${await saveStoreDiagText()}`);
+      const msg = isQuotaError(e) ? new Error(`QuotaExceededError: ${describeStorageError(e)} | ${await storageDiag({ op: what, small: usingSmallChunks() })} ${await saveStoreDiagText()}`)
+        : new Error(`${isBlobWriteError(e) ? 'SaveIOError' : 'SaveFailed'}: ${describeStorageError(e)} | ${await storageDiag({ op: what, small: usingSmallChunks() })} ${await saveStoreDiagText()}`);
       reportError(msg);
     } catch { /* ignorér */ }
   }
@@ -91,7 +91,7 @@ export const freshStore = (): UseStore | undefined => { try { return createStore
 /** Kør en skrivning til IndexedDB: ved fuld disk behandles fejlen, og StorageFullError kastes; en anden fejl (fx en afbrudt transaktion – iOS) prøves igen
  *  én gang efter en kort pause på en ny forbindelse (fn får lageret som argument; udefineret = standardlageret), og først hvis genforsøget også fejler,
  *  meldes den og vises for spilleren. Fejlen kastes uændret. */
-export async function guardWrite<T>(fn: (store?: UseStore) => Promise<T>, manual = false, rescue?: SaveRescue): Promise<T> {
+export async function guardWrite<T>(fn: (store?: UseStore) => Promise<T>, manual = false, rescue?: SaveRescue, what = 'save'): Promise<T> {
   let first: unknown;
   try { const r = await fn(); storageWorks(); return r; }
   catch (e) {
@@ -105,28 +105,28 @@ export async function guardWrite<T>(fn: (store?: UseStore) => Promise<T>, manual
         // (5/12) intet forældreløst: de rullende backups (en hel ekstra generation pr. gemt spil) må vige for selve gemmet
         if ((await dropPrevBackups()) > 0) { const r = await fn(); storageWorks(); return r; }
       } catch { /* oprydningen/det nye forsøg fejlede – beskeden nedenfor */ }
-      await handleStorageFull(e, manual, rescue); throw new StorageFullError(e);
+      await handleStorageFull(e, manual, rescue, what); throw new StorageFullError(e);
     }
     first = e;
   }
   await new Promise((r) => setTimeout(r, retry.delayMs));
   try { const r = await fn(freshStore()); storageWorks(); return r; }
   catch (e) {
-    if (isStorageProblem(e)) { await handleStorageFull(e, manual, rescue); throw new StorageFullError(e); }
-    await handleSaveFailed(e, manual, first, rescue);
+    if (isStorageProblem(e)) { await handleStorageFull(e, manual, rescue, what); throw new StorageFullError(e); }
+    await handleSaveFailed(e, manual, first, rescue, what);
     throw e;
   }
 }
 
 /** Gemningen fejlede af en anden grund end fuld disk (fx IndexedDB utilgængelig/ryddet, privat tilstand, indbygget browser): meld til admin (højst én gang
  *  pr. session, med diagnose) og vis spilleren en tydelig besked (højst én gang, indtil et gem lykkes; manuelt gem viser den altid). Kaster aldrig. */
-export async function handleSaveFailed(e: unknown, manual: boolean, first?: unknown, rescue?: SaveRescue): Promise<void> {
+export async function handleSaveFailed(e: unknown, manual: boolean, first?: unknown, rescue?: SaveRescue, what = 'save'): Promise<void> {
   if (!failReported) {
     failReported = true;
     try {
       const { reportError } = await import('../online/errors');
       const { saveStoreDiagText } = await import('./saveStore');
-      reportError(new Error(`SaveFailed: ${describeStorageError(e)}${first !== undefined || e === null ? ` [first: ${describeStorageError(first)}; retried]` : ''} | ${await storageDiag()} ${await saveStoreDiagText()}`));
+      reportError(new Error(`SaveFailed: ${describeStorageError(e)}${first !== undefined || e === null ? ` [first: ${describeStorageError(first)}; retried]` : ''} | ${await storageDiag({ op: what })} ${await saveStoreDiagText()}`));
     } catch { /* ignorér */ }
   }
   const show = !failWarned || manual;
@@ -134,14 +134,35 @@ export async function handleSaveFailed(e: unknown, manual: boolean, first?: unkn
   await notifyRescue(t('storage.saveFailed'), show, rescue);
 }
 
-/** Kort diagnose til fejlmeldinger: gemte spil, kvote, varig lagring, visningstilstand og indbygget browser. Kaster aldrig. */
+/** localStorage: antal nøgler, fyld i KB (UTF-16: 2 byte pr. tegn, nøgle + værdi – grænsen er ~5 MB pr. origin) og den største nøgle over 50 KB. Kaster aldrig. */
+export function localStorageUse(): { ls: number | 'err'; lsKB?: number; lsTop?: string } {
+  try {
+    const n = localStorage.length;
+    let bytes = 0, top = '', topBytes = 0;
+    for (let i = 0; i < n; i++) {
+      const k = localStorage.key(i) ?? '';
+      const b = (k.length + (localStorage.getItem(k) ?? '').length) * 2;
+      bytes += b;
+      if (b > topBytes) { topBytes = b; top = k; }
+    }
+    return { ls: n, lsKB: Math.round(bytes / 1024), ...(topBytes > 50 * 1024 ? { lsTop: `${top.slice(0, 40)}:${Math.round(topBytes / 1024)}KB` } : {}) };
+  } catch { return { ls: 'err' }; }
+}
+
+/** Kort diagnose til fejlmeldinger: hvad der blev skrevet (op), gemte spil, kvote (og hvad der fylder: IndexedDB/cache), localStorage-fyld, varig lagring,
+ *  visningstilstand og indbygget browser. Kaster aldrig. */
 export async function storageDiag(extra: Record<string, unknown> = {}): Promise<string> {
   const d: Record<string, unknown> = { ...extra };
-  try { d.ls = (() => { try { return localStorage.length; } catch { return 'err'; } })(); } catch { /* */ }
+  try { Object.assign(d, localStorageUse()); } catch { /* */ }
   try { if (typeof indexedDB === 'undefined') d.idb = 'none'; } catch { d.idb = 'err'; }
   try {
     const est = await navigator.storage?.estimate?.();
-    if (est) { d.usedMB = Math.round((est.usage ?? 0) / 1048576); d.quotaMB = Math.round((est.quota ?? 0) / 1048576); }
+    if (est) {
+      d.usedMB = Math.round((est.usage ?? 0) / 1048576); d.quotaMB = Math.round((est.quota ?? 0) / 1048576);
+      // (8/12) Chrome deler forbruget op: IndexedDB, Cache Storage (service worker-precache) – hvad fylder de 61 MB?
+      const det = (est as { usageDetails?: Record<string, number> }).usageDetails;
+      if (det) { if (det.indexedDB !== undefined) d.idbMB = Math.round(det.indexedDB / 1048576); if (det.caches !== undefined) d.cacheMB = Math.round(det.caches / 1048576); }
+    }
   } catch { d.est = 'err'; }
   try { d.persisted = await navigator.storage?.persisted?.(); } catch { d.persisted = 'err'; }
   try {

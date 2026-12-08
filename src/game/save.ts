@@ -178,7 +178,7 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
     ...(seq ? { seq } : {}),
   };
   requestPersistentStorage();
-  await guardWrite((st) => writeSave(id, parts, meta, st, name ? undefined : rotatePrev(g.date)), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud));
+  await guardWrite((st) => writeSave(id, parts, meta, st, name ? undefined : rotatePrev(g.date)), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud), name ? 'idb:save-named' : 'idb:save');
   if (!name) known.set(id, baseOf(meta));
   // "seneste spil" sættes først, når spillet er gemt (så den aldrig peger på et spil, der ikke findes)
   rememberLast({ kind: 'local', id });
@@ -253,7 +253,7 @@ export async function storeSave(meta: SaveMeta, blob: Blob) {
   const seq = Math.max(meta.seq ?? 0, local?.seq ?? 0);
   const m: SaveMeta = { ...meta, ...(seq ? { seq } : {}) };
   delete m.force;
-  await guardWrite((st) => writeSave(meta.id, parts, m, st, rotatePrev(meta.date)), true);
+  await guardWrite((st) => writeSave(meta.id, parts, m, st, rotatePrev(meta.date)), true, undefined, 'idb:save-cloud');
 }
 
 /** Slags for et lokalt gemt spil uden `kind` i metadata (gemt af en ældre version): den udpakkede tekst læses (uden at bygge spillet) og
@@ -285,7 +285,7 @@ export async function storeNewGame(g: GameState): Promise<string> {
   const data = serializeBytes(g);
   rng.state = keep;
   const parts = await data;
-  await guardWrite((st) => writeSave(g.id, parts, meta, st), true);
+  await guardWrite((st) => writeSave(g.id, parts, meta, st), true, undefined, 'idb:save-new');
   requestPersistentStorage();
   return g.id;
 }
