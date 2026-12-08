@@ -269,6 +269,7 @@ export function possessiveName(x: string): string {
 }
 
 function bodyKey(n: NewsItem): string {
+  if (n.key === 'cm.stay') return `cm.stay.b.${n.params?.body ?? 'plain'}`;
   if (n.key === 'transfer.cmBidRej') return `transfer.cmBidRej.b${n.params?.body ?? ''}`;
   if (n.key === 'transfer.cmDelay') return `transfer.cmDelay.b${n.params?.body ?? ''}`;
   if ((n.key.startsWith('cmcup.') || n.key.startsWith('cmlg.')) && typeof n.params?.body === 'string') return n.params.body;

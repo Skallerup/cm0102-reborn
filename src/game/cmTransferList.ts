@@ -293,6 +293,17 @@ export function cmRequestNews(g: GameState, p: Player, c: CmContract, rand: (n: 
   });
 }
 
+/** 0x4d9460 (nyheden 0xbc0 "happy to stay", tekst 0x4d95e0) til klubbens menneskelige manager (0x7861e0), når 0x867240 trækker transferønsket tilbage.
+ *  Brødtekst (0x4d9654–0x4d9716): klagerne før rydningen med bit 1 (større klub) → "no longer wants to move to a bigger club …"; ellers bit 4/0x10 og
+ *  kontraktens +0x3f > 1 (signeret) → "appreciates being given a run in the first team …"; ellers "now happy to stay". Ingen tilfældighed. */
+export function cmStayNews(g: GameState, p: Player, c: CmContract, flags: number): void {
+  const club = p.loan?.from ?? p.club;
+  if (!isHumanClub(club)) return;
+  const body = flags & 1 ? 'big' : flags & 0x14 && s8(c.b3f) > 1 ? 'run' : 'plain';
+  asOwner(club, () => addNews({ cat: 'contract', key: 'cm.stay', params: { player: p.last || pname(p), full: pname(p), club: g.clubs[club]?.name ?? '', body },
+    link: { kind: 'player', id: p.id } }));
+}
+
 /** 0x4d8990's grunde (højst 5, i rækkefølge): nøgle + om den tager landet */
 export function requestReasons(flags: number, agent: boolean, clubRep: number, natKnown: boolean, old: boolean, b40 = 0): string[] {
   const out: string[] = [];

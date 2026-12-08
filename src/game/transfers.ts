@@ -4,7 +4,7 @@ import { holidayOpt, humanClub0, onHoliday } from './cmHoliday';
 import { cmSaleUpset } from './cmSaleUpset';
 import { clubRepMem, repMemOf, cmLeaveFrom, cmLogic, cmMarketOn, cmMediaOn, cmRand, setRequestHooks, setStatusCode } from './cmPlayerData';
 import { SQUAD_STATUSES } from './squadStatus';
-import { cmBidChance, cmInterested, cmPlayerWantsToLeave, cmRequestNews } from './cmTransferList';
+import { cmBidChance, cmInterested, cmPlayerWantsToLeave, cmRequestNews, cmStayNews } from './cmTransferList';
 import { offerNewsToMe, transferNewsToMe } from './cmNewsScope';
 import { intlOnDuty } from './cmFitnessGame';
 import { cmSignContractMorale } from './cmMedia';
@@ -3356,6 +3356,8 @@ setRequestHooks({
   // menneskets klub: originalens nyhed 0xbbf "X requests move" med grundene og Respond (cmTransferList.ts – 0x4d87ff/0x4d8990/0x4dcd70)
   human: (p, c) => { const g = gs(); cmRequestNews(g, p, c, cmRand(g.seed ?? 0, p.id, daysBetween('2000-01-01', g.date), 0x4d8610)); },
   isHuman: (club) => isHumanClub(club),
+  // 0x4d9460: nyheden 0xbc0 "happy to stay" til menneskets klub, når ønsket trækkes tilbage (cmTransferList.ts cmStayNews)
+  stay: (p, c, flags) => cmStayNews(gs(), p, c, flags),
 });
 
 /** CM 01/02 "Go on holiday": assistenten fylder huller i truppen (under 20 spillere eller under to målmænd) med frie agenter – højst én om ugen.

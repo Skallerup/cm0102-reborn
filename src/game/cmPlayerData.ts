@@ -363,23 +363,25 @@ function happyStep(p: Player, c: CmContract, clubRep: number, age: number): void
   // 0x4cb1f7–0x4cb238: flag 4/0x10 ryddes (0x8674e0) – ikke når kontraktens +0x49 er sat (0x4cb1fc, dq-08)
   // (0x8674e0 kalder 0x867240 efter hver rydning), og til sidst 0x4cb23c: 0x867240(kontrakten, 0) – transferønsket trækkes tilbage
   if (!(c === p.cmContract && p.contract?.cmB49) && !((y <= 5 || s8(c.b44) + y <= 0) && s8(c.b3d) < 75 - y)) {
-    if (fl & 4) { c.b45 &= ~4; cmWithdrawRequest(p, c); }
-    if (c.b45 & 0x10) { c.b45 &= ~0x10; cmWithdrawRequest(p, c); }
+    if (fl & 4) { const old = c.b45; c.b45 &= ~4; cmWithdrawRequest(p, c, old); }
+    if (c.b45 & 0x10) { const old = c.b45; c.b45 &= ~0x10; cmWithdrawRequest(p, c, old); }
   }
   cmWithdrawRequest(p, c);
 }
 
 /** 0x867240 STAFF_CONTRACT (trækker transferønsket tilbage): spillerens hovedkontrakt (0x4cf5a0, ikke prøvekontrakt +0x35 = 5) med +0x4e bit 8,
  *  +0x49 = 0, vil ikke længere væk (0x866f60 = 0), trupstatus ≠ 7 (+0x4f høj nibble) og intet aftalt skifte (0x8c5450 = 0x4cca30's kommende
- *  kontrakt) → nyheden 0xbc0 (0x4d9460 – ikke porteret), bit 8 ryddes, +0x44 = Professionalism + Loyalty + 5, +0x3e = 0, +0x3d mindst 15, og
+ *  kontrakt) → nyheden 0xbc0 (0x4d9460 – cmStayNews i cmTransferList.ts, kun menneskets klub), bit 8 ryddes, +0x44 = Professionalism + Loyalty + 5, +0x3e = 0, +0x3d mindst 15, og
  *  klagerne 0x10/1/4/8/0x100/0x80/0x10000 ryddes (hver med 0x549d60 – forholdets grund-felter staff-rel +0x37/+0x4b findes ikke hos os;
  *  de rekursive 0x867240-kald er tomme, da bit 8 nu er væk). Kaldes fra 0x8674e0 (cmFlagClear) og 0x4cb0a0 (happyStep). */
-export function cmWithdrawRequest(p: Player, c: CmContract): void {
+export function cmWithdrawRequest(p: Player, c: CmContract, oldFlags = 0): void {
   if (c !== p.cmContract || !p.club || (p.contract?.cmType ?? 2) === 5) return;
   if (!((c.b4e ?? 0) & 8) || p.contract?.cmB49) return;
   if (wantsToLeave({ id: p.id, loy: sh(p, 'loyalty'), pres: sh(p, 'pressure'), prof: sh(p, 'professionalism'), temp: sh(p, 'temperament'),
     amb: sh(p, 'ambition'), repCur: curRep(p), b40: c.b40 ?? 0 }, c)) return;
   if (statusCode(p) === 7 || p.contract?.futureClub) return;
+  // 0x867319: nyheden 0xbc0 (0x4d9460) til klubbens menneskelige manager – argumentet er klagerne før rydningen (0x8674e0: +0x45 før &= ~flag; 0x4cb23c: 0)
+  reqHooks?.stay?.(p, c, oldFlags);
   c.b4e = (c.b4e! & ~8) & 0xff;
   c.b44 = s8(sh(p, 'professionalism') + sh(p, 'loyalty') + 5);
   if (c.b3e) c.b3e = 0;
@@ -449,7 +451,9 @@ export function wantsToLeave(i: LeaveIn, c: CmContract): boolean {
 }
 
 /** spillets egne dele af 0x4d8610: prisen 0x4d1600 (transfers.ts – cmAskingPrice i spillets valuta) og menneskets nyhed (0xbbf – will.ts) */
-export interface RequestHooks { asking: (p: Player) => number; human: (p: Player, c: CmContract) => void; isHuman: (club: number) => boolean }
+export interface RequestHooks { asking: (p: Player) => number; human: (p: Player, c: CmContract) => void; isHuman: (club: number) => boolean;
+  /** 0x4d9460: "happy to stay" – ønsket trukket tilbage (flags = klagerne før rydningen) */
+  stay?: (p: Player, c: CmContract, flags: number) => void }
 let reqHooks: RequestHooks | null = null;
 export function setRequestHooks(h: RequestHooks): void { reqHooks = h; }
 
@@ -483,8 +487,9 @@ function handleTransferRequest(p: Player, c: CmContract): void {
 /** 0x8674e0 (clear_grievances): +0x45 &= ~flag, så 0x867240 (cmWithdrawRequest – med spilleren i sammenhængen; uden den tager happyStep's
  *  0x867240 efter kampen det) og 0x549d60 (forholdets grund – findes ikke hos os) */
 export function cmFlagClear(c: CmContract, flag: number): void {
+  const old = c.b45;
   c.b45 = (c.b45 & ~flag) >>> 0;
-  if (flagCtx && flagCtx.p.cmContract === c) cmWithdrawRequest(flagCtx.p, c);
+  if (flagCtx && flagCtx.p.cmContract === c) cmWithdrawRequest(flagCtx.p, c, old);
 }
 
 /** Hvad 0x4cb250 læser ud over kontrakten (alt i originalens skala) */

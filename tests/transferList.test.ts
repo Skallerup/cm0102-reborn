@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   cmAnswerRequest, cmAvailability, cmStatusRows, cmFutureHappy, cmFutureLines, cmInterested, cmRequestNews, deservedStatus, requestBodyKind, requestReasons, statusHappiness,
 } from '../src/game/cmTransferList';
-import { cmContractOf, cmRand, newCmContract } from '../src/game/cmPlayerData';
+import { cmContractOf, cmFlagClear, cmRand, newCmContract, withFlagCtx } from '../src/game/cmPlayerData';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, squad } from '../src/game/state';
 import { act } from '../src/game/actions';
@@ -248,6 +248,31 @@ describe('i spillet (3.9.60, ægte tilstand)', { timeout: 120_000 }, () => {
     const d = ((((5 * loy) << 24) >> 24) + 0x38) << 24 >> 24;
     expect(c2.b44).toBe(Math.max(-100, Math.min(100, -20 + d)));
     expect(cmAvailability(p2)).toBe('unknown');
+  });
+  it('ønsket trækkes tilbage (0x867240) → nyheden 0xbc0 "happy to stay" (0x4d9460) til menneskets klub, brødtekst efter klagerne', () => {
+    const g = gs();
+    const pl = squad(mu).sort((a, b) => b.ca - a.ca);
+    const run = (i: number, grievance: number, b3f: number) => {
+      const p = pl[i], c = cmContractOf(p);
+      c.b45 = grievance; c.b4e = 8; c.b44 = 0; c.b3f = b3f;
+      const before = g.news.length;
+      withFlagCtx(g, p, cmRand(1, 2), () => cmFlagClear(c, grievance));
+      expect(c.b4e & 8).toBe(0);                       // ønsket er trukket tilbage
+      const n = g.news.slice(0, g.news.length - before).find((x) => x.key === 'cm.stay' && x.link?.id === p.id);
+      return n;
+    };
+    expect(run(2, 1, 5)?.params.body).toBe('big');     // klage 1 (større klub)
+    expect(run(3, 0x10, 5)?.params.body).toBe('run');  // klage 0x10 og +0x3f > 1
+    expect(run(4, 0x10, 0)?.params.body).toBe('plain');
+    expect(run(5, 0x200, 5)?.params.body).toBe('plain');
+    const n = run(6, 1, 5)!;
+    expect(n.params.player).toBe(pl[6].last);
+    // uden ønske (bit 8) ingen nyhed
+    const p = pl[7], c = cmContractOf(p);
+    c.b45 = 1; c.b4e = 0;
+    const cnt = g.news.filter((x) => x.key === 'cm.stay').length;
+    withFlagCtx(g, p, cmRand(1, 2), () => cmFlagClear(c, 1));
+    expect(g.news.filter((x) => x.key === 'cm.stay').length).toBe(cnt);
   });
 });
 
