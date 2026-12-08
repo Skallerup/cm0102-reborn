@@ -3852,6 +3852,9 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
         ws.forEach((x, k) => { b[0x26 + 2 * k] = (b[0x26 + 2 * k] + (x & 0xff)) & 0xffff; });
         b[0x10] = (b[0x10] + q.yellows) & 0xff;
       }
+      // resultatpostens +0x12e (gule) = holdblokken +0x10 (0x729ff0 0x72a5e2): Σ spillernes +0x24 – et andet gult kort tæller 2 gule (og 1 rødt via
+      // +0x23 i +0x12f), ikke kun kode 2-kortene. Comp_Stats +0x70 (0x49f570) og kampens statistik læser dette tal.
+      st(s).yellows = b[0x10];
     }
   };
   const tick = (): boolean => {
