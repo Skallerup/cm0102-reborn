@@ -220,6 +220,11 @@ if (mode === 'gen') {
 
 // ------------------------------------------------------------------------------------------------ ours
 if (mode === 'ours') {
+  // --impl 7c1e30,…: oversatte funktioner registreres også i vores spil (diagnose, fx CM_SL_PVGEN=cmp: den oversatte 0x6e6340's kaldte)
+  if (opt('impl')) {
+    const { registerImpl } = await import('../src/game/cmGen/x86');
+    for (const h of opt('impl')!.split(',')) { const mod = await import(`../src/game/cmGen/f_${h}`); registerImpl(parseInt(h, 16), mod[`f_${h}`], true); }
+  }
   const fns = fnSet.size ? fnSet : new Set(Object.keys(ADAPTERS).map(Number));
   // oraklets rækker pr. (funktion, dato), nøgler med løbenummer ved gentagelser
   const oRows = new Map<string, { key: string; val: string; info?: string }[]>();

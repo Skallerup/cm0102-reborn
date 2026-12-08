@@ -44,6 +44,7 @@ import { msvcQsort, naturalPositions, type PositionRecord } from './engine/grid/
 import { getClubFinance_5a0590 } from './cmWage';
 import { leagueClash } from './cmBoardInterest';
 import { GEN } from './cmGen/index';
+import { f_6e6340 } from './cmGen/f_6e6340';
 import { humanClub_600a50, withMemScope, withMemScopeGen } from './cmWageGame';
 import { drain, SLICE_STATS, dayBeat, type DayGen } from './dayProgress';
 import { contractFlag_5445x0, value_840d80_impl, value_840d80_any, PV_DIRECT } from './cmSlEval';
@@ -767,6 +768,9 @@ function planValue(S: SlMem, st: number, mask: number, flags: number, clubAdr: n
   return v;
 }
 const PVPAIR = ENV.CM_SL_PVPAIR !== '0';
+/** diagnose (dq-05d): CM_SL_PVGEN=cmp sammenligner planValue med den oversatte 0x6e6340 på samme hukommelse; =gen bruger den oversatte */
+const PVGEN = ENV.CM_SL_PVGEN ?? '';
+export const PVGEN_STATS = { n: 0, bad: 0 };
 const PVCHECK = ENV.CM_SL_PVCHECK === '1';
 /** målinger: planValue-kald, nye (spiller, klub)-par og afvigelser (CM_SL_PVCHECK) */
 export const PV_STATS: { n: number; miss: number; bad: number; judge?: (p: Player, kind: number, hint: number, v: number) => void } = { n: 0, miss: 0, bad: 0 };
@@ -1764,7 +1768,14 @@ export function memDiff(a: SparseMem, b: SparseMem): [string, string][] & { page
  *  "ikke porteret" (nedbruddet 18/11, 0.30.0). */
 function slShared(S: SlMem, adr: number, a: number[]): number | undefined {
   switch (adr) {
-    case 0x6e6340: return planValue(S, a[0] >>> 0, a[1], a[2], a[3] >>> 0, a[4], (a[5] ?? 0) >>> 0);
+    case 0x6e6340: {
+      const v = planValue(S, a[0] >>> 0, a[1], a[2], a[3] >>> 0, a[4], (a[5] ?? 0) >>> 0);
+      if (!PVGEN) return v;
+      const w = f_6e6340(S.c, 0, [a[0], a[1], a[2], a[3], a[4], a[5] ?? 0]) | 0;
+      PVGEN_STATS.n++;
+      if (w !== v) { PVGEN_STATS.bad++; if (PVGEN_STATS.bad <= 30) console.log(`PVGEN ${S.byMem.get(S.m.s32(a[0] >>> 0))?.id} klub ${a[3] ? S.m.s32(a[3] >>> 0) : -1} maske ${a[1]} flag ${a[2]} thr ${a[4]} a6 ${a[5] ?? 0}: hånd ${v} oversat ${w}`); }
+      return PVGEN === 'gen' ? w : v;
+    }
     case 0x8c7950: {
       // TRANSFER_MANAGER::is_work_permit_granted(staff, land, 0, 0, 0) – 0x84b180 har afgjort, at han skal have en: spil startet med porten
       // originalens 0x8c7950 (cmPermit.ts cmWorkPermit på spiltilstanden), gamle spil rules2001.ts' skøn
