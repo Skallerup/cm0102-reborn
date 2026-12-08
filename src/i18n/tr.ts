@@ -169,14 +169,6 @@ export const tr: Record<string, string> = {
   'cm.err.error': 'Bir şeyler ters gitti – lütfen tekrar dene.', 'cm.err.network': 'Bağlantı yok.', 'cm.err.auth': 'Profilin doğrulanamadı.', 'cm.err.noProfile': 'Önce bir profil oluştur.', 'cm.err.newProfile': 'Oy verebilmek için en az bir sezon oyna (sıralamalara gönderilmiş) – bu anketleri adil tutar.', 'cm.err.budget': '10 oy hakkının hepsini kullandın. Yeni bir şeye oy vermek için bir oyu kaldır.', 'cm.err.closed': 'Bu öneri oylamaya kapalı.', 'cm.err.limit': 'Çok aktiftin – lütfen biraz bekle.', 'cm.err.short': 'Lütfen biraz daha fazla yaz.', 'cm.err.language': 'Lütfen nazik ol.', 'cm.err.nopoll': 'Şu an anket yok.',
   
   
-  
-  
-  
-  
-  
-  
-  
-  
   'opt.theme.gold': 'Altın (destekçiler)', 'opt.theme.retro': 'Klasik', 'land.supportLine': 'Oyun ücretsiz ve toplulukla birlikte geliştiriliyor.', 'land.community': 'Önerileri gör ve oy ver →',
   'navg.team': 'Takım', 'navg.matches': 'Maçlar', 'navg.market': 'Transfer piyasası', 'navg.club': 'Kulüp', 'navg.manager': 'Menajer', 'navg.community': 'Topluluk',
   'trial.invite': 'Denemeye davet et', 'trial.invited': 'İki haftalık denemeye geliyor – onu Gözlem altında takip edebilirsin.', 'trial.onTrial': '{date} tarihine kadar denemede', 'trial.until': 'Deneme {date} tarihinde bitiyor', 'trial.title': 'Denemedeki oyuncular ({n}/{max})', 'trial.empty': 'Denemede oyuncu yok. Serbest oyuncuları oyuncu sayfalarından davet et – antrenörler onları iki haftada tanır.', 'trial.known': 'bilinen %{pct}', 'trial.ends': '{date} bitiyor', 'trial.send': 'Eve gönder',
@@ -812,7 +804,7 @@ export const tr: Record<string, string> = {
   'staff.result.ok': '{name} aramıza katıldı!', 'staff.result.limit': 'Bu görev için sınıra ulaştın – önce birini kov.',
   'staff.result.refused': '{name} mevcut kulübünden ayrılmak istemiyor.', 'staff.result.money': 'Kulübün tazminatı ödemeye gücü yetmiyor.',
   'staff.explain2': 'İşsiz personelin maliyeti sadece maaştır. Diğer kulüplerdeki personel tazminat gerektirir (yaklaşık yarım yıllık maaş) ve nadiren daha küçük bir kulübe geçer. Kovmak 12 haftalık maaşa mal olur.', 'staff.hire': 'İşe al', 'staff.available': 'Müsait', 'staff.role': 'Görev', 'staff.fire': 'Kov', 'staff.hireBtn': 'İşe al',
-  'staff.fireConfirm': '{name} kovulsun mu? Tazminat: {pay}', 'staff.limit': 'Bu görev için sınıra ulaştın.',
+  'staff.limit': 'Bu görev için sınıra ulaştın.',
   'staff.hired': '{name}, {role} olarak katıldı', 'staff.explain': 'Antrenörler oyuncu gelişimini sağlar, fizyoterapistler sakatlıkları kısaltır, gözlemciler oyuncu keşfeder.',
   'role.staff.manager': 'Teknik direktör', 'role.staff.assistant': 'Yardımcı', 'role.staff.coach': 'Antrenör', 'role.staff.physio': 'Fizyoterapist', 'role.staff.scout': 'Gözlemci',
   'staff.coaching': 'Antrenörlük', 'staff.judgingAbility': 'Yetenek değerlendirme', 'staff.judgingPotential': 'Potansiyel değerlendirme', 'staff.physio': 'Fizyoterapi',
@@ -1555,7 +1547,6 @@ Object.assign(tr, {
   "award.lgManagerMe.body": "{manager}, {season} için {comp} Yılın Teknik Direktörü ödülünü kazandı.\n\nİkinci olan {runner} oldu.",
   "award.lgManager": "{last} Yılın Teknik Direktörü seçildi",
   "award.lgManager.body": "{manager}, {season} için {comp} Yılın Teknik Direktörü ödülünü kazandı.\n\nİkinci olan {runner} oldu.",
-  "group.hidden": "Gizli",
   "foot.LO": "Sadece Sol",
   "foot.RO": "Sadece Sağ",
   "transfer.releaseBlocked": "Yönetim {player} ayrılığını engelledi",
@@ -2451,8 +2442,7 @@ Object.assign(tr, {
   "comp.through.body": "{club}, {opp} takımını yendi ve {round} turunu geçti.",
   "comp.throughEurope": "{club}, {comp} turnuvasında bir üst tura çıktı",
   "comp.throughEurope.body": "{club}, {round} turunda {opp} takımını eledi ve Avrupa'da yoluna devam ediyor.",
-  "comp.playoffThrough": "{club}, {comp} turnuvasında ilerledi",
-  "comp.playoffThrough.body": "{club}, {opp} takımını yendi ve play-off'larda yoluna devam ediyor.",
+  
   "comp.out": "{club}, {comp} turnuvasından elendi",
   "comp.out.body": "{round} turunda {opp} çok güçlüydü.",
   "comp.lostFinal": "{club}, {comp} finalini kaybetti",
@@ -2623,8 +2613,6 @@ Object.assign(tr, {
   "tr.f.scouted": "Sadece izlenenler",
   "tr.sctTip": "İzlendi – gözlemcilerin bu oyuncuyu tanıyor",
   "loan.recall": "Kiralıktan geri çağır",
-  
-  
   "loan.recalledNews": "{player} kiralıktan geri çağrıldı",
   "loan.terminate": "Kiralık sözleşmesini sonlandır",
   "loan.recalled": "{player} kiralıktan geri çağrıldı",
@@ -2637,7 +2625,6 @@ Object.assign(tr, {
   "loan.recalledNews.body": "{club1}, {player} adlı oyuncuyu {club2} kulübündeki kiralıktan geri çağırmaya karar verdi.\n\nYarın {club3} takımına dönecek.",
   "loan.terminatedNews": "{player} adlı oyuncunun kiralık sözleşmesi sonlandırıldı",
   "loan.terminatedNews.body": "{club1}, {player} adlı oyuncunun kiralık sözleşmesini sonlandırmaya karar verdi.\n\nYarın {club3} takımına dönecek.",
-  
   "loan.onLoanAt": "{club} kulübünde kiralık.",
   "injury.awol": "izinsiz yok",
   "awol.gone": "{player} firar etti",
@@ -3098,17 +3085,13 @@ Object.assign(tr, {
   "cl.pl.physioWho": "{player} hakkında rapor hazırlamasını istediğin fizyoterapisti belirt:",
   "cl.pl.coachWho": "{player} hakkında rapor hazırlamasını istediğin antrenörü belirt:",
   "cl.pl.releaseQ": "{player} serbest bırakılsın mı?",
-  "staffrep.physio": "{player} hakkında fizyoterapist raporu",
-  "staffrep.physio.body": "{by}: {player} {prone} Şu anda {cond}.",
-  "staffrep.prone.high": "sakatlanmaya yatkın bir oyuncu.",
-  "staffrep.prone.normal": "çoğu oyuncudan daha fazla sakatlanmaya yatkın değil.",
-  "staffrep.prone.low": "nadiren sakatlanıyor.",
-  "staffrep.cond.top": "zirve kondisyonda",
-  "staffrep.cond.ok": "iyi durumda",
-  "staffrep.cond.tired": "yorgun ve dinlenmeye ihtiyacı var",
+  
+  
   "staffrep.coach": "{player} hakkında antrenör raporu",
   "staffrep.coach.body": "{by}: {player} şu anda {now} ve ileride {future} olabilir.",
   "staffrep.lvl.world": "dünya klasında bir oyuncu",
+  "staffrep.physio.long": "{by} raporunda {player} oyuncusunun formu hakkında uzun vadeli endişeleri olduğunu belirtti.",
+  "staffrep.physio.none": "{by} raporunda {player} hakkında uzun vadeli bir endişesi olmadığını belirtti.",
   "staffrep.lvl.top": "üst düzey bir oyuncu",
   "staffrep.lvl.good": "iyi bir oyuncu",
   "staffrep.lvl.decent": "yeterli bir oyuncu",
@@ -3453,7 +3436,6 @@ Object.assign(tr, {
   "award.playerOfYear.body": "{player}, {comp} Yılın Oyuncusu seçildi.",
   "award.topScorer.body": "{player}, sezonu {goals} golle {comp} gol kralı olarak bitirdi.",
   "job.filled.body": "{club} başka bir teknik direktör atadı, bu yüzden iş artık müsait değil.",
-  "staff.hired.body": "{name}, kulübe {role} olarak katıldı.",
   "cl.hof.janDec": "Ocak - Aralık",
   "cl.hof.janDecShort": "Oca - Ara",
   "cl.hof.noClub": "Kulüp/Ülke Yok",

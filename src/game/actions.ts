@@ -538,8 +538,7 @@ function staffReport(pid: number, staffId: number): string {
     // en dårlig fysioterapeut tager fejl med op til et par point (*estimeret*)
     const seen = Math.max(1, Math.min(20, ip + Math.round((rng.next() - 0.5) * (20 - s.attrs.physio) / 4)));
     const prone = seen >= 14 ? 'high' : seen >= 9 ? 'normal' : 'low';
-    const cond = p.condition >= 90 ? 'top' : p.condition >= 75 ? 'ok' : 'tired';
-    addNews({ cat: 'injury', key: 'staffrep.physio', params: { player: name, by, prone: `staffrep.prone.${prone}`, cond: `staffrep.cond.${cond}`, inj: p.injury ? `injury.${p.injury.key}` : '', days: p.injury?.days ?? 0 }, link: { kind: 'player', id: p.id } });
+    addNews({ cat: 'injury', key: prone === 'high' ? 'staffrep.physio.long' : 'staffrep.physio.none', params: { player: name, by }, link: { kind: 'player', id: p.id } });
   } else {
     const k = s.attrs.judgingAbility, kp = s.attrs.judgingPotential;
     const noise = (j: number) => Math.round((rng.next() - 0.5) * (20 - j) * 3);

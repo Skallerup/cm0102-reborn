@@ -169,14 +169,6 @@ export const fr: Record<string, string> = {
   'cm.err.error': "Une erreur s'est produite – veuillez réessayer.", 'cm.err.network': "Pas de connexion.", 'cm.err.auth': "Votre profil n'a pas pu être vérifié.", 'cm.err.noProfile': "Créez d'abord un profil.", 'cm.err.newProfile': "Jouez au moins une saison (envoyée aux classements) avant de pouvoir voter – cela garantit des sondages équitables.", 'cm.err.budget': "Vous avez utilisé vos 10 votes. Retirez un vote pour voter pour autre chose.", 'cm.err.closed': "Les votes sont clos pour cette suggestion.", 'cm.err.limit': "Vous avez été très actif – veuillez patienter un instant.", 'cm.err.short': "Merci d'en écrire un peu plus.", 'cm.err.language': "Merci de rester courtois.", 'cm.err.nopoll': "Il n'y a pas de sondage en ce moment.",
   
   
-  
-  
-  
-  
-  
-  
-  
-  
   'opt.theme.gold': "Or (soutiens)", 'opt.theme.retro': "Classique", 'land.supportLine': "Le jeu est gratuit et construit avec la communauté.", 'land.community': "Voir les suggestions et voter →",
   'navg.team': "Équipe", 'navg.matches': "Matchs", 'navg.market': "Marché des transferts", 'navg.club': "Club", 'navg.manager': "Entraîneur", 'navg.community': "Communauté",
   'trial.invite': "Inviter à l'essai", 'trial.invited': "Il vient pour un essai de deux semaines – vous pouvez le suivre dans Recrutement.", 'trial.onTrial': "À l'essai jusqu'au {date}", 'trial.until': "L'essai se termine le {date}", 'trial.title': "Joueurs à l'essai ({n}/{max})", 'trial.empty': "Aucun joueur à l'essai. Invitez des joueurs libres depuis leur fiche – les entraîneurs apprennent à les connaître en deux semaines.", 'trial.known': "connu à {pct} %", 'trial.ends': "se termine le {date}", 'trial.send': "Renvoyer chez lui",
@@ -812,7 +804,7 @@ export const fr: Record<string, string> = {
   'staff.result.ok': '{name} vous a rejoint !', 'staff.result.limit': "Vous avez atteint la limite pour ce rôle – licenciez d'abord quelqu'un.",
   'staff.result.refused': '{name} ne veut pas quitter son club actuel.', 'staff.result.money': "Le club n'a pas les moyens de payer l'indemnité.",
   'staff.explain2': "Le staff sans emploi ne coûte que son salaire. Le staff d'autres clubs exige une indemnité (environ six mois de salaire) et rejoint rarement un club plus petit. Un licenciement coûte 12 semaines de salaire.", 'staff.hire': 'Engager', 'staff.available': 'Disponibles', 'staff.role': 'Rôle', 'staff.fire': 'Licencier', 'staff.hireBtn': 'Engager',
-  'staff.fireConfirm': 'Licencier {name} ? Indemnité : {pay}', 'staff.limit': 'Vous avez atteint la limite pour ce rôle.',
+  'staff.limit': 'Vous avez atteint la limite pour ce rôle.',
   'staff.hired': '{name} a rejoint le club en tant que {role}', 'staff.explain': 'Les entraîneurs font progresser les joueurs, les kinés réduisent la durée des blessures et les recruteurs découvrent des joueurs.',
   'role.staff.manager': 'Entraîneur principal', 'role.staff.assistant': 'Adjoint', 'role.staff.coach': 'Entraîneur', 'role.staff.physio': 'Kiné', 'role.staff.scout': 'Recruteur',
   'staff.coaching': 'Entraînement', 'staff.judgingAbility': 'Évaluation du niveau', 'staff.judgingPotential': 'Évaluation du potentiel', 'staff.physio': 'Kinésithérapie',
@@ -1555,7 +1547,6 @@ Object.assign(fr, {
   "award.lgManagerMe.body": "{manager} a remporté le trophée de l'entraîneur de l'année en {comp} pour {season}.\n\nLe dauphin est {runner}.",
   "award.lgManager": "{last} élu entraîneur de l'année",
   "award.lgManager.body": "{manager} a remporté le trophée de l'entraîneur de l'année en {comp} pour {season}.\n\nLe dauphin est {runner}.",
-  "group.hidden": "Masqué",
   "foot.LO": "Gaucher exclusivement",
   "foot.RO": "Droitier exclusivement",
   "transfer.releaseBlocked": "La direction bloque le départ de {player}",
@@ -2451,8 +2442,7 @@ Object.assign(fr, {
   "comp.through.body": "{club} a battu {opp} et se qualifie à l'issue du {round}.",
   "comp.throughEurope": "{club} qualifié pour le tour suivant en {comp}",
   "comp.throughEurope.body": "{club} élimine {opp} lors du {round} et reste en lice en Europe.",
-  "comp.playoffThrough": "{club} qualifié en {comp}",
-  "comp.playoffThrough.body": "{club} a battu {opp} et poursuit les barrages.",
+  
   "comp.out": "{club} éliminé de {comp}",
   "comp.out.body": "{opp} était trop fort lors du {round}.",
   "comp.lostFinal": "{club} s'incline en finale de {comp}",
@@ -2623,8 +2613,6 @@ Object.assign(fr, {
   "tr.f.scouted": "Observés uniquement",
   "tr.sctTip": "Observé – vos recruteurs connaissent ce joueur",
   "loan.recall": "Rappeler de prêt",
-  
-  
   "loan.recalledNews": "{player} rappelé de prêt",
   "loan.terminate": "Mettre fin au prêt",
   "loan.recalled": "{player} rappelé de prêt",
@@ -2637,7 +2625,6 @@ Object.assign(fr, {
   "loan.recalledNews.body": "{club1} a décidé de rappeler {player} de son prêt à {club2}.\n\nIl rejoindra {club3} demain.",
   "loan.terminatedNews": "Prêt de {player} terminé",
   "loan.terminatedNews.body": "{club1} a décidé de mettre fin au prêt de {player}.\n\nIl rejoindra {club3} demain.",
-  
   "loan.onLoanAt": "En prêt à {club}.",
   "injury.awol": "absent sans autorisation",
   "awol.gone": "{player} disparaît sans prévenir",
@@ -3098,17 +3085,13 @@ Object.assign(fr, {
   "cl.pl.physioWho": "Indiquez le kiné qui doit rédiger un rapport sur {player} :",
   "cl.pl.coachWho": "Indiquez l'entraîneur qui doit rédiger un rapport sur {player} :",
   "cl.pl.releaseQ": "Libérer {player} ?",
-  "staffrep.physio": "Rapport du kiné sur {player}",
-  "staffrep.physio.body": "{by} : {player} {prone} Actuellement, il est {cond}.",
-  "staffrep.prone.high": "est sujet aux blessures.",
-  "staffrep.prone.normal": "n'est pas plus sujet aux blessures que la plupart des joueurs.",
-  "staffrep.prone.low": "se blesse rarement.",
-  "staffrep.cond.top": "au meilleur de sa forme",
-  "staffrep.cond.ok": "en bonne forme",
-  "staffrep.cond.tired": "fatigué et a besoin de repos",
+  
+  
   "staffrep.coach": "Rapport de l'entraîneur sur {player}",
   "staffrep.coach.body": "{by} : {player} est actuellement {now} et pourrait devenir {future}.",
   "staffrep.lvl.world": "un joueur de classe mondiale",
+  "staffrep.physio.long": "{by} a indiqué dans son rapport qu'il a des inquiétudes à long terme concernant la forme de {player}.",
+  "staffrep.physio.none": "{by} a indiqué dans son rapport qu'il n'a aucune inquiétude à long terme concernant {player}.",
   "staffrep.lvl.top": "un joueur de haut niveau",
   "staffrep.lvl.good": "un bon joueur",
   "staffrep.lvl.decent": "un joueur correct",
@@ -3453,7 +3436,6 @@ Object.assign(fr, {
   "award.playerOfYear.body": "{player} a été élu joueur de l'année de {comp}.",
   "award.topScorer.body": "{player} termine la saison meilleur buteur de {comp} avec {goals} buts.",
   "job.filled.body": "{club} a nommé un autre entraîneur ; le poste n'est donc plus disponible.",
-  "staff.hired.body": "{name} a rejoint le club en tant que {role}.",
   "cl.hof.janDec": "Janvier - décembre",
   "cl.hof.janDecShort": "Janv. - déc.",
   "cl.hof.noClub": "Sans club/nation",

@@ -1,5 +1,5 @@
 {
- "total": 126,
+ "total": 114,
  "areas": {
   "common": 1,
   "top": 2,
@@ -7,25 +7,25 @@
   "navg": 1,
   "inbox": 2,
   "attr": 7,
-  "group": 2,
+  "group": 1,
   "player": 7,
-  "transfer": 6,
+  "transfer": 5,
   "neg": 1,
   "cl": 50,
   "tac": 1,
   "fix": 2,
   "cm": 2,
   "stage": 3,
-  "comp": 3,
+  "comp": 2,
   "role": 1,
-  "staff": 3,
+  "staff": 1,
   "club": 6,
   "exp": 2,
   "cmaw": 2,
   "intl": 8,
   "blocked": 1,
   "contract": 1,
-  "staffrep": 10,
+  "staffrep": 3,
   "eur": 1
  }
 }

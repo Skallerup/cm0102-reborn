@@ -1239,7 +1239,7 @@ function tieNews(comp: Competition, tie: Tie) {
   const loser = tie.winner === tie.a ? tie.b : tie.a;
   const euro = comp.type === 'continental';
   const final = tie.stage === 'F' || tie.stage === 'F2';
-  if (!final) asOwner(tie.winner, () => addNews({ cat: 'match', key: comp.type === 'playoff' ? 'comp.playoffThrough' : euro ? 'comp.throughEurope' : 'comp.through', params: { club: g.clubs[tie.winner!].name, comp: comp.name, opp: g.clubs[loser]?.name ?? '', round: tie.stage }, link: { kind: 'comp', id: comp.id } }));
+  if (!final) asOwner(tie.winner, () => addNews({ cat: 'match', key: euro ? 'comp.throughEurope' : 'comp.through', params: { club: g.clubs[tie.winner!].name, comp: comp.name, opp: g.clubs[loser]?.name ?? '', round: tie.stage }, link: { kind: 'comp', id: comp.id } }));
   asOwner(loser, () => addNews({ cat: 'match', key: final ? (comp.type === 'playoff' ? 'comp.playoffLost' : 'comp.lostFinal') : 'comp.out', params: { club: g.clubs[loser]?.name ?? '', comp: comp.name, opp: g.clubs[tie.winner!]?.name ?? '', round: tie.stage }, link: { kind: 'comp', id: comp.id } }));
 }
 

@@ -183,7 +183,7 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   if (n.key === 'transfer.cmBidRej' && typeof p.why === 'number') p.reasons = cmRejWhy(p.why, String(p.comp ?? ''));
   // 0x8ddc70: "<Player>{s} transfer" – genitiven efter spillerens navn
   if (n.key === 'transfer.cmDelay') p.playerS = possessiveName(String(p.player ?? ''));
-  if (n.key.startsWith('staffrep.')) for (const k of ['prone', 'cond', 'inj', 'now', 'future']) if (typeof p[k] === 'string' && p[k]) p[k] = t(String(p[k]));
+  if (n.key.startsWith('staffrep.')) { p.playerS = possessiveName(String(p.player ?? '')); for (const k of ['now', 'future']) if (typeof p[k] === 'string' && p[k]) p[k] = t(String(p[k])); }
   if (n.key.startsWith('intl.')) { if (typeof p.nation === 'string') p.nation = natName(p.nation); if (typeof p.runnerUp === 'string') p.runnerUp = natName(p.runnerUp); if (typeof p.opp === 'string' && p.opp) p.opp = natName(p.opp); }
   // "Ryan Giggs and Matthew Williams" (navnene gemmes med & imellem)
   if (typeof p.names === 'string' && p.names.includes(' & ')) { const ns = p.names.split(' & '); p.names = `${ns.slice(0, -1).join(', ')} ${t('common.and')} ${ns.at(-1)}`; }
