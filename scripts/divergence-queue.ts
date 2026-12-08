@@ -372,6 +372,7 @@ const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
   { re: /^økonomi: saldo ±1 %/, maxDay: '2001-07-14', why: 'afgjort: startsaldoen er tilfældig (init_for_club ± rand), drift-Δ blandede fortegn i 3 frø (notes/dq05-NOTES.md); månedsslut-måling rettet (finBefore)' },
   { re: /stab: manager/, maxDay: '2001-07-14', why: 'afgjort som dag 1-punkt: oraklets 14/7-billede har dagens kampe/ansættelser (notes/dq06-rep80-NOTES.md)' },
   { re: /^tabel: /, maxDay: '2001-08-31', why: 'afgjort: målefejl i tabPost (64037555), rest = kampprogram/støj (notes/dq28-NOTES.md)' },
+  { re: /CA Δ fra start 24-29/, why: 'afgjort: støj – grupperet efter hver sides egen start-CA/PA er PA−CA/CA-niveau/kampe ens; klubbernes inddata dag 1 ens; parret 30/6 +0,25/−0,06/+0,29 (notes/dq21-NOTES.md)' },
   { re: /CA Δ fra start 21-23/, why: 'afgjort: ikke spilletid/udviklingskald; inden for ét orakelfrøs støj (notes/dq16-NOTES.md)' },
   { re: /sæsonpost investments/, why: 'afgjort: støj – store begivenheder følger formændenes np, trukket pr. frø i begge (notes/dq23-NOTES.md)' },
   { re: /interestOut/, why: 'afgjort: støj – renten 0x59c516 er 1:1, forskellen er saldoen ved månedsslut (notes/dq24-NOTES.md)' },
