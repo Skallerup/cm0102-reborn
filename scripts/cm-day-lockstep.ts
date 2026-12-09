@@ -233,6 +233,7 @@ const engClub = (cid: number) => !!cid && g.clubs[cid]?.nation === eng;
 /** leje slut: lejerne ved forrige billede (spiller → "moderklub>lejeklub") og antallet af afsluttede siden spilstart */
 const loanSeen = new Map<number, string>();
 const holdPrev = new Map<string, Set<number>>();
+const holdMgr = new Map<number, [number, number]>();   // HOLDCLUB: managerne (oraklets club +0xcf / Club.manager) ved forrige billede
 /** klubløse: originalens personer (se compare) */
 const inMem = new Set<number>(), knownIds = new Set<number>();
 let seenFree0 = false;
@@ -717,6 +718,8 @@ function compareDay(v: View) {
       if (c.nation !== eng) continue;
       const ix = v.clubByName.get(c.name); if (ix === undefined) continue;
       const lg = /^H/.test(String(c.league)) ? 'NL' : String(c.league);
+      // HOLDCLUB=1: 'andet' pr. klub og side + managerskifte siden forrige billede (club +0xcf / Club.manager)
+      const hc = { O: 0, V: 0 }, mO = m.u32(v.C + 0x245 * ix + 0xcf), mV = c.manager ?? -1;
       // vores
       const st = g.cmPlan?.[c.id];
       if (st) {
@@ -727,6 +730,8 @@ function compareDay(v: View) {
           if (cur.has(h)) continue;
           const p = g.players[h];
           put('V', lg, 'tabt');
+          const whyV = !p ? 'væk' : p.club !== c.id ? 'x' : tg.has(h) ? 'mål' : p.cmFit?.inj ? 'skadet' : (p.cmContract?.b4e ?? 0) & 3 ? 'liste' : 'andet';
+          if (whyV === 'andet') hc.V++;
           put('V', lg, !p ? 'væk' : p.club !== c.id ? (p.loan?.from === c.id ? 'udlejet' : p.club ? 'skiftet' : 'fri') : tg.has(h) ? 'mål' : p.cmFit?.inj ? 'skadet' : (p.cmContract?.b4e ?? 0) & 3 ? 'liste' : 'andet');
         }
         for (const h of cur) if (g.players[h]?.cmFit?.inj) put('V', lg, 'skadet indehaver');
@@ -749,9 +754,15 @@ function compareDay(v: View) {
           else if (injB && m.s32(injB + 31 * h + 0xe) !== -1) why = 'skadet';
           else { const k = contractAt(v, m.s32(rowOf(v, h))); if (k && m.u8(k + 0x4e) & 3) why = 'liste'; }
           put('O', lg, why);
+          if (why === 'andet') hc.O++;
         }
         if (injB) for (const h of cur) if (m.s32(injB + 31 * h + 0xe) !== -1) put('O', lg, 'skadet indehaver');
         holdPrev.set(`o${ix}`, cur);
+      }
+      if (process.env.HOLDCLUB) {
+        const pm = holdMgr.get(c.id);
+        if (pm) console.log(`[holdc ${today}] ${lg} ${c.name.replace(/ /g, '_')} O ${hc.O} ${+(pm[0] !== mO)} V ${hc.V} ${+(pm[1] !== mV)}`);
+        holdMgr.set(c.id, [mO, mV]);
       }
     }
     for (const k of Object.keys(R).sort()) console.log(`[hold ${today}] ${k} ` + Object.entries(R[k]).map(([a, b]) => `${a}:${b}`).join(' '));

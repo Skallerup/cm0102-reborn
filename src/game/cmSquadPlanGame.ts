@@ -104,7 +104,8 @@ function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, 
     id: p.id, generated: cmGenerated(g, p), job: 0xb, age: ageOn(p.dob, g.date), clubId: p.club,
     b5a: sh(p, 'pressure'), b5b: sh(p, 'professionalism'), value: Math.round(p.value * GBP), joinedDay: joined.day, joinedYear: joined.year,
     rec: playerRecord(p),
-    contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b45: c.b45, b49: 0, b4e: c.b4e ?? 0, b4f: c.b4f ?? ((statusCode(p) << 4) | 10),
+    // +0x49 (0x83d26e): hovedkontraktens «sat fri ved udløb» (Contract.cmB49, cmContractManager.ts) udelukker ham fra planen; lejekontrakten har 0
+    contract: c ? { b3d: c.b3d, b3e: c.b3e, b3f: c.b3f, b45: c.b45, b49: !li && p.contract?.cmB49 ? 1 : 0, b4e: c.b4e ?? 0, b4f: c.b4f ?? ((statusCode(p) << 4) | 10),
       // +0x35: type & 0x3f (Contract.cmType, 2 = almindelig), deltid = bit 0x80 (som cmContractGame.ts) – trin 7 (0x83da02) tester (type & 0x3f) == 2
       b35: li ? (p.loan!.ended ? 7 : 6) : (p.contract?.cmType ?? 2) | (p.contract?.partTime ? 0x80 : 0), endDay: end.day, endYear: end.year,
       wage: startCall ? -1 : Math.round((p.contract?.wage ?? 0) * (li ? p.loan!.share ?? 0 : 1) * GBP) } : null,
