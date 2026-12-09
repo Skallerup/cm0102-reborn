@@ -2352,3 +2352,7 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 .cx-po-score.go { cursor: pointer; }
 .cx-po-mark { color: #5fe6ff; font-size: 13px; font-weight: 800; text-align: center; }
 @media (max-width: 760px) { .cx-po-row { grid-template-columns: 38px 22px minmax(0, 1fr) 44px 12px minmax(0, 1fr) 22px 38px; gap: 3px; } .cx-po-agg, .cx-po-score { font-size: 16px; } }
+
+/* spillere uden for EU (udlændinge i klubbens land): lilla navn som i originalens trup (billede 9/12; farven målt #cfa6f9) */
+:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-name.noneu, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-orig .cx-sq-name.noneu, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-exch .cx-sq-name.noneu { color: #cfa6f9; }
+:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-name.noneu:hover { color: var(--cx-gold); }

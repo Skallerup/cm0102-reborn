@@ -66,6 +66,14 @@ export function cmEuCitizenIn(g: GameState, p: Player, nation: number | undefine
   if (c === 'Italy') return true;
   return c === 'Denmark' && (pn === 'Iceland' || pn === 'Norway' || pn === 'Liechtenstein');
 }
+/** Klassisk tema: spillerens navn i lilla (ejerens billede 9/12 af originalens trup): udlænding uden for EU i sin klub – ikke EU-borger (0x53d740(staff, 0)
+ *  – nation og anden nation) og udlænding i klubbens land (0x53d980). *Antaget* ud fra billedet (Zuma/Sydafrika og Ashvetia/Georgien lilla, danskere,
+ *  svensker og færing hvide); selve tegnerutinen er ikke læst i exe'en. Gælder alle databaser. */
+export function cmNonEuForeign(g: GameState, p: Player): boolean {
+  if (p.club === undefined || p.club < 0) return false;
+  const club = g.clubs[p.club];
+  return !!club && !cmEuCitizen(g, p) && cmForeignIn(g, p, club.nation);
+}
 /** de britiske øer (0x53d9cf: England [0x9cf2e4], Skotland [0x9cf45c], Wales [0x9cf510], Nordirland [0x9cf3e4], Irland [0x9cf2dc]) */
 const BRIT_ISLES = new Set(['England', 'Scotland', 'Wales', 'Northern Ireland', 'Republic of Ireland']);
 /** 0x53d980(staff, land, 1): udlænding i landet – ingen af hans nationer er landet; de britiske øer er ikke udlændinge for hinanden (begge

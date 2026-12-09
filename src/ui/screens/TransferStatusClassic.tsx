@@ -16,6 +16,7 @@ import { compName, currencySymbol, fromCurExact, getCurrency, money, moneyFull, 
 import { posStr } from '../components';
 import { jobTerms } from '../../game/board';
 import { useGame, useRouteState, useRouteStateClear } from '../core';
+import { cmNonEuForeign } from '../../game/cmPermit';
 import { CxDrop, CxPm, useClassicDialog, ClassicFoot } from '../classic';
 import { cmMarketOn, statusCode } from '../../game/cmPlayerData';
 import { cmGbp } from '../../game/cmMoney';
@@ -350,7 +351,7 @@ function OldBidPanel({ p, loan, onClose, onSent }: { p: Player; loan: boolean; o
               <div key={x.id} className="cx-sq-row">
                 <button className="cx-selbtn cx-orig" onClick={() => { setSwap([...swap, x.id]); setExch(false); }}> </button>
                 <span className="cx-sq-tag" />
-                <button className="cx-sq-name" onClick={() => { setSwap([...swap, x.id]); setExch(false); }}>{x.last}{x.first ? `, ${x.first[0]}` : ''}</button>
+                <button className={`cx-sq-name ${cmNonEuForeign(g, x) ? 'noneu' : ''}`} onClick={() => { setSwap([...swap, x.id]); setExch(false); }}>{x.last}{x.first ? `, ${x.first[0]}` : ''}</button>
                 <span className="cx-sq-info">{posStr(x)}</span>
               </div>
             ))}</div>)}
