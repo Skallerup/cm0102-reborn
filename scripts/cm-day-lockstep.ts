@@ -1108,7 +1108,39 @@ function compareDay(v: View) {
   // art 5 = ikke-spillernes skifter (0x68f9c0 @0x690432 managerskift klub → klub, 0x8c9720 @0x8c99bf job uden spillerpost) – vores Staff.moves
   for (const s of Object.values(g.staff)) for (const mv of s.moves ?? []) {
     if (mv.date < start || mv.date > today || (!engClub(mv.from) && !engClub(mv.to))) continue;
+    // som oraklets side (userDeal): menneskets klub (Arsenal på ferie) holdes ude – før talte Arsenals stabsskifter kun hos os (dq-04: 1 pr. frø)
+    if (mv.from === g.userClub || mv.to === g.userClub) continue;
     ourKinds['art 5'] = (ourKinds['art 5'] ?? 0) + 1;
+  }
+  // ART5_DUMP=<fil> (dq-04, 9/12): art 5 begge sider (sidste billede vinder) – [dato, fra, til, sum, jobkode/rolle, brugerens klub, spillerpost, navn]
+  if (process.env.ART5_DUMP) {
+    const cn = (ix: number) => (ix >= 0 ? str(m, v.C + 0x245 * ix + 4, 51) : '');
+    const userName = g.clubs[g.userClub]?.name ?? '';
+    const mem: unknown[] = [], ours: unknown[] = [];
+    for (let i = 0; i < nT; i++) {
+      const r = arr + 37 * i, d = dayIso(m.s16(r + 0x1d), m.s16(r + 0x1f)); if (!d || d < start || d > today || m.u8(r + 0x1c) !== 5) continue;
+      const from = m.s32(r + 0x14), to = m.s32(r + 0x10); if (!engIx(from) && !engIx(to)) continue;
+      const a = v.byId.get(m.s32(r)), st = v.S + 0x6e * m.s32(r);
+      mem.push([d, cn(from), cn(to), m.s32(r + 0x18), m.u8(st + 0x3d), cn(from) === userName || cn(to) === userName ? 1 : 0, a?.pr ? 1 : 0, a?.last ?? '']);
+    }
+    for (const s of Object.values(g.staff)) for (const mv of s.moves ?? []) {
+      if (mv.date < start || mv.date > today || (!engClub(mv.from) && !engClub(mv.to))) continue;
+      ours.push([mv.date, g.clubs[mv.from]?.name ?? '', g.clubs[mv.to]?.name ?? '', mv.fee, s.role, mv.from === g.userClub || mv.to === g.userClub ? 1 : 0, s.cmId !== undefined && !s.exPlayer ? 1 : 0, s.last]);
+    }
+    // stabens antal pr. jobkode/rolle: engelske klubber (efter division) og klubløse
+    const sm: Record<string, number> = {}, so: Record<string, number> = {};
+    for (const a of v.people) {
+      if (!a.np) continue;
+      const job = m.u8(a.st + 0x3d); if (job < 5 || job > 12) continue;
+      const ix = a.clubAdr ? (a.clubAdr - v.C) / 0x245 : -1;
+      const key = ix < 0 ? `ledig ${job}` : engIx(ix) ? `eng ${job} ${g.leagues[clubByName.get(cn(ix))?.league ?? '']?.tier ?? '?'}` : '';
+      if (key) sm[key] = (sm[key] ?? 0) + 1;
+    }
+    for (const s of Object.values(g.staff)) {
+      const key = !s.club ? `ledig ${s.role}` : engClub(s.club) ? `eng ${s.role} ${g.leagues[g.clubs[s.club].league]?.tier ?? '?'}` : '';
+      if (key) so[key] = (so[key] ?? 0) + 1;
+    }
+    writeFileSync(`${process.env.ART5_DUMP}.${today}`, JSON.stringify({ today, mem, ours, sm, so }));
   }
   for (const k of new Set([...Object.keys(memKinds), ...Object.keys(ourKinds)])) dist(`transfers: ${k} (England, siden spilstart)`, ourKinds[k] ?? 0, memKinds[k] ?? 0);
   dist('transfers: originalens handler (parret spiller) også hos os', sameDeal, memPairedDeals);
