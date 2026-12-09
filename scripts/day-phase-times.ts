@@ -31,13 +31,16 @@ const rep = function (this: unknown, k: string, v: unknown) { return this === gs
 // HASH=1: rå JSON af gs() – feltrækkefølgen og de gamle kopier g.rng/g.cmCarry (skrives kun ved gem) tæller med, så et indlæst gem giver en anden
 // hash end et sammenhængende forløb, selv om spillet er ens (6/12: 12-27 45cdc85f mod 414eb975 – samme spil). Kun til on/off-sammenligning fra
 // SAMME start. HASH=canon: sorterede felter uden g.rng/g.cmCarry + carry.ts' modultilstand – ens for sammenhængende og gemt/indlæst spil.
-const canon = function (this: unknown, k: string, v: unknown) {
-  if (this === gs() && (k === 'id' || k === 'rng' || k === 'cmCarry')) return undefined;
+// (9/12) felterne springes over, når selve gs() sorteres: replaceren får den sorterede kopi som `this` for dens felter, ikke gs(), så en
+// `this === gs()`-kontrol ramte aldrig – g.rng (talrækken, som kun gem/notify skriver ind) talte med, og et gem midt i forløbet gav en anden
+// hash for et uændret spil (12-9: 56567e02 mod 24acc204, alle felter + carry ens).
+const SKIP_TOP = new Set(['id', 'rng', 'cmCarry']);
+const canon = function (this: unknown, _k: string, v: unknown) {
   if (v instanceof Map) return { __map: [...v] };
   if (v instanceof Set) return { __set: [...v] };
   if (!v || typeof v !== 'object' || Array.isArray(v) || ArrayBuffer.isView(v)) return v;
-  const o = v as Record<string, unknown>, out: Record<string, unknown> = {};
-  for (const key of Object.keys(o).sort()) out[key] = o[key];
+  const o = v as Record<string, unknown>, out: Record<string, unknown> = {}, top = v === gs();
+  for (const key of Object.keys(o).sort()) if (!top || !SKIP_TOP.has(key)) out[key] = o[key];
   return out;
 };
 const CANON = process.env.HASH === 'canon';
