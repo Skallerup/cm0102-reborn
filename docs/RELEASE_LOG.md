@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-09 – Skudt live (v0.48.70): errfilter: visibleStallMs/STALL_MS 20 s (continueTrace + newGameTrace tp), banner/dbSize-fallback uændret. dq-03 klubløse = målefejl i lockstep (pensionister job 16 + 30/6 før dagsskift). dq-08 prize = kampudfald (SETTLED)
 - 2026-12-09 – Skudt live (v0.48.69): noneu-hover: .cx-sq-orig/.cx-exch .noneu:hover = lilla + hvid understregning (ejerens melding)
 - 2026-12-09 – Skudt live (v0.48.68): purple-nonEU: cmNonEuForeign (cmEuCitizen 0x53d740 + cmForeignIn 0x53d980), farve #cfa6f9 fra ejerens billede (FCK 12/7-01); trup (alle views) + TransferStatus-byttelisten. Regel antaget (ingen tegnerutine fundet i exe-noterne)
 - 2026-12-09 – Skudt live (v0.48.67): perf-slinc: cmSlOfferInline – lazyValues én gang pr. VALUES-post, refreshClub kontraktadresse pr. hukommelse, writeFutFlags springer tom futFree over; contracts 1337→1162 ms/dag (14/7–5/9), fp uændret e67dc6fbdfcf98ba, canon-hash 1/9→4/9 ens. Dirty-sæt kræver ændringsmelding fra 31 steder (NOTES)

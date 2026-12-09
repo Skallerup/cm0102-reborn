@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.70',
+    date: '2026-12-09',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Admin-fejllisten viser ikke længere forladte eller genindlæste Continue-/nyt spil-sider, medmindre spillet reelt stod stille i mindst 20 s, mens fanen var synlig.", en: "The admin error list no longer shows Continue/new-game pages that were left or reloaded unless the game really stood still for at least 20 s while the tab was visible." },
+    ],
+  },
+  {
     version: '0.48.69',
     date: '2026-12-09',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
