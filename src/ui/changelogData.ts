@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.68',
+    date: '2026-12-09',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Truppen: spillere uden for EU, der er udlændinge i klubbens land, står nu med lilla navn som i originalen.", en: "Squad: non-EU players who are foreigners in the club's country now show their name in purple, as in the original." },
+    ],
+  },
+  {
     version: '0.48.67',
     date: '2026-12-09',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
