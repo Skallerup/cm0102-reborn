@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.58',
+    date: '2026-12-09',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Et andet gult kort tæller nu som to gule og ét rødt i kampens og turneringens kortstatistik, som i originalen.", en: "A second yellow card now counts as two yellows and one red in match and competition card stats, as in the original." },
+    ],
+  },
+  {
     version: '0.48.57',
     date: '2026-12-09',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
