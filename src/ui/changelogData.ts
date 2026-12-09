@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.66',
+    date: '2026-12-09',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Continue: bjælken rykker nu også under kontraktfasen, så den ikke står stille i lang tid på langsomme telefoner.", en: "Continue: the progress bar now also moves during the contracts phase instead of standing still for a long time on slow phones." },
+    ],
+  },
+  {
     version: '0.48.65',
     date: '2026-12-09',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
