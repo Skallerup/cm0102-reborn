@@ -758,6 +758,10 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   m.w32(0xae2d14, EURO0);
   if (g.cmBoard) { m.w32(0xb67a44, MMOBJ); m.w32(MMOBJ, MMREC); }
   m.w32(0xadadfc, COMP0);
+  // [0xae2378] = turneringstabellens længde: databasens turneringer (club_comp + landsholdsturneringerne, id 0–408 i 2001/02) + 0x7f pladser til
+  // venskabskampe/minturneringer (0x5c6710: id ≥ [0xae2378] − 0x7f) – oraklet 14/7: 536 = 409 + 127. Før 0 → 0x84a38f–0x84a3a8 (budlodtrækningens
+  // ×2/×3 for en gyldig division) var aldrig sand
+  { let mx = -1; for (const k of Object.keys(g.cmCompRep ?? {})) mx = Math.max(mx, +k); for (const [id] of divs) mx = Math.max(mx, id); m.w32(0xae2378, mx + 1 + 0x7f); }
   m.w32(VT + 0x98, 0x684790); m.w32(VT + 0x9c, 0x6847b0);
   const leagueClub = new Map<number, number>();
   for (const cid of clubIds) { const lm = /^CM(\d+)$/.exec(g.clubs[cid].league ?? ''); if (lm && !leagueClub.has(+lm[1])) leagueClub.set(+lm[1], cid); }
