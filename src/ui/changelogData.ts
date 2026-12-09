@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.72',
+    date: '2026-12-09',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Udenlandske klubber uden indlæst manager (fx Barcelona, Real Madrid, Valencia) spiller nu europæiske kampe som i originalen – engelske klubbers resultater i Europa er tættere på CM 01/02.", en: "Foreign clubs without a loaded manager (e.g. Barcelona, Real Madrid, Valencia) now play European matches as in the original – English clubs' European results are closer to CM 01/02." },
+    ],
+  },
+  {
     version: '0.48.71',
     date: '2026-12-09',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
