@@ -20,6 +20,7 @@ import { autosaveNow } from '../game/save';
 import { releaseDayMem } from '../game/dayMem';
 import { tabInactive } from '../game/tabLock';
 import { reportError } from '../online/errors';
+import { decideWorkerFallback, workerErrorWhere } from './workerFallback';
 import { noteContinueStep } from '../online/continueTrace';
 import { SLICE_STATS } from '../game/dayProgress';
 
@@ -78,7 +79,7 @@ class WorkerStaleError extends Error {}
 
 /** onerror uden besked og placering = scriptet blev ikke hentet/startet. Tjek, om filen er væk (404/html) → ældre udgivelse; ellers ægte fejl med detaljer. */
 async function classifyWorkerError(e: ErrorEvent): Promise<Error> {
-  const where = e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno ?? 0}:${e.colno ?? 0})` : '';
+  const where = workerErrorWhere(e);
   if (e.message) {
     const err = new Error(`dayWorker: ${e.message}${where}`);
     const st = (e.error as Error | undefined)?.stack;
@@ -198,12 +199,18 @@ async function runDaysNow(opts: Opts): Promise<DayResult> {
     return await inWorker(opts);
   } catch (e) {
     if (e instanceof GameRunError) throw e;
-    if (e instanceof WorkerStaleError) {
-      // arbejder-scriptet fra en ældre udgivelse er væk – ikke en fejl i spillet: kør i hovedtråden og bed om en genindlæsning
-      void import('./UpdateToast').then((m) => m.staleBuildNotice());
-      broken = true;
-      worker?.terminate(); worker = null;
+    const infra = e instanceof WorkerStaleError || (e instanceof Error && /^dayWorker: script failed to load or start without a message/.test(e.message));
+    if (infra) {
+      // (9/12) arbejderen kunne ikke hentes/startet: viser /build.json en ny version, er fanen åben hen over en udgivelse → gem (spillet i
+      // hovedtråden er urørt, ingen halv dag), vis "ny version – genindlæs" og kør ikke videre i hovedtråden. Ellers fallback som før.
+      worker?.terminate(); worker = null; broken = true;
       failPendingSaves();
+      const newer = await import('./versionCheck').then((m) => m.newBuildAvailable(true)).catch(() => false);
+      if (decideWorkerFallback(newer) === 'reload') {
+        try { await import('../game/save').then((m) => m.flushAutosave()); } catch { /* intet spil/ingen lagring */ }
+        void import('./UpdateToast').then((m) => m.staleBuildNotice(true));
+        throw new GameRunError('dayWorker: new version available – reload', gs().date);
+      }
       return runMain(opts);
     }
     // (5/12) arbejderen kunne ikke startes uden nogen besked (iOS Safari m.fl.): spillet kører videre i hovedtråden – ikke en fejl, kun en advarsel
