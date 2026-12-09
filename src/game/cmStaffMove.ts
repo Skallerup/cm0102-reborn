@@ -170,14 +170,17 @@ function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
     // (runde 27, 4/12) den spillende stab: i originalen er +0x39 (klubben, H i 0x844780), +0x3e (dato) og +0x61 (spillerposten) spillerens –
     // oraklets 15/7 (Steve Davis 1321: Northwich, 1.8.2000) – så viljen 0x844780 for job 9/10 får ×0,25 (s->player) og H-siden Northwich.
     // Før: klubløs (H = NULL, ×2,5) og uden ×0,25 → Davis/Leworthy spejdermål 3,7–6,3 pr. uge mod oraklets 0 (viljen 2,1 mod 0,44 hos Wigan)
-    const p: Person = pl ? Object.create(p0, { club: { value: pl.club }, job: { value: p0.job }, joined: { value: isoToCm(pl.cmJoined || g.date) },
-      player: { value: { fut: !!pl.contract?.futureClub } } }) : p0;
+    const p: Person = pl ? playingPerson(g, p0, pl) : p0;
     if (p.job === 5 || p.natJob === 5) continue;                                    // 0x83fa68/0x83fa72: +0x3d = 5 eller +0x28 = 5 (managere)
     out.push({ s, p, w: pl ? playerRestGbp(g, pl) : cmStaffRestGbp(g, s, false), c39: pl ? pl.club : s.club });
   }
   if (sc) sc.memo.staffCands = out;
   return out;
 }
+
+/** den spillende stabsperson (cmExtra med spillerpost): ikke-spillerposten med spillerens +0x39 (klubben), +0x3e (dato) og +0x61 (spillerposten) */
+const playingPerson = (g: GameState, p0: Person, pl: Player): Person => Object.create(p0, { club: { value: pl.club }, job: { value: p0.job },
+  joined: { value: isoToCm(pl.cmJoined || g.date) }, player: { value: { fut: !!pl.contract?.futureClub } } });
 
 /** EU-borger 0x53d740(staff, 0): landets +0x7f = 2 eller Schweiz ([0x9cf4ac]) – (anden nationalitet +0x1e findes ikke i spillet) */
 const euStaff = (g: GameState, s: Staff) => { const n = g.nations[s.nation]?.name ?? ''; return NAT7F.get(n) === 2 || n === 'Switzerland'; };
@@ -385,9 +388,14 @@ function staffTail(g: GameState, cid: number, clubT: number, fire: boolean, hum 
     const s = list[k];
     sl.s13 = s.id;
     let v = T;
-    if (s.cmNp && !s.cmExtra) {
+    // (dq-04 art 5, 9/12) også den spillende stab (cmExtra – spillerposten med ikke-spillerpost, fx Brian Tinnion/Bristol City, +0x3d 15): han er i
+    // originalens hukommelse og vurderes af 0x69d1b0 som alle andre. Før blev han sprunget over (v = T → indehaveren er mål): oraklet 14/7 frø 1 har
+    // 6 af 24 spillende indehavere som mål, vi 24 – de 18 tog ikke de første pladser i 0x83b6e0, så ~20 flere tomme stabspladser fik budget
+    if (s.cmNp && (!s.cmExtra || s.cmMem !== false)) {
       env ??= boardEnv(g, g.date, undefined, true);
-      const p = env.person(s.id);
+      const pl = s.cmExtra ? playingStaffPlayer(g, s) : undefined;
+      const p0 = s.cmExtra ? memStaffPerson(g, s) : env.person(s.id);
+      const p = p0 && pl ? playingPerson(g, p0, pl) : p0;
       if (p && p.np) v = scoreStaffForJob(env, p, cid, sl.role, hum ? assistant_600e90(g, env, cid, own) : env.manager(cid));
       if (FNP.on) FNP.on(0x69d1b0, { club: cid, staff: s.id, job: sl.role, v, tail: 1 });
     }
