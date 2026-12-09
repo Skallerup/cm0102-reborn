@@ -716,6 +716,8 @@ export interface Fixture {
   tv?: number;
   /** (cmWeather.ts) vejret og banen ved kampstarten som originalens engine+0x4756/+1: [vind, nedbør, temperatur, byens vind, banen] */
   wx?: number[];
+  /** fixture +0x2e: kampens dommer (indeks i g.cmRefs.recs) – 0x79c7b0 fra MATCH_DAY 0x6b3c10 (cmOfficials.ts cmPickOfficial) */
+  ref?: number;
   /** (cmWeather.ts) originalens "P-P"-post: den udsatte kamps gamle post med fixture +0x43 = 0xfe (MATCH_DAY 0x6b3d43) – kun i GameState.cmPP */
   pp?: 1;
   /** (kalenderen, runde 10C) originalens fixture-koder fra turneringens rundetabel (Cup-runden +0x07/+0x09/+0x0d/+0x0f/+0x17, skemaet) –

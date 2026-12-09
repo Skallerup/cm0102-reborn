@@ -1,6 +1,6 @@
 // Originalens dommerpuljer ved spilstarten (0x79bf60 – src/game/cmOfficials.ts): filteret pr. land, ranges pr. turnering og fallback uden data.
 import { describe, expect, it } from 'vitest';
-import { buildCmOfficials, officialsForComp, officialsForNation, OF } from '../src/game/cmOfficials';
+import { buildCmOfficials, cmOfficialsSeasonStart, cmPickOfficial, officialOf, officialsForComp, officialsForNation, OF } from '../src/game/cmOfficials';
 import type { GameState } from '../src/game/types';
 
 /** en fuldt udfyldt post (ingen tilfældige felter): nøgle 100·b28 + w22 */
@@ -51,5 +51,50 @@ describe('cmOfficials 0x79bf60', () => {
     expect(a).toEqual(b);
     expect(a.recs.every((x) => x[OF.year] >= 1960 && x[OF.year] < 1970)).toBe(true);
     expect(buildCmOfficials({ ...game([], {}, []), officials: undefined } as GameState)).toBeNull();
+  });
+});
+
+describe('cmOfficials 0x79c7b0 / 0x79cee0', () => {
+  const setup = () => {
+    const rows = Array.from({ length: 70 }, (_, i) => row(0, 15, 150 - i));
+    const g = game(rows, { CM1: league(1, 0, 20), CM2: league(2, 0, 24) }, [0]);
+    g.cmRefs = buildCmOfficials(g)!;
+    return g;
+  };
+  const draws = (xs: number[]) => { let i = 0; return (n: number) => { const v = xs[i++] ?? 0; return n <= 0 ? 0 : v % n; }; };
+
+  it('liga: start + rand(antal − 1) i turneringens range; venskab: hjemmeholdets lands dommere', () => {
+    const g = setup();
+    const c1 = officialsForComp(g, 1, 0)!;
+    expect(cmPickOfficial(g, { kind: 'comp', compId: 1, compNation: 0, compCont: -1, home: 0, away: 0 }, draws([7]))).toBe(c1.start + 7);
+    // sidste i range trækkes aldrig direkte (rand(antal − 1))
+    expect(cmPickOfficial(g, { kind: 'comp', compId: 1, compNation: 0, compCont: -1, home: 0, away: 0 }, draws([c1.count - 1]))).toBe(c1.start);
+    const n = officialsForNation(g, 0)!;
+    expect(cmPickOfficial(g, { kind: 'friendly', compId: -1, compNation: -1, compCont: -1, home: 0, away: 0 }, draws([3]))).toBe(n.start + 3);
+    expect(cmPickOfficial(g, { bg: true, kind: 'comp', compId: 1, compNation: 0, compCont: -1, home: 0, away: 0 }, draws([3]))).toBeNull();
+  });
+
+  it('kontinental: et land i verdensdelen, som ingen af holdene er fra – den øverste fjerdedel ([0x969530] −0,75, [0x9689e0] 0,25)', () => {
+    const g = setup();
+    // land 1 (kontinent 1) har 5 dommere; hjemme = land 0 → n0 = 0 springes over → land 1
+    const n1 = officialsForNation(g, 1)!;
+    const idx = cmPickOfficial(g, { kind: 'cont', compId: 326, compNation: -1, compCont: 1, home: 0, away: 2 }, draws([0, 0]));
+    expect(n1.count).toBe(5);
+    expect(idx).toBe(n1.start + Math.floor(5 * 0.75));     // antal' = floor(5·0,25) = 1 → start
+    expect(officialOf(g, idx)!.discipline).toBeGreaterThan(0);
+  });
+
+  it('sæsonstarten: over 45 år udskiftes altid, statistikken følger ikke med; yngre røres ikke', () => {
+    const g = setup();
+    const c1 = officialsForComp(g, 1, 0)!;
+    const old = g.cmRefs!.recs[c1.start], young = g.cmRefs!.recs[c1.start + 1];
+    old[OF.year] = 1950; young[OF.year] = 1975;
+    const keep = [...young];
+    cmOfficialsSeasonStart(g, '2002-07-01');
+    expect(old[OF.year]).toBeGreaterThanOrEqual(2002 - 27);
+    expect(old[OF.year]).toBeLessThan(2002 - 27 + 5);
+    expect(old[OF.b25]).toBeGreaterThanOrEqual(0);
+    expect(old[OF.b25]).toBeLessThanOrEqual(20);
+    expect(young).toEqual(keep);
   });
 });

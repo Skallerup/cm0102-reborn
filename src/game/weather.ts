@@ -1,4 +1,5 @@
 // Vejr og bane: fast pr. kamp (afhænger af land og måned), så det kan vises i optakten og ændrer kampen.
+import { OF, officialHook } from './cmOfficials';
 import { hash01, Rng } from './rng';
 import { randomName } from './data/generate';
 import { gs, onGameSwitch } from './state';
@@ -118,6 +119,10 @@ export function refereeFor(f: Fixture): { name: string; strict: number; discipli
   const nation = g.clubs[f.home]?.nation ?? 0;
   // CM 01/02: landets egne dommere fra officials.dat. Strenghed fra Discipline (byte 0x25; 0 = ikke vurderet = 10):
   // D > 10 → D × 0,1, ellers 1 + (D − 10) × 0,05 (sub_6e9820). Topligaerne får de mest anerkendte dommere.
+  // originalens dommerpuljer (cmOfficials.ts): kampens dommer 0x79c7b0 – samme post, som kampmotoren får
+  const ri = g.cmRefs ? officialHook.of?.(f) : null;
+  const ro = ri !== null && ri !== undefined ? g.cmRefs?.recs[ri] : undefined;
+  if (ro) { const d = ro[OF.b25] || 10; return { name: `${ro[OF.first]} ${ro[OF.last]}`.trim(), strict: Math.round(refereeFactor(d) * 100) / 100, discipline: d, limit: ro[OF.b27] }; }
   const refs = officialsOf(nation);
   if (refs.length) {
     const tier = g.comps[f.comp]?.type === 'league' ? g.comps[f.comp].tier : 1;

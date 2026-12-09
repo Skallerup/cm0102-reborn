@@ -195,3 +195,106 @@ export function ensureCmOfficials(g: GameState): void {
   const r = buildCmOfficials(g);
   if (r) g.cmRefs = r;
 }
+
+// ---------------------------------------------------------------- del B: kampens dommer og sæsonstarten
+
+/** fixture-posten, som 0x79c7b0 læser den: kind = fixture +0x14 (none = ingen turnering), venskab 0x5c6710, kontinental/landshold (comp-info
+ *  +0x42 ∈ {2,4}) eller turnering; nationerne er club +0x53 (−1 = null), compNation = comp +0x5d, compCont = comp +0x59 (−1 = null) */
+export interface RefFixture {
+  bg?: boolean;
+  kind: 'none' | 'friendly' | 'cont' | 'comp';
+  compId: number; compNation: number; compCont: number;
+  home: number; away: number;
+}
+
+/** kampens dommer for visningen (weather.ts refereeFor) – sat af gameInputs.ts (samme 0x79c7b0-valg som motoren får) */
+export const officialHook: { of: ((f: import('./types').Fixture) => number | null) | null } = { of: null };
+
+const natRow = (g: GameState, n: number): number[] => g.cmRefs?.nat[n] ?? [0, 1e6];
+
+/** 0x79c7b0(fixture, &fixture+0x2e): kampens dommer (indeks i recs) – null = fixture −2 / ingen puljer (init_match 0x6b8660 giver da 0).
+ *  Kaldt fra MATCH_DAY 0x6b3c10 @0x6b3d87 for hver uspillet kamp, der ikke blev udsat. Tilfældige tal (RAND 0x90cfc0) i originalens rækkefølge:
+ *  - ingen turnering: hjemmeholdets land, ellers rand(#lande) → landets dommere (+8/+4)
+ *  - venskab 0x5c6710: hjemmeholdets land (club +0x53 uden null-test)
+ *  - +0x42 ∈ {2,4}: verdensdelen = comp +0x59 → hjemme +0x71 → ude +0x71 → rand(#verdensdele); n0 = rand(#lande), n, n+1 … (rundt) til et land
+ *    i verdensdelen, som ingen af holdene er fra (fuld runde → n0); udsnittet = de øverste: start = +8 − ftol(antal·−0,75) ([0x969530] = −0,75),
+ *    antal' = ftol(antal·0,25) ([0x9689e0] = 0,25)
+ *  - ellers: land = comp +0x5d → hjemme → ude → rand; turneringens range (sidste med compId = turneringen), ellers landets +8/+4
+ *  Valget: antal = 1 → start, ellers start + rand(antal − 1). Optaget-flaget (mgr+8)[post +0] → næste rundt i udsnittet: flagene nulstilles
+ *  hver dag (0x79bf40 fra 0x5cccd0/0x5cc850) og gemmes/indlæses (0x79be96), men intet i exe'en sætter dem (alle skrivninger gennemgået) –
+ *  løkken springer derfor aldrig videre og er udeladt. */
+export function cmPickOfficial(g: GameState, x: RefFixture, rand: (n: number) => number): number | null {
+  const R = g.cmRefs;
+  if (!R || x.bg) return null;
+  const N = g.nations.length;
+  let start: number, count: number;
+  if (x.kind === 'none' || x.kind === 'friendly') {
+    const n = x.home >= 0 ? x.home : rand(N);
+    const t = natRow(g, n); start = t[1]; count = t[0];
+  } else if (x.kind === 'cont') {
+    const cont = (n: number) => (n >= 0 ? g.cmNationCont?.[n] ?? -1 : -1);
+    let c = x.compCont;
+    if (c < 0) c = cont(x.home);
+    if (c < 0) c = cont(x.away);
+    if (c < 0) c = rand(Math.max(0, ...(g.cmNationCont ?? [])) + 1);
+    const n0 = rand(N);
+    let n = n0;
+    for (;;) {
+      if (cont(n) >= 0 && cont(n) === c && (x.home < 0 || n !== x.home) && (x.away < 0 || n !== x.away)) break;
+      n = n + 1 >= N ? 0 : n + 1;
+      if (n === n0) break;
+    }
+    const t = natRow(g, n);
+    start = t[1] - Math.trunc(t[0] * -0.75); count = Math.trunc(t[0] * 0.25);
+  } else {
+    const n = x.compNation >= 0 ? x.compNation : x.home >= 0 ? x.home : x.away >= 0 ? x.away : rand(N);
+    const t = natRow(g, n);
+    start = t[1]; count = t[0];
+    for (let i = 2; i + 2 < t.length; i += 3) if (t[i] === x.compId) { start = t[i + 1]; count = t[i + 2]; }
+  }
+  const idx = count === 1 ? start : start + rand(count - 1);
+  return idx >= 0 && idx < R.recs.length ? idx : null;
+}
+
+/** kampmotorens dommer (init_match 0x6b8660 → 0x6e9470): postens Discipline (+0x25) og bytes +0x24/+0x27/+0x28/+0x29 */
+export function officialOf(g: GameState, idx: number | null | undefined): { discipline: number; b24: number; b27: number; b28: number; b29: number } | undefined {
+  const r = idx === null || idx === undefined ? undefined : g.cmRefs?.recs[idx];
+  return r ? { discipline: r[OF.b25], b24: r[OF.b24], b27: r[OF.b27], b28: r[OF.b28], b29: r[OF.b29] } : undefined;
+}
+
+/** 0x79cee0(comp) – turneringens sæsonstart (kaldt fra hver turneringstypes kode, 0x405670 m.fl.): kun turneringer med comp-info +0x42 ∉ {2,4}
+ *  og 0x4b0700 (ligaerne – compsForPools); landet = comp +0x5d (ellers rand(#lande)); turneringens range, ellers landets +8/+4.
+ *  Pr. dommer i udsnittet: alder = (år − fødselsår) − (fødselsdag > i dag) (8 bit); > 45 → ny; > 40 og rand(3) = 0 → ny.
+ *  Ny: +4 = 0x539c60(land), +8 = 0x539c60(land) (begge fornavnegeneratoren – exe'ens valg, porteret); rand(10) ≠ 0 → Discipline rand(16)+5,
+ *  ellers rand(11)+rand(11); fødselsår = rand(5) + år − 27; fødselsdag = rand(340). Til sidst nulstilles udsnittets statistikposter (mgr+0,
+ *  17 bytes: +4, +8, +0xa, +0xc, +0xf) – de føres ikke her (kun dommerskærmen/0x6ab800 læser dem).
+ *  Navnene: spillets egne fornavnepuljer pr. land (g.names – first_names.dat følger ikke med spillet; CRT-trækkene som 0x539c60's
+ *  længdetjek er ikke ført). Tal fra en egen talrække pr. sæson og turnering. */
+export function cmOfficialsSeasonStart(g: GameState, iso: string, only?: Set<string>): void {
+  const R = g.cmRefs;
+  if (!R) return;
+  const N = g.nations.length;
+  const year = Number(iso.slice(0, 4)), dayOfYear = Math.round((Date.parse(iso + 'T00:00:00Z') - Date.UTC(year, 0, 1)) / 86400000);
+  for (const c of compsForPools(g)) {
+    if (only && !only.has(`CM${c.id}`)) continue;
+    const rand = cmRand(g.seed >>> 0, year, 0x79cee0, c.id);
+    const n = c.nation >= 0 ? c.nation : rand(N);
+    const t = natRow(g, n);
+    let start = t[1], count = t[0];
+    for (let i = 2; i + 2 < t.length; i += 3) if (t[i] === c.id) { start = t[i + 1]; count = t[i + 2]; break; }
+    const crt = new Crt((cmRand(g.seed >>> 0, year, 0x539c60, c.id)(0x40000000) * 4 + 1) >>> 0);
+    for (let i = start; i < start + count; i++) {
+      const r: OfficialRec | undefined = R.recs[i];
+      if (!r) continue;
+      const age = s8((year & 0xff) - (r[OF.year] & 0xff) - (r[OF.day] > dayOfYear ? 1 : 0));
+      if (!(age > 45 || (age > 40 && rand(3) === 0))) continue;
+      const nat = r[OF.nation];
+      const pool = g.names?.[nat]?.[0];
+      const nm = () => (pool?.length ? pool[crt.r(pool.length)] : '');
+      r[OF.first] = nm(); r[OF.last] = nm();
+      r[OF.b25] = rand(10) !== 0 ? rand(16) + 5 : rand(11) + rand(11);
+      r[OF.year] = rand(5) + year - 27;
+      r[OF.day] = rand(340);
+    }
+  }
+}

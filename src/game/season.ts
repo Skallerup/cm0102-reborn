@@ -1,4 +1,5 @@
 // Sæsonskifte: priser, historik, op/nedrykning, kontrakter, pensioneringer, regens.
+import { cmOfficialsSeasonStart } from './cmOfficials';
 import { bumpScan } from './scanEpoch';
 import { cmDiscSeason } from './cmDiscipline';
 import { cmBoardOn, cmBoardSeasonSetup } from './cmBoardGame';
@@ -964,6 +965,8 @@ export function seasonRollover(sc: Scope | null = null) {
   for (const c of Object.values(g.clubs)) if (c.manager !== -1 && inClub(c.id)) c.tactic = null;
   // den originale database i ægte tilstand: League::set_club_season_expectations 0x68aa80 for alle ligaklubber (cmBoardGame.ts)
   cmBoardSeasonSetup(g, sc ? new Set(fresh.map((c) => c.id)) : undefined);
+  // 0x79cee0 fra hver turnerings sæsonstart: dommernes pensionering og nye dommere (cmOfficials.ts – kun spil med dommerpuljerne)
+  cmOfficialsSeasonStart(g, g.date, new Set(fresh.map((c) => c.id)));
   forEachHuman(() => {
     if (!humanIn()) return;
     if (g.userClub) { if (!cmBoardOn(g)) setBoardExpectation(); if (legacyExtended()) addNews({ cat: 'finance', key: 'sponsor.offers', params: {} }); }

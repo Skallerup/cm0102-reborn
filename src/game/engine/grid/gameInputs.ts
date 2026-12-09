@@ -56,6 +56,9 @@ import type { MotivationEnv } from './gridMatch';
 import { natOfClub } from '../../cmVirtual';
 import { NO_CARRY, registerCarry } from '../../carry';
 import { RSV_CM_ID, RSV_COMP } from '../../cmReserveMatches';
+import { cmPickOfficial, officialHook, officialOf, type RefFixture } from '../../cmOfficials';
+import { cmRand } from '../../cmPlayerData';
+import { dayNum } from '../../cmFitness';
 import { CM_CUP_TABLES } from '../../data/cmCupTables';
 import { nation01 } from '../../cmFitness';
 /** baggrundskampene (fixture −2, cmReserves.ts RES_COMP – ikke importeret: cmReserves trækker spillets moduler med) */
@@ -261,6 +264,33 @@ function nationOfSide(g: ReturnType<typeof gs>, c: number): number {
 /** GridMatchCtx-delen med spillets inddata for kampen mellem to klubber (adapteren og grid-stats.ts) */
 /** `ai`: holdene, motoren styrer (ctx.ai). En menneskeklub, motoren styrer (ferien), er ikke "menneskets" for 0x6ec010 (0x600a50(klub, 0, 1, 0, 0)
  *  med ferietjekket 0x5fe040 – oraklets HU-linje: 0 for Arsenal på ferie) og har menneskets managerpost (aiTeam.ts engineManager) */
+/** fixture +0x2e for kampen i dag (samme træk som gameOfficial – talrækken er kampens egen) */
+function fixtureRefIdx(g: GameState, f: Fixture, date: string, intl?: IntlFixtureCodes): number | null {
+  const natOf = (c: number) => natOfClub(c) ?? g.clubs[c]?.nation ?? -1;
+  const compId = intl ? undefined : f.comp;
+  const friendly = intl ? intl.b3a === 9 : compId === 'FRIENDLY';
+  const c = compId ? g.comps[compId] : undefined;
+  const cmId = compId ? CM_COMP_ID(g, compId) : intl?.compId ?? -1;
+  const x: RefFixture = { bg: !intl && (!compId || compId === RES_COMP), home: natOf(f.home), away: natOf(f.away), compId: cmId, compNation: -1, compCont: -1,
+    kind: friendly ? 'friendly' : intl || c?.type === 'continental' ? 'cont' : 'comp' };
+  if (x.kind === 'cont' && !intl && cmId >= 326 && cmId <= 330) x.compCont = g.cmEurope ?? -1;
+  if (x.kind === 'comp') x.compNation = c ? c.nation : compId === RSV_COMP ? x.home : -1;
+  return cmPickOfficial(g, x, cmRand(g.seed >>> 0, dayNum(date), 0x79c7b0, f.id >= 0 ? f.id : -1 - f.home, f.id >= 0 ? 0 : f.away));
+}
+officialHook.of = (f) => (hasGame() && gs().cmRefs ? fixtureRefIdx(gs(), f, gs().date) : null);
+
+/** kampens dommer (MATCH_DAY 0x6b3c10 @0x6b3d87 → 0x79c7b0, fixture +0x2e) og init_match 0x6b8660's opslag → GridMatchCtx.official, og dommerens
+ *  turneringsbias sub_5c6710 (venskabsturneringen; landsholdenes venskabskampe +0x3a = 9) → compBias. Kun spil med originalens dommerpuljer
+ *  (g.cmRefs – cmOfficials.ts); ellers som før (GRID_UNKNOWN's dommer, compBias false). Talrækken: kampens egen pr. dag (som vejret 0x923630). */
+function gameOfficial(g: GameState, home: number, away: number, date: string, fixture: Fixture | undefined, compId: string | undefined, intl: IntlFixtureCodes | undefined) {
+  if (!g.cmRefs) return {};
+  const f = fixture ?? ({ id: -1, comp: compId ?? '', home, away } as Fixture);
+  const idx = fixtureRefIdx(g, f, date, intl);
+  if (fixture) { if (idx === null) delete fixture.ref; else fixture.ref = idx; }
+  const official = officialOf(g, idx);
+  return { compBias: intl ? intl.b3a === 9 : compId === 'FRIENDLY', ...(official ? { official } : {}) };
+}
+
 export function gameInputsCtx(home: number, away: number, o: { compId?: string; stage?: string; date?: string; human?: [boolean, boolean]; fixtureId?: number; ai?: [boolean, boolean]; intl?: IntlFixtureCodes;
   /** engine+0 (cmQuickMatch.ts – 0x6b66a0), regnet når holdene er udtaget */ quick?: () => number } = {}) {
   const g = hasGame() ? gs() : null;
@@ -345,6 +375,7 @@ export function gameInputsCtx(home: number, away: number, o: { compId?: string; 
       leagueTable: ((memo: (AiModeInput['league'] | undefined)[]) => (s: 0 | 1) => (memo[s] === undefined ? (memo[s] = gameAiLeague(g, compId, [home, away], s, date)) : memo[s]))([]),
     } : {}),
     ...(fx.comp ? { compRep: fx.comp.rep } : {}),
+    ...(g ? gameOfficial(g, home, away, date, fixture, intl ? undefined : o.compId ?? fixture?.comp, intl) : {}),
     // init_match 0x6b8042/0x6b8055: kampens vejr engine+0x4756 og bane engine+1 (cmWeather.ts – gemt på kampen ved kampstarten)
     ...(g && fixture && !intl && cmWxOn(g) ? { weather: cmFixtureWeather(g, fixture) } : {}),
     // init_match 0x6b806a: check_postponement igen – kode & 3 = 2 → afbrydelsens minut trækkes (gridMatch.ts, cmWeather.ts cmAbandonCode)
