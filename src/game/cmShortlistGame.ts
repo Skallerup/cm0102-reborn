@@ -159,6 +159,11 @@ export interface SlMem {
   offSig?: string;
   /** writeFutFlags: spillerne og deres +0x86e-adresse (bygget, når W.players har en anden størrelse) */
   fut?: { n: number; ps: Player[]; f: Int32Array };
+  /** (hastighed, 9/12) lazyValues: klubberne, hvis byClub-liste er gennemgået med denne VALUES-post – posten får aldrig nye udskudte spillere
+   *  (lazy skrumper, dp er fast, v vokser), så en ny gennemgang finder intet */
+  lvDone?: { e: object; s: Set<number> };
+  /** (hastighed, 9/12) refreshClub: kontraktens adresse (W.contractOf – fast pr. hukommelse) pr. spiller i byClub-rækkefølgen */
+  rk?: Map<number, number[]>;
   /** planValue: dommerens (0x6e6340's J) og arg6's dele pr. personpost; hukommelsens id → stabens person */
   jinf?: Map<number, JInf>; a6inf?: Map<number, A6Inf | null>; memStaff?: Map<number, Staff>;
   /** (runde 13) frasorteringens faste dele pr. person og liste for dagens hukommelse (frBits, skipRun) */
@@ -668,9 +673,10 @@ function writeFutFlags(S: SlMem): void {
     fu = S.fut = { n: W.length, ps, f: Int32Array.from(fs) };
   }
   const { ps, f: fa } = fu;
+  const anyFree = futFree.size > 0;
   for (let i = 0; i < ps.length; i++) {
     const p = ps[i], f = fa[i] >>> 0, b = m.u8(f);
-    if (p.contract?.futureClub || (!p.club && futFree.has(p.id))) { if (!(b & 0x10)) m.w8(f, b | 0x10); } else if (b & 0x10) m.w8(f, b & ~0x10);
+    if (p.contract?.futureClub || (anyFree && !p.club && futFree.has(p.id))) { if (!(b & 0x10)) m.w8(f, b | 0x10); } else if (b & 0x10) m.w8(f, b & ~0x10);
   }
 }
 
@@ -2087,6 +2093,11 @@ const memValueE = (e: ReturnType<typeof VALUES.get>, g: GameState, p: Player) =>
 function lazyValues(S: SlMem, cid: number): void {
   const e = VALUES.get(S.g);
   if (!e || e.date !== S.g.date || (!e.lazy.size && !e.dp)) return;
+  if (S.byClub) {
+    if (S.lvDone?.e !== e) S.lvDone = { e, s: new Set() };
+    else if (S.lvDone.s.has(cid)) return;
+    S.lvDone.s.add(cid);
+  }
   for (const [p, st0] of S.byClub?.get(cid) ?? []) {
     const l = e.lazy.get(p.id) ?? (e.dp?.has(p.id) && !e.v.has(p.id) ? [st0, 0, 0] : null);
     if (!l) continue;
@@ -2180,10 +2191,12 @@ function refreshClub(S: SlMem, cid: number): void {
   let last = rc.get(cid);
   if (!last || last.length !== 8 * list.length) { last = new Float64Array(8 * list.length).fill(NaN); rc.set(cid, last); }
   const today = !!e && e.date === g.date;
+  let ks = (S.rk ??= new Map()).get(cid);
+  if (!ks) { ks = list.map(([p]) => S.M.W.contractOf(p)); S.rk.set(cid, ks); }
   for (let i = 0; i < list.length; i++) {
     const p = list[i][0], st = list[i][1];
     if ((p.loan?.from ?? p.club) !== cid) continue;
-    const k = S.M.W.contractOf(p);
+    const k = ks[i];
     if (RC_STATS) memValueE(e, g, p);
     const v = (today ? e!.v.get(p.id) : undefined) ?? Math.round(p.value * cmGbp(g, payClub(p)));
     const cc = p.cmContract, o = 8 * i;
