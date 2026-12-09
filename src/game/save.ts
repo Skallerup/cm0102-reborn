@@ -9,6 +9,7 @@ import { cmDatabase } from './newgame';
 import { get, keys, set } from 'idb-keyval';
 import { deleteSaveData, PREV_SUFFIX, readSaveBlob, sweepSaveChunksOnce, writeSave } from './saveStore';
 import { tabInactive, tabLock, TabInactiveError } from './tabLock';
+import { ensureCmOfficials } from './cmOfficials';
 import { gs, setGame, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
 import { splitReserves } from './reserves';
 import { cmCupName, cmLeagueRules, cmPlayoffRules } from './cmCalendar';
@@ -565,6 +566,8 @@ export function repairRenewStart(g: GameState = gs()): void {
 export function upgradeLoaded() {
   repairCupNames();
   const g = gs();
+  // dommerpuljerne (cmOfficials.ts) i spil fra før dem – egne talrækker, spillets tal flytter sig ikke
+  ensureCmOfficials(g);
   if (!currentSave(g)) {
     repairInjuryWave();
     roundValuesOnce();

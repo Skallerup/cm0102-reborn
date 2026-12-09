@@ -105,7 +105,8 @@ function officialsOf(nation: number) {
   if (!g.officials?.length) return [];
   if (refCache?.g !== g) {
     const by = new Map<number, NonNullable<GameState['officials']>>();
-    for (const o of g.officials) (by.get(o[2]) ?? by.set(o[2], []).get(o[2])!).push(o);
+    // (world-filerne har nu alle officials.dat-poster – cmOfficials.ts) som før kun dem med efternavn
+    for (const o of g.officials) if (o[1]) (by.get(o[2]) ?? by.set(o[2], []).get(o[2])!).push(o);
     for (const list of by.values()) list.sort((a, b) => b[5] - a[5]);
     refCache = { g, by };
   }

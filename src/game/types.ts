@@ -1693,8 +1693,10 @@ export interface GameState {
   dbVersion?: string;
   /** Sæsonen databasen startede i (2001 = den originale 01/02, 2026 = October 2026-opdateringen) */
   dbYear?: number;
-  /** dommere fra databasen (officials.dat): [fornavn, efternavn, nation, Discipline 0-20 (0 = ikke vurderet), 0x27, omdømme] */
-  officials?: [string, string, number, number, number, number][];
+  /** dommere fra databasen (officials.dat – CMWorld.officials): [fornavn, efternavn, nation, Discipline 0-20 (0 = ikke vurderet), 0x27, +0x1a, …] */
+  officials?: [string, string, number, number, number, number, ...number[]][];
+  /** originalens dommerpuljer (officials-manager [0xb74340], bygget ved spilstarten 0x79bf60 – cmOfficials.ts) */
+  cmRefs?: import('./cmOfficials').CmOfficials;
   customRules?: Record<string, import('./leagues').LeagueRules>;
   /** Kosmetiske AI-tekster (artikler, fanindlæg …) – påvirker ikke spillets regler */
   aiText?: Record<string, string>;

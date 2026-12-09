@@ -49,6 +49,9 @@ export interface CMTrim { k0: number; kn: Record<number, number>; nat0: Record<n
    *  landets klubber). Udeladt (ældre world-filer): de ekstra regnes som landets egne */
   kx?: Record<number, Record<number, number>>; /** reserveposternes andel (0x524dcf: 0,02 ved størrelse 1/2, ellers 0,01) – udeladt = 0,02 */ pct?: number }
 
+/** officials.dat-post (se CMWorld.officials) */
+export type OfficialRow = [string, string, number, number, number, number, ...number[]];
+
 export interface CMWorld extends WorldData {
   kind: 'cm0102';
   /** 'stored' = egenskaberne står som i databasen (1-20); uden = ældre filer med de 18 allerede omregnet */
@@ -175,8 +178,9 @@ export interface CMWorld extends WorldData {
   /** originalens værdiformel (sub_4d0c60): [klubfaktor cf, landets omdømme (nation +0x8E), managerens vurdering af
    *  talent (Judging Player Potential vist, 0 = ingen manager), managerens staff-id] pr. klub */
   valueClub?: Record<number, [number, number, number, number]>;
-  /** dommere fra officials.dat: [fornavn, efternavn, nation, Discipline (byte 0x25, 0 = ikke vurderet), 0x27, omdømme] */
-  officials?: [string, string, number, number, number, number][];
+  /** dommere fra officials.dat (alle poster): [fornavn, efternavn, nation (−1 = intet), Discipline (byte 0x25, 0 = ikke vurderet), 0x27, +0x1a,
+   *  fødselsdag +0xc, fødselsår +0xe, +0x1e, +0x20, +0x22, +0x24, +0x26, +0x28, +0x29, +0x2a] – ældre world-filer har kun de første 6 */
+  officials?: OfficialRow[];
   /** stab fra databasen (ikke-spillerposten): [klub (0 = ledig), fornavn, efternavn, nation, fødselsdato, job (5 manager,
    *  6 assistent, 8 træner, 9 spejder, 10 fysioterapeut), egenskaber [Coaching, Judging Player Ability, Judging Player Potential,
    *  Physiotherapy, Motivating, Discipline, Tactical Knowledge] (0 = ikke sat), CA, omdømme (0-200), staff-id] */
@@ -1152,15 +1156,26 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       ...(opts.cmMem && club && cmTrim ? { tc: dbSize2 || !mem ? clubTc[i] ?? 0 : mem(o) } : {}) };
   }
 
-  // dommere (officials.dat, 43 bytes pr. post): navne-id 4/8, nation 22 (16 bit), omdømme 26, Discipline 0x25, 0x27
+  // dommere (officials.dat, 43 bytes pr. post – alle poster i filens rækkefølge, som originalens officials-manager 0x79bf60 læser dem):
+  // [0 fornavn, 1 efternavn, 2 nationsindeks (+0x16; −1 = intet), 3 +0x25 Discipline, 4 +0x27, 5 +0x1a (i32), 6 +0xc fødselsdag (dag i året),
+  //  7 +0xe fødselsår, 8 +0x1e, 9 +0x20, 10 +0x22 (i16), 11 +0x24, 12 +0x26, 13 +0x28, 14 +0x29, 15 +0x2a (s8)]. Uden nation: fornavnets/efternavnets
+  // land (navnepost +0x37 – 0x79caa0 0x79cac2), ellers −1 (spilstarten trækker et tilfældigt land).
   const officials: NonNullable<CMWorld['officials']> = [];
   if (files['officials.dat']) {
     const O = new DataView(files['officials.dat']);
+    const nameNat = (file: string) => { const m = new Map<number, number>(); const D = new DataView(files[file]);
+      for (let o = 0; o + 60 <= files[file].byteLength; o += 60) m.set(D.getInt32(o + 51, true), D.getInt32(o + 0x37, true)); return m; };
+    let fNat: Map<number, number> | null = null, sNat: Map<number, number> | null = null;
     for (let o = 0; o + 43 <= files['officials.dat'].byteLength; o += 43) {
-      const nat = nationIdx.get(O.getInt16(o + 22, true));
-      const last = second[O.getInt32(o + 8, true)] ?? '';
-      if (nat === undefined || !last) continue;
-      officials.push([first[O.getInt32(o + 4, true)] ?? '', last, nat, O.getUint8(o + 0x25), O.getUint8(o + 0x27), O.getInt32(o + 26, true)]);
+      let nat = nationIdx.get(O.getInt32(o + 0x16, true)) ?? -1;
+      if (nat < 0) {
+        fNat ??= nameNat('first_names.dat'); sNat ??= nameNat('second_names.dat');
+        const a = fNat.get(O.getInt32(o + 4, true)) ?? -1, b = sNat.get(O.getInt32(o + 8, true)) ?? -1;
+        nat = (a >= 0 ? nationIdx.get(a) : b >= 0 ? nationIdx.get(b) : undefined) ?? -1;
+      }
+      officials.push([first[O.getInt32(o + 4, true)] ?? '', second[O.getInt32(o + 8, true)] ?? '', nat, O.getInt8(o + 0x25), O.getInt8(o + 0x27),
+        O.getInt32(o + 0x1a, true), O.getInt16(o + 0xc, true), O.getInt16(o + 0xe, true), O.getInt16(o + 0x1e, true), O.getInt16(o + 0x20, true),
+        O.getInt16(o + 0x22, true), O.getInt8(o + 0x24), O.getInt8(o + 0x26), O.getInt8(o + 0x28), O.getInt8(o + 0x29), O.getInt8(o + 0x2a)]);
     }
   }
 

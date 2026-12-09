@@ -603,8 +603,7 @@ if (w.cmRaw?.prefs) {
 // (MODERN_PARITY 12) 2026/27: i world-cm.json (cmRaw.nationLang pr. nationsindeks) – world.json uændret
 const nationLang2026 = ORIGINAL ? null : (w.nations as { lang?: number[] }[]).map((n) => n.lang ?? [0, 0, 0]);
 if (!ORIGINAL) for (const n of w.nations as { lang?: number[] }[]) delete n.lang;
-// dommere: kun fra lande med spilbare ligaer (kampene dømmes af hjemmelandets dommere)
-if (w.officials) { const playable = new Set(w.leagues.filter((l) => !l.hidden).map((l) => l.nation)); w.officials = w.officials.filter((o) => playable.has(o[2])); }
+// dommere: alle officials.dat-poster (originalens officials-manager 0x79bf60 fylder, sorterer og beholder 6/61 pr. land ved spilstarten – cmOfficials.ts)
 // landsholdene (originalen): nationalstadion, FIFA-koefficient, landstræner og tidligere slutrunder (scripts/build-national.py)
 if (ORIGINAL && existsSync(new URL('./national-original.json', import.meta.url))) {
   const nt = JSON.parse(readFileSync(new URL('./national-original.json', import.meta.url), 'utf8')) as { nations: Record<string, unknown>; history: { y: number }[] };

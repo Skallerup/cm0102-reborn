@@ -690,7 +690,7 @@ ${leaguesWith.map((l) => `<h2>${esc(l.real)}</h2><div class="tw"><table><thead><
     const playN = new Set([...leagues.values()].map((l) => l.nation));
     const bias = (d: number) => (d >= 20 ? '+2' : d >= 18 ? '+1' : d >= 10 ? '0' : d >= 5 ? '−1' : d >= 3 ? '−2' : '−3');
     const style = (d: number) => (d >= 18 ? 'very strict' : d >= 14 ? 'strict' : d >= 8 ? 'average' : d >= 1 ? 'lenient' : 'not rated');
-    const refs = world.officials.filter((o2) => playN.has(o2[2])).sort((a, b) => b[5] - a[5]);
+    const refs = world.officials.filter((o2) => playN.has(o2[2]) && o2[1]).sort((a, b) => b[5] - a[5]);
     const byN = new Map<number, typeof refs>();
     for (const r of refs) byN.set(r[2], [...(byN.get(r[2]) ?? []), r]);
     const nOrder = [...byN.keys()].sort((a, b) => (b === world.nations.findIndex((x) => x.name === 'England') ? 1 : 0) - (a === world.nations.findIndex((x) => x.name === 'England') ? 1 : 0) || byN.get(b)!.length - byN.get(a)!.length);

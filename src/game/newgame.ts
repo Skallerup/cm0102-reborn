@@ -67,6 +67,7 @@ import { cmRefreshTransferBudgets } from './cmBudget';
 import { cmRetireInit } from './cmRetire';
 import { cmContractManagerDay } from './cmContractManager';
 import { GRID_ENGINE_DEFAULT } from './engine/liveSim';
+import { buildCmOfficials } from './cmOfficials';
 import { crtAfterRngInit, firstName0x539c60, secondName0x53a1b0, type NameCtx } from './cmNames';
 import { initCoachSlots } from './cmCoachSlots';
 
@@ -981,6 +982,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   cmFinanceWageBills(g, unsetWages.size ? cmStandardWages(g, [...unsetWages].map((id) => g.players[id]).filter((p) => !!p?.contract), unsetWages) : undefined);
   // PLAYER_REGEN's første pensioneringsliste 0x7a58f0 ved indlæsningen – før forkørslen (cmRetire.ts)
   cmRetireInit(g);
+  // officials-managerens konstruktør 0x79b580 → 0x79bf60: dommerpuljerne pr. land og turnering (cmOfficials.ts – egne talrækker)
+  if (g.officials?.length) g.cmRefs = buildCmOfficials(g, { names539: cm?.cmRaw?.names539 }) ?? undefined;
   return { o, season, cmRawLogic, unsetWages: [...unsetWages] };
 }
 
