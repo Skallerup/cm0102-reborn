@@ -375,6 +375,7 @@ function analyse(raw: Raw): Row[] {
  *  er 1/1 i begge frø. Frø 1 lig (4,41/4,41 ‰); 1 spiller ≈ 0,59 ‰ → 3–8 spillere pr. frø = spredning. dq-22 (fri ved udløb) har ikke samme årsag:
  *  0x3f800 indgår ikke i udløbet; slut 30/6 64/65, 69/49, 62/65 (kun frø 2 afviger). */
 const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
+  { re: /^transfers: køb med sum £100k–500k/, why: 'afgjort (dq-01, 9/12): ingen prisafvigelse – sum/værdi ved billedet før handlen pr. værdibånd ±10 % med blandede fortegn (3 frø, England, til 29/12); underskuddet (−11 %) er det samlede antal køb (−7 %, støj) – lockstep talte vores bånd i € (rettet til £) (notes/dq-buy-NOTES.md r14)' },
   { re: /trupstatus/, why: 'afgjort: støj/forældet – start −7 % = startplanens tilfældige inddata, 26/1 −2 %, rest = slutjunis salg (notes/dq02-NOTES.md, dq02c-NOTES.md)' },
   { re: /lejelistet/, maxDay: '2001-07-14', why: 'afgjort som dag 1-punkt: oraklets 14/7-billede er efter startplanen med tilfældige inddata; lejelisten 26/1 428 mod 449 (notes/dq03-NOTES.md)' },
   { re: /^økonomi: saldo ±1 %/, maxDay: '2001-07-14', why: 'afgjort: startsaldoen er tilfældig (init_for_club ± rand), drift-Δ blandede fortegn i 3 frø (notes/dq05-NOTES.md); månedsslut-måling rettet (finBefore)' },

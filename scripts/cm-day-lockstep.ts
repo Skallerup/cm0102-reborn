@@ -39,6 +39,7 @@ import { addDays } from '../src/game/dates';
 import { ATTRS } from '../src/game/attributes';
 import { INTRINSIC_KEYS } from '../src/game/playerInit';
 import { GBP } from '../src/game/cmContractInit';
+import { cmGbp } from '../src/game/cmMoney';
 import { cmInMemory } from '../src/game/cmRetire';
 import type { GameState, Player } from '../src/game/types';
 import { _test as boardTest, tableBestWorst, E6 as TAB_E6 } from '../src/game/cmBoardGame';
@@ -1003,17 +1004,21 @@ function compareDay(v: View) {
   for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= start && mv.date <= today) { (ourMoves.get(p.id) ?? ourMoves.set(p.id, []).get(p.id)!).push(mv); mvPid.set(mv, p.id); }
   // DEAL_DUMP=<fil> (dq-02d): alle handler fra 1/5-02 begge sider (sidste billede vinder) – [dato, art, sum, fra, til, vores spiller-id]
   if (process.env.DEAL_DUMP) {
+    // dq-01 (9/12): spillerens værdi (£) ved billedet før handlen, begge sider
+    const DV = ((globalThis as Record<string, unknown>).__dqDV ??= { pm: new Map<number, number>(), po: new Map<number, number>(), dm: new Map<string, number>(), dO: new Map<string, number>() }) as { pm: Map<number, number>; po: Map<number, number>; dm: Map<string, number>; dO: Map<string, number> };
     const cn = (ix: number) => (ix >= 0 ? str(m, v.C + 0x245 * ix + 4, 51) : '');
     const mem: unknown[] = [], ours: unknown[] = [];
     const from0 = process.env.DEAL_FROM || '2002-05-01'; // dq-04/05: DEAL_FROM=2001-07-14 giver hele sæsonen
     for (let i = 0; i < nT; i++) { const r = arr + 37 * i, d = dayIso(m.s16(r + 0x1d), m.s16(r + 0x1f)); if (!d || d < from0 || d > today) continue;
       const pp = g.players[pair.get(m.s32(r)) ?? -1];
       const op = v.byId.get(m.s32(r));
-      mem.push([d, m.u8(r + 0x1c), m.s32(r + 0x18), cn(m.s32(r + 0x14)), cn(m.s32(r + 0x10)), pair.get(m.s32(r)) ?? -1, pp?.dob ?? '', pp?.ca ?? -1, op?.yob ?? -1, op?.pr ? m.s16(op.pr + 5) : -1, m.s32(r)]); }
+      mem.push([d, m.u8(r + 0x1c), m.s32(r + 0x18), cn(m.s32(r + 0x14)), cn(m.s32(r + 0x10)), pair.get(m.s32(r)) ?? -1, pp?.dob ?? '', pp?.ca ?? -1, op?.yob ?? -1, op?.pr ? m.s16(op.pr + 5) : -1, m.s32(r), engIx(m.s32(r + 0x10)) ? 1 : 0, op?.st ? m.s32(op.st + 0x52) : -1, (() => { const k = `${m.s32(r)}|${d}`; if (!DV.dm.has(k)) DV.dm.set(k, DV.pm.get(m.s32(r)) ?? -1); return DV.dm.get(k); })()]); }
     const backP = new Set(pair.values());
     for (const p of Object.values(g.players)) for (const mv of p.moves ?? []) if (mv.date >= from0 && mv.date <= today)
-      ours.push([mv.date, mv.loan ? 'L' : mv.bosman ? 'B' : mv.swap ? 'S' : '', mv.fee, g.clubs[mv.from]?.name ?? '', g.clubs[mv.to]?.name ?? '', p.id, p.dob, p.ca, backP.has(p.id) ? 1 : 0, p.regen ? 1 : 0]);
+      ours.push([mv.date, mv.loan ? 'L' : mv.bosman ? 'B' : mv.swap ? 'S' : '', mv.fee, g.clubs[mv.from]?.name ?? '', g.clubs[mv.to]?.name ?? '', p.id, p.dob, p.ca, backP.has(p.id) ? 1 : 0, p.regen ? 1 : 0, engClub(mv.to) ? 1 : 0, Math.round(mv.fee * cmGbp(g, mv.to)), Math.round(p.value * GBP), (() => { const k = `${p.id}|${mv.date}|${mv.to}`; if (!DV.dO.has(k)) DV.dO.set(k, DV.po.get(p.id) ?? -1); return DV.dO.get(k); })()]);
     writeFileSync(process.env.DEAL_DUMP, JSON.stringify({ today, mem, ours }));
+    for (const [id, a] of v.byId) if (a.st) DV.pm.set(id, m.s32(a.st + 0x52));
+    for (const p of Object.values(g.players)) DV.po.set(p.id, Math.round(p.value * GBP));
   }
   for (let i = 0; i < nT; i++) {
     const r = arr + 37 * i, y = m.s16(r + 0x1f), d = dayIso(m.s16(r + 0x1d), y);
@@ -1076,7 +1081,8 @@ function compareDay(v: View) {
     if (engClub(mv.to) && (kind === 'køb med sum' || kind === 'klubløs skriver under')) {
       const tier = g.leagues[g.clubs[mv.to].league]?.tier ?? '?';
       ourKinds[`${kind} div ${tier}`] = (ourKinds[`${kind} div ${tier}`] ?? 0) + 1;
-      if (kind === 'køb med sum') { const fb = `${kind} ${feeBand(mv.fee)}`; ourKinds[fb] = (ourKinds[fb] ?? 0) + 1; }
+      // dq-01 (9/12): vores mv.fee er i spillets valuta (€), oraklets +0x18 i £ – båndet skal tælles i £ (season.ts:626 cmGbp)
+      if (kind === 'køb med sum') { const fb = `${kind} ${feeBand(Math.round(mv.fee * cmGbp(g, mv.to)))}`; ourKinds[fb] = (ourKinds[fb] ?? 0) + 1; }
     }
     if (kind === 'kontrakt udløbet (fri)' && process.env.DEBUG_FREE) console.log(`    [fri] ${mv.date} ${g.players[mvPid.get(mv)!]?.last} fra ${g.clubs[mv.from]?.name}`);
   }
