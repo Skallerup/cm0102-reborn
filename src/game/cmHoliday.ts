@@ -89,8 +89,15 @@ export function holidayClub(g: GameState, cid: number): boolean {
 /** CM_HOLIDAY_AI=0: menneskets klub regnes som menneskets også på ferie (målinger før/efter) */
 export const HOLIDAY_AI = (typeof process !== 'undefined' ? process.env?.CM_HOLIDAY_AI : undefined) !== '0';
 
+/** 0x83a1b0's slutning (0x83b6e0 for alle klubber – cmShortlistGame.ts cmShortlistStart) kører før menneskets overtagelse 0x84abe0: 0x600a50 er 0
+ *  for alle klubber, så menneskets klub får budgetterne +7 og målene som en computerklub. Oraklet 14/7-01 (dagsbilledet, alle 3 frø): Arsenals
+ *  spillerplads [5] +7 = 7.189.090 og spejderpladsen [2] +7 = 4.344.952 med målet +0xf = Kit Carson (staff 3706) – buddet +0x17 kommer 17/7
+ *  (ferien: 0x84a094), handlen 21/7. Før sprang vi menneskets klub over her. */
+export const SL_START = { on: false };
+
 /** 0x600a50(klub, 0, 1, 0, 0): et menneske styrer klubben og er ikke på ferie */
 export function humanClub0(g: GameState, cid: number): boolean {
+  if (SL_START.on) return false;
   return !!cid && g.clubs[cid]?.manager === -1 && !holidayClub(g, cid);
 }
 

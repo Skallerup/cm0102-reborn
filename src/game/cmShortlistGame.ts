@@ -25,7 +25,7 @@
 import { SCOUT_RUMOUR } from './cmRumQueue';
 import type { Club, GameState, Player, Staff } from './types';
 import { type CmCtx, type CmMem, G, getContract, clubAt, SparseMem } from './cmMem';
-import { holidayOpt_5fea50, humanClub0 } from './cmHoliday';
+import { holidayOpt_5fea50, humanClub0, SL_START } from './cmHoliday';
 import { buildSlWantMem, resetSlBase, slMemPages, SLMEM_DEFER, type SlWantState } from './cmSlMem';
 import { buildWantMem, type WantMem } from './cmContractGame';
 import { cmGenerated, cmMarketOn, cmPlanKick, cmRand, clubRepMem, nationRepMem, staffJoined } from './cmPlayerData';
@@ -3194,7 +3194,8 @@ export function cmShortlistStartPart(g: GameState, part: number, parts: number, 
   let progT = 0;
   const from = resume ? resume.next : 0, to = part >= parts - 1 ? clubs.length : Math.trunc((clubs.length * (part + 1)) / parts);
   // (hastighed, 25/11) hukommelsernes faste opslag (klubbernes højeste id/antal, landene) delt af løkkens hukommelser (cmWageGame.ts withMemScope)
-  withMemScope(g, () => withSharedPersons(g, () => {
+  SL_START.on = true;
+  try { withMemScope(g, () => withSharedPersons(g, () => {
     for (let i = from; i < to; i++) {
       // fremdriftsbjælken ved nyt spil (rører intet i spillet): (25/11) hver klub, højst hvert 200. ms – før hver 64. klub, og bjælken stod stille i
       // minutter på en langsom telefon (de store klubber har de længste lister)
@@ -3202,7 +3203,7 @@ export function cmShortlistStartPart(g: GameState, part: number, parts: number, 
       beat();
       if (g.cmPlan![clubs[i].id]) afterPlan(S, clubs[i].id, []);
     }
-  }));
+  })); } finally { SL_START.on = false; }
   if (to < clubs.length) {
     const st = (S.M as { slState?: () => SlWantState }).slState;
     if (!st || !S.rnd) throw new Error('cmShortlistStartPart: tilstanden kan ikke gives videre');

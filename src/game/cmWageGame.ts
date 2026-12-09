@@ -23,7 +23,7 @@ import { inScope, type DayGen } from './dayProgress';
 import type { Club, GameState, Player, Staff } from './types';
 import { scanEpoch } from './scanEpoch';
 import { type CmCtx, type CmMem, G, SparseMem, cmAfter2330, writeDate2330 } from './cmMem';
-import { holidayOpt_5fea50, onHoliday_5fd210, writeHolidayMem } from './cmHoliday';
+import { holidayOpt_5fea50, onHoliday_5fd210, writeHolidayMem, SL_START } from './cmHoliday';
 import { getMaxWage_5968d0, maxStaffWage_597db0, recalcWages_598370 } from './cmMaxWage';
 import { clubInSeason_669bd0, linkedClub_540a50 } from './cmClubLinks';
 import { defaultStaffContract_864550, defaultWageUnset_862720, setStaffIdf } from './cmWage';
@@ -47,6 +47,7 @@ import { cmInMemory } from './cmRetire';
 export function humanClub_600a50(c: CmCtx, club: number, ignoreHoliday = 1): boolean {
   const m = c.m;
   if (!club) return false;
+  if (SL_START.on) return false;                                                    // 0x83a1b0's slutning: før overtagelsen (cmHoliday.ts)
   const mg = m.u32(club + 0xcf);
   if (!mg || m.s32(mg) < m.s32(G.STAFF_COUNT) - 16) return false;
   // 0x600ab8–0x600b81 (andet argument 0): på ferie (HM +0x9a01, cmHoliday.ts) styrer assistenten – klubben regnes ikke som menneskets
