@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.59',
+    date: '2026-12-09',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Kampenes dommere er nu originalens: hver turnering har sine egne dommere, kampens dommer vælges som i CM 01/02, og hans strenghed styrer kortene; ældre dommere går på pension ved sæsonstart.", en: "Match officials now work like the original: each competition has its own referees, the match referee is picked as in CM 01/02 and his strictness drives the cards; older referees retire at the start of the season." },
+    ],
+  },
+  {
     version: '0.48.58',
     date: '2026-12-09',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
