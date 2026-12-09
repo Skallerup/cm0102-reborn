@@ -40,17 +40,31 @@ describe('continueTrace', () => {
     markContinue('2026-11-10', true);
     (globalThis as any).document.visibilityState = 'hidden'; h.fire('visibilitychange'); (globalThis as any).document.visibilityState = 'visible';
     noteContinueDay('2026-11-11');
-    const raw = h.ls.get('cm0102.running')!;
-    endContinue(); h.ls.set('cm0102.running', raw);
-    const txt = readContinueInterrupted(JSON.parse(raw).t0 + 482_000)!;
-    expect(txt).toMatch(/hidden 1x \(first at 0 s\), last progress at 0 s \(day\), pagehide no\)$/);
+    const o = JSON.parse(h.ls.get('cm0102.running')!); o.th = o.t0; o.tp = o.t0 + 1000; // fremdrift efter skjult: stilstand regnes fra fremdriften
+    endContinue(); h.ls.set('cm0102.running', JSON.stringify(o));
+    const txt = readContinueInterrupted(o.t0 + 482_000)!;
+    expect(txt).toMatch(/hidden 1x \(first at 0 s\), last progress at 1 s \(day\), pagehide no\)$/);
+  });
+  it('melderegel (9/12): kun stilstand >= 20 s mens fanen var synlig meldes', () => {
+    const run = (mut: (t: any) => void, after: number) => {
+      endContinue(); h.ls.clear(); markContinue('2001-08-01', true); noteContinueDay('2001-08-02');
+      const raw = JSON.parse(h.ls.get('cm0102.running')!); mut(raw); endContinue(); h.ls.set('cm0102.running', JSON.stringify(raw));
+      return readContinueInterrupted(raw.t0 + after);
+    };
+    expect(run(() => {}, 40_000)).toMatch(/^ContinueInterrupted/); // synlig, intet sker i 40 s
+    expect(run(() => {}, 5_000)).toBeNull(); // genindlæst kort efter fremdrift
+    expect(run((t) => { t.th = t.tp + 1_000; t.hidden = 1; }, 120_000)).toBeNull(); // appskift: skjult 1 s efter fremdrift
+    expect(run((t) => { t.leave = t.tp + 2_000; }, 3_000)).toBeNull(); // forladt kort efter fremdrift
+    expect(run((t) => { t.leave = t.tp + 30_000; }, 31_000)).toMatch(/^ContinueAbandoned/); // forladt synlig efter 30 s stilstand
+    expect(run((t) => { t.th = t.tp + 25_000; t.hidden = 1; }, 120_000)).toMatch(/^ContinueInterrupted/); // synlig stilstand 25 s før skjult
+    expect(run((t) => { t.th = t.t0 - 5_000; t.hidden = 1; }, 60_000)).toMatch(/^ContinueInterrupted/); // skjult tidligere, men fremdrift siden: stilstand
   });
   it('pagehide → ContinueAbandoned; gamle markører ignoreres', () => {
     markContinue('2001-08-01', true);
     h.fire('pagehide');
-    const raw = h.ls.get('cm0102.running')!;
+    const o = JSON.parse(h.ls.get('cm0102.running')!); o.leave = o.t0 + 30_000; const raw = JSON.stringify(o); // stod stille i 30 s før forladelsen
     endContinue(); h.ls.set('cm0102.running', raw);
-    expect(readContinueInterrupted(JSON.parse(raw).t0 + 1000)).toMatch(/^ContinueAbandoned: .*worker/);
+    expect(readContinueInterrupted(JSON.parse(raw).t0 + 31_000)).toMatch(/^ContinueAbandoned: .*worker/);
     h.ls.set('cm0102.running', raw);
     expect(readContinueInterrupted(JSON.parse(raw).t0 + 31 * 60_000)).toBeNull();
   });

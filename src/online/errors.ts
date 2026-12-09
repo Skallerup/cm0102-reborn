@@ -51,7 +51,7 @@ export function newGameInterrupted(): boolean {
   const info = readInterrupted(Date.now(), readDbSize());
   interrupted = !!info;
   if (info) {
-    reportError(new Error(info.text));
+    if (info.report) reportError(new Error(info.text));
     // (22/11) næste nye spil med originalens mindre databasestørrelse (Normal) – men ikke når spilleren selv forlod siden
     if (!info.abandoned) dbSizeAfterInterrupt();
   }

@@ -6,6 +6,8 @@ const TRACE = 'cm0102.creating.trace';
 
 export interface NewGameTrace {
   t0: number;
+  /** (9/12) tidspunktet for seneste fremdrift (trinskift/frac) – til vagten i readInterrupted (visibleStallMs) */
+  tp?: number;
   size: string;
   /** [trin, starttidspunkt, seneste frac] */
   steps: [string, number, number][];
@@ -72,6 +74,7 @@ export function markNewGame(on: boolean, size = '', kind?: 'preview' | 'game'): 
 /** kaldes ved hvert fremskridt fra arbejderen (trinskift gemmes straks, ellers højst hvert 2. sekund) */
 export function noteNewGameStep(step: string, frac: number): void {
   if (!cur) return;
+  cur.tp = Date.now();
   const last = cur.steps[cur.steps.length - 1];
   if (!last || last[0] !== step) { cur.steps.push([step, Date.now(), frac]); save(); return; }
   last[2] = frac;
@@ -94,8 +97,10 @@ export function allowSelfReload(reason: string, user = false): boolean {
   return ok;
 }
 
-export interface InterruptInfo { abandoned: boolean; text: string }
+/** report = tegn på et reelt problem (se visibleStallMs); ellers vises kun banneret/databasestørrelsen, og der sendes ingen fejlmelding */
+export interface InterruptInfo { abandoned: boolean; text: string; report: boolean }
 
+import { STALL_MS, visibleStallMs } from './continueTrace';
 const sec = (ms: number) => Math.round(ms / 1000);
 
 /** læser (og rydder) markøren ved sidens start; null = ingen afbrudt oprettelse (eller ældre end 15 min) */
@@ -125,5 +130,7 @@ export function readInterrupted(now = Date.now(), dbSize = ''): InterruptInfo | 
   } else parts.push('no trace');
   parts.push(`nav ${nav}`);
   const head = abandoned ? 'NewGameAbandoned' : 'NewGameInterrupted';
-  return { abandoned, text: `${head}: the page was ${abandoned ? 'left' : 'reloaded'} ${sec(now - at)} s into creating a new game (${parts.join(', ')})` };
+  const lastStep = tr?.steps[tr.steps.length - 1];
+  const report = !tr || visibleStallMs(tr.tp ?? lastStep?.[1] ?? tr.t0, tr.hidden[0] ?? 0, tr.leave || now) >= STALL_MS;
+  return { abandoned, report, text: `${head}: the page was ${abandoned ? 'left' : 'reloaded'} ${sec(now - at)} s into creating a new game (${parts.join(', ')})` };
 }

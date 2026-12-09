@@ -29,6 +29,14 @@ export interface ContinueTrace {
   ua: string;
 }
 
+/** (9/12) Kun et tegn på et reelt problem meldes: seneste fremdrift (tp, ellers start) ligger >= 20 s før genindlæsning/forladelse, regnet kun
+ *  til fanen første gang blev skjult efter fremdriften (en skjult fane er spillerens skift af app/fane – ikke et hæng). Genindlæsning eller forladelse
+ *  få sekunder efter skjult/pagehide meldes aldrig. Delt med newGameTrace.ts. */
+export const STALL_MS = 20_000;
+export function visibleStallMs(progress: number, firstHidden: number, end: number): number {
+  return (firstHidden && firstHidden >= progress ? firstHidden : end) - progress;
+}
+
 const get = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const put = (v: string | null) => { try { if (v === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch { /* ingen lagring */ } };
 
@@ -89,7 +97,7 @@ export function noteContinueStep(step: string): void {
 /** et gem lykkedes undervejs (game/save.ts) */
 export function noteContinueSaved(date: string): void { if (cur) { cur.saved = date; write(); } }
 
-/** læser (og rydder) markøren ved sidens start; null = ingen afbrudt kørsel (eller ældre end 30 min) */
+/** læser (og rydder) markøren ved sidens start; null = ingen afbrudt kørsel (eller ældre end 30 min, eller ikke et tegn på et problem: se visibleStallMs) */
 export function readContinueInterrupted(now = Date.now()): string | null {
   const raw = get();
   put(null);
@@ -97,6 +105,7 @@ export function readContinueInterrupted(now = Date.now()): string | null {
   let tr: ContinueTrace;
   try { tr = JSON.parse(raw) as ContinueTrace; } catch { return null; }
   if (!tr?.t0 || now - tr.t0 >= 30 * 60_000) return null;
+  if (visibleStallMs(tr.tp ?? tr.t0, tr.th ?? 0, tr.leave || now) < STALL_MS) return null;
   const head = tr.leave ? 'ContinueAbandoned' : 'ContinueInterrupted';
   const parts = [
     `${tr.worker ? 'worker' : 'main thread'}`, `from ${tr.from}`, `${tr.days} days done (at ${tr.at}${tr.frac ? ` +${Math.round(tr.frac * 100)}%` : ''})`,

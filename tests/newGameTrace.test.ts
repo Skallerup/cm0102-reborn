@@ -57,6 +57,24 @@ describe('newGameTrace', () => {
     expect(r.text).toMatch(/^NewGameAbandoned: the page was left/);
     expect(r.text).toContain('pagehide yes');
   });
+  it('melderegel (9/12): kun stilstand >= 20 s mens fanen var synlig meldes', () => {
+    markNewGame(true, 'normal'); noteNewGameStep('world', 0.1);
+    expect(readInterrupted(Date.now() + 40_000)!.report).toBe(true); // genindlæst synlig, 40 s uden fremdrift
+    markNewGame(true, 'normal'); noteNewGameStep('world', 0.1);
+    expect(readInterrupted(Date.now() + 10_000)!.report).toBe(false); // for kort
+    markNewGame(true, 'normal'); noteNewGameStep('world', 0.1);
+    (globalThis as any).document.visibilityState = 'hidden'; h.fire('visibilitychange');
+    expect(readInterrupted(Date.now() + 90_000)!.report).toBe(false); // skjult lige efter fremdriften (appskift)
+    markNewGame(true, 'normal'); noteNewGameStep('world', 0.1);
+    h.fire('pagehide', { persisted: false });
+    expect(readInterrupted(Date.now() + 90_000)!.report).toBe(false); // forladt straks
+    markNewGame(true, 'normal'); noteNewGameStep('world', 0.1);
+    h.fire('pagehide', { persisted: false });
+    const raw = JSON.parse(h.ls.get('cm0102.creating.trace')!); raw.leave = raw.tp + 30_000; h.ls.set('cm0102.creating.trace', JSON.stringify(raw));
+    expect(readInterrupted(Date.now() + 90_000)!.report).toBe(true); // forladt 30 s efter sidste fremdrift
+    h.ls.set('cm0102.creating', String(Date.now() - 40_000));
+    expect(readInterrupted(Date.now(), 'normal')!.report).toBe(true); // intet spor: meldes
+  });
   it('markør uden spor (gammel version) og for gammel markør', () => {
     h.ls.set('cm0102.creating', String(Date.now() - 40_000));
     expect(readInterrupted(Date.now(), 'normal')!.text).toContain('no trace');
