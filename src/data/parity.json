@@ -290,6 +290,14 @@
           "status": "done"
         },
         {
+          "id": "eco-sack-autumn",
+          "title": "Efterårets managerskifter England PL–D3 (dq-buy r12, 9/12): afgjort som spredning. Klubber med anden manager 1/12 (lockstep BOARD_DUMP, 3 frø): oraklet 18/13/15 mod vores 10/16/10; fyringer til 17/11 i oraklet 10/4/7 (s1/s2/s3). Bestyrelsens tillid w6 (+6) for de 91 klubber er ens: 1/12 snit 7340/7182/7336 mod 7004/7321/7081, hale ≤4275 5/9/8 mod 7/6/7 – frø 1's okt.-hale (9 mod 4 d. 20/10) indhentes 17/11 (4 mod 8) = resultatstøj. Fyringsreglen 0x69aba0 er terning for terning som porten (dq-36d). HOLDCLUB's 22 mod 11 tæller flip pr. billede (fyret→ledig→ny = 2).",
+          "size": "XS",
+          "hours": 1,
+          "gain": 0,
+          "status": "done"
+        },
+        {
           "id": "eco-fines",
           "title": "Sæsonposten fines (dq-24, 9/12): afgjort som støj – sjældne begivenheder (1–2 pr. frø), begge originalens kilder porteret og i brug: forbundets disciplinbøde 0x4a070f (3·omdømme + 2500 m.fl.) og dommerklagens £25.000 (0x6a9e60). 3 frø vores/oraklet: 47.876/51.920, 25.000/29.227, 25.000/55.979 (4 mod 5 bøder; oraklet indbyrdes 29–56k); kortpoint pr. klub frø 1 snit 32,4 mod 33,4, > 65 point 0 mod 1",
           "size": "XS",
