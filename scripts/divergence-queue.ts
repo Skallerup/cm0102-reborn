@@ -366,6 +366,12 @@ function analyse(raw: Raw): Row[] {
 
 
 /** punkter, agenterne har afgjort (7/12): felt-mønster (+ evt. første dag senest) → hvorfor + note. Gælder kun rækker, der ellers ville være opgaver. */
+/*  dq-23 +0x45 & 0x3f800 ved Prof < 10 (9/12): DQ23_DUMP (lockstep STEP=14, frø 3/2, 30/6) – kun to bit: 0x20000 vores 8/3 mod oraklets 0/2
+ *  (hjemve 0x5d311d = dq-40, afgjort: tilfældige personligheder 0x535ea4) og 0x800 vores 5/8 mod 3/3; ingen fælles spillere. 0x800 sættes hos os
+ *  KUN af mediekæden 0x755340 @0x75582b (0x867700(0x800) – oversat exe-kode i cmMediaGame, ikke af cmFlagSet; sporet med en krog, frø 2 hel sæson),
+ *  relationernes 0x5d7107/0x5d7285 rammer kun person 0. Rydderen 0x867240 (cmWithdrawRequest) = exe'ens 0x10/1/4/8/0x100/0x80/0x10000, og 0x10000
+ *  er 1/1 i begge frø. Frø 1 lig (4,41/4,41 ‰); 1 spiller ≈ 0,59 ‰ → 3–8 spillere pr. frø = spredning. dq-22 (fri ved udløb) har ikke samme årsag:
+ *  0x3f800 indgår ikke i udløbet; slut 30/6 64/65, 69/49, 62/65 (kun frø 2 afviger). */
 const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
   { re: /trupstatus/, why: 'afgjort: støj/forældet – start −7 % = startplanens tilfældige inddata, 26/1 −2 %, rest = slutjunis salg (notes/dq02-NOTES.md, dq02c-NOTES.md)' },
   { re: /lejelistet/, maxDay: '2001-07-14', why: 'afgjort som dag 1-punkt: oraklets 14/7-billede er efter startplanen med tilfældige inddata; lejelisten 26/1 428 mod 449 (notes/dq03-NOTES.md)' },
@@ -383,6 +389,7 @@ const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
   // 8/12: afgjort efter dq-01/03b/08/23/36c/K8/21c (noter i ~/cm0102-engine/notes)
   { re: /^kontrakt: tællere \+0x44/, maxDay: '2001-07-14', why: 'afgjort: dag 1-punkt – spillerattributter trækkes ved indlæsningen (notes/dq01-NOTES.md)' },
   { re: /^transfers: (originalens handel findes hos os|vores handel findes i originalen|originalens handler \(parret spiller\))/, why: 'afgjort: støj – enkelthandler kan ikke matche, attributter trækkes med rand ved indlæsning; fordelingerne er inden for spredningen (notes/dq0607-NOTES.md)' },
+  { re: /^kontrakt: \+0x45 & 0x3f800 ved Prof < 10/, why: 'afgjort (dq-23, 9/12): støj – 0x20000 = hjemve (dq-40), 0x800 = mediekæden 0x755340 @0x75582b (oversat exe), 3–8 spillere pr. frø, frø 1 lig (divergence-queue.ts dq-23)' },
   { re: /^kontrakt: flag \+0x45/, why: 'afgjort: dq-08 rettet; rest = bit-andele inden for oraklets spredning (notes/dq08)' },
   { re: /^nyheder: vores nyhed \(kendt type\)/, why: 'afgjort: støj – følger udviklingen/handlerne (notes/dq16-NOTES.md)' },
   { re: /^økonomi: sæsonpost (interestIn|interestOut|investments)/, why: 'afgjort: støj – renter/investeringer følger saldoen og formændenes np (notes/dq23-NOTES.md, dq24-NOTES.md)' },
