@@ -75,6 +75,19 @@ describe('stabsskifter (cmStaffMove)', () => {
     expect(cmStaffWill(g, any, moves[0].c, moves[0].job, 1.5)).toBe(1.5);
   });
 
+  it('0x83fa7c: kun stab i originalens hukommelse (Staff.cmMem) er mål og bud – udenlandske/klubløse uden for de valgte lande findes ikke (dq-04)', () => {
+    expect(g.cmStaffMem).toBe(true);
+    const out = (id: number) => { const s = g.staff[id]; return !!s && !s.cmExtra && !s.cmMem; };
+    for (const m of g.cmStaffMoves ?? []) expect(out(m.s)).toBe(false);
+    let targets = 0;
+    for (const st of Object.values((g.cmPlan ?? {}) as Record<string, { s?: number[][] }>)) for (const r of st?.s ?? []) {
+      if (![6, 8, 9, 10].includes(r[0]) || !(r[3] > -1) || r[3] === r[4]) continue;
+      targets++;
+      expect(out(r[3])).toBe(false);
+    }
+    expect(targets + (g.cmStaffMoves?.length ?? 0)).toBeGreaterThan(0);
+  });
+
   it('0x68f130/0x83fa68: ledige beholder databasens job +0x3d, landstrænerne +0x28 = 5 – ingen bud på managere (oraklets gemte spil 15/7-2001)', () => {
     const env = boardEnv(g);
     const by = (last: string, first: string) => Object.values(g.staff).find((s) => s.last === last && s.first === first && !s.club && s.cmNp && !s.cmExtra)!;

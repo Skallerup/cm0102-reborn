@@ -159,6 +159,11 @@ function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
     const mem = !!s.cmExtra;
     const pl = mem ? playingStaffPlayer(g, s, npM) : undefined;
     if (mem && (s.club || (s.cmClub !== undefined && !pl) || s.cmMem === false)) continue;
+    // (dq-04 art 5, 9/12) 0x83fa7c–0x83fbe4 løber kun over personerne i hukommelsen: databasens stab, som 0x524d70 ikke har beholdt (Staff.cmMem
+    // falsk – udenlandske og klubløse uden for de valgte lande), findes ikke i originalen. Før kun for cmExtra; samme mønster som physio
+    // (v0.48.71) og managerens +0xcf (v0.48.72). Frø 1 (world-dbs2-keep): 305 udenlandske spejdere/584 trænere og 90/214 klubløse var
+    // kandidater kun hos os. Ingen målbar effekt på art 5 (vilje-/scorefiltret lod dem aldrig blive mål) og 2001-fingeraftrykket er uændret.
+    if (!mem && g.cmStaffMem && !s.cmMem) continue;
     if (s.role === 'manager' && s.club) continue;                                   // (klubbens manager – managerjobbet er MANAGER_MANAGER's)
     const p0 = mem ? memStaffPerson(g, s) : env.person(s.id);
     if (!p0 || !p0.np) continue;
