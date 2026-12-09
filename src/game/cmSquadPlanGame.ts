@@ -7,7 +7,7 @@
 //
 // *estimeret* (findes ikke i vores spil): B-holdene 0x540a50 (ingen partner),
 // kontraktens +0xc (lønnen i £ – ved spilstarten −1 som originalens poster før 0x83a1b0's lønberegning), +0x35 (2, deltid 1), +0x49 (0),
-// forhandlingerne 0x8c1870/0x8cca10/0x8c5cf0/0x8c5e40 (ingen), managerens ikke-spillerpost (databasens rå værdier, ellers 10),
+// forhandlingerne 0x8c1870/0x8cca10/0x8c5cf0/0x8c5e40 (kun i den daglige plan – dagens hukommelse), managerens ikke-spillerpost (databasens rå værdier, ellers 10),
 // staff+0x65's lister (tomme), sproget 0x7c6830 (10 når han taler klubbens sprog, ellers 0). Sidevirkningerne til førsteholdet/reserverne
 // (0x4cc0b0/0x4cc0f0), fritstilling (0x8c16b0) og transferlisten (0x842320) skrives kun i kontrakten (+0x4e) – de driver ikke vores
 // Player.reserves/listed (transfers.ts' egen AI-listning er uændret; næste skridt i docs/ENGINE_PORT_PLAN.md).
@@ -33,7 +33,7 @@ import { planLanguage } from './cmLanguage';
 import { SQUAD_STATUSES } from './squadStatus';
 import { addDisPerson, dislikesClub, dislikesPerson, favoursClub, favoursPerson, managerStaff, personKey } from './cmRelations';
 import { targetRep } from './cmBoardInterest';
-import { cmShortlistDailyGen, cmShortlistOn } from './cmShortlistGame';
+import { cmShortlistDailyGen, cmShortlistOn, planDeals } from './cmShortlistGame';
 import { drain, type DayGen } from './dayProgress';
 import { memKnown, nationLoaded } from './cmFinance';
 import { cmGbp } from './cmMoney';
@@ -99,6 +99,7 @@ function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, 
   const r = p.cmFit;
   // € → £ med faktoren for klubben, pengene tilhører (cmMoney.ts – den originale database: 0,86)
   const GBP = cmGbp(g, p.loan ? p.loan.from : p.club);
+  const dl = planDeals(p.id);
   return {
     id: p.id, generated: cmGenerated(g, p), job: 0xb, age: ageOn(p.dob, g.date), clubId: p.club,
     b5a: sh(p, 'pressure'), b5b: sh(p, 'professionalism'), value: Math.round(p.value * GBP), joinedDay: joined.day, joinedYear: joined.year,
@@ -108,7 +109,9 @@ function planPlayer(g: GameState, p: Player, fit: ReturnType<typeof cmFitRead>, 
       b35: li ? (p.loan!.ended ? 7 : 6) : (p.contract?.cmType ?? 2) | (p.contract?.partTime ? 0x80 : 0), endDay: end.day, endYear: end.year,
       wage: startCall ? -1 : Math.round((p.contract?.wage ?? 0) * (li ? p.loan!.share ?? 0 : 1) * GBP) } : null,
     injW2c: inj ? inj.w2c : null, recurring: r && r.rt !== -1 ? Math.max(1, r.rl) : 0, retiring: cmRetireListed(g, p, true),
-    loan: !!p.loan, inTransfer: false, bid: false, deal1: false, deal2: false, fatigue: fit.fatigue(p),
+    // forhandlingerne: 0x8c1870 = køen af fritstillinger +0x92c (freeQ – dagens tidligere planer), 0x8cca10/0x8c5cf0/0x8c5e40 i dagens TRANSFER_MANAGER
+    // (planDeals). Før altid false: en solgt-men-ikke-flyttet spiller (0x8cca10) blev indehaver i trin 5 (@cmSquadPlan.ts trin 5), til han flyttede
+    loan: !!p.loan, inTransfer: freeQ.includes(p.id), bid: dl?.[0] ?? false, deal1: dl?.[1] ?? false, deal2: dl?.[2] ?? false, fatigue: fit.fatigue(p),
   };
 }
 

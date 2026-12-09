@@ -2358,6 +2358,19 @@ function dropDeadBids(S: SlMem): void {
 
 /** dagens hukommelse, mens transfers.ts behandler de forfaldne bud (dueHook) – cmSlMoved bruger den i stedet for at bygge en ny */
 let DUE_S: SlMem | null = null;
+/** dagens hukommelse, mens klubløkken kører trupplanen 0x83cb40 (cmSquadPlanGame.ts planPlayer) */
+let PLAN_S: SlMem | null = null;
+/** 0x83cb40's forhandlingsflag for spilleren i dagens TRANSFER_MANAGER [0xde1f54] (trin 5 @0x83d2xx og trin 7): [0x8cca10(staff, 0) – et aftalt
+ *  fremtidigt skifte (+0x86e-flaget 0x10, writeFutFlags), 0x8c5cf0(staff, 0, 0) – åbne bud, 0x8c5e40(staff, 0)]. null uden dagens hukommelse
+ *  (spilstarten, managerskiftet) eller når spilleren ikke er i den */
+export function planDeals(pid: number): [boolean, boolean, boolean] | null {
+  const S = PLAN_S;
+  if (!S) return null;
+  const id = S.memOf.get(pid);
+  if (id === undefined) return null;
+  const m = S.m, tm = m.u32(0xde1f54), st = (m.u32(G.STAFF) + 0x6e * id) >>> 0;
+  return shared(() => [slCall(S.c, 0x8cca10, tm, st, 0) !== 0, slCall(S.c, 0x8c5cf0, tm, st, 0, 0) !== 0, slCall(S.c, 0x8c5e40, tm, st, 0) !== 0], S);
+}
 export const SL_CLOSED = { n: 0, refill: 0 };
 
 /** Et computer → computer-bud lukkes i TRANSFER_MANAGER's dagsbehandling (process_due_offer 0x8c63a0 – transfers.ts cmTmClose), i samme
@@ -3275,7 +3288,7 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
     const e = entryOf(g, c.id);
     const go = gate(e, gateRand(c.id), bids);
     storeEntry(g, c.id, e);
-    if (go) { recheck_844660(S, c.id); const r = planClub(c.id); tt = tick('d.gate', tt); if (r) afterPlan(S, c.id, r.dropped, r.droppedIdx); tt = tick('d.plan', tt); }
+    if (go) { recheck_844660(S, c.id); PLAN_S = S; let r; try { r = planClub(c.id); } finally { PLAN_S = null; } tt = tick('d.gate', tt); if (r) afterPlan(S, c.id, r.dropped, r.droppedIdx); tt = tick('d.plan', tt); }
     // 0x5cccd0 kalder 0x84a020 for alle klubber; den springer menneskets klub over med 0x600a50(klub, 0, 1, 0, 0) – på ferie ikke (kun "Do not buy
     // any players", ferievalg 4 = 1 – 0x84a0e2, i den oversatte funktion)
     if (!humanClub0(g, c.id)) makeBids(S, c.id, off);
