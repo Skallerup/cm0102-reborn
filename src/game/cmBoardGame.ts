@@ -278,6 +278,36 @@ function projectedOf(g: GameState, lid: string, c: number): number | null {
   return pr ? pr[0] : null;
 }
 
+/** 0x684cd0's bedst/dårligst mulige placering (+0x39/+0x3a, uden målforskel; uafgjort på point tæller som indhentet) – afgjorte rækker
+ *  (+0x39 = +0x3a) står. R = rækkerne i tabellens orden ([+0x39, +0x3a, …], skrives), G = kampe (+0x11, s8), P = point (+0x19, s16),
+ *  a7 = +0xa7, c2 = point for en sejr, e6 = +0xe6. Eksporteret til lockstep (kontrol mod oraklets egen tabel). */
+export function tableBestWorst(R: number[][], G: number[], P: number[], a7: number, c2: number, e6: number): void {
+  const n = R.length;
+  for (let i = 0; i < n; i++) {
+    const r = R[i];
+    if (r[0] === r[1]) continue;
+    const gi = G[i];
+    let b = i + 1;
+    const mi = (a7 - gi) * c2 + P[i];
+    for (let j = 0; j < i; j++) {
+      const gj = G[j];
+      if (gi < a7 && gj < a7) { if (mi >= P[j]) b--; }
+      else if (gj < a7) { if (mi === P[j]) b--; }
+      else if (gi < a7) { if (mi >= P[j]) b--; }
+      else if (mi === P[j] && e6) b--;
+    }
+    let w = i + 1;
+    for (let k = i + 1; k < n; k++) {
+      const gk = G[k], mk = (a7 - gk) * c2 + P[k];
+      if (gi < a7 && gk < a7) { if (mk >= P[i]) w++; }
+      else if (gk < a7) { if (mk >= P[i]) w++; }
+      else if (gi < a7) { if (mk === P[i]) w++; }
+      else if (mk === P[k] && e6) w++;
+    }
+    r[0] = b & 0xff; r[1] = w & 0xff;
+  }
+}
+
 // ---------------------------------------------------------------- 0x684cd0 League::update_table_positions
 // Kaldt som ligaens vt+0x94 fra den daglige vt+0x14 0x6847c0 (0x684946), når +0xc9 (dagen for seneste ligaresultat, sat af vt+4 0x685d30) er i dag –
 // dvs. efter dagens kampe (afterMatch 0x695240 ser forrige kampdags værdier, ugens tillid 0x697c40 dagens). Rækkerne i tabellens orden
@@ -287,7 +317,7 @@ function projectedOf(g: GameState, lid: string, c: number): number | null {
 // (uændret); andre ligaklassers vt+0x68 (~120, play-off-strukturer) er ikke afkodet – de skrives uændret.
 // +0xe6 = 1 (point-lighed tæller ikke som afgjort) sætter kun vt+0x8c i Serie A 0x641640, Serie B 0x6468a0 og Rusland 0x7eb740 (0x6416de/0x646940/
 // 0x7eb7de); de øvrige ligaklasser lader den stå på 0.
-const E6 = new Set(['Italian Serie A', 'Italian Serie B', 'Russian Premier Division']);
+export const E6 = new Set(['Italian Serie A', 'Italian Serie B', 'Russian Premier Division']);
 const VT68: Record<string, [number, number]> ={ 'English First Division': [3, 6], 'English Second Division': [3, 6], 'English Third Division': [4, 7] };
 export function updateTablePositions(g: GameState, st: CmBoardState, lid: string): void {
   const comp = g.comps[lid], L = leagueInfo(g, lid);
@@ -312,30 +342,7 @@ export function updateTablePositions(g: GameState, st: CmBoardState, lid: string
   for (let al = 3; di >= 0 && al >= 2; al--) {
     while (cnt[al] !== 0 && di >= 0) { const s = R[di][2]; if (s !== 0 && s !== 1 && s !== 5) { A[di] = al; cnt[al]--; } di--; }
   }
-  // bedst/dårligst mulige placering (uden målforskel; uafgjort på point tæller som indhentet) – afgjorte rækker (+0x39 = +0x3a) står
-  for (let i = 0; i < n; i++) {
-    const r = R[i];
-    if (r[0] === r[1]) continue;
-    const gi = G[i];
-    let b = i + 1;
-    const mi = (a7 - gi) * c2 + P[i];
-    for (let j = 0; j < i; j++) {
-      const gj = G[j];
-      if (gi < a7 && gj < a7) { if (mi >= P[j]) b--; }
-      else if (gj < a7) { if (mi === P[j]) b--; }
-      else if (gi < a7) { if (mi >= P[j]) b--; }
-      else if (mi === P[j] && e6) b--;
-    }
-    let w = i + 1;
-    for (let k = i + 1; k < n; k++) {
-      const gk = G[k], mk = (a7 - gk) * c2 + P[k];
-      if (gi < a7 && gk < a7) { if (mk >= P[i]) w++; }
-      else if (gk < a7) { if (mk >= P[i]) w++; }
-      else if (gi < a7) { if (mk === P[i]) w++; }
-      else if (mk === P[k] && e6) w++;
-    }
-    r[0] = b & 0xff; r[1] = w & 0xff;
-  }
+  tableBestWorst(R, G, P, a7, c2, e6);
   // status (+0x37; vt+0x40-nyheden: cmLeagueNews.ts; 0x4cd030 ved nedrykning er ikke porteret) og vt+0x68
   const vt = VT68[g.leagues[lid]?.name ?? ''];
   for (let i = 0; i < n; i++) {

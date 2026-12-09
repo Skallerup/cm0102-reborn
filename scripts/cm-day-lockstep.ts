@@ -41,7 +41,7 @@ import { INTRINSIC_KEYS } from '../src/game/playerInit';
 import { GBP } from '../src/game/cmContractInit';
 import { cmInMemory } from '../src/game/cmRetire';
 import type { GameState, Player } from '../src/game/types';
-import { _test as boardTest } from '../src/game/cmBoardGame';
+import { _test as boardTest, tableBestWorst, E6 as TAB_E6 } from '../src/game/cmBoardGame';
 import { isoToCm } from '../src/game/cmBoard';
 import { FIT_TRACE, dayNum } from '../src/game/cmFitness';
 import { LATE_COUNT } from '../src/game/cmLate';
@@ -282,6 +282,9 @@ const FINK = ['bought', 'sold', 'otherOut', 'interestOut', 'fines', 'maintenance
 const near = (a: number, b: number, rel: number, abs = 0) => Math.abs(a - b) <= Math.max(abs, rel * Math.max(Math.abs(a), Math.abs(b)));
 
 const tabPending: { c: number; name: string; t: number[][] }[] = [];
+/** dq-21: oraklets ligatabel pr. dag (comp-adresse → navn → [kampe, point]) og klubbens liga */
+const oTab = new Map<number, Map<string, number[]>>();
+const tabLeague = new Map<number, Map<string, number[]>>();
 /** Comp_Stats-tabelposten (+4, +0x72..+0x75) mod oraklets billede, efter at spillet har kørt billedets dag (se compareDay) */
 const finPending: { c: number; name: string; i: number; mo: number }[] = [];
 /*  dq-05 (7/12): saldoen. Startsaldoen er tilfældig (init_for_club 0x5961d0: databasens B ± rand(B/10) − rand(B/10) – oraklet frø 1/2 Arsenal
@@ -328,6 +331,14 @@ function gateMix(c: number): string {
   }
   return Object.keys(n).sort().map((k) => `${k}${n[k]}`).join(' ');
 }
+/** er klubbens liga ens hos os og oraklet (alle rækker: samme klub, kampe og point)? */
+function sameTable(c: number): boolean {
+  const ot = tabLeague.get(c), comp = g.comps[g.clubs[c]?.league ?? ''];
+  if (!ot || !comp) return false;
+  const rows = comp.table ?? [];
+  if (rows.length !== ot.size) return false;
+  return rows.every((r) => { const x = ot.get(g.clubs[r.club]?.name ?? ''); return !!x && x[0] === r.p && x[1] === r.pts; });
+}
 function tabPost() {
   for (const { c, name, t } of tabPending.splice(0)) {
     const e = boardTest.entryOf(g, c, isoToCm(today));
@@ -342,7 +353,9 @@ function tabPost() {
     chk('bestyrelse: tabelpost +0x72 (udgangsplacering) [tilfældige inddata]', o[1] === or[1], lab(`${o[1]} mod ${or[1]}`));
     if (o[0] === or[0]) {
       chk('bestyrelse: tabelpost +0x73 (placering nu)', o[2] === or[2], lab(`${o[2]} mod ${or[2]} (${o[0]} kampe)`));
-      chk('bestyrelse: tabelpost +0x74/+0x75 (bedst/dårligst)', o[3] === or[3] && o[4] === or[4], lab(`${o[3]}/${o[4]} mod ${or[3]}/${or[4]} (nu ${o[2]}/${or[2]}, ${o[0]} kampe)`));
+      // +0x74/+0x75 kun når hele ligaens kampe og point er ens (ellers flytter kampresultaterne dem – dq-21: frø 1 26/1 Charlton 11 point
+      // hos oraklet → Arsenal dårligst 19; 0x684cd0 selv kontrolleres på oraklets tabel ovenfor)
+      if (sameTable(c)) chk('bestyrelse: tabelpost +0x74/+0x75 (bedst/dårligst)', o[3] === or[3] && o[4] === or[4], lab(`${o[3]}/${o[4]} mod ${or[3]}/${or[4]} (nu ${o[2]}/${or[2]}, ${o[0]} kampe)`));
     }
     // +4 og +0x73 følger kampprogrammet (dq-33, cal-rng) og resultaterne (dq-35, kampmotorens talrække): den enkelte klubs værdi er støj,
     // fordelingen er målet (divergence-queue.ts parrer felt og fordeling ved navnet). +0x74/+0x75 (0x684cd0) er ens hele vejen (frø 1, 1588 tjek)
@@ -353,6 +366,7 @@ function tabPost() {
   }
 }
 function compareDay(v: View) {
+  oTab.clear(); tabLeague.clear();
   const m = v.m;
   // aftalte fremtidige skifter (add_future_transfer 0x8cb9a0): vores med dato ≤ billedets dag (dem, 0x8cbbe0 gennemfører i dagens morgen) og
   // FUTSTAT=1: begge siders tabel pr. dato (≤ 2 dage frem) og tidsnibble
@@ -828,6 +842,20 @@ function compareDay(v: View) {
       // 14, 0/0 mod 1/24). Tabelposten sammenlignes derfor, når spillet har kørt billedets dag færdig (tabPost nedenfor).
       if (row && process.env.CARDROWS && today >= (process.env.CARDFROM ?? '2002-06-28')) console.log('@@CARD@@' + JSON.stringify({ c: c.name, lg: c.league, o: [m.u8(row + 0x70), m.u8(row + 0x71)], m: g.cmCompCards?.[c.league]?.m[c.id] ?? null, s: g.cmCompCards?.[c.league]?.s ?? null, season: g.season }));
       if (row) { tpost = [[], [m.u8(row + 4), m.u8(row + 0x72), m.u8(row + 0x73), m.u8(row + 0x74), m.u8(row + 0x75)]]; tabPending.push({ c: c.id, name: c.name, t: tpost }); }
+      // dq-21 (9/12): ligaens egen tabel (comp +0xb1, rækker à 0x3b: +0 klub*, +0x11 kampe s8, +0x19 point s16, +0x37 status, +0x39/+0x3a
+      // bedst/dårligst). +0x74/+0x75 følger kampresultaterne (dq-35): den enkelte klubs værdi sammenlignes kun, når hele ligaens kampe/point er
+      // ens (tabPost); 0x684cd0 selv kontrolleres på oraklets egen tabel (tableBestWorst skal give oraklets +0x39/+0x3a for alle uafgjorte rækker)
+      if (row && !oTab.has(cp)) {
+        const n = m.s16(cp + 0x3e), tb = m.u32(cp + 0xb1), rows: { name: string; G: number; P: number; b: number; w: number }[] = [];
+        for (let i = 0; tb && i < n && i < 40; i++) { const r = tb + 0x3b * i; rows.push({ name: str(m, m.u32(r) + 4, 51), G: m.s8(r + 0x11), P: m.s16(r + 0x19), b: m.u8(r + 0x39), w: m.u8(r + 0x3a) }); }
+        oTab.set(cp, new Map(rows.map((r) => [r.name, [r.G, r.P]])));
+        if (rows.length === n && n > 1) {
+          const R = rows.map((r) => [1, n]);
+          tableBestWorst(R, rows.map((r) => r.G), rows.map((r) => r.P), m.s16(cp + 0xa7), m.s8(cp + 0xc2), TAB_E6.has(g.leagues[c.league]?.name ?? '') ? 1 : 0);
+          rows.forEach((r, i) => { if (r.b !== r.w) chk('bestyrelse: 0x684cd0 bedst/dårligst på oraklets egen tabel', R[i][0] === r.b && R[i][1] === r.w, () => `${r.name}: ${R[i][0]}/${R[i][1]} mod ${r.b}/${r.w} (${r.G} kampe, ${r.P} point)`); });
+        }
+      }
+      if (row && tpost) tabLeague.set(c.id, oTab.get(cp)!);
     }
     if (BOARD_DUMP && MM && c.id !== g.userClub) {
       const R = g.cmBoard?.rec[c.id], rb = m.u32(MM) + 0x49 * ix;
