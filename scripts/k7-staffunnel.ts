@@ -36,7 +36,7 @@ function slotStats(r: Record<string, Row>, slots: S[], tgtClub: (f: number) => n
     const o = r[j] ??= {};
     add(o, 'pladser');
     if (s.h >= 0) add(o, 'indehaver');
-    if (s.f < 0 && s.h < 0 && s.bm < 0) { add(o, 'åben'); add(o, 'T sum', s.b3); if (s.b7 > 0) add(o, 'åben b7>0'); add(o, 'b7 sum', s.b7); }
+    if (s.f < 0 && s.h < 0 && s.bm < 0) { add(o, 'åben'); add(o, 'T sum', s.b3); if (s.b7 > 0) add(o, 'åben b7>0'); else if (s.b7 < 0) { add(o, 'åben b7<0'); add(o, 'b7<0 sum', s.b7); } if (s.b7 > 0 && s.b7 < 2000) add(o, 'åben 0<b7<2000'); add(o, 'b7 sum', s.b7); }
     if (s.f >= 0 && s.f !== s.h) { add(o, 'mål'); if (s.bm >= 0) add(o, 'mål m. bud'); const tc = tgtClub(s.f); add(o, tc < 0 ? 'mål klubløs' : tc === cix ? 'mål egen' : 'mål ude'); add(o, 'X sum (mål)', s.bb); }
   }
 }
