@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.73',
+    date: '2026-12-09',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Åbner du spillet over en udgivelse og baggrundsberegningen ikke kan hentes, gemmes spillet nu, og du får besked om at genindlæse til den nye version – i stedet for at spillet kører langsomt videre.", en: "If a game tab stays open across an update and the background day calculation can't be loaded, the game is now saved and you're asked to reload into the new version instead of continuing slowly." },
+    ],
+  },
+  {
     version: '0.48.72',
     date: '2026-12-09',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
