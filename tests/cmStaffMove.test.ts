@@ -132,6 +132,30 @@ describe('stabsskifter (cmStaffMove)', () => {
     g.cmStaffMoves = saved;
   });
 
+  it('menneskets klub uden ferie (0x83b70c/0x83f5e9/0x84a094): halen kører, men ingen mål, bud eller nyheder', () => {
+    const me = g.userClub;
+    const moves0 = JSON.stringify(g.cmStaffMoves ?? []), news0 = g.news.length;
+    const staff0 = Object.values(g.staff).filter((s) => s.club === me).map((s) => s.id).join();
+    cmStaffPlan(g, me, 5000 * 5, 4, false, true);
+    expect(JSON.stringify(g.cmStaffMoves ?? [])).toBe(moves0);
+    expect(g.news.length).toBe(news0);
+    expect(Object.values(g.staff).filter((s) => s.club === me).map((s) => s.id).join()).toBe(staff0);   // menneskets klub fyrer aldrig i halen
+    // halen har sat stabspladsernes grænse +3 = T og en indehaver (+0x13) for staben
+    const sl = g.cmPlan![me].s.filter((r) => [6, 8, 9, 10].includes(r[0]));
+    expect(sl.length).toBeGreaterThan(0);
+  });
+
+  it('menneskets klub på ferie (0x84a094 → 0x8c2f50): stabens AI søger mål for menneskets klub', () => {
+    const me = g.userClub, saved = g.manager.holiday, moves = g.cmStaffMoves;
+    g.manager.holiday = {};
+    g.cmStaffMoves = [];
+    try {
+      // uden ønskelisterne (vitest: CM_SL=0) søges straks efter halen (0x83b6e0's andel) – ferien åbner porten
+      cmStaffPlan(g, me, 5000 * 5, 4, false, true);
+      for (const m of g.cmStaffMoves) expect(m.c).toBe(me);
+    } finally { g.manager.holiday = saved; g.cmStaffMoves = moves; }
+  });
+
   it('0x83ee36 → 0x690890: første kørsel efter et managerskifte fyrer indehavere under grænsen T', () => {
     const env = boardEnv(g);
     const jobOf = ({ assistant: 6, coach: 8, scout: 9, physio: 10 } as Record<string, number>);

@@ -304,8 +304,8 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
     }
   }
   storeEntry(g, cid, e);
-  // halen 0x83ebfb–0x83f32b (stabens pladser) – cmStaffMove.ts registrerer sig her
-  if (planRes.ran) for (const h of afterPlanHooks) h(g, cid, T, e.slots.filter((s) => s.role === 0xb && s.f === -1).length, fire);
+  // halen 0x83ebfb–0x83f32b (stabens pladser, alle klubber – også menneskets) – cmStaffMove.ts registrerer sig her
+  if (planRes.ran) for (const h of afterPlanHooks) h(g, cid, T, e.slots.filter((s) => s.role === 0xb && s.f === -1).length, fire, hum);
   return planRes;
 }
 export { afterPlanHooks, afterBudgetHooks, staffBidHooks, type StaffBidCtx } from './cmPlanHooks';

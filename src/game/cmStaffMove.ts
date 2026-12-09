@@ -65,6 +65,7 @@ import { bookBlockEur, K as CMK } from './cmFinance';
 import { cmFundsAfterDeal } from './cmBudget';
 import { cmStaffDemand, cmStaffRestGbp, cmStaffCompensation, registerStaffRivals, registerStaffMoveNews } from './cmStaff';
 import { asOwner, forEachHuman, isHumanClub } from './humans';
+import { holidayClub, holidayOpt, humanClub0 } from './cmHoliday';
 import { careerEnd } from './careers';
 import { cmStaffTerms, cmStaffWill, cmStaffContractAnswer } from './cmContractGame';
 import { rebalanceStaffNp } from './cmStaffInit';
@@ -315,18 +316,37 @@ function passesScouting(g: GameState, env: BoardEnv, p: Person, c39: number, clu
   return seen >= rand(2000) + (youth ? 0xabe : 0xcb2);
 }
 
+/** 0x600e90(klub): assistenten +0xd3; uden ham den af trænerne +0x19f ×5 (pladsernes rækkefølge) med ikke-spillerpost +0x69, hvis omdømme
+ *  np+0xa er størst (den første ved lighed – 0x600ed1 jle) */
+function assistant_600e90(g: GameState, env: BoardEnv, cid: number, own: Staff[]): Person | null {
+  const slots = g.cmCoachSlot ? coachSlots(g, cid, false, own) : null;
+  const asst = slots ? slots[0] : own.find((s) => s.role === 'assistant') ?? null;
+  if (asst) return env.person(asst.id);
+  const coaches = slots ? slots.slice(1) : own.filter((s) => s.role === 'coach').slice(0, 5);
+  let best: Person | null = null;
+  for (const c of coaches) {
+    if (!c || !c.cmNp || c.cmExtra) continue;
+    const p = env.person(c.id);
+    if (!p || !p.np) continue;
+    if (!best || s16(p.rep[1]) > s16(best.rep[1])) best = p;
+  }
+  return best;
+}
+
 /** pladsens job → spillets rolle; 7 (reserveholdets manager) findes ikke i spillet */
 const isStaffSlot = (r: number) => r === 6 || r === 8 || r === 9 || r === 10;
 
-/** Halen 0x83ebfb–0x83f32b (efter trupplanens kørsel, også menneskets klub i originalen – her kun computerklubberne): listen over klubbens stab
+/** Halen 0x83ebfb–0x83f32b (efter trupplanens kørsel for alle klubber – også menneskets): listen over klubbens stab
  *  (assistenten +0xd3, trænerne +0x19f ×5, fysioterapeuterne +0x1cf ×3, spejderne +0x1b3 ×7), der ikke er mål for en af klubbens stabspladser
  *  (0x849ce0(klub, staff, 1, 0)); T = min(0x7bca90/5, 5000). For hver stabsplads i planens rækkefølge: +0x24 &= ~1, +7 = 0, +0xb = ftol(T·2,5);
  *  med budmærke (+0x17 ≠ −1) intet mere; ellers +3 = T og den første på listen med pladsens job (6/0xd, 7/0xe, 8/0xf, 9, 0xa) bliver
  *  indehaver (+0x13): v = 0x69d1b0(staff, klub, manager, rolle) ≥ T → mål (+0xf = ham) og +0xb = 0; ellers første kørsel efter et managerskifte
  *  ([esp+0x60]) → 0x690890 fyrer ham (+0xf = +0x13 = −1); ellers +0xf = −1 og +0xb = ftol((T − v)·2,5). Han tages af listen (den sidste flyttes
  *  ind på hans plads). *Estimeret*: spillets genererede stab (uden ikke-spillerpost) vurderes ikke (som v ≥ T); 0x4cc9e0 (et kontrakttilbud fra
- *  klubben) før fyringen er ikke porteret. */
-function staffTail(g: GameState, cid: number, clubT: number, fire: boolean): void {
+ *  klubben) før fyringen er ikke porteret. Menneskets klub (kørslens 0x600a50(klub, 1, 1, 0, 0) ≠ 0 – grenene 0x83ede7/0x83eef7/0x83f22a):
+ *  vurderingen 0x69d1b0 ser med [esp+0x2c] = 0x600e90(klub) (assistenten) i stedet for klubbens manager +0xcf; fyringen kræver [esp+0x60] =
+ *  0x600a50(klub, 1, 1, 0, 0) = 0 (0x83cc4b), så menneskets klub fyrer aldrig her (cmSquadPlanGame.ts: fire = tilstand 2 og ikke menneske). */
+function staffTail(g: GameState, cid: number, clubT: number, fire: boolean, hum = false): void {
   const e = entryOf(g, cid);
   const T = Math.min(Math.trunc(clubT / 5), 5000);
   const list: Staff[] = [];
@@ -363,7 +383,7 @@ function staffTail(g: GameState, cid: number, clubT: number, fire: boolean): voi
     if (s.cmNp && !s.cmExtra) {
       env ??= boardEnv(g, g.date, undefined, true);
       const p = env.person(s.id);
-      if (p && p.np) v = scoreStaffForJob(env, p, cid, sl.role, env.manager(cid));
+      if (p && p.np) v = scoreStaffForJob(env, p, cid, sl.role, hum ? assistant_600e90(g, env, cid, own) : env.manager(cid));
       if (FNP.on) FNP.on(0x69d1b0, { club: cid, staff: s.id, job: sl.role, v, tail: 1 });
     }
     if (v >= T) { sl.f = s.id; sl.bb = 0; }
@@ -395,7 +415,8 @@ function fireStaff(g: GameState, s: Staff, cid: number, job: number): void {
  *  og træner 10, spejder og fysioterapeut 20; n = åbne pladser + højst 4 åbne spillerpladser). `only`: kun den ene plads (0x843e10's genudfyldning). */
 function staffSearch(g: GameState, cid: number, opts: { share?: { budget: number; n: number }; only?: number; excl?: number; at?: Set<number> }): void {
   const club = g.clubs[cid];
-  if (!club || isHumanClub(cid)) return;
+  // 0x83f5e9: 0x600a50(klub, 0, 1, 0, 0) – kun et menneske, der ikke er på ferie, springes over
+  if (!club || humanClub0(g, cid)) return;
   const e = entryOf(g, cid);
   const env = boardEnv(g, g.date, undefined, true);
   const rand = cmRand(g.seed ?? 0, cid, dayNum(g.date), 0x83fa7c);
@@ -450,7 +471,10 @@ function placeStaffBid(g: GameState, cid: number, club: Club, sl: { role: number
  *  rand(2·omdømme + 1000) først, så rand(X) – buddet kun når det andet er størst; derefter +0x24 &= ~0x20 (0x84a6d8). Ikke fulgt (ikke porteret
  *  hele vejen): 0x8ce990 (grundene 0xa–0xe/0x13 – stabens tilbud har tilstand 7) antages at sige ja. */
 function staffBids(g: GameState, cid: number, at: StaffBidCtx): void {
-  if (!cmStaffOn(g) || isHumanClub(cid) || !g.cmPlan?.[cid]) return;
+  // 0x84a094: 0x600a50(klub, 0, 1, 0, 0) springer kun et menneske uden ferie over; på ferie 0x84a0ab–0x84a0e9: ferievalg 4 = 1 ("Do not buy any
+  // players") → ud
+  if (!cmStaffOn(g) || humanClub0(g, cid) || !g.cmPlan?.[cid]) return;
+  if (holidayClub(g, cid) && holidayOpt(g.manager?.holiday, 4) === 1) return;
   const club = g.clubs[cid];
   const e = entryOf(g, cid);
   if (!club || e.state !== 1 || e.counter >= 100) return;
@@ -500,12 +524,12 @@ function decisionDay(g: GameState, sid: number, cid: number): string {
 }
 
 /** trupplanens hale (efter hver kørsel) og – uden ønskelisterne – målene med det anslåede budget; med ønskelisterne søges efter 0x83b6e0 */
-export function cmStaffPlan(g: GameState, cid: number, clubT: number, openPlayerSlots: number, fire = false): void {
-  if (!cmStaffOn(g) || isHumanClub(cid)) return;
+export function cmStaffPlan(g: GameState, cid: number, clubT: number, openPlayerSlots: number, fire = false, hum = false): void {
+  if (!cmStaffOn(g)) return;
   const club = g.clubs[cid];
   if (!club || !g.cmPlan?.[cid]) return;
-  staffTail(g, cid, clubT, fire);
-  if (cmShortlistOn(g)) return;
+  staffTail(g, cid, clubT, fire, hum);
+  if (cmShortlistOn(g) || humanClub0(g, cid)) return;                              // 0x83b70c: kun et menneske uden ferie springes over
   // 0x83b86d: kun professionelle klubber (+0x64 = 1) får den første andel; kun de valgte lande (som ovenfor)
   if ((g.cmClubStat?.[cid]?.[0] ?? 1) !== 1 || !g.activeNations.includes(club.nation)) return;
   const e = entryOf(g, cid);
@@ -517,7 +541,7 @@ export function cmStaffPlan(g: GameState, cid: number, clubT: number, openPlayer
 
 /** (ønskelisterne) 0x83b6e0 har kørt for klubben: dens 0x83f3a0-kald for stabspladserne – kun når 0x83b6e0 kom forbi sine porte (tilstand +4 = 1) */
 function afterBudget(g: GameState, cid: number): void {
-  if (!cmStaffOn(g) || isHumanClub(cid) || g.cmPlan?.[cid]?.st !== 1) return;
+  if (!cmStaffOn(g) || humanClub0(g, cid) || g.cmPlan?.[cid]?.st !== 1) return;   // 0x83b70c: 0x600a50(klub, 0, 1, 0, 0)
   if (!staffTailed(entryOf(g, cid).slots)) return;
   // kun de pladser, 0x83b6e0 selv kaldte 0x83f3a0 for (0x83babc) – i dens rækkefølge efter sorteringen
   const at = b6StaffSlots();
@@ -533,7 +557,7 @@ function staffBidDone(g: GameState, m: CmStaffMove, refill: boolean): void {
   if (i < 0) return;
   e.slots[i].f = -1; e.slots[i].s17 = -1;
   storeEntry(g, m.c, e);
-  if (refill && !isHumanClub(m.c)) {
+  if (refill && !humanClub0(g, m.c)) {                                             // 0x83f3a0 springer kun et menneske uden ferie over
     const open = e.slots.filter((s) => isStaffSlot(s.role) && s.f === -1 && s.s13 === -1 && s.s17 === -1).length;
     const share = cmShortlistOn(g) ? undefined : { budget: Math.max(0, boardEnv(g, g.date, undefined, true).transferBudget(m.c)), n: Math.max(1, open) };
     staffSearch(g, m.c, { only: i, share, excl: m.s });                            // 0x843e10 → 0x83f3a0(plads, klub, staff): ikke ham igen (0x83fa4a)
@@ -579,13 +603,14 @@ export function* cmStaffNpDailyGen(g: GameState): DayGen {
 }
 
 /** 0x4ce4e0's point for et af computerens tilbud: t = f · point (cmStaffContractAnswer på 0x4cda70's tilbud; et nej – også kandidaten til et
- *  managerjob – giver 0); null, når buddet ikke kan gennemføres (personen er skiftet, køberen er menneskets, eller der er ikke plads) */
+ *  managerjob – giver 0); null, når buddet ikke kan gennemføres (personen er skiftet, eller der er ikke plads). Køberen kan være menneskets klub:
+ *  buddet er da lagt af stabens AI, mens manageren var på ferie (0x84a094) – personen afgør det som alle andre. */
 /** (måling, scripts/k7-staffunnel.ts) hver vurdering af et computerbud: ja/nej */
 let ansHook: ((m: CmStaffMove, yes: boolean, ans?: ReturnType<typeof cmStaffContractAnswer>) => void) | undefined;
 export function setStaffAnswerHook(f: typeof ansHook): void { ansHook = f; }
 function staffOfferScore(g: GameState, m: CmStaffMove): { t: number; terms: ReturnType<typeof cmStaffTerms> } | null {
   const s = g.staff[m.s], buyer = g.clubs[m.c];
-  if (!s || !buyer || s.club !== m.from || s.club === m.c || isHumanClub(m.c)) return null;
+  if (!s || !buyer || s.club !== m.from || s.club === m.c) return null;
   // (spillets model) pladsen: før talte personer uden for hukommelsen med, og en klub med en assistent uden for hukommelsen bød på den samme igen og igen
   if (staffCount(g, m.c, ROLE_OF[m.job]) >= SLOTS[m.job]) return null;
   // kontrakten: originalens tilbud 0x4cda70 → 0x85fc50 (løn, signing-on og udløb) – før handlen (personens nuværende kontrakt indgår)
@@ -650,6 +675,27 @@ export function* cmStaffMovesDailyGen(g: GameState): DayGen {
     const { m, terms } = win;
     const s = g.staff[m.s], buyer = g.clubs[m.c], role = ROLE_OF[m.job];
     staffBidDone(g, m, false);
+    // menneskets klub som køber (buddet fra ferien): 0x4ce4e0's ja → 0x8c2180 (0x8d8e90: 0xfa4 type 1 "<X> accepts {Club} offer" til køberen) →
+    // 0x8c2f50: tilstand 0xb, køberen er et menneske (0x7875e0) → 0x8da5e0 (0xfa5, Confirm Transfer Offer); er han ikke "et menneske uden ferie"
+    // (0x8c3224: 0x600a50(køber, 0, 1, 0, 0) = 0), bekræfter assistenten straks (0x8c327f: 0x8c3310) og handlen gennemføres som computerens
+    // (0xfa8 til alle, 0x8dbef0). Hjemme igen: bekræftelsen venter på menneskets Respond (cmStaff.ts, som hans eget tilbud). 0x8cfc90's kontrol
+    // (Delay/Cancel ved for lidt plads/penge) er ikke fulgt her – pladsen er prøvet i staffOfferScore.
+    if (isHumanClub(m.c)) {
+      const name = `${s.first} ${s.last}`.trim();
+      const params = { last: s.last, name, club: buyer.short || buyer.name, sid: s.id };
+      let hold = 0;
+      asOwner(m.c, () => {
+        addNews({ cat: 'contract', key: 'cm.staffAgrees', params });                // 0xfa4/1
+        addNews({ cat: 'contract', key: 'cm.staffAgrees', params });                // 0xfa5
+        hold = gsNews(g);
+      });
+      if (humanClub0(g, m.c)) {
+        const expires = terms?.expires ?? `${Number(g.date.slice(0, 4)) + 2}-06-30`;
+        (g.cmStaffOffers ??= []).push({ staff: s.id, club: m.c, role, wage: terms?.wage ?? cmStaffDemand(s, role), signOn: terms?.signOn ?? 0, expires,
+          years: Math.max(1, Number(expires.slice(0, 4)) - Number(g.date.slice(0, 4))), date: g.date, agreed: true, confirm: true, hold, from: s.club });
+        continue;
+      }
+    }
     const seller = m.from ? g.clubs[m.from] : undefined;
     // nyheden FØR kontrakten flyttes (0x8dbef0 kaldes fra try_complete_offer før skiftet)
     forEachHuman(() => staffMoveNews(g, s, buyer, seller, m.job));
@@ -676,6 +722,9 @@ export function* cmStaffMovesDailyGen(g: GameState): DayGen {
     s.expires = terms?.expires ?? `${Number(g.date.slice(0, 4)) + 2}-06-30`;
   }
 }
+
+/** id'et på den nyeste nyhed (asOwner skriver i den aktive managers liste) */
+const gsNews = (g: GameState) => g.news[0]?.id ?? 0;
 
 function staffMoveNews(g: GameState, s: Staff, buyer: Club, seller: Club | undefined, job: number): void {
   const r = s.cmRep ?? [1, 1, 1];
