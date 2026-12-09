@@ -59,11 +59,11 @@ import { npStaffMap, playingStaffPlayer } from './cmRetire';
 import { cmGbp } from './cmMoney';
 import { addNews } from './state';
 import { cmStaffOn, cmRand, clubRepMem, cmPlanKick } from './cmPlayerData';
-import { boardEnv, memStaffPerson, sharedScope, staffJobInterest } from './cmBoardGame';
+import { boardEnv, job3d, memStaffPerson, sharedScope, staffJobInterest } from './cmBoardGame';
 import { isoToCm, repFor, scoreStaffForJob, type BoardEnv, type Person } from './cmBoard';
 import { bookBlockEur, K as CMK } from './cmFinance';
 import { cmFundsAfterDeal } from './cmBudget';
-import { cmStaffDemand, cmStaffRestGbp, cmStaffCompensation, registerStaffRivals, registerStaffMoveNews } from './cmStaff';
+import { cmStaffDemand, cmStaffRestGbp, cmStaffCompensation, registerStaffRivals, registerStaffMoveNews, registerStaffLeft } from './cmStaff';
 import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { holidayClub, holidayOpt, humanClub0 } from './cmHoliday';
 import { careerEnd } from './careers';
@@ -344,6 +344,55 @@ function assistant_600e90(g: GameState, env: BoardEnv, cid: number, own: Staff[]
 /** pladsens job → spillets rolle; 7 (reserveholdets manager) findes ikke i spillet */
 const isStaffSlot = (r: number) => r === 6 || r === 8 || r === 9 || r === 10;
 
+/** 0x8cb6d0's jobkort (tabellerne 0x8cb7f8/0x8cb7e8): 6/8/9/10 som de er, spillende assistent 0xd → 6, spillende træner 0xf → 8, andre intet */
+const HIRE_JOB: Record<number, number> = { 6: 6, 8: 8, 9: 9, 10: 10, 13: 6, 15: 8 };
+/** 0x53bd10's pladser pr. job: assistenten +0xd3 (1), trænerne +0x19f (5), spejderne +0x1b3 (7), fysioterapeuterne +0x1cf (3) */
+const HIRE_CAP: Record<number, number> = { 6: 1, 8: 5, 9: 7, 10: 3 };
+
+/** TRANSFER_MANAGER::move_player_to_club 0x8c9720 @0x8ca160–0x8ca1d8: når en person med jobkode +0x3d ≠ 0xb (stab) forlader sin kontraktklub
+ *  ([esp+0x24] = 0x4cf5a0(person) → kontraktens klub; ingen kontrakt → intet), og klubben ikke er et menneskes (0x600a50(klub, 1, 1, 0, 0) = 0 –
+ *  menneskets klub får 0x7f7270/0x8b2880 i stedet), kaldes 0x8cb6d0(klub, job): den FØRSTE person i staff-tabellen (hukommelsens orden) med
+ *  +0x39 = 0 (klubløs), +0x3d = jobbet (efter HIRE_JOB), ikke-spillerpost +0x69 og nationalitet +0x1a = klubbens land +0x53 ansættes med
+ *  0x53bd10(klub, person, job, i dag, 1, 0): første tomme plads i klubposten (ingen plads → intet, og der prøves ikke videre), +0x39 = klubben,
+ *  +0x3d = jobbet, +0x3e = i dag. Ingen kontraktrække, ingen historikpost, intet bud og ingen nyhed – oraklet (frø 1, 23/7-01): Warwick Rimmer
+ *  (træner) forlader Tranmere, og person 154 (første klubløse engelske træner) står ved Tranmere samme dag uden kontrakt. Uden kontrakt er
+ *  hans løn 0 (ingen række i hukommelsesbillederne) og en senere afgang giver ingen ny ansættelse. */
+export function hireClubless_8cb6d0(g: GameState, cid: number, job0: number): Staff | null {
+  const job = HIRE_JOB[job0];
+  const club = g.clubs[cid];
+  if (job === undefined || !club) return null;
+  let best: Staff | null = null, bestK = Infinity;
+  for (const s of Object.values(g.staff)) {
+    if (s.club || !s.cmNp || s.nation !== club.nation) continue;                   // +0x39 = 0, +0x69 ≠ 0, +0x1a = klubbens +0x53
+    if (s.cmExtra ? s.cmClub !== undefined || s.cmMem === false : g.cmStaffMem && !s.cmMem) continue;   // kun personerne i hukommelsen
+    if ((job3d(s) & 0xff) !== job) continue;                                       // +0x3d
+    const k = s.cmMemId ?? s.id;                                                   // staff-tabellens orden (staff +0)
+    if (k < bestK) { best = s; bestK = k; }
+  }
+  if (!best) return null;
+  // 0x53bd10: første tomme plads – ingen plads → 0 (personen forbliver klubløs)
+  const used = (job === 6 || job === 8) && g.cmCoachSlot
+    ? coachSlots(g, cid).slice(job === 6 ? 0 : 1, job === 6 ? 1 : 6).filter(Boolean).length
+    : staffCount(g, cid, ROLE_OF[job]);
+  if (used >= HIRE_CAP[job]) return null;
+  const s = best;
+  if (s.cmExtra) { s.cmExtra = undefined; s.cmClub = undefined; s.cmJob = undefined; }
+  s.cmDbJob = job;
+  bumpScan(); s.club = cid;
+  s.role = ROLE_OF[job];
+  s.assignment = null;
+  s.coachAreas = undefined;
+  s.cmJoined = g.date;                                                             // +0x3e (0x417c10 med i dag 0xae2c90)
+  s.wage = 0; s.expires = '';                                                      // ingen kontraktrække (0x4cf5a0 = 0)
+  (s.career ??= []).push({ club: cid, from: g.date });
+  return s;
+}
+/** 0x8c9720's kald: personen forlader kontraktklubben `from` med jobkoden job (+0x3d før skiftet). Kun computerens klubber. */
+export function staffLeftClub(g: GameState, from: number, job: number, hadContract: boolean): void {
+  if (!from || !hadContract || job === 0xb || !g.clubs[from] || g.clubs[from].manager === -1) return;
+  hireClubless_8cb6d0(g, from, job);
+}
+
 /** Halen 0x83ebfb–0x83f32b (efter trupplanens kørsel for alle klubber – også menneskets): listen over klubbens stab
  *  (assistenten +0xd3, trænerne +0x19f ×5, fysioterapeuterne +0x1cf ×3, spejderne +0x1b3 ×7), der ikke er mål for en af klubbens stabspladser
  *  (0x849ce0(klub, staff, 1, 0)); T = min(0x7bca90/5, 5000). For hver stabsplads i planens rækkefølge: +0x24 &= ~1, +7 = 0, +0xb = ftol(T·2,5);
@@ -351,7 +400,7 @@ const isStaffSlot = (r: number) => r === 6 || r === 8 || r === 9 || r === 10;
  *  indehaver (+0x13): v = 0x69d1b0(staff, klub, manager, rolle) ≥ T → mål (+0xf = ham) og +0xb = 0; ellers første kørsel efter et managerskifte
  *  ([esp+0x60]) → 0x690890 fyrer ham (+0xf = +0x13 = −1); ellers +0xf = −1 og +0xb = ftol((T − v)·2,5). Han tages af listen (den sidste flyttes
  *  ind på hans plads). *Estimeret*: spillets genererede stab (uden ikke-spillerpost) vurderes ikke (som v ≥ T); 0x4cc9e0 (et kontrakttilbud fra
- *  klubben) før fyringen er ikke porteret. Menneskets klub (kørslens 0x600a50(klub, 1, 1, 0, 0) ≠ 0 – grenene 0x83ede7/0x83eef7/0x83f22a):
+ *  klubben) før fyringen: offerFrom_4cc9e0. Menneskets klub (kørslens 0x600a50(klub, 1, 1, 0, 0) ≠ 0 – grenene 0x83ede7/0x83eef7/0x83f22a):
  *  vurderingen 0x69d1b0 ser med [esp+0x2c] = 0x600e90(klub) (assistenten) i stedet for klubbens manager +0xcf; fyringen kræver [esp+0x60] =
  *  0x600a50(klub, 1, 1, 0, 0) = 0 (0x83cc4b), så menneskets klub fyrer aldrig her (cmSquadPlanGame.ts: fire = tilstand 2 og ikke menneske). */
 function staffTail(g: GameState, cid: number, clubT: number, fire: boolean, hum = false): void {
@@ -400,12 +449,17 @@ function staffTail(g: GameState, cid: number, clubT: number, fire: boolean, hum 
       if (FNP.on) FNP.on(0x69d1b0, { club: cid, staff: s.id, job: sl.role, v, tail: 1 });
     }
     if (v >= T) { sl.f = s.id; sl.bb = 0; }
-    else if (fire) { sl.f = sl.s13 = -1; fireStaff(g, s, cid, sl.role); }
+    else if (fire && !offerFrom_4cc9e0(g, s.id, cid)) { sl.f = sl.s13 = -1; fireStaff(g, s, cid, sl.role); }   // @0x83ee4b/@0x83f28a
     else { sl.f = -1; sl.bb = ftol((T - v) * 2.5); }
     list[k] = list[list.length - 1]; list.pop();
   }
   storeEntry(g, cid, e);
 }
+
+/** 0x4cc9e0(staff, klub): et kontrakttilbud fra klubben i CONTRACT_MANAGER's liste +0x34 – stabsbuddenes tilbud (0x4cd230, g.cmStaffMoves) og
+ *  menneskets tilbud (type 5, g.cmStaffOffers). Halen fyrer ikke en indehaver, klubben har et tilbud til (0x83ee52/0x83f291 → else-grenen). */
+const offerFrom_4cc9e0 = (g: GameState, sid: number, cid: number) =>
+  (g.cmStaffMoves ?? []).some((m) => m.s === sid && m.c === cid) || (g.cmStaffOffers ?? []).some((o) => o.staff === sid && o.club === cid);
 
 /** 0x690890 remove_staff_from_club (fyringen i halen): kontrakten fjernes, personen er klubløs og beholder jobkoden +0x3d */
 function fireStaff(g: GameState, s: Staff, cid: number, job: number): void {
@@ -718,6 +772,8 @@ export function* cmStaffMovesDailyGen(g: GameState): DayGen {
       // Funds = 0x598800 på den nye saldo (originalen gemmer intet budget); uden originalens økonomi trækkes summen
       if (!cmFundsAfterDeal(g, [buyer.id, seller.id])) buyer.transferBudget = Math.max(0, buyer.transferBudget - m.fee);
     }
+    // 0x8c9720's start: jobkoden +0x3d ([esp+0x34] @0x8c97b3) og kontraktens klub 0x4cf5a0 ([esp+0x24]) før skiftet
+    const left = s.club, leftJob = job3d(s) & 0xff, leftK = !!s.club && s.wage !== 0;
     const last = s.career?.[s.career.length - 1];
     if (last && !last.to && s.club) { last.to = g.date; last.why = 'poached'; }
     (s.career ??= []).push({ club: m.c, from: g.date });
@@ -733,6 +789,7 @@ export function* cmStaffMovesDailyGen(g: GameState): DayGen {
     s.coachAreas = undefined;
     s.cmJoined = g.date;
     s.expires = terms?.expires ?? `${Number(g.date.slice(0, 4)) + 2}-06-30`;
+    staffLeftClub(g, left, leftJob, leftK);                                      // @0x8ca1d8: den gamle klub ansætter en klubløs (0x8cb6d0)
   }
 }
 
@@ -756,3 +813,5 @@ staffBidHooks.push(staffBids);
 registerStaffRivals(staffRivals);
 // menneskets bekræftede køb (cmStaff.ts completeStaffOffer): samme transfernyhed 0x8dbef0
 registerStaffMoveNews((g, s, buyer, seller, job) => forEachHuman(() => staffMoveNews(g, s, buyer, seller, job)));
+// menneskets køb fra en computerklub (cmStaff.ts completeStaffOffer): samme 0x8c9720 → 0x8cb6d0 i den gamle klub
+registerStaffLeft(staffLeftClub);

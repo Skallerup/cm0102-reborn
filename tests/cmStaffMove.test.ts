@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import { cmStaffCompensation, cmStaffRestGbp } from '../src/game/cmStaff';
-import { cmStaffMovesDaily, cmStaffPlan } from '../src/game/cmStaffMove';
+import { cmStaffMovesDaily, cmStaffPlan, hireClubless_8cb6d0, staffLeftClub } from '../src/game/cmStaffMove';
 import { cmStaffTerms, cmStaffWill } from '../src/game/cmContractGame';
-import { boardEnv, memStaffPerson, staffJobInterest } from '../src/game/cmBoardGame';
+import { boardEnv, job3d, memStaffPerson, staffJobInterest } from '../src/game/cmBoardGame';
 import { scoreStaffForJob } from '../src/game/cmBoard';
 import { t } from '../src/i18n';
 
@@ -237,5 +237,52 @@ describe('stabsskifter (cmStaffMove)', () => {
     const c = Object.values(g.clubs).find((x) => x.name === 'Fulham')!.id;
     expect(staffJobInterest(g, e2, p, c, 9)).toBe(0);
     expect(staffJobInterest(g, e2, p, c, 8)).toBe(0);
+  });
+
+  it('0x8c9720 @0x8ca1d8 → 0x8cb6d0: den gamle computerklub ansætter den første klubløse (staff-orden) med jobbet og klubbens nationalitet – uden kontrakt (dq-04)', () => {
+    const inMem = (s: (typeof g.staff)[number]) => (s.cmExtra ? s.cmClub === undefined && s.cmMem !== false : !g.cmStaffMem || !!s.cmMem);
+    const pool = (job: number, nat: number) => Object.values(g.staff)
+      .filter((s) => !s.club && s.cmNp && s.nation === nat && inMem(s) && (job3d(s) & 0xff) === job)
+      .sort((a, b) => (a.cmMemId ?? a.id) - (b.cmMemId ?? b.id));
+    const club = Object.values(g.clubs).find((c) => c.nation === eng && c.manager > 0 && c.id !== g.userClub
+      && Object.values(g.staff).filter((s) => s.club === c.id && s.role === 'scout' && (!g.cmStaffMem || s.cmMem)).length < 7)!;
+    const first = pool(9, eng)[0];
+    expect(first).toBeDefined();
+    // ingen kontrakt hos den, der går (0x4cf5a0 = 0) eller menneskets klub: intet
+    staffLeftClub(g, club.id, 9, false);
+    staffLeftClub(g, g.userClub, 9, true);
+    expect(first.club).toBe(0);
+    staffLeftClub(g, club.id, 9, true);
+    expect(first.club).toBe(club.id);
+    expect(first.role).toBe('scout');
+    expect(first.wage).toBe(0);                                               // ingen kontraktrække
+    expect(first.expires).toBe('');
+    expect(first.cmJoined).toBe(g.date);                                      // +0x3e
+    expect(first.moves ?? []).toHaveLength(0);                                // ingen historikpost
+    // spillende træner 0xf → træner 8; fuld klub (0x53bd10 = 0) → ingen ansættelse, og der prøves ikke videre
+    const full = Object.values(g.clubs).find((c) => c.nation === eng && c.id !== g.userClub
+      && Object.values(g.staff).filter((s) => s.club === c.id && s.role === 'scout' && (!g.cmStaffMem || s.cmMem)).length >= 7);
+    if (full) { const next = pool(9, eng)[0]; expect(hireClubless_8cb6d0(g, full.id, 9)).toBeNull(); expect(next.club).toBe(0); }
+    expect(hireClubless_8cb6d0(g, club.id, 7)).toBeNull();                    // job 7 (0x8cb7f8 → 3): intet
+  });
+
+  it('0x83ee4b/0x83f28a: halen fyrer ikke en indehaver, klubben har et kontrakttilbud til (0x4cc9e0)', () => {
+    const env = boardEnv(g);
+    const jobOf = ({ assistant: 6, coach: 8, scout: 9, physio: 10 } as Record<string, number>);
+    const staffOf = (id: number) => Object.values(g.staff).filter((s) => s.club === id && s.cmNp && s.role !== 'manager');
+    const weak = (id: number) => staffOf(id).some((s) => scoreStaffForJob(env, env.person(s.id)!, id, jobOf[s.role], env.manager(id)) < 5000);
+    const keep = g.cmStaffMoves;
+    let fired = 0;
+    for (const club of Object.values(g.clubs).filter((x) => x.nation === eng && x.manager > 0 && x.id !== g.userClub && staffOf(x.id).length >= 3 && weak(x.id))) {
+      const before = staffOf(club.id);
+      g.cmStaffMoves = before.map((s) => ({ s: s.id, c: club.id, job: jobOf[s.role], from: club.id, fee: 0, due: '2099-01-01' }));
+      cmStaffPlan(g, club.id, 5000 * 5, 0, true);                             // tilbud til alle: ingen fyres
+      g.cmStaffMoves = keep;
+      expect(before.every((s) => s.club === club.id)).toBe(true);
+      cmStaffPlan(g, club.id, 5000 * 5, 0, true);                             // uden tilbud: samme kørsel fyrer
+      fired += before.filter((s) => s.club !== club.id).length;
+      if (fired) break;
+    }
+    expect(fired).toBeGreaterThan(0);
   });
 });

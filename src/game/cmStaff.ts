@@ -434,6 +434,8 @@ function completeStaffOffer(g: GameState, s: Staff, club: import('./types').Club
     from.balance += fee; from.finance.transfersIn += fee; bookBlockEur(g, from, CMK.sold, fee);
   }
   recordStaffMove(s, o.club, fee);
+  // 0x8c9720 @0x8ca1d8: jobkoden og kontraktklubben før skiftet – den gamle computerklub ansætter en klubløs (cmStaffMove.ts hireClubless_8cb6d0)
+  const left = s.club, leftK = !!s.club && s.wage !== 0, leftJob = cmJobCode(s);
   bumpScan(); s.club = o.club;
   s.role = o.role;
   // en cmExtra-person bliver almindelig stab i klubben
@@ -443,7 +445,11 @@ function completeStaffOffer(g: GameState, s: Staff, club: import('./types').Club
   s.expires = (o.expires ?? `${Number(g.date.slice(0, 4)) + o.years}-06-30`);
   // stabens kontrakt underskrives også gennem 0x8c38b0 → Finance::add_signing_on 0x5998e0 (blokken)
   if (o.signOn) { club.balance -= o.signOn; club.finance.signOn = (club.finance.signOn ?? 0) + o.signOn; bookBlockEur(g, club, CMK.signOn, o.signOn); }
+  leftHook?.(g, left, leftJob, leftK);
 }
+let leftHook: ((g: GameState, from: number, job: number, hadContract: boolean) => void) | null = null;
+/** cmStaffMove.ts registrerer 0x8c9720's ansættelse af en klubløs i den gamle klub (importcyklus) */
+export function registerStaffLeft(f: typeof leftHook): void { leftHook = f; }
 /** cmStaffMove.ts registrerer transfernyheden 0x8dbef0 (cm.stm.*) til menneskerne (en direkte import gav en importcyklus) */
 let moveNews: ((g: GameState, s: Staff, buyer: import('./types').Club, seller: import('./types').Club | undefined, job: number) => void) | null = null;
 export function registerStaffMoveNews(f: typeof moveNews): void { moveNews = f; }

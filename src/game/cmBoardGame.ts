@@ -174,7 +174,7 @@ function natSeat(g: GameState, s: Staff): [number, number] | null {
 /** personen står ved en klub (+0x39 ≠ 0): spillets klub eller (cmExtra) databasens klub uden for spillets stab */
 const hasClub39 = (s: Staff) => !!s.club || (!!s.cmExtra && s.cmClub !== undefined);
 /** staff +0x3d: med klub jobbet dér (cmJobCode), uden klub den bevarede jobkode (clublessJob / MemStaffPerson) */
-function job3d(s: Staff): number {
+export function job3d(s: Staff): number {
   if (s.club) return s.cmJob ?? (JOB[s.role] ?? 8);
   if (s.cmExtra && s.cmClub !== undefined) return s.cmJob ?? 0;
   if (s.cmDbJob !== undefined) return dbClublessJob(s);
