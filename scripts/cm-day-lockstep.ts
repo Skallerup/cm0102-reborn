@@ -678,6 +678,18 @@ function compareDay(v: View) {
     const ours = Object.values(g.players).filter((p) => !p.virtual && (p.club === c.id || p.loan?.from === c.id)).length, mem = memSquad.get(ix) ?? 0;
     if (ours > thrU || mem > thr) console.log(`    [sq] ${today} ${c.name} (${c.league}) ${ours}/${mem} grænse ${thrU}/${thr}`);
   }
+  // dq-buy9: SQSZ=1 – truppernes størrelse pr. liga (vores 0x53c590-liste / oraklets personer med klub), antal klubber under 25
+  if (process.env.SQSZ) {
+    const T: Record<string, number[]> = {};
+    for (const c of Object.values(g.clubs)) {
+      if (c.nation !== eng) continue;
+      const ix = v.clubByName.get(c.name); if (ix === undefined) continue;
+      // kun p.club (som oraklets person +0x39): med p.loan?.from talte de udlejede dobbelt (hos moder- og lejeklubben) – runde B's fejl
+      const ours = Object.values(g.players).filter((p) => !p.virtual && p.club === c.id).length, mem = memSquad.get(ix) ?? 0;
+      const t = (T[String(c.league)] ??= [0, 0, 0, 0, 0]); t[0]++; t[1] += ours; t[2] += mem; if (ours < 25) t[3]++; if (mem < 25) t[4]++;
+    }
+    console.log(`[sqsz ${today}] ` + Object.entries(T).map(([k, t]) => `${k}:${t[0]} ${t[1]}/${t[2]} <25 ${t[3]}/${t[4]}`).join(' | '));
+  }
   dist('spiller: klubløse i hukommelsen (alle)', Object.values(g.players).filter((p) => !p.club && !p.virtual).length, memFree);
   // kun de spillere, originalen har i hukommelsen: klubløse ved start, i en klub i de valgte lande (eller Player.cmMem) på et billede, nyskabte.
   // Spillets spillere i de andre landes klubber findes ikke i originalen; når deres kontrakt udløber (cmExpireOutsideDaily), bliver de klubløse

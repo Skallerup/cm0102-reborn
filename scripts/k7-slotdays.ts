@@ -78,7 +78,8 @@ const OUT = process.env.OUT!;
 writeFileSync(OUT, '');
 if (process.env.ONLY_ORACLE) {
   const ix = readDaySnapIndex(process.env.DIR ?? DEFAULT_DAYSNAP)!;
-  for (const e of ix.snaps.filter((x) => x.iso >= FROM && x.iso <= TO)) {
+  const STEP = Number(process.env.STEP ?? 1);
+  for (const e of ix.snaps.filter((x, i) => x.iso >= FROM && x.iso <= TO && i % STEP === 0)) {
     const m = loadDaySnap(ix, e);
     const C = m.u32(0xae23b4), nc = m.s32(0xae235c);
     const grp = (cix: number) => { const a = C + 0x245 * cix; if (str(m, m.u32(a + 0x53) + 4) !== 'England') return 'X'; const dv = m.u32(a + 0x57); return TIER[dv ? str(m, dv + 4) : ''] ?? 'NL'; };
@@ -103,12 +104,14 @@ if (process.env.ONLY_ORACLE) {
   const { fromRow } = await import('../src/game/cmSquadPlanGame');
   const w = JSON.parse(readFileSync(process.env.WORLD!, 'utf8')) as WorldData;
   const eng = w.nations.findIndex((x) => x.name === 'England');
-  createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+  createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: Number(process.env.SEED ?? 1), mode: 'authentic' });
   let g = gs();
+  if (process.env.HOLIDAY !== '0') g.manager.holiday = {};
+  const STEP = Number(process.env.STEP ?? 1); let k = 0;
   const grp = (cid: number) => { const c = g.clubs[cid]; if (!c || c.nation !== eng) return 'X'; return TIER[g.comps[c.league]?.name ?? g.leagues[c.league]?.name ?? ''] ?? 'NL'; };
   for (;;) {
     const iso = g.date.slice(0, 10);
-    if (iso >= FROM) {
+    if (iso >= FROM && (k++ % STEP === 0 || iso >= TO)) {
       const L: string[] = [];
       for (const c of Object.values(g.clubs)) {
         const gr = grp(c.id); if (gr === 'X') continue;
