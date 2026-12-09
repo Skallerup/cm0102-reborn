@@ -17,7 +17,7 @@
 
 import { FNP } from '../../fnProbe';
 import { NO_CARRY, registerCarry } from '../../carry';
-import type { Player, Staff } from '../../types';
+import type { GameState, Player, Staff } from '../../types';
 import { ATTRS } from '../../attributes';
 import { ageOn } from '../../dates';
 import { CM_INT_OFFSETS } from '../../playerInit';
@@ -408,7 +408,7 @@ export function perceivedFor(clubId: number, aiControlled: boolean): ((p: Player
   const g = gs();
   const st = engineManager(clubId, aiControlled);
   // 0x6e8721: dommer ?: klub +0xcf – menneskets post ligger blandt de sidste 16 numre ([0xae2364] = personerne + 16)
-  const viewer: { club: number; nation: number; cmNation2?: number; cmMemId?: number; id: number } | undefined = st ?? g.staff[g.clubs[clubId]?.manager ?? -1]
+  const viewer: { club: number; nation: number; cmNation2?: number; cmMemId?: number; id: number } | undefined = st ?? memManager(g, clubId)
     ?? (isHumanClub(clubId) && g.manager ? { club: clubId, nation: g.manager.nation, id: Infinity } : undefined);
   const shownOf = (v: number, off: number) => npShown(st, off) ?? (st?.ca ? staffShown(st.ca, staffIntrinsic(v, st.ca)) : v);
   const judge = st ? { id: st.cmMemId ?? st.id, ja: shownOf(st.attrs.judgingAbility, 0x17), jp: shownOf(st.attrs.judgingPotential, 0x18) } : null;
@@ -440,6 +440,14 @@ export function perceivedFor(clubId: number, aiControlled: boolean): ((p: Player
  *  aiSubs [true, true]: originalens "computeren vælger" for et menneske med assistent, 0x600a50(klub, 0, …) = 0 med ferietjekket 0x5fe040 –
  *  oraklets HU-linjer: 0 for Arsenal på ferie), får assistenten som manager (0x600e90, holidayManager); hans ikke-spillerpost (Staff.cmNp) giver
  *  de taktiske egenskaber (gridTacOf) – uden post: ingen manager som hold+0x1f = NULL. Et menneske, der selv styrer holdet: ingen (som før). */
+/** club +0xcf, som kampmotoren ser den: kun en manager i originalens hukommelse (0x524d70 – Staff.cmMem, når spillet har oplysningen
+ *  g.cmStaffMem). Klubber i ikke-indlæste lande har typisk ingen (oraklet s1 20/11-01: Barcelona, Real Madrid, Valencia, PSV, Galatasaray
+ *  +0xcf = 0; Deportivo, Bayern, Juventus, Lazio med) → motorens "uden mgr"-grene (hold +0x1b/+0x1f = NULL), som fysioterapeuterne 0x62d5c2. */
+export function memManager(g: GameState, clubId: number): Staff | undefined {
+  const st = g.staff[g.clubs[clubId]?.manager ?? -1];
+  return st && (!g.cmStaffMem || st.cmMem) ? st : undefined;
+}
+
 export function engineManager(clubId: number, aiControlled: boolean): Staff | undefined {
   if (!hasGame()) return undefined;
   const nat = natOfClub(clubId);
@@ -447,7 +455,7 @@ export function engineManager(clubId: number, aiControlled: boolean): Staff | un
   if (nat !== null && gs().manager?.national?.nation !== nat) return nationalManager(gs(), nat);
   if (nat !== null) return undefined;                                                      // menneskets landshold uden assistent: ingen manager (hold+0x1f = NULL)
   const g = gs(), c = g.clubs[clubId];
-  const st = g.staff[c?.manager ?? -1];
+  const st = memManager(g, clubId);
   if (st || !aiControlled || !c || !isHumanClub(clubId)) return st;
   const a = holidayManager(clubId);
   if (!a?.cmNp) return undefined;

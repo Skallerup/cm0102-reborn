@@ -37,7 +37,7 @@ import { isHumanClub } from '../../humans';
 import { clubRepMem, cmGeneratedNow, leagueAverage, newCmContract, statAvg, statusCode } from '../../cmPlayerData';
 import { NATION_7F } from '../../cmKeyIds';
 import { cmStillInContention } from '../../cmContention';
-import { playerRecord, captainInputOf, engineManager, joinedOf, type AiPickCtx } from './aiTeam';
+import { playerRecord, captainInputOf, engineManager, memManager, joinedOf, type AiPickCtx } from './aiTeam';
 import type { Staff } from '../../types';
 import { captainBase, staffIntrinsic, staffShown } from './roleScore';
 import type { MatchValuesCaptain, MatchValuesEnv } from './matchValues';
@@ -49,7 +49,7 @@ import { cmAbandonCode, cmFixtureWeather, cmWxOn, setCmWxCompId } from '../../cm
 import { calIntl, setCalCompId } from '../../cmCalendar';
 import { daysBetween } from '../../dates';
 import { npShown } from '../../cmStaffInit';
-import { captainRel, dislikesPerson, favoursClub, favoursPerson, managerStaff, matchRelOf, personKey } from '../../cmRelations';
+import { captainRel, dislikesPerson, favoursClub, favoursPerson, matchRelOf, personKey } from '../../cmRelations';
 import type { StoryInput, StoryPlayer } from './matchStories';
 import type { GP } from './gridMatch';
 import type { MotivationEnv } from './gridMatch';
@@ -131,7 +131,7 @@ export function fixtureInfoOf(compId: string | undefined, homeClub: number, stag
 /** holdets manager: np+0xe (Attacking, databasens værdi) og 0x544410(np, np+0x21) (den viste Tactics) */
 export function managerOf(club: number, staff?: Staff): { n0e: number; rating: number } | null {
   if (!hasGame()) return null;
-  const g = gs(), st = staff ?? g.staff[g.clubs[club]?.manager ?? -1];
+  const g = gs(), st = staff ?? memManager(g, club);
   if (!st?.tac) return null;
   // Staff.cmNp: ikke-spillerposten efter originalens spilstart (cmStaffInit.ts – Attacking +0x0e og den interne Tactics +0x21)
   if (st.cmNp) return { n0e: st.cmNp[0], rating: npShown(st, 0x21)! };
@@ -182,7 +182,7 @@ function motivationEnvOf(g: GameState, p: Player, own: GameMatchSide, opp: GameM
   const C = own.national ? 5.0 : k ? (st === 1 ? 0.3 : st === 2 ? 0.5 : st === 3 ? 0.75 : 3.0) * (s8(k.b44) * 0.005 + 1.0) : 1.0;
   const rv = g.cmCrowd?.[own.club];
   const derby = !!rv && [rv[6], rv[7], rv[8]].includes(opp.club);
-  const oppMgr = g.staff[g.clubs[opp.club]?.manager ?? -1];
+  const oppMgr = memManager(g, opp.club);
   const mgr = engineManager(own.club, !own.human);
   const div = g.clubs[own.club]?.league;
   const hasDivision = !!div && g.comps[div]?.type === 'league';
@@ -321,7 +321,7 @@ export function gameInputsCtx(home: number, away: number, o: { compId?: string; 
     : (sides: [GP[], GP[]]): StoryInput => {
       const today = Math.round(Date.parse(date + 'T00:00:00Z') / 86400000), mean = leagueAverage(g);
       const side = (s: 0 | 1) => {
-        const c = [home, away][s], mg = managerStaff(g, c);
+        const c = [home, away][s], mg = memManager(g, c) ?? null;
         return { skip: natOfClub(c) !== null || (g.clubs[c]?.nation ?? -1) < 0, rep: repOf(c),
           slots: Array.from({ length: 20 }, (_, i): StoryPlayer | null => {
             const q = sides[s][i];
