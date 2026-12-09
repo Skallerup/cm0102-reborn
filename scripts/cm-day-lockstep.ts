@@ -1115,8 +1115,14 @@ const kindRe = (pat: string) => pat.split('|').map((alt) => {
 });
 const KIND = Object.entries(ORIG_NEWS_KIND).map(([t, pat]) => ({ t: +t, pat, ms: kindRe(pat) }));
 const hx = (t: number) => '0x' + t.toString(16);
+/** NEWS_TALLY=1: alle originalens/vores overgangsnyheder til menneskemanageren (0xfa8 / transfer.o*) samlet over kørslen (ringen dedupliceres pr. id) */
+const newsTally = new Map<number, string>();
 function compareNews(v: View, day: string) {
   const mine = readOracleNews(v.m).filter((x) => x.club === CLUB);
+  if (process.env.NEWS_TALLY) for (const x of mine) if (x.type === 0xfa8 && !newsTally.has(x.id)) {
+    const s = x.slots ?? [], pp = v.byId.get(s[0]), cn = (i: number) => (i >= 0 ? clubName(v, v.C + 0x245 * i) : '-');
+    newsTally.set(x.id, `${x.date} ${pp ? `${pp.first} ${pp.last}`.trim() : s[0]} ${cn(s[5])} -> ${cn(s[4])}`);
+  }
   const om = mine.filter((x) => x.date === day);
   const ours = (g.news ?? []).filter((n) => n.date.slice(0, 10) === day);
   if (process.env.NEWS_DUMP) {
@@ -1269,6 +1275,10 @@ for (const x of [...firstField.values()].filter((x) => !isRandIn(x.field)).sort(
 const lines: string[] = [];
 const out = (s = '') => { console.log(s); lines.push(s); };
 const cell = (s: string) => s.replace(/\|/g, '/');
+if (process.env.NEWS_TALLY) {
+  for (const t of [...newsTally.values()].sort()) console.log(`TALLY orig ${t}`);
+  for (const n of (g.news ?? []).filter((n) => /^transfer\.o(Free)?\.\d$/.test(n.key))) console.log(`TALLY ours ${n.date.slice(0, 10)} ${n.params.player} ${n.params.from || '-'} -> ${n.params.to}`);
+}
 if (process.env.KDUMP) writeFileSync(process.env.KDUMP, JSON.stringify(kRows));
 if (process.env.RDUMP) writeFileSync(process.env.RDUMP, JSON.stringify(rRows));
 if (process.env.LOAN_DUMP) writeFileSync(process.env.LOAN_DUMP, JSON.stringify(lRows));

@@ -398,6 +398,9 @@ const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
   { re: /^transfers: leje( slut)? /, why: 'afgjort: lån parkeret (notes/dq02d-NOTES.md, dq03b-NOTES.md)' },
   // 8/12 (dq-02/dq-03 i køen 5aa5c94a, lockstep frø 1 STEP=1 14/7–28/7)
   { re: /^transferstatus: transferlistet af klubben/, maxDay: '2001-07-14', why: 'afgjort som dag 1-punkt: startplanen 0x83a1b0 → 0x83db75 (judge + rec +0xb/+0xf) på tilfældige indlæsningsværdier; 14/7 7 kun hos os / 3 kun i originalen, 9/10 uden CA/egenskaber i databasen, konstant ~10 til 28/7 (notes/dq0203-NOTES.md)' },
+  // 9/12 (dq-08/dq-16 nyheder 0xfa8): AI-handlerne mellem andre klubber = samme spillere på andre dage (støj), men oraklet ansætter Kit Carson
+  // (staff 3706) i Arsenal 21/7 i alle 3 frø (0xfa4/0xfa5/0xfa8) – stabens AI kører for menneskets klub på ferie; vores cmStaffMove.ts springer
+  // mennesket over (også halen 0x83ebfb). ÅBEN port-opgave (notes/dq08news-NOTES.md); lockstep NEWS_TALLY=1 tæller nyhederne.
   // 9/12 (dq-08c): første dag 28/7 (Smart/Poole/Ormerod) = R4 0x5d1327's rand(20) (0x10, trupstatus 7) på andre dage → 0x4d8610-anmodningen; lockstep
   // står desuden én 0x5ce2d0-kørsel efter oraklets billeder (billede D er taget efter 0x5ce2d0(D), vi efter D−1: +0x44 −5 for st 7)
   { re: /^transferstatus: transferønske/, maxDay: '2001-08-31', why: 'afgjort: støj – rand(20)-tidspunktet for 0x10 (R4) + lockstep én 0x5ce2d0-dag bagud; 0x4d8720-værdien porteret (notes/dq08c-NOTES.md)' },
