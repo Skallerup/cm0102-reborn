@@ -118,6 +118,8 @@ const oSeenFree = new Set<number>();   // DEBUG_FREE: oraklets art 3 udskrives �
 let finBefore: { date: string; fin: GameState['cmFin']; bal: Record<string, number> } | undefined;
 /** dq-03: de klubløse (ids) og alle spillere før 30/6's newDay */
 let freeBefore: { date: string; ids: Set<number>; all: Set<number> } | undefined;
+/** kaldes før hvert continueGame: 29/6 færdigspillet = lige før 30/6's newDay (kontraktudløbene) */
+const snapFreeBefore = () => { if (g.date.endsWith('-06-29') && g.dayDone && !g.pendingFixture) freeBefore = { date: g.date, ids: new Set(Object.values(g.players).filter((p) => !p.club).map((p) => p.id)), all: new Set(Object.keys(g.players).map(Number)) }; };
 const futDue = new Set<number>();
 // ATTRDUMP=<fil> (dq-07): alle direkte egenskaber ved første billede [id, navn, egenskab, db, vores, oraklet, dbCA, CA, oraklets CA, dbAll, db-række]
 const attrDump: unknown[] = [];
@@ -823,7 +825,8 @@ function compareDay(v: View) {
   }
   // 30/6: spillet har kørt dagens kontraktsystemer (newDay, se hovedløkken), oraklets billede er før CONTRACT_MANAGER::daily_update – dem,
   // der blev klubløse i dagens newDay (30/6-udløbene), tælles ikke (freeBefore)
-  const freeNow = (p: Player) => !p.club && !p.virtual && (!freeBefore || freeBefore.date >= today || g.date < today || freeBefore.ids.has(p.id) || !freeBefore.all.has(p.id));
+  const fb = today.endsWith('-06-30') && freeBefore && freeBefore.date < today && g.date >= today ? freeBefore : undefined;
+  const freeNow = (p: Player) => !p.club && !p.virtual && (!fb || fb.ids.has(p.id) || !fb.all.has(p.id));
   dist('spiller: klubløse i hukommelsen (alle)', Object.values(g.players).filter(freeNow).length, memFree);
   // kun de spillere, originalen har i hukommelsen: klubløse ved start, i en klub i de valgte lande (eller Player.cmMem) på et billede, nyskabte.
   // Spillets spillere i de andre landes klubber findes ikke i originalen; når deres kontrakt udløber (cmExpireOutsideDaily), bliver de klubløse
@@ -1168,12 +1171,12 @@ for (const [, iso, load] of snaps) {
   // Spilstarten sammenlignes lige efter createGame (14/7, før dagen).
   const prev = new Date(Date.parse(iso) - 86400000).toISOString().slice(0, 10);
   // (efter tabelpostens dagsskifte står spillet på billedets dag + 1 før kampene – ved STEP=1 er det næste billedes dag; den spilles ikke)
-  if (iso !== start) while (g.date <= prev && (g.date < prev || !g.dayDone || g.pendingFixture)) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); offTick(); }
+  if (iso !== start) while (g.date <= prev && (g.date < prev || !g.dayDone || g.pendingFixture)) { snapFreeBefore(); const r = continueGame(); if (r?.match) quickPlayUserMatch(); offTick(); }
   // 30/6 (dq-02d, 7/12): oraklets billede indeholder forkontraktskifterne (art 4, 0x8cbbe0) dateret billedets dag, og hos os kører dagens
   // kontraktsystemer i newDay (før kampene). Spillet stilles derfor ALTID på billedets dags newDay (dagsskiftet kørt, kampene ikke) – også
   // når forrige billede ikke var tabPost (STEP=7); ved STEP=14 har tabPost fra 29/6 allerede gjort det (før læstes 30/6 en dag for sent).
   if (iso !== start && iso.endsWith('-06-30') && g.date < iso && g.dayDone && !g.pendingFixture) {
-    freeBefore = { date: g.date, ids: new Set(Object.values(g.players).filter((p) => !p.club).map((p) => p.id)), all: new Set(Object.keys(g.players).map(Number)) };
+    snapFreeBefore();
     finBefore = { date: g.date, fin: structuredClone(g.cmFin), bal: Object.fromEntries(Object.values(g.clubs).map((k) => [k.id, k.balance])) };
     continueGame(() => true);
   }
@@ -1195,7 +1198,7 @@ for (const [, iso, load] of snaps) {
   // tabelposten: spil billedets dag færdig (dagens kampe) og kør dens dagsskifte (cmBoardDaily → 0x684cd0 for ligaerne med dagens resultater)
   // uden at spille næste dags kampe (pauseBefore) – begge er med i oraklets billede
   if (tabPending.length || finPending.length || salPending.length) {
-    while (g.date < iso || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); offTick(); }
+    while (g.date < iso || !g.dayDone || g.pendingFixture) { snapFreeBefore(); const r = continueGame(); if (r?.match) quickPlayUserMatch(); offTick(); }
     finPost();
     finBefore = { date: g.date, fin: structuredClone(g.cmFin), bal: Object.fromEntries(Object.values(g.clubs).map((k) => [k.id, k.balance])) };
     continueGame(() => true);
