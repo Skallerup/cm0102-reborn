@@ -397,6 +397,7 @@ const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
   { re: /^kontrakt: \+0x45 & 0x3f800 ved Prof < 10/, why: 'afgjort (dq-23, 9/12): støj – 0x20000 = hjemve (dq-40), 0x800 = mediekæden 0x755340 @0x75582b (oversat exe), 3–8 spillere pr. frø, frø 1 lig (divergence-queue.ts dq-23)' },
   { re: /^kontrakt: flag \+0x45/, why: 'afgjort: dq-08 rettet; rest = bit-andele inden for oraklets spredning (notes/dq08)' },
   { re: /^nyheder: vores nyhed \(kendt type\)/, why: 'afgjort: støj – følger udviklingen/handlerne (notes/dq16-NOTES.md)' },
+  { re: /^økonomi: sæsonpost prize/, why: 'afgjort (dq-08, 9/12): støj – 25/8 samme Liga Cup-beløb (0x522240) til andre vindere (sum 133.353 begge); sæsonens gab = CL-udslagsrunderne (kampudfald): frø 2 ens, frø 1/3 Liverpool/Man Utd langt i CL hos oraklet (parity dq08-prize)' },
   { re: /^økonomi: sæsonpost (interestIn|interestOut|investments)/, why: 'afgjort: støj – renter/investeringer følger saldoen og formændenes np (notes/dq23-NOTES.md, dq24-NOTES.md)' },
   { re: /^spiller: (klub \(staff|lejeklub|udlejet|udlejede fra engelske)/, why: 'afgjort: status/udlån – støj + parkeret (notes/dq02c/d-NOTES.md, dq03b-NOTES.md)' },
   { re: /^transfers: leje( slut)? /, why: 'afgjort: lån parkeret (notes/dq02d-NOTES.md, dq03b-NOTES.md)' },

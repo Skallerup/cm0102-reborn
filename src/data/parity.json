@@ -219,6 +219,15 @@
           "link": "notes/agent-notes/eco-renew/NOTES.md"
         },
         {
+          "id": "dq08-prize",
+          "title": "dq-08 9/12: sæsonpost prize −17 % = støj. 25/8 (første dag): Liga Cup R1-beløbene (0x522240, pulje/(runder−runde)/kampe, puljen trækkes ned) er præcis samme 36 beløb i begge, sum 133.353 – kun hvem der vandt afviger. Sum over klubberne ens til 8/9; slutningen 15/6 frø 1/2/3 vores/orakel 110,2/128,8 M, 118,8/119,2 M, 109,7/127,6 M; frø 1 hele gabet i CL-klubberne (Liverpool 9,6/21,0 M, Man Utd 9,4/17,7 M, Newcastle 2,9/7,4 M, Arsenal 17,0/12,9 M) = Europas udslagsrunder (QF 1,6 M, SF 2 M pr. kamp, finale 4/3,2 M) – kampudfald, ikke præmieporten (measure 0df698a6b39b, ac079b7ffcce)",
+          "size": "S",
+          "hours": 1,
+          "gain": 0,
+          "status": "done",
+          "link": "0x522240"
+        },
+        {
           "id": "dq02-status",
           "title": "dq-02 7/12: trupstatus (+0x4f høj nibble) 3 frø hele sæsonen v0.48.41 – status 0 ens efter rettet målefejl (lockstep læste den dovne kontrakt: nyankomne = 0); status 7 −7 % (14/7, startplanens tilfældige inddata) → +3 % (4/5), dvs. +18 % i køen var forældet. Rest: færre status-7-salg i slutjuni (frø 2/3 37–39 mod 62–65) = transfermarkedet, ikke trupstatus",
           "size": "S",
