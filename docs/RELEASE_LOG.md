@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-09 – Skudt live (v0.48.71): eu-injury: physio() 0x62d5c2 tæller kun fysioterapeuter i hukommelsen (s.cmMem, club +0x1cf) – 24/35 T4-klubber uden fysio i oraklet; T4 top-11 skadet+genoptræning 0,44→0,60 (orakel 0,81), varighed ~30 dage som oraklet. fp e67dc6fbdfcf98ba → b1294901e67870f8. Europa-gabet for engelske klubber ikke forklaret (næste: fnreplay udekamp)
 - 2026-12-09 – Skudt live (v0.48.70): errfilter: visibleStallMs/STALL_MS 20 s (continueTrace + newGameTrace tp), banner/dbSize-fallback uændret. dq-03 klubløse = målefejl i lockstep (pensionister job 16 + 30/6 før dagsskift). dq-08 prize = kampudfald (SETTLED)
 - 2026-12-09 – Skudt live (v0.48.69): noneu-hover: .cx-sq-orig/.cx-exch .noneu:hover = lilla + hvid understregning (ejerens melding)
 - 2026-12-09 – Skudt live (v0.48.68): purple-nonEU: cmNonEuForeign (cmEuCitizen 0x53d740 + cmForeignIn 0x53d980), farve #cfa6f9 fra ejerens billede (FCK 12/7-01); trup (alle views) + TransferStatus-byttelisten. Regel antaget (ingen tegnerutine fundet i exe-noterne)

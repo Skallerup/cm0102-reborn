@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.71',
+    date: '2026-12-09',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Skader hos klubber i lande, der ikke spilles, varer nu som i originalen (klubber uden fysioterapeut i spillets hukommelse).", en: "Injuries at clubs in non-playable nations now last as long as in the original (clubs without a physio in the game's memory)." },
+    ],
+  },
+  {
     version: '0.48.70',
     date: '2026-12-09',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
