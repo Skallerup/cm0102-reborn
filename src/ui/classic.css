@@ -2355,4 +2355,4 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 
 /* spillere uden for EU (udlændinge i klubbens land): lilla navn som i originalens trup (billede 9/12; farven målt #cfa6f9) */
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-name.noneu, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-orig .cx-sq-name.noneu, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-exch .cx-sq-name.noneu { color: #cfa6f9; }
-:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-name.noneu:hover { color: var(--cx-gold); }
+:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-orig .cx-sq-name.noneu:hover, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-exch .cx-sq-name.noneu:hover { color: #cfa6f9; text-decoration: underline; text-decoration-color: #fff; text-underline-offset: 3px; }
