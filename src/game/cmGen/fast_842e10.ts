@@ -27,15 +27,16 @@ export function skip842e10Slots(R: X86): number {
         R.edi = edi; R.ecx = ecx;
       }
     }
-    // afvist: 843066 [esp+0x34] = −1; 8436cf–8436de
-    m.w32((esp + 0x34) >>> 0, 0xffffffff);
-    c = (m.u32((esp + 0x30) >>> 0) + 1) | 0;
+    // afvist: 843066 [esp+0x34] = −1; 8436cf–8436de – (hastighed, stall2003 runde 5) tælleren [esp+0x30] læses kun ved den første afviste plads og
+    // holdes i c; de to stakceller skrives én gang efter løkken (intet i løkken læser dem igen – samme slutbytes som en skrivning pr. plads)
+    c = ((n === 0 ? m.u32((esp + 0x30) >>> 0) : c) + 1) | 0;
     esi = (esi + 0x25) >>> 0;
-    m.w32((esp + 0x30) >>> 0, c >>> 0);
     eax = c; n++;
     if (!(c < 0x28)) break;
   }
   if (n === 0) return 0;
+  m.w32((esp + 0x34) >>> 0, 0xffffffff);
+  m.w32((esp + 0x30) >>> 0, c >>> 0);
   R.esi = esi | 0; R.eax = eax;
   R.sub(c >>> 0, 0x28, 32);                                                  // 8436d7: cmp eax, 0x28 (sætter alle fire flag)
   return c < 0x28 ? 0 : 0x8436e4;
@@ -95,14 +96,16 @@ export function loop842c00(R: X86): number {
     }
     edx = Math.imul(id, 0x91);
     k++; i = (i + 1) | 0; ebp = (ebp + 4) >>> 0;
-    m.w32((esp + 0x10) >>> 0, i >>> 0);
     if (!(i < n)) {
+      m.w32((esp + 0x10) >>> 0, i >>> 0);
       R.ebp = ebp | 0; R.esi = club | 0; R.edx = edx; R.eax = i; R.ecx = n;
       R.sub(i >>> 0, n >>> 0, 32);
       LOOP842C00.skipped += k;
       return 0x842df7;                                                       // løkken slut (x86lift-krog: næste adresse)
     }
   }
+  // (hastighed, stall2003 runde 5) tælleren [esp+0x10] skrives én gang ved løkkens udgang i stedet for pr. klub (intet i løkken læser den)
+  if (k) m.w32((esp + 0x10) >>> 0, i >>> 0);
   LOOP842C00.skipped += k;
   R.ebp = ebp | 0;
   return 0;
