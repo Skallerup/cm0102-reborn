@@ -411,6 +411,11 @@ const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
   // står desuden én 0x5ce2d0-kørsel efter oraklets billeder (billede D er taget efter 0x5ce2d0(D), vi efter D−1: +0x44 −5 for st 7)
   { re: /^transferstatus: transferønske/, maxDay: '2001-08-31', why: 'afgjort: støj – rand(20)-tidspunktet for 0x10 (R4) + lockstep én 0x5ce2d0-dag bagud; 0x4d8720-værdien porteret (notes/dq08c-NOTES.md)' },
   { re: /^kontrakt: findes$/, maxDay: '2001-07-31', why: 'afgjort: støj – byttede klubløs-signeringer 19–20/7 (orig 4, vi 3, alle uden CA/egenskaber i databasen) + Palmer fritstillet 15/7 af planen; som dq-12 (notes/dq12-contract-exists.md, dq0203-NOTES.md)' },
+  // 9/12 (dq-02/dq-03 nyheder, lockstep NEWS_DUMP+NEWS_TALLY 3 frø STEP=1 til 5/8 og 12/8): 0xfa8 = AI-handler mellem andre klubber – samme spillere
+  // (Di Matteo, De Goey, Carr, Sullivan, McAllister …) på andre dage/hos andre købere i hvert frø; antal til 5–12/8 orakel 9/9/10 mod vores 8/10/7.
+  // Kit Carson → Arsenal 21/7 (0xfa4/1+0xfa5+0xfa8 scope 4) har samme gang hos os (cmStaffMove.ts), dagen = lodtrækningen 0x84a697 (rand(19000)
+  // mod rand(12500), p ≈ 1/3 pr. dag; frø 1 bud 22/7 → 27/7) = talrækken.
+  { re: /^nyheder: (antal på dagen|originalens nyhed \(kendt type\))/, maxDay: '2001-08-31', why: 'afgjort (dq-02/dq-03, 9/12): støj – 0xfa8-handlerne mellem andre klubber er de samme spillere på andre dage; Carson-ansættelsens dag = 0x84a697-lodtrækningen (divergence-queue.ts 9/12)' },
   { re: /^bestyrelse: andel klubber med en anden manager/, why: 'afgjort: fyringer nov–dec = spredning (notes/dq36d-NOTES.md)' },
 ];
 
