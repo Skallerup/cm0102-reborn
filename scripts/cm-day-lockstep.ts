@@ -233,6 +233,7 @@ const engClub = (cid: number) => !!cid && g.clubs[cid]?.nation === eng;
 /** leje slut: lejerne ved forrige billede (spiller → "moderklub>lejeklub") og antallet af afsluttede siden spilstart */
 const loanSeen = new Map<number, string>();
 const holdPrev = new Map<string, Set<number>>();
+const hdPrev = new Map<string, number[]>(), hdNext = new Map<string, number[]>();   // HDRIFT
 const holdMgr = new Map<number, [number, number]>();   // HOLDCLUB: managerne (oraklets club +0xcf / Club.manager) ved forrige billede
 /** klubløse: originalens personer (se compare) */
 const inMem = new Set<number>(), knownIds = new Set<number>();
@@ -766,6 +767,55 @@ function compareDay(v: View) {
       }
     }
     for (const k of Object.keys(R).sort()) console.log(`[hold ${today}] ${k} ` + Object.entries(R[k]).map(([a, b]) => `${a}:${b}`).join(' '));
+  }
+  // dq-buy r13: HDRIFT=1 – 0x6e6340's inddata pr. indehaver (+0x13) over tid, begge sider: nuværende omdømme (+0xb, flag 0x40), karaktersnit
+  // kategori 6 og 1 (0x7c1e30 art 0x12, standard 6,8 – flag 0x2), kampe kat. 6, formens nibbles (0x40000), moral (0x8). Pr. liga: snit og
+  // snit |Δ| siden forrige billede for samme indehaver (kun dem, der var indehaver begge gange). 'PO'/'PV' = parrede spillere i klubben på begge sider.
+  if (process.env.HDRIFT) {
+    const PS = m.u32(0xb74350), npl = m.s32(0xae236c), slm = m.u32(m.u32(0xde1f54) + 0x856);
+    const f32 = Math.fround, s16x = (x: number) => (x << 16) >> 16;
+    const avgO = (pn: number, cat: number): [number, number] => {
+      if (!PS || pn < 0 || pn >= npl) return [6.8, 0];
+      const ix = m.s32(m.u32(PS + 0x30) + 39 * pn + 4 * (cat - 1)); if (ix < 0) return [6.8, 0];
+      const r = m.u32(PS + 4) + 32 * ix, n = m.u8(r), rt = s16x(m.u16(r + 0xe));
+      return [n < 20 ? f32(((20 - n) * f32(6.8) + rt) * f32(0.05)) : f32(rt / n), n];
+    };
+    const formO = (pn: number) => { if (!PS || pn < 0 || pn >= npl) return 0; const b = m.u32(PS + 0x30) + 39 * pn + 0x24, x = m.u8(b) | (m.u8(b + 1) << 8) | (m.u8(b + 2) << 16); return [0, 4, 8, 12, 16].reduce((t, s) => t + ((x >>> s) & 0xf), 0); };
+    const valO = (mid: number): number[] | null => { const a = v.byId.get(mid); if (!a?.pr) return null; const pr = a.pr, pn = m.s32(pr); const c6 = avgO(pn, 6), c1 = avgO(pn, 1);
+      return [m.u16(pr + 0xb), c6[0], c1[0], c6[1], formO(pn), m.s8(pr + 0x45)]; };
+    const valV = (pid: number): number[] | null => { const p = g.players[pid]; if (!p) return null; const e6 = p.cmStats?.[6], e1 = p.cmStats?.[1];
+      const av = (e: number[] | undefined) => (!e ? 6.8 : e[0] < 20 ? f32(((20 - e[0]) * f32(6.8) + s16x(e[14])) * f32(0.05)) : f32(s16x(e[14]) / e[0]));
+      const fv = p.cmForm ?? 0;
+      return [Math.round((p.cmRepMem?.[1] ?? 0) * 50), av(e6), av(e1), e6?.[0] ?? 0, [0, 4, 8, 12, 16].reduce((t, s) => t + ((fv >>> s) & 0xf), 0), Math.round(p.morale)]; };
+    const NV = 6, A: Record<string, { n: number; s: number[]; dn: number; d: number[] }> = {};
+    const acc = (k: string, cur: number[], prev: number[] | undefined) => {
+      const o = (A[k] ??= { n: 0, s: new Array(NV).fill(0), dn: 0, d: new Array(NV).fill(0) });
+      o.n++; cur.forEach((x, i) => (o.s[i] += x));
+      if (prev) { o.dn++; cur.forEach((x, i) => (o.d[i] += Math.abs(x - prev[i]))); }
+    };
+    const back = new Map([...pair].map(([a, b]) => [b, a]));
+    for (const c of Object.values(g.clubs)) {
+      if (c.nation !== eng || /^H/.test(String(c.league))) continue;
+      const ix = v.clubByName.get(c.name); if (ix === undefined) continue;
+      const lg = String(c.league);
+      const st = g.cmPlan?.[c.id];
+      if (st) for (const h of new Set(st.s.map(fromRow).filter((x) => x.role === 0xb && x.s13 >= 0).map((x) => x.s13))) {
+        const cur = valV(h); if (!cur) continue; const key = `V${c.id}:${h}`;
+        acc(`V ${lg}`, cur, hdPrev.get(key)); hdNext.set(key, cur);
+      }
+      const base = m.u32(m.u32(slm + 0xdc) + 9 * ix);
+      if (base) { const hs = new Set<number>(); for (let i = 0; i < 40; i++) { const sa = base + 0x25 * i; if (m.u8(sa) === 0xb && m.s32(sa + 0x13) >= 0) hs.add(m.s32(sa + 0x13)); }
+        for (const h of hs) { const cur = valO(h); if (!cur) continue; const key = `O${ix}:${h}`; acc(`O ${lg}`, cur, hdPrev.get(key)); hdNext.set(key, cur); } }
+      for (const p of Object.values(g.players)) {
+        if (p.virtual || p.club !== c.id) continue;
+        const mid = back.get(p.id); if (mid === undefined) continue; const a = v.byId.get(mid); if (!a?.pr || a.clubAdr !== v.C + 0x245 * ix) continue;
+        const cv = valV(p.id), co = valO(mid); if (!cv || !co) continue;
+        acc(`PV ${lg}`, cv, hdPrev.get(`PV${p.id}`)); hdNext.set(`PV${p.id}`, cv); acc(`PO ${lg}`, co, hdPrev.get(`PO${p.id}`)); hdNext.set(`PO${p.id}`, co);
+      }
+    }
+    hdPrev.clear(); for (const [k, x] of hdNext) hdPrev.set(k, x); hdNext.clear();
+    const fx = (x: number) => (Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(3));
+    for (const k of Object.keys(A).sort()) { const o = A[k]; console.log(`[hdrift ${today}] ${k} n ${o.n} snit ${o.s.map((x) => fx(x / o.n)).join('/')} dn ${o.dn} |Δ| ${o.dn ? o.d.map((x) => fx(x / o.dn)).join('/') : '-'}`); }
   }
   dist('spiller: klubløse i hukommelsen (alle)', Object.values(g.players).filter((p) => !p.club && !p.virtual).length, memFree);
   // kun de spillere, originalen har i hukommelsen: klubløse ved start, i en klub i de valgte lande (eller Player.cmMem) på et billede, nyskabte.
