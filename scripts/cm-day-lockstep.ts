@@ -46,6 +46,7 @@ import { isoToCm } from '../src/game/cmBoard';
 import { FIT_TRACE, dayNum } from '../src/game/cmFitness';
 import { LATE_COUNT } from '../src/game/cmLate';
 import { clubRepMem, statusCode } from '../src/game/cmPlayerData';
+import { fromRow } from '../src/game/cmSquadPlanGame';
 
 const E = `${homedir()}/cm0102-engine`;
 const KNOWN: [string, string][] = [
@@ -231,6 +232,7 @@ const nationName = (i: number) => g.nations[i]?.name ?? '';
 const engClub = (cid: number) => !!cid && g.clubs[cid]?.nation === eng;
 /** leje slut: lejerne ved forrige billede (spiller → "moderklub>lejeklub") og antallet af afsluttede siden spilstart */
 const loanSeen = new Map<number, string>();
+const holdPrev = new Map<string, Set<number>>();
 /** klubløse: originalens personer (se compare) */
 const inMem = new Set<number>(), knownIds = new Set<number>();
 let seenFree0 = false;
@@ -689,6 +691,56 @@ function compareDay(v: View) {
       const t = (T[String(c.league)] ??= [0, 0, 0, 0, 0]); t[0]++; t[1] += ours; t[2] += mem; if (ours < 25) t[3]++; if (mem < 25) t[4]++;
     }
     console.log(`[sqsz ${today}] ` + Object.entries(T).map(([k, t]) => `${k}:${t[0]} ${t[1]}/${t[2]} <25 ${t[3]}/${t[4]}`).join(' | '));
+  }
+  // dq-buy r10: HOLD=1 – trupplanens indehavere (+0x13), der siden forrige billede er forsvundet fra alle klubbens spillerpladser, efter grund
+  // (klubskifte/udlejet/fri/væk, mål på en af klubbens pladser = 0x849ce0, skadet, transfer-/lejeliste +0x4e&3, andet) – begge sider, engelske klubber pr. liga
+  if (process.env.HOLD) {
+
+    const slm = m.u32(m.u32(0xde1f54) + 0x856), injB = m.u32(0xb63d28) ? m.u32(m.u32(0xb63d28)) : 0;
+    const R: Record<string, Record<string, number>> = {};
+    const put = (side: string, lg: string, k: string) => { const o = (R[`${side} ${lg}`] ??= {}); o[k] = (o[k] ?? 0) + 1; };
+    for (const c of Object.values(g.clubs)) {
+      if (c.nation !== eng) continue;
+      const ix = v.clubByName.get(c.name); if (ix === undefined) continue;
+      const lg = /^H/.test(String(c.league)) ? 'NL' : String(c.league);
+      // vores
+      const st = g.cmPlan?.[c.id];
+      if (st) {
+        const sl = st.s.map(fromRow).filter((x) => x.role === 0xb);
+        const cur = new Set(sl.map((x) => x.s13).filter((h) => h >= 0)), tg = new Set(sl.map((x) => x.f).filter((f) => f >= 0));
+        const prev = holdPrev.get(`u${c.id}`);
+        if (prev) for (const h of prev) {
+          if (cur.has(h)) continue;
+          const p = g.players[h];
+          put('V', lg, 'tabt');
+          put('V', lg, !p ? 'væk' : p.club !== c.id ? (p.loan?.from === c.id ? 'udlejet' : p.club ? 'skiftet' : 'fri') : tg.has(h) ? 'mål' : p.cmFit?.inj ? 'skadet' : (p.cmContract?.b4e ?? 0) & 3 ? 'liste' : 'andet');
+        }
+        for (const h of cur) if (g.players[h]?.cmFit?.inj) put('V', lg, 'skadet indehaver');
+        holdPrev.set(`u${c.id}`, cur);
+      }
+      // oraklet
+      const ent = m.u32(slm + 0xdc) + 9 * ix, base = m.u32(ent);
+      if (base) {
+        const cur = new Set<number>(), tg = new Set<number>();
+        for (let i = 0; i < 40; i++) { const sa = base + 0x25 * i; if (m.u8(sa) !== 0xb) continue; const h = m.s32(sa + 0x13), f = m.s32(sa + 0xf); if (h >= 0) cur.add(h); if (f >= 0) tg.add(f); }
+        const prev = holdPrev.get(`o${ix}`), cadr = v.C + 0x245 * ix;
+        if (prev) for (const h of prev) {
+          if (cur.has(h)) continue;
+          const a = v.byId.get(h);
+          put('O', lg, 'tabt');
+          let why = 'andet';
+          if (!a) why = 'væk';
+          else if (a.clubAdr !== cadr) { const row = rowOf(v, h), kl = a.pr ? contractAt(v, m.s32(row + 4)) : 0; why = kl && a.clubAdr ? 'udlejet' : a.clubAdr ? 'skiftet' : 'fri'; }
+          else if (tg.has(h)) why = 'mål';
+          else if (injB && m.s32(injB + 31 * h + 0xe) !== -1) why = 'skadet';
+          else { const k = contractAt(v, m.s32(rowOf(v, h))); if (k && m.u8(k + 0x4e) & 3) why = 'liste'; }
+          put('O', lg, why);
+        }
+        if (injB) for (const h of cur) if (m.s32(injB + 31 * h + 0xe) !== -1) put('O', lg, 'skadet indehaver');
+        holdPrev.set(`o${ix}`, cur);
+      }
+    }
+    for (const k of Object.keys(R).sort()) console.log(`[hold ${today}] ${k} ` + Object.entries(R[k]).map(([a, b]) => `${a}:${b}`).join(' '));
   }
   dist('spiller: klubløse i hukommelsen (alle)', Object.values(g.players).filter((p) => !p.club && !p.virtual).length, memFree);
   // kun de spillere, originalen har i hukommelsen: klubløse ved start, i en klub i de valgte lande (eller Player.cmMem) på et billede, nyskabte.
