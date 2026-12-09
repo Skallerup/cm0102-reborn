@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.65',
+    date: '2026-12-09',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Computerklubbernes bud på trænere og stab tæller nu deres markerede spillermål med som originalen, så de ikke byder for ofte.", en: "Computer clubs' bids for coaches and staff now count their marked player targets as in the original, so they no longer bid too often." },
+    ],
+  },
+  {
     version: '0.48.64',
     date: '2026-12-09',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
