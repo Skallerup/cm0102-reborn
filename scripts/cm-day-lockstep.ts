@@ -116,6 +116,8 @@ const oSeenFree = new Set<number>();   // DEBUG_FREE: oraklets art 3 udskrives �
 // billede dagen efter (dagsbillederne 29/6 → 30/6), stod vi en dag foran oraklet (frø 1 30/6: sæsonkort uge 2 mod 1, +55 %). Økonomiposterne
 // sammenlignes da med tilstanden før dagsskiftet.
 let finBefore: { date: string; fin: GameState['cmFin']; bal: Record<string, number> } | undefined;
+/** dq-03: de klubløse (ids) og alle spillere før 30/6's newDay */
+let freeBefore: { date: string; ids: Set<number>; all: Set<number> } | undefined;
 const futDue = new Set<number>();
 // ATTRDUMP=<fil> (dq-07): alle direkte egenskaber ved første billede [id, navn, egenskab, db, vores, oraklet, dbCA, CA, oraklets CA, dbAll, db-række]
 const attrDump: unknown[] = [];
@@ -686,7 +688,9 @@ function compareDay(v: View) {
   // trupstørrelser og klubløse
   const memSquad = new Map<number, number>();
   let memFree = 0;
-  for (const a of v.people) if (a.pr) { if (a.clubAdr) memSquad.set(clubIdx(v, a.clubAdr), (memSquad.get(clubIdx(v, a.clubAdr)) ?? 0) + 1); else memFree++; }
+  // dq-03 (9/12): job 16 (pensioneret spiller, 0x7aace0 retire_from_playing_staff) beholder spillerposten +0x61 og står klubløs i hukommelsen,
+  // hos os fjernes han (cmRetire removePlayer) – han tælles ikke som klubløs (s1 29/6-02 84 af 186, s3 30/6 88; vokser fra nov.)
+  for (const a of v.people) if (a.pr) { if (a.clubAdr) memSquad.set(clubIdx(v, a.clubAdr), (memSquad.get(clubIdx(v, a.clubAdr)) ?? 0) + 1); else if (v.m.u8(a.st + 0x3d) !== 16) memFree++; }
   // dq-21 (8/12): SQDBG=1 – engelske klubber (også skjulte ligaer), hvor en af siderne har flere spillere end trupplanens fritstillingsgrænse
   // omd/500 + 25 (0x83db5c); vores tal = 0x53c590's liste (p.club eller udlejet herfra)
   if (process.env.SQDBG) for (const c of Object.values(g.clubs)) {
@@ -817,14 +821,17 @@ function compareDay(v: View) {
     const fx = (x: number) => (Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(3));
     for (const k of Object.keys(A).sort()) { const o = A[k]; console.log(`[hdrift ${today}] ${k} n ${o.n} snit ${o.s.map((x) => fx(x / o.n)).join('/')} dn ${o.dn} |Δ| ${o.dn ? o.d.map((x) => fx(x / o.dn)).join('/') : '-'}`); }
   }
-  dist('spiller: klubløse i hukommelsen (alle)', Object.values(g.players).filter((p) => !p.club && !p.virtual).length, memFree);
+  // 30/6: spillet har kørt dagens kontraktsystemer (newDay, se hovedløkken), oraklets billede er før CONTRACT_MANAGER::daily_update – dem,
+  // der blev klubløse i dagens newDay (30/6-udløbene), tælles ikke (freeBefore)
+  const freeNow = (p: Player) => !p.club && !p.virtual && (!freeBefore || freeBefore.date >= today || g.date < today || freeBefore.ids.has(p.id) || !freeBefore.all.has(p.id));
+  dist('spiller: klubløse i hukommelsen (alle)', Object.values(g.players).filter(freeNow).length, memFree);
   // kun de spillere, originalen har i hukommelsen: klubløse ved start, i en klub i de valgte lande (eller Player.cmMem) på et billede, nyskabte.
   // Spillets spillere i de andre landes klubber findes ikke i originalen; når deres kontrakt udløber (cmExpireOutsideDaily), bliver de klubløse
   // hos os uden modstykke (30/6-02: 666 af de 993)
   for (const p of Object.values(g.players)) if (!p.virtual && (p.club ? g.activeNations?.includes(g.clubs[p.club]?.nation ?? -1) || p.cmMem === 1 : !seenFree0 || !knownIds.has(p.id))) inMem.add(p.id);
   if (!seenFree0) { for (const id of Object.keys(g.players)) knownIds.add(+id); seenFree0 = true; }
   else for (const id of Object.keys(g.players)) knownIds.add(+id);
-  dist('spiller: klubløse i hukommelsen (originalens personer)', Object.values(g.players).filter((p) => !p.club && !p.virtual && inMem.has(p.id)).length, memFree);
+  dist('spiller: klubløse i hukommelsen (originalens personer)', Object.values(g.players).filter((p) => freeNow(p) && inMem.has(p.id)).length, memFree);
   // ---------------- klubber
   const MM = m.u32(0xb67a44);
   for (const c of Object.values(g.clubs)) {
@@ -1166,6 +1173,7 @@ for (const [, iso, load] of snaps) {
   // kontraktsystemer i newDay (før kampene). Spillet stilles derfor ALTID på billedets dags newDay (dagsskiftet kørt, kampene ikke) – også
   // når forrige billede ikke var tabPost (STEP=7); ved STEP=14 har tabPost fra 29/6 allerede gjort det (før læstes 30/6 en dag for sent).
   if (iso !== start && iso.endsWith('-06-30') && g.date < iso && g.dayDone && !g.pendingFixture) {
+    freeBefore = { date: g.date, ids: new Set(Object.values(g.players).filter((p) => !p.club).map((p) => p.id)), all: new Set(Object.keys(g.players).map(Number)) };
     finBefore = { date: g.date, fin: structuredClone(g.cmFin), bal: Object.fromEntries(Object.values(g.clubs).map((k) => [k.id, k.balance])) };
     continueGame(() => true);
   }
