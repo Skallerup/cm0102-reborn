@@ -88,6 +88,19 @@ describe('stabsskifter (cmStaffMove)', () => {
     expect(targets + (g.cmStaffMoves?.length ?? 0)).toBeGreaterThan(0);
   });
 
+  it('0x83ebfb–0x83f32b: halen vurderer også den spillende stab (cmExtra i hukommelsen) med 0x69d1b0 – kun v ≥ T er mål (dq-04)', () => {
+    // oraklet 14/7 frø 1: 6 af 24 spillende indehavere (Tinnion, Pearce, Pressman …) er mål; før var alle mål (v = T uden vurdering)
+    let held = 0, notTarget = 0;
+    for (const st of Object.values((g.cmPlan ?? {}) as Record<string, { s?: number[][] }>)) for (const r of st?.s ?? []) {
+      const s = g.staff[r[4]];
+      if (![6, 8, 9, 10].includes(r[0]) || !(r[4] > -1) || !s?.cmExtra || s.cmMem === false) continue;
+      held++;
+      if (r[3] !== r[4]) notTarget++;
+    }
+    expect(held).toBeGreaterThan(5);
+    expect(notTarget).toBeGreaterThan(0);
+  });
+
   it('0x68f130/0x83fa68: ledige beholder databasens job +0x3d, landstrænerne +0x28 = 5 – ingen bud på managere (oraklets gemte spil 15/7-2001)', () => {
     const env = boardEnv(g);
     const by = (last: string, first: string) => Object.values(g.staff).find((s) => s.last === last && s.first === first && !s.club && s.cmNp && !s.cmExtra)!;
