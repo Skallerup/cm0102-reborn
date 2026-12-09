@@ -3353,6 +3353,8 @@ export function signOnDemand(p: Player, wage: number, free: boolean): number {
 // Menneskets nyhed 0xbbf (spillerens henvendelse om spilletid eller trivsel – will.ts)
 setRequestHooks({
   asking: (p) => { const g = gs(), a = cmAskingPrice(g, p); return a !== null ? a / cmGbp(g, p.loan?.from ?? p.club) : askingPrice(p); },
+  // 0x4d8705/0x4d8720: prisen og værdien 0x4d0c60(staff, sælger, 0, −1, 0) i £ fra samme hukommelse (null uden ønskelisterne)
+  prices: (p) => { const val = { v: 0 }, a = cmAskingPrice(gs(), p, undefined, undefined, val); return a !== null ? [a, val.v] : null; },
   // menneskets klub: originalens nyhed 0xbbf "X requests move" med grundene og Respond (cmTransferList.ts – 0x4d87ff/0x4d8990/0x4dcd70)
   human: (p, c) => { const g = gs(); cmRequestNews(g, p, c, cmRand(g.seed ?? 0, p.id, daysBetween('2000-01-01', g.date), 0x4d8610)); },
   isHuman: (club) => isHumanClub(club),

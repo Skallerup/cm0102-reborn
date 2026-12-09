@@ -2884,7 +2884,7 @@ export function cmInterestedClubs(g: GameState, p: Player): number[] {
 }
 
 /** 0x4d1600 calc_asking_price(sælger, køber, staff, 0, 1, 1) i £ – på en hukommelse af spillerens og køberens klubber (null uden for ønskelisterne) */
-export function cmAskingPrice(g: GameState, p: Player, buyer?: number, why?: { reason: number }): number | null {
+export function cmAskingPrice(g: GameState, p: Player, buyer?: number, why?: { reason: number }, val?: { v: number }): number | null {
   if (!cmShortlistOn(g) || !p.club) return null;
   const home = p.loan?.from ?? p.club;
   const hold: { S?: SlMem } = {};
@@ -2909,6 +2909,8 @@ export function cmAskingPrice(g: GameState, p: Player, buyer?: number, why?: { r
   if (outAdr) m.w32(outAdr, 0);
   const v = slCall(M.c, 0x4d1600, m.u32(G.CM), club, b, st, outAdr, 1, 1);
   if (why) why.reason = m.u16(outAdr);
+  // 0x4d8720 (handle_transfer_request): værdien 0x4d0c60(staff, sælger, 0, −1, 0) – efter prisen, på samme hukommelse
+  if (val) val.v = playerValue_4d0c60(M.c, st, club, 0, -1, 0) | 0;
   // (hastighed) siderne tilbage til puljen – hukommelsen bruges ikke mere
   (m as SparseMem).release();
   return v | 0;

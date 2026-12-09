@@ -451,7 +451,9 @@ export function wantsToLeave(i: LeaveIn, c: CmContract): boolean {
 }
 
 /** spillets egne dele af 0x4d8610: prisen 0x4d1600 (transfers.ts – cmAskingPrice i spillets valuta) og menneskets nyhed (0xbbf – will.ts) */
-export interface RequestHooks { asking: (p: Player) => number; human: (p: Player, c: CmContract) => void; isHuman: (club: number) => boolean;
+export interface RequestHooks { asking: (p: Player) => number;
+  /** 0x4d8705/0x4d8720: [prisen 0x4d1600, værdien 0x4d0c60(staff, sælger, 0, −1, 0)] i £ – null uden originalens hukommelse (så asking og Player.value) */
+  prices?: (p: Player) => [number, number] | null; human: (p: Player, c: CmContract) => void; isHuman: (club: number) => boolean;
   /** 0x4d9460: "happy to stay" – ønsket trukket tilbage (flags = klagerne før rydningen) */
   stay?: (p: Player, c: CmContract, flags: number) => void }
 let reqHooks: RequestHooks | null = null;
@@ -471,7 +473,9 @@ function requestAfterFlag(g: GameState, p: Player, c: CmContract): void {
 function handleTransferRequest(p: Player, c: CmContract): void {
   const ctx = flagCtx!;
   if (reqHooks?.isHuman(p.club)) { reqHooks.human(p, c); return; }
-  const grant = statusCode(p) !== 1 && !!reqHooks && p.value * 1.5 > reqHooks.asking(p);
+  // 0x4d8720: 1,5 × 0x4d0c60(staff, sælger, 0, −1, 0) – originalens værdimodel (+0x52), ikke Player.value – mod prisen (dq-08c)
+  const pr = statusCode(p) !== 1 && reqHooks ? reqHooks.prices?.(p) ?? null : null;
+  const grant = statusCode(p) !== 1 && !!reqHooks && (pr ? pr[1] * 1.5 > pr[0] : p.value * 1.5 > reqHooks.asking(p));
   if (grant) {
     c.b4e = (((c.b4e ?? 0) & ~2) | 8) & 0xff;
     if (!MORALE_OFF) cmAdjustMorale(p, 0xc, false, ctx.rand);                 // 0x4d8757: staff_adjust_morale(staff, +12, 0)
