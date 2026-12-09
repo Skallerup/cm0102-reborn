@@ -290,6 +290,14 @@
           "status": "done"
         },
         {
+          "id": "eco-fines",
+          "title": "Sæsonposten fines (dq-24, 9/12): afgjort som støj – sjældne begivenheder (1–2 pr. frø), begge originalens kilder porteret og i brug: forbundets disciplinbøde 0x4a070f (3·omdømme + 2500 m.fl.) og dommerklagens £25.000 (0x6a9e60). 3 frø vores/oraklet: 47.876/51.920, 25.000/29.227, 25.000/55.979 (4 mod 5 bøder; oraklet indbyrdes 29–56k); kortpoint pr. klub frø 1 snit 32,4 mod 33,4, > 65 point 0 mod 1",
+          "size": "XS",
+          "hours": 1,
+          "gain": 0,
+          "status": "done"
+        },
+        {
           "id": "eco-prerun",
           "title": "Forkørslens økonomi: målefejl – 14/7-billedet har dagens Intertoto-kamp (dag 194 er ikke forkørsel), vores spil sammenlignes før den; efter kampen bogføres gate/tv/bonusser (oraklets lodtrækning Villa–Newcastle, vores en anden). Minimumsomkostningen 500 (0x59a8d1) porteret 3/12",
           "size": "S",
