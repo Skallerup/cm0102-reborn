@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.62',
+    date: '2026-12-09',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hænge-meldingen ved Continue melder ikke længere en fejl, når telefonen har lagt fanen i baggrunden.", en: "The Continue stall report no longer fires when the phone has put the tab in the background." },
+    ],
+  },
+  {
     version: '0.48.61',
     date: '2026-12-09',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
