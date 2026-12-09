@@ -27,12 +27,24 @@ import { SLICE_STATS } from '../game/dayProgress';
  *  Fremdrift = trinnet eller datoen skifter. Meldingen sendes, når det langsomme trin er slut (med trinnets samlede tid), ved kørslens slutning
  *  (`end`, trinnet ikke færdigt: '+') eller senest efter STALL_OPEN_MS. Højst én melding pr. Continue-kørsel (én stallWatch) og STALL_PAGE_MAX pr. side.
  *  `now` kan overstyres i tests. */
-export const STALL_MS = 60000, STALL_OPEN_MS = 300000, STALL_PAGE_MAX = 3;
+export const STALL_MS = 60000, STALL_OPEN_MS = 300000, STALL_PAGE_MAX = 3, STALL_GAP_MS = 30000;
 let stallReports = 0;
 /** kun til tests */
 export const resetStallReports = (): void => { stallReports = 0; };
-export function stallWatch(getStep: () => string, getDate: () => string, now: () => number = () => performance.now(), getBeat: () => number = () => 0) {
-  let last = now(), key = '', step = '', date = '', stalled = false, sent = false;
+/** (9/12, "ContinueStalled: contracts 2001-08-04 581s+" – Android, arbejderen: 100 ms-tjekket kom først efter 581 s) en skjult/frossen fane
+ *  (Android/Chrome fryser baggrundsfaner – timere og arbejderen står) er ikke et hæng i spillet: hvert skift i synlighed/livscyklus tæller
+ *  `pageEpoch` op, og vagten starter forfra (det langsomme trin måles kun, mens siden er synlig og kører) */
+let pageEpoch = 0;
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  for (const ev of ['visibilitychange', 'freeze', 'resume', 'pagehide', 'pageshow']) document.addEventListener(ev, () => { pageEpoch++; });
+}
+/** kun til tests: siden blev skjult/frosset */
+export const notePageHidden = (): void => { pageEpoch++; };
+const pageHidden = (): boolean => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+/** `maxGap`: kommer to tjek længere fra hinanden (timerne stod – fanen frosset), starter vagten forfra. Kun hvor tjekket kører uafhængigt af
+ *  spillet (arbejderens 100 ms-tjek); i hovedtråden er et langt mellemrum selve hænget */
+export function stallWatch(getStep: () => string, getDate: () => string, now: () => number = () => performance.now(), getBeat: () => number = () => 0, maxGap = Infinity) {
+  let last = now(), key = '', step = '', date = '', stalled = false, sent = false, epoch = pageEpoch, prev = last;
   const send = (open: boolean) => {
     stalled = false;
     if (sent || stallReports >= STALL_PAGE_MAX) return;
@@ -40,6 +52,9 @@ export function stallWatch(getStep: () => string, getDate: () => string, now: ()
     reportError(new Error(`ContinueStalled: ${step || '?'} ${date} ${Math.round((now() - last) / 1000)}s${open ? '+' : ''}`));
   };
   const check = () => {
+    const t = now(), gap = t - prev;
+    prev = t;
+    if (epoch !== pageEpoch || pageHidden() || gap > maxGap) { epoch = pageEpoch; last = t; stalled = false; return; }
     const k = `${getDate()}|${getStep()}|${getBeat()}`;
     if (k !== key) { if (stalled) send(false); key = k; step = getStep(); date = getDate(); last = now(); return; }
     if (sent) return;
@@ -227,7 +242,7 @@ function inWorker(opts: Opts): Promise<DayResult> {
   return new Promise<DayResult>((resolve, reject) => {
     let stopSent = false;
     let wStep = '', wDate = start, wBeat = 0;
-    const wd = stallWatch(() => wStep, () => wDate, undefined, () => wBeat);
+    const wd = stallWatch(() => wStep, () => wDate, undefined, () => wBeat, STALL_GAP_MS);
     const poll = setInterval(() => { wd.check(); if (!stopSent && shouldStop?.()) { stopSent = true; w.postMessage({ type: 'stop' } satisfies DayIn); } }, 100);
     const done = () => { clearInterval(poll); wd.end(); w.onmessage = null; w.onerror = null; };
     w.onmessage = (e: MessageEvent<DayOut>) => {

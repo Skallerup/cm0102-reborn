@@ -1,5 +1,5 @@
 // Tid pr. trin (SLICE_STATS.phase / dayStep) pr. dag i et langt spil + hash af spillet hver dag (til optimeringer, der ikke må ændre noget).
-//   [HASH=1|canon DAILY=1] [WORLD=public/data/world-original.json] [LOAD=gem.bin] [SAVE=gem.bin SAVE_AT=2002-12-26] [CLUB=Wrexham] [SEED=1] [SLOW=2000]
+//   [NATIONS=France,England (aktive lande; standard England)] [HASH=1|canon DAILY=1] [WORLD=public/data/world-original.json] [LOAD=gem.bin] [SAVE=gem.bin SAVE_AT=2002-12-26] [CLUB=Wrexham] [SEED=1] [SLOW=2000]
 //   npx tsx scripts/day-phase-times.ts <slutdato>
 // LOAD/SAVE: spillets eget gem (snapshot.ts) – kør til lige før vinduet én gang, og mål derefter kun vinduet.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -24,7 +24,7 @@ if (process.env.LOAD) {
 } else {
   const world = readWorld(process.env.WORLD ?? 'public/data/world-original.json');
   const eng = world.nations.findIndex((x) => x.name === 'England');
-  createGame(world, { managerName: 'Lab', managerNation: eng, clubId: world.clubs.find((c) => c[1] === (process.env.CLUB ?? 'Wrexham'))![0], activeNations: [eng], lang: 'en', masking: true, seed: +(process.env.SEED ?? 1), mode: 'authentic' });
+  createGame(world, { managerName: 'Lab', managerNation: eng, clubId: world.clubs.find((c) => c[1] === (process.env.CLUB ?? 'Wrexham'))![0], activeNations: process.env.NATIONS ? process.env.NATIONS.split(',').map((n) => world.nations.findIndex((x) => x.name === n)) : [eng], lang: 'en', masking: true, seed: +(process.env.SEED ?? 1), mode: 'authentic' });
   gs().options.engine = 'original';
 }
 const rep = function (this: unknown, k: string, v: unknown) { return this === gs() && k === 'id' ? 0 : v instanceof Map ? { __map: [...v] } : v instanceof Set ? { __set: [...v] } : v; };

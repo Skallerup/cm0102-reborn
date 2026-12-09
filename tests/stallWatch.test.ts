@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 const sent: string[] = [];
 vi.mock('../src/online/errors', () => ({ reportError: (e: Error) => { sent.push(e.message); } }));
-const { stallWatch, resetStallReports, STALL_PAGE_MAX } = await import('../src/ui/dayRunner');
+const { stallWatch, resetStallReports, STALL_PAGE_MAX, STALL_GAP_MS, notePageHidden } = await import('../src/ui/dayRunner');
 
 import { dayBeat, DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
 describe('dayBeat (fremdrift pr. spiller under contractManager)', () => {
@@ -58,6 +58,23 @@ describe('stallWatch', () => {
     let t = 0, step = 'a';
     const wd = stallWatch(() => step, () => 'd', () => t);
     wd.check(); t = 59000; step = 'b'; wd.check(); wd.end();
+    expect(sent).toEqual([]);
+  });
+  // (9/12, "ContinueStalled: contracts 2001-08-04 581s+" – Android: arbejderens 100 ms-tjek kom først efter 581 s = frossen baggrundsfane)
+  it('frossen fane (tjekket står > STALL_GAP_MS) meldes ikke, men et ægte hæng i arbejderen gør', () => {
+    let t = 0;
+    const wd = stallWatch(() => 'contracts', () => '2001-08-04', () => t, () => 0, STALL_GAP_MS);
+    wd.check(); t = 100; wd.check(); t = 581000; wd.check(); wd.end();
+    expect(sent).toEqual([]);
+    let u = 0;
+    const wd2 = stallWatch(() => 'contracts', () => '2001-08-04', () => u, () => 0, STALL_GAP_MS);
+    for (; u <= 300000; u += 100) wd2.check();
+    expect(sent).toEqual(['ContinueStalled: contracts 2001-08-04 300s+']);
+  });
+  it('skjult side: vagten starter forfra efter synlighedsskiftet', () => {
+    let t = 0;
+    const wd = stallWatch(() => 'contracts', () => '2001-08-04', () => t);
+    wd.check(); t = 200000; notePageHidden(); wd.check(); t = 250000; wd.check(); wd.end();
     expect(sent).toEqual([]);
   });
 });
