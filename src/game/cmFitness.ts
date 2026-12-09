@@ -465,7 +465,7 @@ export function endInjury(c: FitCtx, p: Player, post: boolean): void {
 }
 
 /** 0x62d5c2–0x62d610: den bedste af klubbens tre fysioterapeutpladser club +0x1cf (ikke-spillerposten +0x1e vist med 0x544410, bl starter på 0).
- *  Hos os klubbens fysioterapeuter (højst 3, STAFF_LIMITS – pladserne i ansættelsesrækkefølgen = id) med Physiotherapy vist af stabens CA som
+ *  Hos os klubbens fysioterapeuter i hukommelsen (g.cmStaffMem: Staff.cmMem; højst 3, STAFF_LIMITS – pladserne i ansættelsesrækkefølgen = id) med Physiotherapy vist af stabens CA som
  *  aiTeam.ts' manager (staffShown/staffIntrinsic; uden CA databasens værdi). */
 /** klubbernes fysioterapeuter (Object.values-rækkefølgen) – bygget én gang pr. kontekst (en dags gennemløb ændrer ikke staben) */
 const physioIdx = new WeakMap<FitCtx, Map<number, Staff[]>>();
@@ -474,7 +474,10 @@ function physio(c: FitCtx, club: number): number {
   let idx = physioIdx.get(c);
   if (!idx) {
     idx = new Map();
-    for (const s of Object.values(c.g.staff)) if (s.role === 'physio') { const a = idx.get(s.club); if (a) a.push(s); else idx.set(s.club, [s]); }
+    // club +0x1cf fyldes kun med personer i originalens hukommelse (0x524d70): klubber i ikke-indlæste lande har typisk tomme pladser → 0
+    // (oraklet s1 6/10-01: 243 af 244 europæiske klubbers pladser = fysioterapeuterne med cmMem; Barcelona, Dortmund … 0 pladser)
+    const mem = !!c.g.cmStaffMem;
+    for (const s of Object.values(c.g.staff)) if (s.role === 'physio' && (!mem || s.cmMem)) { const a = idx.get(s.club); if (a) a.push(s); else idx.set(s.club, [s]); }
     physioIdx.set(c, idx);
   }
   const slots = (idx.get(club) ?? []).filter((s) => s.club === club && s.role === 'physio').sort((a, b) => a.id - b.id).slice(0, 3);
