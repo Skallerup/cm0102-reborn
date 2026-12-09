@@ -65,8 +65,10 @@ function loadRaw1(sd: { seed: number; dir: string; step: number }): Raw {
   if (!line) throw new Error(`ingen @@JSON@@-linje i uddata for frø ${sd.seed} (kør lockstep med JSON_STDOUT=1)`);
   return JSON.parse(line.slice(8)) as Raw;
 }
+let RAWS: { seed: number; raw: Raw }[] = [];
 function loadRaw(): { raws: { seed: number; raw: Raw }[]; raw: Raw; ref: string } {
   const raws = SEEDS.map((sd) => ({ seed: sd.seed, raw: loadRaw1(sd) }));
+  RAWS = raws;
   const head = (() => { try { return execFileSync('git', ['rev-parse', '--short', 'origin/main'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return '?'; } })();
   return { raws, raw: raws[0].raw, ref: head };
 }
@@ -304,7 +306,7 @@ const entityOf = (ex: string): string => {
 
 interface Row {
   seeds?: string; id?: string; kind: 'felt' | 'fordeling'; day: string; field: string; area: string; owner: string; affected: string; peakFrac: number; peakBad: number;
-  daysBad: number; size: 'XS' | 'S' | 'M' | 'L'; impact: number; parity: string; parityStatus: string; fns: string[]; where: string; verdict: 'opgave' | 'støj'; why: string; example: string; bias?: string;
+  daysBad: number; size: 'XS' | 'S' | 'M' | 'L'; impact: number; parity: string; parityStatus: string; fns: string[]; where: string; verdict: 'opgave' | 'støj'; why: string; example: string; bias?: string; dk?: string;
 }
 function analyse(raw: Raw): Row[] {
   const rows: Row[] = [];
@@ -337,7 +339,7 @@ function analyse(raw: Raw): Row[] {
     rows.push({
       kind: 'felt', day: first, field, area: field.split(':')[0], owner: entityOf(fs.ex[0] ?? ''), affected, peakFrac, peakBad, daysBad: dayList.length, size,
       impact: Math.round(peakBad * (0.3 + persist) * 10) / 10, parity: mp?.parity.join(', ') || '(intet punkt)', parityStatus: mp?.parity.map((p) => `${p}:${parityStatus.get(p) ?? '?'}`).join(', ') ?? '',
-      fns: mp?.fn ?? [], where: mp ? whereOf(mp.q) : '', verdict, why, example: fs.ex[0] ?? '', bias,
+      fns: mp?.fn ?? [], where: mp ? whereOf(mp.q) : '', verdict, why, example: fs.ex[0] ?? '', bias, dk,
     });
   }
   // fordelinger uden tilknyttet felt (tællinger pr. dag, handler, ledige job, tabel …) – første billede uden for spredningen
@@ -353,7 +355,7 @@ function analyse(raw: Raw): Row[] {
       daysBad: v.days.length, size: v.days.length / v.tot > 0.5 ? 'M' : 'S', impact: Math.round(v.days.length * 2 * 10) / 10, parity: mp?.parity.join(', ') || '(intet punkt)',
       parityStatus: mp?.parity.map((p) => `${p}:${parityStatus.get(p) ?? '?'}`).join(', ') ?? '', fns: mp?.fn ?? [], where: mp ? whereOf(mp.q) : '', verdict,
       why: verdict === 'støj' ? `inden for spredningen på ${v.ok}/${v.tot} billeder` : `uden for spredningen på ${v.tot - v.ok}/${v.tot} billeder`,
-      example: `${v.firstBad}: ${o.toFixed(2)} mod ${t.toFixed(2)}`, bias: `${(v.bias * 100).toFixed(0)} % (vores − orakel)`,
+      example: `${v.firstBad}: ${o.toFixed(2)} mod ${t.toFixed(2)}`, bias: `${(v.bias * 100).toFixed(0)} % (vores − orakel)`, dk: field,
     });
   }
   // opgaver øverst: tidligste uge, derefter påvirkning; åbne punkter før færdige
@@ -409,6 +411,43 @@ const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
   { re: /^kontrakt: findes$/, maxDay: '2001-07-31', why: 'afgjort: støj – byttede klubløs-signeringer 19–20/7 (orig 4, vi 3, alle uden CA/egenskaber i databasen) + Palmer fritstillet 15/7 af planen; som dq-12 (notes/dq12-contract-exists.md, dq0203-NOTES.md)' },
   { re: /^bestyrelse: andel klubber med en anden manager/, why: 'afgjort: fyringer nov–dec = spredning (notes/dq36d-NOTES.md)' },
 ];
+
+// ------------------------------------------------------------------ samlet dom på tværs af frø (9/12)
+/** Pr. frø: gns. pr. billede af vores/oraklets pr.-billede-middel (o = ours/n) + rå sum (hændelser). */
+interface Pool { O: number; T: number; sumO: number; sumT: number; imgs: number }
+function poolOf(byDay: Record<string, Dist> | undefined): Pool | undefined {
+  if (!byDay) return undefined;
+  let O = 0, T = 0, sumO = 0, sumT = 0, imgs = 0;
+  for (const x of Object.values(byDay)) { if (!x.n) continue; imgs++; O += x.ours / x.n; T += x.theirs / x.n; sumO += x.ours; sumT += x.theirs; }
+  return imgs ? { O: O / imgs, T: T / imgs, sumO, sumT, imgs } : undefined;
+}
+const POOL_T = 1.65;       // Welch-t på frø-middelværdierne (3 vs 3 frø; oraklets frøspredning er skalaen). Fortegnet er allerede krævet ens i alle frø (ensidig test, df ≈ 4: p ≈ 0,09). Skiller: køb samlet t=1,7 (opgave) mod klubløse div 9 t=1,4 og total t=1,6 (støj) – randtilfælde
+const POOL_MIN_EVENTS = 30; // tællefelter: gns. rå sum pr. frø (max af vores/oraklet) – færre hændelser kan ikke skille spredning fra fejl
+const isCountField = (f: string) => !/£|andel|snit|gns|Δ|‰|%|point|karakter/.test(f);
+/** Dom over alle frø for en fordeling: 'støj' med begrundelse, eller undefined (= bliver opgave). Kræver ≥ 3 frø (ellers ingen samlet test). */
+function pooledVerdict(dk: string, tol?: number | { rel: number }): string | undefined {
+  const ps = RAWS.map((x) => poolOf(x.raw.dists[dk]));
+  if (ps.some((p) => !p) || ps.length < 3) return undefined;
+  const P = ps as Pool[];
+  const diffs = P.map((p) => p.O - p.T);
+  const pos = diffs.filter((d) => d > 0).length, neg = diffs.filter((d) => d < 0).length;
+  const fmt = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
+  const desc = `vores ${P.map((p) => fmt(p.O)).join('/')} mod oraklet ${P.map((p) => fmt(p.T)).join('/')} (gns. pr. billede, frø ${RAWS.map((x) => x.seed).join('/')})`;
+  if (isCountField(dk)) {
+    const ev = P.reduce((a, p) => a + Math.max(p.sumO, p.sumT), 0) / P.length;
+    if (ev < POOL_MIN_EVENTS) return `samlet dom: for få hændelser (gns. ${ev.toFixed(0)} pr. frø < ${POOL_MIN_EVENTS}); ${desc}`;
+  }
+  if (pos && neg) return `samlet dom: fortegnet skifter mellem frøene (${pos}+/${neg}−); ${desc}`;
+  const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+  const vr = (a: number[]) => { const m = mean(a); return a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1); };
+  const mO = mean(P.map((p) => p.O)), mT = mean(P.map((p) => p.T));
+  const se = Math.sqrt(vr(P.map((p) => p.O)) / P.length + vr(P.map((p) => p.T)) / P.length);
+  const t = se > 0 ? (mO - mT) / se : Infinity;
+  const rel = (mO - mT) / (Math.abs(mT) || Math.abs(mO) || 1);
+  if (okDist(mO, mT, tol)) return `samlet dom: gns. over frøene inden for spredningen (${(rel * 100).toFixed(1)} %); ${desc}`;
+  if (Math.abs(t) < POOL_T) return `samlet dom: Welch t=${t.toFixed(1)} < ${POOL_T} (${(rel * 100).toFixed(0)} %); ${desc}`;
+  return undefined;
+}
 /** flere frø: en række er opgave, hvis den er det i ≥ 2 af frøene (frø uden rækken = ens) – første dag/størrelse fra frø 1 (ellers første frø med rækken) */
 function mergeSeeds(per: { seed: number; rows: Row[] }[]): Row[] {
   const n = per.length;
@@ -422,6 +461,7 @@ function mergeSeeds(per: { seed: number; rows: Row[] }[]): Row[] {
     const need = n === 1 ? 1 : 2;
     if (tasksN >= need) { base.verdict = 'opgave'; const t = xs.find((x) => x.r.verdict === 'opgave')!.r; Object.assign(base, { ...t, seeds: base.seeds }); }
     else { base.verdict = 'støj'; if (tasksN && !base.why) base.why = `kun frø ${xs.filter((x) => x.r.verdict === 'opgave').map((x) => x.seed).join(',')} afviger (${tasksN}/${n})`; else if (tasksN) base.why = `kun ${tasksN}/${n} frø afviger; ${base.why}`; }
+    if (base.verdict === 'opgave' && base.dk && n >= 3) { const pv = pooledVerdict(base.dk, DIST_TOL[base.dk]); if (pv) { base.verdict = 'støj'; base.why = pv; } else base.why = `${base.why ? base.why + '; ' : ''}samlet dom: konsistent afvigelse i alle frø`; }
     if (base.verdict === 'opgave') { const st = SETTLED.find((x) => x.re.test(base.field) && (!x.maxDay || base.day <= x.maxDay)); if (st) { base.verdict = 'støj'; base.why = st.why; } }
     out.push(base);
   }
