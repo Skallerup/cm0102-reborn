@@ -1201,6 +1201,7 @@ for (const [, iso, load] of snaps) {
     while (g.date < iso || !g.dayDone || g.pendingFixture) { snapFreeBefore(); const r = continueGame(); if (r?.match) quickPlayUserMatch(); offTick(); }
     finPost();
     finBefore = { date: g.date, fin: structuredClone(g.cmFin), bal: Object.fromEntries(Object.values(g.clubs).map((k) => [k.id, k.balance])) };
+    snapFreeBefore();
     continueGame(() => true);
     tabPost();
   }
