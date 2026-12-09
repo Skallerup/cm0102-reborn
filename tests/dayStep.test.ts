@@ -17,8 +17,12 @@ describe('dayStep', () => {
     createGame(world, { managerName: 'T', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 5, mode: 'authentic' });
     const steps: string[] = [];
     DAY_PROGRESS.step = (s) => steps.push(s);
+    // (9/12, "ContinueStalled: contracts 2001-09-01 70s") spillerløkken i 'contracts' (cmContractDailyGen) giver fremdrift undervejs
+    const beats: number[] = [];
+    DAY_PROGRESS.cb = (f, ph, _i, n) => { if (ph === 'contracts' && n && f >= 0.17 && f <= 0.2) beats.push(f); };
     const start = gs().date;
-    try { await runUntil({ autoPlay: true, maxDays: 2 }); } finally { DAY_PROGRESS.step = undefined; }
+    try { await runUntil({ autoPlay: true, maxDays: 2 }); } finally { DAY_PROGRESS.step = undefined; DAY_PROGRESS.cb = undefined; }
+    expect(beats.length).toBeGreaterThan(10);
     expect(gs().date > start).toBe(true);
     for (const s of ['daily.players', 'daily.processOffers', 'contractManager', 'values', 'holiday', 'squadNumbers', 'projects']) expect(steps, s).toContain(s);
     expect(steps.indexOf('daily.processOffers')).toBeLessThan(steps.indexOf('contractManager'));

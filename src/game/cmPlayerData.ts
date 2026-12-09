@@ -12,7 +12,7 @@
 // disse opdateringer (rand(30) to gange, rand(21 − Ambition) og spilstartens udfyldning) trækkes af en egen deterministisk talrække
 // (hash af spillets frø, spilleren og datoen), så spillets rng er uændret.
 
-import { drain, type DayGen } from './dayProgress';
+import { dayBeat, drain, type DayGen } from './dayProgress';
 import type { Fixture, GameState, MatchReport, Player } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
@@ -1319,8 +1319,11 @@ export function* cmContractDailyGen(g: GameState, squadOf: (club: number) => Pla
   if (doy % 7 === 0 || !g.cmClubUnhappy) { clubGrievanceCounts(g, squadOf); yield; }
   const day = dayNum(g.date);
   let k = 0;
-  for (const p of Object.values(g.players)) {
-    if ((++k & 63) === 0) yield;
+  // (9/12, "ContinueStalled: contracts 2001-09-01 70s" – Android) løkken (med 0x5cf57c's historier/tilbud, cmStoriesGame → 0x842c00) er dagens
+  // længste stræk uden fremdrift (~1,5–2,8 s på en Mac hver dag): bjælken rykker, og hængevagten ser liv (dayBeat rører ikke spillet)
+  const all = Object.values(g.players);
+  for (const p of all) {
+    if ((++k & 63) === 0) { dayBeat(0.17, 0.2, k, all.length); yield; }
     if (cmGenerated(g, p) || !p.club || !p.contract) continue;                       // 0x5ce306: staffposterne 0..[0xae2364]
     const c = p.cmContract; if (!c) continue;
     const cl = g.clubs[p.club];
