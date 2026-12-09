@@ -390,6 +390,9 @@ const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
   { re: /^transfers: leje( slut)? /, why: 'afgjort: lån parkeret (notes/dq02d-NOTES.md, dq03b-NOTES.md)' },
   // 8/12 (dq-02/dq-03 i køen 5aa5c94a, lockstep frø 1 STEP=1 14/7–28/7)
   { re: /^transferstatus: transferlistet af klubben/, maxDay: '2001-07-14', why: 'afgjort som dag 1-punkt: startplanen 0x83a1b0 → 0x83db75 (judge + rec +0xb/+0xf) på tilfældige indlæsningsværdier; 14/7 7 kun hos os / 3 kun i originalen, 9/10 uden CA/egenskaber i databasen, konstant ~10 til 28/7 (notes/dq0203-NOTES.md)' },
+  // 9/12 (dq-08c): første dag 28/7 (Smart/Poole/Ormerod) = R4 0x5d1327's rand(20) (0x10, trupstatus 7) på andre dage → 0x4d8610-anmodningen; lockstep
+  // står desuden én 0x5ce2d0-kørsel efter oraklets billeder (billede D er taget efter 0x5ce2d0(D), vi efter D−1: +0x44 −5 for st 7)
+  { re: /^transferstatus: transferønske/, maxDay: '2001-08-31', why: 'afgjort: støj – rand(20)-tidspunktet for 0x10 (R4) + lockstep én 0x5ce2d0-dag bagud; 0x4d8720-værdien porteret (notes/dq08c-NOTES.md)' },
   { re: /^kontrakt: findes$/, maxDay: '2001-07-31', why: 'afgjort: støj – byttede klubløs-signeringer 19–20/7 (orig 4, vi 3, alle uden CA/egenskaber i databasen) + Palmer fritstillet 15/7 af planen; som dq-12 (notes/dq12-contract-exists.md, dq0203-NOTES.md)' },
   { re: /^bestyrelse: andel klubber med en anden manager/, why: 'afgjort: fyringer nov–dec = spredning (notes/dq36d-NOTES.md)' },
 ];
