@@ -15,7 +15,7 @@ import type { WantMem } from './cmContractGame';
 import { G, cmAfter2330 } from './cmMem';
 import { scanOf } from './cmWageGame';
 import { squad } from './state';
-import { ageOn } from './dates';
+import { ageCm, ageOn } from './dates';
 import { cmGbp } from './cmMoney';
 import { clubRepMem } from './cmPlayerData';
 import { leagueOf } from './cmContractInit';
@@ -85,7 +85,7 @@ function patchPlayer(g: GameState, M: WantMem, p: Player, cid: number): void {
   if (!st) return;
   const pr = m.u32(st + 0x61), gbp = cmGbp(g, cid);
   // buildWageMem playerRec
-  m.w8(st + 0x18, ageOn(p.dob, g.date));
+  m.w8(st + 0x18, ageCm(p.dob, g.date));
   m.w8(st + 0x22, Math.min(255, p.caps ?? 0));
   m.w8(st + 0x57, attr(p, 'ambition')); m.w8(st + 0x58, attr(p, 'determination')); m.w8(st + 0x59, attr(p, 'loyalty')); m.w8(st + 0x5a, attr(p, 'pressure'));
   m.w8(st + 0x5b, attr(p, 'professionalism'));
@@ -156,7 +156,7 @@ function patchClub(g: GameState, M: WantMem, cid: number, sc: ReturnType<typeof 
   m.w16(TM0 + 0x10000 + 9 * idx + 5, g.cmTargetRep?.[cid] ?? 0);
   for (const s of sc.staffOf.get(cid) ?? []) {
     const st = M.W.npStaffOf!(s);
-    m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45);
+    m.w8(st + 0x18, s.dob ? ageCm(s.dob, g.date) : 45);
     const np = m.u32(st + 0x69);
     if (np) m.w16(np + 0xa, s.cmRep?.[1] ?? (s.rep ?? 0) * 2);
   }

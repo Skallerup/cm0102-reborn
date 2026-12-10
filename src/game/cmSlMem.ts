@@ -23,7 +23,7 @@ import { playerRecordInto } from './engine/grid/aiTeam';
 import { writeNationDat } from './cmNationMem';
 import { regionOf } from './leagues';
 import { ATTRS } from './attributes';
-import { ageOn } from './dates';
+import { ageCm, ageOn } from './dates';
 import { onGameSwitch, squadIds } from './state';
 import { isHumanClub } from './humans';
 import { boardEnv } from './cmBoardGame';
@@ -284,7 +284,7 @@ function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   // 0x7a59e0 aflyste pensionen (nyt klubskifte < 210 dage) – K7n #5: 33+ med lav CA gik for sjældent på pension
   const rb = ROWS0 + ROW.size * id + ROW.slFlags;
   m.w8(rb, (m.u8(rb) & 0xcf) | (p.cmRetire ? 0x10 : 0));
-  m.w8(st + STAFF.age, ageOn(p.dob, date));
+  m.w8(st + STAFF.age, ageCm(p.dob, date));
   m.w32(st + STAFF.nation, natA(p.nation, nNat));
   m.w8(st + STAFF.caps, Math.min(255, p.caps ?? 0));
   m.w8(st + 0x6d, (p.cmEuroReg ?? 0) & 0xff);   // +0x6d: Europas tilmelding (cmEuroReg.ts)
@@ -638,7 +638,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
       // alderen +0x18 og landet +0x1a (som cmWageGame.ts' stab): managerens kendskab 0x5408c0 (samme nation → 2) styrer 0x840d80's maske – uden
       // landet var alle klubløse "ukendte" (4: verdensomdømmet, 0x6e6340 → −10000 for regens med verdensomdømme 1), så næsten ingen klub satte
       // dem som mål (spilstarten: klubløse 25+ mål 3 mod oraklets 36)
-      m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
+      m.w8(st + 0x18, s.dob ? ageCm(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
       // personpostens skjulte egenskaber +0x56..+0x5d (Adaptability … Temperament – Staff.cmHid, som cmContractGame.ts): 0x6e6340's managerblok
       // læser dommerens Loyalty +0x59 (0x6e7b09). Før stod kun +0x57 (de øvrige 0)
       if (!order) for (let k = 0; k < 8; k++) m.w8(st + 0x56 + k, s.cmHid?.[k] ?? 10);
@@ -680,7 +680,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
         const id = gen++;
         st = staffAdr(id);
         m.w32(st, id); noContract(id); staffClubHist(m, id, s.cmClubHist, ix);
-        m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
+        m.w8(st + 0x18, s.dob ? ageCm(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
         m.w8(st + 0x57, s.cmHid?.[1] ?? 10);
         if (s.cmJoined) { m.w16(st + 0x3e, isoD(s.cmJoined)); m.w16(st + 0x40, isoY(s.cmJoined)); }
         m.w8(st + 0x3d, s.club ? (s.role === 'manager' ? 5 : s.role === 'assistant' ? 6 : s.role === 'coach' ? 8 : s.role === 'scout' ? 9 : 10) : 0);

@@ -30,7 +30,7 @@ import { clubInSeason_669bd0, linkedClub_540a50 } from './cmClubLinks';
 import { defaultStaffContract_864550, defaultWageUnset_862720, setStaffIdf } from './cmWage';
 import { fillUnsetWage_83a1b0 } from './cmWageFill';
 import { cmLogic, cmStaffOn, clubRepMem, staffJoined } from './cmPlayerData';
-import { ageOn } from './dates';
+import { ageCm } from './dates';
 import { ATTRS } from './attributes';
 import { HUMAN_NP } from './cmHumanNp';
 import { gs, hasGame, squad } from './state';
@@ -424,7 +424,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     const st = staffAdr(id), pr = PREC0 + 0x50 * (id % 0x200000);
     m.w32(st, id); noContract(id);
     m.w8(ROWS0 + 79 * id + 0xa, (p.cmStaffState ?? 0) & 0xff);   // rækken +0xa: indkøringsbyten (som cmSlMem.ts writeRec)
-    m.w8(st + 0x18, ageOn(p.dob, g.date));
+    m.w8(st + 0x18, ageCm(p.dob, g.date));
     // fødselsdatoen +0x10 (Date: dag, år, skudår) – 0x4cda70 regner den "fysiske alder" ud fra den (uden den: 2000 år → udløb næste sommer)
     if (p.dob) { const [d, y] = isoDay(p.dob.slice(0, 10)); m.w16(st + 0x10, d); m.w16(st + 0x12, y); m.w32(st + 0x14, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 1 : 0); }
     m.w32(st + 0x1a, natAdr(p.nation));
@@ -520,7 +520,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
       m.w32(st, id); noContract(id); m.w32(st + 0x39, a);
       staffClubHist(m, id, s.cmClubHist, clubIdx);
       // alderen +0x18 og landet +0x1a (0x862720/0x864550 og udlændingeloftet 0x83a2d0 læser dem)
-      m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
+      m.w8(st + 0x18, s.dob ? ageCm(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
       // de skjulte egenskaber: full uden order alle +0x56..+0x5d (Staff.cmHid – personposten har dem i originalen; som cmSlMem.ts), ellers kun +0x57
       if (full && !order) for (let k = 0; k < 8; k++) m.w8(st + 0x56 + k, s.cmHid?.[k] ?? 10);
       else m.w8(st + 0x57, s.cmHid?.[1] ?? 10);
@@ -593,7 +593,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
         const id = gen++;
         st = staffAdr(id);
         m.w32(st, id); noContract(id); staffClubHist(m, id, s.cmClubHist, clubIdx);
-        m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
+        m.w8(st + 0x18, s.dob ? ageCm(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
         m.w8(st + 0x57, s.cmHid?.[1] ?? 10);
         if (s.cmJoined) { const [d, y] = isoDay(s.cmJoined); m.w16(st + 0x3e, d); m.w16(st + 0x40, y); }
         m.w8(st + 0x3d, s.club ? (s.role === 'manager' ? 5 : s.role === 'assistant' ? 6 : s.role === 'coach' ? 8 : s.role === 'scout' ? 9 : 10) : 0);

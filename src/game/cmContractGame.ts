@@ -42,7 +42,7 @@ const REC_SCRATCH: number[] = new Array(0x46).fill(0);
 import { writeNationDat } from './cmNationMem';
 import { regionOf } from './leagues';
 import { ATTRS } from './attributes';
-import { ageOn, daysBetween } from './dates';
+import { ageCm, ageOn, daysBetween } from './dates';
 import { boardEnv, memStaffPerson, staffJobInterest } from './cmBoardGame';
 import { leagueClash } from './cmBoardInterest';
 import type { BoardEnv } from './cmBoard';
@@ -690,7 +690,7 @@ function staffMemFill(g: GameState, M: WantMem, cur: StaffCur): { M: WantMem; st
   const club = M.W.clubOf(cur.clubId);
   if (!st || !club) return null;
   // personposten
-  if (s.dob) { const [d, y] = isoDay(s.dob); m.w16(st + 0x10, d); m.w16(st + 0x12, y); m.w32(st + 0x14, leap(y)); m.w8(st + 0x18, ageOn(s.dob, g.date)); }
+  if (s.dob) { const [d, y] = isoDay(s.dob); m.w16(st + 0x10, d); m.w16(st + 0x12, y); m.w32(st + 0x14, leap(y)); m.w8(st + 0x18, ageCm(s.dob, g.date)); }
   m.w32(st + 0x1a, M.W.natOf(s.nation));
   (s.cmHid ?? []).slice(0, 8).forEach((v, k) => m.w8(st + 0x56 + k, v));
   const np = m.u32(st + 0x69);

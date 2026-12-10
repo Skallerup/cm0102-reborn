@@ -17,7 +17,7 @@
 
 import type { Club, GameState, Player, Staff } from './types';
 import { ATTRS } from './attributes';
-import { ageOn, addDays } from './dates';
+import { ageCm, addDays } from './dates';
 import { registerCarry } from './carry';
 import { cmBodyOn, cmGeneratedNow, cmRand, STAFF_STATE_OFF } from './cmPlayerData';
 import { staffIntrinsic, staffShown } from './engine/grid/roleScore';
@@ -171,7 +171,7 @@ const NF = (p: Player) => s8(at(p, 'naturalFitness'));                          
 const IP = (p: Player) => s8(at(p, 'injuryProneness'));                         // +0x2d
 const prof = (p: Player) => s8(at(p, 'professionalism'));                       // staff +0x5b
 const gkRating = (p: Player) => p.pos[0];                                       // +0xf
-const ageAt = (p: Player, today: number) => ageOn(p.dob, isoOf(today));        // staff +0x18
+const ageAt = (p: Player, today: number) => ageCm(p.dob, isoOf(today));        // staff +0x18 (0x53ab90: dagen i året)
 
 /** spilleren har en post (de genererede – id ≥ [0xae2364] – har ingen; 0x62edee m.fl.). Regens med PLAYER_REGEN har den pensioneredes
  *  staffpost (0x7abac0) under tælleren – cmGenerated. Fyldspillerne (0x90e0a0) ligger i staffposter efter de rigtige (id ≥ [0xae2364]) og har

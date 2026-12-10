@@ -38,6 +38,20 @@ export function nthWeekday(y: number, m: number, wd: number, n: number): string 
   return ymd(y, m, last.getUTCDate() - offset);
 }
 
+/** dagen i året (0 = 1. januar) for en ISO-dato */
+function doyIso(iso: string): number {
+  const y = Number(iso.slice(0, 4)), mo = Number(iso.slice(5, 7)), d = Number(iso.slice(8, 10));
+  return (Date.UTC(y, mo - 1, d) - Date.UTC(y, 0, 1)) / 86400000;
+}
+/** originalens alder 0x53ab90 (staff +0x18): årene minus 1, når fødselsdatoens dag i året (s16 +0x10) er STØRRE end datoens – dagen i året,
+ *  ikke måned/dag: født efter 28/2 i et skudår (eller dato efter 28/2 i et skudår) flytter fødselsdagen én dag (født 30/6-1976 = dag 181:
+ *  25 år på 30/6-2002 = dag 180; ageOn siger 26). Uden fuld fødselsdato: ageOn. */
+export function ageCm(dob: string, date: string): number {
+  if (dob.length < 10 || date.length < 10) return ageOn(dob, date);
+  const age = Number(date.slice(0, 4)) - Number(dob.slice(0, 4));
+  return doyIso(dob) > doyIso(date) ? age - 1 : age;
+}
+
 export function ageOn(dob: string, date: string): number {
   // direkte på ISO-strengene (kaldes for alle spillere hver dag – Date-objekter er for dyre)
   const age = Number(date.slice(0, 4)) - Number(dob.slice(0, 4));
