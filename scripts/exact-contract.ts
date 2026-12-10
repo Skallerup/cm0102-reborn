@@ -21,6 +21,9 @@ import type { SparseMem, CmCtx } from '../src/game/cmMem';
 import { GEN as GEN0, GEN_N as GEN_N0, GEN_THIS as GEN_THIS0 } from '../src/game/cmGen';
 import { GEN_CT, GEN_CT_N, GEN_CT_THIS } from '../src/game/cmGen/indexCt';
 const GEN = { ...GEN0, ...GEN_CT }, GEN_N = { ...GEN_N0, ...GEN_CT_N }, GEN_THIS = new Set([...GEN_THIS0, ...GEN_CT_THIS]);
+/** funktionens slut ≈ næste oversatte funktions start */
+const GEN_ADRS = Object.keys(GEN).map(Number).sort((x, y) => x - y);
+const FEND = (a: number) => { for (const x of GEN_ADRS) if (x > a) return x; return a + 0x1000; };
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
 import { implGet as IMPLGET, API, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
@@ -97,6 +100,8 @@ async function main() {
   /** stakadresser: vores stak (x86.ts STACK_TOP 0x3f8000 og nedad) mod oraklets (omkring loggens datopeger-stak) regnes for ens */
   const stk = (x: number) => (x >>> 0) >= 0x300000 && (x >>> 0) < 0x400000;
   const ostk = (x: number) => (x >>> 0) >= 0x10f00000 && (x >>> 0) < 0x11000000;
+  // port-tilstand (kaldsammenligningen nedenfor): samme lave byte = ens – byte-argumenter (`mov al, …; push eax`) bærer skrald i de høje
+  // bytes fra et tidligere register (fx portens svar 0x74f333xx/stakpeger 0x3f75xx mod oraklets 0x70929cxx, 0x864550 → 0x846920 arg 5)
   const same = (ours: number, o: number) => (ours | 0) === (o | 0) || (ours >>> 0) === 0xfeedf00d || (stk(ours) && ostk(o)) || ((ours >>> 0) >= 0x60000000 && (ours >>> 0) < 0x70000000 && (o >>> 0) >= 0x70000000) || (((ours >>> 0) < 0x100 || (o >>> 0) < 0x100) && (ours & 0xff) === (o & 0xff));
   const FLOAT = new Set([0x7c1a60, 0x864550, 0x866830, 0x844780, 0x846920, 0x862720, 0x7c1e30, 0x7c2150, 0x736720, 0x4a2e10, 0x4a2ec0]);   // x86ts FLOAT_RET
   /** hvert oversat kald: lockstep mod loggens E-linjer (adresse, ecx, argumenter) og svaret mod C-linjen */
@@ -104,14 +109,16 @@ async function main() {
   const early = (a: number, v: number): number => { if (pendingX86()) { const R = enter(c, 0, []); R.eax = v | 0; R.retN = GEN_N[a] ?? 0; } return v; };
   const inv = (a: number, g: (c: CmCtx, ecx: number, args: number[]) => number, ecx: number, ar: number[]): number => {
     const P = pendingX86();
-    if (P) { ecx = P.ecx; ar = []; for (let i = 0; i < (GEN_N[a] || 2); i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
+    // delt kald: stakkens argumenter – GEN_N er kun antallet, den KALDTE rydder (0 for cdecl/kalderen rydder) → håndporten får 8 (fx 0x6e86d0's 5)
+    let nCmp = ar.length;
+    if (P) { ecx = P.ecx; ar = []; nCmp = GEN_N[a] || 2; const nr = PORT && a === PORT.adr ? Math.max(nCmp, 8) : nCmp; for (let i = 0; i < nr; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
     cnt.set(a, (cnt.get(a) ?? 0) + 1);
     if (++ncall % 200000 === 0) process.stderr.write(`kald ${ncall} rand ${nr}${rbad >= 0 ? ' (afveg #' + rbad + ')' : ''}\n`);
     if (ncall > MAXC) throw new Error('for mange kald');
     let mine: Ent | undefined;
     if (EADR.has(a) && quiet === 0) {
-      const e0 = E[ne], n = Math.min(ar.length, 8), th = GEN_THIS.has(a);
-      if (ebad < NBAD && (!e0 || e0.adr !== a || (th && !same(ecx, e0.ecx)) || ar.slice(0, n).some((x, i) => !same(x, e0.a[i])))) {
+      const e0 = E[ne], n = Math.min(nCmp, 8), th = GEN_THIS.has(a);
+      if (ebad < NBAD && (!e0 || e0.adr !== a || (th && !same(ecx, e0.ecx)) || ar.slice(0, n).some((x, i) => !same(x, e0.a[i]) && !(PORT && (x & 0xff) === (e0.a[i] & 0xff))))) {
         ebad++;
         say(`k:${ne}`, `kald #${ne}: vi ${a.toString(16)} ecx ${(ecx >>> 0).toString(16)} ${ar.slice(0, n).map((x) => (x >>> 0).toString(16)).join(' ')} | oraklet (log-linje ${e0?.line}) ${e0?.adr.toString(16)} ecx ${((e0?.ecx ?? 0) >>> 0).toString(16)} ${e0?.a.slice(0, n).map((x) => (x >>> 0).toString(16)).join(' ')}`, new Error().stack!.split('\n').slice(2, 9).map((s) => s.trim().split(' ')[1]).join(' < '));
       }
@@ -132,6 +139,8 @@ async function main() {
     let v: number;
     try { v = g(c, ecx, ar); } finally { quiet -= q; }
     if (isPort && mine) ne += mine.inner;   // håndporten: dens indre kald sammenlignes ikke (den inliner hjælpere) – oraklets underkald springes over
+    // håndporten for en funktion, oraklet ikke logger (fx 0x54cdb0): oraklets kald med returadresse inde i den (0x417c10 fra 0x54cecd) springes over
+    if (isPort && !mine && quiet === 0) { const end = FEND(a); while (E[ne] && E[ne].ret > a && E[ne].ret < end) ne += 1 + E[ne].inner; }
     if (DBG.has(a)) console.log(`dbg ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(' ')}) = ${(v >>> 0).toString(16)}`);
     if (mine && v !== undefined && vbad < NBAD && (FLOAT.has(a) ? Math.abs(v - mine.st0) > 1e-6 * Math.max(1, Math.abs(v)) : !same(v, mine.eax) && !(PORT && ((v | 0) === (mine.eax << 16 >> 16) || (v >>> 0) === (mine.eax & 0xffff) || (v | 0) === (mine.eax << 24 >> 24) || (v >>> 0) === (mine.eax & 0xff))))) { vbad++; say(`v:${ne}`, `svar: ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(" ")}) (log-linje ${mine.line}) vi ${FLOAT.has(a) ? v : (v >>> 0).toString(16)} oraklet ${FLOAT.has(a) ? mine.st0 : (mine.eax >>> 0).toString(16)}`); }
     return v;

@@ -55,6 +55,8 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
       if (/^(addDays|subDays)/.test(name)) { put({ adr: a, name: `${mod}.${name}`, why: 'returnerer et Dt-objekt (impls.ts-adapteren skriver det)' }); continue; }
       // this (ecx) med, når porten tager den som 2. parameter (self/fin/L/k/src …); ellers ignorerer porten den (fx 0x4cf5f0's CONTRACT_MANAGER)
       const n = ps.length - 1, th = isThis(a) && /^(self|fin|L|list|k|src|a|thisPtr)$/.test(ps[1] ?? '');
+      // 0x54cdb0 Date::days_since(Date) – den anden dato kommer pakket i ét dword (dag | år << 16), porten tager (dag, år)
+      if (a === 0x54cdb0 && ps[2] === 'oDay') { put({ adr: a, name: `${mod}.${name}`, f: (c, e, ar) => (fn as (m: unknown, s: number, d: number, y: number) => number)(c.m, e >>> 0, (ar[0] << 16) >> 16, ar[0] >>> 16) }); continue; }
       put({
         adr: a, name: `${mod}.${name}`,
         f: (c, e, ar) => {
