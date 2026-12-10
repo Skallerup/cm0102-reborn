@@ -275,6 +275,8 @@ function bodyKey(n: NewsItem): string {
   if (n.key === 'transfer.cmBidRej') return `transfer.cmBidRej.b${n.params?.body ?? ''}`;
   if (n.key === 'transfer.cmDelay') return `transfer.cmDelay.b${n.params?.body ?? ''}`;
   if ((n.key.startsWith('cmcup.') || n.key.startsWith('cmlg.')) && typeof n.params?.body === 'string') return n.params.body;
+  // forholdsfasens nyheder 0xbc7/0xbca (cmRelations.ts falloutNews/settleNews): brødteksten efter plads 9 i params.body
+  if (n.key.startsWith('cmrel.') && typeof n.params?.body === 'string') return n.params.body;
   // pokalvinderen (competitions.ts finalBodyParams): comp_util.cpp 0x99f324 – med resultatet, samlet resultat eller blot "championship"
   if (n.key === 'news.cupWin' || n.key === 'news.playoffWin') return n.params?.body === 'win' ? 'news.cupWin.body' : n.params?.body === 'agg' ? 'news.cupWin.bodyAgg' : 'news.cupWin.bodyPlain';
   // uden sælgerklub (tom genitiv): teksten uden "{fromEn}" – også for ældre nyheder

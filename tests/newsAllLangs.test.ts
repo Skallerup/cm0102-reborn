@@ -103,6 +103,8 @@ const ROUTES: [RegExp, string[]][] = [
   [/^press\.reportPlain$/, ['press.report.body', 'press.reportPlain.body']],
   [/^news\.(cupWin|playoffWin)$/, ['news.cupWin.body', 'news.cupWin.bodyAgg', 'news.cupWin.bodyPlain']],
   [/^cmbde\.9c651c$/, ['cmbde.9c654c', 'cmbde.9c666c', 'cmbde.9c6640']], // 0xbde: brødteksten 0x589480 (common.tsx)
+  // 0xbc7/0xbca (cmRelations.ts falloutNews/settleNews): brødteksten i params.body – 0x587e90's seks varianter / 0x5889e0's ene
+  [/^cmrel\.9c54(b8|ec)$/, ['cmrel.9c5a3c', 'cmrel.9c59a4', 'cmrel.9c592c', 'cmrel.9c58a8', 'cmrel.9c5800', 'cmrel.9c577c']], [/^cmrel\.9c5d28$/, ['cmrel.9c5d8c']],
   [/^cms[rn]\./, ['cmsr.body']], [/^cm\.stm\./, ['cm.stm.body', 'cm.stm.bodyFrom']], [/^cmfr\.proposal$/, ['cmfr.proposal.offered', 'cmfr.proposal.challenged']],
   [/^intl\.tourSel$/, ['intl.tourSel.many', 'intl.tourSel.body1', 'intl.tourSel.bodyN']], [/^cm\.stBid$/, ['cm.stBid.body', 'cm.stBid.body0']],
   [/^res\.(win|draw|loss)$/, []],

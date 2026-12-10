@@ -25,7 +25,8 @@ import type { Club, GameState, Player, Staff } from './types';
 import { ATTRS } from './attributes';
 import { cmLogic, cmMediaOn, cmRand, setRelFlagHook } from './cmPlayerData';
 import { ageCm } from './dates';
-import { isHumanClub } from './humans';
+import { asOwner, isHumanClub } from './humans';
+import { addNews } from './state';
 
 export type Person = Player | Staff;
 const s8 = (v: number) => (v << 24) >> 24;
@@ -175,17 +176,53 @@ export function cmRelNewGame(g: GameState, prefs: Record<number, number[]> | und
 type SquadOf = (club: number) => Player[];
 
 /** 0x5d7190(klub): for hver spiller med kontrakt i klubben og en præferencepost – den første holdkammerat på pladserne, han ikke kan lide; er
- *  (dag % 14) + staff-id = 0 (sic: kun person 0 på hver 14. dag) → nyheden 0x587c60 (ikke porteret) og kontraktklagen 0x2000 (manageren +0xcf),
- *  0x1000 (assistenten +0xd3) eller 0x800 (en anden) via 0x867700 */
-function squadFallouts(club: number, squadOf: SquadOf, doy: number, onFlag: (p: Player, flag: number) => void): void {
+ *  (dag % 14) + staff-id = 0 (sic: kun person 0 på hver 14. dag) → nyheden 0x587c60(spiller, holdkammerat, 2) og kontraktklagen 0x2000 (manageren
+ *  +0xcf), 0x1000 (assistenten +0xd3) eller 0x800 (en anden) via 0x867700 */
+function squadFallouts(club: number, squadOf: SquadOf, doy: number, rand: (n: number) => number, onFlag: (p: Player, flag: number) => void): void {
   const sq = squadOf(club).slice(0, 50);
   for (const p of sq) {
     if (!p.contract || p.club !== club || !p.cmRel) continue;
     const mate = sq.find((m) => m !== p && dislikesPerson(p, m.id));
     if (!mate) continue;
     if ((doy % 14) + p.id !== 0) continue;
-    onFlag(p, 0x800);                                                          // spillerne er aldrig klubbens manager/assistent (Staff)
+    falloutNews(p, mate, rand);                                                // spillerne er aldrig klubbens manager/assistent (Staff) → art 2
+    onFlag(p, 0x800);
   }
+}
+
+// ---------------------------------------------------------------- forholdsfasens nyheder (0x587c60 / 0x5888a0)
+
+const fullName = (p: Player) => `${p.first} ${p.last}`.trim();                 // 0x53e140 art 1
+const lastName = (p: Player) => p.last || fullName(p);                          // 0x53e140 art 5
+const attrB = (p: Player, k: (typeof ATTRS)[number]) => s8(Math.round(p.attrs[ATTRS.indexOf(k)] || 10));
+/** 0x587c60's brødtekster (0x587e90, art 2) efter plads 9 */
+export const FALLOUT_BODY = ['cmrel.9c5a3c', 'cmrel.9c59a4', 'cmrel.9c592c', 'cmrel.9c58a8', 'cmrel.9c5800', 'cmrel.9c577c'] as const;
+
+/** 0x587c60(a, b, art 2): NewsItem 0xbc7 til a's klub (0x7861e0 – kun en menneskelig manager: a +0x39 → 0x7875e0; uden menneske intet, heller
+ *  ingen tilfældige tal). Plads 9 (art 2, 0x587e04): a's Professionalism (+0x5b) > 15 → b's Professionalism < 5: 0; b's spillerpost +0x44
+ *  (Work Rate) < 5: 1; +0x3f (Teamwork) < 5: 2; ellers rand(3) + 3 (spillets tal, 0x90cfc0). Art 0/1 (b er manager/assistent) findes ikke hos
+ *  os. Teksten 0x587e90: overskriften plads 9 = 1–3 "{a} voices concern" (0x9c54b8), ellers "Dressing room unrest reported" (0x9c54ec);
+ *  brødteksten efter plads 9 (FALLOUT_BODY). */
+export function falloutNews(a: Player, b: Player, rand: (n: number) => number): void {
+  if (!a.club || !isHumanClub(a.club)) return;
+  let s9: number;
+  if (hidOf(a, 'professionalism') > 15) {
+    if (hidOf(b, 'professionalism') < 5) s9 = 0;
+    else if (attrB(b, 'workRate') < 5) s9 = 1;
+    else if (attrB(b, 'teamwork') < 5) s9 = 2;
+    else s9 = rand(3) + 3;
+  } else s9 = rand(3) + 3;
+  const key = s9 >= 1 && s9 <= 3 ? 'cmrel.9c54b8' : 'cmrel.9c54ec';
+  const params = { aLast: lastName(a), a: fullName(a), b: fullName(b), body: FALLOUT_BODY[s9], k: 2, s9 };
+  asOwner(a.club, () => addNews({ cat: 'general', key, params, link: { kind: 'player', id: a.id } }));
+}
+
+/** 0x5888a0(a, b): NewsItem 0xbca "settle differences" til a's klub (0x7861e0 – kun en menneskelig manager, a +0x39 → 0x7875e0); ingen
+ *  tilfældige tal. Teksten 0x5889e0: overskriften 0x9c5d28 (efternavnene, 0x53e140 art 5), brødteksten 0x9c5d8c (hele navnene, art 1). */
+export function settleNews(a: Player, b: Player): void {
+  if (!a.club || !isHumanClub(a.club)) return;
+  const params = { aLast: lastName(a), bLast: lastName(b), a: fullName(a), b: fullName(b), body: 'cmrel.9c5d8c' };
+  asOwner(a.club, () => addNews({ cat: 'general', key: 'cmrel.9c5d28', params, link: { kind: 'player', id: a.id } }));
 }
 
 /** game_update_squad_relationships 0x5d6d10 (dagligt, 0x5cdb0a). onFlag(spiller, klage) = 0x867700 på spillerens kontrakt. */
@@ -205,7 +242,8 @@ export function cmRelDaily(g: GameState, squadOf: SquadOf, onFlag: (p: Player, f
     if (rand(hidOf(a, 'professionalism')) !== 0) continue;
     if (dislikesPerson(a, b.id)) {
       removeDisPerson(a, b.id);
-      // 0x5d6da8–0x5d6e89: samme kontraktklub og a's kontrakt +0x45 & 0x800 → nyheden 0x5888a0 ("har lagt det bag sig" – ikke porteret)
+      // 0x5d6da8–0x5d6e89: samme kontraktklub (0x4cf5a0 → +4) og a's kontrakt +0x45 & 0x800 (klagen "holdkammerat") → nyheden 0x5888a0
+      if (a.contract && b.contract && a.club && a.club === b.club && ((a.cmContract?.b45 ?? 0) & 0x800)) settleNews(a, b);
       continue;
     }
     if (rand(3) === 0) addDisPerson(a, b.id, true, rand);
@@ -213,7 +251,7 @@ export function cmRelDaily(g: GameState, squadOf: SquadOf, onFlag: (p: Player, f
     else removeFavPerson(a, b.id);
   }
   if (doy % 0x32 === 0) {
-    for (let i = 0; i < Math.trunc(n / 100); i++) squadFallouts(clubs[rand(n)], squadOf, doy, onFlag);
+    for (let i = 0; i < Math.trunc(n / 100); i++) squadFallouts(clubs[rand(n)], squadOf, doy, rand, onFlag);
     return;
   }
   // personløkken 0x5d6f15–0x5d711e: dens eneste virkning (0x5d70bb: (dag % 14) + staff-id = 0 → nyhed og klage) kan kun ramme person 0 – de
@@ -247,6 +285,7 @@ function personLoop(g: GameState, p: Player, squadOf: SquadOf, day: number, doy:
   const mate = sq.find((m) => m !== p && dislikesPerson(p, m.id));
   if (!mate || (doy % 14) + p.id !== 0) return;
   void k10;
+  falloutNews(p, mate, rand);                                                  // 0x5d70fd: 0x587c60(person, holdkammerat, 2)
   onFlag(p, 0x800);                                                            // (sic: originalen sætter klagen på 11.-pladsens kontrakt)
 }
 
