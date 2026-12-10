@@ -21,6 +21,10 @@ const ARGMAP: Record<string, (e: number, ar: number[], m: CmCtx['m']) => number[
   'cmContractWant.dateAfter_456740': (e, ar) => [e >>> 0, ar[0] & 0xffff, ar[0] >>> 16],
   'cmContractWant.dateEq_4a7f20': (e, ar) => [e >>> 0, ar[0] & 0xffff, ar[0] >>> 16],
   // faktoren er en double (to dwords på stakken: lav, høj) – uden denne fik porten faktor = lav dword og måde = høj dword (0x3ff00000)
+  // mediets historiekald (exact-5ce2d0): this = mediet (ecx) først; 0x72c1f0's 4./5. argument er altid 0 hos spillets kaldere
+  'cmMediaGame.storyCall_72c1f0': (e, ar) => [e >>> 0, ar[0] >>> 0, ar[1] >>> 0, ar[2] | 0],
+  'cmMediaGame.storyCall_741020': (e, ar) => [e >>> 0, ar[0] >>> 0, ar[1] >>> 0, ar[2] | 0, ar[3] | 0],
+  'cmMediaGame.storyCall_744240': (e, ar) => [e >>> 0, ar[0] >>> 0, ar[1] >>> 0, ar[2] | 0, ar[3] | 0],
   'cmContract.offerContract_4cda70': (e, ar) => [e >>> 0, ar[0] | 0, ar[1] | 0, ar[2] | 0, ar[3] | 0, f64(ar[4], ar[5]), ar[6] | 0],
 };
 
@@ -75,6 +79,12 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
           // heltal med fortegn som spillets kaldere (offerIdx -1, ikke 0xffffffff); null = porten beder om de oversatte instruktioner
           const am = ARGMAP[`${mod}.${name}`], args = am ? am(e, ar, c.m) : (th ? [e >>> 0, ...ar.map((x) => x | 0)] : ar.map((x) => x | 0)).slice(0, n);
           const v2 = fn(first === 'c' ? c : c.m, ...args);
+          // storyCall_*: { ret } = kæden løb til ende; { stop } = første kald uden port i mediets miljø (spillet afbryder dér)
+          if (v2 && typeof v2 === 'object' && ('ret' in v2 || 'stop' in v2)) {
+            const o = v2 as { ret?: number; stop?: number };
+            if (o.stop !== undefined) throw new Error(`stop ved 0x${o.stop.toString(16)} (ingen port i mediets miljø)`);
+            return o.ret;
+          }
           return v2 === undefined ? undefined : typeof v2 === 'boolean' ? (v2 ? 1 : 0) : v2 === null ? (null as unknown as number) : (v2 as number);
         },
       });
