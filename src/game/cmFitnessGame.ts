@@ -16,7 +16,7 @@ import { cmRand } from './cmPlayerData';
 import { cmTrainPlayer, humanLevels, setTrainCtx } from './cmTraining';
 import { setDevCtx } from './cmDevelop';
 import { registerPrerun, runPrerun } from './cmPrerun';
-import { cmInMemory, cmRetireInjury } from './cmRetire';
+import { cmInMemory, cmPlayerJob, cmRetireInjury } from './cmRetire';
 import { intlHooks } from './hooks';
 import { CM_SETUP_INJURIES, CM_SETUP_LOANS } from './data/cmPreseason';
 import { cmPermitMove } from './cmPermit';
@@ -56,7 +56,7 @@ function fitFns(g: GameState, today: number): FitFns {
 
 export function fitCtx(g: GameState, salt: number, today = dayNum(g.date)): FitCtx {
   const f = fitFns(g, today);
-  return { g, today, rand: fitRand(g, today, salt), squadOf: f.squadOf, human: f.human, human0: f.human0, humanClubs: f.humanClubs, news: f.news, retire: f.retire, onDuty: f.onDuty, intl: f.intl, inEurope: f.inEurope, train: f.train };
+  return { g, today, rand: fitRand(g, today, salt), squadOf: f.squadOf, human: f.human, human0: f.human0, humanClubs: f.humanClubs, news: f.news, retire: f.retire, onDuty: f.onDuty, intl: f.intl, inEurope: f.inEurope, train: f.train, job: (p) => cmPlayerJob(g, p) };
 }
 
 /** landsholdsopholdet (staff +0x24 og datoen 0x76e040) – international.ts sætter den (undgår en cirkulær import) */

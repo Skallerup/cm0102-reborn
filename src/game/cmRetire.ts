@@ -387,6 +387,8 @@ function playerJob(p: Player, s: Staff | undefined): number {
   if (s.club !== p.club) return 11;
   return s.role === 'manager' ? 12 : JOB_CODE[s.role];
 }
+/** personens job +0x3d (11 spiller, 12 spillende manager, 13 spiller/assistent, 15 spiller/træner) – Injury 0x62b7b0's træk (0x62b8f2) */
+export const cmPlayerJob = (g: GameState, p: Player): number => playerJob(p, npStaffOf(g, p));
 /** 0x7aace0 retire_from_playing_staff: 12 → 5 manager, 13 → 6 assistent, 15 → 8 træner (klubben beholdes); 11/14 → 16 (pensioneret spiller) og
  *  klubben ryddes; 1–10 urørt */
 const afterPlaying = (job: number): number => (job === 12 ? 5 : job === 13 ? 6 : job === 15 ? 8 : job === 11 || job === 14 || job > 16 ? 16 : job);

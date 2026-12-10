@@ -205,6 +205,8 @@ export interface FitCtx {
   retire?: (p: Player, days: number) => void;
   /** staff +0x24 ≠ 0 og 0x76e040's dato efter i dag (0x62c8c0–0x62c937): på landsholdsophold */
   onDuty?: (p: Player) => boolean;
+  /** staff +0x3d: personens job (11 spiller, 12 spillende manager, 13 spiller/assistent, 15 spiller/træner – cmRetire.cmPlayerJob); uden: 11 */
+  job?: (p: Player) => number;
   /** club +0x1db ≠ −1: klubben er med i en europæisk turnering (0x62ce30) */
   inEurope?: (club: number) => boolean;
   /** TRAINING_MANAGER::update_player_training 0x8b1750(staff, 0) – add_injury kalder den efter dagens opdatering (0x62d312; cmTraining.ts) */
@@ -638,7 +640,7 @@ function spreadOutbreaks(c: FitCtx): void {
 
 /** 62ce30: sommerpausen inden for 40 dage efter sæsonens slut (ingen træningsskader) – ikke for spillere på landsholdsophold (staff +0x24 og
  *  datoen 0x76e040 efter i dag) og ikke i klubber med en europæisk turnering (club +0x1db ≠ −1). */
-function closeSeason(c: FitCtx, p: Player): boolean {
+export function closeSeason(c: FitCtx, p: Player): boolean {
   const club = p.club ? c.g.clubs[p.club] : undefined;
   if (!club || c.onDuty?.(p) || c.inEurope?.(club.id)) return false;
   const [inSeason, , end] = clubSeason(club.nation, c.today);
@@ -663,6 +665,8 @@ export function injuryDaily(c: FitCtx, players: Player[], nonPlayers = 0, draw: 
     for (let i = 0; i < n; i++) {
       const p = draw[c.rand(cnt)] as Player | undefined;
       if (!real(p)) { i--; continue; }
+      const job = c.job?.(p) ?? 11;                                               // 0x62b8f2: staff +0x3d ∉ {11, 13, 15} – ingen træningsskade
+      if (job !== 11 && job !== 13 && job !== 15) continue;                       //   (spillende managere 12 …), trækket tæller
       if (p.injury?.key === 'awol') continue;                                     // 0x418f60
       if (gkRating(p) === 20 && c.rand(5) > c.rand(2)) continue;
       const r = fitOf(c.g, p);
