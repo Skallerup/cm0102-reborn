@@ -16,6 +16,7 @@ import { SparseMem, type CmCtx } from '../src/game/cmMem';
 import { GEN, GEN_THIS } from '../src/game/cmGen';
 import { HeapMap, HEAP_BASE } from './lib/heapMap';
 import { memRand } from './lib/memRand';   // kontrolleret mod oraklets log (exact-contract (a)) og den oversatte 0x90cfc0 (tests/memRand.test.ts)
+import { HeapMap, HEAP_BASE } from './lib/heapMap';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
