@@ -1,6 +1,6 @@
 // Europas tilmelding staff +0x6d (cmEuroReg.ts): 0x85aae0's udvalg og tællinger, 0x9058e0's datoer og klubskiftets overgange (konstrueret)
 import { describe, expect, it } from 'vitest';
-import { cmEuroRegMove, cmEuroRegStage, euroSelect, EURO_REG_MASKS } from '../src/game/cmEuroReg';
+import { cmEuroRegDaily, cmEuroRegMove, cmEuroRegResetDay, cmEuroRegStage, euroSelect, EURO_REG_MASKS } from '../src/game/cmEuroReg';
 import type { GameState, Player } from '../src/game/types';
 
 // kandidat i's værdi: højere for lavere indeks; målmænd (gk 20) kun gode i målet
@@ -52,7 +52,7 @@ describe('0x9058e0 datoerne', () => {
 });
 
 describe('overgangene', () => {
-  const g = { cmEuroRegOn: true } as GameState;
+  const g = { cmEuroRegOn: true, clubs: {}, season: 2001 } as unknown as GameState;
   const pl = (v: number, euroApps = 0) => ({ id: 1, cmEuroReg: v, cmStats: euroApps ? { 4: [euroApps] } : undefined }) as unknown as Player;
   it('lejens start 2 → 0x10, slut 0x10 → 4 (0x8c2689/0x4d0b33)', () => {
     const p = pl(2);
@@ -63,7 +63,31 @@ describe('overgangene', () => {
     const p = pl(2); cmEuroRegMove(g, p, 0, false, false); expect(p.cmEuroReg).toBeUndefined();
     const q = pl(2); cmEuroRegMove(g, q, 7, false, false); expect(q.cmEuroReg).toBeUndefined();
   });
+  it('menneskets klub (European Squad): den tilmeldte får overgangene som 2 (0x8c9f75/0x8c2689 har ingen menneskeprøve), de andre ikke', () => {
+    const h = { ...g, clubs: { 3: { id: 3, euroSquad: { season: 2001, ids: [1] } } } } as unknown as GameState;
+    const a = { id: 1, club: 3 } as unknown as Player; cmEuroRegMove(h, a, 5, true, false); expect(a.cmEuroReg).toBe(0x10);
+    const b = { id: 2, club: 3 } as unknown as Player; cmEuroRegMove(h, b, 5, true, false); expect(b.cmEuroReg).toBeUndefined();
+    const c = { id: 1, club: 3, cmEuroReg: 4 } as unknown as Player; cmEuroRegMove(h, c, 7, false, false); expect(c.cmEuroReg).toBeUndefined();
+    const old = { ...h, season: 2002 } as GameState;
+    const d = { id: 1, club: 3 } as unknown as Player; cmEuroRegMove(old, d, 5, true, false); expect(d.cmEuroReg).toBeUndefined();
+  });
   it('uden for i gang: intet', () => {
     const p = pl(2); cmEuroRegMove({} as GameState, p, 0, false, false); expect(p.cmEuroReg).toBe(2);
+  });
+});
+
+describe('0x5d5ae0 række 3: nulstillingen ved sæsonslut', () => {
+  it('dag 171 i året: 21/6 (skudår 20/6)', () => {
+    expect(cmEuroRegResetDay('2002-06-21')).toBe(true);
+    expect(cmEuroRegResetDay('2002-06-20')).toBe(false);
+    expect(cmEuroRegResetDay('2002-06-22')).toBe(false);
+    expect(cmEuroRegResetDay('2004-06-20')).toBe(true);
+  });
+  it('alle +0x6d = 0 på dagen (også udlejede og skiftede), ikke dagen før', () => {
+    const players = { 1: { id: 1, cmEuroReg: 2 }, 2: { id: 2, cmEuroReg: 0x10 }, 3: { id: 3, cmEuroReg: 8 } } as unknown as Record<number, Player>;
+    const g = { dbKind: 'cm0102', options: { mode: 'authentic' }, cmEuroRegOn: true, players, comps: {}, date: '2002-06-20' } as unknown as GameState;
+    const regs = () => Object.values(players).map((p) => p.cmEuroReg ?? 0);
+    cmEuroRegDaily(g); expect(regs()).toEqual([2, 0x10, 8]);
+    g.date = '2002-06-21'; cmEuroRegDaily(g); expect(regs()).toEqual([0, 0, 0]);
   });
 });

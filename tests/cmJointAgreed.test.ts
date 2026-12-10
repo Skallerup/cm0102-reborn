@@ -141,6 +141,22 @@ describe('fremtidigt skifte og vinderens forhold (de sidste rester)', () => {
     for (const p of ps) p.contract!.futureClub = undefined;
     g.offers = [];
   });
+  it('bud vinder over fornyelsen: fornyelsen fjernes, og svaret 0x4d49a0(post, 0) når ingen (heller ikke ønskelistens menneske)', () => {
+    g.offers = [];
+    const p = Object.values(g.players).find((x) => x.club !== g.userClub && cmCmRenewal(g, x.id) && !g.offers.some((o) => o.player === x.id))!;
+    const buyer = otherClub(p);
+    g.shortlist = [...(g.shortlist ?? []), p.id];
+    const k = new Array(0x50).fill(0); k[0x35] = 2;
+    offer(p, buyer, { cmAi: true, cmK: k });
+    const n0 = g.news.length, sent = ANSWER_STATS.sent;
+    due({ decide: (pid, club) => (pid === p.id ? (club === buyer ? 9 : 5) : 0) });
+    expect(cmCmRenewal(g, p.id)).toBeNull();
+    expect(g.cmCm!.dec.some((d) => d[0] === p.id && d[4] === 3)).toBe(false);
+    expect(ANSWER_STATS.sent).toBe(sent);
+    expect(g.news.slice(n0).some((x) => x.key.startsWith('cm.rnh.'))).toBe(false);
+    g.shortlist = g.shortlist.filter((x) => x !== p.id);
+    g.offers = [];
+  });
   it('0x4ced79: vinderens forhold – 1 = købers manager som yndling (0x547a10), 2 = klubben (0x547d90); point og type sendes videre', () => {
     const pick = () => Object.values(g.players).find((x) => x.club !== g.userClub && x.club && !x.loan && !x.contract?.futureClub && !cmCmRenewal(g, x.id)
       && !g.offers.some((o) => o.player === x.id) && !(x.cmRel ?? []).some((v) => v))!;

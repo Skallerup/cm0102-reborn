@@ -17,7 +17,9 @@
 // Overgangene: move_player_to_club 0x8c9720 @0x8c9f75 (salg) ≠ 0 → 8, hvis [0xb74350]0x7c1e30(spillerposten, 4, 1, 6,5) > 0 (kampe i Europa i
 //   sæsonen – før statistikken arkiveres), ellers 0; handle_player_accepted_terms 0x8c2180 @0x8c2689 (lejens start, efter sign_loan_contract
 //   0x4d01e0) 2 → 0x10; end_loan 0x4d07e0 @0x4d0b33 0x10 → 4; free_transfer_staff 0x8c1af0 @0x8c1df5 → 0.
-// Læseren: EUROPE_RULES 0x5832e0 (cmEligibility.ts) – kun 2 må spille.
+// Nulstillingen ved sæsonslut: game_season_update_pass 0x5d5ae0, række 3 (dag 171 = 21/6) – alle +0x6d = 0 (cmEuroRegDaily).
+// Læseren: EUROPE_RULES 0x5832e0 (cmEligibility.ts) – kun 2 må spille. (0x4a2ec0 og 0x51cb90 læser +0x6d i ANDRE strukturer: Comp_Stats-
+// holdposten 0x76 bytes og en kamppost – ikke staff.)
 // Menneskets klub: European Squad (euroSquad.ts, skærmen 0x47a9e0 kalder 0x85aae0 med flag 1) – ikke her.
 import type { GameState } from './types';
 import { squad } from './state';
@@ -37,6 +39,12 @@ export const EURO_REG_MASKS = [1, 0x804, 0x84, 0x210, 0x204, 0x204, 0x810, 0x210
 const FLAGS = 0x5840;
 /** turneringerne i 0x85a9b0's løkke */
 const COMPS = ['CL', 'UEFA', 'UIC'];
+
+/** 0x5d5ae0's række 3 (0xb63d60 + 3·0x48, +0x15 = 171): dagen i året (0 = 1/1) er 171 */
+export function cmEuroRegResetDay(date: string): boolean {
+  const y = +date.slice(0, 4);
+  return Math.round((Date.parse(date.slice(0, 10) + 'T00:00:00Z') - Date.UTC(y, 0, 1)) / 86400000) === 171;
+}
 
 /** 0x9058e0: dagens fase (0 = ingen) */
 export function cmEuroRegStage(date: string): 0 | 1 | 2 | 3 {
@@ -100,6 +108,10 @@ export function cmEuroRegClub(g: GameState, cid: number, stage: number): number 
 /** 0x9058e0 → 0x85a9b0 (dagligt, kun spil med originalens logik) */
 export function cmEuroRegDaily(g: GameState): void {
   if (!cmLogic(g)) return;
+  // game_season_update_pass 0x5d5ae0 (tidspunkt 2, efter UefaSeeding): nøglelandstabellens række 3 (uden land, +0x15 = dag 171 i året – 21/6, i et
+  // skudår 20/6) nulstiller på sin dag ALLE personers +0x6d (0x5d5c5b–0x5d5c83, uanset årstjekket); oraklet frø 1: billedet 21/6-02 har 776
+  // tilmeldte, 22/6 ingen
+  if (cmEuroRegResetDay(g.date)) for (const p of Object.values(g.players)) if (p.cmEuroReg) delete p.cmEuroReg;
   const stage = cmEuroRegStage(g.date);
   if (!stage || (stage > 1 && !g.cmEuroRegOn)) return;
   if (stage === 1) {

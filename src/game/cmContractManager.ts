@@ -155,7 +155,10 @@ function cmCmSyncOffers(g: GameState, pid: number, iso: string): void {
   }
 }
 /** 0x4ce4e0, når et bud vandt: fornyelsen afvises og fjernes (0x4cf096: +0x38, ud af +0x34, rækkens +8 − 1), personens post er brugt
- *  (0x4cd9c0: −1), og rækkens +0xb mister 0x80 (0x4cf2xx: bedste tilbud fundet) */
+ *  (0x4cd9c0: −1), og rækkens +0xb mister 0x80 (0x4cf2xx: bedste tilbud fundet). Svaret 0x4d49a0(post, 0) (0x4cecaf, bestOffer ≠ 0 → flag 0)
+ *  har intet synligt: flag 0 giver plads 0x11 = 0 (ingen 0x3e7/0x3e8, 0x4d4c60) og leverer nyheden 0xbb8 kun til postens klub (0x4d4e9e –
+ *  fornyelsens klub er en computerklub) og ønskelistens mennesker kun ved +0x50 = 2 og type 2 (0x4d4ec0 – afslaget er +0x50 = 1); tilbage er
+ *  0x846920 og rand(3) (0x4d4d12) på originalens fælles talrække, som spillet ikke deler (stedbundne tal) */
 export function cmCmDropRenewal(g: GameState, pid: number): void {
   const S = g.cmCm, p = g.players[pid];
   if (!S || !p) return;
