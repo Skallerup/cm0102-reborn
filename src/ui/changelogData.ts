@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.88',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Computerklubberne tilmelder nu spillere til Europa som i originalen (3/8, 31/8 og i februar): kun tilmeldte spillere kan bruges i Europa, og en spiller, der har spillet i Europa for én klub, kan ikke tilmeldes af en ny.", en: "Computer clubs now register their players for Europe as in the original (3 Aug, 31 Aug and in February): only registered players can play in Europe, and a player who has played in Europe for one club cannot be registered by a new one." },
+    ],
+  },
+  {
     version: '0.48.87',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
