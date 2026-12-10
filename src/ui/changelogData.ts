@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.80',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Klassisk: rullemenuen ved pilknappen på personprofilen (Ikke-spillende/Spillende) åbner nu lige ved knappen i stedet for midt i tabellen.", en: "Classic: the dropdown on the arrow button of the person profile (Non-Playing/Playing) now opens right next to the button instead of in the middle of the table." },
+    ],
+  },
+  {
     version: '0.48.79',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
