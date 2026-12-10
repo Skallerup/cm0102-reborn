@@ -8,7 +8,7 @@ const sweep = vi.hoisted(() => vi.fn(async () => ({ swept: 0 })));
 const dropPrev = vi.hoisted(() => vi.fn(async () => 0));
 vi.mock('../src/game/saveStore', () => ({ saveStoreDiagText: async () => 'saves=1', usingSmallChunks: () => true, sweepSaveChunks: sweep, dropPrevBackups: dropPrev }));
 vi.mock('../src/online/errors', () => ({ reportError: vi.fn() }));
-import { describeStorageError, guardWrite, isBlobWriteError, isQuotaError, isStorageProblem, resetStorageGuard, retry, StorageFullError } from '../src/game/storageGuard';
+import { describeStorageError, guardWrite, isBlobWriteError, isIdbInternalError, isQuotaError, isStorageProblem, resetStorageGuard, retry, StorageFullError } from '../src/game/storageGuard';
 import { reportError } from '../src/online/errors';
 
 retry.delayMs = 0;
@@ -140,5 +140,34 @@ describe('Chrome kan ikke skrive blob-filen (Windows 24/11: DataError Failed to 
     await expect(guardWrite(async () => { throw new Error('db closed'); }, false, { cloud: () => false, download })).rejects.toThrow('db closed');
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(download).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('UnknownError Internal error (Windows/Chrome 10/12: IndexedDB-backenden for oprindelsen er i stykker)', () => {
+  const internal = () => Object.assign(new Error('Internal error.'), { name: 'UnknownError' });
+  const phase = () => Object.assign(new Error('phase=chunk#0 size=11.1MB cause=UnknownError Internal error.'), { name: 'SavePhaseError', cause: internal() });
+  beforeEach(() => { resetStorageGuard(); notice.mockClear(); confirm.mockClear(); vi.mocked(reportError).mockClear(); });
+  it('klassificering: intern fejl (også pakket) ja; IO-fejl, kvote og andre ikke', () => {
+    expect(isIdbInternalError(internal())).toBe(true);
+    expect(isIdbInternalError(phase())).toBe(true);
+    expect(isIdbInternalError(new Error('Connection is closing.'))).toBe(true);
+    expect(isIdbInternalError(Object.assign(new Error('Connection is closing because of: IO error: x'), { name: 'UnknownError' }))).toBe(false);
+    expect(isIdbInternalError(quota())).toBe(false);
+    expect(isIdbInternalError(null)).toBe(false);
+    expect(isStorageProblem(phase())).toBe(true);
+  });
+  it('genforsøg på ny forbindelse, så StorageFullError med beskeden om genstart + Eksport; spillet bliver i hukommelsen; meldes som SaveIdbBroken', async () => {
+    const download = vi.fn();
+    let n = 0;
+    await expect(guardWrite(async () => { n++; throw phase(); }, false, { cloud: () => false, download })).rejects.toBeInstanceOf(StorageFullError);
+    expect(n).toBe(2);
+    expect(String((confirm.mock.calls[0] as unknown[])[0])).toMatch(/restart the browser/);
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(String(vi.mocked(reportError).mock.calls[0][0])).toMatch(/^Error: SaveIdbBroken|SaveIdbBroken: /);
+  });
+  it('lykkes genforsøget, er der ingen besked', async () => {
+    let n = 0;
+    await expect(guardWrite(async () => { if (n++ === 0) throw phase(); return 'ok'; })).resolves.toBe('ok');
+    expect(confirm).not.toHaveBeenCalled();
   });
 });

@@ -127,6 +127,16 @@ describe('saveStore', () => {
   });
   // Windows/Chrome 24/11: "DataError Failed to write blobs (IOError)" – værdier over 64 KB lægges i en blob-fil, som ikke kunne skrives
   const blobErr = () => Object.assign(new Error('Failed to write blobs (IOError)'), { name: 'DataError' });
+  // Windows/Chrome 10/12: "UnknownError Internal error." (LevelDB-backenden) – samme gem i små bidder på en ny forbindelse
+  it('UnknownError Internal error: store bidder fejler, samme gem lykkes i små bidder', async () => {
+    const a = bytes(CHUNK_BYTES + 777, 5);
+    const origSet = db.m.set.bind(db.m);
+    db.m.set = (k: string, v: unknown) => { if (k.startsWith('savec:') && v instanceof ArrayBuffer && v.byteLength > 64 * 1024) throw Object.assign(new Error('Internal error.'), { name: 'UnknownError' }); return origSet(k, v); };
+    await writeSave('u', [a], { v: 1 });
+    db.m.set = origSet;
+    expect(usingSmallChunks()).toBe(true);
+    await same(await readSaveBlob('u'), a);
+  });
   it('blob-fejl: samme gem skrives igen i små bidder (< 64 KB, ingen blob-fil) og læses bit for bit; resten af sessionen små bidder', async () => {
     const a = bytes(CHUNK_BYTES * 2 + 4321, 11);
     await writeSave('g', [a.slice(0, 100)], { v: 1 });

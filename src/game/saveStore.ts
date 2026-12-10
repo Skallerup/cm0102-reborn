@@ -12,7 +12,7 @@
 // Chrome lægger direkte i LevelDB uden blob-fil – resten af sessionen. Manifestet får `cs` (bidstørrelsen); læsningen er den samme (bidderne sættes sammen).
 import { del, delMany, get, getMany, keys, set, setMany } from 'idb-keyval';
 import type { UseStore } from 'idb-keyval';
-import { isBlobWriteError, isQuotaError } from './storageGuard';
+import { freshStore, isBlobWriteError, isIdbInternalError, isQuotaError } from './storageGuard';
 
 export const CHUNK_BYTES = 4 * 1048576;
 /** under Chromes grænse (64 KB, blink IDBValueWrapper::kWrapThreshold) for værdier, der lægges i en blob-fil */
@@ -80,14 +80,18 @@ export function resetSaveStore() { smallChunks = false; lastFail = ''; }
 export const usingSmallChunks = () => smallChunks;
 
 async function writeSaveNow(id: string, blob: SaveData, meta: unknown, st?: UseStore, rotate?: PrevRotate): Promise<void> {
+  let firstErr: unknown;
   try { await writeGen(id, blob, meta, st, smallChunks, rotate); return; }
   catch (e) {
+    firstErr = e;
     // (8/12) kvotefejl trods masser af plads (61 MB af 10 GB): Chrome lægger bidder over 64 KB i egne blob-filer med deres egen pladskontrol –
     // samme gem prøves i små bidder (direkte i LevelDB), før fejlen gives videre; lykkes det, bruges små bidder resten af sessionen
     if (smallChunks || !(isBlobWriteError((e as SavePhaseError).cause ?? e) || isQuotaError(e))) { await freeSpace(id, st, e); throw e; }
     await freeSpace(id, st, e);
   }
   // blob-filen kunne ikke skrives: samme gem igen i bidder under 64 KB (ingen blob-fil)
+  // (10/12 UnknownError Internal error) den gamle forbindelse kan være død: små bidder på en ny forbindelse efter en kort pause
+  if (isIdbInternalError((firstErr as SavePhaseError).cause ?? firstErr)) { await new Promise((r) => setTimeout(r, 200)); st = freshStore() ?? st; }
   try { await writeGen(id, blob, meta, st, true, rotate); smallChunks = true; }
   catch (e) { smallChunks = true; await freeSpace(id, st, e); throw e; }
 }
