@@ -320,6 +320,8 @@ function desired85fc50(c: CmCtx, self: number, staff: number, clubArg: number, a
   const A3s = () => s8(A3);
   let L2c = 0, L3c = 0, L54 = 0, L3b = 0;
   let edi = A1;
+  // 0x85fc8f/0x85fc92: overgangssummen (+0x21) og klausulbyte nr. 5 (+0x20) nulstilles straks – +0x20 læses i bonussløjfen til sidst
+  m.w32(self + 0x21, 0); m.w8(self + 0x20, 0);
   // 0x85fc8e–0x85fd30: kontrakten og klubben, den hører til
   {
     const k = getContract(m, staff);
