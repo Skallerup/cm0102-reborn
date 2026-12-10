@@ -9,11 +9,12 @@
 // (b) den mekanisk oversatte 0x4c7ac0 (src/game/cmGen, hele lukningen) køres på før-billedet med memRand og sammenlignes byte for byte
 //     med efter-billedet; afvigelserne henføres til struktur + felt, og de kaldte funktioner uden oversættelse tælles.
 // Billederne/puljen ligger kun i ~/cm0102-engine (kopieres ikke ind i repoet, ORIGINAL-ENGINE-RESEARCH §1.3).
-import { createReadStream } from 'node:fs';
+import { createReadStream, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { join } from 'node:path';
 import { loadSnap } from './ct-snap';
 import { memRand } from './lib/memRand';
+import { HeapMap, HEAP_BASE } from './lib/heapMap';
 import { installWinFs, FS } from './lib/winFs';
 import type { SparseMem, CmCtx } from '../src/game/cmMem';
 import { GEN as GEN0, GEN_N as GEN_N0, GEN_THIS as GEN_THIS0 } from '../src/game/cmGen';
@@ -54,6 +55,9 @@ async function header(path: string): Promise<{ dp: number; ecx: number }> {
   throw new Error('tom log');
 }
 
+const GLOBS = (() => { for (const d of ['.bosman-ct', '.bosman-fn', '.bosman-repo']) { try { return readFileSync(`${process.env.HOME}/cm0102-engine/${d}/docs/research/data-map/globals.tsv`, 'utf8').split('\n').slice(1).map((l) => l.split('\t')).filter((x) => x[3]).map((x) => [parseInt(x[0], 16), x[3]] as [number, string]).sort((a, b) => a[0] - b[0]); } catch { /* næste */ } } return [] as [number, string][]; })();
+/** .data-adressen med nærmeste navngivne global under (notes/globals.tsv) */
+function GLOBNAME(ad: number): string { let lo = 0, hi = GLOBS.length - 1, k = -1; while (lo <= hi) { const mi = (lo + hi) >> 1; if (GLOBS[mi][0] <= ad) { k = mi; lo = mi + 1; } else hi = mi - 1; } return k >= 0 && ad - GLOBS[k][0] < 0x400 ? `${GLOBS[k][1]}+0x${(ad - GLOBS[k][0]).toString(16)}` : `0x${ad.toString(16)}`; }
 async function main() {
   const pre = join(DIR, `pre-${DAY}-${YEAR}.bin`), post = join(DIR, `post-${DAY}-${YEAR}.bin`), log = join(DIR, `log-${DAY}-${YEAR}.txt`);
   const R = await rands(log), H = await header(log), E = args.includes('--rand-only') ? [] : (await entries(log)).filter((e) => e.adr < 0x940000 && e.ret !== 0x40000000);   // ret 0x40000000 = kaldt fra runtime'ens værtskode   // CRT (operator new …) går ikke gennem inv
@@ -70,6 +74,7 @@ async function main() {
   // ------------------------------------------------ (b)
   const m = loadSnap(pre), mp = loadSnap(post), rnd = memRand(m);
   const NBAD = +(opt('--nbad') ?? 3) - 1;
+  const ourAl: Record<number, { n: number; p: number }[]> = {};
   let nr = 0, rbad = -1, ncall = 0, ne = 0, ebad = -1, quiet = 0, vbad = -1; const MAXC = +(opt('--max-calls') ?? 5e6); const missing = new Map<number, number>();
   const c: CmCtx = {
     m,
@@ -136,12 +141,14 @@ async function main() {
     runOn(R, (cc, e) => inv(a, g, e, [])); return R.eax;
   }; }
   setCrt(msvcQsort, crtPow);
+  for (const fa of [0x944cf1, 0x944e46]) { const f0 = CRT[fa]; CRT[fa] = (R) => { const n = m.u32(R.esp); f0(R); (ourAl[fa] ??= []).push({ n, p: R.eax >>> 0 }); }; }
   // realloc 0x945667: en blok fra oraklets bunke (heap.c: 16-byte header [størrelse, room, 'USED', 0] før blokken) har størrelsen ved p-16,
   // ikke ved p-4 (x86.ts' egen bunke) – ellers kopieres 0 bytes (CONTRACT_MANAGER's tilbudsliste 300 → 1000 poster mistede datoerne)
   CRT[0x945667] = (R) => {
     const p = m.u32(R.esp), n = m.u32(R.esp + 4), a = heapAlloc(m, n);   // CRT-tabellen: esp peger på første argument
     if (p) { const sz = p >= 0x70000000 && m.u32(p - 8) === 0x55534544 ? m.u32(p - 16) : m.u32(p - 4); const k = Math.min(sz, n); for (let i = 0; i < k; i++) m.w8(a + i, m.u8(p + i)); }
     R.eax = a | 0;
+    (ourAl[0x945667] ??= []).push({ n, p: a >>> 0 });
   };
   SHARED.on = !args.includes('--no-shared');   // cdecl-kald uden kendt argumentantal læser stakken direkte (delt CPU)
   const TR = opt('--trace');
@@ -161,34 +168,68 @@ async function main() {
       console.log(`liste ${nm}: ${b.toString(16)} kap ${x.s32(L + 0x10)} antal ${n} indeks ${x.s32(L + 0x18)} | ${[0, 1, 2, n - 1].map(ent).join(' ')}`);
     }
   }
-  // ------------------------------------------------ byte-sammenligning
-  const S = mp.u32(0xae23bc), nS = mp.s32(0xae2364), C = mp.u32(0xae23b4), nC = mp.s32(0xae235c), CON = mp.u32(0xae1050), ROWS = mp.u32(0xae2d0c);
-  const regions = [{ name: 'person', base: S, size: 0x6e, n: nS }, { name: 'klub', base: C, size: 0x245, n: nC },
-    { name: 'kontrakt', base: CON, size: 80, n: nS }, { name: 'personrække', base: ROWS, size: 79, n: nS }];
-  const where = (a: number) => {
-    for (const r of regions) if (r.base && a >= r.base && a < r.base + r.size * r.n) { const k = Math.floor((a - r.base) / r.size); return `${r.name}+0x${(a - r.base - k * r.size).toString(16)}`; }
-    if (a >= 0x967000 && a < 0xde7000) return `.data 0x${a.toString(16)}`;
-    if (a >= 0x70000000 && a < 0x7f000000) return `bunke 0x${(a >>> 12).toString(16)}xxx`;
-    return `uden for billedet 0x${(a >>> 16).toString(16)}xxxx`;
+  // ------------------------------------------------ byte-sammenligning med bunkeafbildning
+  // Vores nye blokke (x86.ts' bunke 0x6000xxxx) parres med oraklets (heap.c 0x70xxxxxx) i allokeringsrækkefølge pr. allokator
+  // (operator new 0x944cf1, malloc 0x944e46, realloc 0x945667 – oraklets fra loggens C-linjer). Et dword hos os, der peger ind i en parret
+  // blok, oversættes til oraklets adresse, før det sammenlignes. Bunkens bogføring (headere, frie blokke, blokrester) tælles for sig.
+  const oAl: Record<number, { n: number; p: number }[]> = { 0x944cf1: [], 0x944e46: [], 0x945667: [] };
+  for await (const ln of createInterface({ input: createReadStream(log) })) {
+    if (ln[0] !== 'C' || ln[2] !== '9') continue;
+    const u = ln.split(' '), a = parseInt(u[1], 16);
+    if (oAl[a] && u[2] !== '40000000') oAl[a].push({ n: parseInt(a === 0x945667 ? u[5] : u[4], 16) >>> 0, p: parseInt(u[13], 16) >>> 0 });
+  }
+  const pairs: { a: number; b: number; n: number }[] = []; let szBad = 0;
+  for (const k of Object.keys(oAl)) {
+    const us = ourAl[+k] ?? [], os = oAl[+k];
+    for (let i = 0; i < Math.min(us.length, os.length); i++) { if (us[i].n !== os[i].n) szBad++; pairs.push({ a: us[i].p, b: os[i].p, n: Math.min(us[i].n, os[i].n) }); }
+    console.log(`    allokator ${(+k).toString(16)}: vi ${us.length}, oraklet ${os.length}`);
+  }
+  pairs.sort((x, y) => x.a - y.a);
+  const tr = (v: number): number => {
+    let lo = 0, hi = pairs.length - 1;
+    while (lo <= hi) { const mi = (lo + hi) >> 1, q = pairs[mi]; if (v < q.a) hi = mi - 1; else if (v >= q.a + Math.max(q.n, 1)) lo = mi + 1; else return (q.b + (v - q.a)) >>> 0; }
+    return v >>> 0;
   };
+  const oNew = [...pairs].sort((x, y) => x.b - y.b);
+  const inONew = (ad: number) => { let lo = 0, hi = oNew.length - 1; while (lo <= hi) { const mi = (lo + hi) >> 1, q = oNew[mi]; if (ad < q.b) hi = mi - 1; else if (ad >= q.b + q.n) lo = mi + 1; else return true; } return false; };
+  /** byten ved ad (hos os xa, hos oraklet ya) er ens efter pegeroversættelse: et af de 4 dwords, der dækker den, oversættes til oraklets */
+  const ptrEq = (xa: number, ya: number, k: number) => { for (let d = 0; d < 4; d++) { const v = m.u32(xa + k - d), w = tr(v); if (w !== v && w === mp.u32(ya + k - d)) return true; } return false; };
+  const bin = (b: Buffer) => { const out: { a: number; b: Buffer }[] = []; let o = 0; while (o + 8 <= b.length) { const a = b.readUInt32LE(o), n = b.readUInt32LE(o + 4); o += 8; out.push({ a, b: b.subarray(o, o + n) }); o += n; } return out; };
+  const ps = bin(readFileSync(post)), heapB = ps.find((x) => x.a === HEAP_BASE)!.b, dataB = ps.find((x) => x.a === 0x967000)!.b;
+  const hm = new HeapMap(heapB, mp, { a: 0x967000, b: dataB });
+  const m0 = loadSnap(pre);
+  const cat = (ad: number): string => {
+    if (ad >= 0x967000 && ad < 0xde7000) return `.data ${GLOBNAME(ad)}`;
+    if (ad >= HEAP_BASE && ad < HEAP_BASE + heapB.length) { const w = hm.where(ad); return w.kind === 'live' ? `${w.type} ${w.field}` : `(bunkens bogføring: ${w.type})`; }
+    return `uden for billedet 0x${(ad >>> 16).toString(16)}xxxx`;
+  };
+  const fields = new Map<string, { n: number; ex: string }>(); let nd = 0, nOrig = 0, nBook = 0, nPtr = 0;
+  const add = (k: string, ex: string) => { nd++; if (k.includes('(bunkens')) nBook++; const f = fields.get(k); if (f) f.n++; else fields.set(k, { n: 1, ex }); };
   const pages = new Set<number>();
   for (const x of [m, mp]) for (const p of (x as unknown as { pages: Map<number, Uint8Array> }).pages.keys()) pages.add(p);
-  const fields = new Map<string, { n: number; ex: string }>(); let nd = 0, nOrig = 0;
-  const m0 = loadSnap(pre);
   for (const p of [...pages].sort((a, b) => a - b)) {
+    if (p < 0x967 || (p >= 0x60000 && p < 0x70000)) continue;   // vores stak/bunke (parres nedenfor) og .text
     const A = m.page(p, false), B = mp.page(p, false), O = m0.page(p, false);
-    const stackish = p >= 0x3e0 && p < 0x400;   // vores egen stak (x86.ts STACK_TOP)
     for (let i = 0; i < 4096; i++) {
-      const x = A ? A[i] : 0, y = B ? B[i] : 0, o = O ? O[i] : 0;
+      const x = A ? A[i] : 0, y = B ? B[i] : 0, o = O ? O[i] : 0, ad = (p << 12) + i;
       if (o !== y) nOrig++;
-      if (x === y || stackish) continue;
-      const ad = (p << 12) + i; nd++;
-      const k = where(ad), f = fields.get(k);
-      if (f) f.n++; else fields.set(k, { n: 1, ex: `0x${ad.toString(16)} ${x.toString(16)}≠${y.toString(16)} (før ${o.toString(16)})` });
+      if (x === y) continue;
+      if (inONew(ad)) continue;
+      if (ptrEq(ad, ad, 0)) { nPtr++; continue; }
+      add(cat(ad), `0x${ad.toString(16)} ${x.toString(16)}≠${y.toString(16)} (før ${o.toString(16)})`);
     }
   }
-  console.log(`afvigende bytes efter kørslen: ${nd} (uden kørsel: ${nOrig}) i ${fields.size} felter`);
+  for (const q of pairs) for (let k = 0; k < q.n; k++) {
+    const x = m.u8(q.a + k), y = mp.u8(q.b + k);
+    if (x === y) continue;
+    if (ptrEq(q.a, q.b, k)) { nPtr++; continue; }
+    add(`ny blok: ${cat(q.b + k)}`, `0x${(q.a + k).toString(16)}↔0x${(q.b + k).toString(16)} ${x.toString(16)}≠${y.toString(16)}`);
+  }
+  console.log(`afvigende bytes efter kørslen: ${nd} (heraf bunkens bogføring ${nBook}; uden kørsel: ${nOrig}; pegere oversat ${nPtr}; par ${pairs.length}, størrelse ≠ ${szBad}) i ${fields.size} felter`);
+  const byS = new Map<string, number>();
+  for (const [k, v] of fields) { const s0 = k.replace(/ \+0x[0-9a-f]+.*$| 0x[0-9a-f]+$/, ''); byS.set(s0, (byS.get(s0) ?? 0) + v.n); }
+  console.log('pr. struktur: ' + [...byS].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${k} ${v}`).join(' · '));
   const top = [...fields].sort((a, b) => b[1].n - a[1].n).slice(0, EX);
-  for (const [k, v] of top) console.log(`  ${k.padEnd(30)} ${String(v.n).padStart(8)}  ${v.ex}`);
+  for (const [k, v] of top) console.log(`  ${k.padEnd(44)} ${String(v.n).padStart(8)}  ${v.ex}`);
 }
 main();
