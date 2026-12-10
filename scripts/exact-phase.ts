@@ -12,7 +12,7 @@
 // (b) den mekanisk oversatte 0x4c7ac0 (src/game/cmGen, hele lukningen) køres på før-billedet med memRand og sammenlignes byte for byte
 //     med efter-billedet; afvigelserne henføres til struktur + felt, og de kaldte funktioner uden oversættelse tælles.
 // Billederne/puljen ligger kun i ~/cm0102-engine (kopieres ikke ind i repoet, ORIGINAL-ENGINE-RESEARCH §1.3).
-import { createReadStream, readFileSync, readdirSync } from 'node:fs';
+import { createReadStream, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { join } from 'node:path';
 import { loadSnap } from './ct-snap';
@@ -145,7 +145,7 @@ async function main() {
   let nskip0 = 0; let nr = 0, rbad = -1, ncall = 0, ne = 0, ebad = -1, quiet = 0, vbad = -1; const MAXC = +(opt('--max-calls') ?? 5e6); const missing = new Map<number, number>();
   const c: CmCtx = {
     m,
-    rand: (n) => { const v = rnd(n); if (rbad < 0 && (nr >= R.length || R[nr].n !== (n | 0) || R[nr].r !== v)) { rbad = nr; say(`r:${nr}`, `rand #${nr}: vi n=${n | 0} → ${v}, oraklet n=${R[nr]?.n} → ${R[nr]?.r}`, new Error().stack!.split('\n').slice(2, 9).map((s) => s.trim().split(' ')[1]).join(' < ')); } nr++; return v; },
+    rand: (n) => { const v = rnd(n); if (rbad < 0 && (nr >= R.length || R[nr].n !== (n | 0) || R[nr].r !== v)) { rbad = nr; FS.ops.push(`--- rand #${nr}`); say(`r:${nr}`, `rand #${nr}: vi n=${n | 0} → ${v}, oraklet n=${R[nr]?.n} → ${R[nr]?.r}`, new Error().stack!.split('\n').slice(2, 9).map((s) => s.trim().split(' ')[1]).join(' < ')); } nr++; return v; },
     call: (a, ...xs) => {
       if (GEN[a]) throw new Error(`c.call til oversat 0x${a.toString(16)} (skulle gå gennem IMPL)`);
       if (process.env.WHO && a === parseInt(process.env.WHO, 16) && !missing.has(a)) console.log('kald til', process.env.WHO, xs.map((x) => (x >>> 0).toString(16)).join(' '), new Error().stack!.split('\n').slice(2, 7).map((s) => s.trim().split(' ')[1]).join(' < '));
@@ -318,6 +318,7 @@ async function main() {
   const t0 = Date.now();
   let err = '';
   try { inv(PHASE, PHASE === 0x5cdc4e ? SQ_LOOP : GEN[PHASE], H.ecx, [H.dp, ...PHASE_ARGS[PHASE]]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
+  if (process.env.FS_OPS) writeFileSync(process.env.FS_OPS, FS.ops.join('\n') + '\n');
   if (!PORT) console.log(`(b) 0x${PHASE.toString(16)} kørt ${Date.now() - t0} ms; rand ${nr} (oraklet ${R.length})${rbad >= 0 ? `, første afvigende rand #${rbad}` : ', alle ens'}${err ? `; FEJL ${err}` : ''}`);
   if (process.env.COUNTS) console.log('ANTAL ' + [...cnt].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}:${n}`).join(' '));
   if (!PORT) console.log(`    lockstep: ${ne} af ${E.length} oraklets kald nået; næste oraklets: ${E[ne] ? `${E[ne].adr.toString(16)} (log-linje ${E[ne].line})` : "-"}`);

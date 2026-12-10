@@ -24,7 +24,7 @@ const ARGMAP: Record<string, (e: number, ar: number[], m: CmCtx['m']) => number[
   'cmContract.offerContract_4cda70': (e, ar) => [e >>> 0, ar[0] | 0, ar[1] | 0, ar[2] | 0, ar[3] | 0, f64(ar[4], ar[5]), ar[6] | 0],
 };
 
-const MODS = ['cmWageGame', 'cmMem', 'cmClubLinks', 'cmWage', 'cmContractWant', 'cmValue', 'cmSlEval', 'cmContract', 'cmMaxWage', 'cmShortlistGame', 'cmHoliday'];
+const MODS = ['cmWageGame', 'cmMem', 'cmClubLinks', 'cmWage', 'cmContractWant', 'cmValue', 'cmSlEval', 'cmContract', 'cmMaxWage', 'cmShortlistGame', 'cmHoliday', 'cmMediaGame', 'cmStoriesGame', 'cmPlayerData', 'cmNewsScope'];
 /** funktioner med adressen i navnet, der ikke er porte af den, men omslag med en anden signatur (de kalder selv adressen) */
 const WRAPPERS: Record<string, string> = {
   'cmMem.parentClub_540a50': 'omslag (klub) → moderklubben, kun når 0x540a50 svarer med ud = 0 – kalder selv 0x540a50, ikke en port af den',
