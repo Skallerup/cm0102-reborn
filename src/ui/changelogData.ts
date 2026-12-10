@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.91',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Europas tilmelding nulstilles nu ved sæsonslut den 21/6 som i originalen, og en tilmeldt spiller, du sælger eller udlejer, kan ikke tilmeldes igen hos køberen samme sæson.", en: "European registration is now reset at season end on 21 June as in the original, and a registered player you sell or loan out can't be registered again by the buying club that season." },
+    ],
+  },
+  {
     version: '0.48.90',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
