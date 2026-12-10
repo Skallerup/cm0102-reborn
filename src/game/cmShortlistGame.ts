@@ -685,9 +685,12 @@ function writeOfferRecs(S: SlMem): void {
   const n = g.nextId.offer + 1;
   m.w32(tm, OFFERS0); m.w32(tm + 4, n); m.w32(tm + 0x86e, T86E0);
   const recs: [number, number, number][] = [];
+  const r8 = new Map<number, number>();   // rækkens +8 pr. hukommelses-id (writeOfferCount8)
+  const on8 = (pm: number | undefined) => { if (pm !== undefined) r8.set(pm, (r8.get(pm) ?? 0) + 1); };
   const rec = (id: number, buyer: number, player: number, created: string, fee: number, loan: boolean, st: number, r: number, pub: number | undefined) => {
     const pm = memOf.get(player);
     if (pm === undefined || id >= n) return 0;
+    if (ON_LIST_ST.has(st)) on8(pm);
     const a = OREC0 + 0x48 * recs.length;
     recs.push([id, pm, [2, 3, 4, 0x10, 0x14].includes(st) || (st === 0xf && r >= 3) ? 0 : 1]);
     m.w32(OFFERS0 + 4 * id, a);
@@ -704,11 +707,16 @@ function writeOfferRecs(S: SlMem): void {
     const GBP = cmGbp(g, o.buyer);   // buddets beløb: køberens penge (cmMoney.ts)
     const a = rec(o.id, o.buyer, o.player, o.created, o.fee, o.loan, st, o.cmR ?? 0, o.pub);
     if (!a) continue;
+    // tilstand 5 med et kontrakttilbud på listen: menneskets tilbud (Offer Contract 0x4e4820 → 0x4cc490, svaret venter: cmTalks +0x10 = 1),
+    // menneskets lejebud (cmLoanH, 0x8c0660) og computerens køber hos menneskets sælger (0x8c1e40, cmSellWait.k)
+    if (st === 5 && (o.cmTalks?.state === 1 || o.cmLoanH || o.cmSellWait?.k)) on8(memOf.get(o.player));
+    for (const [sp, t] of Object.entries(o.cmSwapTalks ?? {})) if (t.state !== 0 && t.state !== 4) on8(memOf.get(+sp));
     m.w32(a + 0x35, Math.round((o.lgFee ?? 0) * GBP)); m.w8(a + 0x39, o.lgApps ?? 10);
     m.w32(a + 0x3a, Math.round((o.intFee ?? 0) * GBP)); m.w8(a + 0x3e, o.intApps ?? 10); m.w8(a + 0x3f, o.sellOn ?? 0); m.w8(a + 0x40, o.months ?? 0);
   }
   for (const k of g.cmTmKept ?? []) rec(k.id, k.buyer, k.player, k.created, k.fee, !!k.loan, k.st, k.r, k.pub);
   m.w32(tm + 8, recs.length);
+  writeOfferCount8(S, r8);
   // spillernes flag og rivallister (listen 0xe bytes: +0 antal, +2 hoved, +6 hale, +0xa iterator; knude: +0 data → id, +4 størrelse 4, +6 næste, +0xa forrige)
   recs.sort((x, y) => x[1] - y[1] || x[0] - y[0]);
   let L = RIV0;
@@ -732,6 +740,31 @@ function writeOfferRecs(S: SlMem): void {
     }
     i = j;
   }
+}
+/** TRANSFER_MANAGER-tilstande, hvor buddets kontrakttilbud står på CONTRACT_MANAGER's liste [[0xae1050]+0x34]: lagt på ved 0x8c1e40/0x8bed60
+ *  (7, leje 8) og først fjernet med buddet (remove_offer 0x8d0f60 → 0x4cca70) eller ved afslag (0x8c28c0 → 0x4cca70: 0xf) – aftalt (+0x50 = 2:
+ *  0xa–0xe, 0x12, 0x13) og lukket (0x8c6db0: +0x50 = 4 – 0x10, 0x14). Oraklet 1/9-01: alle 107 poster, 0 afvigelser mod tabellens tilstande. */
+const ON_LIST_ST = new Set([7, 8, 0xa, 0xb, 0xc, 0xd, 0xe, 0x10, 0x12, 0x13, 0x14]);
+const R8_DONE = new WeakMap<CmMem, Set<number>>();
+/** rækkens +8 ([0xae2d0c] + 79·id + 8) = antallet af personens poster på kontrakttilbudslisten (add_contract_offer 0x4cc490 +1, 0x4cca70/
+ *  0x4ccb30/0x4ccbf0/0x4ce4e0 −1). Spillet fører ikke listen i denne hukommelse – tallet tælles af det, der står på den: buddene (ON_LIST_ST og
+ *  tilstand 5 med tilbud), CONTRACT_MANAGER's egne tilbud (cmContractManager.ts g.cmCm.off), stabsbuddene (cmStaffMoves med kontrakt),
+ *  menneskets tilbud til stab (cmStaffOffers) og prøvetilbuddene (cmTrials, 0x4cc490(k, −1, −1, 0xb …)) */
+function writeOfferCount8(S: SlMem, r8: Map<number, number>): void {
+  const { m, g, memOf } = S;
+  const on8 = (pm: number | undefined) => { if (pm !== undefined) r8.set(pm, (r8.get(pm) ?? 0) + 1); };
+  const smi = (S.M as { staffMemId?: (sid: number) => number | undefined }).staffMemId;
+  for (const [pid] of g.cmCm?.off ?? []) on8(memOf.get(pid));
+  for (const t of g.cmTrials ?? []) on8(memOf.get(t.pid));
+  if (smi) {
+    for (const mv of g.cmStaffMoves ?? []) if (mv.k) on8(smi(mv.s));
+    for (const o of g.cmStaffOffers ?? []) on8(smi(o.staff));
+  }
+  const rows = m.u32(0xae2d0c);
+  const done = R8_DONE.get(m) ?? new Set<number>();
+  for (const id of done) if (!r8.has(id)) m.w8(rows + 79 * id + 8, 0);
+  for (const [id, k] of r8) m.w8(rows + 79 * id + 8, Math.min(k, 0xff));
+  R8_DONE.set(m, new Set(r8.keys()));
 }
 /** (hastighed, 5/12) det, writeOfferRecs læser af spillet – dagens tilbudskørsler (cmSlOfferInline) skriver buddene igen kun, når det er ændret */
 function offersSig(g: GameState): string {
