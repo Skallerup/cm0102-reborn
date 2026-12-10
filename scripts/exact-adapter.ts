@@ -60,15 +60,26 @@ const staffPairs: [number, number, string][] = [];
     pairs.push([c[0], sbU + 0x6e * mid, `${p.first} ${p.last}`]);
   }
   console.log(`spillere: parret ${pairs.length}, uden modpart ${miss}, tvetydige ${amb}`);
-  // ikke-spillere: buildSlMem nummererer stabens poster selv pr. klub (cmSlMem.ts staffIds) – parres via staffMemId(Staff.id) på navn + fødselsdato
+  // ikke-spillere: buildSlMem nummererer stabens poster selv pr. klub (cmSlMem.ts staffIds) – parres via staffMemId(Staff.id) på fornavn + efternavn
+  // + fødselsåret (databasen har for de fleste kun året – 0x524d70 og newgame trækker hver sin dag i året, så hele datoen parrer kun ~40 %);
+  // tvetydige: også hele datoen. Uden post hos os: tælles efter oraklets klub (+0x39) for at skille 'mangler i byggeren' fra 'klubløs'.
+  const byFLY = new Map<string, number[]>();
+  for (const L of byKeyNP.values()) for (const st of L) {
+    const k = `${norm(str(O, O.u32(st + 4)))}|${norm(str(O, O.u32(st + 8)))}|${O.u16(st + 0x12)}`;
+    (byFLY.get(k) ?? byFLY.set(k, []).get(k)!).push(st);
+  }
   const smi = (S.M as { staffMemId?: (sid: number) => number | undefined }).staffMemId;
-  let smiss = 0, samb = 0, snomem = 0;
+  let smiss = 0, samb = 0, snomem = 0; const noMem = { oClub: 0, oFree: 0, none: 0, ourClub: 0 };
   if (smi) for (const s of Object.values(g.staff)) {
-    const mid = smi(s.id); if (mid === undefined) { snomem++; continue; }
-    const c = byKeyNP.get(`${(s.dob ?? '').slice(0, 10)}|${norm(s.last)}`);
-    if (!c) { smiss++; continue; } if (c.length !== 1) { samb++; continue; }
+    if (g.cmStaffMem && !s.cmMem) continue;
+    let c = byFLY.get(`${norm(s.first ?? '')}|${norm(s.last)}|${(s.dob ?? '').slice(0, 4)}`);
+    if (c && c.length > 1) c = c.filter((st) => dayIso(O.s16(st + 0x10), O.u16(st + 0x12)) === (s.dob ?? '').slice(0, 10));
+    const mid = smi(s.id);
+    if (mid === undefined) { snomem++; if (s.club) noMem.ourClub++; if (!c || c.length !== 1) noMem.none++; else if (O.u32(c[0] + 0x39)) noMem.oClub++; else noMem.oFree++; continue; }
+    if (!c || !c.length) { smiss++; continue; } if (c.length !== 1) { samb++; continue; }
     staffPairs.push([c[0], sbU + 0x6e * mid, `${s.first} ${s.last} (stab)`]);
   }
+  console.log('stab uden post hos os (cmMem):', JSON.stringify(noMem));
   console.log(`stab: parret ${staffPairs.length}, uden modpart ${smiss}, tvetydige ${samb}, uden post hos os ${snomem}`);
 }
 const clubPairs: [number, number, string][] = [];
@@ -215,15 +226,19 @@ if (process.env.READS) {
   const { SparseMem } = await import('../src/game/cmMem');
   const { continueGame, quickPlayUserMatch } = await import('../src/game/sim');
   const NM = g.cmMemN ?? 20000;
-  const AREAS: [string, number, number, number][] = [['staff', 0x10000000, 0x6e, NM], ['player', 0x20000000, 0x46, NM], ['club', 0x30000000, 0x245, 20000], ['nation', 0x38000000, 0x200, 300], ['contract', 0x50000000, 80, 3 * NM], ['row', 0x58000000, 79, NM]];
+  const AREAS: [string, number, number, number][] = [['staff', 0x10000000, 0x6e, NM], ['player', 0x20000000, 0x46, NM], ['club', 0x30000000, 0x245, 20000], ['nation', 0x38000000, 0x200, 300], ['contract', 0x50000000, 80, 3 * NM], ['row', 0x58000000, 79, NM], ['nonplayer', 0x2c000000, 0x30, NM]];
   const cnt = new Map<string, number>();
-  const SIDS = new Set(staffPairs.map(([, au]) => (au - sbU) / 0x6e));   // stabens (parrede) hukommelses-id'er → 'S:'
+  // stabens hukommelses-id'er → 'S:' (alle med post hos os – også de uparrede; READS_PAIRED=1: kun de parrede)
+  const smi2 = (S.M as { staffMemId?: (sid: number) => number | undefined }).staffMemId;
+  const SIDS = new Set<number>(process.env.READS_PAIRED ? staffPairs.map(([, au]) => (au - sbU) / 0x6e) : Object.values(g.staff).map((s) => smi2?.(s.id)).filter((x): x is number => x !== undefined));
+  const PIDS = new Set<number>(Object.values(g.players).map((p) => S.memOf.get(p.id)).filter((x): x is number => x !== undefined));   // spillernes poster; 'X:' = staff-område uden post hos os (fx menneskets manager, de 16 sidste)
+  const RIDS = new Map<string, Set<number>>();   // (felt) → forskellige poster læst
   const P = SparseMem.prototype as unknown as Record<string, (a: number) => number>;
   for (const k of ['u8', 'u16', 'u32', 'f32', 'f64']) {
     const f = P[k];
     P[k] = function (this: unknown, a: number) {
       const x = a >>> 0;
-      for (const [nm, b, sz, n] of AREAS) if (x >= b && x < b + sz * n) { const ix = Math.floor((x - b) / sz), key = `${SIDS.has(ix) && nm !== 'club' && nm !== 'nation' ? 'S:' : ''}${nm}.${((x - b) % sz).toString(16)}`; cnt.set(key, (cnt.get(key) ?? 0) + 1); break; }
+      for (const [nm, b, sz, n] of AREAS) if (x >= b && x < b + sz * n) { const ix = Math.floor((x - b) / sz), key = `${nm === 'club' || nm === 'nation' ? '' : SIDS.has(ix) ? 'S:' : nm === 'staff' && !PIDS.has(ix) ? 'X:' : ''}${nm}.${((x - b) % sz).toString(16)}`; cnt.set(key, (cnt.get(key) ?? 0) + 1); if (key[1] === ':') (RIDS.get(key) ?? RIDS.set(key, new Set()).get(key)!).add(ix); break; }
       return f.call(this, a);
     };
   }
@@ -231,8 +246,8 @@ if (process.env.READS) {
   while (g.date === d0 || !g.dayDone) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); if (g.date > addD(d0, 1)) break; }
   const byOff = new Map<string, Stat>();
   for (const [k, s] of stats) { const [r, f] = k.split('.'); const nm = names(({ staff: STAFF, player: PLAYER, contract: CONTRACT, club: CLUB, nation: NATION, row: ROW } as Record<string, Rec>)[r.replace(/^S:/, '')] ?? ({ name: r, size: 0 } as Rec)); const off = [...nm].find(([, v]) => v === f.replace(/\(.*$/, ''))?.[0] ?? parseInt(f.replace('+0x', ''), 16); byOff.set(`${r}.${off.toString(16)}`, s); }
-  const top = [...cnt].filter(([k]) => !process.env.READS_S || k.startsWith('S:')).sort((a, b) => b[1] - a[1]).slice(0, +(process.env.READS) || 60);
+  const top = [...cnt].filter(([k]) => !process.env.READS_S || k.startsWith('S:') || k.startsWith('X:')).sort((a, b) => b[1] - a[1]).slice(0, +(process.env.READS) || 60);
   console.log(`\n== læsninger ${g.date} (post.forskydning: antal | rundtur ens/afv)`);
-  for (const [k, n] of top) { const s = byOff.get(k); console.log(`${k.padEnd(14)} ${String(n).padStart(9)}  ${s ? `ens ${s.same} afv ${s.diff}` : '(ikke sammenlignet/ingen afv-post)'}`); }
+  for (const [k, n] of top) { const s = byOff.get(k); console.log(`${k.padEnd(14)} ${String(n).padStart(9)} poster ${String(RIDS.get(k)?.size ?? '-').padStart(5)}  ${s ? `ens ${s.same} afv ${s.diff}` : '(ikke sammenlignet/ingen afv-post)'}`); }
 }
 function addD(iso: string, n: number) { return new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10); }
