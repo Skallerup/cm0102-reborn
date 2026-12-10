@@ -3312,6 +3312,8 @@ export const da: Record<string, string> = {
   "gs.h.helpTexts": "Hints og forklaringer på tomme skærme.",
   "gs.h.seed": "Tallet, spilverdenen er skabt ud fra. Del det for at starte samme verden.",
   'ui.staleBuild': "En ny version af CM Reborn er udkommet, mens siden var åben, så spillet kunne ikke oprettes. Genindlæs siden, og start spillet igen.",
+  'ng.step.download': "Henter databasen...",
+  'ui.loadStalled': "Spilfilerne kunne ikke hentes – forbindelsen gik i stå, eller siden er forældet. Tjek din forbindelse, genindlæs siden, og prøv igen.",
   'ui.outOfMemory': "Din enhed har for lidt hukommelse til at oprette spillet. Luk andre faner og programmer, vælg færre ligaer og databasen Minimum (Preferences), eller brug en 64-bit browser. Den mindste database vælges automatisk, når du prøver igen.",
   "cl.run.day": "Dag {d} af {n}", "cl.run.ph.daily": "Daglige opdateringer", "cl.run.ph.transfers": "Transfers og ønskelister …", "cl.run.ph.contracts": "Kontrakter …", "cl.run.ph.finance": "Økonomi …", "cl.run.ph.market": "Transfermarkedet …", "cl.run.ph.news": "Nyheder og spejdere …", "cl.run.ph.matches": "Spiller kampe",
   "cl.neg.cancelBid": "Annuller transferbud på {player} ?",

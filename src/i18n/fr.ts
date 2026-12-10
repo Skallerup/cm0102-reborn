@@ -5223,6 +5223,8 @@ Object.assign(fr, {
   'cl.cup.stages': "Phases", 'cl.cup.stage': "Phase", 'cl.cup.q': "Q", 'cl.stg.G': "Phase 1 de groupes", 'cl.stg.G2': "Phase 2 de groupes", 'cl.stg.QF': "Quart de finale", 'cl.stg.SF': "Demi-finale", 'cl.stg.F': "Finale", 'cl.stg.g1h': "Phase 1 Groupe {g}", 'cl.stg.g2h': "Phase 2 Groupe {g}",
   'cl.stg.poSF': 'Demi-finale des barrages', 'cl.stg.poF': 'Finale des barrages', 'cl.stg.league': 'Championnat', 'cl.stg.playoff': 'Barrages',
   'ui.staleBuild': "Une nouvelle version de CM Reborn est sortie pendant que cette page était ouverte, la partie n'a donc pas pu être créée. Rechargez la page et relancez la partie.",
+  'ng.step.download': "Téléchargement de la base de données...",
+  'ui.loadStalled': "Les fichiers du jeu n'ont pas pu être chargés – la connexion s'est bloquée ou la page est périmée. Vérifiez votre connexion, rechargez la page et réessayez.",
   'ui.outOfMemory': "Cet appareil manque de mémoire pour créer la partie. Fermez les autres onglets et programmes, choisissez moins de ligues et la base « Minimum » (Preferences), ou utilisez un navigateur 64 bits. La plus petite base est choisie automatiquement au nouvel essai.",
   "cl.run.day": "Jour {d} sur {n}", "cl.run.ph.daily": "Mises à jour quotidiennes", "cl.run.ph.transfers": "Transferts et listes de souhaits …", "cl.run.ph.contracts": "Contrats …", "cl.run.ph.finance": "Finances …", "cl.run.ph.market": "Marché des transferts …", "cl.run.ph.news": "Actualités et recrutement …", "cl.run.ph.matches": "Matchs en cours",
   "cl.neg.cancelBid": "Annuler l'offre de transfert pour {player} ?",

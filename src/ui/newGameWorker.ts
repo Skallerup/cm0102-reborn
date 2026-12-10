@@ -19,7 +19,7 @@ import type { CustomDb } from '../game/dbEdit';
 import { deserializeState, gzConcat, serializeNewGame } from '../game/snapshot';
 import { saveMetaOf, type SaveMeta } from '../game/save';
 import { writeSave } from '../game/saveStore';
-import { applyCommunityEdits, fetchModernWorld, fetchOriginalWorld, fetchSlimWorld, slimWorld, type CommunityEdit, type OriginalVersion } from './worldFetch';
+import { applyCommunityEdits, onFetchProgress, fetchModernWorld, fetchOriginalWorld, fetchSlimWorld, slimWorld, type CommunityEdit, type OriginalVersion } from './worldFetch';
 
 /** Hvor arbejderen selv henter databasen: den originale (udgaven) eller den moderne, evt. en egen database (editoren) ovenpå, og fællesskabets rettelser */
 export interface WorldSrc { base: 'original' | 'modern'; ver: OriginalVersion; custom?: CustomDb; edits: CommunityEdit[] | null; /** originalens databasestørrelse (ui/dbSize.ts) */ size?: 'normal' | 'maximum' }
@@ -70,6 +70,14 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
   setBeat(() => post({ type: 'beat' }));
   // (målinger: webkit-newgame.mjs TIMELINE) trinenes tidspunkter i arbejderen – hovedtråden skriver dem i konsollen med localStorage cm0102.ngTrace
   const tr = (s: string) => post({ type: 'trace', s });
+  // (10/12) første besked med det samme (hovedtrådens vagt mod en arbejder, der aldrig svarer) og databasens hentning som fremgang (0–2 %, 'download')
+  tr('start');
+  let lastDl = -1;
+  onFetchProgress((got, total) => {
+    if (!total) return;
+    const f = Math.min(got / total, 1);
+    if (f - lastDl >= 0.02 || f === 1) { lastDl = f; post({ type: 'progress', step: 'download', frac: f * 0.02 }); }
+  });
   try {
     if ('type' in data && data.type === 'load') {
       const slim = data.slimOnly ? await fetchSlimWorld(data.src) : null;

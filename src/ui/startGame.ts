@@ -262,6 +262,11 @@ export const WORKER_SILENT_MS = 120000;
  *  spilstarten allerede har kørt (synlig tid) – på denne Mac er spilstartens længste blok uden hjerteslag ≈ 4 % af hele spilstarten (resten ≤ 2,7 %, den strukturerede kopi 1,4 %)
  *  (scripts/newgame-gaps.ts). Tid, mens siden er skjult, eller mens timerne er frosset (> 15 s mellem to slag af vagten), tæller ikke. */
 export const WORKER_SILENT_FRAC = 0.25;
+/** (10/12, "worker-start 0 %" – tre spillere genindlæste efter 20–83 s) den første arbejder skal melde sig (arbejderen sender 'start' med det samme)
+ *  inden for så mange synlige sekunder; ellers kunne dens script/chunk ikke køre (gammel service worker, tabt hentning) – en klar fejl i stedet for stilhed */
+export const FIRST_MESSAGE_MS = 45000;
+/** er fejlen en hentning/arbejder, der gik i stå uden fejl (spilleren får ui.loadStalled: tjek forbindelsen og genindlæs) */
+export const isStallText = (s: string): boolean => /download stalled|no first message/i.test(s);
 export class SilenceGuard {
   /** tavs synlig tid siden sidste besked / al synlig tid siden starten (ms) */
   quiet = 0; active = 0;
@@ -291,14 +296,21 @@ export const retryWithBytes = (e: unknown): boolean => {
 /** (test) kører trinene; `pre` = arbejderen til første trin */
 export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre: Worker | null, onProgress: (p: NewGameProgress) => void, signal?: AbortSignal): Promise<PhasesResult> {
   return new Promise<PhasesResult>((resolve, reject) => {
-    let cur: Worker | null = null, prev: Worker | null = null, nextW: Worker | null = null, done = false, started = false, step = '', frac = 0, cnt = 0;
+    let cur: Worker | null = null, prev: Worker | null = null, nextW: Worker | null = null, done = false, started = false, step = '', frac = 0, cnt = 0, firstChecked = false;
     const t0 = Date.now();
     const pool = poolMax(), early = senderMayClose(), gap = early ? phaseGap() : 0;
     // vagten: tiden uden besked (også hjerteslag) tælles kun, mens siden er synlig og timerne kører (en skjult/frosset fane drosler både arbejderen og timeren)
     const guard = new SilenceGuard();
     const dog = setInterval(() => {
       if (done) { clearInterval(dog); return; }
-      if (guard.check()) fail(Object.assign(new Error(`worker died: no message for ${Math.round(guard.quiet / 1000)} s (limit ${Math.round(guard.limit() / 1000)} s), ${cnt}/${stages.length} [${(stages[cnt - 1] ?? ['all']).join(' ')}] after ${Math.round((Date.now() - t0) / 1000)} s (visible ${Math.round(guard.active / 1000)} s), step ${step || 'none'} ${Math.round(frac * 100)}%`), { memory: true }));
+      const quiet = guard.check();
+      // (10/12) første arbejder uden en eneste besked (også ikke 'start'): script/chunk kunne ikke køre – forældet side eller tabt hentning
+      if (!started && cnt === 1 && !firstChecked && (guard.quiet > FIRST_MESSAGE_MS)) {
+        firstChecked = true;
+        void staleBuild().then((st) => { if (!started) fail(st ? new StaleBuildError('no first message (stale build)') : new Error(`worker 1/${stages.length}: no first message for ${Math.round(guard.quiet / 1000)} s (visible ${Math.round(guard.active / 1000)} s), step worker-start`)); });
+        return;
+      }
+      if (quiet) fail(Object.assign(new Error(`worker died: no message for ${Math.round(guard.quiet / 1000)} s (limit ${Math.round(guard.limit() / 1000)} s), ${cnt}/${stages.length} [${(stages[cnt - 1] ?? ['all']).join(' ')}] after ${Math.round((Date.now() - t0) / 1000)} s (visible ${Math.round(guard.active / 1000)} s), step ${step || 'none'} ${Math.round(frac * 100)}%`), { memory: true }));
     }, 5000);
     const fail = (e: Error) => { if (done) return; done = true; clearInterval(dog); cur?.terminate(); cur = null; prev?.terminate(); prev = null; nextW?.terminate(); nextW = null; const pe = Object.assign(new PhasesError(e.message), { name: e.name, stack: e.stack, started, stale: !!(e as StaleBuildError).stale, memory: !!(e as PhasesError).memory || isMemoryText(e.message) }); reject(pe); };
     signal?.addEventListener('abort', () => fail(new DOMException('aborted', 'AbortError')));
@@ -419,6 +431,13 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
     if ((e as Error).name === 'AbortError') return;
     // (iPhone/Android 23/11) Er arbejderne først gået i gang, bygges spillet ikke igen i hovedtråden: den hentede og tolkede hele databasen og
     // byggede spillet selv – på en telefon lukkede browseren siden (NewGameInterrupted 20–40 s efter 'done'). Fejlen vises og meldes i stedet.
+    // (10/12) hentningen af databasen gik i stå, eller arbejderen meldte sig aldrig: en klar fejl med genindlæs i stedet for stilhed – og ingen ny
+    // hentning i hovedtråden (den ville hænge på samme forbindelse). En forældet side: ui.staleBuild.
+    if (isStallText((e as Error).message ?? '') || (!(e as PhasesError).started && /no first message/i.test((e as Error).message ?? ''))) {
+      try { const { reportError } = await import('../online/errors'); reportError(new Error(`NewGameWorkerFailed: ${(e as Error).message.slice(0, 400)}`)); } catch { /* ignorér */ }
+      const { t } = await import('../i18n');
+      throw new Error(t((e as StaleBuildError).stale ? 'ui.staleBuild' : 'ui.loadStalled'));
+    }
     if (got || (e as PhasesError).started) {
       try { const { reportError } = await import('../online/errors'); reportError(new Error(`NewGameWorkerFailed: ${(e as Error).message.slice(0, 400)}`)); } catch { /* ignorér */ }
       // siden er fra en ældre udgivelse (arbejderens fil findes ikke længere): bed spilleren genindlæse i stedet for "worker"

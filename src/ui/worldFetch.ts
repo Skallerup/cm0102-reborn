@@ -15,12 +15,47 @@ export const originalFile = (v: OriginalVersion, size: 'normal' | 'maximum' = 'm
 
 const base = () => import.meta.env.BASE_URL;
 
+/** (10/12, "NewGameInterrupted … step worker-start 0 % at 0 s" hos tre spillere – 20–83 s uden en eneste besked) databasen er 30–50 MB; hentningen
+ *  havde hverken fremgang eller tidsgrænse, så en langsom eller gået i stå forbindelse så ud som en død arbejder. Nu: bytes meldes undervejs
+ *  (`onFetchProgress`), og kommer der ingen bytes i DOWNLOAD_STALL_MS, fejler hentningen med en klar besked (som `download stalled`). */
+export const DOWNLOAD_STALL_MS = 45000;
+let fetchProgress: ((got: number, total: number) => void) | null = null;
+export function onFetchProgress(cb: ((got: number, total: number) => void) | null) { fetchProgress = cb; }
+/** henter en fil som bytes med fremgang og en vagt mod stilstand (ingen bytes i `stallMs` – også før svarets hoved) */
+export async function fetchBytes(url: string, stallMs = DOWNLOAD_STALL_MS): Promise<Uint8Array> {
+  const ac = new AbortController();
+  let stalled = false, timer: ReturnType<typeof setTimeout> | undefined;
+  const arm = () => { clearTimeout(timer); timer = setTimeout(() => { stalled = true; ac.abort(); }, stallMs); };
+  const file = url.replace(/^.*\//, '');
+  let got = 0, total = 0;
+  const stallError = () => new Error(`download stalled: ${file} ${got}/${total || '?'} bytes, no data for ${Math.round(stallMs / 1000)} s`);
+  arm();
+  try {
+    const r = await fetch(url, { signal: ac.signal });
+    if (!r.ok) throw new Error(`${file}: ${r.status}`);
+    total = Number(r.headers.get('content-length')) || 0;
+    // content-length er den pakkede størrelse, når serveren pakker – tallene er kun til fremgangen
+    if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); fetchProgress?.(b.length, b.length); return b; }
+    const reader = r.body.getReader(), chunks: Uint8Array[] = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      arm(); chunks.push(value); got += value.length; fetchProgress?.(got, total);
+    }
+    const out = new Uint8Array(got); let o = 0;
+    for (const c of chunks) { out.set(c, o); o += c.length; }
+    return out;
+  } catch (e) {
+    if (stalled) throw stallError();
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
 export async function fetchOriginalWorld(v: OriginalVersion, size: 'normal' | 'maximum' = 'maximum', perKey = false): Promise<WorldData> {
   const file = originalFile(v, size);
-  const r = await fetch(`${base()}data/${file}`);
-  if (!r.ok) throw new Error(`${file}: ${r.status}`);
-  if (perKey) return jsonTopKeys(new Uint8Array(await r.arrayBuffer()), null, 1 << 20) as unknown as WorldData;
-  return r.json() as Promise<WorldData>;
+  const bytes = await fetchBytes(`${base()}data/${file}`);
+  if (perKey) return jsonTopKeys(bytes, null, 1 << 20) as unknown as WorldData;
+  return JSON.parse(new TextDecoder().decode(bytes)) as WorldData;
 }
 
 export async function fetchModernWorld(): Promise<WorldData> {
@@ -30,9 +65,7 @@ export async function fetchModernWorld(): Promise<WorldData> {
   // world-cm-staff.json (MODERN_PARITY 13): Staff Search's øvrige ikke-spillere (CMWorld.staffX/clubNames – originalens hukommelse 0x524d70);
   // ikke i offline-cachen – mangler den, får et nyt spil kun spillets egen stab i søgningen
   const staffSide = fetch(`${base()}data/world-cm-staff.json`).then((r) => (r.ok ? r.json() as Promise<Pick<CMWorld, 'staffX' | 'clubNames'>> : null)).catch(() => null);
-  const r = await fetch(`${base()}data/world.json`);
-  if (!r.ok) throw new Error(`world.json: ${r.status}`);
-  const w = await r.json() as WorldData & Partial<CMWorld>;
+  const w = JSON.parse(new TextDecoder().decode(await fetchBytes(`${base()}data/world.json`))) as WorldData & Partial<CMWorld>;
   const x = await side;
   if (x?.cmRaw && w.kind === 'cm0102' && !w.cmRaw) w.cmRaw = x.cmRaw;
   const xs = await staffSide;
@@ -165,9 +198,7 @@ export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = 
 export async function fetchSlimWorld(src: { base: 'original' | 'modern'; ver: OriginalVersion; size?: 'normal' | 'maximum'; custom?: unknown; edits: CommunityEdit[] | null }): Promise<WorldData | null> {
   if (src.custom) return null;
   const file = src.base === 'original' ? originalFile(src.ver, src.size) : 'world.json';
-  const r = await fetch(`${base()}data/${file}`);
-  if (!r.ok) throw new Error(`${file}: ${r.status}`);
-  const top = jsonTopKeys(new Uint8Array(await r.arrayBuffer()), new Set(['kind', 'source', 'season', 'nations', 'leagues', 'clubs', 'playerFields', 'players']));
+  const top = jsonTopKeys(await fetchBytes(`${base()}data/${file}`), new Set(['kind', 'source', 'season', 'nations', 'leagues', 'clubs', 'playerFields', 'players']));
   const pf = top.playerFields as string[], players = top.players as (string | number)[][];
   const nk = pf.indexOf('nation');
   const o: Record<string, unknown> = {};

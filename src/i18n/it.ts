@@ -5223,6 +5223,8 @@ Object.assign(it, {
   'cl.cup.stages': "Fasi", 'cl.cup.stage': "Fase", 'cl.cup.q': "Q", 'cl.stg.G': "Fase 1 a gironi", 'cl.stg.G2': "Fase 2 a gironi", 'cl.stg.QF': "Quarti di finale", 'cl.stg.SF': "Semifinale", 'cl.stg.F': "Finale", 'cl.stg.g1h': "Fase 1 Girone {g}", 'cl.stg.g2h': "Fase 2 Girone {g}",
   'cl.stg.poSF': 'Semifinale playoff', 'cl.stg.poF': 'Finale playoff', 'cl.stg.league': 'Campionato', 'cl.stg.playoff': 'Playoff',
   'ui.staleBuild': "È uscita una nuova versione di CM Reborn mentre questa pagina era aperta, quindi non è stato possibile creare la partita. Ricarica la pagina e avvia di nuovo la partita.",
+  'ng.step.download': "Scaricamento del database...",
+  'ui.loadStalled': "Impossibile caricare i file di gioco: la connessione si è bloccata o la pagina è obsoleta. Controlla la connessione, ricarica la pagina e riprova.",
   'ui.outOfMemory': "Questo dispositivo ha poca memoria per creare la partita. Chiudi le altre schede e programmi, scegli meno campionati e il database «Minimum» (Preferences), oppure usa un browser a 64 bit. Al nuovo tentativo verrà scelto automaticamente il database più piccolo.",
   "cl.run.day": "Giorno {d} di {n}", "cl.run.ph.daily": "Aggiornamenti giornalieri", "cl.run.ph.transfers": "Trasferimenti e liste dei desideri …", "cl.run.ph.contracts": "Contratti …", "cl.run.ph.finance": "Finanze …", "cl.run.ph.market": "Mercato dei trasferimenti …", "cl.run.ph.news": "Notizie e osservatori …", "cl.run.ph.matches": "Partite in corso",
   "cl.neg.cancelBid": "Annullare l'offerta di trasferimento per {player} ?",

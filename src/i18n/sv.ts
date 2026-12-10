@@ -8665,6 +8665,8 @@ Object.assign(sv, {
   'cl.cup.stages': "Faser", 'cl.cup.stage': "Fas", 'cl.cup.q': "Q", 'cl.stg.G': "Fas 1 gruppspel", 'cl.stg.G2': "Fas 2 gruppspel", 'cl.stg.QF': "Kvartsfinal", 'cl.stg.SF': "Semifinal", 'cl.stg.F': "Final", 'cl.stg.g1h': "Fas 1 Grupp {g}", 'cl.stg.g2h': "Fas 2 Grupp {g}",
   'cl.stg.poSF': 'Playoff-semifinal', 'cl.stg.poF': 'Playoff-final', 'cl.stg.league': 'Serie', 'cl.stg.playoff': 'Playoff',
   'ui.staleBuild': "En ny version av CM Reborn släpptes medan sidan var öppen, så spelet kunde inte skapas. Ladda om sidan och starta spelet igen.",
+  'ng.step.download': "Hämtar databasen...",
+  'ui.loadStalled': "Spelfilerna kunde inte laddas – anslutningen stannade eller sidan är föråldrad. Kontrollera din anslutning, ladda om sidan och försök igen.",
   'ui.outOfMemory': "Den här enheten har för lite minne för att skapa spelet. Stäng andra flikar och program, välj färre ligor och databasen Minimum (Preferences), eller använd en 64-bitarswebbläsare. Den minsta databasen väljs automatiskt när du försöker igen.",
   "cl.run.day": "Dag {d} av {n}", "cl.run.ph.daily": "Dagliga uppdateringar", "cl.run.ph.transfers": "Transfers och önskelistor …", "cl.run.ph.contracts": "Kontrakt …", "cl.run.ph.finance": "Ekonomi …", "cl.run.ph.market": "Transfermarknaden …", "cl.run.ph.news": "Nyheter och scouter …", "cl.run.ph.matches": "Spelar matcher",
   "cl.neg.cancelBid": "Avbryt övergångsbudet på {player} ?",
