@@ -35,6 +35,7 @@ import { isHumanClub } from './humans';
 import { humanClub0 } from './cmHoliday';
 import { regionOf } from './leagues';
 import { cmCanSign, cmCheckOffer } from './cmOfferCheck';
+import { cmCmPersonDate } from './cmContractManager';
 import { cmNeedsPermit, cmPermitOn, cmWorkPermit } from './cmPermit';
 import { expectedStatus, type SquadStatus } from './squadStatus';
 
@@ -231,6 +232,8 @@ export function cmOfferContract(o: TransferOffer, wage: number, years: number, c
   const p = g.players[o.player];
   const r = cmRand(g.seed ?? 0, p.id, o.buyer, o.id, (o.cmTalks!.rounds + 1) * 7919, 0x4cd230);
   o.cmTalks = { ...o.cmTalks!, state: 1, due: addDays(g.date, r(5) + 1), terms: { wage, years, clauses } };
+  // 0x4cd230: personens ene post – computerens forhandlede bud og kontraktklubbens fornyelse på listen +0x34 afgøres samme dag
+  if (isHumanClub(o.buyer)) cmCmPersonDate(g, p.id, o.cmTalks.due!);
   return 'cmSent';
 }
 

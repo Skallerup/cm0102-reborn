@@ -28,7 +28,7 @@ import { blockedMoveReaction, playerPraises, targetReaction, type RejectReason }
 import type { Club, Contract, ContractClauses, GameState, Player, Role, TransferOffer } from './types';
 import { aiContract, cmAiTerms, cmContractAnswer, cmMoveInterest, cmOfferTerms, cmTalkDemand } from './cmContractGame';
 import { cmBoardWageAllow, cmFundsAfterDeal, cmFundsNow, cmTransferBudget } from './cmBudget';
-import { cmCmDropRenewal, cmCmOn, cmCmRenewal, cmCmScope, cmCmSetDecision } from './cmContractManager';
+import { cmCmAgreed, cmCmDropRenewal, cmCmOn, cmCmPersonDate, cmCmRenewal, cmCmScope, cmCmSetDecision } from './cmContractManager';
 import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, cmWhy, offerTerms, setTalksCollapse } from './cmTransferTalks';
 import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
@@ -2333,8 +2333,7 @@ export function cmShortlistApply(events: SlEvent[]) {
       if (v < 4) v = e.r4 ?? 4;
       if (v > 14) v = 14;
       o.respondBy = addDays(g.date, v);
-      for (const x of mine) x.respondBy = o.respondBy;
-      cmCmSetDecision(g, p.id, o.respondBy);   // (0x4cd230: også kontraktfasens fornyelse – samme post)
+      cmPersonDate(p.id, o.respondBy);   // (0x4cd230: personens post – alle hans tilbud, også fornyelsen og menneskets)
     }
     if (human7) cm7News(o, p, buyer, e);
     // add_transfer_offer 0x8be300: køberens gamle (lukkede) bud på ham i tabellen fjernes (remove_offer 0x8d0f60), det nye tager pladsen
@@ -2453,9 +2452,38 @@ const cmOpen = (o: TransferOffer) => o.status === 'pending' || o.status === 'cou
  *  (g.cmCm.dec – cmContractManager.ts cmCmSetDecision) får derfor samme dag. Før havde hvert bud sin egen dag og fornyelsen sin (oraklet e1,
  *  3961 kl. 1580: fornyelsens dag flyttes 330 → 332 → 333 → 338 → 340 af buddene T5/T72/T146/T178) */
 function cmPersonDate(pid: number, iso: string): void {
+  cmCmPersonDate(gs(), pid, iso);   // (også menneskets ventende kontrakttilbud – cmTalks.due)
+}
+/** CONTRACT_MANAGER::resolve_contract_offers 0x4ce4e0 på personens beslutningsdag (efter 0x8cd150): han gennemgår ALLE sine åbne tilbud på
+ *  listen +0x34 – computerens forhandlede bud (cmK), menneskets kontrakttilbud (cmTalks tilstand 1) og kontraktklubbens fornyelse (g.cmCm.off) –
+ *  og tager det bedste over 2,75 (0x4ce9xx: t > best, det første ved lighed); de andre afvises (0x8c28c0, tilstand 0xf). Står et tilbud aftalt
+ *  (+0x50 = 2), vælges intet. Vinderen (et bud) eller null (fornyelsen vandt / intet – kontraktfasen afgør fornyelsen i dag). */
+function cmJointDecide(p: Player, cx: SlDueCtx): TransferOffer | null {
   const g = gs();
-  for (const x of g.offers) if (x.player === pid && x.status === 'negotiating' && (x.cmAi || x.cmLoanH) && x.cmK) x.respondBy = iso;
-  cmCmSetDecision(g, pid, iso);
+  // (lejekontrakterne er med: tilbudslisten +0x34 har dem som alle andre – type 6 → 0x846920(staff, klub, 0, 1, 0x849f00, 0))
+  // (menneskets lejekontrakt er med – cmLoanH; og menneskets kontrakttilbud efter et accepteret bud – cmTalks tilstand 1, add_contract_offer
+  // 0x4cc490 lægger det på samme liste: point som i cmTalksDaily (cmContractAnswer). Taber det → 0x8c28c0: "<X> rejects {Klub}")
+  const cands = g.offers.filter((x) => x.player === p.id && x.status === 'negotiating' && !!g.clubs[x.buyer]
+    && (((x.cmAi || x.cmLoanH) && x.cmK && (!humanClub0(g, x.buyer) || x.cmLoanH)) || (cmTalksPending(x) && isHumanClub(x.buyer))));
+  // kontraktklubbens fornyelse (kontraktfasen 0x4cda70 – g.cmCm.off, +0x59 = −1) står på samme liste og konkurrerer med samme point
+  // (0x4ce4e0's egen klub: x hæves til 3,15 ved point ≥ 0,99 – det gør f = max(x; 3,15) i forvejen). Før afgjorde kontraktfasen den alene på
+  // sin egen dag (oraklet e1 5621: fornyelsen og T145 afgøres begge 6/12 – T145 aftalt, fornyelsen afvist)
+  const ren = cmCmRenewal(g, p.id);
+  let best = 2.75, win: TransferOffer | null = null;
+  if (ren) { const t = cx.decide(p.id, p.club, ren); if (t > best) best = t; }
+  for (const x of cands) { const t = x.cmK ? cx.decide(p.id, x.buyer, x.cmK) : cmTalksScore(x, p) ?? 0; if (t > best) { best = t; win = x; } }
+  // 0x4ce4e0 efter løkken: står et af hans tilbud aftalt på listen (+0x50 = 2 – et aftalt bud, cmCmAgreed), vælges intet (bestOffer = 0):
+  // alle afvises, også fornyelsen
+  if (cmCmAgreed(g, p.id)) win = null;
+  // et bud vandt: fornyelsen afvises (0x4cecaf: +0x50 = 1; 0x4cf096: ud af listen). Fornyelsen vandt eller intet: buddene afvises nedenfor, og
+  // kontraktfasen afgør fornyelsen i dag (personens post – samme dag, tidspunkt 2) – den skriver under eller afviser med svaret 0x4d49a0
+  if (ren) { if (win) cmCmDropRenewal(g, p.id); else cmCmSetDecision(g, p.id, g.date); }
+  for (const x of cands) {
+    if (x === win) continue;
+    if (!x.cmK) { cmTalksRejected(x, p); continue; }
+    CM_AIAI.declined++; cmTmClose(x, 0xf, 10, 'collapsed', isHumanClub(x.buyer) ? 0 : 2); if (x.cmLoanH && isHumanClub(x.buyer)) cmLoanHumanRejected(x, p);
+  }
+  return win;
 }
 /** CM 01/02: menneskets lejebud til en computerklub. add_transfer_offer 0x8be300 giver svartiden 0x8cc5b0 (+ 0x8c6220, regnet første gang
  *  dagens behandling ser buddet, fra buddets dag); på svardagen process_due_offer 0x8c63a0 (tilstand 0, +0x1f = 1) →
@@ -2662,6 +2690,20 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
     if (!cmTalksPending(h) || !h.cmTalks!.due || h.cmTalks!.due > g.date) continue;
     for (const x of g.offers) if (x.cmAi && x.cmK && x.player === h.player && x.status === 'negotiating' && x.respondBy > g.date) x.respondBy = g.date;
   }
+  // menneskets kontrakttilbud uden computerens forhandlede bud: 0x4ce4e0 på hans dag afgør det sammen med kontraktklubbens fornyelse (g.cmCm.off –
+  // samme liste +0x34, samme post) og afviser alt ved et aftalt bud (+0x50 = 2). Før afgjorde cmTalksDaily det alene og kontraktfasen fornyelsen
+  // på sin egen dag. (Uden fornyelse og aftalt bud er udfaldet cmTalksDaily's: samme point – cmContractAnswer.)
+  for (const h of g.offers.slice()) {
+    if (!cmTalksPending(h) || !isHumanClub(h.buyer) || !h.cmTalks!.due || h.cmTalks!.due > g.date) continue;
+    const p = g.players[h.player];
+    if (!p || g.offers.some((x) => x.player === p.id && (x.cmAi || x.cmLoanH) && x.cmK && cmOpen(x))) continue;   // (afgøres i løkken nedenfor)
+    if (!cmCmRenewal(g, p.id) && !cmCmAgreed(g, p.id)) continue;
+    yield;
+    // 0x8cd150: et bud på ham i tilstand 0/1/5/6 → personens post i dag + 2 (0x4cd6d0)
+    if (g.offers.some((x) => x !== h && x.player === p.id && (x.status === 'pending' || x.status === 'countered'))) { cmPersonDate(p.id, addDays(g.date, 2)); continue; }
+    const win = cmJointDecide(p, cx);
+    if (win && !win.cmK) { cmAgreed(win, p, win.cmTalks!.terms!, cmCompleteAgreed); closed = true; }
+  }
   for (let o of g.offers.slice()) {
     if ((!o.cmAi && !o.cmLoanH) || !cmOpen(o) || o.respondBy > g.date) continue;
     yield;
@@ -2775,31 +2817,10 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
       // aftalt 0xb, arbejdstilladelse 0xa, afvist 0xf – de blokerer ikke (før ventede vi på enhver forhandling uden cmK)
       if (g.offers.some((x) => x !== o && x.player === p.id && (x.status === 'pending' || x.status === 'countered'))) {
         o.respondBy = addDays(g.date, 2);
-        cmPersonDate(p.id, o.respondBy);   // 0x4cd6d0(staff, i dag + 2, 3): personens nye post – alle hans tilbud (også fornyelsen)
-        // (menneskets forfaldne kontrakttilbud udsættes med – beslutningsdagen er spillerens, ikke tilbuddets)
-        for (const h of g.offers) if (cmTalksPending(h) && h.player === p.id && h.cmTalks!.due && h.cmTalks!.due <= g.date) h.cmTalks = { ...h.cmTalks!, due: o.respondBy };
+        cmPersonDate(p.id, o.respondBy);   // 0x4cd6d0(staff, i dag + 2, 3): personens nye post – alle hans tilbud (også fornyelsen og menneskets)
         continue;
       }
-      // (lejekontrakterne er med: tilbudslisten +0x34 har dem som alle andre – type 6 → 0x846920(staff, klub, 0, 1, 0x849f00, 0))
-      // (menneskets lejekontrakt er med – cmLoanH; og menneskets kontrakttilbud efter et accepteret bud – cmTalks tilstand 1, add_contract_offer
-      // 0x4cc490 lægger det på samme liste: point som i cmTalksDaily (cmContractAnswer). Taber det → 0x8c28c0: "<X> rejects {Klub}")
-      const cands = g.offers.filter((x) => x.player === p.id && x.status === 'negotiating' && !!g.clubs[x.buyer]
-        && (((x.cmAi || x.cmLoanH) && x.cmK && (!humanClub0(g, x.buyer) || x.cmLoanH)) || (cmTalksPending(x) && isHumanClub(x.buyer))));
-      // kontraktklubbens fornyelse (kontraktfasen 0x4cda70 – g.cmCm.off, +0x59 = −1) står på samme liste og konkurrerer med samme point
-      // (0x4ce4e0's egen klub: x hæves til 3,15 ved point ≥ 0,99 – det gør f = max(x; 3,15) i forvejen). Før afgjorde kontraktfasen den alene på
-      // sin egen dag (oraklet e1 5621: fornyelsen og T145 afgøres begge 6/12 – T145 aftalt, fornyelsen afvist)
-      const ren = cmCmRenewal(g, p.id);
-      let best = 2.75, win: TransferOffer | null = null;
-      if (ren) { const t = cx.decide(p.id, p.club, ren); if (t > best) best = t; }
-      for (const x of cands) { const t = x.cmK ? cx.decide(p.id, x.buyer, x.cmK) : cmTalksScore(x, p) ?? 0; if (t > best) { best = t; win = x; } }
-      // et bud vandt: fornyelsen afvises (0x4cecaf: +0x50 = 1; 0x4cf096: ud af listen). Fornyelsen vandt eller intet: buddene afvises nedenfor, og
-      // kontraktfasen afgør fornyelsen i dag (personens post – samme dag, tidspunkt 2) – den skriver under eller afviser med svaret 0x4d49a0
-      if (ren) { if (win) cmCmDropRenewal(g, p.id); else cmCmSetDecision(g, p.id, g.date); }
-      for (const x of cands) {
-        if (x === win) continue;
-        if (!x.cmK) { cmTalksRejected(x, p); continue; }
-        CM_AIAI.declined++; cmTmClose(x, 0xf, 10, 'collapsed', isHumanClub(x.buyer) ? 0 : 2); if (x.cmLoanH && isHumanClub(x.buyer)) cmLoanHumanRejected(x, p);
-      }
+      const win = cmJointDecide(p, cx);
       if (!win) { closed = true; continue; }
       if (!win.cmK) { const a = win.cmTalks!.terms!; cmAgreed(win, p, a, cmCompleteAgreed); closed = true; continue; }
       o = win;

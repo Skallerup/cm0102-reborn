@@ -140,6 +140,20 @@ export function cmCmSetDecision(g: GameState, pid: number, iso: string): void {
   dec.splice(i, 0, e);
   S.dec = dec;
 }
+/** 0x4cd230 for et nyt tilbud til personen: hans ene post får dagen `iso` – og dermed ALLE hans tilbud på listen +0x34: computerens forhandlede
+ *  bud (cmK – svardagen respondBy), menneskets kontrakttilbud (cmTalks tilstand 1 – Offer Contract 0x4e4820 → 0x4cc490 → 0x4cd230: svardagen
+ *  due) og kontraktfasens fornyelse (g.cmCm.dec art 3) */
+export function cmCmPersonDate(g: GameState, pid: number, iso: string): void {
+  cmCmSyncOffers(g, pid, iso);
+  cmCmSetDecision(g, pid, iso);
+}
+function cmCmSyncOffers(g: GameState, pid: number, iso: string): void {
+  for (const x of g.offers) {
+    if (x.player !== pid || x.status !== 'negotiating') continue;
+    if ((x.cmAi || x.cmLoanH) && x.cmK) x.respondBy = iso;
+    else if (x.cmTalks?.state === 1 && x.cmTalks.terms && x.cmTalks.due && isHumanClub(x.buyer)) x.cmTalks = { ...x.cmTalks, due: iso };
+  }
+}
 /** 0x4ce4e0, når et bud vandt: fornyelsen afvises og fjernes (0x4cf096: +0x38, ud af +0x34, rækkens +8 − 1), personens post er brugt
  *  (0x4cd9c0: −1), og rækkens +0xb mister 0x80 (0x4cf2xx: bedste tilbud fundet) */
 export function cmCmDropRenewal(g: GameState, pid: number): void {
@@ -150,6 +164,12 @@ export function cmCmDropRenewal(g: GameState, pid: number): void {
   const rb = (S.row[pid] ?? 0) & 0x7f;
   if (rb) S.row[pid] = rb; else delete S.row[pid];
 }
+
+/** TRANSFER_MANAGER-tilstandene, hvor buddets kontrakttilbud står aftalt (+0x50 = 2) på listen +0x34: bekræftelsen 0xa–0xe, udsat 0x12,
+ *  fremtidigt skifte 0x13 (cmShortlistGame.ts ON_LIST_ST; lukket 0x10/0x14 har +0x50 = 4) */
+export const CM_AGREED_ST = new Set([0xa, 0xb, 0xc, 0xd, 0xe, 0x12, 0x13]);
+/** står et aftalt bud på personen (0x4ce4e0's agreed: alle hans tilbud afvises)? */
+export const cmCmAgreed = (g: GameState, pid: number): boolean => g.offers.some((o) => o.player === pid && CM_AGREED_ST.has(cmTmState(o)));
 
 /** [0xae2330]: exe-konstanten 31/8-2001 (cmMem.ts DATE_2330) – blok 0x4c81a3 kører derfor kun i den første sommer af et spil fra 2001 */
 const date2330 = (): number => dayNum(DATE_2330);
@@ -509,6 +529,7 @@ function* cmContractManagerMemGen(g: GameState, renew?: Player[], ext?: Player[]
     m.w32(self + 0x28, 0); m.w32(self + 0x2c, 0);
   }
   const kept: [number, string][] = [];
+  const agreedPh = new Set<string>();
   {
     const L = alloc(m, 0xe);
     listInit_68d020(m, L);
@@ -520,6 +541,20 @@ function* cmContractManagerMemGen(g: GameState, renew?: Player[], ext?: Player[]
       for (let i = 0; i < 0x6f; i++) m.w8(buf + i, parseInt(hex.slice(2 * i, 2 * i + 2), 16));
       m.w32(buf, id);
       listAdd_68d0d0(c, L, buf, 0x6f);
+      const ra = m.u32(G.ROWS) + 79 * id + 8;
+      m.w8(ra, m.u8(ra) + 1);
+    }
+    // de aftalte bud (TRANSFER_MANAGER-tilstand 0xa–0xe, 0x12, 0x13 – cmCmAgreed): buddets kontrakttilbud står på listen med +0x50 = 2 (0x4ce4e0
+    // satte det), til buddet fjernes (0x8d0f60 → 0x4cca70). 0x4ce4e0 ser det (agreed) og afviser så ALLE personens tilbud – også en senere
+    // fornyelse (0x4d49a0). Før stod de ikke i denne hukommelse, så fornyelsen kunne skrive under hos en spiller, der havde aftalt et skifte.
+    for (let i = 0; i < 0x6f; i++) m.w8(buf + i, 0);
+    for (const o of g.offers) {
+      const id = memId.get(o.player);
+      if (id === undefined || !CM_AGREED_ST.has(cmTmState(o))) continue;
+      m.w32(buf, id); m.w32(buf + 4, o.buyer); m.w8(buf + 0x50, 2); m.w32(buf + 0x59, o.id); m.w32(buf + 0x5d, -1); m.w8(buf + 0x61, 0xb);
+      m.w8(buf + 0x62, 1); m.w32(buf + 0x63, -1);
+      listAdd_68d0d0(c, L, buf, 0x6f);
+      agreedPh.add(`${id}:${o.id}`);
       const ra = m.u32(G.ROWS) + 79 * id + 8;
       m.w8(ra, m.u8(ra) + 1);
     }
@@ -580,6 +615,7 @@ function* cmContractManagerMemGen(g: GameState, renew?: Player[], ext?: Player[]
   for (let d = listNext_68d1b0(m, L); d; d = listNext_68d1b0(m, L)) {
     const p = byMem.get(m.s32(d));
     if (!p) continue;
+    if (m.u8(d + 0x50) === 2 && agreedPh.has(`${m.s32(d)}:${m.s32(d + 0x59)}`)) continue;   // buddenes poster hører til TRANSFER_MANAGER
     let h = '00000000';
     for (let i = 4; i < 0x6f; i++) h += m.u8(d + i).toString(16).padStart(2, '0');
     offs.push([p.id, h]);
@@ -612,8 +648,7 @@ function* cmContractManagerMemGen(g: GameState, renew?: Player[], ext?: Player[]
   // 0x4cd230/0x4cd6d0: personens ene art 3-post – hans forhandlede bud (kontrakttilbuddene på +0x34) afgøres på postens dag (0x4cd9c0 → 0x4ce4e0)
   for (const d of S.dec) {
     if (d[4] !== 3) continue;
-    const iso = dayIso(d[1], d[2]);
-    for (const o of g.offers) if (o.player === d[0] && o.status === 'negotiating' && (o.cmAi || o.cmLoanH) && o.cmK) o.respondBy = iso;
+    cmCmSyncOffers(g, d[0], dayIso(d[1], d[2]));
   }
   CMD_STATS.cand += cands.length; CMD_STATS.clubs += clubs.size; CMD_STATS.signed += signed.length;
   if (t0) CMD_STATS.ms += performance.now() - t0;
