@@ -19,11 +19,21 @@ const s8 = (v: number) => (v << 24) >> 24;
 const ADAPT = ATTRS.indexOf('adaptability' as never);
 const PSTATS = 0xb74350;   // PlayerStats (sprogtabellen +0x3c: poster à 6 bytes [staff-id, sprog, flydende], +0x44 antal)
 
-/** første post i sprogtabellen for (staff-id, sprog) – adressen eller 0 */
+/** posten for (staff-id, sprog) som originalens opslag: bsearch 0x946464 (MSVC 6's halveringsløkke) med sammenligningen 0x7c6d40 (id, så
+ *  sproget med fortegn; 0xff = alle) – tabellen kan have dubletter (add_language 0x7c6a30 tilføjer altid), og halveringen vælger en bestemt */
 function langEntry(m: CmCtx['m'], id: number, L: number): number {
-  const ps = m.u32(PSTATS), b = m.u32(ps + 0x3c), n = m.s32(ps + 0x44);
-  if (!b) return 0;
-  for (let i = 0; i < n; i++) { const e = b + 6 * i; if (m.s32(e) === id && m.u8(e + 4) === L) return e; }
+  const ps = m.u32(PSTATS), b = m.u32(ps + 0x3c);
+  let num = m.u32(ps + 0x44) >>> 0;
+  if (!b || !num) return 0;
+  const cmp = (e: number): number => { const x = m.s32(e); if (id !== x) return (id - x) | 0; const l = m.u8(e + 4); if (L === 0xff || l === 0xff) return 0; return s8(L) - s8(l); };
+  let lo = b >>> 0, hi = (lo + 6 * (num - 1)) >>> 0;
+  while (lo <= hi) {
+    const half = num >>> 1;
+    if (half === 0) return num !== 0 && cmp(lo) === 0 ? lo : 0;
+    const mid = (lo + 6 * ((num & 1) ? half : half - 1)) >>> 0, r = cmp(mid);
+    if (r === 0) return mid;
+    if (r < 0) { hi = mid - 6; num = (num & 1) ? half : half - 1; } else { lo = mid + 6; num = half; }
+  }
   return 0;
 }
 
@@ -51,5 +61,7 @@ function languageBlock(c: CmCtx, R: X86): number {
 export function blockAdapters(closure: Set<number>): (PortAd & { blk: BlockPort })[] {
   const out: (PortAd & { blk: BlockPort })[] = [];
   if (closure.has(0x5ce2d0)) out.push({ adr: 0x5d2fb3, name: 'cmLanguage.languageDay (blok 0x5d2fb3–0x5d3049 i 0x5ce2d0)', blk: { pc: 0x5d2fb3, end: 0x5d304e, f: languageBlock }, f: () => 0 });
+  // BLKCTL=1: kontrollen – krogen ved samme pc uden port (svar 0 = de oversatte instruktioner): hukommelsens værktøjsstøj mod grundkørslen
+  if (process.env.BLKCTL && closure.has(0x5ce2d0)) out.push({ adr: 0x5d2fb3, name: 'kontrol: blokkrog uden port', blk: { pc: 0x5d2fb3, end: 0x5d304e, f: () => 0 }, f: () => 0 });
   return out;
 }
