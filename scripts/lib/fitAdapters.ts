@@ -12,7 +12,7 @@
 import type { CmCtx } from '../../src/game/cmMem';
 import type { GameState, Player } from '../../src/game/types';
 import { ATTRS } from '../../src/game/attributes';
-import { updateFitness, recoverFatigue, injuryStatus, currentInjury, fatigue, matchCondition, condition, dateGap, type CmFit, type FitCtx } from '../../src/game/cmFitness';
+import { updateFitness, recoverFatigue, chooseInjuryType, closeSeason, injuryStatus, currentInjury, fatigue, matchCondition, condition, dateGap, type CmFit, type FitCtx } from '../../src/game/cmFitness';
 import type { PortAd } from './portAdapters';
 
 type M = CmCtx['m'];
@@ -70,7 +70,9 @@ function build(cp: CmCtx, inj: number, id: number, stP?: number): Built {
     const y = m.u16(dp + 2), ty = m.u16(0xae2c92);
     return y > ty ? true : y < ty ? false : m.s16(dp) > m.s16(0xae2c90);
   };
-  const c = { g, today, rand: (n: number) => cp.rand(n), onDuty } as unknown as FitCtx;
+  // club +0x1db ≠ −1: klubben er med i en europæisk turnering (0x62cf00) – kun personens egen klub kendes
+  const inEurope = (cl: number) => cl === club && !!clubP && m.s32(clubP + 0x1db) !== -1;
+  const c = { g, today, rand: (n: number) => cp.rand(n), onDuty, inEurope, job: () => m.u8(st + 0x3d) } as unknown as FitCtx;
   return { p, c, id, rec, st };
 }
 function writeBack(cp: CmCtx, b: Built) {
@@ -128,5 +130,15 @@ export function fitAdapters(closure: Set<number>): PortAd[] {
   })(cp, ecx, ar));
   // 0x62c2f0(id) – arg0 er staff-id'et, ikke pegeren
   add(0x62c2f0, 'recoverFatigue', (cp, ecx, ar) => { FIT_STATS.calls++; const b = build(cp, ecx >>> 0, ar[0]); recoverFatigue(b.c, b.p); writeBack(cp, b); return undefined; });
+  // exact-injury (10/12): 0x62d140(kategori, sværhed, staff) – Injury::choose_injury_type (thiscall), svaret er typen (al; −1 = 0xff)
+  add(0x62d140, 'chooseInjuryType', (cp, ecx, ar) => { FIT_STATS.calls++;
+    const b = build(cp, ecx >>> 0, cp.m.s32(ar[2] >>> 0), ar[2]);
+    if (healed(b)) { FIT_STATS.fallback++; return null as unknown as number; }
+    seasonCache(cp, b);   // 0x62d140 → 0x62ed70 → 0x62c680 fører sæsoncachen
+    const v = chooseInjuryType(b.c, (ar[0] << 24) >> 24, ar[1] | 0, b.p); writeBack(cp, b); return v & 0xff; });
+  // 0x62ce30(staff) – sommerpausen inden for 40 dage efter sæsonens slut (closeSeason)
+  add(0x62ce30, 'closeSeason', (cp, ecx, ar) => { FIT_STATS.calls++;
+    if (!ar[0]) { FIT_STATS.nul++; return null as unknown as number; }
+    const b = build(cp, ecx >>> 0, cp.m.s32(ar[0] >>> 0), ar[0]); return closeSeason(b.c, b.p) ? 1 : 0; });
   return out;
 }

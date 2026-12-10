@@ -53,7 +53,9 @@ const [DIR, DAY, YEAR] = args;
 const EX = +(opt('--ex') ?? 12);
 /** fasen: topfunktionen og dens argumenter efter datopegeren (tidspunkt 2 = dagens hovedløb) */
 const PHASE = parseInt(opt('--phase') ?? '4c7ac0', 16);
-const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [], 0x5d6d10: [], 0x68f9c0: [], 0x5ce0b0: [], 0x922ee0: [] };
+const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [], 0x5d6d10: [], 0x68f9c0: [], 0x5ce0b0: [], 0x922ee0: [], 0x62b7b0: [], 0x5ce060: [1] };
+/** faser, hvis første argument ikke er datopegeren (0x5ce060(1): cdecl, kun flaget – dato globalt) */
+const NO_DP = new Set([0x5ce060]);
 // --phase 5cdc4e (exact-squad 10/12): trupplanens dagsløkke INDE i 0x5cccd0 (0x5cdc4e–0x5cdd89, ingen egen funktion) – afskrevet instruktion
 // for instruktion: [0x9cd1f8] ≠ 0 og [0xae2c88] = 0 → rand(2); pr. klub i [0xae2d1c]-rækkefølge med land (+0x53): posten [slm+0xdc] + 9·id,
 // +8 = min(200, +8 + 1); 0x844540(klub, −1) ≠ 0 eller +4 ≠ 2 → rand(70) + 30 < +8 og rand(5) = 0 → 0x83a730; ellers straks 0x83a730.
@@ -349,7 +351,7 @@ async function main() {
   if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)} esp ${(X.esp >>> 0).toString(16)} s18 ${(X.m.u32(X.esp + 0x18) >>> 0).toString(16)} s1c ${(X.m.u32(X.esp + 0x1c) >>> 0).toString(16)} b17 ${X.m.u8(X.esp + 0x17)}`); }; }
   const t0 = Date.now();
   let err = '';
-  try { inv(PHASE, PHASE === 0x5cdc4e ? SQ_LOOP : GEN[PHASE], H.ecx, [H.dp, ...PHASE_ARGS[PHASE]]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
+  try { inv(PHASE, PHASE === 0x5cdc4e ? SQ_LOOP : GEN[PHASE], H.ecx, NO_DP.has(PHASE) ? PHASE_ARGS[PHASE] : [H.dp, ...PHASE_ARGS[PHASE]]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
   if (process.env.FS_OPS) writeFileSync(process.env.FS_OPS, FS.ops.join('\n') + '\n');
   if (!PORT) console.log(`(b) 0x${PHASE.toString(16)} kørt ${Date.now() - t0} ms; rand ${nr} (oraklet ${R.length})${rbad >= 0 ? `, første afvigende rand #${rbad}` : ', alle ens'}${err ? `; FEJL ${err}` : ''}`);
   if (process.env.COUNTS) console.log('ANTAL ' + [...cnt].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}:${n}`).join(' '));
