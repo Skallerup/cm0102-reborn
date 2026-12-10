@@ -3469,6 +3469,7 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
     rand: (pid, buyer) => cmRand(g.seed ?? 0, pid, buyer, dayNum(g.date), 0x4cd230),
     offerContract: (pid, buyer, offerId) => offerContract_8c1e40(S, pid, buyer, offerId),
     decide: (pid, buyer, k) => decide_4ce4e0(S, pid, buyer, k),
+    winRel: (pid, buyer, best, type) => winRel_4ced79(S, pid, buyer, best, type),
     asking: (pid, buyer) => askingPrice_8c8291(S, pid, buyer),
     mustAccept: (pid, buyer, seller, fee, plain, w) => mustAccept_8cd240(S, pid, buyer, seller, fee, plain, w) !== 0,
     buyAnswer: (pid, buyer, seller, value) => buyAnswer_84af00(S, pid, buyer, seller, value),
@@ -3495,6 +3496,8 @@ export interface SlDueCtx {
   /** CONTRACT_MANAGER::resolve_contract_offers 0x4ce4e0's point for køberens tilbud (f·point – lejeaftaler 0x846920); 0 = tilbuddet kan ikke
    *  vælges. Han tager det bedste af sine tilbud over 2,75 (startværdien af det bedste) */
   decide(pid: number, buyer: number, k: number[]): number;
+  /** 0x4ced79: forholdet efter vinderen (point `best`, kontrakttype `type`) – 0 intet, 1 = 0x547a10(staff, købers manager, 1), 2 = 0x547d90(staff, køber, 1) */
+  winRel?(pid: number, buyer: number, best: number, type: number): number;
   /** ai_respond_to_bid 0x8c8291: CONTRACT_MANAGER::calc_asking_price 0x4d1600(sælger, køber, staff, &grund, 1, 1) i dagens hukommelse (£) –
    *  samme hukommelse, som køberens build_bid 0x8e6533 regnede sin pris i */
   asking(pid: number, buyer: number): number | null;
@@ -3706,6 +3709,24 @@ function decide_4ce4e0(S: SlMem, pid: number, buyer: number, k: number[]): numbe
       else return 0;
     } else f = x > 3.15 ? x : 3.15;
     return f * score > 2.75 ? f * score : 0;
+  }, S);
+}
+/** 0x4ce4e0 @0x4ced79 efter svarene, når et tilbud vandt (bestOffer): ikke prøvetid/leje (+0x35 = 5/6) og point over 10 → Loyalty (staff +0x59)
+ *  > rand(max(40 − point; 5)), vinderklubben har en manager (+0xcf) og omdømme +0x80 > 4500 eller rand(4) = 0 → rand(2) ≠ 0: managerens yndling
+ *  0x547a10(staff, manager, 1), ellers klubbens 0x547d90(staff, klub, 1). Svar 0/1/2 */
+function winRel_4ced79(S: SlMem, pid: number, buyer: number, best: number, type: number): number {
+  if (type === 5 || type === 6 || !(best > 10.0)) return 0;
+  const { m, g } = S;
+  const id = S.memOf.get(pid), bc = S.clubAdr(buyer);
+  if (id === undefined || !bc) return 0;
+  const st = (m.u32(G.STAFF) + 0x6e * id) >>> 0;
+  const rand = cmRand(g.seed ?? 0, pid, buyer, dayNum(g.date), 0x4ced79);
+  const r = Math.max(40.0 - best, 5.0);
+  return shared(() => {
+    if (!(((m.u8(st + 0x59) << 24) >> 24) > rand(Math.trunc(r)))) return 0;
+    if (!m.u32(bc + 0xcf)) return 0;
+    if (!(m.s16(bc + 0x80) > 0x1194 || rand(4) === 0)) return 0;
+    return rand(2) !== 0 ? 1 : 2;
   }, S);
 }
 const DELAY_REC = 0x5e7f0200;

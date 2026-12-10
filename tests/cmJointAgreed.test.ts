@@ -7,7 +7,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import '../src/game/transfers';
-import { cmCmAgreed, cmCmPersonDate, cmCmRenewal, cmContractManagerDay } from '../src/game/cmContractManager';
+import { ANSWER_STATS, cmCmAgreed, cmCmPersonDate, cmCmRenewal, cmContractManagerDay } from '../src/game/cmContractManager';
+import { FAV_CLUB, favoursPerson, managerStaff, personKey, relHas } from '../src/game/cmRelations';
 import type { SlDueCtx } from '../src/game/cmShortlistGame';
 import type { GameState, Player, TransferOffer } from '../src/game/types';
 
@@ -108,6 +109,53 @@ describe('menneskets kontrakttilbud og fornyelsen: én post, én afgørelse', ()
     const h = offer(p, g.userClub, { cmTalks: { rounds: 0, state: 1, due: g.date, terms: { wage: 1, years: 1 } } });
     due({ decide: () => { throw new Error('ingen afgørelse'); } });
     expect(h.cmTalks!.state).toBe(1);
+    g.offers = [];
+  });
+});
+
+describe('fremtidigt skifte og vinderens forhold (de sidste rester)', () => {
+  const due = (cx: Partial<SlDueCtx>) => (globalThis as { __cmSlDue?: (cx: SlDueCtx) => void }).__cmSlDue!({
+    loanAnswer: () => 1, delay: () => 2, interest: () => 1, rand: () => () => 0, offerContract: () => null, decide: () => 0, asking: () => null,
+    buyAnswer: () => 1, sched: (d: number) => d, ...cx,
+  } as SlDueCtx);
+  it('fremtidigt skifte (0x13, futureClub): fornyelsen bliver stående til postens dag og afvises dér med svaret 0x4d49a0', () => {
+    g.offers = [];
+    const S = g.cmCm!;
+    const ps = Object.values(g.players).filter((p) => p.club !== g.userClub && cmCmRenewal(g, p.id)
+      && S.dec.some((d) => d[0] === p.id && d[4] === 3 && dayIso(d[1], d[2]) > addDays(g.date, 1))).slice(0, 5);
+    expect(ps.length).toBeGreaterThan(0);
+    const exp = new Map(ps.map((p) => [p.id, p.contract!.expires]));
+    const last = ps.map((p) => S.dec.find((d) => d[0] === p.id && d[4] === 3)!).map((d) => dayIso(d[1], d[2])).sort().pop()!;
+    for (const p of ps) { offer(p, otherClub(p), { cmAi: true, status: 'accepted', cmFut: '2002-07-01' }); p.contract!.futureClub = g.offers.at(-1)!.buyer; }
+    // dagen efter: fornyelsen står der stadig (før: forsvandt stille)
+    g.date = addDays(g.date, 1); cmContractManagerDay(g);
+    for (const p of ps) expect(S.off.some(([id]) => id === p.id)).toBe(true);
+    const a0 = ANSWER_STATS.calls;
+    for (let d = addDays(g.date, 1); d <= last; d = addDays(d, 1)) { g.date = d; cmContractManagerDay(g); }
+    for (const p of ps) {
+      expect(S.off.some(([id]) => id === p.id)).toBe(false);
+      expect(S.dec.some((d) => d[0] === p.id && d[4] === 3)).toBe(false);
+      expect(p.contract!.expires).toBe(exp.get(p.id));
+    }
+    expect(ANSWER_STATS.calls - a0).toBeGreaterThanOrEqual(ps.length);
+    for (const p of ps) p.contract!.futureClub = undefined;
+    g.offers = [];
+  });
+  it('0x4ced79: vinderens forhold – 1 = købers manager som yndling (0x547a10), 2 = klubben (0x547d90); point og type sendes videre', () => {
+    const pick = () => Object.values(g.players).find((x) => x.club !== g.userClub && x.club && !x.loan && !x.contract?.futureClub && !cmCmRenewal(g, x.id)
+      && !g.offers.some((o) => o.player === x.id) && !(x.cmRel ?? []).some((v) => v))!;
+    for (const kind of [1, 2]) {
+      g.offers = [];
+      const p = pick();
+      const buyer = Object.values(g.clubs).find((c) => c.id !== p.club && c.id !== g.userClub && managerStaff(g, c.id))!.id;
+      const k = new Array(0x50).fill(0); k[0x35] = 2;
+      offer(p, buyer, { cmAi: true, cmK: k });
+      const calls: number[][] = [];
+      due({ decide: (pid, club) => (pid === p.id && club === buyer ? 12.5 : 0), winRel: (pid, club, best, type) => { calls.push([pid, club, best, type]); return kind; } });
+      expect(calls).toEqual([[p.id, buyer, 12.5, 2]]);
+      if (kind === 1) expect(favoursPerson(p, personKey(managerStaff(g, buyer)))).toBe(true);
+      else expect(relHas(p.cmRel, FAV_CLUB, buyer)).toBe(true);
+    }
     g.offers = [];
   });
 });

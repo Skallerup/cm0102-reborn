@@ -77,8 +77,8 @@ const BLOCK_A = new Set([7, 30, 42, 60, 70, 91]);
 const BANDS = new Set([182, 152, 121, 91, 60, 30, 7]);
 
 /** Spilleren er i portens område: computerklub i et spilbart land, ikke udlejet, med kontrakt */
-export function cmCmScope(g: GameState, p: Player): boolean {
-  if (!p.club || !p.contract || p.loan || p.virtual || p.contract.futureClub) return false;
+export function cmCmScope(g: GameState, p: Player, fut = false): boolean {
+  if (!p.club || !p.contract || p.loan || p.virtual || (!fut && p.contract.futureClub)) return false;
   const c = g.clubs[p.club];
   // menneskets klub: også med – 0x4c7ac0's personløkke går over alle personer; kun klubbens egne tilbud (0x4cda70, båndene) springes over for
   // mennesket (cmContract.ts isHuman(…, 0, 1) = 0x600a50(klub, 0, 1, 0, 0)), mens båndenes 0x842c00 (0x4c8a79 – spilleren tilbydes computerens
@@ -600,7 +600,7 @@ function* cmContractManagerMemGen(g: GameState, renew?: Player[], ext?: Player[]
   // tilbage i spillet: kontrakterne (type, +0x49, +0x4e), rækkerne, tilbuddene og beslutningerne
   for (const [p, st] of W.players) {
     const k = W.contractOf(p);
-    if (!k || !p.contract || !cmCmScope(g, p)) continue;
+    if (!k || !p.contract || !cmCmScope(g, p, true)) continue;   // (også et fremtidigt skifte: 0x4ce4e0 på hans post – rækkens +0xb)
     const t = m.u8(k + 0x35) & 0x3f;
     if (t === 1 && p.contract.cmType !== 1) CMD_STATS.expired++;
     if (t === 2) delete p.contract.cmType; else p.contract.cmType = t;
@@ -640,8 +640,11 @@ function* cmContractManagerMemGen(g: GameState, renew?: Player[], ext?: Player[]
     p.contract = null;
     CMD_STATS.released++;
   }
-  // ryd op: spillere uden for området har ingen tilbud/beslutninger
-  const live = (pid: number) => { const p = g.players[pid]; return !!p && cmCmScope(g, p); };
+  // ryd op: spillere uden for området har ingen tilbud/beslutninger. En spiller med et fremtidigt skifte (futureClub – TRANSFER_MANAGER-tilstand
+  // 0x13, 0x8cca10) får ingen nye tilbud (personløkken: cmCmScope), men hans ventende fornyelse og post bliver stående: på postens dag ser
+  // 0x4ce4e0 det aftalte bud (pladsholderen +0x50 = 2) og afviser fornyelsen med svaret 0x4d49a0 (nyheden 0xbb8 til menneskene med ham på
+  // ønskelisten, 0x846920 + rand(3)). Før forsvandt fornyelsen stille, når buddet blev et fremtidigt skifte
+  const live = (pid: number) => { const p = g.players[pid]; return !!p && cmCmScope(g, p, true); };
   S.off = offs.filter(([pid]) => live(pid));
   S.dec = dec.filter((d) => live(d[0]));
   for (const k of Object.keys(S.row)) if (!live(+k)) delete S.row[+k];

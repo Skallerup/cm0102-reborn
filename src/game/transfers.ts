@@ -11,6 +11,7 @@ import { cmSignContractMorale } from './cmMedia';
 import { cmLoanEndOk, cmLoanRules, cmNatAdj, isOriginal2001, loanBlocked, loanRecallOn, noteLoan, noteLoanEnd, permitOk, type LoanMsg } from './rules2001';
 import { A, naturalRole } from './attributes';
 import { addDays, ageOn, daysBetween, month, year } from './dates';
+import { addFavClub, addFavPerson, managerStaff, personKey } from './cmRelations';
 import { makePlayer, randomDob, randomName, roundValue, wageFor } from './data/generate';
 import { rulesFor } from './leagues';
 import { NO_CARRY, registerCarry } from './carry';
@@ -2475,6 +2476,13 @@ function cmJointDecide(p: Player, cx: SlDueCtx): TransferOffer | null {
   // 0x4ce4e0 efter løkken: står et af hans tilbud aftalt på listen (+0x50 = 2 – et aftalt bud, cmCmAgreed), vælges intet (bestOffer = 0):
   // alle afvises, også fornyelsen
   if (cmCmAgreed(g, p.id)) win = null;
+  // 0x4ced79 (vinderen, point over 10, ikke prøvetid/leje): forholdet til købers manager (0x547a10) eller klub (0x547d90) – cmRelations.ts
+  if (win && cx.winRel) {
+    const r = cx.winRel(p.id, win.buyer, best, win.cmK ? win.cmK[0x35] & 0x3f : win.loan ? 6 : 2);
+    const rr = cmRand(g.seed ?? 0, daysBetween('2000-01-01', g.date), p.id, 0x547a10);
+    if (r === 1) addFavPerson(p, personKey(managerStaff(g, win.buyer)), true, rr);
+    else if (r === 2) addFavClub(g, p, win.buyer, true, rr);
+  }
   // et bud vandt: fornyelsen afvises (0x4cecaf: +0x50 = 1; 0x4cf096: ud af listen). Fornyelsen vandt eller intet: buddene afvises nedenfor, og
   // kontraktfasen afgør fornyelsen i dag (personens post – samme dag, tidspunkt 2) – den skriver under eller afviser med svaret 0x4d49a0
   if (ren) { if (win) cmCmDropRenewal(g, p.id); else cmCmSetDecision(g, p.id, g.date); }
