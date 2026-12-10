@@ -156,7 +156,23 @@ async function main() {
       return v as number;
     };
     pgRef.g = pg;
-    registerImpl(PORT.adr, (_c, ecx, ar) => inv(PORT.adr, pg, ecx, ar), true);
+    if (EADR.has(PORT.adr)) registerImpl(PORT.adr, (_c, ecx, ar) => inv(PORT.adr, pg, ecx, ar), true);
+    else {
+      // oraklet logger ikke funktionen (ingen E-linjer, fx 0x5408c0: dens underkald 0x53d980 står direkte i loggen) – en håndport, der inliner
+      // underkaldene, ville skubbe lockstep ud af trit. Skyggetilstand: den oversatte kører (lockstep som i grundkørslen), derefter håndporten
+      // stille på samme argumenter; svarene sammenlignes (lav byte/16 bit som ovenfor). Kun for porte uden sideeffekter (rand meldes).
+      let sbad = 0;
+      registerImpl(PORT.adr, (cc, ecx, ar) => {
+        const P = pendingX86(), e0 = P ? P.ecx : ecx;
+        const a8 = P ? Array.from({ length: 8 }, (_, i) => m.s32((P.esp + 4 + 4 * i) >>> 0)) : ar;
+        const v = genW(cc, ecx, ar), nr0 = nr;
+        quiet++; let w: number | undefined; try { w = PORT.f!(cp, e0, a8); } finally { quiet--; }
+        if (nr !== nr0) say('s:rand', `skygge: håndporten brugte rand (${nr - nr0})`);
+        const eq = w === undefined || (v | 0) === (w | 0) || ((w >>> 0) < 0x100 && (v & 0xff) === (w & 0xff)) || ((w >>> 0) < 0x10000 && (v & 0xffff) === (w & 0xffff));
+        if (!eq && sbad++ <= NBAD) say(`s:${ne}`, `skygge-svar #${ne}: ${PORT.adr.toString(16)}(${(e0 >>> 0).toString(16)}; ${a8.map((x) => (x >>> 0).toString(16)).join(' ')}) oversat ${(v >>> 0).toString(16)} håndport ${(w! >>> 0).toString(16)}`);
+        return v;
+      }, true);
+    }
   }
   // memcpy/memmove 0x94ab50 (MSVC: overlappende kopier håndteres): x86ts fejllæser dens springtabeller (data midt i koden) – direkte her
   registerImpl(0x94ab50, (cc, _e, a0) => {
