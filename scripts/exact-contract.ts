@@ -76,7 +76,7 @@ async function main() {
   const cntAll = new Map<number, number>(), OURQ = new Set<number>(), CRT0 = { ...CRT };
   const PA = await portAdapters(new Set(Object.keys(GEN).map(Number)), (a) => GEN_THIS.has(a));
   /** én kørsel af 0x4c7ac0 på før-billedet – med PORT: håndporten i stedet for den oversatte (afvigelser = fejl i håndporten) */
-  const runB = (PORT: PortAd | null) => {
+  const runB = (PORT: PortAd | null, shadow = false) => {
   const ev: { sig: string; txt: string }[] = [];
   const pgRef: { g: unknown } = { g: null };
   const say = (sig: string, ...x: unknown[]) => { ev.push({ sig, txt: x.map(String).join(' ') }); if (!PORT) console.log(...x); };
@@ -143,20 +143,25 @@ async function main() {
   if (PORT) {
     // håndporten i stedet for den oversatte: dens c.call går til de oversatte (gennem lockstep); thiscall: n + 1 argumenter = this først
     const cp: CmCtx = { m, rand: (n) => c.rand(n), call: (adr, ...a) => {
-      const f = adr === PORT.adr ? genW : IMPLGET(adr); if (!f) return c.call(adr, ...a);
+      const f = adr === PORT.adr ? genW : IMPLGET(adr);
+      if (!f) {
+        // CRT (operator new 0x944cf1 m.fl.) direkte i x86.ts' tabel – c.call kender dem ikke (svarede 0: listAdd 0x68d0d0 fik ingen knude)
+        if (adr >= 0x944000 && adr < 0x94c000 && CRT[adr] && !pendingX86()) { const R = enter(c, 0, a); R.esp = (R.esp + 4) | 0; CRT[adr](R); return R.eax; }
+        return c.call(adr, ...a);
+      }
       const n = GEN_N[adr] ?? 0, wt = GEN_THIS.has(adr) && (n === 0 ? a.length > 0 : a.length === n + 1);
       return f(c, wt ? a[0] : 0, wt ? a.slice(1) : a);
     } };
     const pg = (_c0: CmCtx, ecx: number, ar: number[]): number => {
       const P = pendingX86(), RR = P ? enter(c, 0, []) : null;
-      // delt kald: inv læser kun GEN_N || 2 stakargumenter (cdecl har GEN_N 0) – porten får 8, adapteren skærer til sine parametre
-      if (P) { ar = []; for (let i = 0; i < 8; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
+      // delt kald: inv læser GEN_N || 2 stakargumenter – cdecl (GEN_N 0, antal ukendt) får 8, adapteren skærer til sine parametre (stdcall/thiscall: præcis GEN_N, ellers får parametre med standardværdi stakskrald)
+      if (P && !GEN_N[PORT.adr]) { ar = []; for (let i = 0; i < 8; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
       const v = PORT.f!(cp, ecx, ar);
       if (RR) { if (FLOAT.has(PORT.adr)) RR.fpush(v ?? 0); else RR.eax = (v ?? 0) | 0; RR.retN = GEN_N[PORT.adr] ?? 0; }
       return v as number;
     };
     pgRef.g = pg;
-    if (EADR.has(PORT.adr)) registerImpl(PORT.adr, (_c, ecx, ar) => inv(PORT.adr, pg, ecx, ar), true);
+    if (!shadow) registerImpl(PORT.adr, (_c, ecx, ar) => inv(PORT.adr, pg, ecx, ar), true);
     else {
       // oraklet logger ikke funktionen (ingen E-linjer, fx 0x5408c0: dens underkald 0x53d980 står direkte i loggen) – en håndport, der inliner
       // underkaldene, ville skubbe lockstep ud af trit. Skyggetilstand: den oversatte kører (lockstep som i grundkørslen), derefter håndporten
@@ -164,7 +169,7 @@ async function main() {
       let sbad = 0;
       registerImpl(PORT.adr, (cc, ecx, ar) => {
         const P = pendingX86(), e0 = P ? P.ecx : ecx;
-        const a8 = P ? Array.from({ length: 8 }, (_, i) => m.s32((P.esp + 4 + 4 * i) >>> 0)) : ar;
+        const a8 = P ? Array.from({ length: GEN_N[PORT.adr] || 8 }, (_, i) => m.s32((P.esp + 4 + 4 * i) >>> 0)) : ar;
         const v = genW(cc, ecx, ar), nr0 = nr;
         quiet++; let w: number | undefined; try { w = PORT.f!(cp, e0, a8); } finally { quiet--; }
         if (nr !== nr0) say('s:rand', `skygge: håndporten brugte rand (${nr - nr0})`);
@@ -230,7 +235,13 @@ async function main() {
       let r: ReturnType<typeof runB>;
       try { r = runB(p); } catch (e) { console.log(`${hdr}: AFVIGER – undtagelse ${String(e).slice(0, 200)}`); continue; }
       const first = r.ev.find((x) => !known.has(x.sig));
-      console.log(`${hdr}: ${first || r.err ? 'AFVIGER' : 'ens'} (rand ${r.nr}/${R.length}, kald ${r.ne}/${E.length})${first ? ' – ' + first.txt.slice(0, 320) : ''}${r.err ? ' – FEJL ' + r.err.slice(-220) : ''}`);
+      let sh = '';
+      if ((first || r.err) && !EADR.has(a)) {
+        // oraklet logger ikke funktionen: udskiftningen kan skubbe lockstep ud af trit (inlinede underkald) – skyggetilstand som anden mening
+        let r2: ReturnType<typeof runB> | null = null; try { r2 = runB(p, true); } catch (e) { sh = ` [skygge: undtagelse ${String(e).slice(0, 120)}]`; }
+        if (r2) { const f2 = r2.ev.find((x) => !known.has(x.sig)); sh = ` [skygge: ${f2 || r2.err ? 'AFVIGER' + (f2 ? ' – ' + f2.txt.slice(0, 240) : '') : 'ens'}]`; }
+      }
+      console.log(`${hdr}: ${first || r.err ? 'AFVIGER' : 'ens'} (rand ${r.nr}/${R.length}, kald ${r.ne}/${E.length})${first ? ' – ' + first.txt.slice(0, 320) : ''}${r.err ? ' – FEJL ' + r.err.slice(-220) : ''}${sh}`);
     }
     return;
   }

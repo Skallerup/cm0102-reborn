@@ -9,6 +9,12 @@ import { GEN } from '../../src/game/cmGen';
 import { ensureImpls } from '../../src/game/cmGen/impls';
 
 export type PortAd = { adr: number; name: string; f?: (c: CmCtx, ecx: number, ar: number[]) => number | undefined; why?: string };
+/** porte, hvis parametre ikke er stakkens dwords én til én: (ecx, stakargumenter) → portens argumenter efter c/m */
+const ARGMAP: Record<string, (e: number, ar: number[]) => number[]> = {
+  // Date (8 bytes) overført som værdi: [esp+4] = dag (16 bit) | år << 16 – porten tager dag og år hver for sig
+  'cmContractWant.dateAfter_456740': (e, ar) => [e >>> 0, ar[0] & 0xffff, ar[0] >>> 16],
+  'cmContractWant.dateEq_4a7f20': (e, ar) => [e >>> 0, ar[0] & 0xffff, ar[0] >>> 16],
+};
 
 const MODS = ['cmWageGame', 'cmMem', 'cmClubLinks', 'cmWage', 'cmContractWant', 'cmValue', 'cmSlEval', 'cmContract', 'cmMaxWage', 'cmShortlistGame', 'cmHoliday'];
 /** funktioner med adressen i navnet, der ikke er porte af den, men omslag med en anden signatur (de kalder selv adressen) */
@@ -52,7 +58,7 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
       put({
         adr: a, name: `${mod}.${name}`,
         f: (c, e, ar) => {
-          const args = (th ? [e >>> 0, ...ar.map((x) => x >>> 0)] : ar.map((x) => x >>> 0)).slice(0, n);
+          const am = ARGMAP[`${mod}.${name}`], args = am ? am(e, ar) : (th ? [e >>> 0, ...ar.map((x) => x >>> 0)] : ar.map((x) => x >>> 0)).slice(0, n);
           const v2 = fn(first === 'c' ? c : c.m, ...args);
           return v2 === undefined ? undefined : typeof v2 === 'boolean' ? (v2 ? 1 : 0) : v2 === null ? 0 : (v2 as number);
         },
