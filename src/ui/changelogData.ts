@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.99',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillernes moral påvirkes nu af deres kontrakt som i originalen (truppens daglige moralspredning efter Influence).", en: "Player morale is now affected by their contract as in the original (the squad's daily morale spread by Influence)." },
+    ],
+  },
+  {
     version: '0.48.98',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
