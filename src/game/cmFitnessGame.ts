@@ -197,8 +197,14 @@ function realPlayers(g: GameState): Player[] {
 export function injuryPool(g: GameState, ps: Player[]): { ps: (Player | undefined)[]; staff: number; all: Player[] } {
   const n = g.cmMemN;
   if (n) {
-    const tab: (Player | undefined)[] = new Array(n).fill(undefined);
-    for (const p of ps) { const k = p.cmMemId; if (k !== undefined && k >= 0 && k < n) tab[k] = p; }
+    // gemte spil fra før pladsen fulgte med regen'en (CmRegenQ.mem): de originale regens uden plads får én gang en fast plads bag tabellen
+    // (Player.cmSlot, i id-rækkefølge) – ellers kunne de aldrig trækkes. Nye regens har den pensioneredes cmMemId.
+    let top = n;
+    for (const p of ps) if (p.cmSlot !== undefined && p.cmSlot >= top) top = p.cmSlot + 1;
+    const late = ps.filter((p) => p.cmMemId === undefined && p.cmSlot === undefined && p.regen && p.regenOf !== undefined).sort((a, b) => a.id - b.id);
+    for (const p of late) p.cmSlot = top++;
+    const tab: (Player | undefined)[] = new Array(top).fill(undefined);
+    for (const p of ps) { const k = p.cmMemId ?? p.cmSlot; if (k !== undefined && k >= 0 && k < top) tab[k] = p; }
     return { ps: tab, staff: 0, all: ps };
   }
   const mem = ps.filter((p) => cmInMemory(g, p));

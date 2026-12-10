@@ -31,3 +31,21 @@ describe('0x62b7b0: trækket i staff-tabellens id-rækkefølge', () => {
     expect(hit).toEqual([1, 2, 1, 2, 1, 2, 1, 2, 1, 2]);
   });
 });
+
+describe('0x62b7b0: gemt spil med en regen uden plads', () => {
+  it('får én gang en fast plads bag tabellen i id-rækkefølge og kan trækkes – også efter gem/indlæs', () => {
+    const a = mk(5, 0);
+    const r1 = { ...mk(900), regen: true, regenOf: 12 } as Player, r2 = { ...mk(800), regen: true, regenOf: 13 } as Player;
+    const g = { cmMemN: 3, players: {}, staff: {} } as unknown as GameState;
+    const pool = injuryPool(g, [a, r1, r2]);
+    expect(pool.ps.length).toBe(5);
+    expect([r2.cmSlot, r1.cmSlot]).toEqual([3, 4]);
+    expect(pool.ps.map((p) => p?.id ?? -1)).toEqual([5, -1, -1, 800, 900]);
+    // gemt og indlæst: pladsen følger med og ændres ikke; en ny regen uden plads kommer bagerst
+    const [a2, s1, s2] = JSON.parse(JSON.stringify([a, r1, r2])) as Player[];
+    const r3 = { ...mk(700), regen: true, regenOf: 14 } as Player;
+    const pool2 = injuryPool(g, [a2, s1, s2, r3]);
+    expect([s2.cmSlot, s1.cmSlot, r3.cmSlot]).toEqual([3, 4, 5]);
+    expect(pool2.ps.map((p) => p?.id ?? -1)).toEqual([5, -1, -1, 800, 900, 700]);
+  });
+});

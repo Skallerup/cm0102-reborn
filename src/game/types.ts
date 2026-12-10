@@ -175,6 +175,9 @@ export interface Player {
   cmMem?: 1;
   /** nummeret i originalens hukommelse (staff +0 efter 0x524d70 – cmWageGame.ts cmMemNumber; 0x864550's id / [0xae2364]) */
   cmMemId?: number;
+  /** (gemte spil fra før injury-order 11/12) en regen uden cmMemId (køposten kendte ikke den pensioneredes plads): fast plads bag [0xae2364]
+   *  i 0x62b7b0's/0x5d6aa0's tabel (cmFitnessGame.ts injuryPool), tildelt én gang i id-rækkefølge – så han stadig kan trækkes */
+  cmSlot?: number;
   /** spillerpostens id (+0, [staff+0x61]→+0): 0x524d70 nummererer spillerposterne fortløbende i staff-rækkefølgen blandt de beholdte (oraklets
    *  dagsbillede 14/7-01: 0..6780 uden huller, stigende med staff-indekset); en regen (0x7abac0) får den pensioneredes post (RegenSeed.rec).
    *  cmWageGame.ts cmMemNumber; computerens opstilling før kampen (matchSubs.ts recordId) */
