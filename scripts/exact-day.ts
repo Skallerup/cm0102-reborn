@@ -4,14 +4,17 @@
 //
 // Indlæser oraklets dagsbillede D og D+1 (scripts/oracle-days.ts – hele .data + bunken lige FØR 0x4c7ac0(dato, 2, 1)), læser RNG-tilstanden
 // i begge (puljepointeren [0xde1f60], forskydningen [0xde1f5c], CRT-frøet [0xad6c30]; puljen 0xaa2454 à 51.000 dwords ligger i billedet) og
-// sammenligner hukommelsen byte for byte. Hver afvigende byte henføres til struktur + felt: personerne [0xae23bc] à 0x6e, klubberne
-// [0xae23b4] à 0x245, kontrakterne [[0xae1050]] à 80, personrækkerne [0xae2d0c] à 79, ellers .data-global (adressen) eller bunken (side).
+// sammenligner hukommelsen byte for byte. Hver afvigende byte henføres til struktur + felt med bunkens strukturkort (scripts/lib/heapMap.ts:
+// heap.c-headerne gennemløbes; databasens tabeller fra database.h, kontrakter [[0xae1050]] à 80, personrækker [0xae2d0c] à 79, ønskelister,
+// trupplan, Injury m.fl.; resten navngives efter pegestien fra et .data-globalt navn i globals.tsv). Frie blokke, blokheadere og blokrester i
+// D+1 er skrald og tælles kun som sådan; ".data 0xADR" er globale variable.
 // "Kørslen" er i dag nul-dagen (billede D uændret) – dvs. listen er alt, hvad ét dagsskifte skal gengive; med --run kører en oversat
 // funktion (cmGen) på billede D med originalens EGEN talrække (memRand: 0x90cfc0 af puljen i billedet) før sammenligningen, og rapporten
 // viser, hvor mange af de afvigende bytes den forklarer. Mål: antal bit-ens dage. Rører ikke spillet (src/).
 import { DEFAULT_DAYSNAP, daySnapBytes, readDaySnapIndex } from './oracle-days';
 import { SparseMem, type CmCtx } from '../src/game/cmMem';
 import { GEN, GEN_THIS } from '../src/game/cmGen';
+import { HeapMap, HEAP_BASE } from './lib/heapMap';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -77,23 +80,19 @@ if (RUN) {
   runNote = `kørte ${RUN} på billede D: rand ${nr}, ikke-oversatte kaldte ${[...missing].map((a) => a.toString(16)).join(' ') || '-'}`;
 }
 
-// ---------------------------------------------------------------- strukturer
-const S = m0.u32(0xae23bc), nS = m0.s32(0xae2364), C = m0.u32(0xae23b4), nC = m0.s32(0xae235c);
-const CON = m0.u32(0xae1050), ROWS = m0.u32(0xae2d0c);
-const regions = [
-  { name: 'person', base: S, size: 0x6e, n: nS },
-  { name: 'klub', base: C, size: 0x245, n: nC },
-  { name: 'kontrakt', base: CON, size: 80, n: nS },
-  { name: 'personrække', base: ROWS, size: 79, n: nS },
-];
-const STAFF_F: Record<number, string> = { 0x10: 'født', 0x18: '+18', 0x46: 'udløb', 0x4e: 'trstatus', 0x5b: 'prof', 0x65: 'præf' };
-function where(a: number): { key: string; rec: string } {
-  for (const r of regions) if (r.base && a >= r.base && a < r.base + r.size * r.n) {
-    const k = Math.floor((a - r.base) / r.size), off = a - r.base - k * r.size;
-    return { key: `${r.name}+0x${off.toString(16)}${r.name === 'person' && STAFF_F[off] ? ` (${STAFF_F[off]})` : ''}`, rec: `${r.name}#${k}` };
-  }
+// ---------------------------------------------------------------- strukturer (bunkens strukturkort: scripts/lib/heapMap.ts)
+const seg = (ss: Seg[], a: number) => ss.find((x) => x.a === a)!.b;
+const hm1 = new HeapMap(seg(s1, HEAP_BASE), m1, { a: 0x967000, b: seg(s1, 0x967000) });
+const hm0 = new HeapMap(seg(s0, HEAP_BASE), m0, { a: 0x967000, b: seg(s0, 0x967000) });
+const junk = new Map<string, number>();
+/** null = skrald (fri blok, blokrest, header) i D+1 – sammenlignes ikke. Nye blokke (ikke i live i D samme sted) markeres "ny". */
+function where(a: number): { key: string; rec: string } | null {
   if (a >= 0x967000 && a < 0xde7000) return { key: `.data 0x${a.toString(16)}`, rec: '.data' };
-  return { key: `bunke side 0x${(a >>> 12).toString(16)}`, rec: 'bunke' };
+  if (a < HEAP_BASE) return { key: `andet 0x${(a >>> 12).toString(16)}`, rec: 'andet' };
+  const w = hm1.where(a);
+  if (w.kind !== 'live') { junk.set(w.type, (junk.get(w.type) ?? 0) + 1); return null; }
+  const w0 = hm0.where(a), fresh = w0.kind !== 'live' || w0.blk?.a !== w.blk?.a || w0.blk?.sz !== w.blk?.sz;
+  return { key: `${w.type}${fresh ? ' (ny)' : ''}|${w.field}`, rec: w.rec };
 }
 
 // ---------------------------------------------------------------- byte-sammenligning (forenede segmenter)
@@ -109,7 +108,7 @@ for (const p of sorted) {
     const x = A ? A[i] : -1, y = B ? B[i] : -1;
     if (x === y) continue;
     const ad = (p << 12) + i; nDiff++; if (firstA < 0) firstA = ad;
-    const w = where(ad);
+    const w = where(ad); if (!w) continue;
     let f = fields.get(w.key); if (!f) fields.set(w.key, (f = { n: 0, recs: new Set(), first: ad, ex: [] }));
     f.n++; f.recs.add(w.rec);
     if (f.ex.length < 3) f.ex.push(`${w.rec}@0x${ad.toString(16)} ${x < 0 ? '–' : x.toString(16)}→${y < 0 ? '–' : y.toString(16)}`);
@@ -119,9 +118,14 @@ for (const p of sorted) {
 console.log(`# exact-day ${D} → ${e1.iso} (oraklet ${ix.seed}/${ix.database}, billede ${ix.snaps[0] ? 'pre 0x4c7ac0' : ''})`);
 console.log(`RNG: puljeord ${word(r0.ptr)} → ${word(r1.ptr)} (= ${dW} træk af 0x90cfc0 mod ${WORDS}), forskydning ${r0.off} → ${r1.off}, CRT-frø ${r0.crt >>> 0} → ${r1.crt >>> 0} (${dCrt} rand()-trin)`);
 if (runNote) console.log(runNote);
-console.log(`afvigende bytes: ${nDiff} i ${fields.size} felter; første 0x${firstA.toString(16)} = ${firstA >= 0 ? where(firstA).key : '-'}`);
+const nJunk = [...junk.values()].reduce((x, y) => x + y, 0), nLive = nDiff - nJunk;
+const named = (k: string) => k.startsWith('.data') || !/^(ukendt blok|andet)/.test(k);
+let nNamed = 0, nPath = 0; for (const [k, v] of fields) if (named(k)) { nNamed += v.n; if (k.split('|')[0].includes('→')) nPath += v.n; }
+const fw = firstA >= 0 ? where(firstA) : null;
+console.log(`afvigende bytes: ${nDiff}; skrald (frie blokke/blokrester/headere i D+1) ${nJunk} [${[...junk].map(([k, v]) => `${k} ${v}`).join(', ')}]`);
+console.log(`levende: ${nLive} i ${fields.size} felter; henført til navngiven struktur ${nNamed} (${(100 * nNamed / Math.max(1, nLive)).toFixed(1)} %; heraf kun via pegesti g_x+off→ ${nPath}, med navngivet type ${nNamed - nPath} = ${(100 * (nNamed - nPath) / Math.max(1, nLive)).toFixed(1)} %); første 0x${firstA.toString(16)} = ${fw?.key ?? 'skrald'}`);
 const byStruct = new Map<string, number>();
-for (const [k, v] of fields) { const s = k.startsWith('.data') ? '.data' : k.startsWith('bunke') ? 'bunke (uden struktur)' : k.split('+')[0]; byStruct.set(s, (byStruct.get(s) ?? 0) + v.n); }
-console.log('pr. struktur: ' + [...byStruct].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
-const top = [...fields].filter(([k]) => !k.startsWith('bunke')).sort((a, b) => b[1].recs.size - a[1].recs.size || b[1].n - a[1].n).slice(0, EX * 3);
-for (const [k, v] of top) console.log(`  ${k.padEnd(34)} ${String(v.n).padStart(7)} B  ${String(v.recs.size).padStart(6)} poster  ${v.ex[0]}`);
+for (const [k, v] of fields) { const s = k.startsWith('.data') ? '.data' : k.split('|')[0]; byStruct.set(s, (byStruct.get(s) ?? 0) + v.n); }
+console.log('pr. struktur: ' + [...byStruct].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => `${k} ${v}`).join(', '));
+const top = [...fields].sort((a, b) => b[1].n - a[1].n).slice(0, EX * 3);
+for (const [k, v] of top) console.log(`  ${k.padEnd(48)} ${String(v.n).padStart(7)} B  ${String(v.recs.size).padStart(6)} poster  ${v.ex[0]}`);
