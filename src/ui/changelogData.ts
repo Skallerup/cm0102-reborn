@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.95',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillernes alder i den daglige kontrakt- og humørberegning regnes nu som i originalen (dagen i året), også ved kontraktforlængelse.", en: "Player age in the daily contract and morale checks now follows the original (day of year), including contract extensions." },
+    ],
+  },
+  {
     version: '0.48.94',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
