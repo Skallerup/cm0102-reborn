@@ -375,6 +375,7 @@ function analyse(raw: Raw): Row[] {
  *  er 1/1 i begge frø. Frø 1 lig (4,41/4,41 ‰); 1 spiller ≈ 0,59 ‰ → 3–8 spillere pr. frø = spredning. dq-22 (fri ved udløb) har ikke samme årsag:
  *  0x3f800 indgår ikke i udløbet; slut 30/6 64/65, 69/49, 62/65 (kun frø 2 afviger). */
 const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
+  { re: /^transfers: køb med sum £500k–2M/, why: 'afgjort (dq-01, 10/12): ingen 1:1-årsag – mangler hos PL/D1-købere (3 frø til 26/1 V|O 97|128, PL-forbrug −23 %), men spiller- og stabspladsernes budget +7 er ens begge sider (k7-slotdays ALLROLES, 14/7–3/11), så v0.48.75 (spillende trænere i halen) dræner ikke købene; fortegnet +7 % → −13 % er RNG-sti, ≥500k samlet −6 % = det kendte underskud i målvalget (parity tr-target, notes/dq-buy-NOTES.md r15)' },
   { re: /^transfers: køb med sum £100k–500k/, why: 'afgjort (dq-01, 9/12): ingen prisafvigelse – sum/værdi ved billedet før handlen pr. værdibånd ±10 % med blandede fortegn (3 frø, England, til 29/12); underskuddet (−11 %) er det samlede antal køb (−7 %, støj) – lockstep talte vores bånd i € (rettet til £) (notes/dq-buy-NOTES.md r14)' },
   { re: /trupstatus/, why: 'afgjort: støj/forældet – start −7 % = startplanens tilfældige inddata, 26/1 −2 %, rest = slutjunis salg (notes/dq02-NOTES.md, dq02c-NOTES.md)' },
   { re: /lejelistet/, maxDay: '2001-07-14', why: 'afgjort som dag 1-punkt: oraklets 14/7-billede er efter startplanen med tilfældige inddata; lejelisten 26/1 428 mod 449 (notes/dq03-NOTES.md)' },

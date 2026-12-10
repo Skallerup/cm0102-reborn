@@ -8,6 +8,8 @@ import { DEFAULT_DAYSNAP, loadDaySnap, readDaySnapIndex } from './oracle-days';
 import type { SparseMem } from '../src/game/cmMem';
 import type { WorldData } from '../src/game/newgame';
 
+// dq-01 (10/12): ALLROLES=1 tager også stabens pladser med (rollebyten +0 sidst i hver plads) – budgetandelen +7 spiller/stab
+const ALLROLES = process.env.ALLROLES === '1';
 const FROM = process.env.FROM ?? '2001-07-14', TO = process.env.TO ?? '2001-10-31';
 const TIER: Record<string, string> = { 'English Premier Division': 'P', 'English First Division': '1', 'English Second Division': '2', 'English Third Division': '3' };
 const str = (m: SparseMem, a: number, n = 54) => { let s = ''; if (!a) return s; for (let i = 0; i < n; i++) { const c = m.u8(a + i); if (!c) break; s += String.fromCharCode(c); } return s.trim(); };
@@ -89,8 +91,8 @@ if (process.env.ONLY_ORACLE) {
       const ent = m.u32(slm + 0xdc) + 9 * cix, base = m.u32(ent); if (!base) continue;
       const sl: number[][] = [];
       for (let i = 0; i < 40; i++) {
-        const s = base + 0x25 * i; if (m.u8(s) !== 0xb) continue;
-        sl.push([i, m.s32(s + 7), m.s32(s + 0xf), m.s32(s + 0x13), m.s32(s + 0x17), m.s32(s + 0xb), m.s32(s + 3), m.u8(s + 0x24)]);
+        const s = base + 0x25 * i; if (m.u8(s) !== 0xb && !(ALLROLES && m.u8(s))) continue;
+        sl.push([i, m.s32(s + 7), m.s32(s + 0xf), m.s32(s + 0x13), m.s32(s + 0x17), m.s32(s + 0xb), m.s32(s + 3), m.u8(s + 0x24), m.u8(s)]);
       }
       L.push(JSON.stringify({ d: e.iso, c: str(m, C + 0x245 * cix + 4), g, rep: m.s16(C + 0x245 * cix + 0x80), st: m.u8(ent + 4), n8: m.u8(ent + 8), sl } satisfies Row));
     }
@@ -117,7 +119,7 @@ if (process.env.ONLY_ORACLE) {
         const gr = grp(c.id); if (gr === 'X') continue;
         const st = g.cmPlan?.[c.id]; if (!st) continue;
         const sl: number[][] = [];
-        st.s.map(fromRow).forEach((s, i) => { if (s.role === 0xb) sl.push([i, s.b7 ?? 0, s.f, s.s13, s.s17, s.bb ?? 0, s.b3 ?? 0, s.b24]); });
+        st.s.map(fromRow).forEach((s, i) => { if (s.role === 0xb || (ALLROLES && s.role)) sl.push([i, s.b7 ?? 0, s.f, s.s13, s.s17, s.bb ?? 0, s.b3 ?? 0, s.b24, s.role]); });
         L.push(JSON.stringify({ d: iso, c: c.name, g: gr, rep: g.cmClubRep?.[c.id] ?? 0, st: st.st, n8: st.c, sl } satisfies Row));
       }
       appendFileSync(OUT, L.join('\n') + '\n');
