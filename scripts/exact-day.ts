@@ -15,6 +15,7 @@ import { DEFAULT_DAYSNAP, daySnapBytes, readDaySnapIndex } from './oracle-days';
 import { SparseMem, type CmCtx } from '../src/game/cmMem';
 import { GEN, GEN_THIS } from '../src/game/cmGen';
 import { HeapMap, HEAP_BASE } from './lib/heapMap';
+import { memRand } from './lib/memRand';   // kontrolleret mod oraklets log (exact-contract (a)) og den oversatte 0x90cfc0 (tests/memRand.test.ts)
 
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -54,19 +55,6 @@ const word = (p: number) => (p - POOL) / 4;
 function crtSteps(a: number, b: number): number { let s = a >>> 0; for (let k = 0; k <= 1_000_000; k++) { if (s === (b >>> 0)) return k; s = (Math.imul(s, 214013) + 2531011) >>> 0; } return -1; }
 const dW = ((word(r1.ptr) - word(r0.ptr)) % WORDS + WORDS) % WORDS;
 const dCrt = crtSteps(r0.crt, r1.crt);
-
-/** 0x90cfc0 på hukommelsen (originalens egen talrække fra billedets tilstand). Rækkefølgen ved puljens ende (ny forskydning af CRT rand()
- *  & 0xffff, pointeren tilbage) følger rng.ts' beskrivelse – IKKE kontrolleret mod en optagelse endnu (næste skridt: fnt-kald med rands). */
-function memRand(m: SparseMem): (n: number) => number {
-  const crtRand = () => { const s = (Math.imul(m.u32(0xad6c30), 214013) + 2531011) >>> 0; m.w32(0xad6c30, s); return (s >>> 16) & 0x7fff; };
-  const x = (): number => {
-    let p = m.u32(0xde1f60);
-    if (p >= POOL + 4 * WORDS) { p = POOL; m.w32(0xde1f5c, crtRand() & 0xffff); }
-    const v = (m.u32(0xde1f5c) + m.u32(p)) | 0; m.w32(0xde1f60, p + 4); return v;
-  };
-  const r = (n: number): number => { const k = Math.trunc(n); if (k === 0) return 0; const v = x(); return k > 0 ? (v % k) : -(v % -k); };
-  return r;
-}
 
 let runNote = '';
 if (RUN) {
