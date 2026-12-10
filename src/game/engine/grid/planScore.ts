@@ -289,26 +289,35 @@ function ageBlock(i: PlanInput, Q0: number, cnt: number, nat: number): number {
   if (s8(i.age) > lim) Q = ftol(Math.min((1 - (s8(i.age) - lim) / cr8) * Q0, Q0 - 5));
   const inj = i.data.injury();
   if (inj) Q -= s16(inj.w2c);
-  if (i.flags & 0x100) {                                                // 0x6e71af
+  return ageTail(rec, i.pos, i.flags, s8(i.age), cnt, nat, Q, i);
+}
+
+/** sproget i 0x4000-blokken (0x7c6830 og nationerne) – fælles for 0x6e6340 og 0x6e2f20 */
+export interface AgeLang { langDiff: boolean; lang: number; b56: number; caps: number; nationRep: number; british: boolean }
+/** flag 0x4000's fælles hale (0x6e6340 @0x6e71af–0x6e74b0 = 0x6e2f20 @0x6e4d12–0x6e50ad): flag 0x100's alder mod antallet af led, positionsbredden,
+ *  Influence og sproget */
+export function ageTail(rec: Rec, pos: number, flags: number, age: number, cnt: number, nat: number, Q0: number, L: AgeLang): number {
+  let Q = Q0;
+  if (flags & 0x100) {                                                // 0x6e71af
     const cl = nat & 1 ? 29 : 25;
     const x = 3.5 - 0.67 * cnt;
-    if (s8(i.age) > cl && x > 0) Q -= ftol((s8(i.age) - cl) * x);
+    if (age > cl && x > 0) Q -= ftol((age - cl) * x);
   }
-  if (!(i.pos & 1)) {                                                   // 0x6e720a: bredden (Σ halve positionsevner)
+  if (!(pos & 1)) {                                                   // 0x6e720a: bredden (Σ halve positionsevner)
     let s = 0;
     for (let o = 0x10; o <= 0x19; o++) s += tdiv(R(rec, o), 2);
     if (s > 35) Q += tdiv((s - 20) * (s - 20), 250);
   }
   Q += ftol((R(rec, 0x2f) - 10) * (2 / 3));                             // Influence
-  if (i.langDiff) {                                                     // 0x6e72c5: sproget (0x7c6830)
-    let cl = s8(i.lang);
-    if (i.flags & 0x100) cl = s8(ftol(Math.max(cl, 26 - 0.83 * s8(s8(i.age) - tdiv(s8(i.b56), 2) + 5))));
+  if (L.langDiff) {                                                     // 0x6e72c5: sproget (0x7c6830)
+    let cl = s8(L.lang);
+    if (flags & 0x100) cl = s8(ftol(Math.max(cl, 26 - 0.83 * s8(age - tdiv(s8(L.b56), 2) + 5))));
     else { const x = Q * 0.06 - 5; if (cl < x) cl = s8(ftol(x)); }
-    const caps = i.caps & 0xff;
-    if (caps && caps * caps + i.nationRep > 5000 && cl <= 5) cl = 5;
+    const caps = L.caps & 0xff;
+    if (caps && caps * caps + L.nationRep > 5000 && cl <= 5) cl = 5;
     if (cl >= 0 && cl <= 9) {
       // 0x6e866c: britiske spillere (nation +0x76 = 0xe) et trin hårdere
-      const f = i.british ? (cl === 0 ? 0.45 : LANG_TAB[cl - 1]) : LANG_TAB[cl];
+      const f = L.british ? (cl === 0 ? 0.45 : LANG_TAB[cl - 1]) : LANG_TAB[cl];
       Q = ftol(Q * f);
     }
   }

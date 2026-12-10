@@ -424,6 +424,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     if (p.dob) { const [d, y] = isoDay(p.dob.slice(0, 10)); m.w16(st + 0x10, d); m.w16(st + 0x12, y); m.w32(st + 0x14, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 1 : 0); }
     m.w32(st + 0x1a, natAdr(p.nation));
     m.w8(st + 0x22, Math.min(255, p.caps ?? 0));
+    m.w8(st + 0x6d, (p.cmEuroReg ?? 0) & 0xff);   // Europas tilmelding (cmEuroReg.ts)
     // (full uden order – som cmSlMem.ts) landsholdets klub +0x24
     if (nat24) { const n24 = nat24.get(p.id); if (n24 !== undefined) m.w32(st + 0x24, (CLUB0 + 0x245 * n24) >>> 0); }
     m.w32(st + 0x39, club ? clubAdr(club) : 0);

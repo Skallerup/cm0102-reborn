@@ -30,6 +30,7 @@ import { reservesDaily } from './reserves';
 import { awolMonthly } from './rules2001';
 import { squadNumbersDaily } from './squadNumbers';
 import { euroRegistered, euroSquadDaily } from './euroSquad';
+import { cmEuroRegDaily } from './cmEuroReg';
 import { packReport } from './miniReport';
 import { draftDay, draftInjuryDays, draftSeasonCheck } from './draft';
 import { boardAfterMatch, boardMonthly, aiSackings, completeProjects, fillVacancies, processJobTalks, summerManagerChanges, applyForJob } from './board';
@@ -1035,6 +1036,7 @@ function* newDayGen(): DayGen {
   squadNumbersDaily();
   yield;
   dayStep('euroSquad');
+  cmEuroRegDaily(g);   // 0x9058e0 (UefaSeeding 0x9035a0): computerklubbernes tilmelding
   euroSquadDaily();
   dayStep('jobTalks');
   if (!cmBoardOn(g)) forEachHuman(processJobTalks);

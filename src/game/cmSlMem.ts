@@ -287,6 +287,7 @@ function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   m.w8(st + STAFF.age, ageOn(p.dob, date));
   m.w32(st + STAFF.nation, natA(p.nation, nNat));
   m.w8(st + STAFF.caps, Math.min(255, p.caps ?? 0));
+  m.w8(st + 0x6d, (p.cmEuroReg ?? 0) & 0xff);   // +0x6d: Europas tilmelding (cmEuroReg.ts)
   { const n24 = NAT24.get(p.id); m.w32(st + STAFF.intClub, n24 !== undefined ? (CLUB0 + CLUB.size * n24) >>> 0 : 0); }
   m.w32(st + STAFF.club, cid ? CLUB0 + CLUB.size * CIX(cid) : 0);
   m.w8(st + STAFF.job, 0xb);

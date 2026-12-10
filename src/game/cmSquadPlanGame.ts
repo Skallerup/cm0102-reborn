@@ -486,3 +486,46 @@ export function cmClubPredictValue(g: GameState, cid: number, money: number | nu
   }
   return v | 0;
 }
+
+// ---------------------------------------------------------------- 0x6e2f20 for Europas tilmelding (cmEuroReg.ts)
+
+/** 0x6e2f20(staff, alder, …, maske, flag, klub, NULL, NULL …) for klubbens spillere – som trupplanens (dommeren = klub +0xcf), med flag 0x4000's
+ *  inddata (den meldte pension staffState +0xb & 0x30 = Player.cmRetire og sproget 0x7c6830). Husker pr. spiller og maske. */
+export function cmEuroRoleScorer(g: GameState, cid: number): (p: Player, mask: number, flags: number) => number {
+  const club = g.clubs[cid];
+  const fit = cmFitRead(g);
+  const st = planManager(g, cid);
+  const mjIso = st?.cmJoined || st?.career?.[st.career.length - 1]?.from;
+  const mj = mjIso ? dayOf(mjIso) : { day: 0, year: 1900 };
+  const today = dayOf(g.date);
+  const yearAgo = dayOf(`${+g.date.slice(0, 4) - 1}${g.date.slice(4)}`);
+  const ctxPick = aiPickCtx(cid) ?? {};
+  const np = managerNp(g, cid);
+  const mgrPerson = planManager(g, cid);
+  const j59 = mgrLoyalty(st);
+  const NOREL = { d30: false, d60: false, m840: false, m810: false };
+  const clubLang = club ? nationLanguage(g, club.nation) : null;
+  const memo = new Map<string, number>();
+  const pls = new Map<number, { pp: PlanPlayer; d: ReturnType<typeof roleDataOf> }>();
+  return (p, mask, flags) => {
+    const k = `${p.id}|${mask}|${flags}`;
+    const hit = memo.get(k);
+    if (hit !== undefined) return hit;
+    let e = pls.get(p.id);
+    if (!e) { const pp = planPlayer(g, p, fit, false, cid); e = { pp, d: roleDataOf(p, ctxPick, pp.age) }; pls.set(p.id, e); }
+    const { pp, d } = e, c = pp.contract;
+    const pLang = nationLanguage(g, p.nation);
+    const v = roleScore({
+      id: p.id, age: pp.age, atClub: pp.clubId === cid, joined: { day: pp.joinedDay, year: pp.joinedYear }, realPlayer: !cmGenerated(g, p), nationFlag11c: true,
+      rec: pp.rec!, pos: mask, att: 0, lo: 0, hi: 0, tb: 0, tf: 0, flags,
+      mgrJoined: st ? mj : null, today, yearAgo, captain: false, setPiece: 0,
+      data: { ...d, contract: c ? { b3e: c.b3e, b3f: c.b3f, b44: planContract(p, cid).b44, b45: c.b45, b4f: c.b4f } : null },
+      ...(np ? { mgrBlock: { np, j59, b59: plLoyalty(p), b5b: plProf(p),
+        rel: p.cmRel || mgrPerson?.cmRel ? { d30: dislikesClub(p, cid), d60: favoursClub(p, cid), m840: dislikesPerson(mgrPerson, p.id), m810: favoursPerson(mgrPerson, p.id) } : NOREL }, hasClub: true } : {}),
+      age4000: { retire: !!p.cmRetire, langDiff: !!clubLang && !!pLang && clubLang !== pLang, lang: planLanguage(g, p, cid), b56: sh(p, 'adaptability'),
+        caps: p.caps ?? 0, nationRep: nationRepMem(g, p.nation), british: BRITISH.has(g.nations[p.nation]?.code ?? '') },
+    });
+    memo.set(k, v);
+    return v;
+  };
+}

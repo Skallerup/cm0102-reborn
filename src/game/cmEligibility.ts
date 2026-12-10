@@ -22,9 +22,9 @@
 // og de indskiftede, +0x32 ≠ 0xff), og som er en af databasens personer, sin post (0x4ad030, hvis han ikke har en) og posten +8 = holdets klub.
 // Posterne nulstilles med turneringens sæson (0x4a1c50) – hos os g.cmCupTied pr. turnering og sæson, kun for pokalerne med reglen ovenfor.
 //
-// Kode 3 (prøvespillere – cmTrial.ts): trialBar nedenfor. Ikke porteret: 2/4/5/6/7 (andre landes regler, ikke Englands) og Europas tilmelding for computerens
-// klubber SQUAD_MANAGER::select_euro_registered_players 0x85aae0 (computerens klubber regnes som tilmeldte; menneskets er European Squad,
-// euroSquad.ts).
+// Kode 3 (prøvespillere – cmTrial.ts): trialBar nedenfor. Ikke porteret: 2/4/5/6/7 (andre landes regler, ikke Englands). Europas tilmelding for
+// computerens klubber: SQUAD_MANAGER::select_euro_registered_players 0x85aae0 (cmEuroReg.ts, Player.cmEuroReg); menneskets er European Squad
+// (euroSquad.ts).
 //
 // Holdarkets grænse for udlændinge/ikke-EU-spillere/ældre spillere (afkodet 27/11-2026):
 //   0x8cf7e0/0x8cf6b0  reglen for kampen: 0x8d2fa0 finder regelobjektet (TRANSFER_MANAGER +0x8ac, 28 stk. bygget af 0x8d26b0 med landenes
@@ -41,6 +41,8 @@ import { cmKeyRules, cmLoanBar, cmLoanBase } from './cmLoan';
 import { cmLogic, cmGeneratedNow } from './cmPlayerData';
 import { cmEuCitizenIn, cmForeignIn } from './cmPermit';
 import { euroRegistered } from './euroSquad';
+import { cmEuroRegistered } from './cmEuroRegMove';
+import { isHumanClub } from './humans';
 import { regionOf } from './leagues';
 import { ageOn } from './dates';
 
@@ -61,8 +63,10 @@ const baseRound = (w30: number) => (w30 < 1000 ? w30 - (w30 % 10) : w30);
 /** de europæiske turneringer i EUROPE_RULES' liste (Cup Winners' Cup findes ikke i 2001/02) */
 const EURO_LISTED = new Set(['CL', 'UEFA', 'UIC']);
 
-/** staff +0x6d = 2: tilmeldt (computerens klubber og en klub uden tilmelding: alle – 0x85aae0 ikke porteret) */
-function registered(p: Player): boolean {
+/** staff +0x6d = 2: tilmeldt – computerens klubber: Player.cmEuroReg (0x85aae0, cmEuroReg.ts; før den første tilmelding: alle), menneskets:
+ *  European Squad (euroSquad.ts; uden tilmelding: alle) */
+function registered(g: GameState, p: Player): boolean {
+  if (!isHumanClub(p.club)) { const r = cmEuroRegistered(g, p); if (r !== null) return r; }
   const reg = euroRegistered(p.club);
   return !reg || reg.has(p.id);
 }
@@ -73,7 +77,7 @@ function europeRule(g: GameState, p: Player, f: Fixture, comp: Competition): num
   const r = f.cm ? baseRound(f.cm.w30) : -1;
   if (comp.id === 'UIC') { if (r !== 150) return trialBar(p, f, 'Europe') || cmLoanBase(g, p, f); }
   else if (r === 230 || r === 160) return 0;
-  return registered(p) ? 0 : 8;
+  return registered(g, p) ? 0 : 8;
 }
 
 /** regelobjekterne med +0x15 = 1 (Finland 0x5a9a5a, Skotland 0x7f649a, Spanien 0x893db1 – alle andre 0 fra TRANSFER_RULES 0x8e84d5):

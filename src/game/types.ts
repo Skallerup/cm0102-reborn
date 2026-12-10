@@ -189,6 +189,9 @@ export interface Player {
   /** rækkens klubhistorik +0xe..+0x26 (5 × [s32 klub, u8 år]): TRANSFER_MANAGER::move_player_to_club 0x8c9720 @0x8ca00d–0x8ca0a0 skubber
    *  pladserne én tilbage og skriver kontraktklubben + (årstal − ankomstår) & 0xff sidst. Par [klub, år], ældste først, højst 5 */
   cmClubHist?: number[];
+  /** staff +0x6d: Europas tilmelding (cmEuroReg.ts) – 2 tilmeldt, 8 skiftet klub efter kampe i Europa, 0x10 tilmeldt og udlejet, 4 hjem fra lejen,
+   *  1 foreslået (menneskets skærm); mangler = 0 */
+  cmEuroReg?: number;
   /** staff+0x65: originalens forhold (12 id'er i hukommelsens rækkefølge – cmRelations.ts): +4/+8/+0xc klubber (0x547d60), +0x10/+0x14/+0x18
    *  klubber (0x547d30), +0x1c/+0x20/+0x24 personer (0x547810), +0x28/+0x2c/+0x30 personer (0x547840); 0 = tom plads. Personer = databasens
    *  person-id (Player.id / Staff.cmId). Kun den originale database i ægte tilstand. */
@@ -1556,6 +1559,9 @@ export interface GameState {
   cmPermit?: Record<number, import('./cmPermit').PermitEntry>;
   /** Comp_Stats-posternes +8 for pokalerne med pokalbundne spillere (cmEligibility.ts): turnering → sæson og spiller → klubben, han sidst spillede for */
   cmCupTied?: Record<string, { s: number; m: Record<number, number> }>;
+  /** Europas tilmelding for computerklubberne (cmEuroReg.ts) er i gang: sat af den første tilmelding (fase 1, 0x85a9b0 nulstiller alle +0x6d) –
+   *  før den (ældre spil midt i sæsonen) regnes computerklubbernes spillere som tilmeldte */
+  cmEuroRegOn?: boolean;
   /** (cmBoardGame.ts cmFaDisciplineAfterMatch) Comp_Stats-rækkens +0x70 gule / +0x71 røde kort (u8) pr. turnering og sæson og klub */
   cmCompCards?: Record<string, { s: number; m: Record<number, [number, number]> }>;
   /** menneskets åbne prøvetidstilbud (Offer Trial 0x8fb9e0 → CONTRACT_MANAGER-tilbud type 5, svaret 0x4ce4e0 – cmTrial.ts) */

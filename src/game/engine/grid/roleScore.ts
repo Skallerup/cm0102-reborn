@@ -13,7 +13,7 @@
 // Managerblokken 0x1000 (0x6e52ca–0x6e5ae8) er porteret 12/11 (planScore.ts managerBlock; planlæggerens kald 379.124/379.124 ens).
 
 import { combineScore, naturalPositions, positionFactor, ratingTerm, type PositionRecord, type QualityContext, type SubPlayer } from './subs';
-import { managerBlock, type ManagerBlockIn } from './planScore';
+import { ageTail, managerBlock, type AgeLang, type ManagerBlockIn } from './planScore';
 
 const ftol = (x: number) => Math.trunc(x);                         // 0x945640
 const tdiv = (a: number, b: number) => Math.trunc(a / b);
@@ -45,7 +45,7 @@ export interface RoleData {
   /** 0x62c3d0(id): træningens/kampenes belastning (> 1000 trækker fra) */
   load: () => number;
   /** 0x62ed70(staff): skaden (+0x28 sværhed) – null = ingen */
-  injury: () => { w28: number } | null;
+  injury: () => { w28: number; w2c?: number } | null;
   /** 0x7c1950(spillerpost): seneste form (summen af de 5 seneste karakterer, s8) */
   form: () => number;
   /** 0x5407e0(staff, manager, 0): omdømmet, manageren ser */
@@ -85,6 +85,8 @@ export interface RoleInput {
   /** flag 0x1000 (managerblokken 0x6e52ca–0x6e5ae8, planScore.ts managerBlock): dommerens ikke-spillerpost m.m. – uden den (eller uden klub,
    *  `hasClub` false) springes blokken over som i originalen uden dommer/klub */
   mgrBlock?: ManagerBlockIn;
+  /** flag 0x4000 (0x6e4c19): den meldte pension (staffState +0xb & 0x30 – Player.cmRetire) og sproget (AgeLang, som 0x6e6340's) */
+  age4000?: AgeLang & { retire: boolean };
   /** arg6 (klubben) ≠ 0 – managerblokken og karakterleddets klub-del (0x6e4191) læser det (standard: ja) */
   hasClub?: boolean;
   /** kun under kampen (arg3): kampspilleren og uret – rating- og konditionsleddet tages derfra */
@@ -164,6 +166,24 @@ export function roleScore(i: RoleInput): number {
   if (cnt) { Q = tdiv(sum, cnt); if (Q > 150) Q = ftol((Q - 150) * 1.5 + 150); }
   if (flags & 8 && real) Q += ftol((R(rec, 0x45) - 10) * 0.8);          // 0x6e42e9: moralen +0x45
   if (flags & 0x8000) Q += instructionTerm(rec, i.lo >>> 0, i.tb, i.tf);   // 0x6e4321
+  // 0x6e4c19–0x6e50a9: flag 0x4000 (Europas tilmelding 0x85aae0) – skaden, den meldte pension, alderen, så den fælles hale med 0x6e6340
+  if (flags & 0x4000) {
+    const a4 = i.age4000;
+    if (!a4) throw new Error('roleScore: flag 0x4000 uden age4000');
+    const inj = d.injury();
+    if (inj) Q -= s16(inj.w2c ?? 0);                                    // 0x62ed70: skadens +0x2c
+    const age = s8(i.age), nat = naturalPositions(r);
+    if (a4.retire) {                                                    // staffState [0xae2d0c] + 79·id + 0xb & 0x30
+      if (age > 40) return -1000000;
+      Q -= age > 34 ? 75 : 25;
+      if (R(rec, 0x3c) < 10) Q -= 50;
+    }
+    if (age > 42) return -1000000;
+    if (age > 34 && !(nat & 1)) Q += (34 - age) * 10;
+    else if (age < 23 && nat & 1) Q += (age - 23) * 10;
+    else if (age > 32 && i.pos & 0x40) Q += (32 - age) * 5;
+    Q = ageTail(rec, i.pos, flags, age, cnt, nat, Q, a4);
+  }
   // ---------------------------------------------------------------- konditionen og skaden (0x6e50ad, ikke med flag 0x800)
   let cEff = 0;                                                         // [esp+0x98]: konditionen efter belastning/pres (listens bonus)
   if (!(flags & 0x800)) {
