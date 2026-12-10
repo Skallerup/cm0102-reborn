@@ -45,6 +45,7 @@ import { origLogic, legacyExtended } from './rules';
 import { aiRespond, aiReview, applyRejectReason, clauseOptIn, newTerms, putTerms, stepUp, termsOf, totalValue, valueCtx, weightedValue, GBP, MAX_SWAP, type BidTerms, type RejectKey } from './cmTransferBid';
 import { bookBlockEur, cmFinOn, K as CMK } from './cmFinance';
 import { cmGbp } from './cmMoney';
+import { cmFeeCut } from './cmFeeCut';
 import { offerLive, offersFollowPlayer } from './offerLive';
 import { cashRound, cashUnits } from '../i18n';
 import { cmNeedsPermit, cmPermitOn, cmWorkPermit } from './cmPermit';
@@ -1098,6 +1099,8 @@ export function completeTransfer(o: TransferOffer, wage: number, years: number, 
   if (!o.loan && p.loan) { noteLoanEnd(p.club); cmLeaveFrom(p, p.loan.from); bumpScan(); p.loan = null; }
   // 0x8c9720 @0x8c9984: kontrakttilbud med sum 0 og tidsnibble 3/4 (forkontrakten – add_future_transfer 0x8cb9a0) → historikkens art 4
   // historikkens art 4 (0x8c9996): kontrakttilbud uden beløb med tidsnibble 3/4 (forkontrakten) – gennemført i dag eller på den aftalte dato
+  // finalise_transfer 0x8c9390 @0x8c94ec–0x8c94fd: gebyr ≠ 0 → 0x8e4f20 (nyheden 0xfc3, andelene til køberens Sold – cmFeeCut.ts) før 0x8c9720
+  if (!o.loan && o.fee) cmFeeCut(g, p, buyer, seller ?? undefined, o.fee, pname);
   recordMove(p, buyer.id, o.fee, o.loan, false, !o.loan && !o.fee && (o.cmTime === 3 || o.cmTime === 4));
   // fansene reagerer på stjernesalg og -køb
   if (!o.loan && seller) fansOnDeparture(p, seller, 'sold', o.fee);
