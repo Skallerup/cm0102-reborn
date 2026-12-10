@@ -47,14 +47,36 @@ const [DIR, DAY, YEAR] = args;
 const EX = +(opt('--ex') ?? 12);
 /** fasen: topfunktionen og dens argumenter efter datopegeren (tidspunkt 2 = dagens hovedløb) */
 const PHASE = parseInt(opt('--phase') ?? '4c7ac0', 16);
-const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2] };
+const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [] };
+// --phase 5cdc4e (exact-squad 10/12): trupplanens dagsløkke INDE i 0x5cccd0 (0x5cdc4e–0x5cdd89, ingen egen funktion) – afskrevet instruktion
+// for instruktion: [0x9cd1f8] ≠ 0 og [0xae2c88] = 0 → rand(2); pr. klub i [0xae2d1c]-rækkefølge med land (+0x53): posten [slm+0xdc] + 9·id,
+// +8 = min(200, +8 + 1); 0x844540(klub, −1) ≠ 0 eller +4 ≠ 2 → rand(70) + 30 < +8 og rand(5) = 0 → 0x83a730; ellers straks 0x83a730.
+// Så 0x84a020: ingen aktiv liga (nation +0x11c = 0) → omdømme +0x80 > 6250 eller (rand(2) + id) % 7 = 0; ellers liga +0x57 ≠ 0 og dens
+// [+0] ≠ [0x9cf764] → altid, ellers ugentligt som før. Billeder: sn_trace.c sn_sq (før = efter 0x417c10 @0x5cdc49, efter = 0x754a30 @0x5cdd8f).
+const SQ_LOOP = (c: CmCtx): number => {
+  const m = c.m, call = (a: number, ecx: number, ar: number[]) => IMPLGET(a)!(c, ecx, ar);
+  if (m.u32(0x9cd1f8) === 0 || m.u8(0xae2c88) !== 0) return 0;
+  const ebx = m.u32(m.u32(0xde1f54) + 0x856), r2 = c.rand(2);
+  for (let i = 0; i < m.s32(0xae235c); i++) {
+    const esi = m.s32(m.u32(0xae2d1c) + 4 * i), edi = (m.u32(0xae23b4) + esi * 0x245) >>> 0;
+    if (m.u32(edi + 0x53) === 0) continue;
+    const ebp = (m.u32(ebx + 0xdc) + 9 * esi) >>> 0;
+    if (m.u8(ebp + 8) < 0xc8) m.w8(ebp + 8, m.u8(ebp + 8) + 1);
+    if ((call(0x844540, ebx, [edi, -1]) & 0xff) === 0 && m.u8(ebp + 4) === 2) call(0x83a730, ebx, [edi]);
+    else if (m.u8(ebp + 8) > c.rand(0x46) + 0x1e && c.rand(5) === 0) call(0x83a730, ebx, [edi]);
+    const wk = (r2 + esi) % 7 === 0, lg = m.u32(edi + 0x57);
+    const go = m.u8(m.u32(edi + 0x53) + 0x11c) === 0 ? m.s16(edi + 0x80) > 0x186a || wk : (lg !== 0 && m.u32(lg) !== m.u32(0x9cf764)) || wk;
+    if (go) call(0x84a020, ebx, [edi]);
+  }
+  return 0;
+};
 const RET_THIS = new Set([0x549ef0]);
 const PFX = PHASE === 0x4c7ac0 ? '' : `${PHASE.toString(16)}-`;
 if (!PHASE_ARGS[PHASE]) throw new Error(`ukendt fase 0x${PHASE.toString(16)} (kendte: ${Object.keys(PHASE_ARGS).map((x) => (+x).toString(16)).join(', ')})`);
 
 async function rands(path: string): Promise<{ n: number; r: number }[]> {
   const out: { n: number; r: number }[] = [];
-  for await (const ln of createInterface({ input: createReadStream(path) })) if (ln[0] === 'R') { const t = ln.split(' '); out.push({ n: +t[1], r: +t[4] }); }
+  for await (const ln of createInterface({ input: createReadStream(path) })) if (ln[0] === 'R') { const t = ln.split(' '); if (t[2] !== '90d073') out.push({ n: +t[1], r: +t[4] }); }   // 90d073: rand(|n| > 0xffff)'s indre rand(10n/65535) – memRand trækker det selv
   return out;
 }
 type Ent = { adr: number; ret: number; ecx: number; a: number[]; line: number; inner: number; eax: number; st0: number; end?: number };
@@ -285,10 +307,10 @@ async function main() {
   };
   SHARED.on = !args.includes('--no-shared');   // cdecl-kald uden kendt argumentantal læser stakken direkte (delt CPU)
   const TR = opt('--trace');
-  if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)}`); }; }
+  if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)} esp ${(X.esp >>> 0).toString(16)} s18 ${(X.m.u32(X.esp + 0x18) >>> 0).toString(16)} s1c ${(X.m.u32(X.esp + 0x1c) >>> 0).toString(16)}`); }; }
   const t0 = Date.now();
   let err = '';
-  try { inv(PHASE, GEN[PHASE], H.ecx, [H.dp, ...PHASE_ARGS[PHASE]]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
+  try { inv(PHASE, PHASE === 0x5cdc4e ? SQ_LOOP : GEN[PHASE], H.ecx, [H.dp, ...PHASE_ARGS[PHASE]]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
   if (!PORT) console.log(`(b) 0x${PHASE.toString(16)} kørt ${Date.now() - t0} ms; rand ${nr} (oraklet ${R.length})${rbad >= 0 ? `, første afvigende rand #${rbad}` : ', alle ens'}${err ? `; FEJL ${err}` : ''}`);
   if (process.env.COUNTS) console.log('ANTAL ' + [...cnt].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}:${n}`).join(' '));
   if (!PORT) console.log(`    lockstep: ${ne} af ${E.length} oraklets kald nået; næste oraklets: ${E[ne] ? `${E[ne].adr.toString(16)} (log-linje ${E[ne].line})` : "-"}`);
