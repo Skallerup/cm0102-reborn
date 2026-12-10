@@ -29,11 +29,12 @@ const STAFF_SZ = 0x6e, CLUB_SZ = 0x245, ROW_SZ = 79;
 
 export const FIT_STATS = { calls: 0, fallback: 0, nul: 0, dbg: 0 };
 
-interface Built { p: Player; c: FitCtx; id: number; rec: number }
+interface Built { p: Player; c: FitCtx; id: number; rec: number; st: number }
 /** spilleren og konteksten af billedet: ecx = Injury-objektet, st = personens post (0x62c680-familien) eller id (0x62c2f0) */
-function build(cp: CmCtx, inj: number, id: number): Built {
+function build(cp: CmCtx, inj: number, id: number, stP?: number): Built {
   const m = cp.m;
-  const st = (m.u32(0xae23bc) + STAFF_SZ * id) >>> 0, pr = m.u32(st + 0x61) >>> 0;
+  // 0x62c680-familien: posten findes af personens +0 (id), ikke af pegerens plads i tabellen (0x62c73e)
+  const st = stP !== undefined ? stP >>> 0 : (m.u32(0xae23bc) + STAFF_SZ * id) >>> 0, pr = m.u32(st + 0x61) >>> 0;
   const rec = (m.u32(inj) + 31 * id) >>> 0;
   const today = dateOf(m.s16(0xae2c90), m.s16(0xae2c92));
   const attrs = new Array(ATTRS.length).fill(10);
@@ -70,7 +71,7 @@ function build(cp: CmCtx, inj: number, id: number): Built {
     return y > ty ? true : y < ty ? false : m.s16(dp) > m.s16(0xae2c90);
   };
   const c = { g, today, rand: (n: number) => cp.rand(n), onDuty } as unknown as FitCtx;
-  return { p, c, id, rec };
+  return { p, c, id, rec, st };
 }
 function writeBack(cp: CmCtx, b: Built) {
   const m = cp.m, r = b.p.cmFit;
@@ -79,14 +80,13 @@ function writeBack(cp: CmCtx, b: Built) {
 }
 /** 0x62c680's helede gren (D ≥ +0x28) kalder 0x62e700 (endInjury: historikfil, nyhed, frigivelse af skaden) – ikke i adapteren */
 const healed = (b: Built) => { const r = b.p.cmFit; return !!r?.inj && r.d !== b.c.today && dateGap(b.c.today, r.inj.d) >= r.inj.w28; };
-const idOf = (m: M, st: number) => Math.round(((st >>> 0) - (m.u32(0xae23bc) >>> 0)) / STAFF_SZ);
 
 /** spillerposten-familien (thiscall Injury, arg0 = staff-peger) – svaret af porten (r) og efter skrivningen */
 function viaStaff(name: string, run: (b: Built) => number | undefined): PortAd['f'] {
   return (cp, ecx, ar) => {
     FIT_STATS.calls++;
     if (!ar[0]) { FIT_STATS.nul++; return null as unknown as number; }   // staff = NULL: de oversatte instruktioner (originalens tidlige udgang)
-    const b = build(cp, ecx >>> 0, idOf(cp.m, ar[0]));
+    const b = build(cp, ecx >>> 0, cp.m.s32(ar[0] >>> 0), ar[0]);
     if (healed(b)) { FIT_STATS.fallback++; return null as unknown as number; }
     seasonCache(cp, b);
     let nr = 0; const ns: number[] = []; const r0 = b.c.rand; b.c.rand = (n) => { nr++; ns.push(n); return r0(n); };
@@ -108,7 +108,7 @@ function seasonCache(cp: CmCtx, b: Built) {
   const m = cp.m, r = b.p.cmFit;
   if (!r || r.d === b.c.today || r.inj || b.p.club === undefined) return;
   if (b.c.onDuty?.(b.p)) return;
-  const st = (m.u32(0xae23bc) + STAFF_SZ * b.id) >>> 0, club = m.u32(st + 0x39) >>> 0;
+  const club = m.u32(b.st + 0x39) >>> 0;
   if (club === m.u32(0xb63d2c) >>> 0 && m.u16(0xb63d0a) === m.u16(0xae2c92) && m.u16(0xb63d08) === m.u16(0xae2c90)) return;
   const v = cp.call(0x669bd0, club, 0xb63d18, 0xb63d20);
   m.w32(0xb63d30, v ? 0 : 1); m.w32(0xb63d2c, club);
@@ -121,7 +121,7 @@ export function fitAdapters(closure: Set<number>): PortAd[] {
   add(0x62c400, 'injuryStatus', viaStaff('injuryStatus', (b) => injuryStatus(b.c, b.p)));
   add(0x62c510, 'matchCondition', viaStaff('matchCondition', (b) => matchCondition(b.c, b.p)));
   add(0x62c590, 'condition', (cp, ecx, ar) => viaStaff('condition', (b) => condition(b.c, b.p, !!ar[1]))(cp, ecx, ar));
-  add(0x62c3d0, 'fatigue', (cp, ecx, ar) => { FIT_STATS.calls++; const b = build(cp, ecx >>> 0, idOf(cp.m, ar[0])); return fatigue(b.p); });
+  add(0x62c3d0, 'fatigue', (cp, ecx, ar) => { FIT_STATS.calls++; const b = build(cp, ecx >>> 0, ar[0]); return fatigue(b.p);   // 0x62c3d0(id) – staff-id'et, ikke pegeren });
   add(0x62ed70, 'currentInjury', (cp, ecx, ar) => viaStaff('currentInjury', (b) => {
     const e = currentInjury(b.c, b.p);
     return e ? (cp.m.u32(((ecx >>> 0) + 4) >>> 0) + 48 * cp.m.s32(b.rec + 0xe)) >>> 0 : 0;
