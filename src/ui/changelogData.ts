@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.82',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Computerklubberne ser nu landenes rigtige sprog og regioner og klubbernes B-hold, når de planlægger trup og transfers – som i originalen.", en: "AI clubs now see nations' real languages and regions and clubs' B teams when planning squads and transfers – as in the original." },
+    ],
+  },
+  {
     version: '0.48.81',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
