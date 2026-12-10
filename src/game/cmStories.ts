@@ -98,8 +98,8 @@ export function storyTrigger(i: StoryIn, rand: (n: number) => number): number | 
 /** 0x5d0b42–0x5d0e1f (formtestene fejlede, eller staff er ikke spiller): en god periode. '2b' = 0x744240(staff, klub, 0x2b, 0) – den positive
  *  pressehistorie (NewsItem 0xbdd, omdømmet +200/+200/+100); 'bde' = 0x589300(staff, klub) – nyheden 0xbde til klubben (efter 0x547810:
  *  managerens er blandt spillerens yndlinge, og rand((25 − Loyalty)·4) = 0); null = intet. Talrækken er 0x5ce2d0's.
- *  [esp+0x4c] ved 0x5d0c70 er en uinitialiseret lokal ([esp+0x14] skrives aldrig før i 0x5ce2d0; forrige kald efterlader små positive heltal
- *  – klubomdømme/rand – dvs. en denormal ≈ +0), så 0x5d0c7b-blokken aldrig nås (rand(4) trækkes stadig). */
+ *  [esp+0x4c] ved 0x5d0c70 er [esp+0x14] fra udløseren 0x5d07a1: 0x7c1e30(post, 6, 2, 6,5) / [esp+0x84] (A, når A > 1, ellers 1,0) som f32
+ *  (exact-blockports2 10/12 – før regnet som uinitialiseret ≈ +0, så 0x5d0c7b-blokken aldrig blev nået). */
 export function storyB42(i: StoryIn, rand: (n: number) => number, favMgr: () => boolean): '2b' | 'bde' | null {
   const M = f32(i.mean), A = f32(i.s1), F = f32(s8(i.form) * 0.2), L = f32(i.last);
   const x = s8(i.mood) * 0.025;
@@ -114,8 +114,9 @@ export function storyB42(i: StoryIn, rand: (n: number) => number, favMgr: () => 
     return 'bde';
   }
   if (rand(5) + 3 < A && M + 1.6 < R) return '2b';                              // 0x5d0c0f
-  const q = rand(4);                                                            // 0x5d0c4a: q·0,1 + 0,55 < (≈ +0) holder aldrig
-  if (q * 0.1 + 0.55 < 0 && M + 0.1 < F && rand(20) + 4 < A) return '2b';
+  // 0x5d0c4a: q·0,1 + 0,55 < [esp+0x14] = f32(0x7c1e30(post, 6, 2, 6,5) / (A > 1 ? A : 1)) – skrevet i udløseren 0x5d07a1 (målene pr. kamp)
+  const q = rand(4), G = f32(i.s2 / (A > 1 ? A : 1));
+  if (q * 0.1 + 0.55 < G && M + 0.1 < F && rand(20) + 4 < A) return '2b';
   if (rand(20) + 10 < A && rand(10) * 0.1 + M + 0.8 < R) return '2b';         // 0x5d0cb6
   if (rand(20) + 10 < A && rand(10) * 0.1 + M + 0.8 < (F + R) * 0.5) {         // 0x5d0d0f
     const a = rand(i.clubRep * 2), b = rand(i.repCur);

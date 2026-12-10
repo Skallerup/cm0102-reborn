@@ -54,6 +54,14 @@ describe('cmStories – grenen 0x5d0b42 (trin 5g)', () => {
     expect(storyB42(good({ s11: 9 }), seq([1, 0], log), () => true)).toBe('2b');
     expect(log).toEqual([10, 5]);
   });
+  it("0x5d0c4a: q·0,1 + 0,55 < s2 / A (udløserens [esp+0x14]) og M + 0,1 < F og rand(20) + 4 < A → '2b'", () => {
+    const log: number[] = [];
+    // s2 = 15, A = 20 → 0,75 > 0,55 (q = 0); F = 8 > M + 0,1 = 6,9
+    expect(storyB42(good({ s2: 15 }), seq([1, 0, 0, 0], log), () => true)).toBe('2b');
+    expect(log).toEqual([10, 5, 4, 20]);
+    // q = 2 → 0,75 < 0,75 holder ikke → videre til 0x5d0cb6
+    expect(storyB42(good({ s2: 15 }), seq([1, 0, 2, 19, 19, 19]), () => true)).toBeNull();
+  });
   it('hele rækken uden historie: rand(10), rand(5), rand(4), rand(20) × 3', () => {
     const log: number[] = [];
     expect(storyB42(good(), seq([1, 0, 0, 19, 19, 19], log), () => true)).toBeNull();
