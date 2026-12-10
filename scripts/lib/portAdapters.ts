@@ -25,7 +25,8 @@ const WRAPPERS: Record<string, string> = {
 /** parametrenes navne og antal (inkl. dem med standardværdi) af funktionens kildetekst */
 function params(fn: (...a: never[]) => unknown): string[] {
   const s = fn.toString(), i = s.indexOf('('), j = s.indexOf(')');
-  return s.slice(i + 1, j).split(',').map((x) => x.trim().split(/[\s=:]/)[0]).filter(Boolean);
+  // parametre med standardværdi (fx 0x4d0c60's `judged = false`) er spillets egne tilvalg, ikke originalens argumenter – de udelades
+  return s.slice(i + 1, j).split(',').filter((x) => !x.includes('=')).map((x) => x.trim().split(/[\s=:]/)[0]).filter(Boolean);
 }
 
 export async function portAdapters(closure: Set<number>, isThis: (a: number) => boolean): Promise<Map<number, PortAd[]>> {

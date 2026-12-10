@@ -21,9 +21,14 @@ import type { SparseMem, CmCtx } from '../src/game/cmMem';
 import { GEN as GEN0, GEN_N as GEN_N0, GEN_THIS as GEN_THIS0 } from '../src/game/cmGen';
 import { GEN_CT, GEN_CT_N, GEN_CT_THIS } from '../src/game/cmGen/indexCt';
 const GEN = { ...GEN0, ...GEN_CT }, GEN_N = { ...GEN_N0, ...GEN_CT_N }, GEN_THIS = new Set([...GEN_THIS0, ...GEN_CT_THIS]);
+/** thiscall-funktioner, som spillets c.call (cmSlMem.ts) kalder uden this: TRANSFER_MANAGER-delen, [0xde1f54], FinanceTable [0xae2a38] */
+const IMPLICIT_THIS: Record<number, (m: SparseMem) => number> = {
+  0x846920: slmOf, 0x844780: slmOf, 0x849f00: slmOf, 0x8cca10: (m) => m.u32(0xde1f54), 0x5a0590: (m) => m.u32(0xae2a38),
+};
 /** funktionens slut ≈ næste oversatte funktions start */
 const GEN_ADRS = Object.keys(GEN).map(Number).sort((x, y) => x - y);
 const FEND = (a: number) => { for (const x of GEN_ADRS) if (x > a) return x; return a + 0x1000; };
+import { slmOf } from '../src/game/cmShortlist';
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
 import { implGet as IMPLGET, API, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
@@ -103,7 +108,7 @@ async function main() {
   // port-tilstand (kaldsammenligningen nedenfor): samme lave byte = ens – byte-argumenter (`mov al, …; push eax`) bærer skrald i de høje
   // bytes fra et tidligere register (fx portens svar 0x74f333xx/stakpeger 0x3f75xx mod oraklets 0x70929cxx, 0x864550 → 0x846920 arg 5)
   const same = (ours: number, o: number) => (ours | 0) === (o | 0) || (ours >>> 0) === 0xfeedf00d || (stk(ours) && ostk(o)) || ((ours >>> 0) >= 0x60000000 && (ours >>> 0) < 0x70000000 && (o >>> 0) >= 0x70000000) || (((ours >>> 0) < 0x100 || (o >>> 0) < 0x100) && (ours & 0xff) === (o & 0xff));
-  const FLOAT = new Set([0x7c1a60, 0x864550, 0x866830, 0x844780, 0x846920, 0x862720, 0x7c1e30, 0x7c2150, 0x736720, 0x4a2e10, 0x4a2ec0]);   // x86ts FLOAT_RET
+  const FLOAT = new Set([0x7c1a60, 0x864550, /* 0x866830 slutter med __ftol 0x945640 → eax (oraklets C-linjer: eax 0x15c, st0 0); x86ts FLOAT_RET tager fejl */ 0x844780, 0x846920, 0x862720, 0x7c1e30, 0x7c2150, 0x736720, 0x4a2e10, 0x4a2ec0]);   // x86ts FLOAT_RET
   /** hvert oversat kald: lockstep mod loggens E-linjer (adresse, ecx, argumenter) og svaret mod C-linjen */
   /** et svar uden kørsel – delt kald: eax/retN i den delte tilstand */
   const early = (a: number, v: number): number => { if (pendingX86()) { const R = enter(c, 0, []); R.eax = v | 0; R.retN = GEN_N[a] ?? 0; } return v; };
@@ -136,15 +141,21 @@ async function main() {
     }
     const isPort = PORT !== null && a === PORT.adr && g === pgRef.g;
     const q = (mine && mine.inner === 0) || isPort ? 1 : 0; quiet += q;
+    const preMem = DBG.has(a) && DBGMEM ? Array.from({ length: DBGMEM }, (_, i) => m.u8(ecx + i).toString(16).padStart(2, '0')).join('') : '';
     let v: number;
-    try { v = g(c, ecx, ar); } finally { quiet -= q; }
+    // fejlsøgning: TRC=<adr>:<arg0> – følg float-lokalen [esp+TRCOFF] (efter prologen, TRCPC) i den oversatte funktion
+    const trc = !PORT && TRC && a === TRC[0] && (ar[0] >>> 0) === TRC[1];
+    if (trc) { let base = -1, last = NaN, prev = 0; TRACE.on = true; TRACE.f = (pc, R) => { if (pc === TRC[2]) base = R.esp; if (base < 0 || pc < a || pc > a + 0x3000) return; const x = m.f32((base + TRC[3]) >>> 0); if (x !== last && !(Number.isNaN(x) && Number.isNaN(last))) { last = x; console.log(`trc ${prev.toString(16)}→${pc.toString(16)} ${x}`); } prev = pc; }; }
+    try { v = g(c, ecx, ar); } finally { quiet -= q; if (trc) { TRACE.on = false; TRACE.f = undefined; } }
     if (isPort && mine) ne += mine.inner;   // håndporten: dens indre kald sammenlignes ikke (den inliner hjælpere) – oraklets underkald springes over
     // håndporten for en funktion, oraklet ikke logger (fx 0x54cdb0): oraklets kald med returadresse inde i den (0x417c10 fra 0x54cecd) springes over
     if (isPort && !mine && quiet === 0) { const end = FEND(a); while (E[ne] && E[ne].ret > a && E[ne].ret < end) ne += 1 + E[ne].inner; }
-    if (DBG.has(a)) console.log(`dbg ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(' ')}) = ${(v >>> 0).toString(16)}`);
+    if (DBG.has(a)) console.log(`dbg ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(' ')}) = ${(v >>> 0).toString(16)}${DBGMEM ? ' mem ' + Array.from({ length: DBGMEM }, (_, i) => m.u8(ecx + i).toString(16).padStart(2, '0')).join('') + ' før ' + preMem : ''}`);
     if (mine && v !== undefined && vbad < NBAD && (FLOAT.has(a) ? Math.abs(v - mine.st0) > 1e-6 * Math.max(1, Math.abs(v)) : !same(v, mine.eax) && !(PORT && ((v | 0) === (mine.eax << 16 >> 16) || (v >>> 0) === (mine.eax & 0xffff) || (v | 0) === (mine.eax << 24 >> 24) || (v >>> 0) === (mine.eax & 0xff))))) { vbad++; say(`v:${ne}`, `svar: ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(" ")}) (log-linje ${mine.line}) vi ${FLOAT.has(a) ? v : (v >>> 0).toString(16)} oraklet ${FLOAT.has(a) ? mine.st0 : (mine.eax >>> 0).toString(16)}`); }
     return v;
   };
+  const TRC = process.env.TRC ? process.env.TRC.split(':').map((x) => parseInt(x, 16)) : null;   // adr:arg0:pc-efter-prolog:offset
+  const DBGMEM = Number(process.env.DBGMEM ?? 0);   // DBG: så mange bytes ved ecx efter kaldet
   const DBG = new Set((process.env.DBG ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16)));
   const SKIP = new Set((opt('--skip') ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16))); const nskip = new Map<number, number>();
   for (const [k, g] of Object.entries(GEN)) { const a = +k; registerImpl(a, (_c, ecx, ar) => inv(a, g, ecx, ar), true); }
@@ -159,6 +170,9 @@ async function main() {
         return c.call(adr, ...a);
       }
       const n = GEN_N[adr] ?? 0, wt = GEN_THIS.has(adr) && (n === 0 ? a.length > 0 : a.length === n + 1);
+      // spillets c.call udelader et fast this for disse (cmSlMem.ts' call): det sættes som i spillet
+      const imp = IMPLICIT_THIS[adr];
+      if (imp && !wt) return f(c, imp(m), a);
       return f(c, wt ? a[0] : 0, wt ? a.slice(1) : a);
     } };
     const pg = (_c0: CmCtx, ecx: number, ar: number[]): number => {
