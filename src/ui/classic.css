@@ -2337,7 +2337,7 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 }
 /* CM 01/02 profil: ▸-knappen (Non-Playing/Playing) til venstre for fødselslinjen */
 .cx-pl-born { position: relative; }
-.cx-pl-born .cx-pl-mode { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); }
+.cx-pl-born .cx-pl-mode { position: absolute; left: 6px; top: calc(50% - 11px); }
 .cx-pl-born .cx-pl-mode > button { min-width: 0; width: 22px; height: 22px; padding: 0; line-height: 20px; font-size: 11px; color: #fff; background: #000080; border: 1px solid; border-color: #6a6ad8 #000030 #000030 #6a6ad8; }
 
 /* Scout Report (personprofilen, 0x87bd49) */
