@@ -1523,6 +1523,11 @@ export interface GameState {
   /** [0xae2d1c]: klubberne efter omdømmet +0x80, størst først – 0x53db40 sorterer gårsdagens rækkefølge igen hver dag (0x5cdab0, MSVC-qsort, ikke
    *  stabil); Shortlist_Manager 0x842c00 tilbyder spilleren til klubberne i den rækkefølge (cmShortlistGame.ts clubOrder) */
   cmClubOrder?: number[];
+  /** Shortlist_Manager's positionslister (slm +0x18/+0x58, +0x98, +0xd8): 0x839e60 bygger dem kun ved spilstarten og når dagen i året % 30 = 0
+   *  (0x5cda25); 0x83a780 regner værdierne igen hver dag og sorterer gårsdagens rækkefølge (MSVC-qsort, ikke stabil). d = dagen for sidste
+   *  sortering, cap = +0xd8, a/b[pos] = [person, landets id, værdien +8]… i listens rækkefølge; person = spillets id, staff −1 − id
+   *  (cmShortlistGame.ts buildPositionLists) */
+  cmPosLists?: { d: string; cap: number; a: number[][]; b: number[][] };
   /** TRANSFER_MANAGER: de lukkede computer → computer-bud, originalen beholder i budtabellen, til den planlagte remove_offer 0x8d0f60 (0x8c63a0):
    *  tilstanden +0x2c, runderne +0x2e og dagen, de fjernes (cmShortlistGame.ts writeOffers, transfers.ts cmTmClose) */
   cmTmKept?: CmTmKept[];
