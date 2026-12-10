@@ -60,9 +60,29 @@ export class SparseMem implements CmMem {
   private cp = -1;
   private cb: Uint8Array = NOPAGE;
   constructor(miss?: (page: number, mem: SparseMem) => void, under?: SparseMem) { this.miss = miss; this.under = under ?? null; }
+  /** (hastighed 10/12) doven synkronisering: sidenumrene [lzA, lzB] med flag ≠ 0 i lzF synkes (lzFn) første gang, de læses eller hentes til
+   *  skrivning – lzB = −1 = ingen */
+  private lzA = 0; private lzB = -1;
+  private lzF: Uint8Array = NOPAGE;
+  private lzFn: ((p: number) => void) | null = null;
+  /** marker siderne [a0, a1] som "skal synkes": fn(p) kaldes, første gang side p læses/skrives (før læsningen/skrivningen) */
+  lazySync(a0: number, a1: number, fn: (p: number) => void): void {
+    this.lzA = a0; this.lzB = a1; this.lzF = new Uint8Array(a1 - a0 + 1).fill(1); this.lzFn = fn;
+    if (this.cp >= a0 && this.cp <= a1) this.cp = -1;
+  }
+  /** synk de sider, der endnu ikke er synket, og slå den dovne synk fra – antallet af sider, der blev synket her */
+  lazyFlush(): number {
+    const F = this.lzF, a0 = this.lzA, fn = this.lzFn;
+    this.lzB = -1; this.lzFn = null; this.lzF = NOPAGE;
+    let n = 0;
+    if (fn) for (let i = 0; i < F.length; i++) if (F[i] !== 0) { fn(a0 + i); n++; }
+    return n;
+  }
+  private lzHit(p: number): void { this.lzF[p - this.lzA] = 0; this.lzFn!(p); }
   /** siden til læsning: egen, ellers den underliggende hukommelses (uden kopi), ellers en ny */
   private rp(p: number): Uint8Array {
     if (p === this.cp) return this.cb;
+    if (p <= this.lzB && p >= this.lzA && this.lzF[p - this.lzA] !== 0) this.lzHit(p);
     const b = this.dir[p >>> 10][p & 1023];
     if (b !== null) { this.cp = p; this.cb = b; return b; }
     if (this.under) { const u = this.under.dir[p >>> 10][p & 1023]; if (u !== null) return u; }
@@ -85,6 +105,7 @@ export class SparseMem implements CmMem {
   page(p: number, create = true): Uint8Array | undefined {
     if (this.cow !== null && ((p >= this.cwA0 && p <= this.cwA1) || (p >= this.cwB0 && p <= this.cwB1)) && !this.cow.has(p)) this.cowSnap(p);
     if (p === this.cp) return this.cb;
+    if (p <= this.lzB && p >= this.lzA && this.lzF[p - this.lzA] !== 0) this.lzHit(p);
     const b = this.dir[p >>> 10][p & 1023];
     if (b !== null) { this.cp = p; this.cb = b; return b; }
     if (!create) return undefined;
@@ -157,6 +178,7 @@ export class SparseMem implements CmMem {
    *  indholdet i den, og kun portionens nye sider kopieres): før blev hele hukommelsen (~95 MB) kopieret ved hver overdragelse, mens den gamle
    *  stadig levede. */
   exportPages(): { nums: Int32Array; data: Uint8Array[] } {
+    if (this.lzB >= 0) this.lazyFlush();
     const nums = new Int32Array(this.pages.size), data: Uint8Array[] = [];
     this.cp = -1;
     let i = 0;
@@ -234,6 +256,7 @@ export class SparseMem implements CmMem {
   /** siderne tilbage til puljen (hukommelsen bruges ikke mere – ønskelisternes dag bygger 18.000 sider à 4 KB hver dag) */
   release(): void {
     this.cp = -1;
+    this.lzB = -1; this.lzFn = null; this.lzF = NOPAGE;
     // udsnit af en importeret tabel genbruges ikke: tabellen gives videre (exportPages) og må ikke nulstilles som en ny side
     for (const b of this.pages.values()) if (POOL.length < POOL_MAX && !VIEWS.has(b)) POOL.push(b);
     // (hastighed, 25/11) sidetabellens andet niveau (1024 pladser à 8 bytes pr. 4 MB-område – en hukommelse rører ~30 områder) genbruges også

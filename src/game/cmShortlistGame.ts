@@ -158,7 +158,7 @@ export interface SlMem {
   /** offersSig ved sidste writeOfferRecs i dagens tilbudskørsler */
   offSig?: string;
   /** writeFutFlags: spillerne og deres +0x86e-adresse (bygget, når W.players har en anden størrelse) */
-  fut?: { n: number; ps: Player[]; f: Int32Array };
+  fut?: { n: number; ps: Player[]; f: Int32Array; p0: number; p1: number; pg: Int32Array };
   /** (hastighed, 9/12) lazyValues: klubberne, hvis byClub-liste er gennemgået med denne VALUES-post – posten får aldrig nye udskudte spillere
    *  (lazy skrumper, dp er fast, v vokser), så en ny gennemgang finder intet */
   lvDone?: { e: object; s: Set<number> };
@@ -736,7 +736,7 @@ function offersSig(g: GameState): string {
   for (const k of g.cmTmKept ?? []) s += `${k.id},${k.buyer},${k.player},${k.created},${k.fee},${k.loan ? 1 : 0},${k.st},${k.r},${k.pub};`;
   return s;
 }
-function writeFutFlags(S: SlMem): void {
+function writeFutFlags(S: SlMem, lazy = false): void {
   const { m, memOf } = S;
   // 0x8cb9a0 (0x8cbb34): et aftalt fremtidigt skifte – spillerens +0x86e-byte |= 0x10 (get_future_transfer 0x8cca10; ønskelisterne springer ham over)
   const futFree = new Set<number>();
@@ -747,15 +747,28 @@ function writeFutFlags(S: SlMem): void {
   if (!fu || fu.n !== W.length) {
     const ps: Player[] = [], fs: number[] = [];
     for (const [p] of W) { const pm = memOf.get(p.id); if (pm === undefined) continue; ps.push(p); fs.push((T86E0 + 8 * pm) >>> 0); }
-    fu = S.fut = { n: W.length, ps, f: Int32Array.from(fs) };
+    // (hastighed 10/12) spillerne ordnet efter siden, flaget står på (pg[side − p0] .. pg[side − p0 + 1]) – den dovne synk tager én side ad gangen
+    const ord = ps.map((_, i) => i).sort((a, b) => (fs[a] >>> 12) - (fs[b] >>> 12) || a - b);
+    const p0 = ps.length ? fs[ord[0]] >>> 12 : 0, p1 = ps.length ? fs[ord[ord.length - 1]] >>> 12 : -1;
+    const pg = new Int32Array(p1 - p0 + 2);
+    for (const i of ord) pg[(fs[i] >>> 12) - p0 + 1]++;
+    for (let k = 1; k < pg.length; k++) pg[k] += pg[k - 1];
+    fu = S.fut = { n: W.length, ps: ord.map((i) => ps[i]), f: Int32Array.from(ord.map((i) => fs[i])), p0, p1, pg };
   }
-  const { ps, f: fa } = fu;
+  const { ps, f: fa, p0, p1, pg } = fu;
   const anyFree = futFree.size > 0;
-  for (let i = 0; i < ps.length; i++) {
-    const p = ps[i], f = fa[i] >>> 0, b = m.u8(f);
-    if (p.contract?.futureClub || (anyFree && !p.club && futFree.has(p.id))) { if (!(b & 0x10)) m.w8(f, b | 0x10); } else if (b & 0x10) m.w8(f, b & ~0x10);
-  }
+  const sync = (lo: number, hi: number): void => {
+    for (let i = lo; i < hi; i++) {
+      const p = ps[i], f = fa[i] >>> 0, b = m.u8(f);
+      if (p.contract?.futureClub || (anyFree && !p.club && futFree.has(p.id))) { if (!(b & 0x10)) m.w8(f, b | 0x10); } else if (b & 0x10) m.w8(f, b & ~0x10);
+    }
+  };
+  if (lazy && FUT_LAZY && p1 >= p0) { (m as SparseMem).lazySync(p0, p1, (p) => { FUT_PAGES.lazy++; sync(pg[p - p0], pg[p - p0 + 1]); }); FUT_PAGES.all += p1 - p0 + 1; }
+  else sync(0, ps.length);
 }
+const FUT_LAZY = ENV.CM_SL_FUT_LAZY !== '0';
+/** tællere (prototype): sider synket dovent under kørslerne / sider i alt */
+export const FUT_PAGES = { lazy: 0, all: 0 };
 
 /** 0x6e6340's dommer J = arg6, ellers klub+0xcf (0x6e6406–0x6e642e): hans ikke-spillerpost J+0x69 (managerblokken – hukommelsens bytes) og Loyalty
  *  J+0x59 (0x6e7b09) – pr. hukommelse og person */
@@ -2785,7 +2798,10 @@ export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {
     writePairs(S);
     const sig = offersSig(g);
     if (sig !== S.offSig) { writeOfferRecs(S); S.offSig = sig; }
-    writeFutFlags(S);
+    // (hastighed 10/12) flagene synkes dovent pr. side (SparseMem.lazySync): kørslen læser kun få af siderne (27/2: 70 af 14.229). Uden flush
+    // bagefter: dagens hukommelse (d.S) bruges kun af disse kørsler, og den næste markerer alle siderne igen med spillets tilstand til den tid –
+    // det, writeSlots/writeOfferRecs før den skriver i siderne (bit 0 og +1), synker en side med den gamle markering, men bit 0x10 sættes igen
+    writeFutFlags(S, true);
   }
   run842c00(S, reqs, d.rand, d.seen);
   S.events = [];
