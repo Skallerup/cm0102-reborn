@@ -166,6 +166,16 @@ export const OTHER_GLOBALS = [0x9cf594, 0x9cf2e8, 0x9cf2ec];
 
 export const STAFF0 = 0x10000000, PREC0 = 0x20000000, CLUB0 = 0x30000000, NAT0 = 0x38000000, DIV0 = 0x3c000000, FIN0 = 0x40000000, K0 = 0x50000000,
   ROWS0 = 0x58000000, TM0 = 0x5f000000, PTRS = 0x5e000000;
+/** rækken [0xae2d0c] + 79·id uden kontrakt, som spilstarten 0x828110 (@0x82854e–0x82872f) lægger den: +0/+4 = −1 (kontrakt/leje), +0xd = 0,
+ *  klubhistorikken +0xe..+0x26 (5 × [klub s32 = −1, år u8 = 0] – 0x8c9720 skubber skiftene ind, 0x8e4f20 læser dem) og klagepladserne
+ *  +0x27..+0x4e (2 × 5 s32 = −1 – 0x549cf0/0x549d60/0x549dd0, nulstillet af 0x549c90). Før stod alt efter +8 på 0, så 0x549cf0 (0x867700)
+ *  aldrig fandt plads 1 ledig og skrev i plads 2, og historikken pegede på klub 0. (+0xa = Player.cmStaffState skrives af spillerposten.) */
+export function rowNoContract(m: SparseMem, id: number): void {
+  const r = ROWS0 + 79 * id;
+  m.w32(r, -1); m.w32(r + 4, -1); m.w8(r + 0xd, 0);
+  for (let k = 0; k < 5; k++) { m.w32(r + 0xe + 5 * k, -1); m.w8(r + 0x12 + 5 * k, 0); }
+  for (let k = 0; k < 10; k++) m.w32(r + 0x27 + 4 * k, -1);
+}
 /** lejekontrakternes indeks (række +4): K0 + 80 · (LOAN_IX + id) = 0xa0000000 + 80 · id – uden for de andre områder */
 export const LOAN_IX = 0x1000000;
 /** (ønskelisternes hukommelse, `full`) en udlejet spiller som i originalen (oraklets billeder 1/9-01): staff +0x39 = lejeklubben, i BEGGE klubbers
@@ -396,7 +406,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
   const finAdr = (cid: number) => FIN0 + 0x167 * clubIdx(cid);
   const staffAdr = (id: number) => STAFF0 + 0x6e * id;
   /** rækken uden kontrakt (0x4cf5a0 → 0) */
-  const noContract = (id: number) => { m.w32(ROWS0 + 79 * id, -1); m.w32(ROWS0 + 79 * id + 4, -1); };
+  const noContract = (id: number) => rowNoContract(m, id);
   const contracts = new Map<number, number>();
   const contract = (id: number, club: number, wage: number, p?: Player) => {
     const k = K0 + 80 * id;
@@ -408,6 +418,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
   const playerRec = (p: Player, id: number, club: number) => {
     const st = staffAdr(id), pr = PREC0 + 0x50 * (id % 0x200000);
     m.w32(st, id); noContract(id);
+    m.w8(ROWS0 + 79 * id + 0xa, (p.cmStaffState ?? 0) & 0xff);   // rækken +0xa: indkøringsbyten (som cmSlMem.ts writeRec)
     m.w8(st + 0x18, ageOn(p.dob, g.date));
     // fødselsdatoen +0x10 (Date: dag, år, skudår) – 0x4cda70 regner den "fysiske alder" ud fra den (uden den: 2000 år → udløb næste sommer)
     if (p.dob) { const [d, y] = isoDay(p.dob.slice(0, 10)); m.w16(st + 0x10, d); m.w16(st + 0x12, y); m.w32(st + 0x14, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 1 : 0); }

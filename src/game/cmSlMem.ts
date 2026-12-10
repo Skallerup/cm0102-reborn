@@ -10,7 +10,7 @@ import type { GameState, Player, Staff } from './types';
 import { type CmCtx, type CmMem, G, SparseMem, writeMonthTables, cmAfter2330, writeDate2330 } from './cmMem';
 import { writeHolidayMem } from './cmHoliday';
 import { writeEuroMem } from './cmEuroMem';
-import { cmMemCall, installMemIdf, writeHumanMgr, scanOf, writeKeyIds, writeLoanContract, LOAN_IX, KEY_NATIONS, OTHER_GLOBALS, NAT7F, STAFF0, PREC0, CLUB0, NAT0, DIV0, FIN0, K0, ROWS0, TM0, PTRS, natSquadClubs, type WageMem } from './cmWageGame';
+import { cmMemCall, installMemIdf, rowNoContract, writeHumanMgr, scanOf, writeKeyIds, writeLoanContract, LOAN_IX, KEY_NATIONS, OTHER_GLOBALS, NAT7F, STAFF0, PREC0, CLUB0, NAT0, DIV0, FIN0, K0, ROWS0, TM0, PTRS, natSquadClubs, type WageMem } from './cmWageGame';
 import type { WantMem } from './cmContractGame';
 import { getMaxWage_5968d0, recalcWages_598370 } from './cmMaxWage';
 import { getClubFinance_5a0590 } from './cmWage';
@@ -245,7 +245,7 @@ function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: num
   for (let i = 0; i < 7; i++) o[at++] = num(p.pos[i]);
   o[at++] = Math.round((p.value ?? 0) * gbpOf(e.cid || undefined)); o[at++] = num(p.cmNation2);
   o[at++] = recOf(p).ver;
-  o[at++] = p.cmRetire ? 1 : 0;
+  o[at++] = p.cmRetire ? 1 : 0; o[at++] = num(p.cmStaffState);
   o[at++] = NAT24.get(p.id) ?? 0;
   if (ct) {
     o[at++] = 1; o[at++] = ct.wage; o[at++] = ct.partTime ? 1 : 0; o[at++] = num(ct.cmClauseFee);
@@ -273,7 +273,9 @@ function wrDate(m: SparseMem, a: number, d: number, y: number): void { m.w16(a, 
 function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   const p = e.p, id = e.id, cid = e.cid;
   const st = STAFF0 + STAFF.size * id, pr = recAdr(id);
-  m.w32(st + STAFF.id, id); m.w32(ROWS0 + ROW.size * id + ROW.contract, -1); m.w32(ROWS0 + ROW.size * id + ROW.loan, -1);
+  m.w32(st + STAFF.id, id); rowNoContract(m, id);
+  // rækken +0xa: indkøringsbyten (Player.cmStaffState – 0x828110/0x5ce2d0/0x62c680 …); 0x735870/0x736c00 (medierne) læser den
+  m.w8(ROWS0 + ROW.size * id + ROW.staffState, (p.cmStaffState ?? 0) & 0xff);
   // staffState +0xb bit 0x10 (0x7a7eb0 ≠ 0: pensioneringen er meldt – Player.cmRetire, cmRetire.ts); de nederste 4 bit er ønskelisternes tæller.
   // Uden den afviste 0x846920's (rb & 0x30) == 0x10 (rj 6) aldrig en meldt spiller: computerklubberne hentede ham (mest Bosman i juni), og
   // 0x7a59e0 aflyste pensionen (nyt klubskifte < 210 dage) – K7n #5: 33+ med lav CA gik for sjældent på pension
@@ -503,7 +505,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
       SLMEM_DEFER.ids?.add(e0.id);
     }
     else {
-      if (FP.length < 80 * es.length) FP = new Float64Array(160 * es.length);
+      if (FP.length < 96 * es.length) FP = new Float64Array(192 * es.length);
       for (const e of es) { n = fpInto(FP, n, strs, ns, e, date, dYear, dMd); ns += 6; }
       sameCore = sameNum(old, FP, n) && sameStr(B.fs.get(id), strs, ns);
     }
@@ -584,7 +586,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const clubAdr = (cid: number) => CLUB0 + 0x245 * ix(cid);
   const finAdr = (cid: number) => FIN0 + 0x167 * ix(cid);
   const staffAdr = (id: number) => STAFF0 + 0x6e * id;
-  const noContract = (id: number) => { m.w32(ROWS0 + 79 * id, -1); m.w32(ROWS0 + 79 * id + 4, -1); };
+  const noContract = (id: number) => rowNoContract(m, id);
   let contracts: Map<number, number> | null = null;
   const contractsOf = () => { if (!contracts) { contracts = new Map(); for (const e of ents) if (e.hasK) contracts.set(e.p.id, K0 + 80 * e.id); } return contracts; };
   const staffContract = (id: number, club: number, wage: number) => {
