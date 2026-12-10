@@ -10,7 +10,8 @@ import { ensureImpls } from '../../src/game/cmGen/impls';
 import { xferAdapters, XFER_NAMES } from './xferAdapters';
 
 /** pure: ingen sideeffekter – exact-phase --shadow sammenligner da altid også svar for svar (en udskiftning ses ellers kun, hvis svaret bruges) */
-export type PortAd = { adr: number; name: string; f?: (c: CmCtx, ecx: number, ar: number[]) => number | undefined; why?: string; pure?: boolean };
+/** skip0: krogen springer kald af adr over, der i originalen svarer 0 uden sideeffekter – oraklets tilsvarende E/C-linjer (svar 0) springes da over */
+export type PortAd = { skip0?: boolean; adr: number; name: string; f?: (c: CmCtx, ecx: number, ar: number[]) => number | undefined; why?: string; pure?: boolean };
 /** porte, hvis parametre ikke er stakkens dwords én til én: (ecx, stakargumenter) → portens argumenter efter c/m */
 const f64 = (lo: number, hi: number) => { const dv = new DataView(new ArrayBuffer(8)); dv.setUint32(0, lo >>> 0, true); dv.setUint32(4, hi >>> 0, true); return dv.getFloat64(0, true); };
 const ARGMAP: Record<string, (e: number, ar: number[], m: CmCtx['m']) => number[]> = {

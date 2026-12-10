@@ -8,6 +8,12 @@ import { weightedValue_8e7b50, totalValue_8e7a70, type BidTerms, type ValueCtx }
 import type { PortAd } from './portAdapters';
 import { mustAccept_8cd240, slFastRejectTest, type SlMem } from '../../src/game/cmShortlistGame';
 import type { CmMem } from '../../src/game/cmMem';
+import { fast_842e10, skip842e10Slots, loop842c00 } from '../../src/game/cmGen/fast_842e10';
+import { fast_84b6f0, EP842C00 } from '../../src/game/cmGen/fast_84b6f0';
+import { fast_8c5cf0 } from '../../src/game/cmGen/fast_8c5cf0';
+import { PC_HOOK } from '../../src/game/cmGen/x86';
+/** efter hver port-kørsel: hastighedskrogene fjernes igen (exact-phase) */
+export function fastTestCleanup(): void { slFastRejectTest(null); delete PC_HOOK[0x843063]; delete PC_HOOK[0x842d97]; }
 
 const s8 = (v: number) => (v << 24) >> 24, s16 = (v: number) => (v << 16) >> 16;
 const STAFF = 0xae23bc, CLUBS = 0xae23b4, FINTAB = 0xae2a38;
@@ -92,6 +98,12 @@ export function xferAdapters(closure: Set<number>): PortAd[] {
   // 0x83f3a0: spillet kører den OVERSATTE funktion (cmSlMem) med hastighedskrogen fastReject på 0x83fa25 (kandidatløkkens billige frasortering i TS).
   // Testen: krogen installeres (ACTIVE = { c, m, slm }) og den oversatte kører på samme ramme (svar null) – oraklets indre kald springes over
   // (krogen springer læsende kald over for de afviste), sammenligningen er talrækken, de efterfølgende kald og bytes.
+  // spillets øvrige hastighedsveje i trupplanen/budene (cmShortlistGame.ts ensureCmp, CM_GEN_FAST): samme registre/hukommelse som den oversatte.
+  // 0x84b6f0: 0x868210-svaret genbruges i spillet inden for ét 0x842c00-kald (EP842C00) – her en ny epoke pr. kald (strengere)
+  if (closure.has(0x842e10)) add({ adr: 0x842e10, name: 'cmGen/fast_842e10 (indgangen)', f: (c, e, a) => fast_842e10(c, e, a) });
+  if (closure.has(0x842e10)) add({ adr: 0x842e10, skip0: true, name: 'cmGen/fast_842e10 (PC_HOOK 0x843063/0x842d97)', f: () => { PC_HOOK[0x843063] = skip842e10Slots; PC_HOOK[0x842d97] = loop842c00; return null as unknown as number; } });
+  if (closure.has(0x84b6f0)) add({ adr: 0x84b6f0, name: 'cmGen/fast_84b6f0', f: (c, e, a) => { EP842C00.n++; return fast_84b6f0(c, e, a); } });
+  if (closure.has(0x8c5cf0)) add({ adr: 0x8c5cf0, name: 'cmGen/fast_8c5cf0', f: (c, e, a) => fast_8c5cf0(c, e, a) });
   if (closure.has(0x83f3a0)) add({ adr: 0x83f3a0, name: 'cmShortlistGame.slFastRejectTest (fastReject @0x83fa25)', f: (c) => {
     slFastRejectTest({ c, m: c.m as CmMem, slm: c.m.u32(c.m.u32(0xde1f54) + 0x856) });
     return null as unknown as number;

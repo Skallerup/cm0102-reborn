@@ -32,7 +32,8 @@ const IMPLICIT_THIS: Record<number, (m: SparseMem) => number> = {
 const GEN_ADRS = Object.keys(GEN).map(Number).sort((x, y) => x - y);
 const FEND = (a: number) => { for (const x of GEN_ADRS) if (x > a) return x; return a + 0x1000; };
 import { slmOf } from '../src/game/cmShortlist';
-import { slFastRejectTest, FR_STATS } from '../src/game/cmShortlistGame';
+import { FR_STATS } from '../src/game/cmShortlistGame';
+import { fastTestCleanup } from './lib/xferAdapters';
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
 import { implGet as IMPLGET, API, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
@@ -140,7 +141,7 @@ async function main() {
   const NBAD = +(opt('--nbad') ?? 3) - 1;
   const cnt = cntAll; if (!PORT) cnt.clear();
   const ourAl: Record<number, { n: number; p: number }[]> = {};
-  let nr = 0, rbad = -1, ncall = 0, ne = 0, ebad = -1, quiet = 0, vbad = -1; const MAXC = +(opt('--max-calls') ?? 5e6); const missing = new Map<number, number>();
+  let nskip0 = 0; let nr = 0, rbad = -1, ncall = 0, ne = 0, ebad = -1, quiet = 0, vbad = -1; const MAXC = +(opt('--max-calls') ?? 5e6); const missing = new Map<number, number>();
   const c: CmCtx = {
     m,
     rand: (n) => { const v = rnd(n); if (rbad < 0 && (nr >= R.length || R[nr].n !== (n | 0) || R[nr].r !== v)) { rbad = nr; say(`r:${nr}`, `rand #${nr}: vi n=${n | 0} → ${v}, oraklet n=${R[nr]?.n} → ${R[nr]?.r}`, new Error().stack!.split('\n').slice(2, 9).map((s) => s.trim().split(' ')[1]).join(' < ')); } nr++; return v; },
@@ -178,6 +179,10 @@ async function main() {
       const fits = (e: Ent) => e.adr === a && (ca < 0 || (e.ret > ca && e.ret < FEND(ca))) && ar.slice(0, n).every((x, i) => same(x, e.a[i]) || (x & 0xff) === (e.a[i] & 0xff));
       PEND_RG = null;
       while (E[ne] && inside(E[ne].ret) && !fits(E[ne])) ne += 1 + E[ne].inner;
+    }
+    if (PORT?.skip0 && quiet === 0 && (a === PORT.adr || EADR.has(a))) {   // krogens overspringning (fx loop842c00): oraklets 0-svar-kald med andre argumenter
+      const n = Math.min(nCmp, 8);
+      while (E[ne] && E[ne].adr === PORT.adr && E[ne].eax === 0 && (a !== PORT.adr || ar.slice(0, n).some((x, i) => !same(x, E[ne].a[i])))) { nskip0++; ne += 1 + E[ne].inner; }
     }
     if (EADR.has(a) && quiet === 0) {
       const e0 = E[ne], n = Math.min(nCmp, 8), th = GEN_THIS.has(a);
@@ -325,6 +330,7 @@ async function main() {
       console.log(`liste ${nm}: ${b.toString(16)} kap ${x.s32(L + 0x10)} antal ${n} indeks ${x.s32(L + 0x18)} | ${[0, 1, 2, n - 1].map(ent).join(' ')}`);
     }
   }
+  if (PORT?.skip0) console.log(`    skip0: ${nskip0} af oraklets 0-svar-kald sprunget over`);
   return { m, mp, ourAl, ev, nr, ne, err, rbad };
   };
   const PORTS = opt('--port') ?? (args.includes('--ports') ? 'alle' : '');
@@ -337,7 +343,7 @@ async function main() {
       const hdr = `PORT 0x${a.toString(16)} ${p.name} (kaldt ${cnt0.get(a) ?? 0}×)`;
       if (!p.f) { console.log(`${hdr}: ikke testbar – ${p.why}`); continue; }
       let r: ReturnType<typeof runB>;
-      try { r = runB(p); } catch (e) { console.log(`${hdr}: AFVIGER – undtagelse ${String(e).slice(0, 200)}`); continue; } finally { slFastRejectTest(null); }
+      try { r = runB(p); } catch (e) { console.log(`${hdr}: AFVIGER – undtagelse ${String(e).slice(0, 200)}`); continue; } finally { fastTestCleanup(); }
       const first = r.ev.find((x) => !known.has(x.sig));
       let sh = '';
       if (((first || r.err) || (args.includes('--shadow') && p.pure)) && !EADR.has(a)) {   // --shadow: rene porte også svar for svar (udskiftningen ses kun, hvis svaret bruges)
