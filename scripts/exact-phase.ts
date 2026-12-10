@@ -186,7 +186,7 @@ async function main() {
       for (const [k, nb] of [['w8', 1], ['w16', 2], ['w32', 4]] as const) { const o = mm[k].bind(m); wsav[k] = mm[k]; mm[k] = (x: number, y: number) => { for (let i = 0; i < nb; i++) wrec!.set((x + i) >>> 0, (y >>> (8 * i)) & 0xff); o(x, y); }; }
     }
     try { v = g(c, ecx, ar); } finally {
-      if (wrec) { for (const k of Object.keys(wsav)) delete (m as unknown as Record<string, unknown>)[k]; console.log(`WT#${wtN - 1} ne=${ne} v=${(v! >>> 0).toString(16)} ` + [...wrec].filter(([x]) => !(x >= 0x200000 && x < 0x400000) || (wesp >= 0 && x >= wesp && x < wesp + 0x400)).sort((x, y) => x[0] - y[0]).map(([x, y]) => `${x.toString(16)}=${y.toString(16)}`).join(' ')); } quiet -= q; if (trc) { TRACE.on = false; TRACE.f = undefined; } }
+      if (wrec) { for (const k of Object.keys(wsav)) delete (m as unknown as Record<string, unknown>)[k]; console.log(`WT#${wtN - 1} esp=${wesp.toString(16)} ne=${ne} v=${(v! >>> 0).toString(16)} ` + [...wrec].filter(([x]) => !(x >= 0x200000 && x < 0x400000) || (wesp >= 0 && x >= wesp && x < wesp + 0x400)).sort((x, y) => x[0] - y[0]).map(([x, y]) => `${x.toString(16)}=${y.toString(16)}`).join(' ')); } quiet -= q; if (trc) { TRACE.on = false; TRACE.f = undefined; } }
     if (process.env.PDBG && isPort) console.log(`PDBG ne=${ne} line=${mine?.line} inner=${mine?.inner} next=${E[ne + (mine?.inner ?? 0)]?.line} v=${v}`);
     if (isPort && mine) ne += mine.inner;   // håndporten: dens indre kald sammenlignes ikke (den inliner hjælpere) – oraklets underkald springes over
     // håndporten for en funktion, oraklet ikke logger (fx 0x54cdb0): oraklets kald med returadresse inde i den (0x417c10 fra 0x54cecd) springes over
