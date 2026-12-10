@@ -1,0 +1,58 @@
+// Spillets håndporte som udskiftning for den oversatte funktion i exact-contract (--port): hver adresse i kontraktfasens lukning, der har
+// en håndport, får en tynd adapter (ecx, stakkens argumenter) → portens parametre. Kilder: (1) impls.ts' IMPL-registreringer (de har
+// allerede originalens kaldkonvention), (2) eksporterede funktioner med adressen i navnet (navn_ADR) i spillets cm*-moduler: første
+// parameter c (CmCtx) eller m (CmMem), derefter ecx (thiscall) og stakkens argumenter i rækkefølge. Porte, der tager/returnerer Dt-objekter
+// eller andet end tal, markeres "ikke testbar" med grunden.
+import type { CmCtx } from '../../src/game/cmMem';
+import { implGet, unregisterImpl } from '../../src/game/cmGen/x86';
+import { GEN } from '../../src/game/cmGen';
+import { ensureImpls } from '../../src/game/cmGen/impls';
+
+export type PortAd = { adr: number; name: string; f?: (c: CmCtx, ecx: number, ar: number[]) => number | undefined; why?: string };
+
+const MODS = ['cmWageGame', 'cmMem', 'cmClubLinks', 'cmWage', 'cmContractWant', 'cmValue', 'cmSlEval', 'cmContract', 'cmMaxWage', 'cmShortlistGame', 'cmHoliday'];
+
+/** parametrenes navne og antal (inkl. dem med standardværdi) af funktionens kildetekst */
+function params(fn: (...a: never[]) => unknown): string[] {
+  const s = fn.toString(), i = s.indexOf('('), j = s.indexOf(')');
+  return s.slice(i + 1, j).split(',').map((x) => x.trim().split(/[\s=:]/)[0]).filter(Boolean);
+}
+
+export async function portAdapters(closure: Set<number>, isThis: (a: number) => boolean): Promise<Map<number, PortAd[]>> {
+  const out = new Map<number, PortAd[]>();
+  const put = (p: PortAd) => { const l = out.get(p.adr) ?? []; l.push(p); out.set(p.adr, l); };
+  // (1) impls.ts: GEN tømmes, mens ensureImpls kører (den registrerer ellers hele GEN oven på håndportene), registreringerne hentes og fjernes
+  const saved = { ...GEN }; for (const k of Object.keys(GEN)) delete (GEN as Record<string, unknown>)[k];
+  try { ensureImpls(); } finally { Object.assign(GEN, saved); }
+  for (const a of closure) {
+    const f = implGet(a);
+    if (f) { put({ adr: a, name: `impls.ts 0x${a.toString(16)}`, f: (c, e, ar) => f(c, e, ar) }); unregisterImpl(a); }
+  }
+  for (const a of [0x53b900, 0x547790, 0x944c94, 0x54a110, 0x4cf5a0]) if (implGet(a)) unregisterImpl(a);
+  // (2) navn_ADR-funktionerne
+  for (const mod of MODS) {
+    const M = (await import(`../../src/game/${mod}.ts`)) as Record<string, unknown>;
+    for (const [name, v] of Object.entries(M)) {
+      const mm = /_([0-9a-f]{6})$/.exec(name);
+      if (!mm || typeof v !== 'function') continue;
+      const a = parseInt(mm[1], 16);
+      if (!closure.has(a)) continue;
+      const fn = v as (...x: unknown[]) => unknown, ps = params(fn as never);
+      const first = ps[0];
+      if (first !== 'c' && first !== 'm') { put({ adr: a, name: `${mod}.${name}`, why: `første parameter ${first} (ikke c/m)` }); continue; }
+      if (ps.some((p) => /^(o|t|dt|date)$/.test(p) && name.startsWith('daysSince'))) { put({ adr: a, name: `${mod}.${name}`, why: 'tager et Dt-objekt' }); continue; }
+      if (/^(addDays|subDays)/.test(name)) { put({ adr: a, name: `${mod}.${name}`, why: 'returnerer et Dt-objekt (impls.ts-adapteren skriver det)' }); continue; }
+      // this (ecx) med, når porten tager den som 2. parameter (self/fin/L/k/src …); ellers ignorerer porten den (fx 0x4cf5f0's CONTRACT_MANAGER)
+      const n = ps.length - 1, th = isThis(a) && /^(self|fin|L|list|k|src|a|thisPtr)$/.test(ps[1] ?? '');
+      put({
+        adr: a, name: `${mod}.${name}`,
+        f: (c, e, ar) => {
+          const args = (th ? [e >>> 0, ...ar.map((x) => x >>> 0)] : ar.map((x) => x >>> 0)).slice(0, n);
+          const v2 = fn(first === 'c' ? c : c.m, ...args);
+          return v2 === undefined ? undefined : typeof v2 === 'boolean' ? (v2 ? 1 : 0) : v2 === null ? 0 : (v2 as number);
+        },
+      });
+    }
+  }
+  return out;
+}

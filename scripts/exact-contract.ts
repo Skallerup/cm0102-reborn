@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { loadSnap } from './ct-snap';
 import { memRand } from './lib/memRand';
 import { HeapMap, HEAP_BASE } from './lib/heapMap';
+import { portAdapters, type PortAd } from './lib/portAdapters';
 import { installWinFs, FS } from './lib/winFs';
 import type { SparseMem, CmCtx } from '../src/game/cmMem';
 import { GEN as GEN0, GEN_N as GEN_N0, GEN_THIS as GEN_THIS0 } from '../src/game/cmGen';
@@ -22,7 +23,7 @@ import { GEN_CT, GEN_CT_N, GEN_CT_THIS } from '../src/game/cmGen/indexCt';
 const GEN = { ...GEN0, ...GEN_CT }, GEN_N = { ...GEN_N0, ...GEN_CT_N }, GEN_THIS = new Set([...GEN_THIS0, ...GEN_CT_THIS]);
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
-import { API, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
+import { implGet as IMPLGET, API, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
 
 // Windows-API'er i lukningen (oraklet kører hovedløst: markøren o.l. rører ikke spillets hukommelse)
 for (const [k, n] of [['SetCursor', 1], ['LoadCursorA', 2]] as const) API.set(k, { n, f: () => 0 });
@@ -72,13 +73,20 @@ async function main() {
   }
   if (args.includes('--rand-only')) return;
   // ------------------------------------------------ (b)
+  const cntAll = new Map<number, number>(), OURQ = new Set<number>(), CRT0 = { ...CRT };
+  const PA = await portAdapters(new Set(Object.keys(GEN).map(Number)), (a) => GEN_THIS.has(a));
+  /** én kørsel af 0x4c7ac0 på før-billedet – med PORT: håndporten i stedet for den oversatte (afvigelser = fejl i håndporten) */
+  const runB = (PORT: PortAd | null) => {
+  const ev: { sig: string; txt: string }[] = [];
+  const say = (sig: string, ...x: unknown[]) => { ev.push({ sig, txt: x.map(String).join(' ') }); if (!PORT) console.log(...x); };
   const m = loadSnap(pre), mp = loadSnap(post), rnd = memRand(m);
   const NBAD = +(opt('--nbad') ?? 3) - 1;
+  const cnt = cntAll; if (!PORT) cnt.clear();
   const ourAl: Record<number, { n: number; p: number }[]> = {};
   let nr = 0, rbad = -1, ncall = 0, ne = 0, ebad = -1, quiet = 0, vbad = -1; const MAXC = +(opt('--max-calls') ?? 5e6); const missing = new Map<number, number>();
   const c: CmCtx = {
     m,
-    rand: (n) => { const v = rnd(n); if (rbad < 0 && (nr >= R.length || R[nr].n !== (n | 0) || R[nr].r !== v)) { rbad = nr; console.log(`rand #${nr}: vi n=${n | 0} → ${v}, oraklet n=${R[nr]?.n} → ${R[nr]?.r}`, new Error().stack!.split('\n').slice(2, 9).map((s) => s.trim().split(' ')[1]).join(' < ')); } nr++; return v; },
+    rand: (n) => { const v = rnd(n); if (rbad < 0 && (nr >= R.length || R[nr].n !== (n | 0) || R[nr].r !== v)) { rbad = nr; say(`r:${nr}`, `rand #${nr}: vi n=${n | 0} → ${v}, oraklet n=${R[nr]?.n} → ${R[nr]?.r}`, new Error().stack!.split('\n').slice(2, 9).map((s) => s.trim().split(' ')[1]).join(' < ')); } nr++; return v; },
     call: (a, ...xs) => {
       if (GEN[a]) throw new Error(`c.call til oversat 0x${a.toString(16)} (skulle gå gennem IMPL)`);
       if (process.env.WHO && a === parseInt(process.env.WHO, 16) && !missing.has(a)) console.log('kald til', process.env.WHO, xs.map((x) => (x >>> 0).toString(16)).join(' '), new Error().stack!.split('\n').slice(2, 7).map((s) => s.trim().split(' ')[1]).join(' < '));
@@ -96,6 +104,7 @@ async function main() {
   const inv = (a: number, g: (c: CmCtx, ecx: number, args: number[]) => number, ecx: number, ar: number[]): number => {
     const P = pendingX86();
     if (P) { ecx = P.ecx; ar = []; for (let i = 0; i < (GEN_N[a] || 2); i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
+    cnt.set(a, (cnt.get(a) ?? 0) + 1);
     if (++ncall % 200000 === 0) process.stderr.write(`kald ${ncall} rand ${nr}${rbad >= 0 ? ' (afveg #' + rbad + ')' : ''}\n`);
     if (ncall > MAXC) throw new Error('for mange kald');
     let mine: Ent | undefined;
@@ -103,7 +112,7 @@ async function main() {
       const e0 = E[ne], n = Math.min(ar.length, 8), th = GEN_THIS.has(a);
       if (ebad < NBAD && (!e0 || e0.adr !== a || (th && !same(ecx, e0.ecx)) || ar.slice(0, n).some((x, i) => !same(x, e0.a[i])))) {
         ebad++;
-        console.log(`kald #${ne}: vi ${a.toString(16)} ecx ${(ecx >>> 0).toString(16)} ${ar.slice(0, n).map((x) => (x >>> 0).toString(16)).join(' ')} | oraklet (log-linje ${e0?.line}) ${e0?.adr.toString(16)} ecx ${((e0?.ecx ?? 0) >>> 0).toString(16)} ${e0?.a.slice(0, n).map((x) => (x >>> 0).toString(16)).join(' ')}`, new Error().stack!.split('\n').slice(2, 9).map((s) => s.trim().split(' ')[1]).join(' < '));
+        say(`k:${ne}`, `kald #${ne}: vi ${a.toString(16)} ecx ${(ecx >>> 0).toString(16)} ${ar.slice(0, n).map((x) => (x >>> 0).toString(16)).join(' ')} | oraklet (log-linje ${e0?.line}) ${e0?.adr.toString(16)} ecx ${((e0?.ecx ?? 0) >>> 0).toString(16)} ${e0?.a.slice(0, n).map((x) => (x >>> 0).toString(16)).join(' ')}`, new Error().stack!.split('\n').slice(2, 9).map((s) => s.trim().split(' ')[1]).join(' < '));
       }
       mine = e0; ne++;
     }
@@ -121,12 +130,27 @@ async function main() {
     let v: number;
     try { v = g(c, ecx, ar); } finally { quiet -= q; }
     if (DBG.has(a)) console.log(`dbg ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(' ')}) = ${(v >>> 0).toString(16)}`);
-    if (mine && vbad < NBAD && (FLOAT.has(a) ? Math.abs(v - mine.st0) > 1e-6 * Math.max(1, Math.abs(v)) : !same(v, mine.eax))) { vbad++; console.log(`svar: ${a.toString(16)} (log-linje ${mine.line}) vi ${FLOAT.has(a) ? v : (v >>> 0).toString(16)} oraklet ${FLOAT.has(a) ? mine.st0 : (mine.eax >>> 0).toString(16)}`); }
+    if (mine && v !== undefined && vbad < NBAD && (FLOAT.has(a) ? Math.abs(v - mine.st0) > 1e-6 * Math.max(1, Math.abs(v)) : !same(v, mine.eax))) { vbad++; say(`v:${ne}`, `svar: ${a.toString(16)} (log-linje ${mine.line}) vi ${FLOAT.has(a) ? v : (v >>> 0).toString(16)} oraklet ${FLOAT.has(a) ? mine.st0 : (mine.eax >>> 0).toString(16)}`); }
     return v;
   };
   const DBG = new Set((process.env.DBG ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16)));
   const SKIP = new Set((opt('--skip') ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16))); const nskip = new Map<number, number>();
   for (const [k, g] of Object.entries(GEN)) { const a = +k; registerImpl(a, (_c, ecx, ar) => inv(a, g, ecx, ar), true); }
+  if (PORT) {
+    // håndporten i stedet for den oversatte: dens c.call går til de oversatte (gennem lockstep); thiscall: n + 1 argumenter = this først
+    const cp: CmCtx = { m, rand: (n) => c.rand(n), call: (adr, ...a) => {
+      const f = IMPLGET(adr); if (!f) return c.call(adr, ...a);
+      const n = GEN_N[adr] ?? 0, wt = GEN_THIS.has(adr) && (n === 0 ? a.length > 0 : a.length === n + 1);
+      return f(c, wt ? a[0] : 0, wt ? a.slice(1) : a);
+    } };
+    const pg = (_c0: CmCtx, ecx: number, ar: number[]): number => {
+      const P = pendingX86(), RR = P ? enter(c, 0, []) : null;
+      const v = PORT.f!(cp, ecx, ar);
+      if (RR) { if (FLOAT.has(PORT.adr)) RR.fpush(v ?? 0); else RR.eax = (v ?? 0) | 0; RR.retN = GEN_N[PORT.adr] ?? 0; }
+      return v as number;
+    };
+    registerImpl(PORT.adr, (_c, ecx, ar) => inv(PORT.adr, pg, ecx, ar), true);
+  }
   // memcpy/memmove 0x94ab50 (MSVC: overlappende kopier håndteres): x86ts fejllæser dens springtabeller (data midt i koden) – direkte her
   registerImpl(0x94ab50, (cc, _e, a0) => {
     const P = pendingX86(); let d = a0[0], s = a0[1], n = a0[2];
@@ -135,13 +159,13 @@ async function main() {
     return d;
   });
   // qsort 0x945333 (x86.ts' MSVC-sortering) med den oversatte sammenligning, hvor ingen håndport findes
-  for (const [k, g] of Object.entries(GEN)) { const a = +k; if (!QSORT_CMP[a]) QSORT_CMP[a] = (_m, x, y) => {
+  for (const [k, g] of Object.entries(GEN)) { const a = +k; if (!QSORT_CMP[a] || OURQ.has(a)) OURQ.add(a), QSORT_CMP[a] = (_m, x, y) => {
     // eget stakområde: x86.ts' qsort (CRT-tabellen) flytter ikke stakkens top, så en ramme ved `top` ville overskrive kalderens
     const R = new X86(c, m); R.esp = 0x330000 - 12; m.w32(R.esp, FAKE_RET); m.w32(R.esp + 4, x); m.w32(R.esp + 8, y);
     runOn(R, (cc, e) => inv(a, g, e, [])); return R.eax;
   }; }
   setCrt(msvcQsort, crtPow);
-  for (const fa of [0x944cf1, 0x944e46]) { const f0 = CRT[fa]; CRT[fa] = (R) => { const n = m.u32(R.esp); f0(R); (ourAl[fa] ??= []).push({ n, p: R.eax >>> 0 }); }; }
+  for (const fa of [0x944cf1, 0x944e46]) { const f0 = CRT0[fa]; CRT[fa] = (R) => { const n = m.u32(R.esp); f0(R); (ourAl[fa] ??= []).push({ n, p: R.eax >>> 0 }); }; }
   // realloc 0x945667: en blok fra oraklets bunke (heap.c: 16-byte header [størrelse, room, 'USED', 0] før blokken) har størrelsen ved p-16,
   // ikke ved p-4 (x86.ts' egen bunke) – ellers kopieres 0 bytes (CONTRACT_MANAGER's tilbudsliste 300 → 1000 poster mistede datoerne)
   CRT[0x945667] = (R) => {
@@ -156,10 +180,11 @@ async function main() {
   const t0 = Date.now();
   let err = '';
   try { inv(0x4c7ac0, GEN[0x4c7ac0], H.ecx, [H.dp, 2, 1]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
-  console.log(`(b) 0x4c7ac0 kørt ${Date.now() - t0} ms; rand ${nr} (oraklet ${R.length})${rbad >= 0 ? `, første afvigende rand #${rbad}` : ', alle ens'}${err ? `; FEJL ${err}` : ''}`);
-  console.log(`    lockstep: ${ne} af ${E.length} oraklets kald nået; næste oraklets: ${E[ne] ? `${E[ne].adr.toString(16)} (log-linje ${E[ne].line})` : "-"}`);
-  console.log(`    filer: ${FS.log.length} åbninger, ${[...new Set(FS.log)].slice(0, 6).join('; ')}`);
-  console.log(`    ikke oversatte kaldte: ${[...missing].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}×${n}`).join(' ') || '-'}`);
+  if (!PORT) console.log(`(b) 0x4c7ac0 kørt ${Date.now() - t0} ms; rand ${nr} (oraklet ${R.length})${rbad >= 0 ? `, første afvigende rand #${rbad}` : ', alle ens'}${err ? `; FEJL ${err}` : ''}`);
+  if (process.env.COUNTS) console.log('ANTAL ' + [...cnt].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}:${n}`).join(' '));
+  if (!PORT) console.log(`    lockstep: ${ne} af ${E.length} oraklets kald nået; næste oraklets: ${E[ne] ? `${E[ne].adr.toString(16)} (log-linje ${E[ne].line})` : "-"}`);
+  if (!PORT) console.log(`    filer: ${FS.log.length} åbninger, ${[...new Set(FS.log)].slice(0, 6).join('; ')}`);
+  if (!PORT) console.log(`    ikke oversatte kaldte: ${[...missing].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}×${n}`).join(' ') || '-'}`);
   if (process.env.LIST) {   // CONTRACT_MANAGER's tilbudsliste: [this+0xc] poster à 14, +0x10 kapacitet, +0x14 antal, +0x18 indeks
     const L = parseInt(process.env.LIST, 16);
     for (const [nm, x] of [['vi', m], ['oraklet', mp]] as const) {
@@ -168,6 +193,25 @@ async function main() {
       console.log(`liste ${nm}: ${b.toString(16)} kap ${x.s32(L + 0x10)} antal ${n} indeks ${x.s32(L + 0x18)} | ${[0, 1, 2, n - 1].map(ent).join(' ')}`);
     }
   }
+  return { m, mp, ourAl, ev, nr, ne, err, rbad };
+  };
+  const PORTS = opt('--port') ?? (args.includes('--ports') ? 'alle' : '');
+  if (PORTS) {
+    const base = runB(null), known = new Set(base.ev.map((x) => x.sig)), cnt0 = new Map(cntAll);
+    console.log(`grundkørsel: rand ${base.nr}/${R.length}, kald ${base.ne}/${E.length}, støj ${known.size}${base.err ? ', FEJL ' + base.err : ''}`);
+    const want = PORTS === 'alle' ? null : new Set(PORTS.split(',').map((x) => parseInt(x, 16)));
+    for (const [a, list] of [...PA].sort((x, y) => (cnt0.get(y[0]) ?? 0) - (cnt0.get(x[0]) ?? 0))) for (const p of list) {
+      if (want && !want.has(a)) continue;
+      const hdr = `PORT 0x${a.toString(16)} ${p.name} (kaldt ${cnt0.get(a) ?? 0}×)`;
+      if (!p.f) { console.log(`${hdr}: ikke testbar – ${p.why}`); continue; }
+      let r: ReturnType<typeof runB>;
+      try { r = runB(p); } catch (e) { console.log(`${hdr}: AFVIGER – undtagelse ${String(e).slice(0, 200)}`); continue; }
+      const first = r.ev.find((x) => !known.has(x.sig));
+      console.log(`${hdr}: ${first || r.err ? 'AFVIGER' : 'ens'} (rand ${r.nr}/${R.length}, kald ${r.ne}/${E.length})${first ? ' – ' + first.txt.slice(0, 320) : ''}${r.err ? ' – FEJL ' + r.err.slice(-220) : ''}`);
+    }
+    return;
+  }
+  const { m, mp, ourAl } = runB(null);
   // ------------------------------------------------ byte-sammenligning med bunkeafbildning
   // Vores nye blokke (x86.ts' bunke 0x6000xxxx) parres med oraklets (heap.c 0x70xxxxxx) i allokeringsrækkefølge pr. allokator
   // (operator new 0x944cf1, malloc 0x944e46, realloc 0x945667 – oraklets fra loggens C-linjer). Et dword hos os, der peger ind i en parret
