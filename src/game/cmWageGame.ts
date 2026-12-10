@@ -10,7 +10,7 @@
 //   spillerpost: +5 CA, +7 PA, +9/+0xb/+0xd omdømmet (Player.cmRepMem · 50), +0xf..+0x15 positionerne.
 //   klub (0x245 = club.dat-posten): +0 id, +0x53 landet, +0x57 divisionen og +0x5b sidste sæsons (club_comp +0x69 = turneringens omdømme),
 //      +0x64 status, +0x80 omdømme, +0x82 PLC, +0x9b/+0x9f/+0xa3 klubbens yndlingspersoner, +0xbf formanden, +0xcf manageren, +0xd7 truppen (50),
-//      +0x19f/+0x1b3/+0x1cf staben (5/7/3), +0x244 = 0 (ingen B-hold-kæde).
+//      +0x19f/+0x1b3/+0x1cf staben (5/7/3), +0x244 = 1 ved en B-hold-partner (0x541e60).
 //   land: +0 id (nationsindekset), +0x76 (nation.dat), +0x7e, +0x85; nøglelandenes id-globaler [0x9cf218 …] efter navnet.
 //   finansposten [[0xae2a38]] + 0x167·klub: +0 saldoen (£, int64), +8 klub-id, +0xc/+0x10/+0x14 af 0x598370 (kørt to gange: den første med
 //      +0x14 = 0 – originalens +0x14 er den forrige uges).
@@ -19,6 +19,7 @@
 //   Shortlist_Manager [0xde1f54] → [+0x856] → [+0xdc] + 9·klub + 5 = klubbens mål-omdømme (GameState.cmTargetRep, 0x83bf40).
 // *Estimeret*: ingen relationer (+0x65 – formandens yndlingsspillere), lejede spillere regnes i moderklubben (spillets lejemodel), menneskets
 // manager uden ikke-spillerpost, ferietjekket 0x5fe040 i 0x600a50 ikke porteret.
+import { linkedClub } from './cmBTeam';
 import { inScope, type DayGen } from './dayProgress';
 import type { Club, GameState, Player, Staff } from './types';
 import { scanEpoch } from './scanEpoch';
@@ -452,7 +453,9 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     m.w8(a + 0x64, g.cmFin?.[cid]?.status ?? g.cmClubStat?.[cid]?.[0] ?? 1);
     m.w16(a + 0x80, clubRepMem(g, cid));
     m.w8(a + 0x82, g.cmFinRaw?.[cid]?.[1] ?? 0);
-    m.w8(a + 0x244, 0);
+    // +0x244: create_game 0x541e60 @0x541ea2 sætter 1 for hver klub, som 0x540a50(klub, &ud, 0) giver en partner med land (B-hold ↔ moderklub,
+    // cmBTeam.ts), ellers 0 @0x541f65 – 0x540a50 med flag ≠ 0 (trupplanen, budene) svarer ellers 0 (exact-adapter: oraklet 14/7-01 160 klubber)
+    m.w8(a + 0x244, linkedClub(g, cid) ? 1 : 0);
     m.w16(TM0 + 0x10000 + 9 * clubIdx(cid) + 5, g.cmTargetRep?.[cid] ?? 0);
     // truppen +0xd7: spillerne i klubben (lejede spillere i moderklubben – spillets lejemodel, *estimeret*)
     // (full – ønskelisterne: også de lejede i lejeklubben, som originalen – writeLoanContract)
