@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.100',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Nyt spil: hentningen af databasen viser nu fremgang (\"Henter databasen …\"), og står forbindelsen stille, får du en klar fejl med opfordring til at genindlæse i stedet for at hænge på første trin.", en: "New game: the database download now shows progress (\"Downloading the database …\"), and if the connection stalls you get a clear error asking you to reload instead of hanging on the first step." },
+    ],
+  },
+  {
     version: '0.48.99',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
