@@ -34,7 +34,7 @@ import { buildWantMem, applyCmTerms, type CmTerms, type WantMem } from './cmCont
 import { contractDailyUpdate_4c7ac0Gen, daysSince_54cdb0, fixedDates_4c7ac0, offerContract_4cda70, listAdd_68d0d0, listInit_68d020, listNext_68d1b0 } from './cmContract';
 import { humanClub_600a50 } from './cmWageGame';
 import { slCall } from './cmShortlist';
-import { cmSlOffer842c00Gen } from './cmShortlistGame';
+import { cmSlOffer842c00Gen, cmTmState } from './cmShortlistGame';
 import { drain, type DayGen } from './dayProgress';
 import { cmActive, cmContractOf, cmFlagClear, cmFlagSet, cmHid, cmInDeal, cmLogic, cmRand, contractExtHook, curRep, newCmContract, statusCode, withFlagCtx, type CmContract } from './cmPlayerData';
 import { contractSatisfaction_866620, deservedStatus_4ca470 } from './cmContractWant';
@@ -160,7 +160,7 @@ export function writeSlots(g: GameState, m: CmMem, cid: number, memOf: (pid: num
 
 /** de kald, porten ikke selv laver, som spillet svarer på (ellers den oversatte funktion i cmGen/ eller buildWantMem's adaptere) */
 const FORCE = new Set([0x7875e0, 0x7a7eb0, 0x8d0a70, 0x842c00, 0x4d6790, 0x4da590, 0x4d49a0, 0x4d6d70, 0x4d07e0, 0x8c16b0, 0x8c1af0, 0x8c38b0,
-  0x8c5cf0, 0x8c5e40, 0x8c1870, 0x7549b0, 0x8c5410, 0x8c5430, 0x8c28c0, 0x8c2180, 0x8c1f80, 0x8c2060, 0x8cc5b0, 0x8c61e0, 0x7c5fe0, 0x896c60,
+  0x8c5cf0, 0x8c5e40, 0x8c1870, 0x8cd150, 0x7549b0, 0x8c5410, 0x8c5430, 0x8c28c0, 0x8c2180, 0x8c1f80, 0x8c2060, 0x8cc5b0, 0x8c61e0, 0x7c5fe0, 0x896c60,
   0x53c190, 0x8b2880, 0x7f7270, 0x77bbe0, 0x785790, 0x7861e0, 0x842180, 0x8d1da0, 0x7a6e20, 0x7a6e30, 0x547a10, 0x547d90, 0x866f60, 0x944cf1, 0x944e46, 0x945667, 0x944c94, 0x9452ca]);
 
 /** En dag af CONTRACT_MANAGER::daily_update 0x4c7ac0 for computerklubberne (sim.ts newDay og spilstarten) */
@@ -349,6 +349,15 @@ function* cmContractManagerMemGen(g: GameState, renew?: Player[], ext?: Player[]
         // TRANSFER_MANAGER: spilleren er med i et bud/en handel (cmInDeal)
         const p = pOf(a[1] >>> 0);
         return p && cmInDeal(g, p) ? 1 : 0;
+      }
+      // 0x8cd150(staff) i resolve_contract_offers 0x4ce4e0: står et bud på ham i TRANSFER_MANAGER-tilstand 0, 1, 5 eller 6 (0x8cd1c7–0x8cd1d8),
+      // udsættes beslutningen 2 dage (0x4ce5xx → 0x4cd6d0). Hukommelsen her har ikke buddenes tabel (0x8cde70 svarede altid 0) – tilstandene som
+      // ønskelisternes hukommelse (cmShortlistGame.ts cmTmState) og de lukkede bud i tabellen (cmTmKept)
+      case 0x8cd150: {
+        const p = pOf(a[1] >>> 0);
+        if (!p) return 0;
+        const W = (st: number) => st === 0 || st === 1 || st === 5 || st === 6;
+        return g.offers.some((o) => o.player === p.id && W(cmTmState(o))) || (g.cmTmKept ?? []).some((k) => k.player === p.id && W(k.st)) ? 1 : 0;
       }
       case 0x8c16b0: case 0x8c1af0: { const p = pOf(a[1] >>> 0); if (p && !released.includes(p)) released.push(p); return 0; }
       // nyhederne til menneskets klub (0x7861e0 leverer kun til klubbens menneskemanager): 0x4d6790(kontrakt, kode, Bosman, …),
