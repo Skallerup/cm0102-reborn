@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { DEFAULT_DAYSNAP, loadDaySnap, readDaySnapIndex } from './oracle-days';
 import { createGame } from '../src/game/newgame';
+import { loadOrCreate } from './lib/snapshot';
 import { gs } from '../src/game/state';
 import { buildSlMem } from '../src/game/cmShortlistGame';
 import { STAFF, PLAYER, NONPLAYER, PREF, ROW, CONTRACT, CLUB, NATION } from '../src/game/cmGen/schema';
@@ -28,7 +29,9 @@ const O = loadDaySnap(ix, e);
 const WF = process.env.WORLD ?? `${process.env.HOME}/cm0102-engine/oracle/world-dbs2-oraclekeep.json`;
 const w = JSON.parse(readFileSync(WF, 'utf8'));
 const eng = w.nations.findIndex((x: any) => x.name === 'England');
-createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c: any) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+// senere dage: spillet spillet frem til D (scripts/lib/snapshot.ts – gemt pr. kode/dato); 14/7-01 = lige efter newgame
+if (D === '2001-07-14') createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c: any) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+else loadOrCreate({ world: w, worldFile: WF, club: 'Arsenal', date: D, seed: 1, mode: 'authentic', managerName: 'Test Smoke' });
 const g = gs();
 if (g.date !== D) console.log(`(spillets dato ${g.date}, billedet ${D})`);
 const S = buildSlMem(g);
@@ -43,11 +46,11 @@ const sbO = O.u32(0xae23bc), sbU = U.u32(0xae23bc);
 const pairs: [number, number, string][] = [];   // [oraklets adr, vores adr, hvem]
 const staffPairs: [number, number, string][] = [];
 {
-  const n = O.s32(0xae2364); const byKey = new Map<string, number[]>();
+  const n = O.s32(0xae2364); const byKey = new Map<string, number[]>(), byKeyNP = new Map<string, number[]>();
   for (let id = 0; id < n; id++) {
-    const st = sbO + 0x6e * id; if (!O.u32(st + 0x61)) continue;
+    const st = sbO + 0x6e * id, M = O.u32(st + 0x61) ? byKey : byKeyNP;
     const k = `${dayIso(O.s16(st + 0x10), O.u16(st + 0x12))}|${norm(str(O, O.u32(st + 8)))}`;
-    (byKey.get(k) ?? byKey.set(k, []).get(k)!).push(st);
+    (M.get(k) ?? M.set(k, []).get(k)!).push(st);
   }
   let amb = 0, miss = 0;
   for (const p of Object.values(g.players)) {
@@ -57,7 +60,16 @@ const staffPairs: [number, number, string][] = [];
     pairs.push([c[0], sbU + 0x6e * mid, `${p.first} ${p.last}`]);
   }
   console.log(`spillere: parret ${pairs.length}, uden modpart ${miss}, tvetydige ${amb}`);
-  // (ikke-spillere: buildSlMem nummererer stabens poster selv pr. klub (cmSlMem.ts staffIds) – parres via klubbens manager nedenfor)
+  // ikke-spillere: buildSlMem nummererer stabens poster selv pr. klub (cmSlMem.ts staffIds) – parres via staffMemId(Staff.id) på navn + fødselsdato
+  const smi = (S.M as { staffMemId?: (sid: number) => number | undefined }).staffMemId;
+  let smiss = 0, samb = 0, snomem = 0;
+  if (smi) for (const s of Object.values(g.staff)) {
+    const mid = smi(s.id); if (mid === undefined) { snomem++; continue; }
+    const c = byKeyNP.get(`${(s.dob ?? '').slice(0, 10)}|${norm(s.last)}`);
+    if (!c) { smiss++; continue; } if (c.length !== 1) { samb++; continue; }
+    staffPairs.push([c[0], sbU + 0x6e * mid, `${s.first} ${s.last} (stab)`]);
+  }
+  console.log(`stab: parret ${staffPairs.length}, uden modpart ${smiss}, tvetydige ${samb}, uden post hos os ${snomem}`);
 }
 const clubPairs: [number, number, string][] = [];
 {
@@ -93,8 +105,9 @@ type Stat = { same: number; diff: number; u0: number; o0: number; ex: string[] }
 const stats = new Map<string, Stat>();
 function st(k: string): Stat { let s = stats.get(k); if (!s) stats.set(k, s = { same: 0, diff: 0, u0: 0, o0: 0, ex: [] }); return s; }
 const isPtr = (v: number) => v >= 0x100000;
+let PFX = '';   // 'S:' for stabens poster (ikke-spillere), så de tælles for sig
 function tally(key: string, ov: number | string, uv: number | string, who: string) {
-  const s = st(key);
+  const s = st(PFX + key);
   if (ov === uv) { s.same++; return; }
   s.diff++;
   if (uv === 0 || uv === 'null') s.u0++; else if (ov === 0 || ov === 'null') s.o0++;
@@ -144,6 +157,7 @@ const cmo = O.u32(O.u32(0xae1050)), cmu = U.u32(U.u32(0xae1050));
 const rowsO = O.u32(0xae2d0c), rowsU = U.u32(0xae2d0c);
 const nStaff = pairs.length + staffPairs.length;
 for (const [ao, au, who] of [...pairs, ...staffPairs]) {
+  PFX = who.endsWith('(stab)') ? 'S:' : '';
   cmpRec(STAFF as unknown as Rec, ao, au, who, PTR.staff);
   const ro = rowsO + 79 * ((ao - sbO) / 0x6e), ru = rowsU + 79 * ((au - sbU) / 0x6e);
   cmpRec(ROW as unknown as Rec, ro, ru, who, { 0: 'skip', 4: 'skip' });
@@ -153,6 +167,7 @@ for (const [ao, au, who] of [...pairs, ...staffPairs]) {
     if (io >= 0 && iu >= 0) cmpRec(CONTRACT as unknown as Rec, cmo + 80 * io, cmu + 80 * iu, who + ' ' + k, { 0x00: 'skip', 0x04: 'skip' });
   }
 }
+PFX = '';
 // ---- klubbens manager +0xcf: samme person (navn) i oraklet og i spillet (GameState → +0xcf) ----
 {
   let same = 0, diff = 0, uNull = 0, oNull = 0; const ex: string[] = [];
@@ -174,7 +189,7 @@ for (const [ao, au, nm] of clubPairs) {
   if (no && nu && O.s32(no) === U.s32(nu)) cmpRec(NATION as unknown as Rec, no, nu, `nation ${O.s32(no)} (${nm})`, { 0x71: 'skip' });
 }
 console.log(`sammenlignet: staff ${nStaff}`);
-const rows = [...stats].filter(([k]) => !ONLY || k.startsWith(ONLY + '.') || k.startsWith(ONLY));
+const rows = [...stats].filter(([k]) => !ONLY || k.replace(/^S:/, '').startsWith(ONLY));
 // nation tælles flere gange (pr. klub) – vises dog
 rows.sort((a, b) => b[1].diff - a[1].diff);
 for (const [k, s] of rows) {
@@ -182,7 +197,7 @@ for (const [k, s] of rows) {
   console.log(`${k.padEnd(28)} ens ${String(s.same).padStart(6)} afv ${String(s.diff).padStart(6)} (vi0 ${s.u0}, o0 ${s.o0})  ${s.ex.join(' | ')}`);
 }
 const tot = (p: string) => rows.filter(([k]) => k.startsWith(p)).reduce((a, [, s]) => [a[0] + s.same, a[1] + s.diff], [0, 0]);
-for (const p of ['staff.', 'player.', 'pref.', 'nonplayer.', 'row.', 'contract.', 'club.', 'nation.']) {
+for (const p of ['staff.', 'player.', 'pref.', 'nonplayer.', 'row.', 'contract.', 'club.', 'nation.', 'S:staff.', 'S:nonplayer.', 'S:row.', 'S:contract.']) {
   const [a, b] = tot(p); const fe = rows.filter(([k, s]) => k.startsWith(p) && s.diff === 0).length, fa = rows.filter(([k, s]) => k.startsWith(p) && s.diff > 0).length;
   console.log(`# ${p.padEnd(11)} værdier ens ${a} afv ${b}; felter ens ${fe} afv ${fa}`);
 }
@@ -202,20 +217,21 @@ if (process.env.READS) {
   const NM = g.cmMemN ?? 20000;
   const AREAS: [string, number, number, number][] = [['staff', 0x10000000, 0x6e, NM], ['player', 0x20000000, 0x46, NM], ['club', 0x30000000, 0x245, 20000], ['nation', 0x38000000, 0x200, 300], ['contract', 0x50000000, 80, 3 * NM], ['row', 0x58000000, 79, NM]];
   const cnt = new Map<string, number>();
+  const SIDS = new Set(staffPairs.map(([, au]) => (au - sbU) / 0x6e));   // stabens (parrede) hukommelses-id'er → 'S:'
   const P = SparseMem.prototype as unknown as Record<string, (a: number) => number>;
   for (const k of ['u8', 'u16', 'u32', 'f32', 'f64']) {
     const f = P[k];
     P[k] = function (this: unknown, a: number) {
       const x = a >>> 0;
-      for (const [nm, b, sz, n] of AREAS) if (x >= b && x < b + sz * n) { const key = `${nm}.${((x - b) % sz).toString(16)}`; cnt.set(key, (cnt.get(key) ?? 0) + 1); break; }
+      for (const [nm, b, sz, n] of AREAS) if (x >= b && x < b + sz * n) { const ix = Math.floor((x - b) / sz), key = `${SIDS.has(ix) && nm !== 'club' && nm !== 'nation' ? 'S:' : ''}${nm}.${((x - b) % sz).toString(16)}`; cnt.set(key, (cnt.get(key) ?? 0) + 1); break; }
       return f.call(this, a);
     };
   }
   const d0 = g.date;
   while (g.date === d0 || !g.dayDone) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); if (g.date > addD(d0, 1)) break; }
   const byOff = new Map<string, Stat>();
-  for (const [k, s] of stats) { const [r, f] = k.split('.'); const nm = names(({ staff: STAFF, player: PLAYER, contract: CONTRACT, club: CLUB, nation: NATION, row: ROW } as Record<string, Rec>)[r] ?? ({ name: r, size: 0 } as Rec)); const off = [...nm].find(([, v]) => v === f.replace(/\(.*$/, ''))?.[0] ?? parseInt(f.replace('+0x', ''), 16); byOff.set(`${r}.${off.toString(16)}`, s); }
-  const top = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, +(process.env.READS) || 60);
+  for (const [k, s] of stats) { const [r, f] = k.split('.'); const nm = names(({ staff: STAFF, player: PLAYER, contract: CONTRACT, club: CLUB, nation: NATION, row: ROW } as Record<string, Rec>)[r.replace(/^S:/, '')] ?? ({ name: r, size: 0 } as Rec)); const off = [...nm].find(([, v]) => v === f.replace(/\(.*$/, ''))?.[0] ?? parseInt(f.replace('+0x', ''), 16); byOff.set(`${r}.${off.toString(16)}`, s); }
+  const top = [...cnt].filter(([k]) => !process.env.READS_S || k.startsWith('S:')).sort((a, b) => b[1] - a[1]).slice(0, +(process.env.READS) || 60);
   console.log(`\n== læsninger ${g.date} (post.forskydning: antal | rundtur ens/afv)`);
   for (const [k, n] of top) { const s = byOff.get(k); console.log(`${k.padEnd(14)} ${String(n).padStart(9)}  ${s ? `ens ${s.same} afv ${s.diff}` : '(ikke sammenlignet/ingen afv-post)'}`); }
 }
