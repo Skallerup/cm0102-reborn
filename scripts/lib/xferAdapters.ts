@@ -6,7 +6,8 @@ import type { CmCtx } from '../../src/game/cmMem';
 import { getContract } from '../../src/game/cmMem';
 import { weightedValue_8e7b50, totalValue_8e7a70, type BidTerms, type ValueCtx } from '../../src/game/cmTransferBid';
 import type { PortAd } from './portAdapters';
-import { mustAccept_8cd240, type SlMem } from '../../src/game/cmShortlistGame';
+import { mustAccept_8cd240, slFastRejectTest, type SlMem } from '../../src/game/cmShortlistGame';
+import type { CmMem } from '../../src/game/cmMem';
 
 const s8 = (v: number) => (v << 24) >> 24, s16 = (v: number) => (v << 16) >> 16;
 const STAFF = 0xae23bc, CLUBS = 0xae23b4, FINTAB = 0xae2a38;
@@ -88,7 +89,13 @@ export function xferAdapters(closure: Set<number>): PortAd[] {
   no(0x8c0810, 'cmTransferBid.aiReview / cmShortlistGame.review_840d80', 'porten dækker 0x8c0a09–0x8c0a45 (M og vurderingen), ikke funktionens handlinger (0x8be300/0x8bfcb0, rand)');
   no(0x8c0080, 'cmShortlistGame.moveInterest / cmTransferTalks.cmAcceptBid', 'porten dækker viljen @0x8c01c2–0x8c0220; funktionen afslutter handlen (0x8c8090/0x85fc50/0x8d8310 …)');
   no(0x8c8fd0, 'cmTransferBid.clauseOption', 'opretter et nyt TRANSFER_OFFER (operator new) – svaret er en peger; porten giver BidTerms');
-  no(0x83f3a0, 'cmShortlistGame.fastReject / cmStaffMove.findStaffTarget', 'tager spillets objekter (R/GameState), ikke hukommelsen');
+  // 0x83f3a0: spillet kører den OVERSATTE funktion (cmSlMem) med hastighedskrogen fastReject på 0x83fa25 (kandidatløkkens billige frasortering i TS).
+  // Testen: krogen installeres (ACTIVE = { c, m, slm }) og den oversatte kører på samme ramme (svar null) – oraklets indre kald springes over
+  // (krogen springer læsende kald over for de afviste), sammenligningen er talrækken, de efterfølgende kald og bytes.
+  if (closure.has(0x83f3a0)) add({ adr: 0x83f3a0, name: 'cmShortlistGame.slFastRejectTest (fastReject @0x83fa25)', f: (c) => {
+    slFastRejectTest({ c, m: c.m as CmMem, slm: c.m.u32(c.m.u32(0xde1f54) + 0x856) });
+    return null as unknown as number;
+  } });
   no(0x843e10, 'transfers.refusedBy', 'tager spillets objekter (Player), ikke hukommelsen');
   return out;
 }

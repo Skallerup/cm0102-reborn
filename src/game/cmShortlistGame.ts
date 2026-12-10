@@ -1159,6 +1159,12 @@ export const FR_DIAG: { st: number; club: number; m?: CmMem; rej?: (k: number, s
  *  Kaldene i frasorteringen (slCall – nye processortilstande) får stakken under 0x83f3a0's (før lå den ved `top`, oven i 0x83f3a0's egen
  *  ramme: argumenterne og de gemte registre blev overskrevet – uden følger, da 0x83f3a0 ikke læser dem igen, men skrøbeligt). */
 function fastReject(R: X86): number { return stackBelow(R, fastRejectLoop); }
+/** (exact-phase --port 83f3a0, kun værktøj) 0x83f3a0's frasortering (PC_HOOK 0x83fa25) på en hukommelse uden spillets objekter: den bruger kun
+ *  S.c, S.m, S.slm (og S.frDay som cache). null: krogen og ACTIVE fjernes igen. */
+export function slFastRejectTest(S: Pick<SlMem, 'c' | 'm' | 'slm'> | null): void {
+  ACTIVE = S as SlMem | null;
+  if (S) PC_HOOK[0x83fa25] = fastReject; else delete PC_HOOK[0x83fa25];
+}
 function fastRejectLoop(R: X86): number {
   const m = R.m;
   const fc = FRHOIST && ACTIVE ? frCtx(R, ACTIVE) : null;

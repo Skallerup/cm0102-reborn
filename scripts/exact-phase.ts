@@ -32,6 +32,7 @@ const IMPLICIT_THIS: Record<number, (m: SparseMem) => number> = {
 const GEN_ADRS = Object.keys(GEN).map(Number).sort((x, y) => x - y);
 const FEND = (a: number) => { for (const x of GEN_ADRS) if (x > a) return x; return a + 0x1000; };
 import { slmOf } from '../src/game/cmShortlist';
+import { slFastRejectTest, FR_STATS } from '../src/game/cmShortlistGame';
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
 import { implGet as IMPLGET, API, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
@@ -336,7 +337,7 @@ async function main() {
       const hdr = `PORT 0x${a.toString(16)} ${p.name} (kaldt ${cnt0.get(a) ?? 0}×)`;
       if (!p.f) { console.log(`${hdr}: ikke testbar – ${p.why}`); continue; }
       let r: ReturnType<typeof runB>;
-      try { r = runB(p); } catch (e) { console.log(`${hdr}: AFVIGER – undtagelse ${String(e).slice(0, 200)}`); continue; }
+      try { r = runB(p); } catch (e) { console.log(`${hdr}: AFVIGER – undtagelse ${String(e).slice(0, 200)}`); continue; } finally { slFastRejectTest(null); }
       const first = r.ev.find((x) => !known.has(x.sig));
       let sh = '';
       if (((first || r.err) || (args.includes('--shadow') && p.pure)) && !EADR.has(a)) {   // --shadow: rene porte også svar for svar (udskiftningen ses kun, hvis svaret bruges)
@@ -344,6 +345,7 @@ async function main() {
         let r2: ReturnType<typeof runB> | null = null; try { r2 = runB(p, true); } catch (e) { sh = ` [skygge: undtagelse ${String(e).slice(0, 120)}]`; }
         if (r2) { const f2 = r2.ev.find((x) => !known.has(x.sig)); sh = ` [skygge: ${f2 || r2.err ? 'AFVIGER' + (f2 ? ' – ' + f2.txt.slice(0, 240) : '') : 'ens'}]`; }
       }
+      if (a === 0x83f3a0) console.log(`    frasorteringen (FR_STATS): ${Object.values(FR_STATS).reduce((x, y) => x + y, 0)} afgørelser`);
       console.log(`${hdr}: ${first || r.err ? 'AFVIGER' : 'ens'} (rand ${r.nr}/${R.length}, kald ${r.ne}/${E.length})${first ? ' – ' + first.txt.slice(0, 320) : ''}${r.err ? ' – FEJL ' + r.err.slice(-220) : ''}${sh}`);
     }
     return;
