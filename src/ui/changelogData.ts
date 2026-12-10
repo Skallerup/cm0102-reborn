@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.87',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når en spiller både har et forlængelsestilbud fra sin klub og bud fra andre klubber, afgør han dem nu samtidig på én fælles beslutningsdag og vælger det bedste – som i originalen.", en: "When a player has both a renewal offer from his club and bids from other clubs, he now decides on all of them together on one shared decision day and picks the best – as in the original." },
+    ],
+  },
+  {
     version: '0.48.86',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
