@@ -28,7 +28,7 @@ import { blockedMoveReaction, playerPraises, targetReaction, type RejectReason }
 import type { Club, Contract, ContractClauses, GameState, Player, Role, TransferOffer } from './types';
 import { aiContract, cmAiTerms, cmContractAnswer, cmMoveInterest, cmOfferTerms, cmTalkDemand } from './cmContractGame';
 import { cmBoardWageAllow, cmFundsAfterDeal, cmFundsNow, cmTransferBudget } from './cmBudget';
-import { cmCmOn, cmCmScope } from './cmContractManager';
+import { cmCmDropRenewal, cmCmOn, cmCmRenewal, cmCmScope, cmCmSetDecision } from './cmContractManager';
 import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, cmWhy, offerTerms, setTalksCollapse } from './cmTransferTalks';
 import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
@@ -2334,6 +2334,7 @@ export function cmShortlistApply(events: SlEvent[]) {
       if (v > 14) v = 14;
       o.respondBy = addDays(g.date, v);
       for (const x of mine) x.respondBy = o.respondBy;
+      cmCmSetDecision(g, p.id, o.respondBy);   // (0x4cd230: også kontraktfasens fornyelse – samme post)
     }
     if (human7) cm7News(o, p, buyer, e);
     // add_transfer_offer 0x8be300: køberens gamle (lukkede) bud på ham i tabellen fjernes (remove_offer 0x8d0f60), det nye tager pladsen
@@ -2447,6 +2448,15 @@ function cmBidNewsOthers(o: TransferOffer, p: Player, buyer: Club, e?: SlBid): v
 /** målinger (fejlsøgning): computer → computer-svarene på ønskelisternes bud */
 export const CM_AIAI = { must: 0, delayed: 0, money: 0, declined: 0, noContract: 0, free: 0, freeRefused: 0, freeDone: 0, pre: 0, preFut: 0, preDone: 0, loan: 0, loanOk: 0, bid: 0, accept: 0, counter: 0, counterOk: 0, reject: 0, refused: 0, withdrawn: 0, follow: 0, review: 0, rebid: 0, rules: 0, done: 0, open: 0, openDays: 0 };
 const cmOpen = (o: TransferOffer) => o.status === 'pending' || o.status === 'countered' || o.status === 'negotiating';
+/** schedule_offer_decision 0x4cd230: personen har ÉN beslutningspost (art 3) – et nyt tilbud på listen +0x34 ugyldiggør den gamle og lægger en ny,
+ *  og 0x4cd9c0 → 0x4ce4e0 afgør ALLE hans tilbud på dens dag. Hans andre forhandlede bud (kontrakttilbuddene) og kontraktfasens fornyelse
+ *  (g.cmCm.dec – cmContractManager.ts cmCmSetDecision) får derfor samme dag. Før havde hvert bud sin egen dag og fornyelsen sin (oraklet e1,
+ *  3961 kl. 1580: fornyelsens dag flyttes 330 → 332 → 333 → 338 → 340 af buddene T5/T72/T146/T178) */
+function cmPersonDate(pid: number, iso: string): void {
+  const g = gs();
+  for (const x of g.offers) if (x.player === pid && x.status === 'negotiating' && (x.cmAi || x.cmLoanH) && x.cmK) x.respondBy = iso;
+  cmCmSetDecision(g, pid, iso);
+}
 /** CM 01/02: menneskets lejebud til en computerklub. add_transfer_offer 0x8be300 giver svartiden 0x8cc5b0 (+ 0x8c6220, regnet første gang
  *  dagens behandling ser buddet, fra buddets dag); på svardagen process_due_offer 0x8c63a0 (tilstand 0, +0x1f = 1) →
  *  shortlist_manager_predict_selling_club_response 0x84af00(sælger, staff, 0, 0, køber, −1, −1, 1): 0 = ja → tilstand 8 og nyheden
@@ -2471,6 +2481,7 @@ function cmHumanLoanDue(o: TransferOffer, cx: SlDueCtx | null) {
     o.cmLoanH = true;
     o.cmK = LOAN_K;
     o.respondBy = addDays(g.date, Math.min(cx.rand(p.id, o.buyer)(5) + 1, Math.max(1, cx.delay(p.id, o.buyer, 0x4cd230))));
+    cmPersonDate(p.id, o.respondBy);
   } else {
     o.status = 'rejected';
     asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'transfer.cmLoanRejected', params, link: { kind: 'player', id: p.id } }));
@@ -2680,6 +2691,7 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
           if (!cmAiOfferContract(o, p, cx)) { closed = true; continue; }
           o.status = 'negotiating';
           o.respondBy = addDays(g.date, Math.min(cx.rand(p.id, buyer.id)(5) + 1, Math.max(1, cx.delay(p.id, buyer.id, 0x4cd230))));
+          cmPersonDate(p.id, o.respondBy);
         }
         continue;
       }
@@ -2692,6 +2704,7 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
         if (!cmAiOfferContract(o, p, cx)) { closed = true; continue; }
         o.status = 'negotiating';
         o.respondBy = addDays(g.date, Math.min(cx.rand(p.id, buyer.id)(5) + 1, Math.max(1, cx.delay(p.id, buyer.id, 0x4cd230))));
+        cmPersonDate(p.id, o.respondBy);
         continue;
       }
       if (o.loan) {
@@ -2707,6 +2720,7 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
         o.status = 'negotiating';
         o.cmK = LOAN_K;
         o.respondBy = addDays(g.date, Math.min(cx.rand(p.id, buyer.id)(5) + 1, Math.max(1, cx.delay(p.id, buyer.id, 0x4cd230))));
+        cmPersonDate(p.id, o.respondBy);
         continue;
       }
       CM_AIAI.bid++;
@@ -2726,6 +2740,7 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
         if (!cmAiOfferContract(o, p, cx)) { closed = true; continue; }
         o.status = 'negotiating';
         o.respondBy = addDays(g.date, Math.min(cx.rand(p.id, buyer.id)(5) + 1, Math.max(1, cx.delay(p.id, buyer.id, 0x4cd230))));
+        cmPersonDate(p.id, o.respondBy);
       } else if (r.kind === 'counter') {
         o.status = 'countered';
         o.cmCounter = { ...r.terms, swap: [...r.terms.swap] };
@@ -2760,6 +2775,7 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
       // aftalt 0xb, arbejdstilladelse 0xa, afvist 0xf – de blokerer ikke (før ventede vi på enhver forhandling uden cmK)
       if (g.offers.some((x) => x !== o && x.player === p.id && (x.status === 'pending' || x.status === 'countered'))) {
         o.respondBy = addDays(g.date, 2);
+        cmPersonDate(p.id, o.respondBy);   // 0x4cd6d0(staff, i dag + 2, 3): personens nye post – alle hans tilbud (også fornyelsen)
         // (menneskets forfaldne kontrakttilbud udsættes med – beslutningsdagen er spillerens, ikke tilbuddets)
         for (const h of g.offers) if (cmTalksPending(h) && h.player === p.id && h.cmTalks!.due && h.cmTalks!.due <= g.date) h.cmTalks = { ...h.cmTalks!, due: o.respondBy };
         continue;
@@ -2769,8 +2785,16 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
       // 0x4cc490 lægger det på samme liste: point som i cmTalksDaily (cmContractAnswer). Taber det → 0x8c28c0: "<X> rejects {Klub}")
       const cands = g.offers.filter((x) => x.player === p.id && x.status === 'negotiating' && !!g.clubs[x.buyer]
         && (((x.cmAi || x.cmLoanH) && x.cmK && (!humanClub0(g, x.buyer) || x.cmLoanH)) || (cmTalksPending(x) && isHumanClub(x.buyer))));
+      // kontraktklubbens fornyelse (kontraktfasen 0x4cda70 – g.cmCm.off, +0x59 = −1) står på samme liste og konkurrerer med samme point
+      // (0x4ce4e0's egen klub: x hæves til 3,15 ved point ≥ 0,99 – det gør f = max(x; 3,15) i forvejen). Før afgjorde kontraktfasen den alene på
+      // sin egen dag (oraklet e1 5621: fornyelsen og T145 afgøres begge 6/12 – T145 aftalt, fornyelsen afvist)
+      const ren = cmCmRenewal(g, p.id);
       let best = 2.75, win: TransferOffer | null = null;
+      if (ren) { const t = cx.decide(p.id, p.club, ren); if (t > best) best = t; }
       for (const x of cands) { const t = x.cmK ? cx.decide(p.id, x.buyer, x.cmK) : cmTalksScore(x, p) ?? 0; if (t > best) { best = t; win = x; } }
+      // et bud vandt: fornyelsen afvises (0x4cecaf: +0x50 = 1; 0x4cf096: ud af listen). Fornyelsen vandt eller intet: buddene afvises nedenfor, og
+      // kontraktfasen afgør fornyelsen i dag (personens post – samme dag, tidspunkt 2) – den skriver under eller afviser med svaret 0x4d49a0
+      if (ren) { if (win) cmCmDropRenewal(g, p.id); else cmCmSetDecision(g, p.id, g.date); }
       for (const x of cands) {
         if (x === win) continue;
         if (!x.cmK) { cmTalksRejected(x, p); continue; }

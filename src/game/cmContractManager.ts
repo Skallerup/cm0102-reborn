@@ -103,6 +103,54 @@ const FOREIGN = ENV.CM_CM_FOREIGN !== '0';
  *  der er startet med CONTRACT_MANAGER (g.cmCmMgr – newgame.ts; 2026/27 fra 20/11). Ældre 2026/27-spil beholder spillets egne forlængelser. */
 export const cmCmOn = (g: GameState) => !OFF && (cmActive(g) || (cmLogic(g) && g.cmCmMgr === 1)) && !g.draft;
 
+// ---------------------------------------------------------------- én tilbudsliste +0x34 og én beslutningspost pr. person
+// Originalen har ALLE personens tilbud – kontraktklubbens fornyelse (0x4cda70, +0x59 = −1) og købernes kontrakter fra buddene (0x8c1e40 →
+// 0x4cc490, +0x59 = buddet) – på CONTRACT_MANAGER's liste +0x34 og ÉN art 3-post pr. person (0x4cd230: hvert nyt tilbud ugyldiggør den gamle og
+// lægger en ny). På postens dag afgør 0x4ce4e0 dem i én konkurrence. Hos os ligger fornyelsen i g.cmCm.off/dec og buddene i g.offers
+// (transfers.ts cmAiAiDue afgør): de tre funktioner her binder dem sammen (transfers.ts cmPersonDate/afgørelsen, og cmContractManagerMemGen's
+// tilbageskrivning: buddene følger personens post).
+const hexB = (h: string, i: number) => parseInt(h.slice(2 * i, 2 * i + 2), 16);
+const hexS32 = (h: string, i: number) => (hexB(h, i) | (hexB(h, i + 1) << 8) | (hexB(h, i + 2) << 16) | (hexB(h, i + 3) << 24));
+const isRenewal = (p: Player, h: string) => hexS32(h, 0x59) === -1 && hexB(h, 0x50) === 0 && hexB(h, 0x62) !== 0 && hexS32(h, 4) === p.club;
+/** kontraktfasens ventende fornyelse til spilleren (posten på +0x34 fra kontraktklubben: +0x59 = −1, +0x50 = 0, +0x62 ≠ 0) – kontraktens 0x50
+ *  bytes (+0 = spiller-id'et som 0x4cc490's kopi af kontrakten) eller null */
+export function cmCmRenewal(g: GameState, pid: number): number[] | null {
+  const S = g.cmCm, p = g.players[pid];
+  if (!S || !p || !cmCmOn(g) || !cmCmScope(g, p)) return null;
+  for (const [id, h] of S.off) {
+    if (id !== pid || !isRenewal(p, h)) continue;
+    const k: number[] = [];
+    for (let i = 0; i < 0x50; i++) k.push(i < 4 ? (pid >>> (8 * i)) & 0xff : hexB(h, i));
+    return k;
+  }
+  return null;
+}
+/** 0x4cd230 for et tilbud fra et bud: personens art 3-post (ugyldiggjort og lagt på ny) får dagen `iso` (tidspunkt 2). Kun for en person, der har en
+ *  post eller en fornyelse på listen – ellers har kontraktfasen intet at afgøre for ham (buddene selv bærer dagen i respondBy). */
+export function cmCmSetDecision(g: GameState, pid: number, iso: string): void {
+  const S = g.cmCm;
+  if (!S || !cmCmOn(g)) return;
+  if (!S.dec.some((d) => d[0] === pid && d[4] === 3) && !cmCmRenewal(g, pid)) return;
+  const dec = S.dec.filter((d) => !(d[0] === pid && d[4] === 3));
+  const [d, y] = isoDay(iso);
+  const e = [pid, d, y, 2, 3];
+  const key = (x: number[]) => (x[2] * 400 + x[1]) * 4 + x[3];
+  let i = dec.findIndex((x) => key(x) > key(e));
+  if (i < 0) i = dec.length;
+  dec.splice(i, 0, e);
+  S.dec = dec;
+}
+/** 0x4ce4e0, når et bud vandt: fornyelsen afvises og fjernes (0x4cf096: +0x38, ud af +0x34, rækkens +8 − 1), personens post er brugt
+ *  (0x4cd9c0: −1), og rækkens +0xb mister 0x80 (0x4cf2xx: bedste tilbud fundet) */
+export function cmCmDropRenewal(g: GameState, pid: number): void {
+  const S = g.cmCm, p = g.players[pid];
+  if (!S || !p) return;
+  S.off = S.off.filter(([id, h]) => id !== pid || !isRenewal(p, h));
+  S.dec = S.dec.filter((d) => !(d[0] === pid && d[4] === 3));
+  const rb = (S.row[pid] ?? 0) & 0x7f;
+  if (rb) S.row[pid] = rb; else delete S.row[pid];
+}
+
 /** [0xae2330]: exe-konstanten 31/8-2001 (cmMem.ts DATE_2330) – blok 0x4c81a3 kører derfor kun i den første sommer af et spil fra 2001 */
 const date2330 = (): number => dayNum(DATE_2330);
 
@@ -561,6 +609,12 @@ function* cmContractManagerMemGen(g: GameState, renew?: Player[], ext?: Player[]
   S.off = offs.filter(([pid]) => live(pid));
   S.dec = dec.filter((d) => live(d[0]));
   for (const k of Object.keys(S.row)) if (!live(+k)) delete S.row[+k];
+  // 0x4cd230/0x4cd6d0: personens ene art 3-post – hans forhandlede bud (kontrakttilbuddene på +0x34) afgøres på postens dag (0x4cd9c0 → 0x4ce4e0)
+  for (const d of S.dec) {
+    if (d[4] !== 3) continue;
+    const iso = dayIso(d[1], d[2]);
+    for (const o of g.offers) if (o.player === d[0] && o.status === 'negotiating' && (o.cmAi || o.cmLoanH) && o.cmK) o.respondBy = iso;
+  }
   CMD_STATS.cand += cands.length; CMD_STATS.clubs += clubs.size; CMD_STATS.signed += signed.length;
   if (t0) CMD_STATS.ms += performance.now() - t0;
   (m as { release?: () => void }).release?.();
