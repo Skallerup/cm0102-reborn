@@ -58,7 +58,7 @@ import type { Club, GameState, Player, Staff, StaffRole } from './types';
 import { npStaffMap, playingStaffPlayer } from './cmRetire';
 import { cmGbp } from './cmMoney';
 import { addNews } from './state';
-import { cmStaffOn, cmRand, clubRepMem, cmPlanKick } from './cmPlayerData';
+import { cmStaffOn, cmRand, clubRepMem, cmPlanKick, cmStaffClubHistPush } from './cmPlayerData';
 import { boardEnv, job3d, memStaffPerson, sharedScope, staffJobInterest } from './cmBoardGame';
 import { isoToCm, repFor, scoreStaffForJob, type BoardEnv, type Person } from './cmBoard';
 import { bookBlockEur, K as CMK } from './cmFinance';
@@ -774,6 +774,7 @@ export function* cmStaffMovesDailyGen(g: GameState): DayGen {
     }
     // 0x8c9720's start: jobkoden +0x3d ([esp+0x34] @0x8c97b3) og kontraktens klub 0x4cf5a0 ([esp+0x24]) før skiftet
     const left = s.club, leftJob = job3d(s) & 0xff, leftK = !!s.club && s.wage !== 0;
+    cmStaffClubHistPush(g, s, left, leftK);                                     // 0x8c9720 @0x8ca00d: klubhistorikken (rækken +0xe..+0x26)
     const last = s.career?.[s.career.length - 1];
     if (last && !last.to && s.club) { last.to = g.date; last.why = 'poached'; }
     (s.career ??= []).push({ club: m.c, from: g.date });

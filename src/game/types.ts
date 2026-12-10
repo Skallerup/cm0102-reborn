@@ -445,6 +445,8 @@ export interface Staff {
   cmHid?: number[];
   /** personpostens +0x3e (ankomstdatoen, ISO) */
   cmJoined?: string;
+  /** rækkens klubhistorik +0xe..+0x26 (0x8c9720 @0x8ca00d, cmStaffClubHistPush): [klub, u8 år] × højst 5, ældste først */
+  cmClubHist?: number[];
   /** personpost +0x24/+0x28: landsholdet (nations-id i databasen, −1 = intet) og jobbet dér – viljen 0x844780 (cmBoardInterest.ts) */
   cmNat?: [number, number];
   /** personpost +0x1e: anden nationalitet (indeks i nations; udeladt = ingen) – profilens fødselslinje 0x874d1e ("Brazilian/Italian.") */

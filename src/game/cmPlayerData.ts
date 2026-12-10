@@ -13,7 +13,7 @@
 // (hash af spillets frø, spilleren og datoen), så spillets rng er uændret.
 
 import { dayBeat, drain, type DayGen } from './dayProgress';
-import type { Fixture, GameState, MatchReport, Player } from './types';
+import type { Fixture, GameState, MatchReport, Player, Staff } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
 import { rand90cfc0 } from './rng';
@@ -1475,6 +1475,17 @@ export function cmClubHistPush(g: GameState, p: Player, from: number): void {
   const yrs = ((+g.date.slice(0, 4) & 0xff) - (j ? +j.slice(0, 4) & 0xff : 0)) & 0xff;
   const h = [...(p.cmClubHist ?? []), old, yrs];
   p.cmClubHist = h.length > 10 ? h.slice(h.length - 10) : h;
+}
+
+/** samme vej (0x8c9720 @0x8c9fd6–0x8ca0a0) for staben: stabsskifterne mellem klubber går gennem 0x8c3310 → 0x8c34e0 → 0x8c9390 → 0x8c9720
+ *  (cmStaffMove.ts computerens bud, cmStaff.ts menneskets tilbud). Har personen en kontrakt med en klub (0x4cf5a0: klub og løn), skubbes
+ *  rækkens historik én plads og sidste plads får den gamle klub + u8(årstal − ankomstår +0x40) – ankomstdatoen (Staff.cmJoined) er endnu
+ *  den gamle. En klubløs (0x8cb6d0, ingen kontrakt) får ingen post. Oraklet 31/1-02: 59 parrede stabspersoner med en post, alle før −1. */
+export function cmStaffClubHistPush(g: GameState, s: Staff, from: number, hadContract: boolean): void {
+  if (!from || !hadContract || !cmStaffOn(g)) return;
+  const yrs = ((+g.date.slice(0, 4) & 0xff) - (s.cmJoined ? +s.cmJoined.slice(0, 4) & 0xff : 0)) & 0xff;
+  const h = [...(s.cmClubHist ?? []), from, yrs];
+  s.cmClubHist = h.length > 10 ? h.slice(h.length - 10) : h;
 }
 
 /** en udlejet spiller, der sælges (transfers.ts completeTransfer – lejen ophører før skiftet): staff +0x39 er i 0x8c9720's lejevej moderklubben,

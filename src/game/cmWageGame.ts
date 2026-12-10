@@ -176,6 +176,11 @@ export function rowNoContract(m: SparseMem, id: number): void {
   for (let k = 0; k < 5; k++) { m.w32(r + 0xe + 5 * k, -1); m.w8(r + 0x12 + 5 * k, 0); }
   for (let k = 0; k < 10; k++) m.w32(r + 0x27 + 4 * k, -1);
 }
+/** rækkens klubhistorik +0xe..+0x26 (Player/Staff.cmClubHist – 0x8c9720 @0x8ca00d), ældste først, højrestillet i de 5 pladser */
+export function staffClubHist(m: SparseMem, id: number, h: number[] | undefined, cix: (c: number) => number): void {
+  if (!h) return;
+  for (let i = 0, k = h.length / 2; i < k; i++) { const r = ROWS0 + 79 * id + 0xe + 5 * (5 - k + i); m.w32(r, cix(h[2 * i])); m.w8(r + 4, h[2 * i + 1]); }
+}
 /** lejekontrakternes indeks (række +4): K0 + 80 · (LOAN_IX + id) = 0xa0000000 + 80 · id – uden for de andre områder */
 export const LOAN_IX = 0x1000000;
 /** (ønskelisternes hukommelse, `full`) en udlejet spiller som i originalen (oraklets billeder 1/9-01): staff +0x39 = lejeklubben, i BEGGE klubbers
@@ -513,6 +518,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
       staffBySid.set(id, s);
       npStaff.set(s.id, st);
       m.w32(st, id); noContract(id); m.w32(st + 0x39, a);
+      staffClubHist(m, id, s.cmClubHist, clubIdx);
       // alderen +0x18 og landet +0x1a (0x862720/0x864550 og udlændingeloftet 0x83a2d0 læser dem)
       m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
       // de skjulte egenskaber: full uden order alle +0x56..+0x5d (Staff.cmHid – personposten har dem i originalen; som cmSlMem.ts), ellers kun +0x57
@@ -586,7 +592,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
       if (st === undefined) {
         const id = gen++;
         st = staffAdr(id);
-        m.w32(st, id); noContract(id);
+        m.w32(st, id); noContract(id); staffClubHist(m, id, s.cmClubHist, clubIdx);
         m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
         m.w8(st + 0x57, s.cmHid?.[1] ?? 10);
         if (s.cmJoined) { const [d, y] = isoDay(s.cmJoined); m.w16(st + 0x3e, d); m.w16(st + 0x40, y); }

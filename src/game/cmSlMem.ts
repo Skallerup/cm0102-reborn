@@ -10,7 +10,7 @@ import type { GameState, Player, Staff } from './types';
 import { type CmCtx, type CmMem, G, SparseMem, writeMonthTables, cmAfter2330, writeDate2330 } from './cmMem';
 import { writeHolidayMem } from './cmHoliday';
 import { writeEuroMem } from './cmEuroMem';
-import { cmMemCall, installMemIdf, rowNoContract, writeHumanMgr, scanOf, writeKeyIds, writeLoanContract, LOAN_IX, KEY_NATIONS, OTHER_GLOBALS, NAT7F, STAFF0, PREC0, CLUB0, NAT0, DIV0, FIN0, K0, ROWS0, TM0, PTRS, natSquadClubs, type WageMem } from './cmWageGame';
+import { cmMemCall, installMemIdf, rowNoContract, staffClubHist, writeHumanMgr, scanOf, writeKeyIds, writeLoanContract, LOAN_IX, KEY_NATIONS, OTHER_GLOBALS, NAT7F, STAFF0, PREC0, CLUB0, NAT0, DIV0, FIN0, K0, ROWS0, TM0, PTRS, natSquadClubs, type WageMem } from './cmWageGame';
 import type { WantMem } from './cmContractGame';
 import { getMaxWage_5968d0, recalcWages_598370 } from './cmMaxWage';
 import { getClubFinance_5a0590 } from './cmWage';
@@ -634,6 +634,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     for (const [s, id] of staffIds.get(cid)!) {
       const st = staffAdr(id);
       m.w32(st, id); noContract(id); m.w32(st + 0x39, a);
+      staffClubHist(m, id, s.cmClubHist, ix);
       // alderen +0x18 og landet +0x1a (som cmWageGame.ts' stab): managerens kendskab 0x5408c0 (samme nation → 2) styrer 0x840d80's maske – uden
       // landet var alle klubløse "ukendte" (4: verdensomdømmet, 0x6e6340 → −10000 for regens med verdensomdømme 1), så næsten ingen klub satte
       // dem som mål (spilstarten: klubløse 25+ mål 3 mod oraklets 36)
@@ -678,7 +679,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
       if (st === undefined) {
         const id = gen++;
         st = staffAdr(id);
-        m.w32(st, id); noContract(id);
+        m.w32(st, id); noContract(id); staffClubHist(m, id, s.cmClubHist, ix);
         m.w8(st + 0x18, s.dob ? ageOn(s.dob, g.date) : 45); m.w32(st + 0x1a, natAdr(s.nation));
         m.w8(st + 0x57, s.cmHid?.[1] ?? 10);
         if (s.cmJoined) { m.w16(st + 0x3e, isoD(s.cmJoined)); m.w16(st + 0x40, isoY(s.cmJoined)); }

@@ -25,7 +25,7 @@ import { econ } from './econ';
 import { addNews } from './state';
 import { regionOf } from './leagues';
 import { hash01 } from './rng';
-import { cmActive, cmStaffOn } from './cmPlayerData';
+import { cmActive, cmStaffOn, cmStaffClubHistPush } from './cmPlayerData';
 import { cmGbp } from './cmMoney';
 import { staffShown, judgeAbility, recPositions } from './engine/grid/roleScore';
 import { combineScore, positionFactor } from './engine/grid/subs';
@@ -436,6 +436,7 @@ function completeStaffOffer(g: GameState, s: Staff, club: import('./types').Club
   recordStaffMove(s, o.club, fee);
   // 0x8c9720 @0x8ca1d8: jobkoden og kontraktklubben før skiftet – den gamle computerklub ansætter en klubløs (cmStaffMove.ts hireClubless_8cb6d0)
   const left = s.club, leftK = !!s.club && s.wage !== 0, leftJob = cmJobCode(s);
+  cmStaffClubHistPush(g, s, left, leftK);   // 0x8c9720 @0x8ca00d: klubhistorikken (rækken +0xe..+0x26)
   bumpScan(); s.club = o.club;
   s.role = o.role;
   // en cmExtra-person bliver almindelig stab i klubben
