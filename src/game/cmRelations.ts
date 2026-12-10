@@ -24,7 +24,7 @@
 import type { Club, GameState, Player, Staff } from './types';
 import { ATTRS } from './attributes';
 import { cmLogic, cmMediaOn, cmRand, setRelFlagHook } from './cmPlayerData';
-import { ageOn } from './dates';
+import { ageCm } from './dates';
 import { isHumanClub } from './humans';
 
 export type Person = Player | Staff;
@@ -234,7 +234,7 @@ function personLoop(g: GameState, p: Player, squadOf: SquadOf, day: number, doy:
   if (!k10) return;
   const rand = cmRand(g.seed ?? 0, p.id, day, 0x5d6f15);
   if (rand(hidOf(p, 'professionalism') + 5) !== 0 && rand(hidOf(p, 'temperament') + 5) !== 0 && rand(hidOf(p, 'pressure') + 5) !== 0) return;
-  let edi = hidOf(p, 'sportsmanship') + s8(ageOn(p.dob, g.date)) + hidOf(p, 'loyalty') + hidOf(p, 'pressure') + hidOf(p, 'professionalism');
+  let edi = hidOf(p, 'sportsmanship') + s8(ageCm(p.dob, g.date)) + hidOf(p, 'loyalty') + hidOf(p, 'pressure') + hidOf(p, 'professionalism');
   if (rand(hidOf(p, 'loyalty')) === 0) edi -= 3;
   if (rand(hidOf(p, 'pressure')) === 0) edi -= 5;
   if (k10.b45 !== 0 || rand(100) === 0) {
