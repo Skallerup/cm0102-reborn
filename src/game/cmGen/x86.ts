@@ -20,8 +20,8 @@ export const API_BY_ADDR = new Map<number, string>();
 export const HOSTFN = new Map<number, { n: number; f: (R: X86, a: number[]) => number }>();
 /** håndindsatte genveje i en oversat funktion (f_83f3a0.ts ved 0x83fa25): ny pc eller 0 = fortsæt som oversat */
 export const PC_HOOK: Record<number, ((R: X86) => number) | undefined> = {};
-/** fejlsøgning: kaldes ved hver blok (pc) når on */
-export const TRACE: { on: boolean; f?: (pc: number, R: X86) => void } = { on: false };
+/** fejlsøgning: kaldes ved hver blok (pc) når on; x86ts-funktioner (fx f_5ce2d0) fortsætter ved en returneret pc ≠ 0 (exact-phase --port for blokporte) */
+export const TRACE: { on: boolean; f?: (pc: number, R: X86) => number | void } = { on: false };
 export const STACK_TOP = 0x003f8000;
 let top = STACK_TOP;
 /** f(R) med nye processortilstandes stak (enter uden delt tilstand) under R's stak – til håndindsatte genveje (PC_HOOK), der kalder oversatte

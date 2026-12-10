@@ -9,7 +9,7 @@ export function f_5ce2d0(c: CmCtx, ecx: number, args: number[]): number {
   const R = enter(c, ecx, args);
   let pc = 0x5ce2d0;
   for (;;) {
-    if (TRACE.on) TRACE.f!(pc, R);
+    if (TRACE.on) { const np = TRACE.f!(pc, R); if (np) pc = np; }
     switch (pc) {
       case 0x5ce2d0:
         R.push((R.ebp >>> 0)); // 5ce2d0: push ebp

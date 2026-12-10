@@ -20,6 +20,7 @@ import { memRand } from './lib/memRand';
 import { HeapMap, HEAP_BASE } from './lib/heapMap';
 import { portAdapters, type PortAd } from './lib/portAdapters';
 import { FIT_STATS } from './lib/fitAdapters';
+import { BLOCK_STATS } from './lib/blockAdapters';
 import { installWinFs, FS } from './lib/winFs';
 import type { SparseMem, CmCtx } from '../src/game/cmMem';
 import { GEN as GEN0, GEN_N as GEN_N0, GEN_THIS as GEN_THIS0 } from '../src/game/cmGen';
@@ -252,6 +253,16 @@ async function main() {
       if (imp && !wt) return f(c, imp(m), a);
       return f(c, wt ? a[0] : 0, wt ? a.slice(1) : a);
     } };
+    if (PORT.blk) {
+      // blokport: ved blokkens pc (TRACE.f – x86ts-funktionerne fortsætter ved svaret) kører porten stille; oraklets kald fra blokken springes over
+      const B = PORT.blk; BLOCK_STATS.hits = BLOCK_STATS.ported = 0; TRACE.on = true;
+      TRACE.f = (pc, X) => {
+        if (pc !== B.pc) return 0;
+        BLOCK_STATS.hits++; quiet++; let np = 0; try { np = B.f(cp, X); } finally { quiet--; }
+        if (np) { BLOCK_STATS.ported++; if (quiet === 0) while (E[ne] && E[ne].ret >= B.pc && E[ne].ret < B.end) ne += 1 + E[ne].inner; }
+        return np;
+      };
+    }
     const pg = (_c0: CmCtx, ecx: number, ar: number[]): number => {
       const P = pendingX86(), RR = P ? enter(c, 0, []) : null;
       // delt kald: inv læser GEN_N || 2 stakargumenter – cdecl (GEN_N 0, antal ukendt) får 8, adapteren skærer til sine parametre (stdcall/thiscall: præcis GEN_N, ellers får parametre med standardværdi stakskrald)
@@ -271,7 +282,8 @@ async function main() {
       return v as number;
     };
     pgRef.g = pg;
-    if (!shadow) registerImpl(PORT.adr, (_c, ecx, ar) => inv(PORT.adr, pg, ecx, ar), true);
+    if (PORT.blk) { /* blokporten går gennem TRACE.f */ }
+    else if (!shadow) registerImpl(PORT.adr, (_c, ecx, ar) => inv(PORT.adr, pg, ecx, ar), true);
     else {
       // oraklet logger ikke funktionen (ingen E-linjer, fx 0x5408c0: dens underkald 0x53d980 står direkte i loggen) – en håndport, der inliner
       // underkaldene, ville skubbe lockstep ud af trit. Skyggetilstand: den oversatte kører (lockstep som i grundkørslen), derefter håndporten
@@ -334,6 +346,7 @@ async function main() {
       console.log(`liste ${nm}: ${b.toString(16)} kap ${x.s32(L + 0x10)} antal ${n} indeks ${x.s32(L + 0x18)} | ${[0, 1, 2, n - 1].map(ent).join(' ')}`);
     }
   }
+  if (PORT?.blk) { TRACE.on = false; TRACE.f = undefined; }
   if (PORT?.skip0) console.log(`    skip0: ${nskip0} af oraklets 0-svar-kald sprunget over`);
   return { m, mp, ourAl, ev, nr, ne, err, rbad };
   };
@@ -359,6 +372,7 @@ async function main() {
       // (exact-objports) hukommelsen efter fasen mod grundkørslen (den oversatte = oraklet): portens skrivninger, som rand/kald ikke afslører
       let md = FIT_STATS.calls ? ` [fitAdapters: ${FIT_STATS.calls} kald, ${FIT_STATS.fallback} oversat (helet), ${FIT_STATS.nul} oversat (staff NULL)]` : '';
       FIT_STATS.calls = FIT_STATS.fallback = FIT_STATS.nul = 0;
+      if (p.blk) md += ` [blok: ${BLOCK_STATS.hits} gange nået, ${BLOCK_STATS.ported} porteret]`;
       if (args.includes('--mem')) {
         const pa = (r.m as unknown as { pages: Map<number, Uint8Array> }).pages, pb = (base.m as unknown as { pages: Map<number, Uint8Array> }).pages;
         let nb = 0; const ex: string[] = [];
