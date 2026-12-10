@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.78',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Computerklubbernes lister over spillere pr. position bygges nu som i originalen hver 30. dag og sorteres videre fra dag til dag.", en: "AI clubs' per-position player lists are now rebuilt every 30 days and re-sorted from the previous day, as in the original." },
+    ],
+  },
+  {
     version: '0.48.77',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
