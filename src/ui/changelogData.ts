@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.94',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillernes alder skifter nu på samme dag som i originalen (fødselsdage efter 28/2 i skudår), også for kondition og træthed.", en: "Player ages now change on the same day as in the original (birthdays after 28 Feb in leap years), including for fitness and fatigue." },
+    ],
+  },
+  {
     version: '0.48.93',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
