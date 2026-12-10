@@ -228,7 +228,9 @@ async function main() {
         const P = pendingX86(), e0 = P ? P.ecx : ecx;
         const a8 = P ? Array.from({ length: GEN_N[PORT.adr] || 8 }, (_, i) => m.s32((P.esp + 4 + 4 * i) >>> 0)) : ar;
         const v = genW(cc, ecx, ar), nr0 = nr;
+        const SO = process.env.SHOUT !== undefined ? +process.env.SHOUT : -1, o1 = SO >= 0 ? m.u32(a8[SO] >>> 0) : 0;   // SHOUT=k: ud-parameteren (k'te argument) sammenlignes også
         quiet++; let w: number | undefined; try { w = PORT.f!(cp, e0 | 0, a8.map((x) => x | 0)); } finally { quiet--; }
+        if (SO >= 0 && m.u32(a8[SO] >>> 0) !== o1 && sbad++ <= NBAD) say(`s:o${ne}`, `skygge-ud #${ne}: ${PORT.adr.toString(16)}(${a8.map((x) => (x >>> 0).toString(16)).join(' ')}) oversat ${o1.toString(16)} håndport ${m.u32(a8[SO] >>> 0).toString(16)}`);
         if (nr !== nr0) say('s:rand', `skygge: håndporten brugte rand (${nr - nr0})`);
         const eq = w === undefined || w === null || (v | 0) === (w | 0) || ((w >>> 0) < 0x100 && (v & 0xff) === (w & 0xff)) || ((w >>> 0) < 0x10000 && (v & 0xffff) === (w & 0xffff));
         if (!eq && sbad++ <= NBAD) say(`s:${ne}`, `skygge-svar #${ne}: ${PORT.adr.toString(16)}(${(e0 >>> 0).toString(16)}; ${a8.map((x) => (x >>> 0).toString(16)).join(' ')}) oversat ${(v >>> 0).toString(16)} håndport ${(w! >>> 0).toString(16)}`);
