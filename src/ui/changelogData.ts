@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.96',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mediehistorier: spillere med god kampstatistik kan igen få den positive pressehistorie, som i originalen.", en: "Media stories: players with strong match stats can again get the positive press story, as in the original." },
+    ],
+  },
+  {
     version: '0.48.95',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
