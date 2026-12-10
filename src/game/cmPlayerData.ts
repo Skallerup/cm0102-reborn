@@ -1368,7 +1368,7 @@ export function cmAdjustMorale(p: Player, d: number, flag: boolean, rand: (n: nu
 /** game_spread_squad_morale_by_leadership 0x5ce0b0 (dagligt efter 0x5ce2d0, 0x5cd9f6): for hver klub (ikke landshold, 0x53b900) med rand(7) = 0:
  *  over truppens pladser (+0xd7) – databasens spillere (id < [0xae2364]) i klubben med spillerpost: I = Σ Influence (+0x2f), S = Σ kontrakt
  *  +0x44·Influence (kun med kontrakt), n = antal; n < 16 → I += 10·(16 − n). I ≠ 0: for hver (kontrakt +0x44 eller 0): r = u8(rand(trunc(2S/
- *  (Influence + I))) + rand(trunc(+0x44/6))); r < 0 og rand(r) < rand(−5) → 0x544710(staff, −1, 1); r > 0 og rand(r) > rand(5) → (+1, 1). */
+ *  (Influence + I))) + rand(trunc(+0x44/12))); r < 0 og rand(r) < rand(−5) → 0x544710(staff, −1, 1); r > 0 og rand(r) > rand(5) → (+1, 1). */
 export function cmSquadMoraleDaily(g: GameState, squadOf: (club: number) => Player[]): void {
   if (!cmMediaOn(g) || MORALE_OFF) return;
   const day = dayNum(g.date);
@@ -1384,11 +1384,19 @@ export function cmSquadMoraleDaily(g: GameState, squadOf: (club: number) => Play
     for (const p of ps) {
       const b44 = s8((p.contract ? p.cmContract?.b44 : 0) ?? 0);
       const inf = s8(sh(p, 'influence'));
-      const r = s8(rand(Math.trunc((2 * S) / (inf + I))) + rand(Math.trunc(b44 / 6)));
-      if (r < 0) { if (rand(r) < rand(-5)) cmAdjustMorale(p, -1, true, rand); }
-      else if (r > 0) { if (rand(r) > rand(5)) cmAdjustMorale(p, 1, true, rand); }
+      const d = squadMoraleStep(rand, S, I, inf, b44);
+      if (d) cmAdjustMorale(p, d, true, rand);
     }
   }
+}
+
+/** 0x5ce1fd–0x5ce27b for én spiller: r = s8(rand(trunc(2S/(Influence + I))) + rand(trunc(+0x44/12))) – 0x5ce216–0x5ce22d er +0x44 · 0x2aaaaaab
+ *  med sar edx, 1, altså division med 12 (ikke 6); r < 0 og rand(r) < rand(−5) → −1, r > 0 og rand(r) > rand(5) → +1, ellers 0 */
+export function squadMoraleStep(rand: (n: number) => number, S: number, I: number, inf: number, b44: number): number {
+  const r = s8(rand(Math.trunc((2 * S) / (inf + I))) + rand(Math.trunc(b44 / 12)));
+  if (r < 0) return rand(r) < rand(-5) ? -1 : 0;
+  if (r > 0) return rand(r) > rand(5) ? 1 : 0;
+  return 0;
 }
 
 /** 0x5ce2d0 0x5cf4c8–0x5cf578: rand(10) = 0 → målet bl = 10, i en liga med tabel og under 10 kampe (Comp_Stats +4) 10 + rand(10 − kampe);
