@@ -219,12 +219,13 @@ const rows: unknown[] = [];
 // RJ=1 (kræver NOHOOK=1 på vores side): hvorfor afvises kandidaterne på PL-købernes pladser – blokken i 0x83f3a0, der springer til 0x840a81,
 // pr. kandidatens division (PL/D1/…/X/-); kandidaten = listen [esp+0x90] + 12·[esp+0x40] ved 0x83fa25
 // RJV=1 (tr-target r9): nøglen deles på målets værdi +0x52 (≥ 1M: '+'); RJB=1: kun pladser med budget +7 > 0
-const rjKey = () => `${rjBuyer}>${stTier(rjSt)}${process.env.RJV && m.s32(rjSt + 0x52) >= 1e6 ? '+' : ''}`;
+const rjKey = () => `${rjBuyer}>${stTier(rjSt)}${process.env.RJV && m.s32(rjSt + 0x52) >= 1e6 ? '+' : ''}${process.env.RJALL && rjSlot && m.u8(rjSlot + 0x24) & 1 ? 'L' : ''}`;
 const RJ = !!process.env.RJ, rjTab: Record<string, Record<string, number>> = {};
 const rjSmp: Record<string, number[][]> = {}, rjWill: Record<string, number[][]> = {}; let rjClub = 0, wlBlocks: number[][] = [], wlPrev = NaN, wlPc = 0, wlSrc = ''; const wlTab: Record<string, Record<string, number[]>> = {}, stgTab: Record<string, Record<string, number>> = {}; let rjSlot = 0, rjB24 = 0; let rjRaw = 0, rjSt = 0, rjLast = 0, rjOn = false, rjBuyer = '';
 // AF=1 (med RJ=1): pr. kandidat ved 0x840481 (sælgerens svar 0x84af00 på købsbuddet): bud [esp+0x24]+[esp+0x18], arg6/7 (ebx/edi), prisen
 // (esi @0x84b0e7, vej: arg6 / +0x52 / 0x4d1600), svaret og maks [esp+0x94] – rækkerne [køber, staffId, status, div, bud, a6, pris, vej, svar, +0x52, [esp+0x34] efter]
 const STG2 = new Set([0x84029a, 0x8402a7, 0x840327, 0x8404ad, 0x8404c1, 0x8404cd, 0x84060e, 0x840642, 0x84094e, 0x840586, 0x840159, 0x840167]);
+const VB = !!process.env.VB, vbTab: Record<string, Record<string, number>> = {}; const vband = (v: number) => (v <= 0 ? '≤0' : v < 1e5 ? '<100k' : v < 5e5 ? '<500k' : v < 1e6 ? '<1M' : v < 2e6 ? '<2M' : v < 5e6 ? '<5M' : v < 1e7 ? '<10M' : '≥10M');
 const RAW2 = !!process.env.RAW2, raw2Rows: unknown[][] = []; let raw2Pv: number[] | null = null;
 const RAW = !!process.env.RAW, rawRows: unknown[][] = []; const nmOf = (st: number) => (nameHook ? nameHook(st) : `${str(m.u32(st + 4))} ${str(m.u32(st + 8))}`);
 const XP = !!process.env.XP, xpRows: unknown[][] = []; let xpPend: unknown[] | null = null, xpBest = false;
@@ -277,6 +278,9 @@ if (RJ) TRACE.f = (pc, R) => {
   if (process.env.XFE && pc === 0x83fe12 && rjSt && stTier(rjSt) === 'X') { const cp = m.u32((R.ebp + 0xc) >>> 0), st = R.esi >>> 0; let a = '', b = ''; try { b = whyU ? whyU(cp, st) : '-'; } catch (e) { b = `E:${String(e).slice(0, 60)}`; } try { a = `${canLoan0(cp, st)}`; } catch (e) { a = `E:${String(e).slice(0, 60)}`; } inc(rjTab, 'X@fe12', `stub:${a}|${b}`); }
   // b24@fe12: pladsens +0x24 ved 0x8d0040-kaldet (bit 0 er sat dér – lejevejen, også på pladser, der startede som købspladser)
   if (pc === 0x83fe12 && rjSt) inc(rjTab, `${rjBuyer}>${stTier(rjSt)}`, `b24@fe12:${m.u8(m.u32((R.ebp + 8) >>> 0) + 0x24) & 0x1f}`);
+  // VB=1 (tr-target r17): købsvejens budgetfilter 0x83fb97 (afvis, når pladsens +7 < 1,3 · listeværdien [ebx+8]) – listeværdien mod +0x52 og afvisningen
+  if (VB && pc === 0x83f9bc) { const b = m.s32(m.u32((R.ebp + 8) >>> 0) + 7); inc(vbTab, `rng${rjBuyer}${b > 0 ? '+' : '0'}`, `${R.eax & 0xff}-${m.u8((R.esp + 0xe) >>> 0)}`); }
+  if (VB && pc === 0x83fb97 && rjSt) { const lv = m.s32((R.ebx + 8) >>> 0), b = m.s32(m.u32((R.ebp + 8) >>> 0) + 7), v52 = m.s32(rjSt + 0x52), k = rjKey(); inc(vbTab, k, `lv${vband(lv)}`); inc(vbTab, k, lv === v52 ? 'eq52' : lv < v52 ? 'lt52' : 'gt52'); inc(vbTab, k, lv * 1.3 > b ? 'rej' : 'ok'); inc(vbTab, k, `b${vband(b)}`); if (lv !== v52) { const q = lv > 0 ? v52 / lv : 0; inc(vbTab, k, `q${q < 1 ? '<1' : q < 1.1 ? '<1.1' : q < 1.5 ? '<1.5' : q < 2 ? '<2' : q < 4 ? '<4' : '≥4'}`); if (b > 0) inc(vbTab, k, lv * 1.3 > b ? 'B+rej' : v52 * 1.3 > b ? 'B+okStale' : 'B+ok'); } else if (b > 0) inc(vbTab, k, lv * 1.3 > b ? 'B+rej' : 'B+ok'); }
   if (pc === 0x83fa25) { rjSt = S0 + 0x6e * m.s32((R.edx + 12 * R.ecx) >>> 0); }
   else if (pc === 0x840a81 && rjSt) { inc(rjTab, rjKey(), rjLast.toString(16)); rjSt = 0; }
   else if (pc === 0x8400da && rjSt) inc(rjTab, rjKey(), 'eval');
@@ -334,6 +338,7 @@ for (let ix = 0; ix < nc; ix++) {
     // ny søgning på den tømte plads (som 0x83b6e0 @0x83ba96: +0x24 bit 0 ryddes før kaldet) – skrivningerne genskabes bagefter
     const save = [...Array(37)].map((_, k) => m.u8(s + k));
     m.w32(s + 0xf, -1); m.w32(s + 0x13, -1);
+    if (VB) { const b = m.s32(s + 7); inc(vbTab, `slot${t}`, b > 0 ? `pos${vband(b)}` : '≤0'); if (b > 0) inc(vbTab, `slot${t}`, `grp${(m.u8(s + 0x24) >> 1) & 0xf}`); if (b > 0) inc(vbTab, `slotsum${t}`, 'M' ), vbTab[`slotsum${t}`].M += Math.round(b / 1e6) - 1; }
     rjSlot = s; rjB24 = m.u8(s + 0x24); rjOn = RJ && t === 'PL' && (!process.env.RJB || (save[7] | (save[8] << 8) | (save[9] << 16) | (save[10] << 24)) > 0); rjBuyer = t; rjClub = ix; TRACE.on = rjOn;
     slCall(realC ?? c, 0x83f3a0, slm, s, club, 0);
     TRACE.on = false; rjOn = false;
@@ -386,7 +391,8 @@ if (RAW2 && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-
 if (RAW && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-raw.json'), JSON.stringify(rawRows));
 if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-b.json'), JSON.stringify(bRows));
 if (AF && process.env.OUT) writeFileSync(process.env.OUT.replace(/\.json$/, '-b6.json'), JSON.stringify(b6Tab));
-if (RJ) { if (process.env.OUT) { writeFileSync(process.env.OUT.replace(/\.json$/, '-rj.json'), JSON.stringify(rjTab)); writeFileSync(process.env.OUT.replace(/\.json$/, '-smp.json'), JSON.stringify(rjSmp)); writeFileSync(process.env.OUT.replace(/\.json$/, '-will.json'), JSON.stringify(rjWill)); writeFileSync(process.env.OUT.replace(/\.json$/, '-wl.json'), JSON.stringify(wlTab)); writeFileSync(process.env.OUT.replace(/\.json$/, '-stg.json'), JSON.stringify(stgTab)); } for (const [k, o] of Object.entries(rjTab)) console.log('RJ', k, JSON.stringify(Object.entries(o).filter(([a]) => a === 'eval' || a === 'best' || parseInt(a, 16) >= 0x840148).sort((a, b) => b[1] - a[1]))); }
+if (VB) for (const [k, o] of Object.entries(vbTab)) console.log('VB', k, JSON.stringify(Object.entries(o).sort()));
+if (RJ) { if (process.env.OUT) { writeFileSync(process.env.OUT.replace(/\.json$/, '-rj.json'), JSON.stringify(rjTab)); writeFileSync(process.env.OUT.replace(/\.json$/, '-smp.json'), JSON.stringify(rjSmp)); writeFileSync(process.env.OUT.replace(/\.json$/, '-will.json'), JSON.stringify(rjWill)); writeFileSync(process.env.OUT.replace(/\.json$/, '-wl.json'), JSON.stringify(wlTab)); writeFileSync(process.env.OUT.replace(/\.json$/, '-stg.json'), JSON.stringify(stgTab)); } for (const [k, o] of Object.entries(rjTab)) console.log('RJ', k, JSON.stringify(Object.entries(o).filter(([a]) => process.env.RJALL || a === 'eval' || a === 'best' || parseInt(a, 16) >= 0x840148).sort((a, b) => b[1] - a[1]))); }
 { // åbne bud (TM-tabellen) på lavligaspillere: købers division × tilstand +0x2c
   const tm = m.u32(0xde1f54), offers = m.u32(tm), nOff = m.s32(tm + 4), ob: Record<string, Record<string, number>> = {};
   for (let i = 0; i < nOff; i++) {
