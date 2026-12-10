@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.84',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Frigiver du en spiller, trækkes åbne bud på ham og byttebud med ham nu tilbage. I dobbeltkampe tæller udebanemål kun inden for 90 minutter, ikke i forlængelsen – som i originalen.", en: "Releasing a player now withdraws open offers for him and part-exchange offers that include him. In two-leg ties, away goals count only inside 90 minutes, not in extra time – as in the original." },
+    ],
+  },
+  {
     version: '0.48.83',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
