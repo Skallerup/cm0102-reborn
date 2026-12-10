@@ -3362,6 +3362,12 @@ export const SL_STATS = { days: 0, ms: 0, bids: 0, free: 0, startMs: 0, skipHit:
 /** processens CPU-tid (ms, Node) – målingerne svinger mindre end vægurets på en belastet maskine */
 const cpuNow = () => (typeof process !== 'undefined' && process.cpuUsage ? process.cpuUsage().user / 1000 : 0);
 
+/** 0x5cdc97–0x5cdca1: 0x5cccd0's klubløkke går gennem [0xae2d1c] (g.cmClubOrder – klubberne efter omdømmet, lige sorteret af 0x53db40(0)
+ *  @0x5cdab0), ikke tabellens id-rækkefølge. Klubberne deler ønskelisterne, buddene og spillernes tilstand, så rækkefølgen bestemmer, hvem der
+ *  planlægger og byder først. Landsholdene (sidst i [0xae2d1c]) står ikke i g.clubs */
+export function dailyLoopClubs(g: GameState): GameState['clubs'][number][] {
+  return (g.cmClubOrder ?? clubOrderDaily(g)).map((id) => g.clubs[id]).filter((c) => !!c);
+}
 /** 0x5cccd0 pr. klub: +8-tælleren og porten (0x844540), 0x83a730 (trupplanen 0x83cb40 → 0x83b6e0) og 0x84a020; så buddene i spillet */
 export function cmShortlistDaily(g: GameState, planClub: (cid: number) => { dropped: number[]; droppedIdx?: number[] } | null, gateRand: (cid: number) => (n: number) => number,
   gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean): void { drain(cmShortlistDailyGen(g, planClub, gateRand, gate)); }
@@ -3381,7 +3387,7 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
   dropDeadBids(S);
   let tt = now();
   const off = bidDay(g);
-  const clubs = Object.values(g.clubs), prog = SL_PROGRESS.cb;
+  const clubs = dailyLoopClubs(g), prog = SL_PROGRESS.cb;
   // (hastighed, 25/11) trupplanens stabshale og stabens mål (cmStaffMove.ts staffTail/staffSearch) deler personlisten, kandidaterne og spejderne for
   // hele klubløkken (cmBoardGame.ts withSharedPersons) – før byggede hver klub sit eget boardEnv med alle personer (sorteret stab) og sine egne
   // kandidater (~12 % af dagen); en fyring i halen (cmStaffMove.ts fireStaff) kasserer kandidaterne og spejderne
