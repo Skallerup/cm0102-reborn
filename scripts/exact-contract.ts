@@ -21,7 +21,7 @@ import { GEN_CT, GEN_CT_N, GEN_CT_THIS } from '../src/game/cmGen/indexCt';
 const GEN = { ...GEN0, ...GEN_CT }, GEN_N = { ...GEN_N0, ...GEN_CT_N }, GEN_THIS = new Set([...GEN_THIS0, ...GEN_CT_THIS]);
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
-import { API, FAKE_RET, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
+import { API, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
 
 // Windows-API'er i lukningen (oraklet kører hovedløst: markøren o.l. rører ikke spillets hukommelse)
 for (const [k, n] of [['SetCursor', 1], ['LoadCursorA', 2]] as const) API.set(k, { n, f: () => 0 });
@@ -136,6 +136,13 @@ async function main() {
     runOn(R, (cc, e) => inv(a, g, e, [])); return R.eax;
   }; }
   setCrt(msvcQsort, crtPow);
+  // realloc 0x945667: en blok fra oraklets bunke (heap.c: 16-byte header [størrelse, room, 'USED', 0] før blokken) har størrelsen ved p-16,
+  // ikke ved p-4 (x86.ts' egen bunke) – ellers kopieres 0 bytes (CONTRACT_MANAGER's tilbudsliste 300 → 1000 poster mistede datoerne)
+  CRT[0x945667] = (R) => {
+    const p = m.u32(R.esp), n = m.u32(R.esp + 4), a = heapAlloc(m, n);   // CRT-tabellen: esp peger på første argument
+    if (p) { const sz = p >= 0x70000000 && m.u32(p - 8) === 0x55534544 ? m.u32(p - 16) : m.u32(p - 4); const k = Math.min(sz, n); for (let i = 0; i < k; i++) m.w8(a + i, m.u8(p + i)); }
+    R.eax = a | 0;
+  };
   SHARED.on = !args.includes('--no-shared');   // cdecl-kald uden kendt argumentantal læser stakken direkte (delt CPU)
   const TR = opt('--trace');
   if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)}`); }; }
@@ -146,6 +153,14 @@ async function main() {
   console.log(`    lockstep: ${ne} af ${E.length} oraklets kald nået; næste oraklets: ${E[ne] ? `${E[ne].adr.toString(16)} (log-linje ${E[ne].line})` : "-"}`);
   console.log(`    filer: ${FS.log.length} åbninger, ${[...new Set(FS.log)].slice(0, 6).join('; ')}`);
   console.log(`    ikke oversatte kaldte: ${[...missing].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}×${n}`).join(' ') || '-'}`);
+  if (process.env.LIST) {   // CONTRACT_MANAGER's tilbudsliste: [this+0xc] poster à 14, +0x10 kapacitet, +0x14 antal, +0x18 indeks
+    const L = parseInt(process.env.LIST, 16);
+    for (const [nm, x] of [['vi', m], ['oraklet', mp]] as const) {
+      const b = x.u32(L + 0xc), n = x.s32(L + 0x14);
+      const ent = (i: number) => Array.from({ length: 14 }, (_, k) => x.u8(b + 14 * i + k).toString(16).padStart(2, '0')).join('');
+      console.log(`liste ${nm}: ${b.toString(16)} kap ${x.s32(L + 0x10)} antal ${n} indeks ${x.s32(L + 0x18)} | ${[0, 1, 2, n - 1].map(ent).join(' ')}`);
+    }
+  }
   // ------------------------------------------------ byte-sammenligning
   const S = mp.u32(0xae23bc), nS = mp.s32(0xae2364), C = mp.u32(0xae23b4), nC = mp.s32(0xae235c), CON = mp.u32(0xae1050), ROWS = mp.u32(0xae2d0c);
   const regions = [{ name: 'person', base: S, size: 0x6e, n: nS }, { name: 'klub', base: C, size: 0x245, n: nC },

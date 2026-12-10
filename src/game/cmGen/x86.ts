@@ -396,7 +396,7 @@ function qsortPairs(A0: Int32Array, A1: Int32Array, n: number, cmp: (a0: number,
 const arg = (R: X86, i: number) => R.m.u32((R.esp + 4 * i) >>> 0);
 export const BSEARCH = { on: (typeof process !== 'undefined' ? process.env?.CM_BSEARCH_TS : undefined) ?? '1', n: 0, bad: 0, why: 0 };
 const CV946464 = { n: 5, thisEcx: false, calleeClean: false };
-const CRT: Record<number, (R: X86) => void> = {
+export const CRT: Record<number, (R: X86) => void> = {
   // operator new / malloc
   0x944e46: (R) => { R.eax = heapAlloc(R.m, arg(R, 0)) | 0; },
   0x944cf1: (R) => { R.eax = heapAlloc(R.m, arg(R, 0)) | 0; },
