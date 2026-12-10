@@ -128,7 +128,7 @@ async function main() {
   /** hvert oversat kald: lockstep mod loggens E-linjer (adresse, ecx, argumenter) og svaret mod C-linjen */
   /** et svar uden kørsel – delt kald: eax/retN i den delte tilstand */
   const early = (a: number, v: number): number => { if (pendingX86()) { const R = enter(c, 0, []); R.eax = v | 0; R.retN = GEN_N[a] ?? 0; } return v; };
-  let PORT_RG: [number, number][] | undefined; let wtN = 0;
+  let PORT_RG: [number, number][] | undefined, PEND_RG: [number, number][] | null = null; let wtN = 0;
   const inv = (a: number, g: (c: CmCtx, ecx: number, args: number[]) => number, ecx: number, ar: number[]): number => {
     const P = pendingX86();
     // delt kald: stakkens argumenter – GEN_N er kun antallet, den KALDTE rydder (0 for cdecl/kalderen rydder) → håndporten får 8 (fx 0x6e86d0's 5)
@@ -138,6 +138,15 @@ async function main() {
     if (++ncall % 200000 === 0) process.stderr.write(`kald ${ncall} rand ${nr}${rbad >= 0 ? ' (afveg #' + rbad + ')' : ''}\n`);
     if (ncall > MAXC) throw new Error('for mange kald');
     let mine: Ent | undefined;
+    if (EADR.has(a) && quiet === 0 && PEND_RG) {
+      const rg = PEND_RG, inside = (r: number) => rg.some(([x, y]) => r > x && r < y), n = Math.min(nCmp, 8);
+      // vores kalder (den oversatte funktion øverst på JS-stakken): oraklets kald skal have returadressen i den (ellers et indre kald med samme
+      // adresse/argumenter, fx 0x8cca10(slm, spiller, 0) både i 0x840d80 og i kalderen bagefter)
+      const fm = /f_([0-9a-f]{6})/.exec(new Error().stack!.split('\n').slice(2).join(' ')), ca = fm ? parseInt(fm[1], 16) : -1;
+      const fits = (e: Ent) => e.adr === a && (ca < 0 || (e.ret > ca && e.ret < FEND(ca))) && ar.slice(0, n).every((x, i) => same(x, e.a[i]) || (x & 0xff) === (e.a[i] & 0xff));
+      PEND_RG = null;
+      while (E[ne] && inside(E[ne].ret) && !fits(E[ne])) ne += 1 + E[ne].inner;
+    }
     if (EADR.has(a) && quiet === 0) {
       const e0 = E[ne], n = Math.min(nCmp, 8), th = GEN_THIS.has(a);
       if (ebad < NBAD && (!e0 || e0.adr !== a || (th && !same(ecx, e0.ecx)) || ar.slice(0, n).some((x, i) => !same(x, e0.a[i]) && !(PORT && (x & 0xff) === (e0.a[i] & 0xff))))) {
@@ -163,17 +172,19 @@ async function main() {
     // fejlsøgning: TRC=<adr>:<arg0> – følg float-lokalen [esp+TRCOFF] (efter prologen, TRCPC) i den oversatte funktion
     const trc = !PORT && TRC && a === TRC[0] && (ar[0] >>> 0) === TRC[1];
     if (trc) { let base = -1, last = NaN, prev = 0; TRACE.on = true; TRACE.f = (pc, R) => { if (pc === TRC[2]) base = R.esp; if (base < 0 || pc < a || pc > a + 0x3000) return; const x = m.f32((base + TRC[3]) >>> 0); if (x !== last && !(Number.isNaN(x) && Number.isNaN(last))) { last = x; console.log(`trc ${prev.toString(16)}→${pc.toString(16)} ${x}`); } prev = pc; }; }
-    const WT = process.env.WTRACE ? parseInt(process.env.WTRACE, 16) : -1; let wrec: Map<number, number> | null = null; const wsav: Record<string, unknown> = {};
-    if (a === WT && quiet === q && (wtN++) === +(process.env.WTN ?? 0)) {
-      wrec = new Map(); const mm = m as unknown as Record<string, (x: number, y: number) => void>;
+    const WT = process.env.WTRACE ? parseInt(process.env.WTRACE, 16) : -1; let wrec: Map<number, number> | null = null, wesp = -1; const wsav: Record<string, unknown> = {};
+    if (a === WT && quiet === q && (process.env.WTN === 'all' ? (wtN++, true) : (wtN++) === +(process.env.WTN ?? 0))) {
+      wrec = new Map(); wesp = pendingX86()?.esp ?? -1; const mm = m as unknown as Record<string, (x: number, y: number) => void>;
       for (const [k, nb] of [['w8', 1], ['w16', 2], ['w32', 4]] as const) { const o = mm[k].bind(m); wsav[k] = mm[k]; mm[k] = (x: number, y: number) => { for (let i = 0; i < nb; i++) wrec!.set((x + i) >>> 0, (y >>> (8 * i)) & 0xff); o(x, y); }; }
     }
     try { v = g(c, ecx, ar); } finally {
-      if (wrec) { for (const k of Object.keys(wsav)) delete (m as unknown as Record<string, unknown>)[k]; console.log('WT ' + [...wrec].filter(([x]) => !(x >= 0x200000 && x < 0x400000)).sort((x, y) => x[0] - y[0]).map(([x, y]) => `${x.toString(16)}=${y.toString(16)}`).join(' ')); } quiet -= q; if (trc) { TRACE.on = false; TRACE.f = undefined; } }
+      if (wrec) { for (const k of Object.keys(wsav)) delete (m as unknown as Record<string, unknown>)[k]; console.log(`WT#${wtN - 1} ne=${ne} v=${(v! >>> 0).toString(16)} ` + [...wrec].filter(([x]) => !(x >= 0x200000 && x < 0x400000) || (wesp >= 0 && x >= wesp && x < wesp + 0x400)).sort((x, y) => x[0] - y[0]).map(([x, y]) => `${x.toString(16)}=${y.toString(16)}`).join(' ')); } quiet -= q; if (trc) { TRACE.on = false; TRACE.f = undefined; } }
     if (process.env.PDBG && isPort) console.log(`PDBG ne=${ne} line=${mine?.line} inner=${mine?.inner} next=${E[ne + (mine?.inner ?? 0)]?.line} v=${v}`);
     if (isPort && mine) ne += mine.inner;   // håndporten: dens indre kald sammenlignes ikke (den inliner hjælpere) – oraklets underkald springes over
     // håndporten for en funktion, oraklet ikke logger (fx 0x54cdb0): oraklets kald med returadresse inde i den (0x417c10 fra 0x54cecd) springes over
-    if (isPort && !mine && quiet === 0) { const rg = PORT_RG ??= unloggedClosure(a); const inside = (r: number) => rg.some(([x, y]) => r > x && r < y); while (E[ne] && inside(E[ne].ret)) ne += 1 + E[ne].inner; }
+    // dovent (exact-xfer 10/12): lukningen kan rumme kalderen selv (0x840d80 → … → 0x842e10/0x84b6f0, 730 funktioner) – grådig overspringning
+    // slugte kalderens næste kald (868210/8d0a70) → falsk afvigelse. Nu springes der først ved vores næste loggede kald og kun til det passer.
+    if (isPort && !mine && quiet === 0) PEND_RG = PORT_RG ??= unloggedClosure(a);
     if (DBG.has(a)) console.log(`dbg ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(' ')}) = ${(v >>> 0).toString(16)}${DBGMEM ? ' mem ' + Array.from({ length: DBGMEM }, (_, i) => m.u8(ecx + i).toString(16).padStart(2, '0')).join('') + ' før ' + preMem : ''}`);
     if (mine && v !== undefined && vbad < NBAD && (FLOAT.has(a) ? Math.abs(v - mine.st0) > 1e-6 * Math.max(1, Math.abs(v)) : !same(v, mine.eax) && !(PORT && ((v | 0) === (mine.eax << 16 >> 16) || (v >>> 0) === (mine.eax & 0xffff) || (v | 0) === (mine.eax << 24 >> 24) || (v >>> 0) === (mine.eax & 0xff))))) { vbad++; say(`v:${ne}`, `svar: ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(" ")}) (log-linje ${mine.line}) vi ${FLOAT.has(a) ? v : (v >>> 0).toString(16)} oraklet ${FLOAT.has(a) ? mine.st0 : (mine.eax >>> 0).toString(16)}`); }
     return v;
