@@ -532,6 +532,7 @@ export class GridSim implements LiveSim {
       ...(this.post ? { cmPost: this.post } : {}),
       ...(this.quick ? { cmQuick: true } : {}),
       ...(this.g.abandoned ? { abandoned: true } : {}),
+      ...(this.g.goals90 ? { goals90: this.g.goals90 } : {}),
     };
   }
 

@@ -734,6 +734,8 @@ export interface MatchResultShort {
   hg: number;
   ag: number;
   et?: boolean;
+  /** udeholdets mål efter 90 minutter (kun ved forlænget) – udebanemålsreglen tæller ikke forlængelsens mål (0x51f2f0) */
+  ag90?: number;
   pens?: [number, number];
   scorers: ([number, number, number] | [number, number, number, 1])[]; // [minut, team(0/1), spiller-id, 1 = selvmål]
   att?: number;
@@ -1187,6 +1189,8 @@ export interface MatchReport {
   cmQuick?: boolean;
   /** run_match_steps 0x6ba906: kampen blev afbrudt (fixture +0x43 = 0xfd – "Match Abandoned"); 0x6b6021 lægger en kopi på en ny dato */
   abandoned?: boolean;
+  /** stillingen efter 90 minutter, når kampen gik i forlænget (udebanemål tæller kun dem, F414) */
+  goals90?: [number, number];
   /** udskiftere, der ikke kom på (CM 01/02 Player Ratings viser dem grå), og anføreren pr. hold – ikke i ældre rapporter */
   bench?: [number[], number[]];
   capt?: [number, number];

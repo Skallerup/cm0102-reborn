@@ -1237,8 +1237,7 @@ export function releaseBlocked(p: Player): boolean {
 }
 
 /** Menneskets "Terminate Contract" (0x4e5610: remove_contract 0x4d0b50, database_remove_staff_from_club 0x53c190, fri transfer 0x8c1af0,
- *  0x600a50/0x7f7270/0x8b2880). Ingen bud røres – heller ikke bud, hvor spilleren indgår som byttespiller (part exchange); de står, som i
- *  originalen (Bosman 0.8.0 retter det) */
+ *  0x600a50/0x7f7270/0x8b2880). Åbne bud på ham og byttebud med ham trækkes tilbage først (0x8df9b0, som AI'ens frigivelse; Bosman F435) */
 export function releasePlayer(pid: number): 'ok' | 'blocked' | 'error' {
   const g = gs();
   const p = g.players[pid];
@@ -1251,6 +1250,12 @@ export function releasePlayer(pid: number): 'ok' | 'blocked' | 'error' {
   const pay = releaseCost(p);
   club.balance -= pay;
   club.finance.wages += pay;   // 0x8c1af0 → Finance::pay_wages 0x599920
+  // Bosman F435: 0x4e5610 lod åbne bud stå (også byttebud, hvor han indgår) – et senere tilbudstrin nedbrød originalen (0x84aebb). Som AI'ens frigivelse
+  // (0x8c1a5a → cancel_offers_for_released_player 0x8df9b0) trækkes buddene på ham, og byttebud med ham som bytte, tilbage først
+  for (const o of g.offers) {
+    if (!['pending', 'countered', 'negotiating'].includes(o.status) || (o.player !== pid && !o.swap?.includes(pid))) continue;
+    o.status = 'withdrawn';
+  }
   fansOnDeparture(p, club, 'released');
   setClub(p, 0);
   p.contract = null;

@@ -220,7 +220,7 @@ export interface GridMatchCtx {
   quickFixture?: Omit<QuickFixture, 'rep' | 'flags38' | 'firstLeg'>;
   fixtureInfo?: { hasComp: boolean; ownLeague: [boolean, boolean]; ownContinental: [boolean, boolean]; code30: number; firstLeg: [number, number] | null; flags38: number };
   /** kampen skal have en vinder ved stillingen (fixture+0x38 & 2 forlænget, & 1 straffe – sub_6bd930); mangler = uafgjort tæller */
-  needsWinner?: (hg: number, ag: number) => boolean;
+  needsWinner?: (hg: number, ag: number, goals90?: [number, number]) => boolean;
   /** kun spor: skuddets H/B/K-linjer som match_trace.c (H = indgangen til sub_702050, B = skudlinjen 0x6cc540, K = keeperværdien 0x700420) */
   onShot?: (kind: 'H' | 'B' | 'K' | 'L' | 'Q' | 'O' | 'J' | 'D' | 'N', v: number[]) => void;
   /** kampens vejr (cmWeather.ts – Weather 0x923010/0x923970): rekorden engine+0x4756 [vind, nedbør, temperatur, byens vind] og banen engine+1;
@@ -1192,6 +1192,8 @@ export interface GridMatch {
   readonly crowdTotal: number | null;
   /** run_match_steps 0x6ba906: kampen blev afbrudt (fixture +0x43 = 0xfd, scorerne engine+0xf5bd/+0xf5f3 = 0xfd) – motoren returnerede 8 */
   readonly abandoned: boolean;
+  /** stillingen ved slutfløjtet efter 90 minutter, når kampen gik i forlænget (null ellers) – udebanemål tæller kun dem (F414) */
+  readonly goals90: [number, number] | null;
   /** menneskets udskiftning (sker ved næste dødbold); false = ikke tilladt */
   substitute(side: Side, outId: number, inId: number): boolean;
   /** menneskets nye taktik (sker ved næste dødbold) */
@@ -1262,6 +1264,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   // init_match 0x6b8097–0x6b80f0: fixture +0x4d bit 13 → afbrydelsens minut engine+0xf638 = rand(2) ? rand(25) + 15 : rand(30) + 50 (byte);
   // er banen engine+1 normal (0), fugtig (2) eller tør (4), ryddes bit 13 og minuttet bliver 0xff – trækket står, også når afbrydelsen bortfalder
   let abandonMinute = 0xff, abandoned = false;
+  let goals90: [number, number] | null = null;
   if (ctx.abandon) {
     const mn = rand(2) ? rand(25) + 15 : rand(30) + 50;
     if (WX_PITCH !== 0 && WX_PITCH !== 2 && WX_PITCH !== 4) abandonMinute = mn & 0xff;
@@ -2099,6 +2102,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
         }
         if (ctx.needsWinner?.(m.goals[0], m.goals[1])) {
           comment(0x20f2, null, 0);                                                            // 0x6bdc67 END_OF_NINETY_MINUTES
+          goals90 = [m.goals[0], m.goals[1]];
           m.period = 2; m.periodEnd = 1155; m.clock = 990; m.stoppage = 0;
           watchedStats();                                                                      // 0x6bdc8f sub_6ce460(990): karakterbyten +0x1b og holdblokkens tællere
           release(); kickoffPositions(secondKick); secondKick = other(secondKick); on?.extraTime?.(); return 2;
@@ -2122,7 +2126,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       // +0x8ed4 = 1, 0x6f5810(1) for alle (ingen tal) og sub_6ce460(1). Med straffe runder sub_6b98c0 (0x6ba9af–0x6baa0b) uret ned til hele
       // 30 tik og sender PENALTY_SHOOT_OUT 0x2002 (s1 = ebp = 0) – konkurrencen spilles i de næste kald (shootout.ts)
       if (pe === 1320 && (m.paused || m.clock > 1320 + m.stoppage)) {                         // 0x6be08d: golden goal springer urtjekket over
-        const pens = !!ctx.needsWinner?.(m.goals[0], m.goals[1]);
+        const pens = !!ctx.needsWinner?.(m.goals[0], m.goals[1], goals90 ?? undefined);
         m.periodEnd = 1;
         if (!pens) { postPeriod(0); postPeriod(1); comment(0x2001, null, 0); }
         endRolls();
@@ -3923,7 +3927,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     finished = true;
     return r;
   };
-  return { m, tick, ballInPlay, get finished() { return finished; }, get abandoned() { return abandoned; }, crowdTotal: cr ? cr.total : null, result: () => ({ home: m.stats[0], away: m.stats[1], ticks: m.clock }),
+  return { m, tick, ballInPlay, get finished() { return finished; }, get abandoned() { return abandoned; }, get goals90() { return goals90; }, crowdTotal: cr ? cr.total : null, result: () => ({ home: m.stats[0], away: m.stats[1], ticks: m.clock }),
     substitute: (s, o, i) => subs.human(s, o, i), setTactic: (s, t) => { pendingTactic[s] = t; },
     sendOff: (q) => { st(q.side).reds++; sendOff(q); },
     subsLeft: (s) => subs.subsLeft[s] - subs.pending(s), subState: (p) => subs.state(p), events,

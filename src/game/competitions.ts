@@ -1152,7 +1152,7 @@ export function aggregateFor(f: Fixture): { prior: [number, number]; awayGoals: 
   return { prior: [first.result.ag, first.result.hg], awayGoals: !(flags !== null && flags & 0x4004) };
 }
 
-export function needsWinnerFn(f: Fixture): ((hg: number, ag: number) => boolean) | undefined {
+export function needsWinnerFn(f: Fixture): ((hg: number, ag: number, goals90?: [number, number]) => boolean) | undefined {
   const g = gs();
   if (!f.tieId) return undefined;
   const comp = g.comps[f.comp];
@@ -1168,12 +1168,12 @@ export function needsWinnerFn(f: Fixture): ((hg: number, ag: number) => boolean)
   if (!first?.result) return undefined;
   // første kamp: hjemme = tie.a. Anden: hjemme = tie.b
   const a1 = first.result.hg, b1 = first.result.ag;
-  return (hg, ag) => {
+  return (hg, ag, goals90) => {
     const aggA = a1 + ag, aggB = b1 + hg;
     if (aggA !== aggB) return false;
     // udebanemål (originalen: +0x38 & 0x4 = ingen udebanemål, 0x4000 = først efter forlænget – her ingen)
     if (flags !== null && flags & 0x4004) return true;
-    return ag === b1;
+    return (goals90 ? goals90[1] : ag) === b1;   // udebanemål: kun mål inden for 90 minutter (0x51f2f0, Bosman F414)
   };
 }
 
@@ -1214,7 +1214,7 @@ function resolveTie(comp: Competition, f: Fixture) {
     Object.assign(dec, { hg: aggB, ag: aggA, agg: true });
     const noAway = (cmFlagsOf(g, f) ?? 0) & 0x4004;
     if (aggA !== aggB) { tie.winner = aggA > aggB ? tie.a : tie.b; if (res.et) dec.code = 3; }
-    else if (!noAway && res.ag !== first.result.ag) { tie.winner = res.ag > first.result.ag ? tie.a : tie.b; dec.code = 6; }
+    else if (!noAway && (res.ag90 ?? res.ag) !== first.result.ag) { tie.winner = (res.ag90 ?? res.ag) > first.result.ag ? tie.a : tie.b; dec.code = 6; }
     else if (res.pens) { tie.winner = res.pens[0] > res.pens[1] ? f.home : f.away; dec.code = pensCode; }
     else tie.winner = rng.chance(0.5) ? tie.a : tie.b;
   }
