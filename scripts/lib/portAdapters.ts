@@ -11,6 +11,10 @@ import { ensureImpls } from '../../src/game/cmGen/impls';
 export type PortAd = { adr: number; name: string; f?: (c: CmCtx, ecx: number, ar: number[]) => number | undefined; why?: string };
 
 const MODS = ['cmWageGame', 'cmMem', 'cmClubLinks', 'cmWage', 'cmContractWant', 'cmValue', 'cmSlEval', 'cmContract', 'cmMaxWage', 'cmShortlistGame', 'cmHoliday'];
+/** funktioner med adressen i navnet, der ikke er porte af den, men omslag med en anden signatur (de kalder selv adressen) */
+const WRAPPERS: Record<string, string> = {
+  'cmMem.parentClub_540a50': 'omslag (klub) → moderklubben, kun når 0x540a50 svarer med ud = 0 – kalder selv 0x540a50, ikke en port af den',
+};
 
 /** parametrenes navne og antal (inkl. dem med standardværdi) af funktionens kildetekst */
 function params(fn: (...a: never[]) => unknown): string[] {
@@ -39,6 +43,7 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
       if (!closure.has(a)) continue;
       const fn = v as (...x: unknown[]) => unknown, ps = params(fn as never);
       const first = ps[0];
+      const wrap = WRAPPERS[`${mod}.${name}`]; if (wrap) { put({ adr: a, name: `${mod}.${name}`, why: wrap }); continue; }
       if (first !== 'c' && first !== 'm') { put({ adr: a, name: `${mod}.${name}`, why: `første parameter ${first} (ikke c/m)` }); continue; }
       if (ps.some((p) => /^(o|t|dt|date)$/.test(p) && name.startsWith('daysSince'))) { put({ adr: a, name: `${mod}.${name}`, why: 'tager et Dt-objekt' }); continue; }
       if (/^(addDays|subDays)/.test(name)) { put({ adr: a, name: `${mod}.${name}`, why: 'returnerer et Dt-objekt (impls.ts-adapteren skriver det)' }); continue; }
