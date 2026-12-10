@@ -246,6 +246,7 @@ function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: num
   o[at++] = Math.round((p.value ?? 0) * gbpOf(e.cid || undefined)); o[at++] = num(p.cmNation2);
   o[at++] = recOf(p).ver;
   o[at++] = p.cmRetire ? 1 : 0; o[at++] = num(p.cmStaffState);
+  { const h = p.cmClubHist; let x = -1; if (h) { x = h.length; for (const v of h) x = (x * 31 + v + 1) % 2147483647; } o[at++] = x; }
   o[at++] = NAT24.get(p.id) ?? 0;
   if (ct) {
     o[at++] = 1; o[at++] = ct.wage; o[at++] = ct.partTime ? 1 : 0; o[at++] = num(ct.cmClauseFee);
@@ -276,6 +277,8 @@ function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   m.w32(st + STAFF.id, id); rowNoContract(m, id);
   // rækken +0xa: indkøringsbyten (Player.cmStaffState – 0x828110/0x5ce2d0/0x62c680 …); 0x735870/0x736c00 (medierne) læser den
   m.w8(ROWS0 + ROW.size * id + ROW.staffState, (p.cmStaffState ?? 0) & 0xff);
+  // rækken +0xe..+0x26: klubhistorikken (Player.cmClubHist – 0x8c9720 @0x8ca00d, cmPlayerData.ts cmClubHistPush), ældste først, højrestillet
+  { const h = p.cmClubHist; if (h) for (let i = 0, k = h.length / 2; i < k; i++) { const r = ROWS0 + ROW.size * id + 0xe + 5 * (5 - k + i); m.w32(r, CIX(h[2 * i])); m.w8(r + 4, h[2 * i + 1]); } }
   // staffState +0xb bit 0x10 (0x7a7eb0 ≠ 0: pensioneringen er meldt – Player.cmRetire, cmRetire.ts); de nederste 4 bit er ønskelisternes tæller.
   // Uden den afviste 0x846920's (rb & 0x30) == 0x10 (rj 6) aldrig en meldt spiller: computerklubberne hentede ham (mest Bosman i juni), og
   // 0x7a59e0 aflyste pensionen (nyt klubskifte < 210 dage) – K7n #5: 33+ med lav CA gik for sjældent på pension

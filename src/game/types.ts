@@ -186,6 +186,9 @@ export interface Player {
   /** [0xae2d0c] + 79·id + 0xa: originalens "indkøringsbyte" (0..255; spilstarten 0x828110, dagligt 0x5ce2d0, ferie-/skadedage 0x62c680/0x62d250 –
    *  cmPlayerData.ts staffState*); sub_6ec010 trækker den fra kamp-CA'en. Kun den originale database i ægte tilstand. */
   cmStaffState?: number;
+  /** rækkens klubhistorik +0xe..+0x26 (5 × [s32 klub, u8 år]): TRANSFER_MANAGER::move_player_to_club 0x8c9720 @0x8ca00d–0x8ca0a0 skubber
+   *  pladserne én tilbage og skriver kontraktklubben + (årstal − ankomstår) & 0xff sidst. Par [klub, år], ældste først, højst 5 */
+  cmClubHist?: number[];
   /** staff+0x65: originalens forhold (12 id'er i hukommelsens rækkefølge – cmRelations.ts): +4/+8/+0xc klubber (0x547d60), +0x10/+0x14/+0x18
    *  klubber (0x547d30), +0x1c/+0x20/+0x24 personer (0x547810), +0x28/+0x2c/+0x30 personer (0x547840); 0 = tom plads. Personer = databasens
    *  person-id (Player.id / Staff.cmId). Kun den originale database i ægte tilstand. */

@@ -1463,6 +1463,20 @@ export function cmStaffStateMove(g: GameState, p: Player, from: number, to: numb
   p.cmStaffState = u8b((p.cmStaffState ?? 0) + v) || undefined;
 }
 
+/** TRANSFER_MANAGER::move_player_to_club 0x8c9720 @0x8c9fd6–0x8ca0a0 (alle veje mødes i 0x8c9f6e): har personen en kontrakt (0x4cf5a0) med
+ *  en klub, skubbes rækkens klubhistorik (+0xe..+0x26, 5 × [s32 klub, u8 år]) én plads tilbage, og sidste plads (+0x22/+0x26) får kontraktens
+ *  klub (den GAMLE – den nye kontrakt skrives først bagefter; en udlejet, der sælges: moderklubben, cmLeaveFrom) og u8([0xae2c92] − staff +0x40):
+ *  årstallets og ankomstårets lave byte (ankomstdatoen +0x3e/+0x40 er endnu den gamle). Lejerne går uden om 0x8c9720 (setClub: loanLeg).
+ *  Oraklet 1/9-01: alle 197 spillere med en post har den gamle klub på sidste plads. Læseren er nyheden 0xfc3 (0x8e4f20 i 0x8c9390). */
+export function cmClubHistPush(g: GameState, p: Player, from: number): void {
+  const old = LEAVE_FROM.get(p) ?? from;
+  if (!old || !cmMarketOn(g)) return;
+  const j = staffJoined(p);
+  const yrs = ((+g.date.slice(0, 4) & 0xff) - (j ? +j.slice(0, 4) & 0xff : 0)) & 0xff;
+  const h = [...(p.cmClubHist ?? []), old, yrs];
+  p.cmClubHist = h.length > 10 ? h.slice(h.length - 10) : h;
+}
+
 /** en udlejet spiller, der sælges (transfers.ts completeTransfer – lejen ophører før skiftet): staff +0x39 er i 0x8c9720's lejevej moderklubben,
  *  når 0x8ca0a4 kører (0x8c9e55: kontraktens klub efter 0x53c190 / end_loan 0x4d07e0) – det er den, cmStaffStateMove sætter +8 = 100 for */
 const LEAVE_FROM = new WeakMap<Player, number>();
