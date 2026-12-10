@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.98',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Forhold: nyhederne \"… voices concern\"/\"Dressing room unrest reported\" og \"… settle differences\" fra originalens daglige forholdsfase kommer nu i din indbakke som i originalen.", en: "Relationships: the original's daily relationship news (\"… voices concern\"/\"Dressing room unrest reported\" and \"… settle differences\") now reach your inbox as in the original." },
+    ],
+  },
+  {
     version: '0.48.97',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

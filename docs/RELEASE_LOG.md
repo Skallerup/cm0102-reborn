@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-10 – Skudt live (v0.48.98): Nyheder 0x5888a0 (0xbca settle differences) og 0x587c60 art 2 (0xbc7, plads 9 efter Professionalism/Work Rate/Teamwork ellers rand(3)+3) i cmRelDaily, kun til menneskets klub (0x7875e0); oraklet 0/5 kørsler. Fingeraftryk uændret 0056d4b2bdeabdfd. Uafklaret: 0x64-argument ved 0x9c5a3c
 - 2026-12-10 – Skudt live (v0.48.97): exact-rel: forhold 5d6d10 ens 3 dage, bestyrelse 68f9c0 ens 6 dage (rand+kald); alder staff +0x18 @0x5d6fc7 i cmRelDaily (ageCm). Mangler: nyheder 0x5888a0/0x587c60. Fingeraftryk uændret 0056d4b2bdeabdfd
 - 2026-12-10 – Skudt live (v0.48.96): 0x5ce2d0 blokporte: contractExt ens (2 dage), storyTrigger 0x5d0601 ens 3 dage; storyB42 0x5d0c4a sammenlignede med 0 – lokalen skrives @0x5d07a1 = f32(0x7c1e30(post,6,2)/max(A,1)) → pressehistorie 0x2b. Fingeraftryk f8c4c18ee1202d85 → 0056d4b2bdeabdfd
 - 2026-12-10 – Skudt live (v0.48.95): 0x5ce2d0 blokporte: languageDay ens 3 dage (bsearch 0x946464 i værktøj), fatigue ens; alder staff +0x18 også i contractExt_5d188f/contractDayPlayer/staffStateDay (ageCm). Fingeraftryk uændret f8c4c18ee1202d85
