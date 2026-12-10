@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.90',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "En spillers ventende kontraktforlængelse bliver nu afvist på beslutningsdagen, når han har aftalt et skifte til en anden klub. En spiller, der vælger en klubs bud, kan nu få klubben eller dens manager som favorit – som i originalen.", en: "A player's pending contract renewal is now rejected on the decision day when he has agreed a future move. A player who picks a club's offer can now make that club or its manager a favourite – as in the original." },
+    ],
+  },
+  {
     version: '0.48.89',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
