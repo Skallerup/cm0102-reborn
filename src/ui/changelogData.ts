@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.97',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Forhold: spillernes alder i den daglige opdatering af forhold beregnes nu som i originalen.", en: "Relationships: player age in the daily relationship update is now calculated as in the original." },
+    ],
+  },
+  {
     version: '0.48.96',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
