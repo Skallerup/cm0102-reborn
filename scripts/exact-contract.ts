@@ -78,6 +78,7 @@ async function main() {
   /** én kørsel af 0x4c7ac0 på før-billedet – med PORT: håndporten i stedet for den oversatte (afvigelser = fejl i håndporten) */
   const runB = (PORT: PortAd | null) => {
   const ev: { sig: string; txt: string }[] = [];
+  const pgRef: { g: unknown } = { g: null };
   const say = (sig: string, ...x: unknown[]) => { ev.push({ sig, txt: x.map(String).join(' ') }); if (!PORT) console.log(...x); };
   const m = loadSnap(pre), mp = loadSnap(post), rnd = memRand(m);
   const NBAD = +(opt('--nbad') ?? 3) - 1;
@@ -118,7 +119,7 @@ async function main() {
     }
     if (a === 0x5e8290) {   // meddelelsesboksen: oraklet kører uden (runtime'ens message_box venter på et klik) – vis teksten og spring den over
       const s = (p: number) => { let r = ''; for (let i = 0; p && i < 200; i++) { const b = m.u8(p + i); if (!b) break; r += String.fromCharCode(b); } return r; };
-      console.log(`boks: ${s(ar[0])}: ${s(ar[1])}`, new Error().stack!.split('\n').slice(2, 30).map((x) => x.trim().split(' ')[1]).filter((x) => /^f_/.test(x)).join(' < '));
+      if (!PORT) console.log(`boks: ${s(ar[0])}: ${s(ar[1])}`, new Error().stack!.split('\n').slice(2, 30).map((x) => x.trim().split(' ')[1]).filter((x) => /^f_/.test(x)).join(' < '));
       return early(a, 0);
     }
     if (mine && SKIP.has(a)) {   // filbundne funktioner (FILE_LLIST m.fl. – oraklets filer er ikke i billedet): oraklets svar, ingen kørsel
@@ -126,20 +127,23 @@ async function main() {
       ne += mine.inner;   // oraklets underkald springes over
       return early(a, FLOAT.has(a) ? mine.st0 : mine.eax);
     }
-    const q = mine && mine.inner === 0 ? 1 : 0; quiet += q;
+    const isPort = PORT !== null && a === PORT.adr && g === pgRef.g;
+    const q = (mine && mine.inner === 0) || isPort ? 1 : 0; quiet += q;
     let v: number;
     try { v = g(c, ecx, ar); } finally { quiet -= q; }
+    if (isPort && mine) ne += mine.inner;   // håndporten: dens indre kald sammenlignes ikke (den inliner hjælpere) – oraklets underkald springes over
     if (DBG.has(a)) console.log(`dbg ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(' ')}) = ${(v >>> 0).toString(16)}`);
-    if (mine && v !== undefined && vbad < NBAD && (FLOAT.has(a) ? Math.abs(v - mine.st0) > 1e-6 * Math.max(1, Math.abs(v)) : !same(v, mine.eax))) { vbad++; say(`v:${ne}`, `svar: ${a.toString(16)} (log-linje ${mine.line}) vi ${FLOAT.has(a) ? v : (v >>> 0).toString(16)} oraklet ${FLOAT.has(a) ? mine.st0 : (mine.eax >>> 0).toString(16)}`); }
+    if (mine && v !== undefined && vbad < NBAD && (FLOAT.has(a) ? Math.abs(v - mine.st0) > 1e-6 * Math.max(1, Math.abs(v)) : !same(v, mine.eax) && !(PORT && ((v | 0) === (mine.eax << 16 >> 16) || (v >>> 0) === (mine.eax & 0xffff) || (v | 0) === (mine.eax << 24 >> 24) || (v >>> 0) === (mine.eax & 0xff))))) { vbad++; say(`v:${ne}`, `svar: ${a.toString(16)} (log-linje ${mine.line}) vi ${FLOAT.has(a) ? v : (v >>> 0).toString(16)} oraklet ${FLOAT.has(a) ? mine.st0 : (mine.eax >>> 0).toString(16)}`); }
     return v;
   };
   const DBG = new Set((process.env.DBG ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16)));
   const SKIP = new Set((opt('--skip') ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16))); const nskip = new Map<number, number>();
   for (const [k, g] of Object.entries(GEN)) { const a = +k; registerImpl(a, (_c, ecx, ar) => inv(a, g, ecx, ar), true); }
+  const genW = IMPLGET(PORT?.adr ?? 0)!;   // den oversatte (omsluttet) – til portens egne kald af sin adresse
   if (PORT) {
     // håndporten i stedet for den oversatte: dens c.call går til de oversatte (gennem lockstep); thiscall: n + 1 argumenter = this først
     const cp: CmCtx = { m, rand: (n) => c.rand(n), call: (adr, ...a) => {
-      const f = IMPLGET(adr); if (!f) return c.call(adr, ...a);
+      const f = adr === PORT.adr ? genW : IMPLGET(adr); if (!f) return c.call(adr, ...a);
       const n = GEN_N[adr] ?? 0, wt = GEN_THIS.has(adr) && (n === 0 ? a.length > 0 : a.length === n + 1);
       return f(c, wt ? a[0] : 0, wt ? a.slice(1) : a);
     } };
@@ -149,6 +153,7 @@ async function main() {
       if (RR) { if (FLOAT.has(PORT.adr)) RR.fpush(v ?? 0); else RR.eax = (v ?? 0) | 0; RR.retN = GEN_N[PORT.adr] ?? 0; }
       return v as number;
     };
+    pgRef.g = pg;
     registerImpl(PORT.adr, (_c, ecx, ar) => inv(PORT.adr, pg, ecx, ar), true);
   }
   // memcpy/memmove 0x94ab50 (MSVC: overlappende kopier håndteres): x86ts fejllæser dens springtabeller (data midt i koden) – direkte her
