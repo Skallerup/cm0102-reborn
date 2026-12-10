@@ -221,6 +221,9 @@ export function weightedValue(t: BidTerms, c: ValueCtx, a1: boolean, a2: boolean
   return trunc(sum * Math.fround(f));
 }
 
+/** navn_ADR-eksporter til exact-phase --ports (scripts/lib/xferAdapters.ts) – samme funktioner */
+export const totalValue_8e7a70 = totalValue, weightedValue_8e7b50 = weightedValue;
+
 // ---------------------------------------------------------------- computerens svar (0x8c8090) og klausul-muligheden (0x8c8fd0)
 
 export interface ClauseOptIn {

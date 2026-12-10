@@ -3,15 +3,19 @@
 // allerede originalens kaldkonvention), (2) eksporterede funktioner med adressen i navnet (navn_ADR) i spillets cm*-moduler: første
 // parameter c (CmCtx) eller m (CmMem), derefter ecx (thiscall) og stakkens argumenter i rækkefølge. Porte, der tager/returnerer Dt-objekter
 // eller andet end tal, markeres "ikke testbar" med grunden.
-import type { CmCtx } from '../../src/game/cmMem';
+import { G, type CmCtx } from '../../src/game/cmMem';
 import { implGet, unregisterImpl } from '../../src/game/cmGen/x86';
 import { GEN } from '../../src/game/cmGen';
 import { ensureImpls } from '../../src/game/cmGen/impls';
+import { xferAdapters, XFER_NAMES } from './xferAdapters';
 
-export type PortAd = { adr: number; name: string; f?: (c: CmCtx, ecx: number, ar: number[]) => number | undefined; why?: string };
+/** pure: ingen sideeffekter – exact-phase --shadow sammenligner da altid også svar for svar (en udskiftning ses ellers kun, hvis svaret bruges) */
+export type PortAd = { adr: number; name: string; f?: (c: CmCtx, ecx: number, ar: number[]) => number | undefined; why?: string; pure?: boolean };
 /** porte, hvis parametre ikke er stakkens dwords én til én: (ecx, stakargumenter) → portens argumenter efter c/m */
 const f64 = (lo: number, hi: number) => { const dv = new DataView(new ArrayBuffer(8)); dv.setUint32(0, lo >>> 0, true); dv.setUint32(4, hi >>> 0, true); return dv.getFloat64(0, true); };
-const ARGMAP: Record<string, (e: number, ar: number[]) => number[]> = {
+const ARGMAP: Record<string, (e: number, ar: number[], m: CmCtx['m']) => number[]> = {
+  // 0x5fd210(staff): spillets port tager også antallet af staff (G.STAFF_COUNT – spillets kalder cmWageGame.ts giver det)
+  'cmHoliday.onHoliday_5fd210': (_e, ar, m) => [ar[0] >>> 0, m.s32(G.STAFF_COUNT)],
   // Date (8 bytes) overført som værdi: [esp+4] = dag (16 bit) | år << 16 – porten tager dag og år hver for sig
   'cmContractWant.dateAfter_456740': (e, ar) => [e >>> 0, ar[0] & 0xffff, ar[0] >>> 16],
   'cmContractWant.dateEq_4a7f20': (e, ar) => [e >>> 0, ar[0] & 0xffff, ar[0] >>> 16],
@@ -55,6 +59,7 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
       if (!closure.has(a)) continue;
       const fn = v as (...x: unknown[]) => unknown, ps = params(fn as never);
       const first = ps[0];
+      if (XFER_NAMES.has(`${mod}.${name}`)) continue;   // adapter i xferAdapters.ts
       const wrap = WRAPPERS[`${mod}.${name}`]; if (wrap) { put({ adr: a, name: `${mod}.${name}`, why: wrap }); continue; }
       if (first !== 'c' && first !== 'm') { put({ adr: a, name: `${mod}.${name}`, why: `første parameter ${first} (ikke c/m)` }); continue; }
       if (ps.some((p) => /^(o|t|dt|date)$/.test(p) && name.startsWith('daysSince'))) { put({ adr: a, name: `${mod}.${name}`, why: 'tager et Dt-objekt' }); continue; }
@@ -67,12 +72,14 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
         adr: a, name: `${mod}.${name}`,
         f: (c, e, ar) => {
           // heltal med fortegn som spillets kaldere (offerIdx -1, ikke 0xffffffff); null = porten beder om de oversatte instruktioner
-          const am = ARGMAP[`${mod}.${name}`], args = am ? am(e, ar) : (th ? [e >>> 0, ...ar.map((x) => x | 0)] : ar.map((x) => x | 0)).slice(0, n);
+          const am = ARGMAP[`${mod}.${name}`], args = am ? am(e, ar, c.m) : (th ? [e >>> 0, ...ar.map((x) => x | 0)] : ar.map((x) => x | 0)).slice(0, n);
           const v2 = fn(first === 'c' ? c : c.m, ...args);
           return v2 === undefined ? undefined : typeof v2 === 'boolean' ? (v2 ? 1 : 0) : v2 === null ? (null as unknown as number) : (v2 as number);
         },
       });
     }
   }
+  // (3) transferfasens porte uden hukommelsesparametre (BidTerms/ValueCtx): adaptere i xferAdapters.ts
+  for (const p of xferAdapters(closure)) put(p);
   return out;
 }

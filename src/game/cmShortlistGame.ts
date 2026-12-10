@@ -3577,7 +3577,7 @@ function loanAnswer_84af00(S: SlMem, pid: number, buyer: number, seller: number)
 /** selling_club_must_accept 0x8cd240 (@0x8cd25b–0x8cd433): (1) spilleren uden kontrakt eller på prøve (+0x35 & 0x3f = 5) → ja; (2) frikøbsklausulen
  *  0x867b50 og et bud uden bytte/rater med beløbet +0x1b ≥ klausulen +0x21 → ja (grund 0x1b); (3) sælgeren i betalingsstandsning (Finance 0x5a0590
  *  +0x165 = 1): udbudsprisen A = 0x4d1600(sælger, køber, staff, 0, 1, 1) ≥ max(omdømme +0x80 · 20, 20.000), 2·W > A og W > 50.000 → ja (0x1c) */
-function mustAccept_8cd240(S: SlMem, pid: number, buyer: number, seller: number, fee: number, plain: boolean, w: number, w2?: number): number {
+export function mustAccept_8cd240(S: SlMem, pid: number, buyer: number, seller: number, fee: number, plain: boolean, w: number, w2?: number): number {
   const { m, g } = S;
   const id = S.memOf.get(pid), sc = S.clubAdr(seller);
   if (id === undefined || !sc) return 0;
