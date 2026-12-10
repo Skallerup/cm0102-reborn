@@ -21,7 +21,7 @@ import { GEN_CT, GEN_CT_N, GEN_CT_THIS } from '../src/game/cmGen/indexCt';
 const GEN = { ...GEN0, ...GEN_CT }, GEN_N = { ...GEN_N0, ...GEN_CT_N }, GEN_THIS = new Set([...GEN_THIS0, ...GEN_CT_THIS]);
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
-import { API, QSORT_CMP, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
+import { API, FAKE_RET, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
 
 // Windows-API'er i lukningen (oraklet kører hovedløst: markøren o.l. rører ikke spillets hukommelse)
 for (const [k, n] of [['SetCursor', 1], ['LoadCursorA', 2]] as const) API.set(k, { n, f: () => 0 });
@@ -38,13 +38,13 @@ async function rands(path: string): Promise<{ n: number; r: number }[]> {
   for await (const ln of createInterface({ input: createReadStream(path) })) if (ln[0] === 'R') { const t = ln.split(' '); out.push({ n: +t[1], r: +t[4] }); }
   return out;
 }
-type Ent = { adr: number; ecx: number; a: number[]; line: number; inner: number; eax: number; st0: number };
+type Ent = { adr: number; ret: number; ecx: number; a: number[]; line: number; inner: number; eax: number; st0: number };
 /** loggens E-linjer i rækkefølge; inner = antal omsluttede kald indeni (0 = kørt uden synlige underkald, fx runtime'ens værtsudgave), eax = svaret */
 async function entries(path: string): Promise<Ent[]> {
   const out: Ent[] = [], st: number[] = []; let k = 0;
   for await (const ln of createInterface({ input: createReadStream(path) })) {
     k++;
-    if (ln[0] === 'E') { const t = ln.split(' '); st.push(out.length); out.push({ adr: parseInt(t[1], 16), ecx: parseInt(t[3], 16) | 0, a: t.slice(4, 12).map((x) => parseInt(x, 16) | 0), line: k, inner: 0, eax: 0, st0: 0 }); }
+    if (ln[0] === 'E') { const t = ln.split(' '); st.push(out.length); out.push({ adr: parseInt(t[1], 16), ret: parseInt(t[2], 16), ecx: parseInt(t[3], 16) | 0, a: t.slice(4, 12).map((x) => parseInt(x, 16) | 0), line: k, inner: 0, eax: 0, st0: 0 }); }
     else if (ln[0] === 'C') { const i = st.pop()!; out[i].inner = out.length - i - 1; const u = ln.split(' '); out[i].eax = parseInt(u[13], 16) | 0; out[i].st0 = Number(u[14]); }
   }
   return out;
@@ -56,7 +56,7 @@ async function header(path: string): Promise<{ dp: number; ecx: number }> {
 
 async function main() {
   const pre = join(DIR, `pre-${DAY}-${YEAR}.bin`), post = join(DIR, `post-${DAY}-${YEAR}.bin`), log = join(DIR, `log-${DAY}-${YEAR}.txt`);
-  const R = await rands(log), H = await header(log), E = args.includes('--rand-only') ? [] : (await entries(log)).filter((e) => e.adr < 0x940000);   // CRT (operator new …) går ikke gennem inv
+  const R = await rands(log), H = await header(log), E = args.includes('--rand-only') ? [] : (await entries(log)).filter((e) => e.adr < 0x940000 && e.ret !== 0x40000000);   // ret 0x40000000 = kaldt fra runtime'ens værtskode   // CRT (operator new …) går ikke gennem inv
   const EADR = new Set(E.map((e) => e.adr));
   // ------------------------------------------------ (a)
   {
@@ -83,14 +83,14 @@ async function main() {
   /** stakadresser: vores stak (x86.ts STACK_TOP 0x3f8000 og nedad) mod oraklets (omkring loggens datopeger-stak) regnes for ens */
   const stk = (x: number) => (x >>> 0) >= 0x300000 && (x >>> 0) < 0x400000;
   const ostk = (x: number) => (x >>> 0) >= 0x10f00000 && (x >>> 0) < 0x11000000;
-  const same = (ours: number, o: number) => (ours | 0) === (o | 0) || (stk(ours) && ostk(o)) || ((ours >>> 0) >= 0x60000000 && (ours >>> 0) < 0x70000000 && (o >>> 0) >= 0x70000000) || (((ours >>> 0) < 0x100 || (o >>> 0) < 0x100) && (ours & 0xff) === (o & 0xff));
+  const same = (ours: number, o: number) => (ours | 0) === (o | 0) || (ours >>> 0) === 0xfeedf00d || (stk(ours) && ostk(o)) || ((ours >>> 0) >= 0x60000000 && (ours >>> 0) < 0x70000000 && (o >>> 0) >= 0x70000000) || (((ours >>> 0) < 0x100 || (o >>> 0) < 0x100) && (ours & 0xff) === (o & 0xff));
   const FLOAT = new Set([0x7c1a60, 0x864550, 0x866830, 0x844780, 0x846920, 0x862720, 0x7c1e30, 0x7c2150, 0x736720, 0x4a2e10, 0x4a2ec0]);   // x86ts FLOAT_RET
   /** hvert oversat kald: lockstep mod loggens E-linjer (adresse, ecx, argumenter) og svaret mod C-linjen */
   /** et svar uden kørsel – delt kald: eax/retN i den delte tilstand */
   const early = (a: number, v: number): number => { if (pendingX86()) { const R = enter(c, 0, []); R.eax = v | 0; R.retN = GEN_N[a] ?? 0; } return v; };
   const inv = (a: number, g: (c: CmCtx, ecx: number, args: number[]) => number, ecx: number, ar: number[]): number => {
     const P = pendingX86();
-    if (P) { ecx = P.ecx; ar = []; for (let i = 0; i < (GEN_N[a] || 3); i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
+    if (P) { ecx = P.ecx; ar = []; for (let i = 0; i < (GEN_N[a] || 2); i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
     if (++ncall % 200000 === 0) process.stderr.write(`kald ${ncall} rand ${nr}${rbad >= 0 ? ' (afveg #' + rbad + ')' : ''}\n`);
     if (ncall > MAXC) throw new Error('for mange kald');
     let mine: Ent | undefined;
@@ -130,15 +130,20 @@ async function main() {
     return d;
   });
   // qsort 0x945333 (x86.ts' MSVC-sortering) med den oversatte sammenligning, hvor ingen håndport findes
-  for (const [k, g] of Object.entries(GEN)) { const a = +k; if (!QSORT_CMP[a]) QSORT_CMP[a] = (_m, x, y) => inv(a, g, 0, [x, y]); }
+  for (const [k, g] of Object.entries(GEN)) { const a = +k; if (!QSORT_CMP[a]) QSORT_CMP[a] = (_m, x, y) => {
+    // eget stakområde: x86.ts' qsort (CRT-tabellen) flytter ikke stakkens top, så en ramme ved `top` ville overskrive kalderens
+    const R = new X86(c, m); R.esp = 0x330000 - 12; m.w32(R.esp, FAKE_RET); m.w32(R.esp + 4, x); m.w32(R.esp + 8, y);
+    runOn(R, (cc, e) => inv(a, g, e, [])); return R.eax;
+  }; }
   setCrt(msvcQsort, crtPow);
   SHARED.on = !args.includes('--no-shared');   // cdecl-kald uden kendt argumentantal læser stakken direkte (delt CPU)
   const TR = opt('--trace');
-  if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < 400) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)}`); }; }
+  if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)}`); }; }
   const t0 = Date.now();
   let err = '';
   try { inv(0x4c7ac0, GEN[0x4c7ac0], H.ecx, [H.dp, 2, 1]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
   console.log(`(b) 0x4c7ac0 kørt ${Date.now() - t0} ms; rand ${nr} (oraklet ${R.length})${rbad >= 0 ? `, første afvigende rand #${rbad}` : ', alle ens'}${err ? `; FEJL ${err}` : ''}`);
+  console.log(`    lockstep: ${ne} af ${E.length} oraklets kald nået; næste oraklets: ${E[ne] ? `${E[ne].adr.toString(16)} (log-linje ${E[ne].line})` : "-"}`);
   console.log(`    filer: ${FS.log.length} åbninger, ${[...new Set(FS.log)].slice(0, 6).join('; ')}`);
   console.log(`    ikke oversatte kaldte: ${[...missing].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}×${n}`).join(' ') || '-'}`);
   // ------------------------------------------------ byte-sammenligning
