@@ -3328,7 +3328,7 @@ export function f_864550(c: CmCtx, ecx: number, args: number[]): number {
         R.ebp = (R.pop()) | 0; // 866533: pop ebp
         R.ebx = (R.pop()) | 0; // 866534: pop ebx
         R.esp = (R.add((R.esp >>> 0), 0x24, 32)) | 0; // 866535: add esp, 0x24
-        return R.ret(6); // 866538: ret 0x18
+        return R.ret(6, true); // 866538: ret 0x18
       case 0x86653b:
         R.fpush(R.f32(((R.esp + 0x4c) | 0))); // 86653b: fld dword ptr [esp + 0x4c]
         R.fcom(R.st[0], 50.0); R.fpop(); // 86653f: fcomp dword ptr [0x969560]
@@ -3344,7 +3344,7 @@ export function f_864550(c: CmCtx, ecx: number, args: number[]): number {
         R.ebp = (R.pop()) | 0; // 86655a: pop ebp
         R.ebx = (R.pop()) | 0; // 86655b: pop ebx
         R.esp = (R.add((R.esp >>> 0), 0x24, 32)) | 0; // 86655c: add esp, 0x24
-        return R.ret(6); // 86655f: ret 0x18
+        return R.ret(6, true); // 86655f: ret 0x18
       case 0x866562:
         R.sub(R.m.u8(((R.esp + 0x13) | 0) >>> 0), 0x14, 8); // 866562: cmp byte ptr [esp + 0x13], 0x14
         if (!R.cL) { pc = 0x866590; continue; } // 866567: jge 0x866590
@@ -3364,7 +3364,7 @@ export function f_864550(c: CmCtx, ecx: number, args: number[]): number {
         R.ebp = (R.pop()) | 0; // 866588: pop ebp
         R.ebx = (R.pop()) | 0; // 866589: pop ebx
         R.esp = (R.add((R.esp >>> 0), 0x24, 32)) | 0; // 86658a: add esp, 0x24
-        return R.ret(6); // 86658d: ret 0x18
+        return R.ret(6, true); // 86658d: ret 0x18
       case 0x866590:
         R.fpush(R.f32(((R.esp + 0x4c) | 0))); // 866590: fld dword ptr [esp + 0x4c]
         R.fcom(R.st[0], 100.0); R.fpop(); // 866594: fcomp dword ptr [0x968960]
@@ -3382,7 +3382,7 @@ export function f_864550(c: CmCtx, ecx: number, args: number[]): number {
         R.ebp = (R.pop()) | 0; // 8665af: pop ebp
         R.ebx = (R.pop()) | 0; // 8665b0: pop ebx
         R.esp = (R.add((R.esp >>> 0), 0x24, 32)) | 0; // 8665b1: add esp, 0x24
-        return R.ret(6); // 8665b4: ret 0x18
+        return R.ret(6, true); // 8665b4: ret 0x18
       default: throw new Error(`f_864550: ukendt adresse ${pc.toString(16)}`);
     }
   }

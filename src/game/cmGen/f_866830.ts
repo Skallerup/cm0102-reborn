@@ -697,7 +697,7 @@ export function f_866830(c: CmCtx, ecx: number, args: number[]): number {
         R.ebx = (R.pop()) | 0; // 866ebe: pop ebx
         /* fs */ // 866ebf: mov dword ptr fs:[0], ecx
         R.esp = (R.add((R.esp >>> 0), 0x70, 32)) | 0; // 866ec6: add esp, 0x70
-        return R.ret(2); // 866ec9: ret 8
+        return R.ret(2, true); // 866ec9: ret 8
       default: throw new Error(`f_866830: ukendt adresse ${pc.toString(16)}`);
     }
   }

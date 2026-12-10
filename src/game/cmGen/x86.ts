@@ -292,7 +292,7 @@ export class X86 {
 // ------------------------------------------------ CRT (MSVC 6), som Shortlist_Manager/TRANSFER_MANAGER-oversættelserne kalder (14/11-2026)
 /** heapen: en bumpallokator i den spredte hukommelse ([HEAP_PTR] = næste ledige adresse); free gør intet */
 export const HEAP0 = 0x60000000, HEAP_PTR = 0x5ffffff0;
-function heapAlloc(m: CmMem, n: number): number {
+export function heapAlloc(m: CmMem, n: number): number {
   let p = m.u32(HEAP_PTR) >>> 0;
   if (p < HEAP0) p = HEAP0;
   const a = (p + 15) & ~15;

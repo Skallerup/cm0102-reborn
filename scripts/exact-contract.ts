@@ -14,13 +14,20 @@ import { createInterface } from 'node:readline';
 import { join } from 'node:path';
 import { loadSnap } from './ct-snap';
 import { memRand } from './lib/memRand';
+import { installWinFs, FS } from './lib/winFs';
 import type { SparseMem, CmCtx } from '../src/game/cmMem';
-import { GEN, GEN_N, GEN_THIS } from '../src/game/cmGen';
-import { API, TRACE, registerImpl } from '../src/game/cmGen/x86';
+import { GEN as GEN0, GEN_N as GEN_N0, GEN_THIS as GEN_THIS0 } from '../src/game/cmGen';
+import { GEN_CT, GEN_CT_N, GEN_CT_THIS } from '../src/game/cmGen/indexCt';
+const GEN = { ...GEN0, ...GEN_CT }, GEN_N = { ...GEN_N0, ...GEN_CT_N }, GEN_THIS = new Set([...GEN_THIS0, ...GEN_CT_THIS]);
+import { msvcQsort } from '../src/game/engine/grid/subs';
+import { crtPow } from '../src/game/engine/crtMath';
+import { API, QSORT_CMP, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
 
 // Windows-API'er i lukningen (oraklet kører hovedløst: markøren o.l. rører ikke spillets hukommelse)
 for (const [k, n] of [['SetCursor', 1], ['LoadCursorA', 2]] as const) API.set(k, { n, f: () => 0 });
+installWinFs();
 
+Error.stackTraceLimit = 200;
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const [DIR, DAY, YEAR] = args;
@@ -76,10 +83,14 @@ async function main() {
   /** stakadresser: vores stak (x86.ts STACK_TOP 0x3f8000 og nedad) mod oraklets (omkring loggens datopeger-stak) regnes for ens */
   const stk = (x: number) => (x >>> 0) >= 0x300000 && (x >>> 0) < 0x400000;
   const ostk = (x: number) => (x >>> 0) >= 0x10f00000 && (x >>> 0) < 0x11000000;
-  const same = (ours: number, o: number) => (ours | 0) === (o | 0) || (stk(ours) && ostk(o)) || ((ours >>> 0) >= 0x60000000 && (ours >>> 0) < 0x70000000 && (o >>> 0) >= 0x70000000) || ((ours >>> 0) < 0x100 && (ours & 0xff) === (o & 0xff));
-  const FLOAT = new Set([0x846920, 0x844780]);
+  const same = (ours: number, o: number) => (ours | 0) === (o | 0) || (stk(ours) && ostk(o)) || ((ours >>> 0) >= 0x60000000 && (ours >>> 0) < 0x70000000 && (o >>> 0) >= 0x70000000) || (((ours >>> 0) < 0x100 || (o >>> 0) < 0x100) && (ours & 0xff) === (o & 0xff));
+  const FLOAT = new Set([0x7c1a60, 0x864550, 0x866830, 0x844780, 0x846920, 0x862720, 0x7c1e30, 0x7c2150, 0x736720, 0x4a2e10, 0x4a2ec0]);   // x86ts FLOAT_RET
   /** hvert oversat kald: lockstep mod loggens E-linjer (adresse, ecx, argumenter) og svaret mod C-linjen */
+  /** et svar uden kørsel – delt kald: eax/retN i den delte tilstand */
+  const early = (a: number, v: number): number => { if (pendingX86()) { const R = enter(c, 0, []); R.eax = v | 0; R.retN = GEN_N[a] ?? 0; } return v; };
   const inv = (a: number, g: (c: CmCtx, ecx: number, args: number[]) => number, ecx: number, ar: number[]): number => {
+    const P = pendingX86();
+    if (P) { ecx = P.ecx; ar = []; for (let i = 0; i < (GEN_N[a] || 3); i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
     if (++ncall % 200000 === 0) process.stderr.write(`kald ${ncall} rand ${nr}${rbad >= 0 ? ' (afveg #' + rbad + ')' : ''}\n`);
     if (ncall > MAXC) throw new Error('for mange kald');
     let mine: Ent | undefined;
@@ -91,19 +102,44 @@ async function main() {
       }
       mine = e0; ne++;
     }
+    if (a === 0x5e8290) {   // meddelelsesboksen: oraklet kører uden (runtime'ens message_box venter på et klik) – vis teksten og spring den over
+      const s = (p: number) => { let r = ''; for (let i = 0; p && i < 200; i++) { const b = m.u8(p + i); if (!b) break; r += String.fromCharCode(b); } return r; };
+      console.log(`boks: ${s(ar[0])}: ${s(ar[1])}`, new Error().stack!.split('\n').slice(2, 30).map((x) => x.trim().split(' ')[1]).filter((x) => /^f_/.test(x)).join(' < '));
+      return early(a, 0);
+    }
+    if (mine && SKIP.has(a)) {   // filbundne funktioner (FILE_LLIST m.fl. – oraklets filer er ikke i billedet): oraklets svar, ingen kørsel
+      nskip.set(a, (nskip.get(a) ?? 0) + 1);
+      ne += mine.inner;   // oraklets underkald springes over
+      return early(a, FLOAT.has(a) ? mine.st0 : mine.eax);
+    }
     const q = mine && mine.inner === 0 ? 1 : 0; quiet += q;
     let v: number;
     try { v = g(c, ecx, ar); } finally { quiet -= q; }
+    if (DBG.has(a)) console.log(`dbg ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(' ')}) = ${(v >>> 0).toString(16)}`);
     if (mine && vbad < NBAD && (FLOAT.has(a) ? Math.abs(v - mine.st0) > 1e-6 * Math.max(1, Math.abs(v)) : !same(v, mine.eax))) { vbad++; console.log(`svar: ${a.toString(16)} (log-linje ${mine.line}) vi ${FLOAT.has(a) ? v : (v >>> 0).toString(16)} oraklet ${FLOAT.has(a) ? mine.st0 : (mine.eax >>> 0).toString(16)}`); }
     return v;
   };
+  const DBG = new Set((process.env.DBG ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16)));
+  const SKIP = new Set((opt('--skip') ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16))); const nskip = new Map<number, number>();
   for (const [k, g] of Object.entries(GEN)) { const a = +k; registerImpl(a, (_c, ecx, ar) => inv(a, g, ecx, ar), true); }
+  // memcpy/memmove 0x94ab50 (MSVC: overlappende kopier håndteres): x86ts fejllæser dens springtabeller (data midt i koden) – direkte her
+  registerImpl(0x94ab50, (cc, _e, a0) => {
+    const P = pendingX86(); let d = a0[0], s = a0[1], n = a0[2];
+    if (P) { const R = enter(cc, 0, []); d = m.u32(R.esp + 4); s = m.u32(R.esp + 8); n = m.u32(R.esp + 12); R.eax = d; R.retN = 0; }
+    const tmp = new Uint8Array(n >>> 0); for (let i = 0; i < tmp.length; i++) tmp[i] = m.u8(s + i); for (let i = 0; i < tmp.length; i++) m.w8(d + i, tmp[i]);
+    return d;
+  });
+  // qsort 0x945333 (x86.ts' MSVC-sortering) med den oversatte sammenligning, hvor ingen håndport findes
+  for (const [k, g] of Object.entries(GEN)) { const a = +k; if (!QSORT_CMP[a]) QSORT_CMP[a] = (_m, x, y) => inv(a, g, 0, [x, y]); }
+  setCrt(msvcQsort, crtPow);
+  SHARED.on = !args.includes('--no-shared');   // cdecl-kald uden kendt argumentantal læser stakken direkte (delt CPU)
   const TR = opt('--trace');
   if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < 400) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)}`); }; }
   const t0 = Date.now();
   let err = '';
-  try { inv(0x4c7ac0, GEN[0x4c7ac0], H.ecx, [H.dp, 2, 1]); } catch (e) { err = String((e as Error).stack ?? e).split('\n').slice(0, 4).join(' | '); }
+  try { inv(0x4c7ac0, GEN[0x4c7ac0], H.ecx, [H.dp, 2, 1]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
   console.log(`(b) 0x4c7ac0 kørt ${Date.now() - t0} ms; rand ${nr} (oraklet ${R.length})${rbad >= 0 ? `, første afvigende rand #${rbad}` : ', alle ens'}${err ? `; FEJL ${err}` : ''}`);
+  console.log(`    filer: ${FS.log.length} åbninger, ${[...new Set(FS.log)].slice(0, 6).join('; ')}`);
   console.log(`    ikke oversatte kaldte: ${[...missing].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}×${n}`).join(' ') || '-'}`);
   // ------------------------------------------------ byte-sammenligning
   const S = mp.u32(0xae23bc), nS = mp.s32(0xae2364), C = mp.u32(0xae23b4), nC = mp.s32(0xae235c), CON = mp.u32(0xae1050), ROWS = mp.u32(0xae2d0c);
