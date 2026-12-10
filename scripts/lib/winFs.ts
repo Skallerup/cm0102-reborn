@@ -3,19 +3,21 @@
 // x86.ts' bunke. Kun til målingen (scripts/exact-contract.ts) – spillet bruger det ikke.
 import { API, heapAlloc, type X86 } from '../../src/game/cmGen/x86';
 
-export const FS = { files: new Map<string, Uint8Array>(), log: [] as string[] };
+export const FS = { files: new Map<string, Uint8Array>(), log: [] as string[], preload: new Map<string, Uint8Array>() };
+/** filens navn uden mappe, små bogstaver (FS.preload: oraklets kopi fra disken ved fasens start, fx injury_history.tmp) */
+const base = (n: string) => n.split(/[\\/]/).pop()!.toLowerCase();
 type H = { name: string; pos: number };
 const handles = new Map<number, H>();
 let nextH = 0x5000, lastErr = 0;
 const str = (R: X86, a: number) => { let s = ''; for (let i = 0; i < 260; i++) { const b = R.m.u8(a + i); if (!b) break; s += String.fromCharCode(b); } return s; };
-const file = (n: string) => { let f = FS.files.get(n); if (!f) FS.files.set(n, (f = new Uint8Array(0))); return f; };
+const file = (n: string) => { let f = FS.files.get(n); if (!f) FS.files.set(n, (f = FS.preload.get(base(n))?.slice() ?? new Uint8Array(0))); return f; };
 const grow = (n: string, len: number) => { const f = file(n); if (f.length >= len) return f; const g = new Uint8Array(len); g.set(f); FS.files.set(n, g); return g; };
 
 export function installWinFs(): void {
   const set = (k: string, n: number, f: (R: X86, a: number[]) => number) => API.set(k, { n, f });
   set('CreateFileA', 7, (R, a) => {
     const name = str(R, a[0]), disp = a[4];
-    const exists = FS.files.has(name);
+    const exists = FS.files.has(name) || FS.preload.has(base(name));
     if (disp === 1 && exists) { lastErr = 80; return -1; }
     if (disp === 2 || disp === 5) FS.files.set(name, new Uint8Array(0)); else file(name);
     FS.log.push(`${name} (${disp}${exists ? '' : ', ny'})`);

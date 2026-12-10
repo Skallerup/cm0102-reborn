@@ -49,7 +49,7 @@ const [DIR, DAY, YEAR] = args;
 const EX = +(opt('--ex') ?? 12);
 /** fasen: topfunktionen og dens argumenter efter datopegeren (tidspunkt 2 = dagens hovedløb) */
 const PHASE = parseInt(opt('--phase') ?? '4c7ac0', 16);
-const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [] };
+const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [] };
 // --phase 5cdc4e (exact-squad 10/12): trupplanens dagsløkke INDE i 0x5cccd0 (0x5cdc4e–0x5cdd89, ingen egen funktion) – afskrevet instruktion
 // for instruktion: [0x9cd1f8] ≠ 0 og [0xae2c88] = 0 → rand(2); pr. klub i [0xae2d1c]-rækkefølge med land (+0x53): posten [slm+0xdc] + 9·id,
 // +8 = min(200, +8 + 1); 0x844540(klub, −1) ≠ 0 eller +4 ≠ 2 → rand(70) + 30 < +8 og rand(5) = 0 → 0x83a730; ellers straks 0x83a730.
@@ -102,6 +102,7 @@ const GLOBS = (() => { for (const d of ['.bosman-ct', '.bosman-fn', '.bosman-rep
 function GLOBNAME(ad: number): string { let lo = 0, hi = GLOBS.length - 1, k = -1; while (lo <= hi) { const mi = (lo + hi) >> 1; if (GLOBS[mi][0] <= ad) { k = mi; lo = mi + 1; } else hi = mi - 1; } return k >= 0 && ad - GLOBS[k][0] < 0x400 ? `${GLOBS[k][1]}+0x${(ad - GLOBS[k][0]).toString(16)}` : `0x${ad.toString(16)}`; }
 async function main() {
   const pre = join(DIR, `pre-${PFX}${DAY}-${YEAR}.bin`), post = join(DIR, `post-${PFX}${DAY}-${YEAR}.bin`), log = join(DIR, `log-${PFX}${DAY}-${YEAR}.txt`);
+  for (const f of readdirSync(DIR)) { const mm = new RegExp(`^pre-${PFX}${DAY}-${YEAR}\\.(.+)$`).exec(f); if (mm && !mm[1].endsWith('bin')) FS.preload.set(mm[1].toLowerCase(), new Uint8Array(readFileSync(join(DIR, f)))); }   // oraklets filer ved fasens start (sn_phase)
   const R = await rands(log), H = await header(log), E = args.includes('--rand-only') ? [] : (await entries(log)).filter((e) => e.adr < 0x940000 && e.ret !== 0x40000000);   // ret 0x40000000 = kaldt fra runtime'ens værtskode   // CRT (operator new …) går ikke gennem inv
   // inner talte også de bortfiltrerede CRT-kald (operator new 0x944cf1 …) – efter filtreringen tælles de beholdte kald mellem E- og C-linjen
   // (ellers sprang en logget håndport som 0x4cda70 to kald for langt: kalderens 0x868210/0x600a50)
