@@ -19,6 +19,7 @@ import { loadSnap } from './ct-snap';
 import { memRand } from './lib/memRand';
 import { HeapMap, HEAP_BASE } from './lib/heapMap';
 import { portAdapters, type PortAd } from './lib/portAdapters';
+import { FIT_STATS } from './lib/fitAdapters';
 import { installWinFs, FS } from './lib/winFs';
 import type { SparseMem, CmCtx } from '../src/game/cmMem';
 import { GEN as GEN0, GEN_N as GEN_N0, GEN_THIS as GEN_THIS0 } from '../src/game/cmGen';
@@ -143,6 +144,7 @@ async function main() {
   const cnt = cntAll; if (!PORT) cnt.clear();
   const ourAl: Record<number, { n: number; p: number }[]> = {};
   let nskip0 = 0; let nr = 0, rbad = -1, ncall = 0, ne = 0, ebad = -1, quiet = 0, vbad = -1; const MAXC = +(opt('--max-calls') ?? 5e6); const missing = new Map<number, number>();
+  (globalThis as unknown as { __nr: () => number }).__nr = () => nr;
   const c: CmCtx = {
     m,
     rand: (n) => { const v = rnd(n); if (rbad < 0 && (nr >= R.length || R[nr].n !== (n | 0) || R[nr].r !== v)) { rbad = nr; FS.ops.push(`--- rand #${nr}`); say(`r:${nr}`, `rand #${nr}: vi n=${n | 0} → ${v}, oraklet n=${R[nr]?.n} → ${R[nr]?.r}`, new Error().stack!.split('\n').slice(2, 9).map((s) => s.trim().split(' ')[1]).join(' < ')); } nr++; return v; },
@@ -354,7 +356,20 @@ async function main() {
         if (r2) { const f2 = r2.ev.find((x) => !known.has(x.sig)); sh = ` [skygge: ${f2 || r2.err ? 'AFVIGER' + (f2 ? ' – ' + f2.txt.slice(0, 240) : '') : 'ens'}]`; }
       }
       if (a === 0x83f3a0) console.log(`    frasorteringen (FR_STATS): ${Object.values(FR_STATS).reduce((x, y) => x + y, 0)} afgørelser`);
-      console.log(`${hdr}: ${first || r.err ? 'AFVIGER' : 'ens'} (rand ${r.nr}/${R.length}, kald ${r.ne}/${E.length})${first ? ' – ' + first.txt.slice(0, 320) : ''}${r.err ? ' – FEJL ' + r.err.slice(-220) : ''}${sh}`);
+      // (exact-objports) hukommelsen efter fasen mod grundkørslen (den oversatte = oraklet): portens skrivninger, som rand/kald ikke afslører
+      let md = FIT_STATS.calls ? ` [fitAdapters: ${FIT_STATS.calls} kald, ${FIT_STATS.fallback} oversat (helet), ${FIT_STATS.nul} oversat (staff NULL)]` : '';
+      FIT_STATS.calls = FIT_STATS.fallback = FIT_STATS.nul = 0;
+      if (args.includes('--mem')) {
+        const pa = (r.m as unknown as { pages: Map<number, Uint8Array> }).pages, pb = (base.m as unknown as { pages: Map<number, Uint8Array> }).pages;
+        let nb = 0; const ex: string[] = [];
+        for (const k of new Set([...pa.keys(), ...pb.keys()])) {
+          if (k >= 0x300 && k < 0x400) continue;   // stakken
+          const A = pa.get(k), B = pb.get(k);
+          for (let i = 0; i < 4096; i++) { const x = A ? A[i] : 0, y = B ? B[i] : 0; if (x !== y) { nb++; if (ex.length < 6) ex.push(`0x${((k << 12) + i).toString(16)} ${x.toString(16)}≠${y.toString(16)}`); } }
+        }
+        md += ` [hukommelse mod grundkørslen: ${nb} bytes${nb ? ' – ' + ex.join(', ') : ''}]`;
+      }
+      console.log(`${hdr}: ${first || r.err ? 'AFVIGER' : 'ens'} (rand ${r.nr}/${R.length}, kald ${r.ne}/${E.length})${md}${first ? ' – ' + first.txt.slice(0, 320) : ''}${r.err ? ' – FEJL ' + r.err.slice(-220) : ''}${sh}`);
     }
     return;
   }

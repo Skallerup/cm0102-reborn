@@ -8,6 +8,7 @@ import { implGet, unregisterImpl } from '../../src/game/cmGen/x86';
 import { GEN } from '../../src/game/cmGen';
 import { ensureImpls } from '../../src/game/cmGen/impls';
 import { xferAdapters, XFER_NAMES } from './xferAdapters';
+import { fitAdapters } from './fitAdapters';
 
 /** pure: ingen sideeffekter – exact-phase --shadow sammenligner da altid også svar for svar (en udskiftning ses ellers kun, hvis svaret bruges) */
 /** skip0: krogen springer kald af adr over, der i originalen svarer 0 uden sideeffekter – oraklets tilsvarende E/C-linjer (svar 0) springes da over */
@@ -92,5 +93,7 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
   }
   // (3) transferfasens porte uden hukommelsesparametre (BidTerms/ValueCtx): adaptere i xferAdapters.ts
   for (const p of xferAdapters(closure)) put(p);
+  // (4) objektportene på Player/GameState (cmFitness): omvendt adapter billede → Player/FitCtx (fitAdapters.ts)
+  for (const p of fitAdapters(closure)) put(p);
   return out;
 }
