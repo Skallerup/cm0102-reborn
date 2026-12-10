@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.93',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Gemning hjælper nu, når browserens lager svarer med fejlen \"UnknownError/Internal error\": spillet prøver igen i små bidder på en ny forbindelse, og fejler det stadig, kommer en klar besked om at genstarte browseren og frigøre plads – med Eksportér-knap.", en: "Saving now copes with the browser storage error \"UnknownError/Internal error\": the game retries in small chunks on a fresh connection, and if that still fails, a clear message tells you to restart the browser and free up space – with an Export button." },
+    ],
+  },
+  {
     version: '0.48.92',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
