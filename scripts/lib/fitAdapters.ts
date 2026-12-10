@@ -121,7 +121,7 @@ export function fitAdapters(closure: Set<number>): PortAd[] {
   add(0x62c400, 'injuryStatus', viaStaff('injuryStatus', (b) => injuryStatus(b.c, b.p)));
   add(0x62c510, 'matchCondition', viaStaff('matchCondition', (b) => matchCondition(b.c, b.p)));
   add(0x62c590, 'condition', (cp, ecx, ar) => viaStaff('condition', (b) => condition(b.c, b.p, !!ar[1]))(cp, ecx, ar));
-  add(0x62c3d0, 'fatigue', (cp, ecx, ar) => { FIT_STATS.calls++; const b = build(cp, ecx >>> 0, ar[0]); return fatigue(b.p);   // 0x62c3d0(id) – staff-id'et, ikke pegeren });
+  add(0x62c3d0, 'fatigue', (cp, ecx, ar) => { FIT_STATS.calls++; const b = build(cp, ecx >>> 0, ar[0]); /* 0x62c3d0(id) – staff-id'et, ikke pegeren */ return fatigue(b.p); });
   add(0x62ed70, 'currentInjury', (cp, ecx, ar) => viaStaff('currentInjury', (b) => {
     const e = currentInjury(b.c, b.p);
     return e ? (cp.m.u32(((ecx >>> 0) + 4) >>> 0) + 48 * cp.m.s32(b.rec + 0xe)) >>> 0 : 0;

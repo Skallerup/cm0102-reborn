@@ -365,7 +365,7 @@ async function main() {
         for (const k of new Set([...pa.keys(), ...pb.keys()])) {
           if (k >= 0x300 && k < 0x400) continue;   // stakken
           const A = pa.get(k), B = pb.get(k);
-          for (let i = 0; i < 4096; i++) { const x = A ? A[i] : 0, y = B ? B[i] : 0, ad = (k << 12) + i; if (x !== y && !(ad >= 0xae2428 && ad < 0xae2430)) {   // 0xae2428: 0x54cc30's statiske svar-Date (kladde) nb++; if (ex.length < 6) ex.push(`0x${((k << 12) + i).toString(16)} ${x.toString(16)}≠${y.toString(16)}`); } }
+          for (let i = 0; i < 4096; i++) { const x = A ? A[i] : 0, y = B ? B[i] : 0, ad = (k << 12) + i; if (x !== y && !(ad >= 0xae2428 && ad < 0xae2430)) {   /* 0xae2428: 0x54cc30's statiske svar-Date (kladde) */ nb++; if (ex.length < 6) ex.push(`0x${((k << 12) + i).toString(16)} ${x.toString(16)}≠${y.toString(16)}`); } }
         }
         md += ` [hukommelse mod grundkørslen: ${nb} bytes${nb ? ' – ' + ex.join(', ') : ''}]`;
       }
