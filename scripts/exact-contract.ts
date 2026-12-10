@@ -9,7 +9,7 @@
 // (b) den mekanisk oversatte 0x4c7ac0 (src/game/cmGen, hele lukningen) køres på før-billedet med memRand og sammenlignes byte for byte
 //     med efter-billedet; afvigelserne henføres til struktur + felt, og de kaldte funktioner uden oversættelse tælles.
 // Billederne/puljen ligger kun i ~/cm0102-engine (kopieres ikke ind i repoet, ORIGINAL-ENGINE-RESEARCH §1.3).
-import { createReadStream, readFileSync } from 'node:fs';
+import { createReadStream, readFileSync, readdirSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { join } from 'node:path';
 import { loadSnap } from './ct-snap';
@@ -71,6 +71,19 @@ async function main() {
   const pre = join(DIR, `pre-${DAY}-${YEAR}.bin`), post = join(DIR, `post-${DAY}-${YEAR}.bin`), log = join(DIR, `log-${DAY}-${YEAR}.txt`);
   const R = await rands(log), H = await header(log), E = args.includes('--rand-only') ? [] : (await entries(log)).filter((e) => e.adr < 0x940000 && e.ret !== 0x40000000);   // ret 0x40000000 = kaldt fra runtime'ens værtskode   // CRT (operator new …) går ikke gennem inv
   const EADR = new Set(E.map((e) => e.adr));
+  // de oversatte funktioners kaldte (x86ts-hovedet "Kaldte funktioner") – til en ulogget håndports lukning (dens inlinede hjælpere)
+  const CALLEES = new Map<number, number[]>();
+  for (const f of readdirSync(join(import.meta.dirname, '../src/game/cmGen'))) {
+    const mm = /^f_([0-9a-f]+)\.ts$/.exec(f); if (!mm) continue;
+    const hd = readFileSync(join(import.meta.dirname, '../src/game/cmGen', f), 'utf8').slice(0, 4000).split('\n').find((l) => l.includes('Kaldte funktioner'));
+    if (hd) CALLEES.set(parseInt(mm[1], 16), [...hd.split('):')[1]?.matchAll(/([0-9a-f]{6})=/g) ?? []].map((x) => parseInt(x[1], 16)));
+  }
+  /** de ikke-loggede funktioner, en ulogget port når (porten selv + hjælpere, den inliner) – oraklets kald med returadresse i dem hører til porten */
+  const unloggedClosure = (a: number): [number, number][] => {
+    const seen = new Set<number>([a]), st = [a];
+    while (st.length) { const x = st.pop()!; for (const y of CALLEES.get(x) ?? []) if (!seen.has(y) && !EADR.has(y) && GEN[y]) { seen.add(y); st.push(y); } }
+    return [...seen].map((x) => [x, FEND(x)]);
+  };
   // ------------------------------------------------ (a)
   {
     const m = loadSnap(pre), mp = loadSnap(post), rnd = memRand(m);
@@ -112,6 +125,7 @@ async function main() {
   /** hvert oversat kald: lockstep mod loggens E-linjer (adresse, ecx, argumenter) og svaret mod C-linjen */
   /** et svar uden kørsel – delt kald: eax/retN i den delte tilstand */
   const early = (a: number, v: number): number => { if (pendingX86()) { const R = enter(c, 0, []); R.eax = v | 0; R.retN = GEN_N[a] ?? 0; } return v; };
+  let PORT_RG: [number, number][] | undefined;
   const inv = (a: number, g: (c: CmCtx, ecx: number, args: number[]) => number, ecx: number, ar: number[]): number => {
     const P = pendingX86();
     // delt kald: stakkens argumenter – GEN_N er kun antallet, den KALDTE rydder (0 for cdecl/kalderen rydder) → håndporten får 8 (fx 0x6e86d0's 5)
@@ -149,7 +163,7 @@ async function main() {
     try { v = g(c, ecx, ar); } finally { quiet -= q; if (trc) { TRACE.on = false; TRACE.f = undefined; } }
     if (isPort && mine) ne += mine.inner;   // håndporten: dens indre kald sammenlignes ikke (den inliner hjælpere) – oraklets underkald springes over
     // håndporten for en funktion, oraklet ikke logger (fx 0x54cdb0): oraklets kald med returadresse inde i den (0x417c10 fra 0x54cecd) springes over
-    if (isPort && !mine && quiet === 0) { const end = FEND(a); while (E[ne] && E[ne].ret > a && E[ne].ret < end) ne += 1 + E[ne].inner; }
+    if (isPort && !mine && quiet === 0) { const rg = PORT_RG ??= unloggedClosure(a); const inside = (r: number) => rg.some(([x, y]) => r > x && r < y); while (E[ne] && inside(E[ne].ret)) ne += 1 + E[ne].inner; }
     if (DBG.has(a)) console.log(`dbg ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(' ')}) = ${(v >>> 0).toString(16)}${DBGMEM ? ' mem ' + Array.from({ length: DBGMEM }, (_, i) => m.u8(ecx + i).toString(16).padStart(2, '0')).join('') + ' før ' + preMem : ''}`);
     if (mine && v !== undefined && vbad < NBAD && (FLOAT.has(a) ? Math.abs(v - mine.st0) > 1e-6 * Math.max(1, Math.abs(v)) : !same(v, mine.eax) && !(PORT && ((v | 0) === (mine.eax << 16 >> 16) || (v >>> 0) === (mine.eax & 0xffff) || (v | 0) === (mine.eax << 24 >> 24) || (v >>> 0) === (mine.eax & 0xff))))) { vbad++; say(`v:${ne}`, `svar: ${a.toString(16)}(${(ecx >>> 0).toString(16)}; ${ar.map((x) => (x >>> 0).toString(16)).join(" ")}) (log-linje ${mine.line}) vi ${FLOAT.has(a) ? v : (v >>> 0).toString(16)} oraklet ${FLOAT.has(a) ? mine.st0 : (mine.eax >>> 0).toString(16)}`); }
     return v;
@@ -163,7 +177,9 @@ async function main() {
   if (PORT) {
     // håndporten i stedet for den oversatte: dens c.call går til de oversatte (gennem lockstep); thiscall: n + 1 argumenter = this først
     const cp: CmCtx = { m, rand: (n) => c.rand(n), call: (adr, ...a) => {
-      const f = adr === PORT.adr ? genW : IMPLGET(adr);
+      // CRT først som i x86.ts' R.call (CRT-tabellen før IMPL): ellers fik håndporten den oversatte heap.c-realloc 0x945667 (kopierede
+      // blokkens hele plads → 0x4cd6d0's beslutningsliste fik oraklets gamle poster bag antallet)
+      const f = adr === PORT.adr ? genW : adr >= 0x944000 && adr < 0x94c000 && CRT[adr] ? undefined : IMPLGET(adr);
       if (!f) {
         // CRT (operator new 0x944cf1 m.fl.) direkte i x86.ts' tabel – c.call kender dem ikke (svarede 0: listAdd 0x68d0d0 fik ingen knude)
         if (adr >= 0x944000 && adr < 0x94c000 && CRT[adr] && !pendingX86()) { const R = enter(c, 0, a); R.esp = (R.esp + 4) | 0; CRT[adr](R); return R.eax; }
@@ -179,7 +195,15 @@ async function main() {
       const P = pendingX86(), RR = P ? enter(c, 0, []) : null;
       // delt kald: inv læser GEN_N || 2 stakargumenter – cdecl (GEN_N 0, antal ukendt) får 8, adapteren skærer til sine parametre (stdcall/thiscall: præcis GEN_N, ellers får parametre med standardværdi stakskrald)
       if (P && !GEN_N[PORT.adr]) { ar = []; for (let i = 0; i < 8; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
-      const v = PORT.f!(cp, ecx, ar);
+      // spillets kaldere giver heltal med fortegn (-1, ikke 0xffffffff): porte som 0x4cd230 tester offerIdx !== -1
+      ar = ar.map((x) => x | 0);
+      const ar0 = ar, v = PORT.f!(cp, ecx | 0, ar);
+      if (v === null) {
+        // porten svarer null = "kør de oversatte instruktioner" (fx 0x840d80 for menneskets klub/rand-grenen): den oversatte på samme ramme
+        const g = GEN[PORT.adr];
+        if (RR) { runOn(RR, g); return (FLOAT.has(PORT.adr) ? RR.st[0] : RR.eax) as number; }
+        return g(_c0, ecx, ar0);
+      }
       if (RR) { if (FLOAT.has(PORT.adr)) RR.fpush(v ?? 0); else RR.eax = (v ?? 0) | 0; RR.retN = GEN_N[PORT.adr] ?? 0; }
       return v as number;
     };
@@ -194,9 +218,9 @@ async function main() {
         const P = pendingX86(), e0 = P ? P.ecx : ecx;
         const a8 = P ? Array.from({ length: GEN_N[PORT.adr] || 8 }, (_, i) => m.s32((P.esp + 4 + 4 * i) >>> 0)) : ar;
         const v = genW(cc, ecx, ar), nr0 = nr;
-        quiet++; let w: number | undefined; try { w = PORT.f!(cp, e0, a8); } finally { quiet--; }
+        quiet++; let w: number | undefined; try { w = PORT.f!(cp, e0 | 0, a8.map((x) => x | 0)); } finally { quiet--; }
         if (nr !== nr0) say('s:rand', `skygge: håndporten brugte rand (${nr - nr0})`);
-        const eq = w === undefined || (v | 0) === (w | 0) || ((w >>> 0) < 0x100 && (v & 0xff) === (w & 0xff)) || ((w >>> 0) < 0x10000 && (v & 0xffff) === (w & 0xffff));
+        const eq = w === undefined || w === null || (v | 0) === (w | 0) || ((w >>> 0) < 0x100 && (v & 0xff) === (w & 0xff)) || ((w >>> 0) < 0x10000 && (v & 0xffff) === (w & 0xffff));
         if (!eq && sbad++ <= NBAD) say(`s:${ne}`, `skygge-svar #${ne}: ${PORT.adr.toString(16)}(${(e0 >>> 0).toString(16)}; ${a8.map((x) => (x >>> 0).toString(16)).join(' ')}) oversat ${(v >>> 0).toString(16)} håndport ${(w! >>> 0).toString(16)}`);
         return v;
       }, true);

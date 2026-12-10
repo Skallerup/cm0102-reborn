@@ -61,9 +61,10 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
       put({
         adr: a, name: `${mod}.${name}`,
         f: (c, e, ar) => {
-          const am = ARGMAP[`${mod}.${name}`], args = am ? am(e, ar) : (th ? [e >>> 0, ...ar.map((x) => x >>> 0)] : ar.map((x) => x >>> 0)).slice(0, n);
+          // heltal med fortegn som spillets kaldere (offerIdx -1, ikke 0xffffffff); null = porten beder om de oversatte instruktioner
+          const am = ARGMAP[`${mod}.${name}`], args = am ? am(e, ar) : (th ? [e >>> 0, ...ar.map((x) => x | 0)] : ar.map((x) => x | 0)).slice(0, n);
           const v2 = fn(first === 'c' ? c : c.m, ...args);
-          return v2 === undefined ? undefined : typeof v2 === 'boolean' ? (v2 ? 1 : 0) : v2 === null ? 0 : (v2 as number);
+          return v2 === undefined ? undefined : typeof v2 === 'boolean' ? (v2 ? 1 : 0) : v2 === null ? (null as unknown as number) : (v2 as number);
         },
       });
     }
