@@ -649,21 +649,21 @@ export function closeSeason(c: FitCtx, p: Player): boolean {
 
 /** Injury::daily_update 0x62b7b0: knocklisten tømmes, skadernes tællere tæller ned, træningsskader på hverdage (n = max(10, spillere/150)
  *  tilfældige spillere), og sygdomsudbruddene smitter. `players` = posterne i staff-tabellens rækkefølge. */
-export function injuryDaily(c: FitCtx, players: Player[], nonPlayers = 0, draw: Player[] = players): void {
+export function injuryDaily(c: FitCtx, players: Player[], nonPlayers = 0, draw: readonly (Player | undefined)[] = players): void {
   knocks.clear();
   for (const p of players) { const e = p.cmFit?.inj; if (e) { e.w2c = s16(e.w2c - 1); e.w2e = s16(e.w2e - 1); } }
   const start = dayNum(c.g.cmFitStart ?? c.g.date);
   if (c.today < start && doyOf(c.today) === 180) for (const p of players) updateFitness(c, p);
   const wd = (new Date(c.today * 86400000).getUTCDay() + 6) % 7;                // 0x54a3f0: 0 = mandag
   if (wd !== 6 && wd !== 5 && draw.length) {
-    // [0xae2364] tæller hele staff-tabellen (også trænere, managere …): en ikke-spiller trækkes om (0x62b8e9) – her pladserne efter spillerne
-    // (`draw` = spillerne i originalens hukommelse; tællerne ovenfor går for alle)
+    // [0xae2364] tæller hele staff-tabellen (også trænere, managere …): en ikke-spiller trækkes om (0x62b8e9). `draw` = staff-tabellen i
+    // hukommelsens id-rækkefølge med huller (cmFitnessGame.ts injuryPool; ældre spil: spillerne i hukommelsen og `nonPlayers` pladser efter dem)
     const cnt = draw.length + nonPlayers;
     const n = s16(Math.max(10, ftol(cnt / 150)));
     const t7 = n + Math.floor((n * -1840700269) / 4294967296);                     // 0x92492493: n/14
     const m = (t7 >> 3) + ((t7 >> 3) < 0 ? 1 : 0);
     for (let i = 0; i < n; i++) {
-      const p = draw[c.rand(cnt)] as Player | undefined;
+      const p = draw[c.rand(cnt)];
       if (!real(p)) { i--; continue; }
       const job = c.job?.(p) ?? 11;                                               // 0x62b8f2: staff +0x3d ∉ {11, 13, 15} – ingen træningsskade
       if (job !== 11 && job !== 13 && job !== 15) continue;                       //   (spillende managere 12 …), trækket tæller

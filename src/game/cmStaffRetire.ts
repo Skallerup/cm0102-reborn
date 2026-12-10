@@ -163,7 +163,7 @@ export function settleStaff(g: GameState, e: CmRetEntry, rand: Rand): void {
   // 0x7a87d0: posten i reservepuljen, personen i køen (en ung regen af spillerpuljens første post – cmRegen.ts)
   (g.cmNpRes ??= []).push({ np: npOf(s), nation: s.nation >= 0 ? s.nation : rand(g.nations.length), person: s.id });
   // (ikke porteret: personens egne egenskaber i staffposten +0x57.. til regen'en – CmRegenQ.s; uden dem beholder han puljepostens)
-  (g.cmRegenQ ??= []).push({ due, id: s.id, st: 1 });
+  (g.cmRegenQ ??= []).push({ due, id: s.id, st: 1, ...(s.cmMemId !== undefined ? { mem: s.cmMemId } : {}) });
   const log = (g.cmRetLog ??= []);
   log.push([g.date, age, 0x20, e.club, s.nation]);
   if (log.length > 6000) log.splice(0, log.length - 6000);

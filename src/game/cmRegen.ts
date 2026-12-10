@@ -40,14 +40,16 @@ export interface CmRegenQ { due: string; id: number;
   st?: 1;
   /** personens egne egenskaber i staffposten (+0x57.. – adaptability, ambition, determination, loyalty, pressure, professionalism, sportsmanship,
    *  temperament: STAFF_ATTRS), som regen'en på hans post beholder (0x7abac0 skriver dem ikke) */
-  s?: number[] }
+  s?: number[];
+  /** personens plads i staff-tabellen (Player/Staff.cmMemId): regen'en tager hans post (0x7abac0) – 0x62b7b0's træk og 0x5d6aa0's vindue */
+  mem?: number }
 /** de personlige egenskaber, der står i staffposten (data/cm0102.ts' 'S') – resten står i spillerposten (puljens) */
 export const STAFF_ATTRS = ['adaptability', 'ambition', 'determination', 'loyalty', 'pressure', 'professionalism', 'sportsmanship', 'temperament'] as const;
 
 /** 0x7a8350 / 0x7a87d0 (+0x3c): spillerposten i puljen; 0x7a87d0 (+0x10): kø-posten (kun uden ikke-spillerpost) */
-export function cmRegenRetired(g: GameState, seed: RegenSeed, toQueue: boolean, due: string, id: number, s?: number[]): void {
+export function cmRegenRetired(g: GameState, seed: RegenSeed, toQueue: boolean, due: string, id: number, s?: number[], mem?: number): void {
   if (seed.pa > 0) (g.cmRegenPool ??= []).push(seed);
-  if (toQueue) (g.cmRegenQ ??= []).push(s ? { due, id, s } : { due, id });
+  if (toQueue) (g.cmRegenQ ??= []).push({ due, id, ...(s ? { s } : {}), ...(mem !== undefined ? { mem } : {}) });
 }
 /** 0x7a65a2: qsort 0x7ae240 – datoen, så personen */
 export function cmRegenSortQueue(g: GameState): void {

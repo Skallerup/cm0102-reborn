@@ -363,14 +363,14 @@ export function spawnDueRegens() {
   const g = gs();
   if (originalRegens() && g.regenQueue?.some((s) => !s.due || s.due <= g.date)) spawnRegenQueue();
   // (cmRegen.ts) køens forfaldne poster med puljens første spillerpost (0x7a65d0 → 0x7abac0)
-  if (originalRegens() && g.cmRegenQ?.length) withRegenScan(g, () => { for (const { q, rec } of cmRegenDue(g)) spawnCmRegen(rec, q.id, q.s); });
+  if (originalRegens() && g.cmRegenQ?.length) withRegenScan(g, () => { for (const { q, rec } of cmRegenDue(g)) spawnCmRegen(rec, q.id, q.s, q.mem); });
   // (cmStaffRetire.ts) 0x7a66bd: reservepuljens poster ud over 2 til aktive spillere på 31+
   if (originalRegens() && g.cmNpRes) cmNpAssign(g);
 }
 
 /** 0x7abac0: en regen af puljens spillerpost rec på den pensioneredes plads (cmRegen.ts cmRegenPlan): spillerpostens bytes arves (de 13 af
  *  0x7ac76e–0x7ace62 nye), staffpostens egenskaber er køpersonens (s). Puljeposter uden de interne (gemte spil fra før 25/11): spillets profil */
-function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[]) {
+function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[], mem?: number) {
   const g = gs();
   const plan = cmRegenPlan(g, rec, slot);
   const r = new Rng(hash(g.seed, slot, dayNo(g.date), rec.pa, 0x7abac0));
@@ -388,6 +388,7 @@ function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[]) {
   p.ca = Math.max(1, Math.min(plan.ca, pa)); p.pa = pa;
   if (rec.cmInt) regenInherit(g, p, rec, s, plan.rb); else regenProfile(p, rec, r);
   p.cmMem = 1;                                                     // posten er i originalens hukommelse
+  if (mem !== undefined) p.cmMemId = mem;                          // på den pensioneredes plads i staff-tabellen (kø-posten, cmRegen.ts CmRegenQ.mem)
   p.cmRepMem = cmRegenRepMem(plan.rep);
   if (plan.n2 >= 0) p.cmNation2 = plan.n2;
   if (!club) { p.cmFreeSince = g.date; }

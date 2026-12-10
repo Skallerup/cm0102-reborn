@@ -190,8 +190,17 @@ function realPlayers(g: GameState): Player[] {
 }
 /** 0x62b7b0's træk: rand([0xae2364]) over staff-tabellen = kun personerne i originalens hukommelse (0x524d70) – spillerne (cmInMemory) og
  *  ikke-spillerne (Staff.cmMem; world-filer uden oplysningen: hele staben). Før trak vi n = max(10, alle 23.931/150) blandt alle 8.236 spillere
- *  (oraklet, størrelse 2: 8.904 poster, 6.781 spillere → 59 pr. dag) – 2,4 × træningsskaderne i England. */
-function injuryPool(g: GameState, ps: Player[]): { ps: Player[]; staff: number; all: Player[] } {
+ *  (oraklet, størrelse 2: 8.904 poster, 6.781 spillere → 59 pr. dag) – 2,4 × træningsskaderne i England.
+ *  Spil med hukommelsens nummerering (cmMemNumber: GameState.cmMemN = [0xae2364], Player.cmMemId = staff-id'et): trækket peger direkte ind i
+ *  tabellen (0x62b8bf–0x62b8e1: [0xae23bc] + 0x6e · rand) – spillere og ikke-spillere blandet i id-rækkefølgen, en post uden spillerpost (+0x61 = 0:
+ *  stab, menneskets 16 pladser, en pensioneret uden regen endnu) er et hul og trækkes om (0x62b8e9). Uden nummereringen: spillerne først. */
+export function injuryPool(g: GameState, ps: Player[]): { ps: (Player | undefined)[]; staff: number; all: Player[] } {
+  const n = g.cmMemN;
+  if (n) {
+    const tab: (Player | undefined)[] = new Array(n).fill(undefined);
+    for (const p of ps) { const k = p.cmMemId; if (k !== undefined && k >= 0 && k < n) tab[k] = p; }
+    return { ps: tab, staff: 0, all: ps };
+  }
   const mem = ps.filter((p) => cmInMemory(g, p));
   let staff = 0;
   if (g.cmStaffMem) { for (const s of Object.values(g.staff)) if (s.cmMem) staff++; } else staff = Object.keys(g.staff).length;
@@ -304,7 +313,7 @@ export function cmSetupLoans(g: GameState): number {
 }
 
 /** forkørslens Injury-trin (0x5cc850 → 0x62b7b0 ved tidspunkt 2) – spillerlisten og stabens antal fra cmFitNewGame */
-let prerunInjury: { ps: Player[]; staff: number; all: Player[] } | null = null;
+let prerunInjury: { ps: (Player | undefined)[]; staff: number; all: Player[] } | null = null;
 registerPrerun('injury', (g, d) => { if (prerunInjury) injuryDaily(fitCtx(g, SALT.prerun, d), prerunInjury.all, prerunInjury.staff, prerunInjury.ps); });
 
 /** Dagen (sim.ts newDay): 0x62b7b0, så 0x5ce2d0's del – trætheden falder for alle (0x62c2f0) – og aflæsningerne: menneskets spillere
