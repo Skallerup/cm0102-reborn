@@ -48,14 +48,14 @@ async function rands(path: string): Promise<{ n: number; r: number }[]> {
   for await (const ln of createInterface({ input: createReadStream(path) })) if (ln[0] === 'R') { const t = ln.split(' '); out.push({ n: +t[1], r: +t[4] }); }
   return out;
 }
-type Ent = { adr: number; ret: number; ecx: number; a: number[]; line: number; inner: number; eax: number; st0: number };
+type Ent = { adr: number; ret: number; ecx: number; a: number[]; line: number; inner: number; eax: number; st0: number; end?: number };
 /** loggens E-linjer i rækkefølge; inner = antal omsluttede kald indeni (0 = kørt uden synlige underkald, fx runtime'ens værtsudgave), eax = svaret */
 async function entries(path: string): Promise<Ent[]> {
   const out: Ent[] = [], st: number[] = []; let k = 0;
   for await (const ln of createInterface({ input: createReadStream(path) })) {
     k++;
     if (ln[0] === 'E') { const t = ln.split(' '); st.push(out.length); out.push({ adr: parseInt(t[1], 16), ret: parseInt(t[2], 16), ecx: parseInt(t[3], 16) | 0, a: t.slice(4, 12).map((x) => parseInt(x, 16) | 0), line: k, inner: 0, eax: 0, st0: 0 }); }
-    else if (ln[0] === 'C') { const i = st.pop()!; out[i].inner = out.length - i - 1; const u = ln.split(' '); out[i].eax = parseInt(u[13], 16) | 0; out[i].st0 = Number(u[14]); }
+    else if (ln[0] === 'C') { const i = st.pop()!; out[i].inner = out.length - i - 1; out[i].end = k; const u = ln.split(' '); out[i].eax = parseInt(u[13], 16) | 0; out[i].st0 = Number(u[14]); }
   }
   return out;
 }
@@ -70,6 +70,9 @@ function GLOBNAME(ad: number): string { let lo = 0, hi = GLOBS.length - 1, k = -
 async function main() {
   const pre = join(DIR, `pre-${DAY}-${YEAR}.bin`), post = join(DIR, `post-${DAY}-${YEAR}.bin`), log = join(DIR, `log-${DAY}-${YEAR}.txt`);
   const R = await rands(log), H = await header(log), E = args.includes('--rand-only') ? [] : (await entries(log)).filter((e) => e.adr < 0x940000 && e.ret !== 0x40000000);   // ret 0x40000000 = kaldt fra runtime'ens værtskode   // CRT (operator new …) går ikke gennem inv
+  // inner talte også de bortfiltrerede CRT-kald (operator new 0x944cf1 …) – efter filtreringen tælles de beholdte kald mellem E- og C-linjen
+  // (ellers sprang en logget håndport som 0x4cda70 to kald for langt: kalderens 0x868210/0x600a50)
+  for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.end === undefined) continue; let lo = i + 1, hi = E.length; while (lo < hi) { const mi = (lo + hi) >> 1; if (E[mi].line < e.end) lo = mi + 1; else hi = mi; } e.inner = lo - i - 1; }
   const EADR = new Set(E.map((e) => e.adr));
   // de oversatte funktioners kaldte (x86ts-hovedet "Kaldte funktioner") – til en ulogget håndports lukning (dens inlinede hjælpere)
   const CALLEES = new Map<number, number[]>();
@@ -125,7 +128,7 @@ async function main() {
   /** hvert oversat kald: lockstep mod loggens E-linjer (adresse, ecx, argumenter) og svaret mod C-linjen */
   /** et svar uden kørsel – delt kald: eax/retN i den delte tilstand */
   const early = (a: number, v: number): number => { if (pendingX86()) { const R = enter(c, 0, []); R.eax = v | 0; R.retN = GEN_N[a] ?? 0; } return v; };
-  let PORT_RG: [number, number][] | undefined;
+  let PORT_RG: [number, number][] | undefined; let wtN = 0;
   const inv = (a: number, g: (c: CmCtx, ecx: number, args: number[]) => number, ecx: number, ar: number[]): number => {
     const P = pendingX86();
     // delt kald: stakkens argumenter – GEN_N er kun antallet, den KALDTE rydder (0 for cdecl/kalderen rydder) → håndporten får 8 (fx 0x6e86d0's 5)
@@ -160,7 +163,14 @@ async function main() {
     // fejlsøgning: TRC=<adr>:<arg0> – følg float-lokalen [esp+TRCOFF] (efter prologen, TRCPC) i den oversatte funktion
     const trc = !PORT && TRC && a === TRC[0] && (ar[0] >>> 0) === TRC[1];
     if (trc) { let base = -1, last = NaN, prev = 0; TRACE.on = true; TRACE.f = (pc, R) => { if (pc === TRC[2]) base = R.esp; if (base < 0 || pc < a || pc > a + 0x3000) return; const x = m.f32((base + TRC[3]) >>> 0); if (x !== last && !(Number.isNaN(x) && Number.isNaN(last))) { last = x; console.log(`trc ${prev.toString(16)}→${pc.toString(16)} ${x}`); } prev = pc; }; }
-    try { v = g(c, ecx, ar); } finally { quiet -= q; if (trc) { TRACE.on = false; TRACE.f = undefined; } }
+    const WT = process.env.WTRACE ? parseInt(process.env.WTRACE, 16) : -1; let wrec: Map<number, number> | null = null; const wsav: Record<string, unknown> = {};
+    if (a === WT && quiet === q && (wtN++) === +(process.env.WTN ?? 0)) {
+      wrec = new Map(); const mm = m as unknown as Record<string, (x: number, y: number) => void>;
+      for (const [k, nb] of [['w8', 1], ['w16', 2], ['w32', 4]] as const) { const o = mm[k].bind(m); wsav[k] = mm[k]; mm[k] = (x: number, y: number) => { for (let i = 0; i < nb; i++) wrec!.set((x + i) >>> 0, (y >>> (8 * i)) & 0xff); o(x, y); }; }
+    }
+    try { v = g(c, ecx, ar); } finally {
+      if (wrec) { for (const k of Object.keys(wsav)) delete (m as unknown as Record<string, unknown>)[k]; console.log('WT ' + [...wrec].filter(([x]) => !(x >= 0x200000 && x < 0x400000)).sort((x, y) => x[0] - y[0]).map(([x, y]) => `${x.toString(16)}=${y.toString(16)}`).join(' ')); } quiet -= q; if (trc) { TRACE.on = false; TRACE.f = undefined; } }
+    if (process.env.PDBG && isPort) console.log(`PDBG ne=${ne} line=${mine?.line} inner=${mine?.inner} next=${E[ne + (mine?.inner ?? 0)]?.line} v=${v}`);
     if (isPort && mine) ne += mine.inner;   // håndporten: dens indre kald sammenlignes ikke (den inliner hjælpere) – oraklets underkald springes over
     // håndporten for en funktion, oraklet ikke logger (fx 0x54cdb0): oraklets kald med returadresse inde i den (0x417c10 fra 0x54cecd) springes over
     if (isPort && !mine && quiet === 0) { const rg = PORT_RG ??= unloggedClosure(a); const inside = (r: number) => rg.some(([x, y]) => r > x && r < y); while (E[ne] && inside(E[ne].ret)) ne += 1 + E[ne].inner; }

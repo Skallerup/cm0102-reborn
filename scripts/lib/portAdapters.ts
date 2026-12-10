@@ -10,10 +10,13 @@ import { ensureImpls } from '../../src/game/cmGen/impls';
 
 export type PortAd = { adr: number; name: string; f?: (c: CmCtx, ecx: number, ar: number[]) => number | undefined; why?: string };
 /** porte, hvis parametre ikke er stakkens dwords én til én: (ecx, stakargumenter) → portens argumenter efter c/m */
+const f64 = (lo: number, hi: number) => { const dv = new DataView(new ArrayBuffer(8)); dv.setUint32(0, lo >>> 0, true); dv.setUint32(4, hi >>> 0, true); return dv.getFloat64(0, true); };
 const ARGMAP: Record<string, (e: number, ar: number[]) => number[]> = {
   // Date (8 bytes) overført som værdi: [esp+4] = dag (16 bit) | år << 16 – porten tager dag og år hver for sig
   'cmContractWant.dateAfter_456740': (e, ar) => [e >>> 0, ar[0] & 0xffff, ar[0] >>> 16],
   'cmContractWant.dateEq_4a7f20': (e, ar) => [e >>> 0, ar[0] & 0xffff, ar[0] >>> 16],
+  // faktoren er en double (to dwords på stakken: lav, høj) – uden denne fik porten faktor = lav dword og måde = høj dword (0x3ff00000)
+  'cmContract.offerContract_4cda70': (e, ar) => [e >>> 0, ar[0] | 0, ar[1] | 0, ar[2] | 0, ar[3] | 0, f64(ar[4], ar[5]), ar[6] | 0],
 };
 
 const MODS = ['cmWageGame', 'cmMem', 'cmClubLinks', 'cmWage', 'cmContractWant', 'cmValue', 'cmSlEval', 'cmContract', 'cmMaxWage', 'cmShortlistGame', 'cmHoliday'];
