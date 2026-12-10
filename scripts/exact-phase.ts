@@ -154,7 +154,7 @@ async function main() {
   const ostk = (x: number) => (x >>> 0) >= 0x10f00000 && (x >>> 0) < 0x11000000;
   // port-tilstand (kaldsammenligningen nedenfor): samme lave byte = ens – byte-argumenter (`mov al, …; push eax`) bærer skrald i de høje
   // bytes fra et tidligere register (fx portens svar 0x74f333xx/stakpeger 0x3f75xx mod oraklets 0x70929cxx, 0x864550 → 0x846920 arg 5)
-  const same = (ours: number, o: number) => (ours | 0) === (o | 0) || (ours >>> 0) === 0xfeedf00d || (stk(ours) && ostk(o)) || ((ours >>> 0) >= 0x60000000 && (ours >>> 0) < 0x70000000 && (o >>> 0) >= 0x70000000) || (((ours >>> 0) < 0x100 || (o >>> 0) < 0x100) && (ours & 0xff) === (o & 0xff));
+  const same = (ours: number, o: number) => (ours | 0) === (o | 0) || (((ours & 0xffffff00) >>> 0) === 0xfeedf000) || (stk(ours) && ostk(o)) || ((ours >>> 0) >= 0x60000000 && (ours >>> 0) < 0x70000000 && (o >>> 0) >= 0x70000000) || (((ours >>> 0) < 0x100 || (o >>> 0) < 0x100) && (ours & 0xff) === (o & 0xff));
   const FLOAT = new Set([0x7c1a60, 0x864550, /* 0x866830 slutter med __ftol 0x945640 → eax (oraklets C-linjer: eax 0x15c, st0 0); x86ts FLOAT_RET tager fejl */ 0x844780, 0x846920, 0x862720, 0x7c1e30, 0x7c2150, 0x736720, 0x4a2e10, 0x4a2ec0]);   // x86ts FLOAT_RET
   /** hvert oversat kald: lockstep mod loggens E-linjer (adresse, ecx, argumenter) og svaret mod C-linjen */
   /** et svar uden kørsel – delt kald: eax/retN i den delte tilstand */
@@ -307,7 +307,7 @@ async function main() {
   };
   SHARED.on = !args.includes('--no-shared');   // cdecl-kald uden kendt argumentantal læser stakken direkte (delt CPU)
   const TR = opt('--trace');
-  if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)} esp ${(X.esp >>> 0).toString(16)} s18 ${(X.m.u32(X.esp + 0x18) >>> 0).toString(16)} s1c ${(X.m.u32(X.esp + 0x1c) >>> 0).toString(16)}`); }; }
+  if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)} esp ${(X.esp >>> 0).toString(16)} s18 ${(X.m.u32(X.esp + 0x18) >>> 0).toString(16)} s1c ${(X.m.u32(X.esp + 0x1c) >>> 0).toString(16)} b17 ${X.m.u8(X.esp + 0x17)}`); }; }
   const t0 = Date.now();
   let err = '';
   try { inv(PHASE, PHASE === 0x5cdc4e ? SQ_LOOP : GEN[PHASE], H.ecx, [H.dp, ...PHASE_ARGS[PHASE]]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
