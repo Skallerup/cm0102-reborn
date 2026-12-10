@@ -269,7 +269,10 @@ const daysIso = (a: string, b: string) => dayNum(a) - dayNum(b);
  *    før, 2–3: art 0, ellers intet) → flag 2 (uden klager) ellers +0x44 −5. Med flag 2 – (dag + id) % 8 = 0, kun flag 2, intet tilbud fra klubben,
  *    omdømme > 5250, Ambition > 5, Temperament < 10, Sportsmanship < 15, Professionalism < 10, rand(14) = 0 → uven som ovenfor.
  *  Ikke porteret: nyheden 0xbc2 "vil have ny kontrakt" (0x4d9f80 – kun til klubbens indbakke; menneskets klub). */
-function contractExt_5d188f(g: GameState, c: CmCtx, self: number, slm: number, p: Player, st: number, con: number, k: CmContract, rand: (n: number) => number): void {
+/** (exact-blockports2) io: kontrolkørslens udskiftninger (scripts/lib/blockAdapters.ts – blok 0x5d188f mod oraklets billede): flagene som
+ *  0x867700/0x8674e0, uvennerne som 0x547af0/0x547e70 og nyheden 0x4d9f80 i originalens hukommelse; uden io spillets egne (flagCtx, cmRelations) */
+export interface ContractExtIo { flagSet(): void; flagClear(): void; dis(manager: boolean): void; news?(): void }
+export function contractExt_5d188f(g: GameState, c: CmCtx, self: number, slm: number, p: Player, st: number, con: number, k: CmContract, rand: (n: number) => number, io?: ContractExtIo): void {
   const m = c.m;
   const club = clubAt(m, m.s32(con + 4));
   const id = m.s32(st);
@@ -290,7 +293,7 @@ function contractExt_5d188f(g: GameState, c: CmCtx, self: number, slm: number, p
   const add44 = (d: number) => { k.b44 = cl100(s8(k.b44) + d); m.w8(con + 0x44, k.b44); };
   const sync45 = () => m.w32(con + 0x45, k.b45);
   // 0x5d19e4: uden klager flag 2 (0x867700), ellers +0x44 −5 (0x5d1bc1)
-  const noOffer = () => { if (k.b45 !== 0) add44(-5); else { withFlagCtx(g, p, rand, () => cmFlagSet(k, 2)); sync45(); } };
+  const noOffer = () => { if (k.b45 !== 0) add44(-5); else if (io) io.flagSet(); else { withFlagCtx(g, p, rand, () => cmFlagSet(k, 2)); sync45(); } };
   // 0x4cc9e0: et tilbud fra klubben i CONTRACT_MANAGER's liste +0x34
   const hasOffer = () => {
     const L = m.u32(self + 0x34);
@@ -302,16 +305,18 @@ function contractExt_5d188f(g: GameState, c: CmCtx, self: number, slm: number, p
   // 0x5d1aa6/0x5d1e71: uven med klubben eller managerens (0x4d9f80's nyhed før – ikke porteret)
   const grudge = (tempMax: number) => {
     if (hasOffer()) return;
+    io?.news?.();
     if (!(curRep(p) > 0x1482) || !(amb > 5) || !(temp < tempMax) || !(sport < 15) || !(prof < 10)) return;
     if (rand(14) !== 0) return;
-    if (rand(10) !== 0) addDisPerson(p, personKey(managerStaff(g, p.club)), true, rand);
+    if (io) io.dis(rand(10) !== 0);
+    else if (rand(10) !== 0) addDisPerson(p, personKey(managerStaff(g, p.club)), true, rand);
     else addDisClub(g, p, p.club, true, rand);
   };
   const day = s16(m.u16(G.TODAY));
   if (r === 2) {                                                            // 0x5d1b06
     if (!(k.b45 & 2)) return;
     add44(10);
-    cmFlagClear(k, 2); sync45();
+    if (io) io.flagClear(); else { cmFlagClear(k, 2); sync45(); }
     return;
   }
   if (r === 1) {                                                            // 0x5d1b5a

@@ -29,6 +29,8 @@ const GEN = { ...GEN0, ...GEN_CT }, GEN_N = { ...GEN_N0, ...GEN_CT_N }, GEN_THIS
 /** thiscall-funktioner, som spillets c.call (cmSlMem.ts) kalder uden this: TRANSFER_MANAGER-delen, [0xde1f54], FinanceTable [0xae2a38] */
 const IMPLICIT_THIS: Record<number, (m: SparseMem) => number> = {
   0x846920: slmOf, 0x844780: slmOf, 0x849f00: slmOf, 0x8cca10: (m) => m.u32(0xde1f54), 0x5a0590: (m) => m.u32(0xae2a38),
+  // PlayerStats [0xb74350]: x86ts regner dem ikke for thiscall (GEN_THIS), men de læser ecx (0x5d071b/0x5d07d4 sætter den) – blokporten 0x5d0601
+  0x7c1950: (m) => m.u32(0xb74350), 0x7c1a60: (m) => m.u32(0xb74350),
 };
 /** funktionens slut ≈ næste oversatte funktions start */
 const GEN_ADRS = Object.keys(GEN).map(Number).sort((x, y) => x - y);
@@ -258,8 +260,24 @@ async function main() {
       const B = PORT.blk; BLOCK_STATS.hits = BLOCK_STATS.ported = 0; TRACE.on = true;
       TRACE.f = (pc, X) => {
         if (pc !== B.pc) return 0;
-        BLOCK_STATS.hits++; quiet++; let np = 0; try { np = B.f(cp, X); } finally { quiet--; }
-        if (np) { BLOCK_STATS.ported++; if (quiet === 0) while (E[ne] && E[ne].ret >= B.pc && E[ne].ret < B.end) ne += 1 + E[ne].inner; }
+        BLOCK_STATS.hits++; quiet++; let np = 0;
+        // BLKDBG=adr,adr…: pr. gang portens kald mod oraklets (fra blokken, kun de nævnte adresser) – første forskelle vises
+        const dbg = process.env.BLKDBG ? new Set(process.env.BLKDBG.split(',').map((x) => parseInt(x, 16))) : null, mineC: string[] = [];
+        let lastCall = 0; const called = new Set<number>();
+        const cpx: CmCtx = { ...cp, call: (adr, ...a) => { const v = cp.call(adr, ...a); lastCall = adr; called.add(adr); if (dbg?.has(adr)) mineC.push(`${adr.toString(16)}(${a.map((x) => (x >>> 0).toString(16)).join(',')})=${(v >>> 0).toString(16)}`); return v; } };
+        try { np = B.f(cpx, X); } finally { quiet--; }
+        if (np) {
+          BLOCK_STATS.ported++;
+          const orc: string[] = [];
+          // oraklets kald fra blokken: returadresse i blokken eller i en ulogget hjælper (via); efter blokkens sidste egne kald kun dem i
+          // portens sidste kaldte hjælper (trail 'last' – ellers slugte den efterfølgende kodes 0x54cdb0 → 0x417c10) eller alle (standard)
+          const inBlk = (r: number) => r >= B.pc && r < B.end, inV = (v: number, r: number) => r > v && r < FEND(v);
+          const inB = (r: number) => inBlk(r) || (B.via ?? []).some((v) => inV(v, r));
+          let stop = Infinity; const ne0 = ne;
+          if (B.trail === 'last') { let k = ne, lb = ne; while (E[k] && inB(E[k].ret)) { const isB = inBlk(E[k].ret); k += 1 + E[k].inner; if (isB) lb = k; } stop = lb; }
+          if (quiet === 0) while (E[ne] && inB(E[ne].ret) && (ne < stop || (B.via ?? []).some((v) => called.has(v) && inV(v, E[ne].ret)))) { const e = E[ne]; if (dbg?.has(e.adr)) orc.push(`${e.adr.toString(16)}(${[...(GEN_THIS.has(e.adr) ? [e.ecx] : []), ...e.a.slice(0, 3)].map((x) => (x >>> 0).toString(16)).join(',')})=${(e.eax >>> 0).toString(16)}`); ne += 1 + e.inner; }
+          if (dbg && orc.join(' ') !== mineC.join(' ')) console.log(`BLK #${BLOCK_STATS.hits} id ${m.s32(X.ebp >>> 0)}: oraklet ${orc.join(' ')} | port ${mineC.join(' ')}`);
+        }
         return np;
       };
     }
