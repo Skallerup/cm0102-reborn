@@ -48,6 +48,7 @@ const EX = +(opt('--ex') ?? 12);
 /** fasen: topfunktionen og dens argumenter efter datopegeren (tidspunkt 2 = dagens hovedløb) */
 const PHASE = parseInt(opt('--phase') ?? '4c7ac0', 16);
 const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2] };
+const RET_THIS = new Set([0x549ef0]);
 const PFX = PHASE === 0x4c7ac0 ? '' : `${PHASE.toString(16)}-`;
 if (!PHASE_ARGS[PHASE]) throw new Error(`ukendt fase 0x${PHASE.toString(16)} (kendte: ${Object.keys(PHASE_ARGS).map((x) => (+x).toString(16)).join(', ')})`);
 
@@ -226,7 +227,9 @@ async function main() {
       if (P && !GEN_N[PORT.adr]) { ar = []; for (let i = 0; i < 8; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
       // spillets kaldere giver heltal med fortegn (-1, ikke 0xffffffff): porte som 0x4cd230 tester offerIdx !== -1
       ar = ar.map((x) => x | 0);
-      const ar0 = ar, v = PORT.f!(cp, ecx | 0, ar);
+      const ar0 = ar; let v = PORT.f!(cp, ecx | 0, ar);
+      // konstruktører (Date::Date 0x549ef0) svarer this i eax; håndporten er void – kalderen bruger svaret (0x417c10(dst, eax))
+      if (v === undefined && RET_THIS.has(PORT.adr)) v = ecx | 0;
       if (v === null) {
         // porten svarer null = "kør de oversatte instruktioner" (fx 0x840d80 for menneskets klub/rand-grenen): den oversatte på samme ramme
         const g = GEN[PORT.adr];

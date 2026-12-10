@@ -25,11 +25,13 @@ const WRAPPERS: Record<string, string> = {
   'cmMem.parentClub_540a50': 'omslag (klub) → moderklubben, kun når 0x540a50 svarer med ud = 0 – kalder selv 0x540a50, ikke en port af den',
 };
 
+const ORIG_OPT = /^\s*(ignoreHoliday)\s*=/;
 /** parametrenes navne og antal (inkl. dem med standardværdi) af funktionens kildetekst */
 function params(fn: (...a: never[]) => unknown): string[] {
   const s = fn.toString(), i = s.indexOf('('), j = s.indexOf(')');
   // parametre med standardværdi (fx 0x4d0c60's `judged = false`) er spillets egne tilvalg, ikke originalens argumenter – de udelades
-  return s.slice(i + 1, j).split(',').filter((x) => !x.includes('=')).map((x) => x.trim().split(/[\s=:]/)[0]).filter(Boolean);
+  // – undtagen originalens valgfrie argumenter (0x600a50's andet argument a: ferietjekket; spillets kaldere sender det, 0x83f3a0 kalder (klub, 0, 1))
+  return s.slice(i + 1, j).split(',').filter((x) => !x.includes('=') || ORIG_OPT.test(x)).map((x) => x.trim().split(/[\s=:]/)[0]).filter(Boolean);
 }
 
 export async function portAdapters(closure: Set<number>, isThis: (a: number) => boolean): Promise<Map<number, PortAd[]>> {
