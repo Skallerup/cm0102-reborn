@@ -39,7 +39,7 @@ import { leagueOf } from './cmContractInit';
 import { formulaValueGbp } from './originalValue';
 import { playerRecordInto } from './engine/grid/aiTeam';
 const REC_SCRATCH: number[] = new Array(0x46).fill(0);
-import { nationLanguage } from './engine/grid/nationLanguage';
+import { writeNationDat } from './cmNationMem';
 import { regionOf } from './leagues';
 import { ATTRS } from './attributes';
 import { ageOn, daysBetween } from './dates';
@@ -194,7 +194,7 @@ export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full
     if (a && !natDone.has(a)) {
       natDone.add(a);
       const nm = g.nations[n!]?.name;
-      m.w32(a + 0x71, contOf(nm)); m.w8(a + 0x77, nationLanguage(nm)); m.w16(a + 0x8e, g.cmNationRep?.[n!] ?? nat8e.get(n!) ?? 0);
+      m.w32(a + 0x71, contOf(nm)); writeNationDat(m, g, a, n!, nm); m.w16(a + 0x8e, g.cmNationRep?.[n!] ?? nat8e.get(n!) ?? 0);
     }
     return a;
   };

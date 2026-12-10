@@ -4,6 +4,7 @@
 // gemmes pr. spiller (genbruges, så længe dens inddata er de samme), og datoerne slås op i en tabel. Kontrol: scripts/cm-sl-memcheck.ts
 // sammenligner alle sider med de to oprindelige byggere (og cmShortlistGame.ts gør det selv med CM_SL_MEMCHECK=1). Ændres buildWageMem/
 // buildWantMem, skal denne følge med (kontrollen fanger det).
+import { linkedClub } from './cmBTeam';
 import { STAFF, PLAYER, ROW, CONTRACT, CLUB, PREF } from './cmGen/schema';
 import type { GameState, Player, Staff } from './types';
 import { type CmCtx, type CmMem, G, SparseMem, writeMonthTables, cmAfter2330, writeDate2330 } from './cmMem';
@@ -19,7 +20,7 @@ import { clubRepMem, staffJoined } from './cmPlayerData';
 import { leagueOf } from './cmContractInit';
 import { formulaValueGbp } from './originalValue';
 import { playerRecordInto } from './engine/grid/aiTeam';
-import { nationLanguage } from './engine/grid/nationLanguage';
+import { writeNationDat } from './cmNationMem';
 import { regionOf } from './leagues';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
@@ -607,7 +608,9 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     m.w8(a + 0x64, g.cmFin?.[cid]?.status ?? g.cmClubStat?.[cid]?.[0] ?? 1);
     m.w16(a + 0x80, clubRepMem(g, cid));
     m.w8(a + 0x82, g.cmFinRaw?.[cid]?.[1] ?? 0);
-    m.w8(a + 0x244, 0);
+    // +0x244: create_game 0x541e60 @0x541ea2 sætter 1 for hver klub, som 0x540a50(klub, &ud, 0) giver en partner med land (B-hold ↔ moderklub,
+    // cmBTeam.ts), ellers 0 @0x541f65 – 0x540a50 med flag ≠ 0 (trupplanen, budene) svarer ellers 0 (exact-adapter: oraklet 14/7-01 160 klubber)
+    m.w8(a + 0x244, linkedClub(g, cid) ? 1 : 0);
     m.w16(TM0 + 0x10000 + 9 * ix(cid) + 5, g.cmTargetRep?.[cid] ?? 0);
     const sts = squads.get(cid)!;
     for (let i = 0; i < sts.length; i++) m.w32(a + 0xd7 + 4 * i, sts[i]);
@@ -725,7 +728,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     if (a && !natDone[n!]) {
       natDone[n!] = 1;
       const nm = g.nations[n!]?.name;
-      m.w32(a + 0x71, contOf(nm)); m.w8(a + 0x77, nationLanguage(nm)); m.w16(a + 0x8e, g.cmNationRep?.[n!] ?? nat8e.get(n!) ?? 0);   // nation.dat (landets omdømme, som buildWantMem) – også lande uden klubber
+      m.w32(a + 0x71, contOf(nm)); writeNationDat(m, g, a, n!, nm); m.w16(a + 0x8e, g.cmNationRep?.[n!] ?? nat8e.get(n!) ?? 0);   // nation.dat (landets omdømme, som buildWantMem) – også lande uden klubber
     }
     return a;
   };
