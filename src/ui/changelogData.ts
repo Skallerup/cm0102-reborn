@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.89',
+    date: '2026-12-10',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Et aftalt skifte afviser nu klubbens kontraktforlængelse, og dit kontrakttilbud konkurrerer med klubbens forlængelse på samme beslutningsdag – som i originalen.", en: "An agreed transfer now rejects the club's contract renewal, and your contract offer competes with the club's renewal on the same decision day – as in the original." },
+    ],
+  },
+  {
     version: '0.48.88',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
