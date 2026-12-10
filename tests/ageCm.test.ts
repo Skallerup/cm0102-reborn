@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { ageCm, ageOn } from '../src/game/dates';
 
 // 0x53ab90 (staff +0x18): årene minus 1, når fødselsdatoens dag i året er større end datoens. Oraklet dv3-snap 30/6-2002 (dag 180):
@@ -18,5 +19,16 @@ describe('ageCm (originalens alder 0x53ab90)', () => {
     expect(ageCm('1980-02-15', '2002-02-15')).toBe(22);
     expect(ageCm('1980-02-16', '2002-02-15')).toBe(21);
     expect(ageCm('1980', '2002-02-15')).toBe(ageOn('1980', '2002-02-15'));
+  });
+  // 0x5ce2d0 læser alderen som staff +0x18 ([ebp + 0x18]: 0x5ce868/0x5ce8a8, 0x5d1383, 0x5d1be6/0x5d1bf0/0x5d1c2d) – portene af dagen må
+  // ikke regne med måned/dag (ageOn)
+  it('0x5ce2d0-portene bruger ageCm', () => {
+    const body = (f: string, fn: string) => { const s = readFileSync(`src/game/${f}`, 'utf8'), i = s.indexOf(`function ${fn}(`); return s.slice(i, s.indexOf('\n}\n', i)); };
+    for (const [f, fn] of [['cmContractManager.ts', 'contractExt_5d188f'], ['cmPlayerData.ts', 'contractDayPlayer'], ['cmPlayerData.ts', 'staffStateDay']]) {
+      const b = body(f, fn);
+      expect(b.length, fn).toBeGreaterThan(100);
+      expect(b.includes('ageOn('), fn).toBe(false);
+      expect(b.includes('ageCm('), fn).toBe(true);
+    }
   });
 });

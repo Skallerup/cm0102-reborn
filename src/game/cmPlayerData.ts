@@ -15,7 +15,7 @@
 import { dayBeat, drain, type DayGen } from './dayProgress';
 import type { Fixture, GameState, MatchReport, Player, Staff } from './types';
 import { ATTRS } from './attributes';
-import { ageOn } from './dates';
+import { ageOn, ageCm } from './dates';
 import { rand90cfc0 } from './rng';
 import { addNews, gs, hasGame, setSquadPlace } from './state';
 import { asOwner } from './humans';
@@ -946,7 +946,7 @@ function leagueRuns(g: GameState): Map<number, [number, number]> {
  *  stemningens +5 (0x5cf923, kræver klubtabellens +4), transferønsket 0x4d8610. */
 function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): void {
   const club = p.club;
-  const age = s8(ageOn(p.dob, g.date));
+  const age = s8(ageCm(p.dob, g.date));   // staff +0x18 ([ebp + 0x18] i 0x5ce2d0 – 0x53ab90, dagen i året)
   if (g.cmFlagDecay === 1) saleUpsetDecay_5cf6dc(g, p, c, rand);
   // R1 0x5cf8c8–0x5cf923
   if (c.b45 === 0 && !listedOrRequest(p) && (g.cmClubUnhappy?.[club] ?? 0) === 0 && s8(sh(p, 'professionalism')) > 14) c.b44 = clamp100(s8(c.b44) + 5);
@@ -1622,7 +1622,7 @@ function staffStateDay(g: GameState, p: Player, c: CmContract, rand: (n: number)
   const fr = cmFormRatings(p);
   let fs = 0; for (const r of fr) fs += r > 0 ? 4 * Math.min(15, r) : 27;
   const v = staffStateDaily({
-    x: p.cmStaffState ?? 0, fatigue: pctx.fatigue?.(p) ?? 0, contract: c, club: !!p.club, listed: listedOrRequest(p), age: s8(ageOn(p.dob, g.date)),
+    x: p.cmStaffState ?? 0, fatigue: pctx.fatigue?.(p) ?? 0, contract: c, club: !!p.club, listed: listedOrRequest(p), age: s8(ageCm(p.dob, g.date)),   /* staff +0x18 (0x5ce868/0x5ce8a8) */
     ca: p.ca, worldRep: Math.round(rec[2] * 50), gkRating: p.pos[0] ?? 0, pos2: p.pos[2] ?? 0, morale: p.morale ?? 10, form: s8(Math.trunc(fs / 4)), id: p.id,
     hid: { determination: shi(p, 'determination'), loyalty: shi(p, 'loyalty'), pressure: shi(p, 'pressure'), professionalism: shi(p, 'professionalism'), adaptability: shi(p, 'adaptability') },
     injured: (pctx.injury?.(p) ?? 0) === 2, job11: true,

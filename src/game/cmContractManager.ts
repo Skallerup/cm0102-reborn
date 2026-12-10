@@ -41,7 +41,7 @@ import { contractSatisfaction_866620, deservedStatus_4ca470 } from './cmContract
 import type { CmCtx } from './cmMem';
 import { asOwner, isHumanClub } from './humans';
 import { addNews, recordFreeTransfer, setClub } from './state';
-import { ageOn } from './dates';
+import { ageOn, ageCm } from './dates';
 import { ATTRS } from './attributes';
 import { HEAP0, HEAP_PTR } from './cmGen/x86';
 import { addDisClub, addDisPerson, addFavClub, addFavPerson, managerStaff, personKey } from './cmRelations';
@@ -277,7 +277,7 @@ function contractExt_5d188f(g: GameState, c: CmCtx, self: number, slm: number, p
   const r = s8(contractSatisfaction_866620(c, con, st));
   const loy = s8(cmHid(p, 'loyalty')), amb = s8(cmHid(p, 'ambition')), pres = s8(cmHid(p, 'pressure')), prof = s8(cmHid(p, 'professionalism'));
   const sport = s8(cmHid(p, 'sportsmanship')), temp = s8(cmHid(p, 'temperament'));
-  const age = s8(ageOn(p.dob, g.date));
+  const age = s8(ageCm(p.dob, g.date));   // staff +0x18 (0x5d1be6/0x5d1bf0/0x5d1c2d: [ebp + 0x18] – 0x53ab90, dagen i året)
   const start = p.contract!.cmStart ?? p.joined ?? p.cmJoined;
   const sinceStart = start ? daysIso(g.date, start) : 0x7fff;
   const left = daysIso(p.contract!.expires, g.date);
