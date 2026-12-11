@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.103',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Gemte og indlæste spil fortsætter nu præcis som uafbrudte (spillernes alder i hukommelsen), og et nyt spil starter igen dobbelt så hurtigt.", en: "Saved and loaded games now continue exactly as if uninterrupted (players' ages in memory), and a new game starts twice as fast again." },
+    ],
+  },
+  {
     version: '0.48.102',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
