@@ -230,7 +230,7 @@ function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initial
   useEffect(() => { if (import.meta.env.DEV && world) (window as unknown as { __cmClubId?: unknown }).__cmClubId = (n: string) => world.clubs.find((c) => c[1] === n)?.[0] ?? 0; }, [world]);
   useEffect(() => { if (import.meta.env.DEV && world) (window as unknown as { __cmPick?: unknown }).__cmPick = (id: number) => { const c = world.clubs.find((x) => x[0] === id); if (c) { setActive((a) => new Set([...a, c[3]])); setLeague(c[4]); setClub(id); } return !!c; }; }, [world]);
   const [masking, setMasking] = useState(true);
-  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
+  const [seed, setSeed] = useState(() => ((window as unknown as { __e2eSeed?: number }).__e2eSeed ?? Math.floor(Math.random() * 1e9)));
   const [bots, setBots] = useState(0);
   const [deadline, setDeadline] = useState(24);
   const [botScope, setBotScope] = useState<BotScope>('league');

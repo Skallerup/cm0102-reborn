@@ -194,7 +194,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   const hasHist = { back: hist.i > 0, fwd: hist.i < hist.stack.length - 1 };
 
   // den midlertidige verden til Select Team: bygges i baggrunden, så snart ligaerne er valgt (se øverst). Samme frø bruges til det rigtige spil.
-  const seed = useRef(Math.floor(Math.random() * 1e9));
+  const seed = useRef(((window as unknown as { __e2eSeed?: number }).__e2eSeed ?? Math.floor(Math.random() * 1e9)));
   const build = useRef<{ sig: string; ctl: AbortController } | null>(null);
   const [bp, setBp] = useState<{ sig: string; frac: number; done: boolean } | null>(null);
   const [waitTeam, setWaitTeam] = useState(false);
