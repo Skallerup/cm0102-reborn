@@ -165,7 +165,9 @@ export class X86 {
     this.c2 = false; this.c0 = a < b; this.c3 = a === b;
   }
   /** fnstsw ax */
-  sw(): number { return (this.c0 ? 0x100 : 0) | (this.c2 ? 0x400 : 0) | (this.c3 ? 0x4000 : 0); }
+  // TOP (bit 11–13) med: originalens fnstsw ax lægger stakpegeren i ah (0x866620's svar 0x3901 = al 1 + TOP 7 ved én værdi på stakken;
+  // før gav vi 0x101). Stakken er tom ved hvert kald fra spillet (cdecl/thiscall-kravet), så TOP = (8 − dybde) & 7.
+  sw(): number { return (this.c0 ? 0x100 : 0) | (this.c2 ? 0x400 : 0) | (((8 - this.st.length) & 7) << 11) | (this.c3 ? 0x4000 : 0); }
   f32(a: number): number { return this.m.f32(a >>> 0); }
   f64(a: number): number { return this.m.f64(a >>> 0); }
   i64(a: number): number { return this.m.s32((a + 4) >>> 0) * 4294967296 + this.m.u32(a >>> 0); }
