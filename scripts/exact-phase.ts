@@ -72,9 +72,9 @@ const [DIR, DAY, YEAR] = args;
 const EX = +(opt('--ex') ?? 12);
 /** fasen: topfunktionen og dens argumenter efter datopegeren (tidspunkt 2 = dagens hovedløb) */
 const PHASE = parseInt(opt('--phase') ?? '4c7ac0', 16);
-const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [], 0x5d6d10: [], 0x68f9c0: [], 0x5ce0b0: [], 0x922ee0: [], 0x62b7b0: [], 0x5ce060: [1], 0x84be20: [] };
+const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [], 0x5d6d10: [], 0x68f9c0: [], 0x5ce0b0: [], 0x922ee0: [], 0x62b7b0: [], 0x5ce060: [1], 0x84be20: [], 0x6b4360: [] };
 /** faser, hvis første argument ikke er datopegeren (0x5ce060(1): cdecl, kun flaget – dato globalt) */
-const NO_DP = new Set([0x5ce060]);
+const NO_DP = new Set([0x5ce060, 0x6b4360]);   // 0x6b4360 MATCH_DAY: thiscall [0xb67a50] uden argumenter
 // --phase 5cdc4e (exact-squad 10/12): trupplanens dagsløkke INDE i 0x5cccd0 (0x5cdc4e–0x5cdd89, ingen egen funktion) – afskrevet instruktion
 // for instruktion: [0x9cd1f8] ≠ 0 og [0xae2c88] = 0 → rand(2); pr. klub i [0xae2d1c]-rækkefølge med land (+0x53): posten [slm+0xdc] + 9·id,
 // +8 = min(200, +8 + 1); 0x844540(klub, −1) ≠ 0 eller +4 ≠ 2 → rand(70) + 30 < +8 og rand(5) = 0 → 0x83a730; ellers straks 0x83a730.
@@ -279,6 +279,27 @@ async function main() {
   const DBG = new Set((process.env.DBG ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16)));
   const SKIP = new Set((opt('--skip') ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16))); const nskip = new Map<number, number>();
   for (const [k, g] of Object.entries(GEN)) { const a = +k; registerImpl(a, (_c, ecx, ar) => inv(a, g, ecx, ar), true); }
+  // (exact-matchday 11/12) oraklets runtime-rettelse match_numbers (Bosman .bosman-ct src/recomp_rt/win/match_numbers.c, IKKE originalen):
+  // baggrundskampenes 0x6b5ce0/0x6b5a70 for kampdagen [0xb67a50] trækker fra en anden strøm i samme pulje – egen peger/forskydning/CRT-frø,
+  // startet ved MATCH_DAY::MATCH_DAY 0x6b3c10 (0x5cd2d9, lige før fasen 0x5cd2f9) som en hash af [0xde1f60], [0xde1f5c] og datoen [0xae2c90].
+  // Uden den trak vi fasens første rand(30000) @0x90db27 af hovedstrømmen. MN=0 slår efterligningen fra.
+  if (PHASE === 0x6b4360 && process.env.MN !== '0') {
+    const mix = (h: number) => { h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
+    const h = mix((Math.imul(m.u32(0xde1f60), 0x9e3779b1) ^ Math.imul(m.u32(0xde1f5c), 0x85ebca6b) ^ Math.imul(m.u32(0xae2c90), 0xc2b2ae35)) >>> 0);
+    const sec = { day: H.ecx >>> 0, ptr: (0xaa2454 + 4 * (h % 51000)) >>> 0, off: (h >>> 8) & 0x7fff, seed: mix((h ^ 0x9e3779b9) >>> 0) };
+    let depth = 0;
+    for (const a of [0x6b5ce0, 0x6b5a70]) {
+      const w = IMPLGET(a)!;
+      registerImpl(a, (cc, ecx, ar) => {
+        if (!depth && (ecx >>> 0) !== sec.day) return w(cc, ecx, ar);
+        let mp0 = 0, mo = 0, ms = 0;
+        if (!depth++) { mp0 = m.u32(0xde1f60); mo = m.u32(0xde1f5c); ms = m.u32(0xad6c30); m.w32(0xde1f60, sec.ptr); m.w32(0xde1f5c, sec.off); m.w32(0xad6c30, sec.seed); }
+        try { return w(cc, ecx, ar); } finally {
+          if (!--depth) { sec.ptr = m.u32(0xde1f60); sec.off = m.u32(0xde1f5c); sec.seed = m.u32(0xad6c30); m.w32(0xde1f60, mp0); m.w32(0xde1f5c, mo); m.w32(0xad6c30, ms); }
+        }
+      }, true);
+    }
+  }
   const genW = IMPLGET(PORT?.adr ?? 0)!;   // den oversatte (omsluttet) – til portens egne kald af sin adresse
   if (PORT) {
     // håndporten i stedet for den oversatte: dens c.call går til de oversatte (gennem lockstep); thiscall: n + 1 argumenter = this først
