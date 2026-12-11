@@ -39,10 +39,11 @@ function toMem(b: Buffer): SparseMem {
 const cache = join(tmpdir(), 'cm-daysnap');
 function keyRaw(ix: DaySnapIndex, key: string): string {
   mkdirSync(cache, { recursive: true });
-  const tag = `${ix.seed}-${ix.database}-${ix.every}-${key}.bin`;
+  const dn = ix.dir.split('/').filter(Boolean).pop()!.replace(/[^\w.-]/g, '_');
+  const tag = `${ix.seed}-${ix.database}-${ix.every}-${dn}-${key}.bin`;
   const f = join(cache, tag);
   if (!existsSync(f)) {
-    for (const x of readdirSync(cache)) if (x.startsWith(`${ix.seed}-${ix.database}-${ix.every}-`) && x !== tag) rmSync(join(cache, x), { force: true });
+    for (const x of readdirSync(cache)) if (x.startsWith(`${ix.seed}-${ix.database}-${ix.every}-${dn}-`) && x !== tag) rmSync(join(cache, x), { force: true });
     writeFileSync(f, execFileSync(ZSTD, ['-q', '-d', '-c', join(ix.dir, `k-${key}.zst`)], { maxBuffer: 1 << 30 }));
   }
   return f;
