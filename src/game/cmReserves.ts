@@ -23,13 +23,14 @@
 //             bestyrelse, ingen nyheder.
 //
 // *estimeret*: tallene trækkes af spillets frø (cmRand – originalens talrække 0x90cfc0 er ikke vores), kampene spilles af zonemotoren med
-// originalens profil (gittermotoren for ~100 kampe om dagen koster for meget tid; CM_RES_GRID=1 slår den til), landsholdsophold 0x7757d0
-// (ingen – som cmVirtual.ts), +0x60 (spillets klubber har én division), 0x5acbe0's −2-filter (spillets kampprogram har ingen −2-kampe).
+// originalens profil (gittermotoren for ~100 kampe om dagen koster for meget tid; CM_RES_GRID=1 slår den til),
+// +0x60 (spillets klubber har én division), 0x5acbe0's −2-filter (spillets kampprogram har ingen −2-kampe).
 import type { GameState, Fixture, MatchReport } from './types';
 import { cmActive, cmLogic, cmRand, clubRepMem } from './cmPlayerData';
 import { fixturesOn, gs, squadIds } from './state';
 import { addDays } from './dates';
 import { cmUpdateDay } from './cmSeason';
+import { intlHooks } from './hooks';
 
 export const RES_COMP = 'RES';
 export const isResFixture = (f: { comp: string } | undefined) => f?.comp === RES_COMP;
@@ -118,16 +119,14 @@ function readyCount(g: GameState, cid: number, from: string, to: string): number
   for (let d = from; d <= to; d = addDays(d, 1)) for (const id of fixturesOn(d)) { const f = g.fixtures[id]; if (f && (f.home === cid || f.away === cid)) return -1; }
   if (c.nation === undefined || c.nation < 0 || !g.nations[c.nation]) return -1;          // +0x53
   let n = 0;
-  for (const pid of squadIds(cid)) { const p = g.players[pid]; if (p && p.club === cid && !p.virtual && !p.injury) n++; }
+  // 0x84c0bb–0x84c0e5: ikke skadet (0x62c400 ≠ 2) og ikke hos landsholdet 0x7757d0(spiller, i dag, klub, 0, 0) – samme kald som pick_teams 0x6dcbc9
+  for (const pid of squadIds(cid)) { const p = g.players[pid]; if (p && p.club === cid && !p.virtual && !p.injury && !intlHooks.ntAway?.(p, cid, g.date)) n++; }
   return Math.min(n, 127);
 }
 
-/** kampene, der skal spilles i dag (0x84be20 uden selve kampene) – [hjemme, ude] */
-export function cmResPairs(g: GameState, st: CmResState): [number, number][] {
-  const rand = cmRand(g.seed ?? 0, dn(g.date), 0x84be20);
-  const groups = st.groups, G = groups.length;
-  // 0x84be81: G ombytninger mellem to grupper tæt på hinanden
-  const w = Math.trunc(G / 150);
+/** 0x84be81–0x84bf4c: G ombytninger mellem to grupper tæt på hinanden (blokken måles af exact-phase --port 84be81) */
+export function cmResSwapGroups(groups: number[][], rand: (n: number) => number): void {
+  const G = groups.length, w = Math.trunc(G / 150);
   for (let i = 0; i < G; i++) {
     const a = rand(G);
     let b: number;
@@ -136,6 +135,34 @@ export function cmResPairs(g: GameState, st: CmResState): [number, number][] {
     if (!groups[a].length || !groups[b].length) continue;
     const t = groups[a][ia]; groups[a][ia] = groups[b][ib]; groups[b][ib] = t;
   }
+}
+
+/** 0x84c159–0x84c26x for én gruppe: ombytningssortering faldende efter antal (signed byte), klar² tilfældige ombytninger blandt de klare
+ *  (klar > 2), og antallet af kampe parvis 0–1, 2–3 … (så længe den første har spillere og den anden ikke er optaget) – clubs/cnt ombyttes på stedet */
+export function cmResOrder(clubs: number[], cnt: number[], ready: number, rand: (n: number) => number): number {
+  // 0x84c159: ombytningssortering faldende efter antal
+  for (let i = 0; i < clubs.length - 1; i++) for (let j = i + 1; j < clubs.length; j++) if (cnt[i] < cnt[j]) {
+    let t = cnt[i]; cnt[i] = cnt[j]; cnt[j] = t; t = clubs[i]; clubs[i] = clubs[j]; clubs[j] = t;
+  }
+  // 0x84c1ca: klar² tilfældige ombytninger blandt de klare
+  if (ready > 2) for (let k = ready * ready; k > 0; k--) {
+    const a = rand(ready), b = rand(ready);
+    let t = cnt[a]; cnt[a] = cnt[b]; cnt[b] = t; t = clubs[a]; clubs[a] = clubs[b]; clubs[b] = t;
+  }
+  // 0x84c249: parvis, så længe den første har spillere og den anden ikke er optaget
+  let n = 0;
+  for (let k = 0; k < clubs.length - 1; k += 2) {
+    if (!(cnt[k] > 0) || !(cnt[k + 1] > -1)) break;
+    n++;
+  }
+  return n;
+}
+
+/** kampene, der skal spilles i dag (0x84be20 uden selve kampene) – [hjemme, ude] */
+export function cmResPairs(g: GameState, st: CmResState): [number, number][] {
+  const rand = cmRand(g.seed ?? 0, dn(g.date), 0x84be20);
+  const groups = st.groups, G = groups.length;
+  cmResSwapGroups(groups, rand);
   const out: [number, number][] = [];
   const doy = doyOf(g.date), mon = monthOf(g.date);
   if (!(mon <= 4 || mon >= 7)) return out;
@@ -145,20 +172,8 @@ export function cmResPairs(g: GameState, st: CmResState): [number, number][] {
     const clubs = groups[gi].slice();
     const cnt = clubs.map((c) => readyCount(g, c, from, to));
     const ready = cnt.filter((x) => x > 0).length;
-    // 0x84c159: ombytningssortering faldende efter antal
-    for (let i = 0; i < clubs.length - 1; i++) for (let j = i + 1; j < clubs.length; j++) if (cnt[i] < cnt[j]) {
-      let t = cnt[i]; cnt[i] = cnt[j]; cnt[j] = t; t = clubs[i]; clubs[i] = clubs[j]; clubs[j] = t;
-    }
-    // 0x84c1ca: klar² tilfældige ombytninger blandt de klare
-    if (ready > 2) for (let k = ready * ready; k > 0; k--) {
-      const a = rand(ready), b = rand(ready);
-      let t = cnt[a]; cnt[a] = cnt[b]; cnt[b] = t; t = clubs[a]; clubs[a] = clubs[b]; clubs[b] = t;
-    }
-    // 0x84c249: parvis, så længe den første har spillere og den anden ikke er optaget
-    for (let k = 0; k < clubs.length - 1; k += 2) {
-      if (!(cnt[k] > 0) || !(cnt[k + 1] > -1)) break;
-      out.push([clubs[k], clubs[k + 1]]);
-    }
+    const n = cmResOrder(clubs, cnt, ready, rand);
+    for (let k = 0; k < n; k++) out.push([clubs[2 * k], clubs[2 * k + 1]]);
   }
   return out;
 }
