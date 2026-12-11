@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.108',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Computerklubbernes ønskelister og medierne bruger nu spillernes tilpasningsevne, sportsånd og temperament som originalen (før 0); et indlæst eller kopieret spil regner ønskelisterne fuldstændig som et uafbrudt spil; og nyheden om en handel, der falder pga. manglende arbejdstilladelse, har originalens overskrift (fx 'deal vetoed').", en: "AI shortlists and the media now use players' adaptability, sportsmanship and temperament like the original (previously 0); a loaded or copied game now calculates shortlists exactly like an uninterrupted one; and the news of a transfer collapsing over a refused work permit uses the original headline (e.g. 'deal vetoed')." },
+    ],
+  },
+  {
     version: '0.48.107',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
