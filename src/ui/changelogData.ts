@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.111',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Europa som i originalen: hold direkte i Champions League-gruppespillet (fx Englands mester) tilmelder først 31/8, UEFA Cup-holdene efter rundens lodtrækning, Intertoto kun hold, der stadig er med, og pladserne fordeles efter euro.cfg (fx Cwmbran Town i UEFA Cup'en); klubberne i hukommelsen ved et nyt spil er originalens (U-landsholdene får halvdelen af A-holdets omdømme før trimmet – fx er Molde FK nu med).", en: "⚠ Requires a new game: Europe as in the original: teams entering the Champions League group stage directly (e.g. the English champions) register on 31/8, UEFA Cup teams once their round is drawn, Intertoto only teams still in it, and places follow euro.cfg (e.g. Cwmbran Town in the UEFA Cup); the clubs kept in memory for a new game match the original (under-21 national teams get half the senior reputation before the trim – e.g. Molde FK is now included)." },
+    ],
+  },
+  {
     version: '0.48.110',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
