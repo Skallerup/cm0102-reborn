@@ -42,6 +42,7 @@ import { asOwner, forEachHuman, isHumanClub, isMultiplayer } from './humans';
 import { AGENT_RULES, agentOf } from './agents';
 import { econ } from './econ';
 import { origLogic, legacyExtended } from './rules';
+import { cmSwapOptionNow } from './cmSwapOption';
 import { aiRespond, aiReview, applyRejectReason, clauseOptIn, newTerms, putTerms, stepUp, termsOf, totalValue, valueCtx, weightedValue, GBP, MAX_SWAP, type BidTerms, type RejectKey } from './cmTransferBid';
 import { bookBlockEur, cmFinOn, K as CMK } from './cmFinance';
 import { cmGbp } from './cmMoney';
@@ -1536,7 +1537,8 @@ function cmAiAnswer(o: TransferOffer, p: Player, buyer: Club) {
   const wanted = swapCandidates(o.seller, p.id, o.buyer).map((x) => x.id);
   const unwanted = t.swap.some((id) => !wanted.includes(id));
   const base = newTerms(g, p, buyer.id, 0);
-  const r = aiRespond(t, c, { asking, rivals, unwanted, final: !!o.final, base, clause: clauseOptIn(g, p, buyer.id), reason: why.reason });
+  const r = aiRespond(t, c, { asking, rivals, unwanted, final: !!o.final, base, clause: clauseOptIn(g, p, buyer.id), reason: why.reason,
+    swapOpt: (P) => cmSwapOptionNow(g, p.id, buyer.id, o.id, P) });
   if (r.kind === 'accept') {
     // 0x8c0080: "<Player> transfer offer accepted" og "Offer contract to <Player>" (cmTransferTalks.ts)
     cmAcceptBid(o, p);
@@ -1545,7 +1547,11 @@ function cmAiAnswer(o: TransferOffer, p: Player, buyer: Club) {
     o.counter = Math.max(0, r.terms.fee);
     o.cmCounter = r.terms;
     const clause = r.terms.lgFee > 0 || r.terms.intFee > 0 || r.terms.sellOn > 0;
-    addNews({ cat: 'transfer', key: clause ? 'transfer.bidCounteredClause' : 'transfer.bidCountered',
+    // bytte-muligheden 0x8c8860 som modbud (0x8d6bf0 → 0xfa2): "<klub> want <spillere> in exchange for <spiller>." / "… want <beløb> plus
+    // <spillere> for <spiller>." (bytte-muligheden har ingen klausuler)
+    if (r.terms.swap.length) addNews({ cat: 'transfer', key: 'transfer.cmCounterPx', params: { player: pname(p), club: sellerName(o.seller), fee: o.counter,
+      body: o.counter > 0 ? 'p' : 'x', swn: r.terms.swap.map((id) => (g.players[id] ? pname(g.players[id]) : '')).join('|') }, link: { kind: 'offer', id: o.id } });
+    else addNews({ cat: 'transfer', key: clause ? 'transfer.bidCounteredClause' : 'transfer.bidCountered',
       params: { player: pname(p), club: sellerName(o.seller), fee: o.counter, fee2: Math.max(0, r.terms.lgFee) + Math.max(0, r.terms.intFee), pct: Math.max(0, r.terms.sellOn) }, link: { kind: 'offer', id: o.id } });
   } else {
     o.status = 'rejected';
@@ -1590,7 +1596,8 @@ export function cmHolidayAnswerBids(): void {
     const c = valueCtx(g, p, buyer.id);
     const asking = cmAskingPrice(g, p, buyer.id) ?? toK(askingPrice(p), p.club);
     const rivals = g.offers.filter((x) => x !== o && x.player === p.id && x.status === 'pending' && !x.loan).map(termsOf);
-    const r = aiRespond(t, c, { asking, rivals, unwanted: false, final: !!o.final, base: newTerms(g, p, buyer.id, 0), clause: clauseOptIn(g, p, buyer.id) });
+    const r = aiRespond(t, c, { asking, rivals, unwanted: false, final: !!o.final, base: newTerms(g, p, buyer.id, 0), clause: clauseOptIn(g, p, buyer.id),
+      swapOpt: (P) => cmSwapOptionNow(g, p.id, buyer.id, o.id, P) });
     if (r.kind === 'accept') respondToOffer(o.id, 'accept');
     else if (r.kind === 'counter') respondToOffer(o.id, 'counter', r.terms.fee, undefined, undefined, { terms: r.terms });
     else reject(o);
@@ -2787,7 +2794,8 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
       const t = termsOf(o);
       // ai_respond_to_bid 0x8c81bb: selling_club_must_accept 0x8cd240 først (klausulen betalt / sælgeren i betalingsstandsning) → 0x8c0080
       const must = cx.mustAccept(p.id, buyer.id, o.seller, totalValue(t, c, true, true, false), !t.swap.length && !t.months, weightedValue(t, c, false, false, false, true));
-      const r = must ? { kind: 'accept' as const } : aiRespond(t, c, { asking, rivals, unwanted: false, final: !!o.final, base: newTerms(g, p, buyer.id, 0), clause: clauseOptIn(g, p, buyer.id) });
+      const r = must ? { kind: 'accept' as const } : aiRespond(t, c, { asking, rivals, unwanted: false, final: !!o.final, base: newTerms(g, p, buyer.id, 0), clause: clauseOptIn(g, p, buyer.id),
+        swapOpt: cx.swapOpt ? (P) => cx.swapOpt!(p.id, buyer.id, o.id, P) : undefined });
       CM_AIAI[r.kind]++;
       if (must) CM_AIAI.must++;
       if (r.kind === 'accept') {

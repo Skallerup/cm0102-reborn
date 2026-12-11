@@ -90,7 +90,7 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   if ((n.key === 'transfer.cm7' || n.key === 'transfer.cmAgreed' || n.key === 'transfer.cmLoanSeen' || n.key === 'transfer.cmLoanOffer' || n.key === 'cmTrial.accepts') && typeof p.date === 'string') p.date = cmLongDate(p.date);
   // budnyheden til de andre (0x8d3520): byttespillerne 1 → navnet, 2 "A and B", 3 "A, B and C", flere "<n> players" (0xa91c40/0xa91bc0/0xa91ba0);
   // landsholdet (plads 0x11, staff +0x24) med navnet
-  if (n.key === 'transfer.cmBidSeen') {
+  if (n.key === 'transfer.cmBidSeen' || n.key === 'transfer.cmCounterPx') {
     const sw = typeof p.swn === 'string' && p.swn ? p.swn.split('|') : [];
     p.list = sw.length === 1 ? sw[0] : sw.length === 2 ? t('transfer.cmBidSeen.l2', { a: sw[0], b: sw[1] })
       : sw.length === 3 ? t('transfer.cmBidSeen.l3', { a: sw[0], b: sw[1], c: sw[2] }) : t('transfer.cmBidSeen.ln', { n: sw.length });
@@ -274,6 +274,7 @@ function bodyKey(n: NewsItem): string {
   if (n.key === 'cm.stay') return `cm.stay.b.${n.params?.body ?? 'plain'}`;
   if (n.key === 'transfer.cmBidRej') return `transfer.cmBidRej.b${n.params?.body ?? ''}`;
   if (n.key === 'transfer.cmDelay') return `transfer.cmDelay.b${n.params?.body ?? ''}`;
+  if (n.key === 'transfer.cmCounterPx') return `transfer.cmCounterPx.b.${n.params?.body ?? 'p'}`;
   if ((n.key.startsWith('cmcup.') || n.key.startsWith('cmlg.')) && typeof n.params?.body === 'string') return n.params.body;
   // forholdsfasens nyheder 0xbc7/0xbca (cmRelations.ts falloutNews/settleNews): brødteksten efter plads 9 i params.body
   if (n.key.startsWith('cmrel.') && typeof n.params?.body === 'string') return n.params.body;

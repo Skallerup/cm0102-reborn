@@ -32,6 +32,7 @@ import { cmGenerated, cmMarketOn, cmPlanKick, cmRand, clubRepMem, nationRepMem, 
 import { FIT_HOOKS } from './cmFitness';
 import { cmGbp, payClub } from './cmMoney';
 import { slCall } from './cmShortlist';
+import { swapOption_8c8860, type SwapOpt } from './cmSwapOption';
 import { playerValue_4d0c60, knowsNation_53d980, seenRep_5407e0, knowledge_5408c0, judge_6e86d0, JUDGE_HI, euCitizen_53d740, keyMemForget, shownAttr_544410 } from './cmValue';
 import { contractForClub_4cf5f0, expiryBand_867d30, setToDesiredContract_85fc50, hasActiveReleaseClause_867b50, constructContract_85e410, calcContractValue_866830 } from './cmContractWant';
 import { getMaxWage_5968d0 } from './cmMaxWage';
@@ -574,7 +575,7 @@ function writeSorted(m: CmMem, base: number, I: Int32Array, N: Int32Array, V: In
 
 /** klubpostens stabspladser i 0x83ebfb's rækkefølge: assistenten, trænerne, fysioterapeuterne, spejderne */
 const STAFF_OFFS = [0xd3, ...[0, 1, 2, 3, 4].map((k) => 0x19f + 4 * k), 0x1cf, 0x1d3, 0x1d7, ...[0, 1, 2, 3, 4, 5, 6].map((k) => 0x1b3 + 4 * k)];
-function writeSlots(S: SlMem, cid: number, e: PlanEntry, staffHolders: boolean): void {
+export function writeSlots(S: SlMem, cid: number, e: PlanEntry, staffHolders: boolean): void {
   const { m, memOf } = S;
   const ent = (m.u32(S.slm + 0xdc) + 9 * cid) >>> 0;
   const base = SLOTS0 + 0x5c8 * cid;
@@ -1073,7 +1074,7 @@ const SHARED_ON = ENV.CM_SL_SHARED !== '0';
 /** (process.env er langsom pr. opslag – læst én gang) */
 const LAZYV = ENV.CM_SL_LAZYVALUES !== '0', TOUCHBIDS = ENV.CM_SL_TOUCHBIDS === '1';
 /** de oversatte funktioner kører på delt processortilstand (x86.ts SHARED) – uden nye X86 og argumentlister pr. kald */
-function shared<T>(f: () => T, S?: SlMem): T {
+export function shared<T>(f: () => T, S?: SlMem): T {
   const was = SHARED.on, wasS = ACTIVE, wasM = FASTHOST.m;
   if (S) ACTIVE = S;
   SHARED.on = SHARED_ON;
@@ -2301,7 +2302,7 @@ function maxOf(S: SlMem, buyer: number, p: Player): number {
 }
 
 /** opdaterer en klubs spillere i hukommelsen efter trupplanen (kontraktens +0x3d/+0x3e/+0x3f/+0x4e/+0x4f, værdien) */
-function refreshClub(S: SlMem, cid: number): void {
+export function refreshClub(S: SlMem, cid: number): void {
   const { m, g } = S;
   if (!S.byClub) {
     S.byClub = new Map();
@@ -3474,6 +3475,7 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
     mustAccept: (pid, buyer, seller, fee, plain, w) => mustAccept_8cd240(S, pid, buyer, seller, fee, plain, w) !== 0,
     buyAnswer: (pid, buyer, seller, value) => buyAnswer_84af00(S, pid, buyer, seller, value),
     review: (pid, buyer) => review_840d80(S, pid, buyer),
+    swapOpt: (pid, buyer, offerId, P) => swapOption_8c8860(S, pid, buyer, offerId, P),
     sched: (days, slices) => days + (S.m.u8(G.SLICE) + slices > 2 ? 1 : 0),
   }); } finally { DUE_S = null; }
   (S.m as SparseMem).release();
@@ -3510,6 +3512,8 @@ export interface SlDueCtx {
   /** review_ai_club_bid 0x8c0810: køberens værdisætning M = 0x840d80(køber, staff, plads, &ud, −1, 1) på svardagen (£); null = ingen plads
    *  med ham (0x849ce0) – buddet trækkes */
   review(pid: number, buyer: number): number | null;
+  /** ai_respond_to_bid 0x8c84a8: bytte-muligheden 0x8c8860(køber, staff, buddet, …, P) i dagens hukommelse (cmSwapOption.ts; P og beløbet i £) */
+  swapOpt?(pid: number, buyer: number, offerId: number, P: number): SwapOpt | null;
   /** schedule_offer 0x8c6220(bud, dage, tidspunkter)'s dagsdel: dage + 1, når [0xae2c88] + tidspunkterne > 2 */
   sched(days: number, slices: number): number;
 }

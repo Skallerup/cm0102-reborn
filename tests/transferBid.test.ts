@@ -101,6 +101,23 @@ describe('vurderingen (0x8e7a70 / 0x8e7b50)', () => {
 
 describe('computerens svar (0x8c8090) og klausul-muligheden (0x8c8fd0)', () => {
   const clause = { buyerRep: 9000, sellerRep: 5000, paGap: 30, rep: 4000 };
+  it('bytte-muligheden 0x8c8860 (swapOpt) står mellem kontant og klausul: højeste appel bliver modbuddet, med P som argument', () => {
+    const seen: number[] = [];
+    const swapOpt = (P: number) => { seen.push(P); return { swap: [77], fee: P - 300_000, appeal: 70 }; };
+    const o = { asking: 1_000_000, rivals: [], unwanted: false, final: false, base: base({ fee: 0 }), clause: { ...clause, buyerRep: 5000 } };
+    const r = aiRespond(base({ fee: gbp(800_000) }), ctx({ swapValue: () => 300_000 }), { ...o, swapOpt });
+    expect(seen).toEqual([1_000_000]);
+    expect(r.kind).toBe('counter');
+    if (r.kind === 'counter') { expect(r.terms.swap).toEqual([77]); expect(toGbp(r.terms.fee)).toBe(700_000); }
+    // svaret 0 (null) eller ingen bytte-spillere med appel 50: kontant-buddet (det første med den højeste appel)
+    for (const f of [() => null, (P: number) => ({ swap: [], fee: P, appeal: 50 })]) {
+      const r2 = aiRespond(base({ fee: gbp(800_000) }), ctx(), { ...o, swapOpt: f });
+      expect(r2.kind === 'counter' && r2.terms.swap.length === 0 && toGbp(r2.terms.fee) === 1_000_000).toBe(true);
+    }
+    // samme appel som klausul-muligheden (70: landskampe, nationens omdømme > 5000): bytte-muligheden kommer først og vinder
+    const r3 = aiRespond(base({ fee: gbp(800_000) }), ctx({ swapValue: () => 300_000, nationRep: 6000 }), { ...o, clause: { ...clause, buyerRep: 9000 }, swapOpt });
+    expect(r3.kind === 'counter' && r3.terms.swap[0] === 77).toBe(true);
+  });
   it('accept når 0,85 · mulighedens værdi < buddets', () => {
     const r = aiRespond(base({ fee: gbp(1_000_000) }), ctx(), { asking: 1_100_000, rivals: [], unwanted: false, final: false, base: base({ fee: 0 }), clause });
     expect(r.kind).toBe('accept');

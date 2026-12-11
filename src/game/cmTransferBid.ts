@@ -5,8 +5,8 @@
 // Originalen regner i pund (int32); spillet gemmer euro – omregningen sker med spillets faste kurs (£ = € · 0,86, i18n RATE.GBP), på 2026/27
 // med faktoren for klubben, pengene tilhører (cmMoney.ts: buddet køberens, værdien spillerens klubs).
 // Købers værdisætning Shortlist_Manager 0x840d80: med ønskelisterne den oversatte på svardagen (transfers.ts reviewM → cmReviewNow), ældre spil
-// buddets maxFee. *estimeret* (ikke i koden/ikke porteret): 0x843800 (sælgerens ønske om bytte-spillere = swapCandidates), bytte-muligheden
-// 0x8c8860, uroen efter et offentligt bud 0x8c1290.
+// buddets maxFee. *estimeret* (ikke i koden/ikke porteret): 0x843800 (sælgerens ønske om bytte-spillere = swapCandidates), uroen efter et
+// offentligt bud 0x8c1290. Bytte-muligheden 0x8c8860: cmSwapOption.ts.
 
 import type { Club, GameState, Player, TransferOffer } from './types';
 import { ageOn } from './dates';
@@ -244,7 +244,8 @@ export type AiAnswer = { kind: 'accept' } | { kind: 'counter'; terms: BidTerms }
 
 /** TRANSFER_MANAGER::ai_respond_to_bid 0x8c8090 (computerens klub sælger). `asking` = asking price 0x4d1600 (£, cmAskingPrice – 0x8c8291; ældre spil uden ønskelisterne spillets askingPrice), `rivals` =
  *  de andre åbne buds vilkår, `unwanted` = en bytte-spiller, sælgeren ikke vil have (0x843800, *estimeret*), `final` = buddet er endeligt. */
-export function aiRespond(t: BidTerms, c: ValueCtx, o: { asking: number; rivals: BidTerms[]; unwanted: boolean; final: boolean; base: BidTerms; clause: ClauseOptIn; reason?: number }): AiAnswer {
+export function aiRespond(t: BidTerms, c: ValueCtx, o: { asking: number; rivals: BidTerms[]; unwanted: boolean; final: boolean; base: BidTerms; clause: ClauseOptIn; reason?: number;
+  swapOpt?: (P: number) => { swap: number[]; fee: number; appeal: number } | null }): AiAnswer {
   let P = o.asking;
   // grunden [esp+0x14]: 0x4d1600's ud-parameter (0x8c8291); et højere andet bud sætter den til 0 (0x8c8305)
   let why = o.reason ?? 0;
@@ -253,8 +254,10 @@ export function aiRespond(t: BidTerms, c: ValueCtx, o: { asking: number; rivals:
   const full = weightedValue(t, c, false, false, true, true);
   const noSwap = weightedValue(t, c, false, true, true, true);
   if (noSwap > P) P = noSwap;
-  // 0x8c8740 kontant (appel 50) og 0x8c8fd0 klausul; bytte-muligheden 0x8c8860 er ikke porteret
+  // 0x8c8740 kontant (appel 50), 0x8c8860 bytte (cmSwapOption.ts – `swapOpt`, null = svaret 0) og 0x8c8fd0 klausul, i den rækkefølge
   const opts: { terms: BidTerms; appeal: number }[] = [{ terms: { ...o.base, fee: fk(c, P), swap: [] }, appeal: 50 }];
+  const so = o.swapOpt?.(P);
+  if (so) opts.push({ terms: { ...o.base, fee: fk(c, so.fee), swap: [...so.swap] }, appeal: so.appeal });
   const co = clauseOption({ ...o.base, fee: fk(c, P), swap: [] }, c, o.clause);
   if (co) opts.push(co);
   let best = opts[0], bestA = -1;
