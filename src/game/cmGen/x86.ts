@@ -247,7 +247,7 @@ export class X86 {
   }
   /** kald adr med konventionen; argumenterne står på stakken ved esp (returadressen er ikke skubbet) */
   call(adr: number, cv: Conv): void {
-    if (adr >= 0x944000 && adr < 0x94c000 && CRT[adr]) { CRT[adr](this); return; }
+    if (adr >= 0x944000 && adr < 0x952000 && CRT[adr]) { CRT[adr](this); return; }
     if (FASTHOST.m === this.m) {
       const h = FASTHOST.f.get(adr);
       if (h !== undefined) {
@@ -405,6 +405,18 @@ const arg = (R: X86, i: number) => R.m.u32((R.esp + 4 * i) >>> 0);
 export const BSEARCH = { on: (typeof process !== 'undefined' ? process.env?.CM_BSEARCH_TS : undefined) ?? '1', n: 0, bad: 0, why: 0 };
 const CV946464 = { n: 5, thisEcx: false, calleeClean: false };
 export const CRT: Record<number, (R: X86) => void> = {
+  // getenv 0x947480 (fra 0x90bc50 get_user_folder): hovedløst som oraklet – ingen CM3_*/SI_DATA-miljøvariabler → NULL
+  0x947480: (R) => { R.eax = 0; },
+  // _stricmp 0x951c50 (C-lokalitet, [0xde3048] = 0): A–Z → a–z, -1/0/1 (sbb al,al; sbb al,0xff)
+  0x951c50: (R) => {
+    let p = arg(R, 0) >>> 0, q = arg(R, 1) >>> 0;
+    for (;;) {
+      let a = R.m.u8(p++), b = R.m.u8(q++);
+      if (a >= 0x41 && a <= 0x5a) a += 0x20; if (b >= 0x41 && b <= 0x5a) b += 0x20;
+      if (a !== b) { R.eax = a < b ? -1 : 1; return; }
+      if (!a) { R.eax = 0; return; }
+    }
+  },
   // operator new / malloc
   0x944e46: (R) => { R.eax = heapAlloc(R.m, arg(R, 0)) | 0; },
   0x944cf1: (R) => { R.eax = heapAlloc(R.m, arg(R, 0)) | 0; },

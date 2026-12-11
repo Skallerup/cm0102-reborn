@@ -43,7 +43,7 @@ import { FR_STATS } from '../src/game/cmShortlistGame';
 import { fastTestCleanup } from './lib/xferAdapters';
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
-import { implGet as IMPLGET, API, API_BY_ADDR, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
+import { implGet as IMPLGET, API, API_BY_ADDR, HOSTFN, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
 
 // Windows-API'er i lukningen (oraklet kører hovedløst: markøren o.l. rører ikke spillets hukommelse)
 for (const [k, n] of [['SetCursor', 1], ['LoadCursorA', 2]] as const) API.set(k, { n, f: () => 0 });
@@ -55,6 +55,21 @@ API.set('PeekMessageA', { n: 5, f: () => 0 });
 // (0x5e8290's markørskift, returværdien bruges ikke; Bosman tæller kun, rører ikke spillets hukommelse – .bosman-ct import-inventory)
 { let cur = 0; API.set('ShowCursor', { n: 1, f: (_R, a) => (cur += a[0] ? 1 : -1) }); }
 API_BY_ADDR.set(0x585b52, 'user32!PeekMessageA'); API_BY_ADDR.set(0x585ab2, 'user32!ShowCursor');
+// (exact-matchday3 11/12) 0x5e3b50 (statuslinjen, kampdagen) kalder DirectDraw-fladens Blt gennem COM-vtabellen ([[0xaebde4]]+0x14,
+// stdcall 6: this, dst-rect, src, src-rect, flags, fx). Billedets vtabel er Bosmans værtsobjekt (ddraw.c win_make_object) – i vores hukommelse 0.
+// Oraklet: surf_Blt fylder rektanglet med [fx+0x50] & 0xffff ved DDBLT_COLORFILL (0x400) og fjerner 6 arg. Uden den efterlod callInd 0x18 B på
+// stakken, og 0x5e3b50's pop edi/esi/ebp/ebx gav kalderen skrald.
+HOSTFN.set(0, { n: 6, f: (R, a) => {
+  const m = R.m, self = a[0] >>> 0, dr = a[1] >>> 0, flags = a[4] >>> 0, fx = a[5] >>> 0;
+  if (flags & 0x400) {
+    let l = 0, t = 0, r = m.s32(self + 8), b = m.s32(self + 0xc);
+    if (dr) { l = m.s32(dr); t = m.s32(dr + 4); r = m.s32(dr + 8); b = m.s32(dr + 12); }
+    const col = m.u32(fx + 0x50) & 0xffff, px = m.u32(self + 0x14) >>> 0, pitch = m.u32(self + 0x10) >>> 0, w = m.s32(self + 8), h = m.s32(self + 0xc);
+    if (l < 0) l = 0; if (t < 0) t = 0; if (r > w) r = w; if (b > h) b = h;
+    for (let y = t; y < b; y++) for (let x = l; x < r; x++) { const q = (px + y * pitch + x * 2) >>> 0; m.w8(q, col & 0xff); m.w8(q + 1, col >>> 8); }
+  }
+  return 0;
+} });
 installWinFs();
 // C-biblioteket i lukningen, som spillets kørsel ikke behøver (her: i hukommelsen, frøet [0xad6c30] som memRand): srand 0x9469fa / rand 0x946a04
 // (fyldspillerne 0x90dae0/0x90e0a0 – uden dem gav rand() 0 og hver fyldspiller samme skabelon) og `eh vector constructor iterator`
@@ -314,10 +329,10 @@ async function main() {
     const cp: CmCtx = { m, rand: (n) => c.rand(n), call: (adr, ...a) => {
       // CRT først som i x86.ts' R.call (CRT-tabellen før IMPL): ellers fik håndporten den oversatte heap.c-realloc 0x945667 (kopierede
       // blokkens hele plads → 0x4cd6d0's beslutningsliste fik oraklets gamle poster bag antallet)
-      const f = adr === PORT.adr ? genW : adr >= 0x944000 && adr < 0x94c000 && CRT[adr] ? undefined : IMPLGET(adr);
+      const f = adr === PORT.adr ? genW : adr >= 0x944000 && adr < 0x952000 && CRT[adr] ? undefined : IMPLGET(adr);
       if (!f) {
         // CRT (operator new 0x944cf1 m.fl.) direkte i x86.ts' tabel – c.call kender dem ikke (svarede 0: listAdd 0x68d0d0 fik ingen knude)
-        if (adr >= 0x944000 && adr < 0x94c000 && CRT[adr] && !pendingX86()) { const R = enter(c, 0, a); R.esp = (R.esp + 4) | 0; CRT[adr](R); return R.eax; }
+        if (adr >= 0x944000 && adr < 0x952000 && CRT[adr] && !pendingX86()) { const R = enter(c, 0, a); R.esp = (R.esp + 4) | 0; CRT[adr](R); return R.eax; }
         return c.call(adr, ...a);
       }
       const n = GEN_N[adr] ?? 0, wt = GEN_THIS.has(adr) && (n === 0 ? a.length > 0 : a.length === n + 1);
