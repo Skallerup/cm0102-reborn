@@ -105,6 +105,14 @@ export function storyB42(i: StoryIn, rand: (n: number) => number, favMgr: () => 
   const x = s8(i.mood) * 0.025;
   const K = x > 0.2 ? f32(0.2) : x < -0.2 ? f32(-0.2) : x;
   const R = f32(K + f32(i.s11));
+  return storyB42Core({ M, A, F, L, K, R, G: f32(i.s2 / (A > 1 ? A : 1)) }, i, rand, favMgr);
+}
+
+/** storyB42 på de udledte værdier (exe-rammen ved 0x5d0b42: [esp+0x20] M, +0x2c A, +0x58 F, +0x44 L, st0 K, +0x28 R, +0x14 G) – samme
+ *  rand-rækkefølge; delt af blokadapteren 0x5d0b42 (scripts/lib/blockAdapters.ts). */
+export type B42Vals = { M: number; A: number; F: number; L: number; K: number; R: number; G: number };
+export function storyB42Core(v: B42Vals, i: Pick<StoryIn, 'loy' | 'clubRep' | 'repCur' | 'staffState2'>, rand: (n: number) => number, favMgr: () => boolean): '2b' | 'bde' | null {
+  const { M, A, F, L, K, R, G } = v;
   if (!(M + 0.35 - K < F)) return null;                                         // 0x5d0b42
   if (L < 7) return null;                                                       // 0x5d0b63
   // 0x5d0b78: A > 10 og rand(10) = 0 og (M + 0,4 < R eller M + 1,1 < F) → 0x547810 → rand((25 − Loyalty)·4) = 0 → 0x589300; ellers 0x5d0c0f
@@ -115,7 +123,7 @@ export function storyB42(i: StoryIn, rand: (n: number) => number, favMgr: () => 
   }
   if (rand(5) + 3 < A && M + 1.6 < R) return '2b';                              // 0x5d0c0f
   // 0x5d0c4a: q·0,1 + 0,55 < [esp+0x14] = f32(0x7c1e30(post, 6, 2, 6,5) / (A > 1 ? A : 1)) – skrevet i udløseren 0x5d07a1 (målene pr. kamp)
-  const q = rand(4), G = f32(i.s2 / (A > 1 ? A : 1));
+  const q = rand(4);
   if (q * 0.1 + 0.55 < G && M + 0.1 < F && rand(20) + 4 < A) return '2b';
   if (rand(20) + 10 < A && rand(10) * 0.1 + M + 0.8 < R) return '2b';         // 0x5d0cb6
   if (rand(20) + 10 < A && rand(10) * 0.1 + M + 0.8 < (F + R) * 0.5) {         // 0x5d0d0f
