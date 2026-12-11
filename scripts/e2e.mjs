@@ -1160,7 +1160,10 @@ async function run(look) {
     await page.locator('.cx-pidlg-opp .cx-pidlg-pick').click();
     // før kampen (0x8abe30): med en kamp inden for 8 dage næste modstanders forudsagte 11 + bænk (0x8ab480(i, 1)) + "Opposition", ellers kun "Opposition"
     const nOpp = await page.locator('.cx-pidlg-oppmenu button').count();
-    if (nOpp !== 1 && nOpp < 12) throw new Error(`Opposition-menuen før kampen: ${nOpp} punkter (1 eller 11 + bænk + Opposition)`);
+    // forudsigelsen (0x8abe30) tager kun modstanderens raske, ikke-udelukkede spillere (højst 50): har modstanderen under 11 af dem, er menuen kortere
+    // (det rigtige antal afhænger af spillets tilfældige frø – CI 11/12: 10 punkter) – så kræves 11 + bænk kun, når han har mindst 11 raske
+    const oppInfo = await page.evaluate(() => { const g = window.__cm.gs(); let best; for (const f of Object.values(g.fixtures)) { if (f.result || f.date < g.date || (f.home !== g.userClub && f.away !== g.userClub)) continue; if (!best || f.date < best.date) best = f; } if (!best) return null; const o = best.home === g.userClub ? best.away : best.home; const sq = Object.values(g.players).filter((p) => p.club === o); return { opp: o, total: sq.length, healthy: sq.filter((p) => !p.injury).length }; });
+    if (nOpp !== 1 && nOpp < 12 && !(oppInfo && oppInfo.healthy < 11 && nOpp - 1 >= 1 && nOpp - 1 <= oppInfo.healthy)) throw new Error(`Opposition-menuen før kampen: ${nOpp} punkter (1 eller 11 + bænk + Opposition; modstander ${JSON.stringify(oppInfo)}): ${(await page.locator('.cx-pidlg-oppmenu button').allInnerTexts()).join(' | ')}`);
     if (!/Opposition/.test(await page.locator('.cx-pidlg-oppmenu button').last().innerText())) throw new Error('Opposition-menuens sidste punkt er ikke Opposition');
     await page.locator('.cx-pidlg-oppmenu button').last().click();
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-spillerinstruktioner.png` });
