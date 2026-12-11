@@ -9,7 +9,7 @@ export function f_685640(c: CmCtx, ecx: number, args: number[]): number {
   const R = enter(c, ecx, args);
   let pc = 0x685640;
   for (;;) {
-    if (TRACE.on) TRACE.f!(pc, R);
+    if (TRACE.on) { const np = TRACE.f!(pc, R); if (np) pc = np; }
     switch (pc) {
       case 0x685640:
         R.push(0xffffffff); // 685640: push -1

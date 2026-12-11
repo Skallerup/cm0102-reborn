@@ -11,6 +11,8 @@ import { xferAdapters, XFER_NAMES } from './xferAdapters';
 import { fitAdapters } from './fitAdapters';
 import { blockAdapters, type BlockPort } from './blockAdapters';
 import { moraleAdapters } from './moraleAdapters';
+import { weatherAdapters } from './weatherAdapters';
+import { tvAdapters } from './tvAdapters';
 
 /** pure: ingen sideeffekter – exact-phase --shadow sammenligner da altid også svar for svar (en udskiftning ses ellers kun, hvis svaret bruges) */
 /** skip0: krogen springer kald af adr over, der i originalen svarer 0 uden sideeffekter – oraklets tilsvarende E/C-linjer (svar 0) springes da over */
@@ -99,6 +101,8 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
   // (4) objektportene på Player/GameState (cmFitness): omvendt adapter billede → Player/FitCtx (fitAdapters.ts)
   for (const p of fitAdapters(closure)) put(p);
   for (const p of moraleAdapters(closure)) put(p);   // (exact-morale) moralens håndporte 0x544710 / 0x5ce0b0
+  for (const p of weatherAdapters(closure)) put(p);   // (exact-weather) vejrets håndport 0x922ee0
+  for (const p of tvAdapters(closure)) put(p);   // (exact-tv) tv-flytningernes valg 0x68598f (blok i 0x685640)
   for (const p of blockAdapters(closure)) put(p);
   return out;
 }

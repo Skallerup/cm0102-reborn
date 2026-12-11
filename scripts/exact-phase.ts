@@ -21,7 +21,9 @@ import { HeapMap, HEAP_BASE } from './lib/heapMap';
 import { portAdapters, type PortAd } from './lib/portAdapters';
 import { FIT_STATS } from './lib/fitAdapters';
 import { MORALE_STATS } from './lib/moraleAdapters';
+import { WEATHER_STATS } from './lib/weatherAdapters';
 import { ADM, BLOCK_STATS } from './lib/blockAdapters';
+import { TV_STATS } from './lib/tvAdapters';
 import { installWinFs, FS } from './lib/winFs';
 import type { SparseMem, CmCtx } from '../src/game/cmMem';
 import { GEN as GEN0, GEN_N as GEN_N0, GEN_THIS as GEN_THIS0 } from '../src/game/cmGen';
@@ -433,6 +435,10 @@ async function main() {
       FIT_STATS.calls = FIT_STATS.fallback = FIT_STATS.nul = 0;
       if (MORALE_STATS.adj || MORALE_STATS.clubs) md += ` [moraleAdapters: ${MORALE_STATS.adj} × 0x544710, ${MORALE_STATS.clubs} klubber, ${MORALE_STATS.players} spillere]`;
       MORALE_STATS.adj = MORALE_STATS.clubs = MORALE_STATS.players = 0;
+      if (WEATHER_STATS.calls) md += ` [weatherAdapters: ${WEATHER_STATS.calls} × 0x922ee0, ${WEATHER_STATS.cities} byer]`;
+      WEATHER_STATS.calls = WEATHER_STATS.cities = 0;
+      if (TV_STATS.slots) md += ` [tvAdapters: ${TV_STATS.slots} tv-pladser, ${TV_STATS.cands} kandidater, ${TV_STATS.picked} valgt, ${TV_STATS.host} værtskampe]`;
+      TV_STATS.slots = TV_STATS.cands = TV_STATS.picked = TV_STATS.host = 0;
       if (p.blk) md += ` [blok: ${BLOCK_STATS.hits} gange nået, ${BLOCK_STATS.ported} porteret]` + (p.blk.pc === 0x5ce80c ? ` [A≠0 ${ADM.nz}, M ≠ model ${ADM.miss}]` : '');
       if (args.includes('--mem')) {
         const pa = (r.m as unknown as { pages: Map<number, Uint8Array> }).pages, pb = (base.m as unknown as { pages: Map<number, Uint8Array> }).pages;
