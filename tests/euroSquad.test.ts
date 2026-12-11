@@ -50,7 +50,9 @@ describe('European Squad', () => {
     // første europæiske kamp: Beckham spiller ikke (EUROPE_RULES 0x5832e0 læser samme +0x6d)
     const comp = euroComp(g.userClub)!.id;
     const played = () => Object.values(g.fixtures).find((f) => f.comp === comp && f.result && (f.home === g.userClub || f.away === g.userClub));
-    run(() => !!played());
+    // fase 2 (31/8) efter fase 1: ny anmodning – svaret uden nye spillere (ellers tilmelder nødløsningen på kampdagen som computeren)
+    run(() => { if (euroDue(g.userClub)) expect(applyAction({ t: 'euroSquadCm', adds: [], removes: [] })).toBe('ok'); return !!played(); });
+    expect(beckham.cmEuroReg).toBeUndefined();
     const f = played()!;
     const rep = g.reports[f.id];
     expect(rep).toBeTruthy();
