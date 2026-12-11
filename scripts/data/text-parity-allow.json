@@ -2,6 +2,10 @@
   "minLetters": 2,
   "prefixes": [
     {
+      "prefix": "transfer.cmCounterPx.b.p",
+      "reason": "Originalens tekst 1:1 (0x8d6bf0, NewsItem 0xfa2: \"<klub> want <%s - Cash(e.g.£4 million)> plus <%s - Player list> for <%s - Player name>.\") – strengudtrækket deler den ved '£', og fortsættelseslinjen står kun én gang i udtrækket (ved 'have made an offer of'), så segmenterne findes ikke i samme streng"
+    },
+    {
       "prefix": "cmfc.0.body",
       "reason": "Originalens tekst 1:1 (0x74ae60, NewsItem 0x1790) – exe-strengudtrækket deler den ved 'exposé' (latin1 é), så segmenterne står ikke i samme streng"
     },
