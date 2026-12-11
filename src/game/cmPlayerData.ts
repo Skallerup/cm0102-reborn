@@ -1399,6 +1399,21 @@ export function cmSquadMoraleDaily(g: GameState, squadOf: (club: number) => Play
   }
 }
 
+/** 0x5ce10e–0x5ce29a for én klub (efter rand(7) = 0): truppens spillere ps (databasens, i klubben, med spillerpost) – eksporteret til
+ *  exact-phase' moraleAdapters (billede → Player, oraklets rand-strøm) */
+export function cmSquadMoraleClub(ps: Player[], rand: (n: number) => number): void {
+  let I = 0, S = 0, n = 0;
+  for (const p of ps) { const c = p.contract ? p.cmContract : undefined; if (!c) continue; const inf = s8(sh(p, 'influence')); I += inf; S += s8(c.b44) * inf; n++; }
+  if (n < 16) I += 10 * (16 - n);
+  if (!I) return;
+  for (const p of ps) {
+    const b44 = s8((p.contract ? p.cmContract?.b44 : 0) ?? 0);
+    const inf = s8(sh(p, 'influence'));
+    const d = squadMoraleStep(rand, S, I, inf, b44);
+    if (d) cmAdjustMorale(p, d, true, rand);
+  }
+}
+
 /** 0x5ce0b0's inddata pr. plads: spilleren, om kontrakten 0x4cf5f0(staff, klub) findes (con), dens +0x44 (ellers 0) og Influence (+0x2f) */
 export function moraleSquadInputs(g: GameState, sq: Player[], club: number, old = false): { p: Player; con: boolean; b44: number; inf: number }[] {
   return sq.filter((p) => !cmGenerated(g, p)).slice(0, 50).map((p) => {   // 0x5ce124: id < [0xae2364]

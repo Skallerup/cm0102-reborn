@@ -20,6 +20,7 @@ import { memRand } from './lib/memRand';
 import { HeapMap, HEAP_BASE } from './lib/heapMap';
 import { portAdapters, type PortAd } from './lib/portAdapters';
 import { FIT_STATS } from './lib/fitAdapters';
+import { MORALE_STATS } from './lib/moraleAdapters';
 import { BLOCK_STATS } from './lib/blockAdapters';
 import { installWinFs, FS } from './lib/winFs';
 import type { SparseMem, CmCtx } from '../src/game/cmMem';
@@ -351,7 +352,8 @@ async function main() {
   if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)} esp ${(X.esp >>> 0).toString(16)} s18 ${(X.m.u32(X.esp + 0x18) >>> 0).toString(16)} s1c ${(X.m.u32(X.esp + 0x1c) >>> 0).toString(16)} b17 ${X.m.u8(X.esp + 0x17)}`); }; }
   const t0 = Date.now();
   let err = '';
-  try { inv(PHASE, PHASE === 0x5cdc4e ? SQ_LOOP : GEN[PHASE], H.ecx, NO_DP.has(PHASE) ? PHASE_ARGS[PHASE] : [H.dp, ...PHASE_ARGS[PHASE]]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
+  // (exact-morale) en port af selve fasen (fx 0x5ce0b0 → cmSquadMoraleClub): fasens indgang kører håndporten
+  try { inv(PHASE, PHASE === 0x5cdc4e ? SQ_LOOP : PORT && PORT.adr === PHASE && !PORT.blk && !shadow ? pgRef.g as typeof GEN[number] : GEN[PHASE], H.ecx, NO_DP.has(PHASE) ? PHASE_ARGS[PHASE] : [H.dp, ...PHASE_ARGS[PHASE]]); } catch (e) { if (process.env.RAWERR) console.log((e as Error).stack?.split('\n').slice(0, 4).join(' | ')); err = String((e as Error).stack ?? e).split('\n').slice(0, 400).map((s) => s.trim().split(' ')[1] ?? s).filter((s) => /^f_/.test(s)).join(' < ') + ' — ' + String((e as Error).message).slice(0, 200); }
   if (process.env.FS_OPS) writeFileSync(process.env.FS_OPS, FS.ops.join('\n') + '\n');
   if (!PORT) console.log(`(b) 0x${PHASE.toString(16)} kørt ${Date.now() - t0} ms; rand ${nr} (oraklet ${R.length})${rbad >= 0 ? `, første afvigende rand #${rbad}` : ', alle ens'}${err ? `; FEJL ${err}` : ''}`);
   if (process.env.COUNTS) console.log('ANTAL ' + [...cnt].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}:${n}`).join(' '));
@@ -392,6 +394,8 @@ async function main() {
       // (exact-objports) hukommelsen efter fasen mod grundkørslen (den oversatte = oraklet): portens skrivninger, som rand/kald ikke afslører
       let md = FIT_STATS.calls ? ` [fitAdapters: ${FIT_STATS.calls} kald, ${FIT_STATS.fallback} oversat (helet), ${FIT_STATS.nul} oversat (staff NULL)]` : '';
       FIT_STATS.calls = FIT_STATS.fallback = FIT_STATS.nul = 0;
+      if (MORALE_STATS.adj || MORALE_STATS.clubs) md += ` [moraleAdapters: ${MORALE_STATS.adj} × 0x544710, ${MORALE_STATS.clubs} klubber, ${MORALE_STATS.players} spillere]`;
+      MORALE_STATS.adj = MORALE_STATS.clubs = MORALE_STATS.players = 0;
       if (p.blk) md += ` [blok: ${BLOCK_STATS.hits} gange nået, ${BLOCK_STATS.ported} porteret]`;
       if (args.includes('--mem')) {
         const pa = (r.m as unknown as { pages: Map<number, Uint8Array> }).pages, pb = (base.m as unknown as { pages: Map<number, Uint8Array> }).pages;
