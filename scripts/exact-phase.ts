@@ -204,7 +204,8 @@ async function main() {
     const P = pendingX86();
     // delt kald: stakkens argumenter – GEN_N er kun antallet, den KALDTE rydder (0 for cdecl/kalderen rydder) → håndporten får 8 (fx 0x6e86d0's 5)
     let nCmp = ar.length;
-    if (P) { ecx = P.ecx; ar = []; nCmp = GEN_N[a] || 2; const nr = PORT && a === PORT.adr ? Math.max(nCmp, 8) : nCmp; for (let i = 0; i < nr; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
+    // ?? ikke ||: en thiscall uden argumenter (0x866f60) fik før 2 stakord sammenlignet (kalderens skrald 22c8/heap-peger)
+    if (P) { ecx = P.ecx; ar = []; nCmp = GEN_N[a] ?? 2; const nr = PORT && a === PORT.adr ? Math.max(nCmp, 8) : nCmp; for (let i = 0; i < nr; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
     cnt.set(a, (cnt.get(a) ?? 0) + 1);
     if (++ncall % 200000 === 0) process.stderr.write(`kald ${ncall} rand ${nr}${rbad >= 0 ? ' (afveg #' + rbad + ')' : ''}\n`);
     if (ncall > MAXC) throw new Error('for mange kald');
