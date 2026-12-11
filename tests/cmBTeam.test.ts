@@ -52,6 +52,22 @@ describe('B-holdene som CM 01/02 (original DB, ægte tilstand)', () => {
     expect(n).toBeGreaterThan(20);
   });
 
+  it('spilstarten: B-holdsspillerens kontrakt er moderklubbens (0x85e960 0x85ea42); trupplanen 0x83cb40 rykker dem op (0x541f90, 0x4cc0b0)', () => {
+    // oraklet (dbs2, frø 1): Roberto (Celta B, intet kontraktudløb) har kontrakten hos Celta efter indlæsningen og står i Celta 14/7-01
+    const wf = (world as unknown as { playerFields: string[] }).playerFields;
+    const dbClub = new Map(world.players.map((r) => [r[wf.indexOf('id')] as number, r[wf.indexOf('club')] as number]));
+    let inB = 0, conB = 0, up = 0;
+    for (const p of Object.values(g.players)) {
+      if (!p.club || p.virtual || p.loan || !p.contract) continue;
+      const l = linkedClub(g, p.club);
+      if (l && !l.first) { inB++; if (p.cmCon === l.other) conB++; }
+      if (p.cmCon !== undefined) expect(linkedClub(g, p.club)?.other).toBe(p.cmCon);
+      if (l?.first && p.cmCon === undefined && dbClub.get(p.id) === l.other) up++;
+    }
+    console.log('B-hold ved start: i B-hold', inB, 'kontrakt hos moderklubben', conB, 'rykket op', up);
+    expect(conB).toBe(inB);
+  });
+
   it("Relegate To 'B' Team / Promote To 'A' Team (0x4cbb60/0x4cbd20): kontrakten og lønnen bliver hos Barcelona", () => {
     const p = squad(barca).filter((x) => !x.virtual && x.contract).sort((a, b) => a.ca - b.ca)[0];
     expect(squadMoveOption(g, p, barca)).toBe(4);

@@ -41,8 +41,10 @@ import { cmRetireListed } from './cmRetire';
 import { withSharedPersons } from './cmBoardGame';
 import { beat } from './beat';
 import { cmEuroQualOf } from './cmEuroQual';
+import { linkedClub, moveLinked, squadMoveOption } from './cmBTeam';
 /** 0x6e6a29–0x6e6a64: spillerens kontrakt 0x4cf5a0 (+4 = klubben; udlejede: moderklubben) er den vurderende klubs (a4) – ikke blot 'ikke udlejet' */
-const ownContract = (p: Player, cid: number) => (p.loan ? p.loan.from : p.club) === cid;
+// kontraktens klub +4: hos en B-holdsspiller moderklubbens (0x85eaf3; Player.cmCon – cmBTeam.ts)
+const ownContract = (p: Player, cid: number) => (p.loan ? p.loan.from : p.cmCon ?? p.club) === cid;
 
 const dayNum = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
 const dayOf = (iso: string): Day => { const d = new Date(iso + 'T00:00:00Z'), y = d.getUTCFullYear(); return { day: Math.round((d.getTime() - Date.UTC(y, 0, 1)) / 86400000), year: y }; };
@@ -185,7 +187,12 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   // med +0x39 ≠ klubben i de lejedes liste – hos MODERklubben – og i hovedlisten hos lejeklubben; 0x83d8d4–0x83d8e2 springer ham over hos lejeklubben
   // og sender ham til 0x4cc0f0 hos moderklubben. Før stod +0x39 = moderklubben, så moderklubbens plan gav udlejede hovedlistens grupper A/B (status
   // 1–4 i hovedkontrakten) i stedet for 6/7 (oraklet 28/1-02: status 7 hos 27 af 61 udlejede, vi 15 af 60) – viljen 0x846920 ×7 (@0x847592) og 0x83f3a0's mål
-  const list = squad(cid).concat(loanedOut(g, cid));
+  // 0x83cc04: 0x540a50(klub, &ud, 1) – et B-hold (ud = 0) planlægges ikke (partnerIsParent); en moderklub (ud = 1) planlægger med B-holdets
+  // spillere: 0x541f90(klub, liste, 0) lægger klubbens rigtige spillere (id < [0xae2364]) først og fylder op til 50 med B-holdets (0x542040–
+  // 0x542099). Før så planen kun klubbens egen trup, og B-holdenes egne planer kørte (oraklet 14/7-01: Roberto Celta B → Celta via 0x4cc0b0)
+  const link = linkedClub(g, cid);
+  const own = (c: number) => squad(c).concat(loanedOut(g, c));
+  const list = link?.first ? own(cid).concat(own(link.other)).filter((p) => !p.virtual && !cmGenerated(g, p)).slice(0, 50) : own(cid);
   const all = mem ? list : list.filter((p) => p.cmMem === 1);
   const pl = all.map((p) => planPlayer(g, p, fit, first && !daily && !g.cmPlan?.[cid], cid));
   const byId = new Map(all.map((p) => [p.id, p]));
@@ -210,7 +217,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   const ind: PlanInput = {
     clubId: cid, daily, first, rep, status, national: false, hasNation: true, activeLeague: !!lg && !lg.hidden && !!g.comps[club.league],
     // 0x600a50(klub, 0, 1, 0, 0) (human1) er 0 på ferie; (klub, 1, 1, 0, 0) (human2) ser mennesket, og så [esp+0x30] = 0x5fd210 (på ferie)
-    human1: hum && !hol, human2: hum, humanSettings: hum && hol, bTeam: false, partnerIsParent: false,
+    human1: hum && !hol, human2: hum, humanSettings: hum && hol, bTeam: !!link?.first, partnerIsParent: !!link && !link.first,
     // 0x83cd46–0x83cd89: +0x1db, ellers [0xae2d14] + 6·klub (næste sæsons europæiske turnering, cmEuroQual.ts)
     x18: (euro > -1 && (euro !== 330 || rep < 5000)) || cmEuroQualOf(g, cid) > -1,
     managerId: st ? st.id : null, managerForm: st ? (st.tac?.[7] ?? null) : null, managerJoinedDay: mj.day, managerJoinedYear: mj.year,
@@ -265,9 +272,18 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
       return r;
     },
     judge: (pp, kind, hint) => dataOf(byId.get(pp.id)!).judge(kind, hint),
-    // 0x4cc0b0/0x4cc0f0: staff +0x5e skiftes kun fra reserverne (1) til førsteholdet (2) og omvendt – klubber uden reservehold (0) intet
-    promote: (pp) => { const p = byId.get(pp.id); if (p && squadPlacement(g, p, cid) === 1) setSquadPlace(g, p, 2); },
-    demote: (pp) => { const p = byId.get(pp.id); if (p && squadPlacement(g, p, cid) === 2) setSquadPlace(g, p, 1); },
+    // 0x4cc0b0/0x4cc0f0: 0x4cbb60(staff, klub) – 1/2: staff +0x5e skiftes fra reserverne (1) til førsteholdet (2) og omvendt; 3/4: 0x4cbd20 flytter
+    // ham fra B-holdet op i moderklubben / ned i B-holdet (staff +0x39 – PlanPlayer.clubId følger, som planens senere læsninger af +0x39)
+    promote: (pp) => {
+      const p = byId.get(pp.id); if (!p) return;
+      if (squadMoveOption(g, p, cid) === 3) { if (moveLinked(g, p, cid)) pp.clubId = p.club; }
+      else if (squadPlacement(g, p, cid) === 1) setSquadPlace(g, p, 2);
+    },
+    demote: (pp) => {
+      const p = byId.get(pp.id); if (!p) return;
+      if (squadMoveOption(g, p, cid) === 4) { if (moveLinked(g, p, cid)) pp.clubId = p.club; }
+      else if (squadPlacement(g, p, cid) === 2) setSquadPlace(g, p, 1);
+    },
     // 0x842320: kontraktens +0x4e |= 1 (sat i planSquad) – Player.listed følger efter planen nedenfor
     transferList: () => {},
     // 0x83db6b: 0x8c16b0(staff, 0, −1) TRANSFER_MANAGER::queue_free_transfer – posten (staff-id, +4 = 0, +5 = −1) i listen +0x92c (cmFreeQueue)

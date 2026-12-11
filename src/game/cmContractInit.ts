@@ -37,6 +37,7 @@ import { cmContractOf, cmLogic, cmRand, clubRepMem, leagueClassHooks } from './c
 import { cmGbp } from './cmMoney';
 import { contractLanguageNibble } from './cmLanguage';
 import { cmStandardWages } from './cmWageGame';
+import { contractClub } from './cmBTeam';
 
 /** £ → € som newgame.ts (databasens beløb er pund) */
 export const GBP = 0.86;
@@ -171,8 +172,11 @@ const NO_CLASS = new Set(['Mexico', 'Austria', 'Switzerland', 'Czech Republic', 
 
 /** spillerens inddata af spillets data */
 export function initContractInput(g: GameState, p: Player, dbWageGbp: number): InitContractIn | null {
-  const club = p.loan?.from ?? p.club;
-  if (!club || !g.clubs[club] || !p.contract) return null;
+  const own = p.loan?.from ?? p.club;
+  if (!own || !g.clubs[own] || !p.contract) return null;
+  // 0x85ea42–0x85ea69: står han i et B-hold (0x540a50(klub, &ud, 1) ≠ 0 og ud = 0), er kontraktens klub (+4, 0x85eaf3) moderklubben – og
+  // dens omdømme +0x80, status +0x64, liga og værdien 0x4d0c60(staff, klub) gælder (sproget 0x85ea0e læses før skiftet: B-holdets)
+  const club = contractClub(g, own);
   const repMem = (p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2])[1] * 50;
   // staff +0x18 (alderen) som ved 0x4c7560: dagens dato [0xae2c90] er indlæsningsdagen 1/1 – forkørslens 0x53ab90 tæller den først op bagefter
   // (oraklet 14/7-01: Ceri Hughes f. 26/2-71 er 29 → start 1997 uændret; A. Rogers f. 3/1-77 er 23 → 1999)
@@ -259,8 +263,11 @@ export function cmContractsNewGame(g: GameState, dbWage: Map<number, number>, se
     if (unset.has(p.id) && std.has(p.id)) x.fallbackWage = std.get(p.id)!;
     const o = initialContract_85e960(x, cmRand(seed, p.id, 0x85e960));
     if (x.dbWage && o.wage < 0) dbRejected++;
-    const k = cmGbp(g, p.loan?.from ?? p.club);
+    const k = cmGbp(g, contractClub(g, p.loan?.from ?? p.club));
     applyInitialContract(p.contract!, o, k);
+    // 0x85eaf3: kontrakten +4 = moderklubben for en spiller i et B-hold (oraklet 1/1-01 efter indlæsningen: Roberto/Celta B, kontrakt Celta) –
+    // lønnen betales af kontraktens klub (cmFinance.ts), og trupplanen 0x83cb40 rykker ham op (0x4cc0b0 → 0x4cbd20, cmSquadPlanGame.ts)
+    if (!p.loan && p.club && contractClub(g, p.club) !== p.club) p.cmCon = contractClub(g, p.club);
     // (28/11, MODERN_PARITY) 0x85e960's løn +0xc = databasens ugeløn (staff.dat, £) – som den originale database (newgame.ts dbWage). 2026/27
     // beholdt spillets moderne løn pr. spiller, så kun lønsummen fulgte databasen (cmGbp er ligaens median): klubbens højeste løn +0x10 og
     // lønloftet +0x14 (Swansea £6,6k mod oraklets £22k, Brentford £34k mod £65k), som ønskelisternes mål og tilbud regner med, afveg.

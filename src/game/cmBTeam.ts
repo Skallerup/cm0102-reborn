@@ -177,6 +177,9 @@ export function financeClub(g: GameState, cid: number): number {
   return l && !l.first ? l.other : cid;
 }
 
+/** 0x85e960 (0x85ea42–0x85ea69) og 0x4cf5f0 (0x4cf65b–0x4cf679): kontraktens klub for en klub – B-holdets er moderklubbens */
+export const contractClub = financeClub;
+
 /** 0x542740 club_has_reserve_team (klubber – landsholdenes gren bruges ikke af spillet) */
 export function hasReserveTeam(g: GameState, cid: number): boolean {
   if (!bTeamsOn(g)) return true;
