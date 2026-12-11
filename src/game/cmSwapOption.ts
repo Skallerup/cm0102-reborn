@@ -47,8 +47,6 @@ export function swapOption_8c8860(S: SlMem, pid: number, buyer: number, offerId:
   if (!p || tid === undefined || !bc) return null;
   const seller = p.loan?.from ?? p.club;
   if (!seller || !S.clubAdr(seller)) return null;
-  refreshClub(S, seller); refreshClub(S, buyer);
-  if (g.cmPlan?.[seller]) writeSlots(S, seller, entryOf(g, seller), true);
   const STAFF = m.u32(G.STAFF), CLUBS = m.u32(G.CLUBS);
   const stOf = (id: number) => (STAFF + 0x6e * id) >>> 0;
   const clubOfK = (k: number) => (k ? (CLUBS + 581 * m.s32(k + 4)) >>> 0 : 0);
@@ -140,5 +138,12 @@ export function swapOption_8c8860(S: SlMem, pid: number, buyer: number, offerId:
 export function cmSwapOptionNow(g: GameState, pid: number, buyer: number, offerId: number, P: number): SwapOpt | null {
   if (!cmShortlistOn(g)) return null;
   const S = buildSlMem(g);
-  try { return swapOption_8c8860(S, pid, buyer, offerId, P); } finally { (S.m as SparseMem).release(); }
+  try {
+    // hukommelsen til lejligheden: sælgerens og køberens klub og sælgerens trupplan fra spillet (som cmReviewNow). I dagens ønskeliste-
+    // hukommelse (cmShortlistGame.ts' swapOpt) er S den levende tilstand – dér skrev writeSlots spillets ældre pladstæller (+8, e.counter)
+    // over dagens, og readSlots tog den med tilbage (fingeraftrykket flyttede sig fra 15/7 uden en eneste bytte-spiller)
+    const p = g.players[pid], seller = p ? p.loan?.from ?? p.club : 0;
+    if (seller && S.clubAdr(seller)) { refreshClub(S, seller); refreshClub(S, buyer); if (g.cmPlan?.[seller]) writeSlots(S, seller, entryOf(g, seller), true); }
+    return swapOption_8c8860(S, pid, buyer, offerId, P);
+  } finally { (S.m as SparseMem).release(); }
 }
