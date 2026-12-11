@@ -82,16 +82,19 @@ const SEASON_ROWS: [string, string][] = [
 const SEASON_BYTES = SEASON_ROWS.map(([, hex]) => { const b: number[] = []; for (let i = 0; i + 1 < hex.length; i += 2) b.push(parseInt(hex.slice(i, i + 2), 16)); return b; });
 const OCEANIA = new Set(['Australia', 'New Zealand', 'Fiji', 'Papua New Guinea', 'Samoa', 'American Samoa', 'Tonga', 'Vanuatu', 'Tahiti', 'Solomon Islands', 'New Caledonia', 'Cook Islands']);
 
-/** ageOn(dob, date) uden midlertidige strenge (samme regel: årene, minus 1 før fødselsdagen – "MM-DD" sammenlignet som tal) */
+/** ageCm(dob, date) uden midlertidige strenge (samme regel: årene, minus 1 når fødselsdatoens dag i året er større end datoens) */
 const DIGITS = [0, 1, 2, 3, 5, 6, 8, 9];
 function ageFast(dob: string, dy: number, dmd: number, date: string): number {
-  if (dob.length < 10) return ageOn(dob, date);
+  if (dob.length < 10) return ageCm(dob, date);
   // (hukommelse 6/12) uden lukning pr. kald (~50 MB pr. 3 dage, Maximum)
-  for (let k = 0; k < DIGITS.length; k++) { const d = dob.charCodeAt(DIGITS[k]) - 48; if (!(d >= 0 && d <= 9)) return ageOn(dob, date); }
+  for (let k = 0; k < DIGITS.length; k++) { const d = dob.charCodeAt(DIGITS[k]) - 48; if (!(d >= 0 && d <= 9)) return ageCm(dob, date); }
   const y = dob.charCodeAt(0) * 1000 + dob.charCodeAt(1) * 100 + dob.charCodeAt(2) * 10 + dob.charCodeAt(3) - 48 * 1111;
   const md = dob.charCodeAt(5) * 1000 + dob.charCodeAt(6) * 100 + dob.charCodeAt(8) * 10 + dob.charCodeAt(9) - 48 * 1111;
-  return dmd < md ? dy - y - 1 : dy - y;
+  // staff +0x18 = ageCm (0x53ab90: dagen i året, ikke måned/dag) – som posten, der skrives (aa1e1662); ellers opdages en ændret alder ikke
+  return doyMd(y, md) > doyMd(dy, dmd) ? dy - y - 1 : dy - y;
 }
+const CUM = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+const doyMd = (y: number, md: number) => { const mo = Math.trunc(md / 100); return CUM[mo - 1] + (md % 100) - 1 + (mo > 2 ? leap(y) : 0); };
 const leap = (y: number) => (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 1 : 0);
 /** dagen i året og året for en ISO-dato (gemt pr. streng) – som cmWageGame/cmContractGame isoDay */
 const ISO_D = new Map<string, number>(), ISO_Y = new Map<string, number>();

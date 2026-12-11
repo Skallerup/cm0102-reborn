@@ -15,7 +15,7 @@ import type { WantMem } from './cmContractGame';
 import { G, cmAfter2330 } from './cmMem';
 import { scanOf } from './cmWageGame';
 import { squad } from './state';
-import { ageCm, ageOn } from './dates';
+import { ageCm } from './dates';
 import { cmGbp } from './cmMoney';
 import { clubRepMem } from './cmPlayerData';
 import { leagueOf } from './cmContractInit';
@@ -70,7 +70,7 @@ function hashPlayerShape(p: Player): void {
 /** spillerens felter, der skrives på faste adresser (patchPlayer) – en ændring skrives direkte i den vedvarende hukommelse */
 function playerFieldSig(g: GameState, p: Player): number {
   h1 = 0x811c9dc5; h2 = 0x9747b28c;
-  mix(p.dob ? ageOn(p.dob, g.date) : -1); hn(p.caps ?? -1); ha(p.attrs); hn(p.ca); hn(p.pa); ha(p.cmRepMem); ha(p.cmRep); hn(p.rep); ha(p.pos);
+  mix(p.dob ? ageCm(p.dob, g.date) : -1); hn(p.caps ?? -1); ha(p.attrs); hn(p.ca); hn(p.pa); ha(p.cmRepMem); ha(p.cmRep); hn(p.rep); ha(p.pos);
   // playerRecordInto's øvrige inddata (spillerpostens bytes +4, +0x16..+0x45)
   hn(p.number ?? -1); ha(p.side); hn(p.cmFree ?? -1); ha(p.cmInt); ha(p.feet); hv(p.foot); hn(p.morale ?? -1);
   const k = p.contract, cc = p.cmContract;
@@ -140,7 +140,7 @@ function clubFieldSig(g: GameState, cid: number, sc: ReturnType<typeof scanOf>):
   if (fr) { hv(fr.status); hv(fr.wb); hv(fr.top); hv(fr.cap14); hv(fr.ty?.[K.bought]); hv(fr.ty?.[K.sold]); }
   const br = g.cmBoard?.rec[cid] as BoardRec | undefined;
   if (br) { hv(br.w6); hv(br.w8); hv(br.wa); hv(br.wc); hv(br.d28); }
-  for (const s of sc.staffOf.get(cid) ?? []) { hv(s.dob ? ageOn(s.dob, g.date) : 45); hv(s.cmRep?.[1]); hv(s.rep); }
+  for (const s of sc.staffOf.get(cid) ?? []) { hv(s.dob ? ageCm(s.dob, g.date) : 45); hv(s.cmRep?.[1]); hv(s.rep); }
   const mg = g.staff[c.manager ?? -1];
   if (mg) { hv(mg.ca); hv(mg.rep); hv(mg.cmPa); hv(mg.cmNp); }
   return sig();
