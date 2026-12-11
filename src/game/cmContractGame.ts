@@ -236,6 +236,9 @@ export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full
   if (g.cmBoard) { m.w32(0xb67a44, MMOBJ); m.w32(MMOBJ, MMREC); }
   // turneringsobjekterne [0xadadfc][division] (ligaerne)
   m.w32(0xadadfc, COMP0);
+  // [0xae2378] = turneringstabellens længde (databasens turneringer + 0x7f – oraklet 14/7: 536 = 409 + 127), som i cmSlMem.ts buildSlWantMem
+  // (cm-sl-memcheck: før 0 her mod 536 i den hurtige)
+  { let mx = -1; for (const k of Object.keys(g.cmCompRep ?? {})) mx = Math.max(mx, +k); for (const [id] of W.divIds()) mx = Math.max(mx, id); m.w32(0xae2378, mx + 1 + 0x7f); }
   m.w32(VT + 0x98, 0x684790); m.w32(VT + 0x9c, 0x6847b0);
   const leagueClub = new Map<number, number>();
   for (const cid of clubIds) { const lm = /^CM(\d+)$/.exec(g.clubs[cid].league ?? ''); if (lm && !leagueClub.has(+lm[1])) leagueClub.set(+lm[1], cid); }
