@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.102',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Spilstarten har nu præcis originalens personer i hukommelsen: databasens sidste 16 personer beholdes ikke længere altid, personer uden nationalitet får klubbens eller landsholdets land, og antallet af ekstra klubløse unge og deres pladser følger originalen.", en: "⚠ Requires a new game: New games now hold exactly the original's people in memory: the database's last 16 people are no longer always kept, people without a nationality get their club's or national team's country, and the number and placement of the extra free-agent youngsters follow the original." },
+    ],
+  },
+  {
     version: '0.48.101',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
