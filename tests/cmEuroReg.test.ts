@@ -1,6 +1,6 @@
 // Europas tilmelding staff +0x6d (cmEuroReg.ts): 0x85aae0's udvalg og tællinger, 0x9058e0's datoer og klubskiftets overgange (konstrueret)
 import { describe, expect, it } from 'vitest';
-import { cmEuroRegDaily, cmEuroRegMove, cmEuroRegResetDay, cmEuroRegStage, euroSelect, EURO_REG_MASKS } from '../src/game/cmEuroReg';
+import { cmEuroRegDaily, cmEuroRegList, cmEuroRegMove, cmEuroRegResetDay, cmEuroRegStage, euroSelect, EURO_REG_MASKS } from '../src/game/cmEuroReg';
 import type { GameState, Player } from '../src/game/types';
 
 // kandidat i's værdi: højere for lavere indeks; målmænd (gk 20) kun gode i målet
@@ -89,5 +89,20 @@ describe('0x5d5ae0 række 3: nulstillingen ved sæsonslut', () => {
     const regs = () => Object.values(players).map((p) => p.cmEuroReg ?? 0);
     cmEuroRegDaily(g); expect(regs()).toEqual([2, 0x10, 8]);
     g.date = '2002-06-21'; cmEuroRegDaily(g); expect(regs()).toEqual([0, 0, 0]);
+  });
+});
+
+describe('vt+0x58 klublisterne (0x586660 / 0x903120)', () => {
+  const tie = (stage: string, a: number, b: number) => ({ id: a, a, b, stage, fx: [] });
+  it('CL fase 1 uden status 7 (+0x1df = 1, direkte i gruppespillet), fase 2 alle', () => {
+    const c = { clubs: [1, 2, 3, 4], ties: [], meta: { cmEuro: 'CL', entry: { G1: [1, 2], Q3: [3], Q2: [4] } } } as unknown as GameState['comps'][string];
+    expect(cmEuroRegList(c, 1)).toEqual([3, 4]);
+    expect(cmEuroRegList(c, 2)).toEqual([1, 2, 3, 4]);
+  });
+  it('UEFA Cup: fase 1/2/3 = kvalifikationens/1./4. rundes dobbeltkampe; uden kampe ingen', () => {
+    const c = { clubs: [1, 2, 3, 4, 5, 6], ties: [tie('Q', 5, 6), tie('R1', 1, 2), tie('R1', 3, 4)], meta: { cmEuro: 'UEFA', cmAdd: [7] } } as unknown as GameState['comps'][string];
+    expect(cmEuroRegList(c, 1)).toEqual([5, 6]);
+    expect(cmEuroRegList(c, 2)).toEqual([1, 2, 3, 4]);
+    expect(cmEuroRegList(c, 3)).toEqual([]);
   });
 });

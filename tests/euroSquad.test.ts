@@ -24,14 +24,15 @@ describe('European Squad', () => {
     run(() => g.news.some((x) => x.key === 'eur.cmReq') || g.date >= '2001-09-02');
     expect(euroComp(g.userClub)).toBeTruthy();
     const n = g.news.find((x) => x.key === 'eur.cmReq')!;
-    // fasedagene 0x9058e0: fase 1 fre 3/8-01, fase 2 fre 31/8-01. NB: CL 0x586660 springer i fase 1 holdposter med status 7 over (ikke porteret
-    // – cmEuroRegDaily tager alle CL-hold); originalen (ejerens måling 9/11) gav Man Utd nyheden 31/8 "first group stage" med 25.
+    // fasedagene 0x9058e0: fase 1 fre 3/8-01, fase 2 fre 31/8-01. CL 0x586660 springer i fase 1 holdposter med status 7 over (0x584fa0: +0x1df = 1,
+    // direkte i gruppespillet – Englands mester); originalen (ejerens måling 9/11) gav Man Utd nyheden 31/8 "first group stage" med 25.
+    expect(g.news.filter((x) => x.key === 'eur.cmReq').length).toBe(1);
     const stage = Number(n.params.stage);
-    expect(n.date).toBe(stage === 1 ? '2001-08-03' : '2001-08-31');
+    expect(stage).toBe(2);
+    expect(n.date).toBe('2001-08-31');
     expect(n.params).toMatchObject({ club: 'Man Utd', n: 25, cnt: 0, cl: 1 });
-    expect(newsBody(n)).toMatch(stage === 1 ? /Man Utd have been requested to register a maximum of 25 players to be eligible for the qualifying phase of the .*Champions/
-      : /Man Utd may register 25 players to be eligible for the first group stage of the .*Champions/);
-    expect(newsTitle(n)).toBe(stage === 1 ? 'Man Utd to register players for qualifying phase' : 'Man Utd to register players for next phase');
+    expect(newsBody(n)).toMatch(/Man Utd may register 25 players to be eligible for the first group stage of the .*Champions/);
+    expect(newsTitle(n)).toBe('Man Utd to register players for next phase');
     expect(euroDue(g.userClub)).toBe(true);
     const list = euroScreenList(g, g.userClub);
     // Auto = 0x85aae0(klub, fase, 1): 11 + 14 pladser som "In" (1)
@@ -50,8 +51,7 @@ describe('European Squad', () => {
     // første europæiske kamp: Beckham spiller ikke (EUROPE_RULES 0x5832e0 læser samme +0x6d)
     const comp = euroComp(g.userClub)!.id;
     const played = () => Object.values(g.fixtures).find((f) => f.comp === comp && f.result && (f.home === g.userClub || f.away === g.userClub));
-    // fase 2 (31/8) efter fase 1: ny anmodning – svaret uden nye spillere (ellers tilmelder nødløsningen på kampdagen som computeren)
-    run(() => { if (euroDue(g.userClub)) expect(applyAction({ t: 'euroSquadCm', adds: [], removes: [] })).toBe('ok'); return !!played(); });
+    run(() => !!played());
     expect(beckham.cmEuroReg).toBeUndefined();
     const f = played()!;
     const rep = g.reports[f.id];

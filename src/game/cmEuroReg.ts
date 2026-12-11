@@ -122,6 +122,28 @@ export function cmEuroRegAuto(g: GameState, cid: number, stage: number, vals: Ma
   return out;
 }
 
+/** Turneringens klubliste vt+0x58(&liste, fase) i originalens format (meta.cmEuro):
+ *  - CL 0x586660 (vt 0x96a1d0): holdposterne comp +0x14 (6 bytes: klub, status +4); fase 1 uden status 7. Status 7 skriver holdlistens opsætning
+ *    0x584fa0 (0x5850af) for klubberne med +0x1df = 1 – de 16 direkte i 1. gruppespil (meta.entry.G1; 2 → 8, 3 → 0xd, 4 → 0 = kvalifikationen).
+ *    Fase 3 kun når comp +0x30 = 0xb, ellers basen 0x48e1c0 – *ikke porteret*: alle hold.
+ *  - UEFA Cup 0x903120 (vt 0x970790): fase 1/2/3 = holdene i runden +0x3c − 8/7/4 (kvalifikationen/1./4. runde – med og uden playoff-runden 160)
+ *    – dobbeltkampenes to hold i rækkefølge; uden kampe i runden ingen.
+ *  - Inter-Toto 0x633f70 (vt 0x96bb8c): holdposter med byte +5 ∈ {0, 1} – her alle hold (+0x1db-tjekket i 0x85a9b0 tager de levende). */
+export function cmEuroRegList(c: GameState['comps'][string], stage: number): number[] {
+  const m = c.meta as { cmEuro?: string; cmAdd?: number[]; entry?: Record<string, number[]> } | undefined;
+  const all = [...c.clubs, ...(m?.cmAdd ?? [])];
+  if (!m?.cmEuro) return all;
+  if (m.cmEuro === 'CL' && stage === 1) {
+    const g1 = new Set(m.entry?.G1 ?? []);
+    return all.filter((cid) => !g1.has(cid));
+  }
+  if (m.cmEuro === 'UEFA') {
+    const key = stage === 1 ? 'Q' : stage === 2 ? 'R1' : 'R4';
+    return c.ties.filter((t) => t.stage === key).flatMap((t) => [t.a, t.b]);
+  }
+  return all;
+}
+
 /** 0x9058e0 → 0x85a9b0 (dagligt, kun spil med originalens logik) */
 export function cmEuroRegDaily(g: GameState): void {
   if (!cmLogic(g)) return;
@@ -139,9 +161,8 @@ export function cmEuroRegDaily(g: GameState): void {
   for (const id of COMPS) {
     const c = g.comps[id];
     if (!c) continue;
-    const add = (c.meta as { cmAdd?: number[] } | undefined)?.cmAdd ?? [];
     const seen = new Set<number>();
-    for (const cid of [...c.clubs, ...add]) {
+    for (const cid of cmEuroRegList(c, stage)) {
       if (seen.has(cid)) continue;
       seen.add(cid);
       if (cmClubEuroComp(g, cid)?.id !== id) continue;                   // club +0x1db = turneringen
