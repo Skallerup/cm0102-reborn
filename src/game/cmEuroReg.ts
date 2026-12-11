@@ -20,13 +20,15 @@
 // Nulstillingen ved sæsonslut: game_season_update_pass 0x5d5ae0, række 3 (dag 171 = 21/6) – alle +0x6d = 0 (cmEuroRegDaily).
 // Læseren: EUROPE_RULES 0x5832e0 (cmEligibility.ts) – kun 2 må spille. (0x4a2ec0 og 0x51cb90 læser +0x6d i ANDRE strukturer: Comp_Stats-
 // holdposten 0x76 bytes og en kamppost – ikke staff.)
-// Menneskets klub: European Squad (euroSquad.ts, skærmen 0x47a9e0 kalder 0x85aae0 med flag 1) – ikke her.
+// Menneskets klub: nyheden 0x85b020 (euroSquad.ts cmEuroRegHumanNews) og skærmen European Squad 0x475520/0x47a9e0 (EuroSquad.tsx), hvis Auto
+// kalder 0x85aae0 med flag 1 (cmEuroRegAuto) – samme +0x6d som her.
 import type { GameState } from './types';
 import { clubSquadList } from './cmBTeam';
 import { isHumanClub } from './humans';
 import { cmDate } from './cmCalendar';
 import { cmGeneratedNow, cmLogic } from './cmPlayerData';
 import { setReg } from './cmEuroRegMove';
+import { cmEuroRegHumanNews, euroReqDone } from './euroSquad';
 export { cmEuroRegMove, cmEuroRegistered } from './cmEuroRegMove';
 import { cmClubEuroComp } from './cmFitnessGame';
 import { cmEuroRoleScorer } from './cmSquadPlanGame';
@@ -106,6 +108,20 @@ export function cmEuroRegClub(g: GameState, cid: number, stage: number): number 
 }
 
 
+/** European Squad's Auto (0x47a9e0 0x47b182): 1 → 0 i listen, så 0x85aae0(klub, fase, 1) på skærmens værdier `vals` (id → +0x6d) –
+ *  returnerer de nye værdier (kandidaterne som i cmEuroRegClub; skærmens øvrige spillere uændrede) */
+export function cmEuroRegAuto(g: GameState, cid: number, stage: number, vals: Map<number, number>): Map<number, number> {
+  const out = new Map(vals);
+  for (const [id, v] of out) if (v === 1) out.set(id, 0);
+  const cands = clubSquadList(g, cid).filter((p) =>
+    !cmGeneratedNow(p) && p.contract?.cmType !== 5 && !p.loan && !((out.get(p.id) ?? p.cmEuroReg ?? 0) & 0x18));
+  const sc = cmEuroRoleScorer(g, cid);
+  const r = euroSelect(cands.map((p) => out.get(p.id) ?? p.cmEuroReg ?? 0), stage, true, (i, m, f) => sc(cands[i], m, f),
+    (i) => ((playerRecord(cands[i])[0xf] ?? 0) << 24) >> 24);
+  cands.forEach((p, i) => out.set(p.id, r.regs[i]));
+  return out;
+}
+
 /** 0x9058e0 → 0x85a9b0 (dagligt, kun spil med originalens logik) */
 export function cmEuroRegDaily(g: GameState): void {
   if (!cmLogic(g)) return;
@@ -113,6 +129,7 @@ export function cmEuroRegDaily(g: GameState): void {
   // skudår 20/6) nulstiller på sin dag ALLE personers +0x6d (0x5d5c5b–0x5d5c83, uanset årstjekket); oraklet frø 1: billedet 21/6-02 har 776
   // tilmeldte, 22/6 ingen
   if (cmEuroRegResetDay(g.date)) for (const p of Object.values(g.players)) if (p.cmEuroReg) delete p.cmEuroReg;
+  cmEuroRegHumanFallback(g);
   const stage = cmEuroRegStage(g.date);
   if (!stage || (stage > 1 && !g.cmEuroRegOn)) return;
   if (stage === 1) {
@@ -128,8 +145,24 @@ export function cmEuroRegDaily(g: GameState): void {
       if (seen.has(cid)) continue;
       seen.add(cid);
       if (cmClubEuroComp(g, cid)?.id !== id) continue;                   // club +0x1db = turneringen
-      if (isHumanClub(cid)) continue;                                     // 0x85b020 (euroSquad.ts)
+      if (isHumanClub(cid)) { cmEuroRegHumanNews(g, cid, stage, id); continue; } // 0x85b020 (euroSquad.ts)
       cmEuroRegClub(g, cid, stage);
     }
+  }
+}
+
+/** CM Reborns nødløsning (ikke originalen – dér holder nyheden Continue Game tilbage): har menneskets klub ikke svaret, når den er på ferie
+ *  eller skal spille i Europa i dag, tilmelder assistenten som computerens klubber (0x85aae0(klub, fase, 0)) */
+function cmEuroRegHumanFallback(g: GameState): void {
+  for (const c of Object.values(g.clubs)) {
+    const r = c.euroReq;
+    if (!r || c.euroDue !== g.season || r.season !== g.season || !isHumanClub(c.id)) continue;
+    const comp = cmClubEuroComp(g, c.id);
+    if (!comp) { c.euroDue = undefined; continue; }
+    const today = Object.values(g.fixtures).some((f) => f.date === g.date && g.comps[f.comp]?.type === 'continental' && (f.home === c.id || f.away === c.id));
+    if (!g.manager.holiday && !today) continue;
+    const before = new Set(clubSquadList(g, c.id).filter((p) => p.cmEuroReg === 2).map((p) => p.id));
+    cmEuroRegClub(g, c.id, r.stage);
+    euroReqDone(g, c.id, clubSquadList(g, c.id).filter((p) => p.cmEuroReg === 2 && !before.has(p.id)).length);
   }
 }

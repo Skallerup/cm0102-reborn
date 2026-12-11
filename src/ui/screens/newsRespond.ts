@@ -37,7 +37,7 @@ export function newsMustRespond(g: GameState, n: NewsItem | undefined): boolean 
   if (n.key === 'cmfr.proposal' && n.link?.kind === 'club' && cmFrProposalOpen(g, String(n.params?.date ?? ''), Number(n.link.id))) return true;
   // Squad Numbers og European Squad (målt i originalen 9/11: Continue Game grå, til listen er sendt)
   if (n.key === 'sqn.request' && squadNumbersDue(g.userClub)) return true;
-  if (n.key === 'eur.request' && euroDue(g.userClub)) return true;
+  if ((n.key === 'eur.request' || n.key === 'eur.cmReq') && euroDue(g.userClub)) return true;
   // medienyhederne (Select Media Response) og transferønsket 0xbbf
   if (cmRumourOpen(g, n) || cmStoryOpen(g, n) || requestOpen(g, n)) return true;
   // 0xbc1 "seeks assurances" (0x8f66d0 → Set Staff Transfer Status), plads 6 = 0

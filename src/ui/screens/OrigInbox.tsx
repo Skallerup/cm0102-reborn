@@ -172,7 +172,7 @@ export function OrigNewsActions({ item }: { item: NewsItem }) {
   if (pendingBid) add('bid', respond, () => (cmMarketOn(g) && !pendingBid.loan ? setModal('bid') : nav({ name: 'transfers', tab: 'offers' } as never)));
   if (friendlyProposalOpen(g, item)) add('fr', respond, () => void friendlyAnswer(g, item));
   if (item.key === 'sqn.request' && squadNumbersDue(g.userClub)) add('sqn', respond, () => nav({ name: 'squad', state: { view: 'numbers' } } as never));
-  if (item.key === 'eur.request' && euroDue(g.userClub)) add('eur', respond, () => setModal('eur'));
+  if ((item.key === 'eur.request' || item.key === 'eur.cmReq') && euroDue(g.userClub)) add('eur', respond, () => setModal('eur'));
   if (mediaResponseOpen(g, item)) add('rum', respond, () => setModal('rum'));
   if (requestOpen(g, item)) add('req', respond, () => setModal('req'));
   if (cmAssureOpen(g, item)) add('assure', respond, () => setModal('assure'));

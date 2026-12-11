@@ -14,7 +14,7 @@ import { cmAnswerRequest, cmSetTransferStatus, cmToggleListed } from './cmTransf
 import { cmRumourAnswer, cmRumourHumanShortlist } from './cmRumours';
 import { cmStoryAnswer } from './cmStoriesGame';
 import { cmShortlistAddRumour } from './cmShortlistGame';
-import { submitEuroSquad } from './euroSquad';
+import { submitEuroSquad, submitEuroSquadCm } from './euroSquad';
 import { replacePlayer } from './draft';
 import { endTrial, inviteTrial } from './trials';
 import { cmOfferTrial } from './cmTrial';
@@ -72,6 +72,7 @@ export type Action =
   | { t: 'squadNumber'; pid: number; n: number }
   | { t: 'squadNumbers'; nums: Record<number, number> }
   | { t: 'euroSquad'; ids: number[] }
+  | { t: 'euroSquadCm'; adds: number[]; removes: number[] }
   | { t: 'notes'; pid: number; text: string }
   /** skærmen viser spillerne (originalen opdaterer deres træning 0x8b1750 – cmFitnessGame.ts cmTrainOnView); site = kaldestedet */
   | { t: 'viewPlayers'; pids: number[]; site: number }
@@ -269,6 +270,7 @@ export function applyAction(a: Action): unknown {
     }
     case 'squadNumbers': return submitSquadNumbers(g.userClub, a.nums);
     case 'euroSquad': return submitEuroSquad(g.userClub, a.ids);
+    case 'euroSquadCm': return submitEuroSquadCm(g, g.userClub, a.adds, a.removes);
     case 'viewPlayers': { cmTrainOnView(g, a.pids.map((id) => g.players[id]).filter((p) => !!p), a.site); return 'ok'; }
     case 'notes': { const p = g.players[a.pid]; if (p) p.notes = a.text; return 'ok'; }
     case 'release': return releasePlayer(a.pid);

@@ -1510,6 +1510,11 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
 }
 .cx-eur-count { margin: 6px 0; padding: 6px; text-align: center; background: rgba(0, 0, 0, 0.45); color: #fff21f; font-weight: 800; font-size: 16px; text-shadow: 1px 1px 0 #000; }
 .cx-eur .cx-sqn-box { font-size: 12px; }
+/* 0x475520 Eur-feltet: 1 "In" gul (0xaebdec), 4 "Out" grå (0xae317e), 8/0x10 "Ine" rød flade (0xaebdcc); ikke klikbar → almindelig tekst */
+.cx-eur .cx-sqn-box.eur1 { color: #fff21f; }
+.cx-eur .cx-sqn-box.eur4 { color: #9a9a9a; }
+.cx-eur .cx-sqn-box.eur8, .cx-eur .cx-sqn-box.eur16 { background: #c00000; border-color: #c00000; }
+.cx-eur .cx-sqn-box.off { cursor: default; }
 
 /* Filters for Player/Staff Search, fanen Attributes (CM 01/02): to kolonner med "-", værdien og "+" (2026-11-13) */
 .cx-fl-attrs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 30px; row-gap: 2px; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(0, 0, 0, 0.18); }

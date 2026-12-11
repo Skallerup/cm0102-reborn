@@ -64,7 +64,7 @@ const baseRound = (w30: number) => (w30 < 1000 ? w30 - (w30 % 10) : w30);
 const EURO_LISTED = new Set(['CL', 'UEFA', 'UIC']);
 
 /** staff +0x6d = 2: tilmeldt – computerens klubber: Player.cmEuroReg (0x85aae0, cmEuroReg.ts; før den første tilmelding: alle), menneskets:
- *  European Squad (euroSquad.ts; uden tilmelding: alle) */
+ *  European Squad (euroSquad.ts: med originalens logik også +0x6d = 2 i den samlede trup; uden tilmelding: alle) */
 function registered(g: GameState, p: Player): boolean {
   if (!isHumanClub(p.club)) { const r = cmEuroRegistered(g, p); if (r !== null) return r; }
   const reg = euroRegistered(p.club);

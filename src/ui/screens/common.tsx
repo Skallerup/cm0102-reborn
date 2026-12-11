@@ -149,6 +149,7 @@ export function newsParams(n: NewsItem): Record<string, string | number> {
   // Discipline Player: grunden med små bogstaver som originalens 0x5a73a0(…, 1)
   if (n.key.startsWith('cmfine.') && typeof p.why === 'number') p.reason = t(`cmfine.why.${p.why}`);
   if (n.key === 'eur.request' && typeof p.phase === 'string') p.phase = t(`eur.phase.${p.phase}`);
+  if (n.key === 'eur.cmReq') { p.title = t(`eur.cm.t${Number(p.stage)}`, { club: String(p.club ?? '') }); p.body = euroCmBody(p); }
   // "Four players from Man Utd …" (uden navneliste)
   if ((n.key === 'intl.selN' || n.key === 'intl.tourSel') && !n.params?.names && typeof p.n === 'number' && has(`num.${p.n}`)) p.n = t(`num.${p.n}`);
   // andre klubbers handler (CM 01/02): "The fee may be increased to £6,750,000 depending on appearances." og "… from Tottenham"
@@ -367,6 +368,32 @@ function bodyKey(n: NewsItem): string {
   return `${n.key}.body`;
 }
 
+/** 0x85b190 (nyheden 0x19, European Squad): brødteksten efter fase (param 2), max (4) og de tilmeldte (5); CL [0x9cf6e8] → "first group stage",
+ *  ellers "first three rounds" */
+function euroCmBody(p: Record<string, string | number>): string {
+  const club = String(p.club ?? ''), comp = String(p.comp ?? ''), max = Number(p.n), cnt = Number(p.cnt), d = max - cnt;
+  const stage = Number(p.stage);
+  if (stage === 1) return t('eur.cm.b1', { club, comp, n: max });
+  if (stage === 2) {
+    const k = Number(p.cl) ? 'gs' : 'r';
+    if (d === 1) return t(`eur.cm.b2.${k}1`, { club, comp });
+    return cnt ? t(`eur.cm.b2.${k}N`, { club, comp, n: d }) : t(`eur.cm.b2.${k}`, { club, comp, n: max });
+  }
+  return t(d === 1 ? 'eur.cm.b3.one' : 'eur.cm.b3.two', { club, comp }); // d = 2 (0xa82f34) nås ikke: 0x85b509 jge/0x85b510 jne
+}
+
+/** 0x85b190 efter svaret (param 3): param 6 = de nye tilmeldte */
+function euroCmDone(q: NewsItem['params'] | undefined): string {
+  if (!q || q.done === undefined) return '';
+  const n = Number(q.done), stage = Number(q.stage);
+  if (stage === 3) return `\n\n${t('eur.cm.d.final')}`;
+  if (n < 0) return '';
+  if (stage === 1) return `\n\n${t('eur.cm.d.n', { n })}`;
+  if (n === 0) return `\n\n${t('eur.cm.d.none')}`;
+  if (n === 1) return `\n\n${t('eur.cm.d.one')}`;
+  return `\n\n${t(Number(q.cnt) ? 'eur.cm.d.more' : 'eur.cm.d.n', { n })}`;
+}
+
 /** "Board Confidence Update": bestyrelsens udtalelse, som den stod på dagen */
 const boardUpdate = (n: NewsItem) => [t(`cl.ba.conf.${n.params.lvl}`, { club: String(n.params.club ?? '') }), t(`cl.ba.fin.${n.params.fin}`), t(`cl.ba.fans.${n.params.fans}`)].join('\n\n');
 
@@ -376,6 +403,7 @@ function offerAnswer(n: NewsItem): string {
   if (n.key === 'sqn.request') return n.params?.done ? `\n\n${t('sqn.submitted')}` : '';
   // European Squad: "25 players were registered."
   if (n.key === 'eur.request') return n.params?.done !== undefined ? `\n\n${t('eur.registered', { n: Number(n.params.done) })}` : '';
+  if (n.key === 'eur.cmReq') return euroCmDone(n.params);
   // budnyheden til de andre (0x8d3520 / leje 0x8e19c0): svaret efter buddets levende tilstand +0x2c, med sælgerens navn
   if ((n.key === 'transfer.cmBidSeen' || n.key === 'transfer.cmLoanSeen') && n.params?.oid !== undefined) {
     const st = cmOfferState(gs(), Number(n.params.oid));

@@ -549,6 +549,8 @@ export interface Club {
   /** European Squad (CM 01/02): sæsonen, hvor klubben skal tilmelde sin europæiske trup (31/8, 1/2), og de tilmeldte */
   euroDue?: number;
   euroSquad?: { season: number; ids: number[] };
+  /** originalens logik: nyheden 0x85b020 (cmEuroReg.ts' fasedage) – fasen (param 2), max (param 4) og de tilmeldte (param 5) til European Squad */
+  euroReq?: { season: number; stage: number; max: number; cnt: number };
   /** CM 01/02's træningsskemaer for en menneskeklub (TRAINING_MANAGER: 10 pladser á 0x9b bytes pr. menneske, 0x8b3d40) – cmTraining.ts */
   cmSched?: CmSchedule[];
   /** Opsparet omdømmeændring i løbet af sæsonen (brøkdele, før de bliver til hele point) */

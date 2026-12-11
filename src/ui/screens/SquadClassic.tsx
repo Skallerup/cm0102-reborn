@@ -26,6 +26,7 @@ import { useGame, useNav, useRouteState } from '../core';
 import { Head } from './common';
 import { Cliques, SquadTable } from './Squad';
 import { ClassicSquadNumbers } from './SquadNumbers';
+import { euroRegistered } from '../../game/euroSquad';
 import { PenaltyTakers } from './TacticsClassic';
 import { rebornOn } from '../reborn';
 import { rsvDefaultTactic } from '../../game/cmReserveMatches';
@@ -411,7 +412,7 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   const trad = sv.key === 'trad';
   const sort = SORTS.find((x): x is Extract<Sort, { cmp: unknown }> => 'cmp' in x && x.key === sortKey) ?? (SORTS[1] as Extract<Sort, { cmp: unknown }>);
   const fil = FILTERS.find(([k]) => k === filter) ?? FILTERS[0];
-  const euroIds = g.clubs[g.userClub]?.euroSquad?.season === g.season ? new Set(g.clubs[g.userClub]!.euroSquad!.ids) : null;
+  const euroIds = euroRegistered(g.userClub); // staff +0x6d = 2 (originalens logik) – samme kilde som Europa-tilmeldingen
   const list = players.filter((p) => (orig ? origFilter(of, p, euroIds) : fil[1](p, tac))).sort(sort.cmp);
   // 0x456900 (0x45ae98): skærmen opdaterer træningen 0x8b1750 for hver spiller i listen (med spillerpost) – egen og andres trup;
   // byttelisten 0x47c180 (0x47fd42) ligeså; Squad Numbers (tbl:numbers) er 0x475520 og kalder selv (sqn-skærmen)

@@ -215,7 +215,7 @@ export function Inbox() {
           {pendingBid && <button className="cx-grey cx-respond" onClick={() => setRespond(pendingBid.id)}>{t('cl.bid.respond')}</button>}
           {item && friendlyProposalOpen(g, item) && <button className="cx-grey cx-respond cx-fr-respond" onClick={() => void friendlyAnswer(g, item)}>{t('cl.bid.respond')}</button>}
           {item?.key === 'sqn.request' && squadNumbersDue(g.userClub) && <button className="cx-grey cx-respond" onClick={() => setSqnOpen(true)}>{t('cl.bid.respond')}</button>}
-          {item?.key === 'eur.request' && euroDue(g.userClub) && <button className="cx-grey cx-respond" onClick={() => setEurOpen(true)}>{t('cl.bid.respond')}</button>}
+          {(item?.key === 'eur.request' || item?.key === 'eur.cmReq') && euroDue(g.userClub) && <button className="cx-grey cx-respond" onClick={() => setEurOpen(true)}>{t('cl.bid.respond')}</button>}
           {mediaResponseOpen(g, item) && <button className="cx-grey cx-respond cx-rum-respond" onClick={() => setRumOpen(true)}>{t('cl.bid.respond')}</button>}
           {requestOpen(g, item) && <button className="cx-grey cx-respond cx-req-respond" onClick={() => setReqOpen(true)}>{t('cl.bid.respond')}</button>}
           {cmAssureOpen(g, item) && <button className="cx-grey cx-respond cx-assure-respond" onClick={() => setAssureOpen(true)}>{t('cl.bid.respond')}</button>}
