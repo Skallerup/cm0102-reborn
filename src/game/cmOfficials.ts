@@ -22,7 +22,8 @@
 //
 // Tilfældige tal: originalens RAND (0x90cfc0) og CRT-navnene trækkes i originalens rækkefølge, men fra egne talrækker (cmRand/Crt frøet med
 // spillets frø og 0x79bf60), som de øvrige spilstartsporte – spillets egen talrække flytter sig ikke. Genererede posters id (+0, realloc-
-// hukommelse uden initialisering – værdien kendes ikke) er sat til 0; den bruges kun ved lige nøgle i 0x79d480. Sideeffekten nation+0x8e 0 → 1 (trin 5) sættes ikke.
+// hukommelse uden initialisering) = deres plads i tabellen, som oraklets Bosman-runtime sætter den (layout-rettelsen 0x79c6aa); den bruges kun
+// ved lige nøgle i 0x79d480. Skudårsflaget +0x10 (0x79c76a) følger året – her udledes datoen af dag/år. Sideeffekten nation+0x8e 0 → 1 (trin 5) sættes ikke.
 // "French CFA"/"French Lower Division"/"Spanish Lower Division" (0x4b0700's faste id'er) findes ikke som turneringer her og indgår ikke.
 import type { GameState } from './types';
 import { cmRand } from './cmPlayerData';
@@ -144,7 +145,7 @@ export function buildCmOfficials(g: GameState, opts: BuildOpts = {}): CmOfficial
       const w22 = s8(rand(80) + 1), w1e = s8(rand(80) + 40), w20 = s8(rand(80) + 40);
       const b = [rand(10) + 5, rand(10) + 5, rand(10) + 5, rand(10) + 7, rand(10) + 7, rand(10) + 7, rand(10) + 7];
       const year = rand(10) + 1960, day = rand(300) + 1;
-      kept.push({ id: 0, r: [first, last, nat, day, year, w1e, w20, w22, b[0], b[1], b[2], b[3], b[4], b[5], b[6]] });
+      kept.push({ id: kept.length, r: [first, last, nat, day, year, w1e, w20, w22, b[0], b[1], b[2], b[3], b[4], b[5], b[6]] });
     }
     kept.sort((a, b) => byNat(a, b) || (key(a.r) - key(b.r)) || (a.id - b.id));
   };

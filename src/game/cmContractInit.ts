@@ -204,13 +204,14 @@ export function applyInitialContract(c: Contract, o: InitContractOut, gbp = GBP)
 
 /** 0x85e960's start (0x85e9a6–0x85ea3f) for kontraktens bytes: +0x4f høj nibble = 2 (trupstatus 2 for alle – trupplanen 0x83a1b0 skriver
  *  den bagefter for klubberne, den når), +0x4e = 4, +0x44/+0x45/+0x3e/+0x3f = 0; den lave nibble = min(10, 0x7c6830(staff, klub, sprog))
- *  med klub og klubbens land (ellers uændret). +0x3d skrives ikke (0x85e410 heller ikke). */
+ *  med klub og klubbens land (ellers uændret). +0x3d skrives ikke (0x85e410 heller ikke): pladsen er ny (0x4c7560/0x4c79a0), og oraklets Bosman-
+ *  runtime nulstiller den som frisk hukommelse (layout-rettelserne 0x4c75ae/0x4c7a0c) – moralen starter på 0. */
 export function initContractBytes(g: GameState, p: Player): void {
   const c = cmContractOf(p);
   const club = p.loan?.from ?? p.club;
   const lo = club && g.clubs[club] && g.nations[g.clubs[club].nation] ? contractLanguageNibble(g, p, club) & 0xf : (c.b4f ?? 0) & 0xf;
   c.b4f = 0x20 | lo;
-  c.b4e = 4; c.b44 = 0; c.b45 = 0; c.b3e = 0; c.b3f = 0;
+  c.b3d = 0; c.b4e = 4; c.b44 = 0; c.b45 = 0; c.b3e = 0; c.b3f = 0;
 }
 
 const leapY = (y: number) => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
