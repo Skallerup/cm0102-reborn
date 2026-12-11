@@ -32,6 +32,7 @@ import { cmSquadPlanStart } from './cmSquadPlanGame';
 import { cmShortlistStart } from './cmShortlistGame';
 import { cmContractManagerDay } from './cmContractManager';
 import { cmValuesApply } from './cmValueGame';
+import { langAdd, langEntries, langKey, langSort } from './cmLanguage';
 
 /** pund → spillets euro (som newgame.ts) */
 const GBP = 0.86;
@@ -174,6 +175,8 @@ export function convertOriginal(old: GameState, fresh: GameState, world: CMWorld
 
   // spillerne
   const start = F.date;
+  // sprogtabellen (cmLanguage.ts): databasens spillere får spilstartens poster under deres eget nummer
+  delete g.cmLangTab;
   for (const p of Object.values(g.players)) {
     if (p.virtual) { delete g.players[p.id]; continue; }
     // ingen sure spillere fra dag ét: utilfredshed, klager, transferanmodninger og originalens dynamiske poster nulstilles; gamle skader (spillets
@@ -192,7 +195,9 @@ export function convertOriginal(old: GameState, fresh: GameState, world: CMWorld
       if (f.feet) p.feet = [f.feet[0], f.feet[1]];
       p.foot = f.foot;
       p.cmInt = f.cmInt ? f.cmInt.slice() : undefined;
-      for (const k of ['cmRep', 'cmFree', 'cmLang', 'cmMem', 'cmNation2'] as const) { if (f[k] !== undefined) (p as unknown as Record<string, unknown>)[k] = structuredClone(f[k]); else delete p[k]; }
+      for (const [L, v] of langEntries(F, langKey(f))) langAdd(g, langKey(p), L, v, false);
+      delete p.cmLang;
+      for (const k of ['cmRep', 'cmFree', 'cmMem', 'cmNation2'] as const) { if (f[k] !== undefined) (p as unknown as Record<string, unknown>)[k] = structuredClone(f[k]); else delete p[k]; }
       // omdømmet i hukommelsen: spilstartens, flyttet med karrierens udvikling af omdømmet (konverteringens skøn – originalen har ingen konvertering)
       if (f.cmRepMem) { const k = Math.max(0.5, Math.min(2, f.rep > 0 ? p.rep / f.rep : 1)); p.cmRepMem = f.cmRepMem.map((v) => Math.min(200, v * k)) as [number, number, number]; }
       p.cmJoined = p.club === f.club && f.cmJoined ? f.cmJoined : p.joined ?? f.cmJoined ?? g.date;
@@ -224,6 +229,8 @@ export function convertOriginal(old: GameState, fresh: GameState, world: CMWorld
     }
     cmIntSync(g, p);
   }
+
+  langSort(g);
 
   // staben: databasens folk (samme navn og land) får ikke-spillerposten; Staff Search's øvrige personer kommer med
   const freshByKey = new Map<string, Staff>();

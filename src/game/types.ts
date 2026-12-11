@@ -158,7 +158,7 @@ export interface Player {
   cmTrain?: { s: number; w: number; b3: number; b4: number; b5: number };
   cmStats?: Record<number, number[]>;
   cmForm?: number;
-  /** originalens sprogtabel (PlayerStats +0x3c, cmLanguage.ts): sprog (nation +0x77-koden) → flydende 0..10; kun de poster, 0x7c6830 læser */
+  /** (gemte spil før 12/12) spillerens sprogposter – flyttes ved indlæsningen til GameState.cmLangTab (save.ts) */
   cmLang?: Record<number, number>;
   cmContract?: { b3d: number; b3e: number; b3f: number; b44: number; b45: number;
     /** +0x4e (bit 1 transferlistet, bit 2 lejelistet) og +0x4f (trupstatus i høj nibble) – computerens trupplan 0x83cb40 (cmSquadPlan.ts) */
@@ -1536,6 +1536,9 @@ export interface GameState {
   cmMaxMem?: true;
   /** [0xae2364] ved spilstarten: personerne i originalens hukommelse + 16 (cmWageGame.ts cmMemNumber) – nævneren for Player/Staff.cmMemId */
   cmMemN?: number;
+  /** originalens sprogtabel PlayerStats +0x3c/+0x44 (cmLanguage.ts): alle personers poster [staff-id, sprog, flydende] i listens rækkefølge,
+   *  pakket som id·0x10000 + (L & 0xff)·0x100 + (v & 0xff) – bygget af 0x7bfd50, ændret af add_language 0x7c6a30/improve_language 0x7c6ca0 */
+  cmLangTab?: number[];
   cmPlan?: Record<number, { s: number[][]; st: number; fm: number; c: number }>;
   /** CONTRACT_MANAGER's tilstand mellem dagene (cmContractManager.ts CmCmState): beslutningsdatoerne, forlængelsestilbuddene, rækkernes +0xb */
   cmCm?: { dec: number[][]; off: [number, string][]; row: Record<number, number> };

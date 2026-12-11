@@ -30,6 +30,7 @@ import { repairPositions } from './playerInit';
 import { purgeInvisibleFakes } from './purgeFakes';
 import { dropFromSquads } from './cmIntlSquad';
 import { VIRTUAL_ID0 } from './cmVirtual';
+import { migrateLangs } from './cmLanguage';
 
 export interface SaveMeta {
   id: string;
@@ -568,6 +569,8 @@ export function upgradeLoaded() {
   const g = gs();
   // dommerpuljerne (cmOfficials.ts) i spil fra før dem – egne talrækker, spillets tal flytter sig ikke
   ensureCmOfficials(g);
+  // (12/12) Player.cmLang → den globale sprogtabel GameState.cmLangTab (cmLanguage.ts)
+  migrateLangs(g);
   if (!currentSave(g)) {
     repairInjuryWave();
     roundValuesOnce();

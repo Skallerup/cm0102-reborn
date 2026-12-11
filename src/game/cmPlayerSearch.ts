@@ -10,6 +10,7 @@
 // 0x5407e0/0x5408c0 her på spillets data (samme regel som cmValue.ts' hukommelsesudgave, kun for menneskets manager: id ≥ [0xae2364] − 16 → 4).
 import type { GameState, Player } from './types';
 import { cmInMemory } from './cmRetire';
+import { langGet, langKey } from './cmLanguage';
 import { hasScoutRequest } from './cmScout';
 import { keyNation } from './cmKeyNation';
 
@@ -88,7 +89,7 @@ export function cmSearchLanguages(g: GameState): number[] {
  *  spillerens land eller anden nationalitet → 10, ellers sprogtabellen (0 uden post) */
 export function cmSearchLanguageOk(g: GameState, p: Player, L: number): boolean {
   const nat = g.nations[p.nation], nat2 = p.cmNation2 !== undefined ? g.nations[p.cmNation2] : undefined;
-  const fl = nat?.lang?.[0] === L || nat2?.lang?.[0] === L ? 10 : p.cmLang?.[L] ?? 0;
+  const fl = nat?.lang?.[0] === L || nat2?.lang?.[0] === L ? 10 : langGet(g, langKey(p), L) ?? 0;
   return fl >= 4;
 }
 

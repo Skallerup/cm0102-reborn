@@ -38,7 +38,7 @@ import { CHALLENGES } from './challenges';
 import { monthlyDevelopment, recordDevelopment } from './training';
 import { cmRand, fillReputation } from './cmPlayerData';
 import { npFromWorld, npTemplate, personality_535ea4, staffConvert, staffInitRecord, type NpRec, type NpTemplate } from './cmStaffInit';
-import { initialLanguages } from './cmLanguage';
+import { buildLangTable } from './cmLanguage';
 import { cmActive, cmLogic, cmMarketOn, cmMatchOn, cmMediaOn } from './cmPlayerData';
 import { cmAwNewGame } from './cmAwards';
 import { cmResNewGame } from './cmReserves';
@@ -647,8 +647,6 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     }
     // CM 01/02: trøjenummeret fra databasen (dubletter og manglende numre ordnes efter, at trupperne er fyldt op)
     if (F.number !== undefined && (r[F.number] as number) > 0) p.number = r[F.number] as number;
-    // originalens sprogtabel ved spilstarten (PlayerStats 0x7bfd50 – cmLanguage.ts): kontraktens +0x4f lave nibble regnes af den
-    if (rt && cm!.cmRaw && (season < 2020 || cmRawLogic)) { const lang = initialLanguages(g, p, rt.lg); if (lang) p.cmLang = lang; }
     addPlayer(p);
   }
 
@@ -985,6 +983,9 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // staben: 0x4c7560's startkontrakter – managerne ingen, de andre databasens løn eller −1 (cmWageGame.ts)
   // 0x524d70/0x527240's numre i hukommelsen (staff +0 / [0xae2364] i lønnen 0x864550/0x862720 og dermed bonusserne 0x85f12d)
   if (cm) cmMemNumber(g);
+  // originalens sprogtabel ved spilstarten (PlayerStats 0x7bfd50 – cmLanguage.ts, alle personer efter deres nummer i hukommelsen): kontraktens
+  // +0x4f lave nibble regnes af den
+  if (cm?.cmRaw && (season < 2020 || cmRawLogic)) g.cmLangTab = buildLangTable(g, (p) => rtOf(p.id)?.lg);
   cmStaffWagePrepare(g, staffDbWage);
   staffDbWage.clear();
   const unsetWages = cm ? cmContractsNewGame(g, dbWageGbp, seed).unset : new Set<number>();

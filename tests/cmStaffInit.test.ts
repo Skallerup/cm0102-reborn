@@ -3,7 +3,7 @@
 // ~/cm0102-engine/oracle/runs/ls20.txt (MG-linjerne): de to managere i Premier League med alle 21 egenskaber i databasen.
 import { describe, expect, it } from 'vitest';
 import { npFromWorld, rebalance539490, staffConvert, staffInitRecord, gridTacOf, npShown, NP_START, personality_535ea4 } from '../src/game/cmStaffInit';
-import { nativePoints, languageDay } from '../src/game/cmLanguage';
+import { nativePoints, languageDay, langGet } from '../src/game/cmLanguage';
 
 const noRand = () => { throw new Error('ingen tilfældige tal ventet'); };
 // databasens rå +0x0e..+0x22 (staff.dat 3.9.60) og originalens hukommelse (ls20, kampstarten 18/8-2001)
@@ -78,13 +78,14 @@ describe('sprogene (0x7c6930, 0x5d2fb3)', () => {
 
   it('den daglige indlæring: nibble + 1 ved rand(100 − 3,5·Adaptability) = 0, højst 10', () => {
     const g = { nations: [{ name: 'England', lang: [8, 0, 0] }], clubs: { 1: { nation: 0 } } } as never;
-    const p = { club: 1, attrs: new Array(60).fill(10) } as never as Parameters<typeof languageDay>[1];
+    const p = { id: 7, cmMemId: 5, pos: ['C'], club: 1, attrs: new Array(60).fill(10) } as never as Parameters<typeof languageDay>[1];
     const c = { b4f: (2 << 4) | 9 };
     languageDay(g, p, c, () => 0);
     expect(c.b4f).toBe((2 << 4) | 10);
     languageDay(g, p, c, () => 0);
     expect(c.b4f).toBe((2 << 4) | 10);
-    expect(p.cmLang?.[8]).toBe(1);                                                   // improve_language uden post = add_language(L, 1)
+    expect(langGet(g, 5, 8)).toBe(1);                                                // improve_language uden post = add_language(L, 1) i den globale tabel
+    expect((g as { cmLangTab: number[] }).cmLangTab).toEqual([5 * 0x10000 + 8 * 0x100 + 1]);
   });
 });
 
@@ -104,5 +105,23 @@ describe('personligheden sub_535a80 0x535ea4–0x536195', () => {
     expect(personality_535ea4(v, 11, seq([7, 7, 0, 4])).slice(6)).toEqual([17, 13]);         // Norden: +rand(8), −rand(5)
     expect(personality_535ea4(v, 13, seq([4, 4])).slice(6)).toEqual([6, 6]);                 // Middelhavet: −rand(5)
     expect(personality_535ea4(v, 14, noRand).slice(6)).toEqual([10, 10]);                    // de britiske øer: intet
+  });
+});
+
+describe('sprogtabellen add_language 0x7c6a30 / improve_language 0x7c6ca0 / bsearch 0x946464', () => {
+  it('add lægger altid bagerst (dublet), improve finder posten via bsearch, højst 10', async () => {
+    const { langAdd, langImprove, langGet, langEntries } = await import('../src/game/cmLanguage');
+    const g = {} as never as Parameters<typeof langAdd>[0];
+    langAdd(g, 3, 8, 12, true);                                                       // min(v, 10)
+    langAdd(g, 1, 10, 4, false);
+    langAdd(g, 2, 8, 1, true);                                                        // qsort: id, så sprog
+    expect(langEntries(g, 3)).toEqual([[8, 10]]);
+    expect(g.cmLangTab!.map((e) => Math.floor(e / 0x10000))).toEqual([1, 2, 3]);
+    langImprove(g, 1, 10, 9, true);
+    expect(langGet(g, 1, 10)).toBe(10);
+    langAdd(g, 2, 8, 1, true);                                                        // dubletten bliver stående
+    expect(langEntries(g, 2)).toEqual([[8, 1], [8, 1]]);
+    langImprove(g, 4, 22, 1, true);                                                   // ikke fundet → add_language
+    expect(langGet(g, 4, 22)).toBe(1);
   });
 });
