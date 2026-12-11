@@ -253,7 +253,13 @@ async function main() {
       wrec = new Map(); wesp = pendingX86()?.esp ?? -1; const mm = m as unknown as Record<string, (x: number, y: number) => void>;
       for (const [k, nb] of [['w8', 1], ['w16', 2], ['w32', 4]] as const) { const o = mm[k].bind(m); wsav[k] = mm[k]; mm[k] = (x: number, y: number) => { for (let i = 0; i < nb; i++) wrec!.set((x + i) >>> 0, (y >>> (8 * i)) & 0xff); o(x, y); }; }
     }
+    const RT = process.env.RTRACE ? process.env.RTRACE.split(':').map((x) => parseInt(x, 16)) : null; let rrec: Map<number, number> | null = null; const rsav: Record<string, unknown> = {};
+    if (RT && a === RT[0] && (ar[0] >>> 0) === RT[1]) {
+      rrec = new Map(); const mm = m as unknown as Record<string, (x: number) => number>;
+      for (const [k, nb] of [['u8', 1], ['u16', 2], ['u32', 4], ['s32', 4], ['f64', 8]] as const) { const o = mm[k].bind(m); rsav[k] = mm[k]; mm[k] = (x: number) => { x >>>= 0; if (!(x >= 0x200000 && x < 0x400000)) for (let i = 0; i < nb; i++) if (!rrec!.has(x + i)) rrec!.set(x + i, 0); return o(x); }; }
+    }
     try { v = g(c, ecx, ar); } finally {
+      if (rrec) { for (const k of Object.keys(rsav)) delete (m as unknown as Record<string, unknown>)[k]; const P = loadSnap(pre), Q = loadSnap(post); const out: string[] = []; for (const x of [...rrec.keys()].sort((p, q) => p - q)) { const u = m.u8(x), pp = P.u8(x), qq = Q.u8(x); out.push(`${x.toString(16)}=${u.toString(16)}${pp !== u ? `/pre${pp.toString(16)}` : ''}${qq !== u ? `/post${qq.toString(16)}` : ''}`); } console.log(`RT v=${(v! >>> 0).toString(16)} ` + out.join(' ')); }
       if (wrec) { for (const k of Object.keys(wsav)) delete (m as unknown as Record<string, unknown>)[k]; console.log(`WT#${wtN - 1} esp=${wesp.toString(16)} ne=${ne} v=${(v! >>> 0).toString(16)} ` + [...wrec].filter(([x]) => !(x >= 0x200000 && x < 0x400000) || (wesp >= 0 && x >= wesp && x < wesp + 0x400)).sort((x, y) => x[0] - y[0]).map(([x, y]) => `${x.toString(16)}=${y.toString(16)}`).join(' ')); } quiet -= q; if (trc) { TRACE.on = false; TRACE.f = undefined; } }
     if (process.env.PDBG && isPort) console.log(`PDBG ne=${ne} line=${mine?.line} inner=${mine?.inner} next=${E[ne + (mine?.inner ?? 0)]?.line} v=${v}`);
     if (isPort && mine) ne += mine.inner;   // håndporten: dens indre kald sammenlignes ikke (den inliner hjælpere) – oraklets underkald springes over
@@ -379,7 +385,7 @@ async function main() {
   };
   SHARED.on = !args.includes('--no-shared');   // cdecl-kald uden kendt argumentantal læser stakken direkte (delt CPU)
   const TR = opt('--trace');
-  if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)} esp ${(X.esp >>> 0).toString(16)} s18 ${(X.m.u32(X.esp + 0x18) >>> 0).toString(16)} s1c ${(X.m.u32(X.esp + 0x1c) >>> 0).toString(16)} b17 ${X.m.u8(X.esp + 0x17)}`); }; }
+  if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)} esp ${(X.esp >>> 0).toString(16)} s18 ${(X.m.u32(X.esp + 0x18) >>> 0).toString(16)} s1c ${(X.m.u32(X.esp + 0x1c) >>> 0).toString(16)} b17 ${X.m.u8(X.esp + 0x17)}` + (process.env.TRST ? ` ebp ${(X.ebp >>> 0).toString(16)} b1f ${(X.m.u32(X.ebx + 0x1f) >>> 0).toString(16)} st ${X.st[0]} ${X.st[1]} l10 ${X.f64(X.esp + 0x10)} l18 ${X.f64(X.esp + 0x18)} l28 ${X.f64(X.esp + 0x28)}` : '')); }; }
   const t0 = Date.now();
   let err = '';
   // (exact-morale) en port af selve fasen (fx 0x5ce0b0 → cmSquadMoraleClub): fasens indgang kører håndporten
