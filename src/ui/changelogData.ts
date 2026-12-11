@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.107',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Europas tilmelding: spillere, der kom til klubben efter manageren, får ikke længere et forkert omdømmetillæg ved udvælgelsen – som i originalen.", en: "European registration: players who joined after the manager no longer get a wrong reputation bonus when the squad is picked – as in the original." },
+    ],
+  },
+  {
     version: '0.48.106',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

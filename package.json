@@ -1,7 +1,7 @@
 {
   "name": "cm0102-reborn",
   "private": true,
-  "version": "0.48.106",
+  "version": "0.48.107",
   "type": "module",
   "scripts": {
     "dev": "vite",
