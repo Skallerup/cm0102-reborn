@@ -2576,7 +2576,21 @@ export function f_6c6a30(c: CmCtx, ecx: number, args: number[]): number {
       case 0x6c8340:
         R.edx = (R.logic((R.edx >>> 0) ^ (R.edx >>> 0), 32)) | 0; // 6c8340: xor edx, edx
         R.edx = ((R.edx & 0xffffff00) | (((ROT(RO_6c8788_1u, 0x6c8788, 1, ((R.eax + 0x6c8788) | 0))) & 0xff) << 0)) | 0; // 6c8342: mov dl, byte ptr [eax + 0x6c8788]
-        pc = [0x6c8510, 0x6c8544, 0x6c84ec, 0x6c8384, 0x6c8426][R.edx >>> 0]; continue; // 6c8348: jmp dword ptr [edx*4 + 0x6c875c]
+        pc = [0x6c8510, 0x6c8544, 0x6c84ec, 0x6c8384, 0x6c8426, 0x6c849f, 0x6c834f, 0x6c83d5, 0x6c8462, 0x6c8579, 0x6c858a][R.edx >>> 0]; continue; // 6c8348: jmp dword ptr [edx*4 + 0x6c875c]
+      case 0x6c834f:
+        R.eax = (R.m.u32(((R.esi + 0xf582) | 0) >>> 0)) | 0; // 6c834f: mov eax, dword ptr [esi + 0xf582]
+        R.fpush(R.f32(((R.eax + 0xe9) | 0))); // 6c8355: fld dword ptr [eax + 0xe9]
+        R.st[0] = R.st[0] * 0.1; // 6c835b: fmul qword ptr [0x967880]
+        R.st[0] = R.st[0] + 1.0; // 6c8361: fadd dword ptr [0x968e70]
+        R.fcom(R.st[0], R.f32(((R.esp + 0x24) | 0))); R.fpop(); // 6c8367: fcomp dword ptr [esp + 0x24]
+        R.eax = ((R.eax & 0xffff0000) | R.sw()) | 0; // 6c836b: fnstsw ax
+        R.logic(((R.eax >>> 8) & 0xff) & 0x1, 8); // 6c836d: test ah, 1
+        if (!R.zf) { pc = 0x6c858c; continue; } // 6c8370: jne 0x6c858c
+        pc = 0x6c8376; continue;
+      case 0x6c8376:
+        R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esp + 0xac) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6c8376: mov dl, byte ptr [esp + 0xac]
+        R.ecx = ((R.ebx >>> 0)) | 0; // 6c837d: mov ecx, ebx
+        pc = 0x6c86e4; continue; // 6c837f: jmp 0x6c86e4
       case 0x6c8384:
         R.edx = (R.m.u32(((R.esi + 0xf582) | 0) >>> 0)) | 0; // 6c8384: mov edx, dword ptr [esi + 0xf582]
         R.fpush(21.0); // 6c838a: fld dword ptr [0x96d3e0]
@@ -2599,6 +2613,28 @@ export function f_6c6a30(c: CmCtx, ecx: number, args: number[]): number {
         R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esp + 0xac) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6c83c6: mov dl, byte ptr [esp + 0xac]
         R.ecx = (((R.edi + R.ebx) | 0)) | 0; // 6c83cd: lea ecx, [edi + ebx]
         pc = 0x6c86e4; continue; // 6c83d0: jmp 0x6c86e4
+      case 0x6c83d5:
+        R.eax = (R.m.u32(((R.esi + 0xf582) | 0) >>> 0)) | 0; // 6c83d5: mov eax, dword ptr [esi + 0xf582]
+        R.fpush(21.0); // 6c83db: fld dword ptr [0x96d3e0]
+        R.st[0] = R.st[0] - R.f32(((R.eax + 0xd9) | 0)); // 6c83e1: fsub dword ptr [eax + 0xd9]
+        R.st[0] = R.st[0] * 0.16666666666666666; // 6c83e7: fmul qword ptr [0x96a7a8]
+        R.st[0] = 5.0 - R.st[0]; // 6c83ed: fsubr dword ptr [0x968990]
+        R.fcom(R.st[0], R.f32(((R.esp + 0x24) | 0))); R.fpop(); // 6c83f3: fcomp dword ptr [esp + 0x24]
+        R.eax = ((R.eax & 0xffff0000) | R.sw()) | 0; // 6c83f7: fnstsw ax
+        R.logic(((R.eax >>> 8) & 0xff) & 0x1, 8); // 6c83f9: test ah, 1
+        if (!R.zf) { pc = 0x6c8501; continue; } // 6c83fc: jne 0x6c8501
+        pc = 0x6c8402; continue;
+      case 0x6c8402:
+        R.fpush(R.f32(((R.esp + 0x24) | 0))); // 6c8402: fld dword ptr [esp + 0x24]
+        R.fcom(R.st[0], 4.0); R.fpop(); // 6c8406: fcomp dword ptr [0x96d228]
+        R.eax = ((R.eax & 0xffff0000) | R.sw()) | 0; // 6c840c: fnstsw ax
+        R.logic(((R.eax >>> 8) & 0xff) & 0x1, 8); // 6c840e: test ah, 1
+        if (!R.zf) { pc = 0x6c8501; continue; } // 6c8411: jne 0x6c8501
+        pc = 0x6c8417; continue;
+      case 0x6c8417:
+        R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esp + 0xac) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6c8417: mov dl, byte ptr [esp + 0xac]
+        R.ecx = (((R.edi + R.ebx) | 0)) | 0; // 6c841e: lea ecx, [edi + ebx]
+        pc = 0x6c86e4; continue; // 6c8421: jmp 0x6c86e4
       case 0x6c8426:
         R.fpush(R.f32(((R.esp + 0x24) | 0))); // 6c8426: fld dword ptr [esp + 0x24]
         R.fcom(R.st[0], 3.0); R.fpop(); // 6c842a: fcomp dword ptr [0x969584]
@@ -2618,6 +2654,62 @@ export function f_6c6a30(c: CmCtx, ecx: number, args: number[]): number {
         R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esp + 0xac) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6c8454: mov dl, byte ptr [esp + 0xac]
         R.ecx = (R.add((R.ecx >>> 0), (R.ebx >>> 0), 32)) | 0; // 6c845b: add ecx, ebx
         pc = 0x6c86e4; continue; // 6c845d: jmp 0x6c86e4
+      case 0x6c8462:
+        R.fpush(R.f32(((R.esp + 0x24) | 0))); // 6c8462: fld dword ptr [esp + 0x24]
+        R.fcom(R.st[0], 4.0); R.fpop(); // 6c8466: fcomp dword ptr [0x96d228]
+        R.eax = ((R.eax & 0xffff0000) | R.sw()) | 0; // 6c846c: fnstsw ax
+        R.logic(((R.eax >>> 8) & 0xff) & 0x41, 8); // 6c846e: test ah, 0x41
+        if (R.zf) { pc = 0x6c858c; continue; } // 6c8471: je 0x6c858c
+        pc = 0x6c8477; continue;
+      case 0x6c8477:
+        R.fpush(R.f32(((R.esp + 0x24) | 0))); // 6c8477: fld dword ptr [esp + 0x24]
+        R.fcom(R.st[0], 3.0); R.fpop(); // 6c847b: fcomp dword ptr [0x969584]
+        R.eax = ((R.eax & 0xffff0000) | R.sw()) | 0; // 6c8481: fnstsw ax
+        R.logic(((R.eax >>> 8) & 0xff) & 0x1, 8); // 6c8483: test ah, 1
+        if (!R.zf) { pc = 0x6c858c; continue; } // 6c8486: jne 0x6c858c
+        pc = 0x6c848c; continue;
+      case 0x6c848c:
+        R.edx = (R.m.u32(((R.esp + 0x38) | 0) >>> 0)) | 0; // 6c848c: mov edx, dword ptr [esp + 0x38]
+        R.ecx = (((R.edx + R.ebx) | 0)) | 0; // 6c8490: lea ecx, [edx + ebx]
+        R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esp + 0xac) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6c8493: mov dl, byte ptr [esp + 0xac]
+        pc = 0x6c86e4; continue; // 6c849a: jmp 0x6c86e4
+      case 0x6c849f:
+        R.fpush(R.f32(((R.esp + 0x24) | 0))); // 6c849f: fld dword ptr [esp + 0x24]
+        R.fcom(R.st[0], 5.5); R.fpop(); // 6c84a3: fcomp qword ptr [0x96d298]
+        R.eax = ((R.eax & 0xffff0000) | R.sw()) | 0; // 6c84a9: fnstsw ax
+        R.logic(((R.eax >>> 8) & 0xff) & 0x41, 8); // 6c84ab: test ah, 0x41
+        if (R.zf) { pc = 0x6c8501; continue; } // 6c84ae: je 0x6c8501
+        pc = 0x6c84b0; continue;
+      case 0x6c84b0:
+        R.fpush(R.f32(((R.esp + 0x24) | 0))); // 6c84b0: fld dword ptr [esp + 0x24]
+        R.fcom(R.st[0], 3.0); R.fpop(); // 6c84b4: fcomp qword ptr [0x968930]
+        R.eax = ((R.eax & 0xffff0000) | R.sw()) | 0; // 6c84ba: fnstsw ax
+        R.logic(((R.eax >>> 8) & 0xff) & 0x1, 8); // 6c84bc: test ah, 1
+        if (!R.zf) { pc = 0x6c8501; continue; } // 6c84bf: jne 0x6c8501
+        pc = 0x6c84c1; continue;
+      case 0x6c84c1:
+        R.eax = ((R.eax & 0xffffff00) | (((R.m.u8(((R.esp + 0x40) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6c84c1: mov al, byte ptr [esp + 0x40]
+        R.sub(((R.eax >>> 0) & 0xff), 0x1, 8); // 6c84c5: cmp al, 1
+        if (R.cLE) { pc = 0x6c8501; continue; } // 6c84c7: jle 0x6c8501
+        pc = 0x6c84c9; continue;
+      case 0x6c84c9:
+        R.sub(((R.eax >>> 0) & 0xff), 0x7, 8); // 6c84c9: cmp al, 7
+        if (!R.cL) { pc = 0x6c8501; continue; } // 6c84cb: jge 0x6c8501
+        pc = 0x6c84cd; continue;
+      case 0x6c84cd:
+        R.eax = ((R.eax & 0xffffff00) | (((R.m.u8(((R.esp + 0x2c) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6c84cd: mov al, byte ptr [esp + 0x2c]
+        R.sub(((R.eax >>> 0) & 0xff), 0x3, 8); // 6c84d1: cmp al, 3
+        if (R.cL) { pc = 0x6c84d9; continue; } // 6c84d3: jl 0x6c84d9
+        pc = 0x6c84d5; continue;
+      case 0x6c84d5:
+        R.sub(((R.eax >>> 0) & 0xff), 0x8, 8); // 6c84d5: cmp al, 8
+        if (R.cLE) { pc = 0x6c8501; continue; } // 6c84d7: jle 0x6c8501
+        pc = 0x6c84d9; continue;
+      case 0x6c84d9:
+        R.eax = (R.m.u32(((R.esp + 0x38) | 0) >>> 0)) | 0; // 6c84d9: mov eax, dword ptr [esp + 0x38]
+        R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esp + 0xac) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6c84dd: mov dl, byte ptr [esp + 0xac]
+        R.ecx = (((R.eax + R.ebx) | 0)) | 0; // 6c84e4: lea ecx, [eax + ebx]
+        pc = 0x6c86e4; continue; // 6c84e7: jmp 0x6c86e4
       case 0x6c84ec:
         R.fpush(R.f32(((R.esp + 0x24) | 0))); // 6c84ec: fld dword ptr [esp + 0x24]
         R.fcom(R.st[0], 2.0); R.fpop(); // 6c84f0: fcomp dword ptr [0x9689a8]
@@ -2667,6 +2759,13 @@ export function f_6c6a30(c: CmCtx, ecx: number, args: number[]): number {
         R.ecx = (((R.edx + R.ebx) | 0)) | 0; // 6c856a: lea ecx, [edx + ebx]
         R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esp + 0xac) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6c856d: mov dl, byte ptr [esp + 0xac]
         pc = 0x6c86e4; continue; // 6c8574: jmp 0x6c86e4
+      case 0x6c8579:
+        R.fpush(R.f32(((R.esp + 0x24) | 0))); // 6c8579: fld dword ptr [esp + 0x24]
+        R.fcom(R.st[0], 2.0); R.fpop(); // 6c857d: fcomp dword ptr [0x9689a8]
+        R.eax = ((R.eax & 0xffff0000) | R.sw()) | 0; // 6c8583: fnstsw ax
+        R.logic(((R.eax >>> 8) & 0xff) & 0x41, 8); // 6c8585: test ah, 0x41
+        if (R.zf) { pc = 0x6c858c; continue; } // 6c8588: je 0x6c858c
+        pc = 0x6c858a; continue;
       case 0x6c858a:
         R.ecx = ((R.ebx >>> 0)) | 0; // 6c858a: mov ecx, ebx
         pc = 0x6c858c; continue;

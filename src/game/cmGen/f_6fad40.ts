@@ -4526,7 +4526,7 @@ export function f_6fad40(c: CmCtx, ecx: number, args: number[]): number {
       case 0x6fd65f:
         R.edx = (R.logic((R.edx >>> 0) ^ (R.edx >>> 0), 32)) | 0; // 6fd65f: xor edx, edx
         R.edx = ((R.edx & 0xffffff00) | (((ROT(RO_700294_1u, 0x700294, 1, ((R.ebp + 0x700294) | 0))) & 0xff) << 0)) | 0; // 6fd661: mov dl, byte ptr [ebp + 0x700294]
-        pc = [0x6fd97e, 0x6fdb88, 0x6fd66e, 0x6feb0c, 0x6ff0cd, 0x6fe05b, 0x6fded8, 0x6fe015, 0x6fdfb2, 0x6ff5c6, 0x6fddbc, 0x6fd74c][R.edx >>> 0]; continue; // 6fd667: jmp dword ptr [edx*4 + 0x700250]
+        pc = [0x6fd97e, 0x6fdb88, 0x6fd66e, 0x6feb0c, 0x6ff0cd, 0x6fe05b, 0x6fded8, 0x6fe015, 0x6fdfb2, 0x6ff5c6, 0x6fddbc, 0x6fd74c, 0x6fdf88, 0x6fd776, 0x6fdd92, 0x6fd81d, 0x6ffff1][R.edx >>> 0]; continue; // 6fd667: jmp dword ptr [edx*4 + 0x700250]
       case 0x6fd66e:
         R.eax = ((R.eax & 0xffffff00) | (((R.m.u8(((R.esp + 0x298) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd66e: mov al, byte ptr [esp + 0x298]
         R.sub(((R.eax >>> 0) & 0xff), 0xc, 8); // 6fd675: cmp al, 0xc
@@ -4631,6 +4631,201 @@ export function f_6fad40(c: CmCtx, ecx: number, args: number[]): number {
         R.ecx = ((R.eax >>> 0)) | 0; // 6fd76a: mov ecx, eax
         R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd76c: call 0x7002f0
         pc = 0x6ffabc; continue; // 6fd771: jmp 0x6ffabc
+      case 0x6fd776:
+        R.eax = ((R.eax & 0xffffff00) | (((R.m.u8(((R.esp + 0x298) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd776: mov al, byte ptr [esp + 0x298]
+        R.sub(((R.eax >>> 0) & 0xff), 0xc, 8); // 6fd77d: cmp al, 0xc
+        if (!R.cL) { pc = 0x6fd7af; continue; } // 6fd77f: jge 0x6fd7af
+        pc = 0x6fd781; continue;
+      case 0x6fd781:
+        R.logic(((R.eax >>> 0) & 0xff) & ((R.eax >>> 0) & 0xff), 8); // 6fd781: test al, al
+        if (R.cL) { pc = 0x6fd7af; continue; } // 6fd783: jl 0x6fd7af
+        pc = 0x6fd785; continue;
+      case 0x6fd785:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fd785: movsx edx, byte ptr [esp + 0x12]
+        R.eax = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fd78a: mov eax, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fd790: push edx
+        R.push((R.ecx >>> 0)); // 6fd791: push ecx
+        R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd792: mov cl, byte ptr [esi + 0x2e]
+        R.push((R.ecx >>> 0)); // 6fd795: push ecx
+        R.push((R.eax >>> 0)); // 6fd796: push eax
+        R.push(0x1f6f); // 6fd797: push 0x1f6f
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd79c: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd79e: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd7a3: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd7a5: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd7aa: jmp 0x6ffabc
+      case 0x6fd7af:
+        R.sub(R.m.u8(((R.esp + 0x294) | 0) >>> 0), 0x4, 8); // 6fd7af: cmp byte ptr [esp + 0x294], 4
+        if (R.zf) { pc = 0x6fd7f2; continue; } // 6fd7b7: je 0x6fd7f2
+        pc = 0x6fd7b9; continue;
+      case 0x6fd7b9:
+        R.push(0x4); // 6fd7b9: push 4
+        R.eax = R.c.rand(R.m.s32(R.esp >>> 0)) | 0; // 6fd7bb: call 0x90cfc0
+        R.esp = (R.add((R.esp >>> 0), 0x4, 32)) | 0; // 6fd7c0: add esp, 4
+        R.logic((R.eax >>> 0) & (R.eax >>> 0), 32); // 6fd7c3: test eax, eax
+        if (R.zf) { pc = 0x6fd7f2; continue; } // 6fd7c5: je 0x6fd7f2
+        pc = 0x6fd7c7; continue;
+      case 0x6fd7c7:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fd7c7: movsx edx, byte ptr [esp + 0x12]
+        R.eax = ((R.eax & 0xffffff00) | (((R.m.u8(((R.esi + 0x27) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd7cc: mov al, byte ptr [esi + 0x27]
+        R.ecx = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fd7cf: mov ecx, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fd7d5: push edx
+        R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd7d6: mov dl, byte ptr [esi + 0x2e]
+        R.push((R.eax >>> 0)); // 6fd7d9: push eax
+        R.push((R.edx >>> 0)); // 6fd7da: push edx
+        R.push((R.ecx >>> 0)); // 6fd7db: push ecx
+        R.push(0x210d); // 6fd7dc: push 0x210d
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd7e1: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd7e6: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd7e8: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd7ed: jmp 0x6ffabc
+      case 0x6fd7f2:
+        R.eax = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fd7f2: movsx eax, byte ptr [esp + 0x12]
+        R.edx = ((R.edx & 0xffffff00) | (((R.m.u8(((R.esi + 0x27) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd7f7: mov dl, byte ptr [esi + 0x27]
+        R.ecx = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fd7fa: mov ecx, dword ptr [esi + 0x19e]
+        R.push((R.eax >>> 0)); // 6fd800: push eax
+        R.eax = ((R.eax & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd801: mov al, byte ptr [esi + 0x2e]
+        R.push((R.edx >>> 0)); // 6fd804: push edx
+        R.push((R.eax >>> 0)); // 6fd805: push eax
+        R.push((R.ecx >>> 0)); // 6fd806: push ecx
+        R.push(0x2119); // 6fd807: push 0x2119
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd80c: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd811: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd813: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd818: jmp 0x6ffabc
+      case 0x6fd81d:
+        R.logic(((R.ebx >>> 0) & 0xff) & 0x10, 8); // 6fd81d: test bl, 0x10
+        if (R.zf) { pc = 0x6fd84c; continue; } // 6fd820: je 0x6fd84c
+        pc = 0x6fd822; continue;
+      case 0x6fd822:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fd822: movsx edx, byte ptr [esp + 0x12]
+        R.eax = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fd827: mov eax, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fd82d: push edx
+        R.push((R.ecx >>> 0)); // 6fd82e: push ecx
+        R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd82f: mov cl, byte ptr [esi + 0x2e]
+        R.push((R.ecx >>> 0)); // 6fd832: push ecx
+        R.push((R.eax >>> 0)); // 6fd833: push eax
+        R.push(0x20b2); // 6fd834: push 0x20b2
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd839: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd83b: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd840: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd842: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd847: jmp 0x6ffabc
+      case 0x6fd84c:
+        R.logic(((R.ebx >>> 0) & 0xff) & 0x20, 8); // 6fd84c: test bl, 0x20
+        if (R.zf) { pc = 0x6fd87b; continue; } // 6fd84f: je 0x6fd87b
+        pc = 0x6fd851; continue;
+      case 0x6fd851:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fd851: movsx edx, byte ptr [esp + 0x12]
+        R.eax = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fd856: mov eax, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fd85c: push edx
+        R.push((R.ecx >>> 0)); // 6fd85d: push ecx
+        R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd85e: mov cl, byte ptr [esi + 0x2e]
+        R.push((R.ecx >>> 0)); // 6fd861: push ecx
+        R.push((R.eax >>> 0)); // 6fd862: push eax
+        R.push(0x20b3); // 6fd863: push 0x20b3
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd868: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd86a: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd86f: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd871: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd876: jmp 0x6ffabc
+      case 0x6fd87b:
+        R.logic(((R.ebx >>> 0) & 0xff) & 0x40, 8); // 6fd87b: test bl, 0x40
+        if (R.zf) { pc = 0x6fd8aa; continue; } // 6fd87e: je 0x6fd8aa
+        pc = 0x6fd880; continue;
+      case 0x6fd880:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fd880: movsx edx, byte ptr [esp + 0x12]
+        R.eax = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fd885: mov eax, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fd88b: push edx
+        R.push((R.ecx >>> 0)); // 6fd88c: push ecx
+        R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd88d: mov cl, byte ptr [esi + 0x2e]
+        R.push((R.ecx >>> 0)); // 6fd890: push ecx
+        R.push((R.eax >>> 0)); // 6fd891: push eax
+        R.push(0x20b4); // 6fd892: push 0x20b4
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd897: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd899: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd89e: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd8a0: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd8a5: jmp 0x6ffabc
+      case 0x6fd8aa:
+        R.logic(((R.ebx >>> 0) & 0xff) & 0x2, 8); // 6fd8aa: test bl, 2
+        if (R.zf) { pc = 0x6fd8d9; continue; } // 6fd8ad: je 0x6fd8d9
+        pc = 0x6fd8af; continue;
+      case 0x6fd8af:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fd8af: movsx edx, byte ptr [esp + 0x12]
+        R.eax = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fd8b4: mov eax, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fd8ba: push edx
+        R.push((R.ecx >>> 0)); // 6fd8bb: push ecx
+        R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd8bc: mov cl, byte ptr [esi + 0x2e]
+        R.push((R.ecx >>> 0)); // 6fd8bf: push ecx
+        R.push((R.eax >>> 0)); // 6fd8c0: push eax
+        R.push(0x20af); // 6fd8c1: push 0x20af
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd8c6: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd8c8: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd8cd: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd8cf: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd8d4: jmp 0x6ffabc
+      case 0x6fd8d9:
+        R.logic(((R.ebx >>> 0) & 0xff) & 0x4, 8); // 6fd8d9: test bl, 4
+        if (R.zf) { pc = 0x6fd908; continue; } // 6fd8dc: je 0x6fd908
+        pc = 0x6fd8de; continue;
+      case 0x6fd8de:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fd8de: movsx edx, byte ptr [esp + 0x12]
+        R.eax = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fd8e3: mov eax, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fd8e9: push edx
+        R.push((R.ecx >>> 0)); // 6fd8ea: push ecx
+        R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd8eb: mov cl, byte ptr [esi + 0x2e]
+        R.push((R.ecx >>> 0)); // 6fd8ee: push ecx
+        R.push((R.eax >>> 0)); // 6fd8ef: push eax
+        R.push(0x20b0); // 6fd8f0: push 0x20b0
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd8f5: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd8f7: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd8fc: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd8fe: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd903: jmp 0x6ffabc
+      case 0x6fd908:
+        R.logic(((R.ebx >>> 0) & 0xff) & 0x1, 8); // 6fd908: test bl, 1
+        if (R.zf) { pc = 0x6fd937; continue; } // 6fd90b: je 0x6fd937
+        pc = 0x6fd90d; continue;
+      case 0x6fd90d:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fd90d: movsx edx, byte ptr [esp + 0x12]
+        R.eax = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fd912: mov eax, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fd918: push edx
+        R.push((R.ecx >>> 0)); // 6fd919: push ecx
+        R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd91a: mov cl, byte ptr [esi + 0x2e]
+        R.push((R.ecx >>> 0)); // 6fd91d: push ecx
+        R.push((R.eax >>> 0)); // 6fd91e: push eax
+        R.push(0x20ae); // 6fd91f: push 0x20ae
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd924: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd926: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd92b: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd92d: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd932: jmp 0x6ffabc
+      case 0x6fd937:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fd937: movsx edx, byte ptr [esp + 0x12]
+        R.eax = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fd93c: mov eax, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fd942: push edx
+        R.push((R.ecx >>> 0)); // 6fd943: push ecx
+        R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fd944: mov cl, byte ptr [esi + 0x2e]
+        R.logic(((R.ebx >>> 0) & 0xff) & 0x8, 8); // 6fd947: test bl, 8
+        R.push((R.ecx >>> 0)); // 6fd94a: push ecx
+        R.push((R.eax >>> 0)); // 6fd94b: push eax
+        if (R.zf) { pc = 0x6fd966; continue; } // 6fd94c: je 0x6fd966
+        pc = 0x6fd94e; continue;
+      case 0x6fd94e:
+        R.push(0x20b1); // 6fd94e: push 0x20b1
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd953: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd955: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd95a: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd95c: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd961: jmp 0x6ffabc
+      case 0x6fd966:
+        R.push(0x1f72); // 6fd966: push 0x1f72
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd96b: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fd96d: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fd972: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fd974: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fd979: jmp 0x6ffabc
       case 0x6fd97e:
         R.logic(((R.eax >>> 0) & 0xff) & 0x1, 8); // 6fd97e: test al, 1
         if (R.zf) { pc = 0x6fda70; continue; } // 6fd980: je 0x6fda70
@@ -5045,6 +5240,20 @@ export function f_6fad40(c: CmCtx, ecx: number, args: number[]): number {
         R.ecx = ((R.eax >>> 0)) | 0; // 6fdd86: mov ecx, eax
         R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fdd88: call 0x7002f0
         pc = 0x6ffabc; continue; // 6fdd8d: jmp 0x6ffabc
+      case 0x6fdd92:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fdd92: movsx edx, byte ptr [esp + 0x12]
+        R.eax = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fdd97: mov eax, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fdd9d: push edx
+        R.push((R.ecx >>> 0)); // 6fdd9e: push ecx
+        R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fdd9f: mov cl, byte ptr [esi + 0x2e]
+        R.push((R.ecx >>> 0)); // 6fdda2: push ecx
+        R.push((R.eax >>> 0)); // 6fdda3: push eax
+        R.push(0x1f71); // 6fdda4: push 0x1f71
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fdda9: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fddab: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fddb0: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fddb2: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fddb7: jmp 0x6ffabc
       case 0x6fddbc:
         R.logic(((R.ebx >>> 0) & 0xff) & 0x80, 8); // 6fddbc: test bl, 0x80
         if (R.zf) { pc = 0x6fdde6; continue; } // 6fddbf: je 0x6fdde6
@@ -5229,6 +5438,20 @@ export function f_6fad40(c: CmCtx, ecx: number, args: number[]): number {
         R.ecx = ((R.eax >>> 0)) | 0; // 6fdf7c: mov ecx, eax
         R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fdf7e: call 0x7002f0
         pc = 0x6ffabc; continue; // 6fdf83: jmp 0x6ffabc
+      case 0x6fdf88:
+        R.edx = (((R.m.u8(((R.esp + 0x12) | 0) >>> 0)) << 24 >> 24)) | 0; // 6fdf88: movsx edx, byte ptr [esp + 0x12]
+        R.eax = (R.m.u32(((R.esi + 0x19e) | 0) >>> 0)) | 0; // 6fdf8d: mov eax, dword ptr [esi + 0x19e]
+        R.push((R.edx >>> 0)); // 6fdf93: push edx
+        R.push((R.ecx >>> 0)); // 6fdf94: push ecx
+        R.ecx = ((R.ecx & 0xffffff00) | (((R.m.u8(((R.esi + 0x2e) | 0) >>> 0)) & 0xff) << 0)) | 0; // 6fdf95: mov cl, byte ptr [esi + 0x2e]
+        R.push((R.ecx >>> 0)); // 6fdf98: push ecx
+        R.push((R.eax >>> 0)); // 6fdf99: push eax
+        R.push(0x1f7e); // 6fdf9a: push 0x1f7e
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fdf9f: mov ecx, eax
+        R.call(0x700410, { n: 0, thisEcx: true, calleeClean: false }); // 6fdfa1: call 0x700410
+        R.ecx = ((R.eax >>> 0)) | 0; // 6fdfa6: mov ecx, eax
+        R.call(0x7002f0, { n: 5, thisEcx: false, calleeClean: true }); // 6fdfa8: call 0x7002f0
+        pc = 0x6ffabc; continue; // 6fdfad: jmp 0x6ffabc
       case 0x6fdfb2:
         R.edx = (R.m.u32(((R.esp + 0x294) | 0) >>> 0)) | 0; // 6fdfb2: mov edx, dword ptr [esp + 0x294]
         R.ecx = ((R.esi >>> 0)) | 0; // 6fdfb9: mov ecx, esi
@@ -8761,6 +8984,9 @@ export function f_6fad40(c: CmCtx, ecx: number, args: number[]): number {
         R.eax = ((R.eax & 0xffffff00) | (((R.zf ? 1 : 0) & 0xff) << 0)) | 0; // 6fffe5: sete al
         R.esp = (R.add((R.esp >>> 0), 0x26c, 32)) | 0; // 6fffe8: add esp, 0x26c
         return R.ret(7); // 6fffee: ret 0x1c
+      case 0x6ffff1:
+        R.edx = (R.m.u32(((R.esp + 0x3c) | 0) >>> 0)) | 0; // 6ffff1: mov edx, dword ptr [esp + 0x3c]
+        pc = 0x6ffff5; continue;
       case 0x6ffff5:
         R.push((R.edx >>> 0)); // 6ffff5: push edx
         R.push(0xa160b0); // 6ffff6: push 0xa160b0

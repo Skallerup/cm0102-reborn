@@ -23,7 +23,7 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
   const R = enter(c, ecx, args);
   let pc = 0x4b4850;
   for (;;) {
-    if (TRACE.on) TRACE.f!(pc, R);
+    if (TRACE.on) { const np = TRACE.f!(pc, R); if (np) pc = np; }
     switch (pc) {
       case 0x4b4850:
         R.esp = (R.sub((R.esp >>> 0), 0x200, 32)) | 0; // 4b4850: sub esp, 0x200
@@ -394,7 +394,7 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
       case 0x4b4bd6:
         R.ecx = (R.logic((R.ecx >>> 0) ^ (R.ecx >>> 0), 32)) | 0; // 4b4bd6: xor ecx, ecx
         R.ecx = ((R.ecx & 0xffffff00) | (((ROT(RO_4b9654_1u, 0x4b9654, 1, ((R.eax + 0x4b9654) | 0))) & 0xff) << 0)) | 0; // 4b4bd8: mov cl, byte ptr [eax + 0x4b9654]
-        pc = [0x4b4be5, 0x4b4bff, 0x4b4c19, 0x4b4c33][R.ecx >>> 0]; continue; // 4b4bde: jmp dword ptr [ecx*4 + 0x4b95ec]
+        pc = [0x4b4be5, 0x4b4bff, 0x4b4c19, 0x4b4c33, 0x4b4c4d, 0x4b4c67, 0x4b4c81, 0x4b4c9b, 0x4b4cb5, 0x4b4ccf, 0x4b4ce9, 0x4b4d03, 0x4b4d1d, 0x4b4d37, 0x4b4d51, 0x4b4d6b, 0x4b4d85, 0x4b4d9f, 0x4b4db9, 0x4b4dd3, 0x4b4ded, 0x4b4e07, 0x4b4e21, 0x4b4e3b, 0x4b4e55, 0x4b878c][R.ecx >>> 0]; continue; // 4b4bde: jmp dword ptr [ecx*4 + 0x4b95ec]
       case 0x4b4be5:
         R.push(0x9a7a34); // 4b4be5: push 0x9a7a34
         R.push((R.ebx >>> 0)); // 4b4bea: push ebx
@@ -439,6 +439,237 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
         R.ebx = (R.pop()) | 0; // 4b4c45: pop ebx
         R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4c46: add esp, 0x200
         return R.ret(0); // 4b4c4c: ret 
+      case 0x4b4c4d:
+        R.push(0x9a79d4); // 4b4c4d: push 0x9a79d4
+        R.push((R.ebx >>> 0)); // 4b4c52: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4c53: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4c58: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4c5b: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4c5d: pop edi
+        R.esi = (R.pop()) | 0; // 4b4c5e: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4c5f: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4c60: add esp, 0x200
+        return R.ret(0); // 4b4c66: ret 
+      case 0x4b4c67:
+        R.push(0x9a79c8); // 4b4c67: push 0x9a79c8
+        R.push((R.ebx >>> 0)); // 4b4c6c: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4c6d: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4c72: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4c75: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4c77: pop edi
+        R.esi = (R.pop()) | 0; // 4b4c78: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4c79: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4c7a: add esp, 0x200
+        return R.ret(0); // 4b4c80: ret 
+      case 0x4b4c81:
+        R.push(0x9a79b4); // 4b4c81: push 0x9a79b4
+        R.push((R.ebx >>> 0)); // 4b4c86: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4c87: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4c8c: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4c8f: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4c91: pop edi
+        R.esi = (R.pop()) | 0; // 4b4c92: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4c93: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4c94: add esp, 0x200
+        return R.ret(0); // 4b4c9a: ret 
+      case 0x4b4c9b:
+        R.push(0x9a7998); // 4b4c9b: push 0x9a7998
+        R.push((R.ebx >>> 0)); // 4b4ca0: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4ca1: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4ca6: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4ca9: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4cab: pop edi
+        R.esi = (R.pop()) | 0; // 4b4cac: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4cad: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4cae: add esp, 0x200
+        return R.ret(0); // 4b4cb4: ret 
+      case 0x4b4cb5:
+        R.push(0x9a7980); // 4b4cb5: push 0x9a7980
+        R.push((R.ebx >>> 0)); // 4b4cba: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4cbb: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4cc0: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4cc3: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4cc5: pop edi
+        R.esi = (R.pop()) | 0; // 4b4cc6: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4cc7: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4cc8: add esp, 0x200
+        return R.ret(0); // 4b4cce: ret 
+      case 0x4b4ccf:
+        R.push(0x9a7968); // 4b4ccf: push 0x9a7968
+        R.push((R.ebx >>> 0)); // 4b4cd4: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4cd5: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4cda: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4cdd: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4cdf: pop edi
+        R.esi = (R.pop()) | 0; // 4b4ce0: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4ce1: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4ce2: add esp, 0x200
+        return R.ret(0); // 4b4ce8: ret 
+      case 0x4b4ce9:
+        R.push(0x9a7958); // 4b4ce9: push 0x9a7958
+        R.push((R.ebx >>> 0)); // 4b4cee: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4cef: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4cf4: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4cf7: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4cf9: pop edi
+        R.esi = (R.pop()) | 0; // 4b4cfa: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4cfb: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4cfc: add esp, 0x200
+        return R.ret(0); // 4b4d02: ret 
+      case 0x4b4d03:
+        R.push(0x9a7940); // 4b4d03: push 0x9a7940
+        R.push((R.ebx >>> 0)); // 4b4d08: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4d09: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4d0e: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4d11: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4d13: pop edi
+        R.esi = (R.pop()) | 0; // 4b4d14: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4d15: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4d16: add esp, 0x200
+        return R.ret(0); // 4b4d1c: ret 
+      case 0x4b4d1d:
+        R.push(0x9a7924); // 4b4d1d: push 0x9a7924
+        R.push((R.ebx >>> 0)); // 4b4d22: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4d23: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4d28: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4d2b: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4d2d: pop edi
+        R.esi = (R.pop()) | 0; // 4b4d2e: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4d2f: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4d30: add esp, 0x200
+        return R.ret(0); // 4b4d36: ret 
+      case 0x4b4d37:
+        R.push(0x9a790c); // 4b4d37: push 0x9a790c
+        R.push((R.ebx >>> 0)); // 4b4d3c: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4d3d: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4d42: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4d45: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4d47: pop edi
+        R.esi = (R.pop()) | 0; // 4b4d48: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4d49: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4d4a: add esp, 0x200
+        return R.ret(0); // 4b4d50: ret 
+      case 0x4b4d51:
+        R.push(0x9a78f0); // 4b4d51: push 0x9a78f0
+        R.push((R.ebx >>> 0)); // 4b4d56: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4d57: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4d5c: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4d5f: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4d61: pop edi
+        R.esi = (R.pop()) | 0; // 4b4d62: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4d63: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4d64: add esp, 0x200
+        return R.ret(0); // 4b4d6a: ret 
+      case 0x4b4d6b:
+        R.push(0x9a78e0); // 4b4d6b: push 0x9a78e0
+        R.push((R.ebx >>> 0)); // 4b4d70: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4d71: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4d76: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4d79: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4d7b: pop edi
+        R.esi = (R.pop()) | 0; // 4b4d7c: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4d7d: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4d7e: add esp, 0x200
+        return R.ret(0); // 4b4d84: ret 
+      case 0x4b4d85:
+        R.push(0x9a78cc); // 4b4d85: push 0x9a78cc
+        R.push((R.ebx >>> 0)); // 4b4d8a: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4d8b: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4d90: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4d93: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4d95: pop edi
+        R.esi = (R.pop()) | 0; // 4b4d96: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4d97: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4d98: add esp, 0x200
+        return R.ret(0); // 4b4d9e: ret 
+      case 0x4b4d9f:
+        R.push(0x9a78b0); // 4b4d9f: push 0x9a78b0
+        R.push((R.ebx >>> 0)); // 4b4da4: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4da5: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4daa: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4dad: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4daf: pop edi
+        R.esi = (R.pop()) | 0; // 4b4db0: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4db1: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4db2: add esp, 0x200
+        return R.ret(0); // 4b4db8: ret 
+      case 0x4b4db9:
+        R.push(0x9a7898); // 4b4db9: push 0x9a7898
+        R.push((R.ebx >>> 0)); // 4b4dbe: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4dbf: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4dc4: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4dc7: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4dc9: pop edi
+        R.esi = (R.pop()) | 0; // 4b4dca: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4dcb: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4dcc: add esp, 0x200
+        return R.ret(0); // 4b4dd2: ret 
+      case 0x4b4dd3:
+        R.push(0x9a7880); // 4b4dd3: push 0x9a7880
+        R.push((R.ebx >>> 0)); // 4b4dd8: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4dd9: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4dde: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4de1: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4de3: pop edi
+        R.esi = (R.pop()) | 0; // 4b4de4: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4de5: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4de6: add esp, 0x200
+        return R.ret(0); // 4b4dec: ret 
+      case 0x4b4ded:
+        R.push(0x9a7874); // 4b4ded: push 0x9a7874
+        R.push((R.ebx >>> 0)); // 4b4df2: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4df3: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4df8: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4dfb: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4dfd: pop edi
+        R.esi = (R.pop()) | 0; // 4b4dfe: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4dff: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4e00: add esp, 0x200
+        return R.ret(0); // 4b4e06: ret 
+      case 0x4b4e07:
+        R.push(0x9a7860); // 4b4e07: push 0x9a7860
+        R.push((R.ebx >>> 0)); // 4b4e0c: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4e0d: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4e12: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4e15: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4e17: pop edi
+        R.esi = (R.pop()) | 0; // 4b4e18: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4e19: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4e1a: add esp, 0x200
+        return R.ret(0); // 4b4e20: ret 
+      case 0x4b4e21:
+        R.push(0x9a7844); // 4b4e21: push 0x9a7844
+        R.push((R.ebx >>> 0)); // 4b4e26: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4e27: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4e2c: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4e2f: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4e31: pop edi
+        R.esi = (R.pop()) | 0; // 4b4e32: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4e33: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4e34: add esp, 0x200
+        return R.ret(0); // 4b4e3a: ret 
+      case 0x4b4e3b:
+        R.push(0x9a782c); // 4b4e3b: push 0x9a782c
+        R.push((R.ebx >>> 0)); // 4b4e40: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4e41: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4e46: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4e49: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4e4b: pop edi
+        R.esi = (R.pop()) | 0; // 4b4e4c: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4e4d: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4e4e: add esp, 0x200
+        return R.ret(0); // 4b4e54: ret 
+      case 0x4b4e55:
+        R.push(0x9a7814); // 4b4e55: push 0x9a7814
+        R.push((R.ebx >>> 0)); // 4b4e5a: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b4e5b: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b4e60: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b4e63: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b4e65: pop edi
+        R.esi = (R.pop()) | 0; // 4b4e66: pop esi
+        R.ebx = (R.pop()) | 0; // 4b4e67: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b4e68: add esp, 0x200
+        return R.ret(0); // 4b4e6e: ret 
       case 0x4b4e6f:
         R.sub(((R.eax >>> 0) & 0xffff), 0xa0, 16); // 4b4e6f: cmp ax, 0xa0
         if (!R.cL) { pc = 0x4b51f1; continue; } // 4b4e73: jge 0x4b51f1
@@ -829,7 +1060,7 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
       case 0x4b520f:
         R.ecx = (R.logic((R.ecx >>> 0) ^ (R.ecx >>> 0), 32)) | 0; // 4b520f: xor ecx, ecx
         R.ecx = ((R.ecx & 0xffffff00) | (((ROT(RO_4b9890_1u, 0x4b9890, 1, ((R.eax + 0x4b9890) | 0))) & 0xff) << 0)) | 0; // 4b5211: mov cl, byte ptr [eax + 0x4b9890]
-        pc = [0x4b521e, 0x4b5238, 0x4b5252, 0x4b526c][R.ecx >>> 0]; continue; // 4b5217: jmp dword ptr [ecx*4 + 0x4b9744]
+        pc = [0x4b521e, 0x4b5238, 0x4b5252, 0x4b526c, 0x4b5286, 0x4b52a0, 0x4b52ba, 0x4b52d4, 0x4b52ee, 0x4b5308, 0x4b5322, 0x4b533c, 0x4b5356, 0x4b5370, 0x4b538a, 0x4b53a4, 0x4b53be, 0x4b53d8, 0x4b53f2, 0x4b540c, 0x4b5426, 0x4b5440, 0x4b545a, 0x4b5474, 0x4b548e, 0x4b54a8, 0x4b54c2, 0x4b54dc, 0x4b54f6, 0x4b5510, 0x4b552a, 0x4b5544, 0x4b555e, 0x4b5578, 0x4b5592, 0x4b55ac, 0x4b55c6, 0x4b55e0, 0x4b55fa, 0x4b5614, 0x4b562e, 0x4b5648, 0x4b5662, 0x4b567c, 0x4b5696, 0x4b56b0, 0x4b56ca, 0x4b56e4, 0x4b56fe, 0x4b5718, 0x4b5732, 0x4b574c, 0x4b5766, 0x4b5780, 0x4b579a, 0x4b57b4, 0x4b57ce, 0x4b57e8, 0x4b5802, 0x4b50d3, 0x4b50ed, 0x4b5107, 0x4b5121, 0x4b513b, 0x4b581c, 0x4b5836, 0x4b5850, 0x4b586a, 0x4b5884, 0x4b589e, 0x4b58b8, 0x4b58d2, 0x4b58ec, 0x4b5906, 0x4b5920, 0x4b593a, 0x4b5954, 0x4b596e, 0x4b5988, 0x4b59a2, 0x4b59bc, 0x4b59d6, 0x4b878c][R.ecx >>> 0]; continue; // 4b5217: jmp dword ptr [ecx*4 + 0x4b9744]
       case 0x4b521e:
         R.push(0x9a751c); // 4b521e: push 0x9a751c
         R.push((R.ebx >>> 0)); // 4b5223: push ebx
@@ -874,6 +1105,809 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
         R.ebx = (R.pop()) | 0; // 4b527e: pop ebx
         R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b527f: add esp, 0x200
         return R.ret(0); // 4b5285: ret 
+      case 0x4b5286:
+        R.push(0x9a74cc); // 4b5286: push 0x9a74cc
+        R.push((R.ebx >>> 0)); // 4b528b: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b528c: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5291: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5294: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5296: pop edi
+        R.esi = (R.pop()) | 0; // 4b5297: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5298: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5299: add esp, 0x200
+        return R.ret(0); // 4b529f: ret 
+      case 0x4b52a0:
+        R.push(0x9a74bc); // 4b52a0: push 0x9a74bc
+        R.push((R.ebx >>> 0)); // 4b52a5: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b52a6: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b52ab: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b52ae: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b52b0: pop edi
+        R.esi = (R.pop()) | 0; // 4b52b1: pop esi
+        R.ebx = (R.pop()) | 0; // 4b52b2: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b52b3: add esp, 0x200
+        return R.ret(0); // 4b52b9: ret 
+      case 0x4b52ba:
+        R.push(0x9a74a4); // 4b52ba: push 0x9a74a4
+        R.push((R.ebx >>> 0)); // 4b52bf: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b52c0: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b52c5: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b52c8: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b52ca: pop edi
+        R.esi = (R.pop()) | 0; // 4b52cb: pop esi
+        R.ebx = (R.pop()) | 0; // 4b52cc: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b52cd: add esp, 0x200
+        return R.ret(0); // 4b52d3: ret 
+      case 0x4b52d4:
+        R.push(0x9a7488); // 4b52d4: push 0x9a7488
+        R.push((R.ebx >>> 0)); // 4b52d9: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b52da: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b52df: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b52e2: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b52e4: pop edi
+        R.esi = (R.pop()) | 0; // 4b52e5: pop esi
+        R.ebx = (R.pop()) | 0; // 4b52e6: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b52e7: add esp, 0x200
+        return R.ret(0); // 4b52ed: ret 
+      case 0x4b52ee:
+        R.push(0x9a7470); // 4b52ee: push 0x9a7470
+        R.push((R.ebx >>> 0)); // 4b52f3: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b52f4: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b52f9: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b52fc: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b52fe: pop edi
+        R.esi = (R.pop()) | 0; // 4b52ff: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5300: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5301: add esp, 0x200
+        return R.ret(0); // 4b5307: ret 
+      case 0x4b5308:
+        R.push(0x9a7454); // 4b5308: push 0x9a7454
+        R.push((R.ebx >>> 0)); // 4b530d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b530e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5313: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5316: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5318: pop edi
+        R.esi = (R.pop()) | 0; // 4b5319: pop esi
+        R.ebx = (R.pop()) | 0; // 4b531a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b531b: add esp, 0x200
+        return R.ret(0); // 4b5321: ret 
+      case 0x4b5322:
+        R.push(0x9a7440); // 4b5322: push 0x9a7440
+        R.push((R.ebx >>> 0)); // 4b5327: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5328: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b532d: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5330: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5332: pop edi
+        R.esi = (R.pop()) | 0; // 4b5333: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5334: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5335: add esp, 0x200
+        return R.ret(0); // 4b533b: ret 
+      case 0x4b533c:
+        R.push(0x9a7424); // 4b533c: push 0x9a7424
+        R.push((R.ebx >>> 0)); // 4b5341: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5342: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5347: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b534a: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b534c: pop edi
+        R.esi = (R.pop()) | 0; // 4b534d: pop esi
+        R.ebx = (R.pop()) | 0; // 4b534e: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b534f: add esp, 0x200
+        return R.ret(0); // 4b5355: ret 
+      case 0x4b5356:
+        R.push(0x9a7400); // 4b5356: push 0x9a7400
+        R.push((R.ebx >>> 0)); // 4b535b: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b535c: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5361: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5364: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5366: pop edi
+        R.esi = (R.pop()) | 0; // 4b5367: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5368: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5369: add esp, 0x200
+        return R.ret(0); // 4b536f: ret 
+      case 0x4b5370:
+        R.push(0x9a73e0); // 4b5370: push 0x9a73e0
+        R.push((R.ebx >>> 0)); // 4b5375: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5376: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b537b: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b537e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5380: pop edi
+        R.esi = (R.pop()) | 0; // 4b5381: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5382: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5383: add esp, 0x200
+        return R.ret(0); // 4b5389: ret 
+      case 0x4b538a:
+        R.push(0x9a73c0); // 4b538a: push 0x9a73c0
+        R.push((R.ebx >>> 0)); // 4b538f: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5390: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5395: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5398: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b539a: pop edi
+        R.esi = (R.pop()) | 0; // 4b539b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b539c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b539d: add esp, 0x200
+        return R.ret(0); // 4b53a3: ret 
+      case 0x4b53a4:
+        R.push(0x9a73b8); // 4b53a4: push 0x9a73b8
+        R.push((R.ebx >>> 0)); // 4b53a9: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b53aa: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b53af: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b53b2: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b53b4: pop edi
+        R.esi = (R.pop()) | 0; // 4b53b5: pop esi
+        R.ebx = (R.pop()) | 0; // 4b53b6: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b53b7: add esp, 0x200
+        return R.ret(0); // 4b53bd: ret 
+      case 0x4b53be:
+        R.push(0x9a73a8); // 4b53be: push 0x9a73a8
+        R.push((R.ebx >>> 0)); // 4b53c3: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b53c4: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b53c9: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b53cc: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b53ce: pop edi
+        R.esi = (R.pop()) | 0; // 4b53cf: pop esi
+        R.ebx = (R.pop()) | 0; // 4b53d0: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b53d1: add esp, 0x200
+        return R.ret(0); // 4b53d7: ret 
+      case 0x4b53d8:
+        R.push(0x9a7390); // 4b53d8: push 0x9a7390
+        R.push((R.ebx >>> 0)); // 4b53dd: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b53de: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b53e3: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b53e6: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b53e8: pop edi
+        R.esi = (R.pop()) | 0; // 4b53e9: pop esi
+        R.ebx = (R.pop()) | 0; // 4b53ea: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b53eb: add esp, 0x200
+        return R.ret(0); // 4b53f1: ret 
+      case 0x4b53f2:
+        R.push(0x9a737c); // 4b53f2: push 0x9a737c
+        R.push((R.ebx >>> 0)); // 4b53f7: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b53f8: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b53fd: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5400: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5402: pop edi
+        R.esi = (R.pop()) | 0; // 4b5403: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5404: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5405: add esp, 0x200
+        return R.ret(0); // 4b540b: ret 
+      case 0x4b540c:
+        R.push(0x9a7368); // 4b540c: push 0x9a7368
+        R.push((R.ebx >>> 0)); // 4b5411: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5412: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5417: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b541a: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b541c: pop edi
+        R.esi = (R.pop()) | 0; // 4b541d: pop esi
+        R.ebx = (R.pop()) | 0; // 4b541e: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b541f: add esp, 0x200
+        return R.ret(0); // 4b5425: ret 
+      case 0x4b5426:
+        R.push(0x9a7350); // 4b5426: push 0x9a7350
+        R.push((R.ebx >>> 0)); // 4b542b: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b542c: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5431: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5434: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5436: pop edi
+        R.esi = (R.pop()) | 0; // 4b5437: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5438: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5439: add esp, 0x200
+        return R.ret(0); // 4b543f: ret 
+      case 0x4b5440:
+        R.push(0x9a7330); // 4b5440: push 0x9a7330
+        R.push((R.ebx >>> 0)); // 4b5445: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5446: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b544b: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b544e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5450: pop edi
+        R.esi = (R.pop()) | 0; // 4b5451: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5452: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5453: add esp, 0x200
+        return R.ret(0); // 4b5459: ret 
+      case 0x4b545a:
+        R.push(0x9a7308); // 4b545a: push 0x9a7308
+        R.push((R.ebx >>> 0)); // 4b545f: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5460: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5465: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5468: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b546a: pop edi
+        R.esi = (R.pop()) | 0; // 4b546b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b546c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b546d: add esp, 0x200
+        return R.ret(0); // 4b5473: ret 
+      case 0x4b5474:
+        R.push(0x9a72e4); // 4b5474: push 0x9a72e4
+        R.push((R.ebx >>> 0)); // 4b5479: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b547a: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b547f: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5482: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5484: pop edi
+        R.esi = (R.pop()) | 0; // 4b5485: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5486: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5487: add esp, 0x200
+        return R.ret(0); // 4b548d: ret 
+      case 0x4b548e:
+        R.push(0x9a72c0); // 4b548e: push 0x9a72c0
+        R.push((R.ebx >>> 0)); // 4b5493: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5494: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5499: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b549c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b549e: pop edi
+        R.esi = (R.pop()) | 0; // 4b549f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b54a0: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b54a1: add esp, 0x200
+        return R.ret(0); // 4b54a7: ret 
+      case 0x4b54a8:
+        R.push(0x9a72a4); // 4b54a8: push 0x9a72a4
+        R.push((R.ebx >>> 0)); // 4b54ad: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b54ae: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b54b3: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b54b6: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b54b8: pop edi
+        R.esi = (R.pop()) | 0; // 4b54b9: pop esi
+        R.ebx = (R.pop()) | 0; // 4b54ba: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b54bb: add esp, 0x200
+        return R.ret(0); // 4b54c1: ret 
+      case 0x4b54c2:
+        R.push(0x9a7284); // 4b54c2: push 0x9a7284
+        R.push((R.ebx >>> 0)); // 4b54c7: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b54c8: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b54cd: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b54d0: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b54d2: pop edi
+        R.esi = (R.pop()) | 0; // 4b54d3: pop esi
+        R.ebx = (R.pop()) | 0; // 4b54d4: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b54d5: add esp, 0x200
+        return R.ret(0); // 4b54db: ret 
+      case 0x4b54dc:
+        R.push(0x9a725c); // 4b54dc: push 0x9a725c
+        R.push((R.ebx >>> 0)); // 4b54e1: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b54e2: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b54e7: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b54ea: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b54ec: pop edi
+        R.esi = (R.pop()) | 0; // 4b54ed: pop esi
+        R.ebx = (R.pop()) | 0; // 4b54ee: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b54ef: add esp, 0x200
+        return R.ret(0); // 4b54f5: ret 
+      case 0x4b54f6:
+        R.push(0x9a7238); // 4b54f6: push 0x9a7238
+        R.push((R.ebx >>> 0)); // 4b54fb: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b54fc: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5501: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5504: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5506: pop edi
+        R.esi = (R.pop()) | 0; // 4b5507: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5508: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5509: add esp, 0x200
+        return R.ret(0); // 4b550f: ret 
+      case 0x4b5510:
+        R.push(0x9a7214); // 4b5510: push 0x9a7214
+        R.push((R.ebx >>> 0)); // 4b5515: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5516: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b551b: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b551e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5520: pop edi
+        R.esi = (R.pop()) | 0; // 4b5521: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5522: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5523: add esp, 0x200
+        return R.ret(0); // 4b5529: ret 
+      case 0x4b552a:
+        R.push(0x9a7200); // 4b552a: push 0x9a7200
+        R.push((R.ebx >>> 0)); // 4b552f: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5530: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5535: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5538: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b553a: pop edi
+        R.esi = (R.pop()) | 0; // 4b553b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b553c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b553d: add esp, 0x200
+        return R.ret(0); // 4b5543: ret 
+      case 0x4b5544:
+        R.push(0x9a71e8); // 4b5544: push 0x9a71e8
+        R.push((R.ebx >>> 0)); // 4b5549: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b554a: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b554f: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5552: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5554: pop edi
+        R.esi = (R.pop()) | 0; // 4b5555: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5556: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5557: add esp, 0x200
+        return R.ret(0); // 4b555d: ret 
+      case 0x4b555e:
+        R.push(0x9a71c8); // 4b555e: push 0x9a71c8
+        R.push((R.ebx >>> 0)); // 4b5563: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5564: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5569: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b556c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b556e: pop edi
+        R.esi = (R.pop()) | 0; // 4b556f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5570: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5571: add esp, 0x200
+        return R.ret(0); // 4b5577: ret 
+      case 0x4b5578:
+        R.push(0x9a71ac); // 4b5578: push 0x9a71ac
+        R.push((R.ebx >>> 0)); // 4b557d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b557e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5583: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5586: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5588: pop edi
+        R.esi = (R.pop()) | 0; // 4b5589: pop esi
+        R.ebx = (R.pop()) | 0; // 4b558a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b558b: add esp, 0x200
+        return R.ret(0); // 4b5591: ret 
+      case 0x4b5592:
+        R.push(0x9a7190); // 4b5592: push 0x9a7190
+        R.push((R.ebx >>> 0)); // 4b5597: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5598: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b559d: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b55a0: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b55a2: pop edi
+        R.esi = (R.pop()) | 0; // 4b55a3: pop esi
+        R.ebx = (R.pop()) | 0; // 4b55a4: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b55a5: add esp, 0x200
+        return R.ret(0); // 4b55ab: ret 
+      case 0x4b55ac:
+        R.push(0x9a717c); // 4b55ac: push 0x9a717c
+        R.push((R.ebx >>> 0)); // 4b55b1: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b55b2: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b55b7: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b55ba: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b55bc: pop edi
+        R.esi = (R.pop()) | 0; // 4b55bd: pop esi
+        R.ebx = (R.pop()) | 0; // 4b55be: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b55bf: add esp, 0x200
+        return R.ret(0); // 4b55c5: ret 
+      case 0x4b55c6:
+        R.push(0x9a7160); // 4b55c6: push 0x9a7160
+        R.push((R.ebx >>> 0)); // 4b55cb: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b55cc: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b55d1: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b55d4: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b55d6: pop edi
+        R.esi = (R.pop()) | 0; // 4b55d7: pop esi
+        R.ebx = (R.pop()) | 0; // 4b55d8: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b55d9: add esp, 0x200
+        return R.ret(0); // 4b55df: ret 
+      case 0x4b55e0:
+        R.push(0x9a7140); // 4b55e0: push 0x9a7140
+        R.push((R.ebx >>> 0)); // 4b55e5: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b55e6: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b55eb: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b55ee: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b55f0: pop edi
+        R.esi = (R.pop()) | 0; // 4b55f1: pop esi
+        R.ebx = (R.pop()) | 0; // 4b55f2: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b55f3: add esp, 0x200
+        return R.ret(0); // 4b55f9: ret 
+      case 0x4b55fa:
+        R.push(0x9a7124); // 4b55fa: push 0x9a7124
+        R.push((R.ebx >>> 0)); // 4b55ff: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5600: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5605: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5608: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b560a: pop edi
+        R.esi = (R.pop()) | 0; // 4b560b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b560c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b560d: add esp, 0x200
+        return R.ret(0); // 4b5613: ret 
+      case 0x4b5614:
+        R.push(0x9a7104); // 4b5614: push 0x9a7104
+        R.push((R.ebx >>> 0)); // 4b5619: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b561a: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b561f: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5622: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5624: pop edi
+        R.esi = (R.pop()) | 0; // 4b5625: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5626: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5627: add esp, 0x200
+        return R.ret(0); // 4b562d: ret 
+      case 0x4b562e:
+        R.push(0x9a70f4); // 4b562e: push 0x9a70f4
+        R.push((R.ebx >>> 0)); // 4b5633: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5634: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5639: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b563c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b563e: pop edi
+        R.esi = (R.pop()) | 0; // 4b563f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5640: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5641: add esp, 0x200
+        return R.ret(0); // 4b5647: ret 
+      case 0x4b5648:
+        R.push(0x9a70d8); // 4b5648: push 0x9a70d8
+        R.push((R.ebx >>> 0)); // 4b564d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b564e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5653: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5656: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5658: pop edi
+        R.esi = (R.pop()) | 0; // 4b5659: pop esi
+        R.ebx = (R.pop()) | 0; // 4b565a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b565b: add esp, 0x200
+        return R.ret(0); // 4b5661: ret 
+      case 0x4b5662:
+        R.push(0x9a70bc); // 4b5662: push 0x9a70bc
+        R.push((R.ebx >>> 0)); // 4b5667: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5668: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b566d: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5670: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5672: pop edi
+        R.esi = (R.pop()) | 0; // 4b5673: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5674: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5675: add esp, 0x200
+        return R.ret(0); // 4b567b: ret 
+      case 0x4b567c:
+        R.push(0x9a70a4); // 4b567c: push 0x9a70a4
+        R.push((R.ebx >>> 0)); // 4b5681: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5682: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5687: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b568a: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b568c: pop edi
+        R.esi = (R.pop()) | 0; // 4b568d: pop esi
+        R.ebx = (R.pop()) | 0; // 4b568e: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b568f: add esp, 0x200
+        return R.ret(0); // 4b5695: ret 
+      case 0x4b5696:
+        R.push(0x9a7080); // 4b5696: push 0x9a7080
+        R.push((R.ebx >>> 0)); // 4b569b: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b569c: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b56a1: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b56a4: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b56a6: pop edi
+        R.esi = (R.pop()) | 0; // 4b56a7: pop esi
+        R.ebx = (R.pop()) | 0; // 4b56a8: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b56a9: add esp, 0x200
+        return R.ret(0); // 4b56af: ret 
+      case 0x4b56b0:
+        R.push(0x9a705c); // 4b56b0: push 0x9a705c
+        R.push((R.ebx >>> 0)); // 4b56b5: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b56b6: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b56bb: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b56be: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b56c0: pop edi
+        R.esi = (R.pop()) | 0; // 4b56c1: pop esi
+        R.ebx = (R.pop()) | 0; // 4b56c2: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b56c3: add esp, 0x200
+        return R.ret(0); // 4b56c9: ret 
+      case 0x4b56ca:
+        R.push(0x9a7044); // 4b56ca: push 0x9a7044
+        R.push((R.ebx >>> 0)); // 4b56cf: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b56d0: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b56d5: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b56d8: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b56da: pop edi
+        R.esi = (R.pop()) | 0; // 4b56db: pop esi
+        R.ebx = (R.pop()) | 0; // 4b56dc: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b56dd: add esp, 0x200
+        return R.ret(0); // 4b56e3: ret 
+      case 0x4b56e4:
+        R.push(0x9a7020); // 4b56e4: push 0x9a7020
+        R.push((R.ebx >>> 0)); // 4b56e9: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b56ea: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b56ef: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b56f2: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b56f4: pop edi
+        R.esi = (R.pop()) | 0; // 4b56f5: pop esi
+        R.ebx = (R.pop()) | 0; // 4b56f6: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b56f7: add esp, 0x200
+        return R.ret(0); // 4b56fd: ret 
+      case 0x4b56fe:
+        R.push(0x9a6ffc); // 4b56fe: push 0x9a6ffc
+        R.push((R.ebx >>> 0)); // 4b5703: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5704: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5709: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b570c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b570e: pop edi
+        R.esi = (R.pop()) | 0; // 4b570f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5710: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5711: add esp, 0x200
+        return R.ret(0); // 4b5717: ret 
+      case 0x4b5718:
+        R.push(0x9a6fe4); // 4b5718: push 0x9a6fe4
+        R.push((R.ebx >>> 0)); // 4b571d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b571e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5723: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5726: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5728: pop edi
+        R.esi = (R.pop()) | 0; // 4b5729: pop esi
+        R.ebx = (R.pop()) | 0; // 4b572a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b572b: add esp, 0x200
+        return R.ret(0); // 4b5731: ret 
+      case 0x4b5732:
+        R.push(0x9a6fc0); // 4b5732: push 0x9a6fc0
+        R.push((R.ebx >>> 0)); // 4b5737: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5738: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b573d: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5740: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5742: pop edi
+        R.esi = (R.pop()) | 0; // 4b5743: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5744: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5745: add esp, 0x200
+        return R.ret(0); // 4b574b: ret 
+      case 0x4b574c:
+        R.push(0x9a6f9c); // 4b574c: push 0x9a6f9c
+        R.push((R.ebx >>> 0)); // 4b5751: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5752: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5757: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b575a: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b575c: pop edi
+        R.esi = (R.pop()) | 0; // 4b575d: pop esi
+        R.ebx = (R.pop()) | 0; // 4b575e: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b575f: add esp, 0x200
+        return R.ret(0); // 4b5765: ret 
+      case 0x4b5766:
+        R.push(0x9a6f90); // 4b5766: push 0x9a6f90
+        R.push((R.ebx >>> 0)); // 4b576b: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b576c: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5771: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5774: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5776: pop edi
+        R.esi = (R.pop()) | 0; // 4b5777: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5778: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5779: add esp, 0x200
+        return R.ret(0); // 4b577f: ret 
+      case 0x4b5780:
+        R.push(0x9a6f7c); // 4b5780: push 0x9a6f7c
+        R.push((R.ebx >>> 0)); // 4b5785: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5786: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b578b: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b578e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5790: pop edi
+        R.esi = (R.pop()) | 0; // 4b5791: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5792: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5793: add esp, 0x200
+        return R.ret(0); // 4b5799: ret 
+      case 0x4b579a:
+        R.push(0x9a6f64); // 4b579a: push 0x9a6f64
+        R.push((R.ebx >>> 0)); // 4b579f: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b57a0: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b57a5: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b57a8: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b57aa: pop edi
+        R.esi = (R.pop()) | 0; // 4b57ab: pop esi
+        R.ebx = (R.pop()) | 0; // 4b57ac: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b57ad: add esp, 0x200
+        return R.ret(0); // 4b57b3: ret 
+      case 0x4b57b4:
+        R.push(0x9a6f58); // 4b57b4: push 0x9a6f58
+        R.push((R.ebx >>> 0)); // 4b57b9: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b57ba: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b57bf: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b57c2: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b57c4: pop edi
+        R.esi = (R.pop()) | 0; // 4b57c5: pop esi
+        R.ebx = (R.pop()) | 0; // 4b57c6: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b57c7: add esp, 0x200
+        return R.ret(0); // 4b57cd: ret 
+      case 0x4b57ce:
+        R.push(0x9a6f44); // 4b57ce: push 0x9a6f44
+        R.push((R.ebx >>> 0)); // 4b57d3: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b57d4: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b57d9: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b57dc: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b57de: pop edi
+        R.esi = (R.pop()) | 0; // 4b57df: pop esi
+        R.ebx = (R.pop()) | 0; // 4b57e0: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b57e1: add esp, 0x200
+        return R.ret(0); // 4b57e7: ret 
+      case 0x4b57e8:
+        R.push(0x9a6f2c); // 4b57e8: push 0x9a6f2c
+        R.push((R.ebx >>> 0)); // 4b57ed: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b57ee: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b57f3: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b57f6: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b57f8: pop edi
+        R.esi = (R.pop()) | 0; // 4b57f9: pop esi
+        R.ebx = (R.pop()) | 0; // 4b57fa: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b57fb: add esp, 0x200
+        return R.ret(0); // 4b5801: ret 
+      case 0x4b5802:
+        R.push(0x9a6f1c); // 4b5802: push 0x9a6f1c
+        R.push((R.ebx >>> 0)); // 4b5807: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5808: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b580d: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5810: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5812: pop edi
+        R.esi = (R.pop()) | 0; // 4b5813: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5814: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5815: add esp, 0x200
+        return R.ret(0); // 4b581b: ret 
+      case 0x4b581c:
+        R.push(0x9a6f08); // 4b581c: push 0x9a6f08
+        R.push((R.ebx >>> 0)); // 4b5821: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5822: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5827: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b582a: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b582c: pop edi
+        R.esi = (R.pop()) | 0; // 4b582d: pop esi
+        R.ebx = (R.pop()) | 0; // 4b582e: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b582f: add esp, 0x200
+        return R.ret(0); // 4b5835: ret 
+      case 0x4b5836:
+        R.push(0x9a6eec); // 4b5836: push 0x9a6eec
+        R.push((R.ebx >>> 0)); // 4b583b: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b583c: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5841: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5844: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5846: pop edi
+        R.esi = (R.pop()) | 0; // 4b5847: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5848: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5849: add esp, 0x200
+        return R.ret(0); // 4b584f: ret 
+      case 0x4b5850:
+        R.push(0x9a6ecc); // 4b5850: push 0x9a6ecc
+        R.push((R.ebx >>> 0)); // 4b5855: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5856: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b585b: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b585e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5860: pop edi
+        R.esi = (R.pop()) | 0; // 4b5861: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5862: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5863: add esp, 0x200
+        return R.ret(0); // 4b5869: ret 
+      case 0x4b586a:
+        R.push(0x9a6eb8); // 4b586a: push 0x9a6eb8
+        R.push((R.ebx >>> 0)); // 4b586f: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5870: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5875: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5878: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b587a: pop edi
+        R.esi = (R.pop()) | 0; // 4b587b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b587c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b587d: add esp, 0x200
+        return R.ret(0); // 4b5883: ret 
+      case 0x4b5884:
+        R.push(0x9a6e9c); // 4b5884: push 0x9a6e9c
+        R.push((R.ebx >>> 0)); // 4b5889: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b588a: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b588f: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5892: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5894: pop edi
+        R.esi = (R.pop()) | 0; // 4b5895: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5896: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5897: add esp, 0x200
+        return R.ret(0); // 4b589d: ret 
+      case 0x4b589e:
+        R.push(0x9a6e80); // 4b589e: push 0x9a6e80
+        R.push((R.ebx >>> 0)); // 4b58a3: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b58a4: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b58a9: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b58ac: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b58ae: pop edi
+        R.esi = (R.pop()) | 0; // 4b58af: pop esi
+        R.ebx = (R.pop()) | 0; // 4b58b0: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b58b1: add esp, 0x200
+        return R.ret(0); // 4b58b7: ret 
+      case 0x4b58b8:
+        R.push(0x9a6e6c); // 4b58b8: push 0x9a6e6c
+        R.push((R.ebx >>> 0)); // 4b58bd: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b58be: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b58c3: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b58c6: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b58c8: pop edi
+        R.esi = (R.pop()) | 0; // 4b58c9: pop esi
+        R.ebx = (R.pop()) | 0; // 4b58ca: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b58cb: add esp, 0x200
+        return R.ret(0); // 4b58d1: ret 
+      case 0x4b58d2:
+        R.push(0x9a6e50); // 4b58d2: push 0x9a6e50
+        R.push((R.ebx >>> 0)); // 4b58d7: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b58d8: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b58dd: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b58e0: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b58e2: pop edi
+        R.esi = (R.pop()) | 0; // 4b58e3: pop esi
+        R.ebx = (R.pop()) | 0; // 4b58e4: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b58e5: add esp, 0x200
+        return R.ret(0); // 4b58eb: ret 
+      case 0x4b58ec:
+        R.push(0x9a6e34); // 4b58ec: push 0x9a6e34
+        R.push((R.ebx >>> 0)); // 4b58f1: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b58f2: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b58f7: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b58fa: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b58fc: pop edi
+        R.esi = (R.pop()) | 0; // 4b58fd: pop esi
+        R.ebx = (R.pop()) | 0; // 4b58fe: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b58ff: add esp, 0x200
+        return R.ret(0); // 4b5905: ret 
+      case 0x4b5906:
+        R.push(0x9a6e20); // 4b5906: push 0x9a6e20
+        R.push((R.ebx >>> 0)); // 4b590b: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b590c: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5911: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5914: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5916: pop edi
+        R.esi = (R.pop()) | 0; // 4b5917: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5918: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5919: add esp, 0x200
+        return R.ret(0); // 4b591f: ret 
+      case 0x4b5920:
+        R.push(0x9a6e04); // 4b5920: push 0x9a6e04
+        R.push((R.ebx >>> 0)); // 4b5925: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5926: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b592b: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b592e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5930: pop edi
+        R.esi = (R.pop()) | 0; // 4b5931: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5932: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5933: add esp, 0x200
+        return R.ret(0); // 4b5939: ret 
+      case 0x4b593a:
+        R.push(0x9a6de4); // 4b593a: push 0x9a6de4
+        R.push((R.ebx >>> 0)); // 4b593f: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5940: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5945: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5948: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b594a: pop edi
+        R.esi = (R.pop()) | 0; // 4b594b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b594c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b594d: add esp, 0x200
+        return R.ret(0); // 4b5953: ret 
+      case 0x4b5954:
+        R.push(0x9a6dd8); // 4b5954: push 0x9a6dd8
+        R.push((R.ebx >>> 0)); // 4b5959: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b595a: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b595f: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5962: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5964: pop edi
+        R.esi = (R.pop()) | 0; // 4b5965: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5966: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5967: add esp, 0x200
+        return R.ret(0); // 4b596d: ret 
+      case 0x4b596e:
+        R.push(0x9a6dc0); // 4b596e: push 0x9a6dc0
+        R.push((R.ebx >>> 0)); // 4b5973: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b5974: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5979: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b597c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b597e: pop edi
+        R.esi = (R.pop()) | 0; // 4b597f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b5980: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b5981: add esp, 0x200
+        return R.ret(0); // 4b5987: ret 
+      case 0x4b5988:
+        R.push(0x9a6da8); // 4b5988: push 0x9a6da8
+        R.push((R.ebx >>> 0)); // 4b598d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b598e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b5993: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b5996: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b5998: pop edi
+        R.esi = (R.pop()) | 0; // 4b5999: pop esi
+        R.ebx = (R.pop()) | 0; // 4b599a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b599b: add esp, 0x200
+        return R.ret(0); // 4b59a1: ret 
+      case 0x4b59a2:
+        R.push(0x9a6d94); // 4b59a2: push 0x9a6d94
+        R.push((R.ebx >>> 0)); // 4b59a7: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b59a8: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b59ad: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b59b0: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b59b2: pop edi
+        R.esi = (R.pop()) | 0; // 4b59b3: pop esi
+        R.ebx = (R.pop()) | 0; // 4b59b4: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b59b5: add esp, 0x200
+        return R.ret(0); // 4b59bb: ret 
+      case 0x4b59bc:
+        R.push(0x9a6d78); // 4b59bc: push 0x9a6d78
+        R.push((R.ebx >>> 0)); // 4b59c1: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b59c2: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b59c7: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b59ca: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b59cc: pop edi
+        R.esi = (R.pop()) | 0; // 4b59cd: pop esi
+        R.ebx = (R.pop()) | 0; // 4b59ce: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b59cf: add esp, 0x200
+        return R.ret(0); // 4b59d5: ret 
+      case 0x4b59d6:
+        R.push(0x9a6d58); // 4b59d6: push 0x9a6d58
+        R.push((R.ebx >>> 0)); // 4b59db: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b59dc: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b59e1: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b59e4: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b59e6: pop edi
+        R.esi = (R.pop()) | 0; // 4b59e7: pop esi
+        R.ebx = (R.pop()) | 0; // 4b59e8: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b59e9: add esp, 0x200
+        return R.ret(0); // 4b59ef: ret 
       case 0x4b59f0:
         R.sub(((R.eax >>> 0) & 0xffff), 0x3fc, 16); // 4b59f0: cmp ax, 0x3fc
         if (!R.cL) { pc = 0x4b5c1b; continue; } // 4b59f4: jge 0x4b5c1b
@@ -2802,7 +3836,7 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
       case 0x4b6bef:
         R.ecx = (R.logic((R.ecx >>> 0) ^ (R.ecx >>> 0), 32)) | 0; // 4b6bef: xor ecx, ecx
         R.ecx = ((R.ecx & 0xffffff00) | (((ROT(RO_4b9ce0_1u, 0x4b9ce0, 1, ((R.eax + 0x4b9ce0) | 0))) & 0xff) << 0)) | 0; // 4b6bf1: mov cl, byte ptr [eax + 0x4b9ce0]
-        pc = [0x4b6bfe, 0x4b6c1d, 0x4b6c37, 0x4b6c51][R.ecx >>> 0]; continue; // 4b6bf7: jmp dword ptr [ecx*4 + 0x4b9c78]
+        pc = [0x4b6bfe, 0x4b6c1d, 0x4b6c37, 0x4b6c51, 0x4b6c6b, 0x4b6c85, 0x4b6ca4, 0x4b6cbe, 0x4b6cd8, 0x4b6cf2, 0x4b6d0c, 0x4b6d2b, 0x4b6d45, 0x4b6d5f, 0x4b6d79, 0x4b6d93, 0x4b6db2, 0x4b6dcc, 0x4b6de6, 0x4b6e00, 0x4b6e1a, 0x4b6e39, 0x4b6e53, 0x4b6e6d, 0x4b6e87, 0x4b878c][R.ecx >>> 0]; continue; // 4b6bf7: jmp dword ptr [ecx*4 + 0x4b9c78]
       case 0x4b6bfe:
         R.push(0xad9c64); // 4b6bfe: push 0xad9c64
         R.push(0x9a613c); // 4b6c03: push 0x9a613c
@@ -2848,6 +3882,241 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
         R.ebx = (R.pop()) | 0; // 4b6c63: pop ebx
         R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6c64: add esp, 0x200
         return R.ret(0); // 4b6c6a: ret 
+      case 0x4b6c6b:
+        R.push(0x9a60dc); // 4b6c6b: push 0x9a60dc
+        R.push((R.ebx >>> 0)); // 4b6c70: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6c71: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6c76: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6c79: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6c7b: pop edi
+        R.esi = (R.pop()) | 0; // 4b6c7c: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6c7d: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6c7e: add esp, 0x200
+        return R.ret(0); // 4b6c84: ret 
+      case 0x4b6c85:
+        R.push(0xad9c64); // 4b6c85: push 0xad9c64
+        R.push(0x9a60b4); // 4b6c8a: push 0x9a60b4
+        R.push((R.ebx >>> 0)); // 4b6c8f: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b6c90: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b6c95: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6c98: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6c9a: pop edi
+        R.esi = (R.pop()) | 0; // 4b6c9b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6c9c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6c9d: add esp, 0x200
+        return R.ret(0); // 4b6ca3: ret 
+      case 0x4b6ca4:
+        R.push(0x9a60a0); // 4b6ca4: push 0x9a60a0
+        R.push((R.ebx >>> 0)); // 4b6ca9: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6caa: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6caf: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6cb2: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6cb4: pop edi
+        R.esi = (R.pop()) | 0; // 4b6cb5: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6cb6: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6cb7: add esp, 0x200
+        return R.ret(0); // 4b6cbd: ret 
+      case 0x4b6cbe:
+        R.push(0x9a6084); // 4b6cbe: push 0x9a6084
+        R.push((R.ebx >>> 0)); // 4b6cc3: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6cc4: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6cc9: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6ccc: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6cce: pop edi
+        R.esi = (R.pop()) | 0; // 4b6ccf: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6cd0: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6cd1: add esp, 0x200
+        return R.ret(0); // 4b6cd7: ret 
+      case 0x4b6cd8:
+        R.push(0x9a606c); // 4b6cd8: push 0x9a606c
+        R.push((R.ebx >>> 0)); // 4b6cdd: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6cde: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6ce3: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6ce6: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6ce8: pop edi
+        R.esi = (R.pop()) | 0; // 4b6ce9: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6cea: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6ceb: add esp, 0x200
+        return R.ret(0); // 4b6cf1: ret 
+      case 0x4b6cf2:
+        R.push(0x9a6054); // 4b6cf2: push 0x9a6054
+        R.push((R.ebx >>> 0)); // 4b6cf7: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6cf8: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6cfd: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6d00: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6d02: pop edi
+        R.esi = (R.pop()) | 0; // 4b6d03: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6d04: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6d05: add esp, 0x200
+        return R.ret(0); // 4b6d0b: ret 
+      case 0x4b6d0c:
+        R.push(0xad9c64); // 4b6d0c: push 0xad9c64
+        R.push(0x9a6028); // 4b6d11: push 0x9a6028
+        R.push((R.ebx >>> 0)); // 4b6d16: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b6d17: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b6d1c: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6d1f: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6d21: pop edi
+        R.esi = (R.pop()) | 0; // 4b6d22: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6d23: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6d24: add esp, 0x200
+        return R.ret(0); // 4b6d2a: ret 
+      case 0x4b6d2b:
+        R.push(0x9a6010); // 4b6d2b: push 0x9a6010
+        R.push((R.ebx >>> 0)); // 4b6d30: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6d31: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6d36: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6d39: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6d3b: pop edi
+        R.esi = (R.pop()) | 0; // 4b6d3c: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6d3d: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6d3e: add esp, 0x200
+        return R.ret(0); // 4b6d44: ret 
+      case 0x4b6d45:
+        R.push(0x9a5ff0); // 4b6d45: push 0x9a5ff0
+        R.push((R.ebx >>> 0)); // 4b6d4a: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6d4b: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6d50: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6d53: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6d55: pop edi
+        R.esi = (R.pop()) | 0; // 4b6d56: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6d57: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6d58: add esp, 0x200
+        return R.ret(0); // 4b6d5e: ret 
+      case 0x4b6d5f:
+        R.push(0x9a5fd4); // 4b6d5f: push 0x9a5fd4
+        R.push((R.ebx >>> 0)); // 4b6d64: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6d65: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6d6a: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6d6d: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6d6f: pop edi
+        R.esi = (R.pop()) | 0; // 4b6d70: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6d71: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6d72: add esp, 0x200
+        return R.ret(0); // 4b6d78: ret 
+      case 0x4b6d79:
+        R.push(0x9a5fb8); // 4b6d79: push 0x9a5fb8
+        R.push((R.ebx >>> 0)); // 4b6d7e: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6d7f: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6d84: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6d87: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6d89: pop edi
+        R.esi = (R.pop()) | 0; // 4b6d8a: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6d8b: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6d8c: add esp, 0x200
+        return R.ret(0); // 4b6d92: ret 
+      case 0x4b6d93:
+        R.push(0xad9c64); // 4b6d93: push 0xad9c64
+        R.push(0x9a5f90); // 4b6d98: push 0x9a5f90
+        R.push((R.ebx >>> 0)); // 4b6d9d: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b6d9e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b6da3: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6da6: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6da8: pop edi
+        R.esi = (R.pop()) | 0; // 4b6da9: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6daa: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6dab: add esp, 0x200
+        return R.ret(0); // 4b6db1: ret 
+      case 0x4b6db2:
+        R.push(0x9a5f78); // 4b6db2: push 0x9a5f78
+        R.push((R.ebx >>> 0)); // 4b6db7: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6db8: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6dbd: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6dc0: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6dc2: pop edi
+        R.esi = (R.pop()) | 0; // 4b6dc3: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6dc4: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6dc5: add esp, 0x200
+        return R.ret(0); // 4b6dcb: ret 
+      case 0x4b6dcc:
+        R.push(0x9a5f5c); // 4b6dcc: push 0x9a5f5c
+        R.push((R.ebx >>> 0)); // 4b6dd1: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6dd2: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6dd7: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6dda: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6ddc: pop edi
+        R.esi = (R.pop()) | 0; // 4b6ddd: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6dde: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6ddf: add esp, 0x200
+        return R.ret(0); // 4b6de5: ret 
+      case 0x4b6de6:
+        R.push(0x9a5f44); // 4b6de6: push 0x9a5f44
+        R.push((R.ebx >>> 0)); // 4b6deb: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6dec: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6df1: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6df4: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6df6: pop edi
+        R.esi = (R.pop()) | 0; // 4b6df7: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6df8: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6df9: add esp, 0x200
+        return R.ret(0); // 4b6dff: ret 
+      case 0x4b6e00:
+        R.push(0x9a5f28); // 4b6e00: push 0x9a5f28
+        R.push((R.ebx >>> 0)); // 4b6e05: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6e06: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6e0b: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6e0e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6e10: pop edi
+        R.esi = (R.pop()) | 0; // 4b6e11: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6e12: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6e13: add esp, 0x200
+        return R.ret(0); // 4b6e19: ret 
+      case 0x4b6e1a:
+        R.push(0xad9c64); // 4b6e1a: push 0xad9c64
+        R.push(0x9a5f00); // 4b6e1f: push 0x9a5f00
+        R.push((R.ebx >>> 0)); // 4b6e24: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b6e25: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b6e2a: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6e2d: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6e2f: pop edi
+        R.esi = (R.pop()) | 0; // 4b6e30: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6e31: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6e32: add esp, 0x200
+        return R.ret(0); // 4b6e38: ret 
+      case 0x4b6e39:
+        R.push(0x9a5eec); // 4b6e39: push 0x9a5eec
+        R.push((R.ebx >>> 0)); // 4b6e3e: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6e3f: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6e44: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6e47: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6e49: pop edi
+        R.esi = (R.pop()) | 0; // 4b6e4a: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6e4b: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6e4c: add esp, 0x200
+        return R.ret(0); // 4b6e52: ret 
+      case 0x4b6e53:
+        R.push(0x9a5ed0); // 4b6e53: push 0x9a5ed0
+        R.push((R.ebx >>> 0)); // 4b6e58: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6e59: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6e5e: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6e61: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6e63: pop edi
+        R.esi = (R.pop()) | 0; // 4b6e64: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6e65: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6e66: add esp, 0x200
+        return R.ret(0); // 4b6e6c: ret 
+      case 0x4b6e6d:
+        R.push(0x9a5eb8); // 4b6e6d: push 0x9a5eb8
+        R.push((R.ebx >>> 0)); // 4b6e72: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6e73: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6e78: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6e7b: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6e7d: pop edi
+        R.esi = (R.pop()) | 0; // 4b6e7e: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6e7f: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6e80: add esp, 0x200
+        return R.ret(0); // 4b6e86: ret 
+      case 0x4b6e87:
+        R.push(0x9a5ea0); // 4b6e87: push 0x9a5ea0
+        R.push((R.ebx >>> 0)); // 4b6e8c: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b6e8d: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b6e92: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b6e95: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b6e97: pop edi
+        R.esi = (R.pop()) | 0; // 4b6e98: pop esi
+        R.ebx = (R.pop()) | 0; // 4b6e99: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b6e9a: add esp, 0x200
+        return R.ret(0); // 4b6ea0: ret 
       case 0x4b6ea1:
         R.sub(((R.eax >>> 0) & 0xffff), 0xa0, 16); // 4b6ea1: cmp ax, 0xa0
         if (!R.cL) { pc = 0x4b722d; continue; } // 4b6ea5: jge 0x4b722d
@@ -3240,7 +4509,7 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
       case 0x4b724b:
         R.ecx = (R.logic((R.ecx >>> 0) ^ (R.ecx >>> 0), 32)) | 0; // 4b724b: xor ecx, ecx
         R.ecx = ((R.ecx & 0xffffff00) | (((ROT(RO_4b9f1c_1u, 0x4b9f1c, 1, ((R.eax + 0x4b9f1c) | 0))) & 0xff) << 0)) | 0; // 4b724d: mov cl, byte ptr [eax + 0x4b9f1c]
-        pc = [0x4b725a, 0x4b7274, 0x4b728e, 0x4b72a8][R.ecx >>> 0]; continue; // 4b7253: jmp dword ptr [ecx*4 + 0x4b9dd0]
+        pc = [0x4b725a, 0x4b7274, 0x4b728e, 0x4b72a8, 0x4b72c2, 0x4b72dc, 0x4b72f6, 0x4b7310, 0x4b732a, 0x4b7344, 0x4b735e, 0x4b7378, 0x4b7392, 0x4b73ac, 0x4b73c6, 0x4b73e0, 0x4b73fa, 0x4b7414, 0x4b742e, 0x4b7448, 0x4b7462, 0x4b7481, 0x4b749b, 0x4b74b5, 0x4b74cf, 0x4b74e9, 0x4b7508, 0x4b7522, 0x4b753c, 0x4b7556, 0x4b7570, 0x4b758f, 0x4b75a9, 0x4b75c3, 0x4b75dd, 0x4b75f7, 0x4b7616, 0x4b7630, 0x4b764a, 0x4b7664, 0x4b562e, 0x4b5648, 0x4b5662, 0x4b567c, 0x4b767e, 0x4b7698, 0x4b56ca, 0x4b76b2, 0x4b76cc, 0x4b5718, 0x4b76e6, 0x4b7700, 0x4b5766, 0x4b771a, 0x4b7734, 0x4b57b4, 0x4b774e, 0x4b7768, 0x4b5802, 0x4b710f, 0x4b7129, 0x4b7143, 0x4b715d, 0x4b7177, 0x4b7782, 0x4b779c, 0x4b77b6, 0x4b77d0, 0x4b77ea, 0x4b7804, 0x4b781e, 0x4b7838, 0x4b7852, 0x4b786c, 0x4b7886, 0x4b78a0, 0x4b78ba, 0x4b78d4, 0x4b78ee, 0x4b7908, 0x4b7922, 0x4b793c, 0x4b878c][R.ecx >>> 0]; continue; // 4b7253: jmp dword ptr [ecx*4 + 0x4b9dd0]
       case 0x4b725a:
         R.push(0x9a5b58); // 4b725a: push 0x9a5b58
         R.push((R.ebx >>> 0)); // 4b725f: push ebx
@@ -3285,6 +4554,714 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
         R.ebx = (R.pop()) | 0; // 4b72ba: pop ebx
         R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b72bb: add esp, 0x200
         return R.ret(0); // 4b72c1: ret 
+      case 0x4b72c2:
+        R.push(0x9a5b08); // 4b72c2: push 0x9a5b08
+        R.push((R.ebx >>> 0)); // 4b72c7: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b72c8: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b72cd: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b72d0: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b72d2: pop edi
+        R.esi = (R.pop()) | 0; // 4b72d3: pop esi
+        R.ebx = (R.pop()) | 0; // 4b72d4: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b72d5: add esp, 0x200
+        return R.ret(0); // 4b72db: ret 
+      case 0x4b72dc:
+        R.push(0x9a5af8); // 4b72dc: push 0x9a5af8
+        R.push((R.ebx >>> 0)); // 4b72e1: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b72e2: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b72e7: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b72ea: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b72ec: pop edi
+        R.esi = (R.pop()) | 0; // 4b72ed: pop esi
+        R.ebx = (R.pop()) | 0; // 4b72ee: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b72ef: add esp, 0x200
+        return R.ret(0); // 4b72f5: ret 
+      case 0x4b72f6:
+        R.push(0x9a5ae0); // 4b72f6: push 0x9a5ae0
+        R.push((R.ebx >>> 0)); // 4b72fb: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b72fc: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7301: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7304: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7306: pop edi
+        R.esi = (R.pop()) | 0; // 4b7307: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7308: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7309: add esp, 0x200
+        return R.ret(0); // 4b730f: ret 
+      case 0x4b7310:
+        R.push(0x9a5ac0); // 4b7310: push 0x9a5ac0
+        R.push((R.ebx >>> 0)); // 4b7315: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7316: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b731b: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b731e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7320: pop edi
+        R.esi = (R.pop()) | 0; // 4b7321: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7322: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7323: add esp, 0x200
+        return R.ret(0); // 4b7329: ret 
+      case 0x4b732a:
+        R.push(0x9a5aa4); // 4b732a: push 0x9a5aa4
+        R.push((R.ebx >>> 0)); // 4b732f: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7330: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7335: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7338: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b733a: pop edi
+        R.esi = (R.pop()) | 0; // 4b733b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b733c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b733d: add esp, 0x200
+        return R.ret(0); // 4b7343: ret 
+      case 0x4b7344:
+        R.push(0x9a5a88); // 4b7344: push 0x9a5a88
+        R.push((R.ebx >>> 0)); // 4b7349: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b734a: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b734f: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7352: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7354: pop edi
+        R.esi = (R.pop()) | 0; // 4b7355: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7356: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7357: add esp, 0x200
+        return R.ret(0); // 4b735d: ret 
+      case 0x4b735e:
+        R.push(0x9a5a74); // 4b735e: push 0x9a5a74
+        R.push((R.ebx >>> 0)); // 4b7363: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7364: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7369: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b736c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b736e: pop edi
+        R.esi = (R.pop()) | 0; // 4b736f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7370: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7371: add esp, 0x200
+        return R.ret(0); // 4b7377: ret 
+      case 0x4b7378:
+        R.push(0x9a5a58); // 4b7378: push 0x9a5a58
+        R.push((R.ebx >>> 0)); // 4b737d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b737e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7383: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7386: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7388: pop edi
+        R.esi = (R.pop()) | 0; // 4b7389: pop esi
+        R.ebx = (R.pop()) | 0; // 4b738a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b738b: add esp, 0x200
+        return R.ret(0); // 4b7391: ret 
+      case 0x4b7392:
+        R.push(0x9a5a34); // 4b7392: push 0x9a5a34
+        R.push((R.ebx >>> 0)); // 4b7397: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7398: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b739d: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b73a0: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b73a2: pop edi
+        R.esi = (R.pop()) | 0; // 4b73a3: pop esi
+        R.ebx = (R.pop()) | 0; // 4b73a4: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b73a5: add esp, 0x200
+        return R.ret(0); // 4b73ab: ret 
+      case 0x4b73ac:
+        R.push(0x9a5a14); // 4b73ac: push 0x9a5a14
+        R.push((R.ebx >>> 0)); // 4b73b1: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b73b2: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b73b7: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b73ba: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b73bc: pop edi
+        R.esi = (R.pop()) | 0; // 4b73bd: pop esi
+        R.ebx = (R.pop()) | 0; // 4b73be: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b73bf: add esp, 0x200
+        return R.ret(0); // 4b73c5: ret 
+      case 0x4b73c6:
+        R.push(0x9a59f4); // 4b73c6: push 0x9a59f4
+        R.push((R.ebx >>> 0)); // 4b73cb: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b73cc: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b73d1: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b73d4: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b73d6: pop edi
+        R.esi = (R.pop()) | 0; // 4b73d7: pop esi
+        R.ebx = (R.pop()) | 0; // 4b73d8: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b73d9: add esp, 0x200
+        return R.ret(0); // 4b73df: ret 
+      case 0x4b73e0:
+        R.push(0x9a59e8); // 4b73e0: push 0x9a59e8
+        R.push((R.ebx >>> 0)); // 4b73e5: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b73e6: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b73eb: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b73ee: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b73f0: pop edi
+        R.esi = (R.pop()) | 0; // 4b73f1: pop esi
+        R.ebx = (R.pop()) | 0; // 4b73f2: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b73f3: add esp, 0x200
+        return R.ret(0); // 4b73f9: ret 
+      case 0x4b73fa:
+        R.push(0x9a59d8); // 4b73fa: push 0x9a59d8
+        R.push((R.ebx >>> 0)); // 4b73ff: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7400: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7405: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7408: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b740a: pop edi
+        R.esi = (R.pop()) | 0; // 4b740b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b740c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b740d: add esp, 0x200
+        return R.ret(0); // 4b7413: ret 
+      case 0x4b7414:
+        R.push(0x9a59c0); // 4b7414: push 0x9a59c0
+        R.push((R.ebx >>> 0)); // 4b7419: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b741a: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b741f: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7422: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7424: pop edi
+        R.esi = (R.pop()) | 0; // 4b7425: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7426: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7427: add esp, 0x200
+        return R.ret(0); // 4b742d: ret 
+      case 0x4b742e:
+        R.push(0x9a59ac); // 4b742e: push 0x9a59ac
+        R.push((R.ebx >>> 0)); // 4b7433: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7434: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7439: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b743c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b743e: pop edi
+        R.esi = (R.pop()) | 0; // 4b743f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7440: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7441: add esp, 0x200
+        return R.ret(0); // 4b7447: ret 
+      case 0x4b7448:
+        R.push(0x9a5998); // 4b7448: push 0x9a5998
+        R.push((R.ebx >>> 0)); // 4b744d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b744e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7453: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7456: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7458: pop edi
+        R.esi = (R.pop()) | 0; // 4b7459: pop esi
+        R.ebx = (R.pop()) | 0; // 4b745a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b745b: add esp, 0x200
+        return R.ret(0); // 4b7461: ret 
+      case 0x4b7462:
+        R.push(0xad9c64); // 4b7462: push 0xad9c64
+        R.push(0x9a5964); // 4b7467: push 0x9a5964
+        R.push((R.ebx >>> 0)); // 4b746c: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b746d: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b7472: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7475: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7477: pop edi
+        R.esi = (R.pop()) | 0; // 4b7478: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7479: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b747a: add esp, 0x200
+        return R.ret(0); // 4b7480: ret 
+      case 0x4b7481:
+        R.push(0x9a5944); // 4b7481: push 0x9a5944
+        R.push((R.ebx >>> 0)); // 4b7486: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7487: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b748c: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b748f: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7491: pop edi
+        R.esi = (R.pop()) | 0; // 4b7492: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7493: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7494: add esp, 0x200
+        return R.ret(0); // 4b749a: ret 
+      case 0x4b749b:
+        R.push(0x9a591c); // 4b749b: push 0x9a591c
+        R.push((R.ebx >>> 0)); // 4b74a0: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b74a1: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b74a6: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b74a9: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b74ab: pop edi
+        R.esi = (R.pop()) | 0; // 4b74ac: pop esi
+        R.ebx = (R.pop()) | 0; // 4b74ad: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b74ae: add esp, 0x200
+        return R.ret(0); // 4b74b4: ret 
+      case 0x4b74b5:
+        R.push(0x9a58f8); // 4b74b5: push 0x9a58f8
+        R.push((R.ebx >>> 0)); // 4b74ba: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b74bb: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b74c0: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b74c3: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b74c5: pop edi
+        R.esi = (R.pop()) | 0; // 4b74c6: pop esi
+        R.ebx = (R.pop()) | 0; // 4b74c7: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b74c8: add esp, 0x200
+        return R.ret(0); // 4b74ce: ret 
+      case 0x4b74cf:
+        R.push(0x9a58d4); // 4b74cf: push 0x9a58d4
+        R.push((R.ebx >>> 0)); // 4b74d4: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b74d5: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b74da: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b74dd: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b74df: pop edi
+        R.esi = (R.pop()) | 0; // 4b74e0: pop esi
+        R.ebx = (R.pop()) | 0; // 4b74e1: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b74e2: add esp, 0x200
+        return R.ret(0); // 4b74e8: ret 
+      case 0x4b74e9:
+        R.push(0xad9c64); // 4b74e9: push 0xad9c64
+        R.push(0x9a58a0); // 4b74ee: push 0x9a58a0
+        R.push((R.ebx >>> 0)); // 4b74f3: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b74f4: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b74f9: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b74fc: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b74fe: pop edi
+        R.esi = (R.pop()) | 0; // 4b74ff: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7500: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7501: add esp, 0x200
+        return R.ret(0); // 4b7507: ret 
+      case 0x4b7508:
+        R.push(0x9a587c); // 4b7508: push 0x9a587c
+        R.push((R.ebx >>> 0)); // 4b750d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b750e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7513: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7516: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7518: pop edi
+        R.esi = (R.pop()) | 0; // 4b7519: pop esi
+        R.ebx = (R.pop()) | 0; // 4b751a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b751b: add esp, 0x200
+        return R.ret(0); // 4b7521: ret 
+      case 0x4b7522:
+        R.push(0x9a5854); // 4b7522: push 0x9a5854
+        R.push((R.ebx >>> 0)); // 4b7527: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7528: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b752d: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7530: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7532: pop edi
+        R.esi = (R.pop()) | 0; // 4b7533: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7534: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7535: add esp, 0x200
+        return R.ret(0); // 4b753b: ret 
+      case 0x4b753c:
+        R.push(0x9a5830); // 4b753c: push 0x9a5830
+        R.push((R.ebx >>> 0)); // 4b7541: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7542: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7547: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b754a: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b754c: pop edi
+        R.esi = (R.pop()) | 0; // 4b754d: pop esi
+        R.ebx = (R.pop()) | 0; // 4b754e: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b754f: add esp, 0x200
+        return R.ret(0); // 4b7555: ret 
+      case 0x4b7556:
+        R.push(0x9a5808); // 4b7556: push 0x9a5808
+        R.push((R.ebx >>> 0)); // 4b755b: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b755c: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7561: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7564: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7566: pop edi
+        R.esi = (R.pop()) | 0; // 4b7567: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7568: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7569: add esp, 0x200
+        return R.ret(0); // 4b756f: ret 
+      case 0x4b7570:
+        R.push(0xad9c64); // 4b7570: push 0xad9c64
+        R.push(0x9a57dc); // 4b7575: push 0x9a57dc
+        R.push((R.ebx >>> 0)); // 4b757a: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b757b: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b7580: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7583: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7585: pop edi
+        R.esi = (R.pop()) | 0; // 4b7586: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7587: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7588: add esp, 0x200
+        return R.ret(0); // 4b758e: ret 
+      case 0x4b758f:
+        R.push(0x9a57c0); // 4b758f: push 0x9a57c0
+        R.push((R.ebx >>> 0)); // 4b7594: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7595: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b759a: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b759d: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b759f: pop edi
+        R.esi = (R.pop()) | 0; // 4b75a0: pop esi
+        R.ebx = (R.pop()) | 0; // 4b75a1: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b75a2: add esp, 0x200
+        return R.ret(0); // 4b75a8: ret 
+      case 0x4b75a9:
+        R.push(0x9a57a0); // 4b75a9: push 0x9a57a0
+        R.push((R.ebx >>> 0)); // 4b75ae: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b75af: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b75b4: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b75b7: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b75b9: pop edi
+        R.esi = (R.pop()) | 0; // 4b75ba: pop esi
+        R.ebx = (R.pop()) | 0; // 4b75bb: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b75bc: add esp, 0x200
+        return R.ret(0); // 4b75c2: ret 
+      case 0x4b75c3:
+        R.push(0x9a5784); // 4b75c3: push 0x9a5784
+        R.push((R.ebx >>> 0)); // 4b75c8: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b75c9: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b75ce: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b75d1: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b75d3: pop edi
+        R.esi = (R.pop()) | 0; // 4b75d4: pop esi
+        R.ebx = (R.pop()) | 0; // 4b75d5: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b75d6: add esp, 0x200
+        return R.ret(0); // 4b75dc: ret 
+      case 0x4b75dd:
+        R.push(0x9a5764); // 4b75dd: push 0x9a5764
+        R.push((R.ebx >>> 0)); // 4b75e2: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b75e3: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b75e8: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b75eb: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b75ed: pop edi
+        R.esi = (R.pop()) | 0; // 4b75ee: pop esi
+        R.ebx = (R.pop()) | 0; // 4b75ef: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b75f0: add esp, 0x200
+        return R.ret(0); // 4b75f6: ret 
+      case 0x4b75f7:
+        R.push(0xad9c64); // 4b75f7: push 0xad9c64
+        R.push(0x9a5734); // 4b75fc: push 0x9a5734
+        R.push((R.ebx >>> 0)); // 4b7601: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b7602: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b7607: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b760a: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b760c: pop edi
+        R.esi = (R.pop()) | 0; // 4b760d: pop esi
+        R.ebx = (R.pop()) | 0; // 4b760e: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b760f: add esp, 0x200
+        return R.ret(0); // 4b7615: ret 
+      case 0x4b7616:
+        R.push(0x9a5718); // 4b7616: push 0x9a5718
+        R.push((R.ebx >>> 0)); // 4b761b: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b761c: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7621: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7624: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7626: pop edi
+        R.esi = (R.pop()) | 0; // 4b7627: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7628: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7629: add esp, 0x200
+        return R.ret(0); // 4b762f: ret 
+      case 0x4b7630:
+        R.push(0x9a56f4); // 4b7630: push 0x9a56f4
+        R.push((R.ebx >>> 0)); // 4b7635: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7636: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b763b: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b763e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7640: pop edi
+        R.esi = (R.pop()) | 0; // 4b7641: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7642: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7643: add esp, 0x200
+        return R.ret(0); // 4b7649: ret 
+      case 0x4b764a:
+        R.push(0x9a56d4); // 4b764a: push 0x9a56d4
+        R.push((R.ebx >>> 0)); // 4b764f: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7650: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7655: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7658: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b765a: pop edi
+        R.esi = (R.pop()) | 0; // 4b765b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b765c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b765d: add esp, 0x200
+        return R.ret(0); // 4b7663: ret 
+      case 0x4b7664:
+        R.push(0x9a56b4); // 4b7664: push 0x9a56b4
+        R.push((R.ebx >>> 0)); // 4b7669: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b766a: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b766f: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7672: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7674: pop edi
+        R.esi = (R.pop()) | 0; // 4b7675: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7676: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7677: add esp, 0x200
+        return R.ret(0); // 4b767d: ret 
+      case 0x4b767e:
+        R.push(0x9a5690); // 4b767e: push 0x9a5690
+        R.push((R.ebx >>> 0)); // 4b7683: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7684: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7689: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b768c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b768e: pop edi
+        R.esi = (R.pop()) | 0; // 4b768f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7690: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7691: add esp, 0x200
+        return R.ret(0); // 4b7697: ret 
+      case 0x4b7698:
+        R.push(0x9a566c); // 4b7698: push 0x9a566c
+        R.push((R.ebx >>> 0)); // 4b769d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b769e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b76a3: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b76a6: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b76a8: pop edi
+        R.esi = (R.pop()) | 0; // 4b76a9: pop esi
+        R.ebx = (R.pop()) | 0; // 4b76aa: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b76ab: add esp, 0x200
+        return R.ret(0); // 4b76b1: ret 
+      case 0x4b76b2:
+        R.push(0x9a5648); // 4b76b2: push 0x9a5648
+        R.push((R.ebx >>> 0)); // 4b76b7: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b76b8: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b76bd: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b76c0: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b76c2: pop edi
+        R.esi = (R.pop()) | 0; // 4b76c3: pop esi
+        R.ebx = (R.pop()) | 0; // 4b76c4: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b76c5: add esp, 0x200
+        return R.ret(0); // 4b76cb: ret 
+      case 0x4b76cc:
+        R.push(0x9a5624); // 4b76cc: push 0x9a5624
+        R.push((R.ebx >>> 0)); // 4b76d1: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b76d2: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b76d7: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b76da: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b76dc: pop edi
+        R.esi = (R.pop()) | 0; // 4b76dd: pop esi
+        R.ebx = (R.pop()) | 0; // 4b76de: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b76df: add esp, 0x200
+        return R.ret(0); // 4b76e5: ret 
+      case 0x4b76e6:
+        R.push(0x9a5600); // 4b76e6: push 0x9a5600
+        R.push((R.ebx >>> 0)); // 4b76eb: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b76ec: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b76f1: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b76f4: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b76f6: pop edi
+        R.esi = (R.pop()) | 0; // 4b76f7: pop esi
+        R.ebx = (R.pop()) | 0; // 4b76f8: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b76f9: add esp, 0x200
+        return R.ret(0); // 4b76ff: ret 
+      case 0x4b7700:
+        R.push(0x9a55dc); // 4b7700: push 0x9a55dc
+        R.push((R.ebx >>> 0)); // 4b7705: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7706: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b770b: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b770e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7710: pop edi
+        R.esi = (R.pop()) | 0; // 4b7711: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7712: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7713: add esp, 0x200
+        return R.ret(0); // 4b7719: ret 
+      case 0x4b771a:
+        R.push(0x9a55c4); // 4b771a: push 0x9a55c4
+        R.push((R.ebx >>> 0)); // 4b771f: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7720: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7725: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7728: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b772a: pop edi
+        R.esi = (R.pop()) | 0; // 4b772b: pop esi
+        R.ebx = (R.pop()) | 0; // 4b772c: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b772d: add esp, 0x200
+        return R.ret(0); // 4b7733: ret 
+      case 0x4b7734:
+        R.push(0x9a55ac); // 4b7734: push 0x9a55ac
+        R.push((R.ebx >>> 0)); // 4b7739: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b773a: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b773f: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7742: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7744: pop edi
+        R.esi = (R.pop()) | 0; // 4b7745: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7746: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7747: add esp, 0x200
+        return R.ret(0); // 4b774d: ret 
+      case 0x4b774e:
+        R.push(0x9a5594); // 4b774e: push 0x9a5594
+        R.push((R.ebx >>> 0)); // 4b7753: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7754: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7759: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b775c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b775e: pop edi
+        R.esi = (R.pop()) | 0; // 4b775f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7760: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7761: add esp, 0x200
+        return R.ret(0); // 4b7767: ret 
+      case 0x4b7768:
+        R.push(0x9a557c); // 4b7768: push 0x9a557c
+        R.push((R.ebx >>> 0)); // 4b776d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b776e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7773: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7776: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7778: pop edi
+        R.esi = (R.pop()) | 0; // 4b7779: pop esi
+        R.ebx = (R.pop()) | 0; // 4b777a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b777b: add esp, 0x200
+        return R.ret(0); // 4b7781: ret 
+      case 0x4b7782:
+        R.push(0x9a5568); // 4b7782: push 0x9a5568
+        R.push((R.ebx >>> 0)); // 4b7787: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7788: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b778d: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7790: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7792: pop edi
+        R.esi = (R.pop()) | 0; // 4b7793: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7794: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7795: add esp, 0x200
+        return R.ret(0); // 4b779b: ret 
+      case 0x4b779c:
+        R.push(0x9a5548); // 4b779c: push 0x9a5548
+        R.push((R.ebx >>> 0)); // 4b77a1: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b77a2: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b77a7: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b77aa: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b77ac: pop edi
+        R.esi = (R.pop()) | 0; // 4b77ad: pop esi
+        R.ebx = (R.pop()) | 0; // 4b77ae: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b77af: add esp, 0x200
+        return R.ret(0); // 4b77b5: ret 
+      case 0x4b77b6:
+        R.push(0x9a5528); // 4b77b6: push 0x9a5528
+        R.push((R.ebx >>> 0)); // 4b77bb: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b77bc: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b77c1: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b77c4: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b77c6: pop edi
+        R.esi = (R.pop()) | 0; // 4b77c7: pop esi
+        R.ebx = (R.pop()) | 0; // 4b77c8: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b77c9: add esp, 0x200
+        return R.ret(0); // 4b77cf: ret 
+      case 0x4b77d0:
+        R.push(0x9a5514); // 4b77d0: push 0x9a5514
+        R.push((R.ebx >>> 0)); // 4b77d5: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b77d6: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b77db: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b77de: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b77e0: pop edi
+        R.esi = (R.pop()) | 0; // 4b77e1: pop esi
+        R.ebx = (R.pop()) | 0; // 4b77e2: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b77e3: add esp, 0x200
+        return R.ret(0); // 4b77e9: ret 
+      case 0x4b77ea:
+        R.push(0x9a54f8); // 4b77ea: push 0x9a54f8
+        R.push((R.ebx >>> 0)); // 4b77ef: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b77f0: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b77f5: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b77f8: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b77fa: pop edi
+        R.esi = (R.pop()) | 0; // 4b77fb: pop esi
+        R.ebx = (R.pop()) | 0; // 4b77fc: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b77fd: add esp, 0x200
+        return R.ret(0); // 4b7803: ret 
+      case 0x4b7804:
+        R.push(0x9a54d8); // 4b7804: push 0x9a54d8
+        R.push((R.ebx >>> 0)); // 4b7809: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b780a: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b780f: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7812: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7814: pop edi
+        R.esi = (R.pop()) | 0; // 4b7815: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7816: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7817: add esp, 0x200
+        return R.ret(0); // 4b781d: ret 
+      case 0x4b781e:
+        R.push(0x9a54c4); // 4b781e: push 0x9a54c4
+        R.push((R.ebx >>> 0)); // 4b7823: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7824: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7829: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b782c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b782e: pop edi
+        R.esi = (R.pop()) | 0; // 4b782f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7830: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7831: add esp, 0x200
+        return R.ret(0); // 4b7837: ret 
+      case 0x4b7838:
+        R.push(0x9a54a8); // 4b7838: push 0x9a54a8
+        R.push((R.ebx >>> 0)); // 4b783d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b783e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7843: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7846: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7848: pop edi
+        R.esi = (R.pop()) | 0; // 4b7849: pop esi
+        R.ebx = (R.pop()) | 0; // 4b784a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b784b: add esp, 0x200
+        return R.ret(0); // 4b7851: ret 
+      case 0x4b7852:
+        R.push(0x9a5488); // 4b7852: push 0x9a5488
+        R.push((R.ebx >>> 0)); // 4b7857: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7858: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b785d: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7860: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7862: pop edi
+        R.esi = (R.pop()) | 0; // 4b7863: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7864: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7865: add esp, 0x200
+        return R.ret(0); // 4b786b: ret 
+      case 0x4b786c:
+        R.push(0x9a5474); // 4b786c: push 0x9a5474
+        R.push((R.ebx >>> 0)); // 4b7871: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7872: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7877: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b787a: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b787c: pop edi
+        R.esi = (R.pop()) | 0; // 4b787d: pop esi
+        R.ebx = (R.pop()) | 0; // 4b787e: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b787f: add esp, 0x200
+        return R.ret(0); // 4b7885: ret 
+      case 0x4b7886:
+        R.push(0x9a5454); // 4b7886: push 0x9a5454
+        R.push((R.ebx >>> 0)); // 4b788b: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b788c: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7891: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7894: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7896: pop edi
+        R.esi = (R.pop()) | 0; // 4b7897: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7898: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7899: add esp, 0x200
+        return R.ret(0); // 4b789f: ret 
+      case 0x4b78a0:
+        R.push(0x9a5434); // 4b78a0: push 0x9a5434
+        R.push((R.ebx >>> 0)); // 4b78a5: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b78a6: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b78ab: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b78ae: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b78b0: pop edi
+        R.esi = (R.pop()) | 0; // 4b78b1: pop esi
+        R.ebx = (R.pop()) | 0; // 4b78b2: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b78b3: add esp, 0x200
+        return R.ret(0); // 4b78b9: ret 
+      case 0x4b78ba:
+        R.push(0x9a5424); // 4b78ba: push 0x9a5424
+        R.push((R.ebx >>> 0)); // 4b78bf: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b78c0: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b78c5: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b78c8: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b78ca: pop edi
+        R.esi = (R.pop()) | 0; // 4b78cb: pop esi
+        R.ebx = (R.pop()) | 0; // 4b78cc: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b78cd: add esp, 0x200
+        return R.ret(0); // 4b78d3: ret 
+      case 0x4b78d4:
+        R.push(0x9a540c); // 4b78d4: push 0x9a540c
+        R.push((R.ebx >>> 0)); // 4b78d9: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b78da: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b78df: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b78e2: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b78e4: pop edi
+        R.esi = (R.pop()) | 0; // 4b78e5: pop esi
+        R.ebx = (R.pop()) | 0; // 4b78e6: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b78e7: add esp, 0x200
+        return R.ret(0); // 4b78ed: ret 
+      case 0x4b78ee:
+        R.push(0x9a53f4); // 4b78ee: push 0x9a53f4
+        R.push((R.ebx >>> 0)); // 4b78f3: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b78f4: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b78f9: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b78fc: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b78fe: pop edi
+        R.esi = (R.pop()) | 0; // 4b78ff: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7900: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7901: add esp, 0x200
+        return R.ret(0); // 4b7907: ret 
+      case 0x4b7908:
+        R.push(0x9a53e0); // 4b7908: push 0x9a53e0
+        R.push((R.ebx >>> 0)); // 4b790d: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b790e: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7913: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7916: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7918: pop edi
+        R.esi = (R.pop()) | 0; // 4b7919: pop esi
+        R.ebx = (R.pop()) | 0; // 4b791a: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b791b: add esp, 0x200
+        return R.ret(0); // 4b7921: ret 
+      case 0x4b7922:
+        R.push(0x9a53c0); // 4b7922: push 0x9a53c0
+        R.push((R.ebx >>> 0)); // 4b7927: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7928: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b792d: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7930: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7932: pop edi
+        R.esi = (R.pop()) | 0; // 4b7933: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7934: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7935: add esp, 0x200
+        return R.ret(0); // 4b793b: ret 
+      case 0x4b793c:
+        R.push(0x9a53a0); // 4b793c: push 0x9a53a0
+        R.push((R.ebx >>> 0)); // 4b7941: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7942: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7947: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b794a: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b794c: pop edi
+        R.esi = (R.pop()) | 0; // 4b794d: pop esi
+        R.ebx = (R.pop()) | 0; // 4b794e: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b794f: add esp, 0x200
+        return R.ret(0); // 4b7955: ret 
       case 0x4b7956:
         R.sub(((R.eax >>> 0) & 0xffff), 0x3fc, 16); // 4b7956: cmp ax, 0x3fc
         if (!R.cL) { pc = 0x4b7975; continue; } // 4b795a: jge 0x4b7975
@@ -3736,7 +5713,7 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
       case 0x4b7d9a:
         R.ecx = (R.logic((R.ecx >>> 0) ^ (R.ecx >>> 0), 32)) | 0; // 4b7d9a: xor ecx, ecx
         R.ecx = ((R.ecx & 0xffffff00) | (((ROT(RO_4ba368_1u, 0x4ba368, 1, ((R.eax + 0x4ba368) | 0))) & 0xff) << 0)) | 0; // 4b7d9c: mov cl, byte ptr [eax + 0x4ba368]
-        pc = [0x4b7da9, 0x4b7dc3, 0x4b7ddd, 0x4b7df7][R.ecx >>> 0]; continue; // 4b7da2: jmp dword ptr [ecx*4 + 0x4ba300]
+        pc = [0x4b7da9, 0x4b7dc3, 0x4b7ddd, 0x4b7df7, 0x4b7e11, 0x4b7e2b, 0x4b7e45, 0x4b7e5f, 0x4b7e79, 0x4b7e93, 0x4b7ead, 0x4b7ec7, 0x4b7ee1, 0x4b7efb, 0x4b7f15, 0x4b7f2f, 0x4b7f49, 0x4b7f63, 0x4b7f7d, 0x4b7f97, 0x4b7fb1, 0x4b7fcb, 0x4b7fe5, 0x4b7fff, 0x4b8019, 0x4b878c][R.ecx >>> 0]; continue; // 4b7da2: jmp dword ptr [ecx*4 + 0x4ba300]
       case 0x4b7da9:
         R.push(0x9a51a8); // 4b7da9: push 0x9a51a8
         R.push((R.ebx >>> 0)); // 4b7dae: push ebx
@@ -3781,6 +5758,237 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
         R.ebx = (R.pop()) | 0; // 4b7e09: pop ebx
         R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7e0a: add esp, 0x200
         return R.ret(0); // 4b7e10: ret 
+      case 0x4b7e11:
+        R.push(0x9a5164); // 4b7e11: push 0x9a5164
+        R.push((R.ebx >>> 0)); // 4b7e16: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7e17: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7e1c: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7e1f: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7e21: pop edi
+        R.esi = (R.pop()) | 0; // 4b7e22: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7e23: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7e24: add esp, 0x200
+        return R.ret(0); // 4b7e2a: ret 
+      case 0x4b7e2b:
+        R.push(0x9a515c); // 4b7e2b: push 0x9a515c
+        R.push((R.ebx >>> 0)); // 4b7e30: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7e31: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7e36: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7e39: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7e3b: pop edi
+        R.esi = (R.pop()) | 0; // 4b7e3c: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7e3d: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7e3e: add esp, 0x200
+        return R.ret(0); // 4b7e44: ret 
+      case 0x4b7e45:
+        R.push(0x9a514c); // 4b7e45: push 0x9a514c
+        R.push((R.ebx >>> 0)); // 4b7e4a: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7e4b: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7e50: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7e53: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7e55: pop edi
+        R.esi = (R.pop()) | 0; // 4b7e56: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7e57: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7e58: add esp, 0x200
+        return R.ret(0); // 4b7e5e: ret 
+      case 0x4b7e5f:
+        R.push(0x9a5138); // 4b7e5f: push 0x9a5138
+        R.push((R.ebx >>> 0)); // 4b7e64: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7e65: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7e6a: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7e6d: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7e6f: pop edi
+        R.esi = (R.pop()) | 0; // 4b7e70: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7e71: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7e72: add esp, 0x200
+        return R.ret(0); // 4b7e78: ret 
+      case 0x4b7e79:
+        R.push(0x9a512c); // 4b7e79: push 0x9a512c
+        R.push((R.ebx >>> 0)); // 4b7e7e: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7e7f: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7e84: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7e87: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7e89: pop edi
+        R.esi = (R.pop()) | 0; // 4b7e8a: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7e8b: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7e8c: add esp, 0x200
+        return R.ret(0); // 4b7e92: ret 
+      case 0x4b7e93:
+        R.push(0x9a5120); // 4b7e93: push 0x9a5120
+        R.push((R.ebx >>> 0)); // 4b7e98: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7e99: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7e9e: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7ea1: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7ea3: pop edi
+        R.esi = (R.pop()) | 0; // 4b7ea4: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7ea5: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7ea6: add esp, 0x200
+        return R.ret(0); // 4b7eac: ret 
+      case 0x4b7ead:
+        R.push(0x9a5114); // 4b7ead: push 0x9a5114
+        R.push((R.ebx >>> 0)); // 4b7eb2: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7eb3: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7eb8: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7ebb: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7ebd: pop edi
+        R.esi = (R.pop()) | 0; // 4b7ebe: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7ebf: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7ec0: add esp, 0x200
+        return R.ret(0); // 4b7ec6: ret 
+      case 0x4b7ec7:
+        R.push(0x9a5104); // 4b7ec7: push 0x9a5104
+        R.push((R.ebx >>> 0)); // 4b7ecc: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7ecd: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7ed2: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7ed5: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7ed7: pop edi
+        R.esi = (R.pop()) | 0; // 4b7ed8: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7ed9: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7eda: add esp, 0x200
+        return R.ret(0); // 4b7ee0: ret 
+      case 0x4b7ee1:
+        R.push(0x9a50f0); // 4b7ee1: push 0x9a50f0
+        R.push((R.ebx >>> 0)); // 4b7ee6: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7ee7: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7eec: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7eef: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7ef1: pop edi
+        R.esi = (R.pop()) | 0; // 4b7ef2: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7ef3: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7ef4: add esp, 0x200
+        return R.ret(0); // 4b7efa: ret 
+      case 0x4b7efb:
+        R.push(0x9a50e0); // 4b7efb: push 0x9a50e0
+        R.push((R.ebx >>> 0)); // 4b7f00: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7f01: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7f06: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7f09: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7f0b: pop edi
+        R.esi = (R.pop()) | 0; // 4b7f0c: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7f0d: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7f0e: add esp, 0x200
+        return R.ret(0); // 4b7f14: ret 
+      case 0x4b7f15:
+        R.push(0x9a50d0); // 4b7f15: push 0x9a50d0
+        R.push((R.ebx >>> 0)); // 4b7f1a: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7f1b: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7f20: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7f23: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7f25: pop edi
+        R.esi = (R.pop()) | 0; // 4b7f26: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7f27: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7f28: add esp, 0x200
+        return R.ret(0); // 4b7f2e: ret 
+      case 0x4b7f2f:
+        R.push(0x9a50c8); // 4b7f2f: push 0x9a50c8
+        R.push((R.ebx >>> 0)); // 4b7f34: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7f35: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7f3a: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7f3d: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7f3f: pop edi
+        R.esi = (R.pop()) | 0; // 4b7f40: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7f41: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7f42: add esp, 0x200
+        return R.ret(0); // 4b7f48: ret 
+      case 0x4b7f49:
+        R.push(0x9a50b8); // 4b7f49: push 0x9a50b8
+        R.push((R.ebx >>> 0)); // 4b7f4e: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7f4f: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7f54: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7f57: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7f59: pop edi
+        R.esi = (R.pop()) | 0; // 4b7f5a: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7f5b: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7f5c: add esp, 0x200
+        return R.ret(0); // 4b7f62: ret 
+      case 0x4b7f63:
+        R.push(0x9a50a4); // 4b7f63: push 0x9a50a4
+        R.push((R.ebx >>> 0)); // 4b7f68: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7f69: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7f6e: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7f71: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7f73: pop edi
+        R.esi = (R.pop()) | 0; // 4b7f74: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7f75: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7f76: add esp, 0x200
+        return R.ret(0); // 4b7f7c: ret 
+      case 0x4b7f7d:
+        R.push(0x9a5094); // 4b7f7d: push 0x9a5094
+        R.push((R.ebx >>> 0)); // 4b7f82: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7f83: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7f88: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7f8b: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7f8d: pop edi
+        R.esi = (R.pop()) | 0; // 4b7f8e: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7f8f: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7f90: add esp, 0x200
+        return R.ret(0); // 4b7f96: ret 
+      case 0x4b7f97:
+        R.push(0x9a5084); // 4b7f97: push 0x9a5084
+        R.push((R.ebx >>> 0)); // 4b7f9c: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7f9d: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7fa2: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7fa5: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7fa7: pop edi
+        R.esi = (R.pop()) | 0; // 4b7fa8: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7fa9: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7faa: add esp, 0x200
+        return R.ret(0); // 4b7fb0: ret 
+      case 0x4b7fb1:
+        R.push(0x9a507c); // 4b7fb1: push 0x9a507c
+        R.push((R.ebx >>> 0)); // 4b7fb6: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7fb7: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7fbc: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7fbf: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7fc1: pop edi
+        R.esi = (R.pop()) | 0; // 4b7fc2: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7fc3: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7fc4: add esp, 0x200
+        return R.ret(0); // 4b7fca: ret 
+      case 0x4b7fcb:
+        R.push(0x9a506c); // 4b7fcb: push 0x9a506c
+        R.push((R.ebx >>> 0)); // 4b7fd0: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7fd1: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7fd6: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7fd9: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7fdb: pop edi
+        R.esi = (R.pop()) | 0; // 4b7fdc: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7fdd: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7fde: add esp, 0x200
+        return R.ret(0); // 4b7fe4: ret 
+      case 0x4b7fe5:
+        R.push(0x9a5058); // 4b7fe5: push 0x9a5058
+        R.push((R.ebx >>> 0)); // 4b7fea: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b7feb: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b7ff0: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b7ff3: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b7ff5: pop edi
+        R.esi = (R.pop()) | 0; // 4b7ff6: pop esi
+        R.ebx = (R.pop()) | 0; // 4b7ff7: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b7ff8: add esp, 0x200
+        return R.ret(0); // 4b7ffe: ret 
+      case 0x4b7fff:
+        R.push(0x9a5048); // 4b7fff: push 0x9a5048
+        R.push((R.ebx >>> 0)); // 4b8004: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b8005: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b800a: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b800d: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b800f: pop edi
+        R.esi = (R.pop()) | 0; // 4b8010: pop esi
+        R.ebx = (R.pop()) | 0; // 4b8011: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b8012: add esp, 0x200
+        return R.ret(0); // 4b8018: ret 
+      case 0x4b8019:
+        R.push(0x9a5038); // 4b8019: push 0x9a5038
+        R.push((R.ebx >>> 0)); // 4b801e: push ebx
+        R.call(0x66f4e0, { n: 2, thisEcx: false, calleeClean: false }); // 4b801f: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0x8, 32)) | 0; // 4b8024: add esp, 8
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b8027: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b8029: pop edi
+        R.esi = (R.pop()) | 0; // 4b802a: pop esi
+        R.ebx = (R.pop()) | 0; // 4b802b: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b802c: add esp, 0x200
+        return R.ret(0); // 4b8032: ret 
       case 0x4b8033:
         R.sub(((R.eax >>> 0) & 0xffff), 0xa0, 16); // 4b8033: cmp ax, 0xa0
         if (!R.cL) { pc = 0x4b83b5; continue; } // 4b8037: jge 0x4b83b5
@@ -4171,7 +6379,7 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
       case 0x4b83d3:
         R.ecx = (R.logic((R.ecx >>> 0) ^ (R.ecx >>> 0), 32)) | 0; // 4b83d3: xor ecx, ecx
         R.ecx = ((R.ecx & 0xffffff00) | (((ROT(RO_4ba5a4_1u, 0x4ba5a4, 1, ((R.eax + 0x4ba5a4) | 0))) & 0xff) << 0)) | 0; // 4b83d5: mov cl, byte ptr [eax + 0x4ba5a4]
-        pc = [0x4b83e2, 0x4b83fc, 0x4b8403, 0x4b840a][R.ecx >>> 0]; continue; // 4b83db: jmp dword ptr [ecx*4 + 0x4ba458]
+        pc = [0x4b83e2, 0x4b83fc, 0x4b8403, 0x4b840a, 0x4b8411, 0x4b8418, 0x4b841f, 0x4b8426, 0x4b842d, 0x4b8434, 0x4b843b, 0x4b8442, 0x4b8449, 0x4b8450, 0x4b8457, 0x4b845e, 0x4b8465, 0x4b846f, 0x4b8479, 0x4b8483, 0x4b848d, 0x4b8497, 0x4b84a1, 0x4b84ab, 0x4b84b5, 0x4b84bf, 0x4b84c9, 0x4b84d3, 0x4b84dd, 0x4b84e7, 0x4b84f1, 0x4b84fb, 0x4b8505, 0x4b850f, 0x4b8519, 0x4b8523, 0x4b852d, 0x4b8537, 0x4b8541, 0x4b854b, 0x4b8555, 0x4b855f, 0x4b8569, 0x4b8573, 0x4b857d, 0x4b8587, 0x4b8591, 0x4b859b, 0x4b85a5, 0x4b85af, 0x4b85b9, 0x4b85c3, 0x4b85cd, 0x4b85ec, 0x4b860b, 0x4b862a, 0x4b8649, 0x4b8668, 0x4b8687, 0x4b86a6, 0x4b86b0, 0x4b86ba, 0x4b86c4, 0x4b86ce, 0x4b86d8, 0x4b86e2, 0x4b86ec, 0x4b86f6, 0x4b8700, 0x4b870a, 0x4b8714, 0x4b871e, 0x4b8728, 0x4b8732, 0x4b873c, 0x4b8746, 0x4b8750, 0x4b875a, 0x4b8764, 0x4b876e, 0x4b8778, 0x4b8782, 0x4b878c][R.ecx >>> 0]; continue; // 4b83db: jmp dword ptr [ecx*4 + 0x4ba458]
       case 0x4b83e2:
         R.push(0x9a751c); // 4b83e2: push 0x9a751c
         pc = 0x4b83e7; continue;
@@ -4194,6 +6402,303 @@ export function f_4b4850(c: CmCtx, ecx: number, args: number[]): number {
       case 0x4b840a:
         R.push(0x9a4e44); // 4b840a: push 0x9a4e44
         pc = 0x4b83e7; continue; // 4b840f: jmp 0x4b83e7
+      case 0x4b8411:
+        R.push(0x9a4e34); // 4b8411: push 0x9a4e34
+        pc = 0x4b83e7; continue; // 4b8416: jmp 0x4b83e7
+      case 0x4b8418:
+        R.push(0x9a4e28); // 4b8418: push 0x9a4e28
+        pc = 0x4b83e7; continue; // 4b841d: jmp 0x4b83e7
+      case 0x4b841f:
+        R.push(0x9a4e14); // 4b841f: push 0x9a4e14
+        pc = 0x4b83e7; continue; // 4b8424: jmp 0x4b83e7
+      case 0x4b8426:
+        R.push(0x9a4e00); // 4b8426: push 0x9a4e00
+        pc = 0x4b83e7; continue; // 4b842b: jmp 0x4b83e7
+      case 0x4b842d:
+        R.push(0x9a4df0); // 4b842d: push 0x9a4df0
+        pc = 0x4b83e7; continue; // 4b8432: jmp 0x4b83e7
+      case 0x4b8434:
+        R.push(0x9a4de0); // 4b8434: push 0x9a4de0
+        pc = 0x4b83e7; continue; // 4b8439: jmp 0x4b83e7
+      case 0x4b843b:
+        R.push(0x9a4dd0); // 4b843b: push 0x9a4dd0
+        pc = 0x4b83e7; continue; // 4b8440: jmp 0x4b83e7
+      case 0x4b8442:
+        R.push(0x9a4dbc); // 4b8442: push 0x9a4dbc
+        pc = 0x4b83e7; continue; // 4b8447: jmp 0x4b83e7
+      case 0x4b8449:
+        R.push(0x9a4da4); // 4b8449: push 0x9a4da4
+        pc = 0x4b83e7; continue; // 4b844e: jmp 0x4b83e7
+      case 0x4b8450:
+        R.push(0x9a4d8c); // 4b8450: push 0x9a4d8c
+        pc = 0x4b83e7; continue; // 4b8455: jmp 0x4b83e7
+      case 0x4b8457:
+        R.push(0x9a4d74); // 4b8457: push 0x9a4d74
+        pc = 0x4b83e7; continue; // 4b845c: jmp 0x4b83e7
+      case 0x4b845e:
+        R.push(0x9a73b8); // 4b845e: push 0x9a73b8
+        pc = 0x4b83e7; continue; // 4b8463: jmp 0x4b83e7
+      case 0x4b8465:
+        R.push(0x9a73a8); // 4b8465: push 0x9a73a8
+        pc = 0x4b83e7; continue; // 4b846a: jmp 0x4b83e7
+      case 0x4b846f:
+        R.push(0x9a4d60); // 4b846f: push 0x9a4d60
+        pc = 0x4b83e7; continue; // 4b8474: jmp 0x4b83e7
+      case 0x4b8479:
+        R.push(0x9a4d50); // 4b8479: push 0x9a4d50
+        pc = 0x4b83e7; continue; // 4b847e: jmp 0x4b83e7
+      case 0x4b8483:
+        R.push(0x9a4d40); // 4b8483: push 0x9a4d40
+        pc = 0x4b83e7; continue; // 4b8488: jmp 0x4b83e7
+      case 0x4b848d:
+        R.push(0x9a4d30); // 4b848d: push 0x9a4d30
+        pc = 0x4b83e7; continue; // 4b8492: jmp 0x4b83e7
+      case 0x4b8497:
+        R.push(0x9a4d1c); // 4b8497: push 0x9a4d1c
+        pc = 0x4b83e7; continue; // 4b849c: jmp 0x4b83e7
+      case 0x4b84a1:
+        R.push(0x9a4d04); // 4b84a1: push 0x9a4d04
+        pc = 0x4b83e7; continue; // 4b84a6: jmp 0x4b83e7
+      case 0x4b84ab:
+        R.push(0x9a4cf0); // 4b84ab: push 0x9a4cf0
+        pc = 0x4b83e7; continue; // 4b84b0: jmp 0x4b83e7
+      case 0x4b84b5:
+        R.push(0x9a4cdc); // 4b84b5: push 0x9a4cdc
+        pc = 0x4b83e7; continue; // 4b84ba: jmp 0x4b83e7
+      case 0x4b84bf:
+        R.push(0x9a4ccc); // 4b84bf: push 0x9a4ccc
+        pc = 0x4b83e7; continue; // 4b84c4: jmp 0x4b83e7
+      case 0x4b84c9:
+        R.push(0x9a4cb8); // 4b84c9: push 0x9a4cb8
+        pc = 0x4b83e7; continue; // 4b84ce: jmp 0x4b83e7
+      case 0x4b84d3:
+        R.push(0x9a4ca0); // 4b84d3: push 0x9a4ca0
+        pc = 0x4b83e7; continue; // 4b84d8: jmp 0x4b83e7
+      case 0x4b84dd:
+        R.push(0x9a4c8c); // 4b84dd: push 0x9a4c8c
+        pc = 0x4b83e7; continue; // 4b84e2: jmp 0x4b83e7
+      case 0x4b84e7:
+        R.push(0x9a4c78); // 4b84e7: push 0x9a4c78
+        pc = 0x4b83e7; continue; // 4b84ec: jmp 0x4b83e7
+      case 0x4b84f1:
+        R.push(0x9a4c6c); // 4b84f1: push 0x9a4c6c
+        pc = 0x4b83e7; continue; // 4b84f6: jmp 0x4b83e7
+      case 0x4b84fb:
+        R.push(0x9a4c5c); // 4b84fb: push 0x9a4c5c
+        pc = 0x4b83e7; continue; // 4b8500: jmp 0x4b83e7
+      case 0x4b8505:
+        R.push(0x9a4c48); // 4b8505: push 0x9a4c48
+        pc = 0x4b83e7; continue; // 4b850a: jmp 0x4b83e7
+      case 0x4b850f:
+        R.push(0x9a4c38); // 4b850f: push 0x9a4c38
+        pc = 0x4b83e7; continue; // 4b8514: jmp 0x4b83e7
+      case 0x4b8519:
+        R.push(0x9a4c28); // 4b8519: push 0x9a4c28
+        pc = 0x4b83e7; continue; // 4b851e: jmp 0x4b83e7
+      case 0x4b8523:
+        R.push(0x9a4c1c); // 4b8523: push 0x9a4c1c
+        pc = 0x4b83e7; continue; // 4b8528: jmp 0x4b83e7
+      case 0x4b852d:
+        R.push(0x9a4c08); // 4b852d: push 0x9a4c08
+        pc = 0x4b83e7; continue; // 4b8532: jmp 0x4b83e7
+      case 0x4b8537:
+        R.push(0x9a4bf4); // 4b8537: push 0x9a4bf4
+        pc = 0x4b83e7; continue; // 4b853c: jmp 0x4b83e7
+      case 0x4b8541:
+        R.push(0x9a4be0); // 4b8541: push 0x9a4be0
+        pc = 0x4b83e7; continue; // 4b8546: jmp 0x4b83e7
+      case 0x4b854b:
+        R.push(0x9a4bcc); // 4b854b: push 0x9a4bcc
+        pc = 0x4b83e7; continue; // 4b8550: jmp 0x4b83e7
+      case 0x4b8555:
+        R.push(0x9a4bc0); // 4b8555: push 0x9a4bc0
+        pc = 0x4b83e7; continue; // 4b855a: jmp 0x4b83e7
+      case 0x4b855f:
+        R.push(0x9a4bac); // 4b855f: push 0x9a4bac
+        pc = 0x4b83e7; continue; // 4b8564: jmp 0x4b83e7
+      case 0x4b8569:
+        R.push(0x9a4b98); // 4b8569: push 0x9a4b98
+        pc = 0x4b83e7; continue; // 4b856e: jmp 0x4b83e7
+      case 0x4b8573:
+        R.push(0x9a4b90); // 4b8573: push 0x9a4b90
+        pc = 0x4b83e7; continue; // 4b8578: jmp 0x4b83e7
+      case 0x4b857d:
+        R.push(0x9a4b80); // 4b857d: push 0x9a4b80
+        pc = 0x4b83e7; continue; // 4b8582: jmp 0x4b83e7
+      case 0x4b8587:
+        R.push(0x9a4b70); // 4b8587: push 0x9a4b70
+        pc = 0x4b83e7; continue; // 4b858c: jmp 0x4b83e7
+      case 0x4b8591:
+        R.push(0x9a4b68); // 4b8591: push 0x9a4b68
+        pc = 0x4b83e7; continue; // 4b8596: jmp 0x4b83e7
+      case 0x4b859b:
+        R.push(0x9a4b58); // 4b859b: push 0x9a4b58
+        pc = 0x4b83e7; continue; // 4b85a0: jmp 0x4b83e7
+      case 0x4b85a5:
+        R.push(0x9a4b48); // 4b85a5: push 0x9a4b48
+        pc = 0x4b83e7; continue; // 4b85aa: jmp 0x4b83e7
+      case 0x4b85af:
+        R.push(0x9a4b40); // 4b85af: push 0x9a4b40
+        pc = 0x4b83e7; continue; // 4b85b4: jmp 0x4b83e7
+      case 0x4b85b9:
+        R.push(0x9a4b30); // 4b85b9: push 0x9a4b30
+        pc = 0x4b83e7; continue; // 4b85be: jmp 0x4b83e7
+      case 0x4b85c3:
+        R.push(0x9a4b20); // 4b85c3: push 0x9a4b20
+        pc = 0x4b83e7; continue; // 4b85c8: jmp 0x4b83e7
+      case 0x4b85cd:
+        R.push(0xad9c64); // 4b85cd: push 0xad9c64
+        R.push(0x9a4af4); // 4b85d2: push 0x9a4af4
+        R.push((R.ebx >>> 0)); // 4b85d7: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b85d8: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b85dd: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b85e0: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b85e2: pop edi
+        R.esi = (R.pop()) | 0; // 4b85e3: pop esi
+        R.ebx = (R.pop()) | 0; // 4b85e4: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b85e5: add esp, 0x200
+        return R.ret(0); // 4b85eb: ret 
+      case 0x4b85ec:
+        R.push(0xad9c64); // 4b85ec: push 0xad9c64
+        R.push(0x9a4ac0); // 4b85f1: push 0x9a4ac0
+        R.push((R.ebx >>> 0)); // 4b85f6: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b85f7: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b85fc: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b85ff: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b8601: pop edi
+        R.esi = (R.pop()) | 0; // 4b8602: pop esi
+        R.ebx = (R.pop()) | 0; // 4b8603: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b8604: add esp, 0x200
+        return R.ret(0); // 4b860a: ret 
+      case 0x4b860b:
+        R.push(0xad9c64); // 4b860b: push 0xad9c64
+        R.push(0x9a4a8c); // 4b8610: push 0x9a4a8c
+        R.push((R.ebx >>> 0)); // 4b8615: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b8616: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b861b: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b861e: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b8620: pop edi
+        R.esi = (R.pop()) | 0; // 4b8621: pop esi
+        R.ebx = (R.pop()) | 0; // 4b8622: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b8623: add esp, 0x200
+        return R.ret(0); // 4b8629: ret 
+      case 0x4b862a:
+        R.push(0xad9c64); // 4b862a: push 0xad9c64
+        R.push(0x9a4a60); // 4b862f: push 0x9a4a60
+        R.push((R.ebx >>> 0)); // 4b8634: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b8635: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b863a: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b863d: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b863f: pop edi
+        R.esi = (R.pop()) | 0; // 4b8640: pop esi
+        R.ebx = (R.pop()) | 0; // 4b8641: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b8642: add esp, 0x200
+        return R.ret(0); // 4b8648: ret 
+      case 0x4b8649:
+        R.push(0xad9c64); // 4b8649: push 0xad9c64
+        R.push(0x9a4a2c); // 4b864e: push 0x9a4a2c
+        R.push((R.ebx >>> 0)); // 4b8653: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b8654: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b8659: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b865c: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b865e: pop edi
+        R.esi = (R.pop()) | 0; // 4b865f: pop esi
+        R.ebx = (R.pop()) | 0; // 4b8660: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b8661: add esp, 0x200
+        return R.ret(0); // 4b8667: ret 
+      case 0x4b8668:
+        R.push(0xad9c64); // 4b8668: push 0xad9c64
+        R.push(0x9a49f8); // 4b866d: push 0x9a49f8
+        R.push((R.ebx >>> 0)); // 4b8672: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b8673: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b8678: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b867b: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b867d: pop edi
+        R.esi = (R.pop()) | 0; // 4b867e: pop esi
+        R.ebx = (R.pop()) | 0; // 4b867f: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b8680: add esp, 0x200
+        return R.ret(0); // 4b8686: ret 
+      case 0x4b8687:
+        R.push(0xad9c64); // 4b8687: push 0xad9c64
+        R.push(0x9a49d0); // 4b868c: push 0x9a49d0
+        R.push((R.ebx >>> 0)); // 4b8691: push ebx
+        R.call(0x66f4e0, { n: 3, thisEcx: false, calleeClean: false }); // 4b8692: call 0x66f4e0
+        R.esp = (R.add((R.esp >>> 0), 0xc, 32)) | 0; // 4b8697: add esp, 0xc
+        R.eax = ((R.ebx >>> 0)) | 0; // 4b869a: mov eax, ebx
+        R.edi = (R.pop()) | 0; // 4b869c: pop edi
+        R.esi = (R.pop()) | 0; // 4b869d: pop esi
+        R.ebx = (R.pop()) | 0; // 4b869e: pop ebx
+        R.esp = (R.add((R.esp >>> 0), 0x200, 32)) | 0; // 4b869f: add esp, 0x200
+        return R.ret(0); // 4b86a5: ret 
+      case 0x4b86a6:
+        R.push(0x9a4ee0); // 4b86a6: push 0x9a4ee0
+        pc = 0x4b83e7; continue; // 4b86ab: jmp 0x4b83e7
+      case 0x4b86b0:
+        R.push(0x9a4ecc); // 4b86b0: push 0x9a4ecc
+        pc = 0x4b83e7; continue; // 4b86b5: jmp 0x4b83e7
+      case 0x4b86ba:
+        R.push(0x9a4eb8); // 4b86ba: push 0x9a4eb8
+        pc = 0x4b83e7; continue; // 4b86bf: jmp 0x4b83e7
+      case 0x4b86c4:
+        R.push(0x9a4ea4); // 4b86c4: push 0x9a4ea4
+        pc = 0x4b83e7; continue; // 4b86c9: jmp 0x4b83e7
+      case 0x4b86ce:
+        R.push(0x9a4e90); // 4b86ce: push 0x9a4e90
+        pc = 0x4b83e7; continue; // 4b86d3: jmp 0x4b83e7
+      case 0x4b86d8:
+        R.push(0x9a49c4); // 4b86d8: push 0x9a49c4
+        pc = 0x4b83e7; continue; // 4b86dd: jmp 0x4b83e7
+      case 0x4b86e2:
+        R.push(0x9a49b0); // 4b86e2: push 0x9a49b0
+        pc = 0x4b83e7; continue; // 4b86e7: jmp 0x4b83e7
+      case 0x4b86ec:
+        R.push(0x9a499c); // 4b86ec: push 0x9a499c
+        pc = 0x4b83e7; continue; // 4b86f1: jmp 0x4b83e7
+      case 0x4b86f6:
+        R.push(0x9a6eb8); // 4b86f6: push 0x9a6eb8
+        pc = 0x4b83e7; continue; // 4b86fb: jmp 0x4b83e7
+      case 0x4b8700:
+        R.push(0x9a4984); // 4b8700: push 0x9a4984
+        pc = 0x4b83e7; continue; // 4b8705: jmp 0x4b83e7
+      case 0x4b870a:
+        R.push(0x9a496c); // 4b870a: push 0x9a496c
+        pc = 0x4b83e7; continue; // 4b870f: jmp 0x4b83e7
+      case 0x4b8714:
+        R.push(0x9a6e6c); // 4b8714: push 0x9a6e6c
+        pc = 0x4b83e7; continue; // 4b8719: jmp 0x4b83e7
+      case 0x4b871e:
+        R.push(0x9a4954); // 4b871e: push 0x9a4954
+        pc = 0x4b83e7; continue; // 4b8723: jmp 0x4b83e7
+      case 0x4b8728:
+        R.push(0x9a493c); // 4b8728: push 0x9a493c
+        pc = 0x4b83e7; continue; // 4b872d: jmp 0x4b83e7
+      case 0x4b8732:
+        R.push(0x9a492c); // 4b8732: push 0x9a492c
+        pc = 0x4b83e7; continue; // 4b8737: jmp 0x4b83e7
+      case 0x4b873c:
+        R.push(0x9a4918); // 4b873c: push 0x9a4918
+        pc = 0x4b83e7; continue; // 4b8741: jmp 0x4b83e7
+      case 0x4b8746:
+        R.push(0x9a4904); // 4b8746: push 0x9a4904
+        pc = 0x4b83e7; continue; // 4b874b: jmp 0x4b83e7
+      case 0x4b8750:
+        R.push(0x9a6dd8); // 4b8750: push 0x9a6dd8
+        pc = 0x4b83e7; continue; // 4b8755: jmp 0x4b83e7
+      case 0x4b875a:
+        R.push(0x9a48f0); // 4b875a: push 0x9a48f0
+        pc = 0x4b83e7; continue; // 4b875f: jmp 0x4b83e7
+      case 0x4b8764:
+        R.push(0x9a48dc); // 4b8764: push 0x9a48dc
+        pc = 0x4b83e7; continue; // 4b8769: jmp 0x4b83e7
+      case 0x4b876e:
+        R.push(0x9a48cc); // 4b876e: push 0x9a48cc
+        pc = 0x4b83e7; continue; // 4b8773: jmp 0x4b83e7
+      case 0x4b8778:
+        R.push(0x9a48b8); // 4b8778: push 0x9a48b8
+        pc = 0x4b83e7; continue; // 4b877d: jmp 0x4b83e7
+      case 0x4b8782:
+        R.push(0x9a48a4); // 4b8782: push 0x9a48a4
+        pc = 0x4b83e7; continue; // 4b8787: jmp 0x4b83e7
       case 0x4b878c:
         R.push((R.esi >>> 0)); // 4b878c: push esi
         R.push(0x9a51b0); // 4b878d: push 0x9a51b0

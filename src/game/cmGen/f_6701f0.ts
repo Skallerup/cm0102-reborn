@@ -28,7 +28,7 @@ export function f_6701f0(c: CmCtx, ecx: number, args: number[]): number {
   const R = enter(c, ecx, args);
   let pc = 0x6701f0;
   for (;;) {
-    if (TRACE.on) TRACE.f!(pc, R);
+    if (TRACE.on) { const np = TRACE.f!(pc, R); if (np) pc = np; }
     switch (pc) {
       case 0x6701f0:
         R.eax = (0x2808) | 0; // 6701f0: mov eax, 0x2808
@@ -24235,7 +24235,11 @@ export function f_6701f0(c: CmCtx, ecx: number, args: number[]): number {
       case 0x67bd6f:
         R.ecx = (R.logic((R.ecx >>> 0) ^ (R.ecx >>> 0), 32)) | 0; // 67bd6f: xor ecx, ecx
         R.ecx = ((R.ecx & 0xffffff00) | (((ROT(RO_6811dc_1u, 0x6811dc, 1, ((R.eax + 0x6811dc) | 0))) & 0xff) << 0)) | 0; // 67bd71: mov cl, byte ptr [eax + 0x6811dc]
-        pc = [0x67bd8f, 0x67bda0, 0x67bdae, 0x67bdbc][R.ecx >>> 0]; continue; // 67bd77: jmp dword ptr [ecx*4 + 0x6811c0]
+        pc = [0x67bd8f, 0x67bda0, 0x67bdae, 0x67bdbc, 0x67bd7e, 0x67bdca, 0x67be20][R.ecx >>> 0]; continue; // 67bd77: jmp dword ptr [ecx*4 + 0x6811c0]
+      case 0x67bd7e:
+        R.edx = (((R.esp + 0x818) | 0)) | 0; // 67bd7e: lea edx, [esp + 0x818]
+        R.edi = (0x9f14c0) | 0; // 67bd85: mov edi, 0x9f14c0
+        pc = 0x67be2c; continue; // 67bd8a: jmp 0x67be2c
       case 0x67bd8f:
         R.edx = (((R.esp + 0x818) | 0)) | 0; // 67bd8f: lea edx, [esp + 0x818]
         R.edi = (0x9eecd0) | 0; // 67bd96: mov edi, 0x9eecd0
@@ -24252,6 +24256,9 @@ export function f_6701f0(c: CmCtx, ecx: number, args: number[]): number {
         R.edx = (((R.esp + 0x818) | 0)) | 0; // 67bdbc: lea edx, [esp + 0x818]
         R.edi = (0x9f07b0) | 0; // 67bdc3: mov edi, 0x9f07b0
         pc = 0x67be2c; continue; // 67bdc8: jmp 0x67be2c
+      case 0x67bdca:
+        R.m.w8(((R.esp + 0x818) | 0) >>> 0, 0x0); // 67bdca: mov byte ptr [esp + 0x818], 0
+        pc = 0x67be49; continue; // 67bdd2: jmp 0x67be49
       case 0x67bdd4:
         R.eax = (((R.m.u8(((R.esp + 0x2828) | 0) >>> 0)) << 24 >> 24)) | 0; // 67bdd4: movsx eax, byte ptr [esp + 0x2828]
         R.sub((R.eax >>> 0), 0x4, 32); // 67bddc: cmp eax, 4
@@ -25469,7 +25476,7 @@ export function f_6701f0(c: CmCtx, ecx: number, args: number[]): number {
       case 0x67c7ca:
         R.ecx = (R.logic((R.ecx >>> 0) ^ (R.ecx >>> 0), 32)) | 0; // 67c7ca: xor ecx, ecx
         R.ecx = ((R.ecx & 0xffffff00) | (((ROT(RO_681374_1u, 0x681374, 1, ((R.eax + 0x681374) | 0))) & 0xff) << 0)) | 0; // 67c7cc: mov cl, byte ptr [eax + 0x681374]
-        pc = [0x67c7d9, 0x67c7ea, 0x67c7fb, 0x67c80c][R.ecx >>> 0]; continue; // 67c7d2: jmp dword ptr [ecx*4 + 0x681358]
+        pc = [0x67c7d9, 0x67c7ea, 0x67c7fb, 0x67c80c, 0x67c81d, 0x67c898, 0x67c8de][R.ecx >>> 0]; continue; // 67c7d2: jmp dword ptr [ecx*4 + 0x681358]
       case 0x67c7d9:
         R.edx = (((R.esp + 0x818) | 0)) | 0; // 67c7d9: lea edx, [esp + 0x818]
         R.edi = (0x9f14c0) | 0; // 67c7e0: mov edi, 0x9f14c0
@@ -25486,6 +25493,10 @@ export function f_6701f0(c: CmCtx, ecx: number, args: number[]): number {
         R.edx = (((R.esp + 0x818) | 0)) | 0; // 67c80c: lea edx, [esp + 0x818]
         R.edi = (0x9ee9b8) | 0; // 67c813: mov edi, 0x9ee9b8
         pc = 0x67c8ea; continue; // 67c818: jmp 0x67c8ea
+      case 0x67c81d:
+        R.edx = (((R.esp + 0x818) | 0)) | 0; // 67c81d: lea edx, [esp + 0x818]
+        R.edi = (0x9ee9b0) | 0; // 67c824: mov edi, 0x9ee9b0
+        pc = 0x67c8ea; continue; // 67c829: jmp 0x67c8ea
       case 0x67c82e:
         R.eax = (((R.m.u8(((R.esp + 0x2828) | 0) >>> 0)) << 24 >> 24)) | 0; // 67c82e: movsx eax, byte ptr [esp + 0x2828]
         R.sub((R.eax >>> 0), 0x5, 32); // 67c836: cmp eax, 5
