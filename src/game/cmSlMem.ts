@@ -10,6 +10,7 @@ import type { GameState, Player, Staff } from './types';
 import { type CmCtx, type CmMem, G, SparseMem, writeMonthTables, cmAfter2330, writeDate2330 } from './cmMem';
 import { writeHolidayMem } from './cmHoliday';
 import { writeEuroMem } from './cmEuroMem';
+import { cmMaxContractYears } from './cmTransferRules';
 import { cmMemCall, installMemIdf, rowNoContract, staffClubHist, writeHumanMgr, scanOf, writeKeyIds, writeLoanContract, LOAN_IX, KEY_NATIONS, OTHER_GLOBALS, NAT7F, STAFF0, PREC0, CLUB0, NAT0, DIV0, FIN0, K0, ROWS0, TM0, PTRS, natSquadClubs, type WageMem } from './cmWageGame';
 import type { WantMem } from './cmContractGame';
 import { getMaxWage_5968d0, recalcWages_598370 } from './cmMaxWage';
@@ -716,7 +717,8 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
 
   SLMEM_T.b += tnow() - tq; tq = tnow();
   // ---------------------------------------------------------------- buildWantMem's felter (uden personerne)
-  m.w8(0xa83608, 10);
+  // [0xa83608]: største kontraktlængde – 10 i exe'en, 5 fra FIFA's nye transfersystem (0x5cdb64, 1/9-01) som buildWantMem (før altid 10 her)
+  m.w8(0xa83608, cmMaxContractYears(g));
   writeMonthTables(m);
   const contOf = (name: string | undefined) => {
     if (!name) return 0;
