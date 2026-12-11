@@ -24,8 +24,8 @@
 //            Hvad +0x9a05 styrer i kampene (0x600a50, 0x6dbb10, 0x7e6f70): reserveholdets kampe (fixture +0x40/+0x41) – originalen har ingen
 //            reservekampe for klubberne i de spilbare ligaer (cmReserves.ts), så valget mærkes ikke i 2001/02-databasen.
 import type { GameState, Player } from './types';
-import { cmActive, cmLogic } from './cmPlayerData';
-import { moveSquadOnly, setClub, squad } from './state';
+import { cmActive, cmGenerated, cmLogic } from './cmPlayerData';
+import { loanedOut, moveSquadOnly, setClub, squad } from './state';
 import { msvcQsort } from './engine/grid/loop';
 
 /** [moderklubbens navne, B-holdets navne] pr. par – 0x6146b0's navne for 0x540a50's globaler */
@@ -179,6 +179,16 @@ export function financeClub(g: GameState, cid: number): number {
 
 /** 0x85e960 (0x85ea42–0x85ea69) og 0x4cf5f0 (0x4cf65b–0x4cf679): kontraktens klub for en klub – B-holdets er moderklubbens */
 export const contractClub = financeClub;
+
+/** 0x541f90(klub, liste, flag): klubbens trupliste +0xd7 (egne og de udlejede – de står i begge klubbers liste, state.ts loanedOut).
+ *  Uden partner (0x540a50(klub, 0, 1) = 0, 0x542031 → 0x5420bf) kopieres de 50 pladser som de er; med partner (begge veje – også et B-holds
+ *  moderklub) først klubbens rigtige spillere (id < [0xae2364]), så partnerens (0x542070–0x542099), højst 50 (flag 0) / 100 (flag 1) */
+export function clubSquadList(g: GameState, cid: number, flag: 0 | 1 = 0): Player[] {
+  const own = (c: number) => squad(c).concat(loanedOut(g, c));
+  const link = linkedClub(g, cid);
+  if (!link) return own(cid).slice(0, 50);
+  return own(cid).concat(own(link.other)).filter((p) => !cmGenerated(g, p)).slice(0, flag ? 100 : 50);
+}
 
 /** 0x542740 club_has_reserve_team (klubber – landsholdenes gren bruges ikke af spillet) */
 export function hasReserveTeam(g: GameState, cid: number): boolean {

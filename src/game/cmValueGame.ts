@@ -21,6 +21,7 @@ import { hasActiveReleaseClause_867b50 } from './cmContractWant';
 import { clubAt, getContract } from './cmMem';
 import { humanClub_600a50, writeHumanMgr } from './cmWageGame';
 import { cmActive, cmLogic } from './cmPlayerData';
+import { clubSquadList } from './cmBTeam';
 import { isHumanClub } from './humans';
 import { cmGbp } from './cmMoney';
 import { cmValuesPersist } from './cmValuePersist';
@@ -144,11 +145,13 @@ export const VALUE_STATS = { days: 0, n: 0, ms: 0 };
 /** 0x59ef0a (process_club_finance_events 0x59ed70, cmFinEvents.ts): menneskets klub går i betalingsstandsning – spillernes +0x52 sættes ned til
  *  0x4d0c60(spiller, klub, 0, −1, 1) (de 50 i truppen med kontrakt i klubben), og kontraktens +0x4e får 4 (egen udbudspris væk – Player.cmAsk) */
 export function cmReceivershipValues(g: GameState, cid: number): void {
-  const ps = Object.values(g.players).filter((p) => p.club === cid && !p.loan && p.contract && !p.virtual);
+  // 0x59ef12: 0x541f90(klub, liste, 0); 0x59ef42 0x4cf5a0 – hovedkontraktens klub skal være klubben: de udlejede tæller (hovedkontrakten er
+  // hjemme), de lejede ikke, og B-holdsspillere med kontrakt i moderklubben (Player.cmCon) tæller hos den. Før kun de hjemmeværende uden leje
+  const ps = clubSquadList(g, cid).filter((p) => p.contract && !p.virtual && (p.loan?.from ?? p.cmCon ?? p.club) === cid);
   if (!ps.length) return;
   const M = cmValueMem(g, [cid]);
   const club = M.W.clubOf(cid), k = cmGbp(g, cid);
-  for (const p of ps.slice(0, 50)) {
+  for (const p of ps) {
     const st = M.W.staffOf(p);
     if (!st) continue;
     const v = playerValue_4d0c60(M.c, st, club, 0, -1, 1) | 0;

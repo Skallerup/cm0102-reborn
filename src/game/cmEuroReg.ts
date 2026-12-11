@@ -22,7 +22,7 @@
 // holdposten 0x76 bytes og en kamppost – ikke staff.)
 // Menneskets klub: European Squad (euroSquad.ts, skærmen 0x47a9e0 kalder 0x85aae0 med flag 1) – ikke her.
 import type { GameState } from './types';
-import { squad } from './state';
+import { clubSquadList } from './cmBTeam';
 import { isHumanClub } from './humans';
 import { cmDate } from './cmCalendar';
 import { cmGeneratedNow, cmLogic } from './cmPlayerData';
@@ -95,7 +95,8 @@ export function euroSelect(regs: number[], stage: number, flag: boolean, score: 
 
 /** 0x85aae0(klub, fase, 0) på vores spil */
 export function cmEuroRegClub(g: GameState, cid: number, stage: number): number {
-  const cands = squad(cid).slice(0, 50).filter((p) =>
+  // 0x85ab0a: 0x541f90(klub, liste, 0) – med B-hold også dets spillere (de udlejede falder fra på 0x4cf6d0)
+  const cands = clubSquadList(g, cid).filter((p) =>
     !cmGeneratedNow(p) && p.contract?.cmType !== 5 && !p.loan && !((p.cmEuroReg ?? 0) & 0x18));
   const sc = cmEuroRoleScorer(g, cid);
   const r = euroSelect(cands.map((p) => p.cmEuroReg ?? 0), stage, false, (i, m, f) => sc(cands[i], m, f),

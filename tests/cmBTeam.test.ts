@@ -3,10 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createGame, type WorldData } from '../src/game/newgame';
-import { gs, squad } from '../src/game/state';
+import { gs, loanedOut, squad } from '../src/game/state';
 import '../src/game/sim';
 import { applyAction } from '../src/game/actions';
-import { bTeamOf, financeClub, hasReserveTeam, linkedClub, squadMoveOption } from '../src/game/cmBTeam';
+import { bTeamOf, clubSquadList, financeClub, hasReserveTeam, linkedClub, squadMoveOption } from '../src/game/cmBTeam';
 import { updateWageBill } from '../src/game/cmFinance';
 import type { GameState } from '../src/game/types';
 
@@ -66,6 +66,20 @@ describe('B-holdene som CM 01/02 (original DB, ægte tilstand)', () => {
     }
     console.log('B-hold ved start: i B-hold', inB, 'kontrakt hos moderklubben', conB, 'rykket op', up);
     expect(conB).toBe(inB);
+  });
+
+  it('0x541f90: den samlede trup – egne (også udlejede) først, så partnerens rigtige spillere, højst 50 (flag 0) / 100 (flag 1); uden partner klubbens egne', () => {
+    const own = squad(barca).concat(loanedOut(g, barca)).filter((p) => !p.virtual && !p.regen);
+    const bOwn = squad(barcaB).concat(loanedOut(g, barcaB)).filter((p) => !p.virtual && !p.regen);
+    const l0 = clubSquadList(g, barca), l1 = clubSquadList(g, barca, 1);
+    expect(l0.length).toBe(Math.min(50, own.length + bOwn.length));
+    expect(l1.length).toBe(Math.min(100, own.length + bOwn.length));
+    expect(l1.slice(0, own.length).map((p) => p.id)).toEqual(own.map((p) => p.id));
+    expect(l1.some((p) => p.club === barcaB)).toBe(true);
+    // B-holdet ser også moderklubbens spillere (0x540a50 begge veje)
+    expect(clubSquadList(g, barcaB, 1).some((p) => p.club === barca)).toBe(true);
+    const eng1 = Object.values(g.clubs).find((c) => c.nation === eng && squad(c.id).length > 0)!.id;
+    expect(clubSquadList(g, eng1).map((p) => p.id)).toEqual(squad(eng1).concat(loanedOut(g, eng1)).slice(0, 50).map((p) => p.id));
   });
 
   it("Relegate To 'B' Team / Promote To 'A' Team (0x4cbb60/0x4cbd20): kontrakten og lønnen bliver hos Barcelona", () => {

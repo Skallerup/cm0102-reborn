@@ -30,7 +30,7 @@
 import type { Fixture, GameState, MatchReport, Player } from './types';
 import { setAbroadHook, cmActive, cmLogic, staffJoined } from './cmPlayerData';
 import { keyNation } from './cmKeyNation';
-import { squad } from './state';
+import { clubSquadList } from './cmBTeam';
 import { ageOn } from './dates';
 import { regionOf } from './leagues';
 
@@ -176,7 +176,8 @@ export function cmPermitAfterMatch(g: GameState, f: Fixture, rep: MatchReport, u
       const e = tab[p.id];
       if (e) e[0] = (e[0] + 1) & 0xffff;
     }
-    for (const p of squad(club)) {
+    // 0x8c3aa5: 0x541f90(klub, liste, 0) – med B-hold også dets (og moderklubbens) spillere; de udlejede falder fra (p.loan)
+    for (const p of clubSquadList(g, club)) {
       const e = tab[p.id];
       if (!e || played.has(p.id) || p.regen || p.loan || unavailable(p)) continue;
       e[1] = (e[1] + 1) & 0xffff;

@@ -17,7 +17,7 @@ import { afterPlanHooks } from './cmPlanHooks';
 import type { GameState, Player, Staff } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
-import { addNews, loanedOut, recordFreeTransfer, setClub, setSquadPlace, squad } from './state';
+import { addNews, recordFreeTransfer, setClub, setSquadPlace } from './state';
 import { asOwner, isHumanClub } from './humans';
 import { holidayClub } from './cmHoliday';
 import { cmActive, cmGenerated, cmLogic, cmMarketOn, cmContractOf, cmLoanContractOf, cmRand, cmUnhappy, clubRepMem, clubDivRep, nationRepMem, staffJoined, squadPlacement, statusCode } from './cmPlayerData';
@@ -41,7 +41,7 @@ import { cmRetireListed } from './cmRetire';
 import { withSharedPersons } from './cmBoardGame';
 import { beat } from './beat';
 import { cmEuroQualOf } from './cmEuroQual';
-import { linkedClub, moveLinked, squadMoveOption } from './cmBTeam';
+import { clubSquadList, linkedClub, moveLinked, squadMoveOption } from './cmBTeam';
 /** 0x6e6a29–0x6e6a64: spillerens kontrakt 0x4cf5a0 (+4 = klubben; udlejede: moderklubben) er den vurderende klubs (a4) – ikke blot 'ikke udlejet' */
 // kontraktens klub +4: hos en B-holdsspiller moderklubbens (0x85eaf3; Player.cmCon – cmBTeam.ts)
 const ownContract = (p: Player, cid: number) => (p.loan ? p.loan.from : p.cmCon ?? p.club) === cid;
@@ -191,8 +191,7 @@ export function cmSquadPlanClub(g: GameState, cid: number, daily: boolean, first
   // spillere: 0x541f90(klub, liste, 0) lægger klubbens rigtige spillere (id < [0xae2364]) først og fylder op til 50 med B-holdets (0x542040–
   // 0x542099). Før så planen kun klubbens egen trup, og B-holdenes egne planer kørte (oraklet 14/7-01: Roberto Celta B → Celta via 0x4cc0b0)
   const link = linkedClub(g, cid);
-  const own = (c: number) => squad(c).concat(loanedOut(g, c));
-  const list = link?.first ? own(cid).concat(own(link.other)).filter((p) => !p.virtual && !cmGenerated(g, p)).slice(0, 50) : own(cid);
+  const list = clubSquadList(g, cid);
   const all = mem ? list : list.filter((p) => p.cmMem === 1);
   const pl = all.map((p) => planPlayer(g, p, fit, first && !daily && !g.cmPlan?.[cid], cid));
   const byId = new Map(all.map((p) => [p.id, p]));
@@ -458,7 +457,8 @@ export function cmClubPredictValue(g: GameState, cid: number, money: number | nu
   const rep = clubRepMem(g, cid);
   v += ((rep << 16) >> 16) * 16;
   const fit = cmFitRead(g);
-  const all = squad(cid).filter((p) => !p.virtual).slice(0, 50);
+  // 0x4c082a: 0x541f90(klub, liste, 0) – også de udlejede og (med partner) B-holdets/moderklubbens spillere. Før kun klubbens egen trup
+  const all = clubSquadList(g, cid);
   if (!all.length) return v | 0;
   const pl = all.map((p) => planPlayer(g, p, fit, false, cid));
   const ctxPick = aiPickCtx(cid) ?? {};
