@@ -43,10 +43,18 @@ import { FR_STATS } from '../src/game/cmShortlistGame';
 import { fastTestCleanup } from './lib/xferAdapters';
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
-import { implGet as IMPLGET, API, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
+import { implGet as IMPLGET, API, API_BY_ADDR, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runOn, setCrt, TRACE, SHARED, enter, pendingX86, registerImpl } from '../src/game/cmGen/x86';
 
 // Windows-API'er i lukningen (oraklet kører hovedløst: markøren o.l. rører ikke spillets hukommelse)
 for (const [k, n] of [['SetCursor', 1], ['LoadCursorA', 2]] as const) API.set(k, { n, f: () => 0 });
+// (exact-matchday2 11/12) beskedpumpen 0x68d520 (kampdagen 0x6b495e, når [0xdd7118] ≠ 0) kalder PeekMessageA gennem IAT'en [0x9671f0] (stdcall, 5 arg.).
+// Oraklet er hovedløst: Bosman user32.c PeekMessageA finder køen tom → 0 (og fjerner 5 arg.). Uden den efterlod callInd 0x14 B på stakken
+// (+ falske ebx/edi), så 0x6b4360 sprang til 0x6b4dc9 → 0x802f80 i stedet for oraklets 0x600a50 @0x6b4a06 (FUND 2).
+API.set('PeekMessageA', { n: 5, f: () => 0 });
+// x86ts bager IAT-værdierne ind som exe-filens stubadresser (0x68d544: mov esi, [0x9671f0] → 0x585b52); ShowCursor [0x9671c0] → 0x585ab2
+// (0x5e8290's markørskift, returværdien bruges ikke; Bosman tæller kun, rører ikke spillets hukommelse – .bosman-ct import-inventory)
+{ let cur = 0; API.set('ShowCursor', { n: 1, f: (_R, a) => (cur += a[0] ? 1 : -1) }); }
+API_BY_ADDR.set(0x585b52, 'user32!PeekMessageA'); API_BY_ADDR.set(0x585ab2, 'user32!ShowCursor');
 installWinFs();
 // C-biblioteket i lukningen, som spillets kørsel ikke behøver (her: i hukommelsen, frøet [0xad6c30] som memRand): srand 0x9469fa / rand 0x946a04
 // (fyldspillerne 0x90dae0/0x90e0a0 – uden dem gav rand() 0 og hver fyldspiller samme skabelon) og `eh vector constructor iterator`
