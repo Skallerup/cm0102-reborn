@@ -132,12 +132,16 @@ export const ROT_MASKS: readonly (readonly number[])[] = [
 export function benchSlots(rand: Rand, benchSize: number): number[] {
   const total = 11 + benchSize, out: number[] = [];
   let gk = false;
-  for (let s = 11; s < total; s++) {
-    const r = rand(10);
-    if (s === 12 && !gk && (total > 14 || rand(10) === 0)) { out.push(1); gk = true; continue; }
-    out.push(r < 3 ? 4 : r < 6 ? 0x10 : 0x40);
-  }
+  for (let s = 11; s < total; s++) { const f = benchSlot(rand, s, total, gk); if (f === 1) gk = true; out.push(f); }
   return out;
+}
+
+/** Én bænkplads (0x6dd214–0x6dd2bc, pickTeam pr. plads s ≥ 11 af total): rand(10) → D/M/F; plads 12 uden målmand endnu bliver målmand (1),
+ *  når total > 14 eller et ekstra rand(10) giver 0. Udskilt af benchSlots (exact-phase-blokporten), samme rand-rækkefølge. */
+export function benchSlot(rand: Rand, s: number, total: number, gkDone: boolean): number {
+  const r = rand(10);
+  if (s === 12 && !gkDone && (total > 14 || rand(10) === 0)) return 1;
+  return r < 3 ? 4 : r < 6 ? 0x10 : 0x40;
 }
 
 // ---------------------------------------------------------------- 0x6e2000 med bænken
