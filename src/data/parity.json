@@ -113,7 +113,7 @@
         },
         {
           "id": "cal-rng",
-          "title": "Rundernes rækkefølge afhænger af RNG-strømmen 0x68a030 (inkl. reservekampe +2–4,5 % kat. 1) – kræver fuld RNG-port. dq-24/25 (8/12): antal PL-kampe pr. dato og de 380 par inden for oraklets spredning (3 frø)",
+          "title": "Rundernes rækkefølge afhænger af RNG-strømmen 0x68a030 (inkl. reservekampe +2–4,5 % kat. 1) – kræver fuld RNG-port. dq-24/25 (8/12): antal PL-kampe pr. dato og de 380 par inden for oraklets spredning (3 frø). dq-02 (11/12): PL-resultat ens = støj (kun tilfældigt fælles kampe); hel sæson mål/kamp 2,94/2,81/2,82 mod oraklet 2,81/3,01/2,78",
           "size": "L",
           "hours": 30,
           "gain": 5,
