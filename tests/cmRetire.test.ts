@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import { continueGame, quickPlayUserMatch } from '../src/game/sim';
-import { checkRetirement, cmRetireInjury, npStaffOf, retireBody } from '../src/game/cmRetire';
+import { checkRetirement, cmRetireDaily, cmRetireInjury, npStaffOf, retireBody } from '../src/game/cmRetire';
 import { ageOn } from '../src/game/dates';
 import { repairRetiredIntl } from '../src/game/save';
 import { VIRTUAL_ID0 } from '../src/game/cmVirtual';
@@ -70,6 +70,9 @@ describe('dagene (0x7a59e0)', () => {
     // originalen; oraklets liste 14/7 har ingen, så de tages ud her
     g.cmRet!.list = g.cmRet!.list.filter((e) => e.why !== 8);
     day();
+    // en skade på selve dagen kan give en ny fremtidig skadepost (årsag 8), der står først og blokerer meldingerne (0x7a64f4) – afhænger af
+    // tilfældighederne (fx landsholdstruppernes størrelse); så tages den ud, og dagens 0x7a59e0 køres igen
+    if (g.cmRet!.list.some((e) => e.why === 8 && !e.ann)) { g.cmRet!.list = g.cmRet!.list.filter((e) => e.why !== 8); cmRetireDaily(g); }
     const L = g.cmRet!.list.filter((e) => !e.st);
     const passed = L.filter((e) => e.a < 2001195);
     expect(passed.length).toBeGreaterThan(0);
