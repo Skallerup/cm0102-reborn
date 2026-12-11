@@ -111,6 +111,7 @@ function isoD(iso: string): number {
 const isoY = (iso: string) => { isoD(iso); return ISO_Y.get(iso)!; };
 const ATTR_IX = new Map<string, number>(ATTRS.map((k, i) => [k, i]));
 const IX = (k: string) => ATTR_IX.get(k) ?? -1;
+const A_ADA = IX('adaptability'), A_SPO = IX('sportsmanship'), A_TEM = IX('temperament');
 const A_AMB = IX('ambition'), A_DET = IX('determination'), A_LOY = IX('loyalty'), A_PRE = IX('pressure'), A_PRO = IX('professionalism');
 const attrI = (p: Player, ix: number) => Math.round(p.attrs[ix] || 10);
 
@@ -243,6 +244,7 @@ function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: num
   o[at++] = e.home ?? -1; o[at++] = e.home !== undefined ? p.loan?.share ?? 0 : 0;
   o[at++] = ageFast(p.dob, dy, dmd, date); o[at++] = num(p.nation); o[at++] = num(p.caps);
   o[at++] = num(A[A_AMB]); o[at++] = num(A[A_DET]); o[at++] = num(A[A_LOY]); o[at++] = num(A[A_PRE]); o[at++] = num(A[A_PRO]);
+  o[at++] = num(A[A_ADA]); o[at++] = num(A[A_SPO]); o[at++] = num(A[A_TEM]);
   o[at++] = p.ca; o[at++] = p.pa;
   if (rp) { o[at++] = 1; o[at++] = rp[0]; o[at++] = rp[1]; o[at++] = rp[2]; } else { o[at++] = 0; o[at++] = p.rep; }
   for (let i = 0; i < 7; i++) o[at++] = num(p.pos[i]);
@@ -298,6 +300,9 @@ function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   const j = staffJoined(p);
   if (j) { m.w16(st + STAFF.joined, isoD(j)); m.w16(st + STAFF.joined + 2, isoY(j)); }
   m.w8(st + STAFF.ambition, attrI(p, A_AMB)); m.w8(st + STAFF.determination, attrI(p, A_DET)); m.w8(st + STAFF.loyalty, attrI(p, A_LOY)); m.w8(st + STAFF.pressure, attrI(p, A_PRE));
+  // +0x56 Adaptability, +0x5c Sportsmanship, +0x5d Temperament (spillets attrs – før 0 i billedet): 0x846920 (ønskelisterne @0x8482e9,
+  // cmPlayerWill.ts) og medierne 0x735870 (+0x5c/+0x5d)/0x5470d0 (+0x5d) læser dem fra billedet
+  m.w8(st + STAFF.adaptability, attrI(p, A_ADA)); m.w8(st + STAFF.sportsmanship, attrI(p, A_SPO)); m.w8(st + STAFF.temperament, attrI(p, A_TEM));
   m.w32(st + STAFF.player, pr);
   const rep = p.cmRepMem ?? p.cmRep;
   m.w16(pr + PLAYER.ca, p.ca); m.w16(pr + PLAYER.pa, p.pa);

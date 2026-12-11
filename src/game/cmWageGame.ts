@@ -441,6 +441,8 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     if (j) { const [d, y] = isoDay(j); m.w16(st + 0x3e, d); m.w16(st + 0x40, y); }
     m.w8(st + 0x57, attr(p, 'ambition')); m.w8(st + 0x58, attr(p, 'determination')); m.w8(st + 0x59, attr(p, 'loyalty')); m.w8(st + 0x5a, attr(p, 'pressure'));
     m.w8(st + 0x5b, attr(p, 'professionalism'));
+    // +0x56 Adaptability, +0x5c Sportsmanship, +0x5d Temperament (før 0) – 0x846920 @0x8482e9 læser +0x56
+    m.w8(st + 0x56, attr(p, 'adaptability')); m.w8(st + 0x5c, attr(p, 'sportsmanship')); m.w8(st + 0x5d, attr(p, 'temperament'));
     m.w32(st + 0x61, pr);
     // spillerpostens Natural Fitness +0x34 og Stamina +0x3c (egenskaberne fra +0x1b, scripts/lockstep.ts REC_ATTRS) – 0x4cda70
     m.w8(pr + 0x34, attr(p, 'naturalFitness')); m.w8(pr + 0x3c, attr(p, 'stamina'));

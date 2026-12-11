@@ -89,6 +89,8 @@ function patchPlayer(g: GameState, M: WantMem, p: Player, cid: number): void {
   m.w8(st + 0x22, Math.min(255, p.caps ?? 0));
   m.w8(st + 0x57, attr(p, 'ambition')); m.w8(st + 0x58, attr(p, 'determination')); m.w8(st + 0x59, attr(p, 'loyalty')); m.w8(st + 0x5a, attr(p, 'pressure'));
   m.w8(st + 0x5b, attr(p, 'professionalism'));
+  // +0x56 Adaptability, +0x5c Sportsmanship, +0x5d Temperament (før 0) – 0x846920 @0x8482e9 læser +0x56
+  m.w8(st + 0x56, attr(p, 'adaptability')); m.w8(st + 0x5c, attr(p, 'sportsmanship')); m.w8(st + 0x5d, attr(p, 'temperament'));
   m.w8(pr + 0x34, attr(p, 'naturalFitness')); m.w8(pr + 0x3c, attr(p, 'stamina'));
   const rep = p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2];
   m.w16(pr + 5, p.ca); m.w16(pr + 7, p.pa);
