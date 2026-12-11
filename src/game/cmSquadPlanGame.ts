@@ -511,8 +511,6 @@ export function cmEuroRoleScorer(g: GameState, cid: number): (p: Player, mask: n
   const club = g.clubs[cid];
   const fit = cmFitRead(g);
   const st = planManager(g, cid);
-  const mjIso = st?.cmJoined || st?.career?.[st.career.length - 1]?.from;
-  const mj = mjIso ? dayOf(mjIso) : { day: 0, year: 1900 };
   const today = dayOf(g.date);
   const yearAgo = dayOf(`${+g.date.slice(0, 4) - 1}${g.date.slice(4)}`);
   const ctxPick = aiPickCtx(cid) ?? {};
@@ -534,7 +532,9 @@ export function cmEuroRoleScorer(g: GameState, cid: number): (p: Player, mask: n
     const v = roleScore({
       id: p.id, age: pp.age, atClub: pp.clubId === cid, joined: { day: pp.joinedDay, year: pp.joinedYear }, realPlayer: !cmGenerated(g, p), nationFlag11c: true,
       rec: pp.rec!, pos: mask, att: 0, lo: 0, hi: 0, tb: 0, tf: 0, flags,
-      mgrJoined: st ? mj : null, today, yearAgo, captain: false, setPiece: 0,
+      // 0x6e3661: "kom for nylig" (omdømmet · (1,375 − 0,001 · dage)) læser arg7 (manageren) – 0x6e2000 fra 0x85aae0/0x859fe0 giver hold 0 og
+      // manager 0 (dommeren til managerblokken og 0x5407e0 er klub +0xcf, 0x6e303c), så leddet springes altid over her
+      mgrJoined: null, today, yearAgo, captain: false, setPiece: 0,
       data: { ...d, contract: c ? { b3e: c.b3e, b3f: c.b3f, b44: planContract(p, cid).b44, b45: c.b45, b4f: c.b4f } : null },
       ...(np ? { mgrBlock: { np, j59, b59: plLoyalty(p), b5b: plProf(p),
         rel: p.cmRel || mgrPerson?.cmRel ? { d30: dislikesClub(p, cid), d60: favoursClub(p, cid), m840: dislikesPerson(mgrPerson, p.id), m810: favoursPerson(mgrPerson, p.id) } : NOREL }, hasClub: true } : {}),
