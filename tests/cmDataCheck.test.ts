@@ -153,7 +153,8 @@ describe('K8: kontrakter, økonomi og kondition ved spilstart', () => {
     expect(mgr('Liverpool').cmJoined).toBe('1998-08-03');           // 214/1998
     expect(mgr('Internazionale').cmJoined).toBe('2001-06-09');      // 159/2001
     expect(mgr('Lazio').cmJoined).toBe('2001-06-09');
-    const free = Object.values(g.staff).filter((s) => !s.club && s.cmJoined !== undefined);
+    // (12/12) cmExtra-personer med databaseklub (cmClub = hukommelsens +0x39) er ikke klubløse: de har databasens dato (oraklet staff 164: 2/1-1996)
+    const free = Object.values(g.staff).filter((s) => !s.club && s.cmClub === undefined && s.cmJoined !== undefined);
     expect(free.length).toBeGreaterThan(0);
     // (klubløse efter forkørslen – fyret/fratrådt i spillet – har dagens dato; oraklet 14/7-01: alle 184 1/1)
     expect(free.filter((s) => s.cmJoined === '2001-01-01').length / free.length).toBeGreaterThan(0.8);
