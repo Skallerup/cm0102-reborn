@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.104',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Lejede spillere bruger nu lejekontraktens tilfredshed, når truppens moral spredes efter førernes indflydelse – som i originalen.", en: "Loaned-in players now use their loan contract's happiness when squad morale spreads through leadership influence – as in the original." },
+    ],
+  },
+  {
     version: '0.48.103',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
