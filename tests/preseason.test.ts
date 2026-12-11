@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import { cmFitRead } from '../src/game/cmFitnessGame';
-import { CM_SETUP_INJURIES } from '../src/game/data/cmPreseason';
+import { CM_SETUP_INJURIES, CM_SETUP_LOANS } from '../src/game/data/cmPreseason';
 
 describe('forsæsonen (original DB, ægte tilstand)', () => {
   const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
@@ -25,6 +25,16 @@ describe('forsæsonen (original DB, ægte tilstand)', () => {
       // skaden fra cfg-filen kan være helet og afløst af en ny fra forsæsonens kampe (tilfældighederne afhænger af databasens størrelse)
       expect(p.cmFit?.inj, last).toBeTruthy();
     }
+  });
+
+  it('player_setup.cfg LOAN (0x7a4d24 → 0x8bf400): Scullion lejet Aston Villa → Ards som i oraklet (s1/s2/s3 14/7-01); listen dækker world-filen', () => {
+    const p = Object.values(g.players).find((x) => x.first === 'David' && x.last === 'Scullion')!;
+    expect(g.clubs[p.club]?.name).toBe('Ards');
+    expect(p.loan && g.clubs[p.loan.from]?.name).toBe('Aston Villa');
+    // (startclub 11/12) listen var bygget mod en ældre world-original: hver LOAN-linje, hvis spiller og lejeklub findes i spillet, giver en leje
+    // (eller er afvist af 0x8bf400's egne regler: fuld trup, ingen kontrakt, allerede lejet)
+    const miss = CM_SETUP_LOANS['3.9.60'].filter(([id, to]) => g.players[id] && g.clubs[to] && g.players[id].contract && g.players[id].club !== to && !g.players[id].loan);
+    expect(miss.map(([id]) => `${g.players[id].first} ${g.players[id].last}`)).toEqual([]);
   });
 
   it('skadede i Premier League ved spilstart i originalens størrelsesorden (oraklet 58 + 8)', () => {
