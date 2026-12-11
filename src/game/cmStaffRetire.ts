@@ -31,6 +31,7 @@ import { JOB_CODE } from './cmStaff';
 import { rebalanceStaffNp } from './cmStaffInit';
 import { randomName } from './data/generate';
 import { Rng, hash } from './rng';
+import { crtPow } from './engine/crtMath';
 import { cmInMemory, dates, divisionActive, npStaffMap, pairOf, prOf, type CmRetEntry } from './cmRetire';
 
 type Rand = (n: number) => number;
@@ -233,8 +234,9 @@ export function npOnRetire(g: GameState, p: Player, rand: Rand): Staff | null {
   const prof = pa8(p, A.prof), caps = Math.min(255, p.caps ?? 0);
   const pr = prOf(p);
   if (!(rand(prof) > rand(100))) return null;
-  const P = caps ** 2;
-  if (!(rand(ftol(caps ** 3 + pr.cur)) > rand(50000))) {
+  // CRT pow 0x945ff0 (0x7a5d0c/0x7a5e0a): ikke eksakt for hele tal (18² = 323,99…) – ftol og max(P, x) ser den rå double
+  const P = crtPow(caps, 2);
+  if (!(rand(ftol(crtPow(caps, 3) + pr.cur)) > rand(50000))) {
     const r2 = rand(200000) + 200000;
     if (!(s16(nation8e(g, p.nation)) * caps > r2)) return null;
   }
@@ -252,26 +254,39 @@ export function npOnRetire(g: GameState, p: Player, rand: Rand): Staff | null {
 }
 
 /** 0x7a7150: scoren for at få en ikke-spillerpost (−10000: har post, meldt/pensioneret eller under 31 år) */
+/** 0x7a7150's inddata efter de tidlige afvisninger: alder (+0x18), spillerposten (+0x61: omdømmerne +0xb/+0xd, Influence +0x2f; mangler den,
+ *  springes klubomdømmet, Influence og omdømmetillæggene over), klubbens omdømme (+0x80 s16, 0 = intet), manager (+0xcf), landskampe (+0x22)
+ *  og personpostens +0x56..+0x5d (hidOf) */
+export interface NpIn { age: number; pr?: { cur: number; world: number; infl: number }; club: boolean; crep: number; manager: boolean; caps: number; hid: number[] }
+/** 0x7a71a1–0x7a72ff: scoren (rand i originalens rækkefølge) */
+export function npScoreCore(x: NpIn, rand: Rand): number {
+  let v = rand((x.age - 31) * 150);
+  if (x.club && x.crep !== 0 && x.pr) v += 250 * ftol(x.pr.cur / x.crep);
+  if (x.pr) {
+    v += rand(ftol(crtPow(ftol(x.pr.infl / 2), 3)));                              // CRT pow 0x945ff0 + ftol (ikke eksakt: 6³ → 215)
+    if (x.pr.world > 7500) v += 100;
+    if (x.pr.cur > 7500) v += 50;
+  }
+  const [adapt, amb, det, loy, pres, prof, , temper] = x.hid;
+  const b = ftol(crtPow(prof, 2)) + ftol(crtPow(amb, 2));                          // 0x7a7253/0x7a7271: 18² → 323
+  const pers = (pres + temper) * 3 + (loy + det) * 2 + adapt;
+  v = 5 * pers + v + b;
+  if (x.club) return rand(x.manager ? v : v + 75);
+  v += x.caps * x.caps;
+  const r = rand(10000);
+  if (x.pr && x.pr.world > r) v *= 2;                                                // (0x7a72e1: uden spillerpost læser originalen NULL +0xd)
+  return rand(v);
+}
+
 function npScore(g: GameState, p: Player, rand: Rand): number {
   if (p.cmRetire) return -10000;                                                     // (posten: pickForNp har sorteret dem fra)
   const age = ageOn(p.dob, g.date);
   if (age < 31) return -10000;
   const pr = prOf(p);
-  let v = rand((age - 31) * 150);
   const club = p.club ? g.clubs[p.club] : undefined;
-  const crep = club ? s16(clubRepMem(g, club.id)) : 0;
-  if (club && crep !== 0) v += 250 * ftol(pr.cur / crep);
-  v += rand(ftol(ftol(pr.infl / 2) ** 3));
-  if (pr.world > 7500) v += 100;
-  if (pr.cur > 7500) v += 50;
-  const b = ftol(pa8(p, A.prof) ** 2) + ftol(pa8(p, A.amb) ** 2);
-  const pers = (pa8(p, A.pres) + pa8(p, A.temper)) * 3 + (pa8(p, A.loy) + pa8(p, A.det)) * 2 + pa8(p, A.adapt);
-  v = 5 * pers + v + b;
-  if (club) return rand(club.manager ? v : v + 75);
-  const caps = Math.min(255, p.caps ?? 0);
-  v += caps * caps;
-  if (pr.world > rand(10000)) v *= 2;
-  return rand(v);
+  const h = hidOf(p);
+  return npScoreCore({ age, pr: { cur: pr.cur, world: pr.world, infl: pr.infl }, club: !!club, crep: club ? s16(clubRepMem(g, club.id)) : 0,
+    manager: !!club?.manager, caps: h[8], hid: h.slice(0, 8) }, rand);
 }
 
 /** 0x7a6e60: postens nation først (bedste > 0 over −1000), ellers alle (over −15000) */
@@ -321,7 +336,7 @@ export function cmNpAssign(g: GameState): void {
       s.cmJob = job; s.cmDbJob = job;
     }
     // omdømmerne (§2.13): som 0x7a5cdb, men lofterne 7500/6000/4500 for alle tre
-    const caps = Math.min(255, p.caps ?? 0), P = caps ** 2, Pc = P * 0.75;
+    const caps = Math.min(255, p.caps ?? 0), P = crtPow(caps, 2), Pc = P * 0.75;   // CRT pow 0x7a68fd … (ikke eksakt)
     let h: number, a: number, c: number;
     if (pr.cur > 7500) { a = R(pr.cur, P, 0.9, 7500); h = R(pr.home, P, 0.9, 7500); c = R(pr.world, Pc, 0.9, 7500); }
     else if (rand(pa8(p, A.amb)) !== 0) { a = R(pr.cur, P, 0.75, 6000); h = R(pr.home, P, 0.75, 6000); c = R(pr.world, Pc, 0.75, 6000); }
