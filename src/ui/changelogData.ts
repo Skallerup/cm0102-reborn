@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.112',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Klubtabellen i hukommelsen har nu også de historiske klubber uden land (fx Newton Heath, Royal Engineers, Yomiuri) som originalen, så avishistorier og landshold trækkes fra den rigtige nummerering; baggrundskampene for klubber uden for de spilbare ligaer udtager ikke længere spillere, der er hos landsholdet, som i originalen.", en: "⚠ Requires a new game: The in-memory club table now also holds the historic clubs without a nation (e.g. Newton Heath, Royal Engineers, Yomiuri) like the original, so press stories and national teams use the correct numbering; background matches for clubs outside the playable leagues no longer pick players away on international duty, as in the original." },
+    ],
+  },
+  {
     version: '0.48.111',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
