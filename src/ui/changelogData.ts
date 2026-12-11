@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.110',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "European Squad som i originalen: hele truppen inkl. B-holdet, In/Out/Ine, mindst 20 tilmeldte, Auto som computerens udvælgelse og anmodningen på originalens fasedage med originalens tekster – samme tilmelding som motoren bruger.", en: "European Squad as in the original: full squad including the B team, In/Out/Ine, at least 20 registered, Auto as the computer's selection and the request on the original's phase days with the original texts – the same registration the engine uses." },
+    ],
+  },
+  {
     version: '0.48.109',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
