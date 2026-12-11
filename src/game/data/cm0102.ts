@@ -1072,7 +1072,15 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     };
     // tabellen: club.dat + nat_club.dat (landsholdene står sidst og har land +0x53 som klubberne)
     const table: { id: number; nation: number; rep: number }[] = rawClubs.map((c) => ({ id: c.id, nation: c.nation, rep: c.rep }));
-    if (files['nat_club.dat']) { const NC = new Reader(files['nat_club.dat']); for (let o = 0; o + 581 <= files['nat_club.dat'].byteLength; o += 581) table.push({ id: NC.i32(o), nation: NC.i32(o + 83), rep: NC.i16(o + 128) }); }
+    // (11/12) indlæseren 0x528540 (@0x52d82c–0x52d884, før 0x524d70/0x5267c0) giver tabellens sidste [0xae2350] poster (det andet sæt landshold)
+    // omdømmet = A-holdets (0x53b3d0(+0x53) = post nc − 2·antal lande + nationens id) / 2 (cdq/sub/sar = trunkeret). Før læste vi filens +0x80
+    // (fx Norges 27136): det andet hold fyldte en plads på landets liste (b), så Molde FK manglede (oraklet 14/7-01: 205 af 213 = A/2, de 8
+    // nedlagte lande uden A-omdømme har senere andre tal). Ved Maximum (listen på 20) det samme.
+    if (files['nat_club.dat']) {
+      const NC = new Reader(files['nat_club.dat']), nat0 = table.length, nNat = Math.floor(files['nat_club.dat'].byteLength / 581 / 2);
+      for (let o = 0; o + 581 <= files['nat_club.dat'].byteLength; o += 581) table.push({ id: NC.i32(o), nation: NC.i32(o + 83), rep: NC.i16(o + 128) });
+      for (let k = nat0 + nNat; k < table.length; k++) { const n = table[k].nation; if (n >= 0 && n < nNat) table[k].rep = Math.trunc(table[nat0 + n].rep / 2); }
+    }
     // (a)
     for (const c of rawClubs) { const x = nationIdx.get(c.nation); if (x !== undefined && !(size12 && c.nation === engId && c.rep <= 500)) add(c.id, x); }
     // (b) – for et valgt land er klubberne med i forvejen (a), kun Englands under 501 kan afhænge af listen (nøgleland: listen er ens)
