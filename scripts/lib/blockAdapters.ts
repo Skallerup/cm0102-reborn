@@ -9,6 +9,7 @@ import type { X86 } from '../../src/game/cmGen/x86';
 import { ATTRS } from '../../src/game/attributes';
 import { languageDay } from '../../src/game/cmLanguage';
 import { contractExt_5d188f } from '../../src/game/cmContractManager';
+import { admiredTerm } from '../../src/game/cmPlayerData';
 import { storyTrigger, type StoryIn } from '../../src/game/cmStories';
 import type { PortAd } from './portAdapters';
 import { resAdapters } from './resAdapters';
@@ -149,12 +150,33 @@ function storyBlock(c: CmCtx, R: X86): number {
   return 0x5d0b42;
 }
 
+/** 0x5ce80c–0x5ce88c (cmPlayerData.admiredTerm): A = [esp+0x5c], M = [esp+0x70], N = [esp+0x20], esi = kontrakten, ebp = staff, [esp+0x40] = spillerposten.
+ *  ADMSTAT: M i hukommelsen mod spillets model (dagens M, kun ændret her, 0 ved kaldets start) – afvigelser tælles */
+export const ADM = { shadow: 0, miss: 0, hits: 0, nz: 0 };
+function admiredBlock(c: CmCtx, R: X86): number {
+  const m = c.m, A = m.u32((R.esp + 0x5c) >>> 0) >>> 0;
+  if (ADM.hits++ === 0) ADM.shadow = 0;
+  const M0 = s16(m.u32((R.esp + 0x70) >>> 0));
+  if (M0 !== ADM.shadow) ADM.miss++;
+  if (!A) return 0x5ce890;
+  ADM.nz++;
+  const con = R.esi >>> 0, st = R.ebp >>> 0;
+  const v = admiredTerm(M0, { b45: con ? m.u32(con + 0x45) : null, sameNation: m.u32(A + 0x1a) === m.u32(st + 0x1a), loyalty: s8(m.u8(st + 0x59)),
+    age: s8(m.u8(st + 0x18)), curRep: s16(m.u16(m.u32((R.esp + 0x40) >>> 0) + 0xb)) }, (n) => c.rand(n));
+  ADM.shadow = v;
+  m.w32((R.esp + 0x70) >>> 0, v); R.ecx = v | 0;
+  m.w32((R.esp + 0x20) >>> 0, (m.u32((R.esp + 0x20) >>> 0) + v) | 0);
+  return 0x5ce890;
+}
+const s16 = (v: number) => (v << 16) >> 16;
+
 export function blockAdapters(closure: Set<number>): (PortAd & { blk: BlockPort })[] {
   const out: (PortAd & { blk: BlockPort })[] = [];
   if (closure.has(0x5ce2d0)) out.push({ adr: 0x5d2fb3, name: 'cmLanguage.languageDay (blok 0x5d2fb3–0x5d3049 i 0x5ce2d0)', blk: { pc: 0x5d2fb3, end: 0x5d304e, f: languageBlock }, f: () => 0 });
   if (closure.has(0x5ce2d0)) out.push({ adr: 0x5d188f, name: 'contractExt_5d188f (blok 0x5d188f–0x5d1eea i 0x5ce2d0)', blk: { pc: 0x5d188f, end: 0x5d1eef, f: contractExtBlock, via: [0x54cdb0, 0x4ca470, 0x867700, 0x8674e0, 0x4cc9e0, 0x4d9f80, 0x547af0, 0x547e70, 0x600a50, 0x4cda70] }, f: () => 0 });
   // BLKCTL=1: kontrollen – krogen ved samme pc uden port (svar 0 = de oversatte instruktioner): hukommelsens værktøjsstøj mod grundkørslen
   if (closure.has(0x5ce2d0)) out.push({ adr: 0x5d0601, name: 'cmStories.storyTrigger (blok 0x5d0601–0x5d0b3d i 0x5ce2d0)', blk: { pc: 0x5d0601, end: 0x5d0b42, f: storyBlock, via: [0x54cdb0, 0x735840, 0x7c1e30, 0x7c1950, 0x7c1a60, 0x8cca10, 0x547770, 0x62c400, 0x72c1f0], trail: 'last' }, f: () => 0 });
+  if (closure.has(0x5ce2d0)) out.push({ adr: 0x5ce80c, name: 'cmPlayerData.admiredTerm (blok 0x5ce80c–0x5ce88c i 0x5ce2d0)', blk: { pc: 0x5ce80c, end: 0x5ce890, f: admiredBlock }, f: () => 0 });
   out.push(...resAdapters(closure));
   // BLKCTL=<blokkens pc> (1 = 0x5d2fb3): kontrollen for den blok
   if (process.env.BLKCTL && closure.has(0x5ce2d0)) {

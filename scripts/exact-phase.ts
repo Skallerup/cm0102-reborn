@@ -21,7 +21,7 @@ import { HeapMap, HEAP_BASE } from './lib/heapMap';
 import { portAdapters, type PortAd } from './lib/portAdapters';
 import { FIT_STATS } from './lib/fitAdapters';
 import { MORALE_STATS } from './lib/moraleAdapters';
-import { BLOCK_STATS } from './lib/blockAdapters';
+import { ADM, BLOCK_STATS } from './lib/blockAdapters';
 import { installWinFs, FS } from './lib/winFs';
 import type { SparseMem, CmCtx } from '../src/game/cmMem';
 import { GEN as GEN0, GEN_N as GEN_N0, GEN_THIS as GEN_THIS0 } from '../src/game/cmGen';
@@ -432,7 +432,7 @@ async function main() {
       FIT_STATS.calls = FIT_STATS.fallback = FIT_STATS.nul = 0;
       if (MORALE_STATS.adj || MORALE_STATS.clubs) md += ` [moraleAdapters: ${MORALE_STATS.adj} × 0x544710, ${MORALE_STATS.clubs} klubber, ${MORALE_STATS.players} spillere]`;
       MORALE_STATS.adj = MORALE_STATS.clubs = MORALE_STATS.players = 0;
-      if (p.blk) md += ` [blok: ${BLOCK_STATS.hits} gange nået, ${BLOCK_STATS.ported} porteret]`;
+      if (p.blk) md += ` [blok: ${BLOCK_STATS.hits} gange nået, ${BLOCK_STATS.ported} porteret]` + (p.blk.pc === 0x5ce80c ? ` [A≠0 ${ADM.nz}, M ≠ model ${ADM.miss}]` : '');
       if (args.includes('--mem')) {
         const pa = (r.m as unknown as { pages: Map<number, Uint8Array> }).pages, pb = (base.m as unknown as { pages: Map<number, Uint8Array> }).pages;
         let nb = 0; const ex: string[] = [];
