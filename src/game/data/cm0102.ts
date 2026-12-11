@@ -311,11 +311,9 @@ const hashRand = (key: string) => { let k = 0; return (n: number) => hashStr(`${
 /** EngFaCup::collect_entrants' FA Trophy (club_comp.dat-navnet, nøgle-id [0x9cf6a0]) – cmCups.ts cmFaCupEntrants */
 export const FA_TROPHY = 'English FA Trophy';
 
-/** ORACLE_KEEP-nøglen (scripts/lib/oracleKeep.ts): staff-postens navne, fødselsdag/-år og nation (år 1900 = ukendt i staff.dat – originalen trækker
- *  datoen ved indlæsningen, så kun navne + nation) */
-export const oracleKeyOf = (fn: string, sn: string, cn: string, day: number, year: number, nat: number) => `${fn.trim()}|${sn.trim()}|${cn.trim()}|${year === 1900 ? '*' : `${day}|${year}`}|${nat}`;
-
-export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers?: number; allClubs?: boolean; cmMem?: boolean; staffMem?: boolean; compHist?: boolean; oracleKeep?: Set<string>; trimReplay?: (k: number, i: number) => number } = {}): CMWorld {
+/** ORACLE_KEEP (scripts/lib/oracleKeep.ts, kun målefilen world-dbs2): én post i oraklets hukommelse ved spilstart */
+export interface OracleKeepRow { fn: string; sn: string; cn: string; day: number; year: number; nat: number; club: string; p5?: number; p7?: number }
+export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers?: number; allClubs?: boolean; cmMem?: boolean; staffMem?: boolean; compHist?: boolean; oracleKeep?: OracleKeepRow[]; trimReplay?: (k: number, i: number) => number } = {}): CMWorld {
   const MAX_TIERS = opts.maxTiers ?? DEFAULT_TIERS;
   const missing = CM_REQUIRED.filter((f) => !files[f]);
   if (missing.length) throw new Error(`missing:${missing.join(',')}`);
@@ -679,7 +677,6 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     }
     const keep = new Set<number>();
     for (const t of [top, topP]) for (const e of t.values()) for (const id of e.ids) keep.add(id);
-    const last = tStaff.offset + (tStaff.count - 16) * staffSize;
     return (o: number): 0 | 1 | number[] => {
       const id = S.i32(o), type = S.u8(o + 0x5f);
       if (type === 6) return 0;
@@ -689,7 +686,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       const club = clubOf.get(S.i32(o + 57));
       const big = (b: number, k: number, a: number, c: number, d: number, e: number) => S.i16(b + k) >= 150 || S.i16(b + k + 2) >= 150 || [-1, -2].includes(S.i16(b + k + 2))
         || S.i16(b + a) >= 160 || S.i16(b + c) >= 155 || S.i16(b + d) >= e;
-      if (keep.has(id) || o >= last || (fn === 'Collin' && sn === 'Samuel') || (fn === 'Devon' && sn === 'Mitchell')) return 1;
+      if (keep.has(id) || (fn === 'Collin' && sn === 'Samuel') || (fn === 'Devon' && sn === 'Mitchell')) return 1;
       const out: number[] = [];
       for (const n of [S.i32(o + 26), S.i32(o + 30), club?.nation ?? -1]) { const x = nationIdx.get(n); if (x !== undefined && !out.includes(x)) out.push(x); }
       if ((S.i32(o + 0x24) >= 0 && [5, 12].includes(S.u8(o + 0x28))) || (club && club.rep >= 7500) || S.u8(o + 0x22) > 0
@@ -810,12 +807,55 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   // ORACLE_KEEP (kun målefilen world-dbs2, scripts/lib/oracleKeep.ts): rand(k) = 0 ⇔ personen er i oraklets hukommelse ved spilstart – alle
   // porte i 0x524d70, der beholder ved rand = 0, beholder ham, og dem, der kasserer ved rand ≠ 0, lader ham passere (og omvendt for de andre)
   const ok = opts.oracleKeep;
-  const okOf = (i: number) => { const o = tStaff.offset + i * staffSize; return ok!.has(oracleKeyOf(first[S.i32(o + 4)] ?? '', second[S.i32(o + 8)] ?? '', common[S.i32(o + 0xc)] ?? '', S.i16(o + 0x10), S.i16(o + 0x12), S.i32(o + 26))); };
+  // parringen: hver orakelpost → den staff.dat-post (samme navne) efter forrige parrede (hukommelsen har filens rækkefølge; de genererede
+  // personer står bagest) med flest ens felter (dato – år 1900 = ukendt –, nation, klub, spillerens +5/+7); lige godt → den første
+  let okIdx: Set<number> | undefined;
+  if (ok) {
+    okIdx = new Set();
+    const byName = new Map<string, number[]>();
+    const nm = (a: string, b: string, c: string) => `${a}|${b}|${c}`;
+    for (let i = 0; i < tStaff.count; i++) {
+      const o = tStaff.offset + i * staffSize;
+      if (o + staffSize > files['staff.dat'].byteLength) break;
+      if (S.u8(o + 0x5f) === 6) continue;
+      const k = nm((first[S.i32(o + 4)] ?? '').trim(), (second[S.i32(o + 8)] ?? '').trim(), (common[S.i32(o + 0xc)] ?? '').trim());
+      (byName.get(k) ?? byName.set(k, []).get(k)!).push(i);
+    }
+    const clubName = new Map(rawClubs.map((c) => [c.id, c.name.trim()]));
+    let prev = -1, exact = 0, none = 0; const ex: string[] = [], dbg: string[] = [];
+    for (const r of ok) {
+      if (!r.fn && !r.sn && !r.cn) continue;
+      let best = -1, bs = -1;
+      for (const i of byName.get(nm(r.fn, r.sn, r.cn)) ?? []) {
+        if (i <= prev) continue;
+        const o = tStaff.offset + i * staffSize, pl = playerAt.get(S.i32(o + PLAYER_REF)), y = S.i16(o + 0x12);
+        // de genererede personer (0x527240: trænere/spejdere/fysioterapeuter med navne fra navnetabellerne) har ingen post i staff.dat – en
+        // navnebror tæller kun med samme dato, ved ukendt dato (år 1900) eller samme år med samme slags post og samme land eller klub, eller
+        // som ikke-spiller med samme land og klub (indlæsningen giver unge ikke-spillere en ny fødselsdato: Andy Awford 194/1972 → 291/1950)
+        const date = y === r.year && S.i16(o + 0x10) === r.day, kind = (pl !== undefined) === (r.p5 !== undefined);
+        const nat = S.i32(o + 26) === r.nat, cl = (clubName.get(S.i32(o + 57)) ?? '') === r.club;
+        if (!date && !((y === 1900 || y === r.year) && kind && (nat || cl)) && !(pl === undefined && r.p5 === undefined && nat && cl)) { if (dbg.length < 12) dbg.push(`${r.fn} ${r.sn} ${r.day}/${r.year} ${r.club} ~ ${S.i16(o + 0x10)}/${y} k${+kind} n${+nat} c${+cl}`); continue; }
+        let sc = 0;
+        if (date) sc += 16; else if (y === r.year) sc += 8; else sc += 4;
+        if (nat) sc += 4;
+        if (cl) sc += 4;
+        if (kind) sc += 2;
+        if (pl !== undefined && S.i16(pl + 5) === r.p5) sc += 2;
+        if (pl !== undefined && S.i16(pl + 7) === r.p7) sc += 2;
+        if (sc > bs) { bs = sc; best = i; }
+      }
+      if (best < 0) { none++; if (ex.length < 12) ex.push(`${r.fn} ${r.sn} ${r.cn} ${r.day}/${r.year} n${r.nat} ${r.club}`); continue; }
+      if (bs >= 16) exact++;
+      okIdx.add(best); prev = best;
+    }
+    console.error(`ORACLE_KEEP: ${okIdx.size} af ${ok.length} parret (${exact} med samme dato), ${none} uden modpart i staff.dat${ex.length ? ': ' + ex.join('; ') : ''}`);
+    if (process.env.ORACLE_KEEP_DBG) console.error('ORACLE_KEEP afvist: ' + dbg.join('; '));
+  }
+  const okOf = (i: number) => okIdx!.has(i);
   // TRIM_REPLAY (kun målingen, scripts/trim-replay.ts): originalens egne rand(k)-svar i kaldsrækkefølge (optaget i oraklet, 0x90cfc0 inden i
   // 0x524d70) – sætter `rr` under ét trim2-kald og kontrollerer, at vi trækker samme k i samme rækkefølge
   let rr: ((k: number, i: number) => number) | undefined;
   const r0 = (k: number, i: number, salt: number) => (rr ? rr(k, i) === 0 : ok ? okOf(i) : r0h(k, i, salt));
-  if (ok) { let hit = 0; for (let i = 0; i < tStaff.count; i++) if (okOf(i)) hit++; console.error(`ORACLE_KEEP: ${hit} af staff.dat's ${tStaff.count} personer genkendt`); }
   const BIG8 = new Set(['China PR', 'Mexico', 'Czech Republic', 'South Africa', 'South Korea', 'Yugoslavia', 'Austria', 'Switzerland']);
   const natName = new Map<number, string>();
   for (let o = 0; o + 290 <= files['nation.dat'].byteLength; o += 290) natName.set(N.i32(o), N.str(o + 4, 51));
@@ -836,7 +876,10 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       const nat = memOv ? memOv[i * 3] : S.i32(o + 26), nat2 = S.i32(o + 30);
       const k = (v: 1 | 2) => { keep[i] = v; kept++; };
       if (type === 6) continue;
-      if (i >= tStaff.count - 16) { k(1); continue; }
+      // 0x525368: id ≥ [0xae2364] − 16 beholdes – [0xae2364] er her 132.722 + 23.000 tomme reserveposter + 16, så det er de 16 tilføjede
+      // menneskeposter (newgame/cmMemNumber: + 16), ikke staff.dat's sidste 16 personer (før: altid beholdt – P132706..132721)
+      // ORACLE_KEEP: præcis oraklets personer (parringen ovenfor) – ingen regler
+      if (okIdx && !rr) { if (okIdx.has(i)) k(1); continue; }
       if ((fn === 'Collin' && sn === 'Samuel') || (fn === 'Devon' && sn === 'Mitchell')) { k(1); continue; }
       if (sel.has(nat)) {
         // 0x5254c3–0x5254da: ingen klub, ingen division (+0x57 = 0) eller Lower Division → rand(20); ellers beholdt
@@ -871,10 +914,10 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   if (opts.cmMem && (dbSize2 || !mem)) {
     const none = trim2(new Set());
     const nat0: Record<number, number> = {};
-    // nationaliteterne blandt de beholdte, reserveposterne trækker fra (0x526402: alle undtagen de sidste 16)
+    // nationaliteterne blandt de beholdte, reserveposterne trækker fra (0x526402: alle undtagen de 16 menneskeposter – ikke i staff.dat)
     const natsOf = (keep: Uint8Array) => {
       const out: Record<number, number> = {};
-      for (let i = 0; i < tStaff.count - 16; i++) if (keep[i]) { const x = nationIdx.get(S.i32(tStaff.offset + i * staffSize + 26)); if (x !== undefined) out[x] = (out[x] ?? 0) + 1; }
+      for (let i = 0; i < tStaff.count; i++) if (keep[i]) { const x = nationIdx.get(S.i32(tStaff.offset + i * staffSize + 26)); if (x !== undefined) out[x] = (out[x] ?? 0) + 1; }
       return out;
     };
     Object.assign(nat0, natsOf(none.keep));
@@ -958,8 +1001,8 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       if (o + staffSize > files['staff.dat'].byteLength) break;
       const m = mem(o);
       if (m === 0) continue;
-      // reserveposternes nationalitet (0x526402): de beholdtes, undtagen de sidste 16
-      const pn = i < tStaff.count - 16 ? nationIdx.get(S.i32(o + 26)) : undefined;
+      // reserveposternes nationalitet (0x526402): de beholdtes (de 16 menneskeposter er ikke i staff.dat)
+      const pn = nationIdx.get(S.i32(o + 26));
       if (m === 1) {
         cmTrim.k0++;
         if (pn !== undefined) nat0[pn] = (nat0[pn] ?? 0) + 1;

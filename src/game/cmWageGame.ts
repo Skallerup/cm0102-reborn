@@ -296,9 +296,12 @@ export function cmMemNumber(g: GameState): void {
   for (const [, x] of db) if ('pos' in x && g.players[x.id] === x) x.cmRec = r++;
   // 0x52638a's reserveposter (newgame.ts reserveRows, id 8.900.000 + i) står bag de genererede trænere i staff-tabellen – deres spillerposter
   // efter databasens (oraklet: 6.607..6.780 på staff 8.714..)
-  for (const p of Object.values(g.players).filter((q) => q.id >= 8_900_000 && q.id < 9_000_000).sort((a, b) => a.id - b.id)) p.cmRec = r++;
+  const res = Object.values(g.players).filter((q) => q.id >= 8_900_000 && q.id < 9_000_000).sort((a, b) => a.id - b.id);
+  for (const p of res) p.cmRec = r++;
   gen.sort((a, b) => a.id - b.id);
   for (const s of gen) s.cmMemId = k++;
+  // staff-tabellen: databasens, 0x527240's, reserveposterne (0x52638a; oraklet 14/7-01 frø 1: 8.714..8.887) og de 16 menneskeposter
+  for (const p of res) p.cmMemId = k++;
   g.cmMemN = k + 16;
 }
 

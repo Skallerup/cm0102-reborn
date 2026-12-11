@@ -376,7 +376,8 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // nationaliteten fra en tilfældig beholdt person, CA 0, alle egenskaber 0 og PA −2 (1/100), −1 (1/50) eller 0 – sub_535a80 udfylder dem som de
   // andre (databasestørrelsen fra world-filen – Maximum; CMTrim). Navnene er spillets egne pr. land (originalen: 0x539c60's lister – *estimeret*)
   const extraRt: Record<number, CMWorld['ratings'][number]> = {};
-  const rows = cmStartGame && cmTrim ? [...world.players, ...reserveRows(cm!, cmTrim, o.activeNations, names, seed, F, world.playerFields.length, extraRt)] : world.players;
+  // reserveposterne lægges til, når 0x527240's antal kendes (skabelonpuljen nedenfor): 0x525f84 regner dem af alle beholdte inkl. dens poster
+  let rows: WorldData['players'] = world.players;
   const rtOf = (id: number) => cm?.ratings[id] ?? extraRt[id];
   if (cmStartGame && cmTrim?.pct === 0.01) g.cmMaxMem = true;
   if (cmStartGame && season < 2020 && !o.preview) g.cmSaveVer = CM_SAVE_VER;
@@ -475,7 +476,9 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     ids.forEach(([id, x], k) => { if (x) poolSlot.set(id, k); });
     // 0x527240 kører først i 0x524d70 (0x524ea0) og lægger sine poster efter databasens; trimningen bevarer rækkefølgen – oraklet 14/7-01 frø 1:
     // databasens 8.359 poster, 0x527240's 355 (8359..8713), reserveposterne 0x52638a (174) og de 16 menneskepladser
-    for (let k = count0x527240(g, dbStaff); k > 0; k--) slots.push(null);
+    const n527 = count0x527240(g, dbStaff);
+    if (cmStartGame && cmTrim) rows = [...world.players, ...reserveRows(cm, cmTrim, o.activeNations, names, seed, F, world.playerFields.length, extraRt, n527)];
+    for (let k = n527.n; k > 0; k--) slots.push(null);
     for (const r of rows.slice(world.players.length)) {
       const id = r[F.id] as number, rt = rtOf(id);
       if (!rt || !keepRow(r)) continue;
@@ -1359,18 +1362,20 @@ function targets0x527240(g: GameState, c: Club): { coach: number; scout: number;
 }
 /** Antallet af 0x527240's genererede poster i hukommelsen (createClubStaff opretter dem senere): pr. klub målet minus databasens folk på pladsen
  *  (createClubStaff's have: højst 7 trænere/spejdere, 3 fysioterapeuter) */
-function count0x527240(g: GameState, dbStaff: Map<number, NonNullable<CMWorld['staff']>>): number {
+function count0x527240(g: GameState, dbStaff: Map<number, NonNullable<CMWorld['staff']>>): { n: number; nat: Record<number, number> } {
   const ROLE: Record<number, 'coach' | 'scout' | 'physio'> = { 8: 'coach', 9: 'scout', 10: 'physio' };
   const MAX = { coach: 7, scout: 7, physio: 3 };
-  let n = 0;
+  let n = 0; const nat: Record<number, number> = {};
   for (const c of Object.values(g.clubs)) {
     const t = targets0x527240(g, c);
     if (!t) continue;
     const have = { coach: 0, scout: 0, physio: 0 };
     for (const row of dbStaff.get(c.id) ?? []) { const role = ROLE[ldJob(row[5])]; if (role && have[role] < MAX[role]) have[role]++; }
-    n += Math.max(0, t.coach - have.coach) + Math.max(0, t.scout - have.scout) + Math.max(0, t.physio - have.physio);
+    const k = Math.max(0, t.coach - have.coach) + Math.max(0, t.scout - have.scout) + Math.max(0, t.physio - have.physio);
+    n += k;
+    if (k) nat[c.nation] = (nat[c.nation] ?? 0) + k;   // createClubStaff: de genererede har klubbens land
   }
-  return n;
+  return { n, nat };
 }
 function createClubStaff(c: Club, world: WorldData, seed: number, date: string, db: NonNullable<CMWorld['staff']>, pre: Staff[]) {
   const g = gs();
@@ -1508,9 +1513,11 @@ export type { Staff };
 
 /** 0x52638a's reserveposter som world-rækker (se createGame) – id 8.900.000 + i */
 function reserveRows(cm: CMWorld, T: CMTrim, active: number[], names: Record<number, [string[], string[]]>, seed: number, F: Record<string, number>, nf: number,
-  out: Record<number, CMWorld['ratings'][number]>): WorldData['players'] {
+  out: Record<number, CMWorld['ratings'][number]>, g527: { n: number; nat: Record<number, number> }): WorldData['players'] {
   const sel = active.filter((n) => T.kn[n] !== undefined);
-  const K = T.k0 + sel.reduce((s, n) => s + T.kn[n], 0);
+  // 0x525f84: antal = ftol(K · pct), K = [esp+0x20] = de beholdte databasepersoner + 0x527240's poster + de 16 menneskeposter (oraklet 14/7-01
+  // frø 1: 8.359 + 355 + 16 = 8.730 → 174; [0xae2364] = K + antal = 8.904)
+  const K = T.k0 + sel.reduce((s, n) => s + T.kn[n], 0) + g527.n + 16;
   const n = Math.trunc(K * (T.pct ?? 0.02));
   const nat0 = Object.entries(T.nat0).map(([k, v]) => [Number(k), v] as const);
   // 0x526402: nationaliteten fra en tilfældig beholdt person (rand(antal − reserver − 16) – de sidste 16 ikke med; uden nationalitet → nyt træk):
@@ -1519,6 +1526,8 @@ function reserveRows(cm: CMWorld, T: CMTrim, active: number[], names: Record<num
   if (T.kx) {
     const w: Record<number, number> = { ...T.nat0 };
     for (const s of sel) for (const [k, v] of Object.entries(T.kx[s] ?? {})) w[Number(k)] = (w[Number(k)] ?? 0) + v;
+    // 0x527240's poster står i tabellen foran reserveposterne og trækkes med (rand(antal − reserver − 16))
+    for (const [k, v] of Object.entries(g527.nat)) w[Number(k)] = (w[Number(k)] ?? 0) + v;
     natW = Object.entries(w).map(([k, v]) => [Number(k), Math.max(0, v)] as const).filter(([, v]) => v > 0);
   }
   const natTot = natW?.reduce((s, [, v]) => s + v, 0) ?? 0;

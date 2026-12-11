@@ -2,7 +2,7 @@
   "world-original-3965.json": {
     "source": "/Applications/CM 01-02 Bosman Edition.app/Contents/Resources/game/Data-3.9.65",
     "season": 2001,
-    "sha256": "614f6c7545bb9b9ffcdc1111d100c99f881c4f27208316b93006ff354cc0e5ca",
+    "sha256": "406245b25137c3ded0986e14e5362ec83b7da303290a0564704efe6e9add98e9",
     "careers": "careers-original-3965.json",
     "careersSha256": "fd6216213d3bb2865caa963778b8bf249c9e83190e9af22d6d7eac2bd1e6de19",
     "reproducible": true
@@ -11,7 +11,7 @@
     "source": ".orig-db/Original-3.9.68-Database",
     "season": 2001,
     "noLegacy": true,
-    "sha256": "f581e75698d2fa1053e9b249f2eec6a03ca67c72b662b86afcba8f514dc64090",
+    "sha256": "142e2bafee146ddf804d655ce3141df95b767d6ea166f7f3a34bba82fe70df30",
     "careers": "careers-original-3968.json",
     "careersSha256": "d02422b8191cac1485d83f7d90a814d11cffe07c6c62f511e2c50ef100402f72",
     "reproducible": true
@@ -20,13 +20,13 @@
     "source": ".orig-db/Original-3.9.60-Database-Swedish_fixed",
     "season": 2001,
     "dbSize": 2,
-    "sha256": "edb69e4864322907efb4bffb673f0ba40ba0c061e499df6adad3d07ee0604c9a",
+    "sha256": "0c97a53781b8ac99b3e5283c371fb1d9ff9a71e273691a113f626664e29a8649",
     "reproducible": true
   },
   "world-original.json": {
     "source": ".orig-db/Original-3.9.60-Database-Swedish_fixed",
     "season": 2001,
-    "sha256": "86910d955626d5b2d653d663e15d192e4114f45faa69dfcbac62e156e46064cc",
+    "sha256": "556073ee4f3c0a21dc427fdd2e5827a1a6d5ae23ce42f9b0cb9bc4f72e9ad62f",
     "careers": "careers-original.json",
     "careersSha256": "a6d56c83343c2e0944345fea825a1764a4cfaf32d17268c87a41c11d009715d3",
     "reproducible": true
