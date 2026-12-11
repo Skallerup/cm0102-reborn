@@ -61,7 +61,9 @@ if (!flags.has('--oracle')) {
   dirty = !!(diff || untracked);
   codeKey = tree + '\n' + sha(diff) + '\n' + sha(untracked);
 }
-const key = sha([flags.has('--oracle') ? 'oracle' : 'code', cmdText, envKey, codeKey, ...(extraEnv ? [extraEnv] : [])].join('\n\0'));
+// 11/12: run_season_ct.py beholder nu originalens fejl som standard (RECOMP_ORIGINAL_FAULTS=keep:…) – nyt orakelnøgle-trin, så gamle Bosman-rettede resultater ikke genbruges
+const oracleTag = process.env.ORACLE_BOSMAN_FIXES ? 'oracle' : 'oracle-v2-original-faults';
+const key = sha([flags.has('--oracle') ? oracleTag : 'code', cmdText, envKey, codeKey, ...(extraEnv ? [extraEnv] : [])].join('\n\0'));
 const out = path.join(DIR, key + '.out'), meta = path.join(DIR, key + '.json');
 
 if (!flags.has('--force') && fs.existsSync(out) && fs.existsSync(meta)) {
