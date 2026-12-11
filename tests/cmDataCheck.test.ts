@@ -140,7 +140,10 @@ describe('K8: kontrakter, økonomi og kondition ved spilstart', () => {
     expect([g.clubs[ka[0].club]?.name, ka[0].role, ka[0].ca]).toEqual(['FC Haka Valkeakoski', 'manager', 130]);
     // ingen ledig fra databasen, hvis navn er en klubs manager i spillet (før 137 på 3.9.60). Tilbage: Carlos Brito – staff.dat har klub −1,
     // men Vilafranquenses club.dat 207 peger på ham (hvad originalen gør ved indlæsningen, er ikke læst i exe'en endnu)
-    const mgrs = new Set(Object.values(g.clubs).map((c) => g.staff[c.manager!]).filter(Boolean).map((s) => `${s.first}|${s.last}|${s.nation}`));
+    // (11/12) kun databasens managere (person-id eller club.dat 207): createClubStaff's opdigtede (randomName) kan hedde som en ledig – fx
+    // Götaholms BK's Gunnar Larsson og spejderen Gunnar Larsson (Sverige), to personer
+    const coach207 = new Map(w.clubs.map((c) => [c[0], String(c[7] ?? '')]));
+    const mgrs = new Set(Object.values(g.clubs).map((c) => [c, g.staff[c.manager!]] as const).filter(([c, s]) => s && (s.cmId !== undefined || coach207.get(c.id)!.startsWith(`${s.first}|${s.last}`))).map(([, s]) => s).map((s) => `${s.first}|${s.last}|${s.nation}`));
     expect(Object.values(g.staff).filter((s) => !s.club && !s.cmExtra && s.cmId !== undefined && mgrs.has(`${s.first}|${s.last}|${s.nation}`)).map((s) => `${s.first} ${s.last}`.trim())).toEqual(['Carlos Brito']);
   });
 
