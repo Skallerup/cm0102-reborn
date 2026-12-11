@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.113',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillere, der ser op til en holdkammerat, får nu den daglige ekstra effekt på deres tilstand som i originalen.", en: "Players who look up to a team-mate now get the extra daily effect on their condition, as in the original." },
+      { da: "⚠ Kræver et nyt spil: Landsholdstrupper på 23 spillere, nye dommere og spillernes humør i startkontrakterne oprettes nu præcis som i originalen.", en: "⚠ Requires a new game: 23-man national squads, new referees and the morale in players' initial contracts are now set up exactly as in the original." },
+    ],
+  },
+  {
     version: '0.48.112',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
