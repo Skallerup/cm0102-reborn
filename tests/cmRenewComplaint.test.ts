@@ -50,9 +50,11 @@ describe('forlængelse med egen klub: kontraktklagen (+0x45 bit 2)', { timeout: 
     createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
     const g = gs();
     g.clubs[mu].wageBudget = 1e9;
-    const zero = squad(mu).filter((x) => statusCode(x) === 0);
+    const zero = squad(mu).filter((x) => statusCode(x) === 0 && !x.injury);
     expect(zero.length).toBeGreaterThan(2);
-    zero.forEach((p, i) => { if (i % 2) p.squadStatus = undefined; else p.squadStatus ??= 'rotation'; const c = cmContractOf(p); c.b45 = 2; c.b4e = 0; });
+    // raske spillere: en skadet (R3 0x5d115b: 0x62c400 = 2, +0x2c > 14) når ikke kontraktdelen med C den dag – spilstartens træningsskader
+    // rammer efter hukommelsens nummerering (11/12: Ronnie Wallwork); høj moral: 0x5d1483 (+0x44 + 10·(moral − 10) < 25, rand(50) = 0) ligeså
+    zero.forEach((p, i) => { if (i % 2) p.squadStatus = undefined; else p.squadStatus ??= 'rotation'; const c = cmContractOf(p); c.b45 = 2; c.b4e = 0; c.b44 = 0; p.morale = 20; });
     const chosen = zero.filter((_, i) => i % 2 === 0), none = zero.filter((_, i) => i % 2);
     for (const p of zero) {
       const d = humanRenewDemand(p, g.clubs[mu]);
