@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.105',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Spilstarten som originalen: B-holdsspillere (fx Celta B) har kontrakt hos moderklubben, og computerens trupplan rykker dem op og ned mellem moderklub og B-hold; David Scullion starter lejet fra Aston Villa til Ards (og én startskade mere fra player_setup.cfg).", en: "⚠ Requires a new game: Game start as in the original: B team players (e.g. Celta B) have their contract at the parent club, and the computer's squad plan moves them between parent club and B team; David Scullion starts on loan from Aston Villa to Ards (plus one more start injury from player_setup.cfg)." },
+    ],
+  },
+  {
     version: '0.48.104',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
