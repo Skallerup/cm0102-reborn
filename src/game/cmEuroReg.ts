@@ -125,10 +125,15 @@ export function cmEuroRegAuto(g: GameState, cid: number, stage: number, vals: Ma
 /** Turneringens klubliste vt+0x58(&liste, fase) i originalens format (meta.cmEuro):
  *  - CL 0x586660 (vt 0x96a1d0): holdposterne comp +0x14 (6 bytes: klub, status +4); fase 1 uden status 7. Status 7 skriver holdlistens opsætning
  *    0x584fa0 (0x5850af) for klubberne med +0x1df = 1 – de 16 direkte i 1. gruppespil (meta.entry.G1; 2 → 8, 3 → 0xd, 4 → 0 = kvalifikationen).
- *    Fase 3 kun når comp +0x30 = 0xb, ellers basen 0x48e1c0 – *ikke porteret*: alle hold.
+ *    Fase 3 (0x5867f9): comp +0x30 = 0xb → holdposterne med +0x1db = turneringen (0x586891); ellers basen 0x48e1c0: forenings-
+ *    mængden af turneringens og del-turneringernes (+0xc[−1..+0x30]) hold (+0xa7, ligatype +0x43 = 2: tabellen +0xb1), uden dubletter, højst
+ *    200 – samme klubber som holdposterne (alle CL's hold er med i en del-turnering), kun rækkefølgen er en anden, og 0x85aae0 er pr. klub
+ *    uafhængig af rækkefølgen. Her: alle hold.
  *  - UEFA Cup 0x903120 (vt 0x970790): fase 1/2/3 = holdene i runden +0x3c − 8/7/4 (kvalifikationen/1./4. runde – med og uden playoff-runden 160)
  *    – dobbeltkampenes to hold i rækkefølge; uden kampe i runden ingen.
- *  - Inter-Toto 0x633f70 (vt 0x96bb8c): holdposter med byte +5 ∈ {0, 1} – her alle hold (+0x1db-tjekket i 0x85a9b0 tager de levende). */
+ *  - Inter-Toto 0x633f70 (vt 0x96bb8c): fase ≠ 0 → holdposterne +0xa7 (6 bytes: klub, seed +4, skæbne +5) med skæbnen ∈ {0, 1}; skæbnen
+ *    sættes 0 ved opsætningen (0x6338cf/0x633e30/0x634962) og 255, når klubben er slået ud (oraklet 4/8-01: 6 hold 0, 54 hold 255) – her de
+ *    hold, der ikke har tabt deres sidste dobbeltkamp. */
 export function cmEuroRegList(c: GameState['comps'][string], stage: number): number[] {
   const m = c.meta as { cmEuro?: string; cmAdd?: number[]; entry?: Record<string, number[]> } | undefined;
   const all = [...c.clubs, ...(m?.cmAdd ?? [])];
@@ -140,6 +145,12 @@ export function cmEuroRegList(c: GameState['comps'][string], stage: number): num
   if (m.cmEuro === 'UEFA') {
     const key = stage === 1 ? 'Q' : stage === 2 ? 'R1' : 'R4';
     return c.ties.filter((t) => t.stage === key).flatMap((t) => [t.a, t.b]);
+  }
+  if (m.cmEuro === 'UIC' && stage) {
+    const out = new Set<number>();
+    for (const t of c.ties) for (const cid of [t.a, t.b]) if (t.winner !== undefined && t.winner !== cid) out.add(cid);
+    // skæbnen 255 = den SIDSTE dobbeltkamp tabt (en klub spiller kun videre efter en sejr)
+    return all.filter((cid) => !out.has(cid));
   }
   return all;
 }

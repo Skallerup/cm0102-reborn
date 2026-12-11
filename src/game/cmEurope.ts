@@ -170,10 +170,12 @@ function nationOrder(g: GameState, nationName: string, all: Map<number, number[]
     const cfg = (g.cmEuroDb?.cfg ?? CM_EURO_CFG)[nationName] ?? [];
     // apply_euro_cfg_order 0x9059e0 søger kun i landets egen blok (0x905bbe: næste posts klub +0x53 = landet) – en klub, databasen har under et
     // andet land (2026/27: FC Vaduz for Liechtenstein, i databasen schweizisk), flyttes ikke. For hvert navn søges fra markøren og frem; fundet
-    // byttes posten med markørens (0x905bc9), og markøren rykker én frem – et navn, der står to gange (Tjekkiet), findes ikke igen
+    // byttes posten med markørens (0x905bc9), og markøren rykker én frem – et navn, der står to gange (Tjekkiet), findes ikke igen.
+    // Sammenligningen er strstr 0x945a60(euro.cfg-linjen, klubbens navn 0x545880 = club +4): klubnavnet skal blot stå I linjen
+    // ("Cwmbran Town FC" finder Cwmbran Town, "HIT Gorica" Gorica – oraklet 14/7-01)
     let cur = 0;
     for (const nm of cfg) {
-      const j = ids.findIndex((c, i) => i >= cur && g.clubs[c].name === nm);
+      const j = ids.findIndex((c, i) => i >= cur && nm.includes(g.clubs[c].name));
       if (j < 0) continue;
       [ids[cur], ids[j]] = [ids[j], ids[cur]];
       cur++;

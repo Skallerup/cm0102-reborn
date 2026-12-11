@@ -105,4 +105,10 @@ describe('vt+0x58 klublisterne (0x586660 / 0x903120)', () => {
     expect(cmEuroRegList(c, 2)).toEqual([1, 2, 3, 4]);
     expect(cmEuroRegList(c, 3)).toEqual([]);
   });
+  it('Inter-Toto 0x633f70: holdposterne med skæbnen +5 ∈ {0, 1} – ikke de slåede ud (255)', () => {
+    const t1 = { ...tie('R3', 1, 2), winner: 1 }, t2 = { ...tie('R3', 3, 4), winner: 4 }, t3 = tie('R4', 1, 4);
+    const c = { clubs: [1, 2, 3, 4, 5], ties: [t1, t2, t3], meta: { cmEuro: 'UIC' } } as unknown as GameState['comps'][string];
+    expect(cmEuroRegList(c, 1)).toEqual([1, 4, 5]);
+    expect(cmEuroRegList({ ...c, ties: [t1, t2, { ...t3, winner: 1 }] } as typeof c, 2)).toEqual([1, 5]);
+  });
 });
