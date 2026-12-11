@@ -376,9 +376,11 @@ function zeroRange(m: SparseMem, a: number, n: number): void {
     i += k;
   }
 }
-/** et ids poster nulstilles (personposten, rækken, spillerposten, kontrakten) */
+/** et ids poster nulstilles (personposten, hele rækken à 79 bytes, spillerposten, kontrakten). Hele rækken: writeRec skriver +0xa (cmStaffState),
+ *  +0xb, klubhistorikken +0xe..+0x26 og klagepladserne +0x27..+0x4e (rowNoContract) – før blev kun +0..+7 nulstillet, så en spiller, der blev
+ *  stabsperson (nyt id) eller mistede klubhistorikken, beholdt gårsdagens række i den varige hukommelse (buildWantMem: 0) */
 function zeroId(m: SparseMem, id: number): void {
-  zeroRange(m, STAFF0 + 0x6e * id, 0x6e); zeroRange(m, ROWS0 + 79 * id, 8); zeroRange(m, recAdr(id), 0x46); zeroRange(m, K0 + 80 * id, 80); zeroRange(m, K0 + 80 * (LOAN_IX + id), 80);
+  zeroRange(m, STAFF0 + 0x6e * id, 0x6e); zeroRange(m, ROWS0 + 79 * id, 79); zeroRange(m, recAdr(id), 0x46); zeroRange(m, K0 + 80 * id, 80); zeroRange(m, K0 + 80 * (LOAN_IX + id), 80);
 }
 
 /** Som buildWantMem(g, clubs, { full: true, call, useLog }) – samme hukommelse og samme kald */

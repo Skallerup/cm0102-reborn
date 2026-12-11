@@ -427,6 +427,9 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     const st = staffAdr(id), pr = PREC0 + 0x50 * (id % 0x200000);
     m.w32(st, id); noContract(id);
     m.w8(ROWS0 + 79 * id + 0xa, (p.cmStaffState ?? 0) & 0xff);   // rækken +0xa: indkøringsbyten (som cmSlMem.ts writeRec)
+    // rækken +0xe..+0x26: spillerens klubhistorik (Player.cmClubHist – 0x8c9720 @0x8ca00d), som cmSlMem.ts writeRec – før kun stabens, så
+    // ønskelisternes hurtige hukommelse (writeRec) og buildWantMem afveg for hver spiller, der havde skiftet klub (cm-sl-memcheck fra 16/7)
+    staffClubHist(m, id, p.cmClubHist, clubIdx);
     m.w8(st + 0x18, ageCm(p.dob, g.date));
     // fødselsdatoen +0x10 (Date: dag, år, skudår) – 0x4cda70 regner den "fysiske alder" ud fra den (uden den: 2000 år → udløb næste sommer)
     if (p.dob) { const [d, y] = isoDay(p.dob.slice(0, 10)); m.w16(st + 0x10, d); m.w16(st + 0x12, y); m.w32(st + 0x14, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 1 : 0); }
