@@ -11,6 +11,7 @@ import { languageDay } from '../../src/game/cmLanguage';
 import { contractExt_5d188f } from '../../src/game/cmContractManager';
 import { storyTrigger, type StoryIn } from '../../src/game/cmStories';
 import type { PortAd } from './portAdapters';
+import { resAdapters } from './resAdapters';
 
 /** blokporten: pc = blokkens første adresse, end = første adresse efter blokkens kode (kald med returadresse i [pc, end) er blokkens),
  *  f → næste pc (blokkens udgang) eller 0 = kør de oversatte instruktioner */
@@ -154,6 +155,7 @@ export function blockAdapters(closure: Set<number>): (PortAd & { blk: BlockPort 
   if (closure.has(0x5ce2d0)) out.push({ adr: 0x5d188f, name: 'contractExt_5d188f (blok 0x5d188f–0x5d1eea i 0x5ce2d0)', blk: { pc: 0x5d188f, end: 0x5d1eef, f: contractExtBlock, via: [0x54cdb0, 0x4ca470, 0x867700, 0x8674e0, 0x4cc9e0, 0x4d9f80, 0x547af0, 0x547e70, 0x600a50, 0x4cda70] }, f: () => 0 });
   // BLKCTL=1: kontrollen – krogen ved samme pc uden port (svar 0 = de oversatte instruktioner): hukommelsens værktøjsstøj mod grundkørslen
   if (closure.has(0x5ce2d0)) out.push({ adr: 0x5d0601, name: 'cmStories.storyTrigger (blok 0x5d0601–0x5d0b3d i 0x5ce2d0)', blk: { pc: 0x5d0601, end: 0x5d0b42, f: storyBlock, via: [0x54cdb0, 0x735840, 0x7c1e30, 0x7c1950, 0x7c1a60, 0x8cca10, 0x547770, 0x62c400, 0x72c1f0], trail: 'last' }, f: () => 0 });
+  out.push(...resAdapters(closure));
   // BLKCTL=<blokkens pc> (1 = 0x5d2fb3): kontrollen for den blok
   if (process.env.BLKCTL && closure.has(0x5ce2d0)) {
     const pc = process.env.BLKCTL === '1' ? 0x5d2fb3 : parseInt(process.env.BLKCTL, 16), b = out.find((o) => o.blk.pc === pc)!.blk;
