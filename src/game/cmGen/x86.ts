@@ -315,6 +315,14 @@ export const QSORT_CMP: Record<number, (m: CmMem, a: number, b: number) => numbe
   },
   // 0x83b6c0 pladserne efter indekset +0x23 (aldrig 0)
   0x83b6c0: (m, a, b) => { const d = s8(m.u8(a + 0x23)) - s8(m.u8(b + 0x23)); return d !== 0 ? d : 1; },
+  // 0x72b160 (0x729ff0, kampmotorens poster): +2 gruppen – 1/2/3 indbyrdes og 7/8 indbyrdes ens, ellers forskellen (s8);
+  // ens → +3 (u8) stigende, så (s8 +0) >> 1
+  0x72b160: (m, a, b) => {
+    const ga = m.u8(a + 2), gb = m.u8(b + 2), t = (g: number) => g === 1 || g === 2 || g === 3;
+    if (!((t(ga) && t(gb)) || ((ga === 7 || ga === 8) && (gb === 7 || gb === 8)))) { const d = (s8(ga) - s8(gb)) | 0; if (d !== 0) return d; }
+    const d = (m.u8(a + 3) - m.u8(b + 3)) | 0;
+    return d !== 0 ? d : ((s8(m.u8(a)) >> 1) - (s8(m.u8(b)) >> 1)) | 0;
+  },
 };
 /** (hastighed, 14/11) qsort-sammenligninger for poster à 8 bytes (to int32: a0, a1 / b0, b1) – samme svar som QSORT_CMP på posterne.
  *  `strict` = sammenligningen er en streng leksikografisk orden for posterne (fx ingen −1-jokertegn) */

@@ -46,6 +46,22 @@ import { implGet as IMPLGET, API, CRT, FAKE_RET, heapAlloc, QSORT_CMP, X86, runO
 // Windows-API'er i lukningen (oraklet kører hovedløst: markøren o.l. rører ikke spillets hukommelse)
 for (const [k, n] of [['SetCursor', 1], ['LoadCursorA', 2]] as const) API.set(k, { n, f: () => 0 });
 installWinFs();
+// C-biblioteket i lukningen, som spillets kørsel ikke behøver (her: i hukommelsen, frøet [0xad6c30] som memRand): srand 0x9469fa / rand 0x946a04
+// (fyldspillerne 0x90dae0/0x90e0a0 – uden dem gav rand() 0 og hver fyldspiller samme skabelon) og `eh vector constructor iterator`
+// 0x9463af(ptr, størrelse, antal, ctor, dtor) – stdcall, ret 0x14; ctor er thiscall (ecx = elementet)
+CRT[0x9469fa] = (R) => { R.m.w32(0xad6c30, R.m.u32(R.esp >>> 0)); };
+CRT[0x946a04] = (R) => { const s = (Math.imul(R.m.u32(0xad6c30), 0x343fd) + 0x269ec3) | 0; R.m.w32(0xad6c30, s); R.eax = (s >> 16) & 0x7fff; };
+CRT[0x9463af] = (R) => {
+  const sp = R.esp >>> 0, p = R.m.u32(sp), w = R.m.u32(sp + 4), n = R.m.s32(sp + 8), ctor = R.m.u32(sp + 12);
+  for (let i = 0; i < n; i++) { R.ecx = (p + i * w) | 0; R.call(ctor, { n: 0, thisEcx: true, calleeClean: false }); }
+  R.esp = (sp + 20) | 0;
+};
+// `eh vector destructor iterator` 0x9462bb(ptr, størrelse, antal, dtor) – stdcall, ret 0x10; bagfra
+CRT[0x9462bb] = (R) => {
+  const sp = R.esp >>> 0, p = R.m.u32(sp), w = R.m.u32(sp + 4), n = R.m.s32(sp + 8), dtor = R.m.u32(sp + 12);
+  for (let i = n - 1; i >= 0; i--) { R.ecx = (p + i * w) | 0; R.call(dtor, { n: 0, thisEcx: true, calleeClean: false }); }
+  R.esp = (sp + 16) | 0;
+};
 
 Error.stackTraceLimit = 200;
 const args = process.argv.slice(2);
@@ -147,6 +163,19 @@ async function main() {
   const say = (sig: string, ...x: unknown[]) => { ev.push({ sig, txt: x.map(String).join(' ') }); if (!PORT) console.log(...x); };
   const m = loadSnap(pre), mp = loadSnap(post), rnd = memRand(m);
   const NBAD = +(opt('--nbad') ?? 3) - 1;
+  // fejlsøgning: WATCH=<adr>[:<len>] – hver skrivning i området med værdien og den oversatte kaldkæde (hvem rører en spiller/et felt)
+  if (process.env.WATCH) {
+    const [wa, wl] = process.env.WATCH.split(':').map((x) => parseInt(x, 16)); const lo = wa >>> 0, hi = lo + (wl || 1); let wn = 0;
+    const mm = m as unknown as Record<string, (x: number, y: number) => void>;
+    for (const [k, nb] of [['w8', 1], ['w16', 2], ['w32', 4]] as const) {
+      const o = mm[k].bind(m);
+      mm[k] = (x: number, y: number) => {
+        const x0 = x >>> 0;
+        if (x0 + nb > lo && x0 < hi && wn++ < +(process.env.WATCHN ?? 60)) console.log(`WATCH ${x0.toString(16)} ${k}=${(y >>> 0).toString(16)} rand#${nr} ne=${ne} ${new Error().stack!.split('\n').slice(2, 40).map((s) => s.trim().split(' ')[1]).filter((s) => /^f_[0-9a-f]+$/.test(s)).join(' < ')}`);
+        o(x, y);
+      };
+    }
+  }
   const cnt = cntAll; if (!PORT) cnt.clear();
   const ourAl: Record<number, { n: number; p: number }[]> = {};
   let nskip0 = 0; let nr = 0, rbad = -1, ncall = 0, ne = 0, ebad = -1, quiet = 0, vbad = -1; const MAXC = +(opt('--max-calls') ?? 5e6); const missing = new Map<number, number>();
@@ -197,8 +226,9 @@ async function main() {
       const e0 = E[ne], n = Math.min(nCmp, 8), th = GEN_THIS.has(a);
       if (ebad < NBAD && (!e0 || e0.adr !== a || (th && !same(ecx, e0.ecx)) || ar.slice(0, n).some((x, i) => !same(x, e0.a[i]) && !(PORT && (x & 0xff) === (e0.a[i] & 0xff))))) {
         ebad++;
-        say(`k:${ne}`, `kald #${ne}: vi ${a.toString(16)} ecx ${(ecx >>> 0).toString(16)} ${ar.slice(0, n).map((x) => (x >>> 0).toString(16)).join(' ')} | oraklet (log-linje ${e0?.line}) ${e0?.adr.toString(16)} ecx ${((e0?.ecx ?? 0) >>> 0).toString(16)} ${e0?.a.slice(0, n).map((x) => (x >>> 0).toString(16)).join(' ')}`, new Error().stack!.split('\n').slice(2, 9).map((s) => s.trim().split(' ')[1]).join(' < '));
+        say(`k:${ne}`, `kald #${ne}: vi ${a.toString(16)} ecx ${(ecx >>> 0).toString(16)} ${ar.slice(0, n).map((x) => (x >>> 0).toString(16)).join(' ')} | oraklet (log-linje ${e0?.line}) ${e0?.adr.toString(16)} ecx ${((e0?.ecx ?? 0) >>> 0).toString(16)} ${e0?.a.slice(0, n).map((x) => (x >>> 0).toString(16)).join(' ')}`, new Error().stack!.split('\n').slice(2, process.env.STK ? 200 : 9).map((s) => s.trim().split(' ')[1]).filter((s) => !process.env.STK || /^f_[0-9a-f]+$/.test(s)).slice(0, +(process.env.STK || 99)).join(' < '));
       }
+      if (process.env.KSTK && Math.abs(ne - +process.env.KSTK) <= 3) console.log(`KSTK #${ne} ${a.toString(16)} (log-linje ${e0?.line}): ${new Error().stack!.split('\n').slice(2, 200).map((s) => s.trim().split(' ')[1]).filter((s) => /^f_[0-9a-f]+$/.test(s)).slice(0, 10).join(' < ')}`);
       mine = e0; ne++;
     }
     if (a === 0x5e8290) {   // meddelelsesboksen: oraklet kører uden (runtime'ens message_box venter på et klik) – vis teksten og spring den over
