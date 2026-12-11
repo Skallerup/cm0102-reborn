@@ -154,7 +154,7 @@ export function cmEuroRegDaily(g: GameState): void {
 /** CM Reborns nødløsning (ikke originalen – dér holder nyheden Continue Game tilbage): har menneskets klub ikke svaret, når den er på ferie
  *  eller skal spille i Europa i dag, tilmelder assistenten som computerens klubber (0x85aae0(klub, fase, 0)) */
 function cmEuroRegHumanFallback(g: GameState): void {
-  for (const c of Object.values(g.clubs)) {
+  for (const c of Object.values(g.clubs ?? {})) {
     const r = c.euroReq;
     if (!r || c.euroDue !== g.season || r.season !== g.season || !isHumanClub(c.id)) continue;
     const comp = cmClubEuroComp(g, c.id);
