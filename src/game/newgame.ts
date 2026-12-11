@@ -7,6 +7,7 @@ import { capCA, cmFeet, fillMissing, freeAgentCA, makePool, poolSet, makeRand, t
 import { splitReserves } from './reserves';
 import { clubsChanged, hasReserveTeam, trimLinkedSquads } from './cmBTeam';
 import { initialTransferList } from './transfers';
+import { cmHumanTakesOver } from './cmCancelOffers';
 import { startScoreSeason } from './rating';
 import { ATTRS, naturalRole } from './attributes';
 import { cmNatCupPrerun, cupFirstDate, europeanQualifiers, setupChampionsLeague, setupCmCharity, setupCmLeagueCup, setupCmVans, setupCup, setupLeague, setupSuperCup, setupUefaCup } from './competitions';
@@ -1219,6 +1220,9 @@ export function takeOverClub(club: Club, viaJob = false) {
   else g.tactic = origLogic(g) ? newTactic(best.formation) : best;
   for (const p of sq) recordDevelopment(p);
   g.board = { confidence: 65, expectation: 'mid', expectedPos: 10, warnings: 0 };
+  // 0x694c80 0x69512a → TRANSFER_MANAGER::cancel_club_offers 0x8c4950: klubbens bud og buddene på dens spillere falder (cmCancelOffers.ts) – før
+  // 0x84abe0's trupplan (0x695147), der læser de åbne bud
+  cmHumanTakesOver(club.id);
   // den originale database i ægte tilstand: 0x826f20 → 0x69ebc0 → 0x694c80 (cmBoardGame.ts); ellers spillets egne forventninger
   if (cmBoardOn(g)) { if (!viaJob) cmBoardHumanAppoint(g, club, !!old); }
   else setBoardExpectation();

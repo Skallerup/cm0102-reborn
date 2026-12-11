@@ -337,6 +337,8 @@ function bodyKey(n: NewsItem): string {
   // budnyheden til de andre mennesker (0x8d3090 → 0x8d3520): brødteksten er valgt i spillet (cmBidNewsOthers)
   if (n.key === 'transfer.cmBidSeen') return `transfer.cmBidSeen.b.${String(n.params?.body ?? 'o')}`;
   // 0x8e2570: lejen annulleret – brødteksten pr. grund (med "{klub}'s" når modtageren ikke styrer spillerens klub)
+  // 0x8de980 grund 0xb (cmCancelOffers.ts): overskriften i nøglen, brødteksten efter lejen/kontraktklubben
+  if (n.key.startsWith('transfer.cmMgrCh.')) return `transfer.cmMgrCh.b.${String(n.params?.body ?? 'move')}`;
   if (n.key === 'transfer.cmLoanCancelled') return `transfer.cmLoanCancelled.b.${String(n.params?.body ?? 'deadline')}`;
   // 0xfb4 (0x8e1370): sat i bero ved fristen – 0xa9c2e0 med kontraktklubben, ellers 0xa9c218
   if (n.key === 'transfer.cmOnHold') return `transfer.cmOnHold.b.${n.params?.body === 'to' ? 'to' : 'from'}`;

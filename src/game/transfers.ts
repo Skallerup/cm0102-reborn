@@ -2606,7 +2606,7 @@ function cmLoanRejectsMove(o: TransferOffer, p: Player) {
  *  gennemført finalise_transfer 0x8c9390 (0x14, 10); lejen 0x8c2180 (0x14 eller 0x10, 5 dage). Tabellen (writeOffers) giver 0x8cdc90/0x8cde70/0x8c5cf0 rivallisterne og +0x86e-flaget. */
 // sl (ønskelisterne, cmSlBidClosed – i samme øjeblik som originalen): 1 = mærket 0x84aeb0 + 0x849ce0 → 0x843e10(…, 1) (0x8bf680, 0x8bfa30,
 // 0x8bfcb0, 0x8c44e0, 0x8c0080's nej), 2 = 0x8c28c0 (0x843e10 direkte), 0 = kun mærket (0x8c47d0, lejens 0x8c0660/0x8c2180); 0x14 → cmSlMoved
-function cmTmClose(o: TransferOffer, st: number, days: number, status?: TransferOffer['status'], sl: 0 | 1 | 2 = 1): void {
+export function cmTmClose(o: TransferOffer, st: number, days: number, status?: TransferOffer['status'], sl: 0 | 1 | 2 = 1): void {
   const g = gs();
   if (status) o.status = status;
   if (st !== 0x14) cmSlBidClosed(g, o, sl);
