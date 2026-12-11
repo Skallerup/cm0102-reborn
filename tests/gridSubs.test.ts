@@ -220,9 +220,12 @@ describe('udskiftningerne i gittermotoren', () => {
       tac.lineup[0] = other.id; tac.lineup[i2] = first.src.id;
       sim.setTactic(0, tac);
       const oq = mine.find((q) => q.src.id === other.id)!;
-      for (let n = 0; n < 600 && !oq.isKeeper; n++) sim.step();
-      expect(mine.filter((q) => q.active && q.slot >= 0 && q.isKeeper)).toEqual([oq]);
-      expect(sim.live(0).tactic.lineup[0]).toBe(other.id);
+      for (let n = 0; n < 600 && !oq.isKeeper && oq.active; n++) sim.step();
+      // (11/12, hukommelsens personer) kan den valgte selv forlade banen (udvist/skadet), før byttet sker – så er der intet at kontrollere
+      if (oq.active) {
+        expect(mine.filter((q) => q.active && q.slot >= 0 && q.isKeeper)).toEqual([oq]);
+        expect(sim.live(0).tactic.lineup[0]).toBe(other.id);
+      }
       sim.runToEnd();
     }
   }, 60_000);
