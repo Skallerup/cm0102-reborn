@@ -317,6 +317,8 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   const MAX_TIERS = opts.maxTiers ?? DEFAULT_TIERS;
   const missing = CM_REQUIRED.filter((f) => !files[f]);
   if (missing.length) throw new Error(`missing:${missing.join(',')}`);
+  // staff.dat-kopi: indlæseren 0x528540 retter personposter, før resten læser dem (0x52d37e nationen nedenfor) – kaldets buffer røres ikke
+  files = { ...files, 'staff.dat': files['staff.dat'].slice(0) };
   const index = readIndex(files['index.dat']);
   // staff.dat rummer fire tabeller: personer, ikke-spillere, spillere og præferencer (i den rækkefølge)
   // Postens størrelse findes ud fra afstanden til næste tabel (originaludgaven: 157 bytes pr. person med
@@ -485,6 +487,30 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   // klubber
   const CL = new Reader(files['club.dat']);
   type RawClub = { id: number; name: string; short: string; nation: number; division: number; lastDiv: number; lastPos: number; rep: number; status: number; stadium: number; maxAtt: number; fg: number; bg: number; balance: number; avgAtt: number; minAtt: number; training: number; manager: number; rivals: [number, number, number]; prefs: number[]; plc: number; chairman: number; slots: number[]; squad: number[] }
+  // 0x52d37e (indlæseren 0x528540, før 0x524d70): en person uden nation (+0x1a = 0 – staff.dat's id findes ikke i nation.dat, fx −2) får klubbens
+  // land (+0x39 → +0x53), ellers landsholdets (+0x24 → +0x53; 0x52d349–0x52d37b nulstiller først +0x24, når jobbet der +0x28 er 0, eller 5
+  // (7 → 6) uden ikke-spillerpost +0x69), ellers et tilfældigt land rand([0xae2350]) med indlæsningens talrække – den gren er ikke porteret
+  // (personen bliver uden nation som før). Oraklet 14/7-01: Stoicho Mladenov (Bulgariens landstræner, −2 i staff.dat) → Bulgarien.
+  {
+    const natIds = new Set<number>();
+    for (let o = 0; o + 290 <= files['nation.dat'].byteLength; o += 290) natIds.add(N.i32(o));
+    const clubNation = new Map<number, number>();
+    for (const f of ['club.dat', 'nat_club.dat']) if (files[f]) { const R = new Reader(files[f]); for (let o = 0; o + 581 <= files[f].byteLength; o += 581) clubNation.set(R.i32(o), R.i32(o + 83)); }
+    const W = new DataView(files['staff.dat']);
+    for (let i = 0; i < tStaff.count; i++) {
+      const o = tStaff.offset + i * staffSize;
+      if (o + staffSize > files['staff.dat'].byteLength) break;
+      if (natIds.has(S.i32(o + 26))) continue;
+      const cn = clubNation.get(S.i32(o + 57));
+      let nat: number | undefined = cn;
+      if (cn === undefined) {
+        const j = S.u8(o + 0x28) === 7 ? 6 : S.u8(o + 0x28);
+        const nt = j === 0 || (j === 5 && !(NON_REF >= 0 && nonAt.has(S.i32(o + NON_REF)))) ? undefined : clubNation.get(S.i32(o + 0x24));
+        nat = nt;
+      }
+      if (nat !== undefined && natIds.has(nat)) W.setInt32(o + 26, nat, true);
+    }
+  }
   const rawClubs: RawClub[] = [];
   for (let o = 0; o + 581 <= files['club.dat'].byteLength; o += 581) {
     rawClubs.push({
