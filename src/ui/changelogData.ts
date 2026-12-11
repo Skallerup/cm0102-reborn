@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.106',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hele truppen som i CM 01/02: klubbens styrke, Europa-tilmeldingen, arbejdstilladelserne og betalingsstandsningen tæller også de udlejede og B-holdets spillere; træningen og klubbens Stats viser B-holdets spillere; kampoversigten skriver J.Smith, når to spillere har samme efternavn; og når du overtager en klub, falder klubbens åbne bud og andre klubbers bud på dens spillere (aftalte skifter og forkontrakter står).", en: "The full squad as in CM 01/02: club strength, European registration, work permits and receivership also count loaned-out and B team players; training and the club Stats show B team players; the match overview shows J.Smith when two players share a surname; and when you take over a club, its open bids and other clubs' bids for its players collapse (agreed moves and pre-contracts remain)." },
+    ],
+  },
+  {
     version: '0.48.105',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
