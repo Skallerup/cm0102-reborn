@@ -264,6 +264,15 @@
           "link": "0x74a4a6"
         },
         {
+          "id": "dq-news1779",
+          "title": "Divergenskø dq-01 (oraklet uden Bosmans rettelser) «nyhed 0x1779 31/8-01 mangler hos os» = støj: det er overtagelsen 0x59e940 (type 2) af en tilfældig engelsk klub (frø 1 klub 1422, frø 3 klub 1655, frø 2 ingen; s1-e1 en PLC (type 7) hos klub 747). Hvilke klubber og hvilken dag afhænger af rand og saldoen (dq-23b). Antal i sæsonen, 3 frø: overtagelser hos os 5/2/6 (fe-ours, measure 23a1ab8b0351/35e985ea98d0/b1947e7e1d5a) mod 4/1/4 nyheder 0x1779 i oraklets ugebilleder – inden for spredningen, ingen portfejl",
+          "size": "XS",
+          "hours": 1,
+          "gain": 0,
+          "status": "done",
+          "link": "0x59e940"
+        },
+        {
           "id": "eco-invest",
           "title": "Divergenskø dq-26 «interestOut» / dq-27 «investments» = støj: månedens PLC-post 0x59c81b ((rand(100)+1)·0,01+0,75; rep > 5000 rep·h, ellers (rep²·0,0002+50)·h) og renten 0x59c516 (1,2/1,8/2,4 % af gælden) er disassembleret og ens med cmFinance.ts; begivenhederne 0x59dd40/0x59e050/0x59e5a0/0x59e940 bogfører også i Investments (+0x154/+0xb4) som hos os. Summen domineres af de sjældne store begivenheder (rand – hvilke klubber: Reading 6,77M hos os, 0 i oraklet). 3 frø: begivenheder > 250k 17/22, 8/7, 7/10 (vores/oraklet), summen −28/−30/−40 %; månedsposten uden dem +1,7/−2,8/−4,7 %; interestOut uden dem +1 % (frø 2), +0,2 % (frø 3), frø 1 (hel sæson) domineret af Charltons saldo (dq-06). Ny fordeling «uden klubber med begivenheder» (7/12). dq-23b: formændenes np (+0x0f/+0x20/+0x16/+0x1d) trækkes også i oraklet pr. frø (dagsbilleder s1–s3 14/7: 49/92 ens i alle frø = databasens værdier, og dem rammer vi 49/49 eksakt; resten udfyldes med talrækken begge steder) – hvilke klubber der får overtagelser 0x59e940 er derfor støj, ikke en portfejl",
           "size": "S",
