@@ -75,14 +75,19 @@ export function cmWxUpdate(g: GameState, day: number): void {
   if (!g.cmWx) cmWxInit(g, day - 1);
   const W = g.cmWx!;
   if (day <= W.d) return;
-  const rand = cmRand(g.seed ?? 0, day, 0x922ee0);
-  for (const id of cities(g)) {
-    const b = unpack(W.c[id] ?? 0);
+  cmWxStep(W.c, cities(g), cmRand(g.seed ?? 0, day, 0x922ee0));
+  W.d = day;
+}
+
+/** 0x922f00–0x923002: byernes løkke (byerne `ids` i rækkefølge, tilstanden c[by] = de fire bytes) – eksporteret til exact-phase'
+ *  weatherAdapters (billede → c, oraklets rand-strøm over alle byer [0xae2354]) */
+export function cmWxStep(c: Record<number, number>, ids: number[], rand: (n: number) => number): void {
+  for (const id of ids) {
+    const b = unpack(c[id] ?? 0);
     for (let k = 0; k < 3; k++) b[k] = Math.max(0, Math.min(100, ftolHalf(rand(100) + b[k])));   // 0x922f00–0x922fd8
     if (rand(10) === 0) b[3] = rand(3);                                                            // 0x922fdb–0x922ff6
-    W.c[id] = pack(b);
+    c[id] = pack(b);
   }
-  W.d = day;
 }
 
 /** hoveddagsløkken 0x5cccd0 (tidspunkt 2, efter dagens kampe): vejret for dagen, der lige er spillet */

@@ -659,12 +659,11 @@ function tvMoves(g: GameState, comp: string, row: CmRound): void {
     const D = nearestWeekday(E, wd);
     // 0x6858b4–0x685964: tv-dagen efter datoen → [E + 2, E + 5], ellers [E − 5, E − 2]
     const [lo, hi] = D > E ? [2, 5] : [-5, -2];
-    let best: Fixture | null = null, top = -1;
-    for (const f of list) {
-      let s = kind === 3 ? 50 : rand(rep(f.away) + 1500) + rand(rep(f.home));
-      if (kind !== 3 && (clubFixtures(g, f, E, lo, hi, [f.home]).length || clubFixtures(g, f, E, lo, hi, [f.away]).length)) s = 0;
-      if (s > top) { top = s; best = f; }
-    }
+    // 0x6859a1: art 3 → 100 for værtsnationens landskamp (0x53b900(hjemme) og turneringens vært), ellers 50 – ligaernes kampe er klubkampe
+    const best = cmTvPick(list, kind, rand, {
+      rep: (f, away) => rep(away ? f.away : f.home), host: () => false,
+      clash: (f, home) => clubFixtures(g, f, E, lo, hi, [home ? f.home : f.away]).length > 0,
+    });
     if (!best) continue;
     const d0 = best.date, t0 = best.slot ?? row.slot;
     moveFixture(best, D, slot);
@@ -676,6 +675,22 @@ function tvMoves(g: GameState, comp: string, row: CmRound): void {
     if (cmClashOn(g)) placeFixture(g, best, true);
     list = list.filter((f) => f !== best);
   }
+}
+
+/** tv-pladsens valg (0x685969–0x685a9d): kampenes point i listens rækkefølge – art 3: 100 for værtsnationens landskamp (0x6859a7–0x6859d8:
+ *  hjemmeholdet er et landshold 0x53b900, turneringens +0x38 → +0x1f = hjemme- eller udeholdets nation +0x53), ellers 50; andre arter:
+ *  rand(ude +0x80 + 1500) + rand(hjemme +0x80) og 0 ved en anden kamp for hjemme- (først) eller udeholdet (0x5acbe0). Størst vinder (først ved
+ *  lighed); sammenligningen er 16 bit (0x685a7f cmp di, bx med top −1). Udskilt af tvMoves (exact-tv: tvAdapters kører den på oraklets billede). */
+export interface TvPickIo<F> { rep(f: F, away: boolean): number; host(f: F): boolean; clash(f: F, home: boolean): boolean }
+export function cmTvPick<F>(list: readonly F[], kind: number, rand: (n: number) => number, io: TvPickIo<F>): F | null {
+  let best: F | null = null, top = -1;
+  for (const f of list) {
+    let s = kind === 3 ? (io.host(f) ? 100 : 50) : rand(io.rep(f, true) + 1500) + rand(io.rep(f, false));
+    if (kind !== 3 && (io.clash(f, true) || io.clash(f, false))) s = 0;
+    s = (s << 16) >> 16;
+    if (s > top) { top = s; best = f; }
+  }
+  return best;
 }
 
 /** nyhedens felter for kampen: korte (+0x38) og lange navne (+4), turneringen + etape/runde (0x4bfa30's fixture +0x32/+0x30) */
