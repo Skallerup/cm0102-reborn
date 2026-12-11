@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.114',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Intern rettelse: testpakken og målingerne mod originalen sammenligner nu med originalens egen logik (uden Bosman-rettelser).", en: "Internal fix: the test suite and the measurements against the original now compare with the original's own logic (without Bosman's fixes)." },
+    ],
+  },
+  {
     version: '0.48.113',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
