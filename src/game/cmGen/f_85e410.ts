@@ -9,7 +9,7 @@ export function f_85e410(c: CmCtx, ecx: number, args: number[]): number {
   const R = enter(c, ecx, args);
   let pc = 0x85e410;
   for (;;) {
-    if (TRACE.on) TRACE.f!(pc, R);
+    if (TRACE.on) { const np = TRACE.f!(pc, R); if (np) pc = np; }
     switch (pc) {
       case 0x85e410:
         R.push(0xffffffff); // 85e410: push -1
@@ -20,7 +20,7 @@ export function f_85e410(c: CmCtx, ecx: number, args: number[]): number {
         R.push((R.ecx >>> 0)); // 85e425: push ecx
         R.push((R.ebx >>> 0)); // 85e426: push ebx
         R.push((R.esi >>> 0)); // 85e427: push esi
-        R.esi = ((R.ecx >>> 0)) | 0; // 85e428: mov esi, ecx
+        for (let k = 0; k < 0x50; k++) R.m.w8(((R.ecx + k) | 0) >>> 0, 0); R.esi = ((R.ecx >>> 0)) | 0; // 85e428: mov esi, ecx
         R.m.w32(((R.esp + 0x8) | 0) >>> 0, (R.esi >>> 0)); // 85e42a: mov dword ptr [esp + 8], esi
         R.ecx = (((R.esi + 0x25) | 0)) | 0; // 85e42e: lea ecx, [esi + 0x25]
         R.call(0x54a110, { n: 0, thisEcx: true, calleeClean: false }); // 85e431: call 0x54a110

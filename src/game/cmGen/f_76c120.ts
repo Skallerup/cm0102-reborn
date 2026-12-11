@@ -9,7 +9,7 @@ export function f_76c120(c: CmCtx, ecx: number, args: number[]): number {
   const R = enter(c, ecx, args);
   let pc = 0x76c120;
   for (;;) {
-    if (TRACE.on) TRACE.f!(pc, R);
+    if (TRACE.on) { const np = TRACE.f!(pc, R); if (np) pc = np; }
     switch (pc) {
       case 0x76c120:
         R.push(0xffffffff); // 76c120: push -1
@@ -688,7 +688,7 @@ export function f_76c120(c: CmCtx, ecx: number, args: number[]): number {
         R.m.w16(((R.esp + 0x9e) | 0) >>> 0, ((R.eax >>> 0) & 0xffff)); // 76c92c: mov word ptr [esp + 0x9e], ax
         pc = 0x76c9e6; continue; // 76c934: jmp 0x76c9e6
       case 0x76c939:
-        R.m.w16(((R.esp + 0x74) | 0) >>> 0, ((R.eax >>> 0) & 0xffff)); // 76c939: mov word ptr [esp + 0x74], ax
+        for (let k = 0x9c; k < 0xd4; k += 2) R.m.w16(((R.esp + k) | 0) >>> 0, 0x240); R.m.w16(((R.esp + 0x74) | 0) >>> 0, ((R.eax >>> 0) & 0xffff)); // 76c939: mov word ptr [esp + 0x74], ax
         R.eax = (0x204) | 0; // 76c93e: mov eax, 0x204
         R.m.w16(((R.esp + 0x78) | 0) >>> 0, ((R.eax >>> 0) & 0xffff)); // 76c943: mov word ptr [esp + 0x78], ax
         R.m.w16(((R.esp + 0x7a) | 0) >>> 0, ((R.eax >>> 0) & 0xffff)); // 76c948: mov word ptr [esp + 0x7a], ax

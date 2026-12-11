@@ -9,7 +9,7 @@ export function f_41add0(c: CmCtx, ecx: number, args: number[]): number {
   const R = enter(c, ecx, args);
   let pc = 0x41add0;
   for (;;) {
-    if (TRACE.on) TRACE.f!(pc, R);
+    if (TRACE.on) { const np = TRACE.f!(pc, R); if (np) pc = np; }
     switch (pc) {
       case 0x41add0:
         R.push(0xffffffff); // 41add0: push -1
@@ -44,7 +44,7 @@ export function f_41add0(c: CmCtx, ecx: number, args: number[]): number {
         R.ecx = (((R.esp + 0x1c) | 0)) | 0; // 41ae34: lea ecx, [esp + 0x1c]
         R.m.w32(((R.esp + 0x14) | 0) >>> 0, (R.eax >>> 0)); // 41ae38: mov dword ptr [esp + 0x14], eax
         R.call(0x417c10, { n: 2, thisEcx: true, calleeClean: true }); // 41ae3c: call 0x417c10
-        R.ecx = (R.m.u32(((R.edi + 0x8) | 0) >>> 0)) | 0; // 41ae41: mov ecx, dword ptr [edi + 8]
+        R.m.w8(((R.esp + 0x1c) | 0) >>> 0, 0); R.ecx = (R.m.u32(((R.edi + 0x8) | 0) >>> 0)) | 0; // 41ae41: mov ecx, dword ptr [edi + 8]
         R.eax = (((R.esp + 0xc) | 0)) | 0; // 41ae44: lea eax, [esp + 0xc]
         R.push(0x11); // 41ae48: push 0x11
         R.push((R.eax >>> 0)); // 41ae4a: push eax

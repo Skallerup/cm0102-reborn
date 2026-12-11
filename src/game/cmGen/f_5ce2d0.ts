@@ -30,7 +30,7 @@ export function f_5ce2d0(c: CmCtx, ecx: number, args: number[]): number {
         R.call(0x68d020, { n: 0, thisEcx: true, calleeClean: false }); // 5ce301: call 0x68d020
         R.eax = (R.m.u32(((0xae2364) | 0) >>> 0)) | 0; // 5ce306: mov eax, dword ptr [0xae2364]
         R.ebp = (R.m.u32(((0xae23bc) | 0) >>> 0)) | 0; // 5ce30b: mov ebp, dword ptr [0xae23bc]
-        R.m.w32(((R.esp + 0x8a0) | 0) >>> 0, 0x0); // 5ce311: mov dword ptr [esp + 0x8a0], 0
+        R.m.w32(((R.esp + 0x70) | 0) >>> 0, 0); R.m.w32(((R.esp + 0x8a0) | 0) >>> 0, 0x0); // 5ce311: mov dword ptr [esp + 0x8a0], 0
         R.m.w32(((R.esp + 0x6c) | 0) >>> 0, (R.ebp >>> 0)); // 5ce31c: mov dword ptr [esp + 0x6c], ebp
         R.ecx = (((R.eax + R.eax * 4) | 0)) | 0; // 5ce320: lea ecx, [eax + eax*4]
         R.eax = (((R.eax + R.ecx * 2) | 0)) | 0; // 5ce323: lea eax, [eax + ecx*2]

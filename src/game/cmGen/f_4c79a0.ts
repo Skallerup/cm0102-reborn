@@ -66,7 +66,7 @@ export function f_4c79a0(c: CmCtx, ecx: number, args: number[]): number {
         pc = 0x4c7a0a; continue;
       case 0x4c7a0a:
         R.logic((R.eax >>> 0) & (R.eax >>> 0), 32); // 4c7a0a: test eax, eax
-        R.m.w32(((R.esi) | 0) >>> 0, (R.eax >>> 0)); // 4c7a0c: mov dword ptr [esi], eax
+        if (R.eax) { const b_ = (R.eax + Math.imul((R.m.u32(((R.esi + 4) | 0) >>> 0) - 200) | 0, 0x50)) | 0; for (let k = 0; k < 200 * 0x50; k++) R.m.w8(((b_ + k) | 0) >>> 0, 0); } R.m.w32(((R.esi) | 0) >>> 0, (R.eax >>> 0)); // 4c7a0c: mov dword ptr [esi], eax
         if (!R.zf) { pc = 0x4c7aa8; continue; } // 4c7a0e: jne 0x4c7aa8
         pc = 0x4c7a14; continue;
       case 0x4c7a14:
