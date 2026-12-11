@@ -426,7 +426,7 @@ export function f_84be20(c: CmCtx, ecx: number, args: number[]): number {
         if (R.cLE) { pc = 0x84c4c1; continue; } // 84c260: jle 0x84c4c1
         pc = 0x84c266; continue;
       case 0x84c266:
-        R.eax = (R.m.u32(((R.edi + -0x4) | 0) >>> 0)) | 0; // 84c266: mov eax, dword ptr [edi - 4]
+        for (let k = 0; k < 0x4f; k++) R.m.w8(((R.esp + 0x40 + k) | 0) >>> 0, 0); R.eax = (R.m.u32(((R.edi + -0x4) | 0) >>> 0)) | 0; // 84c266: mov eax, dword ptr [edi - 4]
         R.edx = (R.m.u32(((0xae23b4) | 0) >>> 0)) | 0; // 84c269: mov edx, dword ptr [0xae23b4]
         R.ecx = (R.m.u32(((R.edi) | 0) >>> 0)) | 0; // 84c26f: mov ecx, dword ptr [edi]
         R.m.w32(((R.esp + 0x4c) | 0) >>> 0, (R.eax >>> 0)); // 84c271: mov dword ptr [esp + 0x4c], eax

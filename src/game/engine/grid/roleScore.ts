@@ -468,7 +468,8 @@ export function captainValueFromBase(base: number, age0: number, days: number, b
   return v;
 }
 /** 0x6e1940(liste, n): den første med højest værdi; med en manager (hold+0x1f) og viste Judging Ability < id mod 20 ganges værdien med
- *  1,1 − 0,01·(ikke-spillerpostens adresse mod 20) – adressen findes ikke uden for originalen (*estimeret*: npMod20). */
+ *  1,1 − 0,01·(ikke-spillerpostens id mod 20): originalen tager adressen mod 20 (0x6e19b9), oraklet (Bosmans layout-rettelse,
+ *  layout_reads.c, gruppen captain) postens id (+0) – målt 11/12 på 228-2001 (faktor 1,07 for manager-id ≡ 3). npMod20 = id % 20. */
 export function chooseCaptain(list: readonly (CaptainInput | null)[], judge: { ja: number; npMod20: number } | null): number {
   let best = -1, bv = 0;
   list.forEach((c, k) => {

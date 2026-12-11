@@ -69,7 +69,7 @@ export function f_6e1940(c: CmCtx, ecx: number, args: number[]): number {
         if (!R.cL) { pc = 0x6e19e9; continue; } // 6e19b7: jge 0x6e19e9
         pc = 0x6e19b9; continue;
       case 0x6e19b9:
-        R.eax = (R.m.u32(((R.ebx + 0x1f) | 0) >>> 0)) | 0; // 6e19b9: mov eax, dword ptr [ebx + 0x1f]
+        R.eax = (R.m.u32(R.m.u32(((R.ebx + 0x1f) | 0) >>> 0) >>> 0)) | 0; // 6e19b9: mov eax, dword ptr [ebx + 0x1f]
         R.ecx = ((R.ebp >>> 0)) | 0; // 6e19bc: mov ecx, ebp
         R.edx = R.eax < 0 ? -1 : 0; // 6e19be: cdq 
         { const n = (BigInt(R.edx | 0) << 32n) | BigInt(R.eax >>> 0); const d = BigInt((((R.ecx >>> 0)) | 0)); const q = n / d, r = n % d; R.eax = Number(BigInt.asIntN(32, q)); R.edx = Number(BigInt.asIntN(32, r)); } // 6e19bf: idiv ecx

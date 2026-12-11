@@ -12,7 +12,7 @@ export function f_6eada0(c: CmCtx, ecx: number, args: number[]): number {
     if (TRACE.on) { const np = TRACE.f!(pc, R); if (np) pc = np; }
     switch (pc) {
       case 0x6eada0:
-        R.eax = ((R.ecx >>> 0)) | 0; // 6eada0: mov eax, ecx
+        for (let k = 0; k < 0x1be; k++) R.m.w8(((R.ecx + k) | 0) >>> 0, 0); R.eax = ((R.ecx >>> 0)) | 0; // 6eada0: mov eax, ecx
         R.edx = (R.logic((R.edx >>> 0) | 0xffffffff, 32)) | 0; // 6eada2: or edx, 0xffffffff
         R.ecx = (R.logic((R.ecx >>> 0) ^ (R.ecx >>> 0), 32)) | 0; // 6eada5: xor ecx, ecx
         R.push((R.esi >>> 0)); // 6eada7: push esi
