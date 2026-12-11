@@ -17,7 +17,7 @@
 // Kun spil startet med modulet (g.cmHomesick – databaseuafhængig kontakt, nye spil med originalens bestyrelsesdata: nation +0x75/+0x71).
 import type { GameState, Player } from './types';
 import { ATTRS } from './attributes';
-import { cmFlagClear, cmFlagSet, clubRepMem, curRep, homesickHook, type CmContract } from './cmPlayerData';
+import { admiredHook, cmFlagClear, cmFlagSet, clubRepMem, curRep, homesickHook, type CmContract } from './cmPlayerData';
 import { adaptOf } from './cmLanguage';
 import { admiredOf, type FutX } from './cmFutureMore';
 import { goAwol } from './cmFine';
@@ -93,3 +93,4 @@ function admX(g: GameState, p: Player, c: CmContract, age: number): FutX {
 }
 
 homesickHook.f = homesickDay;
+admiredHook.f = (g, p, c, age, mates) => admiredOf({ ...admX(g, p, c, age), mates });

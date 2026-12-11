@@ -45,6 +45,8 @@ export interface FutX {
   mood: number; unhappy: number;
   /** klubbens medieværdi [0xb67a44] + 0x49·klub + 6 (0x885800) – mediesystemet findes ikke hos os (udefineret → de linjer tages ikke) */
   media?: number;
+  /** holdkammeraterne i klubben efter id (0x548da0 – staffStateDay's dagsindeks; ellers spillerne) */
+  mates?: (club: number) => Player[];
   /** navnet på det solgte talent/den solgte stjerne (0x549dd0 – udefineret → de ubenævnte linjer) */
   sold?: { youth?: string; star?: string };
 }
@@ -113,7 +115,7 @@ export function admiredOf(x: FutX): Player | null {
   const mean = leagueAverage(g);
   const mine = posGroup(p);
   let best: Player | null = null, bestV = -10000;
-  const mates = Object.values(g.players).filter((q) => q.club === club.id && !q.loan && !q.virtual && !q.regen).sort((a, b) => a.id - b.id).slice(0, 50);
+  const mates = (x.mates ? x.mates(club.id) : Object.values(g.players)).filter((q) => q.club === club.id && !q.loan && !q.virtual && !q.regen).sort((a, b) => a.id - b.id).slice(0, 50);
   for (const s of mates) {
     if (s === p || (s.id + p.id) % 3 === 0) continue;
     if (dislikesPerson(p, personKey(s))) continue;

@@ -1322,6 +1322,17 @@ export function* cmContractDailyGen(g: GameState, squadOf: (club: number) => Pla
   // (9/12, "ContinueStalled: contracts 2001-09-01 70s" – Android) løkken (med 0x5cf57c's historier/tilbud, cmStoriesGame → 0x842c00) er dagens
   // længste stræk uden fremdrift (~1,5–2,8 s på en Mac hver dag): bjælken rykker, og hængevagten ser liv (dayBeat rører ikke spillet)
   const all = Object.values(g.players);
+  // 0x5ce311 (Bosman): [esp+0x70] = 0 ved kaldets start; 0x548da0's klubpladser +0xd7 (holdkammeraterne efter id – admiredOf filtrerer klubben igen)
+  const M = { v: 0 };
+  let byClub: Map<number, Player[]> | null = null;
+  const mates = (club: number): Player[] => {
+    if (!byClub) {
+      byClub = new Map();
+      for (const q of all) if (q.club && !q.loan && !q.virtual && !q.regen) { const l = byClub.get(q.club); if (l) l.push(q); else byClub.set(q.club, [q]); }
+      for (const l of byClub.values()) l.sort((a, b) => a.id - b.id);
+    }
+    return byClub.get(club) ?? [];
+  };
   for (const p of all) {
     if ((++k & 63) === 0) { dayBeat(0.17, 0.2, k, all.length); yield; }
     if (cmGenerated(g, p) || !p.club || !p.contract) continue;                       // 0x5ce306: staffposterne 0..[0xae2364]
@@ -1331,7 +1342,7 @@ export function* cmContractDailyGen(g: GameState, squadOf: (club: number) => Pla
     const a = p.id % 365, b = (a + 120) % 365, e = (b + 120) % 365;
     if (!active && doy !== a && doy !== b && doy !== e && Math.round((p.cmRepMem ?? p.cmRep ?? [0, p.rep * 2, 0])[1] * 50) < 4750) continue;
     const rand = cmRand(g.seed, p.id, day, 0x5ce2d0);
-    if (!STAFF_STATE_OFF) staffStateDay(g, p, c, rand);                                // 0x5ce4b6–0x5cf481 kommer før kontraktdelen 0x5cf57c
+    if (!STAFF_STATE_OFF) staffStateDay(g, p, c, rand, M, mates);                                // 0x5ce4b6–0x5cf481 kommer før kontraktdelen 0x5cf57c
     if (!MORALE_OFF) moraleDay(g, p, rand);                                             // 0x5cf4c8–0x5cf578
     withFlagCtx(g, p, rand, () => contractDayPlayer(g, p, c, rand));
   }
@@ -1560,9 +1571,23 @@ export function cmStaffStateInit(g: GameState, today = g.date): void {
   }
 }
 
-/** 0x5ce2d0 0x5ce4b6–0x5cf481 for én spiller (esi = kontrakten, [esp+0x1c] = kontraktens klub). A = 0x548da0(staff, klub) – en person i klubben,
- *  spilleren ser op til (~15 % af spillerne i oraklet) – er ikke porteret: A = 0, så leddet 0x5ce80c–0x5ce88c (+L eller +L/4 til en løkkevariabel
- *  [esp+0x70], der ikke nulstilles mellem personerne – sic – og rand af den) og A's land i 0x20/0x20000-grenene falder bort. Ligeledes ikke:
+/** 0x5ce80c–0x5ce88c: A = [esp+0x5c] = 0x548da0(staff, klub) (den beundrede holdkammerat, cmFutureMore.ts admiredOf) ≠ 0 → løkkevariablen
+ *  M = [esp+0x70] (dagens – 0x5ce2d0 nulstiller den ikke mellem personerne; Bosmans layout-rettelse 0x5ce311 starter den på 0 pr. kald):
+ *  kontrakt med klagen 0x20020 og A fra samme land (+0x1a) → M + Loyalty (uden loft), ellers M + ftol(Loyalty·0,25), mindst 1; over 23 år
+ *  (+0x18) eller nuværende omdømme (spillerposten +0xb) over 4250 → M = rand(M). Returnerer det nye M (N += M); kun de lave 16 bit læses. */
+export function admiredTerm(M: number, i: { b45: number | null; sameNation: boolean; loyalty: number; age: number; curRep: number },
+  rand: (n: number) => number): number {
+  let m: number;
+  if (i.b45 !== null && (i.b45 & 0x20020) && i.sameNation) m = s16(M + s8(i.loyalty));          // 0x5ce82b
+  else { m = s16(M + Math.trunc(s8(i.loyalty) * 0.25)); if (m < 1) m = 1; }                   // 0x5ce838: 0x9689e0 = 0,25
+  if (s8(i.age) > 0x17 || s16(i.curRep) > 0x109a) m = s16(rand(m));                          // 0x5ce868/0x5ce872
+  return m;
+}
+/** 0x5ce2d0's [esp+0x5c] for staffStateDay (cmHomesick.ts registrerer admiredOf – cmFutureMore importerer dette modul) */
+export const admiredHook: { f?: (g: GameState, p: Player, c: CmContract, age: number, mates: (club: number) => Player[]) => Player | null } = {};
+
+/** 0x5ce2d0 0x5ce4b6–0x5cf481 for én spiller (esi = kontrakten, [esp+0x1c] = kontraktens klub). A = 0x548da0(staff, klub) (admiredTerm;
+ *  A's land i 0x20/0x20000-grenene: cmHomesick.ts). Ikke porteret:
  *  kontraktens begivenheder +0x40 (0x8676f0 = 0), 0x8cca10 (= 0),
  *  trupstatussen for > 23 år med status 5/6 (0x5ce5ad – skrives ikke af denne port) og blokken 0x5cf144–0x5cf38e (ændrer ikke byten). */
 export function staffStateDaily(i: {
@@ -1572,6 +1597,10 @@ export function staffStateDaily(i: {
   injured: boolean; job11: boolean;
   /** 0x5ce8f0: (kontraktklubbens land +0x85·0,2 + 0,6)·klub +0x80 – null uden klub/land (og i spil fra world-filer uden +0x85: leddet springes over) */
   clubYouth?: number | null;
+  /** 0x5ce80c: A (0x548da0 har ingen rand – beregnes kun, når leddet nås) – null = A = 0; curRep = spillerpostens +0xb */
+  admired?: () => { sameNation: boolean } | null; curRep?: number;
+  /** [esp+0x70] – dagens løkkevariabel M (læses og skrives) */
+  M?: { v: number };
 }, rand: (n: number) => number): number {
   let x = u8b(i.x);
   const c = i.contract, P = s8(i.hid.professionalism), L = s8(i.hid.loyalty), D = s8(i.hid.determination), Pr = s8(i.hid.pressure);
@@ -1597,7 +1626,12 @@ export function staffStateDaily(i: {
       else if (d > P + 0x8c) N = s16(Pr + D + id15 + P + 5);
       else N = Math.trunc((D + P + id20 + Pr + 5) * 2);
     }
-    // (0x5ce80c: A = 0 – ikke porteret)
+    // 0x5ce80c: den beundrede holdkammerat A ≠ 0 → N += M (admiredTerm)
+    const A = i.M ? i.admired?.() ?? null : null;
+    if (A && i.M) {
+      i.M.v = admiredTerm(i.M.v, { b45: c ? c.b45 : null, sameNation: A.sameNation, loyalty: L, age: i.age, curRep: i.curRep ?? 0 }, rand);
+      N = s16(N + i.M.v);
+    }
     if (c) {
       // 0x5ce898: unge (verdensomdømme < 3750, under 19 år) med mange kampe i træk uden tilfredsstillende spilletid (+0x3f)
       if (s16(i.worldRep) < 0xea6 && i.age < 0x13) {
@@ -1641,7 +1675,7 @@ export function staffStateDaily(i: {
   return x;
 }
 /** 0x5ce2d0's del for spilleren i spillet (cmContractDaily) */
-function staffStateDay(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): void {
+function staffStateDay(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, M: { v: number }, mates: (club: number) => Player[]): void {
   const rec = (p.cmRepMem ?? p.cmRep ?? [0, p.rep * 2, p.rep * 2]);
   const fr = cmFormRatings(p);
   let fs = 0; for (const r of fr) fs += r > 0 ? 4 * Math.min(15, r) : 27;
@@ -1651,6 +1685,8 @@ function staffStateDay(g: GameState, p: Player, c: CmContract, rand: (n: number)
     hid: { determination: shi(p, 'determination'), loyalty: shi(p, 'loyalty'), pressure: shi(p, 'pressure'), professionalism: shi(p, 'professionalism'), adaptability: shi(p, 'adaptability') },
     injured: (pctx.injury?.(p) ?? 0) === 2, job11: true,
     clubYouth: g.cmNation85 && p.club && g.clubs[p.club] ? (s8(g.cmNation85[g.clubs[p.club].nation] ?? 0) * 0.2 + 0.6) * s16(clubRepMem(g, p.club)) : null,
+    admired: () => { const A = admiredHook.f?.(g, p, c, s8(ageCm(p.dob, g.date)), mates); return A ? { sameNation: A.nation === p.nation } : null; },
+    curRep: Math.round(rec[1] * 50), M,
   }, rand);
   p.cmStaffState = v || undefined;
 }
