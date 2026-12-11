@@ -10,7 +10,8 @@ import { SparseMem } from '../src/game/cmMem';
 export interface DaySnapEntry { iso: string; kind: 'k' | 'p'; file: string; key?: string; bytes: number }
 export interface DaySnapIndex { seed: number; database: string; club: string; every: number; snaps: DaySnapEntry[]; dir: string }
 
-export const DEFAULT_DAYSNAP = join(homedir(), 'cm0102-engine/oracle/daysnap/s1-3.9.60-e1');
+// 11/12: standard = oraklet med Bosmans fejlrettelser slået fra (originalens logik, BOSMAN-FAULTS.md); ORACLE_OLD=1 = det gamle (alle rettelser til)
+export const DEFAULT_DAYSNAP = join(homedir(), 'cm0102-engine/oracle/daysnap', process.env.ORACLE_OLD ? 's1-3.9.60-e1' : 's1-3.9.60-e1-keep');
 const ZSTD = ['/opt/homebrew/bin/zstd', '/usr/local/bin/zstd'].find((p) => existsSync(p)) ?? 'zstd';
 
 export function readDaySnapIndex(dir = DEFAULT_DAYSNAP): DaySnapIndex | null {

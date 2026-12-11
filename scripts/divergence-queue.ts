@@ -22,9 +22,9 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const CACHE = path.join(homedir(), '.cache', 'cm-divergence');
 // ORACLE_KEEP (7/12): world = præcis oraklets personsæt ved spilstart (første dagsbillede 14/7); uden den får køen startsæt-effekter (fx Arsenal sælger Vieira, dq-13).
 // Dagsbillederne med hel sæson findes kun for frø 1 (s1-3.9.60-e1; s2/s3 dækker ~14 dage), så køen er én kørsel (frø 1). NO_KEEP=1 = gammel world.
-const KEEP_DIR = process.env.DAYSNAP || path.join(homedir(), 'cm0102-engine', 'oracle', 'daysnap', 's1-3.9.60-e1');
+const KEEP_DIR = process.env.DAYSNAP || path.join(homedir(), 'cm0102-engine', 'oracle', 'daysnap', process.env.ORACLE_OLD ? 's1-3.9.60-e1' : 's1-3.9.60-e1-keep'); // 11/12: -keep = uden Bosmans rettelser; ORACLE_OLD=1 = gammelt orakel
 const NO_KEEP = !!process.env.NO_KEEP;
-const WORLD = path.join(CACHE, NO_KEEP ? 'world-dbs2.json' : 'world-dbs2-keep.json');
+const WORLD = path.join(CACHE, NO_KEEP ? 'world-dbs2.json' : process.env.ORACLE_OLD ? 'world-dbs2-keep.json' : 'world-dbs2-keep2.json');
 const DB = path.join(ROOT, '.orig-db', 'Original-3.9.60-Database-Swedish_fixed');
 const argv = process.argv.slice(2);
 const fromIx = argv.indexOf('--from');
