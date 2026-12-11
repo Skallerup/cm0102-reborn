@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {}, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {} }) }; });
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
-import { cmAcceptBid, cmAgreed, cmRepairPermitConfirm, cmConfirmAnswer, cmConfirmOpen, cmConfirmScreen, cmTalksDaily } from '../src/game/cmTransferTalks';
+import { fb0Head, cmAcceptBid, cmAgreed, cmRepairPermitConfirm, cmConfirmAnswer, cmConfirmOpen, cmConfirmScreen, cmTalksDaily } from '../src/game/cmTransferTalks';
 import { newsMustRespond } from '../src/ui/screens/newsRespond';
 import { cmCompleteAgreed } from '../src/game/transfers';
 import { cmEuCitizen, cmNeedsPermit, cmWorkPermit } from '../src/game/cmPermit';
@@ -53,7 +53,11 @@ describe('arbejdstilladelsen før bekræftelsen (0x8c2f50 → 0x8c7690)', { time
       expect(keys).toContain('transfer.cmPermitOk');
       expect(cmConfirmOpen(g, o)).toBe(true);
     } else {
-      expect(keys).toContain('transfer.cmPermit');
+      // 0x8de790 grund 0x13 → 0xfb0: overskriften fra 0x8de980 (fb0Head), brødteksten 0xa9ade8
+      const n = g.news.find((x) => x.id >= from && x.key === `transfer.cmMgrCh.${fb0Head(o, p)}`)!;
+      expect(n).toBeTruthy();
+      expect(newsBody(n)).toMatch(/proposed transfer from .+ to .+ has collapsed due to him not being given a work permit\.$/);
+      expect(keys).not.toContain('transfer.cmPermit');
       expect(o.status).toBe('collapsed');
       expect(p.club).not.toBe(mu);
     }
@@ -77,6 +81,12 @@ describe('arbejdstilladelsen før bekræftelsen (0x8c2f50 → 0x8c7690)', { time
     const t = en;
     expect(t['transfer.cmPermit']).toBe('{last} fails to get work permit');
     expect(t['transfer.cmPermit.body']).toContain('has collapsed due to him not being given a work permit.');
+    // 0x8df7f5: overskriften efter køberens og spillerens id – uanset grunden (0xb/0x13)
+    const h = (buyer: number, id: number, loan = false) => fb0Head({ buyer, loan } as TransferOffer, { id } as Player);
+    expect([h(3, 4), h(5, 3), h(4, 3), h(2, 3), h(2, 3, true)]).toEqual(['vetoed', 'falls', 'nowhere', 'move', 'loan']);
+    expect(t['transfer.cmMgrCh.vetoed']).toBe('{last} deal vetoed');
+    expect(newsBody({ id: 0, date: '2001-08-01', cat: 'transfer', key: 'transfer.cmMgrCh.move', params: { player: 'A B', buyer: 'X', body: 'permitFree' } } as never))
+      .toBe("A B's proposed transfer to X has collapsed due to him not being given a work permit.");
   });
 
   // spillerens fejlrapport 2/12: Taribo West/Okoronkwo (klubløse) – "granted work permit", men han kom aldrig og stod som "Awaiting Confirmation".

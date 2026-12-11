@@ -338,6 +338,9 @@ function bodyKey(n: NewsItem): string {
   if (n.key === 'transfer.cmBidSeen') return `transfer.cmBidSeen.b.${String(n.params?.body ?? 'o')}`;
   // 0x8e2570: lejen annulleret – brødteksten pr. grund (med "{klub}'s" når modtageren ikke styrer spillerens klub)
   // 0x8de980 grund 0xb (cmCancelOffers.ts): overskriften i nøglen, brødteksten efter lejen/kontraktklubben
+  // 0x8de980 grund 0x13 (arbejdstilladelsen, transfers.ts): samme overskrifter, brødteksten 0xa9ade8 / 0xa9ad4c
+  if (n.key.startsWith('transfer.cmMgrCh.') && n.params?.body === 'permit') return 'transfer.cmPermit.body';
+  if (n.key.startsWith('transfer.cmMgrCh.') && n.params?.body === 'permitFree') return 'transfer.cmPermitFree.body';
   if (n.key.startsWith('transfer.cmMgrCh.')) return `transfer.cmMgrCh.b.${String(n.params?.body ?? 'move')}`;
   if (n.key === 'transfer.cmLoanCancelled') return `transfer.cmLoanCancelled.b.${String(n.params?.body ?? 'deadline')}`;
   // 0xfb4 (0x8e1370): sat i bero ved fristen – 0xa9c2e0 med kontraktklubben, ellers 0xa9c218

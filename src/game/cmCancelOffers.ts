@@ -24,6 +24,7 @@ import { clubSquadList } from './cmBTeam';
 import { asOwner, isHumanClub } from './humans';
 import { addNews, gs } from './state';
 import { cmTmClose } from './transfers';
+import { fb0Head } from './cmTransferTalks';
 import type { GameState, Player, TransferOffer } from './types';
 
 /** budtabellens åbne tilstande (ikke 2/3/0x14/0x10/4 og ikke 0xf med +0x2e ≥ 3) uden 0x13: buddene i g.offers, der lever */
@@ -41,7 +42,7 @@ function cancelNews(g: GameState, o: TransferOffer, p: Player, cid: number): voi
   const from = home ? g.clubs[home] : undefined;
   const club = g.clubs[cid];
   if (!buyer || !club) return;
-  const head = o.loan ? 'loan' : o.buyer % 3 === p.id % 4 ? 'vetoed' : o.buyer % 4 === p.id % 2 ? 'falls' : o.buyer % 3 === p.id % 2 ? 'nowhere' : 'move';
+  const head = fb0Head(o, p);
   const params = { last: p.last || pname(p), player: pname(p), buyer: buyer.name, from: from?.name ?? '', club: club.name,
     body: `${o.loan ? 'loan' : 'move'}${from ? 'From' : ''}` };
   for (const c of new Set([o.buyer, o.seller, home])) {

@@ -393,12 +393,22 @@ export function cmAgreed(o: TransferOffer, p: Player, terms: { wage: number; yea
 /** nyhederne om arbejdstilladelsen (0x8e2a00 venter, 0x8e3130 givet, 0x8de790 grund 0x13 afslået, 0x8e35a0 byttespilleren ude): til køberen og
  *  sælgeren (0x8d1130 flag 1/2); brødteksten med kontraktklubben (sælgeren) eller uden. `swapFor` = byttespilleren (0x8e3130(bytte, sælger, tilbud):
  *  "{hans klub}'s X … for his move to {sælgeren}" med sælgerens nationalitet) */
+/** 0x8de980 flag 0 (0x8df7f5): nyheden 0xfb0's overskrift efter køberens id og spillerens id – uanset grunden (0xb ny manager, 0x13 arbejdstilladelsen):
+ *  leje → 0xa99928 "loan to <køber> cancelled"; køber % 3 = spiller % 4 → 0xa99a40 "deal vetoed", køber % 4 = spiller % 2 → 0xa99a08
+ *  "deal falls through", køber % 3 = spiller % 2 → 0xa999d8 "going nowhere", ellers 0xa99980 "move to <køber> cancelled" (nøglerne transfer.cmMgrCh.*) */
+export function fb0Head(o: TransferOffer, p: Player): 'loan' | 'vetoed' | 'falls' | 'nowhere' | 'move' {
+  return o.loan ? 'loan' : o.buyer % 3 === p.id % 4 ? 'vetoed' : o.buyer % 4 === p.id % 2 ? 'falls' : o.buyer % 3 === p.id % 2 ? 'nowhere' : 'move';
+}
+
 function cmPermitNews(o: TransferOffer, p: Player, key: string, extra: Record<string, string | number> = {}, swapFor?: boolean): void {
   const g = gs();
   const seller = o.seller ? g.clubs[o.seller] : undefined;
   const from = swapFor ? o.buyer : o.seller, to = swapFor ? o.seller : o.buyer;
   const params = { player: pname(p), last: p.last || pname(p), seller: from ? short(g, from) : '', buyer: to ? short(g, to) : '', nat: g.nations[g.clubs[to ?? -1]?.nation ?? -1]?.adj ?? '', ...extra };
-  const news = () => addNews({ cat: 'transfer', key: seller ? key : `${key}Free`, params, link: { kind: 'player', id: p.id } });
+  // afslaget 0x8de790 grund 0x13 → nyheden 0xfb0: overskriften fra 0x8de980 (fb0Head, ikke 0xfbb's "fails to get work permit"), brødteksten 0xa9ade8/0xa9ad4c
+  const fb0 = key === 'transfer.cmPermit';
+  const news = () => addNews({ cat: 'transfer', key: fb0 ? `transfer.cmMgrCh.${fb0Head(o, p)}` : seller ? key : `${key}Free`,
+    params: fb0 ? { ...params, body: seller ? 'permit' : 'permitFree' } : params, link: { kind: 'player', id: p.id } });
   asOwner(o.buyer, news);
   if (seller && isHumanClub(seller.id)) asOwner(seller.id, news);
 }

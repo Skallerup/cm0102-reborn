@@ -30,7 +30,7 @@ import type { Club, Contract, ContractClauses, GameState, Player, Role, Transfer
 import { aiContract, cmAiTerms, cmContractAnswer, cmMoveInterest, cmOfferTerms, cmTalkDemand } from './cmContractGame';
 import { cmBoardWageAllow, cmFundsAfterDeal, cmFundsNow, cmTransferBudget } from './cmBudget';
 import { cmCmAgreed, cmCmDropRenewal, cmCmOn, cmCmPersonDate, cmCmRenewal, cmCmScope, cmCmSetDecision } from './cmContractManager';
-import { cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, cmWhy, offerTerms, setTalksCollapse } from './cmTransferTalks';
+import { fb0Head, cmAcceptBid, cmAgreed, cmOfferContract, cmPermitSwaps, cmSwapAccept, cmSwapDaily, cmSellAgreed, cmSellDaily, cmSwapOn, cmTalksDaily, cmTalksOn, cmTalksOpen, cmTalksPending, cmTalksRejected, cmTalksScore, cmWhy, offerTerms, setTalksCollapse } from './cmTransferTalks';
 import { cmLoanRefuses } from './cmLoan';
 import { cmBuildBid } from './cmAiBid';
 import { cmAiRulesBlock, cmAiRulesReason, cmCanSign, cmCompletionDate, cmDeadlineNations, cmRulesReason, cmWindowOpen } from './cmOfferCheck';
@@ -1037,10 +1037,12 @@ export function completeTransfer(o: TransferOffer, wage: number, years: number, 
     && !cmWorkPermit(g, p, agreed ? { club: buyer.id, wageGbp: agreed.raw.wage, expires: agreed.expires }
       : { club: buyer.id, wageGbp: Math.round(wage * cmGbp(g, buyer.id)), expires: `${year(g.date) + Math.max(1, years)}-06-30` }, null)) {
     o.status = 'collapsed';
-    // 0x8c7744: nyheden 0xfb0 med grunden 0x13 (0x8de790; modtagerne 0x8d1130 med flagene 0x2f – køberen og sælgeren her): overskriften
-    // 0xa9d514 "<X> fails to get work permit" (0x8e3aee), brødteksten 0xa9ade8 (med kontraktklub) / 0xa9ad4c (uden) (0x8dee56)
-    const params = { player: pname(p), last: p.last || pname(p), seller: seller?.short || seller?.name || '', buyer: buyer.short || buyer.name, nat: g.nations[buyer.nation]?.adj ?? '' };
-    const news = () => addNews({ cat: 'transfer', key: seller ? 'transfer.cmPermit' : 'transfer.cmPermitFree', params, link: { kind: 'player', id: p.id } });
+    // 0x8c7744: nyheden 0xfb0 med grunden 0x13 (0x8de790; modtagerne 0x8d1130 med flagene 0x2f – køberen og sælgeren her). Teksten 0x8de980
+    // (0x782459): overskriften (flag 0, 0x8df7f5) afhænger ikke af grunden – fb0Head (0xa99a40/0xa99a08/0xa999d8/0xa99980); brødteksten grund
+    // 0x13 (0x8dee56) 0xa9ade8 (med kontraktklub) / 0xa9ad4c (uden). ("fails to get work permit" 0xa9d514 er 0xfbb's, 0x8e3780 – byttespilleren)
+    const params = { player: pname(p), last: p.last || pname(p), seller: seller?.short || seller?.name || '', buyer: buyer.short || buyer.name, nat: g.nations[buyer.nation]?.adj ?? '',
+      body: seller ? 'permit' : 'permitFree' };
+    const news = () => addNews({ cat: 'transfer', key: `transfer.cmMgrCh.${fb0Head(o, p)}`, params, link: { kind: 'player', id: p.id } });
     asOwner(buyer.id, news);
     if (seller && isHumanClub(seller.id)) asOwner(seller.id, news);
     return false;
