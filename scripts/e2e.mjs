@@ -2663,8 +2663,12 @@ async function run(look) {
   // CM 01/02 (0x782b70 = 2, ejerens billede 19/11 "Valencia transfer bid for Scholes"): et bud på egen spiller skal besvares – Continue Game
   // åbner buddet, er grå på nyheden, og Respond åbner svaret; først når buddet er besvaret, kan spillet gå videre
   if (look === 'klassisk') await step('Continue Game er grå, til et bud er besvaret', async () => {
-    const id = await gs(() => {
+    // (11/12) andre nyheder, der kræver svar (fx computerens venskabskampforslag 6/9, tilfældigt UI-frø – CI v0.48.108 13/7), åbner Continue Game
+    // først (den ældste, som originalen 0x788010) – de fjernes, så trinnet kun ser sit eget bud
+    const id = await gs(async () => {
       const g = window.__cm.gs();
+      const nr = await import('/cm0102-reborn/src/ui/screens/newsRespond.ts').catch(() => null);
+      g.news = g.news.filter((n) => nr ? !nr.newsMustRespond(g, n) : !(n.key === 'cmfr.proposal' || n.key === 'news.jobOffer' || /^(sqn\.|eur\.)/.test(n.key)));
       for (const n of g.news) n.read = true;
       // (28/11) markedets egne ubesvarede bud på menneskets spillere (computerens købere – flere på 2026/27 med databasens løn) ville Continue Game
       // åbne først: de afvises, så trinnet kun ser sit eget bud
