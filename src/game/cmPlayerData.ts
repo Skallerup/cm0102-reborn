@@ -1359,7 +1359,7 @@ export function cmAdjustMorale(p: Player, d: number, flag: boolean, rand: (n: nu
     v = rand(k) > m + d ? s8(rand(d - 1) + m) : s8(m + d);
   } else v = s8(m + d);
   v = v < 1 ? 1 : v > 0x14 ? 0x14 : v;
-  if (flag && d > 0 && (p.cmContract?.b45 ?? 0) !== 0 && v >= m) v = m;
+  if (flag && d > 0 && (contractAtClub(p, p.club)?.b45 ?? 0) !== 0 && v >= m) v = m;   // 0x5447dc: 0x4cf5f0(staff, +0x39)
   moraleTap.f?.(p, m, v, 'adj');
   p.morale = v;
   return v !== m;
@@ -1376,18 +1376,34 @@ export function cmSquadMoraleDaily(g: GameState, squadOf: (club: number) => Play
     if (!cl) continue;
     const rand = cmRand(g.seed, cl.id, day, 0x5ce0b0);
     if (rand(7) !== 0) continue;
-    const ps = squadOf(cl.id).filter((p) => !cmGenerated(g, p)).slice(0, 50);   // 0x5ce124: id < [0xae2364]
+    const ps = moraleSquadInputs(g, squadOf(cl.id), cl.id);
     let I = 0, S = 0, n = 0;
-    for (const p of ps) { const c = p.contract ? p.cmContract : undefined; if (!c) continue; const inf = s8(sh(p, 'influence')); I += inf; S += s8(c.b44) * inf; n++; }
+    for (const x of ps) { if (!x.con) continue; I += x.inf; S += x.b44 * x.inf; n++; }
     if (n < 16) I += 10 * (16 - n);
     if (!I) continue;
-    for (const p of ps) {
-      const b44 = s8((p.contract ? p.cmContract?.b44 : 0) ?? 0);
-      const inf = s8(sh(p, 'influence'));
-      const d = squadMoraleStep(rand, S, I, inf, b44);
-      if (d) cmAdjustMorale(p, d, true, rand);
+    for (const x of ps) {
+      const d = squadMoraleStep(rand, S, I, x.inf, x.b44);
+      if (d) cmAdjustMorale(x.p, d, true, rand);
     }
   }
+}
+
+/** 0x5ce0b0's inddata pr. plads: spilleren, om kontrakten 0x4cf5f0(staff, klub) findes (con), dens +0x44 (ellers 0) og Influence (+0x2f) */
+export function moraleSquadInputs(g: GameState, sq: Player[], club: number, old = false): { p: Player; con: boolean; b44: number; inf: number }[] {
+  return sq.filter((p) => !cmGenerated(g, p)).slice(0, 50).map((p) => {   // 0x5ce124: id < [0xae2364]
+    if (old) { const c = p.contract ? p.cmContract : undefined; return { p, con: !!c, b44: s8(c?.b44 ?? 0), inf: s8(sh(p, 'influence')) }; }
+    const c = contractAtClub(p, club);
+    return { p, con: c !== undefined, b44: s8(c?.b44 ?? 0), inf: s8(sh(p, 'influence')) };
+  });
+}
+
+/** 0x4cf5f0(staff, klub) for moralen uden at oprette noget: hovedkontrakten (rækken +0) skal findes; i lejeklubben er det lejekontrakten (rækken +4 –
+ *  Player.loan.cmK; 0x85e590 lavede den med +0x44 = +0x45 = 0, så en endnu ikke materialiseret cmK læses som nuller), ellers hovedkontrakten.
+ *  Tidligere læste 0x5ce0b0 og 0x544710 hovedkontrakten også for de lejede (oraklet 14/7-01: 17 af 42 lejede med en anden +0x44). */
+function contractAtClub(p: Player, club: number | undefined): { b44: number; b45: number } | undefined {
+  if (!p.contract) return undefined;
+  if (p.loan && club !== undefined && p.loan.from !== club) return p.loan.cmK ?? { b44: 0, b45: 0 };
+  return p.cmContract ?? undefined;
 }
 
 /** 0x5ce1fd–0x5ce27b for én spiller: r = s8(rand(trunc(2S/(Influence + I))) + rand(trunc(+0x44/12))) – 0x5ce216–0x5ce22d er +0x44 · 0x2aaaaaab
