@@ -14,6 +14,7 @@ import { moraleAdapters } from './moraleAdapters';
 import { weatherAdapters } from './weatherAdapters';
 import { retireAdapters } from './retireAdapters';
 import { tvAdapters } from './tvAdapters';
+import { pickAdapters } from './pickAdapters';
 
 /** pure: ingen sideeffekter – exact-phase --shadow sammenligner da altid også svar for svar (en udskiftning ses ellers kun, hvis svaret bruges) */
 /** skip0: krogen springer kald af adr over, der i originalen svarer 0 uden sideeffekter – oraklets tilsvarende E/C-linjer (svar 0) springes da over */
@@ -105,6 +106,7 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
   for (const p of weatherAdapters(closure)) put(p);   // (exact-weather) vejrets håndport 0x922ee0
   for (const p of retireAdapters(closure)) put(p);   // (exact-retire) 0x7a65d0's score 0x7a7150
   for (const p of tvAdapters(closure)) put(p);   // (exact-tv) tv-flytningernes valg 0x68598f (blok i 0x685640)
+  for (const p of pickAdapters(closure)) put(p);   // (exact-matchday) pick_team 0x6dbc50's bænkpladser (blok 0x6dd214)
   for (const p of blockAdapters(closure)) put(p);
   return out;
 }
