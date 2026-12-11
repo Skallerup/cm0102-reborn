@@ -2,7 +2,7 @@
   "world-original-3965.json": {
     "source": "/Applications/CM 01-02 Bosman Edition.app/Contents/Resources/game/Data-3.9.65",
     "season": 2001,
-    "sha256": "367d271ee6510a3a963bd034156c73e86dc780140f79b3a53c18a6453de8afaa",
+    "sha256": "009b5b43380554b5073a8058ac302b236cf5382077666f7f9673e8a73fa23343",
     "careers": "careers-original-3965.json",
     "careersSha256": "5c20317eabc9c8a4201660785414890de3feb03b875c47509e051e01e1a7a301",
     "reproducible": true
@@ -11,7 +11,7 @@
     "source": ".orig-db/Original-3.9.68-Database",
     "season": 2001,
     "noLegacy": true,
-    "sha256": "933a87a192ef66c7691637b863178690238409315150e5383f9566ced632f050",
+    "sha256": "f32dca18e5424959c28cbca1627cbc58aa6dae234e60dc152aa70caf6058dd0c",
     "careers": "careers-original-3968.json",
     "careersSha256": "c22576a47041bd673302815f8548d29d8a33322aa9a7a27966ba5569e26f0d81",
     "reproducible": true
@@ -20,13 +20,13 @@
     "source": ".orig-db/Original-3.9.60-Database-Swedish_fixed",
     "season": 2001,
     "dbSize": 2,
-    "sha256": "7697f3a5544a6012f17245b400871b631aa888a863cd4021df4b8de32c3b820e",
+    "sha256": "58c4033c9b76746c8af9c74d1a9f62f62f1f3051312fa98b4c2009526be4f8ef",
     "reproducible": true
   },
   "world-original.json": {
     "source": ".orig-db/Original-3.9.60-Database-Swedish_fixed",
     "season": 2001,
-    "sha256": "891d83993a181107917e304558a28c241454df03e68eb05076a3902d7e3f06ae",
+    "sha256": "70cff58648edcfadff12e513aa3e6af5c215bdfd180e589761b43aee81310a72",
     "careers": "careers-original.json",
     "careersSha256": "c32f471b558902a312196df5906922f5b22f9d22ef2565538382954844077600",
     "reproducible": true
@@ -34,11 +34,11 @@
   "world.json": {
     "source": "/Users/martinskallerup/cm0102/.data-update/October 2026 Data Update",
     "season": 2026,
-    "sha256": "f8b61c3d4c02eac4fc2613993956d09911fe065cd6fa9faa2a28ce792674aa00",
+    "sha256": "f9d4443cc19b3a2802218ca13dd437636dc95190e838f9e3baadf10a5f6f9cc8",
     "careers": "careers-cm.json",
     "careersSha256": "b23e9bdfbd2a1707d0e3ab3127b636066de0e9fb84e02504faab3ac65337dee7",
     "cm": "world-cm.json",
-    "cmSha256": "6d2b7b6cc9945e8fc5fc9d1d73176fd6b562ffd11c581cca568e54c530ae266a",
+    "cmSha256": "1f1c20edb6e5ad504107283a6376849f36cec9f3adc303af24d3e39390f2f756",
     "cmStaff": "world-cm-staff.json",
     "cmStaffSha256": "90912ac648af0b7ac0b11103a24db47279bb8c0577f95183c56efeb5391df213",
     "reproducible": true

@@ -129,6 +129,12 @@ function addOrBump(t: number[], id: number, L: number, n: number): void {
 }
 
 type Person = Player | Staff;
+/** personens klub +0x39 i hukommelsen: klubben – eller for en cmExtra-ikke-spiller databasens klub (cmClub; uden for spillet: cmClubNames) */
+function memClubNation(g: GameState, x: Person): number | undefined {
+  if (x.club) return g.clubs[x.club]?.nation;
+  const c = 'cmClub' in x ? x.cmClub : undefined;
+  return c === undefined ? undefined : g.clubs[c]?.nation ?? g.cmClubNames?.[c]?.[1];
+}
 const isPlayer = (x: Person): x is Player => 'pos' in x;
 const adaptOfAny = (x: Person) => isPlayer(x) ? adaptOf(x) : s8(x.cmHid?.[0] ?? 0);
 
@@ -141,7 +147,7 @@ const adaptOfAny = (x: Person) => isPlayer(x) ? adaptOf(x) : s8(x.cmHid?.[0] ?? 
  * klubben 0x54cdb0 mod [0xdd6ec8]): dage ≠ 0 og ≥ t → bsearch + min(10, (dage − t)/50), ellers add_language(…, 1). Ingen sprog springes over
  * (også hovedsproget – 0x7c6830 læser dem aldrig, men pladserne i listen følger dem).
  */
-export function buildLangTable(g: GameState, lgOf: (p: Player) => number[] | undefined): number[] {
+export function buildLangTable(g: GameState, lgOf: (p: Player) => number[] | undefined, histOf: (s: Staff) => boolean = () => false): number[] {
   const people: Person[] = [];
   for (const p of Object.values(g.players)) if (p.cmMemId !== undefined) people.push(p);
   const seen = new Set(people.map((p) => p.cmMemId));
@@ -160,9 +166,9 @@ export function buildLangTable(g: GameState, lgOf: (p: Player) => number[] | und
       t.push(pack(id, L, Math.min(10, Math.trunc((pts - tt) / 50))));
     }
     if (!isPlayer(x)) {
-      const club = g.clubs[x.club];
-      const cn = club ? g.nations[club.nation] : undefined;
-      if (cn?.lang && club!.nation !== x.nation) {
+      const cnat = memClubNation(g, x);
+      const cn = cnat !== undefined ? g.nations[cnat] : undefined;
+      if (cn?.lang && cnat !== x.nation) {
         let yrs = s8((curYear & 0xff) - (year(x.cmJoined) & 0xff));
         if (yrs >= 0 && (yrs = Math.min(yrs, 10)) !== 0) {
           const v = s8(Math.trunc(yrs * adaptOfAny(x) * 0.05));
@@ -172,35 +178,59 @@ export function buildLangTable(g: GameState, lgOf: (p: Player) => number[] | und
     }
   }
   msvcQsort(t, entryCmp);
+  // 0x7c0748–0x7c0c9b: historiktabellen pr. person i hukommelsens rækkefølge (0x7c05b5). En spiller (+0x61 ≠ 0) ≠ esi → flush(esi) 0x7c085d,
+  // dagene nulstilles 0x7c09a0 og tærsklen 0x7c09cf = (20 − Adaptability)·10 for den nye; en ikke-spiller med poster sætter kun esi
+  // (0x7c080d → 0x7c0c7d) – den forrige spillers dage og tærskel flushes derfor på ikke-spilleren. Den sidste person flushes aldrig (0x7c0ca1).
+  let esi: Person | undefined, days: Int16Array = new Int16Array(65), tt: number | undefined;
   for (const x of people) {
-    if (!isPlayer(x)) continue;
-    const lg = lgOf(x);
-    if (!lg) continue;
-    const nat = g.nations[x.nation];
-    if (!nat?.lang) continue;
-    const id = x.cmMemId!, tt = (20 - adaptOf(x)) * 10;
-    let Lc: number | undefined, dc = 0;
-    const L0 = g.nations[g.clubs[x.club]?.nation ?? -1]?.lang?.[0];
-    if (x.club && L0 && L0 !== nat.lang[0]) {
-      // [0xdd6ec8] = spillets start: England 14/7-2001; (MODERN_PARITY 12) 2026/27 spillets startdato
-      const since = x.cmJoined ? dayNo((g.dbYear ?? 2001) < 2020 ? ORIGINAL_START : g.date) - dayNo(x.cmJoined) : 0;
-      const had = lgDays(lg, L0) ?? 0;
-      const d = had > since ? had : since;
-      Lc = L0; dc = (d << 16) >> 16;
-    }
-    for (let L = 1; L <= 0x40; L++) {
-      const d = L === Lc ? dc : lgDays(lg, L) ?? 0;
-      if (d === 0 || d < tt) continue;
-      addOrBump(t, id, L, Math.min(10, Math.trunc((d - tt) / 50)));
-    }
+    if (isPlayer(x)) {
+      const lg = lgOf(x);
+      if (!lg) continue;
+      if (esi && tt !== undefined) flushHist(g, t, esi, days, tt);
+      days = lgDaysOf(g, x, lg); tt = (20 - adaptOf(x)) * 10;
+    } else if (!histOf(x)) continue;
+    esi = x;
   }
   return t;
 }
-/** lg = [sprog, dage, …]: den sidste post for sproget L (som Map.set i rækkefølge) */
-function lgDays(lg: number[], L: number): number | undefined {
-  let v: number | undefined;
-  for (let k = 0; k + 1 < lg.length; k += 2) if (lg[k] === L) v = lg[k + 1];
-  return v;
+/** 0x7c085d–0x7c099a: personens nationalitet +0x1a ≠ 0; klubbens sprog (≠ nationens) mindst dagene i klubben 0x54cdb0 mod [0xdd6ec8];
+ *  dage ≠ 0 og ≥ t → bsearch + min(10, (dage − t)/50), ellers add_language(…, 1) */
+function flushHist(g: GameState, t: number[], x: Person, days: Int16Array, tt: number): void {
+  const nat = g.nations[x.nation];
+  if (!nat?.lang) return;
+  const id = x.cmMemId!;
+  let Lc: number | undefined, dc = 0;
+  const L0 = g.nations[memClubNation(g, x) ?? -1]?.lang?.[0];
+  if (L0 && L0 !== nat.lang[0]) {
+    // [0xdd6ec8] = spillets start: England 14/7-2001; (MODERN_PARITY 12) 2026/27 spillets startdato
+    const since = x.cmJoined ? dayNo((g.dbYear ?? 2001) < 2020 ? ORIGINAL_START : g.date) - dayNo(x.cmJoined) : 0;
+    const had = days[L0];
+    const d = had > since ? had : since;
+    Lc = L0; dc = (d << 16) >> 16;
+  }
+  for (let L = 1; L <= 0x40; L++) {
+    const d = L === Lc ? dc : days[L];
+    if (d === 0 || d < tt) continue;
+    addOrBump(t, id, L, Math.min(10, Math.trunc((d - tt) / 50)));
+  }
+}
+/** 0x7c0b74–0x7c0c51: dagene pr. sprog af world-filens poster (`lg` = [klub, +dage, …]): klubben i hukommelsen (ellers NULL-peger, 0x7c09fb)
+ *  i et andet land end personens to (+0x1a/+0x1e) med sproget L = nation +0x77 (1..64): dage[L] += dage (16 bit); er klubben den nuværende
+ *  (+0x39): dage[L] = ftol(max(0,7·D, dage[L])), D = 365·(år − +0x40) − +0x3e + [0xae2c90] (databasens 1/1-2001: år 2001, dag 0) af
+ *  ankomstdatoen, som den står i hukommelsen ved spilstarten (cmJoined) */
+function lgDaysOf(g: GameState, x: Player, lg: number[]): Int16Array {
+  const days = new Int16Array(65);
+  let D = 0;
+  if (x.cmJoined) { const y = +x.cmJoined.slice(0, 4); D = 365 * (2001 - y) - (dayNo(x.cmJoined) - dayNo(`${y}-01-01`)); }
+  for (let k = 0; k + 1 < lg.length; k += 2) {
+    const c = g.clubs[lg[k]];
+    if (!c || c.nation === x.nation || c.nation === x.cmNation2) continue;
+    const L = g.nations[c.nation]?.lang?.[0] ?? 0;
+    if (L < 1 || L > 64) continue;
+    days[L] += lg[k + 1];
+    if (x.club === c.id) days[L] = Math.trunc(Math.max(0.7 * D, days[L]));
+  }
+  return days;
 }
 
 /** 0x7c6830(spiller, klub, L, 0): hvor flydende spilleren er i sproget L (0..10) */

@@ -23,8 +23,9 @@ export interface CMRatings { ca: number; pa: number; attrs: number[]; pos: numbe
   n2?: number;
   /** staff +0x3e: datoen han kom til klubben (ISO; udeladt = mangler) – arbejdstilladelsens historik 0x8c6e60 og kontraktens dage i klubben */
   j?: string;
-  /** sprogtabellens "dage" fra karrierehistorien (PlayerStats 0x7bfd50, 0x7c0b74–0x7c0c51 – cmLanguage.ts): [sprog, dage, …] for
-   *  spillere med mindst én historikpost før 2001 (tom = posterne findes, men gav ingen dage); udeladt = ingen poster */
+  /** sprogtabellens "dage" fra karrierehistorien (PlayerStats 0x7bfd50, 0x7c0b74–0x7c0c51 – cmLanguage.ts lgDaysOf): [klub, +dage, …] i
+   *  tabellens rækkefølge (kun klubber i et andet land med et sprog 1..64) for spillere med mindst én historikpost i [1900, 2001) (tom = posterne
+   *  findes, men gav ingen dage); udeladt = ingen poster */
   lg?: number[];
   /** (kun den originale database, klubløse – 0x524d70 ved databasestørrelsen Maximum som ejerens spil) om originalen har ham i hukommelsen som klubløs ved
    *  spilstarten: 1 = altid, [nation …] = når en af nationerne (world-indeks) er valgt, 0 = ikke i originalen (spillets gamle regel: klubløse
@@ -64,6 +65,8 @@ export interface CMWorld extends WorldData {
     /** first_names.dat/second_names.dat (60 bytes: navn 51, +0x33 id, +0x37 land, +0x3b hyppighed) i filens rækkefølge: [navne '|'-adskilt,
      *  +0x3b (signed), pr. nationsindeks start/antal fladt] – navnevalget 0x539c60/0x53a1b0 (cmNames.ts) */
     names539?: { first: [string, number[], number[]]; second: [string, number[], number[]] };
+    /** staff-id'erne (staff/staffX) med mindst én historikpost i [1900, 2001) – ikke-spillerne i 0x7c0748-løkken (cmLanguage.ts buildLangTable) */
+    hist?: number[];
     /** databasens spillende trænere (staff.dat job 15) pr. klub-id – 0x527240's optælling af trænerpladserne +0x19f */
     coach15?: Record<number, number>;
     /** club.dat's trænerpladser +0xd3 (assistent) og +0x19f ×5 (staff-id'er, −1 = tom) pr. klub i spillet – spilstartens pladser (cmCoachSlots.ts) */
@@ -795,31 +798,41 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     const who = new Map<number, number>();                                         // staff-id → postens offset i staff.dat
     for (let i = 0; i < tStaff.count; i++) { const o = tStaff.offset + i * staffSize; if (o + staffSize > files['staff.dat'].byteLength) break; who.set(S.i32(o), o); }
     const w16 = (v: number) => (v << 16) >> 16;
-    // posterne pr. person i årsrækkefølge (filen er ikke grupperet; i hukommelsen er tabellen sorteret pr. person – *antaget*: efter år,
-    // inden for et år i filens rækkefølge)
-    const rows = new Map<number, [number, number, number][]>();
+    // 0x7c05b5 qsort(0x11, 0x7c6de0): pr. person (pegeren +4 – her personen), år +8, postens id +0; 0x7c05e2 bytter derefter to poster i
+    // samme år, når den næste (samme person, et andet år) er i den førstes klub (i−1/i/i+1 samme person, år(i−1) = år(i) ≠ år(i+1),
+    // klub(i−1) ≠ klub(i) = … klub(i−1) = klub(i+1)) – alle år med; hovedløkken 0x7c0790 springer så år uden for [1900, 2001) over
+    const rows = new Map<number, [number, number, number, number][]>();
     for (let o = 0; o + 17 <= files['staff_history.dat'].byteLength; o += 17) {
-      const pid = H.getInt32(o + 4, true), year = H.getInt16(o + 8, true);
-      if (!who.has(pid) || year < 1900 || year >= 2001) continue;
-      (rows.get(pid) ?? rows.set(pid, []).get(pid)!).push([year, H.getInt32(o + 10, true), H.getUint8(o + 15)]);
+      const pid = H.getInt32(o + 4, true);
+      if (!who.has(pid)) continue;
+      // klubben +0xa er en peger: ukendte klubber = NULL (lige i byttepasset, −2 i 0x7c09fb)
+      const club = H.getInt32(o + 10, true);
+      (rows.get(pid) ?? rows.set(pid, []).get(pid)!).push([H.getInt16(o + 8, true), clubNat.has(club) ? club : -2, H.getUint8(o + 15), H.getInt32(o, true)]);
     }
-    for (const [pid, list] of rows) {
-      list.sort((a, b) => a[0] - b[0]);
+    for (const [pid, all] of rows) {
+      all.sort((a, b) => a[0] - b[0] || a[3] - b[3]);
+      for (let i = 1; i + 1 < all.length; i++) {
+        const [a, b, c] = [all[i - 1], all[i], all[i + 1]];
+        if (a[0] !== c[0] && a[0] === b[0] && a[1] !== b[1] && a[1] === c[1]) { all[i - 1] = b; all[i] = a; }
+      }
+      const list = all.filter((r) => r[0] >= 1900 && r[0] < 2001);
+      if (!list.length) continue;
       const so = who.get(pid)!;
-      const days = new Int16Array(65);
+      // posterne i rækkefølge som [klub, +dage] (16 bit) – klubbens sprog og maks-trinnet for den nuværende klub (0x7c0bf3) regnes ved spilstarten,
+      // for klubben er kun med, hvis den er i hukommelsen (0x5267c0 efter de valgte lande; ellers NULL-peger → −2), og ankomstdatoen kan være
+      // trukket om (sub_535a80 0x535c96) – cmLanguage.ts lgDaysOf. På hinanden følgende poster i samme klub lægges sammen (addition mod 2^16),
+      // undtagen i den nuværende klub (maks-trinnet efter hver post)
+      const out: number[] = [];
+      const cur = S.i32(so + 57);
       for (const [year, club, apps] of list) {
         const cn = clubNat.get(club);
-        if (club <= 0 || cn === undefined || cn === S.i32(so + 26) || cn === S.i32(so + 30)) continue;
+        if (club < 0 || cn === undefined || cn === S.i32(so + 26) || cn === S.i32(so + 30)) continue;
         const L = natLang.get(cn) ?? 0;
         if (L < 1 || L > 64) continue;
-        days[L] = w16(days[L] + w16(2 * w16(3 * (apps + 30) - 2001 + year)));
-        if (S.i32(so + 57) === club) {
-          const D = 365 * (2001 - (S.i16(so + 64) & 0xffff)) - S.i16(so + 62);
-          days[L] = Math.trunc(Math.max(0.7 * D, days[L]));
-        }
+        const d = w16(2 * w16(3 * (apps + 30) - 2001 + year));
+        if (out.length && out[out.length - 2] === club && club !== cur) out[out.length - 1] = w16(out[out.length - 1] + d);
+        else out.push(club, d);
       }
-      const out: number[] = [];
-      for (let L = 1; L <= 64; L++) if (days[L]) out.push(L, days[L]);
       histLang.set(pid, out);
     }
   }
@@ -1381,7 +1394,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   return {
     kind: 'cm0102', version: 1, attrScale: 'stored', source: 'Championship Manager 01/02 (brugerens egen installation)', season: 2001,
     nations, leagues, clubs, playerFields: fields, players, names: pool, ratings, clubRep, clubColors, clubFinance, valueClub,
-    cmRaw: { names539, coach15,
+    cmRaw: { names539, coach15, hist: [...staff, ...staffX].map((r) => r[9]).filter((id) => histLang.has(id)),
       slots: Object.fromEntries(rawClubs.filter((c) => inGame.has(c.id) && c.slots.some((x) => x >= 0)).map((c) => [c.id, c.slots])),
       squadOrd: Object.fromEntries(rawClubs.filter((c) => inGame.has(c.id) && B_SQ.has(natName.get(c.nation) ?? ''))
         .map((c) => [c.id, c.squad.filter((x) => x >= 0 && plIds.has(x))] as const).filter(([, l]) => l.length)),

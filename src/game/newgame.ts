@@ -882,6 +882,9 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
       if (club >= 0 && row[5]) {
         s.cmClub = club;
         if (!g.clubs[club] && cm.clubNames?.[club]) g.cmClubNames[club] = cm.clubNames[club];
+        // staff +0x3e: med en klub i hukommelsen databasens dato, højst spilstarten − 5 uger (som addDbStaff for stabens folk – oraklet pre-194:
+        // fx staff 164/315/824 2/1-1996, ikke 1/1-2001), så 0x7c0174's år i klubben tæller
+        if (row[13]) s.cmJoined = row[13] > addDays(date, -35) ? addDays(date, -35) : row[13];
       }
     }
   }
@@ -985,7 +988,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   if (cm) cmMemNumber(g);
   // originalens sprogtabel ved spilstarten (PlayerStats 0x7bfd50 – cmLanguage.ts, alle personer efter deres nummer i hukommelsen): kontraktens
   // +0x4f lave nibble regnes af den
-  if (cm?.cmRaw && (season < 2020 || cmRawLogic)) g.cmLangTab = buildLangTable(g, (p) => rtOf(p.id)?.lg);
+  if (cm?.cmRaw && (season < 2020 || cmRawLogic)) { const hist = new Set(cm.cmRaw.hist ?? []); g.cmLangTab = buildLangTable(g, (p) => rtOf(p.id)?.lg, (s) => s.cmId !== undefined && hist.has(s.cmId)); }
   cmStaffWagePrepare(g, staffDbWage);
   staffDbWage.clear();
   const unsetWages = cm ? cmContractsNewGame(g, dbWageGbp, seed).unset : new Set<number>();
