@@ -253,6 +253,9 @@ function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: num
   o[at++] = p.cmRetire ? 1 : 0; o[at++] = num(p.cmStaffState);
   { const h = p.cmClubHist; let x = -1; if (h) { x = h.length; for (const v of h) x = (x * 31 + v + 1) % 2147483647; } o[at++] = x; }
   o[at++] = NAT24.get(p.id) ?? 0;
+  // staff +0x6d Europas tilmelding (Player.cmEuroReg – cmEuroReg.ts sætter den uden at andet i posten skifter; manglede: fra 3/8 trinvis ≠ frisk)
+  // og lejekontraktens +0x35 (writeLoanContract: 7, når lejen er afsluttet – Loan.ended)
+  o[at++] = num(p.cmEuroReg); o[at++] = e.home !== undefined && p.loan?.ended ? 1 : 0;
   if (ct) {
     o[at++] = 1; o[at++] = ct.wage; o[at++] = ct.partTime ? 1 : 0; o[at++] = num(ct.cmClauseFee);
     // kontraktens type +0x35 og +0x49 (writeRec) – CONTRACT_MANAGER 0x4c7ac0 sætter dem uden at andet i posten skifter (manglede: trinvis ≠ frisk)
