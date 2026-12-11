@@ -11,7 +11,7 @@ import { useMemo, useState, type HTMLAttributes } from 'react';
 import { act } from '../../game/actions';
 import { useViewTraining } from '../viewTraining';
 import { ageOn } from '../../game/dates';
-import { squad } from '../../game/state';
+import { trainingSquadList } from '../../game/cmBTeam';
 import { A } from '../../game/attributes';
 import { CM_AREAS, CM_INTENSITIES, CM_SCHED_SLOTS, clubCoaches, newHumanSchedules, playerSlot, scheduleNameKey, trainEffectSigns } from '../../game/cmTraining';
 import type { CmSchedule, CoachArea, GameState, Player } from '../../game/types';
@@ -89,7 +89,7 @@ export function CmTraining() {
   const g = useGame()!;
   const { nav, back } = useNav();
   const cid = g.userClub;
-  const players = squad(cid).filter((p) => !p.virtual);
+  const players = trainingSquadList(g, cid);   // 0x8b3410: egne + B-holdets/moderklubbens, ikke de udlejede
   const coaches = clubCoaches(g, cid);
   // redigeringen (training_edit_session.cpp): en kopi, der først skrives ved Ok
   const init = () => ({

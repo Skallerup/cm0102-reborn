@@ -6,7 +6,7 @@ import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, loanedOut, squad } from '../src/game/state';
 import '../src/game/sim';
 import { applyAction } from '../src/game/actions';
-import { bTeamOf, clubSquadList, financeClub, hasReserveTeam, linkedClub, squadMoveOption } from '../src/game/cmBTeam';
+import { bTeamOf, clubSquadList, clubStatsSquadList, cmMatchName, financeClub, trainingSquadList, hasReserveTeam, linkedClub, squadMoveOption } from '../src/game/cmBTeam';
 import { updateWageBill } from '../src/game/cmFinance';
 import type { GameState } from '../src/game/types';
 
@@ -80,6 +80,24 @@ describe('B-holdene som CM 01/02 (original DB, ægte tilstand)', () => {
     expect(clubSquadList(g, barcaB, 1).some((p) => p.club === barca)).toBe(true);
     const eng1 = Object.values(g.clubs).find((c) => c.nation === eng && squad(c.id).length > 0)!.id;
     expect(clubSquadList(g, eng1).map((p) => p.id)).toEqual(squad(eng1).concat(loanedOut(g, eng1)).slice(0, 50).map((p) => p.id));
+  });
+
+  it('0x8b3410/0x487840/0x6db2d0: træningen (egne + B-holdet, ikke udlejede), Stats (samlet trup, 50) og navnefæller i kampoversigten', () => {
+    const tr = trainingSquadList(g, barca);
+    expect(tr.some((p) => p.club === barcaB)).toBe(true);
+    expect(tr.every((p) => p.club === barca || p.club === barcaB)).toBe(true);
+    expect(tr.length).toBeLessThanOrEqual(50);
+    expect(clubStatsSquadList(g, barca).map((p) => p.id)).toEqual(clubSquadList(g, barca, 1).slice(0, 50).filter((p) => !p.virtual).map((p) => p.id));
+    // navnefælle: en Barcelona B-spiller får samme efternavn som en Barcelona-spiller → "F.Efternavn" i Barcelonas kamp
+    const a = squad(barca).find((p) => !p.virtual && p.first && p.last)!;
+    const b = squad(barcaB).find((p) => !p.virtual && p.first && p.last && p.last !== a.last)!;
+    const mu = world.clubs.find((c) => c[2] === 'Man Utd')![0];
+    const saved = b.last;
+    expect(cmMatchName(g, barca, mu, a)).toBe(a.last);
+    b.last = a.last.toUpperCase();
+    expect(cmMatchName(g, barca, mu, a)).toBe(`${a.first.charAt(0)}.${a.last}`);
+    expect(cmMatchName(g, mu, barca, a, 1)).toBe(`${a.first} ${a.last}`);
+    b.last = saved;
   });
 
   it("Relegate To 'B' Team / Promote To 'A' Team (0x4cbb60/0x4cbd20): kontrakten og lønnen bliver hos Barcelona", () => {

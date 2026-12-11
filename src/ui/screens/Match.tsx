@@ -12,6 +12,7 @@ import { opponentReport } from '../../game/analysis';
 import type { LiveSim } from '../../game/engine/liveSim';
 import { createLiveMatch, quickReport, userTactic } from '../../game/sim';
 import { RSV_COMP } from '../../game/cmReserveMatches';
+import { cmMatchName } from '../../game/cmBTeam';
 import { matchDayComps } from './MatchDayClassic';
 import { PITCH_ICON, WEATHER_ICON, pitchFor, refereeFor, weatherFor } from '../../game/weather';
 import { cmFixtureWeather, cmWeatherText, cmWxOn } from '../../game/cmWeather';
@@ -318,6 +319,8 @@ function cxLineStyle(line: { cls: string; t?: number; k?: string } | undefined, 
 export function CxOverview({ nat, f, colors, line, poss, half, goals, injuries = [], reds = [], shootout, ht, flash, quiet }: { nat?: boolean; quiet?: boolean; flash?: number | false; reds?: { t: number; p: number; m: number }[]; ht?: [number, number]; shootout?: { t: number; p: number; outcome: string }[]; f: Fixture; colors: [string, string, string, string]; line?: { text: string; cls: string; t?: number; k?: string }; poss: [number, number][]; half: string; goals: { t: number; p: number; m: number; og?: boolean; pen?: boolean }[]; injuries?: { t: number; p: number; m: number }[] }) {
   const g = gs();
   const { nav } = useNav();
+  // 0x71c270 → 0x6db2d0(…, art 2): kort navn, "F.Efternavn" ved navnefælle i de to klubbers samlede trup (landskampe: kun det korte)
+  const mn = (id: number) => (nat ? g.players[id]?.last ?? '' : cmMatchName(g, f.home, f.away, g.players[id]));
   const home = poss.length ? Math.round((poss.filter(([, p]) => p === 0).length / poss.length) * 100) : 50;
   const bar = cxLineStyle(line, colors, f.comp);
   const w = weatherFor(f);
@@ -340,11 +343,11 @@ export function CxOverview({ nat, f, colors, line, poss, half, goals, injuries =
             {(() => {
               const rows: { p: number; og?: boolean; items: { m: number; pen?: boolean }[] }[] = [];
               for (const e of goals.filter((e) => e.t === side)) { const r = rows.find((x) => x.p === e.p && !!x.og === !!e.og); if (r) r.items.push({ m: e.m, pen: e.pen }); else rows.push({ p: e.p, og: e.og, items: [{ m: e.m, pen: e.pen }] }); }
-              return rows.map((r, i) => <div key={i} className={`cx-mo-goal ${r.og ? 'og' : ''}`}><span><span className="cx-link" role="link" onClick={() => nav({ name: 'player', id: r.p })}>{g.players[r.p]?.last ?? ''}</span>{r.og ? ` ${t('cl.mt.og')}` : ''}</span><b>{r.items.map((x) => `${x.pen ? `${t('cl.mt.pen')} ` : ''}${x.m}`).join(', ')}</b></div>);
+              return rows.map((r, i) => <div key={i} className={`cx-mo-goal ${r.og ? 'og' : ''}`}><span><span className="cx-link" role="link" onClick={() => nav({ name: 'player', id: r.p })}>{mn(r.p)}</span>{r.og ? ` ${t('cl.mt.og')}` : ''}</span><b>{r.items.map((x) => `${x.pen ? `${t('cl.mt.pen')} ` : ''}${x.m}`).join(', ')}</b></div>);
             })()}
-            {injuries.filter((e) => e.t === side).map((e, i) => <div key={`i${i}`} className="cx-mo-inj cx-link" role="link" onClick={() => nav({ name: 'player', id: e.p })}>{t('cl.mt.injured', { name: g.players[e.p]?.last ?? '' })} {e.m}</div>)}
+            {injuries.filter((e) => e.t === side).map((e, i) => <div key={`i${i}`} className="cx-mo-inj cx-link" role="link" onClick={() => nav({ name: 'player', id: e.p })}>{t('cl.mt.injured', { name: mn(e.p) })} {e.m}</div>)}
             {/* udvisninger (rødt kort) under holdet, som målscorerne */}
-            {reds.filter((e) => e.t === side).map((e, i) => <div key={`r${i}`} className="cx-mo-goal cx-mo-red"><span><span className="cx-card red" /><span className="cx-link" role="link" onClick={() => nav({ name: 'player', id: e.p })}>{g.players[e.p]?.last ?? ''}</span></span><b>{e.m}</b></div>)}
+            {reds.filter((e) => e.t === side).map((e, i) => <div key={`r${i}`} className="cx-mo-goal cx-mo-red"><span><span className="cx-card red" /><span className="cx-link" role="link" onClick={() => nav({ name: 'player', id: e.p })}>{mn(e.p)}</span></span><b>{e.m}</b></div>)}
           </div>
         ))}
       </div>
@@ -353,7 +356,7 @@ export function CxOverview({ nat, f, colors, line, poss, half, goals, injuries =
           <div className="cx-mo-so-h">{t('cl.mt.shootout')}</div>
           <div className="cx-mo-scorers">{[0, 1].map((side) => (
             <div key={side} className={side ? 'away' : ''}>{shootout.filter((k) => k.t === side).map((k, i) => (
-              <div key={i} className={k.outcome === 'goal' ? 'c-cyan' : 'cx-mo-inj'}>{t(k.outcome === 'goal' ? 'cl.mt.soScored' : 'cl.mt.soMissed', { name: g.players[k.p]?.last ?? '' })}</div>
+              <div key={i} className={k.outcome === 'goal' ? 'c-cyan' : 'cx-mo-inj'}>{t(k.outcome === 'goal' ? 'cl.mt.soScored' : 'cl.mt.soMissed', { name: mn(k.p) })}</div>
             ))}</div>
           ))}</div>
         </div>

@@ -190,6 +190,39 @@ export function clubSquadList(g: GameState, cid: number, flag: 0 | 1 = 0): Playe
   return own(cid).concat(own(link.other)).filter((p) => !cmGenerated(g, p)).slice(0, flag ? 100 : 50);
 }
 
+/** 0x8b3410 TRAINING_MANAGER::collect_squad_schedules (træningsskærmens redigering 0x8b0a00): 0x541f90(klub, liste, 0)'s 50 pladser,
+ *  rigtige spillere (id < [0xae2364]) med kontrakt (+0x61), hvis klub (+0x39) er klubben eller partneren 0x540a50(klub, 0, 1) – de
+ *  udlejede (i en anden klub) er ikke med, B-holdets/moderklubbens spillere er. Id-grænsen = `virtual` (spillets egne ungdomsspillere bliver). */
+export function trainingSquadList(g: GameState, cid: number): Player[] {
+  const other = linkedClub(g, cid)?.other ?? 0;
+  return clubSquadList(g, cid, 0).filter((p) => !p.virtual && (p.club === cid || (!!other && p.club === other)));
+}
+
+/** 0x487840 club_screen_collect_squad_stats (Finances & Info → Stats): 0x541f90(klub, liste, 1)'s første 50 pladser, rigtige spillere
+ *  (id < [0xae2364]) – de udlejede og B-holdets/moderklubbens spillere tæller med */
+export function clubStatsSquadList(g: GameState, cid: number): Player[] {
+  return clubSquadList(g, cid, 1).slice(0, 50).filter((p) => !p.virtual);
+}
+
+/** 0x53e2e0 database_format_name_from_strings, art 5 (kaldenavnet, ellers efternavnet) og art 2 (kaldenavnet, ellers "%c.%s" 0x9b7410 –
+ *  forbogstav, punktum og efternavn uden mellemrum). Et kaldenavn ligger i `last` med tomt `first` (cm0102.ts). */
+const nameArt5 = (p: Player) => p.last || p.first;
+const nameArt2 = (p: Player) => (p.first && p.last ? `${p.first.charAt(0)}.${p.last}` : p.last || p.first);
+
+/** 0x6db2d0 match_events_format_player_name(kamp, plads, side, ud, 200, variation 0, –, art): det korte navn (art 5); har en anden spiller
+ *  (andet staff-id) i en af de to klubbers samlede trup 0x541f90(klub, liste, 1) – 0x6db405, hjemme [kamp+0] og ude [kamp+4] – samme
+ *  korte navn (0x90c1d0(…, 1, 0), uden store/små bogstaver), bruges art `clash` (kampoversigten 0x71c270: 2). Variationen (0x90cfc0(5))
+ *  bruges kun af kommentaren 0x6d7b00. */
+export function cmMatchName(g: GameState, home: number, away: number, p: Player | undefined, clash: 1 | 2 = 2): string {
+  if (!p) return '';
+  const short = nameArt5(p), key = short.toLowerCase();
+  for (const cid of [home, away]) {
+    if (!g.clubs[cid]) continue;
+    for (const o of clubSquadList(g, cid, 1)) if (o.id !== p.id && nameArt5(o).toLowerCase() === key) return clash === 2 ? nameArt2(p) : `${p.first} ${p.last}`.trim();
+  }
+  return short;
+}
+
 /** 0x542740 club_has_reserve_team (klubber – landsholdenes gren bruges ikke af spillet) */
 export function hasReserveTeam(g: GameState, cid: number): boolean {
   if (!bTeamsOn(g)) return true;

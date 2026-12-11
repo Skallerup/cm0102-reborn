@@ -2,7 +2,7 @@ import { act } from '../../game/actions';
 import { Info } from '../help';
 import { payWage, currentWageBill, estimateGate, fairTicketPrice, financePeriod, nextBudgetInfo, seasonForecast, sponsorOffers, sponsorSeasonValue } from '../../game/finance';
 import type { Club, ClubFinance } from '../../game/types';
-import { squad } from '../../game/state';
+import { clubStatsSquadList } from '../../game/cmBTeam';
 import { cmFinPeriod, type FinKey } from '../../game/cmFinance';
 import { cmGbp } from '../../game/cmMoney';
 import { ageOn } from '../../game/dates';
@@ -396,7 +396,7 @@ export function ClassicFinanceBody({ view, clubId, modern }: { view: 'finances' 
 /** CM 01/02's Stats under Finances & Info */
 function ClubStatsCx({ c, modern }: { c: Club; modern?: boolean }) {
   const g = useGame()!;
-  const sq = squad(c.id);
+  const sq = clubStatsSquadList(g, c.id);   // 0x487840: 0x541f90(klub, liste, 1) – med de udlejede og B-holdet
   const first = sq.filter((p) => !p.reserves);
   const age = (p: { dob: string }) => ageOn(p.dob, g.date);
   const wage = payWage;
