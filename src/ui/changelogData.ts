@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.101',
+    date: '2026-12-11',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillende managere får ikke længere træningsskader, og træningsskaderne vælger nu spillerne ud fra originalens rækkefølge over alle personer – som i originalen.", en: "Player-managers no longer pick up training injuries, and training injuries now pick players using the original's order across all people – as in the original." },
+    ],
+  },
+  {
     version: '0.48.100',
     date: '2026-12-10',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
