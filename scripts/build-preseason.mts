@@ -131,7 +131,7 @@ function injuries(db: ReturnType<typeof readDb>, players: Set<number>, lines: Re
  *  klubtabellen med strncmp(navn, felt 5, 0x33) = 0; sscanf(resten, "%d %d %d %d %d %d") = 6 → dag, måned − 1, år (< 10 → +2000, < 100 → +1900) for
  *  start og slut; dag 1..31, måned 0..11, år 1980..2010 (databasens ur) – ellers ingen leje. Så 0x8bf400(staff, klub, &start, &slut) – i spillet
  *  (cmSetupLoans). `shift`: spillets ur − databasens (2026/27: 25 år – datoerne i opdateringens fil står i 2001/02-uret). */
-function loanList(db: ReturnType<typeof readDb>, players: Set<number>, worldClubs: Set<number>, lines: ReturnType<typeof parseCfg>, shift: number, ver: string): { list: [number, number, string, string][]; miss: number } {
+function loanList(db: ReturnType<typeof readDb>, players: Set<number> | null, worldClubs: Set<number> | null, lines: ReturnType<typeof parseCfg>, shift: number, ver: string): { list: [number, number, string, string][]; miss: number } {
   const ll: [number, number, string, string][] = [];
   let lmiss = 0;
   for (const e of lines) {
@@ -140,9 +140,9 @@ function loanList(db: ReturnType<typeof readDb>, players: Set<number>, worldClub
     else hit = db.staff.find((s) => nameOk(s, e));
     const to = db.clubs.find((c) => strncmpEq(c.name, e.extra, 0x33));
     const v = e.rest.split(/\s+/).map((x) => parseInt(x, 10));
-    if (!hit || !players.has(hit.id) || !to || !worldClubs.has(to.id) || v.length < 6 || v.slice(0, 6).some((x) => !Number.isFinite(x))) {
+    if (!hit || (players && !players.has(hit.id)) || !to || (worldClubs && !worldClubs.has(to.id)) || v.length < 6 || v.slice(0, 6).some((x) => !Number.isFinite(x))) {
       lmiss++;
-      if (process.env.DEBUG) console.log(`  ${ver} LOAN ikke fundet: ${e.first} ${e.last} (${e.club} → ${e.extra}): ${!hit ? 'ingen person' : !players.has(hit.id) ? 'ikke i spillet' : !to ? 'ingen klub' : 'klubben ikke i spillet'}`);
+      if (process.env.DEBUG) console.log(`  ${ver} LOAN ikke fundet: ${e.first} ${e.last} (${e.club} → ${e.extra}): ${!hit ? 'ingen person' : players && !players.has(hit.id) ? 'ikke i spillet' : !to ? 'ingen klub' : 'klubben ikke i spillet'}`);
       continue;
     }
     const yy = (y: number) => (y < 10 ? y + 2000 : y < 100 ? y + 1900 : y);
@@ -162,8 +162,9 @@ for (const [ver, dir] of Object.entries(DBS)) {
   out[ver] = list;
   console.log(ver, `${list.length} fundet, ${miss} ikke fundet`);
   // LOAN (0x7a4d24–0x7a5011): loanList
-  const worldClubs = new Set((JSON.parse(readFileSync(`public/data/${ver === '3.9.60' ? 'world-original' : `world-original-${ver.replace(/\./g, '')}`}.json`, 'utf8')).clubs as number[][]).map((c) => c[0]));
-  const { list: ll, miss: lmiss } = loanList(db, players, worldClubs, loanCfg, 0, ver);
+  // (11/12, startclub) som 0x7a50f0/0x8bf400 i hele databasen – ikke filtreret på world-filen: cmSetupLoans tjekker selv spilleren og lejeklubben
+  // i spillet (g.players/g.clubs). Filtret gjorde listen forældet, da world-original blev genbygget (v0.48.102: Scullion → Ards manglede)
+  const { list: ll, miss: lmiss } = loanList(db, null, null, loanCfg, 0, ver);
   loans[ver] = ll;
   console.log(ver, `LOAN: ${ll.length} fundet, ${lmiss} ikke fundet`);
   const wf = JSON.parse(readFileSync(`public/data/${ver === '3.9.60' ? 'world-original' : `world-original-${ver.replace(/\./g, '')}`}.json`, 'utf8')) as { staff?: unknown[][] };
