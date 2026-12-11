@@ -353,8 +353,8 @@ export function retireBody(why: number, ann: number, caps: number, clubId: numbe
 const NPK = new WeakMap<GameState, { n: number; m: Map<number, Staff> }>();
 /** spillerens ikke-spillerpost staff +0x69: personens Staff med samme person-id (databasens spillere med en ikke-spillerpost står i staffX/staff –
  *  newgame.ts addDbStaff, Staff.cmId = staff.dat +0 = spillerens id) */
-export function npStaffOf(g: GameState, p: Player): Staff | undefined {
-  const s = npStaffMap(g).get(p.id);
+export function npStaffOf(g: GameState, p: Player, M?: Map<number, Staff>): Staff | undefined {
+  const s = (M ?? npStaffMap(g)).get(p.id);
   return s && !s.exPlayer && s.last === p.last ? s : undefined;
 }
 /** den spillende stabsperson ved en klub uden for spillets stab (cmExtra med cmClub, fx Steve Davis/Northwich, +0x3d = 15): i originalen er
@@ -388,7 +388,7 @@ function playerJob(p: Player, s: Staff | undefined): number {
   return s.role === 'manager' ? 12 : JOB_CODE[s.role];
 }
 /** personens job +0x3d (11 spiller, 12 spillende manager, 13 spiller/assistent, 15 spiller/træner) – Injury 0x62b7b0's træk (0x62b8f2) */
-export const cmPlayerJob = (g: GameState, p: Player): number => playerJob(p, npStaffOf(g, p));
+export const cmPlayerJob = (g: GameState, p: Player, M?: Map<number, Staff>): number => playerJob(p, npStaffOf(g, p, M));
 /** 0x7aace0 retire_from_playing_staff: 12 → 5 manager, 13 → 6 assistent, 15 → 8 træner (klubben beholdes); 11/14 → 16 (pensioneret spiller) og
  *  klubben ryddes; 1–10 urørt */
 const afterPlaying = (job: number): number => (job === 12 ? 5 : job === 13 ? 6 : job === 15 ? 8 : job === 11 || job === 14 || job > 16 ? 16 : job);
