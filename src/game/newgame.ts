@@ -357,6 +357,12 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     if (g.clubs[id].colors[0] === g.clubs[id].colors[1]) g.clubs[id].colors[1] = g.clubs[id].colors[0] === '#ffffff' ? '#111111' : '#ffffff';
   }
   clubsChanged(g);
+  // (11/12) 0x5267c0: klubberne uden land, originalen har i klubtabellen (cmRaw.clubMemNoNat – kun hukommelsens nummerering, clubTable)
+  const noNat = !mem26 && clubMem ? cm?.cmRaw?.clubMemNoNat : undefined;
+  if (noNat) {
+    const l = Object.entries(noNat).filter(([, v]) => v === 1 || v.some((n) => o.activeNations.includes(n))).map(([k]) => +k).sort((a, b) => a - b);
+    if (l.length) g.cmMemNoNat = l;
+  }
 
   progress('players', 0.02);
   // Spillere (trøjenumrene uddeles samlet, når trupperne er fyldt op)

@@ -408,7 +408,10 @@ if (playableNat.size) {
     }
   }
   if (cmem) (w.cmRaw as { memAll?: 1 }).memAll = 1;
-} else if (w.cmRaw?.clubMem) delete w.cmRaw.clubMem;
+  // (11/12) klubberne uden land i 0x5267c0's tabel (cm0102.ts clubMemNoNat): kun de spilbare landes valg
+  const nn = w.cmRaw?.clubMemNoNat;
+  if (nn) for (const k of Object.keys(nn)) { const id = Number(k), v = nn[id]; if (Array.isArray(v)) { const f = v.filter((n) => playableNat.has(n)); if (f.length) nn[id] = f; else delete nn[id]; } }
+} else if (w.cmRaw?.clubMem) { delete w.cmRaw.clubMem; delete w.cmRaw.clubMemNoNat; }
 // (20/11, UEFA-pladserne 0x904580/0x902b90) den originale database: originalens hukommelse har ALLE de europæiske landes klubber – også uden
 // spillere (oraklet 14/7-01, størrelse 2: Albaniens, Færøernes, Liechtensteins … klubber i UEFA Cup'en med 0 spillere; fyldspillerne 0x90d2f0 stiller
 // holdet før kampen). Lande med verdensdelen Europa (nation +0x71 = "Europe") uden klubber i world-filen: op til EURO_CLUBS_ORIG klubber (omdømmet

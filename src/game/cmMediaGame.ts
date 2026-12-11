@@ -261,7 +261,11 @@ export function storyCall_pre(c: CmCtx, frame: number[], resume: boolean, sl842c
  *  dem fortløbende i databasens rækkefølge (stigende id – kontrolleret mod oraklets start 14/7-2001: samme rækkefølge for alle fælles klubber);
  *  spillets klubber er netop de beholdte (newgame.ts memKeep), landsholdene er ikke med (de ligger bagefter i originalens tabel) */
 export function clubTable(g: GameState): number[] {
-  return Object.keys(g.clubs).map(Number).sort((a, b) => a - b);
+  // (11/12) + klubberne uden land, 0x5267c0 også beholder (GameState.cmMemNoNat – ikke i g.clubs; deres poster er tomme: +0x57 = 0, så fx
+  // 0x4b02e0 @0x4b02f4 afviser dem, når 0x72b940 trækker en af dem)
+  const ids = Object.keys(g.clubs).map(Number);
+  for (const id of g.cmMemNoNat ?? []) if (!g.clubs[id]) ids.push(id);
+  return ids.sort((a, b) => a - b);
 }
 
 /** mediets objekt i den byggede hukommelse (uden for alle poster – samme område som cmContractGame.ts's faste tabeller) */
@@ -473,7 +477,7 @@ function writeStatsMem(g: GameState, W: WantMem, m: CmMem): void {
  *  et tomt medie ([0xb6b7c8] → objektet, loggen tom). rand = den givne funktion (kaldet trækker rand(n) i originalens rækkefølge). */
 const MEDIA_ENV: Record<string, string | undefined> = typeof process !== 'undefined' ? process.env ?? {} : {};
 export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number, order = clubTable(g)): MediaMem {
-  const ids = [...clubs];
+  const ids = [...clubs].filter((c) => g.clubs[c]);
   // klubtabellen i originalens nummerering (0x72b940 @0x72bb6b trækker rand([0xae235c] − 2·[0xae2350]) og tager klubben med det indeks)
   // (hastighed, 5/12) ønskelisternes hurtige opbygning (cmSlMem.ts buildSlWantMem med `order` – egen varig hukommelse, kun de ændrede personer
   // skrives igen) = buildWantMem(…, { order, full: true }) byte for byte (scripts/cm-sl-memcheck.ts); full's ekstra poster (de klubløse, værdien

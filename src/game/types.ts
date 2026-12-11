@@ -1521,6 +1521,10 @@ export interface GameState {
   cmNation85?: number[];
   /** nation +0x76 pr. nationsindeks (sprog-/regionsgruppen – lønnen 0x862720, cmWageGame.ts) */
   cmNation76?: number[];
+  /** (11/12) 0x5267c0: klubberne uden land i club.dat (+0x53 = −2/−1109), som originalen alligevel har i klubtabellen [0xae23b4] – via
+   *  klub_comp_history (d: fx Newton Heath, Royal Engineers, Yomiuri) eller de navngivne klubber 0x60ba80 (f: MLS All Stars, C.P. Mérida).
+   *  Ikke spillets klubber (ingen liga/land – vises ingen steder); kun deres plads i hukommelsens nummerering (cmMediaGame.ts clubTable). */
+  cmMemNoNat?: number[];
   /** nation +0x7f pr. nationsindeks (2 = EU/EØS) – 2026/27 i ægte tilstand: spejdernes dækning 0x7b7490 og rapportens EU-pas (cmScout.ts) */
   cmNation7f?: number[];
   /** (MODERN_PARITY 9) spillet er startet med originalens kendskab (0x5aff00) og SCOUT_MANAGER på en CM-database i ægte tilstand (cmScoutLogic) */

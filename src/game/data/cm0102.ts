@@ -114,6 +114,9 @@ export interface CMWorld extends WorldData {
     clubMem?: Record<number, 1 | number[]>;
     /** clubMem og CMRatings.tc gælder alle klubber/klubspillere (også de spilbare landes ligaer) – build-cm-data.mts, newgame.ts */
     memAll?: 1;
+    /** (11/12) 0x5267c0 for klubberne uden land i club.dat (+0x53 < 0 – ikke i world.clubs): 1 = altid, ellers de nationer, hvis valg beholder
+     *  dem (regel d/f i clubMem). Kun til klubtabellens nummerering (GameState.cmMemNoNat) */
+    clubMemNoNat?: Record<number, 1 | number[]>;
     /** (MODERN_PARITY 5+6, kun 2026/27's world-cm.json – byggescriptet) stabens hele ikke-spillerpost (CMWorld.staff[11]) pr. person-id (staff[9]):
      *  originalens spilstart cmStaffInit.ts → Staff.cmNp/ca, som træningen 0x8b2880, udviklingen 0x5ce2d0 og fysioterapeuterne i injury.cpp læser.
      *  (Den originale database har posten i staff[11] i world-filen.) */
@@ -1059,6 +1062,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
    *  (f) originalens navngivne klubber (0x60ba80, cmSpecialClubs.ts) altid. Landsholdene (de sidste 2 × antal lande i tabellen, 0x526dcc) er
    *  ikke klubber i world-filen. */
   let clubMem: Record<number, 1 | number[]> | undefined;
+  let clubMemNoNat: Record<number, 1 | number[]> | undefined;
   if (opts.cmMem && cmTrim) {
     const size12 = cmTrim.pct === 0.02;
     const KEY = new Set(['England', 'Italy', 'Germany', 'Spain', 'France', 'Norway', 'Brazil', 'Argentina', 'Denmark', 'Belgium', 'Holland', 'Japan', 'Portugal', 'Scotland', 'Sweden']);
@@ -1110,7 +1114,9 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       memIdx.set(S.i32(o), i);
       const m = memOf(i, o);
       if (!m) continue;
-      for (const club of [S.i32(o + 57), S.i32(o + 0x24)]) {
+      // (11/12) +0x39 er nulstillet for en klub uden land (0x52d23c, før trimmet – clubNatOk): fx Ricky Otto/Bloxwich Town er klubløs i oraklet,
+      // og klubben er ikke i tabellen
+      for (const club of [clubNatOk.get(S.i32(o + 57)) === false ? -1 : S.i32(o + 57), S.i32(o + 0x24)]) {
         if (club < 0) continue;
         if (m === 1) add(club, true); else for (const x of m) add(club, x);
       }
@@ -1146,6 +1152,11 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     for (const c of rawClubs) if (special.has(fold(c.name))) add(c.id, true);
     clubMem = {};
     for (const c of rawClubs) { const v = acc.get(c.id); if (v && nationIdx.has(c.nation)) clubMem[c.id] = v === true ? 1 : [...v].sort((a, b) => a - b); }
+    // (11/12) klubberne uden land (+0x53 = −2/−1109) er også i 0x5267c0's tabel: oraklet 14/7-01 (England valgt) har 25 af dem i [0xae23b4] –
+    // 22 via (d) (FA Cup-/divisionsvindere som Royal Engineers/The Wednesday, Asiens/Afrikas/CONCACAF's turneringer: Yomiuri, Stella Abidjan …),
+    // 3 via (f) (MLS All Stars East/West, C.P. Mérida). De er ikke i world.clubs; før manglede de i nummereringen (scripts/mem-clubs-check.ts)
+    clubMemNoNat = {};
+    for (const c of rawClubs) { const v = acc.get(c.id); if (v && !nationIdx.has(c.nation)) clubMemNoNat[c.id] = v === true ? 1 : [...v].sort((a, b) => a - b); }
   }
 
   // spillere
@@ -1390,7 +1401,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       nation7e: [...nationIdx.keys()].map((id) => nationVal.get(id)![0]),
       nation85: [...nationIdx.keys()].map((id) => nationVal.get(id)![2]),
       nation76, nation7f,
-      fin, chair, chairBoard, ...(Object.keys(chairName).length ? { chairName } : {}), ...(Object.keys(chairPrefs).length ? { chairPrefs } : {}), nationBoard, lowerDiv, ...(confDiv >= 0 ? { confDiv } : {}), nationCont, europe, ...(clubMem ? { clubMem } : {}), ...(city33.length ? { city33 } : {}), ...(Object.keys(prefs).length ? { prefs, clubPrefs } : {}) }, ...(officials.length ? { officials } : {}), ...(cmTrim ? { cmTrim } : {}), ...(Object.keys(compHist).length ? { compHist } : {}), ...(staff.length ? { staff } : {}), ...(staffX.length ? { staffX, clubNames: Object.fromEntries(rawClubs.filter((c) => nationIdx.has(c.nation)).map((c) => [c.id, [c.short || c.name, nationIdx.get(c.nation)!]])) } : {}), rules,
+      fin, chair, chairBoard, ...(Object.keys(chairName).length ? { chairName } : {}), ...(Object.keys(chairPrefs).length ? { chairPrefs } : {}), nationBoard, lowerDiv, ...(confDiv >= 0 ? { confDiv } : {}), nationCont, europe, ...(clubMem ? { clubMem } : {}), ...(clubMemNoNat && Object.keys(clubMemNoNat).length ? { clubMemNoNat } : {}), ...(city33.length ? { city33 } : {}), ...(Object.keys(prefs).length ? { prefs, clubPrefs } : {}) }, ...(officials.length ? { officials } : {}), ...(cmTrim ? { cmTrim } : {}), ...(Object.keys(compHist).length ? { compHist } : {}), ...(staff.length ? { staff } : {}), ...(staffX.length ? { staffX, clubNames: Object.fromEntries(rawClubs.filter((c) => nationIdx.has(c.nation)).map((c) => [c.id, [c.short || c.name, nationIdx.get(c.nation)!]])) } : {}), rules,
   };
 }
 
