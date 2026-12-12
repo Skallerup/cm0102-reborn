@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.128',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Landsholdene: U21-truppen udtages nu sammen med A-truppen 14 dage før venskabskampen som i originalen – A-holdene mister ikke længere spillere til U21-truppen.", en: "National teams: the Under-21 squad is now picked together with the senior squad 14 days before the friendly, as in the original – senior squads no longer lose players to the U21 squad." },
+    ],
+  },
+  {
     version: '0.48.127',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
