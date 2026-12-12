@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.115',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Sprogene er nu én fælles liste for alle personer som i CM 01/02 (også hovedsprog og ikke-spillere), sprogindlæringen opfører sig som originalens, og spillernes og trænernes sprog ved spilstart regnes ud fra karrierehistorikken som i originalen.", en: "⚠ Requires a new game: Languages are now one shared list for all people as in CM 01/02 (including native languages and non-players), language learning behaves like the original's, and players' and staff's starting languages are calculated from their career history as in the original." },
+    ],
+  },
+  {
     version: '0.48.114',
     date: '2026-12-11',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
