@@ -1411,7 +1411,24 @@ export function startPreContract(pid: number): TransferOffer | string {
 export function processOffers() {
   const g = gs();
   const skip = (o: TransferOffer) => !!o.signing || !!o.cmTalks || !!o.cmAi || !!o.cmSwapTalks || !!o.cmLoanH || !!o.cmLoan8 || !!o.cmSell || !!o.cmSellWait;
-  const sellDone = (x: TransferOffer) => { const p = g.players[x.player], b = g.clubs[x.buyer]; if (p && b) completeTransfer(x, wageDemand(p, b), preferredYears(p)); };
+  const sellDone = (x: TransferOffer) => {
+    const p = g.players[x.player], b = g.clubs[x.buyer];
+    if (!p || !b) return;
+    // 0x8c3310 → 0x8cee70: handlens dato senere end i dag (nibble 1 – købers lukkede vindue) → add_future_transfer 0x8cb9a0, skiftet på datoen (cmHumanFreeDue)
+    if (x.cmTime && !x.loan && cmMarketOn(g)) {
+      const date = cmCompletionDate(g, x);
+      if (date > g.date.slice(0, 10)) {
+        const wage = wageDemand(p, b), years = preferredYears(p);
+        cmAgreedNews(x, p, b, date);
+        x.status = 'accepted';
+        x.cmFut = date;
+        x.cmTalks = { ...(x.cmTalks ?? { rounds: 0 }), state: 5, agreed: { wage, years } };
+        if (p.contract) p.contract.futureClub = b.id;
+        return;
+      }
+    }
+    completeTransfer(x, wageDemand(p, b), preferredYears(p));
+  };
   // CM 01/02: menneskets sælger har bekræftet (Yes) – handlen i dagsbehandlingen efter Continue (0x8c3310 → 0x8c6220(bud, 0, 1) → 0x8c34e0)
   for (const o of g.offers.slice()) if (o.cmSell) cmSellDaily(o, sellDone);
   for (const o of g.offers.slice()) if (o.cmSellWait) cmSellWaitDaily(o);
@@ -2317,6 +2334,10 @@ export function cmShortlistApply(events: SlEvent[]) {
       // blev genudfyldt (0x843e10 → 0x83f3a0), og samme klub bød igen få dage efter (ejeren 5/12: ~9 bud på Disley på 6 uger). Ingen cmAi: det er
       // mennesket, der svarer (Respond), ikke dagsbehandlingen 0x4ce4e0/0x8c63a0 (cmAiAiDue)
       o.respondBy = addDays(g.date, e.days ?? 28);
+      // build_bid's tidsnibble (+0x30) gælder også bud til et menneske: nibble 1 i købers lukkede vindue → bekræftelsen 0x8cfc90 giver 0 (0x8cfd31:
+      // datoen 0x8cee70 ligger efter i dag) og handlen gennemføres, når vinduet åbner (sellDone/add_future_transfer). Uden nibblen blev Respond
+      // til "Transfer Cancelled" (grund 9) – fejlrapport #49
+      if (!e.loan && e.tm !== undefined && cmMarketOn(g)) { o.cmTime = e.tm; if (e.until) o.cmUntil = e.until; }
       g.offers.push(o);
       if (e.loan && cmMediaOn(g)) asOwner(p.club, () => addNews(cmLoanOfferNews(o, p, buyer)));
       else asOwner(p.club, () => addNews({ cat: 'transfer', key: e.loan ? 'transfer.incomingLoan' : 'transfer.incomingBid', params: { club: buyer.name, player: pname(p), fee: o.fee }, link: { kind: 'offer', id: o.id } }));

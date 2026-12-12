@@ -326,13 +326,13 @@ function cmConfirmNews(o: TransferOffer, p: Player): void {
 
 /** Gemte spil fra før 2/12: handlen fik tilladelsen (tilstand 5 efter 0xa), men bekræftelsesnyheden 0x8da5e0 kom aldrig – send den nu, når
  *  den seneste "granted work permit" er nyere end den seneste bekræftelsesnyhed for buddet */
-/** (5/12) Menneskets bud på en spiller med kontrakt, afgivet i det lukkede vindue, fik ikke build_bid's tidsnibble 1 (0x8e5d60: 0x8ced40 grund 9 –
+/** (5/12; 12/12 også computerens bud på menneskets spiller – fejlrapport #49) Bud på en spiller med kontrakt, afgivet i det lukkede vindue, fik ikke build_bid's tidsnibble 1 (0x8e5d60: 0x8ced40 grund 9 –
  *  makeBid): bekræftelsen blev "Transfer Cancelled". Åbne bud fra før rettelsen får nibblen ud fra vinduet på buddets dato. */
 export function cmRepairClosedWindowBids(g: GameState): void {
   if (!cmMarketOn(g)) return;
   for (const o of g.offers) {
-    if (o.cmTime !== undefined || o.loan || o.preContract || !o.seller || !isHumanClub(o.buyer)) continue;
-    if (!['pending', 'countered', 'negotiating'].includes(o.status) || (o.cmTalks?.state ?? 0) >= 6) continue;
+    if (o.cmTime !== undefined || o.loan || o.preContract || !o.seller || !(isHumanClub(o.buyer) || isHumanClub(o.seller))) continue;
+    if (!['pending', 'countered', 'negotiating'].includes(o.status) || (o.cmTalks?.state ?? 0) >= 6 || o.cmSell?.state === 2) continue;
     const p = g.players[o.player], buyer = g.clubs[o.buyer];
     if (p && buyer && cmCanSign(g, buyer, p, o.created.slice(0, 10)) === 9) o.cmTime = 1;
   }
