@@ -282,6 +282,7 @@ import { f_5ab3c0 } from './f_5ab3c0';
 import { f_5ab510 } from './f_5ab510';
 import { f_5abb10 } from './f_5abb10';
 import { f_4190d0 } from './f_4190d0';
+import { f_754a30 } from './f_754a30';
 import { f_5d6aa0 } from './f_5d6aa0';
 import { f_419710 } from './f_419710';
 import { f_41a360 } from './f_41a360';
@@ -2634,6 +2635,7 @@ export const GEN_CT: Record<number, (c: CmCtx, ecx: number, args: number[]) => n
   0x5ab3c0: f_5ab3c0,
   0x5ab510: f_5ab510,
   0x5abb10: f_5abb10,   // exact-nt: FIXTURE_MANAGER klubkampene flyttes ved landsholdsudtagelse (fra 0x7777e0)
+  0x754a30: f_754a30,   // exact-rumours: mediets rygter daglig (0x5cdd8f, thiscall [0xb6b7c8], tidspunkt 0)
   0x4190d0: f_4190d0,   // exact-awol: AWOL daglig (0x5cdaef, thiscall [0xad9c6c])
   0x5d6aa0: f_5d6aa0,   // exact-awol: for sent til træning (0x5cdb0f, cdecl)
   0x419710: f_419710,   // exact-awol: fra 0x4190d0
