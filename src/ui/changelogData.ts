@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.120',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Reservekampenes resultatnyhed kommer nu kun som i originalen: kun for B-hold og til moderklubbens manager. Spillere, der er væk med landsholdet på kampdagen, bliver ikke længere utilfredse over ikke at spille, og \"betaling efter N ligakampe\" tæller nu kun ligakampe, som i originalen.", en: "The reserve match result news now follows the original: only for B teams, sent to the parent club's manager. Players away on international duty on matchday no longer grow unhappy about not playing, and \"fee after N league apps\" clauses now count league matches only, as in the original." },
+    ],
+  },
+  {
     version: '0.48.119',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
