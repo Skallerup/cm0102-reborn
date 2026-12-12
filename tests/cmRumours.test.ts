@@ -77,6 +77,28 @@ describe('kampprogrammet og rygterne (ægte tilstand, 3.9.60)', { timeout: 600_0
     expect(cmRumourAnswer(g, n!.id, 2)).toBe('error');
   });
 
+  it('0x754a30 tilstand 1 (0x7551f2): computerklubbens spiller → 0x587600 "dismiss … transfer" (0xfbe) og alle hans poster → tilstand 2', () => {
+    const g = start('Vejle Boldklub');
+    const rm = byShort(g, 'Real Madrid'), buyer = byShort(g, 'Barcelona');
+    // verdensomdømme > 8000 → nyheden til alle (0x786780); kontrakt +0x3d = 100 > rand(50) + 40
+    const p = Object.values(g.players).filter((x) => x.club === rm.id && x.contract).sort((a, b) => (b.cmRep?.[2] ?? 0) - (a.cmRep?.[2] ?? 0))[0];
+    p.cmRep = [200, 200, 200]; p.cmRepMem = undefined; p.listed = false;
+    const k = cmContractOf(p); k.b3d = 100; k.b4e = 0;
+    cmRumourAdd(g, p, buyer.id, 1_000_000, -1);
+    const e = g.cmRum!.q.find((x) => x.p === p.id)!;
+    let n;
+    for (let d = 0; d < 400 && !n; d++) {
+      g.date = addDays(g.date, 1);
+      e.d = g.date; e.st = 1;
+      cmRumoursDaily(g);
+      n = g.news.find((x) => x.key === 'cm587.9c4d00');
+    }
+    expect(n).toBeTruthy();
+    expect(e.st).toBe(2);
+    expect(newsTitle(n!)).toBe(`${rm.name} dismiss ${p.last} transfer`);
+    expect(newsBody(n!)).toContain(`${p.first} ${p.last}`.trim());
+  });
+
   it('0x741020 type 0x1f: Confirm når klubben kan lide ham – bestyrelsens +8 −500/+6 −200; computerens svar: listet → Confirm', () => {
     const g = start('Vejle Boldklub');
     const p = find(g, 'Beierholm');

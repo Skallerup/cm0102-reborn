@@ -55,9 +55,10 @@
 import type { GameState, Player } from './types';
 import { ATTRS, naturalRole } from './attributes';
 import { addNews, squad } from './state';
-import { forEachHuman, isHumanClub } from './humans';
-import { cmGenerated, cmMediaOn, cmAdjustMorale, cmContractOf, cmFlagSet, cmRand, curRep, wantsToLeave, withFlagCtx } from './cmPlayerData';
-import { addDisPerson, clubDislikes, clubFavours, managerStaff, personKey } from './cmRelations';
+import { asOwner, forEachHuman, isHumanClub } from './humans';
+import { cmGenerated, cmMediaOn, cmAdjustMorale, cmContractOf, cmFlagSet, cmRand, curRep, staffJoined, wantsToLeave, withFlagCtx } from './cmPlayerData';
+import { addDisPerson, clubDislikes, clubFavours, FAV_PERSON, managerStaff, personKey, relHas } from './cmRelations';
+import { recipients_8d1da0 } from './cmNewsScope';
 import { newRec } from './cmBoard';
 import { windowOpen } from './transfers';
 import { cmGbp } from './cmMoney';
@@ -179,12 +180,14 @@ export function cmRumoursDaily(g: GameState): void {
   for (const e of st.q) {
     if (drop.has(e)) continue;
     const p = g.players[e.p], club = g.clubs[e.c];
-    if (!p || !club || (p.club || 0) !== e.from || today > dayNum(e.d) + 31) { drop.add(e); continue; }
+    // 0x754b3d–0x754b69: ældre end 31 dage, spillerens klub (kontrakt 0x4cf5a0) uden manager (+0xcf = 0), eller ikke længere spiller (+0x61)
+    const mgrless = !!p?.club && !!g.clubs[p.club] && !isHumanClub(p.club) && g.clubs[p.club].manager === undefined;
+    if (!p || !club || (p.club || 0) !== e.from || today > dayNum(e.d) + 31 || mgrless) { drop.add(e); continue; }
     // 0x8ce990 (ikke porteret): den interesserede klubs transfervindue – 2001: landets vindue (cmOfferCheck.ts cmWindowOpen), 2026/27: spillets
     if (!windowOpen(g.date, club.id)) continue;
-    if (e.st !== 0) continue;
     const rand = cmRand(g.seed ?? 0, today, e.p, e.c, 0x754a30);
-    if (rand(25) !== 0) continue;
+    // tilstand ≠ 0, eller rand(25) ≠ 0 → 0x7551f2 (tilstand 1: "concerned"-grenen)
+    if (e.st !== 0 || rand(25) !== 0) { if (e.st === 1) concerned_7551f2(g, st.q, e, p, rand); continue; }
     e.st = 1;
     const clubs = [e.c];
     let blocked = false;
@@ -213,6 +216,48 @@ export function cmRumoursDaily(g: GameState): void {
     if (ai) cmRumourAnswerEffects(g, p, cur, ai, rand);
   }
   if (drop.size) st.q = st.q.filter((e) => !drop.has(e));
+}
+
+/** 0x7551f2–0x7552ec: posten har tilstand 1, spillerens klub findes og er computerens (0x600a50(klub, 1, 1, 0, 0) = 0), posten er nyere end
+ *  hans ankomst (staff +0x3e/+0x40), kontrakten har +0x49 = 0, han er ikke listet (0x544520(staff, 0): +0x4e & 9), kontrakt +0x3d (s8) > rand(50) + 40
+ *  og rand(30) = 0 → 0x587600(staff, klub, formanden +0xbf, 0) og ALLE spillerens poster får tilstand 2 */
+function concerned_7551f2(g: GameState, q: RumEntry[], e: RumEntry, p: Player, rand: (n: number) => number): void {
+  const cur = p.club || 0, club = g.clubs[cur];
+  if (!cur || !club || isHumanClub(cur)) return;
+  const j = staffJoined(p)?.slice(0, 10);
+  if (j && !(e.d.slice(0, 10) > j)) return;
+  if (!p.contract || (p.contract.cmB49 ?? 0)) return;
+  const k = cmContractOf(p);
+  if (((k.b4e ?? (p.listed ? 1 : 0)) & 9) !== 0) return;
+  if (!(s8(k.b3d) > rand(50) + 40)) return;
+  if (rand(30) !== 0) return;
+  news_587600(g, p, cur, rand);
+  for (const o of q) if (o.p === e.p) o.st = 2;
+}
+
+/** 0x587600(staff, klub, formand, 0): NewsItem 0xfbe. Pladserne: 0 staff, 1–3 navnene, 4 = −1, 5 klubben, 6 rand(3) (teksten), 7–10 formanden –
+ *  kun når han kan lide spilleren (0x547810: formandens præferencepost) eller rand(np +0x16) > rand(20), ellers 7 = −1. Modtagerne: spillerens
+ *  verdensomdømme (+0x61 +0xd) > 8000 → alle (0x786780), ellers 0x8d1da0(staff, 0xd8) (cmNewsScope.recipients_8d1da0). Teksten 0x587800:
+ *  overskriften 0x9c4d00; brødteksten efter plads 6: 0 med formand 0x9c4ef4 (formandens staff-id ulige) / 0x9c4df0 (lige), uden 0x9c4d60;
+ *  1 med formand 0x9c5040, uden 0x9c4fb0; 2 med formand og stadion (+0x69) 0x9c52b8, uden stadion 0x9c5184, uden formand 0x9c5100.
+ *  Formandens staff-id findes ikke i spillets data (world cmRaw har kun navn/post/præferencer) → plads 6 = 0 med formand giver 0x9c4d60. */
+function news_587600(g: GameState, p: Player, club: number, rand: (n: number) => number): void {
+  const c = g.clubs[club];
+  const v = rand(3);
+  const chair = g.cmChair?.[club], key = personKey(p);
+  let withChair = false;
+  if (relHas(g.cmChairPrefs?.[club] ?? [], FAV_PERSON, key)) withChair = true;
+  else if (chair) withChair = rand(s8(chair[0])) > rand(20);
+  const chName = withChair ? g.cmChairName?.[club] ?? '' : '';
+  const ch = withChair && !!chName;
+  const b = v === 0 ? '9c4d60' : v === 1 ? (ch ? '9c5040' : '9c4fb0') : !ch ? '9c5100' : c.stadium ? '9c52b8' : '9c5184';
+  const params = { club: c.name, player: `${p.first} ${p.last}`.trim(), short: p.last || p.first, chair: chName, stadium: c.stadium ?? '', b, cid: club };
+  const send = (to: number) => asOwner(to, () => addNews({ cat: 'transfer', key: 'cm587.9c4d00', params, link: { kind: 'player', id: p.id } }));
+  const humans = Object.values(g.clubs).filter((x) => isHumanClub(x.id) || x.id === g.userClub).map((x) => x.id);
+  if (worldRep(p) > 8000) { for (const h of humans) send(h); return; }
+  const to = recipients_8d1da0(g, p, 0xd8, humans, (h) => { let n = -1; asOwner(h, () => { n = g.manager.nation ?? -1; }); return n; },
+    (h) => { let r = false; asOwner(h, () => { r = (g.shortlist ?? []).includes(p.id); }); return r; });
+  for (const h of to) send(h);
 }
 
 /** modtagerne: spillerens klub og ønskelisterne (0x8d1da0) og divisions-/landsløkken 0x75504d; `local` = mediets land er modtagerens klubs */

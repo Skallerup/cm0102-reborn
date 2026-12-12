@@ -455,6 +455,8 @@ export function newsBody(n: NewsItem) {
   if (n.key.startsWith('cmban.fa.')) return cmBanAnswerBody(n);
   if (n.key === 'cm.req') return cmRequestBody(n);
   if (n.key === 'cm.rum') return cmRumBody(n);
+  // CM 01/02's 0xfbe (cmRumours.ts news_587600): brødteksten 0x587800 – plads 6 og formanden/stadion vælger teksten (params.b = adressen)
+  if (n.key === 'cm587.9c4d00') { const q = n.params ?? {}; return t(`cm587.${String(q.b ?? '9c4d60')}`, { club: String(q.club ?? ''), player: String(q.player ?? ''), short: String(q.short ?? ''), chair: String(q.chair ?? ''), stadium: String(q.stadium ?? '') }); }
   // CM 01/02's pressehistorie 0xbd0: brødteksten 0x72d270 del A (cmMediaNews.ts)
   if (n.key.startsWith('cmmh.')) return cmMediaStoryBody(gs(), n);
   // CM 01/02's positive historie 0xbdd (cmStoriesGame.ts deliverBdd): brødteksten 0x744f80 (cmMediaNews.ts)
