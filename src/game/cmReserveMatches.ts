@@ -42,7 +42,7 @@ import { packReport } from './miniReport';
 import { addDays, ageOn } from './dates';
 import { fixturesOn, squad } from './state';
 import { callupOk, cmWeekday } from './cmCalendar';
-import { hasReserveTeam } from './cmBTeam';
+import { hasReserveTeam, linkedClub } from './cmBTeam';
 import { asOwner, isHumanClub, ownerOf, withHuman } from './humans';
 import { addNews } from './state';
 import { cmFitOn, cmFitRead } from './cmFitnessGame';
@@ -190,15 +190,21 @@ export function cmRsvTake(g: GameState): CmRsvFixture[] {
   return today.filter((r) => r.date === g.date);
 }
 
-/** nyheden 0x25 (0x7e6f70: kun når mennesket ikke selv styrer reserverne) – "X Reserves win/draw/lose" til hver menneskeklub i kampen; titlen og
- *  brødteksten er exe'ens (31862-31870, med stadion når hjemmeklubben har et), set fra menneskeklubbens side */
+/** nyheden 0x25 (0x7e6f70) – "X Reserves win/draw/lose"; titlen og brødteksten er exe'ens (31862-31870, med stadion når hjemmeklubben har
+ *  et), set fra sidens klub. Hjemmeklubben et landshold (0x53b900 @0x7e6faa) → intet (reservekampene her er altid klubbernes). Reservesiden
+ *  (+0x40/+0x41 ≠ 0 ved kaldet – alle målte kald, exact-phase 253/321-2001) giver kun en nyhed, når klubben er et B-hold: 0x540a50(klub, &ud, 1)
+ *  ≠ 0 og ud = 0 (0x7e6fd3–0x7e6fe7); ellers (fx Arsenals reserver, 253-2001: oraklet 0 nyheder) intet. Modtageren er klubbens menneske eller
+ *  moderklubbens (0x7875e0(klub), ellers 0x7875e0(0x540a50(klub, 0, 1)) @0x7e6ff7/0x7e7020), og intet, når han styrer reserverne (0x5fd480 @0x7e704a) */
 function rsvNews(g: GameState, r: CmRsvFixture, hg: number, ag: number): void {
   for (const mine of [r.home, r.away]) {
-    if (!isHumanClub(mine) || rsvCtrlFlag(g, mine)) continue;                       // 0x7e704a: 0x5fd480 uden ferietjek
+    const l = linkedClub(g, mine);
+    if (!l || l.first) continue;                                                    // 0x7e6fdd/0x7e6fe7
+    const owner = isHumanClub(mine) ? mine : isHumanClub(l.other) ? l.other : 0;
+    if (!owner || rsvCtrlFlag(g, owner)) continue;                                  // 0x7e704a: 0x5fd480 uden ferietjek
     const home = mine === r.home, opp = home ? r.away : r.home, a = home ? hg : ag, b = home ? ag : hg;
     const key = a > b ? 'res.win' : a === b ? 'res.draw' : 'res.loss';
     const venue = g.clubs[r.home]?.stadium ?? '';
-    asOwner(mine, () => addNews({ cat: 'match', key, params: { team: g.clubs[mine]?.name ?? '', opp: g.clubs[opp]?.name ?? '', a, b, ...(venue ? { venue } : {}) }, link: { kind: 'club', id: mine } }));
+    asOwner(owner, () => addNews({ cat: 'match', key, params: { team: g.clubs[mine]?.name ?? '', opp: g.clubs[opp]?.name ?? '', a, b, ...(venue ? { venue } : {}) }, link: { kind: 'club', id: mine } }));
   }
 }
 

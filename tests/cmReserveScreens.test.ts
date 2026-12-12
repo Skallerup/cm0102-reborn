@@ -13,6 +13,12 @@ vi.mock('../src/ui/core', async (orig) => {
   const st = await import('../src/game/state');
   return { ...m, useGame: () => (st.hasGame() ? st.gs() : null) };
 });
+// 0x7e6f70 giver kun nyheden for et B-hold (0x540a50(klub, &ud, 1) ≠ 0, ud = 0); mini-spillet har ingen B-holdspar → partnerne her (klub → moderklub)
+const BT = vi.hoisted(() => new Map<number, number>());
+vi.mock('../src/game/cmBTeam', async (orig) => {
+  const m = await orig<typeof import('../src/game/cmBTeam')>();
+  return { ...m, linkedClub: (g: GameState, c: number) => (BT.has(c) ? { other: BT.get(c)!, first: false } : m.linkedClub(g, c)) };
+});
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { setGame } from '../src/game/state';
@@ -43,6 +49,9 @@ describe('Reservekampenes resultater (g.cmRsv)', () => {
     expect(g.cmRsv!.day!.r.map((r) => r.id)).toEqual([-1000000001, -1000000002]);
     expect(g.cmRsv!.last![1]).toMatchObject({ h: 1, a: 2, hg: 3, ag: 1 });
     expect(g.cmRsv!.last![3]).toBeUndefined();
+    expect(g.news).toHaveLength(0);   // 0x7e6fdd: Aston Villa er ikke et B-hold → ingen nyhed (oraklet 253-2001: Arsenals reserver 0 nyheder)
+    BT.set(1, 3); // som B-hold (moderklub 3)
+    cmRsvRecord(g, fx(-1000000004, 1, 2), 3, 1);
     expect(g.news).toHaveLength(1);
     expect(g.news[0].key).toBe('res.win');
     // en ny dag nulstiller dagens liste
@@ -51,6 +60,7 @@ describe('Reservekampenes resultater (g.cmRsv)', () => {
     expect(g.news[0].key).toBe('res.loss');
     expect(g.news[0].params).toMatchObject({ team: 'Aston Villa', opp: 'Everton', a: 0, b: 2 });
     expect(g.news[0].params.venue).toBeUndefined();
+    BT.clear();
   });
 
   it('kampprogrammet: spillede og kommende kampe i sæsonen, efter dato, set fra klubben', () => {
@@ -67,8 +77,10 @@ describe('Reservekampenes resultater (g.cmRsv)', () => {
     setLang('en');
     const g = mini();
     setGame(g);
+    BT.set(1, 3);
     cmRsvRecord(g, fx(-1000000001, 1, 2), 3, 1);
     cmRsvRecord(g, fx(-1000000002, 2, 1, '2001-10-11'), 2, 2);
+    BT.clear();
     const [draw, win] = g.news;
     expect(newsTitle(win)).toBe('Aston Villa Reserves win');
     expect(newsBody(win)).toContain('Aston Villa Reserves have beaten Everton Reserves 3-1 at Villa Park.');
@@ -122,7 +134,9 @@ describe('Control Reserve Team (+0x9a05)', () => {
     const g = mini();
     setGame(g);
     g.manager = { ctrlRes: true } as GameState['manager'];
+    BT.set(1, 3);
     cmRsvRecord(g, fx(-1000000001, 1, 2), 3, 1);
+    BT.clear();
     expect(g.news).toHaveLength(0);
     expect(g.cmRsv!.last![1]).toMatchObject({ hg: 3, ag: 1 });
   });
