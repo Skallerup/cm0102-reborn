@@ -342,8 +342,12 @@ export function cmContractFor(p: Player, club: number | undefined): CmContract {
 const sh = (p: Player, k: string) => p.attrs[ATTRS.indexOf(k as never)] || 10;
 /** staffpostens skjulte egenskab (+0x56..+0x5d) som 0x5ce2d0 læser den (cmContractManager.ts' forlængelsesgren 0x5d188f) */
 export const cmHid = sh;
+/** 0x4cb2b0–0x4cb30f: dagene som originalens datoforskel – 365·(årNu − år) + dagNu − dag (dag i året fra datopostens word, skudår tæller ikke
+ *  med), klemt 0..400. Før: ægte dage (dayNum), så en spiller, der kom før et skuddag, fik én dag for meget – exact-phase 0x6b4360 happyShadow
+ *  (statsAdapters.ts): staff 7504 på 236-2001 (kom 24/7-00, 397 mod originalens 396 → +0x44 −8 i stedet for −7) */
+const yd = (iso: string) => { const y = +iso.slice(0, 4); return [y, dayNum(iso) - dayNum(`${iso.slice(0, 4)}-01-01`)]; };
 const daysClamp = (from: string | undefined, today: string) => {
-  const d = from ? dayNum(today) - dayNum(from) : 400;
+  const d = from ? ((a, b) => 365 * (a[0] - b[0]) + a[1] - b[1])(yd(today), yd(from)) : 400;
   return d < 0 ? 0 : d > 400 ? 400 : d;
 };
 
@@ -649,7 +653,7 @@ export function notPlayedCounts(p: Player): boolean {
 
 /** 0x4cae7d: truppens spillere, der ikke spillede (ikke skadede, udelukkede eller udlejede): +0x3f = 0, +0x3e += 1, 0x4cafe0's degradering,
  *  +0x3d −= 8, 0x4cb250. */
-export function contractNotPlayed(g: GameState, p: Player, clubRep: number, nationRep: number, club = p.club, seed = 0): void {
+export function contractNotPlayed(g: GameState, p: Player, clubRep: number, nationRep: number, club = p.club, seed = 0, rand?: (n: number) => number): void {
   const c = cmContractOf(p);
   c.b3f = 0; if (c.b3e !== 100) c.b3e = u8(c.b3e + 1);
   // 0x4cafe0–0x4cb02b: +0x3e ≥ [esp+0xf] (0x4cadaf: 0x540a50(klub, 0, 1) ≠ 0 → 14, ellers 8), ikke menneskets klub (0x600a50(klub, 0, 1, 0, 0)),
@@ -662,7 +666,7 @@ export function contractNotPlayed(g: GameState, p: Player, clubRep: number, nati
     if (squadPlacement(g, p, club) === 2) setSquadPlace(g, p, 1);
   }
   c.b3d = clamp100(s8(c.b3d) - 8);
-  unhappyStep(g, p, c, club, clubRep, ageOn(p.dob, g.date), g.date, nationRep, cmRand(g.seed ?? 0, p.id, dayNum(g.date), seed, 0x4cb250));
+  unhappyStep(g, p, c, club, clubRep, ageOn(p.dob, g.date), g.date, nationRep, rand ?? cmRand(g.seed ?? 0, p.id, dayNum(g.date), seed, 0x4cb250));
 }
 
 // ---------------------------------------------------------------- efter kampen (sim.ts applyMatchResult)
