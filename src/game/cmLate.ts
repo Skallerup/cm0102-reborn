@@ -215,32 +215,47 @@ export function cmLateDaily(g: GameState): void {
     if (schedType(g, p, ops) === 0) continue;                                  // 0x8b39f0 +0x15
     if (ops.status(p) === 2) continue;                                         // 0x62c400
     dg('ok');
-    const prof = sh(p, 'professionalism'), wr = sh(p, 'workRate'), inf = sh(p, 'influence');
-    let bl = s8(inf + s8(ageOn(p.dob, g.date)) + prof + wr);
-    if (prof === 1) bl = s8(bl - 5);
-    if (wr === 1) bl = s8(bl - 5);
     const mk = personKey(managerStaff(g, p.club));
-    if (mk && dislikesPerson(p, mk)) bl = s8(bl - 5);                          // 0x547840(manager, staff)
-    if (mk && favoursPerson(p, mk)) bl = s8(bl + 2);                           // 0x547810
-    let go = false;
-    if (prof < 8 && inf < 8 && bl < 0x2b) {
-      const j = p.joined ?? p.cmJoined;
-      const d = j ? dayNum(g.date) - dayNum(j) : 0x7fff;                       // 0x54cdb0(i dag, +0x3e)
-      const r = s8(prof + (d < 30 ? 100 : d < 90 ? 50 : d < 180 ? 25 : 0));
-      dg('A'); if (d < 180) dg('Anew');
-      go = rand(r) === 0;
-      if (go) dg('Ahit');
-    }
-    if (!go) {
-      if (prof >= 10) continue;                                                // 0x5d6c4f
-      const c = cmContractOf(p);
-      dg('B'); if (c.b45 & 0x8000) dg('B8000'); if (c.b45 & 0x30000) dg('B30000'); if (c.b45 & 0x7800) dg('B7800');
-      if (c.b45 & 0x8000 && rand(prof) === 0) go = true;
-      else if (c.b45 & 0x30000 && rand(prof) === 0) go = true;
-      else if (prof < 5 && c.b45 & 0x7800 && rand(prof) === 0) go = true;
-    }
+    const j = p.joined ?? p.cmJoined;
+    const { go } = lateGo({
+      prof: sh(p, 'professionalism'), wr: sh(p, 'workRate'), inf: sh(p, 'influence'), age: s8(ageOn(p.dob, g.date)),
+      dis: !!mk && dislikesPerson(p, mk), fav: !!mk && favoursPerson(p, mk),   // 0x547840 / 0x547810(manager, staff)
+      days: j ? dayNum(g.date) - dayNum(j) : 0x7fff,                            // 0x54cdb0(i dag, +0x3e)
+      b45: () => cmContractOf(p).b45,
+    }, rand);
     if (go) { dg('go'); late(g, p, ops, rand); }
   }
+}
+
+/** 0x5d6aa0's inddata pr. staff efter adgangstjekkene (0x5d6b7b): Prof (+0x5b), Work Rate/Influence (spillerdata +0x44/+0x2f), alder (+0x18),
+ *  0x547840/0x547810(manager, staff), dage siden han kom (0x54cdb0(i dag, +0x3e)) og kontraktens +0x45 (0x4cf5f0; null = ingen kontrakt) */
+export interface LateIn { prof: number; wr: number; inf: number; age: number; dis: boolean; fav: boolean; days: number; b45: () => number | null }
+/** 0x5d6b7b–0x5d6cf4: bl (0x5d6bcc), r (0x5d6c3b; −1 = A-grenen ikke nået) og om 0x41a360 kaldes. Skygge: scripts/lib/lateAdapters.ts */
+export function lateGo(i: LateIn, rand: (n: number) => number): { bl: number; r: number; go: boolean } {
+  const { prof, wr, inf } = i;
+  let bl = s8(inf + s8(i.age) + prof + wr);
+  if (prof === 1) bl = s8(bl - 5);
+  if (wr === 1) bl = s8(bl - 5);
+  if (i.dis) bl = s8(bl - 5);
+  if (i.fav) bl = s8(bl + 2);
+  let go = false, r = -1;
+  if (prof < 8 && inf < 8 && bl < 0x2b) {
+    const d = i.days;
+    r = s8(prof + (d < 30 ? 100 : d < 90 ? 50 : d < 180 ? 25 : 0));
+    dg('A'); if (d < 180) dg('Anew');
+    go = rand(r) === 0;
+    if (go) dg('Ahit');
+  }
+  if (!go) {
+    if (prof >= 10) return { bl, r, go };                                       // 0x5d6c4f
+    const b45 = i.b45();
+    if (b45 === null) return { bl, r, go };                                     // 0x5d6c99: 0x4cf5f0 = 0
+    dg('B'); if (b45 & 0x8000) dg('B8000'); if (b45 & 0x30000) dg('B30000'); if (b45 & 0x7800) dg('B7800');
+    if (b45 & 0x8000 && rand(prof) === 0) go = true;
+    else if (b45 & 0x30000 && rand(prof) === 0) go = true;
+    else if (prof < 5 && b45 & 0x7800 && rand(prof) === 0) go = true;
+  }
+  return { bl, r, go };
 }
 
 /** 0x41add0(staff, klub): NewsItem 0x138f (menneskets klub, 0x7875e0) – p2 rand(2), p6 en træner (+0x19f: rand(5) indtil fundet eller rand(20) = 0);
