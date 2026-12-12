@@ -477,7 +477,7 @@ async function main() {
       try { r = runB(p); } catch (e) { console.log(`${hdr}: AFVIGER – undtagelse ${String(e).slice(0, 200)}`); continue; } finally { fastTestCleanup(); }
       const first = r.ev.find((x) => !known.has(x.sig));
       let sh = '';
-      if (((first || r.err) || (args.includes('--shadow') && p.pure)) && !EADR.has(a)) {   // --shadow: rene porte også svar for svar (udskiftningen ses kun, hvis svaret bruges)
+      if (((first || r.err) || (args.includes("--shadow") && p.pure)) && (!EADR.has(a) || !!process.env.ASHADOW)) {   // --shadow: rene porte også svar for svar (udskiftningen ses kun, hvis svaret bruges)
         // oraklet logger ikke funktionen: udskiftningen kan skubbe lockstep ud af trit (inlinede underkald) – skyggetilstand som anden mening
         let r2: ReturnType<typeof runB> | null = null; try { r2 = runB(p, true); } catch (e) { sh = ` [skygge: undtagelse ${String(e).slice(0, 120)}]`; }
         if (r2) { const f2 = r2.ev.find((x) => !known.has(x.sig)); sh = ` [skygge: ${f2 || r2.err ? 'AFVIGER' + (f2 ? ' – ' + f2.txt.slice(0, 240) : '') : 'ens'}]`; }
