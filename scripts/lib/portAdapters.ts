@@ -9,6 +9,7 @@ import { GEN } from '../../src/game/cmGen';
 import { ensureImpls } from '../../src/game/cmGen/impls';
 import { xferAdapters, XFER_NAMES } from './xferAdapters';
 import { fitAdapters } from './fitAdapters';
+import { statsAdapters, ckAdapters, injAdapters } from './statsAdapters';
 import { refAdapters } from './refAdapters';
 import { finAdapters } from './finAdapters';
 import { blockAdapters, type BlockPort } from './blockAdapters';
@@ -107,6 +108,9 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
   for (const p of xferAdapters(closure)) put(p);
   // (4) objektportene på Player/GameState (cmFitness): omvendt adapter billede → Player/FitCtx (fitAdapters.ts)
   for (const p of fitAdapters(closure)) put(p);
+  for (const p of statsAdapters(closure)) put(p);   // (exact-pmfx) PlayerStats 0x7c0d70 i skygge (statsAdapters.ts)
+  for (const p of ckAdapters(closure)) put(p);   // (exact-pmfx) 0x4ca6d0's minutter i skygge
+  for (const p of injAdapters(closure)) put(p);   // (exact-pmfx) 0x62c080's skadegren i skygge (+0x1f mod sværhed > 50)
   for (const p of moraleAdapters(closure)) put(p);   // (exact-morale) moralens håndporte 0x544710 / 0x5ce0b0
   for (const p of weatherAdapters(closure)) put(p);   // (exact-weather) vejrets håndport 0x922ee0
   for (const p of retireAdapters(closure)) put(p);   // (exact-retire) 0x7a65d0's score 0x7a7150
