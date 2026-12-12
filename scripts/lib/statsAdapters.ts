@@ -6,14 +6,18 @@
 // som words), poster obj+4 à 32 B; spillerens indeks = u32([0xae23c4] + 70·post+4). Resultatposten à 0x49 B fra resultat +0x190 (+0x625 pr. hold).
 import type { CmCtx } from '../../src/game/cmMem';
 import type { GameState, Player } from '../../src/game/types';
-import { recordPlayerMatch, ST, type StatLine } from '../../src/game/cmPlayerData';
+import { recordPlayerMatch, ST, type StatLine, contractAfterMatch, contractNotPlayed, setCmPlayerCtx } from '../../src/game/cmPlayerData';
+import { ATTRS } from '../../src/game/attributes';
+import { ageOn } from '../../src/game/dates';
+import { implGet, implIsGen, registerImpl, FASTHOST } from '../../src/game/cmGen/x86';
+import { memRand } from './memRand';
 import type { PortAd } from './portAdapters';
 
 type M = CmCtx['m'];
-export const STATS_STATS = { calls: 0, players: 0, bad: 0, fields: new Map<string, number>(), ex: [] as string[] };
+export const STATS_STATS = { calls: 0, players: 0, bad: 0, fields: new Map<string, number>(), ex: [] as string[], lg: [0, 0], k3b: [0, 0] };
 process.on('exit', () => {
   if (!STATS_STATS.calls) return;
-  console.log(`STATS 0x7c0d70: ${STATS_STATS.calls} kald, ${STATS_STATS.players} spillere, ${STATS_STATS.bad} afvigende` +
+  console.log(`STATS 0x7c0d70: ${STATS_STATS.calls} kald, ${STATS_STATS.players} spillere, ${STATS_STATS.bad} afvigende (ligakampe/-mål +${STATS_STATS.lg.join('/')}; kontrakt +0x3b +${STATS_STATS.k3b[0]} i ${STATS_STATS.k3b[1]} kontrakter)` +
     (STATS_STATS.fields.size ? ` – felter ${[...STATS_STATS.fields].map(([k, v]) => `${k}:${v}`).join(' ')}` : ''));
   for (const e of STATS_STATS.ex.slice(0, 12)) console.log('  ' + e);
 });
@@ -40,7 +44,7 @@ function shadow(cp: CmCtx, ecx: number, ar: number[]): number {
   STATS_STATS.calls++;
   if (!fx || !res) return cp.call(0x7c0d70, obj, fx, res);
   const quick = m.u8(res + 0x4c) !== 0;
-  const before: { t: number; k: number; post: number; ix: number; cats: (number[] | null)[]; form: number }[] = [];
+  const before: { t: number; k: number; post: number; ix: number; cats: (number[] | null)[]; form: number; lg: number[] }[] = [];
   for (let t = 0; t < 2; t++) for (let k = 0; k < 20; k++) {
     const post = (res + 0x190 + 0x625 * t + 0x49 * k) >>> 0;
     if (k > 10 && m.u8(post + 0x32) === 0xff) continue;
@@ -48,10 +52,16 @@ function shadow(cp: CmCtx, ecx: number, ar: number[]): number {
     const st = (m.u32(0xae23bc) + 110 * m.s32(post)) >>> 0;
     if (st && m.s32(st) >= m.s32(0xae2364)) continue;   // genererede (0x7c1032)
     const ix = idxOf(m, post);
-    before.push({ t, k, post, ix, cats: readCats(m, obj, ix), form: formOf(m, obj, ix) });
+    const ent = (m.u32(obj + 0x30) + 39 * ix) >>> 0;
+    before.push({ t, k, post, ix, cats: readCats(m, obj, ix), form: formOf(m, obj, ix), lg: [m.u16(ent + 0x20), m.u16(ent + 0x22)] });
   }
   const avgA = quick ? 0x20 : 0x10, av0 = [m.f64(obj + avgA), m.f64(obj + avgA + 8)];
-  const v = cp.call(0x7c0d70, obj, fx, res);
+  // kontraktens +0x3b (0x7c12b7–0x7c12de: ikke udlejet 0x4cf6d0, hovedkontrakten 0x4cf5a0 → word +1): opslagene fanges under den oversatte
+  const k3b = new Map<number, number>();
+  const un = hook(0x4cf5a0, (o, c, e, a) => { const k = o(c, e, a) >>> 0; if (k && !k3b.has(k)) k3b.set(k, m.u16(k + 0x3b)); return k; });
+  let v: number;
+  try { v = cp.call(0x7c0d70, obj, fx, res); } finally { un(); }
+  for (const [k, b0] of k3b) { const d = (m.u16(k + 0x3b) - b0) & 0xffff; if (d) { STATS_STATS.k3b[0] += d; STATS_STATS.k3b[1]++; } }
   const av1 = [m.f64(obj + avgA), m.f64(obj + avgA + 8)];
   const gAvg = [...av0];
   for (const b of before) {
@@ -86,6 +96,12 @@ function shadow(cp: CmCtx, ecx: number, ar: number[]): number {
       for (let i = 0; i < 22; i++) if ((a[i] | 0) !== (gg[i] | 0)) diffs.push(`kat${c}.${NAMES[i]}:${a[i]}/${gg[i]}`);
     }
     if ((pl.cmForm ?? 0) !== form1) diffs.push(`form:${form1.toString(16)}/${(pl.cmForm ?? 0).toString(16)}`);
+    // indeks +0x20/+0x22 (0x7c127a–0x7c12a3: kategori 2 eller 0x4b0700(turnering) ≠ 0 → ligakampe +1, ligamål + resultat +0x21) mod spillets
+    // p.stats.lgApps/lgGoals (sim.ts: kategori 2 → +1/+mål)
+    { const ent = (m.u32(obj + 0x30) + 39 * b.ix) >>> 0, d0 = (m.u16(ent + 0x20) - b.lg[0]) & 0xffff, d1 = (m.u16(ent + 0x22) - b.lg[1]) & 0xffff;
+      const g0 = cat === 2 ? 1 : 0, g1 = cat === 2 ? line.goals : 0;
+      STATS_STATS.lg[0] += d0; STATS_STATS.lg[1] += d1;
+      if (d0 !== g0) diffs.push(`lgApps:${d0}/${g0}`); if (d1 !== g1) diffs.push(`lgGoals:${d1}/${g1}`); }
     if (diffs.length) {
       STATS_STATS.bad++;
       for (const d of diffs) { const k = d.split(':')[0].replace(/^kat\d\./, ''); STATS_STATS.fields.set(k, (STATS_STATS.fields.get(k) ?? 0) + 1); }
@@ -135,7 +151,106 @@ function ckShadow(cp: CmCtx, ecx: number, ar: number[]): number {
       }
     }
   }
-  return cp.call(0x4ca6d0, ecx >>> 0, fx, res);
+  if (!(fx && res && m.u8(fx + 0x40) && m.u8(fx + 0x41)) || process.env.CKHAPPY === '0') return cp.call(0x4ca6d0, ecx >>> 0, fx, res);
+  return happyShadow(cp, ecx, fx, res);
+}
+
+// +0x3d/+0x3e/+0x3f/+0x44/+0x45 (pmfx-happy 12/12): under den oversatte 0x4ca6d0 fanges hvert kontraktopslag 0x4cf5f0(staff, klub) – kontrakten
+// før, randtilstanden i hukommelsen (memRand: [0xde1f60]/[0xde1f5c]/[0xad6c30]) – og svarene fra 0x62c400 (skade) og 0x4cbb60 (placering).
+// Bagefter køres spillets contractAfterMatch (spillede/ubrugte udskiftere) hhv. contractNotPlayed (resten af truppen) pr. opslag på en kopi
+// af kontrakten med randtilstanden fra opslaget (samme rand-række som den oversatte), og kontraktens bytes sammenlignes. Randtilstanden og
+// hukommelsen sættes tilbage bagefter (den oversatte = oraklet).
+export const HAPPY_STATS = { posts: 0, bad: 0, fields: new Map<string, number>(), ex: [] as string[], age: 0, err: 0 };
+process.on('exit', () => {
+  if (!HAPPY_STATS.posts) return;
+  console.log(`HAPPY 0x4ca6d0: ${HAPPY_STATS.posts} kontrakter, ${HAPPY_STATS.bad} afvigende${HAPPY_STATS.fields.size ? ' – ' + [...HAPPY_STATS.fields].map(([k, v]) => `${k}:${v}`).join(' ') : ''} (alder≠+0x18 ${HAPPY_STATS.age}, fejl ${HAPPY_STATS.err})`);
+  for (const e of HAPPY_STATS.ex.slice(0, +(process.env.HAPPYN ?? 14))) console.log('  ' + e);
+});
+const isoAt = (m: M, a: number): string => new Date(Date.UTC(m.s16(a + 2), 0, 1 + m.s16(a))).toISOString().slice(0, 10);
+const RS = [0xde1f60, 0xde1f5c, 0xad6c30];
+const KB = (m: M, k: number) => ({ b3d: m.u8(k + 0x3d), b3e: m.u8(k + 0x3e), b3f: m.u8(k + 0x3f), b44: m.u8(k + 0x44), b45: m.u16(k + 0x45), b4e: m.u8(k + 0x4e), b4f: m.u8(k + 0x4f) });
+function hook(adr: number, f: (orig: (c: CmCtx, e: number, a: number[]) => number, c: CmCtx, e: number, a: number[]) => number): () => void {
+  // uden FASTHOST/delt ramme (GENF): kaldet går gennem IMPL med argumenterne læst af stakken
+  const orig = implGet(adr)!, gen = implIsGen(adr), fh = FASTHOST.f.get(adr);
+  FASTHOST.f.delete(adr);
+  registerImpl(adr, (c, e, a) => f(orig, c, e, a), false);
+  return () => { registerImpl(adr, orig, gen); if (fh) FASTHOST.f.set(adr, fh); };
+}
+function happyShadow(cp: CmCtx, ecx: number, fx: number, res: number): number {
+  const m = cp.m;
+  type Rec = { st: number; club: number; k: number; rs: number[]; before: ReturnType<typeof KB> };
+  const recs: Rec[] = [], inj = new Map<number, number>(), place = new Map<number, number>(), ban = new Map<number, number>(), nat = new Map<number, number>();
+  const un = [
+    hook(0x4cf5f0, (o, c, e, a) => { const k = o(c, e, a) >>> 0; if (k && a[0]) recs.push({ st: a[0] >>> 0, club: a[1] >>> 0, k, rs: RS.map((x) => m.u32(x)), before: KB(m, k) }); return k; }),
+    hook(0x62c400, (o, c, e, a) => { const v = o(c, e, a); inj.set(a[0] >>> 0, v & 0xff); return v; }),
+    hook(0x4cbb60, (o, c, e, a) => { const v = o(c, e, a); place.set(a[0] >>> 0, v); return v; }),
+    hook(0x55d270, (o, c, e, a) => { const v = o(c, e, a); ban.set(a[0] >>> 0, v); return v; }),
+    hook(0x7757d0, (o, c, e, a) => { const v = o(c, e, a); nat.set(a[0] >>> 0, v); return v; }),
+  ];
+  let v: number;
+  try { v = cp.call(0x4ca6d0, ecx >>> 0, fx, res); } finally { for (const u of un) u(); }
+  const after = recs.map((r) => KB(m, r.k)), rs1 = RS.map((x) => m.u32(x));
+  // resultatposterne pr. staff
+  const posts = new Map<number, { t: number; k: number; p: number }>();
+  for (let t = 0; t < 2; t++) for (let k = 0; k < 20; k++) {
+    const p = (res + 0x190 + 0x625 * t + 0x49 * k) >>> 0;
+    if (m.s32(p) === -1) continue;
+    posts.set(m.s32(p), { t, k, p });
+  }
+  const date = isoAt(m, 0xae2c90), ai = (k: string) => ATTRS.indexOf(k as never);
+  const clubs: Record<number, unknown> = {};
+  const seen = new Set<number>();
+  recs.forEach((r, i) => {
+    // samme kontrakt slås op igen under behandlingen (0x4cbb60/0x4cbd20 …): kun det første opslag pr. staff
+    if (seen.has(r.st)) return; seen.add(r.st);
+    // 0x4caf00–0x4caf71: ikke spillede med 0x62c400 ≠ 0 (skadet/genoptræner) springes over efter opslaget (spillets notPlayedCounts)
+    // (0x4caf00 udelukket 0x55d270, 0x4caf3f–0x4caf77 udlejet – spillet: banned/loan; 0x7757d0 landsholdet er IKKE porteret i notPlayedCounts)
+    const ln = m.s32(r.st) < m.s32(0xae2364) ? m.s32(m.u32(0xae2d0c) + 79 * m.s32(r.st) + 4) : -1;
+    if (!posts.has(m.s32(r.st)) && ((inj.get(r.st) ?? 0) & 0xff || ban.get(r.st) || (!nat.get(r.st) && ln >= 0))) return;
+    const m2 = m, st = r.st, id = m2.s32(st), pr = m2.u32(st + 0x61) >>> 0, club = r.club, cid = club ? m2.s32(club) : 0;
+    const attrs: number[] = new Array(ATTRS.length).fill(10);
+    for (const [k, o] of [['ambition', 0x57], ['loyalty', 0x59], ['pressure', 0x5a], ['professionalism', 0x5b], ['sportsmanship', 0x5c], ['temperament', 0x5d]] as const) attrs[ai(k)] = s8(m2.u8(st + o));
+    const pl = place.get(st);
+    clubs[cid] = { manager: 0, nation: -1 };
+    const p = {
+      id, attrs, dob: isoAt(m2, st + 0x10), club: cid, joined: isoAt(m2, st + 0x3e), caps: m2.u8(st + 0x22), nation: -2,
+      cmRepMem: [0, pr ? m2.s16(pr + 0xb) / 50 : 0, pr ? m2.s16(pr + 0xd) / 50 : 0], cmPlace: pl,
+      cmContract: { ...r.before }, contract: { cmB49: m2.u8(r.k + 0x49) }, injury: 0, banned: 0,
+    } as unknown as Player;
+    if (ageOn(p.dob, date) !== s8(m2.u8(st + 0x18))) HAPPY_STATS.age++;
+    if (process.env.HAPPYID && +process.env.HAPPYID === id) console.log('HAPPYID', JSON.stringify({ age: s8(m2.u8(st + 0x18)), amb: attrs[ai('ambition')], loy: attrs[ai('loyalty')], caps: m2.u8(st + 0x22),
+      rep: p.cmRepMem, clubRep: club ? m2.s16(club + 0x80) : 0, joined: p.joined, k2d: isoAt(m2, r.k + 0x2d), k25: isoAt(m2, r.k + 0x25), date, status: r.before.b4f >> 4, place: pl, b49: m2.u8(r.k + 0x49) }));
+    const natp = m2.u32(st + 0x1a) >>> 0, nationRep = natp ? m2.s16(natp + 0x8e) : 0, clubRep = club ? m2.s16(club + 0x80) : 0;
+    const g = { date, seed: 0, clubs: pl ? clubs : {}, nations: {}, players: {} } as unknown as GameState;
+    setCmPlayerCtx({ injury: (q) => inj.get(st) ?? (q.injury ? 2 : 0), inSeason: () => process.env.CKINSEASON !== '0' });
+    RS.forEach((x, j) => m.w32(x, r.rs[j]));
+    const rand = memRand(m);
+    const ps = posts.get(id);
+    let err = '';
+    try {
+      if (ps) {
+        const t = ps.t, q = ps.p, gf = m2.u8(res + 0x11f + 0x625 * t), ga = m2.u8(res + 0x11f + 0x625 * (1 - t));
+        const on = s8(m2.u8(q + 0x32)), unused = ps.k > 10 && on === -1;
+        contractAfterMatch(g, p, { starter: ps.k < 11, minutes: unused ? 0 : exeBl(ps.k, s8(m2.u8(q + 0x30)), on), injured: !!m2.u8(q + 0x1f), condition: m2.u8(q + 0x20),
+          won: gf > ga, lost: gf < ga, clubRep, nationRep, seed: 0, rand, club: cid });
+      } else contractNotPlayed(g, p, clubRep, nationRep, cid, 0, rand);
+    } catch (e) { HAPPY_STATS.err++; err = String(e).slice(0, 80); }
+    HAPPY_STATS.posts++;
+    const A = after[i], G = p.cmContract!, d: string[] = [];
+    for (const f of ['b3d', 'b3e', 'b3f', 'b44', 'b45'] as const) {
+      const gv = f === 'b45' ? (G[f] ?? 0) & 0xffff : (G[f] ?? 0) & 0xff;
+      if (gv !== A[f]) d.push(`${f}:${A[f]}/${gv}`);
+    }
+    if (d.length || err) {
+      HAPPY_STATS.bad++;
+      for (const x of d) { const k = x.split(':')[0]; HAPPY_STATS.fields.set(k, (HAPPY_STATS.fields.get(k) ?? 0) + 1); }
+      const B = r.before;
+      HAPPY_STATS.ex.push(`staff ${id} ${ps ? `k${ps.k}` : 'ikke spillet'} før 3d ${s8(B.b3d)} 3e ${B.b3e} 3f ${B.b3f} 44 ${s8(B.b44)} 45 ${B.b45.toString(16)} plac ${pl} skade ${inj.get(st)} udel ${ban.get(st)} landshold ${nat.get(st)} lejet ${m.s32(m.u32(0xae2d0c) + 79 * id + 4)}: ${d.join(' ')} (oversat/spil)${err ? ' FEJL ' + err : ''}`);
+    }
+  });
+  RS.forEach((x, j) => m.w32(x, rs1[j]));
+  setCmPlayerCtx({});
+  return v;
 }
 export function ckAdapters(closure: Set<number>): PortAd[] {
   return closure.has(0x4ca6d0) ? [{ adr: 0x4ca6d0, name: 'cmPlayerData.contractAfterMatch-minutter (skygge, statsAdapters)', f: ckShadow }] : [];
