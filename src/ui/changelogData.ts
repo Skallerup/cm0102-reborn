@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.131',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Rygter som i CM 01/02: en computerklub kan nu afvise transferrygter om sin spiller ('X dismiss Y transfer'), og rygterne slettes, når klubben står uden manager.", en: "Rumours as in CM 01/02: a computer club can now dismiss transfer rumours about its player ('X dismiss Y transfer'), and rumours are dropped when the club has no manager." },
+    ],
+  },
+  {
     version: '0.48.130',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
