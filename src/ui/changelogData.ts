@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.126',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Salg af egen spiller til en computerklub, hvis transfervindue er lukket, giver ikke længere \"Transfer Cancelled\" ved Respond – handlen aftales og gennemføres, når vinduet åbner.", en: "Selling your player to a computer club whose transfer window is closed no longer shows \"Transfer Cancelled\" when you respond – the deal is agreed and completes when the window opens." },
+    ],
+  },
+  {
     version: '0.48.125',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
