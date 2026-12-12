@@ -2434,7 +2434,7 @@ async function run(look) {
     if (await page.locator('.cx-md-hint').count()) throw new Error('kampdagens hjælpetekst står der stadig');
   });
   // reservekampene (cmReserveMatches.ts, 0x45ccf0/0x4671e0/0x723dd2/0x7e6f70): reservevisningens Fixtures (kampprogram med resultat), Last Match (resultat, målscorere,
-  // "Reserves Latest") og nyheden "X Reserves win/draw/lose" – ét resultat lægges ind, så skærmene har noget at vise
+  // "Reserves Latest") (nyheden "X Reserves win/draw/lose" kun for B-hold) – ét resultat lægges ind, så skærmene har noget at vise
   if (look === 'klassisk' && ENGINE_GRID) await step('reservevisningen: Fixtures og Last Match med reservekampe (klassisk)', async () => {
     const ok = await page.evaluate(async () => {
       const g = window.__cm.gs();
@@ -2448,7 +2448,8 @@ async function run(look) {
     });
     if (!ok) return;
     const news = await gs(() => window.__cm.gs().news.filter((n) => n.key === 'res.win'));
-    if (news.length !== 1) throw new Error('reservenyheden mangler');
+    // 0x7e6f70: nyheden kun for et B-hold (0x540a50) – brugerens klub er ikke et B-hold, så ingen nyhed som i originalen
+    if (news.length !== 0) throw new Error('reservenyhed for en klub, der ikke er et B-hold (originalen 0x7e6f70 giver ingen)');
     await go({ name: 'squad', tab: 'reserves' });
     await page.waitForTimeout(300);
     await page.locator('.cx-tabrow button', { hasText: 'Fixtures' }).first().click();
