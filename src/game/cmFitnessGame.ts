@@ -411,7 +411,12 @@ export function cmFitMatch(g: GameState, rep: MatchReport, competitive: boolean,
     const seen = new Set(lines.map((l) => l.id));
     for (const l of lines) {
       const p = g.players[l.id]; if (!p) continue;
-      entries.push({ p, starter: !l.sub, minutes: Math.max(0, l.minutes), cond: l.cmc ?? Math.round(l.cond * 100), hurt: l.injured });
+      // 0x62c0df–0x62c125: minutterne af resultatpostens bytes (0x729ff0 0x72a922–0x72a949: +0x32 ind ← MP+0x1f, +0x30 ud ← +0x20,
+      // +0x34 rød ← +0x21; skademinuttet +0x33 bruges ikke): starter = +0x4c (hurtig) ? 90 : +0x34 > −1 ? +0x34 : +0x30 > −1 ? +0x30 :
+      // +0x4d (trunc(ur/11), med tillægstid); indskiftet = +0x32 = −1 ? 0 : samme slut − +0x32 – samme formel som 0x7c0d70 (adapter.ts
+      // cmMin), kun hurtigkampens startere får 90 her. Kampe uden cmMin (zonemotoren, afbrudte) beholder linjens minutter.
+      const min = l.cmMin === undefined ? l.minutes : rep.cmQuick && !l.sub ? 90 : l.cmMin;
+      entries.push({ p, starter: !l.sub, minutes: Math.max(0, min), cond: l.cmc ?? Math.round(l.cond * 100), hurt: l.injured });
     }
     // ubrugte udskiftere (k ≥ 11, +0x32 = 0xff): 0 minutter, konditionen som ved kampstart
     const club = clubs?.[team];
