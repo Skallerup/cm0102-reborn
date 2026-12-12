@@ -29,9 +29,10 @@ import { addNews, gs } from './state';
 import { registerPrerun } from './cmPrerun';
 import { intlHooks } from './hooks';
 import { intlState, playNation, type IntlRow, type IntlTie } from './international';
-import { cmIntlSquadDaily, cmNatList, cmSquadOf, cmWithdrawInjured, initSquads, selectForFixture, type SelFixture } from './cmIntlSquad';
+import { cmFinalsListed, cmFinalsPrune, cmIntlSquadDaily, cmNatList, cmSquadOf, cmWithdrawInjured, initSquads, selectForFixture, type SelFixture } from './cmIntlSquad';
 import { cmFifaDaily, cmFifaInit } from './cmFifa';
-import { cmFinalsBusy, cmFinalsDay, cmFinalsDuty } from './cmIntlFinals';
+import { clubKey as cmKeyClub } from './cmRegen';
+import { cmFinalsBusy, cmFinalsDay, cmFinalsDuty, cmTournaments } from './cmIntlFinals';
 import { drain, type DayGen } from './dayProgress';
 
 export { cmIntlOn };
@@ -505,6 +506,7 @@ intlHooks.cmDayGen = function* (): DayGen {
   // NationalTeams (0x76a4e0/0x76a840) og FIFA_RANKINGS (0x58dd50) bygges ved spilstarten – hos os på den første dag
   if (!g.intl?.cmSq) { cmFifaInit(g); initSquads(g); }
   cmIntlSquadDaily(g);
+  cmFinalsPrune(g);
   cmFifaDaily(g);
   cmCallupDaily(g);
   callUps(g);
@@ -516,14 +518,20 @@ intlHooks.cmDayGen = function* (): DayGen {
   cmFinalsDay(g);
 };
 intlHooks.dutyNations = dutyNations;
-/** NationalTeams 0x7757d0(spiller, dato, klub, 0, 0) – fra pick_teams kandidatløkke 0x6dcbc9: menneskets klub (0x53b900) → 0. Spilleren i et
- *  landsholds trup (staff +0x24 – A-truppen, +0x5e & 4) og landsholdets kampe i [dato − 1 (0x54c8e0), dato + 1 (0x54c5b0)] med holdets flag
- *  fixture +0x40/+0x41 = 1 (0x5acbe0(…, −1, −2, 1)) → landsholdet. U21-truppens spillere (+0x5e & 4 = 0) søger flag 0 – landskampene har 1 – og
- *  springer listen [this] over: aldrig. Ikke porteret endnu: listen [this] (+0 hold, +8 dato før i dag – 0x7758e9) og slutrundegrenen 0x7759db (VM-
- *  truppernes klubber 0x9d00a4/0x9d00a8) – ikke læst færdig; slutrunderne og VM-kvalifikationen tæller ikke med. */
+/** NationalTeams 0x7757d0(spiller, dato, klub, 0, 0) – fra pick_teams' kandidatløkke 0x6dcbc9 og kontraktens "ikke spillet"-gren 0x4caf32:
+ *  - 0x775805–0x77582f: klubben er menneskets (0x53b900) eller en af MLS' All-Star-klubber ([0x9d00a4]/[0x9d00a8]) → 0.
+ *  - 0x775863–0x7758b8: spilleren i et landsholds trup (staff +0x24 – A-truppen, +0x5e & 4) og landsholdets kampe i [dato − 1 (0x54c8e0), dato + 1
+ *    (0x54c5b0)] med holdets flag fixture +0x40/+0x41 = 1 (0x5acbe0(…, −1, −2, 1)) → landsholdet: venskabskampene, kvalifikationen med
+ *    playoff og slutrundens kampe. U21-truppens spillere (+0x5e & 4 = 0) søger flag 0 – landskampene har 1 – og springer listen over: aldrig.
+ *  - 0x7758e9–0x775952: listen [this] (cmIntlSquad.ts CmIntlSquads.fin – slutrundetruppens post fra 0x76c120): en post for holdet (+0 = staff
+ *    +0x24) med dato (+8) før `dato` → landsholdet; posten lever fra udtagelsen til dagen efter udslagningen (0x774f90 → 0x76b100).
+ *  - 0x7759db: MLS' All-Star-kamp ([0xadadfc][[0x9cf690]] – turnering 90; klubbens division +0x57 = MLS [0x9cf590], kampens dato i
+ *    [dato − 1, dato + 1] og spilleren i en af All-Star-klubbernes trup +0xd7) → den klub. Spillet har ingen All-Star-kamp (turnering 90 har
+ *    ingen tabel) → 0. */
 intlHooks.ntAway = (p, club, date) => {
   const g = gs();
   if (g.cmPickNt !== 1 || !cmIntlOn(g) || isHumanClub(club)) return false;
+  if (club === cmKeyClub(g, 0x9d00a4) || club === cmKeyClub(g, 0x9d00a8)) return false;
   const lo = addDays(date, -1), hi = addDays(date, 1);
   const s = cmState(g);
   for (const n of [p.nation, p.cmNation2]) {
@@ -532,6 +540,9 @@ intlHooks.ntAway = (p, club, date) => {
     if (s.fix.some(hit) || (s.played ?? []).some(hit)) return true;
     const q = g.intl?.qual;
     if (q?.cm && q.dates && q.sched && q.dates.some((d, r) => d >= lo && d <= hi && q.sched![r].some(([h, a]) => h === n || a === n))) return true;
+    if (q?.cm && (q.poDates ?? []).some((d) => d >= lo && d <= hi) && (q.po ?? []).some((t) => t.a === n || t.b === n)) return true;
+    if (cmTournaments(g).some((t) => t.cm!.sched.some((f) => (f.a === n || f.b === n) && f.d >= lo && f.d <= hi))) return true;
+    if (cmFinalsListed(g, n, date)) return true;
   }
   return false;
 };

@@ -88,7 +88,7 @@ function K(g: GameState): Record<string, number> {
 }
 const clubKeys = new WeakMap<GameState, Map<number, number>>();
 /** de faste klub-id'er ([0x9d00a4] …, cmKeyIds.ts) – adressen → spillets klub-id (−1 = ikke i spillet) */
-function clubKey(g: GameState, adr: number): number {
+export function clubKey(g: GameState, adr: number): number {
   let m = clubKeys.get(g);
   if (!m) {
     m = new Map();

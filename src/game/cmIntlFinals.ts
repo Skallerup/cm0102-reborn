@@ -33,7 +33,7 @@ import { rng } from './rng';
 import { msvcQsort } from './engine/grid/subs';
 import { forEachHuman } from './humans';
 import { addNews } from './state';
-import { selectFinals } from './cmIntlSquad';
+import { cmFinalsOut, selectFinals } from './cmIntlSquad';
 import { intlHooks } from './hooks';
 import { intlState, playNation, rowsOf, WC2002, type IntlName, type IntlTie, type IntlTournament } from './international';
 
@@ -219,7 +219,7 @@ export function cmFinalsDay(g: GameState, prerun = false): void {
       const by = new Map<number, string>();
       for (const f of cm.sched) for (const n of [f.a, f.b]) if (!by.has(n) || by.get(n)! > f.d) by.set(n, f.d);
       const due = [...by].filter(([, d]) => addDays(d, -14) === g.date).map(([n]) => n);
-      if (due.length) selectFinals(g, due, t.name, g.date, cm.final);
+      if (due.length) selectFinals(g, due, t.name, g.date, cm.final, addDays(g.date, 14));
     }
     const today = cm.sched.filter((f) => f.d === g.date && !f.done);
     for (const f of today) playMatch(t, f);
@@ -230,6 +230,9 @@ export function cmFinalsDay(g: GameState, prerun = false): void {
       if (st === 'F' || st === '3P') { if (cm.sched.every((f) => f.done)) finish(g, t); }
       else nextRound(t, st);
     }
+    // udslagningen 0x86c000/0x86c1d0 og finalens/bronzekampens hold 0x86b710 → 0x774f90 (listen [this] i 0x7757d0)
+    for (const n of cm.out) cmFinalsOut(g, n, t.name);
+    for (const f of today) if (f.st === 'F' || f.st === '3P') { cmFinalsOut(g, f.a, t.name); cmFinalsOut(g, f.b, t.name); }
   }
 }
 

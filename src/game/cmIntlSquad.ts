@@ -82,6 +82,10 @@ export interface CmIntlSquads {
   poolDate?: string;
   /** de udtagne trupper pr. land: [A, 'B', U21] */
   sq: Record<number, (CmSquad | null)[]>;
+  /** NationalTeams' liste [this] (+0, 0x12 bytes pr. post): slutrundetruppens post fra 0x76c120 (0x76c2f1–0x76c3c9, turneringen i [0x9cf79c]…):
+   *  n = holdet (+0), t = turneringen (+4), d = min(kampens dato, kampens dato − 10) (+8, 0x417c10), rm = dagen, posten slettes (+0x10 – 1000 =
+   *  aldrig; udslagningen 0x774f90 sætter i dag + 1, NationalTeams' daglige 0x76b100 (0x76b57e–0x76b5b4) sletter den den dag). Læst af 0x7757d0. */
+  fin?: { n: number; t: string; d: string; rm?: string }[];
 }
 
 const st = (g: GameState): CmIntlSquads => {
@@ -308,6 +312,20 @@ const dayOf = (iso: string) => { const d = new Date(iso + 'T00:00:00Z'), y = d.g
 const daysBetween = (a: string, b: string) => Math.abs(Math.round((Date.parse(b) - Date.parse(a)) / 86400000));
 
 /** truppen til kampen (eller den seneste udtagelse); null = ingen udtaget */
+/** 0x774f90(hold, turnering): holdet er ude – postens +0x10 = i dag + 1 (slettes af 0x76b100 den dag); kaldt én gang pr. udslagning */
+export function cmFinalsOut(g: GameState, n: number, tour: string): void {
+  for (const x of st(g).fin ?? []) if (x.n === n && x.t === tour && x.rm === undefined) x.rm = addDays(g.date, 1);
+}
+/** 0x76b100 (0x76b57e–0x76b5b4): posterne med +0x10 = dagen slettes */
+export function cmFinalsPrune(g: GameState): void {
+  const s = g.intl?.cmSq;
+  if (s?.fin?.some((x) => x.rm !== undefined && x.rm <= g.date)) s.fin = s.fin.filter((x) => x.rm === undefined || x.rm > g.date);
+}
+/** listen [this] (0x7758e9–0x775952): en post for holdet med dato før `date` */
+export function cmFinalsListed(g: GameState, n: number, date: string): boolean {
+  return !!g.intl?.cmSq?.fin?.some((x) => x.n === n && x.d < date && (x.rm === undefined || x.rm > g.date));
+}
+
 export function cmSquadOf(g: GameState, n: number, slot: SquadSlot): CmSquad | null {
   return st(g).sq[n]?.[slot] ?? null;
 }
@@ -551,12 +569,14 @@ export function cmIntlMatchReport(g: GameState, rep: MatchReport, home: number, 
 }
 
 /** slutrundens trupper (0x76c120 med en slutrundekamp: 23/23) – kaldt ved lodtrækningen; `until` = finaledagen */
-export function selectFinals(g: GameState, field: number[], tour: string, first: string, until: string): void {
+export function selectFinals(g: GameState, field: number[], tour: string, first: string, until: string, match = first): void {
   for (const n of field) {
     if (humanNational(g, n)) { squadRequestNews(g, n, { d: first, h: n, a: n, kind: tour, slot: 0, finals: true }, [], tour, until); continue; }
     const q = selectSquad(g, n, 0, { d: first, h: n, a: n, kind: tour, slot: 0, finals: true });
     q.until = until;
     q.finals = 1;
+    // 0x76c2f1–0x76c3c9: slutrundekampen (arg5 = 0) → posten (holdet, turneringen, kampens dato − 10) på listen [this]
+    (st(g).fin ??= []).push({ n, t: tour, d: addDays(match, -10) });
     callUpNews(g, n, 0, q, [], tour);
   }
 }
