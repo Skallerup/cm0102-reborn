@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.127',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Landsholdenes udtagelse som originalen: til venskabskampe udtages spillere ikke, hvis deres klub spiller omkring landskampdagen, og reglerne for andet statsborgerskab og B-/U21-trupper følger CM 01/02.", en: "National team selection as in the original: players whose club plays around the international date are not called up for friendlies, and the dual-nationality and B/U21 squad rules follow CM 01/02." },
+    ],
+  },
+  {
     version: '0.48.126',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
