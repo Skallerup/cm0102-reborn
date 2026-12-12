@@ -75,6 +75,9 @@ export function roleInputAt(c: CmCtx, a: number[]): RoleInput | null {
     captain: pk(0x3b), setPiece: pk(6) ? 1 : pk(0xa) ? 2 : pk(0xe) ? 3 : 0,
     nationRep: nat ? m.s16(nat + 0x8e) : 0, nationOfClub: !!cn && (nat === cn || nat2 === cn), nationFlag11c: cn ? m.u8(cn + 0x11c) !== 0 : false,
     hasClub: club !== 0,
+    // 0x6e602f–0x6e608e ([esp+0x50] = flag & 4, 0x6e3a17): rigtige spillere – uden klub (+0x39) og +9 < 5000 −30, ellers klubbens turnering
+    // (+0x57) +0x69 → (… − 16)·5 (landsholdenes udtagelse 0x76c120, flag 0x814/0x2100914). Før 12/12 manglede den her (port +1000 for alle)
+    tail: flags & 4 ? { caps: m.u8(st + 0x22), hasClub: !!sc, leagueRep: sc && m.u32(sc + 0x57) ? m.s16(u(m.u32(sc + 0x57)) + 0x69) : null } : undefined,
     mgrBlock: { np: np ? bytes(m, np, 0x48) : null, j59: J ? s8(m.u8(J + 0x59)) : 0, b59: s8(m.u8(st + 0x59)), b5b: s8(m.u8(st + 0x5b)),
       rel: { d30: c.call(0x547d30, st, club) !== 0, d60: c.call(0x547d60, st, club) !== 0, m840: c.call(0x547840, st, mgr) !== 0, m810: c.call(0x547810, st, mgr) !== 0 } },
     data: {
