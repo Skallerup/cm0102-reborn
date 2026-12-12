@@ -485,6 +485,9 @@ export class GridSim implements LiveSim {
         const red = st ? st.minuteRed : -1, off = st ? st.minuteOff : -1, on = st ? st.minuteOn : sp.line.sub ? sp.enteredAt : -1;
         const end = red > -1 ? red : off > -1 ? off : full;
         sp.line.cmMin = !sp.line.sub ? end : on < 0 ? 0 : end - on;
+        // 0x4ca6d0 (0x4ca9e4–0x4caa0d): kontraktens minutter bl – starter: +0x30 (ud) > −1 ? den : 90 (rød +0x34 og skadet +0x33 bruges ikke);
+        // indskiftet: +0x32 > −1 ? max(90 − +0x32, 0) : 0 (hverken ud, rød eller tillægstid)
+        sp.line.cmBl = !sp.line.sub ? (off > -1 ? off : 90) : on > -1 ? Math.max(90 - on, 0) : 0;
       }
     }
     if (this.shootout) {

@@ -1110,6 +1110,9 @@ export interface PlayerMatchLine {
    *  MINUTTER (0x6bfe01), men 0x729ff0 (0x72a1a4) deler med 11 som for tiks → resultatpost +0x4d = trunc(minut/11) = 8 (10 efter forlængelse) for
    *  hver starter (ingen +0x30/+0x34 – udvisningens minut +0x21 skrives ikke, 0x6cda20(p, 1)); udskiftere har intet indskiftningsminut → 0 */
   cmMin?: number;
+  /** gittermotoren: CONTRACT_MANAGER::update_after_match 0x4ca6d0's minutter bl (0x4ca9e4–0x4caa0d) – starter: resultatposten +0x30 (skiftet ud)
+   *  > −1 ? den : 90; indskiftet: max(90 − +0x32, 0). Kontraktens +0x3d (trunc(10·bl/90)) og tilfredsheden (bl > 30) – cmPlayerData.ts cmAfterMatch */
+  cmBl?: number;
   /** gittermotoren, startere: kamppostens holdblok +0x35 + 2·række (0x729ff0) = starttaktikkens pladsmaske +0x12d (engine+0xc3a8, kopieret
    *  ved kampstart) – Team of the Week 0x769c70 (+0x404). Ikke i ældre rapporter */
   pm?: number;

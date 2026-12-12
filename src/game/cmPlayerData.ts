@@ -771,7 +771,10 @@ export function cmAfterMatch(g: GameState, f: Fixture, rep: MatchReport, squadOf
     // 0x4ca90a: kun personer i hukommelsen (id < [0xae2364] – databasestørrelsens udvalg, cmRetire.ts cmInMemory)
     if ((inMemory && !inMemory(p)) || off[line.team]) continue;
     const club = line.team === 0 ? f.home : f.away;
-    const mins = line.sub ? Math.max(0, line.minutes) : line.red || line.injured ? line.minutes : 90;
+    // 0x4ca9e4–0x4caa0d: bl af resultatpostens bytes (MatchLine.cmBl, adapter.ts): startere +0x30 (ud) > −1 ? den : 90, indskiftede 90 − +0x32.
+    // Før: startere 90 medmindre udvist/skadet (da linjens minutter), indskiftede deres spillede minutter – exact-phase 0x6b4360 (statsAdapters.ts
+    // ckShadow): 80 af 477 poster afveg på 236/31-2002/253/321-2001 (en udskiftet starter fik 90 i stedet for udskiftningsminuttet)
+    const mins = line.cmBl ?? (line.sub ? Math.max(0, line.minutes) : line.red || line.injured ? line.minutes : 90);
     contractAfterMatch(g, p, { starter: !line.sub, minutes: mins, injured: line.injured, condition: line.cond ?? 100, won: gf > ga, lost: gf < ga,
       clubRep: clubRepMem(g, club), nationRep: nationRepMem(g, p.nation), seed: f.id, club });
   }
