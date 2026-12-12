@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.118',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Kontraktens spilletid efter kampen regnes som i originalen: en starter, der bliver skiftet ud, får udskiftningsminuttet (ikke 90), og en indskiftet spiller 90 minus indskiftningsminuttet.", en: "Contract playing time after a match now works as in the original: a substituted starter gets the minute he was taken off (not 90), and a substitute gets 90 minus the minute he came on." },
+    ],
+  },
+  {
     version: '0.48.117',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
