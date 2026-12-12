@@ -16,7 +16,7 @@ import { createReadStream, readFileSync, readdirSync, writeFileSync } from 'node
 import { createInterface } from 'node:readline';
 import { join } from 'node:path';
 import { loadSnap } from './ct-snap';
-import { memRand } from './lib/memRand';
+import { memRand, CRT_RESEED } from './lib/memRand';
 import { HeapMap, HEAP_BASE } from './lib/heapMap';
 import { portAdapters, type PortAd } from './lib/portAdapters';
 import { FIT_STATS } from './lib/fitAdapters';
@@ -131,9 +131,9 @@ const RET_THIS = new Set([0x549ef0]);
 const PFX = PHASE === 0x4c7ac0 ? '' : `${PHASE.toString(16)}-`;
 if (!PHASE_ARGS[PHASE]) throw new Error(`ukendt fase 0x${PHASE.toString(16)} (kendte: ${Object.keys(PHASE_ARGS).map((x) => (+x).toString(16)).join(', ')})`);
 
-async function rands(path: string): Promise<{ n: number; r: number }[]> {
-  const out: { n: number; r: number }[] = [];
-  for await (const ln of createInterface({ input: createReadStream(path) })) if (ln[0] === 'R') { const t = ln.split(' '); if (t[2] !== '90d073') out.push({ n: +t[1], r: +t[4] }); }   // 90d073: rand(|n| > 0xffff)'s indre rand(10n/65535) – memRand trækker det selv
+async function rands(path: string): Promise<{ n: number; r: number; a: number }[]> {
+  const out: { n: number; r: number; a: number }[] = [];
+  for await (const ln of createInterface({ input: createReadStream(path) })) if (ln[0] === 'R') { const t = ln.split(' '); if (t[2] !== '90d073') out.push({ n: +t[1], r: +t[4], a: parseInt(t[2], 16) }); }   // 90d073: rand(|n| > 0xffff)'s indre rand(10n/65535) – memRand trækker det selv
   return out;
 }
 type Ent = { adr: number; ret: number; ecx: number; a: number[]; line: number; inner: number; eax: number; st0: number; end?: number };
@@ -180,7 +180,7 @@ async function main() {
   {
     const m = loadSnap(pre), mp = loadSnap(post), rnd = memRand(m);
     let ok = 0, first = -1;
-    for (let i = 0; i < R.length; i++) { const v = rnd(R[i].n); if (v === R[i].r) ok++; else if (first < 0) first = i; }
+    for (let i = 0; i < R.length; i++) { const v = rnd(R[i].n); if (v === R[i].r) ok++; else if (first < 0) first = i; const rs = CRT_RESEED.get(R[i].a); if (rs) m.w32(0xad6c30, rs(R[i].r)); }   // srand efter kaldet (fyldspillerne 0x90dae0 m.fl.)
     const st = (x: SparseMem) => [x.u32(0xde1f60), x.u32(0xde1f5c), x.u32(0xad6c30)].map((v) => (v >>> 0).toString(16)).join('/');
     console.log(`(a) memRand: ${ok}/${R.length} ens${first >= 0 ? `, første afvigelse #${first} n=${R[first].n} oraklet ${R[first].r}` : ''}; tilstand efter: vi ${st(m)} oraklet ${st(mp)}`);
   }

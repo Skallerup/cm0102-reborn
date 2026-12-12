@@ -25,3 +25,14 @@ export function memRand(m: CmMem): (n: number) => number {
   return r;
 }
 
+
+/** Afspilning af en log (kun R-linjer, exact-phase (a)): kald, der efter deres rand(n) sætter CRT-frøet [0xad6c30] med srand – frøet styrer
+ *  puljens nye forskydning ved næste omløb, så uden dem afviger alt efter første omløb. Nøgle = rand-kaldets returadresse (loggens R-linje).
+ *  0x90dae0 (fyldspillerne, 0x90db22): gemt = rand(30000) + 1 … CRT-træk under srand pr. gruppe (0x90de48) … srand(gemt) til sidst;
+ *  0x686a70 (kampprogrammets rækker, 0x686b1b): r = rand(30000) + 1, srand(frø + år + 0x40), byt med CRT … srand(r) (0x686bfa).
+ *  Ingen af dem trækker 0x90cfc0 mellem rand-kaldet og srand (ingen omløb imellem) – frøet sættes straks efter R-linjen.
+ *  Ikke med: 0x696b10 (bestyrelsens veto) slutter med srand(time()) (0x696d51) – ukendt af loggen. */
+export const CRT_RESEED: ReadonlyMap<number, (r: number) => number> = new Map([
+  [0x90db27, (r: number) => r + 1],
+  [0x686b20, (r: number) => r + 1],
+]);
