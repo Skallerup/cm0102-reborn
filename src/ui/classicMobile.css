@@ -179,3 +179,39 @@
   .shell.cx .main .cx-sq-orig .cx-sq-panel { min-height: 0; }
   .shell.cx .main .cx-prog-chart svg { height: 220px; }
 }
+
+/* faner: ombrydes til flere rækker i stedet for at rulle vandret (første fane blev skåret halvt af, når den aktive rulledes ind) – samme fanedesign */
+@media (max-width: 860px) and (min-height: 501px), (max-height: 500px) and (orientation: landscape) {
+  .cx-tabrow, .cx-subrow, .shell.cx .main .tabs { flex-wrap: wrap; overflow-x: visible; }
+  .cx-tabrow button, .cx-subrow button, .shell.cx .main .tabs button { flex: 1 1 auto; min-width: 0; }
+}
+
+/* gennemgang af alle mobilbilleder: afskårne/overlappende elementer og for små knapper */
+@media (max-width: 860px) and (min-height: 501px) {
+  /* kampprogram: originalens 6 kolonner (170px dato …) løb ud over skærmen og skjulte modstanderen */
+  .cx-fx-orig .cx-fx-row { grid-template-columns: 82px minmax(0, 1fr) 30px 22px 92px; gap: 0 5px; }
+  .cx-fx-orig .cx-fx-date { font-size: 11.5px; }
+  .cx-fx-orig .cx-fx-opp { font-size: 16px; }
+  .cx-fx-orig .cx-fx-comp { display: none; }
+  /* titler med logo eller kasseboks: plads til dem, så teksten ikke ligger under */
+  .cx-title:has(.cx-title-logo) { padding-left: 64px; padding-right: 64px; }
+  .cx-title:has(.cx-title-logo) h2 { font-size: 15px; line-height: 1.1; }
+  .cx-title:has(.cx-funds) { padding-right: 104px; }
+  .cx-title:has(.cx-funds) h2 { font-size: 15px; line-height: 1.1; }
+  .cx-nlist .cx-nrow { grid-template-columns: 116px 1fr; }
+  .cx-career td.btn-col { min-width: 62px; }
+  .cx-career .cx-lg-pos { white-space: nowrap; padding: 0 3px; }
+  .cx-side .cx-sbtn.cx-mt-tac { white-space: normal; line-height: 1.1; }
+  .cx-pm { min-height: 32px; }
+  .shell.cx .main .tabs button { min-height: 32px; }
+  .cx-sv-file { margin: 6px 4px 0; padding: 10px 12px; gap: 10px; font-size: 17px; flex-wrap: wrap; }
+  .cx-sv-file input { min-width: 0; width: 100%; }
+  .cx-sv-list { margin: 0 4px; }
+  .cxs-grid.rows2, .cxs-grid.rows3 { grid-template-rows: none; grid-auto-rows: minmax(110px, auto); }
+}
+@media (max-width: 860px) and (min-height: 501px) {
+  .cx-savegame .cx-sv-file { margin: 6px 4px 0; padding: 10px 12px; gap: 10px; font-size: 17px; }
+  .cx-savegame .cx-sv-file input { min-width: 0; width: 100%; }
+  .cx-savegame .cx-sv-list { margin: 0 4px; }
+  .cx-career .cx-lg-pos { width: 62px; font-size: 11.5px; }
+}
