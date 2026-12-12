@@ -102,7 +102,7 @@ const [DIR, DAY, YEAR] = args;
 const EX = +(opt('--ex') ?? 12);
 /** fasen: topfunktionen og dens argumenter efter datopegeren (tidspunkt 2 = dagens hovedløb) */
 const PHASE = parseInt(opt('--phase') ?? '4c7ac0', 16);
-const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [], 0x5d6d10: [], 0x7a65d0: [], 0x68f9c0: [], 0x5ce0b0: [], 0x922ee0: [], 0x62b7b0: [], 0x5ce060: [1], 0x84be20: [], 0x6b4360: [], 0x6b3c10: [1], 0x59b9c0: [] };
+const PHASE_ARGS: Record<number, number[]> = { 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [], 0x5d6d10: [], 0x7a65d0: [], 0x68f9c0: [], 0x5ce0b0: [], 0x922ee0: [], 0x62b7b0: [], 0x5ce060: [1], 0x84be20: [], 0x6b4360: [], 0x6b3c10: [1], 0x59b9c0: [], 0x76b100: [] };   // 0x76b100 NationalTeams daily(dato): thiscall [0xb74318] (0x5cda20)
 /** faser, hvis første argument ikke er datopegeren (0x5ce060(1): cdecl, kun flaget – dato globalt) */
 const NO_DP = new Set([0x5ce060, 0x6b4360, 0x7a65d0]);   // 0x7a65d0 process_regen_queue: thiscall [PLAYER_REGEN] uden argumenter (0x5cda7a)   // 0x6b4360 MATCH_DAY: thiscall [0xb67a50] uden argumenter
 // --phase 5cdc4e (exact-squad 10/12): trupplanens dagsløkke INDE i 0x5cccd0 (0x5cdc4e–0x5cdd89, ingen egen funktion) – afskrevet instruktion
@@ -441,6 +441,8 @@ async function main() {
   }; }
   setCrt(msvcQsort, crtPow);
   for (const fa of [0x944cf1, 0x944e46]) { const f0 = CRT0[fa]; CRT[fa] = (R) => { const n = m.u32(R.esp); f0(R); (ourAl[fa] ??= []).push({ n, p: R.eax >>> 0 }); }; }
+  // calloc 0x945501 (exact-nt: 0x7775c0's klubtabel NationalTeams +0x24): oraklet logger den ikke – parres nedenfor via pegeren, der gemmes
+  if (CRT0[0x945501]) { const f0 = CRT0[0x945501]; CRT[0x945501] = (R) => { const n = Math.imul(m.u32(R.esp), m.u32(R.esp + 4)) >>> 0; f0(R); (ourAl[0x945501] ??= []).push({ n, p: R.eax >>> 0 }); }; }
   // realloc 0x945667: en blok fra oraklets bunke (heap.c: 16-byte header [størrelse, room, 'USED', 0] før blokken) har størrelsen ved p-16,
   // ikke ved p-4 (x86.ts' egen bunke) – ellers kopieres 0 bytes (CONTRACT_MANAGER's tilbudsliste 300 → 1000 poster mistede datoerne)
   CRT[0x945667] = (R) => {
@@ -531,6 +533,8 @@ async function main() {
   for await (const ln of createInterface({ input: createReadStream(log) })) {
     if (ln[0] !== 'C' || ln[2] !== '9') continue;
     const u = ln.split(' '), a = parseInt(u[1], 16);
+    const ret = parseInt(u[2], 16);
+    if (a === 0x944e46 && ret >= 0x945667 && ret < 0x945800) continue;   // exact-nt: malloc inde i realloc 0x945667 (0x94567c) – realloc-posten parres selv
     if (oAl[a] && u[2] !== '40000000') oAl[a].push({ n: parseInt(a === 0x945667 ? u[5] : u[4], 16) >>> 0, p: parseInt(u[13], 16) >>> 0 });
   }
   const pairs: { a: number; b: number; n: number }[] = []; let szBad = 0;
@@ -538,6 +542,21 @@ async function main() {
     const us = ourAl[+k] ?? [], os = oAl[+k];
     for (let i = 0; i < Math.min(us.length, os.length); i++) { if (us[i].n !== os[i].n) szBad++; pairs.push({ a: us[i].p, b: os[i].p, n: Math.min(us[i].n, os[i].n) }); }
     console.log(`    allokator ${(+k).toString(16)}: vi ${us.length}, oraklet ${os.length}`);
+  }
+  // calloc-blokke uden C-linje i oraklet (0x945501): parres med oraklets blok via et dword uden for vores bunke, der hos os peger på blokken
+  // (oraklet genbruger ofte netop den frigivne blok – fx NationalTeams +0x24, frigivet ved 0x76b13e og kaldt igen ved 0x7775e8)
+  for (const u of ourAl[0x945501] ?? []) {
+    let b = 0;
+    for (const p of (m as unknown as { pages: Map<number, Uint8Array> }).pages.keys()) {
+      if (b || p < 0x967 || (p >= 0x60000 && p < 0x70000)) continue;
+      for (let i = 0; i + 4 <= 4096 && !b; i += 4) { const ad = (p << 12) + i; if (m.u32(ad) === u.p) { const w = mp.u32(ad) >>> 0; if (w >= 0x70000000) b = w; } }
+    }
+    if (b) pairs.push({ a: u.p, b, n: u.n });
+    console.log(`    allokator 945501 (calloc): blok 0x${u.p.toString(16)} (${u.n} B) ↔ ${b ? '0x' + b.toString(16) : 'ingen'}`);
+  }
+  if (process.env.PAIRDUMP) for (const q of pairs.filter((q) => Math.abs(q.a - parseInt(process.env.PAIRDUMP!, 16)) < 0x80)) {
+    const hx = (mm: { u8: (a: number) => number }, a: number) => Array.from({ length: Math.min(q.n, 48) }, (_, i) => mm.u8(a + i).toString(16).padStart(2, '0')).join('');
+    console.log(`    par 0x${q.a.toString(16)}↔0x${q.b.toString(16)} (${q.n} B)\n      vi ${hx(m, q.a)}\n      or ${hx(mp, q.b)}`);
   }
   pairs.sort((x, y) => x.a - y.a);
   const tr = (v: number): number => {
@@ -574,13 +593,18 @@ async function main() {
       add(cat(ad), `0x${ad.toString(16)} ${x.toString(16)}≠${y.toString(16)} (før ${o.toString(16)})`);
     }
   }
+  // exact-nt: oraklet frigiver midlertidige blokke (0x68d020-listerne i 0x7775c0/0x5abb10) og genbruger adressen til en senere allokering –
+  // vores bunke frigiver aldrig. En oraklets byte, som to par dækker, eller som nu er fri, sammenlignes ikke (tælles som "genbrugt").
+  const oCov = new Map<number, number>(); for (const q of pairs) for (let k = 0; k < q.n; k++) oCov.set(q.b + k, (oCov.get(q.b + k) ?? 0) + 1);
+  let nReuse = 0;
   for (const q of pairs) for (let k = 0; k < q.n; k++) {
     const x = m.u8(q.a + k), y = mp.u8(q.b + k);
     if (x === y) continue;
+    if (oCov.get(q.b + k)! > 1 || cat(q.b + k).startsWith('(bunkens bogføring: fri')) { nReuse++; continue; }
     if (ptrEq(q.a, q.b, k)) { nPtr++; continue; }
     add(`ny blok: ${cat(q.b + k)}`, `0x${(q.a + k).toString(16)}↔0x${(q.b + k).toString(16)} ${x.toString(16)}≠${y.toString(16)}`);
   }
-  console.log(`afvigende bytes efter kørslen: ${nd} (heraf bunkens bogføring ${nBook}; uden kørsel: ${nOrig}; pegere oversat ${nPtr}; par ${pairs.length}, størrelse ≠ ${szBad}) i ${fields.size} felter`);
+  console.log(`afvigende bytes efter kørslen: ${nd} (heraf bunkens bogføring ${nBook}; uden kørsel: ${nOrig}; pegere oversat ${nPtr}; par ${pairs.length}, størrelse ≠ ${szBad}; genbrugt/frigivet hos oraklet ${nReuse}) i ${fields.size} felter`);
   const byS = new Map<string, number>();
   for (const [k, v] of fields) { const s0 = k.replace(/ \+0x[0-9a-f]+.*$| 0x[0-9a-f]+$/, ''); byS.set(s0, (byS.get(s0) ?? 0) + v.n); }
   console.log('pr. struktur: ' + [...byS].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${k} ${v}`).join(' · '));
