@@ -97,7 +97,10 @@ function shadow(cp: CmCtx, ecx: number, ar: number[]): number {
     }
   }
   NTSQ_STATS.lines.push(`${name} slot ${slot} ${fx ? 'kamp' : 'uden kamp'}: kandidater ${cand.length}, pladser ${k}, udfyldt ${out.filter(Boolean).length}, maske ok exe ${keptX} spil ${kept}`);
-  if (process.env.NTSQ && name.startsWith(process.env.NTSQ)) NTSQ_STATS.lines.push(`  kandidater ${cand.map((s) => m.s32(s)).join(' ')}`);
+  if (process.env.NTSQ && name.startsWith(process.env.NTSQ)) {
+    NTSQ_STATS.lines.push(`  kandidater ${cand.map((s) => m.s32(s)).join(' ')}`);
+    NTSQ_STATS.lines.push(`  pulje ${order.map((s) => m.s32(s)).join(' ')}`);
+  }
   return v;
 }
 export function ntSquadAdapters(closure: Set<number>): PortAd[] {

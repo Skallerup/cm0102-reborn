@@ -186,7 +186,7 @@ function addFixture(g: GameState, f: CmIntlFix): void {
   const today = inPrerun ? s.last : undefined;
   cmIntlFixtureAdded(g, { d: f.d, h: f.h, a: f.a, type: 9, comp: 72 }, today);
   // add_fixture 0x5aa680 → 0x76bab0: truppen kaldes ind, når kampen ligger højst 14 dage frem (venskabskampene lægges 12 uger før – så sker det 14 dage før i callUps)
-  const sel = () => { if (!inPrerun) selectForFixture(g, selFix(f), (n) => oppsOf(g, n, f.d)); };
+  const sel = (u21?: string) => { if (!inPrerun) selectForFixture(g, selFix(f), (n) => oppsOf(g, n, f.d), undefined, u21 ? (n) => oppsOf(g, n, u21, true) : undefined); };
   if (teamRep(g, f.h) < 2500 || teamRep(g, f.a) < 2500) { sel(); return; }
   const y = +f.d.slice(0, 4);
   if (y % 4 === 0) {
@@ -197,8 +197,8 @@ function addFixture(g: GameState, f: CmIntlFix): void {
   const u: CmIntlFix = { d: addDays(f.d, -1), h: f.h, a: f.a, u21: 1 };
   s.fix.push(u);
   cmIntlFixtureAdded(g, { d: u.d, h: u.h, a: u.a, type: 9, comp: 401 }, today);
-  if (!inPrerun) selectForFixture(g, selFix(u), (n) => oppsOf(g, n, u.d, true));
-  sel();
+  // U21-kopien (hjemmeholdet et U21-hold, +0x4d & 0x200): 0x76bab0 vender straks (0x76baf2); A-kampen (+0x4d |= 0x200) vælger også U21-truppen
+  sel(u.d);
 }
 
 const selFix = (f: CmIntlFix): SelFixture => ({ d: f.d, h: f.h, a: f.a, kind: 'friendly', slot: f.u21 ? 2 : 0 });
@@ -218,12 +218,16 @@ function callUps(g: GameState): void {
   const d = addDays(g.date, 14);
   for (const f of cmState(g).fix) {
     if (f.d !== d) continue;
-    selectForFixture(g, selFix(f), (n) => oppsOf(g, n, f.d, !!f.u21));
+    // 0x76bab0: U21-kampen (U21-hold hjemme, +0x4d & 0x200) vælger ikke (0x76baf2); venskabskampen med en U21-kamp dagen før (+0x4d & 0x200)
+    // vælger hvert holds A- og U21-trup (0x76bf49)
+    const uDay = addDays(f.d, -1);
+    const hasU21 = !f.u21 && cmState(g).fix.some((u) => u.u21 && u.h === f.h && u.a === f.a && u.d === uDay);
+    if (!f.u21) selectForFixture(g, selFix(f), (n) => oppsOf(g, n, f.d), undefined, hasU21 ? (n) => oppsOf(g, n, uDay, true) : undefined);
     if (g.cmClashNt !== 1) { recordCallups(g, f.h, f.a, f.d, !!f.u21); continue; }
     // 0x76b4c3: U21-kampens hjemmehold er et U21-hold (0x5409b0) → ingen 0x7771c0; venskabskampen med en U21-kamp (+0x4d & 0x200 – 0x7e6720's
     // kopi dagen før) skriver A-holdenes lister på dagen og U21-holdenes (0x53b4f0) dagen før (0x7771c0's 0x5409b0-gren)
     if (f.u21) continue;
-    const u21 = cmState(g).fix.some((u) => u.u21 && u.h === f.h && u.a === f.a && u.d === addDays(f.d, -1));
+    const u21 = hasU21;
     cmCallupRecord(g, cmNatList(g, f.h, 0), f.d);
     cmCallupRecord(g, cmNatList(g, f.a, 0), f.d);
     if (u21) {

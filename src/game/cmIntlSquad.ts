@@ -377,20 +377,27 @@ export function cmSquadOf(g: GameState, n: number, slot: SquadSlot): CmSquad | n
 const humanNational = (g: GameState, n: number) => g.manager?.national?.nation === n || !!g.humans?.some((h) => h.manager?.national?.nation === n);
 
 /** 0x76bab0: begge holds trupper til kampen (højst 14 dage frem), `opps` = landets modstandere i kampen og de næste 13 dage (0x76d560) */
-export function selectForFixture(g: GameState, f: SelFixture, opps: (n: number) => number[], tour?: string): void {
+/** select_squads_for_fixture 0x76bab0: pr. hold (hjemme 0x76bb60–0x76c026, så ude 0x76bdd4–) A-truppen og, når kampen har en U21-kamp (+0x4d & 0x200,
+ *  sat af 0x7e6720 – `u21Opps`), U21-truppen (0x76bf49) med A-kampen som kamp (slutdato = A-kampens dato). U21-kampen selv (hjemmeholdet et U21-hold
+ *  0x5409b0 og +0x4d & 0x200, 0x76baf2) vælger aldrig. Ikke porteret: U21-grenens NationalTeams +0x36[land] (0x76bf9d – vælger altid på ny). */
+export function selectForFixture(g: GameState, f: SelFixture, opps: (n: number) => number[], tour?: string, u21Opps?: (n: number) => number[]): void {
   if (daysBetween(g.date, f.d) > 14 && f.d > g.date) return;
   for (const n of [f.h, f.a]) {
-    const cur = cmSquadOf(g, n, f.slot);
-    if (cur && cur.ids.length && daysBetween(g.date, cur.until) <= 14) {
-      cur.from = g.date;
-      if (cur.until < f.d) cur.until = f.d;
-      continue;
-    }
-    // 0x76c58b/0x76c6bb: kun A-holdet – 'B' og U21 vælger mennesket kun med "Control All Teams" (0x5fd6b0 = HUMAN_MANAGER +0x9a06, ikke porteret: 0)
-    if (f.slot === 0 && humanNational(g, n)) { squadRequestNews(g, n, f, opps(n), tour); continue; }
-    const q = selectSquad(g, n, f.slot, f);
-    callUpNews(g, n, f.slot, q, opps(n), tour);
+    selectOne(g, f, n, opps, tour);
+    if (u21Opps) selectOne(g, { ...f, slot: 2 }, n, u21Opps, tour);
   }
+}
+function selectOne(g: GameState, f: SelFixture, n: number, opps: (n: number) => number[], tour?: string): void {
+  const cur = cmSquadOf(g, n, f.slot);
+  if (cur && cur.ids.length && daysBetween(g.date, cur.until) <= 14) {
+    cur.from = g.date;
+    if (cur.until < f.d) cur.until = f.d;
+    return;
+  }
+  // 0x76c58b/0x76c6bb: kun A-holdet – 'B' og U21 vælger mennesket kun med "Control All Teams" (0x5fd6b0 = HUMAN_MANAGER +0x9a06, ikke porteret: 0)
+  if (f.slot === 0 && humanNational(g, n)) { squadRequestNews(g, n, f, opps(n), tour); return; }
+  const q = selectSquad(g, n, f.slot, f);
+  callUpNews(g, n, f.slot, q, opps(n), tour);
 }
 
 /** spilstarten (0x76a840): A-holdet og U21 for alle lande med verdensdel, uden kamp og uden nyheder */
