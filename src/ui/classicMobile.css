@@ -25,7 +25,7 @@
   .cx-side > .cx-online { grid-column: 1 / -1; }
   /* Menu-arket: managermenuen, Competitions, Nations & Clubs, Find, Game Options og CM Reborn – ovenover bundbjælken */
   .cx-side > .cx-mobmenu { display: none; }
-  .cx-side.cx-mob-open > .cx-mobmenu { display: flex; flex-direction: column; gap: 4px; position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 40; padding-bottom: 120px !important; overflow-y: auto; padding: 8px 6px; background: linear-gradient(180deg, var(--cx-side1), var(--cx-side2) 45%, #000 100%); }
+  .cx-side.cx-mob-open > .cx-mobmenu { display: flex; flex-direction: column; gap: 4px; position: fixed; left: 0; right: 0; top: 0; bottom: 112px; z-index: 40; overflow-y: auto; padding: 8px 6px; background: linear-gradient(180deg, var(--cx-side1), var(--cx-side2) 45%, #000 100%); }
   .cx-side.cx-mob-open > .cx-mobmenu > * { flex: none; }
   .cx-side.cx-mob-open > .cx-mobmenu .cx-sbtn { min-height: 44px; font-size: 14px; }
   .cx-side.cx-mob-open > .cx-mobmenu .cx-drop-pop { position: static; max-height: none; }
@@ -105,4 +105,31 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .cx-side .cx-news-d { display: none; }
   .cx-side > .cx-arrows button { position: relative; z-index: 41; }
+}
+
+/* ---------- andet gennemløb: tætte tabeller, truppen, menuarket ---------- */
+@media (max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  /* Menuarket: en trykket knap folder sine egne punkter ud i arket (ingen svævende liste) */
+  .cx-side.cx-mob-open > .cx-mobmenu .cx-drop { position: static; }
+  .cx-side.cx-mob-open > .cx-mobmenu .cx-drop-pop, .cx-side.cx-mob-open > .cx-mobmenu .cx-menu-pop { position: static !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important; transform: none !important; width: auto !important; max-height: none !important; margin: 2px 0 6px; }
+  .cx-side.cx-mob-open > .cx-mobmenu .cx-drop-pop button { min-height: 38px; }
+  /* tabeller: smallere celler, så nøglekolonnerne kan ses; resten ruller vandret i sit panel */
+  .cx-tbl { border-spacing: 1px 1px; font-size: 12.5px; }
+  .cx-tbl th { padding: 2px 3px; font-size: 11.5px; }
+  .cx-tbl td { padding: 1px 3px; }
+  .cx-tbl .cx-lg-club { width: auto; font-size: 13px; }
+  .cx-league .cx-lg-pos, .cx-lg-pos { min-width: 0; width: 34px; font-size: 11.5px; }
+  .cx-tbl-wrap, .cx-live-tbl { overflow-x: auto; }
+  /* truppen: mindre statusfelter og strimmel, listen ruller vandret i sit panel i de brede visninger */
+  .cx-sq-orig .cx-sq-slots { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .cx-sq-orig .cx-slot, .cx-sq-orig .cx-slot.filled, .cx-sq-orig .cx-slot.bench.filled { height: 22px; font-size: 11px; }
+  .cx-sq-orig .cx-sq-head { font-size: 17px; padding: 4px 0 5px; }
+  .cx-sq-orig .cx-sq-row { grid-template-columns: 36px 28px minmax(0, 1fr) auto; gap: 0 4px; min-height: 26px; }
+  .cx-sq-orig .cx-selbtn, .cx-sq-orig .cx-selbtn.xi, .cx-sq-orig .cx-selbtn.bench { width: 36px !important; height: 24px !important; font-size: 11px !important; }
+  .cx-sq-orig button.cx-sq-tag { height: 24px !important; font-size: 10px !important; }
+  .cx-sq-orig .cx-sq-name { font-size: 15px !important; }
+  .cx-sq-orig .cx-sq-info { font-size: 12px; }
+  .cx-sq-cols.one { overflow-x: auto; }
+  .cx-sq-cols.one .cx-sq-col { min-width: 560px; }
+  .cx-sq-orig .cx-sq-cols.one .cx-sq-row { grid-template-columns: 36px 28px minmax(110px, 1fr) repeat(auto-fit, minmax(44px, auto)); }
 }

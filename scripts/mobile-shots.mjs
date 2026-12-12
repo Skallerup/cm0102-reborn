@@ -57,6 +57,8 @@ await page.waitForFunction(() => !!window.__cmNav, null, { timeout: 60000 });
 await wait(1500);
 
 const mid = await page.evaluate(async () => { const sim = await import('/cm0102-reborn/src/game/sim.ts'); let r = sim.continueGame(); for (let i = 0; i < 8 && !r.match; i++) r = sim.continueGame(); return r.match ?? null; });
+await page.evaluate(async () => { try { const T = await import('/cm0102-reborn/src/game/tactics.ts'); const g = window.__cm.gs(); const pl = Object.values(g.players).filter((p) => p.club === g.userClub && !p.reserves); const r = T.pickLineup(pl, g.tactic.slots); g.tactic.lineup = r.lineup; g.tactic.bench = r.bench; window.__cm.notify(); } catch (e) { console.log('lineup', e.message); } });
+await wait(500);
 const P = { width: 390, height: 844 }, L = { width: 844, height: 390 };
 const star = await page.evaluate(() => { const g = window.__cm.gs(); const c = g.clubs[g.userClub]; return Object.values(g.players).filter((p) => p.club === g.userClub).sort((a, b) => b.ca - a.ca)[0]?.id; });
 const other = await page.evaluate(() => { const g = window.__cm.gs(); return Object.values(g.players).filter((p) => p.club !== g.userClub && p.club > 0).sort((a, b) => b.ca - a.ca)[10]?.id; });
@@ -66,7 +68,7 @@ async function shoot(name, size, fn) {
   await page.setViewportSize(size);
   try { await fn(); } catch (e) { console.log(`${name}: FEJL ${e.message.split('\n')[0]}`); }
   // fjern 'kun gemt på denne enhed'-toast og andre flydende beskeder
-  await page.evaluate(() => { for (const el of document.querySelectorAll('[role=status], .toast, [data-toast]')) el.remove(); });
+  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-testid=persist-hint], .acc-toast, [role=status], .toast, [data-toast]')) el.remove(); });
   await wait(500);
   await page.screenshot({ path: `${OUT}/${name}.png` });
   console.log(`${name}.png`);
@@ -75,7 +77,7 @@ const reset = async () => { await page.keyboard.press('Escape'); await go({ name
 const clickText = async (sel, re) => { await page.locator(sel, { hasText: re }).first().click(); await wait(300); };
 
 await shoot('Main', P, async () => { await go({ name: 'inbox' }); await wait(800); });
-await shoot('Menu', P, async () => { await go({ name: 'inbox' }); await page.locator('.cx-mob-menu').click(); await wait(400); });
+await shoot('Menu', P, async () => { await go({ name: 'inbox' }); await page.locator('.cx-mob-menu').click(); await wait(400); await page.locator('.cx-mobmenu .cx-drop-btn, .cx-mobmenu button').first().click(); await wait(500); });
 await shoot('Squad', P, async () => { await go({ name: 'squad' }); await wait(800); });
 await shoot('SquadL', L, async () => { await go({ name: 'squad' }); await wait(800); });
 await shoot('Player', P, async () => { await go({ name: 'player', id: star }); await wait(800); });
@@ -87,11 +89,17 @@ await shoot('PlayerInstr', P, async () => { await go({ name: 'tactics' }); await
 await shoot('League', P, async () => { await go({ name: 'competitions' }); await wait(800); });
 await shoot('Search', P, async () => { await go({ name: 'transfers' }); await wait(800); });
 await shoot('NewsL', L, async () => { await go({ name: 'inbox' }); await wait(800); });
-await shoot('Respond', P, async () => { await go({ name: 'inbox' }); await wait(500); const b = page.locator('.cx-respond').first(); if (await b.count()) await b.click(); await wait(400); });
+await shoot('Respond', P, async () => {
+  await page.evaluate(() => { const g = window.__cm.gs(); const p = Object.values(g.players).find((x) => x.club === g.userClub && !x.injury); const buyer = Object.values(g.clubs).find((c) => c.id !== g.userClub && c.league === g.clubs[g.userClub].league); const id = g.nextId.offer++; g.offers.push({ id, player: p.id, buyer: buyer.id, seller: g.userClub, fee: p.value, loan: false, status: 'pending', created: g.date, respondBy: g.date }); g.news.unshift({ id: g.nextId.news++, date: g.date, cat: 'transfer', key: 'transfer.incomingBid', params: { club: buyer.name, player: `${p.first} ${p.last}`.trim(), fee: p.value }, read: false, link: { kind: 'offer', id } }); window.__cm.notify(); });
+  await go({ name: 'inbox' }); await wait(800);
+  await page.locator('.cx-nrow').first().click(); await wait(400);
+  await page.locator('.cx-nbar .cx-respond').click({ timeout: 5000 });
+  await page.waitForSelector('.cx-bid-answer', { timeout: 5000 }); await wait(400);
+});
 const tryClick = async (re) => { const b = page.locator('button, .cx-sbtn', { hasText: re }).first(); if (await b.count()) { await b.click(); await wait(500); return true; } return false; };
 const action = async (re) => { await page.locator('.cx-title .cx-drop-btn').last().click(); await wait(300); const it = page.locator('.cx-drop-pop button', { hasText: re }).first(); if (await it.count()) { await it.click(); await wait(600); } };
 await shoot('Bid', P, async () => { await go({ name: 'player', id: other }); await wait(500); await action(/Approach To Buy/); });
-await shoot('Contract', P, async () => { await go({ name: 'player', id: star }); await wait(500); await action(/Contract/); });
+await shoot('Contract', P, async () => { await go({ name: 'player', id: star }); await wait(500); await action(/Offer New/); });
 await shoot('MatchDay', P, async () => { await go({ name: 'matchday' }); await wait(800); });
 console.log('match', mid);
 await shoot('MatchLive', P, async () => { if (mid) await go({ name: 'match', id: mid }); await wait(1500); await tryClick(/Kick Off/); await wait(6000); });

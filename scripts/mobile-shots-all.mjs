@@ -1,0 +1,97 @@
+// Mobilbilleder af ALLE ruter, faner, rullemenuer og dialoger i det klassiske tema (classicMobile.css):
+// stående 390×844 (+ liggende 844×390 -L for hovedskærmene) i ~/cm0102-engine/mobile-shots/all/<rute>-<fane>.png.
+// Kør: node scripts/mobile-shots-all.mjs [ruter,…]  (uden argument: alle)
+import { mkdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { boot } from './lib/mobileBoot.mjs';
+
+const OUT = `${homedir()}/cm0102-engine/mobile-shots/all`;
+mkdirSync(OUT, { recursive: true });
+const only = process.argv[2] ? process.argv[2].split(',') : null;
+const PV = { width: 390, height: 844 }, LV = { width: 844, height: 390 }, DV = { width: 1440, height: 900 };
+const clean = (page) => page.evaluate(() => { for (const el of document.querySelectorAll('[data-testid=persist-hint], .acc-toast, [role=status], .toast, [data-toast]')) el.remove(); });
+let count = 0;
+const shot = async (page, name) => { await clean(page); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${name}.png` }); count++; console.log(name); };
+
+const { page, go, wait, star, other, mid, nation, staffId, close } = await boot({
+  dsf: 2, size: DV,
+  onStart: async (pg, name) => { await pg.setViewportSize(PV); await pg.waitForTimeout(500); await shot(pg, name); await pg.setViewportSize(DV); await pg.waitForTimeout(300); },
+});
+
+const slug = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'x';
+const MAIN = new Set(['inbox', 'squad', 'player', 'tactics', 'competitions', 'finance', 'transfers', 'match', 'fixtures', 'club']);
+const routes = [
+  { name: 'inbox' }, { name: 'squad' }, { name: 'player', id: star }, { name: 'tactics' }, { name: 'training' }, { name: 'fixtures' },
+  { name: 'competitions' }, { name: 'competitions', id: 'CL' }, { name: 'international' }, { name: 'intlday' }, { name: 'transfers' }, { name: 'scouting' },
+  { name: 'staff' }, { name: 'staff', id: staffId }, { name: 'finance' }, { name: 'club' }, { name: 'club', id: other }, { name: 'board' }, { name: 'assistant' },
+  { name: 'history' }, { name: 'clubhistory' }, { name: 'awards' }, { name: 'jobs' }, { name: 'managers' }, { name: 'find' }, { name: 'nations' }, { name: 'leagues' },
+  { name: 'nation', id: nation }, { name: 'options' }, { name: 'help' }, { name: 'coefficients' }, { name: 'compare' }, { name: 'fiforules' }, { name: 'press' },
+  { name: 'profile' }, { name: 'ranking' }, { name: 'community' }, { name: 'benchmark' }, { name: 'sr' }, { name: 'report', id: mid }, { name: 'match', id: mid }, { name: 'matchday' },
+];
+const tabSel = '.cx-tabrow button, .cx-subrow button, .shell.cx .main .tabs button, .cx-tools .tabs button';
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const baseName = (r, tag) => `${r.name}${r.id !== undefined ? '-' + slug(r.id) : ''}${tag ? '-' + slug(tag) : ''}`;
+
+async function visit(r) {
+  if (only && !only.includes(r.name)) return;
+  try { await go(r); await page.setViewportSize(PV); await wait(800); } catch (e) { console.log('FEJL rute', r.name, e.message.split('\n')[0]); return; }
+  await shot(page, baseName(r, ''));
+  if (MAIN.has(r.name)) { await page.setViewportSize(LV); await wait(600); await shot(page, baseName(r, '') + '-L'); await page.setViewportSize(PV); }
+  const labels = await page.locator(tabSel).evaluateAll((els) => els.map((e) => (e.textContent || '').trim()).filter(Boolean));
+  const seen = new Set();
+  for (const lb of labels.slice(0, 14)) {
+    if (seen.has(lb)) continue; seen.add(lb);
+    try {
+      await go(r); await wait(600);
+      const b = page.locator(tabSel, { hasText: new RegExp('^' + esc(lb) + '$') }).first();
+      if (!(await b.count()) || (await b.isDisabled())) continue;
+      await b.click({ timeout: 3000 }); await wait(700);
+      await shot(page, baseName(r, lb));
+    } catch (e) { console.log('FEJL fane', r.name, lb, e.message.split('\n')[0].slice(0, 80)); }
+  }
+}
+for (const r of routes) await visit(r);
+
+// rullemenuer i værktøjslinjen og titelbjælken
+async function drops(r, name) {
+  if (only && !only.includes('drops')) return;
+  try {
+    await go(r); await page.setViewportSize(PV); await wait(800);
+    const n = await page.locator('.cx-tools .cx-drop-btn, .cx-title .cx-drop-btn').count();
+    for (let i = 0; i < Math.min(n, 6); i++) {
+      await go(r); await wait(600);
+      const b = page.locator('.cx-tools .cx-drop-btn, .cx-title .cx-drop-btn').nth(i);
+      const lb = ((await b.textContent()) || '').trim();
+      await b.click({ timeout: 3000 }); await wait(450);
+      await shot(page, `drop-${name}-${slug(lb)}`);
+    }
+  } catch (e) { console.log('FEJL drops', name, e.message.split('\n')[0].slice(0, 80)); }
+}
+for (const [r, nm] of [[{ name: 'squad' }, 'squad'], [{ name: 'tactics' }, 'tactics'], [{ name: 'player', id: star }, 'player'], [{ name: 'competitions' }, 'competitions'], [{ name: 'transfers' }, 'transfers'], [{ name: 'inbox' }, 'inbox'], [{ name: 'fixtures' }, 'fixtures']]) await drops(r, nm);
+
+// dialoger og popups
+const dlg = async (name, fn) => {
+  if (only && !only.includes('dlg')) return;
+  try { await page.setViewportSize(PV); await fn(); await wait(600); await shot(page, `dlg-${name}`); } catch (e) { console.log('FEJL dlg', name, e.message.split('\n')[0].slice(0, 90)); }
+};
+const act = async (re) => { await page.locator('.cx-title .cx-drop-btn').last().click(); await wait(300); await page.locator('.cx-drop-pop button', { hasText: re }).first().click(); await wait(700); };
+const menu = async (re) => { await go({ name: 'inbox' }); await wait(600); await page.locator('.cx-mob-menu').click(); await wait(300); await page.locator('.cx-mobmenu .cx-drop-btn', { hasText: re }).first().click(); await wait(400); };
+await dlg('player-instructions', async () => { await go({ name: 'tactics' }); await wait(700); await page.locator('.cx-tac-row.xi').nth(3).click({ button: 'right' }); });
+await dlg('team-instructions', async () => { await go({ name: 'tactics' }); await wait(700); await page.locator('.cx-tools .cx-drop-btn', { hasText: /Tactics/ }).first().click(); await wait(300); await page.locator('.cx-drop-pop button', { hasText: /Team Instr/ }).first().click(); });
+await dlg('transfer-bid', async () => { await go({ name: 'player', id: other }); await wait(700); await act(/Approach To Buy/); });
+await dlg('offer-contract-role', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Offer New/); });
+await dlg('offer-contract', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Offer New/); await page.locator('.cx-foot button', { hasText: /^Set$/ }).click(); await wait(700); });
+await dlg('release-confirm', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Release/); });
+await dlg('transfer-status', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Transfer Status/); });
+await dlg('discipline', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Disciplin/); });
+await dlg('nickname', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Nickname/); });
+await dlg('menu-manager', async () => { await menu(/J\. Smith/); });
+await dlg('menu-competitions', async () => { await menu(/Competitions/); });
+await dlg('menu-nations', async () => { await menu(/Nations/); });
+await dlg('menu-find', async () => { await menu(/Find/); });
+await dlg('menu-game-options', async () => { await menu(/Game Options/); });
+await dlg('save-game', async () => { await menu(/Game Options/); await page.locator('.cx-drop-pop button', { hasText: /Save/ }).first().click(); });
+await dlg('holiday', async () => { await menu(/J\. Smith/); await page.locator('.cx-drop-pop button', { hasText: /Go on Holiday/ }).first().click(); });
+await dlg('continue-game', async () => { await go({ name: 'inbox' }); await wait(800); await page.locator('.cx-side .cx-continue').click(); });
+console.log('ANTAL', count);
+await close();
