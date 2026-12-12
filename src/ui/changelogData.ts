@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.121',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mobilvisning af det klassiske tema: på telefonen ligger sidebjælken nederst med Menu og Continue Game (stående) eller som smal skinne til venstre (liggende); samme design, tabeller og vinduer tilpasset telefonen", en: "Mobile layout for the classic theme: on phones the sidebar moves to a bottom bar with Menu and Continue Game (portrait) or a narrow left rail (landscape); same design, tables and dialogs fitted to phones" },
+    ],
+  },
+  {
     version: '0.48.120',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
