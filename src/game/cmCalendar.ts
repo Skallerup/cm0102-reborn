@@ -575,8 +575,9 @@ export function cmIntlFixtureAdded(g: GameState, fx: CmIntlFx, today?: string): 
  *  [D − 1, D + 1] (signed byte) > 2 → FIXTURE_MANAGER 0x5abb10(klub, D): klubbens kampe D − 1..D + 1 (0x5acbe0(…, −1, −2, 1) – ikke venskabskampe;
  *  dag for dag, tidspunkt for tidspunkt) → 0x5abc30 (fjern; en kopi, der allerede er flyttet, findes ikke) + 0x5ab510 (ny dato) + add_fixture(f, 1)
  *  + nyheden 0x5aac70(f, 0, den gamle dato). (0x7798c0/0x77a070 – en menneskelig landstræners bekræftede trup – findes ikke hos os.) */
-export function cmNtCallupClash(g: GameState, D: string): void {
-  if (!cmClashOn(g) || g.cmClashNt !== 1) return;
+/** NationalTeams [this+0x24] (0x7775c0 for D, D − 1, D + 1): klubber med en kamp (ikke venskabskamp) omkring landskampdagen D → 1/2/3
+ *  (se cmNtCallupClash). Bruges også af udtagelsen 0x76c120 (0x76cd44: venskabskampe – cmIntlSquad.ts squadCandOk). */
+export function cmNtClubTable(g: GameState, D: string): Map<number, number> {
   const flag = new Map<number, number>();
   for (const k of [0, -1, 1]) {
     const os = fixturesOn(addDays(D, k)).map((id) => g.fixtures[id]).filter((o): o is Fixture => !!o)
@@ -587,6 +588,11 @@ export function cmNtCallupClash(g: GameState, D: string): void {
       else { flag.set(o.home, 1); flag.set(o.away, 1); }
     }
   }
+  return flag;
+}
+export function cmNtCallupClash(g: GameState, D: string): void {
+  if (!cmClashOn(g) || g.cmClashNt !== 1) return;
+  const flag = cmNtClubTable(g, D);
   const lo = addDays(D, -1), hi = addDays(D, 1);
   for (const club of [...flag.keys()].sort((a, b) => a - b)) {
     if (flag.get(club) === 3 || !g.clubs[club]) continue;

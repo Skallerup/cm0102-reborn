@@ -7,12 +7,13 @@ import type { CmCtx } from '../../src/game/cmMem';
 import { implGet, implIsGen, registerImpl, FASTHOST, SHARED } from '../../src/game/cmGen/x86';
 import { naturalMask } from '../../src/game/engine/grid/aiTacticChoice';
 import type { PortAd } from './portAdapters';
+import { squadCandOk } from '../../src/game/cmIntlSquad';
 
 type M = CmCtx['m'];
-export const NTSQ_STATS = { calls: 0, lines: [] as string[], maskBad: 0, maskN: 0 };
+export const NTSQ_STATS = { calls: 0, lines: [] as string[], maskBad: 0, maskN: 0, members: 0, bad: 0, why: new Map<string, number>() };
 process.on('exit', () => {
   if (!NTSQ_STATS.calls) return;
-  console.log(`NTSQ 0x76c120: ${NTSQ_STATS.calls} kald, 0x5b7d20 ≠ naturalMask ${NTSQ_STATS.maskBad}/${NTSQ_STATS.maskN}`);
+  console.log(`NTSQ 0x76c120: ${NTSQ_STATS.calls} kald, 0x5b7d20 ≠ naturalMask ${NTSQ_STATS.maskBad}/${NTSQ_STATS.maskN}; kandidatfilter: ${NTSQ_STATS.members} puljespillere, uenige ${NTSQ_STATS.bad} (${[...NTSQ_STATS.why].map(([k, v]) => `${k}:${v}`).join(' ')})`);
   for (const l of NTSQ_STATS.lines) console.log('  ' + l);
 });
 const str = (m: M, a: number) => { let t = ''; for (let i = 0; i < 40 && m.u8(a + i); i++) t += String.fromCharCode(m.u8(a + i)); return t; };
@@ -27,7 +28,16 @@ function shadow(cp: CmCtx, ecx: number, ar: number[]): number {
   NTSQ_STATS.calls++;
   let cand: number[] = [], k = 0, outA = 0, masksA = 0;
   const exeMask = new Map<number, number>();
+  let inLoop = false;
+  const k3d = new Map<number, number | null>();
+  const snap = new Map<number, number[]>(), inj = new Map<number, number>(), ret = new Map<number, number>(), irt = new Map<number, number>(), ban = new Map<number, number>(), order: number[] = [];
+  const rec = (mp: Map<number, number>, push = false) => (o: (c: CmCtx, e: number, a: number[]) => number, c: CmCtx, e: number, a: number[]) => {
+    const v = o(c, e, a), st = a[0] >>> 0; if (push && inLoop && !mp.has(st)) { order.push(st); snap.set(st, [m.u32(st + 0x24) >>> 0, m.u8(st + 0x28), m.u8(st + 0x5e)]); } mp.set(st, v); return v;
+  };
   const un = [
+    hook(0x53b620, (o, c, e, a) => { inLoop = true; return o(c, e, a); }),   // kun i puljeløkken (0x76cb90; 0x76c630 er den gamle trup +0xd7)
+    hook(0x62c400, rec(inj, true)),
+    hook(0x4cf5a0, (o, c, e, a) => { const v = o(c, e, a) >>> 0; if (inLoop) k3d.set(a[0] >>> 0, v ? (m.u8(v + 0x3d) << 24) >> 24 : null); return v; }), hook(0x7a7eb0, rec(ret)), hook(0x547d30, rec(irt)), hook(0x55d270, rec(ban)),
     hook(0x6e2000, (o, c, e, a) => {
       const n = (a[1] << 24) >> 24;
       cand = Array.from({ length: Math.max(n, 0) }, (_, i) => m.u32((a[0] >>> 0) + 4 * i) >>> 0);
@@ -56,6 +66,36 @@ function shadow(cp: CmCtx, ecx: number, ar: number[]): number {
     if (ex !== undefined && ex & slotM) keptX++;
     if (ex !== undefined && (ex & slotM) !== (naturalMask(rec) & slotM)) NTSQ_STATS.lines.push(`  udtaget staff ${m.s32(s)} plads ${slotM.toString(16)} post ${rec.join(',')}: 0x5b7d20 ${ex.toString(16)} naturalMask ${naturalMask(rec).toString(16)}`);
   });
+  // kandidatfiltret: puljespillerne (0x62c400 i løkken) mod spillets squadCandOk med billedets inddata
+  const candSet = new Set(cand), nt0 = (x: number) => x >>> 0;
+  const fxComp = fx ? m.u32(fx) : 0, friendly = fx && (fxComp === m.u32(0x9cf668) || fxComp === m.u32(0x9cf794) || fxComp === m.u32(0x9cf798));
+  const contOf = (np: number) => np ? m.s32(np + 0x71) : -1;
+  // A-holdet: landsholdsklubben, hvis +0xd7 er A-truppen – her: klubben med landets navn uden 'U21'/'B'
+  const isA = (c: number) => !/ U21$| B$/.test(str(m, c + 4));
+  for (const st of order) {
+    const club = nt0(m.u32(st + 0x39)), cn = club ? nt0(m.u32(club + 0x53)) : 0, [nt, b28, b5e] = snap.get(st)!, lg = club ? nt0(m.u32(club + 0x57)) : 0;
+    const opp = () => { if (!fx) return 0; const h = nt0(m.u32(fx + 0x1c)), a2 = nt0(m.u32(fx + 0x20)); return nt0(m.u32(h + 0x53)) === nat ? a2 : h; };
+    const game = squadCandOk({
+      injured: (inj.get(st)! & 0xff) !== 0, retiring: (ret.get(st) ?? 0) !== 0 && (ret.get(st)! & 0xff) !== 0, hasClub: !!club, intlRetired: () => (irt.get(st) ?? 0) !== 0,
+      otherDuty: () => !!nt && nt0(m.u32(nt + 0x53)) !== nat, age: () => (m.u8(st + 0x18) << 24) >> 24, slot: slot as 0 | 1 | 2,
+      fixture: fx ? { kind: friendly ? 'friendly' : 'tour' } : null, clubCont: contOf(cn), myCont: contOf(nat),
+      clubRep: () => m.s16(club + 0x80), oppRep: () => m.s16(opp() + 0x80), leagueRep: () => lg ? m.s16(lg + 0x69) : null,
+      compRep: () => fx && m.u32(fx + 0x14) ? m.s16(nt0(m.u32(fx + 0x14)) + 0x69) : undefined,
+      nation: nt0(m.u32(st + 0x1a)), n: nat, caps: m.u8(st + 0x22), nation2: nt0(m.u32(st + 0x1e)), myRep: m.s16(nat + 0x8e),
+      n85: () => m.u8(nat + 0x85), inSquad: () => !!nt, inOwnA: () => !!nt && nt0(m.u32(nt + 0x53)) === nat && !!(b5e & 4) && m.u8(nt + 0x0) >= 0 && nt !== 0 && isA(nt),
+      clubBusy: () => { const tab = nt0(m.u32((ecx >>> 0) + 0x24)); if (!club || !tab || !m.u8(tab + m.s32(club))) return false; const b = k3d.get(st); return b === undefined ? true : b !== null && b > -10; },
+      nat1Rep: () => m.s16(nt0(m.u32(st + 0x1a)) + 0x8e), rep: () => m.s16(nt0(m.u32(st + 0x61)) + 9), minRep: name === 'Australia' ? 2250 : -1, maxRep: name === 'Australia' ? 8500 : 10001,
+    });
+    NTSQ_STATS.members++;
+    const exe = candSet.has(st);
+    if (game !== exe) {
+      NTSQ_STATS.bad++;
+      const tab = nt0(m.u32((ecx >>> 0) + 0x24)), ct = club && tab ? m.u8(tab + m.s32(club)) : -1;
+      const why = `${exe ? 'exe+' : 'exe-'}${(ban.get(st) ?? 0) ? ' ban' : ''}${nt ? ` nt(${nt0(m.u32(nt + 0x53)) === nat ? 'eget' : 'andet'},28=${b28})` : ''}${b5e & 0xc ? ` 5e=${b5e}` : ''}${ct > 0 ? ' klubkamp' : ''}`;
+      NTSQ_STATS.why.set(why, (NTSQ_STATS.why.get(why) ?? 0) + 1);
+      if (NTSQ_STATS.bad <= +(process.env.NTSQN ?? 15)) NTSQ_STATS.lines.push(`  ${name} slot ${slot} staff ${m.s32(st)}: exe ${exe ? 'med' : 'ude'}, spil ${game ? 'med' : 'ude'} – ${why} job ${m.u8(st + 0x3d)} nat2 ${nt0(m.u32(st + 0x1e)) === nat ? 1 : 0} caps ${m.u8(st + 0x22)} b2d0c ${m.u8(nt0(m.u32(0xae2d0c)) + 79 * m.s32(st) + 0xc)} n85 ${m.u8(nat + 0x85)} nrep ${m.s16(nat + 0x8e)}/${m.s16(nt0(m.u32(st + 0x1a)) + 0x8e)} klubtab ${ct} alder ${m.u8(st + 0x18)} skade ${inj.get(st)! & 0xff} kont ${contOf(cn)}/${contOf(nat)} venskab ${friendly ? 1 : 0} klubomd ${club ? m.s16(club + 0x80) : '-'} modst ${fx ? m.s16(opp() + 0x80) : '-'} liga ${lg ? m.s16(lg + 0x69) : '-'} egen nation ${nt0(m.u32(st + 0x1a)) === nat ? 1 : 0} rep ${m.s16(nt0(m.u32(st + 0x61)) + 9)} irt ${irt.get(st)} ret ${ret.get(st)}`);
+    }
+  }
   NTSQ_STATS.lines.push(`${name} slot ${slot} ${fx ? 'kamp' : 'uden kamp'}: kandidater ${cand.length}, pladser ${k}, udfyldt ${out.filter(Boolean).length}, maske ok exe ${keptX} spil ${kept}`);
   if (process.env.NTSQ && name.startsWith(process.env.NTSQ)) NTSQ_STATS.lines.push(`  kandidater ${cand.map((s) => m.s32(s)).join(' ')}`);
   return v;

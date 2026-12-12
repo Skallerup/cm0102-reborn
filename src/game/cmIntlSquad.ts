@@ -10,7 +10,7 @@
 //  - select_squads_for_fixture 0x76bab0 (ved kampens oprettelse 0x5aa680 og 14 dage før 0x76b100): A-holdet, 'B' (+0x4d 0x100) eller U21 (+0x4d 0x200) for begge
 //    hold; en udtaget trup, hvis slutdato ligger højst 14 dage fra i dag, beholdes og forlænges til kampen.
 //  - select_squad 0x76c120: kandidaterne fra puljerne (skadesfri 0x62c400, ingen karrierestop 0x7a7eb0, klub, ikke på et andet landshold, U21 højst 23 år,
-//    spillere i 'B'-/U21-truppen kun efter deres slutdato, andet statsborgerskab kun når landet har højere omdømme +0x8e, Australiens omdømmegrænser
+//    spillere i 'B'-/U21-truppen kun efter deres slutdato, andet statsborgerskab kun når landet har højere omdømme +0x8e (ellers klubben i landets verdensdel og +0x85 ≥ 5), Australiens omdømmegrænser
 //    0x76c187), spillere i klubber i en anden verdensdel kun til venskabskampe mod et landshold med omdømme ≥ 0,8 · klubbens (0x76cce7) og til
 //    turneringskampe, når klubbens ligaomdømme · 0,7 ≤ turneringens (0x76cc6c); truppens skabelon (26/24/22 positionsmasker 0x76c76b) fordelt med 0x6e2000
 //    (assignSquad) og udvælgelsesværdien 0x6e2f20 (roleScore, flag 0x814 / 'B' 0x2100914 / U21 0x2000814); kun spillere, hvis positioner passer til pladsen,
@@ -23,8 +23,8 @@
 //    (0x53b3d0(staff +0x1a) – den første nationalitet) som uvenklub 0x547e70 (cmIntRetireNewGame); 0x547d30 springer ham over i udtagelsen
 //    (0x76cbe2), erstatningerne (0x776060) og 0x776380, og menneskets udtagelse 0x76db00 afviser ham med 0xa5b4c8 (0x76dc35, cmIntlRetiredFrom).
 // *Estimeret*: talrækken (cmRand i stedet for originalens rand), 0x53b620(+0x3d), karantæner i turneringen 0x55d270,
-// [this+0x24] (klubber med en kamp på dagen) og kontraktens +0x3d i venskabskampreglen, nøglelandet 0x9cf434 i puljens andet statsborgerskab, 23. plads i
-// slutrundeskabelonen (ikke sat i originalen – udeladt), andet statsborgerskabs +0x85-gren, afbud og erstatninger (0x775cd0/0x775f90 – skadede melder afbud, og
+// nøglelandet 0x9cf434 i puljens andet statsborgerskab, 23. plads i
+// slutrundeskabelonen (ikke sat i originalen – udeladt), afbud og erstatninger (0x775cd0/0x775f90 – skadede melder afbud, og
 // international.ts topUp fylder en trup under 16 eller uden målmand op af landets bedste og fyldspillerne), FIFA-ranglistens koefficient med én decimal
 // (world-filens `fifa`) og turneringernes klasse 0x48dd70 pr. vores turneringer (cmFifa.ts).
 import type { GameState, MatchReport, Player } from './types';
@@ -42,6 +42,7 @@ import { onHoliday } from './cmHoliday';
 import { addDisClub, dislikesClub, personIndex } from './cmRelations';
 import { natClubId } from './cmVirtual';
 import { CM_SETUP_INTRET } from './data/cmPreseason';
+import { cmNtClubTable } from './cmCalendar';
 
 /** skadetypernes kategori (0x9e7ad9 +0 – 0x62ec00) */
 const INJ_CAT = INJ_TYPES.map((t) => t[0]);
@@ -228,6 +229,55 @@ function onOtherDuty(g: GameState, pid: number, nation: number, slot: SquadSlot,
   return false;
 }
 
+/** kandidatfiltret i 0x76c120 (0x76cb65–0x76cf60) – pr. puljespiller; inddata som funktioner, hvor de er dyre (skyggen ntSquadAdapters.ts
+ *  fylder dem af oraklets billede) */
+export interface SquadCandFacts {
+  injured: boolean; retiring: boolean; hasClub: boolean; intlRetired: () => boolean; otherDuty: () => boolean; age: () => number; slot: SquadSlot;
+  fixture: SelFixture | { kind: string; h?: number; a?: number } | null; clubCont: number; myCont: number; clubRep: () => number; oppRep: () => number;
+  leagueRep: () => number | null; compRep: () => number | undefined; nation: number; n: number; caps: number; nation2: number | undefined;
+  myRep: number; nat1Rep: () => number; rep: () => number; minRep: number; maxRep: number;
+  /** 0x76cd44–0x76cd73 (venskabskampe): klubben står i [this+0x24] (kamp omkring landskampdagen, cmNtClubTable) og hovedkontraktens +0x3d > −10 */
+  clubBusy: () => boolean;
+  /** i landets A-trup (staff +0x24 = A-holdet og +0x5e & 4) */
+  inOwnA: () => boolean;
+  /** staff +0x24 ≠ 0: i en landsholdstrup (et hvilket som helst land/slot, til slutdatoen) */
+  inSquad: () => boolean;
+  /** landets +0x85 (cmNationBoard[n][1]) */
+  n85: () => number;
+}
+export function squadCandOk(x: SquadCandFacts): boolean {
+  if (x.injured || x.retiring || !x.hasClub) return false;
+  if (x.intlRetired()) return false;                                               // 0x76cbe2
+  if (x.otherDuty()) return false;
+  // 0x76cdf1–0x76ce3a: i landets A-trup (+0x24 = 0x53b3d0(land), +0x5e & 4) → 'B'/U21 (slot ≠ 0) ude (VM-slutrunden 0x9cf7a0 undtaget – vælges
+  // ikke med slot ≠ 0 hos os); A-holdets 0x76db00-svar 0 er ikke porteret
+  if (x.slot !== 0 && x.inOwnA()) return false;
+  if (x.slot === 2 && x.age() > 23) return false;
+  const f = x.fixture;
+  if (f && x.clubCont !== x.myCont && x.clubCont >= 0) {
+    if (f.kind === 'friendly') {
+      if (x.slot !== 0) return false;
+      if (x.clubRep() * 0.8 > x.oppRep()) return false;
+    } else {
+      const lr = x.leagueRep(), cr = x.compRep();
+      if (lr !== null && cr !== undefined && lr * 0.7 > cr) return false;
+    }
+  }
+  // 0x76cd44: venskabskampe (0x9cf668/0x9cf794/0x9cf798) – klubben i [this+0x24] og hovedkontrakten 0x4cf5a0 +0x3d > −10 (signed, 0x76cd6f)
+  if (f?.kind === 'friendly' && x.clubBusy()) return false;
+  // andet statsborgerskab (0x76ceed–0x76cf57): ingen landskampe, og landet har højere omdømme (+0x8e) end det første – ellers klubbens land
+  // (+0x39 → +0x53; uden land intet krav) i landets verdensdel (+0x71) og landets +0x85 ≥ 5
+  if (x.nation !== x.n) {
+    if (x.inSquad() || x.caps > 0 || x.nation2 !== x.n) return false;   // 0x76cef4: +0x24 ≠ 0 (i et landsholds trup) → ude
+    if (!(x.myRep > x.nat1Rep())) {
+      if (x.clubCont >= 0 && x.clubCont !== x.myCont) return false;
+      if (x.n85() < 5) return false;
+    }
+  }
+  const rep = x.rep();
+  return !(rep <= x.minRep || rep > x.maxRep);
+}
+
 /** 0x76c120(nation, slot, dato, kamp) – den nye trup (spiller-id'er) */
 export function selectSquad(g: GameState, n: number, slot: SquadSlot, f: SelFixture | null): CmSquad {
   const s = st(g);
@@ -242,35 +292,28 @@ export function selectSquad(g: GameState, n: number, slot: SquadSlot, f: SelFixt
   const myCont = contOf(g, n);
   const myRep = nationRepMem(g, n);
   const cands: Player[] = [];
+  // [this+0x24] (0x7775c0) er bygget for landskampdagen, før udtagelserne (0x76b100) – kun venskabskampenes filter læser den
+  const busy = f?.kind === 'friendly' ? cmNtClubTable(g, f.d) : null;
   const kinds = slot === 2 ? [1] : [0];
   for (const kind of kinds) {
     for (const grp of pool?.[kind] ?? []) {
       for (const id of grp) {
         const p = g.players[id];
-        if (!p || p.injury || p.cmRetire || !p.club) continue;
-        if (cmIntlRetiredFrom(g, p)) continue;                                        // 0x76cbe2
-        if (onOtherDuty(g, id, n, slot, date)) continue;
-        if (slot === 2 && ageOn(p.dob, date) > 23) continue;
-        const club = g.clubs[p.club];
-        const clubCont = club ? contOf(g, club.nation) : -1;
-        if (f && clubCont !== myCont && clubCont >= 0) {
-          if (f.kind === 'friendly') {
-            if (slot !== 0) continue;
-            const opp = f.h === n ? f.a : f.h;
-            if (clubRepMem(g, p.club) * 0.8 > (g.intl?.info?.[opp]?.rep ?? nationRepMem(g, opp))) continue;
-          } else {
-            const lr = clubDivRep(g, p.club), cr = g.cmCompRep?.[COMP_ID[f.kind] ?? -1];
-            if (lr !== null && cr !== undefined && lr * 0.7 > cr) continue;
-          }
-        }
-        // andet statsborgerskab: ingen landskampe, og landet har højere omdømme end det første (samme verdensdel og +0x85 ≥ 5 ikke porteret – se filhovedet)
-        if (p.nation !== n) {
-          if ((p.caps ?? 0) > 0 || p.cmNation2 !== n) continue;
-          if (!(myRep > nationRepMem(g, p.nation))) continue;
-        }
-        const rec = playerRecord(p);
-        const rep = s16(repW(rec, 9));
-        if (rep <= minRep || rep > maxRep) continue;
+        if (!p) continue;
+        const club = p.club ? g.clubs[p.club] : undefined;
+        const ok = squadCandOk({
+          injured: !!p.injury, retiring: !!p.cmRetire, hasClub: !!p.club, intlRetired: () => cmIntlRetiredFrom(g, p), otherDuty: () => onOtherDuty(g, id, n, slot, date),
+          age: () => ageOn(p.dob, date), slot, fixture: f, clubCont: club ? contOf(g, club.nation) : -1, myCont,
+          clubRep: () => clubRepMem(g, p.club), oppRep: () => { const opp = f!.h === n ? f!.a : f!.h; return g.intl?.info?.[opp]?.rep ?? nationRepMem(g, opp); },
+          leagueRep: () => clubDivRep(g, p.club), compRep: () => g.cmCompRep?.[COMP_ID[f!.kind] ?? -1],
+          nation: p.nation, n, caps: p.caps ?? 0, nation2: p.cmNation2, myRep, nat1Rep: () => nationRepMem(g, p.nation),
+          rep: () => s16(repW(playerRecord(p), 9)), minRep, maxRep,
+          inOwnA: () => { const q = s.sq[n]?.[0]; return !!q && q.until >= date && q.ids.includes(id); },
+          inSquad: () => Object.values(s.sq).some((l) => l.some((q) => !!q && q.until >= date && q.ids.includes(id))),
+          n85: () => g.cmNationBoard?.[n]?.[1] ?? 0,
+          clubBusy: () => !!busy?.get(p.club) && (p.cmContract ? s8(p.cmContract.b3d) > -10 : true),
+        });
+        if (!ok) continue;
         if (!cands.includes(p)) cands.push(p);
       }
     }
