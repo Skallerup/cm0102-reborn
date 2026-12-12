@@ -12,8 +12,9 @@
 import type { CmCtx } from '../../src/game/cmMem';
 import type { GameState, Player } from '../../src/game/types';
 import { ATTRS } from '../../src/game/attributes';
-import { updateFitness, recoverFatigue, chooseInjuryType, closeSeason, injuryStatus, currentInjury, fatigue, matchCondition, condition, dateGap, type CmFit, type FitCtx } from '../../src/game/cmFitness';
+import { applyMatchEffects, updateFitness, recoverFatigue, chooseInjuryType, closeSeason, injuryStatus, currentInjury, fatigue, matchCondition, condition, dateGap, type CmFit, type FitCtx } from '../../src/game/cmFitness';
 import type { PortAd } from './portAdapters';
+import type { X86 } from '../../src/game/cmGen/x86';
 
 type M = CmCtx['m'];
 const leap = (y: number) => ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 1 : 0);
@@ -116,6 +117,35 @@ function seasonCache(cp: CmCtx, b: Built) {
   m.w32(0xb63d30, v ? 0 : 1); m.w32(0xb63d2c, club);
   m.w32(0xb63d08, m.u32(0xae2c90)); m.w32(0xb63d0c, m.u32(0xae2c94));
 }
+
+// exact-postmatch3 (12/12): Injury::apply_match_effects 0x62c080 – blokporten 0x62c0df–0x62c1db (pr. kamptrupspiller: minutterne af resultatposten,
+// trætheden og 0x62bd10) → spillets applyMatchEffects med én post (ingen knocks i adapterens proces: skadegrenen 0x62c1db– kører oversat).
+// Registre ved blokken: edx = post +0x30 (posten à 0x49 bytes fra resultat +0x190, +0x625 pr. hold), cl = pladsen k, esi = staff, edi = resultatet
+// (+0x4c engine+0, +0x4d kampens længde), ebp = Injury, [esp+0x34] = fixture (+0x40 hjemmesidens førsteholdsflag). Ud: edi = post +0x30, ebx = fixture.
+// Minutterne (0x62c0df–0x62c127) er adapterens del (spillets svar er MatchLine.minutes fra kampmotoren); PMSAB=1: trætheden +1 (kontrol).
+export const PM_STATS = { n: 0, minutes: new Map<number, number>() };
+process.on('exit', () => { if (PM_STATS.n) console.log(`PM 0x62c0df: ${PM_STATS.n} spillere, minutter ${[...PM_STATS.minutes].sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k}:${v}`).join(' ')}`); });
+const s8b = (v: number) => (v << 24) >> 24;
+function matchEffectsBlock(cp: CmCtx, R: X86): number {
+  const m = cp.m, r30 = R.edx >>> 0, k = s8b(R.ecx & 0xff), res = R.edi >>> 0, st = R.esi >>> 0, fx = m.u32((R.esp + 0x34) >>> 0) >>> 0;
+  if (process.env.PMDBG) console.log(`PMDBG rec ${(m.u32(R.ebp >>> 0) >>> 0).toString(16)} k ${k} st ${st.toString(16)} id ${m.s32(st)} r30 ${r30.toString(16)} esp ${(R.esp>>>0).toString(16)} fx ${fx.toString(16)} ebp ${(R.ebp>>>0).toString(16)}`);
+  if (!st) return 0;
+  const played = () => s8b(m.u8(r30 + 4)) > -1 ? m.u8(r30 + 4) : s8b(m.u8(r30)) > -1 ? m.u8(r30) : m.u8(res + 0x4d);
+  let bl: number;
+  if (k < 11) bl = m.u8(res + 0x4c) ? 0x5a : played();
+  else { const al = m.u8(r30 + 2); bl = al === 0xff ? 0 : (played() - al) & 0xff; }
+  const b = build(cp, R.ebp >>> 0, m.s32(st), st);
+  (b.c.g as { cmFitStart?: string }).cmFitStart = iso(rdDate(m, 0xdd6ec8));
+  applyMatchEffects(b.c, [{ p: b.p, starter: k < 11, minutes: s8b(bl), cond: m.s16(r30 + 6), hurt: false }], m.u8(fx + 0x40) !== 0, -1);
+  if (process.env.PMSAB === '1' && b.p.cmFit) b.p.cmFit.fat += 1;
+  writeBack(cp, b);
+  PM_STATS.n++; PM_STATS.minutes.set(s8b(bl), (PM_STATS.minutes.get(s8b(bl)) ?? 0) + 1);
+  R.edi = r30 | 0; R.ebx = fx | 0; R.ecx = R.ebp;
+  // 0x62c1db–0x62c1e0 (ikke en egen etiket i den oversatte): mov al, [edi − 0x11] (resultat +0x1f, båret ud skadet); je 0x62c29f
+  R.eax = (R.eax & 0xffffff00) | m.u8(r30 - 0x11);
+  return m.u8(r30 - 0x11) ? 0x62c1e6 : 0x62c29f;
+}
+
 export function fitAdapters(closure: Set<number>): PortAd[] {
   const out: PortAd[] = [];
   const add = (adr: number, name: string, f: PortAd['f']) => { if (closure.has(adr)) out.push({ adr, name: `cmFitness.${name} (fitAdapters)`, f }); };
@@ -140,5 +170,6 @@ export function fitAdapters(closure: Set<number>): PortAd[] {
   add(0x62ce30, 'closeSeason', (cp, ecx, ar) => { FIT_STATS.calls++;
     if (!ar[0]) { FIT_STATS.nul++; return null as unknown as number; }
     const b = build(cp, ecx >>> 0, cp.m.s32(ar[0] >>> 0), ar[0]); return closeSeason(b.c, b.p) ? 1 : 0; });
+  if (closure.has(0x62c080)) out.push({ adr: 0x62c0df, name: 'cmFitness.applyMatchEffects (blok 0x62c0df–0x62c1db i 0x62c080)', blk: { pc: 0x62c0df, end: 0x62c1dc, f: matchEffectsBlock }, f: () => 0 } as PortAd);
   return out;
 }

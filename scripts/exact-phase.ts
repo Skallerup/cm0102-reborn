@@ -515,6 +515,8 @@ async function main() {
           for (let i = 0; i < 4096; i++) { const x = A ? A[i] : 0, y = B ? B[i] : 0, ad = (k << 12) + i; if (x !== y && !(ad >= 0xae2428 && ad < 0xae2430)) {   /* 0xae2428: 0x54cc30's statiske svar-Date (kladde) */ nb++; if (ex.length < 6) ex.push(`0x${((k << 12) + i).toString(16)} ${x.toString(16)}≠${y.toString(16)}`); } }
         }
         md += ` [hukommelse mod grundkørslen: ${nb} bytes${nb ? ' – ' + ex.join(', ') : ''}]`;
+        // MEMPG=1: forskellene pr. side (top 12) – til at skelne portens skrivninger fra bunkens/stakkens kladde
+        if (process.env.MEMPG) { const pg: [number, number][] = []; for (const k of new Set([...pa.keys(), ...pb.keys()])) { if (k >= 0x300 && k < 0x400) continue; const A = pa.get(k), B = pb.get(k); let n = 0; for (let i = 0; i < 4096; i++) if ((A ? A[i] : 0) !== (B ? B[i] : 0)) n++; if (n) pg.push([k, n]); } console.log('    MEMPG ' + pg.sort((x, y) => y[1] - x[1]).slice(0, 12).map(([k, n]) => `${(k << 12 >>> 0).toString(16)}:${n}`).join(' ')); }
       }
       console.log(`${hdr}: ${first || r.err ? 'AFVIGER' : 'ens'} (rand ${r.nr}/${R.length}, kald ${r.ne}/${E.length})${md}${first ? ' – ' + first.txt.slice(0, 320) : ''}${r.err ? ' – FEJL ' + r.err.slice(-220) : ''}${sh}`);
     }
