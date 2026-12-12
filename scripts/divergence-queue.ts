@@ -1,6 +1,6 @@
 // Automatisk opgavekø ud fra dag-for-dag-sammenligningen (ejerens beslutning 4/12).
 //
-//   npx tsx scripts/divergence-queue.ts [--from <measure-nøgle|fil>] [--no-where]
+//   npx tsx scripts/divergence-queue.ts [--from <measure-nøgle|fil>[,frø 2,frø 3]] [--no-where]
 //
 // Kører scripts/cm-day-lockstep.ts (WORLD = world bygget med CM_DBSIZE=2 i ~/.cache/cm-divergence, STEP=7 = ugentligt, JSON_STDOUT=1) mod oraklets
 // dagsbilleder (~/cm0102-engine/oracle/daysnap/s1-3.9.60-e1, nyheder via scripts/oracle-news.ts) gennem `node scripts/measure.mjs`, så den
@@ -51,8 +51,11 @@ function worldFor(sd: { seed: number; dir: string }): string {
 }
 function loadRaw1(sd: { seed: number; dir: string; step: number }): Raw {
   let out = '';
-  if (fromIx >= 0 && sd.seed === 1) {
-    const a = argv[fromIx + 1];
+  // --from k1[,k2,k3]: measure-nøgler/filer pr. frø i SEEDS-rækkefølgen (kun frø 1, når der er én)
+  const froms = fromIx >= 0 ? argv[fromIx + 1].split(',') : [];
+  const fi = froms.length > 1 ? SEEDS.indexOf(sd as (typeof SEEDS)[number]) : sd.seed === 1 ? 0 : -1;
+  if (fi >= 0 && froms[fi]) {
+    const a = froms[fi];
     out = existsSync(a) ? readFileSync(a, 'utf8') : execFileSync('node', [path.join(ROOT, 'scripts/measure.mjs'), '--show', a], { encoding: 'utf8', maxBuffer: 1 << 30 });
   } else {
     const world = worldFor(sd);
@@ -374,7 +377,10 @@ function analyse(raw: Raw): Row[] {
  *  relationernes 0x5d7107/0x5d7285 rammer kun person 0. Rydderen 0x867240 (cmWithdrawRequest) = exe'ens 0x10/1/4/8/0x100/0x80/0x10000, og 0x10000
  *  er 1/1 i begge frø. Frø 1 lig (4,41/4,41 ‰); 1 spiller ≈ 0,59 ‰ → 3–8 spillere pr. frø = spredning. dq-22 (fri ved udløb) har ikke samme årsag:
  *  0x3f800 indgår ikke i udløbet; slut 30/6 64/65, 69/49, 62/65 (kun frø 2 afviger). */
-const SETTLED: { re: RegExp; maxDay?: string; why: string }[] = [
+/** `ex`: kun når eksemplet matcher (og hvert frøs opgaverække er afgjort) – til generiske felter (nyheder), hvor kun én type er afgjort */
+const SETTLED: { re: RegExp; maxDay?: string; ex?: RegExp; why: string }[] = [
+  // 12/12 (dq-01, anden gang): nyhed 0x1779 type 2 = overtagelsen 0x59e940 af en tilfældig klub i landet (rand + saldo/formand) – parity.json
+  { re: /^nyheder: originalens nyhed \(kendt type\)/, ex: / 0x1779 cmfe\.h\.\* \[\d+,-?\d+,-?\d+,[27]\]/, why: 'afgjort (dq-01, 11+12/12): støj – nyhed 0x1779 type 2/7 = overtagelse 0x59e940/børsnotering af en tilfældig klub i landet (frø 1 klub 1422, frø 3 klub 1655 samme dag, frø 2 ingen); England-overtagelser pr. sæson vores 6/4/2 (formandsskift, fe-ours measure 8f2eb178864d/e24fb267d2f0/4232992875e8) mod oraklets 4/1/4 nyheder – inden for spredningen, porten 1:1' },
   { re: /^transfers: køb med sum £500k–2M/, why: 'afgjort (dq-01, 10/12): ingen 1:1-årsag – mangler hos PL/D1-købere (3 frø til 26/1 V|O 97|128, PL-forbrug −23 %), men spiller- og stabspladsernes budget +7 er ens begge sider (k7-slotdays ALLROLES, 14/7–3/11), så v0.48.75 (spillende trænere i halen) dræner ikke købene; fortegnet +7 % → −13 % er RNG-sti, ≥500k samlet −6 % = det kendte underskud i målvalget (parity tr-target, notes/dq-buy-NOTES.md r15)' },
   { re: /^transfers: køb med sum £100k–500k/, why: 'afgjort (dq-01, 9/12): ingen prisafvigelse – sum/værdi ved billedet før handlen pr. værdibånd ±10 % med blandede fortegn (3 frø, England, til 29/12); underskuddet (−11 %) er det samlede antal køb (−7 %, støj) – lockstep talte vores bånd i € (rettet til £) (notes/dq-buy-NOTES.md r14)' },
   { re: /trupstatus/, why: 'afgjort: støj/forældet – start −7 % = startplanens tilfældige inddata, 26/1 −2 %, rest = slutjunis salg (notes/dq02-NOTES.md, dq02c-NOTES.md)' },
@@ -471,7 +477,9 @@ function mergeSeeds(per: { seed: number; rows: Row[] }[]): Row[] {
     if (tasksN >= need) { base.verdict = 'opgave'; const t = xs.find((x) => x.r.verdict === 'opgave')!.r; Object.assign(base, { ...t, seeds: base.seeds }); }
     else { base.verdict = 'støj'; if (tasksN && !base.why) base.why = `kun frø ${xs.filter((x) => x.r.verdict === 'opgave').map((x) => x.seed).join(',')} afviger (${tasksN}/${n})`; else if (tasksN) base.why = `kun ${tasksN}/${n} frø afviger; ${base.why}`; }
     if (base.verdict === 'opgave' && base.dk && n >= 3) { const pv = pooledVerdict(base.dk, DIST_TOL[base.dk]); if (pv) { base.verdict = 'støj'; base.why = pv; } else base.why = `${base.why ? base.why + '; ' : ''}samlet dom: konsistent afvigelse i alle frø`; }
-    if (base.verdict === 'opgave') { const st = SETTLED.find((x) => x.re.test(base.field) && (!x.maxDay || base.day <= x.maxDay)); if (st) { base.verdict = 'støj'; base.why = st.why; } }
+    if (base.verdict === 'opgave') { const okFor = (x: (typeof SETTLED)[number], day: string, ex: string) => x.re.test(base.field) && (!x.maxDay || day <= x.maxDay) && (!x.ex || x.ex.test(ex));
+      // en `ex`-afgørelse gælder kun, når hvert frøs opgaverække selv er afgjort (af den eller en anden post for sin første dag/sit eksempel)
+      const st = SETTLED.find((x) => okFor(x, base.day, base.example) && (!x.ex || xs.filter((y) => y.r.verdict === 'opgave').every((y) => SETTLED.some((t) => okFor(t, y.r.day, y.r.example))))); if (st) { base.verdict = 'støj'; base.why = st.why; } }
     out.push(base);
   }
   const byQ = (a: Row, b: Row) => a.day.localeCompare(b.day) || b.impact - a.impact;

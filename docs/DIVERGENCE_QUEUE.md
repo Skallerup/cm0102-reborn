@@ -1,6 +1,6 @@
 # Divergenskø – dag for dag mod originalen
 
-Genereret 2026-12-11 af `scripts/divergence-queue.ts` på origin/main c88e2390; 52 ugentlige billeder 2001-07-14 → 2002-06-30 (England, Arsenal, frø 1+2+3 mod hver sit orakelfrø, 3.9.60, CM_DBSIZE=2, ORACLE_KEEP = oraklets personsæt). 1 opgaver, 129 støj. Data: `scripts/data/divergence-queue.json`. Regenerér: `npx tsx scripts/divergence-queue.ts` (kørslen caches af measure.mjs).
+Genereret 2026-12-12 af `scripts/divergence-queue.ts` på origin/main 7f9753cb; 52 ugentlige billeder 2001-07-14 → 2002-06-30 (England, Arsenal, frø 1+2+3 mod hver sit orakelfrø, 3.9.60, CM_DBSIZE=2, ORACLE_KEEP = oraklets personsæt). 0 opgaver, 130 støj. Data: `scripts/data/divergence-queue.json`. Regenerér: `npx tsx scripts/divergence-queue.ts` (kørslen caches af measure.mjs).
 
 Sortering: tidligste afvigelse (uge), derefter påvirkning (spids antal berørte × udholdenhed). Støj = tilfældige inddata, eller fordelingen (gns. vores/oraklet) er inden for ±6 % (tællinger ±3, andele ±0,02) på ≥ 75 % af billederne – en tilnærmelse til oraklets frøspredning. «Berørte» = afvigende/tjekkede første dag, spids = største antal en dag. Størrelse: XS ≤ 3 berørte, S < 20 eller < 2 %, M < 20 %, L ellers.
 
@@ -8,13 +8,11 @@ Sortering: tidligste afvigelse (uge), derefter påvirkning (spids antal berørte
 
 | # | første dag | felt | ejer (klub/person) | berørte | str. | parity-punkt | exe-funktioner (skriver feltet) | kode/noter | bemærkning |
 |---|---|---|---|---|---|---|---|---|---|
-| dq-01 | 2001-09-01 | nyheder: originalens nyhed (kendt type) findes hos os samme dag | 2001-08-31 0x1779 cmfe.h.* [1422,1116619 | 1/1 første dag, spids 2 | XS | news-scope:progress, news-freestaff:progress | 0x785d40 deliver_to_manager | src/game/cmIntlSquad.ts · ~/cm0102-engine/notes/news-list.md | [frø 1!,2!,3!] 2001-08-31 0x1779 cmfe.h.* [1422,11166195,5834605,2]: mangler hos os mod findes |
 
 ## Pr. område
 
 | område | første dag | opgaver | største | parity-punkter |
 |---|---|---|---|---|
-| nyheder | 2001-09-01 | 1 | dq-01 nyheder: originalens nyhed (kendt type) findes hos os samme dag | news-scope, news-freestaff |
 
 ## Støj (ikke opgaver)
 
@@ -130,6 +128,7 @@ Sortering: tidligste afvigelse (uge), derefter påvirkning (spids antal berørte
 | 2001-08-25 | tabel: samme førerhold | 1/1 første dag, spids 1 | afgjort: målefejl i tabPost (64037555), rest = kampprogram/støj (notes/dq28-NOTES.md) |
 | 2001-09-01 | økonomi: sæsonpost interestOut (£) | 38/46 billeder | samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 190385/231467/189413 mod oraklet 175168/232851/169676 (gns. pr. billede, frø 1/2/3) |
 | 2001-09-01 | transfers: kontrakt udløbet (fri) (England, siden spilstart) | 17/50 billeder | samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 19.5/19.9/16.1 mod oraklet 22.3/16.0/15.8 (gns. pr. billede, frø 1/2/3) |
+| 2001-09-01 | nyheder: originalens nyhed (kendt type) findes hos os samme dag | 1/1 første dag, spids 2 | afgjort (dq-01, 11+12/12): støj – nyhed 0x1779 type 2/7 = overtagelse 0x59e940/børsnotering af en tilfældig klub i landet (frø 1 klub 1422, frø 3 klub 1655 samme dag, frø 2 ingen); England-overtagelser pr. sæson vores 6/4/2 (formandsskift, fe-ours measure 8f2eb178864d/e24fb267d2f0/4232992875e8) mod oraklets 4/1/4 nyheder – inden for spredningen, porten 1:1 |
 | 2001-09-08 | transfers: køb med sum £500k–2M (England, siden spilstart) | 22/25 billeder | samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 34.8/23.7/35.4 mod oraklet 35.5/38.4/31.1 (gns. pr. billede, frø 1/2/3) |
 | 2001-09-15 | tabel: PL-resultat ens | 7/7 første dag, spids 87 | afgjort (dq-02, 11/12): støj – feltet sammenligner kun kampe med samme dato+hold begge sider (kampprogrammet afviger fra 18/8, cal-rng; rand-strømmen fra dag 1), så resultaterne kan ikke være ens; hel PL-sæson mål/kamp vores 2,94/2,81/2,82 mod oraklet 2,81/3,01/2,78 (3 frø, k7-goals measure c0dcc7191602/df4c4ccdce39/d05531e2fd49) |
 | 2001-09-15 | transfers: leje slut (England, siden spilstart) | 38/51 billeder | afgjort: lån parkeret (notes/dq02d-NOTES.md, dq03b-NOTES.md) |

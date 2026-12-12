@@ -1,37 +1,12 @@
 {
- "generated": "2026-12-11",
- "ref": "c88e2390",
+ "generated": "2026-12-12",
+ "ref": "7f9753cb",
  "days": [
   "2001-07-14",
   "2002-06-30"
  ],
  "count": 52,
- "tasks": [
-  {
-   "kind": "felt",
-   "day": "2001-09-01",
-   "field": "nyheder: originalens nyhed (kendt type) findes hos os samme dag",
-   "area": "nyheder",
-   "owner": "2001-08-31 0x1779 cmfe.h.* [1422,1116619",
-   "affected": "1/1 første dag, spids 2",
-   "peakFrac": 1,
-   "peakBad": 2,
-   "daysBad": 12,
-   "size": "XS",
-   "impact": 1.1,
-   "parity": "news-scope, news-freestaff",
-   "parityStatus": "news-scope:progress, news-freestaff:progress",
-   "fns": [
-    "0x785d40 deliver_to_manager"
-   ],
-   "where": "src/game/cmIntlSquad.ts · ~/cm0102-engine/notes/news-list.md",
-   "verdict": "opgave",
-   "why": "",
-   "example": "2001-08-31 0x1779 cmfe.h.* [1422,11166195,5834605,2]: mangler hos os mod findes",
-   "id": "dq-01",
-   "seeds": "1!,2!,3!"
-  }
- ],
+ "tasks": [],
  "noise": [
   {
    "kind": "felt",
@@ -50,7 +25,7 @@
    "fns": [
     "0x5d38f9 udvikling"
    ],
-   "where": "src/game/cmDevelop.ts · ~/cm0102-engine/notes/cm-development.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alex Allen (Gainsborough Trinity): corners 9/3",
@@ -74,7 +49,7 @@
    "fns": [
     "0x5d38f9 udvikling"
    ],
-   "where": "src/game/cmDevelop.ts · ~/cm0102-engine/notes/cm-development.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alex Allen (Gainsborough Trinity): anticipation -32/-60 crossing -62/-60 decisions -42/-50",
@@ -100,7 +75,7 @@
     "0x5d6d10 moral",
     "0x6b74a0 efter kampen"
    ],
-   "where": "src/game/cmFine.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «spiller: moral (+0x45)» inden for spredningen på 52/52 billeder",
    "example": "Kieron Dyer (Newcastle United): 10 mod 11",
@@ -124,7 +99,7 @@
    "fns": [
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmContract.ts · ~/cm0102-engine/notes/contract-manager.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: dag 1-punkt – spillerattributter trækkes ved indlæsningen (notes/dq01-NOTES.md)",
    "example": "Mark Allen (Birmingham City): 0 mod -1",
@@ -149,7 +124,7 @@
     "0x62c080 kondition/skade",
     "0x62c400 skadestatus"
    ],
-   "where": "src/game/cmFitness.ts · ~/cm0102-engine/notes/agent-notes/agent-a0202f53071c19313.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alex Allen (Gainsborough Trinity): 8575 mod 8725",
@@ -173,7 +148,7 @@
    "fns": [
     "staffStateDaily"
    ],
-   "where": "src/game/cmPlayerData.ts · ~/cm0102-engine/notes/staff-state.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «spiller: indkøringsbyte (række +0xa)» inden for spredningen på 52/52 billeder",
    "example": "Chris Allen (Slough Town): 9 mod 11",
@@ -198,7 +173,7 @@
     "0x62c080 kondition/skade",
     "0x62c400 skadestatus"
    ],
-   "where": "src/game/cmFitness.ts · ~/cm0102-engine/notes/agent-notes/agent-a0202f53071c19313.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «kondition: kampkondition (Injury +0xa)» inden for spredningen på 52/52 billeder",
    "example": "Kieron Dyer (Newcastle United): 10000 mod 7694",
@@ -222,7 +197,7 @@
    "fns": [
     "cmRepMem / cmClubRep (omdømme +9/+0xb/+0xd, +0x80)"
    ],
-   "where": "src/game/cmBTeam.ts · ~/cm0102-engine/notes/dq03-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alex Allen (Gainsborough Trinity): 950,950,400 mod 1300,1300,400",
@@ -246,7 +221,7 @@
    "fns": [
     "0x5d38f9 udvikling"
    ],
-   "where": "src/game/cmDevelop.ts · ~/cm0102-engine/notes/cm-development.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «spiller: CA» inden for spredningen på 52/52 billeder",
    "example": "Steve Brown (Charlton Athletic): 91 mod 78",
@@ -270,7 +245,7 @@
    "fns": [
     "0x4ca6d0 bonusserne"
    ],
-   "where": "src/game/clauses.ts · ~/cm0102-engine/notes/cm-player-data.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «kontrakt: assistbonus (£, andel med)» inden for spredningen på 52/52 billeder",
    "example": "Daniel Allen (Forest Green Rovers): 30 mod 29",
@@ -294,7 +269,7 @@
    "fns": [
     "0x4d0c60 spillerværdi"
    ],
-   "where": "src/game/cmGen/f_4d0c60.ts · ~/cm0102-engine/notes/board/notes-F-rep.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alex Allen (Gainsborough Trinity): 11855 mod 6435",
@@ -318,7 +293,7 @@
    "fns": [
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmContract.ts · ~/cm0102-engine/notes/contract-manager.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alex Allen (Gainsborough Trinity): 2005-06-01 mod 2005-06-15",
@@ -342,7 +317,7 @@
    "fns": [
     "cmRepMem / cmClubRep (omdømme +9/+0xb/+0xd, +0x80)"
    ],
-   "where": "src/game/cmBTeam.ts · ~/cm0102-engine/notes/dq03-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «spiller: omdømme aktuel (+0xb)» inden for spredningen på 52/52 billeder",
    "example": "Aaron Hughes (Newcastle United): 2750,2750,350 mod 3250,3250,349",
@@ -366,7 +341,7 @@
    "fns": [
     "0x5d38f9 udvikling"
    ],
-   "where": "src/game/cmDevelop.ts · ~/cm0102-engine/notes/cm-development.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alex Allen (Gainsborough Trinity): 60 mod 10",
@@ -391,7 +366,7 @@
     "0x864550 kontraktens løn",
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmBoardInterest.ts · ~/cm0102-engine/notes/agent-notes/staff-r16/ow.ts",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alex Allen (Gainsborough Trinity): 235 mod 201",
@@ -415,7 +390,7 @@
    "fns": [
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmContract.ts · ~/cm0102-engine/notes/contract-manager.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «kontrakt: andel fornyet siden start (samme klub)» inden for spredningen på 52/52 billeder",
    "example": "Nicky Banger (Plymouth Argyle): 2002-08-04 mod 2003-06-07",
@@ -440,7 +415,7 @@
     "0x4c7ac0 CONTRACT_MANAGER::daily_update",
     "transferlisten"
    ],
-   "where": "src/game/cmTransferList.ts · ~/cm0102-engine/notes/transfer-list.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «kontrakt: trupstatus 7 (andel)» inden for spredningen på 52/52 billeder",
    "example": "Rory Allen (Portsmouth): 7 mod 6",
@@ -465,7 +440,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x8c0080 salg/leje"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «spiller: klubløse i hukommelsen (alle)» inden for spredningen på 48/52 billeder",
    "example": "Matthew Rosier (-): - mod Southampton",
@@ -489,7 +464,7 @@
    "fns": [
     "0x4ca6d0 bonusserne"
    ],
-   "where": "src/game/clauses.ts · ~/cm0102-engine/notes/cm-player-data.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «kontrakt: målbonus (£, andel med)» inden for spredningen på 52/52 billeder",
    "example": "Bradley Allen (Grimsby Town): 117 mod 83",
@@ -513,7 +488,7 @@
    "fns": [
     "0x4d0c60 spillerværdi"
    ],
-   "where": "src/game/cmGen/f_4d0c60.ts · ~/cm0102-engine/notes/board/notes-F-rep.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «spiller: værdi (£)» inden for spredningen på 52/52 billeder",
    "example": "Andreas Dahl (Coventry City): 77723 mod 109939",
@@ -538,7 +513,7 @@
     "0x864550 kontraktens løn",
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmBoardInterest.ts · ~/cm0102-engine/notes/agent-notes/staff-r16/ow.ts",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «kontrakt: ugeløn (£)» inden for spredningen på 52/52 billeder",
    "example": "Andreas Dahl (Coventry City): 524 mod 254",
@@ -562,7 +537,7 @@
    "fns": [
     "0x5d38f9 udvikling"
    ],
-   "where": "src/game/cmDevelop.ts · ~/cm0102-engine/notes/cm-development.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Alex Allen (Gainsborough Trinity): 8 mod 2",
@@ -587,7 +562,7 @@
     "0x4c7ac0 CONTRACT_MANAGER::daily_update",
     "transferlisten"
    ],
-   "where": "src/game/cmTransferList.ts · ~/cm0102-engine/notes/transfer-list.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort som dag 1-punkt: oraklets 14/7-billede er efter startplanen med tilfældige inddata; lejelisten 26/1 428 mod 449 (notes/dq03-NOTES.md)",
    "example": "Rory Allen (Portsmouth): false mod true",
@@ -612,7 +587,7 @@
     "0x4c7ac0 CONTRACT_MANAGER::daily_update",
     "transferlisten"
    ],
-   "where": "src/game/cmTransferList.ts · ~/cm0102-engine/notes/transfer-list.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Paul Jones (Colwyn Bay): 2 mod 1",
@@ -637,7 +612,7 @@
     "0x62c080 kondition/skade",
     "0x62c400 skadestatus"
    ],
-   "where": "src/game/cmFitness.ts · ~/cm0102-engine/notes/agent-notes/agent-a0202f53071c19313.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «skade: andel skadede» inden for spredningen på 52/52 billeder",
    "example": "Stuart Edwards (Leeds United): type 35 mod -",
@@ -661,7 +636,7 @@
    "fns": [
     "0x4ca6d0 bonusserne"
    ],
-   "where": "src/game/clauses.ts · ~/cm0102-engine/notes/cm-player-data.md",
+   "where": "",
    "verdict": "støj",
    "why": "kun 1/3 frø afviger; fordelingen «kontrakt: clean sheetbonus (£, andel med)» inden for spredningen på 52/52 billeder",
    "example": "Andy Banks (Bishop Auckland): 32 mod 30",
@@ -686,7 +661,7 @@
     "0x62c080 kondition/skade",
     "0x62c400 skadestatus"
    ],
-   "where": "src/game/cmFitness.ts · ~/cm0102-engine/notes/agent-notes/agent-a0202f53071c19313.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «kondition: Fitness (Injury +8)» inden for spredningen på 52/52 billeder",
    "example": "Tony Roberts (Dagenham and Redbridge): 8650 mod 8425",
@@ -710,7 +685,7 @@
    "fns": [
     "0x5d38f9 udvikling"
    ],
-   "where": "src/game/cmDevelop.ts · ~/cm0102-engine/notes/cm-development.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «spiller: PA ≠ databasens (andel)» inden for spredningen på 52/52 billeder",
    "example": "Carlos Edwards (Wrexham): 113 mod 135",
@@ -734,7 +709,7 @@
    "fns": [
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmContract.ts · ~/cm0102-engine/notes/contract-manager.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: støj – byttede klubløs-signeringer 19–20/7 (orig 4, vi 3, alle uden CA/egenskaber i databasen) + Palmer fritstillet 15/7 af planen; som dq-12 (notes/dq12-contract-exists.md, dq0203-NOTES.md)",
    "example": "Matthew Rosier (-): nej mod ja",
@@ -758,7 +733,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Arsenal: 24674747 mod 27526742",
@@ -783,7 +758,7 @@
     "0x68f9c0 MANAGER_MANAGER",
     "0x68a850 tillid"
    ],
-   "where": "src/game/cmBoard.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «bestyrelse: w6 tillid» inden for spredningen på 52/52 billeder",
    "example": "Arsenal: 7354 mod 6715",
@@ -808,7 +783,7 @@
     "0x68f9c0 MANAGER_MANAGER",
     "0x68a850 tillid"
    ],
-   "where": "src/game/cmBoard.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «bestyrelse: w8» inden for spredningen på 52/52 billeder",
    "example": "Arsenal: 7414 mod 6818",
@@ -833,7 +808,7 @@
     "0x68f9c0 MANAGER_MANAGER",
     "0x68a850 tillid"
    ],
-   "where": "src/game/cmBoard.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «bestyrelse: wa» inden for spredningen på 52/52 billeder",
    "example": "Arsenal: 6382 mod 6411",
@@ -858,7 +833,7 @@
     "0x68f9c0 MANAGER_MANAGER",
     "0x68a850 tillid"
    ],
-   "where": "src/game/cmBoard.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «bestyrelse: wc» inden for spredningen på 52/52 billeder",
    "example": "Arsenal: 6835 mod 6650",
@@ -883,7 +858,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «klub: truppens størrelse» inden for spredningen på 52/52 billeder",
    "example": "Southampton: 45 mod 46",
@@ -907,7 +882,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "kun 1/3 frø afviger; fordelingen «økonomi: sæsonpost tv (£)» inden for spredningen på 43/52 billeder",
    "example": "Aston Villa: 0 mod 62500",
@@ -931,7 +906,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: ugens lønsum (£)» inden for spredningen på 52/52 billeder",
    "example": "Aston Villa: 353403 mod 360981",
@@ -955,7 +930,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost gate (£)» inden for spredningen på 45/49 billeder",
    "example": "Aston Villa: 269466 mod 37187",
@@ -979,7 +954,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "kun 1/3 frø afviger; fordelingen «økonomi: sæsonpost bonuses (£)» inden for spredningen på 46/49 billeder",
    "example": "Aston Villa: 2283 mod 872",
@@ -1004,7 +979,7 @@
     "0x68f9c0 MANAGER_MANAGER",
     "0x68a850 tillid"
    ],
-   "where": "src/game/cmBoard.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "Barnsley: 12 mod 11",
@@ -1027,7 +1002,7 @@
    "fns": [
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmContract.ts · ~/cm0102-engine/notes/contract-manager.md",
+   "where": "",
    "verdict": "støj",
    "why": "kun 1/3 frø afviger; uden for spredningen på 39/52 billeder",
    "example": "2001-07-14: -0.21 mod -0.18",
@@ -1054,7 +1029,7 @@
     "0x68f9c0 MANAGER_MANAGER",
     "0x8c9720 job"
    ],
-   "where": "src/game/cmBoard.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort som dag 1-punkt: oraklets 14/7-billede har dagens kampe/ansættelser (notes/dq06-rep80-NOTES.md)",
    "example": "Exeter City: Sammy Lyons mod -",
@@ -1079,7 +1054,7 @@
     "0x4c7ac0 CONTRACT_MANAGER::daily_update",
     "transferlisten"
    ],
-   "where": "src/game/cmTransferList.ts · ~/cm0102-engine/notes/transfer-list.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort som dag 1-punkt: startplanen 0x83a1b0 → 0x83db75 (judge + rec +0xb/+0xf) på tilfældige indlæsningsværdier; 14/7 7 kun hos os / 3 kun i originalen, 9/10 uden CA/egenskaber i databasen, konstant ~10 til 28/7 (notes/dq0203-NOTES.md)",
    "example": "Ian Andrews (Leicester City): true mod false",
@@ -1127,7 +1102,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: støj – enkelthandler kan ikke matche, attributter trækkes med rand ved indlæsning; fordelingerne er inden for spredningen (notes/dq0607-NOTES.md)",
    "example": "2001-07-19 Marcus Benson → West Bromwich Albion mod ingen handel",
@@ -1152,7 +1127,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: støj – enkelthandler kan ikke matche, attributter trækkes med rand ved indlæsning; fordelingerne er inden for spredningen (notes/dq0607-NOTES.md)",
    "example": "2001-07-16 John Karelse → Sparta: ingen mod 2001-07-16 → Sparta",
@@ -1178,7 +1153,7 @@
     "0x5d6d10 moral",
     "0x6b74a0 efter kampen"
    ],
-   "where": "src/game/cmFine.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 0.46/0.43/0.46 mod oraklet 0.47/0.45/0.45 (gns. pr. billede, frø 1/2/3)",
    "example": "Graeme Power (Exeter City): 0 mod 10",
@@ -1204,7 +1179,7 @@
    "fns": [
     "0x5d38f9 udvikling"
    ],
-   "where": "src/game/cmDevelop.ts · ~/cm0102-engine/notes/cm-development.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «udvikling: andel med ændret intern egenskab» inden for spredningen på 50/52 billeder",
    "example": "Gary Fletcher (Leyton Orient): anticipation -23/-24 crossing -28/-29 dribbling 2/1",
@@ -1228,7 +1203,7 @@
    "fns": [
     "0x5d38f9 udvikling"
    ],
-   "where": "src/game/cmDevelop.ts · ~/cm0102-engine/notes/cm-development.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «udvikling: andel med ændret direkte egenskab» inden for spredningen på 52/52 billeder",
    "example": "Marcus Bent (Blackburn Rovers): consistency 11/10",
@@ -1252,7 +1227,7 @@
    "fns": [
     "cmRepMem / cmClubRep (omdømme +9/+0xb/+0xd, +0x80)"
    ],
-   "where": "src/game/cmBTeam.ts · ~/cm0102-engine/notes/dq03-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: gns. over frøene inden for spredningen (43.3 %); vores -9.05/-6.98/-3.90 mod oraklet -10.8/-12.5/-11.8 (gns. pr. billede, frø 1/2/3)",
    "example": "Aston Villa: 7000 mod 7034",
@@ -1278,7 +1253,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "kun 1/3 frø afviger; fordelingen «økonomi: sæsonpost signOn (£)» inden for spredningen på 48/51 billeder",
    "example": "Aston Villa: 0 mod 597614",
@@ -1302,7 +1277,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost sold uden managerens klub (£)» inden for spredningen på 47/51 billeder",
    "example": "Birmingham City: 547076 mod 0",
@@ -1326,7 +1301,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost bought (£)» inden for spredningen på 47/51 billeder",
    "example": "Aston Villa: 0 mod 8678359",
@@ -1350,7 +1325,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost merch (£)» inden for spredningen på 48/50 billeder",
    "example": "Arsenal: 279923 mod 452172",
@@ -1375,7 +1350,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: støj – enkelthandler kan ikke matche, attributter trækkes med rand ved indlæsning; fordelingerne er inden for spredningen (notes/dq0607-NOTES.md)",
    "example": "2001-07-21: 2.00 mod 51.00",
@@ -1402,7 +1377,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 71.5/51.0/54.4 mod oraklet 50.0/64.6/57.8 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-07-21: 12.00 mod 7.00",
@@ -1429,7 +1404,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 77.6/69.0/76.8 mod oraklet 104/71.5/62.4 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-07-21: 3.00 mod 11.00",
@@ -1455,7 +1430,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost wages (£)» inden for spredningen på 50/50 billeder",
    "example": "Gillingham: 79462 mod 75414",
@@ -1481,7 +1456,7 @@
     "0x5d6d10 moral",
     "0x6b74a0 efter kampen"
    ],
-   "where": "src/game/cmFine.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: dq-08 rettet; rest = bit-andele inden for oraklets spredning (notes/dq08)",
    "example": "2001-07-21: 0.00 mod 0.80",
@@ -1508,7 +1483,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x7a59e0 PLAYER_REGEN"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 67.2/75.8/76.3 mod oraklet 72.3/75.0/72.4 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-07-21: 14.00 mod 19.00",
@@ -1537,7 +1512,7 @@
     "venskabskampenes indskiftninger",
     "0x5d38f9 udvikling (1:1, inddata A = kampe)"
    ],
-   "where": "src/game/cmContention.ts · ~/cm0102-engine/notes/6dbc50-pick-team.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 0.93/0.55/0.91 mod oraklet 0.81/0.71/0.88 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-07-21: 0.01 mod 0.06",
@@ -1564,7 +1539,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "kun 1/3 frø afviger; uden for spredningen på 20/51 billeder",
    "example": "2001-07-21: 0.00 mod 4.00",
@@ -1593,7 +1568,7 @@
     "venskabskampenes indskiftninger",
     "0x5d38f9 udvikling (1:1, inddata A = kampe)"
    ],
-   "where": "src/game/cmContention.ts · ~/cm0102-engine/notes/6dbc50-pick-team.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 47/52 billeder",
    "example": "2001-07-21: 0.12 mod 0.08",
@@ -1641,7 +1616,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 44/49 billeder",
    "example": "2001-07-21: -54476.11 mod -40310.27",
@@ -1689,7 +1664,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 47/51 billeder",
    "example": "2001-07-21: 392566.79 mod 1186719.03",
@@ -1784,7 +1759,7 @@
     "0x4c7ac0 CONTRACT_MANAGER::daily_update",
     "transferlisten"
    ],
-   "where": "src/game/cmTransferList.ts · ~/cm0102-engine/notes/transfer-list.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: støj – rand(20)-tidspunktet for 0x10 (R4) + lockstep én 0x5ce2d0-dag bagud; 0x4d8720-værdien porteret (notes/dq08c-NOTES.md)",
    "example": "Andy Roberts (Wimbledon): false mod true",
@@ -1809,7 +1784,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x8c0080 salg/leje"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: status/udlån – støj + parkeret (notes/dq02c/d-NOTES.md, dq03b-NOTES.md)",
    "example": "Aaron Hughes (Newcastle United): - mod leje",
@@ -1834,7 +1809,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 87.5/65.0/68.5 mod oraklet 72.4/72.6/66.9 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-07-28: 18.00 mod 12.00",
@@ -1861,7 +1836,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x7a59e0 PLAYER_REGEN"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 14.4/19.9/24.4 mod oraklet 20.3/15.8/20.2 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-07-28: 7.00 mod 11.00",
@@ -1912,7 +1887,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 47.0/43.4/50.9 mod oraklet 51.5/58.7/44.3 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-07-28: 10.00 mod 5.00",
@@ -1939,7 +1914,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x8c0080 salg/leje"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 156/141/164 mod oraklet 155/147/148 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-07-28: 10.00 mod 6.00",
@@ -1966,7 +1941,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 412/346/376 mod oraklet 398/401/367 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-07-28: 83.00 mod 73.00",
@@ -1994,7 +1969,7 @@
     "0x5d6d10 moral",
     "0x6b74a0 efter kampen"
    ],
-   "where": "src/game/cmFine.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 44/52 billeder",
    "example": "2001-07-28: 0.20 mod 0.60",
@@ -2019,7 +1994,7 @@
    "fns": [
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmContract.ts · ~/cm0102-engine/notes/contract-manager.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 21/26 billeder",
    "example": "2001-07-28: 0.00 mod 0.59",
@@ -2045,7 +2020,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x7a59e0 PLAYER_REGEN"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 49/51 billeder",
    "example": "2001-07-28: 1.00 mod 8.00",
@@ -2116,7 +2091,7 @@
    "fns": [
     "0x785d40 deliver_to_manager"
    ],
-   "where": "src/game/cmIntlSquad.ts · ~/cm0102-engine/notes/news-list.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort (dq-02/dq-03, 9/12): støj – 0xfa8-handlerne mellem andre klubber er de samme spillere på andre dage; Carson-ansættelsens dag = 0x84a697-lodtrækningen (divergence-queue.ts 9/12)",
    "example": "2001-07-27: 0 () mod 1 (0x7d1×1)",
@@ -2140,7 +2115,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost otherOut (£)» inden for spredningen på 46/46 billeder",
    "example": "Arsenal: 28104 mod 57305",
@@ -2164,7 +2139,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost interestIn uden managerens klub (£)» inden for spredningen på 39/46 billeder",
    "example": "Arsenal: 38279 mod 50098",
@@ -2188,7 +2163,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost otherIn (£)» inden for spredningen på 46/46 billeder",
    "example": "Arsenal: 24706 mod 17014",
@@ -2212,7 +2187,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: gns. over frøene inden for spredningen (-4.4 %); vores 84851/216268/40233 mod oraklet 91929/220304/44760 (gns. pr. billede, frø 1/2/3)",
    "example": "Brentford: 34461 mod 24754",
@@ -2238,7 +2213,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost maintenance (£)» inden for spredningen på 42/46 billeder",
    "example": "Barnsley: 42412 mod 50090",
@@ -2262,7 +2237,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 1887415/1008870/1898650 mod oraklet 2138194/957209/3186251 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-08-04: 414758.53 mod 148171.41",
@@ -2289,7 +2264,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x8c0080 salg/leje"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: status/udlån – støj + parkeret (notes/dq02c/d-NOTES.md, dq03b-NOTES.md)",
    "example": "Alan Miller (Swansea City): Swansea City mod Brighton and Hove Albion",
@@ -2315,7 +2290,7 @@
     "0x5d6d10 moral",
     "0x6b74a0 efter kampen"
    ],
-   "where": "src/game/cmFine.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 0.46/0.79/0.49 mod oraklet 0.49/0.00/0.05 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-08-04: 0.00 mod 0.20",
@@ -2341,7 +2316,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost investments uden klubber med begivenheder (£)» inden for spredningen på 46/46 billeder",
    "example": "Aston Villa: 12170 mod 10973",
@@ -2366,7 +2341,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 265/235/247 mod oraklet 266/261/243 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-08-04: 81.00 mod 71.00",
@@ -2392,7 +2367,7 @@
    "fns": [
     "0x785d40 deliver_to_manager"
    ],
-   "where": "src/game/cmIntlSquad.ts · ~/cm0102-engine/notes/news-list.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: støj – følger udviklingen/handlerne (notes/dq16-NOTES.md)",
    "example": "2001-08-03 transfer.o.1 {\"to\":\"Charlton\",\"from\":\"Liverpool\",\"player\":\"Gary McAlliste: findes mod mangler (0xfa8)",
@@ -2417,7 +2392,7 @@
     "0x68f9c0 MANAGER_MANAGER",
     "0x68a850 tillid"
    ],
-   "where": "src/game/cmBoard.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «bestyrelse: tabelpost +0x73 (placering nu)» inden for spredningen på 52/52 billeder",
    "example": "Barnsley: 3 mod 6 (1 kampe)",
@@ -2442,7 +2417,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x7a59e0 PLAYER_REGEN"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 41.5/41.6/35.2 mod oraklet 34.8/44.5/37.4 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-08-11: 20.00 mod 15.00",
@@ -2469,7 +2444,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 103/81.7/92.3 mod oraklet 92.0/102/91.2 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-08-11: 34.00 mod 26.00",
@@ -2496,7 +2471,7 @@
     "0x68f9c0 MANAGER_MANAGER",
     "0x68a850 tillid"
    ],
-   "where": "src/game/cmBoard.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «bestyrelse: tabelpost kampe (+4)» inden for spredningen på 51/52 billeder",
    "example": "Crystal Palace: 1 mod 0",
@@ -2522,7 +2497,7 @@
     "0x5d6d10 moral",
     "0x6b74a0 efter kampen"
    ],
-   "where": "src/game/cmFine.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: dq-08 rettet; rest = bit-andele inden for oraklets spredning (notes/dq08)",
    "example": "2001-08-11: 0.20 mod 0.40",
@@ -2548,7 +2523,7 @@
    "fns": [
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmContract.ts · ~/cm0102-engine/notes/contract-manager.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 50/52 billeder",
    "example": "2001-08-11: 0.70 mod 0.90",
@@ -2574,7 +2549,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 94.8/88.6/85.8 mod oraklet 86.4/84.8/94.6 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-08-18: 45.00 mod 39.00",
@@ -2600,7 +2575,7 @@
    "fns": [
     "0x785d40 deliver_to_manager"
    ],
-   "where": "src/game/cmIntlSquad.ts · ~/cm0102-engine/notes/news-list.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 46/52 billeder",
    "example": "2001-08-18: 5.00 mod 1.00",
@@ -2625,7 +2600,7 @@
    "fns": [
     "0x685640 kampprogrammet"
    ],
-   "where": "src/game/cmCalendar.ts · ~/cm0102-engine/notes/exact-day/NOTES-tv.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: målefejl i tabPost (64037555), rest = kampprogram/støj (notes/dq28-NOTES.md)",
    "example": "2001-08-18 Arsenal–West Ham United mangler hos os",
@@ -2649,7 +2624,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost prize (£)» inden for spredningen på 36/43 billeder",
    "example": "Barnsley: 3480 mod 0",
@@ -2674,7 +2649,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 115/112/113 mod oraklet 116/107/97.0 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-08-25: 31.00 mod 23.00",
@@ -2701,7 +2676,7 @@
     "0x6b98c0 run_match_steps",
     "0x685640 kampprogrammet"
    ],
-   "where": "src/game/cmReserves.ts · ~/cm0102-engine/notes/advantage-knock.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: målefejl i tabPost (64037555), rest = kampprogram/støj (notes/dq28-NOTES.md)",
    "example": "Middlesbrough 6 mod 3",
@@ -2726,7 +2701,7 @@
     "0x6b98c0 run_match_steps",
     "0x685640 kampprogrammet"
    ],
-   "where": "src/game/cmReserves.ts · ~/cm0102-engine/notes/advantage-knock.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: målefejl i tabPost (64037555), rest = kampprogram/støj (notes/dq28-NOTES.md)",
    "example": "Fulham mod Derby County (20 hold)",
@@ -2750,7 +2725,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 190385/231467/189413 mod oraklet 175168/232851/169676 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-09-01: 118078.59 mod 130011.04",
@@ -2777,13 +2752,37 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (2+/1−); vores 19.5/19.9/16.1 mod oraklet 22.3/16.0/15.8 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-09-01: 1.00 mod 5.00",
    "bias": "-27 % (vores − orakel)",
    "dk": "transfers: kontrakt udløbet (fri) (England, siden spilstart)",
    "id": "dq-42",
+   "seeds": "1!,2!,3!"
+  },
+  {
+   "kind": "felt",
+   "day": "2001-09-01",
+   "field": "nyheder: originalens nyhed (kendt type) findes hos os samme dag",
+   "area": "nyheder",
+   "owner": "2001-08-31 0x1779 cmfe.h.* [1422,1116619",
+   "affected": "1/1 første dag, spids 2",
+   "peakFrac": 1,
+   "peakBad": 2,
+   "daysBad": 12,
+   "size": "XS",
+   "impact": 1.1,
+   "parity": "news-scope, news-freestaff",
+   "parityStatus": "news-scope:progress, news-freestaff:progress",
+   "fns": [
+    "0x785d40 deliver_to_manager"
+   ],
+   "where": "",
+   "verdict": "støj",
+   "why": "afgjort (dq-01, 11+12/12): støj – nyhed 0x1779 type 2/7 = overtagelse 0x59e940/børsnotering af en tilfældig klub i landet (frø 1 klub 1422, frø 3 klub 1655 samme dag, frø 2 ingen); England-overtagelser pr. sæson vores 6/4/2 (formandsskift, fe-ours measure 8f2eb178864d/e24fb267d2f0/4232992875e8) mod oraklets 4/1/4 nyheder – inden for spredningen, porten 1:1",
+   "example": "2001-08-31 0x1779 cmfe.h.* [1422,11166195,5834605,2]: mangler hos os mod findes",
+   "id": "dq-43",
    "seeds": "1!,2!,3!"
   },
   {
@@ -2804,7 +2803,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 34.8/23.7/35.4 mod oraklet 35.5/38.4/31.1 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-09-08: 13.00 mod 17.00",
@@ -2831,7 +2830,7 @@
     "0x6b98c0 run_match_steps",
     "0x685640 kampprogrammet"
    ],
-   "where": "src/game/cmReserves.ts · ~/cm0102-engine/notes/advantage-knock.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort (dq-02, 11/12): støj – feltet sammenligner kun kampe med samme dato+hold begge sider (kampprogrammet afviger fra 18/8, cal-rng; rand-strømmen fra dag 1), så resultaterne kan ikke være ens; hel PL-sæson mål/kamp vores 2,94/2,81/2,82 mod oraklet 2,81/3,01/2,78 (3 frø, k7-goals measure c0dcc7191602/df4c4ccdce39/d05531e2fd49)",
    "example": "2001-09-08 Chelsea–West Ham United 3-0 mod 4-1",
@@ -2856,7 +2855,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x8c0080 salg/leje"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort: lån parkeret (notes/dq02d-NOTES.md, dq03b-NOTES.md)",
    "example": "2001-09-15: 13.00 mod 8.00",
@@ -2882,7 +2881,7 @@
    "fns": [
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmContract.ts · ~/cm0102-engine/notes/contract-manager.md",
+   "where": "",
    "verdict": "støj",
    "why": "tilfældige inddata: originalen trækker dem med rand ved indlæsningen",
    "example": "John Frain (Northampton Town): ja mod nej",
@@ -2906,7 +2905,7 @@
     "0x68f9c0 MANAGER_MANAGER",
     "0x68a850 tillid"
    ],
-   "where": "src/game/cmBoard.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: Welch t=-1.2 < 1.65 (-13 %); vores 0.15/0.15/0.18 mod oraklet 0.18/0.15/0.21 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-09-29: 0.03 mod 0.01",
@@ -2932,7 +2931,7 @@
    "fns": [
     "0x4c7ac0 CONTRACT_MANAGER::daily_update"
    ],
-   "where": "src/game/cmContract.ts · ~/cm0102-engine/notes/contract-manager.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «kontrakt: andel fornyet siden start (samme klub)» inden for spredningen på 52/52 billeder",
    "example": "Rik Lopez (Bristol Rovers): 2 mod 1",
@@ -2958,7 +2957,7 @@
     "0x5d6d10 moral",
     "0x6b74a0 efter kampen"
    ],
-   "where": "src/game/cmFine.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 49/52 billeder",
    "example": "2001-10-20: 0.20 mod 0.00",
@@ -2984,7 +2983,7 @@
     "0x6b98c0 run_match_steps",
     "0x685640 kampprogrammet"
    ],
-   "where": "src/game/cmReserves.ts · ~/cm0102-engine/notes/advantage-knock.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 59.1/51.8/49.4 mod oraklet 53.1/54.4/53.2 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-10-27: 26.00 mod 22.00",
@@ -3011,7 +3010,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x7a59e0 PLAYER_REGEN"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "kun 1/3 frø afviger; inden for spredningen på 47/51 billeder",
    "example": "2001-11-24: 1.00 mod 5.00",
@@ -3038,7 +3037,7 @@
     "0x5d6d10 moral",
     "0x6b74a0 efter kampen"
    ],
-   "where": "src/game/cmFine.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "samlet dom: fortegnet skifter mellem frøene (1+/2−); vores 0.16/1.69/0.29 mod oraklet 0.04/1.80/0.38 (gns. pr. billede, frø 1/2/3)",
    "example": "2001-12-01: 0.20 mod 0.40",
@@ -3064,7 +3063,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort (dq-24, 9/12): støj – sjældne begivenheder (1–2 bøder pr. frø; disciplinbøden 0x4a070f og dommerklagens £25.000 0x6a9e60 begge i brug hos os). 3 frø vores/oraklet 47.876/51.920, 25.000/29.227, 25.000/55.979 (measure 768d19adf1b8/9fd6ba60d76f/9e3fe12d99dc), oraklet indbyrdes 29–56k; kortpoint pr. klub frø 1 snit 32,4 mod 33,4 (CARDROWS ec00e9e4eb3c)",
    "example": "York City: 0 mod 25000",
@@ -3092,7 +3091,7 @@
     "0x5d6d10 moral",
     "0x6b74a0 efter kampen"
    ],
-   "where": "src/game/cmFine.ts · ~/cm0102-engine/notes/board/notes-A-daily.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 42/52 billeder",
    "example": "2002-01-26: 0.00 mod 0.20",
@@ -3142,7 +3141,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x7a59e0 PLAYER_REGEN"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 48/52 billeder",
    "example": "2002-03-30: 74.00 mod 79.00",
@@ -3167,7 +3166,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 19/23 billeder",
    "example": "2002-05-04: 86292.86 mod 92269.32",
@@ -3193,7 +3192,7 @@
     "0x8c5880 TRANSFER_MANAGER-handlen",
     "0x83f3a0 målvalget"
    ],
-   "where": "src/game/cmShortlistGame.ts · ~/cm0102-engine/notes/exact-day/NOTES-xfer.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 37/40 billeder",
    "example": "2002-06-08: 42.00 mod 38.00",
@@ -3218,7 +3217,7 @@
    "fns": [
     "0x4ca6d0 bonusserne"
    ],
-   "where": "src/game/clauses.ts · ~/cm0102-engine/notes/cm-player-data.md",
+   "where": "",
    "verdict": "støj",
    "why": "inden for spredningen på 50/52 billeder",
    "example": "2002-06-15: 105.55 mod 112.46",
@@ -3243,7 +3242,7 @@
    "fns": [
     "0x59b9c0 FinanceTable::daily_update"
    ],
-   "where": "src/game/cmCrowdSeason.ts · ~/cm0102-engine/notes/agent-notes/eco-small-NOTES.md",
+   "where": "",
    "verdict": "støj",
    "why": "fordelingen «økonomi: sæsonpost seasonTickets (£)» inden for spredningen på 2/2 billeder",
    "example": "Aston Villa: 2428984 mod 2564408",
@@ -3267,7 +3266,7 @@
    "fns": [
     "0x685640 kampprogrammet"
    ],
-   "where": "src/game/cmCalendar.ts · ~/cm0102-engine/notes/exact-day/NOTES-tv.md",
+   "where": "",
    "verdict": "støj",
    "why": "afgjort (dq-24, 8/12): støj – datoerne pr. kamp trækkes pr. frø (cal-rng/tv-flytninger 0x685640): vores mod oraklet 40/107, 41/109, 39/106 afvigende datoer (frø 1–3) mod oraklet indbyrdes 44/105, 35/106, 41/104; ugedage vores lør 200/198/207 søn 86/87/81 ons 61/61/58 man 21/22/22 tir 12 mod oraklets 199–220/67–86/57–63/20–24/12 – inden for spredningen",
    "example": "2001-09-05: 9 mod 8",

@@ -265,7 +265,7 @@
         },
         {
           "id": "dq-news1779",
-          "title": "Divergenskø dq-01 (oraklet uden Bosmans rettelser) «nyhed 0x1779 31/8-01 mangler hos os» = støj: det er overtagelsen 0x59e940 (type 2) af en tilfældig engelsk klub (frø 1 klub 1422, frø 3 klub 1655, frø 2 ingen; s1-e1 en PLC (type 7) hos klub 747). Hvilke klubber og hvilken dag afhænger af rand og saldoen (dq-23b). Antal i sæsonen, 3 frø: overtagelser hos os 5/2/6 (fe-ours, measure 23a1ab8b0351/35e985ea98d0/b1947e7e1d5a) mod 4/1/4 nyheder 0x1779 i oraklets ugebilleder – inden for spredningen, ingen portfejl",
+          "title": "Divergenskø dq-01 (oraklet uden Bosmans rettelser) «nyhed 0x1779 31/8-01 mangler hos os» = støj: det er overtagelsen 0x59e940 (type 2) af en tilfældig engelsk klub (frø 1 klub 1422, frø 3 klub 1655, frø 2 ingen; s1-e1 en PLC (type 7) hos klub 747). Hvilke klubber og hvilken dag afhænger af rand og saldoen (dq-23b). Antal i sæsonen, 3 frø: overtagelser hos os 5/2/6 (fe-ours, measure 23a1ab8b0351/35e985ea98d0/b1947e7e1d5a) mod 4/1/4 nyheder 0x1779 i oraklets ugebilleder – inden for spredningen, ingen portfejl. Genmålt 12/12 (køen viste den igen): England-formandsskift ved overtagelse vores 6/4/2 (fe-ours keep2-worlds, measure 8f2eb178864d/e24fb267d2f0/4232992875e8) mod 4/1/4 – samme dom; nu afgjort i divergence-queue.ts SETTLED (kun eksempler 0x1779 type 2/7)",
           "size": "XS",
           "hours": 1,
           "gain": 0,
