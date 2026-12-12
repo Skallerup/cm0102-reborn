@@ -25,7 +25,7 @@ import { ATTRS } from './attributes';
 import { ageOn } from './dates';
 import { addNews, squad } from './state';
 import { asOwner, isHumanClub } from './humans';
-import { cmContractOf, cmGenerated, cmRand, curRep, unfitHook } from './cmPlayerData';
+import { cmContractOf, cmGenerated, cmRand, curRep, statusCode, unfitHook } from './cmPlayerData';
 import { dislikesPerson, favoursPerson, managerStaff, personKey } from './cmRelations';
 import { npShown } from './cmStaffInit';
 import { coachSlots as coachSlots0 } from './cmCoachSlots';
@@ -128,8 +128,8 @@ function late(g: GameState, p: Player, ops: Ops, rand: (n: number) => number): v
 
 /** 0x4190d0's løkke over [AWOL+4]: den første post med dato + 1 < i dag. Postens +0xc er 0 (oraklet: alle poster på listerne +4/+8 har 0 i
  *  2002-06-30-billedet, frø 2), så grenen 0x4192c1: holdkammeraterne på kontraktklubbens 50 pladser (+0xd7) – Prof > 15 og Ambition > 10:
- *  rand(Prof) > rand(30) → 0x867560(kontrakt, 2) ved trupstatus 1/2, over 23 år og omdømme > 5250 (kontraktens +0x40 findes ikke hos os –
- *  trækkene er med); under 21 år og omdømme > 5250: Prof −1 (> 1, rand(Prof) = 0), Work Rate −1 (> 1, rand(Prof) = 0), Temperament −1 (> 1,
+ *  så længe den FORSINKEDES kontrakt +0x40 & 2 ikke er sat: rand(Prof) > rand(30), hans trupstatus 1/2, holdkammeraten over 23 år og omdømme > 5250
+ *  → 0x867560(hans kontrakt, 2) (exact-awol 12/12: før træk altid og intet sat); under 21 år og omdømme > 5250: Prof −1 (> 1, rand(Prof) = 0), Work Rate −1 (> 1, rand(Prof) = 0), Temperament −1 (> 1,
  *  rand = 0). Så spilleren selv (0x41942d): rand(Prof) < rand(15) + 1 → Prof −1 (> 1, rand(Prof) ≠ 0), Work Rate −1 (> 1, rand(WR) ≠ 0), bit 2
  *  ryddes, posten fjernes og 0x41a360 igen (mediehistorien 0x72c1f0 er ikke porteret); ellers ryddes bit 2, og posten fjernes. */
 function lateListDay(g: GameState, ops: Ops, rand: (n: number) => number): void {
@@ -142,10 +142,15 @@ function lateListDay(g: GameState, ops: Ops, rand: (n: number) => number): void 
   const clear = () => { s.late = s.late.filter((x) => x !== r.pid); s.recs.splice(i, 1); };
   if (!p) { clear(); return; }
   if (p.club && p.contract && g.clubs[p.club]) {                               // 0x4192cb: kontraktens klub
+    // 0x41933c: kontrakten er DEN FORSINKEDES (0x4cf5f0(staff, klub) – ebp = ham, esi = holdkammeraten); 0x8676f0 (+0x40) & 2 → ingen træk
+    const c = cmContractOf(p);
     for (const t of squad(p.club).slice(0, 50)) {
-      if (t === p || !t.contract) continue;
+      if (t === p) continue;                                                   // +0x61 (spillerpost) – alle hos os
       const tp = sh(t, 'professionalism');
-      if (tp > 15 && sh(t, 'ambition') > 10) rand(tp) > rand(30);              // 0x419352 → 0x867560(kontrakt, 2): +0x40 findes ikke hos os
+      if (!((c.b40 ?? 0) & 2) && tp > 15 && sh(t, 'ambition') > 10                // 0x419352–0x419361
+        && rand(tp) > rand(30) && (statusCode(p) === 1 || statusCode(p) === 2)   // 0x419378, kontrakt +0x4f & 0xf0 = 0x10/0x20
+        && s8(ageOn(t.dob, g.date)) > 23 && curRep(t) > 5250)                    // 0x419389 holdkammeratens +0x18, +0x61 +0xb
+        c.b40 = ((c.b40 ?? 0) | 2) >>> 0;                                      // 0x867560(kontrakt, 2): 'disciplin' (cmTransferList 0x883f89)
       if (s8(ageOn(t.dob, g.date)) < 21 && curRep(t) > 5250) {                 // 0x4193a7
         if (sh(t, 'professionalism') > 1 && rand(sh(t, 'professionalism')) === 0) dec(t, 'professionalism');
         if (sh(t, 'workRate') > 1 && rand(sh(t, 'professionalism')) === 0) dec(t, 'workRate');
