@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.124',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Landsholdsspillere til en slutrunde (fx Afrikamesterskabet) er nu væk fra klubben fra 10 dage før landets første kamp, til landet er ude – som i originalen.", en: "Players called up for a finals tournament (e.g. the African Nations Cup) are now away from their club from 10 days before their nation's first match until it is knocked out – as in the original." },
+    ],
+  },
+  {
     version: '0.48.123',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

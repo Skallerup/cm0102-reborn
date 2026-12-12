@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-12 – Skudt live (v0.48.124): 0x7757d0 ntAway 1:1: menneske/MLS All-Star → 0, kvalplayoff+slutrundekampe ±1 dag, listen [this] = CmIntlSquads.fin (0x76c120 dato første kamp −10, slettes 0x774f90). exact-phase-værktøj fra pmfx-happy + happyShadow springer NT over. fp 2001-08-20 7ff42c35e9920946 → 25773d632705f8a1
 - 2026-12-12 – Skudt live (v0.48.123): Mobil: faner flex-wrap, fixtures 5 kolonner, afskårne titler/datoer/knapper (desktop pixel-ens). dq-01: 0x1779 31/8 = overtagelsen 0x59e940 af tilfældig klub = støj (6/4/2 mod 4/1/4); divergence-queue SETTLED med eksempelfilter, --from pr. frø
 - 2026-12-12 – Skudt live (v0.48.122): Mobil finpudsning: tabeller 390px, liggende hoveder/lister, tablet-breakpoint 860px, fixed-dropdown maxHeight på mobil
 - 2026-12-12 – Skudt live (v0.48.121): Mobillag til det klassiske tema (src/ui/classicMobile.css + Shell mobMenu): ≤760px bundbjælke + Menu-ark, ≤500px højde venstre skinne; desktop 11 skærme byte-ens; scripts/mobile-shots(-all).mjs (289 skærme)
