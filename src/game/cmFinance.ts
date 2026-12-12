@@ -540,7 +540,7 @@ export function cmFinanceDay(g: GameState): void {
 }
 
 /** 0x59bfef: klubber uden for de indlæste ligaer – saldoen holdes inden for grænser efter status */
-function clampInactive(g: GameState, c: Club, r: CmFinRec, rand: (n: number) => number): void {
+export function clampInactive(g: GameState, c: Club, r: CmFinRec, rand: (n: number) => number): void {
   let b = balGbp(g, c);
   const st = r.status;
   if (st === 3) { if (b < -10000) b = -10000; else if (b > 2500) b = 2500; }

@@ -79,16 +79,23 @@ function engBlock(c: CmCtx, R: X86): number {
 }
 
 /** 0x522240 Cup::pay_round_prize_money(vinder, taber, runde, kamp), ecx = pokalen: spillets cmRoundPrize af billedet (puljen +0x28, antal runder +0x3c,
- *  rundeposten [+0xa3] + 0x68·runde: +0x60/+0x64 præmierne, +0x1a kampene). Svarer null (den oversatte kører); puljen efter kørslen sammenlignes
- *  ved afslutningen med spillets (kun gyldigt, når 0x522240 kaldes én gang pr. pokal i fasen). */
-const PRIZE: { m: CmCtx['m']; cup: number; want: number; w: number; l: number }[] = [];
-process.on('exit', () => { for (const P of PRIZE) { const got = P.m.s32(P.cup + 0x28); console.log(`PRIZE 0x522240 pokal ${P.cup.toString(16)}: præmier ${P.w}/${P.l}, puljen efter oversat ${got} spillet ${P.want} ${got === P.want ? 'ens' : 'AFV'}`); } });
+ *  rundeposten [+0xa3] + 0x68·runde: +0x60/+0x64 præmierne, +0x1a kampene). Svarer null (den oversatte kører). Spillets pulje følger pokalen over
+ *  alle fasens kald (cmRoundPrize's g.cmCupFund, sat af billedet ved første kald): ved hvert senere kald sammenlignes billedets pulje (efter de
+ *  oversatte kald) med spillets, og ved afslutningen den endelige pulje. Udbetalingerne tælles (præmie ≠ 0 = dækning). */
+const PRIZE = new Map<number, { m: CmCtx['m']; g: GameState; n: number; paid: number; w: number; l: number; eq: number; ne: number; ex: string }>();
+process.on('exit', () => { for (const [cup, P] of PRIZE) { const got = P.m.s32(cup + 0x28), want = (P.g as unknown as { cmCupFund: Record<string, number> }).cmCupFund.k;
+  if (got === want) P.eq++; else { P.ne++; P.ex ||= `slut: oversat ${got} spillet ${want}`; }
+  console.log(`PRIZE 0x522240 pokal ${cup.toString(16)}: ${P.n} kald, ${P.paid} med præmie (vinder ${P.w}, taber ${P.l}); puljen ens ${P.eq}/${P.eq + P.ne}${P.ne ? ' AFV ' + P.ex : ''}`); } });
 function prizeAd(c: CmCtx, ecx: number, a: number[]): number | null {
   const m = c.m, cup = ecx >>> 0, round = (a[2] << 16) >> 16, ent = (m.u32(cup + 0xa3) >>> 0) + 0x68 * round;
-  const g = {} as GameState;
-  const w = cmRoundPrize(g, 'k', m.s32(cup + 0x28), m.s32(ent + 0x60), m.s32(ent + 0x64), m.s16(cup + 0x3c), round, m.s16(ent + 0x1a), { id: 0 } as Club, a[1] ? { id: 1 } as Club : undefined);
-  const want = (g as unknown as { cmCupFund: Record<string, number> }).cmCupFund.k;
-  PRIZE.push({ m, cup, want, w, l: m.s32(cup + 0x28) - want - w });
+  let P = PRIZE.get(cup);
+  if (!P) PRIZE.set(cup, P = { m, g: {} as GameState, n: 0, paid: 0, w: 0, l: 0, eq: 0, ne: 0, ex: '' });
+  else { const got = m.s32(cup + 0x28), want = (P.g as unknown as { cmCupFund: Record<string, number> }).cmCupFund.k;
+    if (got === want) P.eq++; else { P.ne++; P.ex ||= `kald ${P.n}: oversat ${got} spillet ${want}`; } }
+  const fund = (P.g as unknown as { cmCupFund?: Record<string, number> }).cmCupFund?.k ?? m.s32(cup + 0x28);
+  const w = cmRoundPrize(P.g, 'k', m.s32(cup + 0x28), m.s32(ent + 0x60), m.s32(ent + 0x64), m.s16(cup + 0x3c), round, m.s16(ent + 0x1a), { id: 0 } as Club, a[1] ? { id: 1 } as Club : undefined);
+  const l = fund - (P.g as unknown as { cmCupFund: Record<string, number> }).cmCupFund.k - w;
+  P.n++; if (w || l) P.paid++; P.w += w; P.l += l;
   return null;
 }
 
