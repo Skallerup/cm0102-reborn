@@ -133,3 +133,15 @@
   .cx-sq-cols.one .cx-sq-col { min-width: 560px; }
   .cx-sq-orig .cx-sq-cols.one .cx-sq-row { grid-template-columns: 36px 28px minmax(110px, 1fr) repeat(auto-fit, minmax(44px, auto)); }
 }
+
+/* tredje gennemløb: startskærmene og titler, ligatabellen */
+@media (max-width: 760px) and (orientation: portrait) {
+  .cx-title h2 { font-size: clamp(15px, 5.2vw, 22px); }
+  .cxs-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cxs-grid select, .cxs-grid .cxs-field { min-width: 0; max-width: 100%; }
+  .cx-league .cx-tbl .cx-lg-club { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
+  .cx-tbl td, .cx-tbl th { padding-left: 2px; padding-right: 2px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .cxs .cx-title h2 { font-size: 14px; white-space: nowrap; }
+}

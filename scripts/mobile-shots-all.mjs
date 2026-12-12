@@ -11,7 +11,16 @@ const only = process.argv[2] ? process.argv[2].split(',') : null;
 const PV = { width: 390, height: 844 }, LV = { width: 844, height: 390 }, DV = { width: 1440, height: 900 };
 const clean = (page) => page.evaluate(() => { for (const el of document.querySelectorAll('[data-testid=persist-hint], .acc-toast, [role=status], .toast, [data-toast]')) el.remove(); });
 let count = 0;
-const shot = async (page, name) => { await clean(page); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${name}.png` }); count++; console.log(name); };
+const overflow = (page) => page.evaluate(() => {
+  const W = window.innerWidth, bad = [];
+  const clipped = (el) => { for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden') return true; } return false; };
+  for (const el of document.querySelectorAll('.shell *, .modal *, body > div *')) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && (r.right > W + 1 || r.left < -1) && !clipped(el)) { bad.push((el.className && el.className.baseVal === undefined ? '.' + String(el.className).split(' ')[0] : el.tagName.toLowerCase()) + ':' + Math.round(r.right)); if (bad.length >= 3) break; }
+  }
+  return bad;
+});
+const shot = async (page, name) => { await clean(page); const ov = await overflow(page); if (ov.length) console.log('OVERFLOW', name, ov.join(' ')); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${name}.png` }); count++; console.log(name); };
 
 const { page, go, wait, star, other, mid, nation, staffId, close } = await boot({
   dsf: 2, size: DV,
@@ -72,7 +81,7 @@ for (const [r, nm] of [[{ name: 'squad' }, 'squad'], [{ name: 'tactics' }, 'tact
 // dialoger og popups
 const dlg = async (name, fn) => {
   if (only && !only.includes('dlg')) return;
-  try { await page.setViewportSize(PV); await fn(); await wait(600); await shot(page, `dlg-${name}`); } catch (e) { console.log('FEJL dlg', name, e.message.split('\n')[0].slice(0, 90)); }
+  try { await go({ name: 'club' }); await page.keyboard.press('Escape'); await page.setViewportSize(PV); await wait(400); await fn(); await wait(600); await shot(page, `dlg-${name}`); } catch (e) { console.log('FEJL dlg', name, e.message.split('\n')[0].slice(0, 90)); }
 };
 const act = async (re) => { await page.locator('.cx-title .cx-drop-btn').last().click(); await wait(300); await page.locator('.cx-drop-pop button', { hasText: re }).first().click(); await wait(700); };
 const menu = async (re) => { await go({ name: 'inbox' }); await wait(600); await page.locator('.cx-mob-menu').click(); await wait(300); await page.locator('.cx-mobmenu .cx-drop-btn', { hasText: re }).first().click(); await wait(400); };
