@@ -367,8 +367,12 @@ export interface QualityContext {
 /** Leddet for flag 0x1 (0x6e3845–0x6e3a15): kun for en spiller i kampen, der ikke er naturlig målmand (0x5b7d20 & 1).
  *  base = −2000 for en starter (idx < 11) i 1. halvleg (eller hos et menneske); bænk: e = base + min(150·(60 − minut), 3000), +3500 for en
  *  spiller med GK-evne > 1, ellers mindst −2000; på banen: e = base + 40·(d − 60) for d = minut − minutIn < 60 (byte), ellers base;
- *  leddet = trunc((+0x35 − e)/25). (sikker) */
+ *  leddet = trunc((+0x35 − e)/50) (0x6e39fa: 0x51eb851f, sar 4). (sikker) */
 export function ratingTerm(p: SubPlayer, ctx: QualityContext): number {
+  return tdiv(ratingDelta(p, ctx), 50);   // 0x6e39fa: imul 0x51eb851f, sar edx 4 = /50 (før /25)
+}
+/** +0x35 − e (leddet før divisionen). */
+export function ratingDelta(p: SubPlayer, ctx: QualityContext): number {
   const minute = (Math.trunc(ctx.clock / 11) << 24) >> 24;
   const base = (ctx.periodEnd === 495 || ctx.humanControlled) && p.idx < 11 ? -2000 : 0;
   let e = base;
@@ -380,7 +384,7 @@ export function ratingTerm(p: SubPlayer, ctx: QualityContext): number {
     const d = ((minute - p.minuteOn) << 24) >> 24;
     if (d < 60) e = base + 40 * (d - 60);
   }
-  return tdiv(p.rating - e, 25);
+  return p.rating - e;
 }
 
 /** Konditionen i sub_6e2f20 (0x6e50b9–0x6e5232): c = trunc(2·pend + cond) (+1500, højst 10000, i 1. halvleg), − (v − 500) når
@@ -425,13 +429,13 @@ export function selectionScore(p: SubPlayer, r: PositionRecord, pos: number, att
 }
 
 /** *estimeret*: de statiske led, når staff-/kontraktposterne mangler – lineær tilpasning af s mod 25.626 kald i kampsporet subs2
- *  (R² 0,62): s ≈ 0,24·CA + 0,24·omdømme/25 + 0,16·ratingTerm + 0,84·konditionsled − 0,0096·clock − 16 (bænk) + 21,7.
+ *  (R² 0,62): s ≈ 0,24·CA + 0,24·omdømme/25 + 0,16·(+0x35 − e)/25 (tilpasset med den gamle /25-skala) + 0,84·konditionsled − 0,0096·clock − 16 (bænk) + 21,7.
  *  Brug den kun som standard; den rigtige s kræver resten af sub_6e2f20 (se noten). */
 export function estimatedQuality(p: SubPlayer, ca: number, currentRep: number, ctx: QualityContext): number {
   const ct = conditionTerm(p, { flags: 0, staticSum: 0, staticCount: 0, staticAdd: 0, statusBonus: 0, dbFitness: 0, instrLo: 0, teamFlags: 0 }, ctx, 100);
   if ('final' in ct) return ct.final < -400000 ? -1000 : 0;
   const base = p.slot === -1 ? -16.1 : 0;
-  return Math.round(0.2408 * ca + 0.2371 * (currentRep / 25) + 0.1571 * ratingTerm(p, ctx) + 0.8429 * ct.add - 0.0096 * ctx.clock + base + 21.69);
+  return Math.round(0.2408 * ca + 0.2371 * (currentRep / 25) + 0.1571 * tdiv(ratingDelta(p, ctx), 25) + 0.8429 * ct.add - 0.0096 * ctx.clock + base + 21.69);
 }
 
 // ---------------------------------------------------------------- sub_6e1090: genvalget

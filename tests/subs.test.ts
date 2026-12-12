@@ -97,10 +97,10 @@ describe('sub_6e2f20 – stillingsfaktoren og de tidsafhængige led', () => {
   });
   it('ratingTerm: starter i 1. halvleg får grundværdien −2000, bænken max 3000 og målmanden +3500', () => {
     const ctx = { clock: 215, periodEnd: 495, humanControlled: false };
-    expect(ratingTerm(player({ idx: 5, slot: 5, rating: 5599 }), ctx)).toBe(Math.trunc((5599 + 2000 + 1600) / 25));
-    expect(ratingTerm(player({ idx: 12, slot: -1, rating: 6400 }), ctx)).toBe(Math.trunc((6400 - 3000) / 25));
-    expect(ratingTerm(player({ idx: 12, slot: -1, rating: 6400, gkRating: 20 }), ctx)).toBe(Math.trunc((6400 - 6500) / 25));
-    expect(ratingTerm(player({ idx: 12, slot: -1, rating: 6400 }), { ...ctx, clock: 990, periodEnd: 990 })).toBe(Math.trunc((6400 + 2000) / 25));
+    expect(ratingTerm(player({ idx: 5, slot: 5, rating: 5599 }), ctx)).toBe(Math.trunc((5599 + 2000 + 1600) / 50));
+    expect(ratingTerm(player({ idx: 12, slot: -1, rating: 6400 }), ctx)).toBe(Math.trunc((6400 - 3000) / 50));
+    expect(ratingTerm(player({ idx: 12, slot: -1, rating: 6400, gkRating: 20 }), ctx)).toBe(Math.trunc((6400 - 6500) / 50));
+    expect(ratingTerm(player({ idx: 12, slot: -1, rating: 6400 }), { ...ctx, clock: 990, periodEnd: 990 })).toBe(Math.trunc((6400 + 2000) / 50));
   });
   it('conditionTerm: +1500 i 1. halvleg, knæk ved 9000, under 5750 returneres straks', () => {
     const q = { flags: 0x9a0cb, staticSum: 0, staticCount: 0, staticAdd: 0, statusBonus: 0, dbFitness: 0, instrLo: 0, teamFlags: 0 };
