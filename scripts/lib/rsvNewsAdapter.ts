@@ -1,6 +1,5 @@
 // (exact-postmatch2 12/12) 0x7e6f70 – reserveturneringens resultatnyhed 0x25 ("X Reserves win/draw/lose"), kaldt pr. reservekamp i kampdagen.
-// Spillets regel (cmReserveMatches.ts rsvNews): for hver side en nyhed, når klubben er et menneskes (isHumanClub = 0x600a50(klub, 1, 1, 0, 0) –
-// også på ferie, som 0x7875e0) og han IKKE styrer reserverne (rsvCtrlFlag = +0x9a05 via 0x5fd480 for en klub med reservehold).
+// Spillets regel: se rsvAd (cmReserveMatches.ts rsvNews).
 // Skygge: adapteren regner spillets antal nyheder for kampen, den oversatte kører (svar null), og ved udgangen (0x7e7254/0x7e725a før ret 0x7e7270) sammenlignes
 // med nyhedstællerens fremskridt (News [0xb7431c] +0x10 = sidste nyheds-id; 0x77bbe0 tæller op pr. nyhed).
 // Kampposten (arg 0): +0x1c/+0x20 klubberne, +0x40/+0x41 reservesiden (1 = klubbens reservehold).
@@ -30,13 +29,19 @@ function onRet() {
 process.on('exit', () => { if (RSV_STATS.calls) console.log(`RSV 0x7e6f70 kald ${RSV_STATS.calls}: ens ${RSV_STATS.eq} afv ${RSV_STATS.ne} (nyheder ${RSV_STATS.news})`); });
 
 function rsvAd(c: CmCtx, _ecx: number, a: number[]): number | null {
-  const m = c.m, fx = a[0] >>> 0;
+  // spillets regel (cmReserveMatches.ts rsvNews, 12/12): landshold hjemme → intet; reservesiden kun som B-hold (0x540a50(klub, &ud, 1) ≠ 0, ud = 0);
+  // modtageren klubbens eller moderklubbens menneske (0x7875e0); intet, når han styrer reserverne (0x5fd480). ud-cellen: 0xae24d0 (beskedbufferen, gendannes)
+  const m = c.m, fx = a[0] >>> 0, OUT = 0xae24d0, o0 = m.u32(OUT);
   let want = 0;
-  for (const side of [0, 1]) {
+  const human = (cl: number) => !!cl && !!c.call(0x600a50, cl, 1, 1, 0, 0);
+  if (!c.call(0x53b900, m.u32(fx + 0x1c) >>> 0)) for (const side of [0, 1]) {
     const club = m.u32(fx + (side ? 0x20 : 0x1c)) >>> 0, res = m.u8(fx + (side ? 0x41 : 0x40));
-    if (!club || !c.call(0x600a50, club, 1, 1, 0, 0)) continue;                         // isHumanClub
-    const mgr = m.u32(club + 0xcf) >>> 0;
-    if (res && mgr && c.call(0x5fd480, mgr)) continue;                                    // rsvCtrlFlag (kun klubbens reservehold)
+    if (process.env.RSVDBG) console.log(`RSVDBG kamp ${fx.toString(16)} side ${side} klub ${club.toString(16)} res ${res} 600a50 ${human(club) ? 1 : 0} p540 ${(c.call(0x540a50, club, 0, 1) >>> 0).toString(16)}`);
+    if (res) { m.w32(OUT, 0); const lb = c.call(0x540a50, club, OUT, 1); const out = m.u32(OUT); m.w32(OUT, o0); if (!lb || out) continue; }
+    const owner = human(club) ? club : (() => { const p = c.call(0x540a50, club, 0, 1) >>> 0; return human(p) ? p : 0; })();
+    if (!owner) continue;
+    const mgr = m.u32(owner + 0xcf) >>> 0;
+    if (res && mgr && c.call(0x5fd480, mgr)) continue;
     want++;
   }
   if (process.env.RSVSAB === '1' && want) want++;   // kontrollen: en nyhed for meget skal fanges
