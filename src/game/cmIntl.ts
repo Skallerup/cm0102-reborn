@@ -430,14 +430,18 @@ function euroQualDrawDay(g: GameState, iso: string): void {
   startEuroQual(g, y);
 }
 
+/** 0x76b100: EM-kvalifikationens kampe 14 dage frem → 0x76bab0 + 0x7771c0 (cmNtDay – efter dagens kampe) */
+function euroQualCallUps(g: GameState): void {
+  const q = intlState().qual;
+  if (!q?.cm || !q.dates || !q.sched) return;
+  const r = q.dates.indexOf(addDays(g.date, 14));
+  if (r >= 0) for (const [h, a] of q.sched[r]) { selectForFixture(g, { d: q.dates[r], h, a, kind: 'euroq', slot: 0 }, (n) => oppsOf(g, n, q.dates![r])); recordCallups(g, h, a, q.dates[r], false); }
+}
 function cmEuroQualDay(g: GameState): void {
   const st = intlState();
   euroQualDrawDay(g, g.date);
   const q = st.qual;
   if (!q?.cm || !q.dates || !q.sched) return;
-  // 0x76b100: kampene 14 dage frem → 0x76bab0
-  const r = q.dates.indexOf(addDays(g.date, 14));
-  if (r >= 0) for (const [h, a] of q.sched[r]) { selectForFixture(g, { d: q.dates[r], h, a, kind: 'euroq', slot: 0 }, (n) => oppsOf(g, n, q.dates![r])); recordCallups(g, h, a, q.dates[r], false); }
   const ri = q.dates.indexOf(g.date);
   if (ri >= 0) {
     for (const [h, a] of q.sched[ri]) {
@@ -509,17 +513,25 @@ intlHooks.cmDayGen = function* (): DayGen {
   const g = gs();
   // NationalTeams (0x76a4e0/0x76a840) og FIFA_RANKINGS (0x58dd50) bygges ved spilstarten – hos os på den første dag
   if (!g.intl?.cmSq) { cmFifaInit(g); initSquads(g); }
-  cmIntlSquadDaily(g);
-  cmFinalsPrune(g);
-  cmFifaDaily(g);
-  cmCallupDaily(g);
-  callUps(g);
   cmIntlFriendlyDay(g, g.date);
   yield* cmIntlPlayDayGen(g);
+  cmFinalsDay(g);
+};
+/** NationalTeams::daily_update 0x76b100 – i dagsløkken 0x5cccd0 (0x5cda20) EFTER dagens kampe (0x5cd2f9 → kontrakternes 0x4ca6d0/0x4cae7d, +0x3d) og
+ *  vejret (0x5cd9aa): puljerne, udtagelsen til i dag + 14 (0x76cd44 ser +0x3d efter dagens kampe), 0x7771c0, 0x7777e0, finaleposterne, FIFA 0x58d460 og
+ *  0x7774b0. Kaldes fra sim.ts newDayGen for dagen, der lige er spillet (før datoen tælles op); først når landsholdene er bygget (cmDayGen). */
+intlHooks.cmNtDay = () => {
+  const g = gs();
+  if (!intlHooks.cmDay || !cmIntlOn(g) || !g.intl?.cmSq) return;
+  cmIntlSquadDaily(g);
+  cmCallupDaily(g);
+  callUps(g);
+  euroQualCallUps(g);
   // 0x76b56d–0x76b579: [this+0x24] er bygget (en landskamp på i dag + 14) → 0x7777e0 – efter udtagelserne (også EM-kvalifikationens i cmEuroQualDay)
   const D = addDays(g.date, 14);
-  if (cmIntlOn(g) && calIntl.on?.(g, D)?.length) cmNtCallupClash(g, D);
-  cmFinalsDay(g);
+  if (calIntl.on?.(g, D)?.length) cmNtCallupClash(g, D);
+  cmFinalsPrune(g);
+  cmFifaDaily(g);
 };
 intlHooks.dutyNations = dutyNations;
 /** NationalTeams 0x7757d0(spiller, dato, klub, 0, 0) – fra pick_teams' kandidatløkke 0x6dcbc9 og kontraktens "ikke spillet"-gren 0x4caf32:
