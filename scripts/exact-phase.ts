@@ -266,7 +266,7 @@ async function main() {
     }
     if (a === 0x5e8290) {   // meddelelsesboksen: oraklet kører uden (runtime'ens message_box venter på et klik) – vis teksten og spring den over
       const s = (p: number) => { let r = ''; for (let i = 0; p && i < 200; i++) { const b = m.u8(p + i); if (!b) break; r += String.fromCharCode(b); } return r; };
-      if (!PORT) console.log(`boks: ${s(ar[0])}: ${s(ar[1])}`, new Error().stack!.split('\n').slice(2, 30).map((x) => x.trim().split(' ')[1]).filter((x) => /^f_/.test(x)).join(' < '));
+      if (!PORT) console.log(`boks (kald #${ne}, rand ${nr}): ${s(ar[0])}: ${s(ar[1])}`, new Error().stack!.split('\n').slice(2, 30).map((x) => x.trim().split(' ')[1]).filter((x) => /^f_/.test(x)).join(' < '));
       return early(a, 0);
     }
     if (mine && SKIP.has(a)) {   // filbundne funktioner (FILE_LLIST m.fl. – oraklets filer er ikke i billedet): oraklets svar, ingen kørsel
@@ -312,12 +312,18 @@ async function main() {
   // (exact-postmatch2 12/12) 0x5e5df0 (fladens rektangel/gradient – kampdagens statuslinje 0x6b4dc9/0x6b5017 → 0x802f80 → 0x564080 → 0x5e76f0)
   // tegner kun i DirectDraw-fladen [0xaebde4] (Bosmans værtsobjekt, ikke i billedet: bredde/højde 0 → idiv 0 ved 0x5e5fa7). Ingen skrivning til
   // spillets globale; cdecl, svaret bruges ikke. Uden flade i billedet: intet (som når [0xaebe0c] ≠ 0).
-  { const g5 = GEN[0x5e5df0]; if (g5) registerImpl(0x5e5df0, (cc, ecx, ar) => { const sf = cc.m.u32(0xaebde4) >>> 0; return sf && cc.m.s32(sf + 8) ? inv(0x5e5df0, g5, ecx, ar) : 0; }, true); }
+  // (exact-phasefix) fladen er altid værtens (Bosman) – også når [0xaebde4] ≠ 0 i billedet (321-2001: idiv 0 alligevel): tegn aldrig (DRAW=1 kører den oversatte)
+  if (!process.env.DRAW) for (const a of [0x5e5df0, 0x5e5160]) if (GEN[a]) registerImpl(a, () => 0, true);
+  // (exact-phasefix 12/12) 0x5e5160 (tekstens blit, cdecl 6 – fra 0x5e6d80 @0x5e747a/0x5e75f7) låser/tegner i samme flade gennem COM-kald
+  // (callInd [vt+0x64]/[vt+0x80] … stdcall): uden flade i billedet gik værtskaldene tilbage uden at rydde argumenterne → esp +0x14 efter
+  // 0x5e5160 → 0x564080 poppede forkerte registre (0x802f80's løkke [esp+0x10] løb i ring på 253/321-2001). Svaret bruges ikke (0x5e75fc).
+  
   // (exact-matchday 11/12) oraklets runtime-rettelse match_numbers (Bosman .bosman-ct src/recomp_rt/win/match_numbers.c, IKKE originalen):
   // baggrundskampenes 0x6b5ce0/0x6b5a70 for kampdagen [0xb67a50] trækker fra en anden strøm i samme pulje – egen peger/forskydning/CRT-frø,
   // startet ved MATCH_DAY::MATCH_DAY 0x6b3c10 (0x5cd2d9, lige før fasen 0x5cd2f9) som en hash af [0xde1f60], [0xde1f5c] og datoen [0xae2c90].
   // Uden den trak vi fasens første rand(30000) @0x90db27 af hovedstrømmen. MN=0 slår efterligningen fra.
-  if (PHASE === 0x6b4360 && process.env.MN !== '0') {
+  // (exact-phasefix) keep-kørsler (RECOMP_ORIGINAL_FAULTS=keep…, mappenavn med 'keep') har originalens ene strøm: MN=0 som standard; MN=1 tvinger
+  if (PHASE === 0x6b4360 && (process.env.MN ?? (/keep/.test(args[0] ?? '') ? '0' : '1')) !== '0') {
     const mix = (h: number) => { h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
     const h = mix((Math.imul(m.u32(0xde1f60), 0x9e3779b1) ^ Math.imul(m.u32(0xde1f5c), 0x85ebca6b) ^ Math.imul(m.u32(0xae2c90), 0xc2b2ae35)) >>> 0);
     const sec = { day: H.ecx >>> 0, ptr: (0xaa2454 + 4 * (h % 51000)) >>> 0, off: (h >>> 8) & 0x7fff, seed: mix((h ^ 0x9e3779b9) >>> 0) };
@@ -445,7 +451,7 @@ async function main() {
   };
   SHARED.on = !args.includes('--no-shared');   // cdecl-kald uden kendt argumentantal læser stakken direkte (delt CPU)
   const TR = opt('--trace');
-  if (TR) { const [lo, hi] = TR.split('-').map((x) => parseInt(x, 16)); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (pc >= lo && pc < hi && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)} esp ${(X.esp >>> 0).toString(16)} s18 ${(X.m.u32(X.esp + 0x18) >>> 0).toString(16)} s1c ${(X.m.u32(X.esp + 0x1c) >>> 0).toString(16)} b17 ${X.m.u8(X.esp + 0x17)}` + (process.env.TRST ? ` ebp ${(X.ebp >>> 0).toString(16)} b1f ${(X.m.u32(X.ebx + 0x1f) >>> 0).toString(16)} st ${X.st[0]} ${X.st[1]} l10 ${X.f64(X.esp + 0x10)} l18 ${X.f64(X.esp + 0x18)} l28 ${X.f64(X.esp + 0x28)}` : '')); }; }
+  if (TR) { const RG = TR.split(',').map((r) => r.split('-').map((x) => parseInt(x, 16))); let k = 0; TRACE.on = true; TRACE.f = (pc, X) => { if (RG.some(([lo, hi]) => pc >= lo && pc < hi) && k++ < +(opt('--trace-n') ?? 400)) console.log(`  pc ${pc.toString(16)} eax ${(X.eax >>> 0).toString(16)} ebx ${(X.ebx >>> 0).toString(16)} ecx ${(X.ecx >>> 0).toString(16)} edx ${(X.edx >>> 0).toString(16)} esi ${(X.esi >>> 0).toString(16)} edi ${(X.edi >>> 0).toString(16)} esp ${(X.esp >>> 0).toString(16)} s18 ${(X.m.u32(X.esp + 0x18) >>> 0).toString(16)} s1c ${(X.m.u32(X.esp + 0x1c) >>> 0).toString(16)} b17 ${X.m.u8(X.esp + 0x17)}` + (process.env.TRST ? ` ebp ${(X.ebp >>> 0).toString(16)} b1f ${(X.m.u32(X.ebx + 0x1f) >>> 0).toString(16)} st ${X.st[0]} ${X.st[1]} l10 ${X.f64(X.esp + 0x10)} l18 ${X.f64(X.esp + 0x18)} l28 ${X.f64(X.esp + 0x28)}` : '')); }; }
   const t0 = Date.now();
   let err = '';
   // (exact-morale) en port af selve fasen (fx 0x5ce0b0 → cmSquadMoraleClub): fasens indgang kører håndporten
