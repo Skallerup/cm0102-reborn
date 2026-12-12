@@ -201,6 +201,8 @@ export function Shell() {
   // mobil (classicMobile.css): Menu-knappen i bundbaren åbner sidebjælkens menuer som et fuldt ark; lukkes ved skærmskift
   const [mobMenu, setMobMenu] = useState(false);
   useEffect(() => { setMobMenu(false); }, [route.name]);
+  // bundbjælkens højde (stående mobil): menuarket slutter lige over den, uanset om nyhedsrækken vises
+  useEffect(() => { const el = document.querySelector<HTMLElement>('.shell.cx .cx-side'); if (el) document.documentElement.style.setProperty('--cx-bar', `${el.offsetHeight}px`); });
   const [running, setRunning] = useState<string | null>(null);
   // brøkdelen af den dag, der regnes (dagens Web Worker – ui/dayRunner.ts): bjælken bevæger sig også inden for en lang dag
   const [runFrac, setRunFrac] = useState(0);

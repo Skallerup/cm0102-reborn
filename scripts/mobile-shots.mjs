@@ -66,7 +66,8 @@ const other = await page.evaluate(() => { const g = window.__cm.gs(); return Obj
 async function shoot(name, size, fn) {
   if (only && !only.includes(name)) return;
   await page.setViewportSize(size);
-  try { await fn(); } catch (e) { console.log(`${name}: FEJL ${e.message.split('\n')[0]}`); }
+  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-testid=persist-hint], .acc-toast')) el.remove(); });
+  try { await fn(); } catch (e) { console.log(`${name}: FEJL ${e.message.slice(0, 700)}`); }
   // fjern 'kun gemt på denne enhed'-toast og andre flydende beskeder
   await page.evaluate(() => { for (const el of document.querySelectorAll('[data-testid=persist-hint], .acc-toast, [role=status], .toast, [data-toast]')) el.remove(); });
   await wait(500);
@@ -77,7 +78,8 @@ const reset = async () => { await page.keyboard.press('Escape'); await go({ name
 const clickText = async (sel, re) => { await page.locator(sel, { hasText: re }).first().click(); await wait(300); };
 
 await shoot('Main', P, async () => { await go({ name: 'inbox' }); await wait(800); });
-await shoot('Menu', P, async () => { await go({ name: 'inbox' }); await page.locator('.cx-mob-menu').click(); await wait(400); await page.locator('.cx-mobmenu .cx-drop-btn, .cx-mobmenu button').first().click(); await wait(500); });
+await shoot('Menu', P, async () => { await go({ name: 'inbox' }); await wait(300); await page.evaluate(() => { for (const el of document.querySelectorAll('[data-testid=persist-hint], .acc-toast')) el.remove(); }); await page.locator('.cx-mob-menu').click(); await wait(400); await page.locator('.cx-mobmenu .cx-drop-btn', { hasText: /Smith/ }).first().click(); await wait(500); });
+await shoot('MenuCollapsed', P, async () => { await go({ name: 'club' }); await wait(300); await go({ name: 'inbox' }); await page.locator('.cx-mob-menu').click(); await wait(500); });
 await shoot('Squad', P, async () => { await go({ name: 'squad' }); await wait(800); });
 await shoot('SquadL', L, async () => { await go({ name: 'squad' }); await wait(800); });
 await shoot('Player', P, async () => { await go({ name: 'player', id: star }); await wait(800); });
