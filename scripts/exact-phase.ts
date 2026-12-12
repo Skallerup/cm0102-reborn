@@ -34,11 +34,18 @@ const IMPLICIT_THIS: Record<number, (m: SparseMem) => number> = {
   0x846920: slmOf, 0x844780: slmOf, 0x849f00: slmOf, 0x8cca10: (m) => m.u32(0xde1f54), 0x5a0590: (m) => m.u32(0xae2a38),
   // PlayerStats [0xb74350]: x86ts regner dem ikke for thiscall (GEN_THIS), men de læser ecx (0x5d071b/0x5d07d4 sætter den) – blokporten 0x5d0601
   0x7c1950: (m) => m.u32(0xb74350), 0x7c1a60: (m) => m.u32(0xb74350),
+  // samme for 0x62c3d0 (belastningen, [0xb63d28]: læser [ecx] @0x62c3ea) og 0x8c7260 (kamphistorikken, [0xde1f54]: [ecx+0x86e] @0x8c7283) – roleScore-adapteren 0x6e2f20
+  // og 0x4cf5a0 (den anden kontrakt, [0xae1050]: [ecx] @0x4cf5d5 – uden fik roleScore 80·ix, ikke posten)
+  0x62c3d0: (m) => m.u32(0xb63d28), 0x8c7260: (m) => m.u32(0xde1f54), 0x4cf5a0: (m) => m.u32(0xae1050),
 };
 /** funktionens slut ≈ næste oversatte funktions start */
 const GEN_ADRS = Object.keys(GEN).map(Number).sort((x, y) => x - y);
 const FEND = (a: number) => { for (const x of GEN_ADRS) if (x > a) return x; return a + 0x1000; };
+/** cdecl-porte uden kendt argumentantal (GEN_N 0) får så mange stakord – 0x6e2000/0x6e2f20 tager 15 (oraklets E-linjer har kun 8: sammenligningen ser de første 8) */
+const NARG = 15;
+const SHSTAT = new Map<string, { eq: number; ne: number; ex: string }>();
 import { slmOf } from '../src/game/cmShortlist';
+import { ASSIGN_STATS } from './lib/assignAdapters';
 import { FR_STATS } from '../src/game/cmShortlistGame';
 import { fastTestCleanup } from './lib/xferAdapters';
 import { msvcQsort } from '../src/game/engine/grid/subs';
@@ -230,7 +237,7 @@ async function main() {
     // delt kald: stakkens argumenter – GEN_N er kun antallet, den KALDTE rydder (0 for cdecl/kalderen rydder) → håndporten får 8 (fx 0x6e86d0's 5)
     let nCmp = ar.length;
     // ?? ikke ||: en thiscall uden argumenter (0x866f60) fik før 2 stakord sammenlignet (kalderens skrald 22c8/heap-peger)
-    if (P) { ecx = P.ecx; ar = []; nCmp = GEN_N[a] ?? 2; const nr = PORT && a === PORT.adr ? Math.max(nCmp, 8) : nCmp; for (let i = 0; i < nr; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
+    if (P) { ecx = P.ecx; ar = []; nCmp = GEN_N[a] ?? 2; const nr = PORT && a === PORT.adr ? Math.max(nCmp, NARG) : nCmp; for (let i = 0; i < nr; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
     cnt.set(a, (cnt.get(a) ?? 0) + 1);
     if (++ncall % 200000 === 0) process.stderr.write(`kald ${ncall} rand ${nr}${rbad >= 0 ? ' (afveg #' + rbad + ')' : ''}\n`);
     if (ncall > MAXC) throw new Error('for mange kald');
@@ -370,7 +377,7 @@ async function main() {
     const pg = (_c0: CmCtx, ecx: number, ar: number[]): number => {
       const P = pendingX86(), RR = P ? enter(c, 0, []) : null;
       // delt kald: inv læser GEN_N || 2 stakargumenter – cdecl (GEN_N 0, antal ukendt) får 8, adapteren skærer til sine parametre (stdcall/thiscall: præcis GEN_N, ellers får parametre med standardværdi stakskrald)
-      if (P && !GEN_N[PORT.adr]) { ar = []; for (let i = 0; i < 8; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
+      if (P && !GEN_N[PORT.adr]) { ar = []; for (let i = 0; i < NARG; i++) ar.push(m.s32((P.esp + 4 + 4 * i) >>> 0)); }
       // spillets kaldere giver heltal med fortegn (-1, ikke 0xffffffff): porte som 0x4cd230 tester offerIdx !== -1
       ar = ar.map((x) => x | 0);
       const ar0 = ar; let v = PORT.f!(cp, ecx | 0, ar);
@@ -395,13 +402,15 @@ async function main() {
       let sbad = 0;
       registerImpl(PORT.adr, (cc, ecx, ar) => {
         const P = pendingX86(), e0 = P ? P.ecx : ecx;
-        const a8 = P ? Array.from({ length: GEN_N[PORT.adr] || 8 }, (_, i) => m.s32((P.esp + 4 + 4 * i) >>> 0)) : ar;
+        const a8 = P ? Array.from({ length: GEN_N[PORT.adr] || NARG }, (_, i) => m.s32((P.esp + 4 + 4 * i) >>> 0)) : ar;
         const v = genW(cc, ecx, ar), nr0 = nr;
         const SO = process.env.SHOUT !== undefined ? +process.env.SHOUT : -1, o1 = SO >= 0 ? m.u32(a8[SO] >>> 0) : 0;   // SHOUT=k: ud-parameteren (k'te argument) sammenlignes også
         quiet++; let w: number | undefined; try { w = PORT.f!(cp, e0 | 0, a8.map((x) => x | 0)); } finally { quiet--; }
         if (SO >= 0 && m.u32(a8[SO] >>> 0) !== o1 && sbad++ <= NBAD) say(`s:o${ne}`, `skygge-ud #${ne}: ${PORT.adr.toString(16)}(${a8.map((x) => (x >>> 0).toString(16)).join(' ')}) oversat ${o1.toString(16)} håndport ${m.u32(a8[SO] >>> 0).toString(16)}`);
         if (nr !== nr0) say('s:rand', `skygge: håndporten brugte rand (${nr - nr0})`);
         const eq = w === undefined || w === null || (v | 0) === (w | 0) || ((w >>> 0) < 0x100 && (v & 0xff) === (w & 0xff)) || ((w >>> 0) < 0x10000 && (v & 0xffff) === (w & 0xffff));
+        // SHSTAT=i,j: skyggens svar pr. (argument i, j …) – ens/afvigende tælles og vises efter porten (fx 3,4 = plads og flag for 0x6e2f20)
+        if (process.env.SHSTAT && w !== undefined && w !== null) { const k = process.env.SHSTAT.split(',').map((i) => (a8[+i] >>> 0).toString(16)).join(' '); const o = SHSTAT.get(k) ?? { eq: 0, ne: 0, ex: '' }; if (eq) o.eq++; else { o.ne++; if (!o.ex) o.ex = `${(v >>> 0).toString(16)}≠${(w >>> 0).toString(16)} ${a8.map((x) => (x >>> 0).toString(16)).join(' ')}`; } SHSTAT.set(k, o); }
         if (!eq && sbad++ <= NBAD) say(`s:${ne}`, `skygge-svar #${ne}: ${PORT.adr.toString(16)}(${(e0 >>> 0).toString(16)}; ${a8.map((x) => (x >>> 0).toString(16)).join(' ')}) oversat ${(v >>> 0).toString(16)} håndport ${(w! >>> 0).toString(16)}`);
         return v;
       }, true);
@@ -483,6 +492,9 @@ async function main() {
       WEATHER_STATS.calls = WEATHER_STATS.cities = 0;
       if (TV_STATS.slots) md += ` [tvAdapters: ${TV_STATS.slots} tv-pladser, ${TV_STATS.cands} kandidater, ${TV_STATS.picked} valgt, ${TV_STATS.host} værtskampe]`;
       TV_STATS.slots = TV_STATS.cands = TV_STATS.picked = TV_STATS.host = 0;
+      if (ASSIGN_STATS.role || ASSIGN_STATS.roleNull || ASSIGN_STATS.assign || ASSIGN_STATS.assignNull) md += ` [assignAdapters: 0x6e2f20 ${ASSIGN_STATS.role} porteret/${ASSIGN_STATS.roleNull} oversat, 0x6e2000 ${ASSIGN_STATS.assign}/${ASSIGN_STATS.assignNull}]`;
+      if (SHSTAT.size) { for (const [k, o] of [...SHSTAT].sort((x, y) => y[1].ne - x[1].ne).slice(0, 30)) console.log(`    SHSTAT ${k}: ens ${o.eq} afv ${o.ne} ${o.ex}`); SHSTAT.clear(); }
+      ASSIGN_STATS.role = ASSIGN_STATS.roleNull = ASSIGN_STATS.assign = ASSIGN_STATS.assignNull = 0;
       if (p.blk) md += ` [blok: ${BLOCK_STATS.hits} gange nået, ${BLOCK_STATS.ported} porteret]` + (p.blk.pc === 0x5ce80c ? ` [A≠0 ${ADM.nz}, M ≠ model ${ADM.miss}]` : '');
       if (args.includes('--mem')) {
         const pa = (r.m as unknown as { pages: Map<number, Uint8Array> }).pages, pb = (base.m as unknown as { pages: Map<number, Uint8Array> }).pages;
