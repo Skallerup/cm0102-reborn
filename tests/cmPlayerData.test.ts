@@ -1,5 +1,6 @@
 // Originalens spillerdata til computerens holdudtagelse (game/cmPlayerData.ts): PlayerStats 0x7c0d70/0x7c2150, kontraktens tællere 0x4ca6d0,
 // spilstartens omdømme (sub_535a80). Kontrolleret mod den instrumenterede original med scripts/pd-trace-check.ts.
+import { intlHooks } from '../src/game/hooks';
 import { describe, expect, it } from 'vitest';
 import { ST, archiveCmStats, cmActive, cmFormRatings, contractAfterMatch, contractNotPlayed, fillReputation, newCmContract, notPlayedCounts, ratingByte, recordPlayerMatch, setCmPlayerCtx, statCell, statColumns, statValue } from '../src/game/cmPlayerData';
 import { ATTRS } from '../src/game/attributes';
@@ -133,6 +134,13 @@ describe('skadede og genoptrænende i 0x4cae7d (brugerens fund 25/11)', () => {
       st = 0; expect(notPlayedCounts(p)).toBe(true);
       expect(notPlayedCounts(pl({ banned: 1 }))).toBe(false);
       expect(notPlayedCounts(pl({ loan: { from: 1 } as Player['loan'] }))).toBe(false);
+      // 0x4caf21–0x4caf39: 0x7757d0(staff, i dag, klub, 0, 0) ≠ 0 (landsholdsopholdet, intlHooks.ntAway) → springes over
+      const nt0 = intlHooks.ntAway;
+      intlHooks.ntAway = (q, club, date) => q.id === p.id && club === 7 && date === '2001-09-01';
+      try {
+        expect(notPlayedCounts(p, 7, '2001-09-01')).toBe(false);
+        expect(notPlayedCounts(p, 7, '2001-09-02')).toBe(true);
+      } finally { intlHooks.ntAway = nt0; }
     } finally { setCmPlayerCtx({}); }
   });
   it('3 måneders skade + genoptræning: +0x3e/+0x44 står stille, ingen klage; efter comebacket tæller han igen fra tallet før skaden', () => {

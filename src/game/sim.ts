@@ -657,8 +657,10 @@ export function applyMatchResult(f: Fixture, rep: MatchReport) {
     if (rep.mom === p.id) s.mom++;
     p.form = [...p.form, line.rating].slice(-5);
     if (p.contract?.appBonus || p.contract?.goalBonus || p.contract?.cleanSheetBonus || p.contract?.cmAssistBonus || p.addOn) afterAppearance(p, line.goals, cm ? cmKeeperConceded(line, rep) : rep.stats[1 - line.team].goals === 0, cm ? { assists: line.assists, pay: cmBonusPaid(g, f, line.team) } : undefined);
-    // CM 01/02 0x8c39f0: "Fee after N League Apps." tæller konkurrencekampe (ikke venskabskampe)
-    if (p.cmApps && comp) cmAppsAfterMatch(p, 'lg');
+    // CM 01/02 "Fee after N League Apps.": PlayerStats 0x7c0d70 tæller hovedkontraktens word +0x3b (0x7c12b7–0x7c12de, ikke udlejet 0x4cf6d0)
+    // kun i ligagrenen (kategori 2 eller 0x4b0700 – samme gren som indekset +0x20, ligakampene); 0x8c39f0 (0x8c3bda–0x8c3c44) læser +0x3b og
+    // betaler via 0x8cb340, når klausulens N (post +8) = +0x3b. Før talte alle konkurrencekampe (også pokalkampe) klausulen ned.
+    if (p.cmApps && isLeague) cmAppsAfterMatch(p, 'lg');
     // draft-liga: ingen træthed eller moral, der hænger ved – mange kampe kan spilles samme dag
     // (konditionsmodulet sætter konditionen og skaderne efter kampen i ægte tilstand med den originale database – cmFitAfterMatch nedenfor)
     if (!fit) p.condition = g.draft ? 100 : Math.max(20, Math.min(100, line.cond));
