@@ -165,7 +165,9 @@ describe('menneskets accepterede salg: spillerens kontraktbeslutning (ønskelist
     for (const p of squad(mu).sort((a, b) => b.ca - a.ca).slice(8, 30)) act({ t: 'listed', pid: p.id });
     // menneskets kampe spilles (ellers står continueGame stille på første kamp, og buddene skal nå frem inden – RNG-afhængigt)
     // (7/12) ét bud pr. spiller: med klubløses omdømme (0x5d3539) bød to klubber på samme spiller – når den ene aftale går igennem, lukkes den anden uden "rejects"
-    const distinct = () => pending().filter((o, i, all) => all.findIndex((x) => x.player === o.player) === i);
+    // (12/12) kun bud, hvor spilleren vil flytte (0x8c0080's vilje-kontrol, cmMoveCheckNow ≥ 0,75) – ellers afviser han selv flytningen ("X rejects the move") og testens accept-/afslagsforløb bliver et andet (frøet flyttede sig med 0x7757d0 ntAway, v0.48.124)
+    const willing = (o: TransferOffer) => (cmMoveCheckNow(gs(), o.player, o.buyer)?.x ?? 1) >= 0.75;
+    const distinct = () => pending().filter((o, i, all) => willing(o) && all.findIndex((x) => x.player === o.player && willing(x)) === i);
     for (let d = 0; d < 20 && distinct().length < 2; d++) if (continueGame().match !== undefined) quickPlayUserMatch();
     bids = distinct();
     expect(bids.length).toBeGreaterThanOrEqual(2);
