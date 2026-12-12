@@ -20,7 +20,7 @@ import { APP_VERSION } from './changelogData';
 import { askConfirm, askNotice } from './confirm';
 import { RSV_COMP } from '../game/cmReserveMatches';
 import { ClassicManagerHistory } from './screens/ManagerHistoryClassic';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { flushAutosave, forgetLast, getLast, saveGame, scheduleAutosave } from '../game/save';
 import { runUntil, watchedDay } from '../game/sim';
 import { GameRunError, runDays, useDayWorker } from './dayRunner';
@@ -175,6 +175,11 @@ const painted = () => new Promise<void>((res) => {
   setTimeout(fin, 100);
 });
 
+// mobil (classicMobile.css): Menu-/News-knapperne og menuarket findes kun i DOM'en, når mobil-layoutet er aktivt (skrivebordets DOM er uændret)
+const MOBILE_Q = '(max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)';
+const subMobile = (cb: () => void) => { const m = window.matchMedia(MOBILE_Q); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); };
+const getMobile = () => window.matchMedia(MOBILE_Q).matches;
+
 export function Shell() {
   const g = useGame()!;
   // nyt-spil-forløbet (ClassicStart.tsx): klubbens ægte skærme i Select Team – startforløbets sidebjælke og Back/Next
@@ -199,6 +204,7 @@ export function Shell() {
   const inMatch = route.name === 'match' && !!g.pendingFixture && (route as { id?: number }).id === g.pendingFixture;
   const [menuOpen, setMenuOpen] = useState(false);
   // mobil (classicMobile.css): Menu-knappen i bundbaren åbner sidebjælkens menuer som et fuldt ark; lukkes ved skærmskift
+  const mobile = useSyncExternalStore(subMobile, getMobile, () => false);
   const [mobMenu, setMobMenu] = useState(false);
   useEffect(() => { setMobMenu(false); }, [route.name]);
   // bundbjælkens højde (stående mobil): menuarket slutter lige over den, uanset om nyhedsrækken vises
@@ -678,7 +684,7 @@ export function Shell() {
         // på kampdagen står kampens to hold i datoboksen (som i originalen)
         const pf = g.pendingFixture ? g.fixtures[g.pendingFixture] : undefined;
         return (
-          <aside className={`cx-side ${mobMenu ? 'cx-mob-open' : ''}`}>
+          <aside className={`cx-side${mobMenu && mobile ? ' cx-mob-open' : ''}`}>
             {pf && !pf.result ? <div className="cx-date cx-matchday" title={dateFmt(g.date, true)}><span>{g.clubs[pf.home]?.short} v {g.clubs[pf.away]?.short}</span></div>
               : <div className="cx-date" title={dateFmt(g.date, true)}><b>{day}</b><span>{date}</span></div>}
             <div className="cx-arrows">
@@ -686,12 +692,12 @@ export function Shell() {
               <button disabled={!canForward} onClick={forward} aria-label={t('cm.next')}>→</button>
             </div>
             {/* mobil: Menu-knappen i bundbaren (skjult på skrivebordet); resten af bjælkens knapper er de eksisterende */}
-            <button className="cx-sbtn cx-mob-btn cx-mob-menu" onClick={() => setMobMenu((v) => !v)}>{t('cl.menu')}</button>
+            {mobile && <button className="cx-sbtn cx-mob-btn cx-mob-menu" onClick={() => setMobMenu((v) => !v)}>{t('cl.menu')}</button>}
             {online ? <div className="cx-online"><OnlineControls cx /></div> : !inMatch && (
               <button className="cx-sbtn cx-continue continue" disabled={dialogOpen} onClick={onContinue}>{t('cl.continue')}</button>
             )}
-            {unread > 0 && <button className="cx-news cx-mob-btn cx-mob-news" onClick={() => { if (!showOldestUnread(g.news)) nav({ name: 'inbox' }); }}>{t('cl.youHaveNews')}</button>}
-            <div className="cx-mobmenu">
+            {mobile && unread > 0 && <button className="cx-news cx-mob-btn cx-mob-news" onClick={() => { if (!showOldestUnread(g.news)) nav({ name: 'inbox' }); }}>{t('cl.youHaveNews')}</button>}
+            {(() => { const menus = (<>
             {/* managerens navn → menu med klubbens og managerens skærme (som i originalen) */}
             <ManagerMenu allowed={(k) => allowed(k as ScreenName)} onRetire={quit} onHoliday={(untilMatch) => {
               // CM 01/02: "Your club has no match in the next 60 days." (lille vindue med Ok)
@@ -708,10 +714,10 @@ export function Shell() {
               onSave={() => setSaveOpen(true)} />
             <div className="cx-side-grow" />
             {/* You Have News: åbner den ældste ulæste besked – hvert klik går videre til den næste (som Continue Game) */}
-            {unread > 0 && <button className="cx-news cx-news-d" onClick={() => { if (!showOldestUnread(g.news)) nav({ name: 'inbox' }); }}>{t('cl.youHaveNews')}</button>}
+            {unread > 0 && <button className={mobile ? 'cx-news cx-news-d' : 'cx-news'} onClick={() => { if (!showOldestUnread(g.news)) nav({ name: 'inbox' }); }}>{t('cl.youHaveNews')}</button>}
             {/* CM Reborns egne genveje (ejerens ønske 30/11): fast sektion nederst, adskilt fra originalens knapper */}
             <RebornSide />
-            </div>
+            </>); return mobile ? <div className="cx-mobmenu">{menus}</div> : menus; })()}
           </aside>
         );
       })()}
