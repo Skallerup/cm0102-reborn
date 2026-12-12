@@ -88,6 +88,12 @@ function shadow(cp: CmCtx, ecx: number, ar: number[]): number {
     });
     NTSQ_STATS.members++;
     const exe = candSet.has(st);
+    // NTK3D=<land>: pr. puljespiller klubbens [this+0x24] og hovedkontraktens +0x3d (0x76cd44) – til sammenligning med spillets b3d
+    if (process.env.NTK3D && name.startsWith(process.env.NTK3D)) {
+      const tab = nt0(m.u32((ecx >>> 0) + 0x24)), ct = club && tab ? m.u8(tab + m.s32(club)) : -1;
+      const nm = str(m, nt0(m.u32(st + 0xc))) || `${str(m, nt0(m.u32(st + 4)))} ${str(m, nt0(m.u32(st + 8)))}`.trim();
+      NTSQ_STATS.lines.push(`K3D ${name} slot ${slot} ${nm} [${club ? str(m, club + 4) : '-'}] klubtab ${ct} k3d ${k3d.get(st)} exe ${exe ? 'med' : 'ude'} spil ${game ? 'med' : 'ude'}`);
+    }
     if (game !== exe) {
       NTSQ_STATS.bad++;
       const tab = nt0(m.u32((ecx >>> 0) + 0x24)), ct = club && tab ? m.u8(tab + m.s32(club)) : -1;

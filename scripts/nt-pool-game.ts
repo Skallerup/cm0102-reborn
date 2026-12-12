@@ -25,13 +25,14 @@ while (gs().date <= day) {
 const g = gs();
 const n = g.nations.findIndex((x) => x.name === land);
 const s = (g.intl as unknown as { cmSq?: { pool?: Record<number, number[][][]>; poolDate?: string } } | undefined)?.cmSq;
-const q = cmSquadOf(g, n, 0);
+const u21 = !!process.env.U21;   // U21=1: U21-puljen (pool[1]) og -truppen (plads 2)
+const q = cmSquadOf(g, n, u21 ? 2 : 0);
 console.log(`${land} (${n}) dato ${g.date} puljedato ${s?.poolDate}: trup ${q?.ids.length} fra ${q?.from} til ${q?.until}`);
-const pool = s?.pool?.[n]?.[0] ?? [];
+const pool = s?.pool?.[n]?.[u21 ? 1 : 0] ?? [];
 const inSq = new Set(q?.ids ?? []);
 for (const grp of pool) console.log('gruppe ' + grp.map((id) => {
   const p = g.players[id];
-  const why = !p ? 'væk' : `${p.injury ? 'S' : ''}${p.cmRetire ? 'R' : ''}${!p.club ? 'K' : ''}${inSq.has(id) ? '+' : ''}`;
+  const why = !p ? 'væk' : u21 ? `${p.first} ${p.last}${inSq.has(id) ? '+' : ''}` : `${p.injury ? 'S' : ''}${p.cmRetire ? 'R' : ''}${!p.club ? 'K' : ''}${inSq.has(id) ? '+' : ''}`;
   return `${id}${why ? ':' + why : ''}`;
 }).join(' '));
 console.log('trup ' + [...inSq].join(' '));
@@ -43,7 +44,7 @@ for (const id of pool.flat()) {
   if (!p || inSq.has(id) || p.injury || p.cmRetire || !p.club) continue;
   const c = g.clubs[p.club];
   const fx = [-1, 0, 1].flatMap((k) => fixturesOn(addDays(D, k)).map((x) => g.fixtures[x]).filter((o) => o && (o.home === p.club || o.away === p.club)).map((o) => `${o!.date}:${g.comps[o!.comp]?.name}`));
-  console.log(`ude ${id} ${p.name ?? ''} klub ${c?.name} (${g.nations[c?.nation ?? -1]?.name}) tab ${tab.get(p.club) ?? 0} b3d ${p.cmContract?.b3d} kampe ${fx.join(',')}`);
+  console.log(`ude ${id} ${p.first} ${p.last} f. ${p.dob} landskampe ${p.caps ?? 0} klub ${c?.name} (${g.nations[c?.nation ?? -1]?.name}) tab ${tab.get(p.club) ?? 0} b3d ${p.cmContract?.b3d} kampe ${fx.join(',')}`);
 }
 for (const id of pool.flat()) {
   const p = g.players[id]; if (!p || p.injury) continue;
