@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-12 – Skudt live (v0.48.123): Mobil: faner flex-wrap, fixtures 5 kolonner, afskårne titler/datoer/knapper (desktop pixel-ens). dq-01: 0x1779 31/8 = overtagelsen 0x59e940 af tilfældig klub = støj (6/4/2 mod 4/1/4); divergence-queue SETTLED med eksempelfilter, --from pr. frø
 - 2026-12-12 – Skudt live (v0.48.122): Mobil finpudsning: tabeller 390px, liggende hoveder/lister, tablet-breakpoint 860px, fixed-dropdown maxHeight på mobil
 - 2026-12-12 – Skudt live (v0.48.121): Mobillag til det klassiske tema (src/ui/classicMobile.css + Shell mobMenu): ≤760px bundbjælke + Menu-ark, ≤500px højde venstre skinne; desktop 11 skærme byte-ens; scripts/mobile-shots(-all).mjs (289 skærme)
 - 2026-12-12 – Skudt live (v0.48.120): reservenyhed 0x7e6f70; notPlayedCounts landsholdstjek 0x7757d0 (0x4caf21); cmApps kun liga (+0x3b, læser 0x8c39f0/0x8cb340); divergenskø mod keep-orakel. Fingeraftryk c961ddd256da03b6 → ad371ea8f5b303a8 (uden reservenyheden)

@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.123',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mobil (klassisk udseende): faner ombrydes i flere rækker i stedet for at blive skåret, kampprogrammet viser modstandere igen, og afskårne titler, datoer, knapper og dialoger er rettet.", en: "Mobile (classic look): tabs wrap onto several rows instead of being cut off, the fixtures list shows opponents again, and clipped titles, dates, buttons and dialogs are fixed." },
+    ],
+  },
+  {
     version: '0.48.122',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
