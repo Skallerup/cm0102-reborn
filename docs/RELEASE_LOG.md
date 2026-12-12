@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-12 – Skudt live (v0.48.116): subs.ts ratingTerm /50 som exe 0x6e39fa (var /25); roleScore i kampen 578/578 og 543/543 ens; assignSquad 0x6e2000 ens på 3 dage
 - 2026-12-12 – Skudt live (v0.48.115): cmLangTab (0x7bfd50/0x7c6a30/0x7c6ca0/bsearch 0x946464) + historik 0x7c05b5/0x7c05e2/0x7c0748–0x7c0c9b + ikke-spillere 0x7c0174; starttabel 733 → 3657/3706 (INJ=1); world genbygget. Fingeraftryk 3b90157dacb9641e → db53ffedee85551e
 - 2026-12-11 – Skudt live (v0.48.114): CI rød på v0.48.113 rettet (tests/cmRetire: dag-1-skadepost årsag 8 blokerer meldingerne efter 23-mandstruppen) + divergenskø/lockstep mod orakel s1-3.9.60-e1-keep (ORACLE_OLD=1 = gammelt); dq-01 nyhed 0x1779 = støj
 - 2026-12-11 – Skudt live (v0.48.113): 0x5ce2d0 @0x5ce80c–0x5ce88c: den beundrede holdkammerat A (0x548da0 = admiredOf) lægger dagens løbende M til N (Loyalty / ftol(Loyalty·0,25) ≥ 1, > 23 år eller omdømme > 4250 → rand(M)); M starter på 0 (layout 0x5ce311). Blokport ens med oversættelsen på 200-2001/31-2002/180-2002

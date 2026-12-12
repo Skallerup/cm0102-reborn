@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.116',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Computerens udskiftninger under kampen vægter spillerens kampkarakter som i originalen (halvt så meget som før).", en: "AI in-match substitutions now weigh a player's match rating as in the original (half as much as before)." },
+    ],
+  },
+  {
     version: '0.48.115',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
