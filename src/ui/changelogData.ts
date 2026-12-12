@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.129',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Landsholdenes udtagelser sker nu efter dagens kampe som i originalen – unge spillere uden spilletid kan udtages fra klubber med kamp, og flere ligakampe flyttes for landskampene.", en: "National team call-ups now happen after the day's matches as in the original – young players without game time can be picked from clubs with a match, and more league games are moved for internationals." },
+    ],
+  },
+  {
     version: '0.48.128',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
