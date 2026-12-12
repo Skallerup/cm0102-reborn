@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.130',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Computerklubberne kan nu sætte en spiller på transferlisten af disciplinære grunde, når holdkammeraterne har fået nok af, at han kommer for sent til træning – som i originalen.", en: "AI clubs can now transfer-list a player for disciplinary reasons when his team-mates are fed up with him turning up late for training – as in the original." },
+    ],
+  },
+  {
     version: '0.48.129',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
