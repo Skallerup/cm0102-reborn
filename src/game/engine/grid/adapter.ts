@@ -33,7 +33,7 @@ import { gridTacOf } from '../../cmStaffInit';
 import { gamePostReport } from './postMatchGame';
 import { natOfClub } from '../../cmVirtual';
 import { cmQuickMatch } from '../../cmQuickMatch';
-import { cmMediaOn } from '../../cmPlayerData';
+import { cmMediaOn, contractBl } from '../../cmPlayerData';
 import { cmSquadCounts, cmSquadRule } from '../../cmEligibility';
 /** cmReserves.ts RES_COMP (baggrundskampene, fixture −2) */
 const RES_COMP = 'RES';
@@ -398,6 +398,9 @@ export class GridSim implements LiveSim {
       sp.line.minutes = this.minutesOf(p, sp);
       // 0x7c0d70 efter hurtigkampen: starterne resultatpost +0x4d = trunc(engine+0x8ed0 / 11) med +0x8ed0 i minutter (types.ts MatchLine.cmMin)
       if (this.quickDone) sp.line.cmMin = sp.line.sub ? 0 : Math.trunc(this.quickMin / 11);
+      // 0x4ca6d0 (0x4ca9e4–0x4caa0d) efter hurtigkampen: +0x30/+0x32 skrives ikke (−1) → startere bl = 90 (også udvist/skadet), udskiftere 0.
+      // Før faldt cmAfterMatch tilbage på linjens minutter for udviste/skadede startere (exact-phase 321-2001: staff 9753 skadet, exe 90 spil 8)
+      if (this.quickDone) sp.line.cmBl = contractBl(!!sp.line.sub, -1, -1);
   }
 
   private syncSlots() {
@@ -487,7 +490,7 @@ export class GridSim implements LiveSim {
         sp.line.cmMin = !sp.line.sub ? end : on < 0 ? 0 : end - on;
         // 0x4ca6d0 (0x4ca9e4–0x4caa0d): kontraktens minutter bl – starter: +0x30 (ud) > −1 ? den : 90 (rød +0x34 og skadet +0x33 bruges ikke);
         // indskiftet: +0x32 > −1 ? max(90 − +0x32, 0) : 0 (hverken ud, rød eller tillægstid)
-        sp.line.cmBl = !sp.line.sub ? (off > -1 ? off : 90) : on > -1 ? Math.max(90 - on, 0) : 0;
+        sp.line.cmBl = contractBl(!!sp.line.sub, off, on);
       }
     }
     if (this.shootout) {

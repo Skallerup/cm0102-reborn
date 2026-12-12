@@ -6,7 +6,7 @@
 // som words), poster obj+4 à 32 B; spillerens indeks = u32([0xae23c4] + 70·post+4). Resultatposten à 0x49 B fra resultat +0x190 (+0x625 pr. hold).
 import type { CmCtx } from '../../src/game/cmMem';
 import type { GameState, Player } from '../../src/game/types';
-import { recordPlayerMatch, ST, type StatLine, contractAfterMatch, contractNotPlayed, setCmPlayerCtx } from '../../src/game/cmPlayerData';
+import { recordPlayerMatch, ST, type StatLine, contractAfterMatch, contractNotPlayed, setCmPlayerCtx, contractBl } from '../../src/game/cmPlayerData';
 import { ATTRS } from '../../src/game/attributes';
 import { ageOn } from '../../src/game/dates';
 import { implGet, implIsGen, registerImpl, FASTHOST } from '../../src/game/cmGen/x86';
@@ -120,7 +120,7 @@ export function statsAdapters(closure: Set<number>): PortAd[] {
 }
 
 // 0x4ca6d0 CONTRACT_MANAGER::update_after_match (thiscall, fixture, resultat): minutterne bl (0x4ca9e4–0x4caa0d) – starter: +0x30 (ud) > −1 ? +0x30 : 90;
-// indskiftet: +0x32 > −1 ? max(90 − +0x32, 0) : 0 – mod spillets cmAfterMatch (cmPlayerData.ts: starter rød/skadet ? linjens minutter (minutesOf:
+// indskiftet: +0x32 > −1 ? max(90 − +0x32, 0) : 0 – mod spillets cmAfterMatch (line.cmBl = contractBl fra adapter.ts, også hurtigkampe; ellers reserveformlen (minutesOf:
 // min(ud, rød, skadet) − ind) : 90; indskiftet max(0, minutesOf)). Skygge: den oversatte kører uændret; tæller poster, hvor bl ≠ spillets.
 export const CK_STATS = { calls: 0, posts: 0, bad: 0, content: 0, ex: [] as string[] };
 process.on('exit', () => {
@@ -128,12 +128,12 @@ process.on('exit', () => {
   console.log(`CK 0x4ca6d0: ${CK_STATS.calls} kald, ${CK_STATS.posts} poster, bl ≠ spillets ${CK_STATS.bad} (heraf over/under 30-grænsen ${CK_STATS.content})`);
   for (const e of CK_STATS.ex.slice(0, 10)) console.log('  ' + e);
 });
+// exe-siden (0x4ca9e4–0x4caa0d) læst direkte af bytes – med vilje ikke spillets contractBl, så skyggen sammenligner to uafhængige formler
 export const exeBl = (k: number, off: number, on: number) => k < 11 ? (off > -1 ? off : 90) : on > -1 ? Math.max(90 - on, 0) : 0;
 function ckShadow(cp: CmCtx, ecx: number, ar: number[]): number {
   const m = cp.m, fx = ar[0] >>> 0, res = ar[1] >>> 0;
   CK_STATS.calls++;
   if (fx && res && m.u8(fx + 0x40) && m.u8(fx + 0x41)) {
-    const clock = m.s16(res + 0x4d);
     for (let t = 0; t < 2; t++) for (let k = 0; k < 20; k++) {
       const p = (res + 0x190 + 0x625 * t + 0x49 * k) >>> 0;
       if (m.s32(p) === -1) continue;
@@ -141,10 +141,10 @@ function ckShadow(cp: CmCtx, ecx: number, ar: number[]): number {
       if (k > 10 && on === -1) continue;
       CK_STATS.posts++;
       const bl = exeBl(k, off, on);
-      // spillets: minutesOf (slut = mindste af ud/rød/skadet, ellers kampens slut min(90, ur)) − ind
-      const ends = [off, red, inj].filter((x) => x >= 0), start = k < 11 ? 0 : on;
-      const mo = Math.max(0, (ends.length ? Math.max(Math.min(...ends), start) : Math.min(90, clock)) - start);
-      const gm = k > 10 ? Math.max(0, mo) : red > -1 || inj > -1 || m.u8(p + 0x1f) ? mo : 90;
+      // spillets cmAfterMatch: line.cmBl fra gittermotoren (adapter.ts) – hel kamp contractBl(sub, ud, ind) af motorens ud/ind-minutter,
+      // hurtigkampen (+0x4c ≠ 0, quickDone) contractBl(sub, −1, −1). (Før 12/12 regnede skyggen den gamle reserveformel → «exe 73, spil 90» for
+      // udskiftede startere; hurtigkampens skadede starter gav spillet linjens minutter – rettet i adapter.ts)
+      const gm = m.u8(res + 0x4c) ? contractBl(k > 10, -1, -1) : contractBl(k > 10, off, on);
       if (gm !== bl) {
         CK_STATS.bad++; if ((gm > 30) !== (bl > 30) && k < 11) CK_STATS.content++;
         CK_STATS.ex.push(`staff ${m.s32(p)} k${k} ud ${off} ind ${on} rød ${red} skadet ${inj}/${m.u8(p + 0x1f)}: exe ${bl} spil ${gm}`);

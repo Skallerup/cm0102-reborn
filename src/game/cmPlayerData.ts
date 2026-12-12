@@ -744,6 +744,10 @@ export function cmApplyPost(g: GameState, f: Fixture, rep: MatchReport, world200
 }
 
 /** 0x7c0d70 + 0x4ca6d0 for en klubkamp: statistik pr. kategori, formen, karaktersnittet og kontraktens tællere for begge hold. */
+/** 0x4ca6d0 (0x4ca9e4–0x4caa0d): kontraktens minutter bl af resultatpostens bytes – starter: +0x30 (ud) > −1 ? den : 90 (rød +0x34/skadet +0x33
+ *  bruges ikke); indskiftet: +0x32 (ind) > −1 ? max(90 − +0x32, 0) : 0. Gittermotoren (adapter.ts → MatchLine.cmBl) og exact-phase (statsAdapters.ts) */
+export const contractBl = (sub: boolean, off: number, on: number): number => !sub ? (off > -1 ? off : 90) : on > -1 ? Math.max(90 - on, 0) : 0;
+
 export function cmAfterMatch(g: GameState, f: Fixture, rep: MatchReport, squadOf: (club: number) => Player[],
   bg?: { cats: [number, number]; avg?: boolean; contract?: boolean; quick?: boolean; post?: boolean; avgOf?: (p: Player) => boolean; stats?: boolean }, inMemory?: (p: Player) => boolean): void {
   // 2026/27 i ægte tilstand (cmLogic uden cmActive): ældre spil uden moralmodulet (g.cmMedia) kun kampmotorens omdømme (spillerne +9/+0xb/+0xd,
