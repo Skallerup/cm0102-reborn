@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.117',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Træthed efter kampen regner nu minutterne som originalen: tillægstid tæller med, og en skadet spiller, der ikke bliver skiftet ud, tæller hele kampen.", en: "Post-match fatigue now counts minutes like the original: stoppage time is included, and an injured player who isn't substituted counts the full match." },
+    ],
+  },
+  {
     version: '0.48.116',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
