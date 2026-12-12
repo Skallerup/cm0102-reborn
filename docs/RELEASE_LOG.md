@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-12 – Skudt live (v0.48.119): daysClamp: dage i klubben som 0x4cb2b0–0x4cb30f (365·Δår + Δdag, 0..400); kontrakttilfredshed +0x3d..+0x45 2/495 afvigende (landsholdstjek 0x7757d0 mangler)
 - 2026-12-12 – Skudt live (v0.48.118): cmAfterMatch: kontraktens minutter bl som 0x4ca9e4–0x4caa0d (MatchLine.cmBl); før 80/477 afvigende på 5 kampdage. PlayerStats 0x7c0d70 og skadegren 0x62c1db ens
 - 2026-12-12 – Skudt live (v0.48.117): cmFitMatch: minutter som exe 0x62c0df–0x62c125 (cmMin: rød +0x34, ud +0x30, kamplængde +0x4d, indskiftet +0x32; hurtigkamp 90). Fingeraftryk 85a250e163fdee83 → 9dd79526998e4109
 - 2026-12-12 – Skudt live (v0.48.116): subs.ts ratingTerm /50 som exe 0x6e39fa (var /25); roleScore i kampen 578/578 og 543/543 ens; assignSquad 0x6e2000 ens på 3 dage

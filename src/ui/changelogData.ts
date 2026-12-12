@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.119',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillerens utilfredshed med for lidt spilletid regner nu dagene i klubben som originalen (skudår tæller ikke med).", en: "A player's unhappiness about lack of playing time now counts his days at the club as the original does (leap days not counted)." },
+    ],
+  },
+  {
     version: '0.48.118',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
