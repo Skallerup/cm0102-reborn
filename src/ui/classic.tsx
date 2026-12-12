@@ -1,4 +1,5 @@
 import './classic.css';
+import './classicMobile.css';
 // Klassisk tema: skærmopbygning som i de klassiske manager-spil fra omkring 2001.
 // Hver skærm hører til en "hub" med titelbjælke (i klubbens farver), en række faner øverst og
 // en række under-knapper nederst over den brede Tilbage/Frem-bjælke. Venstre-kolonnen er fast.
