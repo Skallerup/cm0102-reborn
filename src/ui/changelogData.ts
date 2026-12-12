@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.125',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hurtigt simulerede kampe: en skadet eller udvist starter tæller nu som 90 minutter i kontrakten, som i originalen.", en: "Quick-simulated matches: an injured or sent-off starter now counts as 90 minutes towards their contract, as in the original." },
+    ],
+  },
+  {
     version: '0.48.124',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
