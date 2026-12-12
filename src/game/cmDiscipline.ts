@@ -487,3 +487,6 @@ function appealNews(g: GameState, p: Player, a: CmAppeal) {
   asOwner(p.club, () => addNews({ cat: 'injury', key, params: { player: `${p.first} ${p.last}`.trim(), last: p.last, pid: p.id, D: a.D, nat: c.nation,
     resM: a.resM, resD: a.resD, why: a.why }, link: { kind: 'player', id: p.id } }));
 }
+
+/** (exact-phase, scripts/lib/discAdapters.ts) organernes kortregler – 0x7dd010 England / 0x7dd450 Europa – mod den oversatte på kampdagsbillederne */
+export const cmCardRules = { cardOf, englandCards, europeCards };

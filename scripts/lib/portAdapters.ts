@@ -16,6 +16,7 @@ import { retireAdapters } from './retireAdapters';
 import { tvAdapters } from './tvAdapters';
 import { pickAdapters } from './pickAdapters';
 import { assignAdapters } from './assignAdapters';
+import { discAdapters } from './discAdapters';
 
 /** pure: ingen sideeffekter – exact-phase --shadow sammenligner da altid også svar for svar (en udskiftning ses ellers kun, hvis svaret bruges) */
 /** skip0: krogen springer kald af adr over, der i originalen svarer 0 uden sideeffekter – oraklets tilsvarende E/C-linjer (svar 0) springes da over */
@@ -108,6 +109,7 @@ export async function portAdapters(closure: Set<number>, isThis: (a: number) => 
   for (const p of retireAdapters(closure)) put(p);   // (exact-retire) 0x7a65d0's score 0x7a7150
   for (const p of tvAdapters(closure)) put(p);   // (exact-tv) tv-flytningernes valg 0x68598f (blok i 0x685640)
   for (const p of pickAdapters(closure)) put(p);
+  for (const p of discAdapters(closure)) put(p);   // (exact-postmatch) organernes kortregler 0x7dd450/0x7dd010
   for (const p of assignAdapters(closure)) put(p);   // (exact-matchday) værdien 0x6e2f20 og fordelingen 0x6e2000 af billedet   // (exact-matchday) pick_team 0x6dbc50's bænkpladser (blok 0x6dd214)
   for (const p of blockAdapters(closure)) put(p);
   return out;
