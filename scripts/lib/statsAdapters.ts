@@ -185,7 +185,20 @@ function happyShadow(cp: CmCtx, ecx: number, fx: number, res: number): number {
     hook(0x62c400, (o, c, e, a) => { const v = o(c, e, a); inj.set(a[0] >>> 0, v & 0xff); return v; }),
     hook(0x4cbb60, (o, c, e, a) => { const v = o(c, e, a); place.set(a[0] >>> 0, v); return v; }),
     hook(0x55d270, (o, c, e, a) => { const v = o(c, e, a); ban.set(a[0] >>> 0, v); return v; }),
-    hook(0x7757d0, (o, c, e, a) => { const v = o(c, e, a); nat.set(a[0] >>> 0, v); return v; }),
+    hook(0x7757d0, (o, c, e, a) => {
+      const v = o(c, e, a); nat.set(a[0] >>> 0, v);
+      // NTDBG=1: hvorfor 0x7757d0 ≠ 0 – staff +0x24 (holdet), +0x5e, listen [this] (+0 hold, +4 turnering, +8 dato, +0x10 slettedag)
+      if (process.env.NTDBG && v) {
+        const st = a[0] >>> 0, nt = m.u32(st + 0x24) >>> 0, L = m.u32(e >>> 0) >>> 0, items: string[] = [];
+        if (L) for (let n = m.u32(L + 2) >>> 0, k = 0; n && k < 400; n = m.u32(n + 6) >>> 0, k++) {   // knude +0 data, +6 næste (0x68d1b0)
+          const d = m.u32(n) >>> 0; if (!d) continue;
+          items.push(`${m.s32(d)}/${m.s32(m.u32(d + 4))}/${isoAt(m, d + 8)}/${m.s16(d + 0x10)}`);
+        }
+        const nm = (b: number) => { let t = ''; for (let i = 0; i < 50 && m.u8(b + i); i++) t += String.fromCharCode(m.u8(b + i)); return t; };
+        console.log(`NTDBG ${nt ? nm(nt + 4) : ''} staff ${m.s32(st)} v ${v === nt ? 'hold' : v.toString(16)} hold ${nt ? m.s32(nt) : 0} 5e ${m.u8(st + 0x5e)} dato ${isoAt(m, a[1] >>> 0)} liste ${items.join(' ')}`);
+      }
+      return v;
+    }),
   ];
   let v: number;
   try { v = cp.call(0x4ca6d0, ecx >>> 0, fx, res); } finally { for (const u of un) u(); }
@@ -204,9 +217,10 @@ function happyShadow(cp: CmCtx, ecx: number, fx: number, res: number): number {
     // samme kontrakt slås op igen under behandlingen (0x4cbb60/0x4cbd20 …): kun det første opslag pr. staff
     if (seen.has(r.st)) return; seen.add(r.st);
     // 0x4caf00–0x4caf71: ikke spillede med 0x62c400 ≠ 0 (skadet/genoptræner) springes over efter opslaget (spillets notPlayedCounts)
-    // (0x4caf00 udelukket 0x55d270, 0x4caf3f–0x4caf77 udlejet – spillet: banned/loan; 0x7757d0 landsholdet er IKKE porteret i notPlayedCounts)
+    // (0x4caf00 udelukket 0x55d270, 0x4caf3f–0x4caf77 udlejet – spillet: banned/loan; 0x4caf21–0x4caf39 landsholdet 0x7757d0 – spillet:
+    // notPlayedCounts → intlHooks.ntAway (cmIntl.ts, porteret; spillets tilstand findes ikke i billedet – prøvet med scripts/nt-probe.ts) → springes over som i exe'en)
     const ln = m.s32(r.st) < m.s32(0xae2364) ? m.s32(m.u32(0xae2d0c) + 79 * m.s32(r.st) + 4) : -1;
-    if (!posts.has(m.s32(r.st)) && ((inj.get(r.st) ?? 0) & 0xff || ban.get(r.st) || (!nat.get(r.st) && ln >= 0))) return;
+    if (!posts.has(m.s32(r.st)) && ((inj.get(r.st) ?? 0) & 0xff || ban.get(r.st) || nat.get(r.st) || ln >= 0)) return;
     const m2 = m, st = r.st, id = m2.s32(st), pr = m2.u32(st + 0x61) >>> 0, club = r.club, cid = club ? m2.s32(club) : 0;
     const attrs: number[] = new Array(ATTRS.length).fill(10);
     for (const [k, o] of [['ambition', 0x57], ['loyalty', 0x59], ['pressure', 0x5a], ['professionalism', 0x5b], ['sportsmanship', 0x5c], ['temperament', 0x5d]] as const) attrs[ai(k)] = s8(m2.u8(st + o));
