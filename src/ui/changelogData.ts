@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.122',
+    date: '2026-12-12',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mobil: ligatabellen og tabeller passer i bredden, liggende visning har lavere hoveder og synlige lister, tablets bruger mobillayoutet, rullemenuer slutter over bundbjælken.", en: "Mobile: league table and tables fit the width, landscape has lower headers and visible lists, tablets use the mobile layout, dropdown menus end above the bottom bar." },
+    ],
+  },
+  {
     version: '0.48.121',
     date: '2026-12-12',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
