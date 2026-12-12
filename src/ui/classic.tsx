@@ -719,9 +719,11 @@ export function CxDrop({ label, items, align = 'left', className = '', btn, care
       // ingen plads til højre (fx Edit yderst til højre): listen åbner under knappen, højrestillet
       // maxHeight: listen skal kunne rulles helt inden for skærmen (brugerønske #10 – lange udtagelseslister)
       const H = window.innerHeight;
+      // mobil: bundbjælken/fodlinjen dækker nederste del – listen skal ende over den
+      const Hm = window.matchMedia('(max-width: 860px) and (min-height: 501px), (max-height: 500px) and (orientation: landscape)').matches ? Math.min(H, (document.querySelector('.shell.cx .cx-foot')?.getBoundingClientRect().top ?? H) - 4) : H;
       setPos(narrow || r.right + 230 > window.innerWidth
-        ? { position: 'fixed', top: r.bottom + 2, left: Math.max(4, Math.min(narrow ? r.left : r.right - 220, window.innerWidth - 220)), maxHeight: H - r.bottom - 10 }
-        : r.bottom > H * 0.58 ? { position: 'fixed', left: r.right + 4, bottom: H - r.bottom, top: 'auto', maxHeight: r.bottom - 8 } : { position: 'fixed', left: r.right + 4, top: r.top, maxHeight: H - r.top - 8 });
+        ? { position: 'fixed', top: r.bottom + 2, left: Math.max(4, Math.min(narrow ? r.left : r.right - 220, window.innerWidth - 220)), maxHeight: Hm - r.bottom - 10 }
+        : r.bottom > H * 0.58 ? { position: 'fixed', left: r.right + 4, bottom: H - r.bottom, top: 'auto', maxHeight: r.bottom - 8 } : { position: 'fixed', left: r.right + 4, top: r.top, maxHeight: Hm - r.top - 8 });
     }
     if (r) {
       const narrow = window.innerWidth < 760;

@@ -89,7 +89,7 @@ await dlg('player-instructions', async () => { await go({ name: 'tactics' }); aw
 await dlg('team-instructions', async () => { await go({ name: 'tactics' }); await wait(700); await page.locator('.cx-tools .cx-drop-btn', { hasText: /Tactics/ }).first().click(); await wait(300); await page.locator('.cx-drop-pop button', { hasText: /Team Instr/ }).first().click(); });
 await dlg('transfer-bid', async () => { await go({ name: 'player', id: other }); await wait(700); await act(/Approach To Buy/); });
 await dlg('offer-contract-role', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Offer New/); });
-await dlg('offer-contract', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Offer New/); await page.locator('.cx-foot button', { hasText: /^Set$/ }).click(); await wait(700); });
+await dlg('offer-contract', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Offer New/); await page.locator('.cx-dlg-foot button.primary').click(); await wait(700); });
 await dlg('release-confirm', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Release/); });
 await dlg('transfer-status', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Transfer Status/); });
 await dlg('discipline', async () => { await go({ name: 'player', id: star }); await wait(700); await act(/Disciplin/); });
@@ -100,7 +100,7 @@ await dlg('menu-nations', async () => { await menu(/Nations/); });
 await dlg('menu-find', async () => { await menu(/Find/); });
 await dlg('menu-game-options', async () => { await menu(/Game Options/); });
 await dlg('save-game', async () => { await menu(/Game Options/); await page.locator('.cx-drop-pop button', { hasText: /Save/ }).first().click(); });
-await dlg('holiday', async () => { await menu(/J\. Smith/); await page.locator('.cx-drop-pop button', { hasText: /Go on Holiday/ }).first().click(); });
-await dlg('continue-game', async () => { await go({ name: 'inbox' }); await wait(800); await page.locator('.cx-side .cx-continue').click(); });
+await dlg('holiday', async () => { await menu(/J\. Smith/); await page.locator('.cx-mobmenu .cx-drop-pop button', { hasText: /Go on Holiday/ }).first().click(); });
+await dlg('continue-game', async () => { await go({ name: 'inbox' }); await wait(800); await page.locator('.cx-side .cx-continue').click({ force: true }); });
 console.log('ANTAL', count);
 await close();

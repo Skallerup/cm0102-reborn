@@ -4,7 +4,7 @@
 .cx-mob-btn { display: none; }
 .cx-mobmenu { display: contents; }
 
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 860px) and (min-height: 501px) {
   :root[data-skin='retro'] { --cx-bar: 98px; }
   .shell.cx { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; }
   .shell.cx .main { grid-row: 1; grid-column: 1; }
@@ -71,7 +71,7 @@
 }
 
 /* taktikskærmen: bane over listen (stående); bane og liste side om side (liggende) */
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 860px) and (min-height: 501px) {
   .cx-tac-body { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .cx-tac-right { order: -1; }
   .cx-tac-list { height: auto; min-height: 0; max-height: 44vh; }
@@ -91,13 +91,13 @@
   .cx-tac-slot { min-width: 0; } .cx-tac-nm { font-size: 11px; } .cx-tac-dot { width: 24px; height: 24px; font-size: 11px; }
 }
 
-@media (max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+@media (max-width: 860px) and (min-height: 501px), (max-height: 500px) and (orientation: landscape) {
   .cx-md-tools { margin: 0 0 6px; }
   .cx-md-tools .cx-greybtn { min-width: 0; padding-left: 10px; padding-right: 10px; }
   .cx-md-count { white-space: nowrap; }
 }
 
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 860px) and (min-height: 501px) {
   .cx-nrow { grid-template-columns: 112px 1fr; }
   .cx-ndate { font-size: 11px; padding: 4px 2px; }
 }
@@ -108,7 +108,7 @@
 }
 
 /* ---------- andet gennemløb: tætte tabeller, truppen, menuarket ---------- */
-@media (max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+@media (max-width: 860px) and (min-height: 501px), (max-height: 500px) and (orientation: landscape) {
   /* Menuarket: en trykket knap folder sine egne punkter ud i arket (ingen svævende liste) */
   .cx-side.cx-mob-open > .cx-mobmenu .cx-drop { position: static; }
   .cx-side.cx-mob-open > .cx-mobmenu .cx-drop-pop, .cx-side.cx-mob-open > .cx-mobmenu .cx-menu-pop { position: static !important; left: auto !important; top: auto !important; right: auto !important; bottom: auto !important; transform: none !important; width: auto !important; max-height: none !important; margin: 2px 0 6px; }
@@ -118,8 +118,16 @@
   .cx-tbl th { padding: 2px 3px; font-size: 11.5px; }
   .cx-tbl td { padding: 1px 3px; }
   .cx-tbl .cx-lg-club { width: auto; font-size: 13px; }
+  .shell.cx .main .cx-tbl th { padding: 2px 3px; }
+  .shell.cx .main .cx-tbl td { padding: 1px 3px; }
+  .shell.cx .main .cx-tbl td.btn-col { padding: 0; min-width: 0; }
+  .shell.cx .main .cx-tbl td.c-val, .shell.cx .main .cx-tbl .c-val { min-width: 0; padding-left: 4px; padding-right: 4px; }
   .cx-league .cx-lg-pos, .cx-lg-pos { min-width: 0; width: 34px; font-size: 11.5px; }
   .cx-tbl-wrap, .cx-live-tbl { overflow-x: auto; }
+  .shell.cx .main table.grid thead th { padding: 3px 3px; font-size: 10.5px; white-space: normal; }
+  .shell.cx .main table.grid tbody td { padding: 3px 3px; font-size: 11.5px; }
+  .table-scroll { overflow-x: auto; }
+  .table-scroll table.grid th:first-child, .table-scroll table.grid td:first-child { position: sticky; left: 0; z-index: 1; background: #1c2260 !important; }
   /* truppen: mindre statusfelter og strimmel, listen ruller vandret i sit panel i de brede visninger */
   .cx-sq-orig .cx-sq-slots { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .cx-sq-orig .cx-slot, .cx-sq-orig .cx-slot.filled, .cx-sq-orig .cx-slot.bench.filled { height: 22px; font-size: 11px; }
@@ -135,17 +143,39 @@
 }
 
 /* tredje gennemløb: startskærmene og titler, ligatabellen */
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 860px) and (min-height: 501px) {
   .cx-title h2 { font-size: clamp(15px, 5.2vw, 22px); }
   .cxs-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cxs-grid select, .cxs-grid .cxs-field { min-width: 0; max-width: 100%; }
   .cx-league .cx-tbl .cx-lg-club { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
   .cx-tbl td, .cx-tbl th { padding-left: 2px; padding-right: 2px; }
 }
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 860px) and (min-height: 501px) {
   .cxs .cx-title h2 { font-size: 14px; white-space: nowrap; }
 }
-@media (max-width: 760px) and (orientation: portrait) {
+@media (max-width: 860px) and (min-height: 501px) {
   .cx-title:has(.cx-take) { padding-right: 136px; }
   .cx-take { width: 124px; }
+}
+
+/* liggende telefon: lavere skærmhoveder (titel, faner, værktøjsrække, fodlinje) så listerne får højden */
+@media (max-height: 500px) and (orientation: landscape) {
+  .cx-title { min-height: 28px; padding: 1px 30px; }
+  .cx-title h2 { font-size: 16px; }
+  .cx-head { gap: 2px; padding: 2px 6px; }
+  .cx-tabrow button, .cx-subrow button { min-height: 24px; padding: 2px 8px; font-size: 13px; }
+  .cx-tools, .cx-tools-inline, .cx-mt-tools { padding: 0 6px; gap: 3px; }
+  :root[data-skin='retro'] .cx-tools .cx-drop-btn, :root[data-skin='retro'] .cx-tools-inline .cx-drop-btn, :root[data-skin='retro'] .cx-mt-tools .cx-drop-btn { width: 118px; min-width: 0; height: 24px; min-height: 0; font-size: 12.5px; }
+  :root[data-skin='retro'] .cx-tools > button:not(.cx-drop-btn) { min-width: 0; min-height: 24px; }
+  .cx-sq-orig .cx-sq-head { font-size: 15px; padding: 1px 0 2px; }
+  .cx-backnext button { min-height: 26px; font-size: 14px; }
+  .cx-foot { padding-top: 2px; padding-bottom: 2px; gap: 2px; }
+  .shell.cx .cx-foot { padding: 2px 6px; }
+  .shell.cx .main { padding-top: 2px; }
+}
+/* liggende: listerne, der på skrivebordet har højden "skærmhøjde minus hoved" (≈0 her), vokser i stedet og hele indholdet ruller i .main */
+@media (max-height: 500px) and (orientation: landscape) {
+  .shell.cx .main :is(.cx-sq-cols, .cx-sq-cols.one, .cx-mr, .cx-live-tbl, .cx-coef, .cx-prog-tbl, .cx-refs, .cx-chist-tbl, .cx-chist-win, .cx-nc-list, .cx-hof, .cx-nm.cx-nm-orig, .cx-fx.cx-fx-orig, .cx-ps, .cx-ntab.tight, .cx-ci-orig .cx-ci-staff) { max-height: none; }
+  .shell.cx .main .cx-sq-orig .cx-sq-panel { min-height: 0; }
+  .shell.cx .main .cx-prog-chart svg { height: 220px; }
 }

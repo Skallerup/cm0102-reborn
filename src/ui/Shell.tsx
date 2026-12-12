@@ -176,7 +176,7 @@ const painted = () => new Promise<void>((res) => {
 });
 
 // mobil (classicMobile.css): Menu-/News-knapperne og menuarket findes kun i DOM'en, når mobil-layoutet er aktivt (skrivebordets DOM er uændret)
-const MOBILE_Q = '(max-width: 760px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)';
+const MOBILE_Q = '(max-width: 860px) and (min-height: 501px), (max-height: 500px) and (orientation: landscape)';
 const subMobile = (cb: () => void) => { const m = window.matchMedia(MOBILE_Q); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); };
 const getMobile = () => window.matchMedia(MOBILE_Q).matches;
 
