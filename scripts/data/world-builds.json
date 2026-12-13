@@ -40,7 +40,7 @@
     "cm": "world-cm.json",
     "cmSha256": "847bef57136c8a85879b31e6915683ccb5d0aa99959b27d7b84bbcb359597623",
     "cmStaff": "world-cm-staff.json",
-    "cmStaffSha256": "90912ac648af0b7ac0b11103a24db47279bb8c0577f95183c56efeb5391df213",
+    "cmStaffSha256": "3ab59480376e3f86fcf658cc166e2287304e2a949afa6eeb3e47ab3bb0fb585a",
     "reproducible": true
   }
 }
