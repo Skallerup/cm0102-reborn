@@ -19,10 +19,12 @@ for (const [day, iso] of [[229, '2001-08-20'], [264, '2001-09-24']] as const) {
   const str = (a: number) => { let s = ''; if (!a) return s; for (let i = 0; i < 60; i++) { const c = m.u8(a + i); if (!c) break; s += String.fromCharCode(c); } return s; };
   const orc = new Set<number>(); let on = 0;
   for (let pos = 0; pos < 16; pos++) { const n = m.s32(slm + 0x98 + 4 * pos), LA = m.u32(slm + 0x18 + 4 * pos) >>> 0; on += n; for (let j = 0; j < n; j++) orc.add(m.s32(LA + 12 * j)); }
-  const byMem = new Map<number, any>(); for (const p of Object.values(g.players) as any[]) if (p.cmMemId !== undefined) byMem.set(p.cmMemId, p);
+  // (de pensionerede i regen-køen – CmRegenQ.p: personposten bliver til regen'en)
+  const RET = new Map<number, any>(); for (const q of g.cmRegenQ ?? []) if (q.p && !q.st) RET.set(q.p.id, q.p);
+  const byMem = new Map<number, any>(); for (const p of [...Object.values(g.players), ...RET.values()] as any[]) if (p.cmMemId !== undefined) byMem.set(p.cmMemId, p);
   const sById = new Map<number, any>(); for (const s of Object.values(g.staff) as any[]) if (s.cmMemId !== undefined) sById.set(s.cmMemId, s);
   const ours = new Set<number>(); let un = 0, our = 0;
-  for (const L of g.cmPosLists.a as number[][]) for (let i = 0; i < L.length; i += 3) { our++; const k = L[i]; const p = k >= 0 ? g.players[k] : g.staff[-1 - k]; if (p?.cmMemId !== undefined) ours.add(p.cmMemId); else un++; }
+  for (const L of g.cmPosLists.a as number[][]) for (let i = 0; i < L.length; i += 3) { our++; const k = L[i]; const p = k >= 0 ? g.players[k] ?? RET.get(k) : g.staff[-1 - k]; if (p?.cmMemId !== undefined) ours.add(p.cmMemId); else un++; }
   console.log(`dag ${day} (${m.s16(0xae2c90)}) spillets ${g.date} posLists.d ${g.cmPosLists.d}: poster orakel ${on} vi ${our}; personer orakel ${orc.size} vi ${ours.size} (uden cmMemId ${un})`);
   const desc = (id: number) => { const p = byMem.get(id) ?? sById.get(id); const st = base + 0x6e * id;
     const r61 = m.u32(st + 0x61), o = `orakel ${str(m.u32(st + 4))} ${str(m.u32(st + 8))} sp ${r61 ? 1 : 0}${r61 ? ' [' + Array.from({ length: 11 }, (_, i) => (m.u8(r61 + 0xf + i) << 24) >> 24) + ']' : ''} lister ${Array.from({ length: 16 }, (_, q) => q).filter((q) => { const n = m.s32(slm + 0x98 + 4 * q), LA = m.u32(slm + 0x18 + 4 * q) >>> 0; for (let j = 0; j < n; j++) if (m.s32(LA + 12 * j) === id) return true; return false; })}`;
@@ -46,7 +48,7 @@ for (const [day, iso] of [[229, '2001-08-20'], [264, '2001-09-24']] as const) {
     for (let pos = +(process.env.P0 ?? 0); pos < +(process.env.P1 ?? 15); pos++) {
       const n = m.s32(slm + 0x98 + 4 * pos), LA = m.u32(slm + 0x18 + 4 * pos) >>> 0, o = new Set<number>(), u = new Set<number>();
       for (let j = 0; j < n; j++) o.add(m.s32(LA + 12 * j));
-      const L = g.cmPosLists.a[pos] as number[]; for (let i = 0; i < L.length; i += 3) { const k = L[i]; const p = k >= 0 ? g.players[k] : g.staff[-1 - k]; if (p?.cmMemId !== undefined) u.add(p.cmMemId); }
+      const L = g.cmPosLists.a[pos] as number[]; for (let i = 0; i < L.length; i += 3) { const k = L[i]; const p = k >= 0 ? g.players[k] ?? RET.get(k) : g.staff[-1 - k]; if (p?.cmMemId !== undefined) u.add(p.cmMemId); }
       for (const [side, A, B] of [['O', o, u], ['U', u, o]] as const) for (const id of A) if (!B.has(id)) {
         const st = base + 0x6e * id, r = m.u32(st + 0x61), p = byMem.get(id);
         const ob = r ? Array.from({ length: 11 }, (_, i) => (m.u8(r + 0xf + i) << 24) >> 24) : [];

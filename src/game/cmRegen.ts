@@ -14,7 +14,7 @@
 // *Ikke porteret*: nyheden 0xbce til menneskets
 // klub (0x7a8ba0), formandens yndling (0x547a10, 0x7acedb) og 0x547d90 i 0x7a6f10, værdien 0x4d0c60 ved underskriften (værdierne regnes dagligt),
 // stabens pensioner (køens poster uden spillerpost); en spansk anden nation med rand(100) = 0 beholder pladsens gamle (her: ingen).
-import type { Club, GameState, RegenSeed } from './types';
+import type { Club, GameState, Player, RegenSeed } from './types';
 import { cmRand } from './cmPlayerData';
 import { nationLoaded } from './cmFinance';
 import { linkedClub } from './cmBTeam';
@@ -46,14 +46,19 @@ export interface CmRegenQ { due: string; id: number;
   mem?: number;
   /** personens præferencepost +0x65 (Player/Staff.cmRel): regen'en på hans plads beholder pegeren og indholdet (0x7abac0 rører den ikke –
    *  ph-7abac0-keep-snap 82-2002: 113/113 samme peger, 6 med indhold uændret; 0x7a6f10's yndlingsklub 0x547d90 lægges oven i) */
-  rel?: number[] }
+  rel?: number[];
+  /** (spillerens pension, 0x7a6397–0x7a64e2) den pensionerede selv: originalen beholder personposten, til regen'en (0x7abac0) tager pladsen –
+   *  staffState +0xb & 0xef | 0x20 (0x7a63d7), +0x3d = 16, +0x39 = 0, spillerposten +0x61 uændret. 0x839e60/0x83a780 (0x844300 ser kun +0x61)
+   *  har ham derfor stadig på positionslisterne (oraklet ph-76b100-keep-snap 264-2001: Henrik Helveg 3095). Kun ønskelisternes hukommelse
+   *  (cmSlMem.ts) ser ham – han er ikke i g.players. */
+  p?: Player }
 /** de personlige egenskaber, der står i staffposten (data/cm0102.ts' 'S') – resten står i spillerposten (puljens) */
 export const STAFF_ATTRS = ['adaptability', 'ambition', 'determination', 'loyalty', 'pressure', 'professionalism', 'sportsmanship', 'temperament'] as const;
 
 /** 0x7a8350 / 0x7a87d0 (+0x3c): spillerposten i puljen; 0x7a87d0 (+0x10): kø-posten (kun uden ikke-spillerpost) */
-export function cmRegenRetired(g: GameState, seed: RegenSeed, toQueue: boolean, due: string, id: number, s?: number[], mem?: number, rel?: number[]): void {
+export function cmRegenRetired(g: GameState, seed: RegenSeed, toQueue: boolean, due: string, id: number, s?: number[], mem?: number, rel?: number[], p?: Player): void {
   if (seed.pa > 0) (g.cmRegenPool ??= []).push(seed);
-  if (toQueue) (g.cmRegenQ ??= []).push({ due, id, ...(s ? { s } : {}), ...(mem !== undefined ? { mem } : {}), ...(rel?.some(Boolean) ? { rel: rel.slice() } : {}) });
+  if (toQueue) (g.cmRegenQ ??= []).push({ due, id, ...(s ? { s } : {}), ...(mem !== undefined ? { mem } : {}), ...(rel?.some(Boolean) ? { rel: rel.slice() } : {}), ...(p ? { p } : {}) });
 }
 /** 0x7a65a2: qsort 0x7ae240 – datoen, så personen */
 export function cmRegenSortQueue(g: GameState): void {

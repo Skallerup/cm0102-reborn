@@ -269,7 +269,11 @@ function buildPositionLists(S: SlMem, keep = true): void {
     keyOf = (id) => {
       const p = S.byMem.get(id);
       if (p) return p.id;
-      if (!rev) { rev = new Map(); for (const s of Object.values(g.staff)) { const x = staffMemId!(s.id); if (x !== undefined) rev.set(x, -1 - s.id); } }
+      if (!rev) {
+        rev = new Map(); for (const s of Object.values(g.staff)) { const x = staffMemId!(s.id); if (x !== undefined) rev.set(x, -1 - s.id); }
+        // de pensionerede i regen-køen (CmRegenQ.p): spillerens id, til regen'en tager pladsen
+        for (const q of g.cmRegenQ ?? []) if (q.p && !q.st && !g.players[q.p.id]) { const x = S.memOf.get(q.p.id); if (x !== undefined) rev.set(x, q.p.id); }
+      }
       return rev.get(id);
     };
   }

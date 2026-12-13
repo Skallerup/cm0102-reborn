@@ -180,7 +180,8 @@ class PidMap {
   get(x: number): number | undefined { return x >= 0 && x < PID_N ? (this.e[x] ? this.v[x] : undefined) : this.big.get(x); }
   has(x: number): boolean { return this.get(x) !== undefined; }
 }
-interface Ent { p: Player; id: number; cid: number; hasK: boolean; pref: number; /** en udlejet: moderklubben (hovedkontraktens +4) */ home?: number }
+interface Ent { p: Player; id: number; cid: number; hasK: boolean; pref: number; /** en udlejet: moderklubben (hovedkontraktens +4) */ home?: number;
+  /** pensioneret, venter på regen'en (CmRegenQ.p): +0x3d = 16, staffState +0xb & 0xef | 0x20 */ ret?: 1 }
 /** (hastighed) id → værdi i et array (personernes id'er er tætte, < ~200.000) i stedet for en Map */
 class IdMap<T> {
   private a: (T | undefined)[] = [];
@@ -253,7 +254,7 @@ function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: num
   for (let i = 0; i < 7; i++) o[at++] = num(p.pos[i]);
   o[at++] = Math.round((p.value ?? 0) * gbpOf(e.cid || undefined)); o[at++] = num(p.cmNation2);
   o[at++] = recOf(p).ver;
-  o[at++] = p.cmRetire ? 1 : 0; o[at++] = num(p.cmStaffState);
+  o[at++] = p.cmRetire ? 1 : 0; o[at++] = num(p.cmStaffState); o[at++] = e.ret ? 1 : 0;
   { const h = p.cmClubHist; let x = -1; if (h) { x = h.length; for (const v of h) x = (x * 31 + v + 1) % 2147483647; } o[at++] = x; }
   o[at++] = NAT24.get(p.id) ?? 0;
   // staff +0x6d Europas tilmelding (Player.cmEuroReg – cmEuroReg.ts sætter den uden at andet i posten skifter; manglede: fra 3/8 trinvis ≠ frisk)
@@ -294,14 +295,14 @@ function writeRec(m: SparseMem, e: Ent, date: string, nNat: number): void {
   // Uden den afviste 0x846920's (rb & 0x30) == 0x10 (rj 6) aldrig en meldt spiller: computerklubberne hentede ham (mest Bosman i juni), og
   // 0x7a59e0 aflyste pensionen (nyt klubskifte < 210 dage) – K7n #5: 33+ med lav CA gik for sjældent på pension
   const rb = ROWS0 + ROW.size * id + ROW.slFlags;
-  m.w8(rb, (m.u8(rb) & 0xcf) | (p.cmRetire ? 0x10 : 0));
+  m.w8(rb, (m.u8(rb) & 0xcf) | (e.ret ? 0x20 : p.cmRetire ? 0x10 : 0));
   m.w8(st + STAFF.age, ageCm(p.dob, date));
   m.w32(st + STAFF.nation, natA(p.nation, nNat));
   m.w8(st + STAFF.caps, Math.min(255, p.caps ?? 0));
   m.w8(st + 0x6d, (p.cmEuroReg ?? 0) & 0xff);   // +0x6d: Europas tilmelding (cmEuroReg.ts)
   { const n24 = NAT24.get(p.id); m.w32(st + STAFF.intClub, n24 !== undefined ? (CLUB0 + CLUB.size * n24) >>> 0 : 0); }
   m.w32(st + STAFF.club, cid ? CLUB0 + CLUB.size * CIX(cid) : 0);
-  m.w8(st + STAFF.job, 0xb);
+  m.w8(st + STAFF.job, e.ret ? 0x10 : 0xb);
   // staff +0x3e: for de klubløse datoen, han blev klubløs (0x53c190 – Player.cmFreeSince, cmRetire.ts)
   const j = staffJoined(p);
   if (j) { m.w16(st + STAFF.joined, isoD(j)); m.w16(st + STAFF.joined + 2, isoY(j)); }
@@ -473,10 +474,19 @@ export function* buildSlWantMemGen(g: GameState, clubs: Iterable<number>, opts: 
     if (p.club || p.virtual || p.loan) continue;
     ents.push({ p, id: pid(p), cid: 0, hasK: false, pref: -1 });
   }
+  // de pensionerede spillere i regen-køen (0x7a6397–0x7a64e2): personposten bliver, til regen'en (0x7abac0) tager pladsen – klubløs, uden
+  // kontrakt, +0x3d = 16, staffState +0xb bit 0x20 (cmRegen.ts CmRegenQ.p). (Et id over spillernes højeste ville støde på stabens numre – sprunget over.)
+  for (const q of g.cmRegenQ ?? []) {
+    const p = q.p;
+    if (!p || q.st || g.players[p.id] === p || (!p.regen && p.id < 1_000_000 && p.id > sc.maxId)) continue;
+    ents.push({ p, id: pid(p), cid: 0, hasK: false, pref: -1, ret: 1 });
+  }
   const count = next + 16;
   let prefN = 0;
   for (const e of ents) { const rel = e.p.cmRel; if (rel && rel.some((x) => x)) e.pref = prefN++; }
-  const players: [Player, number][] = ents.map((e) => [e.p, STAFF0 + 0x6e * e.id]);
+  // (W.players: spillets spillere – de pensionerede i regen-køen har kun personposten; pidStaff/staffOfId kender dem)
+  const players: [Player, number][] = [];
+  for (const e of ents) if (!e.ret) players.push([e.p, STAFF0 + 0x6e * e.id]);
   // (order) de ukendte klubber (ikke i tabellen) får numre efter tabellen i den rækkefølge, buildWantMem ser dem: lejekontrakternes moderklub,
   // rivalerne (klub +0xb3), præferenceposternes klubber – på forhånd, så de varige poster (præferencerne) har de samme numre hver dag
   if (order) {
@@ -496,6 +506,7 @@ export function* buildSlWantMemGen(g: GameState, clubs: Iterable<number>, opts: 
   // spillets id → personposten (alle spillere; de genererede i genPid); staffOfId: kun de ikke-regenererede med id < 1.000.000 (præferenceposterne)
   const byPid = new PidMap(), genPid = new Map<number, number>();
   for (const [p, st] of players) byPid.set(p.id, st);
+  for (const e of ents) if (e.ret) byPid.set(e.p.id, STAFF0 + 0x6e * e.id);
   const staffOfId = { get: (x: number) => { if (x >= 1_000_000) return undefined; const st = byPid.get(x); return st === undefined || g.players[x]?.regen ? undefined : st; } };
   SLMEM_T.i += tnow() - tq; tq = tnow();
   // ---------------------------------------------------------------- den varige del: de ændrede spillere skrives igen
