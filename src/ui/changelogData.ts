@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.145',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Nye unge spillere (regens) får nu originalens afbalancering af egenskaberne, inklusive den tidligere spillers træningseffekter (fart, acceleration og arbejdsrate er ikke længere 1 for høje).", en: "Newly generated youngsters (regens) now get the original's attribute balancing, including the previous player's training effects (pace, acceleration and work rate are no longer 1 too high)." },
+      { da: "Rettet: et indlæst eller kopieret spil kunne give spillende managere en anden markedsværdi end et uafbrudt spil.", en: "Fixed: a loaded or copied game could give player-managers a different market value than an uninterrupted game." },
+    ],
+  },
+  {
     version: '0.48.144',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
