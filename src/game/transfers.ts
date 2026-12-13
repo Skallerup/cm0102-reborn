@@ -3145,9 +3145,13 @@ export function resolveAuctions() {
 const SHORTLIST_MAX = 8;
 
 /** Den 1. i måneden: AI-klubber (og AI-managere) opdaterer deres shortliste ud fra behov og budget */
-export function refreshShortlists() {
+export function refreshShortlists() { drain(refreshShortlistsGen()); }
+/** (13/12) som generator: yield mellem klubberne (hver 16.) – samme rækkefølge og tal */
+export function* refreshShortlistsGen(): DayGen {
   const g = gs();
+  let k = 0;
   for (const club of Object.values(g.clubs)) {
+    if ((++k & 15) === 0) yield;
     if (!g.comps[club.league]) continue; // kun ligaer der spilles
     if (club.manager === -1 && !isBotClubId(club.id)) continue; // menneskers shortliste er deres egen
     const needs = analyzeNeeds(club.id);
@@ -3165,21 +3169,24 @@ export function refreshShortlists() {
     for (const x of g.pursuits ?? []) if (x.club === club.id && picks.size < SHORTLIST_MAX) picks.add(x.player);
     club.shortlist = [...picks];
   }
-  noticeStandouts();
+  yield;
+  yield* noticeStandoutsGen();
 }
 
 /**
  * Profilerne bliver bemærket: hver klubs bedste spillere og spillere i topform får interesse fra
  * 1-2 større klubber, der har råd og hvor spilleren passer ind (ellers ser alle kun på de samme få).
  */
-function noticeStandouts() {
+function* noticeStandoutsGen(): DayGen {
   const g = gs();
   const suitors = Object.values(g.clubs).filter((c) => g.comps[c.league] && (c.manager !== -1 || isBotClubId(c.id)));
   const levels = new Map(suitors.map((c) => [c.id, clubLevel(c.id)]));
   // tilfældig rækkefølge – ellers fylder de første klubbers spillere de store klubbers lister op
   const clubs = Object.values(g.clubs).filter((c) => g.comps[c.league]);
   for (let i = clubs.length - 1; i > 0; i--) { const j = rng.int(0, i); [clubs[i], clubs[j]] = [clubs[j], clubs[i]]; }
+  let k = 0;
   for (const club of clubs) {
+    if ((++k & 15) === 0) yield;
     const sq = squad(club.id).filter((p) => !p.loan && !p.contract?.futureClub && ageOn(p.dob, g.date) <= 31);
     const form = (p: Player) => (p.form.length >= 3 ? p.form.reduce((x, y) => x + y, 0) / p.form.length : 0);
     // de tre bedste + spillere i helt usædvanlig form – højst fire pr. klub

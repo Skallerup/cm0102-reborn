@@ -61,7 +61,7 @@ import { autoSelect, available, lineupComplete, newTactic, slotValue, validateTa
 import type { Fixture, GameState, MatchReport, MatchResultShort, NewsItem, Player, PlayerMatchLine, Tactic } from './types';
 import { monthlyDevelopment, monthlyTrainingReport, monthlyValues, weeklyDevelopment } from './training';
 import { dayProg, dayStep, drain, IN_DAY, SLICE_STATS, type DayGen } from './dayProgress';
-import { aiLoanOptions, aiPursuits, aiBidsForListed, aiBosman, aiFillSquads, aiReleaseClauses, aiRenewals, aiTransferTick, answerPendingRenewals, contractReminders, processOffers, refreshShortlists, resolveAuctions, resolveSignings, weeklyTransferDigest, windowNews, respondToOffer, askingPrice, cmMonthlyInstalments, cmAppsAfterMatch, holidaySignings, cmHolidayAnswerBids } from './transfers';
+import { aiLoanOptions, aiPursuits, aiBidsForListed, aiBosman, aiFillSquads, aiReleaseClauses, aiRenewals, aiTransferTick, answerPendingRenewals, contractReminders, processOffers, refreshShortlistsGen, resolveAuctions, resolveSignings, weeklyTransferDigest, windowNews, respondToOffer, askingPrice, cmMonthlyInstalments, cmAppsAfterMatch, holidaySignings, cmHolidayAnswerBids } from './transfers';
 import { afterAppearance } from './clauses';
 import { cmBonusPaid } from './cmContractInit';
 import { knowledgeAfterMatch, scoutDaily } from './scouting';
@@ -1073,11 +1073,20 @@ function* newDayGen(): DayGen {
   // mediets daglige rygter 0x754a30 (0x5cdd8f): dagens nye bud → køen, rygterne og computerens svar (cmRumours.ts)
   dayProg(0.27, 'news');
   yield;
+  dayStep('news.rumours');
   cmRumoursDaily(g);
+  yield;
+  dayStep('news.scout');
   forEachHuman(scoutDaily);
+  yield;
+  dayStep('news.cmScout');
   // SCOUT_MANAGER::daily_update 0x7f8750: spejderanmodningerne (Scout Player) – originalens rapporter 0x138e (cmScout.ts)
   cmScoutDaily(g);
+  yield;
+  dayStep('news.tail');
   if (day(d) % 3 === 0 && !cmBoardOn(g)) fillVacancies();
+  yield;
+  dayStep('news.weekly');
   if (weekday(d) === 1) {
     forEachHuman(weeklyRumours);
     if (legacyExtended()) { forEachHuman(weeklyTransferDigest); forEachHuman(weeklySummary); weeklyPlayerContact(); }
@@ -1085,21 +1094,30 @@ function* newDayGen(): DayGen {
     weeklyDevelopment();
     if (!cmFinOn(g)) weeklyWages();
   }
+  yield;
+  dayStep('news.monthly');
   if (day(d) === 1) {
     // original DB i ægte tilstand: originalens økonomi (cmFinanceDay nedenfor) i stedet for spillets løn/månedsindtægter
     snapshotFinanceMonth();
+    yield; dayStep('m.values');
     if (!cmFinOn(g)) monthlyIncome();
     // CM 01/02 0x8caee0: transfersummernes månedlige rater
     if (cmMarketOn(g)) cmMonthlyInstalments();
     monthlyValues();
+    yield; dayStep('m.dev');
     monthlyDevelopment();
+    yield; dayStep('m.column');
     if (legacyExtended()) { monthlyPersonality(); monthlyWill(); fansMonthly(); }
     if (month(d) !== 7) monthlyColumn();
+    yield; dayStep('m.awards');
     if (legacyExtended()) forEachHuman(boardMeeting);
     // den originale database i ægte tilstand: originalens priser (cmAwardsDaily) i stedet for spillets egne
     if (!cmAwOn(g)) { if (!(month(d) === 7)) monthlyAwards(); else snapshotMonth(); }
+    yield; dayStep('m.reps');
     monthlyClubReps();
-    refreshShortlists();
+    yield; dayStep('m.shortlists');
+    yield* refreshShortlistsGen();
+    yield; dayStep('m.training');
     forEachHuman(() => {
       const { mismatches } = monthlyTrainingReport();
       const asst = Object.values(g.staff).find((s) => s.club === g.userClub && s.role === 'assistant');
@@ -1111,11 +1129,15 @@ function* newDayGen(): DayGen {
       if (month(d) >= 9 || month(d) <= 4) aiSackings();
       if (month(d) === 6) summerManagerChanges();
     }
+    yield; dayStep('m.awol');
     awolMonthly();
+    yield; dayStep('m.renewals');
     // den originale database i ægte tilstand: kun dem uden for CONTRACT_MANAGER, hver måned med fem måneders udsyn (udløbene følger landets sæson)
     if ((month(d) >= 1 && month(d) <= 5) || cmCmOn(g)) aiRenewals();
     if (month(d) === 1 || month(d) === 3) forEachHuman(contractReminders);
   }
+  yield;
+  dayStep('news.end');
   if (month(d) >= 1 && month(d) <= 5 && weekday(d) === 3) forEachHuman(aiBosman);
   // januar-tillægget til transferbudgettet er en moderne funktion (ikke i ægte CM 01/02)
   if (month(d) === 1 && day(d) === 1 && legacyExtended()) januaryBudgetTopUp();
@@ -1139,8 +1161,11 @@ function* playDayGen(): DayGen<DayResult> {
   let userMatch: number | undefined;
   // AI-managere (botter) træffer dagens beslutninger, inden der spilles
   if (g.humans) botsDaily();
+  yield;
   // MATCH_DAY 0x6b3c10 → Weather::check_postponement 0x923630: kampe udsat på grund af vejret (cmWeather.ts) får en ny dato før dagens kampe
+  dayStep('weather');
   cmWxPostponeDay(g);
+  yield;
   const todays = fixturesOn(g.date);
   let fi = 0;
   for (const id of todays) {
@@ -1302,7 +1327,11 @@ function* continueGameGen(pauseBefore?: (date: string) => boolean): DayGen<DayRe
   rsvDropPlayed();
   const lastNews = g.nextId.news;
   yield* newDayGen();
+  yield;
+  dayStep('virtualHumans');
   cmVirtualHumans(g, humanClubIds());
+  yield;
+  dayStep('pauseBefore');
   // klassisk: stop før dagens kampe (dayDone er stadig false – næste kald spiller dagen)
   if (pauseBefore?.(g.date)) return { stop: 'dayStart' };
   const r = yield* playDayGen();
