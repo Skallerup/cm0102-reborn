@@ -19,7 +19,7 @@
 //   Shortlist_Manager [0xde1f54] → [+0x856] → [+0xdc] + 9·klub + 5 = klubbens mål-omdømme (GameState.cmTargetRep, 0x83bf40).
 // *Estimeret*: ingen relationer (+0x65 – formandens yndlingsspillere), lejede spillere regnes i moderklubben (spillets lejemodel), menneskets
 // manager uden ikke-spillerpost, ferietjekket 0x5fe040 i 0x600a50 ikke porteret.
-import { linkedClub } from './cmBTeam';
+import { contractClub, linkedClub } from './cmBTeam';
 import { inScope, type DayGen } from './dayProgress';
 import type { Club, GameState, Player, Staff } from './types';
 import { scanEpoch } from './scanEpoch';
@@ -701,10 +701,25 @@ export function cmStandardWages(g: GameState, ids: Player[], unset: Set<number>)
 /** player_regen_sign_for_club 0x7a6f10 → STAFF_CONTRACT::set_default_wage 0x8626e0: en genereret spiller, der kommer til en klub, får
  *  max(55, ftol(0x862720(staff, klub, 1, −1, 0xb, 0))) i ugeløn (£) */
 export function cmRegenWage(g: GameState, p: Player, club: Club): number | null {
+  return cmRegenWages(g, p, club)?.wage ?? null;
+}
+
+/** som cmRegenWage + 0x7a7078 add_staff_contract 0x4c7950 → 0x85e960's standardløn (grenen 0x85ec97, ingen databaseløn: ftol(0x864550(staff,
+ *  klub, 0, −1, 0xb, 0)) – bonussernes grundlag, før 0x8626e0 sætter lønnen) på samme hukommelse */
+export function cmRegenWages(g: GameState, p: Player, club: Club): { wage: number; std: number } | null {
   if (!cmLogic(g) || g.draft) return null;
   // spillets ugentlige lønsum (cmFinance: +0xc/+0x10) og lønloftet +0x14 = 0x5968d0(fin, 0, −1) – ikke 0x598370 igen
   const W = buildWageMem(g, [club.id], new Set(), false);
   const st = W.addGenerated(p, club.id);
   const w = Math.trunc(defaultWageUnset_862720(W.c, st, W.clubOf(club.id), 1, -1, 0xb, 0));
-  return w < 0x37 ? 0x37 : w;
+  // (lønnen først, så den er uændret; i originalen går 0x85e960 forud – begge læser kun hukommelsen)
+  // 0x85ea42–0x85ea69: i et B-hold er kontraktens klub (ebp ved 0x85ec97) moderklubben (skyggen 82-2002: 5 af 113)
+  const kc = contractClub(g, club.id);
+  let std: number;
+  if (kc === club.id) std = Math.trunc(defaultStaffContract_864550(W.c, st, W.clubOf(club.id), 0, -1, 0xb, 0));
+  else {
+    const W2 = buildWageMem(g, [club.id, kc], new Set(), false);
+    std = Math.trunc(defaultStaffContract_864550(W2.c, W2.addGenerated(p, club.id), W2.clubOf(kc), 0, -1, 0xb, 0));
+  }
+  return { wage: w < 0x37 ? 0x37 : w, std };
 }

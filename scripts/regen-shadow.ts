@@ -10,11 +10,14 @@ import { regenPreClub, regenClub, regenSign, regenCanSign, notOfNation, type Reg
 import type { CmCtx } from '../src/game/cmMem';
 import { GEN } from '../src/game/cmGen';
 import { GEN_CT } from '../src/game/cmGen/indexCt';
-import { registerImpl } from '../src/game/cmGen/x86';
+import { registerImpl, TRACE } from '../src/game/cmGen/x86';
 import { npShown } from '../src/game/cmBoard';
 import { KEY_NATION_GLOBALS } from '../src/game/cmKeyIds';
 import { regenRebalanceRec, REC_KEYS } from '../src/game/cmTraining';
 import type { RegenSeed } from '../src/game/types';
+import { initialContract_85e960 } from '../src/game/cmContractInit';
+import { defaultStaffContract_864550 } from '../src/game/cmWage';
+import { cmMemCall } from '../src/game/cmWageGame';
 
 const [dir, day, year] = process.argv.slice(2);
 const tag = `7a65d0-${day}-${year}`;
@@ -64,6 +67,7 @@ const cenv: RegenClubEnv = {
   },
   is: (c, ...adr) => adr.some((a) => m.s32(a) === c),
 };
+const ctr = { bteam: 0, hand: 0, caps: 0, n: 0, bad: 0, left: 0, extra: 0, nBad: 0, off: {} as Record<string, number>, bonus: {} as Record<string, number>, cl: {} as Record<string, number> };
 let clubBad = 0, clubRandBad = 0, xBad = 0;
 const sign = { n: 0, fav: 0, favBad: 0, noPref: 0, dateBad: 0 };
 const rest: Record<string, number> = {};
@@ -150,6 +154,7 @@ for (let i = 0; i < segs.length; i++) {
     const ours = regenClub(cenv, r.age, r.loaded, view, crand);
     const cpO = mp.u32(S + 0x6e * id + 0x39), theirs = cpO ? (cpO - CL) / 0x245 : undefined;
     // 0x7a6f10 (vores klub = oraklets): rand(4) → yndlingsklubben, staff +0x46 (dag +0x46, år +0x48)
+    const cj0 = cj;
     if (ours !== undefined && !cbad) {
       const sg = regenSign(r.age, +year, crand);
       const st1 = S + 0x6e * id, pref = m.u32(st1 + 0x65), prefP = mp.u32(st1 + 0x65);
@@ -169,8 +174,56 @@ for (let i = 0; i < segs.length; i++) {
       clubBad++;
       if (clubBad <= 8) console.log(`  klub #${i} person ${id} alder ${r.age} indlæst ${r.loaded}: vi ${ours} oraklet ${theirs} ${cbad}`);
     }
+    // CONTRACT=1: den oversatte 0x7a6f10 (→ 0x4c7950 → 0x85e960, 0x8626e0) på billedet med oraklets rand fra 0x7a6f10's første; kontrakten
+    // [[0xae1050]] + 0x50·[[0xae2d0c] + 79·id] mod efter-billedet
+    let ran = false;
+    if (process.env.CONTRACT && theirs !== undefined && ours === theirs && !cbad) {
+      const st1 = S + 0x6e * id, post1 = m.u32(0xae23c4) + 70 * m.s32(pe), pref0 = m.u32(st1 + 0x65);
+      for (let o = 0; o < 0x6e; o++) m.w8(st1 + o, mp.u8(st1 + o));
+      m.w32(st1 + 0x65, pref0); m.w32(st1 + 0x39, 0);
+      for (let o = 0; o < 70; o++) m.w8(post1 + o, mp.u8(post1 + o));
+      let k = cj0; const used: string[] = [];
+      const cx2 = { m, rand: (n: number) => { const o = cs[k++]; if (!o) { ctr.extra++; return 0; } if (o.n !== n) ctr.nBad++; used.push(o.at.toString(16)); return o.v; },
+        call: (a: number, ...ar: number[]) => { try { return cmMemCall(cx2, a, ...ar); } catch { missing.set(a, (missing.get(a) ?? 0) + 1); return 0; } } } as unknown as CmCtx;
+      // håndporten (season.ts spawnCmRegen): standardlønnen 0x864550 på billedet før kontrakten, så initialContract_85e960 med oraklets rand
+      // i 0x85e960: vores 0x864550 (cmWage.ts) ved 0x85ec97 på samme hukommelse; kontraktens klub = ebp (B-hold → moderklubben, 0x540a50)
+      const cl0 = cp(theirs);
+      let stdW = NaN, st751 = '', kcl = 0;
+      TRACE.on = true;
+      TRACE.f = (pc: number, R: { eax: number; edi: number; ebp: number }) => {
+        if (pc === 0x85ec97) { kcl = R.ebp >>> 0; if (kcl !== cl0) ctr.bteam++; }
+        if (pc === 0x85ec97) stdW = Math.trunc(defaultStaffContract_864550(cx2, R.edi >>> 0, R.ebp >>> 0, 0, -1, 0xb, 0));
+        if (pc === 0x85f751) { const e = (R as unknown as { ecx: number }).ecx >>> 0; st751 = `ecx ${((e - CL) / 0x245)} status ${m.u8(e + 0x64)}`; }
+        return 0;
+      };
+      const k0 = k;
+      GF[0x7a6f10](cx2, 0, [st1, cp(theirs)]);
+      TRACE.on = false;
+      let hk = k0 + (+r.age < 19 ? 2 : 3), hbad = '';
+      const hrand = (n: number) => { const o = cs[hk++]; if (!o) { hbad ||= `ekstra rand(${n})`; return 0; } if (o.n !== n) hbad ||= `rand n ${n}≠${o.n} @${o.at.toString(16)}`; return o.v; };
+      const dv = m.u32(kcl + 0x57), lg = dv ? m.u32(m.u32(0xadadfc) + 4 * m.s32(dv)) : 0;
+      const ho = initialContract_85e960({ id: m.s32(st1), age: s8(m.u8(st1 + 0x18)), rep: m.s16(post1 + 0xb), value: m.s32(st1 + 0x52), dbWage: 0, fallbackWage: stdW,
+        caps: m.u8(st1 + 0x22), nation85: null, amb: s8(m.u8(st1 + 0x57)), loy: s8(m.u8(st1 + 0x59)), det: s8(m.u8(st1 + 0x58)), prof: s8(m.u8(st1 + 0x5b)),
+        pos: Array.from({ length: 7 }, (_, q) => s8(m.u8(post1 + 0xf + q))), clubRep: m.s16(kcl + 0x80), status: s8(m.u8(kcl + 0x64)),
+        league: lg ? { promotion: true, relegation: true } : null }, hrand);
+      if (m.u8(st1 + 0x22)) ctr.caps++;
+      const ca1 = mp.u32(mp.u32(0xae1050)) + 0x50 * mp.s32(mp.u32(0xae2d0c) + 79 * id);
+      const hb: string[] = [];
+      for (const [o, v] of [[0x10, ho.goal], [0x14, ho.assist], [0x18, ho.cleanSheet]] as const) if (mp.s32(ca1 + o) !== v) hb.push(`+${o.toString(16)} ${v}≠${mp.s32(ca1 + o)}`);
+      for (let q = 0; q < 5; q++) if (mp.u8(ca1 + 0x1c + q) !== ho.clauses[q]) hb.push(`kl${q}`);
+      if (hk !== k) hbad ||= `rand ${hk - k0} ≠ ${k - k0}`;
+      if (hb.length || hbad) { ctr.hand++; if (ctr.hand <= 5) console.log(`  hånd #${i}: ${hb.join(' ')} ${hbad} (std ${stdW}, løn ${mp.s32(ca1 + 0xc)}, status ${s8(m.u8(cl0 + 0x64))}, pos ${Array.from({ length: 7 }, (_, q) => s8(m.u8(post1 + 0xf + q)))}, kontraktklub ${(mp.u32(ca1 + 4) - CL) / 0x245} klub ${theirs} ${st751})`); }
+      ran = true; ctr.n++;
+      if (k !== cs.length) ctr.left++;
+      const ci = (mm: typeof m) => mm.u32(mm.u32(0xae1050)) + 0x50 * mm.s32(mm.u32(0xae2d0c) + 79 * id);
+      const a0 = ci(m), a1 = ci(mp), d: string[] = [];
+      for (let o = 0; o < 0x50; o++) if (m.u8(a0 + o) !== mp.u8(a1 + o)) { d.push(o.toString(16)); ctr.off[o.toString(16)] = (ctr.off[o.toString(16)] ?? 0) + 1; }
+      if (d.length) { ctr.bad++; if (ctr.bad <= 5) console.log(`  kontrakt #${i}: bytes ${d.join(',')} rand ${used.join(',')} (${k}/${cs.length})`); }
+      for (const [o, nm] of [[0xc, 'løn'], [0x10, 'mål'], [0x14, 'assist'], [0x18, 'cs']] as const) if (mp.s32(a1 + o) > 0 && nm !== 'løn') ctr.bonus[nm] = (ctr.bonus[nm] ?? 0) + 1;
+      for (let o = 0x1c; o <= 0x20; o++) if (mp.u8(a1 + o)) ctr.cl[o.toString(16)] = (ctr.cl[o.toString(16)] ?? 0) + 1;
+    }
     // 0x7a6f10 (oraklets klub): spilleren på truppens første ledige plads (+0xd7) og staff +0x39 – til de næste regens' 0x53c590
-    if (theirs !== undefined) {
+    if (theirs !== undefined && !ran) {
       const c0 = cp(theirs);
       for (let k2 = 0; k2 < 50; k2++) if (!m.u32(c0 + 0xd7 + 4 * k2)) { m.w32(c0 + 0xd7 + 4 * k2, st0); break; }
       m.w32(st0 + 0x39, c0);
@@ -185,5 +238,6 @@ for (let i = 0; i < segs.length; i++) {
 console.log(`regens ${segs.length}: afvigende ${bad} (rand ${randBad}); felter ${JSON.stringify(fails)}`);
 if (!process.env.CLUBOFF) {
   console.log(`klub: afvigende ${clubBad} (rand ${clubRandBad}); krydstjek ${xBad}; oraklets næste rand efter 0x7a6f10's ${JSON.stringify(rest)}; 0x7a6f10 ${JSON.stringify(sign)}`);
+  if (process.env.CONTRACT) console.log(`kontrakt (oversat 0x7a6f10): ${JSON.stringify(ctr)}`);
   if (missing.size) console.log(`  ikke oversatte kald: ${[...missing].map(([a, n]) => `${a.toString(16)}×${n}`).join(' ')}`);
 }

@@ -3,8 +3,8 @@ import { cmOfficialsSeasonStart } from './cmOfficials';
 import { bumpScan } from './scanEpoch';
 import { cmDiscSeason } from './cmDiscipline';
 import { cmBoardOn, cmBoardSeasonSetup } from './cmBoardGame';
-import { archiveCmStats, cmActive, cmLogic, cmMarketOn, cmMediaOn } from './cmPlayerData';
-import { initContractBytes } from './cmContractInit';
+import { archiveCmStats, cmActive, cmLogic, cmMarketOn, cmMediaOn, cmRand } from './cmPlayerData';
+import { applyInitialContract, initContractBytes, initContractInput, initialContract_85e960 } from './cmContractInit';
 import { cmVirtualOn } from './cmVirtual';
 import { cmShortlistOn, cmSlLoanBatchBegin, cmSlLoanBatchDirty, cmSlLoanBatchEnd, cmSlLoanEnded } from './cmShortlistGame';
 import { cmRetireOn } from './cmRetire';
@@ -14,7 +14,7 @@ import { ATTRS } from './attributes';
 import { CM_INT_OFFSETS } from './playerInit';
 import { REC_KEYS, cmIntSync, recOf, regenRebalanceRec } from './cmTraining';
 import { cmCmOn, cmCmScope } from './cmContractManager';
-import { cmRegenWage, withRegenScan } from './cmWageGame';
+import { cmRegenWage, cmRegenWages, withRegenScan } from './cmWageGame';
 import { cmGbp } from './cmMoney';
 import { splitReserves } from './reserves';
 import { hasReserveTeam } from './cmBTeam';
@@ -393,7 +393,19 @@ function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[], mem?: number) 
   p.cmRepMem = cmRegenRepMem(plan.rep);
   if (plan.n2 >= 0) p.cmNation2 = plan.n2;
   if (!club) { p.cmFreeSince = g.date; }
-  const cmW = p.contract && club ? cmRegenWage(g, p, club) : null;
+  const cmWs = p.contract && club ? cmRegenWages(g, p, club) : null;
+  // 0x7a7078 0x4c7950 → 0x85e960 (grenen 0x85ec97: ingen databaseløn, +0xc = −1 til 0x8626e0): klausulerne og bonusserne (mål/assist/clean
+  // sheet = trunc(w/20) − rand(trunc(w/40)) + 25 af standardlønnen 0x864550) med spillerpostens omdømme +0xb og alderen +0x18. Skygget mod
+  // oraklet (scripts/regen-shadow.ts CONTRACT=1, ph-7abac0-keep-snap 16/82-2002): 115/115 kontrakter bit for bit (B-hold: moderklubben, initContractInput + cmRegenWages); spillet gav regens ingen bonusser
+  // (oraklet 82-2002: mål 23, assist 65, clean sheet 7 af 113)
+  if (cmWs && p.contract && club) {
+    const x = initContractInput(g, p, 0);
+    if (x) {
+      x.fallbackWage = cmWs.std; x.age = plan.age; x.rep = (plan.rep[1] << 16) >> 16;
+      applyInitialContract(p.contract, initialContract_85e960(x, cmRand(g.seed ?? 0, dayNo(g.date), slot, 0x85e960)), cmGbp(g, club.id));
+    }
+  }
+  const cmW = cmWs?.wage ?? null;
   if (p.contract) p.contract.wage = cmW !== null ? cmW / cmGbp(g, club!.id) : Math.max(150, Math.round(p.contract.wage * 0.3 / 50) * 50);
   // 0x7a6f10: kontrakten oprettes af 0x4c7950 → STAFF_CONTRACT 0x85e960 (+0x4f høj nibble 2 = trupstatus 2, +0x4e = 4, sprogets nibble –
   // cmContractInit.ts initContractBytes); menneskets klub (0x600a50, 0x7a70a9): trupstatus 6. Før stod regens' trupstatus på 0, og CONTRACT_MANAGER
