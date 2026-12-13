@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.136',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillerkendskab (Attribute Masking): en manager uden klub kender ikke længere automatisk alle spillere i klubber med B-hold, og en moderklubs manager kender B-holdets spillere – som i originalen.", en: "Player knowledge (Attribute Masking): an unemployed manager no longer automatically knows every player at clubs with a B team, and a parent club's manager knows the B team's players – as in the original." },
+    ],
+  },
+  {
     version: '0.48.135',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
