@@ -11,11 +11,17 @@ import { registerImpl, setCrt } from '../src/game/cmGen/x86';
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
 import '../src/game/sim';
-import { bestRated, pickManagerOfMonth } from '../src/game/cmAwards';
+import { bestRated, pickManagerOfMonth, winnerRepPlayer, winnerRepStaff, ENGLAND_AWARDS } from '../src/game/cmAwards';
 import type { GameState } from '../src/game/types';
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { installWinFs, FS } from './lib/winFs';
 
 const args = process.argv.slice(2);
 const m = loadSnap(args[0]);
+// oraklets filer ved fasens start (0x86c8c0 → staff history.tmp)
+installWinFs();
+{ const pf = basename(args[0]).replace(/\.bin$/, '.'); for (const f of readdirSync(dirname(args[0]))) if (f.startsWith(pf) && !f.endsWith('.bin')) FS.preload.set(f.slice(pf.length).toLowerCase(), new Uint8Array(readFileSync(join(dirname(args[0]), f)))); }
 const missing = new Map<number, number>();
 const rnd = memRand(m);
 const rlog: string[] = [];
@@ -88,6 +94,30 @@ const mmShadow: F = (cc, e, aa) => {
   return ret;
 };
 registerImpl(0x86f950, mmShadow, true);
+// (d) skygge (exact-awards2): award_raise_winner_reputation 0x412f00 (cdecl: staff-post, overdraget klub, a3, a4, a5 = prisens +0x19 spillerpris)
+//     før/efter mod cmAwards.winnerRepPlayer (+0x61 +9/+b/+d) / winnerRepStaff (+0x69 +8/+a/+c); samme land = klub +0x53 mod staff +0x1a.
+//     Kalderens a3/a4 (prisens +0x15/+0x17) mod spillets ENGLAND_AWARDS-rep for samme slags (spiller/manager).
+// 0x86c8c0 (add_month_award_record: staff history.tmp + kontrakttilbud) udenfor skyggen – CRT-bunken/-filerne er ikke sat op her (exact-phase kører den)
+if (!process.env.KEEP86C8C0) registerImpl(0x86c8c0, () => 0, false);
+const RR: { n: number; eq: number; ne: string[]; reps: Set<string> } = { n: 0, eq: 0, ne: [], reps: new Set() };
+const f412f00 = ALL[0x412f00];
+const engReps = new Set(ENGLAND_AWARDS.filter((d) => d.kind === 'month' || d.kind === 'mgrMonth').map((d) => `${d.kind === 'month' ? 1 : 0}:${d.rep[0]}/${d.rep[1]}`));
+registerImpl(0x412f00, (cc, e, aa) => {
+  const sp = aa[0] >>> 0, cl = aa[1] >>> 0, a3 = (aa[2] << 16) >> 16, a4 = (aa[3] << 16) >> 16, a5 = aa[4] | 0;
+  const same = !!cl && m.s32(cl + 0x53) === m.s32(sp + 0x1a);
+  const pr = u32(sp + 0x61), sr = u32(sp + 0x69);
+  const isP = !!pr && !!a5, isS = !isP && !a5 && !!sr;
+  const rd3 = (b: number, o: number[]) => o.map((x) => m.s16(b + x)) as [number, number, number];
+  const before = isP ? rd3(pr, [9, 0xb, 0xd]) : isS ? rd3(sr, [8, 0xa, 0xc]) : [0, 0, 0] as [number, number, number];
+  const pg = isP ? winnerRepPlayer(before, a3, a4, same) : isS ? winnerRepStaff(before, a3, a4, same) : before;
+  const ret = f412f00(cc, e, aa);
+  const after = isP ? rd3(pr, [9, 0xb, 0xd]) : isS ? rd3(sr, [8, 0xa, 0xc]) : before;
+  const ok = pg.every((x, i) => x === after[i]);
+  const key = `${a5 ? 1 : 0}:${a3}/${a4}`; RR.reps.add(key);
+  RR.n++; if (ok) RR.eq++; else RR.ne.push(`staff ${m.s32(sp)} ${before} → exe ${after} spil ${pg}`);
+  console.log(`  412f00 staff ${m.s32(sp)} klub ${cl ? m.s32(cl) : -1} a3 ${a3} a4 ${a4} a5 ${a5} ${isP ? 'spiller' : isS ? 'staff' : 'intet'} samme ${+same}: ${before} → exe ${after} spil ${pg}${ok ? '' : '  AFV'}${engReps.has(key) ? '' : '  (rep ikke i ENGLAND_AWARDS)'}`);
+  return ret;
+}, true);
 if (!process.env.NOPRE) {
   ALL[0x556240]?.(c, 0, []);
   ALL[0x9035a0]?.(c, 0, [1]);
@@ -104,6 +134,7 @@ if (process.env.ALLDIV) {
     mmShadow(c, dd, [i]);
   }
 }
+console.log(`0x412f00: ${RR.n} kald, ens ${RR.eq}, afv ${RR.ne.length}`);
 console.log(`MONTH 0x86f950: ${MM.n} kald, ens ${MM.eq}, afv ${MM.ne.length}`);
 console.log(`MONTH 0x768130: ${MR.n} kald, ens ${MR.eq}, afv ${MR.ne.length}`);
 if (missing.size) console.log('ikke oversat:', [...missing].map(([a, n]) => `${a.toString(16)}×${n}`).join(' '));

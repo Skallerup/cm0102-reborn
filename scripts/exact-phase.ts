@@ -102,7 +102,7 @@ const [DIR, DAY, YEAR] = args;
 const EX = +(opt('--ex') ?? 12);
 /** fasen: topfunktionen og dens argumenter efter datopegeren (tidspunkt 2 = dagens hovedløb) */
 const PHASE = parseInt(opt('--phase') ?? '4c7ac0', 16);
-const PHASE_ARGS: Record<number, number[]> = { 0x4190d0: [], 0x5d6aa0: [], 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [], 0x5d6d10: [], 0x7a65d0: [], 0x68f9c0: [], 0x5ce0b0: [], 0x922ee0: [], 0x62b7b0: [], 0x5ce060: [1], 0x84be20: [], 0x6b4360: [], 0x6b3c10: [1], 0x59b9c0: [], 0x76b100: [], 0x754a30: [] };   // 0x76b100 NationalTeams daily(dato): thiscall [0xb74318] (0x5cda20)
+const PHASE_ARGS: Record<number, number[]> = { 0x4190d0: [], 0x5d6aa0: [], 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [], 0x5d6d10: [], 0x7a65d0: [], 0x68f9c0: [], 0x5ce0b0: [], 0x922ee0: [], 0x62b7b0: [], 0x5ce060: [1], 0x84be20: [], 0x6b4360: [], 0x6b3c10: [1], 0x59b9c0: [], 0x76b100: [], 0x754a30: [], 0x413540: [] };   // exact-awards2: 0x413540 AWARD_MANAGER (thiscall [0xad9c60], dato). 0x76b100 NationalTeams daily(dato): thiscall [0xb74318] (0x5cda20)
 /** faser, hvis første argument ikke er datopegeren (0x5ce060(1): cdecl, kun flaget – dato globalt) */
 const NO_DP = new Set([0x5ce060, 0x6b4360, 0x7a65d0, 0x4190d0, 0x5d6aa0, 0x754a30]);   // exact-awol: 0x4190d0 thiscall [0xad9c6c] / 0x5d6aa0 cdecl – ingen argumenter; exact-rumours: 0x754a30 thiscall [0xb6b7c8] (0x5cdd8f, tidspunkt 0)
 // 0x7a65d0 process_regen_queue: thiscall [PLAYER_REGEN] uden argumenter (0x5cda7a)   // 0x6b4360 MATCH_DAY: thiscall [0xb67a50] uden argumenter

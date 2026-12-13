@@ -1003,21 +1003,30 @@ export function cmTeamOfWeekView(g: GameState, awardId: number): void {
 
 // ---------------------------------------------------------------- vinderen
 
+/** 0x412f00 spillergrenen (a5 ≠ 0, +0x61): [+9, +0xb, +0xd] i mem-skala 0..10000; same = den overdragne klubs land (+0x53) = spillerens (+0x1a) */
+export function winnerRepPlayer([r9, rb, rd]: [number, number, number], a3: number, a4: number, same: boolean): [number, number, number] {
+  const clamp = (v: number) => Math.min(10000, v);
+  rd = Math.max(clamp(rd + Math.trunc(a4 * 0.05)), a4);
+  r9 = same ? Math.max(clamp(r9 + Math.trunc(a3 * 0.1)), a3) : Math.max(clamp(r9 + Math.trunc((a3 + a4) * 0.025)), Math.trunc(a3 / 2) + Math.trunc(a4 / 2));
+  rb = Math.max(clamp(rb + Math.trunc(a3 * 0.1)), a3);
+  return [r9, rb, rd];
+}
+/** 0x412f00 managergrenen (a5 = 0, +0x69): [+8, +0xa, +0xc] */
+export function winnerRepStaff(cur: [number, number, number], a3: number, a4: number, same: boolean): [number, number, number] {
+  return [same ? Math.max(cur[0], a3) : Math.max(cur[0], Math.trunc(a3 / 2) + Math.trunc(a4 / 2)), Math.max(cur[1], a3), Math.max(cur[2], a4)];
+}
+
 /** 0x412f00 award_raise_winner_reputation (mem-skala 0..10000) */
 function raiseRep(g: GameState, w: CmAwPlace, rep: [number, number]): void {
   const [a3, a4] = rep;
-  const clamp = (v: number) => Math.min(10000, v);
   if (!w.mgr) {
     const p = g.players[w.id];
     if (!p) return;
     const base = p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2];
-    let [r9, rb, rd] = base.map((x) => Math.trunc(x * 50));
-    rd = Math.max(clamp(rd + Math.trunc(a4 * 0.05)), a4);
     // 0x412f61: den OVERDRAGNE klubs land (+0x53) mod spillerens (+0x1a); klub 0 (månedens bedste spiller, 0x768130 → 0x7671c0(staff, 0))
     // → altid den anden formel
     const same = !!w.club && g.clubs[w.club]?.nation === p.nation;
-    r9 = same ? Math.max(clamp(r9 + Math.trunc(a3 * 0.1)), a3) : Math.max(clamp(r9 + Math.trunc((a3 + a4) * 0.025)), Math.trunc(a3 / 2) + Math.trunc(a4 / 2));
-    rb = Math.max(clamp(rb + Math.trunc(a3 * 0.1)), a3);
+    const [r9, rb, rd] = winnerRepPlayer(base.map((x) => Math.trunc(x * 50)) as [number, number, number], a3, a4, same);
     p.cmRepMem = [repMemOf(r9), repMemOf(rb), repMemOf(rd)];
     // 0x413052–0x413069: [[0xde1f54]+0x856] (Shortlist_Manager) ≠ 0 → 0x842c00(staff, 1) – klubberne overvejer prisvinderen (ønskelisterne
     // i deres egen hukommelse, cmShortlistGame.ts cmSlOfferInline; selv porten tjekker cmShortlistOn). Exact-awards 13/12: oraklet 8 kald/642 rand 31/8-2001
@@ -1031,8 +1040,7 @@ function raiseRep(g: GameState, w: CmAwPlace, rep: [number, number]): void {
   const cur = human ? g.manager.cmRep : s?.cmRep;
   if (!cur) return;
   const nat = human ? g.manager.nation : s!.nation;
-  const r8 = c && c.nation === nat ? Math.max(cur[0], a3) : Math.max(cur[0], Math.trunc(a3 / 2) + Math.trunc(a4 / 2));
-  const next: [number, number, number] = [r8, Math.max(cur[1], a3), Math.max(cur[2], a4)];
+  const next = winnerRepStaff(cur as [number, number, number], a3, a4, !!c && c.nation === nat);
   if (human) g.manager.cmRep = next; else s!.cmRep = next;
   // klubbens bestyrelse (0x412f00 @0x413112): rec+6 = klem(rec+6 + 1000, 1, 10000), gulv 6500 – [0xb67a44] + 0x49·klub
   const R = c ? g.cmBoard?.rec[c.id] : undefined;
