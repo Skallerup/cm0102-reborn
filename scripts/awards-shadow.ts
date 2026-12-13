@@ -98,7 +98,23 @@ registerImpl(0x86f950, mmShadow, true);
 //     før/efter mod cmAwards.winnerRepPlayer (+0x61 +9/+b/+d) / winnerRepStaff (+0x69 +8/+a/+c); samme land = klub +0x53 mod staff +0x1a.
 //     Kalderens a3/a4 (prisens +0x15/+0x17) mod spillets ENGLAND_AWARDS-rep for samme slags (spiller/manager).
 // 0x86c8c0 (add_month_award_record: staff history.tmp + kontrakttilbud) udenfor skyggen – CRT-bunken/-filerne er ikke sat op her (exact-phase kører den)
-if (!process.env.KEEP86C8C0) registerImpl(0x86c8c0, () => 0, false);
+//   I stedet: porten af 0xbe3-grenen (0x86cb62, cmAwards.thanksNews_58a070) på billedets felter – kontrakten 0x4cf5a0/0x4cf5f0 (+0x45), Loyalty +0x59,
+//   Professionalism +0x5b; hvert gennemløb = ét rand(Loyalty) @0x86cb8b (sammenlign med oraklets log: grep 'R .* 86cb8b').
+const BE3: string[] = [];
+if (!process.env.KEEP86C8C0) registerImpl(0x86c8c0, (cc, e, aa) => {
+  const sp = aa[0] >>> 0; if (!sp || !aa[2]) return 0;
+  const j1 = m.u8(sp + 0x3d), j2 = m.u8(sp + 0x28);
+  if ([5, 12].includes(j1) || [5, 12].includes(j2) || !u32(sp + 0x61)) return 0;
+  const cm = u32(0xae1050), k0 = ALL[0x4cf5a0](cc, cm, [sp]) >>> 0;
+  if (!k0 || (m.u8(k0 + 0x35) & 0x3f) === 5) return 0;
+  const ci = m.s32(k0 + 4), cp = ci >= 0 ? u32(0xae23b4) + 0x245 * ci : 0;
+  const k = cp ? ALL[0x4cf5f0](cc, cm, [sp, cp]) >>> 0 : 0;
+  if (!k) return 0;
+  const b45 = m.s32(k + 0x45), loy = m.s8(sp + 0x59), prof = m.s8(sp + 0x5b);
+  const go = !b45 && loy > 15 && prof > 10;
+  BE3.push(`staff ${m.s32(sp)} b45 ${b45} loy ${loy} prof ${prof}${go ? ` → rand(${loy})` : ''}`);
+  return 0;
+}, false);
 const RR: { n: number; eq: number; ne: string[]; reps: Set<string> } = { n: 0, eq: 0, ne: [], reps: new Set() };
 const f412f00 = ALL[0x412f00];
 const engReps = new Set(ENGLAND_AWARDS.filter((d) => d.kind === 'month' || d.kind === 'mgrMonth').map((d) => `${d.kind === 'month' ? 1 : 0}:${d.rep[0]}/${d.rep[1]}`));
@@ -134,6 +150,7 @@ if (process.env.ALLDIV) {
     mmShadow(c, dd, [i]);
   }
 }
+console.log(`0x86c8c0/0xbe3: ${BE3.join(' | ')}`);
 console.log(`0x412f00: ${RR.n} kald, ens ${RR.eq}, afv ${RR.ne.length}`);
 console.log(`MONTH 0x86f950: ${MM.n} kald, ens ${MM.eq}, afv ${MM.ne.length}`);
 console.log(`MONTH 0x768130: ${MR.n} kald, ens ${MR.eq}, afv ${MR.ne.length}`);

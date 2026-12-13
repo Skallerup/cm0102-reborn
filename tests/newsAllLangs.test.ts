@@ -103,6 +103,7 @@ const ROUTES: [RegExp, string[]][] = [
   [/^press\.reportPlain$/, ['press.report.body', 'press.reportPlain.body']],
   [/^news\.(cupWin|playoffWin)$/, ['news.cupWin.body', 'news.cupWin.bodyAgg', 'news.cupWin.bodyPlain']],
   [/^cm587\.9c4d00$/, ['cm587.9c4d60', 'cm587.9c4fb0', 'cm587.9c5040', 'cm587.9c5100', 'cm587.9c5184', 'cm587.9c52b8']], // 0xfbe: brødteksten 0x587800 (params.b, common.tsx)
+  [/^cmbe3\.9c6bc0$/, ['cmbe3.9c6c0c', 'cmbe3.9c6b8c', 'cmbe3.9c6b50']], // 0xbe3: brødteksten 0x58a210 (cmAwards.ts thanksNews_58a070, common.tsx)
   [/^cmbde\.9c651c$/, ['cmbde.9c654c', 'cmbde.9c666c', 'cmbde.9c6640']], // 0xbde: brødteksten 0x589480 (common.tsx)
   // 0xbc7/0xbca (cmRelations.ts falloutNews/settleNews): brødteksten i params.body – 0x587e90's seks varianter / 0x5889e0's ene
   [/^cmrel\.9c54(b8|ec)$/, ['cmrel.9c5a3c', 'cmrel.9c59a4', 'cmrel.9c592c', 'cmrel.9c58a8', 'cmrel.9c5800', 'cmrel.9c577c']], [/^cmrel\.9c5d28$/, ['cmrel.9c5d8c']],

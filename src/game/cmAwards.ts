@@ -53,6 +53,7 @@ import { msvcQsort } from './engine/grid/loop';
 import { recipients_8d1da0 } from './cmNewsScope';
 import { cmDate, nearestWeekday } from './cmCalendar';
 import { renewalHooks, slOfferHooks } from './cmTableHooks';
+import { hidOf } from './cmRelations';
 import { posGroup } from './cmFutureMore';
 import { naturalMask } from './engine/grid/aiTacticChoice';
 import { cmAwardPlayerSlots } from './cmMediaGame';
@@ -1016,6 +1017,23 @@ export function winnerRepStaff(cur: [number, number, number], a3: number, a4: nu
   return [same ? Math.max(cur[0], a3) : Math.max(cur[0], Math.trunc(a3 / 2) + Math.trunc(a4 / 2)), Math.max(cur[1], a3), Math.max(cur[2], a4)];
 }
 
+/** Staff_Records::add_month_award_record 0x86c8c0 @0x86cb62 / add_year_award_record 0x86c390 @0x86c63b (efter forlængelsestilbuddet):
+ *  kontraktens +0x45 (klagerne) = 0, Loyalty (+0x59) > 15, Professionalism (+0x5b) > 10 og rand(Loyalty) > 5 → 0x58a070(staff, klub, pris):
+ *  NewsItem 0xbe3 "<player> acknowledges his manager's contribution". Portene i 0x58a070: staff +0x61/+0x1a, klubbens +0x53, +0x69→+0x38,
+ *  +0xcf og prisen; klub 0 (MB-priserne) → intet. Pladserne: 0 staff, 1–3 navnet, 4 klubben, 5 = 2 når spillerpostens +0xb > 0x1c52 ellers 1,
+ *  6–9 klubbens manager, 10 prisen. 0x7861e0(item, klub) når kun en menneskelig manager. Teksten 0x58a210 (via 0x77bc80 @0x781ed8): overskrift
+ *  0x9c6bc0, brødtekst 0x9c6c0c med avisen 0x9c6b8c (plads 5 = 1, lokal) / 0x9c6b50 (national) – src/ui/screens/common.tsx. */
+function thanksNews_58a070(g: GameState, p: Player, club: number, award: string): void {
+  if (p.cmContract?.b45) return;
+  const loy = hidOf(p, 'loyalty');
+  if (loy <= 15 || hidOf(p, 'professionalism') <= 10) return;
+  if (cmRand(g.seed ?? 0, +g.date.replace(/-/g, ''), p.id, 0x86cb86)(loy) <= 5) return;
+  const c = club ? g.clubs[club] : undefined;
+  if (!c || !c.nation || !c.league || !p.nation || !award || !(isHumanClub(club) || club === g.userClub)) return;
+  const k = curRep(p) > 0x1c52 ? 2 : 1;
+  asOwner(club, () => addNews({ cat: 'general', key: 'cmbe3.9c6bc0', params: { player: pname(p), playerLast: p.last || pname(p), club: c.name, mgr: mgrName(g, club), k, award }, link: { kind: 'player', id: p.id } }));
+}
+
 /** 0x412f00 award_raise_winner_reputation (mem-skala 0..10000) */
 function raiseRep(g: GameState, w: CmAwPlace, rep: [number, number]): void {
   const [a3, a4] = rep;
@@ -1078,6 +1096,10 @@ function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: num
   if (!team && (def.kind === 'month' || def.kind === 'year')) {
     const ps = w.slice(0, def.kind === 'month' ? 1 : 3).map((x) => (x.mgr ? undefined : g.players[x.id])).filter((p): p is Player => !!p?.contract && p.contract.cmType !== 5);
     if (ps.length) renewalHooks.offer?.(g, ps);
+    // dernæst (0x86cb62 / 0x86c632 – årets kun 1.-pladsen, bl = 1): nyheden 0xbe3 for vinderen (originalen: tilbud og nyhed pr. plads; nyheden
+    // læser intet, tilbuddet skriver)
+    const p0 = w[0] && !w[0].mgr ? ps.find((p) => p.id === w[0].id) : undefined;
+    if (p0) thanksNews_58a070(g, p0, w[0].club, name);
   }
   const humans = Object.values(g.clubs).filter((c) => isHumanClub(c.id) || c.id === g.userClub).map((c) => c.id);
   const nat = natIdx(g, def.nation);

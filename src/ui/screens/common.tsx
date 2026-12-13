@@ -464,6 +464,8 @@ export function newsBody(n: NewsItem) {
   // CM 01/02's klubskiftehistorier 0xbe5/0xbe4 (cmStoriesGame.ts deliverSale): brødteksten 0x75b9c0/0x75d210 (cmMediaNews.ts)
   if (n.key.startsWith('cmbe.')) return cmSaleBody(gs(), n);
   // CM 01/02's 0xbde (cmStoriesGame.ts storyBde): brødteksten 0x589480 – plads 5 = 1 → "local", ellers "national"
+  // CM 01/02's 0xbe3 (cmAwards.ts thanksNews_58a070): brødteksten 0x58a210 – plads 5 = 1 lokal avis 0x9c6b8c, ellers national 0x9c6b50
+  if (n.key === 'cmbe3.9c6bc0') { const q = n.params ?? {}; return t('cmbe3.9c6c0c', { club: String(q.club ?? ''), player: String(q.player ?? ''), mgr: String(q.mgr ?? ''), award: String(q.award ?? ''), paper: t(Number(q.k) === 1 ? 'cmbe3.9c6b8c' : 'cmbe3.9c6b50') }); }
   if (n.key === 'cmbde.9c651c') { const q = n.params ?? {}; return t('cmbde.9c654c', { player: String(q.player ?? ''), mgr: String(q.mgr ?? ''), paper: t(Number(q.k) === 1 ? 'cmbde.9c666c' : 'cmbde.9c6640') }); }
   // CM 01/02's 0xbc1 "seeks assurances" (cmPlayerData.ts assuranceNews_4d9840): teksten 0x4d9a90 – besvaret (plads 6 ≠ 0, plads 9 ≠ −1):
   // trupstatussen (plads 7, 1–7) i en af fem tabeller (plads 8 = 9 → uændret; plads 9 & 2 lejelistet, & 1 transferlistet; plads 8 & 1 / & 2 taget af
