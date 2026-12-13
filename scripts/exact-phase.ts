@@ -102,9 +102,9 @@ const [DIR, DAY, YEAR] = args;
 const EX = +(opt('--ex') ?? 12);
 /** fasen: topfunktionen og dens argumenter efter datopegeren (tidspunkt 2 = dagens hovedløb) */
 const PHASE = parseInt(opt('--phase') ?? '4c7ac0', 16);
-const PHASE_ARGS: Record<number, number[]> = { 0x4190d0: [], 0x5d6aa0: [], 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [], 0x5d6d10: [], 0x7a65d0: [], 0x68f9c0: [], 0x5ce0b0: [], 0x922ee0: [], 0x62b7b0: [], 0x5ce060: [1], 0x84be20: [], 0x6b4360: [], 0x6b3c10: [1], 0x59b9c0: [], 0x76b100: [], 0x754a30: [], 0x413540: [] };   // exact-awards2: 0x413540 AWARD_MANAGER (thiscall [0xad9c60], dato). 0x76b100 NationalTeams daily(dato): thiscall [0xb74318] (0x5cda20)
+const PHASE_ARGS: Record<number, number[]> = { 0x4190d0: [], 0x5d6aa0: [], 0x4c7ac0: [2, 1], 0x8c5880: [2], 0x5cdc4e: [], 0x5ce2d0: [], 0x5d6d10: [], 0x7a65d0: [], 0x68f9c0: [], 0x5ce0b0: [], 0x922ee0: [], 0x62b7b0: [], 0x5ce060: [1], 0x84be20: [], 0x6b4360: [], 0x6b3c10: [1], 0x59b9c0: [], 0x76b100: [], 0x754a30: [], 0x413540: [], 0x83a780: [] };   // exact-pos: 0x83a780 sort_position_lists thiscall [[0xde1f54]+0x856] (0x5cda56), ingen argumenter. exact-awards2: 0x413540 AWARD_MANAGER (thiscall [0xad9c60], dato). 0x76b100 NationalTeams daily(dato): thiscall [0xb74318] (0x5cda20)
 /** faser, hvis første argument ikke er datopegeren (0x5ce060(1): cdecl, kun flaget – dato globalt) */
-const NO_DP = new Set([0x5ce060, 0x6b4360, 0x7a65d0, 0x4190d0, 0x5d6aa0, 0x754a30]);   // exact-awol: 0x4190d0 thiscall [0xad9c6c] / 0x5d6aa0 cdecl – ingen argumenter; exact-rumours: 0x754a30 thiscall [0xb6b7c8] (0x5cdd8f, tidspunkt 0)
+const NO_DP = new Set([0x5ce060, 0x6b4360, 0x7a65d0, 0x4190d0, 0x5d6aa0, 0x754a30, 0x83a780]);   // exact-awol: 0x4190d0 thiscall [0xad9c6c] / 0x5d6aa0 cdecl – ingen argumenter; exact-rumours: 0x754a30 thiscall [0xb6b7c8] (0x5cdd8f, tidspunkt 0)
 // 0x7a65d0 process_regen_queue: thiscall [PLAYER_REGEN] uden argumenter (0x5cda7a)   // 0x6b4360 MATCH_DAY: thiscall [0xb67a50] uden argumenter
 // --phase 5cdc4e (exact-squad 10/12): trupplanens dagsløkke INDE i 0x5cccd0 (0x5cdc4e–0x5cdd89, ingen egen funktion) – afskrevet instruktion
 // for instruktion: [0x9cd1f8] ≠ 0 og [0xae2c88] = 0 → rand(2); pr. klub i [0xae2d1c]-rækkefølge med land (+0x53): posten [slm+0xdc] + 9·id,
@@ -465,6 +465,18 @@ async function main() {
   if (!PORT) console.log(`    lockstep: ${ne} af ${E.length} oraklets kald nået; næste oraklets: ${E[ne] ? `${E[ne].adr.toString(16)} (log-linje ${E[ne].line})` : "-"}`);
   if (!PORT) console.log(`    filer: ${FS.log.length} åbninger, ${[...new Set(FS.log)].slice(0, 6).join('; ')}`);
   if (!PORT) console.log(`    ikke oversatte kaldte: ${[...missing].sort((x, y) => y[1] - x[1]).map(([a, n]) => `${a.toString(16)}×${n}`).join(' ') || '-'}`);
+  if (PHASE === 0x83a780 && !PORT) {   // exact-pos: positionslisterne slm+0x18[pos] (A: id, land, +0x52) / +0x58[pos] (B: id, land, +0x3d) à 12 B, antal +0x98[pos]
+    const mpre = loadSnap(pre), slm = H.ecx;
+    let tot = 0, chg = 0, bad = 0;
+    for (let pos = 0; pos < 16; pos++) for (const off of [0x18, 0x58]) {
+      const n = m.s32(slm + 0x98 + 4 * pos), b = m.u32(slm + off + 4 * pos), bp = mp.u32(slm + off + 4 * pos), b0 = mpre.u32(slm + off + 4 * pos);
+      if (n !== mp.s32(slm + 0x98 + 4 * pos) || b !== bp) { console.log(`    pos ${pos} +${off.toString(16)}: antal/peger ${n}/${b.toString(16)} ≠ oraklet ${mp.s32(slm + 0x98 + 4 * pos)}/${bp.toString(16)}`); bad++; continue; }
+      let d = 0, d0 = 0, first = -1;
+      for (let i = 0; i < 12 * n; i += 4) { const v = m.s32(b + i), vp = mp.s32(b + i); if (v !== vp) { d++; if (first < 0) first = i; } if (mpre.s32(b0 + i) !== vp) d0++; }
+      tot += n; chg += d0; if (d) { bad++; console.log(`    pos ${pos} +${off.toString(16)}: ${d} ord afviger (n ${n}); første post ${first / 12 | 0} vi ${[0, 4, 8].map((k) => m.s32(b + (first - first % 12) + k)).join('/')} oraklet ${[0, 4, 8].map((k) => mp.s32(b + (first - first % 12) + k)).join('/')}`); }
+    }
+    console.log(`    positionslister: ${tot} poster i 32 lister; ord ændret pre→oraklet ${chg}; lister med afvigelse ${bad}`);
+  }
   if (process.env.LIST) {   // CONTRACT_MANAGER's tilbudsliste: [this+0xc] poster à 14, +0x10 kapacitet, +0x14 antal, +0x18 indeks
     const L = parseInt(process.env.LIST, 16);
     for (const [nm, x] of [['vi', m], ['oraklet', mp]] as const) {

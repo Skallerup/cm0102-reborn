@@ -232,8 +232,7 @@ function buildPositionLists(S: SlMem, keep = true): void {
   const { m, slm, c, g } = S;
   const count = m.s32(G.STAFF_COUNT), base = m.u32(G.STAFF);
   // (0x600a50 er uden sidevirkninger her – svaret gemmes pr. klub, mens listerne bygges)
-  const humanMemo = new Map<number, boolean>();
-  const human = (club: number) => { let v = humanMemo.get(club); if (v === undefined) { v = slCall(c, 0x600a50, 0, club, 0, 1, 0, 0) !== 0; humanMemo.set(club, v); } return v; };
+  const PH = posHelpers_83a780(c), human = PH.human;
   const staffMemId = (S.M as { staffMemId?: (sid: number) => number | undefined }).staffMemId;
   const carry = ENV.CM_SL_POSKEEP !== '0' && !!staffMemId;
   const loaded = loadedFilter(g);
@@ -258,72 +257,11 @@ function buildPositionLists(S: SlMem, keep = true): void {
     A = prev.a.map(fromStore); B = prev.b.map(fromStore); cap = prev.cap;
     for (let pos = 0; pos < 16; pos++) cap = Math.max(cap, A[pos].I.length, B[pos].I.length);
   } else {
-    // 0x839e60: pr. position personerne i id-orden (0x844300), landet +0x1a og byggeværdierne
-    const ids: number[][] = Array.from({ length: 16 }, () => []);
-    for (let id = 0; id < count - 16; id++) {
-      const st = (base + 0x6e * id) >>> 0;
-      // (hastighed: de ikke indlæste først – så læses deres poster ikke, og siderne kopieres ikke fra den varige hukommelse)
-      const p = S.byMem.get(id);
-      if (p && !loaded(p)) continue;                                         // ikke i originalens hukommelse (se loadedFilter)
-      if (m.s32(st) !== id) continue;                                        // ingen post (ikke bygget)
-      // (fitsSlot for alle 16 positioner med spillerpostens bytes læst én gang)
-      const r = m.u32(st + 0x61);
-      if (r) {
-        const q = (o: number) => s8(m.u8(r + o)) >= 15;
-        const f = q(0xf), g0 = q(0x10), h = q(0x11), i2 = q(0x12), j = q(0x13), k = q(0x14), l = q(0x15), t16 = q(0x16), t17 = q(0x17), t18 = q(0x18), t19 = q(0x19);
-        if (f) ids[0].push(id);
-        if (g0 && t19) ids[1].push(id);
-        if (h && t18) ids[2].push(id);
-        if (h && t17) ids[3].push(id);
-        if (h && t19) ids[4].push(id);
-        if (t16 && t18) ids[5].push(id);
-        if (i2 && t19) ids[6].push(id);
-        if (t16 && t17) ids[7].push(id);
-        if (j && t18) ids[8].push(id);
-        if (j && t19) ids[9].push(id);
-        if (j && t17) ids[10].push(id);
-        if (k && t18) ids[11].push(id);
-        if (k && t19) ids[12].push(id);
-        if (k && t17) ids[13].push(id);
-        if (l) ids[14].push(id);
-      }
-      if (fitsSlot(m, st, 15, count, human)) ids[15].push(id);
-    }
-    cap = 0;
-    for (const l of ids) cap = Math.max(cap, l.length);
-    A = []; B = [];
-    for (let pos = 0; pos < 16; pos++) {
-      const a: L = { I: [], N: [], V: [] }, b: L = { I: [], N: [], V: [] };
-      for (const id of ids[pos]) {
-        const st = (base + 0x6e * id) >>> 0, nat = m.u32(st + 0x1a), natId = nat ? m.s32(nat) : 0;
-        let vb = 0;
-        // (pos 15: B's byggeværdi 0x83a0b5 – kontraktens +0x3d, uden kontrakt 100; 0x83a780 rører den ikke)
-        if (pos === 15) {
-          const own = getContract(m, st), club = own ? (m.u32(G.CLUBS) + 0x245 * m.s32(own + 4)) >>> 0 : 0;
-          const k = contractForClub_4cf5f0(c, st, club);
-          vb = k ? s8(m.u8(k + 0x3d)) : 100;
-        }
-        a.I.push(id); a.N.push(natId); a.V.push(m.s32(st + 0x52));
-        b.I.push(id); b.N.push(natId); b.V.push(vb);
-      }
-      A.push(a); B.push(b);
-    }
+    ({ A, B, cap } = buildLists_839e60(c, count, base, human, (id) => { const p = S.byMem.get(id); return !p || loaded(p); }));
   }
   m.w32(slm + 0xd8, cap);
   if (POSLIST_PRE.on) { const cp = (l: L) => ({ I: [...l.I], N: [...l.N], V: [...l.V] }); POSLIST_PRE.a = A.map(cp); POSLIST_PRE.b = B.map(cp); POSLIST_PRE.built = !(prev && (sameDay || m.s16(G.TODAY) % 30 !== 0)); }
   let adr = LISTS0;
-  const perId = new Map<number, { k: number; band: number }>();
-  const kOf = (id: number, st: number) => {
-    // (kontrakten og 0x867d30 er de samme for alle personens positioner – slået op én gang; listerne skriver intet, de læser)
-    let pc = perId.get(id);
-    if (!pc) {
-      const own = getContract(m, st), club = own ? (m.u32(G.CLUBS) + 0x245 * m.s32(own + 4)) >>> 0 : 0;
-      const k = contractForClub_4cf5f0(c, st, club);
-      pc = { k, band: k ? expiryBand_867d30(m, k) : -1 };
-      perId.set(id, pc);
-    }
-    return pc;
-  };
   const out = keep && carry ? { d: g.date, cap, a: [] as number[][], b: [] as number[][] } : null;
   let keyOf: ((id: number) => number | undefined) | null = null;
   if (out) {
@@ -342,41 +280,7 @@ function buildPositionLists(S: SlMem, keep = true): void {
     const kaI = Int32Array.from(a.I), kaN = Int32Array.from(a.N), kaV = Int32Array.from(a.V);
     const kbI = Int32Array.from(b.I), kbN = Int32Array.from(b.N), kbV = Int32Array.from(b.V);
     if (!sameDay) {
-      // 0x83a780: liste A
-      for (let j = 0; j < kaI.length; j++) {
-        const st = (base + 0x6e * kaI[j]) >>> 0, value = m.s32(st + 0x52);
-        let va: number;
-        if (pos === 15) va = value;
-        else {
-          const pc = kOf(kaI[j], st);
-          if (pc.k && pc.band === 0) {
-            va = value;
-            const sc = m.u32(st + 0x39);
-            if (sc && human(sc) && (m.u8((pc.k + 0x4e) >>> 0) & 1)) {
-              va = (va - 1_500_000) | 0;
-              const third = Math.trunc(value / 3);
-              if (va < third) va = third;
-            }
-          } else va = 0;
-        }
-        kaV[j] = va;
-      }
-      // liste B (0x83a7f7: pos 15 rører den ikke – byggeværdien)
-      if (pos !== 15) for (let j = 0; j < kbI.length; j++) {
-        const st = (base + 0x6e * kbI[j]) >>> 0;
-        let vb = 2000;
-        const pr = m.u32(st + 0x61), sc = m.u32(st + 0x39);
-        if (pr && sc) {
-          const div = m.u32(sc + 0x57);
-          if (div && (m.u32(m.u32(0xadadfc) + 4 * m.s32(div)) !== 0 || m.s16(sc + 0x80) >= 6000)) {
-            const k = kOf(kbI[j], st).k;
-            if (k) { const f = m.u8(k + 0x4e); vb = f & 2 ? -1000 : f & 9 ? 2000 : s8(m.u8(k + 0x3d)); }
-          }
-        }
-        kbV[j] = vb;
-      }
-      // qsort 0x945333 med 0x83b670 (+8, så +4) på gårsdagens rækkefølge – MSVC-qsort'en (subs.ts msvcQsort) på tal i stedet for poster i hukommelsen
-      writeSorted(m, LA, kaI, kaN, kaV, sortMemo(g, 2 * pos)); writeSorted(m, LB, kbI, kbN, kbV, sortMemo(g, 2 * pos + 1));
+      sortPosLists_83a780(m, base, pos, LA, LB, kaI, kaN, kaV, kbI, kbN, kbV, PH, sortMemo(g, 2 * pos), sortMemo(g, 2 * pos + 1));
     } else {
       // (samme dag igen: 0x83a780 har kørt – listerne som i morges)
       for (let j = 0; j < kaI.length; j++) { const o = LA + 12 * j; m.w32(o, kaI[j]); m.w32(o + 4, kaN[j]); m.w32(o + 8, kaV[j]); }
@@ -391,6 +295,125 @@ function buildPositionLists(S: SlMem, keep = true): void {
     }
   }
   if (out && !sameDay) g.cmPosLists = out;
+}
+/** 0x839e60 build_position_lists: pr. position personerne i id-orden, landet og byggeværdierne (liste A +0x52, liste B pos 15: kontraktens +0x3d)
+ *  – udtrukket, så scripts/pos-shadow.ts (BUILD=1) kan køre spillets kode på oraklets billede mod den oversatte 0x839e60 (exact-pos 13/12).
+ *  `inMem`: personen er i originalens hukommelse (spillet: loadedFilter; oraklets billede: alle) */
+export function buildLists_839e60(c: CmCtx, count: number, base: number, human: (club: number) => boolean, inMem: (id: number) => boolean): {
+  A: { I: number[]; N: number[]; V: number[] }[]; B: { I: number[]; N: number[]; V: number[] }[]; cap: number } {
+  const m = c.m;
+  type L = { I: number[]; N: number[]; V: number[] };
+  let A: L[], B: L[], cap: number;
+  // 0x839e60: pr. position personerne i id-orden (0x844300), landet +0x1a og byggeværdierne
+  const ids: number[][] = Array.from({ length: 16 }, () => []);
+  for (let id = 0; id < count - 16; id++) {
+    const st = (base + 0x6e * id) >>> 0;
+    // (hastighed: de ikke indlæste først – så læses deres poster ikke, og siderne kopieres ikke fra den varige hukommelse)
+    if (!inMem(id)) continue;                                         // ikke i originalens hukommelse (se loadedFilter)
+    if (m.s32(st) !== id) continue;                                        // ingen post (ikke bygget)
+    // (fitsSlot for alle 16 positioner med spillerpostens bytes læst én gang)
+    const r = m.u32(st + 0x61);
+    if (r) {
+      const q = (o: number) => s8(m.u8(r + o)) >= 15;
+      const f = q(0xf), g0 = q(0x10), h = q(0x11), i2 = q(0x12), j = q(0x13), k = q(0x14), l = q(0x15), t16 = q(0x16), t17 = q(0x17), t18 = q(0x18), t19 = q(0x19);
+      if (f) ids[0].push(id);
+      if (g0 && t19) ids[1].push(id);
+      if (h && t18) ids[2].push(id);
+      if (h && t17) ids[3].push(id);
+      if (h && t19) ids[4].push(id);
+      if (t16 && t18) ids[5].push(id);
+      if (i2 && t19) ids[6].push(id);
+      if (t16 && t17) ids[7].push(id);
+      if (j && t18) ids[8].push(id);
+      if (j && t19) ids[9].push(id);
+      if (j && t17) ids[10].push(id);
+      if (k && t18) ids[11].push(id);
+      if (k && t19) ids[12].push(id);
+      if (k && t17) ids[13].push(id);
+      if (l) ids[14].push(id);
+    }
+    if (fitsSlot(m, st, 15, count, human)) ids[15].push(id);
+  }
+  cap = 0;
+  for (const l of ids) cap = Math.max(cap, l.length);
+  A = []; B = [];
+  const vbMemo = new Map<number, number>();
+  for (let pos = 0; pos < 16; pos++) {
+    const a: L = { I: [], N: [], V: [] }, b: L = { I: [], N: [], V: [] };
+    for (const id of ids[pos]) {
+      const st = (base + 0x6e * id) >>> 0, nat = m.u32(st + 0x1a), natId = nat ? m.s32(nat) : 0;
+      // B's byggeværdi 0x83a00f–0x83a0ec for ALLE positioner (exact-pos 13/12: før kun pos 15, ellers 0): kontraktens +0x3d, uden kontrakt 100.
+      // 0x83a780 regner pos 0–14 om, før de sorteres (pos 15 rører den ikke) – så kun selve byggebilledet ændres
+      let vb = vbMemo.get(id);
+      if (vb === undefined) {
+        const own = getContract(m, st), club = own ? (m.u32(G.CLUBS) + 0x245 * m.s32(own + 4)) >>> 0 : 0;
+        const k = contractForClub_4cf5f0(c, st, club);
+        vb = k ? s8(m.u8(k + 0x3d)) : 100;
+        vbMemo.set(id, vb);
+      }
+      a.I.push(id); a.N.push(natId); a.V.push(m.s32(st + 0x52));
+      b.I.push(id); b.N.push(natId); b.V.push(vb);
+    }
+    A.push(a); B.push(b);
+  }
+  return { A, B, cap };
+}
+/** 0x83a780's nøgler for én position (liste A: +0x52 med 0x867d30-båndet/menneskets klub −1.500.000; liste B: kontraktens +0x3d) og qsort 0x945333/0x83b670
+ *  – udtrukket, så scripts/pos-shadow.ts kan køre præcis spillets kode på oraklets billede (exact-pos 13/12) */
+export function posHelpers_83a780(c: CmCtx): { human: (club: number) => boolean; kOf: (id: number, st: number) => { k: number; band: number } } {
+  const m = c.m, humanMemo = new Map<number, boolean>(), perId = new Map<number, { k: number; band: number }>();
+  // (0x600a50 er uden sidevirkninger her – svaret gemmes pr. klub)
+  const human = (club: number) => { let v = humanMemo.get(club); if (v === undefined) { v = slCall(c, 0x600a50, 0, club, 0, 1, 0, 0) !== 0; humanMemo.set(club, v); } return v; };
+  // (kontrakten og 0x867d30 er de samme for alle personens positioner – slået op én gang; listerne skriver intet, de læser)
+  const kOf = (id: number, st: number) => {
+    let pc = perId.get(id);
+    if (!pc) {
+      const own = getContract(m, st), club = own ? (m.u32(G.CLUBS) + 0x245 * m.s32(own + 4)) >>> 0 : 0;
+      const k = contractForClub_4cf5f0(c, st, club);
+      pc = { k, band: k ? expiryBand_867d30(m, k) : -1 };
+      perId.set(id, pc);
+    }
+    return pc;
+  };
+  return { human, kOf };
+}
+export function sortPosLists_83a780(m: CmMem, base: number, pos: number, LA: number, LB: number, kaI: Int32Array, kaN: Int32Array, kaV: Int32Array,
+  kbI: Int32Array, kbN: Int32Array, kbV: Int32Array, H: ReturnType<typeof posHelpers_83a780>, memoA?: ReturnType<typeof sortMemo>, memoB?: ReturnType<typeof sortMemo>): void {
+  // 0x83a780: liste A
+  for (let j = 0; j < kaI.length; j++) {
+    const st = (base + 0x6e * kaI[j]) >>> 0, value = m.s32(st + 0x52);
+    let va: number;
+    if (pos === 15) va = value;
+    else {
+      const pc = H.kOf(kaI[j], st);
+      if (pc.k && pc.band === 0) {
+        va = value;
+        const sc = m.u32(st + 0x39);
+        if (sc && H.human(sc) && (m.u8((pc.k + 0x4e) >>> 0) & 1)) {
+          va = (va - 1_500_000) | 0;
+          const third = Math.trunc(value / 3);
+          if (va < third) va = third;
+        }
+      } else va = 0;
+    }
+    kaV[j] = va;
+  }
+  // liste B (0x83a7f7: pos 15 rører den ikke – byggeværdien)
+  if (pos !== 15) for (let j = 0; j < kbI.length; j++) {
+    const st = (base + 0x6e * kbI[j]) >>> 0;
+    let vb = 2000;
+    const pr = m.u32(st + 0x61), sc = m.u32(st + 0x39);
+    if (pr && sc) {
+      const div = m.u32(sc + 0x57);
+      if (div && (m.u32(m.u32(0xadadfc) + 4 * m.s32(div)) !== 0 || m.s16(sc + 0x80) >= 6000)) {
+        const k = H.kOf(kbI[j], st).k;
+        if (k) { const f = m.u8(k + 0x4e); vb = f & 2 ? -1000 : f & 9 ? 2000 : s8(m.u8(k + 0x3d)); }
+      }
+    }
+    kbV[j] = vb;
+  }
+  // qsort 0x945333 med 0x83b670 (+8, så +4) på gårsdagens rækkefølge – MSVC-qsort'en (subs.ts msvcQsort) på tal i stedet for poster i hukommelsen
+  writeSorted(m, LA, kaI, kaN, kaV, memoA); writeSorted(m, LB, kbI, kbN, kbV, memoB);
 }
 /** De spillere, originalen har i hukommelsen (og dermed i positionslisterne): originalen indlæser kun de valgte landes klubber og et udvalg af
  *  resten (pre-194-2001.bin med England valgt: 8.904 personer; spillets world-fil har 37.399 spillere). Målt med scripts/cm-loaded.ts:
