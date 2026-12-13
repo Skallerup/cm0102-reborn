@@ -26,7 +26,8 @@ describe('forudsagt modstanderhold før kampen (0x8abe30)', () => {
     expect(pv.opp).toBe(opp);
     const ids = pv.ids.filter((x): x is number => x !== null);
     // 11 + 5 udskiftere (fixture +0x4d & 0xf) – højst truppen: (dq-03) modstanderen i første kamp afhænger af spilstartens træk (fx Santos med 11)
-    const avail = Object.values(g.players).filter((p) => p.club === opp).length;
+    // skadede vælges ikke (exact-persons 13/12: med Maximum +102 klubløse fik Ajax Cape Town en skadet i truppen på 14 → 13)
+    const avail = Object.values(g.players).filter((p) => p.club === opp && !p.injury).length;
     expect(ids.length).toBe(Math.min(16, avail));
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(g.players[id].club).toBe(opp);
