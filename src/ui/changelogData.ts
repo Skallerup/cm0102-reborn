@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.153',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Månedens priser og reservekampene deler nu dagen op, så Continue ikke fryser i flere sekunder den 1. i måneden på langsomme computere.", en: "Monthly awards and reserve matches now split up the day, so Continue no longer freezes for seconds on the 1st of the month on slow computers." },
+    ],
+  },
+  {
     version: '0.48.152',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

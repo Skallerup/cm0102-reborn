@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-13 – Skudt live (v0.48.153): Yield: månedens priser (cmAwardsDaily/monthAwards), refreshShortlists/noticeStandouts pr. 16 klubber, playReserveDayGen, trinnavne i nyhedshalen; uddata-neutral, fp 2001-09-03 a9ced7cbd3b41627
 - 2026-12-13 – Skudt live (v0.48.152): Yield: cmResDailyGen (eget dayStep reserves), buildWageMemGen/buildWantMemGen i cmContractManagerMemGen, cmStaffMovesDailyGen mellem bud; uddata-neutral, fp 2001-09-03 a9ced7cbd3b41627
 - 2026-12-13 – Skudt live (v0.48.151): Yield i cmNpAssignGen (spawnDueRegensGen) og cmValuesDailyGen/ApplyGen/GbpGen + cmValuesPersistGen; uddata-neutral, fp 2001-09-03 a9ced7cbd3b41627 uændret
 - 2026-12-13 – Skudt live (v0.48.150): playNationGen/story34Gen/cmFinalsDayGen/playMatchGen/selectFinalsGen: første slutrundekamp 15/7 byggede dayMem uden yield (~800 ms) → længste stræk 58 ms. fp uændret a9ced7cbd3b41627. Forslag: finance 138 ms, contractManager 133–149 ms
