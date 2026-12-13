@@ -5,7 +5,8 @@
 // (reservemanageren 0x7e6380 – cmReserveMatches.ts). Det, 0x84be20 spiller, er kampe for alle klubber UDEN for de spilbare
 // ligaer (baggrundslandene og de ikke-spilbare rækker), så deres spillere får kampe, kondition, statistik og kontrakttællere:
 //
-//   0x84b940  grupperne (ved nyt spil 0x829e1c og på hver sæsonopdatering 0x5d5d58 for et spilbart land, ikke på spilstartens dato):
+//   0x84b940  grupperne (ved nyt spil 0x829e1c og på hver sæsonopdatering 0x5d5d58 for et spilbart land eller en række uden land med en færdig
+//             turnering – cmResSeasonUpdate; ikke på spilstartens dato):
 //             puljen = klubberne i klubrækkefølgen, hvis division (+0x57) og +0x60 ikke spilles ([0xadadfc][div] = 0) og som ikke er landshold
 //             (0x775790); sorteret efter omdømme +0x80 (ombytningssortering, faldende), n/2 ombytninger af plads a = rand(n) med
 //             b = a − rand(n/150) + rand(n/150) (indtil 0 ≤ b < n); ⌈n/16⌉ grupper à 16, de første 16 − (n mod 16) à 15 (når n mod 16 ≠ 0).
@@ -107,10 +108,34 @@ export function cmResBuild(g: GameState): CmResState {
   return { groups, built: g.date, played: g.cmRes?.played ?? 0 };
 }
 
-/** 0x5d5d58: sæsonopdateringens dag for et spilbart land (nøglelandstabellens +0x15 – som cmFinance.ts) */
-function seasonUpdate(g: GameState): boolean {
+/** 0x5d5ae0 0x5d5cab–0x5d5dbb: på en rækkes dag (nøglelandstabellens +0x15) bygges grupperne om for hver turnering i rækken, hvis udgave er
+ *  færdig (vtbl+0xc = 0x48ce10: +0x1c = −1 og vtbl+0x10(1, 1) for den og hele +0x20-kæden) og vtbl+0x2c = 0 – højst én gang om dagen ([0xae2c80]
+ *  = sidst bygget). Samme dag kalder vtbl+8 den næste udgave frem, som nulstiller færdig-mærket (+0xb1 = 0; oraklet ph-5d5ae0-keep-snap: Copa
+ *  407 før 15/8-2001 +0xb1 ≠ 0 og +0x30 = 2 = +0x2c − 1, efter +0x40 = 2003 og +0xb1 = 0) – en udgave tæller altså på den første af rækkens dage
+ *  efter dens finale. De fire rækker uden land (dag i året, 0 = 1/1):
+ *   0: dag 205 (25/7) VM 404 (+ kvalifikationerne 391–395 med +0x1c ≠ −1/kæde, aldrig færdige i oraklets sæson 1)
+ *   1: dag 226 (15/8) OL 405, EM 406, EM-kval. 396, ACN 408, Copa 407, Oceanien 402, Asien 399, Confed 403
+ *   2: dag 170 (20/6) klub-VM 104, Interkontinental 325, Interamerikansk 199 – 325/199 færdige hvert år (+0xb1 = 1 på dag 169/170-2002)
+ *   3: dag 171 (21/6) CL 326, UEFA 328, Intertoto 330, Supercup 329 – sæsonens udgaver færdige hvert år (+0xb1 = 1 på dag 169–171-2002)
+ *  VM/EM/Copa/ACN/Asien har deres finale før rækkens dag samme år (spillets historik `intl.history`: navn + år); spillet har ingen OL-, Oceanien-
+ *  eller Confed-slutrunde (de gør kun en forskel i år uden en af de andre). Oraklet (daysnap e1-keep): ombygning 15/8-2001, 20/6-2002 og
+ *  21/6-2002, ikke 25/7-2001. 0x5d6280 (tilskuere) kaldes kun for 0x4b0700-turneringer (ligaer og [0x9cf6b0]/[0x9cf5d8]/[0x9cf548] = 98/14/15)
+ *  – ikke for rækkerne uden land. */
+const NOLAND: [number, (g: GameState, y: number) => boolean][] = [
+  [205, (g, y) => !!g.intl?.history.some((h) => h.year === y && h.name === 'wc')],
+  [226, (g, y) => !!g.intl?.history.some((h) => h.year === y && h.name !== 'wc')],
+  [170, () => true],
+  [171, () => true],
+];
+const dayOfYear = (iso: string): number => Math.round((Date.parse(iso.slice(0, 10) + 'T00:00:00Z') - Date.UTC(+iso.slice(0, 4), 0, 1)) / 86400000);
+
+/** 0x5d5d58: sæsonopdateringens dag for en række med en færdig turnering – de spilbare lande (+0x15 – som cmFinance.ts; ligaerne skifter sæson
+ *  hvert år) og de fire rækker uden land */
+export function cmResSeasonUpdate(g: GameState): boolean {
   const md = g.date.slice(5);
-  return g.activeNations.some((n) => cmUpdateDay(g, n) === md);
+  if (g.activeNations.some((n) => cmUpdateDay(g, n) === md)) return true;
+  const d = dayOfYear(g.date), y = +g.date.slice(0, 4);
+  return NOLAND.some(([day, done]) => day === d && done(g, y));
 }
 
 /** 0x84be20's tælling for én klub: −1 = kamp fra 2 dage før til 3 dage efter (eller intet land), ellers antal klar */
@@ -184,7 +209,7 @@ export function cmResDaily(g: GameState = gs()): number { return drain(cmResDail
 /** cmResDaily som generator (telefonernes hovedtråd, dayProgress.ts): yield før hver baggrundskamp – samme rækkefølge og tal */
 export function* cmResDailyGen(g: GameState = gs()): DayGen<number> {
   if (!cmResOn(g)) return 0;
-  if (!g.cmRes || !g.cmRes.built || (seasonUpdate(g) && g.cmRes.built !== g.date)) g.cmRes = cmResBuild(g);
+  if (!g.cmRes || !g.cmRes.built || (cmResSeasonUpdate(g) && g.cmRes.built !== g.date)) g.cmRes = cmResBuild(g);
   const pairs = cmResPairs(g, g.cmRes);
   if (!playMatch) return 0;
   let n = 0;
