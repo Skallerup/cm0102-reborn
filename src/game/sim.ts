@@ -89,7 +89,7 @@ import { monthlyColumn, weeklyRumours } from './media';
 import { monthlyAwards, snapshotMonth } from './awards';
 import { asOwner, forEachHuman, isHumanClub, isMultiplayer, ownerOf, withHuman } from './humans';
 import { cmVirtualClear, cmVirtualDrop, cmVirtualHumans, cmVirtualMatch } from './cmVirtual';
-import { cmResDaily, cmResOn, RES_SKIP, setResMatchPlayer } from './cmReserves';
+import { cmResDailyGen, cmResOn, RES_SKIP, setResMatchPlayer } from './cmReserves';
 import { cmRsvDaily, cmRsvOn, cmRsvRecord, cmRsvTake, RSV_CM_ID, RSV_COMP, rsvClearSelection, rsvControlled, rsvDefaultTactic, rsvSenior, type CmRsvFixture } from './cmReserveMatches';
 import { reserveExclusion, aiPickCtx } from './engine/grid/aiTeam';
 import { hasReserveTeam } from './cmBTeam';
@@ -891,7 +891,7 @@ function* newDayGen(): DayGen {
   yield;
   // ægte tilstand med den originale database: originalens baggrundskampe (fixture −2, 0x84be20 – cmReserves.ts); spillets egne reserve-
   // nyheder (reserves.ts – findes ikke i exe'en) kun i ældre spil uden originalens reservekampe (cmReserveMatches.ts)
-  if (cmResOn(g)) { if (!RES_SKIP.on) cmResDaily(g); } else if (!cmRsvOn(g)) reservesDaily();
+  if (cmResOn(g)) { if (!RES_SKIP.on) { dayStep('reserves'); yield* cmResDailyGen(g); } } else if (!cmRsvOn(g)) reservesDaily();
   yield;
   // originalens reservekampe for de spilbare klubber (FIXTURE_MANAGER 0x5aaf00 → 0x7e6380 – cmReserveMatches.ts)
   if (cmRsvOn(g)) cmRsvDaily(g);

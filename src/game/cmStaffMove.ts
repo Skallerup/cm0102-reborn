@@ -715,7 +715,7 @@ function staffRivals(g: GameState, sid: number): number {
 
 /** dagligt: buddene, hvis tid er kommet – sælgeren har sagt ja (0x8c8160), personen svarer (se filhovedet), handlen og nyheden (0x8c34e0/0x8dbef0) */
 export function cmStaffMovesDaily(g: GameState): void { drain(cmStaffMovesDailyGen(g)); }
-/** cmStaffMovesDaily som generator (telefonernes hovedtråd, dayProgress.ts): yield før hver person – samme rækkefølge og tal */
+/** cmStaffMovesDaily som generator (telefonernes hovedtråd, dayProgress.ts): yield før hver person og mellem hans bud – samme rækkefølge og tal */
 export function* cmStaffMovesDailyGen(g: GameState): DayGen {
   if (!cmStaffOn(g) || !g.cmStaffMoves?.length) return;
   // ældre gemte spil: bud, der ventede på menneskets Respond, får personens svar som alle andre (1–5 dage)
@@ -733,11 +733,13 @@ export function* cmStaffMovesDailyGen(g: GameState): DayGen {
   for (const [, ms] of bySid) {
     yield;
     let best = 2.75, win: { m: CmStaffMove; terms: ReturnType<typeof cmStaffTerms> } | null = null;
+    // (13/12) yield også mellem buddene: en person med 10 bud tog 150–225 ms i ét stræk (pointene og genudfyldningen 0x843e10 pr. afvist bud)
     for (const m of ms) {
       const r = staffOfferScore(g, m);
       if (r && r.t > best) { best = r.t; win = { m, terms: r.terms }; }
+      if (ms.length > 1) yield;
     }
-    for (const m of ms) if (m !== win?.m) staffBidDone(g, m, true);
+    for (const m of ms) if (m !== win?.m) { staffBidDone(g, m, true); yield; }
     if (!win) continue;
     const { m, terms } = win;
     const s = g.staff[m.s], buyer = g.clubs[m.c], role = ROLE_OF[m.job];

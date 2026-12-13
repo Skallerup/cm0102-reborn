@@ -31,6 +31,7 @@ import { fixturesOn, gs, squadIds } from './state';
 import { addDays } from './dates';
 import { cmUpdateDay } from './cmSeason';
 import { intlHooks } from './hooks';
+import { drain, type DayGen } from './dayProgress';
 
 export const RES_COMP = 'RES';
 export const isResFixture = (f: { comp: string } | undefined) => f?.comp === RES_COMP;
@@ -179,18 +180,22 @@ export function cmResPairs(g: GameState, st: CmResState): [number, number][] {
 }
 
 /** dagligt (sim.ts newDay): grupperne bygges ved behov og på sæsonopdateringen, og dagens baggrundskampe spilles */
-export function cmResDaily(g: GameState = gs()): number {
+export function cmResDaily(g: GameState = gs()): number { return drain(cmResDailyGen(g)); }
+/** cmResDaily som generator (telefonernes hovedtråd, dayProgress.ts): yield før hver baggrundskamp – samme rækkefølge og tal */
+export function* cmResDailyGen(g: GameState = gs()): DayGen<number> {
   if (!cmResOn(g)) return 0;
   if (!g.cmRes || !g.cmRes.built || (seasonUpdate(g) && g.cmRes.built !== g.date)) g.cmRes = cmResBuild(g);
   const pairs = cmResPairs(g, g.cmRes);
   if (!playMatch) return 0;
   let n = 0;
   const day = dn(g.date);
-  pairs.forEach(([home, away], k) => {
+  for (let k = 0; k < pairs.length; k++) {
+    yield;
+    const [home, away] = pairs[k];
     // fixture −2: ikke i kampprogrammet (id < 0 – deterministisk pr. dag og kamp, rører ikke spillets id-tæller)
     const f: Fixture = { id: -(day * 256 + k + 1), comp: RES_COMP, date: g.date, home, away, round: 0 };
     if (playMatch!(f, k)) n++;
-  });
+  }
   g.cmRes.played = (g.cmRes.played ?? 0) + n;
   return n;
 }

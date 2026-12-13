@@ -25,7 +25,7 @@
 import { cmMaxContractYears } from './cmTransferRules';
 import type { Club, Contract, ContractClauses, GameState, Player } from './types';
 import { type CmCtx, G, type SparseMem, writeMonthTables } from './cmMem';
-import { buildWageMem, cmMemCall, memScope, nationsByName, type WageMem } from './cmWageGame';
+import { buildWageMemGen, cmMemCall, memScope, nationsByName, type WageMem } from './cmWageGame';
 import { writeEuroMem } from './cmEuroMem';
 import { setToDesiredContract_85fc50, constructContract_85e410, calcContractValue_866830, contractForClub_4cf5f0, contractSatisfaction_866620 } from './cmContractWant';
 import { offerContract_4cda70 } from './cmContract';
@@ -54,6 +54,7 @@ import { playingStaffPlayer } from './cmRetire';
 import { cmNationLoaded, writeBudgetInputs } from './cmSlMem';
 import { cmEuroQualOf } from './cmEuroQual';
 import { planSlotStatus } from './cmSquadPlan';
+import { drain, type DayGen } from './dayProgress';
 const VALUE_FORMULA = typeof process !== 'undefined' && process.env?.CM_VALUE === 'formula';
 const MMOBJ = 0x2bff0000, MMREC = 0x2b000000, EURO0 = 0x2c000000, STAD0 = 0x2d000000, CITY0 = 0x2c800000, COMP0 = 0x3e000000, VT = 0x3dff0000, CONT0 = 0x3dfe0000, PREF0 = 0x2f000000, STATS0 = 0x3e800000, ROW4A = 0x3dfd0000, NOBODY = 0x2e000000;
 /** de skrabeområder, kontrakterne skrives i (under cmContractWant.ts' SCR 0x300000 og cmContract.ts' stak 0x2ff000) */
@@ -149,8 +150,13 @@ export const WANT_DEBUG: { f?: (adr: number, v: number, a: number[]) => void } =
 export interface WantMem { W: WageMem; c: CmCtx; g: GameState; env: () => BoardEnv; setRand(f: (n: number) => number): void; byStaff: Map<number, Player> }
 
 /** Bygger posterne for klubberne (spillernes nuværende og købende klubber) */
-export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full?: boolean; order?: number[]; call?: (adr: number, a: number[]) => number | undefined; useLog?: (adr: number) => boolean } = {}): WantMem {
-  const W = buildWageMem(g, clubs, new Set(), false, !!opts.full, opts.order);
+type WantMemOpts = { full?: boolean; order?: number[]; call?: (adr: number, a: number[]) => number | undefined; useLog?: (adr: number) => boolean };
+export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: WantMemOpts = {}): WantMem { return drain(buildWantMemGen(g, clubs, opts)); }
+/** (13/12, langsomme computere) buildWantMem som en dags generator: yield i klub- og personløkkerne (CONTRACT_MANAGER's dage med 2.800 klubber
+ *  tog 150–250 ms i ét stræk) – samme hukommelse, samme rækkefølge */
+export function* buildWantMemGen(g: GameState, clubs: Iterable<number>, opts: WantMemOpts = {}): DayGen<WantMem> {
+  let tk = 0;
+  const W = yield* buildWageMemGen(g, clubs, new Set(), false, !!opts.full, opts.order);
   const m = W.c.m;
   // [0xa83608]: 10 i exe'en, 5 fra det nye transfersystem (0x5cdb64 – cmTransferRules.ts)
   m.w8(0xa83608, cmMaxContractYears(g));
@@ -203,6 +209,7 @@ export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full
   // de europæiske turneringer (club +0x1db, [0xae23d0], [0xadadfc][id] – cmEuroMem.ts)
   const E = writeEuroMem(m, g, COMP0);
   for (const cid of clubIds) {
+    if ((++tk & 63) === 0) yield;
     const a = W.clubOf(cid);
     if (!a) continue;
     nat(g.clubs[cid].nation);
@@ -257,6 +264,7 @@ export function buildWantMem(g: GameState, clubs: Iterable<number>, opts: { full
   for (const [p, st] of W.players) if (!p.regen && p.id < 1_000_000) staffOfId.set(p.id, st);
   let prefN = 0;
   for (const [p, st] of W.players) {
+    if ((++tk & 255) === 0) yield;
     if (p.dob) { const [d, y] = isoDay(p.dob); m.w16(st + 0x10, d); m.w16(st + 0x12, y); m.w32(st + 0x14, leap(y)); }
     if (p.cmNation2 !== undefined && p.cmNation2 >= 0) m.w32(st + 0x1e, nat(p.cmNation2));
     nat(p.nation);

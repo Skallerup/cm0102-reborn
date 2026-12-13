@@ -20,7 +20,7 @@
 // *Estimeret*: ingen relationer (+0x65 – formandens yndlingsspillere), lejede spillere regnes i moderklubben (spillets lejemodel), menneskets
 // manager uden ikke-spillerpost, ferietjekket 0x5fe040 i 0x600a50 ikke porteret.
 import { contractClub, linkedClub } from './cmBTeam';
-import { inScope, type DayGen } from './dayProgress';
+import { drain, inScope, type DayGen } from './dayProgress';
 import type { Club, GameState, Player, Staff } from './types';
 import { scanEpoch } from './scanEpoch';
 import { type CmCtx, type CmMem, G, SparseMem, cmAfter2330, writeDate2330 } from './cmMem';
@@ -348,6 +348,11 @@ export function natSquadClubs(g: GameState, maxClub: number, nNat: number): Map<
   return out;
 }
 export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<number> = new Set(), recalc = true, full = false, order?: number[]): WageMem {
+  return drain(buildWageMemGen(g, clubs, unset, recalc, full, order));
+}
+/** (13/12, langsomme computere) buildWageMem som en dags generator: yield pr. 64 klubber i klubløkkerne – samme hukommelse, samme rækkefølge */
+export function* buildWageMemGen(g: GameState, clubs: Iterable<number>, unset: Set<number> = new Set(), recalc = true, full = false, order?: number[]): DayGen<WageMem> {
+  let tk = 0;
   const m = new SparseMem();
   const c: CmCtx = { m, rand: () => { throw new Error('cmWageGame: rand'); }, call: (adr, ...a) => cmMemCall(c, adr, ...a) };
   const clubIds = [...new Set(clubs)].filter((id) => g.clubs[id]);
@@ -467,6 +472,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
   const built = new Set<number>();
   const players: [Player, number][] = [];
   for (const cid of clubIds) {
+    if ((++tk & 63) === 0) yield;
     const club = g.clubs[cid], a = clubAdr(cid), gbp = cmGbp(g, cid);
     built.add(cid);
     m.w32(a, clubIdx(cid));
@@ -582,6 +588,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
   for (const cid of clubIds) { const pr = g.clubs[cid].cmPrefs; if (pr) for (let k = 0; k < 3; k++) m.w32(clubAdr(cid) + 0x9b + 4 * k, byPid.get(pr[k]) ?? 0); }
   // 0x598370 to gange (den første med +0x14 = 0), ellers kun +0x14
   for (const cid of clubIds) {
+    if ((++tk & 63) === 0) yield;
     const f = finAdr(cid);
     // (2026/27 uden originalens økonomi – g.cmFin: lønsummen af kontrakterne i hukommelsen)
     if (recalc || !g.cmFin) { m.w32(f + 0x14, 0); recalcWages_598370(c, f); recalcWages_598370(c, f); }

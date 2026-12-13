@@ -30,7 +30,7 @@
 import { bookBlock, K as FK, memKnown } from './cmFinance';
 import type { Contract, GameState, Player } from './types';
 import { G, clubAt, staffAt, getContract, cmAfter2330, DATE_2330, type CmMem } from './cmMem';
-import { buildWantMem, applyCmTerms, type CmTerms, type WantMem } from './cmContractGame';
+import { buildWantMemGen, applyCmTerms, type CmTerms, type WantMem } from './cmContractGame';
 import { contractDailyUpdate_4c7ac0Gen, daysSince_54cdb0, fixedDates_4c7ac0, offerContract_4cda70, listAdd_68d0d0, listInit_68d020, listNext_68d1b0 } from './cmContract';
 import { humanClub_600a50 } from './cmWageGame';
 import { slCall } from './cmShortlist';
@@ -494,7 +494,7 @@ function* cmContractManagerMemGen(g: GameState, renew?: Player[], ext?: Player[]
     }
     return 0;
   };
-  M = buildWantMem(g, clubs, { call, useLog: (adr) => adr === 0x600a50 || adr === 0x849f00 || FORCE.has(adr) });
+  M = yield* buildWantMemGen(g, clubs, { call, useLog: (adr) => adr === 0x600a50 || adr === 0x849f00 || FORCE.has(adr) });
   const { W, c } = M;
   const m = c.m;
   M.setRand(renew ? cmRand(g.seed ?? 0, T, 0x868c50, renew[0].id) : cmRand(g.seed ?? 0, T, 0x4c7ac0));
