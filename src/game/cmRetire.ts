@@ -37,6 +37,7 @@ import { ATTRS } from './attributes';
 import { playerRecordInto } from './engine/grid/aiTeam';
 import { cmHasCaPost, ensureCmInt } from './cmDevelop';
 import { cmIntlRetire } from './cmIntlSquad';
+import { cmLateRetired } from './cmLate';
 import { cmNpResInit, cmNpResOn, findStaffRetirements, npOnRetire, settleStaff } from './cmStaffRetire';
 
 export interface CmRetEntry {
@@ -473,6 +474,7 @@ function retire(g: GameState, p: Player, e: CmRetEntry, today: string, rand: Ran
   if (club) dropFromTactic(g, p, club);
   cmIntlRetire(g, p);                                                                // 0x7a5c32 0x775ba0 / 0x7aace0 (+0x24)
   RETIRE_SL.gone?.(g, p);                                                            // 0x7a5c37–0x7a5c76 ønskelisten (0x843e10/0x842b00) + tælleren
+  cmLateRetired(g, p);                                                               // 0x7a5ca1/0x7a5cad AWOL 0x4196a0/0x4197c0 (de udeblevne/forsinkede)
   const age = ageOn(p.dob, today);
   // 0x7a5cdb (cmStaffRetire.ts): uden ikke-spillerpost evt. reservepuljens første (spil startet med puljen)
   const np = s ?? (mem && cmNpResOn(g) ? npOnRetire(g, p, rand) ?? undefined : undefined);

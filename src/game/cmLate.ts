@@ -47,6 +47,17 @@ const pname = (p: Player) => `${p.first} ${p.last}`.trim();
 /** [AWOL+4]'s poster {staff, dato} og bit 2 i [AWOL+0xc]+id (for sent i dag) */
 export interface CmLateState { recs: { pid: number; d: string }[]; late: number[]; l8?: { pid: number; club: number; d: string }[] }
 const st = (g: GameState): CmLateState => (g.cmLateS ??= { recs: [], late: [] });
+/** pensioneringen 0x7a59e0 @0x7a5ca1–0x7a5cb4 (efter 0x7aace0/0x4d0b50, før 0x56a090; spillere og stab): AWOL [0xad9c6c] 0x4196a0(staff) – bit 1 i
+ *  [+0xc]+id sat → slettes, og hans post på listen +0 (de udeblevne, 0x419840 – i spillet skaden 'awol') fjernes; 0x4197c0(staff) – bit 2 → slettes,
+ *  og den første post med ham på listen +4 (de forsinkede, 0x68d1f0) fjernes. Listen +8 (0x41add0) røres ikke. */
+export function cmLateRetired(g: GameState, p: Player): void {
+  if (p.injury?.key === 'awol') p.injury = null;                                // 0x4196a0
+  const s = g.cmLateS;
+  if (!s || !s.late.includes(p.id)) return;                                     // 0x4197db: bit 2
+  s.late = s.late.filter((x) => x !== p.id);
+  const i = s.recs.findIndex((r) => r.pid === p.id);
+  if (i >= 0) s.recs.splice(i, 1);
+}
 /** 0x419070(staff): staff har en post på [AWOL+8] (0x41add0 – kom i dårlig form) – cmFine.ts fineDeserved */
 export const cmUnfitListed = (g: GameState, id: number): boolean => !!g.cmLateS?.l8?.some((r) => r.pid === id);
 /** målinger: bøderne pr. kilde (0x41a360 / 0x41add0) */
