@@ -12,6 +12,9 @@ export const tableStatusHooks: {
 /** Staff_Records' forlængelsestilbud 0x4cda70 (cmMedia.ts' rekorder, cmAwards.ts' priser) → CONTRACT_MANAGER (cmContractManager.ts registrerer
  *  cmContractRenewals) */
 export const renewalHooks: { offer?: (g: GameState, ps: Player[]) => void } = {};
+/** Shortlist_Manager 0x842c00(staff, flag) midt på dagen (cmAwards.ts' 0x412f00 @0x413069) → ønskelisternes hukommelse (cmShortlistGame.ts
+ *  cmSlOfferInline registrerer sig) */
+export const slOfferHooks: { inline?: (g: GameState, reqs: [number, number][]) => void } = {};
 
 /** Staff_Records' managerdel (0x868c50/0x869480/0x86a1c0, club+0xcf → +0x69 +8/+0xa/+0xc): klubbens manager med ikke-spillerpost – omdømmet
  *  [hjemme, aktuel, verden] som reference og nationaliteten (cmBoardGame.ts registrerer; null = ingen manager eller ingen post) */

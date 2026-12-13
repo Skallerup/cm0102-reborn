@@ -22,6 +22,7 @@
 // TRANSFER_MANAGER's tilbud er spillets åbne bud (uden rival- og forhandlingslister); skaderne 0x62ed70 fra konditionsmodulet; arbejdstilladelsen
 // 0x8c7950 = rules2001.ts workPermitGranted (spil startet med porten: cmPermit.ts cmWorkPermit – originalens 0x8c7950); lejeregler 0x8d0040 = rules2001.ts loanBlocked; spillerens svar på et kontrakttilbud til en fri spiller
 // kommer straks (originalen venter på hans beslutningsdato 0x4cd230).
+import { slOfferHooks } from './cmTableHooks';
 import { SCOUT_RUMOUR } from './cmRumQueue';
 import type { Club, GameState, Player, Staff, TransferOffer } from './types';
 import { type CmCtx, type CmMem, G, getContract, clubAt, SparseMem } from './cmMem';
@@ -2820,6 +2821,7 @@ export function slForgetDay(g: GameState): void {
 }
 const seenOf = (g: GameState, cid: number): PlanSeen => { const o = g.cmPlan?.[cid]; return { o, s: o?.s, st: o?.st ?? 0, fm: o?.fm ?? 0, c: o?.c ?? 0 }; };
 const INLINE_FRESH = ENV.CM_SL_INLINE_FRESH === '1';
+slOfferHooks.inline = (g, reqs) => cmSlOfferInline(g, reqs);
 export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {
   const reqs = reqs0.filter(([pid]) => g.players[pid]?.club);
   if (!cmShortlistOn(g) || !g.cmPlan || !reqs.length || ENV.CM_SL_842C00 === '0') return;

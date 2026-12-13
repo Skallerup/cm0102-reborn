@@ -52,7 +52,7 @@ import { cmActive, cmLogic, cmRand, clubRepMem, curRep, repMemOf, statAvg } from
 import { msvcQsort } from './engine/grid/loop';
 import { recipients_8d1da0 } from './cmNewsScope';
 import { cmDate, nearestWeekday } from './cmCalendar';
-import { renewalHooks } from './cmTableHooks';
+import { renewalHooks, slOfferHooks } from './cmTableHooks';
 import { posGroup } from './cmFutureMore';
 import { naturalMask } from './engine/grid/aiTacticChoice';
 import { cmAwardPlayerSlots } from './cmMediaGame';
@@ -1016,6 +1016,9 @@ function raiseRep(g: GameState, w: CmAwPlace, rep: [number, number]): void {
     r9 = same ? Math.max(clamp(r9 + Math.trunc(a3 * 0.1)), a3) : Math.max(clamp(r9 + Math.trunc((a3 + a4) * 0.025)), Math.trunc(a3 / 2) + Math.trunc(a4 / 2));
     rb = Math.max(clamp(rb + Math.trunc(a3 * 0.1)), a3);
     p.cmRepMem = [repMemOf(r9), repMemOf(rb), repMemOf(rd)];
+    // 0x413052–0x413069: [[0xde1f54]+0x856] (Shortlist_Manager) ≠ 0 → 0x842c00(staff, 1) – klubberne overvejer prisvinderen (ønskelisterne
+    // i deres egen hukommelse, cmShortlistGame.ts cmSlOfferInline; selv porten tjekker cmShortlistOn). Exact-awards 13/12: oraklet 8 kald/642 rand 31/8-2001
+    slOfferHooks.inline?.(g, [[p.id, 1]]);
     return;
   }
   // manageren: +0xc ≥ a4, +8 ≥ a3 (samme land) ellers a3/2 + a4/2, +0xa ≥ a3

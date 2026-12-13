@@ -315,6 +315,14 @@ export const QSORT_CMP: Record<number, (m: CmMem, a: number, b: number) => numbe
   },
   // 0x83b6c0 pladserne efter indekset +0x23 (aldrig 0)
   0x83b6c0: (m, a, b) => { const d = s8(m.u8(a + 0x23)) - s8(m.u8(b + 0x23)); return d !== 0 ? d : 1; },
+  // 0x768200 MONTH_RATINGS (0x768130): +0xa kampe (s8) < 3 sidst; ellers snittet +8 (s16) / kampe faldende (x87 fidiv – krydsproduktet er eksakt)
+  0x768200: (m, a, b) => {
+    const ka = s8(m.u8(a + 0xa)), kb = s8(m.u8(b + 0xa));
+    if (ka < 3) return kb >= 3 ? 1 : 0;
+    if (kb < 3) return -1;
+    const x = m.s16(a + 8) * kb, y = m.s16(b + 8) * ka;
+    return x > y ? -1 : x < y ? 1 : 0;
+  },
   // 0x72b160 (0x729ff0, kampmotorens poster): +2 gruppen – 1/2/3 indbyrdes og 7/8 indbyrdes ens, ellers forskellen (s8);
   // ens → +3 (u8) stigende, så (s8 +0) >> 1
   0x72b160: (m, a, b) => {
