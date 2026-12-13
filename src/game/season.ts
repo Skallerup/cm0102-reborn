@@ -6,7 +6,7 @@ import { cmBoardOn, cmBoardSeasonSetup } from './cmBoardGame';
 import { archiveCmStats, cmActive, cmLogic, cmMarketOn, cmMediaOn, cmRand } from './cmPlayerData';
 import { applyInitialContract, initContractBytes, initContractInput, initialContract_85e960 } from './cmContractInit';
 import { cmVirtualOn } from './cmVirtual';
-import { cmShortlistOn, cmSlLoanBatchBegin, cmSlLoanBatchDirty, cmSlLoanBatchEnd, cmSlLoanEnded } from './cmShortlistGame';
+import { cmShortlistOn, cmSlLoanBatchBegin, cmSlLoanBatchDirty, cmSlLoanBatchEnd, cmSlLoanEnded, cmSlLoanPrepGen } from './cmShortlistGame';
 import { cmRetireOn } from './cmRetire';
 import { addFavClub } from './cmRelations';
 import { cmRegenDue, cmRegenPlan, repMem as cmRegenRepMem, STAFF_ATTRS } from './cmRegen';
@@ -197,7 +197,9 @@ function promotionRelegation(sc: Scope | null = null) {
   }
 }
 
-function endLoanIfDue(p: Player, today: string) {
+function endLoanIfDue(p: Player, today: string) { drain(endLoanIfDueGen(p, today)); }
+/** endLoanIfDue som generator: lejeløkkens hukommelse (første leje på dagen) bygges med yield (cmSlLoanPrepGen) */
+function* endLoanIfDueGen(p: Player, today: string): DayGen {
   const g = gs();
   // CONTRACT_MANAGER 0x4c8077: lejekontraktens slutdato = i dag → end_loan 0x4d07e0 (samme dag, ikke dagen efter – oraklets billeder: lejen med
   // slut D er væk i billedet D+1, taget før dagens 0x4c7ac0)
@@ -208,6 +210,7 @@ function endLoanIfDue(p: Player, today: string) {
     const loanClub = p.club, from = p.loan.from;
     // (art 7 – afbrudt af Recall/Terminate 0x4ccca0: 0x4c8077 springer 0x4da590(staff, 6, 0) over)
     if (!p.loan.ended) for (const c of [from, loanClub]) asOwner(c, () => addNews({ cat: 'transfer', key: 'transfer.loanEnded', params: { player: `${p.first} ${p.last}`.trim(), club: g.clubs[loanClub]?.name ?? '', from: g.clubs[from]?.name ?? '' }, link: { kind: 'player', id: p.id } }));
+    yield* cmSlLoanPrepGen(g, p);
     cmSlLoanEnded(g, p);   // end_loan 0x4d07e0 @0x4d0a56: lejeklubbens plads med ham → 0x843e10(staff, lejeklub, 4, 0)
     setClub(p, p.loan.from);
     bumpScan(); p.loan = null;
@@ -235,7 +238,7 @@ function* contractsAndLoansGen(): DayGen {
   try {
   for (const p of Object.values(g.players)) {
     if ((++k & 63) === 0) yield;
-    endLoanIfDue(p, today);
+    if (p.loan && p.loan.until <= today) yield* endLoanIfDueGen(p, today);   // (samme vagt som i funktionen – ingen generator pr. spiller)
     // den originale database i ægte tilstand: computerklubbernes udløb styres af CONTRACT_MANAGER 0x4c7ac0 (cmContractManager.ts – spilleren bliver
     // med den udløbne kontrakt, til han vil væk eller er sat fri)
     if (p.contract && p.contract.expires < today && !(cmOn && cmCmScope(g, p))) {

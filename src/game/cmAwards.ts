@@ -534,7 +534,7 @@ function* monthAwardsGen(g: GameState, s: CmAwState, nation: string, defs: CmAwD
       if (!comp || !inWindow(def, m)) continue;
       const cands = leagueRows(g.comps[comp]).map((r) => { const k = mgrKey(g, r.club); return { club: r.club, ok: !!k, joined: k ? mgrJoined(g, r.club) : '', pts: k ? s.mg[k]?.[0] ?? 0 : 0 }; });
       const { club: bestClub, pts: best } = pickManagerOfMonth(cands, addDays(g.date, -1 - 14));
-      if (bestClub) award(g, def, comp, [{ id: g.clubs[bestClub].manager, mgr: true, club: bestClub, name: mgrName(g, bestClub), v: best }], m, yr);
+      if (bestClub) yield* awardGen(g, def, comp, [{ id: g.clubs[bestClub].manager, mgr: true, club: bestClub, name: mgrName(g, bestClub), v: best }], m, yr);
     } else if (c[0] === 'MP' || c[0] === 'MB') {
       // 0x767150(MONTH_RATINGS, maxAlder): prisens turnering (+9) → 0x768130, klubben = spillerens; 0x768130 + 0x7671c0(staff, 0, …) med klub 0
       const def = defs[(c[0] === 'MP' ? c[1] : c[2]) as number];
@@ -542,7 +542,7 @@ function* monthAwardsGen(g: GameState, s: CmAwState, nation: string, defs: CmAwD
       if (!comp || !mr || !inWindow(def, m)) continue;
       const pid = bestRated(g, { mr }, comp, (c[0] === 'MP' ? c[2] : c[3]) as number);
       const p = pid ? g.players[pid] : undefined;
-      if (p) award(g, def, comp, [{ id: p.id, club: c[0] === 'MP' ? p.club : 0, name: pname(p), v: mr.r[p.id][1] / mr.r[p.id][2] }], m, yr);
+      if (p) yield* awardGen(g, def, comp, [{ id: p.id, club: c[0] === 'MP' ? p.club : 0, name: pname(p), v: mr.r[p.id][1] / mr.r[p.id][2] }], m, yr);
     }
   }
 }
@@ -1081,7 +1081,9 @@ export function posWord(p: Player | undefined): string {
   return m & 1 ? 'gk' : m & 0x40 ? 'st' : m & 0x38 ? 'mid' : m & 6 ? 'def' : 'player';
 }
 
-function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: number, yr?: number, team?: [number, number, number][]): void {
+function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: number, yr?: number, team?: [number, number, number][]): void { drain(awardGen(g, def, comp, w, m, yr, team)); }
+/** award som generator (dayProgress.ts): forlængelsestilbuddet (CONTRACT_MANAGER, ~250–450 ms pr. månedens pris) yielder undervejs */
+function* awardGen(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: number, yr?: number, team?: [number, number, number][]): DayGen {
   const s = st(g);
   const crosses = (def.months ?? [7, 4])[0] > (def.months ?? [7, 4])[1];
   const season = yr !== undefined && m !== undefined ? (crosses ? (m - 1 >= def.months![0] ? yr : yr - 1) : yr) : seasonOfDate(addDays(g.date, -1));
@@ -1100,7 +1102,7 @@ function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: num
   // pladser): spillere (ikke job 5/12) med kontrakt (ikke type 5) får forlængelsestilbuddet 0x86cb5d/0x86c62d (cmContractRenewals)
   if (!team && (def.kind === 'month' || def.kind === 'year')) {
     const ps = w.slice(0, def.kind === 'month' ? 1 : 3).map((x) => (x.mgr ? undefined : g.players[x.id])).filter((p): p is Player => !!p?.contract && p.contract.cmType !== 5);
-    if (ps.length) renewalHooks.offer?.(g, ps);
+    if (ps.length) { if (renewalHooks.offerGen) { yield; yield* renewalHooks.offerGen(g, ps); yield; } else renewalHooks.offer?.(g, ps); }
     // dernæst (0x86cb62 / 0x86c632 – årets kun 1.-pladsen, bl = 1): nyheden 0xbe3 for vinderen (originalen: tilbud og nyhed pr. plads; nyheden
     // læser intet, tilbuddet skriver)
     const p0 = w[0] && !w[0].mgr ? ps.find((p) => p.id === w[0].id) : undefined;

@@ -2682,6 +2682,18 @@ export function cmSlLoanBatchEnd(): void { cmSlLoanBatchDirty(); LOAN_BATCH = nu
  *  (0x849ce0(lejeklub, staff, 0, 0) ≠ 0 – mål +0xf eller indehaver +0x13), kaldes 0x843e10(staff, lejeklub, 4, 0) (0x8441db: indehaver/mål
  *  ham → −1). Før beholdt lejeklubbens plads den hjemsendte spiller som indehaver til næste trupplan, så pladsen aldrig blev tom og fik et
  *  nyt mål (oraklet 12/11 gruppe 2/3: 16 af 22 tomme pladser er lejespillere, der er sendt hjem). */
+/** (jævnere dage) lejeløkkens fælles hukommelse bygges som generator lige før den første cmSlLoanEnded, der ellers ville bygge den (samme
+ *  betingelser, samme tidspunkt – ~280 ms uden yield) */
+export function* cmSlLoanPrepGen(g: GameState, p: Player): DayGen {
+  if (!cmShortlistOn(g) || !g.cmPlan || !p.loan || ENV.CM_SL_LOANEND === '0') return;
+  const lc = p.club;
+  if (!lc || !g.cmPlan[lc]) return;
+  const B = LOAN_BATCH;
+  if (DUE_S || !B || B.S) return;
+  yield;
+  B.S = yield* buildSlMemGen(g);
+  SL_LOANEND.builds++;
+}
 export function cmSlLoanEnded(g: GameState, p: Player): void {
   if (!cmShortlistOn(g) || !g.cmPlan || !p.loan || ENV.CM_SL_LOANEND === '0') return;   // (CM_SL_LOANEND=0: til målinger før/efter)
   const lc = p.club;
@@ -3477,7 +3489,7 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
     const e = entryOf(g, c.id);
     const go = gate(e, gateRand(c.id), bids);
     storeEntry(g, c.id, e);
-    if (go) { recheck_844660(S, c.id); PLAN_S = S; let r; try { r = planClub(c.id); } finally { PLAN_S = null; } tt = tick('d.gate', tt); if (r) afterPlan(S, c.id, r.dropped, r.droppedIdx); tt = tick('d.plan', tt); }
+    if (go) { recheck_844660(S, c.id); PLAN_S = S; let r; try { r = planClub(c.id); } finally { PLAN_S = null; } tt = tick('d.gate', tt); if (r) afterPlan(S, c.id, r.dropped, r.droppedIdx); tt = tick('d.plan', tt); yield; SLICE_STATS.phase = `sl.bids ${c.id}`; tt = now(); }
     // 0x5cccd0 kalder 0x84a020 for alle klubber; den springer menneskets klub over med 0x600a50(klub, 0, 1, 0, 0) – på ferie ikke (kun "Do not buy
     // any players", ferievalg 4 = 1 – 0x84a0e2, i den oversatte funktion)
     if (!humanClub0(g, c.id)) makeBids(S, c.id, off);

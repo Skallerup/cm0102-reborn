@@ -375,8 +375,16 @@ export function cmContractRenewals(g: GameState, ps: Player[]): void {
   if (!list.length) return;
   cmContractManagerRun(g, list);
 }
+/** cmContractRenewals som generator (månedens priser i dagens trin) – samme kald */
+function* cmContractRenewalsGen(g: GameState, ps: Player[]): DayGen {
+  if (!ps.length || !cmCmOn(g)) return;
+  const list = ps.filter((p) => cmCmScope(g, p));
+  if (!list.length) return;
+  yield* cmContractManagerRunGen(g, list);
+}
 
 renewalHooks.offer = cmContractRenewals;
+renewalHooks.offerGen = cmContractRenewalsGen;
 
 function cmContractManagerRun(g: GameState, renew?: Player[], ext?: Player[]): void { drain(cmContractManagerRunGen(g, renew, ext)); }
 function* cmContractManagerRunGen(g: GameState, renew?: Player[], ext?: Player[]): DayGen {

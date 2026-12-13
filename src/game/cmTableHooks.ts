@@ -1,3 +1,4 @@
+import type { DayGen } from './dayProgress';
 import type { GameState, Player } from './types';
 
 /** League::update_table_positions 0x684cd0 (cmBoardGame.ts updateTablePositions) og modulerne, den kalder ud til – her, så ingen af dem skal
@@ -11,7 +12,7 @@ export const tableStatusHooks: {
 
 /** Staff_Records' forlængelsestilbud 0x4cda70 (cmMedia.ts' rekorder, cmAwards.ts' priser) → CONTRACT_MANAGER (cmContractManager.ts registrerer
  *  cmContractRenewals) */
-export const renewalHooks: { offer?: (g: GameState, ps: Player[]) => void } = {};
+export const renewalHooks: { offer?: (g: GameState, ps: Player[]) => void; /** offer som generator (dagens trin) */ offerGen?: (g: GameState, ps: Player[]) => DayGen } = {};
 /** Shortlist_Manager 0x842c00(staff, flag) midt på dagen (cmAwards.ts' 0x412f00 @0x413069) → ønskelisternes hukommelse (cmShortlistGame.ts
  *  cmSlOfferInline registrerer sig) */
 export const slOfferHooks: { inline?: (g: GameState, reqs: [number, number][]) => void } = {};
