@@ -15,7 +15,7 @@ import { coachSlots } from './cmCoachSlots';
 import type { CmSchedule, CoachArea, GameState, Player, Staff } from './types';
 import { staffShown } from './engine/grid/roleScore';
 import { ATTRS } from './attributes';
-import { shownFromInternal, CM_INT_OFFSETS, normaliseInternals } from './playerInit';
+import { shownFromInternal, CM_INT_OFFSETS, normaliseInternals, rebalance538ec0 } from './playerInit';
 import { cmBodyOn, cmGenerated, cmLogic } from './cmPlayerData';
 
 /** De 18 viste af Player.cmInt og CA (originalens invariant); intet uden cmInt eller uden for en CM-database i ægte tilstand (cmLogic – på 2026/27
@@ -52,6 +52,18 @@ export function recOf(p: Player): CmRec {
   }
   const m = p.cmRepMem ?? [p.rep * 2, p.rep * 2, p.rep * 2];
   return { ca: Math.trunc(p.ca), pa: Math.trunc(p.pa), rep: [Math.round(m[0] * 50), Math.round(m[1] * 50), Math.round(m[2] * 50)], b };
+}
+/** 0x7abac0 0x7acf9b/0x7acfa1: sub_538ec0 (afbalanceringen – Acceleration/Pace/Technique/Work Rate kan falde 1–2) + sub_538bc0 (de 18 interne
+ *  centreres på −20) på regen'ens spillerpost efter de 13 nye bytes (0x7ac76e–0x7ace62). Fødderne +0x30/+0x3b. Ændrer r.b på stedet. */
+export function regenRebalanceRec(r: CmRec, e: CmTrainEntry | null): void {
+  // sub_538ec0 er som 0x538bc0 omsluttet af 0x8b3640(0)/(1): postens træningseffekter (træningspladsen følger spillerposten) trækkes fra og lægges på igen
+  const saved = e ? removeTraining(r, e) : null;
+  const a: number[] = new Array(ATTRS.length).fill(0);
+  for (const [o, k] of REC_KEYS) a[ATTRS.indexOf(k as never)] = s8(r.b[o]);
+  rebalance538ec0(a, Math.trunc(r.ca), s8(r.b[0x0f]), [s8(r.b[0x30]), s8(r.b[0x3b])]);
+  for (const [o, k] of REC_KEYS) r.b[o] = s8(a[ATTRS.indexOf(k as never)]);
+  if (e && saved) applyTraining(r, e, saved);
+  normaliseRec(r, e);
 }
 /** spillerposten tilbage i Player (CA, omdømmet, de 40 egenskaber; de viste af de interne – cmIntSync) */
 export function recInto(g: GameState, p: Player, r: CmRec): void {

@@ -11,7 +11,7 @@ import { cmRetireOn } from './cmRetire';
 import { cmRegenDue, cmRegenPlan, repMem as cmRegenRepMem, STAFF_ATTRS } from './cmRegen';
 import { ATTRS } from './attributes';
 import { CM_INT_OFFSETS } from './playerInit';
-import { REC_KEYS, cmIntSync } from './cmTraining';
+import { REC_KEYS, cmIntSync, recOf, regenRebalanceRec } from './cmTraining';
 import { cmCmOn, cmCmScope } from './cmContractManager';
 import { cmRegenWage, withRegenScan } from './cmWageGame';
 import { cmGbp } from './cmMoney';
@@ -423,6 +423,19 @@ function regenInherit(g: GameState, p: Player, rec: RegenSeed, s: number[] | und
     const j = (CM_INT_OFFSETS as readonly number[]).indexOf(+o);
     if (j >= 0) p.cmInt[j] = v;
     else { const k = REC_KEYS.find((x) => x[0] === +o)![1]; p.attrs[ATTRS.indexOf(k as never)] = v; }
+  }
+  // 0x7acf9b/0x7acfa1: sub_538ec0 + sub_538bc0 på posten (omkring postens træningseffekter – pladsen følger posten, 0x8b3640). Skygget mod
+  // oraklet (scripts/regen-shadow.ts, ph-7abac0-keep-snap 264-2001/16-2002/82-2002): 178/178 regens bit for bit; uden 169/178 forkerte bytes
+  if (rec.train) p.cmTrain = { ...rec.train };
+  const r = recOf(p);
+  r.b[0x30] = p.feet?.[0] ?? (p.foot === 'L' || p.foot === 'B' ? 18 : 8);   // som aiTeam.ts' spillerpost
+  r.b[0x3b] = p.feet?.[1] ?? (p.foot === 'R' || p.foot === 'B' ? 18 : 8);
+  const before = r.b.slice();
+  regenRebalanceRec(r, p.cmTrain ?? null);
+  for (const [o, k] of REC_KEYS) {
+    if (r.b[o] === before[o]) continue;
+    const j = (CM_INT_OFFSETS as readonly number[]).indexOf(o);
+    if (j >= 0) p.cmInt![j] = r.b[o]; else p.attrs[ATTRS.indexOf(k as never)] = r.b[o];
   }
   cmIntSync(g, p);
   if (rec.fromId !== undefined) p.regenOf = rec.fromId;

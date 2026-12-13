@@ -249,24 +249,30 @@ export interface CmRegenPlan { nation: number; n2: number; age: number; dob: str
   rb: Record<number, number> }
 
 /** 0x7abac0 for spillerposten rec på personen id: alt undtagen egenskaberne og selve personen (season.ts) */
-export function cmRegenPlan(g: GameState, rec: RegenSeed, id: number): CmRegenPlan {
-  const rand = cmRand(g.seed ?? 0, dayNo(g.date), id, 0x7abac0);
-  const year = +g.date.slice(0, 4);
-  const cont = (n: number) => n >= 0 && (g.cmNationCont?.[n] ?? 0) >= 0;
+/** 0x7abac0's inddata fra landene (nationens post [0xae23a8] + 0x122·n): +0x88 spillere (0x524d70), +0x11c indlæst, +0x71 verdensdel; de faste
+ *  lande (0x9cf488 Spanien, 0x9cf424 Baskerlandet, 0x549ea0's store seks) – adskilt, så skyggen (scripts/regen-shadow.ts) kan give hukommelsens */
+export interface RegenEnv { year: number; nNations: number; cont(n: number): boolean; n88(n: number): number; loaded(n: number): boolean; k: Record<string, number> }
+export interface RegenPre { nation: number; n2: number; pa: number; age: number; dob: string; ca: number; home: number; cur: number; world: number; loaded: boolean;
+  rb: Record<number, number> }
+
+/** 0x7abac0 0x7abcd4–0x7ace62: alt før klubben (nationen, anden nation, alder/CA/omdømme, fødselsdatoen, de 13 bytes) */
+export function regenPreClub(env: RegenEnv, rec: RegenSeed, rand: Rand, recByte: (o: number) => number = (o) => seedRecByte(rec, o)): RegenPre {
+  const year = env.year;
+  const cont = (n: number) => n >= 0 && env.cont(n);
   // 0x7abcd4: nationen – et lille land (+0x88 < 100) bytter med rand(4) = 0 til et tilfældigt lille land med verdensdel
   let nation = rec.nation;
-  if (natPlayers(g, nation) < 100 && rand(4) === 0) {
-    const j = rand(g.nations.length);
-    if (cont(j) && natPlayers(g, j) < 100) nation = j;
+  if (env.n88(nation) < 100 && rand(4) === 0) {
+    const j = rand(env.nNations);
+    if (cont(j) && env.n88(j) < 100) nation = j;
   }
   // 0x7abd20: anden nation – Baskerlandet altid, ellers rand(3) = 0
-  const k = K(g);
+  const k = env.k;
   let n2 = -1;
   const r2 = rec.n2 ?? -1;
-  if (r2 > 0 && r2 < g.nations.length && !(nation === k.Spain && rand(100) === 0) && (r2 === k['Pays Basque'] || rand(3) === 0)) n2 = r2;
+  if (r2 > 0 && r2 < env.nNations && !(nation === k.Spain && rand(100) === 0) && (r2 === k['Pays Basque'] || rand(3) === 0)) n2 = r2;
   const pa = rec.pa;
-  const loaded = nationLoaded(g, nation);
-  const n88 = natPlayers(g, nation);
+  const loaded = env.loaded(nation);
+  const n88 = env.n88(nation);
   const [GK, SW, D, , , , F] = rec.pos;
   let age: number, ca: number, home: number, cur: number, world: number;
   if (!loaded && n88 < 350) {
@@ -316,7 +322,18 @@ export function cmRegenPlan(g: GameState, rec: RegenSeed, id: number): CmRegenPl
   // 0x7ac73b: fødselsåret = i år − alder, dagen rand(365)
   const dob = new Date(Date.UTC(year - age, 0, 1 + rand(365))).toISOString().slice(0, 10);
   // 0x7ac76e–0x7ace62: puljepostens egenskaber – 13 bytes slås om (efter fødselsdatoen, før klubben)
-  const rb = regenRecBytes(rec, age, rand, (o) => seedRecByte(rec, o));
+  const rb = regenRecBytes(rec, age, rand, recByte);
+  return { nation, n2, pa, age, dob, ca, home, cur, world, loaded, rb };
+}
+
+export function cmRegenPlan(g: GameState, rec: RegenSeed, id: number): CmRegenPlan {
+  const rand = cmRand(g.seed ?? 0, dayNo(g.date), id, 0x7abac0);
+  const year = +g.date.slice(0, 4);
+  const env: RegenEnv = { year, nNations: g.nations.length, cont: (n) => (g.cmNationCont?.[n] ?? 0) >= 0, n88: (n) => natPlayers(g, n),
+    loaded: (n) => nationLoaded(g, n), k: K(g) };
+  const pre = regenPreClub(env, rec, rand);
+  const { nation, n2, pa, age, dob, ca, loaded, rb } = pre;
+  let { home, cur, world } = pre;
   const view: RegenView = { nation, n2, pa, ca, rep: [home, s16(cur), world] };
   // 0x7ace65: klubben
   let club: Club | undefined;

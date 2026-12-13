@@ -351,6 +351,9 @@ function sub_538bc0(a: number[], gk: number): void {
   }
 }
 
+/** sub_538ec0 alene (regens: 0x7abac0 0x7acf9b, efterfulgt af 0x538bc0 – cmTraining.ts regenRebalanceRec) */
+export function rebalance538ec0(a: number[], ca: number, gk: number, feet: [number, number]): void { sub_538ec0(a, ca, gk, feet); }
+
 /**
  * Gemte (udfyldte) egenskaber → de viste ved spilstart. `stored` i vores rækkefølge; kun de 18 interne ændres
  * (og i sjældne tilfælde fart/acceleration/teknik/arbejdsrate −1/−2 i sub_538ec0).

@@ -1848,7 +1848,10 @@ export interface RegenSeed { from: string; nation: number; pos: number[]; side: 
   /** (cmRegen.ts) puljepostens anden nation (+8, staff +0x1e) */
   n2?: number;
   /** (cmRegen.ts) puljepostens øvrige bytes, som regen'en arver (0x7abac0): de interne (Player.cmInt), fødderne +0x30/+0x3b, Free Role */
-  cmInt?: number[]; feet?: [number, number]; cmFree?: number }
+  cmInt?: number[]; feet?: [number, number]; cmFree?: number;
+  /** (cmRetire.ts) postens træningsplads (Player.cmTrain – [TM+0x651d] + 6·postens id følger posten): regen'en arver den, og 0x7abac0's
+   *  0x538ec0/0x538bc0 trækker effekterne fra og lægger dem på igen (cmTraining.ts regenRebalanceRec) */
+  train?: { s: number; w: number; b3: number; b4: number; b5: number } }
 
 /** Den moderne økonomis kalibrering (econ26.ts) */
 export interface Modern26 { kw: Record<string, number> }
