@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.150',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mere jævn første dag: slutrundekampene (fx Copa América) giver nu fremdriftsbjælken luft undervejs, så spillet ikke står stille.", en: "Smoother first day: finals matches (e.g. Copa América) now let the progress bar update along the way, so the game no longer freezes." },
+    ],
+  },
+  {
     version: '0.48.149',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
