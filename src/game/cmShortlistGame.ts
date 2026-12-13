@@ -2679,15 +2679,15 @@ export function cmSlMoved(g: GameState, p: Player, to: number, buyer: number, sw
  *  skader/stridigheder/kontrakter) – oraklet ph-7abac0-keep-snap: 0 par og 0 pladser med dagens regens' pladser før og efter (scripts/
  *  regen-cleanup-shadow.ts). Før gik den pensionerede bare ud af hukommelsen: klubbernes pladser beholdt ham som mål til næste trupplan
  *  (tælleren rørte sig ikke), og ingen klub planlagde igen. Dagens pensioneringer deler én hukommelse (cmSlRetireBatch), bygget før den første. */
-let RET_BATCH: { S?: SlMem; touched: Set<number> } | null = null;
+let RET_BATCH: { S?: SlMem; touched: Set<number>; staffFix: [number, number][] } | null = null;
 export const SL_RETIRED = { n: 0, builds: 0 };
-export function cmSlRetireBatchBegin(): void { cmSlRetireBatchEnd(); RET_BATCH = { touched: new Set() }; }
+export function cmSlRetireBatchBegin(): void { cmSlRetireBatchEnd(); RET_BATCH = { touched: new Set(), staffFix: [] }; }
 export function cmSlRetireBatchEnd(g?: GameState): void {
   const B = RET_BATCH;
   RET_BATCH = null;
   if (!B?.S || !g) { if (B?.S) (B.S.m as SparseMem).release(); return; }
   // (stabens pensioneringer i samme løkke sætter tælleren i spillet – cmStaffRetire 0x7a5c76 – den bevares)
-  try { for (const c of B.touched) { const k = g.cmPlan?.[c]?.c === 100; readSlots(B.S, c); if (k) cmPlanKick(g, c); } readPairs(B.S); }
+  try { for (const c of B.touched) { const k = g.cmPlan?.[c]?.c === 100; readSlots(B.S, c); if (k) cmPlanKick(g, c); } for (const [c, sid] of B.staffFix) staffSlotsCleared(B.S, c, sid); readPairs(B.S); }
   finally { (B.S.m as SparseMem).release(); }
 }
 export function cmSlRetired(g: GameState, p: Player): void {
@@ -2725,6 +2725,61 @@ export function cmSlRetired(g: GameState, p: Player): void {
   }
 }
 
+/** stabens pladser (trupplanens hale, ikke 0xb) bærer spillets stabs-id'er, som readSlots tager fra den forrige plan: hvor hukommelsen nu har −1
+ *  for den pensionerede stabsperson (0x843e10 → 0x8441db: indehaver/mål → −1, budmærket +0x17 med), bliver planens felt −1 */
+function staffSlotsCleared(S: SlMem, cid: number, sid: number): void {
+  const e = entryOf(S.g, cid), base = S.m.u32((S.m.u32(S.slm + 0xdc) + 9 * cid) >>> 0);
+  let hit = false;
+  e.slots.forEach((sl, i) => {
+    if (sl.role === 0xb || (sl.f !== sid && sl.s13 !== sid)) return;
+    const a = base + SLOT * i;
+    let h = false;
+    if (sl.f === sid && S.m.s32(a + 0xf) === -1) { sl.f = -1; h = true; }
+    if (sl.s13 === sid && S.m.s32(a + 0x13) === -1) { sl.s13 = -1; h = true; }
+    if (h) { sl.s17 = S.m.s32(a + 0x17); hit = true; }
+  });
+  if (hit) storeEntry(S.g, cid, e);
+}
+/** Stabens del af samme blok – 0x7a59e0 @0x7a5c37–0x7a5c76 er fælles for spillere og ikke-spillere (+0x61 = 0, cmStaffRetire.settleStaff):
+ *  0x843e10(staff, klub, 4, 2) rydder klubbens stabspladser med ham som indehaver/mål (oraklet ph-7a59e0-keep-snap 189/192-2002: 3 pladser,
+ *  scripts/retire-sl-shadow.ts NPONLY=1 viser forskellen), 0x842b00(staff, 0) (ingen par med stab), tælleren = 100 (cmPlanKick i settleStaff).
+ *  Uden plads med ham i nogen trupplan gør kaldene intet (ingen hukommelse). */
+export function cmSlStaffRetired(g: GameState, s: Staff): void {
+  if (!cmShortlistOn(g) || !g.cmPlan || ENV.CM_SL_RETIRED === '0') return;
+  const clubs = Object.keys(g.cmPlan).map(Number).filter((c) => g.cmPlan![c]?.s?.length && (entryOf(g, c).slots.some((sl) => sl.role !== 0xb && (sl.f === s.id || sl.s13 === s.id))));
+  if (!clubs.length) return;
+  const B = DUE_S ? null : RET_BATCH;
+  const own = !DUE_S && !B;
+  let S: SlMem;
+  if (DUE_S) S = DUE_S;
+  else if (B) { if (!B.S) { B.S = buildSlMem(g); SL_RETIRED.builds++; } S = B.S; }
+  else { S = buildSlMem(g); SL_RETIRED.builds++; }
+  const touched = B?.touched ?? new Set<number>();
+  try {
+    const { m } = S;
+    const smi = (S.M as { staffMemId?: (sid: number) => number | undefined }).staffMemId;
+    const id = smi?.(s.id);
+    if (id === undefined) return;
+    SL_RETIRED.n++;
+    const st = (m.u32(G.STAFF) + 0x6e * id) >>> 0;
+    const club = s.club ?? 0;
+    const all = [...new Set([...clubs, ...(club && g.cmPlan![club] ? [club] : [])])];
+    for (const c of all.filter((c) => !touched.has(c))) { refreshClub(S, c); writeSlots(S, c, entryOf(g, c), true); touched.add(c); }
+    S.M.setRand(cmRand(g.seed ?? 0, -1 - s.id, dayNum(g.date), 0x7a5c55));
+    const cAdr = club ? S.clubAdr(club) : 0;
+    shared(() => {
+      if (cAdr) slCall(S.c, 0x843e10, S.slm, st, cAdr, 4, 2);
+      slCall(S.c, 0x842b00, S.slm, st, 0);
+      if (club && g.cmPlan![club]) m.w8((m.u32(S.slm + 0xdc) + 9 * club + 8) >>> 0, 100);
+    }, S);
+    if (B && !DUE_S) for (const c of all) B.staffFix.push([c, s.id]);
+    else { for (const c of all) { readSlots(S, c); staffSlotsCleared(S, c, s.id); } readPairs(S); }
+  } finally {
+    if (own) (S.m as SparseMem).release();
+  }
+}
+
+RETIRE_SL.staff = cmSlStaffRetired;
 RETIRE_SL.gone = cmSlRetired; RETIRE_SL.begin = cmSlRetireBatchBegin; RETIRE_SL.end = cmSlRetireBatchEnd;
 
 let LOAN_BATCH: { S?: SlMem } | null = null;

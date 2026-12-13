@@ -24,7 +24,7 @@
 import { bumpScan } from './scanEpoch';
 import { drain, type DayGen } from './dayProgress';
 import type { GameState, Player, Staff, StaffRole } from './types';
-import { cmRand, cmPlanKick, clubRepMem } from './cmPlayerData';
+import { cmRand, cmPlanKick, clubRepMem, RETIRE_SL } from './cmPlayerData';
 import { isHumanClub } from './humans';
 import { ageOn } from './dates';
 import { ATTRS } from './attributes';
@@ -134,6 +134,7 @@ export function settleStaff(g: GameState, e: CmRetEntry, rand: Rand): void {
   if (!s || !staffInScope(g, s)) return;
   const age = s.dob ? ageOn(s.dob, g.date) : 45;
   if (age < 30 && s.club) return;                                                    // 0x7a5a8b
+  RETIRE_SL.staff?.(g, s);                                                           // 0x7a5c37–0x7a5c5f: 0x843e10/0x842b00 (stabens pladser)
   if (s.club) cmPlanKick(g, s.club);                                                 // 0x7a5c76: trupplanens +8 = 100
   // 0x7a6397: kø-datoen
   let due = g.date;

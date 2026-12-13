@@ -1575,7 +1575,7 @@ export function cmLeaveFrom(p: Player, club: number): void { LEAVE_FROM.set(p, c
 /** 0x8ca0ce / 0x84418d / 0x7a5c76: trupplanens tæller +8 = 100 for klubben (den gamle klub ved et klubskifte 0x8c9720, når et mål kommer til
  *  klubben 0x843e10 mode 2/5, en pensionering) */
 /** pensioneringens ønskelistedel 0x7a5c37–0x7a5c76 (cmShortlistGame.ts cmSlRetired) – sat af cmShortlistGame, kaldt af cmRetire (ingen cirkulær import) */
-export const RETIRE_SL: { gone?: (g: GameState, p: Player) => void; begin?: () => void; end?: (g: GameState) => void } = {};
+export const RETIRE_SL: { gone?: (g: GameState, p: Player) => void; staff?: (g: GameState, s: Staff) => void; begin?: () => void; end?: (g: GameState) => void } = {};
 export function cmPlanKick(g: GameState, cid: number): void {
   const st = g.cmPlan?.[cid];
   if (st) st.c = 100;
