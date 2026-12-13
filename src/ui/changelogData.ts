@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.147',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Nye unge spillere (regens) får nu kontraktbonusser for mål, assists og clean sheets som i originalen.", en: "Newly generated players (regens) now get goal, assist and clean sheet bonuses in their contracts, as in the original." },
+    ],
+  },
+  {
     version: '0.48.146',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
