@@ -323,6 +323,16 @@ export const QSORT_CMP: Record<number, (m: CmMem, a: number, b: number) => numbe
     const x = m.s16(a + 8) * kb, y = m.s16(b + 8) * ka;
     return x > y ? -1 : x < y ? 1 : 0;
   },
+  // 0x5f0620 (0x5ef5e0, sæsonopdateringen 0x5d5ae0): +0x68 (u32) faldende, så +0x64 (s32) stigende (posterne er aldrig 0)
+  0x5f0620: (m, a, b) => {
+    if (a === 0) return 1;
+    if (b === 0) return -1;
+    const ua = m.u32(a + 0x68), ub = m.u32(b + 0x68);
+    if (ua < ub) return 1;
+    if (ua > ub) return -1;
+    const sa = m.s32(a + 0x64), sb = m.s32(b + 0x64);
+    return sb < sa ? 1 : sa >= sb ? 0 : -1;
+  },
   // 0x72b160 (0x729ff0, kampmotorens poster): +2 gruppen – 1/2/3 indbyrdes og 7/8 indbyrdes ens, ellers forskellen (s8);
   // ens → +3 (u8) stigende, så (s8 +0) >> 1
   0x72b160: (m, a, b) => {
@@ -415,6 +425,9 @@ const CV946464 = { n: 5, thisEcx: false, calleeClean: false };
 export const CRT: Record<number, (R: X86) => void> = {
   // getenv 0x947480 (fra 0x90bc50 get_user_folder): hovedløst som oraklet – ingen CM3_*/SI_DATA-miljøvariabler → NULL
   0x947480: (R) => { R.eax = 0; },
+  // time 0x946ebb (fra 0x5ef5e0): oraklets RECOMP_FIXED_CLOCK-ur (kernel32.c FIXED_CLOCK_UNIX 2001-07-14 12:00 UTC; oraklet lægger den
+  // forløbne værtstid til – de få sekunder kan ikke gengives)
+  0x946ebb: (R) => { const p = arg(R, 0); R.eax = 995112000; if (p) R.m.w32(p, 995112000); },
   // _stricmp 0x951c50 (C-lokalitet, [0xde3048] = 0): A–Z → a–z, -1/0/1 (sbb al,al; sbb al,0xff)
   0x951c50: (R) => {
     let p = arg(R, 0) >>> 0, q = arg(R, 1) >>> 0;
