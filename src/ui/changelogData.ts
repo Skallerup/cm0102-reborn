@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.134',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "2026/27: stabslisten i nye spil følger nu originalens regler – 2 personer mere, og de sidste 16 i databasen får egne præferencer.", en: "2026/27: the staff list in new games now follows the original's rules – 2 more people, and the last 16 in the database get their own preferences." },
+    ],
+  },
+  {
     version: '0.48.133',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
