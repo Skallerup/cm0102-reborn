@@ -13,7 +13,7 @@ import { DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
 import { serializeState, deserializeState } from '../src/game/snapshot';
 import { upgradeLoaded, ensureAllNumbers } from '../src/game/save';
 import { captureCarry } from '../src/game/carry';
-import { SL_OFFERED, FUT_PAGES } from '../src/game/cmShortlistGame';
+import { SL_OFFERED, FUT_PAGES, SL_LOANEND } from '../src/game/cmShortlistGame';
 import { FAST842E10, LOOP842C00 } from '../src/game/cmGen/fast_842e10';
 import { BSEARCH } from '../src/game/cmGen/x86';
 import { MEMO84, MEMO868 } from '../src/game/cmGen/fast_84b6f0';
@@ -55,16 +55,28 @@ const flip = () => { const now = performance.now(); if (cur) times.set(cur, (tim
 DAY_PROGRESS.cb = () => flip();
 DAY_PROGRESS.step = () => flip();
 const SLOW = +(process.env.SLOW ?? 2000);
+// STRETCH=1: længste stræk uden yield (tid pr. generator-next() – yield* gennem hele kæden; fase = SLICE_STATS.phase ved start) pr. dag
+const STRETCH: { ms: number; ph: string } = { ms: 0, ph: '' };
+const BYPH = new Map<string, number>();
+if (process.env.STRETCH) {
+  const GP = Object.getPrototypeOf(function* () { /* */ }).prototype as { next: (...a: unknown[]) => unknown };
+  const orig = GP.next;
+  GP.next = function (this: unknown, ...a: unknown[]) {
+    const t1 = performance.now(), ph = SLICE_STATS.phase;
+    try { return orig.apply(this, a); } finally { const d = performance.now() - t1; if (d > (BYPH.get(ph) ?? 0)) BYPH.set(ph, d); if (d > STRETCH.ms) { STRETCH.ms = d; STRETCH.ph = `${ph} → ${SLICE_STATS.phase}${process.env.STRETCH === '2' ? ` @ ${(new Error().stack ?? '').split('\n').slice(2, 9).map((l) => l.trim().replace(/\(.*\/(src\/[^)]*)\)/, '$1')).join(' < ')}` : ''}`; } }
+  };
+}
 const tAll = performance.now();
 while (gs().date < until) {
   if (process.env.SAVE && gs().date === process.env.SAVE_AT) { writeFileSync(process.env.SAVE, Buffer.from(await (await serializeState(gs())).arrayBuffer())); console.log(`gemt ${gs().date}`); }
   const st0 = [SL_OFFERED.calls, FAST842E10.calls, FAST842E10.quick];
   const d = gs().date; times.clear(); cur = ''; t = performance.now();
   const t0 = t;
-  const r = continueGame(); if (r.match !== undefined) quickPlayUserMatch();
+  STRETCH.ms = 0; const r = continueGame(); if (r.match !== undefined) quickPlayUserMatch();
   flip();
   const ms = performance.now() - t0;
+  if (process.env.STRETCH) { console.log(`${d} stræk ${Math.round(STRETCH.ms)} ms (${STRETCH.ph}) dag ${Math.round(ms)} ms lejeopbygninger ${SL_LOANEND.builds}; pr. fase: ${[...BYPH].sort((a, b) => b[1] - a[1]).slice(0, 9).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`); BYPH.clear(); }
   if (HASH) { const h = hash(); all.update(h); if (process.env.DAILY) console.log(`${d} ${h}`); }
-  if (ms > SLOW) console.log(`${d} ${Math.round(ms)} ms [842c00 ${SL_OFFERED.calls - st0[0]}, 842e10 ${FAST842E10.calls - st0[1]} (hurtige ${FAST842E10.quick - st0[2]}) 84b6f0-genbrug ${MEMO84.hits}${MEMO84.bad ? ` AFVIGELSER ${MEMO84.bad}` : ''} 868210-genbrug ${MEMO868.hits}${MEMO868.bad ? ` AFV868 ${MEMO868.bad}` : ''} fut-sider ${FUT_PAGES.lazy}/${FUT_PAGES.all} bsearch ${BSEARCH.n}${BSEARCH.bad ? ` AFVBS ${BSEARCH.bad}/${BSEARCH.why}` : ''} 842c00-løkke ${LOOP842C00.skipped}]: ${[...times].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`);
+  if (ms > SLOW) console.log(`${d} ${Math.round(ms)} ms [842c00 ${SL_OFFERED.calls - st0[0]}, 842e10 ${FAST842E10.calls - st0[1]} (hurtige ${FAST842E10.quick - st0[2]}) 84b6f0-genbrug ${MEMO84.hits}${MEMO84.bad ? ` AFVIGELSER ${MEMO84.bad}` : ''} 868210-genbrug ${MEMO868.hits}${MEMO868.bad ? ` AFV868 ${MEMO868.bad}` : ''} fut-sider ${FUT_PAGES.lazy}/${FUT_PAGES.all} bsearch ${BSEARCH.n}${BSEARCH.bad ? ` AFVBS ${BSEARCH.bad}/${BSEARCH.why}` : ''} 842c00-løkke ${LOOP842C00.skipped}]: ${[...times].sort((a, b) => b[1] - a[1]).slice(0, 9).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`);
 }
 console.log(`færdig ${gs().date} ${Math.round((performance.now() - tAll) / 1000)} s${HASH ? ` samlet ${all.digest('hex').slice(0, 16)}` : ''}`);

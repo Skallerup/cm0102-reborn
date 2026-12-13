@@ -417,6 +417,19 @@ export function withFlagCtx<T>(g: GameState, p: Player, rand: (n: number) => num
   try { return fn(); } finally { flagCtx = prev; }
 }
 
+/** withFlagCtx for en generator: konteksten er sat, mens generatoren kører, og sat tilbage ved hvert yield (andre faser ser den ikke) */
+export function* withFlagCtxGen<T>(g: GameState, p: Player, rand: (n: number) => number, mk: () => DayGen<T>): DayGen<T> {
+  const ctx = { g, p, rand, depth: flagCtx && flagCtx.p === p ? flagCtx.depth : 0 };
+  const it = mk();
+  for (;;) {
+    const prev = flagCtx; flagCtx = ctx;
+    let r: IteratorResult<void, T>;
+    try { r = it.next(); } finally { flagCtx = prev; }
+    if (r.done) return r.value;
+    yield;
+  }
+}
+
 /** hvad 0x866f60 læser: staff-id, +0x59 Loyalty, +0x5a Pressure, +0x5b Professionalism, +0x5d Temperament, +0x57 Ambition, spillerpostens
  *  nuværende omdømme +0xb, kontraktens begivenheder +0x40 */
 export interface LeaveIn { id: number; loy: number; pres: number; prof: number; temp: number; amb: number; repCur: number; b40: number }
@@ -958,7 +971,7 @@ function leagueRuns(g: GameState): Map<number, [number, number]> {
  *  tilfredsstillende spilletid) og R6 0x5d28f8 (+0x49/stopper/ikke-spillerjob → 0x10 og 2 ryddes). Ikke porteret (systemer, vi ikke har): de øvrige
  *  klager (+0x45 0x1/0x2/0x8/0x20/0x40… – kontraktlængden, lønnen, forholdet til manageren, mediehistorierne 0x72c1f0, begivenhederne +0x40),
  *  stemningens +5 (0x5cf923, kræver klubtabellens +4), transferønsket 0x4d8610. */
-function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): void {
+function* contractDayPlayerGen(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): DayGen {
   const club = p.club;
   const age = s8(ageCm(p.dob, g.date));   // staff +0x18 ([ebp + 0x18] i 0x5ce2d0 – 0x53ab90, dagen i året)
   if (g.cmFlagDecay === 1) saleUpsetDecay_5cf6dc(g, p, c, rand);
@@ -979,7 +992,7 @@ function contractDayPlayer(g: GameState, p: Player, c: CmContract, rand: (n: num
       if (!(r < rand(0x32))) cmFlagClear(c, 0x40000);
     }
     // 0x5d0601–0x5d0b3d: mediets historier (cmStoriesGame.ts – kun spil startet med dem, g.cmStories)
-    else if (g.cmStories === 1) storyHook.f?.(g, p, c, rand, pctx.injury?.(p) ?? (p.injury ? 2 : 0), p.club ? pctx.inSeason?.(p.club) ?? false : false);
+    else if (g.cmStories === 1) { const a = [pctx.injury?.(p) ?? (p.injury ? 2 : 0), p.club ? pctx.inSeason?.(p.club) ?? false : false] as const; if (storyHook.g) yield* storyHook.g(g, p, c, rand, a[0], a[1]); else storyHook.f?.(g, p, c, rand, a[0], a[1]); }
     // R6 0x5d1119–0x5d1155: +0x49, karrieren slutter (0x7a7eb0); ikke-spillerjob findes ikke hos os
     if (p.cmRetire || p.contract?.cmB49) { cmFlagClear(c, 0x10); cmFlagClear(c, 2); }
     // R3 0x5d115b: skadet (0x62c400 = 2) med +0x2c > 14
@@ -1085,7 +1098,9 @@ const daysBetween54cdb0 = (a: string, b: string) => dayNum(a.slice(0, 10)) - day
 /** 0x5ce2d0's forlængelsesgren 0x5d188f–0x5d1eea (efter D): kræver CONTRACT_MANAGER's hukommelse (0x849ce0/0x866620/0x4cda70) – cmContractManager.ts
  *  registrerer køen og kører grenen for dagens spillere i dagens kontraktmanager (lige efter 0x5ce2d0, før 0x4c7ac0's tidspunkter) */
 /** 0x5d0601–0x5d0b3d: mediets historier (cmStoriesGame.ts registrerer sig – sim.ts importerer modulet; kun spil med g.cmStories) */
-export const storyHook: { f?: (g: GameState, p: Player, c: CmContract, rand: (n: number) => number, injury: number, inSeason: boolean) => void } = {};
+export const storyHook: { f?: (g: GameState, p: Player, c: CmContract, rand: (n: number) => number, injury: number, inSeason: boolean) => void;
+  /** (13/12) som f som en dags generator (yield i engangsopbygningerne af mediets/ønskelisternes hukommelse) */
+  g?: (g: GameState, p: Player, c: CmContract, rand: (n: number) => number, injury: number, inSeason: boolean) => DayGen } = {};
 export const contractExtHook: { queue?: (g: GameState, p: Player) => void } = {};
 
 /** 0x5ce2d0's kontraktlængde-klager 0x5d1448–0x5d1fcf (efter R4): flag 1 (vil have ny kontrakt) og flag 2 (kontrakten er udløbet/for kort).
@@ -1358,7 +1373,7 @@ export function* cmContractDailyGen(g: GameState, squadOf: (club: number) => Pla
     const rand = cmRand(g.seed, p.id, day, 0x5ce2d0);
     if (!STAFF_STATE_OFF) staffStateDay(g, p, c, rand, M, mates);                                // 0x5ce4b6–0x5cf481 kommer før kontraktdelen 0x5cf57c
     if (!MORALE_OFF) moraleDay(g, p, rand);                                             // 0x5cf4c8–0x5cf578
-    withFlagCtx(g, p, rand, () => contractDayPlayer(g, p, c, rand));
+    yield* withFlagCtxGen(g, p, rand, () => contractDayPlayerGen(g, p, c, rand));
   }
 }
 

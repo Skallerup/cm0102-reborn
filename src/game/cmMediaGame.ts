@@ -15,8 +15,8 @@
 import type { GameState, Player } from './types';
 import type { CmCtx } from './cmMem';
 import { buildWantMem, type WantMem } from './cmContractGame';
-import { dayStep, SLICE_STATS } from './dayProgress';
-import { buildSlWantMem } from './cmSlMem';
+import { dayStep, SLICE_STATS, drain, type DayGen } from './dayProgress';
+import { buildSlWantMemGen } from './cmSlMem';
 import { humanClub_600a50 } from './cmWageGame';
 import { ensureImpls } from './cmGen/impls';
 import { writeSlots } from './cmContractManager';
@@ -477,14 +477,16 @@ function writeStatsMem(g: GameState, W: WantMem, m: CmMem): void {
 /** hukommelsen til historiekaldet på spillets data: originalens poster fra buildWantMem (personer, klubber, kontrakter, lande, divisioner) og
  *  et tomt medie ([0xb6b7c8] → objektet, loggen tom). rand = den givne funktion (kaldet trækker rand(n) i originalens rækkefølge). */
 const MEDIA_ENV: Record<string, string | undefined> = typeof process !== 'undefined' ? process.env ?? {} : {};
-export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number, order = clubTable(g)): MediaMem {
+export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: number) => number, order = clubTable(g)): MediaMem { return drain(buildMediaMemGen(g, clubs, rand, order)); }
+/** (13/12) buildMediaMem som en dags generator (yield i ønskelisternes opbygning og mellem trinene) – samme hukommelse */
+export function* buildMediaMemGen(g: GameState, clubs: Iterable<number>, rand: (n: number) => number, order = clubTable(g)): DayGen<MediaMem> {
   const ids = [...clubs].filter((c) => g.clubs[c]);
   // klubtabellen i originalens nummerering (0x72b940 @0x72bb6b trækker rand([0xae235c] − 2·[0xae2350]) og tager klubben med det indeks)
   // (hastighed, 5/12) ønskelisternes hurtige opbygning (cmSlMem.ts buildSlWantMem med `order` – egen varig hukommelse, kun de ændrede personer
   // skrives igen) = buildWantMem(…, { order, full: true }) byte for byte (scripts/cm-sl-memcheck.ts); full's ekstra poster (de klubløse, værdien
   // +0x52, stabens pladser) ændrer ikke kæden (scripts/cm-stories-season.ts FP=1). CM_MEDIA_SLOW=1: den oprindelige (full = false)
   const ph0 = SLICE_STATS.phase; dayStep('contracts.slWantMem');
-  const W = MEDIA_ENV.CM_MEDIA_SLOW === '1' ? buildWantMem(g, ids, { order }) : buildSlWantMem(g, ids, { order });
+  const W = MEDIA_ENV.CM_MEDIA_SLOW === '1' ? buildWantMem(g, ids, { order }) : yield* buildSlWantMemGen(g, ids, { order });
   dayStep(ph0);
   const m = W.c.m;
   // managernes skjulte egenskaber +0x56..+0x5d (Staff.cmHid – buildWantMem skriver dem kun for spillerne): 0x72b940 trækker rand(rivalens
@@ -506,7 +508,7 @@ export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: n
     const a = W.W.clubOf(cid);
     if (a) writeSlots(g, m, cid, (pid) => (pid > -1 ? memId.get(pid) ?? -1 : -1), m.s32(a));
   }
-  writeInjuryMem(g, W, m);
+  writeInjuryMem(g, W, m); yield;
   // (trin 5b) medielisten [0xb74430] (Data/pundit.cfg, 0x7da190) – 0x7dab90 trækker rand(antal) blandt klubbens/landets medier; lokale medier
   // sammenlignes med klubbens by: stadion +0x69 → by +0x38 → +0 by-id (cmContractGame.ts skriver kun byens +0x33)
   for (const cid of ids) {
@@ -514,8 +516,8 @@ export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: n
     if (ca && cr) m.w32(ca, cr[4]);
   }
   writeNatClubs(g, W, m, order.length);
-  writeIntlMem(g, W, m, order.length);
-  writeStatsMem(g, W, m);
+  writeIntlMem(g, W, m, order.length); yield;
+  writeStatsMem(g, W, m); yield;
   writePunditMem(m, punditList(g, order, m.s32(0x9cf2e4)), PUNDIT_OBJ);
   m.w32(0xb6b7c8, MEDIA_OBJ);
   m.w32(MEDIA_OBJ, MEDIA_LOG); m.w32(MEDIA_OBJ + 8, 0);

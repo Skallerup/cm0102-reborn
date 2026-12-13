@@ -4,7 +4,7 @@
 // gemmes pr. spiller (genbruges, så længe dens inddata er de samme), og datoerne slås op i en tabel. Kontrol: scripts/cm-sl-memcheck.ts
 // sammenligner alle sider med de to oprindelige byggere (og cmShortlistGame.ts gør det selv med CM_SL_MEMCHECK=1). Ændres buildWageMem/
 // buildWantMem, skal denne følge med (kontrollen fanger det).
-import { dayTick } from './dayProgress';
+import { dayTick, drain, type DayGen } from './dayProgress';
 import { linkedClub } from './cmBTeam';
 import { STAFF, PLAYER, ROW, CONTRACT, CLUB, PREF } from './cmGen/schema';
 import type { GameState, Player, Staff } from './types';
@@ -390,7 +390,7 @@ function zeroId(m: SparseMem, id: number): void {
 }
 
 /** Som buildWantMem(g, clubs, { full: true, call, useLog }) – samme hukommelse og samme kald */
-export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { call?: (adr: number, a: number[]) => number | undefined; useLog?: (adr: number) => boolean;
+type SlWantOpts = { call?: (adr: number, a: number[]) => number | undefined; useLog?: (adr: number) => boolean;
   /** (hastighed) spillere, hvis poster ingen læser, før deres klubs trupplan eller bud kører (cmShortlistGame.ts staleOk): beholder gårsdagens
    *  poster (når id, klub og kontrakt er de samme), indtil `refreshClub(klub)` skriver dem (WantMem.refreshClub) */
   stale?: (p: Player, cid: number) => boolean;
@@ -399,7 +399,12 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   moveBase?: boolean;
   /** (mediekæden, cmMediaGame.ts) originalens klubtabel som cmWageGame.ts buildWageMem's `order`: klubberne fortløbende i databasens rækkefølge,
    *  landsholdene ([0xae2350] · 2) bagefter. Egen varig hukommelse (BASES_ORD); staff +0x24 skrives ikke (som buildWageMem – writeIntlMem gør det) */
-  order?: number[] }): WantMem & { refreshClub?: (cid: number, pids?: Set<number>) => number[]; deferredPids?: { has(pid: number): boolean }; pidStaff?: (pid: number) => number | undefined; staffMemId?: (sid: number) => number | undefined; slState?: () => SlWantState; slRestore?: (s: SlWantState) => void } {
+  order?: number[] };
+export type SlWantMemT = WantMem & { refreshClub?: (cid: number, pids?: Set<number>) => number[]; deferredPids?: { has(pid: number): boolean }; pidStaff?: (pid: number) => number | undefined; staffMemId?: (sid: number) => number | undefined; slState?: () => SlWantState; slRestore?: (s: SlWantState) => void };
+/** Som buildSlWantMemGen, kørt til ende (UI/andre faser) */
+export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: SlWantOpts = {}): SlWantMemT { return drain(buildSlWantMemGen(g, clubs, opts)); }
+/** (13/12, dagens første dag på langsomme computere) buildSlWantMem som en dags generator: yield i de store løkker (klubberne, personerne) – samme hukommelse, samme rækkefølge */
+export function* buildSlWantMemGen(g: GameState, clubs: Iterable<number>, opts: SlWantOpts = {}): DayGen<SlWantMemT> {
   let tq = tnow();
   gbpOf = gbpFor(g);
   const incr = ENV.CM_SL_INCR !== '0';
@@ -428,7 +433,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const squads = new Map<number, number[]>(), chairs = new Map<number, number>(), staffIds = new Map<number, [Staff, number][]>();
   let tk = 0;
   for (const cid of clubIds) {
-    if ((++tk & 63) === 0) dayTick();
+    if ((++tk & 63) === 0) { dayTick(); yield; }
     // (squad(cid) uden udlejede, så de udlejede fra klubben – uden de mellemliggende lister)
     const sts: number[] = [];
     const add = (p: Player) => {
@@ -525,7 +530,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   SLMEM_DEFER.ids?.clear();
   tk = 0;
   for (const id of ids) {
-    if ((++tk & 255) === 0) dayTick();
+    if ((++tk & 255) === 0) { dayTick(); yield; }
     let es = multi.get(id);
     if (!es) { ONE[0] = one[id]!; es = ONE; }
     if (noFp) {
@@ -640,6 +645,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const built = new Set<number>();
   const byRole: Record<string, [number, number]> = { assistant: [0xd3, 1], coach: [0x19f, 5], scout: [0x1b3, 7], physio: [0x1cf, 3] };
   for (const cid of clubIds) {
+    if ((++tk & 63) === 0) { dayTick(); yield; }
     const club = g.clubs[cid], a = clubAdr(cid);
     built.add(cid);
     m.w32(a, ix(cid));

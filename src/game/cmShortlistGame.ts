@@ -27,7 +27,7 @@ import { SCOUT_RUMOUR } from './cmRumQueue';
 import type { Club, GameState, Player, Staff, TransferOffer } from './types';
 import { type CmCtx, type CmMem, G, getContract, clubAt, SparseMem } from './cmMem';
 import { holidayOpt_5fea50, humanClub0, SL_START } from './cmHoliday';
-import { buildSlWantMem, resetSlBase, slMemPages, SLMEM_DEFER, type SlWantState } from './cmSlMem';
+import { buildSlWantMem, buildSlWantMemGen, resetSlBase, slMemPages, SLMEM_DEFER, type SlWantState } from './cmSlMem';
 import { buildWantMem, type WantMem } from './cmContractGame';
 import { cmGenerated, cmMarketOn, cmPlanKick, cmRand, clubRepMem, nationRepMem, staffJoined } from './cmPlayerData';
 import { FIT_HOOKS } from './cmFitness';
@@ -2100,7 +2100,7 @@ export function* buildSlMemGen(g: GameState, opts: { noStale?: boolean; resume?:
   let t = now();
   const all = Object.keys(g.clubs).map(Number), useLog = (adr: number) => ADAPTED.has(adr);
   // cmSlMem.ts: samme hukommelse som buildWantMem(…, { full: true }), hurtigere (CM_SL_OLDMEM=1: den oprindelige; CM_SL_MEMCHECK=1: begge, sammenlignet)
-  const M = ENV.CM_SL_OLDMEM === '1' ? buildWantMem(g, all, { full: true, call, useLog }) : buildSlWantMem(g, all, { call, useLog, stale: opts.noStale || ENV.CM_SL_MEMCHECK === '1' || ENV.CM_SL_STALE === '0' ? undefined : staleOk(g), moveBase: opts.moveBase });
+  const M = ENV.CM_SL_OLDMEM === '1' ? buildWantMem(g, all, { full: true, call, useLog }) : yield* buildSlWantMemGen(g, all, { call, useLog, stale: opts.noStale || ENV.CM_SL_MEMCHECK === '1' || ENV.CM_SL_STALE === '0' ? undefined : staleOk(g), moveBase: opts.moveBase });
   if (STALECHECK.on) staleCheck(g, M, call, useLog);
   if (ENV.CM_SL_MEMCHECK === '1') {
     const O = buildWantMem(g, all, { full: true, call, useLog });
@@ -2845,7 +2845,9 @@ export function slForgetDay(g: GameState): void {
 const seenOf = (g: GameState, cid: number): PlanSeen => { const o = g.cmPlan?.[cid]; return { o, s: o?.s, st: o?.st ?? 0, fm: o?.fm ?? 0, c: o?.c ?? 0 }; };
 const INLINE_FRESH = ENV.CM_SL_INLINE_FRESH === '1';
 slOfferHooks.inline = (g, reqs) => cmSlOfferInline(g, reqs);
-export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {
+export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void { drain(cmSlOfferInlineGen(g, reqs0)); }
+/** (13/12) cmSlOfferInline som en dags generator: engangsopbygningen af ønskelisternes hukommelse (buildSlMemGen) og tilbudskørslen yielder – samme rækkefølge og tal */
+export function* cmSlOfferInlineGen(g: GameState, reqs0: [number, number][]): DayGen {
   const reqs = reqs0.filter(([pid]) => g.players[pid]?.club);
   if (!cmShortlistOn(g) || !g.cmPlan || !reqs.length || ENV.CM_SL_842C00 === '0') return;
   const d = slDay(g);
@@ -2854,7 +2856,7 @@ export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {
   let S = d.S;
   if (!S || !d.seen) {
     const ph0 = SLICE_STATS.phase; dayStep('contracts.slMem');
-    S = buildSlMem(g); d.S = S;
+    S = yield* buildSlMemGen(g); d.S = S;
     dayStep(ph0);
     d.seen = new Map(Object.values(g.clubs).map((c) => [c.id, seenOf(g, c.id)]));
   } else {
@@ -2875,11 +2877,10 @@ export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {
     // det, writeSlots/writeOfferRecs før den skriver i siderne (bit 0 og +1), synker en side med den gamle markering, men bit 0x10 sættes igen
     writeFutFlags(S, true);
   }
-  run842c00(S, reqs, d.rand, d.seen);
+  yield* run842c00Gen(S, reqs, d.rand, d.seen);
   S.events = [];
   SL_OFFERED.days++; SL_OFFERED.ms += now() - t0;
 }
-function run842c00(S: SlMem, reqs: [number, number][], rand: (n: number) => number, seen?: Map<number, PlanSeen>): void { drain(run842c00Gen(S, reqs, rand, seen)); }
 /** run842c00 som en dags generator: yield mellem klubbernes opfriskning (i portioner) og mellem tilbuddene (shared pr. tilbud – det samme som om
  *  hele løkken: shared sætter kun den delte processortilstand og sætter den forrige tilbage) */
 function* run842c00Gen(S: SlMem, reqs: [number, number][], rand: (n: number) => number, seen?: Map<number, PlanSeen>, prog = false): DayGen {

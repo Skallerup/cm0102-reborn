@@ -9,17 +9,17 @@
 import type { GameState, NewsItem, Player } from './types';
 import { storyB42, storyTrigger, type StoryIn } from './cmStories';
 import { staffFavourite_547810 } from './cmMaxWage';
-import { buildMediaMem, clubTable, natClubIdx, storyCall_sale, storyCall_72c1f0, storyCall_741020, storyCall_744240, storyCall_pre, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
+import { buildMediaMemGen, clubTable, natClubIdx, storyCall_sale, storyCall_72c1f0, storyCall_741020, storyCall_744240, storyCall_pre, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
 import { formSum_7c1950 } from './cmPlayerData';
 import { cmGeneratedNow, cmHid, cmRand, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, ratingByte, type CmContract } from './cmPlayerData';
 import { punditList, type PunditRec } from './cmPundits';
 import { addNews, gs, hasGame } from './state';
-import { cmSlOfferInline } from './cmShortlistGame';
+import { cmSlOfferInlineGen } from './cmShortlistGame';
 import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { intlHooks } from './hooks';
 import { natClub } from './cmVirtual';
 import { cmBdd33HeadKey, cmBdd34HeadKey, cmBddTypeHeadKey, csAddMatch, FINALS_COMPS, FINALS_NAMES, story34Trigger, type S34Side } from './cmStory34';
-import { dayStep, SLICE_STATS } from './dayProgress';
+import { dayStep, SLICE_STATS, drain, type DayGen } from './dayProgress';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -62,13 +62,15 @@ export function dropStoriesDayMem(g: GameState): void {
   DAY.delete(g);
   (d.M.c.m as { release?: () => void }).release?.();
 }
-function dayMem(g: GameState): DayMem {
+function dayMem(g: GameState): DayMem { return drain(dayMemGen(g)); }
+/** (13/12) dayMem som en dags generator: den daglige opbygning af mediets (og ønskelisternes) hukommelse yielder – samme hukommelse */
+function* dayMemGen(g: GameState): DayGen<DayMem> {
   const d = DAY.get(g);
   if (d && d.date === g.date) return d;
   const order = clubTable(g);
   const x: DayMem = { date: g.date, M: null as unknown as MediaMem, order, idOf: new Map(), pundits: [], rand: () => 0 };
   const ph0 = SLICE_STATS.phase; dayStep('contracts.mediaMem');
-  x.M = buildMediaMem(g, order, (n) => x.rand(n), order);
+  x.M = yield* buildMediaMemGen(g, order, (n) => x.rand(n), order);
   dayStep(ph0);
   storyStats.mem++;
   const m = x.M.c.m;
@@ -116,9 +118,10 @@ function mgrOf(g: GameState, cid: number): { first: string; last: string } | und
 }
 
 /** 0x5d0601–0x5d0b3d (+ 0x72c1f0) for spilleren p (kontrakt c) i 0x5ce2d0 – kun med g.cmStories */
-export function cmStoryDay(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, injury: number, inSeason: boolean): void {
+export function cmStoryDay(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, injury: number, inSeason: boolean): void { drain(cmStoryDayGen(g, p, c, rand, injury, inSeason)); }
+export function* cmStoryDayGen(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, injury: number, inSeason: boolean): DayGen {
   // 0x5cfa8b–0x5d0601 (trin 5j): klagerne og historierne 0x23/0x2b/0x33 – kun 0x5d0601 fører videre til udløseren
-  if (storyPre(g, p, c, rand) !== 0x5d0601) return;
+  if ((yield* storyPreGen(g, p, c, rand)) !== 0x5d0601) return;
   const club = p.club, cl = g.clubs[club];
   const d = new Date(`${g.date}T00:00:00Z`), doy = Math.round((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000);
   const joined = staffJoined(p);
@@ -138,21 +141,21 @@ export function cmStoryDay(g: GameState, p: Player, c: CmContract, rand: (n: num
     storyStats.b42++;
     // 0x5d0b42: den gode periode (cmStories.ts storyB42) – 0x547810 læses i mediets hukommelse (managerens blandt spillerens yndlinge)
     const k = storyB42(inp, rand, () => favMgr(g, p));
-    if (k === '2b') { storyStats.b2b++; try { storyChain(g, p, 0x2b, rand, 0x744240); } catch { storyStats.errs++; } }
+    if (k === '2b') { storyStats.b2b++; try { yield* storyChainGen(g, p, 0x2b, rand, 0x744240); } catch { storyStats.errs++; } }
     else if (k === 'bde') { storyStats.bde++; storyBde(g, p); }
     return;
   }
   if (typ === null) return;
   storyStats.trig++;
-  try { storyChain(g, p, typ, rand); } catch { storyStats.errs++; }
+  try { yield* storyChainGen(g, p, typ, rand); } catch { storyStats.errs++; }
 }
 
 /** 0x5cfa8b–0x5d0601 i 0x5ce2d0 (oversat stykke, cmMediaGame.ts storyCall_pre) på dagens mediehukommelse med spillerens kontrakt skrevet ind;
  *  svar = stopadressen (0x5d0601 → udløseren 0x5d0601–0x5d0b3d; 0x5d0e23/0x5d0e21 → ingen historie i dag). Kontrakten +0x44/+0x45 skrives
  *  tilbage; 0x842c00 (spilleren tilbydes klubberne, 0x5cfaf6) køres i ønskelisternes hukommelse efter stykket (som trin 5h). */
 const FRAME = new Array<number>(0x8b0 / 4).fill(0);
-function storyPre(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): number {
-  const x = dayMem(g), M = x.M, m = M.c.m, W = M.W.W;
+function* storyPreGen(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): DayGen<number> {
+  const x = yield* dayMemGen(g), M = x.M, m = M.c.m, W = M.W.W;
   const st = W.staffOf(p), k = W.contractOf(p), owner = p.loan?.from ?? p.club;
   const cnt = (key: string) => { storyStats.pre[key] = (storyStats.pre[key] ?? 0) + 1; };
   if (!st || !k) { cnt('nomem'); return 0x5d0601; }
@@ -176,18 +179,18 @@ function storyPre(g: GameState, p: Player, c: CmContract, rand: (n: number) => n
     try { r = storyCall_pre(M.c, frame, resume, sl, apps); } catch { r = { stop: -1 }; } finally { x.rand = () => 0; }
     if (m.u8(k + 0x44) !== b44) c.b44 = m.u8(k + 0x44);
     if (m.u32(k + 0x45) !== b45) c.b45 = m.u32(k + 0x45);
-    if (offered.length) queueOffers(g, offered.splice(0));
+    if (offered.length) yield* queueOffersGen(g, offered.splice(0));
     if (r.stop !== undefined) { cnt(`stop${r.stop.toString(16)}`); return 0; }
     const at = r.ret!;
     cnt(at.toString(16));
     if (at === 0x5cff43) {
       // 0x72c1f0(staff, klub, 0x23, 0, 0), derefter videre ved 0x5cff5e (edi = klubben)
       storyStats.trig++;
-      try { storyChain(g, p, 0x23, rand); } catch { storyStats.errs++; }
+      try { yield* storyChainGen(g, p, 0x23, rand); } catch { storyStats.errs++; }
       frame[2] = ca; resume = true; continue;
     }
-    if (at === 0x5d029b) { try { storyChain(g, p, 0x2b, rand, 0x744240); } catch { storyStats.errs++; } return 0; }
-    if (at === 0x5d05e8) { try { storyChain(g, p, 0x33, rand, 0x744240, m.u32(st + 0x24)); } catch { storyStats.errs++; } return 0; }
+    if (at === 0x5d029b) { try { yield* storyChainGen(g, p, 0x2b, rand, 0x744240); } catch { storyStats.errs++; } return 0; }
+    if (at === 0x5d05e8) { try { yield* storyChainGen(g, p, 0x33, rand, 0x744240, m.u32(st + 0x24)); } catch { storyStats.errs++; } return 0; }
     return at;
   }
 }
@@ -195,9 +198,9 @@ function storyPre(g: GameState, p: Player, c: CmContract, rand: (n: number) => n
 /** 0x842c00-tilbuddene fra dagens historier (0x5cfaf6, 0x744eee) køres straks i ønskelisternes hukommelse (cmShortlistGame.ts cmSlOfferInline –
  *  originalens rækkefølge og dagens fælles talrække; hukommelsen genbrugt inden for dagen, trin 5l). Ønskelisternes hukommelse er adskilt fra
  *  mediets. */
-function queueOffers(g: GameState, offered: [number, number][]): void {
+function* queueOffersGen(g: GameState, offered: [number, number][]): DayGen {
   storyStats.sl842 = (storyStats.sl842 ?? 0) + offered.length;
-  cmSlOfferInline(g, offered);
+  yield* cmSlOfferInlineGen(g, offered);
 }
 
 type ClubSnap = Map<Player, [number, number, number]>;
@@ -236,8 +239,10 @@ function clubOut(g: GameState, x: DayMem, p: Player, snap: ClubSnap, post: numbe
 }
 
 function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0, caMem?: number,
-  fixture?: (m: MediaMem['c']['m'], x: DayMem) => number): void {
-  const x = dayMem(g), M = x.M, m = M.c.m, W = M.W.W;
+  fixture?: (m: MediaMem['c']['m'], x: DayMem) => number): void { drain(storyChainGen(g, p, typ, rand, fn, caMem, fixture)); }
+function* storyChainGen(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0, caMem?: number,
+  fixture?: (m: MediaMem['c']['m'], x: DayMem) => number): DayGen {
+  const x = yield* dayMemGen(g), M = x.M, m = M.c.m, W = M.W.W;
   const st = W.staffOf(p), ca = caMem ?? W.clubOf(p.club);
   if (!st || !ca) { storyStats.stops.nomem = (storyStats.stops.nomem ?? 0) + 1; return; }
   const snap = clubIn(x, p.club);
@@ -273,7 +278,7 @@ function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => n
   if (r.stop !== undefined) { const k = r.stop.toString(16); storyStats.stops[k] = (storyStats.stops[k] ?? 0) + 1; } else storyStats.ret++;
   clubOut(g, x, p, snap, post, rep0);
   // 0x744eee: Shortlist_Manager 0x842c00(staff, 1) – i ønskelisternes hukommelse (som kontraktmanagerens kald, cmContractManager.ts)
-  if (offered.length) queueOffers(g, offered);
+  if (offered.length) yield* queueOffersGen(g, offered);
   // 0x744240's NewsItem 0xbdd: teksten 0x744f80 er porteret for type 0x2b (src/ui/cmMediaNews.ts cmBddBody) – andre typer talt, ingen nyhed
   if (fn === 0x744240) for (const [item, to, cont] of delivered) deliverBdd(g, x, p, item, to, cont);
   else for (const [item, to] of delivered) deliver(g, x, p, item, to);
@@ -478,6 +483,7 @@ function storyBde(g: GameState, p: Player): void {
 }
 
 storyHook.f = cmStoryDay;
+storyHook.g = cmStoryDayGen;
 
 /** 0x547810(klubbens manager +0xcf, staff) i mediets hukommelse: managerens er blandt spillerens yndlinge (+0x65 → +0x1c/+0x20/+0x24) */
 function favMgr(g: GameState, p: Player): boolean {
