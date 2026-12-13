@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.135',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Formandens forhold til spillerne som i originalen: svar på transferrygter påvirker bestyrelsen efter formandens syn på spilleren, og spillere, der udebliver eller protesterer mod en bøde, kan blive formandens uvenner (nye spil).", en: "The chairman's relationships as in the original: replies to transfer rumours affect the board according to the chairman's view of the player, and players who go AWOL or protest a fine can fall out with the chairman (new games)." },
+    ],
+  },
+  {
     version: '0.48.134',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

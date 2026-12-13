@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-13 – Skudt live (v0.48.135): g.cmChairPrefs via g.cmChairId (chairOf/chairFavours/chairDislikes/chairAddDis): rygtesvar 0x741020 Deny 0x7419a7 / Confirm 0x7416ba, AWOL 0x4199ef, uretfærdig bøde 0x5a6633 rand(Temperament). fp uændret (8dca53b1e89f1114 på v0.48.133-målingen)
 - 2026-12-13 – Skudt live (v0.48.134): world-cm-staff.json genbygget med scriptet (drev siden 9041f24a 0x525368 – sidste 16 staff.dat-poster ikke længere altid beholdt): 28251→28253, 15 rækker med præferenceliste. Ny sha 3ab59480…
 - 2026-12-13 – Skudt live (v0.48.133): cmRaw.chairId (club.dat +0xbf, plads 7 i 0x587800) i build-cm-data + world genbygget (kun nyt felt); g.cmChairId i nye spil; 0x9c4ef4 (ulige)/0x9c4df0 (lige), -1 → 0x9c4d60. world-cm-staff.json kan ikke genbygges identisk (staffX 28251→28253) – separat opgave. fp 5057c1a8abd6be7b (OMIT=cmChairId → uændret forløb)
 - 2026-12-13 – Skudt live (v0.48.132): 0x76abf0: fuld puljegruppe sorteres efter hver indsættelse (0x76ae95/0x76b088) – cmIntlSquad.insert. NI U21/Swindon = støj (tilfældige indlæsningsværdier +9/fødselsdag, +0x3d-forløb). fp 5946d2600c9efc62 → 5057c1a8abd6be7b
