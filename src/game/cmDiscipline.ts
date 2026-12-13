@@ -39,6 +39,8 @@ import { asOwner, isHumanClub } from './humans';
 import { cmDiscLogic, cmRand, clubRepMem } from './cmPlayerData';
 import { ATTRS } from './attributes';
 import { RSV_COMP } from './cmReserveMatches';
+import { cmUpdateDay } from './cmSeason';
+import { cmResNoLandDue } from './cmReserves';
 
 /** 20-byte posten (0x556c70): +0 kampe (−1 = tidsbegrænset), +1 afsonet, +2 dage, +4 start, +0xc omfang (4 organer, −1 = intet),
  *  +0x10 grund, +0x11 antal (advarsler/point), +0x13 bit 0 forlænget, bit 1 (overfald – kan ikke appelleres), bit 2 (kampposten +0x48 = 0) */
@@ -351,17 +353,49 @@ export function cmDiscDaily(g: GameState) {
   cmBanSyncClubs(g, clubs);
 }
 
-/** 0x7e7ed0 (sæsonstart): tællerne nulstilles; karantæner, der begyndte for 2+ år siden (4 for organ 0), slettes */
-export function cmDiscSeason(g: GameState) {
+/** organets sæsonstart (vtbl[0]) for organerne `rbs` (alle, når udeladt):
+ *  0x7e7ed0 (alle organer undtagen 0): poster uden karantæne slettes; med karantæne: år ([0xae2c92]) − startår ≥ 2 → karantænen (0x556d00) og
+ *            posten slettes, ellers nulstilles tællerne +4/+5/+8 (grænsen 4 for et organ uden nation +0x17 og verdensdel +0x1b gælder kun organ 0);
+ *  0x7df3c0 (organ 0, FIFA – vtbl 0x96ec34): kun poster uden karantæne OG uden tal (+4 = +5 = 0) slettes; karantæner slettes efter 4 år;
+ *            tællerne nulstilles ALDRIG (oraklet 15/8-2001: organ 0 30 → 27 poster, 26 med tal før og efter). */
+export function cmDiscSeason(g: GameState, rbs?: number[]) {
   if (!cmDiscOn(g)) return;
   const s = st(g);
-  s.ent = {};
   const year = Number(g.date.slice(0, 4));
+  const on = (rb: number) => !rbs || rbs.includes(rb);
+  for (const [pid, e] of Object.entries(s.ent)) {
+    for (const rb of Object.keys(e)) if (Number(rb) !== 0 && on(Number(rb))) delete e[Number(rb)];
+    if (!Object.keys(e).length) delete s.ent[Number(pid)];
+  }
   for (const [pid, l] of Object.entries(s.bans)) {
-    for (const b of [...l]) if (year - Number(b.st.slice(0, 4)) >= (b.rb.includes(0) && b.rb.every((r) => r <= 0) ? 4 : 2)) l.splice(l.indexOf(b), 1);
+    for (const b of [...l]) {
+      const rb = b.rb.find((r) => r >= 0 && on(r));
+      if (rb !== undefined && year - Number(b.st.slice(0, 4)) >= (rb === 0 ? 4 : 2)) l.splice(l.indexOf(b), 1);
+    }
     if (!l.length) delete s.bans[Number(pid)];
   }
   for (const pid of Object.keys(s.bans)) { const p = g.players[Number(pid)]; if (p) syncPlayer(g, p, null); }
+}
+
+/** organerne (comp +0x50) for nøglelandstabellens fire rækker uden land (cmReserves.ts cmResNoLandDue) – oraklets billede
+ *  (scripts/disc-organs-snap.ts, ph-5d5ae0-keep-snap): VM/kval. og EM/Copa/ACN/Asien/OL/Oceanien/Confed 0 (FIFA), klub-VM/Interkont./
+ *  Interamerikansk intet organ (0xff), CL/UEFA/Intertoto/Supercup 1 (Europa) */
+const NOLAND_RB = [0, 0, -1, 1];
+
+/** 0x5d5ae0 0x5d5cab–0x5d5dbb → 0x556210(comp): på en rækkes dag kaldes organets sæsonstart 0x7e7ed0 for hver færdig turnering i rækken –
+ *  de spilbare landes liga-/pokalorganer på landets dag (cmSeason.ts cmUpdateDay: Europa 20/6, Norge 27/11 …), FIFA 25/7/15/8 i år med en
+ *  afsluttet slutrunde, Europa 21/6. (0x7e7ed0 er idempotent, så flere færdige turneringer under samme organ samme dag gør ingen forskel.)
+ *  `main` = hovedskiftet i dag (season.ts nulstiller p.banned, så karantænerne synkroniseres igen). */
+export function cmDiscSeasonDay(g: GameState, main: boolean) {
+  if (!cmDiscOn(g)) return;
+  const md = g.date.slice(5);
+  const rbs = new Set<number>();
+  for (const n of g.activeNations) {
+    if (cmUpdateDay(g, n) !== md) continue;
+    for (const rb of NATION_RB[g.nations[n]?.name ?? ''] ?? []) rbs.add(rb);
+  }
+  for (const r of cmResNoLandDue(g)) if (NOLAND_RB[r] >= 0) rbs.add(NOLAND_RB[r]);
+  if (rbs.size || main) cmDiscSeason(g, [...rbs]);
 }
 
 // ---------------------------------------------------------------- appellen

@@ -8,7 +8,7 @@ import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, squad } from '../src/game/state';
 import { act } from '../src/game/actions';
 import { addDays } from '../src/game/dates';
-import { cmAppealAsk, cmAppealOpen, cmBanLeft, cmBansOf, cmDiscAfterMatch, cmDiscDaily, rbOfComp } from '../src/game/cmDiscipline';
+import { cmAppealAsk, cmAppealOpen, cmBanLeft, cmBansOf, cmDiscAfterMatch, cmDiscDaily, cmDiscSeasonDay, rbOfComp } from '../src/game/cmDiscipline';
 import type { Fixture, MatchReport, Player, PlayerMatchLine } from '../src/game/types';
 import { cmBanAnswerBody, cmBanBody } from '../src/ui/cmBanText';
 import { setLang } from '../src/i18n';
@@ -146,5 +146,38 @@ describe('karantæner som originalen (3.9.68, ægte tilstand)', { timeout: 120_0
     expect(newsBody(ans)).toContain('The English Football Association');
     if (kind === 'dismiss') expect(cmBansOf(g, p.id)[0].m).toBe(3);
     if (kind === 'reduce') expect(cmBansOf(g, p.id)[0].m).toBeLessThan(3);
+  });
+  it('sæsonstarten pr. organ (0x5d5ae0 → 0x556210 → vtbl[0]): England 20/6, Europa 21/6, FIFA (0x7df3c0) kun efter en slutrunde', () => {
+    const g = gs();
+    const keep = { date: g.date, disc: g.cmDisc, hist: g.intl ? [...g.intl.history] : undefined };
+    const [a, b, c] = [pick(6).id, pick(7).id, pick(8).id];
+    const ban = (rb: number[], st: string) => ({ rb, m: 1, s: 0, d: 0, st, why: 2, n: 1, f: 0 });
+    g.cmDisc = {
+      ent: { [a]: { 9: [3, 0], 1: [2, 0], 0: [1, 0] }, [b]: { 0: [0, 0] } },
+      bans: { [c]: [ban([9, -1, -1, -1], '2000-03-01'), ban([-1, 1, -1, -1], '2000-03-01'), ban([-1, -1, -1, 0], '1998-05-01'), ban([-1, -1, -1, 0], '1999-05-01')] },
+      appeals: [], clubAp: {},
+    };
+    const rbsOf = () => cmBansOf(g, c).map((x) => x.rb.find((r) => r >= 0));
+    g.date = '2002-06-20';
+    cmDiscSeasonDay(g, true);
+    expect(g.cmDisc.ent[a]).toEqual({ 1: [2, 0], 0: [1, 0] });
+    expect(rbsOf()).toEqual([1, 0, 0]);
+    g.date = '2002-06-21';
+    cmDiscSeasonDay(g, false);
+    expect(g.cmDisc.ent[a]).toEqual({ 0: [1, 0] });
+    expect(rbsOf()).toEqual([0, 0]);
+    // 15/8 uden en afsluttet slutrunde i år: intet; med: FIFA sletter karantæner ≥ 4 år, men nulstiller ikke tællerne
+    g.date = '2002-08-15';
+    if (g.intl) g.intl.history = g.intl.history.filter((h) => h.year !== 2002);
+    cmDiscSeasonDay(g, false);
+    expect(rbsOf()).toEqual([0, 0]);
+    if (g.intl) {
+      g.intl.history.push({ ...(keep.hist?.[0] ?? {}), year: 2002, name: 'euro' } as never);
+      cmDiscSeasonDay(g, false);
+      expect(rbsOf()).toEqual([0]);
+      expect(g.cmDisc.ent[a]).toEqual({ 0: [1, 0] });
+    }
+    g.date = keep.date; g.cmDisc = keep.disc;
+    if (g.intl && keep.hist) g.intl.history = keep.hist;
   });
 });

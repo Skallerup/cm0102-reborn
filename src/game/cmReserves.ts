@@ -134,8 +134,15 @@ const dayOfYear = (iso: string): number => Math.round((Date.parse(iso.slice(0, 1
 export function cmResSeasonUpdate(g: GameState): boolean {
   const md = g.date.slice(5);
   if (g.activeNations.some((n) => cmUpdateDay(g, n) === md)) return true;
+  return cmResNoLandDue(g).length > 0;
+}
+
+/** de af de fire rækker uden land (0–3), hvis dag det er i dag, og som har en færdig turnering (0x48ce10) – også cmDiscipline.ts cmDiscSeasonDay */
+export function cmResNoLandDue(g: GameState): number[] {
   const d = dayOfYear(g.date), y = +g.date.slice(0, 4);
-  return NOLAND.some(([day, done]) => day === d && done(g, y));
+  const out: number[] = [];
+  NOLAND.forEach(([day, done], r) => { if (day === d && done(g, y)) out.push(r); });
+  return out;
 }
 
 /** 0x84be20's tælling for én klub: −1 = kamp fra 2 dage før til 3 dage efter (eller intet land), ellers antal klar */

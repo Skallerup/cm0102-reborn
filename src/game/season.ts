@@ -1,7 +1,7 @@
 // Sæsonskifte: priser, historik, op/nedrykning, kontrakter, pensioneringer, regens.
 import { cmOfficialsSeasonStart } from './cmOfficials';
 import { bumpScan } from './scanEpoch';
-import { cmDiscSeason } from './cmDiscipline';
+import { cmDiscSeason, cmDiscSeasonDay } from './cmDiscipline';
 import { cmBoardOn, cmBoardSeasonSetup } from './cmBoardGame';
 import { archiveCmStats, cmActive, cmLogic, cmMarketOn, cmMediaOn, cmRand } from './cmPlayerData';
 import { applyInitialContract, initContractBytes, initContractInput, initialContract_85e960 } from './cmContractInit';
@@ -690,8 +690,9 @@ function archiveStats(sc: Scope | null = null) {
     p.banned = 0;
     p.form = [];
   }
-  // CM 01/02 0x7e7ed0: organernes tællere nulstilles, men karantænerne fortsætter ind i den nye sæson (cmDiscipline.ts) – ved hovedskiftet
-  if (!sc || sc.main) cmDiscSeason(gs());
+  // CM 01/02 0x7e7ed0: organernes tællere nulstilles, men karantænerne fortsætter ind i den nye sæson (cmDiscipline.ts) – med sæsonskiftet pr.
+  // land (cmSeasonDaily) pr. organ på originalens dag (cmDiscSeasonDay), ellers alle på én gang
+  if (!sc) cmDiscSeason(gs());
 }
 
 /**
@@ -871,6 +872,7 @@ export function cmSeasonDaily() {
   const due = cmSeasonDue(g);
   if (due.main) seasonRollover(makeScope(true));
   for (const n of due.nations) seasonRollover(makeScope(false, n));
+  cmDiscSeasonDay(g, due.main);
 }
 
 /** Kaldes 1. juli (udvidet spil, 2026/27) – med `sc` sæsonskiftet pr. land (cmSeasonDaily) */
