@@ -157,7 +157,8 @@ export function cmBanLeft(g: GameState, p: Player, rb: number): number {
   const today = dayNum(g.date);
   let n = 0;
   for (const b of [...l]) {
-    if (!(b.rb.includes(0) || (rb >= 0 && b.rb.includes(rb)))) continue;
+    // 0x55d270: organ 0 med flaget 1 (0x7e86c2: kun karantæner med bit 1 – overfaldet), så turneringens organ med 0 (landskampene: organ 0, alle)
+    if (!(b.rb.includes(0) ? (b.f & 2) !== 0 || rb === 0 : rb >= 0 && b.rb.includes(rb))) continue;
     if (b.m === -1 && today >= dayNum(b.st) + b.d) { release(g, p.id, b); continue; }
     if (today < dayNum(b.st)) continue;
     n = Math.max(n, b.m === -1 ? 1 : b.m - b.s);
@@ -233,6 +234,18 @@ function otherCards(g: GameState, p: Player, c: Card, rb: number): CmBan | null 
   return { rb: [rb, -1, -1, -1], m: bl, s: 0, d: -1, st: addDays(g.date, 1), why, n, f: 4 };
 }
 
+/** 0x7df1c0 FIFA (organ 0, vtbl 0x96ec34 +8): rødt 1 kamp (grund 2, antal 1); kampe med advarsel tælles (post +4), hver 2. giver +1 kamp
+ *  (grund 1, antal 2); start i dag; omfang [ff, ff, ff, 0], bit 1 slettet (gælder kun i turneringerne med organ 0 – 0x55d270) */
+function fifaCards(g: GameState, p: Player, c: Card): CmBan | null {
+  if (!c.yel && !c.red) return null;
+  const e = entry(g, p.id, 0);
+  let bl = 0, why = -1, n = 0;
+  if (c.red) { bl = 1; why = 2; n = 1; }
+  if (c.yel > 0) { e[0] = u8(e[0] + 1); if (e[0] % 2 === 0) { bl++; why = 1; n = 2; } }
+  if (!bl) return null;
+  return { rb: [-1, -1, -1, 0], m: bl, s: 0, d: -1, st: g.date, why, n, f: 4 };
+}
+
 /** 0x55e300: overfald på dommeren (kode 12) – alle karantæner slettes, 90 dage (180 når sæsonen slutter om under 80 dage), hele verden */
 function assault(g: GameState, p: Player, c: Card): CmBan | null {
   if (c.codes[0] !== 12 && c.codes[1] !== 12) return null;
@@ -268,7 +281,8 @@ export function cmDiscAfterMatch(g: GameState, f: Fixture, rep: MatchReport) {
       }
       if (!ban) continue;
       addBan(g, p, ban);
-      postBanNews(g, p, ban, f, rep, line.team);
+      const opp = line.team === 0 ? f.away : f.home;
+      postBanNews(g, p, ban, rep, line.team, { home: g.clubs[f.home]?.name ?? '', away: g.clubs[f.away]?.name ?? '', club: g.clubs[p.club]?.name ?? '', opp: g.clubs[opp]?.name ?? '' });
     }
   };
   if (!friendly) {
@@ -280,16 +294,34 @@ export function cmDiscAfterMatch(g: GameState, f: Fixture, rep: MatchReport) {
   }
 }
 
+/** Discipline::process_match 0x55ca00 for en landskamp: turneringerne 390–408 har organ 0 (FIFA) → 0x7e7ff0(kamp, 1, 1, 1); Friendly 72 og
+ *  Under 21 International 401 har intet organ (+0x50 = 0xff), og landsholdene ingen liga (club +0x57) → intet. Afsoning (0x7e8090/0x7e8138):
+ *  landsholdet (0x53b900), ikke U21 (0x5409b0), fixture +0x40 ≠ 0 → 0x557120: organ 0-karantænen for alle med en karantæne, hvis nationalitet
+ *  (staff +0x1a, organets (staff, land)-liste 0x556c10) er holdets land. Kortene: overfald 0x55e300, ellers organ 0's vtbl+8 0x7df1c0. */
+export function cmDiscIntlMatch(g: GameState, nations: [number, number], kind: string, rep: MatchReport) {
+  if (!cmDiscOn(g) || kind === 'friendly' || kind === 'u21') return;
+  for (const n of nations) for (const pid of Object.keys(st(g).bans)) { const p = g.players[Number(pid)]; if (p && p.nation === n) progress(g, p, 0, true); }
+  const name = (n: number) => g.nations[n]?.name ?? '';
+  for (const line of rep.players) {
+    const p = g.players[line.id];
+    if (!p || p.virtual) continue;
+    const c = cardOf(line);
+    const ban = assault(g, p, c) ?? fifaCards(g, p, c);
+    if (!ban) continue;
+    addBan(g, p, ban);
+    const [me, opp] = line.team === 0 ? nations : [nations[1], nations[0]];
+    postBanNews(g, p, ban, rep, line.team, { home: name(nations[0]), away: name(nations[1]), club: name(me), opp: name(opp) });
+  }
+}
+
 /** 0x557280 + 0x5576e0's felter: nyheden til spillerens klub (0x7875e0); lange karantæner (> 50 dage) til alle ved verdensomdømme > 8000 */
-function postBanNews(g: GameState, p: Player, ban: CmBan, f: Fixture, rep: MatchReport, team: number) {
+function postBanNews(g: GameState, p: Player, ban: CmBan, rep: MatchReport, team: number, names: { home: string; away: string; club: string; opp: string }) {
   const [hg, ag] = [rep.stats[0].goals, rep.stats[1].goals];
   const gf = team === 0 ? hg : ag, ga = team === 0 ? ag : hg;
-  const opp = team === 0 ? f.away : f.home;
   const nat = ban.rb.find((r) => r >= 0) ?? -1;
   const params: Record<string, string | number> = {
     player: `${p.first} ${p.last}`.trim(), pid: p.id, m: ban.m, d: ban.d, st: dayNum(ban.st) > dayNum(g.date) ? ban.st : '', why: ban.why, n: ban.n,
-    f: ban.f, rb: nat, scn: nat === 1 ? 'EUR' : String(rbNation(g, nat)), club: g.clubs[p.club]?.name ?? '', opp: g.clubs[opp]?.name ?? '',
-    home: g.clubs[f.home]?.name ?? '', away: g.clubs[f.away]?.name ?? '', gf, ga,
+    f: ban.f, rb: nat, scn: nat === 1 ? 'EUR' : nat === 0 ? 'INT' : String(rbNation(g, nat)), ...names, gf, ga,
   };
   const key = ban.m === -1 ? 'cmban.hD' : ban.m === 1 ? 'cmban.h1' : 'cmban.hN';
   (p.banLog ??= []).push({ d: g.date, n: ban.m === -1 ? 1 : ban.m, red: ban.why === 2 || ban.why === 3 });

@@ -2803,6 +2803,7 @@ Object.assign(de, {
   "cmban.p.fN": "{player} wurde für {m} weitere {scope}-Spiele gesperrt",
   "cmban.p.start": " beginnend am {date},",
   "cmban.sc.eur": "europäisches",
+  "cmban.sc.int": "Länder",
   "cmban.poss": "{club}s",
   "cmban.res.w": "Sieg gegen",
   "cmban.res.d": "Unentschieden gegen",

@@ -15,6 +15,7 @@ import { cmAppsAfterMatch } from './transfers';
 import { autoSelect, newTactic } from './tactics';
 import type { GameState, MatchReport, MiniReport, Player } from './types';
 import { getGridFactory } from './engine/liveSim';
+import { cmBanLeft, cmDiscIntlMatch, cmDiscOn } from './cmDiscipline';
 import { cmNationalFillers, natClub } from './cmVirtual';
 import { packReport } from './miniReport';
 import { cmIntlOn, postHooks, recordPlayerMatch, repMemOf } from './cmPlayerData';
@@ -247,7 +248,9 @@ export function* playNationGen(home: number, away: number, kind: IntlResult['kin
     let real: Player[];
     try { real = u21 ? u21Squad(n) : nationSquad(n); } finally { poolSkip = false; }
     cmFitSync(g, real.filter((p) => !p.virtual));                           // konditionsmodulet (ægte tilstand, original DB): 0x62c590 før kampen
-    const sq = real.map((p) => ({ ...p, reserves: false, banned: 0, attrs: p.attrs.slice(), condition: cm ? p.condition : Math.max(80, p.condition) }) as Player);
+    // 0x55d270 for landskampen: organ 0 (overfaldet) og turneringens organ – 390–408 har organ 0 (alle FIFA-karantæner), Friendly/U21 intet
+    const rb = kind === 'friendly' || u21 ? -1 : 0;
+    const sq = real.map((p) => ({ ...p, reserves: false, banned: cmDiscOn(g) && !p.virtual ? cmBanLeft(g, p, rb) : 0, attrs: p.attrs.slice(), condition: cm ? p.condition : Math.max(80, p.condition) }) as Player);
     const tactic = autoSelect(newTactic('4-4-2'), sq);
     caps[n === home ? 0 : 1] = tactic.captain;
     return { club: grid ? natClub(n) : -1 - n, tactic, players: new Map(sq.map((p) => [p.id, p])) };
@@ -275,6 +278,8 @@ export function* playNationGen(home: number, away: number, kind: IntlResult['kin
   // ægte tilstand (original DB): klubbernes nyhed efter kampen 0x7706c0 og FIFA-ranglisten 0x58cf70 (cmIntlSquad.ts, cmFifa.ts) i stedet for spillets egne
   const cmRep = cmIntlOn(g) && !u21;
   // 0x62c080 også for landskampe: kampkondition, træthed og skader (venskabskampe halvt) – i stedet for spillets egne nedenfor
+  // 0x55ca00 (før 0x62c080): FIFA-organets karantæner for turneringerne 390–408 (cmDiscipline.ts)
+  cmDiscIntlMatch(g, [home, away], kind, rep);
   if (cm) cmFitMatch(g, rep, kind !== 'friendly', -1);
   for (const line of rep.players) {
     const p = g.players[line.id];

@@ -2803,6 +2803,7 @@ Object.assign(es, {
   "cmban.p.fN": "{player} ha sido sancionado con {m} partidos {scope} más",
   "cmban.p.start": " a partir del {date},",
   "cmban.sc.eur": "europeo",
+  "cmban.sc.int": "internacionales",
   "cmban.poss": "{club}",
   "cmban.res.w": "victoria ante",
   "cmban.res.d": "empate con",

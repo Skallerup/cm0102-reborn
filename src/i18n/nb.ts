@@ -6946,6 +6946,7 @@ Object.assign(nb, {
   "cmban.p.fN": "{player} er utestengt i ytterligere {m} {scope}kamper",
   "cmban.p.start": " fra og med {date},",
   "cmban.sc.eur": "europa",
+  "cmban.sc.int": "landslags",
   "cmban.poss": "{club}s",
   "cmban.res.w": "seier over",
   "cmban.res.d": "uavgjort mot",

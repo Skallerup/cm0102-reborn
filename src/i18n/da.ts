@@ -1765,7 +1765,7 @@ export const da: Record<string, string> = {
   'cmban.len.d1': "1 dag", 'cmban.len.d': "{n} dage", 'cmban.len.w1': "1 uge", 'cmban.len.w': "{n} uger", 'cmban.len.m1': "1 måned", 'cmban.len.m': "{n} måneder",
   'cmban.p.1': "{player} er blevet udelukket fra én kamp i {scope}", 'cmban.p.N': "{player} er blevet udelukket fra {m} kampe i {scope}",
   'cmban.p.f1': "{player} er blevet udelukket fra endnu en kamp i {scope}", 'cmban.p.fN': "{player} er blevet udelukket fra yderligere {m} kampe i {scope}",
-  'cmban.p.start': " fra den {date},", 'cmban.sc.eur': "Europa", 'cmban.poss': "{club}s",
+  'cmban.p.start': " fra den {date},", 'cmban.sc.int': "landsholdsturneringer", 'cmban.sc.eur': "Europa", 'cmban.poss': "{club}s",
   'cmban.res.w': "sejr over", 'cmban.res.d': "uafgjorte kamp mod", 'cmban.res.l': "nederlag til",
   'cmban.r.red': "efter at være blevet udvist i {clubs} {score}-{res} {opp}.", 'cmban.r.mis': "efter sin opførsel i {clubs} {score}-{res} {opp}.",
   'cmban.r.y1': "efter en advarsel i {clubs} {score}-{res} {opp}.", 'cmban.r.yN': "efter {n} advarsler.",

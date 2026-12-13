@@ -1726,7 +1726,7 @@ export const en: Record<string, string> = {
   'cmban.len.d1': "1 day", 'cmban.len.d': "{n} days", 'cmban.len.w1': "1 week", 'cmban.len.w': "{n} weeks", 'cmban.len.m1': "1 month", 'cmban.len.m': "{n} months",
   'cmban.p.1': "{player} has been banned for one {scope} match", 'cmban.p.N': "{player} has been banned for {m} {scope} matches",
   'cmban.p.f1': "{player} has been banned for a further {scope} match", 'cmban.p.fN': "{player} has been banned for a further {m} {scope} matches",
-  'cmban.p.start': " starting on the {date},", 'cmban.sc.eur': "European", 'cmban.poss': "{club}'s",
+  'cmban.p.start': " starting on the {date},", 'cmban.sc.int': "International", 'cmban.sc.eur': "European", 'cmban.poss': "{club}'s",
   'cmban.res.w': "win over", 'cmban.res.d': "draw with", 'cmban.res.l': "defeat by",
   'cmban.r.red': "after being sent off in {clubs} {score} {res} {opp}.", 'cmban.r.mis': "after his misconduct in {clubs} {score} {res} {opp}.",
   'cmban.r.y1': "after collecting a yellow card in {clubs} {score} {res} {opp}.", 'cmban.r.yN': "after collecting {n} yellow cards.",

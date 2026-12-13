@@ -11,7 +11,7 @@ export function cmBanBody(n: NewsItem): string {
   const m = Number(P.m), f = Number(P.f), why = Number(P.why), gf = Number(P.gf), ga = Number(P.ga);
   const en = t('cl.locale').startsWith('en');
   const nat = gs().nations[Number(P.scn)];
-  const scope = P.scn === 'EUR' ? t('cmban.sc.eur') : en ? (nat?.adj ?? DEMONYM[nat?.name ?? ''] ?? nat?.name ?? '') : (nat?.name ?? '');
+  const scope = P.scn === 'EUR' ? t('cmban.sc.eur') : P.scn === 'INT' ? t('cmban.sc.int') : en ? (nat?.adj ?? DEMONYM[nat?.name ?? ''] ?? nat?.name ?? '') : (nat?.name ?? '');
   let txt: string;
   if (m === -1) txt = t('cmban.b.assault', { player: String(P.player), d: Number(P.d), home: String(P.home), away: String(P.away) });
   else {

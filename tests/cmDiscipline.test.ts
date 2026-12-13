@@ -8,7 +8,7 @@ import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, squad } from '../src/game/state';
 import { act } from '../src/game/actions';
 import { addDays } from '../src/game/dates';
-import { cmAppealAsk, cmAppealOpen, cmBanLeft, cmBansOf, cmDiscAfterMatch, cmDiscDaily, cmDiscSeasonDay, rbOfComp } from '../src/game/cmDiscipline';
+import { cmAppealAsk, cmAppealOpen, cmBanLeft, cmBansOf, cmDiscAfterMatch, cmDiscDaily, cmDiscIntlMatch, cmDiscSeasonDay, rbOfComp } from '../src/game/cmDiscipline';
 import type { Fixture, MatchReport, Player, PlayerMatchLine } from '../src/game/types';
 import { cmBanAnswerBody, cmBanBody } from '../src/ui/cmBanText';
 import { setLang } from '../src/i18n';
@@ -116,6 +116,28 @@ describe('karantæner som originalen (3.9.68, ægte tilstand)', { timeout: 120_0
     expect(cmBanLeft(g, p, 1)).toBe(1);
     expect(cmBanLeft(g, p, 9)).toBe(0);
     expect(newsBody(banNews(p.id)[0])).toContain('has been banned for one European match after being sent off in');
+  });
+
+  it('landskampe (organ 0, 0x7df1c0): rødt 1 kamp, hver 2. kamp med advarsel 1 kamp; kun i landskampene; afsones i landets turneringskampe', () => {
+    const g = gs();
+    const [p, q] = [pick(6), pick(7)];
+    const lines = (l: Partial<PlayerMatchLine>[]) => ({ stats: [{ goals: 2 }, { goals: 0 }], players: l.map((x) => ({ team: 0, yellow: 0, red: false, ...x })), events: [] }) as unknown as MatchReport;
+    const opp = p.nation === 0 ? 1 : 0;
+    // venskabskamp og U21 (Friendly 72 / 401: intet organ) → intet
+    cmDiscIntlMatch(g, [p.nation, opp], 'friendly', lines([card(p, { red: true, cy: 0 })]));
+    cmDiscIntlMatch(g, [p.nation, opp], 'u21', lines([card(p, { red: true, cy: 0 })]));
+    expect(cmBansOf(g, p.id)).toEqual([]);
+    cmDiscIntlMatch(g, [p.nation, opp], 'wc', lines([card(p, { red: true, cy: 0 }), card(q, { cy: 1 })]));
+    expect(cmBansOf(g, p.id)[0]).toMatchObject({ m: 1, s: 0, rb: [-1, -1, -1, 0], st: g.date, why: 2, n: 1 });
+    expect(cmBansOf(g, q.id)).toEqual([]);                                  // første kamp med advarsel
+    expect(cmBanLeft(g, p, 0)).toBe(1);                                     // landskampene (turneringens organ 0)
+    expect(cmBanLeft(g, p, 9)).toBe(0);                                     // klubkampene: organ 0 kun med bit 1 (0x7e86c2)
+    expect(cmBanLeft(g, p, -1)).toBe(0);
+    expect(newsBody(banNews(p.id)[0])).toContain('has been banned for one International match');
+    // næste turneringskamp: afsoning (0x557120) før kortene – q's anden kamp med advarsel giver 1 kamp (grund 1, antal 2)
+    cmDiscIntlMatch(g, [p.nation, opp], 'wcq', lines([card(q, { cy: 1 })]));
+    expect(cmBansOf(g, p.id)).toEqual([]);
+    expect(cmBansOf(g, q.id)[0]).toMatchObject({ m: 1, why: 1, n: 2, rb: [-1, -1, -1, 0] });
   });
 
   it('appel: knappen Appeal, "Appeal against the 3 game ban …", svaret fra FA efter 2 dage (0x6ab800/0x6abef0/0x6ac190)', () => {

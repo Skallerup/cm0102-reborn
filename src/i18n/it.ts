@@ -2803,6 +2803,7 @@ Object.assign(it, {
   "cmban.p.fN": "{player} è stato squalificato per ulteriori {m} partite {scope}",
   "cmban.p.start": " a partire dal {date},",
   "cmban.sc.eur": "europea",
+  "cmban.sc.int": "internazionali",
   "cmban.poss": "del {club}",
   "cmban.res.w": "vittoria",
   "cmban.res.d": "pareggio",

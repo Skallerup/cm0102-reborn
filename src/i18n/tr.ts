@@ -2803,6 +2803,7 @@ Object.assign(tr, {
   "cmban.p.fN": "{player} {m} {scope} maçlık ek ceza aldı",
   "cmban.p.start": " ({date} tarihinden başlayarak),",
   "cmban.sc.eur": "Avrupa",
+  "cmban.sc.int": "uluslararası",
   "cmban.poss": "{club} takımının",
   "cmban.res.w": "galibiyetiyle sonuçlanan",
   "cmban.res.d": "beraberliğiyle sonuçlanan",

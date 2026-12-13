@@ -2803,6 +2803,7 @@ Object.assign(pt, {
   "cmban.p.fN": "{player} foi suspenso por mais {m} partidas {scope}",
   "cmban.p.start": " a partir de {date},",
   "cmban.sc.eur": "europeia(s)",
+  "cmban.sc.int": "internacionais",
   "cmban.poss": "do {club}",
   "cmban.res.w": "sobre",
   "cmban.res.d": "com",

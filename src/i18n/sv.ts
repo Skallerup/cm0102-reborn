@@ -6946,6 +6946,7 @@ Object.assign(sv, {
   "cmban.p.fN": "{player} har stängts av i ytterligare {m} {scope}matcher",
   "cmban.p.start": " med start den {date},",
   "cmban.sc.eur": "europeisk ",
+  "cmban.sc.int": "landslags",
   "cmban.poss": "{club}s",
   "cmban.res.w": "seger över",
   "cmban.res.d": "oavgjort mot",
