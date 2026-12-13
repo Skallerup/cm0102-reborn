@@ -5409,6 +5409,8 @@ Object.assign(tr, {
   "cmbde.9c654c": "{player}, {paper} basına bu sezonki harika formunu {mgr} adlı teknik direktörün kariyerine olan etkisine borçlu olduğunu söyledi.",
   "cm587.9c4d00": "{club}, {short} transferini yalanladı",
   "cm587.9c4d60": "{club}, {player} oyuncusunun kulüpten ayrılmak üzere olduğu söylentilerine sert tepki gösterdi.",
+  "cm587.9c4ef4": "{club} başkanı {chair}, {player} oyuncusunun kulüpten ayrılmak üzere olduğu söylentilerine sert tepki gösterdi.",
+  "cm587.9c4df0": "{club}, {player} oyuncusunun kulüpten ayrılmak üzere olduğu söylentilerine sert tepki gösterdi.\n\nBaşkan {chair}, {short} oyuncusunun hiçbir fiyata satılık olmadığını söyledi.",
   "cm587.9c4fb0": "{club}, {player} oyuncusunun kulüpten ayrılacağı yönündeki spekülasyonları yalanladı.",
   "cm587.9c5040": "{club} başkanı {chair}, {player} oyuncusunun kulüpten ayrılacağı yönündeki spekülasyonları yalanladı.",
   "cm587.9c5100": "{club}, basına {player} oyuncusunun hiçbir fiyata satılık olmadığını söyledi.",

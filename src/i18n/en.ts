@@ -3458,6 +3458,8 @@ export const en: Record<string, string> = {
   "cmbde.9c654c": "{player} has told the {paper} press that he believes his wonderful form this season is due to the effect {mgr} has had on his career.",
   "cm587.9c4d00": "{club} dismiss {short} transfer",
   "cm587.9c4d60": "{club} have hit out at rumours that {player} is on the verge of leaving the club.",
+  "cm587.9c4ef4": "{club} chairman {chair} has hit out at rumours that {player} is on the verge of leaving the club.",
+  "cm587.9c4df0": "{club} have hit out at rumours that {player} is on the verge of leaving the club.\n\nChairman {chair} said that {short} is not for sale at any price.",
   "cm587.9c4fb0": "{club} have dismissed speculation linking {player} with a move away from the club.",
   "cm587.9c5040": "{club} chairman {chair} has dismissed speculation linking {player} with a move away from the club.",
   "cm587.9c5100": "{club} have told the press that {player} is not for sale at any price.",

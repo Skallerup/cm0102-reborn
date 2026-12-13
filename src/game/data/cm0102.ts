@@ -176,6 +176,8 @@ export interface CMWorld extends WorldData {
     chairBoard?: Record<number, [number, number, number, number]>;
     /** formandens navn (common name, ellers for- og efternavn) pr. klub – alle formænd (club.dat +0xbf) */
     chairName?: Record<number, string>;
+    /** formandens staff-id (staff.dat +0 = club.dat +0xbf) pr. klub – 0x587800 vælger brødteksten 0x9c4ef4/0x9c4df0 efter ulige/lige */
+    chairId?: Record<number, number>;
     /** formandens præferencepost (staff +0x65 = staff.dat +97..+144, 12 id'er: klubber/klubber/personer/personer) pr. klub */
     chairPrefs?: Record<number, number[]> };
   clubColors: Record<number, [string, string]>;
@@ -650,6 +652,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   // formændene (club.dat +0xbf): bestyrelsens Patience m.m. (cmBoard.ts)
   const chairBoard: Record<number, [number, number, number, number]> = {};
   const chairName: Record<number, string> = {};
+  const chairId: Record<number, number> = {};
   if (NON_REF >= 0) {
     const want = new Map(rawClubs.filter((c) => inGame.has(c.id) && c.chairman > 0).map((c) => [c.chairman, c.id]));
     for (let i = 0; i < tStaff.count && Object.keys(chairName).length < want.size; i++) {
@@ -661,6 +664,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       const ccn = S.i32(o + 12) >= 0 ? common[S.i32(o + 12)] ?? '' : '';
       const cnm = (ccn || `${first[S.i32(o + 4)] ?? ''} ${second[S.i32(o + 8)] ?? ''}`).trim();
       if (cnm) chairName[club] = cnm;
+      chairId[club] = S.i32(o);
       const np = nonAt.get(S.i32(o + NON_REF));
       if (np === undefined) continue;
       chairBoard[club] = [(S.u8(np + 0x16) << 24) >> 24, (S.u8(np + 0x1d) << 24) >> 24, (S.u8(o + 0x57) << 24) >> 24, nationIdx.get(S.i32(o + 26)) ?? -1];
@@ -1414,7 +1418,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       nation7e: [...nationIdx.keys()].map((id) => nationVal.get(id)![0]),
       nation85: [...nationIdx.keys()].map((id) => nationVal.get(id)![2]),
       nation76, nation7f,
-      fin, chair, chairBoard, ...(Object.keys(chairName).length ? { chairName } : {}), ...(Object.keys(chairPrefs).length ? { chairPrefs } : {}), nationBoard, lowerDiv, ...(confDiv >= 0 ? { confDiv } : {}), nationCont, europe, ...(clubMem ? { clubMem } : {}), ...(clubMemNoNat && Object.keys(clubMemNoNat).length ? { clubMemNoNat } : {}), ...(city33.length ? { city33 } : {}), ...(Object.keys(prefs).length ? { prefs, clubPrefs } : {}) }, ...(officials.length ? { officials } : {}), ...(cmTrim ? { cmTrim } : {}), ...(Object.keys(compHist).length ? { compHist } : {}), ...(staff.length ? { staff } : {}), ...(staffX.length ? { staffX, clubNames: Object.fromEntries(rawClubs.filter((c) => nationIdx.has(c.nation)).map((c) => [c.id, [c.short || c.name, nationIdx.get(c.nation)!]])) } : {}), rules,
+      fin, chair, chairBoard, ...(Object.keys(chairName).length ? { chairName } : {}), ...(Object.keys(chairId).length ? { chairId } : {}), ...(Object.keys(chairPrefs).length ? { chairPrefs } : {}), nationBoard, lowerDiv, ...(confDiv >= 0 ? { confDiv } : {}), nationCont, europe, ...(clubMem ? { clubMem } : {}), ...(clubMemNoNat && Object.keys(clubMemNoNat).length ? { clubMemNoNat } : {}), ...(city33.length ? { city33 } : {}), ...(Object.keys(prefs).length ? { prefs, clubPrefs } : {}) }, ...(officials.length ? { officials } : {}), ...(cmTrim ? { cmTrim } : {}), ...(Object.keys(compHist).length ? { compHist } : {}), ...(staff.length ? { staff } : {}), ...(staffX.length ? { staffX, clubNames: Object.fromEntries(rawClubs.filter((c) => nationIdx.has(c.nation)).map((c) => [c.id, [c.short || c.name, nationIdx.get(c.nation)!]])) } : {}), rules,
   };
 }
 

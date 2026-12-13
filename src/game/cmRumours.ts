@@ -240,7 +240,7 @@ function concerned_7551f2(g: GameState, q: RumEntry[], e: RumEntry, p: Player, r
  *  verdensomdømme (+0x61 +0xd) > 8000 → alle (0x786780), ellers 0x8d1da0(staff, 0xd8) (cmNewsScope.recipients_8d1da0). Teksten 0x587800:
  *  overskriften 0x9c4d00; brødteksten efter plads 6: 0 med formand 0x9c4ef4 (formandens staff-id ulige) / 0x9c4df0 (lige), uden 0x9c4d60;
  *  1 med formand 0x9c5040, uden 0x9c4fb0; 2 med formand og stadion (+0x69) 0x9c52b8, uden stadion 0x9c5184, uden formand 0x9c5100.
- *  Formandens staff-id findes ikke i spillets data (world cmRaw har kun navn/post/præferencer) → plads 6 = 0 med formand giver 0x9c4d60. */
+ *  Formandens staff-id = g.cmChairId (club.dat +0xbf, world cmRaw.chairId); mangler det (ældre spil), giver plads 6 = 0 med formand 0x9c4d60. */
 function news_587600(g: GameState, p: Player, club: number, rand: (n: number) => number): void {
   const c = g.clubs[club];
   const v = rand(3);
@@ -250,7 +250,8 @@ function news_587600(g: GameState, p: Player, club: number, rand: (n: number) =>
   else if (chair) withChair = rand(s8(chair[0])) > rand(20);
   const chName = withChair ? g.cmChairName?.[club] ?? '' : '';
   const ch = withChair && !!chName;
-  const b = v === 0 ? '9c4d60' : v === 1 ? (ch ? '9c5040' : '9c4fb0') : !ch ? '9c5100' : c.stadium ? '9c52b8' : '9c5184';
+  const chId = ch ? g.cmChairId?.[club] : undefined;
+  const b = v === 0 ? (chId === undefined ? '9c4d60' : chId & 1 ? '9c4ef4' : '9c4df0') : v === 1 ? (ch ? '9c5040' : '9c4fb0') : !ch ? '9c5100' : c.stadium ? '9c52b8' : '9c5184';
   const params = { club: c.name, player: `${p.first} ${p.last}`.trim(), short: p.last || p.first, chair: chName, stadium: c.stadium ?? '', b, cid: club };
   const send = (to: number) => asOwner(to, () => addNews({ cat: 'transfer', key: 'cm587.9c4d00', params, link: { kind: 'player', id: p.id } }));
   const humans = Object.values(g.clubs).filter((x) => isHumanClub(x.id) || x.id === g.userClub).map((x) => x.id);

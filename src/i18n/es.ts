@@ -5409,6 +5409,8 @@ Object.assign(es, {
   "cmbde.9c654c": "{player} ha declarado a la prensa {paper} que cree que su magnífica forma esta temporada se debe a la influencia que {mgr} ha tenido en su carrera.",
   "cm587.9c4d00": "{club} desmiente el traspaso de {short}",
   "cm587.9c4d60": "{club} ha desmentido los rumores de que {player} está a punto de dejar el club.",
+  "cm587.9c4ef4": "El presidente de {club}, {chair}, ha desmentido los rumores de que {player} está a punto de dejar el club.",
+  "cm587.9c4df0": "{club} ha desmentido los rumores de que {player} está a punto de dejar el club.\n\nEl presidente {chair} dijo que {short} no está en venta a ningún precio.",
   "cm587.9c4fb0": "{club} ha desmentido las especulaciones sobre una salida de {player}.",
   "cm587.9c5040": "El presidente de {club}, {chair}, ha desmentido las especulaciones sobre una salida de {player}.",
   "cm587.9c5100": "{club} ha dicho a la prensa que {player} no está en venta a ningún precio.",

@@ -8851,6 +8851,8 @@ Object.assign(sv, {
   "cmbde.9c654c": "{player} har berättat för den {paper} pressen att han tror att hans fantastiska form den här säsongen beror på den inverkan {mgr} har haft på hans karriär.",
   "cm587.9c4d00": "{club} avfärdar {short}-övergång",
   "cm587.9c4d60": "{club} har slagit ner på ryktena om att {player} är på väg att lämna klubben.",
+  "cm587.9c4ef4": "{club}s ordförande {chair} har slagit ner på ryktena om att {player} är på väg att lämna klubben.",
+  "cm587.9c4df0": "{club} har slagit ner på ryktena om att {player} är på väg att lämna klubben.\n\nOrdförande {chair} sade att {short} inte är till salu för något pris.",
   "cm587.9c4fb0": "{club} har avfärdat spekulationerna om att {player} ska lämna klubben.",
   "cm587.9c5040": "{club}s ordförande {chair} har avfärdat spekulationerna om att {player} ska lämna klubben.",
   "cm587.9c5100": "{club} har sagt till pressen att {player} inte är till salu för något pris.",

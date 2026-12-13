@@ -266,6 +266,7 @@ export function convertOriginal(old: GameState, fresh: GameState, world: CMWorld
   if (world.cmRaw?.chairPrefs) g.cmChairPrefs = { ...world.cmRaw.chairPrefs }; else delete g.cmChairPrefs;
   cmBoardInit(g, world.cmRaw?.chairBoard, world.cmRaw?.nationBoard);
   if (g.cmBoard && world.cmRaw?.chairName) g.cmChairName = { ...world.cmRaw.chairName };
+  if (g.cmBoard && world.cmRaw?.chairId) g.cmChairId = { ...world.cmRaw.chairId };
   const club = g.clubs[g.userClub];
   g.board = { confidence: 65, expectation: 'mid', expectedPos: 10, warnings: 0 };
   if (club) cmBoardHumanAppoint(g, club, false);

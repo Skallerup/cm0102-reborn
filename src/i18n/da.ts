@@ -3497,6 +3497,8 @@ export const da: Record<string, string> = {
   "cmbde.9c654c": "{player} har fortalt den {paper} presse, at han mener, at hans fantastiske form i denne sæson skyldes den indflydelse, {mgr} har haft på hans karriere.",
   "cm587.9c4d00": "{club} afviser {short}-transfer",
   "cm587.9c4d60": "{club} har slået ned på rygterne om, at {player} er på vej væk fra klubben.",
+  "cm587.9c4ef4": "{club}s formand {chair} har slået ned på rygterne om, at {player} er på vej væk fra klubben.",
+  "cm587.9c4df0": "{club} har slået ned på rygterne om, at {player} er på vej væk fra klubben.\n\nFormand {chair} sagde, at {short} ikke er til salg for nogen pris.",
   "cm587.9c4fb0": "{club} har afvist spekulationerne om, at {player} skal forlade klubben.",
   "cm587.9c5040": "{club}s formand {chair} har afvist spekulationerne om, at {player} skal forlade klubben.",
   "cm587.9c5100": "{club} har fortalt pressen, at {player} ikke er til salg for nogen pris.",

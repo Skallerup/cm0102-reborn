@@ -1394,6 +1394,8 @@ export interface GameState {
   cmChair?: Record<number, [number, number, number, number, number[]?]>;
   /** formændenes navne pr. klub (club.dat +0xbf → staff.dat; world cmRaw.chairName) – "{club} chairman X …" (0x6a1190) */
   cmChairName?: Record<number, string>;
+  /** formændenes staff-id pr. klub (club.dat +0xbf; world cmRaw.chairId) – 0x587800 plads 7: ulige 0x9c4ef4 / lige 0x9c4df0; mangler i ældre spil */
+  cmChairId?: Record<number, number>;
   /** formændenes præferencepost pr. klub (staff +0x65: 12 databaseid'er – +0x1c..+0x24 yndlingspersoner = [6..8], +0x28..+0x30 uvenner = [9..11];
    *  world cmRaw.chairPrefs) – 0x547810/0x547840 i bestyrelsen */
   cmChairPrefs?: Record<number, number[]>;
