@@ -264,3 +264,27 @@ if (!process.env.CLUBOFF) {
   if (process.env.KDUMP || process.env.RELBLK) console.log(KD);
   if (missing.size) console.log(`  ikke oversatte kald: ${[...missing].map(([a, n]) => `${a.toString(16)}×${n}`).join(' ')}`);
 }
+// REFS=1: referencer TIL den pensioneredes plads (staff-pegeren S + 0x6e·id) – andres præferenceposter +0x65 (+0x1c..+0x24 yndlinge,
+// +0x28..+0x30 uvenner; formændene er staff med +0x65 som alle andre) og klubbernes +0x9b..+0xa3 / +0xa7..+0xaf. 0x7abac0 genbruger pladsen og
+// rører dem ikke (oprydningen 0x775ba0/0x5afd00/0x7c6650/0x86fb80/0x55e1d0/0x631f90/0x56a090/0x556830/0x62bfa0/0x4d0b50/0x4d0bd0 er andre
+// systemer) → efter regen'en peger de på ham. Spillet (Player.id) skal flytte dem fra den pensioneredes nøgle til regen'ens (season.ts regenRefs).
+if (process.env.REFS) {
+  const NST = m.s32(0xae2364), NC = m.s32(0xae235c);
+  const want = new Map<number, number>();                      // staff-peger → regen-nr.
+  for (let i = 0; i < segs.length; i++) want.set((S + 0x6e * m.s32(Q + 12 * i)) >>> 0, i);
+  const R = { pFav: 0, pDis: 0, cFav: 0, cDis: 0, kept: 0, lost: 0, newPost: 0, regensWithRef: 0 };
+  const hit = new Set<number>();
+  const look = (a0: number, a1: number, at: number, k: 'pFav' | 'pDis' | 'cFav' | 'cDis') => {
+    const v = m.u32(a0 + at);
+    if (want.has(v)) { R[k]++; hit.add(want.get(v)!); if (mp.u32(a1 + at) === v) R.kept++; else R.lost++; }
+    else { const w = mp.u32(a1 + at); if (want.has(w)) R.newPost++; }
+  };
+  for (let s = 0; s < NST; s++) {
+    const st = S + 0x6e * s, pr = m.u32(st + 0x65), prp = mp.u32(st + 0x65);
+    if (!pr || pr !== prp) continue;
+    for (let q = 0; q < 3; q++) { look(pr, pr, 0x1c + 4 * q, 'pFav'); look(pr, pr, 0x28 + 4 * q, 'pDis'); }
+  }
+  for (let c = 0; c < NC; c++) for (let q = 0; q < 3; q++) { look(cp(c), cp(c), 0x9b + 4 * q, 'cFav'); look(cp(c), cp(c), 0xa7 + 4 * q, 'cDis'); }
+  R.regensWithRef = hit.size;
+  console.log(`referencer til de pensioneredes pladser (før → efter): ${JSON.stringify(R)}`);
+}

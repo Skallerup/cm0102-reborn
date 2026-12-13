@@ -159,6 +159,19 @@ export function chairAddFav(g: GameState, club: number, t: number, flag: boolean
 /** 0x547bd0(klub, t) */
 export const clubRemoveFav = (c: Club | null | undefined, t: number) => { if (c) clear3(c.cmPrefs, 0, t); };
 
+/** 0x7abac0 genbruger den pensioneredes staff-plads: pegerne TIL pladsen (club +0x9b..+0xaf, formændenes og – med persons – alle personers
+ *  +0x1c..+0x30) røres ikke og peger bagefter på regen'en. Hos os er nøglen Player.id, så de flyttes fra den pensioneredes nøgle til regen'ens
+ *  (skygge scripts/regen-shadow.ts REFS=1, ph-7abac0-keep-snap 82-2002: 1/1 bevaret; ingen ryddes ved pensioneringen 0x7a59e0 eller i 0x7abac0) */
+export function movePersonRefs(g: GameState, mv: Map<number, number>, persons: boolean): void {
+  if (!mv.size) return;
+  const re = (b: number[] | undefined, from: number) => { if (b) for (let k = from; k < b.length; k++) { const t = b[k] && mv.get(b[k]); if (t) b[k] = t; } };
+  for (const c of Object.values(g.clubs)) re(c.cmPrefs, 0);
+  if (g.cmChairPrefs) for (const b of Object.values(g.cmChairPrefs)) re(b, FAV_PERSON);
+  if (!persons) return;
+  for (const p of Object.values(g.players)) re(p.cmRel, FAV_PERSON);
+  for (const s of Object.values(g.staff)) re(s.cmRel, FAV_PERSON);
+}
+
 /** 0x547f90(o): falmningen (udviklingsblokkens slutning 0x5d5778): hver yndling med rand(Loyalty + 15) = 0, hver uven med
  *  rand(35 − Temperament) = 0 forsvinder */
 export function fadeRelations(o: Person, rand: (n: number) => number): void {

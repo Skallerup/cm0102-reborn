@@ -25,7 +25,7 @@ import { KEY_CLUB_GLOBALS } from './cmKeyIds';
 import { squad } from './state';
 // nation +0x88 (0x524d70): én optælling pr. spil, fælles med bestyrelsen (cmBoardGame.ts natPlayers – følger med gem via carry.ts)
 import { natPlayers } from './cmN88';
-import { chairOf } from './cmRelations';
+import { chairOf, personKey } from './cmRelations';
 import { CM_INT_OFFSETS } from './playerInit';
 import { REC_KEYS } from './cmTraining';
 import { ATTRS } from './attributes';
@@ -61,19 +61,21 @@ export function cmRegenSortQueue(g: GameState): void {
 }
 /** 0x7a65d0: de forfaldne kø-poster med puljens første post (FIFO). Forfalden = i dag EFTER køens dato (0x7a660b → 0x456770: 1 kun når i dag >
  *  datoen, år så dag – som pensionslistens 0x7a5a57) – posten fra i dag + 1 + rand(65) bliver regen dagen efter, en under 30 år dagen efter pensionen */
-export function cmRegenDue(g: GameState): { q: CmRegenQ; rec: RegenSeed }[] {
-  const Q = g.cmRegenQ, P = g.cmRegenPool, out: { q: CmRegenQ; rec: RegenSeed }[] = [];
+export function cmRegenDue(g: GameState): { q: CmRegenQ; rec: RegenSeed; key: number }[] {
+  const Q = g.cmRegenQ, P = g.cmRegenPool, out: { q: CmRegenQ; rec: RegenSeed; key: number }[] = [];
   while (Q?.length && Q[0].due < g.date && P?.length) {
     const q = Q.shift()!;
+    let key = q.id;                                       // personens nøgle (cmRelations.personKey): spillerens id / stabens cmId
     if (q.st) {
       // 0x7abac0 0x7abad2–0x7abaf1: staffState +0xb & 0x30 = 0 eller en klub (+0x39) har ansat ham imens → flagene ryddes (0x7acfb0, & 0xcf),
       // puljens post bliver (0x7a8470 kaldes ikke); ellers tager regen'en hans plads (personen forsvinder)
       const s = g.staff[q.id];
       if (!s || !s.cmRetQ || s.club) { if (s) s.cmRetQ = undefined; continue; }
       if (s.cmRel?.some(Boolean)) q.rel = s.cmRel.slice();
+      key = personKey(s);
       delete g.staff[q.id];
     }
-    out.push({ q, rec: P.shift()! });
+    out.push({ q, rec: P.shift()!, key });
   }
   return out;
 }

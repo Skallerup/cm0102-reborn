@@ -8,7 +8,7 @@ import { applyInitialContract, initContractBytes, initContractInput, initialCont
 import { cmVirtualOn } from './cmVirtual';
 import { cmShortlistOn, cmSlLoanBatchBegin, cmSlLoanBatchDirty, cmSlLoanBatchEnd, cmSlLoanEnded, cmSlLoanPrepGen } from './cmShortlistGame';
 import { cmRetireOn } from './cmRetire';
-import { addFavClub, chairAddFav, personKey } from './cmRelations';
+import { addFavClub, chairAddFav, movePersonRefs, personKey } from './cmRelations';
 import { cmRegenDue, cmRegenPlan, repMem as cmRegenRepMem, STAFF_ATTRS } from './cmRegen';
 import { ATTRS } from './attributes';
 import { CM_INT_OFFSETS } from './playerInit';
@@ -369,14 +369,20 @@ export function* spawnDueRegensGen(): DayGen {
   const g = gs();
   if (originalRegens() && g.regenQueue?.some((s) => !s.due || s.due <= g.date)) spawnRegenQueue();
   // (cmRegen.ts) køens forfaldne poster med puljens første spillerpost (0x7a65d0 → 0x7abac0)
-  if (originalRegens() && g.cmRegenQ?.length) withRegenScan(g, () => { for (const { q, rec } of cmRegenDue(g)) spawnCmRegen(rec, q.id, q.s, q.mem, q.rel); });
+  if (originalRegens() && g.cmRegenQ?.length) withRegenScan(g, () => {
+    // 0x7abac0 på den pensioneredes plads: pegerne til ham følger pladsen (movePersonRefs – klubberne/formændene før 0x7a6f10's 0x547d90/0x547a10,
+    // personernes +0x1c..+0x30 samlet efter dagens regens)
+    const mv = new Map<number, number>();
+    for (const { q, rec, key } of cmRegenDue(g)) spawnCmRegen(rec, q.id, q.s, q.mem, q.rel, key, mv);
+    movePersonRefs(g, mv, true);
+  });
   // (cmStaffRetire.ts) 0x7a66bd: reservepuljens poster ud over 2 til aktive spillere på 31+
   if (originalRegens() && g.cmNpRes) yield* cmNpAssignGen(g);
 }
 
 /** 0x7abac0: en regen af puljens spillerpost rec på den pensioneredes plads (cmRegen.ts cmRegenPlan): spillerpostens bytes arves (de 13 af
  *  0x7ac76e–0x7ace62 nye), staffpostens egenskaber er køpersonens (s). Puljeposter uden de interne (gemte spil fra før 25/11): spillets profil */
-function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[], mem?: number, rel?: number[]) {
+function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[], mem?: number, rel?: number[], key?: number, mv?: Map<number, number>) {
   const g = gs();
   const plan = cmRegenPlan(g, rec, slot);
   const r = new Rng(hash(g.seed, slot, dayNo(g.date), rec.pa, 0x7abac0));
@@ -424,6 +430,7 @@ function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[], mem?: number, 
     initContractBytes(g, p);
     if (isHumanClub(club.id)) { const c = p.cmContract!; c.b4f = 0x60 | ((c.b4f ?? 0) & 0xf); }
   }
+  if (key && mv) { const one = new Map([[key, personKey(p)]]); movePersonRefs(g, one, false); mv.set(key, personKey(p)); }
   addPlayer(p);
   // 0x7a6f98: rand(4) = 0 → 0x547d90(regen, klub, 0) – klubben bliver hans yndlingsklub (skyggen ph-7abac0-keep-snap 82-2002: 25/25)
   if (plan.favClub && club) addFavClub(g, p, club.id, false, () => 0);
