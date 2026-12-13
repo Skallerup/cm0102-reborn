@@ -7,7 +7,8 @@
 //   0x5afce0 → 0x5b0260 (dagligt fra 0x5cccd0): niveau > 0 og mere end 540 dage siden sidst set → niveau − 1 og datoen = i dag; derefter
 //            mindst 0x5b06e0's gulv
 //   0x5b02f0 (opslaget): uden kendskabsobjekt / masking slået fra / genererede personer (id ≥ [0xae2364]) → 3; spilleren i managerens klub,
-//            under kontrakt med den (udlejet) eller i managerens landshold (+0x24) → 3; B-hold-kæden 0x540a50 (findes ikke hos os); ellers tabellen
+//            under kontrakt med den (udlejet) eller i managerens landshold (+0x24) → 3; spillerens klubs B-hold-partner 0x540a50(klub, &ud, 1)
+//            = managerens klub (0x5b0392, kun når begge har en klub) → 3; ellers tabellen
 //   0x5b09d0 (set, spejder): datoen = i dag; uden spejder (kampen 0x5afe00, 0x7bd310) → 3; med spejder (0x7b3e20/0x7b5be0/0x7b62a0) og niveau < 3:
 //            j = Judging Player Ability (0x544410 af +0x17), r = rand(j): j < 15 og r = 0 → niveau + 1; ellers niveau 0 og r < 6 → 2, ellers 3
 //   0x5afd00 (regen 0x7abac0): niveauet 0 – hos os har en regen et nyt id, som står på 0
@@ -20,6 +21,7 @@ import { cmRand, cmScoutLogic, nationRepMem } from './cmPlayerData';
 import { addDays, ageOn, daysBetween } from './dates';
 import { intlOnDuty } from './cmFitnessGame';
 import { natPlayers } from './cmN88';
+import { linkedClub } from './cmBTeam';
 
 /** niveau → GameState.knowledge (procent) */
 export const KNOW_PCT = [0, 33, 66, 100];
@@ -66,8 +68,10 @@ function capsKnown(g: GameState, p: Player): boolean {
   const nr = nationRepMem(g, p.nation) << 16 >> 16;
   return Math.trunc(nr / 5) * Math.min(255, p.caps ?? 0) > 8.5;
 }
-/** 0x4cf5a0 → kontraktens klub (+4): moderklubben for en udlejet, 0 uden kontrakt */
-const contractClub = (p: Player): number => (p.club ? (p.loan?.from ?? p.club) : 0);
+/** 0x4cf5a0 → kontraktens klub (+4): moderklubben for en udlejet, en B-holdsspillers kontraktklub (Player.cmCon, cmBTeam.ts), 0 uden kontrakt */
+const contractClub = (p: Player): number => (p.club ? (p.loan?.from ?? p.cmCon ?? p.club) : 0);
+/** 0x540a50(klub, &ud, 1): B-hold-partneren (moderklub ↔ B-hold, cmBTeam.ts) – 0 uden partner (og for klub 0) */
+const linked = (g: GameState, c: number): number => (c ? linkedClub(g, c)?.other ?? 0 : 0);
 /** nation +0x88: antal indlæste spillere af nationaliteten (0x524d70) – fælles optælling (cmN88.ts, følger med gem) */
 const nat88 = (g: GameState, n: number): number => natPlayers(g, n);
 /** 0x7c6e30 (spiller, klub): 0 i klubben nu, ellers år siden han sidst spillede der (spillerhistorikken 0x7c3e40), −1 aldrig.
@@ -113,15 +117,18 @@ export function floorLevel_5b06e0(g: GameState, m: Mgr, p: Player): number {
   if (p.nation !== undefined && p.nation >= 0 && (world > 0x1482 || capsKnown(g, p))) return 3;
   if (pc && pc === m.club) return 3;
   if (sameNt(p, m)) return 3;
-  // kontraktens klub = managerens (også 0 = 0: en manager uden klub kender de kontraktløse); B-hold-kæden 0x540a50 giver 0 hos os, så
-  // "kædens klub = managerens" holder kun for en manager uden klub (0x5b0840/0x5b086a)
-  if (!m.club) return 3;
-  if (contractClub(p) === m.club) return 3;
-  if (pc && clubDiv(g, m.club) === clubDiv(g, pc)) return 2;                                    // [esp+0x13]
+  // 0x5b0800: kontraktens klub = managerens (også 0 = 0: en manager uden klub kender de kontraktløse); 0x5b0840/0x5b086a: B-hold-partneren
+  // 0x540a50 af spillerens klub / af kontraktens klub = managerens klub – partneren er 0 uden B-hold, så en manager UDEN klub kender alle
+  // undtagen spillere i klubber med B-hold-partner (spanske/tyske/portugisiske moderklubber og B-hold, hvor også kontraktklubben har en partner)
+  const kc = contractClub(p);
+  if (kc === m.club) return 3;
+  if (pc && linked(g, pc) === m.club) return 3;
+  if (kc && linked(g, kc) === m.club) return 3;
+  if (m.club && pc && clubDiv(g, m.club) === clubDiv(g, pc)) return 2;                          // [esp+0x13]
   const pcn = clubNat(g, pc), mcn = clubNat(g, m.club);
   const big = cur > 0x109a, adult = big || ageOn(p.dob, g.date) > 0x15;
-  if (pc && mcn === pcn && adult) return big ? 2 : 1;                                             // [esp+0x14]
-  if ((p.nation === m.nat || mcn === p.nation) && adult) return big ? 2 : 1;                      // [esp+0x15] / [esp+0x16]
+  if (m.club && pc && mcn === pcn && adult) return big ? 2 : 1;                                   // [esp+0x14]
+  if ((p.nation === m.nat || (!!m.club && mcn === p.nation)) && adult) return big ? 2 : 1;        // [esp+0x15] / [esp+0x16]
   if (pc && pcn === m.nat) return big ? 1 : 0;                                                    // [esp+0x17]
   return 0;
 }
@@ -142,6 +149,7 @@ export function cmKnowLevel(g: GameState, p: Player): number {
     if (contractClub(p) === m.club) return 3;
   }
   if (sameNt(p, m)) return 3;
+  if (m.club && p.club && linked(g, p.club) === m.club) return 3;                               // 0x5b0392
   return tableLevel(g, p);
 }
 
