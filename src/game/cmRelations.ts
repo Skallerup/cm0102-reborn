@@ -124,6 +124,33 @@ export function clubAddDis(c: Club | null | undefined, t: number, flag: boolean,
   if (!c || !t) return;
   addTo(c.cmPrefs ??= Array(6).fill(0), 3, 0, t, flag, rand);
 }
+/** formanden (club +0xbf): databasens staff-id g.cmChairId[klub] (nye spil fra v0.48.133 – ældre spil uden det: null, som før). Med stabens
+ *  hukommelse (cmStaffMem) kun, når han er indlæst (cmExtra-personen med samme cmId – ellers er +0xbf NULL); s = personen (+0x56..+0x5d) eller
+ *  null uden stabens hukommelse. Hans præferencepost +0x65 er g.cmChairPrefs[klub] (databasens id'er; den, 0x587600/§15 læser). */
+const chairIdx = new WeakMap<GameState, Map<number, Staff>>();
+export function chairOf(g: GameState, club: number): { id: number; s: Staff | null } | null {
+  const id = g.cmChairId?.[club];
+  if (!id) return null;
+  let m = chairIdx.get(g);
+  if (!m) {
+    m = new Map();
+    for (const s of Object.values(g.staff)) if (s.cmExtra && s.cmId !== undefined) m.set(s.cmId, s);
+    chairIdx.set(g, m);
+  }
+  const s = m.get(id) ?? null;
+  if (g.cmStaffMem && !s) return null;
+  return { id, s };
+}
+/** 0x547810(t, formand) / 0x547840(t, formand): formandens yndlinge +0x1c.. / uvenner +0x28.. rummer t */
+export const chairFavours = (g: GameState, club: number, t: number) => !!chairOf(g, club) && has3(g.cmChairPrefs?.[club], FAV_PERSON, t);
+export const chairDislikes = (g: GameState, club: number, t: number) => !!chairOf(g, club) && has3(g.cmChairPrefs?.[club], DIS_PERSON, t);
+/** 0x547af0(formand, t, flag): formanden får t som uven (en yndling t fjernes i stedet); ikke sig selv. Posten oprettes ved første skrivning
+ *  (alle databasens personer har en i originalen) */
+export function chairAddDis(g: GameState, club: number, t: number, flag: boolean, rand: (n: number) => number): void {
+  const ch = chairOf(g, club);
+  if (!ch || !t || ch.id === t) return;
+  addTo((g.cmChairPrefs ??= {})[club] ??= Array(12).fill(0), DIS_PERSON, FAV_PERSON, t, flag, rand);
+}
 /** 0x547bd0(klub, t) */
 export const clubRemoveFav = (c: Club | null | undefined, t: number) => { if (c) clear3(c.cmPrefs, 0, t); };
 

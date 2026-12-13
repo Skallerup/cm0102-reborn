@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  addDisPerson, addFavClub, addFavPerson, addDisClub, captainRel, clubAddFav, clubDislikes, clubFavours, cmRelDaily, cmRelNewGame, dislikesClub,
+  addDisPerson, addFavClub, chairAddDis, chairDislikes, chairFavours, chairOf, addFavPerson, addDisClub, captainRel, clubAddFav, clubDislikes, clubFavours, cmRelDaily, cmRelNewGame, dislikesClub,
   dislikesPerson, fadeRelations, favoursClub, favoursPerson, matchRelOf, removeDisPerson, removeFavClub, removeFavPerson,
 } from '../src/game/cmRelations';
 import { createGame, type WorldData } from '../src/game/newgame';
@@ -34,6 +34,19 @@ describe('primitiverne 0x547a10/0x547af0/0x547c10/0x547c50', () => {
     expect(dislikesPerson(o, 6)).toBe(true); expect(favoursPerson(o, 6)).toBe(false);
     removeDisPerson(o, 6); expect(dislikesPerson(o, 6)).toBe(false);
     addFavPerson(o, 2, false, none); removeFavPerson(o, 2); expect(favoursPerson(o, 2)).toBe(false);
+  });
+  it('formanden (club +0xbf): 0x547af0/0x547810/0x547840 på g.cmChairPrefs, kun med g.cmChairId (ældre spil: intet)', () => {
+    const g = { staff: {}, cmChairPrefs: { 5: [0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0] } } as unknown as GameState;
+    chairAddDis(g, 5, 7, true, none); expect(chairFavours(g, 5, 7)).toBe(false);
+    expect(g.cmChairPrefs![5].slice(6, 9)).toEqual([7, 0, 0]);
+    g.cmChairId = { 5: 99, 6: 98 };
+    expect(chairOf(g, 5)).toEqual({ id: 99, s: null });
+    expect(chairFavours(g, 5, 7)).toBe(true);
+    chairAddDis(g, 5, 7, true, none); expect(chairFavours(g, 5, 7)).toBe(false); expect(chairDislikes(g, 5, 7)).toBe(false);
+    chairAddDis(g, 5, 7, true, none); expect(chairDislikes(g, 5, 7)).toBe(true);
+    chairAddDis(g, 5, 99, true, none); expect(chairDislikes(g, 5, 99)).toBe(false);
+    chairAddDis(g, 6, 4, true, none); expect(g.cmChairPrefs![6].slice(9, 12)).toEqual([4, 0, 0]);
+    g.cmStaffMem = true; expect(chairOf(g, 6)).toBe(null);
   });
   it('klubberne 0x547d90/0x547e70/0x547f50 og klubbens personer 0x547870 (intet, hvis klubben har personen i den modsatte liste)', () => {
     const club = { id: 50, cmPrefs: [0, 0, 0, 0, 0, 0] } as unknown as Club;

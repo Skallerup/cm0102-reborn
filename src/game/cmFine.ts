@@ -23,7 +23,7 @@ import { ageOn, addDays } from './dates';
 import { addNews, squad } from './state';
 import { asOwner, isHumanClub } from './humans';
 import { cmDiscLogic, cmContractOf, cmFlagSet, cmGenerated, cmRand, clubRepMem, curRep, repMemOf, statusCode, wantsToLeave, withFlagCtx } from './cmPlayerData';
-import { addDisClub, addDisPerson, favoursPerson, managerStaff, personKey } from './cmRelations';
+import { addDisClub, addDisPerson, chairAddDis, chairOf, favoursPerson, hidOf, managerStaff, personKey } from './cmRelations';
 import { npShown } from './cmStaffInit';
 import { newRec } from './cmBoard';
 import { coachSlots } from './cmCoachSlots';
@@ -174,7 +174,8 @@ function fineNews(g: GameState, p: Player, why: number, react: 0 | 1 | 2, sev: n
  *  0x547af0(spiller, manager +0xcf, 1); computerens klub (0x600a50(klub,1,1,0,0) = 0) 0x547af0(manager, spiller, 1); truppens 50 pladser
  *  (+0xd7) rand(Loyalty +0x59) ≠ 0 og rand(Professionalism +0x5b) = 0 → 0x547af0(holdkammerat, spiller, 1); formanden +0xbf 0x547af0(formand,
  *  spiller, 1). Slutdatoen (0x419a15): art 4 i dag + 2 + rand(31), ellers i dag + 21 + rand(150); 0x4190d0 sender ham tilbage dagen efter.
- *  Menneskets manager og formanden har ingen person hos os (kaldene til dem udelades som i 0x5a65dd); nyheden 0x419ad0 er spillets awol.gone.
+ *  Menneskets manager har ingen person hos os (kaldet til ham udelades som i 0x5a65dd); formanden = chairAddDis (g.cmChairPrefs; ældre spil uden
+ *  g.cmChairId: intet som før); nyheden 0x419ad0 er spillets awol.gone.
  *  Vores skade og udeblivelsen deler én plads: en skadet spiller får omdømme og uvenner, men ingen udeblivelse. */
 export function goAwol(g: GameState, p: Player, rand: (n: number) => number, kind = 0): void {
   if (cmGenerated(g, p) || p.injury?.key === 'awol') return;                   // 0x41988b / 0x4198a2
@@ -191,6 +192,7 @@ export function goAwol(g: GameState, p: Player, rand: (n: number) => number, kin
       if (t === p) continue;
       if (rand(sh(t, 'loyalty')) !== 0 && rand(sh(t, 'professionalism')) === 0) addDisPerson(t, personKey(p), true, rand);
     }
+    chairAddDis(g, club, personKey(p), true, rand);                            // 0x4199ef: 0x547af0(formand, spiller, 1)
   }
   const days = kind === 4 ? 2 + rand(31) : 21 + rand(150);
   if (p.injury) return;
@@ -337,7 +339,10 @@ export function cmFinePlayer(g: GameState, p: Player, sev: FineSev, reason: numb
         const half = Math.trunc(prof() / 2);
         if (rand(half) === 0) addDisClub(g, p, club, true, rand);              // 0x547e70(staff, klub, 1)
         rand(half);                                                             // 0x547af0(staff, manager, 1): menneskets manager har ingen staffpost
-        // 0x5a6633: formanden (club +0xbf) får spilleren som uven ved rand(formandens Temperament) = 0 – formanden er ingen person hos os
+        // 0x5a6633: formanden (club +0xbf) får spilleren som uven ved rand(formandens Temperament +0x5d) = 0 (0x547af0(formand, staff, 1));
+        // uden formandens person (ældre spil uden g.cmChairId, eller ingen stabshukommelse) intet som før
+        const chr = chairOf(g, club);
+        if (chr?.s && rand(hidOf(chr.s, 'temperament')) === 0) chairAddDis(g, club, personKey(p), true, rand);
         if (sev === 1 && (rand(prof()) !== 0 || rand(2) !== 0)) return ok;     // 0x5a6660: en advarsel – ingen protest og ingen post
         const pk = p.id, myRep = curRep(p), crep = clubRepMem(g, club);
         for (const t of squad(club)) {                                          // 0x5a6691: truppens 50 pladser (club +0xd7)

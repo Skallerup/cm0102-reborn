@@ -50,14 +50,15 @@
 //            rand(Professionalism) < rand(20) → −5.
 //   Computerens svar 0x735870 type 0x1f (0x7366c4): transferlistet → Confirm; kontrakt +0x3d > rand(100), vil ikke væk og +0x49 = 0 →
 //   rand(3) ≠ 0 Deny, ellers No Comment.
-// Formanden har ingen forhold hos os (cmRelations.ts), og menneskets manager har ingen staffpost – de led er altid falske.
+// Formanden: g.cmChairPrefs (chairFavours/chairDislikes, kun med g.cmChairId – ældre spil uden: falsk som før); menneskets manager har ingen
+// staffpost – det led er altid falsk.
 // Tilfældige tal: egne talrækker (cmRand) – spillets rng røres ikke.
 import type { GameState, Player } from './types';
 import { ATTRS, naturalRole } from './attributes';
 import { addNews, squad } from './state';
 import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { cmGenerated, cmMediaOn, cmAdjustMorale, cmContractOf, cmFlagSet, cmRand, curRep, staffJoined, wantsToLeave, withFlagCtx } from './cmPlayerData';
-import { addDisPerson, clubDislikes, clubFavours, FAV_PERSON, managerStaff, personKey, relHas } from './cmRelations';
+import { addDisPerson, chairDislikes, chairFavours, clubDislikes, clubFavours, FAV_PERSON, managerStaff, personKey, relHas } from './cmRelations';
 import { recipients_8d1da0 } from './cmNewsScope';
 import { newRec } from './cmBoard';
 import { windowOpen } from './transfers';
@@ -131,9 +132,11 @@ export function cmRumourAnswerEffects(g: GameState, p: Player, club: number, ans
       const fav = clubFavours(c, key), dis = !fav && clubDislikes(c, key);
       if (ans === 1) {
         if (fav) board(g, club, 100, 200); else if (dis) board(g, club, -100, -100);
+        if (chairFavours(g, club, key)) board(g, club, 250, 0); else if (chairDislikes(g, club, key)) board(g, club, -250, 0);   // 0x7419a7
         if (leaves(p)) upset(true); else cmAdjustMorale(p, 10, true, rand);
       } else {
         if (fav) board(g, club, -200, -500); else if (dis) board(g, club, 200, 500);
+        if (chairFavours(g, club, key)) board(g, club, -500, 0); else if (chairDislikes(g, club, key)) board(g, club, 200, 0);    // 0x7416ba
         if (leaves(p)) cmAdjustMorale(p, 10, true, rand); else upset(false);
       }
       continue;
