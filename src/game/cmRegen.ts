@@ -99,17 +99,37 @@ export function clubKey(g: GameState, adr: number): number {
   }
   return m.get(adr) ?? -1;
 }
-const isClub = (g: GameState, c: Club, ...adr: number[]) => adr.some((a) => clubKey(g, a) === c.id);
 /** 0x53d7f0: Spaniens 23 klubber (PL23 i cmClubLinks.ts) */
 const PL23 = [0x9d0120, 0x9d0134, 0x9d02e4, 0x9d02e8, 0x9d02ec, 0x9d02f0, 0x9d02f4, 0x9d02f8, 0x9d02fc, 0x9d0304, 0x9d0308, 0x9d030c, 0x9d0310,
   0x9d0314, 0x9d0318, 0x9d031c, 0x9d0320, 0x9d0324, 0x9d0328, 0x9d032c, 0x9d0330, 0x9d0334, 0x9d0338];
 const BASQUE_CLUBS = [0x9d0120, 0x9d0134, 0x9d0128, 0x9d01a0, 0x9d0124];   // Bilbao, Bilbao B, Real Sociedad, Real Sociedad B, Alavés
 
+/** 0x7ad0e0/0x7ad590's klubinddata (klub = klubtabellens id) – adskilt, så skyggen (scripts/regen-shadow.ts) kan give hukommelsens */
+export interface RegenClubEnv {
+  /** de faste lande (0x9cf2e4 …) */
+  k: Record<string, number>;
+  /** 0x7ad0e0: klubtabellen i rækkefølge ([0xae23b4], [0xae235c] − 2·[0xae2350]) */
+  ids(): number[];
+  /** 0x7acfc0: landets klubliste (PLAYER_REGEN [+0][land]) */
+  list(n: number): number[];
+  exists(c: number): boolean;
+  /** +0x53 */ nation(c: number): number;
+  /** +0x80 */ rep(c: number): number;
+  /** +0x7f (s8) */ fac(c: number): number;
+  /** 0x53c590(klub, 0, 0) (s8) */ squadN(c: number): number;
+  /** 0x540a50(klub, &f, 1) ≠ 0 og f = 0: reserveholdet */ reserve(c: number): boolean;
+  /** +0x57 ≠ 0 og divisionens turnering findes ([0xadadfc]) */ divComp(c: number): boolean;
+  /** +0x57 = Turkish Premier Division ([0x9cf8d8]) */ turkTop(c: number): boolean;
+  /** 0x600a50(klub, 1, 1, 0, 0) */ human(c: number): boolean;
+  /** [0xae2d14] + 6·klub + 4 (s8) */ mood(c: number): number;
+  /** +0xcf → +0x69: ikke-spillerpostens +0x22 og 0x544410(+0x18) */ mgr(c: number): { b22: number; jp: number } | undefined;
+  /** klubbens id = en af de faste klubber ([0x9d0120] …) */ is(c: number, ...adr: number[]): boolean;
+}
+
 /** 0x53d980(person, land, 1) for en person med nation n og anden nation n2 uden kontrakt: 0 = landet er hans (også via landegrupperne) */
-function notOfNation(g: GameState, n: number, n2: number, nat: number): number {
+export function notOfNation(k: Record<string, number>, n: number, n2: number, nat: number): number {
   if (nat < 0) return 1;
   if (n === nat || (n2 >= 0 && n2 === nat)) return 0;
-  const k = K(g);
   const UK = [k.England, k.Scotland, k.Wales, k['Northern Ireland'], k['Republic of Ireland']];
   if (UK.includes(nat) && (UK.includes(n) || (n2 >= 0 && UK.includes(n2)))) return 0;
   if (n >= 0 && (nat === k.Australia || nat === k['New Zealand']) && (n === k.Australia || n === k['New Zealand'])) return 0;
@@ -130,49 +150,54 @@ const squadCount = (_g: GameState, c: Club) => squad(c.id).filter((p) => !p.virt
 
 /** 0x8ce990 can_club_bid_for_player for en ny klubløs regen (ingen bud, lister eller handler endnu): Saudi-Arabien, de spanske/baskiske og de
  *  tyrkiske regler */
-function canSign(g: GameState, r: RegenView, c: Club): boolean {
-  const k = K(g);
-  if (r.nation === k['Saudi Arabia'] && c.nation !== r.nation) return false;                       // 0x8ce9ce
-  if (c.nation === k.Spain && isClub(g, c, ...PL23) && notOfNation(g, r.nation, r.n2, k['Pays Basque'])) return false;   // 0x8ceba4
-  if (c.nation === k.Turkey && g.comps[c.league]?.name !== 'Turkish Premier Division' && notOfNation(g, r.nation, r.n2, c.nation)) return false;
-  if (isClub(g, c, 0x9d0128, 0x9d01a0) && r.nation === k.Spain && r.n2 !== k['Pays Basque']) return false;     // 0x8ceca9
+export function regenCanSign(e: RegenClubEnv, r: RegenView, c: number): boolean {
+  const k = e.k, nat = e.nation(c);
+  if (r.nation === k['Saudi Arabia'] && nat !== r.nation) return false;                         // 0x8ce9ce
+  if (nat === k.Spain && e.is(c, ...PL23) && notOfNation(k, r.nation, r.n2, k['Pays Basque'])) return false;   // 0x8ceba4
+  if (nat === k.Turkey && !e.turkTop(c) && notOfNation(k, r.nation, r.n2, nat)) return false;
+  if (e.is(c, 0x9d0128, 0x9d01a0) && r.nation === k.Spain && r.n2 !== k['Pays Basque']) return false;     // 0x8ceca9
   return true;
 }
 
 export interface RegenView { nation: number; n2: number; pa: number; ca: number; rep: [number, number, number] }
 
 /** 0x7ad220(regen, klub, truppens størrelse): klubbens score for regen'en (rand af en 16-bit sum) */
-function scoreClub(g: GameState, r: RegenView, c: Club, squadN: number, rand: Rand): number {
-  const rep = repOf(g, c), cur = r.rep[1], fac = s16(c.facilities << 24 >> 24);
+function scoreClub(e: RegenClubEnv, r: RegenView, c: number, squadN: number, rand: Rand): number {
+  const rep = e.rep(c), cur = r.rep[1], fac = e.fac(c);
   let s = rep - Math.abs(cur - rep) - Math.abs(s16(r.pa * 50) - rep) - Math.abs(s16(r.ca * 50) - rep) + 5000;
   if (r.pa > rand(20) + 100) {
     if (fac === 20) s += ftol(rep / 2) + 7000;
     else if (rand(fac) > rand(20)) s += ftol(rep / 2) + (fac + 100) * 50;
   }
-  const human = isHumanClub(c.id);
-  if (r.pa > 50 && divComp(g, c)) {
-    if (human && r.pa > 120) { const mood = (g.cmClubMood?.[c.id] ?? 0) << 24 >> 24; if (mood < 0) s += 500; else if (mood === 0) s += 250; }
+  const human = e.human(c);
+  if (r.pa > 50 && e.divComp(c)) {
+    if (human && r.pa > 120) { const mood = e.mood(c); if (mood < 0) s += 500; else if (mood === 0) s += 250; }
     if (rep > 5750) s += squadN < 40 ? 1000 : squadN < 45 ? 750 : 250;
     else if (rep > 4250) s += squadN < 35 ? 750 : squadN < 40 ? 500 : 250;
     else s += 250;
   }
-  const mgr = c.manager > 0 ? g.staff[c.manager] : undefined;
-  if (mgr?.cmNp && !human) {
-    const b22 = mgr.cmNp[0x22 - 0x0e] << 24 >> 24;
+  const mgr = e.mgr(c);
+  if (mgr && !human) {
+    const b22 = mgr.b22;
     s += (b22 - 10) * 30;
-    const jp = npShown(mgr, 0x18) ?? 10;
+    const jp = mgr.jp;
     if (r.pa > rand(75) + 100) s += (jp - 10) * 60;
     if (jp + b22 + fac > 40 && rep > 4250 && r.pa > 80) { if (s16(s) < s16(rep)) s = rep; else s += 250; }
   } else if (human) {
     s += 200;
     if (r.pa > 120) { if (fac === 20 && s16(s) < s16(rep)) s = rep; s += fac * 25; }
   }
-  const k = K(g);
-  if (r.nation === c.nation) s += 1000;
-  if (isClub(g, c, 0x9d0430, 0x9d0434, 0x9d043c)) {                  // Swansea, Cardiff, Wrexham
+  const k = e.k, nat = e.nation(c);
+  if (r.nation === nat) s += 1000;
+  if (e.is(c, 0x9d0430, 0x9d0434, 0x9d043c)) {                     // Swansea, Cardiff, Wrexham
     if (r.nation === k.Wales) s += 1000; else if (r.nation === k.England) s -= 750;
   }
-  if (c.nation === k.England && (r.nation === k.Wales || r.nation === k.England)) s -= 750;
+  // 0x7ad527: en SKOTSK klub ([0x9cf45c]) – walisisk/engelsk regen −750, skotsk +1000 (oven i +1000 for landet). Før stod England her
+  // (engelske regens fik −750 hos alle engelske klubber): skyggen ph-7abac0-keep-snap 82-2002 46/175 klubrand forskudt 750
+  if (nat === k.Scotland) {
+    if (r.nation === k.Wales || r.nation === k.England) s -= 750;
+    else if (r.nation === k.Scotland) s += 1000;
+  }
   return rand(s16(s));
 }
 
@@ -185,17 +210,15 @@ function clubIds(g: GameState): number[] {
 }
 
 /** 0x7ad0e0: den bedste klub (score > −25000) blandt klubberne i regen'ens land (0x53d980), ikke B-hold, under 50 i truppen */
-function pickBest(g: GameState, r: RegenView, rand: Rand): Club | undefined {
-  let best: Club | undefined, top = -25000;
-  for (const id of clubIds(g)) {
-    const c = g.clubs[id];
-    if (!c || notOfNation(g, r.nation, r.n2, c.nation)) continue;
-    const l = linkedClub(g, c.id);
-    if (l && !l.first) continue;                                                           // 0x540a50: reserveholdet
-    if (r.n2 === K(g)['Pays Basque'] && !isClub(g, c, ...BASQUE_CLUBS)) continue;
-    const n = squadCount(g, c);
-    if (!canSign(g, r, c) || n >= 50) continue;
-    const v = s16(scoreClub(g, r, c, n, rand));
+export function regenPickBest(e: RegenClubEnv, r: RegenView, rand: Rand): number | undefined {
+  let best: number | undefined, top = -25000;
+  for (const c of e.ids()) {
+    if (!e.exists(c) || notOfNation(e.k, r.nation, r.n2, e.nation(c))) continue;
+    if (e.reserve(c)) continue;                                                            // 0x540a50: reserveholdet
+    if (r.n2 === e.k['Pays Basque'] && !e.is(c, ...BASQUE_CLUBS)) continue;
+    const n = e.squadN(c);
+    if (!regenCanSign(e, r, c) || n >= 50) continue;
+    const v = s16(scoreClub(e, r, c, n, rand));
     if (v > top) { best = c; top = v; }
   }
   return best;
@@ -226,25 +249,50 @@ function nationList(g: GameState, n: number): number[] {
 }
 
 /** 0x7ad590: klubben fra landets liste (Wales/Irland – og Nordirland med rand(5) < 2 – bruger Englands) med højst rand(score) */
-function pickFromList(g: GameState, r: RegenView, rand: Rand): Club | undefined {
-  const k = K(g);
+export function regenPickFromList(e: RegenClubEnv, r: RegenView, rand: Rand): number | undefined {
+  const k = e.k;
   let n = r.nation;
   if (n === k.Wales || n === k['Republic of Ireland'] || (n === k['Northern Ireland'] && rand(5) < 2)) n = k.England;
-  let best: Club | undefined, top = -25000;
-  for (const id of nationList(g, n)) {
-    const c = g.clubs[id];
-    if (!c) continue;
-    if (r.n2 === k['Pays Basque'] && !isClub(g, c, ...BASQUE_CLUBS)) continue;
-    if (!canSign(g, r, c) || squadCount(g, c) >= 50) continue;
-    const rep = repOf(g, c);
+  let best: number | undefined, top = -25000;
+  for (const c of e.list(n)) {
+    if (!e.exists(c)) continue;
+    if (r.n2 === k['Pays Basque'] && !e.is(c, ...BASQUE_CLUBS)) continue;
+    if (!regenCanSign(e, r, c) || e.squadN(c) >= 50) continue;
+    const rep = e.rep(c);
     const v = s16(rand(s16(rep - Math.abs(r.rep[1] - rep) - Math.abs(r.pa * 50 - rep) - Math.abs(r.ca * 50 - rep) + 5000)));
     if (v > top) { best = c; top = v; }
   }
   return best;
 }
 
+/** spillets klubinddata (GameState) */
+const genvs = new WeakMap<GameState, RegenClubEnv>();
+function gameClubEnv(g: GameState): RegenClubEnv {
+  let e = genvs.get(g);
+  if (e) return e;
+  const C = (c: number) => g.clubs[c];
+  e = {
+    k: K(g), ids: () => clubIds(g), list: (n) => nationList(g, n), exists: (c) => !!C(c),
+    nation: (c) => C(c).nation, rep: (c) => repOf(g, C(c)), fac: (c) => s16(C(c).facilities << 24 >> 24),
+    squadN: (c) => squadCount(g, C(c)),
+    reserve: (c) => { const l = linkedClub(g, c); return !!l && !l.first; },
+    divComp: (c) => divComp(g, C(c)), turkTop: (c) => g.comps[C(c).league]?.name === 'Turkish Premier Division',
+    human: (c) => isHumanClub(c), mood: (c) => (g.cmClubMood?.[c] ?? 0) << 24 >> 24,
+    mgr: (c) => {
+      const cl = C(c), st = cl.manager > 0 ? g.staff[cl.manager] : undefined;
+      if (!st?.cmNp) return undefined;
+      return { b22: st.cmNp[0x22 - 0x0e] << 24 >> 24, jp: npShown(st, 0x18) ?? 10 };
+    },
+    is: (c, ...adr) => adr.some((a) => clubKey(g, a) === c),
+  };
+  genvs.set(g, e);
+  return e;
+}
+
 // ------------------------------------------------------------------------------------------------ 0x7abac0
 export interface CmRegenPlan { nation: number; n2: number; age: number; dob: string; ca: number; rep: [number, number, number]; club?: Club; contractEnd?: string;
+  /** 0x7a6f98: rand(4) = 0 → 0x547d90(regen, klub, 0) – klubben bliver hans yndlingsklub */
+  favClub?: boolean;
   /** 0x7ac76e–0x7ace62: spillerpostens nye bytes (offset → s8) – regenRecBytes */
   rb: Record<number, number> }
 
@@ -326,6 +374,23 @@ export function regenPreClub(env: RegenEnv, rec: RegenSeed, rand: Rand, recByte:
   return { nation, n2, pa, age, dob, ca, home, cur, world, loaded, rb };
 }
 
+/** 0x7ace65–0x7acf5c: klubben – under 19 i et indlæst land med rand(4) ≠ 0 den bedste (0x7ad0e0), ellers (ikke indlæst og rand(15) ≠ 0, eller
+ *  rand(10) = 0) landets liste (0x7ad590) */
+export function regenClub(e: RegenClubEnv, age: number, loaded: boolean, view: RegenView, rand: Rand): number | undefined {
+  if (age < 19 && loaded && rand(4) !== 0) return regenPickBest(e, view, rand);
+  if ((!loaded && rand(15) !== 0) || rand(10) === 0) return regenPickFromList(e, view, rand);
+  return undefined;
+}
+
+/** player_regen_sign_for_club 0x7a6f10's rand (efter værdien 0x4d0c60 og 0x540980, ingen rand): rand(4) = 0 → yndlingsklubben 0x547d90 (0x7a6f98);
+ *  staff +0x46 = under 19 (staff +0x18) om 2 år, ellers om 1 + rand(6) år (0x7a7020); dagen rand(28) + 1 (0x7a6fed/0x7a7040) i landets
+ *  sæsonslutmåned (0x4d45f0). Før manglede rand(4) – dato-randene var forskudt ét træk (skyggen ph-7abac0-keep-snap 113/113 med klub) */
+export function regenSign(age: number, year: number, rand: Rand): { fav: boolean; y: number; day: number } {
+  const fav = rand(4) === 0;
+  const y = age < 19 ? year + 2 : year + rand(6) + 1;
+  return { fav, y, day: rand(28) + 1 };
+}
+
 export function cmRegenPlan(g: GameState, rec: RegenSeed, id: number): CmRegenPlan {
   const rand = cmRand(g.seed ?? 0, dayNo(g.date), id, 0x7abac0);
   const year = +g.date.slice(0, 4);
@@ -336,15 +401,14 @@ export function cmRegenPlan(g: GameState, rec: RegenSeed, id: number): CmRegenPl
   let { home, cur, world } = pre;
   const view: RegenView = { nation, n2, pa, ca, rep: [home, s16(cur), world] };
   // 0x7ace65: klubben
-  let club: Club | undefined;
-  if (age < 19 && loaded && rand(4) !== 0) club = pickBest(g, view, rand);
-  else if ((!loaded && rand(15) !== 0) || rand(10) === 0) club = pickFromList(g, view, rand);
-  let contractEnd: string | undefined;
+  const cid = regenClub(gameClubEnv(g), age, loaded, view, rand);
+  const club: Club | undefined = cid === undefined ? undefined : g.clubs[cid];
+  let contractEnd: string | undefined, favClub = false;
   if (club) {
-    // 0x7a6f10: staff +0x46 = under 19 → om 2 år, ellers om 1 + rand(6) år; dagen rand(28) + 1 i landets sæsonslutmåned (0x4d45f0)
-    const y = age < 19 ? year + 2 : year + rand(6) + 1;
+    const sg = regenSign(age, year, rand);
+    favClub = sg.fav;
+    const y = sg.y, day = sg.day;
     const month = nationEndMonth(g.nations[club.nation]?.name);
-    const day = rand(28) + 1;
     const staffEnd = `${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;   // staff +0x46 (0x7a7061)
     // 0x7a7078 add_staff_contract 0x4c7950 → generate_initial_contract 0x85e960: staff +0x4e (databasens løn) er 0 for en regen (0x7a6f76) →
     // grenen 0x85ec97: er spillets start [0xdd6ec8] før i dag (0x85ecda), bliver udløbet i dag + 1 år (0x85edc0: +0x2f = år + 1, +0x2d = dagens
@@ -359,7 +423,7 @@ export function cmRegenPlan(g: GameState, rec: RegenSeed, id: number): CmRegenPl
     if (home > 1250) home = 1250;
     world = 1;
   }
-  return { nation, n2, age, dob, ca, rep: [home, cur, world], club, contractEnd, rb };
+  return { nation, n2, age, dob, ca, rep: [home, cur, world], club, contractEnd, rb, ...(favClub ? { favClub } : {}) };
 }
 
 /** puljepostens egenskabsbyte (s8): de interne fra cmInt, ellers den viste */

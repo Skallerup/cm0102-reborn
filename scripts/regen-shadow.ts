@@ -6,7 +6,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadSnap } from './ct-snap';
-import { regenPreClub, type RegenEnv } from '../src/game/cmRegen';
+import { regenPreClub, regenClub, regenSign, regenCanSign, notOfNation, type RegenEnv, type RegenClubEnv, type RegenView } from '../src/game/cmRegen';
+import type { CmCtx } from '../src/game/cmMem';
+import { GEN } from '../src/game/cmGen';
+import { GEN_CT } from '../src/game/cmGen/indexCt';
+import { registerImpl } from '../src/game/cmGen/x86';
+import { npShown } from '../src/game/cmBoard';
+import { KEY_NATION_GLOBALS } from '../src/game/cmKeyIds';
 import { regenRebalanceRec, REC_KEYS } from '../src/game/cmTraining';
 import type { RegenSeed } from '../src/game/types';
 
@@ -24,15 +30,53 @@ const env: RegenEnv = {
   k: { England: m.s32(0x9cf2e4), France: m.s32(0x9cf300), Germany: m.s32(0x9cf314), Italy: m.s32(0x9cf360), Spain: m.s32(0x9cf488),
     Holland: m.s32(0x9cf338), 'Pays Basque': m.s32(0x9cf424) },
 };
+// klub-adapter (0x7ad0e0/0x7ad590): klubtabellen [0xae23b4] (0x245 B), de oversatte primitiver (0x53c590 trup, 0x540a50 reserve, 0x600a50 menneske)
+// på billedet; CLUBOFF=1 springer klubdelen over
+const missing = new Map<number, number>();
+const cx = { m, rand: () => { throw new Error('rand i en klub-primitiv'); }, call: (a: number) => { missing.set(a, (missing.get(a) ?? 0) + 1); return 0; } } as unknown as CmCtx;
+for (const [kk, f] of Object.entries({ ...GEN, ...GEN_CT })) registerImpl(+kk, f as Parameters<typeof registerImpl>[1], true);
+const GF = { ...GEN, ...GEN_CT } as unknown as Record<number, (c: CmCtx, e: number, a: number[]) => number>;
+const CL = m.u32(0xae23b4), NCL = m.s32(0xae235c) - 2 * NN, cp = (c: number) => (CL + 0x245 * c) >>> 0;
+const SCR = 0x7fff0000;
+const kN: Record<string, number> = {};
+for (const [a, nm] of KEY_NATION_GLOBALS) kN[nm] = m.s32(a);
+const PRG = m.u32(0xb7434c);
+const cenv: RegenClubEnv = {
+  k: kN, ids: () => Array.from({ length: NCL }, (_, i) => i),
+  list: (n) => {
+    const out: number[] = [], L = m.u32(m.u32(PRG) + 4 * n);
+    if (!L) return out;
+    for (let nd = m.u32(L + 2), i = 0; nd && i < m.s16(L); nd = m.u32(nd + 6), i++) out.push(m.s32(m.u32(nd)));
+    return out;
+  },
+  exists: () => true,
+  nation: (c) => { const p = m.u32(cp(c) + 0x53); return p ? m.s32(p) : -1; },
+  rep: (c) => m.s16(cp(c) + 0x80), fac: (c) => s8(m.u8(cp(c) + 0x7f)),
+  squadN: (c) => s8(GF[0x53c590](cx, 0, [cp(c), 0, 0])),
+  reserve: (c) => { m.w32(SCR, 0); return GF[0x540a50](cx, 0, [cp(c), SCR, 1]) !== 0 && m.u32(SCR) === 0; },
+  divComp: (c) => { const d = m.u32(cp(c) + 0x57); return !!d && m.u32(m.u32(0xadadfc) + 4 * m.s32(d)) !== 0; },
+  turkTop: (c) => { const d = m.u32(cp(c) + 0x57); return !!d && m.s32(d) === m.s32(0x9cf8d8); },
+  human: (c) => GF[0x600a50](cx, 0, [cp(c), 1, 1, 0, 0]) !== 0,
+  mood: (c) => s8(m.u8(m.u32(0xae2d14) + 6 * c + 4)),
+  mgr: (c) => {
+    const st = m.u32(cp(c) + 0xcf), np = st ? m.u32(st + 0x69) : 0;
+    return np ? { b22: s8(m.u8(np + 0x22)), jp: npShown(m.s16(np + 4), m.u8(np + 0x18)) } : undefined;
+  },
+  is: (c, ...adr) => adr.some((a) => m.s32(a) === c),
+};
+let clubBad = 0, clubRandBad = 0, xBad = 0;
+const sign = { n: 0, fav: 0, favBad: 0, noPref: 0, dateBad: 0 };
+const rest: Record<string, number> = {};
 // rand-segmenterne
-const segs: { n: number; at: number; v: number }[][] = [];
+const segs: { n: number; at: number; v: number }[][] = [], csegs: { n: number; at: number; v: number }[][] = [];
 let inPre = false;
 for (const l of readFileSync(join(dir, `log-${tag}.txt`), 'utf8').split('\n')) {
   if (!l.startsWith('R ')) continue;
   const [, n, at, , v] = l.split(' ');
   const a = parseInt(at, 16), pre = a >= 0x7abac0 && a < 0x7ace65;
-  if (pre && !inPre) segs.push([]);
+  if (pre && !inPre) { segs.push([]); csegs.push([]); }
   if (pre) segs[segs.length - 1].push({ n: +n, at: a, v: +v });
+  else if (csegs.length) csegs[csegs.length - 1].push({ n: +n, at: a, v: +v });
   inPre = pre;
 }
 const PR = m.u32(0xb7434c), Q = m.u32(PR + 0x10), P = m.u32(PR + 0x3c), S = m.u32(0xae23bc);
@@ -80,6 +124,58 @@ for (let i = 0; i < segs.length; i++) {
   const by = mp.s16(st + 0x12), bd = mp.s16(st + 0x10);
   const dobO = new Date(Date.UTC(by, 0, 1 + bd)).toISOString().slice(0, 10);
   cmp('dob', +r.dob.replaceAll('-', ''), +dobO.replaceAll('-', ''));
+  if (!process.env.CLUBOFF) {
+    // regen'ens nationer i staffposten (0x8ce990/0x53d980 læser dem) – til krydstjekket mod de oversatte
+    const st0 = S + 0x6e * id;
+    m.w32(st0 + 0x1a, r.nation >= 0 ? NAT + NS * r.nation : 0); m.w32(st0 + 0x1e, r.n2 >= 0 ? NAT + NS * r.n2 : 0);
+    const view: RegenView = { nation: r.nation, n2: r.n2, pa: r.pa, ca: r.ca, rep: [r.home, ((r.cur & 0xffff) << 16) >> 16, r.world] };
+    const cs = csegs[i];
+    let cj = 0, cbad = '';
+    const crand = (n: number) => {
+      const o = cs[cj++];
+      if (!o) { if (!cbad) cbad = `ekstra rand(${n}) efter ${cs.length}`; return 0; }
+      if (o.n !== n && !cbad) cbad = `klub-rand #${cj}: vi n=${n}, oraklet n=${o.n} @${o.at.toString(16)}`;
+      return o.v;
+    };
+    // krydstjek: håndportens 0x53d980/0x8ce990 mod de oversatte for alle klubber
+    if (process.env.XCHK) for (let c = 0; c < NCL; c++) {
+      const np = m.u32(cp(c) + 0x53);
+      const h1 = notOfNation(kN, r.nation, r.n2, np ? m.s32(np) : -1), t1 = GF[0x53d980](cx, 0, [st0, np, 1]) !== 0 ? 1 : 0;
+      if (h1 !== t1) { xBad++; if (xBad <= 5) console.log(`  x 53d980 klub ${c}: hånd ${h1} oversat ${t1}`); }
+      if (!h1) {
+        const h2 = regenCanSign(cenv, view, c), t2 = GF[0x8ce990](cx, m.u32(0xde1f54), [st0, cp(c), SCR, 0]) !== 0;
+        if (h2 !== t2) { xBad++; if (xBad <= 5) console.log(`  x 8ce990 klub ${c}: hånd ${h2} oversat ${t2}`); }
+      }
+    }
+    const ours = regenClub(cenv, r.age, r.loaded, view, crand);
+    const cpO = mp.u32(S + 0x6e * id + 0x39), theirs = cpO ? (cpO - CL) / 0x245 : undefined;
+    // 0x7a6f10 (vores klub = oraklets): rand(4) → yndlingsklubben, staff +0x46 (dag +0x46, år +0x48)
+    if (ours !== undefined && !cbad) {
+      const sg = regenSign(r.age, +year, crand);
+      const st1 = S + 0x6e * id, pref = m.u32(st1 + 0x65), prefP = mp.u32(st1 + 0x65);
+      const favO = prefP ? [4, 8, 12].some((o) => mp.u32(prefP + o) === cpO) : false;
+      const favPre = pref ? [4, 8, 12].some((o) => m.u32(pref + o) === cpO) : false;
+      sign.n++;
+      if (sg.fav) sign.fav++;
+      if (sg.fav !== (favO && !favPre)) { sign.favBad++; if (sign.favBad <= 4) console.log(`  yndling #${i}: vi ${sg.fav} oraklet ${favO} (før ${favPre}, pref ${pref.toString(16)}/${prefP.toString(16)})`); }
+      if (!pref) sign.noPref++;
+      const dy = mp.s16(st1 + 0x48), dd = mp.s16(st1 + 0x46);
+      if (dy !== sg.y) { sign.dateBad++; if (sign.dateBad <= 4) console.log(`  dato #${i}: vi år ${sg.y} dag ${sg.day}, oraklet +0x46 ${dd} +0x48 ${dy}`); }
+    }
+    const nx = cs[cj];
+    rest[nx ? nx.at.toString(16) : 'slut'] = (rest[nx ? nx.at.toString(16) : 'slut'] ?? 0) + 1;
+    if (cbad) clubRandBad++;
+    if (ours !== theirs || cbad) {
+      clubBad++;
+      if (clubBad <= 8) console.log(`  klub #${i} person ${id} alder ${r.age} indlæst ${r.loaded}: vi ${ours} oraklet ${theirs} ${cbad}`);
+    }
+    // 0x7a6f10 (oraklets klub): spilleren på truppens første ledige plads (+0xd7) og staff +0x39 – til de næste regens' 0x53c590
+    if (theirs !== undefined) {
+      const c0 = cp(theirs);
+      for (let k2 = 0; k2 < 50; k2++) if (!m.u32(c0 + 0xd7 + 4 * k2)) { m.w32(c0 + 0xd7 + 4 * k2, st0); break; }
+      m.w32(st0 + 0x39, c0);
+    }
+  }
   if (rbad) randBad++;
   if (rbad || diff.length) {
     bad++;
@@ -87,3 +183,7 @@ for (let i = 0; i < segs.length; i++) {
   }
 }
 console.log(`regens ${segs.length}: afvigende ${bad} (rand ${randBad}); felter ${JSON.stringify(fails)}`);
+if (!process.env.CLUBOFF) {
+  console.log(`klub: afvigende ${clubBad} (rand ${clubRandBad}); krydstjek ${xBad}; oraklets næste rand efter 0x7a6f10's ${JSON.stringify(rest)}; 0x7a6f10 ${JSON.stringify(sign)}`);
+  if (missing.size) console.log(`  ikke oversatte kald: ${[...missing].map(([a, n]) => `${a.toString(16)}×${n}`).join(' ')}`);
+}

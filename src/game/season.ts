@@ -8,6 +8,7 @@ import { initContractBytes } from './cmContractInit';
 import { cmVirtualOn } from './cmVirtual';
 import { cmShortlistOn, cmSlLoanBatchBegin, cmSlLoanBatchDirty, cmSlLoanBatchEnd, cmSlLoanEnded } from './cmShortlistGame';
 import { cmRetireOn } from './cmRetire';
+import { addFavClub } from './cmRelations';
 import { cmRegenDue, cmRegenPlan, repMem as cmRegenRepMem, STAFF_ATTRS } from './cmRegen';
 import { ATTRS } from './attributes';
 import { CM_INT_OFFSETS } from './playerInit';
@@ -406,6 +407,8 @@ function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[], mem?: number) 
     if (isHumanClub(club.id)) { const c = p.cmContract!; c.b4f = 0x60 | ((c.b4f ?? 0) & 0xf); }
   }
   addPlayer(p);
+  // 0x7a6f98: rand(4) = 0 → 0x547d90(regen, klub, 0) – klubben bliver hans yndlingsklub (skyggen ph-7abac0-keep-snap 82-2002: 25/25)
+  if (plan.favClub && club) addFavClub(g, p, club.id, false, () => 0);
   if (p.club && isHumanClub(p.club)) asOwner(p.club, () => knowFull(p.id));
 }
 const dayNo = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
