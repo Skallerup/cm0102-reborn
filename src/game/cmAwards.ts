@@ -526,14 +526,8 @@ function monthAwards(g: GameState, s: CmAwState, nation: string, defs: CmAwDef[]
       const comp = compOf(g, c[1] as Name);
       const def = defs[c[2] as number];
       if (!comp || !inWindow(def, m)) continue;
-      const two = addDays(g.date, -1 - 14);
-      let best = 0, bestClub = 0;
-      for (const r of leagueRows(g.comps[comp])) {
-        const k = mgrKey(g, r.club);
-        if (!k || mgrJoined(g, r.club) > two) continue;
-        const pts = s.mg[k]?.[0] ?? 0;
-        if (pts > best) { best = pts; bestClub = r.club; }
-      }
+      const cands = leagueRows(g.comps[comp]).map((r) => { const k = mgrKey(g, r.club); return { club: r.club, ok: !!k, joined: k ? mgrJoined(g, r.club) : '', pts: k ? s.mg[k]?.[0] ?? 0 : 0 }; });
+      const { club: bestClub, pts: best } = pickManagerOfMonth(cands, addDays(g.date, -1 - 14));
       if (bestClub) award(g, def, comp, [{ id: g.clubs[bestClub].manager, mgr: true, club: bestClub, name: mgrName(g, bestClub), v: best }], m, yr);
     } else if (c[0] === 'MP' || c[0] === 'MB') {
       // 0x767150(MONTH_RATINGS, maxAlder): prisens turnering (+9) → 0x768130, klubben = spillerens; 0x768130 + 0x7671c0(staff, 0, …) med klub 0
@@ -545,6 +539,13 @@ function monthAwards(g: GameState, s: CmAwState, nation: string, defs: CmAwDef[]
       if (p) award(g, def, comp, [{ id: p.id, club: c[0] === 'MP' ? p.club : 0, name: pname(p), v: mr.r[p.id][1] / mr.r[p.id][2] }], m, yr);
     }
   }
+}
+/** Staff_Records::find_manager_of_the_month 0x86f950: ligaens rækker i rækkefølge (+0xb1), klubbens manager (+0xcf) med klub (+0x39),
+ *  ankommet (+0x3e/+0x40) senest i dag − 2 uger (0x54cab0(2)), Staff_Records +0xce (månedens point) > bedste hidtil (første ved lige) */
+export function pickManagerOfMonth(cands: { club: number; ok: boolean; joined: string; pts: number }[], twoWeeksAgo: string): { club: number; pts: number } {
+  let pts = 0, club = 0;
+  for (const c of cands) if (c.ok && c.joined <= twoWeeksAgo && c.pts > pts) { pts = c.pts; club = c.club; }
+  return { club, pts };
 }
 /** MONTH_AWARD 0x766e10: pladserne fra (fra-måned, år) til (til-måned, år) – kun månederne i vinduet har en plads (0x7671c0) */
 function inWindow(def: CmAwDef, m: number): boolean {
@@ -1012,7 +1013,9 @@ function raiseRep(g: GameState, w: CmAwPlace, rep: [number, number]): void {
     const base = p.cmRepMem ?? p.cmRep ?? [p.rep * 2, p.rep * 2, p.rep * 2];
     let [r9, rb, rd] = base.map((x) => Math.trunc(x * 50));
     rd = Math.max(clamp(rd + Math.trunc(a4 * 0.05)), a4);
-    const same = g.clubs[p.club]?.nation === p.nation;
+    // 0x412f61: den OVERDRAGNE klubs land (+0x53) mod spillerens (+0x1a); klub 0 (månedens bedste spiller, 0x768130 → 0x7671c0(staff, 0))
+    // → altid den anden formel
+    const same = !!w.club && g.clubs[w.club]?.nation === p.nation;
     r9 = same ? Math.max(clamp(r9 + Math.trunc(a3 * 0.1)), a3) : Math.max(clamp(r9 + Math.trunc((a3 + a4) * 0.025)), Math.trunc(a3 / 2) + Math.trunc(a4 / 2));
     rb = Math.max(clamp(rb + Math.trunc(a3 * 0.1)), a3);
     p.cmRepMem = [repMemOf(r9), repMemOf(rb), repMemOf(rd)];

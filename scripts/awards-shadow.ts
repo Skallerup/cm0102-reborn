@@ -11,7 +11,7 @@ import { registerImpl, setCrt } from '../src/game/cmGen/x86';
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
 import '../src/game/sim';
-import { bestRated } from '../src/game/cmAwards';
+import { bestRated, pickManagerOfMonth } from '../src/game/cmAwards';
 import type { GameState } from '../src/game/types';
 
 const args = process.argv.slice(2);
@@ -58,6 +58,36 @@ registerImpl(0x768130, (cc, e, aa) => {
   console.log(`  768130 div ${div} maxAlder ${maxAge} n ${n}: exe ${ex - 1} spil ${pg - 1}${ex === pg ? '' : '  AFV'}`);
   return ret;
 }, true);
+// (c) skygge: Staff_Records::find_manager_of_the_month 0x86f950 (thiscall [0xdd7f00], (division-indeks)) mod cmAwards.pickManagerOfMonth på
+//     billedets rækker: [0xadadfc][div] +0x43 = 2 (liga), +0x3e rækker, +0xb1 (0x3b B, +0 klub), klub +0xcf manager, staff +0x39 klub,
+//     +0x3e/+0x40 ankommet (dag, år), 0x86f5b0(staff, 1) +0xce månedens point. Dato i dag − 2 uger.
+const MM: { n: number; eq: number; ne: string[] } = { n: 0, eq: 0, ne: [] };
+const f86f950 = ALL[0x86f950], f86f5b0 = ALL[0x86f5b0];
+const isoOf = (day: number, yr: number) => new Date(Date.UTC(yr, 0, 1 + day)).toISOString().slice(0, 10);
+const mmShadow: F = (cc, e, aa) => {
+  const comp = u32(u32(0xadadfc) + 4 * aa[0]);
+  const today = isoAt(0xae2c90), two = new Date(Date.parse(today) - 14 * 864e5).toISOString().slice(0, 10);
+  const cands: { club: number; ok: boolean; joined: string; pts: number }[] = [];
+  let ties = 0;
+  if (m.u8(comp + 0x43) === 2) {
+    const rows = u32(comp + 0xb1), n = m.s16(comp + 0x3e);
+    for (let i = 0; i < n; i++) {
+      const cp = u32(rows + 0x3b * i), sp = u32(cp + 0xcf);
+      const ok = !!sp && !!u32(sp + 0x39);
+      const rec = ok ? f86f5b0(cc, e, [sp, 1]) >>> 0 : 0;
+      cands.push({ club: m.s32(cp) + 1, ok: ok && !!rec, joined: ok ? isoOf(m.s16(sp + 0x3e), m.s16(sp + 0x40)) : '', pts: rec ? m.s32(rec + 0xce) : 0 });
+    }
+  }
+  const pg = pickManagerOfMonth(cands, two);
+  ties = cands.filter((x) => x.ok && x.joined <= two && x.pts === pg.pts && pg.pts > 0).length - 1;
+  const ret = f86f950(cc, e, aa) >>> 0;
+  const exClub = ret ? m.s32(u32(ret + 0x39)) + 1 : 0;
+  const exRowClub = ret ? (cands.find((_x, i) => u32(u32(u32(comp + 0xb1) + 0x3b * i) + 0xcf) === ret)?.club ?? 0) : 0;
+  MM.n++; if (exRowClub === pg.club) MM.eq++; else MM.ne.push(`div ${aa[0]}: exe klub ${exRowClub - 1} spil ${pg.club - 1}`);
+  console.log(`  86f950 div ${aa[0]} rækker ${cands.length} (kandidater ${cands.filter((x) => x.ok && x.joined <= two && x.pts > 0).length}, lige ${ties}): exe klub ${exRowClub - 1} (staff+0x39 klub ${exClub - 1}, point ${pg.pts}) spil ${pg.club - 1}${exRowClub === pg.club ? '' : '  AFV'}`);
+  return ret;
+};
+registerImpl(0x86f950, mmShadow, true);
 if (!process.env.NOPRE) {
   ALL[0x556240]?.(c, 0, []);
   ALL[0x9035a0]?.(c, 0, [1]);
@@ -65,6 +95,16 @@ if (!process.env.NOPRE) {
 }
 ALL[0x413540](c, u32(0xad9c60), [0xae2c90]);
 console.log(`0x413540: rand ${rlog.length} [${rlog.slice(0, 20).join(' ')}]`);
+// ALLDIV=1: 0x86f950 også på alle andre ligaer i billedet (+0x43 = 2) – flere lande end England (kun logikken; priserne findes ikke dér)
+if (process.env.ALLDIV) {
+  const tab = u32(0xadadfc), dd = u32(0xdd7f00);
+  for (let i = 0; i < Number(process.env.ALLDIV) || 0; i++) {
+    let cp = 0; try { cp = u32(tab + 4 * i); if (!cp || m.u8(cp + 0x43) !== 2 || m.s16(cp + 0x3e) <= 0 || m.s16(cp + 0x3e) > 40) continue; } catch { continue; }
+    if ([7, 8, 9, 10].includes(i)) continue;
+    mmShadow(c, dd, [i]);
+  }
+}
+console.log(`MONTH 0x86f950: ${MM.n} kald, ens ${MM.eq}, afv ${MM.ne.length}`);
 console.log(`MONTH 0x768130: ${MR.n} kald, ens ${MR.eq}, afv ${MR.ne.length}`);
 if (missing.size) console.log('ikke oversat:', [...missing].map(([a, n]) => `${a.toString(16)}×${n}`).join(' '));
 { const t = u32(0xad9c60); const arr = u32(t + 8); const o: string[] = []; for (let k = 0; k < 30; k++) { const p = u32(arr + 4 * k); if (p) o.push(`${k}:${p.toString(16)}/vt${u32(p).toString(16)}`); }
