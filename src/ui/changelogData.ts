@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.151',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Første spilledag kører mere jævnt på langsomme computere: spillernes værdier og stabens reservepulje regnes nu i mindre bidder.", en: "The first match day runs more smoothly on slow computers: player values and the staff reserve pool are now calculated in smaller chunks." },
+    ],
+  },
+  {
     version: '0.48.150',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

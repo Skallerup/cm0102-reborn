@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-13 – Skudt live (v0.48.151): Yield i cmNpAssignGen (spawnDueRegensGen) og cmValuesDailyGen/ApplyGen/GbpGen + cmValuesPersistGen; uddata-neutral, fp 2001-09-03 a9ced7cbd3b41627 uændret
 - 2026-12-13 – Skudt live (v0.48.150): playNationGen/story34Gen/cmFinalsDayGen/playMatchGen/selectFinalsGen: første slutrundekamp 15/7 byggede dayMem uden yield (~800 ms) → længste stræk 58 ms. fp uændret a9ced7cbd3b41627. Forslag: finance 138 ms, contractManager 133–149 ms
 - 2026-12-13 – Skudt live (v0.48.149): Generatorkæde cmContractDailyGen → contractDayPlayerGen → cmStoryDayGen → dayMemGen/buildMediaMemGen/buildSlWantMemGen/cmSlOfferInlineGen/buildSlMemGen (drain-indpakninger for synkrone stier, withFlagCtxGen). Længste stræk i kæden 195 → 81 ms. Rest: intlDailyGen ~800 ms (cmIntl). fp uændret a9ced7cbd3b41627
 - 2026-12-13 – Skudt live (v0.48.148): dayStep contracts.mediaMem/slWantMem/slMem + dayTick-levetegn i buildSlWantMem (ContinueInterrupted 'contracts 64/N' fra fejltjek 13/12; ingen regression siden v0.48.140, første dag ~11 s på Mac mini). fp uændret a9ced7cbd3b41627. Næste: dayMem/cmSlOfferInline som generatorer for yield
