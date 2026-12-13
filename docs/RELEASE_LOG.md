@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-13 – Skudt live (v0.48.140): 0x413540 kald+rand ens 788/448/379 (7671c0 m.fl. oversat). Nyhed 0xbe3 thanksNews_58a070 (0x86cb62 / 0x86c63b; +0x45=0, Loy>15, Prof>10, rand(Loy)>5) – 10 sprog. 0x412f00-skygge 36/36. fp 2001-09-03 uændret
 - 2026-12-13 – Skudt live (v0.48.139): classicMobile.css liggende: .cm-team to kolonner (styles.css flyttede kun .away, klassisk bræt har ingen .away)
 - 2026-12-13 – Skudt live (v0.48.139): 0x412f00 overdraget klub (0x412f61 land mod spillerens land, klub 0 → (a3+a4)·0,025): raiseRep bruger w.club. Månedens manager 0x86f950 skygget 12/12 ens (pickManagerOfMonth). fp 2001-09-03 uændret 789a860ac88f7a2f
 - 2026-12-13 – Skudt live (v0.48.138): 0x413540 priser: pr. prisvinder Shortlist_Manager 0x842c00 (0x412f00 @0x413069) via slOfferHooks.inline → cmSlOfferInline. Skygge awards-shadow: 24/24 ens (månedens spiller/unge). Billeder ph-413540-keep-snap. fp 2001-09-03 c530a4240168967e → 789a860ac88f7a2f (08-20 uændret)
