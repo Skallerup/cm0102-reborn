@@ -24,7 +24,8 @@ import { cmActive, cmLogic } from './cmPlayerData';
 import { clubSquadList } from './cmBTeam';
 import { isHumanClub } from './humans';
 import { cmGbp } from './cmMoney';
-import { cmValuesPersist } from './cmValuePersist';
+import { cmValuesPersistGen } from './cmValuePersist';
+import { drain, type DayGen } from './dayProgress';
 
 /** CM_VALUE_PERSIST=0: uden den vedvarende hukommelse (målinger/kontrol) */
 const PERSIST_OFF = typeof process !== 'undefined' && process.env?.CM_VALUE_PERSIST === '0';
@@ -88,7 +89,10 @@ export function cmValueAt(M: WantMem, st: number): number {
 }
 
 /** +0x52 (£) for spillerne i `players` (standard: alle med kontrakt) – nøgle = spiller-id */
-export function cmValuesGbp(g: GameState, players?: Iterable<Player>): Map<number, number> {
+export function cmValuesGbp(g: GameState, players?: Iterable<Player>): Map<number, number> { return drain(cmValuesGbpGen(g, players)); }
+/** (13/12, første dag: ~130 ms i ét stræk) cmValuesGbp som en dags generator: yield efter hukommelsens opbygning og for hver 400 spillere –
+ *  samme rækkefølge og tal (den synkrone = drain) */
+export function* cmValuesGbpGen(g: GameState, players?: Iterable<Player>): DayGen<Map<number, number>> {
   const all = [...(players ?? Object.values(g.players))].filter((p) => p.club && p.contract && !p.virtual);
   // klubberne uden for de valgte lande (ikke menneskets): den vedvarende hukommelse (cmValuePersist.ts – samme tal, bygges ikke hver gang)
   const active = new Set(g.activeNations ?? []), ps: Player[] = [], rest: Player[] = [];
@@ -96,20 +100,23 @@ export function cmValuesGbp(g: GameState, players?: Iterable<Player>): Map<numbe
     const home = p.loan?.from ?? p.club;
     (persistOn(g) && !isHumanClub(home) && !active.has(g.clubs[home]?.nation ?? -1) ? rest : ps).push(p);
   }
-  const out = rest.length ? cmValuesPersist(g, rest) : new Map<number, number>();
+  const out = rest.length ? yield* cmValuesPersistGen(g, rest) : new Map<number, number>();
   if (!ps.length) return out;
+  if (rest.length) yield;
   const clubs = new Set<number>();
   for (const p of ps) clubs.add(p.loan?.from ?? p.club);
   const M = cmValueMem(g, clubs);
-  for (const p of ps) { const st = M.W.staffOf(p); if (st) out.set(p.id, cmValueAt(M, st)); }
+  let i = 0;
+  for (const p of ps) { if (i++ % 400 === 0) yield; const st = M.W.staffOf(p); if (st) out.set(p.id, cmValueAt(M, st)); }
   return out;
 }
 
 /** Player.value = originalens +0x52 for spillerne (menneskets spillere med egen udbudspris cmAsk beholder den). Værdien 0 (kontrakten udløbet)
  *  skrives ikke – spillet viser ellers £0 for en spiller, der stadig er i klubben. */
-export function cmValuesApply(g: GameState, players?: Iterable<Player>): number {
+export function cmValuesApply(g: GameState, players?: Iterable<Player>): number { return drain(cmValuesApplyGen(g, players)); }
+export function* cmValuesApplyGen(g: GameState, players?: Iterable<Player>): DayGen<number> {
   if (!cmValueOn(g)) return 0;
-  const vals = cmValuesGbp(g, players);
+  const vals = yield* cmValuesGbpGen(g, players);
   let n = 0;
   for (const [id, v] of vals) {
     const p = g.players[id];
@@ -126,7 +133,9 @@ const dayOfYear = (iso: string) => { const y = +iso.slice(0, 4); return Math.rou
 
 /** Dagens 0x4c7ec5 (sim.ts, lige efter CONTRACT_MANAGER-porten): menneskets spillere hver dag, computerens på ulige dage i året – alle i
  *  hukommelsen (klubberne uden for de valgte lande via den vedvarende hukommelse, cmValuePersist.ts) */
-export function cmValuesDaily(g: GameState): number {
+export function cmValuesDaily(g: GameState): number { return drain(cmValuesDailyGen(g)); }
+/** cmValuesDaily som en dags generator (sim.ts newDayGen) – yield i cmValuesGbpGen/cmValuesPersistGen */
+export function* cmValuesDailyGen(g: GameState): DayGen<number> {
   if (!cmValueOn(g)) return 0;
   const odd = dayOfYear(g.date) % 2 !== 0;
   const ps: Player[] = [];
@@ -135,7 +144,7 @@ export function cmValuesDaily(g: GameState): number {
     if (odd || isHumanClub(p.loan?.from ?? p.club)) ps.push(p);
   }
   const t0 = performance.now();
-  const n = ps.length ? cmValuesApply(g, ps) : 0;
+  const n = ps.length ? yield* cmValuesApplyGen(g, ps) : 0;
   VALUE_STATS.days++; VALUE_STATS.ms += performance.now() - t0; VALUE_STATS.n += n;
   return n;
 }

@@ -26,6 +26,7 @@ import { cmClubEuroComp } from './cmFitnessGame';
 import { ATTRS } from './attributes';
 import { getMaxWage_5968d0 } from './cmMaxWage';
 import { K } from './cmFinance';
+import { drain, type DayGen } from './dayProgress';
 
 // ---- hash (to 32-bit FNV-lignende akkumulatorer; kommatal via deres 64 bit) ----
 let h1 = 0, h2 = 0;
@@ -252,7 +253,9 @@ const patchDate = (M: WantMem, iso: string) => {
 
 /** +0x52 (£) for spillerne `ps` (alle med kontrakt og klub, ikke menneskets) via den vedvarende hukommelse – samme tal som
  *  cmValueMem(g, klubberne) + cmValueAt */
-export function cmValuesPersist(g: GameState, ps: Player[]): Map<number, number> {
+export function cmValuesPersist(g: GameState, ps: Player[]): Map<number, number> { return drain(cmValuesPersistGen(g, ps)); }
+/** (13/12) cmValuesPersist som en dags generator: yield mellem bidder af klubberne (signaturerne, rettelserne, værdierne) – samme rækkefølge og tal */
+export function* cmValuesPersistGen(g: GameState, ps: Player[]): DayGen<Map<number, number>> {
   PERSIST_STATS.calls++;
   const byClub = new Map<number, Player[]>();
   for (const p of ps) { const c = p.loan?.from ?? p.club; let l = byClub.get(c); if (!l) byClub.set(c, l = []); l.push(p); }
@@ -261,7 +264,9 @@ export function cmValuesPersist(g: GameState, ps: Player[]): Map<number, number>
   const sc = scanOf(g), euro = euroOf(g), gsig = globalSig(g);
   let P = PERSIST.get(g);
   const sigs = new Map<number, number>(), pf = new Map<number, number>(), cf = new Map<number, number>();
-  for (const cid of byClub.keys()) sigs.set(cid, clubSig(g, cid, sc, euro, pf, cf));
+  let k = 0;
+  for (const cid of byClub.keys()) { if (++k % 150 === 0) yield; sigs.set(cid, clubSig(g, cid, sc, euro, pf, cf)); }
+  yield;
   if (P && P.gsig === gsig) {
     for (const [cid, s] of sigs) if (P.sig.get(cid) !== s) P.stale.add(cid);
     PERSIST_STATS.stale = P.stale.size;
@@ -276,23 +281,29 @@ export function cmValuesPersist(g: GameState, ps: Player[]): Map<number, number>
   } else {
     patchDate(P.M, g.date);
     // de uændrede klubber: spillernes felter og saldoen direkte i hukommelsen
+    k = 0;
     for (const cid of byClub.keys()) {
       if (P.stale.has(cid) || !P.sig.has(cid)) continue;
+      if (++k % 150 === 0) yield;
       const players = squad(cid).filter((p) => !p.loan).concat(sc.loanedOut.get(cid) ?? []);
       for (const p of players) { const s = pf.get(p.id)!; if (P.pf.get(p.id) !== s) { patchPlayer(g, P.M, p, cid); P.pf.set(p.id, s); PERSIST_STATS.patched++; } }
       if (g.cmFin && P.cf.get(cid) !== cf.get(cid)) { patchClub(g, P.M, cid, sc); P.cf.set(cid, cf.get(cid)!); PERSIST_STATS.fin++; }
     }
     lap('tPatch');
   }
+  yield;
   const out = new Map<number, number>();
   const small: number[] = [];
+  k = 0;
   for (const [cid, l] of byClub) {
     if (P.stale.has(cid) || !P.sig.has(cid)) { small.push(cid); continue; }
+    if (++k % 150 === 0) yield;
     for (const p of l) { const st = P.M.W.staffOf(p); if (st) out.set(p.id, cmValueAt(P.M, st)); }
   }
   lap('tVal');
   if (small.length) {
     PERSIST_STATS.small++; PERSIST_STATS.smallClubs += small.length;
+    yield;
     const Ms = cmValueMem(g, small);
     for (const cid of small) for (const p of byClub.get(cid)!) { const st = Ms.W.staffOf(p); if (st) out.set(p.id, cmValueAt(Ms, st)); }
     lap('tSmall');

@@ -22,7 +22,7 @@ import { storeSeasonRecords } from './clubHistory';
 import { storeCompRecords } from './compHistory';
 import { boardEventsSeason, isOriginal2001, noteLoanEnd } from './rules2001';
 import { recordsAfterMove, recordsSeasonEnd, retireIntoStaff } from './records';
-import { cmNpAssign } from './cmStaffRetire';
+import { cmNpAssignGen } from './cmStaffRetire';
 import { achievementsSeasonEnd, unlock } from './achievements';
 import { storyAdd, storySeasonEnd } from './story';
 import { finalOrder, promotionOrder, leagueRows } from './competitions';
@@ -360,13 +360,15 @@ function spawnRegenQueue() {
 }
 
 /** (den originale database i ægte tilstand) PLAYER_REGEN::process_regen_queue 0x7a65d0 hver dag (0x5cda7a): de forfaldne regens (cmRetire.ts) */
-export function spawnDueRegens() {
+export function spawnDueRegens() { drain(spawnDueRegensGen()); }
+/** (13/12) spawnDueRegens som en dags generator (sim.ts newDayGen): yield i reservepuljens løkke (cmNpAssignGen) – samme rækkefølge og tal */
+export function* spawnDueRegensGen(): DayGen {
   const g = gs();
   if (originalRegens() && g.regenQueue?.some((s) => !s.due || s.due <= g.date)) spawnRegenQueue();
   // (cmRegen.ts) køens forfaldne poster med puljens første spillerpost (0x7a65d0 → 0x7abac0)
   if (originalRegens() && g.cmRegenQ?.length) withRegenScan(g, () => { for (const { q, rec } of cmRegenDue(g)) spawnCmRegen(rec, q.id, q.s, q.mem); });
   // (cmStaffRetire.ts) 0x7a66bd: reservepuljens poster ud over 2 til aktive spillere på 31+
-  if (originalRegens() && g.cmNpRes) cmNpAssign(g);
+  if (originalRegens() && g.cmNpRes) yield* cmNpAssignGen(g);
 }
 
 /** 0x7abac0: en regen af puljens spillerpost rec på den pensioneredes plads (cmRegen.ts cmRegenPlan): spillerpostens bytes arves (de 13 af

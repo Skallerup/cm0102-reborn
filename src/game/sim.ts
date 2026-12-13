@@ -72,8 +72,8 @@ import { fixtureCodesOf, gameCrowd } from './engine/grid/gameInputs';
 import { cmEuroCatchUp, cmEuroDay, cmEuroNextSeason, cmEuroPlayDay, cmEuroGroupsDaily } from './cmEurope';
 import { compHooks, finHooks, intlHooks } from './hooks';
 import { cmCmOn, cmContractManagerDayGen } from './cmContractManager';
-import { cmReceivershipValues, cmValuesDaily } from './cmValueGame';
-import { cmContractsDailyGen, cmExpireOutsideDaily, cmSeasonDaily, endDueLoansDaily, freeAgentDrift, monthlyClubReps, seasonRollover, spawnDueRegens, youthIntake, youthPreview } from './season';
+import { cmReceivershipValues, cmValuesDailyGen } from './cmValueGame';
+import { cmContractsDailyGen, cmExpireOutsideDaily, cmSeasonDaily, endDueLoansDaily, freeAgentDrift, monthlyClubReps, seasonRollover, spawnDueRegensGen, youthIntake, youthPreview } from './season';
 import { cmMainNation, cmSeasonForNewNation, cmSeasonOn } from './cmSeason';
 import { cmRefreshTransferBudgets, cmTransferBudgetRaw, humanClubIds as cmHumanClubIds } from './cmBudget';
 import { cmInMemory, cmRetireDaily } from './cmRetire';
@@ -974,7 +974,7 @@ function* newDayGen(): DayGen {
   // PLAYER_REGEN (0x5cda73/0x5cda7a/0x5cdaa9, lige efter FinanceTable): pensioneringerne, regen-køen og dag 0/80/173/250's nye kandidater (cmRetire.ts)
   cmRetireDaily(g);
   yield;
-  spawnDueRegens();
+  yield* spawnDueRegensGen();
   yield;
   // 0x5cccd0's klubløkke (0x5cdcb4–0x5cdd6d: 0x844540, 0x83a730/0x83b6e0, 0x84a020 make_club_bids) kommer EFTER PLAYER_REGEN 0x7a59e0 (0x5cda73),
   // FinanceTable 0x59b9c0 (0x5cda66), 0x5ce2d0 (0x5cd9f1) og CONTRACT_MANAGER 0x4c7ac0 (0x5cd406) – computerens trupplan 0x83cb40 (cmSquadPlanGame.ts).
@@ -1031,7 +1031,7 @@ function* newDayGen(): DayGen {
   // 0x4c7ec5 (i 0x4c7ac0's tidspunkt 2): spillernes værdi +0x52 (0x4d0c60 – cmValueGame.ts)
   yield;
   dayStep('values');
-  cmValuesDaily(g);
+  yield* cmValuesDailyGen(g);
   yield;
   dayStep('holiday');
   holidayDaily();

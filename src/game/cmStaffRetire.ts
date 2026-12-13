@@ -22,6 +22,7 @@
 // 0x7c6930/0x7c6a30, historikken 0x7c6bf0 og kontrakten 0x4ca1c0 (den gamle løber videre); 0x86fc20/0x86fb80 (ikke-spillerpostens poster);
 // nyhederne 0x7a92e0/0x7aa340 for stab; træningen 0x8b2880 og spejderopgaven 0x7f7270 i menneskets klub; kontrakttilbuddenes post 0x4ccada.
 import { bumpScan } from './scanEpoch';
+import { drain, type DayGen } from './dayProgress';
 import type { GameState, Player, Staff, StaffRole } from './types';
 import { cmRand, cmPlanKick, clubRepMem } from './cmPlayerData';
 import { isHumanClub } from './humans';
@@ -311,12 +312,15 @@ function pickForNp(g: GameState, nation: number, rand: Rand): Player | null {
 }
 
 /** 0x7a66bd–0x7a6e10 (efter regen-køen): (puljen − 2) gange får en aktiv spiller puljens første post */
-export function cmNpAssign(g: GameState): void {
+export function cmNpAssign(g: GameState): void { drain(cmNpAssignGen(g)); }
+/** (13/12, første dag: ~105 ms i ét stræk) cmNpAssign som en dags generator: yield mellem puljens poster – samme rækkefølge og tal */
+export function* cmNpAssignGen(g: GameState): DayGen {
   const res = g.cmNpRes;
   if (!res || res.length <= 2) return;
   const rand = cmRand(g.seed ?? 0, dayNo(g.date), 0x7a65d0);
   const n = res.length - 2;
   for (let i = 0; i < n && res.length; i++) {
+    if (i) yield;
     const p = pickForNp(g, res[0].nation, rand);
     if (!p) return;
     const e = res.shift()!;
