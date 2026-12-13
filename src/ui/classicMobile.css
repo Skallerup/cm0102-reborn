@@ -44,6 +44,11 @@
 
 /* liggende telefon (lav højde): sidebjælken som smal skinne til venstre, indholdet til højre – som skrivebordet, bare mindre */
 @media (max-height: 500px) and (orientation: landscape) {
+  /* kampens overskriftsbjælke: styles.css lægger begge hold i kolonne 1 (kun .away flyttes) – det klassiske bræt har ingen .away, så udeholdet lå under hjemmeholdet */
+  .cm-board.cx-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; }
+  .cm-board.cx-board .cm-team, .cm-board.cx-board .cm-team:nth-child(2) { grid-row: 1; padding-left: 8px; gap: 6px; }
+  .cm-board.cx-board .cm-team:nth-child(1) { grid-column: 1; }
+  .cm-board.cx-board .cm-team:nth-child(2) { grid-column: 2; }
   .shell.cx { grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .shell.cx .cx-side { grid-row: 1 / -1; grid-column: 1; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 3px; padding: 4px; overflow-x: hidden; overflow-y: auto; border-right: 2px solid #3d50cc; border-bottom: none; }
   .shell.cx .main { grid-row: 1; grid-column: 2; padding: 4px 6px 8px; }
