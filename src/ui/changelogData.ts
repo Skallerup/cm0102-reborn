@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.149',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mere jævn første dag på langsomme computere: opbygningen af ønskelister og medier giver nu fremdriftsbjælken luft undervejs.", en: "Smoother first day on slow computers: building shortlists and media memory now lets the progress bar update along the way." },
+    ],
+  },
+  {
     version: '0.48.148',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
