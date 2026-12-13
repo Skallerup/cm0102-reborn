@@ -28,7 +28,7 @@ import { ageCm, ageOn } from './dates';
 import { onGameSwitch, squadIds } from './state';
 import { isHumanClub } from './humans';
 import { boardEnv, job3d } from './cmBoardGame';
-import { npStaffMap, npStaffOf } from './cmRetire';
+import { clubPlayingPlayer, cmPlayerJob, npStaffMap, npStaffOf } from './cmRetire';
 import { leagueClash } from './cmBoardInterest';
 import type { BoardEnv } from './cmBoard';
 import { cmGbp, GBP_2001 } from './cmMoney';
@@ -423,6 +423,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const pid = (p: Player) => { if (!p.regen && p.id < 1_000_000) return p.id; let v = memId.get(p); if (v === undefined) { v = next++; memId.set(p, v); } return v; };
   const ents: Ent[] = [];
   const loanEnt = new Set<number>();
+  const npM = npStaffMap(g), entIds = new Set<number>(), clubPlay = new Set<number>();
   const squads = new Map<number, number[]>(), chairs = new Map<number, number>(), staffIds = new Map<number, [Staff, number][]>();
   for (const cid of clubIds) {
     // (squad(cid) uden udlejede, så de udlejede fra klubben – uden de mellemliggende lister)
@@ -430,6 +431,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     const add = (p: Player) => {
       if (sts.length >= 50 || p.virtual) return;
       const id = pid(p);
+      entIds.add(p.id);
       sts.push(STAFF0 + 0x6e * id);
       // en udlejet står i begge klubbers trupliste, men har én post: +0x39 = lejeklubben, hovedkontrakten hos moderklubben (cmWageGame.ts)
       if (p.loan) { if (!loanEnt.has(p.id)) { loanEnt.add(p.id); ents.push({ p, id, cid: p.club, hasK: !!p.contract, pref: -1, home: p.loan.from }); } return; }
@@ -440,7 +442,8 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     squads.set(cid, sts);
     if (g.cmFin?.[cid]?.chair) chairs.set(cid, next++);
     const ss: [Staff, number][] = [];
-    for (const s of sc.staffOf.get(cid) ?? []) ss.push([s, next++]);
+    // de spillende managere/trænere ved klubben (clubPlayingPlayer) har ingen egen person: spillerens post (oraklet 229-2001: klubbens +0xcf = spillerens post)
+    for (const s of sc.staffOf.get(cid) ?? []) { const pl = clubPlayingPlayer(g, s, npM); if (pl && entIds.has(pl.id)) { clubPlay.add(s.id); ss.push([s, pl.id]); } else ss.push([s, next++]); }
     staffIds.set(cid, ss);
   }
   // de klubløse ikke-spillere i originalens hukommelse (0x524d70: Staff.cmMem – databasens ledige, cmExtra med en klub uden for spillets stab,
@@ -450,8 +453,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   // også +0x69 og databasens job +0x3d (oraklet 229/264-2001: 116 spillere på liste 15 under spillerens id, fx Kevin Jobling/Telford; hos os en
   // ekstra person uden spillerpost – exact-posmem2 13/12). De skrives på spillerens post nedenfor (playStaff), når spilleren er i hukommelsen.
   const freeStaff: [Staff, number][] = [], playStaff: [Staff, number][] = [];
-  const inEnts = new Set<number>(); for (const e of ents) inEnts.add(e.p.id);
-  const npM = npStaffMap(g);
+  const inEnts = entIds;
   for (const s of Object.values(g.staff)) if (!s.club && s.cmMem === true && s.cmNp) {
     const p = s.cmId !== undefined ? g.players[s.cmId] : undefined;
     if (p && !p.regen && p.id < 1_000_000 && npStaffOf(g, p, npM) === s && (inEnts.has(p.id) || (!p.club && !p.virtual && !p.loan))) playStaff.push([s, p.id]);
@@ -663,6 +665,15 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     const pos = coachSlotOffsets(g, cid, [...staffIds.get(cid)!].map(([s]) => s));
     for (const [s, id] of staffIds.get(cid)!) {
       const st = staffAdr(id);
+      if (clubPlay.has(s.id)) {
+        // spillende manager/træner: spillerens post (kontrakt, alder, land, skjulte egenskaber som spiller) – kun jobbet 12/13/15 og ikke-spillerposten
+        m.w8(st + 0x3d, cmPlayerJob(g, g.players[id], npM));
+        m.w32(st + 0x69, npRec(id, (np) => { m.w16(np + 0xa, s.cmRep?.[1] ?? (s.rep ?? 0) * 2); m.w16(np + 4, s.ca ?? (s.rep ?? 0) * 2); m.w16(np + 6, s.cmPa ?? s.ca ?? 0); s.cmNp?.slice(0, 21).forEach((v, k) => m.w8(np + 0x0e + k, v)); }));
+        if (s.role === 'manager' && !isHumanClub(cid)) m.w32(a + 0xcf, st);
+        if (pos && (s.role === 'assistant' || s.role === 'coach')) { const o = pos.get(s.id); if (o !== undefined) m.w32(a + o, st); continue; }
+        const r = byRole[s.role]; if (r && (used[s.role] ?? 0) < r[1]) m.w32(a + r[0] + 4 * (used[s.role] = (used[s.role] ?? 0) + 1) - 4, st);
+        continue;
+      }
       m.w32(st, id); noContract(id); m.w32(st + 0x39, a);
       staffClubHist(m, id, s.cmClubHist, ix);
       // alderen +0x18 og landet +0x1a (som cmWageGame.ts' stab): managerens kendskab 0x5408c0 (samme nation → 2) styrer 0x840d80's maske – uden
@@ -720,7 +731,8 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   let gen = count;
   const npStaff = new Map<number, number>();
   for (const [s, id] of freeStaff) npStaff.set(s.id, staffAdr(id));
-  for (const [s, id] of playStaff) npStaff.set(s.id, staffAdr(id));   // (de klubløse i hukommelsen har allerede deres post – freeStaff)
+  for (const [s, id] of playStaff) npStaff.set(s.id, staffAdr(id));
+  for (const ss of staffIds.values()) for (const [s, id] of ss) if (clubPlay.has(s.id)) npStaff.set(s.id, staffAdr(id));   // (de klubløse i hukommelsen har allerede deres post – freeStaff)
   const W: WageMem = {
     c: wc,
     staffOf: (p) => byPid.get(p.id) ?? genPid.get(p.id) ?? 0,

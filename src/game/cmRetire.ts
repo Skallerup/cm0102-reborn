@@ -366,6 +366,15 @@ export function playingStaffPlayer(g: GameState, s: Staff, M?: Map<number, Staff
   if (!p || p.club !== s.cmClub || !s.cmNp || s.exPlayer || s.last !== p.last) return undefined;
   return (M ?? npStaffMap(g)).get(p.id) === s ? p : undefined;
 }
+/** den spillende manager/træner VED en klub i spillet (Staff.club = spillerens klub, fx Nigel Clough/Burton, Andy Hessenthaler/Gillingham): i originalen
+ *  ÉN person – spillerens post har +0x39 = klubben, +0x3d = 12/13/15 og ikke-spillerposten +0x69, klubbens +0xcf/trænerplads peger på spillerens post,
+ *  og kontrakten er spillerens (oraklet ph-76b100-keep-snap 229-2001: 13 managere, scripts/_playstaff-club.ts – exact-playstaff 13/12) */
+export function clubPlayingPlayer(g: GameState, s: Staff, M?: Map<number, Staff>): Player | undefined {
+  if (!s.club || s.cmId === undefined || !s.cmNp || s.exPlayer) return undefined;
+  const p = g.players[s.cmId];
+  if (!p || p.club !== s.club || p.loan || p.virtual || p.regen || p.id >= 1_000_000 || s.last !== p.last) return undefined;
+  return (M ?? npStaffMap(g)).get(p.id) === s ? p : undefined;
+}
 /** npStaffOf's opslag (person-id → Staff) – til løkker over mange personer (én optælling af staben pr. kald i stedet for pr. person) */
 export function npStaffMap(g: GameState): Map<number, Staff> {
   const n = Object.keys(g.staff).length;

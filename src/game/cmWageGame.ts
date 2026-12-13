@@ -41,7 +41,7 @@ import { AGE_PCT_9A7F30, FEE_STEPS_9A7F48, KEY_CLUB_GLOBALS, KEY_COMP_GLOBALS, K
 /** € → £: 0,86 for den originale database, 2026/27's faktor pr. liga (cmMoney.ts) */
 import { cmGbp, payClub } from './cmMoney';
 import { coachSlotOffsets } from './cmCoachSlots';
-import { cmInMemory } from './cmRetire';
+import { clubPlayingPlayer, cmInMemory, cmPlayerJob, npStaffMap } from './cmRetire';
 
 /** Menneskets klub 0x600a50(klub, a, …): klubbens manager +0xcf er en af de 16 sidste personer (id ≥ [0xae2364] − 16); med a = 0 ikke, når
  *  han er på ferie (+0x9a01). Netværkstjekket 0x5fe040 er ikke porteret (ingen netværksspil). Direkte kald uden a regnes som a = 1. */
@@ -463,7 +463,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
   const loanDone = new Set<number>();
   // klubberne
   const humanMgr: number[] = [];
-  const npStaff = new Map<number, number>();
+  const npStaff = new Map<number, number>(), npM = npStaffMap(g);
   const built = new Set<number>();
   const players: [Player, number][] = [];
   for (const cid of clubIds) {
@@ -486,6 +486,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     // (full – ønskelisterne: også de lejede i lejeklubben, som originalen – writeLoanContract)
     const sq = squad(cid).filter((p) => !p.loan || (full && p.club === cid)).concat(loanedOut.get(cid) ?? []);
     let i = 0;
+    const wrote = new Map<number, number>();
     for (const p of sq) {
       if (i >= 50 || p.virtual) continue;
       const id = pid(p);
@@ -501,6 +502,7 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
         continue;
       }
       const st = playerRec(p, id, cid);
+      wrote.set(p.id, id);
       m.w32(a + 0xd7 + 4 * i++, st);
       if (p.contract) contract(id, cid, unset.has(p.id) ? -1 : Math.round(p.contract.wage * gbp), p);
       players.push([p, st]);
@@ -522,6 +524,19 @@ export function buildWageMem(g: GameState, clubs: Iterable<number>, unset: Set<n
     // (30/11) nye spil: assistenten og trænerne på klubpostens pladser (cmCoachSlots.ts – huller, hvor de er)
     const pos = full ? coachSlotOffsets(g, cid, sc.staffOf.get(cid) ?? []) : null;
     for (const s of sc.staffOf.get(cid) ?? []) {
+      // den spillende manager/træner (clubPlayingPlayer): ÉN person i originalen – spillerens post (kontrakten er spillerens) med jobbet 12/13/15 og
+      // ikke-spillerposten; klubbens +0xcf/trænerplads peger på den (oraklet 229-2001, exact-playstaff 13/12)
+      const pl = clubPlayingPlayer(g, s, npM), pid0 = pl ? wrote.get(pl.id) : undefined;
+      if (pl && pid0 !== undefined) {
+        const st = staffAdr(pid0);
+        npStaff.set(s.id, st);
+        m.w8(st + 0x3d, cmPlayerJob(g, pl, npM));
+        m.w32(st + 0x69, npRec(pid0, (np) => { m.w16(np + 0xa, s.cmRep?.[1] ?? (s.rep ?? 0) * 2); if (full) { m.w16(np + 4, s.ca ?? (s.rep ?? 0) * 2); m.w16(np + 6, s.cmPa ?? s.ca ?? 0); s.cmNp?.slice(0, 21).forEach((v, k) => m.w8(np + 0x0e + k, v)); } }));
+        if (s.role === 'manager' && !isHumanClub(cid)) m.w32(a + 0xcf, st);
+        if (pos && (s.role === 'assistant' || s.role === 'coach')) { const o = pos.get(s.id); if (o !== undefined) m.w32(a + o, st); }
+        else if (full) { const r = byRole[s.role]; if (r && (used[s.role] ?? 0) < r[1]) m.w32(a + r[0] + 4 * (used[s.role] = (used[s.role] ?? 0) + 1) - 4, st); }
+        continue;
+      }
       const id = next++, st = staffAdr(id);
       staffBySid.set(id, s);
       npStaff.set(s.id, st);
