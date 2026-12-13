@@ -555,7 +555,7 @@
 .cx-find-row.go:hover .cx-find-name { color: #fff21f; }
 .cx-find-a { color: #fff21f; font-size: 15px; font-weight: 700; text-shadow: 1px 1px 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cx-find-b { color: #ff9a2a; font-size: 15px; font-weight: 700; text-shadow: 1px 1px 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 760px) { .cx-find { padding: 4px 6px; } .cx-find-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } .cx-find-b { display: none; } .cx-find-name { font-size: 15px; } .cx-find-a { font-size: 13px; } }
+@media (max-width: 760px) { .cx-find { padding: 4px 6px; } .cx-find-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 6px; } .cx-find-name { font-size: 14px; } .cx-find-a, .cx-find-b { font-size: 11.5px; } }
 
 
 /* klikbare navne i klassisk tema */

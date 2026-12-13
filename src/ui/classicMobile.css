@@ -63,6 +63,9 @@
   .cx-side.cx-mob-open > .cx-mobmenu .cx-drop-pop { position: static; max-height: none; }
   .cx-side > .cx-side-comp { display: none; }
   .cx-title { min-height: 34px; padding: 2px 34px; }
+  /* Action/Funds i titelbjælken må ikke stikke ned over fanerne */
+  .cx-title .cx-action { top: 50%; right: 4px; transform: translateY(-50%); }
+  .cx-title .cx-action :is(.cx-drop-btn, .cx-funds, .cx-take) { min-height: 0; height: 24px; padding-top: 0; padding-bottom: 0; font-size: 12px; line-height: 1; }
   .cx-title h2 { font-size: 18px; }
   .cx-head { gap: 3px; padding: 3px 6px; }
   .cx-backnext button { min-height: 30px; font-size: 15px; }
@@ -124,6 +127,18 @@
   .shell.cx .main .cx-tbl td.c-val, .shell.cx .main .cx-tbl .c-val { min-width: 0; padding-left: 4px; padding-right: 4px; }
   .cx-league .cx-lg-pos, .cx-lg-pos { min-width: 0; width: 34px; font-size: 11.5px; }
   .cx-tbl-wrap, .cx-live-tbl { overflow-x: auto; }
+  /* Player/Staff Search og andre listepaneler: tabellen skal passe i bredden (Name, Club, Based, Position, Value) i stedet for at skæres i højre kant */
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl { font-size: 11px; border-spacing: 1px 1px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl th { font-size: 10.5px; padding: 2px 2px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl td { padding: 0 2px; line-height: 1.05; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl .cx-rowbtn { min-width: 0; width: 100%; max-width: 38px; padding: 0 2px; font-size: 10px; }
+  :root[data-skin='retro'] .shell.cx .main .cx-listpanel .cx-tbl td, :root[data-skin='retro'] .shell.cx .main .cx-listpanel .cx-tbl td > * { font-size: 11.5px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th):not(.btn-col) { max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-inf { max-width: 30px; font-size: 10px; padding: 0 1px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl td.col-inf > * { min-width: 0; width: 100%; padding: 0 1px; font-size: 10px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-based { max-width: 62px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-pos { max-width: 52px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-val { max-width: 46px; }
   .shell.cx .main table.grid thead th { padding: 3px 3px; font-size: 10.5px; white-space: normal; }
   .shell.cx .main table.grid tbody td { padding: 3px 3px; font-size: 11.5px; }
   .table-scroll { overflow-x: auto; }

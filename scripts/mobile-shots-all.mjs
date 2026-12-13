@@ -68,7 +68,7 @@ async function drops(r, name) {
     await go(r); await page.setViewportSize(PV); await wait(800);
     const n = await page.locator('.cx-tools .cx-drop-btn, .cx-title .cx-drop-btn').count();
     for (let i = 0; i < Math.min(n, 6); i++) {
-      await go(r); await wait(600);
+      await go(r); await wait(600); await clean(page);
       const b = page.locator('.cx-tools .cx-drop-btn, .cx-title .cx-drop-btn').nth(i);
       const lb = ((await b.textContent()) || '').trim();
       await b.click({ timeout: 3000 }); await wait(450);
@@ -81,10 +81,10 @@ for (const [r, nm] of [[{ name: 'squad' }, 'squad'], [{ name: 'tactics' }, 'tact
 // dialoger og popups
 const dlg = async (name, fn) => {
   if (only && !only.includes('dlg')) return;
-  try { await go({ name: 'club' }); await page.keyboard.press('Escape'); await page.setViewportSize(PV); await wait(400); await fn(); await wait(600); await shot(page, `dlg-${name}`); } catch (e) { console.log('FEJL dlg', name, e.message.split('\n')[0].slice(0, 90)); }
+  try { await go({ name: 'club' }); await page.keyboard.press('Escape'); { const c = page.locator('.cx-dlg button', { hasText: /^(Cancel|Close|Ok)$/ }); if (await c.count()) await c.first().click(); } await page.setViewportSize(PV); await wait(400); await fn(); await wait(600); await shot(page, `dlg-${name}`); } catch (e) { console.log('FEJL dlg', name, e.message.slice(0, 900)); }
 };
-const act = async (re) => { await page.locator('.cx-title .cx-drop-btn').last().click(); await wait(300); await page.locator('.cx-drop-pop button', { hasText: re }).first().click(); await wait(700); };
-const menu = async (re) => { await go({ name: 'inbox' }); await wait(600); await page.locator('.cx-mob-menu').click(); await wait(300); await page.locator('.cx-mobmenu .cx-drop-btn', { hasText: re }).first().click(); await wait(400); };
+const act = async (re) => { await clean(page); await page.locator('.cx-title .cx-drop-btn').last().click(); await wait(300); await page.locator('.cx-drop-pop button', { hasText: re }).first().click(); await wait(700); };
+const menu = async (re) => { await go({ name: 'inbox' }); await wait(600); await clean(page);await page.locator('.cx-mob-menu').click(); await wait(300); await page.locator('.cx-mobmenu .cx-drop-btn', { hasText: re }).first().click(); await wait(400); };
 await dlg('player-instructions', async () => { await go({ name: 'tactics' }); await wait(700); await page.locator('.cx-tac-row.xi').nth(3).click({ button: 'right' }); });
 await dlg('team-instructions', async () => { await go({ name: 'tactics' }); await wait(700); await page.locator('.cx-tools .cx-drop-btn', { hasText: /Tactics/ }).first().click(); await wait(300); await page.locator('.cx-drop-pop button', { hasText: /Team Instr/ }).first().click(); });
 await dlg('transfer-bid', async () => { await go({ name: 'player', id: other }); await wait(700); await act(/Approach To Buy/); });

@@ -208,7 +208,14 @@ export function Shell() {
   const [mobMenu, setMobMenu] = useState(false);
   useEffect(() => { setMobMenu(false); }, [route.name]);
   // bundbjælkens højde (stående mobil): menuarket slutter lige over den, uanset om nyhedsrækken vises
-  useEffect(() => { const el = document.querySelector<HTMLElement>('.shell.cx .cx-side'); if (el) document.documentElement.style.setProperty('--cx-bar', `${el.offsetHeight}px`); });
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>('.shell.cx .cx-side'); if (!el) return;
+    const set = () => document.documentElement.style.setProperty('--cx-bar', `${el.offsetHeight}px`);
+    set();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(set); ro.observe(el);
+    return () => ro.disconnect();
+  });
   const [running, setRunning] = useState<string | null>(null);
   // brøkdelen af den dag, der regnes (dagens Web Worker – ui/dayRunner.ts): bjælken bevæger sig også inden for en lang dag
   const [runFrac, setRunFrac] = useState(0);
