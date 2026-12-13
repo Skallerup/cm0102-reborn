@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-13 – Skudt live (v0.48.159): exact-phase --phase 5d5ae0: 7 f_* i indexCt (556210, 5e1530, 5230c0, 523300, 518690, 7df3c0, 7e9050); ph-5d5ae0-keep-snap 226-2001 rand 2753/2753, kald 36/36; fp 8daae1398ff19cc8 uændret
 - 2026-12-13 – Skudt live (v0.48.158): cmSlStaffRetired (0x843e10/0x842b00 for stab via RETIRE_SL.staff) + cmLateRetired (AWOL 0x4196a0/0x4197c0 [0xad9c6c]); retire-sl-shadow mod ny ph-7a59e0-keep-snap dag 29/189/192-2002: 0 afvigelser; fp 2001-09-03 8daae1398ff19cc8 uændret
 - 2026-12-13 – Skudt live (v0.48.157): Pensionering 0x7a59e0 @0x7a5c37–76: 0x843e10(staff,klub,4,2) + 0x842b00(staff,0) + trupplan-tæller 100 → cmSlRetired (batch pr. dag, krog RETIRE_SL); fp 2001-09-03 eacbf7ba0aaf5d8d → 8daae1398ff19cc8
 - 2026-12-13 – Skudt live (v0.48.156): cmRelations.movePersonRefs: pegere til den pensioneredes plads (klub +0x9b..+0xaf, person +0x65 +0x1c..+0x30) flyttes til regen'en (0x7abac0 rydder dem ikke); regen-shadow REFS=1; fp 2001-09-03 eacbf7ba0aaf5d8d uændret
