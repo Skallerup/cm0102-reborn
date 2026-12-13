@@ -158,7 +158,10 @@ function patchClub(g: GameState, M: WantMem, cid: number, sc: ReturnType<typeof 
   m.w16(TM0 + 0x10000 + 9 * idx + 5, g.cmTargetRep?.[cid] ?? 0);
   for (const s of sc.staffOf.get(cid) ?? []) {
     const st = M.W.npStaffOf!(s);
-    m.w8(st + 0x18, s.dob ? ageCm(s.dob, g.date) : 45);
+    // den spillende manager/træner (cmRetire.ts clubPlayingPlayer): posten er spillerens – buildWageMem skriver ikke stabens alder på den
+    // (spillerens alder står der fra playerRec/patchPlayer); før overskrev den vedvarende hukommelse den, og et kopieret spil fik en anden værdi
+    const pl = s.cmId !== undefined ? g.players[s.cmId] : undefined;
+    if (!(pl && M.W.staffOf(pl) === st)) m.w8(st + 0x18, s.dob ? ageCm(s.dob, g.date) : 45);
     const np = m.u32(st + 0x69);
     if (np) m.w16(np + 0xa, s.cmRep?.[1] ?? (s.rep ?? 0) * 2);
   }
