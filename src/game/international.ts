@@ -201,7 +201,7 @@ function prepareFillers(g: GameState, nations: number[], u21: boolean, kind: Int
   for (const n of nations) {
     let q = cmSquadOf(g, n, slot);
     const human = slot === 0 && g.manager?.national?.nation === n;   // 0x76c58b: U21 vælges af computeren (uden "Control All Teams")
-    if (!human && (!q || q.until < g.date)) q = selectSquad(g, n, slot, { d: g.date, h: nations[0], a: nations[1], kind: finals ? kind : kind === 'euroq' ? 'euroq' : 'friendly', slot, finals });
+    if (!human && (!q || q.until < g.date)) q = selectSquad(g, n, slot, { d: g.date, h: nations[0], a: nations[1], kind: finals || kind === 'euroq' || kind === 'wcq' ? kind : 'friendly', slot, finals });
     const real = human ? nationSquad(n) : (q?.ids ?? []).map((id) => g.players[id]).filter((p): p is Player => !!p);
     const list = cmNationalFillers(g, n, u21, real, q?.max ?? (finals ? 23 : u21 ? 22 : 26), human, g.intl?.info?.[n]?.rep ?? g.cmNationRep?.[n] ?? 0);
     if (list.length) m.set(n, list);

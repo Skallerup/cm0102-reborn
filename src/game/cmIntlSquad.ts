@@ -200,14 +200,14 @@ const TEMPLATE: Record<number, number[]> = {
 
 export interface SelFixture {
   d: string; h: number; a: number;
-  /** 'friendly' | 'euroq' | slutrundens navn ('wc', 'euro', 'copa', 'afcon', 'asian') */
+  /** 'friendly' | 'euroq' | 'wcq' (Oceaniens VM-kvalifikation i forkørslen) | slutrundens navn ('wc', 'euro', 'copa', 'afcon', 'asian') */
   kind: string;
   slot: SquadSlot;
   /** slutrunde (0x76d940) */
   finals?: boolean;
 }
 /** comp.dat-id'erne for turneringernes omdømme (+0x69) */
-const COMP_ID: Record<string, number> = { euroq: 396, wc: 404, euro: 406, copa: 407, afcon: 408, asian: 399 };
+const COMP_ID: Record<string, number> = { wcq: 390, euroq: 396, wc: 404, euro: 406, copa: 407, afcon: 408, asian: 399 };
 
 const playerMask = (p: Player) => naturalMask([...p.pos.slice(0, 8), p.side?.[2] ?? 1, p.side?.[0] ?? 1, p.side?.[1] ?? 1]);
 
@@ -295,7 +295,9 @@ export function selectSquad(g: GameState, n: number, slot: SquadSlot, f: SelFixt
   const pool = s.pool![n];
   const name = g.nations[n]?.name;
   // Australiens omdømmegrænser (0x76c187): venskabskampe/uden kamp 2250–8500, ellers som originalens turneringer (OFC/VM – ikke spillet hos os)
-  const [minRep, maxRep] = name === 'Australia' ? (!f || f.kind === 'friendly' ? [2250, 8500] : f.kind === 'wc' ? [2750, 10000] : [2250, 8500]) : [-1, 10001];
+  // (0x76c187–0x76c236): ingen kamp/venskabskamp (0x5c6710)/Oceania Nations Cup 2250–8500, Confederations Cup 2750–8750, VM-kvalifikationen i
+  // Oceanien [0x9cf76c] 2250–9000 (fixture +0x42 = 1: 8000, 2: 10001 – feltet er ikke sat hos os), VM 2750–10000, ellers −1–10001
+  const [minRep, maxRep] = name === 'Australia' ? (!f || f.kind === 'friendly' ? [2250, 8500] : f.kind === 'wc' ? [2750, 10000] : f.kind === 'wcq' ? [2250, 9000] : [-1, 10001]) : [-1, 10001];
   const myCont = contOf(g, n);
   const myRep = nationRepMem(g, n);
   const cands: Player[] = [];
