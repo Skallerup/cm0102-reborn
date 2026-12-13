@@ -143,6 +143,8 @@ function insert(list: { id: number; rep: number }[], cap: number, e: { id: numbe
   list.splice(j + 1, 0, e);
   list.length = cap;
   if (min) min[gr] = list[cap - 1].rep;                                            // 0x76ae8c
+  // 0x76ae95 / 0x76b088: gruppen er stadig fuld → qsort igen efter hver indsættelse (ikke stabil – lige omdømmer kan bytte plads)
+  msvcQsort(list, (a, b) => b.rep - a.rep);
 }
 
 export function buildPools(g: GameState): void {

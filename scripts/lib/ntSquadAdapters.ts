@@ -103,6 +103,17 @@ function shadow(cp: CmCtx, ecx: number, ar: number[]): number {
     }
   }
   NTSQ_STATS.lines.push(`${name} slot ${slot} ${fx ? 'kamp' : 'uden kamp'}: kandidater ${cand.length}, pladser ${k}, udfyldt ${out.filter(Boolean).length}, maske ok exe ${keptX} spil ${kept}`);
+  // NTWHO=Efternavn,Efternavn: staff-felterne, puljeopbygningen 0x76abf0 tjekker (+0x18 alder, +0x1a/+0x1e nationer, +0x22 landskampe, +0x24/+0x28,
+  // +0x3d job, +0x39 klub, +0x61 → +9 hjemmeomdømme) – til at se, hvorfor en spiller mangler i oraklets pulje
+  if (process.env.NTWHO && NTSQ_STATS.calls === 1) {
+    const want = process.env.NTWHO.split(','), base = nt0(m.u32(0xae23bc)), cnt = m.s32(0xae2364);
+    for (let i = 0; i < cnt; i++) {
+      const st = base + 0x6e * i, nm = str(m, nt0(m.u32(st + 0xc))) || `${str(m, nt0(m.u32(st + 4)))} ${str(m, nt0(m.u32(st + 8)))}`.trim();
+      if (!want.some((w) => nm.endsWith(w))) continue;
+      const n1 = nt0(m.u32(st + 0x1a)), n2 = nt0(m.u32(st + 0x1e)), club = nt0(m.u32(st + 0x39)), rec = nt0(m.u32(st + 0x61));
+      NTSQ_STATS.lines.push(`WHO ${nm} id ${m.s32(st)} alder ${m.s8(st + 0x18)} f. dag ${m.u16(st + 0x10)} år ${m.u16(st + 0x12)} nat ${n1 ? str(m, n1 + 4) : '-'} nat2 ${n2 ? `${str(m, n2 + 4)} (${m.s32(n2)})` : '-'} caps ${m.u8(st + 0x22)} +24 ${m.u32(st + 0x24) >>> 0} +28 ${m.u8(st + 0x28)} job ${m.u8(st + 0x3d)} klub ${club ? str(m, club + 4) : '-'} rep9 ${rec ? m.s16(rec + 9) : '-'} pos ${rec ? Array.from({ length: 11 }, (_, j) => m.s8(rec + 0xf + j)).join(',') : '-'} 9cf434 ${m.s32(0x9cf434)}`);
+    }
+  }
   if (process.env.NTSQ && name.startsWith(process.env.NTSQ)) {
     NTSQ_STATS.lines.push(`  kandidater ${cand.map((s) => m.s32(s)).join(' ')}`);
     NTSQ_STATS.lines.push(`  pulje ${order.map((s) => m.s32(s)).join(' ')}`);
