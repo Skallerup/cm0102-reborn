@@ -27,6 +27,7 @@
 // slutrundeskabelonen (ikke sat i originalen – udeladt), afbud og erstatninger (0x775cd0/0x775f90 – skadede melder afbud, og
 // international.ts topUp fylder en trup under 16 eller uden målmand op af landets bedste og fyldspillerne), FIFA-ranglistens koefficient med én decimal
 // (world-filens `fifa`) og turneringernes klasse 0x48dd70 pr. vores turneringer (cmFifa.ts).
+import { drain, type DayGen } from './dayProgress';
 import type { GameState, MatchReport, Player } from './types';
 import { ageOn, addDays } from './dates';
 import { asOwner, forEachHuman, isHumanClub } from './humans';
@@ -621,8 +622,10 @@ export function cmIntlMatchReport(g: GameState, rep: MatchReport, home: number, 
 }
 
 /** slutrundens trupper (0x76c120 med en slutrundekamp: 23/23) – kaldt ved lodtrækningen; `until` = finaledagen */
-export function selectFinals(g: GameState, field: number[], tour: string, first: string, until: string, match = first): void {
+export function selectFinals(g: GameState, field: number[], tour: string, first: string, until: string, match = first): void { drain(selectFinalsGen(g, field, tour, first, until, match)); }
+export function* selectFinalsGen(g: GameState, field: number[], tour: string, first: string, until: string, match = first): DayGen {
   for (const n of field) {
+    yield;
     if (humanNational(g, n)) { squadRequestNews(g, n, { d: first, h: n, a: n, kind: tour, slot: 0, finals: true }, [], tour, until); continue; }
     const q = selectSquad(g, n, 0, { d: first, h: n, a: n, kind: tour, slot: 0, finals: true });
     q.until = until;

@@ -32,7 +32,7 @@ import { intlState, playNation, type IntlRow, type IntlTie } from './internation
 import { cmFinalsListed, cmFinalsPrune, cmIntlSquadDaily, cmNatList, cmSquadOf, cmWithdrawInjured, initSquads, selectForFixture, type SelFixture } from './cmIntlSquad';
 import { cmFifaDaily, cmFifaInit } from './cmFifa';
 import { clubKey as cmKeyClub } from './cmRegen';
-import { cmFinalsBusy, cmFinalsDay, cmFinalsDuty, cmTournaments } from './cmIntlFinals';
+import { cmFinalsBusy, cmFinalsDayGen, cmFinalsDuty, cmTournaments } from './cmIntlFinals';
 import { drain, type DayGen } from './dayProgress';
 
 export { cmIntlOn };
@@ -515,7 +515,7 @@ intlHooks.cmDayGen = function* (): DayGen {
   if (!g.intl?.cmSq) { cmFifaInit(g); initSquads(g); }
   cmIntlFriendlyDay(g, g.date);
   yield* cmIntlPlayDayGen(g);
-  cmFinalsDay(g);
+  yield* cmFinalsDayGen(g);
 };
 /** NationalTeams::daily_update 0x76b100 – i dagsløkken 0x5cccd0 (0x5cda20) EFTER dagens kampe (0x5cd2f9 → kontrakternes 0x4ca6d0/0x4cae7d, +0x3d) og
  *  vejret (0x5cd9aa): puljerne, udtagelsen til i dag + 14 (0x76cd44 ser +0x3d efter dagens kampe), 0x7771c0, 0x7777e0, finaleposterne, FIFA 0x58d460 og

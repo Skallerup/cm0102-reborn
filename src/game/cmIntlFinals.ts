@@ -25,6 +25,7 @@
 //    1–2, 4–3 / 3–1, 2–4 / 1–4, 2–3 og B/D/F/H omvendt (oraklet s1-3.9.60-e1 fixtures_2002.tmp: France–Senegal, Denmark–Uruguay, Slovenia–Spain …).
 // *estimeret*: kampenes rækkefølge i Afrikamesterskabets og Copa Américas grupper (turnering 408/407 blandes af 0x686a70 med landsholdenes
 // stadioner – 1–2/3–4, 1–3/2–4, 1–4/2–3 som spillets gruppespil) og dermed hvilken kamp, der får rundens første tv-plads.
+import { drain, type DayGen } from './dayProgress';
 import type { GameState } from './types';
 import { cmDate, nearestWeekday } from './cmCalendar';
 import { addDays } from './dates';
@@ -33,9 +34,9 @@ import { rng } from './rng';
 import { msvcQsort } from './engine/grid/subs';
 import { forEachHuman } from './humans';
 import { addNews } from './state';
-import { cmFinalsOut, selectFinals } from './cmIntlSquad';
+import { cmFinalsOut, selectFinalsGen } from './cmIntlSquad';
 import { intlHooks } from './hooks';
-import { intlState, playNation, rowsOf, WC2002, type IntlName, type IntlTie, type IntlTournament } from './international';
+import { intlState, playNationGen, rowsOf, WC2002, type IntlName, type IntlTie, type IntlTournament } from './international';
 
 /** en planlagt slutrundekamp: dato, hold, runde ('G' = gruppespillet med gruppens indeks) */
 export interface CmFinMatch { d: string; a: number; b: number; st: 'G' | 'R16' | 'QF' | 'SF' | '3P' | 'F'; grp?: number; done?: 1 }
@@ -177,17 +178,17 @@ function nextRound(t: IntlTournament, stage: CmFinMatch['st']): void {
   else if (stage === 'SF') { const l = losers('SF'); add('3P', D['3P'], l[0], l[1]); add('F', D.F, w[0], w[1]); t.stage = 'F'; }
 }
 
-function playMatch(t: IntlTournament, f: CmFinMatch): void {
+function* playMatchGen(t: IntlTournament, f: CmFinMatch): DayGen {
   const g = intlState();
   void g;
   if (f.st === 'G') {
-    const r = playNation(f.a, f.b, t.name, undefined);
+    const r = yield* playNationGen(f.a, f.b, t.name, undefined);
     const a = t.table[f.a], b = t.table[f.b];
     a.p++; b.p++; a.gf += r.hg; a.ga += r.ag; b.gf += r.ag; b.ga += r.hg;
     if (r.hg > r.ag) { a.w++; a.pts += 3; b.l++; } else if (r.hg < r.ag) { b.w++; b.pts += 3; a.l++; } else { a.d++; b.d++; a.pts++; b.pts++; }
     (t.played ??= []).push(`${f.a}-${f.b}`);
   } else {
-    const r = playNation(f.a, f.b, t.name, f.st, true);
+    const r = yield* playNationGen(f.a, f.b, t.name, f.st, true);
     const tie = t.ko.find((x) => x.stage === f.st && x.a === f.a && x.b === f.b && x.winner === undefined);
     if (tie) {
       tie.hg = r.hg; tie.ag = r.ag; tie.pens = !!r.pens;
@@ -208,7 +209,8 @@ function finish(gs0: GameState, t: IntlTournament): void {
 
 /** dagen (`g.date` – i forkørslen forkørslens dag): lodtrækningerne, udtagelserne 14 dage før (0x76b100 → 0x76bab0 med slutrundens størrelser) og
  *  dagens kampe */
-export function cmFinalsDay(g: GameState, prerun = false): void {
+export function cmFinalsDay(g: GameState, prerun = false): void { drain(cmFinalsDayGen(g, prerun)); }
+export function* cmFinalsDayGen(g: GameState, prerun = false): DayGen {
   if (g.date === '2001-03-17' && !intlState().cont?.some((x) => x.name === 'copa' && x.year === 2001)) copaDraw(g);
   if (g.date === cmDate(5, 9, 2001, 5) && !intlState().cont?.some((x) => x.name === 'afcon' && x.year === 2002)) acnDraw(g);
   if (g.date === '2001-12-27' && !(intlState().tournament?.name === 'wc' && intlState().tournament?.year === 2002)) wcDraw(g);
@@ -219,10 +221,10 @@ export function cmFinalsDay(g: GameState, prerun = false): void {
       const by = new Map<number, string>();
       for (const f of cm.sched) for (const n of [f.a, f.b]) if (!by.has(n) || by.get(n)! > f.d) by.set(n, f.d);
       const due = [...by].filter(([, d]) => addDays(d, -14) === g.date).map(([n]) => n);
-      if (due.length) selectFinals(g, due, t.name, g.date, cm.final, addDays(g.date, 14));
+      if (due.length) yield* selectFinalsGen(g, due, t.name, g.date, cm.final, addDays(g.date, 14));
     }
     const today = cm.sched.filter((f) => f.d === g.date && !f.done);
-    for (const f of today) playMatch(t, f);
+    for (const f of today) { yield* playMatchGen(t, f); yield; }
     if (!today.length) continue;
     // runden er færdig: næste runde (gruppespillet: alle gruppekampe spillet)
     const st = today[0].st;

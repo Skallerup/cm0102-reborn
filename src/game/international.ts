@@ -225,6 +225,10 @@ function applyNationalPost(g: GameState, home: number, away: number, rep: MatchR
 
 /** Spil en landskamp i kampmotoren og bogfør landskampe, mål og skader */
 export function playNation(home: number, away: number, kind: IntlResult['kind'], stage?: string, needsWinner: boolean | ((hg: number, ag: number) => boolean) = false): IntlResult & { pens?: [number, number] } {
+  return drain(playNationGen(home, away, kind, stage, needsWinner));
+}
+/** playNation som generator: yield før dagens medie-/ønskelistehukommelse bygges første gang (story34g) */
+export function* playNationGen(home: number, away: number, kind: IntlResult['kind'], stage?: string, needsWinner: boolean | ((hg: number, ag: number) => boolean) = false): DayGen<IntlResult & { pens?: [number, number] }> {
   const g = gs();
   const u21 = kind === 'u21';
   const cm = cmFitOn(g);
@@ -262,7 +266,7 @@ export function playNation(home: number, away: number, kind: IntlResult['kind'],
     return ids.filter((id) => { const p = g.players[id]; return !!p && !p.virtual && !p.regen; }).length < 5;
   })();
   // 0x6b6cc0 @0x6b7017 (før postens moral/omdømme 0x6b7165): historietype 0x34 efter en slutrundekamp – kun spil med cmStories (cmStory34.ts)
-  if (grid && rep.cmPost && g.cmStories && !u21 && kind !== 'friendly') intlHooks.story34?.(home, away, rep, INTL_COMP[kind], intlQuick);
+  if (grid && rep.cmPost && g.cmStories && !u21 && kind !== 'friendly') { if (intlHooks.story34g) yield* intlHooks.story34g(home, away, rep, INTL_COMP[kind], intlQuick); else intlHooks.story34?.(home, away, rep, INTL_COMP[kind], intlQuick); }
   // 0x6b6cc0 for landskampen: spillernes moral og omdømme og landsholdenes omdømme (nat_club +0x80) efter kamprapporten 0x6d1cc0
   if (grid && rep.cmPost) applyNationalPost(g, home, away, rep);
   // (ægte tilstand) bestyrelsen efter kampen 0x6951e0 for landsholdene (forbundets tillid – cmBoardGame.ts/cmNatTeams.ts)

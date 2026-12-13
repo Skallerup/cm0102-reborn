@@ -238,8 +238,6 @@ function clubOut(g: GameState, x: DayMem, p: Player, snap: ClubSnap, post: numbe
   readLog(g, x);
 }
 
-function storyChain(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0, caMem?: number,
-  fixture?: (m: MediaMem['c']['m'], x: DayMem) => number): void { drain(storyChainGen(g, p, typ, rand, fn, caMem, fixture)); }
 function* storyChainGen(g: GameState, p: Player, typ: number, rand: (n: number) => number, fn: 0x72c1f0 | 0x744240 = 0x72c1f0, caMem?: number,
   fixture?: (m: MediaMem['c']['m'], x: DayMem) => number): DayGen {
   const x = yield* dayMemGen(g), M = x.M, m = M.c.m, W = M.W.W;
@@ -549,7 +547,9 @@ export function cmStoryAnswer(g: GameState, newsId: number, ans: number): 'ok' |
 /** 0x6b6cc0 efter en landskamp i gittermotoren: turneringens Comp_Stats (vtbl[1]) og udløseren af historietype 0x34 (cmStory34.ts). Talrækken:
  *  0x6b6cc0's egne træk (rand(5)/rand(9)) i en egen række pr. kamp (cmRand(frø, dag, 0x6b6cc0, hjemme, ude)).
  *  Historien: 0x744240(staff, landsholdet, 0x34, fixture) på mediets hukommelse med landsholdenes A-hold (cmMediaGame.ts writeNatClubs). */
-intlHooks.story34 = (home, away, rep, compId, quick) => {
+intlHooks.story34 = (home, away, rep, compId, quick) => { drain(story34Gen(home, away, rep, compId, quick)); };
+intlHooks.story34g = (home, away, rep, compId, quick) => story34Gen(home, away, rep, compId, quick);
+function* story34Gen(home: number, away: number, rep: import('./types').MatchReport, compId: number, quick: boolean): DayGen {
   if (!hasGame()) return;
   const g = gs();
   if (!g.cmStories || !FINALS_COMPS.has(compId)) return;
@@ -573,9 +573,9 @@ intlHooks.story34 = (home, away, rep, compId, quick) => {
   // 0x6b715b: 0x744240(staff, landsholdsklubben (sidens hold), 0x34, fixture) – rand fortsætter i kampens række (originalens ene pulje)
   const nat = hit[0] === 0 ? home : away;
   try {
-    storyChain(g, p, 0x34, rnd, 0x744240, natClubAdr(dayMem(g), nat), (m, x) => writeFixture(g, m, x, compId, home, away, rep.stats[0].goals, rep.stats[1].goals));
+    yield* storyChainGen(g, p, 0x34, rnd, 0x744240, natClubAdr(yield* dayMemGen(g), nat), (m, x) => writeFixture(g, m, x, compId, home, away, rep.stats[0].goals, rep.stats[1].goals));
   } catch { storyStats.errs++; }
-};
+}
 
 /** landsholdets A-hold i mediets klubtabel (cmMediaGame.ts writeNatClubs) */
 function natClubAdr(x: DayMem, n: number): number {

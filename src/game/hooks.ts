@@ -44,6 +44,7 @@ export const intlHooks: { cmDay?: () => void; /** cmDay som generator (yield mel
   boardMatch?: (home: number, away: number, rep: import('./types').MatchReport, kind: string, stage?: string) => void;
   /** 0x6b6cc0 @0x6b7017: historietype 0x34 efter en slutrundekamp i gittermotoren (cmStoriesGame.ts – kun g.cmStories) */
   story34?: (home: number, away: number, rep: import('./types').MatchReport, compId: number, quick: boolean) => void;
+  story34g?: (home: number, away: number, rep: import('./types').MatchReport, compId: number, quick: boolean) => Generator<void, void, void>;
   nationalAnswer?: (accept: boolean) => string | null;
   nationalResign?: () => string | null;
   ntStart?: (cls: 'wc' | 'euro' | 'euroq', year: number, teams: number[]) => void;
