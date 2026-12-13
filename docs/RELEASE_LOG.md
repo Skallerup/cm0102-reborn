@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-13 – Skudt live (v0.48.139): classicMobile.css liggende: .cm-team to kolonner (styles.css flyttede kun .away, klassisk bræt har ingen .away)
+- 2026-12-13 – Skudt live (v0.48.139): 0x412f00 overdraget klub (0x412f61 land mod spillerens land, klub 0 → (a3+a4)·0,025): raiseRep bruger w.club. Månedens manager 0x86f950 skygget 12/12 ens (pickManagerOfMonth). fp 2001-09-03 uændret 789a860ac88f7a2f
 - 2026-12-13 – Skudt live (v0.48.138): 0x413540 priser: pr. prisvinder Shortlist_Manager 0x842c00 (0x412f00 @0x413069) via slOfferHooks.inline → cmSlOfferInline. Skygge awards-shadow: 24/24 ens (månedens spiller/unge). Billeder ph-413540-keep-snap. fp 2001-09-03 c530a4240168967e → 789a860ac88f7a2f (08-20 uændret)
 - 2026-12-13 – Skudt live (v0.48.137): Mobil: --cx-bar via ResizeObserver, .cx-listpanel kolonner, Find 3. kolonne <760px, titel-Action i liggende; mobile-shots-all rydder toast/dialoger (holiday/drops/discipline). Skrivebord 11/11 byte-ens
 - 2026-12-13 – Skudt live (v0.48.136): 0x5afce0 kendskab: B-hold-partner 0x540a50 (0x5b0840/0x5b086a) via cmBTeam.linkedClub, kontraktklub loan.from??cmCon??club, flag 0x13/0x14/0x16 kræver klub, 0x5b02f0/0x5b0392 partnerklub. Skygge know-shadow: 0/6781 (Arsenal), manager uden klub 110→0. fp uændret

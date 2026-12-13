@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.139',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mobil (liggende): kampskærmens overskriftsbjælke viser nu begge hold og stillingen.", en: "Mobile (landscape): the match screen header now shows both teams and the score." },
+      { da: "Priser: månedens spiller-priser uden klub hæver nu omdømmet som i originalen.", en: "Awards: monthly player awards without a club now raise reputation as in the original." },
+    ],
+  },
+  {
     version: '0.48.138',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
