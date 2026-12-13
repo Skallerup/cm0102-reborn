@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-13 – Skudt live (v0.48.142): 0x83a780 positionslister: exact-phase 0 rand/0 afvigelser (229, 264; 30.634 poster), skygge pos-shadow 0 afv. 0x839e60: B-værdi (+0x3d, uden kontrakt 100) for alle 16 positioner (før kun 15) – usynligt, 0x83a780 regner 0–14 om. fp 2001-09-03 uændret
 - 2026-12-13 – Skudt live (v0.48.141): cmSlMem buildSlWantMem: klubløse Staff.cmMem (323 cmExtra + klubløse) får personpost (freeStaff) → liste 15 1644 → 2224 = oraklet (dag 229/264); personer 8405 → 8883 (orakel 8884). loadedFilter selv 6780/6780 ens. fp 2001-09-03 789a860ac88f7a2f → 91989044610cdd29. Rest: lister 0–14 op til 16 poster, Morris/Jobling/Otto
 - 2026-12-13 – Skudt live (v0.48.140): 0x413540 kald+rand ens 788/448/379 (7671c0 m.fl. oversat). Nyhed 0xbe3 thanksNews_58a070 (0x86cb62 / 0x86c63b; +0x45=0, Loy>15, Prof>10, rand(Loy)>5) – 10 sprog. 0x412f00-skygge 36/36. fp 2001-09-03 uændret
 - 2026-12-13 – Skudt live (v0.48.139): classicMobile.css liggende: .cm-team to kolonner (styles.css flyttede kun .away, klassisk bræt har ingen .away)
