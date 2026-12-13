@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-13 – Skudt live (v0.48.137): Mobil: --cx-bar via ResizeObserver, .cx-listpanel kolonner, Find 3. kolonne <760px, titel-Action i liggende; mobile-shots-all rydder toast/dialoger (holiday/drops/discipline). Skrivebord 11/11 byte-ens
 - 2026-12-13 – Skudt live (v0.48.136): 0x5afce0 kendskab: B-hold-partner 0x540a50 (0x5b0840/0x5b086a) via cmBTeam.linkedClub, kontraktklub loan.from??cmCon??club, flag 0x13/0x14/0x16 kræver klub, 0x5b02f0/0x5b0392 partnerklub. Skygge know-shadow: 0/6781 (Arsenal), manager uden klub 110→0. fp uændret
 - 2026-12-13 – Skudt live (v0.48.135): g.cmChairPrefs via g.cmChairId (chairOf/chairFavours/chairDislikes/chairAddDis): rygtesvar 0x741020 Deny 0x7419a7 / Confirm 0x7416ba, AWOL 0x4199ef, uretfærdig bøde 0x5a6633 rand(Temperament). fp uændret (8dca53b1e89f1114 på v0.48.133-målingen)
 - 2026-12-13 – Skudt live (v0.48.134): world-cm-staff.json genbygget med scriptet (drev siden 9041f24a 0x525368 – sidste 16 staff.dat-poster ikke længere altid beholdt): 28251→28253, 15 rækker med præferenceliste. Ny sha 3ab59480…

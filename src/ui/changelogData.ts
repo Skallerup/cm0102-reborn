@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.137',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mobil (klassisk): Player & Staff Search-listen passer nu i bredden, Find-listen viser alle kolonner, Action/Funds i titlen overlapper ikke fanerne i liggende, og menuarket følger bundbjælkens højde.", en: "Mobile (classic): the Player & Staff Search list now fits the width, the Find list shows all columns, Action/Funds in the title no longer overlap the tabs in landscape, and the menu sheet follows the bottom bar's height." },
+    ],
+  },
+  {
     version: '0.48.136',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
