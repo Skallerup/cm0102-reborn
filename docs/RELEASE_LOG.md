@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-13 – Skudt live (v0.48.157): Pensionering 0x7a59e0 @0x7a5c37–76: 0x843e10(staff,klub,4,2) + 0x842b00(staff,0) + trupplan-tæller 100 → cmSlRetired (batch pr. dag, krog RETIRE_SL); fp 2001-09-03 eacbf7ba0aaf5d8d → 8daae1398ff19cc8
 - 2026-12-13 – Skudt live (v0.48.156): cmRelations.movePersonRefs: pegere til den pensioneredes plads (klub +0x9b..+0xaf, person +0x65 +0x1c..+0x30) flyttes til regen'en (0x7abac0 rydder dem ikke); regen-shadow REFS=1; fp 2001-09-03 eacbf7ba0aaf5d8d uændret
 - 2026-12-13 – Skudt live (v0.48.155): Regen +0xc løn 113/113 (kontrakt i rækken, id-brøk = pladsnr via installMemIdf/regenBySid), +0x65 relationsblok arves (CmRegenQ.rel → p.cmRel), formandens rand(100) @0x7acefa → chairAddFav; fp 2001-09-03 a9ced7cbd3b41627 → eacbf7ba0aaf5d8d
 - 2026-12-13 – Skudt live (v0.48.154): Yield: awardGen + renewalHooks.offerGen/cmContractRenewalsGen, cmSlLoanPrepGen/endLoanIfDueGen (buildSlMemGen), planClub|makeBids i sl.club; uddata-neutral, fp 2001-09-03 a9ced7cbd3b41627, hash 30/8–10/9 05c51f5d7e82ce00

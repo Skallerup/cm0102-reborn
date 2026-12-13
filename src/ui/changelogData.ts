@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.157',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når en spiller går på pension, fjerner klubberne ham nu straks fra deres ønskelister og planlægger truppen igen – som i originalen.", en: "When a player retires, clubs now remove him from their shortlists straight away and replan their squads – as in the original." },
+    ],
+  },
+  {
     version: '0.48.156',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
