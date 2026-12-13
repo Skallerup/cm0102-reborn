@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.148',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fejlrapporter: hvis spillets dag står stille under opbygningen af ønskelister og medier, kan vi nu se præcis hvilket trin det var.", en: "Error reports: if a game day stalls while building shortlists and media memory, we can now see exactly which step it was." },
+    ],
+  },
+  {
     version: '0.48.147',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
