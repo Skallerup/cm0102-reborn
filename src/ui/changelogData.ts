@@ -9,6 +9,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.160',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Baggrundskampenes grupper bygges nu om som i originalen, når en landsholds- eller europæisk turnering er afsluttet (fx 15/8 efter Copa América og 21/6 efter Champions League).", en: "Background match groups are now rebuilt as in the original when an international or European competition has finished (e.g. 15/8 after the Copa América and 21/6 after the Champions League)." },
+      { da: "Værktøj: originalens sæsonopdatering kan nu sammenlignes præcist med originalen på alle testdage, også klubrekorder, økonomi og turneringernes nye udgaver (ingen ændring i spillet).", en: "Tooling: the original's season update can now be compared exactly with the original on all test days, including club records, finances and new tournament editions (no gameplay change)." },
+      { da: "⚠ Kræver et nyt spil: Spillere i klubber uden land (fx Ricky Otto/Bloxwich Town) starter nu som klubløse spillere som i originalen.", en: "⚠ Requires a new game: Players at clubs without a nation (e.g. Ricky Otto/Bloxwich Town) now start as free agents, as in the original." },
+    ],
+  },
+  {
     version: '0.48.159',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

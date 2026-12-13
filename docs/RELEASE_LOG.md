@@ -1,4 +1,7 @@
 # CM Reborn – udgivelseslog
+- 2026-12-13 – Skudt live (v0.48.160): cmResSeasonUpdate: landeløse rækker dag 205/226/170/171 med 0x48ce10-prædikatet (0x521e00/0x689ad0; scripts/res-rows-snap.ts); fp 2001-09-03 8daae1398ff19cc8 → c9200f219ad41957
+- 2026-12-13 – Skudt live (v0.48.160): exact-phase 5d5ae0: 169/170/171-2002 rand 470/3893/4324 og kald 124416/582652/198091 ens; 51 f_* oversat i indexCt (Club_Records, Finance, Staff_Records, nye udgaver); x86 CRT qsort 0x5f0620 + time 0x946ebb; fp uændret
+- 2026-12-13 – Skudt live (v0.48.160): 0x52d23c: personer i klub uden land gøres klubløse før trim 0x524d70 (cm0102.ts clubAt); Maximum 3.9.60 +102 klubløse, 3.9.68 +3; Rosier-parring (år 1900 + fødselsår +0x18); fp 2001-09-03 → 828ebeefe7d58f5b
 - 2026-12-13 – Skudt live (v0.48.159): exact-phase --phase 5d5ae0: 7 f_* i indexCt (556210, 5e1530, 5230c0, 523300, 518690, 7df3c0, 7e9050); ph-5d5ae0-keep-snap 226-2001 rand 2753/2753, kald 36/36; fp 8daae1398ff19cc8 uændret
 - 2026-12-13 – Skudt live (v0.48.158): cmSlStaffRetired (0x843e10/0x842b00 for stab via RETIRE_SL.staff) + cmLateRetired (AWOL 0x4196a0/0x4197c0 [0xad9c6c]); retire-sl-shadow mod ny ph-7a59e0-keep-snap dag 29/189/192-2002: 0 afvigelser; fp 2001-09-03 8daae1398ff19cc8 uændret
 - 2026-12-13 – Skudt live (v0.48.157): Pensionering 0x7a59e0 @0x7a5c37–76: 0x843e10(staff,klub,4,2) + 0x842b00(staff,0) + trupplan-tæller 100 → cmSlRetired (batch pr. dag, krog RETIRE_SL); fp 2001-09-03 eacbf7ba0aaf5d8d → 8daae1398ff19cc8
