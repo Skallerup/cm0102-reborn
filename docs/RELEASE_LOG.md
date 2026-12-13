@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-14 – Skudt live (v0.48.161): 0x7a63d7: pensioneret holdes i CmRegenQ.p og cmSlMem-personpost (+0x3d=16, staffState 0x20) + g.cmPosLists til 0x7abac0; pos-members dag 264: kun-orakel 3 → 1 (Phil Morris, rand); fp 2001-09-03 828ebeefe7d58f5b → b3508d0662de35eb
+- 2026-12-14 – Skudt live (v0.48.161): cmDiscSeasonDay: nulstilling pr. organ (comp +0x50) – landets dag, Europa (organ 1) 21/6, FIFA (organ 0, vtbl 0x7df3c0: kun tomme poster + karantæner ≥ 4 år) 25/7/15/8 via cmResNoLandDue; scripts/disc-organs-snap.ts/-days.ts; fp 2001-09-03 uændret
 - 2026-12-13 – Skudt live (v0.48.160): cmResSeasonUpdate: landeløse rækker dag 205/226/170/171 med 0x48ce10-prædikatet (0x521e00/0x689ad0; scripts/res-rows-snap.ts); fp 2001-09-03 8daae1398ff19cc8 → c9200f219ad41957
 - 2026-12-13 – Skudt live (v0.48.160): exact-phase 5d5ae0: 169/170/171-2002 rand 470/3893/4324 og kald 124416/582652/198091 ens; 51 f_* oversat i indexCt (Club_Records, Finance, Staff_Records, nye udgaver); x86 CRT qsort 0x5f0620 + time 0x946ebb; fp uændret
 - 2026-12-13 – Skudt live (v0.48.160): 0x52d23c: personer i klub uden land gøres klubløse før trim 0x524d70 (cm0102.ts clubAt); Maximum 3.9.60 +102 klubløse, 3.9.68 +3; Rosier-parring (år 1900 + fødselsår +0x18); fp 2001-09-03 → 828ebeefe7d58f5b

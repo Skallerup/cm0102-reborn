@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.161',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Pensionerede spillere står som i originalen fortsat på klubbernes positionslister, indtil deres regen kommer.", en: "As in the original, retired players remain on the clubs' position lists until their regen arrives." },
+      { da: "Gule kort og karantæner nulstilles nu for hvert disciplinærorgan på originalens dag: England 20/6, Europa 21/6, FIFA kun efter en slutrunde.", en: "Bookings and bans now reset per disciplinary body on the original's dates: England 20 June, Europe 21 June, FIFA only after a finals tournament." },
+    ],
+  },
+  {
     version: '0.48.160',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
