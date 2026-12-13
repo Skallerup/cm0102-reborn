@@ -38,6 +38,7 @@
 // Ikke porteret: utils_random(3) (0x90cfc0, plads 0xa i 0x767330/0x9304f0) trækkes af spillets hash, ikke originalens talrække; 0x930880's
 //   fornavns-id % 10 = 0-gren (id'et gemmes ikke); International/European Awards (0x632e20/0x5836a0: kun databasens tidligere
 //   vindere vises), landskampene i YEAR_RATINGS (0x931690's landsholdsgren) og Shortlist-kaldet 0x842c00. Prisen afgøres ved dagens start dagen efter.
+import { drain, type DayGen } from './dayProgress';
 import AW from './data/cmAwards.json';
 import NA from './data/cmNationAwards.json';
 import { ATTRS } from './attributes';
@@ -449,12 +450,15 @@ function yearRatings(g: GameState, s: CmAwState, f: Fixture, rep: MatchReport): 
 const doyOf = (iso: string) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.UTC(+iso.slice(0, 4), 0, 1)) / 86400000);
 
 /** AWARD_MANAGER::process_date 0x413540 (kaldes ved dagens start; gårsdagen er originalens dag) */
-export function cmAwardsDaily(g: GameState): void {
+export function cmAwardsDaily(g: GameState): void { drain(cmAwardsDailyGen(g)); }
+/** (13/12) som generator: yield mellem landene og prisopkaldene (månedens priser 1/9-01: ~3 s i ét stræk) – samme rækkefølge og tal */
+export function* cmAwardsDailyGen(g: GameState): DayGen {
   if (!cmAwOn(g)) return;
   const s = st(g);
   const y = addDays(g.date, -1);
   const yy = +y.slice(0, 4);
   for (const n of cmAwardNations(g)) {
+    yield;
     const raw = RAW.nations[n];
     const defs = NATION_AWARDS[n];
     // vtbl[1] daily_update: Date-tjekkene
@@ -462,7 +466,7 @@ export function cmAwardsDaily(g: GameState): void {
     // NationAwards::daily_update 0x768310: i morgen er en ny måned → on_month_change og MONTH_RATINGS::reset
     if (day(g.date) === 1) {
       const mr = s.mrN![n];
-      if (raw.mon.length) monthAwards(g, s, n, defs, raw.mon, month(y), yy);
+      if (raw.mon.length) yield* monthAwardsGen(g, s, n, defs, raw.mon, month(y), yy);
       if (mr) s.mrN![n] = newMR(g);
     }
   }
@@ -519,9 +523,10 @@ function yearCall(g: GameState, s: CmAwState, defs: CmAwDef[], c: Call): void {
 }
 
 /** vtbl[3] on_month_change: månedens manager (0x86f950 → 0x7671c0) og spiller (0x767150 / 0x768130 → 0x7671c0) */
-function monthAwards(g: GameState, s: CmAwState, nation: string, defs: CmAwDef[], calls: Call[], m: number, yr: number): void {
+function* monthAwardsGen(g: GameState, s: CmAwState, nation: string, defs: CmAwDef[], calls: Call[], m: number, yr: number): DayGen {
   const mr = s.mrN![nation];
   for (const c of calls) {
+    yield;
     if (c[0] === 'MM') {
       // Staff_Records::find_manager_of_the_month 0x86f950
       const comp = compOf(g, c[1] as Name);

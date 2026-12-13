@@ -19,7 +19,7 @@ import { cmClublessRepDaily } from './cmClublessRep';
 import { cmRelDaily } from './cmRelations';
 import { cmFineDaily } from './cmFine';
 import { cmBanPreMatch, cmDiscAfterMatch, cmDiscDaily, cmDiscOn } from './cmDiscipline';
-import { cmAwardsAfterMatch, cmAwardsDaily, cmAwOn } from './cmAwards';
+import { cmAwardsAfterMatch, cmAwardsDailyGen, cmAwOn } from './cmAwards';
 import { cmRecordsDaily } from './cmMedia';
 import { cmRumoursDaily } from './cmRumours';
 import { cmTrainSquads } from './cmTraining';
@@ -559,11 +559,14 @@ function rsvAfterMatch(f: Fixture, rep: MatchReport): void {
 }
 
 /** dagens reservekampe (efter dagens øvrige kampe – originalens tidspunkt 1, som lørdagens) */
-function playReserveDay(stopFor?: number): number | undefined {
+function playReserveDay(stopFor?: number): number | undefined { return drain(playReserveDayGen(stopFor)); }
+/** (13/12) som generator: yield før hver reservekamp – samme rækkefølge og tal */
+function* playReserveDayGen(stopFor?: number): DayGen<number | undefined> {
   const g = gs();
   if (!cmRsvOn(g)) return;
   let mine: number | undefined;
   for (const r of cmRsvTake(g)) {
+    yield;
     // MATCH_DAY 0x6b4546–0x6b45f8: 0x600a50(klub, 0, fixture+0x44/+0x45, mgr, 0) er for en reserveside kun sand, når mennesket styrer
     // reserverne og ikke er på ferie (rsvControlled) → 0x765480(mgr)+0xe2 = kampen, +0xe6 = klubben, 0x4542f0(mgr, reserve = 1): dagsløkken
     // stopper, og kampen bliver menneskets egen (kampskærmen i reservetilstand – han laver selv udskiftningerne). Én kamp pr. manager og dag.
@@ -932,9 +935,12 @@ function* newDayGen(): DayGen {
   // 0x5ce2d0's gren for ikke-spillerne: stabens omdømme og CA (cmStaffMove.ts)
   SLICE_STATS.phase = 'staffNp';
   yield* cmStaffNpDailyGen(g);
+  yield;
+  dayStep('clublessRep');
   // 0x5ce2d0's blok for spillerne uden kontraktklub (0x5d3539–0x5d366b): omdømmet falder mod CA'en (cmClublessRep.ts)
   cmClublessRepDaily(g);
   yield;
+  dayStep('transferRules');
   // 0x5cdb2c (efter 0x4c7ac0): FIFA's nye transfersystem – nyhederne 6/8 og 1/9-2001, [0xa83608] = 5 (cmTransferRules.ts)
   cmTransferRulesDay(g);
   yield;
@@ -949,17 +955,21 @@ function* newDayGen(): DayGen {
   cmSquadMoraleDaily(g, squad);
   yield;
   // 0x5ce2d0's udviklingsblok (0x5d38f9–0x5d578d) og træningens ugetæller 0x8b1730 (cmDevelop.ts) – erstatter training.ts' develop()
+  dayStep('dev');
   cmDevDaily(g);
   yield;
   // Fine 0x5a5820 (0x5cdb05, lige før 0x5d6d10): de udløbne Discipline Player-poster og trænerens rapport (cmFine.ts)
   // 0x4190d0 (før 0x5a5820): de forsinkedes lister [AWOL+4]/[AWOL+8] (cmLate.ts)
+  dayStep('lateList');
   cmLateListDaily(g);
   cmFineDaily(g);
   yield;
   // AWARD_MANAGER::process_date 0x413540 (EnglandAwards 0x579610/0x579900): månedens og årets priser (cmAwards.ts)
-  cmAwardsDaily(g);
+  dayStep('awards');
+  yield* cmAwardsDailyGen(g);
   yield;
   // game_update_squad_relationships 0x5d6d10 (0x5cdb0a, efter 0x5ce2d0/0x5ce0b0): forholdene i trupperne (cmRelations.ts)
+  dayStep('rel');
   cmRelDaily(g, squad, (p, flag) => { const c = p.cmContract; if (c) withFlagCtx(g, p, cmRand(g.seed ?? 0, p.id, Math.round(Date.parse(g.date + 'T00:00:00Z') / 86400000), 0x867700), () => cmFlagSet(c, flag)); });
   // 0x5d6aa0 (efter 0x5d6d10): for sent til træning – computerklubbernes bøder (cmLate.ts)
   cmLateDaily(g);
@@ -1182,7 +1192,8 @@ function* playDayGen(): DayGen<DayResult> {
     simulateFixture(f, !human, human);
   }
   // MATCH_DAY: en styret reservekamp er menneskets kamp (kun når han ikke allerede har en førsteholdskamp – én kamp pr. manager og dag)
-  const rsvMine = playReserveDay(userMatch === undefined && (!isMultiplayer(g) || g.localMp) ? g.userClub : undefined);
+  SLICE_STATS.phase = 'reserves';
+  const rsvMine = yield* playReserveDayGen(userMatch === undefined && (!isMultiplayer(g) || g.localMp) ? g.userClub : undefined);
   if (rsvMine !== undefined) userMatch = rsvMine;
   if (userMatch !== undefined) {
     g.pendingFixture = userMatch;
