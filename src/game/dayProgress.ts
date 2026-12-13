@@ -11,6 +11,8 @@ export const SLICE_STATS = { phase: '' as string, maxMs: 0, maxAt: '', beat: 0 }
 /** (7/12, ContinueStalled: contractManager) fremdrift inden for et langt trin (pr. spiller): bjælken rykker (frac fra..til, tæller i/n som 'contracts'), og
  *  SLICE_STATS.beat tælles op, så hænge-vagten ser liv. Sætter ikke SLICE_STATS.phase (trinnets navn bevares) og rører hverken spillet eller tilfældighederne. */
 export const dayBeat = (from: number, to: number, i: number, n: number): void => { SLICE_STATS.beat++; DAY_PROGRESS.cb?.(from + (to - from) * (n ? i / n : 1), 'contracts', i, n); };
+/** (13/12) levetegn inde i et ikke-afbrydeligt trin (engangsopbygninger af hukommelsen): kun SLICE_STATS.beat tælles op – ingen bjælke, ingen spil-/tilfældighedsændring */
+export const dayTick = (): void => { SLICE_STATS.beat++; };
 
 // (5/12, telefoner: Continue i hovedtråden frøs hele dagen – 8–35 s uden at siden reagerede, og spilleren genindlæste) dagens kode er også en
 // generator: `yield` står kun MELLEM dagens trin (faser, klubber i ønskelisternes løkke, kampe) og ændrer hverken rækkefølgen eller tilfældighederne.

@@ -4,6 +4,7 @@
 // gemmes pr. spiller (genbruges, så længe dens inddata er de samme), og datoerne slås op i en tabel. Kontrol: scripts/cm-sl-memcheck.ts
 // sammenligner alle sider med de to oprindelige byggere (og cmShortlistGame.ts gør det selv med CM_SL_MEMCHECK=1). Ændres buildWageMem/
 // buildWantMem, skal denne følge med (kontrollen fanger det).
+import { dayTick } from './dayProgress';
 import { linkedClub } from './cmBTeam';
 import { STAFF, PLAYER, ROW, CONTRACT, CLUB, PREF } from './cmGen/schema';
 import type { GameState, Player, Staff } from './types';
@@ -425,7 +426,9 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const loanEnt = new Set<number>();
   const npM = npStaffMap(g), entIds = new Set<number>(), clubPlay = new Set<number>();
   const squads = new Map<number, number[]>(), chairs = new Map<number, number>(), staffIds = new Map<number, [Staff, number][]>();
+  let tk = 0;
   for (const cid of clubIds) {
+    if ((++tk & 63) === 0) dayTick();
     // (squad(cid) uden udlejede, så de udlejede fra klubben – uden de mellemliggende lister)
     const sts: number[] = [];
     const add = (p: Player) => {
@@ -520,7 +523,9 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   const stale = opts.stale;
   const deferred = new Map<number, Ent[]>(), deferredPids = new PidMap();
   SLMEM_DEFER.ids?.clear();
+  tk = 0;
   for (const id of ids) {
+    if ((++tk & 255) === 0) dayTick();
     let es = multi.get(id);
     if (!es) { ONE[0] = one[id]!; es = ONE; }
     if (noFp) {

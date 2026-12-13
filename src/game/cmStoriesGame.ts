@@ -19,6 +19,7 @@ import { asOwner, forEachHuman, isHumanClub } from './humans';
 import { intlHooks } from './hooks';
 import { natClub } from './cmVirtual';
 import { cmBdd33HeadKey, cmBdd34HeadKey, cmBddTypeHeadKey, csAddMatch, FINALS_COMPS, FINALS_NAMES, story34Trigger, type S34Side } from './cmStory34';
+import { dayStep, SLICE_STATS } from './dayProgress';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const dayNumOf = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') / 86400000);
@@ -66,7 +67,9 @@ function dayMem(g: GameState): DayMem {
   if (d && d.date === g.date) return d;
   const order = clubTable(g);
   const x: DayMem = { date: g.date, M: null as unknown as MediaMem, order, idOf: new Map(), pundits: [], rand: () => 0 };
+  const ph0 = SLICE_STATS.phase; dayStep('contracts.mediaMem');
   x.M = buildMediaMem(g, order, (n) => x.rand(n), order);
+  dayStep(ph0);
   storyStats.mem++;
   const m = x.M.c.m;
   for (const [p, st] of x.M.W.W.players) x.idOf.set(m.s32(st), p);

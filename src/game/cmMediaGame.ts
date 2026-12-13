@@ -15,6 +15,7 @@
 import type { GameState, Player } from './types';
 import type { CmCtx } from './cmMem';
 import { buildWantMem, type WantMem } from './cmContractGame';
+import { dayStep, SLICE_STATS } from './dayProgress';
 import { buildSlWantMem } from './cmSlMem';
 import { humanClub_600a50 } from './cmWageGame';
 import { ensureImpls } from './cmGen/impls';
@@ -482,7 +483,9 @@ export function buildMediaMem(g: GameState, clubs: Iterable<number>, rand: (n: n
   // (hastighed, 5/12) ønskelisternes hurtige opbygning (cmSlMem.ts buildSlWantMem med `order` – egen varig hukommelse, kun de ændrede personer
   // skrives igen) = buildWantMem(…, { order, full: true }) byte for byte (scripts/cm-sl-memcheck.ts); full's ekstra poster (de klubløse, værdien
   // +0x52, stabens pladser) ændrer ikke kæden (scripts/cm-stories-season.ts FP=1). CM_MEDIA_SLOW=1: den oprindelige (full = false)
+  const ph0 = SLICE_STATS.phase; dayStep('contracts.slWantMem');
   const W = MEDIA_ENV.CM_MEDIA_SLOW === '1' ? buildWantMem(g, ids, { order }) : buildSlWantMem(g, ids, { order });
+  dayStep(ph0);
   const m = W.c.m;
   // managernes skjulte egenskaber +0x56..+0x5d (Staff.cmHid – buildWantMem skriver dem kun for spillerne): 0x72b940 trækker rand(rivalens
   // manager +0x5c) og rand(+0x57) – uden dem rand(0) og en anden rand-følge end originalens (cm-media-game.ts, 30/11)

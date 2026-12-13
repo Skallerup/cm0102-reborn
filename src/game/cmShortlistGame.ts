@@ -48,7 +48,7 @@ import { leagueClash } from './cmBoardInterest';
 import { GEN } from './cmGen/index';
 import { f_6e6340 } from './cmGen/f_6e6340';
 import { humanClub_600a50, withMemScope, withMemScopeGen } from './cmWageGame';
-import { drain, SLICE_STATS, dayBeat, type DayGen } from './dayProgress';
+import { drain, SLICE_STATS, dayBeat, dayStep, type DayGen } from './dayProgress';
 import { contractFlag_5445x0, value_840d80_impl, value_840d80_any, PV_DIRECT } from './cmSlEval';
 import { registerAskingPrice, askingForget } from './cmAskingPrice';
 import { cmStaffBudget } from './cmBudget';
@@ -2853,7 +2853,9 @@ export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void {
   const t0 = now();
   let S = d.S;
   if (!S || !d.seen) {
+    const ph0 = SLICE_STATS.phase; dayStep('contracts.slMem');
     S = buildSlMem(g); d.S = S;
+    dayStep(ph0);
     d.seen = new Map(Object.values(g.clubs).map((c) => [c.id, seenOf(g, c.id)]));
   } else {
     // det, en ny opbygning ville skrive anderledes nu: pladserne for klubberne, hvis trupplan er ændret siden (en ny post – storeEntry –
