@@ -227,8 +227,9 @@ export interface WageMem {
   c: CmCtx;
   /** personens post (0 = ikke bygget) */
   staffOf(p: Player): number;
-  /** en genereret spiller (regen) i klubben: posten med id ≥ [0xae2364] */
-  addGenerated(p: Player, club: number): number;
+  /** en genereret spiller (regen) i klubben: posten med id ≥ [0xae2364]; `contractClub`: kontrakten, som 0x7a6f10 → 0x4c7950 → 0x85e960
+   *  allerede har lagt i rækken, når 0x85ec97 (0x864550) og 0x8626e0 (0x862720) regner (+4 = kontraktens klub, +0x35 & 0x3f ≠ 5) */
+  addGenerated(p: Player, club: number, contractClub?: number): number;
   clubOf(cid: number): number;
   finOf(cid: number): number;
   /** klubbens indeks i hukommelsens klubtabel (+0 id; uden `order` spillets id) og omvendt */
@@ -264,10 +265,15 @@ export function withRegenScan<T>(g: GameState, fn: () => T): T {
 }
 /** 0x864550/0x862720's staff +0 / [0xae2364]: de byggede poster har databasens id (spillere) og løbenumre (stab), så brøken regnes af personens
  *  nummer i originalens hukommelse (cmMemNumber ved spilstarten) – spil uden nummereringen beholder id / antal */
-export function installMemIdf(g: GameState, m: CmMem, staffBySid: Map<number, Staff>): void {
+export function installMemIdf(g: GameState, m: CmMem, staffBySid: Map<number, Staff>, regenBySid?: Map<number, Player>, base?: () => number): void {
   const n = g.cmMemN;
-  if (!n) return;
+  if (!n && !regenBySid) return;
   setStaffIdf(m, (sid) => {
+    // en regen står på den pensioneredes plads i staff-tabellen (0x7abac0, Player.cmMemId – season.ts spawnCmRegen): brøken er pladsens nummer
+    // (skyggen regen-shadow.ts 82-2002: med de genererede posters id ≥ antallet afveg 24/113 regen-lønninger 0x8626e0)
+    const r = regenBySid?.get(sid);
+    if (r) return n && r.cmMemId !== undefined ? r.cmMemId / n : base ? sid / base() : undefined;
+    if (!n) return undefined;
     const p = g.players[sid];
     const k = p && !p.regen && p.id === sid ? p.cmMemId : staffBySid.get(sid)?.cmMemId;
     return k === undefined ? undefined : k / n;
@@ -361,9 +367,11 @@ export function* buildWageMemGen(g: GameState, clubs: Iterable<number>, unset: S
   const maxId = sc.maxId;
   const memId = new Map<Player, number>();
   let next = maxId + 1;
-  const pid = (p: Player) => { let v = memId.get(p); if (v === undefined) { v = !p.regen && p.id < 1_000_000 ? p.id : next++; memId.set(p, v); } return v; };
+  const regenBySid = new Map<number, Player>();
+  const pid = (p: Player) => { let v = memId.get(p); if (v === undefined) { v = !p.regen && p.id < 1_000_000 ? p.id : next++; memId.set(p, v); if (p.regen) regenBySid.set(v, p); } return v; };
   const staffBySid = new Map<number, Staff>();
-  installMemIdf(g, m, staffBySid);
+  let count0 = 0;
+  installMemIdf(g, m, staffBySid, regenBySid, () => count0);
   // skrives først, når alle id'er er kendt – antallet sættes til sidst (så ingen database-person er ≥ [0xae2364])
   const nNat = g.nations.length;
   const msc = memScope(g);
@@ -580,6 +588,7 @@ export function* buildWageMemGen(g: GameState, clubs: Iterable<number>, unset: S
   // menneskets manager (de 16 sidste id'er) og antallet [0xae2364]
   const count = next + 16;
   m.w32(G.STAFF_COUNT, count);
+  count0 = count;
   // (som cmSlMem.ts: klub, nation, job 5, ikke-spillerposten HUMAN_NP og +0x59 = 20 – 0x846920 læser [klub +0xcf] +0x69 og +0x59 for køberen)
   for (const cid of humanMgr) { const st = staffAdr(count - 1); m.w32(st, count - 1); noContract(count - 1); m.w32(clubAdr(cid) + 0xcf, st); writeHumanMgr(m, st, clubAdr(cid), natAdr(humanMgrProfile(g, cid)?.nation ?? g.manager.nation), npRec(count - 1, () => {}), g, cid); }
   writeHolidayMem(m, g);
@@ -601,10 +610,18 @@ export function* buildWageMemGen(g: GameState, clubs: Iterable<number>, unset: S
   return {
     c,
     staffOf: (p) => byPid.get(p.id) ?? 0,
-    addGenerated: (p, club) => {
+    addGenerated: (p, club, contractClub) => {
       const id = gen++;
       const st = playerRec(p, id, club);
       byPid.set(p.id, st);
+      if (p.regen) regenBySid.set(id, p);
+      if (contractClub !== undefined) {
+        // (oraklet 82-2002 ved 0x85ec97: +4 = kontraktens klub, +0x35 = 0; ved 0x8626e0 +0x35 = 2/0x82, +0xc = −1, +0x45 = 0, +0x4f = 0x2a)
+        // 0x4cf5a0 finder kun personer under [0xae2364]: antallet følger de genererede (brøken for dem er stadig id / det byggede antal)
+        contract(id, contractClub, -1);
+        m.w8(K0 + 80 * id + 0x35, 2); m.w8(K0 + 80 * id + 0x4f, 0x2a);
+        if (id >= m.s32(G.STAFF_COUNT)) m.w32(G.STAFF_COUNT, id + 1);
+      }
       return st;
     },
     clubOf: (cid) => (built.has(cid) ? clubAdr(cid) : 0),
@@ -716,17 +733,14 @@ export function cmRegenWage(g: GameState, p: Player, club: Club): number | null 
 export function cmRegenWages(g: GameState, p: Player, club: Club): { wage: number; std: number } | null {
   if (!cmLogic(g) || g.draft) return null;
   // spillets ugentlige lønsum (cmFinance: +0xc/+0x10) og lønloftet +0x14 = 0x5968d0(fin, 0, −1) – ikke 0x598370 igen
-  const W = buildWageMem(g, [club.id], new Set(), false);
-  const st = W.addGenerated(p, club.id);
-  const w = Math.trunc(defaultWageUnset_862720(W.c, st, W.clubOf(club.id), 1, -1, 0xb, 0));
-  // (lønnen først, så den er uændret; i originalen går 0x85e960 forud – begge læser kun hukommelsen)
   // 0x85ea42–0x85ea69: i et B-hold er kontraktens klub (ebp ved 0x85ec97) moderklubben (skyggen 82-2002: 5 af 113)
   const kc = contractClub(g, club.id);
-  let std: number;
-  if (kc === club.id) std = Math.trunc(defaultStaffContract_864550(W.c, st, W.clubOf(club.id), 0, -1, 0xb, 0));
-  else {
-    const W2 = buildWageMem(g, [club.id, kc], new Set(), false);
-    std = Math.trunc(defaultStaffContract_864550(W2.c, W2.addGenerated(p, club.id), W2.clubOf(kc), 0, -1, 0xb, 0));
-  }
+  const W = buildWageMem(g, kc === club.id ? [club.id] : [club.id, kc], new Set(), false);
+  // kontrakten ligger i rækken allerede ved 0x85ec97 og 0x8626e0 (+4 = kontraktens klub): 0x864550/0x862720's nuværende klub [esp+0x18]
+  // (skyggen 82-2002: uden den afveg 2/113 lønninger)
+  const st = W.addGenerated(p, club.id, kc);
+  // 0x85e960 (standardlønnen, bonussernes grundlag) før 0x8626e0 – begge læser kun hukommelsen
+  const std = Math.trunc(defaultStaffContract_864550(W.c, st, W.clubOf(kc), 0, -1, 0xb, 0));
+  const w = Math.trunc(defaultWageUnset_862720(W.c, st, W.clubOf(club.id), 1, -1, 0xb, 0));
   return { wage: w < 0x37 ? 0x37 : w, std };
 }

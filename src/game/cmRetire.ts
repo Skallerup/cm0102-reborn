@@ -495,7 +495,7 @@ function retire(g: GameState, p: Player, e: CmRetEntry, today: string, rand: Ran
     const full: RegenSeed = { ...seed, attrs: p.attrs.map((a) => Math.round(a)), ...(p.cmNation2 !== undefined && p.cmNation2 >= 0 ? { n2: p.cmNation2 } : {}),
       ...(p.cmInt ? { cmInt: p.cmInt.slice() } : {}), ...(p.feet ? { feet: [p.feet[0], p.feet[1]] as [number, number] } : {}), ...(p.cmFree !== undefined ? { cmFree: p.cmFree } : {}),
       ...(p.cmTrain ? { train: { ...p.cmTrain } } : {}) };
-    cmRegenRetired(g, full, !np, due, p.id, STAFF_ATTRS.map((k) => Math.round(p.attrs[ATTRS.indexOf(k)] ?? 10)), p.cmMemId);
+    cmRegenRetired(g, full, !np, due, p.id, STAFF_ATTRS.map((k) => Math.round(p.attrs[ATTRS.indexOf(k)] ?? 10)), p.cmMemId, p.cmRel);
   }
   else if (!np && p.pa > 0) (g.regenQueue ??= []).push({ ...seed, due });
   removePlayer(p);

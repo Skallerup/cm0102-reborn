@@ -16,7 +16,7 @@ import { KEY_NATION_GLOBALS } from '../src/game/cmKeyIds';
 import { regenRebalanceRec, REC_KEYS } from '../src/game/cmTraining';
 import type { RegenSeed } from '../src/game/types';
 import { initialContract_85e960 } from '../src/game/cmContractInit';
-import { defaultStaffContract_864550 } from '../src/game/cmWage';
+import { defaultStaffContract_864550, defaultWageUnset_862720, setStaffIdf } from '../src/game/cmWage';
 import { cmMemCall } from '../src/game/cmWageGame';
 
 const [dir, day, year] = process.argv.slice(2);
@@ -67,10 +67,11 @@ const cenv: RegenClubEnv = {
   },
   is: (c, ...adr) => adr.some((a) => m.s32(a) === c),
 };
-const ctr = { bteam: 0, hand: 0, caps: 0, n: 0, bad: 0, left: 0, extra: 0, nBad: 0, off: {} as Record<string, number>, bonus: {} as Record<string, number>, cl: {} as Record<string, number> };
+const ctr = { rowAt97: 0, idf1: 0, noK: 0, wage: 0, wageBad: 0, bteam: 0, hand: 0, caps: 0, n: 0, bad: 0, left: 0, extra: 0, nBad: 0, off: {} as Record<string, number>, bonus: {} as Record<string, number>, cl: {} as Record<string, number> };
 let clubBad = 0, clubRandBad = 0, xBad = 0;
 const sign = { n: 0, fav: 0, favBad: 0, noPref: 0, dateBad: 0 };
 const rest: Record<string, number> = {};
+const KD: Record<string, number> = {};
 // rand-segmenterne
 const segs: { n: number; at: number; v: number }[][] = [], csegs: { n: number; at: number; v: number }[][] = [];
 let inPre = false;
@@ -164,6 +165,14 @@ for (let i = 0; i < segs.length; i++) {
       if (sg.fav) sign.fav++;
       if (sg.fav !== (favO && !favPre)) { sign.favBad++; if (sign.favBad <= 4) console.log(`  yndling #${i}: vi ${sg.fav} oraklet ${favO} (før ${favPre}, pref ${pref.toString(16)}/${prefP.toString(16)})`); }
       if (!pref) sign.noPref++;
+      // RELBLK=1: præferenceposten +0x65 – den pensioneredes (før) mod regen'ens (efter): pegeren og de 12 pladser +4..+0x30
+      if (process.env.RELBLK) {
+        const slots = (mm: typeof m, b0: number) => Array.from({ length: 12 }, (_, q) => mm.u32(b0 + 4 + 4 * q));
+        const a0 = slots(m, pref), a1 = slots(mp, prefP), nz = a0.some((v) => v), same = a0.every((v, q) => v === a1[q]);
+        const k = `ptr ${pref === prefP ? '=' : '≠'} før ${nz ? 'fyldt' : 'tom'} efter ${same ? '=før' : a1.every((v, q) => q === 0 || q > 2 ? !v || v === a0[q] && false : true) ? 'ny' : 'anden'} +0=${m.u32(pref) === mp.u32(prefP) ? '=' : '≠'}`;
+        KD[k] = (KD[k] ?? 0) + 1;
+        if (nz && (KD['ex'] = (KD['ex'] ?? 0) + 1) <= 3) console.log(`  rel #${i}: før ${a0.map((v) => v.toString(16)).join(',')} efter ${a1.map((v) => v.toString(16)).join(',')} fav ${sg.fav} før-staff alder ${s8(m.u8(st1 + 0x18))} klub ${m.u32(st1 + 0x39) ? (m.u32(st1 + 0x39) - CL) / 0x245 : '-'} job ${m.u8(st1 + 0x3d)} post ${m.u32(st1 + 0x61).toString(16)} født ${m.s16(st1 + 0x12)}`);
+      }
       const dy = mp.s16(st1 + 0x48), dd = mp.s16(st1 + 0x46);
       if (dy !== sg.y) { sign.dateBad++; if (sign.dateBad <= 4) console.log(`  dato #${i}: vi år ${sg.y} dag ${sg.day}, oraklet +0x46 ${dd} +0x48 ${dy}`); }
     }
@@ -188,11 +197,21 @@ for (let i = 0; i < segs.length; i++) {
       // håndporten (season.ts spawnCmRegen): standardlønnen 0x864550 på billedet før kontrakten, så initialContract_85e960 med oraklets rand
       // i 0x85e960: vores 0x864550 (cmWage.ts) ved 0x85ec97 på samme hukommelse; kontraktens klub = ebp (B-hold → moderklubben, 0x540a50)
       const cl0 = cp(theirs);
-      let stdW = NaN, st751 = '', kcl = 0;
+      let stdW = NaN, st751 = '', kcl = 0, handW = NaN, noKW = NaN, idfW = NaN;
       TRACE.on = true;
       TRACE.f = (pc: number, R: { eax: number; edi: number; ebp: number }) => {
+        if (pc === 0x85ec97 && m.s32(m.u32(0xae2d0c) + 79 * m.s32(R.edi >>> 0)) >= 0) { ctr.rowAt97++; const ix = m.s32(m.u32(0xae2d0c) + 79 * m.s32(R.edi >>> 0)), k9 = m.u32(m.u32(0xae1050)) + 80 * ix; const key = `97: +4=${m.s32(k9 + 4) === ((R.ebp >>> 0) - CL) / 0x245 ? 'ebp' : m.s32(k9 + 4)} 35&3f=${m.u8(k9 + 0x35) & 0x3f} +0=${m.s32(k9) === m.s32(R.edi >>> 0)}`; KD[key] = (KD[key] ?? 0) + 1; }
         if (pc === 0x85ec97) { kcl = R.ebp >>> 0; if (kcl !== cl0) ctr.bteam++; }
         if (pc === 0x85ec97) stdW = Math.trunc(defaultStaffContract_864550(cx2, R.edi >>> 0, R.ebp >>> 0, 0, -1, 0xb, 0));
+        // 0x7a70e1 (før call 0x8626e0, ebp = kontrakten, esi = staff): håndportens set_default_wage på samme hukommelse
+        if (pc === 0x7a70e1) { const sf = (R as unknown as { esi: number }).esi >>> 0, w = Math.trunc(defaultWageUnset_862720(cx2, sf, m.u32(sf + 0x39), 1, -1, 0xb, 0)); handW = w < 0x37 ? 0x37 : w;
+          // NOK=1: uden den nye kontrakt (som spillets cmRegenWages: addGenerated → noContract)
+          if (process.env.KDUMP) { const k0 = (R as unknown as { ebp: number }).ebp >>> 0; const key = `+4=${m.s32(k0 + 4) === (sf && m.u32(sf + 0x39) ? (m.u32(sf + 0x39) - CL) / 0x245 : -9) ? 'klub' : 'anden'} 35=${m.u8(k0 + 0x35).toString(16)} 45=${m.u32(k0 + 0x45).toString(16)} 4f=${m.u8(k0 + 0x4f).toString(16)} c=${m.s32(k0 + 0xc)}`; KD[key] = (KD[key] ?? 0) + 1; }
+          const rw = m.u32(0xae2d0c) + 79 * m.s32(sf), ix0 = m.s32(rw); m.w32(rw, -1);
+          const w2 = Math.trunc(defaultWageUnset_862720(cx2, sf, m.u32(sf + 0x39), 1, -1, 0xb, 0)); m.w32(rw, ix0); noKW = w2 < 0x37 ? 0x37 : w2;
+          // IDF1: regen'en med spillets id-brøk for genererede poster (≥ 1) i stedet for pladsens nummer / antal
+          setStaffIdf(m, (q) => (q === m.s32(sf) ? 1.002 : undefined));
+          const w3 = Math.trunc(defaultWageUnset_862720(cx2, sf, m.u32(sf + 0x39), 1, -1, 0xb, 0)); setStaffIdf(m, () => undefined); idfW = w3 < 0x37 ? 0x37 : w3; }
         if (pc === 0x85f751) { const e = (R as unknown as { ecx: number }).ecx >>> 0; st751 = `ecx ${((e - CL) / 0x245)} status ${m.u8(e + 0x64)}`; }
         return 0;
       };
@@ -207,6 +226,9 @@ for (let i = 0; i < segs.length; i++) {
         pos: Array.from({ length: 7 }, (_, q) => s8(m.u8(post1 + 0xf + q))), clubRep: m.s16(kcl + 0x80), status: s8(m.u8(kcl + 0x64)),
         league: lg ? { promotion: true, relegation: true } : null }, hrand);
       if (m.u8(st1 + 0x22)) ctr.caps++;
+      // regen-lønnen +0xc: håndporten (0x8626e0 → 0x862720) mod oraklet
+      { const wO = mp.s32(mp.u32(mp.u32(0xae1050)) + 0x50 * mp.s32(mp.u32(0xae2d0c) + 79 * id) + 0xc);
+        ctr.wage++; if (idfW !== wO) ctr.idf1++; if (noKW !== wO) { ctr.noK++; if (ctr.noK <= 5) console.log(`  uden kontrakt #${i}: ${noKW} oraklet ${wO}`); } if (handW !== wO) { ctr.wageBad++; if (ctr.wageBad <= 5) console.log(`  løn #${i}: hånd ${handW} oraklet ${wO} klub ${theirs} alder ${r.age}`); } }
       const ca1 = mp.u32(mp.u32(0xae1050)) + 0x50 * mp.s32(mp.u32(0xae2d0c) + 79 * id);
       const hb: string[] = [];
       for (const [o, v] of [[0x10, ho.goal], [0x14, ho.assist], [0x18, ho.cleanSheet]] as const) if (mp.s32(ca1 + o) !== v) hb.push(`+${o.toString(16)} ${v}≠${mp.s32(ca1 + o)}`);
@@ -239,5 +261,6 @@ console.log(`regens ${segs.length}: afvigende ${bad} (rand ${randBad}); felter $
 if (!process.env.CLUBOFF) {
   console.log(`klub: afvigende ${clubBad} (rand ${clubRandBad}); krydstjek ${xBad}; oraklets næste rand efter 0x7a6f10's ${JSON.stringify(rest)}; 0x7a6f10 ${JSON.stringify(sign)}`);
   if (process.env.CONTRACT) console.log(`kontrakt (oversat 0x7a6f10): ${JSON.stringify(ctr)}`);
+  if (process.env.KDUMP || process.env.RELBLK) console.log(KD);
   if (missing.size) console.log(`  ikke oversatte kald: ${[...missing].map(([a, n]) => `${a.toString(16)}×${n}`).join(' ')}`);
 }

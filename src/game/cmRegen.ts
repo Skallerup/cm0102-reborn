@@ -25,6 +25,7 @@ import { KEY_CLUB_GLOBALS } from './cmKeyIds';
 import { squad } from './state';
 // nation +0x88 (0x524d70): én optælling pr. spil, fælles med bestyrelsen (cmBoardGame.ts natPlayers – følger med gem via carry.ts)
 import { natPlayers } from './cmN88';
+import { chairOf } from './cmRelations';
 import { CM_INT_OFFSETS } from './playerInit';
 import { REC_KEYS } from './cmTraining';
 import { ATTRS } from './attributes';
@@ -42,14 +43,17 @@ export interface CmRegenQ { due: string; id: number;
    *  temperament: STAFF_ATTRS), som regen'en på hans post beholder (0x7abac0 skriver dem ikke) */
   s?: number[];
   /** personens plads i staff-tabellen (Player/Staff.cmMemId): regen'en tager hans post (0x7abac0) – 0x62b7b0's træk og 0x5d6aa0's vindue */
-  mem?: number }
+  mem?: number;
+  /** personens præferencepost +0x65 (Player/Staff.cmRel): regen'en på hans plads beholder pegeren og indholdet (0x7abac0 rører den ikke –
+   *  ph-7abac0-keep-snap 82-2002: 113/113 samme peger, 6 med indhold uændret; 0x7a6f10's yndlingsklub 0x547d90 lægges oven i) */
+  rel?: number[] }
 /** de personlige egenskaber, der står i staffposten (data/cm0102.ts' 'S') – resten står i spillerposten (puljens) */
 export const STAFF_ATTRS = ['adaptability', 'ambition', 'determination', 'loyalty', 'pressure', 'professionalism', 'sportsmanship', 'temperament'] as const;
 
 /** 0x7a8350 / 0x7a87d0 (+0x3c): spillerposten i puljen; 0x7a87d0 (+0x10): kø-posten (kun uden ikke-spillerpost) */
-export function cmRegenRetired(g: GameState, seed: RegenSeed, toQueue: boolean, due: string, id: number, s?: number[], mem?: number): void {
+export function cmRegenRetired(g: GameState, seed: RegenSeed, toQueue: boolean, due: string, id: number, s?: number[], mem?: number, rel?: number[]): void {
   if (seed.pa > 0) (g.cmRegenPool ??= []).push(seed);
-  if (toQueue) (g.cmRegenQ ??= []).push({ due, id, ...(s ? { s } : {}), ...(mem !== undefined ? { mem } : {}) });
+  if (toQueue) (g.cmRegenQ ??= []).push({ due, id, ...(s ? { s } : {}), ...(mem !== undefined ? { mem } : {}), ...(rel?.some(Boolean) ? { rel: rel.slice() } : {}) });
 }
 /** 0x7a65a2: qsort 0x7ae240 – datoen, så personen */
 export function cmRegenSortQueue(g: GameState): void {
@@ -66,6 +70,7 @@ export function cmRegenDue(g: GameState): { q: CmRegenQ; rec: RegenSeed }[] {
       // puljens post bliver (0x7a8470 kaldes ikke); ellers tager regen'en hans plads (personen forsvinder)
       const s = g.staff[q.id];
       if (!s || !s.cmRetQ || s.club) { if (s) s.cmRetQ = undefined; continue; }
+      if (s.cmRel?.some(Boolean)) q.rel = s.cmRel.slice();
       delete g.staff[q.id];
     }
     out.push({ q, rec: P.shift()! });
@@ -293,6 +298,8 @@ function gameClubEnv(g: GameState): RegenClubEnv {
 export interface CmRegenPlan { nation: number; n2: number; age: number; dob: string; ca: number; rep: [number, number, number]; club?: Club; contractEnd?: string;
   /** 0x7a6f98: rand(4) = 0 → 0x547d90(regen, klub, 0) – klubben bliver hans yndlingsklub */
   favClub?: boolean;
+  /** 0x7acefa: rand(100) < formandens Interference → 0x547a10(formand, regen, 0) – regen'en bliver formandens yndlingsperson */
+  chairFav?: boolean;
   /** 0x7ac76e–0x7ace62: spillerpostens nye bytes (offset → s8) – regenRecBytes */
   rb: Record<number, number> }
 
@@ -376,8 +383,8 @@ export function regenPreClub(env: RegenEnv, rec: RegenSeed, rand: Rand, recByte:
 
 /** 0x7ace65–0x7acf5c: klubben – under 19 i et indlæst land med rand(4) ≠ 0 den bedste (0x7ad0e0), ellers (ikke indlæst og rand(15) ≠ 0, eller
  *  rand(10) = 0) landets liste (0x7ad590) */
-export function regenClub(e: RegenClubEnv, age: number, loaded: boolean, view: RegenView, rand: Rand): number | undefined {
-  if (age < 19 && loaded && rand(4) !== 0) return regenPickBest(e, view, rand);
+export function regenClub(e: RegenClubEnv, age: number, loaded: boolean, view: RegenView, rand: Rand, path?: { best?: boolean }): number | undefined {
+  if (age < 19 && loaded && rand(4) !== 0) { if (path) path.best = true; return regenPickBest(e, view, rand); }
   if ((!loaded && rand(15) !== 0) || rand(10) === 0) return regenPickFromList(e, view, rand);
   return undefined;
 }
@@ -401,12 +408,16 @@ export function cmRegenPlan(g: GameState, rec: RegenSeed, id: number): CmRegenPl
   let { home, cur, world } = pre;
   const view: RegenView = { nation, n2, pa, ca, rep: [home, s16(cur), world] };
   // 0x7ace65: klubben
-  const cid = regenClub(gameClubEnv(g), age, loaded, view, rand);
+  const path: { best?: boolean } = {};
+  const cid = regenClub(gameClubEnv(g), age, loaded, view, rand, path);
   const club: Club | undefined = cid === undefined ? undefined : g.clubs[cid];
-  let contractEnd: string | undefined, favClub = false;
+  let contractEnd: string | undefined, favClub = false, chairFav = false;
   if (club) {
     const sg = regenSign(age, year, rand);
     favClub = sg.fav;
+    // 0x7acedb–0x7acf16 (kun 0x7ad0e0-grenen, efter 0x7a6f10 og 0x7a8ba0): PA (spillerpost +7) > 80 og klubbens formand (+0xbf) med ikke-
+    // spillerpost (+0x69): rand(100) < hans Interference (np +0x16) → 0x547a10(formand, regen, 0) – regen'en bliver formandens yndling
+    if (path.best && pa > 0x50 && chairOf(g, club.id) && g.cmChair?.[club.id]) chairFav = rand(100) < (((g.cmChair[club.id][0] & 0xff) << 24) >> 24);
     const y = sg.y, day = sg.day;
     const month = nationEndMonth(g.nations[club.nation]?.name);
     const staffEnd = `${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;   // staff +0x46 (0x7a7061)
@@ -423,7 +434,7 @@ export function cmRegenPlan(g: GameState, rec: RegenSeed, id: number): CmRegenPl
     if (home > 1250) home = 1250;
     world = 1;
   }
-  return { nation, n2, age, dob, ca, rep: [home, cur, world], club, contractEnd, rb, ...(favClub ? { favClub } : {}) };
+  return { nation, n2, age, dob, ca, rep: [home, cur, world], club, contractEnd, rb, ...(favClub ? { favClub } : {}), ...(chairFav ? { chairFav } : {}) };
 }
 
 /** puljepostens egenskabsbyte (s8): de interne fra cmInt, ellers den viste */

@@ -426,7 +426,8 @@ export function* buildSlWantMemGen(g: GameState, clubs: Iterable<number>, opts: 
   // ---------------------------------------------------------------- id'erne (som buildWageMem: truppernes spillere, formanden, staben pr. klub; de klubløse; menneskets manager)
   const memId = new Map<Player, number>();
   let next = sc.maxId + 1;
-  const pid = (p: Player) => { if (!p.regen && p.id < 1_000_000) return p.id; let v = memId.get(p); if (v === undefined) { v = next++; memId.set(p, v); } return v; };
+  const regenBySid = new Map<number, Player>();   // (installMemIdf: regens' brøk = pladsens nummer, Player.cmMemId – som buildWageMem)
+  const pid = (p: Player) => { if (!p.regen && p.id < 1_000_000) return p.id; let v = memId.get(p); if (v === undefined) { v = next++; memId.set(p, v); if (p.regen) regenBySid.set(v, p); } return v; };
   const ents: Ent[] = [];
   const loanEnt = new Set<number>();
   const npM = npStaffMap(g), entIds = new Set<number>(), clubPlay = new Set<number>();
@@ -590,7 +591,7 @@ export function* buildSlWantMemGen(g: GameState, clubs: Iterable<number>, opts: 
   const m = new SparseMem(opts.moveBase ? (pg, mem) => { if (mem.adoptPage(pg, P)) SLMEM_STATS.copied++; }
     : (pg, mem) => { const src = P.page(pg, false); if (src) { mem.page(pg, false)!.set(src); SLMEM_STATS.copied++; } }, ENV.CM_SL_READTHRU === '0' ? undefined : P);
   UNDER.set(m, P);
-  { const bySid = new Map<number, Staff>(); for (const ss of staffIds.values()) for (const [st, id] of ss) bySid.set(id, st); installMemIdf(g, m, bySid); }
+  { const bySid = new Map<number, Staff>(); for (const ss of staffIds.values()) for (const [st, id] of ss) bySid.set(id, st); installMemIdf(g, m, bySid, regenBySid); }
   const wc: CmCtx = { m, rand: () => { throw new Error('cmWageGame: rand'); }, call: (adr, ...a) => cmMemCall(wc, adr, ...a) };
   let maxClub = 0;
   for (const id of Object.keys(g.clubs)) if (+id > maxClub) maxClub = +id;

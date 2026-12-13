@@ -151,6 +151,11 @@ export function chairAddDis(g: GameState, club: number, t: number, flag: boolean
   if (!ch || !t || ch.id === t) return;
   addTo((g.cmChairPrefs ??= {})[club] ??= Array(12).fill(0), DIS_PERSON, FAV_PERSON, t, flag, rand);
 }
+/** 0x547a10(formand, t, flag): formanden får t som yndling (en uven t fjernes i stedet) – 0x7acf11 (regens) */
+export function chairAddFav(g: GameState, club: number, t: number, flag: boolean, rand: (n: number) => number): void {
+  if (!chairOf(g, club) || !t) return;
+  addTo((g.cmChairPrefs ??= {})[club] ??= Array(12).fill(0), FAV_PERSON, DIS_PERSON, t, flag, rand);
+}
 /** 0x547bd0(klub, t) */
 export const clubRemoveFav = (c: Club | null | undefined, t: number) => { if (c) clear3(c.cmPrefs, 0, t); };
 
