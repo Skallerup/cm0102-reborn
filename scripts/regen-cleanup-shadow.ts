@@ -13,7 +13,16 @@ type M = typeof m;
 const queue = (x: M) => { const PR = x.u32(0xb7434c), Q = x.u32(PR + 0x10), n = x.s32(PR + 0x14); return Array.from({ length: n }, (_, i) => x.s32(Q + 12 * i)); };
 const after = new Set(queue(mp));
 const regens = queue(m).filter((id) => !after.has(id));
-const want = new Set(regens);
+// RETIRED=1: i stedet dagens pensionerede (rækkens +0xb bit 0x20 ny i efter-billedet; 0x7a59e0 kører i samme fase) – plus klubbens tæller
+const NST = m.s32(0xae2364), RW = m.u32(0xae2d0c), RWp = mp.u32(0xae2d0c);
+const retired = Array.from({ length: NST }, (_, i) => i).filter((i) => !(m.u8(RW + 79 * i + 0xb) & 0x20) && (mp.u8(RWp + 79 * i + 0xb) & 0x20));
+const want = new Set(process.env.RETIRED ? retired : regens);
+if (process.env.RETIRED) {
+  const S0 = m.u32(0xae23bc), cnt = (x: M, c: number) => x.u8(x.u32(x.u32(x.u32(x.u32(0xde1f54) + 0x856) + 0xdc) + 9 * c + 8));
+  const CL = m.u32(0xae23b4), clubIdx = (x: M, id: number) => { const a = x.u32(x.u32(0xae23bc) + 0x6e * id + 0x39); return a ? (a - x.u32(0xae23b4)) / 0x245 : -1; };
+  console.log(`pensionerede ${retired.length}: ` + retired.slice(0, 12).map((id) => { const c = clubIdx(m, id); return `${id}(klub ${c} ${c >= 0 ? cnt(m, c) + '→' + cnt(mp, c) : ''} efter ${clubIdx(mp, id)})`; }).join(' '));
+  void S0; void CL;
+}
 const NN = m.s32(0xae2350), NCL = m.s32(0xae235c) - 2 * NN;
 function scan(x: M) {
   const slm = x.u32(x.u32(0xde1f54) + 0x856);

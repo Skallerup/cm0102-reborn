@@ -29,7 +29,7 @@ import { type CmCtx, type CmMem, G, getContract, clubAt, SparseMem } from './cmM
 import { holidayOpt_5fea50, humanClub0, SL_START } from './cmHoliday';
 import { buildSlWantMem, buildSlWantMemGen, resetSlBase, slMemPages, SLMEM_DEFER, type SlWantState } from './cmSlMem';
 import { buildWantMem, type WantMem } from './cmContractGame';
-import { cmGenerated, cmMarketOn, cmPlanKick, cmRand, clubRepMem, nationRepMem, staffJoined } from './cmPlayerData';
+import { cmGenerated, cmMarketOn, cmPlanKick, RETIRE_SL, cmRand, clubRepMem, nationRepMem, staffJoined } from './cmPlayerData';
 import { FIT_HOOKS } from './cmFitness';
 import { cmGbp, payClub } from './cmMoney';
 import { slCall } from './cmShortlist';
@@ -2724,6 +2724,8 @@ export function cmSlRetired(g: GameState, p: Player): void {
     if (own) (S.m as SparseMem).release();
   }
 }
+
+RETIRE_SL.gone = cmSlRetired; RETIRE_SL.begin = cmSlRetireBatchBegin; RETIRE_SL.end = cmSlRetireBatchEnd;
 
 let LOAN_BATCH: { S?: SlMem } | null = null;
 export const SL_LOANEND = { n: 0, builds: 0 };

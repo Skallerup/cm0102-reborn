@@ -25,7 +25,7 @@
 import { bumpScan } from './scanEpoch';
 import type { Club, GameState, Player, RegenSeed, Staff, StaffRole } from './types';
 import { cmRegenListsInit, cmRegenRetired, cmRegenSortQueue, STAFF_ATTRS } from './cmRegen';
-import { cmActive, cmLogic, cmRand, newCmContract, statusCode, type CmContract } from './cmPlayerData';
+import { cmActive, cmLogic, cmRand, newCmContract, statusCode, RETIRE_SL, type CmContract } from './cmPlayerData';
 import { nationLoaded } from './cmFinance';
 import { seasonRow } from './cmFitness';
 import { regionOf } from './leagues';
@@ -37,7 +37,6 @@ import { ATTRS } from './attributes';
 import { playerRecordInto } from './engine/grid/aiTeam';
 import { cmHasCaPost, ensureCmInt } from './cmDevelop';
 import { cmIntlRetire } from './cmIntlSquad';
-import { cmSlRetired, cmSlRetireBatchBegin, cmSlRetireBatchEnd } from './cmShortlistGame';
 import { cmNpResInit, cmNpResOn, findStaffRetirements, npOnRetire, settleStaff } from './cmStaffRetire';
 
 export interface CmRetEntry {
@@ -473,7 +472,7 @@ function retire(g: GameState, p: Player, e: CmRetEntry, today: string, rand: Ran
   const club = p.club;
   if (club) dropFromTactic(g, p, club);
   cmIntlRetire(g, p);                                                                // 0x7a5c32 0x775ba0 / 0x7aace0 (+0x24)
-  cmSlRetired(g, p);                                                                 // 0x7a5c37–0x7a5c76 ønskelisten (0x843e10/0x842b00) + tælleren
+  RETIRE_SL.gone?.(g, p);                                                            // 0x7a5c37–0x7a5c76 ønskelisten (0x843e10/0x842b00) + tælleren
   const age = ageOn(p.dob, today);
   // 0x7a5cdb (cmStaffRetire.ts): uden ikke-spillerpost evt. reservepuljens første (spil startet med puljen)
   const np = s ?? (mem && cmNpResOn(g) ? npOnRetire(g, p, rand) ?? undefined : undefined);
@@ -543,8 +542,8 @@ function settle(g: GameState, L: CmRetEntry[], i: number, today: number, rand: R
 }
 
 function process(g: GameState): void {
-  cmSlRetireBatchBegin();
-  try { processDay(g); } finally { cmSlRetireBatchEnd(g); }
+  RETIRE_SL.begin?.();
+  try { processDay(g); } finally { RETIRE_SL.end?.(g); }
 }
 function processDay(g: GameState): void {
   const st = stateOf(g);
