@@ -28,6 +28,7 @@ import { ageCm, ageOn } from './dates';
 import { onGameSwitch, squadIds } from './state';
 import { isHumanClub } from './humans';
 import { boardEnv, job3d } from './cmBoardGame';
+import { npStaffMap, npStaffOf } from './cmRetire';
 import { leagueClash } from './cmBoardInterest';
 import type { BoardEnv } from './cmBoard';
 import { cmGbp, GBP_2001 } from './cmMoney';
@@ -445,8 +446,17 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   // de klubløse ikke-spillere i originalens hukommelse (0x524d70: Staff.cmMem – databasens ledige, cmExtra med en klub uden for spillets stab,
   // de fyrede): originalens staff-tabel har deres personpost med ikke-spillerpost +0x69, så 0x839e60 sætter dem på positionsliste 15
   // (oraklet 229/264-2001: 2224 poster mod spillets 1644 – ~470 af dem; exact-posmem 13/12)
-  const freeStaff: [Staff, number][] = [];
-  for (const s of Object.values(g.staff)) if (!s.club && s.cmMem === true && s.cmNp) freeStaff.push([s, next++]);
+  // – undtagen de spillende (staffX job 11/13/15: databasens spiller med ikke-spillerpost, npStaffOf): i originalen er de ÉN person, spillerposten har
+  // også +0x69 og databasens job +0x3d (oraklet 229/264-2001: 116 spillere på liste 15 under spillerens id, fx Kevin Jobling/Telford; hos os en
+  // ekstra person uden spillerpost – exact-posmem2 13/12). De skrives på spillerens post nedenfor (playStaff), når spilleren er i hukommelsen.
+  const freeStaff: [Staff, number][] = [], playStaff: [Staff, number][] = [];
+  const inEnts = new Set<number>(); for (const e of ents) inEnts.add(e.p.id);
+  const npM = npStaffMap(g);
+  for (const s of Object.values(g.staff)) if (!s.club && s.cmMem === true && s.cmNp) {
+    const p = s.cmId !== undefined ? g.players[s.cmId] : undefined;
+    if (p && !p.regen && p.id < 1_000_000 && npStaffOf(g, p, npM) === s && (inEnts.has(p.id) || (!p.club && !p.virtual && !p.loan))) playStaff.push([s, p.id]);
+    else freeStaff.push([s, next++]);
+  }
   staffIds.set(-1, freeStaff);
   for (const p of Object.values(g.players)) {
     if (p.club || p.virtual || p.loan) continue;
@@ -691,6 +701,12 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
     m.w8(st + 0x3d, job3d(s));
     m.w32(st + 0x69, npRec(id, (np) => { m.w16(np + 0xa, s.cmRep?.[1] ?? (s.rep ?? 0) * 2); m.w16(np + 4, s.ca ?? (s.rep ?? 0) * 2); m.w16(np + 6, s.cmPa ?? s.ca ?? 0); s.cmNp?.slice(0, 21).forEach((v, q) => m.w8(np + 0x0e + q, v)); }));
   }
+  // de spillende stabsfolk (playStaff): spillerens post får ikke-spillerposten +0x69 og databasens job +0x3d (oraklet: 11/13/15)
+  for (const [s, id] of playStaff) {
+    const st = staffAdr(id);
+    m.w8(st + 0x3d, job3d(s));
+    m.w32(st + 0x69, npRec(id, (np) => { m.w16(np + 0xa, s.cmRep?.[1] ?? (s.rep ?? 0) * 2); m.w16(np + 4, s.ca ?? (s.rep ?? 0) * 2); m.w16(np + 6, s.cmPa ?? s.ca ?? 0); s.cmNp?.slice(0, 21).forEach((v, q) => m.w8(np + 0x0e + q, v)); }));
+  }
   // (spillernes landes poster – playerRec's natAdr)
   for (const e of ents) natAdr(e.p.nation);
   m.w32(G.STAFF_COUNT, count);
@@ -703,7 +719,8 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   for (const cid of clubIds) { const f = finAdr(cid); if (!g.cmFin) { m.w32(f + 0x14, 0); recalcWages_598370(wc, f); recalcWages_598370(wc, f); } else m.w32(f + 0x14, getMaxWage_5968d0(wc, f, 0, -1)); const k14 = g.cmFin?.[cid]?.cap14; if (k14 !== undefined) m.w32(f + 0x14, k14); }
   let gen = count;
   const npStaff = new Map<number, number>();
-  for (const [s, id] of freeStaff) npStaff.set(s.id, staffAdr(id));   // (de klubløse i hukommelsen har allerede deres post – freeStaff)
+  for (const [s, id] of freeStaff) npStaff.set(s.id, staffAdr(id));
+  for (const [s, id] of playStaff) npStaff.set(s.id, staffAdr(id));   // (de klubløse i hukommelsen har allerede deres post – freeStaff)
   const W: WageMem = {
     c: wc,
     staffOf: (p) => byPid.get(p.id) ?? genPid.get(p.id) ?? 0,
@@ -892,6 +909,7 @@ export function buildSlWantMem(g: GameState, clubs: Iterable<number>, opts: { ca
   // (stabens pladser, cmShortlistGame.ts writeSlots) stabens id i spillet → personens id i hukommelsen
   const staffMemIds = new Map<number, number>();
   for (const ss of staffIds.values()) for (const [s, id] of ss) staffMemIds.set(s.id, id);
+  for (const [s, id] of playStaff) staffMemIds.set(s.id, id);
   // (hukommelse, 22/11) spilstartens klubløkke i portioner (cmShortlistGame.ts cmShortlistStartPart): lukningernes tilstand, der ændres efter
   // opbygningen (divisionerne i den rækkefølge, de blev set, landenes init-mærker, de genererede personer) og begge hukommelsers sider – så en ny
   // arbejder kan bygge det samme af det samme spil og fortsætte præcis hvor den forrige slap
