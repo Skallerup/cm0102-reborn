@@ -623,6 +623,8 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   const inGame = new Set(clubs.map((c) => c[0]));
   // klub-id → har klubben et land (club +0x53 ≠ 0) – 0x52d23c gør personer i en klub uden land klubløse
   const clubNatOk = new Map(rawClubs.map((c) => [c.id, nationIdx.has(c.nation)]));
+  // personpostens klub +0x39 efter 0x52d23c (klub uden land → −1): trimmet 0x524d70 og spilstarten ser ham som klubløs (fx Ricky Otto/Bloxwich Town)
+  const clubAt = (o: number) => { const c = S.i32(o + 57); return clubNatOk.get(c) === false ? -1 : c; };
   for (const id of Object.keys(valueClub)) if (!inGame.has(+id)) delete valueClub[+id];
   // managerne (club.dat 207 → staff.dat): navnet i clubs[7], så spillet bruger databasens rigtige managere
   {
@@ -719,7 +721,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       const np = type === 1 || type === 3 ? nonAt.get(S.i32(o + NON_REF)) : undefined;
       const pl = type === 2 || type === 3 ? playerAt.get(S.i32(o + PLAYER_REF)) : undefined;
       const fn = first[S.i32(o + 4)] ?? '', sn = second[S.i32(o + 8)] ?? '';
-      const club = clubOf.get(S.i32(o + 57));
+      const club = clubOf.get(clubAt(o));
       const big = (b: number, k: number, a: number, c: number, d: number, e: number) => S.i16(b + k) >= 150 || S.i16(b + k + 2) >= 150 || [-1, -2].includes(S.i16(b + k + 2))
         || S.i16(b + a) >= 160 || S.i16(b + c) >= 155 || S.i16(b + d) >= e;
       if (keep.has(id) || (fn === 'Collin' && sn === 'Samuel') || (fn === 'Devon' && sn === 'Mitchell')) return 1;
@@ -738,7 +740,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       if (o + staffSize > files['staff.dat'].byteLength) break;
       const np = nonAt.get(S.i32(o + NON_REF));
       if (np === undefined) continue;
-      const club = S.i32(o + 57), job = S.u8(o + 61);
+      const club = clubAt(o), job = S.u8(o + 61);
       const ca = S.i16(np + 4);
       const att = OFS.map((k) => { const v = S.u8(np + k); return v >= 1 && v <= 20 ? v : 0; });
       const here = inGame.has(club);
@@ -779,7 +781,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       if (opts.cmMem) { const pr = S.i32(o + PLAYER_REF); bx.push(S.i16(o + 16), S.i16(o + 18), S.i16(o + 24), pr >= 0 && playerAt.has(pr) ? 1 : 0); }
       // [13] ankomsten +0x3e – indlæseren 0x528540 (0x52d2d1): klubløs (+0x39 = 0, også klub uden land: 0x52d23c), uden landshold (+0x24) og med
       // ikke-spillerpost (+0x69), ankomst før 1/1-1998 (årstallet sammenlignes uden fortegn; intet årstal = 0) → 0x549f70(1, 8, 1997) = 1/9-1997
-      const clubless = club < 0 || (clubNatOk.has(club) && !clubNatOk.get(club));
+      const clubless = club < 0;
       const joined = clubless && S.i32(o + 0x24) < 0 && (S.i16(o + 64) & 0xffff) < 1998 ? '1997-09-01' : S.date(o + 62) ?? '';
       const row: NonNullable<CMWorld['staff']>[number] = [core && here ? club : 0, fn, ln, nation, dob, core ? (here ? job : 0) : job, att, ca, S.i16(np + 10), S.i32(o), tac, raw, bx, joined, [S.i32(o + 0x24), S.u8(o + 0x28), nationIdx.get(S.i32(o + 30)) ?? -1]];
       // [15] = hukommelsen (0x524d70), [16] = [klubben +0x39 (databasens id, −1 = ingen), jobbet +0x3d] – kun til Staff Search
@@ -874,7 +876,9 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       let best = -1, bs = -1;
       for (const i of byName.get(nm(r.fn, r.sn, r.cn)) ?? []) {
         if (i <= prev) continue;
-        const o = tStaff.offset + i * staffSize, pl = playerAt.get(S.i32(o + PLAYER_REF)), y = S.i16(o + 0x12);
+        // ukendt dato (år 1900) med fødselsåret +0x18: indlæsningen trækker dag/måned i det år – året tæller som kendt (Matthew Rosier 66573
+        // Southampton, kun 1983, mod navnebroren 66572 klubløs 7/1-1983: før vandt navnebroren på året, og spillet fik den forkerte person)
+        const o = tStaff.offset + i * staffSize, pl = playerAt.get(S.i32(o + PLAYER_REF)), y0 = S.i16(o + 0x12), y = y0 === 1900 && S.i16(o + 24) > 1900 ? S.i16(o + 24) : y0;
         // de genererede personer (0x527240: trænere/spejdere/fysioterapeuter med navne fra navnetabellerne) har ingen post i staff.dat – en
         // navnebror tæller kun med samme dato, ved ukendt dato (år 1900) eller samme år med samme slags post og samme land eller klub, eller
         // som ikke-spiller med samme land og klub (indlæsningen giver unge ikke-spillere en ny fødselsdato: Andy Awford 194/1972 → 291/1950)
@@ -914,7 +918,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       const o = tStaff.offset + i * staffSize;
       if (o + staffSize > files['staff.dat'].byteLength) break;
       const type = S.u8(o + 0x5f);
-      const club = trimClub.get(memOv ? memOv[i * 3 + 2] : S.i32(o + 57));
+      const club = trimClub.get(memOv ? memOv[i * 3 + 2] : clubAt(o));
       // +0x57 (divisionen) er 0, når klubbens division ikke findes (fx −2: Mullingar Town) – så trækker 0x5254dc rand(20) som uden klub
       const div = club && comps.has(club.division) ? club.division : 0, cnat = club?.nation ?? -1;
       const pl = playerAt.get(S.i32(o + PLAYER_REF)), np = NON_REF >= 0 ? nonAt.get(S.i32(o + NON_REF)) : undefined;
@@ -1002,7 +1006,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     }
     for (let i = 0; i < tStaff.count; i++) {
       const o = tStaff.offset + i * staffSize;
-      if (S.i32(o + 57) !== -1 || !playerAt.has(S.i32(o + PLAYER_REF))) continue;
+      if (clubAt(o) !== -1 || !playerAt.has(S.i32(o + PLAYER_REF))) continue;
       const nat = nationIdx.get(S.i32(o + 26));
       if (none.keep[i]) freeTf.set(S.i32(o), 1);
       else if (nat !== undefined && r0(20, i, 1)) freeTf.set(S.i32(o), [nat]);
@@ -1032,7 +1036,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       }
       const e = trim2(new Set([eng]));
       let fe = 0, fo = 0;
-      for (let i = 0; i < tStaff.count; i++) { const o = tStaff.offset + i * staffSize; if (e.keep[i] && S.i32(o + 57) === -1 && playerAt.has(S.i32(o + PLAYER_REF))) { if (S.i32(o + 26) === eng) fe++; else fo++; } }
+      for (let i = 0; i < tStaff.count; i++) { const o = tStaff.offset + i * staffSize; if (e.keep[i] && clubAt(o) === -1 && playerAt.has(S.i32(o + PLAYER_REF))) { if (S.i32(o + 26) === eng) fe++; else fo++; } }
       console.log(`0x524d70 (størrelse 2), England valgt: ${e.kept} beholdt (originalen 8.729), klubløse spillere ${fe} engelske + ${fo} andre (originalen 63 + 28), uden lande ${none.kept}`);
     }
   } else if (opts.cmMem && mem) {
@@ -1054,7 +1058,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
         if (pn !== undefined) nat0[pn] = (nat0[pn] ?? 0) + 1;
       } else for (const x of m) if (cmTrim.kn[x] !== undefined) { cmTrim.kn[x]++; if (pn !== undefined) kx[x][pn] = (kx[x][pn] ?? 0) + 1; }
       // klubløse spillere: kun de lande, der kan vælges (en liga i spillet) – uden et af dem kan han aldrig komme i hukommelsen
-      if (S.i32(o + 57) === -1 && playerAt.has(S.i32(o + PLAYER_REF))) {
+      if (clubAt(o) === -1 && playerAt.has(S.i32(o + PLAYER_REF))) {
         const sel = m === 1 ? 1 : m.filter((x) => playable.has(x));
         if (sel === 1 || sel.length) freeTf.set(S.i32(o), sel);
       }
@@ -1200,7 +1204,7 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
     const rdob = redateYear !== undefined;
     if (rdob) dob = cmRandomDob(redateYear, hashRand(`dob${id}`));
     const nation = nationIdx.get(S.i32(o + 26));
-    let club = S.i32(o + 57);
+    let club = clubAt(o);
     // (den originale database) originalens klubløse ved spilstarten (0x524d70 – CMRatings.tf)
     const tf = club === -1 ? freeTf.get(id) : undefined;
     if (!dob || nation === undefined) continue;
