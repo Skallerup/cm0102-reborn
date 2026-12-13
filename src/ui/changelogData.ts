@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.144',
+    date: '2026-12-13',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillende managere ved klubber (fx Nigel Clough) er nu én person i computerklubbernes ønskelister og lønberegning, som i originalen.", en: "Player-managers at clubs (e.g. Nigel Clough) are now one person in the AI's shortlists and wage calculations, as in the original." },
+    ],
+  },
+  {
     version: '0.48.143',
     date: '2026-12-13',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
