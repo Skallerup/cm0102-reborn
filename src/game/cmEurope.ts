@@ -33,6 +33,7 @@
 // klub inkl. placerede, pokalvinder → finalist → semifinalister, ligacupvinderen, og semifinalisternes playoff om en udskudt UEFA-plads (kode
 // 10·k + 3, +0xb2 → runde 160 – porteret 4/12)), collect_european_clubs' sortering bruger sidste sæsons
 // tabel/omdømmet (databasens sidste placering findes ikke i world-filen).
+import { cmDiscResetBookings, rbOfComp } from './cmDiscipline';
 import type { Competition, Fixture, GameState, Tie } from './types';
 import { addDays } from './dates';
 import { compHooks } from './hooks';
@@ -654,6 +655,8 @@ export function cmEuroDay(g: GameState, end = false): void {
       if (!adv && dd && g.date < dd) break;
       const teams = teamsFor(g, c, m.step);
       if (!teams) break;
+      // 0x585ab0 @0x585bef / 0x586330 @0x5864e8: organets (comp +0x50) advarselstal nulstilles for de videre klubber (0x7e9180)
+      if (adv && key !== 'G1') cmDiscResetBookings(g, rbOfComp(g, id), teams);
       drawStep(g, c, key, table, idx, teams);
       m.drawn[key] = g.date;
       m.step++;

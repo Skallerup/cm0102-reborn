@@ -22,7 +22,7 @@
 //  - pension fra landsholdet (player_setup.cfg INT_RETIREMENT): spilstarten 0x76a4e0 → 0x7a30c0(4, 0) → 0x7a4a30 giver personen A-landsholdets klub
 //    (0x53b3d0(staff +0x1a) – den første nationalitet) som uvenklub 0x547e70 (cmIntRetireNewGame); 0x547d30 springer ham over i udtagelsen
 //    (0x76cbe2), erstatningerne (0x776060) og 0x776380, og menneskets udtagelse 0x76db00 afviser ham med 0xa5b4c8 (0x76dc35, cmIntlRetiredFrom).
-// *Estimeret*: talrækken (cmRand i stedet for originalens rand), 0x53b620(+0x3d), karantæner i turneringen 0x55d270,
+// *Estimeret*: talrækken (cmRand i stedet for originalens rand), 0x53b620(+0x3d),
 // nøglelandet 0x9cf434 i puljens andet statsborgerskab, 23. plads i
 // slutrundeskabelonen (ikke sat i originalen – udeladt), afbud og erstatninger (0x775cd0/0x775f90 – skadede melder afbud, og
 // international.ts topUp fylder en trup under 16 eller uden målmand op af landets bedste og fyldspillerne), FIFA-ranglistens koefficient med én decimal
@@ -44,6 +44,7 @@ import { addDisClub, dislikesClub, personIndex } from './cmRelations';
 import { natClubId } from './cmVirtual';
 import { CM_SETUP_INTRET } from './data/cmPreseason';
 import { cmNtClubTable } from './cmCalendar';
+import { cmBanLeft, cmDiscOn } from './cmDiscipline';
 
 /** skadetypernes kategori (0x9e7ad9 +0 – 0x62ec00) */
 const INJ_CAT = INJ_TYPES.map((t) => t[0]);
@@ -241,6 +242,8 @@ export interface SquadCandFacts {
   myRep: number; nat1Rep: () => number; rep: () => number; minRep: number; maxRep: number;
   /** 0x76cd44–0x76cd73 (venskabskampe): klubben står i [this+0x24] (kamp omkring landskampdagen, cmNtClubTable) og hovedkontraktens +0x3d > −10 */
   clubBusy: () => boolean;
+  /** 0x76cd8f: Discipline::is_player_banned 0x55d270(staff, kampens turnering, 1, 0) – organ 0 (kun overfald) og turneringens organ (cmBanLeft) */
+  banned?: () => boolean;
   /** i landets A-trup (staff +0x24 = A-holdet og +0x5e & 4) */
   inOwnA: () => boolean;
   /** staff +0x24 ≠ 0: i en landsholdstrup (et hvilket som helst land/slot, til slutdatoen) */
@@ -268,6 +271,7 @@ export function squadCandOk(x: SquadCandFacts): boolean {
   }
   // 0x76cd44: venskabskampe (0x9cf668/0x9cf794/0x9cf798) – klubben i [this+0x24] og hovedkontrakten 0x4cf5a0 +0x3d > −10 (signed, 0x76cd6f)
   if (f?.kind === 'friendly' && x.clubBusy()) return false;
+  if (f && x.banned?.()) return false;
   // andet statsborgerskab (0x76ceed–0x76cf57): ingen landskampe, og landet har højere omdømme (+0x8e) end det første – ellers klubbens land
   // (+0x39 → +0x53; uden land intet krav) i landets verdensdel (+0x71) og landets +0x85 ≥ 5
   if (x.nation !== x.n) {
@@ -298,6 +302,8 @@ export function selectSquad(g: GameState, n: number, slot: SquadSlot, f: SelFixt
   // [this+0x24] (0x7775c0) er bygget for landskampdagen, før udtagelserne (0x76b100) – kun venskabskampenes filter læser den
   const busy = f?.kind === 'friendly' ? cmNtClubTable(g, f.d) : null;
   const kinds = slot === 2 ? [1] : [0];
+  // turneringens organ (comp +0x50): Friendly 72, 'B' 400 og U21 401 intet (0xff), turneringerne 390–408 organ 0 (FIFA)
+  const banRb = !f || f.kind === 'friendly' || slot !== 0 ? -1 : 0;
   for (const kind of kinds) {
     for (const grp of pool?.[kind] ?? []) {
       for (const id of grp) {
@@ -315,6 +321,7 @@ export function selectSquad(g: GameState, n: number, slot: SquadSlot, f: SelFixt
           inSquad: () => Object.values(s.sq).some((l) => l.some((q) => !!q && q.until >= date && q.ids.includes(id))),
           n85: () => g.cmNationBoard?.[n]?.[1] ?? 0,
           clubBusy: () => !!busy?.get(p.club) && (p.cmContract ? s8(p.cmContract.b3d) > -10 : true),
+          banned: () => cmDiscOn(g) && cmBanLeft(g, p, banRb) > 0,
         });
         if (!ok) continue;
         if (!cands.includes(p)) cands.push(p);
@@ -729,6 +736,7 @@ function callUpReplacement(g: GameState, n: number, slot: SquadSlot, out: Player
     const e = elsewhere as { n: number; s: number; q: CmSquad } | null;
     if (e && e.n !== n) continue;
     if (c.nation !== n && (e || (c.caps ?? 0) > 0 || c.cmNation2 !== n)) continue;   // 0x7760b4–0x7760e9
+    if (cmDiscOn(g) && cmBanLeft(g, c, 0) > 0) continue;                             // 0x776114: 0x55d270(staff, VM [0x9cf79c] – organ 0, 1, 0)
     if (!(playerMask(c) & mask & 0x7f)) continue;                                   // 0x776125
     if (e) {
       if (e.s === slot) continue;

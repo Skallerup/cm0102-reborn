@@ -150,6 +150,20 @@ function progress(g: GameState, p: Player, rb: number, count: boolean) {
   } else if (today >= dayNum(b.st) + b.d) release(g, p.id, b);
 }
 
+/** RulingBody::reset_bookings_for_club 0x7e9180(klub): organets advarselstal (post +4 – ikke de røde +5) nulstilles for klubbens spillere
+ *  (staff +0x39), med klub = 0 for alle. Kaldt af turneringens lodtrækninger med turneringens organ (comp +0x50): VM's gruppelodtrækning
+ *  0x92e7f0 (@0x92e92d) og slutspil 0x92d770 (@0x92d7a0) – alle; Champions League's 2. gruppespil 0x585ab0 (@0x585bef, de 16 klubber) og
+ *  kvartfinaler 0x586330 (@0x5864e8, de 8) – EM's slutspil 0x57bb40 findes ikke hos os. */
+export function cmDiscResetBookings(g: GameState, rb: number, clubs?: readonly number[]) {
+  if (!cmDiscOn(g) || rb < 0) return;
+  for (const [pid, e] of Object.entries(st(g).ent)) {
+    const v = e[rb];
+    if (!v) continue;
+    if (clubs && !clubs.includes(g.players[Number(pid)]?.club ?? -1)) continue;
+    v[0] = 0;
+  }
+}
+
 /** 0x7e85b0 (organ 0 først, så turneringens): resterende kampe (1 for en tidsbegrænset), 0 = må spille */
 export function cmBanLeft(g: GameState, p: Player, rb: number): number {
   const l = st(g).bans[p.id];

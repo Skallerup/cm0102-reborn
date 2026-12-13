@@ -36,6 +36,7 @@ import { forEachHuman } from './humans';
 import { addNews } from './state';
 import { cmFinalsOut, selectFinalsGen } from './cmIntlSquad';
 import { intlHooks } from './hooks';
+import { cmDiscResetBookings } from './cmDiscipline';
 import { intlState, playNationGen, rowsOf, WC2002, type IntlName, type IntlTie, type IntlTournament } from './international';
 
 /** en planlagt slutrundekamp: dato, hold, runde ('G' = gruppespillet med gruppens indeks) */
@@ -110,6 +111,7 @@ function wcDraw(g: GameState): void {
   const rounds = [cmDate(12, 5, 2002, 4), cmDate(19, 5, 2002, 4), cmDate(24, 5, 2002, 2)];
   create(g, 'wc', 2002, groups, groupMatches(groups, rounds, WC_TV, 2002), '2002-07-14');
   intlHooks.ntStart?.('wc', 2002, groups.flat());                      // 0x92f680 set_predicted_positions → 0x775220 (NationalTeams)
+  cmDiscResetBookings(g, 0);                                            // 0x92e92d: VM's organ (comp +0x50 = 0, FIFA) – alle advarselstal 0 (0x7e9180)
 }
 
 /** Afrikamesterskabet 2002: lodtrækningen 6/10-2001 (0x4022c0) */
@@ -143,7 +145,7 @@ function copaDraw(g: GameState): void {
 }
 
 /** de nye slutspilskampe, når en runde er færdig */
-function nextRound(t: IntlTournament, stage: CmFinMatch['st']): void {
+function nextRound(g: GameState, t: IntlTournament, stage: CmFinMatch['st']): void {
   const cm = t.cm!;
   const add = (st: CmFinMatch['st'], d: string, a: number, b: number) => { cm.sched.push({ d, a, b, st }); t.ko.push({ stage: st, a, b } as IntlTie); };
   const pos = (gi: number, k: number) => rowsOf(t, t.groups[gi])[k].n;
@@ -153,6 +155,7 @@ function nextRound(t: IntlTournament, stage: CmFinMatch['st']): void {
   if (stage === 'G') {
     for (const gi of t.groups.keys()) for (const n of rowsOf(t, t.groups[gi]).slice(2).map((r) => r.n)) cm.out.push(n);
     if (t.name === 'wc') {
+      cmDiscResetBookings(g, 0);                                         // 0x92d770 @0x92d7a0: slutspillet – FIFA-organets advarselstal 0
       const P: [number, number, number, number][] = [[0, 0, 1, 1], [3, 0, 2, 1], [4, 0, 5, 1], [7, 0, 6, 1], [1, 0, 0, 1], [2, 0, 3, 1], [5, 0, 4, 1], [6, 0, 7, 1]];
       for (const [g1, k1, g2, k2] of P) add('R16', D.R16, pos(g1, k1), pos(g2, k2));
       t.stage = 'R16';
@@ -230,7 +233,7 @@ export function* cmFinalsDayGen(g: GameState, prerun = false): DayGen {
     const st = today[0].st;
     if (cm.sched.every((f) => f.st !== st || f.done)) {
       if (st === 'F' || st === '3P') { if (cm.sched.every((f) => f.done)) finish(g, t); }
-      else nextRound(t, st);
+      else nextRound(g, t, st);
     }
     // udslagningen 0x86c000/0x86c1d0 og finalens/bronzekampens hold 0x86b710 → 0x774f90 (listen [this] i 0x7757d0)
     for (const n of cm.out) cmFinalsOut(g, n, t.name);
