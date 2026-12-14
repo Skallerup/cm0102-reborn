@@ -484,7 +484,12 @@ function* retireGen(g: GameState, p: Player, e: CmRetEntry, today: string, rand:
   // 0x7a5cdb (cmStaffRetire.ts): uden ikke-spillerpost evt. reservepuljens første (spil startet med puljen)
   const np = s ?? (mem && cmNpResOn(g) ? npOnRetire(g, p, rand) ?? undefined : undefined);
   // 0x7a62c2: med ikke-spillerpost bliver han stab (samme person) – ingen regen (0x7a87d0 kaldes ikke)
-  if (np) becomeStaff(g, p, np, after);
+  if (np) {
+    becomeStaff(g, p, np, after);
+    // positionslisterne (0x839e60/0x83a780) holder staff-id'et, og pladsen er den samme (nu uden spillerpost) – han står dér til næste opbygning
+    // (g.cmPosLists' nøgle: spillerens id → −1 − stabens id; før forsvandt posten med spilleren – Paul Riley 13/3-02, exact-posriley 14/12)
+    if (g.cmPosLists) for (const L of [...g.cmPosLists.a, ...g.cmPosLists.b]) for (let i = 0; i < L.length; i += 3) if (L[i] === p.id) L[i] = -1 - np.id;
+  }
   // 0x7a6397: regen-køen – under 30 år samme dag, ellers i dag + 1 + rand(65) (over nytår: rand(35) året efter)
   let due = today;
   if (!np && age >= 30) {
