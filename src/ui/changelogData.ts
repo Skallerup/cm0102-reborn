@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.162',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Kort i VM-, EM- og slutrundekampe giver nu landskampskarantæner som i originalen (rødt kort = 1 kamp, hver anden kamp med advarsel = 1 kamp), og de afsones i landsholdets næste turneringskampe.", en: "Cards in World Cup, European Championship and finals matches now lead to International bans as in the original (red card = 1 match, every second booked match = 1 match), served in the national team's next competitive matches." },
+    ],
+  },
+  {
     version: '0.48.161',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

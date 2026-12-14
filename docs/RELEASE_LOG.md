@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-14 – Skudt live (v0.48.162): Organ 0 (FIFA, vtbl+8 0x7df1c0) for turnering 390–408: cmDiscIntlMatch/fifaCards, afsoning 0x557120, bit 1-reglen 0x55d270 i cmBanLeft; scripts/disc-intl-days.ts; fp 2001-09-03 → ebeaf21a93d76126 (målt før rebase)
 - 2026-12-14 – Skudt live (v0.48.161): 0x7a63d7: pensioneret holdes i CmRegenQ.p og cmSlMem-personpost (+0x3d=16, staffState 0x20) + g.cmPosLists til 0x7abac0; pos-members dag 264: kun-orakel 3 → 1 (Phil Morris, rand); fp 2001-09-03 828ebeefe7d58f5b → b3508d0662de35eb
 - 2026-12-14 – Skudt live (v0.48.161): cmDiscSeasonDay: nulstilling pr. organ (comp +0x50) – landets dag, Europa (organ 1) 21/6, FIFA (organ 0, vtbl 0x7df3c0: kun tomme poster + karantæner ≥ 4 år) 25/7/15/8 via cmResNoLandDue; scripts/disc-organs-snap.ts/-days.ts; fp 2001-09-03 uændret
 - 2026-12-13 – Skudt live (v0.48.160): cmResSeasonUpdate: landeløse rækker dag 205/226/170/171 med 0x48ce10-prædikatet (0x521e00/0x689ad0; scripts/res-rows-snap.ts); fp 2001-09-03 8daae1398ff19cc8 → c9200f219ad41957
