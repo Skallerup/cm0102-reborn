@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.169',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Hold, der rejser til kampe i visse lande, kan som i originalen blive ramt af sygdom dagen før kampen.", en: "⚠ Requires a new game: As in the original, teams travelling to matches in certain countries can be struck by illness the day before the match." },
+      { da: "Slutrunderne (VM, Copa América, Afrikamesterskabet) bruger nu originalens kamptræ: Copa Américas semifinaler og finale trækkes som i CM 01/02, og hjemmebanen i Afrikamesterskabets slutspil afgøres som i originalen.", en: "International finals (World Cup, Copa América, African Nations Cup) now use the original's bracket: Copa América semi-finals and final are drawn as in CM 01/02, and home sides in the African Nations Cup knockouts are decided as in the original." },
+    ],
+  },
+  {
     version: '0.48.168',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
