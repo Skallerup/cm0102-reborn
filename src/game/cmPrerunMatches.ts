@@ -6,7 +6,7 @@
 //   407  Copa América: alle 18 gruppekampe (dag 184 ×1, 185 ×1, 186–193 ×2); slutspillet efter starten (dag 195–202) – cmIntlFinals.ts
 //   330  Intertoto Cup: dag 173 ×20, 177 ×20, 180 ×16, 187 ×16 · 326 Champions League, 1. kvalifikationsrunde: dag 191 ×9  (cmEurope.ts)
 //   U21 (401) begynder først dag 201; alle andre turneringer (ligaer, pokaler, de øvrige VM-zoner) har ingen kampe i forkørslen.
-// Dagene er oraklets (doy, 0 = 1/1). Holdene i Oceanien er *estimeret* (nationerne vælges efter styrke som i international.ts). Landsholdenes
+// Dagene er oraklets (doy, 0 = 1/1). Oceaniens grupper og par er originalens (0x91fa80/0x6835c0, nedenfor). Landsholdenes
 // fyldspillere er originalens 0x90dc66 (cmVirtual.ts – playNation).
 // Kampene spilles med landskampsmotoren (international.ts playNation) med g.date sat til dagen.
 // Resultaterne står i g.intl.results (kind 'wcq'/'copa'), g.intl.cont (Copa-tabellerne) og g.intl.ofcq (Oceaniens grupper og finale).
@@ -15,11 +15,13 @@ import { cmActive } from './cmPlayerData';
 import { dayNum } from './cmFitness';
 import { registerPrerun } from './cmPrerun';
 import { compHooks } from './hooks';
-import { intlState, nationStrength, playNation, type IntlRow } from './international';
+import { intlState, playNation, type IntlRow, type OfcQual } from './international';
+import { cmLeaguePairs } from './cmFixtures';
+import { msvcQsort } from './engine/grid/subs';
+import { rng, rand90cfc0Of } from './rng';
 import { cmFinalsDay } from './cmIntlFinals';
 
 export const PRERUN_YEAR = 2001;
-const OFC_GROUP_DAYS = [93, 93, 93, 93, 96, 96, 100, 100, 100, 100, 103, 103, 107, 107, 107, 107, 113, 113, 114, 114];
 const OFC_FINAL_DAYS = [170, 174];
 const OFC_NATIONS = ['Australia', 'New Zealand', 'Fiji', 'Solomon Islands', 'Papua New Guinea', 'Vanuatu', 'Tahiti', 'New Caledonia', 'Samoa', 'Tonga', 'Cook Islands', 'American Samoa'];
 
@@ -33,42 +35,70 @@ function book(t: Record<number, IntlRow>, a: number, b: number, hg: number, ag: 
 }
 
 // ---------------------------------------------------------------- VM-kvalifikationen i Oceanien (turnering 390)
+// WcOceaniaLeague (vtable 0x970d78): puljen 0x91fa80 (konstruktøren 0x91df90) = 10 pladser: Oceaniens landshold (verdensdelen [0x9cfa18]) i
+// landetabellens rækkefølge uden New Caledonia [0x9cf530] og Papua New Guinea [0x9cf41c] (0x91fc89/0x91fc93), værterne og indehaveren (2002: ingen
+// fra Oceanien), stop ved 10 – med et andet antal ingen turnering (0x91fce0); listen sorteres efter landsholdets omdømme club +0x80 (qsort 0x4b07d0).
+// Gruppe A = ligaen selv, de lige pladser (init_group_table 0x91ec00 @0x91eca1); gruppe B = de ulige (create_second_group_stage 0x91f1a0).
+// update_for_date 0x91f3d0: i år 2001 (0x91f486) laves kampene den første dag (forkørslens 1/1): League::create_fixtures 0x6835c0 for A (+0x44 = 0xff)
+// og B (+0x44 = 0), ét ben, +0x40 = 2000 (cmFixtures.ts cmLeaguePairs – blandingen 0x686a70 med spillets frø og rand(30000) pr. gruppe).
+// Finalen advance_stage 0x91f0d0 → 0x91f800: Cup_Stage(B's nr. 1, A's nr. 1) ude og hjemme, 20/6 og 24/6 (0x521eb0).
+// Kampenes dage pr. gruppe og skemarække er målt (oraklet s1-3.9.60-e1 fixtures_2001.tmp: +0x34 = rækken); skemaet 0x91e2e0 (7/9/11/14/16 april,
+// tv-pladserne 0x68a1c0 art 3) flyttes af add_fixture 0x5aa680 ved oprettelsen – den flytning er *estimeret* (dagene er oraklets, ikke beregnet).
+const OFC_ROW_DAYS = [[96, 93, 100, 107, 113], [93, 107, 100, 103, 114]];
+const OFC_LAST_DAY = OFC_FINAL_DAYS[1];
 
+/** puljen 0x91fa80 sorteret (0x4b07d0: omdømmet faldende, MSVC-qsort) – null = ikke 10 hold (0x91fce0: ingen turnering) */
+function ofcPool(g: GameState): number[] | null {
+  const byName = (nm: string) => g.nations.findIndex((n) => n.name === nm);
+  const nz = byName('New Zealand');
+  const oce = g.cmNationCont && nz >= 0 ? g.cmNationCont[nz] : undefined;
+  const skip = new Set([byName('New Caledonia'), byName('Papua New Guinea')]);
+  const list: number[] = [];
+  g.nations.forEach((n, i) => {
+    const inOce = oce !== undefined ? g.cmNationCont![i] === oce : OFC_NATIONS.includes(n.name);
+    if (inOce && !skip.has(i) && list.length < 10) list.push(i);
+  });
+  if (list.length !== 10) return null;
+  const rep = (n: number) => g.intl?.info?.[n]?.rep ?? g.cmNationRep?.[n] ?? 0;
+  msvcQsort(list, (a, b) => rep(b) - rep(a));
+  return list;
+}
+
+function ofcDraw(g: GameState): OfcQual | null {
+  const pool = ofcPool(g);
+  if (!pool) return null;
+  const groups = [pool.filter((_, k) => !(k & 1)), pool.filter((_, k) => k & 1)];
+  const fx: [number, number, number][] = [];
+  groups.forEach((grp, gi) => {
+    const ps = cmLeaguePairs({ comp: 390, clubs: grp, year: PRERUN_YEAR - 1, legs: 1, rows: 5, flags: 3, b44: gi - 1,
+      seed: g.seed ?? 0, stadium: () => undefined, near: () => undefined, rand: rand90cfc0Of(() => rng.next()) });
+    for (const p of ps) fx.push([OFC_ROW_DAYS[gi][p.row], p.home, p.away]);
+  });
+  // dagens kampe: gruppe A før B, i oprettelsesrækkefølgen (stabil sortering)
+  fx.sort((x, y) => x[0] - y[0]);
+  const table: Record<number, IntlRow> = {};
+  for (const n of pool) table[n] = row(n);
+  return { year: PRERUN_YEAR, groups, table, final: [], fx };
+}
 
 function ofcDay(g: GameState, doy: number): void {
   const st = intlState();
-  if (doy === OFC_GROUP_DAYS[0] && !st.ofcq) {
-    const ids = OFC_NATIONS.map((nm) => g.nations.findIndex((n) => n.name === nm)).filter((i) => i >= 0).slice(0, 10);
-    if (ids.length < 4) return;
-    // Australien og New Zealand i hver sin gruppe; resten slangetrukket efter rækkefølgen (seedet af omdømmet = listens rækkefølge)
-    const seeds = ids.slice().sort((a, b) => (nationStrength(b) - nationStrength(a)) || ids.indexOf(a) - ids.indexOf(b));
-    const A: number[] = [], B: number[] = [];
-    seeds.forEach((n, i) => (([0, 3, 4, 7, 8].includes(i) ? A : B).push(n)));
-    const table: Record<number, IntlRow> = {};
-    for (const n of ids) table[n] = row(n);
-    st.ofcq = { year: PRERUN_YEAR, groups: [A, B], table, final: [] };
-  }
+  if (!st.ofcq) { const q = ofcDraw(g); if (!q) return; st.ofcq = q; }
   const q = st.ofcq;
-  if (!q) return;
-  const idx = OFC_GROUP_DAYS.indexOf(doy);
-  if (idx >= 0) {
-    // dagens kampe: de næste ubrugte grupperunder (to pr. gruppe pr. runde; rækkefølgen A-runde 1, B-runde 1, A-runde 2 …)
-    const sched = ofcSchedule(q.groups);
-    const first = OFC_GROUP_DAYS.indexOf(doy);
-    const n = OFC_GROUP_DAYS.filter((d) => d === doy).length;
-    const todays = sched.slice(first, first + n);
-    for (const [a, b] of todays) {
+  if (q.fx) {
+    for (const [d, a, b] of q.fx) {
+      if (d !== doy) continue;
       const r = playNation(a, b, 'wcq', 'G');
       book(q.table, a, b, r.hg, r.ag);
     }
-    return;
   }
   const fi = OFC_FINAL_DAYS.indexOf(doy);
   if (fi >= 0) {
     if (!q.final.length) {
       const top = q.groups.map((grp) => grp.slice().sort((x, y) => q.table[y].pts - q.table[x].pts || (q.table[y].gf - q.table[y].ga) - (q.table[x].gf - q.table[x].ga) || q.table[y].gf - q.table[x].gf)[0]);
       if (top.length < 2) return;
-      q.final.push({ stage: 'F1', a: top[0], b: top[1] }, { stage: 'F2', a: top[1], b: top[0] });
+      // 0x91f800: listen [B's nr. 1, A's nr. 1] – B hjemme i første kamp (oraklet: New Zealand–Australien 20/6)
+      q.final.push({ stage: 'F1', a: top[1], b: top[0] }, { stage: 'F2', a: top[0], b: top[1] });
     }
     const tie = q.final[fi];
     // returkampen: forlænget/straffe kun ved samlet lige og lige mange udebanemål (hjemme i 2. kamp = t1.b)
@@ -83,26 +113,6 @@ function ofcDay(g: GameState, doy: number): void {
     }
   }
 }
-/** de 20 gruppekampe i spillerækkefølge: for hver runde (0–4) gruppe A's og B's to kampe (4 pr. runde) */
-function ofcSchedule(groups: number[][]): [number, number][] {
-  const per = groups.map((grp) => fiveRounds(grp));
-  const out: [number, number][] = [];
-  for (let r = 0; r < 5; r++) for (const p of per) out.push(...(p[r] ?? []));
-  return out;
-}
-/** alle ti kampe i en gruppe à fem fordelt på fem runder à to kampe (cirkelmetoden med en hvilende) */
-function fiveRounds(grp: number[]): [number, number][][] {
-  const t = grp.length === 5 ? [...grp, -1] : grp.slice();
-  const n = t.length, rounds: [number, number][][] = [];
-  const arr = t.slice();
-  for (let r = 0; r < n - 1; r++) {
-    const rd: [number, number][] = [];
-    for (let i = 0; i < n / 2; i++) { const a = arr[i], b = arr[n - 1 - i]; if (a >= 0 && b >= 0) rd.push(r % 2 ? [b, a] : [a, b]); }
-    rounds.push(rd);
-    arr.splice(1, 0, arr.pop()!);
-  }
-  return rounds;
-}
 
 // ---------------------------------------------------------------- trinnet
 
@@ -113,7 +123,7 @@ export function cmPrerunMatchDay(g: GameState, day: number, iso: string): void {
   const keep = g.date;
   g.date = iso;
   try {
-    if (doy >= OFC_GROUP_DAYS[0] && doy <= OFC_FINAL_DAYS[1]) ofcDay(g, doy);
+    if (doy >= 0 && doy <= OFC_LAST_DAY) ofcDay(g, doy);
     cmFinalsDay(g, true);                                                  // Copa América 2001 (cmIntlFinals.ts)
     compHooks.euroPrerunDay?.(g, iso);
     // den sidste forkørselsdag: Europas kampe før starten er spillet (cmEuroCatchUp i slutningen af createGame har intet at gøre)

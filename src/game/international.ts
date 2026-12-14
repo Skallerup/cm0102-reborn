@@ -38,7 +38,8 @@ export interface IntlTournament {
   cm?: import('./cmIntlFinals').CmFinals;
 }
 /** VM-kvalifikationen i Oceanien (OFC) i forkørslen: to grupper à fem og en dobbeltkamp mellem gruppevinderne (cmPrerunMatches.ts) */
-export interface OfcQual { year: number; groups: number[][]; table: Record<number, IntlRow>; final: IntlTie[]; winner?: number }
+export interface OfcQual { year: number; groups: number[][]; table: Record<number, IntlRow>; final: IntlTie[]; winner?: number;
+  /** gruppekampene [dag i året, hjemme, ude] (cmPrerunMatches.ts – 0x6835c0) */ fx?: [number, number, number][] }
 /** Kvalifikationen til næste VM/EM: grupper af fire i hver verdensdel, spillet i landsholdsvinduerne (*estimeret* format) */
 export interface IntlQual { name: 'wc' | 'euro'; year: number; groups: number[][]; region: string[]; table: Record<number, IntlRow>; round: number; qualified?: number[];
   /** (ægte tilstand, cmIntl.ts) originalens kvalifikation: rundedatoerne, kampene pr. runde og playoff */
