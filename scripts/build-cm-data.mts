@@ -355,6 +355,9 @@ if (!ORIGINAL && files['nation.dat']) {
     // byernes navne (city.dat +4) for de tilkomne klubbers stadioner
     const cn = wa.cmRaw.cityNames as Record<number, string> | undefined;
     if (cn) { const dn = ((w.cmRaw as { cityNames?: Record<number, string> }).cityNames ??= {}); for (const id of euroKeep) { const ci = wa.cmRaw.crowd?.[id]?.[4]; if (ci !== undefined && cn[ci]) dn[ci] = cn[ci]; } }
+    // (14/12) byernes land (city.dat +0x1f – 0x5ab3c0) for de tilkomne klubbers stadioner
+    const cl = wa.cmRaw.cityNat as Record<number, number> | undefined;
+    if (cl) { const dl = ((w.cmRaw as { cityNat?: Record<number, number> }).cityNat ??= {}); for (const id of euroKeep) { const ci = wa.cmRaw.crowd?.[id]?.[4]; if (ci !== undefined && cl[ci] !== undefined) dl[ci] = cl[ci]; } }
     // (24/11) stadion.dat-posterne pr. stadion (crowd[3]): siddepladserne/udvidelsen +64/+68 (0x599e00 – Conference-oprykkerens stadionkrav) og
     // nabostadionet +72 – før kun for world.json's klubbers stadioner, så de skjulte klubber fik sæder = kapaciteten
     for (const k of ['seats', 'stadNear'] as const) {

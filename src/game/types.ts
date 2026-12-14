@@ -1522,6 +1522,9 @@ export interface GameState {
   /** by-id (cmCrowd[klub][4]) → bynavn (city.dat +4) – turneringsskærmens by-kolonne; mangler i ældre spil (så stadionnavnet) */
   cmCityNames?: Record<number, string>;
   cmNation7e?: number[];
+  /** (14/12) stadionbyens land: by-id (cmCrowd[klub][4]) → nationsindeks (city.dat +0x1f) – 0x5ab3c0's sygdomsudbrud ved kampoprettelsen
+   *  (cmCalendar.fixtureOutbreak); mangler i ældre spil (så intet udbrud) */
+  cmCityNat?: Record<number, number>;
   /** nation +0x85 pr. nationsindeks (staffStatens ungdomsled 0x5ce8f0 – cmPlayerData.ts) */
   cmNation85?: number[];
   /** nation +0x76 pr. nationsindeks (sprog-/regionsgruppen – lønnen 0x862720, cmWageGame.ts) */

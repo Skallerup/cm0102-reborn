@@ -45,6 +45,7 @@ export interface CmFit {
   /** +0x1e */ load: number;
 }
 /** sygdomsudbrud (17 bytes, 0x62e820): dato, type (0–2), klub, kampens id (+0xd) */
+/** udbruddet (0x11 bytes): +0 dato, +8 type, +9 klub, +0xd `fx` = landets id (type 3 fra 0x5ab3c0 – nationsindeks hos os) ellers −1 */
 export interface CmOutbreak { d: number; t: number; club: number; fx: number }
 
 // ---------------------------------------------------------------- talsemantik
@@ -568,7 +569,7 @@ export function addInjury(c: FitCtx, t: number, backdate: boolean, p: Player, fi
   if (!retired && age > 33) tryRetire(150 - ip - age, 90 - age);
   if (!retired && age > 31) tryRetire(300 - age, 200 - age);
   if (!retired && e.w2a > 500 && c.rand(NF(p) + 5) === 0) { retired = true; c.retire?.(p, e.w2a); }
-  if (outbreak && t <= 2 && p.club) addOutbreak(c, t, p.club);
+  if (outbreak && t <= 2 && p.club) addOutbreak(c, c.today, t, p.club, -1);        // add_injury 0x62dbf2: i dag, intet land
   return e;
 }
 
@@ -604,12 +605,14 @@ const playerList = playerListOf;
 const TREAT = [0, 1, 1, 2, 2, 2, 0, 1, 2, 1, 2, 2, 0, 2, 1, 1, 1, 1, 2, 0, 1, 2, 2, 2, 0, 1, 1, 2, 2, 2, 0, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1];
 const clubRep = (g: GameState, club: Club) => g.cmClubRep?.[club.id] ?? club.rep * 100;
 
-/** Injury::add_illness_outbreak 0x62e820 (sygdom 0–2: 1 af 4 springes over; landshold aldrig) */
-function addOutbreak(c: FitCtx, t: number, club: number): void {
+/** Injury::add_illness_outbreak 0x62e820(dato, type, klub, land): type 4 aldrig; type 3 (rejsesygdom – 0x5ab3c0) kun ved rand(15) = 0, sygdom
+ *  0–2: 1 af 4 springes over; landshold (0x53b900 – klub-id ≤ −1000) aldrig (efter trækket). Posten {+0 dato, +8 type, +9 klub, +0xd [land] eller −1}. */
+export function addOutbreak(c: Pick<FitCtx, 'g' | 'rand'>, d: number, t: number, club: number, nat: number): void {
   if (t === 4) return;
   if (t === 3) { if (c.rand(15) !== 0) return; } else if (c.rand(4) === 0) return;
+  if (club <= -1000) return;
   const list = (c.g.cmOutbreaks ??= []);
-  list.push({ d: c.today, t, club, fx: -1 });                                    // add_injury giver fixture 0 (0x62dbf2)
+  list.push({ d, t, club, fx: nat });
   list.sort((x, y) => x.d - y.d);                                                 // qsort 0x778e90 efter datoen
 }
 /** Injury::spread_illness_outbreaks 0x62e9e0: hvert udbrud de seneste fem dage smitter rand(3) af klubbens trup (club +0xd7: rand(50)) */

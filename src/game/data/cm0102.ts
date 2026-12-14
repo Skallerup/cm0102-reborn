@@ -85,6 +85,9 @@ export interface CMWorld extends WorldData {
     cities?: number[];
     /** city.dat +4 (navn, 31 bytes) for de byer, som spillende klubbers stadioner ligger i: by-id (= crowd[4]) → navn – Stages-skærmens by-kolonne */
     cityNames?: Record<number, string>;
+    /** (14/12) city.dat +0x1f (byens land) som nationsindeks for de byer, som spillende klubbers stadioner ligger i: by-id (= crowd[4]) → land –
+     *  0x5ab3c0 (stadionets land; byer uden kendt land mangler) */
+    cityNat?: Record<number, number>;
     /** nation.dat +0x7e pr. nationsindeks (udeholdets land i afstandsleddet sub_85d8a0) */
     nation7e?: number[];
     /** nation.dat +0x85 (s8) pr. nationsindeks – staffStatens ungdomsled 0x5ce8f0 ((+0x85·0,2 + 0,6)·klubbens omdømme) */
@@ -399,7 +402,9 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
   // bestyrelse/managerjob (cmBoard.ts): nation +0x75 (u8), +0x85 (s8), +0x88 (i32) pr. nationsindeks
   const nationBoard: [number, number, number][] = [];
   const cityName: string[] = [];
-  if (files['city.dat']) { const Ci = new Reader(files['city.dat']); for (let o = 0; o + 56 <= files['city.dat'].byteLength; o += 56) cityName.push(Ci.str(o + 4, 31).trim()); }
+  // city.dat +0x1f: byens land (nation-id) – stadionets land i 0x5ab3c0 (sygdomsudbruddet ved kampoprettelsen)
+  const cityNatId: number[] = [];
+  if (files['city.dat']) { const Ci = new Reader(files['city.dat']); for (let o = 0; o + 56 <= files['city.dat'].byteLength; o += 56) { cityName.push(Ci.str(o + 4, 31).trim()); cityNatId.push(Ci.i32(o + 0x1f)); } }
   // viljen 0x844780: nation +0x71 (verdensdelen, continent.dat-id) og "Europe"s id
   const nationCont: number[] = [];
   const nation76: number[] = [];
@@ -1415,6 +1420,8 @@ export function parseCM0102(files: Record<string, ArrayBuffer>, opts: { maxTiers
       })),
       ...(cities ? { cities } : {}),
       ...(cityName.length ? { cityNames: Object.fromEntries([...new Set(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id)).map((c) => stadiumRaw.get(c.stadium)?.[0] ?? -1))].filter((i) => i >= 0 && cityName[i]).map((i) => [i, cityName[i]])) } : {}),
+      // (14/12) 0x5ab3c0: stadionbyens land (city.dat +0x1f → nationsindeks) for de byer, som spillende klubbers stadioner ligger i
+      ...(cityNatId.length ? { cityNat: Object.fromEntries([...new Set(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id)).map((c) => stadiumRaw.get(c.stadium)?.[0] ?? -1))].filter((i) => i >= 0 && nationIdx.has(cityNatId[i] ?? -1)).map((i) => [i, nationIdx.get(cityNatId[i])!])) } : {}),
       seats: Object.fromEntries([...new Set(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id) && stadiumRaw.has(c.stadium)).map((c) => c.stadium))]
         .filter((id) => stadiumSeats.has(id)).map((id) => [id, stadiumSeats.get(id)!])),
       stadNear: Object.fromEntries([...new Set(rawClubs.filter((c) => clubRep[c.id] !== undefined && inGame.has(c.id) && stadiumRaw.has(c.stadium)).map((c) => c.stadium))]

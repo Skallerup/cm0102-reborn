@@ -158,7 +158,7 @@ export function convertOriginal(old: GameState, fresh: GameState, world: CMWorld
   if (!g.econ && F.econ) g.econ = F.econ;
   if (!g.intl && F.intl) g.intl = F.intl;
   // databasens faste data (originalens rå omdømme, tilskuere, stadioner, byer, landenes felter, Staff Search, turneringshistorik)
-  const STATIC = ['cmClubRep', 'cmNationRep', 'cmClubStat', 'cmCompRep', 'cmCrowd', 'cmStadium', 'cmCities', 'cmNation7e', 'cmNation85', 'cmNation76',
+  const STATIC = ['cmClubRep', 'cmNationRep', 'cmClubStat', 'cmCompRep', 'cmCrowd', 'cmStadium', 'cmCities', 'cmNation7e', 'cmCityNat', 'cmNation85', 'cmNation76',
     'cmNationCont', 'cmEurope', 'cmCity33', 'cmCompHist', 'cmClubNames', 'cmStaffMem', 'cmMaxMem'] as const;
   const gr = g as unknown as Record<string, unknown>, fr = F as unknown as Record<string, unknown>;
   for (const k of STATIC) if (fr[k] !== undefined) gr[k] = fr[k];

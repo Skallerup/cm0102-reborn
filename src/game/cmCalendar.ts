@@ -29,8 +29,8 @@
 import type { Fixture, GameState } from './types';
 import { addDays, daysBetween, toDate } from './dates';
 import { CM_FA_CUP, CM_SCHEDULES, type SchedRound, type SchedTv, type SchedVar } from './data/cmSchedules';
-import { nation01, seasonStartDay01 } from './cmFitness';
-import { cmActive, cmLogic, cmRand } from './cmPlayerData';
+import { addOutbreak, dayNum, nation01, seasonStartDay01 } from './cmFitness';
+import { cmActive, cmBodyOn, cmLogic, cmRand } from './cmPlayerData';
 import { addNews, fixturesOn, gs, indexFixture, newsStamp, unindexFixture } from './state';
 import { asOwner } from './humans';
 
@@ -490,8 +490,28 @@ function placeFixture(g: GameState, f: Fixture, reset: boolean): void {
       }
     }
   }
-  // 0x5aaa74–0x5aab27: kampen er lagt → 0x48dd70 = 3/5 → 0x5ae9d0
+  // 0x5aaa74–0x5aab27: kampen er lagt → (kampens år = FIXTURE_MANAGER +0x1130) 0x48dd70 og 0x5ab3c0 → 0x48dd70 = 3/5 → 0x5ae9d0
+  fixtureOutbreak(g, f);
   if (g.comps[f.comp]?.meta?.cmEuro) cmEuroClubMoves(g, f);
+}
+
+/** FIXTURE_MANAGER 0x5ab3c0(F) fra add_fixture 0x5aaa97, når kampens år (+0x28) er FIXTURE_MANAGER's år (+0x1130 – årets kampe; hos os i dagens
+ *  år): stadionet (+0x18) → byen (+0x38) → byens land S (+0x1f); kun når S +0x7e = 3: hjemmeholdet (+0x1c) og så udeholdet (+0x20), hvis land
+ *  (+0x53) ≠ S → Injury::add_illness_outbreak 0x62e820(kampdato − 1 (0x54c8e0(1)), 3, klubben, S). Kræver stadionbyens land (world cmRaw.cityNat
+ *  → g.cmCityNat – spil startet med det) og konditionsmodulet. Talrækken: én strøm pr. kamp og side (tilstandsløs – spillets moduler har hver
+ *  sin strøm; originalens ene pulje kan ikke genskabes her). */
+function fixtureOutbreak(g: GameState, f: Fixture): void {
+  if (!g.cmCityNat || !cmBodyOn(g) || g.draft || f.cm?.b3c) return;
+  if (f.date.slice(0, 4) !== todayOf(g).slice(0, 4)) return;
+  const city = g.cmCrowd?.[f.home]?.[4];
+  const S = city !== undefined && city >= 0 ? g.cmCityNat[city] : undefined;
+  if (S === undefined || g.cmNation7e?.[S] !== 3) return;
+  const d = dayNum(f.date) - 1;
+  for (const [side, club] of [[0, f.home], [1, f.away]] as const) {
+    const c = g.clubs[club];
+    if (!c || c.nation === S) continue;
+    addOutbreak({ g, rand: cmRand(g.seed ?? 0, d, 0x5ab3c0, f.id, side) }, d, 3, club, S);
+  }
 }
 
 /** 0x5ab510 (ligakampe, type 2): søgningen fra F + 3 dage (F + 4 uger, når sidste runde ligger mere end 20 uger efter F) til sidste
@@ -528,7 +548,8 @@ export function cmPlaceFixture(g: GameState, f: Fixture): void {
     if (code >= fixtureType(g, f)) cmFindNewDate(g, f);
     else for (const o of list) if (g.comps[o.comp]?.meta?.cmSched) cmFindNewDate(g, o);
   }
-  // 0x5aaa74–0x5aab27: kampen er lagt (også efter 0x5ab510 + det nye add_fixture 0x5aa978) → 0x48dd70 = 3/5 → 0x5ae9d0
+  // 0x5aaa74–0x5aab27: kampen er lagt (også efter 0x5ab510 + det nye add_fixture 0x5aa978) → 0x5ab3c0 og 0x48dd70 = 3/5 → 0x5ae9d0
+  fixtureOutbreak(g, f);
   if (g.comps[f.comp]?.meta?.cmEuro) cmEuroClubMoves(g, f);
 }
 
