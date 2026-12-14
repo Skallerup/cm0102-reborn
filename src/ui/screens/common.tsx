@@ -723,8 +723,12 @@ export function NewsBody({ n }: { n: NewsItem }) {
   if (n.key.startsWith('cmban.fa.')) return <>{autoLink(cmBanAnswerBody(n), n)}</>;
   if (n.key === 'cm.req') return <>{autoLink(cmRequestBody(n), n)}</>;
   if (n.key === 'cm.rum') return <>{autoLink(cmRumBody(n), n)}</>;
+  // brødtekster, som newsBody() bygger af hele nyheden (pressehistorier cmmh/cmbh/cmbe…, formandens rygter mv.): før blev de ikke vist her (fejlrapport #50)
+  if (/^(cmmh|cmbh|cmbe|cmbe3|cmbde)\./.test(n.key)) { const s = newsBody(n); return s ? <>{autoLink(s, n)}</> : null; }
   const k = bodyKey(n);
-  return has(k) ? <>{linked(n, k)}{autoLink(offerAnswer(n), n, 'oa')}</> : null;
+  if (has(k)) return <>{linked(n, k)}{autoLink(offerAnswer(n), n, 'oa')}</>;
+  const s = newsBody(n);
+  return s ? <>{autoLink(s, n)}</> : null;
 }
 
 /** Ugens transferoverblik: alle handlerne i en lille tabel (vises under brødteksten) */
