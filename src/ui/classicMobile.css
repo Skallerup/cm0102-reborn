@@ -235,3 +235,10 @@
   .cx-savegame .cx-sv-list { margin: 0 4px; }
   .cx-career .cx-lg-pos { width: 62px; font-size: 11.5px; }
 }
+/* Gennemgang 14/12: stående – knapper/felter mindst 32 px (touch) på faner, Game Options og dialoger */
+@media (max-width: 860px) and (min-height: 501px) {
+  .cx-tabrow button, .cx-subrow button { min-height: 32px; }
+  .cx-backnext button { min-height: 34px; }
+  .cx-gameopt button, .cx-gameopt select, .cx-set-seg button { min-height: 32px; }
+  .modal button, .modal select, .modal input:not([type=checkbox]):not([type=radio]) { min-height: 32px; }
+}

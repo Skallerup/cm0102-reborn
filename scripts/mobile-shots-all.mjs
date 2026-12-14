@@ -20,7 +20,22 @@ const overflow = (page) => page.evaluate(() => {
   }
   return bad;
 });
-const shot = async (page, name) => { await clean(page); const ov = await overflow(page); if (ov.length) console.log('OVERFLOW', name, ov.join(' ')); await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${name}.png` }); count++; console.log(name); };
+const audit = (page) => page.evaluate(() => {
+  const out = [], vis = (el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  const sw = document.documentElement.scrollWidth; if (sw > window.innerWidth + 1) out.push('hscroll:' + sw);
+  let small = 0, clip = 0; const ex = [];
+  for (const el of document.querySelectorAll('.shell button, .shell [role=button], .modal button, .shell select, .shell input:not([type=hidden])')) {
+    if (!vis(el)) continue; const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) continue;
+    if (r.height < 30 && r.width > 0) { small++; if (ex.length < 3) ex.push((el.textContent || el.className || '').toString().trim().slice(0, 14) + '@' + Math.round(r.height)); }
+  }
+  for (const el of document.querySelectorAll('.shell *, .modal *')) {
+    if (!vis(el) || el.children.length) continue; const cs = getComputedStyle(el);
+    if (el.scrollWidth > el.clientWidth + 2 && (cs.overflowX === 'hidden' || cs.textOverflow === 'ellipsis') && el.textContent.trim().length > 0) { clip++; if (ex.length < 6) ex.push('clip:' + el.textContent.trim().slice(0, 16)); }
+  }
+  if (small) out.push('small=' + small); if (clip) out.push('clip=' + clip); return out.concat(ex);
+});
+const shot = async (page, name) => { await clean(page); const ov = await overflow(page); if (ov.length) console.log('OVERFLOW', name, ov.join(' ')); if (process.env.AUDIT) { const a = await audit(page); if (a.length) console.log('AUDIT', name, a.join(' | ')); } await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${name}.png` }); count++; console.log(name); };
 
 const { page, go, wait, star, other, mid, nation, staffId, close } = await boot({
   dsf: 2, size: DV,
