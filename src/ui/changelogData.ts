@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.167',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "FA Cup-lodtrækningen behandler nu kampe med en uafgjort omkamp som originalen: omkampsvinderens plads bliver stående i sin kamp.", en: "The FA Cup draw now handles undecided replays like the original: the replay winner's slot stays in its tie." },
+    ],
+  },
+  {
     version: '0.48.166',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
