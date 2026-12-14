@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.174',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mobil, liggende visning: knapper, faner og rullemenuer er nu mindst 32 px høje, afkrydsningsfelter er større, og Save Game-knappen \"Create profile\" ombrydes i stedet for at blive skåret.", en: "Mobile landscape: buttons, tabs and dropdowns are now at least 32 px tall, checkboxes are larger, and the Save Game \"Create profile\" button now wraps instead of being clipped." },
+    ],
+  },
+  {
     version: '0.48.173',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
