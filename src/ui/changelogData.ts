@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.168',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Champions League: lodtrækningerne til 1. og 2. gruppespil og kvartfinalerne følger nu originalen (seedningslag, tv-dage, landsregler, kampprogram), den rigtige klub har hjemmebane i kvartfinalens første kamp, advarsler nulstilles for de videre hold, og semifinalerne og finalen trækkes fra originalens kamptræ.", en: "⚠ Requires a new game: Champions League: the first and second group stage and quarter-final draws now match the original (seeding pots, TV days, nation rules, fixtures), the correct club is at home in the quarter-final first leg, bookings are reset for the teams that go through, and the semi-finals and final are drawn from the original's fixture tree." },
+    ],
+  },
+  {
     version: '0.48.167',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
