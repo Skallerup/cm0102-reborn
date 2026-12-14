@@ -205,6 +205,8 @@ import { f_5851d0 } from './f_5851d0';
 import { f_585290 } from './f_585290';
 import { f_585ab0 } from './f_585ab0';
 import { f_586330 } from './f_586330';
+import { f_586c00 } from './f_586c00';
+import { f_584ae0 } from './f_584ae0';
 import { f_51e870 } from './f_51e870';
 import { f_51ebe0 } from './f_51ebe0';
 import { f_522610 } from './f_522610';
@@ -2683,6 +2685,8 @@ export const GEN_CT: Record<number, (c: CmCtx, ecx: number, args: number[]) => n
   0x585290: f_585290,
   0x585ab0: f_585ab0,
   0x586330: f_586330,
+  0x586c00: f_586c00,
+  0x584ae0: f_584ae0,
   0x51e870: f_51e870,
   0x51ebe0: f_51ebe0,
   0x522610: f_522610,

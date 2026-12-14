@@ -7,7 +7,7 @@ import { memRand } from './lib/memRand';
 import type { CmCtx } from '../src/game/cmMem';
 import { GEN } from '../src/game/cmGen';
 import { GEN_CT } from '../src/game/cmGen/indexCt';
-import { registerImpl, setCrt, QSORT_CMP, X86, FAKE_RET, runOn, SHARED, pendingX86 } from '../src/game/cmGen/x86';
+import { registerImpl, setCrt, QSORT_CMP, X86, FAKE_RET, runOn, SHARED, pendingX86, enter } from '../src/game/cmGen/x86';
 import { msvcQsort } from '../src/game/engine/grid/subs';
 import { crtPow } from '../src/game/engine/crtMath';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -41,6 +41,13 @@ registerImpl(0x5e8290, (_cc, _e, a0) => {
   const s = (p: number) => { let r = ''; for (let i = 0; p && i < 200; i++) { const b = m.u8(p + i); if (!b) break; r += String.fromCharCode(b); } return r; };
   console.log(`   boks (rand ${rlog.length}): ${s(aa[0] >>> 0)}: ${s(aa[1] >>> 0)}`);
   return 0;
+}, true);
+// memcpy/memmove 0x94ab50 (som exact-phase.ts): x86ts fejllæser dens springtabeller – direkte her
+registerImpl(0x94ab50, (cc, _e, a0) => {
+  const P = pendingX86(); let d = a0[0], s = a0[1], n = a0[2];
+  if (P) { const R = enter(cc, 0, []); d = m.u32(R.esp + 4); s = m.u32(R.esp + 8); n = m.u32(R.esp + 12); R.eax = d; R.retN = 0; }
+  const tmp = new Uint8Array(n >>> 0); for (let i = 0; i < tmp.length; i++) tmp[i] = m.u8(s + i); for (let i = 0; i < tmp.length; i++) m.w8(d + i, tmp[i]);
+  return d;
 }, true);
 // delt CPU (som exact-phase.ts): indirekte kald til thiscall/stdcall-funktioner (vt+0x3c i 0x585290) rydder selv stakken – uden den
 // løb stakken skævt (edi = [esp+0x34] forkert → gruppernes League-ctor fik et forkert this-argument, "Error"-bokse 0x5859e3)
@@ -126,7 +133,7 @@ for (let i = 0; i < n; i++) {
   const f = m.u32(m.u32(o) + 0x14) >>> 0, fn = ALL[f];
   const r0 = rlog.length;
   if (!fn) { console.log(`#${i} vt+14 ${f.toString(16)} IKKE oversat`); continue; }
-  stack.push(`#${i}`); fn(c, o, [0xae2c90, 0]); stack.pop();
+  stack.push(`#${i}`); try { fn(c, o, [0xae2c90, 0]); } catch (err) { console.log(`#${i} ${f.toString(16)} FEJL ${String(err).slice(0, 160)} ${process.env.TRACE ? (err as Error).stack!.split("\n").map((x) => x.trim().split(" ")[1]).filter((x) => /^f_/.test(x)).join(" < ") : ""}`); } stack.length = 0;
   if (rlog.length > r0) console.log(`#${i} ${f.toString(16)} rand ${rlog.length - r0}`);
   tot += rlog.length - r0;
 }
@@ -141,7 +148,7 @@ if (process.env.CMPDAY) {
   const hx = (mm: typeof m, a: number, n: number) => Array.from({ length: n }, (_, i) => mm.u8(a + i).toString(16).padStart(2, '0')).join('');
   console.log(` vi  ${hx(m, co, 0x60)}\n orc ${hx(o, oo, 0x60)}`);
   const ns = m.s16(co + 0x3e) || 8;
-  for (let k = 0; k < 12; k++) { const a = m.u32(m.u32(co + 0xc) + 4 * k), b = o.u32(o.u32(oo + 0xc) + 4 * k); if (!a && !b) continue; console.log(` etape ${k}: ${a.toString(16)} ${b.toString(16)}`); if (a && b && process.env.CMPN) console.log(`  vi  ${hx(m, a, +process.env.CMPN)}\n  orc ${hx(o, b, +process.env.CMPN)}`); }
+  for (let k = 0; k < 16; k++) { const a = m.u32(m.u32(co + 0xc) + 4 * k), b = o.u32(o.u32(oo + 0xc) + 4 * k); if (!a && !b) continue; console.log(` etape ${k}: ${a.toString(16)} ${b.toString(16)}`); if (a && b && process.env.CMPN) console.log(`  vi  ${hx(m, a, +process.env.CMPN)}\n  orc ${hx(o, b, +process.env.CMPN)}`); }
   void ns;
   // dyb sammenligning af etaperne: bytes ens bortset fra heap-pegere (vores ≥ 0x60000000 i bumpheapen, størrelse ved −4) – pegerne følges 3 niveauer
   let diffs = 0; const seen = new Set<number>();
@@ -154,9 +161,9 @@ if (process.env.CMPDAY) {
       if (m.u8(a + i) !== o.u8(b + i)) { if (diffs++ < +(process.env.CMPMAX ?? 30)) console.log(`  AFV ${path}+${i.toString(16)}: vi ${m.u8(a + i).toString(16)} orc ${o.u8(b + i).toString(16)}`); }
     }
   };
-  for (let k = 0; k < 12; k++) { const a = m.u32(m.u32(co + 0xc) + 4 * k), b = o.u32(o.u32(oo + 0xc) + 4 * k); if (a >= 0x60000000 && b) deep(a, b, `etape${k}`, 0); }
+  for (let k = 0; k < 16; k++) { const a = m.u32(m.u32(co + 0xc) + 4 * k), b = o.u32(o.u32(oo + 0xc) + 4 * k); if (a >= 0x60000000 && b) deep(a, b, `etape${k}`, 0); }
   if (process.env.CMPROW) { const a = m.u32(m.u32(m.u32(co + 0xc)) + 0xb1), b = o.u32(o.u32(o.u32(oo + 0xc)) + 0xb1); for (let r = 0; r < 4; r++) console.log(`  række ${r}\n   vi  ${hx(m, a + 0x3b * r, 0x3b)}\n   orc ${hx(o, b + 0x3b * r, 0x3b)}`); }
-  if (process.env.CMP76) for (let k = 0; k < 8; k++) { const a = m.u32(m.u32(co + 0xc) + 4 * k), b = o.u32(o.u32(oo + 0xc) + 4 * k); const rows = (mm: typeof m, x: number) => Array.from({ length: 4 }, (_, r) => mm.u32(mm.u32(x + 0xb1) + 0x3b * r).toString(16)).join(','); console.log(`  etape ${k} +76 vi ${m.u32(a + 0x76).toString(16)} orc ${o.u32(b + 0x76).toString(16)} | hold vi ${rows(m, a)} orc ${rows(o, b)}`); }
+  if (process.env.CMP76) for (let k = 0; k < 12; k++) { const a = m.u32(m.u32(co + 0xc) + 4 * k), b = o.u32(o.u32(oo + 0xc) + 4 * k); const rows = (mm: typeof m, x: number) => Array.from({ length: 4 }, (_, r) => mm.u32(mm.u32(x + 0xb1) + 0x3b * r).toString(16)).join(','); console.log(`  etape ${k} +76 vi ${m.u32(a + 0x76).toString(16)} orc ${o.u32(b + 0x76).toString(16)} | hold vi ${rows(m, a)} orc ${rows(o, b)}`); }
   console.log(`CMP dyb: ${seen.size} blokke, ${diffs} afvigende bytes`);
 }
 if (process.env.RLOG) for (const x of rlog) console.log(`R ${x.n} ${x.r} ${x.who}`);
