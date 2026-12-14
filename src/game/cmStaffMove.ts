@@ -170,7 +170,7 @@ function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
     // (runde 27, 4/12) den spillende stab: i originalen er +0x39 (klubben, H i 0x844780), +0x3e (dato) og +0x61 (spillerposten) spillerens –
     // oraklets 15/7 (Steve Davis 1321: Northwich, 1.8.2000) – så viljen 0x844780 for job 9/10 får ×0,25 (s->player) og H-siden Northwich.
     // Før: klubløs (H = NULL, ×2,5) og uden ×0,25 → Davis/Leworthy spejdermål 3,7–6,3 pr. uge mod oraklets 0 (viljen 2,1 mod 0,44 hos Wigan)
-    const p: Person = pl ? playingPerson(g, p0, pl) : p0;
+    const p: Person = pl ? playingPerson(g, p0, pl, s) : p0;
     if (p.job === 5 || p.natJob === 5) continue;                                    // 0x83fa68/0x83fa72: +0x3d = 5 eller +0x28 = 5 (managere)
     out.push({ s, p, w: pl ? playerRestGbp(g, pl) : cmStaffRestGbp(g, s, false), c39: pl ? pl.club : s.club });
   }
@@ -179,7 +179,7 @@ function staffCands(g: GameState, env: BoardEnv): StaffCand[] {
 }
 
 /** den spillende stabsperson (cmExtra med spillerpost): ikke-spillerposten med spillerens +0x39 (klubben), +0x3e (dato) og +0x61 (spillerposten) */
-const playingPerson = (g: GameState, p0: Person, pl: Player): Person => Object.create(p0, { club: { value: pl.club }, job: { value: p0.job },
+const playingPerson = (g: GameState, p0: Person, pl: Player, s?: Staff): Person => Object.create(p0, { club: { value: pl.club }, job: { value: s && s.cmClub === undefined ? 11 : p0.job },
   joined: { value: isoToCm(pl.cmJoined || g.date) }, player: { value: { fut: !!pl.contract?.futureClub } } });
 
 /** EU-borger 0x53d740(staff, 0): landets +0x7f = 2 eller Schweiz ([0x9cf4ac]) – (anden nationalitet +0x1e findes ikke i spillet) */
@@ -361,12 +361,15 @@ export function hireClubless_8cb6d0(g: GameState, cid: number, job0: number): St
   const job = HIRE_JOB[job0];
   const club = g.clubs[cid];
   if (job === undefined || !club) return null;
-  let best: Staff | null = null, bestK = Infinity;
+  let best: Staff | null = null, bestK = Infinity, npM: Map<number, Staff> | undefined;
   for (const s of Object.values(g.staff)) {
     if (s.club || !s.cmNp || s.nation !== club.nation) continue;                   // +0x39 = 0, +0x69 ≠ 0, +0x1a = klubbens +0x53
     if (s.cmExtra ? s.cmClub !== undefined || s.cmMem === false : g.cmStaffMem && !s.cmMem) continue;   // kun personerne i hukommelsen
     if ((job3d(s) & 0xff) !== job) continue;                                       // +0x3d
-    const k = s.cmMemId ?? s.id;                                                   // staff-tabellens orden (staff +0)
+    // +0x39 er personens: med spillerpost er ikke-spillerposten og spillerposten ÉN person – har spilleren fået en klub (fx Peter Guthrie,
+    // klubløs spiller + spejder, skrev under for Nuneaton 19/7), er personen ikke klubløs (oraklet 264-2001: én person 2362, ét job)
+    if (s.cmId !== undefined) { const pl = g.players[s.cmId]; if (pl && pl.club && pl.last === s.last && (npM ??= npStaffMap(g)).get(pl.id) === s) continue; }
+    const k = s.cmMemId ?? s.id;                                                  // staff-tabellens orden (staff +0)
     if (k < bestK) { best = s; bestK = k; }
   }
   if (!best) return null;
@@ -444,7 +447,7 @@ function staffTail(g: GameState, cid: number, clubT: number, fire: boolean, hum 
       env ??= boardEnv(g, g.date, undefined, true);
       const pl = s.cmExtra ? playingStaffPlayer(g, s) : undefined;
       const p0 = s.cmExtra ? memStaffPerson(g, s) : env.person(s.id);
-      const p = p0 && pl ? playingPerson(g, p0, pl) : p0;
+      const p = p0 && pl ? playingPerson(g, p0, pl, s) : p0;
       if (p && p.np) v = scoreStaffForJob(env, p, cid, sl.role, hum ? assistant_600e90(g, env, cid, own) : env.manager(cid));
       if (FNP.on) FNP.on(0x69d1b0, { club: cid, staff: s.id, job: sl.role, v, tail: 1 });
     }

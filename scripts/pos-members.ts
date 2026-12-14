@@ -11,10 +11,11 @@ const eng = w.nations.findIndex((x: any) => x.name === 'England');
 createGame(w, { managerName: 'Test Smoke', managerNation: eng, clubId: w.clubs.find((c: any) => c[1] === 'Arsenal')![0], activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
 const g = gs() as any;
 const nn = (i: number) => g.nations?.[i]?.name ?? i;
-const R = `${process.env.HOME}/cm0102-engine/oracle/runs/ph-76b100-keep-snap`;
-for (const [day, iso] of [[229, '2001-08-20'], [264, '2001-09-24']] as const) {
+const R = `${process.env.HOME}/cm0102-engine/oracle/runs/${process.env.RUN ?? 'ph-76b100-keep-snap'}`, PH = process.env.PH ?? '76b100';
+const DAYS: [number, string, number, string?, string?][] = process.env.DAYS ? JSON.parse(process.env.DAYS) : [[229, '2001-08-20', 2001], [264, '2001-09-24', 2001]];
+for (const [day, iso, yr, run, ph] of DAYS) {
   while (g.date < iso || !g.dayDone || g.pendingFixture) { const r = continueGame(); if (r?.match) quickPlayUserMatch(); }
-  const m = loadSnap(`${R}/post-76b100-${day}-2001.bin`);
+  const m = loadSnap(run ? `${process.env.HOME}/cm0102-engine/oracle/runs/${run}/post-${ph}-${day}-${yr}.bin` : `${R}/post-${PH}-${day}-${yr}.bin`);
   const slm = m.u32(m.u32(0xde1f54) + 0x856) >>> 0, base = m.u32(G.STAFF) >>> 0;
   const str = (a: number) => { let s = ''; if (!a) return s; for (let i = 0; i < 60; i++) { const c = m.u8(a + i); if (!c) break; s += String.fromCharCode(c); } return s; };
   const orc = new Set<number>(); let on = 0;
@@ -24,7 +25,7 @@ for (const [day, iso] of [[229, '2001-08-20'], [264, '2001-09-24']] as const) {
   const byMem = new Map<number, any>(); for (const p of [...Object.values(g.players), ...RET.values()] as any[]) if (p.cmMemId !== undefined) byMem.set(p.cmMemId, p);
   const sById = new Map<number, any>(); for (const s of Object.values(g.staff) as any[]) if (s.cmMemId !== undefined) sById.set(s.cmMemId, s);
   const ours = new Set<number>(); let un = 0, our = 0;
-  for (const L of g.cmPosLists.a as number[][]) for (let i = 0; i < L.length; i += 3) { our++; const k = L[i]; const p = k >= 0 ? g.players[k] ?? RET.get(k) : g.staff[-1 - k]; if (p?.cmMemId !== undefined) ours.add(p.cmMemId); else un++; }
+  for (const L of g.cmPosLists.a as number[][]) for (let i = 0; i < L.length; i += 3) { our++; const k = L[i]; const p = k >= 0 ? g.players[k] ?? RET.get(k) : g.staff[-1 - k]; if (p?.cmMemId !== undefined) ours.add(p.cmMemId); else { un++; if (un <= 5) console.log(`  uden cmMemId: key ${k} ${p ? `${p.first} ${p.last} club ${g.clubs[p.club]?.name ?? '-'} role ${p.role ?? ''} cmClub ${p.cmClub ?? ''} cmMem ${p.cmMem} regen ${p.regen ?? ''} born ${p.born ?? p.dob ?? ''} retired ${p.retired ?? ''} keys ${Object.keys(p).join(',')}` : 'FINDES IKKE'}`); } }
   console.log(`dag ${day} (${m.s16(0xae2c90)}) spillets ${g.date} posLists.d ${g.cmPosLists.d}: poster orakel ${on} vi ${our}; personer orakel ${orc.size} vi ${ours.size} (uden cmMemId ${un})`);
   const desc = (id: number) => { const p = byMem.get(id) ?? sById.get(id); const st = base + 0x6e * id;
     const r61 = m.u32(st + 0x61), o = `orakel ${str(m.u32(st + 4))} ${str(m.u32(st + 8))} sp ${r61 ? 1 : 0}${r61 ? ' [' + Array.from({ length: 11 }, (_, i) => (m.u8(r61 + 0xf + i) << 24) >> 24) + ']' : ''} lister ${Array.from({ length: 16 }, (_, q) => q).filter((q) => { const n = m.s32(slm + 0x98 + 4 * q), LA = m.u32(slm + 0x18 + 4 * q) >>> 0; for (let j = 0; j < n; j++) if (m.s32(LA + 12 * j) === id) return true; return false; })}`;

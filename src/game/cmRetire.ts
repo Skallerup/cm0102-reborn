@@ -362,10 +362,13 @@ export function npStaffOf(g: GameState, p: Player, M?: Map<number, Staff>): Staf
 /** den spillende stabsperson ved en klub uden for spillets stab (cmExtra med cmClub, fx Steve Davis/Northwich, +0x3d = 15): i originalen er
  *  ikke-spillerposten og spillerposten samme person – kontrakten (0x4cf5a0) og staffState-rækken (+0xb) er spillerens */
 export function playingStaffPlayer(g: GameState, s: Staff, M?: Map<number, Staff>): Player | undefined {
-  if (!s.cmExtra || s.club || s.cmClub === undefined || s.cmId === undefined) return undefined;
+  if (!s.cmExtra || s.club || s.cmId === undefined) return undefined;
   const p = g.players[s.cmId];
   // de billige betingelser for npStaffOf(g, p) === s først (npStaffMap tæller staben – O(stab) pr. kald)
-  if (!p || p.club !== s.cmClub || !s.cmNp || s.exPlayer || s.last !== p.last) return undefined;
+  // – også den klubløse person (cmClub ingen), hvis spillerpost siden har fået en klub: +0x39 er personens (ÉN person), og 0x8c9720 sætter
+  // spillerens job +0x3d = 11 (oraklet: ingen klubløs person med ikke-spillerpost + spillerpost har et stabsjob ved en klub uden at være ansat;
+  // Peter Guthrie skrev hos os under for Nuneaton 19/7 og blev 3/8 alligevel ansat som spejder hos WBA – to personer, exact-posnomem 14/12)
+  if (!p || !p.club || (s.cmClub !== undefined ? p.club !== s.cmClub : p.loan || p.virtual || p.regen || p.id >= 1_000_000) || !s.cmNp || s.exPlayer || s.last !== p.last) return undefined;
   return (M ?? npStaffMap(g)).get(p.id) === s ? p : undefined;
 }
 /** den spillende manager/træner VED en klub i spillet (Staff.club = spillerens klub, fx Nigel Clough/Burton, Andy Hessenthaler/Gillingham): i originalen
