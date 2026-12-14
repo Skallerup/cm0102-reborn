@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.173',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mobil (klassisk): staff-profilens tabel og knockout-rundeknapperne i internationale turneringer passer nu på skærmen.", en: "Mobile (classic): the staff profile table and the knockout round buttons in international tournaments now fit the screen." },
+    ],
+  },
+  {
     version: '0.48.172',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

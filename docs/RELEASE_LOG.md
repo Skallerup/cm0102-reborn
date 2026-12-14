@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-14 – Skudt live (v0.48.173): classicMobile.css: staff-profil 2-kolonne-tabel inden for skærmbredden; International.tsx cx-ko knockout-rundeknapper; mobile-shots-all.mjs går via inbox mellem runder (tactics-menuer).
 - 2026-12-14 – Skudt live (v0.48.172): classicMobile.css stående: dialogfelter ≥32 px (cx-ts-opt, cx-tac-num, cx-neg-static, cx-bid-*), News/button.small/cx-pidlg-pick/gs-i; ombrydning Training/International Results/Find; col-val 60 px; mobile-shots-all.mjs DB=modern; skrivebord byte-ens
 - 2026-12-14 – Skudt live (v0.48.171): Mobilgennemgang 299 billeder (scripts/mobile-shots-all.mjs AUDIT=1): ingen vandret rulning; classicMobile.css stående: faner ≥32 px, Back/Next 34, Game Options ≥32 (37→9 under 30 px); skrivebord bit-ens
 - 2026-12-14 – Skudt live (v0.48.170): Fejlrapport #50: NewsBody (common.tsx) kendte ikke cmbh/cmmh/cmbe/cmbe3/cmbde → null; nu newsBody(n) + fald-tilbage; tests/newsBodyNotEmpty.test.ts (10 sprog)
