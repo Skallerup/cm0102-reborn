@@ -33,6 +33,17 @@ function drawDate(iso: string): string {
   return `${f({ weekday: 'long' })} ${day}${ord} ${f({ month: 'long' })} ${d.getUTCFullYear()}`;
 }
 
+/** International ▸ Tournament uden en igangværende slutrunde: "Group Stage" og lodtrækningens dato (ikke en tom side) */
+export function ClassicNextTour({ k, date }: { k: TourKey; date: string }) {
+  const draw = DRAW[k]?.[nextYear(k, Number(date.slice(0, 4)))];
+  return (
+    <>
+      <div className="cx-subtitle">{t('cl.it.groupStage')}</div>
+      <div className="cx-empty">{draw ? t('cl.it.draw', { date: drawDate(draw) }) : ''}</div>
+    </>
+  );
+}
+
 type Tab = 'table' | 'results' | 'fixtures' | 'schedule';
 
 const GROUP_DAYS = ['06-10', '06-14', '06-18'];

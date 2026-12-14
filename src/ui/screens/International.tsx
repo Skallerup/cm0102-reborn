@@ -20,7 +20,7 @@ import { Head } from './common';
 import { ClassicSub, CxDrop, CxLink, clubRoute, type Item } from '../classic';
 import { ClassicClubSquad } from './SquadClassic';
 import { IntlKoScore, IntlScore } from './IntlScore';
-import { ClassicTournament, TOUR_KEYS, type TourKey } from './IntlTourClassic';
+import { ClassicNextTour, ClassicTournament, TOUR_KEYS, type TourKey } from './IntlTourClassic';
 import { rebornOn } from '../reborn';
 import { applyJobAsk, canApplyForJob } from './applyJob';
 import { natClub, nationalCoachName } from '../../game/cmVirtual';
@@ -263,6 +263,14 @@ function ClassicNationTeam({ n }: { n: number }) {
 
 // ---------- klassisk (CM 01/02): titelbjælke, faner og tabeller med grå kolonneknapper og blå rækkeknapper ----------
 
+/** næste VM/EM efter datoen (VM i år ≡ 2 mod 4, EM ≡ 0 mod 4; slutrunden starter 1/6) */
+export function nextMajor(date: string): 'wc' | 'euro' {
+  let y = Number(date.slice(0, 4));
+  if (date.slice(5) >= '06-01') y++;
+  while (y % 2 !== 0) y++;
+  return y % 4 === 2 ? 'wc' : 'euro';
+}
+
 const INTL_TABS = ['tournament', 'qual', 'results', 'fifa', 'history'] as const;
 
 /** Et land i en klassisk tabel: klikbart, ens eget landshold i gult */
@@ -279,7 +287,7 @@ function CxNatName({ name, cls = 'c-name' }: { name: string; cls?: string }) {
   return i >= 0 ? <CxNat n={i} cls={cls} /> : <span className={cls}>{natName(name)}</span>;
 }
 
-function ClassicInternational({ tab, setTab }: { tab: string; setTab: (v: string) => void }) {
+export function ClassicInternational({ tab, setTab }: { tab: string; setTab: (v: string) => void }) {
   const g = useGame()!;
   // en bestemt landsholdsturnering (Competitions ▸ World Cup/International): originalens turneringsskærm
   const [itour] = useRouteState<string>('itour', '');
@@ -307,7 +315,9 @@ function ClassicInternational({ tab, setTab }: { tab: string; setTab: (v: string
       {cur === 'tournament' && (() => {
         // VM/EM og de kontinentale slutrunder (Copa América, Afrikamesterskabet, Asian Cup) – den nyeste først
         const all = [tour, ...(st?.cont ?? [])].filter((x): x is IntlTournament => !!x).sort((a, b) => Number(a.stage === 'done') - Number(b.stage === 'done') || b.year - a.year);
-        return all.length ? all.map((x) => <CxTournament key={`${x.name}${x.year}`} tour={x} />) : <div className="cx-empty">{!rebornOn('helpTexts') ? '' : t('intl.none')}</div>;
+        // uden en slutrunde: originalens turneringsskærm for den næste (VM/EM) – aldrig en tom side
+        if (!all.length) return <ClassicNextTour k={nextMajor(g.date)} date={g.date} />;
+        return all.map((x) => <CxTournament key={`${x.name}${x.year}`} tour={x} />);
       })()}
       {cur === 'qual' && <CxQual />}
       {cur === 'results' && <CxResults results={st?.results ?? []} />}
