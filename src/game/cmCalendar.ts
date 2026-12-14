@@ -500,7 +500,7 @@ function placeFixture(g: GameState, f: Fixture, reset: boolean): void {
  *  (+0x53) ≠ S → Injury::add_illness_outbreak 0x62e820(kampdato − 1 (0x54c8e0(1)), 3, klubben, S). Kræver stadionbyens land (world cmRaw.cityNat
  *  → g.cmCityNat – spil startet med det) og konditionsmodulet. Talrækken: én strøm pr. kamp og side (tilstandsløs – spillets moduler har hver
  *  sin strøm; originalens ene pulje kan ikke genskabes her). */
-function fixtureOutbreak(g: GameState, f: Fixture): void {
+export function fixtureOutbreak(g: GameState, f: Fixture): void {
   if (!g.cmCityNat || !cmBodyOn(g) || g.draft || f.cm?.b3c) return;
   if (f.date.slice(0, 4) !== todayOf(g).slice(0, 4)) return;
   const city = g.cmCrowd?.[f.home]?.[4];
