@@ -1102,6 +1102,9 @@ export const storyHook: { f?: (g: GameState, p: Player, c: CmContract, rand: (n:
   /** (13/12) som f som en dags generator (yield i engangsopbygningerne af mediets/ønskelisternes hukommelse) */
   g?: (g: GameState, p: Player, c: CmContract, rand: (n: number) => number, injury: number, inSeason: boolean) => DayGen } = {};
 export const contractExtHook: { queue?: (g: GameState, p: Player) => void } = {};
+/** 0x4190d0 @0x4194d2–0x4194e0: efter 0x41a360 (for sent igen) mediets historie 0x72c1f0(staff, kontraktklub, 8, 0, 0), når den forsinkede har
+ *  en kontraktklub (edi = 0x4cf5a0(staff)+4) og en spillerpost (+0x61) – cmStoriesGame.ts registrerer sig; kun spil med g.cmStories */
+export const lateStoryHook: { f?: (g: GameState, p: Player, rand: (n: number) => number) => void } = {};
 
 /** 0x5ce2d0's kontraktlængde-klager 0x5d1448–0x5d1fcf (efter R4): flag 1 (vil have ny kontrakt) og flag 2 (kontrakten er udløbet/for kort).
  *  A 0x5d1448 (uden flag 1): x = +0x44 + 10·(moral − 10) < 25 (eller landsholdsspiller: staff +0x24 – 0 hos os, som i cmSlMem) og rand(50) = 0 →

@@ -18,14 +18,14 @@
 //            skadet, rand(max(20, ftol(Prof³ + 30) + rand(WR))) = 0, ingen skade (0x62ed70), ikke udeblevet → fald = rand(40)·100 / max(1,
 //            rand(Natural Fitness)); kampkonditionen 0x62c510 − fald → 0x62bd10; fald ≥ rand(750) + 1000, ny ≤ 8000 og ikke hos landsholdet
 //            (0x7757d0) → 0x41add0(staff, klub): nyheden 0x138f (menneskets klub) og computerklubben rand(np +0x14) > rand(10) → bøden som ovenfor.
-// [AWOL+8] (0x41add0's post {staff, klub, dato}, 17 byte): 0x419070 (fineDeserved) og 0x4190d0's tredje løkke. Ikke porteret: mediehistorien 0x72c1f0.
+// [AWOL+8] (0x41add0's post {staff, klub, dato}, 17 byte): 0x419070 (fineDeserved) og 0x4190d0's tredje løkke. Mediehistorien 0x72c1f0 (type 8) efter 0x4194c2: cmStoriesGame.ts lateStory.
 
 import type { GameState, Player } from './types';
 import { ATTRS } from './attributes';
 import { ageOn } from './dates';
 import { addNews, squad } from './state';
 import { asOwner, isHumanClub } from './humans';
-import { cmContractOf, cmGenerated, cmRand, curRep, statusCode, unfitHook } from './cmPlayerData';
+import { cmContractOf, cmGenerated, cmRand, curRep, lateStoryHook, statusCode, unfitHook } from './cmPlayerData';
 import { dislikesPerson, favoursPerson, managerStaff, personKey } from './cmRelations';
 import { npShown } from './cmStaffInit';
 import { coachSlots as coachSlots0 } from './cmCoachSlots';
@@ -142,7 +142,7 @@ function late(g: GameState, p: Player, ops: Ops, rand: (n: number) => number): v
  *  så længe den FORSINKEDES kontrakt +0x40 & 2 ikke er sat: rand(Prof) > rand(30), hans trupstatus 1/2, holdkammeraten over 23 år og omdømme > 5250
  *  → 0x867560(hans kontrakt, 2) (exact-awol 12/12: før træk altid og intet sat); under 21 år og omdømme > 5250: Prof −1 (> 1, rand(Prof) = 0), Work Rate −1 (> 1, rand(Prof) = 0), Temperament −1 (> 1,
  *  rand = 0). Så spilleren selv (0x41942d): rand(Prof) < rand(15) + 1 → Prof −1 (> 1, rand(Prof) ≠ 0), Work Rate −1 (> 1, rand(WR) ≠ 0), bit 2
- *  ryddes, posten fjernes og 0x41a360 igen (mediehistorien 0x72c1f0 er ikke porteret); ellers ryddes bit 2, og posten fjernes. */
+ *  ryddes, posten fjernes og 0x41a360 igen, så mediehistorien 0x72c1f0(staff, klub, 8) (lateStoryHook); ellers ryddes bit 2, og posten fjernes. */
 function lateListDay(g: GameState, ops: Ops, rand: (n: number) => number): void {
   const s = st(g);
   const today = dayNum(g.date);
@@ -152,7 +152,8 @@ function lateListDay(g: GameState, ops: Ops, rand: (n: number) => number): void 
   const p = g.players[r.pid];
   const clear = () => { s.late = s.late.filter((x) => x !== r.pid); s.recs.splice(i, 1); };
   if (!p) { clear(); return; }
-  if (p.club && p.contract && g.clubs[p.club]) {                               // 0x4192cb: kontraktens klub
+  const edi = !!(p.club && p.contract && g.clubs[p.club]);                    // 0x4192cb: 0x4cf5a0(staff) → kontraktens klub (edi, [esp+0x18])
+  if (edi) {
     // 0x41933c: kontrakten er DEN FORSINKEDES (0x4cf5f0(staff, klub) – ebp = ham, esi = holdkammeraten); 0x8676f0 (+0x40) & 2 → ingen træk
     const c = cmContractOf(p);
     for (const t of squad(p.club).slice(0, 50)) {
@@ -175,6 +176,8 @@ function lateListDay(g: GameState, ops: Ops, rand: (n: number) => number): void 
     if (sh(p, 'workRate') > 1 && rand(sh(p, 'workRate')) !== 0) dec(p, 'workRate');
     clear();
     late(g, p, ops, rand);                                                     // 0x4194c2
+    // 0x4194c7–0x4194e0: kontraktklub (edi) og spillerpost (+0x61) → mediets historie 0x72c1f0(staff, klub, 8, 0, 0) med samme talrække
+    if (edi && g.cmStories === 1) lateStoryHook.f?.(g, p, rand);
     return;
   }
   clear();

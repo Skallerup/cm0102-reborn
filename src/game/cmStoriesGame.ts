@@ -11,7 +11,7 @@ import { storyB42, storyTrigger, type StoryIn } from './cmStories';
 import { staffFavourite_547810 } from './cmMaxWage';
 import { buildMediaMemGen, clubTable, natClubIdx, storyCall_sale, storyCall_72c1f0, storyCall_741020, storyCall_744240, storyCall_pre, MEDIA_OBJ, type MediaMem } from './cmMediaGame';
 import { formSum_7c1950 } from './cmPlayerData';
-import { cmGeneratedNow, cmHid, cmRand, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, ratingByte, type CmContract } from './cmPlayerData';
+import { cmGeneratedNow, cmHid, cmRand, clubRepMem, curRep, leagueAverage, staffJoined, statAvg, storyHook, lateStoryHook, ratingByte, type CmContract } from './cmPlayerData';
 import { punditList, type PunditRec } from './cmPundits';
 import { addNews, gs, hasGame } from './state';
 import { cmSlOfferInlineGen } from './cmShortlistGame';
@@ -484,6 +484,16 @@ function storyBde(g: GameState, p: Player): void {
 
 storyHook.f = cmStoryDay;
 storyHook.g = cmStoryDayGen;
+
+/** 0x4190d0 @0x4194e0: 0x72c1f0(staff, kontraktklub, 8, 0, 0) efter 0x41a360 (den forsinkede igen for sent) med 0x4190d0's talrække. Dagens
+ *  mediehukommelse bygges på ny (som cmSaleStory): siden 0x5ce2d0 har dagen ændret spillerens Prof/WR (0x419438–0x41948f), kontrakt og kondition,
+ *  som kæden læser (+0x5b, kontrakt +0x44). Typen 8 har ingen porteret tekst (STORY_TEXT) → talt, ingen nyhed; loggen/moralen/omdømmet som kæden. */
+function lateStory(g: GameState, p: Player, rand: (n: number) => number): void {
+  dropStoriesDayMem(g);
+  storyStats.trig++; storyStats.pre['4194e0'] = (storyStats.pre['4194e0'] ?? 0) + 1;
+  try { drain(storyChainGen(g, p, 8, rand)); } catch { storyStats.errs++; }
+}
+lateStoryHook.f = lateStory;
 
 /** 0x547810(klubbens manager +0xcf, staff) i mediets hukommelse: managerens er blandt spillerens yndlinge (+0x65 → +0x1c/+0x20/+0x24) */
 function favMgr(g: GameState, p: Player): boolean {
