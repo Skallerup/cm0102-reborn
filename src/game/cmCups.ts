@@ -282,26 +282,33 @@ export function cmVansEntrants(g: GameState, nation: number, rand: (n: number) =
   return [...lo, ...hi].map((c) => c.id);
 }
 
-/** Cup::randomize_round_teams 0x51e220 for en runde med `ties` kampe (rundens +0x1a): rundens poster (2·ties – en tom plads = en tom post
- *  0xffff, 0x51e3b6) blandes (for hver post i: rand(n) ↔ i, 0x51e491), tomme poster springes over (0x51e529), og hvert hold får en tilfældig
- *  kamp: start rand(ties), videre fremad (rundt), første gennemgang kun kampe uden hold, så kampe med en ledig side (gennemgangen bliver
- *  stående, 0x51e60f); begge sider ledige → rand(2) ≠ 0 = side a. Resultatet [a, b] pr. kamp (set_home_teams_for_round: a hjemme) og
- *  `alone` = hold uden modstander (kampen har en tom side – set_up_round 0x51cb90 laver ingen kamp, 0x522950). Kun når databasen mangler
- *  deltagere (2026/27: ingen engelske Second/Third/non-league-klubber); i 2001 er holdene altid 2·ties. */
-export function cmRandomizeRound(teams: number[], ties: number, rand: (n: number) => number, alone: number[] = []): [number, number][] {
+/** Cup::randomize_round_teams 0x51e220 for en runde med `ties` kampe (rundens +0x1a): rundens pladser (kamp k: plads 2k = side a, 2k+1 = side b)
+ *  kopieres til en liste – et hold, og dets plads i kampen bliver ledig (0xfffe, 0x51e3ae); en tom plads (−1: en uafgjort kamps vinder fra forrige
+ *  runde, eller en manglende deltager) bliver en tom post (0xffff, 0x51e3b6), og PLADSEN BLIVER STÅENDE i kampen (exact-vt14 14/12: ledig =
+ *  0xfffe, 0x51e577/0x51e5b9 – oraklet FA Cup R2 18/11-01: R1's 6 omkampe står på deres plads, 88 rand). Listen blandes (for hver post i:
+ *  rand(n) ↔ i, 0x51e491), tomme poster springes over (0x51e529), og hvert hold får en tilfældig kamp: start rand(ties), videre fremad (rundt),
+ *  første gennemgang kun kampe med begge sider ledige, så kampe med en ledig side (gennemgangen bliver stående, 0x51e60f); begge sider ledige →
+ *  rand(2) ≠ 0 = side a. `teams[s]` = plads s; null/manglende = tom plads, et negativt tal = en omkampsvinder (cmPendOf), der står på pladsen
+ *  og kommer med i kampen (sættes op, når omkampen er afgjort). Resultatet [a, b] pr. kamp (set_home_teams_for_round: a hjemme) og `alone` =
+ *  hold, hvis kamp har en tom side uden omkamp (set_up_round 0x51cb90 laver ingen kamp, 0x522950). */
+export function cmRandomizeRound(teams: readonly (number | null)[], ties: number, rand: (n: number) => number, alone: number[] = []): [number, number][] {
   if (teams.length > 2 * ties) throw new Error('cmRandomizeRound: ingen ledig plads');
-  const L: (number | null)[] = teams.slice();
+  const L: (number | null)[] = teams.map((c) => (c === null || c < 0 ? null : c));
   while (L.length < 2 * ties) L.push(null);
   for (let i = 0; i < L.length; i++) { const j = rand(L.length); const t = L[j]; L[j] = L[i]; L[i] = t; }
-  const A: (number | null)[] = new Array(ties).fill(null), B: (number | null)[] = new Array(ties).fill(null);
+  // undefined = ledig plads (0xfffe); null = tom plads (−1); negativ = omkampsvinderens plads
+  const slot = (s: number): number | null | undefined => { const c = s < teams.length ? teams[s] : null; return c === null || c < 0 ? c : undefined; };
+  const A: (number | null | undefined)[] = Array.from({ length: ties }, (_, k) => slot(2 * k)), B: (number | null | undefined)[] = Array.from({ length: ties }, (_, k) => slot(2 * k + 1));
   let pass = 0;
   for (const club of L) {
     if (club === null) continue;
     const start = rand(ties);
     let k = start;
     for (;;) {
-      const aFree = A[k] === null, bFree = B[k] === null;
-      if ((pass === 1 || (aFree && bFree)) && (aFree || bFree)) {
+      // første gennemgang: kampe uden et lodtrukket hold (begge sider < 0: ledig −2 eller tom −1, 0x51e5ab/0x51e5b4), så alle (0x51e577)
+      const aFree = A[k] === undefined, bFree = B[k] === undefined;
+      const noTeam = !((A[k] ?? -1) >= 0) && !((B[k] ?? -1) >= 0);
+      if ((pass === 1 || noTeam) && (aFree || bFree)) {
         if (aFree && (!bFree || rand(2) !== 0)) A[k] = club; else B[k] = club;
         break;
       }
@@ -314,8 +321,9 @@ export function cmRandomizeRound(teams: number[], ties: number, rand: (n: number
   }
   const out: [number, number][] = [];
   for (let k = 0; k < ties; k++) {
-    if (A[k] !== null && B[k] !== null) out.push([A[k]!, B[k]!]);
-    else if (A[k] !== null || B[k] !== null) alone.push((A[k] ?? B[k])!);
+    const a = A[k] ?? null, b = B[k] ?? null;
+    if (a !== null && b !== null) out.push([a, b]);
+    else if (a !== null || b !== null) alone.push((a ?? b)!);
   }
   return out;
 }
