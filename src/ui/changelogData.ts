@@ -9,6 +9,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.164',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Færre korte hæng i senere sæsoner: forfaldne transfers, landskampdage, slutrunder og landsholdsudtagelser deler nu arbejdet op, så telefonen ikke fryser.", en: "Fewer short freezes in later seasons: due transfers, international match days, tournaments and national team call-ups now split their work so phones stay responsive." },
+      { da: "Oceaniens VM-kvalifikation i forkørslen får nu sine kampdage beregnet som i originalen (skema, tv-pladser og flytning ved sammenstød).", en: "The Oceania World Cup qualifiers in the run-up now get their match days computed as in the original (schedule, TV slots and clash moves)." },
+      { da: "Spillere, der igen kommer for sent til træning, sætter nu mediets historier i gang som i originalen (påvirker moral og omdømme).", en: "Players who are late for training again now trigger media stories as in the original (affecting morale and reputation)." },
+    ],
+  },
+  {
     version: '0.48.163',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
