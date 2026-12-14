@@ -9,6 +9,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.163',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Færre lange frys i senere sæsoner: pensioneringer og månedens/årets priser giver nu browseren plads undervejs (op til 1,8 s → under 0,2 s).", en: "Fewer long freezes in later seasons: retirements and monthly/yearly awards now let the browser breathe (up to 1.8 s → under 0.2 s)." },
+      { da: "⚠ Kræver et nyt spil: Landsholdene udtager ikke spillere med karantæne, VM-lodtrækningen nulstiller advarslerne, og Australien og New Zealand stiller med deres egne spillere i VM-kvalifikationen før spilstart.", en: "⚠ Requires a new game: National teams no longer select suspended players, the World Cup draw wipes bookings, and Australia and New Zealand field their own players in the pre-start World Cup qualifiers." },
+      { da: "⚠ Kræver et nyt spil: VM-kvalifikationen i Oceanien før spilstart har nu originalens grupper og kampprogram (Australien og New Zealand i hver sin gruppe, finalen ude og hjemme).", en: "⚠ Requires a new game: Oceania's World Cup qualifying before the game starts now uses the original's groups and fixtures (Australia and New Zealand in separate groups, a two-legged final)." },
+    ],
+  },
+  {
     version: '0.48.162',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
