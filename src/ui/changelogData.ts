@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.172',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mobil (klassisk): dialogfelter og små knapper er større at trykke på, og afskårne tekster (Training-position, International → Results, Find) ombrydes i stedet.", en: "Mobile (classic): dialog fields and small buttons are easier to tap, and clipped texts (Training position, International → Results, Find) now wrap instead." },
+    ],
+  },
+  {
     version: '0.48.171',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
