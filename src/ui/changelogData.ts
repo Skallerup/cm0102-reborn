@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.170',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Rettet: pressehistorier i postkassen (fx 'X stars in World Cup') viste ingen tekst, når man klikkede på dem.", en: "Fixed: media stories in the inbox (e.g. 'X stars in World Cup') showed no text when clicked." },
+      { da: "Liga Cup'ens 4. runde, kvartfinaler og semifinaler følger nu originalens faste kamptræ: vinderne af to nabokampe mødes, og hjemmebanen trækkes lod om.", en: "The League Cup's fourth round, quarter-finals and semi-finals now follow the original's fixed bracket: the winners of neighbouring ties meet, with home advantage drawn at random." },
+    ],
+  },
+  {
     version: '0.48.169',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
