@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-14 – Skudt live (v0.48.171): Mobilgennemgang 299 billeder (scripts/mobile-shots-all.mjs AUDIT=1): ingen vandret rulning; classicMobile.css stående: faner ≥32 px, Back/Next 34, Game Options ≥32 (37→9 under 30 px); skrivebord bit-ens
 - 2026-12-14 – Skudt live (v0.48.170): Fejlrapport #50: NewsBody (common.tsx) kendte ikke cmbh/cmmh/cmbe/cmbe3/cmbde → null; nu newsBody(n) + fald-tilbage; tests/newsBodyNotEmpty.test.ts (10 sprog)
 - 2026-12-14 – Skudt live (v0.48.170): exact-domtree: cmTreePairs → cmMapFixtureTree (0x518790) over hele rundetabellen; arg11=0 for alle hjemlige pokaler; ENG_LC R4/QF/SF 0x200: kamp t → t/2, side rand(2); fp 2001-09-03 uændret
 - 2026-12-14 – Skudt live (v0.48.169): exact-outbreak 0x5ab3c0: add_fixture → sygdomsudbrud (0x62e820 type 3, rand(15)) for udehold, når stadionbyens land har +0x7e=3; cmCalendar.fixtureOutbreak i placeFixture/cmPlaceFixture, cmFitness.addOutbreak(dato, land); city.dat +0x1f → cmRaw.cityNat → g.cmCityNat; worlds genbygget; fp 2001-09-03 6250d909ad07c0b6 → cc62f78cff53987c

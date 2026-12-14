@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.171',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mobil klassisk: faner, Back/Next og Game Options-knapper er større i stående format (mindst 32 px).", en: "Classic mobile: tabs, Back/Next and Game Options buttons are larger in portrait (at least 32 px)." },
+    ],
+  },
+  {
     version: '0.48.170',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
