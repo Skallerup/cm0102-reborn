@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.175',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mobil (klassisk): Discipline Player-linjen ombrydes pænt – etiketten for sig, værdien mellem − og +.", en: "Mobile (classic): the Discipline Player row now wraps neatly – label on its own line, value between − and +." },
+      { da: "International → Tournament viser ikke længere en tom side, når der ingen slutrunde er: 'Group Stage' som i originalen.", en: "International → Tournament no longer shows a blank page when no tournament is running: 'Group Stage' as in the original." },
+    ],
+  },
+  {
     version: '0.48.174',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
