@@ -37,11 +37,24 @@ import { addNews } from './state';
 import { cmFinalsOut, selectFinalsGen } from './cmIntlSquad';
 import { intlHooks } from './hooks';
 import { cmDiscResetBookings } from './cmDiscipline';
+import { cmCupTree, cmMapFixtureTree, type CmTreeLink } from './cmEuroDraw';
+import { cmRandomizeRound } from './cmCups';
 import { intlState, playNationGen, rowsOf, WC2002, type IntlName, type IntlTie, type IntlTournament } from './international';
 
 /** en planlagt slutrundekamp: dato, hold, runde ('G' = gruppespillet med gruppens indeks) */
 export interface CmFinMatch { d: string; a: number; b: number; st: 'G' | 'R16' | 'QF' | 'SF' | '3P' | 'F'; grp?: number; done?: 1 }
-export interface CmFinals { sched: CmFinMatch[]; out: number[]; first: string; final: string }
+/** `tree` = Cup_Stage's kamptræ (slutspillets runde → kamp → plads i næste runde), lavet ved oprettelsen (0x5241e0 / 0x518790) */
+export interface CmFinals { sched: CmFinMatch[]; out: number[]; first: string; final: string; tree?: CmTreeLink[][] }
+
+/** slutspillets rundetabeller (create_schedule = vtbl+0x3c): runderne uden bronzekampen, kampe (+0x1a) og regelord (+0x0d) pr. runde og
+ *  bronzekampens +0x0d. VM 0x92c290 (arg 7): R16/KF/SF 0x383, finale 0x83, bronze 3 – Cup_Stage 0x522e00 med arg 11 = 1 (0x92d943) → 0x5241e0;
+ *  Afrikamesterskabet 0x4012e0: KF/SF 0x303, finale/bronze 0x203; Copa América 0x5e0900: KF/SF 0x103, finale/bronze 3 – arg 11 = 0 (0x4021bc,
+ *  0x5e1be2) → map_fixture_tree 0x518790 */
+const KO_TABLE: Record<string, { st: CmFinMatch['st'][]; ties: number[]; f0d: number[]; b3: number; tree: 'cup' | 'map' }> = {
+  wc: { st: ['R16', 'QF', 'SF', 'F'], ties: [8, 4, 2, 1], f0d: [0x383, 0x383, 0x383, 0x83], b3: 3, tree: 'cup' },
+  afcon: { st: ['QF', 'SF', 'F'], ties: [4, 2, 1], f0d: [0x303, 0x303, 0x203], b3: 0x203, tree: 'map' },
+  copa: { st: ['QF', 'SF', 'F'], ties: [4, 2, 1], f0d: [0x103, 0x103, 3], b3: 3, tree: 'map' },
+};
 
 const PAIRS = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
 
@@ -172,6 +185,28 @@ function nextRound(g: GameState, t: IntlTournament, stage: CmFinMatch['st']): vo
       for (let k = 0; k < 8; k += 2) add('QF', k < 4 ? D.QF : addDays(D.QF, 1), list[k], list[k + 1]);
       t.stage = 'QF';
     }
+    // Cup_Stage 0x522e00 bygger kamptræet ved oprettelsen (efter 0x5e18a0's blanding): VM 0x5241e0 (R16 → KF → SF faste, SF → finale rand(1) × 2),
+    // Copa/Afrikamesterskabet 0x518790 (rand(2) pr. hold for siden; Copa også rand(kampe) for kampen)
+    const K = KO_TABLE[t.name];
+    if (K) cm.tree = K.tree === 'cup' ? cmCupTree(K.ties, K.f0d.map((f) => (f & 0x200) !== 0), (n) => rng.rand90(n)) : cmMapFixtureTree(K.ties, K.f0d, (n) => rng.rand90(n));
+    return;
+  }
+  const K = KO_TABLE[t.name], ri = K ? K.st.indexOf(stage) : -1;
+  if (K && cm.tree?.[ri] && ri + 1 < K.st.length) {
+    // draw_round 0x51c410: vinderne på træets pladser (0x51b097: side a → +0x00, b → +0x02; listen 0x51d2d0 = [kamp 0 a, kamp 0 b, …]); runden med
+    // +0x0d & 0x200 blandes ikke (0x51c5e4), ellers randomize_round_teams 0x51e220; side a hjemme (0x51e870 bytter ikke)
+    for (const n of losers(stage)) if (stage !== 'SF') cm.out.push(n);
+    const nst = K.st[ri + 1], nt = K.ties[ri + 1];
+    const L: number[] = new Array<number>(2 * nt).fill(-1);
+    t.ko.filter((x) => x.stage === stage).forEach((x, i) => { const l = cm.tree![ri][i]; if (l) L[2 * l.tie + (l.a ? 0 : 1)] = x.winner!; });
+    const draw = (list: number[], ties: number, f0d: number): [number, number][] => f0d & 0x200
+      ? Array.from({ length: ties }, (_, k) => [list[2 * k], list[2 * k + 1]] as [number, number])
+      : cmRandomizeRound(list, ties, (n) => rng.rand90(n));
+    for (const [a, b] of draw(L, nt, K.f0d[ri + 1])) add(nst, D[nst], a, b);
+    // bronzekampen (sidste runde, +0x07 = 0x8c): semifinalernes tabere i kampenes rækkefølge (oraklet s1-3.9.60-e1 Afrikamesterskabet 2002: SF 1's
+    // taber hjemme ved 0x203) – trækkes efter finalen (rundens nummer); 0x51b097's taberplads er ikke læst instruktion for instruktion
+    if (stage === 'SF') for (const [a, b] of draw(losers('SF'), 1, K.b3)) add('3P', D['3P'], a, b);
+    t.stage = nst;
     return;
   }
   for (const n of losers(stage)) if (stage !== 'SF') cm.out.push(n);

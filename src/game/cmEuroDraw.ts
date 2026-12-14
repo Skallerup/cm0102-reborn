@@ -166,3 +166,42 @@ export function cmCupTree(ties: readonly number[], fixed: readonly boolean[], ra
   }
   return out;
 }
+
+/** Cup_Stage's kamptræ uden arg 11 – map_fixture_tree 0x518790 (0x518b8c–0x5190f6; Copa América 0x5e18a0 og Afrikamesterskabet 0x402090 kalder
+ *  Cup_Stage 0x522e00 med arg 11 = 0): rundetallet n uden en sidste bronzekamp (+0x07 = 0x8c, 0x518b9f); for runde r = 0 … n − 2: rækkefølgen
+ *  p = 0 … kampe − 1, og har næste runde færre end halvt så mange kampe, for hver kamp to rand(kampe) og byt (0x518d54); så for hver kamp t = p[i]:
+ *  start = næste rundes +0x0d & 0x200 ? t / 2 : rand(næste rundes kampe) (+0x0d & 0x400: fra start den første kamp uden hold på nogen side,
+ *  0x518e5e); fra start: rand(2) ≠ 0 → side a (+0x0a = t, +0x0e = r, +0x08 = 1) ellers b (+0x0c, +0x10, +0x08 = 0), 0 → først b, så a; begge
+ *  optaget → næste kamp (rundt) med en ny rand(2) (0x518ec5); hele runden fuld → runden efter (0x518fb1 – ingen af de porterede tabeller når
+ *  dertil). `ties[r]` = rundens kampe, `flags[r]` = rundens +0x0d. */
+export function cmMapFixtureTree(ties: readonly number[], flags: readonly number[], rand: (n: number) => number): CmTreeLink[][] {
+  const n = ties.length;
+  const A = ties.map((k) => new Array<number>(k).fill(-1)), B = ties.map((k) => new Array<number>(k).fill(-1));
+  const out: CmTreeLink[][] = ties.map(() => []);
+  for (let r = 0; r < n - 1; r++) {
+    const nt = ties[r + 1], f = flags[r + 1];
+    const p = Array.from({ length: ties[r] }, (_, i) => i);
+    if (nt < Math.trunc(ties[r] / 2)) for (let i = 0; i < ties[r]; i++) { const x = rand(ties[r]), y = rand(ties[r]); [p[x], p[y]] = [p[y], p[x]]; }
+    for (let i = 0; i < ties[r]; i++) {
+      const t = p[i];
+      let start: number;
+      if (f & 0x200) start = Math.trunc(t / 2);
+      else {
+        start = rand(nt);
+        if (f & 0x400) for (let j = start; ;) {
+          if (A[r + 1][j] === -1 && B[r + 1][j] === -1) { start = j; break; }
+          j = j + 1 < nt ? j + 1 : 0;
+          if (j === start) break;
+        }
+      }
+      for (let j = start; ;) {
+        const aFirst = rand(2) !== 0;
+        const side = aFirst ? (A[r + 1][j] === -1 ? 0 : B[r + 1][j] === -1 ? 1 : -1) : (B[r + 1][j] === -1 ? 1 : A[r + 1][j] === -1 ? 0 : -1);
+        if (side >= 0) { (side ? B : A)[r + 1][j] = t; out[r][t] = { round: r + 1, tie: j, a: side === 0 }; break; }
+        j = j < nt - 1 ? j + 1 : 0;
+        if (j === start) throw new Error('cmMapFixtureTree: ingen plads');
+      }
+    }
+  }
+  return out;
+}

@@ -2,7 +2,7 @@
 // 109/109 lodtrækningstal, 8 grupper ens). Her originalens regler med en fast talrække: ét hold pr. seedningslag i hver gruppe, landsparrene
 // på hver sin tv-dag (A–D / E–H), qsort 0x586f60 (kode, så omdømme) bestemmer lagene, og CL-gruppens kampe (0x6835c0, turnering 326).
 import { describe, expect, it } from 'vitest';
-import { cmCupTree, cmDrawPhase1Groups, cmDrawPhase2Groups, cmDrawQuarterFinals, type CmPhase1Entry, type CmPhase2Entry } from '../src/game/cmEuroDraw';
+import { cmCupTree, cmMapFixtureTree, cmDrawPhase1Groups, cmDrawPhase2Groups, cmDrawQuarterFinals, type CmPhase1Entry, type CmPhase2Entry } from '../src/game/cmEuroDraw';
 import { cmLeaguePairs } from '../src/game/cmFixtures';
 
 const lcg = (s: number) => (n: number) => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return (s >>> 16) % n; };
@@ -103,5 +103,27 @@ describe('cmCupTree (0x5241e0)', () => {
   it('fast parring (0x200): t / 2 uden rand', () => {
     const t = cmCupTree([4, 2, 1], [false, true, true], () => { throw new Error('rand'); });
     expect(t[0].map(s)).toEqual(['1:0a', '1:0b', '1:1a', '1:1b']);
+  });
+});
+
+describe('cmMapFixtureTree (0x518790)', () => {
+  const s = (l: { round: number; tie: number; a: boolean }) => `${l.round}:${l.tie}${l.a ? 'a' : 'b'}`;
+  it('Afrikamesterskabet (0x303/0x203): t / 2 og rand(2) for siden pr. hold', () => {
+    const ns: number[] = [], seq = [1, 1, 0, 1, 1, 1];
+    let k = 0;
+    const t = cmMapFixtureTree([4, 2, 1], [0x303, 0x303, 0x203], (n) => { ns.push(n); return seq[k++]; });
+    expect(ns).toEqual([2, 2, 2, 2, 2, 2]);
+    expect(t[0].map(s)).toEqual(['1:0a', '1:0b', '1:1b', '1:1a']);
+    expect(t[1].map(s)).toEqual(['2:0a', '2:0b']);
+  });
+  it('Copa América (0x103/3): rand(kampe) og rand(2); optaget kamp → næste med ny rand(2)', () => {
+    const ns: number[] = [];
+    // QF 0 → SF 0 a; QF 1 → SF 1 b; QF 2 → SF 0 b (a optaget); QF 3 → SF 0 fuld → SF 1 a (ny rand(2)); SF → finale rand(1)
+    const seq = [0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1];
+    let k = 0;
+    const t = cmMapFixtureTree([4, 2, 1], [0x103, 0x103, 3], (n) => { ns.push(n); return seq[k++]; });
+    expect(t[0].map(s)).toEqual(['1:0a', '1:1b', '1:0b', '1:1a']);
+    expect(t[1].map(s)).toEqual(['2:0b', '2:0a']);
+    expect(ns).toEqual([2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 2]);
   });
 });
