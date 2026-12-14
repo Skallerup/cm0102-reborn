@@ -63,3 +63,74 @@ export function cmDrawPhase1Groups(list: CmPhase1Entry[], rand: (n: number) => n
   }
   return B.map((grp) => grp.map((e) => e?.club ?? -1));
 }
+
+/** et hold til draw_phase2_groups 0x585ab0: klubben, 1. gruppespils gruppe (0–7) og plads (0 vinder, 1 toer), landet (+0x53) og landets
+ *  omdømme (nation +0x8e) */
+export interface CmPhase2Entry { club: number; group: number; place: number; nation: number; nationRep: number }
+
+/** draw_phase2_groups 0x585ab0 (exact-cl3 14/12, instruktion for instruktion). L[16] à 7 byte {klub, n, gruppe, plads}: for gruppe 0..7
+ *  vinderen (0x6826d0(0)) og toeren (0x6826d0(1)) – `list` i den rækkefølge; n = antal i L (også holdet selv) fra samme land. qsort 0x945333 med
+ *  0x5871e0: n faldende, så landets omdømme faldende, så plads stigende. W[16]: for i 0..15 med L[i] ikke brugt: L[i] til W[b] (vinder) / W[b+1]
+ *  (toer), dets gruppemakker (første andet indeks med samme gruppe) til den anden af de to (W[b] optaget → W[b+1]); b += 2. a = [0,1,2,3].
+ *  For hvert W[j]: 5 × (a[rand(4)] ↔ a[rand(4)]); s = plads ? 2 : 0; for k 0..3 gruppe a[k]: cnt = optagne pladser, konflikt = et af dem fra
+ *  samme gruppe eller land (tællingen stopper); (X[s] eller X[s+1] ledig), ingen konflikt og cnt < bedst (start 4) → bedst. Holdet i X[bg][s],
+ *  ellers X[bg][s+1]. Et uplaceret hold: forsøg < 20 → forfra (0x585ab0(forsøg + 1), nye træk); ellers første ledige plads (gruppe·4 + plads).
+ *  Svar: 4 grupper × 4 klubber (−1 = tom). */
+export function cmDrawPhase2Groups(list: CmPhase2Entry[], rand: (n: number) => number, attempt = 0): number[][] {
+  const L = list.slice(0, 16).map((e) => ({ e: e as CmPhase2Entry | null, o: e, n: 0 }));
+  for (const x of L) for (const y of L) if (y.o.nation === x.o.nation) x.n++;
+  const s8 = (v: number) => (v << 24) >> 24, s16 = (v: number) => (v << 16) >> 16;
+  msvcQsort(L, (x, y) => s8(y.n) - s8(x.n) || s16(y.o.nationRep) - s16(x.o.nationRep) || s8(x.o.place) - s8(y.o.place));
+  const W: (CmPhase2Entry | null)[] = Array(16).fill(null);
+  let b = 0;
+  for (let i = 0; i < L.length; i++) {
+    const x = L[i];
+    if (!x.e) continue;
+    W[x.o.place ? b + 1 : b] = x.o; x.e = null;
+    for (let k = 0; k < L.length; k++) {
+      if (k === i || L[k].o.group !== x.o.group) continue;
+      if (W[b]) W[b + 1] = L[k].o; else W[b] = L[k].o;
+      L[k].e = null; b += 2;
+      break;
+    }
+  }
+  const a = [0, 1, 2, 3];
+  const X: (CmPhase2Entry | null)[][] = Array.from({ length: 4 }, () => [null, null, null, null]);
+  for (let j = 0; j < 16; j++) {
+    const w = W[j];
+    const s = w?.place ? 2 : 0;
+    let best = 4, bg = -1;
+    for (let t = 0; t < 5; t++) { const r1 = rand(4), r2 = rand(4); const tmp = a[r1]; a[r1] = a[r2]; a[r2] = tmp; }
+    for (let k = 0; k < 4; k++) {
+      const gk = a[k];
+      let cnt = 0, conflict = false;
+      for (let d = 0; d < 4; d++) {
+        const y = X[gk][d];
+        if (!y) continue;
+        cnt++;
+        if (w && (y.group === w.group || y.nation === w.nation)) { conflict = true; break; }
+      }
+      if ((!X[gk][s] || !X[gk][s + 1]) && !conflict && cnt < best) { best = cnt; bg = gk; }
+    }
+    if (bg !== -1 && w) { if (!X[bg][s]) X[bg][s] = w; else X[bg][s + 1] = w; W[j] = null; }
+  }
+  for (let i = 0; i < 16; i++) {
+    if (!W[i]) continue;
+    if (attempt < 20) return cmDrawPhase2Groups(list, rand, attempt + 1);
+    for (let q = 0; q < 16; q++) if (!X[q >> 2][q & 3]) { X[q >> 2][q & 3] = W[i]; break; }
+  }
+  return X.map((grp) => grp.map((e) => e?.club ?? -1));
+}
+
+/** draw_quarter_finals 0x586330 (exact-cl3 14/12): a = rand(4); b = rand(4) til b ≠ a; c = rand(4) til c ∉ {a, b}; d = rand(4) (mindst ét træk)
+ *  til d ∉ {a, b, c}. `table[g]` = 2. gruppespils gruppe g i rækkefølge (0x6826d0). Svar: listen til Cup_Stage 0x522e00 – [a.1, b.2, a.2, b.1,
+ *  c.1, d.2, c.2, d.1]; kampene (0,1), (2,3), (4,5), (6,7) med listens første hjemme i 1. kamp (0x51c410: 0x200 → ingen blanding, 0x51e870
+ *  bytter ikke – kun stadiondelingen 0x522610). */
+export function cmDrawQuarterFinals(table: number[][], rand: (n: number) => number): number[] {
+  const A = rand(4);
+  let B = rand(4); while (B === A) B = rand(4);
+  let C = rand(4); while (C === A || C === B) C = rand(4);
+  let D = A; while (D === A || D === B || D === C) D = rand(4);
+  const p = (g: number, k: number) => table[g]?.[k] ?? -1;
+  return [p(A, 0), p(B, 1), p(A, 1), p(B, 0), p(C, 0), p(D, 1), p(C, 1), p(D, 0)];
+}

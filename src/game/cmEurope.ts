@@ -26,8 +26,9 @@
 //     0x903cc0 læst – England har 2 i 2001 via tælleren, 1 senere; Englands klubber 0x903890 (frivillige, 2001 ingen) eller 0x9050d0 uden menneske),
 //     sorteret efter koden faldende (cup_compare_entries_by_level_desc 0x522190), finalens 3 vindere til UEFA Cup'ens 1. runde (0x633d40).
 //     Fra 2. sæson ligger 1.–2. runde før sæsonskiftet 1/7 – de spilles som forkørslen ved sæsonskiftet (*afvigelse*).
-// IKKE porteret (se ENGINE_PORT_PLAN.md "Kalender og turneringer"): sort_round_teams/0x51d9f0/0x51e220/0x51e870 og 2. gruppespils lodtrækning 0x585ab0/kvartfinalerne 0x586330 er porteret efter deres regler, ikke
-// instruktion for instruktion (1. gruppespil 0x585290 er instruktion for instruktion – cmEuroDraw.ts, exact-cl 14/12)
+// IKKE porteret (se ENGINE_PORT_PLAN.md "Kalender og turneringer"): sort_round_teams/0x51d9f0/0x51e220/0x51e870 er porteret efter deres regler, ikke
+// instruktion for instruktion (gruppespillene 0x585290/0x585ab0 og kvartfinalerne 0x586330 er instruktion for instruktion – cmEuroDraw.ts, exact-cl/exact-cl3 14/12;
+// kvartfinalens træ 0x5241e0 (rand(2)/rand(1): kvartfinale → semifinaleplads) mangler – semifinalen trækkes)
 // (seedningen bruger klubbens omdømme i stedet for postens seed-byte, og originalens tilfældige tal er spillets), kamppræmierne er spillets egne
 // (sim.ts), gruppekampenes parring er League::create_fixtures 0x6835c0 (cmLeaguePairs; tv-flytningen 0x685640 ved oprettelsen mangler), Intertoto-pladser fra lande
 // uden klubber i world-filen fyldes nedefra (se nedenfor; CL og UEFA Cup taber pladsen som originalen – 0x904210/0x904580 porteret 4/12: k-te
@@ -50,7 +51,7 @@ import { emptyRow, finalOrder, newFixture, sortTable } from './competitions';
 import { cmVirtualOn } from './cmVirtual';
 import { clubRepMem, nationRepMem } from './cmPlayerData';
 import { msvcQsort } from './engine/grid/subs';
-import { cmDrawPhase1Groups } from './cmEuroDraw';
+import { cmDrawPhase1Groups, cmDrawPhase2Groups, cmDrawQuarterFinals, type CmPhase2Entry } from './cmEuroDraw';
 import { cmLeaguePairs } from './cmFixtures';
 
 export const cmEuroOn = (g: GameState): boolean => cmCalendarOn(g);
@@ -604,8 +605,10 @@ function teamsFor(g: GameState, c: Competition, step: number): number[] | null {
   if (m.cmEuro === 'CL') {
     if (key === 'Q1') return entry;
     if (key === 'G1') return decided(c, 'Q3') ? [...entry, ...stageTies(c, 'Q3').map((t) => t.winner!)] : null;
-    if (key === 'G2') return groupsDone(c, '1') ? [] : null;
-    if (key === 'QF') return groupsDone(c, '2') ? [] : null;
+    // (exact-cl3) de videre hold: 1. gruppespils vinder og toer pr. gruppe (0x585ab0's L), 2. gruppespils (0x586330) – til lodtrækningen og
+    // advarselsnulstillingen 0x7e9180
+    if (key === 'G2') return groupsDone(c, '1') ? G1.flatMap((k) => groupOrder(c, k).slice(0, 2)) : null;
+    if (key === 'QF') return groupsDone(c, '2') ? G2.flatMap((k) => groupOrder(c, k).slice(0, 2)) : null;
     return prev && decided(c, prev) ? [...entry, ...stageTies(c, prev).map((t) => t.winner!)] : null;
   }
   if (m.cmEuro === 'UEFA') {
@@ -853,19 +856,11 @@ function drawStep(g: GameState, c: Competition, key: string, table: string, idx:
     return;
   }
   if (table === 'CLG2') {
-    // draw_phase2_groups 0x585ab0: vindere og toere fra 1. gruppespil, 2 + 2 pr. gruppe, ikke samme gruppe eller land
-    const from = new Map<number, string>();
-    const win: number[] = [], run: number[] = [];
-    for (const k of G1) { const o = groupOrder(c, k); if (o[0] !== undefined) { win.push(o[0]); from.set(o[0], k); } if (o[1] !== undefined) { run.push(o[1]); from.set(o[1], k); } }
-    const groups: number[][] = [[], [], [], []];
-    for (const list of [rng.shuffle(win), rng.shuffle(run)]) {
-      for (const cl of list) {
-        const cap = list === win ? 2 : 4;
-        const free = rng.shuffle([0, 1, 2, 3]).filter((i) => groups[i].length < cap);
-        const gi = free.find((i) => !groups[i].some((o) => from.get(o) === from.get(cl) || nationOf(g, o) === nationOf(g, cl))) ?? free[0];
-        groups[gi].push(cl);
-      }
-    }
+    // draw_phase2_groups 0x585ab0 (exact-cl3 14/12, instruktion for instruktion – cmEuroDraw.ts, skygget mod oraklets 7/11-01): pr. gruppe i
+    // 1. gruppespil vinderen og toeren, landet og landets omdømme (+0x8e); 5 byt med rand(4) pr. hold, op til 20 nye forsøg
+    const list: CmPhase2Entry[] = [];
+    G1.forEach((k, gi) => groupOrder(c, k).slice(0, 2).forEach((x, place) => { const n = nationOf(g, x); list.push({ club: x, group: gi, place, nation: n, nationRep: nationRepMem(g, n) }); }));
+    const groups = cmDrawPhase2Groups(list, (n) => rng.rand90(n)).map((grp) => grp.filter((x) => x >= 0));
     const days = dates(m.year, 'CLG2');
     // 0x585ab0 (0x58605a–0x586072): 2. gruppespil 1.200.000 pr. hold
     groups.forEach((grp, gi) => { for (const x of grp) { cmEuroAddPoints(g, x, 1); compHooks.prize?.(x, 1_200_000); } createGroup(g, c, G2[gi], gi, grp, days[gi], 1093, 8 + gi); });
@@ -880,12 +875,11 @@ function drawStep(g: GameState, c: Competition, key: string, table: string, idx:
   const date = iso(m.year, dates(m.year, table)[idx][1]);
   let pairs: [number, number][];
   if (m.cmEuro === 'CL' && key === 'QF') {
-    // draw_quarter_finals 0x586330: hver gruppevinder mod en toer fra en anden gruppe (toeren først)
-    const win = G2.map((k) => groupOrder(c, k)[0]), run = G2.map((k) => groupOrder(c, k)[1]);
-    for (let tries = 0; tries < 50; tries++) {
-      const perm = rng.shuffle([0, 1, 2, 3]);
-      if (perm.every((p, i) => p !== i) || tries === 49) { pairs = perm.map((p, i) => [run[p], win[i]] as [number, number]); break; }
-    }
+    // draw_quarter_finals 0x586330 (exact-cl3 14/12, cmEuroDraw.ts): fire grupper i lodtrukken rækkefølge a, b, c, d – listen [a.1, b.2, a.2, b.1,
+    // c.1, d.2, c.2, d.1], kampene parvis med listens første hjemme i 1. kamp (oraklet 13/3-02: kamprækkerne 0-1 2-3 4-5, 7-6 efter stadiondelingen)
+    const L = cmDrawQuarterFinals(G2.map((k) => groupOrder(c, k)), (n) => rng.rand90(n));
+    pairs = [];
+    for (let i = 0; i < 8; i += 2) pairs.push([L[i], L[i + 1]]);
   } else if (key === 'F' && teams.length === 2 && m.cmEuro !== 'ESC') {
     pairs = [[teams[0], teams[1]]];
     if (rng.chance(0.5)) pairs = [[teams[1], teams[0]]];

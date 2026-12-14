@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { installWinFs, FS } from './lib/winFs';
 import { cmRandomizeRound } from '../src/game/cmCups';
-import { cmDrawPhase1Groups } from '../src/game/cmEuroDraw';
+import { cmDrawPhase1Groups, cmDrawPhase2Groups, cmDrawQuarterFinals } from '../src/game/cmEuroDraw';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -124,6 +124,55 @@ for (const a of SPY) {
     return ret;
   }, true);
 }
+// ROWSPY=adr,…: rundens 0 kamprækker (+0/+2, slotindeks) før/efter de nævnte (thiscall på etapen)
+for (const a of (process.env.ROWSPY ?? '').split(',').filter(Boolean).map((x) => parseInt(x, 16))) {
+  const f = ALL[a]; if (!f) continue;
+  const show = (e: number) => { const rp = m.u32(e + 0xad); if (!rp || rp > 0x80000000 && rp < 0x60000000) return '-'; const rows = m.u32(rp); const t = m.s16(m.u32(e + 0xa3) + 0x1a); return rows ? Array.from({ length: Math.min(t, 8) }, (_, k) => `${m.s16(rows + 0x35 * k)}-${m.s16(rows + 0x35 * k + 2)}`).join(' ') : '-'; };
+  registerImpl(a, (cc, e, aa) => { let b = ''; try { b = show(e); } catch { b = '?'; } const r = f(cc, e, aa); let q = ''; try { q = show(e); } catch { q = '?'; } console.log(`   ROWS ${a.toString(16)} før ${b} efter ${q}`); return r; }, true);
+}
+// (exact-cl3) skygger: draw_phase2_groups 0x585ab0 og draw_quarter_finals 0x586330 (thiscall CL) mod cmEuroDraw med samme tal. Tabellens
+// plads k i en gruppe = den oversatte 0x6826d0(k) (thiscall League) på en egen stak; klub = pegeren, land +0x53, landets omdømme +0x8e
+const posOf = (league: number, k: number): number => {
+  const R = new X86(c, m); R.esp = 0x320000 - 8; m.w32(R.esp, FAKE_RET); m.w32(R.esp + 4, k); R.ecx = league;
+  runOn(R, (cc, e) => ALL[0x6826d0](cc, e, [])); return m.u32(R.eax) >>> 0;
+};
+const exeGroups = (e: number, from: number, n: number) => Array.from({ length: n }, (_, g) => { const L = m.u32(m.u32(e + 0xc) + 4 * (from + g)); return Array.from({ length: 4 }, (_, k) => m.u32(m.u32(L + 0xb1) + 0x3b * k) >>> 0); });
+const hexG = (G: number[][]) => G.map((x) => x.map((y) => (y >>> 0).toString(16)).join(',')).join(' | ');
+const randFrom = (used: { n: number; r: number }[], bad: { s: string }) => { let ri = 0; const f = (n: number) => { const u = used[ri++]; if (!u) { bad.s ||= `rand #${ri - 1} mangler (n ${n})`; return 0; } if (u.n !== n && !bad.s) bad.s = `rand #${ri - 1} n ${n} ≠ exe ${u.n}`; return u.r; }; return { f, ri: () => ri }; };
+{
+  const f = ALL[0x585ab0];
+  registerImpl(0x585ab0, (cc, e, aa) => {
+    const attempt = argsOf(aa, 1)[0] & 0xff;
+    const list = Array.from({ length: 16 }, (_, i) => { const L = m.u32(m.u32(e + 0xc) + 4 * (i >> 1)); const club = posOf(L, i & 1), nat = m.u32(club + 0x53) >>> 0; return { club, group: i >> 1, place: i & 1, nation: nat, nationRep: m.s16(nat + 0x8e) }; });
+    const r0 = rlog.length;
+    const ret = f(cc, e, aa);
+    if (attempt === 0) {
+      const used = rlog.slice(r0), bad = { s: '' }, R = randFrom(used, bad);
+      const srt = (G: number[][]) => G.map((x) => x.slice().sort((a, b) => a - b));   // League 0x68b100: rækkerne efter klubben
+      const ours = srt(cmDrawPhase2Groups(list, R.f)), exe = srt(exeGroups(e, 8, 4));
+      console.log(`  SKYGGE 585ab0 rand ${used.length} (lodtrækning ${R.ri()}, rest ${JSON.stringify([...new Set(used.slice(R.ri()).map((u) => u.n))])}): ${hexG(exe) === hexG(ours) && !bad.s ? 'ENS' : `AFV ${bad.s}`}`);
+      if (hexG(exe) !== hexG(ours) || process.env.GROUPS) console.log(`   exe  ${hexG(exe)}\n   spil ${hexG(ours)}`);
+    }
+    return ret;
+  }, true);
+}
+let qfList: number[] = [];
+{
+  const f0 = ALL[0x522e00];
+  registerImpl(0x522e00, (cc, e, aa) => { const A = argsOf(aa, 3); if (A[1] === 8) qfList = Array.from({ length: 8 }, (_, i) => m.u32(A[2] + 4 * i) >>> 0); return f0(cc, e, aa); }, true);
+  const f = ALL[0x586330];
+  registerImpl(0x586330, (cc, e, aa) => {
+    const table = Array.from({ length: 4 }, (_, g) => { const L = m.u32(m.u32(e + 0xc) + 4 * (8 + g)); return [0, 1, 2, 3].map((k) => posOf(L, k)); });
+    const r0 = rlog.length;
+    const ret = f(cc, e, aa);
+    const used = rlog.slice(r0), bad = { s: '' }, R = randFrom(used, bad);
+    const ours = cmDrawQuarterFinals(table, R.f);
+    const same = ours.join(',') === qfList.join(',');
+    console.log(`  SKYGGE 586330 rand ${used.length} (lodtrækning ${R.ri()}, rest ${JSON.stringify(used.slice(R.ri()).map((u) => u.n))}): ${same && !bad.s ? 'ENS' : `AFV ${bad.s}`}`);
+    if (!same || process.env.GROUPS) console.log(`   exe  ${qfList.map((x) => x.toString(16)).join(',')}\n   spil ${ours.map((x) => (x >>> 0).toString(16)).join(',')}`);
+    return ret;
+  }, true);
+}
 const isoAt = (a: number): string => new Date(Date.UTC(m.s16(a + 2), 0, 1 + m.s16(a))).toISOString().slice(0, 10);
 console.log(`dato ${isoAt(0xae2c90)} (dag ${m.s16(0xae2c90)})`);
 const n = m.s32(0xadadf8), arr = m.u32(0xadadfc);
@@ -167,3 +216,10 @@ if (process.env.CMPDAY) {
   console.log(`CMP dyb: ${seen.size} blokke, ${diffs} afvigende bytes`);
 }
 if (process.env.RLOG) for (const x of rlog) console.log(`R ${x.n} ${x.r} ${x.who}`);
+// QFROWS=1: kvartfinalens etape 12 – rundens kamprækker (+0 hold a, +2 hold b) mod klub-id'erne (+0) i 2. gruppespils grupper
+if (process.env.QFROWS) {
+  const co = m.u32(arr + 4 * 326), st = m.u32(m.u32(co + 0xc) + 4 * 12);
+  const rows = m.u32(m.u32(st + 0xad)), ties = m.s16(m.u32(st + 0xa3) + 0x1a);
+  console.log(`QF kampe ${ties}: ${Array.from({ length: ties }, (_, k) => `${m.s16(rows + 0x35 * k)}-${m.s16(rows + 0x35 * k + 2)}`).join(' ')}`);
+  for (let k = 8; k < 12; k++) { const L = m.u32(m.u32(co + 0xc) + 4 * k); console.log(` G2 ${k - 8}: ${Array.from({ length: 4 }, (_, r) => m.s32(m.u32(m.u32(L + 0xb1) + 0x3b * r))).map((p) => m.s32(p)).join(',')}`); }
+}
