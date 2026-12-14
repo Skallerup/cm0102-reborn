@@ -26,9 +26,10 @@
 //     0x903cc0 læst – England har 2 i 2001 via tælleren, 1 senere; Englands klubber 0x903890 (frivillige, 2001 ingen) eller 0x9050d0 uden menneske),
 //     sorteret efter koden faldende (cup_compare_entries_by_level_desc 0x522190), finalens 3 vindere til UEFA Cup'ens 1. runde (0x633d40).
 //     Fra 2. sæson ligger 1.–2. runde før sæsonskiftet 1/7 – de spilles som forkørslen ved sæsonskiftet (*afvigelse*).
-// IKKE porteret (se ENGINE_PORT_PLAN.md "Kalender og turneringer"): sort_round_teams/0x51d9f0/0x51e220/0x51e870 og gruppelodtrækningerne er porteret efter deres regler, ikke instruktion for instruktion
+// IKKE porteret (se ENGINE_PORT_PLAN.md "Kalender og turneringer"): sort_round_teams/0x51d9f0/0x51e220/0x51e870 og 2. gruppespils lodtrækning 0x585ab0/kvartfinalerne 0x586330 er porteret efter deres regler, ikke
+// instruktion for instruktion (1. gruppespil 0x585290 er instruktion for instruktion – cmEuroDraw.ts, exact-cl 14/12)
 // (seedningen bruger klubbens omdømme i stedet for postens seed-byte, og originalens tilfældige tal er spillets), kamppræmierne er spillets egne
-// (sim.ts), gruppekampenes parring er spillets cirkelmetode (League_Stage::create_fixtures / 0x68a030 ikke porteret), Intertoto-pladser fra lande
+// (sim.ts), gruppekampenes parring er League::create_fixtures 0x6835c0 (cmLeaguePairs; tv-flytningen 0x685640 ved oprettelsen mangler), Intertoto-pladser fra lande
 // uden klubber i world-filen fyldes nedefra (se nedenfor; CL og UEFA Cup taber pladsen som originalen – 0x904210/0x904580 porteret 4/12: k-te
 // klub inkl. placerede, pokalvinder → finalist → semifinalister, ligacupvinderen, og semifinalisternes playoff om en udskudt UEFA-plads (kode
 // 10·k + 3, +0xb2 → runde 160 – porteret 4/12)), collect_european_clubs' sortering bruger sidste sæsons
