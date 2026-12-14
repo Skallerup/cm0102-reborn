@@ -45,9 +45,10 @@ const step = (): string => {
 const v8Copy = (): Buffer => { const g = gs(); g.rng = rng.state; packCarry(g); try { return serialize(g); } finally { delete g.cmCarry; } };
 
 describe('kopi/gem af spillet = uafbrudt (carry.ts)', () => {
-  // skridt til og med to efter pausen før egen kamp (højst 16): klubbens første kampdag (en tilfældig venskabskamp) flytter sig med
-  // alt, der trækker tilfældige tal i forkørslen (20/11: Intertoto-pladserne flyttede Wrexhams første kamp fra uge 1 til 22/7)
-  const MAX = 16;
+  // skridt til og med to efter pausen før egen kamp (højst 32): klubbens første kampdag (en tilfældig venskabskamp) flytter sig med
+  // alt, der trækker tilfældige tal i forkørslen (20/11: Intertoto-pladserne flyttede Wrexhams første kamp fra uge 1 til 22/7; 14/12: OFC-
+  // kvalifikationens egne trupper i forkørslen gav ingen venskabskamp før ligastarten 11/8 (skridt 29) – højst 32)
+  const MAX = 32;
   let STEPS = MAX;
   newGame();
   const fp0 = fp();
