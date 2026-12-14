@@ -79,4 +79,16 @@ describe('FA Cup – rundetabellen og lodtrækningen', () => {
     }
     expect(() => cmRandomizeRound([1, 2, 3], 1, cmRand(1))).toThrow();
   });
+  it('randomize_round_teams: en ventende omkamps plads bliver stående i sin kamp (0x51e220, exact-vt14)', () => {
+    // 4 kampe; plads 3 (kamp 1, side b) = omkampsvinder −7, plads 4 (kamp 2, side a) = tom
+    const teams = [1, 2, 3, -7, null, 4, 5, 6];
+    for (let s = 1; s <= 20; s++) {
+      const alone: number[] = [];
+      const pairs = cmRandomizeRound(teams, 4, cmRand(s), alone);
+      expect(pairs.find((p) => p.includes(-7))?.[1]).toBe(-7);
+      expect(pairs.length * 2 + alone.length).toBe(7);
+      expect(alone.length).toBe(1);
+      expect(new Set([...pairs.flat(), ...alone])).toEqual(new Set([1, 2, 3, 4, 5, 6, -7]));
+    }
+  });
 });

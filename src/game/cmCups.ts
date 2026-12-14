@@ -284,12 +284,12 @@ export function cmVansEntrants(g: GameState, nation: number, rand: (n: number) =
 
 /** Cup::randomize_round_teams 0x51e220 for en runde med `ties` kampe (rundens +0x1a): rundens pladser (kamp k: plads 2k = side a, 2k+1 = side b)
  *  kopieres til en liste – et hold, og dets plads i kampen bliver ledig (0xfffe, 0x51e3ae); en tom plads (−1: en uafgjort kamps vinder fra forrige
- *  runde, eller en manglende deltager) bliver en tom post (0xffff, 0x51e3b6), og PLADSEN BLIVER STÅENDE i kampen (exact-vt14 14/12: ledig =
- *  0xfffe, 0x51e577/0x51e5b9 – oraklet FA Cup R2 18/11-01: R1's 6 omkampe står på deres plads, 88 rand). Listen blandes (for hver post i:
- *  rand(n) ↔ i, 0x51e491), tomme poster springes over (0x51e529), og hvert hold får en tilfældig kamp: start rand(ties), videre fremad (rundt),
- *  første gennemgang kun kampe med begge sider ledige, så kampe med en ledig side (gennemgangen bliver stående, 0x51e60f); begge sider ledige →
- *  rand(2) ≠ 0 = side a. `teams[s]` = plads s; null/manglende = tom plads, et negativt tal = en omkampsvinder (cmPendOf), der står på pladsen
- *  og kommer med i kampen (sættes op, når omkampen er afgjort). Resultatet [a, b] pr. kamp (set_home_teams_for_round: a hjemme) og `alone` =
+ *  runde) bliver en tom post (0xffff, 0x51e3b6), og PLADSEN BLIVER STÅENDE i kampen (exact-vt14 14/12: ledig = 0xfffe, 0x51e577/0x51e5b9 –
+ *  oraklet FA Cup R2 18/11-01: R1's 6 omkampe står på deres plads, 88 rand). Listen blandes (for hver post i: rand(n) ↔ i, 0x51e491), tomme
+ *  poster springes over (0x51e529), og hvert hold får en tilfældig kamp: start rand(ties), videre fremad (rundt), første gennemgang kun kampe
+ *  uden lodtrukket hold (begge sider < 0: ledig eller tom), så kampe med en ledig side (gennemgangen bliver stående, 0x51e60f); begge sider
+ *  ledige → rand(2) ≠ 0 = side a. `teams[s]` = plads s; null = tom plads, et negativt tal = en omkampsvinder (cmPendOf), der står på pladsen og
+ *  kommer med i kampen (sættes op, når omkampen er afgjort); pladser ud over listen (manglende deltagere, 2026/27) er ledige. Resultatet [a, b] pr. kamp (set_home_teams_for_round: a hjemme) og `alone` =
  *  hold, hvis kamp har en tom side uden omkamp (set_up_round 0x51cb90 laver ingen kamp, 0x522950). */
 export function cmRandomizeRound(teams: readonly (number | null)[], ties: number, rand: (n: number) => number, alone: number[] = []): [number, number][] {
   if (teams.length > 2 * ties) throw new Error('cmRandomizeRound: ingen ledig plads');
@@ -297,7 +297,8 @@ export function cmRandomizeRound(teams: readonly (number | null)[], ties: number
   while (L.length < 2 * ties) L.push(null);
   for (let i = 0; i < L.length; i++) { const j = rand(L.length); const t = L[j]; L[j] = L[i]; L[i] = t; }
   // undefined = ledig plads (0xfffe); null = tom plads (−1); negativ = omkampsvinderens plads
-  const slot = (s: number): number | null | undefined => { const c = s < teams.length ? teams[s] : null; return c === null || c < 0 ? c : undefined; };
+  // pladser ud over listen (databasen mangler deltagere – 2026/27) er ledige som før
+  const slot = (s: number): number | null | undefined => { const c = s < teams.length ? teams[s] : undefined; return c === null || (c !== undefined && c < 0) ? c : undefined; };
   const A: (number | null | undefined)[] = Array.from({ length: ties }, (_, k) => slot(2 * k)), B: (number | null | undefined)[] = Array.from({ length: ties }, (_, k) => slot(2 * k + 1));
   let pass = 0;
   for (const club of L) {
