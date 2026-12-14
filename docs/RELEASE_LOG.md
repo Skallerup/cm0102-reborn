@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-14 – Skudt live (v0.48.176): saveStore/storageGuard: kvotefejl på små bidder → genforsøg 40/4/1 bidder pr. transaktion, ny IDB-forbindelse, ryd orphans, purgeCaches() (Cache Storage); save.ts flushAutosave springer over uden hasGame(). tests saveStore + autosaveNoGame. Admin-fejl 10eeb45e/9cfb9009/7bf0735f.
 - 2026-12-14 – Skudt live (v0.48.175): classicMobile.css (≤860px): cx-ts-val.wide etiket på egen linje; mobile-shots-all: sr-rute fjernet.
 - 2026-12-14 – Skudt live (v0.48.175): IntlTourClassic ClassicNextTour + nextMajor(date) i International.tsx: tom turneringsskærm for næste VM/EM i stedet for cx-empty; tests/intlTournamentEmpty.test.ts. Ikke verificeret mod originalbillede endnu (K4 S11).
 - 2026-12-14 – Skudt live (v0.48.174): classicMobile.css liggende: faner/underfaner/titel-knapper/værktøjsmenuer/grå knapper/pager ≥32 px, checkbox/radio 24 px + 32 px label, range 32 px, ▸ usynligt 32 px tryk-areal; Save Game Create profile ombrydes 44 px.

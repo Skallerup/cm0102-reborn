@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.176',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Gem: hvis browseren afviser et gem pga. lagerkvote, prøver spillet igen med mindre bidder og rydder cachen, så gemmet oftere lykkes. Autogem uden et åbent spil giver ikke længere fejl.", en: "Saving: if the browser rejects a save over storage quota, the game now retries with smaller pieces and clears the cache, so saves succeed more often. Autosave with no open game no longer raises an error." },
+    ],
+  },
+  {
     version: '0.48.175',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
