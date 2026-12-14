@@ -288,10 +288,12 @@ function* storyChainGen(g: GameState, p: Player, typ: number, rand: (n: number) 
  *  dagens løb). Leveringen 0x7861e0 når kun en menneskelig manager; teksterne 0x75b9c0 (0xbe5) / 0x75d210 (0xbe4) er ikke porteret endnu → talt
  *  (storyStats.news.be5/be4), ingen nyhed. */
 const saleCnt = (k: string) => { storyStats.sale[k] = (storyStats.sale[k] ?? 0) + 1; };
-export function cmSaleStory(g: GameState, fn: 0x75b6e0 | 0x75cfc0, P: Player, ny: number, gl: number | undefined, kind: number, T: Player | null,
-  rand: (n: number) => number): void {
+/** (telefoner, 14/12) som generator: mediehukommelsens opbygning (~200 ms på 2026-databasen) yielder – samme hukommelse og tal */
+export function* cmSaleStoryGen(g: GameState, fn: 0x75b6e0 | 0x75cfc0, P: Player, ny: number, gl: number | undefined, kind: number, T: Player | null,
+  rand: (n: number) => number): DayGen {
   dropStoriesDayMem(g);
-  const x = dayMem(g), M = x.M, m = M.c.m, W = M.W.W;
+  const x = yield* dayMemGen(g), M = x.M, m = M.c.m, W = M.W.W;
+  yield;
   const sp = W.staffOf(P), cNy = W.clubOf(ny), cGl = gl !== undefined ? W.clubOf(gl) : 0, sT = T ? W.staffOf(T) ?? 0 : 0;
   if (!sp || !cNy || (fn === 0x75cfc0 && (!cGl || !sT))) { storyStats.stops.sale = (storyStats.stops.sale ?? 0) + 1; return; }
   const snaps = [clubIn(x, ny), ...(gl !== undefined ? [clubIn(x, gl)] : [])];

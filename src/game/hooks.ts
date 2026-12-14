@@ -32,8 +32,8 @@ export const compHooks: {
 export const natCompHook: { fn?: (g: GameState, n: number) => { f: number; t: number } | null } = {};
 
 export const intlHooks: { cmDay?: () => void; /** cmDay som generator (yield mellem landskampene – telefonernes hovedtråd) */ cmDayGen?: () => DayGen; dutyNations?: () => number[]; gridOn?: () => boolean;
-  /** (ægte tilstand) NationalTeams::daily_update 0x76b100 for dagen, der lige er spillet (0x5cccd0 0x5cda20 – efter dagens kampe 0x5cd2f9; sim.ts newDayGen) */
-  cmNtDay?: () => void;
+  /** (ægte tilstand) NationalTeams::daily_update 0x76b100 for dagen, der lige er spillet (0x5cccd0 0x5cda20 – efter dagens kampe 0x5cd2f9; sim.ts newDayGen; generator: yield mellem udtagelserne) */
+  cmNtDayGen?: () => DayGen;
   /** (ægte tilstand) 0x7757d0: spilleren er hos sit landshold på datoen (pick_teams kandidatløkke 0x6dcbc9) */
   ntAway?: (p: import('./types').Player, club: number, date: string) => boolean;
   /** (ægte tilstand) 0x775cd0: en udtaget spiller skadet i `days` dage (Injury::add_injury 0x62d994) */

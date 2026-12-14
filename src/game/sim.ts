@@ -876,7 +876,7 @@ function* newDayGen(): DayGen {
   // Weather::update_city_weather 0x922ee0 (tidspunkt 2, efter dagens kampe – cmWeather.ts)
   cmWxDaily(g);
   // NationalTeams::daily_update 0x76b100 (0x5cda20 – efter dagens kampe 0x5cd2f9 og vejret; udtagelserne ser kontrakternes +0x3d efter dagens kampe – cmIntl.ts)
-  if (!g.draft) intlHooks.cmNtDay?.();
+  if (!g.draft && intlHooks.cmNtDayGen) yield* intlHooks.cmNtDayGen();
   g.date = addDays(g.date, 1);
   // MANAGER_MANAGER 0x6abef0 (appellernes svar) og karantænerne for klubbernes næste kamp (cmDiscipline.ts)
   cmDiscDaily(g);

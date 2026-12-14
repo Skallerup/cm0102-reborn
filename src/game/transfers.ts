@@ -1,7 +1,7 @@
 // Transfers, kontrakter og AI-transfermarked (forbedring #7: behovsstyrede AI-klubber).
 import { bumpScan } from './scanEpoch';
 import { holidayOpt, humanClub0, onHoliday } from './cmHoliday';
-import { cmSaleUpset } from './cmSaleUpset';
+import { cmSaleUpsetGen } from './cmSaleUpset';
 import { clubRepMem, repMemOf, cmLeaveFrom, cmLogic, cmMarketOn, cmMediaOn, cmRand, setRequestHooks, setStatusCode } from './cmPlayerData';
 import { SQUAD_STATUSES } from './squadStatus';
 import { cmBidChance, cmInterested, cmPlayerWantsToLeave, cmRequestNews, cmStayNews } from './cmTransferList';
@@ -1016,12 +1016,16 @@ function aiNewContract(p: Player, club: Club, fallback: () => Contract, offer?: 
   return r.contract;
 }
 
-export function completeTransfer(o: TransferOffer, wage: number, years: number, clauses?: ContractClauses): boolean {
+export function completeTransfer(o: TransferOffer, wage: number, years: number, clauses?: ContractClauses): boolean { return drain(completeTransferGen(o, wage, years, clauses)); }
+/** (telefoner, 14/12) completeTransfer som generator: holdkammeraternes historier (cmSaleUpsetGen) yielder under mediehukommelsens opbygning –
+ *  computerens forfaldne bud og skifter (cmAiAiDueGen/cmFutureDueGen) går igennem den; samme rækkefølge og tal */
+export function* completeTransferGen(o: TransferOffer, wage: number, years: number, clauses?: ContractClauses): DayGen<boolean> {
   const g = gs();
   const p = g.players[o.player];
   const buyer = g.clubs[o.buyer];
   const seller = o.seller ? g.clubs[o.seller] : undefined;
   if (!p || !buyer) return false;
+  yield;
   // sælgeren er spillerens kontraktklub (offerLive.ts): er han skiftet, er buddet ikke længere til den klub – intet nyt skifte (et andet
   // accepteret bud solgte ham før en gang til)
   if (o.seller && !offerLive(g, o)) { o.status = 'withdrawn'; return false; }
@@ -1158,7 +1162,7 @@ export function completeTransfer(o: TransferOffer, wage: number, years: number, 
   }
   if (!o.loan) movePlacement(g, p);   // 0x8ca7d9–0x8ca81f: staff +0x5e efter skiftet (den nye kontrakts trupstatus)
   // 0x8ca879: 0x758200 – holdkammeraternes reaktion i begge klubber (+0x45 0x20000000/0x40000000/0x80000000) – nye spil (g.cmSaleUpset)
-  if (!o.loan && g.cmSaleUpset) cmSaleUpset(g, p, buyer.id, seller?.id, regular);
+  if (!o.loan && g.cmSaleUpset) { yield; yield* cmSaleUpsetGen(g, p, buyer.id, seller?.id, regular); }
   p.wantsAway = false;
   p.promiseUntil = undefined;
   p.renewal = undefined;
@@ -2920,13 +2924,13 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
       closed = true;
       continue;
     }
-    completeTransfer(o, wageDemand(p, buyer), preferredYears(p));
+    yield* completeTransferGen(o, wageDemand(p, buyer), preferredYears(p));
     cmTmClose(o, 0x14, 10);
     closed = true;
   }
   for (const o of g.offers) if (o.cmAi && cmOpen(o)) { CM_AIAI.open++; }
   CM_AIAI.openDays++;
-  if (cmFutureDue()) closed = true;
+  if (yield* cmFutureDueGen()) closed = true;
   // de afsluttede computer → computer-bud fjernes (originalen: 0x8bf680 efter 25 dage; dropDeadBids ser kun de åbne)
   if (closed || g.offers.some((o) => o.cmAi && !cmOpen(o) && !cmFutOpen(o))) g.offers = g.offers.filter((o) => !o.cmAi || cmOpen(o) || cmFutOpen(o));
 }
@@ -2982,11 +2986,13 @@ function cmHumanFreeDue(): void {
 /** TRANSFER_MANAGER::process_due_future_transfers 0x8cbbe0 (fra daily_update 0x8c5880 efter buddene): de aftalte skifter, hvis dato er kommet –
  *  arbejdstilladelsen (0x8c7690 – completeTransfer) og handlen 0x8c9390 (beløb 0, art 4 – 0x8c9996); buddet får tilstand 0x14 (10 dage).
  *  Er han ikke længere i sælgerens klub, eller er skiftet væk, falder buddet; ellers check_offer_restrictions 0x8cfc90 (grund 9 tæller ikke). */
-function cmFutureDue(): boolean {
+function* cmFutureDueGen(): DayGen<boolean> {
   const g = gs();
   let any = false;
   for (const o of g.offers.slice()) {
     if (!o.cmAi || !cmFutOpen(o) || o.cmFut! > g.date) continue;
+    // (telefoner) yield før hvert forfaldent skifte – 30/6 og 14/12 mange på én gang (~0,6–2 s); samme rækkefølge og tal
+    if (any) yield;
     any = true;
     const p = g.players[o.player], buyer = g.clubs[o.buyer];
     if (p?.contract?.futureClub === o.buyer) p.contract.futureClub = undefined;
@@ -2997,7 +3003,7 @@ function cmFutureDue(): boolean {
     o.status = 'negotiating';
     CM_AIAI.preDone++;
     if (!o.seller) { cmSignFree(o, p, buyer); continue; }
-    if (completeTransfer(o, wageDemand(p, buyer), preferredYears(p))) { o.status = 'completed'; cmTmClose(o, 0x14, 10); }
+    if (yield* completeTransferGen(o, wageDemand(p, buyer), preferredYears(p))) { o.status = 'completed'; cmTmClose(o, 0x14, 10); }
     else cmTmClose(o, 0x10, 20);
   }
   return any;

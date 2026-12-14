@@ -532,7 +532,8 @@ function u21Friendlies() {
 
 export const rowsOf = (t: IntlTournament, grp: number[]) => grp.map((n) => t.table[n]).sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf);
 
-function tournamentDay(t: IntlTournament | undefined) {
+/** dagens slutrundekampe som generator (telefoner, 14/12: Copa América-dage ~0,5 s i ét stræk) – yield før hver kamp; samme rækkefølge og tal */
+function* tournamentDayGen(t: IntlTournament | undefined): DayGen {
   if (t?.cm) return;                                                       // originalens kampprogram (cmIntlFinals.ts)
   const g = gs();
   if (!t || t.stage === 'done') return;
@@ -545,7 +546,8 @@ function tournamentDay(t: IntlTournament | undefined) {
     for (const grp of t.groups) for (const [i, j] of pairs) {
       const key = `${grp[i]}-${grp[j]}`;
       if (t.played?.includes(key)) continue;                                  // allerede spillet i forkørslen
-      const r = playNation(grp[i], grp[j], t.name);
+      yield;
+      const r = yield* playNationGen(grp[i], grp[j], t.name);
       const a = t.table[grp[i]], b = t.table[grp[j]];
       a.p++; b.p++; a.gf += r.hg; a.ga += r.ag; b.gf += r.ag; b.ga += r.hg;
       if (r.hg > r.ag) { a.w++; a.pts += 3; b.l++; } else if (r.hg < r.ag) { b.w++; b.pts += 3; a.l++; } else { a.d++; b.d++; a.pts++; b.pts++; }
@@ -564,7 +566,8 @@ function tournamentDay(t: IntlTournament | undefined) {
   const ko = t.ko.filter((x) => x.stage === t.stage && x.winner === undefined);
   if (!ko.length || kdays[t.stage] !== md) return;
   for (const tie of ko) {
-    const r = playNation(tie.a, tie.b, t.name, tie.stage, true);
+    yield;
+    const r = yield* playNationGen(tie.a, tie.b, t.name, tie.stage, true);
     tie.hg = r.hg; tie.ag = r.ag; tie.pens = !!r.pens;
     tie.winner = r.hg > r.ag ? tie.a : r.hg < r.ag ? tie.b : r.pens ? (r.pens[0] > r.pens[1] ? tie.a : tie.b) : rng.chance(0.5) ? tie.a : tie.b;
   }
@@ -648,8 +651,8 @@ export function* intlDailyGen(): DayGen {
   // originalens cyklusser (sweep-international §4): Copa América (år − 1996) % 2 = 1 (2001 i forkørslen, 2003, 2005 …), Asian Cup (år − 1996) % 4 = 0
   if (md === '07-06' && (cm ? year > 2001 && year % 2 === 1 : year % 3 === 0 && year >= 2004)) startContinental('copa', year);
   if (md === '07-06' && (cm ? year % 4 === 0 : year % 3 === 0 && year >= 2004)) startContinental('asian', year);
-  tournamentDay(state().tournament);
-  for (const c of state().cont ?? []) tournamentDay(c);
+  yield* tournamentDayGen(state().tournament);
+  for (const c of state().cont ?? []) yield* tournamentDayGen(c);
   if (md === '07-10' || md === '01-02') nationalOffers();
 }
 

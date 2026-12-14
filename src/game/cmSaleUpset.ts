@@ -23,7 +23,8 @@ import { cmContractOf, cmFlagClear, cmFlagSet, cmGenerated, cmRand, clubRepMem, 
 import { dislikesPerson, favoursPerson, personKey } from './cmRelations';
 import { posGroup } from './cmFutureMore';
 import { deservedStatus_4ca470 } from './cmContractWant';
-import { cmSaleStory } from './cmStoriesGame';
+import { cmSaleStoryGen } from './cmStoriesGame';
+import type { DayGen } from './dayProgress';
 
 const s8 = (v: number) => (v << 24) >> 24;
 const s16 = (v: number) => (v << 16) >> 16;
@@ -123,7 +124,8 @@ function storyPick(g: GameState, list: Player[], P: Player, rand: (n: number) =>
 const SMALL = new Set(['Greece', 'Sweden', 'Wales', 'Finland', 'Republic of Ireland', 'Northern Ireland', 'Australia']);
 
 /** 0x758200(P, NY, GL, fast): se øverst */
-export function cmSaleUpset(g: GameState, P: Player, toId: number, fromId: number | undefined, key: boolean): void {
+/** 0x758200 som generator (historierne 0x75b6e0/0x75cfc0 bygger mediehukommelsen – cmSaleStoryGen) – samme rækkefølge og tal */
+export function* cmSaleUpsetGen(g: GameState, P: Player, toId: number, fromId: number | undefined, key: boolean): DayGen {
   const NY = g.clubs[toId];
   if (!NY) return;
   const pAge = ageOn(P.dob, g.date), pRep = curRep(P), pWr = worldRep(P);
@@ -173,11 +175,11 @@ export function cmSaleUpset(g: GameState, P: Player, toId: number, fromId: numbe
   if (story && pWr > 0x186a && (pRep + 0x2ee > nyRep || pRep > 0x222e)) {
     const B = g.cmBoard?.rec[toId];
     if (B) { const v = s16(B.w8 + 500); B.w8 = v < 1 ? 1 : v > 10000 ? 10000 : v; }
-    cmSaleStory(g, 0x75b6e0, P, toId, fromId, 1, null, rand);
+    yield* cmSaleStoryGen(g, 0x75b6e0, P, toId, fromId, 1, null, rand);
   }
   if (told && pWr > 0x186a && pRep + 0x2ee > nyRep && sh(P, 'professionalism') > 10 && sh(P, 'loyalty') > 6 && rand(3) !== 0) {
     const T = storyPick(g, nyList, P, rand);                                      // 0x7587e4–0x7587fb: 0x75b6e0(P, NY, 2, 1, T)
-    if (story && T) cmSaleStory(g, 0x75b6e0, P, toId, fromId, 2, T, rand);
+    if (story && T) yield* cmSaleStoryGen(g, 0x75b6e0, P, toId, fromId, 2, T, rand);
   }
   told = false;
   // ---- GL's trup
@@ -239,6 +241,6 @@ export function cmSaleUpset(g: GameState, P: Player, toId: number, fromId: numbe
   if (told && pAge < 0x23 && P.ca > 100 && pWr > 0x186a && pRep + 0x2ee > glRep && sh(P, 'professionalism') > 10 && sh(P, 'loyalty') > 6
     && rand(3) !== 0) {
     const T = storyPick(g, glList, P, rand);                                      // 0x758db6–0x758dce: 0x75cfc0(GL, NY, P, T)
-    if (g.cmSaleStory === 1 && T) cmSaleStory(g, 0x75cfc0, P, toId, GL.id, 0, T, rand);
+    if (g.cmSaleStory === 1 && T) yield* cmSaleStoryGen(g, 0x75cfc0, P, toId, GL.id, 0, T, rand);
   }
 }

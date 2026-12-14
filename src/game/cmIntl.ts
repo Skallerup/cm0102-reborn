@@ -28,7 +28,7 @@ import { forEachHuman, isHumanClub } from './humans';
 import { addNews, gs } from './state';
 import { registerPrerun } from './cmPrerun';
 import { intlHooks } from './hooks';
-import { intlState, playNation, type IntlRow, type IntlTie } from './international';
+import { intlState, playNationGen, type IntlRow, type IntlTie } from './international';
 import { cmFinalsListed, cmFinalsPrune, cmIntlSquadDaily, cmNatList, cmSquadOf, cmWithdrawInjured, initSquads, selectForFixture, type SelFixture } from './cmIntlSquad';
 import { cmFifaDaily, cmFifaInit } from './cmFifa';
 import { clubKey as cmKeyClub } from './cmRegen';
@@ -214,10 +214,11 @@ function oppsOf(g: GameState, n: number, from: string, u21?: boolean): number[] 
 }
 
 /** NationalTeams::daily_update 0x76b100: landskampene på i dag + 2 uger (0x54c770(2)) → 0x76bab0 (venskabskampene og U21-kampene) */
-function callUps(g: GameState): void {
+function* callUpsGen(g: GameState): DayGen {
   const d = addDays(g.date, 14);
   for (const f of cmState(g).fix) {
     if (f.d !== d) continue;
+    yield;
     // 0x76bab0: U21-kampen (U21-hold hjemme, +0x4d & 0x200) vælger ikke (0x76baf2); venskabskampen med en U21-kamp dagen før (+0x4d & 0x200)
     // vælger hvert holds A- og U21-trup (0x76bf49)
     const uDay = addDays(f.d, -1);
@@ -293,10 +294,10 @@ export function* cmIntlPlayDayGen(g: GameState): DayGen {
     s.fix = s.fix.filter((f) => f.d !== g.date);
     if (g.cmPickNt === 1) s.played = [...(s.played ?? []).filter((f) => f.d >= addDays(g.date, -1)), ...today];
     // kampens fyldspillere (0x90dc66) laver playNation for begge hold
-    for (const f of today) { yield; playNation(f.h, f.a, f.u21 ? 'u21' : 'friendly'); }
+    for (const f of today) { yield; yield* playNationGen(f.h, f.a, f.u21 ? 'u21' : 'friendly'); }
   }
   s.fix = s.fix.filter((f) => f.d >= g.date);
-  cmEuroQualDay(g);
+  yield* cmEuroQualDayGen(g);
 }
 
 // ---------------------------------------------------------------- EM 2004-kvalifikationen (EuroChampQual, 2002-kampagnen)
@@ -431,13 +432,14 @@ function euroQualDrawDay(g: GameState, iso: string): void {
 }
 
 /** 0x76b100: EM-kvalifikationens kampe 14 dage frem → 0x76bab0 + 0x7771c0 (cmNtDay – efter dagens kampe) */
-function euroQualCallUps(g: GameState): void {
+function* euroQualCallUpsGen(g: GameState): DayGen {
   const q = intlState().qual;
   if (!q?.cm || !q.dates || !q.sched) return;
   const r = q.dates.indexOf(addDays(g.date, 14));
-  if (r >= 0) for (const [h, a] of q.sched[r]) { selectForFixture(g, { d: q.dates[r], h, a, kind: 'euroq', slot: 0 }, (n) => oppsOf(g, n, q.dates![r])); recordCallups(g, h, a, q.dates[r], false); }
+  if (r >= 0) for (const [h, a] of q.sched[r]) { yield; selectForFixture(g, { d: q.dates[r], h, a, kind: 'euroq', slot: 0 }, (n) => oppsOf(g, n, q.dates![r])); recordCallups(g, h, a, q.dates[r], false); }
 }
-function cmEuroQualDay(g: GameState): void {
+/** (telefoner, 14/12) EM-kvalifikationens kampdag som generator: yield før hver kamp (~1 s på en kampdag i ét stræk) – samme rækkefølge og tal */
+function* cmEuroQualDayGen(g: GameState): DayGen {
   const st = intlState();
   euroQualDrawDay(g, g.date);
   const q = st.qual;
@@ -445,7 +447,8 @@ function cmEuroQualDay(g: GameState): void {
   const ri = q.dates.indexOf(g.date);
   if (ri >= 0) {
     for (const [h, a] of q.sched[ri]) {
-      const res = playNation(h, a, 'euroq');
+      yield;
+      const res = yield* playNationGen(h, a, 'euroq');
       book(q.table, h, a, res.hg, res.ag);
     }
     q.round = ri + 1;
@@ -456,7 +459,8 @@ function cmEuroQualDay(g: GameState): void {
   if (pi >= 0 && q.po) {
     for (const t of q.po) {
       const [h, a] = pi === 0 ? [t.a, t.b] : [t.b, t.a];
-      const res = playNation(h, a, 'euroq', 'PO');
+      yield;
+      const res = yield* playNationGen(h, a, 'euroq', 'PO');
       if (pi === 0) { t.hg = res.hg; t.ag = res.ag; continue; }
       // samlet stilling (t.a's mål: første kamp hjemme + anden kamp ude); udebanemål, ellers lodtrækning (gæt)
       const aGoals = (t.hg ?? 0) + res.ag, bGoals = (t.ag ?? 0) + res.hg;
@@ -520,14 +524,17 @@ intlHooks.cmDayGen = function* (): DayGen {
 /** NationalTeams::daily_update 0x76b100 – i dagsløkken 0x5cccd0 (0x5cda20) EFTER dagens kampe (0x5cd2f9 → kontrakternes 0x4ca6d0/0x4cae7d, +0x3d) og
  *  vejret (0x5cd9aa): puljerne, udtagelsen til i dag + 14 (0x76cd44 ser +0x3d efter dagens kampe), 0x7771c0, 0x7777e0, finaleposterne, FIFA 0x58d460 og
  *  0x7774b0. Kaldes fra sim.ts newDayGen for dagen, der lige er spillet (før datoen tælles op); først når landsholdene er bygget (cmDayGen). */
-intlHooks.cmNtDay = () => {
+/** (telefoner, 14/12) som generator: yield mellem trinene og før hver kamps udtagelse (~0,3–0,5 s i ét stræk på 2026-databasen) – samme rækkefølge */
+intlHooks.cmNtDayGen = function* (): DayGen {
   const g = gs();
   if (!intlHooks.cmDay || !cmIntlOn(g) || !g.intl?.cmSq) return;
   cmIntlSquadDaily(g);
+  yield;
   cmCallupDaily(g);
-  callUps(g);
-  euroQualCallUps(g);
-  // 0x76b56d–0x76b579: [this+0x24] er bygget (en landskamp på i dag + 14) → 0x7777e0 – efter udtagelserne (også EM-kvalifikationens i cmEuroQualDay)
+  yield* callUpsGen(g);
+  yield* euroQualCallUpsGen(g);
+  yield;
+  // 0x76b56d–0x76b579: [this+0x24] er bygget (en landskamp på i dag + 14) → 0x7777e0 – efter udtagelserne (også EM-kvalifikationens i cmEuroQualDayGen)
   const D = addDays(g.date, 14);
   if (calIntl.on?.(g, D)?.length) cmNtCallupClash(g, D);
   cmFinalsPrune(g);
