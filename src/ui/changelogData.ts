@@ -9,6 +9,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.165',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Pressehistorien om spillere, der igen kommer for sent til træning, vises nu med originalens overskrift, tekst og svar.", en: "Press stories about players repeatedly late for training are now shown with the original headline, text and replies." },
+      { da: "En klubløs spiller, der også har et trænerjob i databasen, kan ikke længere ansættes i staben hos én klub, når han har skrevet under som spiller hos en anden – han er nu én person som i originalen.", en: "A free agent who also has a staff role in the database can no longer be hired as staff by one club after signing as a player for another – he is now one person, as in the original." },
+      { da: "En spillende manager, der stopper som spiller, bliver nu stående på klubbernes positionslister som i originalen.", en: "A player-manager who retires from playing now stays on the clubs' position lists as in the original." },
+    ],
+  },
+  {
     version: '0.48.164',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
