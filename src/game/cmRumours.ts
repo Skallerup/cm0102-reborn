@@ -73,6 +73,7 @@ const worldRep = (p: Player) => Math.round((p.cmRepMem ?? p.cmRep ?? [p.rep * 2,
 const clubRep = (g: GameState, c: number) => s16(g.cmClubRep?.[c] ?? (g.clubs[c]?.rep ?? 50) * 100);
 const cl10k = (v: number) => (v < 1 ? 1 : v > 10000 ? 10000 : v);
 import { cmRumourAdd, cmRumState as stateOf, type RumEntry } from './cmRumQueue';
+import { dropStoriesDayMem } from './cmStoriesGame';
 export { cmRumourAdd, type RumEntry, type CmRumState } from './cmRumQueue';
 
 /** menneskets "Add Player To Shortlist" → Yes (0x8f48b0 → 0x8f4c07): rygtet med udbudsprisen 0x4d1600 (cmShortlistGame.ts
@@ -297,3 +298,22 @@ export function cmRumourAnswer(g: GameState, newsId: number, ans: number): 'ok' 
   return 'ok';
 }
 
+
+/** 0x757c70 (0x5cdd9a, lige efter 0x754a30): mediets log [0xb6b7c8] (g.cmMediaLog, 0x17-byte poster) ryddes hver dag. For hver post:
+ *  type +0x13 = 0xbdf → grænse = i dag − (rand(40) + 40) (0x757c9e), ellers i dag − 100 (0x757cec; 0x54c8e0 = dato − dage); grænsen > postens
+ *  dato (år +2, så dag +0) → posten slettes (den sidste flyttes ind, 0x757d2c), til sidst qsort 0x757ee0 (staff, klub, type, undertype) –
+ *  loggen står allerede i den orden, så filtret bevarer den. Oraklets dagsbilleder (s1-3.9.60-e1): ingen post ældre end 100 dage, 0xbdf ≤ 79.
+ *  rand: spillets cmRand pr. post (som cmRumoursDaily), ikke originalens talrække. */
+export function cmMediaLogDaily(g: GameState): void {
+  const log = g.cmMediaLog;
+  if (!log?.length) return;
+  const today = dayNum(g.date);
+  const keep = log.filter((e) => {
+    const n = e[4] === 0xbdf ? cmRand(g.seed ?? 0, today, e[1], e[2], e[3], 0x757c70)(40) + 40 : 100;
+    return !(today - n > e[0]);
+  });
+  if (keep.length === log.length) return;
+  g.cmMediaLog = keep;
+  // dagens mediehukommelse (cmStoriesGame) har den gamle log – bygges på ny ved næste historie
+  dropStoriesDayMem(g);
+}

@@ -21,7 +21,7 @@ import { cmFineDaily } from './cmFine';
 import { cmBanPreMatch, cmDiscAfterMatch, cmDiscDaily, cmDiscOn } from './cmDiscipline';
 import { cmAwardsAfterMatch, cmAwardsDailyGen, cmAwOn } from './cmAwards';
 import { cmRecordsDaily } from './cmMedia';
-import { cmRumoursDaily } from './cmRumours';
+import { cmMediaLogDaily, cmRumoursDaily } from './cmRumours';
 import { cmTrainSquads } from './cmTraining';
 import { recordAiTactics } from './engine/grid/aiTeam';
 import { promoteIfShort } from './reserves';
@@ -1085,6 +1085,8 @@ function* newDayGen(): DayGen {
   yield;
   dayStep('news.rumours');
   cmRumoursDaily(g);
+  // 0x757c70 (0x5cdd9a): mediets log ryddes (poster > 100 dage, 0xbdf > rand(40) + 40)
+  cmMediaLogDaily(g);
   yield;
   dayStep('news.scout');
   forEachHuman(scoutDaily);
