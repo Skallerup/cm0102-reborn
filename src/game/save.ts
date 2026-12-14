@@ -10,7 +10,7 @@ import { get, keys, set } from 'idb-keyval';
 import { deleteSaveData, PREV_SUFFIX, readSaveBlob, sweepSaveChunksOnce, writeSave } from './saveStore';
 import { tabInactive, tabLock, TabInactiveError } from './tabLock';
 import { ensureCmOfficials } from './cmOfficials';
-import { gs, setGame, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
+import { gs, hasGame, setGame, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
 import { splitReserves } from './reserves';
 import { cmCupName, cmLeagueRules, cmPlayoffRules } from './cmCalendar';
 import { cashRound } from './cmTransferBid';
@@ -336,6 +336,9 @@ function autosaveWhenQuiet() {
 
 export async function flushAutosave() {
   if (timer) { clearTimeout(timer); timer = null; }
+  // (14/12, 'Intet spil indlæst' fra gs()) intet spil i hukommelsen (tilbage til menuen / spillet lukket, mens et autogem var planlagt, eller pagehide/opdatering
+  // før et spil er indlæst): intet at gemme – spring over i stedet for at kaste
+  if (!hasGame()) { dirty = false; return; }
   // (5/12) midt i en dag i hovedtråden (sim.ts sliceDay giver browseren plads): ikke gemme en halv dag – dagens gem kommer bagefter
   if (!dirty || saving || IN_DAY.on || Date.now() < fullUntil) return;
   // (5/12) spillet er åbnet i en anden fane, eller et nyere gem venter på spillerens valg: intet autogem

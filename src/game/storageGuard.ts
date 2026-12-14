@@ -95,6 +95,17 @@ export function describeStorageError(e: unknown): string {
   return `${x.name ?? 'Error'}${x.code ? `#${x.code}` : ''}${kind} ${String(x.message ?? '').slice(0, 120)}`.trim();
 }
 
+/** (14/12) fuld kvote: slet Cache Storage (service workerens forhåndshentede filer, flere hundrede MB hos nogle spillere) – genhentes fra nettet efter behov.
+ *  Rører aldrig IndexedDB/spil. Returnerer antal slettede cacher. Kaster aldrig. */
+export async function purgeCaches(): Promise<number> {
+  try {
+    if (typeof caches === 'undefined') return 0;
+    let n = 0;
+    for (const k of await caches.keys()) if (await caches.delete(k)) n++;
+    return n;
+  } catch { return 0; }
+}
+
 /** en ny IndexedDB-forbindelse til idb-keyvals standardlager (en lukket/afbrudt forbindelse genbruges ellers for evigt) */
 export const freshStore = (): UseStore | undefined => { try { return createStore('keyval-store', 'keyval'); } catch { return undefined; } };
 

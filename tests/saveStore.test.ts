@@ -1,11 +1,11 @@
 // Gemt spil som bidder af ArrayBuffer (WebKit afbryder Blob-puts uden årsag): rundtur, gammelt Blob-format, afbrudt gem ødelægger ikke det forrige, fasen meldes.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {}, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) }; });
-const db = vi.hoisted(() => ({ m: new Map<string, unknown>(), failOn: null as null | ((k: string) => unknown) }));
+const db = vi.hoisted(() => ({ m: new Map<string, unknown>(), failOn: null as null | ((k: string) => unknown), maxBatch: Infinity, setFails: false, batchOnly: false }));
 vi.mock('idb-keyval', () => ({
   get: async (k: string) => db.m.get(k),
-  set: async (k: string, v: unknown) => { if (db.failOn) { const r = db.failOn(k); if (r !== undefined) throw r; } db.m.set(k, v); },
-  setMany: async (es: [string, unknown][]) => { for (const [k] of es) if (db.failOn) { const r = db.failOn(k); if (r !== undefined) throw r; } for (const [k, v] of es) db.m.set(k, v); },
+  set: async (k: string, v: unknown) => { if (db.setFails && k.startsWith('savec:')) throw Object.assign(new Error('quota'), { name: 'QuotaExceededError', code: 22 }); if (db.failOn) { const r = db.failOn(k); if (r !== undefined) throw r; } db.m.set(k, v); },
+  setMany: async (es: [string, unknown][]) => { if (es.length > db.maxBatch) throw Object.assign(new Error('quota'), { name: 'QuotaExceededError', code: 22 }); for (const [k] of es) if (db.failOn) { const r = db.failOn(k); if (r !== undefined) throw r; } for (const [k, v] of es) db.m.set(k, v); },
   getMany: async (ks: string[]) => ks.map((k) => db.m.get(k)),
   del: async (k: string) => { db.m.delete(k); },
   delMany: async (ks: string[]) => { for (const k of ks) db.m.delete(k); },
@@ -21,7 +21,7 @@ const same = async (b: Blob | undefined, a: Uint8Array) => { expect(b).toBeTruth
 const chunksOf = (id: string) => [...db.m.keys()].filter((k) => k.startsWith(`savec:${id}:`)).length;
 
 describe('saveStore', () => {
-  beforeEach(() => { db.m.clear(); db.failOn = null; resetSaveStore(); });
+  beforeEach(() => { db.m.clear(); db.failOn = null; db.maxBatch = Infinity; db.setFails = false; resetSaveStore(); });
   it('rundtur over flere bidder, metadata skrives, kun én generation bliver', async () => {
     const a = bytes(CHUNK_BYTES * 2 + 123);
     await writeSave('g', new Blob([a]), { id: 'g' });
@@ -83,6 +83,15 @@ describe('saveStore', () => {
     await expect(writeSave('h', [data], {})).rejects.toBe(q);
     expect(chunksOf('h')).toBe(0);
     expect(await saveStoreDiagText()).toMatch(/saves=0 .* fail=chunk#0\/\d+:4\.0MB:small:QuotaExceededError#22$/);
+  });
+  it('(14/12) kvotefejl også på små bidder i 40-batcher: færre bidder pr. transaktion (4, så 1) lykkes og læses bit for bit', async () => {
+    const data = bytes(SMALL_CHUNK_BYTES * 50 + 17, 5);
+    db.maxBatch = 1;
+    db.setFails = true;
+    await writeSave('q', [data], { id: 'q' });
+    expect(usingSmallChunks()).toBe(true);
+    await same(await readSaveBlob('q'), data);
+    expect(chunksOf('q')).toBe(51);
   });
   it('bytes som bidder (komprimeringens uddata) deles op uden Blob – skæve grænser', async () => {
     const a = bytes(CHUNK_BYTES * 2 + 777, 9);
