@@ -24,6 +24,8 @@ export const CM_MEDIA_STORY: Record<number, [string, string][]> = {
   0x2: [['a1f0f8', 'a1f0f8']],
   0x4: [['a1e3a4', 'a1e3a4'], ['a1e504', 'a1e448'], ['a1e678', 'a1e5a4']],
   0x7: [['a1f1b0', 'a1f1b0'], ['a1f334', 'a1f268']],
+  // 0x72f0fe (0x4190d0 @0x4194e0 – igen for sent til træning): variant 0 en ekspert (lokal a20244 / udenlandsk a20174 'in <nation>'), ellers medietypen
+  0x8: [['a20244', 'a20174'], ['a202f8', 'a202f8']],
   0x9: [['a213f4', 'a212ac'], ['a211e0', 'a211e0'], ['a21124', 'a21048'], ['a20f8c', 'a20f8c'], ['a20ec4', 'a20ddc'], ['a20d20', 'a20c48']],
   0xc: [['a21bdc', 'a21bdc']],
   0xd: [['a232c0', 'a232c0'], ['a233b0', 'a233b0'], ['a23474', 'a23474'], ['a23558', 'a23558']],
@@ -84,9 +86,9 @@ function type0Ans1(v: number, f: number, s10: number, age: number, local: boolea
   return age > 0x17 ? 'a1b008' : 'a1aefc';
 }
 
-const ANS1: Record<number, string> = { 2: 'a1a77c', 9: 'a1a77c', 4: 'a1a920', 7: 'a1a81c', 0xc: 'a1a6ac', 0xd: 'a1a6ac', 0xe: 'a1ac38',
+const ANS1: Record<number, string> = { 2: 'a1a77c', 9: 'a1a77c', 4: 'a1a920', 7: 'a1a81c', 8: 'a1ab14', 0xc: 'a1a6ac', 0xd: 'a1a6ac', 0xe: 'a1ac38',
   0x1e: 'a1a7e0', 0x20: 'a1a7e0', 0x21: 'a1a714', 0x22: 'a1a714', 0x23: 'a1ae44' };
-const ANS2: Record<number, string> = { 2: 'a1b1fc', 9: 'a1b1fc', 7: 'a1b2dc', 0xc: 'a1b18c', 0xd: 'a1b18c', 0xe: 'a1b81c',
+const ANS2: Record<number, string> = { 2: 'a1b1fc', 9: 'a1b1fc', 7: 'a1b2dc', 8: 'a1b674', 0xc: 'a1b18c', 0xd: 'a1b18c', 0xe: 'a1b81c',
   0x1e: 'a1b268', 0x20: 'a1b268', 0x21: 'a1b6ec', 0x22: 'a1b6ec', 0x23: 'a1b8e4' };
 
 /** del B: strengens adresse for seerens svar (type, svar, variant, plads 0x12/0x10/0x11/0xe, lokal) – '' = intet svar */
@@ -117,9 +119,9 @@ function type0Mgr1(v: number, f: number, s10: number, age: number, local: boolea
   if (age > 0x1a) return f & 0x800000 ? 'a19b10' : v % 2 !== 0 ? 'a19a70' : 'a1996c';
   return age > 0x17 ? 'a198d8' : 'a1984c';
 }
-const MGR1: Record<number, string> = { 2: 'a18f70', 9: 'a18f70', 4: 'a191e4', 7: 'a19060', 0xc: 'a18e44', 0xd: 'a18e44', 0xe: 'a1975c',
+const MGR1: Record<number, string> = { 2: 'a18f70', 9: 'a18f70', 4: 'a191e4', 7: 'a19060', 8: 'a195e0', 0xc: 'a18e44', 0xd: 'a18e44', 0xe: 'a1975c',
   0x1e: 'a18ffc', 0x20: 'a18ffc', 0x21: 'a18eec', 0x22: 'a18eec' };
-const MGR2: Record<number, string> = { 2: 'a1a65c', 9: 'a1a65c', 4: 'a1a014', 7: 'a19e80', 0xc: 'a19ca0', 0xd: 'a19ca0', 0xe: 'a1a580',
+const MGR2: Record<number, string> = { 2: 'a1a65c', 9: 'a1a65c', 4: 'a1a014', 7: 'a19e80', 8: 'a1a440', 0xc: 'a19ca0', 0xd: 'a19ca0', 0xe: 'a1a580',
   0x1e: 'a19e14', 0x20: 'a19e14', 0x21: 'a19d2c', 0x22: 'a19d2c' };
 
 /** del C: strengens adresse for den anden klubs managers svar (type, svar, variant, plads 0x12/0x10/0x11, lokal) – '' = intet svar */

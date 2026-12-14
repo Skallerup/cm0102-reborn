@@ -50,6 +50,19 @@ describe('pressehistorien 0x72d270 del A', () => {
     expect(story({ t: 0x23, v: -1, club: 1 })).toMatch(/^Marc Vaughan has been quoted by a national newspaper as saying .* value to Everton\.$/s);
     expect(storyHeadline(0x23, 2)).toBe('a18e14');
   });
+  it('type 8 (igen for sent til træning, 0x4194e0): som unicorn (0x72f0fe: v 0 lokal a20244/udenlandsk a20174, ellers a202f8; overskrift a18ad4)', () => {
+    expect(story({ t: 8, v: 0, club: 1 })).toBe("A media pundit has said that he would never put up with Marc Vaughan's lax attitude towards training if he managed Everton.");
+    expect(story({ t: 8, v: 0, club: 2 })).toBe("A media pundit in Italy has said that he would never put up with Marc Vaughan's lax attitude towards training if he managed Roma.");
+    expect(story({ t: 8, v: 3, club: 1 })).toBe("A national newspaper reports that Marc Vaughan's lax attitude towards training is setting a bad example for the youngsters at Everton.");
+    expect(story({ t: 8, v: -1, club: 2, mk: 5 })).toBe("An Italian magazine reports that Marc Vaughan's lax attitude towards training is setting a bad example for the youngsters at Roma.");
+    expect(storyHeadline(8, 0)).toBe('a18ad4');
+    // del B (seerens klub, 0x731270) svar 1 a1ab14 / 2 a1b674; del C (anden klub) 1 a195e0 / 2 a1a440 – unicorn run72d270(h)
+    const gs = { ...g, cmStories: true } as unknown as GameState;
+    const storyR = (p: Record<string, string | number>) => cmMediaStoryBody(gs, { params: { player: 'Marc Vaughan', playerLast: 'Vaughan', mgr: 'Walter Smith', mgrLast: 'Smith', mk: 1, ...p } } as unknown as NewsItem);
+    expect(storyR({ t: 8, v: 0, club: 1, ans: 1 })).toMatch(/\n\nYou have told the press that this an internal club matter and have no further comment\.$/);
+    expect(storyR({ t: 8, v: 0, club: 1, ans: 2 })).toMatch(/\n\nYou have told the press that if he doesn't apply himself better, then his future at the club will be in the balance\.$/);
+    expect(storyR({ t: 8, v: 0, club: 2, ans: 2 })).toMatch(/\n\nHis manager Walter Smith said if Vaughan fails to apply himself better his future at the club will be in the balance\.$/);
+  });
   it('type 2 (pladsen i truppen) med medietypen og a/an', () => {
     expect(story({ t: 2, v: 3, club: 1 })).toBe("A national newspaper has raised doubts over Marc Vaughan's claims for a place in the Everton squad.");
     expect(story({ t: 2, v: 0, club: 2, mk: 5 })).toBe("An Italian magazine has raised doubts over Marc Vaughan's claims for a place in the Roma squad.");
