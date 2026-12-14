@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.166',
+    date: '2026-12-14',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mediernes hukommelse glemmer nu gamle historier efter 100 dage som i originalen (før blev de husket for evigt).", en: "The media now forgets old stories after 100 days, as in the original (previously they were remembered forever)." },
+    ],
+  },
+  {
     version: '0.48.165',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

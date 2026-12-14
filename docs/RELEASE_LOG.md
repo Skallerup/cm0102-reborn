@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-14 – Skudt live (v0.48.166): 0x757c70 (5cdd9a): mediets daglige oprydning af loggen [0xb6b7c8] – > 100 dage slettes, type 0xbdf rand(40)+40, sortering staff/klub/type/undertype; cmMediaLogDaily i cmRumours.ts efter cmRumoursDaily; fp uændret
 - 2026-12-14 – Skudt live (v0.48.165): Type 8-tekst fra exe: brødtekst 0x72f0fe (a20244/a20174/a202f8), overskrift 0x7328e0 (a18ad4), svar del B/C (a1ab14/a1b674/a195e0/a1a440); 8 nøgler × 10 sprog; cm-media-check TYPES=8: 586/586 kald ens; fp uændret
 - 2026-12-14 – Skudt live (v0.48.165): cmRetire.playingStaffPlayer dækker cmExtra uden cmClub når spillerposten har klub (job 11, hireClubless_8cb6d0 springer over); spawnDueRegensGen omskriver g.cmPosLists-nøglen fra pensioneret til regen; pos-members 8884/8884 på 229/264/16/31; fp 2001-09-03 a3bdda2cc8d2768c → 4a20b79deb7e9222
 - 2026-12-14 – Skudt live (v0.48.165): cmRetire.retireGen 0x7a62c2: g.cmPosLists-nøglen omskrives fra spiller-id til −1−stab-id efter becomeStaff (Paul Riley); pos-members 8884/8884 på alle 5 billeder; fp uændret
