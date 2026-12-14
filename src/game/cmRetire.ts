@@ -38,7 +38,8 @@ import { playerRecordInto } from './engine/grid/aiTeam';
 import { cmHasCaPost, ensureCmInt } from './cmDevelop';
 import { cmIntlRetire } from './cmIntlSquad';
 import { cmLateRetired } from './cmLate';
-import { cmNpResInit, cmNpResOn, findStaffRetirements, npOnRetire, settleStaff } from './cmStaffRetire';
+import { cmNpResInit, cmNpResOn, findStaffRetirements, npOnRetire, settleStaffGen } from './cmStaffRetire';
+import { drain, type DayGen } from './dayProgress';
 
 export interface CmRetEntry {
   /** spillerens id */ id: number;
@@ -462,7 +463,7 @@ function dropFromTactic(g: GameState, p: Player, club: number): void {
   });
 }
 
-function retire(g: GameState, p: Player, e: CmRetEntry, today: string, rand: Rand, mem: boolean): void {
+function* retireGen(g: GameState, p: Player, e: CmRetEntry, today: string, rand: Rand, mem: boolean): DayGen {
   const s = npStaffOf(g, p);
   const job = playerJob(p, s), after = afterPlaying(job);
   // 0x7a92e0's job: 15 → 8, 13 → 6 (de to tekstfunktioner kender kun de to)
@@ -473,6 +474,7 @@ function retire(g: GameState, p: Player, e: CmRetEntry, today: string, rand: Ran
   const club = p.club;
   if (club) dropFromTactic(g, p, club);
   cmIntlRetire(g, p);                                                                // 0x7a5c32 0x775ba0 / 0x7aace0 (+0x24)
+  if (RETIRE_SL.prep) yield* RETIRE_SL.prep(g, { p });                                // (yield: dagens hukommelse, før gone bygger den)
   RETIRE_SL.gone?.(g, p);                                                            // 0x7a5c37–0x7a5c76 ønskelisten (0x843e10/0x842b00) + tælleren
   cmLateRetired(g, p);                                                               // 0x7a5ca1/0x7a5cad AWOL 0x4196a0/0x4197c0 (de udeblevne/forsinkede)
   const age = ageOn(p.dob, today);
@@ -523,10 +525,10 @@ export function cmRetireListed(g: GameState, p: Player, injury: boolean): boolea
 export const underOffer = (g: GameState, p: Player) => g.offers.some((o) => o.player === p.id && (o.status === 'pending' || o.status === 'negotiating' || o.status === 'countered' || o.status === 'accepted'));
 
 /** en forfalden post (0x7a5a73–0x7a6587): aflyst eller gennemført – posten fjernes fra listen */
-function settle(g: GameState, L: CmRetEntry[], i: number, today: number, rand: Rand): void {
+function* settleGen(g: GameState, L: CmRetEntry[], i: number, today: number, rand: Rand): DayGen {
   const e = L[i];
   L.splice(i, 1);
-  if (e.st) { settleStaff(g, e, rand); return; }
+  if (e.st) { yield* settleStaffGen(g, e, rand); return; }
   const p = g.players[e.id];
   if (!p) return;
   const age = ageOn(p.dob, g.date);
@@ -540,14 +542,14 @@ function settle(g: GameState, L: CmRetEntry[], i: number, today: number, rand: R
   if (!p.club) e.club = 0;
   // puljen/køen (0x7a6335/0x7a64e2) kender kun originalens personer: en spiller uden spillerpost i CA-fordelingen (kommet til hukommelsen udefra)
   // findes ikke i originalen – hans regen går ad den gamle vej uden post (cmDevelop.ts caRedistribute)
-  retire(g, p, e, g.date, rand, L === stateOf(g).list && cmHasCaPost(g, p.id) !== false);
+  yield* retireGen(g, p, e, g.date, rand, L === stateOf(g).list && cmHasCaPost(g, p.id) !== false);
 }
 
-function process(g: GameState): void {
+function* processGen(g: GameState): DayGen {
   RETIRE_SL.begin?.();
-  try { processDay(g); } finally { RETIRE_SL.end?.(g); }
+  try { yield* processDayGen(g); } finally { RETIRE_SL.end?.(g); }
 }
-function processDay(g: GameState): void {
+function* processDayGen(g: GameState): DayGen {
   const st = stateOf(g);
   const today = pairOf(g.date);
   const rand = cmRand(g.seed ?? 0, dayNo(g.date), 0x7a59e0);
@@ -556,7 +558,7 @@ function processDay(g: GameState): void {
   let i = 0;
   while (i < L.length) {
     const e = L[i];
-    if (today > e.r) { settle(g, L, i, today, rand); continue; }
+    if (today > e.r) { yield* settleGen(g, L, i, today, rand); yield; continue; }
     if (e.ann || !(today > e.a)) break;                                                     // 0x7a64f4
     const p = e.st ? undefined : g.players[e.id];
     if (p) { if (!p.cmRetire) announceNews(g, p, e.why); p.cmRetire = true; }              // staffState +0xb: &0xdf | 0x10
@@ -567,14 +569,16 @@ function processDay(g: GameState): void {
   const X = (st.ext ??= []);
   for (let k = X.length - 1; k >= 0; k--) {
     const e = X[k];
-    if (today > e.r) settle(g, X, k, today, rand);
+    if (today > e.r) { yield* settleGen(g, X, k, today, rand); yield; }
     else if (!e.ann && today > e.a) { e.ann = 1; const p = g.players[e.id]; if (p) p.cmRetire = true; }
   }
   cmRegenSortQueue(g);                                                                      // 0x7a65a2
 }
 
 /** PLAYER_REGEN's dag i 0x5cccd0: process_retirements, så (på dag 0/80/173/250) find_new_retirements; de klubløses dato (staff +0x3e) */
-export function cmRetireDaily(g: GameState): void {
+export function cmRetireDaily(g: GameState): void { drain(cmRetireDailyGen(g)); }
+/** (14/12) som cmRetireDaily med yield mellem pensioneringerne og i ønskelisternes hukommelse (~300 ms pr. pensioneringsdag på 2026/27) */
+export function* cmRetireDailyGen(g: GameState): DayGen {
   if (!cmRetireOn(g)) return;
   if (!g.cmRet) {
     // et spil fra før listen: de klubløses dato som ved spilstarten, og skaderne, der havde sluttet karrieren (Player.cmRetire), stopper i morgen
@@ -588,7 +592,7 @@ export function cmRetireDaily(g: GameState): void {
     if (p.club) { if (p.cmFreeSince) p.cmFreeSince = undefined; }
     else if (!p.cmFreeSince) p.cmFreeSince = g.date;
   }
-  process(g);
+  yield* processGen(g);
   const doy = dayOf(pairOf(g.date));
   if (doy === 0 || doy === 80 || doy === 173 || doy === 250) findNew(g);
 }

@@ -2694,12 +2694,29 @@ export function cmSlRetireBatchEnd(g?: GameState): void {
   try { for (const c of B.touched) { const k = g.cmPlan?.[c]?.c === 100; readSlots(B.S, c); if (k) cmPlanKick(g, c); } for (const [c, sid] of B.staffFix) staffSlotsCleared(B.S, c, sid); readPairs(B.S); }
   finally { (B.S.m as SparseMem).release(); }
 }
-export function cmSlRetired(g: GameState, p: Player): void {
-  if (!cmShortlistOn(g) || !g.cmPlan || ENV.CM_SL_RETIRED === '0') return;   // (CM_SL_RETIRED=0: til målinger før/efter)
+/** klubberne, cmSlRetired arbejder på (tom: ingen hukommelse) */
+function retiredClubs(g: GameState, p: Player): number[] {
+  if (!cmShortlistOn(g) || !g.cmPlan || ENV.CM_SL_RETIRED === '0') return [];   // (CM_SL_RETIRED=0: til målinger før/efter)
   // (uden klub med trupplan og uden par gør de tre kald intet – ingen hukommelse)
   const club = p.club ?? 0;
   const interested = (g.cmSlPairs ?? []).filter(([pid]) => pid === p.id).map(([, c]) => c);
-  const clubs = [...new Set([club, ...interested].filter((c) => c && g.cmPlan![c]))];
+  return [...new Set([club, ...interested].filter((c) => c && g.cmPlan![c]))];
+}
+/** klubberne, cmSlStaffRetired arbejder på (tom: ingen hukommelse) */
+function staffRetiredClubs(g: GameState, s: Staff): number[] {
+  if (!cmShortlistOn(g) || !g.cmPlan || ENV.CM_SL_RETIRED === '0') return [];
+  return Object.keys(g.cmPlan).map(Number).filter((c) => g.cmPlan![c]?.s?.length && (entryOf(g, c).slots.some((sl) => sl.role !== 0xb && (sl.f === s.id || sl.s13 === s.id))));
+}
+/** RETIRE_SL.prep: dagens fælles hukommelse med yield, lige før cmSlRetired/cmSlStaffRetired ville bygge den synkront (samme tilstand) */
+function* cmSlRetirePrepGen(g: GameState, who: { p?: Player; s?: Staff }): DayGen {
+  const B = RET_BATCH;
+  if (DUE_S || !B || B.S) return;
+  if (!(who.p ? retiredClubs(g, who.p) : who.s ? staffRetiredClubs(g, who.s) : []).length) return;
+  B.S = yield* buildSlMemGen(g); SL_RETIRED.builds++;
+}
+export function cmSlRetired(g: GameState, p: Player): void {
+  const club = p.club ?? 0;
+  const clubs = retiredClubs(g, p);
   if (!clubs.length) return;
   const B = DUE_S ? null : RET_BATCH;
   const own = !DUE_S && !B;
@@ -2749,8 +2766,7 @@ function staffSlotsCleared(S: SlMem, cid: number, sid: number): void {
  *  scripts/retire-sl-shadow.ts NPONLY=1 viser forskellen), 0x842b00(staff, 0) (ingen par med stab), tælleren = 100 (cmPlanKick i settleStaff).
  *  Uden plads med ham i nogen trupplan gør kaldene intet (ingen hukommelse). */
 export function cmSlStaffRetired(g: GameState, s: Staff): void {
-  if (!cmShortlistOn(g) || !g.cmPlan || ENV.CM_SL_RETIRED === '0') return;
-  const clubs = Object.keys(g.cmPlan).map(Number).filter((c) => g.cmPlan![c]?.s?.length && (entryOf(g, c).slots.some((sl) => sl.role !== 0xb && (sl.f === s.id || sl.s13 === s.id))));
+  const clubs = staffRetiredClubs(g, s);
   if (!clubs.length) return;
   const B = DUE_S ? null : RET_BATCH;
   const own = !DUE_S && !B;
@@ -2784,7 +2800,7 @@ export function cmSlStaffRetired(g: GameState, s: Staff): void {
 }
 
 RETIRE_SL.staff = cmSlStaffRetired;
-RETIRE_SL.gone = cmSlRetired; RETIRE_SL.begin = cmSlRetireBatchBegin; RETIRE_SL.end = cmSlRetireBatchEnd;
+RETIRE_SL.gone = cmSlRetired; RETIRE_SL.begin = cmSlRetireBatchBegin; RETIRE_SL.end = cmSlRetireBatchEnd; RETIRE_SL.prep = cmSlRetirePrepGen;
 
 let LOAN_BATCH: { S?: SlMem } | null = null;
 export const SL_LOANEND = { n: 0, builds: 0 };

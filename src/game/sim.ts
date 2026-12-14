@@ -76,7 +76,7 @@ import { cmReceivershipValues, cmValuesDailyGen } from './cmValueGame';
 import { cmContractsDailyGen, cmExpireOutsideDaily, cmSeasonDaily, endDueLoansDaily, freeAgentDrift, monthlyClubReps, seasonRollover, spawnDueRegensGen, youthIntake, youthPreview } from './season';
 import { cmMainNation, cmSeasonForNewNation, cmSeasonOn } from './cmSeason';
 import { cmRefreshTransferBudgets, cmTransferBudgetRaw, humanClubIds as cmHumanClubIds } from './cmBudget';
-import { cmInMemory, cmRetireDaily } from './cmRetire';
+import { cmInMemory, cmRetireDailyGen } from './cmRetire';
 import { cmShortlistOn } from './cmShortlistGame';
 import { squadStrength } from './board';
 import { chemistryMorale, monthlyPersonality } from './personality';
@@ -982,7 +982,7 @@ function* newDayGen(): DayGen {
   // Funds = Finance::get_transfer_budget 0x598800 (cmBudget.ts – originalen gemmer intet budget): menneskets klub(ber) hver dag, alle den 1.
   if (cmFinOn(g)) cmRefreshTransferBudgets(g, day(d) === 1 ? undefined : cmHumanClubIds(g));
   // PLAYER_REGEN (0x5cda73/0x5cda7a/0x5cdaa9, lige efter FinanceTable): pensioneringerne, regen-køen og dag 0/80/173/250's nye kandidater (cmRetire.ts)
-  cmRetireDaily(g);
+  yield* cmRetireDailyGen(g);
   yield;
   yield* spawnDueRegensGen();
   yield;

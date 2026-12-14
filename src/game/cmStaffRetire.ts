@@ -129,11 +129,14 @@ const npOf = (s: Staff): CmNp => ({ ca: s.ca ?? 0, pa: s.cmPa ?? 0, a: (s.cmNp ?
   attrs: { ...s.attrs }, ...(s.tac ? { tac: s.tac.slice() } : {}), srep: s.rep });
 
 /** en forfalden ikke-spillerpost (0x7a5a73–0x7a6587) */
-export function settleStaff(g: GameState, e: CmRetEntry, rand: Rand): void {
+export function settleStaff(g: GameState, e: CmRetEntry, rand: Rand): void { drain(settleStaffGen(g, e, rand)); }
+/** (14/12) som settleStaff – ønskelisternes fælles hukommelse bygges med yield lige før RETIRE_SL.staff (RETIRE_SL.prep) */
+export function* settleStaffGen(g: GameState, e: CmRetEntry, rand: Rand): DayGen {
   const s = g.staff[e.id];
   if (!s || !staffInScope(g, s)) return;
   const age = s.dob ? ageOn(s.dob, g.date) : 45;
   if (age < 30 && s.club) return;                                                    // 0x7a5a8b
+  if (RETIRE_SL.prep) yield* RETIRE_SL.prep(g, { s });
   RETIRE_SL.staff?.(g, s);                                                           // 0x7a5c37–0x7a5c5f: 0x843e10/0x842b00 (stabens pladser)
   if (s.club) cmPlanKick(g, s.club);                                                 // 0x7a5c76: trupplanens +8 = 100
   // 0x7a6397: kø-datoen

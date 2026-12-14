@@ -61,14 +61,20 @@ const BYPH = new Map<string, number>();
 if (process.env.STRETCH) {
   const GP = Object.getPrototypeOf(function* () { /* */ }).prototype as { next: (...a: unknown[]) => unknown };
   const orig = GP.next;
+  // STRETCH=3: den inderste generator, hvis eget next() (uden indre next()-kald) tog > 80 ms: kaldestedet (yield*-linjen) ved starten
+  const IN: number[] = [];
   GP.next = function (this: unknown, ...a: unknown[]) {
     const t1 = performance.now(), ph = SLICE_STATS.phase;
-    try { return orig.apply(this, a); } finally { const d = performance.now() - t1; if (d > (BYPH.get(ph) ?? 0)) BYPH.set(ph, d); if (d > STRETCH.ms) { STRETCH.ms = d; STRETCH.ph = `${ph} → ${SLICE_STATS.phase}${process.env.STRETCH === '2' ? ` @ ${(new Error().stack ?? '').split('\n').slice(2, 9).map((l) => l.trim().replace(/\(.*\/(src\/[^)]*)\)/, '$1')).join(' < ')}` : ''}`; } }
+    const at = process.env.STRETCH === '3' ? (new Error().stack ?? '').split('\n').slice(2, 6).map((l) => l.trim().replace(/.*\/(src\/[^)]*)\)?/, '$1')).join(' < ') : '';
+    if (at) IN.push(0);
+    try { return orig.apply(this, a); } finally {
+      if (at) { const d0 = performance.now() - t1, kids = IN.pop()!; if (IN.length) IN[IN.length - 1] = Math.max(IN[IN.length - 1], d0); if (d0 > 80 && kids < d0 / 2) console.log(`  inderst ${Math.round(d0)} ms (børn ${Math.round(kids)}) ${ph} → ${SLICE_STATS.phase} @ ${at}`); } const d = performance.now() - t1; if (d > (BYPH.get(ph) ?? 0)) BYPH.set(ph, d); if (d > STRETCH.ms) { STRETCH.ms = d; STRETCH.ph = `${ph} → ${SLICE_STATS.phase}${process.env.STRETCH === '2' ? ` @ ${(new Error().stack ?? '').split('\n').slice(2, 9).map((l) => l.trim().replace(/\(.*\/(src\/[^)]*)\)/, '$1')).join(' < ')}` : ''}`; } }
   };
 }
 const tAll = performance.now();
 while (gs().date < until) {
-  if (process.env.SAVE && gs().date === process.env.SAVE_AT) { writeFileSync(process.env.SAVE, Buffer.from(await (await serializeState(gs())).arrayBuffer())); console.log(`gemt ${gs().date}`); }
+  // SAVE_AT=d1,d2,…: flere gem (SAVE med {d} i navnet giver ét pr. dato, ellers overskrives SAVE)
+  if (process.env.SAVE && (process.env.SAVE_AT ?? '').split(',').includes(gs().date)) { writeFileSync(process.env.SAVE.replace('{d}', gs().date), Buffer.from(await (await serializeState(gs())).arrayBuffer())); console.log(`gemt ${gs().date}`); }
   const st0 = [SL_OFFERED.calls, FAST842E10.calls, FAST842E10.quick];
   const d = gs().date; times.clear(); cur = ''; t = performance.now();
   const t0 = t;
