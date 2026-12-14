@@ -488,7 +488,7 @@ storyHook.g = cmStoryDayGen;
 
 /** 0x4190d0 @0x4194e0: 0x72c1f0(staff, kontraktklub, 8, 0, 0) efter 0x41a360 (den forsinkede igen for sent) med 0x4190d0's talrække. Dagens
  *  mediehukommelse bygges på ny (som cmSaleStory): siden 0x5ce2d0 har dagen ændret spillerens Prof/WR (0x419438–0x41948f), kontrakt og kondition,
- *  som kæden læser (+0x5b, kontrakt +0x44). Typen 8 har ingen porteret tekst (STORY_TEXT) → talt, ingen nyhed; loggen/moralen/omdømmet som kæden. */
+ *  som kæden læser (+0x5b, kontrakt +0x44). Typen 8 har tekst (cmMediaNews 0x8: 0x72f0fe a20244/a20174/a202f8, overskrift a18ad4) → nyhed til mennesket som de øvrige. */
 function lateStory(g: GameState, p: Player, rand: (n: number) => number): void {
   dropStoriesDayMem(g);
   storyStats.trig++; storyStats.pre['4194e0'] = (storyStats.pre['4194e0'] ?? 0) + 1;
