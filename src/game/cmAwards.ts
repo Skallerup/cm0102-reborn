@@ -57,7 +57,7 @@ import { renewalHooks, slOfferHooks } from './cmTableHooks';
 import { hidOf } from './cmRelations';
 import { posGroup } from './cmFutureMore';
 import { naturalMask } from './engine/grid/aiTacticChoice';
-import { cmAwardPlayerSlots } from './cmMediaGame';
+import { cmAwardPlayerSlotsGen } from './cmMediaGame';
 import type { Fixture, GameState, MatchReport, Player } from './types';
 
 type AwardRow = [number, string, string, number, number];
@@ -462,7 +462,7 @@ export function* cmAwardsDailyGen(g: GameState): DayGen {
     const raw = RAW.nations[n];
     const defs = NATION_AWARDS[n];
     // vtbl[1] daily_update: Date-tjekkene
-    for (const [d, m, wd, calls] of raw.days) if (cmDate(d, m, yy, wd) === y) for (const c of calls) yearCall(g, s, defs, c);
+    for (const [d, m, wd, calls] of raw.days) if (cmDate(d, m, yy, wd) === y) for (const c of calls) { yield* yearCallGen(g, s, defs, c); yield; }
     // NationAwards::daily_update 0x768310: i morgen er en ny måned → on_month_change og MONTH_RATINGS::reset
     if (day(g.date) === 1) {
       const mr = s.mrN![n];
@@ -470,7 +470,7 @@ export function* cmAwardsDailyGen(g: GameState): DayGen {
       if (mr) s.mrN![n] = newMR(g);
     }
   }
-  intlAwardsDaily(g, s, y);
+  yield* intlAwardsDailyGen(g, s, y);
   // Staff_Records::daily_update 0x86dda0: månedens point nulstilles ved en ny måned
   if (s.mgM !== g.date.slice(0, 7)) { for (const r of Object.values(s.mg)) r[0] = 0; s.mgM = g.date.slice(0, 7); }
   // YEAR_RATINGS::daily 0x931aa0: dagen i året = +0xc → tømmes (+0xc: 364, +0x10: Date(20, 5) = 170)
@@ -500,25 +500,25 @@ export function cmAwardsRollover(g: GameState, inComp?: (id: string) => boolean,
 const seasonOfDate = (d: string) => (month(d) >= 7 ? +d.slice(0, 4) : +d.slice(0, 4) - 1);
 
 /** de årlige kald under et Date-tjek (vtbl[1]) */
-function yearCall(g: GameState, s: CmAwState, defs: CmAwDef[], c: Call): void {
+function* yearCallGen(g: GameState, s: CmAwState, defs: CmAwDef[], c: Call): DayGen {
   const [op] = c;
   const nat = (v: unknown) => keyNation(g, v);
   if (op === 'P') {
     const [, comp, slot, maxAge, posmask, stat, f7, f8, f9, f10] = c as [string, Name, number, number, number, number, unknown, unknown, unknown, unknown];
     const cid = compOf(g, comp);
-    if (cid) yearPlayerAward(g, s, cid, defs[slot], maxAge, posmask, stat, [nat(f7), nat(f8), nat(f9), nat(f10)]);
+    if (cid) yield* yearPlayerAwardGen(g, s, cid, defs[slot], maxAge, posmask, stat, [nat(f7), nat(f8), nat(f9), nat(f10)]);
   } else if (op === 'T') {
     const cid = compOf(g, c[1] as Name);
-    if (cid) teamOfSeason(g, s, cid, defs[c[2] as number]);
+    if (cid) yield* teamOfSeasonGen(g, s, cid, defs[c[2] as number]);
   } else if (op === 'MY') {
     const cid = compOf(g, c[1] as Name);
-    if (cid) managerOfYear(g, s, cid, defs[c[2] as number]);
+    if (cid) yield* managerOfYearGen(g, s, cid, defs[c[2] as number]);
   } else if (op === 'N') {
     const [, slot, a, b, cc, d, maxAge, posmask, stat] = c as [string, number, unknown, unknown, unknown, unknown, number, number, number];
-    nationPlayerAward(g, defs[slot], [nat(a), nat(b), nat(cc), nat(d)], maxAge, posmask, stat);
+    yield* nationPlayerAwardGen(g, defs[slot], [nat(a), nat(b), nat(cc), nat(d)], maxAge, posmask, stat);
   } else if (op === 'R') {
     const [, slot, obj, a4, a5, a6, a7, a8, mode, maxAge] = c as [string, number, number, unknown, unknown, unknown, unknown, unknown, number, number];
-    ratingsAward(g, s, defs[slot], obj === 0x10 ? 'r' : 's', [nat(a4), nat(a5), nat(a6), nat(a7)], typeof a8 === 'string' || Array.isArray(a8) ? compOf(g, a8 as Name) ?? null : undefined, mode, maxAge);
+    yield* ratingsAwardGen(g, s, defs[slot], obj === 0x10 ? 'r' : 's', [nat(a4), nat(a5), nat(a6), nat(a7)], typeof a8 === 'string' || Array.isArray(a8) ? compOf(g, a8 as Name) ?? null : undefined, mode, maxAge);
   }
 }
 
@@ -621,7 +621,7 @@ function passFilters(g: GameState, p: Player, f: number[]): boolean {
 }
 
 /** 0x768cf0 nation_awards_award_player_of_year */
-function yearPlayerAward(g: GameState, s: CmAwState, comp: string, def: CmAwDef, maxAge: number, posmask: number, stat: number, filt: number[]): void {
+function* yearPlayerAwardGen(g: GameState, s: CmAwState, comp: string, def: CmAwDef, maxAge: number, posmask: number, stat: number, filt: number[]): DayGen {
   const games = leagueGames(g, comp);
   const table = statTable(g, s, comp, stat);
   const picked: number[] = [];
@@ -639,11 +639,11 @@ function yearPlayerAward(g: GameState, s: CmAwState, comp: string, def: CmAwDef,
     }
   }
   if (picked.length < 3) return;
-  award(g, def, '', picked.map((pid) => { const p = g.players[pid]; return { id: pid, club: p.club, name: pname(p), v: table.find((r) => r.pid === pid)!.v }; }));
+  yield* awardGen(g, def, '', picked.map((pid) => { const p = g.players[pid]; return { id: pid, club: p.club, name: pname(p), v: table.find((r) => r.pid === pid)!.v }; }));
 }
 
 /** 0x769380 (landets spiller af PlayerStats): klubland =, nationalitet =, nationalitet ≠, nationalitet = eller klubland = */
-function nationPlayerAward(g: GameState, def: CmAwDef, filt: number[], maxAge: number, posmask: number, stat: number): void {
+function* nationPlayerAwardGen(g: GameState, def: CmAwDef, filt: number[], maxAge: number, posmask: number, stat: number): DayGen {
   const cat = stat === 2 ? 2 : 6;
   const rows: { p: Player; v: number; apps: number }[] = [];
   for (const p of Object.values(g.players)) {
@@ -684,14 +684,14 @@ function nationPlayerAward(g: GameState, def: CmAwDef, filt: number[], maxAge: n
     }
   }
   if (picked.length < 3) return;
-  award(g, def, '', picked.map(({ p, v }) => ({ id: p.id, club: p.club, name: pname(p), v })));
+  yield* awardGen(g, def, '', picked.map(({ p, v }) => ({ id: p.id, club: p.club, name: pname(p), v })));
 }
 
 /** 0x7683c0 + YEAR_RATINGS::collect 0x931ae0: tre vindere af årets karakterer (landenes priser har ingen shortlist; FIFA-prisens se fifaShortlist) */
-function ratingsAward(g: GameState, s: CmAwState, def: CmAwDef, obj: 's' | 'r', filt: number[], division: string | null | undefined, mode: number, maxAge: number): void {
+function* ratingsAwardGen(g: GameState, s: CmAwState, def: CmAwDef, obj: 's' | 'r', filt: number[], division: string | null | undefined, mode: number, maxAge: number): DayGen {
   const picked = collectRatings(g, s, obj, filt, division, mode, maxAge, 3);
   if (!picked) return;
-  award(g, def, '', picked.map((e) => { const p = g.players[e[0]]; return { id: e[0], club: p?.club ?? 0, name: p ? pname(p) : '?' }; }));
+  yield* awardGen(g, def, '', picked.map((e) => { const p = g.players[e[0]]; return { id: e[0], club: p?.club ?? 0, name: p ? pname(p) : '?' }; }));
 }
 /** YEAR_RATINGS::collect 0x931ae0(ud, n, …): de n første efter sorteringen med mindst 25 kampe (−5 ad gangen, til n er fundet); null = færre end n */
 function collectRatings(g: GameState, s: CmAwState, obj: 's' | 'r', filt: number[], division: string | null | undefined, mode: number, maxAge: number, n: number): YrEntry[] | null {
@@ -757,16 +757,16 @@ function yrScore(g: GameState, e: YrEntry, mode: number): number {
  *   Date(16, 5) 0x768720(pris, +0x10, verdensdel, posmaske 0, mode 1) for Afrika/Europa/Sydamerika/Oceanien og EuropeanAwards
  *   0x768720(pris, +0x10, Europa, posmaske 1/6/0x38/0x40, mode 1, liste) – listen 0x68d020 udelukker de forrige prisers vindere (0x68d0d0).
  *   FIFA World Player: shortlisten 6/5 (fifaShortlist) og afstemningen 6/6 (fifaVote). */
-function intlAwardsDaily(g: GameState, s: CmAwState, y: string): void {
+function* intlAwardsDailyGen(g: GameState, s: CmAwState, y: string): DayGen {
   if (+y.slice(0, 4) === 2001) return;
   const md = y.slice(5);
   if (md === '05-06') fifaShortlist(g, s, INTERNATIONAL_AWARDS[0]);
-  if (md === '06-06') fifaVote(g, s, INTERNATIONAL_AWARDS[0], y);
-  if (md === '06-06') ratingsAward(g, s, INTERNATIONAL_AWARDS[1], 'r', [-1, -1, -1, -1], undefined, 3, -1);
+  if (md === '06-06') yield* fifaVoteGen(g, s, INTERNATIONAL_AWARDS[0], y);
+  if (md === '06-06') yield* ratingsAwardGen(g, s, INTERNATIONAL_AWARDS[1], 'r', [-1, -1, -1, -1], undefined, 3, -1);
   if (md !== '06-16') return;
-  for (const i of [2, 3, 4, 5]) continentAward(g, s, INTERNATIONAL_AWARDS[i], 0, 1);
+  for (const i of [2, 3, 4, 5]) yield* continentAwardGen(g, s, INTERNATIONAL_AWARDS[i], 0, 1);
   const excl = new Set<number>();
-  [1, 6, 0x38, 0x40].forEach((pm, i) => continentAward(g, s, EUROPEAN_AWARDS[i], pm, 1, excl));
+  for (const [i, pm] of [1, 6, 0x38, 0x40].entries()) yield* continentAwardGen(g, s, EUROPEAN_AWARDS[i], pm, 1, excl);
 }
 
 /** 0x7683c0 med shortlist (YEAR_AWARD +0x1f ≠ 0 – kun FIFA World Player: AWARD_SHORTLIST-parametrene 0x632bd4 tilstand 5, −1/−1/−1, plads 10):
@@ -791,7 +791,7 @@ function nameCmp(a: string, b: string): number {
 /** 0x768b20 → AWARD_SHORTLIST::vote 0x417c50(ud, 3): listen sorteres efter værdien (0x4183f0, højeste først; MSVC-qsort 0x945333), tilstand 5:
  *  [0xae2350] (landene) stemmer hver rand(i) 0x90cfc0 (i = 0, 1, … listens længde − 1, forfra; rand(0) = 0) → +1 stemme på den plads; derefter
  *  efter stemmerne (0x418420) og de tre første vinder (0x9302f0, nyheden til alle); listen tømmes (0x418320). Klubben = spillerens nu (+0x39). */
-function fifaVote(g: GameState, s: CmAwState, def: CmAwDef, y: string): void {
+function* fifaVoteGen(g: GameState, s: CmAwState, def: CmAwDef, y: string): DayGen {
   const list = s.fifa;
   if (!list?.length || def.id < 0) return;
   delete s.fifa;
@@ -805,13 +805,13 @@ function fifaVote(g: GameState, s: CmAwState, def: CmAwDef, y: string): void {
   }
   msvcQsort(e, (a, b) => b.n - a.n);
   if (e.length < 3) return;
-  award(g, def, '', e.slice(0, 3).map(({ pid }) => { const p = g.players[pid]; return { id: pid, club: p?.club ?? 0, name: p ? pname(p) : '?' }; }));
+  yield* awardGen(g, def, '', e.slice(0, 3).map(({ pid }) => { const p = g.players[pid]; return { id: pid, club: p?.club ?? 0, name: p ? pname(p) : '?' }; }));
 }
 
 /** 0x768720 + YEAR_RATINGS::collect_candidates 0x931d50(ud, 3, verdensdel, posmaske, mode, liste): YEAR_RATINGS +0x10 sorteret efter mode (0x931f90..),
  *  mindst 25 kampe (−5 ad gangen, til 3 er fundet), nationalitetens verdensdel = prisens (Sydamerika [0x9cfa1c]: også klubbens land), posmasken
  *  0x5481a0 (kun med spillerpost), ikke på listen; de tre vindere kommer på listen (0x68d0d0) */
-function continentAward(g: GameState, s: CmAwState, def: CmAwDef, posmask: number, mode: number, excl?: Set<number>): void {
+function* continentAwardGen(g: GameState, s: CmAwState, def: CmAwDef, posmask: number, mode: number, excl?: Set<number>): DayGen {
   if (def.id < 0) return;
   const cont = def.cont ?? -1;
   const sorted = s.yr?.r ?? [];
@@ -833,7 +833,7 @@ function continentAward(g: GameState, s: CmAwState, def: CmAwDef, posmask: numbe
   }
   if (picked.length < 3) return;
   for (const e of picked) excl?.add(e[0]);
-  award(g, def, '', picked.map((e) => { const p = g.players[e[0]]; return { id: e[0], club: p?.club ?? 0, name: p ? pname(p) : '?' }; }));
+  yield* awardGen(g, def, '', picked.map((e) => { const p = g.players[e[0]]; return { id: e[0], club: p?.club ?? 0, name: p ? pname(p) : '?' }; }));
 }
 /** continent.dat-id'erne (Afrika 0, Asien 1, Europa 2, Nord- og Mellemamerika 3, Oceanien 4, Sydamerika 5) – nation +0x71 */
 const CONT_SA = 5;
@@ -841,7 +841,7 @@ const contOfNation = (g: GameState, n: number | undefined) => (n !== undefined &
 const ownerTest = (club: number, fn: () => boolean) => { let r = false; asOwner(club, () => { r = fn(); }); return r; };
 
 /** 0x768940 nation_awards_award_manager_of_year (0x86fab0) */
-function managerOfYear(g: GameState, s: CmAwState, comp: string, def: CmAwDef): void {
+function* managerOfYearGen(g: GameState, s: CmAwState, comp: string, def: CmAwDef): DayGen {
   const weeks28 = addDays(g.date, -1 - 28 * 7);
   const rows = leagueRows(g.comps[comp]).map((r) => r.club)
     .map((club) => ({ club, k: mgrKey(g, club) }))
@@ -852,7 +852,7 @@ function managerOfYear(g: GameState, s: CmAwState, comp: string, def: CmAwDef): 
     if (!k || mgrJoined(g, club) >= weeks28 || !(s.mg[k]?.[2])) continue;
     pick.push({ id: g.clubs[club].manager, mgr: true, club, name: mgrName(g, club), v: s.mg[k][1] });
   }
-  if (pick.length === 3) award(g, def, comp, pick);
+  if (pick.length === 3) yield* awardGen(g, def, comp, pick);
 }
 
 // ---------------------------------------------------------------- holdene (TEAM_AWARD)
@@ -903,7 +903,7 @@ export function addCandidate(team: (number | null)[], masks: Map<number, number>
 }
 
 /** 0x7698f0 NationAwards::award_team_of_season */
-function teamOfSeason(g: GameState, s: CmAwState, comp: string, def: CmAwDef): void {
+function* teamOfSeasonGen(g: GameState, s: CmAwState, comp: string, def: CmAwDef): DayGen {
   const games = leagueGames(g, comp);
   const table = statTable(g, s, comp, 0x11);
   const slots = teamSlots(def.layout);
@@ -920,7 +920,7 @@ function teamOfSeason(g: GameState, s: CmAwState, comp: string, def: CmAwDef): v
   }
   const ids = team.filter((x): x is number => x !== null);
   if (!ids.length) return;
-  award(g, def, comp, [], undefined, undefined, team.map((pid, i) => [pid ?? 0, pid ? g.players[pid]?.club ?? 0 : 0, slots[i]]));
+  yield* awardGen(g, def, comp, [], undefined, undefined, team.map((pid, i) => [pid ?? 0, pid ? g.players[pid]?.club ?? 0 : 0, slots[i]]));
 }
 
 /** 0x769c70 Team of the Week: ligaens kampe torsdag–søndag, karaktererne faldende */
@@ -1081,7 +1081,6 @@ export function posWord(p: Player | undefined): string {
   return m & 1 ? 'gk' : m & 0x40 ? 'st' : m & 0x38 ? 'mid' : m & 6 ? 'def' : 'player';
 }
 
-function award(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: number, yr?: number, team?: [number, number, number][]): void { drain(awardGen(g, def, comp, w, m, yr, team)); }
 /** award som generator (dayProgress.ts): forlængelsestilbuddet (CONTRACT_MANAGER, ~250–450 ms pr. månedens pris) yielder undervejs */
 function* awardGen(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?: number, yr?: number, team?: [number, number, number][]): DayGen {
   const s = st(g);
@@ -1164,7 +1163,7 @@ function* awardGen(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?:
     // (teksten laves ved visningen – common.tsx: positionWord / cmPlayerDesc, som mediernes 0xbdd)
     if (p && club && r !== 0) {
       params.pm = naturalMask([...p.pos.slice(0, 8), p.side?.[2] ?? 1, p.side?.[0] ?? 1, p.side?.[1] ?? 1]);
-      const q = cmAwardPlayerSlots(g, p, club.id);
+      const q = yield* cmAwardPlayerSlotsGen(g, p, club.id);
       if (q) Object.assign(params, { s0: q.sid, F: q.F, a18: q.a18, b22: q.b22, ...(q.boss ? { boss: 1 } : {}) });
     }
   } else {
@@ -1191,7 +1190,7 @@ function* awardGen(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?:
       if (p) {
         params.pm = naturalMask([...p.pos.slice(0, 8), p.side?.[2] ?? 1, p.side?.[0] ?? 1, p.side?.[1] ?? 1]);
         const desc = nc ? v !== 'p' : !n3 && v === 'p';
-        const q = desc ? cmAwardPlayerSlots(g, p, club?.id ?? 0) : null;
+        const q = desc ? yield* cmAwardPlayerSlotsGen(g, p, club?.id ?? 0) : null;
         if (q) Object.assign(params, { s0: q.sid, F: q.F, a18: q.a18, b22: q.b22 });
       }
     }
