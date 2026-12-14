@@ -1040,7 +1040,8 @@ function thanksNews_58a070(g: GameState, p: Player, club: number, award: string)
 }
 
 /** 0x412f00 award_raise_winner_reputation (mem-skala 0..10000) */
-function raiseRep(g: GameState, w: CmAwPlace, rep: [number, number]): void {
+/** (14/12) generator: ønskelisternes tilbudskørsel (0x842c00, buildSlMemGen) yielder – ~250–500 ms pr. pris på 2026/27 */
+function* raiseRepGen(g: GameState, w: CmAwPlace, rep: [number, number]): DayGen {
   const [a3, a4] = rep;
   if (!w.mgr) {
     const p = g.players[w.id];
@@ -1053,7 +1054,7 @@ function raiseRep(g: GameState, w: CmAwPlace, rep: [number, number]): void {
     p.cmRepMem = [repMemOf(r9), repMemOf(rb), repMemOf(rd)];
     // 0x413052–0x413069: [[0xde1f54]+0x856] (Shortlist_Manager) ≠ 0 → 0x842c00(staff, 1) – klubberne overvejer prisvinderen (ønskelisterne
     // i deres egen hukommelse, cmShortlistGame.ts cmSlOfferInline; selv porten tjekker cmShortlistOn). Exact-awards 13/12: oraklet 8 kald/642 rand 31/8-2001
-    slOfferHooks.inline?.(g, [[p.id, 1]]);
+    if (slOfferHooks.inlineGen) yield* slOfferHooks.inlineGen(g, [[p.id, 1]]); else slOfferHooks.inline?.(g, [[p.id, 1]]);
     return;
   }
   // manageren: +0xc ≥ a4, +8 ≥ a3 (samme land) ellers a3/2 + a4/2, +0xa ≥ a3
@@ -1092,11 +1093,11 @@ function* awardGen(g: GameState, def: CmAwDef, comp: string, w: CmAwPlace[], m?:
   // vinderen 0x412f00(a3, a4); årets priser (YEAR_AWARD 0x9302f0) også 2.- og 3.-pladsen med ftol(a·0,75) [0x969040] @0x930405 og
   // ftol(a·0,5) [0x968968] @0x93049f – for managere dermed også klubbens +1000 på bestyrelsens tillid
   const yearly = def.kind === 'year' || def.kind === 'mgrYear';
-  w.slice(0, yearly ? 3 : 1).forEach((x, i) => {
+  for (const [i, x] of w.slice(0, yearly ? 3 : 1).entries()) {
     const f = [1, 0.75, 0.5][i];
-    raiseRep(g, x, i === 0 ? def.rep : [Math.trunc(def.rep[0] * f), Math.trunc(def.rep[1] * f)]);
-  });
-  if (team) for (const [pid, club] of team) if (pid) raiseRep(g, { id: pid, club, name: '' }, def.rep);
+    yield* raiseRepGen(g, x, i === 0 ? def.rep : [Math.trunc(def.rep[0] * f), Math.trunc(def.rep[1] * f)]);
+  }
+  if (team) for (const [pid, club] of team) if (pid) { yield* raiseRepGen(g, { id: pid, club, name: '' }, def.rep); yield; }
   // Staff_Records::add_month_award_record 0x86c8c0 (set_winner 0x7671c0 – vinderen) / add_year_award_record 0x86c390 (0x9302f0 – de tre
   // pladser): spillere (ikke job 5/12) med kontrakt (ikke type 5) får forlængelsestilbuddet 0x86cb5d/0x86c62d (cmContractRenewals)
   if (!team && (def.kind === 'month' || def.kind === 'year')) {

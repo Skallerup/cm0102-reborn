@@ -2988,6 +2988,7 @@ export function slForgetDay(g: GameState): void {
 const seenOf = (g: GameState, cid: number): PlanSeen => { const o = g.cmPlan?.[cid]; return { o, s: o?.s, st: o?.st ?? 0, fm: o?.fm ?? 0, c: o?.c ?? 0 }; };
 const INLINE_FRESH = ENV.CM_SL_INLINE_FRESH === '1';
 slOfferHooks.inline = (g, reqs) => cmSlOfferInline(g, reqs);
+slOfferHooks.inlineGen = (g, reqs) => cmSlOfferInlineGen(g, reqs);
 export function cmSlOfferInline(g: GameState, reqs0: [number, number][]): void { drain(cmSlOfferInlineGen(g, reqs0)); }
 /** (13/12) cmSlOfferInline som en dags generator: engangsopbygningen af ønskelisternes hukommelse (buildSlMemGen) og tilbudskørslen yielder – samme rækkefølge og tal */
 export function* cmSlOfferInlineGen(g: GameState, reqs0: [number, number][]): DayGen {
