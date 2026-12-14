@@ -238,6 +238,8 @@ function euroOf(g: GameState): Map<number, unknown> {
 interface Persist { M: WantMem; sig: Map<number, number>; pf: Map<number, number>; cf: Map<number, number>; gsig: number; stale: Set<number> }
 const PERSIST = new WeakMap<GameState, Persist>();
 /** (kontrol, scripts/value-mem-check.ts) den vedvarende hukommelse */
+/** (hukommelse, 14/12 – game/dayMem.ts) slip den vedvarende værdihukommelse (~56 MB sider på Maximum 2029): bygges forfra ved næste brug, som efter gem + indlæsning */
+export const persistForget = (g: GameState): void => { PERSIST.delete(g); };
 export const persistMemOf = (g: GameState): WantMem | undefined => PERSIST.get(g)?.M;
 /** målinger: fulde byggerier, små (ændrede klubber), rettede spillere/finansposter, kald, global genbygning, ændrede klubber (seneste) */
 export const PERSIST_STATS = { full: 0, small: 0, smallClubs: 0, patched: 0, fin: 0, calls: 0, gsig: 0, stale: 0, tSig: 0, tPatch: 0, tVal: 0, tSmall: 0, tFull: 0 };
