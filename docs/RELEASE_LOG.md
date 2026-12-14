@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-15 – Skudt live (v0.48.177): dayMem.releaseDayMem kalder persistForget(g) (cmValuePersist.ts PERSIST-SparseMem, ~56 MB arrayBuffers) – kun lowMemMobile; 2029-snapshot arrayBuffers 136→80 MB, rss 1576→1395 MB. Måleværktøj scripts/longgame-heap.ts (LIVE/RELEASE/HEAPSNAP) + scripts/abtrack.ts. iPhone ContinueInterrupted 2029.
 - 2026-12-14 – Skudt live (v0.48.176): saveStore/storageGuard: kvotefejl på små bidder → genforsøg 40/4/1 bidder pr. transaktion, ny IDB-forbindelse, ryd orphans, purgeCaches() (Cache Storage); save.ts flushAutosave springer over uden hasGame(). tests saveStore + autosaveNoGame. Admin-fejl 10eeb45e/9cfb9009/7bf0735f.
 - 2026-12-14 – Skudt live (v0.48.175): classicMobile.css (≤860px): cx-ts-val.wide etiket på egen linje; mobile-shots-all: sr-rute fjernet.
 - 2026-12-14 – Skudt live (v0.48.175): IntlTourClassic ClassicNextTour + nextMajor(date) i International.tsx: tom turneringsskærm for næste VM/EM i stedet for cx-empty; tests/intlTournamentEmpty.test.ts. Ikke verificeret mod originalbillede endnu (K4 S11).

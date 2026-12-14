@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.177',
+    date: '2026-12-15',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mindre hukommelsesforbrug mellem spilledage på svage telefoner (iPhone) i lange spil.", en: "Lower memory use between game days on low-memory phones (iPhone) in long games." },
+    ],
+  },
+  {
     version: '0.48.176',
     date: '2026-12-14',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
