@@ -6,7 +6,7 @@
 //   407  Copa América: alle 18 gruppekampe (dag 184 ×1, 185 ×1, 186–193 ×2); slutspillet efter starten (dag 195–202) – cmIntlFinals.ts
 //   330  Intertoto Cup: dag 173 ×20, 177 ×20, 180 ×16, 187 ×16 · 326 Champions League, 1. kvalifikationsrunde: dag 191 ×9  (cmEurope.ts)
 //   U21 (401) begynder først dag 201; alle andre turneringer (ligaer, pokaler, de øvrige VM-zoner) har ingen kampe i forkørslen.
-// Dagene er oraklets (doy, 0 = 1/1). Oceaniens grupper og par er originalens (0x91fa80/0x6835c0, nedenfor). Landsholdenes
+// Dagene er oraklets (doy, 0 = 1/1); Oceaniens grupper, par og dage er originalens (0x91fa80/0x6835c0/0x91e2e0/0x685640/0x5aa680, nedenfor). Landsholdenes
 // fyldspillere er originalens 0x90dc66 (cmVirtual.ts – playNation).
 // Kampene spilles med landskampsmotoren (international.ts playNation) med g.date sat til dagen.
 // Resultaterne står i g.intl.results (kind 'wcq'/'copa'), g.intl.cont (Copa-tabellerne) og g.intl.ofcq (Oceaniens grupper og finale).
@@ -20,6 +20,7 @@ import { cmLeaguePairs } from './cmFixtures';
 import { msvcQsort } from './engine/grid/subs';
 import { rng, rand90cfc0Of } from './rng';
 import { cmFinalsDay } from './cmIntlFinals';
+import { cmDate } from './cmCalendar';
 
 export const PRERUN_YEAR = 2001;
 const OFC_FINAL_DAYS = [170, 174];
@@ -42,10 +43,64 @@ function book(t: Record<number, IntlRow>, a: number, b: number, hg: number, ag: 
 // update_for_date 0x91f3d0: i år 2001 (0x91f486) laves kampene den første dag (forkørslens 1/1): League::create_fixtures 0x6835c0 for A (+0x44 = 0xff)
 // og B (+0x44 = 0), ét ben, +0x40 = 2000 (cmFixtures.ts cmLeaguePairs – blandingen 0x686a70 med spillets frø og rand(30000) pr. gruppe).
 // Finalen advance_stage 0x91f0d0 → 0x91f800: Cup_Stage(B's nr. 1, A's nr. 1) ude og hjemme, 20/6 og 24/6 (0x521eb0).
-// Kampenes dage pr. gruppe og skemarække er målt (oraklet s1-3.9.60-e1 fixtures_2001.tmp: +0x34 = rækken); skemaet 0x91e2e0 (7/9/11/14/16 april,
-// tv-pladserne 0x68a1c0 art 3) flyttes af add_fixture 0x5aa680 ved oprettelsen – den flytning er *estimeret* (dagene er oraklets, ikke beregnet).
-const OFC_ROW_DAYS = [[96, 93, 100, 107, 113], [93, 107, 100, 103, 114]];
+// Kampenes dage (ofcDates nedenfor): skemaet 0x91e2e0 + tv-pladserne + add_fixture 0x5aa680/0x5ab510 – som oraklets fixtures_2001.tmp
+// (s1-3.9.60-e1: A [96, 93, 100, 107, 113], B [93, 107, 100, 103, 114] pr. række, +0x3a = 10, +0x24 = 105).
 const OFC_LAST_DAY = OFC_FINAL_DAYS[1];
+/** skemaet 0x91e2e0 → 0x68a160(s, række, dag, april, årstillæg 1, ugedag, tidspunkt, +0x40, 1): [dag, ugedag] pr. række (7/4 lør, 9/4 man, 11/4 ons,
+ *  14/4 lør, 16/4 man; ugedag 0 = mandag) */
+const OFC_SCHED: [number, number][] = [[7, 5], [9, 0], [11, 2], [14, 5], [16, 0]];
+/** tv-pladserne 0x68a1c0(s, række, k, ugedag, tidspunkt k + 1, art 3, flag): gruppe A (+0x44 = 0xff, flag 0x80) lør/tir/fre/søn/tir, B (0x100)
+ *  søn/ons/lør/man/ons – to pladser pr. række med samme ugedag */
+const OFC_TV = [[5, 1, 4, 6, 1], [6, 2, 5, 0, 2]];
+
+/** 0x54a2d0 på en dag i året 2001 (1/1-2001 er en mandag): den dag med ugedagen wd, der ligger højst 3 dage før eller efter */
+const nearDoy = (d: number, wd: number) => { let x = wd - (d % 7); if (x > 3) x -= 7; if (x < -3) x += 7; return d + x; };
+
+/** Kampenes dage for én gruppe (League::create_fixtures 0x6835c0 på 1/1-2001, FIXTURE_MANAGER-dagen 0):
+ *  1. hver kamp på sin skemarækkes dag (0x68a160: Date(dag, april, 2001, ugedag)) → add_fixture(kampen, 1);
+ *  2. 0x683e6d: for hver række med tv-art 3 move_fixtures_for_tv 0x685640(rækkens dag E): listen = rækkens kampe på E (0x5abd90, oprettelses-
+ *     rækkefølgen); pr. tv-plads point 50 (100 for værtsnationens kamp – 390 har ingen vært), den første med flest; den flyttes til D = ugedagen
+ *     nærmest E (0x5abc30) → add_fixture(kampen, 1);
+ *  add_fixture 0x5aa680: højst 10 sammenstød pr. kald udefra; 0x5ad780(F, flag 0): et andet af holdenes kampe dagen før/samme dag/dagen efter
+ *  (0x5adea5 – landsholdene har ingen andre kampe; stadionreglen 0x5adfbf gælder ikke 390 [0x9cf76c]) → kode = dens type 10 ≥ kampens 10 → kampen
+ *  selv flyttes (0x5ab510) og lægges igen. 0x5ab510 type 10: vinduet [F − 3, F + 7], to gennemgange (anden med flag: også dag −2) × ugedagene
+ *  ons, tir · lør, søn · man, tor, fre × cur i 4-dages skridt, så længe slut > cur: D = ugedagen nærmest cur, i dag + 2 ≤ D ≤ slut, uden sammenstød;
+ *  ellers max(F, i dag) + 2. */
+function ofcDates(ps: { row: number; home: number; away: number }[], gi: number): number[] {
+  const day = ps.map((p) => dayNum(cmDate(OFC_SCHED[p.row][0], 3, PRERUN_YEAR, OFC_SCHED[p.row][1])) - dayNum(`${PRERUN_YEAR}-01-01`));
+  const today = 0;
+  const clash = (i: number, D: number, flag: boolean) => ps.some((o, j) => j !== i && (o.home === ps[i].home || o.home === ps[i].away || o.away === ps[i].home
+    || o.away === ps[i].away) && (Math.abs(day[j] - D) <= 1 || (flag && day[j] === D - 2)));
+  const findNewDate = (i: number) => {
+    const F = day[i], start = F - 3, last = F + 7;
+    for (let pass = 0; pass < 2; pass++) for (const grp of [[2, 1], [5, 6], [0, 3, 4]]) for (const wd of grp) {
+      for (let cur = start; last > cur; cur += 4) {
+        const D = nearDoy(cur, wd);
+        if (today + 2 > D || D > last) continue;
+        if (!clash(i, D, pass === 1)) { day[i] = D; return; }
+      }
+    }
+    day[i] = Math.max(F, today) + 2;
+  };
+  let guard = 0;
+  const place = (i: number, reset: boolean) => {
+    if (reset) guard = 0;
+    // 0x5aa935: koden (den anden kamps type 10) ≥ kampens 10 (+0x3a, oraklets fixtures_2001.tmp) → kampen selv flyttes og lægges igen
+    if (guard < 10 && clash(i, day[i], false)) { guard++; findNewDate(i); place(i, false); }
+  };
+  ps.forEach((_, i) => place(i, true));
+  OFC_SCHED.forEach(([d, wd], r) => {
+    const E = dayNum(cmDate(d, 3, PRERUN_YEAR, wd)) - dayNum(`${PRERUN_YEAR}-01-01`);
+    let list = ps.map((_, i) => i).filter((i) => ps[i].row === r && day[i] === E);
+    for (let k = 0; k < 2 && list.length; k++) {
+      const best = list[0];
+      day[best] = nearDoy(E, OFC_TV[gi][r]);
+      place(best, true);
+      list = list.slice(1);
+    }
+  });
+  return day;
+}
 
 /** puljen 0x91fa80 sorteret (0x4b07d0: omdømmet faldende, MSVC-qsort) – null = ikke 10 hold (0x91fce0: ingen turnering) */
 function ofcPool(g: GameState): number[] | null {
@@ -72,7 +127,8 @@ function ofcDraw(g: GameState): OfcQual | null {
   groups.forEach((grp, gi) => {
     const ps = cmLeaguePairs({ comp: 390, clubs: grp, year: PRERUN_YEAR - 1, legs: 1, rows: 5, flags: 3, b44: gi - 1,
       seed: g.seed ?? 0, stadium: () => undefined, near: () => undefined, rand: rand90cfc0Of(() => rng.next()) });
-    for (const p of ps) fx.push([OFC_ROW_DAYS[gi][p.row], p.home, p.away]);
+    const days = ofcDates(ps, gi);
+    ps.forEach((p, i) => fx.push([days[i], p.home, p.away]));
   });
   // dagens kampe: gruppe A før B, i oprettelsesrækkefølgen (stabil sortering)
   fx.sort((x, y) => x[0] - y[0]);
