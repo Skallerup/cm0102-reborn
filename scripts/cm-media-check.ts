@@ -71,6 +71,8 @@ function runTs(k: Case): Out {
 }
 
 const cases: Case[] = [];
+// TYPES=8,… : historietyperne (standard 2,0 – fixturen); 8 = 0x4190d0 @0x4194e0 (igen for sent til træning)
+const TYPES = (process.env.TYPES ?? '2,0').split(',').map((x) => parseInt(x));
 const media = m.u32(0xb6b7c8), nStaff = m.s32(G.STAFF_COUNT), human = m.s32(G.STAFF_COUNT) - 16;
 let pl = 0;
 for (let id = 0; id < nStaff; id++) {
@@ -81,12 +83,12 @@ for (let id = 0; id < nStaff; id++) {
   const hum = m.s32(m.u32(club + 0xcf)) >= human;
   // SAMPLE=n: hver n'te computerspiller (standard 25 – fixturen); mindre = flere grene af 0x741020/0x736c00
   if (!hum && pl++ % Number(process.env.SAMPLE ?? 25) !== 0) continue;
-  for (const type of [2, 0]) for (const seed of [1, 2, 3]) cases.push({ adr: 0x72c1f0, ecx: media, args: [st, club, type], seed: seed + id * 7 });
+  for (const type of TYPES) for (const seed of [1, 2, 3]) cases.push({ adr: 0x72c1f0, ecx: media, args: [st, club, type], seed: seed + id * 7 });
   if (hum) {
     // oraklet kører på ferie (assistenten styrer – 0x600a50(klub, 0) = 0): samme kald med ferien slået fra (HM-posten +0x9a01 = 0, cmHoliday.ts)
     const hm = m.u32(0xb63c98), post = (m.u32(hm) + (m.s32(m.u32(club + 0xcf)) - nStaff + 16) * 0xa6ef + 0x9a01) >>> 0;
     const pre: [number, number][] = [0, 1, 2, 3].map((i) => [post + i, 0]);
-    for (const type of [2, 0]) for (const seed of [1, 2, 3, 4, 5, 6]) cases.push({ adr: 0x72c1f0, ecx: media, args: [st, club, type], seed: seed + id * 11, pre });
+    for (const type of TYPES) for (const seed of [1, 2, 3, 4, 5, 6]) cases.push({ adr: 0x72c1f0, ecx: media, args: [st, club, type], seed: seed + id * 11, pre });
   }
   cases.push({ adr: 0x546ab0, ecx: 0, args: [st, club], seed: 1 });
 }
