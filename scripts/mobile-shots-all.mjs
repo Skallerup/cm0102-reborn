@@ -51,7 +51,7 @@ const routes = [
   { name: 'staff' }, { name: 'staff', id: staffId }, { name: 'finance' }, { name: 'club' }, { name: 'club', id: other }, { name: 'board' }, { name: 'assistant' },
   { name: 'history' }, { name: 'clubhistory' }, { name: 'awards' }, { name: 'jobs' }, { name: 'managers' }, { name: 'find' }, { name: 'nations' }, { name: 'leagues' },
   { name: 'nation', id: nation }, { name: 'options' }, { name: 'help' }, { name: 'coefficients' }, { name: 'compare' }, { name: 'fiforules' }, { name: 'press' },
-  { name: 'profile' }, { name: 'ranking' }, { name: 'community' }, { name: 'benchmark' }, { name: 'sr' }, { name: 'report', id: mid }, { name: 'match', id: mid }, { name: 'matchday' },
+  { name: 'profile' }, { name: 'ranking' }, { name: 'community' }, { name: 'benchmark' }, { name: 'report', id: mid }, { name: 'match', id: mid }, { name: 'matchday' },
 ];
 const tabSel = '.cx-tabrow button, .cx-subrow button, .shell.cx .main .tabs button, .cx-tools .tabs button';
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
