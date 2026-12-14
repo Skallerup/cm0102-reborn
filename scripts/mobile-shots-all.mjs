@@ -5,7 +5,8 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { boot } from './lib/mobileBoot.mjs';
 
-const OUT = `${homedir()}/cm0102-engine/mobile-shots/all`;
+// DB=modern: 2026/27-databasen → mobile-shots/all-2627
+const OUT = `${homedir()}/cm0102-engine/mobile-shots/${process.env.DB === 'modern' ? 'all-2627' : 'all'}`;
 mkdirSync(OUT, { recursive: true });
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 const PV = { width: 390, height: 844 }, LV = { width: 844, height: 390 }, DV = { width: 1440, height: 900 };
@@ -27,7 +28,7 @@ const audit = (page) => page.evaluate(() => {
   for (const el of document.querySelectorAll('.shell button, .shell [role=button], .modal button, .shell select, .shell input:not([type=hidden])')) {
     if (!vis(el)) continue; const r = el.getBoundingClientRect();
     if (r.bottom < 0 || r.top > window.innerHeight) continue;
-    if (r.height < 30 && r.width > 0) { small++; if (ex.length < 3) ex.push((el.textContent || el.className || '').toString().trim().slice(0, 14) + '@' + Math.round(r.height)); }
+    if (r.height < 30 && r.width > 0) { small++; if (ex.length < 3) ex.push((el.textContent || '').toString().trim().slice(0, 14) + '[' + el.tagName.toLowerCase() + '.' + String(el.className).split(' ').join('.') + ']@' + Math.round(r.height)); }
   }
   for (const el of document.querySelectorAll('.shell *, .modal *')) {
     if (!vis(el) || el.children.length) continue; const cs = getComputedStyle(el);

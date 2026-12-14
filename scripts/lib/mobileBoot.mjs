@@ -29,7 +29,7 @@ export async function boot({ dsf = 2, size = { width: 1440, height: 900 }, onSta
   await page.waitForSelector('.cxs [data-field=new]');
   await st('start-01-menu');
   await page.locator('[data-field=database]').click();
-  await page.locator('[data-field="db-3.9.60"]').click();
+  await page.locator(process.env.DB === 'modern' ? '[data-field="db-modern"]' : '[data-field="db-3.9.60"]').click();
   await page.locator('[data-field=settings]').click(); await page.waitForSelector('.cxs-settings'); await st('start-settings'); await page.locator('.cx-foot .cx-back').click();
   await page.locator('[data-field=restore]').click(); await page.waitForSelector('[data-saves]'); await st('start-restore'); await page.locator('.cx-foot .cx-back').click();
   await page.waitForSelector('[data-field=new]');
