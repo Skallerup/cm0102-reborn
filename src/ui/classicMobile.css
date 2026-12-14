@@ -185,8 +185,8 @@
   .cx-head { gap: 2px; padding: 2px 6px; }
   .cx-tabrow button, .cx-subrow button { min-height: 24px; padding: 2px 8px; font-size: 13px; }
   .cx-tools, .cx-tools-inline, .cx-mt-tools { padding: 0 6px; gap: 3px; }
-  :root[data-skin='retro'] .cx-tools .cx-drop-btn, :root[data-skin='retro'] .cx-tools-inline .cx-drop-btn, :root[data-skin='retro'] .cx-mt-tools .cx-drop-btn { width: 118px; min-width: 0; height: 24px; min-height: 0; font-size: 12.5px; }
-  :root[data-skin='retro'] .cx-tools > button:not(.cx-drop-btn) { min-width: 0; min-height: 24px; }
+  :root[data-skin='retro'] .cx-tools .cx-drop-btn, :root[data-skin='retro'] .cx-tools-inline .cx-drop-btn, :root[data-skin='retro'] .cx-mt-tools .cx-drop-btn { width: 118px; min-width: 0; height: 32px; min-height: 0; font-size: 12.5px; }
+  :root[data-skin='retro'] .cx-tools > button:not(.cx-drop-btn) { min-width: 0; min-height: 32px; }
   .cx-sq-orig .cx-sq-head { font-size: 15px; padding: 1px 0 2px; }
   .cx-backnext button { min-height: 26px; font-size: 14px; }
   .cx-foot { padding-top: 2px; padding-bottom: 2px; gap: 2px; }
@@ -266,4 +266,31 @@
   /* Rundeknapper med lang tekst (Quarter-final, Semi-final) blev skåret i venstre side – ombryd i stedet */
   :root[data-skin='retro'] .cx-listpanel.cx-ko .cx-tbl .cx-rowbtn { width: auto; max-width: none; white-space: nowrap; padding: 0 4px; }
   :root[data-skin='retro'] .cx-listpanel.cx-ko .cx-tbl td.btn-col { width: auto; }
+}
+/* Save Game: "Create profile – save in the cloud" blev skåret over to linjer i en for lav knap */
+@media (max-width: 860px) and (min-height: 501px) {
+  .cx-savegame .cx-sv-dir .cx-greybtn { height: auto; min-height: 44px; padding: 6px 10px; line-height: 1.2; white-space: normal; }
+  .gs-range input[type='range'] { min-height: 32px; }
+  .shell.cx input[type='checkbox'], .shell.cx input[type='radio'] { width: 24px; height: 24px; }
+  .shell.cx label:has(> input[type='checkbox']), .shell.cx label:has(> input[type='radio']) { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; }
+}
+/* Gennemgang 14/12: liggende – knapper mindst 32 px tryk-areal (var 24–27 px), checkbox/radio mindst 24 px */
+@media (max-height: 500px) and (orientation: landscape) {
+  .cx-tabrow button, .cx-subrow button { min-height: 32px; }
+  .cx-backnext button { min-height: 32px; }
+  .cx-title { min-height: 38px; }
+  :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-tac-num { min-height: 32px; }
+  .cx-pager-line button { min-height: 32px; min-width: 32px; }
+  .gs-range input[type='range'] { min-height: 32px; }
+  :root[data-skin='retro'] .shell.cx .main :is(.cx-greybtn, button.cx-grey, .cx-drop-btn, .cx-tac-last), :root[data-skin='retro'] .shell.cx .main input:not([type=checkbox]):not([type=radio]):not([type=range]) { min-height: 32px; height: auto; }
+  :root[data-skin='retro'] .cx-tools .cx-drop-btn, :root[data-skin='retro'] .cx-tools-inline .cx-drop-btn, :root[data-skin='retro'] .cx-mt-tools .cx-drop-btn { height: 32px; }
+  .cx-title .cx-action :is(.cx-drop-btn, .cx-funds, .cx-take) { height: 32px; }
+  :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-drop-btn, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-greybtn, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-rowbtn { min-height: 32px; }
+  .shell.cx .main .tabs button, .cx-gameopt button, .cx-gameopt select, .cx-set-seg button, .shell.cx .main button.small, .cx-pidlg-pick, .gs-i { min-height: 32px; }
+  .modal button, .modal select, .modal input:not([type=checkbox]):not([type=radio]) { min-height: 32px; }
+  /* lille ▸-knap i rækker: synlig 22 px, tryk-areal 32 px via usynlig ramme */
+  .cx-menu-btn { position: relative; width: 22px; height: 22px; }
+  .cx-menu-btn::after { content: ''; position: absolute; inset: -5px; }
+  input[type='checkbox'], input[type='radio'] { width: 24px; height: 24px; }
+  label:has(> input[type='checkbox']), label:has(> input[type='radio']) { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; }
 }
