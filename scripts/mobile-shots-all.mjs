@@ -84,6 +84,7 @@ async function drops(r, name) {
     await go(r); await page.setViewportSize(PV); await wait(800);
     const n = await page.locator('.cx-tools .cx-drop-btn, .cx-title .cx-drop-btn').count();
     for (let i = 0; i < Math.min(n, 6); i++) {
+      if (i > 0) { await go({ name: 'inbox' }); await wait(300); } // en åben rullemenu fra forrige runde ligger ellers over nabo-knapperne
       await go(r); await wait(600); await clean(page);
       const b = page.locator('.cx-tools .cx-drop-btn, .cx-title .cx-drop-btn').nth(i);
       const lb = ((await b.textContent()) || '').trim();

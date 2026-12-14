@@ -332,7 +332,7 @@ function CxTournament({ tour }: { tour: IntlTournament }) {
       {tour.ko.length > 0 && (
         <>
           <div className="cx-subtitle">{t('intl.knockout')}</div>
-          <div className="cx-tbl-wrap cx-listpanel"><table className="cx-tbl"><tbody>{tour.ko.map((k, i) => (
+          <div className="cx-tbl-wrap cx-listpanel cx-ko"><table className="cx-tbl"><tbody>{tour.ko.map((k, i) => (
             <tr key={i}><td className="btn-col"><span className="cx-rowbtn">{t(`stage.${k.stage}`)}</span></td><td style={{ textAlign: 'right' }}><CxNat n={k.a} /></td>
               <td className="c-val">{k.hg !== undefined ? <IntlKoScore tour={tour} k={k} text={`${k.hg} - ${k.ag}${k.pens ? ` (${t('intl.pens')})` : ''}`} /> : 'v'}</td><td><CxNat n={k.b} /></td></tr>
           ))}</tbody></table></div>
