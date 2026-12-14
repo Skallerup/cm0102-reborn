@@ -373,8 +373,12 @@ export function* spawnDueRegensGen(): DayGen {
     // 0x7abac0 på den pensioneredes plads: pegerne til ham følger pladsen (movePersonRefs – klubberne/formændene før 0x7a6f10's 0x547d90/0x547a10,
     // personernes +0x1c..+0x30 samlet efter dagens regens)
     const mv = new Map<number, number>();
-    for (const { q, rec, key } of cmRegenDue(g)) spawnCmRegen(rec, q.id, q.s, q.mem, q.rel, key, mv);
+    // positionslisternes poster (0x83a780/0x844300: staff-id'er) peger ligeledes på pladsen – til næste opbygning står regen'en dér
+    // (g.cmPosLists' nøgle: spillerens id / −1 − stabens id; før forsvandt posten, når den pensionerede var væk – exact-posnomem 14/12)
+    const pmv = new Map<number, number>();
+    for (const { q, rec, key } of cmRegenDue(g)) pmv.set(q.st ? -1 - q.id : q.id, spawnCmRegen(rec, q.id, q.s, q.mem, q.rel, key, mv));
     movePersonRefs(g, mv, true);
+    if (pmv.size && g.cmPosLists) for (const L of [...g.cmPosLists.a, ...g.cmPosLists.b]) for (let i = 0; i < L.length; i += 3) { const t = pmv.get(L[i]); if (t !== undefined) L[i] = t; }
   });
   // (cmStaffRetire.ts) 0x7a66bd: reservepuljens poster ud over 2 til aktive spillere på 31+
   if (originalRegens() && g.cmNpRes) yield* cmNpAssignGen(g);
@@ -382,7 +386,7 @@ export function* spawnDueRegensGen(): DayGen {
 
 /** 0x7abac0: en regen af puljens spillerpost rec på den pensioneredes plads (cmRegen.ts cmRegenPlan): spillerpostens bytes arves (de 13 af
  *  0x7ac76e–0x7ace62 nye), staffpostens egenskaber er køpersonens (s). Puljeposter uden de interne (gemte spil fra før 25/11): spillets profil */
-function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[], mem?: number, rel?: number[], key?: number, mv?: Map<number, number>) {
+function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[], mem?: number, rel?: number[], key?: number, mv?: Map<number, number>): number {
   const g = gs();
   const plan = cmRegenPlan(g, rec, slot);
   const r = new Rng(hash(g.seed, slot, dayNo(g.date), rec.pa, 0x7abac0));
@@ -437,6 +441,7 @@ function spawnCmRegen(rec: RegenSeed, slot: number, s?: number[], mem?: number, 
   // 0x7acf11: 0x547a10(formand, regen, 0) – formandens yndlingsperson (cmRegenPlan.chairFav)
   if (plan.chairFav && club) chairAddFav(g, club.id, personKey(p), false, () => 0);
   if (p.club && isHumanClub(p.club)) asOwner(p.club, () => knowFull(p.id));
+  return p.id;
 }
 const dayNo = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
 
