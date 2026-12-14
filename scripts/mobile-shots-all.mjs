@@ -32,7 +32,7 @@ const audit = (page) => page.evaluate(() => {
   }
   for (const el of document.querySelectorAll('.shell *, .modal *')) {
     if (!vis(el) || el.children.length) continue; const cs = getComputedStyle(el);
-    if (el.scrollWidth > el.clientWidth + 2 && (cs.overflowX === 'hidden' || cs.textOverflow === 'ellipsis') && el.textContent.trim().length > 0) { clip++; if (ex.length < 6) ex.push('clip:' + el.textContent.trim().slice(0, 16)); }
+    if (el.scrollWidth > el.clientWidth + 2 && (cs.overflowX === 'hidden' || cs.textOverflow === 'ellipsis') && el.textContent.trim().length > 0) { clip++; if (ex.length < 6) ex.push('clip:' + el.textContent.trim().slice(0, 16) + '[' + el.tagName.toLowerCase() + '.' + String(el.className).split(' ').join('.') + '<' + String(el.parentElement.className).split(' ')[0] + ']'); }
   }
   if (small) out.push('small=' + small); if (clip) out.push('clip=' + clip); return out.concat(ex);
 });

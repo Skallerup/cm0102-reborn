@@ -242,3 +242,20 @@
   .cx-gameopt button, .cx-gameopt select, .cx-set-seg button { min-height: 32px; }
   .modal button, .modal select, .modal input:not([type=checkbox]):not([type=radio]) { min-height: 32px; }
 }
+/* Dialogerne Bid, Discipline, Transfer status, Player instructions, Offer contract: felterne var 26 px – nu mindst 32 px (stående) */
+@media (max-width: 860px) and (min-height: 501px) {
+  .cx-ts-opt, .cx-neg-static, .cx-neg-type, .cx-bid-tog { min-height: 32px; }
+  :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-tac-num { min-height: 32px; }
+  .cx-bid-setval, .cx-bid-setmax { display: inline-block; min-height: 32px; line-height: 32px; }
+  .cx-side > .cx-mob-news { min-height: 32px; }
+  .shell.cx .main button.small, .cx-pidlg-pick, .gs-i { min-height: 32px; }
+}
+/* afskåret tekst (ellipsis) → ombrydes: Training-position, International → Results (turnering · runde), Find-listernes ligenavne */
+@media (max-width: 860px) and (min-height: 501px) {
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th):is(.col-pos, .c-cyan):not(.btn-col) { white-space: normal; overflow: visible; text-overflow: clip; max-width: none; line-height: 1.1; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-pos { max-width: 64px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl td { vertical-align: middle; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-val { max-width: 60px; }
+  .cx-find-row { align-items: start; }
+  .cx-find-name, .cx-find-b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.1; }
+}
