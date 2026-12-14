@@ -14,6 +14,7 @@ import { cmActive, cmRand } from './cmPlayerData';
 import { CM_LEAGUE_CUT, cmCalendarOn, cmFaCupDate, cmFindNewDate, cmLeagueSchedule, cmPlaceFixture } from './cmCalendar';
 import { cmEuroFinished, cmEuroResult } from './cmEurope';
 import { CM_CUP_ENTRANTS, FA_ENTRANTS, cmCupDrawDate, cmCupHome, cmCupRoundFlags, cmCupRoundMatchFlags, cmSortRoundTeams, cmCupKey, cmCupRound, cmCupRoundShape, cmFaCupEntrants, cmFlagsOf, cmLeagueCupEntrants, cmLeagueCupStructure, LC_ENTRANTS, cmRandomizeRound, cmVansEntrants, cmSweGroups, cmSweGroupKey } from './cmCups';
+import { cmMapFixtureTree } from './cmEuroDraw';
 import { CM_CUP_TABLES } from './data/cmCupTables';
 import { nation01 } from './cmFitness';
 import { registerPrerun } from './cmPrerun';
@@ -662,11 +663,13 @@ function cmFaCupCompDay(g: GameState, comp: Competition): void {
     // (+0x0b & 4 → 0x51d9f0 er ikke porteret – ingen af de porterede landes runder har den)
     const seed = m.cmSeed as number[] | undefined;
     const f0d = cmCupRoundMatchFlags(key, year, r);
-    // (5/12) +0x0d & 0x200 (Liga Cup R4/QF/SF): ingen lodtrækning (0x51c5e4 springer 0x51e220 over) – parringen er kamptræets map_fixture_tree
-    // 0x518790 (0x518fb1–0x5190f6): forrige rundes kamp i (i rækkefølge) får kamp rand(rundens +0x1a) i runden, første ledige side (+0xa = a, så
-    // +0xc = b), ellers næste kamp (rundt). Kun runder uden nye hold (+0x1c = 0) og uden oversiddere.
-    const pairs = f0d & 0x200 && shape[2] === 0 && !bye.length && pool.length === prev.length && pool.length === 2 * ties
-      ? cmTreePairs(pool, ties, cmRand(g.seed ?? 0, 0x518790, year, r))
+    // (5/12, 14/12) +0x0d & 0x200 (Liga Cup R4/QF/SF): ingen lodtrækning (0x51c5e4 springer 0x51e220 over) – parringen er kamptræet, som
+    // Cup_Stage 0x522e00 bygger ved oprettelsen: de hjemlige pokaler kalder den med arg 11 = 0 (Liga Cup'en 0x56bb94, Cup 0x514e14/0x5162a4/
+    // 0x5173c4 …) → map_fixture_tree 0x518790 (cmEuroDraw.cmMapFixtureTree) over hele rundetabellen. Kun runder uden nye hold (+0x1c = 0) og
+    // uden oversiddere, når forrige runde har tabellens antal kampe.
+    const tree = f0d & 0x200 && shape[2] === 0 && !bye.length && pool.length === prev.length && pool.length === 2 * ties ? cmCupTreeShape(key, year, m) : null;
+    const pairs = tree && tree.ties[r - 1] === ties && tree.ties[r - 2] === pool.length
+      ? cmTreePairs(pool, r, tree.ties, tree.flags, cmRand(g.seed ?? 0, 0x518790, year, 0))
       : f0d & 0x400
       ? cmSortRoundTeams(pool, ties, (c) => { const i = ent.indexOf(c); return i >= 0 ? seed?.[i] ?? 0 : 0; }, cmRand(g.seed ?? 0, 0x51d2d0, year, r),
         !!(cmCupRoundFlags(key, year, r) & 4), (c) => g.clubs[c]?.nation, alone)
@@ -682,19 +685,27 @@ function cmFaCupCompDay(g: GameState, comp: Competition): void {
   }
 }
 
-/** map_fixture_tree 0x518790 (0x518fb1–0x5190f6) for en runde med fast parring (+0x0d & 0x200): forrige rundes kampe i rækkefølge – kamp i's
- *  vinder (`pool[i]`) får kamp j = rand(ties) i runden; er side a (+0xa) optaget, side b (+0xc); er begge optaget, j + 1 (rundt). Side a er
- *  hjemme (set_home_teams_for_round 0x51e870 med +0x0b = 0 bytter ikke). */
-export function cmTreePairs(pool: number[], ties: number, rand: (n: number) => number): [number, number][] {
-  const slots: [number | null, number | null][] = Array.from({ length: ties }, () => [null, null]);
-  for (const c of pool) {
-    const j0 = rand(ties);
-    for (let j = j0, n = 0; n < ties; j = (j + 1) % ties, n++) {
-      if (slots[j][0] === null) { slots[j][0] = c; break; }
-      if (slots[j][1] === null) { slots[j][1] = c; break; }
-    }
+/** Cup_Stage's rundetabel til kamptræet: kampe (+0x1a) og +0x0d pr. runde (Liga Cup'en efter antallet i Europa – create_round_table 0x56c570) */
+function cmCupTreeShape(key: string, year: number, m: Record<string, unknown>): { ties: number[]; flags: number[] } | null {
+  const n = m.roundsTotal as number;
+  const ties: number[] = [], flags: number[] = [];
+  for (let k = 1; k <= n; k++) {
+    const sh = key === 'ENG_LC' ? cmLeagueCupStructure(year, (m.cmLcK as number | undefined) ?? 0)?.[k - 1] : cmCupRoundShape(key, year, k);
+    if (!sh) return null;
+    ties.push(sh[1]); flags.push(cmCupRoundMatchFlags(key, year, k));
   }
-  return slots.map(([a, b]) => [a ?? -1, b ?? -1] as [number, number]);
+  // en runde med flere kampe end næste rundes pladser fylder 0x518790 videre i runden efter (0x518fb1) – ikke porteret, ingen tabel gør det
+  return ties.every((t, k) => k === 0 || ties[k - 1] <= 2 * t) ? { ties, flags } : null;
+}
+
+/** runde r (1-baseret) med fast parring (+0x0d & 0x200) efter kamptræet map_fixture_tree 0x518790 (cmMapFixtureTree, hele tabellen med én
+ *  talrække som ved Cup_Stage-oprettelsen): forrige rundes kamp t's vinder (`pool[t]`) står på træets plads – næste rundes 0x200 → kamp t/2,
+ *  siden efter rand(2) (optaget → den anden). Side a er hjemme (set_home_teams_for_round 0x51e870 med +0x0b = 0 bytter ikke). */
+export function cmTreePairs(pool: number[], r: number, ties: readonly number[], flags: readonly number[], rand: (n: number) => number): [number, number][] {
+  const links = cmMapFixtureTree(ties, flags, rand)[r - 2];
+  const out = Array.from({ length: ties[r - 1] }, () => [-1, -1] as [number, number]);
+  pool.forEach((c, t) => { const l = links[t]; out[l.tie][l.a ? 0 : 1] = c; });
+  return out;
 }
 
 /** etapenavnene for SWE's hovedrunder (runde-id 30, 40, 50, 120, 130, 150) */
