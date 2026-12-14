@@ -49,6 +49,8 @@ import { emptyRow, finalOrder, newFixture, sortTable } from './competitions';
 import { cmVirtualOn } from './cmVirtual';
 import { clubRepMem, nationRepMem } from './cmPlayerData';
 import { msvcQsort } from './engine/grid/subs';
+import { cmDrawPhase1Groups } from './cmEuroDraw';
+import { cmLeaguePairs } from './cmFixtures';
 
 export const cmEuroOn = (g: GameState): boolean => cmCalendarOn(g);
 
@@ -799,20 +801,21 @@ export function cmEuroGroupsDaily(g: GameState): void {
   }
 }
 
-function createGroup(g: GameState, c: Competition, key: string, gi: number, clubs: number[], days: number[], stageBase: number): void {
+function createGroup(g: GameState, c: Competition, key: string, gi: number, clubs: number[], days: number[], stageBase: number, b44: number): void {
   c.groups ??= {};
   c.groups[key] = clubs.map(emptyRow);
-  // 4 hold, dobbelt turnering: 6 spilledage (parringen er spillets cirkelmetode)
-  const [a, b, cc, d] = clubs;
-  const single: [number, number][][] = [[[a, d], [b, cc]], [[cc, a], [d, b]], [[a, b], [cc, d]]];
-  const rounds = [...single, ...single.map((r) => r.map(([h, w]) => [w, h] as [number, number]))];
-  rounds.forEach((pairs, ri) => {
-    for (const [h, w] of pairs) {
-      if (h === undefined || w === undefined) continue;
-      const f = newFixture(c.id, iso(metaOf(c).year, days[ri]), h, w, ri + 1, { stage: `G${key}`, slot: 2, cm: { w30: 0, w32: stageBase + gi, b34: ri, b3a: 8, f38: 0 } });
-      cmPlaceFixture(g, f);
-    }
+  // gruppen er en League (0x68b100): klubrækkerne efter klub-id, League::create_fixtures 0x6835c0 (cmFixtures.cmLeaguePairs) med CL's
+  // parametre (exact-cl 14/12, oraklets 22/8-01: turnering 326, +0x3c = 2 ben, +0xa9 = 6 rækker, +0xd9 = 8, +0x40 = året, +0x44 = b44) –
+  // 0x686a70 trækker rand(30000) pr. gruppe; skemarækken (0x68a030, 326: 0 1 2 4 5 3) = spilledagen
+  const pairs = cmLeaguePairs({
+    comp: 326, clubs: clubs.slice().sort((a, b) => a - b), year: metaOf(c).year, legs: 2, rows: 6, flags: 8, b44, seed: g.seed ?? 0,
+    stadium: (x) => { const s = g.cmCrowd?.[x]?.[3]; return s !== undefined && s >= 0 ? s : undefined; },
+    near: (s) => g.cmStadNear?.[s], rand: (n) => rng.rand90(n),
   });
+  for (const p of pairs) {
+    const f = newFixture(c.id, iso(metaOf(c).year, days[p.row]), p.home, p.away, p.row + 1, { stage: `G${key}`, slot: 2, cm: { w30: 0, w32: stageBase + gi, b34: p.row, b3a: 8, f38: 0 } });
+    cmPlaceFixture(g, f);
+  }
 }
 
 /** fordel holdene i grupper á 4: én fra hvert seedningslag, lande (og 1. gruppespils grupper) adskilt når det kan lade sig gøre */
@@ -833,12 +836,16 @@ function drawStep(g: GameState, c: Competition, key: string, table: string, idx:
   const m = metaOf(c);
   if (table === 'CLG1') {
     // draw_phase1_groups 0x585290: 32 hold i 4 seedningslag à 8
-    const sorted = teams.slice().sort((a, b) => seedOf(g, b) - seedOf(g, a));
-    const pots = [0, 1, 2, 3].map((p) => sorted.slice(p * 8, p * 8 + 8));
-    const groups = drawGroups(pots, 8, (cl, grp) => grp.some((o) => nationOf(g, o) === nationOf(g, cl)));
+    // (exact-cl 14/12) instruktion for instruktion (cmEuroDraw.ts, skygget mod oraklets 22/8-01: 109/109 rand, grupperne ens): holdene i
+    // spillets rækkefølge (de 16 direkte, så Q3-vinderne), +0x1df = indgangsrunden (G1 1, Q3 2, Q2 3, Q1 4), +0x80 omdømmet, +0x53 landet
+    const codeOf = (x: number) => (m.entry.G1?.includes(x) ? 1 : m.entry.Q3?.includes(x) ? 2 : m.entry.Q2?.includes(x) ? 3 : 4);
+    const drawn = cmDrawPhase1Groups(teams.map((x) => ({ club: x, code: codeOf(x), rep: clubRepMem(g, x), nation: nationOf(g, x) })), (n) => rng.rand90(n));
+    // under 32 hold: originalen viser en fejlboks og laver ingen grupper (0x5853ba) – spillet fordeler dem som før
+    const groups = drawn ? drawn.map((grp) => grp.filter((x) => x >= 0))
+      : drawGroups([0, 1, 2, 3].map((p) => teams.slice().sort((a, b) => seedOf(g, b) - seedOf(g, a)).slice(p * 8, p * 8 + 8)), 8, (cl, grp) => grp.some((o) => nationOf(g, o) === nationOf(g, cl)));
     const days = dates(m.year, 'CLG1');
     // 0x585290 (0x5857f8–0x585810): hvert hold i 1. gruppespil får 1.800.000 (Prize) og et koefficientpoint
-    groups.forEach((grp, gi) => { createGroup(g, c, G1[gi], gi, grp, days[gi], 1085); for (const x of grp) { cmEuroAddPoints(g, x, 1); compHooks.prize?.(x, 1_800_000); } });
+    groups.forEach((grp, gi) => { for (const x of grp) { cmEuroAddPoints(g, x, 1); compHooks.prize?.(x, 1_800_000); } createGroup(g, c, G1[gi], gi, grp, days[gi], 1085, gi); });
     c.stage = 'G';
     // 0x585920–0x585a86: Q3-taberne til UEFA Cup'en (+0x1db = [0x9cf6f0]) og UEFA Cup'ens set_predicted_positions
     uefaAdd(g, stageTies(c, 'Q3').map(loserOf));
@@ -860,7 +867,7 @@ function drawStep(g: GameState, c: Competition, key: string, table: string, idx:
     }
     const days = dates(m.year, 'CLG2');
     // 0x585ab0 (0x58605a–0x586072): 2. gruppespil 1.200.000 pr. hold
-    groups.forEach((grp, gi) => { createGroup(g, c, G2[gi], gi, grp, days[gi], 1093); for (const x of grp) { cmEuroAddPoints(g, x, 1); compHooks.prize?.(x, 1_200_000); } });
+    groups.forEach((grp, gi) => { for (const x of grp) { cmEuroAddPoints(g, x, 1); compHooks.prize?.(x, 1_200_000); } createGroup(g, c, G2[gi], gi, grp, days[gi], 1093, 8 + gi); });
     c.stage = 'G2';
     // 0x586282–0x586311: 1. gruppespils treere til UEFA Cup'en (firerne −1 – cmClubEuroComp) og UEFA Cup'ens set_predicted_positions
     uefaAdd(g, G1.map((k) => groupOrder(c, k)[2]).filter((x) => x !== undefined));
