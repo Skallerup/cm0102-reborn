@@ -2,7 +2,7 @@
 // 109/109 lodtrækningstal, 8 grupper ens). Her originalens regler med en fast talrække: ét hold pr. seedningslag i hver gruppe, landsparrene
 // på hver sin tv-dag (A–D / E–H), qsort 0x586f60 (kode, så omdømme) bestemmer lagene, og CL-gruppens kampe (0x6835c0, turnering 326).
 import { describe, expect, it } from 'vitest';
-import { cmDrawPhase1Groups, cmDrawPhase2Groups, cmDrawQuarterFinals, type CmPhase1Entry, type CmPhase2Entry } from '../src/game/cmEuroDraw';
+import { cmCupTree, cmDrawPhase1Groups, cmDrawPhase2Groups, cmDrawQuarterFinals, type CmPhase1Entry, type CmPhase2Entry } from '../src/game/cmEuroDraw';
 import { cmLeaguePairs } from '../src/game/cmFixtures';
 
 const lcg = (s: number) => (n: number) => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return (s >>> 16) % n; };
@@ -85,5 +85,23 @@ describe('cmDrawQuarterFinals (0x586330)', () => {
     let k = 0;
     expect(cmDrawQuarterFinals(T, () => seq[k++])).toEqual([11, 2, 12, 1, 21, 32, 22, 31]);
     expect(k).toBe(7);
+  });
+});
+
+// exact-cltree 14/12: kamptræet 0x5241e0 – oraklet 13/3-02 (ph-6b4360-cl2-snap, vt14-shadow): rand(2) 1,0,0,0 og rand(1) 0,0 →
+// QF0 → SF1 a, QF1 → SF0 a, QF2 → SF0 b, QF3 → SF1 b; SF0 → F a, SF1 → F b
+describe('cmCupTree (0x5241e0)', () => {
+  const s = (l: { round: number; tie: number; a: boolean }) => `${l.round}:${l.tie}${l.a ? 'a' : 'b'}`;
+  it('Champions League 13/3-02 som oraklet', () => {
+    const seq = [1, 0, 0, 0, 0, 0], ns: number[] = [];
+    let k = 0;
+    const t = cmCupTree([4, 2, 1], [true, false, false], (n) => { ns.push(n); return seq[k++]; });
+    expect(ns).toEqual([2, 2, 2, 2, 1, 1]);
+    expect(t[0].map(s)).toEqual(['1:1a', '1:0a', '1:0b', '1:1b']);
+    expect(t[1].map(s)).toEqual(['2:0a', '2:0b']);
+  });
+  it('fast parring (0x200): t / 2 uden rand', () => {
+    const t = cmCupTree([4, 2, 1], [false, true, true], () => { throw new Error('rand'); });
+    expect(t[0].map(s)).toEqual(['1:0a', '1:0b', '1:1a', '1:1b']);
   });
 });

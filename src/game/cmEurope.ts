@@ -51,7 +51,8 @@ import { emptyRow, finalOrder, newFixture, sortTable } from './competitions';
 import { cmVirtualOn } from './cmVirtual';
 import { clubRepMem, nationRepMem } from './cmPlayerData';
 import { msvcQsort } from './engine/grid/subs';
-import { cmDrawPhase1Groups, cmDrawPhase2Groups, cmDrawQuarterFinals, type CmPhase2Entry } from './cmEuroDraw';
+import { cmCupTree, cmDrawPhase1Groups, cmDrawPhase2Groups, cmDrawQuarterFinals, type CmPhase2Entry, type CmTreeLink } from './cmEuroDraw';
+import { cmRandomizeRound } from './cmCups';
 import { cmLeaguePairs } from './cmFixtures';
 
 export const cmEuroOn = (g: GameState): boolean => cmCalendarOn(g);
@@ -609,7 +610,15 @@ function teamsFor(g: GameState, c: Competition, step: number): number[] | null {
     // advarselsnulstillingen 0x7e9180
     if (key === 'G2') return groupsDone(c, '1') ? G1.flatMap((k) => groupOrder(c, k).slice(0, 2)) : null;
     if (key === 'QF') return groupsDone(c, '2') ? G2.flatMap((k) => groupOrder(c, k).slice(0, 2)) : null;
-    return prev && decided(c, prev) ? [...entry, ...stageTies(c, prev).map((t) => t.winner!)] : null;
+    if (!prev || !decided(c, prev)) return null;
+    // kamptræet 0x5241e0 (exact-cltree): vinderen af forrige rundes kamp t på side a/b af den kamp, træet peger på (0x51b097) – rundens liste
+    // 0x51d2d0 = [kamp 0 a, kamp 0 b, kamp 1 a, …] (spil fra før træet: kampenes rækkefølge)
+    const tree = (m.cmTree as Record<string, CmTreeLink[]> | undefined)?.[prev];
+    const won = stageTies(c, prev).map((t) => t.winner!);
+    if (!tree) return [...entry, ...won];
+    const slots: number[] = [];
+    won.forEach((w, t) => { const l = tree[t]; slots[2 * l.tie + (l.a ? 0 : 1)] = w; });
+    return slots;
   }
   if (m.cmEuro === 'UEFA') {
     if (key === 'P') return entry;
@@ -880,6 +889,14 @@ function drawStep(g: GameState, c: Competition, key: string, table: string, idx:
     const L = cmDrawQuarterFinals(G2.map((k) => groupOrder(c, k)), (n) => rng.rand90(n));
     pairs = [];
     for (let i = 0; i < 8; i += 2) pairs.push([L[i], L[i + 1]]);
+    // Cup_Stage 0x522e00 (arg 11 = 1) → kamptræet 0x5241e0: kvartfinale → semifinale (rand(2) × 4) → finale (rand(1) × 2)
+    const ko = CM_EURO_ROUNDS.CLKO.map((_, i) => rnd('CLKO', i));
+    const tree = cmCupTree(ko.map((x) => x.ties), ko.map((x) => (x.f0d & 0x200) !== 0), (n) => rng.rand90(n));
+    m.cmTree = { QF: tree[0], SF: tree[1] };
+  } else if (m.cmEuro === 'CL' && m.cmTree && (key === 'SF' || key === 'F')) {
+    // draw_round 0x51c410: semifinalen (+0x0d 0, +0x0b 0) og finalen (+0x0d 0x83) blandes af randomize_round_teams 0x51e220 fra træets liste
+    // (0x51d2d0); set_home_teams_for_round 0x51e870 (+0x0b 0) bytter ikke – side a hjemme i 1. kamp
+    pairs = cmRandomizeRound(teams, r.ties, (n) => rng.rand90(n));
   } else if (key === 'F' && teams.length === 2 && m.cmEuro !== 'ESC') {
     pairs = [[teams[0], teams[1]]];
     if (rng.chance(0.5)) pairs = [[teams[1], teams[0]]];

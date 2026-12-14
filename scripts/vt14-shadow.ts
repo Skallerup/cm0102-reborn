@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { installWinFs, FS } from './lib/winFs';
 import { cmRandomizeRound } from '../src/game/cmCups';
-import { cmDrawPhase1Groups, cmDrawPhase2Groups, cmDrawQuarterFinals } from '../src/game/cmEuroDraw';
+import { cmCupTree, cmDrawPhase1Groups, cmDrawPhase2Groups, cmDrawQuarterFinals } from '../src/game/cmEuroDraw';
 
 const args = process.argv.slice(2);
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -160,6 +160,19 @@ let qfList: number[] = [];
 {
   const f0 = ALL[0x522e00];
   registerImpl(0x522e00, (cc, e, aa) => { const A = argsOf(aa, 3); if (A[1] === 8) qfList = Array.from({ length: 8 }, (_, i) => m.u32(A[2] + 4 * i) >>> 0); return f0(cc, e, aa); }, true);
+  // kamptræet 0x5241e0 (exact-cltree): rand og træet (+0x06/+0x08/+0x12 pr. kamp) mod cmCupTree
+  const ft = ALL[0x5241e0];
+  registerImpl(0x5241e0, (cc, e, aa) => {
+    const r0 = rlog.length;
+    const ret = ft(cc, e, aa);
+    const used = rlog.slice(r0), bad = { s: '' }, R = randFrom(used, bad);
+    const nr = m.s16(e + 0x3c), rows = m.u32(e + 0xa3);
+    const ties = Array.from({ length: nr }, (_, r) => m.s16(rows + 0x68 * r + 0x1a)), fixed = ties.map((_, r) => (m.u16(rows + 0x68 * r + 0xd) & 0x200) !== 0);
+    let ours = ''; try { ours = cmCupTree(ties, fixed, R.f).map((l) => l.map((x) => `${x.round}:${x.tie}${x.a ? 'a' : 'b'}`).join(' ')).slice(0, -1).join(' | '); } catch (err) { bad.s ||= String(err); }
+    const exe = ties.slice(0, -1).map((k, r) => Array.from({ length: k }, (_, t) => { const T = m.u32(m.u32(e + 0xad) + 4 * r) + 0x35 * t; return `${m.s16(T + 0x12)}:${m.s16(T + 6)}${m.s16(T + 8) ? 'a' : 'b'}`; }).join(' ')).join(' | ');
+    console.log(`  SKYGGE 5241e0 runder ${ties.join('/')} rand ${used.length} [${used.map((u) => `${u.n}→${u.r}`).join(' ')}] (træ ${R.ri()}): ${ours === exe && !bad.s && R.ri() === used.length ? 'ENS' : `AFV ${bad.s}`}\n   exe  ${exe}\n   spil ${ours}`);
+    return ret;
+  }, true);
   const f = ALL[0x586330];
   registerImpl(0x586330, (cc, e, aa) => {
     const table = Array.from({ length: 4 }, (_, g) => { const L = m.u32(m.u32(e + 0xc) + 4 * (8 + g)); return [0, 1, 2, 3].map((k) => posOf(L, k)); });

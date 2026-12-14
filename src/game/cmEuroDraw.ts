@@ -134,3 +134,35 @@ export function cmDrawQuarterFinals(table: number[][], rand: (n: number) => numb
   const p = (g: number, k: number) => table[g]?.[k] ?? -1;
   return [p(A, 0), p(B, 1), p(A, 1), p(B, 0), p(C, 0), p(D, 1), p(C, 1), p(D, 0)];
 }
+
+/** En kamps plads i næste runde (kamptræets +0x06 kamp, +0x08 side, +0x12 runde) */
+export interface CmTreeLink { round: number; tie: number; a: boolean }
+
+/** Cup_Stage-kamptræet 0x5241e0 (exact-cltree 14/12; kaldt af Cup_Stage 0x522e00, når arg 11 ≠ 0 – ellers map_fixture_tree 0x518790): for
+ *  runde r = 0 … n − 2 og hver kamp t: start = næste rundes +0x0d & 0x200 ? t / 2 : rand(næste rundes kampe +0x1a); fra start fremad (rundt) den
+ *  første kamp med ledig side a (+0x0a = t, +0x08 = 1) eller ellers side b (+0x0c, +0x08 = 0); er alle fulde, runden efter (rand(dens kampe),
+ *  +0x12 = r + 2). Vinderen sættes på side a (+0x00) / b (+0x02) af næste kamp (0x51b097). `ties[r]` = rundens kampe, `fixed[r]` = rundens
+ *  +0x0d & 0x200. Champions League (0x586330: kvartfinale, semifinale, finale): rand(2) × 4, rand(1) × 2. */
+export function cmCupTree(ties: readonly number[], fixed: readonly boolean[], rand: (n: number) => number): CmTreeLink[][] {
+  const n = ties.length;
+  const A = ties.map((k) => new Array<number>(k).fill(-1)), B = ties.map((k) => new Array<number>(k).fill(-1));
+  const out: CmTreeLink[][] = ties.map(() => []);
+  const place = (r: number, t: number, nr: number, start: number): boolean => {
+    let k = start;
+    for (;;) {
+      if (A[nr][k] === -1) { A[nr][k] = t; out[r][t] = { round: nr, tie: k, a: true }; return true; }
+      if (B[nr][k] === -1) { B[nr][k] = t; out[r][t] = { round: nr, tie: k, a: false }; return true; }
+      k = k < ties[nr] - 1 ? k + 1 : 0;
+      if (k === start) return false;
+    }
+  };
+  for (let r = 0; r < n - 1; r++) {
+    for (let t = 0; t < ties[r]; t++) {
+      const start = fixed[r + 1] ? Math.trunc(t / 2) : rand(ties[r + 1]);
+      if (place(r, t, r + 1, start)) continue;
+      // 0x524772: næste runde fuld → runden efter (findes den ikke: fejlmeddelelse 0x294 og afslutning)
+      if (r >= n - 2 || !place(r, t, r + 2, rand(ties[r + 2]))) throw new Error('cmCupTree: ingen plads');
+    }
+  }
+  return out;
+}
