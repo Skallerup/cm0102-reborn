@@ -7,16 +7,22 @@
 //          GET ?op=overview | new-careers | managers | manager&pid= | applications | rooms | rankings&board= | saves | support
 //          (saves/support: spillernes gemte spil i skyen og dem, der er sendt til udvikleren – åbnes i preview i admin)
 //          POST { op: 'app-status' | 'app-delete' | 'unrank' }
+// Development (api/_lib/udvikling.ts): GET ?op=dev · POST { op: 'dev-create' | 'dev-action' | 'dev-settings' } (godkend og
+//          Set live kun med ADMIN_TOKEN) · POST ?op=agent = GPT-workeren på Mac minien (Bearer UDVIKLING_AGENT_TOKEN).
 import type { Redis } from '@upstash/redis';
 import { makeRedis } from './_lib/redis.js';
 import { del } from '@vercel/blob';
 import { renderNews, sendNews, unsubLink, type Sub } from './_lib/mail.js';
 import { isAdminToken } from './_lib/adminToken.js';
+import { adminOverview, agentAuth, agentCall, createWish, saveSettings, store as devStore, wishAction } from './_lib/udvikling.js';
 
 const redis = makeRedis();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const clip = (v: unknown, n: number) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, n);
 const isAdmin = (req: Request) => isAdminToken(req.headers.get('x-admin-token'));
+/** Ejeren selv (ADMIN_TOKEN) – ikke CLAUDE_ADMIN_TOKEN. Kun ejeren må godkende udviklingsønsker og sætte dem live. */
+const isOwner = (req: Request) => { const t = req.headers.get('x-admin-token'), k = process.env.ADMIN_TOKEN; return !!k && t === k; };
+const dev = devStore(redis);
 const ipOf = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
 const ROLES = ['developer', 'designer', 'data', 'testing', 'translation', 'community', 'other'] as const;
 const APP_STATUSES = ['new', 'contacted', 'accepted', 'rejected'] as const;
@@ -147,6 +153,8 @@ export async function GET(request: Request) {
 
   if (op === 'applications') return json({ rows: await listApplications() });
   // fejl fra spillernes browsere (api/notify.ts op=error)
+  if (op === 'dev') return json(await adminOverview(dev));
+
   if (op === 'errors') {
     const ids = (await redis.zrange<string[]>('err:list', 0, 199, { rev: true })) ?? [];
     const rows = (await Promise.all(ids.map((id) => redis.hgetall<Record<string, string | number>>(`err:${id}`)))).map((h, i) => (h ? { id: ids[i], ...h } : null)).filter(Boolean);
@@ -226,6 +234,12 @@ export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return json({ error: 'json' }, 400); }
 
+  // ---------- GPT-workeren (Mac minien): egen nøgle, kun Development-køen ----------
+  if (new URL(request.url).searchParams.get('op') === 'agent') {
+    if (!agentAuth(request)) return json({ error: 'Ingen adgang' }, 401);
+    try { const r = await agentCall(dev, body); return json(r.body, r.status ?? 200); } catch (e) { return json({ error: String((e as Error).message).slice(0, 300) }, 500); }
+  }
+
   // ---------- public: "Join the project" ----------
   if (body.op === 'apply') {
     if (clip(body.website, 200)) return json({ ok: true }); // honeypot: bots fill every field
@@ -248,6 +262,18 @@ export async function POST(request: Request) {
 
   // ---------- admin ----------
   if (!isAdmin(request)) return json({ error: 'auth' }, 401);
+
+  // Development: udviklingsønsker til GPT (godkendelse og Set live kun for ejeren)
+  if (body.op === 'dev-create' || body.op === 'dev-action' || body.op === 'dev-settings') {
+    const by = isOwner(request) ? 'ejeren' : 'Claude';
+    const ownerOnly = body.op === 'dev-settings' || body.godkend || body.action === 'approve' || body.action === 'live';
+    if (ownerOnly && !isOwner(request)) return json({ error: 'Only the owner (ADMIN_TOKEN) can approve, set live or change the worker.' }, 403);
+    try {
+      if (body.op === 'dev-create') return json({ ok: true, wish: await createWish(dev, body, by) });
+      if (body.op === 'dev-settings') return json({ ok: true, settings: await saveSettings(dev, body, by) });
+      return json({ ok: true, result: await wishAction(dev, Number(body.id), String(body.action ?? ''), body, by) });
+    } catch (e) { return json({ error: String((e as Error).message).slice(0, 400) }, 400); }
+  }
 
   // slet et spil sendt til udvikleren (rækken og filen)
   if (body.op === 'support-delete') {

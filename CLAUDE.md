@@ -106,6 +106,11 @@ regler, arkitektur og faldgruber.
   README med kommandoen). Plan, funktionsliste og sæsontal: docs/ENGINE_PORT_PLAN.md. Vehiklet er gittermotoren
   (docs/GRID_ENGINE.md): de *estimerede* kroge i `GRID_UNKNOWN` erstattes af præcise porte. Bosman-binæren kan køre
   scriptet (`RECOMP_SCRIPT`, `RECOMP_FIXTURE_RECORD`, `-seed`) som orakel. Baggrund: docs/ORIGINAL-ENGINE-RESEARCH.md.
+- **Development (admin → Development, 15/12):** udviklingsønsker til GPT – Codex CLI på ejerens ChatGPT Pro via GPT-workeren på Mac minien
+  (koden i `Skallerup/woocommerce-mcp/worker`, projekt `worker/projekter/cm0102.json`, ingen API-nøgle). Kø i Redis (`api/_lib/udvikling.ts`,
+  `udv:*`), workerens protokol på `POST /api/admin?op=agent` (`UDVIKLING_AGENT_TOKEN`); grene `codex/udvikling-<id>` + PR, preview på grenen.
+  Codex rører ikke version/ændringslog – "Set live" (kun ADMIN_TOKEN) fletter main ind, skriver ændringslog/version/RELEASE_LOG som ship.sh
+  (`api/_lib/releaseEntry.ts`) og squash-merger med `UDVIKLING_GITHUB_TOKEN`; CI kører bagefter som altid.
 - Data: kildezip'er i GitHub-release'n `data-sources` (`npm run data:fetch`). Byg med
   `npx tsx scripts/build-cm-data.mts <Data-mappe> <out.json> <sæson>` → `public/data/world.json` (2026/27) og
   `world-original.json` (2001/02, 3.9.68).

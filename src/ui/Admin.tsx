@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { SgStatus, Suggestion } from '../online/community';
 import { Panel } from './components';
 import { ParityTab } from './ParityTab';
+import { DevTab } from './DevTab';
 import { openPreview } from '../game/save';
 import { getTheme, setTheme } from './theme';
 
@@ -62,8 +63,8 @@ type OpenSave = (s: SaveRow, theme?: string) => Promise<void>;
 interface RoomRow { code: string; status: string; created: string; lastTurn: string; date: string; version: number; mode: string; players: string[] }
 interface RankRow { member: string; points: number; name: string; club: string; league: string; season: string; pid: string }
 
-type Tab = 'overview' | 'starts' | 'saves' | 'applications' | 'managers' | 'rankings' | 'rooms' | 'community' | 'hall' | 'edits' | 'skins' | 'credits' | 'mail' | 'errors' | 'parity';
-const TABS: [Tab, string][] = [['overview', 'Overview'], ['starts', 'New careers'], ['saves', 'Saves'], ['applications', 'Applications'], ['managers', 'Managers'], ['rankings', 'Rankings'], ['rooms', 'Multiplayer'], ['community', 'Suggestions'], ['hall', 'Hall of Fame'], ['edits', 'Database edits'], ['skins', 'Skins'], ['credits', 'Credits'], ['mail', 'E-mail'], ['errors', 'Errors'], ['parity', '1:1 parity']];
+type Tab = 'overview' | 'starts' | 'saves' | 'applications' | 'managers' | 'rankings' | 'rooms' | 'community' | 'hall' | 'edits' | 'skins' | 'credits' | 'mail' | 'errors' | 'parity' | 'dev';
+const TABS: [Tab, string][] = [['overview', 'Overview'], ['starts', 'New careers'], ['saves', 'Saves'], ['applications', 'Applications'], ['managers', 'Managers'], ['rankings', 'Rankings'], ['rooms', 'Multiplayer'], ['community', 'Suggestions'], ['hall', 'Hall of Fame'], ['edits', 'Database edits'], ['skins', 'Skins'], ['credits', 'Credits'], ['mail', 'E-mail'], ['errors', 'Errors'], ['parity', '1:1 parity'], ['dev', 'Development']];
 
 export function AdminPage({ onClose }: { onClose: () => void }) {
   const [tok, setTok] = useState(token);
@@ -138,6 +139,7 @@ export function AdminPage({ onClose }: { onClose: () => void }) {
       {tab === 'mail' && <MailTab setMsg={setMsg} />}
       {tab === 'errors' && <ErrorsTab setMsg={setMsg} />}
       {tab === 'parity' && <ParityTab />}
+      {tab === 'dev' && <DevTab get={adminGet} post={adminPost} setMsg={setMsg} />}
     </div></div>
   );
 }
@@ -508,6 +510,7 @@ function CommunityTab({ setMsg }: { setMsg: (s: string) => void }) {
                 <button className="primary small" onClick={async () => done(await communityCall('reply', { id: sel.id, text: reply }))}>Save reply</button>
                 <button className="small" onClick={async () => done(await communityCall('comment', { id: sel.id, text: reply }))}>Post as comment</button>
                 <button className="small danger" onClick={async () => done(await communityCall('hide', { id: sel.id, hidden: !sel.hidden }))}>{sel.hidden ? 'Show again' : 'Hide'}</button>
+                <button className="small" title="Create a draft in Development (GPT on the Mac mini)" onClick={async () => done(await adminPost('dev-create', { titel: sel.title, beskrivelse: `Forslag #${sel.id} fra spillerne:\n\n${sel.body}`, forslag: sel.id }))}>→ Development</button>
               </div>
               <div className="row">Merge into #<input value={mergeInto} onChange={(e) => setMergeInto(e.target.value)} style={{ width: 70 }} /><button className="small" onClick={async () => done(await communityCall('merge', { id: sel.id, into: Number(mergeInto) }))}>Merge</button></div>
             </div>
