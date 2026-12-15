@@ -1262,6 +1262,11 @@ async function run(look) {
       // #51: klik på en synlig egenskab sorterer spillerne, ikke opstillingen.
       await page.locator('.cx-drop-btn', { hasText: 'View' }).first().click();
       await page.locator('.cx-drop-pop button', { hasText: 'Attributes' }).first().click();
+      await page.locator('.cx-sq-attr-head [data-attr="acceleration"]').waitFor({ timeout: 5000 });
+      const headers = await page.locator('.cx-sq-attr-head button').allInnerTexts();
+      if (headers.join(',') !== 'Pkd,Inf,Name,Acc,Agi,Bal,Hea,Jum,Pac,Sta,Str,Tec,Value') throw new Error(`Physical Attributes: ${headers}`);
+      await page.locator('.cx-tools .cx-sq-agroup .cx-drop-btn').click();
+      await page.locator('.cx-drop-pop button', { hasText: 'Attacking' }).first().click();
       const lineup = () => page.evaluate(() => JSON.stringify(window.__cm.gs().tactic.lineup));
       const initial = await lineup();
       for (const [attr, direction] of [['finishing', -1], ['finishing', 1], ['crossing', -1]]) {

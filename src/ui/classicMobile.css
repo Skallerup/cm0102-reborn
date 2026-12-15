@@ -159,7 +159,7 @@
   .cx-sq-orig .cx-sq-info { font-size: 12px; }
   .cx-sq-cols.one { overflow-x: auto; }
   .cx-sq-cols.one .cx-sq-col { min-width: 560px; }
-  .cx-sq-orig .cx-sq-cols.one .cx-sq-row { grid-template-columns: 36px 28px minmax(110px, 1fr) repeat(auto-fit, minmax(44px, auto)); }
+  .cx-sq-orig:not(.cx-sq-attrs) .cx-sq-cols.one .cx-sq-row { grid-template-columns: 36px 28px minmax(110px, 1fr) repeat(auto-fit, minmax(44px, auto)); }
 }
 
 /* tredje gennemløb: startskærmene og titler, ligatabellen */
@@ -315,6 +315,12 @@
 }
 
 /* Gennemgang 14/12: liggende – knapper mindst 32 px tryk-areal (var 24–27 px), checkbox/radio mindst 24 px */
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
+  .cx-sq-attrs .cx-sq-attr-head button.cx-sq-info { min-height: 34px; }
+  .cx-sq-attrs .cx-sq-row .cx-sq-name { position: sticky; left: 0; z-index: 0; }
+  :root[data-skin='retro'] .cx-sq-attrs .cx-sq-row button.cx-sq-name { background: #10162b; }
+  .cx-sq-attrs .cx-sq-attr-head button[data-attr='name'] { position: sticky; left: 0; z-index: 1; }
+}
 @media (max-height: 500px) and (orientation: landscape) {
   .cx-tabrow button, .cx-subrow button { min-height: 32px; }
   .cx-backnext button { min-height: 32px; }

@@ -134,6 +134,7 @@ export interface Result {
   /** kun refereret fra det moderne udseende (udvidet tilstand, slået fra) */
   modernOnly: number;
   original: number;
+  onScreen: number;
   /** ikke-originale: nøgle → tekst */
   non: Record<string, string>;
   /** område (præfiks) → antal */
@@ -146,7 +147,7 @@ export function analyze(): Result {
   const pats = allow.patterns.map((p) => new RegExp(p.regex));
   const keys = Object.keys(en);
   const { all: refd, live } = referencedKeys(keys);
-  const res: Result = { total: keys.length, checked: 0, allowed: 0, unreferenced: 0, modernOnly: 0, original: 0, non: {}, areas: {} };
+  const res: Result = { total: keys.length, checked: 0, allowed: 0, unreferenced: 0, modernOnly: 0, original: 0, onScreen: 0, non: {}, areas: {} };
   for (const k of keys) {
     if (allow.prefixes.some((p) => k.startsWith(p.prefix)) || allow.keys.some((a) => a.key === k) || pats.some((r) => r.test(k))) { res.allowed++; continue; }
     if (!refd.has(k)) { res.unreferenced++; continue; }
@@ -162,6 +163,9 @@ export function analyze(): Result {
     const paras = text.split(/\n+/).map((t) => t.replace(/\b\d+\b/g, '{n}').replace(/(\{[^}]*\})['’]s\b/g, '$1').replace(/(\{[^}]*\})\s*p\/w\b/g, '$1').split(/\{[^}]*\}/).map(norm).filter((s) => s.length > 0)).filter((x) => x.length);
     if (!paras.length) { res.allowed++; res.checked--; continue; }
     if (paras.every((segs) => found(blob, segs))) { res.original++; continue; }
+    // `strings -n 4` kan ikke indeholde enkeltstående forkortelser med tre tegn.
+    // Ejerens skærmbillede 15/12, FC København → Physical Attributes, første kolonne.
+    if (k === 'cl.sq.pkd' && text === 'Pkd') { res.onScreen++; continue; }
     res.non[k] = text;
     const area = k.split('.')[0];
     res.areas[area] = (res.areas[area] || 0) + 1;
@@ -204,7 +208,7 @@ function main() {
     return;
   }
   console.log(`Nøgler: ${r.total} · uden for ægte tilstand (allow-liste/ingen bogstaver): ${r.allowed} · ikke refereret i koden: ${r.unreferenced} · kun i det moderne udseende (udvidet): ${r.modernOnly}`);
-  console.log(`Tjekket: ${r.checked} · findes i exe'ens strenge: ${r.original} · IKKE originale: ${nonCount}`);
+  console.log(`Tjekket: ${r.checked} · findes i exe'ens strenge: ${r.original} · bekræftet på skærmbillede: ${r.onScreen} · IKKE originale: ${nonCount}`);
   console.log('Pr. område:');
   for (const [a, n] of Object.entries(r.areas).sort((x, y) => y[1] - x[1])) console.log('  ' + a.padEnd(12) + n);
   if (args.includes('--top')) {

@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { chromium } from 'playwright';
 
-export async function boot({ dsf = 2, size = { width: 1440, height: 900 }, onStart = null } = {}) {
+export async function boot({ dsf = 2, size = { width: 1440, height: 900 }, onStart = null, club = 'Arsenal' } = {}) {
   const wanted = Number(process.env.PORT) || 5197;
   const portFree = (p) => new Promise((res) => { const s = createServer(); s.once('error', () => res(false)); s.once('listening', () => s.close(() => res(true))); s.listen(p); });
   let PORT = wanted;
@@ -46,7 +46,7 @@ export async function boot({ dsf = 2, size = { width: 1440, height: 900 }, onSta
   await page.waitForSelector('[data-nat]'); await st('start-04-nationality');
   await page.locator('.cx-foot .cx-next').click();
   await page.waitForSelector('[data-club]', { timeout: 240000 }); await st('start-05-team');
-  await page.locator('[data-club="Arsenal"]').click();
+  await page.locator(`[data-club=${JSON.stringify(club)}]`).click();
   await page.waitForSelector('[data-take]'); await st('start-06-club');
   await page.locator('[data-take]').click();
   await page.waitForSelector('[data-confirm]'); await wait(700); await st('start-07-confirm');

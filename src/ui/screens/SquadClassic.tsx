@@ -12,7 +12,7 @@ import { gs, inSetup, notify, squad } from '../../game/state';
 import { cmVirtualView } from '../../game/cmVirtual';
 import { autoSelect, available, newTactic } from '../../game/tactics';
 import { authentic, benchSize } from '../../game/rules';
-import { A, type AttrKey } from '../../game/attributes';
+import { ATTR_GROUPS, attrLabel, attrVal, groupAttrs } from './attributeGroups';
 import { interestedClubs } from '../../game/transfers';
 import { playerStatusTag } from '../../game/cmStatusCode';
 import { avgRating } from '../../game/season';
@@ -286,18 +286,9 @@ function ClassicReserves() {
 type Col = { key: string; label: string; title?: string; w: number; show: (p: Player) => ReactNode };
 type SqView = { key: string; label: string; head: string; cols: Col[] };
 
-/** Egenskabsgrupperne i Attributes ▸ (originalens fem; fordelingen af egenskaberne er *estimeret*) */
-const ATTR_GROUPS: [string, AttrKey[]][] = [
-  ['att', ['crossing', 'dribbling', 'finishing', 'heading', 'longShots', 'offTheBall', 'passing', 'technique', 'creativity', 'flair']],
-  ['def', ['marking', 'tackling', 'positioning', 'anticipation', 'heading', 'bravery', 'strength', 'jumping']],
-  ['gk', ['handling', 'oneOnOnes', 'reflexes', 'positioning', 'agility', 'jumping', 'anticipation', 'decisions']],
-  ['men', ['aggression', 'anticipation', 'bravery', 'creativity', 'decisions', 'determination', 'flair', 'influence', 'teamwork', 'workRate']],
-  ['phy', ['acceleration', 'agility', 'balance', 'jumping', 'naturalFitness', 'pace', 'stamina', 'strength']],
-];
-const ATTR_ABBR: Partial<Record<AttrKey, string>> = { crossing: 'Cro', dribbling: 'Dri', finishing: 'Fin', heading: 'Hea', longShots: 'Lon', offTheBall: 'OtB', passing: 'Pas',
-  technique: 'Tec', creativity: 'Cre', flair: 'Fla', marking: 'Mar', tackling: 'Tck', positioning: 'Pos', anticipation: 'Ant', bravery: 'Bra', strength: 'Str', jumping: 'Jum',
-  handling: 'Han', oneOnOnes: 'One', reflexes: 'Ref', agility: 'Agi', decisions: 'Dec', aggression: 'Agg', determination: 'Det', influence: 'Inf', teamwork: 'Tea',
-  workRate: 'Wor', acceleration: 'Acc', balance: 'Bal', naturalFitness: 'NF', pace: 'Pac', stamina: 'Sta' };
+// Truppens gemte visningsnøgler er 'phy' og 'men', mens træning og søgning bruger 'phys' og 'ment'.
+const squadGroup = (k: string) => k === 'phys' ? 'phy' : k === 'ment' ? 'men' : k;
+const squadName = (p: Player) => `${p.first || ''} ${p.last}`.trim();
 
 function sqViews(g: GameState): SqView[] {
   const c = (key: string, w: number, show: Col['show'], title?: string): Col => ({ key, label: t(`cl.sq.c.${key}`), w, show, title });
@@ -332,8 +323,11 @@ function sqViews(g: GameState): SqView[] {
       c('lgApps', 80, (p) => dash(p.stats.lgApps)),
       c('lgGls', 70, (p) => dash(p.stats.lgGoals)),
     ] },
-    ...ATTR_GROUPS.map(([k, keys]) => ({ key: `attr:${k}`, label: t(`cl.sq.a.${k}`), head: t('cl.sq.a.head', { group: t(`cl.sq.a.${k}`) }),
-      cols: keys.map((a) => ({ key: a, label: ATTR_ABBR[a] ?? a, title: t(`attr.${a}`), w: 38, show: (p: Player) => Math.round(p.attrs[A[a]]) })) })),
+    ...ATTR_GROUPS.map((group) => {
+      const k = squadGroup(group), label = t(`cl.sq.a.${k}`);
+      return { key: `attr:${k}`, label, head: t('cl.sq.a.head', { group: label }),
+        cols: groupAttrs(group).map(a => ({ key: a, label: attrLabel(a).slice(0, 3), title: attrLabel(a), w: 38, show: (p: Player) => attrVal(p, a) })) };
+    }),
     { key: 'other', label: t('cl.sq.v.other'), head: t('cl.sq.h.other'), cols: [
       c('nat', 150, (p) => natName(g.nations[p.nation]?.name) ?? ''),
       c('age', 50, (p) => age(p)),
@@ -501,17 +495,32 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   const cols: Col[] = trad ? [{ key: info.key, label: info.label, w: 0, show: info.show }] : sv.cols;
   // #51: kun visningen sorteres. Samme afrundede tal som i cellen; ved lighed beholdes Sort By-rækkefølgen.
   const attributes = sv.key.startsWith('attr:');
-  const attr = attributes && attrSort ? cols.find(c => c.key === attrSort.key) : undefined;
+  const stars = attributes ? starIds(players) : null;
+  const tagOfRow = (p: Player) => ro || orig ? originalTag(p, clubId) : tagOf(p, g);
+  const headers = attributes ? [
+    { key: 'picked', label: t('cl.sq.pkd'), title: t('cl.sq.selection'), read: (p: Player) => {
+      const index = targets.findIndex(x => x.pid === p.id);
+      return index < 0 ? targets.length : index;
+    } },
+    { key: 'info', label: t('cl.tn.inf'), read: (p: Player) => tagOfRow(p)?.k || '' },
+    { key: 'name', label: t('col.name'), read: squadName },
+    ...cols.map(c => ({ key: c.key, label: c.label, title: c.title, read: (p: Player) => attrVal(p, c.key) })),
+    { key: 'value', label: t('col.value'), read: (p: Player) => p.value },
+  ] : [];
+  const attr = attrSort && headers.find(c => c.key === attrSort.key);
   const rows = attr && attrSort
-    ? list.slice().sort((a, b) => (Number(attr.show(a)) - Number(attr.show(b))) * (attrSort.desc ? -1 : 1))
+    ? list.slice().sort((a, b) => {
+      const x = attr.read(a), y = attr.read(b);
+      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * (attrSort.desc ? -1 : 1);
+    })
     : list;
-  const tmpl = trad ? undefined : { gridTemplateColumns: `${orig ? "52px 42px" : "44px 36px"} minmax(140px, 1fr) ${cols.map((c) => `${c.w}px`).join(' ')}` };
+  const tmpl = trad || attributes ? undefined : { gridTemplateColumns: `${orig ? "52px 42px" : "44px 36px"} minmax(140px, 1fr) ${cols.map((c) => `${c.w}px`).join(' ')}` };
   const row = (p: Player) => {
     const lbl = labelOf(p.id);
     const pl = placeOf(tac, p.id);
     const loanedOut = p.loan?.from === clubId && p.club !== clubId;
     // 0x456900 bruger samme 0x4849f0 for alle klubber (egen og andres trup, også reserverne) – med den viste klub (ejerens billeder 18/11 og 24/11)
-    const tag = ro || orig ? originalTag(p, clubId) : tagOf(p, g);
+    const tag = tagOfRow(p);
     // grå navn (0x45b984: farven 0xae317e): kun originalens genererede fyldspillere (staff-id ≥ [0xae2364] – cmVirtual.ts, ejerens billeder 85 og 18/11)
     const dim = orig && !!p.virtual;
     const selCls = `cx-selbtn ${pl?.kind ?? ''} ${orig ? 'cx-orig' : ''}`;
@@ -523,8 +532,16 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
             btn={{ className: selCls, draggable: true, onDragStart: dragStart(p.id), onDragEnd: dragEnd, title: orig ? undefined : t('cl.sq.selHint'), 'data-pid': p.id }} />}
         <Tag p={p} tag={tag} />
         <button className={`cx-sq-name ${cmNonEuForeign(g, p) ? 'noneu' : ''} ${!orig && !available(p) ? 'unavail' : ''} ${(ro || reserves || orig ? loanedOut : p.loan) ? 'loan' : ''} ${orig && !loanedOut && p.loan && p.club === clubId ? 'loanin' : ''} ${dim ? 'dim' : ''}`} draggable={!ro} onDragStart={dragStart(p.id)} onDragEnd={dragEnd}
-          onClick={() => (pick?.armed && pick.ok(p) ? pick.onPick(p.id) : armedTarget ? putArmed(p) : nav({ name: 'player', id: p.id, ...(reserves ? { state: { res: 1 } } : {}) }))}>{shortName(p, (!orig || ro || inSetup()) && starIds(players).has(p.id))}</button>
-        {cols.map((c) => <span key={c.key} className={`cx-sq-info ${trad && c.key === 'cond' ? 'cond' : ''}`} data-col={c.key}>{c.show(p)}</span>)}
+          onClick={() => (pick?.armed && pick.ok(p) ? pick.onPick(p.id) : armedTarget ? putArmed(p) : nav({ name: 'player', id: p.id, ...(reserves ? { state: { res: 1 } } : {}) }))}>
+          {attributes ? <><span>{squadName(p)}</span>{stars?.has(p.id) && <span className="cx-sq-star" aria-hidden="true">★</span>}</>
+            : shortName(p, (!orig || ro || inSetup()) && starIds(players).has(p.id))}
+        </button>
+        {cols.map((c) => {
+          const v = c.show(p);
+          const tone = attributes && typeof v === 'number' ? (v <= 5 ? 'low' : v <= 10 ? 'mid' : v <= 15 ? 'good' : 'high') : undefined;
+          return <span key={c.key} className={`cx-sq-info ${trad && c.key === 'cond' ? 'cond' : ''}`} data-col={c.key} data-tone={tone}>{v}</span>;
+        })}
+        {attributes && <span className="cx-sq-info cx-sq-value" data-col="value" title={money(p.value)}>{money(p.value)}</span>}
       </div>
     );
   };
@@ -532,9 +549,9 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   const viewItems: DropItem[] = [
     ...VIEWS.filter((x) => !x.key.startsWith('attr:')).flatMap((x): DropItem[] => {
       const item: DropItem = { key: x.key, label: x.label, checked: !table && x.key === sv.key, onClick: () => setView(x.key) };
-      // Attributes står mellem More Stats og Other (uden ▸ i originalens menu); gruppen vælges i bjælken over listen
+      // Attributes står mellem More Stats og Other. Gruppevalget erstatter Sort By.
       if (x.key !== 'more') return [item];
-      return [item, { key: 'attrs', label: t('cl.sq.v.attrs'), checked: !table && sv.key.startsWith('attr:'), onClick: () => setView(sv.key.startsWith('attr:') ? sv.key : 'attr:att') }];
+      return [item, { key: 'attrs', label: t('cl.sq.v.attrs'), checked: attributes, onClick: () => setView(attributes ? sv.key : 'attr:phy') }];
     }),
     { key: 'sep', sep: true },
     ...(ro ? [] : [{ key: 'pens', label: t('cl.sq.v.pens'), onClick: () => setView('pens') }]),
@@ -546,10 +563,12 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
 
 
   return (
-    <div className={`cx-sq ${orig ? 'cx-sq-orig' : ''}`}>
+    <div className={`cx-sq ${orig ? 'cx-sq-orig' : ''} ${attributes ? 'cx-sq-attrs' : ''}`}>
       {(ro ? (props: { children: ReactNode }) => <div className="cx-tools cx-tools-inline">{props.children}</div> : (props: { children: ReactNode }) => <Head title={sqnMissing && view === 'tbl:numbers' ? t('sqn.titleClub', { club: g.clubs[g.userClub]?.short ?? '' }) : t('nav.squad')}>{props.children}</Head>)({ children: <>
         <CxDrop label={t('cl.sq.view')} items={viewItems} />
-        {!table && <CxDrop label={t('cl.sq.sortBy')} items={SORTS.map((x) => 'sep' in x ? x : { key: x.key, label: x.label, checked: !attr && x.key === sort.key, onClick: () => { setAttrSort(null); setSort(x.key); const v = viewForSort(x.key, INFO); if (v) { setInfoKey(v); setView('trad'); } } })} />}
+        {attributes ? <CxDrop className="cx-sq-agroup" label={t('cl.sq.v.attrs')}
+          items={VIEWS.filter(v => v.key.startsWith('attr:')).map(v => ({ key: v.key, label: v.label, checked: v.key === sv.key, onClick: () => setView(v.key) }))} />
+          : !table && <CxDrop label={t('cl.sq.sortBy')} items={SORTS.map((x) => 'sep' in x ? x : { key: x.key, label: x.label, checked: x.key === sort.key, onClick: () => { setAttrSort(null); setSort(x.key); const v = viewForSort(x.key, INFO); if (v) { setInfoKey(v); setView('trad'); } } })} />}
         <span className="grow" />
         {/* CM 01/02: én Assistant-menu */}
         <CxDrop label={t('cl.sq.assistantMenu')} align="right" items={[
@@ -572,9 +591,6 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
         <div className="cx-sq-panel">
           <div className="cx-sq-head">
             <span>{trad ? info.label : sv.head}</span>
-            {/* originalens fem egenskabsgrupper (Attacking/Defensive/Goalkeeping/Mental/Physical Attributes) */}
-            {sv.key.startsWith('attr:') && <CxDrop className="cx-sq-agroup" label={sv.label} align="right"
-              items={VIEWS.filter((v) => v.key.startsWith('attr:')).map((v) => ({ key: v.key, label: v.label, checked: v.key === sv.key, onClick: () => setView(v.key) }))} />}
           </div>
           <div className="cx-sq-slots" style={orig ? { gridTemplateColumns: `repeat(${targets.length}, minmax(0, 1fr))` } : undefined}>
             {targets.map((x) => {
@@ -607,10 +623,9 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
             </div>
           ) : <div className="cx-sq-cols one"><div className="cx-sq-col">
             {attributes && <div className="cx-sq-row wide cx-sq-colhead cx-sq-attr-head" style={tmpl}>
-              <span /><span /><span />
-              {cols.map(c => <button type="button" key={c.key} className="cx-sq-info" title={c.title}
-                data-attr={c.key} aria-label={c.title} aria-pressed={attr === c}
-                onClick={() => setAttrSort(prev => ({ key: c.key, desc: prev?.key !== c.key || !prev.desc }))}>
+              {headers.map(c => <button type="button" key={c.key} className="cx-sq-info" title={'title' in c ? c.title : c.label}
+                data-attr={c.key} aria-label={'title' in c ? c.title : c.label} aria-pressed={attr === c}
+                onClick={() => setAttrSort(prev => ({ key: c.key, desc: prev?.key === c.key ? !prev.desc : !['picked', 'info', 'name'].includes(c.key) }))}>
                 {c.label}{attr === c && (attrSort?.desc ? ' ↓' : ' ↑')}
               </button>)}
             </div>}
