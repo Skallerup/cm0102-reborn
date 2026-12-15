@@ -74,7 +74,7 @@ export function guides(db: DbOut, ver: VersionData): Page[] {
 <p>It is free, there is no APK to sideload and nothing to trust from a random download site. The screens are built for touch: tap a player to select, tap again to swap, hold and drag for forward runs.</p>
 <h2>What about emulators?</h2>
 <p>Running the real cm0102.exe on Android needs a Windows emulator, the game files and usually a no-CD fix. It can work on a fast phone, but the mouse-driven screens are hard to use with fingers, and saves are easy to lose. CM Reborn plays the same database with the classic look, made for touch.</p>
-<p>More devices: <a href="/cm-01-02-iphone-ipad/">iPhone and iPad</a>, <a href="/cm-01-02-mac-ipad-chromebook/">Mac and Chromebook</a>, <a href="/cm-01-02-windows-11/">Windows 11 and Steam Deck</a>.</p>`,
+<p>More devices: <a href="/cm-01-02-iphone-ipad/">iPhone and iPad</a>, <a href="/cm-01-02-mac-ipad-chromebook/">Mac and Chromebook</a>, <a href="/cm-01-02-windows-11/">Windows 11 and Steam Deck</a> – or <a href="/play-cm-01-02-online/">play CM 01/02 online in your browser</a>.</p>`,
       faq: [
         ['Can I play CM 01/02 on Android?', 'The original only runs on Windows, but CM Reborn – a free CM 01/02 remake – runs in Chrome on any Android phone or tablet, with the original 2001/02 database. No APK or PC needed.'],
         ['Is there a CM 01/02 APK?', 'There is no official Android version. CM Reborn needs no APK: open cm0102reborn.com and install it from the browser as an app.'],
@@ -110,7 +110,7 @@ export function guides(db: DbOut, ver: VersionData): Page[] {
 <h2>Steam Deck and Linux</h2>
 <p>CM 01/02 is not on Steam, but it can be added as a non-Steam game and run through Proton or Wine. The desktop-era mouse controls are awkward on the Deck's touchscreen.</p>
 <h2>Or skip it all</h2>
-<p><a href="/">CM Reborn</a> is a free CM 01/02 remake in the browser: no CD, no compatibility settings, no patches – the original 3.9.60, 3.9.65 or 3.9.68 database, and it works the same on Windows 11, the Steam Deck's browser, a Mac or a phone. <a href="/cm-01-02-download/">More about the download →</a></p>`,
+<p><a href="/">CM Reborn</a> is a free CM 01/02 remake in the browser: no CD, no compatibility settings, no patches – the original 3.9.60, 3.9.65 or 3.9.68 database, and it works the same on Windows 11, the Steam Deck's browser, a Mac or a phone. <a href="/cm-01-02-download/">More about the download →</a> · <a href="/play-cm-01-02-online/">Play CM 01/02 online in your browser →</a></p>`,
       faq: [
         ['Why does CM 01/02 ask for the CD?', 'The 2001 program checks for its CD at start-up. The community download includes a no-CD executable and the 3.9.68 patch – or play CM Reborn in the browser, which needs no CD at all.'],
         ['Does CM 01/02 work on Windows 11?', 'Usually yes, with the community download, compatibility mode and the no-CD executable. CM Reborn avoids the problems by running in the browser.'],
@@ -468,7 +468,7 @@ ${moveTable(ver.late, ver, true)}
       description: 'Championship Manager 01/02 has been free to download since Eidos released it as freeware in 2008. Here is where the official download and patch 3.9.68 live, how to run it on Windows, Mac and Linux – and how to play it in a browser with no download at all.',
       body: `<p class="lead">Yes – CM 01/02 is free. In December 2008 Eidos released Championship Manager 01/02 as freeware, and the fan community has kept it alive ever since. But if you just want to play, you no longer need to download anything.</p>
 <h2>Option 1: play in your browser (no download)</h2>
-<p><a href="/">CM Reborn</a> is a free fan remake of CM 01/02 that runs in any browser. It ships with the original 2001/02 database in all three official versions (3.9.60, 3.9.65 and 3.9.68), the classic blue CM screens and the original match engine, ported – and it works on Mac, iPad, Chromebook and phones, where the original never ran.</p>
+<p><a href="/">CM Reborn</a> is a free fan remake of CM 01/02 that runs in any browser – see <a href="/play-cm-01-02-online/">how to play CM 01/02 online in your browser</a>. It ships with the original 2001/02 database in all three official versions (3.9.60, 3.9.65 and 3.9.68), the classic blue CM screens and the original match engine, ported – and it works on Mac, iPad, Chromebook and phones, where the original never ran.</p>
 <h2>Option 2: download the original</h2>
 <ul>
 <li><b>Where:</b> the community site <a href="https://champman0102.net" rel="nofollow noopener">champman0102.net</a> hosts the free download, the official 3.9.68 patch and unofficial data updates.</li>
@@ -633,7 +633,7 @@ ${loyal.length ? `<h2>One-club men (loyalty 18+)</h2>${ptable(loyal, ['Loyalty',
 <li><b>Ten languages</b> and seven currencies.</li>
 </ul>
 <h2>Classic or modern</h2><p>Choose the authentic Championship Manager 01/02 look with its blue menus, or a modern interface. Nostalgia is optional – the game underneath is the same.</p>
-<p>Want to know who to sign first? Browse the <a href="/2026-27/">2026/27 database</a> or the <a href="/cm-01-02/">CM 01/02 database</a>.</p>`,
+<p>Want to know who to sign first? Browse the <a href="/2026-27/">2026/27 database</a> or the <a href="/cm-01-02/">CM 01/02 database</a>. You can also <a href="/play-cm-01-02-online/">play CM 01/02 online in your browser</a> or compare it with the original in the <a href="/cm-01-02-download/">CM 01/02 download guide</a>.</p>`,
       faq: [
         ['Is there a free football manager game online?', 'Yes. CM Reborn is free in the browser at cm0102reborn.com – no download, no ads, no in-game purchases.'],
         ['Can I play a football manager game on iPad or Chromebook?', 'Yes. CM Reborn runs in the browser on iPad, Chromebook, Android and iPhone, and can be installed as an app.'],
@@ -644,7 +644,7 @@ ${loyal.length ? `<h2>One-club men (loyalty 18+)</h2>${ptable(loyal, ['Loyalty',
     slug: 'cm-01-02-guides/',
     title: 'CM 01/02 Guides – Tactics, Wonderkids, Bosmans, Hidden Attributes | CM Reborn',
     h1: 'CM 01/02 guides',
-    description: 'All CM Reborn guides to Championship Manager 01/02: download, tactics, wonderkids, best players, Bosman free transfers, hidden attributes, CA and PA, the best teams to manage and tips.',
+    description: 'All CM Reborn guides to Championship Manager 01/02: play it online in your browser, download, tactics, wonderkids, best players, Bosman transfers and tips.',
     body: `<p class="lead">Guides to Championship Manager 01/02, built on the real CM 01/02 databases and on what is inside the original game's code.</p>
 ${([
       ['How CM 01/02 works', [
@@ -677,6 +677,7 @@ ${([
         ['/cm-01-02-work-permit/', 'Work permits', 'Signing non-EU players for a British club in 2001/02.'],
       ]],
       ['Playing CM 01/02 today', [
+        ['/play-cm-01-02-online/', 'Play CM 01/02 online in your browser', 'The main page for playing CM 01/02 free in the browser – the original 2001/02 and 2026/27 databases, no download.'],
         ['/cm-01-02-download/', 'CM 01/02 download – or play without one', 'Where the free download and the patches are, and how to play in a browser instead.'],
         ['/cm-01-02-mac-ipad-chromebook/', 'Play on Mac, iPad and Chromebook', 'CM 01/02 on devices the original never ran on.'],
         ['/cm-01-02-android/', 'CM 01/02 on Android', 'No PC, no APK, no emulator.'],

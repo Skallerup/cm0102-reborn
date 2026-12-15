@@ -108,12 +108,19 @@ const leaguesM = modern.leagues.length, leaguesO = orig.leagues.length;
 const pages: Page[] = [
   {
     slug: 'play-cm-01-02-online/',
-    title: 'Play Championship Manager 01/02 Online Free (CM 01/02) | CM Reborn',
+    ogType: 'website',
+    title: 'Play CM 01/02 Online Free in Your Browser | CM Reborn',
     h1: 'Play CM 01/02 online – free, in your browser',
-    description: `Play a Championship Manager 01/02 style football manager online for free: the original 2001/02 database and a 2026/27 update, ${nM}+ real players, the classic CM look, multiplayer – no download, works on Mac, PC, iPad and phone.`,
-    body: `<p class="lead">CM Reborn is a free fan remake of Championship Manager 01/02 that runs straight in your browser. Pick the original 2001/02 database or the 2026/27 update, choose the classic CM 01/02 look or a modern one, and you are managing your club in seconds – no installer, no emulator, no patch files.</p>
+    description: `Play CM 01/02 online free in your browser: Championship Manager 01/02 with the original 2001/02 and 2026/27 databases, classic screens and no download.`,
+    body: `<p class="lead">CM Reborn lets you play CM 01/02 online in any modern browser – a free fan remake of Championship Manager 01/02. Pick the original 2001/02 database or the community 2026/27 update, choose the classic CM 01/02 look or a modern one, and you are managing your club in seconds – no installer, no emulator, no patch files.</p>
 ${CTA}
 ${shotFig('en', 'classic-squad', 'The squad screen in the classic CM 01/02 look – CM Reborn in the browser')}
+<h2>How to play CM 01/02 in your browser</h2>
+<ol>
+<li>Open <a href="/">cm0102reborn.com</a> in Safari, Chrome, Firefox or Edge on a PC, Mac, iPad, phone or Chromebook.</li>
+<li>Choose <b>New game</b>, pick the original 2001/02 database (3.9.60, 3.9.65 or 3.9.68) or the 2026/27 update, and choose a club.</li>
+<li>Pick the classic CM 01/02 look or a modern one and start managing. Optionally install it as an app to play offline.</li>
+</ol>
 <h2>What you get</h2>
 <ul>
 <li><b>Two databases:</b> the original CM 01/02 database for 2001/02 – choose the official release 3.9.60 (the one CM 01/02 itself uses), patch 3.9.65 or the final patch 3.9.68 (${nO} players in ${leaguesO} leagues) – and the community 2026/27 update (${nM} players in ${leaguesM} leagues).</li>
@@ -128,9 +135,12 @@ ${shotFig('en', 'classic-squad', 'The squad screen in the classic CM 01/02 look 
 <h2>Do I need the original game?</h2>
 <p>No. CM Reborn runs on its own in your browser – no CD, no emulator, no original files. If you still play the original CM 01/02 (it has been free since 2008), you will feel at home: the database, the screens, the rules and the match engine are the original's, ported to run in a browser.</p>
 <h2>How is it different from the original?</h2>
-<p>It runs anywhere (Mac, Windows, Linux, Chromebook, iPad, Android, iPhone), it has an optional modern look, a 2026/27 database, multiplayer and global rankings. The game itself plays as the original does – the match engine and the rules are the original's – so the famous tactics still work too.</p>`,
+<p>It runs anywhere (Mac, Windows, Linux, Chromebook, iPad, Android, iPhone), it has an optional modern look, a 2026/27 database, multiplayer and global rankings. The game itself plays as the original does – the match engine and the rules are the original's – so the famous tactics still work too.</p>
+<h2>More ways to play</h2>
+<p>Looking for the original game files? See the <a href="/cm-01-02-download/">CM 01/02 download</a> and patch guide. Or explore <a href="/cm-01-02-multiplayer/">online multiplayer with friends</a>, the <a href="/free-football-manager-browser-game/">free football manager browser game</a> and the full <a href="/cm-01-02-guides/">CM 01/02 guides</a>.</p>`,
     faq: [
       ['Can I play Championship Manager 01/02 online?', 'You can play CM Reborn, a free fan remake of CM 01/02, online in any browser at cm0102reborn.com – with the original 2001/02 database or a 2026/27 update, no download needed.'],
+      ['Can I play CM 01/02 in my browser?', 'Yes. CM Reborn is a free fan remake of Championship Manager 01/02 that runs in Safari, Chrome, Firefox and Edge on Windows, Mac, Linux, Chromebook, iPad, iPhone and Android – no download, emulator or original game files needed.'],
       ['Is it free?', 'Yes. CM Reborn is free, with no ads and no in-game purchases.'],
       ['Does it work on Mac?', 'Yes. It runs in Safari, Chrome, Firefox and Edge on Mac, Windows, Linux, Chromebook, iPad and phones.'],
     ],
@@ -252,7 +262,8 @@ ${CTA}
 <h2>Best players in the 2026/27 database</h2>
 ${table(best(M).slice(0, 30))}
 <h2>Top wonderkids (age 20 or younger)</h2>
-${table(young(M, 20).slice(0, 30))}`,
+${table(young(M, 20).slice(0, 30))}
+<p>See how to <a href="/play-cm-01-02-online/">play CM 01/02 online in your browser</a> with the 2026/27 database – or browse the <a href="/2026-27/">full 2026/27 database</a>.</p>`,
     faq: [
       ['Is there a CM 01/02 update for 2026?', `Yes. CM Reborn ships with a 2026/27 database (${nM} players, ${leaguesM} leagues) and runs in the browser, so you do not have to patch the original game.`],
       ['Who are the best wonderkids in the 2026/27 database?', young(M, 20).slice(0, 4).map((p) => `${p.name} (${p.club})`).join(', ') + '.'],
@@ -310,7 +321,8 @@ ${table(young(M, 20).slice(0, 30))}`,
 </ol>
 <h2>Works on</h2>
 <ul><li>Mac (Intel and Apple Silicon)</li><li>iPad and iPhone</li><li>Chromebook</li><li>Android phones and tablets</li><li>Windows and Linux</li></ul>
-<p>Your save is stored in the browser on that device. With a free account you can also keep saves in the cloud and continue on another device.</p>`,
+<p>Your save is stored in the browser on that device. With a free account you can also keep saves in the cloud and continue on another device.</p>
+<p>See also <a href="/play-cm-01-02-online/">how to play CM 01/02 online in your browser</a> and the <a href="/cm-01-02-download/">CM 01/02 download guide</a>.</p>`,
     faq: [
       ['Can I play CM 01/02 on a Mac?', 'The original needs Windows (or Wine/a virtual machine). CM Reborn, a free CM 01/02 remake, runs directly in Safari or Chrome on any Mac.'],
       ['Can I play CM 01/02 on iPad?', 'Yes – open cm0102reborn.com in Safari and add it to the home screen. It works offline too.'],
@@ -390,7 +402,7 @@ ${table(best(M).slice(0, 15))}
 <h2>The best young players</h2>
 ${table(young(M, 21).slice(0, 15))}
 <p>Every player, club and league: <a href="/2026-27/">the 2026/27 database</a> · managers: <a href="/2026-27/managers/">2026/27 managers</a> · <a href="/2026-27/kits/">kit manufacturers</a>.</p>
-<p>Prefer the original? The <a href="/cm-01-02/">CM 01/02 database</a> from 2001/02 is the default in CM Reborn.</p>`,
+<p>Prefer the original? The <a href="/cm-01-02/">CM 01/02 database</a> from 2001/02 is the default in CM Reborn. <a href="/play-cm-01-02-online/">Play CM 01/02 online in your browser →</a></p>`,
   faq: [
     ['Is there a Championship Manager 26/27?', `No official one. CM Reborn is a free CM 01/02 remake with a 2026/27 database (${nM} players), played in the browser.`],
     ['How do I play CM 01/02 with 2026/27 squads?', 'Open cm0102reborn.com, start a new game and pick the CM 2026/27 database. It is free and needs no download.'],
