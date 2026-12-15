@@ -9,6 +9,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.183',
+    date: '2026-12-15',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "På en liggende mobil har den lille menupil på spillerprofilen fået et lidt større trykfelt.", en: "The small menu arrow on player profiles has a slightly larger tap target on phones in landscape." },
+      { da: "På mobil vises lange klub- og landenavne nu på flere linjer i søgeresultaterne.", en: "Long club and country names now wrap in mobile search results." },
+      { da: "Layoutrettelser kan nu testes uden at gentage uændrede sæsonberegninger.", en: "Layout fixes can now be checked without repeating unchanged season simulations." },
+    ],
+  },
+  {
     version: '0.48.182',
     date: '2026-12-15',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

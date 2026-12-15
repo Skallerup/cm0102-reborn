@@ -1,4 +1,7 @@
 # CM Reborn – udgivelseslog
+- 2026-12-15 – Skudt live (v0.48.183): classicMobile: faktisk trykfelt 30→32 px, synlig knap stadig 22 px. Mobilkontrol tester 9 punkter med elementFromPoint i stedet for at melde den usynlige ramme som klippet tekst.
+- 2026-12-15 – Skudt live (v0.48.183): Find: cx-find-a ombrydes som de øvrige kolonner i stående mobilvisning. Før: 174 px tekst i 85 px felt ved 320 px. Kontrolleret i Chromium fra 320 til 1440 px.
+- 2026-12-15 – Skudt live (v0.48.183): CI: de fire eksisterende rene stilark påvirker ikke sæsonnøglen. Bekræftet med isoleret Git-indeks: ny kildefil, motorkode, world-data og ændret test skifter nøglen.
 - 2026-12-15 – Skudt live (v0.48.182): dayWorker: releaseDayMem efter aflevering eller afsluttet/afbrudt autogem. Isoleret 2001 Maximum i scripts/day-worker-memory.mts --save: ArrayBuffers 243→24 MiB, heap 325→263 MiB. Spil og gem identiske (993c3275e258, 2afdbee3158c).
 - 2026-12-15 – Skudt live (v0.48.182): Lokal cache: kun appens to versionsfelter udeladt i den fælles locknøgle; opdatér Vite-defines ved cacheopslag. OpenCode-sessionen indgår ikke i målenøglen. Kontrolleret versionsløft, afhængighedsskift og nyt frø.
 - 2026-12-15 – Skudt live (v0.48.182): Klassisk mobil: vis turneringen under modstanderen på smalle skærme, bevar resultat og dato, gør indbakkens filter større. E2E tjekker mobilrækken og venter på faktiske visningsskift i spillersøgningen.
