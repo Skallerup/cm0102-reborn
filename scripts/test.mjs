@@ -110,7 +110,7 @@ function depHash(p, kind) {
 const IGNORED_OPTS = new Set(['testTimeout', 'hookTimeout', 'teardownTimeout', 'reporter', 'reporters', 'outputFile', 'maxWorkers', 'minWorkers',
   'fileParallelism', 'dir', 'run', 'watch', 'color', 'silent', 'passWithNoTests', 'bail', 'related', 'cache', 'logHeapUsage', 'slowTestThreshold']);
 const optKey = Object.keys(options).filter((k) => !IGNORED_OPTS.has(k) && k !== '--' && k !== '_').sort().map((k) => `${k}=${JSON.stringify(options[k])}`);
-const envKey = Object.keys(process.env).filter((k) => /^(CI$|CM_|GRID_|MODE$|RECOMP_|ENGINE$|NATIONS$|NODE_OPTIONS$|TZ$)/.test(k)
+const envKey = Object.keys(process.env).filter((k) => /^(CI$|CM_|GRID_|MODE$|RECOMP_|ENGINE$|NATIONS$|NODE_OPTIONS$|TZ$|npm_package_version$)/.test(k)
   && !/^CM_(TEST_|GAME_CACHE_DIR|GAME_CACHE_MB|MEASURE_)/.test(k)).sort().map((k) => `${k}=${process.env[k]}`);
 // ship.sh hæver appens version ved hver udgivelse. Kun de to versionsfelter for selve
 // appen udelades her; direkte læsninger af lockfilen hashes stadig byte for byte i deps.

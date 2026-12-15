@@ -49,8 +49,13 @@ const envKey = Object.keys(process.env).filter((k) => /^(MODE|GRID_|CM_|SL_|ADVA
 // Øvrige miljøvariabler (SEED=, WORLD=, UNTIL=, FIT_TRACE= …) hører også med – før gav `SEED=2 node scripts/measure.mjs …` frø 1's gemte
 // resultat (fundet 29/11). Kun skal-/terminal-/agentvariabler udelades; uden ekstra variabler er nøglen den samme som før (gamle cache-poster gælder).
 const SKIP_ENV = /^(PATH|HOME|USER|LOGNAME|SHELL|SHLVL|PWD|OLDPWD|TMPDIR|LANG|LC_.*|TERM.*|COLORTERM|TMUX.*|SSH_.*|CLAUDE.*|AI_AGENT|BROWSER|VERCEL_.*|VSCODE_.*|GIT_.*|HOMEBREW_.*|INFOPATH|MANPATH|FPATH|ZDOTDIR|USER_ZDOTDIR|COREPACK_.*|OVSX_.*|NoDefaultCurrentDirectoryInExePath|SECURITYSESSIONID|XPC_.*|__CF.*|COMMAND_MODE|MEASURE_SLOTS|NODE_OPTIONS|EDITOR|PAGER|LESS.*|NVM_.*|OTEL_.*|ANTHROPIC_.*|MallocNanoZone|OSLogRateLimit|_)$/;
-// OpenCode skifter sessions-id mellem samtaler, uden at målingen ændres.
-const extraEnv = Object.keys(process.env).filter((k) => /^[A-Z_][A-Z0-9_]*$/.test(k) && !SKIP_ENV.test(k) && !/^OPENCODE(_SESSION_ID|_TERMINAL)?$/.test(k) && !/^(MODE|GRID_|CM_|SL_|ADVANCE|SUBS|OLDTAC|RECOMP_|E2E_)/.test(k)).sort().map((k) => `${k}=${process.env[k]}`).join('\n');
+// Målinger er normalt uafhængige af OpenCode. Udelad sessionsdata både i nøglen
+// og i måleprocessen, medmindre kommandoen udtrykkeligt beder om dem.
+const childEnv = { ...process.env };
+if (!cmdText.includes('OPENCODE')) {
+  for (const k of ['OPENCODE', 'OPENCODE_SESSION_ID', 'OPENCODE_TERMINAL']) delete childEnv[k];
+}
+const extraEnv = Object.keys(childEnv).filter((k) => /^[A-Z_][A-Z0-9_]*$/.test(k) && !SKIP_ENV.test(k) && !/^(MODE|GRID_|CM_|SL_|ADVANCE|SUBS|OLDTAC|RECOMP_|E2E_)/.test(k)).sort().map((k) => `${k}=${childEnv[k]}`).join('\n');
 let head = '', dirty = false, codeKey = '';
 if (!flags.has('--oracle')) {
   head = git('rev-parse', 'HEAD');
@@ -102,7 +107,7 @@ const heavy = !flags.has('--light');
 if (heavy) { await lock(); for (const s of ['SIGINT', 'SIGTERM', 'exit']) process.on(s, () => { unlock(); if (s !== 'exit') process.exit(130); }); }
 const t0 = Date.now();
 const chunks = [];
-const child = spawn(cmd[0], cmd.slice(1), { stdio: ['ignore', 'pipe', 'inherit'], env: process.env });
+const child = spawn(cmd[0], cmd.slice(1), { stdio: ['ignore', 'pipe', 'inherit'], env: childEnv });
 child.stdout.on('data', (d) => { chunks.push(d); process.stdout.write(d); });
 const code = await new Promise((r) => child.on('close', r));
 if (heavy) unlock();
