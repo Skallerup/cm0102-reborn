@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.178',
+    date: '2026-12-15',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Svage telefoner: efter hver dag slippes nu også ønskelisternes kladdefelter, så ~65 MB hukommelse frigives mellem dagene i lange spil (færre lukkede faner).", en: "Low-memory phones: the shortlist scratch state is now released after each day, freeing ~65 MB between days in long games (fewer killed tabs)." },
+    ],
+  },
+  {
     version: '0.48.177',
     date: '2026-12-15',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
