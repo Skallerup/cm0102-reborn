@@ -346,6 +346,20 @@
 }
 /* Discipline/Bid: etiket på egen linje, værdien fylder mellem − og + */
 @media (max-width: 860px) {
+  .cx-ts-price { max-width: 100%; margin-left: 0; flex-wrap: wrap; }
   .cx-ts-label { flex: 1 0 100%; }
   .cx-ts-val.wide { min-width: 0; flex: 1; }
+  .cx-ts-price .cx-bid-amt { min-width: 126px; }
+}
+/* Trænernes fem områder må ikke skubbe knapperne ud af dialogen. */
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
+  .cx-tidlg.cx-coaches {
+    position: fixed; top: 50%; transform: translateY(-50%); max-height: calc(100dvh - 32px);
+    display: flex; flex-direction: column;
+  }
+  .cx-coach-grid { min-height: 0; overflow-y: auto; padding: 6px 2px; gap: 10px; }
+  .cx-coach-row { display: flex; flex-wrap: wrap; gap: 3px; }
+  .cx-coach-name { flex: 1 0 100%; overflow-wrap: anywhere; }
+  .cx-coach-row .cx-tich { margin: 0; padding: 3px 5px; flex: 1 1 auto; min-height: 32px; }
+  .cx-coaches .cx-tidlg-foot { flex-shrink: 0; }
 }
