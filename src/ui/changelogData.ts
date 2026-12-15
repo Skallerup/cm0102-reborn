@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.186',
+    date: '2026-12-15',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Nyt spil: Færre unødige databasekopier, hvis browseren blokerer baggrundsarbejdet. Fejlede opstarter ryddes nu op med det samme.", en: "New game: avoid repeated database copies when the browser blocks background processing. Failed starts now release their resources immediately." },
+      { da: "Mobil: Trænernes arbejdsområder kan vælges uden at rulle sidelæns. Knapperne til udbudsprisen er nu også synlige i liggende visning.", en: "Mobile: coaching assignments now fit without horizontal scrolling. Asking price controls are also visible in landscape." },
+    ],
+  },
+  {
     version: '0.48.185',
     date: '2026-12-15',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
