@@ -266,8 +266,18 @@
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-pos { max-width: 64px; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl td { vertical-align: middle; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-val { max-width: 60px; }
+  /* Træning og søgning: lange navne, klubber og lande må ikke ende i "…". */
+  :root[data-skin='retro'] .cx-tbl-wrap.cx-listpanel .cx-tbl td:is(.col-name, .col-club, .col-based) {
+    white-space: normal; overflow-wrap: anywhere; line-height: 1.15;
+  }
   .cx-find-row { align-items: start; }
   .cx-find-name, .cx-find-a, .cx-find-b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.1; }
+}
+@media (max-width: 360px) {
+  /* Lad filterbeskrivelsen få sin egen linje, så alle fire pile kan nås. */
+  .cx-pager-line { flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .cx-pager-line .grow:not(:empty) { flex-basis: 100%; overflow-wrap: anywhere; }
+  .cx-pager-line .grow:empty { display: none; }
 }
 @media (max-width: 860px) and (min-height: 501px) {
   /* Staff-profilens to-kolonne-tabel (min. 2×140 px) var bredere end skærmen */
@@ -291,6 +301,7 @@
   .cx-title { min-height: 38px; }
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-tac-num { min-height: 32px; }
   .cx-pager-line button { min-height: 32px; min-width: 32px; }
+  .cx-listpanel .cx-tbl :is(button.cx-inf, button.cx-sq-tag) { min-height: 32px; }
   .gs-range input[type='range'] { min-height: 32px; }
   :root[data-skin='retro'] .shell.cx .main :is(.cx-greybtn, button.cx-grey, .cx-drop-btn, .cx-tac-last), :root[data-skin='retro'] .shell.cx .main input:not([type=checkbox]):not([type=radio]):not([type=range]) { min-height: 32px; height: auto; }
   :root[data-skin='retro'] .cx-tools .cx-drop-btn, :root[data-skin='retro'] .cx-tools-inline .cx-drop-btn, :root[data-skin='retro'] .cx-mt-tools .cx-drop-btn { height: 32px; }
