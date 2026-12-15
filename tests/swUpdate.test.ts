@@ -24,6 +24,35 @@ function mkWorker() {
 }
 
 describe('runUpdate', () => {
+  it('en selvaktiverende opdatering kan hentes under gemmet, men må først genindlæse bagefter', async () => {
+    let finish!: (ok: boolean) => void;
+    const saving = new Promise<boolean>(r => { finish = r; });
+    const update = vi.fn(() => new Promise<void>(() => {}));
+    const m = mkSw({ waiting:null, installing:null, update });
+    const hard = vi.fn(() => true), reload = vi.fn();
+    const p = runUpdate(m.sw, hard, reload, 1500, saving);
+    await vi.waitFor(() => expect(update).toHaveBeenCalledOnce());
+    m.fire();
+    expect(reload).not.toHaveBeenCalled();
+    finish(true);
+    expect(await p).toBe(true);
+    expect(reload).toHaveBeenCalledOnce();
+    expect(hard).not.toHaveBeenCalled();
+  });
+  it('uden et sikkert gem må hverken almindelig eller hård genindlæsning ske', async () => {
+    const hard = vi.fn(() => true), reload = vi.fn();
+    expect(await runUpdate(undefined, hard, reload, 20, Promise.resolve(false))).toBe(false);
+    expect(hard).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    expect(store.has(TRY_KEY)).toBe(false);
+  });
+  it('også en fastlåst getRegistration har en tidsgrænse', async () => {
+    const m = mkSw(undefined);
+    m.sw.getRegistration = () => new Promise(() => {});
+    const hard = vi.fn(() => true);
+    expect(await runUpdate(m.sw, hard, vi.fn(), 30)).toBe(true);
+    expect(hard).toHaveBeenCalledOnce();
+  });
   it('update() → installing → waiting → SKIP_WAITING → controllerchange → almindelig reload', async () => {
     const w = mkWorker();
     const reg: RegLike = { waiting: null, installing: null, update: async () => { reg.installing = w; setTimeout(() => { w.state = 'installed'; reg.waiting = w; w.fire(); }, 5); } };

@@ -42,17 +42,34 @@ export async function activateWaiting(sw: SwLike, w: WorkerLike, ms = 4000): Pro
   });
 }
 
-/** Hele klik-flowet. `hard` = nødudgangen (afregistrer SW + ryd caches + genindlæs), `reload` = almindelig genindlæsning. */
-export async function runUpdate(sw: SwLike | undefined, hard: () => boolean, reload: () => void, ms = UPDATE_WAIT_MS): Promise<boolean> {
-  try { sessionStorage.setItem(TRY_KEY, '1'); } catch { /* ingen lagring */ }
-  let reg: RegLike | undefined;
-  try { reg = await sw?.getRegistration(); } catch { /* ingen SW */ }
-  if (!sw || !reg) return hard();
-  const w = await fetchWaiting(reg, ms);
-  if (!w) return hard();
-  if (!(await activateWaiting(sw, w))) return hard();
-  reload();
-  return true;
+/** Hent opdateringen samtidig med gemmet. Med skipWaiting kan browseren have
+ * skiftet controller, allerede inden registration.update() er vendt tilbage. */
+export async function runUpdate(sw: SwLike | undefined, hard: () => boolean, reload: () => void,
+  ms = UPDATE_WAIT_MS, saved: Promise<boolean> = Promise.resolve(true)): Promise<boolean> {
+  let changed = false;
+  let wake: () => void;
+  const swapped = new Promise<null>(done => { wake = () => { changed = true; done(null); }; });
+  sw?.addEventListener('controllerchange', wake!);
+  const limit = Date.now() + ms;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>(done => { timeout = setTimeout(() => done(null), ms); });
+  try {
+    const waiting = Promise.resolve().then(() => sw?.getRegistration())
+      .then(reg => reg && !changed && Date.now() < limit ? fetchWaiting(reg, limit - Date.now()) : null).catch(() => null);
+    const [w, safe] = await Promise.all([Promise.race([waiting, swapped, deadline]), saved]);
+    if (!safe) return false;
+    try { sessionStorage.setItem(TRY_KEY, '1'); } catch { /* ingen lagring */ }
+    if (!changed) {
+      if (!sw || !w) return hard();
+      const activated = await activateWaiting(sw, w, Math.max(0, Math.min(4000, limit - Date.now()))).catch(() => false);
+      if (!activated && !changed) return hard();
+    }
+    reload();
+    return true;
+  } finally {
+    clearTimeout(timeout);
+    sw?.removeEventListener('controllerchange', wake!);
+  }
 }
 
 /** Ved start: var der et opdateringsforsøg i denne fane, og er bygningen stadig gammel, ryddes SW/caches én gang. */

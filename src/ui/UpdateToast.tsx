@@ -12,6 +12,7 @@ import { runUpdate, verifyAfterReload, type SwLike } from './swUpdate';
 
 let pending: ((reload?: boolean) => Promise<void>) | null = null;
 let stale = false;
+let applying: Promise<boolean> | undefined;
 /** Kaldes efter bekræftet versionstjek. Én besked pr. version, medmindre Continue kræver genindlæsning. */
 export function staleBuildNotice(required = false) {
   const rv = remoteVersionSeen() || '1';
@@ -23,16 +24,21 @@ export function staleBuildNotice(required = false) {
  *  ventende (eller tog den ikke over), genindlæses hårdt (afregistrerer SW, tømmer caches – ui/lazyLoad.ts). `user` = spilleren trykkede selv;
  *  ellers (kold start) højst én gang pr. minut (takeReloadSlot) og aldrig under oprettelse af et nyt spil (allowSelfReload). */
 export async function applyUpdate(user: boolean): Promise<boolean> {
+  if (applying) return applying;
   if (!allowSelfReload(user ? 'updateToast' : 'updateAuto', user)) return false;
   // (6/12, iPhone: genindlæst 1–6 s inde i Continue) aldrig automatisk midt i Continue Game – næste koldstart tager den nye version
   if (!user && continueRunning()) return false;
   if (!user && !takeReloadSlot()) return false;
-  try { await Promise.race([import('../game/save').then((m) => m.flushAutosave()), new Promise((r) => setTimeout(r, 4000))]); } catch { /* intet spil/ingen lagring */ }
-  try { void pending?.(false); } catch { /* ignorér */ }
   const kind = user ? 'updateToast' : 'updateAuto';
-  // registration.update() + vent på waiting → SKIP_WAITING → controllerchange → reload; ellers hård nødudgang (ui/swUpdate.ts)
-  return runUpdate(typeof navigator !== 'undefined' ? (navigator.serviceWorker as unknown as SwLike | undefined) : undefined,
-    () => hardReload(kind, true), () => { markSelfReload(`${kind}Swap`); location.reload(); });
+  // Forsiden kan mangle spilbundlen efter en udgivelse. Er spillet åbent,
+  // er gemmemodulet allerede indlæst. Et hængende gem giver et nyt forsøg.
+  const saved = import('../game/save').then(m => m.flushForReload(), () => true);
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const guard = new Promise<boolean>(resolve => { timeout = setTimeout(() => resolve(false), 30000); });
+  applying = runUpdate(typeof navigator !== 'undefined' ? (navigator.serviceWorker as unknown as SwLike | undefined) : undefined,
+    () => hardReload(kind, true), () => { markSelfReload(`${kind}Swap`); location.reload(); },
+    user ? 2500 : undefined, Promise.race([saved, guard]));
+  try { return await applying; } finally { clearTimeout(timeout); applying = undefined; }
 }
 
 /** main.tsx: en ny service worker venter. Lige efter åbning (intet spil i gang endnu) tages den i brug med det samme – ellers ventede den,
@@ -57,6 +63,19 @@ export function swControllerChanged(had: boolean) {
 export function UpdateToast() {
   const [ready, setReady] = useState(() => !!pending || stale);
   const [hidden, setHidden] = useState(false);
+  const [phase, setPhase] = useState<'ready' | 'busy' | 'retry'>('ready');
+  const update = async () => {
+    if (phase === 'busy') return;
+    setPhase('busy');
+    // Lad browseren tegne kvitteringen før et stort spil serialiseres.
+    await new Promise<void>(resolve => {
+      requestAnimationFrame(() => setTimeout(resolve, 0));
+      setTimeout(resolve, 100);
+    });
+    try {
+      if (!await applyUpdate(true)) setPhase('retry');
+    } catch { setPhase('retry'); }
+  };
   const [creating, setCreating] = useState(() => creatingNewGame());
   useEffect(() => {
     const on = () => { setHidden(false); setReady(true); };
@@ -95,9 +114,11 @@ export function UpdateToast() {
   if (creating || creatingNewGame() || !ready || hidden || (!pending && !stale)) return null;
   return (
     <div className="acc-toast sw-toast" role="status">
-      {t('update.ready')}{' '}
-      <button className="small primary" onClick={() => void applyUpdate(true)}>{t('update.reload')}</button>{' '}
-      <button className="small" onClick={() => setHidden(true)} aria-label={t('common.close')}>×</button>
+      {phase === 'busy' ? <><span className="sw-progress" aria-hidden="true" />{t('update.reloading')}</> : <>
+        {t(phase === 'retry' ? 'update.retry' : 'update.ready')}{' '}
+        <button className="small primary" onClick={() => void update()}>{t('update.reload')}</button>{' '}
+        <button className="small" onClick={() => setHidden(true)} aria-label={t('common.close')}>×</button>
+      </>}
     </div>
   );
 }

@@ -307,7 +307,7 @@ export { forgetLast, getLast, rememberLast, type LastGame } from './last';
 // ---------- autogem ----------
 
 let timer: ReturnType<typeof setTimeout> | null = null;
-let saving = false;
+let saving: Promise<void> | null = null;
 let dirty = false;
 /** (24/11) lageret er fuldt / kan ikke skrives: autogemmet holder pause så længe (hver dag ~20 MB skrevet og slettet igen fylder kun disken);
  *  Save Game prøver altid, og et vellykket gem ophæver pausen */
@@ -340,12 +340,25 @@ export async function flushAutosave() {
   // før et spil er indlæst): intet at gemme – spring over i stedet for at kaste
   if (!hasGame()) { dirty = false; return; }
   // (5/12) midt i en dag i hovedtråden (sim.ts sliceDay giver browseren plads): ikke gemme en halv dag – dagens gem kommer bagefter
-  if (!dirty || saving || IN_DAY.on || Date.now() < fullUntil) return;
+  if (saving) return saving;
+  if (!dirty || IN_DAY.on || Date.now() < fullUntil) return;
   // (5/12) spillet er åbnet i en anden fane, eller et nyere gem venter på spillerens valg: intet autogem
   if (tabInactive() || (conflictId && conflictId === gs().id)) return;
-  saving = true;
   dirty = false;
-  try { await saveGame(); fullUntil = 0; } catch (e) { dirty = true; if (e instanceof StorageFullError) fullUntil = Date.now() + AUTOSAVE_FULL_PAUSE_MS; } finally { saving = false; }
+  saving = saveGame().then(() => { fullUntil = 0; }, (e) => {
+    dirty = true;
+    if (e instanceof StorageFullError) fullUntil = Date.now() + AUTOSAVE_FULL_PAUSE_MS;
+  }).finally(() => { saving = null; });
+  return saving;
+}
+
+/** Vent også på et gem, der var startet før opdateringsklikket. Et langsomt
+ * lokalt gem må ikke afbrydes, blot fordi den nye version er klar. */
+export async function flushForReload(): Promise<boolean> {
+  if (saving) await saving;
+  if (!hasGame() || gs().humans?.length || previewInfo() || tabInactive()) return true;
+  await flushAutosave();
+  return !dirty && !saving;
 }
 
 /** (5/12) telefonen i hovedtråden: gem efter en færdig dag midt i Continue (ui/dayRunner.ts), så en genindlæsning ikke taber dagene */
