@@ -6,7 +6,8 @@ import { runUntil } from '../game/sim';
 import { serialRuns } from './serialRuns';
 import '../game/actions';
 import '../game/newgame';
-import { gs, notify, setGame, indexSnapshot, restoreIndexes, packCarry, type IndexSnapshot } from '../game/state';
+import { gs, hasGame, notify, setGame, indexSnapshot, restoreIndexes, packCarry, type IndexSnapshot } from '../game/state';
+import { releaseDayMem } from '../game/dayMem';
 import { ENGINE_DEV } from '../game/sim';
 import { SL_PROGRESS } from '../game/cmShortlistGame';
 import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
@@ -33,6 +34,13 @@ const post = (m: DayOut, transfer?: Transferable[]) => (self as unknown as Worke
  *  gzip; bytes OVERFØRES (ingen kopi). En ny kørsel afbryder et igangværende gem (arbejderen skal bruges, og hovedtrådens spil skifter alligevel). */
 let saving: Promise<void> | null = null;
 let saveAbort = false;
+// Arbejderen lever videre mellem tryk på Fortsæt. Slip også dagens mellemlagre, når den
+// er helt færdig med sin kopi – setGame(null) alene efterlod ~243 MiB i ArrayBuffers på Maximum.
+function discardWorkerGame() {
+  if (hasGame()) releaseDayMem(gs());
+  setGame(null);
+}
+
 async function saveAfterRun(g: GameState, seq: number, pre?: GzBytes): Promise<void> {
   const t0 = performance.now();
   let parts: GzBytes | null = null, error: string | undefined;
@@ -46,7 +54,7 @@ async function saveAfterRun(g: GameState, seq: number, pre?: GzBytes): Promise<v
     if (!(err instanceof SaveAbortedError)) error = err instanceof Error ? err.message : String(err);
   } finally {
     saveAbort = false;
-    if (gs() === g) setGame(null);
+    if (gs() === g) discardWorkerGame();
   }
   const transfer = parts ? [...new Set(parts.map((b) => b.buffer))] : [];
   post({ type: 'save', seq, parts, ms: Math.round(performance.now() - t0), error }, transfer);
@@ -119,6 +127,6 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
   } finally {
     SL_PROGRESS.cb = undefined; DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined;
     // arbejderen beholder ikke spillet (hukommelsen) – næste kørsel får hovedtrådens udgave (efter gemmet: saveAfterRun)
-    if (!keep) setGame(null);
+    if (!keep) discardWorkerGame();
   }
 }
