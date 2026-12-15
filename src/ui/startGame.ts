@@ -82,22 +82,28 @@ export async function worldOfSrc(src: WorldSrc): Promise<WorldData> {
  * der henter den igen (fra browserens cache). Uden Web Worker: hele databasen i hovedtråden som før.
  */
 export interface StartWorld { src: WorldSrc; slim: WorldData; worker: Worker | null; full?: WorldData }
+// Kun den aktuelle spilstart: fejlede både indlæsning og første opstart, skal
+// Take Control ikke sende en tredje stor kopi til en utilgængelig arbejder.
+const localStarts = new WeakSet<StartWorld>();
 export async function openStartWorld(db: Db, ver: OriginalVersion, size: DbSize = 'maximum'): Promise<StartWorld | null> {
   const src = await startWorldSrc(db, ver, size);
   if (!src) return null;
   const local = async (): Promise<StartWorld> => { const full = await worldOfSrc(src); return { src, slim: full, worker: null, full }; };
   if (typeof Worker === 'undefined') return local();
+  let loader: Worker | undefined;
   try {
     let keep = false;
     try { keep = localStorage.getItem('cm0102.ngKeepLoad') === '1'; } catch { /* ingen lagring */ }
     const w = new Worker(new URL('./newGameWorker.ts', import.meta.url), { type: 'module' });
+    loader = w;
     const slim = await new Promise<WorldData>((resolve, reject) => {
       w.onmessage = (e: MessageEvent<import('./newGameWorker').NewGameMsg>) => { if (e.data.type === 'trace') { if (NG_TRACE) console.log(`ngtrace load: ${e.data.s}`); } else if (e.data.type === 'slim') resolve(e.data.slim); else if (e.data.type === 'error') reject(new Error(e.data.message)); };
       w.onerror = (e) => reject(new Error(e.message || 'worker'));
+      w.onmessageerror = () => reject(new Error('worker load: messageerror'));
       // (22/11) uden `keep` behøves kun listerne – arbejderen tolker ikke hele databasen (worldFetch.ts fetchSlimWorld)
       w.postMessage({ type: 'load', src, slimOnly: !keep } satisfies LoadJob);
     });
-    w.onmessage = null; w.onerror = null;
+    w.onmessage = null; w.onerror = null; w.onmessageerror = null;
     // (hukommelse, iPhone 22/11) indlæsningens arbejder lukkes, når listerne er sendt: dens heap har JSON-tolkningens affald (svarets tekst, den
     // tolkede database), og den midlertidige verdens første trin oven i den gav nyt-spil-forløbets top (WebKit, Normal: 1,05–1,24 GB). Spillets
     // første trin henter databasen igen i en frisk arbejder (fra browserens cache) – som ved Take Control.
@@ -105,6 +111,7 @@ export async function openStartWorld(db: Db, ver: OriginalVersion, size: DbSize 
     if (!keep) { w.terminate(); return { src, slim, worker: null }; }
     return { src, slim, worker: w };
   } catch (e) {
+    loader?.terminate();
     console.warn('Databasen i en Worker fejlede – i hovedtråden', e);
     return local();
   }
@@ -328,7 +335,9 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
         started = true; guard.heard();
         // (2/12, hvert arbejderskift ~1 s i arbejderens opstart) den næste arbejder indlæses, mens denne regner (kun script og moduler, ingen data –
         // jobbet sendes først ved 'handed', efter at afsenderen er afsluttet, så pausen og heapen er som før); localStorage cm0102.ngPre=0 slår det fra
-        if (!last && !nextW && m.type === 'trace' && m.s === 'overdrager' && prewarmOn()) nextW = newWorker();
+        if (!last && !nextW && m.type === 'trace' && m.s === 'overdrager' && prewarmOn()) {
+          try { nextW = newWorker(); } catch { /* valgfri forvarmning; prøv ved selve skiftet */ }
+        }
         if (m.type === 'beat') { /* hjerteslag (src/game/beat.ts) – kun vagten */ }
         else if (m.type === 'received') { prev?.terminate(); prev = null; }
         else if (m.type === 'progress') { step = m.step; frac = m.frac; noteNewGameStep(m.step, m.frac); onProgress({ step: m.step, frac: m.frac }); }
@@ -344,8 +353,8 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
           // hovedtråden drosles/fryses), før den tager spillet fra kanalen
           if (early) w.terminate(); else prev = w;
           cur = null;
-          const nw = nextW ?? newWorker(); nextW = null;
-          start(i + 1, nw, { opts: job.opts, from: ch.port2, ...(gap ? { gapMs: gap } : {}) });
+          const nw = nextW; nextW = null;
+          launch(i + 1, nw, { opts: job.opts, from: ch.port2, ...(gap ? { gapMs: gap } : {}) });
         }
         else if (m.type === 'done' && 'gz' in m) { if (NG_TRACE) console.log('ngtrace main: spillet modtaget'); done = true; clearInterval(dog); w.terminate(); cur = null; prev?.terminate(); prev = null; nextW?.terminate(); nextW = null; resolve({ gz: m.gz, saved: m.saved }); }
         else if (m.type === 'done') fail(new Error('worker: no game'));
@@ -361,7 +370,13 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
       const ports = [...(ch ? [ch.port1] : []), ...(job.from ? [job.from] : [])];
       w.postMessage({ ...job, phases: stages[i], ...(ch ? { to: ch.port1, ...(early ? { closeEarly: true } : {}) } : {}), ...(first.save ? { save: true } : {}), ...(pool !== undefined ? { poolMax: pool } : {}), ...(first.bytes ? { bytes: true } : {}) } satisfies NewGameJob, ports);
     };
-    start(0, pre ?? newWorker(), first);
+    // Konstruktøren og postMessage kan kaste synkront, også inde i en senere
+    // onmessage. Lad samme oprydning som ved onerror lukke arbejderne og vagten.
+    function launch(i: number, w: Worker | null, job: NewGameJob) {
+      try { start(i, w ?? newWorker(), job); }
+      catch (e) { fail(e instanceof Error ? e : new Error(String(e))); }
+    }
+    launch(0, pre, first);
   });
 }
 
@@ -389,7 +404,13 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
   const full = async () => (sw ? sw.full ?? await worldOfSrc(sw.src) : world as WorldData);
   // (hukommelse) det rigtige spil: databasen behøves ikke længere i hovedtråden (world.ts releaseWorldCaches)
   const put = (g: GameState) => { if (opts.preview) setSetupGame(g); else { setGame(g); releaseWorldCaches(); } };
-  if (typeof Worker === 'undefined') { createGame(await full(), opts); if (opts.preview) setSetupGame(gs()); else releaseWorldCaches(); return; }
+  const buildLocal = async () => {
+    const data = await full();
+    if (signal?.aborted) return;
+    createGame(data, opts);
+    if (opts.preview) setSetupGame(gs()); else releaseWorldCaches();
+  };
+  if (typeof Worker === 'undefined' || (sw && localStarts.has(sw))) return buildLocal();
   let got = false;
   try {
     // (iPhone 23/11) arbejderen skriver selv det første gem af et lokalt spil (ikke den midlertidige verden eller fællesspil)
@@ -458,8 +479,8 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
     if (!(e as StaleBuildError).stale) {
       try { const { reportError } = await import('../online/errors'); reportError(new Error(`NewGameWorkerFailed: before first message, building in main thread – ${(e as Error).message.slice(0, 380)}`)); } catch { /* ignorér */ }
     }
-    createGame(await full(), opts);
-    if (opts.preview) setSetupGame(gs()); else releaseWorldCaches();
+    await buildLocal();
+    if (sw?.full && !signal?.aborted) localStarts.add(sw);
   }
 }
 
