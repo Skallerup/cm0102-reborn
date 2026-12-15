@@ -15,7 +15,7 @@ import { alternatesFor, langPages, toPage } from './seo/i18n';
 import { guides } from './seo/guides';
 
 /** dato for databasesidernes indhold (sitemap lastmod) – hæv den, når siderne ændres mærkbart */
-const CONTENT_DATE = '2026-11-27';
+const CONTENT_DATE = '2026-12-15';
 
 type Row = (string | number)[];
 interface World { season: number; playerFields: string[]; players: Row[]; clubs: Row[]; nations: { name: string }[]; leagues: { id: string; name: string; nation: number; tier?: number }[]; ratings: Record<string, { ca: number; pa: number; paRaw?: number }> }
@@ -111,15 +111,15 @@ const pages: Page[] = [
     ogType: 'website',
     title: 'Play CM 01/02 Online Free in Your Browser | CM Reborn',
     h1: 'Play CM 01/02 online – free, in your browser',
-    description: `Play CM 01/02 online free in your browser: Championship Manager 01/02 with the original 2001/02 and 2026/27 databases, classic screens and no download.`,
+    description: `Play Championship Manager 01/02 online for free in your browser. Choose the original 2001/02 squads or the 2026/27 update. No download or emulator needed.`,
     body: `<p class="lead">CM Reborn lets you play CM 01/02 online in any modern browser – a free fan remake of Championship Manager 01/02. Pick the original 2001/02 database or the community 2026/27 update, choose the classic CM 01/02 look or a modern one, and you are managing your club in seconds – no installer, no emulator, no patch files.</p>
 ${CTA}
 ${shotFig('en', 'classic-squad', 'The squad screen in the classic CM 01/02 look – CM Reborn in the browser')}
 <h2>How to play CM 01/02 in your browser</h2>
 <ol>
 <li>Open <a href="/">cm0102reborn.com</a> in Safari, Chrome, Firefox or Edge on a PC, Mac, iPad, phone or Chromebook.</li>
-<li>Choose <b>New game</b>, pick the original 2001/02 database (3.9.60, 3.9.65 or 3.9.68) or the 2026/27 update, and choose a club.</li>
-<li>Pick the classic CM 01/02 look or a modern one and start managing. Optionally install it as an app to play offline.</li>
+<li>Choose the original 2001/02 database (3.9.60, 3.9.65 or 3.9.68) or the 2026/27 update. Select <b>Start New Game</b> and choose your leagues.</li>
+<li>Enter your manager details, select a club and choose <b>Take Control</b>. You can save your career in the browser and continue later.</li>
 </ol>
 <h2>What you get</h2>
 <ul>
