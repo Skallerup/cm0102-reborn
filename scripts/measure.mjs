@@ -49,7 +49,8 @@ const envKey = Object.keys(process.env).filter((k) => /^(MODE|GRID_|CM_|SL_|ADVA
 // Øvrige miljøvariabler (SEED=, WORLD=, UNTIL=, FIT_TRACE= …) hører også med – før gav `SEED=2 node scripts/measure.mjs …` frø 1's gemte
 // resultat (fundet 29/11). Kun skal-/terminal-/agentvariabler udelades; uden ekstra variabler er nøglen den samme som før (gamle cache-poster gælder).
 const SKIP_ENV = /^(PATH|HOME|USER|LOGNAME|SHELL|SHLVL|PWD|OLDPWD|TMPDIR|LANG|LC_.*|TERM.*|COLORTERM|TMUX.*|SSH_.*|CLAUDE.*|AI_AGENT|BROWSER|VERCEL_.*|VSCODE_.*|GIT_.*|HOMEBREW_.*|INFOPATH|MANPATH|FPATH|ZDOTDIR|USER_ZDOTDIR|COREPACK_.*|OVSX_.*|NoDefaultCurrentDirectoryInExePath|SECURITYSESSIONID|XPC_.*|__CF.*|COMMAND_MODE|MEASURE_SLOTS|NODE_OPTIONS|EDITOR|PAGER|LESS.*|NVM_.*|OTEL_.*|ANTHROPIC_.*|MallocNanoZone|OSLogRateLimit|_)$/;
-const extraEnv = Object.keys(process.env).filter((k) => /^[A-Z_][A-Z0-9_]*$/.test(k) && !SKIP_ENV.test(k) && !/^(MODE|GRID_|CM_|SL_|ADVANCE|SUBS|OLDTAC|RECOMP_|E2E_)/.test(k)).sort().map((k) => `${k}=${process.env[k]}`).join('\n');
+// OpenCode skifter sessions-id mellem samtaler, uden at målingen ændres.
+const extraEnv = Object.keys(process.env).filter((k) => /^[A-Z_][A-Z0-9_]*$/.test(k) && !SKIP_ENV.test(k) && !/^OPENCODE(_SESSION_ID|_TERMINAL)?$/.test(k) && !/^(MODE|GRID_|CM_|SL_|ADVANCE|SUBS|OLDTAC|RECOMP_|E2E_)/.test(k)).sort().map((k) => `${k}=${process.env[k]}`).join('\n');
 let head = '', dirty = false, codeKey = '';
 if (!flags.has('--oracle')) {
   head = git('rev-parse', 'HEAD');

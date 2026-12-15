@@ -78,7 +78,7 @@ try { memo = JSON.parse(fs.readFileSync(MEMO_FILE, 'utf8')); } catch { memo = {}
 let memoDirty = false;
 const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 // vite.config.ts' define: en fil med __APP_VERSION__ oversættes med versionen – den hører med til filens nøgle
-const DEFINES = [['__APP_VERSION__', PKG_VERSION]];
+const DEFINES = [['__APP_VERSION__', PKG_VERSION], ['__BUILD_SHA__', process.env.VERCEL_GIT_COMMIT_SHA ?? '']];
 const abs = (p) => (path.isAbsolute(p) ? p : path.join(ROOT, p));
 function fileHash(p) {
   const a = abs(p);
@@ -86,13 +86,15 @@ function fileHash(p) {
   try { st = fs.statSync(a); } catch { return 'missing'; }
   if (st.isDirectory()) return 'dir:' + sha(fs.readdirSync(a).sort().join('\0'));
   const m = memo[a];
-  if (m && m.size === st.size && m.mtime === st.mtimeMs && m.ino === st.ino) return m.h;
-  const buf = fs.readFileSync(a);
-  let h = sha(buf);
-  const txt = buf.length < 50e6 ? buf.toString('latin1') : '';
-  for (const [k, v] of DEFINES) if (txt.includes(k)) h = sha(h + k + '=' + v);
-  memo[a] = { size: st.size, mtime: st.mtimeMs, ino: st.ino, h };
-  memoDirty = true;
+  // Memoisér kun filens egne bytes. Vite kan indsætte et nyt versionsnummer uden at filen ændres.
+  if (!m?.defines || m.size !== st.size || m.mtime !== st.mtimeMs || m.ino !== st.ino) {
+    const buf = fs.readFileSync(a);
+    const defines = DEFINES.map(([k]) => k).filter(k => buf.length < 50e6 && buf.includes(k));
+    memo[a] = { size: st.size, mtime: st.mtimeMs, ino: st.ino, h: sha(buf), defines };
+    memoDirty = true;
+  }
+  let h = memo[a].h;
+  for (const [k, v] of DEFINES) if (memo[a].defines.includes(k)) h = sha(h + k + '=' + v);
   return h;
 }
 function depHash(p, kind) {
@@ -110,8 +112,17 @@ const IGNORED_OPTS = new Set(['testTimeout', 'hookTimeout', 'teardownTimeout', '
 const optKey = Object.keys(options).filter((k) => !IGNORED_OPTS.has(k) && k !== '--' && k !== '_').sort().map((k) => `${k}=${JSON.stringify(options[k])}`);
 const envKey = Object.keys(process.env).filter((k) => /^(CI$|CM_|GRID_|MODE$|RECOMP_|ENGINE$|NATIONS$|NODE_OPTIONS$|TZ$)/.test(k)
   && !/^CM_(TEST_|GAME_CACHE_DIR|GAME_CACHE_MB|MEASURE_)/.test(k)).sort().map((k) => `${k}=${process.env[k]}`);
-const FIXED = ['vite.config.ts', 'package-lock.json', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json', 'tests/helpers/recordReads.ts', 'tests/helpers/setupGameCache.ts', 'scripts/test.mjs'];
-const fixedKey = sha(JSON.stringify({ v: 1, node: process.version, vitest: vitestVersion, env: envKey, opts: optKey, fixed: FIXED.map((f) => [f, fileHash(f)]) }));
+// ship.sh hæver appens version ved hver udgivelse. Kun de to versionsfelter for selve
+// appen udelades her; direkte læsninger af lockfilen hashes stadig byte for byte i deps.
+const lock = JSON.parse(fs.readFileSync(abs('package-lock.json'), 'utf8'));
+if (lock.version === PKG_VERSION && lock.packages?.['']?.version === PKG_VERSION) {
+  delete lock.version;
+  delete lock.packages[''].version;
+}
+const FIXED = ['vite.config.ts', 'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json', 'tests/helpers/recordReads.ts', 'tests/helpers/setupGameCache.ts', 'scripts/test.mjs'];
+// Vite-konfigurationen og denne wrapper *definerer* navnene, men transformeres ikke af Vite.
+const fixedKey = sha(JSON.stringify({ v: 2, node: process.version, vitest: vitestVersion, env: envKey, opts: optKey, lock,
+  fixed: FIXED.map(f => [f, f === 'vite.config.ts' || f === 'scripts/test.mjs' ? sha(fs.readFileSync(abs(f))) : fileHash(f)]) }));
 const rel = (a) => { const r = path.relative(ROOT, a); return r.startsWith('..') || path.isAbsolute(r) ? a : r; };
 const entryFile = (relTest) => path.join(DIR, 'entries', sha(fixedKey + '\0' + relTest + '\0' + fileHash(relTest)) + '.json');
 const readEntry = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
