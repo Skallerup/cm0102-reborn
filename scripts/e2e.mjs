@@ -1259,6 +1259,14 @@ async function run(look) {
       if (!(await page.locator('.cx-drop-pop .cx-drop-sep').count())) throw new Error('View-menuen mangler skillelinjen før Penalty Takers');
       await page.locator('.cx-drop-pop button', { hasText: 'Contract' }).first().click();
       await page.waitForFunction(() => document.querySelector('.cx-sq-head')?.textContent?.includes('Contract Info') && !!document.querySelector('.cx-sq-info[data-col="wage"]'), null, { timeout: 5000 });
+      // Kolonneoverskrifter skal følge data også når rullebjælken optager plads.
+      const aligned = await page.locator('.cx-sq-cols.one').evaluate(panel => {
+        const head = panel.querySelector('.cx-sq-colhead');
+        const row = panel.querySelector('.cx-sq-row:not(.cx-sq-colhead)');
+        return head && row && head.children.length === row.children.length && [...head.children].every((cell, i) =>
+          Math.abs(cell.getBoundingClientRect().left - row.children[i].getBoundingClientRect().left) <= 1);
+      });
+      if (!aligned) throw new Error('Trup: kolonneoverskrifter står forskudt for spillerne');
       // #51: klik på en synlig egenskab sorterer spillerne, ikke opstillingen.
       await page.locator('.cx-drop-btn', { hasText: 'View' }).first().click();
       await page.locator('.cx-drop-pop button', { hasText: 'Attributes' }).first().click();

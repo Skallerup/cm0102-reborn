@@ -1550,9 +1550,11 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-orig .cx-sq-name:hover { color: #fff; text-decoration: underline; text-decoration-color: #fff; text-underline-offset: 3px; }
 .cx-sq-orig .cx-sq-info { color: #fff21f; font-size: 14px; font-weight: 500; }
 /* de andre visninger (Contract, Selection, Stats …): én kolonne med kolonneoverskrifter */
-.cx-sq-cols.one { grid-template-columns: 1fr; }
+.cx-sq-cols.one { grid-template-columns: minmax(0, 1fr); overflow-x: auto; }
 .cx-sq-row.wide .cx-sq-info { text-align: center; overflow: hidden; text-overflow: ellipsis; }
-.cx-sq-colhead { min-height: 22px !important; }
+.cx-sq-colhead { position: sticky; top: 0; z-index: 1; background: #222; min-height: 22px !important; }
+.cx-sq-colhead:not(.cx-sq-attr-head) > span { padding: 4px 0; background: #838183; border: 1px solid; border-color: #d5d5ca #333630 #333630 #d5d5ca; }
+.cx-sq-row.cx-sq-colhead > span:nth-child(3) { text-align: left; padding-left: 5px; }
 .cx-sq-colhead .cx-sq-info { color: #fff !important; font-size: 12px; font-weight: 700; }
 /* Trup → Egenskaber. Reference 15/12: Pkd, Inf, Name, 9 lige brede talfelter og Value.
    Samme gitter i overskrift og rækker, også når listen rulles vandret på telefoner. */
@@ -1562,7 +1564,6 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
   grid-template-columns: minmax(42px, 5fr) minmax(40px, 5fr) minmax(158px, 24fr) repeat(9, minmax(36px, 6fr)) minmax(90px, 10fr);
   gap: 1px; min-height: 25px;
 }
-.cx-sq-attrs .cx-sq-attr-head { position: sticky; top: 0; z-index: 1; background: #222; }
 :root[data-skin='retro'] .cx-sq-attr-head button.cx-sq-info {
   padding: 0 1px; min-width: 0; height: 25px; background: #838183; border: 1px solid;
   border-color: #d5d5ca #333630 #333630 #d5d5ca; color: #eee !important; font: 600 12px/1 Arial, sans-serif;

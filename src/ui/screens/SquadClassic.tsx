@@ -513,7 +513,11 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
       return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * (attrSort.desc ? -1 : 1);
     })
     : list;
-  const tmpl = trad || attributes ? undefined : { gridTemplateColumns: `${orig ? "52px 42px" : "44px 36px"} minmax(140px, 1fr) ${cols.map((c) => `${c.w}px`).join(' ')}` };
+  // Bevar kolonnerne på små skærme; fordel den ekstra plads på hele tabellen på store skærme.
+  const tmpl = trad || attributes ? undefined : {
+    gridTemplateColumns: `${orig ? '52px 42px' : '44px 36px'} minmax(140px, 220fr) ${cols.map(c => `minmax(${c.w}px, ${c.w}fr)`).join(' ')}`,
+  };
+  const listWidth = tmpl ? cols.reduce((n, c) => n + c.w, (orig ? 234 : 220) + (cols.length + 2) * (orig ? 6 : 4)) : undefined;
   const row = (p: Player) => {
     const lbl = labelOf(p.id);
     const pl = placeOf(tac, p.id);
@@ -607,25 +611,24 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
           {reserves && !list.length && <div className="cx-sq-filtered">{!rebornOn('helpTexts') ? '' : t('cl.res.none')}</div>}
           {pick?.empty && !list.length && <div className="cx-exch-none">{pick.empty}</div>}
           {!orig && fil[0] !== 'all' && <div className="cx-sq-filtered">{t('cl.sq.filtered', { filter: t(`cl.sq.f.${fil[0]}`), n: list.length, total: players.length })}</div>}
-          {!trad && !attributes && (
-            <div className="cx-sq-row wide cx-sq-colhead" style={tmpl}>
-              <span /><span /><span />
-              {cols.map((c) => <span key={c.key} className="cx-sq-info" title={c.title}>{c.label}</span>)}
-            </div>
-          )}
           {trad ? (
             <div className="cx-sq-cols">
               {/* skiftevis venstre/højre, så sorteringen læses række for række (som originalen) */}
               <div className="cx-sq-col">{list.filter((_, i) => i % 2 === 0).map(row)}</div>
               <div className="cx-sq-col">{list.filter((_, i) => i % 2 === 1).map(row)}</div>
             </div>
-          ) : <div className="cx-sq-cols one"><div className="cx-sq-col">
-            {attributes && <div className="cx-sq-row wide cx-sq-colhead cx-sq-attr-head" style={tmpl}>
+          ) : <div className="cx-sq-cols one"><div className="cx-sq-col" style={{ minWidth: listWidth }}>
+            {attributes ? <div className="cx-sq-row wide cx-sq-colhead cx-sq-attr-head">
               {headers.map(c => <button type="button" key={c.key} className="cx-sq-info" title={'title' in c ? c.title : c.label}
                 data-attr={c.key} aria-label={'title' in c ? c.title : c.label} aria-pressed={attr === c}
                 onClick={() => setAttrSort(prev => ({ key: c.key, desc: prev?.key === c.key ? !prev.desc : !['picked', 'info', 'name'].includes(c.key) }))}>
                 {c.label}{attr === c && (attrSort?.desc ? ' ↓' : ' ↑')}
               </button>)}
+            </div> : <div className="cx-sq-row wide cx-sq-colhead" style={tmpl}>
+              <span className="cx-sq-info">{t('cl.sq.pkd')}</span>
+              <span className="cx-sq-info">{t('cl.tn.inf')}</span>
+              <span className="cx-sq-info">{t('col.name')}</span>
+              {cols.map(c => <span key={c.key} className="cx-sq-info" title={c.title ?? c.label}>{c.label}</span>)}
             </div>}
             {rows.map(row)}
           </div></div>}
