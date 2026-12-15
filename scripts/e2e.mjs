@@ -1259,6 +1259,17 @@ async function run(look) {
       if (!(await page.locator('.cx-drop-pop .cx-drop-sep').count())) throw new Error('View-menuen mangler skillelinjen før Penalty Takers');
       await page.locator('.cx-drop-pop button', { hasText: 'Contract' }).first().click();
       await page.waitForFunction(() => document.querySelector('.cx-sq-head')?.textContent?.includes('Contract Info') && !!document.querySelector('.cx-sq-info[data-col="wage"]'), null, { timeout: 5000 });
+      // #51: klik på en synlig egenskab sorterer spillerne, ikke opstillingen.
+      await page.locator('.cx-drop-btn', { hasText: 'View' }).first().click();
+      await page.locator('.cx-drop-pop button', { hasText: 'Attributes' }).first().click();
+      const lineup = () => page.evaluate(() => JSON.stringify(window.__cm.gs().tactic.lineup));
+      const initial = await lineup();
+      for (const [attr, direction] of [['finishing', -1], ['finishing', 1], ['crossing', -1]]) {
+        await page.locator(`.cx-sq-attr-head button[data-attr="${attr}"]`).click();
+        const values = await page.locator(`.cx-sq-cols.one [data-col="${attr}"]`).evaluateAll(cells => cells.map(c => Number(c.textContent)));
+        if (new Set(values).size < 2 || !values.every((v, i) => !i || direction * (v - values[i - 1]) >= 0)) throw new Error(`Forkert sortering af ${attr}: ${values}`);
+      }
+      if (initial !== await lineup()) throw new Error('Sortering af egenskaber ændrede opstillingen');
       await go({ name: 'squad', state: { cview: 'trad' } });
       await page.waitForSelector('.cx-sq-orig .cx-sq-row', { timeout: 5000 });
       const look2 = await page.evaluate(() => {

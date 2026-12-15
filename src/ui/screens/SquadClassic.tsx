@@ -382,7 +382,9 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   if (reserves && !other && !g.resTactic) g.resTactic = rsvDefaultTactic(g, g.userClub);
   const tac = other ? aiTactic(cid!) : reserves ? g.resTactic! : g.tactic!;
   const orig = authentic();
-  const [view, setView] = useRouteState('cview', 'trad');
+  const [view, changeView] = useRouteState('cview', 'trad');
+  const [attrSort, setAttrSort] = useRouteState<{ key: string; desc: boolean } | null>('sqAttrSort', null);
+  const setView = (next: string) => { if (next !== view) setAttrSort(null); changeView(next); };
   const [sqnMissing] = useRouteState('sqnMissing', 0);
   const [sortKey, setSort] = useRouteState('csort', 'pos');
   const [filter, setFilter] = useRouteState('cfilter', 'all');
@@ -497,6 +499,12 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   const putArmed = (p: Player) => { if (!armedTarget) return; save(moveTo(tac, p.id, benchPlace(armedTarget.place))); setArmed(null); };
 
   const cols: Col[] = trad ? [{ key: info.key, label: info.label, w: 0, show: info.show }] : sv.cols;
+  // #51: kun visningen sorteres. Samme afrundede tal som i cellen; ved lighed beholdes Sort By-rækkefølgen.
+  const attributes = sv.key.startsWith('attr:');
+  const attr = attributes && attrSort ? cols.find(c => c.key === attrSort.key) : undefined;
+  const rows = attr && attrSort
+    ? list.slice().sort((a, b) => (Number(attr.show(a)) - Number(attr.show(b))) * (attrSort.desc ? -1 : 1))
+    : list;
   const tmpl = trad ? undefined : { gridTemplateColumns: `${orig ? "52px 42px" : "44px 36px"} minmax(140px, 1fr) ${cols.map((c) => `${c.w}px`).join(' ')}` };
   const row = (p: Player) => {
     const lbl = labelOf(p.id);
@@ -541,7 +549,7 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
     <div className={`cx-sq ${orig ? 'cx-sq-orig' : ''}`}>
       {(ro ? (props: { children: ReactNode }) => <div className="cx-tools cx-tools-inline">{props.children}</div> : (props: { children: ReactNode }) => <Head title={sqnMissing && view === 'tbl:numbers' ? t('sqn.titleClub', { club: g.clubs[g.userClub]?.short ?? '' }) : t('nav.squad')}>{props.children}</Head>)({ children: <>
         <CxDrop label={t('cl.sq.view')} items={viewItems} />
-        {!table && <CxDrop label={t('cl.sq.sortBy')} items={SORTS.map((x) => 'sep' in x ? x : { key: x.key, label: x.label, checked: x.key === sort.key, onClick: () => { setSort(x.key); const v = viewForSort(x.key, INFO); if (v) { setInfoKey(v); setView('trad'); } } })} />}
+        {!table && <CxDrop label={t('cl.sq.sortBy')} items={SORTS.map((x) => 'sep' in x ? x : { key: x.key, label: x.label, checked: !attr && x.key === sort.key, onClick: () => { setAttrSort(null); setSort(x.key); const v = viewForSort(x.key, INFO); if (v) { setInfoKey(v); setView('trad'); } } })} />}
         <span className="grow" />
         {/* CM 01/02: én Assistant-menu */}
         <CxDrop label={t('cl.sq.assistantMenu')} align="right" items={[
@@ -585,7 +593,7 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
           {reserves && !list.length && <div className="cx-sq-filtered">{!rebornOn('helpTexts') ? '' : t('cl.res.none')}</div>}
           {pick?.empty && !list.length && <div className="cx-exch-none">{pick.empty}</div>}
           {!orig && fil[0] !== 'all' && <div className="cx-sq-filtered">{t('cl.sq.filtered', { filter: t(`cl.sq.f.${fil[0]}`), n: list.length, total: players.length })}</div>}
-          {!trad && (
+          {!trad && !attributes && (
             <div className="cx-sq-row wide cx-sq-colhead" style={tmpl}>
               <span /><span /><span />
               {cols.map((c) => <span key={c.key} className="cx-sq-info" title={c.title}>{c.label}</span>)}
@@ -597,7 +605,17 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
               <div className="cx-sq-col">{list.filter((_, i) => i % 2 === 0).map(row)}</div>
               <div className="cx-sq-col">{list.filter((_, i) => i % 2 === 1).map(row)}</div>
             </div>
-          ) : <div className="cx-sq-cols one"><div className="cx-sq-col">{list.map(row)}</div></div>}
+          ) : <div className="cx-sq-cols one"><div className="cx-sq-col">
+            {attributes && <div className="cx-sq-row wide cx-sq-colhead cx-sq-attr-head" style={tmpl}>
+              <span /><span /><span />
+              {cols.map(c => <button type="button" key={c.key} className="cx-sq-info" title={c.title}
+                data-attr={c.key} aria-label={c.title} aria-pressed={attr === c}
+                onClick={() => setAttrSort(prev => ({ key: c.key, desc: prev?.key !== c.key || !prev.desc }))}>
+                {c.label}{attr === c && (attrSort?.desc ? ' ↓' : ' ↑')}
+              </button>)}
+            </div>}
+            {rows.map(row)}
+          </div></div>}
           {/* "The dressing room" findes ikke i CM 01/02 – kun i det udvidede spil */}
           {!g.draft && !orig && <Cliques />}
           <div className="cx-sq-drop-out" {...dropOn('out', null)} hidden={drag === null || !placeOf(tac, drag)}>
