@@ -1580,11 +1580,9 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
   border: 1px solid; border-color: #59135d #150018 #150018 #59135d; font-size: 12px;
 }
 :root[data-skin='retro'] .cx-sq-attrs .cx-sq-col button.cx-sq-name {
-  display: flex; align-items: center; justify-content: space-between; gap: 3px; padding: 0 2px 0 4px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px 0 4px;
   font: 600 13px/1.1 Arial, sans-serif; text-shadow: 1px 1px 1px #000;
 }
-.cx-sq-attrs .cx-sq-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cx-sq-star { color: #fff21f; font-size: 21px; line-height: 1; }
 @media (min-width: 861px) and (min-height: 501px) {
   .cx-sq-attrs .cx-title h2 { font: 700 30px/1.1 CM0102Heading, Arial, sans-serif; letter-spacing: 0; }
   .cx-sq-attrs .cx-tools { gap: 2px; }

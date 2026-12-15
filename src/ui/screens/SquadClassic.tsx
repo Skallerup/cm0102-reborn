@@ -495,7 +495,6 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   const cols: Col[] = trad ? [{ key: info.key, label: info.label, w: 0, show: info.show }] : sv.cols;
   // #51: kun visningen sorteres. Samme afrundede tal som i cellen; ved lighed beholdes Sort By-rækkefølgen.
   const attributes = sv.key.startsWith('attr:');
-  const stars = attributes ? starIds(players) : null;
   const tagOfRow = (p: Player) => ro || orig ? originalTag(p, clubId) : tagOf(p, g);
   const headers = attributes ? [
     { key: 'picked', label: t('cl.sq.pkd'), title: t('cl.sq.selection'), read: (p: Player) => {
@@ -533,8 +532,7 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
         <Tag p={p} tag={tag} />
         <button className={`cx-sq-name ${cmNonEuForeign(g, p) ? 'noneu' : ''} ${!orig && !available(p) ? 'unavail' : ''} ${(ro || reserves || orig ? loanedOut : p.loan) ? 'loan' : ''} ${orig && !loanedOut && p.loan && p.club === clubId ? 'loanin' : ''} ${dim ? 'dim' : ''}`} draggable={!ro} onDragStart={dragStart(p.id)} onDragEnd={dragEnd}
           onClick={() => (pick?.armed && pick.ok(p) ? pick.onPick(p.id) : armedTarget ? putArmed(p) : nav({ name: 'player', id: p.id, ...(reserves ? { state: { res: 1 } } : {}) }))}>
-          {attributes ? <><span>{squadName(p)}</span>{stars?.has(p.id) && <span className="cx-sq-star" aria-hidden="true">★</span>}</>
-            : shortName(p, (!orig || ro || inSetup()) && starIds(players).has(p.id))}
+          {attributes ? squadName(p) : shortName(p, (!orig || ro || inSetup()) && starIds(players).has(p.id))}
         </button>
         {cols.map((c) => {
           const v = c.show(p);
