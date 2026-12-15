@@ -37,7 +37,10 @@ let saveAbort = false;
 // Arbejderen lever videre mellem tryk på Fortsæt. Slip også dagens mellemlagre, når den
 // er helt færdig med sin kopi – setGame(null) alene efterlod ~243 MiB i ArrayBuffers på Maximum.
 function discardWorkerGame() {
-  if (hasGame()) releaseDayMem(gs());
+  // En fejl i cacheoprydningen må ikke afbryde svaret til et ventende gem eller næste kørsel.
+  if (hasGame()) {
+    try { releaseDayMem(gs()); } catch (err) { console.warn('dayWorker: cacheoprydning fejlede', err); }
+  }
   setGame(null);
 }
 
