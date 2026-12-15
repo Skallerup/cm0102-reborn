@@ -12,20 +12,12 @@ import { runUpdate, verifyAfterReload, type SwLike } from './swUpdate';
 
 let pending: ((reload?: boolean) => Promise<void>) | null = null;
 let stale = false;
-/** en fil fra en ældre udgivelse findes ikke mere (fx dayWorker-scriptet i en fane åben over en deploy): vis "ny version – genindlæs" */
-export function staleBuildNotice(already = false) {
-  // (5/12, ejeren: beskeden blev ved på iPhone/Chrome) kun når /build.json faktisk viser en ny spillerversion – ellers var det en falsk
-  // alarm (fx dayWorker, der ikke kan startes på iOS, blev tolket som "gammel bygning"), og så kører spillet bare videre i hovedtråden.
-  // Højst én gang pr. ny version pr. fane-session, så den aldrig kan blive en løkke.
-  void newBuildAvailable(true).then((n) => {
-    if (!n && !already) return;
-    // spærret pr. version (6/12): én besked pr. ny version pr. session – en senere patch-version i samme session vises igen; efter genindlæsning er
-    // APP_VERSION = build.json-versionen, så newBuildAvailable er falsk og der kommer ingen løkke
-    const rv = remoteVersionSeen() || '1';
-    try { if (!already && sessionStorage.getItem('cm-stale-shown') === rv) return; sessionStorage.setItem('cm-stale-shown', rv); } catch { /* privat tilstand */ }
-    stale = true;
-    window.dispatchEvent(new Event('cm-sw-update'));
-  });
+/** Kaldes efter bekræftet versionstjek. Én besked pr. version, medmindre Continue kræver genindlæsning. */
+export function staleBuildNotice(required = false) {
+  const rv = remoteVersionSeen() || '1';
+  try { if (!required && sessionStorage.getItem('cm-stale-shown') === rv) return; sessionStorage.setItem('cm-stale-shown', rv); } catch { /* privat tilstand */ }
+  stale = true;
+  window.dispatchEvent(new Event('cm-sw-update'));
 }
 /** Tag den nye version i brug: gem først (autogem), bed den ventende service worker om at tage over og genindlæs; findes der ingen
  *  ventende (eller tog den ikke over), genindlæses hårdt (afregistrerer SW, tømmer caches – ui/lazyLoad.ts). `user` = spilleren trykkede selv;
@@ -67,7 +59,7 @@ export function UpdateToast() {
   const [hidden, setHidden] = useState(false);
   const [creating, setCreating] = useState(() => creatingNewGame());
   useEffect(() => {
-    const on = () => setReady(true);
+    const on = () => { setHidden(false); setReady(true); };
     const tick = () => setCreating(creatingNewGame());
     window.addEventListener('cm-sw-update', on);
     window.addEventListener('cm-creating', tick);

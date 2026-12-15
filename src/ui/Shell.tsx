@@ -23,7 +23,8 @@ import { ClassicManagerHistory } from './screens/ManagerHistoryClassic';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { flushAutosave, forgetLast, getLast, saveGame, scheduleAutosave } from '../game/save';
 import { runUntil, watchedDay } from '../game/sim';
-import { GameRunError, runDays, dayWorkerWhy } from './dayRunner';
+import { DayUpdateRequired, GameRunError, runDays, dayWorkerWhy } from './dayRunner';
+import { staleBuildNotice } from './UpdateToast';
 import { markContinue, endContinue, noteContinueDay } from '../online/continueTrace';
 import { sealWorkerSave } from '../game/workerSave';
 import { reportError } from '../online/errors';
@@ -599,9 +600,10 @@ export function Shell() {
       // (20/11) en fejl i kørslen: før blev fremdriftsbjælken stående (siden låst), og spilleren genindlæste til sidste gem uden at vide hvorfor –
       // og fejlen fra arbejderen nåede aldrig fejlloggen. Nu: rapportér den, slip bjælken og sig det
       setRunning(null); setRunNote(null); setRunFrac(0); setRunPhase(null); pendingClickRef.current = null;
+      endContinue();
+      if (e instanceof DayUpdateRequired) { staleBuildNotice(true); return {}; }
       reportError(e, `\n--- Continue Game (${g0.date}${e instanceof GameRunError ? ` → ${e.date}, Worker` : ''}) ---`);
       notify();
-      endContinue();
       await askNotice(e instanceof GameRunError ? t('crash.run', { date: dateFmt(e.date) }) : t('crash.text'), { head: t('crash.title') });
       return {};
     }

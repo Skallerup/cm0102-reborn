@@ -74,6 +74,11 @@ export class GameRunError extends Error {
   constructor(message: string, date: string) { super(message); this.name = 'GameRunError'; this.date = date; }
 }
 
+/** En bekræftet opdatering afbryder Continue, men er ikke en fejl i spillet. */
+export class DayUpdateRequired extends Error {
+  name = 'DayUpdateRequired';
+}
+
 /** arbejderens script kunne ikke hentes, og filen findes ikke længere på serveren (ny udgivelse over en åben fane) */
 class WorkerStaleError extends Error {}
 
@@ -102,8 +107,8 @@ type Opts = Parameters<typeof runUntil>[0] & {
 };
 
 let worker: Worker | null = null;
-/** arbejderen fejlede én gang – resten af sessionen i hovedtråden */
-let broken = false;
+/** Efter opstartssvigt: brug hovedtråden, eller afvent genindlæsning af en forældet fane. */
+let fallback: 'main' | 'reload' | null = null;
 
 /** (27/11) autogemmets bytes fra arbejderen pr. kørsel (game/workerSave.ts); null = arbejderen gemte ikke (afbrudt, fejl, lukket) */
 let seq = 0;
@@ -141,7 +146,7 @@ export function useDayWorker(): boolean {
 
 /** (15/12, Android mem 8 "main thread … heap 1373 MB") hvorfor Continue kører i hovedtråden ('' = arbejderen) – med i ContinueInterrupted-meldingen */
 export function dayWorkerWhy(): string {
-  if (broken) return 'broken';
+  if (fallback) return fallback === 'reload' ? 'reload' : 'broken';
   if (typeof Worker === 'undefined') return 'noWorker';
   if (!hasGame() || inSetup()) return 'setup';
   // (5/12, telefon: "Continue loader et par dage og genindlæser") iPhone/svage telefoner kører i hovedtråden: med arbejderen ligger spillet to gange
@@ -202,6 +207,7 @@ function wantPhoneSave(): boolean {
 }
 
 async function runDaysNow(opts: Opts): Promise<DayResult> {
+  if (fallback === 'reload') throw new DayUpdateRequired();
   if (!useDayWorker()) { dropWorkerSave(); return runMain(opts); }
   try {
     return await inWorker(opts);
@@ -211,20 +217,20 @@ async function runDaysNow(opts: Opts): Promise<DayResult> {
     if (infra) {
       // (9/12) arbejderen kunne ikke hentes/startet: viser /build.json en ny version, er fanen åben hen over en udgivelse → gem (spillet i
       // hovedtråden er urørt, ingen halv dag), vis "ny version – genindlæs" og kør ikke videre i hovedtråden. Ellers fallback som før.
-      worker?.terminate(); worker = null; broken = true;
+      worker?.terminate(); worker = null;
       failPendingSaves();
       const newer = await import('./versionCheck').then((m) => m.newBuildAvailable(true)).catch(() => false);
-      if (decideWorkerFallback(newer) === 'reload') {
+      fallback = decideWorkerFallback(newer);
+      if (fallback === 'reload') {
         try { await import('../game/save').then((m) => m.flushAutosave()); } catch { /* intet spil/ingen lagring */ }
-        void import('./UpdateToast').then((m) => m.staleBuildNotice(true));
-        throw new GameRunError('dayWorker: new version available – reload', gs().date);
+        throw new DayUpdateRequired();
       }
       return runMain(opts);
     }
     // (5/12) arbejderen kunne ikke startes uden nogen besked (iOS Safari m.fl.): spillet kører videre i hovedtråden – ikke en fejl, kun en advarsel
     if (!(e instanceof Error && /^dayWorker: script failed to load or start without a message/.test(e.message))) reportError(e, '\n--- dayWorker (infrastruktur) – kører i hovedtråden ---');
     console.warn('Continue Game i en Worker fejlede – kører i hovedtråden', e);
-    broken = true;
+    fallback = 'main';
     worker?.terminate(); worker = null;
     failPendingSaves();
     return runMain(opts);
