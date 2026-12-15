@@ -136,13 +136,21 @@ function wantWorkerSave(): boolean {
  *  (g.localMp – samme browser, Shell's Continue Game) kører også i arbejderen: hele runUntil med alle managerpladserne følger med i kopien
  *  (scripts/day-worker-check.ts BOTS=n CLONE=1: samme sha1 pr. dag) */
 export function useDayWorker(): boolean {
-  if (broken || typeof Worker === 'undefined' || !hasGame() || inSetup()) return false;
+  return dayWorkerWhy() === '';
+}
+
+/** (15/12, Android mem 8 "main thread … heap 1373 MB") hvorfor Continue kører i hovedtråden ('' = arbejderen) – med i ContinueInterrupted-meldingen */
+export function dayWorkerWhy(): string {
+  if (broken) return 'broken';
+  if (typeof Worker === 'undefined') return 'noWorker';
+  if (!hasGame() || inSetup()) return 'setup';
   // (5/12, telefon: "Continue loader et par dage og genindlæser") iPhone/svage telefoner kører i hovedtråden: med arbejderen ligger spillet to gange
   // i fanens hukommelse (hovedtråd + kopi, Normal ≈ 220 MB levende heap hver) og en tredje gang, når resultatet pakkes ud – browseren dræbte fanen.
   // Samme spil (scripts/day-worker-check.ts), kun fremdriften inden for dagen mangler
-  if (lowMemMobile()) return false;
+  if (lowMemMobile()) return 'lowMem';
   const g = gs();
-  return cmShortlistOn(g) && (!g.humans?.length || !!g.localMp);
+  if (!cmShortlistOn(g)) return 'noSl';
+  return g.humans?.length && !g.localMp ? 'humans' : '';
 }
 
 /** målinger (fejlsøgning i konsollen: window.__cmDayRun): sidste kørsels kopi frem/tilbage og tid */

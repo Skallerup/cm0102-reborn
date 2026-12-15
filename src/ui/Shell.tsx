@@ -23,7 +23,7 @@ import { ClassicManagerHistory } from './screens/ManagerHistoryClassic';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { flushAutosave, forgetLast, getLast, saveGame, scheduleAutosave } from '../game/save';
 import { runUntil, watchedDay } from '../game/sim';
-import { GameRunError, runDays, useDayWorker } from './dayRunner';
+import { GameRunError, runDays, dayWorkerWhy } from './dayRunner';
 import { markContinue, endContinue, noteContinueDay } from '../online/continueTrace';
 import { sealWorkerSave } from '../game/workerSave';
 import { reportError } from '../online/errors';
@@ -589,7 +589,7 @@ export function Shell() {
     setRunFrac(0);
     let r: Awaited<ReturnType<typeof runDays>>;
     // (5/12) markøren til ContinueInterrupted (online/continueTrace.ts): dræbes siden midt i kørslen, meldes det ved næste start
-    markContinue(g0.date, useDayWorker());
+    { const why = dayWorkerWhy(); markContinue(g0.date, why === '', why); }
     try {
       r = await runDays({ ...opts, shouldStop: () => stopRef.current,
         onProgress: (d) => { noteContinueDay(d); if (cmNav || Date.now() - t0 > 60) { setRunning(d); setRunFrac(0); } setRunNote(d.slice(5, 10) === '06-30' && !authentic() ? t('cl.run.season') : null); },

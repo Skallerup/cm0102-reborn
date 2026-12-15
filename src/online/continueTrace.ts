@@ -11,6 +11,8 @@ export interface ContinueTrace {
   at: string;
   days: number;
   worker: boolean;
+  /** (15/12) hvorfor hovedtråden (ui/dayRunner.ts dayWorkerWhy) */
+  why?: string;
   /** brøkdel af den igangværende dag (kun arbejderen) */
   frac: number;
   /** spildatoen for det seneste vellykkede gem i denne kørsel ('' = intet) */
@@ -53,11 +55,11 @@ function heapMB(): number | null {
 }
 
 /** en Continue-kørsel begynder (date = spildatoen) */
-export function markContinue(date: string, worker: boolean): void {
+export function markContinue(date: string, worker: boolean, why = ''): void {
   off?.(); off = null;
   const n = (typeof navigator === 'undefined' ? {} : navigator) as { deviceMemory?: number; userAgent?: string };
   const h = heapMB();
-  cur = { t0: Date.now(), from: date, at: date, days: 0, worker, frac: 0, saved: '', heap0: h, heapMax: h, hidden: 0, leave: 0, mem: n.deviceMemory ?? null, ua: /iPhone|iPad|iPod/.test(n.userAgent ?? '') ? 'ios' : /Android/.test(n.userAgent ?? '') ? 'android' : /CrOS/.test(n.userAgent ?? '') ? 'chromeos' : 'other' };
+  cur = { t0: Date.now(), from: date, at: date, days: 0, worker, ...(why ? { why } : {}), frac: 0, saved: '', heap0: h, heapMax: h, hidden: 0, leave: 0, mem: n.deviceMemory ?? null, ua: /iPhone|iPad|iPod/.test(n.userAgent ?? '') ? 'ios' : /Android/.test(n.userAgent ?? '') ? 'android' : /CrOS/.test(n.userAgent ?? '') ? 'chromeos' : 'other' };
   write();
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
   const vis = () => { if (cur && document.visibilityState === 'hidden') { cur.hidden++; cur.th = cur.th || Date.now(); write(); } };
@@ -108,7 +110,7 @@ export function readContinueInterrupted(now = Date.now()): string | null {
   if (visibleStallMs(tr.tp ?? tr.t0, tr.th ?? 0, tr.leave || now) < STALL_MS) return null;
   const head = tr.leave ? 'ContinueAbandoned' : 'ContinueInterrupted';
   const parts = [
-    `${tr.worker ? 'worker' : 'main thread'}`, `from ${tr.from}`, `${tr.days} days done (at ${tr.at}${tr.frac ? ` +${Math.round(tr.frac * 100)}%` : ''})`,
+    `${tr.worker ? 'worker' : `main thread${tr.why ? ` [${tr.why}]` : ''}`}`, `from ${tr.from}`, `${tr.days} days done (at ${tr.at}${tr.frac ? ` +${Math.round(tr.frac * 100)}%` : ''})`,
     `saved ${tr.saved || 'none'}`, `mem ${tr.mem ?? '?'}`, `heap ${tr.heap0 ?? '?'}→${tr.heapMax ?? '?'} MB`, `${tr.ua}`,
     `hidden ${tr.hidden}x${tr.th ? ` (first at ${Math.round((tr.th - tr.t0) / 1000)} s)` : ''}`,
     ...(tr.tp ? [`last progress at ${Math.round((tr.tp - tr.t0) / 1000)} s${tr.ph ? ` (${tr.ph})` : ''}`] : []), tr.leave ? `pagehide at ${Math.round((tr.leave - tr.t0) / 1000)} s` : 'pagehide no',
