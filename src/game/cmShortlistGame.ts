@@ -2976,12 +2976,15 @@ function slDayRelease(g: GameState): void {
  *  (~100 MB JS) i live under kontraktmanagerens dag og 0x842c00's nye hukommelse. FR_DIAG.m er kun til målescripts. */
 function slScratchForget(): void {
   EV.c = null; JUDGE.p = null; JUDGE.S = null; FC.sp = null; FC.day = null; FR_DIAG.m = undefined;
+  keyMemForget(); askingForget(); PV_DIRECT.c = null; PV_DIRECT.f = null; // (15/12) askingForget: samme (Rx/m)
+  // lukningen holdt dagens SlMem (~54 MB sider) i live; en ny opbygning sætter dem igen
 }
 /** (hukommelse, 6/12 – game/dayMem.ts) efter dagen: dagens genbrugte hukommelse og 0x840d80's hurtige kontekst (FC.sp/day) slippes – det samme,
  *  som en ny dato (slDay) og et spilskifte gør, så næste dag er den samme. Før lå gårsdagens hukommelse (Maximum ~60 MB sider) i live via FC.sp. */
 export function slForgetDay(g: GameState): void {
   slDayRelease(g);
   SL_DAY.delete(g);
+  VALUES.delete(g); // (15/12) dagens værdier holdt deferredPids (opbygningens kontekst); en ny dag bygger dem forfra
   // (6/12, iPhone dræbt lige efter Continue-dagens slut) kladdefelterne (slScratchForget i slDayRelease) pegede stadig på dagens hukommelse
   // (~120 MB levende ind i næste dag)
 }

@@ -213,6 +213,9 @@ export function slMemPages(m: SparseMem): Map<number, Uint8Array> {
 }
 /** glem den varige hukommelse (fx efter en kontrol) */
 export function resetSlBase(g: GameState): void { BASES.delete(g); BASES_ORD.delete(g); }
+/** (hukommelse, 15/12) modulets kladdefelter (CIX/NAT24 er lukninger fra buildSlWantMem og holdt dens kontekst – hele dagens sider ~54 MB – i live
+ *  via klassernes modulkontekst) sættes tilbage; alle sættes igen af næste opbygning (som efter et gem + indlæsning) */
+export function resetSlScratch(): void { CIX = (cid) => cid; NAT24 = new Map(); }
 
 let FP = new Float64Array(256);
 const recAdr = (id: number) => PREC0 + 0x50 * (id % 0x200000);

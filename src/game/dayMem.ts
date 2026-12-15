@@ -3,7 +3,7 @@
 // heller ikke findes: ønskelisternes varige hukommelse (cmSlMem.ts, bygges igen af buildSlWantMem), mediets hukommelse for dagen
 // (cmStoriesGame.ts, bygges igen for hver ny dato), ønskelisternes dagshukommelse og 0x840d80's kontekst (cmShortlistGame.ts slForgetDay) og puljen af genbrugte 4 KB-sider (cmMem.ts – en ny side nulstilles altid) og den vedvarende værdihukommelse (cmValuePersist.ts, ~56 MB sider i 2029 – bygges forfra som efter et gem).
 import type { GameState } from './types';
-import { resetSlBase } from './cmSlMem';
+import { resetSlBase, resetSlScratch } from './cmSlMem';
 import { dropStoriesDayMem } from './cmStoriesGame';
 import { releasePagePool } from './cmMem';
 import { persistForget } from './cmValuePersist';
@@ -13,6 +13,7 @@ export function releaseDayMem(g: GameState): void {
   dropStoriesDayMem(g);
   slForgetDay(g);
   resetSlBase(g);
+  resetSlScratch();
   persistForget(g);
   releasePagePool();
 }

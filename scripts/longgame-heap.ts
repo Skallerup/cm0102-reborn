@@ -34,6 +34,7 @@ while (gs().date < end) {
   if (process.env.RELEASE) releaseDayMem(gs());
   gc(); await new Promise((r) => setTimeout(r, 30)); gc(); const mu = process.memoryUsage(); console.log(`${d} heap ${mb(mu.heapUsed)} MB (peak ${mb(peak)}) ab ${mb(mu.arrayBuffers)} rss ${mb(mu.rss)}`); peak = 0;
 }
+if (process.env.HASH) { const { createHash } = await import('node:crypto'); const h = createHash('sha1'), G = gs(); for (const p of Object.values(G.players)) h.update(JSON.stringify(p)); h.update(JSON.stringify([G.news, G.offers, G.cmPlan])); console.log('state-sha', h.digest('hex').slice(0, 16)); }
 if (process.env.ABTRACK) report();
 if (process.env.HEAPSNAP) { gc(); console.log('snap', (await import('node:v8')).writeHeapSnapshot(process.env.HEAPSNAP)); }
 console.log('peak pr. trin MB', JSON.stringify(Object.fromEntries(Object.entries(phMax).map(([k, v]) => [k, mb(v)]))));
