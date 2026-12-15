@@ -28,10 +28,21 @@ const audit = (page) => page.evaluate(() => {
   for (const el of document.querySelectorAll('.shell button, .shell [role=button], .modal button, .shell select, .shell input:not([type=hidden])')) {
     if (!vis(el)) continue; const r = el.getBoundingClientRect();
     if (r.bottom < 0 || r.top > window.innerHeight) continue;
+    // Menuens usynlige ramme tæller kun, hvis trykkene reelt rammer knappen.
+    if (el.matches('.cx-menu-btn') && r.height < 32) {
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const hits = [-15.5, 0, 15.5].every(dx => [-15.5, 0, 15.5].every(dy => document.elementFromPoint(x + dx, y + dy) === el));
+      if (!hits) out.push('cx-menu-btn: trykfelt under 32 px eller dækket');
+      continue;
+    }
     if (r.height < 30 && r.width > 0) { small++; if (ex.length < 3) ex.push((el.textContent || '').toString().trim().slice(0, 14) + '[' + el.tagName.toLowerCase() + '.' + String(el.className).split(' ').join('.') + ']@' + Math.round(r.height)); }
   }
   for (const el of document.querySelectorAll('.shell *, .modal *')) {
     if (!vis(el) || el.children.length) continue; const cs = getComputedStyle(el);
+    if (el.matches('.cx-menu-btn') && cs.overflowX === 'visible') {
+      const range = document.createRange(); range.selectNodeContents(el);
+      if (range.getBoundingClientRect().width <= el.clientWidth) continue;
+    }
     if (el.scrollWidth > el.clientWidth + 2 && (cs.overflowX === 'hidden' || cs.textOverflow === 'ellipsis') && el.textContent.trim().length > 0) { clip++; if (ex.length < 6) ex.push('clip:' + el.textContent.trim().slice(0, 16) + '[' + el.tagName.toLowerCase() + '.' + String(el.className).split(' ').join('.') + '<' + String(el.parentElement.className).split(' ')[0] + ']'); }
   }
   if (small) out.push('small=' + small); if (clip) out.push('clip=' + clip); return out.concat(ex);

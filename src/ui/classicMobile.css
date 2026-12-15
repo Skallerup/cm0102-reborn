@@ -300,7 +300,8 @@
   .modal button, .modal select, .modal input:not([type=checkbox]):not([type=radio]) { min-height: 32px; }
   /* lille ▸-knap i rækker: synlig 22 px, tryk-areal 32 px via usynlig ramme */
   .cx-menu-btn { position: relative; width: 22px; height: 22px; }
-  .cx-menu-btn::after { content: ''; position: absolute; inset: -5px; }
+  /* Den absolutte ramme måles fra indersiden af knappens 1 px kant: 20 + 2 × 6 = 32. */
+  .cx-menu-btn::after { content: ''; position: absolute; inset: -6px; }
   input[type='checkbox'], input[type='radio'] { width: 24px; height: 24px; }
   label:has(> input[type='checkbox']), label:has(> input[type='radio']) { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; }
 }
