@@ -11,6 +11,7 @@ import { RES_SKIP } from '../src/game/cmReserves';
 import { euroClickable, euroComp, euroDue, euroRegistered, euroScreenList, euroSubmitCheck, euroToggle } from '../src/game/euroSquad';
 import { cmEuroRegAuto } from '../src/game/cmEuroReg';
 import { newsBody, newsTitle } from '../src/ui/screens/common';
+import { ciAdvance } from '../scripts/lib/snapshot';
 
 const w = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
 const eng = w.nations.findIndex((n) => n.name === 'England');
@@ -83,7 +84,7 @@ describe('European Squad', () => {
     g.clubs[g.userClub].euroDue = g.season;
     expect(euroDue(g.userClub)).toBe(false);
     const run = (stop: () => boolean) => { for (let i = 0; i < 400 && !stop(); i++) { const r = continueGame(); if (r.match !== undefined) quickPlayUserMatch(); } };
-    run(() => g.date >= '2002-02-02');
-    expect(g.news.some((x) => x.key === 'eur.request' || x.key === 'eur.cmReq')).toBe(false);
+    const advanced = ciAdvance('2002-02-02', () => run(() => g.date >= '2002-02-02'));
+    expect(advanced.news.some((x) => x.key === 'eur.request' || x.key === 'eur.cmReq')).toBe(false);
   }, 600_000);
 });

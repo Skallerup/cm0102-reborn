@@ -7,6 +7,7 @@ import { gs } from '../src/game/state';
 import { continueGame, quickPlayUserMatch } from '../src/game/sim';
 import { fixtureCodesOf, fixtureInfoOf } from '../src/game/engine/grid/gameInputs';
 import { RES_SKIP } from '../src/game/cmReserves';
+import { ciAdvance } from '../scripts/lib/snapshot';
 import type { Fixture } from '../src/game/types';
 
 /** oraklets kampdage (crowd1, 3.9.60): turnering → [dato, antal kampe] */
@@ -21,7 +22,7 @@ describe('Europa i originalens format', () => {
   it('en hel sæson: oraklets kampdage, antal kampe og fixture-koder for Champions League og UEFA Cup', () => {
     createGame(world, { managerName: 'T', managerNation: eng, clubId: world.clubs.find((c) => c[1] === 'Wrexham')![0], activeNations: [eng], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
     RES_SKIP.on = true; // reservekampene påvirker ikke Europas kalender
-    const g = gs();
+    let g = gs();
     expect(g.date).toBe('2001-07-14');
     // (20/11) Intertoto 2001 som oraklet (crowd1): England har 2 pladser (0x903cc0: tælleren i 2001, 0x903890 giver ingen frivillige) – de næste
     // klubber efter euro.cfg, Aston Villa og Newcastle, i 3. runde; UEFA-titelforsvareren Liverpool er i CL, så England beholder 3 UEFA-pladser (0x904796)
@@ -35,10 +36,12 @@ describe('Europa i originalens format', () => {
     const q1 = Object.values(g.fixtures).filter((f) => f.comp === 'CL' && f.stage === 'Q1' && f.leg === 1);
     expect(q1.length).toBe(9);
     expect(q1.every((f) => f.result && f.date === '2001-07-11')).toBe(true);
-    for (let i = 0; i < 400 && g.date < '2002-05-23'; i++) {
-      const r = continueGame();
-      if (r.match) quickPlayUserMatch();
-    }
+    g = ciAdvance('2002-05-23', () => {
+      for (let i = 0; i < 400 && g.date < '2002-05-23'; i++) {
+        const r = continueGame();
+        if (r.match) quickPlayUserMatch();
+      }
+    });
     const days = (comp: string, pred: (f: Fixture) => boolean = () => true) => {
       const m = new Map<string, number>();
       for (const f of Object.values(g.fixtures).filter((x) => x.comp === comp && pred(x))) m.set(f.date, (m.get(f.date) ?? 0) + 1);

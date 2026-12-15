@@ -154,6 +154,22 @@ export function fingerprint(g: GameState = gs()): string {
   g.rng = rng.state;
   return sha(JSON.stringify({ ...g, id: 0 }, repl));
 }
+
+/** De lange CI-tests: genbrug kun en uændret fremspoling, aldrig en test eller
+ * en assertion. Koden, startspillet og datoen skal alle matche. En cachet
+ * fremspoling efterfølges af samme kontroller og fortsatte simulation som ellers. */
+export function ciAdvance(until: string, advance: () => void): GameState {
+  const cache = process.env.CI && process.env.SNAP_DIR && process.env.CM_CI_SEASON_KEY;
+  if (!cache) { advance(); return gs(); }
+  const key = sha('ci', cache, fingerprint(), until);
+  const hit = load(key);
+  if (hit) return hit;
+  advance();
+  const g = gs();
+  if (g.date < until) throw Error(`Fremspoling stoppede ${g.date} før ${until}`);
+  save(key, g);
+  return g;
+}
 /** fingeraftryk pr. topnøgle i GameState (til at finde, hvor to tilstande afviger) */
 export function fingerprintParts(g: GameState = gs()): Record<string, string> {
   g.rng = rng.state;
