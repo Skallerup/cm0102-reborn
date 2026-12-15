@@ -681,19 +681,20 @@ async function run(look) {
     // View ▾ → Attributes: knappen Attributes ▾ (Physical · Mental · Goalkeeping · Defensive · Attacking · Filtered) vises kun i den visning
     const dropBtn = (re) => page.locator('.cx-drop-btn', { hasText: re }).first();
     const popItem = (re) => page.locator('.cx-drop-pop button', { hasText: re }).first();
+    const waitColumn = (name) => page.locator('.cx-tbl th', { hasText: new RegExp(`^\\s*${name}\\s*$`) }).first().waitFor({ timeout: 5000 });
     if (await dropBtn(/^Attributes/).count()) throw new Error('Attributes ▾ må kun vises, når View = Attributes');
-    await dropBtn(/^View/).click(); await popItem(/Attributes/).click(); await page.waitForTimeout(300);
+    await dropBtn(/^View/).click(); await popItem(/Attributes/).click(); await waitColumn('Acc');
     if ((await heads()).filter((h) => h !== 'Inf' && /^[A-Z][a-z]{2}$/.test(h)).join(',') !== 'Acc,Agi,Bal,Hea,Jum,Pac,Sta,Str,Tec') throw new Error(`Physical: Acc,Agi,Bal,Hea,Jum,Pac,Sta,Str,Tec forventet: ${(await heads()).join(',')}`);
-    await dropBtn(/^Attributes/).click(); await popItem(/Goalkeeping/).click(); await page.waitForTimeout(300);
+    await dropBtn(/^Attributes/).click(); await popItem(/Goalkeeping/).click(); await waitColumn('Han');
     if (!(await heads()).includes('Han')) throw new Error('Goalkeeping skal have kolonnen Han');
-    await dropBtn(/^View/).click(); await popItem(/General/).click(); await page.waitForTimeout(300);
+    await dropBtn(/^View/).click(); await popItem(/General/).click(); await dropBtn(/^Attributes/).waitFor({ state: 'detached', timeout: 5000 });
     if (await dropBtn(/^Attributes/).count()) throw new Error('Attributes ▾ skal forsvinde igen i General');
     // (7/12, ejerens billeder 16-18) Contract = Basic Wage/Contract Expiry/Releases; Stats og More Stats som profilens to statistiksider
     for (const [v, col] of [['Contract', 'Releases'], ['More Stats', 'Tcon']]) {
-      await dropBtn(/^View/).click(); await popItem(new RegExp(`^\\s*✓?\\s*${v}$`)).click(); await page.waitForTimeout(300);
+      await dropBtn(/^View/).click(); await popItem(new RegExp(`^\\s*✓?\\s*${v}$`)).click(); await waitColumn(col);
       if (!(await heads()).includes(col)) throw new Error(`View ${v} mangler kolonnen ${col}`);
     }
-    await dropBtn(/^View/).click(); await popItem(/General/).click(); await page.waitForTimeout(300);
+    await dropBtn(/^View/).click(); await popItem(/General/).click(); await page.locator('.cx-tbl th', { hasText: 'Tcon' }).first().waitFor({ state: 'detached', timeout: 5000 });
     // egenskabsfilter: Passing mindst 14
     await page.getByRole('button', { name: /^Filters/ }).click();
     await page.locator('.cx-fl-tabs button', { hasText: 'Attributes' }).click();
@@ -1331,6 +1332,18 @@ async function run(look) {
         await go({ name: 'club', id: fc, state: { cview: 'fixtures' } });
         await page.locator('.cx-fx-comp.friendly', { hasText: 'Friendly' }).first().waitFor({ timeout: 5000 }).catch(() => { throw new Error('Fixtures viser ikke venskabskampen som "Friendly"'); });
         if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-venskabskampe-original.png` });
+        const previous = page.viewportSize();
+        try {
+          await page.setViewportSize({ width: 390, height: 844 });
+          const friendly = page.locator('.cx-fx-comp.friendly', { hasText: 'Friendly' }).first();
+          await friendly.waitFor({ timeout: 5000 });
+          const clear = await friendly.evaluate(el => {
+            const row = el.parentElement;
+            const label = el.getBoundingClientRect();
+            return row.scrollWidth <= row.clientWidth + 1 && label.top >= row.querySelector('.cx-fx-opp').getBoundingClientRect().bottom - 1;
+          });
+          if (!clear) throw new Error('Mobil: turneringen overlapper modstanderen eller kamprækken er for bred');
+        } finally { if (previous) await page.setViewportSize(previous); }
       }
       await go({ name: 'club', state: { cview: 'stats' } });
       await page.waitForSelector('.cx-finv-orig .cx-fin-stats', { timeout: 5000 });
