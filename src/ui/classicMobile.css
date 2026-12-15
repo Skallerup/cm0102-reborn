@@ -267,7 +267,7 @@
   :root[data-skin='retro'] .cx-listpanel .cx-tbl td { vertical-align: middle; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-val { max-width: 60px; }
   .cx-find-row { align-items: start; }
-  .cx-find-name, .cx-find-b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.1; }
+  .cx-find-name, .cx-find-a, .cx-find-b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.1; }
 }
 @media (max-width: 860px) and (min-height: 501px) {
   /* Staff-profilens to-kolonne-tabel (min. 2×140 px) var bredere end skærmen */
