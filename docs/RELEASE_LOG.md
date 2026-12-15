@@ -1,4 +1,7 @@
 # CM Reborn – udgivelseslog
+- 2026-12-15 – Skudt live (v0.48.185): Ejerens skærmbillede 15/12: egenskabstabellen fordeles over hele bredden med 13 felter, 5 grupper som træning, Pkd/Inf/Name og Value, uden stjerner efter ejerens ønske; bevarer sortering og mobilrul. K3: Pkd bekræftet af referencebillede (kortere end strings -n 4). FCK kontrolleret i 1280×800 og 1939×1309, mobil ved 390 px.
+- 2026-12-15 – Skudt live (v0.48.185): SEO: /play-cm-01-02-online/ som engelsk indgang, metadata, FAQ, startguide og interne links. Bygget 17.594 sider med opdaterede indholdsfingeraftryk, canonical og sitemap kontrolleret.
+- 2026-12-15 – Skudt live (v0.48.185): Gennemgang af 448 skærmbilleder: holdstatistik flyttede hele siden 86/63 px ved 390 px. Rul i selve tabellen med fastholdt navn og tilhørende overskrift. Begge hold kontrolleret ved 320, 390, 430 px.
 - 2026-12-15 – Skudt live (v0.48.184): Spillerrapport #51: sortér kun de viste rækker efter de afrundede tal. Klik, berøring, skift af kolonne og uændret opstilling testet ved 1440 og 390 px. Tilføjet til e2e.
 - 2026-12-15 – Skudt live (v0.48.184): Mobil: spillerlister ombryder navn/klub/land, sidevælger på egen linje ved ≤360 px, større statusknapper liggende. Scouting og transfers ved 320 px: før 18/12 px overløb, nu 0. Kontrolleret i Chromium og mod desktop.
 - 2026-12-15 – Skudt live (v0.48.184): Mobil: kontraktrækker var op til 161 px for brede i 320 px, og budetiketter havde 0 px i 844 px liggende. Gitter og ombrydning rettet. Testet med eksisterende dialoger på da, en, de og fr i ti størrelser.

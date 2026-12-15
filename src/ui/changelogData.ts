@@ -9,6 +9,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.185',
+    date: '2026-12-15',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Trup → Egenskaber åbner nu med de fysiske egenskaber. Vælg gruppe ved siden af Vis, og sammenlign fulde navne, farvede tal og spillerværdier i den samme tabel.", en: "Squad → Attributes now opens with Physical Attributes. Choose the group next to View and compare full names, colour-coded ratings and player values in the same table." },
+      { da: "Den engelske browserguide viser nu trin for trin, hvordan man starter et spil, med bedre links fra forsiden og databaserne.", en: "The online play guide now explains how to start a game in your browser, with direct links from the home page and database guides." },
+      { da: "Mobil: Du kan nu rulle gennem alle kolonner i begge holds kampstatistik, mens spillernavnene bliver stående.", en: "Mobile: scroll through both teams’ match stats while keeping player names in view." },
+    ],
+  },
+  {
     version: '0.48.184',
     date: '2026-12-15',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
