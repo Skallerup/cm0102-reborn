@@ -294,6 +294,26 @@
   .shell.cx input[type='checkbox'], .shell.cx input[type='radio'] { width: 24px; height: 24px; }
   .shell.cx label:has(> input[type='checkbox']), .shell.cx label:has(> input[type='radio']) { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; }
 }
+/* Beløb og +/-/= skal kunne nås, også med lange oversættelser og valutaer. */
+@media (max-width: 760px) {
+  .cx-neg-row, .cx-neg-row.noted { grid-template-columns: minmax(0, 1fr) 40px minmax(130px, 1fr) 40px 40px; }
+  .cx-neg-row .cx-neg-note { grid-column: 1 / -1; }
+  .cx-neg-row .cx-neg-label, .cx-bid-row .cx-bid-label { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  :root[data-skin='retro'] .cx-neg-row .cx-pm { width: 100%; min-width: 0; padding-inline: 0; }
+  :root[data-skin='retro'] .cx-neg-val .cx-drop-btn { min-width: 0; padding-inline: 3px; gap: 2px; font-size: 15px; }
+}
+@media (max-width: 480px) {
+  .cx-neg-row, .cx-neg-row.noted { grid-template-columns: 36px minmax(0, 1fr) 36px 36px; }
+  .cx-neg-row .cx-neg-label { grid-column: 1 / -1; }
+  .cx-savegame .cx-sv-dir { max-width: 100%; flex-wrap: wrap; gap: 6px 10px; }
+  .cx-savegame .cx-sv-dir .cx-greybtn { width: 100%; }
+}
+@media (min-width: 761px) and (max-width: 860px), (min-width: 761px) and (max-height: 500px) and (orientation: landscape) {
+  .cx-neg-row, .cx-neg-row.noted { margin-left: 0; grid-template-columns: minmax(0, 1fr) 52px minmax(150px, 220px) 52px 52px; }
+  .cx-neg-row .cx-neg-note { grid-column: 1 / -1; }
+  .cx-bid .cx-bid-row, .cx-bid .cx-bid-bot .cx-bid-total { margin-left: 0; grid-template-columns: minmax(0, 1fr) 48px minmax(150px, 32%) 48px 48px; }
+}
+
 /* Gennemgang 14/12: liggende – knapper mindst 32 px tryk-areal (var 24–27 px), checkbox/radio mindst 24 px */
 @media (max-height: 500px) and (orientation: landscape) {
   .cx-tabrow button, .cx-subrow button { min-height: 32px; }
