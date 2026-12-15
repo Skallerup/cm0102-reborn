@@ -9,6 +9,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.182',
+    date: '2026-12-15',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fortsæt frigiver mere hukommelse efter hver kørsel, også når spillet gemmer automatisk i baggrunden.", en: "Continue Game frees more memory after each run, including after background autosaves." },
+      { da: "Udvikling: uændrede lokale tests og målinger genbruges oftere.", en: "Development: reuse more unchanged local tests and measurements." },
+      { da: "På mobil viser kampprogrammet nu turneringen under modstanderen, og filterfeltet i indbakken er lettere at ramme.", en: "On phones, fixtures now show the competition below the opponent, and the inbox filter is easier to tap." },
+      { da: "Automatiske kvalitetstjek er fordelt mere jævnt, og uændrede sæsonberegninger kan genbruges.", en: "Automated checks now share the work more evenly and can reuse season calculations when the inputs match." },
+    ],
+  },
+  {
     version: '0.48.181',
     date: '2026-12-15',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

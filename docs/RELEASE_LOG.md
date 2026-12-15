@@ -1,4 +1,8 @@
 # CM Reborn – udgivelseslog
+- 2026-12-15 – Skudt live (v0.48.182): dayWorker: releaseDayMem efter aflevering eller afsluttet/afbrudt autogem. Isoleret 2001 Maximum i scripts/day-worker-memory.mts --save: ArrayBuffers 243→24 MiB, heap 325→263 MiB. Spil og gem identiske (993c3275e258, 2afdbee3158c).
+- 2026-12-15 – Skudt live (v0.48.182): Lokal cache: kun appens to versionsfelter udeladt i den fælles locknøgle; opdatér Vite-defines ved cacheopslag. OpenCode-sessionen indgår ikke i målenøglen. Kontrolleret versionsløft, afhængighedsskift og nyt frø.
+- 2026-12-15 – Skudt live (v0.48.182): Klassisk mobil: vis turneringen under modstanderen på smalle skærme, bevar resultat og dato, gør indbakkens filter større. E2E tjekker mobilrækken og venter på faktiske visningsskift i spillersøgningen.
+- 2026-12-15 – Skudt live (v0.48.182): CI: 10 Vitest-job, varighedsvægte fra tre grønne kørsler, alle filer med. cmEurope og euroSquad genbruger fremspoling ved identisk startspil og nøgle på main. Lokalt cmEurope 943,77 s → 106,73 s; PR/manuelt fra bunden.
 - 2026-12-15 – Skudt live (v0.48.181): Continue efter udgivelse: DayUpdateRequired håndteres adskilt fra spilfejl, genviser opdateringsknappen og stopper gentagne tryk før kørsel i hovedtråden. Test: dayWorkerUpdate og mobilbrowser.
 - 2026-12-15 – Skudt live (v0.48.180): AGENTS.md (overdragelse 15/12; noter i cm0102-engine/HANDOFF-CODEX.md)
 - 2026-12-15 – Skudt live (v0.48.179): dayWorkerWhy() i ui/dayRunner.ts; continueTrace why-felt (Android mem 8, heap 1373 MB i hovedtråden 15/12)
