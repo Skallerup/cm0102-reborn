@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.181',
+    date: '2026-12-15',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis Fortsæt kræver en ny version, vises knappen til genindlæsning i stedet for en fejlbesked, også hvis du før har lukket beskeden.", en: "When Continue Game needs an update, the reload button now reappears instead of a crash alert, even if you dismissed it earlier." },
+    ],
+  },
+  {
     version: '0.48.180',
     date: '2026-12-15',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

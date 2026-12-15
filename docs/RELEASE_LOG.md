@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-15 – Skudt live (v0.48.181): Continue efter udgivelse: DayUpdateRequired håndteres adskilt fra spilfejl, genviser opdateringsknappen og stopper gentagne tryk før kørsel i hovedtråden. Test: dayWorkerUpdate og mobilbrowser.
 - 2026-12-15 – Skudt live (v0.48.180): AGENTS.md (overdragelse 15/12; noter i cm0102-engine/HANDOFF-CODEX.md)
 - 2026-12-15 – Skudt live (v0.48.179): dayWorkerWhy() i ui/dayRunner.ts; continueTrace why-felt (Android mem 8, heap 1373 MB i hovedtråden 15/12)
 - 2026-12-15 – Skudt live (v0.48.178): slScratchForget nulstiller PV_DIRECT/askingForget/KEY_M; resetSlScratch (cmSlMem CIX/NAT24) i releaseDayMem; slForgetDay VALUES.delete. 2029-snapshot arrayBuffers 81→15 MB, rss ~1,5→1,3 GB. Fingeraftryk 2001-09-03 uændret 0fa2f0d2b0ccf1eb (målt).
