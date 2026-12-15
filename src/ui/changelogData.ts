@@ -9,6 +9,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.184',
+    date: '2026-12-15',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Trup → Egenskaber: Tryk på en kolonneoverskrift for at sortere med de højeste tal først. Tryk igen for at vende rækkefølgen.", en: "Squad → View → Attributes: click or tap a column heading to sort highest first. Select it again to reverse the order." },
+      { da: "Mobil: Hele spiller-, klub- og landenavne vises i træning og søgning. Sidepilene kan nu nås på smalle skærme.", en: "Mobile: player, club and country names wrap in training and search results. Page controls now fit narrow screens." },
+      { da: "Mobil: Beløb og knapper i kontrakter, transferbud og gemmedialogen passer nu bedre på små skærme, også med lange oversættelser.", en: "Mobile: contract amounts, transfer bids and save controls now fit smaller screens better, including with longer translations." },
+    ],
+  },
+  {
     version: '0.48.183',
     date: '2026-12-15',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

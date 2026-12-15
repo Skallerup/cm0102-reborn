@@ -1,4 +1,7 @@
 # CM Reborn – udgivelseslog
+- 2026-12-15 – Skudt live (v0.48.184): Spillerrapport #51: sortér kun de viste rækker efter de afrundede tal. Klik, berøring, skift af kolonne og uændret opstilling testet ved 1440 og 390 px. Tilføjet til e2e.
+- 2026-12-15 – Skudt live (v0.48.184): Mobil: spillerlister ombryder navn/klub/land, sidevælger på egen linje ved ≤360 px, større statusknapper liggende. Scouting og transfers ved 320 px: før 18/12 px overløb, nu 0. Kontrolleret i Chromium og mod desktop.
+- 2026-12-15 – Skudt live (v0.48.184): Mobil: kontraktrækker var op til 161 px for brede i 320 px, og budetiketter havde 0 px i 844 px liggende. Gitter og ombrydning rettet. Testet med eksisterende dialoger på da, en, de og fr i ti størrelser.
 - 2026-12-15 – Skudt live (v0.48.183): classicMobile: faktisk trykfelt 30→32 px, synlig knap stadig 22 px. Mobilkontrol tester 9 punkter med elementFromPoint i stedet for at melde den usynlige ramme som klippet tekst.
 - 2026-12-15 – Skudt live (v0.48.183): Find: cx-find-a ombrydes som de øvrige kolonner i stående mobilvisning. Før: 174 px tekst i 85 px felt ved 320 px. Kontrolleret i Chromium fra 320 til 1440 px.
 - 2026-12-15 – Skudt live (v0.48.183): CI: de fire eksisterende rene stilark påvirker ikke sæsonnøglen. Bekræftet med isoleret Git-indeks: ny kildefil, motorkode, world-data og ændret test skifter nøglen.
