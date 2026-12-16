@@ -15,9 +15,9 @@ import { askConfirm } from '../confirm';
 import { compName, currencySymbol, fromCurExact, getCurrency, money, moneyFull, moneyWage, t } from '../../i18n';
 import { posStr } from '../components';
 import { jobTerms } from '../../game/board';
-import { useGame, useRouteState, useRouteStateClear } from '../core';
+import { useGame, useNav, useRouteState, useRouteStateClear } from '../core';
 import { cmNonEuForeign } from '../../game/cmPermit';
-import { CxDrop, CxPm, useClassicDialog, ClassicFoot } from '../classic';
+import { CxDrop, CxPm, useClassicDialog, ClassicFoot, staffRoute } from '../classic';
 import { cmMarketOn, statusCode } from '../../game/cmPlayerData';
 import { cmGbp } from '../../game/cmMoney';
 import { isHumanClub } from '../../game/humans';
@@ -530,6 +530,7 @@ const AREAS: CoachArea[] = ['fitness', 'tactics', 'shooting', 'skills', 'goalkee
 /** "Coaches" (CM 01/02 træning): grøn boks med trænerne og deres områder – et gult felt = træneren står for området */
 export function CoachesPanel({ onClose }: { onClose: () => void }) {
   const g = useGame()!;
+  const nav = useNav();
   useClassicDialog();
   const coaches = Object.values(g.staff).filter((s) => s.club === g.userClub && (s.role === 'coach' || s.role === 'assistant')).sort((a, b) => b.attrs.coaching - a.attrs.coaching);
   const [sel, setSel] = useState<Record<number, CoachArea[]>>(() => Object.fromEntries(coaches.map((c) => [c.id, c.coachAreas ?? AREAS])));
@@ -541,7 +542,7 @@ export function CoachesPanel({ onClose }: { onClose: () => void }) {
       <div className="cx-coach-grid">
         {coaches.map((c) => (
           <div key={c.id} className="cx-coach-row">
-            <span className="cx-coach-name">{c.first} {c.last} <em>{c.attrs.coaching}</em></span>
+            <span className="cx-coach-name"><span className="link" role="link" onClick={() => { onClose(); nav(staffRoute(c)); }}>{c.first} {c.last}</span> <em>{c.attrs.coaching}</em></span>
             {AREAS.map((a) => <button key={a} className={`cx-tich ${sel[c.id].includes(a) ? 'on' : ''}`} onClick={() => toggle(c.id, a)}>{t(`cl.coach.${a}`)}</button>)}
           </div>
         ))}
