@@ -59,7 +59,9 @@ const EMPTY_STATUS: WorkerStatus = {
 
 export const branchFor = (id: number) => `codex/udvikling-${id}`;
 const BRANCH = /^codex\/udvikling-\d+$/;
-const REPO = () => process.env.UDVIKLING_REPO || 'Skallerup/cm0102-reborn';
+// repoet fra Vercels systemvariabler (tests/noRepoLink.test.ts: repoets navn må ikke stå i koden); UDVIKLING_REPO overstyrer
+const REPO = () => process.env.UDVIKLING_REPO
+  || (process.env.VERCEL_GIT_REPO_OWNER && process.env.VERCEL_GIT_REPO_SLUG ? `${process.env.VERCEL_GIT_REPO_OWNER}/${process.env.VERCEL_GIT_REPO_SLUG}` : '');
 const now = () => new Date().toISOString();
 const clip = (v: unknown, n: number) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, n);
 export const gptModel = (v: unknown) => (typeof v === 'string' && /^[\w.:-]{1,60}$/.test(v.trim()) ? v.trim() : null);
