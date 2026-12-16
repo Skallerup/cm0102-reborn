@@ -121,6 +121,14 @@ ${shotFig('en', 'classic-squad', 'The squad screen in the classic CM 01/02 look 
 <li>Choose the original 2001/02 database (3.9.60, 3.9.65 or 3.9.68) or the 2026/27 update. Select <b>Start New Game</b> and choose your leagues.</li>
 <li>Enter your manager details, select a club and choose <b>Take Control</b>. You can save your career in the browser and continue later.</li>
 </ol>
+<h2>How to continue a saved game</h2>
+<p>Open CM Reborn in the same browser on the same device. If your career doesn’t resume automatically, choose <b>Restore Saved Game</b> on the classic start screen or <b>Load game</b> in the modern view.</p>
+<p>To switch from a laptop to a phone, for example, you have two options:</p>
+<ul>
+<li><b>Without an account:</b> choose <b>Game Options → Export save file</b>. Transfer the file to your phone, then choose <b>Import save file</b> on its start screen (under <b>Extras</b> in the classic view).</li>
+<li><b>With a free account:</b> sign in and save your game to the cloud on your laptop. Sign in with the same email address on your phone and select the career from your saved games.</li>
+</ul>
+<p>Clearing site data deletes local saves. Export a copy first if your career is only stored in the browser.</p>
 <h2>What you get</h2>
 <ul>
 <li><b>Two databases:</b> the original CM 01/02 database for 2001/02 – choose the official release 3.9.60 (the one CM 01/02 itself uses), patch 3.9.65 or the final patch 3.9.68 (${nO} players in ${leaguesO} leagues) – and the community 2026/27 update (${nM} players in ${leaguesM} leagues).</li>
@@ -141,7 +149,7 @@ ${shotFig('en', 'classic-squad', 'The squad screen in the classic CM 01/02 look 
     faq: [
       ['Can I play Championship Manager 01/02 online?', 'You can play CM Reborn, a free fan remake of CM 01/02, online in any browser at cm0102reborn.com – with the original 2001/02 database or a 2026/27 update, no download needed.'],
       ['Can I play CM 01/02 in my browser?', 'Yes. CM Reborn is a free fan remake of Championship Manager 01/02 that runs in Safari, Chrome, Firefox and Edge on Windows, Mac, Linux, Chromebook, iPad, iPhone and Android – no download, emulator or original game files needed.'],
-      ['Is it free?', 'Yes. CM Reborn is free, with no ads and no in-game purchases.'],
+      ['Can I play CM 01/02 for free without a download?', 'Yes. Choose Play free in your browser to start. Installing the app is optional. There are no ads or in-game purchases.'],
       ['Does it work on Mac?', 'Yes. It runs in Safari, Chrome, Firefox and Edge on Mac, Windows, Linux, Chromebook, iPad and phones.'],
     ],
   },
@@ -184,7 +192,7 @@ ${table(best(O))}
 <h3>Defenders</h3>${table(byPos(O, DEF))}
 <h3>Midfielders</h3>${table(byPos(O, MID))}
 <h3>Strikers</h3>${table(byPos(O, ATT))}
-<p class="note">Looking for young talent instead? See the <a href="/cm-01-02-wonderkids/">CM 01/02 wonderkids</a>.</p>`,
+<p class="note">Looking for young talent instead? See the <a href="/cm-01-02-wonderkids/">CM 01/02 wonderkids</a> – or <a href="/play-cm-01-02-online/">play CM 01/02 in your browser</a> and manage the players on this list.</p>`,
     faq: [
       ['Who is the best player in CM 01/02?', `By current ability in 3.9.68 the top players are ${best(O).slice(0, 4).map((p) => `${p.name} (${p.ca})`).join(', ')}.`],
       ['What do CA and PA mean?', 'CA (current ability) is how good a player is now and PA (potential ability) is the highest level he can reach, both on a scale from 1 to 200.'],
@@ -301,7 +309,8 @@ ${table(young(M, 20).slice(0, 30))}
 <ul>
 <li><b>Instructions have a price:</b> hard tackling brings fouls and cards, a high line invites through balls, and tired players fade.</li>
 <li><b>Player instructions:</b> playmaker, target man, run with ball, long shots, crossing – per player, exactly like in CM 01/02.</li>
-</ul>`,
+</ul>
+<p>To test a formation, <a href="/play-cm-01-02-online/">play CM 01/02 online</a> with the 2001/02 squads and compare your results over a few matches.</p>`,
     faq: [
       ['What is the best formation in CM 01/02?', 'Narrow formations with one or two defensive midfielders and the 4-2-4 with arrows were the strongest because of how the match engine worked – and since CM Reborn uses the original\'s match engine, they still are.'],
       ['Does the DMC exploit work in CM Reborn?', 'Yes. The match engine is the original CM 01/02 engine, ported from the program, so a defensive midfielder covers as much ground as he did in the original.'],

@@ -616,7 +616,8 @@ ${loyal.length ? `<h2>One-club men (loyalty 18+)</h2>${ptable(loyal, ['Loyalty',
 <h2>3. Sign young and free</h2><p>The best value is in <a href="/cm-01-02/lists/wonderkids/">wonderkids</a> bought early, <a href="/cm-01-02-bosman-guide/">Bosman free transfers</a> and the <a href="/cm-01-02/lists/bargains/">bargains</a>. Random-potential players are a gamble that can pay off big.</p>
 <h2>4. Watch the hidden attributes</h2><p>A star with low consistency or high injury proneness can wreck a season. <a href="/cm-01-02-hidden-attributes/">Hidden attributes explained</a>.</p>
 <h2>5. Money and the board</h2><ul><li>Wages kill more clubs than transfer fees – keep the wage bill under your budget.</li><li>Sell players nobody needs before their value drops.</li><li>Meet the board's expectation; a cup run buys you time.</li></ul>
-<h2>6. Develop players</h2><p>Young players need first-team minutes and good coaches. Loan them out if they won't play. <a href="/cm-01-02-ca-pa-explained/">How CA and PA work</a>.</p>`,
+<h2>6. Develop players</h2><p>Young players need first-team minutes and good coaches. Loan them out if they won't play. <a href="/cm-01-02-ca-pa-explained/">How CA and PA work</a>.</p>
+<p>Ready to try these tips? <a href="/play-cm-01-02-online/">Start a CM 01/02 career in your browser</a> and pick a club with a youth squad you want to develop.</p>`,
     },
     {
       slug: 'free-football-manager-browser-game/',
