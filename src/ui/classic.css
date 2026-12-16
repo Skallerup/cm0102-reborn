@@ -961,6 +961,7 @@
 /* sidebjælken må aldrig skubbes ud af skærmen af bredt indhold */
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) body { overflow-x: hidden; }
 .shell.cx .main { overflow-x: auto; scrollbar-gutter: stable; } /* fast plads til rullebjælken: ellers skifter knaprækkerne bredde, når en fane gør siden højere/lavere end vinduet */
+.shell.cx > .cx-foot { overflow: auto; scrollbar-gutter: stable; } /* samme indholdsbredde som .main, også med systemets egne rullebjælker */
 .cx-mt, .cx-mt-cols > * { min-width: 0; }
 .cx-mt-list { overflow-x: auto; }
 .cx-ts-buttons.single { grid-template-columns: 1fr; }
@@ -1569,7 +1570,7 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
   border-color: #d5d5ca #333630 #333630 #d5d5ca; color: #eee !important; font: 600 12px/1 Arial, sans-serif;
   text-shadow: 1px 1px #393939; cursor: pointer;
 }
-:root[data-skin='retro'] .cx-sq-attr-head button[data-attr='name'] { text-align: left; padding-left: 12px; }
+:root[data-skin='retro'] .cx-sq-attr-head button[data-attr='name'] { text-align: left; padding-left: 4px; }
 :root[data-skin='retro'] .cx-sq-attr-head button.cx-sq-info:is(:hover, :focus-visible, [aria-pressed=true]) { color: #fff21f !important; }
 .cx-sq-attrs .cx-sq-row .cx-sq-info[data-col] { font: 600 13px/1 Arial, sans-serif; text-shadow: 1px 1px 1px #000; }
 .cx-sq-attrs .cx-sq-info[data-tone='low'] { color: #ff4840; }
@@ -1603,6 +1604,25 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
   .cx-sq-orig .cx-sq-panel { margin: 0 16px; min-height: calc(100vh - 335px); }
   .cx-sq-orig .cx-sq-cols { max-height: calc(100vh - 390px); }
   .cx-sq-orig .cx-sq-cols.one { max-height: calc(100vh - 445px); }
+}
+@media (min-width: 861px) and (min-height: 521px) {
+  .shell.cx > .cx-foot .cx-backnext button:disabled { opacity: 1; }
+  .shell.cx > .cx-foot .cx-subrow button:disabled { opacity: 1; color: #a79ac2; }
+
+  /* Fire menuer skal kunne stå på én linje også ved 1024 px. */
+  .cx-sq .cx-tools > .cx-drop { width: min(200px, 24%); }
+  :root[data-skin='retro'] .cx-sq .cx-tools > .cx-drop > .cx-drop-btn { width: 100%; min-width: 0; }
+  .cx-sq .cx-head { padding-top: 12px; margin-bottom: 14px; }
+  .cx-sq-attrs .cx-sq-slots { margin: 8px 0 16px; }
+}
+@media (min-width: 940px) and (min-height: 521px) {
+  /* Hele rækker inkl. 1 px mellemrum, uden mellemrum efter sidste række. */
+  .cx-sq-orig .cx-sq-cols:not(.one) {
+    max-height: calc(round(down, 100vh - 420px, 31px) - 1px);
+  }
+  .cx-sq-orig.cx-sq-attrs .cx-sq-cols.one {
+    max-height: calc(round(down, 100vh - 430px, 26px) - 1px);
+  }
 }
 @media print {
   .cx-side, .cx-foot, .cx-tools, .cx-tabrow, .cx-sub, .cx-action { display: none !important; }
@@ -1684,6 +1704,9 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
 .cxs-side .cx-sbtn:not(:disabled) { color: var(--cx-gold); }
 .cxs-main { display: flex; flex-direction: column; overflow: hidden; }
 .cxs-main > .cx-head { flex: none; position: static; margin: -6px -8px 6px; }
+@media (min-width: 861px) and (min-height: 521px) {
+  .cxs-main > .cx-head { margin: -16px -16px 6px; }
+}
 .cxs-main > .cx-subtitle { flex: none; margin: 0 0 8px; }
 .cxs-red { background: linear-gradient(#ee3827, #d8241a); color: #fff; }
 .cxs-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -2083,6 +2106,14 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 .cx-pl .cx-kv.cx-ruled > span { min-height: 29px; }
 .cx-pl-born { padding: 7px 8px; margin-bottom: 0; color: #ffff55; }
 .cx-pl-pos { padding: 7px 0; margin-top: 0; color: #a9ffff; }
+/* På lave pc-skærme skal den sidste statistiklinje og positionen også kunne ses. */
+@media (min-width: 861px) and (min-height: 521px) and (max-height: 880px) {
+  .cx-pl .cx-pl-grid { margin-bottom: 0; }
+  .cx-pl .cx-pl-grid td { padding-block: 2px; line-height: 1.15; }
+  .cx-pl .cx-kv.cx-ruled > span { min-height: 22px; line-height: 1.15; }
+  .cx-pl .cx-pl-cmstats td { line-height: 1.15; }
+  .cx-pl .cx-pl-born, .cx-pl .cx-pl-pos { padding-block: 4px; }
+}
 /* CM 01/02 budskærm (ejerens billeder 143/144, 16/11): tre flader – tekst og rækker, Exchange/Remove på et lyst bånd i fuld bredde,
    Total Value i en flade for sig, der går ned til Back/Offer */
 .cx-bid > .cx-bid-tools { margin: 4px 6px; }
