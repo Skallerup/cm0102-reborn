@@ -1544,11 +1544,29 @@ function aiAnswerBid(o: TransferOffer) {
   }
 }
 
+/** selling_club_must_accept 0x8cd240 for menneskets bud hos en computerklub (ai_respond_to_bid 0x8c81bb): (2) frikøbsklausulen 0x867b50 (+0x1c = 2
+ *  Non Promotion udløst, +0x1d = 1 Minimum Fee, +0x1f = 2 Relegation udløst) og et bud uden bytte/rater med beløbet ≥ klausulen +0x21. Originalen har
+ *  én valuta; her sammenlignes beløbene i spillets valuta (det beløb, skærmen viser i klausulen og budet) – i £ kunne køberens og sælgerens ligafaktor
+ *  (cmGbp) give et bud på præcis klausulen et par pund for lidt. Med ønskelisterne desuden hele 0x8cd240 i en hukommelse til lejligheden
+ *  ((1) uden kontrakt/på prøve, (3) sælgeren i betalingsstandsning). */
+export function cmMustAcceptBid(g: GameState, o: TransferOffer, p: Player, c = valueCtx(g, p, o.buyer)): boolean {
+  if (o.loan) return false;
+  const t = termsOf(o), plain = !t.swap.length && !t.months, k = p.contract;
+  const cl = k?.cmClauses;
+  if (plain && cl && (cl[1] === 1 || cl[0] === 2 || cl[3] === 2) && o.fee >= (k?.cmClauseFee ?? 0)) return true;
+  if (plain && k?.release && o.fee >= k.release) return true;
+  if (!cmShortlistOn(g)) return false;
+  return cmMustAcceptNow(g, p.id, o.buyer, o.seller, totalValue(t, c, true, true, false), plain, weightedValue(t, c, false, false, false, true)) !== 0;
+}
+
 /** CM 01/02: computerens klub svarer på menneskets bud (TRANSFER_MANAGER::ai_respond_to_bid 0x8c8090, cmTransferBid.ts) */
 function cmAiAnswer(o: TransferOffer, p: Player, buyer: Club) {
   const g = gs();
   // (MODERN_PARITY 3) buddets beløb med køberens €→£-faktor, værdien/saldoen sælgerens (cmMoney.ts; den originale database 0,86)
   const c = valueCtx(g, p, buyer.id);
+  // ai_respond_to_bid 0x8c81bb: selling_club_must_accept 0x8cd240 FØR udbudsprisen – også for menneskets bud (fejlrapport #53/#54: et bud på
+  // Minimum Fee-klausulen blev afvist, fordi kun den gamle `release` blev tjekket – originalens kontrakter bærer klausulen i cmClauses/+0x21)
+  if (cmMustAcceptBid(g, o, p, c)) { cmAcceptBid(o, p); return; }
   // asking price 0x4d1600 (cmAskingPrice); ældre spil uden ønskelisterne (cmShortlistOn fra): spillets askingPrice med 'ikke til salg'-tillægget
   // 0x8c8291: 0x4d1600 med grunden som ud-parameter (0x100 nyligt købt, 0x200/0x400 trupstatus, 0x800 rival, 0x1000 samme division, 0x2000 lovende)
   const why = { reason: 0 };
