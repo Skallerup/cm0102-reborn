@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.190',
+    date: '2026-12-16',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fortsæt og genoptag fejler ikke længere med 'Intet spil indlæst', hvis spillet lukkes eller skiftes, mens en kørsel slutter.", en: "Continue Game and resume no longer fail with 'No game loaded' if the game is closed or switched while a run is finishing." },
+    ],
+  },
+  {
     version: '0.48.189',
     date: '2026-12-16',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
