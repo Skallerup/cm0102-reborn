@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.187',
+    date: '2026-12-16',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Genindlæs nu viser straks, at spillet opdateres. Opdateringen hentes samtidig med autogemmet, og siden venter på, at gemmet er klar.", en: "Reload now gives immediate feedback. The update downloads while the game autosaves, and the page waits for the save before reloading." },
+      { da: "Udvikling: fælles opgavetavle, så Claude og Codex kan arbejde på projektet samtidig – intet ændret i spillet.", en: "Development: shared task board so Claude and Codex can work on the project side by side – nothing changed in the game." },
+    ],
+  },
+  {
     version: '0.48.186',
     date: '2026-12-15',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
