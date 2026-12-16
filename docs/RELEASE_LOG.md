@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-16 – Skudt live (v0.48.188): #52: CoachesPanel (TransferStatusClassic.tsx) navne → staffRoute; .cx-coach-name .link i classic.css
+- 2026-12-16 – Skudt live (v0.48.188): noRepoLink rød efter Development-commit d8fb687d: REPO() fra VERCEL_GIT_REPO_OWNER/SLUG eller UDVIKLING_REPO
 - 2026-12-16 – Skudt live (v0.48.187): Ejerfejlmelding: 5–10 s stilhed efter Genindlæs nu. Status og spinner før serialisering; undgå dobbeltklik. Parallel SW/flushForReload, håndtér tidligt controllerchange og fastlåst registrering. Opdatering afventer igangværende gem; prøv igen hvis gemmet ikke lykkes. Mobiltest: svar i første frame, 12 ms.
 - 2026-12-16 – Skudt live (v0.48.187): scripts/claim.sh (~/.cache/cm-work), regler i AGENTS.md + CLAUDE.md (16/12)
 - 2026-12-15 – Skudt live (ingen ny version – kun admin): Development i admin: udviklingsønsker til GPT (Codex på ChatGPT Pro, GPT-workeren på Mac minien fra woocommerce-mcp), kø i Redis `udv:*`, workerens protokol på /api/admin?op=agent, Set live = flet main ind + ændringslog/version som ship.sh + squash-merge. Kræver UDVIKLING_AGENT_TOKEN og UDVIKLING_GITHUB_TOKEN i Vercel. tests/udvikling.test.ts.

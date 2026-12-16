@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.188',
+    date: '2026-12-16',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Træning: trænernes navne i Coaches-vinduet er nu links, så du kan se deres egenskaber.", en: "Training: coach names in the Coaches window are now links, so you can check their attributes." },
+      { da: "Udvikling: rettet en fejl i den automatiske kontrol – intet ændret i spillet.", en: "Development: fixed a failing automated check – nothing changed in the game." },
+    ],
+  },
+  {
     version: '0.48.187',
     date: '2026-12-16',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
