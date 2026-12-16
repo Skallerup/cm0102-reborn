@@ -10,7 +10,8 @@ Claude Code og Codex arbejder begge på projektet på samme Mac mini. For at de 
 - **Arbejd i egen worktree/gren**, ikke direkte i hovedmappen `~/cm0102` (den er main = udgivelseskøens arbejdsmappe).
   Rør aldrig den andens worktrees (`.claude/worktrees/agent-*` = Claudes agenter) eller grene (`codex/*` = Codex).
 - **Udgivelse kun via `scripts/shipq.sh add …` + `scripts/shipq.sh run`** (seriel kø med lås – begge bruger den samme). Kører en
-  `shipq.sh run` allerede, så læg blot dit punkt i køen. Vent på grøn CI (`gh run list -w ci.yml`), før den næste kørsel startes.
+  `shipq.sh run` allerede, så læg blot dit punkt i køen. `shipq.sh run` venter selv på grøn CI for main (`scripts/ci-gate.mjs`: kun de hurtige job, ~25 min – de to lange sæsonforløb
+  blokerer ikke) og stopper, hvis CI er rød.
   Admin → Development ("Set live") fletter Codex-grene via GitHub; start ikke `shipq.sh run`, mens en "Set live" er i gang, og omvendt.
 - **Fejlloggen og community** (`/api/admin?op=errors`, `/api/community?list=new`): Claude står for de faste tjek (kl. ~8/13/18/23)
   og sletter kendte fejl. Codex sletter kun fejl, den selv har rettet og udgivet.

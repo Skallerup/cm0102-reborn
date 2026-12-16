@@ -2,6 +2,7 @@
 # Én seriel udgivelseskø (27/11): læg punkter i kø med `scripts/shipq.sh add <ref> "<da>" "<en>" "<log>" [--new-game]`.
 # `scripts/shipq.sh run` (én ad gangen – en lås forhindrer to) tager alle ventende punkter og udgiver dem samlet med ship.sh --file;
 # fejler pakken (konflikt/test), prøves punkterne ét for ét, og de, der fejler, flyttes til failed/ med loggen. Kører til køen er tom.
+# Før hver pakke venter scripts/ci-gate.mjs på grøn CI for main (hurtige job; de lange sæsonforløb blokerer ikke).
 # Kø-mappe: ~/.cache/cm-shipq (pending/*.json, failed/*.json, done/*.json, log/). Status: `scripts/shipq.sh status`.
 set -u
 Q="${SHIPQ_DIR:-$HOME/.cache/cm-shipq}"; mkdir -p "$Q/pending" "$Q/failed" "$Q/done" "$Q/log"
@@ -53,6 +54,10 @@ PY
 
 while :; do
   files=( $(ls "$Q"/pending/*.json 2>/dev/null | sort) ); [ ${#files[@]} -gt 0 ] || break
+  # (16/12) vent på grøn CI for main (kun de hurtige job – de to lange sæsonforløb blokerer ikke); rød/uafklaret → stop, punkterne bliver i køen
+  if ! (cd "$ROOT" && export PATH="$HOME/.local/share/node/bin:$PATH" && git fetch -q && node scripts/ci-gate.mjs); then
+    echo "== stoppet: CI for main er ikke grøn – ret den, og kør igen (punkterne ligger stadig i pending/)"; break
+  fi
   echo "== pakke med ${#files[@]} punkt(er)"
   if ship "${files[@]}"; then mv "${files[@]}" "$Q/done/"; continue; fi
   if [ ${#files[@]} -eq 1 ]; then mv "${files[0]}" "$Q/failed/"; continue; fi

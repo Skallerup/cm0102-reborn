@@ -6,7 +6,8 @@
 //   --light     kør uden for køen (korte målinger, < 1 min)
 //   --force     kør igen, selvom resultatet findes
 //   --list      vis gemte resultater   ·   --show <nøgle>  vis et gemt resultat
-// Nøglen er kommandoen + kodens tilstand (HEAD's træ for src/ scripts/ public/data/ + ikke-committede ændringer dér), så samme
+// Nøglen er kommandoen + kodens tilstand (modulgrafen for kommandoens script, ellers HEAD's træ for src/ scripts/ public/data/ +
+// ikke-committede ændringer dér), så samme
 // måling på samme kode – i en hvilken som helst worktree – kun køres én gang. Tunge målinger kører én ad gangen på hele maskinen.
 // Mislykkede kørsler gemmes ikke.
 import { spawn, execFileSync } from 'node:child_process';
@@ -15,6 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ramBudget } from './ram-budget.mjs';
+import { depFiles, hashFiles } from './lib/depKey.mjs';
 
 const DIR = process.env.CM_MEASURE_DIR || path.join(os.homedir(), '.cache', 'cm-measure');
 const LOCK = path.join(DIR, 'lock');
@@ -56,9 +58,23 @@ if (!cmdText.includes('OPENCODE')) {
   for (const k of ['OPENCODE', 'OPENCODE_SESSION_ID', 'OPENCODE_TERMINAL']) delete childEnv[k];
 }
 const extraEnv = Object.keys(childEnv).filter((k) => /^[A-Z_][A-Z0-9_]*$/.test(k) && !SKIP_ENV.test(k) && !/^(MODE|GRID_|CM_|SL_|ADVANCE|SUBS|OLDTAC|RECOMP_|E2E_)/.test(k)).sort().map((k) => `${k}=${childEnv[k]}`).join('\n');
-let head = '', dirty = false, codeKey = '';
+let head = '', dirty = false, codeKey = '', keyKind = 'tree';
 if (!flags.has('--oracle')) {
   head = git('rev-parse', 'HEAD');
+}
+// (16/12) Nøgle efter modulgraf: er kommandoens script (første .ts/.mts/.mjs-fil, der findes) og alt, det importerer, uændret, genbruges
+// resultatet, selvom andre filer i src/ og scripts/ er ændret. Starter scriptet andre processer/arbejdere eller importerer med variable
+// stier (depKey.mjs: null), bruges den gamle nøgle (hele src/ scripts/ public/data/). Datafilerne i public/data tæller altid.
+const entry = flags.has('--oracle') ? null : cmd.find((a) => /\.(m?ts|mjs|js)$/.test(a) && fs.existsSync(a));
+const graph = entry ? await depFiles(process.cwd(), [entry]) : null;
+if (graph) {
+  keyKind = 'graph';
+  // datafiler, scripts læser med fs (world-filer, scripts/data/*.json), følger ikke grafen – de tæller altid
+  const dataTree = git('rev-parse', 'HEAD:public/data', 'HEAD:scripts/data');
+  const dataDiff = git('diff', 'HEAD', '--', 'public/data', 'scripts/data');
+  dirty = !!git('status', '--porcelain', '--', ...graph);
+  codeKey = 'graf-v1\n' + hashFiles(process.cwd(), graph) + '\n' + dataTree + '\n' + sha(dataDiff);
+} else if (!flags.has('--oracle')) {
   const paths = ['src', 'scripts', 'public/data'];
   const tree = git('rev-parse', ...paths.map((p) => `HEAD:${p}`));
   const diff = git('diff', 'HEAD', '--', ...paths);
@@ -114,5 +130,5 @@ if (heavy) unlock();
 if (code !== 0) { console.error(`[measure] kommandoen fejlede (kode ${code}) – ikke gemt`); process.exit(code ?? 1); }
 const buf = Buffer.concat(chunks);
 fs.writeFileSync(out, buf, { mode: 0o600 });
-fs.writeFileSync(meta, JSON.stringify({ key, cmd: cmdText, env: extraEnv ? `${envKey}\n${extraEnv}` : envKey, oracle: flags.has('--oracle'), head, dirty, at: new Date().toISOString(), ms: Date.now() - t0, outSha: sha(buf) }), { mode: 0o600 });
+fs.writeFileSync(meta, JSON.stringify({ key, keyKind, cmd: cmdText, env: extraEnv ? `${envKey}\n${extraEnv}` : envKey, oracle: flags.has('--oracle'), head, dirty, at: new Date().toISOString(), ms: Date.now() - t0, outSha: sha(buf) }), { mode: 0o600 });
 console.error(`[measure] gemt som ${key.slice(0, 12)} (uddata-sha ${sha(buf).slice(0, 12)})`);
