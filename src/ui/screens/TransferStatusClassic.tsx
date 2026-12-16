@@ -530,7 +530,7 @@ const AREAS: CoachArea[] = ['fitness', 'tactics', 'shooting', 'skills', 'goalkee
 /** "Coaches" (CM 01/02 træning): grøn boks med trænerne og deres områder – et gult felt = træneren står for området */
 export function CoachesPanel({ onClose }: { onClose: () => void }) {
   const g = useGame()!;
-  const nav = useNav();
+  const { nav } = useNav();
   useClassicDialog();
   const coaches = Object.values(g.staff).filter((s) => s.club === g.userClub && (s.role === 'coach' || s.role === 'assistant')).sort((a, b) => b.attrs.coaching - a.attrs.coaching);
   const [sel, setSel] = useState<Record<number, CoachArea[]>>(() => Object.fromEntries(coaches.map((c) => [c.id, c.coachAreas ?? AREAS])));
