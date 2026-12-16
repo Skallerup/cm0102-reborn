@@ -78,3 +78,13 @@ describe('stallWatch', () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe('stallWatch uden spil (16/12, "Intet spil indlæst")', () => {
+  it('main-trådens datoopslag kaster aldrig, når spillet er væk', async () => {
+    const { hasGame, gs } = await import('../src/game/state');
+    const date = () => (hasGame() ? gs().date : '');
+    const wd = stallWatch(() => 'daily', date, () => 0);
+    expect(hasGame()).toBe(false);
+    expect(() => { wd.check(); wd.end(); }).not.toThrow();
+  });
+});

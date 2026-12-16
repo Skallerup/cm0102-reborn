@@ -185,7 +185,7 @@ async function runMain(opts: Opts): Promise<DayResult> {
   };
   DAY_PROGRESS.cb = frac;
   DAY_PROGRESS.step = noteContinueStep;
-  const wd = stallWatch(() => SLICE_STATS.phase, () => gs().date, undefined, () => SLICE_STATS.beat);
+  const wd = stallWatch(() => SLICE_STATS.phase, () => (hasGame() ? gs().date : ''), undefined, () => SLICE_STATS.beat); // (16/12) spillet kan være væk (menu/andet gem), mens vagten stadig tikker/afslutter: aldrig gs() her
   const wdTimer = setInterval(wd.check, 2000);
   SL_PROGRESS.cb = (f) => frac(0.02 + 0.13 * f, 'transfers');
   let saved = performance.now();
