@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.192',
+    date: '2026-12-17',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "De engelske guider viser nu vej til spillet i browseren og forklarer, hvordan du fortsætter din karriere på en anden enhed.", en: "The English guides now link to browser play and explain how to continue a career on another device." },
+    ],
+  },
+  {
     version: '0.48.191',
     date: '2026-12-16',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
