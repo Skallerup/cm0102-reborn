@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-16 – Skudt live (v0.48.189): #53/#54: cmMustAcceptBid (0x8cd240 selling_club_must_accept før ai_respond_to_bid 0x8c81bb) også ved menneskets bud; cmClauses[1]/cmClauseFee; test cmReleaseClauseBid; fp 0fa2f0d2b0ccf1eb uændret
+- 2026-12-16 – Skudt live (v0.48.189): depKey.mjs: målecache + CI-sæsonnøgle efter modulgraf (historik: sæsonnøglen skifter ved 50 i stedet for 60 af 86 kodecommits); ci-gate.mjs i shipq: venter kun på hurtige CI-job
 - 2026-12-16 – Skudt live (v0.48.188): #52: CoachesPanel (TransferStatusClassic.tsx) navne → staffRoute; .cx-coach-name .link i classic.css
 - 2026-12-16 – Skudt live (v0.48.188): noRepoLink rød efter Development-commit d8fb687d: REPO() fra VERCEL_GIT_REPO_OWNER/SLUG eller UDVIKLING_REPO
 - 2026-12-16 – Skudt live (v0.48.187): Ejerfejlmelding: 5–10 s stilhed efter Genindlæs nu. Status og spinner før serialisering; undgå dobbeltklik. Parallel SW/flushForReload, håndtér tidligt controllerchange og fastlåst registrering. Opdatering afventer igangværende gem; prøv igen hvis gemmet ikke lykkes. Mobiltest: svar i første frame, 12 ms.

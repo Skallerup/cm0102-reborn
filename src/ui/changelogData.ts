@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.189',
+    date: '2026-12-16',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Et bud, der mindst svarer til spillerens Minimum Fee-klausul, bliver nu altid accepteret af den sælgende klub, som i CM 01/02.", en: "A bid that meets a player's minimum fee release clause is now always accepted by the selling club, as in CM 01/02." },
+      { da: "Udvikling: hurtigere tests og målinger – intet ændret i spillet.", en: "Development: faster tests and measurements – nothing changed in the game." },
+    ],
+  },
+  {
     version: '0.48.188',
     date: '2026-12-16',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
