@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-16 – Skudt live (v0.48.191): Klassisk CSS: ens rulleplads i top og bund, startskærmens indryk, trupmenuer og hele rækker, kompakt profil. Syntetisk FCK-spil: 85 browserkontroller, 84 målbare top/bund-par flugter, 13 hele rækker ved 1280×800 og 12 ved 1024×768.
 - 2026-12-16 – Skudt live (v0.48.190): Fejllog 'Intet spil indlæst' (Android/iPhone/Windows .186): stallWatch i dayRunner brugte gs().date efter aflæsning → hasGame(); ResumeFailed med samme besked = løb (ikke rapporteret, forgetLast ikke kaldt); tests/stallWatch.test.ts
 - 2026-12-16 – Skudt live (v0.48.189): #53/#54: cmMustAcceptBid (0x8cd240 selling_club_must_accept før ai_respond_to_bid 0x8c81bb) også ved menneskets bud; cmClauses[1]/cmClauseFee; test cmReleaseClauseBid; fp 0fa2f0d2b0ccf1eb uændret
 - 2026-12-16 – Skudt live (v0.48.189): depKey.mjs: målecache + CI-sæsonnøgle efter modulgraf (historik: sæsonnøglen skifter ved 50 i stedet for 60 af 86 kodecommits); ci-gate.mjs i shipq: venter kun på hurtige CI-job

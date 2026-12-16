@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.191',
+    date: '2026-12-16',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "I klassisk visning flugter top og bund. Truppen viser hele spillerrækker, og på mindre pc-skærme er der bedre plads til statistik og position på spillerprofilen.", en: "In classic view the header and footer now line up. The squad list shows complete rows, and player profiles fit more stats and the position on smaller desktop screens." },
+    ],
+  },
+  {
     version: '0.48.190',
     date: '2026-12-16',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
