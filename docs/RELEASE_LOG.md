@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-17 – Skudt live (v0.48.193): Ejerens designfeedback: følg skriftvalget i truppens egenskaber, afstem titelvægt og genveje, fjern gråt filterfelt i indbakken og juster økonomikolonner i både klub og kontor. 100 kontroller med syntetisk FCK-spil.
 - 2026-12-17 – Skudt live (v0.48.192): SEO: /play-cm-01-02-online/ med hjælp til lokale saves, eksport og sky samt FAQ om spil uden download. Interne links fra taktik, bedste spillere og tips. Fire siders lastmod opdateret; sitemap, canonical, links og JSON-LD kontrolleret i Chromium på mobil og pc.
 - 2026-12-16 – Skudt live (v0.48.191): Klassisk CSS: ens rulleplads i top og bund, startskærmens indryk, trupmenuer og hele rækker, kompakt profil. Syntetisk FCK-spil: 85 browserkontroller, 84 målbare top/bund-par flugter, 13 hele rækker ved 1280×800 og 12 ved 1024×768.
 - 2026-12-16 – Skudt live (v0.48.190): Fejllog 'Intet spil indlæst' (Android/iPhone/Windows .186): stallWatch i dayRunner brugte gs().date efter aflæsning → hasGame(); ResumeFailed med samme besked = løb (ikke rapporteret, forgetLast ikke kaldt); tests/stallWatch.test.ts
