@@ -206,7 +206,7 @@ function OfferRoleStep({ offer, onClose, onSet }: { offer: TransferOffer; onClos
       </div>
       <div className="cx-ts-buttons cx-dlg-foot"><button onClick={onClose}>{t('common.back')}</button>
         {/* Set uden valg: 0x4de0c8 sender |parameter 1| = 0 til 0x4c9f60 – ingen rolle (o.cmRole urørt) */}
-        <button className="primary" onClick={() => { if (status) act({ t: 'cmOfferRole', pid: p.id, role: status }); onSet(); }}>{t('cl.ts.set')}</button></div>
+        <button className="primary" onClick={() => { if (status) act({ t: 'cmOfferRole', pid: p.id, offer: offer.id, role: status }); onSet(); }}>{t('cl.ts.set')}</button></div>
     </div>
   );
 }
@@ -286,7 +286,7 @@ function NegotiationBody({ offer, renewPid, onClose, pre }: { offer?: TransferOf
     setAsk(false);
     // egen spiller (CM 01/02): tilbuddet sendes, man er straks tilbage på profilen, og svaret kommer som nyhed i morgen
     if (!offer) { act({ t: 'renewLater', pid, wage, years, clauses: cl }); onClose(); return; }
-    const res = offer ? act<string>({ t: 'negotiate', pid, wage, years, clauses: cl }) : act<string>({ t: 'renew', pid, wage, years, clauses: cl });
+    const res = offer ? act<string>({ t: 'negotiate', pid, offer: offer.id, wage, years, clauses: cl }) : act<string>({ t: 'renew', pid, wage, years, clauses: cl });
     // CM 01/02: tilbuddet er sendt – svaret kommer som nyhed om 1–5 dage
     if (res === 'cmSent') { onClose(); return; }
     if (res === 'accepted') { setMsg(t('cl.neg.accepted', { player: name })); setTimeout(onClose, 2200); }
@@ -399,7 +399,7 @@ function NegotiationBody({ offer, renewPid, onClose, pre }: { offer?: TransferOf
         </>
       )}
       <div className={`cx-ts-buttons cx-dlg-foot${canCancelBid && !ask && !cancelAsk ? ' cx-three' : ''}`}>
-        {cancelAsk ? <><button onClick={() => setCancelAsk(false)}>{t('common.no')}</button><button className="primary" onClick={() => { act({ t: 'withdraw', pid }); onClose(); }}>{t('common.yes')}</button></>
+        {cancelAsk && offer ? <><button onClick={() => setCancelAsk(false)}>{t('common.no')}</button><button className="primary" onClick={() => { act({ t: 'withdraw', pid, offer: offer.id }); onClose(); }}>{t('common.yes')}</button></>
           : ask ? <><button onClick={() => setAsk(false)}>{t('common.no')}</button><button className="primary" onClick={submit}>{t('common.yes')}</button></>
           : <><button onClick={onClose}>{canCancelBid ? t('common.back') : t('common.cancel')}</button>{canCancelBid && <button onClick={() => setCancelAsk(true)}>{t('common.cancel')}</button>}<button className="primary" disabled={noInt?.key === 'cm.neg.noRenewNow'} onClick={() => setAsk(true)}>{t('cl.neg.offer')}</button></>}
       </div>

@@ -103,9 +103,9 @@ export function cmAcceptBid(o: TransferOffer, p: Player): void {
   asOwner(o.buyer, () => addNews({ cat: 'transfer', key: 'transfer.cmTalks', params, link: { kind: 'offer', id: o.id } }));
 }
 
-/** Knappen Offer Contract i nyheden (0x8f1950): tilbuddet er stadig åbent (ikke tilstand 3 – hos os: ikke lukket) */
+/** Offer Contract: kun før første tilbud eller efter afslag. Et svar eller en arbejdstilladelse kan være på vej. */
 export function cmTalksOpen(g: GameState, o: TransferOffer | undefined): o is TransferOffer {
-  return !!o && !!o.cmTalks && o.cmTalks.state !== 5 && o.cmTalks.state !== 6 && o.status === 'negotiating' && o.buyer === g.userClub && offerLive(g, o);
+  return !!o && (o.cmTalks?.state === 0 || o.cmTalks?.state === 4) && o.status === 'negotiating' && o.buyer === g.userClub && offerLive(g, o);
 }
 
 /** Menneskets forhandling om spilleren, hvor kontrakttilbuddet er afgivet (1 venter på svar, 5 aftalt/bekræftelsen, 6 bekræftet, 10 arbejdstilladelse):
@@ -496,6 +496,10 @@ export function cmSellDaily(o: TransferOffer, complete: (o: TransferOffer) => vo
   const p = g.players[o.player];
   if (!p || !offerLive(g, o) || !g.clubs[o.buyer]) { o.cmSell = undefined; o.status = 'collapsed'; return; }
   if (o.cmSell.state === 2) { o.cmSell = undefined; complete(o); return; }
+  if (o.cmSell.delayUntil && g.date >= o.cmSell.delayUntil && humanClub0(g, o.seller)) {
+    o.cmSell.delayUntil = undefined;
+    cmConfirmNews(o, p);
+  }
   cmSellAuto(g, o);
 }
 

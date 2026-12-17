@@ -69,7 +69,7 @@ function ModernNegotiation({ offer, renewPid, onClose }: { offer?: TransferOffer
   useEffect(() => { speak('opening'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = () => {
-    const res = offer ? act<string>({ t: 'negotiate', pid, wage, years, clauses: cl }) : act<string>({ t: 'renew', pid, wage, years, clauses: cl });
+    const res = offer ? act<string>({ t: 'negotiate', pid, offer: offer.id, wage, years, clauses: cl }) : act<string>({ t: 'renew', pid, wage, years, clauses: cl });
     // spillets eget svar vises med det samme; agentens AI-replik erstatter det, når den kommer
     setAgentLine(null);
     speak(res, { wage, years });
@@ -130,7 +130,7 @@ function ModernNegotiation({ offer, renewPid, onClose }: { offer?: TransferOffer
           ) : <div className="muted" style={{ fontSize: 12 }}>{t('neg.shiftImpossible')}</div>;
         })()}
         <div className="row" style={{ justifyContent: 'flex-end' }}>
-          {offer && <button className="danger" onClick={async () => { if (await askConfirm(t('neg.cancelConfirm'))) { act({ t: 'withdraw', pid }); onClose(); } }}>{t('neg.cancel')}</button>}
+          {offer && <button className="danger" onClick={async () => { if (await askConfirm(t('neg.cancelConfirm'))) { act({ t: 'withdraw', pid, offer: offer.id }); onClose(); } }}>{t('neg.cancel')}</button>}
           <div className="grow" />
           <button onClick={onClose}>{t('common.close')}</button>
           <button className="primary" onClick={submit}>{t('neg.offer')}</button>

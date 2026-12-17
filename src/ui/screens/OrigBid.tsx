@@ -231,7 +231,7 @@ export function OrigIncomingBidModal({ offer, onClose }: { offer: TransferOffer;
   const changed = !sameTerms(terms, orig(), cmGbp(g, buyer.id));
   const others = g.offers.filter((o) => o.player === p.id && o.seller === g.userClub && o.status === 'pending').length;
   const send = (action: 'accept' | 'reject' | 'counter', all = false) => {
-    const r = act<string | null>({ t: 'respond', pid: p.id, buyer: buyer.id, action, terms, rejectKey: why, changed, all });
+    const r = act<string | null>({ t: 'respond', pid: p.id, offer: offer.id, buyer: buyer.id, action, terms, rejectKey: why, changed, all });
     onClose(typeof r === 'string' && r !== 'ok' ? t(r) : undefined);
   };
   const name = `${p.first} ${p.last}`.trim();

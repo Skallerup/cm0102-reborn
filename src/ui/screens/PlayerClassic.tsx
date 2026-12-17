@@ -708,19 +708,19 @@ export function ClassicPlayer({ id }: { id: number }) {
     if (sent) {
       // tilbuddet er afgivet (venter på svar / aftalt / bekræftet): ingen Offer Contract igen – kun Withdraw, så længe skiftet ikke er bekræftet
       const nm = `${p.first} ${p.last}`.trim();
-      if (p.club > 0 && sent.cmTalks!.state !== 6) items.push({ key: 'withdraw', label: t('cl.pl.withdrawBid'), onClick: async () => { if (await askConfirm(t('cl.pl.withdrawBody', { player: nm }), { head: t('cl.pl.withdrawQ', { player: nm }) })) dispatch({ t: 'withdraw', pid: p.id }); } });
+      if (p.club > 0 && sent.cmTalks!.state !== 6) items.push({ key: 'withdraw', label: t('cl.pl.withdrawBid'), onClick: async () => { if (await askConfirm(t('cl.pl.withdrawBody', { player: nm }), { head: t('cl.pl.withdrawQ', { player: nm }) })) dispatch({ t: 'withdraw', pid: p.id, offer: sent.id }); } });
     } else if (agreedBid) {
       const nm = `${p.first} ${p.last}`.trim();
       items.push(
         { key: 'offerContract', label: t('cl.offerContract'), onClick: () => setCmNeg(agreedBid.id) },
-        { key: 'withdraw', label: t('cl.pl.withdrawBid'), onClick: async () => { if (await askConfirm(t('cl.pl.withdrawBody', { player: nm }), { head: t('cl.pl.withdrawQ', { player: nm }) })) dispatch({ t: 'withdraw', pid: p.id }); } },
+        { key: 'withdraw', label: t('cl.pl.withdrawBid'), onClick: async () => { if (await askConfirm(t('cl.pl.withdrawBody', { player: nm }), { head: t('cl.pl.withdrawQ', { player: nm }) })) dispatch({ t: 'withdraw', pid: p.id, offer: agreedBid.id }); } },
       );
     } else if (pendingBid) {
       // CM 01/02 (ejerens billede 145): mens buddet venter – Withdraw Transfer Bid (0x8f4c70: "Withdraw X transfer bid?" No/Yes) og
       // Change Transfer Bid (budskærmen med buddet, 0x8e9350) i stedet for Approach To Buy/Loan
       const nm = `${p.first} ${p.last}`.trim();
       items.push(
-        { key: 'withdraw', label: t('cl.pl.withdrawBid'), onClick: async () => { if (await askConfirm(t('cl.pl.withdrawBody', { player: nm }), { head: t('cl.pl.withdrawQ', { player: nm }) })) dispatch({ t: 'withdraw', pid: p.id }); } },
+        { key: 'withdraw', label: t('cl.pl.withdrawBid'), onClick: async () => { if (await askConfirm(t('cl.pl.withdrawBody', { player: nm }), { head: t('cl.pl.withdrawQ', { player: nm }) })) dispatch({ t: 'withdraw', pid: p.id, offer: pendingBid.id }); } },
         { key: 'change', label: t('cl.pl.changeBid'), onClick: () => setBidPanel('change') },
       );
     } else if (p.club > 0) {

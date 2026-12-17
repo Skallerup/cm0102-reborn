@@ -9,6 +9,7 @@ import { attrMasked, attrRange, knowledgeOf, scoutRecommendation, scoutStars } f
 import { traits, type Trait } from '../../game/personality';
 import { regionOf, type Region } from '../../game/leagues';
 import { playerInterest, transferRealism } from '../../game/transfers';
+import { cmTalksOpen } from '../../game/cmTransferTalks';
 import { cmSearchInterested } from '../../game/cmSearchInterest';
 import { cmPlayerInSearch, cmSearchContractOk, cmSearchLanguageOk, cmSearchSquadOk } from '../../game/cmPlayerSearch';
 import { cmContractProtected } from '../../game/cmApproachSign';
@@ -408,7 +409,7 @@ function Offers() {
                 <td className="actions">
                   {o.status === 'pending' && (
                     <div className="row">
-                      <button className="small primary" onClick={() => act({ t: 'respond', pid: o.player, buyer: o.buyer, action: 'accept' })}>{t('offer.accept')}</button>
+                      <button className="small primary" onClick={() => act({ t: 'respond', pid: o.player, offer: o.id, buyer: o.buyer, action: 'accept' })}>{t('offer.accept')}</button>
                       <button className="small" onClick={() => setRejectFor(o)}>{t('offer.reject')}</button>
                       <button className="small" onClick={() => setCounterFor(o)}>{t('offer.counter')}…</button>
                     </div>
@@ -433,9 +434,9 @@ function Offers() {
                 <td className="nowrap">{status(o)} <span className="muted">{dateFmt(o.created)}</span>
                   {o.status === 'pending' && <div className="muted" style={{ fontSize: 12 }}>{t(session() ? 'offer.answerByOnline' : 'offer.answerBy', { date: dateFmt(o.respondBy) })}</div>}{o.rival && active(o) === 0 && <div className="bad" style={{ fontSize: 12 }}>{t('tr.rival', { club: g.clubs[o.rival.club]?.name ?? '?', fee: money(o.rival.fee) })}</div>}</td>
                 <td className="actions">
-                  {o.status === 'negotiating' && <button className="small primary" onClick={() => setNeg(o)}>{t('offer.negotiate')}</button>}
+                  {o.status === 'negotiating' && (!o.cmTalks || cmTalksOpen(g, o)) && <button className="small primary" onClick={() => setNeg(o)}>{t('offer.negotiate')}</button>}
                   {o.status === 'countered' && <AcceptCounterButton o={o} onOk={() => setNeg(o)} />}
-                  {['pending', 'countered', 'negotiating'].includes(o.status) && <button className="small" onClick={() => act({ t: 'withdraw', pid: o.player })}>{t('offer.withdraw')}</button>}
+                  {active(o) === 0 && o.cmTalks?.state !== 6 && <button className="small" onClick={() => act({ t: 'withdraw', pid: o.player, offer: o.id })}>{t('offer.withdraw')}</button>}
                 </td>
               </tr>
             ))}
@@ -476,7 +477,7 @@ export function IncomingOffersFor({ pid }: { pid: number }) {
                 <td className="muted">{p?.listPrice ? `${t('list.price')}: ${money(p.listPrice)}` : t('tr.value', { fee: money(p?.value ?? 0) })}</td>
                 <td className="actions">
                   <div className="row">
-                    <button className="small primary" onClick={() => act({ t: 'respond', pid: o.player, buyer: o.buyer, action: 'accept' })}>{t('offer.accept')}</button>
+                    <button className="small primary" onClick={() => act({ t: 'respond', pid: o.player, offer: o.id, buyer: o.buyer, action: 'accept' })}>{t('offer.accept')}</button>
                     <button className="small" onClick={() => setRejectFor(o)}>{t('offer.reject')}</button>
                     <button className="small" onClick={() => setCounterFor(o)}>{t('offer.counter')}…</button>
                   </div>
@@ -512,7 +513,7 @@ function RejectModal({ offer, onClose, onReply }: { offer: TransferOffer; onClos
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button onClick={onClose}>{t('common.cancel')}</button>
           <button className="primary" onClick={() => {
-            const r = act<string>({ t: 'respond', pid: offer.player, buyer: offer.buyer, action: 'reject', reason });
+            const r = act<string>({ t: 'respond', pid: offer.player, offer: offer.id, buyer: offer.buyer, action: 'reject', reason });
             onReply(r && r.startsWith('reject.r.') ? r : null);
           }}>{t('reject.submit')}</button>
         </div>
@@ -548,7 +549,7 @@ function CounterModal({ offer, onClose }: { offer: TransferOffer; onClose: () =>
         <div className="row">{t('clause.sellOnAsk')}: {[0, 10, 15, 20, 30].map((v) => <button key={v} className={`small ${sellOn === v ? 'primary' : ''}`} onClick={() => setSellOn(v)}>{v ? `${v}%` : t('common.none')}</button>)}</div>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button onClick={onClose}>{t('common.cancel')}</button>
-          <button className="primary" onClick={() => { act({ t: 'respond', pid: offer.player, buyer: offer.buyer, action: 'counter', counter: amount, sellOn: sellOn || undefined }); onClose(); }}>{t('counter.send')}</button>
+          <button className="primary" onClick={() => { act({ t: 'respond', pid: offer.player, offer: offer.id, buyer: offer.buyer, action: 'counter', counter: amount, sellOn: sellOn || undefined }); onClose(); }}>{t('counter.send')}</button>
         </div>
       </div>
     </Modal>

@@ -465,7 +465,7 @@ export function makeBid(pid: number, fee: number, loan = false, extra?: { sellOn
   // (remove_offer 0x8d0f60, 0x8be553) og lægger et nyt bud i pladsen (0x8e5680) med ny svartid 0x8cc5b0 – her: det gamle trækkes, et nyt oprettes
   if (extra?.change && cmMarketOn(g)) { const old = myPendingBid(pid); if (old) { old.status = 'withdrawn'; old.cmCounter = undefined; } }
   // klubløs (CM 01/02): det åbne kontrakttilbud (intet svar ventende) åbnes igen med Offer Contract
-  const again = !p.club && cmLogic(g) ? g.offers.find((o) => o.player === pid && o.buyer === buyer.id && !o.loan && o.cmTalks?.state !== 1 && cmTalksOpen(g, o)) : undefined;
+  const again = !p.club && cmLogic(g) ? g.offers.find((o) => o.player === pid && o.buyer === buyer.id && !o.loan && cmTalksOpen(g, o)) : undefined;
   if (again) return again;
   if (g.offers.some((o) => o.player === pid && o.buyer === buyer.id && (['pending', 'negotiating', 'countered'].includes(o.status) || (o.status === 'accepted' && !!o.cmFut)))) return 'transfer.alreadyBidding';
   // add_transfer_offer 0x8be300 (0x8be979–0x8be9ad): menneskets køber får spilleren på sin shortliste (SCOUT_MANAGER::add_to_shortlist 0x7f75f0)
@@ -861,11 +861,12 @@ function overBoardWage(p: Player, clubId: number, wage: number, fallback: boolea
 export function negotiate(offerId: number, wage: number, years: number, clauses?: ContractClauses): 'accepted' | 'counter' | 'refused' | 'budget' | 'pending' | 'cmSent' {
   const g = gs();
   const o = g.offers.find((x) => x.id === offerId);
-  if (!o) return 'refused';
+  if (!o || o.status !== 'negotiating' || o.buyer !== g.userClub || !offerLive(g, o)) return 'refused';
   const p = g.players[o.player];
   const club = g.clubs[o.buyer];
   // CM 01/02: Offer Contract efter et accepteret bud – svaret kommer som nyhed om 1–5 dage (cmTransferTalks.ts)
   if (o.cmTalks && cmLogic(g)) {
+    if (!cmTalksOpen(g, o)) return 'refused';
     if (club.id === g.userClub && overBoardWage(p, club.id, wage, currentBill(club.id) + wage > club.wageBudget, o.cmRole)) return 'budget';
     // Offer Contract-skærmens Offer for en klubløs (0x4e51d9–0x4e526b): kan køberen ikke skrive under med ham i dag (0x8ced40 → can_sign_player
     // 0x8e8560 – fx det lukkede vindue, grund 9), får buddet tidsnibble 1: aftalen gennemføres på første dag i købers vindue (0x8cee70)

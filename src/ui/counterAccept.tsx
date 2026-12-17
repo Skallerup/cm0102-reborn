@@ -14,7 +14,7 @@ export function AcceptCounterButton({ o, onOk }: { o: TransferOffer; onOk: () =>
   const [over, setOver] = useState(false);
   const { nav } = useNav();
   const accept = () => {
-    const r = act<string>({ t: 'acceptCounter', pid: o.player });
+    const r = act<string>({ t: 'acceptCounter', pid: o.player, offer: o.id });
     if (r === 'ok') { setOver(false); onOk(); } else if (r === 'transfer.overBudget') setOver(true);
   };
   const g = gs();

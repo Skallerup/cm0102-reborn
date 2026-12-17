@@ -9,7 +9,7 @@
 import { track } from '../analytics';
 import { upload } from '@vercel/blob/client';
 import { allowSelfReload } from './newGameTrace';
-import { applyActionAs, setActionSink, type Action } from '../game/actions';
+import { actionReplay, applyActionAs, setActionSink, type Action } from '../game/actions';
 import { activate, enableMultiplayer, withHuman } from '../game/humans';
 import { setupBots, type BotScope } from '../game/bots';
 import { createGame, type NewGameOptions, type WorldData } from '../game/newgame';
@@ -597,8 +597,9 @@ export class OnlineSession {
     const applied = state.lastActionIdx ?? 0;
     this.sent = this.sent.filter(([idx]) => idx > applied);
     if (state.humans?.some((h) => h.pid === this.creds.pid)) {
-      for (const [, a] of this.sent) applyActionAs(this.creds.pid, a);
-      for (const a of this.outbox) applyActionAs(this.creds.pid, a);
+      const replay = actionReplay();
+      for (const [, a] of this.sent) replay(this.creds.pid, a);
+      for (const a of this.outbox) replay(this.creds.pid, a);
     }
     this.status = 'idle';
     this.emit();
@@ -689,9 +690,10 @@ export class OnlineSession {
       forceMultiplayerAuthentic(state);
       setGame(state);
       let last = state.lastActionIdx ?? 0;
+      const replay = actionReplay();
       for (const { idx, pid, a } of res.actions) {
         if (idx <= last) continue;
-        applyActionAs(pid, a);
+        replay(pid, a);
         last = idx;
       }
       state.lastActionIdx = last;
@@ -716,7 +718,8 @@ export class OnlineSession {
       if (this.room) this.applyJoins(this.room);
       if (state.humans?.some((h) => h.pid === this.creds.pid)) activate(this.creds.pid, state);
       this.sent = this.sent.filter(([idx]) => idx > last);
-      for (const [, a] of this.sent) applyActionAs(this.creds.pid, a);
+      const replayPending = actionReplay();
+      for (const [, a] of this.sent) replayPending(this.creds.pid, a);
       this.status = 'idle';
     } catch (e) {
       const msg = String((e as Error).message);

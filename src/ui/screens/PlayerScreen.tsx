@@ -198,7 +198,10 @@ function ModernPlayer({ id }: { id: number }) {
               const nm = `${p.first} ${p.last}`.trim();
               const open = approachOpen();
               const tip = open ? undefined : t('transfer.windowOpens', { date: dateFmt(nextWindow()) });
-              const withdraw = async () => { if (await askConfirm(t('cl.pl.withdrawBody', { player: nm }), { head: t('cl.pl.withdrawQ', { player: nm }) })) dispatch({ t: 'withdraw', pid: p.id }); };
+              const withdraw = async () => {
+                const bid = sent ?? agreed ?? pending;
+                if (bid && await askConfirm(t('cl.pl.withdrawBody', { player: nm }), { head: t('cl.pl.withdrawQ', { player: nm }) })) dispatch({ t: 'withdraw', pid: p.id, offer: bid.id });
+              };
               return (
                 <>
                   <div className="row">
@@ -435,9 +438,9 @@ export function BidModal({ pid, onClose, onDone, offerId: initialOffer, loan: lo
               )}
               <div className="muted" style={{ fontSize: 12.5 }}>{left > 0 ? t('bid.live.roundsLeft', { n: left }) : t('bid.live.lastRound')}</div>
               <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                <button className="danger" onClick={() => { dispatch({ t: 'withdraw', pid }); onClose(); }}>{t('offer.withdraw')}</button>
+                <button className="danger" onClick={() => { dispatch({ t: 'withdraw', pid, offer: live.id }); onClose(); }}>{t('offer.withdraw')}</button>
                 {left > 0 && <button onClick={() => { setFee(Math.round(((live.fee + (live.counter ?? live.fee)) / 2) / 10_000) * 10_000); setStage('form'); }}>{t('bid.live.again')}</button>}
-                <button className="primary" disabled={(live.counter ?? 0) > budget} onClick={() => { const r = dispatch<string>({ t: 'acceptCounter', pid }); if (r !== 'ok') setErr(t(r)); }}>{t('bid.live.acceptCounter', { fee: money(live.counter ?? 0) })}</button>
+                <button className="primary" disabled={(live.counter ?? 0) > budget} onClick={() => { const r = dispatch<string>({ t: 'acceptCounter', pid, offer: live.id }); if (r !== 'ok') setErr(t(r)); }}>{t('bid.live.acceptCounter', { fee: money(live.counter ?? 0) })}</button>
               </div>
             </>
           )}
@@ -653,10 +656,10 @@ export function MyOffer({ pid, onNegotiate, onOpen }: { pid: number; onNegotiate
         <b>{t('myoffer.title')}</b> {o.loan ? t('tr.loan') : o.preContract ? t('neg.bosman') : money(o.fee)}{o.swap?.length ? ` ${t('swap.plus', { names: o.swap.map((id) => g.players[id]?.last ?? '?').join(', ') })}` : ''} · <span className="tag warn">{t(`offer.${o.status}`)}</span>
         {o.status === 'countered' && o.counter ? <> · {t('myoffer.theyWant', { fee: money(o.counter) })}</> : null}
       </span>
-      {o.status === 'negotiating' && <button className="small primary" onClick={() => onNegotiate(o)}>{t('offer.negotiate')}</button>}
+      {o.status === 'negotiating' && (!o.cmTalks || cmTalksOpen(g, o)) && <button className="small primary" onClick={() => onNegotiate(o)}>{t('offer.negotiate')}</button>}
       {o.status === 'countered' && <AcceptCounterButton o={o} onOk={() => onNegotiate(o)} />}
       {o.status === 'countered' && <button className="small" onClick={() => onOpen(o)}>{t('bid.live.again')}</button>}
-      <button className="small danger" onClick={async () => { if (await askConfirm(t('neg.cancelConfirm'))) dispatch({ t: 'withdraw', pid }); }}>{t('offer.withdraw')}</button>
+      {o.cmTalks?.state !== 6 && <button className="small danger" onClick={async () => { if (await askConfirm(t('neg.cancelConfirm'))) dispatch({ t: 'withdraw', pid, offer: o.id }); }}>{t('offer.withdraw')}</button>}
     </div>
   );
 }

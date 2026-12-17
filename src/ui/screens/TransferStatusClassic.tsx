@@ -424,7 +424,7 @@ function OldIncomingBidPanel({ offer, onClose }: { offer: TransferOffer; onClose
   const changed = fee !== offer.fee;
   const reply = (action: 'accept' | 'reject' | 'counter') => {
     const reason = REASONS.find(([k]) => k === why)?.[1] ?? 'none';
-    const r = act<string | null>({ t: 'respond', pid: p.id, buyer: buyer.id, action, ...(action === 'counter' ? { counter: fee } : {}), ...(action === 'reject' ? { reason } : {}) });
+    const r = act<string | null>({ t: 'respond', pid: p.id, offer: offer.id, buyer: buyer.id, action, ...(action === 'counter' ? { counter: fee } : {}), ...(action === 'reject' ? { reason } : {}) });
     onClose(typeof r === 'string' && r !== 'ok' ? t(r) : undefined);
   };
   const name = `${p.first} ${p.last}`.trim();
@@ -759,7 +759,7 @@ function CmIncomingBidPanel({ offer, onClose: close }: { offer: TransferOffer; o
   const changed = !sameTerms(terms, orig(), cmGbp(g, buyer.id));
   const others = g.offers.filter((o) => o.player === p.id && o.seller === g.userClub && o.status === 'pending').length;
   const send = (action: 'accept' | 'reject' | 'counter', all = false) => {
-    const r = act<string | null>({ t: 'respond', pid: p.id, buyer: buyer.id, action, terms, rejectKey: why, changed, all });
+    const r = act<string | null>({ t: 'respond', pid: p.id, offer: offer.id, buyer: buyer.id, action, terms, rejectKey: why, changed, all });
     onClose(typeof r === 'string' && r !== 'ok' ? t(r) : undefined);
   };
   const name = `${p.first} ${p.last}`.trim();

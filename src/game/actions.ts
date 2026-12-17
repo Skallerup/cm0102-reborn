@@ -1,5 +1,6 @@
 import { cmStaffDelayAnswer, cmStaffConfirmAnswer, cmStaffOfferWithdrawable } from './cmStaff';
-import { cmConfirmAnswer, cmSwapOffer, cmSwapOpen, cmSwapRole } from './cmTransferTalks';
+import { cmConfirmAnswer, cmSwapOffer, cmSwapOpen, cmSwapRole, cmTalksOpen } from './cmTransferTalks';
+import { offerLive, offerOpen } from './offerLive';
 import { cmFinePlayer, FINE_REASONS } from './cmFine';
 // Alle ændringer en manager kan lave, som serialiserbare handlinger.
 // Singleplayer: anvendes direkte. Online: anvendes lokalt med det samme (optimistisk) og sendes
@@ -93,16 +94,16 @@ export type Action =
   /** CM 01/02: knappen "Appeal" på karantænenyheden (0x55e620 → 0x55ed00 → 0x6ab800 – cmDiscipline.ts) */
   | { t: 'cmAppeal'; news: number }
   | { t: 'cmSquadConfirm'; news: number }
-  | { t: 'bid'; pid: number; fee: number; loan: boolean; loanUntil?: string; loanShare?: number; loanNoCup?: boolean; loanNoAgainst?: boolean; sellOn?: number; addOn?: number; swap?: number[]; terms?: import('./cmTransferBid').BidTerms; change?: boolean }
+  | { t: 'bid'; pid: number; localOffer?: number; fee: number; loan: boolean; loanUntil?: string; loanShare?: number; loanNoCup?: boolean; loanNoAgainst?: boolean; sellOn?: number; addOn?: number; swap?: number[]; terms?: import('./cmTransferBid').BidTerms; change?: boolean }
   | { t: 'enquire'; pid: number }
-  | { t: 'preContract'; pid: number }
+  | { t: 'preContract'; pid: number; localOffer?: number }
   | { t: 'shortlist'; pid: number; on: boolean }
   | { t: 'scout'; staffId: number; assignment: ScoutAssignment | null }
   /** CM 01/02 Action → Scout Player (cmScout.ts): status 0x7f8ff0 og anmodningen 0x7f9290 (+ Short List 0x7f75f0) */
   | { t: 'scoutStatus'; pid: number }
   | { t: 'scoutReq'; pid: number }
-  | { t: 'negotiate'; pid: number; wage: number; years: number; clauses?: ContractClauses }
-  | { t: 'cmOfferRole'; pid: number; role: import('./squadStatus').SquadStatus }
+  | { t: 'negotiate'; pid: number; offer?: number; wage: number; years: number; clauses?: ContractClauses }
+  | { t: 'cmOfferRole'; pid: number; offer?: number; role: import('./squadStatus').SquadStatus }
   | { t: 'cmConfirm'; offer: number; answer: 'yes' | 'no' | 'delay' | 'cancelled' }
   | { t: 'renew'; pid: number; wage: number; years: number; clauses?: ContractClauses }
   | { t: 'nickname'; pid: number; nick: string | null }
@@ -111,11 +112,11 @@ export type Action =
   | { t: 'ctrlRes'; on: boolean }
   | { t: 'staffReport'; pid: number; staffId: number }
   | { t: 'renewLater'; pid: number; wage: number; years: number; clauses?: ContractClauses }
-  | { t: 'respond'; pid: number; buyer: number; action: 'accept' | 'reject' | 'counter'; counter?: number; sellOn?: number; reason?: RejectReason;
+  | { t: 'respond'; pid: number; offer?: number; buyer: number; action: 'accept' | 'reject' | 'counter'; counter?: number; sellOn?: number; reason?: RejectReason;
       /** CM 01/02 (cmTransferBid.ts): budskærmens vilkår, originalens afvisningsbegrundelse, om buddet var ændret, Reject All */
       terms?: import('./cmTransferBid').BidTerms; rejectKey?: import('./cmTransferBid').RejectKey; changed?: boolean; all?: boolean }
-  | { t: 'acceptCounter'; pid: number }
-  | { t: 'withdraw'; pid: number }
+  | { t: 'acceptCounter'; pid: number; offer?: number }
+  | { t: 'withdraw'; pid: number; offer?: number }
   | { t: 'hireStaff'; id: number; wage?: number }
   | { t: 'cmStaffOffer'; id: number; role: StaffRole; wage: number; years: number; signOn: number; expires?: string }
   | { t: 'cmStaffWithdraw'; id: number }
@@ -185,18 +186,16 @@ function startLeague() {
   if (c && !g.comps[c.league] && g.leagues[c.league]) activateNation(c.nation);
 }
 
-const ACTIVE: TransferOffer['status'][] = ['pending', 'negotiating', 'countered'];
-
-/** Find det aktive tilbud hvor den aktive manager er køber */
 /** CM 01/02: computerens accepterede bud på menneskets spiller, hvor `pid` er en bytte-spiller, mennesket forhandler med (cmSwapTalks) */
-function mySwapTalk(pid: number): TransferOffer | undefined {
+function mySwapTalk(pid: number, offer?: number): TransferOffer | undefined {
   const g = gs();
-  return g.offers.find((o) => cmSwapOpen(g, o, pid));
+  return g.offers.find((o) => (offer === undefined || o.id === offer) && cmSwapOpen(g, o, pid));
 }
 
-function myOffer(pid: number): TransferOffer | undefined {
+/** Kun ældre handlinger uden bud-id bruger det seneste bud på spilleren. */
+function myOffer(pid: number, offer?: number): TransferOffer | undefined {
   const g = gs();
-  return g.offers.slice().reverse().find((o) => o.player === pid && o.buyer === g.userClub && ACTIVE.includes(o.status));
+  return g.offers.slice().reverse().find((o) => (offer === undefined || o.id === offer) && o.player === pid && o.buyer === g.userClub && offerOpen(o));
 }
 
 /** Anvend en handling for den aktive manager. Returnerer et resultat til UI'et. */
@@ -320,8 +319,22 @@ export function applyAction(a: Action): unknown {
       addScoutRequest(g, p);
       return 'ok';
     }
-    case 'cmOfferRole': { const o = myOffer(a.pid); if (o) { o.cmRole = a.role; return 'ok'; } const so = mySwapTalk(a.pid); return so && cmSwapRole(so, a.pid, a.role) ? 'ok' : 'error'; }
-    case 'negotiate': { const o = myOffer(a.pid); if (o) return negotiate(o.id, a.wage, a.years, a.clauses); const so = mySwapTalk(a.pid); return so ? cmSwapOffer(so, a.pid, a.wage, a.years, a.clauses) : 'refused'; }
+    case 'cmOfferRole': {
+      const o = myOffer(a.pid, a.offer);
+      if (o) {
+        if (o.status !== 'negotiating' || !(o.cmTalks ? cmTalksOpen(g, o) : offerLive(g, o))) return 'error';
+        o.cmRole = a.role;
+        return 'ok';
+      }
+      const so = mySwapTalk(a.pid, a.offer);
+      return so && cmSwapRole(so, a.pid, a.role) ? 'ok' : 'error';
+    }
+    case 'negotiate': {
+      const o = myOffer(a.pid, a.offer);
+      if (o) return negotiate(o.id, a.wage, a.years, a.clauses);
+      const so = mySwapTalk(a.pid, a.offer);
+      return so ? cmSwapOffer(so, a.pid, a.wage, a.years, a.clauses) : 'refused';
+    }
     case 'cmConfirm': { const o = gs().offers.find((x) => x.id === a.offer); return o ? cmConfirmAnswer(o, a.answer, cmCompleteAgreed) : 'refused'; }
     case 'renew': return renewContract(a.pid, a.wage, a.years, a.clauses);
     case 'nickname': return setNickname(a.pid, a.nick);
@@ -341,12 +354,17 @@ export function applyAction(a: Action): unknown {
     case 'staffReport': return staffReport(a.pid, a.staffId);
     case 'renewLater': return offerRenewalLater(a.pid, a.wage, a.years, a.clauses);
     case 'respond': {
-      const o = g.offers.slice().reverse().find((x) => x.player === a.pid && x.buyer === a.buyer && x.seller === g.userClub && x.status === 'pending');
+      const o = g.offers.slice().reverse().find((x) => (a.offer === undefined || x.id === a.offer) && x.player === a.pid && x.buyer === a.buyer && x.seller === g.userClub && x.status === 'pending');
       const reply = o ? respondToOffer(o.id, a.action, a.counter, a.sellOn, a.reason, { terms: a.terms, reject: a.rejectKey, changed: a.changed, all: a.all }) : null;
       return reply ?? 'ok';
     }
-    case 'acceptCounter': { const o = myOffer(a.pid); return o ? acceptCounter(o.id) : 'error'; }
-    case 'withdraw': { const o = myOffer(a.pid); if (o) o.status = 'withdrawn'; return 'ok'; }
+    case 'acceptCounter': { const o = myOffer(a.pid, a.offer); return o ? acceptCounter(o.id) : 'error'; }
+    case 'withdraw': {
+      const o = myOffer(a.pid, a.offer);
+      if (!o || o.cmTalks?.state === 6) return 'error';
+      o.status = 'withdrawn';
+      return 'ok';
+    }
     case 'hireStaff': return hireStaff(a.id, a.wage);
     case 'fireStaff': return fireStaff(a.id);
     case 'cmTraining': {
@@ -496,6 +514,27 @@ export function applyActionAs(pid: string, a: Action): unknown {
   return withHuman(pid, () => applyAction(a));
 }
 
+/** Ét øjebliksbillede, én afspilning. To managere kan have oprettet hvert sit bud med samme lokale nummer.
+ *  Knyt kun den pågældende managers efterfølgende handlinger til det fælles nummer. */
+export function actionReplay() {
+  const offers = new Map<string, number | null>();
+  return (pid: string, a: Action) => {
+    if ((a.t === 'bid' || a.t === 'preContract') && a.localOffer !== undefined) {
+      const next = gs().nextId.offer;
+      const result = applyActionAs(pid, a);
+      const created = result && typeof result === 'object' && 'id' in result && result.id === next;
+      offers.set(`${pid}:${a.localOffer}`, created ? next : null);
+      return;
+    }
+    if ('offer' in a && a.offer !== undefined) {
+      const id = offers.get(`${pid}:${a.offer}`);
+      if (id === null) return; // buddet kunne ikke oprettes i fællesspillet
+      if (id !== undefined) a = { ...a, offer: id };
+    }
+    applyActionAs(pid, a);
+  };
+}
+
 // ---------- dispatch fra UI ----------
 
 type Sink = (a: Action) => void;
@@ -510,8 +549,11 @@ export function setActionSink(s: Sink | null) {
 export function act<T = unknown>(a: Action): T {
   const g = gs();
   if (g.humans && g.active) activate(g.active, g);
+  const next = sink && (a.t === 'bid' || a.t === 'preContract') ? g.nextId.offer : undefined;
   const r = (a.t === 'addBot' && g.active ? applyActionAs(g.active, a) : applyAction(a)) as T;
-  sink?.(a);
+  if ((a.t === 'bid' || a.t === 'preContract') && r && typeof r === 'object' && 'id' in r && r.id === next) {
+    sink?.({ ...a, localOffer: next });
+  } else sink?.(a);
   notify();
   return r;
 }

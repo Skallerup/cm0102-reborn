@@ -5,6 +5,8 @@
 // taktik, pressemøder, svar til spillere og jobansøgninger. Botterne handler under simuleringen,
 // så i online-spil afvikles de deterministisk af den klient der simulerer trækket.
 import { applyActionAs, type Action } from './actions';
+import { cmConfirmOpen, cmTalksOpen } from './cmTransferTalks';
+import { cmCheckOffer } from './cmOfferCheck';
 import { counterPlan } from './aitactics';
 import { isReserveTeam } from './competitions';
 import { A, naturalRole } from './attributes';
@@ -166,21 +168,30 @@ export function botWant(p: Player, style: BotStyle): number {
   return Math.round(askingPrice(p) * STYLE[style].sellAt * (rank <= 3 ? 1.5 : rank <= 11 ? 1.15 : 0.9) * (p.wantsAway || p.listed ? 0.85 : 1) / 50_000) * 50_000;
 }
 
+/** Samme bekræftelse som for en menneskemanager, også efter udsættelse og arbejdstilladelse. */
+function confirmBid(pid: string, o: TransferOffer) {
+  const g = gs();
+  if (!cmConfirmOpen(g, o)) return;
+  const { code } = cmCheckOffer(g, o);
+  applyActionAs(pid, { t: 'cmConfirm', offer: o.id, answer: code === 0 ? 'yes' : code === 1 ? 'delay' : 'cancelled' });
+}
+
 /** Svar på bud på egne spillere – samme muligheder som en menneskelig manager */
 function handleIncomingBids(pid: string) {
   const g = gs();
   const h = g.humans!.find((x) => x.pid === pid)!;
   // Confirm Transfer Offer for sælgeren (0x8c2f50 – "Sell X to Y?"): en bot bekræfter det accepterede bud
-  for (const o of g.offers.filter((x) => x.seller === g.userClub && x.cmSell?.state === 1 && x.status === 'negotiating')) applyActionAs(pid, { t: 'cmConfirm', offer: o.id, answer: 'yes' });
+  for (const o of g.offers.filter((x) => x.seller === g.userClub && x.cmSell?.state === 1 && x.status === 'negotiating')) confirmBid(pid, o);
   for (const o of g.offers.filter((x) => x.seller === g.userClub && x.status === 'pending')) {
     const p = g.players[o.player];
     if (!p) continue;
     const rank = keyPlayerRank(p);
     const want = botWant(p, h.bot!.style);
-    if (o.loan) { applyActionAs(pid, { t: 'respond', pid: p.id, buyer: o.buyer, action: rank > 16 ? 'accept' : 'reject' }); continue; }
-    if (o.fee >= want) applyActionAs(pid, { t: 'respond', pid: p.id, buyer: o.buyer, action: 'accept' });
-    else if (o.fee >= want * 0.7 && (o.priceRounds ?? 0) < 2) applyActionAs(pid, { t: 'respond', pid: p.id, buyer: o.buyer, action: 'counter', counter: Math.round(want / 50_000) * 50_000 });
-    else applyActionAs(pid, { t: 'respond', pid: p.id, buyer: o.buyer, action: 'reject' });
+    const reply = { t: 'respond', pid: p.id, offer: o.id, buyer: o.buyer } as const;
+    if (o.loan) { applyActionAs(pid, { ...reply, action: rank > 16 ? 'accept' : 'reject' }); continue; }
+    if (o.fee >= want) applyActionAs(pid, { ...reply, action: 'accept' });
+    else if (o.fee >= want * 0.7 && (o.priceRounds ?? 0) < 2) applyActionAs(pid, { ...reply, action: 'counter', counter: Math.round(want / 50_000) * 50_000 });
+    else applyActionAs(pid, { ...reply, action: 'reject' });
   }
 }
 
@@ -192,14 +203,15 @@ function handleOwnOffers(pid: string) {
     const p = g.players[o.player];
     if (!p) continue;
     if (o.status === 'negotiating') {
+      if (o.cmTalks && !cmTalksOpen(g, o)) { confirmBid(pid, o); continue; }
       const wage = o.demand?.wage ?? wageDemand(p, club);
       const years = o.demand?.years ?? preferredYears(p);
-      const r = applyActionAs(pid, { t: 'negotiate', pid: p.id, wage, years });
-      if (r === 'budget') applyActionAs(pid, { t: 'withdraw', pid: p.id });
+      const r = applyActionAs(pid, { t: 'negotiate', pid: p.id, offer: o.id, wage, years });
+      if (r === 'budget') applyActionAs(pid, { t: 'withdraw', pid: p.id, offer: o.id });
     } else if (o.status === 'countered' && o.counter) {
       if (o.counter <= club.transferBudget && o.counter <= o.fee * 1.5) {
-        if (applyActionAs(pid, { t: 'acceptCounter', pid: p.id }) !== 'ok') applyActionAs(pid, { t: 'withdraw', pid: p.id });
-      } else applyActionAs(pid, { t: 'withdraw', pid: p.id });
+        if (applyActionAs(pid, { t: 'acceptCounter', pid: p.id, offer: o.id }) !== 'ok') applyActionAs(pid, { t: 'withdraw', pid: p.id, offer: o.id });
+      } else applyActionAs(pid, { t: 'withdraw', pid: p.id, offer: o.id });
     }
   }
 }

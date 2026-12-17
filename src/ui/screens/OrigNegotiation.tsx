@@ -148,7 +148,7 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
     return <RoleStep pid={pid} own={own} expected={exp} status0={mk ? mk.sel : p.squadStatus} job0={p.jobRole ?? 'player'} onClose={onClose}
       onSet={(status, job, locked) => {
         // rollen er allerede tilbudt: trupstatussen sættes ikke igen, kun jobbet kan skiftes (som klassisk)
-        if (offer) { const r = status; if (r && !locked) act({ t: 'cmOfferRole', pid, role: r }); }
+        if (offer) { const r = status; if (r && !locked) act({ t: 'cmOfferRole', pid, offer: offer.id, role: r }); }
         else {
           if (!locked) act({ t: 'squadStatus', pid, status: status ?? null, loanListed: !!p.loanListed });
           p.jobRole = job;
@@ -161,7 +161,7 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
   const submit = () => {
     setAsk(false);
     if (!offer) { act({ t: 'renewLater', pid, wage, years, clauses: cl }); onClose(); return; }
-    const res = act<string>({ t: 'negotiate', pid, wage, years, clauses: cl });
+    const res = act<string>({ t: 'negotiate', pid, offer: offer.id, wage, years, clauses: cl });
     if (res === 'cmSent') { onClose(); return; }
     if (res === 'accepted') { setMsg(t('cl.neg.accepted', { player: name })); setTimeout(onClose, 2200); }
     else if (res === 'pending') { setMsg(t('neg.pendingMp')); setTimeout(onClose, 3200); }
