@@ -2487,6 +2487,20 @@ function onList(S: SlMem, id: number, cid: number): boolean {
   return false;
 }
 
+/** Bosman F532: efter et managerskifte venter planen i tilstand 2 på sidste bud.
+ *  Den normale afslutning 0x84aeb0 rydder kun i tilstand 1. */
+function clearBidMarks(S: SlMem, club: number, staff: number): void {
+  const { m } = S;
+  const ent = m.u32(S.slm + 0xdc) + 9 * m.u32(club);
+  if (m.u8(ent + 4) !== 2) { slCall(S.c, 0x84aeb0, S.slm, club, staff); return; }
+  const base = m.u32(ent), target = m.s32(staff);
+  if (!base || target < 0) return;
+  for (let i = 0; i < NSLOT; i++) {
+    const slot = base + SLOT * i;
+    if (m.u8(slot) === 0xb && m.s32(slot + 0xf) === target) m.w32(slot + 0x17, -1);
+  }
+}
+
 /** Et afsluttet bud uden handel (afvist, trukket, udløbet – i spillet: ikke længere åbent i g.offers, og målet er ikke kommet til klubben):
  *  TRANSFER_MANAGER::reject_transfer_offer 0x8bf680's del for køberens ønskeliste – 0x84aeb0(køber, staff) rydder budmærket +0x17 på
  *  pladserne med ham, og har køberen en plads med ham (0x849ce0(køber, staff, 0, 0)), fjernes han som mål 0x843e10(staff, køber, 1, rolle ≠ 0xb)
@@ -2497,13 +2511,27 @@ export const SL_DROP = { n: 0 };
 function dropDeadBids(S: SlMem): void {
   if (ENV.CM_SL_DROP === '0') return;
   const { g, m } = S;
-  const open = new Set<number>();
+  const open = new Map<number, TransferOffer>();
   // (et aftalt fremtidigt skifte – add_future_transfer 0x8cb9a0, tilstand 0x13 – er ikke afvist: buddet står i tabellen til skiftet 0x8cbbe0, og
   // ingen af afslagsvejene 0x8bf680/0x8bfa30/0x8bfcb0 kører 0x84aeb0/0x843e10 for det. Før ryddede vi pladsen dagen efter aftalen, så køberen
   // fandt et nyt mål til den og bød igen – i det lukkede vindue blev hvert køb til endnu et ventende køb)
-  for (const o of g.offers) if (o.status === 'pending' || o.status === 'negotiating' || o.status === 'countered' || (o.status === 'accepted' && o.cmFut)) open.add(o.id);
+  for (const o of g.offers) if (o.status === 'pending' || o.status === 'negotiating' || o.status === 'countered' || (o.status === 'accepted' && o.cmFut)) open.set(o.id, o);
   for (const [k, st] of Object.entries(g.cmPlan ?? {})) {
     const cid = +k;
+    // F532 i ældre spil: nummeret kan være genbrugt, eller spilleren allerede i klubben.
+    // Fjern kun budmærket; den nye manager vurderer selv pladserne, når sidste bud er slut.
+    if (st.st === 2) {
+      let repaired: PlanEntry | undefined;
+      for (let i = 0; i < st.s.length; i++) {
+        const r = st.s[i];
+        if (r[0] !== 0xb || r[5] < 0) continue;
+        const o = open.get(r[5]);
+        if (o && ((o.buyer === cid && o.player === r[3]) || (o.seller === cid && o.swap?.includes(r[3])))) continue;
+        (repaired ??= entryOf(g, cid)).slots[i].s17 = -1;
+      }
+      if (repaired) { storeEntry(g, cid, repaired); writeSlots(S, cid, repaired, true); }
+      continue;
+    }
     const drop: number[] = [];
     for (const r of st.s) {
       if (r[3] < 0 || r[5] < 0 || open.has(r[5])) continue;
@@ -2522,7 +2550,7 @@ function dropDeadBids(S: SlMem): void {
       if (id === undefined) continue;
       const staff = (m.u32(G.STAFF) + 0x6e * id) >>> 0;
       shared(() => {
-        slCall(S.c, 0x84aeb0, S.slm, club, staff);
+        clearBidMarks(S, club, staff);
         const sl = slCall(S.c, 0x849ce0, S.slm, club, staff, 0, 0) >>> 0;
         if (sl) slCall(S.c, 0x843e10, S.slm, staff, club, 1, m.u8(sl) !== 0xb ? 1 : 0);
       }, S);
@@ -2572,8 +2600,8 @@ export function cmSlBidClosed(g: GameState, o: { buyer: number; player: number; 
   S.M.setRand(cmRand(g.seed ?? 0, o.buyer, dayNum(g.date), 0x8bf680));
   SL_CLOSED.n++;
   shared(() => {
-    slCall(S.c, 0x84aeb0, S.slm, club, staff);
-    for (const x of o.swap ?? []) { const xm = S.memOf.get(x); if (kClub && xm !== undefined) slCall(S.c, 0x84aeb0, S.slm, kClub, staffOf(xm)); }
+    clearBidMarks(S, club, staff);
+    for (const x of o.swap ?? []) { const xm = S.memOf.get(x); if (kClub && xm !== undefined) clearBidMarks(S, kClub, staffOf(xm)); }
     if (!refill) return;
     // (buddets +0x11: køb og leje af en spiller = 0xb – addBid)
     if (refill === 2) { slCall(S.c, 0x843e10, S.slm, staff, club, 1, 0); SL_CLOSED.refill++; return; }
@@ -2652,10 +2680,10 @@ export function cmSlMoved(g: GameState, p: Player, to: number, buyer: number, sw
       const homeAdr = home ? S.clubAdr(home) : 0;
       if (homeAdr && home !== from && p.loan) slCall(S.c, 0x843e10, S.slm, st, homeAdr, 4, 2);
       const bAdr = buyer ? S.clubAdr(buyer) : 0;
-      if (bAdr) slCall(S.c, 0x84aeb0, S.slm, bAdr, st);
+      if (bAdr) clearBidMarks(S, bAdr, st);
       // (byttespillerne: ebx = spillerens kontraktklub efter skiftet – køberen ved køb)
       const kAdr = S.clubAdr(p.loan ? home : to);
-      for (const x of swap) { const xm = S.memOf.get(x); if (kAdr && xm !== undefined) slCall(S.c, 0x84aeb0, S.slm, kAdr, staffOf(xm)); }
+      for (const x of swap) { const xm = S.memOf.get(x); if (kAdr && xm !== undefined) clearBidMarks(S, kAdr, staffOf(xm)); }
     }, S);
     for (const c of clubs) readSlots(S, c);
     readPairs(S);
