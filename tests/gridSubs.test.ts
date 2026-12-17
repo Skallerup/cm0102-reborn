@@ -173,21 +173,26 @@ describe('udskiftningerne i gittermotoren', () => {
 
   it('menneskets taktik midt i kampen: positionstabellen, maskerne og holdflagene skiftes ved næste dødbold', () => {
     const [h, a] = teams('Arsenal', 'Everton');
-    const home = { club: id('Arsenal'), ...h, players: new Map(h.players.map((p) => [p.id, p])) };
+    const start = newTactic('4-4-2');
+    const tactic = { ...h.tactic, formation: start.formation, slots: start.slots, positions: start.positions };
+    const home = { club: id('Arsenal'), tactic, players: new Map(h.players.map((p) => [p.id, p])) };
     const away = { club: id('Everton'), ...a, players: new Map(a.players.map((p) => [p.id, p])) };
     const sim = new GridSim(home, away, { commentary: false, aiSubs: [false, true] }, new Rng(4));
     while (sim.minute < 20) sim.step();
-    const m = (sim as unknown as { g: { m: { teamFlags: number[]; tactics: { formation: string }[]; gp: { side: number; active: boolean; pos: number }[] } } }).g.m;
-    const masks = () => m.gp.filter((q) => q.side === 0 && q.active).map((q) => q.pos).sort().join();
+    const m = (sim as unknown as { g: ReturnType<typeof createGridMatch> }).g.m;
+    const masks = () => m.gp.filter((q) => q.side === 0 && q.active).map((q) => q.pos).sort();
     const before = m.teamFlags[0], mk = masks();
+    // Mandsopdækning læser hele taktikkens centrale angriberbit, også hvis en spiller er gået ud.
+    expect(m.formationWord![0] & 0x10000000).toBe(0);
     const t = sim.teams[0].tactic;
-    const f = t.formation === '3-5-2' ? '4-4-2' : '3-5-2';
+    const f = '4-5-1';
     const changed = { ...t, formation: f, slots: newTactic(f).slots, team: { ...t.team, mentality: t.team.mentality >= 4 ? 1 : 5, offside: !t.team.offside } };
     sim.setTactic(0, changed);
     for (let i = 0; i < 400 && m.teamFlags[0] === before; i++) sim.step();
     expect(m.teamFlags[0]).not.toBe(before);
     expect(m.tactics[0].formation).toBe(f);
-    expect(masks()).not.toBe(mk);                                                             // pladsernes masker fra den nye tabel (mapTactic)
+    expect(masks()).not.toEqual(mk);
+    expect(m.formationWord![0] & 0x10000000).toBe(0x10000000);
   }, 60_000);
 
   it('keeperen udvist uden reservemålmand (#41): sub_6ce110 sætter en markspiller i mål – for mennesket og computeren', () => {

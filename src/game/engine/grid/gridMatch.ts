@@ -21,7 +21,7 @@ import './shotParts/R6';
 import './shotParts/R7';
 import * as H from './helpers';
 import { humanTeamFlags, instrBig, instrOf, mapTactic, setTeamOption, tbOf, tableCell, tableCellTo, TC, type Table } from './tacticTable';
-import { aiPrematch, PREMATCH_ATTR_KEYS, recordAttr } from './aiPrematch';
+import { aiPrematch, formationWord, PREMATCH_ATTR_KEYS, recordAttr } from './aiPrematch';
 import { aiTeamSetup, captainInputOf, joinedOf, keepBack, type AiPickCtx } from './aiTeam';
 import { captainValue } from './roleScore';
 import { pickFlags, rotationMode, ROT_MASKS } from './pickTeam';
@@ -1289,6 +1289,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   const motEnv = (p: Player, side: Side, slotGk: boolean) => { const e = ctx.motivationEnv?.(p, side); return e && { ...e, slotGk }; };
   const maps: ReturnType<typeof mapTactic>[] = [];
   const aiFlags: (number | undefined)[] = [undefined, undefined];
+  const formations: [number, number] = [0, 0];
   const aiTactics: (Tactic | undefined)[] = [undefined, undefined];
   /** computerens bænk fra pick_team (0x6e2000 med bænkpladserne, aiTeam.ts) */
   const aiBench: (number[] | undefined)[] = [undefined, undefined];
@@ -1396,7 +1397,8 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       for (const g of sideG) { g.instr = res.instr[g.pslot]; g.pos = res.masks[g.pslot]; g.posAttack = res.masks2[g.pslot]; }
       if (res.roles && !ctx.roles) roles[side] = res.roles;                                   // 0x897ee0 (låsetrinstesten: originalens RL-linje)
       aiFlags[side] = res.teamFlags;
-    }
+      formations[side] = res.formation;
+    } else formations[side] = formationWord(map.masks);
   });
   // spillets egne inddata (gameInputs.ts): spiller- og staffposterne af spillerens data (låsetrinstesten indsætter originalens)
   if (ctx.gameRecords) for (const q of gp) if (!q.recRaw) { q.recRaw = recordBytes(q.src); q.staffRaw = staffBytes(q.src, ctx.gameRecords); }
@@ -1409,6 +1411,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     paused: false, carrier: null, receiver: null, chaser: [null, null], keeperOut: [false, false], lineSide1: 11, lineSide0: 0, counterFlag: [false, false],
     // holdflaget +0x584 kopieres uændret ind ved kampstart (0x6db8a2): forudindstillingens ord med vores holdinstruktioner (tacticTable.ts)
     teamFlags: [aiFlags[0] ?? humanTeamFlags(home.tactic, maps[0].flags), aiFlags[1] ?? humanTeamFlags(away.tactic, maps[1].flags)],
+    formationWord: formations,
     aiMode: [2, 2], touchCount: [0, 0], loftCountdown: 0, order: [], prio: null, linesmanMark: 0,
     tactics: [aiTactics[0] ?? home.tactic, aiTactics[1] ?? away.tactic],
     // computerens klubber har ingen skytter i taktiklisten (oraklet: alle 40 TK-linjer i ls17 er 0) – kun menneskets taktik har dem
@@ -1585,6 +1588,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       const on = gp.filter((q) => q.side === s && q.active && q.slot >= 0);
       const want = on.map((q) => { const i = t.lineup.indexOf(q.src.id); return i >= 0 && i < t.slots.length ? i : q.slot; });
       if (new Set(want).size !== want.length) return;                                         // opstillingen passer ikke med banen
+      if (m.formationWord) m.formationWord[s] = formationWord(map.masks);
       on.forEach((q, n) => {
         const slot = want[n], ps0 = map.slotOf[slot] ?? slot, ts = t.slots[slot];
         q.slot = slot; q.pslot = ps0; q.tbl = map.table; q.pos = map.masks[ps0]; q.posAttack = map.masks2[ps0]; q.tacticByte = tbOf(t.individual?.[slot], map.tb[ps0]);
@@ -3595,7 +3599,6 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   let shotPressers: GP[] = [];                                                                // sub_6bcbd0's liste (sub_7109f0 [esp+0x78])
 
   const recv = new Map<PassOption, GP | null>();
-  const lead = new Map<PassOption, boolean>();                                               // sub_6c6a30's io_flag (afleveringen foran modtageren)
   // (runde 10B) holdenes lister og visning → spiller: samme indhold som gp.filter/new Map hver gang, så længe visningerne er de samme
   // (attachView tæller VIEW_EPOCH op – låsetrinstesten sætter nye visninger ind)
   let sitCache: { epoch: number; n: number; side: [GP[], GP[]]; views: [(PassPlayer & H.MatchPlayer)[], (PassPlayer & H.MatchPlayer)[]]; ref: Map<unknown, GP> } | null = null;
@@ -3629,12 +3632,12 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     H.lanePin(sidesOf(m)[m.poss === 0 ? 1 : 0], m.poss);
     try { return passOptions(ps, p.view!, p.x, p.y, code, ph); } finally { H.laneUnpin(); }
   };
-  /** afleveringsmulighedernes svar som PassOption (modtageren og "foran ham" i recv/lead) */
+  /** afleveringsmulighedernes svar som PassOption (modtageren i recv) */
   const toOption = (c: ReturnType<typeof passOptions>, p: GP, ref: Map<unknown, GP>): PassOption | null => {
     const o: PassOption = c.receiver
-      ? { hasTarget: true, weight: c.weight, type: c.type ?? 0x0b, tx: c.x ?? c.receiver.x, ty: c.y ?? c.receiver.y }
+      ? { hasTarget: true, weight: c.weight, type: c.type ?? 0x0b, tx: c.x ?? c.receiver.x, ty: c.y ?? c.receiver.y, lead: c.lead }
       : { hasTarget: false, weight: c.weight, type: c.type ?? 0x0b, tx: c.x ?? p.x, ty: c.y ?? p.y };
-    if (c.receiver) { recv.set(o, ref.get(c.receiver as never) ?? null); lead.set(o, !!c.lead); }
+    if (c.receiver) recv.set(o, ref.get(c.receiver as never) ?? null);
     return o;
   };
   const situation = (p: GP): Situation => {
@@ -3772,9 +3775,9 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       switch (d.kind) {
         case 'pass': {
           const target = recv.get(d.pass) ?? null;
-          p.action = d.action; doPass(p, d.pass.type, target, d.pass.tx, d.pass.ty, lead.get(d.pass) ?? false); break;
+          p.action = d.action; doPass(p, d.pass.type, target, d.pass.tx, d.pass.ty, !!d.pass.lead); break;
         }
-        case 'passToSpace': p.action = d.action; doPass(p, d.code, null, d.tx, d.ty, false); break;
+        case 'passToSpace': p.action = d.action; doPass(p, d.code, null, d.tx, d.ty, !!d.lead); break;
         case 'loftedBall': {
           // sub_6fa490 (sikker, pass.ts): målfelt efter retningen, sub_6fad40, linjevogteren som i sub_6fa250 (uden modtager)
           // kun PASS uden modtager sætter +0x198 = 9 (0x713785); de andre veje til sub_6fa490 (0x711e3f, 0x711f2e, 0x7134ce, 0x71371d,

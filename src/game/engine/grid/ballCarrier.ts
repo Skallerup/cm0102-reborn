@@ -79,6 +79,7 @@ export interface PassOption {
   /** Target cell. */
   tx: number;
   ty: number;
+  lead?: boolean;
 }
 
 export interface Carrier {
@@ -220,7 +221,7 @@ export interface Situation {
 
 export type Decision =
   | { kind: 'pass'; action: number; pass: PassOption } // sub_6fa250
-  | { kind: 'passToSpace'; action: number; code: number; tx: number; ty: number } // sub_6fa250 without receiver
+  | { kind: 'passToSpace'; action: number; code: number; tx: number; ty: number; lead?: boolean } // sub_6fa250 without receiver
   | { kind: 'loftedBall'; action?: number; clearance: boolean; arg?: 0 | 1 } // sub_6fa490(ballHeight, arg): cross near the box, long ball / clearance elsewhere
   | { kind: 'run'; action: number; tx: number; ty: number; turn?: [number, number] } // sub_6f4920(turn) + sub_6f09f0(tx, ty)
   | { kind: 'hold'; timeWasting: boolean } // sub_70ec80
@@ -299,7 +300,9 @@ function freeKickPass(s: Situation): Decision {
   const p = s.setPiecePass(ACTION.freeKickPass);
   if (p && p.hasTarget && p.weight >= 2000) return { kind: 'pass', action: ACTION.freeKickPass, pass: p };
   const ty = c.side === 0 ? s.oppLastLine - 2 : s.oppLastLine + 2;
-  return { kind: 'passToSpace', action: ACTION.freeKickPass, code: ACTION.freeKickPass, tx: 4, ty };
+  // En aflevering foran spilleren beholder sin bane, selv om frisparket
+  // slås ud i frit rum uden en fast modtager.
+  return { kind: 'passToSpace', action: ACTION.freeKickPass, code: ACTION.freeKickPass, tx: 4, ty, lead: p?.lead };
 }
 
 // ------------------------------------------------------------------ open play

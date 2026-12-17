@@ -309,6 +309,8 @@ export function makeMatchSubs(env: MatchSubsEnv) {
       applySlot(q, q.slot, slotTab[s][q.slot]);
     }
     m.teamFlags[s] = res.teamFlags;
+    // Modstanderens mandsopdækning bruger den nye formation, også når kun vi skifter taktik.
+    if (m.formationWord) m.formationWord[s] = res.formation;
   };
   /** sub_6e1aa0: (taktikvalget med 11 på banen, retactic) og markspillerne fordeles på deres egne pladser (0x6e2000 med flag 0x8800) */
   const doRearrange = (s: Side) => {

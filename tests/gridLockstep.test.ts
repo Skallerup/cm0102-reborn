@@ -15,6 +15,14 @@ const run = async (name: string, maxTicks?: number) => {
 describe('gittermotoren i låsetrin med originalen', () => {
   // [fixtur, identiske tik, mindst så mange tal, kræver slutfløjt]
   for (const [name, ticks, rands, full = false] of [
+    // Nye optagelser (17/12, 3.9.60, frø 1, keep: inkl. match_numbers). Samme klubpar, andre startdata end
+    // delkampene nedenfor. Slutter ved rapportens første tal. Behold også de gamle situationer som regressioner.
+    ['lockstep-pl0-full', 824, 651000, true],
+    ['lockstep-pl1-full', 814, 645000, true],   // tik 763: mandsopdækning efter skift til 4-5-1
+    ['lockstep-pl9-full', 810, 645000, true],
+    ['lockstep-pl10-full', 769, 605000, true], // tik 225: frispark i frit rum, den fravalgte modtager løb frem
+    ['lockstep-pl12-full', 773, 608000, true],
+    ['lockstep-pl18-full', 751, 587000, true],
     ['lockstep-pl1', 300, 236000],  // 311–517, ls20 (sjette runde: optøjerne 0x716630/0x6d1210 – kommentar, holdets ophidselse, udvisning under optøjer)
     ['lockstep-pl0', 158, 119500],  // 299–1873, ls16 (fjerde runde: zonevalget ZP, samspillet RC/CP, sub_6ec010 MV)
     ['lockstep-pl2', 781, 618000, true],  // 794–538, ls20: HELE kampen (syvende runde: skuddets presserliste er kopier – 0x705c86 er aldrig lig markøren)
