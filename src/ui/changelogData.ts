@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.197',
+    date: '2026-12-17',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Frispark ud i frit rum tager nu højde for modtagerens løb. Mandsopdækning følger modstanderens nye formation efter et taktikskift.", en: "Free kicks into space now account for the runner. Man marking follows the opposition’s new formation after a tactical change." },
+    ],
+  },
+  {
     version: '0.48.196',
     date: '2026-12-17',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
