@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.196',
+    date: '2026-12-17',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Computerklubber undgår liberotaktik uden en egnet spiller, og afsluttede bud blokerer ikke længere indkøb efter managerskifte. Hold træner frem til sene finaler og playoffkampe. En tom ligarække kan gendannes ved indlæsning, når kampresultaterne bekræfter tabellen.", en: "Computer clubs avoid sweeper tactics without a suitable player, and closed bids no longer block recruitment after a manager change. Teams keep training for late finals and play-offs. Loading a save can restore a blank league row when match results confirm the table." },
+    ],
+  },
+  {
     version: '0.48.195',
     date: '2026-12-17',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
