@@ -1592,7 +1592,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       on.forEach((q, n) => {
         const slot = want[n], ps0 = map.slotOf[slot] ?? slot, ts = t.slots[slot];
         q.slot = slot; q.pslot = ps0; q.tbl = map.table; q.pos = map.masks[ps0]; q.posAttack = map.masks2[ps0]; q.tacticByte = tbOf(t.individual?.[slot], map.tb[ps0]);
-        const cmMark = t.individual?.[slot]?.cm?.mark; if (cmMark !== undefined) q.markRef = cmMark;              // +0x5bf: Marking Man på en bestemt modstander
+        q.markRef = t.individual?.[slot]?.cm?.mark; // fjern også et tidligere personvalg; automatisk opdækning sættes i afterOk
         q.instr = instrBig(instrOf(t.individual?.[slot], { lo: map.lo[ps0], hi: map.hi[ps0] }));
         q.isKeeper = q.pos === L.POS.keeper;
         let bx = clampX(Math.round((ts.y / 100) * 8)), by = Math.min(10, Math.round((ts.x / 100) * 11));

@@ -536,6 +536,9 @@ export function makeMatchSubs(env: MatchSubsEnv) {
     /** 0x8a80d0's slutning ved hvert Ok i kamp: 0x6ce0f0/0x6ce110(side) (keeperne) og 0x6bbb60(side)/0x6bbf60 (samspillet – trækker tal –
      *  og mandsopdækningen) */
     afterOk(s: Side) {
+      // applyTactic har lagt de nye instruktioner på spillerne siden apply().
+      // Både keeperens plads og mandsopdækningen læses fra pladstabellen.
+      refresh(s);
       this.keeper(s);
       afterChange(s);
     },
