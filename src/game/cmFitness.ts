@@ -210,6 +210,8 @@ export interface FitCtx {
   job?: (p: Player) => number;
   /** club +0x1db ≠ −1: klubben er med i en europæisk turnering (0x62ce30) */
   inEurope?: (club: number) => boolean;
+  /** Klubben har stadig turneringskampe i forlængelse af landets sæson (F340). */
+  stillPlaying?: (club: number, end: number) => boolean;
   /** TRAINING_MANAGER::update_player_training 0x8b1750(staff, 0) – add_injury kalder den efter dagens opdatering (0x62d312; cmTraining.ts) */
   train?: (p: Player) => void;
   /** NationalTeams::withdraw_injured_player 0x775cd0(staff, dage +0x28) for en spiller på et landshold (0x62d994) */
@@ -240,7 +242,7 @@ export function updateFitness(c: FitCtx, p: Player): void {
     // 0x62c8c0: staff +0x24 (landsholdets klub) og dens dato 0x76e040 efter i dag → fuld træning hele vejen (ingen sommerpause)
     if (club && !c.onDuty?.(p)) {
       const [inSeason, start, end] = clubSeason(club.nation, T);
-      if (!inSeason) {                                                            // 0x62c9b1: sommerpausen
+      if (!inSeason && !c.stillPlaying?.(club.id, end)) {                         // 0x62c9b1: sommerpausen
         b = 0;
         const E = u16(T - end), S = u16(start - T);                               // Date::days_since 0x54cdb0
         if (E < S) {                                                              // første halvdel: ferie (d) og genoptræning (a)
@@ -647,7 +649,7 @@ export function closeSeason(c: FitCtx, p: Player): boolean {
   const club = p.club ? c.g.clubs[p.club] : undefined;
   if (!club || c.onDuty?.(p) || c.inEurope?.(club.id)) return false;
   const [inSeason, , end] = clubSeason(club.nation, c.today);
-  return !inSeason && u16(c.today - end) < 40;
+  return !inSeason && u16(c.today - end) < 40 && !c.stillPlaying?.(club.id, end);
 }
 
 /** Injury::daily_update 0x62b7b0: knocklisten tømmes, skadernes tællere tæller ned, træningsskader på hverdage (n = max(10, spillere/150)

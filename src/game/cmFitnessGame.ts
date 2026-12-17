@@ -9,7 +9,7 @@ import {
   applyMatchEffects, clearKnocks, clubSeason, condition, currentInjury, matchCondition, setMatchCondition, dayNum, fatigue, fitIso, fitRand, hasSeasonRow, initRecords, initSquadFitness, injuryDaily, injuryStatus,
   HURT, newFit, recordKnock, recoverFatigue, setKnockHook, syncPlayer, trainingLoad, updateFitness, type CmInjury, type FitCtx, type MatchEntry,
 } from './cmFitness';
-import { addNews, gs, hasGame, loanPlacement, onGameSwitch, pickNumber, pushCareerLine, rebuildIndexes, squad } from './state';
+import { addNews, fixturesOn, gs, hasGame, loanPlacement, onGameSwitch, pickNumber, pushCareerLine, rebuildIndexes, squad } from './state';
 import { asOwner, isHumanClub } from './humans';
 import { humanClub0 } from './cmHoliday';
 import { cmRand } from './cmPlayerData';
@@ -29,13 +29,32 @@ export const cmFitOn = (g: GameState) => cmBodyOn(g) && !g.draft;
 /** formålene for talrækken (en pr. kaldested, så rækkefølgen inden for et formål er originalens) */
 const SALT = { daily: 1, recover: 2, match: 3, read: 4, init: 5, prerun: 6, setup: 7, late: 8 } as const;
 
-type FitFns = Pick<FitCtx, 'squadOf' | 'human' | 'human0' | 'humanClubs' | 'news' | 'retire' | 'onDuty' | 'intl' | 'inEurope' | 'train'>;
+// Bosman F340: fra den nærmeste turneringskamp i dag eller senere følger vi
+// klubbens kampe baglæns. Et hul på over 21 dage afbryder kæden (ny sæson).
+const MATCH_GAP = 21, MAX_EXTENSION = 85;
+function competitiveRun(g: GameState, today: number): Map<number, number> {
+  const first = new Map<number, number>();
+  for (let day = today + MATCH_GAP; day >= today - MAX_EXTENSION - MATCH_GAP; day--) {
+    for (const id of fixturesOn(fitIso(day))) {
+      const f = g.fixtures[id];
+      if (!f || f.pp || !g.comps[f.comp]) continue;
+      for (const club of [f.home, f.away]) {
+        const next = first.get(club);
+        if (day >= today || (next !== undefined && next - day <= MATCH_GAP)) first.set(club, day);
+      }
+    }
+  }
+  return first;
+}
+
+type FitFns = Pick<FitCtx, 'squadOf' | 'human' | 'human0' | 'humanClubs' | 'news' | 'retire' | 'onDuty' | 'intl' | 'inEurope' | 'stillPlaying' | 'train'>;
 /** (hastighed) kontekstens funktioner afhænger kun af (spil, dag) – bygget én gang pr. dag i stedet for pr. aflæsning (linkPlayerCtx
  *  laver en kontekst for hver spiller, kontrakten spørger om); talrækken er stadig ny for hver kontekst som før */
 let FIT_FNS: { g: GameState; today: number; f: FitFns } | null = null;
 onGameSwitch(() => { FIT_FNS = null; });
 function fitFns(g: GameState, today: number): FitFns {
   if (FIT_FNS && FIT_FNS.g === g && FIT_FNS.today === today) return FIT_FNS.f;
+  let runs: Map<number, number> | undefined;
   const f: FitFns = {
     squadOf: (club) => squad(club),
     human: (club) => isHumanClub(club),
@@ -48,6 +67,8 @@ function fitFns(g: GameState, today: number): FitFns {
     onDuty: (p) => intlDuty?.(p) ?? false,
     intl: (p, days, type) => intlHooks.withdraw?.(p, days, type),
     inEurope: (club) => cmClubEuro(g, club) > -1,
+    stillPlaying: (club, end) => today > end && today - end <= MAX_EXTENSION &&
+      ((runs ??= competitiveRun(g, today)).get(club) ?? Infinity) <= end,
     train: (p) => cmTrainPlayer(g, p, 0x62d312),
   };
   FIT_FNS = { g, today, f };
@@ -59,7 +80,7 @@ export function fitCtx(g: GameState, salt: number, today = dayNum(g.date)): FitC
   // npStaffMap tæller staben (O(stab)) pr. kald: opslaget hentes én gang pr. kontekst (træningsskadernes træk 0x62b8f2 – én løkke pr. dag;
   // personer bliver ikke ikke-spillerstab i løkken). Pr. kald gjorde det spilstarten 2½ gang langsommere (v0.48.101).
   let npM: ReturnType<typeof npStaffMap> | undefined;
-  return { g, today, rand: fitRand(g, today, salt), squadOf: f.squadOf, human: f.human, human0: f.human0, humanClubs: f.humanClubs, news: f.news, retire: f.retire, onDuty: f.onDuty, intl: f.intl, inEurope: f.inEurope, train: f.train, job: (p) => cmPlayerJob(g, p, npM ??= npStaffMap(g)) };
+  return { g, today, rand: fitRand(g, today, salt), ...f, job: (p) => cmPlayerJob(g, p, npM ??= npStaffMap(g)) };
 }
 
 /** landsholdsopholdet (staff +0x24 og datoen 0x76e040) – international.ts sætter den (undgår en cirkulær import) */
