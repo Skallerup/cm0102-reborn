@@ -1001,6 +1001,43 @@ function applyRow(row: TableRow, gf: number, ga: number) {
   row.form = (row.form + res).slice(-5);
 }
 
+/** F535: én tom plads i et gemt spil. Brug kun resultaterne, hvis de også
+ *  forklarer alle de eksisterende rækker. Ingen gæt ved split eller pointfradrag. */
+export function repairBlankLeagueRows(g: GameState): void {
+  for (const comp of Object.values(g.comps)) {
+    if (comp.type !== 'league' || comp.finished || comp.groups || comp.splitDone || comp.stage !== 'regular') continue;
+    const { clubs, table } = comp;
+    if (table.length !== clubs.length || !table.some(r => !r || !clubs.includes(r.club))) continue;
+    const missing = new Set(clubs);
+    if (missing.size !== clubs.length || rulesFor(comp.id, clubs.length).split || clubs.some(id => !g.clubs[id])) continue;
+    let blank = -1;
+    const valid = table.every((r, i) => {
+      if (r && missing.delete(r.club)) return true;
+      if (blank !== -1 || (r && (clubs.includes(r.club) || r.p || r.w || r.d || r.l || r.gf || r.ga || r.pts || r.form))) return false;
+      blank = i;
+      return true;
+    });
+    if (!valid || blank < 0 || missing.size !== 1) continue;
+    const [id] = missing;
+    const rows = new Map(clubs.map(c => [c, emptyRow(c)]));
+    const games = Object.values(g.fixtures).filter(f => f.comp === comp.id && f.result)
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.slot ?? 1) - (b.slot ?? 1) || a.id - b.id);
+    const seen = new Set<number>();
+    for (const f of games) {
+      const h = rows.get(f.home), a = rows.get(f.away), { hg, ag } = f.result!;
+      if (!h || !a || h === a || f.pp || f.stage || seen.has(f.id) ||
+          !Number.isSafeInteger(hg) || !Number.isSafeInteger(ag) || hg < 0 || ag < 0) break;
+      seen.add(f.id);
+      applyRow(h, hg, ag);
+      applyRow(a, ag, hg);
+    }
+    const row = rows.get(id)!;
+    if (!row.p || seen.size !== games.length) continue;
+    const fields = ['p', 'w', 'd', 'l', 'gf', 'ga', 'pts', 'form'] as const;
+    if (table.every((r, i) => i === blank || fields.every(k => r[k] === rows.get(r.club)![k]))) table[blank] = row;
+  }
+}
+
 /** Registrér resultat i turneringen og håndtér videre runder */
 export function recordResult(f: Fixture, res: MatchResultShort) {
   const g = gs();

@@ -1,6 +1,6 @@
 import { dropForeignRoles } from './tactics';
 // Gem/indlæs i IndexedDB som gzip-komprimeret JSON (≈4-5 MB pr. save).
-import { addMissingConference } from './competitions';
+import { addMissingConference, repairBlankLeagueRows } from './competitions';
 import { MODERN_ENABLED } from '../ui/modernFlag';
 import { legacyExtended } from './rules';
 const modernEnabledHere = () => { if (MODERN_ENABLED) return true; try { return localStorage.getItem('cm0102.modern') === '1'; } catch { return false; } };
@@ -583,6 +583,7 @@ export function repairRenewStart(g: GameState = gs()): void {
 export function upgradeLoaded() {
   repairCupNames();
   const g = gs();
+  repairBlankLeagueRows(g);
   // dommerpuljerne (cmOfficials.ts) i spil fra før dem – egne talrækker, spillets tal flytter sig ikke
   ensureCmOfficials(g);
   // (12/12) Player.cmLang → den globale sprogtabel GameState.cmLangTab (cmLanguage.ts)

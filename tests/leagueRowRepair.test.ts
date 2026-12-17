@@ -1,0 +1,36 @@
+import { expect, it } from 'vitest';
+import { readWorld } from '../scripts/lib/world';
+import { createGame } from '../src/game/newgame';
+import { gs } from '../src/game/state';
+import { emptyRow, recordResult } from '../src/game/competitions';
+import { upgradeLoaded } from '../src/game/save';
+
+it.each(['world-original-3968', 'world'])('F535: en tom ligarække kræver entydige resultater (%s)', db => {
+  const w = readWorld(`public/data/${db}.json`);
+  const eng = w.nations.findIndex(n => n.name === 'England');
+  const clubId = w.clubs.find(c => c[1] === 'Arsenal')![0];
+  createGame(w, { managerName: 'T', managerNation: eng, clubId, activeNations: [eng], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
+  const g = gs(), comp = g.comps[g.clubs[clubId].league];
+  const games = Object.values(g.fixtures).filter(f => f.comp === comp.id && !f.result && !f.pp).sort((a, b) => a.date.localeCompare(b.date));
+  const first = games.find(f => f.home === clubId)!;
+  const next = games.find(f => f.away === clubId && f.date > first.date)!;
+  const index = comp.table.findIndex(r => r.club === clubId);
+  comp.table[index] = emptyRow(0);
+  recordResult(first, { hg: 3, ag: 1, scorers: [] });
+  recordResult(next, { hg: 2, ag: 2, scorers: [] });
+  const before = structuredClone(comp.table);
+  const result = next.result;
+  delete next.result;
+  upgradeLoaded();
+  expect(comp.table).toEqual(before);
+  next.result = result;
+  comp.splitDone = true;
+  upgradeLoaded();
+  expect(comp.table).toEqual(before);
+  delete comp.splitDone;
+  upgradeLoaded();
+  before[index] = { club: clubId, p: 2, w: 1, d: 1, l: 0, gf: 5, ga: 3, pts: 4, form: 'WD' };
+  expect(comp.table).toEqual(before);
+  upgradeLoaded();
+  expect(comp.table).toEqual(before);
+}, 120_000);
