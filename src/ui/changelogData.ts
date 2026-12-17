@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.194',
+    date: '2026-12-17',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Kampmotorens automatiske test kræver nu slutfløjt i alle ni komplette kampforløb.", en: "Match engine tests now require the final whistle in all nine full match scenarios." },
+    ],
+  },
+  {
     version: '0.48.193',
     date: '2026-12-17',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
