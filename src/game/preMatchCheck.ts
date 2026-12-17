@@ -8,6 +8,7 @@
 //   4 udskiftere uden for kampens trup (0x7279be) → 0xa16e14/0xa16dcc
 // Tallene skrives som ord (0x90c520, flag 1: zero…twenty). Der findes ingen advarsel for manglende målmand i originalen.
 import type { Fixture, GameState } from './types';
+import { penaltyOrder } from './tactics';
 import { benchSize, fixtureSubRule } from './rules';
 import { aiPickCtx, captainInputOf } from './engine/grid/aiTeam';
 import { chooseCaptain } from './engine/grid/roleScore';
@@ -36,7 +37,7 @@ export function preMatchWarnings(g: GameState, f: Fixture | undefined): PreMatch
   const w: PreMatchWarnings = { named, tooFew: null, captain: null, takers: [], subsFew: null, subsOut: 0 };
   if (xi.length < 11) { w.tooFew = xi.length; return w; }
   if (!tac.captain || !xi.includes(tac.captain)) w.captain = pickCaptain(g, xi);
-  const pen = tac.penOrder?.length ? tac.penOrder.slice(0, 2) : [tac.penalties];
+  const pen = penaltyOrder(tac).slice(0, 2);
   for (const id of [...pen, tac.freeKicks, tac.freeKicksR ?? tac.freeKicks, tac.corners, tac.cornersR ?? tac.corners]) {
     if (id && g.players[id] && !xi.includes(id) && !w.takers.includes(id)) w.takers.push(id);
   }

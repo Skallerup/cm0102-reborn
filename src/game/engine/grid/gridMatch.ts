@@ -44,6 +44,7 @@ import { INJ_TYPES } from '../../cmFitness';
 import { CM_INT_OFFSETS, INTRINSIC_KEYS } from '../../playerInit';
 import { gs, hasGame, onGameSwitch } from '../../state';
 import { ATTRS } from '../../attributes';
+import { penaltyOrder } from '../../tactics';
 import type { Player, Tactic } from '../../types';
 import { DIS_PERSON, FAV_PERSON, relPersons } from '../../cmRelations';
 import { recordBytes, staffBytes, type RotationSide } from './gameInputs';
@@ -376,6 +377,8 @@ export interface GridMatchState extends L.Match {
   period: number;
   depth: number;
   tactics: [Tactic, Tactic];
+  /** Samme styring som i GridMatchCtx – kan skifte under en fælleskamp. */
+  ai?: [boolean, boolean];
   /** klubbernes dødboldsskytter (sub_897990, pick_taker): 10 staff-id pr. side (k·2 + j) – GridMatchCtx.takers, ellers af taktikken */
   takers?: [number[], number[]];
   /** staff +0x18 (alderen i hele år) – pick_taker */
@@ -890,11 +893,14 @@ export const GRID_UNKNOWN = {
   /** sub_6ceb90 pick_taker (sikker; notes/referee-taker.md §3): bedste score (signeret ord, 0x6cf5b4) blandt sidens 20 i rækkefølge – den første
    *  kandidat tages altid (0x6cf5b2). Dødboldsskytterne = klubbens taktikliste sub_897990(klub, k, j, flag): m.takers (10 staff-id pr. side,
    *  k·2 + j; 0 = ingen); k 0/1 direkte frispark (side 0: bx < 4 / ellers), 2/3 hjørne (side 0: bx < 4 / bx ≥ 4). Alder = staff +0x18, omdømme
-   *  = spillerpost +0xb (ord), frisparkets egenskab = spillerpost +0x29. Straffe: AI-vejen (menneskets liste sub_601070 findes ikke her). */
+   *  = spillerpost +0xb (ord), frisparkets egenskab = spillerpost +0x29. */
   pickTaker(m: GridMatchState, side: Side, state: number, rand: Rand, excluded?: Set<GP>): GP {
     const dist = (p: GP, x: number, y: number) => L.DIST[Math.min(11, Math.abs(p.y - y))][Math.min(8, Math.abs(p.x - x))];
     const bx = m.ballX, by = m.ballY;
     const tk = m.takers?.[side] ?? [];
+    // Straffe i kampen: managerens første tilgængelige valg. Ved straffesparkskonkurrence
+    // håndterer shootoutOrder selv listen og beder kun om hjælp til de ledige pladser.
+    const order = state === 5 && !excluded && m.ai?.[side] === false ? penaltyOrder(m.tactics[side]) : null;
     const taker = (k: number, j: number) => tk[2 * k + j] ?? 0;
     const w16 = (v: number) => (v << 16) >> 16;
     const recW = (p: GP, o: number) => ((recByte(p, o) & 0xff) | ((recByte(p, o + 1) & 0xff) << 8)) << 16 >> 16;
@@ -921,7 +927,10 @@ export const GRID_UNKNOWN = {
         }
       } else if (state === 4) sc = p.pos === L.POS.keeper ? 100 : 0;
       else if (state === 5) {
-        if (p.isKeeper) sc = -10000;
+        if (order) {
+          const rank = order.indexOf(id);
+          sc = rank >= 0 && rank < 50 ? 10000 - rank : Math.trunc(p.f.penalties - 20 * (recByte(p, 0x0f) - 1));
+        } else if (p.isKeeper) sc = -10000;
         else {
           sc = Math.trunc(p.f.penalties);
           if (sc > 0) {
@@ -1234,6 +1243,12 @@ export function manOfTheMatch6d0f80(sides: readonly (readonly GP[])[], minuteOff
   return best;
 }
 
+function tacticTakers(t: Tactic): number[] {
+  return [t.freeKicks ?? 0, t.takers2?.[0] ?? 0, t.freeKicksR ?? t.freeKicks ?? 0, t.takers2?.[1] ?? 0,
+    t.corners ?? 0, t.takers2?.[2] ?? 0, t.cornersR ?? t.corners ?? 0, t.takers2?.[3] ?? 0,
+    penaltyOrder(t)[0] ?? 0, 0];
+}
+
 /** Hele kampen på én gang (scripts/grid-stats.ts, tests) – samme tal som tik for tik */
 export function runGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx: GridMatchCtx = {}): GridResult {
   const g = createGridMatch(home, away, rand, ctx);
@@ -1413,11 +1428,10 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     teamFlags: [aiFlags[0] ?? humanTeamFlags(home.tactic, maps[0].flags), aiFlags[1] ?? humanTeamFlags(away.tactic, maps[1].flags)],
     formationWord: formations,
     aiMode: [2, 2], touchCount: [0, 0], loftCountdown: 0, order: [], prio: null, linesmanMark: 0,
-    tactics: [aiTactics[0] ?? home.tactic, aiTactics[1] ?? away.tactic],
+    tactics: [aiTactics[0] ?? home.tactic, aiTactics[1] ?? away.tactic], ai: ctx.ai,
     // computerens klubber har ingen skytter i taktiklisten (oraklet: alle 40 TK-linjer i ls17 er 0) – kun menneskets taktik har dem
-    takers: ctx.takers ?? ([home.tactic, away.tactic].map((t, s) => (aiTactics[s] ? Array(10).fill(0)
-      : [t.freeKicks ?? 0, t.takers2?.[0] ?? 0, t.freeKicksR ?? t.freeKicks ?? 0, t.takers2?.[1] ?? 0, t.corners ?? 0, t.takers2?.[2] ?? 0,
-        t.cornersR ?? t.corners ?? 0, t.takers2?.[3] ?? 0, t.penalties ?? 0, 0])) as [number[], number[]]),
+    takers: ctx.takers ?? [aiTactics[0] ? Array(10).fill(0) : tacticTakers(home.tactic),
+                           aiTactics[1] ? Array(10).fill(0) : tacticTakers(away.tactic)],
     clubNation: ctx.clubNation, repView: ctx.repView,
     ageOf: (p: GP) => (p.staffRaw ? p.staffRaw[0x18] : ctx.date ? ageAt(p.src.dob, ctx.date) : 25),
     nations: [home.nation ?? 'England', away.nation ?? 'England'],
@@ -1584,6 +1598,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       const map = maps[s] = mapTactic(t.slots, t.formation, t.positions);
       m.tactics[s] = t;
       setPlaymaker(s, t);
+      if (!ctx.takers && m.takers) m.takers[s] = tacticTakers(t);
       m.teamFlags[s] = humanTeamFlags(t, map.flags);
       const on = gp.filter((q) => q.side === s && q.active && q.slot >= 0);
       const want = on.map((q) => { const i = t.lineup.indexOf(q.src.id); return i >= 0 && i < t.slots.length ? i : q.slot; });
@@ -3876,7 +3891,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     if (guard++ >= 4000) { finish(); return false; }
     // sub_6b98c0 0x6b9b0a: under straffesparkskonkurrencen (+0x8eb3) ét spark pr. tik (shootout.ts); slut, når +0x8eb3 = 0
     if (m.shootout) {
-      m.shootoutState = shootoutStep({ m, rand, players: (s) => gp.filter((q) => q.side === s), ai: isAi, humanOrder: (s) => m.tactics[s].penOrder ?? [],
+      m.shootoutState = shootoutStep({ m, rand, players: (s) => gp.filter((q) => q.side === s), ai: isAi, humanOrder: (s) => penaltyOrder(m.tactics[s]),
         pickTaker: (s, ex) => GRID_UNKNOWN.pickTaker(m, s, 5, rand, ex), keeper: (s) => hooks.ownKeeper(s) as GP | null, takeBall: (p) => takeBall(p), recByte: (q, o) => recByte(q, o),
         // sub_6be710 mode 3: kommentarerne (0x2004/0x2005/0x2006), kø+0 (engine+0x8ea4), sub_6bba10, sub_700bd0(0x33) og sub_702050(…, 3, 0, 0)
         ev: (id, p1, s1) => comment(id, p1, s1, null, -1, 0),

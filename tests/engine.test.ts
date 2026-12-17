@@ -27,6 +27,26 @@ const team = (club: number, f = '4-4-2'): EngineTeam => {
 };
 
 describe('matchmotor', () => {
+  it('en ryddet straffesparksliste genbruger ikke det gamle enkeltvalg', () => {
+    const home = team(clubs[0]), away = team(clubs[1]);
+    const keeper = home.tactic.lineup[0];
+    home.tactic.penalties = keeper;
+    const firstPenalty = (seed: number, penOrder?: number[]) => {
+      home.tactic.penOrder = penOrder;
+      return quickMatch(home, away, { aiSubs: [false, false] }, new Rng(seed)).shots.find(s => s.kind === 'pen' && s.t === 0);
+    };
+    for (let seed = 1; seed <= 100; seed++) {
+      const shot = firstPenalty(seed);
+      if (!shot) continue;
+      expect(shot.p).toBe(keeper);
+      const cleared = firstPenalty(seed, []);
+      expect(cleared?.m).toBe(shot.m);
+      expect(cleared?.p).not.toBe(keeper);
+      return;
+    }
+    throw Error('Ingen straffespark til hjemmeholdet');
+  });
+
   it('afgør pokalkampe med en gyldig straffesparkskonkurrence', () => {
     const r = new Rng(7);
     let shootouts = 0, homeWins = 0;

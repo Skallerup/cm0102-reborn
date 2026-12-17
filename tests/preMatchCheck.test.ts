@@ -31,6 +31,8 @@ describe('advarsler før kampen (0x727450)', { timeout: 600_000 }, () => {
     tac.penalties = b ?? 0; tac.penOrder = undefined;
     w = preMatchWarnings(g, undefined)!;
     expect(w.takers).toEqual(b ? [b] : []);
+    tac.penOrder = []; // manageren har ryddet listen, selv om det gamle enkeltvalg stadig er gemt
+    expect(preMatchWarnings(g, undefined)!.takers).toEqual([]);
     // nedbrud 3/12 (v0.45.0): en dødboldsskytte, der ikke længere findes (slettet/pensioneret), gav 'reading first' i advarslen
     tac.freeKicks = 99999999; expect(g.players[99999999]).toBeUndefined();
     expect(preMatchWarnings(g, undefined)!.takers).not.toContain(99999999);

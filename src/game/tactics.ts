@@ -214,6 +214,11 @@ export function pickLineup(players: Player[], slots: Slot[], considerCondition =
   return { lineup, bench };
 }
 
+/** En tom liste er et fravalg. Ældre taktikker har kun én straffeskytte. */
+export function penaltyOrder(t: Tactic): number[] {
+  return t.penOrder ?? (t.penalties ? [t.penalties] : []);
+}
+
 /** Udfyld en taktik med opstilling, kaptajn og dødboldsskytter */
 export function autoSelect(t: Tactic, players: Player[], considerCondition = true): Tactic {
   const { lineup, bench } = pickLineup(players, t.slots, considerCondition);

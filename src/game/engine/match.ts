@@ -9,6 +9,7 @@
 // taber kampen. Der er ingen særlige "exploit"-genveje – se docs/ENGINE.md.
 
 import { A, fitFactor, slotFit, slotRole } from '../attributes';
+import { penaltyOrder } from '../tactics';
 import type { Rng } from '../rng';
 import { RATING, addedMinutes, cardFor, cardSeverity, deadBall, fatigueDrain, halfTimeRecovery, knock, knockAllowed, knockSeverity, yellowRatingDelta, type Rand } from './cm0102-original-rules';
 /** Ekstra karakter for mål/assist i den moderne database (rules 'current') */
@@ -1836,10 +1837,9 @@ export class MatchSim implements LiveSim {
 
   // ---------- straffe ----------
 
-  /** Straffesparkskytten: den første i Penalty Takers-rækkefølgen, der er på banen, ellers den udpegede skytte */
+  /** Straffesparkskytten: den første i rækkefølgen, der er på banen */
   private penTaker(T: TeamRT): SP | undefined {
-    const order = T.tactic.penOrder?.length ? T.tactic.penOrder : [T.tactic.penalties];
-    for (const id of order) { const x = T.on.find((s) => s.p.id === id && !s.off); if (x) return x; }
+    for (const id of penaltyOrder(T.tactic)) { const x = T.on.find((s) => s.p.id === id && !s.off); if (x) return x; }
     return undefined;
   }
 
