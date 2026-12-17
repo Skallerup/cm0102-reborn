@@ -305,17 +305,28 @@ export interface AiTacticInput {
 
 /** den sekundære maskes bit, tællerens plads og positionen (før en ny liste pr. plads og taktik) */
 const SEC_MASK: readonly (readonly [number, number, number])[] = [[2, 0, 1], [4, 0, 2], [8, 1, 3], [0x10, 2, 4], [0x20, 3, 5], [0x40, 4, 6]];
+const needsSweeper = (entry: AiTacticEntry) => entry.masks.some(mask => (mask & 2) !== 0);
+const sweeperSlots = AI_TACTIC_LIST.map(needsSweeper);
 /** 0x6e0230 med arg4 = 2. Returnerer indeks i listen (AI_TACTIC_LIST; `AI_TACTIC_LIST[i].preset` = indeks i PRESET_TACTICS eller −1)
  *  og scoren pr. taktik. Første strengt største vinder (0x6e0b83). */
 export function chooseAiTactic(inp: AiTacticInput): { index: number; scores: number[] } {
   const list = inp.list ?? AI_TACTIC_LIST;
-  if (inp.randomPick) return { index: (inp.rand ?? ((n) => Math.floor(Math.random() * n)))(list.length), scores: [] };
+  // Bosman F534: en ledig angriber er ikke en libero. Behold listens indeks til
+  // taktikstatistikken og træk kun ét tal ved hurtigvalg.
+  const sweepers = inp.list ? list.map(needsSweeper) : sweeperSlots;
+  const exclude = !inp.players.some(p => p.ratings[1] >= 15) && sweepers.includes(false);
+  if (inp.randomPick) {
+    let index = (inp.rand ?? ((n) => Math.floor(Math.random() * n)))(list.length);
+    while (exclude && sweepers[index]) index = (index + 1) % list.length;
+    return { index, scores: [] };
+  }
   const T = cellTable(inp.players, inp.flags);
   const n = inp.players.length, mode = inp.mode, mgr = inp.manager, div = inp.divisor ?? 2000;
   const col = mode === 1 ? 0 : mode >= 3 && mode <= 5 ? 2 : 1;           // +0x10 / +0x18 / +0x20
   const scores: number[] = [];
   let best = -1, bestScore = 0;
   list.forEach((pr, i) => {
+    if (exclude && sweepers[i]) { scores.push(-Infinity); return; }
     const st = inp.stats?.[i];
     const g = Math.min(st?.games ?? 0, 3000), perf = Math.min(st?.perf[col] ?? 0, 3);
     let S = 0.005 * (perf * g + 5 * (3000 - g));

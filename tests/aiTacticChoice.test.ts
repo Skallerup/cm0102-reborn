@@ -48,6 +48,30 @@ describe('0x6e0230 – byggesten', () => {
   it('randomPick = rand(45) uden score', () => {
     expect(chooseAiTactic({ players: [], mode: 2, manager: null, randomPick: true, rand: (n) => n - 1 }).index).toBe(44);
   });
+  it('en managers yndlingstaktik med libero kræver en tilgængelig libero, også ved hurtigvalg', () => {
+    const manager = { attacking: 10, freeRoles: 10, marking: 10, offside: 10, pressing: 10, favourite: 1 };
+    const players = [0, 2, 2, 2, 2, 4, 4, 4, 4, 6, 6].map((pos, i) => {
+      const ratings = Array(12).fill(1);
+      ratings[pos] = 20;
+      ratings[8 + i % 3] = 20;
+      return pl(ratings);
+    });
+    const input = { players, manager, mode: 2 };
+    const sweeper = (i: number) => AI_TACTIC_LIST[i].masks.some(m => m & 2);
+    for (const rating of [1, 14, 15]) {
+      players[2].ratings[1] = rating;
+      const result = chooseAiTactic(input);
+      expect(sweeper(result.index)).toBe(rating >= 15);
+      expect(result.scores).toHaveLength(AI_TACTIC_LIST.length);
+      for (const [i] of AI_TACTIC_LIST.entries()) {
+        let draws = 0;
+        const quick = chooseAiTactic({ ...input, randomPick: true, rand: () => { draws++; return i; } });
+        expect(draws).toBe(1);
+        if (rating >= 15 || !sweeper(i)) expect(quick.index).toBe(i);
+        else expect(sweeper(quick.index)).toBe(false);
+      }
+    }
+  });
   it('recordTacticResult = 0x896290', () => {
     const st = newTacticStats();
     recordTacticResult(st, 11, 5, 3);                                   // målt i gemt spil: (1,0,0, 5,3,3) → 75 / 45 / 5
