@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.198',
+    date: '2026-12-17',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når du ændrer opdækning under kampen, følger spilleren nu dit valg ved næste dødbold. Det gælder også skift mellem automatisk mandsopdækning og en bestemt modstander.", en: "When you change marking during a match, the player now follows your choice at the next stoppage, including switches between automatic man marking and a specific opponent." },
+    ],
+  },
+  {
     version: '0.48.197',
     date: '2026-12-17',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

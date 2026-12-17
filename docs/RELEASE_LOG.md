@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-17 – Skudt live (v0.48.198): Opdatér taktikkens pladser ved OK før keeper og markering, og ryd fravalgt personvalg. Zone → automatisk → navngiven → automatisk → zone testet på 2001/02 og 2026/27.
 - 2026-12-17 – Skudt live (v0.48.197): Ret frispark uden fast modtager og opdatér formation til mandsopdækning ved start og taktikskift. Seks nye forløb med andre startdata end delkampene: 15 hele kampe til slutfløjt og rapportstart samt 6 bevarede delkampe.
 - 2026-12-17 – Skudt live (v0.48.196): Patchtjek (SI 3.9.68, Bosman 0.8.9): F534 libero kræver mindst 15 blandt kandidaterne, F532 budmærker efter managerskifte inkl. gamle spil, F535 én tom ligarække fra verificerede resultater, F340 fra 0.8.2 træning frem til sidste sammenhængende turneringskamp. Regressionstest på 2001/02 og 2026/27.
 - 2026-12-17 – Skudt live (v0.48.195): engine-playmaker: giv afleveringsvalget managerens spillemager ved kampstart og efter taktikskift. Test af valg, skift, fravalg og udehold. Effekt målt på 2001/02 og 2026/27.
