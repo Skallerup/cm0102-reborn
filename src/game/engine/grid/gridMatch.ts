@@ -1276,9 +1276,14 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   const rotMode: [number, number] = [3, 3], rot16: [boolean, boolean] = [false, false];
   const compRep = ctx.compRep ?? GRID_UNKNOWN.compRep, final = ctx.final ?? false;
   const passCompRep = ctx.compRep ?? null;
-  // sub_897dc0(klub, 0/1): holdets playmaker / target man (klubbens taktikliste [0xde1d08]) – findes ikke i vores Tactic → ingen
-  // klubbens spillemager/target man (sub_897dc0): fra udtagelsen (ctx.roles / den første 0x6ddab0), sat igen af computerens nye taktik
-  const roles: [[number | null, number | null], [number | null, number | null]] = ctx.roles ? [[...ctx.roles[0]], [...ctx.roles[1]]] : [[null, null], [null, null]];                                                    // sub_6c6a30: null = ingen turnering (fixture+0x14 = 0)
+  // Spillemageren vælges i holdinstruktionerne. Computeren vælger selv i aiPrematch;
+  // eksplicitte roller fra et testforløb har forrang.
+  const roles: NonNullable<GridMatchCtx['roles']> = ctx.roles ? [[...ctx.roles[0]], [...ctx.roles[1]]] : [[null, null], [null, null]];
+  const setPlaymaker = (s: Side, t: Tactic) => {
+    if (!ctx.roles && ctx.ai?.[s] === false) roles[s][0] = t.team.playmaker || null;
+  };
+  setPlaymaker(0, home.tactic);
+  setPlaymaker(1, away.tactic);
   const gp: GP[] = [];
   /** MATCH_PLAYER::init's spildata (gameInputs.ts) – slotGk = sub_6c38c0(p) = 1 (pladsen er målmandens; bænken har ingen plads) */
   const motEnv = (p: Player, side: Side, slotGk: boolean) => { const e = ctx.motivationEnv?.(p, side); return e && { ...e, slotGk }; };
@@ -1575,6 +1580,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       pendingTactic[s] = null;
       const map = maps[s] = mapTactic(t.slots, t.formation, t.positions);
       m.tactics[s] = t;
+      setPlaymaker(s, t);
       m.teamFlags[s] = humanTeamFlags(t, map.flags);
       const on = gp.filter((q) => q.side === s && q.active && q.slot >= 0);
       const want = on.map((q) => { const i = t.lineup.indexOf(q.src.id); return i >= 0 && i < t.slots.length ? i : q.slot; });
