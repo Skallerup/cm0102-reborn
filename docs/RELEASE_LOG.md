@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-17 – Skudt live (v0.48.195): engine-playmaker: giv afleveringsvalget managerens spillemager ved kampstart og efter taktikskift. Test af valg, skift, fravalg og udehold. Effekt målt på 2001/02 og 2026/27.
 - 2026-12-17 – Skudt live (v0.48.194): engine-check: gridLockstep kræver finished og kontrollerer overgangen til kamprapport i 9 hele kampe; 6 delkampe måles særskilt.
 - 2026-12-17 – Skudt live (v0.48.193): Ejerens designfeedback: følg skriftvalget i truppens egenskaber, afstem titelvægt og genveje, fjern gråt filterfelt i indbakken og juster økonomikolonner i både klub og kontor. 100 kontroller med syntetisk FCK-spil.
 - 2026-12-17 – Skudt live (v0.48.192): SEO: /play-cm-01-02-online/ med hjælp til lokale saves, eksport og sky samt FAQ om spil uden download. Interne links fra taktik, bedste spillere og tips. Fire siders lastmod opdateret; sitemap, canonical, links og JSON-LD kontrolleret i Chromium på mobil og pc.

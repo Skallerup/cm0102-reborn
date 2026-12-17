@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.195',
+    date: '2026-12-17',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Din valgte spillemager bliver nu taget med i holdets afleveringsvalg, både fra kampstart og når du ændrer taktikken undervejs.", en: "Your chosen playmaker now influences passing decisions from kick-off and when you change tactics during the match." },
+    ],
+  },
+  {
     version: '0.48.194',
     date: '2026-12-17',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
