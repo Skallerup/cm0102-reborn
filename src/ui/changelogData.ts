@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.199',
+    date: '2026-12-17',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Skift af frisparks- og hjørnesparksskytter gælder nu ved næste dødbold. Straffespark følger din rækkefølge. Rydder du listen, bliver den gamle skytte ikke længere brugt eller vist i en advarsel før kampen.", en: "Changes to free kick and corner takers now apply at the next stoppage. Penalties follow your chosen order. Clearing the list removes the old selection and the pre-match warning about it." },
+    ],
+  },
+  {
     version: '0.48.198',
     date: '2026-12-17',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
