@@ -236,15 +236,31 @@ export function autoSelect(t: Tactic, players: Player[], considerCondition = tru
   };
 }
 
-/** Nulstil kaptajn, skytter (straffe, frispark, hjørner, begge sider, straffeordenen) og modstanderinstruktioner, der peger på en spiller uden for `squadIds`
- *  (jobskifte: den gamle klubs spillere, fx en frisparksskytte; 0 = ingen valgt, som i en ny taktik). Muterer ikke input. */
-export function dropForeignRoles(t: Tactic, squadIds: Set<number>): Tactic {
-  const ok = (id: number | undefined) => (id && squadIds.has(id) ? id : 0);
+/** Roller i egen trup. Bevar rækkefølgen af straffeskytterne og de fire faste pladser til andetvalg. */
+function keepRoles(t: Tactic, keep: (id: number) => boolean): Tactic {
+  const ok = (id: number | undefined) => (id && keep(id) ? id : 0);
   const r: Tactic = { ...t, captain: ok(t.captain), penalties: ok(t.penalties), freeKicks: ok(t.freeKicks), corners: ok(t.corners) };
   if (t.freeKicksR !== undefined) r.freeKicksR = ok(t.freeKicksR);
   if (t.cornersR !== undefined) r.cornersR = ok(t.cornersR);
   if (t.takers2) r.takers2 = t.takers2.map(ok);
-  if (t.penOrder) r.penOrder = t.penOrder.filter((id) => squadIds.has(id));
+  if (t.penOrder) {
+    r.penOrder = t.penOrder.filter(keep);
+    if (t.penalties && !r.penalties) r.penalties = r.penOrder[0] ?? 0;
+  }
+  if (t.team.playmaker && !keep(t.team.playmaker)) r.team = { ...r.team, playmaker: undefined };
+  if (t.team.targetMan && !keep(t.team.targetMan)) r.team = { ...r.team, targetMan: undefined };
+  return r;
+}
+
+/** Ved en afgang er resten af taktikken, også instruktioner mod næste modstander, stadig gyldig. */
+export function dropFromSquad(t: Tactic, pid: number): Tactic {
+  const keep = (id: number) => id !== pid;
+  return { ...keepRoles(t, keep), lineup: t.lineup.map(id => id === pid ? 0 : id), bench: t.bench.filter(keep) };
+}
+
+/** Jobskifte og indlæsning: nulstil også instruktioner mod den tidligere modstander. */
+export function dropForeignRoles(t: Tactic, squadIds: Set<number>): Tactic {
+  const r = keepRoles(t, id => squadIds.has(id));
   if (t.opp) r.opp = undefined;
   return r;
 }

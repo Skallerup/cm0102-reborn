@@ -27,6 +27,7 @@ import { captureCarry, registerCarry, restoreCarry } from './carry';
 import { daysBetween } from './dates';
 import { clubSeason, dayNum, hasSeasonRow } from './cmFitness';
 import { hasReserveTeam, linkedClub } from './cmBTeam';
+import { dropFromSquad } from './tactics';
 
 /**
  * Admin-preview: en spillers gemte spil åbnet til fejlsøgning (Admin → Saves / New careers). Intet gemmes, og intet
@@ -279,6 +280,14 @@ export function setClub(p: Player, club: number, left?: CareerLeft) {
     if (arr) squadIndex.set(p.club, arr.filter((id) => id !== p.id));
   }
   const moved = p.club !== club;
+  // Kun ved selve skiftet (også leje ud/hjem og frigivelse). Den aktive managers
+  // seneste taktik ligger i g; andre manageres ligger i deres personlige slot.
+  if (moved && p.club && hasGame()) {
+    const g = gs();
+    const owner = g.userClub === p.club ? g : g.humans?.find(h => h.pid !== g.active && h.userClub === p.club);
+    if (owner?.tactic) owner.tactic = dropFromSquad(owner.tactic, p.id);
+    if (owner?.resTactic) owner.resTactic = dropFromSquad(owner.resTactic, p.id);
+  }
   // ny klub = ny start: utilfredsheden over spilletid hører til den gamle klub (en nyindkøbt spiller stod ellers som
   // "utilfreds med sin spilletid" samme dag, han kom – ejerens fejlmelding 2026-11-10)
   if (moved && club) p.unhappy = 0;
