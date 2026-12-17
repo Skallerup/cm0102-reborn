@@ -27,7 +27,7 @@ const ENGINE_GRID = process.env.E2E_ENGINE === 'original';
 const T = (ms) => ms * Number(process.env.E2E_TIMEOUT_FACTOR ?? (process.env.CI ? 3 : 2));   // (2/12) lokalt ×2: ship.sh kører e2e samtidig med op til ~150 testfiler – 'nyt spil' ramte 120 s under den belastning
 mkdirSync(OUT, { recursive: true });
 
-const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: process.env.E2E_TRACE ? 'inherit' : 'ignore', env: { ...process.env, BROWSER: 'none' } });
+const server = spawn('npx', ['vite', '--config', 'scripts/e2e.vite.ts', '--port', String(PORT), '--strictPort'], { stdio: process.env.E2E_TRACE ? 'inherit' : 'ignore', env: { ...process.env, BROWSER: 'none' } });
 const stop = () => { try { server.kill(); } catch { /* ignorer */ } };
 process.on('exit', stop);
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { stop(); process.exit(1); });
@@ -238,7 +238,10 @@ async function run(look) {
     const barW = await page.locator('.cx-running .cx-run-bar').evaluate((el) => el.getBoundingClientRect().width);
     if (barW < 300) throw new Error(`indlæsningsbjælken er kun ${Math.round(barW)} px bred (skal fylde bundbjælken)`);
     await page.screenshot({ path: `${OUT}/${look}-nyt-spil-loader.png` });
-    await page.waitForFunction(() => { try { return window.__cm.gs().manager.name === 'E2E Tester' && !!window.__cm.gs().userClub; } catch { return false; } }, null, { timeout: T(90000) });
+    await page.waitForFunction(() => {
+      if (document.querySelector('[data-ng-killed]')) throw new Error('Nyt spil afbrudt: siden blev genindlæst under oprettelsen');
+      try { return window.__cm.gs().manager.name === 'E2E Tester' && !!window.__cm.gs().userClub; } catch { return false; }
+    }, null, { timeout: T(90000) });
     const mgr = await page.evaluate(() => window.__cm.gs().manager.name);
     if (mgr !== 'E2E Tester') throw new Error(`managerens navn blev "${mgr}"`);
     if (ENGINE_GRID) console.log(`    nyt spil: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
