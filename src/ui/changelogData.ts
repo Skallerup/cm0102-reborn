@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.200',
+    date: '2026-12-17',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når en spiller forlader klubben, fjernes han også som anfører, dødboldsskytte, spillemager og targetmand. Du får ikke længere en advarsel om en solgt skytte før næste kamp.", en: "Players who leave the club are now removed from captain, set piece, playmaker and target man duties. A sold player no longer triggers a pre-match warning about missing takers." },
+    ],
+  },
+  {
     version: '0.48.199',
     date: '2026-12-17',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

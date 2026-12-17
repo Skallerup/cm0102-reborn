@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-17 – Skudt live (v0.48.200): Ryd roller i førsteholdets og reservernes aktive taktik ved klubskifte, bevar de øvrige valg. Salg, frigivelse, afbrudt handel og anden menneskemanager testet på 2001/02 og 2026/27. Isolér Vites E2E-server fra genindlæsning ved nye worktrees.
 - 2026-12-17 – Skudt live (v0.48.199): Opdatér dødboldsskytter og andetvalg ved taktikskift. Brug den første tilgængelige straffeskytte og skeln mellem ryddet liste og ældre enkeltvalg i begge motorer samt før kamp. Test af syv hold- og 14 spillerinstruktioner på begge databaser.
 - 2026-12-17 – Skudt live (v0.48.198): Opdatér taktikkens pladser ved OK før keeper og markering, og ryd fravalgt personvalg. Zone → automatisk → navngiven → automatisk → zone testet på 2001/02 og 2026/27.
 - 2026-12-17 – Skudt live (v0.48.197): Ret frispark uden fast modtager og opdatér formation til mandsopdækning ved start og taktikskift. Seks nye forløb med andre startdata end delkampene: 15 hele kampe til slutfløjt og rapportstart samt 6 bevarede delkampe.
