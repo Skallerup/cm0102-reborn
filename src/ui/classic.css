@@ -1380,6 +1380,10 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
   /* titlen: 3 px affasning i klubbens egen farve (originalen: #ff0000 / #600000 omkring #b40001) */
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-title { border: 3px solid; border-color: color-mix(in srgb, var(--tb, #b40001) 55%, #fff 45%) color-mix(in srgb, var(--tb, #b40001) 53%, #000) color-mix(in srgb, var(--tb, #b40001) 53%, #000) color-mix(in srgb, var(--tb, #b40001) 55%, #fff 45%); box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55); }
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-title:not(.neutral) h2 { text-shadow: 2px 3px 0 color-mix(in srgb, var(--tb, #b40001) 55%, #000), 1px 1px 0 rgba(162, 162, 162, 0.85); }
+  /* Samme vægt i klubbens banner, også når man skifter trupvisning. */
+  :is(:root[data-skin='retro'], [data-skin-scope='retro'])[data-cxfont='futuristic'] .cx-title h2 {
+    font-weight: 600; letter-spacing: 0.01em;
+  }
   /* klubløse personer (ejerens billeder 1/12): kun skyggen i fladens mørkere farve – ingen grå kant/boks om navnet */
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-title.cx-title-free h2 { text-shadow: 2px 3px 0 color-mix(in srgb, var(--tb, #b40001) 70%, #000); }
   /* sidebjælken: blå forløb mod sort, knapper med indre affasning */
@@ -1394,6 +1398,10 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
     background: #200062; border: 1.5px solid; border-color: #3a0095 #09001b #09001b #3a0095; box-shadow: inset -1px -1px 0 #1a0041; text-shadow: 1px 1px 0 #504064; color: #d5d3d5; }
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) :is(.cx-tabrow, .cx-subrow) button:hover:not(:disabled), :is(:root[data-skin='retro'], [data-skin-scope='retro']) .shell.cx .main .tabs button:hover { background: #2b0076; }
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) :is(.cx-tabrow, .cx-subrow) button.on, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .shell.cx .main .tabs button.on { border: 1px solid #ffff00; color: #ffff00; box-shadow: 0 0 0 0.3px #ffff00; position: relative; z-index: 1; }
+  /* Klubbens genveje med pil er lyseblå; øvrige faner beholder deres tilstandsfarver. */
+  :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-subrow button:has(.cx-sub-arrow):not(.on, :disabled) {
+    color: #9deafa; text-shadow: 1px 1px 0 #12003e;
+  }
   /* grå knapper (Back/Next, Next Unread, værktøjslinjer) */
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-backnext button, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-grey {
     background: #838183; border: 1.5px solid; border-color: #d5d5ca #333630 #333630 #d5d5ca; box-shadow: inset -1px -1px 0 #696969; text-shadow: 0.5px 0.5px 0 #acacac; color: #1d1d1d; }
@@ -1586,10 +1594,14 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
   font: 600 13px/1.1 Arial, sans-serif; text-shadow: 1px 1px 1px #000;
 }
 @media (min-width: 861px) and (min-height: 501px) {
-  .cx-sq-attrs .cx-title h2 { font: 700 30px/1.1 CM0102Heading, Arial, sans-serif; letter-spacing: 0; }
+  /* Undgå syntetisk fed Arial i tabellen. Brug samme skriftvalg som resten af truppen. */
+  :root[data-skin='retro'] .cx-sq-attrs .cx-sq-col button.cx-sq-name,
+  .cx-sq-attrs .cx-sq-row .cx-sq-info[data-col] {
+    font-family: inherit; font-weight: 500; text-shadow: 1px 1px 0 #000;
+  }
   .cx-sq-attrs .cx-tools { gap: 2px; }
   :root[data-skin='retro'] .cx-sq-attrs .cx-tools .cx-drop-btn {
-    background: #838183; color: #eee; font: 600 12px/1 Arial, sans-serif; text-shadow: 1px 1px #393939;
+    background: #838183; color: #eee; font-weight: 500; text-shadow: 1px 1px #393939;
   }
   .cx-sq-attrs .cx-sq-head { background: none; font: 700 18px/1.2 Arial, sans-serif; padding: 8px 0 10px; }
   .cx-sq-attrs .cx-sq-slots { margin: 6px 0 18px; }
@@ -1672,6 +1684,16 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
 .cx-finv-orig .cx-fin tr.profit td:first-child { color: #fff; }
 .cx-finv-orig .cx-fin-bal { grid-template-columns: 34% 1fr; gap: 6px 0; margin: 22px 0 0; padding: 0 12px; }
 .cx-finv-orig .cx-fin-bal span { font-size: 18px; font-weight: 500; }
+@media (min-width: 861px) and (min-height: 521px) {
+  /* Brug samme første kolonne i økonomitabellen og saldoen nedenunder. */
+  .cx-finv .cx-fin:has(+ .cx-fin-bal) th:first-child { width: 34%; }
+  .cx-finv .cx-fin-bal { grid-template-columns: 34% 1fr; gap: 6px 0; margin-inline: 0; padding: 0; }
+  .cx-finv .cx-fin-bal > * { padding-inline: 12px; }
+  .cx-finv .cx-fin td:not(:first-child), .cx-finv .cx-fin-bal b {
+    font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 500;
+  }
+  .cx-finv .cx-fin tr.profit td:first-child { color: #fff; }
+}
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-bid .cx-pm { display: grid; place-items: center; padding: 0; line-height: 1; font-size: 18px; font-weight: 700; }
 /* truppen (ægte tilstand): tomme pladser i strimlen lysere, Condition i grønt, udlejede spillere blå, grå = ikke spilleklar, Fut i grå boks */
 /* strimlen er mørkegrøn #183f0c (målt i originalen), også for tomme pladser */
@@ -2049,17 +2071,21 @@ button.cx-bid-swap.removing { cursor: pointer; color: #fff21f; }
 .cx-bid .cx-ts-intro .cx-bid-setval, .cx-bid .cx-ts-intro .cx-bid-setmax { cursor: pointer; color: inherit; text-decoration: none; }
 .cx-bid .cx-ts-intro .cx-bid-setval:hover, .cx-bid .cx-ts-intro .cx-bid-setmax:hover { color: #ffff60; }
 
-/* News (CM 01/02, ejerens billede 16/11 – images/153.png "Fulham sign Collier"): datoen i listen har listens skrift og tidspunktet (Fri 24th Aug EVE),
-   "Filter :" står i en grå boks fra ~43 % af bredden til Next Unread, Next Unread med hvid tekst som Back/Next, overskriften og brødteksten ~20 %
-   større end før, overskriften uden understregning (den er ikke et link i originalen) */
+/* Indbakke: dato og overskrift i samme skrift; feltet fremhæves ved fokus. */
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-ndate { font-size: 13px; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-nbar { background: transparent; }
-:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-nfilter { left: 43.4%; right: 203px; padding-left: 3.4%; background: rgba(150, 150, 150, 0.3); font-size: 13px; }
+:is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-nfilter { left: 43.4%; right: 203px; padding-left: 3.4%; background: transparent; color: #fff; text-shadow: 1px 1px 1px #000; font-size: 13px; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-nfilter input { flex: 1; width: auto; min-width: 0; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-nbar .cx-grey:not(.cx-respond) { font-size: 13px; font-weight: 400; color: #eeeeee; text-shadow: 1px 1px 0 #3a3a3a; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-nhead { font-size: 22px; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-nhead :is(.cx-link, [role='link']) { text-decoration: none; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-nbody { font-size: 21px; line-height: 28px; }
+@media (min-width: 861px) and (min-height: 521px) {
+  :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox :is(.cx-nrow, .cx-ndate) { font-size: 15px; }
+  :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox :is(.cx-nbody, .cx-ntitle, .cx-ndate) {
+    color: #f2f2f2; text-shadow: 1px 1px 0 #111;
+  }
+}
 @media (max-width: 760px) {
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-nfilter { position: static; padding-left: 6px; background: transparent; }
   :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-inbox .cx-nhead { font-size: 18px; }
