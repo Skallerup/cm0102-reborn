@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.201',
+    date: '2026-12-17',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Svar gælder nu kun det viste bud. Sendte kontrakttilbud kan ikke længere overskrives, og efter en uges udsættelse får sælgeren en ny besked. I fællesspil kan computerstyrede managere nu bekræfte deres køb.", en: "Replies now apply only to the bid shown. Submitted contract offers can no longer be overwritten, and sellers get a reminder after a one-week delay. In multiplayer, computer-controlled managers can now confirm purchases." },
+    ],
+  },
+  {
     version: '0.48.200',
     date: '2026-12-17',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
