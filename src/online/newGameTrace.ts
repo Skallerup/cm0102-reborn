@@ -100,7 +100,7 @@ export function allowSelfReload(reason: string, user = false): boolean {
 /** report = tegn på et reelt problem (se visibleStallMs); ellers vises kun banneret/databasestørrelsen, og der sendes ingen fejlmelding */
 export interface InterruptInfo { abandoned: boolean; text: string; report: boolean }
 
-import { STALL_MS, noteVisibility, visibleStallMs, type VisibilityTrace } from './continueTrace';
+import { STALL_MS, discardedTab, noteVisibility, visibleStallMs, type VisibilityTrace } from './continueTrace';
 const sec = (ms: number) => Math.round(ms / 1000);
 
 /** læser (og rydder) markøren ved sidens start; null = ingen afbrudt oprettelse (eller ældre end 15 min) */
@@ -116,6 +116,7 @@ export function readInterrupted(now = Date.now(), dbSize = ''): InterruptInfo | 
   const abandoned = !!tr && tr.leave > 0;
   const parts = [`database ${tr?.size || dbSize || '?'}`];
   if (tr?.kind) parts.push(tr.kind === 'preview' ? 'select-team world' : 'game');
+  if (discardedTab()) parts.push('tab discarded');
   if (tr) {
     const st = tr.steps;
     const last = st[st.length - 1];

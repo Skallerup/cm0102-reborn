@@ -47,6 +47,11 @@ export function noteVisibility(tr: VisibilityTrace, hidden: boolean, now: number
   tr.visibility = { since: now, hidden, progress: tr.tp ?? tr.t0, longest: visibleStallMs(tr, now) };
 }
 
+/** Chrome kan oplyse, om fanen blev kasseret, før den blev åbnet igen. Manglende browserstøtte er ikke et nej. */
+export function discardedTab(): boolean {
+  return typeof document !== 'undefined' && (document as Document & { wasDiscarded?: boolean }).wasDiscarded === true;
+}
+
 const get = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const put = (v: string | null) => { try { if (v === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch { /* ingen lagring */ } };
 
@@ -127,6 +132,7 @@ export function readContinueInterrupted(now = Date.now()): string | null {
   const parts = [
     `${tr.worker ? 'worker' : `main thread${tr.why ? ` [${tr.why}]` : ''}`}`, `from ${tr.from}`, `${tr.days} days done (at ${tr.at}${tr.frac ? ` +${Math.round(tr.frac * 100)}%` : ''})`,
     `saved ${tr.saved || 'none'}`, `mem ${tr.mem ?? '?'}`, `heap ${tr.heap0 ?? '?'}→${tr.heapMax ?? '?'} MB`, `${tr.ua}`,
+    ...(discardedTab() ? ['tab discarded'] : []),
     `hidden ${tr.hidden}x${tr.th ? ` (first at ${Math.round((tr.th - tr.t0) / 1000)} s)` : ''}`,
     ...(tr.tp ? [`last progress at ${Math.round((tr.tp - tr.t0) / 1000)} s${tr.ph ? ` (${tr.ph})` : ''}`] : []), tr.leave ? `pagehide at ${Math.round((tr.leave - tr.t0) / 1000)} s` : 'pagehide no',
   ];

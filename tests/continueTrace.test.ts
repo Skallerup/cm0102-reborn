@@ -34,7 +34,13 @@ describe('continueTrace', () => {
     const txt = readContinueInterrupted(JSON.parse(raw).t0 + 40_000)!;
     expect(txt).toMatch(/^ContinueInterrupted: the page was reloaded 40 s into Continue Game \(main thread, from 2001-08-01, 2 days done \(at 2001-08-03\), saved 2001-08-02/);
     expect(txt).toContain('ios');
+    expect(txt).not.toContain('tab discarded');
     expect(readContinueInterrupted()).toBeNull();
+    h.ls.set('cm0102.running', raw);
+    try {
+      (globalThis as any).document.wasDiscarded = true;
+      expect(readContinueInterrupted(JSON.parse(raw).t0 + 40_000)).toContain('tab discarded');
+    } finally { delete (globalThis as any).document.wasDiscarded; }
   });
   it('fanen skjult + seneste fremdrift med fase (frosset/kasseret fane vs. regnetid)', () => {
     markContinue('2026-11-10', true);
