@@ -4,10 +4,7 @@
 const CREATING = 'cm0102.creating';
 const TRACE = 'cm0102.creating.trace';
 
-export interface NewGameTrace {
-  t0: number;
-  /** (9/12) tidspunktet for seneste fremdrift (trinskift/frac) – til vagten i readInterrupted (visibleStallMs) */
-  tp?: number;
+export interface NewGameTrace extends VisibilityTrace {
   size: string;
   /** [trin, starttidspunkt, seneste frac] */
   steps: [string, number, number][];
@@ -59,11 +56,14 @@ export function markNewGame(on: boolean, size = '', kind?: 'preview' | 'game'): 
   creatingChanged();
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
   const vis = () => {
-    if (!cur) return;
-    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); cur.hidden.push(hiddenAt); }
-    else if (hiddenAt) { cur.hiddenMs += Date.now() - hiddenAt; hiddenAt = 0; }
+    if (!cur || cur.leave) return;
+    const hidden = document.visibilityState === 'hidden', at = Date.now();
+    noteVisibility(cur, hidden, at);
+    if (hidden) { hiddenAt = at; cur.hidden.push(hiddenAt); }
+    else if (hiddenAt) { cur.hiddenMs += at - hiddenAt; hiddenAt = 0; }
     save();
   };
+  if (document.visibilityState === 'hidden') vis();
   const leave = (e: Event) => { if (cur) { cur.leave = cur.leave || Date.now(); cur.persisted = !!(e as PageTransitionEvent).persisted; save(); } };
   document.addEventListener('visibilitychange', vis);
   window.addEventListener('pagehide', leave);
@@ -100,7 +100,7 @@ export function allowSelfReload(reason: string, user = false): boolean {
 /** report = tegn på et reelt problem (se visibleStallMs); ellers vises kun banneret/databasestørrelsen, og der sendes ingen fejlmelding */
 export interface InterruptInfo { abandoned: boolean; text: string; report: boolean }
 
-import { STALL_MS, visibleStallMs } from './continueTrace';
+import { STALL_MS, noteVisibility, visibleStallMs, type VisibilityTrace } from './continueTrace';
 const sec = (ms: number) => Math.round(ms / 1000);
 
 /** læser (og rydder) markøren ved sidens start; null = ingen afbrudt oprettelse (eller ældre end 15 min) */
@@ -131,6 +131,7 @@ export function readInterrupted(now = Date.now(), dbSize = ''): InterruptInfo | 
   parts.push(`nav ${nav}`);
   const head = abandoned ? 'NewGameAbandoned' : 'NewGameInterrupted';
   const lastStep = tr?.steps[tr.steps.length - 1];
-  const report = !tr || visibleStallMs(tr.tp ?? lastStep?.[1] ?? tr.t0, tr.hidden[0] ?? 0, tr.leave || now) >= STALL_MS;
+  if (tr) tr.tp ??= lastStep?.[1];
+  const report = !tr || visibleStallMs(tr, tr.leave || now, tr.hidden[0]) >= STALL_MS;
   return { abandoned, report, text: `${head}: the page was ${abandoned ? 'left' : 'reloaded'} ${sec(now - at)} s into creating a new game (${parts.join(', ')})` };
 }

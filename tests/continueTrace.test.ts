@@ -38,12 +38,34 @@ describe('continueTrace', () => {
   });
   it('fanen skjult + seneste fremdrift med fase (frosset/kasseret fane vs. regnetid)', () => {
     markContinue('2026-11-10', true);
-    (globalThis as any).document.visibilityState = 'hidden'; h.fire('visibilitychange'); (globalThis as any).document.visibilityState = 'visible';
+    (globalThis as any).document.visibilityState = 'hidden'; h.fire('visibilitychange'); (globalThis as any).document.visibilityState = 'visible'; h.fire('visibilitychange');
     noteContinueDay('2026-11-11');
     const o = JSON.parse(h.ls.get('cm0102.running')!); o.th = o.t0; o.tp = o.t0 + 1000; // fremdrift efter skjult: stilstand regnes fra fremdriften
     endContinue(); h.ls.set('cm0102.running', JSON.stringify(o));
     const txt = readContinueInterrupted(o.t0 + 482_000)!;
     expect(txt).toMatch(/hidden 1x \(first at 0 s\), last progress at 1 s \(day\), pagehide no\)$/);
+  });
+  it('baggrundsfremdrift efter 31 s tæller ikke som 584 s synligt hæng; ny synlig stilstand tæller', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    const visibility = (state: string, at: number) => {
+      now.mockReturnValue(at);
+      (globalThis as any).document.visibilityState = state;
+      h.fire('visibilitychange');
+    };
+    try {
+      markContinue('2003-01-01', false);
+      noteContinueDay('2003-01-01', 0.1);
+      visibility('hidden', 131_000);
+      now.mockReturnValue(137_000);
+      noteContinueDay('2003-01-01', 0.23, 'contracts', 27, 167);
+      const saved = h.ls.get('cm0102.running')!;
+      expect(readContinueInterrupted(721_000)).toBeNull();
+      h.ls.set('cm0102.running', saved);
+      visibility('visible', 721_000);
+      expect(readContinueInterrupted(728_000)).toBeNull();
+      visibility('hidden', 742_000);
+      expect(readContinueInterrupted(850_000)).toContain('contracts 27/167');
+    } finally { now.mockRestore(); (globalThis as any).document.visibilityState = 'visible'; }
   });
   it('melderegel (9/12): kun stilstand >= 20 s mens fanen var synlig meldes', () => {
     const run = (mut: (t: any) => void, after: number) => {

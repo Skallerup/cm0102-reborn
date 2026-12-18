@@ -4,8 +4,7 @@
 // sidste gemte dato. Ingen motor-imports (errors.ts og forsiden bruger modulet).
 const KEY = 'cm0102.running';
 
-export interface ContinueTrace {
-  t0: number;
+export interface ContinueTrace extends VisibilityTrace {
   /** spildatoen ved start og den seneste færdige dag */
   from: string;
   at: string;
@@ -24,19 +23,28 @@ export interface ContinueTrace {
   leave: number;
   /** (5/12, "reloaded 482 s … +91 %, hidden 1x, pagehide no": regnede den, eller stod fanen frosset/kasseret?) tidspunktet (ms) for seneste
    *  fremdrift og dens fase (kampe i/n), og hvornår fanen første gang blev skjult – sekunderne i meldingen er vægtid fra start, ikke regnetid */
-  tp?: number;
   ph?: string;
   th?: number;
   mem: number | null;
   ua: string;
 }
 
-/** (9/12) Kun et tegn på et reelt problem meldes: seneste fremdrift (tp, ellers start) ligger >= 20 s før genindlæsning/forladelse, regnet kun
- *  til fanen første gang blev skjult efter fremdriften (en skjult fane er spillerens skift af app/fane – ikke et hæng). Genindlæsning eller forladelse
- *  få sekunder efter skjult/pagehide meldes aldrig. Delt med newGameTrace.ts. */
+/** Kun sammenhængende synlig stilstand efter sidste fremdrift tæller. Arbejderen kan fortsætte efter et appskift.
+ *  Bevar længste færdige stræk uden at gemme en liste over alle synlighedsskift. */
 export const STALL_MS = 20_000;
-export function visibleStallMs(progress: number, firstHidden: number, end: number): number {
-  return (firstHidden && firstHidden >= progress ? firstHidden : end) - progress;
+export interface VisibilityTrace {
+  t0: number;
+  tp?: number;
+  visibility?: { since: number; hidden: boolean; progress: number; longest: number };
+}
+export function visibleStallMs(tr: VisibilityTrace, end: number, firstHidden = 0): number {
+  const progress = tr.tp ?? tr.t0;
+  const v = tr.visibility;
+  if (!v) return Math.max(0, (firstHidden && firstHidden >= progress ? Math.min(firstHidden, end) : end) - progress);
+  return Math.max(v.progress === progress ? v.longest : 0, v.hidden ? 0 : end - Math.max(progress, v.since));
+}
+export function noteVisibility(tr: VisibilityTrace, hidden: boolean, now: number) {
+  tr.visibility = { since: now, hidden, progress: tr.tp ?? tr.t0, longest: visibleStallMs(tr, now) };
 }
 
 const get = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -62,7 +70,14 @@ export function markContinue(date: string, worker: boolean, why = ''): void {
   cur = { t0: Date.now(), from: date, at: date, days: 0, worker, ...(why ? { why } : {}), frac: 0, saved: '', heap0: h, heapMax: h, hidden: 0, leave: 0, mem: n.deviceMemory ?? null, ua: /iPhone|iPad|iPod/.test(n.userAgent ?? '') ? 'ios' : /Android/.test(n.userAgent ?? '') ? 'android' : /CrOS/.test(n.userAgent ?? '') ? 'chromeos' : 'other' };
   write();
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
-  const vis = () => { if (cur && document.visibilityState === 'hidden') { cur.hidden++; cur.th = cur.th || Date.now(); write(); } };
+  const vis = () => {
+    if (!cur || cur.leave) return;
+    const hidden = document.visibilityState === 'hidden', now = Date.now();
+    noteVisibility(cur, hidden, now);
+    if (hidden) { cur.hidden++; cur.th = cur.th || now; }
+    write();
+  };
+  if (document.visibilityState === 'hidden') vis();
   const leave = () => { if (cur) { cur.leave = cur.leave || Date.now(); write(); } };
   document.addEventListener('visibilitychange', vis);
   window.addEventListener('pagehide', leave);
@@ -107,7 +122,7 @@ export function readContinueInterrupted(now = Date.now()): string | null {
   let tr: ContinueTrace;
   try { tr = JSON.parse(raw) as ContinueTrace; } catch { return null; }
   if (!tr?.t0 || now - tr.t0 >= 30 * 60_000) return null;
-  if (visibleStallMs(tr.tp ?? tr.t0, tr.th ?? 0, tr.leave || now) < STALL_MS) return null;
+  if (visibleStallMs(tr, tr.leave || now, tr.th) < STALL_MS) return null;
   const head = tr.leave ? 'ContinueAbandoned' : 'ContinueInterrupted';
   const parts = [
     `${tr.worker ? 'worker' : `main thread${tr.why ? ` [${tr.why}]` : ''}`}`, `from ${tr.from}`, `${tr.days} days done (at ${tr.at}${tr.frac ? ` +${Math.round(tr.frac * 100)}%` : ''})`,

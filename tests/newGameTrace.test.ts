@@ -65,6 +65,7 @@ describe('newGameTrace', () => {
     markNewGame(true, 'normal'); noteNewGameStep('world', 0.1);
     (globalThis as any).document.visibilityState = 'hidden'; h.fire('visibilitychange');
     expect(readInterrupted(Date.now() + 90_000)!.report).toBe(false); // skjult lige efter fremdriften (appskift)
+    (globalThis as any).document.visibilityState = 'visible';
     markNewGame(true, 'normal'); noteNewGameStep('world', 0.1);
     h.fire('pagehide', { persisted: false });
     expect(readInterrupted(Date.now() + 90_000)!.report).toBe(false); // forladt straks
@@ -80,6 +81,23 @@ describe('newGameTrace', () => {
     expect(readInterrupted(Date.now(), 'normal')!.text).toContain('no trace');
     h.ls.set('cm0102.creating', String(Date.now() - 20 * 60_000));
     expect(readInterrupted()).toBeNull();
+  });
+  it('fremdrift i baggrunden og endnu et hurtigt appskift er ikke synlig stilstand', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    const visibility = (state: string, at: number) => {
+      now.mockReturnValue(at);
+      (globalThis as any).document.visibilityState = state;
+      h.fire('visibilitychange');
+    };
+    try {
+      markNewGame(true, 'normal');
+      visibility('hidden', 109_000);
+      now.mockReturnValue(111_000);
+      noteNewGameStep('players', 0.06);
+      visibility('visible', 190_000);
+      visibility('hidden', 194_000);
+      expect(readInterrupted(216_000)?.report).toBe(false);
+    } finally { now.mockRestore(); }
   });
   it('egen genindlæsning: spærres automatisk under oprettelsen, spillerens tilladt – begge i meldingen', () => {
     expect(allowSelfReload('preloadError')).toBe(true); // intet nyt spil i gang
