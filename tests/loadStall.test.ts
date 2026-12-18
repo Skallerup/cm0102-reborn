@@ -68,4 +68,31 @@ describe('første arbejder uden besked', () => {
     expect(isStallText((res as unknown as Error).message)).toBe(true);
     expect(w.dead).toBe(true);
   });
+
+  it('tavs anden arbejder: sidste fitness-besked fra første arbejder er ikke et svar', async () => {
+    const first = new SilentWorker() as unknown as Worker, second = new SilentWorker();
+    vi.stubGlobal('Worker', class { constructor() { return second; } });
+    const errors: Error[] = [];
+    runPhases({ opts: {} as never }, [['base'], ['fitness']], first, () => {}).catch(e => errors.push(e));
+    first.onmessage?.(new MessageEvent('message', { data: { type: 'progress', step: 'fitness', frac: 0.17 } }));
+    first.onmessage?.(new MessageEvent('message', { data: { type: 'handed' } }));
+    await vi.advanceTimersByTimeAsync(FIRST_MESSAGE_MS + 10_000);
+    expect(errors[0]).toMatchObject({ message: expect.stringMatching(/worker 2\/2: no first message/), memory: false });
+    expect(second.dead).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('en forsinket versionskontrol for trin 1 må ikke afbryde trin 2', async () => {
+    const check = Promise.withResolvers<Response>();
+    vi.stubGlobal('fetch', () => check.promise);
+    const first = new SilentWorker() as unknown as Worker, second = new SilentWorker() as unknown as Worker;
+    vi.stubGlobal('Worker', class { constructor() { return second; } });
+    const result = runPhases({ opts: {} as never }, [['base'], ['fitness']], first, () => {});
+    await vi.advanceTimersByTimeAsync(FIRST_MESSAGE_MS + 5000);
+    first.onmessage?.(new MessageEvent('message', { data: { type: 'handed' } }));
+    check.resolve(new Response(''));
+    await vi.advanceTimersByTimeAsync(5000);
+    second.onmessage?.(new MessageEvent('message', { data: { type: 'done', gz: new ArrayBuffer(8), saved: null } }));
+    await expect(result).resolves.toHaveProperty('gz');
+  });
 });

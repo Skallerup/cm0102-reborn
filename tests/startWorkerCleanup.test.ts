@@ -9,9 +9,46 @@ vi.mock('../src/online/errors', () => ({ reportError: vi.fn() }));
 vi.mock('../src/game/snapshot', () => ({}));
 vi.mock('../src/ui/customDb', () => ({}));
 
-import { createGameAsync, openStartWorld, runPhases } from '../src/ui/startGame';
+import { createGameAsync, FIRST_MESSAGE_MS, openStartWorld, runPhases } from '../src/ui/startGame';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+class TestWorker {
+  onmessage?: (e: MessageEvent) => void;
+  onerror?: (e: Event) => void;
+  terminate = vi.fn();
+  postMessage = vi.fn();
+  send(data: unknown) { this.onmessage?.(new MessageEvent('message', { data })); }
+}
+
+it('en tavs databasearbejder frigives efter synlig ventetid, så listerne kan hentes lokalt', async () => {
+  vi.useFakeTimers();
+  const w = new TestWorker();
+  vi.stubGlobal('Worker', class { constructor() { return w; } });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const result = openStartWorld('original', '3.9.68');
+  await vi.advanceTimersByTimeAsync(FIRST_MESSAGE_MS + 10_000);
+  expect(w.terminate).toHaveBeenCalledOnce();
+  expect((await result)?.full).toBe(world);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('forvarmning fejler før overdragelsen: giv spillet til en frisk arbejder', async () => {
+  vi.useFakeTimers();
+  const first = new TestWorker(), made: TestWorker[] = [];
+  vi.stubGlobal('Worker', class extends TestWorker { constructor() { super(); made.push(this); } });
+  const result = runPhases({ opts: {} as never }, [['base'], ['fitness']], first as unknown as Worker, () => {});
+  first.send({ type: 'trace', s: 'overdrager' });
+  made[0].onerror?.(new Event('error', { cancelable: true }));
+  first.send({ type: 'handed' });
+  expect(made[0].postMessage).not.toHaveBeenCalled();
+  expect(made[0].terminate).toHaveBeenCalledOnce();
+  expect(made[1].postMessage.mock.calls[0][0].from).toBeDefined();
+  made[1].send({ type: 'received' });
+  made[1].send({ type: 'done', gz: new ArrayBuffer(8), saved: null });
+  await expect(result).resolves.toHaveProperty('gz');
+  expect(vi.getTimerCount()).toBe(0);
+});
 
 it('en synkron kopifejl efterlader hverken en arbejder eller en tavshedsvagt', async () => {
   vi.useFakeTimers();

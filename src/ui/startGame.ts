@@ -96,13 +96,24 @@ export async function openStartWorld(db: Db, ver: OriginalVersion, size: DbSize 
     try { keep = localStorage.getItem('cm0102.ngKeepLoad') === '1'; } catch { /* ingen lagring */ }
     const w = new Worker(new URL('./newGameWorker.ts', import.meta.url), { type: 'module' });
     loader = w;
+    const guard = new SilenceGuard();
+    let heard = false;
+    let dog: ReturnType<typeof setInterval>;
     const slim = await new Promise<WorldData>((resolve, reject) => {
-      w.onmessage = (e: MessageEvent<import('./newGameWorker').NewGameMsg>) => { if (e.data.type === 'trace') { if (NG_TRACE) console.log(`ngtrace load: ${e.data.s}`); } else if (e.data.type === 'slim') resolve(e.data.slim); else if (e.data.type === 'error') reject(new Error(e.data.message)); };
+      dog = setInterval(() => {
+        if (guard.check() || (!heard && guard.quiet > FIRST_MESSAGE_MS)) reject(new Error(`worker load: ${heard ? 'no further messages' : 'no first message'}`));
+      }, 5000);
+      w.onmessage = (e: MessageEvent<import('./newGameWorker').NewGameMsg>) => {
+        heard = true; guard.heard();
+        if (e.data.type === 'trace') { if (NG_TRACE) console.log(`ngtrace load: ${e.data.s}`); }
+        else if (e.data.type === 'slim') resolve(e.data.slim);
+        else if (e.data.type === 'error') reject(new Error(e.data.message));
+      };
       w.onerror = (e) => reject(new Error(e.message || 'worker'));
       w.onmessageerror = () => reject(new Error('worker load: messageerror'));
       // (22/11) uden `keep` behøves kun listerne – arbejderen tolker ikke hele databasen (worldFetch.ts fetchSlimWorld)
       w.postMessage({ type: 'load', src, slimOnly: !keep } satisfies LoadJob);
-    });
+    }).finally(() => clearInterval(dog));
     w.onmessage = null; w.onerror = null; w.onmessageerror = null;
     // (hukommelse, iPhone 22/11) indlæsningens arbejder lukkes, når listerne er sendt: dens heap har JSON-tolkningens affald (svarets tekst, den
     // tolkede database), og den midlertidige verdens første trin oven i den gav nyt-spil-forløbets top (WebKit, Normal: 1,05–1,24 GB). Spillets
@@ -189,12 +200,14 @@ const unpackGap = () => { try { const v = localStorage.getItem('cm0102.ngUnpackG
 const newWorker = () => new Worker(new URL('./newGameWorker.ts', import.meta.url), { type: 'module' });
 /** (25/11) er siden fra en ældre udgivelse? Den udgivne forside peger på et andet hovedscript end siden her (som dayRunner.ts) – null = ukendt */
 async function staleBuild(): Promise<boolean | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
-    const html = await (await fetch('/', { cache: 'no-store' })).text();
+    const html = await (await fetch('/', { cache: 'no-store', signal: controller.signal })).text();
     const mine = [...document.querySelectorAll<HTMLScriptElement>('script[type=module][src]')].map((x) => new URL(x.src).pathname);
     const live = [...html.matchAll(/<script[^>]+type="module"[^>]+src="([^"]+)"/g)].map((m) => m[1]);
     return mine.length && live.length ? !live.some((u) => mine.includes(u)) : null;
-  } catch { return null; }
+  } catch { return null; } finally { clearTimeout(timeout); }
 }
 /** (24/11, "NewGameWorkerFailed: worker") arbejderen fejlede uden besked (onerror uden message – typisk et script, der ikke kunne hentes):
  *  fejlteksten får arbejderens nummer og trin, fejlens fil/linje, arbejderscriptets HTTP-status (404 = siden er fra en ældre udgivelse – de gamle
@@ -303,7 +316,8 @@ export const retryWithBytes = (e: unknown): boolean => {
 /** (test) kører trinene; `pre` = arbejderen til første trin */
 export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre: Worker | null, onProgress: (p: NewGameProgress) => void, signal?: AbortSignal): Promise<PhasesResult> {
   return new Promise<PhasesResult>((resolve, reject) => {
-    let cur: Worker | null = null, prev: Worker | null = null, nextW: Worker | null = null, done = false, started = false, step = '', frac = 0, cnt = 0, firstChecked = false;
+    let cur: Worker | null = null, prev: Worker | null = null, nextW: Worker | null = null, done = false, started = false, step = '', frac = 0, cnt = 0;
+    let firstReply: 'waiting' | 'checking' | 'heard' = 'waiting';
     const t0 = Date.now();
     const pool = poolMax(), early = senderMayClose(), gap = early ? phaseGap() : 0;
     // vagten: tiden uden besked (også hjerteslag) tælles kun, mens siden er synlig og timerne kører (en skjult/frosset fane drosler både arbejderen og timeren)
@@ -311,10 +325,16 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
     const dog = setInterval(() => {
       if (done) { clearInterval(dog); return; }
       const quiet = guard.check();
-      // (10/12) første arbejder uden en eneste besked (også ikke 'start'): script/chunk kunne ikke køre – forældet side eller tabt hentning
-      if (!started && cnt === 1 && !firstChecked && (guard.quiet > FIRST_MESSAGE_MS)) {
-        firstChecked = true;
-        void staleBuild().then((st) => { if (!started) fail(st ? new StaleBuildError('no first message (stale build)') : new Error(`worker 1/${stages.length}: no first message for ${Math.round(guard.quiet / 1000)} s (visible ${Math.round(guard.active / 1000)} s), step worker-start`)); });
+      // Hver arbejder melder 'start' før den pakker spillet ud. Hold den lokale
+      // vagt adskilt fra started (har nogen arbejder i forløbet svaret?).
+      if (firstReply === 'waiting' && guard.quiet > FIRST_MESSAGE_MS) {
+        const worker = cur;
+        firstReply = 'checking';
+        void staleBuild().then((st) => {
+          if (done || worker !== cur || firstReply !== 'checking') return;
+          const msg = `worker ${cnt}/${stages.length}: no first message for ${Math.round(guard.quiet / 1000)} s (visible ${Math.round(guard.active / 1000)} s), step worker-start`;
+          fail(st ? new StaleBuildError(`${msg} (stale build)`) : new Error(msg));
+        });
         return;
       }
       if (quiet) fail(Object.assign(new Error(`worker died: no message for ${Math.round(guard.quiet / 1000)} s (limit ${Math.round(guard.limit() / 1000)} s), ${cnt}/${stages.length} [${(stages[cnt - 1] ?? ['all']).join(' ')}] after ${Math.round((Date.now() - t0) / 1000)} s (visible ${Math.round(guard.active / 1000)} s), step ${step || 'none'} ${Math.round(frac * 100)}%`), { memory: true }));
@@ -322,7 +342,7 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
     const fail = (e: Error) => { if (done) return; done = true; clearInterval(dog); cur?.terminate(); cur = null; prev?.terminate(); prev = null; nextW?.terminate(); nextW = null; const pe = Object.assign(new PhasesError(e.message), { name: e.name, stack: e.stack, started, stale: !!(e as StaleBuildError).stale, memory: !!(e as PhasesError).memory || isMemoryText(e.message) }); reject(pe); };
     signal?.addEventListener('abort', () => fail(new DOMException('aborted', 'AbortError')));
     const start = (i: number, w: Worker, job: NewGameJob) => {
-      cur = w; cnt = i + 1; guard.heard();
+      cur = w; cnt = i + 1; firstReply = 'waiting'; guard.heard();
       // (2/12) sporet til NewGameInterrupted/-Abandoned: før arbejderens første besked stod 'step none' – nu 'worker-start' (arbejderen startet, endnu ingen besked)
       noteNewGameStep(i === 0 ? 'worker-start' : `worker-start-${i + 1}`, i / stages.length);
       const wStart = Date.now();
@@ -331,12 +351,21 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
       const ch = last ? null : new MessageChannel();
       w.onmessage = (e: MessageEvent<import('./newGameWorker').NewGameMsg>) => {
         const m = e.data;
-        if (done) return;
-        started = true; guard.heard();
+        if (done || cur !== w) return;
+        started = true; firstReply = 'heard'; guard.heard();
         // (2/12, hvert arbejderskift ~1 s i arbejderens opstart) den næste arbejder indlæses, mens denne regner (kun script og moduler, ingen data –
         // jobbet sendes først ved 'handed', efter at afsenderen er afsluttet, så pausen og heapen er som før); localStorage cm0102.ngPre=0 slår det fra
         if (!last && !nextW && m.type === 'trace' && m.s === 'overdrager' && prewarmOn()) {
-          try { nextW = newWorker(); } catch { /* valgfri forvarmning; prøv ved selve skiftet */ }
+          try {
+            const warm = newWorker();
+            nextW = warm;
+            // Scriptet kan fejle allerede inden 'handed'. Behold i så fald
+            // porten til en frisk arbejder. start() erstatter lytteren ved brug.
+            warm.onerror = (event) => {
+              event.preventDefault();
+              if (nextW === warm) { nextW = null; warm.terminate(); }
+            };
+          } catch { /* valgfri forvarmning; prøv ved selve skiftet */ }
         }
         if (m.type === 'beat') { /* hjerteslag (src/game/beat.ts) – kun vagten */ }
         else if (m.type === 'received') { prev?.terminate(); prev = null; }
