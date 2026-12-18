@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.204',
+    date: '2026-12-18',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "På 2026/27 får vinderen af den engelske ligacup nu sin UEFA Cup-plads, hvis klubben ikke allerede er kvalificeret. En spiller kan ikke længere spille ligacuppen for to klubber i samme sæson.", en: "In 2026/27 the English League Cup winner now receives its UEFA Cup place if not already qualified. A player can no longer represent two clubs in the League Cup in the same season." },
+    ],
+  },
+  {
     version: '0.48.203',
     date: '2026-12-18',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
