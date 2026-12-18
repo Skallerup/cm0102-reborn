@@ -21,7 +21,7 @@ const LOOKS = lookArg ? [lookArg] : ['klassisk', 'moderne'];
 const DEVICES = { iphone: devices['iPhone 13'], pixel: devices['Pixel 7'] };
 const DEVS = devArg ? [devArg] : ['iphone', 'pixel'];
 
-const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', env: { ...process.env, BROWSER: 'none' } });
+const server = spawn('npx', ['vite', '--config', 'scripts/e2e.vite.ts', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', env: { ...process.env, BROWSER: 'none' } });
 const stop = () => { try { server.kill(); } catch { /* ignorer */ } };
 process.on('exit', stop);
 for (let i = 0; i < 60; i++) {
@@ -121,12 +121,13 @@ async function run(devKey, look) {
     return true;
   };
   await page.route(/\/api\/account\?op=(config|prompt)/, (r) => r.fulfill({ json: r.request().url().includes('op=prompt') ? { ok: true } : { mail: true } }));
-  await page.addInitScript(({ theme }) => {
+  await page.addInitScript(({ theme, seed }) => {
+    window.__e2eSeed = seed;
     localStorage.setItem('cm0102.lang', 'en'); localStorage.setItem('cm0102.forceLogin', '1'); localStorage.setItem('cm-theme', theme);
     if (theme !== 'retro') localStorage.setItem('cm0102.modern', '1');
     localStorage.setItem('cm0102.mode', 'authentic'); localStorage.setItem('cm0102.db', 'original'); localStorage.setItem('cm0102.engine', 'original');
     sessionStorage.setItem('cm0102.play', '1');
-  }, { theme: look === 'klassisk' ? 'retro' : 'club' });
+  }, { theme: look === 'klassisk' ? 'retro' : 'club', seed: Number(process.env.E2E_SEED ?? 4242) });
   const tag = `${devKey}-${look}`;
   const report = { device: devKey, look, screens: {} };
   const gs = async (fn, arg) => { await page.waitForFunction(() => !!window.__cm && !!window.__cmNav, null, { timeout: 30000 }); return page.evaluate(fn, arg); };
@@ -220,6 +221,20 @@ async function run(devKey, look) {
   });
 
   const star = await gs(() => { const g = window.__cm.gs(); return Object.values(g.players).filter((p) => p.club === g.userClub).sort((a, b) => b.ca - a.ca)[0]?.id; });
+  if (look === 'klassisk' && devKey === 'iphone') await step('installationsforslag', async () => {
+    // Samme hændelse som ved første gem, uafhængigt af hvornår autosave er færdig.
+    await page.evaluate(() => window.dispatchEvent(new Event('cm-saved')));
+    const tip = page.getByTestId('install-tip');
+    await tip.waitFor({ timeout: 5000 });
+    await shot('install-tip');
+    for (const sel of ['.cx-mob-menu', '.cx-continue']) {
+      await page.locator(`.cx-side > ${sel}`).tap({ trial: true, timeout: 3000 });
+    }
+    await page.tap('.cx-mob-menu');
+    await page.waitForSelector('.cx-mobmenu .cx-gopt', { timeout: 3000 });
+    await page.tap('.cx-mob-menu');
+    await tip.locator('.consent-no').tap();
+  });
   const screens = [
     ['inbox', { name: 'inbox' }], ['squad', { name: 'squad' }], ['tactics', { name: 'tactics' }], ['player', { name: 'player', id: star }],
     ['club', { name: 'club' }], ['competitions', { name: 'competitions' }], ['transfers', { name: 'transfers' }], ['finances', { name: 'board' }],
@@ -228,6 +243,16 @@ async function run(devKey, look) {
   for (const [label, route] of screens) await step(`skærm ${label}`, async () => {
     await go(route);
     await shot(label);
+    if (look === 'klassisk' && label === 'transfers') {
+      const btn = page.locator('.cx-listpanel .btn-col button.cx-rowbtn').first();
+      const box = await btn.boundingBox();
+      if (!box || box.width < 32 || box.height < 32) throw new Error(`ønskeliste: ${JSON.stringify(box)}`);
+      const title = await btn.getAttribute('title');
+      await btn.tap();
+      if (await btn.getAttribute('title') === title) throw new Error('ønskelisten reagerede ikke på tryk');
+      await btn.tap();
+      if (await btn.getAttribute('title') !== title) throw new Error('ønskelisten blev ikke gendannet');
+    }
     // lang skærm: ét billede mere efter rul, så bunden også ses (knapper nederst)
     await page.evaluate(() => { for (const el of document.querySelectorAll('.cx-main, .main, main')) el.scrollTo?.(0, 99999); window.scrollTo(0, 99999); });
     await shot(`${label}-bund`, { folded: await page.evaluate(() => document.querySelector('.shell')?.hasAttribute('data-fold') ?? false) });
@@ -235,16 +260,24 @@ async function run(devKey, look) {
 
   // klassisk: Game Options-menuen i sidebjælken, Competitions-menuen og Continue Game
   if (look === 'klassisk') {
-    await step('Game Options-menu (sidebjælke)', async () => {
+    await step('Game Options-menu', async () => {
       await go({ name: 'inbox' });
+      await page.tap('.cx-mob-menu');
       await page.tap('.cx-side .cx-gopt');
+      await page.waitForSelector('.cx-mobmenu [role=menu]', { timeout: 3000 });
       await shot('game-options-menu');
-      await page.keyboard.press('Escape');
+      const last = page.locator('.cx-mobmenu [role=menu] button').last();
+      await last.scrollIntoViewIfNeeded({ timeout: 3000 });
+      await shot('game-options-menu-bund');
+      await last.tap({ trial: true, timeout: 3000 });
+      await page.tap('.cx-mob-menu');
     });
     await step('Competitions-menu', async () => {
+      await page.tap('.cx-mob-menu');
       await page.locator('.cx-side').getByRole('button', { name: 'Competitions', exact: true }).tap();
+      await page.waitForSelector('.cx-mobmenu [role=menu]', { timeout: 3000 });
       await shot('competitions-menu');
-      await page.keyboard.press('Escape');
+      await page.tap('.cx-mob-menu');
     });
     await step('Continue Game', async () => {
       await go({ name: 'inbox' });
@@ -292,30 +325,41 @@ async function run(devKey, look) {
   const fastForward = () => page.evaluate(async () => { const c = window.__cm; const g = c.gs(); const f = Object.values(g.fixtures).filter((x) => x.home === g.userClub || x.away === g.userClub).sort((a, b) => a.date.localeCompare(b.date))[0]; if (!f) return; const days = Math.round((Date.parse(f.date) - Date.parse(g.date)) / 864e5) - 1; if (days > 0) await c.advance(days); const g2 = c.gs(); const me = g2.clubs[g2.userClub]; me.sqnDue = undefined; me.euroDue = undefined; for (const n of g2.news) n.read = true; });
   await step('kamp', async () => {
     // Continue Game-trinnet ovenfor har startet en kørsel: vent på den, før der spoles (ellers sidder kørslen fast på 2 %)
-    await page.waitForSelector('.cx-running', { state: 'detached', timeout: 180000 }).catch(() => {});
+    await page.waitForSelector('.cx-running', { state: 'detached', timeout: 180000 });
     await fastForward(); await fastForward(); await clearInjuries();
+    // Ægte spil starter uden opstilling. Udtag holdet som i skrivebordstesten.
+    if (look === 'klassisk') await page.evaluate(async () => {
+      const g = window.__cm.gs();
+      const { pickLineup } = await import('/cm0102-reborn/src/game/tactics.ts');
+      const ps = Object.values(g.players).filter(p => p.club === g.userClub && p.number);
+      Object.assign(g.tactic, pickLineup(ps, g.tactic.slots));
+      if (g.tactic.lineup.filter(Boolean).length !== 11) throw new Error('mangler spillere til kamp');
+    });
     const kick = await page.evaluate((l) => window.__cm.t(l ? 'cl.mt.kickoff' : 'match.kickoff'), look === 'klassisk');
     const labels = await page.evaluate(() => [window.__cm.t('top.toTheMatch'), window.__cm.t('top.toMatch'), window.__cm.t('cl.continue'), window.__cm.t('top.continue')].filter(Boolean));
     // klassisk: en skadet spiller giver Team Selection (OK → truppen) – vis den én gang
     let injured = look === 'klassisk' ? await page.evaluate(() => { const g = window.__cm.gs(); const id = g.tactic?.lineup[3]; if (!id) return 0; g.players[id].injury = { key: 'hamstring', days: 60 }; return id; }) : 0;
     const selHead = await page.evaluate(() => window.__cm.t('cl.mt.teamSel'));
     for (let i = 0; i < 120; i++) {
-      await page.waitForSelector('.cx-running', { state: 'detached', timeout: 120000 }).catch(() => {});
+      await page.waitForSelector('.cx-running', { state: 'detached', timeout: 120000 });
+      const hint = page.getByTestId('persist-hint').getByRole('button');
+      if (await hint.isVisible()) await hint.tap();
       if (await page.getByRole('button', { name: kick }).first().isVisible().catch(() => false)) break;
       await page.locator('.cx-confirm').waitFor({ timeout: 600 }).catch(() => {});
       const yes = page.locator('.cx-confirm button.primary');
       if (await yes.isVisible().catch(() => false)) {
         if (await page.locator('.cx-confirm .cx-subtitle', { hasText: selHead }).isVisible().catch(() => false)) {
-          if (injured) await shot('team-selection');
-          await yes.tap().catch(() => {});
+          if (!injured) throw new Error(`Team Selection: ${await page.locator('.cx-confirm').innerText()}`);
+          await shot('team-selection');
+          await yes.tap();
           await clearInjuries(); injured = 0;
           await page.waitForTimeout(400); continue;
         }
-        await yes.tap().catch(() => {}); await page.waitForTimeout(400); continue;
+        await yes.tap(); await page.waitForTimeout(400); continue;
       }
       if (await answerBlocking()) continue;
       let clicked = false;
-      for (const l of labels) { const b = page.getByRole('button', { name: l, exact: false }).first(); if (await b.isVisible().catch(() => false)) { await b.tap().catch(() => {}); clicked = true; break; } }
+      for (const l of labels) { const b = page.getByRole('button', { name: l, exact: false }).first(); if (await b.isVisible()) { await b.tap({ timeout: 5000 }); clicked = true; break; } }
       if (!clicked) await go({ name: 'match' });
       if (i % 15 === 14) console.log('    kamp-spor', i, await page.evaluate(() => { const g = window.__cm.gs(); return `${g.date} pending=${!!g.pendingFixture} confirm=${!!document.querySelector('.cx-confirm')} running=${!!document.querySelector('.cx-running')} knapper=${[...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.innerText.trim().slice(0, 14)).slice(0, 14).join('|')}`; }));
       await page.waitForTimeout(400);
@@ -328,13 +372,14 @@ async function run(devKey, look) {
     if (look === 'klassisk') {
       for (const n of ['Match Stats', 'Action Zones', 'Match Report', 'Player Ratings', 'Latest Scores', 'League Table']) {
         const b = page.getByRole('button', { name: n, exact: true }).first();
-        if (await b.isVisible().catch(() => false)) { await b.tap().catch(() => {}); await shot(`kamp-${n}`); }
+        if (await b.isVisible()) { await b.tap(); await shot(`kamp-${n}`); }
       }
-      const tac = page.locator('.cx-side > button.cx-sbtn', { hasText: 'Tactics' }).first();
-      if (await tac.isVisible().catch(() => false)) { await tac.tap().catch(() => {}); await page.waitForSelector('.cx-mt-tools', { timeout: 20000 }).catch(() => {}); await shot('kamp-taktik'); }
+      await page.locator('.cx-side-match .cx-mt-tac', { hasText: 'Arsenal' }).tap({ timeout: 5000 });
+      await page.waitForSelector('.cx-mt-tools', { timeout: 20000 });
+      await shot('kamp-taktik');
     }
     const toEnd = page.getByRole('button', { name: await page.evaluate(() => window.__cm.t('match.toEnd')) });
-    const doneSel = look === 'klassisk' ? page.locator('.cx-side .cx-continue.continue') : page.getByRole('button', { name: await page.evaluate(() => window.__cm.t('match.continue')) }).first();
+    const doneSel = look === 'klassisk' ? page.locator('.cx-side-match .cx-continue.continue') : page.getByRole('button', { name: await page.evaluate(() => window.__cm.t('match.continue')) }).first();
     for (let i = 0; i < 60 && !(await doneSel.isVisible().catch(() => false)); i++) {
       if (await page.locator('.cx-foot .cx-mt-cancel').isVisible().catch(() => false)) { await page.locator('.cx-foot .cx-mt-cancel').tap().catch(() => {}); await page.waitForTimeout(200); const y2 = page.locator('.cx-confirm button.primary'); if (await y2.isVisible().catch(() => false)) await y2.tap().catch(() => {}); }
       if (look === 'klassisk') await page.keyboard.press('e');
@@ -343,6 +388,7 @@ async function run(devKey, look) {
       if (await resume.isVisible().catch(() => false)) await resume.tap().catch(() => {});
       await page.waitForTimeout(500);
     }
+    await doneSel.waitFor({ state: 'visible', timeout: 10000 });
     await shot('kamp-slut');
     if (look === 'klassisk') await page.locator('.cx-side .cx-continue').tap({ timeout: 10000 });
     else await page.getByRole('button', { name: await page.evaluate(() => window.__cm.t('match.continue')) }).first().tap({ timeout: 10000 });

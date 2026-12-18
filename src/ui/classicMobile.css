@@ -6,6 +6,11 @@
 
 @media (max-width: 860px) and (min-height: 501px) {
   :root[data-skin='retro'] { --cx-bar: 98px; }
+  /* Efter første gem: giv installationsforslaget sin egen række over spillet.
+     Bundbjælken bliver stående, også når teksten fylder flere linjer. */
+  #root:has(> .shell.cx):has(> .install-tip) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  #root:has(> .install-tip) > .shell.cx { flex: 1; min-height: 0; }
+  #root:has(> .shell.cx) > .consent.install-tip { position: static; z-index: auto; order: -1; width: 100%; max-height: 35%; overflow-y: auto; }
   .shell.cx { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; }
   .shell.cx .main { grid-row: 1; grid-column: 1; }
   .shell.cx .cx-foot { grid-row: 2; grid-column: 1; padding-bottom: 4px; }
@@ -143,6 +148,10 @@
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th):not(.btn-col) { max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-inf { max-width: 30px; font-size: 10px; padding: 0 1px; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl td.col-inf > * { min-width: 0; width: 100%; padding: 0 1px; font-size: 10px; }
+  /* En tom ønskelisteknap blev kun 6 px bred i kolonnen med width: 1%. */
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl td.btn-col > button.cx-rowbtn[title],
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl td.col-inf > button.cx-inf { min-width: 32px; min-height: 32px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl td.col-inf:has(> button.cx-inf) { max-width: none; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-based { max-width: 62px; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-pos { max-width: 52px; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-val { max-width: 46px; }
@@ -265,7 +274,7 @@
 /* afskåret tekst (ellipsis) → ombrydes: Training-position, International → Results (turnering · runde), Find-listernes ligenavne */
 @media (max-width: 860px) and (min-height: 501px) {
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th):is(.col-pos, .c-cyan):not(.btn-col) { white-space: normal; overflow: visible; text-overflow: clip; max-width: none; line-height: 1.1; }
-  :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-pos { max-width: 64px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-pos:not(.btn-col) { max-width: 64px; overflow-wrap: anywhere; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl td { vertical-align: middle; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-val { max-width: 60px; }
   /* Træning og søgning: lange navne, klubber og lande må ikke ende i "…". */

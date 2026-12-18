@@ -759,7 +759,12 @@ export function CxDrop({ label, items, align = 'left', className = '', btn, care
     const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     // en fast liste hører til knappen: ruller siden/kolonnen bag den, lukker den (ellers svæver den løsrevet)
-    const scrolled = (e: Event) => { if (fixed && !ref.current?.contains(e.target as Node)) setOpen(false); };
+    const scrolled = (e: Event) => {
+      if (!fixed || ref.current?.contains(e.target as Node)) return;
+      // I mobilens åbne menuark er listen statisk og ruller med knappen.
+      if (e.target === ref.current?.closest('.cx-mob-open > .cx-mobmenu')) return;
+      setOpen(false);
+    };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', esc);
     // en besked/dialog (Team Selection, Please Confirm …) eller optaget-tilstand, der dukker op, mens listen er åben, lukker den
