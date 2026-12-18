@@ -14,21 +14,42 @@ let crowdWanted = false;
 /** den lange lyd, der spiller nu (en ny lang lyd afløser den – korte spark og fløjt lægges ovenpå) */
 let current: { src: AudioBufferSourceNode; gain: GainNode; prio: number; until: number } | null = null;
 
-// browsere (især Safari) starter først lyd efter et klik: lås op ved første tryk på siden
-if (typeof window !== 'undefined') {
-  const unlock = () => { if (matchSound()) { const c = ac(); if (c?.state === 'running') { window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true); } } };
+// Safari kan afvise resume() asynkront, også efter tidligere afspilning.
+// Vent i så fald på et nyt tryk i stedet for at prøve for hver kommentar.
+let waitForInput = false;
+function listenForInput() {
   window.addEventListener('pointerdown', unlock, true);
   window.addEventListener('keydown', unlock, true);
 }
+function unlock() {
+  if (!matchSound()) return;
+  waitForInput = false;
+  void ready().then(c => { if (c && crowdWanted && !crowd) startCrowd(); });
+}
+if (typeof window !== 'undefined') listenForInput();
 
 function ac(): AudioContext | null {
   if (!matchSound()) return null;
   try {
     ctx ??= new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    if (ctx.state === 'suspended') void ctx.resume();
     if (!out) { out = ctx.createGain(); out.gain.value = 0.9; out.connect(ctx.destination); }
     return ctx;
   } catch { return null; }
+}
+
+async function ready() {
+  const c = ac();
+  if (!c || waitForInput) return null;
+  if (c.state !== 'running') {
+    waitForInput = true;
+    listenForInput();
+    try { await c.resume(); } catch { return null; }
+    if (c.state as AudioContextState !== 'running') return null;
+    waitForInput = false;
+  }
+  window.removeEventListener('pointerdown', unlock, true);
+  window.removeEventListener('keydown', unlock, true);
+  return c;
 }
 
 function load(name: string): Promise<AudioBuffer | null> {
@@ -53,12 +74,10 @@ export function preloadMatchSounds() {
 const playing = new Set<AudioBufferSourceNode>();
 let epoch = 0;
 export function playSample(name: string, prio = 1, volume = 1, layer = false) {
-  const c = ac();
-  if (!c || !out) return;
   const my = epoch;
-  void load(name).then((buf) => {
+  void Promise.all([ready(), load(name)]).then(([c, buf]) => {
     // en lyd, der blev hentet, efter at kampens lyde blev stoppet, spilles ikke
-    if (!buf || !out || !matchSound() || my !== epoch) return;
+    if (!c || !buf || !out || !matchSound() || my !== epoch) return;
     // layer: et eget lag (tilskuersange), der hverken afbryder eller afbrydes af kommentarens lyde
     const short = layer || buf.duration < 1.2;
     const now = c.currentTime;
@@ -87,10 +106,9 @@ export function stopMatchSounds() { stopCrowd(); stopAll(); }
 /** Tilskuerbrus (originalens fxloop2) i løkke, så længe kampen kører */
 export function startCrowd() {
   crowdWanted = true;
-  const c = ac();
-  if (!c || crowd || !out) return;
-  void load('fxloop2').then((buf) => {
-    if (!buf || crowd || !crowdWanted || !out) return;
+  if (crowd) return;
+  void Promise.all([ready(), load('fxloop2')]).then(([c, buf]) => {
+    if (!c || !buf || crowd || !crowdWanted || !out || !matchSound()) return;
     const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
     const gain = c.createGain(); gain.gain.value = 0.0001;
     gain.gain.exponentialRampToValueAtTime(0.55, c.currentTime + 1.5);
