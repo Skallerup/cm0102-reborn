@@ -7,7 +7,8 @@ import { createGame, type WorldData } from '../src/game/newgame';
 import { loadOrCreate } from './lib/snapshot';
 import { continueGame, quickPlayUserMatch } from '../src/game/sim';
 import { applyAction } from '../src/game/actions';
-import { gs, squad, squadIds } from '../src/game/state';
+import { gs, indexSnapshot, squad } from '../src/game/state';
+import { checkSeasons, checkSquads } from './lib/soakChecks';
 import { offerLive, offerOpen } from '../src/game/offerLive';
 import { isHumanClub } from '../src/game/humans';
 import { ageOn } from '../src/game/dates';
@@ -18,6 +19,7 @@ import { da } from '../src/i18n/da';
 const snap = process.argv.includes('--snap');
 const argv = process.argv.filter((a) => a !== '--snap');
 const seasons = Number(argv[2] ?? 5);
+if (!Number.isSafeInteger(seasons) || seasons < 1) throw Error('Angiv et positivt helt antal sæsoner');
 const file = argv[3] ?? 'public/data/world.json';
 const clubName = argv[4];
 const world = readWorld(file);
@@ -72,9 +74,7 @@ function check(label: string) {
     if (p.club && ageOn(p.dob, g.date) > 42) old++;
   }
   // hver spiller står i præcis én trup (squadIds = hans klubs liste), og intet åbent bud med et menneske som part står til en klub, han har forladt
-  const inSquads = new Map<number, number>();
-  for (const c of Object.values(g.clubs)) for (const id of squadIds(c.id)) if (g.players[id]?.club === c.id) inSquads.set(id, (inSquads.get(id) ?? 0) + 1);
-  for (const [id, n] of inSquads) if (n > 1) err(`${label}: ${g.players[id].last} står i ${n} trupper`);
+  checkSquads(g.players, g.clubs, indexSnapshot().sq, (why) => err(`${label}: ${why}`));
   for (const o of g.offers) {
     if (!offerOpen(o) || offerLive(g, o)) continue;
     const p = g.players[o.player];
@@ -100,9 +100,10 @@ function check(label: string) {
 
 check('start');
 const t0 = Date.now();
-const end = g.season + seasons;
-let days = 0, lastSeason = g.season, jobs = 0;
-while (g.season < end && days++ < 400 * seasons) {
+const first = g.season, end = first + seasons;
+let days = 0, lastSeason = first, jobs = 0, changes = 0;
+while (g.season < end && days < 400 * seasons) {
+  days++;
   let r;
   // fyret: tag det første jobtilbud (ellers søg en ledig stilling), så hele perioden spilles med en klub
   if (!g.userClub) {
@@ -114,6 +115,8 @@ while (g.season < end && days++ < 400 * seasons) {
   try { r = continueGame(); if (r.match !== undefined) quickPlayUserMatch(); }
   catch (e) { err(`${g.date}: undtagelse ${(e as Error).stack?.split('\n').slice(0, 3).join(' | ')}`); break; }
   if (g.season !== lastSeason) {
+    changes++;
+    if (g.season !== lastSeason + 1) err(`${g.date}: sæson sprang fra ${lastSeason} til ${g.season}`);
     lastSeason = g.season;
     check(`sæson ${g.season}`);
     // sæsonens afslutning: mestre, pokalvindere, europæiske vindere og priser
@@ -123,10 +126,12 @@ while (g.season < end && days++ < 400 * seasons) {
     if (!g.manager.history.length && g.season > end - seasons + 1) warn(`sæson ${g.season}: managerens historik er tom`);
   }
 }
+const incomplete = checkSeasons(first, seasons, g.season, changes);
+if (incomplete) err(`${g.date}: ${incomplete}`);
 console.log(`\njob efter fyring: ${jobs}`);
-console.log(`\n${seasons} sæsoner på ${Math.round((Date.now() - t0) / 1000)} s`);
-const spam = Object.entries(newsCount).filter(([, v]) => v / seasons > 60).sort((a, b) => b[1] - a[1]);
-if (spam.length) warn(`mange nyheder pr. sæson: ${spam.map(([k, v]) => `${k} ${Math.round(v / seasons)}`).join(', ')}`);
+console.log(`\n${changes}/${seasons} sæsonskifter efter ${days} trin på ${Math.round((Date.now() - t0) / 1000)} s`);
+const spam = Object.entries(newsCount).filter(([, v]) => changes && v / changes > 60).sort((a, b) => b[1] - a[1]);
+if (spam.length) warn(`mange nyheder pr. sæson: ${spam.map(([k, v]) => `${k} ${Math.round(v / changes)}`).join(', ')}`);
 console.log(`nyhedstyper set: ${Object.keys(newsCount).length}`);
 if (process.env.NEWS_KEYS) console.log('NEWSKEYS ' + JSON.stringify(newsCount));
 for (const w2 of warns) console.log(`⚠ ${w2}`);
