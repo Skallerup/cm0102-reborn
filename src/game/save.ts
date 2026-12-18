@@ -490,10 +490,9 @@ export function forceMultiplayerAuthentic(g: GameState) {
   if (g.humans?.length && !modernEnabledHere() && legacyExtended(g)) { g.options.mode = 'authentic'; g.options.rules = 'classic'; }
 }
 
-/** spillet er startet med den nuværende kode til den originale database (newgame.ts CM_SAVE_VER – indført 17/11, efter alle engangsrettelserne
- *  nedenfor): rettelserne hører til ældre gemte spil og må ikke røre det (ellers spiller et gemt og indlæst spil ikke videre som det samme spil:
- *  cashRound rundede værdierne, reserveSplit og injuryWave ændrede trupperne, og Conference League kom ind i 2001/02) */
-const currentSave = (g: GameState) => (g.cmSaveVer ?? 0) >= 1;
+/** Rettelserne fra før CM_SAVE_VER må ikke ændre et nyt spil ved genindlæsning. 2026/27 manglede versionsmærket,
+ *  men cmNum findes kun i spil startet fra 8/12 med originalens trøjenumre, efter disse rettelser. */
+const currentSave = (g: GameState) => (g.cmSaveVer ?? 0) >= 1 || g.cmNum === 1;
 
 /** Spillerrapport #32 (Johan Mangfors: forsvarer med Left/Right/Centre = 1): spil startet før 9/11-2026 (a94f63f2) fik databasens positioner
  *  uden originalens reparation ved spilstarten (sub_535a80 0x536f01–0x5374f4, playerInit.ts repairPositions). En tredjedel af 3.9.60-

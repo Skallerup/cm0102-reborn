@@ -389,7 +389,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   let rows: WorldData['players'] = world.players;
   const rtOf = (id: number) => cm?.ratings[id] ?? extraRt[id];
   if (cmStartGame && cmTrim?.pct === 0.01) g.cmMaxMem = true;
-  if (cmStartGame && season < 2020 && !o.preview) g.cmSaveVer = CM_SAVE_VER;
+  if (cmStartGame && !o.preview) g.cmSaveVer = CM_SAVE_VER;
   // (2/12) fremdriftsbjælken gennem spillerne (højst hvert 250. ms; rører intet i spillet) – før stod den stille hele trinnet (~1 s, 8+ s på en telefon)
   let pgT = 0, pgN = 0;
   // de rækker, spillet opretter som spillere
