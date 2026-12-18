@@ -11,6 +11,8 @@ const h = vi.hoisted(() => {
 import { hardReload, lazyRetry, reloadOnce, resetReloadingForTest } from '../src/ui/lazyLoad';
 import { markNewGame } from '../src/online/newGameTrace';
 import { endContinue, markContinue } from '../src/online/continueTrace';
+import { applyUpdate } from '../src/ui/UpdateToast';
+vi.mock('../src/game/save', () => ({ flushForReload: async () => true }));
 
 // React.lazy gemmer fabrikken i _payload._result; kald den direkte
 const run = (c: any) => c._payload._result() as Promise<{ default: unknown }>;
@@ -18,6 +20,41 @@ const settled = (p: Promise<unknown>) => Promise.race([p.then(() => 'done'), new
 
 describe('lazyRetry', () => {
   beforeEach(() => { (globalThis as any).sessionStorage.clear(); h.reload.mockClear(); h.replace.mockClear(); resetReloadingForTest(); });
+  it.each(['offline', 'færdig dag', 'færdigt nyt spil', 'uændret'])('automatisk opdatering efter skift af service worker: %s', async mode => {
+    let swap!: () => void;
+    const net = { onLine: true, serviceWorker: {
+      getRegistration: () => new Promise(() => {}),
+      addEventListener: (_: string, fn: () => void) => { swap = fn; },
+      removeEventListener() {},
+    } };
+    vi.stubGlobal('navigator', net);
+    try {
+      const updating = applyUpdate(false);
+      if (mode === 'offline') net.onLine = false;
+      if (mode === 'færdig dag') { markContinue('2001-12-21', true); endContinue(); }
+      if (mode === 'færdigt nyt spil') { markNewGame(true, 'maximum', 'game'); markNewGame(false); }
+      swap();
+      expect(await updating).toBe(mode === 'uændret');
+      expect(h.reload).toHaveBeenCalledTimes(mode === 'uændret' ? 1 : 0);
+      expect(h.replace).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('oprydning må ikke afregistrere eller slette offlinefiler efter Fortsæt', async () => {
+    const unregister = vi.fn(), remove = vi.fn();
+    const regs = Promise.withResolvers<{ unregister: typeof unregister }[]>();
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistrations: () => regs.promise } });
+    vi.stubGlobal('caches', { keys: async () => ['offline'], delete: remove });
+    try {
+      expect(reloadOnce('lazyLoad')).toBe(true);
+      markContinue('2001-12-21', true);
+      endContinue();
+      regs.resolve([{ unregister }]);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(unregister).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+      expect(h.replace).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('gyldigt modul går uændret igennem', async () => {
     const C = () => null;
     expect((await run(lazyRetry(() => Promise.resolve({ default: C })))).default).toBe(C);

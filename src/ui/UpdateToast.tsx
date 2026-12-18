@@ -5,8 +5,7 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { notifyUser } from './notify';
 import { allowSelfReload, creatingNewGame } from '../online/newGameTrace';
-import { continueRunning } from '../online/continueTrace';
-import { hardReload, markSelfReload, takeReloadSlot } from './lazyLoad';
+import { autoReloadGuard, hardReload, markSelfReload, takeReloadSlot } from './lazyLoad';
 import { newBuildAvailable, remoteVersionSeen, CHECK_GAP_MS } from './versionCheck';
 import { runUpdate, verifyAfterReload, type SwLike } from './swUpdate';
 
@@ -27,7 +26,8 @@ export async function applyUpdate(user: boolean): Promise<boolean> {
   if (applying) return applying;
   if (!allowSelfReload(user ? 'updateToast' : 'updateAuto', user)) return false;
   // (6/12, iPhone: genindlæst 1–6 s inde i Continue) aldrig automatisk midt i Continue Game – næste koldstart tager den nye version
-  if (!user && continueRunning()) return false;
+  const canReload = user ? () => true : autoReloadGuard();
+  if (!canReload()) return false;
   if (!user && !takeReloadSlot()) return false;
   const kind = user ? 'updateToast' : 'updateAuto';
   // Forsiden kan mangle spilbundlen efter en udgivelse. Er spillet åbent,
@@ -38,7 +38,7 @@ export async function applyUpdate(user: boolean): Promise<boolean> {
   applying = runUpdate(typeof navigator !== 'undefined' ? (navigator.serviceWorker as unknown as SwLike | undefined) : undefined,
     () => hardReload(kind, user), () => { markSelfReload(`${kind}Swap`); location.reload(); },
     user ? 2500 : undefined, Promise.race([saved, guard]),
-    () => user || (!continueRunning() && !creatingNewGame()));
+    canReload);
   try { return await applying; } finally { clearTimeout(timeout); applying = undefined; }
 }
 
@@ -86,7 +86,10 @@ export function UpdateToast() {
     return () => { window.removeEventListener('cm-sw-update', on); window.removeEventListener('cm-creating', tick); };
   }, []);
   // efter et opdateringsforsøg: viser /build.json stadig en nyere sha, ryddes SW + caches én gang (swUpdate.ts)
-  useEffect(() => { void verifyAfterReload(() => newBuildAvailable(true), () => hardReload('updateVerify', false)); }, []);
+  useEffect(() => {
+    const safe = autoReloadGuard();
+    if (safe()) void verifyAfterReload(() => newBuildAvailable(true), () => safe() && hardReload('updateVerify', false));
+  }, []);
   // versionstjek: ved åbning (også ved Continue Game – AppPage monterer toasten), når fanen bliver synlig og hver 10. minut; højst hver 10. minut i alt
   useEffect(() => {
     const check = () => { if (document.visibilityState === 'visible') void newBuildAvailable().then((n) => { if (n) { staleBuildNotice(); try { void navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {}); } catch { /* ingen SW */ } } }); };

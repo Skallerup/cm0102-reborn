@@ -55,6 +55,7 @@ export function markNewGame(on: boolean, size = '', kind?: 'preview' | 'game'): 
     release?.(); release = undefined;
     cur = null; creatingChanged(); return;
   }
+  noteGameStart();
   release ??= holdTrace(CREATING);
   const now = Date.now();
   cur = { t0: now, size, steps: [], hidden: [], hiddenMs: 0, leave: 0, persisted: false, ...env(), ...(kind ? { kind } : {}) };
@@ -107,7 +108,7 @@ export function allowSelfReload(reason: string, user = false): boolean {
 /** report = tegn på et reelt problem (se visibleStallMs); ellers vises kun banneret/databasestørrelsen, og der sendes ingen fejlmelding */
 export interface InterruptInfo { abandoned: boolean; text: string; report: boolean }
 
-import { STALL_MS, discardedTab, noteVisibility, visibleStallMs, type VisibilityTrace } from './continueTrace';
+import { STALL_MS, discardedTab, noteGameStart, noteVisibility, visibleStallMs, type VisibilityTrace } from './continueTrace';
 const sec = (ms: number) => Math.round(ms / 1000);
 
 /** læser (og rydder) markøren ved sidens start; null = ingen afbrudt oprettelse (eller ældre end 15 min) */

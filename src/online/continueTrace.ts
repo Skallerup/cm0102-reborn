@@ -76,8 +76,15 @@ function heapMB(): number | null {
   } catch { return null; }
 }
 
+// Et helt Fortsæt eller Nyt spil kan nå at afslutte, mens en automatisk
+// opdatering venter. Det tidligere gem dækker så ikke længere spillet.
+let activity = 0;
+export const gameActivity = () => activity;
+export function noteGameStart(): void { activity++; }
+
 /** en Continue-kørsel begynder (date = spildatoen) */
 export function markContinue(date: string, worker: boolean, why = ''): void {
+  noteGameStart();
   off?.(); off = null;
   release?.(); release = holdTrace(KEY);
   written = null;

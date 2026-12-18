@@ -3,8 +3,8 @@
 // Her: én automatisk genindlæsning (sessionStorage-vagt mod løkker), ellers en lille fejlskærm med en genindlæs-knap.
 import { createElement, lazy, type ComponentType } from 'react';
 import { t } from '../i18n';
-import { allowSelfReload } from '../online/newGameTrace';
-import { continueRunning } from '../online/continueTrace';
+import { allowSelfReload, creatingNewGame } from '../online/newGameTrace';
+import { continueRunning, gameActivity } from '../online/continueTrace';
 
 const KEY = 'cm0102.preloadReload';
 const WINDOW_MS = 60_000;
@@ -12,6 +12,11 @@ const WINDOW_MS = 60_000;
 // React venter kun så længe genindlæsningen stadig kan blive gennemført.
 let reloading: Promise<{ default: typeof LoadFailed }> | null = null;
 const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+/** Kontrollér både igangværende og afsluttede beregninger efter hvert asynkront trin. */
+export function autoReloadGuard(): () => boolean {
+  const start = gameActivity();
+  return () => start === gameActivity() && !offline() && !continueRunning() && !creatingNewGame();
+}
 /** kun til tests */
 export function resetReloadingForTest() { reloading = null; }
 
@@ -35,6 +40,7 @@ export function markSelfReload(reason: string): void {
 export function hardReload(reason = 'button', user = true): boolean {
   if (blocked(reason, user)) return false;
   if (reloading) return true;
+  const safe = autoReloadGuard();
   let cancel!: () => void;
   reloading = new Promise(resolve => { cancel = () => resolve({ default: LoadFailed }); });
   let navigating = false;
@@ -42,7 +48,7 @@ export function hardReload(reason = 'button', user = true): boolean {
     // Oprydningen kan afsluttes længe efter tidsgrænsen. Navigér kun én gang.
     if (navigating) return;
     navigating = true;
-    if (!user && blocked(reason, false)) { reloading = null; cancel(); return; }
+    if (!user && !safe()) { reloading = null; cancel(); return; }
     markSelfReload(reason);
     try {
       const u = new URL(location.href);
@@ -55,11 +61,11 @@ export function hardReload(reason = 'button', user = true): boolean {
   const done = setTimeout(go, 2500); // hænger oprydningen, genindlæses der alligevel
   void (async () => {
     try { for (const r of (await navigator.serviceWorker?.getRegistrations()) ?? []) {
-      if (navigating || offline()) return;
+      if (navigating || (user ? offline() : !safe())) return;
       await r.unregister();
     } } catch { /* ingen SW */ }
     try { for (const k of (await caches?.keys()) ?? []) {
-      if (navigating || offline()) return;
+      if (navigating || (user ? offline() : !safe())) return;
       await caches.delete(k);
     } } catch { /* ingen cache */ }
   })().finally(() => { clearTimeout(done); go(); });
