@@ -45,6 +45,7 @@ import { cmEuroRegistered } from './cmEuroRegMove';
 import { isHumanClub } from './humans';
 import { regionOf } from './leagues';
 import { ageOn } from './dates';
+import { leagueCupId } from './cmLeagueCupId';
 
 /** nationerne med pokalbundne spillere (ENGLAND/SCOTLAND/IRELAND/NORTHERN IRELAND +0x18) */
 const CUP_TIED_NATIONS = new Set(['England', 'Scotland', 'Republic of Ireland', 'Northern Ireland']);
@@ -54,7 +55,7 @@ function cupTiedComp(g: GameState, comp: Competition): boolean {
   const nat = g.nations[comp.nation]?.name ?? '';
   if (!CUP_TIED_NATIONS.has(nat)) return false;
   const n = comp.nation;
-  return comp.id === `CUP-${n}` || comp.id === `LC-${n}` || (nat === 'Republic of Ireland' && comp.id === `SC-${n}`);
+  return comp.id === `CUP-${n}` || comp.id === leagueCupId(g, n) || (nat === 'Republic of Ireland' && comp.id === `SC-${n}`);
 }
 
 /** 0x4b0870: rundens grund-id (under 1000: tiere – 1. ben +3/2. ben +4 fjernes) */

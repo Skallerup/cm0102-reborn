@@ -44,6 +44,7 @@ import { addNews, gs, indexFixture, unindexFixture } from './state';
 import { asOwner, isHumanClub } from './humans';
 import { cmCupDrawNews, cmCupDrawTodayNews } from './cmCupNews';
 import { cmCalendarOn, cmPlaceFixture } from './cmCalendar';
+import { leagueCupId } from './cmLeagueCupId';
 import { CM_EURO_DATES, CM_EURO_ROUNDS } from './data/cmEuroTables';
 import { cmEuroRows } from './cmEuroRows';
 import { CM_EURO_CFG, CM_NATION_COEF } from './data/cmEuroData';
@@ -256,8 +257,8 @@ function seedEuro(g: GameState, season: number, prevTables: Record<string, numbe
   // semifinalens (runde 130) hold, der ikke er i finalen (150)). Ved spilstart: `cupWinners` (kun vinderen).
   const newSeason = season !== g.season;
   const cupOf = (nation: number, id: string): { w?: number; r?: number; sf?: number[] } | undefined => {
-    const c = g.comps[`${id}-${nation}`];
-    if (c?.type === 'cup' && c.finished && c.winner !== undefined) {
+    const c = g.comps[id === 'LC' ? leagueCupId(g, nation) : `${id}-${nation}`];
+    if (c?.type === 'cup' && c.nation === nation && c.finished && c.winner !== undefined) {
       const fin = new Set(c.ties.filter((t) => t.stage === 'F').flatMap((t) => [t.a, t.b]));
       const sf = c.ties.filter((t) => t.stage === 'SF').map((t) => (fin.has(t.a) ? t.b : t.a)).filter((x) => !fin.has(x));
       return { w: c.winner, r: c.meta?.runnerUp as number | undefined, sf };
