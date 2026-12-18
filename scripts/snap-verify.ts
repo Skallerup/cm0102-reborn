@@ -6,7 +6,8 @@
 // af referencekørslen – som at indlæse et spil i samme fane) og spilles frem; fresh/save-fresh: kopien fortsættes i en ny proces (som at
 // genindlæse siden). Første afvigende skridt og hvilke dele af GameState, der afviger, udskrives.
 // WORLD=fil, CLUB=navn (Wrexham), SEED=n (1), LOAD=gem.bin (start fra et gemt spil, fx 2026/27 omkring nytår). Udskriver "OK <punkt>" eller "DIFF <punkt> skridt <n> …". Afslutningskode 1 ved afvigelse.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { snapPoints } from './lib/snapPoints';
 import { readWorld } from './lib/world';
 import { spawnSync } from 'node:child_process';
 import { serialize, deserialize } from 'node:v8';
@@ -105,6 +106,8 @@ if (childFile) {
 }
 
 const [until = '2001-08-15', pointsArg = '2001-07-20', mode = 'inproc'] = args;
+if (!['inproc', 'fresh', 'save', 'save-fresh'].includes(mode)) throw Error(`Ukendt kontrol: ${mode}`);
+const points = snapPoints(pointsArg);
 if (process.env.LOAD) {
   // LOAD=gem.bin (spillets eget gem, fx et 2026/27-spil før nytår fra day-phase-times.ts SAVE=…): referencen starter fra gemmet i stedet for newgame
   setGame(await deserializeState(new Blob([readFileSync(process.env.LOAD)]))); upgradeLoaded(); ensureAllNumbers();
@@ -116,24 +119,21 @@ if (process.env.LOAD) {
   gs().options.engine = 'original';
 }
 
-const pts = pointsArg.split(',').filter(Boolean);
 const kind: Snap['kind'] = mode.startsWith('save') ? 'save' : 'v8';
 const snaps: Snap[] = [];
 const ref: { fp: string; parts: Record<string, string>; date: string; what: string }[] = [];
 const t0 = Date.now();
-const want = (i: number, date: string, prevDate: string | null) => pts.some((p) => (/^\d+$/.test(p) ? +p === i : p === date && prevDate !== date));
-if (want(0, gs().date, null)) snaps.push(await take(kind, 0));
-let prev = gs().date;
+if (points.take(0, gs().date)) snaps.push(await take(kind, 0));
 for (let i = 1; gs().date < until || gs().pendingFixture; i++) {
   if (i === RTRACE) trace = { on: true, rec: [], ref: null, n: 0, hit: null };
   const what = step();
   if (i === RTRACE) trace = { on: false, rec: null, ref: trace.rec, n: 0, hit: null };
   ref.push({ ...fpAll(), date: gs().date, what });
   if (DUMPSTEP === i) writeFileSync(`${DUMP}.ref.json`, JSON.stringify({ ...gs(), id: 0 }, (_k, v) => (typeof v === "number" && !Number.isFinite(v) ? String(v) : Object.is(v, -0) ? "-0" : v)));
-  if (want(i, gs().date, prev)) snaps.push(await take(kind, i));
-  prev = gs().date;
+  if (points.take(i, gs().date)) snaps.push(await take(kind, i));
 }
 console.log(`reference: ${ref.length} skridt til ${gs().date} på ${((Date.now() - t0) / 1000).toFixed(0)} s; punkter ${snaps.map((s) => `${s.at}(${s.date})`).join(' ')}`);
+points.verify(ref.length);
 
 let bad = 0;
 for (const s of snaps) {
@@ -141,12 +141,14 @@ for (const s of snaps) {
   let got: { fp: string; parts: Record<string, string> }[];
   const t1 = Date.now();
   if (mode.endsWith('fresh')) {
-    const dir = join(tmpdir(), 'snapv'); mkdirSync(dir, { recursive: true });
-    const f = join(dir, `s${process.pid}-${s.at}.v8`);
-    writeFileSync(f, serialize({ ...s, n, want: ref.slice(s.at).map((x) => x.fp) }));
-    const r = spawnSync(process.execPath, [...process.execArgv, process.argv[1]], { env: { ...process.env, SNAPV_CHILD: f }, maxBuffer: 1 << 28, encoding: 'utf8' });
-    if (r.status !== 0) { console.log(`FEJL i barnet: ${r.stderr.slice(-2000)}`); process.exit(2); }
-    got = JSON.parse(readFileSync(f + ".out.json", "utf8"));
+    const dir = mkdtempSync(join(tmpdir(), 'snapv-'));
+    try {
+      const f = join(dir, 'game.v8');
+      writeFileSync(f, serialize({ ...s, n, want: ref.slice(s.at).map((x) => x.fp) }));
+      const r = spawnSync(process.execPath, [...process.execArgv, process.argv[1]], { env: { ...process.env, SNAPV_CHILD: f }, maxBuffer: 1 << 28, encoding: 'utf8' });
+      if (r.status !== 0) throw r.error ?? Error(`FEJL i barnet: ${r.signal ?? r.status} ${r.stderr?.slice(-2000)}`);
+      got = JSON.parse(readFileSync(f + ".out.json", "utf8"));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   } else {
     await restore(s);
     if (s.at > 0) { const d = diffParts(ref[s.at - 1].parts, fpAll().parts); if (d.length) console.log(`  indlæst ≠ reference ved punktet: ${d.join(', ')}`); }
@@ -158,7 +160,8 @@ for (const s of snaps) {
       if (DUMPSTEP === s.at + i + 1) writeFileSync(`${DUMP}.${s.at}.json`, JSON.stringify({ ...gs(), id: 0 }, (_k, v) => (typeof v === "number" && !Number.isFinite(v) ? String(v) : Object.is(v, -0) ? "-0" : v)));
     }
   }
-  const k = got.length < n && got.every((x, i) => x.fp === ref[s.at + i].fp) ? got.length : got.findIndex((x, i) => x.fp !== ref[s.at + i].fp);
+  const k = got.findIndex((x, i) => x.fp !== ref[s.at + i]?.fp);
+  if (got.length > n || (k < 0 && got.length !== n)) throw Error(`Ufuldstændig kontrol fra ${s.at}: ${got.length}/${n} skridt`);
   if (k < 0) console.log(`OK ${s.at}(${s.date}) ${n} skridt (${((Date.now() - t1) / 1000).toFixed(0)} s)`);
   else {
     bad++;
