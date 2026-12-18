@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.206',
+    date: '2026-12-18',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Nyt spil: Hvis indlæsningen ikke svarer, prøver spillet en anden vej. En fejl fra et tidligere trin kan ikke længere stoppe det næste.", en: "New game: If the database loader does not respond, the game tries another way. A delayed error from an earlier step can no longer stop the next one." },
+    ],
+  },
+  {
     version: '0.48.205',
     date: '2026-12-18',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
