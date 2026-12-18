@@ -248,9 +248,14 @@ async function run(devKey, look) {
     await go(route);
     await shot(label);
     if (look === 'klassisk' && label === 'fixtures') {
-      const opp = page.locator('.cx-fx-orig .cx-fx-opp').first();
-      await opp.waitFor({ timeout: 3000 });
-      if (await opp.evaluate(el => el.scrollHeight > el.clientHeight + 1)) throw new Error('modstandernavn klippes lodret');
+      const comps = page.locator('.cx-fx-orig .cx-fx-comp');
+      await comps.first().waitFor({ timeout: 3000 });
+      const bad = await comps.evaluateAll(labels => labels.flatMap(label => {
+        const row = label.parentElement, opp = row.querySelector('.cx-fx-opp');
+        const overlap = opp.getBoundingClientRect().bottom - label.getBoundingClientRect().top;
+        return overlap > 1 || opp.scrollHeight > opp.clientHeight + 1 || row.scrollWidth > row.clientWidth + 1 ? [opp.textContent] : [];
+      }));
+      if (bad.length) throw new Error(`kampprogram: overlap eller klip ved ${bad[0]}`);
     }
     if (look === 'klassisk' && label === 'training') {
       const tag = page.locator('.cx-listpanel td.col-inf button.cx-sq-tag').first();

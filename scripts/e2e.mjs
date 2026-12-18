@@ -1364,12 +1364,15 @@ async function run(look) {
           await page.setViewportSize({ width: 390, height: 844 });
           const friendly = page.locator('.cx-fx-comp.friendly', { hasText: 'Friendly' }).first();
           await friendly.waitFor({ timeout: 5000 });
-          const clear = await friendly.evaluate(el => {
+          const layout = await friendly.evaluate(el => {
             const row = el.parentElement;
-            const label = el.getBoundingClientRect();
-            return row.scrollWidth <= row.clientWidth + 1 && label.top >= row.querySelector('.cx-fx-opp').getBoundingClientRect().bottom - 1;
+            const opp = row.querySelector('.cx-fx-opp');
+            return { club: opp.textContent, width: row.clientWidth, content: row.scrollWidth,
+              gap: el.getBoundingClientRect().top - opp.getBoundingClientRect().bottom,
+              clip: opp.scrollHeight - opp.clientHeight };
           });
-          if (!clear) throw new Error('Mobil: turneringen overlapper modstanderen eller kamprækken er for bred');
+          if (layout.content > layout.width + 1 || layout.gap < -1 || layout.clip > 1)
+            throw new Error(`Mobil: overløb, overlap eller klip i kampprogrammet: ${JSON.stringify(layout)}`);
         } finally { if (previous) await page.setViewportSize(previous); }
       }
       await go({ name: 'club', state: { cview: 'stats' } });
