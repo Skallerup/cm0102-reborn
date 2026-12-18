@@ -82,17 +82,30 @@ describe('første arbejder uden besked', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('en forsinket versionskontrol for trin 1 må ikke afbryde trin 2', async () => {
+  it.each(['første besked', 'scriptfejl'])('en forsinket versionskontrol for trin 1 må ikke afbryde trin 2 (%s)', async reason => {
     const check = Promise.withResolvers<Response>();
-    vi.stubGlobal('fetch', () => check.promise);
+    vi.stubGlobal('fetch', vi.fn(() => check.promise));
     const first = new SilentWorker() as unknown as Worker, second = new SilentWorker() as unknown as Worker;
     vi.stubGlobal('Worker', class { constructor() { return second; } });
-    const result = runPhases({ opts: {} as never }, [['base'], ['fitness']], first, () => {});
-    await vi.advanceTimersByTimeAsync(FIRST_MESSAGE_MS + 5000);
+    const result = runPhases({ opts: {} as never }, [['base'], ['fitness']], first, () => {}).catch(e => e);
+    if (reason === 'scriptfejl') first.onerror?.(new Event('error') as ErrorEvent);
+    else await vi.advanceTimersByTimeAsync(FIRST_MESSAGE_MS + 5000);
+    expect(fetch).toHaveBeenCalledOnce();
     first.onmessage?.(new MessageEvent('message', { data: { type: 'handed' } }));
     check.resolve(new Response(''));
     await vi.advanceTimersByTimeAsync(5000);
     second.onmessage?.(new MessageEvent('message', { data: { type: 'done', gz: new ArrayBuffer(8), saved: null } }));
     await expect(result).resolves.toHaveProperty('gz');
+  });
+
+  it('tavshed efter modtagelse af spillet peger på udpakning, ikke forrige arbejders fitness', async () => {
+    const first = new SilentWorker() as unknown as Worker, second = new SilentWorker() as unknown as Worker;
+    vi.stubGlobal('Worker', class { constructor() { return second; } });
+    const result = runPhases({ opts: {} as never }, [['base'], ['fitness']], first, () => {}).catch(e => e);
+    first.onmessage?.(new MessageEvent('message', { data: { type: 'progress', step: 'fitness', frac: 0.17 } }));
+    first.onmessage?.(new MessageEvent('message', { data: { type: 'handed' } }));
+    second.onmessage?.(new MessageEvent('message', { data: { type: 'received' } }));
+    await vi.advanceTimersByTimeAsync(130_000);
+    expect(await result).toMatchObject({ message: expect.stringMatching(/step unpack\b/), memory: true });
   });
 });

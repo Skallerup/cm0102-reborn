@@ -282,7 +282,7 @@ export const WORKER_SILENT_MS = 120000;
  *  spilstarten allerede har kørt (synlig tid) – på denne Mac er spilstartens længste blok uden hjerteslag ≈ 4 % af hele spilstarten (resten ≤ 2,7 %, den strukturerede kopi 1,4 %)
  *  (scripts/newgame-gaps.ts). Tid, mens siden er skjult, eller mens timerne er frosset (> 15 s mellem to slag af vagten), tæller ikke. */
 export const WORKER_SILENT_FRAC = 0.25;
-/** (10/12, "worker-start 0 %" – tre spillere genindlæste efter 20–83 s) den første arbejder skal melde sig (arbejderen sender 'start' med det samme)
+/** (10/12, "worker-start 0 %" – tre spillere genindlæste efter 20–83 s) hver arbejder skal melde sig (arbejderen sender 'start' med det samme)
  *  inden for så mange synlige sekunder; ellers kunne dens script/chunk ikke køre (gammel service worker, tabt hentning) – en klar fejl i stedet for stilhed */
 export const FIRST_MESSAGE_MS = 45000;
 /** er fejlen en hentning/arbejder, der gik i stå uden fejl (spilleren får ui.loadStalled: tjek forbindelsen og genindlæs) */
@@ -344,7 +344,8 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
     const start = (i: number, w: Worker, job: NewGameJob) => {
       cur = w; cnt = i + 1; firstReply = 'waiting'; guard.heard();
       // (2/12) sporet til NewGameInterrupted/-Abandoned: før arbejderens første besked stod 'step none' – nu 'worker-start' (arbejderen startet, endnu ingen besked)
-      noteNewGameStep(i === 0 ? 'worker-start' : `worker-start-${i + 1}`, i / stages.length);
+      step = i === 0 ? 'worker-start' : `worker-start-${i + 1}`;
+      noteNewGameStep(step, frac);
       const wStart = Date.now();
       const last = i === stages.length - 1;
       // næste trins arbejder startes først, når denne er færdig og lukket: spillet venter imens i kanalen (uden om hovedtråden)
@@ -368,10 +369,17 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
           } catch { /* valgfri forvarmning; prøv ved selve skiftet */ }
         }
         if (m.type === 'beat') { /* hjerteslag (src/game/beat.ts) – kun vagten */ }
-        else if (m.type === 'received') { prev?.terminate(); prev = null; }
+        else if (m.type === 'received') {
+          prev?.terminate(); prev = null;
+          step = 'unpack'; noteNewGameStep(step, frac);
+        }
         else if (m.type === 'progress') { step = m.step; frac = m.frac; noteNewGameStep(m.step, m.frac); onProgress({ step: m.step, frac: m.frac }); }
         else if (m.type === 'trace') {
           if (NG_TRACE) console.log(`ngtrace ${i}: ${m.s}`);
+          if (job.from && (m.s === 'start' || m.s === 'udpakket')) {
+            step = m.s === 'start' ? 'handoff' : 'unpacked';
+            noteNewGameStep(step, frac);
+          }
           // (24/11) trinene efter 'done' (pakning, gem, afsendelse) i nyt-spil-sporet – NewGameInterrupted viser, hvor siden blev lukket
           const sub = m.s.startsWith('pakker') ? 'pack' : m.s === 'gemt' ? 'saved' : m.s.startsWith('gem fejlede') ? 'saveFailed' : m.s.startsWith('sender') ? 'send' : null;
           if (sub) noteNewGameStep(sub, 0.98);
@@ -391,11 +399,13 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
       };
       w.onerror = (e) => {
         e.preventDefault();
-        if (done) return;
+        if (done || cur !== w) return;
         const where = `${i + 1}/${stages.length} [${(stages[i] ?? ['all']).join(' ')}] after ${Math.round((Date.now() - t0) / 1000)} s, step ${step || 'none'} ${Math.round(frac * 100)}%`;
-        void workerFailure(e, where, Date.now() - wStart).then((r) => fail(r.stale ? new StaleBuildError(r.text) : Object.assign(new Error(r.text), { memory: r.memory })));
+        void workerFailure(e, where, Date.now() - wStart).then((r) => {
+          if (cur === w) fail(r.stale ? new StaleBuildError(r.text) : Object.assign(new Error(r.text), { memory: r.memory }));
+        });
       };
-      w.onmessageerror = () => fail(new Error(`worker ${i + 1}/${stages.length}: messageerror`));
+      w.onmessageerror = () => { if (cur === w) fail(new Error(`worker ${i + 1}/${stages.length}: messageerror`)); };
       const ports = [...(ch ? [ch.port1] : []), ...(job.from ? [job.from] : [])];
       w.postMessage({ ...job, phases: stages[i], ...(ch ? { to: ch.port1, ...(early ? { closeEarly: true } : {}) } : {}), ...(first.save ? { save: true } : {}), ...(pool !== undefined ? { poolMax: pool } : {}), ...(first.bytes ? { bytes: true } : {}) } satisfies NewGameJob, ports);
     };
