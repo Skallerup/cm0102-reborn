@@ -45,11 +45,13 @@ export class SavePhaseError extends Error {
 const chunkKey = (id: string, gen: string, i: number) => `savec:${id}:${gen}:${i}`;
 
 /** Skriv et gemt spil (blob er allerede serialiseret og komprimeret FØR første transaktion åbnes) + metadata. Kvotefejl kastes uændret, andre som SavePhaseError. */
-export function writeSave(id: string, blob: SaveData, meta: unknown, st?: UseStore, rotate?: PrevRotate): Promise<void> {
+export function writeSave(id: string, blob: SaveData, meta: unknown, st?: UseStore, rotate?: PrevRotate, current?: () => boolean): Promise<void> {
   // (23/11) to gem af samme spil på én gang (autogem + Save/skyen) må ikke flettes: det seneste manifest kunne pege på bidder, som det andet gems
   // oprydning havde slettet ("ResumeMissing") – gemmene af ét spil køres efter hinanden
   const prev = queue.get(id) ?? Promise.resolve();
-  const run = prev.catch(() => {}).then(() => writeSaveNow(id, blob, meta, st, rotate));
+  const run = prev.catch(() => {}).then(() => {
+    if (!current || current()) return writeSaveNow(id, blob, meta, st, rotate, current);
+  });
   const tail = run.catch(() => {});
   queue.set(id, tail);
   void tail.then(() => { if (queue.get(id) === tail) queue.delete(id); });
@@ -79,10 +81,10 @@ let lastFail = '';
 export function resetSaveStore() { smallChunks = false; lastFail = ''; }
 export const usingSmallChunks = () => smallChunks;
 
-async function writeSaveNow(id: string, blob: SaveData, meta: unknown, st?: UseStore, rotate?: PrevRotate): Promise<void> {
+async function writeSaveNow(id: string, blob: SaveData, meta: unknown, st?: UseStore, rotate?: PrevRotate, current?: () => boolean): Promise<void> {
   let firstErr: unknown;
   if (!smallChunks) {
-    try { await writeGen(id, blob, meta, st, false, rotate); return; }
+    try { await writeGen(id, blob, meta, st, false, rotate, current); return; }
     catch (e) {
       firstErr = e;
       // (8/12) kvotefejl trods masser af plads (61 MB af 10 GB): Chrome lægger bidder over 64 KB i egne blob-filer med deres egen pladskontrol –
@@ -99,7 +101,7 @@ async function writeSaveNow(id: string, blob: SaveData, meta: unknown, st?: UseS
   // bidder er ryddet – lykkes det, bruges små bidder resten af sessionen
   let last: unknown;
   for (let k = 0; k < SMALL_STEPS.length; k++) {
-    try { await writeGen(id, blob, meta, st, true, rotate, SMALL_STEPS[k]); smallChunks = true; return; }
+    try { await writeGen(id, blob, meta, st, true, rotate, current, SMALL_STEPS[k]); smallChunks = true; return; }
     catch (e) {
       last = e;
       if (!isQuotaError(e) || k === SMALL_STEPS.length - 1) break;
@@ -122,7 +124,7 @@ async function freeSpace(id: string, st: UseStore | undefined, e: unknown) {
 }
 
 /** skriv én generation af bidder + manifest + metadata; en halvt skrevet generation ryddes. Kvotefejl kastes uændret, andre som SavePhaseError */
-async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore | undefined, small: boolean, rotate?: PrevRotate, batchN = SMALL_BATCH): Promise<void> {
+async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore | undefined, small: boolean, rotate?: PrevRotate, current?: () => boolean, batchN = SMALL_BATCH): Promise<void> {
   let phase: SavePhase = 'buffer';
   let i = 0;
   let keepGen = '';
@@ -154,18 +156,22 @@ async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore 
     phase = 'commit';
     // rullende backup: den nuværende generation bliver `<id>~prev` (dens bidder bliver liggende), når `rotate` siger ja
     const pid = id + PREV_SUFFIX;
-    const prevMan = await get<unknown>(`save:${pid}`, st).catch(() => undefined);
+    // Ét skift af generation: hvis metadata afvises, må hverken gemmet eller
+    // backuppen pege på de bidder, fejlstien rydder. Ukendt backup er ikke en tom backup.
+    const commit: [IDBValidKey, unknown][] = [[`meta:${id}`, meta]];
+    const prevMan = await get<unknown>(`save:${pid}`, st);
     keepGen = isManifest(prevMan) && prevMan.of === id ? prevMan.gen : '';
     if (rotate && !id.endsWith(PREV_SUFFIX)) {
       const [oldMan, oldMeta, prevMeta] = await Promise.all([get<unknown>(`save:${id}`, st), get<unknown>(`meta:${id}`, st), get<unknown>(`meta:${pid}`, st)]).catch(() => [undefined, undefined, undefined]);
       if (isManifest(oldMan) && !oldMan.of && oldMeta && typeof oldMeta === 'object' && rotate(oldMeta, prevMeta)) {
-        await set(`save:${pid}`, { ...oldMan, of: id } satisfies SaveManifest, st);
-        await set(`meta:${pid}`, { ...(oldMeta as object), id: pid, prev: true, rot: Date.now() }, st);
+        commit.push([`save:${pid}`, { ...oldMan, of: id } satisfies SaveManifest],
+          [`meta:${pid}`, { ...oldMeta, id: pid, prev: true, rot: Date.now() }]);
         keepGen = oldMan.gen;
       }
     }
-    await set(`save:${id}`, { v: 2, gen, n, size, ...(small ? { cs } : {}) } satisfies SaveManifest, st);
-    await set(`meta:${id}`, meta, st);
+    commit.push([`save:${id}`, { v: 2, gen, n, size, ...(small ? { cs } : {}) } satisfies SaveManifest]);
+    if (current && !current()) return cleanupChunks(id, gen, st, true);
+    await setMany(commit, st);
   } catch (e) {
     await cleanupChunks(id, gen, st, true); // en halvt skrevet generation ryddes (det forrige gem er urørt)
     const c = (e as { name?: string; code?: number } | null);

@@ -5,7 +5,11 @@ const db = vi.hoisted(() => ({ m: new Map<string, unknown>(), failOn: null as nu
 vi.mock('idb-keyval', () => ({
   get: async (k: string) => db.m.get(k),
   set: async (k: string, v: unknown) => { if (db.setFails && k.startsWith('savec:')) throw Object.assign(new Error('quota'), { name: 'QuotaExceededError', code: 22 }); if (db.failOn) { const r = db.failOn(k); if (r !== undefined) throw r; } db.m.set(k, v); },
-  setMany: async (es: [string, unknown][]) => { if (es.length > db.maxBatch) throw Object.assign(new Error('quota'), { name: 'QuotaExceededError', code: 22 }); for (const [k] of es) if (db.failOn) { const r = db.failOn(k); if (r !== undefined) throw r; } for (const [k, v] of es) db.m.set(k, v); },
+  setMany: async (es: [string, unknown][]) => {
+    if (es.filter(([k]) => k.startsWith('savec:')).length > db.maxBatch) throw Object.assign(new Error('quota'), { name: 'QuotaExceededError', code: 22 });
+    for (const [k] of es) if (db.failOn) { const r = db.failOn(k); if (r !== undefined) throw r; }
+    for (const [k, v] of es) db.m.set(k, v);
+  },
   getMany: async (ks: string[]) => ks.map((k) => db.m.get(k)),
   del: async (k: string) => { db.m.delete(k); },
   delMany: async (ks: string[]) => { for (const k of ks) db.m.delete(k); },
@@ -68,6 +72,28 @@ describe('saveStore', () => {
     await writeSave('g', new Blob([bytes(10)]), {});
     await deleteSaveData('g');
     expect(db.m.size).toBe(0);
+  });
+  it.each(['meta:g', 'save:g', 'meta:g~prev', 'save:g~prev'])('fejl på %s ved commit bevarer både det sidste gem og dets forrige version', async key => {
+    const save = (v: number) => writeSave('g', [bytes(64, v)], { v }, undefined, () => true);
+    await save(1);
+    await save(2);
+    db.failOn = k => k === key ? new Error('transaction failed') : undefined;
+    await expect(save(3)).rejects.toMatchObject({ phase: 'commit' });
+    expect(db.m.get('meta:g')).toMatchObject({ v: 2 });
+    expect(db.m.get('meta:g~prev')).toMatchObject({ v: 1 });
+    await same(await readSaveBlob('g'), bytes(64, 2));
+    await same(await readSaveBlob('g~prev'), bytes(64, 1));
+    expect(chunksOf('g')).toBe(2);
+  });
+  it('spilskift under skrivning af bidder rydder kun det opgivne gems bidder', async () => {
+    await writeSave('g', [bytes(64)], { v: 1 });
+    let active = true;
+    db.failOn = k => { if (k.startsWith('savec:')) active = false; };
+    await writeSave('g', [bytes(64, 2)], { v: 2 }, undefined, () => true, () => active);
+    await same(await readSaveBlob('g'), bytes(64));
+    expect(db.m.get('meta:g')).toEqual({ v: 1 });
+    expect(db.m.has('save:g~prev')).toBe(false);
+    expect(chunksOf('g')).toBe(1);
   });
   it('(8/12) kvotefejl på de store bidder: samme gem i små bidder lykkes (resten af sessionen); fejler også de små, meldes fase/bid/størrelse i diagnosen', async () => {
     const q = Object.assign(new Error('quota'), { name: 'QuotaExceededError', code: 22 });

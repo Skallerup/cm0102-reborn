@@ -4,7 +4,7 @@
 // præcis samme spil (sha1 pr. dag). Uden Worker (Node/test), i fællesspil online og nyt spil-forløbet, eller hvis arbejderen fejler: i hovedtråden
 // (spillet er urørt, til arbejderen er færdig – en fejl midt i kørslen starter forfra her).
 import { runUntil, type DayResult } from '../game/sim';
-import { gs, hasGame, inSetup, setGame, indexSnapshot, restoreIndexes, packCarry, previewInfo } from '../game/state';
+import { gs, hasGame, inSetup, indexSnapshot, restoreIndexes, packCarry, previewInfo } from '../game/state';
 import { serialRuns } from './serialRuns';
 import { dropWorkerSave, offerWorkerSave } from '../game/workerSave';
 import { lowMemMobile } from './dbSize';
@@ -16,7 +16,7 @@ import type { DayIn, DayOut, RunOpts } from './dayWorker';
 import type { GameState } from '../game/types';
 import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
 import { SL_PROGRESS } from '../game/cmShortlistGame';
-import { autosaveNow } from '../game/save';
+import { adoptDayGame, autosaveNow } from '../game/save';
 import { releaseDayMem } from '../game/dayMem';
 import { tabInactive } from '../game/tabLock';
 import { reportError } from '../online/errors';
@@ -303,7 +303,7 @@ function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
         catch (e) { pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); reject(e); return; }
         if (changed()) { discard(); return; }
         if (m.gz) bytesMode = true;
-        setGame(g);
+        adoptDayGame(g);
         restoreIndexes(m.idx);
         if (bytes) offerWorkerSave(gs(), bytes);
         STATS.recvMs = Math.round(performance.now() - t1);

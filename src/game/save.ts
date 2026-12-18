@@ -10,7 +10,7 @@ import { get, keys, set } from 'idb-keyval';
 import { deleteSaveData, PREV_SUFFIX, readSaveBlob, sweepSaveChunksOnce, writeSave } from './saveStore';
 import { tabInactive, tabLock, TabInactiveError } from './tabLock';
 import { ensureCmOfficials } from './cmOfficials';
-import { gs, hasGame, setGame, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
+import { gs, hasGame, setGame, onGameSwitch, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
 import { splitReserves } from './reserves';
 import { cmCupName, cmLeagueRules, cmPlayoffRules } from './cmCalendar';
 import { cashRound } from './cmTransferBid';
@@ -146,15 +146,24 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
   const meta0 = { id: g.id, manager: g.manager.name, club: g.clubs[g.userClub]?.name ?? '—', date: g.date, saved: new Date().toISOString() };
   // admin-preview af en andens spil: gem aldrig (hverken lokalt eller i skyen)
   if (previewInfo()) return meta0;
+  // En genåbning kan have samme id, og "Gem som kopi" kan skifte id på
+  // samme objekt. Kontrollér begge dele efter ventetid og lige før commit.
+  const current = () => hasGame() && gs() === g && g.id === meta0.id && !previewInfo() && !tabInactive();
+  const checkCurrent = () => {
+    if (tabInactive()) throw new TabInactiveError();
+    if (!current()) throw new Error('save-game-changed');
+  };
   const tr = ngTrace();
   if (tr) console.log('ngtrace save: start');
   // (iPhone 24/11 phase=buffer NotReadableError) bytes i sidens hukommelse, ikke en Blob, til lageret (saveStore.ts)
   // (27/11) lige efter en kørsel i dagens arbejder: arbejderens bytes for præcis dette spil (workerSave.ts) – ellers serialiseres her
   const wparts = await takeWorkerSave(g);
+  checkCurrent();
   // (5/12, telefon: Continue → siden genindlæst) på iPhone/svage telefoner i bidder – hele spillets JSON-tekst som én streng (UTF-16, ~2× bytes) ved
   // siden af objekterne var autogemmets hukommelsestop; samme tekst, samme spil
   const parts = wparts ?? await serializeBytes(g, lowMemMobile());
   if (wparts && saveCheck()) await checkWorkerBytes(g, wparts);
+  checkCurrent();
   if (tr) console.log(`ngtrace save: serialiseret ${(gzSize(parts) / 1048576).toFixed(1)} MB`);
   const name = opts?.name?.trim();
   const id = name ? namedSaveId(g.id, name) : g.id;
@@ -163,7 +172,7 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
   if (!name) {
     if (conflictId === id) throw new SaveConflictError('local', (await getSaveMeta(id)) ?? meta0);
     const stored = await getSaveMeta(id);
-    if (tabInactive()) throw new TabInactiveError();
+    checkCurrent();
     if (staleWrite(stored, known.get(id), g.date)) { const e = new SaveConflictError('local', stored!); reportSaveConflict(e, id); throw e; }
     seq = Math.max(stored?.seq ?? 0, known.get(id)?.seq ?? 0) + 1;
     if (tabLock.current() !== id) tabLock.claim(id);
@@ -180,8 +189,18 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
     ...(seq ? { seq } : {}),
   };
   requestPersistentStorage();
-  await guardWrite((st) => writeSave(id, parts, meta, st, name ? undefined : rotatePrev(g.date)), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud), name ? 'idb:save-named' : 'idb:save');
-  if (!name) known.set(id, baseOf(meta));
+  const base = known.get(id);
+  let cancelled = false;
+  const canWrite = () => {
+    if (!current()) cancelled = true;
+    return !cancelled;
+  };
+  await guardWrite((st) => writeSave(id, parts, meta, st, name ? undefined : rotatePrev(g.date), canWrite), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud), name ? 'idb:save-named' : 'idb:save');
+  // Fortsæt kan have afleveret næste dag under oprydningen efter commit.
+  // Husk vores eget løbenummer, men aldrig over en genindlæsning (ny base).
+  if (!name && !cancelled && known.get(id) === base) known.set(id, baseOf(meta));
+  checkCurrent();
+  if (cancelled) throw new Error('save-game-changed');
   // "seneste spil" sættes først, når spillet er gemt (så den aldrig peger på et spil, der ikke findes)
   rememberLast({ kind: 'local', id });
   noteContinueSaved(meta.date);
@@ -308,6 +327,7 @@ export { forgetLast, getLast, rememberLast, type LastGame } from './last';
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let saving: Promise<void> | null = null;
+let savingGame: GameState | null = null;
 let dirty = false;
 /** (24/11) lageret er fuldt / kan ikke skrives: autogemmet holder pause så længe (hver dag ~20 MB skrevet og slettet igen fylder kun disken);
  *  Save Game prøver altid, og et vellykket gem ophæver pausen */
@@ -326,6 +346,18 @@ export function scheduleAutosave(delay = 2500) {
  *  (1,2 s), så et klik på en menu ikke havner midt i det; højst 20 s, så et gem aldrig udebliver */
 let lastInput = 0;
 let firstWait = 0;
+onGameSwitch(() => {
+  if (timer) clearTimeout(timer);
+  timer = null; firstWait = 0; dirty = false;
+});
+
+/** Fortsæt erstatter objektet, men karrieren fortsætter. Et allerede bestilt
+ * dags-/ugegem skal følge med, også når næste dag ikke selv udløser et gem. */
+export function adoptDayGame(g: GameState) {
+  const pending = dirty || savingGame === gs();
+  setGame(g);
+  if (pending && !dirty) scheduleAutosave(800);
+}
 if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true });
 function autosaveWhenQuiet() {
   const now = Date.now();
@@ -340,15 +372,23 @@ export async function flushAutosave() {
   // før et spil er indlæst): intet at gemme – spring over i stedet for at kaste
   if (!hasGame()) { dirty = false; return; }
   // (5/12) midt i en dag i hovedtråden (sim.ts sliceDay giver browseren plads): ikke gemme en halv dag – dagens gem kommer bagefter
-  if (saving) return saving;
+  if (saving) {
+    if (!dirty) return saving;
+    // Også den nye karriere skal kunne gemmes, mens den forriges gem afsluttes.
+    await saving;
+    return flushAutosave();
+  }
   if (!dirty || IN_DAY.on || Date.now() < fullUntil) return;
   // (5/12) spillet er åbnet i en anden fane, eller et nyere gem venter på spillerens valg: intet autogem
   if (tabInactive() || (conflictId && conflictId === gs().id)) return;
   dirty = false;
+  const game = gs(), id = game.id;
+  savingGame = game;
   saving = saveGame().then(() => { fullUntil = 0; }, (e) => {
+    if (!hasGame() || gs() !== game || game.id !== id || previewInfo() || tabInactive()) return;
     dirty = true;
     if (e instanceof StorageFullError) fullUntil = Date.now() + AUTOSAVE_FULL_PAUSE_MS;
-  }).finally(() => { saving = null; });
+  }).finally(() => { saving = null; savingGame = null; });
   return saving;
 }
 
