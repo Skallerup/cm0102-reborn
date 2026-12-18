@@ -467,7 +467,7 @@ export function makeBid(pid: number, fee: number, loan = false, extra?: { sellOn
   // klubløs (CM 01/02): det åbne kontrakttilbud (intet svar ventende) åbnes igen med Offer Contract
   const again = !p.club && cmLogic(g) ? g.offers.find((o) => o.player === pid && o.buyer === buyer.id && !o.loan && cmTalksOpen(g, o)) : undefined;
   if (again) return again;
-  if (g.offers.some((o) => o.player === pid && o.buyer === buyer.id && (['pending', 'negotiating', 'countered'].includes(o.status) || (o.status === 'accepted' && !!o.cmFut)))) return 'transfer.alreadyBidding';
+  if (g.offers.some((o) => o.player === pid && o.buyer === buyer.id && (cmOpen(o) || cmFutOpen(o)))) return 'transfer.alreadyBidding';
   // add_transfer_offer 0x8be300 (0x8be979–0x8be9ad): menneskets køber får spilleren på sin shortliste (SCOUT_MANAGER::add_to_shortlist 0x7f75f0)
   if (cmMarketOn(g) && p.club && !g.shortlist.includes(pid)) g.shortlist.push(pid);
   if (!loan) (g.lastBid ??= {})[pid] = extra?.terms ? { ...extra.terms, swap: [...extra.terms.swap] } : { fee, months: 0, sellOn: extra?.sellOn ?? 0, lgFee: 0, lgApps: 10, intFee: 0, intApps: 10, pub: 0, swap: [...(extra?.swap ?? [])] };
@@ -1365,7 +1365,7 @@ export function renewContract(pid: number, wage: number, years: number, clauses?
  *  0x870650 (cmApproachSign.ts) – 182 dage før udløbet, uden datokrav */
 export function canPreContract(p: Player): boolean {
   const g = gs();
-  if (!p.contract || p.club === g.userClub || !p.club) return false;
+  if (!p.contract || p.club === g.userClub || p.loan?.from === g.userClub || !p.club) return false;
   if (p.contract.futureClub) return false;
   if (cmLogic(g)) return cmApproachToSign(g, p);
   const m = month(g.date);
@@ -1397,7 +1397,15 @@ export function startPreContract(pid: number): TransferOffer | string {
   const g = gs();
   const p = g.players[pid];
   if (!p || !canPreContract(p)) return 'error';
-  const o: TransferOffer = { id: g.nextId.offer++, player: pid, buyer: g.userClub, seller: p.club, fee: 0, loan: false, status: 'negotiating', created: g.date, respondBy: addDays(g.date, 7), preContract: true };
+  // Som ved et almindeligt bud er det moderklubben, der ejer kontrakten, også når lejen slutter før skiftet.
+  const seller = p.loan?.from ?? p.club;
+  const existing = g.offers.find((o) => o.player === pid && o.buyer === g.userClub && (cmOpen(o) || cmFutOpen(o)));
+  if (existing) {
+    if (existing.preContract && existing.seller === seller && existing.status === 'negotiating' &&
+        (existing.cmTalks ? cmTalksOpen(g, existing) : !existing.signing)) return existing;
+    return 'transfer.alreadyBidding';
+  }
+  const o: TransferOffer = { id: g.nextId.offer++, player: pid, buyer: g.userClub, seller, fee: 0, loan: false, status: 'negotiating', created: g.date, respondBy: addDays(g.date, 7), preContract: true };
   // CM 01/02 (ægte tilstand): Set Role At Club → Offer Contract → svaret som nyhed efter 1–5 dage (cmTransferTalks.ts), ingen frist
   if (cmLogic(g)) { o.cmTalks = { rounds: 0, state: 0 }; o.respondBy = addDays(g.date, 3650); }
   g.offers.push(o);
