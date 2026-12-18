@@ -78,7 +78,7 @@ async function restore(s: Snap): Promise<void> {
 const canonFp = (process.argv[4] ?? '').startsWith('save') || process.env.SNAPV_CANON === '1';
 process.env.SNAPV_CANON = canonFp ? '1' : '0';   // barnet (ny proces) sammenligner på samme måde
 const canonRepl = (_k: string, v: unknown) => {
-  if (typeof v === 'number') return !Number.isFinite(v) ? String(v) : Object.is(v, -0) ? '-0' : v;
+  if (typeof v === 'number') return !Number.isFinite(v) ? String(v) : !canonFp && Object.is(v, -0) ? '-0' : v;
   if (!canonFp || !v || typeof v !== 'object' || Array.isArray(v)) return v;
   const o = v as Record<string, unknown>, out: Record<string, unknown> = {};
   for (const k of Object.keys(o).sort()) out[k] = o[k];
@@ -86,10 +86,13 @@ const canonRepl = (_k: string, v: unknown) => {
 };
 function fpAll(): { fp: string; parts: Record<string, string> } {
   const g0 = gs(); g0.rng = rng.state;
-  const parts: Record<string, string> = Object.fromEntries(Object.entries({ ...g0, id: 0 }).map(([k, v]) => [k, createHash('sha1').update(JSON.stringify(v, canonRepl) ?? 'u').digest('hex').slice(0, 10)]));
+  // JSON udelader også undefined på yderste niveau (fx resTactic) og skriver -0 som 0.
+  // Bevar streng kontrol i v8-tilstand og af ikke-endelige tal i begge tilstande.
+  const entries = Object.entries({ ...g0, id: 0 }).filter(([, v]) => !canonFp || v !== undefined);
+  const parts: Record<string, string> = Object.fromEntries(entries.map(([k, v]) => [k, createHash('sha1').update(JSON.stringify(v, canonRepl) ?? 'u').digest('hex').slice(0, 10)]));
   const h = (x: unknown) => createHash('sha1').update(JSON.stringify(x) ?? 'u').digest('hex').slice(0, 10);
   for (const [k, v] of Object.entries(captureCarry())) parts[`carry:${k}`] = h(v);
-  return { fp: h(parts), parts };
+  return { fp: h(canonFp ? Object.entries(parts).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0) : parts), parts };
 }
 function diffParts(a: Record<string, string>, b: Record<string, string>) {
   return Object.keys({ ...a, ...b }).filter((k) => a[k] !== b[k]);
