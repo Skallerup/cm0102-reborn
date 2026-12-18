@@ -43,7 +43,7 @@ export interface Contract {
   /** originalens bonusser i pund (+0x10 mål, +0x14 assist, +0x18 clean sheet; −1 = ingen) – kampværdierne 0x6ec010 læser dem */
   cmBonusGbp?: [number, number, number];
   /** CONTRACT_MANAGER 0x4c7ac0 (cmContractManager.ts): kontraktens type +0x35 & 0x3f, når den ikke er 2 (1 = udløbet – spilleren bliver i klubben),
-   *  +0x49 (sat fri/vil væk: fri transfer ved udløbet) og startdatoen +0x25 (forlængelsen; ellers ankomsten) */
+   *  +0x49 (sat fri/vil væk: fri transfer ved udløbet) og startdatoen +0x25 (aftalt start eller forlængelse; ellers ankomsten) */
   cmType?: number;
   cmB49?: number;
   cmStart?: string;

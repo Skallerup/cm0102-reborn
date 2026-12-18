@@ -23,7 +23,7 @@
 //   [0xa83608] = 10 (største antal år). Transferlisterne i TRANSFER_MANAGER, forhandlingslisterne og skadeposten [0xb63d28] er tomme (0).
 // rand: 0x85fc50 trækker rand(0x1c) (dagen i udløbsmåneden) – af spillets frø, personen og datoen (cmRand – rører ikke spillets rng).
 import { cmMaxContractYears } from './cmTransferRules';
-import type { Club, Contract, ContractClauses, GameState, Player } from './types';
+import type { Club, Contract, ContractClauses, GameState, Player, TransferOffer } from './types';
 import { type CmCtx, G, type SparseMem, writeMonthTables } from './cmMem';
 import { buildWageMemGen, cmMemCall, memScope, nationsByName, type WageMem } from './cmWageGame';
 import { writeEuroMem } from './cmEuroMem';
@@ -448,12 +448,22 @@ export function cmOfferTerms(g: GameState, k: readonly number[], clubId: number)
 /** En ny kontrakt for en computerklub: originalens tilbud 0x4cda70 (cmLogic) eller `fallback` (spillets egen). `signOn` betales af kalderen.
  *  `offer` = det aftalte tilbud fra handlen (TransferOffer.cmK – 0x8c1e40/build_bid's 0x4cda70): det skrives under, som originalen gør (0x8c38b0
  *  → sign_contract 0x4cf720), i stedet for et nyt 0x4cda70-kald på handelsdagen (som kunne sige nej → fallback uden bonusser). */
-export function aiContract(g: GameState, p: Player, club: Club, fallback: () => Contract, mem?: WantMem, offer?: readonly number[]): { contract: Contract; signOn: number } {
-  const t = offer && cmLogic(g) && !g.draft ? cmOfferTerms(g, offer, club.id) : cmAiTerms(g, p, club.id, { mem });
+export function aiContract(g: GameState, p: Player, club: Club, fallback: () => Contract, mem?: WantMem, offer?: Pick<TransferOffer, 'cmK' | 'cmFut'>): { contract: Contract; signOn: number } {
+  const k = offer?.cmK && cmLogic(g) && !g.draft ? offer.cmK : undefined;
+  const t = k ? cmOfferTerms(g, k, club.id) : cmAiTerms(g, p, club.id, { mem });
   // ingen tilbud fra 0x4cda70 (originalen ville ikke have budt – fx et krav over 1,4 × lønloftet eller originalens 250.000-spærre): spillets
   // egen kontrakt, så handlen, spillet har besluttet, ikke får en urimelig løn (*estimeret*)
   if (!t || !t.offered) return { contract: fallback(), signOn: 0 };
   const c: Contract = { wage: t.wage, expires: t.expires };
+  // Ved et aftalt fremtidigt skifte kan kontraktens start afvige fra både
+  // buddatoen og ankomsten. En tom kontrakt er initialiseret til dag 40 i 1972.
+  if (k && offer?.cmFut) {
+    const d = k[0x25] | (k[0x26] << 8), y = k[0x27] | (k[0x28] << 8);
+    if (y >= 1900 && y <= Number(g.date.slice(0, 4)) && d < 365 + leap(y) && !(y === 1972 && d === 40)) {
+      const start = dayIso(d, y);
+      if (start < g.date && start <= c.expires) c.cmStart = start;
+    }
+  }
   applyCmTerms(c, t);
   return { contract: c, signOn: t.signOn };
 }
