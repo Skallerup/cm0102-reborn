@@ -14,7 +14,7 @@ vi.mock('idb-keyval', () => ({
   createStore: () => undefined,
 }));
 import { createTabLock, type TabLockEnv } from '../src/game/tabLock';
-import { staleWrite, baseOf, type SaveMeta } from '../src/game/save';
+import { staleWrite, baseOf, storeSave, type SaveMeta } from '../src/game/save';
 import { readSaveBlob, sweepSaveChunks, writeSave, deleteSaveData } from '../src/game/saveStore';
 import { cloudConflict } from '../api/_lib/saveGuard';
 
@@ -93,6 +93,15 @@ describe('fanelåsen', () => {
 
 describe('gem-vagten', () => {
   const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
+  it('det næste gem på samme dato må ikke blive afvist efter indlæsning fra skyen', async () => {
+    db.m.clear();
+    const cloud = meta('2004-06-23', 25);
+    await storeSave(cloud, new Blob(['sky']));
+    const local = db.m.get('meta:g') as SaveMeta;
+    expect(cloudConflict(cloud, { ...local, seq: (local.seq ?? 0) + 1 })).toBe(false);
+    await storeSave(meta('2004-06-23', 2), new Blob(['anden kopi']));
+    expect(db.m.get('meta:g')).toMatchObject({ seq: 25 });
+  });
   it('ældre over nyere afvises (ejerens tilfælde: gammel fane fra 29/5 over 23/6), egen videreførelse tilladt', () => {
     const loaded = meta('2004-05-29', 10);
     const base = baseOf(loaded);

@@ -17,6 +17,12 @@ export function isQuotaError(e: unknown): boolean {
   return x.name === 'QuotaExceededError' || x.name === 'NS_ERROR_DOM_QUOTA_REACHED' || x.code === 22 || x.code === 1014 || /quota|full disk|disk is full|no space left/i.test(String(x.message ?? ''));
 }
 
+/** Edge/Chrome: lageret kunne slet ikke åbnes. Mindre bidder og sletning af
+ * andre spils backups hjælper ikke på en afvist åbning. */
+export function isOpenQuotaError(e: unknown): boolean {
+  return isQuotaError(e) && /opening backing store|indexedDB\.open\b/i.test(String((e as Error).message));
+}
+
 /** Chrome kunne ikke skrive en IndexedDB-værdis blob-fil / LevelDB-fil: "DataError: Failed to write blobs (IOError)", "UnknownError … IO error".
  *  Også pakket i saveStore's SavePhaseError (cause eller tekst). */
 export function isBlobWriteError(e: unknown): boolean {
@@ -116,7 +122,8 @@ export async function guardWrite<T>(fn: (store?: UseStore) => Promise<T>, manual
   let first: unknown;
   try { const r = await fn(); storageWorks(); return r; }
   catch (e) {
-    // fuld disk: et nyt forsøg hjælper ikke; en IO-fejl (Chrome lukker forbindelsen) prøves igen på en ny forbindelse
+    // Åbningsfejlen er allerede prøvet igen i gemmekøen. Bevar også andre spils backups.
+    if (isOpenQuotaError(e)) { await handleStorageFull(e, manual, rescue, what); throw new StorageFullError(e); }
     if (isQuotaError(e)) {
       // (5/12, QuotaExceededError ChromeOS) først plads: forældreløse bidder fra afbrudte gem (en dræbt fane midt i et gem efterlader op til et helt
       // spil) ryddes, og gemmet prøves én gang til – ellers den tydelige besked som før

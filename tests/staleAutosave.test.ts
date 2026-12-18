@@ -1,11 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { gs, setGame } from '../src/game/state';
 import type { GameState } from '../src/game/types';
-import { adoptDayGame, autosaveNow, flushAutosave, resetSaveGuard, scheduleAutosave, setCloudHook } from '../src/game/save';
+import { adoptDayGame, autosaveNow, flushAutosave, resetSaveGuard, saveGame, scheduleAutosave, setCloudHook } from '../src/game/save';
+import { retry, StorageFullError } from '../src/game/storageGuard';
 import { dropWorkerSave, offerWorkerSave, sealWorkerSave } from '../src/game/workerSave';
 
 const db = vi.hoisted(() => ({ write: vi.fn(), read: vi.fn(), pack: vi.fn(async () => [new Uint8Array(1)]) }));
-vi.mock('idb-keyval', () => ({ get: db.read }));
+vi.mock('idb-keyval', () => ({ get: db.read, createStore: () => 'fresh' }));
+vi.mock('../src/ui/confirm', () => ({ askConfirm: async () => false }));
 vi.mock('../src/game/saveStore', () => ({ writeSave: db.write }));
 vi.mock('../src/game/snapshot', () => ({ serializeBytes: db.pack }));
 vi.mock('../src/game/tabLock', () => ({ tabInactive: () => false, tabLock: { current: () => 'g' } }));
@@ -17,7 +19,48 @@ const game = () => ({
 afterEach(async () => {
   setGame(null);
   await flushAutosave();
-  dropWorkerSave(); setCloudHook(null); resetSaveGuard(); vi.clearAllMocks();
+  dropWorkerSave(); setCloudHook(null); resetSaveGuard(); vi.clearAllMocks(); db.read.mockReset();
+});
+
+it('læsefejl er ikke et tomt lager: et nyere gem fra en anden fane må ikke overskrives', async () => {
+  setGame(game());
+  const delay = retry.delayMs;
+  retry.delayMs = 0;
+  db.read.mockRejectedValueOnce(new Error('closed')).mockResolvedValueOnce({ seq: 9, date: '2002-07-14' });
+  try { await expect(saveGame()).rejects.toMatchObject({ name: 'SaveConflictError', current: { seq: 9 } }); }
+  finally { retry.delayMs = delay; }
+  expect(db.read).toHaveBeenLastCalledWith('meta:g', 'fresh');
+  expect(db.write).not.toHaveBeenCalled();
+});
+
+it('gentagen åbningsfejl afviser overskrivning, men tilbyder stadig nødgem', async () => {
+  setGame(game());
+  const delay = retry.delayMs;
+  retry.delayMs = 0;
+  const cloud = vi.fn(() => true);
+  setCloudHook(cloud);
+  db.read.mockRejectedValue(new DOMException('Encountered full disk while opening backing store for indexedDB.open.', 'QuotaExceededError'));
+  try { await expect(saveGame({ cloud: true })).rejects.toBeInstanceOf(StorageFullError); }
+  finally { retry.delayMs = delay; }
+  expect(db.write).not.toHaveBeenCalled();
+  expect(db.read).toHaveBeenCalledTimes(2);
+  expect(cloud).toHaveBeenCalledOnce();
+});
+
+it('efter genåbning under det andet opslag sendes heller ikke et gammelt nødgem', async () => {
+  setGame(game());
+  const delay = retry.delayMs;
+  retry.delayMs = 0;
+  const cloud = vi.fn();
+  setCloudHook(cloud);
+  db.read.mockRejectedValueOnce(new Error('closed')).mockImplementationOnce(async () => {
+    setGame(game());
+    throw new DOMException('quota', 'QuotaExceededError');
+  });
+  try { await expect(saveGame()).rejects.toThrow('save-game-changed'); }
+  finally { retry.delayMs = delay; }
+  expect(db.write).not.toHaveBeenCalled();
+  expect(cloud).not.toHaveBeenCalled();
 });
 
 it('et planlagt autogem fra før genåbning må ikke gemme den nye karriere', async () => {

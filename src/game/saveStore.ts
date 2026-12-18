@@ -12,7 +12,7 @@
 // Chrome lægger direkte i LevelDB uden blob-fil – resten af sessionen. Manifestet får `cs` (bidstørrelsen); læsningen er den samme (bidderne sættes sammen).
 import { del, delMany, get, getMany, keys, set, setMany } from 'idb-keyval';
 import type { UseStore } from 'idb-keyval';
-import { freshStore, isBlobWriteError, isIdbInternalError, isQuotaError, purgeCaches } from './storageGuard';
+import { freshStore, isBlobWriteError, isIdbInternalError, isOpenQuotaError, isQuotaError, purgeCaches, retry } from './storageGuard';
 
 export const CHUNK_BYTES = 4 * 1048576;
 /** under Chromes grænse (64 KB, blink IDBValueWrapper::kWrapThreshold) for værdier, der lægges i en blob-fil */
@@ -49,8 +49,15 @@ export function writeSave(id: string, blob: SaveData, meta: unknown, st?: UseSto
   // (23/11) to gem af samme spil på én gang (autogem + Save/skyen) må ikke flettes: det seneste manifest kunne pege på bidder, som det andet gems
   // oprydning havde slettet ("ResumeMissing") – gemmene af ét spil køres efter hinanden
   const prev = queue.get(id) ?? Promise.resolve();
-  const run = prev.catch(() => {}).then(() => {
-    if (!current || current()) return writeSaveNow(id, blob, meta, st, rotate, current);
+  const run = prev.catch(() => {}).then(async () => {
+    if (current && !current()) return;
+    try { await writeSaveNow(id, blob, meta, st, rotate, current); }
+    catch (e) {
+      if (!isOpenQuotaError(e)) throw e;
+      // Bliv i køen, så et nyere gem ikke kan overhale genforsøget.
+      await new Promise(resolve => setTimeout(resolve, retry.delayMs));
+      if (!current || current()) await writeSaveNow(id, blob, meta, freshStore() ?? st, rotate, current);
+    }
   });
   const tail = run.catch(() => {});
   queue.set(id, tail);
@@ -86,6 +93,7 @@ async function writeSaveNow(id: string, blob: SaveData, meta: unknown, st?: UseS
   if (!smallChunks) {
     try { await writeGen(id, blob, meta, st, false, rotate, current); return; }
     catch (e) {
+      if (isOpenQuotaError(e)) throw e;
       firstErr = e;
       // (8/12) kvotefejl trods masser af plads (61 MB af 10 GB): Chrome lægger bidder over 64 KB i egne blob-filer med deres egen pladskontrol –
       // samme gem prøves i små bidder (direkte i LevelDB), før fejlen gives videre; lykkes det, bruges små bidder resten af sessionen
@@ -103,6 +111,7 @@ async function writeSaveNow(id: string, blob: SaveData, meta: unknown, st?: UseS
   for (let k = 0; k < SMALL_STEPS.length; k++) {
     try { await writeGen(id, blob, meta, st, true, rotate, current, SMALL_STEPS[k]); smallChunks = true; return; }
     catch (e) {
+      if (isOpenQuotaError(e)) throw e;
       last = e;
       if (!isQuotaError(e) || k === SMALL_STEPS.length - 1) break;
       await freeSpace(id, st, e);

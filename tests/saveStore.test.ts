@@ -17,7 +17,7 @@ vi.mock('idb-keyval', () => ({
   createStore: () => undefined,
 }));
 import { CHUNK_BYTES, deleteSaveData, dropPrevBackups, readSaveBlob, resetSaveStore, saveStoreDiagText, SavePhaseError, SMALL_CHUNK_BYTES, sweepSaveChunks, SWEEP_MIN_AGE_MS, usingSmallChunks, writeSave } from '../src/game/saveStore';
-import { isStorageProblem } from '../src/game/storageGuard';
+import { isStorageProblem, retry } from '../src/game/storageGuard';
 import { gunzipText, gzipChunks } from '../src/game/snapshot';
 
 const bytes = (n: number, seed = 1) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = (i * 31 + seed) & 255; return a; };
@@ -26,6 +26,25 @@ const chunksOf = (id: string) => [...db.m.keys()].filter((k) => k.startsWith(`sa
 
 describe('saveStore', () => {
   beforeEach(() => { db.m.clear(); db.failOn = null; db.maxBatch = Infinity; db.setFails = false; resetSaveStore(); });
+  it.each([false, true])('åbningsfejl udløser ét genforsøg uden at ofre backup (vedvarende: %s)', async permanent => {
+    const save = (v: number) => writeSave('g', [bytes(64, v)], { v }, undefined, () => v === 2);
+    await save(1);
+    await save(2);
+    const error = new DOMException('Encountered full disk while opening backing store for indexedDB.open.', 'QuotaExceededError');
+    let attempts = 0;
+    db.failOn = key => key.startsWith('savec:') && (++attempts === 1 || permanent) ? error : undefined;
+    const delay = retry.delayMs;
+    retry.delayMs = 0;
+    try {
+      if (permanent) await expect(save(3)).rejects.toBe(error);
+      else await save(3);
+    } finally { retry.delayMs = delay; }
+    await same(await readSaveBlob('g~prev'), bytes(64, 1));
+    await same(await readSaveBlob('g'), bytes(64, permanent ? 2 : 3));
+    expect(attempts).toBe(2);
+    expect(usingSmallChunks()).toBe(false);
+    expect(chunksOf('g')).toBe(2);
+  });
   it('rundtur over flere bidder, metadata skrives, kun én generation bliver', async () => {
     const a = bytes(CHUNK_BYTES * 2 + 123);
     await writeSave('g', new Blob([a]), { id: 'g' });

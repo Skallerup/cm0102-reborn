@@ -17,7 +17,7 @@ import { cashRound } from './cmTransferBid';
 import { deserializeState, gunzipText, gzSize, serializeBytes, serializeState } from './snapshot';
 import { rng } from './rng';
 import { takeWorkerSave } from './workerSave';
-import { freshStore, guardWrite, isQuotaError, StorageFullError, type SaveRescue } from './storageGuard';
+import { freshStore, guardWrite, handleSaveFailed, handleStorageFull, isQuotaError, isStorageProblem, retry, StorageFullError, type SaveRescue } from './storageGuard';
 import { legacyExtendedFromText, saveKindFromText, saveKindOf, type SaveKind } from './saveKind';
 import type { GameState, Player } from './types';
 import { cmSlRepairHung } from './cmShortlistGame';
@@ -136,6 +136,26 @@ function requestPersistentStorage() {
   try { void navigator.storage?.persist?.().catch(() => {}); } catch { /* ikke understøttet */ }
 }
 
+/** getSaveMeta er til visning og sidestiller læsefejl med tomt lager. Før en
+ * overskrivning kræves et vellykket opslag, også ved hentning fra skyen. */
+async function metaBeforeWrite(id: string, manual: boolean, checkCurrent?: () => void, rescue?: () => SaveRescue) {
+  try { return await get<SaveMeta>(`meta:${id}`); }
+  catch (first) {
+    await new Promise(resolve => setTimeout(resolve, retry.delayMs));
+    checkCurrent?.();
+    try { return await get<SaveMeta>(`meta:${id}`, freshStore()); }
+    catch (e) {
+      checkCurrent?.();
+      if (isStorageProblem(e)) {
+        await handleStorageFull(e, manual, rescue?.(), 'idb:read-before-save');
+        throw new StorageFullError(e);
+      }
+      await handleSaveFailed(e, manual, first, rescue?.(), 'idb:read-before-save');
+      throw e;
+    }
+  }
+}
+
 /** Gem lokalt (og i skyen: altid ved cloud=true, ellers højst hvert 5. minut) */
 export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promise<SaveMeta> {
   const g = gs();
@@ -171,7 +191,8 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
   let seq: number | undefined;
   if (!name) {
     if (conflictId === id) throw new SaveConflictError('local', (await getSaveMeta(id)) ?? meta0);
-    const stored = await getSaveMeta(id);
+    const stored = await metaBeforeWrite(id, !!opts?.cloud, checkCurrent, () => rescueOf(g,
+      { ...meta0, kind: saveKindOf(g), ext: extOf(g), seq: (known.get(id)?.seq ?? 0) + 1 }, parts, !!opts?.cloud));
     checkCurrent();
     if (staleWrite(stored, known.get(id), g.date)) { const e = new SaveConflictError('local', stored!); reportSaveConflict(e, id); throw e; }
     seq = Math.max(stored?.seq ?? 0, known.get(id)?.seq ?? 0) + 1;
@@ -215,8 +236,10 @@ export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promi
  *  skyen (logget ind: tvunget upload højst hvert 5. minut, ellers skyens egen takt) og en Eksport-knap i beskeden (de samme bytes som fil). */
 let rescueAt = 0;
 function rescueOf(g: GameState, meta: SaveMeta, parts: Uint8Array<ArrayBuffer>[], manual: boolean): SaveRescue {
+  const gameId = g.id;
   return {
     cloud: () => {
+      if (!hasGame() || gs() !== g || g.id !== gameId || tabInactive() || previewInfo()) return false;
       const force = manual || Date.now() - rescueAt > 5 * 60_000;
       if (force) rescueAt = Date.now();
       return !!cloudHook?.(meta, new Blob(parts), force);
@@ -270,7 +293,7 @@ export async function storeSave(meta: SaveMeta, blob: Blob) {
   // læses én gang ind i sidens hukommelse (en Blob kan blive ulæselig i WebKit – genforsøget skal ikke læse den igen)
   const parts = [new Uint8Array(await blob.arrayBuffer())];
   // løbenummeret følger med fra skyen (så denne enheds næste gem ligger over skyens), og aldrig under det lokale
-  const local = await getSaveMeta(meta.id);
+  const local = await metaBeforeWrite(meta.id, true);
   const seq = Math.max(meta.seq ?? 0, local?.seq ?? 0);
   const m: SaveMeta = { ...meta, ...(seq ? { seq } : {}) };
   delete m.force;

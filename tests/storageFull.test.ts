@@ -12,7 +12,7 @@ import { describeStorageError, guardWrite, isBlobWriteError, isIdbInternalError,
 import { reportError } from '../src/online/errors';
 
 retry.delayMs = 0;
-const quota = () => Object.assign(new Error('QuotaExceededError: Encountered full disk while opening backing store for indexedDB.open.'), { name: 'QuotaExceededError' });
+const quota = () => Object.assign(new Error('QuotaExceededError: exceeded storage quota'), { name: 'QuotaExceededError' });
 
 describe('fuld disk', () => {
   beforeEach(() => { resetStorageGuard(); notice.mockClear(); vi.mocked(reportError).mockClear(); });
@@ -20,6 +20,15 @@ describe('fuld disk', () => {
     expect(isQuotaError(quota())).toBe(true);
     expect(isQuotaError(Object.assign(new Error('x'), { name: 'NS_ERROR_DOM_QUOTA_REACHED' }))).toBe(true);
     expect(isQuotaError(new Error('boom'))).toBe(false);
+  });
+  it('fuld disk ved åbning skal ikke slette backups fra andre spil', async () => {
+    sweep.mockClear(); dropPrev.mockClear();
+    const open = new DOMException('Encountered full disk while opening backing store for indexedDB.open.', 'QuotaExceededError');
+    await expect(guardWrite(async () => { throw open; })).rejects.toBeInstanceOf(StorageFullError);
+    expect(sweep).not.toHaveBeenCalled();
+    expect(dropPrev).not.toHaveBeenCalled();
+    expect(notice).toHaveBeenCalledOnce();
+    expect(reportError).toHaveBeenCalledOnce();
   });
   it('autosave: én besked og én melding, indtil et gem lykkes', async () => {
     for (let i = 0; i < 3; i++) await expect(guardWrite(async () => { throw quota(); })).rejects.toBeInstanceOf(StorageFullError);

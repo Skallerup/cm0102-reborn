@@ -75,7 +75,7 @@ function Signed({ email, onClose }: { email: string; onClose: () => void }) {
     if (!(await askConfirm(t('pm.loadQ', { club: s.club })))) return;
     setBusy(s.id);
     try {
-      await storeSave({ id: s.id, club: s.club, manager: s.manager, date: s.date, saved: s.saved }, await downloadCloudSave(s));
+      await storeSave({ id: s.id, club: s.club, manager: s.manager, date: s.date, saved: s.saved, seq: s.seq }, await downloadCloudSave(s));
       if (await loadGame(s.id)) onClose();
     } catch { setMsg({ ok: false, text: t('acc.err.other') }); }
     setBusy('');
