@@ -1,4 +1,7 @@
 # CM Reborn – udgivelseslog
+- 2026-12-18 – Skudt live (v0.48.203): Bosman: brug kontraktklubben ved udlejning, genbrug åbne forhandlinger og beskyt afsendte vilkår. 40 transfer- og lejetests bestået.
+- 2026-12-18 – Skudt live (v0.48.203): Håndtér afvist AudioContext.resume, mål sammenhængende synlig stilstand og registrér bekræftet tab discard ved spilstart og Fortsæt.
+- 2026-12-18 – Skudt live (v0.48.203): Markér nye CM-spil på begge databaser og genkend eksisterende spil med cmNum. Septemberprøve: 3 af 3 dage afveg før, 0 efter. Styrket sæson-, trup- og gemmekontrol.
 - 2026-12-18 – Skudt live (v0.48.202): Fejllog iPhone og Android: Intet spil indlæst i reservekamp efter yield. Kontrollér spilobjekt efter pauser, før næste dag og før arbejderens svar installeres. Lukning og genåbning med samme id reproduceret i continueSwitch.test.ts.
 - 2026-12-17 – Skudt live (v0.48.201): Kontrollér bud-id, ejer og forhandlingsfase ved svar. Beskyt bekræftede køb, genudsend sælgers bekræftelse én gang efter udsættelse, og knyt lokale bud til rette manager ved fælles afspilning. Botter behandler bekræftelser som køber og sælger. 14 målrettede regressioner på 2001/02 og 2026/27.
 - 2026-12-17 – Skudt live (v0.48.200): Ryd roller i førsteholdets og reservernes aktive taktik ved klubskifte, bevar de øvrige valg. Salg, frigivelse, afbrudt handel og anden menneskemanager testet på 2001/02 og 2026/27. Isolér Vites E2E-server fra genindlæsning ved nye worktrees.

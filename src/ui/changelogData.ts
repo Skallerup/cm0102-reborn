@@ -9,6 +9,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.203',
+    date: '2026-12-18',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "En forkontrakt med en udlejet spiller følger nu moderklubben, også efter hjemkomst. Gentagne henvendelser opretter ikke flere bud.", en: "Pre-contract talks with a player out on loan now follow the parent club after the loan ends. Reopening talks no longer creates duplicate offers." },
+      { da: "Hvis telefonen afviser kamplyden, kan næste tryk starte den igen. Fejlloggen skelner bedre mellem stilstand og appskift.", en: "If the phone blocks match audio, the next tap can start it again. Error reports now distinguish stalls from time spent in other apps." },
+      { da: "Genindlæsning af nyere 2026/27-karrierer ændrer ikke længere skader, trøjenumre eller turneringer på grund af rettelser til gamle gem.", en: "Reloading recent 2026/27 careers no longer changes injuries, squad numbers or competitions due to fixes intended for old saves." },
+    ],
+  },
+  {
     version: '0.48.202',
     date: '2026-12-18',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
