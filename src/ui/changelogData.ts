@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.208',
+    date: '2026-12-18',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Spillet beskytter Fortsæt mod automatiske genindlæsninger og bevarer offlinefiler ved netudfald. Hentede programfiler kan genbruges, når en opdatering falder midt i spilstarten.", en: "Automatic reloads now respect Continue Game, offline files are protected when connectivity drops, and downloaded modules can be reused if an update lands while starting a game." },
+      { da: "Valg af straffesparksskytte virker også efter en ændret eller ryddet liste. Mobilen har større knapper til træningsstatus og hjælp, og lange kampprogrammer har plads til både modstander og turnering.", en: "Penalty taker changes now work after editing or clearing the list. Mobile training status and help buttons are larger, and long fixture lists leave room for both opponents and competitions." },
+    ],
+  },
+  {
     version: '0.48.207',
     date: '2026-12-18',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
