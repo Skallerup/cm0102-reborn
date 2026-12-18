@@ -9,6 +9,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.209',
+    date: '2026-12-18',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Gem og backup er bedre beskyttet, hvis browseren ikke kan åbne lageret. Spil hentet fra profilen husker nu skyens versionsnummer.", en: "Saves and backups are better protected if the browser cannot open storage. Games downloaded from your profile now keep their cloud revision." },
+      { da: "Vi kontrollerer nu gem både før og efter en kamp på samme dato og ved sæsonskifte.", en: "Save checks now cover both sides of a match on the same date and the end of the season." },
+      { da: "Et ekstra faneblad ændrer ikke længere databasevalget, når et nyt spil er i gang i en anden fane i browsere med Web Locks.", en: "Opening another tab no longer changes your database size during game creation in browsers that support Web Locks." },
+      { da: "Fortsæt kan nu gå videre, hvis nettet forsvinder under versionskontrollen. Hvis baggrundsberegningen slutter med en fejl under gemningen, gemmes det færdige resultat lokalt uden at spille dagen igen.", en: "Continue can proceed if the connection drops during the version check. If the background save fails after a day completes, the game saves the result locally without replaying the day." },
+      { da: "Automatiske opdateringer springes over, hvis du har brugt Fortsæt eller startet et nyt spil i mellemtiden, eller hvis nettet er forsvundet.", en: "Automatic updates are skipped if you have continued, started a new game or lost your connection in the meantime." },
+      { da: "Chrome og Edge reagerer nu straks på en afvist besked fra en baggrundsberegning ved spilstart, Fortsæt og gemning.", en: "Chrome and Edge now handle failed background messages immediately during game creation, Continue and saving." },
+      { da: "Ved aftalte fremtidige skifter til computerklubber regnes kontraktens beskyttelsesperiode nu fra den aftalte startdato, selv om spilleren ankommer senere.", en: "For future transfers to computer-managed clubs, contract protection now runs from the agreed start date even if the player joins later." },
+    ],
+  },
+  {
     version: '0.48.208',
     date: '2026-12-18',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
