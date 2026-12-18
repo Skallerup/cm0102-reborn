@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.205',
+    date: '2026-12-18',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "På mobil bliver menuen nu åben, når du ruller ned til Eksport og Gendan. Installationsforslaget dækker ikke længere Menu og Fortsæt i stående visning, og knapperne til ønskeliste og status i spillersøgningen er lettere at ramme.", en: "On mobile, menus stay open when scrolling down to Export and Restore. The installation tip no longer covers Menu and Continue in portrait, and shortlist and status buttons in player search are easier to tap." },
+    ],
+  },
+  {
     version: '0.48.204',
     date: '2026-12-18',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

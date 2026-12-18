@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-18 – Skudt live (v0.48.205): Klassisk mobil: CxDrop følger rul i det åbne menuark. Egen række til installationsforslaget; mindst 32 px til ønskeliste og status. Chromium med emuleret touch, iPhone 13 og Pixel 7: 50 + 49 skærmkontroller, inkl. kamp og rapport, uden trinfejl eller vandret overløb.
 - 2026-12-18 – Skudt live (v0.48.204): England har land-id 61 på 2026/27, men ligacuppen er LC-60. Brug samme opslag ved UEFA-seeding og pokalbinding. Begge fejl genskabt. 17 tests bestået, inklusive engelske play-offs på begge databaser.
 - 2026-12-18 – Skudt live (v0.48.203): Bosman: brug kontraktklubben ved udlejning, genbrug åbne forhandlinger og beskyt afsendte vilkår. 40 transfer- og lejetests bestået.
 - 2026-12-18 – Skudt live (v0.48.203): Håndtér afvist AudioContext.resume, mål sammenhængende synlig stilstand og registrér bekræftet tab discard ved spilstart og Fortsæt.
