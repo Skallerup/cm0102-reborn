@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.202',
+    date: '2026-12-18',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis du lukker eller skifter karriere under Fortsæt, stopper den gamle beregning. Et forsinket svar kan ikke længere erstatte det spil, du lige har åbnet.", en: "Closing or switching careers during Continue Game stops the previous simulation. A late result can no longer replace the game you just opened." },
+    ],
+  },
+  {
     version: '0.48.201',
     date: '2026-12-17',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
