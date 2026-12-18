@@ -219,6 +219,13 @@ export function penaltyOrder(t: Tactic): number[] {
   return t.penOrder ?? (t.penalties ? [t.penalties] : []);
 }
 
+/** Enkeltvalget i kampens Rediger-menu flytter spilleren forrest i en evt.
+ * liste. De øvrige skytter beholder rækkefølgen, også ved en udskiftning. */
+export function withPenaltyTaker(t: Tactic, id: number): Tactic {
+  const penOrder = id ? [id, ...(t.penOrder ?? []).filter(x => x !== id)].slice(0, 50) : [];
+  return { ...t, penalties: id, penOrder };
+}
+
 /** Udfyld en taktik med opstilling, kaptajn og dødboldsskytter */
 export function autoSelect(t: Tactic, players: Player[], considerCondition = true): Tactic {
   const { lineup, bench } = pickLineup(players, t.slots, considerCondition);

@@ -150,8 +150,8 @@
   :root[data-skin='retro'] .cx-listpanel .cx-tbl td.col-inf > * { min-width: 0; width: 100%; padding: 0 1px; font-size: 10px; }
   /* En tom ønskelisteknap blev kun 6 px bred i kolonnen med width: 1%. */
   :root[data-skin='retro'] .cx-listpanel .cx-tbl td.btn-col > button.cx-rowbtn[title],
-  :root[data-skin='retro'] .cx-listpanel .cx-tbl td.col-inf > button.cx-inf { min-width: 32px; min-height: 32px; }
-  :root[data-skin='retro'] .cx-listpanel .cx-tbl td.col-inf:has(> button.cx-inf) { max-width: none; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl td.col-inf > button:is(.cx-inf, .cx-sq-tag) { min-width: 32px; min-height: 32px; }
+  :root[data-skin='retro'] .cx-listpanel .cx-tbl td.col-inf:has(> button:is(.cx-inf, .cx-sq-tag)) { max-width: none; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-based { max-width: 62px; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-pos { max-width: 52px; }
   :root[data-skin='retro'] .cx-listpanel .cx-tbl :is(td, th).col-val { max-width: 46px; }
@@ -225,7 +225,7 @@
   .cx-fx-orig .cx-fx-row:has(> .cx-fx-comp) :is(.cx-fx-date, .cx-fx-res) { grid-row: 1 / 3; min-height: 32px; }
   .cx-fx-orig .cx-fx-res { grid-column: 5; }
   .cx-fx-orig .cx-fx-date { font-size: 11.5px; }
-  .cx-fx-orig .cx-fx-opp { font-size: 16px; white-space: normal; overflow-wrap: anywhere; }
+  .cx-fx-orig .cx-fx-opp { font-size: 16px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
   .cx-fx-orig .cx-fx-comp { display: block; grid-column: 2 / 5; grid-row: 2; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
   .cx-fx-orig .cx-fx-res:has(button) { height: auto; align-self: stretch; }
   .cx-fx-orig .cx-fx-res button { width: 100%; min-width: 0; min-height: 32px; padding-inline: 2px; white-space: normal; overflow-wrap: anywhere; }
@@ -327,6 +327,8 @@
 
 /* Gennemgang 14/12: liggende – knapper mindst 32 px tryk-areal (var 24–27 px), checkbox/radio mindst 24 px */
 @media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
+  .gs-label button.gs-i { min-width: 32px; min-height: 32px; }
+  .cx-mt-list .cx-capt[draggable=true] { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; }
   .cx-sq-attrs .cx-sq-attr-head button.cx-sq-info { min-height: 34px; }
   .cx-sq-attrs .cx-sq-row .cx-sq-name { position: sticky; left: 0; z-index: 0; }
   :root[data-skin='retro'] .cx-sq-attrs .cx-sq-row button.cx-sq-name { background: #10162b; }

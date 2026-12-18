@@ -132,6 +132,10 @@ async function run(devKey, look) {
   const report = { device: devKey, look, screens: {} };
   const gs = async (fn, arg) => { await page.waitForFunction(() => !!window.__cm && !!window.__cmNav, null, { timeout: 30000 }); return page.evaluate(fn, arg); };
   const go = (r) => page.evaluate((route) => window.__cmNav(route), r);
+  const touchBox = async (target, label) => {
+    const box = await target.boundingBox({ timeout: 3500 });
+    if (!box || box.width < 32 || box.height < 32) throw new Error(`${label}: ${JSON.stringify(box)}`);
+  };
 
   /** Mus-kun-lyttere via CDP: elementer med mouse*-lyttere men uden pointer/touch/click */
   const mouseOnly = async () => {
@@ -243,10 +247,26 @@ async function run(devKey, look) {
   for (const [label, route] of screens) await step(`skærm ${label}`, async () => {
     await go(route);
     await shot(label);
+    if (look === 'klassisk' && label === 'fixtures') {
+      const opp = page.locator('.cx-fx-orig .cx-fx-opp').first();
+      await opp.waitFor({ timeout: 3000 });
+      if (await opp.evaluate(el => el.scrollHeight > el.clientHeight + 1)) throw new Error('modstandernavn klippes lodret');
+    }
+    if (look === 'klassisk' && label === 'training') {
+      const tag = page.locator('.cx-listpanel td.col-inf button.cx-sq-tag').first();
+      await touchBox(tag, 'træningsstatus');
+      await tag.tap({ trial: true, timeout: 3000 });
+    }
+    if (look === 'klassisk' && label === 'game-options') {
+      const info = page.locator('.gs-i').first();
+      await touchBox(info, 'hjælp');
+      await info.tap();
+      await page.locator('.gs-row .gs-help').first().waitFor({ timeout: 3000 });
+      await info.tap();
+    }
     if (look === 'klassisk' && label === 'transfers') {
       const btn = page.locator('.cx-listpanel .btn-col button.cx-rowbtn').first();
-      const box = await btn.boundingBox();
-      if (!box || box.width < 32 || box.height < 32) throw new Error(`ønskeliste: ${JSON.stringify(box)}`);
+      await touchBox(btn, 'ønskeliste');
       const title = await btn.getAttribute('title');
       await btn.tap();
       if (await btn.getAttribute('title') === title) throw new Error('ønskelisten reagerede ikke på tryk');
@@ -334,6 +354,9 @@ async function run(devKey, look) {
       const ps = Object.values(g.players).filter(p => p.club === g.userClub && p.number);
       Object.assign(g.tactic, pickLineup(ps, g.tactic.slots));
       if (g.tactic.lineup.filter(Boolean).length !== 11) throw new Error('mangler spillere til kamp');
+      // En ryddet liste kan stadig have et gammelt enkeltvalg.
+      g.tactic.penalties = g.tactic.lineup[2];
+      g.tactic.penOrder = [];
     });
     const kick = await page.evaluate((l) => window.__cm.t(l ? 'cl.mt.kickoff' : 'match.kickoff'), look === 'klassisk');
     const labels = await page.evaluate(() => [window.__cm.t('top.toTheMatch'), window.__cm.t('top.toMatch'), window.__cm.t('cl.continue'), window.__cm.t('top.continue')].filter(Boolean));
@@ -377,6 +400,24 @@ async function run(devKey, look) {
       await page.locator('.cx-side-match .cx-mt-tac', { hasText: 'Arsenal' }).tap({ timeout: 5000 });
       await page.waitForSelector('.cx-mt-tools', { timeout: 20000 });
       await shot('kamp-taktik');
+      await touchBox(page.locator('.cx-mt-list .cx-capt[draggable=true]').first(), 'anførermærke');
+      const edit = page.locator('.cx-mt-tools .cx-drop-btn').last();
+      for (const role of ['Captain', 'Penalties']) {
+        const open = async () => {
+          await edit.tap({ timeout: 3000 });
+          await page.locator('.cx-mt-tools .cx-drop-subbtn', { hasText: role }).tap({ timeout: 3000 });
+        };
+        await open();
+        const sub = page.locator('.cx-mt-tools .cx-drop-sub');
+        const checked = sub.locator('[aria-checked=true]');
+        if (role === 'Penalties' && await checked.count()) throw new Error('ryddet straffeliste har stadig et valg');
+        const next = sub.locator('[aria-checked=false]').first();
+        const player = (await next.innerText({ timeout: 3000 })).trim();
+        await next.tap({ timeout: 3000 });
+        await open();
+        if (!(await checked.innerText({ timeout: 3000 })).trim().endsWith(player)) throw new Error(`${role}: forkert valg`);
+        await edit.tap({ timeout: 3000 });
+      }
     }
     const toEnd = page.getByRole('button', { name: await page.evaluate(() => window.__cm.t('match.toEnd')) });
     const doneSel = look === 'klassisk' ? page.locator('.cx-side-match .cx-continue.continue') : page.getByRole('button', { name: await page.evaluate(() => window.__cm.t('match.continue')) }).first();

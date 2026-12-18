@@ -4,7 +4,7 @@ import { fromPitch, pitchPoint } from './pitchGeom';
 import { ZonePitch, type Zone } from './ZonePitch';
 import { movePost, slotMoved } from '../../game/engine/grid/tacticPositions';
 import { estimateGate } from '../../game/finance';
-import { FORMATIONS, changeFormation, slotTaken, snapSlot, vacatedSlots } from '../../game/tactics';
+import { FORMATIONS, changeFormation, penaltyOrder, slotTaken, snapSlot, vacatedSlots, withPenaltyTaker } from '../../game/tactics';
 import type { DropItem } from '../classic';
 import { askConfirm } from '../confirm';
 import { ZONES } from '../../game/engine/match';
@@ -1619,7 +1619,14 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
     ] : []),
   ];
   // Edit (CM 01/02): anfører og straffesparksskytte (*estimeret* indhold)
-  const editMenu: DropItem[] = (['captain', 'penalties'] as const).map((k) => ({ key: k, label: t(`tac.${k}`), sub: on.map((x) => ({ key: `${k}${x.id}`, label: `${x.num ?? ''} ${pl(x.id) ? `${pl(x.id).first} ${pl(x.id).last}`.trim() : ''}`.trim(), checked: tac[k] === x.id, disabled: !editable, onClick: () => edit((t2) => ({ ...t2, [k]: x.id })) })) }));
+  const firstPenalty = penaltyOrder(tac).find(id => on.some(x => x.id === id));
+  const editMenu: DropItem[] = (['captain', 'penalties'] as const).map((k) => ({
+    key: k, label: t(`tac.${k}`), sub: on.map((x) => ({
+      key: `${k}${x.id}`, label: `${x.num ?? ''} ${pl(x.id) ? `${pl(x.id).first} ${pl(x.id).last}`.trim() : ''}`.trim(),
+      checked: (k === 'penalties' ? firstPenalty : tac.captain) === x.id, disabled: !editable,
+      onClick: () => edit(t2 => k === 'penalties' ? withPenaltyTaker(t2, x.id) : { ...t2, captain: x.id }),
+    })),
+  }));
   if (lastView && g.lastMatchTactic) return <LastMatchView tac={g.lastMatchTactic} club={club} />;
   return (
     <div className="cx-mt" onClick={() => setCtx(null)}>

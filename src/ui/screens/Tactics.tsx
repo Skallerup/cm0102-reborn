@@ -4,7 +4,7 @@ import { Info } from '../help';
 import { A, roleScore, slotFit, slotRole, roleProfile } from '../../game/attributes';
 import { gs, squad } from '../../game/state';
 import { act } from '../../game/actions';
-import { autoSelect, available, changeFormation, ALL_FORMATIONS as FORMATIONS, newTactic, runTarget, shapeName } from '../../game/tactics';
+import { autoSelect, available, changeFormation, ALL_FORMATIONS as FORMATIONS, newTactic, penaltyOrder, runTarget, shapeName, withPenaltyTaker } from '../../game/tactics';
 import type { Player, PlayerInstructions, PosKey, Side, Slot, Tactic, TeamInstructions } from '../../game/types';
 import { t } from '../../i18n';
 import { chemistry } from '../../game/personality';
@@ -383,7 +383,10 @@ export function TacticEditor({ tactic, players, onChange, matchMode, onSub, cond
           <div className="col">
             {(['captain', 'penalties', 'freeKicks', 'corners'] as const).map((k) => (
               <label key={k} className="row setpiece-row"><span>{t(`tac.${k}`)}</span>
-                <select value={tactic[k]} onChange={(e) => change({ ...tactic, [k]: Number(e.target.value) })}>
+                <select value={k === 'penalties' ? penaltyOrder(tactic).find(id => tactic.lineup.includes(id)) ?? 0 : tactic[k]} onChange={(e) => {
+                  const id = Number(e.target.value);
+                  change(k === 'penalties' ? withPenaltyTaker(tactic, id) : { ...tactic, [k]: id });
+                }}>
                   <option value={0}>—</option>
                   {tactic.lineup.map((id) => byId.get(id)).filter(Boolean).map((p) => <option key={p!.id} value={p!.id}>{p!.last}</option>)}
                 </select>
