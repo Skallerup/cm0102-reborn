@@ -45,7 +45,7 @@ export async function activateWaiting(sw: SwLike, w: WorkerLike, ms = 4000): Pro
 /** Hent opdateringen samtidig med gemmet. Med skipWaiting kan browseren have
  * skiftet controller, allerede inden registration.update() er vendt tilbage. */
 export async function runUpdate(sw: SwLike | undefined, hard: () => boolean, reload: () => void,
-  ms = UPDATE_WAIT_MS, saved: Promise<boolean> = Promise.resolve(true)): Promise<boolean> {
+  ms = UPDATE_WAIT_MS, saved: Promise<boolean> = Promise.resolve(true), canReload = () => true): Promise<boolean> {
   let changed = false;
   let wake: () => void;
   const swapped = new Promise<null>(done => { wake = () => { changed = true; done(null); }; });
@@ -57,13 +57,14 @@ export async function runUpdate(sw: SwLike | undefined, hard: () => boolean, rel
     const waiting = Promise.resolve().then(() => sw?.getRegistration())
       .then(reg => reg && !changed && Date.now() < limit ? fetchWaiting(reg, limit - Date.now()) : null).catch(() => null);
     const [w, safe] = await Promise.all([Promise.race([waiting, swapped, deadline]), saved]);
-    if (!safe) return false;
-    try { sessionStorage.setItem(TRY_KEY, '1'); } catch { /* ingen lagring */ }
-    if (!changed) {
-      if (!sw || !w) return hard();
+    if (!safe || !canReload()) return false;
+    if (!changed && sw && w) {
       const activated = await activateWaiting(sw, w, Math.max(0, Math.min(4000, limit - Date.now()))).catch(() => false);
-      if (!activated && !changed) return hard();
+      if (!canReload()) return false;
+      if (activated) changed = true;
     }
+    try { sessionStorage.setItem(TRY_KEY, '1'); } catch { /* ingen lagring */ }
+    if (!changed) return hard();
     reload();
     return true;
   } finally {

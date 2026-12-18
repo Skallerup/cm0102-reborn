@@ -10,6 +10,7 @@ const h = vi.hoisted(() => {
 });
 import { hardReload, lazyRetry, reloadOnce, resetReloadingForTest } from '../src/ui/lazyLoad';
 import { markNewGame } from '../src/online/newGameTrace';
+import { endContinue, markContinue } from '../src/online/continueTrace';
 
 // React.lazy gemmer fabrikken i _payload._result; kald den direkte
 const run = (c: any) => c._payload._result() as Promise<{ default: unknown }>;
@@ -21,6 +22,51 @@ describe('lazyRetry', () => {
     const C = () => null;
     expect((await run(lazyRetry(() => Promise.resolve({ default: C })))).default).toBe(C);
     expect(h.replace).not.toHaveBeenCalled();
+  });
+  it('en fejl i en dynamisk import må ikke smide en igangværende Fortsæt væk', () => {
+    markContinue('2001-12-21', true);
+    try { expect(reloadOnce('preloadError')).toBe(false); }
+    finally { endContinue(); }
+    expect(takeReloadSlot()).toBe(true);
+  });
+  it('bevarer offlinefilerne og næste forsøg, når nettet er væk', async () => {
+    const keys = vi.fn().mockResolvedValue(['pages']);
+    vi.stubGlobal('navigator', { onLine: false });
+    vi.stubGlobal('caches', { keys, delete: vi.fn() });
+    try {
+      expect(reloadOnce('preloadError')).toBe(false);
+      expect(typeof (await run(lazyRetry(() => Promise.reject(new TypeError('Load failed'))))).default).toBe('function');
+      expect(h.replace).not.toHaveBeenCalled();
+      expect(keys).not.toHaveBeenCalled();
+      expect(takeReloadSlot()).toBe(true);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('en forsinket oprydning efter tidsgrænsen må ikke navigere en gang til', async () => {
+    vi.useFakeTimers();
+    const pending = Promise.withResolvers<string[]>();
+    vi.stubGlobal('caches', { keys: () => pending.promise });
+    try {
+      expect(reloadOnce('lazyLoad')).toBe(true);
+      await vi.advanceTimersByTimeAsync(2600);
+      expect(h.replace).toHaveBeenCalledTimes(1);
+      pending.resolve([]);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(h.replace).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
+  });
+  it('viser genindlæs-knappen, hvis nettet forsvinder under et automatisk forsøg', async () => {
+    const pending = Promise.withResolvers<string[]>();
+    const net = { onLine: true };
+    vi.stubGlobal('navigator', net);
+    vi.stubGlobal('caches', { keys: () => pending.promise });
+    try {
+      const start = run(lazyRetry(() => Promise.reject(new TypeError('Load failed'))));
+      await Promise.resolve();
+      net.onLine = false;
+      pending.resolve([]);
+      expect(await settled(start)).toBe('done');
+      expect(h.replace).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
   });
   it('undefined: genindlæser én gang og venter', async () => {
     expect(await settled(run(lazyRetry(() => Promise.resolve(undefined))))).toBe('pending');

@@ -36,8 +36,9 @@ export async function applyUpdate(user: boolean): Promise<boolean> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   const guard = new Promise<boolean>(resolve => { timeout = setTimeout(() => resolve(false), 30000); });
   applying = runUpdate(typeof navigator !== 'undefined' ? (navigator.serviceWorker as unknown as SwLike | undefined) : undefined,
-    () => hardReload(kind, true), () => { markSelfReload(`${kind}Swap`); location.reload(); },
-    user ? 2500 : undefined, Promise.race([saved, guard]));
+    () => hardReload(kind, user), () => { markSelfReload(`${kind}Swap`); location.reload(); },
+    user ? 2500 : undefined, Promise.race([saved, guard]),
+    () => user || (!continueRunning() && !creatingNewGame()));
   try { return await applying; } finally { clearTimeout(timeout); applying = undefined; }
 }
 
@@ -85,7 +86,7 @@ export function UpdateToast() {
     return () => { window.removeEventListener('cm-sw-update', on); window.removeEventListener('cm-creating', tick); };
   }, []);
   // efter et opdateringsforsøg: viser /build.json stadig en nyere sha, ryddes SW + caches én gang (swUpdate.ts)
-  useEffect(() => { void verifyAfterReload(() => newBuildAvailable(true), () => hardReload('updateVerify', true)); }, []);
+  useEffect(() => { void verifyAfterReload(() => newBuildAvailable(true), () => hardReload('updateVerify', false)); }, []);
   // versionstjek: ved åbning (også ved Continue Game – AppPage monterer toasten), når fanen bliver synlig og hver 10. minut; højst hver 10. minut i alt
   useEffect(() => {
     const check = () => { if (document.visibilityState === 'visible') void newBuildAvailable().then((n) => { if (n) { staleBuildNotice(); try { void navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {}); } catch { /* ingen SW */ } } }); };

@@ -4,19 +4,23 @@
 import { createElement, lazy, type ComponentType } from 'react';
 import { t } from '../i18n';
 import { allowSelfReload } from '../online/newGameTrace';
+import { continueRunning } from '../online/continueTrace';
 
 const KEY = 'cm0102.preloadReload';
 const WINDOW_MS = 60_000;
 
-let reloading = false;
+// React venter kun så længe genindlæsningen stadig kan blive gennemført.
+let reloading: Promise<{ default: typeof LoadFailed }> | null = null;
+const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 /** kun til tests */
-export function resetReloadingForTest() { reloading = false; }
+export function resetReloadingForTest() { reloading = null; }
 
 /** Hård genindlæsning: afregistrer service workeren, tømmer alle caches og henter siden igen med en ny url (`_r`), så hverken SW-cachen
  *  eller browserens/den indbyggede browsers HTTP-cache kan give den gamle index.html tilbage (iPhone/Facebook-link, 22/11). */
 /** (24/11) Mens et nyt spil oprettes, genindlæses der aldrig automatisk (spillet ville gå tabt midt i oprettelsen): årsagen står i sporet
  *  (online/newGameTrace.ts), og fejlen meldes i stedet. `user` = spilleren har selv trykket genindlæs (tillades, men skrives i sporet). */
 function blocked(reason: string, user: boolean): boolean {
+  if (!user && (continueRunning() || offline())) return true;
   if (allowSelfReload(reason, user)) return false;
   void import('../online/errors').then(({ reportError }) => reportError(new Error(`NewGameSelfReloadBlocked: ${reason}`))).catch(() => {});
   return true;
@@ -30,19 +34,34 @@ export function markSelfReload(reason: string): void {
 
 export function hardReload(reason = 'button', user = true): boolean {
   if (blocked(reason, user)) return false;
-  reloading = true;
-  markSelfReload(reason);
+  if (reloading) return true;
+  let cancel!: () => void;
+  reloading = new Promise(resolve => { cancel = () => resolve({ default: LoadFailed }); });
+  let navigating = false;
   const go = () => {
+    // Oprydningen kan afsluttes længe efter tidsgrænsen. Navigér kun én gang.
+    if (navigating) return;
+    navigating = true;
+    if (!user && blocked(reason, false)) { reloading = null; cancel(); return; }
+    markSelfReload(reason);
     try {
       const u = new URL(location.href);
       u.searchParams.set('_r', String(Date.now()));
       location.replace(u.toString());
     } catch { location.reload(); }
   };
+  // Ved et manuelt forsøg uden net kan kun den eksisterende service worker hjælpe.
+  if (offline()) { go(); return true; }
   const done = setTimeout(go, 2500); // hænger oprydningen, genindlæses der alligevel
   void (async () => {
-    try { for (const r of (await navigator.serviceWorker?.getRegistrations()) ?? []) await r.unregister(); } catch { /* ingen SW */ }
-    try { for (const k of (await caches?.keys()) ?? []) await caches.delete(k); } catch { /* ingen cache */ }
+    try { for (const r of (await navigator.serviceWorker?.getRegistrations()) ?? []) {
+      if (navigating || offline()) return;
+      await r.unregister();
+    } } catch { /* ingen SW */ }
+    try { for (const k of (await caches?.keys()) ?? []) {
+      if (navigating || offline()) return;
+      await caches.delete(k);
+    } } catch { /* ingen cache */ }
   })().finally(() => { clearTimeout(done); go(); });
   return true;
 }
@@ -72,9 +91,14 @@ function LoadFailed() {
 
 function failed(err?: unknown): Promise<{ default: ComponentType<any> }> {
   // spillet kunne ikke hentes – genindlæsningen fører tilbage til forsiden: meld det til admin (kun fejltypen – selve teksten, fx "Load failed", filtreres fra som støj i errors.ts)
-  if (!reloading) void import('../online/errors').then(({ reportError }) => reportError(new Error(`LazyLoadFailed: ${err ? (err as Error).name ?? 'error' : 'no module'}`))).catch(() => {});
-  if (reloading || reloadOnce('lazyLoad')) return new Promise<never>(() => {}); // siden genindlæses – vent (meldes ikke: kun hvis genindlæsningen ikke hjalp)
-  return Promise.resolve({ default: LoadFailed });
+  if (reloading) return reloading;
+  const retry = reloadOnce('lazyLoad');
+  const kind = /importing a module|dynamically imported|load failed|failed to fetch/i.test(String((err as Error)?.message)) ? 'fetch' : 'unknown';
+  const reason = offline() ? 'offline' : retry ? 'reload' : 'manual';
+  void import('../online/errors').then(({ reportError }) => reportError(new Error(
+    `LazyLoadFailed: ${err ? (err as Error).name ?? 'error' : 'no module'} (${kind}, ${reason})`,
+  ))).catch(() => {});
+  return reloading ?? Promise.resolve({ default: LoadFailed });
 }
 
 /** lazy(), der aldrig lader React læse undefined.default */

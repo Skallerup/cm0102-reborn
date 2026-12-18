@@ -46,6 +46,30 @@ describe('runUpdate', () => {
     expect(reload).not.toHaveBeenCalled();
     expect(store.has(TRY_KEY)).toBe(false);
   });
+  it.each([true, false])('genindlæs ikke, hvis Fortsæt begyndte mens gemmet ventede (skiftet: %s)', async swapped => {
+    const m = mkSw(undefined);
+    const hard = vi.fn(() => true), reload = vi.fn();
+    const saved = Promise.withResolvers<boolean>();
+    let running = false;
+    const result = runUpdate(m.sw, hard, reload, 100, saved.promise, () => !running);
+    if (swapped) m.fire();
+    running = true;
+    saved.resolve(true);
+    expect(await result).toBe(false);
+    expect(hard).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    expect(store.has(TRY_KEY)).toBe(false);
+  });
+  it('tjekker igen efter aktivering af en ventende service worker', async () => {
+    const w = mkWorker();
+    const m = mkSw({ waiting: w, installing: null, update: async () => {} });
+    const hard = vi.fn(() => true), reload = vi.fn();
+    let running = false;
+    w.postMessage = () => { running = true; m.fire(); };
+    expect(await runUpdate(m.sw, hard, reload, 100, Promise.resolve(true), () => !running)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    expect(store.has(TRY_KEY)).toBe(false);
+  });
   it('også en fastlåst getRegistration har en tidsgrænse', async () => {
     const m = mkSw(undefined);
     m.sw.getRegistration = () => new Promise(() => {});
