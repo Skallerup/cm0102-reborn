@@ -167,7 +167,11 @@ const serial = serialRuns();
 // (5/12) spillet er åbnet i en anden fane (game/tabLock.ts): Continue stopper efter den igangværende dag
 export function runDays(opts: Opts): Promise<DayResult> {
   const stop = opts.shouldStop;
-  return serial(() => runDaysNow({ ...opts, shouldStop: () => tabInactive() || !!stop?.() }));
+  const game = hasGame() ? gs() : null;
+  return serial(async () => {
+    if (!game || !hasGame() || gs() !== game) return { stop: 'gameChanged' };
+    return runDaysNow({ ...opts, shouldStop: () => tabInactive() || !!stop?.() }, game);
+  });
 }
 
 /** (5/12, telefoner: "reloaded 12–35 s into Continue (main thread, 0 days done, saved none)") Continue i hovedtråden: dagen regnes i bidder på
@@ -206,12 +210,13 @@ function wantPhoneSave(): boolean {
   return mode !== 'off' && !g.humans?.length && !previewInfo();
 }
 
-async function runDaysNow(opts: Opts): Promise<DayResult> {
+async function runDaysNow(opts: Opts, game: GameState): Promise<DayResult> {
   if (fallback === 'reload') throw new DayUpdateRequired();
   if (!useDayWorker()) { dropWorkerSave(); return runMain(opts); }
   try {
-    return await inWorker(opts);
+    return await inWorker(opts, game);
   } catch (e) {
+    if (!hasGame() || gs() !== game) return { stop: 'gameChanged' };
     if (e instanceof GameRunError) throw e;
     const infra = e instanceof WorkerStaleError || (e instanceof Error && /^dayWorker: script failed to load or start without a message/.test(e.message));
     if (infra) {
@@ -220,6 +225,7 @@ async function runDaysNow(opts: Opts): Promise<DayResult> {
       worker?.terminate(); worker = null;
       failPendingSaves();
       const newer = await import('./versionCheck').then((m) => m.newBuildAvailable(true)).catch(() => false);
+      if (!hasGame() || gs() !== game) return { stop: 'gameChanged' };
       fallback = decideWorkerFallback(newer);
       if (fallback === 'reload') {
         try { await import('../game/save').then((m) => m.flushAutosave()); } catch { /* intet spil/ingen lagring */ }
@@ -246,7 +252,7 @@ let bytesMode = ((): boolean => {
 })();
 const isCloneError = (e: unknown) => e instanceof Error && e.name === 'DataCloneError';
 
-function inWorker(opts: Opts): Promise<DayResult> {
+function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
   if (!worker) {
     worker = new Worker(new URL('./dayWorker.ts', import.meta.url), { type: 'module' });
     worker.addEventListener('message', onSaveMessage);
@@ -264,18 +270,25 @@ function inWorker(opts: Opts): Promise<DayResult> {
     let stopSent = false;
     let wStep = '', wDate = start, wBeat = 0;
     const wd = stallWatch(() => wStep, () => wDate, undefined, () => wBeat, STALL_GAP_MS);
-    const poll = setInterval(() => { wd.check(); if (!stopSent && shouldStop?.()) { stopSent = true; w.postMessage({ type: 'stop' } satisfies DayIn); } }, 100);
-    const done = () => { clearInterval(poll); wd.end(); w.onmessage = null; w.onerror = null; };
+    const changed = () => !hasGame() || gs() !== game;
+    const poll = setInterval(() => { wd.check(); if (!stopSent && (changed() || shouldStop?.())) { stopSent = true; w.postMessage({ type: 'stop' } satisfies DayIn); } }, 100);
+    const done = () => { clearInterval(poll); wd.end(); w.onmessage = null; w.onerror = null; w.onmessageerror = null; };
+    const discard = () => {
+      pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq);
+      resolve({ stop: 'gameChanged' });
+    };
     w.onmessage = (e: MessageEvent<DayOut>) => {
       const m = e.data;
       if (m.type === 'save') return;
       if (m.type === 'progress') {
+        if (changed()) return;
         wDate = m.date; wBeat++; if (m.step) { wStep = m.step; noteContinueStep(m.step); return; } if (m.phase && !(m.phase === 'contracts' && m.n)) wStep = m.phase;
         if (m.frac >= 1) onProgress?.(m.date);
         else onFrac?.(m.date, m.frac, m.phase, m.i, m.n);
         return;
       }
       done();
+      if (changed()) { discard(); return; }
       if (m.type === 'error') {
         pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq);
         const err = new GameRunError(m.message.split('\n')[0], m.date ?? start);
@@ -288,6 +301,7 @@ function inWorker(opts: Opts): Promise<DayResult> {
         let g: GameState;
         try { g = m.gz ? await deserializeState(new Blob(m.gz)) : m.game!; }
         catch (e) { pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); reject(e); return; }
+        if (changed()) { discard(); return; }
         if (m.gz) bytesMode = true;
         setGame(g);
         restoreIndexes(m.idx);
@@ -316,6 +330,7 @@ function inWorker(opts: Opts): Promise<DayResult> {
         }
         if (bytesMode) {
           const gz = await serializeBytes(gs(), true);
+          if (changed()) { done(); discard(); return; }
           w.postMessage({ ...base, bytes: true, gz } satisfies DayIn, [...new Set(gz.map((b) => b.buffer))]);
         }
         STATS.sendMs = Math.round(performance.now() - t1);

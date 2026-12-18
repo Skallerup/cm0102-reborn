@@ -55,7 +55,7 @@ import { achievementsAfterMatch } from './achievements';
 import { storyAfterMatch } from './story';
 import { addPrize, gateReceipts, januaryBudgetTopUp, monthlyIncome, snapshotFinanceMonth, sponsorWinBonus, weeklyWages } from './finance';
 import { rng, Rng as RngClass, hash } from './rng';
-import { addNews, fixturesOn, gs, squad } from './state';
+import { addNews, fixturesOn, gs, hasGame, squad } from './state';
 import { counterPlan, type CounterPlan } from './aitactics';
 import { autoSelect, available, lineupComplete, newTactic, slotValue, validateTactic } from './tactics';
 import type { Fixture, GameState, MatchReport, MatchResultShort, NewsItem, Player, PlayerMatchLine, Tactic } from './types';
@@ -1405,7 +1405,7 @@ export function needsAttention(n: NewsItem): boolean {
 
 /** en dag i hovedtråden i bidder: generatoren regner, til der er gået `sliceMs`, og giver så browseren plads (tegning, klik, fremdriftsbjælken);
  *  imens står IN_DAY (autogemmet venter – et gem midt i dagen ville være en halv dag). Rører hverken rækkefølgen eller tilfældighederne. */
-async function sliceDay<T>(it: DayGen<T>, sliceMs: number): Promise<T> {
+async function sliceDay(it: DayGen<DayResult>, sliceMs: number, game: GameState): Promise<DayResult> {
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   let t = now();
   IN_DAY.on = true;
@@ -1416,7 +1416,12 @@ async function sliceDay<T>(it: DayGen<T>, sliceMs: number): Promise<T> {
       const dt = now() - t1;
       if (dt > SLICE_STATS.maxMs) { SLICE_STATS.maxMs = dt; SLICE_STATS.maxAt = `${ph}→${SLICE_STATS.phase}${r.done ? ' (end)' : ''}`; }
       if (r.done) return r.value;
-      if (now() - t >= sliceMs) { await new Promise((res) => setTimeout(res, 0)); t = now(); }
+      if (now() - t >= sliceMs) {
+        await new Promise((res) => setTimeout(res, 0));
+        // Næste trin bruger gs() og de globale indekser. Selv samme gem genindlæst er et andet spilobjekt.
+        if (!hasGame() || gs() !== game) return { stop: 'gameChanged' };
+        t = now();
+      }
     }
   } finally { IN_DAY.on = false; }
 }
@@ -1430,6 +1435,7 @@ export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean;
   const startDate = g.date;
   const startClub = g.userClub;
   for (;;) {
+    if (!hasGame() || gs() !== g) return { stop: 'gameChanged' };
     // fyret undervejs (fx på ferie): stop, så fyringen ses – før kørte ferien videre, og assistenten søgte job hos klubben, der lige
     // havde fyret ham (ejerens test 16/11; *estimeret*: originalen afbryder ferien ved fyringen)
     if (startClub && !g.userClub && g.dayDone) return { stop: 'news' };
@@ -1443,7 +1449,8 @@ export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean;
     const clubWatch = opts.watchDays && !opts.autoPlay ? (d: string) => watchedDay(d) !== undefined : undefined;
     // slutrundedage (VM/EM …) stopper også – på resultaterne, da landskampene spilles i newDay
     const watch = clubWatch ? (d: string) => clubWatch(d) || intlDayResults(d).length > 0 : undefined;
-    const r = opts.sliceMs ? await sliceDay(continueGameGen(watch), opts.sliceMs) : continueGame(watch);
+    const r = opts.sliceMs ? await sliceDay(continueGameGen(watch), opts.sliceMs, g) : continueGame(watch);
+    if (r.stop === 'gameChanged' || !hasGame() || gs() !== g) return { stop: 'gameChanged' };
     // en fulgt kampdag er spillet færdig: vis resultaterne
     if (paused && clubWatch && g.dayDone && clubWatch(g.date)) return { stop: 'dayEnd' };
     if (r.match !== undefined) {
@@ -1459,6 +1466,7 @@ export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean;
     // hver dag giver pladsen tilbage, så fremdriftsbjælken kan tegnes og siden ikke fryser
     if (++steps) {
       opts.onProgress?.(g.date);
+      if (!hasGame() || gs() !== g) return { stop: 'gameChanged' };
       if (opts.afterDay) await opts.afterDay();
       await new Promise((res) => setTimeout(res, 0));
     }

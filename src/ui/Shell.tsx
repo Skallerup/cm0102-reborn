@@ -281,13 +281,19 @@ export function Shell() {
   // CM 01/02: på ferie spørger et klik HVOR SOM HELST "Return from holiday ?" (ikke kun den grå bjælke). Kørslen stopper, og svarer man
   // No, fortsætter ferien. Klik i selve spørgsmålet (.cx-confirm) går igennem.
   const askingHolidayRef = useRef(false);
+  const finishHoliday = (r: Awaited<ReturnType<typeof runDays>>) => {
+    onHolidayRef.current = false;
+    if (r.stop === 'gameChanged' || !hasGame() || gs().id !== g.id) return;
+    gs().manager.holiday = undefined;
+    notify();
+  };
   const askReturnFromHoliday = () => {
     if (askingHolidayRef.current) return;
     askingHolidayRef.current = true;
     stopRef.current = true;
     void askConfirm(t('cl.hol.return'), { head: t('cl.mt.confirm') }).then((ok) => {
       askingHolidayRef.current = false;
-      if (!ok) { gs().manager.holiday = holidaySetRef.current; onHolidayRef.current = true; void runUser({ maxDays: 365, autoPlay: true }).finally(() => { onHolidayRef.current = false; gs().manager.holiday = undefined; notify(); }); }
+      if (!ok && hasGame() && gs().id === g.id) { gs().manager.holiday = holidaySetRef.current; onHolidayRef.current = true; void runUser({ maxDays: 365, autoPlay: true }).then(finishHoliday); }
     });
   };
   useEffect(() => {
@@ -558,7 +564,7 @@ export function Shell() {
     clog('run:days');
     // ingen ulæste: kør dage frem, indtil der sker noget (kamp, bud, ny besked …) – højst 60 dage
     void runUser({ untilMatch: true, untilNews: true, maxDays: 60, watchDays: cmNav }).then((r) => {
-      if (r.match === undefined && r.stop !== 'dayStart' && r.stop !== 'dayEnd') showOldestUnread(gs().news);
+      if (r.stop !== 'gameChanged' && hasGame() && r.match === undefined && r.stop !== 'dayStart' && r.stop !== 'dayEnd') showOldestUnread(gs().news);
     });
   };
 
@@ -573,7 +579,7 @@ export function Shell() {
     userRunRef.current = true; setUserRun(true);
     return run({ ...opts, minOneDay: true }).finally(() => { userRunRef.current = false; setUserRun(false); });
   };
-  const run = async (opts: Parameters<typeof runUntil>[0]) => {
+  const run = async (opts: Parameters<typeof runUntil>[0]): ReturnType<typeof runDays> => {
     stopRef.current = false; pendingClickRef.current = null;
     clog('run()');
     // fremdriften vises først, hvis kørslen tager mere end et øjeblik (ingen blink ved 1-2 dage)
@@ -587,6 +593,7 @@ export function Shell() {
     // klassisk: bjælken vises MED DET SAMME og tegnes, før første dag simuleres (en tung første dag gav før 3 s uden noget på skærmen – ejeren
     // 13/11); derefter opdateres den efter hver dag (runUntil giver plads med setTimeout(0) mellem dagene)
     if (cmNav) { setRunning(g0.date); await painted(); }
+    if (!hasGame() || gs() !== g0) { setRunning(null); return { stop: 'gameChanged' }; }
     setRunFrac(0);
     let r: Awaited<ReturnType<typeof runDays>>;
     // (5/12) markøren til ContinueInterrupted (online/continueTrace.ts): dræbes siden midt i kørslen, meldes det ved næste start
@@ -609,6 +616,7 @@ export function Shell() {
     }
     endContinue();
     setRunning(null); setRunNote(null); setRunFrac(0); setRunPhase(null);
+    if (r.stop === 'gameChanged' || !hasGame()) { pendingClickRef.current = null; return { stop: 'gameChanged' }; }
     clog(`done stop=${r.stop ?? '-'} match=${r.match ?? '-'}`);
     // (27/11) skærmens notify'er er sendt – arbejderens gem gælder spillet, til næste ændring (game/workerSave.ts)
     if (r.stop === 'news') { notify(); sealWorkerSave(); return r; }
@@ -877,7 +885,7 @@ export function Shell() {
         // CM 01/02: ferien varer, til man klikker på bjælken ("Return from holiday ?") – kampene spilles automatisk (højst et år)
         onHolidayRef.current = !holiday;
         holidaySetRef.current = set;
-        void runUser(holiday ? { untilMatch: true, maxDays: 120 } : { maxDays: 365, autoPlay: true }).finally(() => { onHolidayRef.current = false; gs().manager.holiday = undefined; notify(); });
+        void runUser(holiday ? { untilMatch: true, maxDays: 120 } : { maxDays: 365, autoPlay: true }).then(finishHoliday);
       }} />}
       {toast && <div className="toast">{toast}</div>}
       {winNote && <div className="cx-winbox-bg"><div className="cx-winbox" role="dialog"><div className="cx-winbox-head">{winNote.head}</div><p>{winNote.text}</p><button onClick={() => setWinNote(null)}>{t('common.ok')}</button></div></div>}
