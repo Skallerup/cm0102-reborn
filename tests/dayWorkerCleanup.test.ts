@@ -26,14 +26,25 @@ vi.mock('../src/game/snapshot', () => {
   };
 });
 
-it('et afbrudt autogem og næste kørsel får begge svar, selv hvis cacheoprydningen fejler', async () => {
+it.each(['afbrudt', 'overførselsfejl'])('et gem (%s) og næste kørsel får begge svar, selv hvis cacheoprydningen fejler', async mode => {
+  vi.resetModules();
   const replies: DayOut[] = [];
-  const worker = { onmessage: vi.fn(), postMessage: (m: DayOut) => replies.push(m) };
+  let failed = false;
+  const worker = { onmessage: vi.fn(), postMessage: (m: DayOut) => {
+    if (mode === 'overførselsfejl' && m.type === 'save' && m.parts) {
+      failed = true;
+      throw new DOMException('transfer failed', 'DataCloneError');
+    }
+    replies.push(m);
+  } };
   vi.stubGlobal('self', worker);
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   try {
     await import('../src/ui/dayWorker');
-    for (const seq of [1, 2]) worker.onmessage({ data: { type: 'run', seq, env: { lang: 'en' }, game: {}, save: seq === 1 } });
+    const start = (seq: number) => worker.onmessage({ data: { type: 'run', seq, env: { lang: 'en' }, game: {}, save: seq === 1 } });
+    start(1);
+    if (mode === 'overførselsfejl') await vi.waitFor(() => expect(failed).toBe(true));
+    start(2);
     await vi.waitFor(() => expect(replies.map(m => m.type)).toEqual(['done', 'save', 'done']));
     expect(replies[1]).toMatchObject({ seq: 1, parts: null });
     expect((await import('../src/game/state')).hasGame()).toBe(false);

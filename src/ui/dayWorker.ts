@@ -120,7 +120,12 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
     }
     if (m.save && !gs().humans?.length) {
       keep = true;
-      const p: Promise<void> = saveAfterRun(gs(), m.seq, pre).finally(() => { if (saving === p) saving = null; });
+      // Også selve overførslen kan fejle efter 'done'. Send et lille svar
+      // uden bytes, så hovedtråden gemmer selv, og næste kørsel kan starte.
+      const p: Promise<void> = saveAfterRun(gs(), m.seq, pre).catch(err => {
+        try { post({ type: 'save', seq: m.seq, parts: null, ms: 0, error: String(err) }); }
+        catch { /* forbindelsen er lukket – hovedtråden har sin egen tidsgrænse */ }
+      }).finally(() => { if (saving === p) saving = null; });
       saving = p;
     }
   } catch (err) {

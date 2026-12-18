@@ -21,6 +21,7 @@ import { releaseDayMem } from '../game/dayMem';
 import { tabInactive } from '../game/tabLock';
 import { reportError } from '../online/errors';
 import { decideWorkerFallback, workerErrorWhere } from './workerFallback';
+import { newBuildAvailable } from './versionCheck';
 import { noteContinueStep } from '../online/continueTrace';
 import { SLICE_STATS } from '../game/dayProgress';
 
@@ -79,11 +80,10 @@ export class DayUpdateRequired extends Error {
   name = 'DayUpdateRequired';
 }
 
-/** arbejderens script kunne ikke hentes, og filen findes ikke længere på serveren (ny udgivelse over en åben fane) */
-class WorkerStaleError extends Error {}
+/** Arbejderens script kunne ikke hentes/startes. */
+class WorkerStartError extends Error {}
 
-/** onerror uden besked og placering = scriptet blev ikke hentet/startet. Tjek, om filen er væk (404/html) → ældre udgivelse; ellers ægte fejl med detaljer. */
-async function classifyWorkerError(e: ErrorEvent): Promise<Error> {
+function classifyWorkerError(e: ErrorEvent): Error {
   const where = workerErrorWhere(e);
   if (e.message) {
     const err = new Error(`dayWorker: ${e.message}${where}`);
@@ -91,14 +91,21 @@ async function classifyWorkerError(e: ErrorEvent): Promise<Error> {
     if (st) err.stack = st;
     return err;
   }
+  return new WorkerStartError(`dayWorker: script failed to load or start without a message${where}`);
+}
+
+/** Kun build.json afgør reservevejen. Et netværk, der forsvinder under opslag
+ * eller læsning af svaret, må ikke holde hele Fortsæt-køen tilbage. */
+async function workerBuildChanged(): Promise<boolean> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    // (new URL(..) må stå bogstaveligt i new Worker for Vite) – i stedet: peger den udgivne forside på et andet hovedscript end siden her?
-    const html = await (await fetch('/', { cache: 'no-store' })).text();
-    const mine = [...document.querySelectorAll<HTMLScriptElement>('script[type=module][src]')].map((x) => new URL(x.src).pathname);
-    const live = [...html.matchAll(/<script[^>]+type="module"[^>]+src="([^"]+)"/g)].map((m) => m[1]);
-    if (mine.length && live.length && !live.some((u) => mine.includes(u))) return new WorkerStaleError('dayWorker script gone (new build)');
-  } catch { /* offline: som før */ }
-  return new Error(`dayWorker: script failed to load or start without a message${where}`);
+    return await Promise.race([
+      newBuildAvailable(true, undefined, (input, init) => fetch(input, { ...init, signal: controller.signal })),
+      new Promise<false>(resolve => { timer = setTimeout(() => { controller.abort(); resolve(false); }, 5000); }),
+    ]);
+  } catch { return false; }
+  finally { clearTimeout(timer); }
 }
 
 type Opts = Parameters<typeof runUntil>[0] & {
@@ -123,10 +130,19 @@ function onSaveMessage(e: MessageEvent<DayOut>) {
   if (m.parts) { SAVE_STATS.ms = m.ms; SAVE_STATS.mb = m.parts.reduce((n, b) => n + b.byteLength, 0) / 1048576; }
   r?.(m.parts);
 }
-function failPendingSaves() {
+function retireWorker() {
+  worker?.terminate(); worker = null;
   for (const r of pendingSaves.values()) r(null);
   pendingSaves.clear();
   dropWorkerSave();
+}
+
+// Efter 'done' kan arbejderen stadig være ved at pakke gemmet. Hvis den dør
+// nu, skal hovedtråden selv gemme resultatet uden at regne dagen om.
+function watchIdleWorker(w: Worker) {
+  const failed = () => { if (worker === w && !w.onmessage) retireWorker(); };
+  w.onerror = failed;
+  w.onmessageerror = failed;
 }
 /** skal arbejderen lave gemmets bytes efter kørslen? (autogem slået til, et lokalt spil, ikke en admin-preview – som saveGame; ikke på iOS/svage telefoner) */
 function wantWorkerSave(): boolean {
@@ -216,15 +232,16 @@ async function runDaysNow(opts: Opts, game: GameState): Promise<DayResult> {
   try {
     return await inWorker(opts, game);
   } catch (e) {
+    if (!(e instanceof GameRunError)) {
+      // Også ved spilskift: næste kørsel må ikke genbruge en død arbejder.
+      retireWorker();
+    }
     if (!hasGame() || gs() !== game) return { stop: 'gameChanged' };
     if (e instanceof GameRunError) throw e;
-    const infra = e instanceof WorkerStaleError || (e instanceof Error && /^dayWorker: script failed to load or start without a message/.test(e.message));
-    if (infra) {
+    if (e instanceof WorkerStartError) {
       // (9/12) arbejderen kunne ikke hentes/startet: viser /build.json en ny version, er fanen åben hen over en udgivelse → gem (spillet i
       // hovedtråden er urørt, ingen halv dag), vis "ny version – genindlæs" og kør ikke videre i hovedtråden. Ellers fallback som før.
-      worker?.terminate(); worker = null;
-      failPendingSaves();
-      const newer = await import('./versionCheck').then((m) => m.newBuildAvailable(true)).catch(() => false);
+      const newer = await workerBuildChanged();
       if (!hasGame() || gs() !== game) return { stop: 'gameChanged' };
       fallback = decideWorkerFallback(newer);
       if (fallback === 'reload') {
@@ -233,12 +250,9 @@ async function runDaysNow(opts: Opts, game: GameState): Promise<DayResult> {
       }
       return runMain(opts);
     }
-    // (5/12) arbejderen kunne ikke startes uden nogen besked (iOS Safari m.fl.): spillet kører videre i hovedtråden – ikke en fejl, kun en advarsel
-    if (!(e instanceof Error && /^dayWorker: script failed to load or start without a message/.test(e.message))) reportError(e, '\n--- dayWorker (infrastruktur) – kører i hovedtråden ---');
+    reportError(e, '\n--- dayWorker (infrastruktur) – kører i hovedtråden ---');
     console.warn('Continue Game i en Worker fejlede – kører i hovedtråden', e);
     fallback = 'main';
-    worker?.terminate(); worker = null;
-    failPendingSaves();
     return runMain(opts);
   }
 }
@@ -272,7 +286,7 @@ function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
     const wd = stallWatch(() => wStep, () => wDate, undefined, () => wBeat, STALL_GAP_MS);
     const changed = () => !hasGame() || gs() !== game;
     const poll = setInterval(() => { wd.check(); if (!stopSent && (changed() || shouldStop?.())) { stopSent = true; w.postMessage({ type: 'stop' } satisfies DayIn); } }, 100);
-    const done = () => { clearInterval(poll); wd.end(); w.onmessage = null; w.onerror = null; w.onmessageerror = null; };
+    const done = () => { clearInterval(poll); wd.end(); w.onmessage = null; watchIdleWorker(w); };
     const discard = () => {
       pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq);
       resolve({ stop: 'gameChanged' });
@@ -315,7 +329,7 @@ function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
     };
     // spillet kom ikke frem i arbejderen (messageerror) – hovedtrådens spil er urørt; kør forfra dér
     w.onmessageerror = () => { done(); pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); bytesMode = true; reject(new Error('dayWorker messageerror')); };
-    w.onerror = (e) => { done(); void classifyWorkerError(e).then(reject); };
+    w.onerror = (e) => { done(); reject(classifyWorkerError(e)); };
     const t1 = performance.now();
     void (async () => {
       // tilfældighedernes tilstand med (hovedtrådens notify gør det samme)
