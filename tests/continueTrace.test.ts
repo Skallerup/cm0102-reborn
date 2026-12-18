@@ -16,6 +16,30 @@ import { continueRunning, endContinue, markContinue, noteContinueDay, noteContin
 
 describe('continueTrace', () => {
   beforeEach(() => { endContinue(); h.ls.clear(); });
+  it('knytter kun genindlæsning til den aktuelle kørsel og bruger markøren én gang', () => {
+    const ss = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', { getItem: (k: string) => ss.get(k), removeItem: (k: string) => ss.delete(k) });
+    try {
+      ss.set('cm-selfreload', `update@${Date.now()}`);
+      expect(readContinueInterrupted()).toBeNull();
+      expect(ss.size).toBe(0);
+      markContinue('2001-08-01', true);
+      const raw = h.ls.get('cm0102.running')!, start = JSON.parse(raw).t0;
+      for (const [at, expected] of [[start - 1, false], [start + 32_000, true], [start + 61_000, false]] as const) {
+        h.ls.set('cm0102.running', raw);
+        ss.set('cm-selfreload', `button@${at}`);
+        expect(readContinueInterrupted(start + 60_000)?.includes('self-reload button')).toBe(expected);
+        expect(ss.size).toBe(0);
+      }
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('en afsluttet kørsel rydder ikke en anden fanes nyere spor', () => {
+    markContinue('2001-08-01', true);
+    const other = JSON.stringify({ t0: Date.now() + 500, from: '2001-08-02' });
+    h.ls.set('cm0102.running', other);
+    endContinue();
+    expect(h.ls.get('cm0102.running')).toBe(other);
+  });
   it('en færdig kørsel efterlader ingen melding', () => {
     markContinue('2001-08-01', true);
     expect(continueRunning()).toBe(true);

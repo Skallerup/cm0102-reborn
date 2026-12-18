@@ -2,7 +2,7 @@
 // (newGameTrace.ts): bliver siden dræbt/genindlæst midt i en kørsel (typisk browseren uden hukommelse – der kommer ingen JS-fejl), meldes
 // ContinueInterrupted (eller ContinueAbandoned, når pagehide nåede at køre) ved næste start: startdato, dage kørt, worker/hovedtråd, hukommelse,
 // sidste gemte dato. Ingen motor-imports (errors.ts og forsiden bruger modulet).
-const KEY = 'cm0102.running';
+import { holdTrace, RUNNING as KEY } from './traceOwner';
 
 export interface ContinueTrace extends VisibilityTrace {
   /** spildatoen ved start og den seneste færdige dag */
@@ -58,7 +58,16 @@ const put = (v: string | null) => { try { if (v === null) localStorage.removeIte
 let cur: ContinueTrace | null = null;
 let lastWrite = 0;
 let off: (() => void) | null = null;
-const write = () => { if (cur) { lastWrite = Date.now(); put(JSON.stringify(cur)); } };
+let release: (() => void) | undefined;
+let written: string | null = null;
+const write = () => {
+  if (!cur) return;
+  lastWrite = Date.now();
+  const stored = get();
+  if (written && stored && stored !== written) return;
+  written = JSON.stringify(cur);
+  put(written);
+};
 
 function heapMB(): number | null {
   try {
@@ -70,6 +79,8 @@ function heapMB(): number | null {
 /** en Continue-kørsel begynder (date = spildatoen) */
 export function markContinue(date: string, worker: boolean, why = ''): void {
   off?.(); off = null;
+  release?.(); release = holdTrace(KEY);
+  written = null;
   const n = (typeof navigator === 'undefined' ? {} : navigator) as { deviceMemory?: number; userAgent?: string };
   const h = heapMB();
   cur = { t0: Date.now(), from: date, at: date, days: 0, worker, ...(why ? { why } : {}), frac: 0, saved: '', heap0: h, heapMax: h, hidden: 0, leave: 0, mem: n.deviceMemory ?? null, ua: /iPhone|iPad|iPod/.test(n.userAgent ?? '') ? 'ios' : /Android/.test(n.userAgent ?? '') ? 'android' : /CrOS/.test(n.userAgent ?? '') ? 'chromeos' : 'other' };
@@ -94,7 +105,12 @@ export function markContinue(date: string, worker: boolean, why = ''): void {
 export function continueRunning(): boolean { return !!cur; }
 
 /** kørslen er slut (færdig, stoppet eller fejlet – fejl meldes af kalderen) */
-export function endContinue(): void { off?.(); off = null; cur = null; put(null); }
+export function endContinue(): void {
+  off?.(); off = null; cur = null;
+  if (written && written === get()) put(null);
+  written = null;
+  release?.(); release = undefined;
+}
 
 /** en dag er færdig (frac = 1) eller undervejs (arbejderen); dagsskift skrives straks, brøkdele højst hvert 2. sekund */
 export function noteContinueDay(date: string, frac = 1, phase?: string, i?: number, n?: number): void {
@@ -120,7 +136,10 @@ export function noteContinueStep(step: string): void {
 export function noteContinueSaved(date: string): void { if (cur) { cur.saved = date; write(); } }
 
 /** læser (og rydder) markøren ved sidens start; null = ingen afbrudt kørsel (eller ældre end 30 min, eller ikke et tegn på et problem: se visibleStallMs) */
-export function readContinueInterrupted(now = Date.now()): string | null {
+export function readContinueInterrupted(now = Date.now(), activeElsewhere = false): string | null {
+  let self: string | null = null;
+  try { self = sessionStorage.getItem('cm-selfreload'); sessionStorage.removeItem('cm-selfreload'); } catch { /* privat */ }
+  if (activeElsewhere) return null;
   const raw = get();
   put(null);
   if (!raw) return null;
@@ -136,8 +155,9 @@ export function readContinueInterrupted(now = Date.now()): string | null {
     `hidden ${tr.hidden}x${tr.th ? ` (first at ${Math.round((tr.th - tr.t0) / 1000)} s)` : ''}`,
     ...(tr.tp ? [`last progress at ${Math.round((tr.tp - tr.t0) / 1000)} s${tr.ph ? ` (${tr.ph})` : ''}`] : []), tr.leave ? `pagehide at ${Math.round((tr.leave - tr.t0) / 1000)} s` : 'pagehide no',
   ];
-  let self = '';
-  try { const v = sessionStorage.getItem('cm-selfreload'); sessionStorage.removeItem('cm-selfreload'); if (v) { const [r, at] = v.split('@'); if (now - Number(at) < 10 * 60_000) self = r; } } catch { /* privat */ }
-  if (self) parts.push(`self-reload ${self}`);
+  if (self) {
+    const [reason, time] = self.split('@'), at = Number(time);
+    if (reason && at >= tr.t0 && at <= (tr.leave || now) && now - at < 10 * 60_000) parts.splice(1, 0, `self-reload ${reason}`);
+  }
   return `${head}: the page was ${tr.leave ? 'left' : 'reloaded'} ${Math.round((now - tr.t0) / 1000)} s into Continue Game (${parts.join(', ')})`;
 }

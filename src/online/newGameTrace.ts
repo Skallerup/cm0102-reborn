@@ -1,7 +1,7 @@
 // Markøren for "nyt spil under oprettelse" (localStorage) + spor til fejlmeldingen (22/11): hvilket trin, tid pr. trin, om siden blev skjult/forladt,
 // og enhedens hukommelse – så NewGameInterrupted (dræbt af browseren) kan skelnes fra NewGameAbandoned (spilleren genindlæste/forlod siden).
 // Ingen motor-imports (forsiden og errors.ts bruger modulet).
-const CREATING = 'cm0102.creating';
+import { CREATING, holdTrace } from './traceOwner';
 const TRACE = 'cm0102.creating.trace';
 
 export interface NewGameTrace extends VisibilityTrace {
@@ -34,7 +34,9 @@ let hiddenAt = 0;
 let off: (() => void) | null = null;
 let depth = 0; // (26/11) en afbrudt forhåndsvisnings finally kom efter den nyes start og slettede markøren midt i oprettelsen
 
-const save = () => { if (cur) { lastWrite = Date.now(); set(TRACE, JSON.stringify(cur)); } };
+let release: (() => void) | undefined;
+const ownsTrace = () => cur && get(CREATING) === String(cur.t0);
+const save = () => { if (ownsTrace()) { lastWrite = Date.now(); set(TRACE, JSON.stringify(cur)); } };
 
 function env(): Pick<NewGameTrace, 'mem' | 'cores' | 'standalone' | 'iab'> {
   const n = (typeof navigator === 'undefined' ? {} : navigator) as { deviceMemory?: number; hardwareConcurrency?: number; userAgent?: string; standalone?: boolean };
@@ -48,7 +50,12 @@ export function markNewGame(on: boolean, size = '', kind?: 'preview' | 'game'): 
   if (!on) { depth = Math.max(0, depth - 1); if (depth > 0) return; }
   else depth++;
   off?.(); off = null;
-  if (!on) { cur = null; set(CREATING, null); set(TRACE, null); creatingChanged(); return; }
+  if (!on) {
+    if (ownsTrace()) { set(CREATING, null); set(TRACE, null); }
+    release?.(); release = undefined;
+    cur = null; creatingChanged(); return;
+  }
+  release ??= holdTrace(CREATING);
   const now = Date.now();
   cur = { t0: now, size, steps: [], hidden: [], hiddenMs: 0, leave: 0, persisted: false, ...env(), ...(kind ? { kind } : {}) };
   hiddenAt = 0;

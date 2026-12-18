@@ -35,10 +35,10 @@ try {
   }
 } catch { /* ingen SW */ }
 startPresence(); // "online" i admin
-startErrorReport(); // fejl i browseren → admin (Errors)
+const startup = startErrorReport(); // fejl i browseren → admin (Errors)
 
 // hent det valgte sprogs tekster (spansk, fransk … ligger i egne filer), før siden tegnes
-void ensureLang(getLang()).finally(() => createRoot(document.getElementById('root')!).render(
+void Promise.allSettled([ensureLang(getLang()), startup]).then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary><App /></ErrorBoundary>
   </StrictMode>,

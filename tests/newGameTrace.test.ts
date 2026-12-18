@@ -31,6 +31,15 @@ describe('newGameTrace', () => {
     expect(seen).toEqual([true, false]);
   });
   it('ingen markør: ingen afbrydelse', () => { expect(readInterrupted()).toBeNull(); });
+  it('afslutningen i en ældre fane sletter ikke den nye fanes markør', () => {
+    markNewGame(true, 'maximum');
+    const at = Date.now() + 500;
+    h.ls.set('cm0102.creating', String(at));
+    h.ls.set('cm0102.creating.trace', JSON.stringify({ t0: at }));
+    markNewGame(false);
+    expect(h.ls.get('cm0102.creating')).toBe(String(at));
+    expect(h.ls.get('cm0102.creating.trace')).toBe(JSON.stringify({ t0: at }));
+  });
   it('færdigt spil rydder markør, spor og lyttere', () => {
     markNewGame(true, 'normal'); markNewGame(false);
     expect(h.ls.size).toBe(0);
