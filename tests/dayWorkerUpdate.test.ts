@@ -79,14 +79,12 @@ it.each(['onerror', 'onmessageerror'] as const)('fejl efter dagens svar (%s) fri
   state.game.options.autosave = true;
   const terminate = vi.fn();
   let fail!: () => void;
-  vi.stubGlobal('Worker', class {
-    addEventListener() {}
+  vi.stubGlobal('Worker', class extends EventTarget {
     terminate = terminate;
     onerror?: () => void;
-    onmessageerror?: () => void;
     onmessage?: (e: { data: unknown }) => void;
     postMessage() {
-      fail = () => this[key]?.();
+      fail = () => { if (key === 'onerror') this.onerror?.(); else this.dispatchEvent(new MessageEvent('messageerror')); };
       queueMicrotask(() => this.onmessage?.({ data: {
         type: 'done', game: { ...state.game, date: '2001-07-15' }, idx: {}, result: {},
       } }));

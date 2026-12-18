@@ -4,6 +4,7 @@ import { createGame, newGamePhaseGroups, type NewGameOptions, type WorldData } f
 import type { GameState, Lang } from '../game/types';
 import { gs, setGame, setSetupGame } from '../game/state';
 import { getLang } from '../i18n';
+import { setWorkerMessageError } from './workerMessageError';
 import type { CMWorld } from '../game/data/cm0102';
 import type { ConvertReport } from '../game/cmConvert';
 import type { LoadJob, NewGameJob, WorldSrc } from './newGameWorker';
@@ -110,7 +111,7 @@ export async function openStartWorld(db: Db, ver: OriginalVersion, size: DbSize 
         else if (e.data.type === 'error') reject(new Error(e.data.message));
       };
       w.onerror = (e) => reject(new Error(e.message || 'worker'));
-      w.onmessageerror = () => reject(new Error('worker load: messageerror'));
+      setWorkerMessageError(w, () => reject(new Error('worker load: messageerror')));
       // (22/11) uden `keep` behøves kun listerne – arbejderen tolker ikke hele databasen (worldFetch.ts fetchSlimWorld)
       w.postMessage({ type: 'load', src, slimOnly: !keep } satisfies LoadJob);
     }).finally(() => clearInterval(dog));
@@ -405,7 +406,7 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
           if (cur === w) fail(r.stale ? new StaleBuildError(r.text) : Object.assign(new Error(r.text), { memory: r.memory }));
         });
       };
-      w.onmessageerror = () => { if (cur === w) fail(new Error(`worker ${i + 1}/${stages.length}: messageerror`)); };
+      setWorkerMessageError(w, () => { if (cur === w) fail(new Error(`worker ${i + 1}/${stages.length}: messageerror`)); });
       const ports = [...(ch ? [ch.port1] : []), ...(job.from ? [job.from] : [])];
       w.postMessage({ ...job, phases: stages[i], ...(ch ? { to: ch.port1, ...(early ? { closeEarly: true } : {}) } : {}), ...(first.save ? { save: true } : {}), ...(pool !== undefined ? { poolMax: pool } : {}), ...(first.bytes ? { bytes: true } : {}) } satisfies NewGameJob, ports);
     };
@@ -607,7 +608,7 @@ export async function runConversion(prep: ConvertPrep, clubId: number | null, on
         else if (m.type === 'error') fin(() => reject(Object.assign(new Error(m.message), { inJob: true })));
       };
       w.onerror = (e) => fin(() => reject(new Error(e.message || 'worker')));
-      w.onmessageerror = () => fin(() => reject(new Error('worker messageerror')));
+      setWorkerMessageError(w, () => fin(() => reject(new Error('worker messageerror'))));
       try { w.postMessage(job); } catch (err) { fin(() => reject(err)); }
     });
   } catch (e) {

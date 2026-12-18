@@ -6,6 +6,7 @@
 import { runUntil, type DayResult } from '../game/sim';
 import { gs, hasGame, inSetup, indexSnapshot, restoreIndexes, packCarry, previewInfo } from '../game/state';
 import { serialRuns } from './serialRuns';
+import { setWorkerMessageError } from './workerMessageError';
 import { dropWorkerSave, offerWorkerSave } from '../game/workerSave';
 import { lowMemMobile } from './dbSize';
 import { serializeBytes, deserializeState, type GzBytes } from '../game/snapshot';
@@ -142,7 +143,7 @@ function retireWorker() {
 function watchIdleWorker(w: Worker) {
   const failed = () => { if (worker === w && !w.onmessage) retireWorker(); };
   w.onerror = failed;
-  w.onmessageerror = failed;
+  setWorkerMessageError(w, failed);
 }
 /** skal arbejderen lave gemmets bytes efter kørslen? (autogem slået til, et lokalt spil, ikke en admin-preview – som saveGame; ikke på iOS/svage telefoner) */
 function wantWorkerSave(): boolean {
@@ -328,7 +329,7 @@ function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
       })();
     };
     // spillet kom ikke frem i arbejderen (messageerror) – hovedtrådens spil er urørt; kør forfra dér
-    w.onmessageerror = () => { done(); pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); bytesMode = true; reject(new Error('dayWorker messageerror')); };
+    setWorkerMessageError(w, () => { done(); pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); bytesMode = true; reject(new Error('dayWorker messageerror')); });
     w.onerror = (e) => { done(); reject(classifyWorkerError(e)); };
     const t1 = performance.now();
     void (async () => {

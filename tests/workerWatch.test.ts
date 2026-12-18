@@ -77,6 +77,18 @@ describe('runPhases-vagten', () => {
   beforeEach(() => { vi.useFakeTimers(); vis = 'visible'; vi.stubGlobal('document', { get visibilityState() { return vis; } }); });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+  it('Chromium: messageerror uden en indbygget onmessageerror afbryder straks', async () => {
+    class BrowserWorker extends EventTarget {
+      terminate = vi.fn();
+      postMessage() { this.dispatchEvent(new MessageEvent('messageerror')); }
+    }
+    const w = new BrowserWorker();
+    const result = runPhases({ opts: {} as never }, [undefined], w as unknown as Worker, () => {}).catch(e => e);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await Promise.race([result, Promise.resolve('intet svar')])).toMatchObject({ memory: true, message: expect.stringContaining('messageerror') });
+    expect(w.terminate).toHaveBeenCalledOnce();
+  });
+
   it("langsom arbejder: 'done' 97 %, så 10 min uden fremdrift, men med hjerteslag hvert 5. s → ingen fejl", async () => {
     const s: [number, NewGameMsg][] = [[1000, { type: 'progress', step: 'done', frac: 0.97 }]];
     for (let t = 6000; t < 601_000; t += 5000) s.push([t, { type: 'beat' }]);
