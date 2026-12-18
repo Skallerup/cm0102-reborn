@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.207',
+    date: '2026-12-18',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Et forsinket autogem kan ikke længere overskrive en genåbnet karriere. Hvis spillet ikke kan gemme oplysningerne om en ny fil, bevares det seneste gem.", en: "A delayed autosave can no longer overwrite a reopened career. If the game cannot write the new file details, the last save stays intact." },
+    ],
+  },
+  {
     version: '0.48.206',
     date: '2026-12-18',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
