@@ -3613,7 +3613,9 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
   };
   let shotPressers: GP[] = [];                                                                // sub_6bcbd0's liste (sub_7109f0 [esp+0x78])
 
-  const recv = new Map<PassOption, GP | null>();
+  // Modtageren hører kun til denne afleveringsmulighed. Hold ikke alle
+  // tidligere muligheder i live indtil slutfløjtet.
+  type MatchPass = PassOption & { receiver?: GP };
   // (runde 10B) holdenes lister og visning → spiller: samme indhold som gp.filter/new Map hver gang, så længe visningerne er de samme
   // (attachView tæller VIEW_EPOCH op – låsetrinstesten sætter nye visninger ind)
   let sitCache: { epoch: number; n: number; side: [GP[], GP[]]; views: [(PassPlayer & H.MatchPlayer)[], (PassPlayer & H.MatchPlayer)[]]; ref: Map<unknown, GP> } | null = null;
@@ -3647,14 +3649,9 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     H.lanePin(sidesOf(m)[m.poss === 0 ? 1 : 0], m.poss);
     try { return passOptions(ps, p.view!, p.x, p.y, code, ph); } finally { H.laneUnpin(); }
   };
-  /** afleveringsmulighedernes svar som PassOption (modtageren i recv) */
-  const toOption = (c: ReturnType<typeof passOptions>, p: GP, ref: Map<unknown, GP>): PassOption | null => {
-    const o: PassOption = c.receiver
-      ? { hasTarget: true, weight: c.weight, type: c.type ?? 0x0b, tx: c.x ?? c.receiver.x, ty: c.y ?? c.receiver.y, lead: c.lead }
-      : { hasTarget: false, weight: c.weight, type: c.type ?? 0x0b, tx: c.x ?? p.x, ty: c.y ?? p.y };
-    if (c.receiver) recv.set(o, ref.get(c.receiver as never) ?? null);
-    return o;
-  };
+  const toOption = (c: ReturnType<typeof passOptions>, p: GP, ref: Map<unknown, GP>): MatchPass => c.receiver
+    ? { hasTarget: true, weight: c.weight, type: c.type ?? 0x0b, tx: c.x ?? c.receiver.x, ty: c.y ?? c.receiver.y, lead: c.lead, receiver: ref.get(c.receiver) }
+    : { hasTarget: false, weight: c.weight, type: c.type ?? 0x0b, tx: c.x ?? p.x, ty: c.y ?? p.y };
   const situation = (p: GP): Situation => {
     sync(m); sitMoves = L.MOVES.n; sitAct = L.ACTIVE.epoch;
     const opp = other(p.side);
@@ -3662,7 +3659,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
     const opps = SC.side[opp];
     const oppViews = SC.views[opp];
     const inCell = cellListOf(m, p.x, p.y, opp);                                             // feltets liste (engine+0x215e)
-    const pr = H.pressure(p.view!, inCell.map((o) => o.view!));
+    const pr = H.pressure(p.view!, inCell.length ? inCell.map((o) => o.view!) : NO_CHALLENGERS);
     // sub_6bcbd0's liste (0x6bcd73–0x6bce09, sub_7109f0 [esp+0x78], kun når boldhøjden ≠ −1 – 0x7110fb): de to modstandere i feltet med det
     // største bidrag bp > 5 (udfordrer: 2·w, ellers w/(busy + 1)), den største først – skuddets a5/a6
     shotPressers = [];
@@ -3702,13 +3699,15 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       return { x, y, beyond: fwd ? Math.fround(L.DIST[Math.abs(p.y - y)][Math.abs(p.x - x)]) : 0 };
     })();
     const nearestOpp = H.nearestOpponent(oppViews, p.x, p.y, true);
+    const noAhead = H.noDefenderGoalSide(p.view!, oppViews, inCell.length, true);
+    const goals = score6ce310(shotEnv, p.side, 0), aggregate = score6ce310(shotEnv, p.side, 1);
     // boldholderens "plads" (word +0x29) skrives af sub_7109f0 selv (ballCarrier.ts setSpace, 0x7110f5–0x711342 med rand-grenen). Før regnede
     // limen sin egen udgave uden mellem-ftol'en og rand'en og satte +0x29 også ved dødbolde (originalen rører den ikke dér).
     // 0x6c6fc6–0x6c6fe9: fixture+0x14 → turneringens omdømme +0x69 (ctx.compRep; før altid null → leddet 25·(omdømme − 12) manglede)
     const ps: PassState = { attackingSide: p.side, ballState: m.ballH, defLine: [m.lineSide1, m.lineSide0], teamFlags: m.teamFlags, competitionReputation: passCompRep, roleStaffId: roles[p.side],
       players: SC.views };
     const ref = SC.ref;
-    let openPass: PassOption | null | undefined;
+    let openPass: MatchPass | null | undefined;
     let lazyRun: 0 | 1 | 2 | undefined, lazyFace: boolean | undefined, lazyTarget: { found: boolean; tx: number; ty: number } | undefined;
     const foot = H.footForTarget(p.view!, 0x16, 4, gr, D + 1, m.ballDir);
     let shotType = 0xff;                                                                       // sub_7109f0 [esp+0x88]
@@ -3739,7 +3738,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
           // sig (sub_7109f0 mellem situationen og afleveringerne: det taktiske felt og +0x29) – så friskes kun hans visning op
           if (m.state === 0 || m.state === 8) { if (L.MOVES.n === sitMoves && L.ACTIVE.epoch === sitAct) syncOne(p); else sync(m); }
           openPass = m.state === 0 || m.state === 8 ? toOption(pinnedPassOptions(ps, p, ref, oppViews, -1), p, ref) : null;
-          if (onShot && openPass) { const r = recv.get(openPass); onShot('O', [p.side, p.pslot ?? p.slot, p.x, p.y, openPass.weight, r ? r.side : -1, r ? r.pslot ?? r.slot : -1, openPass.tx, openPass.ty]); }
+          if (onShot && openPass) { const r = openPass.receiver; onShot('O', [p.side, p.pslot ?? p.slot, p.x, p.y, openPass.weight, r ? r.side : -1, r ? r.pslot ?? r.slot : -1, openPass.tx, openPass.ty]); }
         }
         return openPass;
       },
@@ -3761,16 +3760,15 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       // freeRun/facingGoal/runTarget trækker tal: de regnes først, når sub_7109f0 bruger dem (dovne felter), så rækkefølgen er originalens
       teammatesAhead: hooks.teammatesAhead(p), _clearRun: () => lazyRun ??= GRID_UNKNOWN.freeRun(m, p, rand),
       oppKeeper: k ? { isRealKeeper: true, x: k.x, y: k.y, hasActed: k.busy !== 0, covers: H.keeperCovers(k.view!, p.x, p.y) } : null,
-      oppInCell: inCell.length, committedOppInCell: inCell.filter((o) => (o.yellows & 0xff) !== 0).length,   // 0x713058: modstanderne i feltet med +0x24 (gult kort) ≠ 0 (før 0)
+      oppInCell: inCell.length, committedOppInCell: inCell.length ? inCell.filter((o) => (o.yellows & 0xff) !== 0).length : 0,   // 0x713058: modstanderne i feltet med +0x24 (gult kort) ≠ 0 (før 0)
       _facingGoal: () => lazyFace ??= GRID_UNKNOWN.facingGoal(m, p, rand), pastLastLine: L.beyondLine(m, p.side, p.y) >= 0,
-      noDefenderGoalSide0: H.noDefenderGoalSide(p.view!, oppViews, inCell.length, false), noDefenderGoalSide1: H.noDefenderGoalSide(p.view!, oppViews, inCell.length, true),
+      noDefenderGoalSide0: !inCell.length && noAhead, noDefenderGoalSide1: noAhead,
       // boldholderen (0x712292–0x7122c0): flags 2 + (sub_6cb780's frie løb [esp+0x68] ≠ 0), io = det taktiske felt
       // uden felt skriver sub_6bce80 −1, −1 i ioX/ioY (0x6bd58f) – boldholderens løb klemmer det til (0, 0) (0x7139f1)
       _runTarget: (self: Situation) => lazyTarget ??= (() => { const tc = tacOf(self.mode); const t = GRID_UNKNOWN.runTarget(m, p, 2 + (self.clearRun ? 1 : 0), [tc.x, tc.y], rand); return t ? { found: true, tx: t[0], ty: t[1] } : { found: false, tx: -1, ty: -1 }; })(),
       // 0x7110e2 sub_6ce310(side, &[esp+0x4a], &[esp+0x4b], …, 0): egne/modstandernes mål MED første kamp (dobbeltkampe – Europa); 0x711a0a
       // sub_6ce310(…, 1)'s returværdi = samlet målforskel (1 ved udebanemålsføring) – før kun kampens egne mål
-      ...(() => { const a = score6ce310(shotEnv, p.side, 0), b = score6ce310(shotEnv, p.side, 1);
-        return { ownGoals: a.own, oppGoals: a.opp, lead: b.away ? 1 : ((b.own - b.opp) << 24) >> 24 }; })(),
+      ownGoals: goals.own, oppGoals: goals.opp, lead: aggregate.away ? 1 : ((aggregate.own - aggregate.opp) << 24) >> 24,
       _tacOf: tacOf, clockTicks: m.clock,
       teamMode: m.aiMode[p.side], protectLead: protectLead(p.side), oppOffsideTrap: (m.teamFlags[opp] & 0x400) !== 0,
       goalPathBlocked: H.isCrossingPosition(p.view!, 4, gr), sightCheckFails: foot.foot !== 2 && foot.foot !== p.strongFoot, possessionCounter: m.touchCount[p.side],
@@ -3789,7 +3787,7 @@ export function createGridMatch(home: GridTeam, away: GridTeam, rand: Rand, ctx:
       p.busy++;
       switch (d.kind) {
         case 'pass': {
-          const target = recv.get(d.pass) ?? null;
+          const target = (d.pass as MatchPass).receiver ?? null;
           p.action = d.action; doPass(p, d.pass.type, target, d.pass.tx, d.pass.ty, !!d.pass.lead); break;
         }
         case 'passToSpace': p.action = d.action; doPass(p, d.code, null, d.tx, d.ty, !!d.lead); break;

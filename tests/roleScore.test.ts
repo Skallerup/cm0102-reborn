@@ -10,11 +10,30 @@ import { assignSquad, benchSlots, pickFlags } from '../src/game/engine/grid/pick
 import { assignPlayers } from '../src/game/engine/grid/subs';
 import { readPicks, inputOf } from '../scripts/pick-trace-eval';
 import { checkChoice, checkPicks } from '../scripts/pick-trace-check';
-import { roleScore } from '../src/game/engine/grid/roleScore';
+import { roleScore, tacticScorer, type RoleInput } from '../src/game/engine/grid/roleScore';
 
 const TRACE = `${homedir()}/cm0102-engine/oracle/runs/pick4-pick.txt`;
 
 describe('byggesten', () => {
+  it('taktikvalget matcher fuld vurdering ved lav kondition, reserver, ferie og genererede spillere', () => {
+    const rec = new Uint8Array(0x46).fill(10);
+    rec[0x11] = rec[0x19] = 20;
+    const positions = [0x104, 0x40, 1, 0x202, 0x108, 0x104, 0x220];
+    for (const condition of [3000, 5500, 5750, 9900]) for (const realPlayer of [true, false]) {
+      for (const flags of [0x100, 0x20100, 0x1210f, 0x400100, 0x1100]) {
+        const i: RoleInput = {
+          id: 8, age: 25, atClub: true, joined: { day: 1, year: 1998 }, realPlayer, nationFlag11c: true,
+          rec, pos: 0, att: 0, lo: 0, hi: 0, tb: 0, tf: 0, flags, mgrJoined: null,
+          today: { day: 88, year: 2001 }, yearAgo: { day: 88, year: 2000 }, captain: true, setPiece: 0,
+          list: flags & 0x400000 ? [{ id: 8, pos: 0x104 }] : null, listTactics: true,
+          data: { condition, contract: { b3e: 1, b3f: 2, b44: 0, b45: 0, b4f: 0x30 }, load: () => 0,
+            injury: () => null, form: () => 34, repSeen: 6000, judge: () => 135, contractClubIsOwn: () => true,
+            avg: () => 7, leagueAvg: 6.8, sameNation: true, history: () => null },
+        };
+        expect(positions.map(tacticScorer(i))).toEqual(positions.map((pos) => roleScore({ ...i, pos })));
+      }
+    }
+  });
   it('0x6e86d0 kind 2 = aiMode.perceivedAbility', () => {
     for (const [id, seed, ca, rep, ja] of [[100, 1, 150, 9000, 12], [7, 3, 90, 2000, 5], [4321, 1, 120, 6000, 18]]) {
       const a = judgeAbility({ playerId: id, ca, pa: ca, age: 25, gk: 1, gameSeed: seed, judge: { id: 50, ja, jp: ja }, kind: 2, hint: -1, repSeen: rep });

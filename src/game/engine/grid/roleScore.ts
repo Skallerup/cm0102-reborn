@@ -106,9 +106,26 @@ export interface HolidayPick { id: number; pos: number }
 
 /** 0x6e2f20 – værdien af spilleren på pladsen (P · Q, se combineScore). */
 export function roleScore(i: RoleInput): number {
+  return score(i, recPositions(i.rec));
+}
+
+/** I taktikvalgets 31 felter varierer kun positionen. Efter et fuldt gennemløb
+ *  er Q fælles, medmindre alders- eller managerblokken afhænger af pladsen.
+ *  Tidlige svar (bl.a. for lav kondition) gemmer ingen Q. */
+export function tacticScorer(input: RoleInput): (pos: number) => number {
+  const i = { ...input }, r = recPositions(i.rec);
+  const reuse = i.list || i.match || (i.flags & 0x5000) ? undefined : { quality: undefined as number | undefined };
+  const penalty = i.realPlayer === false && i.nationFlag11c ? 120 : 0;
+  return (pos) => {
+    if (reuse?.quality !== undefined) return combineScore(positionFactor(r, pos, i.att, i.flags) - penalty, reuse.quality, i.flags);
+    i.pos = pos;
+    return score(i, r, reuse);
+  };
+}
+
+function score(i: RoleInput, r: PositionRecord, reuse?: { quality?: number }): number {
   const { rec, flags, data: d } = i;
   const real = i.realPlayer ?? true;
-  const r = recPositions(rec);
   // 0x6e2fad: konditionen fra 0x62c590, når flag 0x800 ikke er sat (eller 0x210000 er)
   const condBlk = !(flags & 0x800) || !!(flags & 0x210000);
   const cond0 = condBlk ? d.condition : 10000, cond100 = condBlk ? tdiv(d.condition, 100) : 100;
@@ -257,6 +274,7 @@ export function roleScore(i: RoleInput): number {
   let P2 = P;
   if (!real && i.nationFlag11c) { Q -= 70; P2 -= 120; }
   if (i.atClub) Q = ftol(Math.max(Q + 5, Q * 1.05));                   // 0x6e60d2
+  if (reuse) reuse.quality = Q;
   const out = combineScore(P2, Q, flags);
   return i.list ? listBonus(i, r, P2, out, cEff) : out;
 }

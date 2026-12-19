@@ -29,7 +29,7 @@ import { cmGeneratedNow, cmLogic, cmMediaOn, cmContractOf, cmFormRatings, league
 import { cmFitOn, cmFitRead, setMatchSquad } from '../../cmFitnessGame';
 import { cmPermitHistory } from '../../cmPermit';
 import { newTacticStats, recordTacticResult } from './aiTacticChoice';
-import { chooseCaptain, judgeAbility, recentForm, roleScore, staffIntrinsic, staffShown, type CaptainInput, type Day, type HolidayPick, type RoleData, type RoleInput } from './roleScore';
+import { chooseCaptain, judgeAbility, recentForm, roleScore, tacticScorer, staffIntrinsic, staffShown, type CaptainInput, type Day, type HolidayPick, type RoleData, type RoleInput } from './roleScore';
 import { gridTacOf, npShown } from '../../cmStaffInit';
 import { isHumanClub } from '../../humans';
 import { holidayPickList } from '../../cmHoliday';
@@ -60,6 +60,8 @@ const GK_LOW = new Set(['crossing', 'creativity', 'dribbling', 'finishing', 'mar
 const OUT_LOW = new Set(['handling', 'reflexes', 'oneOnOnes']);
 /** REC_ATTRS med egenskabens indeks og de to flag slået op én gang (playerRecord kaldes for alle spillere hver dag) */
 const REC_IDX: [number, number, boolean, boolean, boolean][] = REC_ATTRS.map(([o, k, intr]) => [o, ATTRS.indexOf(k as never), intr, GK_LOW.has(k), OUT_LOW.has(k)]);
+// Når de interne værdier findes, skrives disse bytes direkte fra cmInt nedenfor.
+const REC_SHOWN = REC_IDX.filter(([o]) => !CM_INT_OFFSETS.some((k) => k === o));
 
 /** sub_544380's omvendte: den interne værdi (midten af dem, der vises som `shown`) for X = (CA eller 0,1·CA) + 2·intern */
 const IFS_MEMO = new Map<number, number>();
@@ -123,13 +125,13 @@ export function playerRecordInto(p: Player, r: number[]): number[] {
   for (let k = 0; k < np; k++) recB(r, 0xf + k, p.pos[k]);
   recB(r, 0xf + np, p.side[2]); recB(r, 0xf + np + 1, p.side[0]); recB(r, 0xf + np + 2, p.side[1]); recB(r, 0xf + np + 3, p.cmFree ?? 1);
   const gk = p.pos[0] >= 20;
-  for (let i = 0; i < REC_IDX.length; i++) {
-    const e = REC_IDX[i], o = e[0], ix = e[1], intr = e[2];
+  const ci = p.cmInt, fields = ci ? REC_SHOWN : REC_IDX;
+  for (let i = 0; i < fields.length; i++) {
+    const e = fields[i], o = e[0], ix = e[1], intr = e[2];
     const shown = p.attrs[ix] || 10;
     recB(r, o, intr ? intrinsicFromShown(shown, p.ca, gk ? e[3] : e[4]) : shown);
   }
   // originalens interne værdier (Player.cmInt, sub_535a80 ved spilstarten – playerInit.ts), når vi har dem
-  const ci = p.cmInt;
   if (ci) for (let k = 0; k < CM_INT_OFFSETS.length; k++) recB(r, CM_INT_OFFSETS[k], ci[k]);
   recB(r, 0x30, p.feet?.[0] ?? (p.foot === 'L' || p.foot === 'B' ? 18 : 8));
   recB(r, 0x3b, p.feet?.[1] ?? (p.foot === 'R' || p.foot === 'B' ? 18 : 8));
@@ -290,7 +292,9 @@ export function aiTeamSetup(o: AiTeamInput): AiTeamResult {
   // 0x6dd057: taktikken
   const players: ChoicePlayer[] = ps.map((p, i) => ({
     ratings: recordRatings(p), b30: recs[i][0x30], b3b: recs[i][0x3b], quality: 0,
-    score: (mask: number) => roleScore(input(i, { pos: mask, att: 0, lo: 0, hi: 0, tb: 0, tf: 0 }, flags)),
+    score: FNP.on || JUDGE_OVR.f
+      ? (mask: number) => roleScore(input(i, { pos: mask, att: 0, lo: 0, hi: 0, tb: 0, tf: 0 }, flags))
+      : tacticScorer(input(i, { pos: 0, att: 0, lo: 0, hi: 0, tb: 0, tf: 0 }, flags)),
   }));
   const manager: ChoiceManager | null = o.tac ? { attacking: o.tac[0], freeRoles: o.tac[2], marking: o.tac[3], offside: o.tac[4], pressing: o.tac[5], favourite: o.tac[7] } : null;
   const { index } = chooseAiTactic({ players, mode: o.mode, manager, stats: o.stats ?? ctx.tacticStats, divisor: Math.max(8 * o.rep, 2000), flags });
@@ -302,28 +306,36 @@ export function aiTeamSetup(o: AiTeamInput): AiTeamResult {
   const bpos = benchSlots(rand, bench);
   const slot = (j: number) => j < 11 ? { pos: entry.masks[j], att: entry.masks2[j], lo: entry.lo[j] >>> 0, hi: 0, tb: entry.tb[j], tf: entry.flags }
     : { pos: bpos[j - 11], att: 0, lo: 0, hi: 0, tb: 0, tf: entry.flags };
-  const memo = new Map<string, number>();
-  const sc = (i: number, s: ReturnType<typeof slot>, fl: number) => {
-    const k = `${i}|${s.pos}|${s.att}|${s.lo}|${s.tb}|${s.tf}|${fl}`;
-    let v = memo.get(k);
-    if (v === undefined) { v = roleScore(input(i, s, fl)); memo.set(k, v); }
-    return v;
+  // Én nøgle pr. forskellig plads, ikke én streng pr. spiller og opslag.
+  // Beregn stadig først ved opslaget, i udtagelsens rækkefølge.
+  const memo = new Map<string, (i: number) => number>();
+  const row = (s: ReturnType<typeof slot>, fl: number) => {
+    const k = `${s.pos}|${s.att}|${s.lo}|${s.hi}|${s.tb}|${s.tf}|${fl}`;
+    let get = memo.get(k);
+    if (!get) {
+      const values: number[] = [];
+      get = (i) => values[i] ??= roleScore(input(i, s, fl));
+      memo.set(k, get);
+    }
+    return get;
   };
-  const out = assignSquad(ps.length, 11, bench, (j, i) => sc(i, slot(j), fl2),
-    (j, i) => sc(i, { ...slot(11 + j), lo: entry.lo[j] >>> 0, tb: entry.tb[j] }, fl2 | 0x200),
+  const rows = Array.from({ length: 11 + bench }, (_, j) => row(slot(j), fl2));
+  const benchRows = bpos.map((_, j) => row({ ...slot(11 + j), lo: entry.lo[j] >>> 0, tb: entry.tb[j] }, fl2 | 0x200));
+  const out = assignSquad(ps.length, 11, bench, (j, i) => rows[j](i),
+    (j, i) => benchRows[j](i),
     (i) => ps[i].pos[0], (j) => (slot(j).pos & 1) === 1);
   // 0x6dd44e–0x6dd61c: holdarkets grænse – 0x8cf880 over de 11 og bænken, for mange → 0x6e8910 (højst to gange, 0x6dd488)
   const q = ctx.quota;
   if (q) {
     const counted = ps.map((p) => q.counts(p));
     // 0x6e8910's værdier: holdets +0x584 = 0 og intet MATCH_MAN (arg16 = 0 fra pick_team); bænkpladserne uden instruktioner/taktikbyte
-    const xiSlot = (s: number) => ({ ...slot(s), tf: 0 });
-    const bSlot = (j: number) => ({ pos: bpos[j], att: 0, lo: 0, hi: 0, tb: 0, tf: 0 });
+    const xiRows = Array.from({ length: 11 }, (_, s) => row({ ...slot(s), tf: 0 }, flags));
+    const bRows = bpos.map((pos) => row({ pos, att: 0, lo: 0, hi: 0, tb: 0, tf: 0 }, flags));
     for (let pass = 0; ; pass++) {
       let xi = 0, b = 0;
       out.forEach((i, s) => { if (i !== null && counted[i]) { if (s < 11) xi++; else b++; } });
       if (xi + b <= q.limit || pass === 2) break;
-      quotaFix(out, bench, ps.length, counted, q.limit, xi, b, (i, s) => sc(i, xiSlot(s), flags), (i, j) => sc(i, bSlot(j), flags),
+      quotaFix(out, bench, ps.length, counted, q.limit, xi, b, (i, s) => xiRows[s](i), (i, j) => bRows[j](i),
         (i) => ps[i].pos[0], (s) => (slot(s).pos & 1) === 1, (j) => (bpos[j] & 1) === 1);
     }
   }

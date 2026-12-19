@@ -527,7 +527,8 @@ export function* buildSlWantMemGen(g: GameState, clubs: Iterable<number>, opts: 
   }
   const ONE: Ent[] = [ents[0]];
   const scr2: unknown[] = [], strs: (string | undefined)[] = [];
-  const changed: [number, Ent[]][] = [], prefOnly: Ent[] = [];
+  // Gem kun id'et. one/multi indeholder allerede posterne i skriverækkefølge.
+  const changed: number[] = [], prefOnly: Ent[] = [];
   const same = (old: unknown[] | undefined, a: unknown[], n: number) => {
     if (!old || old.length !== n) return false;
     for (let i = 0; i < n; i++) if (!Object.is(old[i], a[i])) { if (FPDBG) FPDBG['p' + i] = (FPDBG['p' + i] ?? 0) + 1; return false; }
@@ -554,7 +555,7 @@ export function* buildSlWantMemGen(g: GameState, clubs: Iterable<number>, opts: 
     let es = multi.get(id);
     if (!es) { ONE[0] = one[id]!; es = ONE; }
     if (noFp) {
-      changed.push([id, es === ONE ? [es[0]] : es]);
+      changed.push(id);
       if (es.length === 1) { if (es[0].pref >= 0) B.prefs.set(id, [es[0].pref]); }
       else { const pr = es.filter((e) => e.pref >= 0).map((e) => e.pref); if (pr.length) B.prefs.set(id, pr); }
       continue;
@@ -586,7 +587,7 @@ export function* buildSlWantMemGen(g: GameState, clubs: Iterable<number>, opts: 
       if (old && old.length === n) old.set(FP.subarray(0, n)); else B.fp.set(id, FP.slice(0, n));
       const oldS = B.fs.get(id);
       if (oldS && oldS.length === ns) { for (let k = 0; k < ns; k++) oldS[k] = strs[k]; } else B.fs.set(id, strs.slice(0, ns));
-      changed.push([id, es === ONE ? [es[0]] : es]);
+      changed.push(id);
     }
     if (oldP && oldP.length === n2) { for (let k = 0; k < n2; k++) oldP[k] = scr2[k]; } else B.fpPref.set(id, scr2.slice(0, n2));
     if (es.length === 1) { const v = es[0].pref, op = B.prefs.get(id); if (v >= 0) { if (op?.length !== 1) B.prefs.set(id, [v]); else op[0] = v; } else B.prefs.delete(id); }
@@ -594,7 +595,15 @@ export function* buildSlWantMemGen(g: GameState, clubs: Iterable<number>, opts: 
   }
   // id'er uden spiller i dag: nulstilles
   if (B.fp.size > ids.length) for (const id of B.fp.keys()) if (!(id >= 0 && id < count && one[id])) { zeroId(P, id); zeroPrefs(id); B.fp.delete(id); B.fs.delete(id); B.fpPref.delete(id); B.prefs.delete(id); }
-  for (const [, es] of changed) {
+  for (const id of changed) {
+    const es = multi.get(id);
+    if (!es) {
+      const e = one[id]!;
+      if (e.pref >= 0) zeroRange(P, PREF0 + 0x40 * e.pref, 0x40);
+      writeRec(P, e, date, nNat);
+      writeWant(P, e, staffOfId, nNat);
+      continue;
+    }
     for (const e of es) if (e.pref >= 0) zeroRange(P, PREF0 + 0x40 * e.pref, 0x40);
     for (const e of es) writeRec(P, e, date, nNat);
     for (const e of es) writeWant(P, e, staffOfId, nNat);

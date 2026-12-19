@@ -476,7 +476,9 @@ export function* buildWageMemGen(g: GameState, clubs: Iterable<number>, unset: S
   const loanDone = new Set<number>();
   // klubberne
   const humanMgr: number[] = [];
-  const npStaff = new Map<number, number>(), npM = npStaffMap(g);
+  // Ved et enkelt bud har de fleste klubber ingen spillende træner. Lad
+  // clubPlayingPlayer foretage opslaget efter sine billige tjek i de små kald.
+  const npStaff = new Map<number, number>(), npM = clubIds.length > 8 ? npStaffMap(g) : undefined;
   const built = new Set<number>();
   const players: [Player, number][] = [];
   for (const cid of clubIds) {
