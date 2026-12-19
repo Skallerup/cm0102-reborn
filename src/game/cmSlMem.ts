@@ -118,40 +118,24 @@ const A_ADA = IX('adaptability'), A_SPO = IX('sportsmanship'), A_TEM = IX('tempe
 const A_AMB = IX('ambition'), A_DET = IX('determination'), A_LOY = IX('loyalty'), A_PRE = IX('pressure'), A_PRO = IX('professionalism');
 const attrI = (p: Player, ix: number) => Math.round(p.attrs[ix] || 10);
 
-/** spillerposten +0x16..+0x45 og +4 (playerRecordInto) gemt pr. spiller: genbruges, når inddataene (alle felter, playerRecordInto læser – moralen
- *  afrundet som den skrives) er de samme. `ver` skifter, når posten regnes igen (fingeraftrykket nedenfor sammenligner det). */
-interface RecMemo { key: Float64Array; n: number; rec: Uint8Array; ver: number }
+/** Sammenlign selve spillerposten byte for byte. Så slipper hver spiller for
+ *  en kopi af samtlige inddata i Float64, også ved hvert nyt Fortsæt. */
+interface RecMemo { rec: Uint8Array; ver: number }
 const REC_MEMO = new WeakMap<Player, RecMemo>();
 const REC_SCRATCH: number[] = new Array(0x46).fill(0);
 let recVer = 0;
 /** udefineret i et fingeraftryk (NaN kan ikke sammenlignes) */
 const UND = -1.2345e300;
 const num = (v: number | undefined | null) => (v === undefined || v === null ? UND : v);
-let RK = new Float64Array(256);
 function recOf(p: Player): RecMemo {
-  const rp = p.cmRepMem ?? p.cmRep, pos = p.pos, side = p.side, ci = p.cmInt, at = p.attrs;
-  const need = 24 + pos.length + (ci ? ci.length : 0) + at.length;
-  if (RK.length < need) RK = new Float64Array(need * 2);
-  const k = RK;
-  let n = 0;
-  k[n++] = num(p.number); k[n++] = p.ca; k[n++] = p.pa;
-  if (rp) { k[n++] = 1; k[n++] = rp[0]; k[n++] = rp[1]; k[n++] = rp[2]; } else { k[n++] = 0; k[n++] = p.rep; }
-  k[n++] = num(side[0]); k[n++] = num(side[1]); k[n++] = num(side[2]); k[n++] = num(p.cmFree);
-  k[n++] = num(p.feet?.[0]); k[n++] = num(p.feet?.[1]); k[n++] = p.foot === 'L' ? 1 : p.foot === 'R' ? 2 : p.foot === 'B' ? 3 : 0;
-  k[n++] = Math.round(p.morale ?? 10);                                     // (b(0x45, morale) = Math.round – moralen glider hver dag)
-  k[n++] = pos.length; for (let i = 0; i < pos.length; i++) k[n++] = num(pos[i]);
-  if (ci) { k[n++] = ci.length; for (let i = 0; i < ci.length; i++) k[n++] = num(ci[i]); } else k[n++] = -1;
-  k[n++] = at.length; for (let i = 0; i < at.length; i++) k[n++] = num(at[i]);
+  const r = playerRecordInto(p, REC_SCRATCH);
   const e = REC_MEMO.get(p);
-  if (e && e.n === n) {
-    const o = e.key;
+  if (e) {
     let i = 0;
-    while (i < n && o[i] === k[i]) i++;
-    if (i === n) return e;
+    while (i < 0x46 && e.rec[i] === r[i]) i++;
+    if (i === 0x46) return e;
   }
-  const r = playerRecordInto(p, REC_SCRATCH), rec = new Uint8Array(0x46);
-  for (let i = 0; i < 0x46; i++) rec[i] = r[i] & 0xff;
-  const m: RecMemo = { key: k.slice(0, n), n, rec, ver: ++recVer };
+  const m: RecMemo = { rec: new Uint8Array(r), ver: ++recVer };
   REC_MEMO.set(p, m);
   return m;
 }
