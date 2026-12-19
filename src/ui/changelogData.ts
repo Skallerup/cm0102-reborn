@@ -9,6 +9,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.211',
+    date: '2026-12-19',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Klubfarver: se reserveholdet under Trup, og flyt spillere fra spillerprofilen. Sammenligningsmenuen kan nu læses på mobil. I venskabskampe med ni tilladte udskiftninger kan du udtage og bruge alle ni.", en: "Club colours: open the reserves from Squad and move players from their profiles. The comparison menu now fits on mobile. In friendlies allowing nine substitutions, you can select and use all nine." },
+      { da: "Fortsæt regner hurtigere i aktive karrierer. Spillet genbruger flere beregninger ved holdudtagelse og bruger mindre plads til spilleroplysninger under transfers.", en: "Continue runs faster in ongoing careers. The game reuses more calculations during team selection and stores less data per player during transfer processing." },
+      { da: "Fejlloggen skelner mellem almindelige opdateringsbeskeder fra gamle faner og fejl. Afbrydelser ved 17 % under opstart viser nu mere præcist, hvor spillet stoppede.", en: "The error log now distinguishes normal update notices from older tabs from actual failures. Reports at 17% during setup show more precisely where the game stopped." },
+    ],
+  },
+  {
     version: '0.48.210',
     date: '2026-12-19',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
