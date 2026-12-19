@@ -1,5 +1,10 @@
 // Norsk (bokmål) (oversat af Claude fra dansk/engelsk, 2026-11-07)
 export const nb: Record<string, string> = {
+  'hub.tab.clubhouse': 'Klubbhuset', 'hub.welcome': 'Hva ville du endret i lagoppstillingen?',
+  'hub.invite': 'Spør en manager om taktikken, finn din neste signering eller del startelleveren din for å få råd.',
+  'hub.allTeams': 'Alle lag', 'hub.allCareers': 'Alle karrierer', 'hub.discuss': 'Diskuter laget',
+  'hub.askTactics': 'Hvordan stiller du opp mot sterkere lag?', 'hub.askCareer': 'Hva ble vendepunktet i sesongen din?',
+  'hub.askSigning': 'Hvilken signering gjorde størst forskjell?', 'hub.sharePrompt': 'Hva fungerer for laget ditt? Hva vil du gjerne ha råd om?',
   'update.reloading': 'Oppdaterer spillet…',
   'update.retry': 'Oppdateringen er satt på pause. Sjekk lagringen og prøv igjen.',
   'cl.sq.pkd': 'Utt',

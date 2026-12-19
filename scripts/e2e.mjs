@@ -1009,7 +1009,8 @@ async function run(look) {
     if (await page.locator('[data-testid="rs-btn-community"]:not([disabled])').count()) {
       await page.locator('[data-testid="rs-btn-community"]').click();
       await page.waitForSelector('[data-testid="cx-community"] .hub-tabs', { timeout: 5000 });
-      await page.locator('.hub-tabs button', { hasText: /^Teams$/ }).click();
+      await page.locator('[data-testid="cx-community"] .clubhouse-lead button').waitFor({ timeout: 5000 });
+      await page.locator('.clubhouse-title button').first().click();
       await page.waitForSelector('[data-testid="ct-share"]', { timeout: 5000 });
       await page.locator('.modal-head .x').first().click();
       await page.waitForSelector('[data-testid="cx-community"]', { state: 'detached', timeout: 5000 });

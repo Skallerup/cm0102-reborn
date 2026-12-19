@@ -1,5 +1,10 @@
 // Français
 export const fr: Record<string, string> = {
+  'hub.tab.clubhouse': 'Club-house', 'hub.welcome': 'Que changeriez-vous dans cette composition ?',
+  'hub.invite': 'Interrogez un entraîneur sur sa tactique, trouvez votre prochaine recrue ou partagez votre onze pour obtenir des conseils.',
+  'hub.allTeams': 'Toutes les équipes', 'hub.allCareers': 'Toutes les carrières', 'hub.discuss': 'Parler de cette équipe',
+  'hub.askTactics': 'Comment jouez-vous contre des équipes plus fortes ?', 'hub.askCareer': 'Quel a été le tournant de votre saison ?',
+  'hub.askSigning': 'Quelle recrue a fait la différence ?', 'hub.sharePrompt': 'Que réussit votre équipe ? Sur quoi aimeriez-vous des conseils ?',
   'update.reloading': 'Mise à jour du jeu…',
   'update.retry': 'Mise à jour en pause. Vérifiez votre sauvegarde et réessayez.',
   'cl.sq.pkd': 'Sél',

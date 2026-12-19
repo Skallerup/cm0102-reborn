@@ -1,5 +1,10 @@
 // Svenska (oversat af Claude fra dansk/engelsk, 2026-11-07)
 export const sv: Record<string, string> = {
+  'hub.tab.clubhouse': 'Klubbhuset', 'hub.welcome': 'Vad skulle du ändra i den här uppställningen?',
+  'hub.invite': 'Fråga en tränare om taktiken, hitta din nästa värvning eller dela din startelva för att få råd.',
+  'hub.allTeams': 'Alla lag', 'hub.allCareers': 'Alla karriärer', 'hub.discuss': 'Diskutera laget',
+  'hub.askTactics': 'Hur ställer du upp mot starkare lag?', 'hub.askCareer': 'Vad blev vändpunkten under din säsong?',
+  'hub.askSigning': 'Vilken värvning gjorde störst skillnad?', 'hub.sharePrompt': 'Vad fungerar bra för ditt lag? Vad vill du ha råd om?',
   'update.reloading': 'Uppdaterar spelet…',
   'update.retry': 'Uppdateringen är pausad. Kontrollera ditt sparade spel och försök igen.',
   'cl.sq.pkd': 'Utt',

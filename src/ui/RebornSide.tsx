@@ -139,9 +139,17 @@ function checkReplies() {
 // sammenfoldet/åben: kun i denne session – åben ved hver start og indlæsning (ejeren 2/12)
 let rebornOpen = true;
 
-export function RebornSide() {
+// Dialogen ejes af Shell, så en roteret telefon ikke afmonterer en påbegyndt kommentar sammen med mobilmenuen.
+export function CommunityDialog({ close }: { close: () => void }) {
   const { nav } = useNav();
-  const [show, setShow] = useState<'pop' | 'support' | 'guide' | 'notif' | 'community' | null>(null);
+  const g = gs(), orig = cmDatabase(g) === 'original';
+  return createPortal(<Modal wide title={t('nav.community')} onClose={close}><div className="cx-community" data-testid="cx-community"><CommunityHub defaultName={g.manager.name}
+    legendHere={orig ? (id, name) => !!findLegend(id, name) : undefined}
+    onLegend={orig ? (id, name) => { const p = findLegend(id, name); if (p) { close(); nav({ name: 'player', id: p.id }); } } : undefined} /></div></Modal>, document.body);
+}
+
+export function RebornSide({ onCommunity }: { onCommunity: () => void }) {
+  const [show, setShow] = useState<'pop' | 'support' | 'guide' | 'notif' | null>(null);
   const [login, setLogin] = useState(false);
   const [open, setOpenState] = useState(rebornOpen);
   const setOpen = (v: boolean) => { rebornOpen = v; setOpenState(v); };
@@ -149,8 +157,6 @@ export function RebornSide() {
   useEffect(() => onInstallChange(() => setInst((x) => x + 1)), []);
   useEffect(() => { probeInstalled(() => setInst((x) => x + 1)); }, []);
   useEffect(() => { checkReplies(); }, []);
-  const g = gs();
-  const orig = cmDatabase(g) === 'original';
   const close = () => setShow(null);
   const installed = isStandalone();
   const openable = installedInBrowser();
@@ -160,7 +166,7 @@ export function RebornSide() {
       <button type="button" className="cx-reborn-h" data-testid="rs-fold" aria-expanded={open} onClick={() => setOpen(!open)}>CM Reborn<span className="cx-reborn-fold" aria-hidden="true">{open ? '▾' : '▴'}</span></button>
       {open && <div className="cx-reborn-grid">
         <button data-testid="rs-btn-pop" onClick={() => setShow('pop')} title={t('rs.pop')}><Ico n="pop" />{t('rs.pop.short')}</button>
-        <button data-testid="rs-btn-community" disabled={!communityAvailable()} onClick={() => setShow('community')} title={t('nav.community')}><Ico n="community" />{t('nav.community')}</button>
+        <button data-testid="rs-btn-community" disabled={!communityAvailable()} onClick={onCommunity} title={t('nav.community')}><Ico n="community" />{t('nav.community')}</button>
         <button data-testid="rs-btn-install" disabled={installed} onClick={() => { if (openable) openInstalledApp(); else if (installPossible()) runInstall(); else setShow('guide'); }} title={t('cl.go.installWhy')}><Ico n={openable ? 'open' : 'install'} />{installed ? t('rs.install.installed') : openable ? t('rs.install.open') : t('rs.install.short')}</button>
         <button data-testid="rs-btn-profile" onClick={() => setLogin(true)} title={t('rs.profile')}><Ico n="profile" />{t('rs.profile')}</button>
         <button data-testid="rs-btn-notif" onClick={() => setShow('notif')} title={`${t('rs.notif')}: ${t(`rs.notif.st.${st}`)}`}><Ico n={st === 'on' ? 'bell' : 'bellOff'} />{t('rs.notif')}<i className={`rs-dot rs-${st}`} aria-label={t(`rs.notif.st.${st}`)} /></button>
@@ -170,9 +176,6 @@ export function RebornSide() {
       {show === 'support' && createPortal(<Modal title={t('sb.menu')} onClose={close}><SupportBox full /></Modal>, document.body)}
       {show === 'guide' && createPortal(<InstallGuide onClose={close} />, document.body)}
       {show === 'notif' && createPortal(<NotifyModal onClose={close} />, document.body)}
-      {show === 'community' && createPortal(<Modal title={t('nav.community')} onClose={close}><div data-testid="cx-community"><CommunityHub defaultName={g.manager.name}
-        legendHere={orig ? (id, name) => !!findLegend(id, name) : undefined}
-        onLegend={orig ? (id, name) => { const p = findLegend(id, name); if (p) { close(); nav({ name: 'player', id: p.id }); } } : undefined} /></div></Modal>, document.body)}
       {login && createPortal(<ProfileModal onClose={() => setLogin(false)} />, document.body)}
     </section>
   );

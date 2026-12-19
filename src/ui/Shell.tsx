@@ -14,9 +14,9 @@ import { Head } from './screens/common';
 import { ProfileScreen } from './screens/Profile';
 import { BugReportButton } from './Community';
 import { CommunityHub, type HubTab } from './CommunityHub';
-import { rememberBackdrop } from './StartBackdrop';
+import { firstPhoto, rememberBackdrop } from './StartBackdrop';
 import { cmDatabase } from '../game/newgame';
-import { RebornSide, findLegend } from './RebornSide';
+import { CommunityDialog, RebornSide, findLegend } from './RebornSide';
 import { APP_VERSION } from './changelogData';
 import { askConfirm, askNotice } from './confirm';
 import { RSV_COMP } from '../game/cmReserveMatches';
@@ -207,6 +207,7 @@ export function Shell() {
   // mobil (classicMobile.css): Menu-knappen i bundbaren åbner sidebjælkens menuer som et fuldt ark; lukkes ved skærmskift
   const mobile = useSyncExternalStore(subMobile, getMobile, () => false);
   const [mobMenu, setMobMenu] = useState(false);
+  const [communityOpen, setCommunityOpen] = useState(false);
   useEffect(() => { setMobMenu(false); }, [route.name]);
   // bundbjælkens højde (stående mobil): menuarket slutter lige over den, uanset om nyhedsrækken vises
   useEffect(() => {
@@ -349,7 +350,7 @@ export function Shell() {
   const matchPhoto = matchDay && venueFix ? (venue ? matchdayBgUrl(venue, venueFix.date ?? g.date) : null) ?? homePack ?? genericMatchdayUrl(venueFix.date ?? g.date, venueFix.home) : null;
   const cxPhoto = cmNav ? matchPhoto ?? (origBg ? originalBackground(g, route, bgDay) : null) ?? screenBackground(g, route, bgDay) ?? backgroundUrl(bgDay, g.userClub) : null;
   // billedet kan mangle (netfejl/langsom cache/ukendt fil): prøv det valgte, derefter fallbacks – siden står aldrig uden baggrund (som originalen)
-  const [okPhoto, setOkPhoto] = useState<string | null>(null);
+  const [okPhoto, setOkPhoto] = useState(firstPhoto);
   useEffect(() => {
     if (!cxPhoto) return;
     let dead = false;
@@ -615,9 +616,21 @@ export function Shell() {
     { const why = dayWorkerWhy(); markContinue(g0.date, why === '', why); }
     try {
       r = await runDays({ ...opts, shouldStop: () => stopRef.current,
-        onProgress: (d) => { noteContinueDay(d); if (cmNav || Date.now() - t0 > 60) { setRunning(d); setRunFrac(1); } setRunNote(d.slice(5, 10) === '06-30' && !authentic() ? t('cl.run.season') : null); },
+        onProgress: (d) => {
+          noteContinueDay(d);
+          if (cmNav || Date.now() - t0 > 60) {
+            // 100 % hører til dagen, der lige blev beregnet, ikke starten på den næste.
+            setRunning(d === spanRef.current.start ? d : addDays(d, -1));
+            setRunFrac(1);
+          }
+          setRunNote(d.slice(5, 10) === '06-30' && !authentic() ? t('cl.run.season') : null);
+        },
         // (arbejderen) dagen d regnes: datoen før og brøkdelen
-        onFrac: (d, f, phase, i, n) => { noteContinueDay(addDays(d, -1), f, phase, i, n); if (cmNav || Date.now() - t0 > 60) { setRunning(addDays(d, -1)); setRunFrac(f); setRunPhase(phase ? { phase, i, n } : null); } } });
+        onFrac: (d, f, phase, i, n) => {
+          const date = d === spanRef.current.start ? d : addDays(d, -1);
+          noteContinueDay(date, f, phase, i, n);
+          if (cmNav || Date.now() - t0 > 60) { setRunning(date); setRunFrac(f); setRunPhase(phase ? { phase, i, n } : null); }
+        } });
     } catch (e) {
       // (20/11) en fejl i kørslen: før blev fremdriftsbjælken stående (siden låst), og spilleren genindlæste til sidste gem uden at vide hvorfor –
       // og fejlen fra arbejderen nåede aldrig fejlloggen. Nu: rapportér den, slip bjælken og sig det
@@ -748,7 +761,7 @@ export function Shell() {
             {/* You Have News: åbner den ældste ulæste besked – hvert klik går videre til den næste (som Continue Game) */}
             {unread > 0 && <button className={mobile ? 'cx-news cx-news-d' : 'cx-news'} onClick={() => { if (!showOldestUnread(g.news)) nav({ name: 'inbox' }); }}>{t('cl.youHaveNews')}</button>}
             {/* CM Reborns egne genveje (ejerens ønske 30/11): fast sektion nederst, adskilt fra originalens knapper */}
-            <RebornSide />
+            <RebornSide onCommunity={() => { setMobMenu(false); setCommunityOpen(true); }} />
             </>); return mobile ? <div className="cx-mobmenu">{menus}</div> : menus; })()}
           </aside>
         );
@@ -818,7 +831,7 @@ export function Shell() {
       {menuOpen && <div className="menu-backdrop" onClick={() => setMenuOpen(false)} />}
       <ClassicSlotCtx.Provider value={cmNav ? { tabs: tabSlot, sub: subSlot, setTabs: setTabSlot } : null}>
         <main className={`main ${cmNav ? `cx-main cx-bg-${route.name}${matchPhoto ? ' cx-stadium' : ''}${origBg && originalBgsReady() ? ' cx-orig' : ''}${matchPhoto && night ? ' cx-night' : ''}` : modernPhoto ? `mbg${matchPhoto ? ' mbg-stadium' : ''}${matchPhoto && night ? ' mbg-night' : ''}` : ''}`} ref={mainRef}
-          style={!cmNav && modernPhoto ? ({ '--m-photo': `url("${modernPhoto}")` } as CSSProperties) : cmNav && cxPhoto ? ({ '--cx-photo': `url("${okPhoto ?? cxPhoto}")` } as CSSProperties) : undefined}>
+          style={!cmNav && modernPhoto ? ({ '--m-photo': `url("${modernPhoto}")` } as CSSProperties) : cmNav && cxPhoto ? ({ '--cx-photo': `url("${okPhoto}")` } as CSSProperties) : undefined}>
           {online && !online.inGame ? <Lobby /> : <Screen allowed={allowed} />}
           {online?.status === 'error' && <div className="toast">{online.error}</div>}
         </main>
@@ -890,6 +903,7 @@ export function Shell() {
         </div>
       )}
       {newsAsk && !['match', 'matchday', 'report'].includes(route.name) && <NewsPrompt seasons={g.manager.history?.length ?? 0} onClose={closeNewsAsk} />}
+      {communityOpen && <CommunityDialog close={() => setCommunityOpen(false)} />}
       {saveOpen && <SaveGameClassic onClose={() => setSaveOpen(false)} onSaved={() => { setSaveOpen(false); setToast(t('top.saved')); }} />}
       {holiday !== null && <HolidayPanel untilMatch={holiday} onClose={() => setHoliday(null)} onGo={(set) => {
         setHoliday(null);
@@ -935,7 +949,7 @@ function Screen({ allowed }: { allowed: (k: ScreenName) => boolean }) {
     case 'board': return <BoardScreen />;
     case 'profile': return <ProfileScreen />;
     case 'draft': return <DraftLeagueScreen />;
-    case 'community': return <div><Head title={t('cm.title')} /><p className="muted" style={{ marginTop: 0 }}>{t('cm.intro')}</p>
+    case 'community': return <div><Head title={t('cm.title')} />
       <CommunityHub defaultName={gs().manager.name} initialTab={route.tab as HubTab | undefined}
         legendHere={cmDatabase(gs()) === 'original' ? (id, name) => !!findLegend(id, name) : undefined}
         onLegend={cmDatabase(gs()) === 'original' ? (id, name) => {

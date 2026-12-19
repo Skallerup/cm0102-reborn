@@ -785,10 +785,16 @@ async function repairStadiums(): Promise<void> {
   } catch { /* offline: prøv igen næste gang */ }
 }
 
-export async function loadGame(id: string): Promise<boolean> {
+export async function loadGame(id: string, onProgress?: (frac: number) => void): Promise<boolean> {
   // (5/12) iOS Safari: "The I/O read operation failed" ved genoptag – et forbigående læsefejl i IndexedDB/Blob. Prøv op til 3 gange (0,4 s / 1,2 s imellem),
   // før det meldes; kun en blob, der ikke findes (undefined), giver false uden nyt forsøg.
   let g: GameState | undefined;
+  let shown = 0;
+  const read = onProgress && ((frac: number) => {
+    // Også ved et nyt læseforsøg går bjælken kun fremad. Sidste del er klargøring af karrieren.
+    const next = 0.05 + 0.9 * frac;
+    if (next > shown) { shown = next; onProgress(next); }
+  });
   for (let attempt = 0; ; attempt++) {
     try {
       let blob: Blob | undefined;
@@ -796,7 +802,8 @@ export async function loadGame(id: string): Promise<boolean> {
       // genforsøgene bruger en ny forbindelse (freshStore)
       try { blob = await readSaveBlob(id, attempt === 0 ? undefined : freshStore()); } catch (e) { if (attempt >= 2) return false; throw e; }
       if (!blob) return false;
-      g = await deserializeState(blob);
+      read?.(0);
+      g = await deserializeState(blob, read);
       break;
     } catch (e) {
       if (attempt >= 2) throw e;
@@ -819,6 +826,7 @@ export async function loadGame(id: string): Promise<boolean> {
   repairRetiredIntl();
   repairStaffMem();
   rememberLast({ kind: 'local', id });
+  onProgress?.(1);
   return true;
 }
 

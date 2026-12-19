@@ -55,6 +55,7 @@ export function CommunityBoard({ initialId, defaultName }: { initialId?: number;
 
   return (
     <div className="community">
+      <p className="muted">{t('cm.intro')}</p>
       {!prof && <ProfileGate defaultName={defaultName} onDone={reload} />}
       <Poll />
       <div className="cm-bar">
@@ -280,10 +281,9 @@ export function PublicCommunityPage({ id, hallId, tab, onClose }: { id?: number;
   return (
     <div className={`pub ${modernOn() ? '' : 'cxl'}`}>
       <div className="start-aurora" aria-hidden><i /><i /><i /></div>
-      <div className="pub-box" style={{ width: 'min(1100px, 100%)' }}>
+      <div className="pub-box" style={{ width: 'min(1200px, 100%)' }}>
         <button className="small start-ghost" onClick={onClose}>← CM Reborn</button>
         <h1 style={{ margin: '24px 0 4px' }}>{t('cm.title')}</h1>
-        <p className="muted" style={{ marginTop: 0 }}>{t('cm.intro')}</p>
         <CommunityHub suggestionId={id} hallId={hallId} initialTab={tab} />
       </div>
     </div>

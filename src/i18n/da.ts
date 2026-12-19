@@ -1,5 +1,10 @@
 // Dansk
 export const da: Record<string, string> = {
+  'hub.tab.clubhouse': 'Klubhuset', 'hub.welcome': 'Hvad ville du ændre i opstillingen?',
+  'hub.invite': 'Spørg en manager om taktikken, find din næste forstærkning eller del din startellever og få råd fra andre.',
+  'hub.allTeams': 'Alle hold', 'hub.allCareers': 'Alle karrierer', 'hub.discuss': 'Diskutér holdet',
+  'hub.askTactics': 'Hvordan stiller du op mod stærkere hold?', 'hub.askCareer': 'Hvad blev vendepunktet i din sæson?',
+  'hub.askSigning': 'Hvilket indkøb gjorde den største forskel?', 'hub.sharePrompt': 'Hvad virker for dit hold? Hvad vil du gerne have råd om?',
   'update.reloading': 'Opdaterer spillet…',
   'update.retry': 'Opdateringen er sat på pause. Tjek dit gem, og prøv igen.',
   'cl.sq.pkd': 'Udt',

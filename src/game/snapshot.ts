@@ -231,9 +231,13 @@ export class JsonStreamParser {
 
 /** et gemt spils bytes (gzip-JSON eller ren JSON) tolket som JSON.parse(gunzipText(blob)) – men strømmende (JsonStreamParser): kun én bid af
  *  teksten ad gangen; gzip-bytes læses direkte fra blob'en */
-export async function parseJsonBlob(blob: Blob, depth = 2): Promise<unknown> {
+export async function parseJsonBlob(blob: Blob, depth = 2, onRead?: (frac: number) => void): Promise<unknown> {
   const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
   const gz = head[0] === 0x1f && head[1] === 0x8b;
+  // Gzip gemmer det udpakkede antal bytes sidst (ISIZE). Kun et vink til
+  // bjælken: hverken læsning, validering eller allokering afhænger af det.
+  let total = gz ? 0 : blob.size, bytes = 0, last = performance.now();
+  if (gz && onRead) void blob.slice(-4).arrayBuffer().then(b => { total = new DataView(b).getUint32(0, true); }).catch(() => {});
   let stream = blob.stream() as ReadableStream<Uint8Array>;
   if (gz) stream = stream.pipeThrough(new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
   const dec = new TextDecoder();
@@ -251,11 +255,21 @@ export async function parseJsonBlob(blob: Blob, depth = 2): Promise<unknown> {
       beat();
       const t = dec.decode(value, { stream: true });
       if (t) p.feed(t);
+      if (onRead) {
+        bytes += value.byteLength;
+        if (total && performance.now() - last >= 80) {
+          onRead(Math.min(0.99, bytes / total));
+          await yieldUi();
+          last = performance.now();
+        }
+      }
     }
   } catch (e) { void rd.cancel(e).catch(() => {}); throw e; }
   const t = dec.decode();
   if (t) p.feed(t);
-  return p.end();
+  const parsed = p.end();
+  onRead?.(1);
+  return parsed;
 }
 const READ_STALL_MS = 60_000;
 
@@ -290,8 +304,8 @@ export async function serializeNewGame(g: GameState): Promise<GzBytes> {
 
 /** (26/11) strømmende (parseJsonBlob): samme spil som JSON.parse(gunzipText(blob)), men hele teksten ligger aldrig i hukommelsen ved siden af
  *  objekterne – hovedtrådens top ved udpakningen af et nyt spil (Maximum) faldt fra ~354 til ~144 MB over udgangspunktet (spillet selv ~127 MB) */
-export async function deserializeState(blob: Blob): Promise<GameState> {
-  return ensureOptions(await parseJsonBlob(blob) as GameState);
+export async function deserializeState(blob: Blob, onRead?: (frac: number) => void): Promise<GameState> {
+  return ensureOptions(await parseJsonBlob(blob, 2, onRead) as GameState);
 }
 
 /** et øjebliksbillede/gemt spil uden `options` (beskadiget eller meget gammelt) må ikke vælte skærmene (`options.mode` på undefined): udfyld som et gammelt udvidet spil */

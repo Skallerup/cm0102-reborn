@@ -1,5 +1,10 @@
 // Türkçe
 export const tr: Record<string, string> = {
+  'hub.tab.clubhouse': 'Kulüp binası', 'hub.welcome': 'Bu kadroda neyi değiştirirdin?',
+  'hub.invite': 'Diğer menajerlere taktiklerini sor, gelecek sezon için bir transfer keşfet veya ilk on birini paylaşıp tavsiye al.',
+  'hub.allTeams': 'Tüm takımlar', 'hub.allCareers': 'Tüm kariyerler', 'hub.discuss': 'Takımı tartış',
+  'hub.askTactics': 'Daha güçlü takımlara karşı nasıl oynuyorsun?', 'hub.askCareer': 'Sezonunun dönüm noktası neydi?',
+  'hub.askSigning': 'En çok hangi transfer fark yarattı?', 'hub.sharePrompt': 'Takımında neler iyi gidiyor? Hangi konuda tavsiye istersin?',
   'update.reloading': 'Oyun güncelleniyor…',
   'update.retry': 'Güncelleme duraklatıldı. Kayıtlı oyununu kontrol edip tekrar dene.',
   'cl.sq.pkd': 'Seç',

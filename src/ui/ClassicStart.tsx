@@ -401,13 +401,15 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
       if (a === 'convert') { void convertSave(r); return; }
       if (a === 'new') { startNew(); return; }
     }
-    setProg({ label: t('cxs.loadingSave'), frac: 0.05, auto: true }); setErr('');
+    const label = t('cxs.loadingSave');
+    const cloud = r.cloud && (!r.local || r.cloud.saved > r.local.saved) ? r.cloud : null;
+    setProg({ label, frac: 0.05, auto: !!cloud }); setErr('');
     try {
-      if (r.cloud && (!r.local || r.cloud.saved > r.local.saved)) {
-        const blob = await downloadCloudSave(r.cloud);
-        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved, seq: r.cloud.seq }, blob);
+      if (cloud) {
+        const blob = await downloadCloudSave(cloud);
+        await storeSave({ id: r.id, club: cloud.club, manager: cloud.manager, date: cloud.date, saved: cloud.saved, seq: cloud.seq }, blob);
       }
-      if (!(await loadGame(r.id))) setErr(t('start.importFailed'));
+      if (!(await loadGame(r.id, cloud ? undefined : frac => setProg({ label, frac })))) setErr(t('start.importFailed'));
     } catch { setErr(t('acc.err.other')); }
     setProg(null);
   };

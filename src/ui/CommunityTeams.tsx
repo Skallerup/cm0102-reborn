@@ -10,6 +10,7 @@ import { compName, dateFmt, t } from '../i18n';
 import { commentTeam, deleteTeam, getTeamCard, likeTeam, listTeams, reportTeam, shareTeam, type TeamCard, type TeamRow } from '../online/community';
 import { getProfile } from '../online/rank';
 import { ProfileGate } from './Community';
+import { Discussion } from './Discussion';
 import { Modal, Stars, posStr } from './components';
 import { useGame } from './core';
 
@@ -38,10 +39,10 @@ export function buildTeamCard(g: GameState, note: string): TeamCard | null {
   };
 }
 
-function Pitch({ card }: { card: TeamCard }) {
+export function Pitch({ card, compact }: { card: TeamCard; compact?: boolean }) {
   const dot = card.colors[0] || '#b3141b';
   return (
-    <div className="ct-pitch">
+    <div className={`ct-pitch${compact ? ' compact' : ''}`} aria-hidden={compact}>
       <svg viewBox="0 0 68 100" preserveAspectRatio="none">
         <g stroke="#ffffff88" strokeWidth="0.35" fill="none">
           <rect x="1" y="1" width="66" height="98" /><line x1="1" y1="50" x2="67" y2="50" /><circle cx="34" cy="50" r="9" />
@@ -51,7 +52,7 @@ function Pitch({ card }: { card: TeamCard }) {
       {card.players.map((p, i) => (
         <div key={i} className="ct-slot" style={{ left: `${p.y}%`, top: `${97 - p.x * 0.92}%` }}>
           <i style={p.pos === 'GK' ? { background: '#2f8f2a', color: '#fff' } : { background: dot, color: card.colors[1] || '#fff' }}>{p.pos.replace(/\s/g, '')}</i>
-          <span>{p.name.split(' ').slice(-1)[0]}</span>
+          {!compact && <span>{p.name.split(' ').slice(-1)[0]}</span>}
         </div>
       ))}
     </div>
@@ -121,7 +122,7 @@ export function TeamsTab({ openId }: { openId?: number }) {
                 <small>{r.name}{r.created ? ` · ${dateFmt(r.created.slice(0, 10))}` : ''}</small>
                 <span>
                   <button className={`ct-like ${liked.includes(r.id) ? 'on' : ''}`} onClick={() => toggle(r)} title={t('ct.like')} data-testid="ct-like">♥ {r.likes}</button>
-                  <small>💬 {r.comments}</small>
+                  <button className="small" onClick={() => setOpen(r.id)}>{t('hub.comments')} ({r.comments})</button>
                 </span>
               </div>
             </div>
@@ -134,14 +135,17 @@ export function TeamsTab({ openId }: { openId?: number }) {
   );
 }
 
-function ShareTeamModal({ g, onClose, onDone }: { g: GameState; onClose: () => void; onDone: (id: number) => void }) {
+export function ShareTeamModal({ g, onClose, onDone }: { g: GameState; onClose: () => void; onDone: (id: number) => void }) {
   const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [, setTick] = useState(0);
   const card = buildTeamCard(g, note);
   const send = async () => {
-    if (!card) return;
+    if (!card || busy) return;
+    setBusy(true);
     const r = await shareTeam(card);
+    setBusy(false);
     if ('error' in r) setMsg(errText(r.error)); else onDone(r.id);
   };
   return (
@@ -149,9 +153,11 @@ function ShareTeamModal({ g, onClose, onDone }: { g: GameState; onClose: () => v
       {!getProfile() ? <ProfileGate defaultName={g.manager.name} onDone={() => setTick((x) => x + 1)} /> : !card || card.players.length === 0 ? <div className="muted">{t('ct.noXI')}</div> : (
         <div className="ct-share">
           <TeamCardView card={card} by={getProfile()!.name} />
-          <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}>
-            <input className="grow" maxLength={200} value={note} placeholder={t('ct.notePh')} onChange={(e) => setNote(e.target.value)} data-testid="ct-note" />
-            <button className="primary" onClick={send} data-testid="ct-send">{t('ct.send')}</button>
+          <div className="hub-discussion">
+            <label>{t('hub.sharePrompt')}
+              <textarea rows={3} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('ct.notePh')} data-testid="ct-note" />
+            </label>
+            <button className="primary" disabled={busy} onClick={send} data-testid="ct-send">{t('ct.send')}</button>
           </div>
           <small className="muted">{t('ct.privacy')}</small>
           {msg && <div className="insight warn" style={{ marginTop: 8 }}>{msg}</div>}
@@ -161,9 +167,8 @@ function ShareTeamModal({ g, onClose, onDone }: { g: GameState; onClose: () => v
   );
 }
 
-function TeamModal({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
+export function TeamModal({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
   const [d, setD] = useState<Awaited<ReturnType<typeof getTeamCard>> | 'missing'>(null);
-  const [text, setText] = useState('');
   const [msg, setMsg] = useState('');
   const load = () => void getTeamCard(id).then((r) => setD(r ?? 'missing'));
   useEffect(load, [id]);
@@ -171,21 +176,18 @@ function TeamModal({ id, onClose, onChanged }: { id: number; onClose: () => void
   return (
     <Modal title={d && d !== 'missing' ? d.team.card.club : t('ct.title')} onClose={onClose} wide>
       {!d ? <div className="muted">{t('common.loading')}</div> : d === 'missing' ? <div className="empty">{t('ct.missing')}</div> : (
-        <div className="ct-share">
+        <div className="ct-share ct-conversation">
           <TeamCardView card={d.team.card} by={d.team.name} />
-          <div className="ct-actions">
-            <button className={`ct-like ${d.liked ? 'on' : ''}`} onClick={() => act(likeTeam(id, !d.liked)).then(onChanged)}>♥ {d.team.likes}</button>
-            {d.mine ? <button onClick={() => act(deleteTeam(id)).then(() => { onChanged(); onClose(); })}>{t('ct.delete')}</button> : getProfile() && <button onClick={() => act(reportTeam(id), t('ct.reported'))}>{t('ct.report')}</button>}
-          </div>
-          <h4>{t('hub.comments')}</h4>
-          {d.comments.map((c) => <div key={c.i} className="ct-cm"><b>{c.name}</b> <small>{dateFmt(c.at.slice(0, 10))}</small><div>{c.text}</div></div>)}
-          {getProfile() ? (
-            <div className="row" style={{ marginTop: 8 }}>
-              <input className="grow" maxLength={500} value={text} placeholder={t('hub.commentPh')} onChange={(e) => setText(e.target.value)} />
-              <button className="primary" disabled={text.trim().length < 2} onClick={() => act(commentTeam(id, text)).then(() => setText(''))}>{t('hub.send')}</button>
+          <div>
+            <div className="ct-actions">
+              <button className={`ct-like ${d.liked ? 'on' : ''}`} onClick={() => act(likeTeam(id, !d.liked)).then(onChanged)}>♥ {d.team.likes}</button>
+              {d.mine ? <button onClick={() => act(deleteTeam(id)).then(r => { if (!('error' in r)) { onChanged(); onClose(); } })}>{t('ct.delete')}</button> : getProfile() && <button onClick={() => act(reportTeam(id), t('ct.reported'))}>{t('ct.report')}</button>}
             </div>
-          ) : <ProfileGate onDone={() => setMsg('')} />}
-          {msg && <div className="insight" style={{ marginTop: 8 }}>{msg}</div>}
+            <h4>{t('hub.comments')} ({d.comments.length})</h4>
+            {d.comments.map((c) => <div key={c.i} className="ct-cm"><b>{c.name}</b> <small>{dateFmt(c.at.slice(0, 10))}</small><div>{c.text}</div></div>)}
+            <Discussion kind="team" send={text => commentTeam(id, text)} onSent={() => { load(); onChanged(); }} />
+            {msg && <div className="insight" style={{ marginTop: 8 }}>{msg}</div>}
+          </div>
         </div>
       )}
     </Modal>

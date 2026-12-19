@@ -14,7 +14,7 @@ export function rememberBackdrop(id: string, url: string) {
   } catch { /* privat fane */ }
 }
 
-function firstPhoto() {
+export function firstPhoto() {
   const last = getLast();
   if (last?.kind === 'local') {
     try {
@@ -31,8 +31,9 @@ export function warmBackdrop() {
   im.src = firstPhoto();
 }
 
-export function StartBackdrop() {
+export function StartBackdrop({ progress }: { progress?: number }) {
   return <div className="progress start-backdrop" role="status" style={{ backgroundImage: `linear-gradient(#06092299, #060922cc), url("${firstPhoto()}")` }}>
     <div>{t('start.resuming')}</div>
+    <progress max={1} value={progress} aria-label={t('start.resuming')} />
   </div>;
 }

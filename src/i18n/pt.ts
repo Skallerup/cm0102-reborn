@@ -1,5 +1,10 @@
 // Português (Brasil)
 export const pt: Record<string, string> = {
+  'hub.tab.clubhouse': 'Clube', 'hub.welcome': 'O que mudarias neste onze?',
+  'hub.invite': 'Pergunta a outros treinadores pelas suas táticas, descobre reforços para a próxima época ou partilha o teu onze para receber conselhos.',
+  'hub.allTeams': 'Todas as equipas', 'hub.allCareers': 'Todas as carreiras', 'hub.discuss': 'Comentar a equipa',
+  'hub.askTactics': 'Como jogas contra equipas mais fortes?', 'hub.askCareer': 'Qual foi o ponto de viragem da tua época?',
+  'hub.askSigning': 'Que contratação fez a maior diferença?', 'hub.sharePrompt': 'O que resulta na tua equipa? Sobre o que gostarias de receber conselhos?',
   'update.reloading': 'A atualizar o jogo…',
   'update.retry': 'Atualização em pausa. Verifica o jogo guardado e tenta novamente.',
   'cl.sq.pkd': 'Esc',

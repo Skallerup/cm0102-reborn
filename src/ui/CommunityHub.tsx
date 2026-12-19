@@ -14,27 +14,31 @@ import { bgPack, setBgPack } from './backgrounds';
 import { createPortal } from 'react-dom';
 import { CommunityBoard, ProfileGate, WriteModal } from './Community';
 import { Modal, Panel, Tabs } from './components';
-import { TeamsTab } from './CommunityTeams';
+import { Pitch, ShareTeamModal, TeamModal, TeamsTab } from './CommunityTeams';
+import { listTeams, type TeamRow } from '../online/community';
+import { useGame } from './core';
+import { Discussion } from './Discussion';
 
-export type HubTab = 'suggestions' | 'teams' | 'hall' | 'legends' | 'database' | 'feed' | 'skins' | 'credits';
-const TABS: HubTab[] = ['suggestions', 'teams', 'hall', 'legends', 'database', 'feed', 'skins', 'credits'];
+export type HubTab = 'clubhouse' | 'suggestions' | 'teams' | 'hall' | 'legends' | 'database' | 'feed' | 'skins' | 'credits';
+const TABS: HubTab[] = ['clubhouse', 'teams', 'hall', 'suggestions', 'legends', 'database', 'feed', 'skins', 'credits'];
 const errText = (e: string) => (t(`hub.err.${e}`) === `hub.err.${e}` ? t('hub.err.error') : t(`hub.err.${e}`));
 const when = (iso: string) => dateFmt(iso.slice(0, 10));
 
-export function CommunityHub({ initialTab = 'suggestions', hallId, suggestionId, defaultName, onLegend, legendHere }: {
+export function CommunityHub({ initialTab = 'clubhouse', hallId, suggestionId, defaultName, onLegend, legendHere }: {
   initialTab?: HubTab; hallId?: number; suggestionId?: number; defaultName?: string;
   /** i spillet: åbn legenden i det aktuelle spil (kun med den originale database) */
   onLegend?: (id: number, name: string) => void;
   /** er kultspilleren i det aktuelle spil? (ellers deaktiveres knappen) */
   legendHere?: (id: number, name: string) => boolean;
 }) {
-  const [tab, setTab] = useState<HubTab>(hallId ? 'hall' : initialTab);
+  const [tab, setTab] = useState<HubTab>(hallId ? 'hall' : suggestionId ? 'suggestions' : TABS.includes(initialTab) ? initialTab : 'clubhouse');
   const [, setTick] = useState(0);
   if (!hubAvailable()) return <div className="empty">{t('rank.offline')}</div>;
   return (
     <div className="hub">
       <div className="hub-tabs"><Tabs tabs={TABS.map((k) => [k, t(`hub.tab.${k}`)] as [string, string])} value={tab} onChange={(v) => setTab(v as HubTab)} /></div>
-      {tab !== 'suggestions' && tab !== 'credits' && !getProfile() && <ProfileGate defaultName={defaultName} onDone={() => setTick((x) => x + 1)} />}
+      {tab === 'clubhouse' && <Clubhouse go={setTab} />}
+      {tab !== 'clubhouse' && tab !== 'suggestions' && tab !== 'credits' && !getProfile() && <ProfileGate defaultName={defaultName} onDone={() => setTick((x) => x + 1)} />}
       {tab === 'suggestions' && <CommunityBoard initialId={suggestionId} defaultName={defaultName} />}
       {tab === 'teams' && <TeamsTab />}
       {tab === 'hall' && <HallTab openId={hallId} />}
@@ -43,6 +47,66 @@ export function CommunityHub({ initialTab = 'suggestions', hallId, suggestionId,
       {tab === 'feed' && <FeedTab />}
       {tab === 'skins' && <SkinsTab />}
       {tab === 'credits' && <CreditsTab />}
+    </div>
+  );
+}
+
+// To uafhængige lister: vis straks det, der er kommet, også uden profil.
+function Clubhouse({ go }: { go: (tab: HubTab) => void }) {
+  const g = useGame();
+  const [teams, setTeams] = useState<TeamRow[] | null>();
+  const [careers, setCareers] = useState<HallRow[] | null>();
+  const [open, setOpen] = useState<{ team: number } | { hall: number } | 'share' | null>(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let active = true;
+    void listTeams('new').then(r => { if (active) setTeams(r?.items ?? null); });
+    void listHall('new').then(r => { if (active) setCareers(r?.rows ?? null); });
+    return () => { active = false; };
+  }, [tick]);
+  const refresh = () => setTick(x => x + 1);
+  const close = () => { setOpen(null); refresh(); };
+  const team = teams?.[0];
+  const empty = (rows: unknown[] | null | undefined, key: string) => <p className="muted">
+    {rows === null ? t('hub.err.network') : rows === undefined ? t('common.loading') : t(key)}
+  </p>;
+  return (
+    <div className="clubhouse">
+      <div className="clubhouse-lead">
+        <div><strong>{t('hub.welcome')}</strong><p>{t('hub.invite')}</p></div>
+        {g?.clubs[g.userClub] && <button className="primary" onClick={() => setOpen('share')}>{t('ct.share')}</button>}
+      </div>
+      <div className="clubhouse-grid">
+        <div>
+          <div className="clubhouse-title"><b>{t('hub.hall.new')} · {t('hub.tab.teams')}</b><button onClick={() => go('teams')}>{t('hub.allTeams')} →</button></div>
+          {team ? <button className="clubhouse-team" onClick={() => setOpen({ team: team.id })}>
+            <Pitch card={team.card} compact />
+            <div className="clubhouse-copy">
+              <strong>{team.card.club}</strong>
+              <span>{team.card.league} · {team.card.season}</span>
+              <b>{team.card.formation}</b>
+              <span>{t('ct.by', { name: team.name })}</span>
+              {team.card.note && <q>{team.card.note}</q>}
+              <span className="clubhouse-action">{t('hub.discuss')} ({team.comments}) →</span>
+            </div>
+          </button> : empty(teams, 'ct.empty')}
+          {!g && <p className="muted">{t('ct.inGame')}</p>}
+        </div>
+        <div>
+          <div className="clubhouse-title"><b>{t('hub.tab.hall')}</b><button onClick={() => go('hall')}>{t('hub.allCareers')} →</button></div>
+          {careers?.length ? careers.slice(0, 3).map(r => (
+            <button key={r.id} className="clubhouse-career" onClick={() => setOpen({ hall: r.id })}>
+              <b>{r.title}</b><span>{r.manager} · {r.club}</span>
+              <span>{t('hub.hall.meta', { seasons: r.seasons, trophies: r.trophies })} · {t('hub.comments')} ({r.comments})</span>
+            </button>
+          )) : empty(careers, 'hub.hall.empty')}
+        </div>
+      </div>
+      <button className="clubhouse-feedback" onClick={() => go('suggestions')}>{t('cm.feedbackBug')} →</button>
+      {open === 'share' && g && <ShareTeamModal g={g} onClose={() => setOpen(null)} onDone={team => setOpen({ team })} />}
+      {open && open !== 'share' && ('team' in open
+        ? <TeamModal id={open.team} onClose={close} onChanged={refresh} />
+        : <HallModal id={open.hall} onClose={close} />)}
     </div>
   );
 }
@@ -76,7 +140,6 @@ function HallTab({ openId }: { openId?: number }) {
 
 function HallModal({ id, onClose }: { id: number; onClose: () => void }) {
   const [d, setD] = useState<{ entry: HallRow & { summary: HallSummary | null }; comments: HallComment[]; starred: boolean } | null | 'missing'>(null);
-  const [text, setText] = useState('');
   const [msg, setMsg] = useState('');
   const load = () => void getHall(id).then((r) => setD(r ?? 'missing'));
   useEffect(load, [id]);
@@ -108,12 +171,7 @@ function HallModal({ id, onClose }: { id: number; onClose: () => void }) {
           )}
           <Panel title={`${t('hub.comments')} (${d.comments.length})`}>
             {d.comments.map((c, i) => <div key={i} className="hub-comment"><b>{c.name}</b> <span className="muted">{when(c.at)}</span><div>{c.text}</div></div>)}
-            {getProfile() && (
-              <div className="row" style={{ marginTop: 8 }}>
-                <input className="grow" maxLength={800} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('hub.commentPh')} />
-                <button className="primary small" disabled={!text.trim()} onClick={async () => { const r = await commentHall(id, text); if ('error' in r) setMsg(errText(r.error)); else { setText(''); load(); } }}>{t('hub.send')}</button>
-              </div>
-            )}
+            <Discussion kind="hall" send={text => commentHall(id, text)} onSent={load} />
           </Panel>
         </div>
       )}

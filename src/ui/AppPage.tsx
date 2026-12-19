@@ -77,6 +77,7 @@ function AppInner() {
   // (før blev en genindlæsning til en ny, ekstra manager, som de andre så ventede på)
   const roomQ = new URLSearchParams(location.search).get('room')?.toUpperCase();
   const [resuming, setResuming] = useState(() => (roomQ ? savedRooms().some((r) => r.code === roomQ) : !!getLast()));
+  const [resumeProgress, setResumeProgress] = useState<number>();
   // forsiden vises for nye besøgende (ikke ved invitationslinks eller når man har trykket "Spil" i denne fane)
   // (sessionStorage kan kaste i indbyggede browsere – playFlag.ts har en hukommelseskopi, så Spil ikke fører tilbage til forsiden)
   const [landing, setLanding] = useState(() => {
@@ -108,7 +109,7 @@ function AppInner() {
           if (room?.players.some((p) => p.pid === mine.pid)) await openSession(mine);
           else if (room) forgetRoom(mine.code);
         } else if (last?.kind === 'local') {
-          if (!(await loadGame(last.id))) {
+          if (!(await loadGame(last.id, setResumeProgress))) {
             // det gemte spil er væk (fx ryddet af en indbygget browser) – spilleren lander i menuen uden spil: meld det til admin
             const { storageDiag } = await import('../game/storageGuard');
             const { listSaves, resumeDiag } = await import('../game/save');
@@ -162,7 +163,7 @@ function AppInner() {
   if (adminParam) return <AdminPage onClose={() => { history.replaceState(null, '', location.pathname); setAdminParam(false); }} />;
   if (communityParam >= 0) return <PublicCommunityPage id={communityParam || undefined} hallId={hallParam} tab={tabParam} onClose={() => { history.replaceState(null, '', location.pathname); setCommunityParam(-1); }} />;
   if (managerParam) return <PublicProfilePage pid={managerParam} onClose={() => { history.replaceState(null, '', location.pathname); setManagerParam(''); }} />;
-  if (resuming && !g) return <StartBackdrop />;
+  if (resuming && !g) return <StartBackdrop progress={resumeProgress} />;
   // draft-liga: lobby, keepers og draft vises, indtil sæsonen er bygget
   if (ds?.room?.draft && (ds.room.draft.phase !== 'playing' || !g || !draftSeen(ds.creds.code, ds.room.draft.season))) return <DraftRoom />;
   if (!g && draftPage) return <DraftLanding key={lang} onLang={setLangState} onBack={() => { history.replaceState(null, '', location.pathname); setDraftPage(false); window.scrollTo(0, 0); }} onCreate={() => { history.replaceState(null, '', `${location.pathname}?newdraft=1`); setDraftPage(false); play(); }} />;
