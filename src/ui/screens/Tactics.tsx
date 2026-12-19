@@ -18,13 +18,13 @@ import { ZonePitch, type Zone } from './ZonePitch';
 import { TAKERS, TI_CHOICES, TI_LABEL, tiSetValue } from './Match';
 import { ClassicTactics } from './TacticsClassic';
 import { coarse } from './runs';
-import { assistantSelect, pickableFor } from '../../game/sim';
+import { assistantSelect, nextBenchSize, pickableFor } from '../../game/sim';
 
 export function Tactics() {
   const g = useGame()!;
   const [lastOpen, setLastOpen] = useState(false); // (hooks før det tidlige return, så skift af udseende ikke ændrer hook-rækkefølgen)
   if (isRetro() && !g.draft) return <ClassicTactics />;
-  if (!g.tactic) g.tactic = autoSelect(newTactic('4-4-2'), squad(g.userClub));
+  if (!g.tactic) g.tactic = autoSelect(newTactic('4-4-2'), squad(g.userClub), true, nextBenchSize());
   const set = (tac: Tactic) => act({ t: 'tactic', tactic: tac });
   // originale spil (CM 01/02): ingen er udtaget fra start – assistenten udtager holdet; originalens egne valg (Last Match, Clear Squad)
   const orig = origLogic();
@@ -69,6 +69,7 @@ export function TacticEditor({ tactic, players, onChange, matchMode, onSub, cond
   cond?: Record<number, number>;
 }) {
   const condOf = (p: Player) => cond?.[p.id] ?? p.condition;
+  const named = matchMode ? benchSize() : nextBenchSize();
   // originale spil: CM 01/02's taktik (Overview · With Ball · Without Ball, SB1-SB9, Team Instructions, Penalty Takers)
   const orig = origLogic();
   const [pane, setPane] = useState<'overview' | 'with' | 'without'>('overview');
@@ -144,7 +145,7 @@ export function TacticEditor({ tactic, players, onChange, matchMode, onSub, cond
     } else {
       lineup[slot] = pid;
       bench = bench.filter((x) => x !== pid);
-      if (prev && bench.length < benchSize()) bench.push(prev);
+      if (prev && bench.length < named) bench.push(prev);
     }
     change({ ...tactic, lineup, bench });
   };
@@ -152,7 +153,7 @@ export function TacticEditor({ tactic, players, onChange, matchMode, onSub, cond
   const toggleBench = (pid: number) => {
     if (matchMode) return;
     if (tactic.bench.includes(pid)) change({ ...tactic, bench: tactic.bench.filter((x) => x !== pid) });
-    else if (tactic.bench.length < benchSize() && !inXI.has(pid)) change({ ...tactic, bench: [...tactic.bench, pid] });
+    else if (tactic.bench.length < named && !inXI.has(pid)) change({ ...tactic, bench: [...tactic.bench, pid] });
   };
 
   const setTeam = (patch: Partial<TeamInstructions>) => change({ ...tactic, team: { ...tactic.team, ...patch } });
@@ -365,7 +366,7 @@ export function TacticEditor({ tactic, players, onChange, matchMode, onSub, cond
             </div>
           );
         })()}
-        {orig && <OrigBench tactic={tactic} byId={byId} pick={pick} setPick={setPick} change={change} matchMode={!!matchMode} />}
+        {orig && !matchMode && <OrigBench tactic={tactic} byId={byId} pick={pick} setPick={setPick} change={change} named={named} />}
         {orig ? (
           <Panel title={t('tac.setPieces')}>
             <div className="col">
@@ -534,9 +535,8 @@ function ChemistryPanel() {
 }
 
 /** CM 01/02: de tomme/besatte bænkpladser SB1 … SB9 (en valgt spiller i listen sættes på en plads; en besat plads fjernes ved klik uden valgt spiller) */
-function OrigBench({ tactic, byId, pick, setPick, change, matchMode }: { tactic: Tactic; byId: Map<number, Player>; pick: number | null; setPick: (n: number | null) => void; change: (t: Tactic) => void; matchMode: boolean }) {
-  if (matchMode) return null;
-  const n = Math.max(9, benchSize());
+function OrigBench({ tactic, byId, pick, setPick, change, named }: { tactic: Tactic; byId: Map<number, Player>; pick: number | null; setPick: (n: number | null) => void; change: (t: Tactic) => void; named: number }) {
+  const n = Math.max(9, named);
   return (
     <Panel title={t('match.subsTitle')}>
       <div className="orig-bench">
@@ -544,12 +544,12 @@ function OrigBench({ tactic, byId, pick, setPick, change, matchMode }: { tactic:
           const id = tactic.bench[i];
           const p = id ? byId.get(id) : undefined;
           return (
-            <button key={i} type="button" className={`orig-sb ${p ? 'full' : ''}`} disabled={!p && (pick === null || tactic.lineup.includes(pick))}
+            <button key={i} type="button" className={`orig-sb ${p ? 'full' : ''}`} disabled={!p && (i >= named || pick === null || tactic.lineup.includes(pick))}
               onClick={() => {
-                if (pick !== null && !tactic.lineup.includes(pick)) {
+                if (i < named && pick !== null && !tactic.lineup.includes(pick)) {
                   const bench = tactic.bench.filter((x) => x !== pick);
                   bench.splice(Math.min(i, bench.length), 0, pick);
-                  change({ ...tactic, bench: bench.slice(0, n) }); setPick(null);
+                  change({ ...tactic, bench: bench.slice(0, named) }); setPick(null);
                 } else if (p) change({ ...tactic, bench: tactic.bench.filter((x) => x !== id) });
               }}>
               <b>SB{i + 1}</b><span>{p ? `${p.number ?? ''} ${p.last}`.trim() : ''}</span>

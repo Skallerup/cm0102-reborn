@@ -14,6 +14,7 @@ import { isRetro } from '../theme';
 import { ClassicSquad } from './SquadClassic';
 import { SquadNumbers } from './SquadNumbers';
 import { origLogic } from '../../game/rules';
+import { hasReserveTeam } from '../../game/cmBTeam';
 import { originalTag } from './SquadClassic';
 
 /** Originalens statusmærker (get_player_status_code 0x4849f0) som moderne badges: farven følger alvoren */
@@ -97,17 +98,25 @@ export function Squad() {
 
 function ModernSquad() {
   const g = useGame()!;
+  const { route, nav } = useNav();
   const [view, setView] = useRouteState('view', 'general');
-  const players = squad(g.userClub);
+  const all = squad(g.userClub);
+  const separate = !g.draft && !!g.userClub && (hasReserveTeam(g, g.userClub) || all.some((p) => p.reserves));
+  const reserves = separate && route.tab === 'reserves';
+  const players = separate ? all.filter((p) => !!p.reserves === reserves) : all;
+  const resTitle = t('cl.res.title', { club: g.clubs[g.userClub]?.short ?? '' });
   const loanedOut = Object.values(g.players).filter((p) => p.loan?.from === g.userClub);
   return (
     <div>
-      <Head title={`${t('nav.squad')} (${players.length})`}>
+      <Head title={`${reserves ? resTitle : t('nav.squad')} (${players.length})`}>
+        {separate && <button onClick={() => nav(reserves ? { name: 'squad' } : { name: 'squad', tab: 'reserves' })}>
+          {reserves ? t('nav.squad') : resTitle} ({all.length - players.length})
+        </button>}
         <Tabs tabs={[['general', t('squad.general')], ['attrs', t('squad.attrs')], ...(g.draft ? [] : [['contracts', t('squad.contracts')], ['numbers', t('sqn.title')]] as [string, string][])]} value={view} onChange={setView} />
       </Head>
-      {view === 'numbers' && !g.draft ? <SquadNumbers players={players} /> : <SquadTable players={players} view={view} userClub={g.userClub} />}
-      {!g.draft && <Cliques />}
-      {loanedOut.length > 0 && (
+      {view === 'numbers' && !g.draft ? <SquadNumbers players={all} /> : reserves && !players.length ? <div className="insight">{t('cl.res.none')}</div> : <SquadTable players={players} view={view} userClub={g.userClub} />}
+      {!g.draft && !reserves && <Cliques />}
+      {!reserves && loanedOut.length > 0 && (
         <>
           <h3 style={{ margin: '12px 0 6px' }} className="accent">{t('squad.loanedOut')}</h3>
           <SquadTable players={loanedOut} view="general" userClub={g.userClub} />

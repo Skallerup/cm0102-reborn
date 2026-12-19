@@ -44,7 +44,7 @@ import { GRID_ENGINE_DEFAULT, getGridFactory, setGridFactory, type LiveSim } fro
 import { gridFactory } from './engine/grid/adapter';
 import type { Rng } from './rng';
 import { pitchFor, refereeFor, weatherFor, type Pitch, type Weather } from './weather';
-import { benchSize, maxSubs, legacyExtended, origLogic } from './rules';
+import { benchSize, fixtureSubRule, maxSubs, legacyExtended, origLogic } from './rules';
 import { recordsAfterMatch } from './records';
 import { campDaily } from './camp';
 import { trialsDaily } from './trials';
@@ -153,12 +153,12 @@ export function aiTactic(clubId: number, oppId?: number, home = true, players?: 
 }
 
 /** `only`: kun disse spillere kan spille (European Squad) – taktikken gemmes så ikke */
-export function userTactic(auto = false, only?: Set<number> | null): Tactic {
+export function userTactic(auto = false, only?: Set<number> | null, fixture?: Fixture): Tactic {
   const g = gs();
   const players = only ? squad(g.userClub).filter((p) => only.has(p.id)) : squad(g.userClub);
-  if (!g.tactic) g.tactic = assistantSelect(newTactic('4-4-2'), g.userClub, players);
+  if (!g.tactic) g.tactic = assistantSelect(newTactic('4-4-2'), g.userClub, players, fixture);
   let t = validateTactic(g.tactic, players);
-  if (auto) t = assistantSelect(t, g.userClub, players);
+  if (auto) t = assistantSelect(t, g.userClub, players, fixture);
   else if (!lineupComplete(t)) {
     // assistenten udfylder tomme pladser med bedste ledige spiller
     const used = new Set(t.lineup.filter(Boolean));
@@ -171,14 +171,17 @@ export function userTactic(auto = false, only?: Set<number> | null): Tactic {
     const bench = t.bench.filter((id) => !used.has(id));
     if (bench.length < 3) {
       for (const p of players.filter((x) => available(x) && !used.has(x.id) && !bench.includes(x.id)).sort((x, y) => y.ca - x.ca)) {
-        if (bench.length >= 5) break;
+        if (bench.length >= (fixtureSubRule(fixture)?.named ?? 5)) break;
         bench.push(p.id);
       }
     }
     t = { ...t, lineup, bench };
   }
   if (!only) g.tactic = t;
-  return t;
+  // SB6–SB9 fra en venskabskamp kan stadig stå i taktikken. Kun kampens
+  // navngivne udskiftere kommer med på holdkortet (som matchSquadIds).
+  const named = fixtureSubRule(fixture)?.named ?? benchSize();
+  return fixture && t.bench.length > named ? { ...t, bench: t.bench.slice(0, named) } : t;
 }
 
 /** `only`: kun disse kan spille (European Squad) – gittermotorens egen holdudtagelse (aiTeamSetup) vælger blandt `players` */
@@ -297,6 +300,11 @@ export function nextClubFixture(club: number): Fixture | undefined {
   }
   return best;
 }
+/** Udtagelsesskærmene bruger samme bænk som kontrollen før kampen. */
+export function nextBenchSize(): number {
+  const g = gs();
+  return (g.cmFrSubs && g.userClub ? fixtureSubRule(nextClubFixture(g.userClub))?.named : undefined) ?? benchSize();
+}
 /** assistentens udtagelse for mennesket ("Pick Team" – pick_team 0x6dbc50 med klubbens næste kamp fra 0x5acbe0): kun spillere, der må spille
  *  kampen (matchOnly – pokalbundne, Europas tilmelding, lejeklausuler, arbejdstilladelse); skade/karantæne frasorterer autoSelect selv */
 export function pickableFor(club: number, ps: Player[]): Player[] {
@@ -309,14 +317,14 @@ export function pickableFor(club: number, ps: Player[]): Player[] {
  *  (pickTeam.ts quotaFix, højst to gange) med autoSelects egne værdier (slotValue; bænken efter CA og kondition) – ellers kunne assistenten selv
  *  sætte et hold, Team Selection 0x7272b7 stopper. `f` = kampen (standard klubbens næste, 0x5acbe0). */
 export function assistantSelect(t: Tactic, club: number, players: Player[], f: Fixture | undefined = nextClubFixture(club), considerCondition = true): Tactic {
-  const sel = autoSelect(t, players, considerCondition);
+  const nb = fixtureSubRule(f)?.named ?? benchSize();
+  const sel = autoSelect(t, players, considerCondition, nb);
   const g = gs();
   const rule = cmSquadRule(g, f);
   if (!rule) return sel;
   const ps = players.filter(available);
   const idx = new Map(ps.map((p, i) => [p.id, i]));
   const counted = ps.map((p) => cmSquadCounts(g, rule, p, club));
-  const nb = benchSize();
   const out: (number | null)[] = [...sel.lineup.map((id) => idx.get(id) ?? null), ...Array.from({ length: nb }, (_, j) => idx.get(sel.bench[j]) ?? null)];
   const xi = (i: number, s: number) => Math.round(slotValue(ps[i], sel.slots[s], considerCondition) * 1000);
   const bn = (i: number) => Math.round(ps[i].ca * (0.6 + 0.4 * ps[i].condition / 100) * 1000);
@@ -338,10 +346,10 @@ export function assistantSelect(t: Tactic, club: number, players: Player[], f: F
 function tacticFor(club: number, opp: number, home: boolean, userAuto: boolean, comp?: string, f?: Fixture): Tactic {
   const g = gs();
   const only = euroOnly(club, comp, f);
-  if (club === g.userClub && g.userClub) return userTactic(userAuto, only);
+  if (club === g.userClub && g.userClub) return userTactic(userAuto, only, f);
   if (isHumanClub(club)) {
     const o = ownerOf(club);
-    if (o) return withHuman(o, () => userTactic(userAuto, only));
+    if (o) return withHuman(o, () => userTactic(userAuto, only, f));
   }
   promoteIfShort(club);
   return aiTactic(club, opp, home);

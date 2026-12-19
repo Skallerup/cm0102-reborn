@@ -752,6 +752,21 @@ async function run(look) {
   });
   if (look === 'klassisk') await step('spillerens faner (klassisk)', async () => {
     await go({ name: 'player', id: star });
+    const vp = page.viewportSize();
+    try {
+      await page.setViewportSize({ width: 432, height: 869 });
+      await page.locator('.cx-act .cx-drop-btn').click();
+      await page.locator('.cx-act .cx-drop-subbtn', { hasText: 'Compare Players' }).click();
+      await page.waitForFunction(() => {
+        const sub = document.querySelector('.cx-act .cx-drop-sub');
+        const r = sub?.getBoundingClientRect();
+        return r && sub.querySelectorAll('button').length === 3 && r.left >= 0 && r.right <= innerWidth &&
+          r.bottom <= Math.min(sub.parentElement.parentElement.getBoundingClientRect().bottom, document.querySelector('.cx-foot').getBoundingClientRect().top);
+      }, null, { timeout: 5000 });
+    } finally {
+      await page.keyboard.press('Escape');
+      if (vp) await page.setViewportSize(vp);
+    }
     // al statistik er for den igangværende sæson: Senior Club = Season total (ikke karrieren)
     await page.waitForSelector('.cx-pl-stats tbody tr', { timeout: 10000 });
     const stat = (await page.locator('.cx-pl-stats tbody tr').allInnerTexts()).map((r) => r.replace(/\s+/g, ' ').trim());
@@ -881,6 +896,11 @@ async function run(look) {
       if (await page.locator('main .cx-head, main .cx-title, main .cx-tabrow, main .cx-foot').count()) throw new Error(`moderne ${r.name}: klassiske komponenter vises i det moderne udseende`);
       if (!(await page.locator('main .panel, main table.grid, main .head, main h1, main h2').count()) && !['options'].includes(r.name)) throw new Error(`moderne ${r.name}: ingen moderne komponenter`);
     }
+    await go({ name: 'squad' });
+    await page.locator('main button', { hasText: /Reserves \(\d+\)/ }).first().click();
+    await page.locator('main button', { hasText: /^Squad \(\d+\)/ }).first().waitFor();
+    await go({ name: 'player', id: star });
+    await page.getByRole('button', { name: /Relegate To Reserves|Promote To Seniors/ }).waitFor();
     // originalens funktioner i det moderne design: bud (Approach To Buy → Transfer Fee-rækker), Contract/Transfer-paneler på spillerprofilen og originale statusmærker
     {
       const other = await gs(() => { const g = window.__cm.gs(); return Object.values(g.players).find((p) => p.club > 0 && p.club !== g.userClub && p.value > 500000)?.id; });

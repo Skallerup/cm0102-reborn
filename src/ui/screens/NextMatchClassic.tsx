@@ -1,7 +1,7 @@
 // Next Match i klassisk tema som i CM 01/02: kampens data som en liste (dato, stadion, regler, sidste opgør, vejr, bane,
 // dommer, klubnyt), << Date / Date >> blader i kampprogrammet, Past Meetings viser de tidligere opgør.
 import { useState } from 'react';
-import { authentic, benchSize, maxSubs } from '../../game/rules';
+import { authentic, benchSize, fixtureSubRule, maxSubs } from '../../game/rules';
 import type { Fixture, GameState, Player, TableRow } from '../../game/types';
 import { isInternational } from '../../game/international';
 import { daysBetween } from '../../game/dates';
@@ -20,6 +20,7 @@ import { fixtureCodesOf } from '../../game/engine/grid/gameInputs';
 
 /** Next Match 0x45df0b–0x45e06c: holdarkets regel (0x8cf7e0) – "Max N foreign/non-EU players …" (0x98f550/0x98f51c/0x98f4dc), ellers
  *  "No player restrictions" (0x98f4c4) */
+const subRule = (f: Fixture) => t('cl.nm.subs', fixtureSubRule(f) ?? { named: benchSize(), used: maxSubs() });
 function matchRule(g: GameState, f: Fixture): string {
   const r = cmSquadRule(g, f);
   if (!r) return t('cl.nm.noRestr');
@@ -85,7 +86,7 @@ export function origNextMatchRows(g: GameState, f: Fixture): { rows: [string, st
   const rows: [string, string | string[]][] = [
     [t('cl.nm.date'), when],
     [t('cl.nm.venue'), club(f.home)?.stadium ?? '-'],
-    [t('cl.nm.rules'), [matchRule(g, f), ...tieRules(g, f), t('cl.nm.subs', { named: benchSize(), used: maxSubs() })]],
+    [t('cl.nm.rules'), [matchRule(g, f), ...tieRules(g, f), subRule(f)]],
     [t('cl.nm.last'), meetings[0] ? score(meetings[0]) : '-'],
     ...(cmWx ? [[t(days <= 0 ? 'cl.nm.weather' : 'cl.nm.forecast'), days <= 1 ? cmWeatherText(cmWx.rec, t) : t('cl.nm.unknown')] as [string, string]]
       : days <= 7 ? [[t('cl.nm.weather'), t(`wx.${w}`)] as [string, string]] : [[t('cl.nm.forecast'), t('cl.nm.unknown')] as [string, string]]),
@@ -136,7 +137,7 @@ export function ClassicNextMatch({ onAssistant }: { onAssistant?: () => void }) 
   const rows: [string, string | string[]][] = orig ? [
     [t('cl.nm.date'), when],
     [t('cl.nm.venue'), ven?.stadium ?? '-'],
-    [t('cl.nm.rules'), [matchRule(g, f), ...tieRules(g, f), t('cl.nm.subs', { named: benchSize(), used: maxSubs() })]],
+    [t('cl.nm.rules'), [matchRule(g, f), ...tieRules(g, f), subRule(f)]],
     [t('cl.nm.last'), meetings[0] ? score(meetings[0]) : '-'],
     // originalens Next Match 0x45e76a–0x45e9a8: "Weather" på kampdagen, ellers "Weather Forecast"; vejret først, når kampen er før i dag + 2
     // dage (0x54c770(2)), ellers "Unknown"; banen kun på kampdagen
@@ -148,7 +149,7 @@ export function ClassicNextMatch({ onAssistant }: { onAssistant?: () => void }) 
   ] : [
     [t('cl.nm.date'), when],
     [t('cl.nm.venue'), ven ? `${ven.stadium ?? ''}, ${ven.short}` : '-'],
-    [t('cl.nm.rules'), [matchRule(g, f), t('cl.nm.subs', { named: benchSize(), used: maxSubs() })]],
+    [t('cl.nm.rules'), [matchRule(g, f), subRule(f)]],
     [t('cl.nm.last'), meetings[0] ? score(meetings[0]) : t('common.none')],
     [t('cl.nm.weather'), t(`wx.${w}`)],
     [t('cl.nm.pitch'), t(`pitch.${pitchFor(f, w)}`)],

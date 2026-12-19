@@ -176,7 +176,7 @@ export function slotValue(p: Player, slot: Slot, considerCondition = true): numb
 }
 
 /** Grådig opstilling: bedste spiller-plads-par først. */
-export function pickLineup(players: Player[], slots: Slot[], considerCondition = true): { lineup: number[]; bench: number[] } {
+export function pickLineup(players: Player[], slots: Slot[], considerCondition = true, named: number = benchSize()): { lineup: number[]; bench: number[] } {
   const avail = players.filter(available);
   const pairs: [number, number, number][] = [];
   for (let s = 0; s < slots.length; s++) {
@@ -206,11 +206,11 @@ export function pickLineup(players: Player[], slots: Slot[], considerCondition =
   // sørg for spredning: forsvar, midtbane, angreb
   const want = ['D', 'M', 'ST', 'AM', 'DM'];
   for (const w of want) {
-    if (bench.length >= benchSize()) break;
+    if (bench.length >= named) break;
     const idx = others.findIndex((p) => p.pos[['GK', 'SW', 'D', 'DM', 'M', 'AM', 'ST', 'WB'].indexOf(w)] >= 15);
     if (idx >= 0) bench.push(others.splice(idx, 1)[0].id);
   }
-  while (bench.length < benchSize() && others.length) bench.push(others.shift()!.id);
+  while (bench.length < named && others.length) bench.push(others.shift()!.id);
   return { lineup, bench };
 }
 
@@ -227,8 +227,8 @@ export function withPenaltyTaker(t: Tactic, id: number): Tactic {
 }
 
 /** Udfyld en taktik med opstilling, kaptajn og dødboldsskytter */
-export function autoSelect(t: Tactic, players: Player[], considerCondition = true): Tactic {
-  const { lineup, bench } = pickLineup(players, t.slots, considerCondition);
+export function autoSelect(t: Tactic, players: Player[], considerCondition = true, named: number = benchSize()): Tactic {
+  const { lineup, bench } = pickLineup(players, t.slots, considerCondition, named);
   const byId = new Map(players.map((p) => [p.id, p]));
   const xi = lineup.map((id) => byId.get(id)).filter(Boolean) as Player[];
   const best = (f: (p: Player) => number) => xi.slice().sort((a, b) => f(b) - f(a))[0]?.id ?? 0;

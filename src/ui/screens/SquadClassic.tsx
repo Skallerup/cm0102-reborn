@@ -21,7 +21,7 @@ import { POSITIONS, SIDES } from '../../game/types';
 import { dateFmt, money, moneyWage, natName, t } from '../../i18n';
 import { CxDrop, type DropItem } from '../classic';
 import { Rating, age, posStr } from '../components';
-import { aiTactic, assistantSelect, pickableFor } from '../../game/sim';
+import { aiTactic, assistantSelect, nextBenchSize, pickableFor } from '../../game/sim';
 import { useGame, useNav, useRouteState } from '../core';
 import { Head } from './common';
 import { Cliques, SquadTable } from './Squad';
@@ -47,13 +47,13 @@ function placeOf(tac: Tactic, pid: number): Place {
 }
 
 /** Flyt en spiller til en plads; den der stod der, får spillerens gamle plads (eller ryger ud) */
-function moveTo(tac: Tactic, pid: number, target: Place): Tactic | null {
+function movePlayer(tac: Tactic, pid: number, target: Place, nb: number): Tactic | null {
   const lineup = tac.lineup.slice();
   const bench = tac.bench.slice();
   const from = placeOf(tac, pid);
   if (from && target && from.kind === target.kind && from.i === target.i) return null;
   const occ = !target ? 0 : target.kind === 'xi' ? lineup[target.i] : bench[target.i] ?? 0;
-  if (target?.kind === 'bench' && !occ && from?.kind !== 'bench' && bench.length >= benchSize()) return null;
+  if (target?.kind === 'bench' && !occ && from?.kind !== 'bench' && bench.length >= nb) return null;
   if (from?.kind === 'xi') lineup[from.i] = 0;
   if (from?.kind === 'bench') bench[from.i] = 0;
   if (target?.kind === 'xi') lineup[target.i] = pid;
@@ -371,7 +371,7 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   const clubId = other ? cid! : g.userClub;
   // originalen laver klubbens fyldspillere, når truppen vises (0x90d4f0 – cmVirtual.ts; kun den originale database i ægte tilstand)
   useEffect(() => { if (cmVirtualView(gs(), clubId)) notify(); }, [clubId]);
-  if (!other && !g.tactic) g.tactic = autoSelect(newTactic('4-4-2'), squad(g.userClub));
+  if (!other && !g.tactic) g.tactic = autoSelect(newTactic('4-4-2'), squad(g.userClub), true, nextBenchSize());
   // reserveholdet: en egen udtagelse (CM 01/02 – man vælger holdet, men spiller ikke selv kampene)
   if (reserves && !other && !g.resTactic) g.resTactic = rsvDefaultTactic(g, g.userClub);
   const tac = other ? aiTactic(cid!) : reserves ? g.resTactic! : g.tactic!;
@@ -417,7 +417,8 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   const info = INFO.find((x) => x.key === infoKey) ?? INFO[0];
 
   // pladserne: de 11 i formationen (i originalens rækkefølge) + bænken SB1–SB9
-  const nb = benchSize();
+  const nb = reserves || other ? benchSize() : nextBenchSize();
+  const moveTo = (t: Tactic, pid: number, target: Place) => movePlayer(t, pid, target, nb);
   type Target = { id: string; label: string; place: NonNullable<Place>; pid: number; off?: boolean };
   const xi: Target[] = tac.slots.map((s, i) => ({ id: `x${i}`, label: slotLabel(s), place: { kind: 'xi' as const, i }, pid: tac.lineup[i] }));
   const targets: Target[] = [

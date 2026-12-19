@@ -3,13 +3,41 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {}, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {} }) }; });
 import { createGame, type WorldData } from '../src/game/newgame';
-import { gs } from '../src/game/state';
+import { gs, squad } from '../src/game/state';
+import { newFixture } from '../src/game/competitions';
+import { assistantSelect, createLiveMatch, nextBenchSize, userTactic } from '../src/game/sim';
 import { preMatchWarnings } from '../src/game/preMatchCheck';
 
 describe('advarsler før kampen (0x727450)', { timeout: 600_000 }, () => {
   const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
   const eng = world.nations.findIndex((n) => n.name === 'England');
   const mu = world.clubs.find((c) => c[1] === 'Manchester United')![0];
+  it('venskabskamp: alle ni kan skiftes ind; næste ligakamp har kun fem på holdkortet', () => {
+    createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
+    const g = gs();
+    const league = Object.values(g.fixtures).find((f) => f.home === mu && f.comp === g.clubs[mu].league)!;
+    const f = newFixture('FRIENDLY', g.date, mu, league.away, 1, { slot: 1 });
+    g.pendingFixture = f.id;
+    // United starter med færre end 20 disponible seniorer.
+    for (const p of squad(mu)) p.reserves = undefined;
+    expect(nextBenchSize()).toBe(9);
+    g.tactic = assistantSelect(g.tactic!, mu, squad(mu));
+    expect(g.tactic.bench).toHaveLength(9);
+    expect(preMatchWarnings(g, f)!.subsFew).toBeNull();
+    const sim = createLiveMatch(f);
+    const { bench, on, subsLeft } = sim.live(0);
+    expect(subsLeft).toBe(9);
+    expect(bench).toHaveLength(9);
+    for (const [j, id] of bench.entries()) expect(sim.substitute(0, on[j + 1].id, id)).toBe(true);
+    expect(sim.live(0).subsLeft).toBe(0);
+    g.pendingFixture = league.id;
+    expect(nextBenchSize()).toBe(5);
+    expect(userTactic(false, null, league).bench).toEqual(bench.slice(0, 5));
+    expect(assistantSelect(g.tactic, mu, squad(mu)).bench).toHaveLength(5);
+    delete g.cmFrSubs;
+    g.pendingFixture = f.id;
+    expect(nextBenchSize()).toBe(5);
+  });
   it('ingen anfører, skytte på bænken, for få udskiftere, under 11', () => {
     createGame(world, { managerName: 'M S', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 3, mode: 'authentic' });
     const g = gs();

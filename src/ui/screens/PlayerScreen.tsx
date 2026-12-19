@@ -23,6 +23,7 @@ import { repWord } from './NationClassic';
 import { AttrVal, Bar, ClubLink, FormList, Rating, Modal, MoneyInput, Nat, Panel, RecTag, Stars, age, posStr, AiSpinner } from '../components';
 import { useGame, useNav } from '../core';
 import { act as dispatch } from '../../game/actions';
+import { squadMoveOption } from '../../game/cmBTeam';
 import { compareIds, toggleCompare } from '../compare';
 import { Head } from './common';
 import { ScoutReport as CmScoutReport, hasScoutReport } from './ScoutReport';
@@ -70,6 +71,7 @@ function ModernPlayer({ id }: { id: number }) {
   const [pmode, setPmode] = useState<'np' | 'pl'>('pl');   // standard Playing (som i originalen)
   if (!p) return <div><Head title={t('player.gone')} /></div>;
   const mine = p.club === g.userClub && !!g.userClub;
+  const move = mine && !g.draft ? squadMoveOption(g, p, g.userClub) : 0;
   // indlejet (CM 01/02 Action-menuen 0x872794): moderklubben ejer kontrakten – ingen Offer New Contract/Release, men Approach To Buy til moderklubben
   const loanedIn = mine && cmMarketOn(g) && !g.draft && !!p.loan && p.loan.from !== g.userClub && !!g.clubs[p.loan.from];
   const k = knowledgeOf(p);
@@ -179,6 +181,9 @@ function ModernPlayer({ id }: { id: number }) {
                 </div>
                 <AdviceLine pid={p.id} />
                 <div className="row">
+                  {(move === 1 || move === 2) && <button onClick={() => dispatch({ t: 'reserves', pid: p.id, on: move === 2 })}>
+                    {t(move === 2 ? 'cl.pl.relegate' : 'cl.pl.promoteSeniors')}
+                  </button>}
                   {cmMarketOn(g) ? <button onClick={() => setStatusOpen(true)}>{t('cl.ts.title')}</button> : p.listed
                     ? <><button onClick={() => setListOpen(true)}>{t('list.changePrice')}</button><button onClick={() => dispatch({ t: 'listed', pid: p.id, price: null })}>{t('player.unlist')}</button></>
                     : <button onClick={() => setListOpen(true)}>{t('player.list')}</button>}

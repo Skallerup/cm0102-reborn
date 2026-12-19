@@ -6,14 +6,13 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { act } from '../../game/actions';
 import { A, naturalRole } from '../../game/attributes';
-import { benchSize } from '../../game/rules';
 import { gs, squad } from '../../game/state';
 import { SlotGuides, coarse, holdDrag } from './runs';
 import { fromPitch, pitchPoint } from './pitchGeom';
 import { FORMATIONS, autoSelect, available, changeFormation, neutralPlayerInstructions, newTactic, runEnd, runTarget, slotTaken, snapFreeSlot } from '../../game/tactics';
 import { cmMatchOn } from '../../game/cmPlayerData';
 import type { Fixture, Player, PlayerInstructions, Slot, Tactic } from '../../game/types';
-import { aiTactic } from '../../game/sim';
+import { aiTactic, nextBenchSize } from '../../game/sim';
 import { oppPreview } from '../../game/cmOppPreview';
 import { avgRating } from '../../game/season';
 import { t } from '../../i18n';
@@ -52,7 +51,8 @@ let clip: { one?: { slot: Slot; instr: PlayerInstructions }; all?: { slots: Slot
 export function ClassicTactics() {
   const g = useGame()!;
   const { nav, back } = useNav();
-  if (!g.tactic) g.tactic = autoSelect(newTactic('4-4-2'), squad(g.userClub));
+  const named = nextBenchSize();
+  if (!g.tactic) g.tactic = autoSelect(newTactic('4-4-2'), squad(g.userClub), true, named);
   // CM 01/02: skærmen arbejder på en kladde – Ok gemmer, Cancel fortryder (kladden står på ruten, så en tur til spillerens side
   // og tilbage ikke mister den); Continue Game er grå, mens der er ugemte ændringer
   const [draft, setDraft] = useRouteState<Tactic | null>('tdraft', null);
@@ -99,7 +99,7 @@ export function ClassicTactics() {
       const bi = bench.indexOf(pid);
       // fra bænken: den der kommer ud, overtager hans plads på bænken
       if (bi >= 0 && prev) bench[bi] = prev;
-      else { bench = bench.filter((x) => x !== pid); if (prev && bench.length < benchSize()) bench.push(prev); }
+      else { bench = bench.filter((x) => x !== pid); if (prev && bench.length < named) bench.push(prev); }
     }
     change({ ...tac, lineup, bench });
     setPick(null); setSlotSel(null);
@@ -129,7 +129,7 @@ export function ClassicTactics() {
   const toggleBench = (pid: number) => {
     if (tac.lineup.includes(pid)) return;
     if (tac.bench.includes(pid)) change({ ...tac, bench: tac.bench.filter((x) => x !== pid) });
-    else if (tac.bench.length < benchSize()) change({ ...tac, bench: [...tac.bench, pid] });
+    else if (tac.bench.length < named) change({ ...tac, bench: [...tac.bench, pid] });
   };
   /**
    * Byt to spillere i listen (CM 01/02: træk en spiller fra bænken op på en af de 11, eller omvendt): de bytter plads –
@@ -198,7 +198,7 @@ export function ClassicTactics() {
     </div>
   );
   /** tom bænkplads (SB6 …): en valgt/trukket spiller uden for truppen kan sættes på, hvis der er plads på bænken */
-  const toBench = (pid: number | null) => { if (pid !== null && !tac.lineup.includes(pid) && !tac.bench.includes(pid) && tac.bench.length < benchSize()) { change({ ...tac, bench: [...tac.bench, pid] }); setPick(null); } };
+  const toBench = (pid: number | null) => { if (pid !== null && !tac.lineup.includes(pid) && !tac.bench.includes(pid) && tac.bench.length < named) { change({ ...tac, bench: [...tac.bench, pid] }); setPick(null); } };
   const emptyRow = (i: number) => (
     <div key={`sb${i}`} className="cx-tac-row cx-tac-sbfree" onClick={() => toBench(pick)}
       onDragOver={(e) => { if (drag !== null) e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); toBench(drag); setDrag(null); }}>
@@ -272,7 +272,7 @@ export function ClassicTactics() {
             {/* CM 01/02: trøjenummeret i det blå felt; de 11, udskifterne (grå) og de tomme bænkpladser op til SB9 – ens på Overview, With Ball og Without Ball */}
             {xi.map((p) => row(p, String(p.number ?? ''), 'xi', tac.slots[tac.lineup.indexOf(p.id)]))}
             {bench.map((p) => row(p, String(p.number ?? ''), 'bench'))}
-            {Array.from({ length: Math.max(9, benchSize()) - bench.length }, (_, k) => emptyRow(bench.length + k))}
+            {Array.from({ length: Math.max(9, named) - bench.length }, (_, k) => emptyRow(bench.length + k))}
           </div>
         </div>
         <div className="cx-tac-right">

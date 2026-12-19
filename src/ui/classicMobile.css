@@ -375,3 +375,27 @@
   .cx-coach-row .cx-tich { margin: 0; padding: 3px 5px; flex: 1 1 auto; min-height: 32px; }
   .cx-coaches .cx-tidlg-foot { flex-shrink: 0; }
 }
+/* Spillerens Action-menu er placeret med transform. En fast undermenu
+   forskydes derfor ud over højre skærmkant. Fold den ud i listen i stedet. */
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
+  .cx-action .cx-act > .cx-drop-pop {
+    width: min(292px, 100vw - 32px);
+    max-height: min(70dvh, var(--action-room, 100dvh - 210px));
+    overscroll-behavior: contain;
+  }
+  .cx-action .cx-act .cx-drop-sub {
+    position: static !important;
+    min-width: 0;
+    max-height: none;
+    margin-left: 8px;
+    box-shadow: none;
+  }
+  :root[data-skin='retro'] .cx-action .cx-act .cx-drop-pop button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    height: auto;
+    min-height: 38px;
+  }
+  :root[data-skin='retro'] .cx-action .cx-act .cx-drop-subbtn .cx-drop-check::before { content: '▾'; }
+  :root[data-skin='retro'] .cx-action .cx-act .cx-drop-sub button:disabled { color: #e2eedf; opacity: 0.85; }
+}

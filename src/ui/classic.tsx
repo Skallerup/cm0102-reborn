@@ -714,6 +714,10 @@ export function CxDrop({ label, items, align = 'left', className = '', btn, care
     // åbn opad, når knappen sidder langt nede på skærmen
     const r = ref.current?.getBoundingClientRect();
     setUp(!!r && r.bottom > window.innerHeight * 0.58);
+    if (r && ref.current?.matches('.cx-action .cx-act')) {
+      const bottom = document.querySelector('.shell.cx .cx-foot')?.getBoundingClientRect().top ?? window.innerHeight;
+      ref.current.style.setProperty('--action-room', `${bottom - r.bottom - 8}px`);
+    }
     if (fixed && r) {
       const narrow = window.innerWidth < 760;
       // ingen plads til højre (fx Edit yderst til højre): listen åbner under knappen, højrestillet
@@ -739,12 +743,21 @@ export function CxDrop({ label, items, align = 'left', className = '', btn, care
     // undermenuen åbner til venstre, når der ikke er plads til højre
     const style: CSSProperties = { position: 'fixed', left: r.right + 220 > window.innerWidth ? Math.max(4, r.left - 220) : r.right, ...(low ? { bottom: window.innerHeight - r.bottom, top: 'auto' } : { top: r.top }) };
     setPath((p) => [...p.slice(0, depth), { key, style }]);
+    // På telefonen ligger spillerens undermenu i den rullende Action-liste.
+    // Compare Players ligger sidst og kan ellers folde ud under den synlige del.
+    if (el.closest('.cx-action .cx-act')) requestAnimationFrame(() => {
+      const sub = el.nextElementSibling, pop = el.closest('.cx-drop-pop');
+      if (!sub || !pop || getComputedStyle(sub).position !== 'static') return;
+      const box = pop.getBoundingClientRect();
+      const dy = Math.min(el.getBoundingClientRect().top - box.top, sub.getBoundingClientRect().bottom - box.bottom + 4);
+      if (dy > 0) pop.scrollTop += dy;
+    });
   };
   const list = (its: DropItem[], depth: number): ReactNode => its.map((it) => 'head' in it ? <div key={it.key} className="cx-menu-head">{it.head}</div>
     : 'sep' in it ? <div key={it.key} className="cx-drop-sep" />
     : 'sub' in it ? (
       <div key={it.key} className="cx-drop-subwrap">
-        <button role="menuitem" aria-haspopup="menu" className={`cx-drop-subbtn ${path[depth]?.key === it.key ? 'on' : ''}`}
+        <button role="menuitem" aria-haspopup="menu" aria-expanded={path[depth]?.key === it.key} className={`cx-drop-subbtn ${path[depth]?.key === it.key ? 'on' : ''}`}
           onMouseEnter={(e) => openSub(depth, it.key, e.currentTarget)} onClick={(e) => openSub(depth, it.key, e.currentTarget)}>
           <span className="cx-drop-check" />{it.label}<span className="cx-drop-arrow">▸</span>
         </button>
