@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.210',
+    date: '2026-12-19',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fortsæt er hurtigere i igangværende karrierer, især på dage med mange kontrakttilbud. Spillet genbruger flere beregninger af klubbernes ønskelister.", en: "Continue is faster in existing careers, especially on days with many contract offers. The game now reuses more of the work involved in updating club shortlists." },
+    ],
+  },
+  {
     version: '0.48.209',
     date: '2026-12-18',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
