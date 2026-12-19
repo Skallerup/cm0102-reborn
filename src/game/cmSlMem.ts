@@ -181,6 +181,8 @@ class PidMap {
   has(x: number): boolean { return this.get(x) !== undefined; }
 }
 interface Ent { p: Player; id: number; cid: number; hasK: boolean; pref: number; /** en udlejet: moderklubben (hovedkontraktens +4) */ home?: number;
+  /** Den post fpInto netop har kontrolleret i denne opbygning. */
+  rec?: Uint8Array;
   /** pensioneret, venter på regen'en (CmRegenQ.p): +0x3d = 16, staffState +0xb & 0xef | 0x20 */ ret?: 1 }
 /** (hastighed) id → værdi i et array (personernes id'er er tætte, < ~200.000) i stedet for en Map */
 class IdMap<T> {
@@ -256,7 +258,9 @@ function fpInto(o: Float64Array, at: number, ss: (string | undefined)[], si: num
   if (rp) { o[at++] = 1; o[at++] = rp[0]; o[at++] = rp[1]; o[at++] = rp[2]; } else { o[at++] = 0; o[at++] = p.rep; }
   for (let i = 0; i < 7; i++) o[at++] = num(p.pos[i]);
   o[at++] = Math.round((p.value ?? 0) * gbpOf(e.cid || undefined)); o[at++] = num(p.cmNation2);
-  o[at++] = recOf(p).ver;
+  const record = recOf(p);
+  e.rec = record.rec;
+  o[at++] = record.ver;
   o[at++] = p.cmRetire ? 1 : 0; o[at++] = num(p.cmStaffState); o[at++] = e.ret ? 1 : 0;
   { const h = p.cmClubHist; let x = -1; if (h) { x = h.length; for (const v of h) x = (x * 31 + v + 1) % 2147483647; } o[at++] = x; }
   o[at++] = NAT24.get(p.id) ?? 0;
@@ -339,7 +343,8 @@ function writeWant(m: SparseMem, e: Ent, staffOfId: StaffOfId, nNat: number): vo
   if (ct?.expires) wrDate(m, st + STAFF.contractEnd, isoD(ct.expires), isoY(ct.expires));
   m.w8(st + STAFF.professionalism, attrI(p, A_PRO));
   writePref(m, e, staffOfId);
-  const rec = recOf(p).rec, pr = recAdr(id);
+  // Uden fingeraftryk (moveBase) slås posten først op her. Udskudte spillere får et nyt fpInto inden skrivning.
+  const rec = e.rec ?? recOf(p).rec, pr = recAdr(id);
   const pg = m.page(pr >>> 12)!, po = pr & 0xfff;
   if (po + 0x46 <= 0x1000) { pg[po + 4] = rec[4]; for (let o = 0x16; o < 0x46; o++) pg[po + o] = rec[o]; }
   else { m.w8(pr + 4, rec[4]); for (let o = 0x16; o < 0x46; o++) m.w8(pr + o, rec[o]); }

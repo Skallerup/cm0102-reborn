@@ -12,7 +12,7 @@
 // disse opdateringer (rand(30) to gange, rand(21 − Ambition) og spilstartens udfyldning) trækkes af en egen deterministisk talrække
 // (hash af spillets frø, spilleren og datoen), så spillets rng er uændret.
 
-import { dayBeat, drain, type DayGen } from './dayProgress';
+import { dayBeat, drain, inScope, type DayGen } from './dayProgress';
 import type { Fixture, GameState, MatchReport, Player, Staff } from './types';
 import { ATTRS } from './attributes';
 import { ageOn, ageCm } from './dates';
@@ -971,7 +971,7 @@ function leagueRuns(g: GameState): Map<number, [number, number]> {
  *  tilfredsstillende spilletid) og R6 0x5d28f8 (+0x49/stopper/ikke-spillerjob → 0x10 og 2 ryddes). Ikke porteret (systemer, vi ikke har): de øvrige
  *  klager (+0x45 0x1/0x2/0x8/0x20/0x40… – kontraktlængden, lønnen, forholdet til manageren, mediehistorierne 0x72c1f0, begivenhederne +0x40),
  *  stemningens +5 (0x5cf923, kræver klubtabellens +4), transferønsket 0x4d8610. */
-function* contractDayPlayerGen(g: GameState, p: Player, c: CmContract, rand: (n: number) => number): DayGen {
+function* contractDayPlayerGen(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, mates: (club: number) => Player[]): DayGen {
   const club = p.club;
   const age = s8(ageCm(p.dob, g.date));   // staff +0x18 ([ebp + 0x18] i 0x5ce2d0 – 0x53ab90, dagen i året)
   if (g.cmFlagDecay === 1) saleUpsetDecay_5cf6dc(g, p, c, rand);
@@ -1026,7 +1026,7 @@ function* contractDayPlayerGen(g: GameState, p: Player, c: CmContract, rand: (n:
   if (g.cmGrievDecay === 1) grievDecay_5d2d9f(p, c, rand);
   // 0x5d2fb3: klubbens sprog læres (kontraktens +0x4f lave nibble og sprogtabellen – cmLanguage.ts)
   // 0x5d304e–0x5d3362 (ingen indlæring i dag): hjemve 0x20000/tilpasning 0x20 og udeblivelsen (cmHomesick.ts – kun spil med g.cmHomesick)
-  if (!languageDay(g, p, c, rand) && g.cmHomesick === 1) homesickHook.f?.(g, p, c, rand, age);
+  if (!languageDay(g, p, c, rand) && g.cmHomesick === 1) homesickHook.f?.(g, p, c, rand, age, mates);
   // 0x5d3786–0x5d38f4: kommer i dårlig form → 0x41add0 (nyheden 0x138f og computerklubbens bøde – cmLate.ts, kun spil med g.cmLate)
   if (g.cmLate === 1) unfitHook.f?.(g, p, rand);
 }
@@ -1083,7 +1083,7 @@ function grievDecay_5d2d9f(p: Player, c: CmContract, rand: (n: number) => number
 /** 0x5ce2d0 0x5d3786–0x5d38f4 (cmLate.ts registrerer sig – sim.ts importerer modulet) */
 export const unfitHook: { f?: (g: GameState, p: Player, rand: (n: number) => number) => void } = {};
 /** 0x5ce2d0 0x5d304e–0x5d3362 (cmHomesick.ts registrerer sig – sim.ts importerer modulet) */
-export const homesickHook: { f?: (g: GameState, p: Player, c: CmContract, rand: (n: number) => number, age: number) => void } = {};
+export const homesickHook: { f?: (g: GameState, p: Player, c: CmContract, rand: (n: number) => number, age: number, mates: (club: number) => Player[]) => void } = {};
 
 /** TRANSFER_MANAGER 0x8c1870/0x8c5cf0/0x8c5e40: spilleren er med i et bud/en handel – spillets åbne bud (*estimeret*) */
 export function cmInDeal(g: GameState, p: Player): boolean {
@@ -1343,12 +1343,27 @@ function abroadOrRelations_5d1fd4(g: GameState, p: Player, c: CmContract, rand: 
 /** 0x5cccd0's klubtabel (ugentlig) og 0x5ce2d0 for alle spillere med kontrakt – hver dag (sim.ts newDay). Spillere i en klub i en aktiv liga
  *  (eller med verdensomdømme ≥ 4750) hver dag, de øvrige på dag id % 365, +120 og +240 (0x5ce412–0x5ce496). Egen talrække pr. spiller og dag. */
 export function cmContractDaily(g: GameState, squadOf: (club: number) => Player[]): void { drain(cmContractDailyGen(g, squadOf)); }
+// Mellem to tilbud fra historierne ændrer kontraktløkken kun den behandlede spillers kontrakt
+// og eventuelt holdkammeraternes (admiredOf kan oprette en kontrakt). Lejespillerens hovedkontrakt
+// ligger hos moderklubben. Et nyt gennemløb får sit eget sæt, som aldrig er aktivt under et yield.
+type ContractSweep = { g: GameState; touched: Set<number>; player?: Player };
+let sweep: ContractSweep | undefined;
+export const contractSweep = (g: GameState) => sweep?.g === g ? sweep : undefined;
 /** cmContractDaily som en dags generator (dayProgress.ts): yield for hver 256. spiller – samme rækkefølge og tal */
 export function* cmContractDailyGen(g: GameState, squadOf: (club: number) => Player[]): DayGen {
   if (!cmMediaOn(g)) return;
   const d = new Date(`${g.date}T00:00:00Z`), y = d.getUTCFullYear();
   const doy = Math.round((d.getTime() - Date.UTC(y, 0, 1)) / 86400000);
   if (doy % 7 === 0 || !g.cmClubUnhappy) { clubGrievanceCounts(g, squadOf); yield; }
+  const current = { g, touched: new Set<number>() };
+  yield* inScope(() => {
+    const prev = sweep;
+    sweep = current;
+    return () => { sweep = prev; };
+  }, contractPlayersGen(g, doy, current));
+}
+
+function* contractPlayersGen(g: GameState, doy: number, current: ContractSweep): DayGen {
   const day = dayNum(g.date);
   let k = 0;
   // (9/12, "ContinueStalled: contracts 2001-09-01 70s" – Android) løkken (med 0x5cf57c's historier/tilbud, cmStoriesGame → 0x842c00) er dagens
@@ -1374,9 +1389,12 @@ export function* cmContractDailyGen(g: GameState, squadOf: (club: number) => Pla
     const a = p.id % 365, b = (a + 120) % 365, e = (b + 120) % 365;
     if (!active && doy !== a && doy !== b && doy !== e && Math.round((p.cmRepMem ?? p.cmRep ?? [0, p.rep * 2, 0])[1] * 50) < 4750) continue;
     const rand = cmRand(g.seed, p.id, day, 0x5ce2d0);
+    current.player = p;
+    current.touched.add(p.club);
+    if (p.loan) current.touched.add(p.loan.from);
     if (!STAFF_STATE_OFF) staffStateDay(g, p, c, rand, M, mates);                                // 0x5ce4b6–0x5cf481 kommer før kontraktdelen 0x5cf57c
     if (!MORALE_OFF) moraleDay(g, p, rand);                                             // 0x5cf4c8–0x5cf578
-    yield* withFlagCtxGen(g, p, rand, () => contractDayPlayerGen(g, p, c, rand));
+    yield* withFlagCtxGen(g, p, rand, () => contractDayPlayerGen(g, p, c, rand, mates));
   }
 }
 

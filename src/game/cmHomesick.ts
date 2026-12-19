@@ -30,7 +30,7 @@ const dayNum = (iso: string) => Math.round(Date.parse(iso.slice(0, 10) + 'T00:00
 /** Date +0 dag i året, +2 år */
 const doy = (iso: string): [number, number] => { const y = +iso.slice(0, 4); return [dayNum(iso) - dayNum(`${y}-01-01`), y]; };
 
-export function homesickDay(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, age: number): void {
+export function homesickDay(g: GameState, p: Player, c: CmContract, rand: (n: number) => number, age: number, mates?: FutX['mates']): void {
   const club = g.clubs[p.club];
   if (!club) return;
   const cn = club.nation;
@@ -47,7 +47,7 @@ export function homesickDay(g: GameState, p: Player, c: CmContract, rand: (n: nu
   const cont = (n: number) => (n >= 0 ? g.cmNationCont?.[n] ?? -1 : -1);
   const pc = cont(p.nation);
   if ((s16(world) > 0x1b58 && cont(cn) === pc) || (pc >= 0 && pc !== (g.cmEurope ?? -1))) d = Math.trunc(d / 2);   // 0x5d30b2–0x5d30f0
-  const A = admiredOf(admX(g, p, c, age));                                      // [esp+0x5c] (0x5ce4bb)
+  const A = admiredOf({ ...admX(g, p, c, age), mates });                        // [esp+0x5c] (0x5ce4bb)
   if (A && A.nation === p.nation) d = Math.trunc(d * 0.8);                     // 0x5d30fc: 0x9689b0 = 0,8
   const n75 = (n: number) => g.cmNationBoard?.[n]?.[0] ?? 0;
   if (n75(p.nation) !== n75(cn)) {                                             // 0x5d311d

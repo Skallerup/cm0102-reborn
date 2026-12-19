@@ -29,7 +29,7 @@ import { type CmCtx, type CmMem, G, getContract, clubAt, SparseMem } from './cmM
 import { holidayOpt_5fea50, humanClub0, SL_START } from './cmHoliday';
 import { buildSlWantMem, buildSlWantMemGen, resetSlBase, slMemPages, SLMEM_DEFER, type SlWantState } from './cmSlMem';
 import { buildWantMem, type WantMem } from './cmContractGame';
-import { cmGenerated, cmMarketOn, cmPlanKick, RETIRE_SL, cmRand, clubRepMem, nationRepMem, staffJoined } from './cmPlayerData';
+import { cmGenerated, cmMarketOn, cmPlanKick, RETIRE_SL, cmRand, clubRepMem, nationRepMem, staffJoined, contractSweep } from './cmPlayerData';
 import { FIT_HOOKS } from './cmFitness';
 import { cmGbp, payClub } from './cmMoney';
 import { slCall } from './cmShortlist';
@@ -166,6 +166,8 @@ export interface SlMem {
   lvDone?: { e: object; s: Set<number> };
   /** (hastighed, 9/12) refreshClub: kontraktens adresse (W.contractOf – fast pr. hukommelse) pr. spiller i byClub-rækkefølgen */
   rk?: Map<number, number[]>;
+  /** Kun efter en fuld opfriskning i samme kontraktløkke (historiernes tilbud). */
+  refreshed?: Set<number>;
   /** planValue: dommerens (0x6e6340's J) og arg6's dele pr. personpost; hukommelsens id → stabens person */
   jinf?: Map<number, JInf>; a6inf?: Map<number, A6Inf | null>; memStaff?: Map<number, Staff>;
   /** (runde 13) frasorteringens faste dele pr. person og liste for dagens hukommelse (frBits, skipRun) */
@@ -603,6 +605,10 @@ function writeSorted(m: CmMem, base: number, I: Int32Array, N: Int32Array, V: In
 
 /** klubpostens stabspladser i 0x83ebfb's rækkefølge: assistenten, trænerne, fysioterapeuterne, spejderne */
 const STAFF_OFFS = [0xd3, ...[0, 1, 2, 3, 4].map((k) => 0x19f + 4 * k), 0x1cf, 0x1d3, 0x1d7, ...[0, 1, 2, 3, 4, 5, 6].map((k) => 0x1b3 + 4 * k)];
+// De 40 pladser fylder 1480 sammenhængende bytes. Pak én klub ad gangen, så SparseMem kun skal finde
+// én eller to sider i stedet for at slå siden op for hvert felt. Hele kladden overskrives inden kopien.
+const slotBytes = new Uint8Array(NSLOT * SLOT);
+const slotView = new DataView(slotBytes.buffer);
 export function writeSlots(S: SlMem, cid: number, e: PlanEntry, staffHolders: boolean): void {
   const { m, memOf } = S;
   const ent = (m.u32(S.slm + 0xdc) + 9 * cid) >>> 0;
@@ -617,9 +623,13 @@ export function writeSlots(S: SlMem, cid: number, e: PlanEntry, staffHolders: bo
   const staffMemId = (S.M as { staffMemId?: (sid: number) => number | undefined }).staffMemId;
   const tailed = !!staffMemId && staffTailed(e.slots);
   if (staffHolders && club && !tailed) for (const o of STAFF_OFFS) { const st = m.u32(club + o); if (st) staff.push(st); }
-  e.slots.forEach((s, i) => {
-    const a = base + SLOT * i;
-    m.w8(a, s.role); m.w16(a + 1, s.mask); m.w32(a + 3, s.b3 ?? 0); m.w32(a + 7, s.b7 ?? 0); m.w32(a + 0xb, s.bb ?? 0);
+  const n = SLOT * e.slots.length;
+  const bytes = n <= slotBytes.length ? slotBytes : new Uint8Array(n);
+  const view = bytes === slotBytes ? slotView : new DataView(bytes.buffer);
+  for (let i = 0; i < e.slots.length; i++) {
+    const s = e.slots[i], a = SLOT * i;
+    bytes[a] = s.role; view.setUint16(a + 1, s.mask, true);
+    view.setInt32(a + 3, s.b3 ?? 0, true); view.setInt32(a + 7, s.b7 ?? 0, true); view.setInt32(a + 0xb, s.bb ?? 0, true);
     let f = mem(s.f), h = mem(s.s13), b17 = s.s17;
     if (s.role !== 0xb && tailed) {
       h = s.s13 > -1 ? staffMemId!(s.s13) ?? -1 : -1;
@@ -635,30 +645,39 @@ export function writeSlots(S: SlMem, cid: number, e: PlanEntry, staffHolders: bo
       for (let x = 0; x < staff.length; x++) { const j = m.u8(staff[x] + 0x3d); if (j === w1 || j === w2) { k = x; break; } }
       if (k >= 0) { h = f = m.s32(staff[k]); staff.splice(k, 1); } else { h = f = -1; }
     }
-    m.w32(a + 0xf, f); m.w32(a + 0x13, h); m.w32(a + 0x17, b17);
-    m.w16(a + 0x1b, s.day); m.w16(a + 0x1d, s.year); m.w32(a + 0x1f, leapY(s.year));
-    m.w8(a + 0x23, s.idx); m.w8(a + 0x24, s.b24);
-  });
+    view.setInt32(a + 0xf, f, true); view.setInt32(a + 0x13, h, true); view.setInt32(a + 0x17, b17, true);
+    view.setInt16(a + 0x1b, s.day, true); view.setUint16(a + 0x1d, s.year, true); view.setInt32(a + 0x1f, leapY(s.year), true);
+    bytes[a + 0x23] = s.idx; bytes[a + 0x24] = s.b24;
+  }
+  for (let i = 0; i < n;) {
+    const addr = base + i, offset = addr & 0xfff, end = Math.min(n, i + 4096 - offset);
+    (m as SparseMem).page(addr >>> 12)!.set(i === 0 && end === bytes.length ? bytes : bytes.subarray(i, end), offset);
+    i = end;
+  }
   S.slotted.add(cid);
 }
-function readSlots(S: SlMem, cid: number): void {
+function decodeSlots(S: SlMem, cid: number): PlanEntry {
   const { m, byMem, g } = S;
   const ent = (m.u32(S.slm + 0xdc) + 9 * cid) >>> 0;
   const base = m.u32(ent);
-  const e = entryOf(g, cid);
-  e.state = m.u8(ent + 4); e.form = m.u8(ent + 7); e.counter = m.u8(ent + 8);
+  const e: PlanEntry = { slots: [], state: m.u8(ent + 4), form: m.u8(ent + 7), counter: m.u8(ent + 8) };
   const gid = (v: number) => (v > -1 ? byMem.get(v)?.id ?? -1 : -1);
   // stabens pladser efter halen: mål/indehaver/budmærke bliver spillets (stabens id'er, writeSlots) – 0x83b6e0 sorterer pladserne, så efter +0x23
-  const prev = staffTailed(e.slots) ? new Map(e.slots.filter((s) => s.role !== 0xb).map((s) => [s.idx, s])) : null;
-  e.slots = Array.from({ length: NSLOT }, (_, i) => {
+  // Kun de gamle stabspladser skal afkodes. Spillerpladserne læses altid fra hukommelsen.
+  const staff = g.cmPlan?.[cid]?.s.filter((r) => r[0] !== 0xb).map(fromRow);
+  const prev = staff && staffTailed(staff) ? new Map(staff.map((s) => [s.idx, s])) : null;
+  for (let i = 0; i < NSLOT; i++) {
     const a = base + SLOT * i;
     const role = m.u8(a), idx = m.u8(a + 0x23);
     const was = role !== 0xb ? prev?.get(idx) : undefined;
-    return { role, mask: m.u16(a + 1), b3: m.s32(a + 3), b7: m.s32(a + 7), bb: m.s32(a + 0xb),
+    e.slots.push({ role, mask: m.u16(a + 1), b3: m.s32(a + 3), b7: m.s32(a + 7), bb: m.s32(a + 0xb),
       f: was ? was.f : role === 0xb ? gid(m.s32(a + 0xf)) : -1, s13: was ? was.s13 : role === 0xb ? gid(m.s32(a + 0x13)) : -1, s17: was ? was.s17 : m.s32(a + 0x17),
-      day: m.s16(a + 0x1b), year: m.u16(a + 0x1d), idx, b24: m.u8(a + 0x24) };
-  });
-  storeEntry(g, cid, e);
+      day: m.s16(a + 0x1b), year: m.u16(a + 0x1d), idx, b24: m.u8(a + 0x24) });
+  }
+  return e;
+}
+function readSlots(S: SlMem, cid: number): void {
+  storeEntry(S.g, cid, decodeSlots(S, cid));
 }
 /** parrene (SLM +0 efter spiller, +4 efter klub; +8/+0xc pladsen, +0x10/+0x14 antallet) og ROWS +0xb's tæller (antal computerklubber) */
 function writePairs(S: SlMem): void {
@@ -2387,9 +2406,24 @@ export const RC_MISS = { n: 0 };
 // ---------------------------------------------------------------- dagens forløb (0x5cccd0) og spilstarten (0x83a1b0)
 
 /** 0x844540(klub, −1): antal pladser med et mål og et budmærke (og forældede mærker ryddes) */
+const COUNT_BIDS = ENV.CM_GEN_FAST !== '0';
 export function slotsWithBids(S: SlMem, cid: number): number {
   const club = S.clubAdr(cid);
-  return club ? shared(() => slCall(S.c, 0x844540, S.slm, club, -1)) & 0xff : 0;
+  if (!club) return 0;
+  if (COUNT_BIDS && !TRACE.on && !FNP.on && !S.c.probe) {
+    // 0x844567–0x844595: med rolle −1 tæller alle roller. Kun tilstand 2 kan
+    // rydde forældede mål eller kalde videre; den bruger hele rutinen nedenfor.
+    const m = S.m, ent = m.u32(S.slm + 0xdc) + 9 * m.s32(club);
+    if (m.u8(ent + 4) !== 2) {
+      const base = m.u32(ent);
+      let bids = 0;
+      for (let i = 0, a = base; i < NSLOT; i++, a += SLOT) {
+        if (m.s32(a + 0xf) >= 0 && m.s32(a + 0x17) >= 0) bids++;
+      }
+      return bids;
+    }
+  }
+  return shared(() => slCall(S.c, 0x844540, S.slm, club, -1)) & 0xff;
 }
 
 /** 0x83a730's første kald 0x844660(klub, post) – før trupplanen 0x83cb40: pladser med et mål uden for spillerlisten (+0xf > [0xae2364] − 1) får
@@ -3062,7 +3096,22 @@ function* run842c00Gen(S: SlMem, reqs: [number, number][], rand: (n: number) => 
   const { m, g } = S;
   writeClubOrder(S);
   const clubs = Object.keys(g.cmPlan!).map(Number);
-  for (let i = 0; i < clubs.length; i++) { if (i && (i & 63) === 0) yield; refreshClub(S, clubs[i]); }
+  // Første tilbud skriver alle klubber, også udskudte værdier. Derefter er de uændrede klubber
+  // allerede ajour. Behold rækkefølgen, og brug den fulde løkke ved andre kald og i RC_CHECK.
+  const sweep = seen && !RC_CHECK && !RC_STATS ? contractSweep(g) : undefined;
+  const touched = sweep?.touched;
+  const incremental = touched && S.refreshed === touched;
+  S.refreshed = undefined;
+  for (let i = 0; i < clubs.length; i++) {
+    if (i && (i & 63) === 0) yield;
+    if (!incremental || touched.has(clubs[i])) refreshClub(S, clubs[i]);
+  }
+  if (sweep) {
+    sweep.touched.clear();
+    // Flere tilbud og fx sprogindlæring kan følge senere i samme spillers tur.
+    const p = sweep.player;
+    if (p) { sweep.touched.add(p.club); if (p.loan) sweep.touched.add(p.loan.from); }
+  }
   // (hastighed, 5/12) før-billedet som kopier af de sider, klubbernes pladser og posterne står på (én memcpy pr. side i stedet for en kopi pr. klub);
   // bagefter sammenlignes kun klubberne på sider, kørslen har ændret
   let before: Map<number, Uint8Array> | null = null, ent0 = 0, maxC = 0;
@@ -3113,6 +3162,7 @@ function* run842c00Gen(S: SlMem, reqs: [number, number][], rand: (n: number) => 
   } else for (const cid of clubs) readSlots(S, cid);
   readPairs(S);
   applyHook(S.events);
+  if (!S.events.length) S.refreshed = touched;
 }
 function offer842c00(g: GameState, reqs: [number, number][], rand: (n: number) => number): void { drain(offer842c00Gen(g, reqs, rand)); }
 /** (telefoner, 5/12) offer842c00 som en dags generator: yield efter opbygningens trin og mellem tilbuddene – samme rækkefølge og tal */
@@ -3648,8 +3698,7 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
     // (0x5cdcb4: alle klubber med land +0x53 – også de inaktive divisioner, fx Englands non-league, og de skjulte ligaer)
     if (!g.cmPlan![c.id]) continue;
     const bids = slotsWithBids(S, c.id);
-    readSlots(S, c.id);
-    const e = entryOf(g, c.id);
+    const e = decodeSlots(S, c.id);
     const go = gate(e, gateRand(c.id), bids);
     storeEntry(g, c.id, e);
     if (go) { recheck_844660(S, c.id); PLAN_S = S; let r; try { r = planClub(c.id); } finally { PLAN_S = null; } tt = tick('d.gate', tt); if (r) afterPlan(S, c.id, r.dropped, r.droppedIdx); tt = tick('d.plan', tt); yield; SLICE_STATS.phase = `sl.bids ${c.id}`; tt = now(); }

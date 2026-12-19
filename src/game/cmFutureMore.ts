@@ -115,8 +115,12 @@ export function admiredOf(x: FutX): Player | null {
   const mean = leagueAverage(g);
   const mine = posGroup(p);
   let best: Player | null = null, bestV = -10000;
-  const mates = (x.mates ? x.mates(club.id) : Object.values(g.players)).filter((q) => q.club === club.id && !q.loan && !q.virtual && !q.regen).sort((a, b) => a.id - b.id).slice(0, 50);
+  // Kontraktdagens indeks er allerede i id-orden. Tæl kun aktuelle holdkammerater, men tæl også spilleren selv før fravalget.
+  const mates = x.mates ? x.mates(club.id) : Object.values(g.players).filter((q) => q.club === club.id).sort((a, b) => a.id - b.id);
+  let count = 0;
   for (const s of mates) {
+    if (s.club !== club.id || s.loan || s.virtual || s.regen) continue;
+    if (++count > 50) break;
     if (s === p || (s.id + p.id) % 3 === 0) continue;
     if (dislikesPerson(p, personKey(s))) continue;
     if (sh(s, 'pressure') < 11 && posGroup(s) === mine) continue;
