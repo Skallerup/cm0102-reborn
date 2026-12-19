@@ -779,7 +779,11 @@ async function run(look) {
       const heads = (await page.locator('.cx-pl-cmstats thead th').allInnerTexts()).map((h) => h.trim()).filter(Boolean).slice(-9);
       if (!/^(Gls|Con)$/.test(heads[1]) || heads.join(' ').replace(/^Apps (Gls|Con) /, '') !== 'Asts MoM Pass Tck Drb Sh Tar Av R') throw new Error(`statistikkens kolonner: ${heads.join(' | ')}`);
       await gs((id) => { const p = window.__cm.gs().players[id]; p.cmStats = { ...(p.cmStats ?? {}), 4: [2, 1, 1, 0, 0, 0, 1, 3, 2, 1, 0, 0, 0, 1, 15, 50, 39, 4, 1, 4, 3, 120] }; }, star);
-      await go({ name: 'inbox' }); await go({ name: 'player', id: star });
+      // Vent på at den gamle tabel er væk. To navigationer kan ellers samles
+      // i samme React-opdatering, så testen læser rækken fra før indsættelsen.
+      await go({ name: 'inbox' });
+      await page.locator('.cx-pl-cmstats').waitFor({ state: 'detached', timeout: 10000 });
+      await go({ name: 'player', id: star });
       await page.waitForSelector('.cx-pl-cmstats tbody tr', { timeout: 10000 });
       const cont = (await page.locator('.cx-pl-cmstats tbody tr').nth(3).innerText()).replace(/\s+/g, ' ').trim();
       if (cont !== 'Continental 1 (1) 1 1 1 78% 2.0 0.5 75% 7.50') throw new Error(`Continental-rækken: ${cont}`);
@@ -2996,6 +3000,9 @@ async function editor() {
   });
   // fejl 16/11: et tryk på det allerede valgte databasekort nulstillede verdenen uden at hente den igen ("Loading player database…" for evigt)
   await step('Editor → nyt spil: tryk på det valgte databasekort hænger ikke', async () => {
+    // Behold editordatabasen, men start i menuen. Første spil kan nå at
+    // autogemme helt frem til navigationen, så fjern først genoptagelsespegeren i det nye dokument.
+    await page.addInitScript(() => localStorage.removeItem('cm0102.last'));
     await page.goto(URL);
     await page.waitForFunction(() => !!window.__cm, null, { timeout: T(30000) });
     await page.waitForSelector('.cxs [data-field=editor]', { timeout: T(30000) });
