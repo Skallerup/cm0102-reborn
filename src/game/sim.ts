@@ -60,7 +60,7 @@ import { counterPlan, type CounterPlan } from './aitactics';
 import { autoSelect, available, lineupComplete, newTactic, slotValue, validateTactic } from './tactics';
 import type { Fixture, GameState, MatchReport, MatchResultShort, NewsItem, Player, PlayerMatchLine, Tactic } from './types';
 import { monthlyDevelopment, monthlyTrainingReport, monthlyValues, weeklyDevelopment } from './training';
-import { dayProg, dayStep, drain, IN_DAY, SLICE_STATS, type DayGen } from './dayProgress';
+import { DAY_AT, dayProg, dayStep, drain, IN_DAY, SLICE_STATS, type DayGen } from './dayProgress';
 import { aiLoanOptions, aiPursuits, aiBidsForListed, aiBosman, aiFillSquads, aiReleaseClauses, aiRenewals, aiTransferTick, answerPendingRenewals, contractReminders, processOffers, refreshShortlistsGen, resolveAuctions, resolveSignings, weeklyTransferDigest, windowNews, respondToOffer, askingPrice, cmMonthlyInstalments, cmAppsAfterMatch, holidaySignings, cmHolidayAnswerBids } from './transfers';
 import { afterAppearance } from './clauses';
 import { cmBonusPaid } from './cmContractInit';
@@ -937,7 +937,7 @@ function* newDayGen(): DayGen {
   // 0x5cccd0 om tirsdagen: klubbernes omdømme efter ligaplaceringen (cmClubRepWeek.ts – lige før klubtabellen 0x5cd776)
   cmClubRepWeekly(g);
   // 0x5ce2d0's kontraktdel (+0x44/+0x45) og klubtabellen [0xae2d14] (cmPlayerData.ts)
-  dayProg(0.17, 'contracts');
+  dayProg(DAY_AT.contracts, 'contracts');
   yield;
   yield* cmContractDailyGen(g, squad);
   // 0x5ce2d0's gren for ikke-spillerne: stabens omdømme og CA (cmStaffMove.ts)
@@ -983,7 +983,7 @@ function* newDayGen(): DayGen {
   cmLateDaily(g);
   yield;
   // FinanceTable::daily_update 0x59b9c0 (cmFinance.ts): søndagens løn/merchandise/sæsonkort, månedens poster, sæsonopdateringen
-  dayProg(0.2, 'finance');
+  dayProg(DAY_AT.finance, 'finance');
   yield;
   cmFinanceDay(g);
   yield;
@@ -998,10 +998,10 @@ function* newDayGen(): DayGen {
   // FinanceTable 0x59b9c0 (0x5cda66), 0x5ce2d0 (0x5cd9f1) og CONTRACT_MANAGER 0x4c7ac0 (0x5cd406) – computerens trupplan 0x83cb40 (cmSquadPlanGame.ts).
   // Før (til 4/12) kørte den først på dagen, før pensioneringerne: på spilstartens første dag bød klubberne på de spillende trænere Davis/Leworthy,
   // før pensionen var meldt (rækkens +0xb bit 0x10), og de skiftede i juli – i oraklet afviser 0x4cda70 buddet samme dag (staff-jobs runde 25)
-  dayProg(0.21, 'transfers');
+  dayProg(DAY_AT.transfers, 'transfers');
   yield;
   yield* cmSquadPlanDailyGen(g);
-  dayProg(0.23, 'daily');
+  dayProg(DAY_AT.daily, 'daily');
   yield;
   dayStep('daily.players');
   for (const p of Object.values(g.players)) {
@@ -1075,7 +1075,7 @@ function* newDayGen(): DayGen {
   completeProjects();
   // udvidet spil: træningslejre og prøvespillere (ikke i CM 01/02)
   if (legacyExtended()) { campDaily(); trialsDaily(); }
-  dayProg(0.24, 'market');
+  dayProg(DAY_AT.market, 'market');
   yield;
   friendliesDaily();
   yield;
@@ -1089,7 +1089,7 @@ function* newDayGen(): DayGen {
   if (weekday(d) === 4 && legacyExtended()) forEachHuman(aiLoanOptions);
   aiTransferTick();
   // mediets daglige rygter 0x754a30 (0x5cdd8f): dagens nye bud → køen, rygterne og computerens svar (cmRumours.ts)
-  dayProg(0.27, 'news');
+  dayProg(DAY_AT.news, 'news');
   yield;
   dayStep('news.rumours');
   cmRumoursDaily(g);
@@ -1189,7 +1189,7 @@ function* playDayGen(): DayGen<DayResult> {
   const todays = fixturesOn(g.date);
   let fi = 0;
   for (const id of todays) {
-    dayProg(0.3 + 0.65 * (fi++ / todays.length), 'matches', fi, todays.length);
+    dayProg(DAY_AT.matches + (0.99 - DAY_AT.matches) * (fi++ / todays.length), 'matches', fi, todays.length);
     yield;
     const f = g.fixtures[id];
     if (!f || f.result) continue;

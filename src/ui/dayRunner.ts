@@ -16,7 +16,6 @@ import { rng } from '../game/rng';
 import type { DayIn, DayOut, RunOpts } from './dayWorker';
 import type { GameState } from '../game/types';
 import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
-import { SL_PROGRESS } from '../game/cmShortlistGame';
 import { adoptDayGame, autosaveNow } from '../game/save';
 import { releaseDayMem } from '../game/dayMem';
 import { tabInactive } from '../game/tabLock';
@@ -208,7 +207,6 @@ async function runMain(opts: Opts): Promise<DayResult> {
   DAY_PROGRESS.step = noteContinueStep;
   const wd = stallWatch(() => SLICE_STATS.phase, () => (hasGame() ? gs().date : ''), undefined, () => SLICE_STATS.beat); // (16/12) spillet kan være væk (menu/andet gem), mens vagten stadig tikker/afslutter: aldrig gs() her
   const wdTimer = setInterval(wd.check, 2000);
-  SL_PROGRESS.cb = (f) => frac(0.02 + 0.13 * f, 'transfers');
   let saved = performance.now();
   const low = lowMemMobile(), save = low && wantPhoneSave();
   const afterDay = low ? async () => {
@@ -219,7 +217,7 @@ async function runMain(opts: Opts): Promise<DayResult> {
   } : undefined;
   try {
     return await runUntil({ ...rest, sliceMs: MAIN_SLICE_MS, afterDay });
-  } finally { clearInterval(wdTimer); wd.end(); DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined; SL_PROGRESS.cb = undefined; }
+  } finally { clearInterval(wdTimer); wd.end(); DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined; }
 }
 function wantPhoneSave(): boolean {
   const g = gs();

@@ -10,7 +10,13 @@ export const dayStep = (name: string): void => { SLICE_STATS.phase = name; DAY_P
 export const SLICE_STATS = { phase: '' as string, maxMs: 0, maxAt: '', beat: 0 };
 /** (7/12, ContinueStalled: contractManager) fremdrift inden for et langt trin (pr. spiller): bjælken rykker (frac fra..til, tæller i/n som 'contracts'), og
  *  SLICE_STATS.beat tælles op, så hænge-vagten ser liv. Sætter ikke SLICE_STATS.phase (trinnets navn bevares) og rører hverken spillet eller tilfældighederne. */
-export const dayBeat = (from: number, to: number, i: number, n: number): void => { SLICE_STATS.beat++; DAY_PROGRESS.cb?.(from + (to - from) * (n ? i / n : 1), 'contracts', i, n); };
+export const dayBeat = (from: number, to: number, i: number, n: number, phase: DayPhase = 'contracts'): void => { SLICE_STATS.beat++; DAY_PROGRESS.cb?.(from + (to - from) * (n ? i / n : 1), phase, i, n); };
+// Én skala for både arbejderen og hovedtråden. Den gamle klubløkke
+// meldte 3–14 % efter 21 %, fordi den var flyttet til efter økonomien.
+export const DAY_AT = {
+  contracts: 0.09, staff: 0.34, finance: 0.39, transfers: 0.42, clubs: 0.47,
+  bids: 0.61, daily: 0.62, offers: 0.65, market: 0.74, news: 0.77, matches: 0.8,
+};
 /** (13/12) levetegn inde i et ikke-afbrydeligt trin (engangsopbygninger af hukommelsen): kun SLICE_STATS.beat tælles op – ingen bjælke, ingen spil-/tilfældighedsændring */
 export const dayTick = (): void => { SLICE_STATS.beat++; };
 

@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { swUpdateReady, swControllerChanged } from './ui/UpdateToast';
-import App from './ui/App';
+import App, { warmGame } from './ui/App';
 import './styles.css';
 import { applyTheme } from './ui/theme';
 import { ensureLang, getLang, t } from './i18n';
@@ -36,6 +36,7 @@ try {
 } catch { /* ingen SW */ }
 startPresence(); // "online" i admin
 const startup = startErrorReport(); // fejl i browseren → admin (Errors)
+warmGame();
 
 // hent det valgte sprogs tekster (spansk, fransk … ligger i egne filer), før siden tegnes
 void Promise.allSettled([ensureLang(getLang()), startup]).then(() => createRoot(document.getElementById('root')!).render(

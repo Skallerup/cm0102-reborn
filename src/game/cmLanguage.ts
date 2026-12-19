@@ -70,7 +70,12 @@ function langCmp(aId: number, aL: number, bId: number, bL: number): number {
   if (aL === 0xff || bL === 0xff) return 0;
   return s8(aL) - s8(bL);
 }
-const entryCmp = (a: number, b: number) => langCmp(eId(a), eL(a), eId(b), eL(b));
+// Ved den daglige sortering er de fleste sammenligninger mellem forskellige
+// personer. Pak kun sprogbytene ud ved samme id; behold dubletternes qsort-orden.
+const entryCmp = (a: number, b: number) => {
+  const x = eId(a), y = eId(b);
+  return x !== y ? x - y : langCmp(x, eL(a), y, eL(b));
+};
 /** bsearch 0x946464 (MSVC 6 bsearch.c) med 0x7c6d40: pladsen for (id, L) – ikke nødvendigvis den første af flere – eller −1 */
 function langFind(t: readonly number[], id: number, L: number): number {
   let lo = 0, hi = t.length - 1, num = t.length;

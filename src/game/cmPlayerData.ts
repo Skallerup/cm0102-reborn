@@ -12,7 +12,7 @@
 // disse opdateringer (rand(30) to gange, rand(21 − Ambition) og spilstartens udfyldning) trækkes af en egen deterministisk talrække
 // (hash af spillets frø, spilleren og datoen), så spillets rng er uændret.
 
-import { dayBeat, drain, inScope, type DayGen } from './dayProgress';
+import { DAY_AT, dayBeat, drain, inScope, type DayGen } from './dayProgress';
 import type { Fixture, GameState, MatchReport, Player, Staff } from './types';
 import { ATTRS } from './attributes';
 import { ageOn, ageCm } from './dates';
@@ -1381,7 +1381,7 @@ function* contractPlayersGen(g: GameState, doy: number, current: ContractSweep):
     return byClub.get(club) ?? [];
   };
   for (const p of all) {
-    if ((++k & 63) === 0) { dayBeat(0.17, 0.2, k, all.length); yield; }
+    if ((++k & 63) === 0) { dayBeat(DAY_AT.contracts, DAY_AT.staff, k, all.length); yield; }
     if (cmGenerated(g, p) || !p.club || !p.contract) continue;                       // 0x5ce306: staffposterne 0..[0xae2364]
     const c = p.cmContract; if (!c) continue;
     const cl = g.clubs[p.club];

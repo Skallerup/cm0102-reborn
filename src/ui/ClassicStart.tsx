@@ -4,7 +4,7 @@
 // Efter Select League(s) bygges en midlertidig verden i en Web Worker (createGameAsync med preview, ligger i game/state.ts som inSetup()): den bygges
 // mens man skriver navn og vælger nationalitet. Select Team viser så klubbens ÆGTE skærme (Shell/SquadClassic/ClassicHead – samme trup, Inj-mærker,
 // udtagelsesfelter, faner og General Info) med knappen Take Control. "Yes" bygger det rigtige spil med den valgte klub og manager (samme frø, så alt er ens).
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CURRENCIES, LANGS, compName, dateFmt, getCurrency, getLang, natName, setCurrency, setLang, t, type Currency } from '../i18n';
 import type { Lang } from '../game/types';
 import type { WorldData } from '../game/newgame';
@@ -122,7 +122,7 @@ export function Frame({ step, version, title, sub, children, onBack, onNext, bac
   const pct = prog ? Math.max(0, Math.min(100, Math.round(prog.frac * 100))) : 0;
   const bg = useHiddenWhile(!!prog?.step);
   // baggrunden som i spillet: --cx-photo på :root (Shell sætter den samme variabel), og hovedfladen .cx-orig lader fotoet stå alene
-  useEffect(() => { document.documentElement.style.setProperty('--cx-photo', `url("${import.meta.env.BASE_URL}original-bg/${BG[step]}.webp")`); }, [step]);
+  useLayoutEffect(() => { document.documentElement.style.setProperty('--cx-photo', `url("${import.meta.env.BASE_URL}original-bg/${BG[step]}.webp")`); }, [step]);
   return (
     <div className={`shell cx cxs cxs-${step} ${prog ? 'cx-busy' : ''} ${className ?? ''}`} data-cxs={step}>
       <SetupSide version={version} canBack={hist.back} canFwd={hist.fwd} onBack={() => onHist(-1)} onFwd={() => onHist(1)} onRestart={onRestart} onExit={onExit} atMenu={step === 'menu'} busy={!!prog} />
@@ -137,7 +137,7 @@ export function Frame({ step, version, title, sub, children, onBack, onNext, bac
         {prog ? (
           <div className="cx-running" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={prog.label}>
             <span className="cx-run-l">{prog.label}{prog.step && <small className="cx-run-step" data-ng-step={prog.step}>{t(`ng.step.${prog.step}`)}</small>}</span>
-            <span className="cx-run-bar"><i style={{ width: `${pct}%` }} /><b className="cx-run-pct">{pct}%</b></span>
+            <span className="cx-run-bar live"><i style={{ width: `${prog.frac * 100}%` }} /><b className="cx-run-pct">{pct}%</b></span>
             {prog.step && <small className="cx-running-hint" {...(bg ? { 'data-ng-bg': '' } : {})}>{t(bg ? 'ng.bgHint' : newGameSafe() ? 'ng.safeHint' : 'ng.slowHint')}</small>}
           </div>
         ) : (
@@ -196,7 +196,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   // den midlertidige verden til Select Team: bygges i baggrunden, så snart ligaerne er valgt (se øverst). Samme frø bruges til det rigtige spil.
   const seed = useRef(((window as unknown as { __e2eSeed?: number }).__e2eSeed ?? Math.floor(Math.random() * 1e9)));
   const build = useRef<{ sig: string; ctl: AbortController } | null>(null);
-  const [bp, setBp] = useState<{ sig: string; frac: number; done: boolean } | null>(null);
+  const [bp, setBp] = useState<{ sig: string; frac: number; done: boolean; step?: string } | null>(null);
   const [waitTeam, setWaitTeam] = useState(false);
   const discard = () => {
     build.current?.ctl.abort(); build.current = null; setBp(null); setWaitTeam(false);
@@ -309,7 +309,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
       setBp({ sig, frac: 0.02, done: false });
       const opts = { managerName: 'Manager', managerNation: selected[0], clubId: p.clubs[0].id, activeNations: [...selected, ...background], lang: getLang(), masking, seed: seed.current, preview: true };
       markNewGame(true, 'preview');
-      createGameAsync(startWorld.current ?? w, opts, (pr) => setBp((cur) => (cur && cur.sig === sig ? { ...cur, frac: pr.frac } : cur)), ctl.signal).finally(() => markNewGame(false)).then(() => {
+      createGameAsync(startWorld.current ?? w, opts, (pr) => setBp((cur) => (cur && cur.sig === sig ? { ...cur, frac: pr.frac, step: pr.step } : cur)), ctl.signal).finally(() => markNewGame(false)).then(() => {
         if (build.current?.ctl !== ctl || ctl.signal.aborted) return;
         setBp({ sig, frac: 1, done: true });
       }).catch((e) => { if (build.current?.ctl === ctl) { setErr(String((e as Error).message ?? e)); setBp(null); build.current = null; } });
@@ -333,7 +333,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   const buildReady = !!bp && bp.done && inSetup();
   const toTeam = () => { if (buildReady) go('team'); else setWaitTeam(true); };
   useEffect(() => { if (waitTeam && buildReady) { setWaitTeam(false); go('team'); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [waitTeam, buildReady]);
-  const shownProg: Prog | null = prog ?? (waitTeam && bp && !bp.done ? { label: t('cxs.playerInit'), frac: bp.frac } : null);
+  const shownProg: Prog | null = prog ?? (waitTeam && bp && !bp.done ? { label: t('cxs.playerInit'), frac: bp.frac, step: bp.step } : null);
 
   const club = prep?.clubs.find((c) => c.id === team);
   const managerName = `${first.trim()} ${second.trim()}`.trim();

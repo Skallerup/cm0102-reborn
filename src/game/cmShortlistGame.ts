@@ -48,7 +48,7 @@ import { leagueClash } from './cmBoardInterest';
 import { GEN } from './cmGen/index';
 import { f_6e6340 } from './cmGen/f_6e6340';
 import { humanClub_600a50, withMemScope, withMemScopeGen } from './cmWageGame';
-import { drain, SLICE_STATS, dayBeat, dayStep, type DayGen } from './dayProgress';
+import { DAY_AT, drain, SLICE_STATS, dayBeat, dayStep, type DayGen } from './dayProgress';
 import { contractFlag_5445x0, value_840d80_impl, value_840d80_any, PV_DIRECT } from './cmSlEval';
 import { registerAskingPrice, askingForget } from './cmAskingPrice';
 import { cmStaffBudget } from './cmBudget';
@@ -3129,7 +3129,7 @@ function* run842c00Gen(S: SlMem, reqs: [number, number][], rand: (n: number) => 
   try {
     let k = 0;
     for (const [pid, flag] of reqs) {
-      if (prog) dayBeat(0.23, 0.24, k++, reqs.length);
+      if (prog) dayBeat(DAY_AT.offers, DAY_AT.market, k++, reqs.length);
       const id = S.memOf.get(pid);
       if (id === undefined) continue;
       SL_OFFERED.calls++;
@@ -3653,7 +3653,7 @@ export const SL_DIAG: { after?: (S: SlMem) => void; end?: (S: SlMem) => void; st
 export const SL_T: Record<string, number> = {};
 const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 const tick = (k: string, t: number) => { const n = now(); SL_T[k] = (SL_T[k] ?? 0) + n - t; return n; };
-/** dagens fremdrift (0..1) undervejs i klubløkken – sat af ui/dayWorker.ts (rører intet i spillet) */
+/** Målescripts kan tage stikprøver under klubløkken. Spillets bjælke bruger dayBeat. */
 export const SL_PROGRESS: { cb?: (frac: number) => void } = {};
 /** målinger: antal dage, tid (ms), bud */
 export const SL_STATS = { days: 0, ms: 0, bids: 0, free: 0, startMs: 0, skipHit: 0, cpuMs: 0 };
@@ -3693,8 +3693,10 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
     if (ci) yield;
     const c = clubs[ci];
     SLICE_STATS.phase = `sl.club ${c.id}`;
-    // fremdriftsbjælken (dagens Web Worker – ui/dayWorker.ts): dagens brøkdel, klubløkken er det meste af dagen
-    if (prog && (ci & 15) === 0) prog(0.1 + 0.8 * (ci / clubs.length));
+    if ((ci & 15) === 0) {
+      dayBeat(DAY_AT.clubs, DAY_AT.bids, ci, clubs.length, 'transfers');
+      prog?.(0.1 + 0.8 * (ci / clubs.length));
+    }
     // (0x5cdcb4: alle klubber med land +0x53 – også de inaktive divisioner, fx Englands non-league, og de skjulte ligaer)
     if (!g.cmPlan![c.id]) continue;
     const bids = slotsWithBids(S, c.id);
@@ -3708,6 +3710,7 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
     tt = tick('d.bids', tt);
   } })()));
   SLICE_STATS.phase = 'sl.finish';
+  dayBeat(DAY_AT.clubs, DAY_AT.bids, clubs.length, clubs.length, 'transfers');
   SL_DIAG.end?.(S);
   const ev = finishSl(S);
   SL_STATS.days++; SL_STATS.bids += ev.filter((x) => x.kind === 'bid').length;

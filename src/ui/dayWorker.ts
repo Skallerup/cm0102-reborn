@@ -9,7 +9,6 @@ import '../game/newgame';
 import { gs, hasGame, notify, setGame, indexSnapshot, restoreIndexes, packCarry, type IndexSnapshot } from '../game/state';
 import { releaseDayMem } from '../game/dayMem';
 import { ENGINE_DEV } from '../game/sim';
-import { SL_PROGRESS } from '../game/cmShortlistGame';
 import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
 import { ensureLang, setLang } from '../i18n';
 import { serializeBytes, deserializeState, SaveAbortedError, type GzBytes } from '../game/snapshot';
@@ -93,15 +92,8 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
     };
     // (6/12) dagens finere trin (dayStep): hver for sig (få pr. dag), så hovedtråden kan navngive trinnet, hvis arbejderen hænger
     DAY_PROGRESS.step = (step) => post({ type: 'progress', date: gs().date, frac: 0, step });
-    // ønskelisternes klubløkke (0,1–0,9 af dens del af dagen: 0,02–0,15)
-    SL_PROGRESS.cb = (frac) => {
-      const now = performance.now();
-      if (now - last < 80) return;
-      last = now; lastPhase = 'transfers';
-      post({ type: 'progress', date: gs().date, frac: 0.02 + 0.13 * frac, phase: 'transfers' });
-    };
     const result = await runUntil({ ...m.opts, shouldStop: () => stop, onProgress: (date) => post({ type: 'progress', date, frac: 1 }) });
-    SL_PROGRESS.cb = undefined; DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined;
+    DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined;
     // tilfældighedernes tilstand gemmes i spillet (som hovedtrådens notify)
     notify();
     packCarry(gs());
@@ -133,7 +125,7 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
     try { date = gs().date; } catch { date = undefined; }
     post({ type: 'error', message: err instanceof Error ? `${err.message}\n${err.stack ?? ''}` : String(err), date });
   } finally {
-    SL_PROGRESS.cb = undefined; DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined;
+    DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined;
     // arbejderen beholder ikke spillet (hukommelsen) – næste kørsel får hovedtrådens udgave (efter gemmet: saveAfterRun)
     if (!keep) discardWorkerGame();
   }

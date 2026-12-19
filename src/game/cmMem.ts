@@ -144,13 +144,13 @@ export class SparseMem implements CmMem {
   u32(a: number): number {
     a >>>= 0;
     const o = a & PMASK;
-    if (o <= PMASK - 3) { const b = this.rp(a >>> PAGE); return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
+    if (o <= PMASK - 3) { const p = a >>> PAGE, b = p === this.cp ? this.cb : this.rp(p); return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
     return (this.u16(a) | (this.u16(a + 2) << 16)) >>> 0;
   }
   s32(a: number): number {
     a >>>= 0;
     const o = a & PMASK;
-    if (o <= PMASK - 3) { const b = this.rp(a >>> PAGE); return b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24); }
+    if (o <= PMASK - 3) { const p = a >>> PAGE, b = p === this.cp ? this.cb : this.rp(p); return b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24); }
     return (this.u16(a) | (this.u16(a + 2) << 16)) | 0;
   }
   f32(a: number): number { this.dv.setUint32(0, this.u32(a), true); return this.dv.getFloat32(0, true); }
@@ -165,7 +165,9 @@ export class SparseMem implements CmMem {
   w32(a: number, v: number): void {
     a >>>= 0;
     const o = a & PMASK;
-    if (o <= PMASK - 3) { const b = this.page(a >>> PAGE)!; b[o] = v & 0xff; b[o + 1] = (v >>> 8) & 0xff; b[o + 2] = (v >>> 16) & 0xff; b[o + 3] = (v >>> 24) & 0xff; return; }
+    // Gentagne stakord på samme side: undgå funktionskaldet. Ved watchWrites
+    // skal page stadig have mulighed for at tage sit før-billede, selv ved hit.
+    if (o <= PMASK - 3) { const p = a >>> PAGE, b = p === this.cp && this.cow === null ? this.cb : this.page(p)!; b[o] = v & 0xff; b[o + 1] = (v >>> 8) & 0xff; b[o + 2] = (v >>> 16) & 0xff; b[o + 3] = (v >>> 24) & 0xff; return; }
     this.w16(a, v); this.w16(a + 2, v >>> 16);
   }
   wf32(a: number, v: number): void { this.dv.setFloat32(0, v, true); this.w32(a, this.dv.getUint32(0, true)); }

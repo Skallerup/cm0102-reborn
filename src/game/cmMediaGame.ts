@@ -449,20 +449,32 @@ function writeStatsMem(g: GameState, W: WantMem, m: CmMem): void {
   m.wf64(STAT_OBJ + 0x10, a[0]); m.wf64(STAT_OBJ + 0x18, a[1]); m.wf64(STAT_OBJ + 0x20, q[0]); m.wf64(STAT_OBJ + 0x28, q[1]);
   // spillerposternes nummer +0 og antallet [0xae236c] (buildWantMem skriver dem ikke – alle poster var nr. 0): databasens spillere 0..N−1, de
   // genererede (0x7c1ec7: nr. ≥ [0xae236c] → 0 – cmPlayerData.ts cmGeneratedNow) efter dem
-  const posts: [Player, number][] = [];
-  for (const [p, st] of W.W.players) { const post = m.u32(st + 0x61); if (post) posts.push([p, post]); }
-  const own = posts.filter(([p]) => !cmGeneratedNow(p)), gen = posts.filter(([p]) => cmGeneratedNow(p));
-  [...own, ...gen].forEach(([, post], i) => m.w32(post, i));
-  m.w32(0xae236c, own.length);
+  // Genbrug spillerrækkefølgen. Nummerér de rigtige først, dernæst de
+  // genererede; statistikken læser stadig det sidst skrevne nr. ved delt post.
+  const players = W.W.players, posts = new Uint32Array(players.length), gen: number[] = [];
+  let own = 0;
+  for (let i = 0; i < players.length; i++) {
+    const [p, st] = players[i], post = m.u32(st + 0x61);
+    if (!post) continue;
+    posts[i] = post;
+    if (cmGeneratedNow(p)) gen.push(post); else m.w32(post, own++);
+  }
+  for (let i = 0; i < gen.length; i++) m.w32(gen[i], own + i);
+  m.w32(0xae236c, own);
   let n = 0;
-  for (const [p, post] of posts) {
+  for (let j = 0; j < posts.length; j++) {
+    const post = posts[j];
+    if (!post) continue;
+    const p = players[j][0];
     const t = (STAT_TAB + 39 * m.s32(post)) >>> 0;
     for (let k = 1; k <= 6; k++) m.w32(t + 4 * (k - 1), -1);
     // +0x24..+0x26 formen (fem nibbles, 0x7c1950/0x7c1a60)
     const f = p.cmForm ?? 0;
     m.w8(t + 0x24, f & 0xff); m.w8(t + 0x25, (f >>> 8) & 0xff); m.w8(t + 0x26, (f >>> 16) & 0xff);
-    for (const ks in p.cmStats ?? {}) {
-      const k = +ks, e = p.cmStats![k];
+    const stats = p.cmStats;
+    if (!stats) continue;
+    for (const ks in stats) {
+      const k = +ks, e = stats[k];
       if (!e || k < 1 || k > 6) continue;
       const r = (STAT_REC + 32 * n) >>> 0;
       for (let i = 0; i < 14; i++) m.w8(r + i, e[i] ?? 0);

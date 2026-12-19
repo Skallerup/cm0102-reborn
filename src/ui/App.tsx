@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react';
 import type { Lang } from '../game/types';
-import { getLang, t } from '../i18n';
+import { getLang } from '../i18n';
 import { getLast } from '../game/last';
 import { Landing } from './Landing';
 import { ConsentBanner } from './ConsentBanner';
@@ -9,6 +9,7 @@ import { UpdateToast } from './UpdateToast';
 import { trackPage } from '../analytics';
 import { lazyRetry } from './lazyLoad';
 import { markPlay, playMarked } from './playFlag';
+import { StartBackdrop, warmBackdrop } from './StartBackdrop';
 
 // Forsiden for nye besøgende tegnes med det samme fra en lille bundle; selve spillet (motoren, alle skærme, draft,
 // admin og fællesskabet – ui/AppPage.tsx) hentes først, når der trykkes Spil, eller når der er noget at genoptage.
@@ -25,6 +26,14 @@ function fastLanding(): boolean {
   return !getLast();
 }
 
+// Start hentningen samtidig med sproget ved genoptagelse. lazyRetry tager
+// stadig hånd om et eventuelt versionsskift, når React åbner spillet.
+export function warmGame() {
+  if (fastLanding()) return;
+  warmBackdrop();
+  void loadAppPage().catch(() => {});
+}
+
 export default function App() {
   const [fast, setFast] = useState(fastLanding);
   const [lang, setLangState] = useState<Lang>(getLang());
@@ -35,8 +44,9 @@ export default function App() {
     return () => window.clearTimeout(id);
   }, [fast]);
   useEffect(() => { if (fast) trackPage('landing', ''); }, [fast]);
-  if (!fast) return <Suspense fallback={<div className="progress"><div>{t('start.resuming')}</div></div>}><AppPage /></Suspense>;
+  if (!fast) return <Suspense fallback={<StartBackdrop />}><AppPage /></Suspense>;
   const play = () => {
+    warmBackdrop();
     markPlay();
     setFast(false);
     window.scrollTo(0, 0);

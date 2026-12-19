@@ -19,10 +19,20 @@ describe('dayStep', () => {
     DAY_PROGRESS.step = (s) => steps.push(s);
     // (9/12, "ContinueStalled: contracts 2001-09-01 70s") spillerløkken i 'contracts' (cmContractDailyGen) giver fremdrift undervejs
     const beats: number[] = [];
-    DAY_PROGRESS.cb = (f, ph, _i, n) => { if (ph === 'contracts' && n && f >= 0.17 && f <= 0.2) beats.push(f); };
+    const days = new Map<string, number[]>();
+    DAY_PROGRESS.cb = (f, ph, _i, n) => {
+      if (ph === 'contracts' && n) beats.push(f);
+      const date = gs().date;
+      if (!days.has(date)) days.set(date, []);
+      days.get(date)!.push(f);
+    };
     const start = gs().date;
     try { await runUntil({ autoPlay: true, maxDays: 2 }); } finally { DAY_PROGRESS.step = undefined; DAY_PROGRESS.cb = undefined; }
     expect(beats.length).toBeGreaterThan(10);
+    for (const [date, points] of days) {
+      expect(points, date).toEqual([...points].sort((a, b) => a - b));
+      expect(points.at(-1)).toBeLessThan(1); // 100 % er arbejderens besked om en færdig dag
+    }
     expect(gs().date > start).toBe(true);
     for (const s of ['daily.players', 'daily.processOffers', 'contractManager', 'values', 'holiday', 'squadNumbers', 'projects']) expect(steps, s).toContain(s);
     expect(steps.indexOf('daily.processOffers')).toBeLessThan(steps.indexOf('contractManager'));

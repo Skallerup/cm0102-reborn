@@ -14,6 +14,7 @@ import { Head } from './screens/common';
 import { ProfileScreen } from './screens/Profile';
 import { BugReportButton } from './Community';
 import { CommunityHub, type HubTab } from './CommunityHub';
+import { rememberBackdrop } from './StartBackdrop';
 import { cmDatabase } from '../game/newgame';
 import { RebornSide, findLegend } from './RebornSide';
 import { APP_VERSION } from './changelogData';
@@ -198,7 +199,6 @@ export function Shell() {
   const origBg = chromeRetro() && bgSet() === 'original' && !bgPack();
   const venue = venueFix && venueFix.stage !== 'F' && stadiumBackgrounds() && !origBg ? g.clubs[venueFix.home]?.stadium : undefined;
   const matchDay = !!venueFix && stadiumBackgrounds() && !origBg;
-  useEffect(() => { if (matchDay) void loadStadiumBgs().then(() => setStadiumsReady((x) => x + 1)); }, [matchDay]);
   // aftenkamp: midtuge og europæiske kampe spilles i projektørlys (billedet mørkes og køles i CSS – .cx-night/.mbg-night)
   const night = matchDay && !!venueFix && eveningFixture(venueFix.date ?? g.date, g.comps[venueFix.comp]?.type === 'continental');
   // på selve kampskærmen styres kampen derinde – "Til kampen"/"Næste kamp" giver ingen mening dér
@@ -330,7 +330,18 @@ export function Shell() {
   // efter første afsluttede sæson: tilbyd en konto (skygemte spil) og opdateringsmails – én gang, aldrig i fællesspil
   const [newsAsk, closeNewsAsk] = useNewsPrompt(g.manager.history?.length ?? 0, !!g.humans?.length);
   // bokse (bekræftelser, kontrakt …) ligger uden for main – de får samme baggrundsbillede via :root
-  useEffect(() => { void Promise.all([loadScreenBgs(), loadStadiumBgs(), loadClubPacks(), loadOriginalBgs()]).then(() => setStadiumsReady((x) => x + 1)); }, []);
+  useEffect(() => {
+    let active = true;
+    const ready = () => { if (active) setStadiumsReady((x) => x + 1); };
+    // Originalens lille billedliste må ikke vente på stadioner eller Community.
+    if (origBg) void loadOriginalBgs().then(ready);
+    else {
+      void loadScreenBgs().then(ready);
+      void loadStadiumBgs().then(ready);
+      void loadClubPacks().then(ready);
+    }
+    return () => { active = false; };
+  }, [origBg]);
   const bgDay = bgChanges() ? g.date : '2001-07-01';
   // kampdage: stadion indefra først – klubpakken (kan være træningsanlæg o.l.) kun når vi ikke har stadionet
   const homePack = venue && venueFix ? clubPackUrl(g.clubs[venueFix.home], venueFix.date ?? g.date) : null;
@@ -343,18 +354,22 @@ export function Shell() {
     if (!cxPhoto) return;
     let dead = false;
     const chain = photoFallbacks(cxPhoto, backgroundUrl(bgDay, g.userClub));
-    document.documentElement.style.setProperty('--cx-photo', `url("${cxPhoto}")`);
-    setOkPhoto(null);
+    // Lad det forrige billede stå, indtil det nye er hentet.
     const tryAt = (i: number, retry: boolean) => {
       if (dead || i >= chain.length) return;
       const im = new Image();
-      im.onload = () => { if (dead || i === 0) return; document.documentElement.style.setProperty('--cx-photo', `url("${chain[i]}")`); setOkPhoto(chain[i]); };
+      im.onload = () => {
+        if (dead) return;
+        document.documentElement.style.setProperty('--cx-photo', `url("${chain[i]}")`);
+        setOkPhoto(chain[i]);
+        rememberBackdrop(g.id, chain[i]);
+      };
       im.onerror = () => { if (retry) setTimeout(() => tryAt(i, false), 1500); else tryAt(i + 1, true); };
       im.src = chain[i];
     };
     tryAt(0, true);
     return () => { dead = true; };
-  }, [cxPhoto, bgDay, g.userClub]);
+  }, [cxPhoto, bgDay, g.userClub, g.id]);
   const matchSide = useClassicMatchSideState();
   // moderne udseende: dagens baggrundsfoto bag indholdet – på kampdage hjemmeholdets stadion
   const modernPhoto = !cmNav && !g.draft && g.userClub
@@ -600,7 +615,7 @@ export function Shell() {
     { const why = dayWorkerWhy(); markContinue(g0.date, why === '', why); }
     try {
       r = await runDays({ ...opts, shouldStop: () => stopRef.current,
-        onProgress: (d) => { noteContinueDay(d); if (cmNav || Date.now() - t0 > 60) { setRunning(d); setRunFrac(0); } setRunNote(d.slice(5, 10) === '06-30' && !authentic() ? t('cl.run.season') : null); },
+        onProgress: (d) => { noteContinueDay(d); if (cmNav || Date.now() - t0 > 60) { setRunning(d); setRunFrac(1); } setRunNote(d.slice(5, 10) === '06-30' && !authentic() ? t('cl.run.season') : null); },
         // (arbejderen) dagen d regnes: datoen før og brøkdelen
         onFrac: (d, f, phase, i, n) => { noteContinueDay(addDays(d, -1), f, phase, i, n); if (cmNav || Date.now() - t0 > 60) { setRunning(addDays(d, -1)); setRunFrac(f); setRunPhase(phase ? { phase, i, n } : null); } } });
     } catch (e) {
@@ -870,6 +885,7 @@ export function Shell() {
         <div className="progress">
           <div>{t('top.running')} {dateFmt(running)}</div>
           {runPhase && <small className="run-step">{runStepText(runPhase, 0, 0)}</small>}
+          {runPhase && <progress aria-label={t('top.running')} value={runFrac} max={1} />}
           <button onClick={() => { stopRef.current = true; }}>{t('common.stop')}</button>
         </div>
       )}
