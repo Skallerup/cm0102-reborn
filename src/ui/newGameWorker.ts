@@ -24,7 +24,7 @@ import { applyCommunityEdits, onFetchProgress, fetchModernWorld, fetchOriginalWo
 /** Hvor arbejderen selv henter databasen: den originale (udgaven) eller den moderne, evt. en egen database (editoren) ovenpå, og fællesskabets rettelser */
 export interface WorldSrc { base: 'original' | 'modern'; ver: OriginalVersion; custom?: CustomDb; edits: CommunityEdit[] | null; /** originalens databasestørrelse (ui/dbSize.ts) */ size?: 'normal' | 'maximum' }
 
-export type NewGameMsg = { type: 'progress'; step: string; frac: number } | { type: 'done'; game: unknown; report?: ConvertReport }
+export type NewGameMsg = { type: 'progress'; step: string; frac: number; detail?: string } | { type: 'done'; game: unknown; report?: ConvertReport }
   /** (hukommelse, iPhone 23/11) det færdige spil som det gemte spils gzip-bytes (Transferable) – og det første gem, hvis arbejderen selv skrev det */
   | { type: 'done'; gz: ArrayBuffer; saved: SaveMeta | null } | { type: 'error'; message: string }
   | { type: 'slim'; slim: WorldData } | { type: 'handed' } | { type: 'trace'; s: string }
@@ -93,7 +93,7 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
     if (job.poolMax !== undefined) setPagePoolMax(job.poolMax);
     const cv = job.convert;
     // konverteringen: spilstarten er de første 90 %
-    setNewGameProgress((step, frac) => post({ type: 'progress', step, frac: cv ? frac * 0.9 : frac }));
+    setNewGameProgress((step, frac, detail) => post({ type: 'progress', step, detail, frac: cv ? frac * 0.9 : frac }));
     let ctx: NewGameCtx | null = null;
     if (job.from) {
       if (job.gapMs) await new Promise((r) => setTimeout(r, job.gapMs));

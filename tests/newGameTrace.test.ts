@@ -31,6 +31,23 @@ describe('newGameTrace', () => {
     expect(seen).toEqual([true, false]);
   });
   it('ingen markør: ingen afbrydelse', () => { expect(readInterrupted()).toBeNull(); });
+  it('lang opstart: behold navigation og seneste fremgang i de 300 tegn, også ved gentaget trin', () => {
+    vi.useFakeTimers();
+    try {
+      markNewGame(true, 'normal', 'preview');
+      for (const step of ['worker-start', 'clubs', 'players', 'squads', 'economy', 'staff', 'comps', 'board', 'finance', 'contracts', 'wages', 'transfer']) {
+        noteNewGameStep(step, 0.17);
+      }
+      vi.advanceTimersByTime(9000);
+      noteNewGameStep('transfer', 0.17);
+      const { text } = readInterrupted(Date.now() + 30_000)!;
+      const title = `Error: ${text}`.slice(0, 300);
+      expect(title).toContain('step transfer 17% at 9 s');
+      expect(title).toContain('pagehide no');
+      expect(title).toContain('nav ');
+      expect(text).toContain('transfer 9s');
+    } finally { vi.useRealTimers(); }
+  });
   it('afslutningen i en ældre fane sletter ikke den nye fanes markør', () => {
     markNewGame(true, 'maximum');
     const at = Date.now() + 500;

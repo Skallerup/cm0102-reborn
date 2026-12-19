@@ -128,16 +128,18 @@ export function readInterrupted(now = Date.now(), dbSize = ''): InterruptInfo | 
   if (tr) {
     const st = tr.steps;
     const last = st[st.length - 1];
-    parts.push(last ? `step ${last[0]} ${Math.round(last[2] * 100)}% at ${sec(last[1] - tr.t0)} s` : 'step none');
+    parts.push(last ? `step ${last[0]} ${Math.round(last[2] * 100)}% at ${sec((tr.tp ?? last[1]) - tr.t0)} s` : 'step none');
     // (27/11) enhedens hukommelse og skjult-tiden lige efter trinnet: meldingen afkortes til 300 tegn (online/errors.ts), og de stod sidst – Android-meldingerne
     // 27/11 manglede dem
     parts.push(`mem ${tr.mem ?? '?'}`, `cores ${tr.cores ?? '?'}`, tr.hidden.length ? `hidden ${tr.hidden.length}x first at ${sec(tr.hidden[0] - tr.t0)} s, ${sec(tr.hiddenMs)} s total` : 'hidden 0 s before');
-    if (st.length) parts.push(`times ${st.map((s, i) => `${s[0]} ${sec((st[i + 1]?.[1] ?? (tr!.leave || s[1])) - s[1])}s`).join(' > ')}`);
     if (tr.self?.length) parts.push(`selfReload ${tr.self.join(' + ')}`);
     parts.push(tr.leave ? `pagehide yes at ${sec(tr.leave - tr.t0)} s${tr.persisted ? ' persisted' : ''}` : 'pagehide no');
     parts.push(`standalone ${tr.standalone ? 'yes' : 'no'}`, `iab ${tr.iab ? 'yes' : 'no'}`);
   } else parts.push('no trace');
   parts.push(`nav ${nav}`);
+  // Tiderne kan fylde hele fejlloggens overskrift på 300 tegn. Læg
+  // dem efter årsag og navigation. Sidste trin måles til sidste fremgang.
+  if (tr?.steps.length) parts.push(`times ${tr.steps.map((s, i) => `${s[0]} ${sec((tr.steps[i + 1]?.[1] ?? tr.tp ?? s[1]) - s[1])}s`).join(' > ')}`);
   const head = abandoned ? 'NewGameAbandoned' : 'NewGameInterrupted';
   const lastStep = tr?.steps[tr.steps.length - 1];
   if (tr) tr.tp ??= lastStep?.[1];

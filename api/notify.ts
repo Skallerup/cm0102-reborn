@@ -4,6 +4,7 @@
 // { op: 'error' } = fejl fra browseren (fanen Errors i admin: err:list + err:{id}).
 // Begrænset pr. IP, så ingen kan fylde listen op. Landet (x-vercel-ip-country) gemmes – selve IP-adressen gemmes ikke.
 import { makeRedis } from './_lib/redis.js';
+import { legacyUpdateNotice } from './_lib/legacyUpdate.js';
 import { createHash } from 'node:crypto';
 
 const redis = process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
     if (hits > 30) return json({ error: 'limit' }, 429);
     const msg = String(body.msg ?? '').slice(0, 300).trim();
     if (!msg) return json({ error: 'msg' }, 400);
+    if (legacyUpdateNotice(msg, body.ver)) return json({ ok: true });
     const stack = String(body.stack ?? '').slice(0, 3000);
     const frame = stack.split('\n').find((l) => /\bat\b|@/.test(l))?.replace(/\?[^)\s]*/g, '').replace(/:\d+:\d+/g, '') ?? '';
     const id = createHash('sha1').update(`${msg}|${frame}`).digest('hex').slice(0, 16);

@@ -374,9 +374,13 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
           prev?.terminate(); prev = null;
           step = 'unpack'; noteNewGameStep(step, frac);
         }
-        else if (m.type === 'progress') { step = m.step; frac = m.frac; noteNewGameStep(m.step, m.frac); onProgress({ step: m.step, frac: m.frac }); }
+        else if (m.type === 'progress') { step = m.detail ?? m.step; frac = m.frac; noteNewGameStep(step, m.frac); onProgress({ step: m.step, frac: m.frac }); }
         else if (m.type === 'trace') {
           if (NG_TRACE) console.log(`ngtrace ${i}: ${m.s}`);
+          if (m.s === 'overdrager' || m.s === 'overdrager som bytes') {
+            step = m.s === 'overdrager' ? 'transfer' : 'transfer-bytes';
+            noteNewGameStep(step, frac);
+          }
           if (job.from && (m.s === 'start' || m.s === 'udpakket')) {
             step = m.s === 'start' ? 'handoff' : 'unpacked';
             noteNewGameStep(step, frac);

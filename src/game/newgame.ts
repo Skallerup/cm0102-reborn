@@ -136,9 +136,10 @@ export function cmDatabase(g: GameState): 'cm' | 'original' | null {
 }
 
 /** status under oprettelsen (trinets nøgle, 0..1) – Start.tsx viser den, når createGame kører i en Web Worker (ui/newGameWorker.ts) */
-let progressCb: ((step: string, frac: number) => void) | null = null;
-export function setNewGameProgress(cb: ((step: string, frac: number) => void) | null) { progressCb = cb; }
-const progress = (step: string, frac: number) => progressCb?.(step, frac);
+type ProgressCallback = (step: string, frac: number, detail?: string) => void;
+let progressCb: ProgressCallback | null = null;
+export function setNewGameProgress(cb: ProgressCallback | null) { progressCb = cb; }
+const progress: ProgressCallback = (step, frac, detail) => progressCb?.(step, frac, detail);
 
 export function createGame(world: WorldData, o: NewGameOptions): GameState {
   const ctx = createGameBase(world, o);
@@ -976,7 +977,9 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   if (cmMediaOn(g)) for (const p of Object.values(g.players)) if (!p.regen) p.morale = 10;
   // forholdene staff+0x65 og club +0x9b..+0xaf fra databasen (cmRelations.ts – ikke-indlæste id'er bliver 0)
   if (cm?.cmRaw && (season < 2020 || cmRawLogic)) cmRelNewGame(g, cm.cmRaw.prefs, cm.cmRaw.clubPrefs);
-  progress('fitness', 0.17);
+  // Flere forskellige trin står på 17 % i UI'et. Skeln i fejlloggen,
+  // især før arbejdere skifter: selve fitness starter først i næste fase.
+  progress('fitness', 0.17, 'finance');
   // create_game 0x828110 FØR forkørslen 0x5cc850 (0x829fd9): FinanceTable 0x59a370 (0x82976f – init_for_club 0x5961d0), kontrakterne 0x4c7560
   // (0x829809 – startkontrakterne 0x85e960) og refresh_all_wage_bills 0x59cf50 (0x829852). Forkørslens kampe (Intertoto, CL's 1. kvalifikationsrunde)
   // bogfører derfor kampindtægterne 0x59a5d0 og bonusserne 0x4ca6d0 (FinanceTable::daily_update 0x59b9c0 selv bogfører intet før [0xdd6ec8]).
@@ -992,10 +995,12 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   // originalens sprogtabel ved spilstarten (PlayerStats 0x7bfd50 – cmLanguage.ts, alle personer efter deres nummer i hukommelsen): kontraktens
   // +0x4f lave nibble regnes af den
   if (cm?.cmRaw && (season < 2020 || cmRawLogic)) { const hist = new Set(cm.cmRaw.hist ?? []); g.cmLangTab = buildLangTable(g, (p) => rtOf(p.id)?.lg, (s) => s.cmId !== undefined && hist.has(s.cmId)); }
+  progress('fitness', 0.17, 'contracts');
   cmStaffWagePrepare(g, staffDbWage);
   staffDbWage.clear();
   const unsetWages = cm ? cmContractsNewGame(g, dbWageGbp, seed).unset : new Set<number>();
   // ugens lønsum ved start (0x59cf50 efter kontrakterne): kontrakterne med løn −1 tæller med standardlønnen 0x864550 (0x598370)
+  progress('fitness', 0.17, 'wages');
   cmFinanceWageBills(g, unsetWages.size ? cmStandardWages(g, [...unsetWages].map((id) => g.players[id]).filter((p) => !!p?.contract), unsetWages) : undefined);
   // PLAYER_REGEN's første pensioneringsliste 0x7a58f0 ved indlæsningen – før forkørslen (cmRetire.ts)
   cmRetireInit(g);
@@ -1010,6 +1015,7 @@ export function createGamePhase(phase: NewGamePhase, ctx: NewGameCtx): void {
   // gennemløbet fra det forrige trin (cmWageGame.ts scanOf): ét forløb (createGame) = trinene i browseren, bit for bit
   if (phase !== 'rest') resetScan(g);
   if (phase === 'fitness') {
+  progress('fitness', 0.17);
   PRERUN_PROGRESS.cb = (f) => progress('fitness', 0.17 + 0.19 * f);
   // (26/11, 2 GB-telefoner) den midlertidige verden til Select Team: posterne på databasens dato uden forkørslen 0x5cc850 – den viser databasens
   // klubber før create_game (forkørslen, trupplanen og ønskelisterne kører først i det rigtige spil efter klubvalget)

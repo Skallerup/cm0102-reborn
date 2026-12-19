@@ -27,7 +27,10 @@ export function reportError(err: unknown, extra?: string) {
   if (e.name === 'StorageFullError') return;
   const msg = `${e.name}: ${e.message}`.slice(0, 300);
   // stakken først (højst 1800 tegn), så komponentstakken stadig er med inden for de 3000 tegn, adminlisten gemmer
-  const stack = `${(e.stack ?? '').slice(0, extra ? 1800 : 3000)}${extra ? `\n--- component stack ---${extra}` : ''}`;
+  // Safari har kun kaldesteder i stack. Bevar også den del af afbrydelsens
+  // tidslinje, som ikke er med i de første 300 tegn.
+  const trace = msg.length === 300 && /^(NewGame|Continue)(Interrupted|Abandoned):/.test(e.message) && !e.stack?.includes(e.message);
+  const stack = `${(e.stack ?? '').slice(0, extra || trace ? 1800 : 3000)}${trace ? `\n--- trace ---\n${e.message}` : ''}${extra ? `\n--- component stack ---${extra}` : ''}`;
   if (IGNORE.test(msg) || IGNORE.test(stack.split('\n')[1] ?? '')) return;
   const n = sent.get(msg) ?? 0;
   if (n >= 3 || total >= 20) return;
