@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.212',
+    date: '2026-12-19',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Community åbner i Klubhuset med mere plads til opstillinger, karrierer og spørgsmål til andre managere. Fortsæt viser nu klubbernes fremdrift uden at hoppe tilbage ved 21 %. Baggrunden hentes tidligere, og du kan følge indlæsningen af lokale gem.", en: "Community now opens in the Clubhouse with more room for line-ups, careers and questions for other managers. Continue shows club progress without jumping back at 21%. Backgrounds load earlier and you can follow the progress of local saves as they open." },
+    ],
+  },
+  {
     version: '0.48.211',
     date: '2026-12-19',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
