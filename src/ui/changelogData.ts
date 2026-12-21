@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.213',
+    date: '2026-12-21',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Mere pålidelige automatiske kontroller af spilstart fra editoren og visningen af spillerstatistik.", en: "More reliable automated checks for starting a game from the editor and displaying player statistics." },
+      { da: "Klubhuset viser nu startelleveren og prøver selv igen ved netfejl. Du kan også vælge Prøv igen på Hold og Hall of Fame uden at genindlæse spillet.", en: "The Clubhouse now shows the starting XI and retries failed requests. You can also try again in Teams and Hall of Fame without reloading the game." },
+    ],
+  },
+  {
     version: '0.48.212',
     date: '2026-12-19',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
