@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.214',
+    date: '2026-12-21',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Vælg sæson og klub på forsiden, eller begynd fra en klubguide. I Klubhuset kan du nu skrive karrierekapitler, følge managers, svare på kommentarer, dele og gemme taktikker, se dine rekorder og stemme på månedens manager og køb.", en: "Choose a season and club on the home page or start from a club guide. Write career updates, follow managers, reply to comments, share and save tactics, see your records and vote for manager and signing of the month in the Clubhouse." },
+    ],
+  },
+  {
     version: '0.48.213',
     date: '2026-12-21',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
