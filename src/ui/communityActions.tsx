@@ -3,6 +3,7 @@ import { track } from '../analytics';
 import { useState } from 'react';
 import { ATTRS } from '../game/attributes';
 import { cmDatabase } from '../game/newgame';
+import { squad } from '../game/state';
 import type { GameState, Player } from '../game/types';
 import { compName, t } from '../i18n';
 import { proposeEdit, shareCareer, hubAvailable, type HallSummary } from '../online/hub';
@@ -32,7 +33,7 @@ export function careerSummary(g: GameState): HallSummary {
   const trophies = g.manager.trophies.filter((x) => !/month/i.test(x.comp)).map((x) => ({ season: x.season, comp: compName(x.comp), club: g.clubs[x.club]?.name ?? '' }));
   return {
     manager: g.manager.name, nation: g.nations[g.manager.nation]?.name, db: dbOf(g) ?? 'modern', startSeason: history[0]?.season ?? g.season, season: g.season,
-    history, trophies, players, rep: Math.round(g.manager.rep), seasons: history.length,
+    history, trophies, players, rep: Math.round(g.manager.rep), seasons: history.length, wins: g.manager.achStats?.wins,
   };
 }
 
@@ -41,22 +42,37 @@ export function ShareCareerPanel() {
   const g = useGame()!;
   const club = g.clubs[g.userClub];
   const [title, setTitle] = useState(`${g.manager.name} – ${club?.name ?? ''}`.trim());
+  const [story, setStory] = useState('');
+  const [signing, setSigning] = useState('');
+  const [busy, setBusy] = useState(false);
+  const arrivals = club ? squad(g.userClub).filter(p => !p.loan && p.moves?.some(m => !m.loan && m.to === g.userClub && m.date <= g.date)) : [];
   const [msg, setMsg] = useState<{ text: string; id?: number; bad?: boolean } | null>(null);
   const [, setTick] = useState(0);
   if (!hubAvailable()) return null;
   const share = async () => {
+    if (busy) return;
     const s = careerSummary(g);
     track('share_career');
-    const r = await shareCareer({ career: g.id, title, club: club?.name ?? s.history.at(-1)?.club ?? '', league: s.history.at(-1)?.league ?? '', db: s.db, seasons: s.seasons, trophies: s.trophies.length, summary: s });
+    setBusy(true);
+    const r = await shareCareer({ career: g.id, title, story, signing, club: club?.name ?? s.history.at(-1)?.club ?? '', league: s.history.at(-1)?.league ?? '', db: s.db, seasons: s.seasons, trophies: s.trophies.length, summary: s });
+    setBusy(false);
+    if (!('error' in r)) { setStory(''); setSigning(''); }
     setMsg('error' in r ? { text: t(`hub.err.${r.error}`) === `hub.err.${r.error}` ? t('hub.err.error') : t(`hub.err.${r.error}`), bad: true } : { text: t('hub.share.done'), id: r.id });
   };
   return (
     <Panel title={t('hub.share.title')}>
       <p className="muted" style={{ marginTop: 0 }}>{t('hub.share.text')}</p>
       {!getProfile() ? <ProfileGate defaultName={g.manager.name} onDone={() => setTick((x) => x + 1)} /> : (
-        <div className="row" style={{ flexWrap: 'wrap' }}>
-          <input className="grow" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
-          <button className="primary" disabled={!title.trim()} onClick={share}>{t('hub.share.btn')}</button>
+        <div className="col hub-discussion">
+          <input aria-label={t('hub.share.title')} maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <label>{t('hub.story')}<textarea maxLength={800} rows={3} disabled={busy} value={story} onChange={e => setStory(e.target.value)} /></label>
+          {arrivals.length > 0 && <label>{t('hub.signing')}
+            <select value={signing} onChange={e => setSigning(e.target.value)}>
+              <option value="">–</option>
+              {arrivals.map(p => <option key={p.id} value={`${p.first} ${p.last}`.trim()}>{p.first} {p.last} · {p.joined}</option>)}
+            </select>
+          </label>}
+          <button className="primary" disabled={busy || !title.trim()} onClick={share}>{t('hub.share.btn')}</button>
         </div>
       )}
       {msg && <div className={`insight ${msg.bad ? 'warn' : 'good'}`} style={{ marginTop: 8 }}>{msg.text}{msg.id && <> · <a href={`/?hall=${msg.id}`} target="_blank" rel="noreferrer">{t('hub.share.open')}</a></>}</div>}

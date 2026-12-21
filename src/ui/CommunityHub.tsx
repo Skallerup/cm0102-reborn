@@ -17,6 +17,9 @@ import { Modal, Panel, Tabs } from './components';
 import { Pitch, ShareTeamModal, TeamModal, TeamsTab } from './CommunityTeams';
 import { listTeams } from '../online/community';
 import { useCommunityRead } from './useCommunityRead';
+import { FollowButton } from './Achievements';
+import { ClubhouseExtras } from './ClubhouseExtras';
+import { voteAward, type Award } from '../online/hub';
 import { useGame } from './core';
 import { Discussion } from './Discussion';
 
@@ -75,6 +78,7 @@ function Clubhouse({ go }: { go: (tab: HubTab) => void }) {
         <div><strong>{t('hub.welcome')}</strong><p>{t('hub.invite')}</p></div>
         {g?.clubs[g.userClub] && <button className="primary" onClick={() => setOpen('share')}>{t('ct.share')}</button>}
       </div>
+      <ClubhouseExtras open={setOpen} covered={!!open} />
       <div className="clubhouse-grid">
         <div>
           <div className="clubhouse-title"><b>{t('hub.hall.new')} · {t('hub.tab.teams')}</b><button onClick={() => go('teams')}>{t('hub.allTeams')} →</button></div>
@@ -144,6 +148,14 @@ function HallTab({ openId }: { openId?: number }) {
 function HallModal({ id, onClose }: { id: number; onClose: () => void }) {
   const { data: d, status, refresh: load } = useCommunityRead(getHall, id);
   const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const vote = async (category: Award) => {
+    if (busy) return;
+    setBusy(true);
+    const r = await voteAward(id, category);
+    setBusy(false);
+    setMsg('error' in r ? errText(r.error) : t('hub.voteDone'));
+  };
   const url = `${location.origin}/?hall=${id}`;
   if (d === 'missing') return <Modal title={t('hub.tab.hall')} onClose={onClose}><div className="empty">{t('hub.hall.missing')}</div></Modal>;
   const s = d?.entry.summary;
@@ -157,7 +169,19 @@ function HallModal({ id, onClose }: { id: number; onClose: () => void }) {
             <button className={`small ${d.starred ? 'primary' : ''}`} onClick={async () => { const r = await starHall(id, !d.starred); if ('error' in r) setMsg(errText(r.error)); else load(); }}>⭐ {d.entry.stars} {t(d.starred ? 'hub.hall.starred' : 'hub.hall.star')}</button>
             <button className="small" onClick={() => { void navigator.clipboard?.writeText(url); setMsg(t('hub.copied')); }}>🔗 {t('hub.copyLink')}</button>
           </div>
-          {msg && <div className="insight">{msg}</div>}
+          <FollowButton pid={d.entry.pid} />
+          {d.entry.signing && <b>{t('hub.signing')}: {d.entry.signing}</b>}
+          {getProfile() && getProfile()?.pid !== d.entry.pid && <div>
+            <p className="muted">{t('hub.voteHint')}</p>
+            <div className="club-tools">
+              <button disabled={busy} onClick={() => void vote('manager')}>★ {t('hub.manager')}</button>
+              {d.entry.signing && <button disabled={busy} onClick={() => void vote('signing')}>★ {t('hub.signing')}</button>}
+            </div>
+          </div>}
+          {msg && <div role="status" className="insight">{msg}</div>}
+          {d.updates?.map((u, i) => <article key={i} className="hub-comment">
+            <b>{u.club} · {u.season} · {when(u.at)}</b><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{u.text}</p>
+          </article>)}
           {s && (
             <div className="cols">
               <Panel title={t('hub.hall.history')} className="flush">
@@ -172,8 +196,8 @@ function HallModal({ id, onClose }: { id: number; onClose: () => void }) {
             </div>
           )}
           <Panel title={`${t('hub.comments')} (${d.comments.length})`}>
-            {d.comments.map((c, i) => <div key={i} className="hub-comment"><b>{c.name}</b> <span className="muted">{when(c.at)}</span><div>{c.text}</div></div>)}
-            <Discussion kind="hall" send={text => commentHall(id, text)} onSent={load} />
+            {d.comments.map((c, i) => <div key={i} className="hub-comment"><b>#{Math.max(0,d.entry.comments-d.comments.length)+i+1} {c.name}</b>{c.replyName && ` → ${c.replyName}`} <span className="muted">{when(c.at)}</span><div>{c.text}</div></div>)}
+            <Discussion kind="hall" comments={d.comments.map((c,i) => ({ name:c.name, i:Math.max(0,d.entry.comments-d.comments.length)+i }))} send={(text, i) => commentHall(id, text, i)} onSent={load} />
           </Panel>
         </div>
       )}

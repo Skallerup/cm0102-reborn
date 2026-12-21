@@ -62,6 +62,7 @@ export function shrinkImage(file: File, max = 1000): Promise<string> {
 
 // ---------- Del dit hold (holdkort) ----------
 export interface TeamCard {
+  tactic?: import('../../api/_lib/sharedTactic').SharedTactic;
   club: string; league: string; season: string; date: string; db: 'original' | 'modern'; formation: string;
   pos: number; pts: number; note: string; colors: string[]; players: { name: string; pos: string; age: number; stars: number; x: number; y: number }[];
 }
@@ -71,9 +72,9 @@ export async function listTeams(sort: 'new' | 'top', signal?: AbortSignal, publi
   return Array.isArray(r?.items) && Array.isArray(r.liked) ? r : null;
 }
 export const getTeamCard = (id: number, signal?: AbortSignal) =>
-  communityRead<{ team: TeamRow; comments: { i: number; name: string; text: string; at: string }[]; liked: boolean; mine: boolean } | 'missing'>(`/api/community?team=${id}${me()}`, signal, 'missing');
+  communityRead<{ team: TeamRow; comments: { i: number; name: string; text: string; at: string; replyName?: string }[]; liked: boolean; mine: boolean } | 'missing'>(`/api/community?team=${id}${me()}`, signal, 'missing');
 export const shareTeam = (card: TeamCard) => post<{ ok: true; id: number }>('shareTeam', { card });
 export const likeTeam = (id: number, on: boolean) => post<{ ok: true }>('teamLike', { id, on });
-export const commentTeam = (id: number, text: string) => post<{ ok: true }>('teamComment', { id, text });
+export const commentTeam = (id: number, text: string, replyTo?: number) => post<{ ok: true }>('teamComment', { id, text, replyTo });
 export const reportTeam = (id: number) => post<{ ok: true }>('teamReport', { id });
 export const deleteTeam = (id: number) => post<{ ok: true }>('teamDelete', { id });

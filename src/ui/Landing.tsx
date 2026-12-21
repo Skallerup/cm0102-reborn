@@ -10,6 +10,7 @@ import './landing.css';
 import { shot } from './shots';
 import { SupportBox } from './SupportBox';
 import { KOFI_URL } from '../online/kofi';
+import { track } from '../analytics';
 
 const img = shot;
 
@@ -212,6 +213,14 @@ export function Landing({ onPlay, onLang, onDraft }: { onPlay: () => void; onLan
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const [top, setTop] = useState<(RankRow & { ai?: boolean })[] | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [club, setClub] = useState('');
+  const start = (db: 'original' | 'modern') => {
+    const q = new URLSearchParams({ play: db });
+    if (club) q.set('club', club);
+    history.replaceState(null, '', `?${q}`);
+    track('choose_season', { db, quick: !!club });
+    onPlay();
+  };
   const lang = getLang();
   useEffect(() => {
     document.title = t('land.docTitle');
@@ -270,19 +279,25 @@ export function Landing({ onPlay, onLang, onDraft }: { onPlay: () => void; onLan
       </header>
 
       <section className="lp-hero">
-        <div className="lp-wrap lp-newsband reveal">
-          <span className="lp-newsband-tag">{t('land.new.tag')}</span>
-          <div><b>{t('land.new.title')}</b><p>{t('land.new.text')}</p></div>
-          <span className="lp-newsband-free">{t('land.check.free')} · {t('land.check.online')}</span>
-        </div>
         <div className="lp-wrap lp-hero-in">
           <div className="lp-hero-text">
             <div className="lp-pill reveal"><span className="lp-live" /> {t('land.pill')}</div>
             <h1 className="reveal">{t('land.h1a')} <span className="lp-grad">{t('land.h1b')}</span></h1>
-            <p className="lp-lead reveal">{t('land.lead')}</p>
-            <div className="lp-hero-ctas reveal">
-              <Cta big />
-              <button className="lp-ghost" onClick={() => go('screens')}>{t('land.seeScreens')}</button>
+            <p className="lp-lead">{t('land.instant')}</p>
+            <div className="lp-kickoff">
+              <label>{t('cxs.selectTeam')}
+                <select value={club} onChange={e => setClub(e.target.value)}>
+                  <option value="">{t('land.chooseLater')}</option>
+                  {['Ajax', 'Arsenal', 'Barcelona', 'Benfica', 'Brøndby', 'Galatasaray', 'Leeds', 'Liverpool', 'Man Utd', 'Porto', 'Real Madrid', 'Santos'].map(c =>
+                    <option key={c} value={c}>{c === 'Man Utd' ? 'Manchester United' : c}</option>)}
+                </select>
+              </label>
+              <div className="lp-hero-ctas">
+                <button className="lp-cta" onClick={() => start('original')}>▶ {t('land.playShort')} 2001/02</button>
+                <button className="lp-cta" onClick={() => start('modern')}>▶ {t('land.playShort')} 2026/27</button>
+              </div>
+              <div className="lp-other"><button onClick={onPlay}>{t('land.menu')}</button>
+                <a href="/cm-01-02-career-ideas/">{t('land.ideas')} ↗</a></div>
             </div>
             <p className="lp-donate reveal"><span className="lp-heart" aria-hidden="true">♥</span> {t('sb.msg')} <a href={KOFI_URL} target="_blank" rel="noopener noreferrer">{t('sb.btn')} →</a></p>
             <ul className="lp-checks reveal">
@@ -299,6 +314,11 @@ export function Landing({ onPlay, onLang, onDraft }: { onPlay: () => void; onLan
         </div>
       </section>
 
+      <div className="lp-wrap lp-newsband reveal">
+        <span className="lp-newsband-tag">{t('land.new.tag')}</span>
+        <div><b>{t('land.new.title')}</b><p>{t('land.new.text')}</p></div>
+        <span className="lp-newsband-free">{t('land.check.free')} · {t('land.check.online')}</span>
+      </div>
       <section className="lp-wrap lp-nost-wrap">
         <div className="lp-nost">
           {[1, 2, 3].map((n) => <q key={n} className="reveal">{t(`land.nost.q${n}`)}</q>)}

@@ -12,7 +12,11 @@ export interface HallSummary {
   players: { name: string; pos: string; apps: number; goals: number; club: string }[];
   rep: number; wins?: number; seasons: number;
 }
-export interface HallComment { pid: string; name: string; text: string; at: string }
+export interface HallComment { pid: string; name: string; text: string; at: string; replyName?: string }
+export interface HallUpdate { at: string; text: string; season: number; club: string }
+export interface ReplyNotice { kind: 'hall' | 'team'; id: number; name: string; at: string }
+export interface Candidate { id: number; manager: string; signing: string; club: string; votes: number }
+export type Award = 'manager' | 'signing';
 export interface DbEdit { id: number; pid: string; name: string; db: 'cm' | 'original'; kind: 'player' | 'club'; target: number; targetName: string; field: string; old: string; value: string; reason: string; created: string; status: string; votes: number }
 export interface FeedRow { kind: 'season' | 'hall' | 'edit'; text: string; id?: number; at: string; pid: string; name: string }
 export interface SkinPack { id: number; pid: string; author: string; title: string; desc: string; created: string; status: string; images: string[]; club?: string }
@@ -40,10 +44,14 @@ export async function listHall(sort: 'new' | 'top', signal?: AbortSignal) {
   return Array.isArray(r?.rows) ? r : null;
 }
 export const getHall = (id: number, signal?: AbortSignal) =>
-  communityRead<{ entry: HallRow & { summary: HallSummary | null }; comments: HallComment[]; starred: boolean } | 'missing'>(`/api/hub?op=hall-one&id=${id}&pid=${me()}`, signal, 'missing');
-export const shareCareer = (d: { career: string; title: string; club: string; league: string; db: string; seasons: number; trophies: number; summary: HallSummary }) => post<{ ok: true; id: number }>('hall-share', d);
+  communityRead<{ entry: HallRow & { summary: HallSummary | null; signing?: string }; comments: HallComment[]; starred: boolean; updates?: HallUpdate[] } | 'missing'>(`/api/hub?op=hall-one&id=${id}&pid=${me()}`, signal, 'missing');
+export const shareCareer = (d: { career: string; title: string; club: string; league: string; db: string; seasons: number; trophies: number; summary: HallSummary; story?: string; signing?: string }) => post<{ ok: true; id: number }>('hall-share', d);
 export const starHall = (id: number, on: boolean) => post('hall-star', { id, on });
-export const commentHall = (id: number, text: string) => post('hall-comment', { id, text });
+export const commentHall = (id: number, text: string, replyTo?: number) => post('hall-comment', { id, text, replyTo });
+export const replyNotices = () => post<{ rows: ReplyNotice[] }>('replies', {});
+export const voteAward = (id: number, category: Award) => post('award', { id, category });
+export const monthlyAwards = (previous: number, signal: AbortSignal) =>
+  communityRead<{ month: string; manager: Candidate[]; signing: Candidate[] }>(`/api/hub?op=awards&previous=${previous}`, signal);
 
 export const listEdits = (status: 'open' | 'approved' | 'rejected') => get<{ rows: DbEdit[]; voted: number[] }>(`op=edits&status=${status}&pid=${me()}`);
 export const proposeEdit = (d: Omit<DbEdit, 'id' | 'pid' | 'name' | 'created' | 'status' | 'votes'>) => post<{ ok: true; id: number }>('edit-propose', d);

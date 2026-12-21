@@ -79,7 +79,7 @@ export const shotFig = (dir: string, name: string, alt: string, w = 1600, h = 10
 
 export const PLAY = '/?play=1';
 export const PLAY_LABEL: Record<string, string> = { en: 'Play free', da: 'Spil gratis', sv: 'Spela gratis', nb: 'Spill gratis', de: 'Gratis spielen', es: 'Juega gratis', fr: 'Jouer gratuitement', it: 'Gioca gratis', pt: 'Jogue grátis', tr: 'Ücretsiz oyna' };
-export const CTA = `<p class="cta"><a class="btn" href="/?play=1">▶ Play free in your browser</a> <span>No download · no ads · works on any device</span></p>`;
+export const CTA = `<p class="cta"><a class="btn" href="/?play=original">▶ Play 2001/02</a> <a class="btn" href="/?play=modern">▶ Play 2026/27</a> <span>Free in your browser · No download or account needed</span></p>`;
 
 export interface Crumb { name: string; url: string }
 export interface Page {

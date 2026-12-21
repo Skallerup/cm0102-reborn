@@ -10,6 +10,7 @@ import type { Redis } from '@upstash/redis';
 import { put } from '@vercel/blob';
 import { SITE, postDiscord } from './_lib/discord.js';
 import { makeRedis } from './_lib/redis.js';
+import { notifyReplies, replyTarget } from './_lib/communityReplies.js';
 import { isAdminToken } from './_lib/adminToken.js';
 
 const redis = makeRedis();
@@ -72,6 +73,26 @@ export async function GET(request: Request) {
   }
 
   // ----- Hall of Fame -----
+  if (op === 'awards') {
+    const now = new Date();
+    if (url.searchParams.get('previous') === '1') now.setUTCMonth(now.getUTCMonth() - 1, 1);
+    const month = now.toISOString().slice(0, 7);
+    const top = async (category: 'manager' | 'signing') => {
+      const key = `hall:awards:${month}:${category}`;
+      const ids = await redis.zrange<string[]>(key, 0, 9, { rev: true });
+      const rows = await Promise.all(ids.map(async id => {
+        const [h, votes, candidate] = await Promise.all([
+          redis.hmget<{hidden?: boolean}>(`hall:${id}`, 'hidden'), redis.zscore(key, id),
+          redis.get<{manager:string; signing:string; club:string}>(`${key}:${id}`),
+        ]);
+        if (h?.hidden || !candidate || !votes) return null;
+        return { ...candidate, id: Number(id), votes };
+      }));
+      return rows.filter(Boolean).slice(0, 3);
+    };
+    const [manager, signing] = await Promise.all([top('manager'), top('signing')]);
+    return json({ month, manager, signing });
+  }
   if (op === 'hall') {
     const sort = url.searchParams.get('sort') === 'top' ? 'hall:top' : 'hall:new';
     const ids = (await redis.zrange<string[]>(sort, 0, 59, { rev: true })) ?? [];
@@ -84,10 +105,11 @@ export async function GET(request: Request) {
     const id = Number(url.searchParams.get('id'));
     const h = await redis.hgetall<Record<string, unknown>>(`hall:${id}`);
     if (!h || (h.hidden && !admin)) return json({ error: 'not-found' }, 404);
-    const comments = ((await redis.lrange(`hall:${id}:comments`, 0, 199)) ?? []).map((c) => parse<Record<string, unknown>>(c, {}));
+    const comments = ((await redis.lrange(`hall:${id}:comments`, -200, -1)) ?? []).map((c) => parse<Record<string, unknown>>(c, {}));
+    const updates = (await redis.lrange(`hall:${id}:updates`, 0, 29)).map(c => parse(c, {}));
     const me = clean(url.searchParams.get('pid'), 32);
     const starred = me ? !!(await redis.sismember(`hall:${id}:stars`, me)) : false;
-    return json({ entry: { ...h, id, summary: parse(h.data, null), data: undefined }, comments, starred });
+    return json({ entry: { ...h, id, summary: parse(h.data, null), data: undefined }, comments, starred, updates });
   }
 
   // ----- databaserettelser -----
@@ -206,6 +228,26 @@ export async function POST(request: Request) {
   if (!me) return json({ error: 'auth' }, 401);
 
   // del (eller opdater) en karriere i Hall of Fame
+  if (op === 'replies') {
+    const rows = (await redis.lrange(`prof:${me.pid}:replies`, 0, 29)).map(r => parse(r, {}));
+    return json({ rows });
+  }
+  if (op === 'award') {
+    const id = Number(body.id), category = body.category;
+    if (!Number.isSafeInteger(id) || id < 1 || (category !== 'manager' && category !== 'signing')) return json({ error: 'value' }, 400);
+    if (await limited(request, 'award', 40)) return json({ error: 'limit' }, 429);
+    const h = await redis.hgetall<{ pid: string; hidden?: boolean; signing?: string; manager: string; club: string }>(`hall:${id}`);
+    if (!h || h.hidden || h.pid === me.pid || (category === 'signing' && !h.signing)) return json({ error: 'value' }, 400);
+    const month = new Date().toISOString().slice(0, 7);
+    const key = `hall:awards:${month}:${category}`;
+    // Ét kryds pr. profil og kategori, også ved dobbeltklik. Frys nomineringen ved første stemme.
+    const ttl = 75 * 86400;
+    if (!await redis.set(`${key}:by:${me.pid}`, id, { nx: true, ex: ttl })) return json({ error: 'voted' }, 409);
+    await redis.set(`${key}:${id}`, { manager: h.manager, club: h.club, signing: h.signing ?? '' }, { nx: true, ex: ttl });
+    await redis.zincrby(key, 1, String(id));
+    await redis.expire(key, ttl);
+    return json({ ok: true });
+  }
   if (op === 'hall-share') {
     if (await limited(request, 'hall', 20)) return json({ error: 'limit' }, 429);
     const career = clean(body.career, 64);
@@ -214,21 +256,32 @@ export async function POST(request: Request) {
     if (!career || raw.length > 60_000) return json({ error: 'size' }, 400);
     const title = clean(body.title, 80);
     if (!title || BAD.test(title)) return json({ error: 'title' }, 400);
+    const story = cleanBody(body.story, 800), signing = clean(body.signing, 70);
+    if (BAD.test(story) || BAD.test(signing)) return json({ error: 'text' }, 400);
     const existing = await redis.get<number>(`hall:career:${career}`);
     const id = existing ?? (await redis.incr('hall:seq'));
     const owner = existing ? await redis.hget<string>(`hall:${id}`, 'pid') : null;
     if (owner && owner !== me.pid) return json({ error: 'career' }, 403);
     const now = new Date().toISOString();
+    const month = now.slice(0, 7);
+    if (signing && await redis.exists(`hall:awards:${month}:signing:${id}`) && await redis.hget(`hall:${id}`, 'signing') !== signing) return json({ error: 'voted' }, 409);
     await redis.hset(`hall:${id}`, {
+      ...(signing ? { signing } : {}),
       pid: me.pid, manager: me.name, title, club: clean(body.club, 60), league: clean(body.league, 60), db: clean(body.db, 12),
       seasons: Number(body.seasons) || 0, trophies: Number(body.trophies) || 0, data: raw, updated: now,
       ...(existing ? {} : { created: now, stars: 0, comments: 0 }),
     });
+    if (story) {
+      await redis.lpush(`hall:${id}:updates`, JSON.stringify({ text: story, at: now, club: clean(body.club, 60), season: Number(data?.season) || 0 }));
+      await redis.ltrim(`hall:${id}:updates`, 0, 29);
+    }
+    if (!existing || story) {
+      await redis.zadd('hall:new', { score: Date.now(), member: id });
+      await feedPush(me.pid, { kind: 'hall', id, text: story ? `${title} · ${story.slice(0, 120)}` : title });
+    }
     if (!existing) {
       await redis.set(`hall:career:${career}`, id);
-      await redis.zadd('hall:new', { score: Date.now(), member: id });
       await redis.zadd('hall:top', { score: 0, member: id });
-      await feedPush(me.pid, { kind: 'hall', id, text: title });
       await postDiscord(`🏆 **${me.name}** har delt en karriere: **${title}** (${clean(body.club, 60)})`, { title, url: `${SITE}/?hall=${id}`, description: `${Number(body.seasons) || 0} sæsoner · ${Number(body.trophies) || 0} trofæer` });
     }
     return json({ ok: true, id });
@@ -245,9 +298,12 @@ export async function POST(request: Request) {
     if (await limited(request, 'hallc', 30)) return json({ error: 'limit' }, 429);
     const id = Number(body.id), text = cleanBody(body.text, 800);
     if (!text || BAD.test(text)) return json({ error: 'text' }, 400);
-    if (!(await redis.exists(`hall:${id}`))) return json({ error: 'missing' }, 404);
-    await redis.rpush(`hall:${id}:comments`, JSON.stringify({ pid: me.pid, name: me.name, text, at: new Date().toISOString() }));
+    const h = await redis.hgetall<{pid: string; hidden?: boolean}>(`hall:${id}`);
+    if (!h || h.hidden) return json({ error: 'missing' }, 404);
+    const parent = await replyTarget(redis, `hall:${id}:comments`, body.replyTo);
+    await redis.rpush(`hall:${id}:comments`, JSON.stringify({ pid: me.pid, name: me.name, text, at: new Date().toISOString(), replyName: parent?.name }));
     await redis.hincrby(`hall:${id}`, 'comments', 1);
+    await notifyReplies(redis, 'hall', id, h.pid, me.pid, me.name, parent?.pid).catch(() => {});
     return json({ ok: true });
   }
 

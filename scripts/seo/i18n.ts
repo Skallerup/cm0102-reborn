@@ -262,7 +262,7 @@ const GUIDE_LINKS: [string, string][] = [
 const SHOT_ALT: Record<string, string> = { da: 'Truppen i det klassiske CM 01/02-udseende', sv: 'Truppen i det klassiska CM 01/02-utseendet', nb: 'Troppen i det klassiske CM 01/02-utseendet', de: 'Der Kader im klassischen CM 01/02-Look', es: 'La plantilla con el aspecto clásico de CM 01/02', fr: "L'effectif dans le look classique de CM 01/02", it: 'La rosa nel look classico di CM 01/02', 'pt-BR': 'O elenco no visual clássico do CM 01/02', tr: 'Klasik CM 01/02 görünümünde kadro' };
 const DIR: Record<string, string> = { nb: 'nb', 'pt-BR': 'pt' };
 export function toPage(p: LangPage, alternates: [string, string][], local: [string, string][] = []): Page {
-  const cta = `<p class="cta"><a class="btn" href="/?play=1">${p.cta}</a> <span>${p.ctaNote}</span></p>`;
+  const cta = `<p class="cta"><a class="btn" href="/?play=original">${p.cta} · 2001/02</a> <a class="btn" href="/?play=modern">${p.cta} · 2026/27</a> <span>${p.ctaNote}</span></p>`;
   const dir = DIR[p.lang] ?? p.lang;
   return {
     slug: p.slug, title: p.title, h1: p.h1, description: p.description, lang: p.lang, alternates, faq: p.faq, faqSchema: true, cta, footer: p.footer, image: `/landing/${dir}/classic-squad.webp`,

@@ -1330,6 +1330,12 @@ button.continue.nudge { animation: nudge 0.9s ease-in-out infinite, nudgeColor 0
 
 /* ---------- fællesskabets hub ---------- */
 .hub-tabs { margin-bottom: 12px; }
+.club-tools, .club-awards > div, .club-replies { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.club-tools, .club-awards > div { margin: 10px 0; }
+.club-tools button, .club-replies button, .club-awards button { min-height: 36px; white-space: normal; overflow-wrap: anywhere; }
+.club-tools button[aria-expanded=true] { background: #294681; color: #ffe478; }
+.club-extras > :not(.club-tools) { padding: 12px; border: 1px solid #7283bd66; border-radius: 8px; margin: 10px 0; }
+.hub-discussion select, .hub-discussion input:not([type=checkbox]) { max-width: 100%; width: 100%; min-width: 0; font-size: 16px; }
 .modal.wide:has(> .modal-body > .cx-community) {
   width: min(1200px, 100%); height: min(840px, 92dvh); max-height: 92dvh;
 }

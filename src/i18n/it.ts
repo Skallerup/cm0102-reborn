@@ -1,5 +1,9 @@
 // Italiano
 export const it: Record<string, string> = {
+  'land.instant': 'Gioca gratis nel browser senza download o account. Scegli la stagione e guida la squadra.', 'land.chooseLater': 'Scegli nel gioco', 'land.menu': 'Menu e salvataggi', 'land.ideas': 'Idee per la carriera',
+  'hub.awards': 'Premi del mese', 'hub.manager': 'Allenatore del mese', 'hub.signing': 'Acquisto del mese', 'hub.voteHint': 'Vota in una carriera della Hall of Fame. Un voto per categoria al mese.', 'hub.err.voted': 'Voto o candidatura bloccati per il mese.', 'hub.voteDone': 'Voto registrato.', 'hub.noVotes': 'Nessun voto.', 'hub.thisMonth': 'Questo mese', 'hub.lastMonth': 'Mese scorso',
+  'hub.records': 'I miei record', 'hub.bestFinish': 'Miglior piazzamento', 'hub.story': 'Aggiungi un capitolo alla carriera (facoltativo)', 'hub.replies': 'Risposte', 'hub.replyTo': 'Rispondi a', 'hub.noReplies': 'Ancora nessuna risposta.',
+  'hub.includeTac': 'Consenti di importare la mia tattica', 'hub.importTac': 'Salva nelle mie tattiche', 'hub.tacSaved': 'Salvata in Tattiche', 'hub.tacFull': 'Archivio tattiche pieno (10/10)',
   'hub.loadFailed': 'Impossibile caricare i post.', 'hub.previous': 'Sono visibili i post precedenti. Aggiornamento non riuscito.',
   'hub.tab.clubhouse': 'Club House', 'hub.welcome': 'Cosa cambieresti in questa formazione?',
   'hub.invite': 'Chiedi a un allenatore come funziona la sua tattica, trova il prossimo acquisto o condividi la tua formazione per ricevere consigli.',

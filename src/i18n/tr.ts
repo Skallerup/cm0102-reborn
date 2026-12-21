@@ -1,5 +1,9 @@
 // Türkçe
 export const tr: Record<string, string> = {
+  'land.instant': 'İndirmeden, hesap açmadan tarayıcıda ücretsiz oyna. Sezonu seç ve takımın başına geç.', 'land.chooseLater': 'Oyunda seç', 'land.menu': 'Menü ve kayıtlı oyunlar', 'land.ideas': 'Kariyer fikirleri',
+  'hub.awards': 'Ayın ödülleri', 'hub.manager': 'Ayın menajeri', 'hub.signing': 'Ayın transferi', 'hub.voteHint': 'Şöhretler Salonunda bir kariyere oy ver. Her ay kategori başına bir oy.', 'hub.err.voted': 'Bu ay için oy veya adaylık kesinleşti.', 'hub.voteDone': 'Oyun kaydedildi.', 'hub.noVotes': 'Henüz oy yok.', 'hub.thisMonth': 'Bu ay', 'hub.lastMonth': 'Geçen ay',
+  'hub.records': 'Rekorlarım', 'hub.bestFinish': 'En iyi lig derecesi', 'hub.story': 'Kariyerine bir bölüm ekle (isteğe bağlı)', 'hub.replies': 'Yanıtlar', 'hub.replyTo': 'Yanıtla', 'hub.noReplies': 'Henüz yanıt yok.',
+  'hub.includeTac': 'Taktiğimi başkaları da içe aktarabilsin', 'hub.importTac': 'Taktiklerime kaydet', 'hub.tacSaved': 'Taktiklere kaydedildi', 'hub.tacFull': 'Taktik listesi dolu (10/10)',
   'hub.loadFailed': 'Gönderiler yüklenemedi.', 'hub.previous': 'Önceki gönderiler gösteriliyor. Güncelleme başarısız oldu.',
   'hub.tab.clubhouse': 'Kulüp binası', 'hub.welcome': 'Bu kadroda neyi değiştirirdin?',
   'hub.invite': 'Diğer menajerlere taktiklerini sor, gelecek sezon için bir transfer keşfet veya ilk on birini paylaşıp tavsiye al.',

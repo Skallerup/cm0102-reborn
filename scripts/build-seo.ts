@@ -15,7 +15,7 @@ import { alternatesFor, langPages, toPage } from './seo/i18n';
 import { guides } from './seo/guides';
 
 /** dato for databasesidernes indhold (sitemap lastmod) – hæv den, når siderne ændres mærkbart */
-const CONTENT_DATE = '2026-12-15';
+const CONTENT_DATE = '2026-12-21';
 
 type Row = (string | number)[];
 interface World { season: number; playerFields: string[]; players: Row[]; clubs: Row[]; nations: { name: string }[]; leagues: { id: string; name: string; nation: number; tier?: number }[]; ratings: Record<string, { ca: number; pa: number; paRaw?: number }> }
@@ -77,7 +77,19 @@ const otherVersions = (name: string, dob: string): [string, string][] => {
 // databasesiderne først (spillernavnene i guiderne linker til profilerne)
 const CULT_LIST = (JSON.parse(readFileSync('scripts/cult-players.json', 'utf8')) as { first: string; last: string }[]).map((c) => `${c.first} ${c.last}`.trim());
 const cultSet = new Set(CULT_LIST);
+// SEO-databasen har flere ligaer end de spilbare versioner, og nogle klubber
+// skifter navn eller rykker ud af de spilbare rækker mellem patches.
+function playableNames(w: World) {
+  const leagues = new Map(w.leagues.filter(l => !(l as {hidden?: boolean}).hidden).map(l => [l.id, l.nation]));
+  return new Set(w.clubs.filter(c => leagues.get(String(c[4])) === c[3]).map(c => String(c[1])));
+}
+const originalClubs = [
+  ...Object.values(VER).map(playableNames),
+  playableNames(load('world-original-normal.json')),
+  playableNames(load('world-original-3968.json')),
+];
 const dbO = buildDb({
+  playable: name => originalClubs.every(set => set.has(name)),
   file: SEO_ORIGINAL, prefix: 'cm-01-02', game: 'CM 01/02', season: '2001/02', dbName: 'the original CM 01/02 database (patch 3.9.68)', original: true, modified: CONTENT_DATE, staffFile: 'scripts/seo/staff-3968.json',
   cult: cultSet, otherVersions, in60, squad60: (club: string) => squad60.get(club) ?? [],
   keep: (p) => p.ca >= 120 || (p.age <= 23 && (p.pa >= 145 || p.paRaw === -2)) || (p.age <= 21 && p.paRaw === -1 && p.ca >= 60) || p.caps >= 30 || cultSet.has(p.name),
@@ -495,6 +507,72 @@ function versionData() {
 }
 pages.push(...guides(dbO, versionData()));
 
+// Et konkret valg frem for endnu en rangliste: start med samme klub i to perioder.
+const paths = [
+  ['Leeds', 'Leeds United · England', 'Build around the youngest regulars. Can you reach Europe before selling a single first-team player?'],
+  ['Santos', 'Santos · Brazil', 'Keep your most promising teenager for two seasons. Give a home-grown striker ten starts before shopping abroad.'],
+  ['Galatasaray', 'Galatasaray · Türkiye', 'Try to win a European knockout tie with a core of Turkish players. Start by checking the squad registration screen.'],
+  ['Benfica', 'Benfica · Portugal', 'Balance the Lisbon title race against a selling policy: replace your highest earner with a player under 21.'],
+  ['Ajax', 'Ajax · Netherlands', 'Build a side around academy graduates. Aim to finish a league match with seven players under 23 on the pitch.'],
+  ['Brøndby', 'Brøndby · Denmark', 'Build a Nordic squad on a domestic budget. Try to reach a European group stage before signing a player from outside Scandinavia.'],
+] as const;
+const clubGuides = {
+  Leeds: ['en', 'leeds-united', 'Leeds United in CM 01/02: a rebuild in two eras', 'Can you take Leeds back into Europe without selling a starter? Compare the squads and pick your first captain before you open the game.',
+    'Start with the three players below aged 21 or under. Decide who can start immediately and who needs regular games on loan. Before spending your transfer budget, check which of your regulars have only a year on their contract. Compare your league finish and wage bill after two seasons with the same club in the other database.',
+    'Players by current ability (CA)', 'Young players under 22', 'Age', 'Play as Leeds', 'Free in your browser. The original patch and database size can affect the squad.'],
+  Santos: ['pt-BR', 'santos-brasil', 'Santos no CM 01/02: da Vila para o mundo', 'Compare os elencos do Santos de 2001/02 e 2026/27. Quem merece a camisa 10? Monte seu time e jogue Championship Manager grátis pelo navegador.',
+    'Tente conquistar o título brasileiro sem vender sua principal promessa nas duas primeiras temporadas. Antes de contratar um atacante, dê dez jogos como titular a um jovem do elenco. Confira os contratos e compare a idade dos jogadores com a capacidade atual. Um veterano pode ser a melhor opção para decidir um clássico enquanto a base ganha experiência.',
+    'Destaques por capacidade atual (CA)', 'Promessas de até 21 anos', 'Idade', 'Jogar com o Santos', 'Sem download ou cadastro. A versão e o tamanho da base podem alterar o elenco.'],
+  Galatasaray: ['tr', 'galatasaray-turkiye', 'CM 01/02 Galatasaray kadrosu ve kariyer rehberi', 'Galatasaray ile Avrupa yolculuğuna hangi kadroyla çıkarsın? 2001/02 ve 2026/27 oyuncularını karşılaştır, tarayıcında ücretsiz oyna.',
+    'İlk hedefin, sahada en az altı Türk oyuncuyla bir Avrupa elemesini geçmek olsun. Transfer yapmadan önce kadrodaki gençleri incele. Ligde kolay maçlarda iki genç oyuncuya ilk on birde şans ver. Avrupa maçlarından önce en iyi oyuncularının kondisyonunu ve cezalarını kontrol et. İki dönemde de aynı hedefe kaç sezonda ulaştığını karşılaştır.',
+    'Mevcut yeteneğe (CA) göre oyuncular', '22 yaş altı oyuncular', 'Yaş', 'Galatasaray ile oyna', 'İndirme ve üyelik gerekmez. Veritabanının sürümü ve boyutu kadroyu değiştirebilir.'],
+  Benfica: ['pt-PT', 'benfica-portugal', 'Benfica no CM 01/02: dois plantéis, uma missão', 'Compare os jogadores do Benfica em 2001/02 e 2026/27. Escolha um plantel e dispute o campeonato português no navegador, sem instalar o jogo.',
+    'O desafio é ganhar o campeonato e fechar a época com saldo positivo nas transferências. Compare os titulares mais caros com as alternativas de formação antes de aceitar propostas. Escolha um jovem para entrar na rotação e dê-lhe minutos na Taça. No final da segunda época, compare os títulos e as vendas com a carreira na outra base de dados.',
+    'Jogadores por capacidade atual (CA)', 'Jovens até aos 21 anos', 'Idade', 'Treinar o Benfica', 'Jogue gratuitamente e sem registo. O plantel depende da versão e da dimensão da base de dados.'],
+  Ajax: ['nl', 'ajax-nederland', 'Ajax in CM 01/02: bouw je eigen jeugdploeg', 'Vergelijk de selecties van Ajax in 2001/02 en 2026/27. Speel Championship Manager gratis in je browser en kies wie er in de basis staat.',
+    'Probeer een competitiewedstrijd te winnen met zeven spelers onder de 23 op het veld bij het laatste fluitsignaal. Kijk eerst welke jonge spelers al dicht bij het niveau van je vaste krachten zitten. Geef ze speeltijd in de beker en leen de overige talenten uit. Vergelijk na twee seizoenen je resultaten in Europa en de doorstroming vanuit de jeugd.',
+    'Spelers op huidige kwaliteit (CA)', 'Talenten tot en met 21 jaar', 'Leeftijd', 'Speel met Ajax', 'Geen download of account nodig. Het spel is onder meer in het Engels beschikbaar. De selectie hangt af van de databaseversie en -grootte.'],
+  'Brøndby': ['da', 'brondby-danmark', 'Brøndby i CM 01/02: fra Vestegnen til Europa', 'Vælg mellem Brøndby i 2001/02 og 2026/27. Sammenlign trupperne, find de unge spillere, og spil gratis direkte i din browser.',
+    'Kan du nå et europæisk gruppespil med kun nordiske nyindkøb? Start med at finde de positioner, hvor en ung reserve allerede er tæt på førsteholdet. Brug pokalkampene til at prøve ham af, og spar lønkronerne til de pladser, hvor truppen er tynd. Prøv begge databaser og se, hvor hurtigt du kan komme ud i Europa.',
+    'Spillere efter nuværende niveau (CA)', 'Talenter på højst 21 år', 'Alder', 'Spil med Brøndby', 'Ingen download eller konto nødvendig. Din databaseversion og størrelse kan påvirke truppen.'],
+} as const;
+const ideas = paths.map(([short, label, challenge]) => {
+  const [lang, path, title, description, story, stars, youth, age, play, note] = clubGuides[short];
+  const slug = `cm-01-02-${path}/`;
+  const sections: string[] = [];
+  const sides = [true, false].map(original => {
+    const world = original ? VER['3.9.60'] : modern;
+    const c = world.clubs.find(c => c[2] === short && world.leagues.some(l => l.id === c[4] && !(l as {hidden?: boolean}).hidden));
+    if (!c) throw new Error(`Manglende spilbar klub: ${short}`);
+    const players = (original ? O60 : M).filter(p => p.club === c[1]).sort((a,b) => b.ca - a.ca);
+    const star = players[0], prospect = players.find(p => p.age <= 21 && p !== star);
+    const season = original ? '2001/02' : '2026/27';
+    const url = `/?play=${original ? 'original' : 'modern'}&amp;club=${encodeURIComponent(short)}`;
+    const group = (heading: string, rows: P[]) => rows.length ? `<h3>${heading}</h3><div class="tw"><table><thead><tr><th>${esc(short)}</th><th>${age}</th><th>CA</th></tr></thead><tbody>${rows.map(p => `<tr><td>${esc(p.name)}</td><td>${p.age}</td><td>${p.ca}</td></tr>`).join('')}</tbody></table></div>` : '';
+    sections.push(`<h2>${esc(short)} · ${season}${original ? ' (3.9.60)' : ''}</h2>
+<p><a class="btn" href="${url}">▶ ${play} · ${season}</a></p>
+${group(stars, players.slice(0, 8))}${group(youth, players.filter(p => p.age <= 21).slice(0, 3))}`);
+    return `<p><b>${season}</b>${star ? ` · ${esc(star.name)} (${star.age}, CA ${star.ca})` : ''}${prospect ? ` · Watch ${esc(prospect.name)}, ${prospect.age}` : ''}</p>
+<a class="btn" href="/?play=${original ? 'original' : 'modern'}&amp;club=${encodeURIComponent(short)}">▶ Manage ${esc(short)} · ${season}</a>`;
+  });
+  pages.push({
+    slug, lang, title: `${title} | CM Reborn`, h1: title, description, crumbs: [{ name: 'CM 01/02', url: '/cm-01-02-career-ideas/' }],
+    body: `<p class="lead">${description}</p><p>${story}</p><p class="note">${note}</p>${sections.join('\n')}`,
+    cta: `<p class="cta"><a class="btn" href="/cm-01-02-career-ideas/">Leeds · Santos · Galatasaray · Benfica · Ajax · Brøndby</a></p>`,
+  });
+  return `<h2>${esc(label)}</h2><p>${esc(challenge)}</p><p><a href="/${slug}" hreflang="${lang}" lang="${lang}">${title} →</a></p>${sides.join('\n')}`;
+});
+pages.push({
+  slug: 'cm-01-02-career-ideas/',
+  title: 'CM 01/02 career ideas: six clubs to manage in 2001 and 2026 | CM Reborn',
+  h1: 'Six Championship Manager 01/02 career ideas, then and now',
+  description: 'Try a Leeds rebuild, an Ajax youth challenge or a European run with Brøndby. Compare players and start a free browser career in 2001/02 or 2026/27.',
+  body: `<p class="lead">One club, two eras. Pick a challenge and open the manager setup with that team selected. No download or account needed for solo play.</p>
+<p>These are self-imposed challenges. The names and current ability (CA) below come from the 3.9.60 and 2026/27 databases. Your selected original patch and database size can change the squad. <a href="/cm-01-02-database-versions/">Compare patches</a>.</p>
+${ideas.join('\n')}
+<h2>How did your first season go?</h2><p>Share a career update in the <a href="/?community=1">Clubhouse</a>, or scout <a href="/cm-01-02-wonderkids/">2001/02 wonderkids</a> and <a href="/cm-01-02-2026-update/">2026/27 prospects</a>.</p>`,
+});
+
 // de rigeste klubber ved start (3.9.60 = spillets standard; originalen: saldo = club.dat 101 ± 8 %, Transfer Funds ≈ 70 % i hele £250K)
 {
   type W = World & { clubFinance?: Record<string, [number, number, number]>; clubRep?: Record<string, number> };
@@ -552,7 +630,9 @@ for (const p of pages) {
     'cm-01-02-multiplayer/': ['en', 'ranking', 'The global rankings in CM Reborn'],
   };
   const shot = SHOT[p.slug];
-  const body = shot ? p.body.replace('</p>', `</p>${shotFig(...shot)}`) : p.body;
+  const intro = shot ? p.body.replace('</p>', `</p>${shotFig(...shot)}`) : p.body;
+  const entry = /^(play-cm-01-02-online|cm-01-02-(guides|best-teams-to-manage|android|iphone-ipad|mac-ipad-chromebook|wonderkids|2026-update))\/$/.test(p.slug);
+  const body = entry ? intro.replace('</p>', '</p><p><a href="/cm-01-02-career-ideas/">Choose a club and start a career in 2001/02 or 2026/27 →</a></p>') : intro;
   const image = shot ? `/landing/${shot[0]}/${shot[1]}.webp` : p.slug === 'play-cm-01-02-online/' ? '/landing/en/classic-squad.webp' : undefined;
   const page: Page = { ...p, body: body + related, ...guideCrumb, faqSchema: true, ...(image ? { image } : {}), ...(p.slug === 'play-cm-01-02-online/' ? { alternates: ALTS } : p.slug === 'cm-01-02-3960-database/' ? { alternates: LG.altBest } : p.slug === 'cm-01-02-2026-update/' ? { alternates: LG.altUpd } : p.slug === 'cm-01-02-windows-11/' ? { alternates: DEV.alt } : {}) };
   writeFileSync(`public/${p.slug}index.html`, render({ ...page, modified: page.modified ?? contentDate(page.slug, page.title + page.description + page.body, CONTENT_DATE) }));
@@ -560,6 +640,8 @@ for (const p of pages) {
 for (const lp of LP) {
   mkdirSync(`public/${lp.slug}`, { recursive: true });
   const lpage = toPage(lp, ALTS, [...LG.pages, ...DEV.pages].filter((x) => x.lang === lp.lang).map((x) => [`/${x.slug}`, x.h1]));
+  const localClubs = Object.values(clubGuides).filter(([lang]) => lang.split('-')[0] === lp.lang.split('-')[0]);
+  for (const [lang, path, title] of localClubs) lpage.body += `<p><a href="/cm-01-02-${path}/" hreflang="${lang}">${title} →</a></p>`;
   writeFileSync(`public/${lp.slug}index.html`, render({ ...lpage, modified: contentDate(lpage.slug, lpage.title + lpage.description + lpage.body, CONTENT_DATE) }));
 }
 for (const p of [...LG.pages, ...DEV.pages]) {

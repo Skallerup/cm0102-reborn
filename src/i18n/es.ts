@@ -1,5 +1,9 @@
 // Español
 export const es: Record<string, string> = {
+  'land.instant': 'Juega gratis en tu navegador, sin descargas ni cuenta. Elige la temporada y dirige tu equipo.', 'land.chooseLater': 'Elegir en el juego', 'land.menu': 'Menú y partidas guardadas', 'land.ideas': 'Ideas de carrera',
+  'hub.awards': 'Premios del mes', 'hub.manager': 'Entrenador del mes', 'hub.signing': 'Fichaje del mes', 'hub.voteHint': 'Vota en una carrera del Salón de la Fama. Un voto por categoría al mes.', 'hub.err.voted': 'El voto o la nominación ya está cerrado este mes.', 'hub.voteDone': 'Voto registrado.', 'hub.noVotes': 'Aún no hay votos.', 'hub.thisMonth': 'Este mes', 'hub.lastMonth': 'Mes anterior',
+  'hub.records': 'Mis récords', 'hub.bestFinish': 'Mejor puesto en liga', 'hub.story': 'Añade un capítulo a tu carrera (opcional)', 'hub.replies': 'Respuestas', 'hub.replyTo': 'Responder a', 'hub.noReplies': 'Aún no hay respuestas.',
+  'hub.includeTac': 'Permitir que otros importen mi táctica', 'hub.importTac': 'Guardar en mis tácticas', 'hub.tacSaved': 'Guardada en Tácticas', 'hub.tacFull': 'Tácticas al completo (10/10)',
   'hub.loadFailed': 'No se pudieron cargar las publicaciones.', 'hub.previous': 'Se muestran publicaciones anteriores. Falló la actualización.',
   'hub.tab.clubhouse': 'El club', 'hub.welcome': '¿Qué cambiarías en esta alineación?',
   'hub.invite': 'Pregunta a otros mánagers por sus tácticas, descubre fichajes para la próxima temporada o comparte tu once para pedir consejo.',

@@ -2,6 +2,8 @@
 // Identitet = ranglisteprofilen (prof:{pid} med hash af et hemmeligt token). Admin-handlinger kræver ADMIN_TOKEN.
 import { SITE, postDiscord } from './_lib/discord.js';
 import { makeRedis } from './_lib/redis.js';
+import { notifyReplies, replyTarget } from './_lib/communityReplies.js';
+import { sharedTactic, type SharedTactic } from './_lib/sharedTactic.js';
 import { isAdminToken } from './_lib/adminToken.js';
 
 const redis = makeRedis();
@@ -79,6 +81,7 @@ async function rateLimit(req: Request, key: string, max: number, seconds: number
 // ---------- Del dit hold: holdkort ----------
 /** Holdkort: kun spilledata og profilnavnet – ingen persondata. Alt renses og begrænses på serveren. */
 export interface TeamCard {
+  tactic?: SharedTactic;
   club: string; league: string; season: string; date: string; db: 'original' | 'modern'; formation: string;
   pos: number; pts: number; note: string; colors: string[]; players: { name: string; pos: string; age: number; stars: number; x: number; y: number }[];
 }
@@ -97,7 +100,7 @@ export function cleanTeamCard(raw: unknown): TeamCard | null {
   const int = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
   const colors = (Array.isArray(c.colors) ? c.colors : []).slice(0, 2).map((v) => (/^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : '#888888'));
   while (colors.length < 2) colors.push('#888888');
-  return { club, colors, league: clean(c.league, 40), season: clean(c.season, 12), date: /^\d{4}-\d{2}-\d{2}$/.test(String(c.date)) ? String(c.date) : '', db: c.db === 'modern' ? 'modern' : 'original', formation: clean(c.formation, 12), pos: int(c.pos, 99), pts: int(c.pts, 200), note, players };
+  return { club, colors, league: clean(c.league, 40), season: clean(c.season, 12), date: /^\d{4}-\d{2}-\d{2}$/.test(String(c.date)) ? String(c.date) : '', db: c.db === 'modern' ? 'modern' : 'original', formation: clean(c.formation, 12), pos: int(c.pos, 99), pts: int(c.pts, 200), note, players, tactic: sharedTactic(c.tactic) };
 }
 async function getTeam(id: number) {
   const s = await redis.hgetall<Record<string, unknown>>(`tm:${id}`);
@@ -173,8 +176,8 @@ export async function GET(request: Request) {
   if (teamId) {
     const x = await getTeam(teamId);
     if (!x || (x.hidden && !admin)) return json({ error: 'not-found' }, 404);
-    const raw = (await redis.lrange<string | Record<string, unknown>>(`tm:${teamId}:comments`, 0, 99)) ?? [];
-    const comments = raw.map((c, i) => ({ i, ...(typeof c === 'string' ? JSON.parse(c) : c) })).filter((c) => admin || !c.hidden);
+    const raw = (await redis.lrange<string | Record<string, unknown>>(`tm:${teamId}:comments`, -100, -1)) ?? [];
+    const comments = raw.map((c, i) => ({ i: Math.max(0, x.comments - raw.length) + i, ...(typeof c === 'string' ? JSON.parse(c) : c) })).filter((c) => admin || !c.hidden);
     return json({ team: { ...x, pid: undefined }, comments, liked: me ? !!(await redis.sismember(`tm:${teamId}:likers`, me)) : false, mine: !!me && x.pid === me });
   }
   if (url.searchParams.get('teams')) {
@@ -184,7 +187,7 @@ export async function GET(request: Request) {
     const liked = me ? ((await redis.smembers(`prof:${me}:tmlikes`)) as string[]).map(Number) : [];
     // Klubhuset tegner den nyeste synlige startellever. Kun det ene offentlige
     // kort behøver spillerne; undgå et ekstra opslag med alle kommentarer.
-    const out = { items: items.map((x, i) => ({ ...x, pid: undefined, card: i === 0 && sort === 'tm:new' ? x.card : { ...x.card, players: [] }, mine: !!me && x.pid === me })), liked };
+    const out = { items: items.map((x, i) => ({ ...x, pid: undefined, card: { ...x.card, tactic: undefined, players: i === 0 && sort === 'tm:new' ? x.card.players : [] }, mine: !!me && x.pid === me })), liked };
     return admin || me ? json(out) : pub(out, 30);
   }
 
@@ -391,8 +394,10 @@ export async function POST(request: Request) {
     const text = cleanBody(body.text, 500);
     if (text.length < 2) return json({ error: 'short' }, 400);
     if (BAD.test(text)) return json({ error: 'language' }, 400);
-    await redis.rpush(`tm:${id}:comments`, JSON.stringify({ pid, name: prof.name, text, at: now() }));
+    const parent = await replyTarget(redis, `tm:${id}:comments`, body.replyTo);
+    await redis.rpush(`tm:${id}:comments`, JSON.stringify({ pid, name: prof.name, text, at: now(), replyName: parent?.name }));
     await redis.hincrby(`tm:${id}`, 'comments', 1);
+    await notifyReplies(redis, 'team', id, x.pid, pid, prof.name, parent?.pid).catch(() => {});
     return json({ ok: true });
   }
   if (op === 'teamReport') {

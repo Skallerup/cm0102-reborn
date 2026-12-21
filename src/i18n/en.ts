@@ -1,5 +1,9 @@
 // English
 export const en: Record<string, string> = {
+  'land.instant': 'Play for free in your browser. No download or account needed. Pick a season and take charge.', 'land.chooseLater': 'Choose in the game', 'land.menu': 'Full menu & saved games', 'land.ideas': 'Career ideas',
+  'hub.awards': 'Monthly awards', 'hub.manager': 'Manager of the month', 'hub.signing': 'Signing of the month', 'hub.voteHint': 'Vote in a Hall of Fame career. One vote per category each month.', 'hub.err.voted': 'This vote or nomination is locked for the month.', 'hub.voteDone': 'Vote counted.', 'hub.noVotes': 'No votes yet.', 'hub.thisMonth': 'This month', 'hub.lastMonth': 'Last month',
+  'hub.records': 'My records', 'hub.bestFinish': 'Best league finish', 'hub.story': 'Add a chapter to your career (optional)', 'hub.replies': 'Replies', 'hub.replyTo': 'Reply to', 'hub.noReplies': 'No replies yet.',
+  'hub.includeTac': 'Include my tactics for others to import', 'hub.importTac': 'Save tactics to my collection', 'hub.tacSaved': 'Saved in Tactics', 'hub.tacFull': 'Tactics full (10/10)',
   'hub.loadFailed': 'Could not load posts.', 'hub.previous': 'Showing earlier posts. The update failed.',
   'hub.tab.clubhouse': 'Clubhouse', 'hub.welcome': 'What would you change in this line-up?',
   'hub.invite': 'Ask a manager how their tactics work, find a signing for your next season or share your eleven for feedback.',

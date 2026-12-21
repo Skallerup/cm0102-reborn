@@ -3290,7 +3290,28 @@ async function landscapePhone() {
   await ctx.close();
 }
 
+// Brug en separat browserprofil: intet personligt gem må blive åbnet eller erstattet af et sæsonlink.
+async function seasonLinks() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  try {
+    await page.goto(URL);
+    await page.locator('.lp-kickoff select').selectOption('Arsenal');
+    await page.locator('.lp-hero-ctas button', { hasText: '2026/27' }).click();
+    await page.locator('[data-name=first]').waitFor({ timeout: T(60000) });
+    if (!(await page.locator('.cxs-form').innerText()).includes('Arsenal')) throw new Error('Klubvalget blev glemt');
+    await page.evaluate(() => localStorage.setItem('cm0102.last', JSON.stringify({kind:'local',id:'synthetic-last'})));
+    await page.goto(`${URL}?play=original`);
+    await page.locator('[data-cxs=leagues] [data-nation]').first().waitFor({ timeout: T(60000) });
+    if (await page.evaluate(() => JSON.parse(localStorage.getItem('cm0102.last'))?.id !== 'synthetic-last' || location.search.includes('play='))) throw new Error('Sæsonlink eller tidligere gem blev ikke håndteret korrekt');
+    console.log('  ✓ sæsonlinks: klubvalg og bevaret gem');
+  } catch (e) {
+    failures.push(`sæsonlinks: ${e.message.split('\n')[0]}`);
+    await page.screenshot({path:`${OUT}/season-links.png`}).catch(() => {});
+  } finally { await ctx.close(); }
+}
 for (const look of ['klassisk', 'moderne']) if (only === look || (!only && (look === 'klassisk' || process.env.E2E_MODERN))) await run(look);
+if (!only || only === 'season-links') await seasonLinks();
 if (!only || only === 'landscape') await landscapePhone();
 if (!only || only === 'editor') await editor();
 if (!only || only === 'multiplayer') await multiplayer();

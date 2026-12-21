@@ -18,6 +18,7 @@ import { DEMONYM } from './demonyms';
 import { buildStaffPages, clubStaffHtml, loadStaff, prepareStaff, type StaffCtx } from './staff';
 
 export interface DbConf {
+  playable?: (name: string) => boolean;
   file: string;
   /** url-præfiks: "cm-01-02" */
   prefix: string;
@@ -452,6 +453,7 @@ ${mates.length ? `<h2>${c ? `${esc(c.name)} team-mates` : 'Team-mates'}</h2>${mi
     if (c.photo) images[c.url.slice(1)] = [c.photo];
     emit('clubs', {
       slug: c.url.slice(1),
+      ...(l && (!conf.playable || conf.playable(c.name)) ? { cta: `<p class="cta"><a class="btn" href="/?play=${conf.original ? 'original' : 'modern'}&amp;club=${encodeURIComponent(c.name)}">▶ Manage ${esc(c.name)} · ${conf.original ? '2001/02' : '2026/27'}</a> <span>Free in your browser · <a href="/cm-01-02-career-ideas/">More career ideas</a></span></p>` } : {}),
       title: `${c.name} ${conf.game} – Squad & Wonderkids${seasonTag} | CM Reborn`,
       h1: `${c.name} – ${conf.game} squad and players`,
       description: `${c.name} in ${gameSeason}: the full squad with CA/PA${c.manager ? `, manager ${c.manager}` : ''}, the best players${kid ? ', wonderkids' : ''}, stadium, budget and expiring contracts.`,

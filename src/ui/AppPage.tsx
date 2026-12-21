@@ -15,6 +15,7 @@ import { Start } from './Start';
 import { StartBackdrop } from './StartBackdrop';
 import { bgSet, loadOriginalBgs, loadScreenBgs } from './backgrounds';
 import { Landing } from './Landing';
+import { kickoff } from './kickoff';
 import { PublicProfilePage } from './Achievements';
 import { PublicCommunityPage } from './Community';
 import { AdminPage } from './Admin';
@@ -76,7 +77,7 @@ function AppInner() {
   // ?room=KODE: er man allerede med i rummet (gemt i denne browser), genoptages det i stedet for at vise tilmeldingen igen
   // (før blev en genindlæsning til en ny, ekstra manager, som de andre så ventede på)
   const roomQ = new URLSearchParams(location.search).get('room')?.toUpperCase();
-  const [resuming, setResuming] = useState(() => (roomQ ? savedRooms().some((r) => r.code === roomQ) : !!getLast()));
+  const [resuming, setResuming] = useState(() => (roomQ ? savedRooms().some((r) => r.code === roomQ) : !kickoff() && !!getLast()));
   const [resumeProgress, setResumeProgress] = useState<number>();
   // forsiden vises for nye besøgende (ikke ved invitationslinks eller når man har trykket "Spil" i denne fane)
   // (sessionStorage kan kaste i indbyggede browsere – playFlag.ts har en hukommelseskopi, så Spil ikke fører tilbage til forsiden)

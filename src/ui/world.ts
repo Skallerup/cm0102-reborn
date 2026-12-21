@@ -11,7 +11,7 @@ export { ORIGINAL_VERSIONS, originalFile, type OriginalVersion } from './worldFe
 /** Fællesskabets godkendte rettelser (Community Update) – hentes med en grænse på 2,5 s; uden net ingen */
 export async function communityEdits(db: 'cm' | 'original'): Promise<CommunityEdit[] | null> {
   const res = await Promise.race([approvedEdits(db), new Promise<null>((r) => setTimeout(() => r(null), 2500))]).catch(() => null);
-  return res?.edits.length ? res.edits : null;
+  return Array.isArray(res?.edits) && res.edits.length ? res.edits : null;
 }
 
 /**

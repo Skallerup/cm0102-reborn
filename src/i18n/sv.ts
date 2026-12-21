@@ -1,5 +1,9 @@
 // Svenska (oversat af Claude fra dansk/engelsk, 2026-11-07)
 export const sv: Record<string, string> = {
+  'land.instant': 'Spela gratis i webbläsaren utan nedladdning eller konto. Välj säsong och ta över laget.', 'land.chooseLater': 'Välj i spelet', 'land.menu': 'Hela menyn och sparade spel', 'land.ideas': 'Karriäridéer',
+  'hub.awards': 'Månadens priser', 'hub.manager': 'Månadens manager', 'hub.signing': 'Månadens värvning', 'hub.voteHint': 'Rösta i en karriär i Hall of Fame. En röst per kategori och månad.', 'hub.err.voted': 'Rösten eller nomineringen är låst för månaden.', 'hub.voteDone': 'Din röst har räknats.', 'hub.noVotes': 'Inga röster ännu.', 'hub.thisMonth': 'Denna månad', 'hub.lastMonth': 'Förra månaden',
+  'hub.records': 'Mina rekord', 'hub.bestFinish': 'Bästa ligaplacering', 'hub.story': 'Lägg till ett kapitel i karriären (valfritt)', 'hub.replies': 'Svar', 'hub.replyTo': 'Svara på', 'hub.noReplies': 'Inga svar ännu.',
+  'hub.includeTac': 'Dela även min taktik för import', 'hub.importTac': 'Spara taktiken i min samling', 'hub.tacSaved': 'Sparad under Taktik', 'hub.tacFull': 'Taktikplatserna är fulla (10/10)',
   'hub.loadFailed': 'Kunde inte hämta inläggen.', 'hub.previous': 'Visar tidigare inlägg. Uppdateringen misslyckades.',
   'hub.tab.clubhouse': 'Klubbhuset', 'hub.welcome': 'Vad skulle du ändra i den här uppställningen?',
   'hub.invite': 'Fråga en tränare om taktiken, hitta din nästa värvning eller dela din startelva för att få råd.',

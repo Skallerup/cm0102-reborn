@@ -32,6 +32,7 @@ import { Editor } from './Editor';
 import { listDbs } from './customDb';
 import { changeCount, type CustomDb } from '../game/dbEdit';
 import { ClassicStart } from './ClassicStart';
+import { kickoff } from './kickoff';
 import { ClassicJoin } from './ClassicJoin';
 
 type View = 'menu' | 'new' | 'load' | 'challenges' | 'online' | 'newOnline' | 'newDraft' | 'editor';
@@ -46,6 +47,7 @@ export function Start({ onLang, onHome }: { onLang: (l: Lang) => void; onHome?: 
   useLegacyBg();
   const roomParam = new URLSearchParams(location.search).get('room') ?? undefined;
   const [view, setView] = useState<View>(roomParam ? 'online' : new URLSearchParams(location.search).get('newdraft') ? 'newDraft' : 'menu');
+  const [seasonLink] = useState(() => !!kickoff());
   const [challenge, setChallenge] = useState<string | undefined>();
   const [draftFrom, setDraftFrom] = useState<View>('menu'); // hvor man kom fra til draft-opret (tilbage-knap)
   const [playDb, setPlayDb] = useState<string | undefined>(); // "Spil" fra editoren: start med den database
@@ -65,7 +67,7 @@ export function Start({ onLang, onHome }: { onLang: (l: Lang) => void; onHome?: 
 
   // det klassiske udseende: originalens startmenu og nyt-spil-forløb (ClassicStart.tsx); Netværksspil, udfordringer, editor og draft åbner de
   // eksisterende skærme (Tilbage fører til den klassiske startmenu)
-  if (view === 'menu' && !roomParam && initialLook() === 'classic') {
+  if (view === 'menu' && !roomParam && (initialLook() === 'classic' || seasonLink)) {
     return <ClassicStart onLang={onLang} onHome={onHome} onLook={() => bump((x) => x + 1)}
       onGo={(v) => { if (v === 'draft') { setDraftFrom('menu'); setView('newDraft'); } else setView(v); }} />;
   }

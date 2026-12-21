@@ -1,5 +1,9 @@
 // Dansk
 export const da: Record<string, string> = {
+  'land.instant': 'Spil gratis i din browser uden download eller konto. Vælg en sæson, og overtag holdet.', 'land.chooseLater': 'Vælg i spillet', 'land.menu': 'Hele menuen og gemte spil', 'land.ideas': 'Idéer til karrierer',
+  'hub.awards': 'Månedens kåringer', 'hub.manager': 'Månedens manager', 'hub.signing': 'Månedens køb', 'hub.voteHint': 'Stem på en karriere i Hall of Fame. Én stemme pr. kategori om måneden.', 'hub.err.voted': 'Denne stemme eller nominering er låst resten af måneden.', 'hub.voteDone': 'Din stemme er talt med.', 'hub.noVotes': 'Ingen stemmer endnu.', 'hub.thisMonth': 'Denne måned', 'hub.lastMonth': 'Sidste måned',
+  'hub.records': 'Mine rekorder', 'hub.bestFinish': 'Bedste ligaplacering', 'hub.story': 'Tilføj et kapitel til din karriere (valgfrit)', 'hub.replies': 'Svar', 'hub.replyTo': 'Svar til', 'hub.noReplies': 'Ingen svar endnu.',
+  'hub.includeTac': 'Del også min taktik, så andre kan importere den', 'hub.importTac': 'Gem taktikken i min samling', 'hub.tacSaved': 'Gemt under Taktik', 'hub.tacFull': 'Ingen ledige taktikpladser (10/10)',
   'hub.loadFailed': 'Kunne ikke hente opslagene.', 'hub.previous': 'Viser tidligere opslag. Opdateringen mislykkedes.',
   'hub.tab.clubhouse': 'Klubhuset', 'hub.welcome': 'Hvad ville du ændre i opstillingen?',
   'hub.invite': 'Spørg en manager om taktikken, find din næste forstærkning eller del din startellever og få råd fra andre.',

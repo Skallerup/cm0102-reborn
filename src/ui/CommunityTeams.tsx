@@ -1,5 +1,7 @@
 // Fællesskab → Hold: del dit holdkort (startelleven på banen) og se andres. Klassisk stil: klubfarver i toppen, bane som i taktikskærmen.
 import { useState } from 'react';
+import { act as gameAction } from '../game/actions';
+import { sharedTactic } from '../../api/_lib/sharedTactic';
 import { ageOn } from '../game/dates';
 import { cmDatabase } from '../game/newgame';
 import { scoutStars } from '../game/scouting';
@@ -143,10 +145,11 @@ export function ShareTeamModal({ g, onClose, onDone }: { g: GameState; onClose: 
   const [msg, setMsg] = useState('');
   const [, setTick] = useState(0);
   const card = buildTeamCard(g, note);
+  const [include, setInclude] = useState(false);
   const send = async () => {
     if (!card || busy) return;
     setBusy(true);
-    const r = await shareTeam(card);
+    const r = await shareTeam(include ? { ...card, tactic: sharedTactic(g.tactic) } : card);
     setBusy(false);
     if ('error' in r) setMsg(errText(r.error)); else onDone(r.id);
   };
@@ -155,6 +158,7 @@ export function ShareTeamModal({ g, onClose, onDone }: { g: GameState; onClose: 
       {!getProfile() ? <ProfileGate defaultName={g.manager.name} onDone={() => setTick((x) => x + 1)} /> : !card || card.players.length === 0 ? <div className="muted">{t('ct.noXI')}</div> : (
         <div className="ct-share">
           <TeamCardView card={card} by={getProfile()!.name} />
+          {g.tactic && <label><input type="checkbox" checked={include} onChange={e => setInclude(e.target.checked)} /> {t('hub.includeTac')}</label>}
           <div className="hub-discussion">
             <label>{t('hub.sharePrompt')}
               <textarea rows={3} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('ct.notePh')} data-testid="ct-note" />
@@ -170,7 +174,11 @@ export function ShareTeamModal({ g, onClose, onDone }: { g: GameState; onClose: 
 }
 
 export function TeamModal({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
+  const g = useGame();
   const { data: d, status, refresh: load } = useCommunityRead(getTeamCard, id);
+  const plan = d && d !== 'missing' && sharedTactic(d.team.card.tactic);
+  const label = d && d !== 'missing' ? `${d.team.card.formation} · ${d.team.card.club} #${id}` : '';
+  const imported = g?.savedTactics.some(x => x.name === label);
   const [msg, setMsg] = useState('');
   const act = async (p: Promise<{ ok: true } | { error: string }>, done?: string) => { const r = await p; setMsg('error' in r ? errText(r.error) : done ?? ''); if (!('error' in r)) load(); return r; };
   return (
@@ -181,12 +189,17 @@ export function TeamModal({ id, onClose, onChanged }: { id: number; onClose: () 
           <TeamCardView card={d.team.card} by={d.team.name} />
           <div>
             <div className="ct-actions">
+              {g && !g.draft && plan && <button disabled={imported || g.savedTactics.length >= 10} onClick={() => {
+                if (g.savedTactics.length >= 10 || g.savedTactics.some(x => x.name === label)) return;
+                const next = { ...newTactic('4-4-2'), ...plan, formation: d.team.card.formation, name: label };
+                gameAction({ t: 'savedTactics', list: [...g.savedTactics, next] });
+              }}>{t(imported ? 'hub.tacSaved' : g.savedTactics.length >= 10 ? 'hub.tacFull' : 'hub.importTac')}</button>}
               <button className={`ct-like ${d.liked ? 'on' : ''}`} onClick={() => act(likeTeam(id, !d.liked)).then(onChanged)}>♥ {d.team.likes}</button>
               {d.mine ? <button onClick={() => act(deleteTeam(id)).then(r => { if (!('error' in r)) { onChanged(); onClose(); } })}>{t('ct.delete')}</button> : getProfile() && <button onClick={() => act(reportTeam(id), t('ct.reported'))}>{t('ct.report')}</button>}
             </div>
             <h4>{t('hub.comments')} ({d.comments.length})</h4>
-            {d.comments.map((c) => <div key={c.i} className="ct-cm"><b>{c.name}</b> <small>{dateFmt(c.at.slice(0, 10))}</small><div>{c.text}</div></div>)}
-            <Discussion kind="team" send={text => commentTeam(id, text)} onSent={() => { load(); onChanged(); }} />
+            {d.comments.map((c) => <div key={c.i} className="ct-cm"><b>#{c.i + 1} {c.name}</b>{c.replyName && ` → ${c.replyName}`} <small>{dateFmt(c.at.slice(0, 10))}</small><div>{c.text}</div></div>)}
+            <Discussion kind="team" comments={d.comments} send={(text, i) => commentTeam(id, text, i)} onSent={() => { load(); onChanged(); }} />
             {msg && <div className="insight" style={{ marginTop: 8 }}>{msg}</div>}
           </div>
         </div>

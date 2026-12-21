@@ -1,5 +1,9 @@
 // Deutsch
 export const de: Record<string, string> = {
+  'land.instant': 'Kostenlos im Browser spielen, ohne Download oder Konto. Wähle eine Saison und übernimm dein Team.', 'land.chooseLater': 'Im Spiel auswählen', 'land.menu': 'Menü und Spielstände', 'land.ideas': 'Karriereideen',
+  'hub.awards': 'Monatswahl', 'hub.manager': 'Manager des Monats', 'hub.signing': 'Neuzugang des Monats', 'hub.voteHint': 'Stimme in einer Karriere der Hall of Fame ab. Eine Stimme pro Kategorie und Monat.', 'hub.err.voted': 'Diese Stimme oder Nominierung ist für diesen Monat festgelegt.', 'hub.voteDone': 'Stimme gezählt.', 'hub.noVotes': 'Noch keine Stimmen.', 'hub.thisMonth': 'Dieser Monat', 'hub.lastMonth': 'Letzter Monat',
+  'hub.records': 'Meine Rekorde', 'hub.bestFinish': 'Beste Ligaplatzierung', 'hub.story': 'Karrierekapitel hinzufügen (optional)', 'hub.replies': 'Antworten', 'hub.replyTo': 'Antwort an', 'hub.noReplies': 'Noch keine Antworten.',
+  'hub.includeTac': 'Meine Taktik zum Import freigeben', 'hub.importTac': 'Taktik in Sammlung speichern', 'hub.tacSaved': 'Unter Taktik gespeichert', 'hub.tacFull': 'Taktikspeicher voll (10/10)',
   'hub.loadFailed': 'Beiträge konnten nicht geladen werden.', 'hub.previous': 'Ältere Beiträge werden angezeigt. Aktualisierung fehlgeschlagen.',
   'hub.tab.clubhouse': 'Vereinsheim', 'hub.welcome': 'Was würdest du an dieser Aufstellung ändern?',
   'hub.invite': 'Frag andere Manager nach ihrer Taktik, entdecke Neuzugänge für die nächste Saison oder hol dir Tipps für deine Startelf.',

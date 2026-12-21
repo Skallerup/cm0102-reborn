@@ -29,6 +29,8 @@ import { compAbbr } from './classic';
 import { regionOfNation, type UiRegion } from './classicOptions';
 import { DEMONYM } from './demonyms';
 import { listDbs } from './customDb';
+import { kickoff } from './kickoff';
+import { markPlay } from './playFlag';
 import { changeCount, type CustomDb } from '../game/dbEdit';
 import { setTheme, modernOn, setStartSkin } from './theme';
 import { ORIGINAL_VERSIONS, type OriginalVersion } from './world';
@@ -155,15 +157,23 @@ export function Frame({ step, version, title, sub, children, onBack, onNext, bac
 export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang: (l: Lang) => void; onHome?: () => void; onGo: (v: LegacyView) => void; onLook: () => void; online?: { onBack: () => void } }) {
   // spillets klassiske skin (:root[data-skin='retro']) gælder også før der er et spil – startskærmene bruger spillets egne knapper og lister
   useEffect(() => { setStartSkin(true); return () => setStartSkin(false); }, []);
-  const [hist, setHist] = useState<{ stack: Step[]; i: number }>({ stack: [online ? 'leagues' : 'menu'], i: 0 });
+  const [entry] = useState(() => online ? null : kickoff());
+  const [hist, setHist] = useState<{ stack: Step[]; i: number }>(entry ? { stack: ['menu', 'leagues'], i: 1 } : { stack: [online ? 'leagues' : 'menu'], i: 0 });
+  useEffect(() => {
+    if (!entry) return;
+    markPlay();
+    const u = new URL(location.href);
+    u.searchParams.delete('play'); u.searchParams.delete('club');
+    history.replaceState(null, '', u);
+  }, [entry]);
   const step = hist.stack[hist.i];
   const go = (s: Step) => setHist((h) => ({ stack: [...h.stack.slice(0, h.i + 1), s], i: h.i + 1 }));
   const back = () => setHist((h) => (h.i > 0 ? { ...h, i: h.i - 1 } : h));
   const onHist = (d: -1 | 1) => setHist((h) => (h.i + d >= 0 && h.i + d < h.stack.length ? { ...h, i: h.i + d } : h));
-  const reset = () => { discard(); if (online) { online.onBack(); return; } setHist({ stack: ['menu'], i: 0 }); };
+  const reset = () => { discard(); preferred.current = undefined; if (online) { online.onBack(); return; } setHist({ stack: ['menu'], i: 0 }); };
   const [deadline, setDeadline] = useState(24);
 
-  const [db, setDbState] = useState<Db>(readDb);
+  const [db, setDbState] = useState<Db>(() => entry?.db ?? readDb());
   const [ver, setVerState] = useState<OriginalVersion>(() => readVer());
   // originalens databasestørrelse (Preferences → Database – ui/dbSize.ts): Normal på telefoner, ellers Maximum
   const [dbSize, setDbSizeState] = useState<DbSize>(readDbSize);
@@ -176,7 +186,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   useEffect(() => () => dropStart(), []);
   // Take Control → det rigtige spil: den midlertidige verden er sluppet (hukommelse), så forløbet må ikke springe tilbage imens
   const launching = useRef(false);
-  const [wanted, setWanted] = useState(!!online);
+  const [wanted, setWanted] = useState(!!online || !!entry);
   const [err, setErr] = useState('');
   const [prog, setProg] = useState<Prog | null>(null);
   // Select League(s): SELECTED = spilbart (første valgte = hovedland), BACKGROUND = landet spilles i baggrunden, men kan ikke styres; ingen af dem = ikke med
@@ -190,6 +200,8 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   const [region, setRegion] = useState('all');
   const [team, setTeam] = useState(0);
   const quick = useRef(false);
+  const requested = useRef(entry?.club);
+  const preferred = useRef<number | undefined>(undefined);
   const file = useRef<HTMLInputElement>(null);
   const hasHist = { back: hist.i > 0, fwd: hist.i < hist.stack.length - 1 };
 
@@ -258,9 +270,14 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     if (!world) return;
     const own = (db === 'original' ? ORIG_LANG_NATION : LANG_NATION)[getLang()];
     const name = world.leagues.some((l) => !l.hidden && world.nations[l.nation]?.name === own) ? own : 'England';
-    const ids = world.nations.findIndex((x) => x.name === name);
+    const target = requested.current;
+    requested.current = undefined;
+    const chosen = target && world.clubs.find(c => (c[1] === target || c[2] === target)
+      && world.leagues.some(l => l.id === c[4] && !l.hidden && l.nation === c[3]));
+    const ids = chosen ? chosen[3] : world.nations.findIndex((x) => x.name === name);
+    preferred.current = chosen ? chosen[0] : undefined;
     setSel(ids >= 0 ? [ids] : []); setBgn([]); setPrep(null); setTeam(0); setNat(-1);
-    if (quick.current) {
+    if (quick.current || chosen) {
       quick.current = false;
       void leaguesDone(world, ids >= 0 ? [ids] : [], [], ids);
     }
@@ -268,7 +285,10 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   }, [world]);
 
   const startNew = () => { quick.current = false; setWanted(true); go('leagues'); };
-  const quickStart = () => { quick.current = true; setWanted(true); };
+  const quickStart = () => {
+    if (world && sel.length) { void leaguesDone(world, sel, bgn, sel[0]); return; }
+    quick.current = true; setWanted(true);
+  };
 
   const leagueNations = useMemo(() => {
     if (!world) return [];
@@ -331,8 +351,14 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
 
   // Select Nationality → Select Team: venter på den midlertidige verden (fremdriftsbjælken viser "Player Initialisation")
   const buildReady = !!bp && bp.done && inSetup();
-  const toTeam = () => { if (buildReady) go('team'); else setWaitTeam(true); };
-  useEffect(() => { if (waitTeam && buildReady) { setWaitTeam(false); go('team'); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [waitTeam, buildReady]);
+  const toTeam = () => {
+    if (!buildReady) { setWaitTeam(true); return; }
+    const id = preferred.current;
+    preferred.current = undefined;
+    go('team');
+    if (id && prep?.clubs.some(c => c.id === id)) pickClub(id);
+  };
+  useEffect(() => { if (waitTeam && buildReady) { setWaitTeam(false); toTeam(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [waitTeam, buildReady]);
   const shownProg: Prog | null = prog ?? (waitTeam && bp && !bp.done ? { label: t('cxs.playerInit'), frac: bp.frac, step: bp.step } : null);
 
   const club = prep?.clubs.find((c) => c.id === team);
@@ -593,6 +619,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     return (
       <Frame {...common} title={t('cxs.title')} sub={t('cxs.enterName')} onBack={reset} backLabel={t('cxs.cancel')} onNext={submit} nextDisabled={!ok}>
         <div className="cxs-form">
+          {preferred.current && <strong>{prep?.clubs.find(c => c.id === preferred.current)?.name}</strong>}
           <label className="cxs-frow"><span>{t('cxs.firstName')}</span><i>:</i><input autoFocus maxLength={24} value={first} onChange={(e) => setFirst(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') document.getElementById('cxs-second')?.focus(); }} data-name="first" /></label>
           <label className="cxs-frow"><span>{t('cxs.secondName')}</span><i>:</i><input id="cxs-second" maxLength={24} value={second} onChange={(e) => setSecond(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} data-name="second" /></label>
         </div>

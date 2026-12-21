@@ -61,6 +61,15 @@
 @keyframes lp-shine { to { background-position: 220% center; } }
 .lp .lp-lead { font-size: clamp(16px, 1.6vw, 19px); color: #c2cbe6; margin: 28px 0 32px; max-width: 560px; }
 .lp-hero-ctas { display: flex; flex-wrap: wrap; gap: 14px; }
+.lp .lp-hero .lp-lead { margin: 16px 0 20px; }
+.lp-kickoff { max-width: 530px; }
+.lp-kickoff label, .lp-kickoff .lp-other { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; font-size: 15px; }
+.lp-kickoff select { flex: 1 1 175px; min-width: 0; max-width: 100%; padding: 10px 12px; font-size: 16px; border: 1px solid #7283bd; border-radius: 8px; color: white; background: #101f49; }
+.lp-kickoff .lp-hero-ctas { margin: 12px 0; gap: 10px; }
+.lp-kickoff .lp-cta { flex: 1 1 164px; justify-content: center; padding: 13px 6px; min-height: 52px; }
+.lp-kickoff .lp-cta + .lp-cta { background: linear-gradient(#acffe8, #54dbc0); color: #042b32; }
+.lp-kickoff .lp-other :is(button,a) { border: 0; background: transparent; padding: 5px 0; color: #e3efff; cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.lp-kickoff :focus-visible { outline: 3px solid white; outline-offset: 3px; }
 .lp-hero-text .lp-donate { margin: 18px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .lp-hero-text .lp-donate a { color: #ffd479; font-weight: 600; white-space: nowrap; }
 .lp-hero-text .lp-donate a:hover { text-decoration: underline; }

@@ -18,6 +18,7 @@ import { useNav } from './core';
 import { isStandalone, installPossible, runInstall, probeInstalled, installedInBrowser, openInstalledApp } from './installTip';
 import { ProfileModal } from './ProfileModal';
 import { NOTIFY_TYPES, notifyStatus, notifyTypeOn, notifyUser, onInstallChange, setNotify, setNotifyType, type NotifyType } from './notify';
+import { replyNotices } from '../online/hub';
 import { SupportBox } from './SupportBox';
 
 const P: Record<string, string> = {
@@ -125,6 +126,15 @@ function checkReplies() {
   const prof = getProfile();
   if (!prof) return;
   checkedReplies = true;
+  void replyNotices().then(r => {
+    if (!('rows' in r) || !r.rows[0]) return;
+    const key = `${RKEY}.club.${prof.pid}`;
+    try {
+      const last = [localStorage.getItem(key) ?? '', localStorage.getItem(`cm0102.replies.read.${prof.pid}`) ?? ''].sort()[1];
+      if (r.rows[0].at > last) notifyUser('CM Reborn', `${t('hub.replies')} · ${r.rows[0].name}`, 'replies');
+      localStorage.setItem(key, r.rows[0].at);
+    } catch { /* privat vindue */ }
+  });
   void listSuggestions('new').then((r) => {
     if (!r) return;
     const mine = r.items.filter((s) => s.pid === prof.pid && s.reply);

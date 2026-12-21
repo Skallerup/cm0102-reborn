@@ -1,5 +1,6 @@
 // Fællesskabets server (api/community.ts) mod en lille Redis-attrap i hukommelsen.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { sharedTactic } from '../api/_lib/sharedTactic';
 
 const store = new Map<string, unknown>();
 const H = (k: string) => (store.get(k) as Record<string, unknown>) ?? (store.set(k, {}), store.get(k) as Record<string, unknown>);
@@ -8,6 +9,7 @@ const Z = (k: string) => (store.get(k) as Map<string, number>) ?? (store.set(k, 
 const L = (k: string) => (store.get(k) as string[]) ?? (store.set(k, []), store.get(k) as string[]);
 
 class FakeRedis {
+  async exists(k: string) { return Number(store.has(k)); }
   async hgetall(k: string) { const h = store.get(k) as Record<string, unknown> | undefined; return h && Object.keys(h).length ? { ...h } : null; }
   async hset(k: string, v: Record<string, unknown>) { Object.assign(H(k), v); return 1; }
   async hget(k: string, f: string) { return (store.get(k) as Record<string, unknown> | undefined)?.[f] ?? null; }
@@ -25,7 +27,10 @@ class FakeRedis {
   async zrem(k: string, m: string) { Z(k).delete(m); return 1; }
   async zrange(k: string, a: number, b: number, o?: { rev?: boolean }) { const arr = [...Z(k).entries()].sort((x, y) => (o?.rev ? y[1] - x[1] : x[1] - y[1])).map((x) => x[0]); return arr.slice(a, b + 1); }
   async zunionstore(dest: string, _n: number, keys: string[]) { const out = new Map<string, number>(); for (const k of keys) for (const [m, s] of Z(k)) out.set(m, (out.get(m) ?? 0) + s); store.set(dest, out); return out.size; }
-  async lrange(k: string, a: number, b: number) { return L(k).slice(a, b + 1); }
+  async lrange(k: string, a: number, b: number) { return L(k).slice(a, b === -1 ? undefined : b + 1); }
+  async lpush(k: string, v: string) { return L(k).unshift(v); }
+  async hmget(k: string, field: string) { return { [field]: await this.hget(k, field) }; }
+  async zscore(k: string, id: string) { return Z(k).get(id) ?? null; }
   async rpush(k: string, ...v: string[]) { L(k).push(...v); return L(k).length; }
   async ltrim() { return 'OK'; }
   async lindex(k: string, i: number) { return L(k)[i] ?? null; }
@@ -53,6 +58,33 @@ beforeAll(async () => {
 });
 
 describe('fællesskab', () => {
+  it('bevarer kapitler, afgrænser månedens stemmer og afleverer svar til den rigtige profil', async () => {
+    const hub = await import('../api/hub');
+    const call = async (data: object, headers = {}) => (await hub.POST(new Request('http://x/api/hub', { method:'POST', body:JSON.stringify(data), headers }))).json();
+    const read = async (op: string) => (await hub.GET(new Request(`http://x/api/hub?op=${op}`))).json();
+    const career = { op: 'hall-share', ...me, title: 'Season', career: 'sim', signing: 'Keeper', summary: { season: 2001 } };
+    const { id } = await call({ ...career, story: 'First' });
+    expect(id).toBeGreaterThan(0);
+    expect((await call({ ...career, story: 'Second' })).id).toBe(id);
+    expect((await call({ ...career, ...other, story: 'Foreign' })).error).toBe('career');
+    const vote = { op:'award', category:'signing', id };
+    expect((await call({ ...vote, ...me })).error).toBe('value');
+    expect((await call({ ...vote, ...other })).ok).toBe(true);
+    expect((await call({ ...vote, ...other })).error).toBe('voted');
+    expect((await call({ ...vote, ...other, category:'manager' })).ok).toBe(true);
+    expect((await read('awards')).signing[0]).toMatchObject({ votes:1, signing:'Keeper' });
+    expect((await read('awards&previous=1')).signing).toEqual([]);
+    expect((await call({ ...career, signing:'Replacement' })).error).toBe('voted');
+    await call({ op:'hall-comment', ...other, id, text:'Hello' });
+    await call({ op:'hall-comment', ...me, id, text:'Thanks', replyTo:0 });
+    const entry = await read(`hall-one&id=${id}`);
+    expect(entry.updates.map((u: { text:string }) => u.text)).toEqual(['Second','First']);
+    expect(entry.comments[1].replyName).toBe('bbbb');
+    expect((await call({op:'replies', ...other})).rows).toMatchObject([{kind:'hall', id, name:'aaaa'}]);
+    expect((await call({op:'replies', ...other, token:'bad'})).error).toBe('auth');
+    await call({op:'admin:hall-hide', id, hidden:true}, {'x-admin-token':'admin-x'});
+    expect((await read('awards')).manager).toEqual([]);
+  });
   it('opretter forslag, finder dubletter og kræver en rigtig profil', async () => {
     expect((await post({ op: 'suggest', ...me, token: 'forkert', title: 'Train set pieces', body: 'Let me train set pieces with the squad.' })).status).toBe(401);
     const a = await post({ op: 'suggest', ...me, title: 'Let me train set pieces', body: 'Corners and free kicks training please.', cat: 'gameplay', lang: 'en' });
@@ -93,6 +125,20 @@ describe('fællesskab', () => {
 });
 
 describe('del dit hold (holdkort)', () => {
+  it('importerer pladser og instruktioner uden spiller-id’er, og afviser ugyldige baner', () => {
+    const raw = {
+      slots: Array.from({length:11}, (_,i) => ({pos:i?'D':'GK', side:'C', x:i*8, y:50})),
+      lineup:[777], captain:777, team:{mentality:4, playmaker:777, targetMan:777},
+      individual:Array.from({length:11}, () => ({cm:{lo:1,hi:2,tb:3,mark:777}, runs:2})),
+    };
+    const plan = sharedTactic(raw);
+    expect(plan?.team.mentality).toBe(4);
+    expect(plan?.individual[1].cm).toEqual({lo:1,hi:2,tb:3});
+    expect(JSON.stringify(plan)).not.toContain('777');
+    expect(sharedTactic(plan)).toEqual(plan);
+    raw.slots[1].x = -1;
+    expect(sharedTactic(raw)).toBeUndefined();
+  });
   const card = { club: 'Chelsea <b>', league: 'Premier League', season: '2001/02', date: '2001-10-05', db: 'original', formation: '4-4-2', pos: 3, pts: 21, note: 'Min første sæson', colors: ['#0a3ea8', 'red; x'], players: Array.from({ length: 14 }, (_, i) => ({ name: `Spiller ${i}`, pos: 'DC', age: 25 + i, stars: 3.5, x: 30 + i, y: 50 })) };
   it('kræver login, renser kortet og begrænser til 11 spillere', async () => {
     expect((await post({ op: 'shareTeam', ...me, token: 'forkert', card })).status).toBe(401);

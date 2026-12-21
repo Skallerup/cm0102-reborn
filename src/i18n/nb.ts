@@ -1,5 +1,9 @@
 // Norsk (bokmål) (oversat af Claude fra dansk/engelsk, 2026-11-07)
 export const nb: Record<string, string> = {
+  'land.instant': 'Spill gratis i nettleseren uten nedlasting eller konto. Velg sesong og ta over laget.', 'land.chooseLater': 'Velg i spillet', 'land.menu': 'Hele menyen og lagrede spill', 'land.ideas': 'Karriereideer',
+  'hub.awards': 'Månedens kåringer', 'hub.manager': 'Månedens manager', 'hub.signing': 'Månedens kjøp', 'hub.voteHint': 'Stem i en karriere i Hall of Fame. Én stemme per kategori hver måned.', 'hub.err.voted': 'Stemmen eller nominasjonen er låst for måneden.', 'hub.voteDone': 'Stemmen er registrert.', 'hub.noVotes': 'Ingen stemmer ennå.', 'hub.thisMonth': 'Denne måneden', 'hub.lastMonth': 'Forrige måned',
+  'hub.records': 'Mine rekorder', 'hub.bestFinish': 'Beste ligaplassering', 'hub.story': 'Legg til et kapittel i karrieren (valgfritt)', 'hub.replies': 'Svar', 'hub.replyTo': 'Svar til', 'hub.noReplies': 'Ingen svar ennå.',
+  'hub.includeTac': 'Del også taktikken min for import', 'hub.importTac': 'Lagre taktikken i samlingen min', 'hub.tacSaved': 'Lagret under Taktikk', 'hub.tacFull': 'Ingen ledige taktikkplasser (10/10)',
   'hub.loadFailed': 'Kunne ikke hente innleggene.', 'hub.previous': 'Viser tidligere innlegg. Oppdateringen mislyktes.',
   'hub.tab.clubhouse': 'Klubbhuset', 'hub.welcome': 'Hva ville du endret i lagoppstillingen?',
   'hub.invite': 'Spør en manager om taktikken, finn din neste signering eller del startelleveren din for å få råd.',

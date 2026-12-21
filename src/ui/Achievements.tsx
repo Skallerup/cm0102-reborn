@@ -35,7 +35,7 @@ export function AchievementsGrid({ unlocked }: { unlocked: Record<string, string
 
 /** Den offentlige profil (åbnes med ?manager=<id>) */
 /** Følg en manager (hans sæsoner og delte karrierer kommer i ens feed under Fællesskab → Feed) */
-function FollowButton({ pid }: { pid: string }) {
+export function FollowButton({ pid }: { pid: string }) {
   const [st, setSt] = useState<{ following: boolean; followers: number } | null>(null);
   const load = () => void followState(pid).then(setSt);
   useEffect(load, [pid]);
