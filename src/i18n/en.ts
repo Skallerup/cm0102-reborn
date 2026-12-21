@@ -1,5 +1,6 @@
 // English
 export const en: Record<string, string> = {
+  'hub.loadFailed': 'Could not load posts.', 'hub.previous': 'Showing earlier posts. The update failed.',
   'hub.tab.clubhouse': 'Clubhouse', 'hub.welcome': 'What would you change in this line-up?',
   'hub.invite': 'Ask a manager how their tactics work, find a signing for your next season or share your eleven for feedback.',
   'hub.allTeams': 'All teams', 'hub.allCareers': 'All careers', 'hub.discuss': 'Discuss this team',

@@ -182,7 +182,9 @@ export async function GET(request: Request) {
     const ids = (await redis.zrange<string[]>(sort, 0, 99, { rev: true })) ?? [];
     const items = (await Promise.all(ids.map((id) => getTeam(Number(id))))).filter((x): x is NonNullable<typeof x> => !!x && (admin || !x.hidden));
     const liked = me ? ((await redis.smembers(`prof:${me}:tmlikes`)) as string[]).map(Number) : [];
-    const out = { items: items.map((x) => ({ ...x, pid: undefined, card: { ...x.card, players: [] }, mine: !!me && x.pid === me })), liked };
+    // Klubhuset tegner den nyeste synlige startellever. Kun det ene offentlige
+    // kort behøver spillerne; undgå et ekstra opslag med alle kommentarer.
+    const out = { items: items.map((x, i) => ({ ...x, pid: undefined, card: i === 0 && sort === 'tm:new' ? x.card : { ...x.card, players: [] }, mine: !!me && x.pid === me })), liked };
     return admin || me ? json(out) : pub(out, 30);
   }
 

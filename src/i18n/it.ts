@@ -1,5 +1,6 @@
 // Italiano
 export const it: Record<string, string> = {
+  'hub.loadFailed': 'Impossibile caricare i post.', 'hub.previous': 'Sono visibili i post precedenti. Aggiornamento non riuscito.',
   'hub.tab.clubhouse': 'Club House', 'hub.welcome': 'Cosa cambieresti in questa formazione?',
   'hub.invite': 'Chiedi a un allenatore come funziona la sua tattica, trova il prossimo acquisto o condividi la tua formazione per ricevere consigli.',
   'hub.allTeams': 'Tutte le squadre', 'hub.allCareers': 'Tutte le carriere', 'hub.discuss': 'Commenta la squadra',

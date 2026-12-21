@@ -1,5 +1,6 @@
 // Klient til fællesskabet (api/community.ts): forslag, stemmer, kommentarer, afstemning og fejlrapporter.
 import { getProfile, rankingAvailable } from './rank';
+import { communityRead } from './communityRead';
 
 export type SgStatus = 'new' | 'considering' | 'planned' | 'progress' | 'released' | 'rejected';
 export const SG_CATS = ['gameplay', 'match', 'transfers', 'ui', 'bug', 'other'] as const;
@@ -65,8 +66,12 @@ export interface TeamCard {
   pos: number; pts: number; note: string; colors: string[]; players: { name: string; pos: string; age: number; stars: number; x: number; y: number }[];
 }
 export interface TeamRow { id: number; name: string; created: string; likes: number; comments: number; card: TeamCard; mine?: boolean }
-export const listTeams = (sort: 'new' | 'top') => get<{ items: TeamRow[]; liked: number[] }>(`teams=${sort}${me()}`);
-export const getTeamCard = (id: number) => get<{ team: TeamRow; comments: { i: number; name: string; text: string; at: string }[]; liked: boolean; mine: boolean }>(`team=${id}${me()}`);
+export async function listTeams(sort: 'new' | 'top', signal?: AbortSignal, publicOnly = false) {
+  const r = await communityRead<{ items: TeamRow[]; liked: number[] }>(`/api/community?teams=${sort}${publicOnly ? '' : me()}`, signal);
+  return Array.isArray(r?.items) && Array.isArray(r.liked) ? r : null;
+}
+export const getTeamCard = (id: number, signal?: AbortSignal) =>
+  communityRead<{ team: TeamRow; comments: { i: number; name: string; text: string; at: string }[]; liked: boolean; mine: boolean } | 'missing'>(`/api/community?team=${id}${me()}`, signal, 'missing');
 export const shareTeam = (card: TeamCard) => post<{ ok: true; id: number }>('shareTeam', { card });
 export const likeTeam = (id: number, on: boolean) => post<{ ok: true }>('teamLike', { id, on });
 export const commentTeam = (id: number, text: string) => post<{ ok: true }>('teamComment', { id, text });

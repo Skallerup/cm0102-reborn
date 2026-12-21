@@ -1,5 +1,6 @@
 // Klient til fællesskabets hub (api/hub.ts): Hall of Fame, databaserettelser, legender, følg/feed, skins og credits.
 import { getProfile, rankingAvailable } from './rank';
+import { communityRead } from './communityRead';
 
 export const hubAvailable = rankingAvailable;
 
@@ -33,8 +34,13 @@ async function post<T = { ok: true }>(op: string, data: Record<string, unknown>)
 const me = () => getProfile()?.pid ?? '';
 
 export const hubConfig = () => get<{ discord: string | null }>('op=config');
-export const listHall = (sort: 'new' | 'top') => get<{ rows: HallRow[] }>(`op=hall&sort=${sort}`);
-export const getHall = (id: number) => get<{ entry: HallRow & { summary: HallSummary | null }; comments: HallComment[]; starred: boolean }>(`op=hall-one&id=${id}&pid=${me()}`);
+export async function listHall(sort: 'new' | 'top', signal?: AbortSignal) {
+  if (!hubAvailable()) return null;
+  const r = await communityRead<{ rows: HallRow[] }>(`/api/hub?op=hall&sort=${sort}`, signal);
+  return Array.isArray(r?.rows) ? r : null;
+}
+export const getHall = (id: number, signal?: AbortSignal) =>
+  communityRead<{ entry: HallRow & { summary: HallSummary | null }; comments: HallComment[]; starred: boolean } | 'missing'>(`/api/hub?op=hall-one&id=${id}&pid=${me()}`, signal, 'missing');
 export const shareCareer = (d: { career: string; title: string; club: string; league: string; db: string; seasons: number; trophies: number; summary: HallSummary }) => post<{ ok: true; id: number }>('hall-share', d);
 export const starHall = (id: number, on: boolean) => post('hall-star', { id, on });
 export const commentHall = (id: number, text: string) => post('hall-comment', { id, text });

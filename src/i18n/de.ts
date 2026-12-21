@@ -1,5 +1,6 @@
 // Deutsch
 export const de: Record<string, string> = {
+  'hub.loadFailed': 'Beiträge konnten nicht geladen werden.', 'hub.previous': 'Ältere Beiträge werden angezeigt. Aktualisierung fehlgeschlagen.',
   'hub.tab.clubhouse': 'Vereinsheim', 'hub.welcome': 'Was würdest du an dieser Aufstellung ändern?',
   'hub.invite': 'Frag andere Manager nach ihrer Taktik, entdecke Neuzugänge für die nächste Saison oder hol dir Tipps für deine Startelf.',
   'hub.allTeams': 'Alle Teams', 'hub.allCareers': 'Alle Karrieren', 'hub.discuss': 'Team diskutieren',

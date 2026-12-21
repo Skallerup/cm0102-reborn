@@ -1,5 +1,6 @@
 // Dansk
 export const da: Record<string, string> = {
+  'hub.loadFailed': 'Kunne ikke hente opslagene.', 'hub.previous': 'Viser tidligere opslag. Opdateringen mislykkedes.',
   'hub.tab.clubhouse': 'Klubhuset', 'hub.welcome': 'Hvad ville du ændre i opstillingen?',
   'hub.invite': 'Spørg en manager om taktikken, find din næste forstærkning eller del din startellever og få råd fra andre.',
   'hub.allTeams': 'Alle hold', 'hub.allCareers': 'Alle karrierer', 'hub.discuss': 'Diskutér holdet',

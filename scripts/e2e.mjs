@@ -1011,13 +1011,29 @@ async function run(look) {
     await page.locator('.modal-head .x').first().click();
     // Fællesskab (kræver fællesskabets server – i en offline e2e er knappen deaktiveret): hubben åbner, og fanen Teams (del dit hold) findes
     if (await page.locator('[data-testid="rs-btn-community"]:not([disabled])').count()) {
+      // En utilgængelig holdliste må ikke blokere karriererne eller kræve genindlæsning.
+      const teamsUrl = /\/api\/community\?teams=new/;
+      const hallUrl = /\/api\/hub\?op=hall&sort=new/;
+      let available = false;
+      await page.route(teamsUrl, r => available
+        ? r.fulfill({ json: { items: [{ id: 1, name: 'E2E', card: { club: 'Test FC', colors: ['#000000', '#ffffff'], players: [{ pos: 'GK', x: 5, y: 50 }] } }], liked: [] } })
+        : r.fulfill({ status: 503 }));
+      await page.route(hallUrl, r => r.fulfill({ json: { rows: [{ id: 1, title: 'E2E', manager: 'Test', club: 'Test FC', seasons: 1, trophies: 0, comments: 0 }] } }));
       await page.locator('[data-testid="rs-btn-community"]').click();
       await page.waitForSelector('[data-testid="cx-community"] .hub-tabs', { timeout: 5000 });
       await page.locator('[data-testid="cx-community"] .clubhouse-lead button').waitFor({ timeout: 5000 });
+      await page.locator('.clubhouse-career').waitFor({ timeout: 5000 });
+      const retry = page.locator('.clubhouse [role=status] button');
+      await retry.waitFor({ timeout: 5000 });
+      available = true;
+      await retry.click();
+      await page.locator('.clubhouse-team .ct-slot').waitFor({ timeout: 5000 });
       await page.locator('.clubhouse-title button').first().click();
       await page.waitForSelector('[data-testid="ct-share"]', { timeout: 5000 });
       await page.locator('.modal-head .x').first().click();
       await page.waitForSelector('[data-testid="cx-community"]', { state: 'detached', timeout: 5000 });
+      await page.unroute(teamsUrl);
+      await page.unroute(hallUrl);
     }
   });
   // Game Options → Save Game (CM 01/02 "Enter File Name"): navngivet gemt spil

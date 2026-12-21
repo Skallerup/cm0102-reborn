@@ -1,5 +1,6 @@
 // Türkçe
 export const tr: Record<string, string> = {
+  'hub.loadFailed': 'Gönderiler yüklenemedi.', 'hub.previous': 'Önceki gönderiler gösteriliyor. Güncelleme başarısız oldu.',
   'hub.tab.clubhouse': 'Kulüp binası', 'hub.welcome': 'Bu kadroda neyi değiştirirdin?',
   'hub.invite': 'Diğer menajerlere taktiklerini sor, gelecek sezon için bir transfer keşfet veya ilk on birini paylaşıp tavsiye al.',
   'hub.allTeams': 'Tüm takımlar', 'hub.allCareers': 'Tüm kariyerler', 'hub.discuss': 'Takımı tartış',

@@ -1,5 +1,6 @@
 // Norsk (bokmål) (oversat af Claude fra dansk/engelsk, 2026-11-07)
 export const nb: Record<string, string> = {
+  'hub.loadFailed': 'Kunne ikke hente innleggene.', 'hub.previous': 'Viser tidligere innlegg. Oppdateringen mislyktes.',
   'hub.tab.clubhouse': 'Klubbhuset', 'hub.welcome': 'Hva ville du endret i lagoppstillingen?',
   'hub.invite': 'Spør en manager om taktikken, finn din neste signering eller del startelleveren din for å få råd.',
   'hub.allTeams': 'Alle lag', 'hub.allCareers': 'Alle karrierer', 'hub.discuss': 'Diskuter laget',

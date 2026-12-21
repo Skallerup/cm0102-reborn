@@ -1,5 +1,6 @@
 // Português (Brasil)
 export const pt: Record<string, string> = {
+  'hub.loadFailed': 'Não foi possível carregar as publicações.', 'hub.previous': 'A mostrar publicações anteriores. A atualização falhou.',
   'hub.tab.clubhouse': 'Clube', 'hub.welcome': 'O que mudarias neste onze?',
   'hub.invite': 'Pergunta a outros treinadores pelas suas táticas, descobre reforços para a próxima época ou partilha o teu onze para receber conselhos.',
   'hub.allTeams': 'Todas as equipas', 'hub.allCareers': 'Todas as carreiras', 'hub.discuss': 'Comentar a equipa',

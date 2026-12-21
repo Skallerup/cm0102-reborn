@@ -106,6 +106,10 @@ describe('del dit hold (holdkort)', () => {
     expect(one.team.card.colors).toEqual(['#0a3ea8', '#888888']); // ugyldig farve erstattes
     expect(one.team.pid).toBeUndefined(); // ingen profil-id udad
     expect(one.mine).toBe(true);
+    const latest = (await get('teams=new')).items[0];
+    expect(latest.card.players).toEqual(one.team.card.players);
+    expect(latest.pid).toBeUndefined();
+    expect(latest.mine).toBe(false);
   });
   it('like, kommentar, rapportering og skjul', async () => {
     const id = 1;

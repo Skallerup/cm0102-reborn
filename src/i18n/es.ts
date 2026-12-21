@@ -1,5 +1,6 @@
 // Español
 export const es: Record<string, string> = {
+  'hub.loadFailed': 'No se pudieron cargar las publicaciones.', 'hub.previous': 'Se muestran publicaciones anteriores. Falló la actualización.',
   'hub.tab.clubhouse': 'El club', 'hub.welcome': '¿Qué cambiarías en esta alineación?',
   'hub.invite': 'Pregunta a otros mánagers por sus tácticas, descubre fichajes para la próxima temporada o comparte tu once para pedir consejo.',
   'hub.allTeams': 'Todos los equipos', 'hub.allCareers': 'Todas las carreras', 'hub.discuss': 'Comentar el equipo',

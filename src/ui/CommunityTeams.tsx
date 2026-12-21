@@ -1,5 +1,5 @@
 // Fællesskab → Hold: del dit holdkort (startelleven på banen) og se andres. Klassisk stil: klubfarver i toppen, bane som i taktikskærmen.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ageOn } from '../game/dates';
 import { cmDatabase } from '../game/newgame';
 import { scoutStars } from '../game/scouting';
@@ -11,6 +11,7 @@ import { commentTeam, deleteTeam, getTeamCard, likeTeam, listTeams, reportTeam, 
 import { getProfile } from '../online/rank';
 import { ProfileGate } from './Community';
 import { Discussion } from './Discussion';
+import { useCommunityRead } from './useCommunityRead';
 import { Modal, Stars, posStr } from './components';
 import { useGame } from './core';
 
@@ -86,17 +87,17 @@ export function TeamCardView({ card, by }: { card: TeamCard; by?: string }) {
 export function TeamsTab({ openId }: { openId?: number }) {
   const g = useGame();
   const [sort, setSort] = useState<'new' | 'top'>('new');
-  const [rows, setRows] = useState<TeamRow[] | null>(null);
-  const [liked, setLiked] = useState<number[]>([]);
+  const { data, setData, status, refresh } = useCommunityRead(listTeams, sort);
+  const rows = data?.items, liked = data?.liked ?? [];
   const [open, setOpen] = useState<number | null>(openId ?? null);
   const [sharing, setSharing] = useState(false);
-  const [tick, setTick] = useState(0);
-  useEffect(() => { setRows(null); void listTeams(sort).then((r) => { setRows(r?.items ?? []); setLiked(r?.liked ?? []); }); }, [sort, tick]);
   const toggle = async (r: TeamRow) => {
     const on = !liked.includes(r.id);
     if ('error' in (await likeTeam(r.id, on))) return;
-    setLiked(on ? [...liked, r.id] : liked.filter((x) => x !== r.id));
-    setRows((cur) => cur?.map((x) => (x.id === r.id ? { ...x, likes: x.likes + (on ? 1 : -1) } : x)) ?? cur);
+    setData(cur => cur && ({
+      liked: on ? [...cur.liked, r.id] : cur.liked.filter(x => x !== r.id),
+      items: cur.items.map(x => x.id === r.id ? { ...x, likes: x.likes + (on ? 1 : -1) } : x),
+    }));
   };
   return (
     <div className="ct-tab">
@@ -109,7 +110,8 @@ export function TeamsTab({ openId }: { openId?: number }) {
         {g && <button className="primary" onClick={() => setSharing(true)} data-testid="ct-share">{t('ct.share')}</button>}
       </div>
       {!g && <div className="muted" style={{ marginBottom: 8 }}>{t('ct.inGame')}</div>}
-      {!rows ? <div className="muted">{t('common.loading')}</div> : rows.length === 0 ? <div className="empty">{t('ct.empty')}</div> : (
+      {status}
+      {!rows ? null : rows.length === 0 ? <div className="empty">{t('ct.empty')}</div> : (
         <div className="ct-list">
           {rows.map((r) => (
             <div key={r.id} className="ct-item">
@@ -129,8 +131,8 @@ export function TeamsTab({ openId }: { openId?: number }) {
           ))}
         </div>
       )}
-      {open !== null && <TeamModal id={open} onClose={() => setOpen(null)} onChanged={() => setTick((x) => x + 1)} />}
-      {sharing && g && <ShareTeamModal g={g} onClose={() => setSharing(false)} onDone={(id) => { setSharing(false); setTick((x) => x + 1); setOpen(id); }} />}
+      {open !== null && <TeamModal id={open} onClose={() => setOpen(null)} onChanged={refresh} />}
+      {sharing && g && <ShareTeamModal g={g} onClose={() => setSharing(false)} onDone={(id) => { setSharing(false); refresh(); setOpen(id); }} />}
     </div>
   );
 }
@@ -168,14 +170,13 @@ export function ShareTeamModal({ g, onClose, onDone }: { g: GameState; onClose: 
 }
 
 export function TeamModal({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
-  const [d, setD] = useState<Awaited<ReturnType<typeof getTeamCard>> | 'missing'>(null);
+  const { data: d, status, refresh: load } = useCommunityRead(getTeamCard, id);
   const [msg, setMsg] = useState('');
-  const load = () => void getTeamCard(id).then((r) => setD(r ?? 'missing'));
-  useEffect(load, [id]);
   const act = async (p: Promise<{ ok: true } | { error: string }>, done?: string) => { const r = await p; setMsg('error' in r ? errText(r.error) : done ?? ''); if (!('error' in r)) load(); return r; };
   return (
     <Modal title={d && d !== 'missing' ? d.team.card.club : t('ct.title')} onClose={onClose} wide>
-      {!d ? <div className="muted">{t('common.loading')}</div> : d === 'missing' ? <div className="empty">{t('ct.missing')}</div> : (
+      {status}
+      {!d ? null : d === 'missing' ? <div className="empty">{t('ct.missing')}</div> : (
         <div className="ct-share ct-conversation">
           <TeamCardView card={d.team.card} by={d.team.name} />
           <div>
