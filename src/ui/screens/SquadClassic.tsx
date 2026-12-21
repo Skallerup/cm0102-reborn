@@ -248,11 +248,7 @@ function ClubSquadList({ cid, players: given }: { cid: number; players?: Player[
         <CxDrop label={t('cl.sq.sortBy')} items={SORTS.map((x) => 'sep' in x ? x : { key: x.key, label: x.label, checked: x.key === sort.key, onClick: () => { setSort(x.key); const v = viewForSort(x.key, INFO); if (v) setView(v); } })} />
       </div>
       <div className="cx-sq-head"><span>{info.label}</span></div>
-      <div className="cx-sq-cols">
-        {/* skiftevis venstre/højre, så sorteringen læses række for række (ejerens ønske 2026-11-10) */}
-        <div className="cx-sq-col">{list.filter((_, i) => i % 2 === 0).map(row)}</div>
-        <div className="cx-sq-col">{list.filter((_, i) => i % 2 === 1).map(row)}</div>
-      </div>
+      <div className="cx-sq-cols cx-sq-ordered">{list.map(row)}</div>
     </div>
   );
 }
@@ -613,11 +609,7 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
           {pick?.empty && !list.length && <div className="cx-exch-none">{pick.empty}</div>}
           {!orig && fil[0] !== 'all' && <div className="cx-sq-filtered">{t('cl.sq.filtered', { filter: t(`cl.sq.f.${fil[0]}`), n: list.length, total: players.length })}</div>}
           {trad ? (
-            <div className="cx-sq-cols">
-              {/* skiftevis venstre/højre, så sorteringen læses række for række (som originalen) */}
-              <div className="cx-sq-col">{list.filter((_, i) => i % 2 === 0).map(row)}</div>
-              <div className="cx-sq-col">{list.filter((_, i) => i % 2 === 1).map(row)}</div>
-            </div>
+            <div className="cx-sq-cols cx-sq-ordered">{list.map(row)}</div>
           ) : <div className="cx-sq-cols one"><div className="cx-sq-col" style={{ minWidth: listWidth }}>
             {attributes ? <div className="cx-sq-row wide cx-sq-colhead cx-sq-attr-head">
               {headers.map(c => <button type="button" key={c.key} className="cx-sq-info" title={'title' in c ? c.title : c.label}

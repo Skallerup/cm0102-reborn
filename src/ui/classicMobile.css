@@ -160,7 +160,6 @@
   .table-scroll { overflow-x: auto; }
   .table-scroll table.grid th:first-child, .table-scroll table.grid td:first-child { position: sticky; left: 0; z-index: 1; background: #1c2260 !important; }
   /* truppen: mindre statusfelter og strimmel, listen ruller vandret i sit panel i de brede visninger */
-  .cx-sq-orig .cx-sq-slots { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .cx-sq-orig .cx-slot, .cx-sq-orig .cx-slot.filled, .cx-sq-orig .cx-slot.bench.filled { height: 22px; font-size: 11px; }
   .cx-sq-orig .cx-sq-head { font-size: 17px; padding: 4px 0 5px; }
   .cx-sq-orig .cx-sq-row { grid-template-columns: 36px 28px minmax(0, 1fr) auto; gap: 0 4px; min-height: 26px; }
@@ -171,6 +170,16 @@
   .cx-sq-cols.one { overflow-x: auto; }
   .cx-sq-cols.one .cx-sq-col { min-width: 560px; }
   .cx-sq-orig:not(.cx-sq-attrs) .cx-sq-cols.one .cx-sq-row { grid-template-columns: 36px 28px minmax(110px, 1fr) repeat(auto-fit, minmax(44px, auto)); }
+}
+
+@media (max-width: 760px) {
+  /* Hold de 11 startpladser samlet. Bænken fordeler den næste række mellem sine egne pladser. */
+  .cx-sq-panel .cx-sq-slots { display: flex; flex-wrap: wrap; gap: 0; }
+  .cx-sq-panel .cx-slot { flex: 1 0 calc(100% / 11); min-width: 0; }
+  .cx-sq-panel .cx-slot.bench { flex-basis: 26px; }
+  /* Statusknappen er mindst 40 px bred og må ikke dække starten af navnet. */
+  .cx-sq .cx-sq-ordered .cx-sq-row { grid-template-columns: 44px 40px minmax(0, 1fr) auto; }
+  .cx-sq-orig .cx-sq-ordered .cx-sq-row { grid-template-columns: 36px 40px minmax(0, 1fr) auto; }
 }
 
 /* tredje gennemløb: startskærmene og titler, ligatabellen */

@@ -1548,6 +1548,9 @@ button.cx-sl-cell:disabled { opacity: 1; cursor: default; }
 /* rækkerne: blå udtagelsesfelt (hvid tekst), rødt Inj-mærke, hvidt navn, positionerne i gult */
 .cx-sq-orig .cx-sq-cols { gap: 0 18px; }
 .cx-sq-orig .cx-sq-col { gap: 1px; }
+/* Lad gitteret fordele spillerne rækkevis, så én og to kolonner læses i samme rækkefølge. */
+.cx-sq-cols.cx-sq-ordered { row-gap: 2px; align-content: start; }
+.cx-sq-orig .cx-sq-cols.cx-sq-ordered { row-gap: 1px; }
 .cx-sq-orig .cx-sq-row { grid-template-columns: 52px 42px minmax(0, 1fr) 34%; gap: 0 6px; min-height: 30px; }
 .cx-sq-orig .cx-sq-head { position: relative; }
 :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-orig .cx-selbtn, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-orig .cx-selbtn.xi, :is(:root[data-skin='retro'], [data-skin-scope='retro']) .cx-sq-orig .cx-selbtn.bench,
