@@ -136,7 +136,8 @@ export function noteContinueStep(step: string): void {
   if (!cur) return;
   cur.tp = Date.now();
   cur.ph = step;
-  if (Date.now() - lastWrite > 2000) write();
+  // Overdragelsen kommer lige efter dagsskiftet. En afbrydelse her stod ellers som 'day'.
+  if (step.startsWith('handoff.') || Date.now() - lastWrite > 2000) write();
 }
 
 /** et gem lykkedes undervejs (game/save.ts) */

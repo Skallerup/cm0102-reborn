@@ -17,7 +17,7 @@ import { cashRound } from './cmTransferBid';
 import { deserializeState, gunzipText, gzSize, serializeBytes, serializeState } from './snapshot';
 import { rng } from './rng';
 import { takeWorkerSave } from './workerSave';
-import { freshStore, guardWrite, handleSaveFailed, handleStorageFull, isQuotaError, isStorageProblem, retry, StorageFullError, type SaveRescue } from './storageGuard';
+import { freshStore, guardWrite, handleSaveFailed, handleStorageFull, isIdbInternalError, isQuotaError, isStorageProblem, retry, StorageFullError, type SaveRescue } from './storageGuard';
 import { legacyExtendedFromText, saveKindFromText, saveKindOf, type SaveKind } from './saveKind';
 import type { GameState, Player } from './types';
 import { cmSlRepairHung } from './cmShortlistGame';
@@ -143,7 +143,17 @@ async function metaBeforeWrite(id: string, manual: boolean, checkCurrent?: () =>
   catch (first) {
     await new Promise(resolve => setTimeout(resolve, retry.delayMs));
     checkCurrent?.();
-    try { return await get<SaveMeta>(`meta:${id}`, freshStore()); }
+    try {
+      try { return await get<SaveMeta>(`meta:${id}`, freshStore()); }
+      catch (second) {
+        // Chrome kan stadig genåbne lageret ved første genforsøg. Kun læsningen
+        // gentages; en ukendt generation må aldrig overskrives.
+        if (!isIdbInternalError(second)) throw second;
+        await new Promise(resolve => setTimeout(resolve, 3 * retry.delayMs));
+        checkCurrent?.();
+        return await get<SaveMeta>(`meta:${id}`, freshStore());
+      }
+    }
     catch (e) {
       checkCurrent?.();
       if (isStorageProblem(e)) {

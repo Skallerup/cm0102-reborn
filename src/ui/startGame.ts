@@ -1,6 +1,6 @@
 // Fælles for startsiderne (moderne Start.tsx og det klassiske nye-spil-flow i ClassicStart.tsx):
 // valg af database, indlæsning af verdenen og oprettelse af spillet i en Web Worker.
-import { createGame, newGamePhaseGroups, type NewGameOptions, type WorldData } from '../game/newgame';
+import { createGame, newGamePhaseGroups, setNewGameProgress, type NewGameOptions, type WorldData } from '../game/newgame';
 import type { GameState, Lang } from '../game/types';
 import { gs, setGame, setSetupGame } from '../game/state';
 import { getLang } from '../i18n';
@@ -226,11 +226,14 @@ export async function workerFailure(e: Event | null, where: string, elapsedMs = 
   if (ev?.filename) parts.push(`at ${String(ev.filename).replace(/^.*\/assets\//, '')}:${ev.lineno ?? 0}:${ev.colno ?? 0}`);
   let stale = false;
   if (ev?.filename) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-      const r = await fetch(String(ev.filename), { method: 'HEAD', cache: 'no-store' });
+      const r = await fetch(String(ev.filename), { method: 'HEAD', cache: 'no-store', signal: controller.signal });
       stale = r.status === 404;
       parts.push(`script ${r.status}${stale ? ' (stale build)' : ''}`);
     } catch (x) { parts.push(`script fetch failed (${(x as Error).message?.slice(0, 60) ?? '?'})`); }
+    finally { clearTimeout(timeout); }
   } else if (!died) {
     const st = await staleBuild();
     if (st) stale = true;
@@ -449,14 +452,19 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
   // (hukommelse) det rigtige spil: databasen behøves ikke længere i hovedtråden (world.ts releaseWorldCaches)
   const put = (g: GameState) => { if (opts.preview) setSetupGame(g); else { setGame(g); releaseWorldCaches(); } };
   const buildLocal = async () => {
+    noteNewGameStep('local-world', 0);
     const data = await full();
     if (signal?.aborted) return;
-    createGame(data, opts);
+    noteNewGameStep('local-build', 0);
+    setNewGameProgress((step, frac, detail) => noteNewGameStep(`local-${detail ?? step}`, frac));
+    try { createGame(data, opts); }
+    finally { setNewGameProgress(null); }
     if (opts.preview) setSetupGame(gs()); else releaseWorldCaches();
   };
   if (typeof Worker === 'undefined' || (sw && localStarts.has(sw))) return buildLocal();
   let got = false;
   try {
+    noteNewGameStep('worker-init', 0);
     // (iPhone 23/11) arbejderen skriver selv det første gem af et lokalt spil (ikke den midlertidige verden eller fællesspil)
     const save = !!local?.save && !opts.preview;
     const first: NewGameJob = sw && !sw.full ? { src: sw.src, opts, save } : { world: world as WorldData, opts, save };

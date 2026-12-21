@@ -45,8 +45,9 @@ it.each(['afbrudt', 'overførselsfejl'])('et gem (%s) og næste kørsel får beg
     start(1);
     if (mode === 'overførselsfejl') await vi.waitFor(() => expect(failed).toBe(true));
     start(2);
-    await vi.waitFor(() => expect(replies.map(m => m.type)).toEqual(['done', 'save', 'done']));
-    expect(replies[1]).toMatchObject({ seq: 1, parts: null });
+    await vi.waitFor(() => expect(replies.map(m => m.type === 'progress' ? m.step : m.type))
+      .toEqual(['handoff.clone', 'done', 'save', 'handoff.clone', 'done']));
+    expect(replies[2]).toMatchObject({ seq: 1, parts: null });
     expect((await import('../src/game/state')).hasGame()).toBe(false);
   } finally { warn.mockRestore(); vi.unstubAllGlobals(); }
 });

@@ -5,6 +5,17 @@ import { isMemoryText, workerFailure } from '../src/ui/startGame';
 describe('workerFailure', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
+  it('et hængende HEAD-opslag må ikke blokere fejlbehandlingen', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal('fetch', (_url: string, {signal}: RequestInit) => new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))));
+      const result = workerFailure({ filename: 'https://x/assets/worker.js' } as ErrorEvent, 'start');
+      await vi.advanceTimersByTimeAsync(5000);
+      expect((await result).text).toContain('script fetch failed');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('arbejderens fil findes ikke længere → stale', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ status: 404 })));
     const r = await workerFailure({ type: 'error', filename: 'https://x/assets/newGameWorker-old.js' } as unknown as Event, '2/3 [fitness] after 6 s, step fitness 17%');

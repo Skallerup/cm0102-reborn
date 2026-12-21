@@ -33,6 +33,20 @@ it('læsefejl er ikke et tomt lager: et nyere gem fra en anden fane må ikke ove
   expect(db.write).not.toHaveBeenCalled();
 });
 
+it.each([false,true])('intern IndexedDB-fejl to gange: kontrollér generationen igen før skrivning (nyere gem: %s)', async newer => {
+  setGame(game());
+  const delay = retry.delayMs;
+  retry.delayMs = 0;
+  const error = new DOMException('Internal error.', 'UnknownError');
+  db.read.mockRejectedValueOnce(error).mockRejectedValueOnce(error).mockResolvedValueOnce(newer ? {seq:9,date:'2002-07-14'} : undefined);
+  try {
+    if (newer) await expect(saveGame()).rejects.toMatchObject({name:'SaveConflictError'});
+    else await saveGame();
+    expect(db.read).toHaveBeenNthCalledWith(3, 'meta:g', 'fresh');
+    expect(db.write).toHaveBeenCalledTimes(newer ? 0 : 1);
+  } finally { retry.delayMs = delay; }
+});
+
 it('gentagen åbningsfejl afviser overskrivning, men tilbyder stadig nødgem', async () => {
   setGame(game());
   const delay = retry.delayMs;

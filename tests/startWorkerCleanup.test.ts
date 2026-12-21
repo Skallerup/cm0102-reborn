@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 const { built, world } = vi.hoisted(() => ({ built: vi.fn(), world: { clubs: [] } }));
-vi.mock('../src/game/newgame', () => ({ createGame: built, newGamePhaseGroups: () => [['base']] }));
+vi.mock('../src/game/newgame', () => ({ createGame: built, setNewGameProgress: vi.fn(), newGamePhaseGroups: () => [['base']] }));
 vi.mock('../src/game/state', () => ({ gs: () => ({}), setSetupGame: vi.fn() }));
 vi.mock('../src/ui/world', () => ({ loadOriginalWorld: async () => world, releaseWorldCaches: vi.fn() }));
 vi.mock('../src/ui/worldFetch', () => ({ applyCommunityEdits: (w: unknown) => w }));
@@ -10,8 +10,26 @@ vi.mock('../src/game/snapshot', () => ({}));
 vi.mock('../src/ui/customDb', () => ({}));
 
 import { createGameAsync, FIRST_MESSAGE_MS, openStartWorld, runPhases } from '../src/ui/startGame';
+import { setNewGameProgress } from '../src/game/newgame';
+import { markNewGame, readInterrupted } from '../src/online/newGameTrace';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+it('lokal oprettelse uden Worker viser den sidste reelle fase og slipper callbacken ved fejl', async () => {
+  const store = new Map<string,string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k), setItem: (k: string, v: string) => store.set(k,v), removeItem: (k: string) => store.delete(k) });
+  vi.stubGlobal('Worker', undefined);
+  markNewGame(true, 'maximum', 'game');
+  built.mockImplementationOnce(() => {
+    vi.mocked(setNewGameProgress).mock.lastCall?.[0]?.('fitness', .17, 'contracts');
+    throw new Error('test');
+  });
+  try {
+    await expect(createGameAsync(world as never, {} as never, () => {})).rejects.toThrow('test');
+    expect(readInterrupted(Date.now()+60_000)?.text).toContain('step local-contracts 17%');
+    expect(setNewGameProgress).toHaveBeenLastCalledWith(null);
+  } finally { markNewGame(false); built.mockClear(); }
+});
 
 class TestWorker {
   onmessage?: (e: MessageEvent) => void;

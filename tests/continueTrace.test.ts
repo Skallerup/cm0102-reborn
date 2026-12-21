@@ -12,10 +12,18 @@ const h = vi.hoisted(() => {
   const fire = (n: string, e: any = {}) => (ev.get(n) ?? []).forEach((f) => f(e));
   return { ls, fire };
 });
-import { continueRunning, endContinue, markContinue, noteContinueDay, noteContinueSaved, readContinueInterrupted } from '../src/online/continueTrace';
+import { continueRunning, endContinue, markContinue, noteContinueDay, noteContinueSaved, noteContinueStep, readContinueInterrupted } from '../src/online/continueTrace';
 
 describe('continueTrace', () => {
   beforeEach(() => { endContinue(); h.ls.clear(); });
+  it('skelner en afbrudt overdragelse fra selve dagsberegningen', () => {
+    markContinue('2026-07-14', true);
+    noteContinueDay('2026-07-15');
+    noteContinueStep('handoff.pack');
+    const text = readContinueInterrupted(Date.now() + 60_000);
+    expect(text).toContain('1 days done');
+    expect(text).toContain('(handoff.pack)');
+  });
   it('knytter kun genindlæsning til den aktuelle kørsel og bruger markøren én gang', () => {
     const ss = new Map<string, string>();
     vi.stubGlobal('sessionStorage', { getItem: (k: string) => ss.get(k), removeItem: (k: string) => ss.delete(k) });

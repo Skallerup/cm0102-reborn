@@ -211,17 +211,22 @@ describe('transfervinduet', () => {
   it('giver besked ved åbning, nedtælling, deadline day og lukning', () => {
     const g = gs();
     const keys = new Set<string>();
-    const start = g.news.length;
+    let latest = g.news[0]?.id ?? -1;
     // et helt vindue (nedtælling → deadline day → lukket) – starter testen midt i et vindue, venter den på det næste
     const want = ['window.closing', 'window.closingTomorrow', 'window.deadlineDay', 'window.closed'];
     for (let i = 0; i < 600; i++) {
       const r = continueGame();
       if (r.match !== undefined) quickPlayUserMatch();
-      for (const n of g.news.slice(0, Math.max(0, g.news.length - start))) if (n.key.startsWith('window.')) keys.add(n.key);
+      // Indbakken har en øvre grænse. Nye beskeder kan erstatte gamle uden at listen vokser.
+      for (const n of g.news) {
+        if (n.id === latest) break;
+        if (n.key.startsWith('window.')) keys.add(n.key);
+      }
+      latest = g.news[0]?.id ?? latest;
       if (want.every((k) => keys.has(k))) break;
     }
-    for (const k of want) expect(keys.has(k)).toBe(true);
-  });
+    for (const k of want) expect(keys, `${g.date}: ${k}`).toContain(k);
+  }, 180_000); // op til et helt transfervindue på delte CI-maskiner
 });
 
 describe('træningslejr', () => {

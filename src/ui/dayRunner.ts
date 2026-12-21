@@ -312,6 +312,7 @@ function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
       void (async () => {
         const t1 = performance.now();
         let g: GameState;
+        if (m.gz) noteContinueStep('handoff.unpack');
         try { g = m.gz ? await deserializeState(new Blob(m.gz)) : m.game!; }
         catch (e) { pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); reject(e); return; }
         if (changed()) { discard(); return; }

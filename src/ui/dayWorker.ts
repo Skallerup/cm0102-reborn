@@ -102,11 +102,13 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
     let pre: GzBytes | undefined;
     let sent = false;
     if (!m.bytes) {
+      post({ type: 'progress', date: gs().date, frac: 0, step: 'handoff.clone' });
       try { post({ type: 'done', result, game: gs(), idx: indexSnapshot() }); sent = true; }
       catch (err) { if (!(err instanceof Error && err.name === 'DataCloneError')) throw err; }
     }
     if (!sent) {
       const g0 = gs();
+      post({ type: 'progress', date: g0.date, frac: 0, step: 'handoff.pack' });
       pre = await serializeBytes(g0, true);
       post({ type: 'done', result, gz: pre, idx: indexSnapshot() });
     }
