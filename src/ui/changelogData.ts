@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.215',
+    date: '2026-12-21',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Ved en midlertidig intern lagerfejl får browseren en ekstra chance for at åbne gemmet. Spilstart kommer hurtigere videre ved et fastlåst fejlopslag, og afbrydelser under spilstart og Fortsæt kan nu spores mere præcist.", en: "The browser retries a temporary internal storage error before saving. A stalled error check no longer holds up game setup, and interruptions during setup and Continue Game are easier to pinpoint." },
+    ],
+  },
+  {
     version: '0.48.214',
     date: '2026-12-21',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
