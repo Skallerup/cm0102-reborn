@@ -614,12 +614,14 @@ ${hiddenClubs.length ? `<h2>Other ${esc(n.name)} clubs with notable players</h2>
     });
   }
   const listGroups = [...new Set(lists.map((l) => l.group))];
-  const listIndex = listGroups.map((gr) => `<h3>${gr}</h3><div class="cols">${lists.filter((l) => l.group === gr && l.rows.length).map((l) => `<a href="/${P}/lists/${l.slug}/">${esc(l.h1.replace(`${conf.game}: `, '').replace(` in ${conf.game}`, ''))}</a>`).join('')}</div>`).join('');
+  let listIndex = listGroups.map((gr) => `<h3>${gr}</h3><div class="cols">${lists.filter((l) => l.group === gr && l.rows.length).map((l) => `<a href="/${P}/lists/${l.slug}/">${esc(l.h1.replace(`${conf.game}: `, '').replace(` in ${conf.game}`, ''))}</a>`).join('')}</div>`).join('');
   // ---------- sovende kæmper: store klubber uden for den bedste række ("cm 01/02 sleeping giants") ----------
   {
     const giants = [...leagues.values()].filter((l) => l.tier >= 2).flatMap((l) => l.clubs.map((c) => ({ c, l })))
       .sort((a, b) => b.c.rep - a.c.rep || b.c.cap - a.c.cap).slice(0, 40);
-    if (giants.length >= 5) emit('lists', {
+    const hasGiants = giants.length >= 5;
+    if (hasGiants) listIndex += `<h3>Clubs</h3><div class="cols"><a href="/${P}/lists/sleeping-giants/">Sleeping giants – big clubs outside the top flight</a></div>`;
+    if (hasGiants) emit('lists', {
       slug: `${P}/lists/sleeping-giants/`,
       title: `${conf.game} Sleeping Giants – Big Clubs Outside the Top Flight${seasonTag} | CM Reborn`,
       h1: `${conf.game} sleeping giants`,

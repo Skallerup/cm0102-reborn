@@ -122,13 +122,27 @@ ${others(l)}`,
       ],
     });
   }
+  // Stabsdatabasens managere kan afvige fra de opdaterede trænernavne på klubsiderne.
+  const managers = [...keep].filter((s) => s.job === 5 && s.url)
+    .sort((a, b) => a.club.localeCompare(b.club, 'en') || a.name.localeCompare(b.name, 'en'));
+  const byInitial = new Map<string, SP[]>();
+  for (const s of managers) {
+    const key = slugify(s.club).match(/^[a-z]/)?.[0].toUpperCase() ?? '0–9';
+    const group = byInitial.get(key) ?? [];
+    group.push(s);
+    byInitial.set(key, group);
+  }
+  const directory = [...byInitial].sort(([a], [b]) => a.localeCompare(b, 'en')).map(([letter, rows]) =>
+    `<details><summary>${letter} (${rows.length})</summary><div class="cols">${rows.map((s) => `<a href="${s.url}">${esc(s.club)} – ${esc(s.name)}</a>`).join('')}</div></details>`).join('\n');
   // hubben
   c.emit('lists', {
     slug: `${P}/staff/`, title: `${game} Staff – Best Coaches, Scouts, Physios${c.original ? '' : ` ${c.season}`} | CM Reborn`, h1: `${game} staff: coaches, scouts and physios`,
     description: `Every coach, scout, physio and assistant manager in ${c.dbName} with their real attributes – the best at each job and the best ones without a club.`,
     crumbs: [c.hubCrumb],
     body: `<p class="lead">${c.staff.length.toLocaleString('en')} non-playing staff from ${c.dbName}: ${c.staff.filter((s) => s.job === 8).length.toLocaleString('en')} coaches, ${c.staff.filter((s) => s.job === 9).length.toLocaleString('en')} scouts, ${c.staff.filter((s) => s.job === 10).length.toLocaleString('en')} physios and ${c.staff.filter((s) => !s.cid).length.toLocaleString('en')} without a club. Their attributes are read straight from the database. <a href="/cm-01-02-staff-guide/">What the staff attributes do →</a></p>
-${ranked.filter((x) => x.rows.length).map(({ l, rows }) => `<h2><a href="/${P}/staff/${l.slug}/">${esc(l.h1.replace(` in ${game}`, ''))}</a></h2>${table(rows.slice(0, 10), l.cols)}`).join('\n')}`,
+${directory ? '<p><a href="#managers">Browse manager profiles by club ↓</a></p>' : ''}
+${ranked.filter((x) => x.rows.length).map(({ l, rows }) => `<h2><a href="/${P}/staff/${l.slug}/">${esc(l.h1.replace(` in ${game}`, ''))}</a></h2>${table(rows.slice(0, 10), l.cols)}`).join('\n')}
+${directory ? `<h2 id="managers">Manager profiles by club</h2><p>Choose the first letter of a club to see its manager in the staff database.</p>${directory}` : ''}`,
   });
   // profiler
   let profiles = 0;
