@@ -7,9 +7,12 @@ vi.mock('../src/ui/world', () => ({ loadOriginalWorld: async () => world, releas
 vi.mock('../src/ui/worldFetch', () => ({ applyCommunityEdits: (w: unknown) => w }));
 vi.mock('../src/online/errors', () => ({ reportError: vi.fn() }));
 vi.mock('../src/game/snapshot', () => ({ deserializeState: vi.fn() }));
-vi.mock('../src/ui/customDb', () => ({}));
+vi.mock('idb-keyval', () => ({ get: vi.fn() }));
+vi.mock('../src/game/storageGuard', () => ({}));
 
-import { createGameAsync, FIRST_MESSAGE_MS, openStartWorld, runPhases } from '../src/ui/startGame';
+import { get } from 'idb-keyval';
+import { emptyDb } from '../src/game/dbEdit';
+import { createGameAsync, FIRST_MESSAGE_MS, loadStartWorld, openStartWorld, runPhases } from '../src/ui/startGame';
 import { setNewGameProgress } from '../src/game/newgame';
 import { deserializeState } from '../src/game/snapshot';
 import { setGame } from '../src/game/state';
@@ -153,6 +156,43 @@ it('reelt arbejde uden procentændring tæller som fremdrift i afbrydelsessporet
     w.send({ type: 'done', gz: new ArrayBuffer(8), saved: null });
     await run;
   } finally { markNewGame(false); }
+});
+
+it('kun en læst liste uden den valgte database må udløse skift til standard', async () => {
+  for (const load of [openStartWorld, loadStartWorld]) {
+    vi.mocked(get).mockRejectedValueOnce(new Error('read failed'));
+    await expect(load('custom:mine', '3.9.68')).rejects.toThrow(t('db.readFailed'));
+    vi.mocked(get).mockResolvedValueOnce([{}]);
+    await expect(load('custom:mine', '3.9.68')).rejects.toThrow(t('db.readFailed'));
+    vi.mocked(get).mockResolvedValueOnce([emptyDb('Anden', 'modern')]);
+    await expect(load('custom:mine', '3.9.68')).resolves.toBeNull();
+    vi.mocked(get).mockResolvedValueOnce(undefined);
+    await expect(load('custom:mine', '3.9.68')).resolves.toBeNull();
+  }
+});
+
+it('en tavs lokal læsning kan prøves igen, og et sent svar starter ikke en ekstra arbejder', async () => {
+  vi.useFakeTimers();
+  const w = new TestWorker();
+  vi.stubGlobal('Worker', class { constructor() { return w; } });
+  const db = emptyDb('Test', 'original', undefined, '3.9.65');
+  const choice = `custom:${db.id}` as const;
+  let late!: (rows: typeof db[]) => void;
+  vi.mocked(get).mockReturnValueOnce(new Promise(resolve => { late = resolve; })).mockResolvedValueOnce([db]);
+  const failed = vi.fn();
+  const first = openStartWorld(choice, '3.9.68').catch(failed);
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect(failed).toHaveBeenCalledWith(new Error(t('db.readFailed')));
+  await first;
+  expect(w.postMessage).not.toHaveBeenCalled();
+  const retry = openStartWorld(choice, '3.9.68');
+  await vi.advanceTimersByTimeAsync(0);
+  w.send({ type: 'slim', slim: world });
+  expect((await retry)?.src).toMatchObject({ custom: db, ver: '3.9.65' });
+  late([{ ...db, name: 'Gammel' }]);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(w.postMessage).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 it('skift af database lukker den gamle arbejder straks uden at starte en lokal indlæsning', async () => {

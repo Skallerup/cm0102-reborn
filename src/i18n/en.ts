@@ -1,5 +1,6 @@
 // English
 export const en: Record<string, string> = {
+  'db.readFailed': 'Your database could not be read on this device. It is still selected. Please try again.',
   'ed.changed': 'The database was changed or deleted. Your change was not saved. Go back to the list and check the latest version.',
   'land.instant': 'Play for free in your browser. No download or account needed. Pick a season and take charge.', 'land.chooseLater': 'Choose in the game', 'land.menu': 'Full menu & saved games', 'land.ideas': 'Career ideas',
   'hub.awards': 'Monthly awards', 'hub.manager': 'Manager of the month', 'hub.signing': 'Signing of the month', 'hub.voteHint': 'Vote in a Hall of Fame career. One vote per category each month.', 'hub.err.voted': 'This vote or nomination is locked for the month.', 'hub.voteDone': 'Vote counted.', 'hub.noVotes': 'No votes yet.', 'hub.thisMonth': 'This month', 'hub.lastMonth': 'Last month',

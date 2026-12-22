@@ -1,5 +1,6 @@
 // Türkçe
 export const tr: Record<string, string> = {
+  'db.readFailed': 'Veritabanın bu cihazda okunamadı. Seçimin korundu. Tekrar dene.',
   'ed.changed': 'Veritabanı değiştirildi veya silindi. Değişikliğin kaydedilmedi. Listeye dön ve en son sürümü kontrol et.',
   'land.instant': 'İndirmeden, hesap açmadan tarayıcıda ücretsiz oyna. Sezonu seç ve takımın başına geç.', 'land.chooseLater': 'Oyunda seç', 'land.menu': 'Menü ve kayıtlı oyunlar', 'land.ideas': 'Kariyer fikirleri',
   'hub.awards': 'Ayın ödülleri', 'hub.manager': 'Ayın menajeri', 'hub.signing': 'Ayın transferi', 'hub.voteHint': 'Şöhretler Salonunda bir kariyere oy ver. Her ay kategori başına bir oy.', 'hub.err.voted': 'Bu ay için oy veya adaylık kesinleşti.', 'hub.voteDone': 'Oyun kaydedildi.', 'hub.noVotes': 'Henüz oy yok.', 'hub.thisMonth': 'Bu ay', 'hub.lastMonth': 'Geçen ay',

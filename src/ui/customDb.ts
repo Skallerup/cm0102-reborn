@@ -4,12 +4,33 @@ import { sanitizeDb, type CustomDb } from '../game/dbEdit';
 import { applyDb } from '../game/dbEdit';
 import type { WorldData } from '../game/newgame';
 import { guardWrite } from '../game/storageGuard';
+import { t } from '../i18n';
 import { loadOriginalWorld, loadWorld } from './world';
 
 const KEY = 'cm-dbs';
 
+// Før opstartsarbejderen er der endnu ingen vagt. Kun en vellykket læsning
+// kan afgøre, om den valgte database er væk. Et sent svar må ikke skifte valg.
+async function readDbs(): Promise<CustomDb[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const rows = await Promise.race([
+      get<CustomDb[]>(KEY),
+      new Promise<never>((_, reject) => { timer = setTimeout(reject, 15_000); }),
+    ]);
+    if (rows === undefined) return [];
+    if (!Array.isArray(rows) || rows.some(d => !d?.id || typeof d.id !== 'string' ||
+      typeof d.name !== 'string' || (d.base !== 'original' && d.base !== 'modern') ||
+      !d.players || !d.clubs || !Array.isArray(d.added))) throw new Error('invalid cm-dbs');
+    return rows;
+  } catch {
+    throw new Error(t('db.readFailed'));
+  } finally { clearTimeout(timer); }
+}
+
+/** Valgfri visningsliste. Brug getDb til en konkret spilstart. */
 export async function listDbs(): Promise<CustomDb[]> {
-  try { return ((await get(KEY)) as CustomDb[] | undefined) ?? []; } catch { return []; }
+  return readDbs().catch(() => []);
 }
 
 export class DbChangedError extends Error {
@@ -51,20 +72,18 @@ export async function deleteDb(id: string, expected: string): Promise<void> {
 }
 
 export async function getDb(id: string): Promise<CustomDb | undefined> {
-  return (await listDbs()).find((d) => d.id === id);
+  return (await readDbs()).find((d) => d.id === id);
 }
 
 export function baseWorld(db: Pick<CustomDb, 'base' | 'ver'>): Promise<WorldData> {
   return db.base === 'original' ? loadOriginalWorld(db.ver ?? '3.9.60') : loadWorld();
 }
 
-/** Grunddatabasen med ændringerne lagt ovenpå (til et nyt spil) */
 /** Udgavens navn til visning ('3.9.60' for gamle databaser) */
 export const dbVerLabel = (d: Pick<CustomDb, 'base' | 'ver'>) => (d.base === 'original' ? d.ver ?? '3.9.60' : '2026/27');
 
-export async function loadCustomWorld(id: string): Promise<WorldData> {
-  const db = await getDb(id);
-  if (!db) throw new Error('database not found');
+/** Brug samme læste udgave til både grunddata og ændringer. */
+export async function loadCustomWorld(db: CustomDb): Promise<WorldData> {
   return applyDb(await baseWorld(db), db);
 }
 

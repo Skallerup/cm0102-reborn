@@ -1,5 +1,6 @@
 // Norsk (bokmål) (oversat af Claude fra dansk/engelsk, 2026-11-07)
 export const nb: Record<string, string> = {
+  'db.readFailed': 'Databasen din kunne ikke leses på denne enheten. Den er fortsatt valgt. Prøv igjen.',
   'ed.changed': 'Databasen er endret eller slettet. Endringen din ble ikke lagret. Gå tilbake til listen og sjekk den nyeste versjonen.',
   'land.instant': 'Spill gratis i nettleseren uten nedlasting eller konto. Velg sesong og ta over laget.', 'land.chooseLater': 'Velg i spillet', 'land.menu': 'Hele menyen og lagrede spill', 'land.ideas': 'Karriereideer',
   'hub.awards': 'Månedens kåringer', 'hub.manager': 'Månedens manager', 'hub.signing': 'Månedens kjøp', 'hub.voteHint': 'Stem i en karriere i Hall of Fame. Én stemme per kategori hver måned.', 'hub.err.voted': 'Stemmen eller nominasjonen er låst for måneden.', 'hub.voteDone': 'Stemmen er registrert.', 'hub.noVotes': 'Ingen stemmer ennå.', 'hub.thisMonth': 'Denne måneden', 'hub.lastMonth': 'Forrige måned',

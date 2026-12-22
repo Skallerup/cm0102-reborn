@@ -1,5 +1,6 @@
 // Dansk
 export const da: Record<string, string> = {
+  'db.readFailed': 'Din database kunne ikke læses på denne enhed. Dit valg er bevaret. Prøv igen.',
   'ed.changed': 'Databasen er ændret eller slettet. Din ændring blev ikke gemt. Gå tilbage til listen, og tjek den nyeste udgave.',
   'land.instant': 'Spil gratis i din browser uden download eller konto. Vælg en sæson, og overtag holdet.', 'land.chooseLater': 'Vælg i spillet', 'land.menu': 'Hele menuen og gemte spil', 'land.ideas': 'Idéer til karrierer',
   'hub.awards': 'Månedens kåringer', 'hub.manager': 'Månedens manager', 'hub.signing': 'Månedens køb', 'hub.voteHint': 'Stem på en karriere i Hall of Fame. Én stemme pr. kategori om måneden.', 'hub.err.voted': 'Denne stemme eller nominering er låst resten af måneden.', 'hub.voteDone': 'Din stemme er talt med.', 'hub.noVotes': 'Ingen stemmer endnu.', 'hub.thisMonth': 'Denne måned', 'hub.lastMonth': 'Sidste måned',

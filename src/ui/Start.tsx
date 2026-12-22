@@ -241,7 +241,12 @@ function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initial
   const [mine, setMine] = useState<CustomDb[]>([]);
   // nyt spil starter øverst ved databasevalget (før scrollede autofokus på navnefeltet forbi det – ejerens fejl 9/11)
   useEffect(() => { if (!ch) window.scrollTo(0, 0); }, []);
-  useEffect(() => { if (!ch) void listDbs().then(setMine); }, [ch]);
+  useEffect(() => {
+    if (ch) return;
+    let live = true;
+    void listDbs().then(rows => { if (live) setMine(rows); });
+    return () => { live = false; };
+  }, [ch, loadAttempt]);
   const customId = db.startsWith('custom:') ? db.slice(7) : '';
   const dbKind = customId ? 'custom' : db;
 

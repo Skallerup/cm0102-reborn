@@ -9,7 +9,7 @@ import type { CMWorld } from '../game/data/cm0102';
 import type { ConvertReport } from '../game/cmConvert';
 import type { LoadJob, NewGameJob, WorldSrc } from './newGameWorker';
 import type { NewGameProgress } from './NewGameLoader';
-import { listDbs, loadCustomWorld } from './customDb';
+import { getDb, loadCustomWorld } from './customDb';
 import { communityEdits, loadOriginalWorld, loadWorld, ORIGINAL_VERSIONS, releaseWorldCaches, withCommunityEdits, type OriginalVersion } from './world';
 import { applyCommunityEdits } from './worldFetch';
 import { iosOrUnknownMobile, newGameSafe, readDbSize, type DbSize } from './dbSize';
@@ -49,10 +49,9 @@ export function writeVer(v: OriginalVersion) { try { localStorage.setItem('cm010
 /** Indlæser databasen (med fællesskabets rettelser) – null, hvis en egen database ikke findes længere */
 export async function loadStartWorld(db: Db, ver: OriginalVersion): Promise<WorldData | null> {
   if (db.startsWith('custom:')) {
-    const id = db.slice(7);
-    const d = (await listDbs()).find((x) => x.id === id);
+    const d = await getDb(db.slice(7));
     if (!d) return null;
-    const w = await loadCustomWorld(id);
+    const w = await loadCustomWorld(d);
     return d.base === 'original' && d.ver && d.ver !== '3.9.60' ? w : withCommunityEdits(w, d.base === 'original' ? 'original' : 'cm');
   }
   // fællesskabets rettelser gælder 3.9.60 (de andre udgaver bruges præcis som originalen)
@@ -63,8 +62,7 @@ export async function loadStartWorld(db: Db, ver: OriginalVersion): Promise<Worl
 /** Hvor databasen kommer fra (arbejderen henter den selv): null, hvis en egen database ikke findes længere */
 export async function startWorldSrc(db: Db, ver: OriginalVersion, size: DbSize = 'maximum'): Promise<WorldSrc | null> {
   if (db.startsWith('custom:')) {
-    const id = db.slice(7);
-    const d = (await listDbs()).find((x) => x.id === id);
+    const d = await getDb(db.slice(7));
     if (!d) return null;
     const v = (d.ver ?? '3.9.60') as OriginalVersion;
     const edits = d.base === 'original' && v !== '3.9.60' ? null : await communityEdits(d.base === 'original' ? 'original' : 'cm');

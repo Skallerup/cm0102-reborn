@@ -179,7 +179,6 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   // originalens databasestørrelse (Preferences → Database – ui/dbSize.ts): Normal på telefoner, ellers Maximum
   const [dbSize, setDbSizeState] = useState<DbSize>(readDbSize);
   const [mine, setMine] = useState<CustomDb[]>([]);
-  useEffect(() => { void listDbs().then(setMine).catch(() => {}); }, []);
   // world = startforløbets lister (slimWorld); hele databasen ligger i arbejderen (startWorld)
   const [world, setWorld] = useState<WorldData | null>(null);
   const startWorld = useRef<StartWorld | null>(null);
@@ -189,6 +188,11 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   const launching = useRef(false);
   const [wanted, setWanted] = useState(!!online || !!entry);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void listDbs().then(rows => { if (live) setMine(rows); });
+    return () => { live = false; };
+  }, [loadAttempt]);
   const [err, setErr] = useState('');
   const [prog, setProg] = useState<Prog | null>(null);
   // Select League(s): SELECTED = spilbart (første valgte = hovedland), BACKGROUND = landet spilles i baggrunden, men kan ikke styres; ingen af dem = ikke med
@@ -246,7 +250,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     { db: 'modern' as Db, ver, big: '2026/27', small: t('cxs.dataModern'), hint: t('db.modernHint'), tag: '' },
     ...mine.map((d) => ({ db: `custom:${d.id}` as Db, ver, big: d.name, small: t('db.customHint', { base: d.base === 'original' ? `${t('db.original')} ${d.ver ?? '3.9.60'}` : t('db.modern'), n: changeCount(d) }), hint: '', tag: '' })),
   ], [mine, ver]);
-  const curOpt = dbOpts.find((o) => o.db === db && (db !== 'original' || o.ver === ver)) ?? dbOpts[0];
+  const curOpt = dbOpts.find((o) => o.db === db && (db !== 'original' || o.ver === ver)) ?? { big: t('cxs.custom'), small: '' };
   const versionLabel = db === 'original' ? ver : db === 'modern' ? '2026/27' : t('cxs.custom');
 
   // databasen hentes, når man vælger Start New Game (trin 2 viser listen, så snart den er klar)
