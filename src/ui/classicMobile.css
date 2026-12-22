@@ -40,20 +40,25 @@
   .cx-side-match > .cx-arrows { display: flex; grid-column: 2 / 4; grid-row: 1; }
   .cx-side-match > .cx-arrows button { grid-row: auto; grid-column: auto; flex: 1; }
   .cx-side-match > .cx-continue { grid-column: 1 / 4; grid-row: 2; }
-  .cx-side-match > .cx-sbtn, .cx-side-match > .cx-drop { grid-row: 3; grid-column: auto; }
+  .cx-side-match > .cx-mt-tac, .cx-side-match > .cx-drop { grid-row: 3; grid-column: auto; }
   .cx-side-match > .cx-side-comp { display: none; }
   .cx-side-match .cx-sbtn { min-height: 38px; font-size: 12px; padding: 2px 4px; }
   .cx-title { padding: 4px 34px; }
   .cx-nlist { max-height: 160px; }
 }
 
-/* liggende telefon (lav højde): sidebjælken som smal skinne til venstre, indholdet til højre – som skrivebordet, bare mindre */
-@media (max-height: 500px) and (orientation: landscape) {
-  /* kampens overskriftsbjælke: styles.css lægger begge hold i kolonne 1 (kun .away flyttes) – det klassiske bræt har ingen .away, så udeholdet lå under hjemmeholdet */
+/* Også på tablet: styles.css flytter kun .away, som det klassiske bræt ikke bruger. */
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
   .cm-board.cx-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; }
   .cm-board.cx-board .cm-team, .cm-board.cx-board .cm-team:nth-child(2) { grid-row: 1; padding-left: 8px; gap: 6px; }
   .cm-board.cx-board .cm-team:nth-child(1) { grid-column: 1; }
   .cm-board.cx-board .cm-team:nth-child(2) { grid-column: 2; }
+}
+/* Lange klubnavne og oversættelser skal blive inden for knappen. */
+.cx-side-match .cx-sbtn { white-space: normal; overflow-wrap: anywhere; }
+
+/* liggende telefon (lav højde): sidebjælken som smal skinne til venstre, indholdet til højre – som skrivebordet, bare mindre */
+@media (max-height: 500px) and (orientation: landscape) {
   .shell.cx { grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .shell.cx .cx-side { grid-row: 1 / -1; grid-column: 1; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 3px; padding: 4px; overflow-x: hidden; overflow-y: auto; border-right: 2px solid #3d50cc; border-bottom: none; }
   .shell.cx .main { grid-row: 1; grid-column: 2; padding: 4px 6px 8px; }
@@ -88,7 +93,7 @@
   .cx-tac-body { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .cx-tac-right { order: -1; }
   .cx-tac-list { height: auto; min-height: 0; max-height: 44vh; }
-  .cx-tac-right .cx-tac-pitch { height: 52vh; min-height: 320px; }
+  .cx-tac-right .cx-tac-pitch { flex: none; aspect-ratio: auto; height: 52vh; min-height: 320px; }
   .cx-tac-row { grid-template-columns: 38px minmax(0, 1fr) 22px 66px 40px; gap: 0 6px; padding-right: 6px; }
   .cx-tac-name { font-size: 15px; } .cx-tac-pos, .cx-tac-tag, .cx-tac-val { font-size: 13px; }
   .cx-tac-slot { min-width: 0; } .cx-tac-nm { font-size: 11px; } .cx-tac-dot { width: 26px; height: 26px; font-size: 12px; }
@@ -96,12 +101,16 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .cx-tac-body { gap: 8px; }
   .cx-tac-form { height: 28px; margin-bottom: 3px; font-size: 18px; }
-  .cx-tac-panes { height: 28px; margin-bottom: 3px; }
-  .cx-tac-list { height: calc(100vh - 150px); min-height: 0; }
-  .cx-tac-right .cx-tac-pitch { height: calc(100vh - 150px); min-height: 0; }
+  .cx-tac-panes { height: auto; margin-bottom: 3px; }
+  /* Undgå at de 20 spillerækker strækker banen ud under knapperne. */
+  .cx-tac-list, .cx-tac-right .cx-tac-pitch { flex: none; height: calc(100vh - 182px); min-height: 180px; }
+  .cx-tac-right .cx-tac-pitch { aspect-ratio: auto; }
   .cx-tac-row { grid-template-columns: 38px minmax(0, 1fr) 22px 60px 40px; gap: 0 6px; padding-right: 6px; }
   .cx-tac-name { font-size: 14px; } .cx-tac-pos, .cx-tac-tag, .cx-tac-val { font-size: 12px; }
   .cx-tac-slot { min-width: 0; } .cx-tac-nm { font-size: 11px; } .cx-tac-dot { width: 24px; height: 24px; font-size: 11px; }
+}
+@media (min-width: 700px) and (max-height: 500px) and (orientation: landscape) {
+  .cx-tac-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 860px) and (min-height: 501px), (max-height: 500px) and (orientation: landscape) {
