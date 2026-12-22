@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.224',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis Gem som kopi mislykkes, kan du prøve igen. Lange navne holdes adskilt i skyen, og genoptagelse beskytter nyere lokale gem og sikkerhedskopier. Et forsinket svar fra Fortsæt kan ikke længere skifte dig tilbage til det gamle spil.", en: "You can retry if Save as copy fails. Cloud saves with long names stay separate, and resuming protects newer local saves and backups. A late Continue result can no longer switch you back to the old game." },
+    ],
+  },
+  {
     version: '0.48.223',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
