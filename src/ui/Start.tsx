@@ -9,7 +9,7 @@ import { preferredCloud, useSaveList, type SaveRow as Row } from './useSaveList'
 import { Select } from './select';
 import { CHALLENGES, challengeClub } from '../game/challenges';
 import type { WorldData } from '../game/newgame';
-import { createGameAsync, hasStoredVer, openStartWorld, readVer, LANG_NATION, ORIG_LANG_NATION, type StartWorld } from './startGame';
+import { createGameAsync, defaultVer, hasStoredVer, openStartWorld, readVer, LANG_NATION, ORIG_LANG_NATION, type StartWorld } from './startGame';
 import { DB_SIZES, dbSizeReason, maxRiskDevice, readDbSize, writeDbSize, type DbSize } from './dbSize';
 import { NewGameLoader, type NewGameProgress } from './NewGameLoader';
 import { setupBots, type BotScope } from '../game/bots';
@@ -290,7 +290,7 @@ function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initial
             <div className="db-ver-h">{t('db.ver.title')}</div>
             {ORIGINAL_VERSIONS.map((v) => (
               <button key={v} role="radio" aria-checked={ver === v} className={`db-opt db-ver-opt ${ver === v ? 'on' : ''}`} onClick={() => setVer(v)}>
-                <b>{v}{v === '3.9.68' ? ` · ${t('db.ver.default')}` : ''}</b><span>{t(`db.ver.${v.replace(/\./g, '')}`)}</span>
+                <b>{v}{v === defaultVer(dbSize) ? ` · ${t('db.ver.default')}` : ''}</b><span>{t(`db.ver.${v.replace(/\./g, '')}`)}</span>
               </button>
             ))}
           </div>

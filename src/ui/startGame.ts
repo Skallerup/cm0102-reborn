@@ -32,10 +32,14 @@ export function readDb(): Db {
   try { const v = localStorage.getItem('cm0102.db'); return v === 'modern' || v?.startsWith('custom:') ? v as Db : 'original'; } catch { return 'original'; }
 }
 export function writeDb(d: Db) { try { localStorage.setItem('cm0102.db', d); } catch { /* ignorer */ } }
-/** Udgaven af den originale database: spillerens eget valg (localStorage) – uden valg 3.9.68 (standard fra 30/11), men 3.9.60 med størrelsen Normal (kun den findes i Normal) */
+/** Minimum (id 'normal') findes kun til 3.9.60. */
+export function defaultVer(size: DbSize): OriginalVersion {
+  return size === 'normal' ? '3.9.60' : '3.9.68';
+}
+/** Spillerens eget valg har forrang for standarden. */
 export function readVer(size: DbSize = readDbSize()): OriginalVersion {
   try { const v = localStorage.getItem('cm0102.dbver'); if ((ORIGINAL_VERSIONS as readonly string[]).includes(v ?? '')) return v as OriginalVersion; } catch { /* ingen lagring */ }
-  return size === 'normal' ? '3.9.60' : '3.9.68';
+  return defaultVer(size);
 }
 export function hasStoredVer(): boolean {
   try { return (ORIGINAL_VERSIONS as readonly string[]).includes(localStorage.getItem('cm0102.dbver') ?? ''); } catch { return false; }
