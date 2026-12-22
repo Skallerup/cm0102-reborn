@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.218',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når du flytter spillere og skifter ud i samme pause, beholder indskifteren den valgte plads og holdet dine instruktioner. OK uden ændringer lader taktikken være.", en: "When you move players and make a substitution in the same break, the substitute takes the chosen position and your instructions are kept. Confirming without edits leaves your tactics alone." },
+      { da: "Nyt spil: Hvis browseren afbryder læsningen, kan du prøve igen. En annulleret opstart arbejder ikke videre i baggrunden.", en: "New game: If the browser interrupts loading, you can try again. A cancelled start no longer retries in the background." },
+    ],
+  },
+  {
     version: '0.48.217',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

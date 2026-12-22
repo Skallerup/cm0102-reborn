@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-22 – Skudt live (v0.48.218): Klassisk kamp: opdatér kladden ved udskiftning og brug den også ved straksretur. 11/11 aktive positioner efter to bytter i begge databaser. 5482a0f4.
+- 2026-12-22 – Skudt live (v0.48.218): Skeln uventet AbortError fra brugerstop, frigiv lyttere og undgå nyt job efter annullering. Fire regressionsprøver. 534e9caa.
 - 2026-12-22 – Skudt live (v0.48.217): Fortsæt: stop tavs dagarbejder efter 120 synlige sekunder. Kassér sene svar, frigør kø ved spilskifte og afvis ventende dobbeltklik efter fejl. dee8a717.
 - 2026-12-22 – Skudt live (v0.48.217): Mobil: PenaltyTakers og OldBidPanel bruger samme rækkeorden i én og to kolonner. 56 browserkontroller i Chromium og WebKit. e2de8d6a.
 - 2026-12-22 – Skudt live (v0.48.217): Nyt spil: håndhæv tidsgrænsen for databasehentning før første byte og for fejltjek af forside og script. Tre tavse forløb genskabt. 659bb734.
