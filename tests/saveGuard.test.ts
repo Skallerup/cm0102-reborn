@@ -97,6 +97,25 @@ describe('gem-vagten', () => {
   const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
   const game = (date: string, name: string) => ({ id: 'g', date, manager: { name }, players: {}, clubs: {}, fixtures: {}, rng: 42 });
   const fileOf = (date: string, name: string) => new Blob([JSON.stringify(game(date, name))]);
+  it('Gem som kopi efter en konflikt: arbejderens gamle id må ikke følge med i lokale eller uploadede bytes', async () => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    const { offerWorkerSave, sealWorkerSave, dropWorkerSave } = await import('../src/game/workerSave');
+    const { serializeBytes, deserializeState } = await import('../src/game/snapshot');
+    db.m.clear();
+    const upload = vi.fn();
+    save.setCloudHook(upload);
+    try {
+      setGame({ ...game('2001-10-07', 'A'), options: { mode: 'authentic' } } as ReturnType<typeof gs>);
+      offerWorkerSave(gs(), Promise.resolve(await serializeBytes(gs())));
+      sealWorkerSave();
+      const { id } = await save.saveAsCopy();
+      expect(id).not.toBe('g');
+      expect((await save.readSave(id))?.id).toBe(id);
+      expect((await deserializeState(upload.mock.calls[0][1])).id).toBe(id);
+      expect(db.m.has('meta:g')).toBe(false);
+    } finally { dropWorkerSave(); save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
   const legacy = () => new Blob([JSON.stringify({
     ...game('2001-10-07', 'A'), dbKind: 'cm0102', dbYear: 2001, cmSaveVer: 1,
     clubs: { 1: { id: 1, name: 'Test', short: 'T', stadium: 'T Stadium', seats: 120000 } },

@@ -7,14 +7,15 @@ import { getVersion, gs, hasGame } from './state';
 import type { GzBytes } from './snapshot';
 import type { GameState } from './types';
 
-type Offer = { g: GameState; bytes: Promise<GzBytes | null>; sealed: number | null };
+type Offer = { g: GameState; id: string; bytes: Promise<GzBytes | null>; sealed: number | null };
 let offer: Offer | null = null;
 /** hvor længe et gem højst venter på arbejderens bytes (ellers serialiserer hovedtråden selv) */
 const WAIT_MS = 30_000;
 
 /** kørslens spil er lagt ind (setGame) – arbejderens bytes for det kommer senere */
 export function offerWorkerSave(g: GameState, bytes: Promise<GzBytes | null>): void {
-  offer = { g, bytes, sealed: null };
+  // "Gem som kopi" skifter id på samme objekt uden en notify().
+  offer = { g, id: g.id, bytes, sealed: null };
 }
 
 /** kørslen er færdig, og skærmen har fået sine notify'er: fra nu af gør en ny notify() (en ændring) bytes ubrugelige */
@@ -24,7 +25,7 @@ export function sealWorkerSave(): void {
 
 export function dropWorkerSave(): void { offer = null; }
 
-const fresh = (o: Offer, g: GameState) => o.sealed !== null && hasGame() && gs() === g && o.g === g && getVersion() === o.sealed;
+const fresh = (o: Offer, g: GameState) => o.sealed !== null && hasGame() && gs() === g && o.g === g && o.id === g.id && getVersion() === o.sealed;
 
 /** arbejderens bytes for `g`, hvis de stadig svarer til spillet (venter på dem, hvis de er undervejs) – ellers null (gem selv) */
 export async function takeWorkerSave(g: GameState): Promise<GzBytes | null> {
