@@ -120,6 +120,10 @@ async function listSaves(uid: string): Promise<SaveRec[]> {
   return Object.values(all).map((v) => (typeof v === 'string' ? JSON.parse(v) : v) as SaveRec).sort((a, b) => b.saved.localeCompare(a.saved));
 }
 
+function saveConflict({ url: _url, ...current }: SaveRec) {
+  return json({ error: 'conflict', current }, 409);
+}
+
 // ---------- upload af gemte spil direkte til Blob ----------
 
 async function upload(request: Request) {
@@ -282,8 +286,7 @@ export async function POST(request: Request) {
       if (cloudConflict(old, rec, !!(m as { force?: unknown }).force)) {
         // Et gentaget kald kan nu pege på en backup fra første forsøg.
         if (!saves.some(s => s.url === url)) await del(url).catch(() => {});
-        const { url: _u, ...current } = old!;
-        return json({ error: 'conflict', current }, 409);
+        return saveConflict(old!);
       }
       // rullende backup: det forrige gem bliver `<id>~prev` (højst én; den ældre backup slettes)
       const prevId = rec.id + PREV;
@@ -299,6 +302,13 @@ export async function POST(request: Request) {
       const drop = [keep ? oldPrev?.url : old?.url, ...gone.map(s => s.url)]
         .filter((u): u is string => !!u && u !== url && u !== keep?.url && !remaining.some(s => s.url === u));
       if (drop.length) await del(drop).catch(() => {});
+      // En anden enhed kan have slettet eller erstattet filen efter hset.
+      // Kvittér kun for den konkrete hovedfil i det afsluttende opslag.
+      const active = remaining.find(s => s.id === rec.id && !s.prev);
+      if (active && cloudConflict(active, rec)) return saveConflict(active);
+      if (!active || active.url !== url || active.date !== rec.date || active.seq !== rec.seq) {
+        return json({ error: 'save-changed' }, 409);
+      }
       return json({ ok: true, saves: remaining });
     }
     case 'save-delete': {

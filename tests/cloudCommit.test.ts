@@ -76,6 +76,37 @@ it('et forsinket genforsøg må ikke slette filen bag den aktuelle backup', asyn
   expect(fake.del).toHaveBeenCalledWith(url('afvist'));
 });
 
+it.each(['sletning', 'samme løbenummer', 'nyere'] as const)('afviser kvittering ved samtidig ændring før slutkontrollen: %s', async change => {
+  const write = fake.hset;
+  const hook = vi.spyOn(fake, 'hset').mockImplementationOnce(async (key, data) => {
+    await write(key, data);
+    if (change === 'sletning') {
+      const deleted = await POST(new Request('https://test.invalid/api/account?op=save-delete', {
+        method: 'POST', headers: { authorization: 'Bearer test' }, body: JSON.stringify({ id: 'g', listedUrl: url('A') }),
+      }));
+      expect(deleted.ok).toBe(true);
+    } else {
+      expect((await commit('g', 'B', change === 'nyere' ? 2 : 1)).ok).toBe(true);
+    }
+  });
+  try {
+    const response = await commit('g', 'A', 1);
+    expect(response.status).toBe(409);
+    const result = await response.json();
+    expect(result.error).toBe(change === 'nyere' ? 'conflict' : 'save-changed');
+    if (change === 'nyere') {
+      expect(result.current).toMatchObject({ id: 'g', seq: 2 });
+      expect(result.current).not.toHaveProperty('url');
+    }
+    if (change === 'sletning') expect(read('g')).toBeNull();
+    else {
+      expect(read('g').url).toBe(url('B'));
+      expect(read('g~prev').url).toBe(url('A'));
+      expect(fake.del).not.toHaveBeenCalled();
+    }
+  } finally { hook.mockRestore(); }
+});
+
 it('roterer en markeret backup og fjerner den sammen med det ældste gem ved pladsmangel', async () => {
   for (const [i, file] of ['A', 'B', 'C'].entries()) await commit('g', file, i + 1);
   expect(read('g~prev')).toMatchObject({ url: url('B'), prev: true });
