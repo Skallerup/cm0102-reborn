@@ -2,14 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SaveMeta } from '../src/game/save';
 
 const stubs = vi.hoisted(() => ({
-  sid: 'a', upload: vi.fn(), conflict: vi.fn(), clear: vi.fn(), saveGame: vi.fn(),
+  sid: 'a', upload: vi.fn(), conflict: vi.fn(), clear: vi.fn(), saveGame: vi.fn(), clearConflict: vi.fn(),
   enqueue: null as unknown as (meta: SaveMeta, blob: Blob, force: boolean, target?: (sid: string) => boolean, receipt?: (ok: boolean) => void) => boolean,
 }));
 vi.mock('../src/game/save', () => ({
   setCloudHook: (fn: typeof stubs.enqueue) => {
     stubs.enqueue = (meta, blob, force, target = () => true, receipt) => fn(meta, blob, force, target, receipt);
   },
-  saveGame: stubs.saveGame, saveConflictId: () => null, clearCloudForce: stubs.clear, reportSaveConflict: stubs.conflict,
+  saveGame: stubs.saveGame, saveConflictId: () => null, clearCloudConflict: stubs.clearConflict, clearCloudForce: stubs.clear, reportSaveConflict: stubs.conflict,
   SaveConflictError: class {},
 }));
 vi.mock('../src/online/account', () => ({
@@ -111,6 +111,18 @@ it('en gammel konflikt må ikke fjerne den nye kontos første gem', async () => 
   expect(stubs.upload.mock.calls.map(([m]) => m.id)).toEqual(['første', 'ny']);
 });
 
+it('en sen konflikt må heller ikke kassere den næste karrieres gem på samme konto', async () => {
+  const { CloudConflictError } = await import('../src/online/account');
+  await import('../src/online/cloudSync');
+  const first = Promise.withResolvers<void>();
+  stubs.upload.mockReturnValueOnce(first.promise);
+  stubs.enqueue(meta('gammel'), new Blob(), true);
+  stubs.enqueue(meta('ny'), new Blob(), true);
+  first.reject(new CloudConflictError({ ...meta('gammel'), device: '', size: 1 }));
+  await first.promise.catch(() => {});
+  expect(stubs.upload.mock.calls.map(([m]) => m.id)).toEqual(['gammel', 'ny']);
+});
+
 it('kontoskift nulstiller status og tidsgrænse, selv hvis den nye konto kun bruger autogem', async () => {
   const { cloudState } = await import('../src/online/cloudSync');
   stubs.enqueue(meta('første'), new Blob(['A']), true);
@@ -121,6 +133,7 @@ it('kontoskift nulstiller status og tidsgrænse, selv hvis den nye konto kun bru
   stubs.sid = 'b';
   window.dispatchEvent(new Event('cm-account'));
   expect(onChange).toHaveBeenCalledOnce();
+  expect(stubs.clearConflict).toHaveBeenCalledOnce();
   expect(cloudState()).toBe('idle');
   stubs.enqueue(meta('ny'), new Blob(['C']), false);
   expect(stubs.upload.mock.calls.map(([m]) => m.id)).toEqual(['første', 'ny']);

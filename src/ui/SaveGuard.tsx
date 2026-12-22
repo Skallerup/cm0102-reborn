@@ -19,7 +19,10 @@ export function SaveGuard() {
   const [fail, setFail] = useState('');
   useEffect(() => tabLock.onInactive(() => setInactive(true)), []);
   useEffect(() => {
-    const f = (e: Event) => setConflict((e as CustomEvent<SaveConflictError>).detail);
+    const f = (e: Event) => {
+      setConflict((e as CustomEvent<SaveConflictError | null>).detail);
+      setBusy(false); setFail('');
+    };
     window.addEventListener('cm-save-conflict', f);
     return () => window.removeEventListener('cm-save-conflict', f);
   }, []);
@@ -39,12 +42,16 @@ export function SaveGuard() {
     setBusy(true); setFail('');
     try {
       const save = await import('../game/save');
+      const current = () => save.currentConflict(conflict) && !tabLock.isInactive();
       if (conflict.where === 'cloud') {
         const acc = await import('../online/account');
+        if (!current()) return;
         const s = (await acc.cloudSaves()).find((x) => x.id === c.id);
+        if (!current()) return;
         if (!s) throw new Error('missing');
-        await save.storeSave(s, await acc.downloadCloudSave(s), { current: () => acc.currentCloudSave(s) });
+        await save.storeSave(s, await acc.downloadCloudSave(s), { current: () => current() && acc.currentCloudSave(s) });
       }
+      if (!current()) return;
       save.rememberLast({ kind: 'local', id: c.id });
       location.reload();
     } catch (e) { setFail(String((e as Error)?.message ?? e)); setBusy(false); }
@@ -53,8 +60,8 @@ export function SaveGuard() {
     setBusy(true); setFail('');
     try {
       const save = await import('../game/save');
+      if (!save.currentConflict(conflict) || tabLock.isInactive()) return;
       await save.saveAsCopy();
-      setConflict(null);
       await askNotice(t('guard.copySaved'));
     } catch (e) { setFail(String((e as Error)?.message ?? e)); }
     setBusy(false);

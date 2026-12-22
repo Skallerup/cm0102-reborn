@@ -1,7 +1,7 @@
 // Gemte spil i skyen: uploades ved "Gem spil" og når man afslutter, ellers højst hvert 5. minut under spillet.
 // (5/12, datatab ved 2 faner) skyen afviser et ældre gem over et nyere (409, api/_lib/saveGuard.ts): spilleren får valget (ui/SaveGuard.tsx),
 // og der uploades ikke mere for det spil, før valget er truffet.
-import { clearCloudForce, reportSaveConflict, saveConflictId, SaveConflictError, saveGame, setCloudHook, type CloudReceipt, type SaveMeta } from '../game/save';
+import { clearCloudConflict, clearCloudForce, reportSaveConflict, saveConflictId, SaveConflictError, saveGame, setCloudHook, type CloudReceipt, type SaveMeta } from '../game/save';
 import { CloudConflictError, getAccount, uploadCloudSave } from './account';
 
 export type CloudState = 'idle' | 'saving' | 'saved' | 'error';
@@ -27,6 +27,7 @@ function accountChanged() {
     session.queued?.receipt?.(false);
     session.queued = undefined;
     session = undefined;
+    clearCloudConflict();
     notify();
   }
   return sid;
@@ -52,9 +53,12 @@ async function run(owner: Session, meta: SaveMeta, blob: Blob, receipt?: CloudRe
     if (session !== owner) return;
     owner.state = 'error';
     if (e instanceof CloudConflictError) {
-      owner.queued?.receipt?.(false);
-      owner.queued = undefined;
-      reportSaveConflict(new SaveConflictError('cloud', e.current), meta.id);
+      if (owner.queued?.meta.id === meta.id) {
+        owner.queued.receipt?.(false);
+        owner.queued = undefined;
+      }
+      const sid = owner.sid;
+      reportSaveConflict(new SaveConflictError('cloud', e.current), meta.id, () => getAccount()?.sid === sid);
     }
   }
   owner.receipt = undefined;

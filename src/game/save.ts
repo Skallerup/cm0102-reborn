@@ -10,7 +10,7 @@ import { get, keys, update } from 'idb-keyval';
 import { deleteSaveData, PREV_SUFFIX, readSaveBlob, readSaveVersion, sweepSaveChunksOnce, writeSave } from './saveStore';
 import { tabInactive, tabLock, TabInactiveError } from './tabLock';
 import { ensureCmOfficials } from './cmOfficials';
-import { gs, hasGame, setGame, onGameSwitch, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
+import { gs, hasGame, setGame, onGameSwitch, subscribe, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
 import { splitReserves } from './reserves';
 import { cmCupName, cmLeagueRules, cmPlayoffRules } from './cmCalendar';
 import { cashRound } from './cmTransferBid';
@@ -79,11 +79,32 @@ export class SaveConflictError extends Error {
   constructor(where: 'local' | 'cloud', current: SaveMeta & { device?: string }) { super(`save-conflict-${where}`); this.name = 'SaveConflictError'; this.where = where; this.current = current; }
 }
 /** afvist gem venter på spillerens valg: autogemmet og skyen holder pause for dette id */
-let conflictId: string | null = null;
-export const saveConflictId = () => conflictId;
-export function reportSaveConflict(e: SaveConflictError, id: string) {
-  conflictId = id;
+let conflict: { id: string; error: SaveConflictError; current: () => boolean; off: () => void } | undefined;
+function showConflict(e: SaveConflictError | null) {
   try { window.dispatchEvent(new CustomEvent('cm-save-conflict', { detail: e })); } catch { /* ingen window */ }
+}
+function clearConflict() {
+  if (!conflict) return;
+  conflict.off();
+  conflict = undefined;
+  showConflict(null);
+}
+export function clearCloudConflict() {
+  if (conflict?.error.where === 'cloud') clearConflict();
+}
+export function saveConflictId() {
+  if (conflict && !conflict.current()) clearConflict();
+  return conflict?.id ?? null;
+}
+export const currentConflict = (e: SaveConflictError) => conflict?.error === e && conflict.current();
+export function reportSaveConflict(e: SaveConflictError, id: string, account?: () => boolean) {
+  // Svar på et tidligere spil kan komme efter næste spil er åbnet. En
+  // skykonflikt må heller ikke fortrænge en uafklaret lokal konflikt.
+  const current = () => hasGame() && (gs().id === id || id.startsWith(gs().id + '~')) && (!account || account());
+  if (!current() || (e.where === 'cloud' && (e.current?.id !== id || conflict?.error.where === 'local'))) return;
+  conflict?.off();
+  conflict = { id, error: e, current, off: subscribe(() => { if (!current()) clearConflict(); }) };
+  showConflict(e);
 }
 /** (skyen) næste upload for id må overskrive – nulstilles af cloudSync efter et vellykket upload */
 export const takeCloudForce = (id: string) => cloudForce.get(id)?.() ?? false;
@@ -95,7 +116,7 @@ const rotatePrev = (date: string) => (oldMeta: unknown, prevMeta: unknown) => {
   return !p || Date.now() - (p.rot ?? 0) > PREV_EVERY_MS || o.date > date;
 };
 /** Kun til tests */
-export function resetSaveGuard() { known.clear(); cloudForce.clear(); conflictId = null; }
+export function resetSaveGuard() { known.clear(); cloudForce.clear(); clearConflict(); }
 
 /** id'et for et navngivet gemt spil */
 export function namedSaveId(gameId: string, name: string) {
@@ -233,7 +254,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   let seq: number | undefined;
   let checked: SaveMeta | undefined;
   if (!name) {
-    if (conflictId === id) throw new SaveConflictError('local', (await getSaveMeta(id)) ?? meta0);
+    if (saveConflictId() === id) throw new SaveConflictError('local', (await getSaveMeta(id)) ?? meta0);
     const stored = await metaBeforeWrite(id, !!opts?.cloud, checkCurrent, () => rescueOf(g,
       { ...meta0, kind: saveKindOf(g), ext: extOf(g), seq: (known.get(id)?.seq ?? 0) + 1 }, parts, !!opts?.cloud, target));
     checkCurrent();
@@ -514,7 +535,7 @@ export async function flushAutosave() {
   }
   if (!dirty || IN_DAY.on || Date.now() < fullUntil) return;
   // (5/12) spillet er åbnet i en anden fane, eller et nyere gem venter på spillerens valg: intet autogem
-  if (tabInactive() || (conflictId && conflictId === gs().id)) return;
+  if (tabInactive() || saveConflictId() === gs().id) return;
   dirty = false;
   const game = gs(), id = game.id;
   savingGame = game;
@@ -538,12 +559,12 @@ export async function flushForReload(onReady?: (safe: () => boolean) => void): P
       try { await Promise.all(active); } catch { return false; }
     }
     if (saving) await saving;
-    if (!same() || IN_DAY.on || conflictId === game.id) return false;
+    if (!same() || IN_DAY.on || saveConflictId() === game.id) return false;
     await flushAutosave();
   }
   const epoch = writeEpoch;
   const safe = () => same() && epoch === writeEpoch && (!local ||
-    (!dirty && !saving && !writes.get(game)?.size && !IN_DAY.on && conflictId !== game.id));
+    (!dirty && !saving && !writes.get(game)?.size && !IN_DAY.on && saveConflictId() !== game.id));
   if (!safe()) return false;
   onReady?.(safe);
   return true;
@@ -1054,7 +1075,7 @@ export async function saveAsCopy(): Promise<SaveMeta> {
   const g = gs();
   const old = g.id;
   g.id = `${old.split('~')[0]}-c${Date.now().toString(36)}`;
-  if (conflictId === old) conflictId = null;
+  clearConflict();
   known.set(g.id, { seq: 0 });
   tabLock.claim(g.id);
   return saveGame({ cloud: true });
@@ -1072,7 +1093,7 @@ export async function restorePrev(id: string, blob?: Blob, current?: () => boole
   const b = blob ?? await readSaveBlob(id + PREV_SUFFIX);
   if (!b) return false;
   if (!(await loadGameFromBlob(b, id, { force: true, current, target }))) return false;
-  if (conflictId === id) conflictId = null;
+  if (saveConflictId() === id) clearConflict();
   await saveGame({ cloud: true, target });
   return true;
 }

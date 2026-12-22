@@ -22,6 +22,38 @@ afterEach(async () => {
   dropWorkerSave(); setCloudHook(null); resetSaveGuard(); vi.clearAllMocks(); db.read.mockReset();
 });
 
+it('en vist skykonflikt tilhører kun sin oprindelige konto og karriere', async () => {
+  const save = await import('../src/game/save');
+  setGame(game());
+  const meta = { id: 'g', manager: 'A', club: '', date: '2002-06-21', saved: '2026-12-22' };
+  const cloud = new save.SaveConflictError('cloud', meta);
+  let same = true;
+  save.reportSaveConflict(cloud, 'g', () => same);
+  expect(save.saveConflictId()).toBe('g');
+  same = false;
+  expect(save.saveConflictId()).toBeNull();
+  await saveGame({ cloud: true });
+  same = true;
+  save.reportSaveConflict(cloud, 'g', () => same);
+  adoptDayGame({ ...gs(), date: '2002-06-21' });
+  expect(save.saveConflictId()).toBe('g');
+  setGame({ ...game(), id: 'other' });
+  expect(save.saveConflictId()).toBeNull();
+  save.reportSaveConflict(cloud, 'g', () => same);
+  expect(save.saveConflictId()).toBeNull();
+});
+
+it('et kontoskift må ikke frigive en reel lokal konflikt', async () => {
+  const save = await import('../src/game/save');
+  setGame(game());
+  db.read.mockResolvedValue({ id: 'g', seq: 5, date: '2002-06-24' });
+  await expect(saveGame()).rejects.toBeInstanceOf(save.SaveConflictError);
+  save.clearCloudConflict();
+  expect(save.saveConflictId()).toBe('g');
+  await autosaveNow();
+  expect(db.write).not.toHaveBeenCalled();
+});
+
 it.each(['manuel', 'navngivet', 'forsinket', 'dagsskift', 'uden login', 'skriver'])('skift før uploadkøen: %s gem forbliver lokalt', async phase => {
   let session = phase === 'uden login' ? undefined : 'a';
   const cloud = vi.fn();
