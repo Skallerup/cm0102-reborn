@@ -46,10 +46,20 @@ export function createTabLock(env: TabLockEnv) {
         let done!: () => void;
         const held = new Promise<void>((r) => { done = r; });
         release = done;
-        env.locks.request(`cm-game-${id}`, { steal: true }, () => held).catch(() => {
-          // låsen blev stjålet af en anden fane (AbortError) – men kun hvis vi stadig har dette spil åbent
-          if (release === done) lose(id);
-        });
+          // Afvist adgang før tildeling er ikke en overtagelse. Brug da
+          // kanal/lager som uden Web Locks. En stjålet lås kan give
+          // AbortError allerede inden browseren når at kalde os.
+          let granted = false;
+          try {
+            env.locks.request(`cm-game-${id}`, { steal: true }, () => {
+              granted = true;
+              return held;
+            }).catch(error => {
+              if (release !== done) return;
+              if (granted || error?.name === 'AbortError') lose(id);
+              else release = null;
+            });
+          } catch { release = null; }
       }
     },
     /** spillet lukkes i denne fane (ny/anden indlæsning) – frigiv låsen */
