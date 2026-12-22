@@ -23,6 +23,7 @@ import { leagueRows } from '../game/competitions';
 import { compName, natName, t } from '../i18n';
 import { closeSession, createDraftLeague, joinDraftLeague, session, type RoomInfo } from '../online/client';
 import { askConfirm } from './confirm';
+import { copyText } from './shareText';
 import { Panel } from './components';
 import { Head } from './screens/common';
 import { loadWorld } from './world';
@@ -288,7 +289,10 @@ export function DraftRoom() {
           <div className="muted">{t('dr.code')}: <b>{room.code}</b> · {t(`dr.phase.${d.phase}`)}</div>
         </div>
         <div className="row">
-          {d.phase === 'lobby' && <button className="small" onClick={() => { void navigator.clipboard?.writeText(`${location.origin}${location.pathname}?room=${room.code}`); setMsg(t('mp.copied')); }}>{t('mp.copyLink')}</button>}
+          {d.phase === 'lobby' && <button className="small" onClick={async () => {
+            setMsg('');
+            if (await copyText(`${location.origin}${location.pathname}?room=${room.code}`, t('mp.inviteLink'))) setMsg(t('mp.copied'));
+          }}>{t('mp.copyLink')}</button>}
           <button className="small" onClick={leave}>{t('nav.quit')}</button>
         </div>
       </div>

@@ -10,6 +10,7 @@ import { act } from '../../game/actions';
 import { ClubLink } from '../components';
 import { createProfile, fetchBoard, getProfile, profileUrl, rankingAvailable, submitPending, type Board, type RankRow } from '../../online/rank';
 import { compName, t } from '../../i18n';
+import { shareLink } from '../shareText';
 import { Panel, Tabs } from '../components';
 import { useGame, useNav, useRouteState } from '../core';
 import { Head } from './common';
@@ -110,10 +111,8 @@ function Boards() {
     const me = data && data !== 'loading' ? data.me : null;
     const text = me ? t('rank.shareText', { rank: me.rank, pts: me.points, board: t(`rank.board.${board}`) }) : t('rank.shareInvite');
     const url = location.origin;
-    try {
-      if (navigator.share) await navigator.share({ title: 'CM Reborn', text, url });
-      else { await navigator.clipboard.writeText(`${text} ${url}`); setErr(t('rank.copied')); }
-    } catch { /* afbrudt */ }
+    if (err === t('rank.copied')) setErr('');
+    if (await shareLink({ title: 'CM Reborn', text, url }, t('info.copy'), `${text} ${url}`)) setErr(t('rank.copied'));
   };
 
   return (

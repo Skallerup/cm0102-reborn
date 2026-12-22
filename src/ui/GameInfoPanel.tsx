@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { t } from '../i18n';
 import { gameInfo, gameInfoMeta } from './gameInfo';
+import { copyText } from './shareText';
 
 export function GameInfoTable({ route }: { route?: string }) {
   const rows = gameInfo(route);
@@ -13,7 +14,10 @@ export function GameInfoTable({ route }: { route?: string }) {
         <tbody>{rows.map((r) => <tr key={r.k}><td className="muted" style={{ paddingRight: 10, whiteSpace: 'nowrap', verticalAlign: 'top' }}>{r.k}</td><td style={{ wordBreak: 'break-word' }}>{r.v}</td></tr>)}</tbody>
       </table>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
-        <button className="small" onClick={() => { void navigator.clipboard?.writeText(gameInfoMeta(route).split(' | ').join('\n')); setCopied(true); }}>{copied ? t('rank.copied') : t('info.copy')}</button>
+        <button className="small" onClick={async () => {
+          setCopied(false);
+          setCopied(await copyText(gameInfoMeta(route).split(' | ').join('\n'), t('info.copy')));
+        }}>{copied ? t('rank.copied') : t('info.copy')}</button>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DraftJoin } from './Draft';
 import { askConfirm } from './confirm';
+import { InviteActions } from './InviteActions';
 import type { GameState } from '../game/types';
 import { compName, dateFmt, t, natName } from '../i18n';
 import {
@@ -263,12 +264,10 @@ function CxDialog({ title, sub, onClose, foot, children, full }: { title: string
 }
 
 export function ClassicInvite({ code, link, onClose }: { code: string; link: string; onClose: () => void }) {
-  const [copied, setCopied] = useState(false);
   return (
     <CxDialog title={t('mp.inviteTitle')} sub={t('mp.inviteText')} onClose={onClose} foot={<>
       <button onClick={onClose}>{t('common.close')}</button>
-      {'share' in navigator && <button onClick={() => { void navigator.share({ title: 'CM Reborn', text: t('mp.shareText', { code }), url: link }).catch(() => {}); }}>{t('mp.share')}</button>}
-      <button className="primary" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { prompt(t('mp.inviteLink'), link); } }}>{copied ? t('mp.copied') : t('mp.copyLink')}</button>
+      <InviteActions code={code} link={link} />
     </>}>
       <div className="invite-code">{code}</div>
       <input className="cx-dlg-input" readOnly value={link} onFocus={(e) => e.target.select()} />

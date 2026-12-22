@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { askConfirm } from './confirm';
+import { InviteActions } from './InviteActions';
 import { t } from '../i18n';
 import { activePlayers, session } from '../online/client';
 import { Modal } from './components';
@@ -12,7 +13,6 @@ import { gs, hasGame } from '../game/state';
  */
 export function MultiplayerPanel({ part, onClose }: { part: 'invite' | 'players'; onClose: () => void }) {
   const s = session();
-  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   if (!s?.room) return null;
@@ -31,8 +31,7 @@ export function MultiplayerPanel({ part, onClose }: { part: 'invite' | 'players'
           <div className="invite-code" data-testid="mp-code">{s.creds.code}</div>
           <input readOnly value={link} onFocus={(e) => e.target.select()} style={{ width: '100%' }} />
           <div className="row">
-            {'share' in navigator && <button onClick={() => { void navigator.share({ title: 'CM Reborn', text: t('mp.shareText', { code: s.creds.code }), url: link }).catch(() => {}); }}>{t('mp.share')}</button>}
-            <button className="primary" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { prompt(t('mp.inviteLink'), link); } }}>{copied ? t('mp.copied') : t('mp.copyLink')}</button>
+            <InviteActions code={s.creds.code} link={link} />
           </div>
         </>}
         {part === 'players' && <table className="grid" data-testid="mp-players">

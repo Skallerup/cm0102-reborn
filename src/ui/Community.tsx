@@ -3,6 +3,7 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { gameInfoMeta } from './gameInfo';
+import { copyText, shareLink } from './shareText';
 import { SG_CATS, comment, communityAvailable, communityUrl, getPoll, getSuggestion, listSuggestions, myVotes, pollVote, reportBug, reportContent, shrinkImage, similar, suggest, suggestionUrl, vote, type SgComment, type SgStatus, type Suggestion } from '../online/community';
 import { createProfile, getProfile } from '../online/rank';
 import { dateFmt, getLang, t } from '../i18n';
@@ -106,7 +107,7 @@ export function CommunityBoard({ initialId, defaultName }: { initialId?: number;
           ))}
         </div>
       )}
-      <p className="muted" style={{ fontSize: 12.5 }}>{t('cm.footer')} <a className="link" onClick={() => navigator.clipboard?.writeText(communityUrl())}>{t('cm.copyLink')}</a></p>
+      <p className="muted" style={{ fontSize: 12.5 }}>{t('cm.footer')} <a className="link" onClick={() => void copyText(communityUrl(), t('cm.copyLink'))}>{t('cm.copyLink')}</a></p>
       {open !== null && <SuggestionModal id={open} onClose={() => { setOpen(null); reload(); }} />}
       {writing && <WriteModal kind={writing} onClose={(id) => { setWriting(null); reload(); if (id) setOpen(id); }} />}
     </div>
@@ -189,7 +190,10 @@ function SuggestionModal({ id, onClose }: { id: number; onClose: () => void }) {
         )}
         {msg && <div className="insight bad">{msg}</div>}
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <button className="small" onClick={async () => { try { if (navigator.share) await navigator.share({ title: s.title, url: suggestionUrl(id) }); else { await navigator.clipboard.writeText(suggestionUrl(id)); setMsg(t('rank.copied')); } } catch { /* afbrudt */ } }}>{t('cm.share')}</button>
+          <button className="small" onClick={async () => {
+            setMsg('');
+            if (await shareLink({ title: s.title, url: suggestionUrl(id) }, t('cm.copyLink'))) setMsg(t('rank.copied'));
+          }}>{t('cm.share')}</button>
           {prof && <button className="small danger" onClick={async () => { await reportContent(id); setMsg(t('cm.reported')); }}>{t('cm.report')}</button>}
         </div>
       </div>

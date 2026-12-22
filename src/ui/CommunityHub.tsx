@@ -10,6 +10,7 @@ import {
   type Credit, type DbEdit, type FeedRow, type SkinPack,
 } from '../online/hub';
 import { dateFmt, getLang, t } from '../i18n';
+import { copyText } from './shareText';
 import { bgPack, setBgPack } from './backgrounds';
 import { createPortal } from 'react-dom';
 import { CommunityBoard, ProfileGate, WriteModal } from './Community';
@@ -167,7 +168,10 @@ function HallModal({ id, onClose }: { id: number; onClose: () => void }) {
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <span className="grow muted">{d.entry.manager} · {d.entry.club} · {t('hub.hall.meta', { seasons: d.entry.seasons, trophies: d.entry.trophies })}{s?.db ? ` · ${t(s.db === 'original' ? 'hub.db.original' : 'hub.db.cm')}` : ''}</span>
             <button className={`small ${d.starred ? 'primary' : ''}`} onClick={async () => { const r = await starHall(id, !d.starred); if ('error' in r) setMsg(errText(r.error)); else load(); }}>⭐ {d.entry.stars} {t(d.starred ? 'hub.hall.starred' : 'hub.hall.star')}</button>
-            <button className="small" onClick={() => { void navigator.clipboard?.writeText(url); setMsg(t('hub.copied')); }}>🔗 {t('hub.copyLink')}</button>
+            <button className="small" onClick={async () => {
+              setMsg('');
+              if (await copyText(url, t('hub.copyLink'))) setMsg(t('hub.copied'));
+            }}>🔗 {t('hub.copyLink')}</button>
           </div>
           <FollowButton pid={d.entry.pid} />
           {d.entry.signing && <b>{t('hub.signing')}: {d.entry.signing}</b>}

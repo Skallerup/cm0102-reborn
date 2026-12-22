@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { act } from '../../game/actions';
 import { natName, t } from '../../i18n';
+import { shareLink } from '../shareText';
 import { getProfile, profileUrl, rankingAvailable, renameProfile, syncProfile } from '../../online/rank';
 import { AchievementsGrid } from '../Achievements';
 import { getAvatar, lastAvatar, resizeImage, setAvatar } from '../avatar';
@@ -42,10 +43,8 @@ export function ProfileScreen() {
   const share = async () => {
     if (!prof) return;
     const url = profileUrl(prof.pid);
-    try {
-      if (navigator.share) await navigator.share({ title: `${g.manager.name} – CM Reborn`, url });
-      else { await navigator.clipboard.writeText(url); setMsg({ text: t('rank.copied'), tone: '' }); }
-    } catch { /* afbrudt */ }
+    if (msg?.text === t('rank.copied')) setMsg(null);
+    if (await shareLink({ title: `${g.manager.name} – CM Reborn`, url }, t('cm.copyLink'))) setMsg({ text: t('rank.copied'), tone: '' });
   };
   const initials = g.manager.name.split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
   const trophies = g.manager.trophies.filter((x) => !/month/.test(x.comp));
