@@ -97,7 +97,11 @@ const rotatePrev = (date: string) => (oldMeta: unknown, prevMeta: unknown) => {
 export function resetSaveGuard() { known.clear(); cloudForce.clear(); conflictId = null; }
 
 /** id'et for et navngivet gemt spil */
-export const namedSaveId = (gameId: string, name: string) => `${gameId}~${name.trim().toLowerCase().replace(/[^a-z0-9æøåäöü-]+/gi, '-').slice(0, 40)}`;
+export function namedSaveId(gameId: string, name: string) {
+  const slug = name.trim().toLowerCase().replace(/[^a-z0-9æøåäöü-]+/gi, '-').slice(0, 40);
+  // ~prev er reserveret til backuppen. Understregning kan ikke opstå i et almindeligt navn.
+  return `${gameId}~${slug === 'prev' ? '_prev' : slug}`;
+}
 
 /** (målinger) gemmets trin i konsollen – localStorage['cm0102.ngTrace'] = '1' (scripts/webkit-newgame-raw.mjs) */
 const ngTrace = () => { try { return localStorage.getItem('cm0102.ngTrace') === '1'; } catch { return false; } };
@@ -219,12 +223,14 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   const id = name ? namedSaveId(g.id, name) : g.id;
   // gem-vagten: spillets eget gem overskriver aldrig en nyere udgave (en anden fane/enhed har gemt siden); et navngivet gem er spillerens eget valg
   let seq: number | undefined;
+  let checked: SaveMeta | undefined;
   if (!name) {
     if (conflictId === id) throw new SaveConflictError('local', (await getSaveMeta(id)) ?? meta0);
     const stored = await metaBeforeWrite(id, !!opts?.cloud, checkCurrent, () => rescueOf(g,
       { ...meta0, kind: saveKindOf(g), ext: extOf(g), seq: (known.get(id)?.seq ?? 0) + 1 }, parts, !!opts?.cloud));
     checkCurrent();
     if (staleWrite(stored, known.get(id), g.date)) { const e = new SaveConflictError('local', stored!); reportSaveConflict(e, id); throw e; }
+    checked = stored;
     seq = Math.max(stored?.seq ?? 0, known.get(id)?.seq ?? 0) + 1;
     if (tabLock.current() !== id) tabLock.claim(id);
   }
@@ -240,10 +246,24 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
     ...(seq ? { seq } : {}),
   };
   requestPersistentStorage();
-  const base = known.get(id);
+  let base = known.get(id);
+  let conflict: SaveMeta | undefined;
   let cancelled = false;
-  const canWrite = () => {
+  const canWrite = (commit?: { stored?: SaveMeta }) => {
     if (!current()) cancelled = true;
+    if (!cancelled && !name && commit && !sameSave(checked, commit.stored)) {
+      // Et manuelt gem og et autogem fra samme spil kan have stået i kø
+      // sammen. Fortsæt kun over en udgave, vi selv lige har skrevet.
+      const own = known.get(id), latest = commit.stored;
+      if (latest && own && own !== base && own.seq === latest.seq && own.saved === latest.saved) {
+        meta.seq = own.seq + 1;
+        checked = latest;
+        base = own;
+      } else {
+        conflict = latest;
+        cancelled = true;
+      }
+    }
     return !cancelled;
   };
   await guardWrite((st) => writeSave(id, parts, meta, st, name ? undefined : rotatePrev(g.date), canWrite), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud), name ? 'idb:save-named' : 'idb:save');
@@ -251,6 +271,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   // Husk vores eget løbenummer, men aldrig over en genindlæsning (ny base).
   if (!name && !cancelled && known.get(id) === base) known.set(id, baseOf(meta));
   checkCurrent();
+  if (conflict) { const e = new SaveConflictError('local', conflict); reportSaveConflict(e, id); throw e; }
   if (cancelled) throw new Error('save-game-changed');
   // "seneste spil" sættes først, når spillet er gemt (så den aldrig peger på et spil, der ikke findes)
   rememberLast({ kind: 'local', id });
@@ -349,7 +370,13 @@ export async function storeSave(meta: SaveMeta, blob: Blob, auto?: { listed?: Sa
   const seq = Math.max(meta.seq ?? 0, local?.seq ?? 0);
   const m: SaveMeta = { ...meta, ...(seq ? { seq } : {}) };
   delete m.force;
-  await guardWrite((st) => writeSave(meta.id, parts, m, st, rotatePrev(meta.date)), true, undefined, 'idb:save-cloud');
+  let changed = false;
+  const canWrite = (commit?: { stored?: SaveMeta }) => {
+    if (commit && auto && !sameSave(commit.stored, auto.listed)) changed = true;
+    return !changed;
+  };
+  await guardWrite((st) => writeSave(meta.id, parts, m, st, rotatePrev(meta.date), canWrite), true, undefined, 'idb:save-cloud');
+  if (changed) throw new Error('save-changed');
 }
 
 /** Slags for et lokalt gemt spil uden `kind` i metadata (gemt af en ældre version): den udpakkede tekst læses (uden at bygge spillet) og

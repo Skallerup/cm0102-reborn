@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; }, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) }; });
 const db = vi.hoisted(() => ({ m: new Map<string, unknown>() }));
+vi.mock('../src/game/saveRecords', () => import('./helpers/saveRecords'));
 vi.mock('idb-keyval', () => ({
   get: async (k: string) => db.m.get(k),
   set: async (k: string, v: unknown) => { db.m.set(k, v); },
@@ -15,7 +16,7 @@ vi.mock('idb-keyval', () => ({
   createStore: () => undefined,
 }));
 import { createTabLock, type TabLockEnv } from '../src/game/tabLock';
-import { staleWrite, baseOf, storeSave, storedLegacyExt, storedSaveKind, type SaveMeta } from '../src/game/save';
+import { staleWrite, baseOf, storeSave, storedLegacyExt, storedSaveKind, listSaves, namedSaveId, type SaveMeta } from '../src/game/save';
 import { readSaveBlob, readSaveVersion, sweepSaveChunks, writeSave, deleteSaveData } from '../src/game/saveStore';
 import { cloudConflict } from '../api/_lib/saveGuard';
 
@@ -201,6 +202,20 @@ describe('rullende backup ~prev (lokalt)', () => {
   beforeEach(() => db.m.clear());
   const bytes = (n: number, seed: number) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = (i * 7 + seed) & 255; return a; };
   const rot = (oldMeta: unknown, prev: unknown) => !prev || (oldMeta as { date: string }).date > '2004-06-01';
+  it('en navngiven kopi kaldet Prev er synlig og erstatter ikke den rullende backup', async () => {
+    await writeSave('g', new Blob(['før']), { id: 'g' });
+    await writeSave('g', new Blob(['nu']), { id: 'g', saved: '2026-12-22T01:00:00Z' }, undefined, () => true);
+    const id = namedSaveId('g', ' Prev ');
+    await writeSave(id, new Blob(['kopi']), { id, name: 'Prev', saved: '2026-12-22T02:00:00Z' });
+    expect(await (await readSaveBlob('g~prev'))?.text()).toBe('før');
+    expect((await listSaves()).map(m => m.id)).toContain(id);
+    expect(namedSaveId('g', 'PREV')).toBe(id);
+    expect(namedSaveId('g', 'PreV-')).toBe('g~prev-');
+    expect(namedSaveId('g', '_prev')).not.toBe(id);
+    await writeSave('g', new Blob(['senere']), { id: 'g' }, undefined, () => true);
+    expect(await (await readSaveBlob(id))?.text()).toBe('kopi');
+    expect(await (await readSaveBlob('g~prev'))?.text()).toBe('nu');
+  });
   it('det forrige gem bliver ~prev uden kopi; kun én backup; oprydningen rører den ikke', async () => {
     const a = bytes(5000, 1), b = bytes(6000, 2), c = bytes(7000, 3);
     await writeSave('g', new Blob([a]), { id: 'g', date: '2004-05-01' }, undefined, rot);

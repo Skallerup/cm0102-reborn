@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {}, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) }; });
 const db = vi.hoisted(() => ({ m: new Map<string, unknown>(), failOn: null as null | ((k: string) => unknown), maxBatch: Infinity, setFails: false, batchOnly: false, beforeCommit: undefined as undefined | (() => Promise<void>) }));
+vi.mock('../src/game/saveRecords', () => import('./helpers/saveRecords'));
 vi.mock('idb-keyval', () => ({
   get: async (k: string) => db.m.get(k),
   set: async (k: string, v: unknown) => { if (db.setFails && k.startsWith('savec:')) throw Object.assign(new Error('quota'), { name: 'QuotaExceededError', code: 22 }); if (db.failOn) { const r = db.failOn(k); if (r !== undefined) throw r; } db.m.set(k, v); },
@@ -188,6 +189,86 @@ describe('saveStore', () => {
     await same(await readSaveBlob('g'), b);
     expect(db.m.get('meta:g')).toEqual({ v: 'b' });
     expect(chunksOf('g')).toBe(2);
+  });
+  it('en anden fanes første bid bevares, mens denne fane gemmer og skifter backup', async () => {
+    const save = (v: string) => writeSave('g', new Blob([v]), { v }, undefined, () => true);
+    await save('før');
+    await save('nu');
+    const gen = Date.now().toString(36) + 'abcd';
+    const key = `savec:g:${gen}:`;
+    db.m.set(key + 0, bytes(5).buffer);
+    await save('senere');
+    await same(await readSaveBlob('g~prev'), new TextEncoder().encode('nu'));
+    expect(await (await readSaveBlob('g'))?.text()).toBe('senere');
+    db.m.set(key + 1, bytes(2, 6).buffer);
+    db.m.set('save:g', { v: 2, gen, n: 2, size: 7, cs: 5 });
+    await same(await readSaveBlob('g'), Uint8Array.of(...bytes(5), ...bytes(2, 6)));
+    expect(chunksOf('g')).toBe(4);
+  });
+  it.each(['sky', 'lokalt'])('en nyere generation under skrivning af bidder skal bevares (%s)', async source => {
+    const { saveGame, storeSave, resetSaveGuard, setCloudHook } = await import('../src/game/save');
+    const { setGame } = await import('../src/game/state');
+    const local = { id: 'g', manager: 'Test', club: 'C', date: '2001-10-07', saved: '2026-12-22T01:00:00Z', seq: 1 };
+    const next = { ...local, date: '2001-10-08', saved: '2026-12-22T02:00:00Z', seq: 2 };
+    const latest = { ...next, date: '2001-10-09', saved: '2026-12-22T03:00:00Z', seq: 3 };
+    const hook = vi.fn();
+    resetSaveGuard();
+    setCloudHook(hook);
+    try {
+      await storeSave(local, new Blob(['før']));
+      setGame({ id: 'g', date: next.date, manager: { name: 'Test' }, clubs: {}, players: {}, fixtures: {}, rng: 42, options: { mode: 'authentic' } } as import('../src/game/types').GameState);
+      db.failOn = k => {
+        if (!k.startsWith('savec:g:')) return;
+        // Den anden fane har afsluttet sin transaktion efter vores opslag før skrivning.
+        db.failOn = null;
+        db.m.set('save:g~prev', { ...db.m.get('save:g') as object, of: 'g' });
+        db.m.set('meta:g~prev', { ...local, id: 'g~prev', prev: true });
+        db.m.set('save:g', new Blob(['seneste']));
+        db.m.set('meta:g', latest);
+      };
+      if (source === 'sky') await expect(storeSave(next, new Blob(['sky']), { listed: local })).rejects.toThrow('save-changed');
+      else await expect(saveGame()).rejects.toMatchObject({ name: 'SaveConflictError', current: latest });
+      expect(db.m.get('meta:g')).toEqual(latest);
+      expect(await (await readSaveBlob('g'))?.text()).toBe('seneste');
+      expect(await (await readSaveBlob('g~prev'))?.text()).toBe('før');
+      expect(hook).not.toHaveBeenCalled();
+      expect(chunksOf('g')).toBe(1);
+    } finally { setGame(null); setCloudHook(null); resetSaveGuard(); }
+  });
+  it('samtidige gem fra samme spil kan bygge videre på hinanden uden falsk konflikt', async () => {
+    const { saveGame, resetSaveGuard } = await import('../src/game/save');
+    const { setGame } = await import('../src/game/state');
+    resetSaveGuard();
+    const first = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>();
+    db.beforeCommit = () => { first.resolve(); return finish.promise; };
+    const lookup = Promise.withResolvers<void>();
+    const read = db.m.get.bind(db.m);
+    try {
+      setGame({ id: 'g', date: '2001-10-07', manager: { name: 'Test' }, clubs: {}, players: {}, fixtures: {}, rng: 42, options: { mode: 'authentic' } } as import('../src/game/types').GameState);
+      const a = saveGame();
+      await first.promise;
+      db.m.get = key => { if (key === 'meta:g') lookup.resolve(); return read(key); };
+      const b = saveGame({ cloud: true });
+      await lookup.promise;
+      finish.resolve();
+      expect((await Promise.all([a, b])).map(m => m.seq)).toEqual([1, 2]);
+      expect((await saveGame()).seq).toBe(3);
+    } finally {
+      finish.resolve(); db.m.get = read; db.beforeCommit = undefined;
+      setGame(null); resetSaveGuard();
+    }
+  });
+  it('ved oprydning kan en gammel generation være blevet backup, efter nøglerne blev hentet', async () => {
+    const gen = (Date.now() - 2 * SWEEP_MIN_AGE_MS).toString(36) + 'abcd';
+    const initial = { v: 2, size: 3, n: 1, gen };
+    db.m.set('save:g', initial);
+    db.m.set(`savec:g:${gen}:0`, bytes(3).buffer);
+    const sweeping = sweepSaveChunks();
+    // Nøglerne afspejler situationen før første rotation.
+    db.m.set('save:g~prev', { ...initial, of: 'g' });
+    db.m.set('save:g', new Blob(['nu']));
+    expect((await sweeping).swept).toBe(0);
+    await same(await readSaveBlob('g~prev'), bytes(3));
   });
   it('gammelt format (Blob under save:<id>) kan stadig læses', async () => {
     const a = bytes(500);
