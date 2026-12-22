@@ -16,6 +16,8 @@ export function checkDue(now: number, last: number, gap = CHECK_GAP_MS): boolean
 }
 
 let last = 0;
+let requestId = 0;
+let latest: { id: number; changed: boolean } | undefined;
 let lastRemoteVersion = '';
 let confirmedAt: number | undefined;
 /** Beskeden kan vises få ms efter et vellykket versionsopslag. En ekstra
@@ -26,7 +28,7 @@ export function recentlyConfirmedUpdate(now = Date.now()): boolean {
 /** spillerversionen /build.json viste ved seneste tjek (til besked-spærren pr. version i UpdateToast) */
 export function remoteVersionSeen(): string { return lastRemoteVersion; }
 /** kun til tests */
-export function resetCheckForTest() { last = 0; lastRemoteVersion = ''; confirmedAt = undefined; }
+export function resetCheckForTest() { last = 0; lastRemoteVersion = ''; confirmedAt = undefined; latest = undefined; }
 
 /** Henter /build.json (aldrig fra cache). true = der findes en nyere version. Fejl/offline = false. `force` springer tidsspærren over. */
 export async function newBuildAvailable(force = false, running = BUILD_SHA, fetcher: typeof fetch = fetch): Promise<boolean> {
@@ -34,19 +36,32 @@ export async function newBuildAvailable(force = false, running = BUILD_SHA, fetc
   const now = Date.now();
   if (!force && !checkDue(now, last)) return false;
   last = now;
+  const id = ++requestId;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const base = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
-    const r = await fetcher(`${base}build.json?_=${now}`, { cache: 'no-store' });
-    if (!r.ok) return false;
-    const j = (await r.json()) as { sha?: unknown; version?: unknown };
+    // Også svarteksten kan gå i stå. Et svar efter fristen må hverken
+    // genindlæse siden eller ændre det versionsnummer, beskeden bruger.
+    const deadline = new Promise<null>(resolve => {
+      timer = setTimeout(() => { resolve(null); controller.abort(); }, 5000);
+    });
+    const r = await Promise.race([fetcher(`${base}build.json?_=${now}`, { cache: 'no-store', signal: controller.signal }), deadline]);
+    if (!r?.ok) return false;
+    const j = await Promise.race([r.json(), deadline]) as { sha?: unknown; version?: unknown } | null;
+    if (typeof j?.sha !== 'string' || !j.sha) return false;
+    // Et tvungent opslag (Fortsæt/efter opdatering) kan overhale det almindelige.
+    if (latest && latest.id > id) return latest.changed;
     confirmedAt = undefined;
-    if (typeof j.version === 'string') lastRemoteVersion = j.version;
+    lastRemoteVersion = typeof j.version === 'string' ? j.version : '';
     // (6/12) hver udgivelse får en ny patch-version (0.48.0 → 0.48.1), så beskeden vises ved hver udgivelse.
     // (5/12) der udgives flere gange om dagen: samme spillerversion (fx 0.47.0) med ny sha opdateres stille – service workeren aktiverer sig
     // selv (skipWaiting/clientsClaim), så næste indlæsning har den nye bygning. Beskeden vises kun ved en ny version (ejeren: reload-løkke).
-    if (typeof j.version === 'string' && j.version && APP_VERSION && j.version === APP_VERSION) return false;
-    const changed = isNewerBuild(running, j.sha);
-    if (changed && typeof j.version === 'string' && j.version && APP_VERSION && j.version !== APP_VERSION) confirmedAt = Date.now();
+    const sameVersion = !!APP_VERSION && lastRemoteVersion === APP_VERSION;
+    const changed = !sameVersion && isNewerBuild(running, j.sha);
+    latest = { id, changed };
+    if (changed && lastRemoteVersion && APP_VERSION) confirmedAt = Date.now();
     return changed;
   } catch { return false; }
+  finally { clearTimeout(timer); }
 }
