@@ -303,6 +303,28 @@ export function cmSetupInjuries(g: GameState, start: number): void {
   }
 }
 
+function* setupLoanCandidates(g: GameState) {
+  if (!(cmActive(g) || (cmLogic(g) && g.cmCal === 1)) || g.draft) return;
+  const list = CM_SETUP_LOANS[g.dbVersion ?? ((g.dbYear ?? 0) >= 2020 ? String(g.dbYear) : '3.9.60')] ?? [];
+  for (const [id, to, start, end] of list) {
+    const p = g.players[id];
+    if (!p?.club || !g.clubs[to] || p.club === to || p.loan || !p.contract || start > g.date || end < g.date) continue;
+    yield { p, to, end, contract: p.contract };
+  }
+}
+
+/** Giv aftalte lån plads før nye fyldspillere. Selve skiftene sker først
+ * efter trupplanen og afprøves igen på den daværende trup. */
+export function cmSetupLoanPlaces(g: GameState): Map<number, number> {
+  const incoming = new Map<number, number>(), seen = new Set<number>();
+  for (const { p, to } of setupLoanCandidates(g)) {
+    if (p.virtual || seen.has(p.id)) continue;
+    seen.add(p.id);
+    incoming.set(to, (incoming.get(to) ?? 0) + 1);
+  }
+  return incoming;
+}
+
 /** player_setup.cfg's LOAN-linjer (0x7a4d24 → TRANSFER_MANAGER 0x8bf400(staff, klub, &start, &slut), samme kald 0x7a30c0 efter trupplanen
  *  0x83a1b0 og før 0x62a920 – newgame.ts kalder den lige efter cmWageFillNewGame). Linjerne er fundet i databasen af scripts/build-preseason.mts.
  *  0x8bf400 (læst 17/11-2026): 0x540a50(klub, &ud, 1) – et reservehold som lejeklub giver moderklubben (ingen af filens linjer har et);
@@ -313,23 +335,14 @@ export function cmSetupInjuries(g: GameState, start: number): void {
  *  Ingen klubskifte-følger (0x8c9720 kaldes ikke: indkøringsbyten og klubbernes omdømme uændrede). Bagefter 0x62a920 (cmFitSetupDay) – også for
  *  de lejede (lejeklubbens sæson). Ikke porteret: 0x5563f0 (Discipline), staff +0x6d 2 → 0x10. */
 export function cmSetupLoans(g: GameState): number {
-  // (20/11, Bosman 0.7.2-tjeklisten punkt 3) også 2026/27 i ægte tilstand (nye spil med originalens kalender, g.cmCal): opdateringens egne LOAN-linjer
-  // (scripts/build-preseason.mts – datoerne skubbet fra 2001/02-uret til spillets) under databasens år, som startskaderne
-  if (!(cmActive(g) || (cmLogic(g) && g.cmCal === 1)) || g.draft) return 0;
-  const list = CM_SETUP_LOANS[g.dbVersion ?? ((g.dbYear ?? 0) >= 2020 ? String(g.dbYear) : '3.9.60')] ?? [];
   // Indekset genbygges først efter alle startlån. squad() filtrerer dem,
   // der allerede er rejst, fra, men har endnu ikke de ankomne i sit indeks.
   const arrivals = new Map<number, number>();
   let moved = 0;
-  for (const [id, to, start, end] of list) {
-    const p = g.players[id], club = g.clubs[to];
-    if (!p || !club || !p.club || p.club === to) continue;
+  for (const { p, to, end, contract } of setupLoanCandidates(g)) {
     const added = arrivals.get(to) ?? 0;
     if (squad(to).filter((x) => !x.virtual).length + added >= 50) continue;       // 0x8bf466: 0x53c590 < 0x32
-    if (p.loan) continue;                                                         // 0x8bf47c: 0x4cf6d0
-    if (start > g.date || end < g.date) continue;                                 // 0x8bf4a8 / 0x8bf4e2
-    if (!p.contract) continue;                                                    // 0x8bf504: 0x4cf5a0
-    if (p.contract.expires.slice(0, 10) < end) p.contract.expires = end;           // 0x8bf527–0x8bf560
+    if (contract.expires.slice(0, 10) < end) contract.expires = end;               // 0x8bf527–0x8bf560
     const from = p.club;
     bumpScan(); p.loan = { from, until: end, share: 0 };
     // 0x4d01e0 @0x4d02dd: 0x7c5fe0(staff, −1, 0, 1, lejeklubben, 0) ved moderklubben – Playing Career-posten (art 1, også uden kampe);

@@ -48,7 +48,7 @@ import { cmStartDate, cmWithCalToday } from './cmCalendar';
 import { cmMainNation, cmSeasonOn } from './cmSeason';
 import { cmEuroOn, cmEuroRestoreNext, cmSetupEurope } from './cmEurope';
 import { compHooks } from './hooks';
-import { cmFitNewGame, cmFitSetupDay, cmSetupLoans } from './cmFitnessGame';
+import { cmFitNewGame, cmFitSetupDay, cmSetupLoanPlaces, cmSetupLoans } from './cmFitnessGame';
 import { nation01, nation01ByName } from './cmFitness';
 import './cmIntl';                                              // landskampkalenderen i ægte tilstand (intlHooks, registerPrerun 'comps1')
 import './cmNatTeams';                                          // landstrænerne i bestyrelsessystemet (intlHooks.ntStart/ntEnd/boardMatch …)
@@ -655,6 +655,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
 
   progress('squads', 0.11);
   // Fyld trupper op
+  const incoming = cmSetupLoanPlaces(g);
   const leagueLevel = new Map<string, number>();
   const clubList = Object.values(g.clubs);
   for (const l of world.leagues) {
@@ -677,7 +678,7 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
     // (oraklet 14/7-01, England valgt: Italiens klubber 222 spillere); kampene stiller fyldspillerne 0x90dae0 (cmVirtual.ts)
     if ((cmStartGame || mem26) && memAll && !o.activeNations.includes(c.nation)) continue;
     const lvl = sq.length >= 12 ? median(sq.map((p) => p.ca)) : (leagueLevel.get(c.league) ?? 90) - 4;
-    fillSquad(c, sq, lvl, date, seed);
+    fillSquad(c, sq, lvl, date, seed, 22, incoming.get(c.id));
   }
   // ægte CM 01/02 (create_game 0x541e60): moderklub + B-hold højst 48 spillere tilsammen (cmBTeam.ts)
   if (cmStartGame || cmRawLogic) trimLinkedSquads(g, cm?.cmRaw?.squadOrd);
@@ -1477,7 +1478,7 @@ const NEED: [SubPos, number][] = [['GK', 3], ['CB', 4], ['LB', 2], ['RB', 2], ['
 const ROLE_OF: Record<SubPos, Role> = { GK: 'GK', CB: 'CB', LB: 'FB', RB: 'FB', DM: 'DM', CM: 'CM', AM: 'AM', LM: 'WM', RM: 'WM', LW: 'W', RW: 'W', CF: 'ST', SS: 'ST' };
 
 /** Generér spillere så truppen dækker alle positioner (bruges til 2. divisioner og tynde trupper) */
-export function fillSquad(c: Club, sq: Player[], level: number, date: string, seed: number, min = 22) {
+export function fillSquad(c: Club, sq: Player[], level: number, date: string, seed: number, min = 22, incoming = 0) {
   const g = gs();
   const have = new Map<Role, number>();
   for (const p of sq) {
@@ -1500,6 +1501,10 @@ export function fillSquad(c: Club, sq: Player[], level: number, date: string, se
   }
   let total = sq.length + needed.length;
   while (total < min) { needed.push(r.pick(['CB', 'CM', 'CF', 'DM', 'LB', 'RW'] as SubPos[])); total++; }
+  // Kun ved startlån: lad ikke genererede spillere optage lånenes
+  // pladser. Hold id'erne for de næste klubbers spillere stabile.
+  const skip = incoming ? Math.min(needed.length, Math.max(0, total + incoming - 50)) : 0;
+  needed.length -= skip;
   const wealth = rulesFor(c.league, 20).wealth;
   for (const sub of needed) {
     const nation = r.chance(0.9) ? c.nation : r.pick(Object.keys(g.names).map(Number));
@@ -1515,6 +1520,7 @@ export function fillSquad(c: Club, sq: Player[], level: number, date: string, se
     });
     addPlayer(p);
   }
+  g.nextId.player += skip;
 }
 
 function emptyFinance() {
