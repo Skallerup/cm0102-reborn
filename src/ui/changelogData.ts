@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.222',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Gem i skyen viser først succes efter svar fra serveren. Gem og kopier er bedre beskyttet ved konto- og faneskift. Du kan nu bytte tilbage efter en gendannelse på samme spildato.", en: "Save to cloud now waits for server confirmation before showing success. Saves and copies are better protected when switching accounts or tabs. You can switch back after restoring a backup from the same game date." },
+    ],
+  },
+  {
     version: '0.48.221',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
