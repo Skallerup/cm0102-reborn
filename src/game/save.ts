@@ -874,8 +874,27 @@ function repairClubNames() {
   for (const c of Object.values(g.clubs)) fixClubName(c);
 }
 
-async function repairStadiums(): Promise<void> {
-  const g = gs();
+// Valgfri rettelse af ældre gem. Hverken et tavst svar eller en låst
+// JSON-læsning må holde en ellers læsbar karriere tilbage.
+async function stadiumData(file: string) {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const read = async () => {
+    const r = await fetch(`${import.meta.env.BASE_URL}data/${file}`, { signal: controller.signal });
+    if (!r.ok || controller.signal.aborted) return;
+    return await r.json() as { clubs: [number, string, string, number, string, string, number, string][] };
+  };
+  try {
+    return await Promise.race([
+      read(),
+      new Promise<undefined>(resolve => {
+        timer = setTimeout(() => { resolve(undefined); controller.abort(); }, 10_000);
+      }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
+async function repairStadiums(g: GameState, id: string): Promise<void> {
   if (g.dbKind !== 'cm0102') return;
   const clubs = Object.values(g.clubs);
   const capped = clubs.filter((c) => c.seats === 120_000);
@@ -886,9 +905,8 @@ async function repairStadiums(): Promise<void> {
   if (capped.length < clubs.length / 2 && !generic.length && !noNumbers) return;
   try {
     const file = cmDatabase(g) === 'original' ? 'world-original.json' : 'world.json';
-    const r = await fetch(`${import.meta.env.BASE_URL}data/${file}`);
-    if (!r.ok) return;
-    const w = (await r.json()) as { clubs: [number, string, string, number, string, string, number, string][] };
+    const w = await stadiumData(file);
+    if (!w || !hasGame() || gs() !== g || g.id !== id) return;
     // kun klubber med samme navn (id'erne er skiftet, da den originale database blev 3.9.60 i stedet for 3.9.68)
     const same = new Set(w.clubs.filter((c) => g.clubs[c[0]]?.name === c[1]).map((c) => c[0]));
     const seats = new Map(w.clubs.filter((c) => same.has(c[0])).map((c) => [c[0], c[6]]));
@@ -906,6 +924,22 @@ async function repairStadiums(): Promise<void> {
     }
     if (fixed) notify();
   } catch { /* offline: prøv igen næste gang */ }
+}
+
+async function finishOpening(g: GameState) {
+  const id = g.id;
+  upgradeLoaded();
+  repairClubNames();
+  await repairStadiums(g, id);
+  // Alle de efterfølgende rettelser bruger det aktive spil. Et sent svar
+  // må hverken rette eller gemme et andet spil (heller ikke med samme id).
+  if (!hasGame() || gs() !== g || g.id !== id) throw new Error('save-game-changed');
+  ensureAllNumbers();
+  repairOldMarket();
+  repairStaleOffers();
+  repairFakePlayers();
+  repairRetiredIntl();
+  repairStaffMem();
 }
 
 export async function loadGame(id: string, onProgress?: (frac: number) => void): Promise<boolean> {
@@ -945,15 +979,7 @@ async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgres
   known.set(id, base);
   if (!id.includes('~')) tabLock.claim(id);
   setGame(g);
-  upgradeLoaded();
-  repairClubNames();
-  await repairStadiums();
-  ensureAllNumbers();
-  repairOldMarket();
-  repairStaleOffers();
-  repairFakePlayers();
-  repairRetiredIntl();
-  repairStaffMem();
+  await finishOpening(g);
   rememberLast({ kind: 'local', id });
   onProgress?.(1);
   return true;
@@ -969,18 +995,10 @@ export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: 
   const base = baseOf(await getSaveMeta(id));
   if (opts?.current?.() === false) throw new Error('save-changed');
   known.set(id, base);
-  if (opts?.force) cloudForce.set(id, target);
   tabLock.claim(id);
   setGame(g);
-  upgradeLoaded();
-  repairClubNames();
-  await repairStadiums();
-  ensureAllNumbers();
-  repairOldMarket();
-  repairStaleOffers();
-  repairFakePlayers();
-  repairRetiredIntl();
-  repairStaffMem();
+  await finishOpening(g);
+  if (opts?.force) cloudForce.set(id, target);
   rememberLast({ kind: 'local', id });
   return true;
 }
@@ -990,15 +1008,7 @@ export async function openPreview(blob: Blob, label: string, theme?: string): Pr
   const g = await deserializeState(blob);
   setGame(g);
   setPreview({ label, theme });
-  upgradeLoaded();
-  repairClubNames();
-  await repairStadiums();
-  ensureAllNumbers();
-  repairOldMarket();
-  repairStaleOffers();
-  repairFakePlayers();
-  repairRetiredIntl();
-  repairStaffMem();
+  await finishOpening(g);
   notify();
 }
 

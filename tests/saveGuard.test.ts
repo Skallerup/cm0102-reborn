@@ -97,6 +97,57 @@ describe('gem-vagten', () => {
   const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
   const game = (date: string, name: string) => ({ id: 'g', date, manager: { name }, players: {}, clubs: {}, fixtures: {}, rng: 42 });
   const fileOf = (date: string, name: string) => new Blob([JSON.stringify(game(date, name))]);
+  const legacy = () => new Blob([JSON.stringify({
+    ...game('2001-10-07', 'A'), dbKind: 'cm0102', dbYear: 2001, cmSaveVer: 1,
+    clubs: { 1: { id: 1, name: 'Test', short: 'T', stadium: 'T Stadium', seats: 120000 } },
+    leagues: {}, comps: {}, cups: {}, offers: [], staff: {}, news: [], fixes: ['staleOffers'],
+  })]);
+  it.each(['fetch', 'json', 'svar', 'andet spil'])('valgfrit stadionopslag ved gendannelse: %s', async mode => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    db.m.clear();
+    const started = Promise.withResolvers<void>(), late = Promise.withResolvers<void>();
+    const json = vi.fn(async () => {
+      started.resolve();
+      if (mode === 'json') await late.promise;
+      return { clubs: [[1, 'Test', '', 0, '', 'Test Park', 12000]] };
+    });
+    const fetch = vi.fn(async (_url: string, _opts?: RequestInit) => {
+      if (mode !== 'json') started.resolve();
+      if (mode !== 'json') await late.promise;
+      return { ok: true, json };
+    });
+    vi.stubGlobal('fetch', fetch);
+    vi.useFakeTimers();
+    const read = (mode === 'andet spil' ? save.restorePrev('g', legacy()) : save.loadGameFromBlob(legacy(), 'g')).catch(e => e);
+    try {
+      expect(await Promise.race([started.promise, read])).toBeUndefined();
+      expect(fetch).toHaveBeenCalledOnce();
+      const original = gs();
+      if (mode === 'andet spil') setGame({ ...original, id: 'other' });
+      if (mode === 'svar' || mode === 'andet spil') late.resolve();
+      await vi.advanceTimersByTimeAsync(10_001);
+      if (mode === 'andet spil') {
+        const result = await read;
+        expect(db.m.has('meta:other')).toBe(false);
+        expect(result).toMatchObject({ message: 'save-game-changed' });
+      } else {
+        expect(await Promise.race([read, Promise.resolve('låst')])).toBe(true);
+      }
+      if (mode === 'fetch' || mode === 'json') {
+        expect(fetch.mock.calls[0][1]?.signal?.aborted).toBe(true);
+        late.resolve();
+        await vi.advanceTimersByTimeAsync(1);
+        if (mode === 'fetch') expect(json).not.toHaveBeenCalled();
+      }
+      expect(original.clubs[1].stadium).toBe(mode === 'svar' ? 'Test Park' : 'T Stadium');
+    } finally {
+      late.resolve();
+      await read;
+      vi.useRealTimers(); vi.unstubAllGlobals();
+      setGame(null); save.resetSaveGuard(); db.m.clear();
+    }
+  });
   it.each(['import', 'gendan'])('kontoskift under læsning af fil: %s må ikke overføre gem eller ret til overskrivning', async mode => {
     const save = await import('../src/game/save');
     const { gs, setGame } = await import('../src/game/state');

@@ -142,7 +142,7 @@ function AppInner() {
         if (e instanceof Error && /I\/O|read operation|NotReadable|NotFoundError|UnknownError/i.test(`${e.name} ${e.message}`)) {
           console.warn('Genoptag: læsefejl i lageret', e);
           window.dispatchEvent(new Event('cm-resume-readfail'));
-        } else if (e instanceof Error && /Intet spil indlæst/.test(e.message)) {
+        } else if (e instanceof Error && (e.message === 'save-game-changed' || /Intet spil indlæst/.test(e.message))) {
           // (16/12) spillet blev aflæsset/erstattet, mens genoptagelsen kørte (spilleren gik til menuen eller åbnede et andet gem): et løb, ingen fejl
           console.warn('Genoptag: spillet var væk undervejs', e);
         } else {
