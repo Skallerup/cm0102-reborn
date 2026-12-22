@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-23 – Skudt live (v0.48.229): Nyt spil: skeln manglende egen database fra ugyldig eller afvist læsning og 15 sekunders tavshed. Begge startskærme, genforsøg og sene svar kontrolleret i Chromium og WebKit.
 - 2026-12-22 – Skudt live (v0.48.228): Errors: fasthold den afbrudte version ved Fortsæt og Nyt spil. Ukendt ved ældre markører uden version.
 - 2026-12-22 – Skudt live (v0.48.227): Brug samme standard til versionsvalg og mærke i startmenuen
 - 2026-12-22 – Skudt live (v0.48.227): Afstem 25 guides med spillet og ret 36 sæsonlinks på ni sprog

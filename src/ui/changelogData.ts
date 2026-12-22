@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.229',
+    date: '2026-12-23',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Nyt spil husker nu din egen database, hvis enheden ikke kan læse den. Du kan prøve igen, også hvis lageret ikke svarer.", en: "New Game now keeps your custom database selected if your device cannot read it. You can retry even if storage stops responding." },
+    ],
+  },
+  {
     version: '0.48.228',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
