@@ -239,6 +239,35 @@ describe('gem-vagten', () => {
       vi.restoreAllMocks(); tabLock.drop(); save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear();
     }
   });
+  it('et mobilgem mellem dage må ikke blande to spiltilstande, hvis spillet ændres under pakning', async () => {
+    const save = await import('../src/game/save');
+    const { gs, notify, setGame } = await import('../src/game/state');
+    const trace = await import('../src/online/continueTrace');
+    const device = await import('../src/ui/dbSize');
+    const date = '2001-10-07';
+    const active = { ...game(date, 'A'), options: { mode: 'authentic' }, payload: 'x'.repeat(1 << 20) };
+    db.m.clear(); save.resetSaveGuard();
+    try {
+      vi.spyOn(device, 'lowMemMobile').mockReturnValue(true);
+      vi.spyOn(trace, 'continueRunning').mockReturnValue(true);
+      setGame(active as unknown as ReturnType<typeof gs>);
+      await writeSave('g', fileOf(date, 'Før'), meta(date, 1));
+      const channel = MessageChannel;
+      vi.stubGlobal('MessageChannel', class extends channel {
+        constructor() {
+          super();
+          queueMicrotask(() => { gs().manager.name = 'B'; notify(); });
+        }
+      });
+      await save.autosaveNow();
+      expect(gs().manager.name).toBe('B');
+      expect((await save.readSave('g'))?.manager.name).toBe('Før');
+      vi.unstubAllGlobals();
+      await save.flushAutosave();
+      expect((await save.readSave('g'))?.manager.name).toBe('B');
+      expect((await save.getSaveMeta('g'))?.seq).toBe(2);
+    } finally { vi.unstubAllGlobals(); vi.restoreAllMocks(); setGame(null); save.resetSaveGuard(); db.m.clear(); }
+  });
   it.each(['lokalt', 'sky'])('åbn navngivet gem %s: næste skrivning tilhører kopien, selv på samme dato', async mode => {
     const save = await import('../src/game/save');
     const { gs, setGame } = await import('../src/game/state');

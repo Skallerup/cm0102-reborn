@@ -255,9 +255,17 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   checkCurrent();
   // (5/12, telefon: Continue → siden genindlæst) på iPhone/svage telefoner i bidder – hele spillets JSON-tekst som én streng (UTF-16, ~2× bytes) ved
   // siden af objekterne var autogemmets hukommelsestop; samme tekst, samme spil
-  const parts = wparts ?? await serializeBytes(sibling ? { ...g, id, cmCarry: captureCarry() } : g, lowMemMobile());
+  const streamed = lowMemMobile();
+  // Under Fortsæt venter næste dag på gemmet. Brug gzipChunks' pauser
+  // mellem portioner, så telefonen kan tegne og modtage stop undervejs.
+  const version = streamed && continueRunning() ? getVersion() : undefined;
+  const abort = version === undefined ? undefined : () => !current() || version !== getVersion();
+  // Hold cmCarry på eget topniveau gennem pauserne. En anden pakning
+  // kan ellers fjerne feltet, mens vi stadig læser de første bidder.
+  const parts = wparts ?? await serializeBytes(sibling || abort ? { ...g, id, cmCarry: captureCarry() } : g, streamed, abort);
   if (wparts && saveCheck()) await checkWorkerBytes(g, wparts);
   checkCurrent();
+  if (version !== undefined && version !== getVersion()) throw new Error('save-game-changed');
   if (tr) console.log(`ngtrace save: serialiseret ${(gzSize(parts) / 1048576).toFixed(1)} MB`);
   // gem-vagten: spillets eget gem overskriver aldrig en nyere udgave (en anden fane/enhed har gemt siden); et navngivet gem er spillerens eget valg
   let seq = (opts?.listed?.seq ?? 0) + 1;
@@ -501,7 +509,7 @@ export async function getSaveMeta(id: string): Promise<SaveMeta | undefined> {
 // ---------- seneste spil (så en genindlæsning fortsætter hvor man slap) ----------
 
 import { forgetLast, getLast, rememberLast } from './last';
-import { noteContinueSaved } from '../online/continueTrace';
+import { continueRunning, noteContinueSaved } from '../online/continueTrace';
 import { lowMemMobile } from '../ui/dbSize';
 import { IN_DAY } from './dayProgress';
 export { forgetLast, getLast, rememberLast, type LastGame } from './last';
