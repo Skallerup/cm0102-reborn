@@ -268,9 +268,9 @@ async function isGzip(blob: Blob): Promise<boolean> {
   return head[0] === 0x1f && head[1] === 0x8b;
 }
 
-/** et gemt spils bytes (gzip-JSON eller ren JSON) tolket som JSON.parse(gunzipText(blob)) – men strømmende (JsonStreamParser): kun én bid af
- *  teksten ad gangen; gzip-bytes læses direkte fra blob'en */
-export async function parseJsonBlob(blob: Blob, depth = 2, onRead?: (frac: number) => void): Promise<unknown> {
+// Samme stilstandsvagt for indlæsning og listen over ældre gem. Hver
+// modtaget bid giver ny tid, også når hele udpakningen tager over et minut.
+async function readTextChunks(blob: Blob, feed: (text: string) => void, onRead?: (frac: number) => void) {
   const gz = await isGzip(blob);
   // Gzip gemmer det udpakkede antal bytes sidst (ISIZE). Kun et vink til
   // bjælken: hverken læsning, validering eller allokering afhænger af det.
@@ -279,7 +279,6 @@ export async function parseJsonBlob(blob: Blob, depth = 2, onRead?: (frac: numbe
   let stream = blob.stream() as ReadableStream<Uint8Array>;
   if (gz) stream = stream.pipeThrough(new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
   const dec = new TextDecoder();
-  const p = new JsonStreamParser(depth);
   const rd = stream.getReader();
   try {
     for (;;) {
@@ -287,7 +286,7 @@ export async function parseJsonBlob(blob: Blob, depth = 2, onRead?: (frac: numbe
       if (done) break;
       beat();
       const t = dec.decode(value, { stream: true });
-      if (t) p.feed(t);
+      if (t) feed(t);
       if (onRead) {
         bytes += value.byteLength;
         if (total && performance.now() - last >= 80) {
@@ -299,16 +298,23 @@ export async function parseJsonBlob(blob: Blob, depth = 2, onRead?: (frac: numbe
     }
   } catch (e) { void rd.cancel(e).catch(() => {}); throw e; }
   const t = dec.decode();
-  if (t) p.feed(t);
+  if (t) feed(t);
+}
+
+/** et gemt spils bytes (gzip-JSON eller ren JSON) tolket som JSON.parse(gunzipText(blob)) – men strømmende (JsonStreamParser): kun én bid af
+ *  teksten ad gangen; gzip-bytes læses direkte fra blob'en */
+export async function parseJsonBlob(blob: Blob, depth = 2, onRead?: (frac: number) => void): Promise<unknown> {
+  const p = new JsonStreamParser(depth);
+  await readTextChunks(blob, t => p.feed(t), onRead);
   const parsed = p.end();
   onRead?.(1);
   return parsed;
 }
 
 export async function gunzipText(blob: Blob): Promise<string> {
-  if (!await isGzip(blob)) return blob.text();
-  const stream = blob.stream().pipeThrough(new DecompressionStream('gzip'));
-  return new Response(stream).text();
+  let text = '';
+  await readTextChunks(blob, t => { text += t; });
+  return text;
 }
 
 /** `streamed` (kun spilstartens arbejder, hvor intet andet ændrer spillet undervejs): teksten skrives i bidder mellem await – i hovedtråden kunne

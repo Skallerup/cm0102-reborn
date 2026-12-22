@@ -6,8 +6,8 @@ import { legacyExtended } from './rules';
 const modernEnabledHere = () => { if (MODERN_ENABLED) return true; try { return localStorage.getItem('cm0102.modern') === '1'; } catch { return false; } };
 import { fixClubName } from './data/clubNames';
 import { cmDatabase } from './newgame';
-import { get, keys, set } from 'idb-keyval';
-import { deleteSaveData, PREV_SUFFIX, readSaveBlob, sweepSaveChunksOnce, writeSave } from './saveStore';
+import { get, keys, update } from 'idb-keyval';
+import { deleteSaveData, PREV_SUFFIX, readSaveBlob, readSaveVersion, sweepSaveChunksOnce, writeSave } from './saveStore';
 import { tabInactive, tabLock, TabInactiveError } from './tabLock';
 import { ensureCmOfficials } from './cmOfficials';
 import { gs, hasGame, setGame, onGameSwitch, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
@@ -306,6 +306,23 @@ export function adoptWorkerSave(meta: SaveMeta, blob: Blob): void {
   cloudHook?.(meta, blob, false);
 }
 
+// Listen kan stå åben under gem/sletning i en anden fane. Sammenlign og tilføj
+// i én transaktion; et almindeligt set kan rulle gem-vagtens løbenummer tilbage.
+async function cacheSaveFlag<K extends 'ext' | 'kind'>(meta: SaveMeta, key: K, value: NonNullable<SaveMeta[K]>) {
+  const changed = new Error('save-changed');
+  try {
+    await update<SaveMeta>(`meta:${meta.id}`, current => {
+      // update ville skrive en ny nøgle selv ved returværdien undefined.
+      if (!current || current.id !== meta.id || current.seq !== meta.seq || current.saved !== meta.saved || current.date !== meta.date) throw changed;
+      return { ...current, [key]: current[key] ?? value };
+    });
+  } catch (e) {
+    if (e === changed) return null;
+    // Cachefejl alene forhindrer ikke visningen af et læsbart gem.
+  }
+  return value;
+}
+
 /** Er et lokalt gemt spil et gammelt udvidet spil? Metadata uden `ext` (gemt af en ældre version): teksten læses og svaret gemmes. null = ukendt */
 export async function storedLegacyExt(meta: SaveMeta): Promise<boolean | null> {
   if (meta.ext !== undefined) return meta.ext;
@@ -313,8 +330,7 @@ export async function storedLegacyExt(meta: SaveMeta): Promise<boolean | null> {
     const blob = await readSaveBlob(meta.id);
     if (!blob) return null;
     const ext = legacyExtendedFromText(await gunzipText(blob));
-    if (ext !== null) await set(`meta:${meta.id}`, { ...meta, ext }).catch(() => {});
-    return ext;
+    return ext === null ? null : cacheSaveFlag(meta, 'ext', ext);
   } catch { return null; }
 }
 
@@ -338,8 +354,7 @@ export async function storedSaveKind(meta: SaveMeta): Promise<SaveKind | null> {
     const blob = await readSaveBlob(meta.id);
     if (!blob) return null;
     const kind = saveKindFromText(await gunzipText(blob));
-    if (kind) await set(`meta:${meta.id}`, { ...meta, kind }).catch(() => {});
-    return kind;
+    return kind === null ? null : cacheSaveFlag(meta, 'kind', kind);
   } catch { return null; }
 }
 
@@ -819,6 +834,7 @@ export async function loadGame(id: string, onProgress?: (frac: number) => void):
   // (5/12) iOS Safari: "The I/O read operation failed" ved genoptag – et forbigående læsefejl i IndexedDB/Blob. Prøv op til 3 gange (0,4 s / 1,2 s imellem),
   // før det meldes; kun en blob, der ikke findes (undefined), giver false uden nyt forsøg.
   let g: GameState | undefined;
+  let base: SaveBase;
   let shown = 0;
   const read = onProgress && ((frac: number) => {
     // Også ved et nyt læseforsøg går bjælken kun fremad. Sidste del er klargøring af karrieren.
@@ -827,13 +843,14 @@ export async function loadGame(id: string, onProgress?: (frac: number) => void):
   });
   for (let attempt = 0; ; attempt++) {
     try {
-      let blob: Blob | undefined;
+      let stored;
       // (5/12 Chrome "UnknownError: Internal error opening backing store") en mislykket åbning huskes af idb-keyvals standardlager for evigt:
       // genforsøgene bruger en ny forbindelse (freshStore)
-      try { blob = await readSaveBlob(id, attempt === 0 ? undefined : freshStore()); } catch (e) { if (attempt >= 2) return false; throw e; }
-      if (!blob) return false;
+      try { stored = await readSaveVersion(id, attempt === 0 ? undefined : freshStore()); } catch (e) { if (attempt >= 2) return false; throw e; }
+      if (!stored.blob) return false;
       read?.(0);
-      g = await deserializeState(blob, read);
+      g = await deserializeState(stored.blob, read);
+      base = baseOf(stored.meta);
       break;
     } catch (e) {
       if (attempt >= 2) throw e;
@@ -843,7 +860,7 @@ export async function loadGame(id: string, onProgress?: (frac: number) => void):
   // en gammel lokal kopi af et online-spil: åbn ikke den (det rigtige spil ligger på serveren)
   if (g.humans?.length) return false;
   // gem-vagten bygger videre på præcis det indlæste gem; denne fane tager spillet (en anden fane med samme spil bliver inaktiv)
-  known.set(id, baseOf(await getSaveMeta(id)));
+  known.set(id, base);
   if (!id.includes('~')) tabLock.claim(id);
   setGame(g);
   upgradeLoaded();

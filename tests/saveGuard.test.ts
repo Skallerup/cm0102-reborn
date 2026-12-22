@@ -6,6 +6,7 @@ const db = vi.hoisted(() => ({ m: new Map<string, unknown>() }));
 vi.mock('idb-keyval', () => ({
   get: async (k: string) => db.m.get(k),
   set: async (k: string, v: unknown) => { db.m.set(k, v); },
+  update: async (k: string, change: (v: unknown) => unknown) => { db.m.set(k, change(db.m.get(k))); },
   setMany: async (es: [string, unknown][]) => { for (const [k, v] of es) db.m.set(k, v); },
   getMany: async (ks: string[]) => ks.map((k) => db.m.get(k)),
   del: async (k: string) => { db.m.delete(k); },
@@ -14,8 +15,8 @@ vi.mock('idb-keyval', () => ({
   createStore: () => undefined,
 }));
 import { createTabLock, type TabLockEnv } from '../src/game/tabLock';
-import { staleWrite, baseOf, storeSave, type SaveMeta } from '../src/game/save';
-import { readSaveBlob, sweepSaveChunks, writeSave, deleteSaveData } from '../src/game/saveStore';
+import { staleWrite, baseOf, storeSave, storedLegacyExt, storedSaveKind, type SaveMeta } from '../src/game/save';
+import { readSaveBlob, readSaveVersion, sweepSaveChunks, writeSave, deleteSaveData } from '../src/game/saveStore';
 import { cloudConflict } from '../api/_lib/saveGuard';
 
 /** Web Locks som i browseren: `steal` afviser den hidtidige indehavers løfte med AbortError */
@@ -93,6 +94,41 @@ describe('fanelåsen', () => {
 
 describe('gem-vagten', () => {
   const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
+  it('et skift af generation under læsning giver ikke det gamle spil lov til at gemme over det nye', async () => {
+    db.m.clear();
+    const old = meta('2001-10-07', 1), next = { ...old, seq: 2 };
+    await writeSave(old.id, new Blob(['før']), old);
+    const pending = readSaveVersion(old.id);
+    db.m.set('save:g', new Blob(['efter']));
+    db.m.set('meta:g', next);
+    const { blob, meta: loaded } = await pending;
+    expect(await blob?.text()).toBe('før');
+    expect(staleWrite(next, baseOf(loaded), old.date)).toBe(true);
+    const fresh = await readSaveVersion(old.id);
+    expect(await fresh.blob?.text()).toBe('efter');
+    expect(staleWrite(next, baseOf(fresh.meta), next.date)).toBe(false);
+  });
+  it('listen husker begge mærker fra samme gamle gem', async () => {
+    const old = meta('2001-10-07');
+    db.m.set('save:g', new Blob(['{"dbKind":"cm0102","dbYear":2001}']));
+    db.m.set('meta:g', old);
+    expect(await storedSaveKind(old)).toBe('oldOriginal');
+    expect(await storedLegacyExt(old)).toBe(true);
+    expect(db.m.get('meta:g')).toEqual({ ...old, kind: 'oldOriginal', ext: true });
+  });
+  it.each(['slettet', 'ny generation', 'nyt tidspunkt'])('sen aflæsning af gammel liste: %s', async change => {
+    const old = meta('2001-10-07', 1);
+    db.m.set('save:g', new Blob(['{"mode":"authentic"}']));
+    db.m.set('meta:g', old);
+    const pending = Promise.all([storedSaveKind(old), storedLegacyExt(old)]);
+    const next = change === 'slettet' ? undefined : change === 'ny generation'
+      ? { ...old, seq: 2, name: 'Seneste' } : { ...old, saved: '2001-10-07T10:01:00Z' };
+    if (next) db.m.set('meta:g', next);
+    else { db.m.delete('meta:g'); db.m.delete('save:g'); }
+    expect(await pending).toEqual([null, null]);
+    expect(db.m.has('meta:g')).toBe(!!next);
+    expect(db.m.get('meta:g')).toEqual(next);
+  });
   it('det næste gem på samme dato må ikke blive afvist efter indlæsning fra skyen', async () => {
     db.m.clear();
     const cloud = meta('2004-06-23', 25);

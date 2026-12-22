@@ -12,6 +12,7 @@
 // Chrome lægger direkte i LevelDB uden blob-fil – resten af sessionen. Manifestet får `cs` (bidstørrelsen); læsningen er den samme (bidderne sættes sammen).
 import { del, delMany, get, getMany, keys, set, setMany } from 'idb-keyval';
 import type { UseStore } from 'idb-keyval';
+import type { SaveMeta } from './save';
 import { freshStore, isBlobWriteError, isIdbInternalError, isOpenQuotaError, isQuotaError, purgeCaches, retry } from './storageGuard';
 
 export const CHUNK_BYTES = 4 * 1048576;
@@ -285,7 +286,17 @@ export async function saveStoreDiagText(): Promise<string> {
 
 /** Læs et gemt spil (gammelt Blob-format eller bidder) som Blob; undefined = findes ikke / bidder mangler */
 export async function readSaveBlob(id: string, st?: UseStore): Promise<Blob | undefined> {
-  const v = await get<unknown>(`save:${id}`, st);
+  return readParts(id, await get<unknown>(`save:${id}`, st), st);
+}
+
+/** Manifest og løbenummer skal være fra samme transaktion. En anden fane
+ * kan nå at gemme, mens bidderne læses, eller mens spillet pakkes ud. */
+export async function readSaveVersion(id: string, st?: UseStore) {
+  const [v, meta] = await getMany<unknown>([`save:${id}`, `meta:${id}`], st);
+  return { blob: await readParts(id, v, st), meta: meta as SaveMeta | undefined };
+}
+
+async function readParts(id: string, v: unknown, st?: UseStore): Promise<Blob | undefined> {
   if (!v) return undefined;
   if (v instanceof Blob) return v;
   if (v instanceof ArrayBuffer) return new Blob([v]);

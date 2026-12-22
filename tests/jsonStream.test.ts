@@ -25,6 +25,43 @@ function feedSplit(text: string, depth: number, split: () => number): unknown {
 const same = (a: unknown, b: unknown) => expect(JSON.stringify(a)).toBe(JSON.stringify(b));
 
 describe('stilstand under læsning og pakning af gem', () => {
+  it.each([false, true])('tekst til listen: tavshed efter signaturen afbryder strømmen (gzip: %s)', async gz => {
+    const blob = new Blob(gz ? await gzipTextBytes('{"date":"2001-10-07"}') : ['{"date":"2001-10-07"}']);
+    const cancel = vi.fn();
+    vi.spyOn(blob, 'stream').mockReturnValueOnce(new ReadableStream({
+      // Ingen rigtig zlib-tråd i kapløb med testuret.
+      start(c) { if (!gz) c.enqueue(new TextEncoder().encode('{"date":')); }, cancel,
+    }));
+    vi.spyOn(blob, 'text').mockImplementationOnce(() => new Promise(() => {}));
+    vi.useFakeTimers();
+    try {
+      const pending = gunzipText(blob).catch(e => e);
+      await vi.advanceTimersByTimeAsync(60_001);
+      expect(await Promise.race([pending, Promise.resolve('låst')])).toMatchObject({ message: expect.stringContaining('stalled') });
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+    expect(await gunzipText(blob)).toBe('{"date":"2001-10-07"}');
+  });
+
+  it('langsom tekst med delt UTF-8-tegn kan fortsætte efter et minut', async () => {
+    vi.useFakeTimers();
+    try {
+      const blob = new Blob(['a😀b']);
+      const bytes = new TextEncoder().encode('a😀b');
+      vi.spyOn(blob, 'stream').mockReturnValueOnce(new ReadableStream({
+        start(c) {
+          setTimeout(() => c.enqueue(bytes.slice(0, 3)), 40_000);
+          setTimeout(() => { c.enqueue(bytes.slice(3)); c.close(); }, 80_000);
+        },
+      }));
+      const check = expect(gunzipText(blob)).resolves.toBe('a😀b');
+      await vi.advanceTimersByTimeAsync(80_001);
+      await check;
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('tavs filsignatur frigiver læseren, og et sent svar starter ikke en ny udpakning', async () => {
     vi.useFakeTimers();
     try {
