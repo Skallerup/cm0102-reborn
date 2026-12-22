@@ -138,6 +138,38 @@ describe('gem-vagten', () => {
     await storeSave(meta('2004-06-23', 2), new Blob(['anden kopi']));
     expect(db.m.get('meta:g')).toMatchObject({ seq: 25 });
   });
+  it.each([true, false])('en automatisk hentning må ikke overskrive et nyt lokalt gem (tidligere lokalt: %s)', async existed => {
+    db.m.clear();
+    const listed = existed ? meta('2001-10-06', 1) : undefined;
+    if (listed) await storeSave(listed, new Blob(['før']));
+    const local = meta('2001-10-08', 3);
+    await storeSave(local, new Blob(['seneste']));
+    await expect(storeSave(meta('2001-10-07', 2), new Blob(['sky']), { listed })).rejects.toThrow();
+    expect(db.m.get('meta:g')).toEqual(local);
+    expect(await (await readSaveBlob('g'))?.text()).toBe('seneste');
+    await storeSave(meta('2001-10-09', 4), new Blob(['ny sky']), { listed: local });
+    expect(await (await readSaveBlob('g'))?.text()).toBe('ny sky');
+  });
+  it('en tavs skykopi må heller ikke skrives efter tidsgrænsen', async () => {
+    db.m.clear();
+    const local = meta('2001-10-07', 1), cloud = meta('2001-10-08', 2);
+    await storeSave(local, new Blob(['lokal']));
+    const file = new Blob(['sky']);
+    const late = Promise.withResolvers<ArrayBuffer>();
+    vi.spyOn(file, 'arrayBuffer').mockReturnValueOnce(late.promise);
+    vi.useFakeTimers();
+    try {
+      const pending = storeSave(cloud, file).catch(e => e);
+      await vi.advanceTimersByTimeAsync(60_001);
+      expect(await Promise.race([pending, Promise.resolve('låst')])).toBeInstanceOf(Error);
+      late.resolve(await file.arrayBuffer());
+      await vi.advanceTimersByTimeAsync(1);
+      expect(db.m.get('meta:g')).toEqual(local);
+      expect(await (await readSaveBlob('g'))?.text()).toBe('lokal');
+    } finally { vi.useRealTimers(); }
+    await storeSave(cloud, file);
+    expect(await (await readSaveBlob('g'))?.text()).toBe('sky');
+  });
   it('ældre over nyere afvises (ejerens tilfælde: gammel fane fra 29/5 over 23/6), egen videreførelse tilladt', () => {
     const loaded = meta('2004-05-29', 10);
     const base = baseOf(loaded);

@@ -263,8 +263,11 @@ function readWithLimit<T>(pending: Promise<T>): Promise<T> {
     pending.then(r => { clearTimeout(tm); resolve(r); }, e => { clearTimeout(tm); reject(e); });
   });
 }
+export async function readBlobBytes(blob: Blob) {
+  return new Uint8Array(await readWithLimit(blob.arrayBuffer()));
+}
 async function isGzip(blob: Blob): Promise<boolean> {
-  const head = new Uint8Array(await readWithLimit(blob.slice(0, 2).arrayBuffer()));
+  const head = await readBlobBytes(blob.slice(0, 2));
   return head[0] === 0x1f && head[1] === 0x8b;
 }
 

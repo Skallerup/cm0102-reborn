@@ -456,10 +456,13 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     try {
       if (cloud) {
         const blob = await downloadCloudSave(cloud);
-        await storeSave({ id: r.id, club: cloud.club, manager: cloud.manager, date: cloud.date, saved: cloud.saved, seq: cloud.seq }, blob);
+        await storeSave({ id: r.id, club: cloud.club, manager: cloud.manager, date: cloud.date, saved: cloud.saved, seq: cloud.seq }, blob, { listed: r.local });
       }
       if (!(await loadGame(r.id, cloud ? undefined : frac => setProg({ label, frac })))) setErr(t('start.importFailed'));
-    } catch { setErr(t('acc.err.other')); }
+    } catch (e) {
+      if (e instanceof Error && e.message === 'save-changed') void refresh();
+      setErr(t('acc.err.other'));
+    }
     setProg(null);
   };
   // gamle gemte spil (game/cmConvert.ts): slagsen læses for de lokale (gemt i metadata efter første gang), konverteringen laver en kopi
@@ -498,7 +501,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     try {
       if (r.cloud && (!r.local || r.cloud.saved > r.local.saved)) {
         const blob = await downloadCloudSave(r.cloud);
-        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved, seq: r.cloud.seq }, blob);
+        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved, seq: r.cloud.seq }, blob, { listed: r.local });
       }
       const old = await withConvertTimeout(readSave(r.id), 300_000);
       const prep = old && (await withConvertTimeout(prepareConversion(old), 300_000));
@@ -512,7 +515,11 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
         : t('cxs.restart.q', { club, old: prep.oldClub });
       if (!(await askConfirm(text, { title: t(prep.kind === 'convert' ? 'cxs.conv.btn' : 'cxs.restart.btn') }))) return;
       await runConv(prep, prep.kind === 'restart' ? prep.clubId : null);
-    } catch (e) { setProg(null); setErr(e instanceof ConvertTimeoutError ? t('cxs.conv.timeout') : String((e as Error).message ?? e)); launching.current = false; go('leagues'); }
+    } catch (e) {
+      setProg(null); launching.current = false;
+      if (e instanceof Error && e.message === 'save-changed') { setErr(t('acc.err.other')); void refresh(); return; }
+      setErr(e instanceof ConvertTimeoutError ? t('cxs.conv.timeout') : String((e as Error).message ?? e)); go('leagues');
+    }
   };
   const pickConvClub = async (id: number, name: string) => {
     if (!conv) return;

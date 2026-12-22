@@ -14,7 +14,7 @@ import { gs, hasGame, setGame, onGameSwitch, addNews, notify, ensureNumbers, pre
 import { splitReserves } from './reserves';
 import { cmCupName, cmLeagueRules, cmPlayoffRules } from './cmCalendar';
 import { cashRound } from './cmTransferBid';
-import { deserializeState, gunzipText, gzSize, serializeBytes, serializeState } from './snapshot';
+import { deserializeState, gunzipText, gzSize, readBlobBytes, serializeBytes, serializeState } from './snapshot';
 import { rng } from './rng';
 import { takeWorkerSave } from './workerSave';
 import { freshStore, guardWrite, handleSaveFailed, handleStorageFull, isIdbInternalError, isQuotaError, isStorageProblem, retry, StorageFullError, type SaveRescue } from './storageGuard';
@@ -306,6 +306,10 @@ export function adoptWorkerSave(meta: SaveMeta, blob: Blob): void {
   cloudHook?.(meta, blob, false);
 }
 
+function sameSave(a?: SaveMeta, b?: SaveMeta) {
+  return a?.id === b?.id && a?.seq === b?.seq && a?.saved === b?.saved && a?.date === b?.date;
+}
+
 // Listen kan stå åben under gem/sletning i en anden fane. Sammenlign og tilføj
 // i én transaktion; et almindeligt set kan rulle gem-vagtens løbenummer tilbage.
 async function cacheSaveFlag<K extends 'ext' | 'kind'>(meta: SaveMeta, key: K, value: NonNullable<SaveMeta[K]>) {
@@ -313,7 +317,7 @@ async function cacheSaveFlag<K extends 'ext' | 'kind'>(meta: SaveMeta, key: K, v
   try {
     await update<SaveMeta>(`meta:${meta.id}`, current => {
       // update ville skrive en ny nøgle selv ved returværdien undefined.
-      if (!current || current.id !== meta.id || current.seq !== meta.seq || current.saved !== meta.saved || current.date !== meta.date) throw changed;
+      if (!current || !sameSave(current, meta)) throw changed;
       return { ...current, [key]: current[key] ?? value };
     });
   } catch (e) {
@@ -334,12 +338,14 @@ export async function storedLegacyExt(meta: SaveMeta): Promise<boolean | null> {
   } catch { return null; }
 }
 
-/** Læg et spil hentet fra skyen i den lokale database (overskriver en ældre lokal kopi) */
-export async function storeSave(meta: SaveMeta, blob: Blob) {
+/** Ved automatisk valg af skykopien gælder sammenligningen i listen kun
+ * indtil et andet gem overtager pladsen. Et udtrykkeligt valg har ingen liste. */
+export async function storeSave(meta: SaveMeta, blob: Blob, auto?: { listed?: SaveMeta }) {
   // læses én gang ind i sidens hukommelse (en Blob kan blive ulæselig i WebKit – genforsøget skal ikke læse den igen)
-  const parts = [new Uint8Array(await blob.arrayBuffer())];
+  const parts = [await readBlobBytes(blob)];
   // løbenummeret følger med fra skyen (så denne enheds næste gem ligger over skyens), og aldrig under det lokale
   const local = await metaBeforeWrite(meta.id, true);
+  if (auto && !sameSave(local, auto.listed)) throw new Error('save-changed');
   const seq = Math.max(meta.seq ?? 0, local?.seq ?? 0);
   const m: SaveMeta = { ...meta, ...(seq ? { seq } : {}) };
   delete m.force;

@@ -184,10 +184,13 @@ function LoadList({ onBack, setBusy, onNew }: { onBack: () => void; setBusy: (s:
     try {
       if (r.cloud && (!r.local || r.cloud.saved > r.local.saved)) {
         const blob = await downloadCloudSave(r.cloud);
-        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved, seq: r.cloud.seq }, blob);
+        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved, seq: r.cloud.seq }, blob, { listed: r.local });
       }
       if (!(await loadGame(r.id))) setErr(t('start.importFailed'));
-    } catch { setErr(t('acc.err.other')); }
+    } catch (e) {
+      if (e instanceof Error && e.message === 'save-changed') void refresh();
+      setErr(t('acc.err.other'));
+    }
     setBusy('');
   };
   const remove = async (r: Row) => {
