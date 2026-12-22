@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.219',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Et spil, der er længe om at åbne, kan ikke længere overskrive en nyere gemning fra en anden fane. Listen over gemte spil håndterer også samtidige ændringer bedre.", en: "A game that takes a long time to open can no longer overwrite a newer save from another tab. The saved games list also handles changes in other tabs more reliably." },
+      { da: "Tomme og ufuldstændige svar fra skyen afvises, før de kan erstatte et lokalt gem. Hvis hentningen går i stå, kan du prøve igen efter 45 sekunder uden fremgang.", en: "Empty and partial cloud downloads are rejected before they can replace a local save. If a download stalls, you can retry after 45 seconds without progress." },
+    ],
+  },
+  {
     version: '0.48.218',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

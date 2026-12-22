@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-22 – Skudt live (v0.48.219): Gem: læs manifest og metadata sammen, tilføj mærker atomisk, beskyt mod en forældet liste efter automatisk skyhentning og afbryd fastlåst læsning af tekst og Blob. Chromium og WebKit, syntetiske gem.
+- 2026-12-22 – Skudt live (v0.48.219): Skygem: kontrollér HTTP-status, Content-Range og antal byte mod uploaden. Afbryd efter 45 sekunder uden data, også når forbindelsen ikke reagerer på afbrydelse.
 - 2026-12-22 – Skudt live (v0.48.218): Klassisk kamp: opdatér kladden ved udskiftning og brug den også ved straksretur. 11/11 aktive positioner efter to bytter i begge databaser. 5482a0f4.
 - 2026-12-22 – Skudt live (v0.48.218): Skeln uventet AbortError fra brugerstop, frigiv lyttere og undgå nyt job efter annullering. Fire regressionsprøver. 534e9caa.
 - 2026-12-22 – Skudt live (v0.48.217): Fortsæt: stop tavs dagarbejder efter 120 synlige sekunder. Kassér sene svar, frigør kø ved spilskifte og afvis ventende dobbeltklik efter fejl. dee8a717.
