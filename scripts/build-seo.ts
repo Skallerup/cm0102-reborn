@@ -129,8 +129,8 @@ ${CTA}
 ${shotFig('en', 'classic-squad', 'The squad screen in the classic CM 01/02 look – CM Reborn in the browser')}
 <h2>How to play CM 01/02 in your browser</h2>
 <ol>
-<li>Open <a href="/">cm0102reborn.com</a> in Safari, Chrome, Firefox or Edge on a PC, Mac, iPad, phone or Chromebook.</li>
-<li>Choose the original 2001/02 database (3.9.60, 3.9.65 or 3.9.68) or the 2026/27 update. Select <b>Start New Game</b> and choose your leagues.</li>
+<li>Choose <b>Play 2001/02</b> or <b>Play 2026/27</b> above to go straight to league selection in your browser.</li>
+<li>Pick your leagues. To choose a specific 2001/02 version (3.9.60, 3.9.65 or 3.9.68), go back to the start menu, select the database at the top, then choose <b>Start New Game</b>.</li>
 <li>Enter your manager details, select a club and choose <b>Take Control</b>. You can save your career in the browser and continue later.</li>
 </ol>
 <h2>How to continue a saved game</h2>
@@ -168,9 +168,9 @@ ${shotFig('en', 'classic-squad', 'The squad screen in the classic CM 01/02 look 
   {
     slug: 'cm-01-02-wonderkids/',
     title: 'CM 01/02 Wonderkids – Best Young Players (3.9.68 Database) | CM Reborn',
-    h1: 'CM 01/02 wonderkids: the best young players in the original database',
-    description: 'The real CM 01/02 wonderkids from the original 3.9.68 database: the 50 highest-potential players aged 21 or younger, the random-potential legends like Cherno Samba and Quaresma, and where to find them.',
-    body: `<p class="lead">These are the wonderkids of Championship Manager 01/02, read directly from the original 3.9.68 database – not from memory. CA is current ability and PA is potential ability (both 1–200). Ages are on 1 July 2001.</p>
+    h1: 'CM 01/02 wonderkids: the best young players in 3.9.68 and 3.9.60',
+    description: 'The 50 highest-potential players aged 21 or younger in CM 01/02 patch 3.9.68, random-potential players like Cherno Samba and Quaresma, and the top 20 from the original 3.9.60 release.',
+    body: `<p class="lead">The first list uses patch <b>3.9.68</b>. For the original release, see the 3.9.60 list below. CA is current ability and PA is potential ability (both 1–200). Ages are on 1 July 2001.</p>
 <h2>The cult heroes</h2>
 <p>The names every CM 01/02 player remembers. Several of them do not have a fixed PA in the database: The original stores a negative code (-1 or -2), and the game rolls their potential at the start of every new save – shown as "random" below. That is why Cherno Samba became a world-beater in some saves and a journeyman in others. ${randomKids.length} players aged 21 or younger have random potential in 3.9.68.</p>
 ${table(cult)}
@@ -187,7 +187,7 @@ ${table(young(O60, 21).slice(0, 20))}
 <p class="note">Signed a prospect? <a href="/cm-01-02-training/">Set his training schedule</a> or explore the <a href="/cm-01-02-2026-update/">2026/27 database wonderkids</a>.</p>`,
     faq: [
       ['Who is the best wonderkid in CM 01/02?', `By fixed potential in the 3.9.68 database: ${young(O, 21).slice(0, 3).map((p) => `${p.name} (${p.club}, PA ${p.pa})`).join(', ')}. The cult heroes like Cherno Samba and Ricardo Quaresma have random potential and can become even better.`],
-      ['Why is Cherno Samba so good in CM 01/02?', 'In the original 3.9.68 database Cherno Samba (Millwall, born 1985) has a random potential code. The game rolls his potential at the start of each save, and it is often very high – which made him a legend.'],
+      ['Why is Cherno Samba so good in CM 01/02?', 'In the 3.9.68 patch Cherno Samba (Millwall, born 1985) has a random potential code. The game rolls his potential at the start of each save, and it is often very high – which made him a legend.'],
       ['How do I find these wonderkids in CM Reborn?', 'Choose 2001/02 and match the version above the table. Use Maximum for the full player pool. Minimum only supports 3.9.60 and includes fewer players.'],
     ],
     list: { name: 'CM 01/02 wonderkids', items: young(O, 21).slice(0, 20).map((p) => ({ name: p.name })) },
@@ -195,9 +195,9 @@ ${table(young(O60, 21).slice(0, 20))}
   {
     slug: 'cm-01-02-best-players/',
     title: 'CM 01/02 Best Players – Top 50 by Ability (3.9.68) | CM Reborn',
-    h1: 'CM 01/02 best players: the top 50 in the original database',
+    h1: 'CM 01/02 best players: the top 50 in patch 3.9.68',
     description: 'The best players in Championship Manager 01/02 (patch 3.9.68), sorted by current ability: Zidane, Vieri, Vieira, Kahn, Totti, Ronaldo and more – plus the best per position.',
-    body: `<p class="lead">The highest-rated players in CM 01/02 at the start of the 2001/02 season, read from the original 3.9.68 database. CA = current ability, PA = potential ability.</p>
+    body: `<p class="lead">Choose <b>2001/02 → 3.9.68</b> for these rankings. This patch starts in July 2001 with the 2002/03 squads. For the original squads, see the <a href="/cm-01-02-3960-database/">best players in 3.9.60</a>. CA = current ability, PA = potential ability.</p>
 ${table(best(O))}
 <h2>Best players by position</h2>
 <h3>Goalkeepers</h3>${table(byPos(O, GK, 8))}
