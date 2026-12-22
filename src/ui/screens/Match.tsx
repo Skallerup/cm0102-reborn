@@ -43,6 +43,7 @@ import { Pitch2D, closedDownFrames, cornerFrames, highlightFrames, incidentFrame
 import { LeagueTable, LeagueTables, ordinal } from './Competitions';
 import { leagueRows, sortTable } from '../../game/competitions';
 import { TacticEditor, shapeName } from './Tactics';
+import { draftAfterSub, matchDraft } from '../matchDraft';
 import { stageLabel } from './Fixtures';
 import { useHotkeys } from '../hotkeys';
 import { TeamTalk } from '../teamtalk';
@@ -1033,7 +1034,7 @@ function LiveMatch({ id, L }: { id: number; L: NonNullable<typeof live> }) {
     cancel: () => {
       const leave = () => { setLastView(false); setDraft(null); setTab(L.prevTab && L.prevTab !== 'tactics' ? L.prevTab : 'overview'); };
       // CM 01/02: "Changes have been made to the current tactics. Cancel all changes ?"
-      if (draft && JSON.stringify(draft) !== JSON.stringify(sim.live(me as 0 | 1).tactic)) void askConfirm(t('cl.mt.cancelAll'), { head: t('cl.mt.changesMade'), title: t('nav.tactics') }).then((yes) => { if (yes) leave(); });
+      if (draft) void askConfirm(t('cl.mt.cancelAll'), { head: t('cl.mt.changesMade'), title: t('nav.tactics') }).then((yes) => { if (yes) leave(); });
       else leave();
     },
   });
@@ -1186,8 +1187,14 @@ function LiveMatch({ id, L }: { id: number; L: NonNullable<typeof live> }) {
             const ok = sim.substitute(me, out, inn); setMsg(ok ? '' : t('match.subFailed')); pull(); force((x) => x + 1);
             // CM 01/02: "19 Yorke has been brought on to replace 10 van Nistelrooy. Return to the match ?"
             if (ok) {
+              const next = draftAfterSub(draft, sim.live(me).tactic, out, inn);
+              setDraft(next);
               const nm = (id: number) => { const p = g.players[id]; return `${p?.number ?? ''} ${p ? `${p.first} ${p.last}`.trim() : ''}`.trim(); };
-              void askConfirm(t('cl.mt.subDone', { inn: nm(inn), out: nm(out) }), { head: t('cl.mt.confirm') }).then((yes) => { if (yes) { setTab('overview'); setPaused(false); } });
+              void askConfirm(t('cl.mt.subDone', { inn: nm(inn), out: nm(out) }), { head: t('cl.mt.confirm') }).then((yes) => {
+                if (!yes || live !== L || sim.finished) return;
+                if (next) sim.setTactic(me, next);
+                setDraft(null); setTab('overview'); setPaused(false);
+              });
             }
           }} />
       )}
@@ -1556,7 +1563,7 @@ export function LastMatchView({ tac, club }: { tac: Tactic; club: string }) {
  */
 function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, lastView, onLastMatch }: {
   sim: LiveSim; side: 0 | 1; club: string; cid?: number; editable?: boolean; onSub?: (out: number, inn: number) => void;
-  draft?: Tactic | null; setDraft?: (t: Tactic) => void; base?: Tactic; lastView?: boolean; onLastMatch?: () => void;
+  draft?: Tactic | null; setDraft?: (t: Tactic | null) => void; base?: Tactic; lastView?: boolean; onLastMatch?: () => void;
 }) {
   const g = useGame()!;
   // navnene åbner spillerens profil (Back fører tilbage til kampen)
@@ -1576,7 +1583,7 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
   /** CM 01/02: højreklik på en af de 11 i listen → spillerinstruktionerne (0x8a5330) */
   const [piSlot, setPiSlot] = useState<number | null>(null);
   const longPress = useLongPress(setPiSlot);
-  const edit = (f: (t: Tactic) => Tactic) => { if (editable && setDraft) setDraft(f(structuredClone(tac))); };
+  const edit = (f: (t: Tactic) => Tactic) => { if (editable && setDraft) setDraft(matchDraft(lv.tactic, f(structuredClone(tac)))); };
   // løbepile (højreklik og træk) – som på taktikskærmen
   const rd = useRunDrag(pitchRef, (slot, run) => edit((t2) => { t2.individual[slot] = { ...t2.individual[slot], run: run ?? undefined }; return t2; }), (slot, x, y) => setCtx({ slot, x, y }));
   const on = lv.on.filter((s) => !s.off);
@@ -1621,7 +1628,8 @@ function OppTactics({ sim, side, club, cid, editable, onSub, draft, setDraft, la
   const rows: Row[] = cxRows(sim, side).map((r) => {
     const s2 = on.find((x) => x.id === r.id);
     const gone = lv.on.find((x) => x.id === r.id && x.off);
-    return { id: r.id, num: r.num, note: gone?.red ? 'off' : r.note ?? (s2?.injured ? `inj ${Math.round(s2.cond)}` : undefined), noteOn: r.noteOn, cond: s2 ? s2.cond : r.line ? r.cond : undefined, rating: r.line ? r.rating : undefined, goals: r.line?.goals, dim: !s2, live: !!s2, slot: s2?.slot, yel: !!s2?.yellow, inj: !!s2?.injured };
+    const slot = tac.lineup.indexOf(r.id);
+    return { id: r.id, num: r.num, note: gone?.red ? 'off' : r.note ?? (s2?.injured ? `inj ${Math.round(s2.cond)}` : undefined), noteOn: r.noteOn, cond: s2 ? s2.cond : r.line ? r.cond : undefined, rating: r.line ? r.rating : undefined, goals: r.line?.goals, dim: !s2, live: !!s2, slot: slot >= 0 ? slot : s2?.slot, yel: !!s2?.yellow, inj: !!s2?.injured };
   });
   const dnd = (id: number, canDrag: boolean) => ({
     draggable: editable && canDrag && !coarse(),
