@@ -108,13 +108,17 @@ export async function syncProfileName(): Promise<void> {
 }
 
 export async function logout(): Promise<void> {
-  await call('logout').catch(() => {});
-  setAccount(null);
+  const sid = getAccount()?.sid;
+  if (!sid) return;
+  await call('logout', undefined, { method: 'POST', sid }).catch(() => {});
+  if (getAccount()?.sid === sid) setAccount(null);
 }
 
 export async function deleteAccount(): Promise<void> {
-  await call('delete-account');
-  setAccount(null);
+  const sid = getAccount()?.sid;
+  if (!sid) throw new Error('auth');
+  await call('delete-account', undefined, { method: 'POST', sid });
+  if (getAccount()?.sid === sid) setAccount(null);
 }
 
 export async function cloudSaves(): Promise<CloudSave[]> {
@@ -154,7 +158,9 @@ export async function uploadCloudSave(meta: { id: string; manager: string; club:
     multipart: blob.size > 4 * 1024 * 1024,
   });
   if (sid !== getAccount()?.sid) throw new Error('account changed');
-  await call('save-commit', { meta, url: res.url, size: blob.size, device: deviceName() }, { method: 'POST', sid });
+  // Blob-uploaden er ikke en kvittering for, at kontoen har registreret gemmet.
+  const ack = await call<{ ok: boolean }>('save-commit', { meta, url: res.url, size: blob.size, device: deviceName() }, { method: 'POST', sid });
+  if (ack?.ok !== true) throw new Error('cloud save not confirmed');
 }
 
 let uidCache: { sid: string; uid: string } | null = null;

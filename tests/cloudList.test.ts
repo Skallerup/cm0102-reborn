@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cloudSaves, cloudSavesAll, getAccount, uploadCloudSave } from '../src/online/account';
+import { cloudSaves, cloudSavesAll, deleteAccount, getAccount, logout, uploadCloudSave } from '../src/online/account';
 
 const upload = vi.hoisted(() => vi.fn());
 vi.mock('@vercel/blob/client', () => ({ upload }));
@@ -79,7 +79,7 @@ it.each(['me', 'upload'])('kontoskift under %s stopper inden næste trin i uploa
 
 it('samme konto bruger sit eget upload og registrerer det én gang', async () => {
   sid = 'stabil';
-  const fetch = vi.fn(async () => Response.json({ uid: 'original' }));
+  const fetch = vi.fn(async (url: string) => Response.json(url.endsWith('op=me') ? { uid: 'original' } : { ok: true }));
   vi.stubGlobal('fetch', fetch);
   upload.mockResolvedValue({ url: '/test.gz' });
   await uploadCloudSave(row, new Blob(['A']));
@@ -88,4 +88,28 @@ it('samme konto bruger sit eget upload og registrerer det én gang', async () =>
   expect(fetch).toHaveBeenCalledTimes(2);
   expect(fetch).toHaveBeenLastCalledWith('/api/account?op=save-commit',
     expect.objectContaining({ headers: expect.objectContaining({ authorization: 'Bearer stabil' }) }));
+});
+
+it.each(['{', '{"ok":false}', '<html>offline</html>'])('et ubekræftet skygem må ikke meldes gemt (%#)', async body => {
+  sid = 'ukvitteret';
+  vi.stubGlobal('fetch', async (url: string) => url.endsWith('op=me') ? Response.json({ uid: 'original' }) : new Response(body));
+  upload.mockResolvedValue({ url: '/test.gz' });
+  await expect(uploadCloudSave(row, new Blob(['A']))).rejects.toThrow();
+  expect(upload).toHaveBeenCalledOnce();
+});
+
+it.each([logout, deleteAccount])('et gammelt svar fra %s må ikke rydde den næste session i en anden fane', async leave => {
+  const late = Promise.withResolvers<Response>();
+  vi.stubGlobal('fetch', () => late.promise);
+  const leaving = leave().catch(() => {});
+  sid = 'second';
+  late.resolve(Response.json({ ok: true }));
+  await leaving;
+  expect(getAccount()?.sid).toBe('second');
+});
+
+it('udlogning virker stadig lokalt uden net', async () => {
+  vi.stubGlobal('fetch', async () => { throw new Error('offline'); });
+  await logout();
+  expect(getAccount()).toBeNull();
 });
