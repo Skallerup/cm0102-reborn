@@ -2,11 +2,11 @@
 // skyen) og den rullende backup `<id>~prev`.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; }, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) }; });
-const db = vi.hoisted(() => ({ m: new Map<string, unknown>() }));
+const db = vi.hoisted(() => ({ m: new Map<string, unknown>(), onChunk: undefined as (() => void) | undefined }));
 vi.mock('../src/game/saveRecords', () => import('./helpers/saveRecords'));
 vi.mock('idb-keyval', () => ({
   get: async (k: string) => db.m.get(k),
-  set: async (k: string, v: unknown) => { db.m.set(k, v); },
+  set: async (k: string, v: unknown) => { db.m.set(k, v); if (k.startsWith('savec:')) db.onChunk?.(); },
   update: async (k: string, change: (v: unknown) => unknown) => { db.m.set(k, change(db.m.get(k))); },
   setMany: async (es: [string, unknown][]) => { for (const [k, v] of es) db.m.set(k, v); },
   getMany: async (ks: string[]) => ks.map((k) => db.m.get(k)),
@@ -222,6 +222,74 @@ describe('gem-vagten', () => {
     clubs: { 1: { id: 1, name: 'Test', short: 'T', stadium: 'T Stadium', seats: 120000 } },
     leagues: {}, comps: {}, cups: {}, offers: [], staff: {}, news: [], fixes: ['staleOffers'],
   })]);
+  it.each(['players', 'fixtures', 'clubs', 'comps'])('en ugyldig række i %s skal afvises før gendannelse', async field => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    const date = '2001-10-07', active = game(date, 'Aktiv') as unknown as ReturnType<typeof gs>;
+    db.m.clear();
+    setGame(active);
+    try {
+      await writeSave('g', fileOf(date, 'B'), meta(date, 2));
+      const file = new Blob([JSON.stringify({ ...game(date, 'Broken'), [field]: { 1: null } })]);
+      expect(await save.restorePrev('g', file)).toBe(false);
+      expect(gs() === active).toBe(true);
+      expect((await save.readSave('g'))?.manager.name).toBe('B');
+    } finally { save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
+  it('genindlæsning skal afvente gendannelse; kun den bekræftede udgave sendes', async () => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    const date = '2001-10-07', active = game(date, 'Aktiv') as unknown as ReturnType<typeof gs>;
+    const cloud = vi.fn();
+    save.setCloudHook(cloud);
+    db.m.clear();
+    setGame(active);
+    try {
+      await writeSave('g', fileOf(date, 'B'), meta(date, 2));
+      const restoring = save.restorePrev('g', fileOf(date, 'A'), () => gs() === active);
+      const reload = save.flushForReload();
+      expect(await restoring).toBe(true);
+      expect(await reload).toBe(false);
+      expect(gs().manager.name).toBe('A');
+      expect((await save.readSave('g~prev'))?.manager.name).toBe('B');
+      expect(cloud).toHaveBeenCalledOnce();
+      expect(cloud.mock.calls[0][0]).toMatchObject({ seq: 3, force: true, manager: 'A' });
+      expect(await cloud.mock.calls[0][1].text()).toBe(await fileOf(date, 'A').text());
+    } finally { save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
+  it.each(['nyt hovedgem', 'fjernet backup', 'kontoskift', 'navnet Prev'])('afvist gendannelse bevarer det aktive spil og gem: %s', async mode => {
+    const save = await import('../src/game/save');
+    const { gs, setGame, subscribe } = await import('../src/game/state');
+    const date = '2001-10-07', active = game(date, 'Aktiv') as unknown as ReturnType<typeof gs>;
+    const data = (name: string) => new Blob([JSON.stringify({ ...game(date, name), fixes: ['staleOffers'] })]);
+    db.m.clear();
+    setGame(active);
+    const switched = vi.fn(), off = subscribe(() => { if (gs() !== active) switched(); });
+    const cloud = vi.fn();
+    save.setCloudHook(cloud);
+    try {
+      const remote = mode === 'navnet Prev';
+      await writeSave('g', data('A'), meta(date, 1));
+      await writeSave('g', data('B'), meta(date, 2), undefined, () => !remote);
+      if (remote) await writeSave('g~prev', data('Navn'), { ...meta(date), id: 'g~prev', name: 'Prev' });
+      const backup = remote ? { ...meta(date, 1), id: 'g~prev', prev: true } : await save.localPrev('g');
+      const main = await save.getSaveMeta('g');
+      let same = true;
+      db.onChunk = () => {
+        if (mode === 'nyt hovedgem') db.m.set('meta:g', meta(date, 3));
+        if (mode === 'fjernet backup') { db.m.delete('save:g~prev'); db.m.delete('meta:g~prev'); }
+        if (mode === 'kontoskift') same = false;
+      };
+      const restored = save.restorePrev('g', remote ? data('A') : undefined, () => same, { main, backup });
+      await expect(restored).rejects.toThrow('save-changed');
+      expect(gs() === active).toBe(true);
+      expect(switched).not.toHaveBeenCalled();
+      expect((await save.readSave('g'))?.manager.name).toBe('B');
+      expect((await save.readSave('g~prev'))?.manager.name).toBe(remote ? 'Navn' : mode === 'fjernet backup' ? undefined : 'A');
+      expect(cloud).not.toHaveBeenCalled();
+      expect(save.takeCloudForce('g')).toBe(false);
+    } finally { db.onChunk = undefined; off(); save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
   it.each(['fetch', 'json', 'svar', 'andet spil'])('valgfrit stadionopslag ved gendannelse: %s', async mode => {
     const save = await import('../src/game/save');
     const { gs, setGame } = await import('../src/game/state');

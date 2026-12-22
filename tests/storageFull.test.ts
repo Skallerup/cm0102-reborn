@@ -30,6 +30,12 @@ describe('fuld disk', () => {
     expect(notice).toHaveBeenCalledOnce();
     expect(reportError).toHaveBeenCalledOnce();
   });
+  it('fuld disk under gendannelse må ikke slette den backup, der skal åbnes', async () => {
+    sweep.mockClear(); dropPrev.mockClear();
+    await expect(guardWrite(async () => { throw quota(); }, true, undefined, 'idb:restore', { keepBackups: true })).rejects.toBeInstanceOf(StorageFullError);
+    expect(sweep).toHaveBeenCalledOnce();
+    expect(dropPrev).not.toHaveBeenCalled();
+  });
   it('autosave: én besked og én melding, indtil et gem lykkes', async () => {
     for (let i = 0; i < 3; i++) await expect(guardWrite(async () => { throw quota(); })).rejects.toBeInstanceOf(StorageFullError);
     expect(notice).toHaveBeenCalledTimes(1);

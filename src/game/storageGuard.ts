@@ -118,7 +118,7 @@ export const freshStore = (): UseStore | undefined => { try { return createStore
 /** Kør en skrivning til IndexedDB: ved fuld disk behandles fejlen, og StorageFullError kastes; en anden fejl (fx en afbrudt transaktion – iOS) prøves igen
  *  én gang efter en kort pause på en ny forbindelse (fn får lageret som argument; udefineret = standardlageret), og først hvis genforsøget også fejler,
  *  meldes den og vises for spilleren. Fejlen kastes uændret. */
-export async function guardWrite<T>(fn: (store?: UseStore) => Promise<T>, manual = false, rescue?: SaveRescue, what = 'save'): Promise<T> {
+export async function guardWrite<T>(fn: (store?: UseStore) => Promise<T>, manual = false, rescue?: SaveRescue, what = 'save', options?: { keepBackups?: boolean }): Promise<T> {
   let first: unknown;
   try { const r = await fn(); storageWorks(); return r; }
   catch (e) {
@@ -131,7 +131,8 @@ export async function guardWrite<T>(fn: (store?: UseStore) => Promise<T>, manual
         const { sweepSaveChunks, dropPrevBackups } = await import('./saveStore');
         if ((await sweepSaveChunks(true)).swept > 0) { const r = await fn(); storageWorks(); return r; }
         // (5/12) intet forældreløst: de rullende backups (en hel ekstra generation pr. gemt spil) må vige for selve gemmet
-        if ((await dropPrevBackups()) > 0) { const r = await fn(); storageWorks(); return r; }
+        // Gendannelse må ikke selv slette den valgte backup for at få plads.
+        if (!options?.keepBackups && (await dropPrevBackups()) > 0) { const r = await fn(); storageWorks(); return r; }
       } catch { /* oprydningen/det nye forsøg fejlede – beskeden nedenfor */ }
       await handleStorageFull(e, manual, rescue, what); throw new StorageFullError(e);
     }

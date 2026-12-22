@@ -7,10 +7,10 @@ const modernEnabledHere = () => { if (MODERN_ENABLED) return true; try { return 
 import { fixClubName } from './data/clubNames';
 import { cmDatabase } from './newgame';
 import { get, keys, update } from 'idb-keyval';
-import { deleteSaveData, PREV_SUFFIX, readSaveBlob, readSaveVersion, sweepSaveChunksOnce, writeSave } from './saveStore';
+import { deleteSaveData, PREV_SUFFIX, readSaveBlob, readSaveVersion, sweepSaveChunksOnce, writeSave, type SaveCommit } from './saveStore';
 import { tabInactive, tabLock, TabInactiveError } from './tabLock';
 import { ensureCmOfficials } from './cmOfficials';
-import { gs, hasGame, setGame, onGameSwitch, subscribe, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
+import { gs, getVersion, hasGame, setGame, onGameSwitch, subscribe, addNews, notify, ensureNumbers, previewInfo, setPreview, NEWS_RING } from './state';
 import { splitReserves } from './reserves';
 import { cmCupName, cmLeagueRules, cmPlayoffRules } from './cmCalendar';
 import { cashRound } from './cmTransferBid';
@@ -198,7 +198,7 @@ async function metaBeforeWrite(id: string, manual: boolean, checkCurrent?: () =>
 
 // Også manuelle og navngivne gem læser samme spil i bidder på telefonen.
 // En genåbnet karriere med samme id er et andet spilobjekt.
-const writes = new WeakMap<GameState, Set<Promise<SaveMeta>>>();
+const writes = new WeakMap<GameState, Set<Promise<unknown>>>();
 let writeEpoch = 0;
 export function savingNow(g: GameState): Promise<void> | undefined {
   const active = writes.get(g);
@@ -208,14 +208,18 @@ export function savingNow(g: GameState): Promise<void> | undefined {
 }
 
 type RestoreSelection = { main?: SaveMeta; backup?: SaveMeta };
-type SaveOptions = { cloud?: boolean; name?: string; listed?: SaveMeta; target?: CloudTarget; receipt?: CloudReceipt; restore?: RestoreSelection };
+type SaveOptions = { cloud?: boolean; name?: string; listed?: SaveMeta; target?: CloudTarget; receipt?: CloudReceipt };
 /** Gem lokalt (og i skyen: altid ved cloud=true, ellers højst hvert 5. minut) */
 export async function saveGame(opts?: SaveOptions): Promise<SaveMeta> {
   const g = gs();
+  return trackWrite(g, () => writeGame(g, opts));
+}
+
+async function trackWrite<T>(g: GameState, start: () => Promise<T>): Promise<T> {
   writeEpoch++;
-  const active = writes.get(g) ?? new Set<Promise<SaveMeta>>();
+  const active = writes.get(g) ?? new Set<Promise<unknown>>();
   writes.set(g, active);
-  const write = writeGame(g, opts);
+  const write = start();
   active.add(write);
   try { return await write; }
   finally { active.delete(write); }
@@ -259,7 +263,6 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
     const stored = await metaBeforeWrite(id, !!opts?.cloud, checkCurrent, () => rescueOf(g,
       { ...meta0, kind: saveKindOf(g), ext: extOf(g), seq: (known.get(id)?.seq ?? 0) + 1 }, parts, !!opts?.cloud, target));
     checkCurrent();
-    if (opts?.restore && !sameSave(stored, opts.restore.main)) throw new Error('save-changed');
     if (staleWrite(stored, known.get(id), g.date)) { const e = new SaveConflictError('local', stored!); reportSaveConflict(e, id); throw e; }
     checked = stored;
     seq = Math.max(stored?.seq ?? 0, known.get(id)?.seq ?? 0) + 1;
@@ -285,7 +288,6 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
     // Navnet må kun erstatte den kopi, der blev vist og bekræftet.
     // Uden en vist kopi er navnet kun ledigt, hvis det stadig ikke findes.
     if (commit && name && !sameSave(commit.stored, opts?.listed)) cancelled = true;
-    if (commit && opts?.restore && !sameSave(commit.stored, opts.restore.main)) cancelled = true;
     if (!cancelled && !name && commit && !sameSave(checked, commit.stored)) {
       // Et manuelt gem og et autogem fra samme spil kan have stået i kø
       // sammen. Fortsæt kun over en udgave, vi selv lige har skrevet.
@@ -301,16 +303,14 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
     }
     return !cancelled;
   };
-  // Ved gendannelse skal spilleren kunne bytte tilbage med det samme,
-  // også på samme spildato og inden for de normale ti minutter.
-  const rotate = name ? undefined : opts?.restore ? () => true : rotatePrev(g.date);
+  const rotate = name ? undefined : rotatePrev(g.date);
   await guardWrite((st) => writeSave(id, parts, meta, st, rotate, canWrite), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud, target), name ? 'idb:save-named' : 'idb:save');
   // Fortsæt kan have afleveret næste dag under oprydningen efter commit.
   // Husk vores eget løbenummer, men aldrig over en genindlæsning (ny base).
   if (!name && !cancelled && known.get(id) === base) known.set(id, baseOf(meta));
   checkCurrent();
   if (conflict) { const e = new SaveConflictError('local', conflict); reportSaveConflict(e, id); throw e; }
-  if (cancelled) throw new Error(name || opts?.restore ? 'save-changed' : 'save-game-changed');
+  if (cancelled) throw new Error(name ? 'save-changed' : 'save-game-changed');
   // "seneste spil" sættes først, når spillet er gemt (så den aldrig peger på et spil, der ikke findes)
   rememberLast({ kind: 'local', id });
   noteContinueSaved(meta.date);
@@ -402,9 +402,12 @@ export async function storedLegacyExt(meta: SaveMeta): Promise<boolean | null> {
 // Afvis ufuldstændige filer inden de bliver aktivt spil eller lokal udgave.
 function validGame(game: GameState) {
   const record = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+  // setGame og klargøringen læser rækkerne straks. En null-række må
+  // ikke vælte indeksbygningen efter at en skykopi har erstattet gemmet.
+  const rows = (v: object) => record(v) && Object.values(v).every(record);
   return typeof game?.date === 'string' && game.date.length > 0 && !game.humans?.length &&
-    record(game.players) && record(game.clubs) && record(game.manager) && record(game.fixtures) &&
-    record(game.comps) && record(game.leagues) && record(game.staff) && Array.isArray(game.offers) && Array.isArray(game.news);
+    rows(game.players) && rows(game.clubs) && record(game.manager) && rows(game.fixtures) &&
+    rows(game.comps) && rows(game.leagues) && rows(game.staff) && Array.isArray(game.offers) && Array.isArray(game.news);
 }
 
 function validCopy(game: GameState, id: string, date?: string) {
@@ -1024,29 +1027,20 @@ async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgres
 }
 
 /** (5/12) Genoptag fra en kopi uden om det lokale lager (skyen), når IndexedDB ikke kan læses: spillet åbnes, og et gem prøves bagefter (kan fejle stille). */
-export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean; current?: () => boolean; target?: CloudTarget; restore?: RestoreSelection }): Promise<boolean> {
+export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean; current?: () => boolean; target?: CloudTarget }): Promise<boolean> {
   const target = opts?.target ?? cloudTarget();
   const g = await deserializeState(blob);
-  if (!validCopy(g, id, opts?.restore?.backup?.date)) return false;
+  if (!validCopy(g, id)) return false;
   g.id = id;
   // spilleren har selv valgt denne udgave: den må overskrive det lokale gem (og skyens ved næste upload)
-  const stored = opts?.restore ? await metaBeforeWrite(id, true) : await getSaveMeta(id);
-  if (opts?.current?.() === false || (opts?.restore && !sameSave(stored, opts.restore.main))) throw new Error('save-changed');
+  const stored = await getSaveMeta(id);
+  if (opts?.current?.() === false) throw new Error('save-changed');
   known.set(id, baseOf(stored));
   tabLock.claim(id);
   setGame(g);
   await finishOpening(g);
   if (!hasGame() || gs() !== g || g.id !== id) throw new Error('save-game-changed');
   if (opts?.force) cloudForce.set(id, target);
-  if (opts?.restore) {
-    if (saveConflictId() === id) clearConflict();
-    try { await saveGame({ cloud: true, target, restore: opts.restore }); }
-    catch (e) {
-      if (cloudForce.get(id) === target) clearCloudForce(id);
-      throw e;
-    }
-    return true;
-  }
   rememberLast({ kind: 'local', id });
   return true;
 }
@@ -1113,10 +1107,20 @@ export async function localPrev(id: string): Promise<SaveMeta | undefined> {
   return prev?.prev === true && prev.id === id + PREV_SUFFIX ? prev : undefined;
 }
 
-/** Gendan backuppen (lokal, eller `blob` hentet fra skyen): den åbnes som spillet selv (samme id) og gemmes straks – også over et nyere gem
- *  i skyen (spillerens eget valg) */
+/** Skriv den kontrollerede backup, før den bliver aktiv. Ellers kan en
+ * afvist skrivning alligevel skifte spil og kassere ventende autogem. */
 export async function restorePrev(id: string, blob?: Blob, current?: () => boolean, selected?: RestoreSelection): Promise<boolean> {
+  const restore = () => restoreBackup(id, blob, current, selected);
+  return hasGame() ? trackWrite(gs(), restore) : restore();
+}
+
+async function restoreBackup(id: string, blob?: Blob, current?: () => boolean, selected?: RestoreSelection): Promise<boolean> {
   const target = cloudTarget();
+  const version = getVersion(), local = !blob;
+  const active = hasGame() ? gs() : null;
+  const stillCurrent = () => !tabInactive() && !previewInfo() && !IN_DAY.on && version === getVersion() &&
+    (!active || active.id === id) && current?.() !== false;
+  if (!stillCurrent()) throw new Error('save-changed');
   const restore = selected ?? { main: await metaBeforeWrite(id, true) };
   if (selected && (!selected.backup?.prev || selected.backup.id !== id + PREV_SUFFIX)) return false;
   if (!blob) {
@@ -1127,5 +1131,31 @@ export async function restorePrev(id: string, blob?: Blob, current?: () => boole
     blob = prev.blob;
   }
   if (!blob) return false;
-  return loadGameFromBlob(blob, id, { force: true, current, target, restore });
+  const parts = [await readBlobBytes(blob)];
+  const g = await deserializeState(blob);
+  if (g?.id !== id || !validCopy(g, id, restore.backup?.date)) return false;
+  const meta = { ...saveMetaOf(g), seq: (restore.main?.seq ?? 0) + 1 };
+  let changed = false;
+  const canWrite = (commit?: SaveCommit) => {
+    // Også på samme dato skal spilleren kunne bytte tilbage. En ældre
+    // navngiven kopi på ~prev kan blokere rotationen.
+    if (!stillCurrent() || (commit && (!sameSave(commit.stored, restore.main) ||
+        (restore.main && !commit.canRotate) || (local && !sameSave(commit.backup, restore.backup))))) changed = true;
+    return !changed;
+  };
+  await guardWrite(st => writeSave(id, parts, meta, st, () => true, canWrite), true, undefined, 'idb:restore', { keepBackups: true });
+  if (changed || !stillCurrent()) throw new Error('save-changed');
+  if (saveConflictId() === id) clearConflict();
+  clearCloudForce(id);
+  const base = baseOf(meta);
+  await openLocalGame(id, g, base);
+  if (known.get(id) !== base || !hasGame() || gs() !== g || g.id !== id || tabInactive()) throw new Error('save-game-changed');
+  requestPersistentStorage();
+  fullUntil = 0;
+  if (target()) {
+    cloudForce.set(id, target);
+    cloudHook?.({ ...meta, force: true }, new Blob(parts), true, target);
+  }
+  try { window.dispatchEvent(new Event('cm-saved')); } catch { /* ingen window */ }
+  return true;
 }

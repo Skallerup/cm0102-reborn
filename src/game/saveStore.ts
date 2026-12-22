@@ -29,7 +29,8 @@ export const PREV_SUFFIX = '~prev';
 /** skal den nuværende generation blive til `~prev` før dette gem? (gammel metadata, nuværende `~prev`s metadata) */
 export type PrevRotate = (oldMeta: unknown, prevMeta: unknown) => boolean;
 /** Ved sidste kontrol er de aktuelle metadata læst under skrivelåsen. */
-type CanWrite = (commit?: { stored?: SaveMeta }) => boolean;
+export type SaveCommit = { stored?: SaveMeta; backup?: SaveMeta; canRotate: boolean };
+type CanWrite = (commit?: SaveCommit) => boolean;
 const isManifest = (x: unknown): x is SaveManifest => !!x && typeof x === 'object' && !(x instanceof Blob) && (x as SaveManifest).v === 2;
 
 export type SavePhase = 'buffer' | 'chunk' | 'commit';
@@ -173,11 +174,15 @@ async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore 
     // Ét skift af generation: hvis metadata afvises, må hverken gemmet eller
     // backuppen pege på de bidder, fejlstien rydder. Ukendt backup er ikke en tom backup.
     await changeSaveRecords([`save:${id}`, `meta:${id}`, `save:${pid}`, `meta:${pid}`], ([oldMan, oldMeta, prevMan, prevMeta]) => {
-      if (current && !current({ stored: oldMeta as SaveMeta | undefined })) { cancelled = true; return []; }
+      const backup = isManifest(prevMan) && prevMan.of === id ? prevMan : undefined;
+      const canRotate = !id.endsWith(PREV_SUFFIX) && (prevMan === undefined || !!backup) &&
+        isManifest(oldMan) && !oldMan.of && !!oldMeta && typeof oldMeta === 'object';
+      if (current && !current({ stored: oldMeta as SaveMeta | undefined, backup: backup ? prevMeta as SaveMeta : undefined, canRotate })) {
+        cancelled = true; return [];
+      }
       const commit: [string, unknown][] = [[`meta:${id}`, meta],
         [`save:${id}`, { v: 2, gen, n, size, ...(small ? { cs } : {}) } satisfies SaveManifest]];
-      const backup = isManifest(prevMan) && prevMan.of === id ? prevMan : undefined;
-      if (rotate && !id.endsWith(PREV_SUFFIX) && (prevMan === undefined || backup) && isManifest(oldMan) && !oldMan.of && oldMeta && typeof oldMeta === 'object' && rotate(oldMeta, prevMeta)) {
+      if (rotate && canRotate && rotate(oldMeta, prevMeta)) {
         commit.push([`save:${pid}`, { ...oldMan, of: id } satisfies SaveManifest],
           [`meta:${pid}`, { ...oldMeta, id: pid, prev: true, rot: Date.now() }]);
         if (backup?.gen !== oldMan.gen) retired = backup;
