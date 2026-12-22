@@ -1,5 +1,6 @@
 // Italiano
 export const it: Record<string, string> = {
+  'ed.changed': 'Il database è stato modificato o eliminato. La tua modifica non è stata salvata. Torna all’elenco e controlla la versione più recente.',
   'land.instant': 'Gioca gratis nel browser senza download o account. Scegli la stagione e guida la squadra.', 'land.chooseLater': 'Scegli nel gioco', 'land.menu': 'Menu e salvataggi', 'land.ideas': 'Idee per la carriera',
   'hub.awards': 'Premi del mese', 'hub.manager': 'Allenatore del mese', 'hub.signing': 'Acquisto del mese', 'hub.voteHint': 'Vota in una carriera della Hall of Fame. Un voto per categoria al mese.', 'hub.err.voted': 'Voto o candidatura bloccati per il mese.', 'hub.voteDone': 'Voto registrato.', 'hub.noVotes': 'Nessun voto.', 'hub.thisMonth': 'Questo mese', 'hub.lastMonth': 'Mese scorso',
   'hub.records': 'I miei record', 'hub.bestFinish': 'Miglior piazzamento', 'hub.story': 'Aggiungi un capitolo alla carriera (facoltativo)', 'hub.replies': 'Risposte', 'hub.replyTo': 'Rispondi a', 'hub.noReplies': 'Ancora nessuna risposta.',

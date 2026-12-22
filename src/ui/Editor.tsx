@@ -10,7 +10,9 @@ import { askConfirm } from './confirm';
 import { Panel, Tabs } from './components';
 import { Select } from './select';
 import { nameQuery } from './search';
-import { baseWorld, dbVerLabel, deleteDb, exportDb, importDb, listDbs, saveDb } from './customDb';
+import { baseWorld, DbChangedError, dbVerLabel, deleteDb, exportDb, importDb, listDbs, saveDb } from './customDb';
+
+const writeError = (e: unknown) => t(e instanceof DbChangedError ? 'ed.changed' : 'cm.err.error');
 
 export function Editor({ onBack, onPlay }: { onBack: () => void; onPlay: (id: string) => void }) {
   const [dbs, setDbs] = useState<CustomDb[] | null>(null);
@@ -26,14 +28,16 @@ export function Editor({ onBack, onPlay }: { onBack: () => void; onPlay: (id: st
 
   const create = async () => {
     const db = emptyDb(name.trim() || t('ed.untitled'), base, undefined, ver);
-    await saveDb(db);
+    setErr('');
+    try { await saveDb(db); } catch (e) { setErr(writeError(e)); return; }
     setName('');
     await refresh();
     setOpen(db.id);
   };
   const remove = async (d: CustomDb) => {
     if (!(await askConfirm(t('ed.confirmDelete', { name: d.name }), { danger: true }))) return;
-    await deleteDb(d.id);
+    setErr('');
+    try { await deleteDb(d.id, d.updated); } catch (e) { setErr(writeError(e)); }
     await refresh();
   };
   const doImport = async (f: File | undefined) => {
@@ -99,9 +103,17 @@ function DbEditor({ db: initial, onClose, onPlay }: { db: CustomDb; onClose: () 
   const [clubFilter, setClubFilter] = useState(0);
   const [sel, setSel] = useState<Sel>(null);
   const [msg, setMsg] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const msgTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [otherVer, setOtherVer] = useState<string[]>([]);
-  useEffect(() => { void baseWorld(db).then((x) => setW(x as WorldData & Partial<CMWorld>)); }, [db.base, db.ver]);
+  // Senere versionsskift henter den nye verden, før ændringen gemmes.
+  useEffect(() => {
+    let active = true;
+    baseWorld(initial).then(world => { if (active) setW(world); })
+      .catch(() => { if (active) setError(t('ui.loadStalled')); });
+    return () => { active = false; };
+  }, [initial]);
 
   const idx = useMemo(() => {
     if (!w) return null;
@@ -113,9 +125,25 @@ function DbEditor({ db: initial, onClose, onPlay }: { db: CustomDb; onClose: () 
   }, [w]);
 
   const persist = async (next: CustomDb, note?: string) => {
-    setDb(next);
-    await saveDb(next);
-    if (note) { setMsg(note); clearTimeout(msgTimer.current); msgTimer.current = setTimeout(() => setMsg(''), 2500); }
+    if (saving) return false;
+    clearTimeout(msgTimer.current);
+    setMsg('');
+    setError('');
+    setSaving(true);
+    try {
+      let world: WorldData | undefined;
+      if (next.ver !== db.ver) {
+        try { world = await baseWorld(next); }
+        catch { setError(t('ui.loadStalled')); return false; }
+      }
+      setDb(await saveDb(next, db.updated));
+      if (world) setW(world);
+      if (note) { setMsg(note); msgTimer.current = setTimeout(() => setMsg(''), 2500); }
+      return true;
+    } catch (e) {
+      setError(writeError(e));
+      return false;
+    } finally { setSaving(false); }
   };
 
   // ingen fundet: findes navnet i en anden udgave af den originale database? (public/data/popular-versions.json)
@@ -137,7 +165,11 @@ function DbEditor({ db: initial, onClose, onPlay }: { db: CustomDb; onClose: () 
     return () => { live = false; };
   }, [q, tab, db.base, db.ver]);
 
-  if (!w || !idx) return <Panel title={db.name}><div className="muted">{t('start.loadingDb')}</div></Panel>;
+  if (!w || !idx) return (
+    <Panel title={db.name} right={<button className="small" onClick={onClose}>{t('common.back')}</button>}>
+      {error ? <div className="bad" role="alert">{error}</div> : <div className="muted">{t('start.loadingDb')}</div>}
+    </Panel>
+  );
   const { F, rows, clubs, clubOpts, nationOpts } = idx;
   const start = `${w.season}-07-01`;
   const age = (dob: string) => { const a = Number(start.slice(0, 4)) - Number(dob.slice(0, 4)); return start.slice(5) < dob.slice(5) ? a - 1 : a; };
@@ -195,8 +227,7 @@ function DbEditor({ db: initial, onClose, onPlay }: { db: CustomDb; onClose: () 
   const newPlayer = async () => {
     const id = Math.max(NEW_ID0, ...db.added.map((a) => a.id)) + 1;
     const p: NewPlayer = { id, first: t('ed.newFirst'), last: t('ed.newLast'), dob: `${w.season - 18}-01-01`, nation: w.clubs.find((c) => c[0] === clubFilter)?.[3] ?? 0, club: clubFilter, ca: 80, pa: 150 };
-    await persist({ ...db, added: [...db.added, p] });
-    setSel({ kind: 'player', id });
+    if (await persist({ ...db, added: [...db.added, p] })) setSel({ kind: 'player', id });
   };
 
   const savePlayer = async (id: number, e: Eff) => {
@@ -221,8 +252,7 @@ function DbEditor({ db: initial, onClose, onPlay }: { db: CustomDb; onClose: () 
   const revertPlayer = async (id: number) => {
     const players = { ...db.players };
     delete players[id];
-    await persist({ ...db, players, added: db.added.filter((a) => a.id !== id) });
-    if (sel?.id === id) setSel(null);
+    if (await persist({ ...db, players, added: db.added.filter((a) => a.id !== id) }) && sel?.id === id) setSel(null);
   };
   const saveClub = async (id: number, e: ClubEdit) => {
     const c = clubs.get(id)!;
@@ -251,19 +281,25 @@ function DbEditor({ db: initial, onClose, onPlay }: { db: CustomDb; onClose: () 
 
   const editing = sel?.kind === 'player' ? eff(sel.id) : null;
   return (
-    <Panel title={<span>{db.name} <button className="small" onClick={() => void rename()} title={t('ed.rename')}>✎</button></span>} right={
+    <Panel title={<span>{db.name} <button className="small" disabled={saving} onClick={() => void rename()} title={t('ed.rename')}>✎</button></span>} right={
       <div className="row">
                 <button className="small" onClick={() => exportDb(db)}>{t('ed.export')}</button>
-        <button className="small primary" onClick={onPlay}>{t('ed.play')}</button>
-        <button className="small" onClick={onClose}>{t('common.back')}</button>
+        <button className="small primary" disabled={saving} onClick={onPlay}>{t('ed.play')}</button>
+        <button className="small" disabled={saving} onClick={onClose}>{t('common.back')}</button>
       </div>
     }>
-      <div className="col">
+      <div className="col" inert={saving}>
+        {error && <div className="bad" role="alert">{error}</div>}
+        {saving && <div className="muted">{t('start.loading')}</div>}
         {msg && <div className="ed-banner" role="status" data-testid="ed-banner">{msg}</div>}
         <div className="row muted">
           <span>{db.base === 'original' ? `${t('db.original')} ${dbVerLabel(db)}` : t('db.modern')} · {t('ed.changes', { n: changeCount(db) })}</span>
           {db.base === 'original' && (
-            <select value={db.ver ?? '3.9.60'} aria-label={t('ed.version')} onChange={(e) => { const v = e.target.value as DbVer; const { ver: _o, ...rest } = db; void persist(v === '3.9.60' ? rest : { ...rest, ver: v }, t('ed.saved')); setSel(null); }}>
+            <select value={db.ver ?? '3.9.60'} aria-label={t('ed.version')} onChange={async (e) => {
+              const v = e.target.value as DbVer;
+              const { ver: _o, ...rest } = db;
+              if (await persist(v === '3.9.60' ? rest : { ...rest, ver: v }, t('ed.saved'))) setSel(null);
+            }}>
               {DB_VERS.map((v) => <option key={v} value={v}>{v}</option>)}
             </select>
           )}

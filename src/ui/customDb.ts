@@ -1,5 +1,5 @@
 // "Mine databaser" fra editoren: gemt lokalt i browseren (IndexedDB) og som fil til deling.
-import { get, set } from 'idb-keyval';
+import { get, update } from 'idb-keyval';
 import { sanitizeDb, type CustomDb } from '../game/dbEdit';
 import { applyDb } from '../game/dbEdit';
 import type { WorldData } from '../game/newgame';
@@ -12,14 +12,42 @@ export async function listDbs(): Promise<CustomDb[]> {
   try { return ((await get(KEY)) as CustomDb[] | undefined) ?? []; } catch { return []; }
 }
 
-export async function saveDb(db: CustomDb): Promise<void> {
-  const all = await listDbs();
-  const next = { ...db, updated: new Date().toISOString() };
-  await guardWrite((st) => set(KEY, [next, ...all.filter((d) => d.id !== db.id)], st), true, undefined, 'idb:cm-dbs');
+export class DbChangedError extends Error {
+  constructor() { super('db-changed'); }
 }
 
-export async function deleteDb(id: string): Promise<void> {
-  await guardWrite(async (st) => set(KEY, (await listDbs()).filter((d) => d.id !== id), st), true, undefined, 'idb:cm-dbs');
+// Læs og skriv i samme transaktion, også ved genforsøg. listDbs' tomme
+// visningsliste ved læsefejl må aldrig bruges som grundlag for en skrivning.
+async function changeDb(id: string, expected: string | undefined, next?: CustomDb): Promise<void> {
+  const changed = await guardWrite(async st => {
+    try {
+      await update<CustomDb[]>(KEY, (all = []) => {
+        const current = all.find(d => d.id === id);
+        if (expected === undefined ? current : !current || current.updated !== expected) throw new DbChangedError();
+        const rest = all.filter(d => d.id !== id);
+        return next ? [next, ...rest] : rest;
+      }, st);
+      return true;
+    } catch (e) {
+      // En anden fane har ændret listen. Det er ikke en lagerfejl.
+      if (e instanceof DbChangedError) return false;
+      throw e;
+    }
+  }, true, undefined, 'idb:cm-dbs', { keepBackups: true });
+  if (!changed) throw new DbChangedError();
+}
+
+/** Uden forventet udgave må kun en ny database oprettes. */
+export async function saveDb(db: CustomDb, expected?: string): Promise<CustomDb> {
+  const previous = expected ? Date.parse(expected) : NaN;
+  const updated = new Date(Number.isFinite(previous) ? Math.max(Date.now(), previous + 1) : Date.now()).toISOString();
+  const next = { ...db, updated };
+  await changeDb(db.id, expected, next);
+  return next;
+}
+
+export async function deleteDb(id: string, expected: string): Promise<void> {
+  await changeDb(id, expected);
 }
 
 export async function getDb(id: string): Promise<CustomDb | undefined> {
@@ -55,7 +83,6 @@ export async function importDb(file: File): Promise<CustomDb | null> {
     const db = sanitizeDb(JSON.parse(await file.text()));
     if (!db) return null;
     const mine = { ...db, id: `db${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` };
-    await saveDb(mine);
-    return mine;
+    return await saveDb(mine);
   } catch { return null; }
 }

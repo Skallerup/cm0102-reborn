@@ -1,5 +1,6 @@
 // Português (Brasil)
 export const pt: Record<string, string> = {
+  'ed.changed': 'A base de dados foi alterada ou eliminada. A tua alteração não foi guardada. Volta à lista e verifica a versão mais recente.',
   'land.instant': 'Jogue grátis no navegador, sem download ou conta. Escolha a temporada e assuma o time.', 'land.chooseLater': 'Escolher no jogo', 'land.menu': 'Menu e jogos salvos', 'land.ideas': 'Ideias para a carreira',
   'hub.awards': 'Prêmios do mês', 'hub.manager': 'Técnico do mês', 'hub.signing': 'Contratação do mês', 'hub.voteHint': 'Vote em uma carreira no Hall da Fama. Um voto por categoria por mês.', 'hub.err.voted': 'Voto ou indicação já definido para o mês.', 'hub.voteDone': 'Voto registrado.', 'hub.noVotes': 'Nenhum voto ainda.', 'hub.thisMonth': 'Este mês', 'hub.lastMonth': 'Mês anterior',
   'hub.records': 'Meus recordes', 'hub.bestFinish': 'Melhor posição na liga', 'hub.story': 'Adicione um capítulo à sua carreira (opcional)', 'hub.replies': 'Respostas', 'hub.replyTo': 'Responder a', 'hub.noReplies': 'Nenhuma resposta ainda.',
