@@ -33,6 +33,7 @@ import { dropFromSquads } from './cmIntlSquad';
 import { VIRTUAL_ID0 } from './cmVirtual';
 import { migrateLangs } from './cmLanguage';
 import { cloudTarget, setCloudOwner, type CloudTarget } from './cloudTarget';
+import { cloudConflict } from '../../api/_lib/saveGuard';
 
 export interface SaveMeta {
   id: string;
@@ -448,7 +449,8 @@ export async function storeSave(meta: SaveMeta, blob: Blob, options?: CloudRead)
   const local = await metaBeforeWrite(meta.id, true);
   // Kun automatisk valg sammenligner med listen. Alle skykopier kan
   // miste deres konto under udpakning eller under skrivning af bidder.
-  const stale = (stored?: SaveMeta) => options && 'listed' in options && !sameSave(stored, options.listed);
+  const stale = (stored?: SaveMeta) => options && 'listed' in options &&
+    (!sameSave(stored, options.listed) || cloudConflict(stored, meta));
   if (stale(local) || options?.current?.() === false) throw new Error('save-changed');
   const seq = Math.max(meta.seq ?? 0, local?.seq ?? 0);
   // Gem kun lokale felter, ikke download-URL, enhed eller tvungen overskrivning.

@@ -5,7 +5,7 @@ import { LangMenu } from './LangMenu';
 import { track } from '../analytics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DraftCreate } from './Draft';
-import { useSaveList, type SaveRow as Row } from './useSaveList';
+import { preferredCloud, useSaveList, type SaveRow as Row } from './useSaveList';
 import { Select } from './select';
 import { CHALLENGES, challengeClub } from '../game/challenges';
 import type { WorldData } from '../game/newgame';
@@ -166,7 +166,7 @@ function LoadList({ onBack, setBusy, onNew }: { onBack: () => void; setBusy: (s:
     }
     setBusy(t('start.loading')); setErr('');
     try {
-      const cloud = r.cloud && (!r.local || r.cloud.saved > r.local.saved) ? r.cloud : null;
+      const cloud = preferredCloud(r);
       const ok = cloud
         ? await loadCloudGame(cloud, await downloadCloudSave(cloud), { listed: r.local, current: () => currentCloudSave(cloud) })
         : await loadGame(r.id);
@@ -189,9 +189,9 @@ function LoadList({ onBack, setBusy, onNew }: { onBack: () => void; setBusy: (s:
             <div className="grow" onClick={() => void open(s)}>
               <b>{s.club}</b> <span className="muted">— {s.manager}</span>
               {exts[s.id] && <span className="acc-tag" data-ext>{t('legacyExt.tag')}</span>}
-              {s.cloud && <span className="acc-tag" title={s.cloud.device ? t('acc.fromDevice', { device: s.cloud.device }) : undefined}>☁ {s.local && s.cloud.saved > s.local.saved ? t('acc.cloudNewer') : t('acc.cloud')}</span>}
+              {s.cloud && <span className="acc-tag" title={s.cloud.device ? t('acc.fromDevice', { device: s.cloud.device }) : undefined}>☁ {s.local && preferredCloud(s) ? t('acc.cloudNewer') : t('acc.cloud')}</span>}
               {acct && !s.cloud && <span className="acc-tag dim">{t('acc.localOnly')}</span>}
-              <div className="muted">{dateFmt(s.date)} · {t('start.savedAt')} {new Date(s.saved).toLocaleString()}{s.cloud?.device && s.cloud.saved >= (s.local?.saved ?? '') ? ` · ${t('acc.fromDevice', { device: s.cloud.device })}` : ''}</div>
+              <div className="muted">{dateFmt(s.date)} · {t('start.savedAt')} {new Date(s.saved).toLocaleString()}{s.cloud?.device && preferredCloud(s) ? ` · ${t('acc.fromDevice', { device: s.cloud.device })}` : ''}</div>
             </div>
             <button className="small danger" onClick={() => void remove(s)}>{t('common.delete')}</button>
           </div>

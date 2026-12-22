@@ -10,7 +10,7 @@ import type { Lang } from '../game/types';
 import type { WorldData } from '../game/newgame';
 import { previewClub } from '../game/newgame';
 import { importSave, loadCloudGame, loadGame, readSave, storedLegacyExt, storedSaveKind, storeNewGame, storeSave } from '../game/save';
-import { useSaveList, type SaveRow as Row } from './useSaveList';
+import { preferredCloud, useSaveList, type SaveRow as Row } from './useSaveList';
 import type { SaveKind } from '../game/saveKind';
 import { askLegacyNotice, shouldShowLegacyNotice } from './legacyNotice';
 import { newGameSafe } from './dbSize';
@@ -438,7 +438,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
       if (a === 'new') { startNew(); return; }
     }
     const label = t('cxs.loadingSave');
-    const cloud = r.cloud && (!r.local || r.cloud.saved > r.local.saved) ? r.cloud : null;
+    const cloud = preferredCloud(r);
     setProg({ label, frac: 0.05, auto: !!cloud }); setErr('');
     try {
       const ok = cloud
@@ -485,7 +485,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     setErr('');
     setProg({ label: t('cxs.loadingSave'), frac: 0.05, auto: true });
     try {
-      const cloud = r.cloud && (!r.local || r.cloud.saved > r.local.saved) ? r.cloud : null;
+      const cloud = preferredCloud(r);
       const old = cloud
         ? (await storeSave(cloud, await downloadCloudSave(cloud), { listed: r.local, current: () => currentCloudSave(cloud) })).game
         : await withConvertTimeout(readSave(r.id), 300_000);

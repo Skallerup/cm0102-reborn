@@ -631,6 +631,24 @@ describe('gem-vagten', () => {
     await storeSave(meta(cloud.date, 2), fileOf(cloud.date, 'anden kopi'));
     expect(db.m.get('meta:g')).toMatchObject({ seq: 25 });
   });
+  it.each([
+    ['tidligere spildag', '2001-10-06', 9],
+    ['lavere løbenummer', '2001-10-07', 6],
+    ['manglende løbenummer', '2001-10-07', undefined],
+  ] as const)('senere enhedstid i skyen må ikke rulle et uændret lokalt gem tilbage: %s', async (_, date, seq) => {
+    db.m.clear();
+    const local = meta('2001-10-07', 7, '2026-12-22T11:00:00Z');
+    const cloud = meta(date, seq, '2026-12-22T12:00:00Z');
+    await writeSave('g', fileOf(local.date, 'A'), { ...local, seq: 5 });
+    await writeSave('g', fileOf(local.date, 'B'), local, undefined, () => true);
+    await expect(storeSave(cloud, fileOf(date, 'C'), { listed: local })).rejects.toThrow('save-changed');
+    expect(db.m.get('meta:g')).toEqual(local);
+    expect(await (await readSaveBlob('g'))?.text()).toBe(await fileOf(local.date, 'B').text());
+    expect(await (await readSaveBlob('g~prev'))?.text()).toBe(await fileOf(local.date, 'A').text());
+    // Profilens særskilt bekræftede valg af skykopien gælder stadig.
+    await storeSave(cloud, fileOf(date, 'C'), { current: () => true });
+    expect(await (await readSaveBlob('g'))?.text()).toBe(await fileOf(date, 'C').text());
+  });
   it.each([true, false])('en automatisk hentning må ikke overskrive et nyt lokalt gem (tidligere lokalt: %s)', async existed => {
     db.m.clear();
     const listed = existed ? meta('2001-10-06', 1) : undefined;

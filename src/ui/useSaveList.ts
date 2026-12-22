@@ -4,8 +4,15 @@ import { cloudSaves, deleteCloudSave, getAccount, type CloudSave } from '../onli
 import { t } from '../i18n';
 import { askConfirm } from './confirm';
 import { useAccount } from './Login';
+import { cloudConflict } from '../../api/_lib/saveGuard';
 
 export type SaveRow = Pick<SaveMeta, 'id' | 'club' | 'manager' | 'date' | 'saved'> & { local?: SaveMeta; cloud?: CloudSave };
+
+// Urene på to enheder kan gå forskelligt. Et senere klokkeslæt må ikke
+// vælge en tidligere spildag eller en lavere generation på samme dag.
+export function preferredCloud({ local, cloud }: SaveRow) {
+  return cloud && (!local || (cloud.saved > local.saved && !cloudConflict(local, cloud))) ? cloud : null;
+}
 
 // Samme liste i begge startskærme. Der kan være flere samtidige opslag,
 // fx hvis konto B logger ind, mens A's skyliste stadig venter på nettet.
@@ -24,7 +31,7 @@ export function useSaveList(view: 'restore' | 'delete' | null, setErr: (text: st
     for (const c of cloud) {
       const r = m.get(c.id);
       if (!r) m.set(c.id, { id: c.id, club: c.club, manager: c.manager, date: c.date, saved: c.saved, cloud: c });
-      else { r.cloud = c; if (c.saved > r.saved) Object.assign(r, { club: c.club, manager: c.manager, date: c.date, saved: c.saved }); }
+      else { r.cloud = c; if (preferredCloud(r)) Object.assign(r, { club: c.club, manager: c.manager, date: c.date, saved: c.saved }); }
     }
     setList({ sid, rows: [...m.values()].sort((a, b) => b.saved.localeCompare(a.saved)) });
   }, [sid, view]);
