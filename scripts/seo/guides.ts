@@ -243,29 +243,27 @@ ${ptable(cheat, ['Value', (p) => pounds(p.value)])}
       slug: 'cm-01-02-training/',
       title: 'CM 01/02 Best Training Schedule – How Training Works | CM Reborn',
       h1: 'CM 01/02 training: schedules, coaches and development',
-      description: 'How training works in CM 01/02 and CM Reborn: training schedules and what each one improves, coaches by area, workload and injuries, and how young players reach their potential.',
-      body: `<p class="lead">Training is where wonderkids become stars. In CM 01/02 you set schedules for groups of players and hire coaches; in CM Reborn it works the same way, with the schedules below.</p>
-<h2>The schedules and what they improve</h2>
-<div class="tw"><table><thead><tr><th>Schedule</th><th>Main attributes</th><th class="n">Workload</th></tr></thead><tbody>
-<tr><td>General</td><td>Passing, technique, stamina, decisions, teamwork</td><td class="n">Normal</td></tr>
-<tr><td>Goalkeeping</td><td>Handling, reflexes, one on ones, positioning</td><td class="n">Light</td></tr>
-<tr><td>Defending</td><td>Tackling, marking, positioning, heading</td><td class="n">High</td></tr>
-<tr><td>Ball control</td><td>Technique, passing, dribbling, creativity</td><td class="n">Light</td></tr>
-<tr><td>Attacking</td><td>Dribbling, crossing, off the ball, pace</td><td class="n">High</td></tr>
-<tr><td>Shooting</td><td>Finishing, long shots, off the ball, heading</td><td class="n">Normal</td></tr>
-<tr><td>Fitness</td><td>Stamina, strength, pace, acceleration, agility</td><td class="n">Very high</td></tr>
-<tr><td>Set pieces</td><td>Free kicks, corners, penalties</td><td class="n">Light</td></tr>
-<tr><td>Rest</td><td>Recovery</td><td class="n">Very light</td></tr>
+      description: 'Choose a CM 01/02 training schedule, assign coaches and create a custom routine in CM Reborn. Compare the starting intensities for all five training areas.',
+      body: `<p class="lead">Start with <b>General</b> for outfield players and <b>Gk</b> for goalkeepers. To give a striker extra shooting practice, open <b>Training → Overview</b>, select the schedule beside his name, choose <b>Shooting</b> and press <b>OK</b>.</p>
+<h2>What changes when you switch schedules?</h2>
+<p>In a new standard game on either database, Shooting raises shooting practice from Medium to Intensive but cuts Fitness, Tactics and Skills to Light. Here are the starting settings before you edit them.</p>
+<div class="tw"><table><thead><tr><th>Schedule</th><th>Fitness</th><th>Tactics</th><th>Shooting</th><th>Skills</th><th>Goalkeeping</th></tr></thead><tbody>
+<tr><td>No Training</td><td>None</td><td>None</td><td>None</td><td>None</td><td>None</td></tr>
+<tr><td>General</td><td>Medium</td><td>Medium</td><td>Medium</td><td>Medium</td><td>None</td></tr>
+<tr><td>Fitness</td><td>Intensive</td><td>Light</td><td>Light</td><td>Light</td><td>None</td></tr>
+<tr><td>Shooting</td><td>Light</td><td>Light</td><td>Intensive</td><td>Light</td><td>None</td></tr>
+<tr><td>Skill</td><td>Light</td><td>Light</td><td>Light</td><td>Intensive</td><td>None</td></tr>
+<tr><td>Tactics</td><td>Light</td><td>Intensive</td><td>Light</td><td>Light</td><td>None</td></tr>
+<tr><td>Gk</td><td>Light</td><td>Light</td><td>None</td><td>Light</td><td>Intensive</td></tr>
 </tbody></table></div>
-<h2>Coaches</h2>
-<p>Coaches are the multiplier: assign them to areas (goalkeeping, defending, attacking, fitness …) and the schedules for that area work better. A good coaching staff matters more than any single schedule.</p>
-<h2>Workload and injuries</h2>
-<p>Heavy schedules – fitness above all – raise the risk of injuries and tire players before matches. Mix in rest around busy weeks, and remember that Natural Fitness decides how quickly a player recovers.</p>
-<h2>Development</h2>
-<p>Young players grow fastest before 24, with first-team football, good coaches and high professionalism and determination – up to their PA. As their CA rises, 18 technical and mental attributes rise with it. <a href="/cm-01-02-ca-pa-explained/">How CA and PA work →</a></p>`,
+<h2>How to train just one player differently</h2>
+<p>Editing General changes it for everyone on that schedule. Instead, open either <b>Unused</b> tab, choose <b>Edit</b>, name the routine and set all five areas. They start at None. Confirm the edit, return to Overview and assign the new routine to the player. Press <b>OK</b> on the training screen to apply your changes.</p>
+<h2>Coaches and development</h2>
+<p>On <b>Overview</b>, choose <b>Coaches</b> to see which areas your assistant and coaches cover. If you have just moved a player to Gk, check the Goalkeeping column. <a href="/cm-01-02-staff-guide/">How to choose your staff →</a></p>
+<p>To follow a <a href="/cm-01-02-wonderkids/">young player</a>, open <b>View → Attributes</b> and compare his ratings over time. His potential is a ceiling, not a promise. <a href="/cm-01-02-ca-pa-explained/">How CA and PA work →</a></p>`,
       faq: [
-        ['What is the best training schedule in CM 01/02?', 'There is no single best one: general training for most players, the position schedules (defending, attacking, shooting) for specialists, fitness in pre-season – and good coaches assigned to each area.'],
-        ['Does training make players reach their potential?', 'Training, coaches and first-team football let young players grow towards their PA, fastest before 24. They can never pass their PA.'],
+        ['What is the best training schedule in CM 01/02?', 'General balances the four outfield areas. Use Gk for goalkeepers: General has no goalkeeping practice. Choose a specialist schedule if you want to focus on one area.'],
+        ['How do I rest a player?', 'Choose No Training beside the player on Overview and press OK. All five areas are set to None. Assign a training schedule again when you want him to resume.'],
       ],
     },
     {
@@ -441,7 +439,7 @@ ${((): string => { const old = db.kept.filter((p) => p.age >= 33 && p.pa >= 150)
 <div class="tw"><table><thead><tr><th>Version</th><th>Squads from</th><th class="n">Players*</th><th class="n">Clubs*</th><th class="n">Playable leagues*</th></tr></thead><tbody>${ver.stats.map((x) => `<tr><td><b>${x.v}</b></td><td>${x.v === '3.9.60' ? 'Summer 2001 (the release, October 2001)' : x.v === '3.9.65' ? 'Autumn 2001 (official patch)' : 'Summer 2002 (final patch, 02/03 data)'}</td><td class="n">${x.players.toLocaleString('en')}</td><td class="n">${x.clubs.toLocaleString('en')}</td><td class="n">${x.leagues}</td></tr>`).join('')}</tbody></table></div>
 <p class="note">* In CM Reborn: players aged 40 or under at clubs in the playable leagues, plus the notable players and cult heroes at other clubs.</p>
 <h2>3.9.60 – the release</h2>
-<p>The database CM 01/02 shipped with and still uses for the 2001/02 season: Rio Ferdinand at Leeds, Michael Owen on £30,000 a week, Juan Sebastián Verón just signed by Manchester United. If you want the game exactly as it was in October 2001, this is the one – and it is CM Reborn's default.</p>
+<p>Choose 3.9.60 for the original October 2001 release: Rio Ferdinand at Leeds, Michael Owen on £30,000 a week, Juan Sebastián Verón just signed by Manchester United. If you have not picked a version before, CM Reborn starts with 3.9.60 on Minimum and 3.9.68 on Maximum.</p>
 <h2>3.9.65 – the patch</h2>
 <p>The official 3.9.65 patch fixed bugs in the game (free kicks hitting the wall less often, harsher interest when deep in debt, fewer bankrupt non-league clubs rescued) and refreshed the data with the transfers of the autumn of 2001. The biggest moves compared with 3.9.60:</p>
 ${moveTable(ver.early, ver, false)}
@@ -515,7 +513,7 @@ ${moveTable(ver.late, ver, true)}
 <h2>Why world-class players won't join every club</h2>
 <p>A player compares your club's reputation with his own. Ambitious players will not drop down to a much smaller club, even for free – older players (30+) are more willing to take a step down. That is how CM Reborn handles it too.</p>
 <h2>Bosman targets in the 3.9.60 database</h2>
-<p>CM Reborn's default database is 3.9.60 – the release the game itself uses for 2001/02 – and its contracts differ from the 3.9.68 patch below. These are the best players there whose contracts end on 30 June ${yr}:</p>
+<p>Choose 2001/02 and version 3.9.60 for this list. Contracts differ in the 3.9.68 patch below. These are the best players in 3.9.60 whose contracts end on 30 June ${yr}:</p>
 <div class="tw"><table><thead><tr><th>#</th><th>Player</th><th>Age</th><th>Club in 3.9.60</th><th class="n">CA</th></tr></thead><tbody>${ver.bosman60.map((p, i) => { const u = ver.url(p.name, p.club); return `<tr><td>${i + 1}</td><td>${u ? `<a href="${u}"><b>${esc(p.name)}</b></a>` : `<b>${esc(p.name)}</b>`}</td><td>${p.age}</td><td>${esc(p.club)}</td><td class="n">${p.ca}</td></tr>`; }).join('')}</tbody></table></div>
 <h2>The best Bosman targets in ${yr} (3.9.68)</h2>
 ${ptable(bosman.slice(0, 25), ['Contract', (p) => p.contract.slice(0, 7)])}

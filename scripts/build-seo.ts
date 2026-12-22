@@ -15,13 +15,13 @@ import { alternatesFor, langPages, toPage } from './seo/i18n';
 import { guides } from './seo/guides';
 
 /** dato for databasesidernes indhold (sitemap lastmod) – hæv den, når siderne ændres mærkbart */
-const CONTENT_DATE = '2026-12-21';
+const CONTENT_DATE = '2026-12-22';
 
 type Row = (string | number)[];
 interface World { season: number; playerFields: string[]; players: Row[]; clubs: Row[]; nations: { name: string }[]; leagues: { id: string; name: string; nation: number; tier?: number }[]; ratings: Record<string, { ca: number; pa: number; paRaw?: number }> }
 const load = (f: string) => JSON.parse(readFileSync(f.includes('/') ? f : `public/data/${f}`, 'utf8')) as World;
-// SEO-siderne bygger (indtil videre) på 3.9.68 – spillet bruger 3.9.60 (public/data/world-original.json), som ejerens
-// originale CM 01/02 gør for 2001/02. Url'erne skal være stabile, så de indekserede sider ikke forsvinder.
+// Databasesiderne bygger på 3.9.68. Udgaven i spillet afhænger af spillerens valg og databasestørrelse.
+// Url'erne skal være stabile, så de indekserede sider ikke forsvinder.
 export const SEO_ORIGINAL = 'scripts/seo/world-original-3968.json';
 const orig = load(SEO_ORIGINAL);
 const modern = load('world.json');
@@ -61,7 +61,7 @@ const verRows = (w: World): Map<string, VR> => {
   return m;
 };
 const VER = { '3.9.60': load('world-original.json'), '3.9.65': load('world-original-3965.json') };
-// 3.9.60-spillerne (wonderkids i spillets standardudgave)
+// 3.9.60-spillerne (wonderkids i udgivelsesversionen)
 const O60 = players(VER['3.9.60']);
 const verA = verRows(VER['3.9.60']), verB = verRows(VER['3.9.65']);
 const verKey = (name: string, dob: string) => `${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()}|${dob.slice(0, 4)}`;
@@ -177,18 +177,18 @@ ${table(cult)}
 <h2>Top 50 wonderkids with fixed potential (age 21 or younger)</h2>
 ${table(young(O, 21))}
 <h2>Wonderkids in 3.9.60 – the release</h2>
-<p>CM 01/02 shipped with the 3.9.60 database and uses it for the 2001/02 season; the 3.9.68 patch updated the squads to 2002/03 (<a href="/cm-01-02-database-versions/">see the differences</a>). These are the top 20 young players with fixed potential in 3.9.60, as you meet them in CM Reborn's default database:</p>
+<p>For the 20 players below, choose 2001/02 and <b>3.9.60</b> when you start a game. This list ranks young players by fixed potential in the original release. The other tables on this page use <b>3.9.68</b>, the patch that updated the squads to 2002/03. <a href="/cm-01-02-database-versions/">Compare the versions →</a></p>
 ${table(young(O60, 21).slice(0, 20))}
-<h2>Best wonderkids by position</h2>
+<h2>Best wonderkids by position in 3.9.68</h2>
 <h3>Goalkeepers</h3>${table(young(O, 21).filter((p) => GK(p.pos)).slice(0, 5))}
 <h3>Defenders</h3>${table(young(O, 21).filter((p) => DEF(p.pos)).slice(0, 8))}
 <h3>Midfielders</h3>${table(young(O, 21).filter((p) => MID(p.pos)).slice(0, 8))}
 <h3>Strikers</h3>${table(young(O, 21).filter((p) => ATT(p.pos)).slice(0, 8))}
-<p class="note">Want the same list for today's players? See the <a href="/cm-01-02-2026-update/">2026/27 database wonderkids</a>.</p>`,
+<p class="note">Signed a prospect? <a href="/cm-01-02-training/">Set his training schedule</a> or explore the <a href="/cm-01-02-2026-update/">2026/27 database wonderkids</a>.</p>`,
     faq: [
       ['Who is the best wonderkid in CM 01/02?', `By fixed potential in the 3.9.68 database: ${young(O, 21).slice(0, 3).map((p) => `${p.name} (${p.club}, PA ${p.pa})`).join(', ')}. The cult heroes like Cherno Samba and Ricardo Quaresma have random potential and can become even better.`],
       ['Why is Cherno Samba so good in CM 01/02?', 'In the original 3.9.68 database Cherno Samba (Millwall, born 1985) has a random potential code. The game rolls his potential at the start of each save, and it is often very high – which made him a legend.'],
-      ['Can I sign these wonderkids in CM Reborn?', 'Yes. Choose the original 2001/02 database when you start a new game – all of these players are in it with their real clubs.'],
+      ['How do I find these wonderkids in CM Reborn?', 'Choose 2001/02 and match the version above the table. Use Maximum for the full player pool. Minimum only supports 3.9.60 and includes fewer players.'],
     ],
     list: { name: 'CM 01/02 wonderkids', items: young(O, 21).slice(0, 20).map((p) => ({ name: p.name })) },
   },
@@ -225,7 +225,7 @@ ${table(best(O))}
       const keys = (p: P) => [`${norm(p.name)}|${p.dob.slice(0, 4)}`, `${norm(p.name).split(' ').pop()}|${p.dob.slice(0, 4)}`];
       const k68 = new Set(O.flatMap(keys));
       const only60 = O60.filter((p) => !keys(p).some((k) => k68.has(k)) && p.club !== 'Free agent').sort((a, b) => b.ca - a.ca).slice(0, 30);
-      return `<p class="lead">3.9.60 is the database CM 01/02 shipped with – the one the community calls the original database (ODB). The game uses it for the 2001/02 season, and CM Reborn offers it too (the default for new games is now 3.9.68, the last official update). The later patches changed a lot: 3.9.68 moved the squads on to 2002/03 (Ferdinand at Man Utd) and removed some cult heroes. <a href="/cm-01-02-database-versions/">The three versions compared →</a></p>
+      return `<p class="lead">For the players on this page, choose <b>2001/02 → 3.9.60</b> in CM Reborn. This is the original database (ODB) that shipped with CM 01/02. Choose Maximum for the full list: Minimum loads fewer players. The final patch, 3.9.68, moved the squads on to 2002/03 (Ferdinand at Man Utd) and removed some cult heroes. <a href="/cm-01-02-database-versions/">The three versions compared →</a></p>
 ${CTA}
 <h2>The 50 best players in 3.9.60</h2>${table(best(O60))}
 <h2>Best players by position</h2>
@@ -239,7 +239,7 @@ ${only60.length ? `<h2>Players you only find in 3.9.60</h2><p>Not found under th
 <p class="note">CA = current ability, PA = potential ability (1–200), read from the 3.9.60 database files. <a href="/cm-01-02-best-players/">The best players in 3.9.68 →</a> · <a href="/cm-01-02-wonderkids/">wonderkids</a></p>`;
     })(),
     faq: [
-      ['What is the ODB in CM 01/02?', 'The original database – 3.9.60, the one CM 01/02 shipped with for the 2001/02 season. The 3.9.65 and 3.9.68 patches updated it; CM Reborn lets you choose any of the three and uses 3.9.68 by default.'],
+      ['What is the ODB in CM 01/02?', 'The original database is 3.9.60, the one CM 01/02 shipped with for the 2001/02 season. CM Reborn also offers the 3.9.65 and 3.9.68 updates.'],
       ['Who is the best player in the CM 01/02 3.9.60 database?', `${best(O60).slice(0, 4).map((p) => `${p.name} (${p.club}, CA ${p.ca})`).join(', ')}.`],
       ['Who are the best wonderkids in 3.9.60?', `${young(O60, 21).slice(0, 4).map((p) => `${p.name} (${p.club}, PA ${p.pa})`).join(', ')}.`],
     ],
@@ -363,14 +363,14 @@ ${table(young(M, 20).slice(0, 30))}
       ['Are the players real?', `Yes: ${nO} players in the original CM 01/02 database (2001/02) and ${nM} in the 2026/27 database.`],
       ['Can I play with friends?', 'Yes. Create an online game, share the code and run your own clubs in the same world. There is also a fantasy draft league.'],
       ['Is this the original Championship Manager?', 'Not the original release: it is an independent fan project, not affiliated with Sports Interactive, SEGA or Eidos. But it runs the original database and the original match engine and rules, ported from the original program, in your browser.'],
-      ['Which CM 01/02 database versions can I play?', 'All three official ones: 3.9.60 (the release, which CM 01/02 itself uses for 2001/02), 3.9.65 and the final patch 3.9.68 (CM Reborn\'s default for new games) with the 2002/03 squads – plus a 2026/27 database. You choose when you start a new game.'],
+      ['Which CM 01/02 database versions can I play?', 'Choose 3.9.60 for the original 2001/02 squads, 3.9.65 for the autumn update or 3.9.68 for the 2002/03 squads. Minimum is available only for 3.9.60. There is also a separate 2026/27 database.'],
       ['Are the attributes the same as in CM 01/02?', 'Yes. CM Reborn converts the database exactly as the original does: 18 attributes are stored relative to CA, attributes the database leaves empty are filled from a similar player, and random potential (PA -1/-2) is rolled in every new game with the original\'s rules.'],
       ['Which languages are supported?', 'English, Danish, Swedish, Norwegian, Spanish, French, German, Italian, Brazilian Portuguese and Turkish.'],
     ],
   },
 ];
 
-// VM 2002 i CM 01/02: de rigtige grupper, landstrænerne og trupperne fra 3.9.60 (spillets standard)
+// VM 2002 i CM 01/02: de rigtige grupper, landstrænerne og trupperne fra 3.9.60
 {
   type NW = World & { nationalTeams?: { nations: Record<string, { coach?: string; fifa?: number }> } };
   const w = VER['3.9.60'] as NW;
@@ -484,7 +484,7 @@ function versionData() {
   const stats = Object.entries(ver).map(([v, w]) => ({ v, players: w.players.length, leagues: w.leagues.filter((l) => !(l as { hidden?: boolean }).hidden).length, clubs: w.clubs.length }));
   return {
     stats, early: moved(a, b).slice(0, 15), late: moved(a, c).slice(0, 30), movedCount: moved(a, c).length,
-    // Bosman 2002 i 3.9.60 (spillets standard): kontrakter, der udløber 30/6-2002, ved klubber i de spilbare ligaer
+    // Bosman 2002 i 3.9.60: kontrakter, der udløber 30/6-2002, ved klubber i de spilbare ligaer
     bosman60: (() => {
       const w = VER['3.9.60']; const F = Object.fromEntries(w.playerFields.map((f, i) => [f, i]));
       const lg = new Map(w.leagues.map((l) => [l.id, l])); const cl = new Map(w.clubs.map((x) => [x[0] as number, x]));
@@ -573,7 +573,7 @@ ${ideas.join('\n')}
 <h2>How did your first season go?</h2><p>Share a career update in the <a href="/?community=1">Clubhouse</a>, or scout <a href="/cm-01-02-wonderkids/">2001/02 wonderkids</a> and <a href="/cm-01-02-2026-update/">2026/27 prospects</a>.</p>`,
 });
 
-// de rigeste klubber ved start (3.9.60 = spillets standard; originalen: saldo = club.dat 101 ± 8 %, Transfer Funds ≈ 70 % i hele £250K)
+// de rigeste klubber ved start (originalen: saldo = club.dat 101 ± 8 %, Transfer Funds ≈ 70 % i hele £250K)
 {
   type W = World & { clubFinance?: Record<string, [number, number, number]>; clubRep?: Record<string, number> };
   const w60 = VER['3.9.60'] as W, w68 = orig as W;
@@ -710,7 +710,7 @@ writeFileSync('public/llms.txt', `# CM Reborn
 Key facts:
 - Price: free, and it stays free. No ads, no in-game purchases. Supported by voluntary donations (${KOFI_URL}) that pay for servers and further development – donors get no advantages in the game.
 - Play: open https://cm0102reborn.com, choose New game, pick a database and a look.
-- Databases: original CM 01/02 for 2001/02 – 3.9.60, 3.9.65 or 3.9.68 (default) (${leaguesO} leagues) – and 2026/27 (${leaguesM} leagues); real squad numbers, managers, clubs and stadiums; attributes, random potential (PA -1/-2) and starting finances as in the original game.
+- Databases: original CM 01/02 for 2001/02 – 3.9.60, 3.9.65 or 3.9.68 (${leaguesO} leagues; Minimum is available only for 3.9.60) – and 2026/27 (${leaguesM} leagues); real squad numbers, managers, clubs and stadiums; attributes, random potential (PA -1/-2) and starting finances as in the original game.
 - Classic CM 01/02 screens: blue menus, Match Overview with commentary, squad selection, tactics with player runs, Staff Search, Find, stadium backgrounds on matchdays.
 - Match engine: the original CM 01/02 engine, ported function by function from the original program and checked tick by tick against it. Transfers, contracts, finances, board, scouting, injuries, training and the calendar follow the original's own logic, on both databases.
 - Saves are stored in the browser (export/import, optional cloud saves). Installable as an app (PWA), works offline.
