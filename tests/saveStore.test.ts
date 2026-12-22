@@ -211,7 +211,7 @@ describe('saveStore', () => {
     await writeSave('g', new Blob(['før']), local);
     let active = true;
     db.failOn = key => { if (key.startsWith('savec:g:')) active = false; };
-    const file = new Blob([JSON.stringify({ id: 'g', date: local.date, manager: {}, clubs: {}, players: {}, fixtures: {} })]);
+    const file = new Blob([JSON.stringify({ id: 'g', date: local.date, manager: {}, clubs: {}, players: {}, fixtures: {}, comps: {}, leagues: {}, staff: {}, offers: [], news: [] })]);
     try {
       await expect(storeSave(local, file, { listed: local, current: () => active })).rejects.toThrow('save-changed');
       expect(active).toBe(false);
@@ -241,7 +241,7 @@ describe('saveStore', () => {
         db.m.set('meta:g', latest);
       };
       if (source === 'sky') {
-        const file = new Blob([JSON.stringify({ id: next.id, date: next.date, manager: { name: 'Test' }, clubs: {}, players: {}, fixtures: {} })]);
+        const file = new Blob([JSON.stringify({ id: next.id, date: next.date, manager: { name: 'Test' }, clubs: {}, players: {}, fixtures: {}, comps: {}, leagues: {}, staff: {}, offers: [], news: [] })]);
         await expect(storeSave(next, file, { listed: local })).rejects.toThrow('save-changed');
       }
       else await expect(saveGame()).rejects.toMatchObject({ name: 'SaveConflictError', current: latest });

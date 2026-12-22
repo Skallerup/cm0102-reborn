@@ -95,8 +95,33 @@ describe('fanelåsen', () => {
 
 describe('gem-vagten', () => {
   const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
-  const game = (date: string, name: string) => ({ id: 'g', date, manager: { name }, players: {}, clubs: {}, fixtures: {}, rng: 42 });
+  const game = (date: string, name: string) => ({
+    id: 'g', date, manager: { name }, players: {}, clubs: {}, fixtures: {}, rng: 42,
+    comps: {}, leagues: {}, staff: {}, offers: [], news: [],
+  });
   const fileOf = (date: string, name: string) => new Blob([JSON.stringify(game(date, name))]);
+  it.each(['comps', 'leagues', 'staff', 'news', 'offers'])('ufuldstændig skykopi uden %s må ikke erstatte to læsbare udgaver', async field => {
+    db.m.clear();
+    const date = '2001-10-07', local = meta(date, 2);
+    await writeSave('g', fileOf(date, 'A'), meta(date, 1));
+    await writeSave('g', fileOf(date, 'B'), local, undefined, () => true);
+    const file = new Blob([JSON.stringify({ ...game(date, 'C'), [field]: undefined })]);
+    await expect(storeSave(meta(date, 3), file, { listed: local })).rejects.toThrow('invalid cloud save');
+    expect(await (await readSaveBlob('g'))?.text()).toBe(await fileOf(date, 'B').text());
+    expect(await (await readSaveBlob('g~prev'))?.text()).toBe(await fileOf(date, 'A').text());
+  });
+  it.each(['import', 'lokalt'])('%s uden turneringer må ikke efterlade den afviste fil som aktivt spil', async mode => {
+    const { importSave, loadGame } = await import('../src/game/save');
+    const { setGame, gs } = await import('../src/game/state');
+    const current = game('2001-10-07', 'Current') as unknown as ReturnType<typeof gs>;
+    const file = new File([JSON.stringify({ ...game('2001-10-07', 'Broken'), comps: null })], 'broken.json');
+    try {
+      setGame(current);
+      if (mode === 'lokalt') await writeSave('g', file, meta('2001-10-07'));
+      expect(await (mode === 'lokalt' ? loadGame('g') : importSave(file))).toBe(false);
+      expect(gs()).toBe(current);
+    } finally { setGame(null); db.m.clear(); }
+  });
   it('det gamle navn Prev må ikke tilbydes eller åbnes som en rullende backup', async () => {
     const save = await import('../src/game/save');
     const { setGame } = await import('../src/game/state');

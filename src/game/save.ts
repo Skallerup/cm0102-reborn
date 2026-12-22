@@ -398,11 +398,18 @@ export async function storedLegacyExt(meta: SaveMeta): Promise<boolean | null> {
   } catch { return null; }
 }
 
-function validCopy(game: GameState, id: string, date?: string) {
+// Klargøringen bruger bl.a. Object.values(comps) lige efter setGame.
+// Afvis ufuldstændige filer inden de bliver aktivt spil eller lokal udgave.
+function validGame(game: GameState) {
   const record = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
-  return typeof game?.id === 'string' && game.id.length > 0 && (id === game.id || id.startsWith(game.id + '~')) &&
+  return typeof game?.date === 'string' && game.date.length > 0 && !game.humans?.length &&
     record(game.players) && record(game.clubs) && record(game.manager) && record(game.fixtures) &&
-    typeof game.date === 'string' && game.date.length > 0 && (!date || game.date === date) && !game.humans?.length;
+    record(game.comps) && record(game.leagues) && record(game.staff) && Array.isArray(game.offers) && Array.isArray(game.news);
+}
+
+function validCopy(game: GameState, id: string, date?: string) {
+  return validGame(game) && typeof game.id === 'string' && game.id.length > 0 &&
+    (id === game.id || id.startsWith(game.id + '~')) && (!date || game.date === date);
 }
 
 type CloudRead = { listed?: SaveMeta; current?: () => boolean };
@@ -1005,8 +1012,7 @@ export async function loadGame(id: string, onProgress?: (frac: number) => void):
 }
 
 async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgress?: (frac: number) => void) {
-  // en gammel lokal kopi af et online-spil: åbn ikke den (det rigtige spil ligger på serveren)
-  if (g.humans?.length) return false;
+  if (!validGame(g)) return false;
   // gem-vagten bygger videre på præcis det indlæste gem; denne fane tager spillet (en anden fane med samme spil bliver inaktiv)
   known.set(id, base);
   if (!id.includes('~')) tabLock.claim(id);
@@ -1070,7 +1076,7 @@ export async function importSave(file: File): Promise<boolean> {
   const target = cloudTarget();
   try {
     const g = await deserializeState(file);
-    if (!g.players || !g.clubs) return false;
+    if (!validGame(g)) return false;
     g.id = `save-${Date.now().toString(36)}`;
     setGame(g);
     upgradeLoaded();
