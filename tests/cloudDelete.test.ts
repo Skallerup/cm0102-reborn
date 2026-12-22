@@ -57,3 +57,13 @@ it('en gentaget sletning må ikke fjerne en efterladt backup', async () => {
   expect(fake.hdel).not.toHaveBeenCalled();
   expect(fake.del).not.toHaveBeenCalled();
 });
+
+it.each(['ny fil', 'gentaget upload', 'anden reference'])('bevarer stadig brugte filer ved %s under sletning', async mode => {
+  const next = mode === 'ny fil' ? { ...shown, url: '/new.gz' } : mode === 'gentaget upload' ? shown : { ...shown, id: 'h' };
+  const remaining = { [next.id]: next, 'g~prev': { ...backup, url: shown.url } };
+  fake.hgetall.mockResolvedValueOnce({ g: shown, 'g~prev': backup }).mockResolvedValueOnce(remaining);
+  const res = await remove({ id: 'g', listedUrl: shown.url });
+  expect(fake.del).toHaveBeenCalledWith([backup.url]);
+  expect(fake.hgetall).toHaveBeenCalledTimes(2);
+  expect(res.status).toBe(next.id === 'g' ? 409 : 200);
+});

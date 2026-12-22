@@ -314,8 +314,13 @@ export async function POST(request: Request) {
       const remove = prev ? [main, prev] : [main];
       // Intet ophold til filoprydning midt i sletningen af de to poster.
       await redis.hdel(`saves:${uid}`, ...remove.map(s => s.id));
-      await del(remove.map(s => s.url)).catch(() => {});
-      return json({ ok: true, saves: await listSaves(uid) });
+      // Et samtidigt upload kan have genbrugt en fil som backup. Brug
+      // svarlisten til oprydningen, og kvittér ikke for en genopstået post.
+      const remaining = await listSaves(uid);
+      const drop = remove.map(s => s.url).filter(url => !remaining.some(s => s.url === url));
+      if (drop.length) await del(drop).catch(() => {});
+      if (remaining.some(s => s.id === id)) return json({ error: 'save-changed' }, 409);
+      return json({ ok: true, saves: remaining });
     }
     case 'delete-account': {
       const email = await redis.get<string>(`acct:uid:${uid}`);
