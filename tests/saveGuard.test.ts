@@ -97,6 +97,33 @@ describe('gem-vagten', () => {
   const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
   const game = (date: string, name: string) => ({ id: 'g', date, manager: { name }, players: {}, clubs: {}, fixtures: {}, rng: 42 });
   const fileOf = (date: string, name: string) => new Blob([JSON.stringify(game(date, name))]);
+  it('det gamle navn Prev må ikke tilbydes eller åbnes som en rullende backup', async () => {
+    const save = await import('../src/game/save');
+    const { setGame } = await import('../src/game/state');
+    const date = '2001-10-07';
+    db.m.clear();
+    try {
+      await writeSave('g', fileOf(date, 'B'), meta(date, 2));
+      await writeSave('g~prev', fileOf(date, 'Navn'), { ...meta(date), id: 'g~prev', name: 'Prev' });
+      expect(await save.localPrev('g')).toBeUndefined();
+      expect(await save.restorePrev('g')).toBe(false);
+      expect((await save.readSave('g'))?.manager.name).toBe('B');
+      expect((await save.readSave('g~prev'))?.manager.name).toBe('Navn');
+    } finally { save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
+  it('gendannelse afviser en skykopi med en anden dato end den valgte inden spilskift', async () => {
+    const save = await import('../src/game/save');
+    const { setGame, hasGame } = await import('../src/game/state');
+    db.m.clear();
+    setGame(null);
+    try {
+      const selected = { ...meta('2001-10-08'), id: 'g~prev', prev: true };
+      const file = new Blob([JSON.stringify({ ...game('2001-10-07', 'A'), leagues: {}, comps: {}, cups: {}, offers: [], staff: {}, news: [], fixes: ['staleOffers'] })]);
+      expect(await save.restorePrev('g', file, undefined, { backup: selected })).toBe(false);
+      expect(hasGame()).toBe(false);
+      expect(db.m.size).toBe(0);
+    } finally { save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
   it.each(['byt', 'ny backup', 'nyt hovedgem'])('gendannelse på samme dato følger det viste par: %s', async mode => {
     const save = await import('../src/game/save');
     const { setGame } = await import('../src/game/state');

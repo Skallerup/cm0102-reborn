@@ -1021,7 +1021,7 @@ async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgres
 export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean; current?: () => boolean; target?: CloudTarget; restore?: RestoreSelection }): Promise<boolean> {
   const target = opts?.target ?? cloudTarget();
   const g = await deserializeState(blob);
-  if (!validCopy(g, id)) return false;
+  if (!validCopy(g, id, opts?.restore?.backup?.date)) return false;
   g.id = id;
   // spilleren har selv valgt denne udgave: den må overskrive det lokale gem (og skyens ved næste upload)
   const stored = opts?.restore ? await metaBeforeWrite(id, true) : await getSaveMeta(id);
@@ -1102,7 +1102,9 @@ export async function saveAsCopy(): Promise<SaveMeta> {
 
 /** Den lokale rullende backup (`<id>~prev`) af spillet – eller undefined */
 export async function localPrev(id: string): Promise<SaveMeta | undefined> {
-  return getSaveMeta(id + PREV_SUFFIX);
+  const prev = await getSaveMeta(id + PREV_SUFFIX);
+  // Et ældre navngivet gem med navnet Prev kan ligge på samme nøgle.
+  return prev?.prev === true && prev.id === id + PREV_SUFFIX ? prev : undefined;
 }
 
 /** Gendan backuppen (lokal, eller `blob` hentet fra skyen): den åbnes som spillet selv (samme id) og gemmes straks – også over et nyere gem
@@ -1110,9 +1112,12 @@ export async function localPrev(id: string): Promise<SaveMeta | undefined> {
 export async function restorePrev(id: string, blob?: Blob, current?: () => boolean, selected?: RestoreSelection): Promise<boolean> {
   const target = cloudTarget();
   const restore = selected ?? { main: await metaBeforeWrite(id, true) };
+  if (selected && (!selected.backup?.prev || selected.backup.id !== id + PREV_SUFFIX)) return false;
   if (!blob) {
     const prev = await readSaveVersion(id + PREV_SUFFIX);
     if (selected && !sameSave(prev.meta, selected.backup)) throw new Error('save-changed');
+    if (!prev.meta?.prev || prev.meta.id !== id + PREV_SUFFIX) return false;
+    if (!selected) restore.backup = prev.meta;
     blob = prev.blob;
   }
   if (!blob) return false;
