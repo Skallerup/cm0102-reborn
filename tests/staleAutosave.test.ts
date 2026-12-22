@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { gs, setGame } from '../src/game/state';
 import type { GameState } from '../src/game/types';
-import { adoptDayGame, autosaveNow, flushAutosave, resetSaveGuard, saveGame, scheduleAutosave, setCloudHook } from '../src/game/save';
+import { adoptDayGame, autosaveNow, flushAutosave, flushForReload, resetSaveGuard, saveGame, scheduleAutosave, setCloudHook } from '../src/game/save';
 import { retry, StorageFullError } from '../src/game/storageGuard';
 import { dropWorkerSave, offerWorkerSave, sealWorkerSave } from '../src/game/workerSave';
 
@@ -103,6 +103,50 @@ it('efter genåbning under det andet opslag sendes heller ikke et gammelt nødge
   finally { retry.delayMs = delay; }
   expect(db.write).not.toHaveBeenCalled();
   expect(cloud).not.toHaveBeenCalled();
+});
+
+it.each(['manual', 'named', 'failed'])('opdatering venter på skrivning og kræver en bekræftelse: %s', async mode => {
+  setGame(game());
+  const start = Promise.withResolvers<void>(), finish = Promise.withResolvers<void>();
+  db.read.mockResolvedValue(undefined);
+  db.write.mockImplementationOnce(() => { start.resolve(); return finish.promise; });
+  const writing = saveGame({ cloud: true, name: mode === 'named' ? 'Test' : undefined }).catch(() => null);
+  await start.promise;
+  let reloading = false;
+  const check = flushForReload().then(ok => { reloading = true; return ok; });
+  try {
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(reloading).toBe(false);
+    if (mode === 'failed') setGame(null);
+    finish.resolve();
+    expect(await check).toBe(mode !== 'failed');
+  } finally { finish.resolve(); await writing; }
+});
+
+it('afvist pakning af en navngiven kopi tillader ikke den ventende opdatering', async () => {
+  setGame(game());
+  const start = Promise.withResolvers<void>(), finish = Promise.withResolvers<Uint8Array[]>();
+  db.pack.mockImplementationOnce(() => { start.resolve(); return finish.promise; });
+  const saving = saveGame({ name: 'Test' }).catch(() => null);
+  await start.promise;
+  const update = flushForReload();
+  finish.reject(new Error('pack'));
+  expect(await update).toBe(false);
+  expect(await saving).toBeNull();
+  expect(db.write).not.toHaveBeenCalled();
+});
+
+it.each(['spilskift', 'nyt autogem', 'manuel kopi'])('genkontrollér før opdateringen navigerer: %s', async mode => {
+  setGame(game());
+  db.read.mockResolvedValue(undefined);
+  let safe!: () => boolean;
+  expect(await flushForReload(check => { safe = check; })).toBe(true);
+  expect(safe()).toBe(true);
+  if (mode === 'spilskift') setGame(game());
+  if (mode === 'nyt autogem') scheduleAutosave(10_000);
+  if (mode === 'manuel kopi') await saveGame({ name: 'Test' });
+  expect(safe()).toBe(false);
+  expect(await flushForReload()).toBe(true);
 });
 
 it('et planlagt autogem fra før genåbning må ikke gemme den nye karriere', async () => {

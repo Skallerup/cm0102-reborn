@@ -44,7 +44,7 @@ export async function activateWaiting(sw: SwLike, w: WorkerLike, ms = 4000): Pro
 
 /** Hent opdateringen samtidig med gemmet. Med skipWaiting kan browseren have
  * skiftet controller, allerede inden registration.update() er vendt tilbage. */
-export async function runUpdate(sw: SwLike | undefined, hard: () => boolean, reload: () => void,
+export async function runUpdate(sw: SwLike | undefined, hard: () => boolean | Promise<boolean>, reload: () => void,
   ms = UPDATE_WAIT_MS, saved: Promise<boolean> = Promise.resolve(true), canReload = () => true): Promise<boolean> {
   let changed = false;
   let wake: () => void;
@@ -63,9 +63,11 @@ export async function runUpdate(sw: SwLike | undefined, hard: () => boolean, rel
       if (!canReload()) return false;
       if (activated) changed = true;
     }
+    // Oprydningen kan selv udløse controllerchange. Vælg kun én navigation.
+    const useController = changed;
+    if (!useController && !await hard()) return false;
     try { sessionStorage.setItem(TRY_KEY, '1'); } catch { /* ingen lagring */ }
-    if (!changed) return hard();
-    reload();
+    if (useController) reload();
     return true;
   } finally {
     clearTimeout(timeout);

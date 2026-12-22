@@ -20,6 +20,38 @@ const settled = (p: Promise<unknown>) => Promise.race([p.then(() => 'done'), new
 
 describe('lazyRetry', () => {
   beforeEach(() => { (globalThis as any).sessionStorage.clear(); h.reload.mockClear(); h.replace.mockClear(); resetReloadingForTest(); });
+  it.each(['undervejs', 'færdig', 'oprydning'])('opdateringsknappen smider ikke en ny dag væk: %s', async mode => {
+    const cleanup = Promise.withResolvers<string[]>(), cleaning = Promise.withResolvers<void>();
+    let swap!: () => void;
+    vi.stubGlobal('navigator', { onLine: true, serviceWorker: {
+      getRegistration: async () => undefined,
+      addEventListener: (_: string, fn: () => void) => { swap = fn; },
+      removeEventListener() {},
+    } });
+    vi.stubGlobal('caches', { keys: () => { cleaning.resolve(); return cleanup.promise; }, delete: vi.fn() });
+    try {
+      const updating = applyUpdate(true);
+      if (mode === 'oprydning') await cleaning.promise;
+      markContinue('2001-12-21', true);
+      if (mode !== 'undervejs') endContinue();
+      if (mode === 'oprydning') cleanup.resolve(['offline']);
+      else swap();
+      expect(await updating).toBe(false);
+      expect(h.reload).not.toHaveBeenCalled();
+      expect(h.replace).not.toHaveBeenCalled();
+      expect(caches.delete).not.toHaveBeenCalled();
+    } finally { endContinue(); cleanup.resolve([]); vi.unstubAllGlobals(); }
+  });
+  it('opdateringsknappen kan stadig bruge offlinefiler uden ny aktivitet', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    const keys = vi.fn();
+    vi.stubGlobal('caches', { keys });
+    try {
+      expect(await applyUpdate(true)).toBe(true);
+      expect(h.replace).toHaveBeenCalledOnce();
+      expect(keys).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
   it.each(['offline', 'færdig dag', 'færdigt nyt spil', 'uændret'])('automatisk opdatering efter skift af service worker: %s', async mode => {
     let swap!: () => void;
     const net = { onLine: true, serviceWorker: {

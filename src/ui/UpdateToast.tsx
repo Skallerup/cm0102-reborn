@@ -26,17 +26,22 @@ export async function applyUpdate(user: boolean): Promise<boolean> {
   if (applying) return applying;
   if (!allowSelfReload(user ? 'updateToast' : 'updateAuto', user)) return false;
   // (6/12, iPhone: genindlæst 1–6 s inde i Continue) aldrig automatisk midt i Continue Game – næste koldstart tager den nye version
-  const canReload = user ? () => true : autoReloadGuard();
+  const sameActivity = autoReloadGuard(user);
+  let stillSaved = () => true;
+  const canReload = () => sameActivity() && stillSaved();
   if (!canReload()) return false;
   if (!user && !takeReloadSlot()) return false;
   const kind = user ? 'updateToast' : 'updateAuto';
   // Forsiden kan mangle spilbundlen efter en udgivelse. Er spillet åbent,
   // er gemmemodulet allerede indlæst. Et hængende gem giver et nyt forsøg.
-  const saved = import('../game/save').then(m => m.flushForReload(), () => true);
+  const saved = import('../game/save').then(m => m.flushForReload(check => { stillSaved = check; }), () => true);
+  const hard = () => new Promise<boolean>(finish => {
+    if (!hardReload(kind, user, { safe: canReload, finish })) finish(false);
+  });
   let timeout: ReturnType<typeof setTimeout> | undefined;
   const guard = new Promise<boolean>(resolve => { timeout = setTimeout(() => resolve(false), 30000); });
   applying = runUpdate(typeof navigator !== 'undefined' ? (navigator.serviceWorker as unknown as SwLike | undefined) : undefined,
-    () => hardReload(kind, user), () => { markSelfReload(`${kind}Swap`); location.reload(); },
+    hard, () => { markSelfReload(`${kind}Swap`); location.reload(); },
     user ? 2500 : undefined, Promise.race([saved, guard]),
     canReload);
   try { return await applying; } finally { clearTimeout(timeout); applying = undefined; }

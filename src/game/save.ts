@@ -173,6 +173,7 @@ async function metaBeforeWrite(id: string, manual: boolean, checkCurrent?: () =>
 // Også manuelle og navngivne gem læser samme spil i bidder på telefonen.
 // En genåbnet karriere med samme id er et andet spilobjekt.
 const writes = new WeakMap<GameState, Set<Promise<SaveMeta>>>();
+let writeEpoch = 0;
 export function savingNow(g: GameState): Promise<void> | undefined {
   const active = writes.get(g);
   // Kun vent på, at spillet er frigivet. Selve resultatet håndteres af
@@ -184,6 +185,7 @@ type SaveOptions = { cloud?: boolean; name?: string };
 /** Gem lokalt (og i skyen: altid ved cloud=true, ellers højst hvert 5. minut) */
 export async function saveGame(opts?: SaveOptions): Promise<SaveMeta> {
   const g = gs();
+  writeEpoch++;
   const active = writes.get(g) ?? new Set<Promise<SaveMeta>>();
   writes.set(g, active);
   const write = writeGame(g, opts);
@@ -509,13 +511,27 @@ export async function flushAutosave() {
   return saving;
 }
 
-/** Vent også på et gem, der var startet før opdateringsklikket. Et langsomt
- * lokalt gem må ikke afbrydes, blot fordi den nye version er klar. */
-export async function flushForReload(): Promise<boolean> {
-  if (saving) await saving;
-  if (!hasGame() || gs().humans?.length || previewInfo() || tabInactive()) return true;
-  await flushAutosave();
-  return !dirty && !saving;
+/** Vent på både autogem og manuelle gem. Opdateringen kan stadig vente på
+ * service workeren bagefter, så kontrollér igen umiddelbart før navigation. */
+export async function flushForReload(onReady?: (safe: () => boolean) => void): Promise<boolean> {
+  const game = hasGame() ? gs() : null;
+  const same = () => game === (hasGame() ? gs() : null);
+  const local = game && !game.humans?.length && !previewInfo() && !tabInactive();
+  if (local) {
+    const active = writes.get(game);
+    if (active?.size) {
+      try { await Promise.all(active); } catch { return false; }
+    }
+    if (saving) await saving;
+    if (!same() || IN_DAY.on || conflictId === game.id) return false;
+    await flushAutosave();
+  }
+  const epoch = writeEpoch;
+  const safe = () => same() && epoch === writeEpoch && (!local ||
+    (!dirty && !saving && !writes.get(game)?.size && !IN_DAY.on && conflictId !== game.id));
+  if (!safe()) return false;
+  onReady?.(safe);
+  return true;
 }
 
 /** (5/12) telefonen i hovedtråden: gem efter en færdig dag midt i Continue (ui/dayRunner.ts), så en genindlæsning ikke taber dagene */

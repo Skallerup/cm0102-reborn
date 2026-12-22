@@ -46,6 +46,15 @@ describe('runUpdate', () => {
     expect(reload).not.toHaveBeenCalled();
     expect(store.has(TRY_KEY)).toBe(false);
   });
+  it.each([true, false])('et controllerskift under oprydning giver ikke dobbelt genindlæsning (gennemført: %s)', async ok => {
+    const m = mkSw(undefined);
+    const reload = vi.fn();
+    const hard = vi.fn(async () => { m.fire(); return ok; });
+    expect(await runUpdate(m.sw, hard, reload, 100)).toBe(ok);
+    expect(hard).toHaveBeenCalledOnce();
+    expect(reload).not.toHaveBeenCalled();
+    expect(store.has(TRY_KEY)).toBe(ok);
+  });
   it.each([true, false])('genindlæs ikke, hvis Fortsæt begyndte mens gemmet ventede (skiftet: %s)', async swapped => {
     const m = mkSw(undefined);
     const hard = vi.fn(() => true), reload = vi.fn();
