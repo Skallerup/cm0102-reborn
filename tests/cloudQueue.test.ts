@@ -1,0 +1,83 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { SaveMeta } from '../src/game/save';
+
+const stubs = vi.hoisted(() => ({
+  sid: 'a', upload: vi.fn(), conflict: vi.fn(), clear: vi.fn(),
+  enqueue: null as unknown as (meta: SaveMeta, blob: Blob, force: boolean) => boolean,
+}));
+vi.mock('../src/game/save', () => ({
+  setCloudHook: (fn: typeof stubs.enqueue) => { stubs.enqueue = fn; },
+  saveConflictId: () => null, clearCloudForce: stubs.clear, reportSaveConflict: stubs.conflict,
+  SaveConflictError: class {},
+}));
+vi.mock('../src/online/account', () => ({
+  getAccount: () => stubs.sid ? { sid: stubs.sid } : null,
+  uploadCloudSave: stubs.upload, CloudConflictError: class {},
+}));
+const meta = (id: string): SaveMeta => ({ id, manager: 'M', club: 'C', date: '2001-10-07', saved: '2026-12-22T01:00:00Z' });
+beforeEach(() => {
+  vi.resetModules();
+  vi.resetAllMocks();
+  stubs.sid = 'a';
+  vi.stubGlobal('window', new EventTarget());
+});
+afterEach(() => vi.unstubAllGlobals());
+
+it.each(['b', ''])('ventende gem tilhører kun den oprindelige konto (nu "%s")', async next => {
+  const { cloudState } = await import('../src/online/cloudSync');
+  const first = Promise.withResolvers<void>();
+  stubs.upload.mockReturnValueOnce(first.promise);
+  stubs.enqueue(meta('første'), new Blob(['A']), true);
+  stubs.enqueue(meta('ventende'), new Blob(['B']), true);
+  stubs.sid = next;
+  first.resolve();
+  await first.promise;
+  expect(stubs.upload).toHaveBeenCalledOnce();
+  expect(cloudState()).toBe('idle');
+  stubs.sid = 'b';
+  stubs.enqueue(meta('ny'), new Blob(['C']), false);
+  expect(stubs.upload.mock.calls.map(([m]) => m.id)).toEqual(['første', 'ny']);
+});
+
+it('en gammel konflikt må ikke fjerne den nye kontos første gem', async () => {
+  const { CloudConflictError } = await import('../src/online/account');
+  await import('../src/online/cloudSync');
+  const first = Promise.withResolvers<void>();
+  stubs.upload.mockReturnValueOnce(first.promise);
+  stubs.enqueue(meta('første'), new Blob(['A']), true);
+  stubs.sid = 'b';
+  stubs.enqueue(meta('ny'), new Blob(['C']), true);
+  expect(stubs.upload.mock.calls.map(([m, , sid]) => [m.id, sid])).toEqual([['første', 'a'], ['ny', 'b']]);
+  first.reject(new CloudConflictError({ ...meta('første'), device: '', size: 1 }));
+  await first.promise.catch(() => {});
+  expect(stubs.conflict).not.toHaveBeenCalled();
+  expect(stubs.upload.mock.calls.map(([m]) => m.id)).toEqual(['første', 'ny']);
+});
+
+it('kontoskift nulstiller status og tidsgrænse, selv hvis den nye konto kun bruger autogem', async () => {
+  const { cloudState } = await import('../src/online/cloudSync');
+  stubs.enqueue(meta('første'), new Blob(['A']), true);
+  await Promise.resolve();
+  expect(cloudState()).toBe('saved');
+  const onChange = vi.fn();
+  window.addEventListener('cm-cloud', onChange);
+  stubs.sid = 'b';
+  window.dispatchEvent(new Event('cm-account'));
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(cloudState()).toBe('idle');
+  stubs.enqueue(meta('ny'), new Blob(['C']), false);
+  expect(stubs.upload.mock.calls.map(([m]) => m.id)).toEqual(['første', 'ny']);
+});
+
+it('samme konto sender fortsat seneste gem i køen og begrænser efterfølgende autogem', async () => {
+  const { cloudState } = await import('../src/online/cloudSync');
+  const first = Promise.withResolvers<void>();
+  stubs.upload.mockReturnValueOnce(first.promise);
+  for (const id of ['første', 'mellem', 'sidste']) stubs.enqueue(meta(id), new Blob([id]), true);
+  first.resolve();
+  await first.promise;
+  await Promise.resolve();
+  stubs.enqueue(meta('auto'), new Blob(['auto']), false);
+  expect(stubs.upload.mock.calls.map(([m]) => m.id)).toEqual(['første', 'sidste']);
+  expect(cloudState()).toBe('saved');
+});
