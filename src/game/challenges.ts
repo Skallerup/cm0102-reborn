@@ -16,10 +16,10 @@ export interface Challenge {
   check: (g: GameState, club: number) => boolean;
 }
 
-/** Placering i den liga, klubben spillede i denne sæson */
-const leaguePos = (g: GameState, club: number): number => {
-  const comp = Object.values(g.comps).find((c) => c.type === 'league' && c.clubs.includes(club));
-  return comp ? finalOrder(comp).indexOf(club) + 1 : 99;
+/** Klubben kan allerede være rykket op. Brug den spillede divisions niveau og slutstilling. */
+const topFour = (g: GameState, club: number): boolean => {
+  const comp = Object.values(g.comps).find((c) => c.type === 'league' && c.tier === 1 && c.clubs.includes(club));
+  return !!comp && finalOrder(comp).slice(0, 4).includes(club);
 };
 const tierOf = (g: GameState, club: number) => g.leagues[g.clubs[club]?.league]?.tier ?? 9;
 const champion = (g: GameState, club: number) => Object.values(g.comps).some((c) => c.type === 'league' && c.tier === 1 && c.winner === club);
@@ -28,10 +28,10 @@ const BIG = ['England', 'Spain', 'Germany'];
 export const CHALLENGES: Challenge[] = [
   { id: 'wrexham-dream', clubName: 'Wrexham', nations: ['England'], seasons: 3, check: (g, c) => tierOf(g, c) === 1 },
   { id: 'united-broke', clubName: 'Man Utd', nations: ['England'], seasons: 1,
-    setup: (g, c) => { g.clubs[c].transferBudget = 0; }, check: (g, c) => leaguePos(g, c) <= 4 },
+    setup: (g, c) => { g.clubs[c].transferBudget = 0; }, check: topFour },
   { id: 'spurs-title', clubName: 'Tottenham', nations: ['England'], seasons: 3, check: champion },
   { id: 'forest-europe', clubName: 'Nottm Forest', nations: BIG, seasons: 5, check: (g, c) => g.comps.CL?.winner === c },
-  { id: 'depor-return', clubName: 'Deportivo', nations: ['Spain'], seasons: 2, check: (g, c) => leaguePos(g, c) <= 4 && tierOf(g, c) === 1 },
+  { id: 'depor-return', clubName: 'Deportivo', nations: ['Spain'], seasons: 2, check: topFour },
   { id: 'barca-europe', clubName: 'Barcelona', nations: BIG, seasons: 2, check: (g, c) => g.comps.CL?.winner === c },
   { id: 'schalke-title', clubName: 'Schalke 04', nations: ['Germany'], seasons: 4, check: champion },
   { id: 'lautern-return', clubName: 'Kaiserslautern', nations: ['Germany'], seasons: 2, check: (g, c) => tierOf(g, c) === 1 },
