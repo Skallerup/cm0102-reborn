@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.226',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "⚠ Kræver et nyt spil: Klubber med mange aftalte lån får nu plads til lånespillerne, før spillet fylder truppen op. Gimcheon starter med alle 31 lån og 50 spillere i stedet for 55.", en: "⚠ Requires a new game: Clubs with many agreed loans now reserve space for incoming players before the game fills out the squad. Gimcheon starts with all 31 loans and 50 players instead of 55." },
+      { da: "En fastlåst skyoverførsel blokerer ikke længere næste gem. Når du importerer en fil, åbner spillet først karrieren, når filen er gemt på enheden.", en: "A stalled cloud upload no longer blocks the next save. When you import a file, the career opens only after it has been saved on your device." },
+    ],
+  },
+  {
     version: '0.48.225',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
