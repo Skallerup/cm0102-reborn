@@ -16,6 +16,18 @@ import { continueRunning, endContinue, markContinue, noteContinueDay, noteContin
 
 describe('continueTrace', () => {
   beforeEach(() => { endContinue(); h.ls.clear(); });
+  it('tilbageknap: overspring frossen tid, men registrér synlig stilstand efter tilbagevenden', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    try {
+      markContinue('2001-08-01', true);
+      now.mockReturnValue(104_000); h.fire('pagehide', { persisted: true });
+      now.mockReturnValue(204_000); h.fire('pageshow', { persisted: true });
+      const marker = h.ls.get('cm0102.running')!;
+      expect(readContinueInterrupted(209_000)).toBeNull();
+      h.ls.set('cm0102.running', marker);
+      expect(readContinueInterrupted(229_000)).toMatch(/^ContinueInterrupted: .*pagehide no/);
+    } finally { now.mockRestore(); }
+  });
   it('ventetid på lager efter dagsskift skelnes fra et bekræftet gem', () => {
     markContinue('2001-10-07', false, 'lowMem');
     noteContinueSaved('2001-10-07');

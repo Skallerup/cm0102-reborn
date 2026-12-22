@@ -31,6 +31,39 @@ describe('newGameTrace', () => {
     expect(seen).toEqual([true, false]);
   });
   it('ingen markør: ingen afbrydelse', () => { expect(readInterrupted()).toBeNull(); });
+  it('et spor fra en ældre opstart må ikke ændre en ny afbrydelse til en frivillig lukning', () => {
+    markNewGame(true, 'maximum');
+    noteNewGameStep('world', 0.1);
+    h.fire('pagehide');
+    const newer = Date.now() + 1000;
+    h.ls.set('cm0102.creating', String(newer));
+    const info = readInterrupted(newer + 40_000, 'normal')!;
+    expect(info.abandoned).toBe(false);
+    expect(info.text).toContain('database normal, no trace');
+    expect(info.text).not.toContain('world');
+  });
+  it.each([{}, {steps:[null], hidden:[]}, {steps:[], hidden:[], self:'old'}])('ufuldstændigt spor må ikke afbryde aflæsningen: %j', trace => {
+    h.ls.set('cm0102.creating', '100000');
+    h.ls.set('cm0102.creating.trace', JSON.stringify({t0:100000, ...trace}));
+    expect(readInterrupted(145_000)?.text).toContain('no trace');
+    expect(h.ls.size).toBe(0);
+  });
+  it('tilbageknap: en senere afbrydelse er ikke den tidligere pagehide', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    try {
+      markNewGame(true, 'maximum');
+      noteNewGameStep('players', 0.25);
+      now.mockReturnValue(104_000); h.fire('pagehide', { persisted: true });
+      now.mockReturnValue(204_000); h.fire('pageshow', { persisted: true });
+      const marker = [...h.ls] as [string, string][];
+      expect(readInterrupted(209_000)?.report).toBe(false);
+      for (const [k,v] of marker) h.ls.set(k,v);
+      const later = readInterrupted(229_000)!;
+      expect(later.abandoned).toBe(false);
+      expect(later.report).toBe(true);
+      expect(later.text).toContain('pagehide no');
+    } finally { now.mockRestore(); }
+  });
   it('lang opstart: behold navigation og seneste fremgang i de 300 tegn, også ved gentaget trin', () => {
     vi.useFakeTimers();
     try {

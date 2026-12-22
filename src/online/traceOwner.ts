@@ -24,10 +24,12 @@ export async function activeTraces(): Promise<Set<string>> {
     const keys = [CREATING, RUNNING];
     const before = keys.map(k => localStorage.getItem(k));
     if (!before.some(Boolean) || !navigator.locks?.query) return active;
+    // Et afvist opslag er lige så uafklaret som et tavst. Læs ikke en
+    // anden fanes aktive opstart som et nedbrud og skift databasestørrelse.
     const locks = await Promise.race([
-      navigator.locks.query(),
+      Promise.resolve().then(() => navigator.locks.query()),
       new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 250); }),
-    ]);
+    ]).catch(() => null);
     keys.forEach((key, i) => {
       if (!locks || locks.held?.some(l => l.name === key) || locks.pending?.some(l => l.name === key)
           || before[i] !== localStorage.getItem(key)) active.add(key);

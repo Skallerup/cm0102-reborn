@@ -73,10 +73,21 @@ export function markNewGame(on: boolean, size = '', kind?: 'preview' | 'game'): 
   };
   if (document.visibilityState === 'hidden') vis();
   const leave = (e: Event) => { if (cur) { cur.leave = cur.leave || Date.now(); cur.persisted = !!(e as PageTransitionEvent).persisted; save(); } };
+  const show = (event: PageTransitionEvent) => {
+    if (!cur || !resumeTrace(cur, event)) return;
+    cur.persisted = false;
+    vis();
+  };
   document.addEventListener('visibilitychange', vis);
   window.addEventListener('pagehide', leave);
+  window.addEventListener('pageshow', show);
   window.addEventListener('beforeunload', leave);
-  off = () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('pagehide', leave); window.removeEventListener('beforeunload', leave); };
+  off = () => {
+    document.removeEventListener('visibilitychange', vis);
+    window.removeEventListener('pagehide', leave);
+    window.removeEventListener('pageshow', show);
+    window.removeEventListener('beforeunload', leave);
+  };
 }
 
 /** kaldes ved hvert fremskridt fra arbejderen (trinskift gemmes straks, ellers højst hvert 2. sekund) */
@@ -108,7 +119,7 @@ export function allowSelfReload(reason: string, user = false): boolean {
 /** report = tegn på et reelt problem (se visibleStallMs); ellers vises kun banneret/databasestørrelsen, og der sendes ingen fejlmelding */
 export interface InterruptInfo { abandoned: boolean; text: string; report: boolean }
 
-import { STALL_MS, discardedTab, noteGameStart, noteVisibility, visibleStallMs, type VisibilityTrace } from './continueTrace';
+import { STALL_MS, discardedTab, noteGameStart, noteVisibility, resumeTrace, visibleStallMs, type VisibilityTrace } from './continueTrace';
 const sec = (ms: number) => Math.round(ms / 1000);
 
 /** læser (og rydder) markøren ved sidens start; null = ingen afbrudt oprettelse (eller ældre end 15 min) */
@@ -119,6 +130,11 @@ export function readInterrupted(now = Date.now(), dbSize = ''): InterruptInfo | 
   if (!at || now - at >= 15 * 60_000) return null;
   let tr: NewGameTrace | null = null;
   try { tr = raw ? JSON.parse(raw) as NewGameTrace : null; } catch { /* ingen spor */ }
+  // Markør og spor skrives hver for sig. Et ældre eller ufuldstændigt
+  // spor må ikke bestemme fase, frivillig lukning eller blokere Fortsæt.
+  if (tr && (tr.t0 !== at || !Array.isArray(tr.hidden) || !Array.isArray(tr.steps) ||
+      !tr.steps.every(s => Array.isArray(s) && typeof s[0] === 'string' && Number.isFinite(s[1]) && Number.isFinite(s[2])) ||
+      (tr.self !== undefined && !Array.isArray(tr.self)))) tr = null;
   let nav = '?';
   try { nav = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type ?? '?'; } catch { /* ignorér */ }
   const abandoned = !!tr && tr.leave > 0;

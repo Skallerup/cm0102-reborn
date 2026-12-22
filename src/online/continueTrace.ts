@@ -47,6 +47,15 @@ export function noteVisibility(tr: VisibilityTrace, hidden: boolean, now: number
   tr.visibility = { since: now, hidden, progress: tr.tp ?? tr.t0, longest: visibleStallMs(tr, now) };
 }
 
+/** Ved tilbagevenden fra browserens sidecache fortsætter samme beregning.
+ * Bevar synlig ventetid før pagehide, men regn ikke tiden i cachen med. */
+export function resumeTrace(tr: VisibilityTrace & { leave: number }, event: PageTransitionEvent) {
+  if (!event.persisted || !tr.leave) return false;
+  noteVisibility(tr, true, tr.leave);
+  tr.leave = 0;
+  return true;
+}
+
 /** Chrome kan oplyse, om fanen blev kasseret, før den blev åbnet igen. Manglende browserstøtte er ikke et nej. */
 export function discardedTab(): boolean {
   return typeof document !== 'undefined' && (document as Document & { wasDiscarded?: boolean }).wasDiscarded === true;
@@ -102,10 +111,17 @@ export function markContinue(date: string, worker: boolean, why = ''): void {
   };
   if (document.visibilityState === 'hidden') vis();
   const leave = () => { if (cur) { cur.leave = cur.leave || Date.now(); write(); } };
+  const show = (event: PageTransitionEvent) => { if (cur && resumeTrace(cur, event)) vis(); };
   document.addEventListener('visibilitychange', vis);
   window.addEventListener('pagehide', leave);
+  window.addEventListener('pageshow', show);
   window.addEventListener('beforeunload', leave);
-  off = () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('pagehide', leave); window.removeEventListener('beforeunload', leave); };
+  off = () => {
+    document.removeEventListener('visibilitychange', vis);
+    window.removeEventListener('pagehide', leave);
+    window.removeEventListener('pageshow', show);
+    window.removeEventListener('beforeunload', leave);
+  };
 }
 
 /** kører Continue Game lige nu i denne side? */
