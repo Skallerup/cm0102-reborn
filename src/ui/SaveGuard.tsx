@@ -87,7 +87,7 @@ export async function restorePrevious(): Promise<void> {
   const game = gs(), id = game.id;
   const sid = acc.getAccount()?.sid;
   const current = () => hasGame() && gs() === game && game.id === id && acc.getAccount()?.sid === sid;
-  const local = await save.localPrev(id);
+  const [main, local] = await Promise.all([save.getSaveMeta(id), save.localPrev(id)]);
   let cloudPrev: import('../online/account').CloudSave | undefined;
   if (sid && current()) cloudPrev = (await acc.cloudSavesAll().catch(() => [])).find((s) => s.id === `${id}~prev`);
   if (!current()) return;
@@ -97,7 +97,7 @@ export async function restorePrevious(): Promise<void> {
   try {
     const cloud = pick.cloud;
     if (!current()) return;
-    const ok = await save.restorePrev(id, cloud ? await acc.downloadCloudSave(cloud) : undefined, current);
+    const ok = await save.restorePrev(id, cloud ? await acc.downloadCloudSave(cloud) : undefined, current, { main, backup: local });
     await askNotice(t(ok ? 'guard.restored' : 'guard.noPrev'));
   } catch (e) { await askNotice(t('guard.failed', { err: String((e as Error)?.message ?? e) })); }
 }

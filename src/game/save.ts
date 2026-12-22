@@ -207,7 +207,8 @@ export function savingNow(g: GameState): Promise<void> | undefined {
   if (active?.size) return Promise.allSettled(active).then(() => {});
 }
 
-type SaveOptions = { cloud?: boolean; name?: string; listed?: SaveMeta; target?: CloudTarget; receipt?: CloudReceipt };
+type RestoreSelection = { main?: SaveMeta; backup?: SaveMeta };
+type SaveOptions = { cloud?: boolean; name?: string; listed?: SaveMeta; target?: CloudTarget; receipt?: CloudReceipt; restore?: RestoreSelection };
 /** Gem lokalt (og i skyen: altid ved cloud=true, ellers højst hvert 5. minut) */
 export async function saveGame(opts?: SaveOptions): Promise<SaveMeta> {
   const g = gs();
@@ -258,6 +259,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
     const stored = await metaBeforeWrite(id, !!opts?.cloud, checkCurrent, () => rescueOf(g,
       { ...meta0, kind: saveKindOf(g), ext: extOf(g), seq: (known.get(id)?.seq ?? 0) + 1 }, parts, !!opts?.cloud, target));
     checkCurrent();
+    if (opts?.restore && !sameSave(stored, opts.restore.main)) throw new Error('save-changed');
     if (staleWrite(stored, known.get(id), g.date)) { const e = new SaveConflictError('local', stored!); reportSaveConflict(e, id); throw e; }
     checked = stored;
     seq = Math.max(stored?.seq ?? 0, known.get(id)?.seq ?? 0) + 1;
@@ -283,6 +285,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
     // Navnet må kun erstatte den kopi, der blev vist og bekræftet.
     // Uden en vist kopi er navnet kun ledigt, hvis det stadig ikke findes.
     if (commit && name && !sameSave(commit.stored, opts?.listed)) cancelled = true;
+    if (commit && opts?.restore && !sameSave(commit.stored, opts.restore.main)) cancelled = true;
     if (!cancelled && !name && commit && !sameSave(checked, commit.stored)) {
       // Et manuelt gem og et autogem fra samme spil kan have stået i kø
       // sammen. Fortsæt kun over en udgave, vi selv lige har skrevet.
@@ -298,13 +301,16 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
     }
     return !cancelled;
   };
-  await guardWrite((st) => writeSave(id, parts, meta, st, name ? undefined : rotatePrev(g.date), canWrite), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud, target), name ? 'idb:save-named' : 'idb:save');
+  // Ved gendannelse skal spilleren kunne bytte tilbage med det samme,
+  // også på samme spildato og inden for de normale ti minutter.
+  const rotate = name ? undefined : opts?.restore ? () => true : rotatePrev(g.date);
+  await guardWrite((st) => writeSave(id, parts, meta, st, rotate, canWrite), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud, target), name ? 'idb:save-named' : 'idb:save');
   // Fortsæt kan have afleveret næste dag under oprydningen efter commit.
   // Husk vores eget løbenummer, men aldrig over en genindlæsning (ny base).
   if (!name && !cancelled && known.get(id) === base) known.set(id, baseOf(meta));
   checkCurrent();
   if (conflict) { const e = new SaveConflictError('local', conflict); reportSaveConflict(e, id); throw e; }
-  if (cancelled) throw new Error(name ? 'save-changed' : 'save-game-changed');
+  if (cancelled) throw new Error(name || opts?.restore ? 'save-changed' : 'save-game-changed');
   // "seneste spil" sættes først, når spillet er gemt (så den aldrig peger på et spil, der ikke findes)
   rememberLast({ kind: 'local', id });
   noteContinueSaved(meta.date);
@@ -1012,19 +1018,29 @@ async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgres
 }
 
 /** (5/12) Genoptag fra en kopi uden om det lokale lager (skyen), når IndexedDB ikke kan læses: spillet åbnes, og et gem prøves bagefter (kan fejle stille). */
-export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean; current?: () => boolean; target?: CloudTarget }): Promise<boolean> {
+export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean; current?: () => boolean; target?: CloudTarget; restore?: RestoreSelection }): Promise<boolean> {
   const target = opts?.target ?? cloudTarget();
   const g = await deserializeState(blob);
   if (!validCopy(g, id)) return false;
   g.id = id;
   // spilleren har selv valgt denne udgave: den må overskrive det lokale gem (og skyens ved næste upload)
-  const base = baseOf(await getSaveMeta(id));
-  if (opts?.current?.() === false) throw new Error('save-changed');
-  known.set(id, base);
+  const stored = opts?.restore ? await metaBeforeWrite(id, true) : await getSaveMeta(id);
+  if (opts?.current?.() === false || (opts?.restore && !sameSave(stored, opts.restore.main))) throw new Error('save-changed');
+  known.set(id, baseOf(stored));
   tabLock.claim(id);
   setGame(g);
   await finishOpening(g);
+  if (!hasGame() || gs() !== g || g.id !== id) throw new Error('save-game-changed');
   if (opts?.force) cloudForce.set(id, target);
+  if (opts?.restore) {
+    if (saveConflictId() === id) clearConflict();
+    try { await saveGame({ cloud: true, target, restore: opts.restore }); }
+    catch (e) {
+      if (cloudForce.get(id) === target) clearCloudForce(id);
+      throw e;
+    }
+    return true;
+  }
   rememberLast({ kind: 'local', id });
   return true;
 }
@@ -1091,12 +1107,14 @@ export async function localPrev(id: string): Promise<SaveMeta | undefined> {
 
 /** Gendan backuppen (lokal, eller `blob` hentet fra skyen): den åbnes som spillet selv (samme id) og gemmes straks – også over et nyere gem
  *  i skyen (spillerens eget valg) */
-export async function restorePrev(id: string, blob?: Blob, current?: () => boolean): Promise<boolean> {
+export async function restorePrev(id: string, blob?: Blob, current?: () => boolean, selected?: RestoreSelection): Promise<boolean> {
   const target = cloudTarget();
-  const b = blob ?? await readSaveBlob(id + PREV_SUFFIX);
-  if (!b) return false;
-  if (!(await loadGameFromBlob(b, id, { force: true, current, target }))) return false;
-  if (saveConflictId() === id) clearConflict();
-  await saveGame({ cloud: true, target });
-  return true;
+  const restore = selected ?? { main: await metaBeforeWrite(id, true) };
+  if (!blob) {
+    const prev = await readSaveVersion(id + PREV_SUFFIX);
+    if (selected && !sameSave(prev.meta, selected.backup)) throw new Error('save-changed');
+    blob = prev.blob;
+  }
+  if (!blob) return false;
+  return loadGameFromBlob(blob, id, { force: true, current, target, restore });
 }

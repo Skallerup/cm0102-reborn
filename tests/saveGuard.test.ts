@@ -97,6 +97,34 @@ describe('gem-vagten', () => {
   const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
   const game = (date: string, name: string) => ({ id: 'g', date, manager: { name }, players: {}, clubs: {}, fixtures: {}, rng: 42 });
   const fileOf = (date: string, name: string) => new Blob([JSON.stringify(game(date, name))]);
+  it.each(['byt', 'ny backup', 'nyt hovedgem'])('gendannelse på samme dato følger det viste par: %s', async mode => {
+    const save = await import('../src/game/save');
+    const { setGame } = await import('../src/game/state');
+    db.m.clear();
+    const date = '2001-10-07';
+    const data = (name: string) => new Blob([JSON.stringify({
+      ...game(date, name), leagues: {}, comps: {}, cups: {}, offers: [], staff: {}, news: [], fixes: ['staleOffers'],
+    })]);
+    try {
+      await writeSave('g', data('A'), meta(date, 1));
+      await writeSave('g', data('B'), meta(date, 2), undefined, () => true);
+      const pair = { main: await save.getSaveMeta('g'), backup: await save.localPrev('g') };
+      if (mode === 'byt') {
+        expect(await save.restorePrev('g', undefined, undefined, pair)).toBe(true);
+        expect((await save.readSave('g'))?.manager.name).toBe('A');
+        expect((await save.readSave('g~prev'))?.manager.name).toBe('B');
+        expect(await save.restorePrev('g')).toBe(true);
+        expect((await save.readSave('g'))?.manager.name).toBe('B');
+        expect((await save.readSave('g~prev'))?.manager.name).toBe('A');
+      } else {
+        await writeSave('g', data('C'), meta(date, 3), undefined, () => mode === 'ny backup');
+        await expect(save.restorePrev('g', undefined, undefined, pair)).rejects.toThrow('save-changed');
+        expect((await save.readSave('g'))?.manager.name).toBe('C');
+        expect((await save.readSave('g~prev'))?.manager.name).toBe(mode === 'ny backup' ? 'B' : 'A');
+      }
+      expect((await sweepSaveChunks(false)).orphans).toBe(0);
+    } finally { save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
   it.each(['oprettet', 'ændret', 'slettet'])('en gammel navnebekræftelse kan ikke overskrive en kopi, der er %s i en anden fane', async mode => {
     const save = await import('../src/game/save');
     const { setGame, gs } = await import('../src/game/state');
