@@ -14,7 +14,7 @@ import { gs, getVersion, hasGame, setGame, onGameSwitch, subscribe, addNews, not
 import { splitReserves } from './reserves';
 import { cmCupName, cmLeagueRules, cmPlayoffRules } from './cmCalendar';
 import { cashRound } from './cmTransferBid';
-import { deserializeState, gunzipText, gzSize, readBlobBytes, serializeBytes, serializeState, type GzBytes } from './snapshot';
+import { deserializeState, gunzipText, gzipChunks, gzSize, jsonChunks, readBlobBytes, serializeBytes, serializeState, type GzBytes } from './snapshot';
 import { captureCarry } from './carry';
 import { rng } from './rng';
 import { takeWorkerSave } from './workerSave';
@@ -998,6 +998,10 @@ async function finishOpening(g: GameState) {
   // Alle de efterfølgende rettelser bruger det aktive spil. Et sent svar
   // må hverken rette eller gemme et andet spil (heller ikke med samme id).
   if (!hasGame() || gs() !== g || g.id !== id) throw new Error('save-game-changed');
+  repairOpenedGame();
+}
+
+function repairOpenedGame() {
   ensureAllNumbers();
   repairOldMarket();
   repairStaleOffers();
@@ -1098,24 +1102,47 @@ export async function exportSave(): Promise<void> {
 }
 
 export async function importSave(file: File): Promise<boolean> {
-  const target = cloudTarget();
+  const active = hasGame() ? gs() : null;
+  const run = () => importFile(file, active);
+  return active ? trackWrite(active, run) : run();
+}
+
+async function importFile(file: File, active: GameState | null): Promise<boolean> {
+  const target = cloudTarget(), version = getVersion(), oldId = active?.id;
+  const current = () => getVersion() === version && oldId === active?.id && !previewInfo() && !tabInactive() && !IN_DAY.on;
   try {
     const g = await deserializeState(file);
-    if (!validGame(g)) return false;
-    g.id = `save-${Date.now().toString(36)}`;
+    if (!current() || !validGame(g)) return false;
+    g.id = `save-${Date.now().toString(36)}-i${Math.random().toString(36).slice(2, 6)}`;
+    const meta = { ...saveMetaOf(g), seq: 1 };
+    // Pak kun filens data med det nye id. serializeBytes ville hente
+    // talrækken fra det aktive spil og fjerne filens cmCarry før åbning.
+    const parts = await gzipChunks(jsonChunks(g), () => !current());
+    if (!await writeNewSave(meta, parts, current, 'idb:import') || !current()) return false;
+    known.set(g.id, baseOf(meta));
+    tabLock.claim(g.id);
     setGame(g);
     upgradeLoaded();
-    ensureAllNumbers();
-    repairOldMarket();
-    repairStaleOffers();
-    repairFakePlayers();
-    repairRetiredIntl();
-    repairStaffMem();
-    await saveGame({ target });
+    repairOpenedGame();
+    requestPersistentStorage();
+    finishSave(meta, parts, target);
     return true;
   } catch {
     return false;
   }
+}
+
+// Import og konfliktkopi må først skifte spil og fanelås, når en ny,
+// ledig nøgle er skrevet. Kontrollér igen under lagerets skrivelås.
+async function writeNewSave(meta: SaveMeta, parts: GzBytes, current: () => boolean, what: string, rescue?: SaveRescue) {
+  let cancelled = false;
+  const canWrite = (commit?: SaveCommit) => {
+    if (!current() || commit?.stored) cancelled = true;
+    return !cancelled;
+  };
+  await guardWrite(st => writeSave(meta.id, parts, meta, st, undefined, canWrite), true,
+    rescue, what, { keepBackups: true });
+  return !cancelled;
 }
 
 // ---------- gem-vagtens valg (ui/SaveGuard.tsx) og den rullende backup (Game Options) ----------
@@ -1133,14 +1160,8 @@ export async function saveAsCopy(): Promise<SaveMeta> {
     const id = `save-${Date.now().toString(36)}-c${Math.random().toString(36).slice(2, 6)}`;
     const meta = { ...saveMetaOf(g), id, seq: 1 };
     const parts = await serializeBytes({ ...g, id, cmCarry: captureCarry() }, lowMemMobile());
-    let cancelled = false;
-    const canWrite = (commit?: SaveCommit) => {
-      if (!current() || commit?.stored) cancelled = true;
-      return !cancelled;
-    };
-    await guardWrite(st => writeSave(id, parts, meta, st, undefined, canWrite), true,
-      rescueOf(g, meta, parts, true, target), 'idb:save-copy', { keepBackups: true });
-    if (cancelled || !current()) throw new Error('save-changed');
+    const saved = await writeNewSave(meta, parts, current, 'idb:save-copy', rescueOf(g, meta, parts, true, target));
+    if (!saved || !current()) throw new Error('save-changed');
     g.id = id;
     known.set(id, baseOf(meta));
     tabLock.claim(id);

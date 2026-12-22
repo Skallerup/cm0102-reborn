@@ -497,6 +497,41 @@ describe('gem-vagten', () => {
       setGame(null); save.resetSaveGuard(); db.m.clear();
     }
   });
+  it.each(['skrivefejl', 'skift under læsning', 'skift under skrivning'])('filimport må ikke aktivere et afvist gem: %s', async mode => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    const { tabLock } = await import('../src/game/tabLock');
+    const storage = await import('../src/game/storageGuard');
+    const file = new File([JSON.stringify({ ...game('2001-10-07', 'A'), fixes: ['staleOffers'] })], 'A.json');
+    const active = { ...game('2001-10-06', 'B'), rng: 777 } as ReturnType<typeof gs>;
+    const next = { ...active, id: 'h' };
+    const change = () => { setGame(next); tabLock.claim(next.id); };
+    const upload = vi.fn();
+    db.m.clear(); save.setCloudHook(upload);
+    try {
+      setGame(active);
+      tabLock.claim(active.id);
+      if (mode === 'skrivefejl') vi.spyOn(storage, 'guardWrite').mockRejectedValueOnce(new Error('aborted'));
+      if (mode === 'skift under skrivning') db.onChunk = change;
+      const read = save.importSave(file);
+      if (mode === 'skift under læsning') change();
+      expect(await read).toBe(false);
+      expect(gs()).toBe(mode === 'skrivefejl' ? active : next);
+      expect(tabLock.current()).toBe(gs().id);
+      expect(upload).not.toHaveBeenCalled();
+      expect([...db.m.keys()]).toEqual([]);
+      db.onChunk = undefined;
+      expect(await save.importSave(file)).toBe(true);
+      const id = gs().id;
+      expect(id).not.toBe('g');
+      expect(tabLock.current()).toBe(id);
+      expect(await save.readSave(id)).toMatchObject({ id, rng: 42, manager: { name: 'A' } });
+      expect(upload).toHaveBeenCalledOnce();
+    } finally {
+      db.onChunk = undefined;
+      vi.restoreAllMocks(); tabLock.drop(); save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear();
+    }
+  });
   it.each(['import', 'gendan'])('kontoskift under læsning af fil: %s må ikke overføre gem eller ret til overskrivning', async mode => {
     const save = await import('../src/game/save');
     const { gs, setGame } = await import('../src/game/state');
