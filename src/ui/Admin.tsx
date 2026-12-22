@@ -1,7 +1,7 @@
 // Admin interface (developer only): ?admin=1. Requires the ADMIN_TOKEN set on the server, kept in this browser.
 // English on purpose. Tabs: overview, new careers, applications ("join the project"), managers, rankings, multiplayer rooms,
 // community moderation, mail and errors. Data comes from api/admin.ts and api/community.ts.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { SgStatus, Suggestion } from '../online/community';
 import { Panel } from './components';
 import { ParityTab } from './ParityTab';
@@ -20,7 +20,7 @@ async function adminGet<T>(q: string): Promise<T | null> {
 async function adminPost(op: string, data: Record<string, unknown>): Promise<{ ok?: boolean; error?: unknown }> {
   try {
     const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-token': token() }, body: JSON.stringify({ op, ...data }) });
-    return r.ok ? r.json() : { error: (await r.json().catch(() => ({}))).error ?? r.status };
+    return r.ok ? await r.json() : { error: (await r.json().catch(() => ({}))).error ?? r.status };
   } catch (e) { return { error: String(e) }; }
 }
 async function hubGet<T>(q: string): Promise<T | null> {
@@ -714,25 +714,75 @@ function MailTab({ setMsg }: { setMsg: (s: string) => void }) {
 
 interface ErrRow { id: string; msg: string; stack: string; count: number; first: string; last: string; ver: string; url: string; theme: string; lang: string; ua: string }
 
+// Only group familiar symptoms for display. Unknown reports stay visible and
+// each individual message/stack keeps its own id and resolution button.
+function errorGroup(r: ErrRow): string {
+  const msg = r.msg.replace(/^Error: /, '');
+  if (msg.startsWith('ContinueInterrupted:')) return 'Continue Game interrupted';
+  if (msg.startsWith('ContinueStalled:')) return 'Continue Game stalled';
+  if (/^(NewGameWorkerFailed: world-[\w-]+\.json: \d{3}\b|download stalled: world[\w-]*\.json\b)/.test(msg)) return 'Database download failed';
+  if (/^(NewGameInterrupted:|NewGameWorkerFailed: worker died: no message)/.test(msg)) return 'New game interrupted';
+  if (msg.startsWith('LazyLoadFailed:')) return 'Module failed to load';
+  if (msg.startsWith('UpdateToastShown:')) return 'Update notices';
+  if (msg === 'UnavailableError' || msg === 'The object does not support the operation or argument.') return 'Browser API errors';
+  return r.id;
+}
+
 function ErrorsTab({ setMsg }: { setMsg: (s: string) => void }) {
   const [rows, setRows] = useState<ErrRow[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const load = async () => setRows((await adminGet<{ rows: ErrRow[] }>('op=errors'))?.rows ?? []);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = async () => {
+    setBusy(true);
+    const data = await adminGet<{ rows: ErrRow[] }>('op=errors');
+    if (Array.isArray(data?.rows) && data.rows.every(r => typeof r?.msg === 'string' && r.id && Number(r.count) > 0)) { setRows(data.rows); setFailed(false); }
+    else setFailed(true);
+    setBusy(false);
+  };
   useEffect(() => { void load(); }, []);
-  const del = async (data: Record<string, unknown>, ok: string) => { const r = await adminPost('error-delete', data); setMsg(r.error ? `Error: ${String(r.error)}` : ok); void load(); };
+  const del = async (data: Record<string, unknown>, ok: string) => {
+    setBusy(true);
+    const r = await adminPost('error-delete', data);
+    setMsg(r?.ok === true ? ok : `Error: ${String(r?.error ?? 'Removal not confirmed')}`);
+    await load();
+  };
+  if (failed) return <div role="alert">Could not load the error log. <button className="small" disabled={busy} onClick={() => void load()}>Retry</button></div>;
   if (!rows) return <div className="muted">Loading…</div>;
+  // The API returns the newest report first. Map keeps that order for groups too.
+  const groups = new Map<string, ErrRow[]>();
+  for (const r of rows) {
+    const key = errorGroup(r);
+    const group = groups.get(key);
+    if (group) group.push(r);
+    else groups.set(key, [r]);
+  }
+  const total = (list: ErrRow[]) => list.reduce((sum, r) => sum + Number(r.count), 0);
   return (
-    <Panel title={`Errors in players' browsers (${rows.length})`} right={rows.length ? <button className="small danger" onClick={() => { if (confirm('Delete all errors?')) void del({ all: true }, 'All errors deleted ✓'); }}>Clear all</button> : undefined} className="flush">
-      <p className="muted" style={{ margin: '8px 12px' }}>Grouped by message and code line, newest first. Sent automatically when the game crashes or an error is thrown (max 20 per page load). Mark one as fixed with ✓ once a fix is live.</p>
+    <Panel title={`Browser errors · ${groups.size} groups · ${rows.length} reports · ${total(rows)} occurrences`} right={rows.length ? <button className="small danger" disabled={busy} onClick={() => { if (confirm('Delete all errors?')) void del({ all: true }, 'All errors deleted ✓'); }}>Clear all</button> : undefined} className="flush">
+      <p className="muted" style={{ margin: '8px 12px' }}>Newest first. Expand a symptom to see individual reports. Version and time refer to the latest occurrence. Mark a report with ✓ once its fix is live.</p>
       {rows.length === 0 ? <div className="muted" style={{ padding: 12 }}>No errors reported. 🎉</div> : (
         <div className="table-wrap"><table className="grid"><thead><tr><th className="num">Count</th><th>Error</th><th>Version</th><th>Look</th><th>Last</th><th /></tr></thead>
-          <tbody>{rows.map((r) => (<>
-            <tr key={r.id} className="clickable" onClick={() => setOpen(open === r.id ? null : r.id)}>
-              <td className="num"><b>{r.count}</b></td><td style={{ maxWidth: 560, wordBreak: 'break-word' }}>{r.msg}</td><td>{r.ver}</td><td className="muted">{r.theme} · {r.lang}</td><td>{when(r.last)}</td>
-              <td><button className="small" title="Fixed – remove" onClick={(e) => { e.stopPropagation(); void del({ id: r.id }, 'Removed ✓'); }}>✓</button></td>
-            </tr>
-            {open === r.id && <tr key={`${r.id}-s`}><td colSpan={6}><div className="muted" style={{ fontSize: 12 }}>First {when(r.first)} · {r.url} · {r.ua}</div><pre style={{ whiteSpace: 'pre-wrap', fontSize: 11, maxHeight: 320, overflow: 'auto', margin: '6px 0' }}>{r.stack}</pre></td></tr>}
-          </>))}</tbody></table></div>
+          {[...groups].map(([key, list]) => {
+            const show = expanded.includes(key);
+            return <tbody key={key}>
+              {list.length > 1 && <tr>
+                <td className="num"><b>{total(list)}</b></td>
+                <td><button className="small" aria-expanded={show} onClick={() => setExpanded(show ? expanded.filter(k => k !== key) : [...expanded, key])}>
+                  {show ? '▾' : '▸'} {key} ({list.length})
+                </button></td>
+                <td>{list[0].ver}</td><td /><td>{when(list[0].last)}</td><td />
+              </tr>}
+              {(list.length === 1 || show) && list.map((r) => <Fragment key={r.id}>
+                <tr className="clickable" onClick={() => setOpen(open === r.id ? null : r.id)}>
+                  <td className="num"><b>{r.count}</b></td><td style={{ maxWidth: 560, wordBreak: 'break-word' }}>{r.msg}</td><td>{r.ver}</td><td className="muted">{r.theme} · {r.lang}</td><td>{when(r.last)}</td>
+                  <td><button className="small" disabled={busy} title="Fixed – remove" onClick={(e) => { e.stopPropagation(); void del({ id: r.id }, 'Removed ✓'); }}>✓</button></td>
+                </tr>
+                {open === r.id && <tr><td colSpan={6}><div className="muted" style={{ fontSize: 12 }}>{r.id} · First {when(r.first)} · {r.url} · {r.ua}</div><pre style={{ whiteSpace: 'pre-wrap', fontSize: 11, maxHeight: 320, overflow: 'auto', margin: '6px 0' }}>{r.stack}</pre></td></tr>}
+              </Fragment>)}
+            </tbody>;
+          })}</table></div>
       )}
     </Panel>
   );
