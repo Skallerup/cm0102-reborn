@@ -46,7 +46,7 @@ function env(): Pick<NewGameTrace, 'mem' | 'cores' | 'standalone' | 'iab'> {
 }
 
 /** et nyt spil begynder (on) eller er færdigt/fejlet (off) */
-export function markNewGame(on: boolean, size = '', kind?: 'preview' | 'game'): void {
+export function markNewGame(on: boolean, size = '', kind?: 'preview' | 'game', version?: string): void {
   if (!on) { depth = Math.max(0, depth - 1); if (depth > 0) return; }
   else depth++;
   off?.(); off = null;
@@ -58,7 +58,7 @@ export function markNewGame(on: boolean, size = '', kind?: 'preview' | 'game'): 
   noteGameStart();
   release ??= holdTrace(CREATING);
   const now = Date.now();
-  cur = { t0: now, size, steps: [], hidden: [], hiddenMs: 0, leave: 0, persisted: false, ...env(), ...(kind ? { kind } : {}) };
+  cur = { t0: now, version, size, steps: [], hidden: [], hiddenMs: 0, leave: 0, persisted: false, ...env(), ...(kind ? { kind } : {}) };
   hiddenAt = 0;
   set(CREATING, String(now)); save();
   creatingChanged();
@@ -117,7 +117,7 @@ export function allowSelfReload(reason: string, user = false): boolean {
 }
 
 /** report = tegn på et reelt problem (se visibleStallMs); ellers vises kun banneret/databasestørrelsen, og der sendes ingen fejlmelding */
-export interface InterruptInfo { abandoned: boolean; text: string; report: boolean }
+export interface InterruptInfo { abandoned: boolean; text: string; report: boolean; version?: string }
 
 import { STALL_MS, discardedTab, noteGameStart, noteVisibility, resumeTrace, visibleStallMs, type VisibilityTrace } from './continueTrace';
 const sec = (ms: number) => Math.round(ms / 1000);
@@ -160,5 +160,5 @@ export function readInterrupted(now = Date.now(), dbSize = ''): InterruptInfo | 
   const lastStep = tr?.steps[tr.steps.length - 1];
   if (tr) tr.tp ??= lastStep?.[1];
   const report = !tr || visibleStallMs(tr, tr.leave || now, tr.hidden[0]) >= STALL_MS;
-  return { abandoned, report, text: `${head}: the page was ${abandoned ? 'left' : 'reloaded'} ${sec(now - at)} s into creating a new game (${parts.join(', ')})` };
+  return { abandoned, report, version: tr?.version, text: `${head}: the page was ${abandoned ? 'left' : 'reloaded'} ${sec(now - at)} s into creating a new game (${parts.join(', ')})` };
 }

@@ -32,12 +32,13 @@ describe('newGameTrace', () => {
   });
   it('ingen markør: ingen afbrydelse', () => { expect(readInterrupted()).toBeNull(); });
   it('et spor fra en ældre opstart må ikke ændre en ny afbrydelse til en frivillig lukning', () => {
-    markNewGame(true, 'maximum');
+    markNewGame(true, 'maximum', 'game', '0.48.201');
     noteNewGameStep('world', 0.1);
     h.fire('pagehide');
     const newer = Date.now() + 1000;
     h.ls.set('cm0102.creating', String(newer));
     const info = readInterrupted(newer + 40_000, 'normal')!;
+    expect(info.version).toBeUndefined();
     expect(info.abandoned).toBe(false);
     expect(info.text).toContain('database normal, no trace');
     expect(info.text).not.toContain('world');
@@ -96,10 +97,11 @@ describe('newGameTrace', () => {
     expect([...h.ev.values()].flat().length).toBe(0);
   });
   it('dræbt uden pagehide: Interrupted med trin, skjult og hukommelse', () => {
-    markNewGame(true, 'normal');
+    markNewGame(true, 'normal', undefined, '0.48.201');
     noteNewGameStep('world', 0.1); noteNewGameStep('shortlists', 0.25);
     (globalThis as any).document.visibilityState = 'hidden'; h.fire('visibilitychange');
     const r = readInterrupted(Date.now() + 30_000)!;
+    expect(r.version).toBe('0.48.201');
     expect(r.abandoned).toBe(false);
     expect(r.text).toMatch(/^NewGameInterrupted: the page was reloaded 3\d s into creating a new game \(database normal, step shortlists 25%/);
     expect(r.text).toContain('hidden 1x');

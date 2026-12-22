@@ -34,6 +34,8 @@ export interface ContinueTrace extends VisibilityTrace {
 export const STALL_MS = 20_000;
 export interface VisibilityTrace {
   t0: number;
+  /** Udgaven, der regnede. Ved næste start kan spillet være opdateret. */
+  version?: string;
   tp?: number;
   visibility?: { since: number; hidden: boolean; progress: number; longest: number };
 }
@@ -92,14 +94,14 @@ export const gameActivity = () => activity;
 export function noteGameStart(): void { activity++; }
 
 /** en Continue-kørsel begynder (date = spildatoen) */
-export function markContinue(date: string, worker: boolean, why = ''): void {
+export function markContinue(date: string, worker: boolean, why = '', version?: string): void {
   noteGameStart();
   off?.(); off = null;
   release?.(); release = holdTrace(KEY);
   written = null;
   const n = (typeof navigator === 'undefined' ? {} : navigator) as { deviceMemory?: number; userAgent?: string };
   const h = heapMB();
-  cur = { t0: Date.now(), from: date, at: date, days: 0, worker, ...(why ? { why } : {}), frac: 0, saved: '', heap0: h, heapMax: h, hidden: 0, leave: 0, mem: n.deviceMemory ?? null, ua: /iPhone|iPad|iPod/.test(n.userAgent ?? '') ? 'ios' : /Android/.test(n.userAgent ?? '') ? 'android' : /CrOS/.test(n.userAgent ?? '') ? 'chromeos' : 'other' };
+  cur = { t0: Date.now(), version, from: date, at: date, days: 0, worker, ...(why ? { why } : {}), frac: 0, saved: '', heap0: h, heapMax: h, hidden: 0, leave: 0, mem: n.deviceMemory ?? null, ua: /iPhone|iPad|iPod/.test(n.userAgent ?? '') ? 'ios' : /Android/.test(n.userAgent ?? '') ? 'android' : /CrOS/.test(n.userAgent ?? '') ? 'chromeos' : 'other' };
   write();
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
   const vis = () => {
@@ -161,7 +163,7 @@ export function noteContinueStep(step: string): void {
 export function noteContinueSaved(date: string): void { if (cur) { cur.saved = date; write(); } }
 
 /** læser (og rydder) markøren ved sidens start; null = ingen afbrudt kørsel (eller ældre end 30 min, eller ikke et tegn på et problem: se visibleStallMs) */
-export function readContinueInterrupted(now = Date.now(), activeElsewhere = false): string | null {
+export function readContinueInterrupted(now = Date.now(), activeElsewhere = false): { text: string; version?: string } | null {
   let self: string | null = null;
   try { self = sessionStorage.getItem('cm-selfreload'); sessionStorage.removeItem('cm-selfreload'); } catch { /* privat */ }
   if (activeElsewhere) return null;
@@ -184,5 +186,6 @@ export function readContinueInterrupted(now = Date.now(), activeElsewhere = fals
     const [reason, time] = self.split('@'), at = Number(time);
     if (reason && at >= tr.t0 && at <= (tr.leave || now) && now - at < 10 * 60_000) parts.splice(1, 0, `self-reload ${reason}`);
   }
-  return `${head}: the page was ${tr.leave ? 'left' : 'reloaded'} ${Math.round((now - tr.t0) / 1000)} s into Continue Game (${parts.join(', ')})`;
+  const text = `${head}: the page was ${tr.leave ? 'left' : 'reloaded'} ${Math.round((now - tr.t0) / 1000)} s into Continue Game (${parts.join(', ')})`;
+  return { text, version: tr.version };
 }

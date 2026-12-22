@@ -613,7 +613,7 @@ export function Shell() {
     setRunFrac(0);
     let r: Awaited<ReturnType<typeof runDays>>;
     // (5/12) markøren til ContinueInterrupted (online/continueTrace.ts): dræbes siden midt i kørslen, meldes det ved næste start
-    { const why = dayWorkerWhy(); markContinue(g0.date, why === '', why); }
+    { const why = dayWorkerWhy(); markContinue(g0.date, why === '', why, APP_VERSION); }
     try {
       r = await runDays({ ...opts, shouldStop: () => stopRef.current,
         onProgress: (d) => {

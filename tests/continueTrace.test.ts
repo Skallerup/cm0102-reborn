@@ -25,7 +25,7 @@ describe('continueTrace', () => {
       const marker = h.ls.get('cm0102.running')!;
       expect(readContinueInterrupted(209_000)).toBeNull();
       h.ls.set('cm0102.running', marker);
-      expect(readContinueInterrupted(229_000)).toMatch(/^ContinueInterrupted: .*pagehide no/);
+      expect(readContinueInterrupted(229_000)?.text).toMatch(/^ContinueInterrupted: .*pagehide no/);
     } finally { now.mockRestore(); }
   });
   it('ventetid på lager efter dagsskift skelnes fra et bekræftet gem', () => {
@@ -39,7 +39,7 @@ describe('continueTrace', () => {
     expect(JSON.parse(h.ls.get('cm0102.running')!)).toMatchObject({ ph: 'day', saved: '2001-10-08' });
     endContinue();
     h.ls.set('cm0102.running', raw);
-    const text = readContinueInterrupted(Date.now() + 40_000);
+    const text = readContinueInterrupted(Date.now() + 40_000)?.text;
     expect(text).toContain('(autosave)');
     expect(text).toContain('saved 2001-10-07');
   });
@@ -47,7 +47,7 @@ describe('continueTrace', () => {
     markContinue('2026-07-14', true);
     noteContinueDay('2026-07-15');
     noteContinueStep('handoff.pack');
-    const text = readContinueInterrupted(Date.now() + 60_000);
+    const text = readContinueInterrupted(Date.now() + 60_000)?.text;
     expect(text).toContain('1 days done');
     expect(text).toContain('(handoff.pack)');
   });
@@ -63,7 +63,7 @@ describe('continueTrace', () => {
       for (const [at, expected] of [[start - 1, false], [start + 32_000, true], [start + 61_000, false]] as const) {
         h.ls.set('cm0102.running', raw);
         ss.set('cm-selfreload', `button@${at}`);
-        expect(readContinueInterrupted(start + 60_000)?.includes('self-reload button')).toBe(expected);
+        expect(readContinueInterrupted(start + 60_000)?.text.includes('self-reload button')).toBe(expected);
         expect(ss.size).toBe(0);
       }
     } finally { vi.unstubAllGlobals(); }
@@ -84,13 +84,14 @@ describe('continueTrace', () => {
     expect(readContinueInterrupted()).toBeNull();
   });
   it('dræbt midt i kørslen → ContinueInterrupted med dage, gem og tråd', () => {
-    markContinue('2001-08-01', false);
+    markContinue('2001-08-01', false, '', '0.48.201');
     noteContinueDay('2001-08-02'); noteContinueDay('2001-08-03'); noteContinueSaved('2001-08-02');
     noteContinueDay('2001-08-03', 0.5);
     const raw = h.ls.get('cm0102.running')!;
     // ny side: modulets tilstand er væk, kun localStorage er tilbage
     endContinue(); h.ls.set('cm0102.running', raw);
-    const txt = readContinueInterrupted(JSON.parse(raw).t0 + 40_000)!;
+    const { text: txt, version } = readContinueInterrupted(JSON.parse(raw).t0 + 40_000)!;
+    expect(version).toBe('0.48.201');
     expect(txt).toMatch(/^ContinueInterrupted: the page was reloaded 40 s into Continue Game \(main thread, from 2001-08-01, 2 days done \(at 2001-08-03\), saved 2001-08-02/);
     expect(txt).toContain('ios');
     expect(txt).not.toContain('tab discarded');
@@ -98,7 +99,7 @@ describe('continueTrace', () => {
     h.ls.set('cm0102.running', raw);
     try {
       (globalThis as any).document.wasDiscarded = true;
-      expect(readContinueInterrupted(JSON.parse(raw).t0 + 40_000)).toContain('tab discarded');
+      expect(readContinueInterrupted(JSON.parse(raw).t0 + 40_000)?.text).toContain('tab discarded');
     } finally { delete (globalThis as any).document.wasDiscarded; }
   });
   it('fanen skjult + seneste fremdrift med fase (frosset/kasseret fane vs. regnetid)', () => {
@@ -107,7 +108,7 @@ describe('continueTrace', () => {
     noteContinueDay('2026-11-11');
     const o = JSON.parse(h.ls.get('cm0102.running')!); o.th = o.t0; o.tp = o.t0 + 1000; // fremdrift efter skjult: stilstand regnes fra fremdriften
     endContinue(); h.ls.set('cm0102.running', JSON.stringify(o));
-    const txt = readContinueInterrupted(o.t0 + 482_000)!;
+    const txt = readContinueInterrupted(o.t0 + 482_000)!.text;
     expect(txt).toMatch(/hidden 1x \(first at 0 s\), last progress at 1 s \(day\), pagehide no\)$/);
   });
   it('baggrundsfremdrift efter 31 s tæller ikke som 584 s synligt hæng; ny synlig stilstand tæller', () => {
@@ -129,14 +130,14 @@ describe('continueTrace', () => {
       visibility('visible', 721_000);
       expect(readContinueInterrupted(728_000)).toBeNull();
       visibility('hidden', 742_000);
-      expect(readContinueInterrupted(850_000)).toContain('contracts 27/167');
+      expect(readContinueInterrupted(850_000)?.text).toContain('contracts 27/167');
     } finally { now.mockRestore(); (globalThis as any).document.visibilityState = 'visible'; }
   });
   it('melderegel (9/12): kun stilstand >= 20 s mens fanen var synlig meldes', () => {
     const run = (mut: (t: any) => void, after: number) => {
       endContinue(); h.ls.clear(); markContinue('2001-08-01', true); noteContinueDay('2001-08-02');
       const raw = JSON.parse(h.ls.get('cm0102.running')!); mut(raw); endContinue(); h.ls.set('cm0102.running', JSON.stringify(raw));
-      return readContinueInterrupted(raw.t0 + after);
+      return readContinueInterrupted(raw.t0 + after)?.text ?? null;
     };
     expect(run(() => {}, 40_000)).toMatch(/^ContinueInterrupted/); // synlig, intet sker i 40 s
     expect(run(() => {}, 5_000)).toBeNull(); // genindlæst kort efter fremdrift
@@ -151,7 +152,7 @@ describe('continueTrace', () => {
     h.fire('pagehide');
     const o = JSON.parse(h.ls.get('cm0102.running')!); o.leave = o.t0 + 30_000; const raw = JSON.stringify(o); // stod stille i 30 s før forladelsen
     endContinue(); h.ls.set('cm0102.running', raw);
-    expect(readContinueInterrupted(JSON.parse(raw).t0 + 31_000)).toMatch(/^ContinueAbandoned: .*worker/);
+    expect(readContinueInterrupted(JSON.parse(raw).t0 + 31_000)?.text).toMatch(/^ContinueAbandoned: .*worker/);
     h.ls.set('cm0102.running', raw);
     expect(readContinueInterrupted(JSON.parse(raw).t0 + 31 * 60_000)).toBeNull();
   });

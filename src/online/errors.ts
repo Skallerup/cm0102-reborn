@@ -12,7 +12,7 @@ import { browserError } from './browserError';
 export { noteNewGameStep } from './newGameTrace';
 
 /** et nyt spil begynder/er færdigt (markør + spor, online/newGameTrace.ts) */
-export function markNewGame(on: boolean, kind?: 'preview' | 'game') { markNew(on, readDbSize(), kind); }
+export function markNewGame(on: boolean, kind?: 'preview' | 'game') { markNew(on, readDbSize(), kind, APP_VERSION); }
 
 const sent = new Map<string, number>();
 let total = 0;
@@ -20,7 +20,7 @@ let total = 0;
 // indlejrede browsere i apps (Android WebView: "Java object is gone") og netværksfejl
 const IGNORE = /^Error: online$|ResizeObserver loop|Script error\.?$|chrome-extension:|moz-extension:|safari-extension:|safari-web-extension:|window\.ethereum|selectedAddress|__firefox__|Java object is gone|Load failed|Importing a module script failed|Unable to preload CSS|NetworkError|Failed to fetch|AbortError|The play\(\) request/i;
 
-export function reportError(err: unknown, extra?: string) {
+export function reportError(err: unknown, extra?: string, version = APP_VERSION) {
   // admin-preview af en spillers spil: fejlen står i konsollen – den skal ikke tælle som en spillers fejl
   if (import.meta.env.DEV || !rankingAvailable() || previewInfo()) return;
   const e = browserError(err);
@@ -38,7 +38,7 @@ export function reportError(err: unknown, extra?: string) {
   sent.set(msg, n + 1); total++;
   const root = document.documentElement;
   const body = {
-    op: 'error', msg, stack: stack.slice(0, 3000), ver: APP_VERSION, url: location.pathname + location.search.slice(0, 60),
+    op: 'error', msg, stack: stack.slice(0, 3000), ver: version, url: location.pathname + location.search.slice(0, 60),
     theme: root.dataset.skin === 'retro' ? 'classic' : 'modern', lang: root.lang, ua: navigator.userAgent.slice(0, 160),
   };
   try { void fetch('/api/notify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); } catch { /* ignorér */ }
@@ -49,6 +49,12 @@ const STALE = /Importing a module script failed|Unable to preload CSS|Failed to 
 
 // Genindlæses siden, mens et nyt spil oprettes (ingen JS-fejl: browseren/appen har lukket siden – typisk for lidt hukommelse i en
 // indbygget browser som Facebooks), ender spilleren på forsiden uden spil. Det meldes til admin ved næste start (21/11).
+function reportInterruption({ text, version }: { text: string; version?: string }) {
+  // Ældre markører har ingen version. En genstart er ikke belæg for,
+  // at det var den nye udgave, der blev afbrudt.
+  const known = typeof version === 'string' && version.length <= 12 && /^\d+\.\d+\.\d+$/.test(version);
+  reportError(new Error(text), undefined, known ? version : 'unknown');
+}
 let interrupted: boolean | null = null;
 /** Siden blev lukket under et nyt spil (læst én gang ved sidens start): forsiden og spillet viser beskeden (ui/InAppBanner.tsx) */
 export function newGameInterrupted(): boolean {
@@ -56,7 +62,7 @@ export function newGameInterrupted(): boolean {
   const info = readInterrupted(Date.now(), readDbSize());
   interrupted = !!info;
   if (info) {
-    if (info.report) reportError(new Error(info.text));
+    if (info.report) reportInterruption(info);
     // (22/11) næste nye spil med originalens mindre databasestørrelse (Normal) – men ikke når spilleren selv forlod siden
     if (!info.abandoned) dbSizeAfterInterrupt();
   }
@@ -74,5 +80,5 @@ export async function startErrorReport() {
   if (active.has(CREATING)) interrupted = false;
   else newGameInterrupted();
   const ci = readContinueInterrupted(Date.now(), active.has(RUNNING));
-  if (ci) reportError(new Error(ci));
+  if (ci) reportInterruption(ci);
 }
