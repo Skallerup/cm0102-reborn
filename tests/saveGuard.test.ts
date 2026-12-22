@@ -487,6 +487,40 @@ describe('gem-vagten', () => {
     const { loadGameFromBlob } = await import('../src/game/save');
     expect(await loadGameFromBlob(fileOf('2001-10-07', 'Anden'), 'h')).toBe(false);
   });
+  it.each(['tomt', 'samme', 'nyere', 'anden udgave', 'senere dato', 'forkert dato', 'forkert id'])('genoptag fra sky ved lagerfejl: %s', async mode => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    const { tabLock } = await import('../src/game/tabLock');
+    const date = '2001-10-07', cloud = meta(date, 7);
+    const data = (name: string) => new Blob([JSON.stringify({ ...game(date, name), fixes: ['staleOffers'], options: { mode: 'authentic' } })]);
+    const upload = vi.fn();
+    db.m.clear();
+    setGame(null);
+    save.setCloudHook(upload);
+    try {
+      const local = mode === 'nyere' ? meta(date, 8)
+        : mode === 'anden udgave' ? meta(date, 7, '2001-10-07T10:01:00Z')
+        : mode === 'senere dato' ? meta('2001-10-08', 6) : cloud;
+      if (mode !== 'tomt') await writeSave('g', fileOf(local.date, 'B'), local);
+      if (mode === 'forkert dato' || mode === 'forkert id') {
+        const source = mode === 'forkert dato' ? meta('2001-10-08', 7) : { ...cloud, id: 'h' };
+        expect(await save.loadGameFromBlob(data('A'), 'g', { source })).toBe(false);
+        expect((await save.readSave('g'))?.manager.name).toBe('B');
+        return;
+      }
+      expect(await save.loadGameFromBlob(data('A'), 'g', { source: cloud })).toBe(true);
+      expect(gs().manager.name).toBe('A');
+      if (mode === 'tomt' || mode === 'samme') {
+        expect((await save.saveGame()).seq).toBe(8);
+        expect((await save.saveGame()).seq).toBe(9);
+      } else {
+        gs().date = '2001-10-09';
+        await expect(save.saveGame()).rejects.toBeInstanceOf(save.SaveConflictError);
+        expect((await save.readSave('g'))?.manager.name).toBe('B');
+        expect(upload).not.toHaveBeenCalled();
+      }
+    } finally { tabLock.drop(); save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
   it('det næste gem på samme dato må ikke blive afvist efter indlæsning fra skyen', async () => {
     db.m.clear();
     const cloud = meta('2004-06-23', 25);

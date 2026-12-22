@@ -58,7 +58,7 @@ export interface SaveMeta {
 
 // ---------- gem-vagten (5/12, ejerens datatab: en gammel fane overskrev det nyere gem lokalt og i skyen) ----------
 /** det gem af et id, denne fane bygger videre på (indlæst eller selv skrevet) */
-export interface SaveBase { seq: number; saved?: string }
+export interface SaveBase { seq: number; saved?: string; cloudDate?: string }
 const known = new Map<string, SaveBase>();
 export const baseOf = (m: SaveMeta | undefined): SaveBase => ({ seq: m?.seq ?? 0, saved: m?.saved });
 /** Er det gemte (`stored`) nyere end det, denne fane bygger videre på? Så må det ikke overskrives.
@@ -69,6 +69,9 @@ export function staleWrite(stored: SaveMeta | undefined, base: SaveBase | undefi
   if (!stored) return false;
   if (!base) return stored.date > myDate;
   if ((stored.seq ?? 0) > base.seq) return true;
+  // Efter en lokal læsefejl er skykopien endnu ikke skrevet her. Sammenlign
+  // med den åbnede kopi, også hvis spilleren allerede har spillet flere dage.
+  if (base.cloudDate) return stored.date > base.cloudDate || ((stored.seq ?? 0) === base.seq && stored.saved !== base.saved);
   return stored.saved !== base.saved && stored.date > myDate;
 }
 /** Gemmet blev afvist: der findes en nyere udgave af spillet (lokalt eller i skyen). ui/SaveGuard.tsx giver valget: gem som kopi / indlæs den nyere */
@@ -1027,14 +1030,15 @@ async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgres
 }
 
 /** (5/12) Genoptag fra en kopi uden om det lokale lager (skyen), når IndexedDB ikke kan læses: spillet åbnes, og et gem prøves bagefter (kan fejle stille). */
-export async function loadGameFromBlob(blob: Blob, id: string, opts?: { current?: () => boolean }): Promise<boolean> {
+export async function loadGameFromBlob(blob: Blob, id: string, opts?: { source?: SaveMeta; current?: () => boolean }): Promise<boolean> {
+  const source = opts?.source;
+  if (source && source.id !== id) return false;
   const g = await deserializeState(blob);
-  if (!validCopy(g, id)) return false;
+  if (!validCopy(g, id, source?.date)) return false;
   g.id = id;
-  // Ved genoptagelse gælder den normale gem-vagt ved næste upload.
-  const stored = await getSaveMeta(id);
   if (opts?.current?.() === false) throw new Error('save-changed');
-  known.set(id, baseOf(stored));
+  // Et lokalt gem, der pludselig kan læses igen, er ikke det, vi åbnede.
+  known.set(id, { ...baseOf(source), cloudDate: g.date });
   tabLock.claim(id);
   setGame(g);
   await finishOpening(g);

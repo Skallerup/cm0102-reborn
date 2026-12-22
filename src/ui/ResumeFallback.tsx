@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { cloudSaves, currentCloudSave, downloadCloudSave, type CloudSave } from '../online/account';
 import { useAccount } from './Login';
 import { loadGameFromBlob } from '../game/save';
+import { getVersion, hasGame, subscribe } from '../game/state';
 import { reportError } from '../online/errors';
 
 export interface ResumeIdbDetail { id: string }
@@ -27,6 +28,13 @@ export function ResumeFallback() {
     return () => window.removeEventListener('cm-resume-idbfail', on);
   }, []);
   useEffect(() => {
+    if (!d) return;
+    const closeIfPlaying = () => { if (hasGame()) setD(null); };
+    closeIfPlaying();
+    const off = subscribe(closeIfPlaying);
+    return () => { off(); };
+  }, [d]);
+  useEffect(() => {
     setCloud(null);
     if (!d || !acct) return;
     let ok = true;
@@ -35,18 +43,21 @@ export function ResumeFallback() {
   }, [d, acct?.sid]);
   if (!d) return null;
   const go = async () => {
-    if (!cloud) return;
+    if (!cloud || busy || hasGame()) return;
+    const version = getVersion();
+    const current = () => currentCloudSave(cloud) && !hasGame() && version === getVersion();
     setBusy(true); setErr(false);
     try {
       const blob = await downloadCloudSave(cloud);
-      if (!(await loadGameFromBlob(blob, cloud.id, { current: () => currentCloudSave(cloud) }))) throw new Error('empty');
+      if (!current()) return;
+      if (!(await loadGameFromBlob(blob, cloud.id, { source: cloud, current }))) throw new Error('empty');
       reportError(new Error('ResumeFallbackOk: continued from the cloud copy after an unreadable local store'));
       setD(null);
     } catch (e) {
+      if (!current()) return;
       setErr(true);
       reportError(new Error(`ResumeFallbackFailed: cloud copy could not be opened (${(e as Error)?.message ?? e})`));
-    }
-    setBusy(false);
+    } finally { setBusy(false); }
   };
   return (
     <div className="acc-toast" role="alert" style={{ position: 'fixed', left: '50%', top: 16, transform: 'translateX(-50%)', maxWidth: 520, zIndex: 9999, textAlign: 'left' }}>
