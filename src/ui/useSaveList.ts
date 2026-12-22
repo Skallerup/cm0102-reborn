@@ -40,8 +40,9 @@ export function useSaveList(view: 'restore' | 'delete' | null, setErr: (text: st
     if (!current()) return;
     setErr('');
     try {
-      if (row.local) await deleteSave(row.id, row.local, current);
-      if (row.cloud) await deleteCloudSave(row.cloud);
+      const { cloud, local } = row;
+      if (local) await deleteSave(row.id, local, current, cloud ? () => deleteCloudSave(cloud) : undefined);
+      else if (cloud) await deleteCloudSave(cloud);
     } catch { setErr(t('acc.err.other')); }
     await refresh();
   };

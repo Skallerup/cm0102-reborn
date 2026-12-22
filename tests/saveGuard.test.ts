@@ -663,6 +663,27 @@ describe('gem-vagten', () => {
 
 describe('rullende backup ~prev (lokalt)', () => {
   beforeEach(() => db.m.clear());
+  it.each(['før', 'undervejs', 'konto', 'afvist', 'godkendt'])('samlet sletning kontrollerer lokalt gem før og efter skyen: %s', async mode => {
+    const listed = { id: 'g', club: 'C', manager: 'M', saved: '2026-12-22T01:00:00Z', date: '2001-10-07', seq: 2 };
+    const replace = () => writeSave('g', new Blob(['C']), { ...listed, seq: 3 }, undefined, () => true);
+    await writeSave('g', new Blob(['A']), { ...listed, seq: 1 });
+    await writeSave('g', new Blob(['B']), listed, undefined, () => true);
+    if (mode === 'før') await replace();
+    let active = true;
+    const remote = vi.fn(async () => {
+      if (mode === 'afvist') throw new Error('save-changed');
+      if (mode === 'undervejs') await replace();
+      if (mode === 'konto') active = false;
+    });
+    const done = deleteSave('g', listed, () => active, remote);
+    if (mode === 'godkendt') await done;
+    else await expect(done).rejects.toThrow('save-changed');
+    expect(remote).toHaveBeenCalledTimes(mode === 'før' ? 0 : 1);
+    const pair = await Promise.all(['g', 'g~prev'].map(async id => (await readSaveBlob(id))?.text()));
+    expect(pair).toEqual(mode === 'godkendt' ? [undefined, undefined] :
+      mode === 'før' || mode === 'undervejs' ? ['C', 'B'] : ['B', 'A']);
+    expect((await sweepSaveChunks(false)).orphans).toBe(0);
+  });
   it('slet fra en gammel liste må ikke fjerne et nyt gem i den anden fane eller dets backup', async () => {
     const listed = { id: 'g', club: 'C', manager: 'M', saved: '2026-12-22T01:00:00Z', date: '2001-10-07', seq: 1 };
     await writeSave('g', new Blob(['A']), listed);

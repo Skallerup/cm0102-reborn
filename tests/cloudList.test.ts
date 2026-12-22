@@ -43,6 +43,27 @@ it('sletning er bundet til den viste konto og kræver en kvittering', async () =
     expect.objectContaining({ body: JSON.stringify({ id: main.id, listedUrl: main.url }), headers: expect.objectContaining({ authorization: 'Bearer first' }) }));
 });
 
+it.each(['fetch', 'json'])('tavst %s ved sletning frigiver dialogen uden nyt sletteforsøg', async phase => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', async () => Response.json({ saves }));
+  const [main] = await cloudSaves();
+  const late = Promise.withResolvers<void>();
+  const fetch = vi.fn(async () => {
+    if (phase === 'fetch') await late.promise;
+    return { status: 401, ok: false, json: async () => { await late.promise; return {}; } };
+  });
+  vi.stubGlobal('fetch', fetch);
+  const done = deleteCloudSave(main).catch(e => e.message);
+  await vi.advanceTimersByTimeAsync(15_001);
+  const result = await Promise.race([done, Promise.resolve('venter')]);
+  late.resolve();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(result).toBe('account timeout');
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(getAccount()?.sid).toBe('first');
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it.each(['fetch', 'json'])('tavst %s i skylisten må ikke blokere listen med lokale gem', async phase => {
   vi.useFakeTimers();
   const late = Promise.withResolvers<void>();

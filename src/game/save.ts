@@ -1068,8 +1068,15 @@ export async function openPreview(blob: Blob, label: string, theme?: string): Pr
   notify();
 }
 
-export async function deleteSave(id: string, listed: SaveMeta, current?: () => boolean) {
-  await deleteSaveData(id, stored => sameSave(stored, listed) && (!current || current()));
+export async function deleteSave(id: string, listed: SaveMeta, current?: () => boolean, removeCloud?: () => Promise<void>) {
+  const selected = (stored?: SaveMeta) => sameSave(stored, listed) && (!current || current());
+  if (removeCloud) {
+    // Undgå et skykald for et forældet valg. Vent uden at holde en
+    // IndexedDB-lås, og kontrollér igen under låsen efter kvitteringen.
+    if (!selected(await getSaveMeta(id))) throw new Error('save-changed');
+    await removeCloud();
+  }
+  await deleteSaveData(id, selected);
   // peger "seneste spil" på det slettede, ville næste genindlæsning melde et manglende spil
   const last = getLast();
   if (last?.kind === 'local' && last.id === id) forgetLast();

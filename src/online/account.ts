@@ -57,16 +57,16 @@ async function call<T>(op: string, body?: unknown, options?: { method: 'GET' | '
   return j as T;
 }
 
-/** En tavs skyliste må ikke blokere listen med lokale gem. Fristen dækker
- * også svarteksten, selv når browseren ignorerer abort. Kun læseopslag. */
-async function readAccount<T>(op: 'saves' | 'me', sid: string): Promise<T> {
+/** Fristen dækker også svarteksten, selv når browseren ignorerer abort.
+ * Et ubekræftet slettekald må hverken gentages eller udløse lokal sletning. */
+async function timedAccount<T>(op: 'saves' | 'me' | 'save-delete', sid: string, body?: unknown): Promise<T> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      call<T>(op, undefined, { method: 'GET', signal: controller.signal, sid }),
+      call<T>(op, body, { method: op === 'save-delete' ? 'POST' : 'GET', signal: controller.signal, sid }),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => { reject(new Error('account timeout')); controller.abort(); }, 10_000);
+        timer = setTimeout(() => { reject(new Error('account timeout')); controller.abort(); }, op === 'save-delete' ? 15_000 : 10_000);
       }),
     ]);
   } finally { clearTimeout(timer); }
@@ -134,7 +134,7 @@ export async function cloudSaves(): Promise<CloudSave[]> {
 export async function cloudSavesAll(): Promise<CloudSave[]> {
   const a = getAccount();
   if (!a) return [];
-  const { saves } = await readAccount<{ saves: CloudSave[] }>('saves', a.sid);
+  const { saves } = await timedAccount<{ saves: CloudSave[] }>('saves', a.sid);
   if (!Array.isArray(saves) || saves.some(s => typeof s?.id !== 'string' || typeof s.saved !== 'string' || typeof s.url !== 'string')) throw new Error('invalid cloud list');
   for (const save of saves) saveOwners.set(save, a.sid);
   return saves;
@@ -143,7 +143,7 @@ export async function cloudSavesAll(): Promise<CloudSave[]> {
 export async function deleteCloudSave(save: CloudSave): Promise<void> {
   const sid = saveOwners.get(save);
   if (!sid || sid !== getAccount()?.sid) throw new Error('account changed');
-  const ack = await call<{ ok: boolean }>('save-delete', { id: save.id, listedUrl: save.url }, { method: 'POST', sid });
+  const ack = await timedAccount<{ ok: boolean }>('save-delete', sid, { id: save.id, listedUrl: save.url });
   if (ack?.ok !== true) throw new Error('cloud delete not confirmed');
 }
 
@@ -176,7 +176,7 @@ export async function uploadCloudSave(meta: { id: string; manager: string; club:
 let uidCache: { sid: string; uid: string } | null = null;
 async function myUid(sid: string): Promise<string> {
   if (uidCache?.sid === sid) return uidCache.uid;
-  const r = await readAccount<{ uid: string }>('me', sid);
+  const r = await timedAccount<{ uid: string }>('me', sid);
   if (!r.uid) throw new Error('missing account');
   uidCache = { sid, uid: r.uid };
   return r.uid;
@@ -268,7 +268,7 @@ export async function downloadCloudSave(s: CloudSave): Promise<Blob> {
 export async function newsStatus(): Promise<boolean | null> {
   const a = getAccount();
   if (!a) return null;
-  try { return !!(await readAccount<{ news?: boolean }>('me', a.sid)).news; } catch { return null; }
+  try { return !!(await timedAccount<{ news?: boolean }>('me', a.sid)).news; } catch { return null; }
 }
 /** Til- eller frameld opdateringsmails (kræver login – e-mailen er bekræftet med koden) */
 export async function setNews(on: boolean, lang: string): Promise<void> {
