@@ -351,6 +351,8 @@ export const retryWithBytes = (e: unknown): boolean => {
 /** (test) kører trinene; `pre` = arbejderen til første trin */
 export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre: Worker | null, onProgress: (p: NewGameProgress) => void, signal?: AbortSignal): Promise<PhasesResult> {
   return new Promise<PhasesResult>((resolve, reject) => {
+    // Et stop under fejlrapporteringen før et genforsøg udsendes ikke igen.
+    if (signal?.aborted) { pre?.terminate(); reject(new DOMException('aborted', 'AbortError')); return; }
     let cur: Worker | null = null, prev: Worker | null = null, nextW: Worker | null = null, done = false, started = false, step = '', frac = 0, cnt = 0;
     let firstReply: 'waiting' | 'checking' | 'heard' = 'waiting';
     const t0 = Date.now();
@@ -374,8 +376,20 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
       }
       if (quiet) fail(Object.assign(new Error(`worker died: no message for ${Math.round(guard.quiet / 1000)} s (limit ${Math.round(guard.limit() / 1000)} s), ${cnt}/${stages.length} [${(stages[cnt - 1] ?? ['all']).join(' ')}] after ${Math.round((Date.now() - t0) / 1000)} s (visible ${Math.round(guard.active / 1000)} s), step ${step || 'none'} ${Math.round(frac * 100)}%`), { memory: true }));
     }, 5000);
-    const fail = (e: Error) => { if (done) return; done = true; clearInterval(dog); cur?.terminate(); cur = null; prev?.terminate(); prev = null; nextW?.terminate(); nextW = null; const pe = Object.assign(new PhasesError(e.message), { name: e.name, stack: e.stack, started, stale: !!(e as StaleBuildError).stale, memory: !!(e as PhasesError).memory || isMemoryText(e.message) }); reject(pe); };
-    signal?.addEventListener('abort', () => fail(new DOMException('aborted', 'AbortError')));
+    const abort = () => fail(new DOMException('aborted', 'AbortError'));
+    const close = () => {
+      done = true; clearInterval(dog); signal?.removeEventListener('abort', abort);
+      cur?.terminate(); cur = null; prev?.terminate(); prev = null; nextW?.terminate(); nextW = null;
+    };
+    const fail = (e: Error) => {
+      if (done) return;
+      close();
+      reject(Object.assign(new PhasesError(e.message), {
+        name: e.name, stack: e.stack, started, stale: !!(e as StaleBuildError).stale,
+        memory: !!(e as PhasesError).memory || isMemoryText(e.message),
+      }));
+    };
+    signal?.addEventListener('abort', abort);
     const start = (i: number, w: Worker, job: NewGameJob) => {
       cur = w; cnt = i + 1; firstReply = 'waiting'; guard.heard();
       // (2/12) sporet til NewGameInterrupted/-Abandoned: før arbejderens første besked stod 'step none' – nu 'worker-start' (arbejderen startet, endnu ingen besked)
@@ -437,7 +451,7 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
           const nw = nextW; nextW = null;
           launch(i + 1, nw, { opts: job.opts, from: ch.port2, ...(gap ? { gapMs: gap } : {}) });
         }
-        else if (m.type === 'done' && 'gz' in m) { if (NG_TRACE) console.log('ngtrace main: spillet modtaget'); done = true; clearInterval(dog); w.terminate(); cur = null; prev?.terminate(); prev = null; nextW?.terminate(); nextW = null; resolve({ gz: m.gz, saved: m.saved }); }
+        else if (m.type === 'done' && 'gz' in m) { if (NG_TRACE) console.log('ngtrace main: spillet modtaget'); close(); resolve({ gz: m.gz, saved: m.saved }); }
         else if (m.type === 'done') fail(new Error('worker: no game'));
         else if (m.type === 'error') fail(new Error(m.message));
       };
@@ -478,6 +492,7 @@ export async function createGameAsync(world: WorldData | StartWorld, opts: NewGa
   } finally { clearInterval(creep); }
 }
 async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions, onProgress: (p: NewGameProgress) => void, signal?: AbortSignal, local?: { save?: boolean }): Promise<void> {
+  if (signal?.aborted) return;
   // StartWorld: arbejderen henter selv databasen (eller bruger den, den allerede har indlæst – kun én gang)
   const sw = 'src' in world ? world : null;
   const report = onProgress;
@@ -488,6 +503,7 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
   // (hukommelse) det rigtige spil: databasen behøves ikke længere i hovedtråden (world.ts releaseWorldCaches)
   const put = (g: GameState) => { if (opts.preview) setSetupGame(g); else { setGame(g); releaseWorldCaches(); } };
   const buildLocal = async () => {
+    if (signal?.aborted) return;
     noteNewGameStep('local-world', 0);
     const data = await full().catch(e => {
       if (downloadFailed(e?.message ?? '')) throw new Error(t('ui.loadStalled'));
@@ -540,7 +556,9 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
     if (res.saved && !opts.preview) { const { adoptWorkerSave } = await import('../game/save'); adoptWorkerSave(res.saved, blob); }
     if (NG_TRACE) console.log('ngtrace main: spillet lagt ind');
   } catch (e) {
-    if ((e as Error).name === 'AbortError') return;
+    // Blob-læsning kan selv fejle med AbortError. Kun vores eget stop er
+    // en annullering; ellers skal startskærmen vise fejlen og tillade nyt forsøg.
+    if (signal?.aborted) return;
     // (iPhone/Android 23/11) Er arbejderne først gået i gang, bygges spillet ikke igen i hovedtråden: den hentede og tolkede hele databasen og
     // byggede spillet selv – på en telefon lukkede browseren siden (NewGameInterrupted 20–40 s efter 'done'). Fejlen vises og meldes i stedet.
     // (10/12) hentningen af databasen gik i stå, eller arbejderen meldte sig aldrig: en klar fejl med genindlæs i stedet for stilhed – og ingen ny
@@ -551,6 +569,7 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
     }
     if (got || (e as PhasesError).started) {
       try { const { reportError } = await import('../online/errors'); reportError(new Error(`NewGameWorkerFailed: ${(e as Error).message.slice(0, 400)}`)); } catch { /* ignorér */ }
+      if ((e as Error).name === 'AbortError') throw new Error(t('cm.err.error'), { cause: e });
       // siden er fra en ældre udgivelse (arbejderens fil findes ikke længere): bed spilleren genindlæse i stedet for "worker"
       if ((e as StaleBuildError).stale) throw new Error(t('ui.staleBuild'));
       // (25/11) for lidt hukommelse (32-bit browser, 2 GB enhed): en klar besked, og næste forsøg bruger den mindste database (dbSize.ts)

@@ -2,15 +2,18 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 const { built, world } = vi.hoisted(() => ({ built: vi.fn(), world: { clubs: [] } }));
 vi.mock('../src/game/newgame', () => ({ createGame: built, setNewGameProgress: vi.fn(), newGamePhaseGroups: () => [['base']] }));
-vi.mock('../src/game/state', () => ({ gs: () => ({}), setSetupGame: vi.fn() }));
+vi.mock('../src/game/state', () => ({ gs: () => ({}), setSetupGame: vi.fn(), setGame: vi.fn() }));
 vi.mock('../src/ui/world', () => ({ loadOriginalWorld: async () => world, releaseWorldCaches: vi.fn() }));
 vi.mock('../src/ui/worldFetch', () => ({ applyCommunityEdits: (w: unknown) => w }));
 vi.mock('../src/online/errors', () => ({ reportError: vi.fn() }));
-vi.mock('../src/game/snapshot', () => ({}));
+vi.mock('../src/game/snapshot', () => ({ deserializeState: vi.fn() }));
 vi.mock('../src/ui/customDb', () => ({}));
 
 import { createGameAsync, FIRST_MESSAGE_MS, openStartWorld, runPhases } from '../src/ui/startGame';
 import { setNewGameProgress } from '../src/game/newgame';
+import { deserializeState } from '../src/game/snapshot';
+import { setGame } from '../src/game/state';
+import { reportError } from '../src/online/errors';
 import { markNewGame, readInterrupted } from '../src/online/newGameTrace';
 import { t } from '../src/i18n';
 
@@ -39,6 +42,71 @@ class TestWorker {
   postMessage = vi.fn();
   send(data: unknown) { this.onmessage?.(new MessageEvent('message', { data })); }
 }
+
+it('en afbrudt læsning uden brugerstop er ikke en færdig karriere; næste forsøg kan lægges ind', async () => {
+  vi.useFakeTimers();
+  const first = new TestWorker(), retry = new TestWorker(), workers = [first, retry];
+  vi.stubGlobal('Worker', class { constructor() { return workers.shift()!; } });
+  const game = { date: '2026-07-14' } as never;
+  const interrupted = new DOMException('', 'AbortError');
+  vi.mocked(deserializeState).mockRejectedValueOnce(interrupted).mockResolvedValueOnce(game);
+  const start = () => createGameAsync(world as never, {} as never, () => {});
+  const result = expect(start()).rejects.toMatchObject({ message: t('cm.err.error'), cause: interrupted });
+  first.send({ type: 'done', gz: new ArrayBuffer(8), saved: null });
+  await vi.advanceTimersByTimeAsync(11000);
+  await result;
+  expect(setGame).not.toHaveBeenCalled();
+  expect(first.terminate).toHaveBeenCalledOnce();
+  const next = start();
+  retry.send({ type: 'done', gz: new ArrayBuffer(8), saved: null });
+  await vi.advanceTimersByTimeAsync(11000);
+  await next;
+  expect(setGame).toHaveBeenCalledExactlyOnceWith(game);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('en allerede annulleret forhåndsvisning frigiver sin arbejder uden at sende verdenen', async () => {
+  vi.useFakeTimers();
+  const w = new TestWorker(), ctl = new AbortController();
+  ctl.abort();
+  const run = runPhases({ opts: {} as never }, [undefined], w as unknown as Worker, () => {}, ctl.signal);
+  w.send({ type: 'done', gz: new ArrayBuffer(8), saved: null });
+  await expect(run).rejects.toMatchObject({ name: 'AbortError' });
+  expect(w.postMessage).not.toHaveBeenCalled();
+  expect(w.terminate).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('stop efter afsendelse lukker arbejderen og ignorerer et forsinket resultat', async () => {
+  vi.useFakeTimers();
+  const ctl = new AbortController(), w = new TestWorker();
+  vi.stubGlobal('Worker', class { constructor() { return w; } });
+  const read = vi.mocked(deserializeState).mockClear();
+  const run = createGameAsync(world as never, { preview: true } as never, () => {}, ctl.signal);
+  expect(w.postMessage).toHaveBeenCalledOnce();
+  ctl.abort();
+  w.send({ type: 'done', gz: new ArrayBuffer(8), saved: null });
+  await run;
+  expect(w.terminate).toHaveBeenCalledOnce();
+  expect(read).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('annullering under fejlrapporten forhindrer et genforsøg i en ny arbejder', async () => {
+  vi.useFakeTimers();
+  const ctl = new AbortController(), made: TestWorker[] = [];
+  vi.stubGlobal('navigator', { deviceMemory: 8 });
+  vi.stubGlobal('Worker', class extends TestWorker { constructor() { super(); made.push(this); } });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.mocked(reportError).mockImplementationOnce(() => { ctl.abort(); });
+  const run = createGameAsync(world as never, { preview: true } as never, () => {}, ctl.signal);
+  made[0].send({ type: 'error', message: 'messageerror' });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(ctl.signal.aborted).toBe(true);
+  expect(made).toHaveLength(1);
+  await run;
+  expect(vi.getTimerCount()).toBe(0);
+});
 
 it('reelt arbejde uden procentændring tæller som fremdrift i afbrydelsessporet', async () => {
   vi.useFakeTimers();
