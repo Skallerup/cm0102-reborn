@@ -2,7 +2,8 @@
 // Originalens linje "Directory :" er her lagringen: denne browser – og skyen, når man er logget ind. Ejerens undtagelse (13/11): er man ikke
 // logget ind, tilbydes en profil, så spillet gemmes i skyen (flere enheder, sikkerhed mod tab af data).
 import { useEffect, useState } from 'react';
-import { gs } from '../game/state';
+import { gs, hasGame } from '../game/state';
+import { getAccount } from '../online/account';
 import { listSaves, namedSaveId, saveGame, type SaveMeta } from '../game/save';
 import { t } from '../i18n';
 import { askConfirm, askNotice } from './confirm';
@@ -18,13 +19,29 @@ export function SaveGameClassic({ onClose, onSaved }: { onClose: () => void; onS
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   const [login, setLogin] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { void listSaves().then((l) => setSaves(l.filter((s) => s.id.startsWith(g.id)))); }, [g.id]);
+  const [revision, refresh] = useState(0);
+  const id = g.id;
+  useEffect(() => {
+    let active = true;
+    void listSaves().then(l => { if (active) setSaves(l.filter(s => s.id === id || s.id.startsWith(id + '~'))); });
+    return () => { active = false; };
+  }, [id, revision]);
   const ok = async () => {
     const n = name.trim();
     if (!n || busy) return;
-    if (saves.some((s) => s.id === namedSaveId(g.id, n)) && !(await askConfirm(t('cl.sv.overwrite', { name: n }), { head: t('cl.mt.confirm') }))) return;
+    const listed = saves.find(s => s.id === namedSaveId(id, n));
     setBusy(true);
-    try { await saveGame({ cloud: true, name: n }); onSaved(); } catch { setBusy(false); }
+    try {
+      if (listed && !(await askConfirm(t('cl.sv.overwrite', { name: n }), { head: t('cl.mt.confirm') }))) return;
+      if (!hasGame() || gs() !== g || g.id !== id || acc?.sid !== getAccount()?.sid) return;
+      await saveGame({ cloud: true, name: n, listed });
+      onSaved();
+    } catch (e) {
+      if (e instanceof Error && e.message === 'save-changed') {
+        refresh(v => v + 1);
+        await askNotice(t('acc.err.other'), { head: t('cl.sv.title') });
+      }
+    } finally { setBusy(false); }
   };
   const info = () => void askNotice(t(acc ? 'cl.sv.infoCloud' : 'cl.sv.infoLocal', { email: acc?.email ?? '' }), { head: t('cl.sv.title') });
   return (

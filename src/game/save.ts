@@ -207,7 +207,7 @@ export function savingNow(g: GameState): Promise<void> | undefined {
   if (active?.size) return Promise.allSettled(active).then(() => {});
 }
 
-type SaveOptions = { cloud?: boolean; name?: string; target?: CloudTarget; receipt?: CloudReceipt };
+type SaveOptions = { cloud?: boolean; name?: string; listed?: SaveMeta; target?: CloudTarget; receipt?: CloudReceipt };
 /** Gem lokalt (og i skyen: altid ved cloud=true, ellers højst hvert 5. minut) */
 export async function saveGame(opts?: SaveOptions): Promise<SaveMeta> {
   const g = gs();
@@ -280,6 +280,9 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   let cancelled = false;
   const canWrite = (commit?: { stored?: SaveMeta }) => {
     if (!current()) cancelled = true;
+    // Navnet må kun erstatte den kopi, der blev vist og bekræftet.
+    // Uden en vist kopi er navnet kun ledigt, hvis det stadig ikke findes.
+    if (commit && name && !sameSave(commit.stored, opts?.listed)) cancelled = true;
     if (!cancelled && !name && commit && !sameSave(checked, commit.stored)) {
       // Et manuelt gem og et autogem fra samme spil kan have stået i kø
       // sammen. Fortsæt kun over en udgave, vi selv lige har skrevet.
@@ -301,7 +304,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   if (!name && !cancelled && known.get(id) === base) known.set(id, baseOf(meta));
   checkCurrent();
   if (conflict) { const e = new SaveConflictError('local', conflict); reportSaveConflict(e, id); throw e; }
-  if (cancelled) throw new Error('save-game-changed');
+  if (cancelled) throw new Error(name ? 'save-changed' : 'save-game-changed');
   // "seneste spil" sættes først, når spillet er gemt (så den aldrig peger på et spil, der ikke findes)
   rememberLast({ kind: 'local', id });
   noteContinueSaved(meta.date);

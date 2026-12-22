@@ -97,6 +97,27 @@ describe('gem-vagten', () => {
   const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
   const game = (date: string, name: string) => ({ id: 'g', date, manager: { name }, players: {}, clubs: {}, fixtures: {}, rng: 42 });
   const fileOf = (date: string, name: string) => new Blob([JSON.stringify(game(date, name))]);
+  it.each(['oprettet', 'ændret', 'slettet'])('en gammel navnebekræftelse kan ikke overskrive en kopi, der er %s i en anden fane', async mode => {
+    const save = await import('../src/game/save');
+    const { setGame, gs } = await import('../src/game/state');
+    db.m.clear();
+    const upload = vi.fn();
+    save.setCloudHook(upload);
+    try {
+      setGame({ ...game('2001-10-07', 'A'), options: { mode: 'authentic' } } as ReturnType<typeof gs>);
+      const name = 'Test', id = namedSaveId('g', name);
+      const listed = mode === 'oprettet' ? undefined : { ...meta('2001-10-07'), id, name };
+      const newer = mode === 'slettet' ? undefined : { ...meta('2001-10-07', undefined, '2001-10-07T10:01:00Z'), id, name };
+      if (newer) await writeSave(id, fileOf(newer.date, 'B'), newer);
+      await expect(save.saveGame({ name, listed, cloud: true })).rejects.toThrow('save-changed');
+      expect(upload).not.toHaveBeenCalled();
+      expect((await save.readSave(id))?.manager.name).toBe(newer ? 'B' : undefined);
+      expect((await sweepSaveChunks(false)).orphans).toBe(0);
+      await save.saveGame({ name, listed: newer, cloud: true });
+      expect((await save.readSave(id))?.manager.name).toBe('A');
+      expect(upload).toHaveBeenCalledOnce();
+    } finally { save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
   it('Gem som kopi efter en konflikt: arbejderens gamle id må ikke følge med i lokale eller uploadede bytes', async () => {
     const save = await import('../src/game/save');
     const { gs, setGame } = await import('../src/game/state');
