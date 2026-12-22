@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-22 – Skudt live (v0.48.220): Atomisk skift af manifest, metadata og backup med kontrol af generation og bidder. Beskyt navnet Prev. Validér og genbrug udpakket skykopi før lokal udskiftning. Chromium og WebKit, begge databaser.
+- 2026-12-22 – Skudt live (v0.48.220): Vent på manuelle og navngivne gem, kontrollér igen før genindlæsning og under cacheoprydning. Afgræns versionsopslag inkl. JSON og ignorér overhalede svar.
 - 2026-12-22 – Skudt live (v0.48.219): Gem: læs manifest og metadata sammen, tilføj mærker atomisk, beskyt mod en forældet liste efter automatisk skyhentning og afbryd fastlåst læsning af tekst og Blob. Chromium og WebKit, syntetiske gem.
 - 2026-12-22 – Skudt live (v0.48.219): Skygem: kontrollér HTTP-status, Content-Range og antal byte mod uploaden. Afbryd efter 45 sekunder uden data, også når forbindelsen ikke reagerer på afbrydelse.
 - 2026-12-22 – Skudt live (v0.48.218): Klassisk kamp: opdatér kladden ved udskiftning og brug den også ved straksretur. 11/11 aktive positioner efter to bytter i begge databaser. 5482a0f4.

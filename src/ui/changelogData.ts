@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.220',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Gemte spil er bedre beskyttet, hvis du har flere faner åbne. En beskadiget skykopi bliver nu kontrolleret, før den kan erstatte dit lokale gem. Du kan også kalde en kopi Prev uden at ramme sikkerhedskopien.", en: "Saves are better protected when you have multiple tabs open. Cloud saves are now checked for damage before replacing your local save. You can also name a copy Prev without affecting your backup." },
+      { da: "Opdatering venter nu på en igangværende manuel gemning og stopper, hvis du er begyndt at spille videre. Et forsinket versionstjek kan ikke længere tilsidesætte et nyere svar.", en: "Updating now waits for a manual save to finish and stops if you resume playing. A delayed version check can no longer override a newer response." },
+    ],
+  },
+  {
     version: '0.48.219',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
