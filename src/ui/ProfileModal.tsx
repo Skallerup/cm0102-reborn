@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { cloudSaves, downloadCloudSave, loginEnabled, logout, syncProfileName, type CloudSave } from '../online/account';
 import { createProfile, fetchProfile, getProfile, renameProfile, type PublicProfile } from '../online/rank';
-import { loadGame, storeSave } from '../game/save';
+import { loadCloudGame } from '../game/save';
 import { askConfirm } from './confirm';
 import { LoginModal, useAccount } from './Login';
 import { Modal } from './components';
@@ -75,8 +75,7 @@ function Signed({ email, onClose }: { email: string; onClose: () => void }) {
     if (!(await askConfirm(t('pm.loadQ', { club: s.club })))) return;
     setBusy(s.id);
     try {
-      await storeSave({ id: s.id, club: s.club, manager: s.manager, date: s.date, saved: s.saved, seq: s.seq }, await downloadCloudSave(s));
-      if (await loadGame(s.id)) onClose();
+      if (await loadCloudGame(s, await downloadCloudSave(s))) onClose();
     } catch { setMsg({ ok: false, text: t('acc.err.other') }); }
     setBusy('');
   };

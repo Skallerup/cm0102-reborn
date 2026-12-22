@@ -215,7 +215,7 @@ describe('saveStore', () => {
     resetSaveGuard();
     setCloudHook(hook);
     try {
-      await storeSave(local, new Blob(['før']));
+      await writeSave(local.id, new Blob(['før']), local);
       setGame({ id: 'g', date: next.date, manager: { name: 'Test' }, clubs: {}, players: {}, fixtures: {}, rng: 42, options: { mode: 'authentic' } } as import('../src/game/types').GameState);
       db.failOn = k => {
         if (!k.startsWith('savec:g:')) return;
@@ -226,7 +226,10 @@ describe('saveStore', () => {
         db.m.set('save:g', new Blob(['seneste']));
         db.m.set('meta:g', latest);
       };
-      if (source === 'sky') await expect(storeSave(next, new Blob(['sky']), { listed: local })).rejects.toThrow('save-changed');
+      if (source === 'sky') {
+        const file = new Blob([JSON.stringify({ id: next.id, date: next.date, manager: { name: 'Test' }, clubs: {}, players: {}, fixtures: {} })]);
+        await expect(storeSave(next, file, { listed: local })).rejects.toThrow('save-changed');
+      }
       else await expect(saveGame()).rejects.toMatchObject({ name: 'SaveConflictError', current: latest });
       expect(db.m.get('meta:g')).toEqual(latest);
       expect(await (await readSaveBlob('g'))?.text()).toBe('seneste');

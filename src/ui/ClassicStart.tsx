@@ -9,7 +9,7 @@ import { CURRENCIES, LANGS, compName, dateFmt, getCurrency, getLang, natName, se
 import type { Lang } from '../game/types';
 import type { WorldData } from '../game/newgame';
 import { previewClub } from '../game/newgame';
-import { deleteSave, importSave, listSaves, loadGame, readSave, storedLegacyExt, storedSaveKind, storeNewGame, storeSave, type SaveMeta } from '../game/save';
+import { deleteSave, importSave, listSaves, loadCloudGame, loadGame, readSave, storedLegacyExt, storedSaveKind, storeNewGame, storeSave, type SaveMeta } from '../game/save';
 import type { SaveKind } from '../game/saveKind';
 import { askLegacyNotice, shouldShowLegacyNotice } from './legacyNotice';
 import { newGameSafe } from './dbSize';
@@ -454,11 +454,10 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     const cloud = r.cloud && (!r.local || r.cloud.saved > r.local.saved) ? r.cloud : null;
     setProg({ label, frac: 0.05, auto: !!cloud }); setErr('');
     try {
-      if (cloud) {
-        const blob = await downloadCloudSave(cloud);
-        await storeSave({ id: r.id, club: cloud.club, manager: cloud.manager, date: cloud.date, saved: cloud.saved, seq: cloud.seq }, blob, { listed: r.local });
-      }
-      if (!(await loadGame(r.id, cloud ? undefined : frac => setProg({ label, frac })))) setErr(t('start.importFailed'));
+      const ok = cloud
+        ? await loadCloudGame(cloud, await downloadCloudSave(cloud), { listed: r.local })
+        : await loadGame(r.id, frac => setProg({ label, frac }));
+      if (!ok) setErr(t('start.importFailed'));
     } catch (e) {
       if (e instanceof Error && e.message === 'save-changed') void refresh();
       setErr(t('acc.err.other'));
@@ -499,11 +498,10 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     setErr('');
     setProg({ label: t('cxs.loadingSave'), frac: 0.05, auto: true });
     try {
-      if (r.cloud && (!r.local || r.cloud.saved > r.local.saved)) {
-        const blob = await downloadCloudSave(r.cloud);
-        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved, seq: r.cloud.seq }, blob, { listed: r.local });
-      }
-      const old = await withConvertTimeout(readSave(r.id), 300_000);
+      const cloud = r.cloud && (!r.local || r.cloud.saved > r.local.saved) ? r.cloud : null;
+      const old = cloud
+        ? (await storeSave(cloud, await downloadCloudSave(cloud), { listed: r.local })).game
+        : await withConvertTimeout(readSave(r.id), 300_000);
       const prep = old && (await withConvertTimeout(prepareConversion(old), 300_000));
       setProg(null);
       if (!prep) { setErr(t('cxs.conv.cannot')); return; }

@@ -95,6 +95,31 @@ describe('fanelåsen', () => {
 
 describe('gem-vagten', () => {
   const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
+  const game = (date: string, name: string) => ({ id: 'g', date, manager: { name }, players: {}, clubs: {}, fixtures: {}, rng: 42 });
+  const fileOf = (date: string, name: string) => new Blob([JSON.stringify(game(date, name))]);
+  it.each(['gzip', 'json', 'forkert spil', 'forkert dato', 'manglende klubber', 'online'])('afvis ugyldig skykopi før begge lokale udgaver risikeres: %s', async fault => {
+    db.m.clear();
+    const old = meta('2001-10-06', 1), local = meta('2001-10-07', 2), cloud = meta('2001-10-08', 3);
+    await writeSave('g', fileOf(old.date, 'A'), old);
+    await writeSave('g', fileOf(local.date, 'B'), local, undefined, () => true);
+    const { gzipText } = await import('../src/game/snapshot');
+    const state = game(cloud.date, 'C');
+    const gzip = await gzipText(JSON.stringify(state));
+    const bad = new Uint8Array(await gzip.arrayBuffer());
+    bad[bad.length - 8] ^= 1;
+    const file = fault === 'gzip' ? new Blob([bad]) : fault === 'json' ? new Blob(['{"id":']) :
+      new Blob([JSON.stringify({ ...state, ...(fault === 'forkert spil' ? { id: 'h' } : fault === 'forkert dato' ? { date: old.date } : fault === 'online' ? { humans: [{}] } : { clubs: null }) })]);
+    if (fault === 'gzip') expect(file.size).toBe(gzip.size);
+    for (const mode of [{ listed: local }, undefined]) {
+      await expect(storeSave(cloud, file, mode)).rejects.toThrow();
+      expect(db.m.get('meta:g')).toEqual(local);
+      expect(await (await readSaveBlob('g'))?.text()).toBe(await fileOf(local.date, 'B').text());
+      expect(await (await readSaveBlob('g~prev'))?.text()).toBe(await fileOf(old.date, 'A').text());
+    }
+    await storeSave(cloud, gzip, { listed: local });
+    expect(db.m.get('meta:g')).toEqual(cloud);
+    expect(await (await readSaveBlob('g'))?.arrayBuffer()).toEqual(await gzip.arrayBuffer());
+  });
   it('et skift af generation under læsning giver ikke det gamle spil lov til at gemme over det nye', async () => {
     db.m.clear();
     const old = meta('2001-10-07', 1), next = { ...old, seq: 2 };
@@ -130,32 +155,45 @@ describe('gem-vagten', () => {
     expect(db.m.has('meta:g')).toBe(!!next);
     expect(db.m.get('meta:g')).toEqual(next);
   });
+  it('en navngivet kopi i skyen kan indeholde grundspillets id og have ældre metadata', async () => {
+    db.m.clear();
+    const cloud = { ...meta('2004-06-23'), id: 'g~_prev' };
+    const remote = { ...cloud, url: 'https://test.invalid/save', device: 'Test', force: true };
+    const { game: opened } = await storeSave(remote, fileOf(cloud.date, 'Målmand 🧤'), { listed: undefined });
+    expect(opened.manager.name).toBe('Målmand 🧤');
+    expect(db.m.get('meta:g~_prev')).toEqual(cloud);
+    expect(db.m.has('meta:g')).toBe(false);
+  });
+  it('gendannelse omdøber ikke en kopi af en anden karriere til det aktive spil', async () => {
+    const { loadGameFromBlob } = await import('../src/game/save');
+    expect(await loadGameFromBlob(fileOf('2001-10-07', 'Anden'), 'h', { force: true })).toBe(false);
+  });
   it('det næste gem på samme dato må ikke blive afvist efter indlæsning fra skyen', async () => {
     db.m.clear();
     const cloud = meta('2004-06-23', 25);
-    await storeSave(cloud, new Blob(['sky']));
+    await storeSave(cloud, fileOf(cloud.date, 'sky'));
     const local = db.m.get('meta:g') as SaveMeta;
     expect(cloudConflict(cloud, { ...local, seq: (local.seq ?? 0) + 1 })).toBe(false);
-    await storeSave(meta('2004-06-23', 2), new Blob(['anden kopi']));
+    await storeSave(meta(cloud.date, 2), fileOf(cloud.date, 'anden kopi'));
     expect(db.m.get('meta:g')).toMatchObject({ seq: 25 });
   });
   it.each([true, false])('en automatisk hentning må ikke overskrive et nyt lokalt gem (tidligere lokalt: %s)', async existed => {
     db.m.clear();
     const listed = existed ? meta('2001-10-06', 1) : undefined;
-    if (listed) await storeSave(listed, new Blob(['før']));
+    if (listed) await storeSave(listed, fileOf(listed.date, 'før'));
     const local = meta('2001-10-08', 3);
-    await storeSave(local, new Blob(['seneste']));
-    await expect(storeSave(meta('2001-10-07', 2), new Blob(['sky']), { listed })).rejects.toThrow();
+    await storeSave(local, fileOf(local.date, 'seneste'));
+    await expect(storeSave(meta('2001-10-07', 2), fileOf('2001-10-07', 'sky'), { listed })).rejects.toThrow('save-changed');
     expect(db.m.get('meta:g')).toEqual(local);
-    expect(await (await readSaveBlob('g'))?.text()).toBe('seneste');
-    await storeSave(meta('2001-10-09', 4), new Blob(['ny sky']), { listed: local });
-    expect(await (await readSaveBlob('g'))?.text()).toBe('ny sky');
+    expect(await (await readSaveBlob('g'))?.text()).toBe(await fileOf(local.date, 'seneste').text());
+    await storeSave(meta('2001-10-09', 4), fileOf('2001-10-09', 'ny sky'), { listed: local });
+    expect(await (await readSaveBlob('g'))?.text()).toBe(await fileOf('2001-10-09', 'ny sky').text());
   });
   it('en tavs skykopi må heller ikke skrives efter tidsgrænsen', async () => {
     db.m.clear();
     const local = meta('2001-10-07', 1), cloud = meta('2001-10-08', 2);
-    await storeSave(local, new Blob(['lokal']));
-    const file = new Blob(['sky']);
+    await storeSave(local, fileOf(local.date, 'lokal'));
+    const file = fileOf(cloud.date, 'sky');
     const late = Promise.withResolvers<ArrayBuffer>();
     vi.spyOn(file, 'arrayBuffer').mockReturnValueOnce(late.promise);
     vi.useFakeTimers();
@@ -166,10 +204,10 @@ describe('gem-vagten', () => {
       late.resolve(await file.arrayBuffer());
       await vi.advanceTimersByTimeAsync(1);
       expect(db.m.get('meta:g')).toEqual(local);
-      expect(await (await readSaveBlob('g'))?.text()).toBe('lokal');
+      expect(await (await readSaveBlob('g'))?.text()).toBe(await fileOf(local.date, 'lokal').text());
     } finally { vi.useRealTimers(); }
     await storeSave(cloud, file);
-    expect(await (await readSaveBlob('g'))?.text()).toBe('sky');
+    expect(await (await readSaveBlob('g'))?.text()).toBe(await file.text());
   });
   it('ældre over nyere afvises (ejerens tilfælde: gammel fane fra 29/5 over 23/6), egen videreførelse tilladt', () => {
     const loaded = meta('2004-05-29', 10);

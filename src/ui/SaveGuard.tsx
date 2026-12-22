@@ -43,7 +43,7 @@ export function SaveGuard() {
         const acc = await import('../online/account');
         const s = (await acc.cloudSaves()).find((x) => x.id === c.id);
         if (!s) throw new Error('missing');
-        await save.storeSave({ id: s.id, club: s.club, manager: s.manager, date: s.date, saved: s.saved, seq: s.seq }, await acc.downloadCloudSave(s));
+        await save.storeSave(s, await acc.downloadCloudSave(s));
       }
       save.rememberLast({ kind: 'local', id: c.id });
       location.reload();

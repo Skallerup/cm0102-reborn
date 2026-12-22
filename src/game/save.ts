@@ -359,17 +359,27 @@ export async function storedLegacyExt(meta: SaveMeta): Promise<boolean | null> {
   } catch { return null; }
 }
 
-/** Ved automatisk valg af skykopien gælder sammenligningen i listen kun
- * indtil et andet gem overtager pladsen. Et udtrykkeligt valg har ingen liste. */
+function validCopy(game: GameState, id: string, date?: string) {
+  const record = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+  return typeof game?.id === 'string' && game.id.length > 0 && (id === game.id || id.startsWith(game.id + '~')) &&
+    record(game.players) && record(game.clubs) && record(game.manager) && record(game.fixtures) &&
+    typeof game.date === 'string' && game.date.length > 0 && (!date || game.date === date) && !game.humans?.length;
+}
+
+/** En skykopi kan have det rigtige byteantal, selv om gzip eller JSON er
+ * beskadiget. Pak den ud før skiftet af lokal generation, og brug samme
+ * spil ved åbning eller konvertering. Navngivne kopier indeholder grund-id'et. */
 export async function storeSave(meta: SaveMeta, blob: Blob, auto?: { listed?: SaveMeta }) {
-  // læses én gang ind i sidens hukommelse (en Blob kan blive ulæselig i WebKit – genforsøget skal ikke læse den igen)
   const parts = [await readBlobBytes(blob)];
+  const game = await deserializeState(blob);
+  if (!validCopy(game, meta.id, meta.date)) throw new Error('invalid cloud save');
   // løbenummeret følger med fra skyen (så denne enheds næste gem ligger over skyens), og aldrig under det lokale
   const local = await metaBeforeWrite(meta.id, true);
   if (auto && !sameSave(local, auto.listed)) throw new Error('save-changed');
   const seq = Math.max(meta.seq ?? 0, local?.seq ?? 0);
-  const m: SaveMeta = { ...meta, ...(seq ? { seq } : {}) };
-  delete m.force;
+  // Gem kun lokale felter, ikke download-URL, enhed eller tvungen overskrivning.
+  const { id, club, manager, date, saved } = meta;
+  const m: SaveMeta = { id, club, manager, date, saved, ...(seq ? { seq } : {}) };
   let changed = false;
   const canWrite = (commit?: { stored?: SaveMeta }) => {
     if (commit && auto && !sameSave(commit.stored, auto.listed)) changed = true;
@@ -377,6 +387,12 @@ export async function storeSave(meta: SaveMeta, blob: Blob, auto?: { listed?: Sa
   };
   await guardWrite((st) => writeSave(meta.id, parts, m, st, rotatePrev(meta.date), canWrite), true, undefined, 'idb:save-cloud');
   if (changed) throw new Error('save-changed');
+  return { game, base: baseOf(m) };
+}
+
+export async function loadCloudGame(meta: SaveMeta, blob: Blob, auto?: { listed?: SaveMeta }) {
+  const { game, base } = await storeSave(meta, blob, auto);
+  return openLocalGame(meta.id, game, base);
 }
 
 /** Slags for et lokalt gemt spil uden `kind` i metadata (gemt af en ældre version): den udpakkede tekst læses (uden at bygge spillet) og
@@ -890,6 +906,10 @@ export async function loadGame(id: string, onProgress?: (frac: number) => void):
       await new Promise((r) => setTimeout(r, attempt === 0 ? 400 : 1200));
     }
   }
+  return openLocalGame(id, g, base, onProgress);
+}
+
+async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgress?: (frac: number) => void) {
   // en gammel lokal kopi af et online-spil: åbn ikke den (det rigtige spil ligger på serveren)
   if (g.humans?.length) return false;
   // gem-vagten bygger videre på præcis det indlæste gem; denne fane tager spillet (en anden fane med samme spil bliver inaktiv)
@@ -913,7 +933,7 @@ export async function loadGame(id: string, onProgress?: (frac: number) => void):
 /** (5/12) Genoptag fra en kopi uden om det lokale lager (skyen), når IndexedDB ikke kan læses: spillet åbnes, og et gem prøves bagefter (kan fejle stille). */
 export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean }): Promise<boolean> {
   const g = await deserializeState(blob);
-  if (!g.players || !g.clubs || g.humans?.length) return false;
+  if (!validCopy(g, id)) return false;
   g.id = id;
   // spilleren har selv valgt denne udgave: den må overskrive det lokale gem (og skyens ved næste upload)
   known.set(id, baseOf(await getSaveMeta(id)));

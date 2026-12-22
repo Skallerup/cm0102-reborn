@@ -15,7 +15,7 @@ import { NewGameLoader, type NewGameProgress } from './NewGameLoader';
 import { setupBots, type BotScope } from '../game/bots';
 import { enableMultiplayer } from '../game/humans';
 import { askLegacyNotice, shouldShowLegacyNotice } from './legacyNotice';
-import { deleteSave, importSave, listSaves, loadGame, storedLegacyExt, storeSave, type SaveMeta } from '../game/save';
+import { deleteSave, importSave, listSaves, loadCloudGame, loadGame, storedLegacyExt, type SaveMeta } from '../game/save';
 import { cloudSaves, deleteCloudSave, downloadCloudSave, type CloudSave } from '../online/account';
 import { AccountBar, useAccount } from './Login';
 import { gs, notify } from '../game/state';
@@ -182,11 +182,11 @@ function LoadList({ onBack, setBusy, onNew }: { onBack: () => void; setBusy: (s:
     }
     setBusy(t('start.loading')); setErr('');
     try {
-      if (r.cloud && (!r.local || r.cloud.saved > r.local.saved)) {
-        const blob = await downloadCloudSave(r.cloud);
-        await storeSave({ id: r.id, club: r.cloud.club, manager: r.cloud.manager, date: r.cloud.date, saved: r.cloud.saved, seq: r.cloud.seq }, blob, { listed: r.local });
-      }
-      if (!(await loadGame(r.id))) setErr(t('start.importFailed'));
+      const cloud = r.cloud && (!r.local || r.cloud.saved > r.local.saved) ? r.cloud : null;
+      const ok = cloud
+        ? await loadCloudGame(cloud, await downloadCloudSave(cloud), { listed: r.local })
+        : await loadGame(r.id);
+      if (!ok) setErr(t('start.importFailed'));
     } catch (e) {
       if (e instanceof Error && e.message === 'save-changed') void refresh();
       setErr(t('acc.err.other'));
