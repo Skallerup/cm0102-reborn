@@ -1,4 +1,6 @@
 # CM Reborn – udgivelseslog
+- 2026-12-22 – Skudt live (v0.48.221): Opstart og dagarbejder: del fem sekunders frist for tavse sprogpakker. Forsinket sprogfil bevarer klubvalg uden genindlæsning. Seks browserforløb i Chromium og WebKit.
+- 2026-12-22 – Skudt live (v0.48.221): Konto og gem: sessionsbundet skyliste, kø, kvittering, åbning og sletning. Tjek lokal generation under skrivelåsen. To faner i begge startskærme og profilen; Chromium og WebKit.
 - 2026-12-22 – Skudt live (v0.48.220): Atomisk skift af manifest, metadata og backup med kontrol af generation og bidder. Beskyt navnet Prev. Validér og genbrug udpakket skykopi før lokal udskiftning. Chromium og WebKit, begge databaser.
 - 2026-12-22 – Skudt live (v0.48.220): Vent på manuelle og navngivne gem, kontrollér igen før genindlæsning og under cacheoprydning. Afgræns versionsopslag inkl. JSON og ignorér overhalede svar.
 - 2026-12-22 – Skudt live (v0.48.219): Gem: læs manifest og metadata sammen, tilføj mærker atomisk, beskyt mod en forældet liste efter automatisk skyhentning og afbryd fastlåst læsning af tekst og Blob. Chromium og WebKit, syntetiske gem.

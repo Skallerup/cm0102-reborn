@@ -9,6 +9,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.221',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis en sprogfil går i stå, kan spillet nu åbne og fortsætte med engelske reservetekster. Det valgte sprog vises, når filen kommer frem.", en: "If a language file stalls, the game can now open and continue using English fallback text. Your chosen language appears when the file arrives." },
+      { da: "Gemte spil: Et kontoskift i en anden fane opdaterer nu listen. En gammel slettebekræftelse kan ikke længere fjerne et nyere lokalt gem eller et spil på den nye konto. Skyen skal bekræfte, at spillet er gemt.", en: "Saved games: Switching accounts in another tab now refreshes the list. An old confirmation cannot delete a newer local save or a game on the new account. Cloud saves now require confirmation from the server." },
+    ],
+  },
+  {
     version: '0.48.220',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
