@@ -345,10 +345,12 @@ async function readParts(id: string, v: unknown, st?: UseStore): Promise<Blob | 
   return new Blob(parts);
 }
 
-export async function deleteSaveData(id: string): Promise<void> {
+export async function deleteSaveData(id: string, canDelete?: (stored?: SaveMeta) => boolean): Promise<void> {
   const ids = id.endsWith(PREV_SUFFIX) ? [id] : [id, id + PREV_SUFFIX];
   const retired = new Set<string>();
-  await changeSaveRecords(ids.map(k => `save:${k}`), records => {
+  await changeSaveRecords([`meta:${id}`, ...ids.map(k => `save:${k}`)], ([meta, ...records]) => {
+    // Listen og bekræftelsen kan være fra før et nyt gem i en anden fane.
+    if (canDelete && !canDelete(meta as SaveMeta | undefined)) throw new Error('save-changed');
     for (const [i, v] of records.entries()) {
       if (isManifest(v) && (v.of ?? ids[i]) === id) retired.add(v.gen);
     }

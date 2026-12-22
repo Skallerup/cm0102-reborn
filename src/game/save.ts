@@ -17,7 +17,7 @@ import { cashRound } from './cmTransferBid';
 import { deserializeState, gunzipText, gzSize, readBlobBytes, serializeBytes, serializeState } from './snapshot';
 import { rng } from './rng';
 import { takeWorkerSave } from './workerSave';
-import { freshStore, guardWrite, handleSaveFailed, handleStorageFull, isIdbInternalError, isQuotaError, isStorageProblem, retry, StorageFullError, type SaveRescue } from './storageGuard';
+import { freshStore, guardWrite, handleSaveFailed, handleStorageFull, isIdbInternalError, isStorageProblem, retry, StorageFullError, type SaveRescue } from './storageGuard';
 import { legacyExtendedFromText, saveKindFromText, saveKindOf, type SaveKind } from './saveKind';
 import type { GameState, Player } from './types';
 import { cmSlRepairHung } from './cmShortlistGame';
@@ -368,32 +368,37 @@ function validCopy(game: GameState, id: string, date?: string) {
     typeof game.date === 'string' && game.date.length > 0 && (!date || game.date === date) && !game.humans?.length;
 }
 
+type CloudRead = { listed?: SaveMeta; current?: () => boolean };
+
 /** En skykopi kan have det rigtige byteantal, selv om gzip eller JSON er
  * beskadiget. Pak den ud før skiftet af lokal generation, og brug samme
  * spil ved åbning eller konvertering. Navngivne kopier indeholder grund-id'et. */
-export async function storeSave(meta: SaveMeta, blob: Blob, auto?: { listed?: SaveMeta }) {
+export async function storeSave(meta: SaveMeta, blob: Blob, options?: CloudRead) {
   const parts = [await readBlobBytes(blob)];
   const game = await deserializeState(blob);
   if (!validCopy(game, meta.id, meta.date)) throw new Error('invalid cloud save');
   // løbenummeret følger med fra skyen (så denne enheds næste gem ligger over skyens), og aldrig under det lokale
   const local = await metaBeforeWrite(meta.id, true);
-  if (auto && !sameSave(local, auto.listed)) throw new Error('save-changed');
+  // Kun automatisk valg sammenligner med listen. Alle skykopier kan
+  // miste deres konto under udpakning eller under skrivning af bidder.
+  const stale = (stored?: SaveMeta) => options && 'listed' in options && !sameSave(stored, options.listed);
+  if (stale(local) || options?.current?.() === false) throw new Error('save-changed');
   const seq = Math.max(meta.seq ?? 0, local?.seq ?? 0);
   // Gem kun lokale felter, ikke download-URL, enhed eller tvungen overskrivning.
   const { id, club, manager, date, saved } = meta;
   const m: SaveMeta = { id, club, manager, date, saved, ...(seq ? { seq } : {}) };
   let changed = false;
   const canWrite = (commit?: { stored?: SaveMeta }) => {
-    if (commit && auto && !sameSave(commit.stored, auto.listed)) changed = true;
+    if ((commit && stale(commit.stored)) || options?.current?.() === false) changed = true;
     return !changed;
   };
   await guardWrite((st) => writeSave(meta.id, parts, m, st, rotatePrev(meta.date), canWrite), true, undefined, 'idb:save-cloud');
-  if (changed) throw new Error('save-changed');
+  if (changed || options?.current?.() === false) throw new Error('save-changed');
   return { game, base: baseOf(m) };
 }
 
-export async function loadCloudGame(meta: SaveMeta, blob: Blob, auto?: { listed?: SaveMeta }) {
-  const { game, base } = await storeSave(meta, blob, auto);
+export async function loadCloudGame(meta: SaveMeta, blob: Blob, options?: CloudRead) {
+  const { game, base } = await storeSave(meta, blob, options);
   return openLocalGame(meta.id, game, base);
 }
 
@@ -947,12 +952,14 @@ async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgres
 }
 
 /** (5/12) Genoptag fra en kopi uden om det lokale lager (skyen), når IndexedDB ikke kan læses: spillet åbnes, og et gem prøves bagefter (kan fejle stille). */
-export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean }): Promise<boolean> {
+export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean; current?: () => boolean }): Promise<boolean> {
   const g = await deserializeState(blob);
   if (!validCopy(g, id)) return false;
   g.id = id;
   // spilleren har selv valgt denne udgave: den må overskrive det lokale gem (og skyens ved næste upload)
-  known.set(id, baseOf(await getSaveMeta(id)));
+  const base = baseOf(await getSaveMeta(id));
+  if (opts?.current?.() === false) throw new Error('save-changed');
+  known.set(id, base);
   if (opts?.force) cloudForce.add(id);
   tabLock.claim(id);
   setGame(g);
@@ -986,8 +993,8 @@ export async function openPreview(blob: Blob, label: string, theme?: string): Pr
   notify();
 }
 
-export async function deleteSave(id: string) {
-  try { await deleteSaveData(id); } catch (e) { if (!isQuotaError(e)) throw e; }
+export async function deleteSave(id: string, listed: SaveMeta, current?: () => boolean) {
+  await deleteSaveData(id, stored => sameSave(stored, listed) && (!current || current()));
   // peger "seneste spil" på det slettede, ville næste genindlæsning melde et manglende spil
   const last = getLast();
   if (last?.kind === 'local' && last.id === id) forgetLast();
@@ -1038,10 +1045,10 @@ export async function localPrev(id: string): Promise<SaveMeta | undefined> {
 
 /** Gendan backuppen (lokal, eller `blob` hentet fra skyen): den åbnes som spillet selv (samme id) og gemmes straks – også over et nyere gem
  *  i skyen (spillerens eget valg) */
-export async function restorePrev(id: string, blob?: Blob): Promise<boolean> {
+export async function restorePrev(id: string, blob?: Blob, current?: () => boolean): Promise<boolean> {
   const b = blob ?? await readSaveBlob(id + PREV_SUFFIX);
   if (!b) return false;
-  if (!(await loadGameFromBlob(b, id, { force: true }))) return false;
+  if (!(await loadGameFromBlob(b, id, { force: true, current }))) return false;
   if (conflictId === id) conflictId = null;
   await saveGame({ cloud: true });
   return true;

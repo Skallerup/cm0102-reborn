@@ -205,6 +205,20 @@ describe('saveStore', () => {
     await same(await readSaveBlob('g'), Uint8Array.of(...bytes(5), ...bytes(2, 6)));
     expect(chunksOf('g')).toBe(4);
   });
+  it('kontoskift under skrivning af en skykopi skal bevare det lokale gem', async () => {
+    const { storeSave } = await import('../src/game/save');
+    const local = { id: 'g', manager: 'Test', club: 'C', date: '2001-10-07', saved: '2026-12-22T01:00:00Z', seq: 1 };
+    await writeSave('g', new Blob(['før']), local);
+    let active = true;
+    db.failOn = key => { if (key.startsWith('savec:g:')) active = false; };
+    const file = new Blob([JSON.stringify({ id: 'g', date: local.date, manager: {}, clubs: {}, players: {}, fixtures: {} })]);
+    try {
+      await expect(storeSave(local, file, { listed: local, current: () => active })).rejects.toThrow('save-changed');
+      expect(active).toBe(false);
+      expect(await (await readSaveBlob('g'))?.text()).toBe('før');
+      expect(chunksOf('g')).toBe(1);
+    } finally { db.failOn = null; }
+  });
   it.each(['sky', 'lokalt'])('en nyere generation under skrivning af bidder skal bevares (%s)', async source => {
     const { saveGame, storeSave, resetSaveGuard, setCloudHook } = await import('../src/game/save');
     const { setGame } = await import('../src/game/state');

@@ -9,19 +9,20 @@ import { CURRENCIES, LANGS, compName, dateFmt, getCurrency, getLang, natName, se
 import type { Lang } from '../game/types';
 import type { WorldData } from '../game/newgame';
 import { previewClub } from '../game/newgame';
-import { deleteSave, importSave, listSaves, loadCloudGame, loadGame, readSave, storedLegacyExt, storedSaveKind, storeNewGame, storeSave, type SaveMeta } from '../game/save';
+import { importSave, loadCloudGame, loadGame, readSave, storedLegacyExt, storedSaveKind, storeNewGame, storeSave } from '../game/save';
+import { useSaveList, type SaveRow as Row } from './useSaveList';
 import type { SaveKind } from '../game/saveKind';
 import { askLegacyNotice, shouldShowLegacyNotice } from './legacyNotice';
 import { newGameSafe } from './dbSize';
 import type { ConvertReport } from '../game/cmConvert';
-import { cloudSaves, deleteCloudSave, downloadCloudSave, type CloudSave } from '../online/account';
+import { currentCloudSave, downloadCloudSave } from '../online/account';
 import { notifyNewCareer } from '../online/notify';
 import { gs, inSetup, notify, setGame } from '../game/state';
 import { track } from '../analytics';
 import { askConfirm } from './confirm';
 import { cmStartDate } from '../game/cmCalendar';
 import { addDays } from '../game/dates';
-import { AccountBar, useAccount } from './Login';
+import { AccountBar } from './Login';
 import { GROUP_KEY, NAV_CLOSED_DEFAULT, Shell } from './Shell';
 import { NavProvider } from './core';
 import { SetupCtx, SetupSide, type SetupApi } from './setupCtx';
@@ -425,21 +426,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   };
 
   // ---------- gemte spil ----------
-  const acct = useAccount();
-  type Row = { id: string; club: string; manager: string; date: string; saved: string; local?: SaveMeta; cloud?: CloudSave };
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const refresh = async () => {
-    const [local, cloud] = await Promise.all([listSaves(), cloudSaves().catch(() => [] as CloudSave[])]);
-    const m = new Map<string, Row>();
-    for (const s of local) m.set(s.id, { ...s, local: s });
-    for (const c of cloud) {
-      const r = m.get(c.id);
-      if (!r) m.set(c.id, { id: c.id, club: c.club, manager: c.manager, date: c.date, saved: c.saved, cloud: c });
-      else { r.cloud = c; if (c.saved > r.saved) Object.assign(r, { club: c.club, manager: c.manager, date: c.date, saved: c.saved }); }
-    }
-    setRows([...m.values()].sort((a, b) => b.saved.localeCompare(a.saved)));
-  };
-  useEffect(() => { if (step === 'restore' || step === 'delete') void refresh(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [step, acct?.sid]);
+  const { rows, refresh, remove: removeSave } = useSaveList(step === 'restore' || step === 'delete' ? step : null, setErr);
   const [exts, setExts] = useState<Record<string, boolean | null>>({});
   const openSave = async (r: Row) => {
     // gammelt udvidet spil: besked én gang (docs/ALWAYS_ORIGINAL.md trin 4) – konvertér en kopi / nyt spil / fortsæt som før
@@ -455,7 +442,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     setProg({ label, frac: 0.05, auto: !!cloud }); setErr('');
     try {
       const ok = cloud
-        ? await loadCloudGame(cloud, await downloadCloudSave(cloud), { listed: r.local })
+        ? await loadCloudGame(cloud, await downloadCloudSave(cloud), { listed: r.local, current: () => currentCloudSave(cloud) })
         : await loadGame(r.id, frac => setProg({ label, frac }));
       if (!ok) setErr(t('start.importFailed'));
     } catch (e) {
@@ -500,7 +487,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     try {
       const cloud = r.cloud && (!r.local || r.cloud.saved > r.local.saved) ? r.cloud : null;
       const old = cloud
-        ? (await storeSave(cloud, await downloadCloudSave(cloud), { listed: r.local })).game
+        ? (await storeSave(cloud, await downloadCloudSave(cloud), { listed: r.local, current: () => currentCloudSave(cloud) })).game
         : await withConvertTimeout(readSave(r.id), 300_000);
       const prep = old && (await withConvertTimeout(prepareConversion(old), 300_000));
       setProg(null);
@@ -523,12 +510,6 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     if (!conv) return;
     if (!(await askConfirm(t('cxs.restart.q', { club: name, old: conv.prep.kind === 'restart' ? conv.prep.oldClub : '' }), { title: t('cxs.restart.btn') }))) return;
     await runConv(conv.prep, id);
-  };
-  const removeSave = async (r: Row) => {
-    if (!(await askConfirm(t('start.confirmDelete'), { danger: true }))) return;
-    if (r.local) await deleteSave(r.id);
-    if (r.cloud) await deleteCloudSave(r.id).catch(() => {});
-    await refresh();
   };
   const doImport = async (f: File | undefined) => {
     if (!f) return;

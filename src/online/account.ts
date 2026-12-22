@@ -121,6 +121,12 @@ export async function deleteAccount(): Promise<void> {
   if (getAccount()?.sid === sid) setAccount(null);
 }
 
+// Behold sessionen uden for metadata: den må aldrig gemmes i spillet eller sendes med listen.
+const saveOwners = new WeakMap<CloudSave, string>();
+export function currentCloudSave(s: CloudSave): boolean {
+  return !saveOwners.has(s) || saveOwners.get(s) === getAccount()?.sid;
+}
+
 export async function cloudSaves(): Promise<CloudSave[]> {
   return (await cloudSavesAll()).filter((s) => !s.prev && !s.id.endsWith('~prev'));
 }
@@ -130,11 +136,15 @@ export async function cloudSavesAll(): Promise<CloudSave[]> {
   if (!a) return [];
   const { saves } = await readAccount<{ saves: CloudSave[] }>('saves', a.sid);
   if (!Array.isArray(saves) || saves.some(s => typeof s?.id !== 'string' || typeof s.saved !== 'string' || typeof s.url !== 'string')) throw new Error('invalid cloud list');
+  for (const save of saves) saveOwners.set(save, a.sid);
   return saves;
 }
 
-export async function deleteCloudSave(id: string): Promise<void> {
-  await call('save-delete', { id });
+export async function deleteCloudSave(save: CloudSave): Promise<void> {
+  const sid = saveOwners.get(save);
+  if (!sid || sid !== getAccount()?.sid) throw new Error('account changed');
+  const ack = await call<{ ok: boolean }>('save-delete', { id: save.id }, { method: 'POST', sid });
+  if (ack?.ok !== true) throw new Error('cloud delete not confirmed');
 }
 
 function deviceName(): string {
@@ -198,6 +208,7 @@ export async function sendGameToDeveloper(note: string, email?: string): Promise
 
 /** Afvis delsvar og kontrollér antallet af bytes før skykopien pakkes ud. */
 export async function downloadCloudSave(s: CloudSave): Promise<Blob> {
+  if (!currentCloudSave(s)) throw new Error('account changed');
   const ac = new AbortController();
   let reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -217,6 +228,7 @@ export async function downloadCloudSave(s: CloudSave): Promise<Blob> {
     // transportkomprimeret fil og gælder da ikke de modtagne bytes.
     const length = r.headers.has('content-encoding') ? 0 : Number(r.headers.get('content-length'));
     const complete = (size: number) => {
+      if (!currentCloudSave(s)) throw new Error('account changed');
       if (!size || (s.size > 0 && size !== s.size) || (length > 0 && size !== length)) throw new Error('incomplete cloud save');
     };
     if (!r.body) {

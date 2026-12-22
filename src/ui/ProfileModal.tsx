@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
-import { cloudSaves, downloadCloudSave, loginEnabled, logout, syncProfileName, type CloudSave } from '../online/account';
+import { cloudSaves, currentCloudSave, downloadCloudSave, loginEnabled, logout, syncProfileName, type CloudSave } from '../online/account';
 import { createProfile, fetchProfile, getProfile, renameProfile, type PublicProfile } from '../online/rank';
 import { loadCloudGame } from '../game/save';
 import { askConfirm } from './confirm';
@@ -29,7 +29,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
     <>
       <Modal title={t(acct ? 'pm.title' : 'pm.createTitle')} onClose={onClose} wide>
         <div className="pf">
-          {acct ? <Signed email={acct.email} onClose={onClose} /> : <Anon on={on} onLogin={() => setLogin(true)} />}
+          {acct ? <Signed key={acct.sid} email={acct.email} onClose={onClose} /> : <Anon on={on} onLogin={() => setLogin(true)} />}
         </div>
       </Modal>
       {login && <LoginModal onClose={() => setLogin(false)} />}
@@ -75,7 +75,7 @@ function Signed({ email, onClose }: { email: string; onClose: () => void }) {
     if (!(await askConfirm(t('pm.loadQ', { club: s.club })))) return;
     setBusy(s.id);
     try {
-      if (await loadCloudGame(s, await downloadCloudSave(s))) onClose();
+      if (await loadCloudGame(s, await downloadCloudSave(s), { current: () => currentCloudSave(s) })) onClose();
     } catch { setMsg({ ok: false, text: t('acc.err.other') }); }
     setBusy('');
   };

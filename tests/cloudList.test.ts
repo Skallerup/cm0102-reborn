@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cloudSaves, cloudSavesAll, deleteAccount, getAccount, logout, uploadCloudSave } from '../src/online/account';
+import { cloudSaves, cloudSavesAll, deleteAccount, deleteCloudSave, downloadCloudSave, getAccount, logout, uploadCloudSave } from '../src/online/account';
 
 const upload = vi.hoisted(() => vi.fn());
 vi.mock('@vercel/blob/client', () => ({ upload }));
@@ -17,6 +17,31 @@ beforeEach(() => {
   vi.stubGlobal('window', new EventTarget());
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+it.each(['slet', 'hent', 'backup', 'undervejs'])('en gammel skyliste må ikke bruges efter kontoskift: %s', async mode => {
+  vi.stubGlobal('fetch', async () => Response.json({ saves }));
+  const [main, prev] = await cloudSavesAll();
+  const fetch = vi.fn(async () => {
+    sid = 'second';
+    return Response.json({ ok: true });
+  });
+  vi.stubGlobal('fetch', fetch);
+  if (mode !== 'undervejs') sid = 'second';
+  const result = mode === 'slet' ? deleteCloudSave(main) : downloadCloudSave(mode === 'backup' ? prev : main);
+  await expect(result).rejects.toThrow('account changed');
+  expect(fetch).toHaveBeenCalledTimes(mode === 'undervejs' ? 1 : 0);
+});
+
+it('sletning er bundet til den viste konto og kræver en kvittering', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ saves }));
+  const [main] = await cloudSaves();
+  const fetch = vi.fn().mockResolvedValueOnce(new Response('<html>')).mockResolvedValueOnce(Response.json({ ok: true }));
+  vi.stubGlobal('fetch', fetch);
+  await expect(deleteCloudSave(main)).rejects.toThrow('cloud delete not confirmed');
+  await deleteCloudSave(main);
+  expect(fetch).toHaveBeenLastCalledWith('/api/account?op=save-delete',
+    expect.objectContaining({ body: JSON.stringify({ id: main.id }), headers: expect.objectContaining({ authorization: 'Bearer first' }) }));
+});
 
 it.each(['fetch', 'json'])('tavst %s i skylisten må ikke blokere listen med lokale gem', async phase => {
   vi.useFakeTimers();

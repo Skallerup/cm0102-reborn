@@ -5,7 +5,7 @@ import { LangMenu } from './LangMenu';
 import { track } from '../analytics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DraftCreate } from './Draft';
-import { askConfirm } from './confirm';
+import { useSaveList, type SaveRow as Row } from './useSaveList';
 import { Select } from './select';
 import { CHALLENGES, challengeClub } from '../game/challenges';
 import type { WorldData } from '../game/newgame';
@@ -15,9 +15,9 @@ import { NewGameLoader, type NewGameProgress } from './NewGameLoader';
 import { setupBots, type BotScope } from '../game/bots';
 import { enableMultiplayer } from '../game/humans';
 import { askLegacyNotice, shouldShowLegacyNotice } from './legacyNotice';
-import { deleteSave, importSave, listSaves, loadCloudGame, loadGame, storedLegacyExt, type SaveMeta } from '../game/save';
-import { cloudSaves, deleteCloudSave, downloadCloudSave, type CloudSave } from '../online/account';
-import { AccountBar, useAccount } from './Login';
+import { importSave, loadCloudGame, loadGame, storedLegacyExt } from '../game/save';
+import { currentCloudSave, downloadCloudSave } from '../online/account';
+import { AccountBar } from './Login';
 import { gs, notify } from '../game/state';
 import type { Lang } from '../game/types';
 import { compName, CURRENCIES, dateFmt, getCurrency, getLang, setCurrency, setLang, t, type Currency, natName } from '../i18n';
@@ -139,25 +139,9 @@ export function Start({ onLang, onHome }: { onLang: (l: Lang) => void; onHome?: 
   );
 }
 
-type Row = { id: string; club: string; manager: string; date: string; saved: string; local?: SaveMeta; cloud?: CloudSave };
-
 function LoadList({ onBack, setBusy, onNew }: { onBack: () => void; setBusy: (s: string) => void; onNew: () => void }) {
-  const acct = useAccount();
-  const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState('');
-  // lokale og gemte i skyen samlet pr. spil – den nyeste udgave åbnes
-  const refresh = async () => {
-    const [local, cloud] = await Promise.all([listSaves(), cloudSaves().catch(() => [] as CloudSave[])]);
-    const m = new Map<string, Row>();
-    for (const s of local) m.set(s.id, { ...s, local: s });
-    for (const c of cloud) {
-      const r = m.get(c.id);
-      if (!r) m.set(c.id, { id: c.id, club: c.club, manager: c.manager, date: c.date, saved: c.saved, cloud: c });
-      else { r.cloud = c; if (c.saved > r.saved) Object.assign(r, { club: c.club, manager: c.manager, date: c.date, saved: c.saved }); }
-    }
-    setRows([...m.values()].sort((a, b) => b.saved.localeCompare(a.saved)));
-  };
-  useEffect(() => { void refresh(); }, [acct?.sid]);
+  const { acct, rows, refresh, remove } = useSaveList('restore', setErr);
   // gamle udvidede spil mærkes (docs/ALWAYS_ORIGINAL.md trin 4)
   const [exts, setExts] = useState<Record<string, boolean | null>>({});
   useEffect(() => {
@@ -184,7 +168,7 @@ function LoadList({ onBack, setBusy, onNew }: { onBack: () => void; setBusy: (s:
     try {
       const cloud = r.cloud && (!r.local || r.cloud.saved > r.local.saved) ? r.cloud : null;
       const ok = cloud
-        ? await loadCloudGame(cloud, await downloadCloudSave(cloud), { listed: r.local })
+        ? await loadCloudGame(cloud, await downloadCloudSave(cloud), { listed: r.local, current: () => currentCloudSave(cloud) })
         : await loadGame(r.id);
       if (!ok) setErr(t('start.importFailed'));
     } catch (e) {
@@ -192,12 +176,6 @@ function LoadList({ onBack, setBusy, onNew }: { onBack: () => void; setBusy: (s:
       setErr(t('acc.err.other'));
     }
     setBusy('');
-  };
-  const remove = async (r: Row) => {
-    if (!(await askConfirm(t('start.confirmDelete'), { danger: true }))) return;
-    if (r.local) await deleteSave(r.id);
-    if (r.cloud) await deleteCloudSave(r.id).catch(() => {});
-    await refresh();
   };
   return (
     <Panel title={t('start.load')} right={<button className="small" onClick={onBack}>{t('common.back')}</button>}>

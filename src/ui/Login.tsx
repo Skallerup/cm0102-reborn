@@ -8,9 +8,18 @@ import { Modal } from './components';
 export function useAccount(): Account | null {
   const [a, setA] = useState(getAccount);
   useEffect(() => {
-    const on = () => setA(getAccount());
+    const on = () => {
+      const next = getAccount();
+      setA(prev => prev?.sid === next?.sid && prev?.email === next?.email ? prev : next);
+    };
+    const storage = (e: StorageEvent) => { if (!e.key || e.key === 'cm0102.account') on(); };
     window.addEventListener('cm-account', on);
-    return () => window.removeEventListener('cm-account', on);
+    window.addEventListener('storage', storage);
+    on();
+    return () => {
+      window.removeEventListener('cm-account', on);
+      window.removeEventListener('storage', storage);
+    };
   }, []);
   return a;
 }
@@ -84,7 +93,7 @@ export function AccountBar() {
         <>
           <span>☁ {t('acc.loggedIn', { email: acct.email })}</span>
           <button className="link-btn" onClick={() => void logout()}>{t('acc.logout')}</button>
-          <NewsToggle />
+          <NewsToggle key={acct.sid} />
         </>
       ) : (
         <button className="acc-cta" onClick={() => setOpen(true)}>{t('acc.cta')}</button>

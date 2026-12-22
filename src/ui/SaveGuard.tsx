@@ -43,7 +43,7 @@ export function SaveGuard() {
         const acc = await import('../online/account');
         const s = (await acc.cloudSaves()).find((x) => x.id === c.id);
         if (!s) throw new Error('missing');
-        await save.storeSave(s, await acc.downloadCloudSave(s));
+        await save.storeSave(s, await acc.downloadCloudSave(s), { current: () => acc.currentCloudSave(s) });
       }
       save.rememberLast({ kind: 'local', id: c.id });
       location.reload();
@@ -84,7 +84,8 @@ export async function restorePrevious(): Promise<void> {
   if (!pick) { await askNotice(t('guard.noPrev')); return; }
   if (!(await askConfirm(t('guard.restoreAsk', { date: pick.meta.date, saved: fmt(pick.meta.saved) }), { danger: true }))) return;
   try {
-    const ok = await save.restorePrev(id, pick.cloud ? await acc.downloadCloudSave(pick.cloud) : undefined);
+    const cloud = pick.cloud;
+    const ok = await save.restorePrev(id, cloud ? await acc.downloadCloudSave(cloud) : undefined, cloud ? () => acc.currentCloudSave(cloud) : undefined);
     await askNotice(t(ok ? 'guard.restored' : 'guard.noPrev'));
   } catch (e) { await askNotice(t('guard.failed', { err: String((e as Error)?.message ?? e) })); }
 }

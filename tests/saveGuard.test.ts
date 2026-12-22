@@ -16,7 +16,7 @@ vi.mock('idb-keyval', () => ({
   createStore: () => undefined,
 }));
 import { createTabLock, type TabLockEnv } from '../src/game/tabLock';
-import { staleWrite, baseOf, storeSave, storedLegacyExt, storedSaveKind, listSaves, namedSaveId, type SaveMeta } from '../src/game/save';
+import { deleteSave, staleWrite, baseOf, storeSave, storedLegacyExt, storedSaveKind, listSaves, namedSaveId, type SaveMeta } from '../src/game/save';
 import { readSaveBlob, readSaveVersion, sweepSaveChunks, writeSave, deleteSaveData } from '../src/game/saveStore';
 import { cloudConflict } from '../api/_lib/saveGuard';
 
@@ -238,6 +238,19 @@ describe('gem-vagten', () => {
 
 describe('rullende backup ~prev (lokalt)', () => {
   beforeEach(() => db.m.clear());
+  it('slet fra en gammel liste må ikke fjerne et nyt gem i den anden fane eller dets backup', async () => {
+    const listed = { id: 'g', club: 'C', manager: 'M', saved: '2026-12-22T01:00:00Z', date: '2001-10-07', seq: 1 };
+    await writeSave('g', new Blob(['A']), listed);
+    const current = { ...listed, seq: 2 };
+    await writeSave('g', new Blob(['B']), current, undefined, () => true);
+    await expect(deleteSave('g', listed)).rejects.toThrow('save-changed');
+    expect(await (await readSaveBlob('g'))?.text()).toBe('B');
+    expect(await (await readSaveBlob('g~prev'))?.text()).toBe('A');
+    await deleteSave('g', current);
+    expect(await readSaveBlob('g')).toBeUndefined();
+    expect(await readSaveBlob('g~prev')).toBeUndefined();
+    expect((await sweepSaveChunks(false)).orphans).toBe(0);
+  });
   const bytes = (n: number, seed: number) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = (i * 7 + seed) & 255; return a; };
   const rot = (oldMeta: unknown, prev: unknown) => !prev || (oldMeta as { date: string }).date > '2004-06-01';
   it('en navngiven kopi kaldet Prev er synlig og erstatter ikke den rullende backup', async () => {
