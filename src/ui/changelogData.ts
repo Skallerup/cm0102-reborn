@@ -9,6 +9,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.227',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Den moderne startmenu viser nu den rigtige standardversion for både Minimum og Maximum. Dit eget versionsvalg har stadig forrang.", en: "The modern start menu now shows the correct default version for both Minimum and Maximum. Your own choice still takes precedence." },
+      { da: "Træningsguiden beskriver de syv træningsvalg i spillet. Sæsonguiderne åbner det rigtige ligavalg, og spillerlisterne forklarer forskellen på 3.9.60 og 3.9.68.", en: "The training guide covers all seven training options. Season guides now open the right league selection, and player lists explain the difference between 3.9.60 and 3.9.68." },
+      { da: "Et skygem bliver først bekræftet, når kontrollen på serveren finder den samme fil som den aktuelle udgave.", en: "A cloud save is only confirmed when the server finds the same file as the current copy." },
+      { da: "Fejlrapporter med samme symptom samles nu i administratorens oversigt. En mislykket hentning vises som en fejl med mulighed for at prøve igen.", en: "Reports with the same symptom are now grouped in the admin error log. If loading fails, the log offers a retry." },
+      { da: "Editoren beskytter dine egne databaser, hvis to faner gemmer samtidig, eller en læsning fejler. Et versionsskift gemmes først, når den valgte database er hentet.", en: "The editor protects custom databases if two tabs save at once or a read fails. A version change is saved only once the selected database has loaded." },
+      { da: "Invitationer og deling bekræfter først kopiering, når den lykkes. Hvis browseren blokerer den, kan du kopiere manuelt. Super Depor kræver nu en top fire-placering i den øverste division.", en: "Invitations and sharing only confirm a successful copy. If the browser blocks it, you can copy manually. Super Depor now requires a top-four finish in the top division." },
+    ],
+  },
+  {
     version: '0.48.226',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

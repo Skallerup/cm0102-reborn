@@ -1,4 +1,10 @@
 # CM Reborn – udgivelseslog
+- 2026-12-22 – Skudt live (v0.48.227): Brug samme standard til versionsvalg og mærke i startmenuen
+- 2026-12-22 – Skudt live (v0.48.227): Afstem 25 guides med spillet og ret 36 sæsonlinks på ni sprog
+- 2026-12-22 – Skudt live (v0.48.227): Kontrollér skygemmets URL, løbenummer, dato og rolle i den afsluttende liste før kvittering
+- 2026-12-22 – Skudt live (v0.48.227): Admin → Errors: saml gentagelser, bevar hver rapport, og afvis falsk tom log eller ubekræftet sletning
+- 2026-12-22 – Skudt live (v0.48.227): Editor: atomisk opdatering, konfliktkontrol og bekræftet versionsskift
+- 2026-12-22 – Skudt live (v0.48.227): Deling og invitationer: bekræft kopiering. Top fire kræver faktisk placering i den spillede øverste række
 - 2026-12-22 – Skudt live (v0.48.226): Startlån: tæl ankomster før genopbygning af trupindeks og reservér plads før udfyldning. Seks opstarter med 1.819 og 43 aftalte lån, ingen ændrede lånepar.
 - 2026-12-22 – Skudt live (v0.48.226): Gem: 60 s uden nye bytes frigiver filkøen, 30 s på registrering inkl. svartekst. Sene svar ignoreres. Import bekræftes lokalt før spilskift, fanelås og sky. Chromium og WebKit kontrolleret.
 - 2026-12-22 – Skudt live (v0.48.225): Hold navngivne kopier og fanelåse adskilt. Kontrollér lokal spildato og generation ved automatisk skyvalg, afvent bekræftet skysletning og beskyt fortsat brugte filer. Del mobilpakning under Fortsæt op med kontrol af spilversion.
