@@ -239,6 +239,78 @@ describe('gem-vagten', () => {
       vi.restoreAllMocks(); tabLock.drop(); save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear();
     }
   });
+  it.each(['lokalt', 'sky'])('åbn navngivet gem %s: næste skrivning tilhører kopien, selv på samme dato', async mode => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    const { tabLock } = await import('../src/game/tabLock');
+    const date = '2001-10-07', id = namedSaveId('g', 'Finale');
+    const listed = { ...meta(date, 2), id, name: 'Finale' };
+    const data = new Blob([JSON.stringify({ ...game(date, 'A'), options: { mode: 'authentic' }, fixes: ['staleOffers'] })]);
+    const upload = vi.fn();
+    db.m.clear(); save.resetSaveGuard(); setGame(null); tabLock.drop(); save.setCloudHook(upload);
+    try {
+      await writeSave('g', fileOf(date, 'B'), meta(date, 8));
+      await writeSave(id, data, listed);
+      if (mode === 'lokalt') expect(await save.loadGame(id)).toBe(true);
+      else expect(await save.loadCloudGame({ ...listed, seq: 3 }, data, { listed })).toBe(true);
+      const lock = tabLock.current();
+      gs().manager.name = 'C';
+      const saved = await save.saveGame();
+      expect((await save.readSave('g'))?.manager.name).toBe('B');
+      expect(lock).toBe(id);
+      expect(saved).toMatchObject({ id, name: 'Finale', seq: mode === 'lokalt' ? 3 : 4 });
+      expect(upload.mock.calls[0][0].id).toBe(id);
+      expect((await save.readSave(id))?.manager.name).toBe('C');
+      expect(await save.restorePrev(id)).toBe(true);
+      expect(gs().id).toBe(id);
+      expect(gs().manager.name).toBe('A');
+      expect((await save.getSaveMeta(id))?.name).toBe('Finale');
+      expect(await save.restorePrev(id)).toBe(true);
+      expect(gs().manager.name).toBe('C');
+      expect((await save.readSave('g'))?.manager.name).toBe('B');
+    } finally { tabLock.drop(); save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
+  it.each(['lokalt', 'sky', 'uden lager'])('den rullende backup må ikke åbnes som selvstændigt gem: %s', async mode => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    const date = '2001-10-07', id = 'g~prev';
+    const data = fileOf(date, 'A');
+    db.m.clear(); setGame(game(date, 'Aktiv') as ReturnType<typeof gs>);
+    try {
+      await writeSave('g', data, meta(date, 1));
+      await writeSave('g', fileOf(date, 'B'), meta(date, 2), undefined, () => true);
+      if (mode === 'lokalt') expect(await save.loadGame(id)).toBe(false);
+      if (mode === 'sky') await expect(save.loadCloudGame({ ...meta(date), id }, fileOf(date, 'C'))).rejects.toThrow('invalid cloud save');
+      if (mode === 'uden lager') expect(await save.loadGameFromBlob(data, id)).toBe(false);
+      expect(gs().manager.name).toBe('Aktiv');
+      expect((await save.readSave(id))?.manager.name).toBe('A');
+      expect((await save.localPrev('g'))?.seq).toBe(1);
+    } finally { save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
+  it('navngivne gem: samme navn og andet navn efter genåbning holder én liste og separate generationer', async () => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    const { tabLock } = await import('../src/game/tabLock');
+    const date = '2001-10-07', id = 'g~finale', name = 'Finale';
+    const listed = { ...meta(date, 5), id, name };
+    db.m.clear(); save.resetSaveGuard();
+    try {
+      setGame({ ...game(date, 'A'), id, options: { mode: 'authentic' } } as ReturnType<typeof gs>);
+      await writeSave(id, fileOf(date, 'før'), listed);
+      const saved = await save.saveGame({ name, listed });
+      expect(saved).toMatchObject({ id, seq: 6, name });
+      await expect(save.saveGame({ name, listed })).rejects.toThrow('save-changed');
+      expect((await save.saveGame()).seq).toBe(7);
+      gs().manager.name = 'B';
+      const other = await save.saveGame({ name: 'Anden' });
+      expect(other.id).toBe('g~anden');
+      expect(gs().id).toBe(id);
+      expect((await save.readSave(id))?.manager.name).toBe('A');
+      expect(await save.loadGame(other.id)).toBe(true);
+      expect(gs().id).toBe(other.id);
+      expect(gs().manager.name).toBe('B');
+    } finally { tabLock.drop(); save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
   it('Gem som kopi efter en konflikt: arbejderens gamle id må ikke følge med i lokale eller uploadede bytes', async () => {
     const save = await import('../src/game/save');
     const { gs, setGame } = await import('../src/game/state');

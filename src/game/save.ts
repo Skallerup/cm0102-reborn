@@ -117,11 +117,12 @@ const rotatePrev = (date: string) => (oldMeta: unknown, prevMeta: unknown) => {
 /** Kun til tests */
 export function resetSaveGuard() { known.clear(); clearConflict(); }
 
-/** id'et for et navngivet gemt spil */
+/** Alle filnavne i samme karriere er søskende, også efter åbning af en kopi. */
+export const saveRoot = (id: string) => id.split('~', 1)[0];
 export function namedSaveId(gameId: string, name: string) {
   const slug = name.trim().toLowerCase().replace(/[^a-z0-9æøåäöü-]+/gi, '-').slice(0, 40);
   // ~prev er reserveret til backuppen. Understregning kan ikke opstå i et almindeligt navn.
-  return `${gameId}~${slug === 'prev' ? '_prev' : slug}`;
+  return `${saveRoot(gameId)}~${slug === 'prev' ? '_prev' : slug}`;
 }
 
 /** (målinger) gemmets trin i konsollen – localStorage['cm0102.ngTrace'] = '1' (scripts/webkit-newgame-raw.mjs) */
@@ -244,39 +245,45 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   if (tr) console.log('ngtrace save: start');
   // (iPhone 24/11 phase=buffer NotReadableError) bytes i sidens hukommelse, ikke en Blob, til lageret (saveStore.ts)
   // (27/11) lige efter en kørsel i dagens arbejder: arbejderens bytes for præcis dette spil (workerSave.ts) – ellers serialiseres her
-  const wparts = await takeWorkerSave(g);
+  const name = opts?.name?.trim();
+  const id = name ? namedSaveId(g.id, name) : g.id;
+  const ownFile = id === g.id;
+  // En anden navngivet kopi må ikke indeholde søsterfilens id. Som ved
+  // saveAsCopy skifter kun det pakkede spil id, ikke det aktive spil.
+  const sibling = !ownFile && g.id.includes('~');
+  const wparts = sibling ? null : await takeWorkerSave(g);
   checkCurrent();
   // (5/12, telefon: Continue → siden genindlæst) på iPhone/svage telefoner i bidder – hele spillets JSON-tekst som én streng (UTF-16, ~2× bytes) ved
   // siden af objekterne var autogemmets hukommelsestop; samme tekst, samme spil
-  const parts = wparts ?? await serializeBytes(g, lowMemMobile());
+  const parts = wparts ?? await serializeBytes(sibling ? { ...g, id, cmCarry: captureCarry() } : g, lowMemMobile());
   if (wparts && saveCheck()) await checkWorkerBytes(g, wparts);
   checkCurrent();
   if (tr) console.log(`ngtrace save: serialiseret ${(gzSize(parts) / 1048576).toFixed(1)} MB`);
-  const name = opts?.name?.trim();
-  const id = name ? namedSaveId(g.id, name) : g.id;
   // gem-vagten: spillets eget gem overskriver aldrig en nyere udgave (en anden fane/enhed har gemt siden); et navngivet gem er spillerens eget valg
-  let seq: number | undefined;
+  let seq = (opts?.listed?.seq ?? 0) + 1;
   let checked: SaveMeta | undefined;
-  if (!name) {
+  if (ownFile) {
     if (saveConflictId() === id) throw new SaveConflictError('local', (await getSaveMeta(id)) ?? meta0);
     const stored = await metaBeforeWrite(id, !!opts?.cloud, checkCurrent, () => rescueOf(g,
       { ...meta0, kind: saveKindOf(g), ext: extOf(g), seq: (known.get(id)?.seq ?? 0) + 1 }, parts, !!opts?.cloud, target));
     checkCurrent();
+    if (name && !sameSave(stored, opts?.listed)) throw new Error('save-changed');
     if (staleWrite(stored, known.get(id), g.date)) { const e = new SaveConflictError('local', stored!); reportSaveConflict(e, id); throw e; }
     checked = stored;
     seq = Math.max(stored?.seq ?? 0, known.get(id)?.seq ?? 0) + 1;
     if (tabLock.current() !== id) tabLock.claim(id);
   }
+  const fileName = name || checked?.name;
   const meta: SaveMeta = {
     id,
     manager: g.manager.name,
     club: g.clubs[g.userClub]?.name ?? '—',
     date: g.date,
     saved: new Date().toISOString(),
-    ...(name ? { name } : {}),
+    ...(fileName ? { name: fileName } : {}),
     kind: saveKindOf(g),
     ext: extOf(g),
-    ...(seq ? { seq } : {}),
+    seq,
   };
   requestPersistentStorage();
   let base = known.get(id);
@@ -287,7 +294,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
     // Navnet må kun erstatte den kopi, der blev vist og bekræftet.
     // Uden en vist kopi er navnet kun ledigt, hvis det stadig ikke findes.
     if (commit && name && !sameSave(commit.stored, opts?.listed)) cancelled = true;
-    if (!cancelled && !name && commit && !sameSave(checked, commit.stored)) {
+    if (!cancelled && ownFile && commit && !sameSave(checked, commit.stored)) {
       // Et manuelt gem og et autogem fra samme spil kan have stået i kø
       // sammen. Fortsæt kun over en udgave, vi selv lige har skrevet.
       const own = known.get(id), latest = commit.stored;
@@ -302,11 +309,11 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
     }
     return !cancelled;
   };
-  const rotate = name ? undefined : rotatePrev(g.date);
+  const rotate = ownFile ? rotatePrev(g.date) : undefined;
   await guardWrite((st) => writeSave(id, parts, meta, st, rotate, canWrite), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud, target), name ? 'idb:save-named' : 'idb:save');
   // Fortsæt kan have afleveret næste dag under oprydningen efter commit.
   // Husk vores eget løbenummer, men aldrig over en genindlæsning (ny base).
-  if (!name && !cancelled && known.get(id) === base) known.set(id, baseOf(meta));
+  if (ownFile && !cancelled && known.get(id) === base) known.set(id, baseOf(meta));
   checkCurrent();
   if (conflict) { const e = new SaveConflictError('local', conflict); reportSaveConflict(e, id); throw e; }
   if (cancelled) throw new Error(name ? 'save-changed' : 'save-game-changed');
@@ -414,7 +421,9 @@ function validGame(game: GameState) {
 }
 
 function validCopy(game: GameState, id: string, date?: string) {
-  return validGame(game) && typeof game.id === 'string' && game.id.length > 0 &&
+  // ~prev er en lagerplads, aldrig et selvstændigt skrivemål. Gendannelse
+  // validerer altid mod den fil, backuppen tilhører.
+  return !id.endsWith(PREV_SUFFIX) && validGame(game) && typeof game.id === 'string' && game.id.length > 0 &&
     (id === game.id || id.startsWith(game.id + '~')) && (!date || game.date === date);
 }
 
@@ -436,7 +445,7 @@ export async function storeSave(meta: SaveMeta, blob: Blob, options?: CloudRead)
   const seq = Math.max(meta.seq ?? 0, local?.seq ?? 0);
   // Gem kun lokale felter, ikke download-URL, enhed eller tvungen overskrivning.
   const { id, club, manager, date, saved } = meta;
-  const m: SaveMeta = { id, club, manager, date, saved, ...(seq ? { seq } : {}) };
+  const m: SaveMeta = { id, club, manager, date, saved, ...(seq ? { seq } : {}), ...(local?.name ? { name: local.name } : {}) };
   let changed = false;
   const canWrite = (commit?: { stored?: SaveMeta }) => {
     if ((commit && stale(commit.stored)) || options?.current?.() === false) changed = true;
@@ -1018,10 +1027,13 @@ export async function loadGame(id: string, onProgress?: (frac: number) => void):
 }
 
 async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgress?: (frac: number) => void) {
-  if (!validGame(g)) return false;
+  if (!validCopy(g, id)) return false;
+  // Ældre navngivne filer og arbejderens bytes kan indeholde grund-id'et.
+  // Lås, gem-vagt, næste autogem og genoptagelse skal alle bruge den valgte fil.
+  g.id = id;
   // gem-vagten bygger videre på præcis det indlæste gem; denne fane tager spillet (en anden fane med samme spil bliver inaktiv)
   known.set(id, base);
-  if (!id.includes('~')) tabLock.claim(id);
+  tabLock.claim(id);
   setGame(g);
   await finishOpening(g);
   rememberLast({ kind: 'local', id });
@@ -1154,8 +1166,9 @@ async function restoreBackup(id: string, blob?: Blob, current?: () => boolean, s
   if (!blob) return false;
   const parts = [await readBlobBytes(blob)];
   const g = await deserializeState(blob);
-  if (g?.id !== id || !validCopy(g, id, restore.backup?.date)) return false;
-  const meta = { ...saveMetaOf(g), seq: (restore.main?.seq ?? 0) + 1 };
+  if (!validCopy(g, id, restore.backup?.date)) return false;
+  g.id = id;
+  const meta = { ...saveMetaOf(g), seq: (restore.main?.seq ?? 0) + 1, ...(restore.main?.name ? { name: restore.main.name } : {}) };
   let changed = false;
   const canWrite = (commit?: SaveCommit) => {
     // Også på samme dato skal spilleren kunne bytte tilbage. En ældre

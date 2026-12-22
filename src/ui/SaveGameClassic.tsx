@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { gs, hasGame } from '../game/state';
 import { getAccount } from '../online/account';
-import { listSaves, namedSaveId, saveGame, type SaveMeta } from '../game/save';
+import { listSaves, namedSaveId, saveGame, saveRoot, type SaveMeta } from '../game/save';
 import { t } from '../i18n';
 import { askConfirm, askNotice } from './confirm';
 import { titleColors, useClassicDialog } from './classic';
@@ -23,7 +23,8 @@ export function SaveGameClassic({ onClose, onSaved }: { onClose: () => void; onS
   const id = g.id;
   useEffect(() => {
     let active = true;
-    void listSaves().then(l => { if (active) setSaves(l.filter(s => s.id === id || s.id.startsWith(id + '~'))); });
+    const root = saveRoot(id);
+    void listSaves().then(l => { if (active) setSaves(l.filter(s => saveRoot(s.id) === root)); });
     return () => { active = false; };
   }, [id, revision]);
   const ok = async () => {
