@@ -166,9 +166,29 @@ async function metaBeforeWrite(id: string, manual: boolean, checkCurrent?: () =>
   }
 }
 
+// Også manuelle og navngivne gem læser samme spil i bidder på telefonen.
+// En genåbnet karriere med samme id er et andet spilobjekt.
+const writes = new WeakMap<GameState, Set<Promise<SaveMeta>>>();
+export function savingNow(g: GameState): Promise<void> | undefined {
+  const active = writes.get(g);
+  // Kun vent på, at spillet er frigivet. Selve resultatet håndteres af
+  // kalderen og storageGuard; kun et gennemført gem kalder noteContinueSaved.
+  if (active?.size) return Promise.allSettled(active).then(() => {});
+}
+
+type SaveOptions = { cloud?: boolean; name?: string };
 /** Gem lokalt (og i skyen: altid ved cloud=true, ellers højst hvert 5. minut) */
-export async function saveGame(opts?: { cloud?: boolean; name?: string }): Promise<SaveMeta> {
+export async function saveGame(opts?: SaveOptions): Promise<SaveMeta> {
   const g = gs();
+  const active = writes.get(g) ?? new Set<Promise<SaveMeta>>();
+  writes.set(g, active);
+  const write = writeGame(g, opts);
+  active.add(write);
+  try { return await write; }
+  finally { active.delete(write); }
+}
+
+async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   // online-spil gemmes på serveren – en lokal kopi ville blive genoptaget i stedet for det rigtige spil
   if (g.humans?.length) throw new Error('online');
   // spillet er åbnet i en anden fane: denne fane gemmer aldrig mere (tabLock.ts)

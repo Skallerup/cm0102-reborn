@@ -72,6 +72,43 @@ describe('saveStore', () => {
       }
     } finally { setGame(null); resetSaveGuard(); vi.restoreAllMocks(); }
   });
+  it.each(['manuelt', 'faneskift'])('telefon: %s gem må læse en hel dag, før Fortsæt går videre', async kind => {
+    const { setGame } = await import('../src/game/state');
+    const { autosaveNow, saveGame, readSave, resetSaveGuard } = await import('../src/game/save');
+    const { runDays } = await import('../src/ui/dayRunner');
+    const id = 'mobile-' + kind;
+    const manual = kind === 'manuelt';
+    const game = {
+      id, date: '2001-10-07', manager: { name: 'Test' }, clubs: {}, players: {}, rng: 42, userClub: 1,
+      fixtures: { 33: { id: 33, home: 1, away: 2, date: '2001-10-08' } }, pendingFixture: manual ? 33 : null,
+      nextId: { news: 1 }, dayDone: false, options: { mode: 'authentic', autosave: !manual },
+    } as unknown as import('../src/game/types').GameState;
+    const commit = Promise.withResolvers<void>(), writing = Promise.withResolvers<void>();
+    vi.spyOn(await import('../src/ui/dbSize'), 'lowMemMobile').mockReturnValue(true);
+    vi.spyOn(await import('../src/game/dayMem'), 'releaseDayMem').mockImplementation(() => {});
+    db.beforeCommit = () => { writing.resolve(); return commit.promise; };
+    let write: Promise<unknown> | undefined;
+    try {
+      setGame(game);
+      if (manual) write = saveGame({ cloud: true });
+      let done = false;
+      const next = runDays({ maxDays: 2, onProgress: () => {
+        // Fanen skjules i browserens pause mellem dagene, efter afterDay.
+        setTimeout(() => { game.pendingFixture = 33; write = autosaveNow(); }, 0);
+      } }).finally(() => { done = true; });
+      await writing.promise;
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(done).toBe(false);
+      commit.resolve();
+      await write;
+      await expect(next).resolves.toEqual({ match: 33 });
+      expect((await readSave(id))?.date).toBe('2001-10-07');
+    } finally {
+      db.beforeCommit = undefined;
+      commit.resolve();
+      vi.restoreAllMocks(); setGame(null); resetSaveGuard();
+    }
+  });
   it('telefon: tavst lager efter en dag bevarer sidste generation og blokerer næste dag, indtil gemmet er færdigt', async () => {
     const { setGame } = await import('../src/game/state');
     const { autosaveNow, flushAutosave, readSave, getSaveMeta, resetSaveGuard } = await import('../src/game/save');

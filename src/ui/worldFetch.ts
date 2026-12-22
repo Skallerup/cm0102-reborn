@@ -25,7 +25,9 @@ export function onFetchProgress(cb: ((got: number, total: number) => void) | nul
 
 // Service workerens NetworkFirst kan allerede have afleveret svarhovedet,
 // når forbindelsen stopper. Brug kun en komplet kopi af præcis samme udgave.
-async function cachedOriginal(url: string, version: OriginalVersion): Promise<Uint8Array | undefined> {
+async function cachedOriginal(url: string, file: string): Promise<Uint8Array | undefined> {
+  const expected = typeof __ORIGINAL_HASHES__ !== 'undefined' && __ORIGINAL_HASHES__[file];
+  if (!expected) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -34,12 +36,10 @@ async function cachedOriginal(url: string, version: OriginalVersion): Promise<Ui
         const length = Number(r.headers.get('content-length'));
         const bytes = new Uint8Array(await r.arrayBuffer());
         if (!r.headers.has('content-encoding') && length && length !== bytes.length) return;
-        // Kontrollér roden og udgaven uden at pakke de store spillerlister
-        // ud to gange. Et afbrudt svar kan godt ende med en indre '}'.
-        const lists = new Set(['players', 'playerFields', 'clubs', 'nations', 'leagues']);
-        const top = jsonTopKeys(bytes, new Set(['kind', 'source']), 0, lists);
-        if (lists.size) return;
-        if (top.kind === 'cm0102' && typeof top.source === 'string' && top.source.match(/3\.9\.6\d/)?.[0] === version) return bytes;
+        // Normal og Maximum har begge source 3.9.60. Kræv præcis filen
+        // fra dette build, også ved gyldig JSON med samme længde og udgave.
+        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+        if (Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') === expected) return bytes;
       }),
       new Promise<undefined>(resolve => { timer = setTimeout(() => resolve(undefined), 5000); }),
     ]);
@@ -48,73 +48,115 @@ async function cachedOriginal(url: string, version: OriginalVersion): Promise<Ui
 }
 
 /** henter en fil som bytes med fremgang og en vagt mod stilstand (ingen bytes i `stallMs` – også før svarets hoved) */
-export async function fetchBytes(url: string, stallMs = DOWNLOAD_STALL_MS): Promise<Uint8Array> {
+export async function fetchBytes(url: string, stallMs = DOWNLOAD_STALL_MS, side?: AbortSignal): Promise<Uint8Array> {
   const ac = new AbortController();
+  const progress = (got: number, total: number) => { if (!side) fetchProgress?.(got, total); };
   let stalled = false, timer: ReturnType<typeof setTimeout> | undefined;
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  const cancel = () => {
+    ac.abort();
+    // Et leveret stream-svar (fx fra service workeren) kan være
+    // uafhængigt af signalet. Slip også den ventende read().
+    void reader?.cancel().catch(() => {});
+  };
   const arm = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      stalled = true; ac.abort();
-      // Et allerede leveret stream-svar (fx fra service workeren) kan
-      // være uafhængigt af signalet. Slip også den ventende read().
-      void reader?.cancel().catch(() => {});
-    }, stallMs);
+    timer = setTimeout(() => { stalled = true; cancel(); }, stallMs);
   };
   const file = url.replace(/^.*\//, '');
   let got = 0, total = 0, status = 0;
   const stallError = () => new Error(`download stalled: ${file} ${got}/${total || '?'} bytes, no data for ${Math.round(stallMs / 1000)} s`);
+  const checkAbort = () => {
+    if (ac.signal.aborted || side?.aborted) throw new DOMException('aborted', 'AbortError');
+  };
+  checkAbort();
+  side?.addEventListener('abort', cancel, { once: true });
   arm();
   try {
     const r = await fetch(url, { signal: ac.signal });
+    checkAbort();
     status = r.status;
     if (!r.ok) throw new Error(`${file}: ${r.status}`);
+    if (r.status === 206 || r.headers.has('content-range')) {
+      void r.body?.cancel().catch(() => {});
+      throw new TypeError('partial response');
+    }
     total = Number(r.headers.get('content-length')) || 0;
     // content-length er den pakkede størrelse, når serveren pakker – tallene er kun til fremgangen
-    if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); fetchProgress?.(b.length, b.length); return b; }
+    const complete = (size: number) => {
+      if (!size || (total && !r.headers.has('content-encoding') && size !== total)) throw new TypeError('incomplete response');
+    };
+    if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); checkAbort(); complete(b.length); progress(b.length, b.length); return b; }
     reader = r.body.getReader();
     const chunks: Uint8Array[] = [];
     for (;;) {
       const { done, value } = await reader.read();
-      if (stalled) throw stallError();
+      checkAbort();
       if (done) break;
       if (!value.length) continue;
-      arm(); chunks.push(value); got += value.length; fetchProgress?.(got, total);
+      arm(); chunks.push(value); got += value.length; progress(got, total);
       // Uden Content-Length er der ingen procentbesked til arbejderens vagt.
       beat();
     }
+    complete(got);
     const out = new Uint8Array(got); let o = 0;
     for (const c of chunks) { out.set(c, o); o += c.length; }
     return out;
   } catch (e) {
     clearTimeout(timer);
-    const disconnected = (status === 0 || status === 200) && e instanceof TypeError;
+    const disconnected = (status === 0 || (status >= 200 && status < 300)) && e instanceof TypeError;
     const version = ORIGINAL_VERSIONS.find(v => originalFile(v) === file || originalFile(v, 'normal') === file);
     if ((stalled || disconnected || status === 407) && version) {
-      const cached = await cachedOriginal(url, version);
-      if (cached) { fetchProgress?.(cached.length, cached.length); return cached; }
+      const cached = await cachedOriginal(url, file);
+      if (cached) { progress(cached.length, cached.length); return cached; }
     }
     if (stalled) throw stallError();
     if (disconnected && (version || file === 'world.json')) throw new Error(`download interrupted: ${file}`, { cause: e });
     throw e;
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer); side?.removeEventListener('abort', cancel); }
+}
+
+// En afbrudt stream uden Content-Length kan lukke normalt med et halvt
+// JSON-objekt. Brug samme lokale reservevej som ved et forbindelsesbrud.
+async function readDatabase<T>(file: string, parse: (bytes: Uint8Array) => T): Promise<T> {
+  const url = `${base()}data/${file}`;
+  const bytes = await fetchBytes(url);
+  try { return parse(bytes); }
+  catch (e) {
+    if (!(e instanceof SyntaxError) && !(e instanceof Error && e.message.startsWith('jsonTopKeys:'))) throw e;
+    if (file !== 'world.json') {
+      const cached = await cachedOriginal(url, file);
+      if (cached) return parse(cached);
+    }
+    throw new Error(`download interrupted: ${file}`, { cause: e });
+  }
 }
 
 export async function fetchOriginalWorld(v: OriginalVersion, size: 'normal' | 'maximum' = 'maximum', perKey = false): Promise<WorldData> {
-  const file = originalFile(v, size);
-  const bytes = await fetchBytes(`${base()}data/${file}`);
-  if (perKey) return jsonTopKeys(bytes, null, 1 << 20) as unknown as WorldData;
-  return JSON.parse(new TextDecoder().decode(bytes)) as WorldData;
+  return readDatabase(originalFile(v, size), bytes => perKey
+    ? jsonTopKeys(bytes, null, 1 << 20) as unknown as WorldData
+    : JSON.parse(new TextDecoder().decode(bytes)) as WorldData);
 }
 
 export async function fetchModernWorld(): Promise<WorldData> {
+  // Samme stilstandsvagt for de to ekstra filer. De hentes parallelt,
+  // men må ikke flytte hovedfilens bjælke eller fortsætte efter dens fejl.
+  const ctl = new AbortController();
+  const extra = async <T>(file: string): Promise<T | null> => {
+    try {
+      const bytes = await fetchBytes(`${base()}data/${file}`, DOWNLOAD_STALL_MS, ctl.signal);
+      return JSON.parse(new TextDecoder().decode(bytes)) as T;
+    } catch { return null; }
+  };
   // world-cm.json (byggescriptet): originalens rå værdier (CMWorld.cmRaw) til originalens logik i ægte tilstand (cmLogic – fx gittermotoren);
   // mangler den (fx uden net og uden cache), bygges spillet uden dem som før
-  const side = fetch(`${base()}data/world-cm.json`).then((r) => (r.ok ? r.json() as Promise<{ cmRaw?: CMWorld['cmRaw'] }> : null)).catch(() => null);
+  const side = extra<Pick<CMWorld, 'cmRaw'>>('world-cm.json');
   // world-cm-staff.json (MODERN_PARITY 13): Staff Search's øvrige ikke-spillere (CMWorld.staffX/clubNames – originalens hukommelse 0x524d70);
   // ikke i offline-cachen – mangler den, får et nyt spil kun spillets egen stab i søgningen
-  const staffSide = fetch(`${base()}data/world-cm-staff.json`).then((r) => (r.ok ? r.json() as Promise<Pick<CMWorld, 'staffX' | 'clubNames'>> : null)).catch(() => null);
-  const w = JSON.parse(new TextDecoder().decode(await fetchBytes(`${base()}data/world.json`))) as WorldData & Partial<CMWorld>;
+  const staffSide = extra<Pick<CMWorld, 'staffX' | 'clubNames'>>('world-cm-staff.json');
+  let w: WorldData & Partial<CMWorld>;
+  try { w = await readDatabase('world.json', bytes => JSON.parse(new TextDecoder().decode(bytes))); }
+  catch (e) { ctl.abort(); throw e; }
   const x = await side;
   if (x?.cmRaw && w.kind === 'cm0102' && !w.cmRaw) w.cmRaw = x.cmRaw;
   const xs = await staffSide;
@@ -183,7 +225,7 @@ export function slimWorld(w: WorldData): WorldData {
  *  (6/12, iPhone: nyt spils forhåndsvisning) `deep`: en værdi (objekt/array) større end `deep` bytes tolkes element for element – ingen tekst på
  *  mere end ét element ad gangen (ratings er 23 MB af Normal-databasens 32 MB). Nyt spils arbejder tolker hele databasen sådan (fetchOriginalWorld
  *  perKey) – med pausen i newGameWorker.ts: WebKit, Normal, forhåndsvisningens top 1038–1092 → 772–784 MB. */
-export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = null, deep = 0, requiredLists?: Set<string>): Record<string, unknown> {
+export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = null, deep = 0): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const dec = new TextDecoder();
   const n = buf.length;
@@ -239,11 +281,6 @@ export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = 
     ws();
     const v0 = i;
     skip();
-    if (requiredLists?.has(key) && buf[v0] === 0x5b && buf[i - 1] === 0x5d) {
-      let a = v0 + 1;
-      while (a < i - 1 && buf[a] <= 0x20) a++;
-      if (a < i - 1) requiredLists.delete(key);
-    }
     if (want && !want.has(key)) continue;
     if (deep > 0 && i - v0 > deep && (buf[v0] === 0x7b || buf[v0] === 0x5b)) { const e = i; i = v0; out[key] = members(); i = e; }
     else out[key] = parse(v0, i);
@@ -255,7 +292,7 @@ export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = 
 export async function fetchSlimWorld(src: { base: 'original' | 'modern'; ver: OriginalVersion; size?: 'normal' | 'maximum'; custom?: unknown; edits: CommunityEdit[] | null }): Promise<WorldData | null> {
   if (src.custom) return null;
   const file = src.base === 'original' ? originalFile(src.ver, src.size) : 'world.json';
-  const top = jsonTopKeys(await fetchBytes(`${base()}data/${file}`), new Set(['kind', 'source', 'season', 'nations', 'leagues', 'clubs', 'playerFields', 'players']));
+  const top = await readDatabase(file, bytes => jsonTopKeys(bytes, new Set(['kind', 'source', 'season', 'nations', 'leagues', 'clubs', 'playerFields', 'players'])));
   const pf = top.playerFields as string[], players = top.players as (string | number)[][];
   const nk = pf.indexOf('nation');
   const o: Record<string, unknown> = {};

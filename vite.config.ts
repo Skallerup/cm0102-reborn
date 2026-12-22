@@ -2,10 +2,14 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { ramBudget } from './scripts/ram-budget.mjs'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+// Kun originalfilernes kontrolsummer til offline-reserven, ikke byggeloggens lokale stier.
+const log = new URL('./scripts/data/world-builds.json', import.meta.url)
+const builds: Record<string, { sha256: string }> = existsSync(log) ? JSON.parse(readFileSync(log, 'utf8')) : {}
+const originalHashes = Object.fromEntries(Object.entries(builds).filter(([file]) => file.startsWith('world-original')).map(([file, info]) => [file, info.sha256]))
 
 // base: roden på Vercel, repo-navnet på GitHub Pages (sættes af workflowet)
 // søgemaskiner: Search Console-verifikation (VITE_GSC_TOKEN) og noindex på kopien på GitHub Pages,
@@ -41,7 +45,7 @@ if (!process.env.CI && process.env.CM_GAME_CACHE === undefined) process.env.CM_G
 
 export default defineConfig({
   // appens version til src/version.ts (uden at hente ændringsloggen på forsiden)
-  define: { __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_SHA__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? '') },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_SHA__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? ''), __ORIGINAL_HASHES__: JSON.stringify(originalHashes) },
   base: process.env.BASE_PATH ?? (process.env.VERCEL ? '/' : '/cm0102-reborn/'),
   plugins: [
     react(),

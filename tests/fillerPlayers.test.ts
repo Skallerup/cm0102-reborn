@@ -108,7 +108,7 @@ describe('fyldspillerne i spillet (original DB, ægte tilstand)', () => {
     const ars = clubId('Arsenal');
     const f = newFixture(FRIENDLY_COMP, g.date, ars, bab.id, 1, { slot: 1 });
     const rep = simulateFixture(f, true, false);
-    const away = rep.players.filter((l) => l.team === 1);
+    const away = rep!.players.filter((l) => l.team === 1);
     expect(away.filter((l) => !l.sub).length).toBe(11);
     expect(away.some((l) => g.players[l.id]?.virtual)).toBe(true);
     cmVirtualClear(g);
@@ -119,7 +119,7 @@ describe('fyldspillerne i spillet (original DB, ægte tilstand)', () => {
     cmVirtualClear(g);
     const f = newFixture(FRIENDLY_COMP, g.date, bab.id, clubId('Man Utd'), 1, { slot: 1 });
     const rep = simulateFixture(f, true, false);
-    const home = rep.players.filter((l) => l.team === 0);
+    const home = rep!.players.filter((l) => l.team === 0);
     expect(home.filter((l) => !l.sub).length).toBe(11);
     expect(home.filter((l) => g.players[l.id]?.virtual).length).toBeGreaterThanOrEqual(9);
     cmVirtualClear(g);

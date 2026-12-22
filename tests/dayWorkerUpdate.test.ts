@@ -4,7 +4,7 @@ const { flush, run, check, state } = vi.hoisted(() => ({
   state: { inactive: false, game: { date: '2001-07-14', options: { autosave: false } } },
   flush: vi.fn(), run: vi.fn(), check: vi.fn(async () => true),
 }));
-vi.mock('../src/game/save', () => ({ flushAutosave: flush, adoptDayGame: (g: typeof state.game) => { state.game = g; } }));
+vi.mock('../src/game/save', () => ({ flushAutosave: flush, savingNow: () => undefined, adoptDayGame: (g: typeof state.game) => { state.game = g; } }));
 vi.mock('../src/game/dayMem', () => ({ releaseDayMem: vi.fn() }));
 vi.mock('../src/game/snapshot', () => ({ serializeBytes: vi.fn(), deserializeState: vi.fn() }));
 vi.mock('../src/game/tabLock', () => ({ tabInactive: () => state.inactive }));
@@ -79,6 +79,53 @@ it('tavst telefonlager frigiver Fortsæt uden at begynde dagen; en senere afslut
     expect(run).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
   } finally { phone.mockRestore(); }
+});
+
+it('telefonen slipper afsluttede dage ved tidligt nyhedsstop, men ikke en ventende kamp eller et nyt spil', async () => {
+  const phone = vi.spyOn(await import('../src/ui/dbSize'), 'lowMemMobile').mockReturnValue(true);
+  const { releaseDayMem } = await import('../src/game/dayMem');
+  const { runDays } = await import('../src/ui/dayRunner');
+  try {
+    const game = Object.assign(state.game, { dayDone: true, pendingFixture: 0 });
+    run.mockResolvedValueOnce({ stop: 'transfer.bidAccepted' });
+    expect(await runDays({ maxDays: 2 })).toEqual({ stop: 'transfer.bidAccepted' });
+    expect(releaseDayMem).toHaveBeenCalledWith(game);
+    game.pendingFixture = 33;
+    run.mockResolvedValueOnce({ match: 33 });
+    await runDays({ maxDays: 2 });
+    game.pendingFixture = 0;
+    run.mockImplementationOnce(async () => { state.game = { ...game }; return { stop: 'gameChanged' }; });
+    await runDays({ maxDays: 2 });
+    expect(releaseDayMem).toHaveBeenCalledOnce();
+  } finally { phone.mockRestore(); }
+});
+
+it.each([1, 2049])('mobil: et tidligere loft på %i sider gælder igen efter en afbrudt beregning', async previous => {
+  const phone = vi.spyOn(await import('../src/ui/dbSize'), 'lowMemMobile').mockReturnValue(true);
+  const { SparseMem, setPagePoolMax, releasePagePool } = await import('../src/game/cmMem');
+  const { runDays } = await import('../src/ui/dayRunner');
+  const reused = () => {
+    releasePagePool();
+    const m = new SparseMem();
+    for (let i = 0; i <= 2048; i++) m.w32(i * 4096, 123);
+    const pages = new Set(m.pageList().map(([, b]) => b));
+    m.release();
+    const n = new SparseMem();
+    for (let i = 0; i <= 2048; i++) n.w32(i * 4096 + 4, 321);
+    const count = n.pageList().filter(([, b]) => pages.has(b)).length;
+    expect(n.pageList().every(([, b]) => b[0] === 0)).toBe(true);
+    n.release();
+    return count;
+  };
+  try {
+    setPagePoolMax(previous);
+    run.mockImplementationOnce(async () => {
+      expect(reused()).toBe(Math.min(previous, 2048));
+      throw new Error('test-afbrydelse');
+    });
+    await expect(runDays({ maxDays: 2 })).rejects.toThrow('test-afbrydelse');
+    expect(reused()).toBe(previous);
+  } finally { releasePagePool(); setPagePoolMax(24000); phone.mockRestore(); }
 });
 
 it('autogem slået fra på telefon: starter straks uden at bestille et gem', async () => {

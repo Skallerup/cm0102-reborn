@@ -35,6 +35,12 @@ const POOL: Uint8Array[] = [];
 let POOL_MAX = 24000;
 /** (hukommelse, iOS 26/11) puljens loft i sider – kun genbrug (en ny side nulstilles altid), så spillet er det samme med ethvert loft */
 export function setPagePoolMax(n: number): void { POOL_MAX = Math.max(0, n | 0); if (POOL.length > POOL_MAX) POOL.length = POOL_MAX; }
+/** Kun ubrugte sider. Bevar også et lavere loft sat af en måling. */
+export function limitPagePool(n: number): () => void {
+  const prev = POOL_MAX;
+  setPagePoolMax(Math.min(n, prev));
+  return () => setPagePoolMax(prev);
+}
 /** exportPages' bidder: højst så mange sider (4 MB) pr. tabel */
 const EXPORT_CHUNK = 1024;
 /** genbrugte andet niveau-tabeller i SparseMem's sidetabel (SparseMem.release) – kun null, før de bruges igen */

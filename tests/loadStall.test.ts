@@ -1,6 +1,7 @@
 // (10/12) "NewGameInterrupted … step worker-start 0 %": hentningen af databasen har fremgang og en tidsgrænse; en første arbejder, der aldrig melder sig, fejler tydeligt
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DOWNLOAD_STALL_MS, fetchBytes, onFetchProgress } from '../src/ui/worldFetch';
+import { createHash } from 'node:crypto';
+import { DOWNLOAD_STALL_MS, fetchBytes, fetchModernWorld, fetchOriginalWorld, fetchSlimWorld, onFetchProgress } from '../src/ui/worldFetch';
 import { FIRST_MESSAGE_MS, isStallText, runPhases } from '../src/ui/startGame';
 import { setBeat } from '../src/game/beat';
 
@@ -10,7 +11,43 @@ const bodyOf = (chunks: Uint8Array[]) => new ReadableStream<Uint8Array>({
 
 describe('fetchBytes', () => {
   const original = (version = '3.9.60') => JSON.stringify({ kind: 'cm0102', source: `Test ${version}`, nations: [{}], leagues: [{}], clubs: [[1]], playerFields: ['nation'], players: [[1]], ratings: { 1: [2] } });
+  const hash = (text: string) => createHash('sha256').update(text).digest('hex');
+  beforeEach(() => {
+    vi.stubGlobal('__ORIGINAL_HASHES__', {
+      'world-original.json': hash(original()),
+      'world-original-normal.json': hash(original().replace('[[1]]', '[[2]]')),
+      'world-original-3968.json': hash(original('3.9.68')),
+    });
+  });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); onFetchProgress(null); setBeat(null); });
+
+  it('moderne spilstart: en tavs stabsfil blokerer ikke databasen, og kun hovedfilen flytter bjælken', async () => {
+    vi.useFakeTimers();
+    const cancel = vi.fn(), progress = vi.fn();
+    onFetchProgress(progress);
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.endsWith('world-cm-staff.json')) return new Response(new ReadableStream({ cancel }));
+      if (url.endsWith('world-cm.json')) return Response.json({ cmRaw: { value: 17 } });
+      return Response.json({ kind: 'cm0102' });
+    });
+    const loading = fetchModernWorld();
+    await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS + 1);
+    expect(await loading).toEqual({ kind: 'cm0102', cmRaw: { value: 17 } });
+    expect(progress).toHaveBeenCalledOnce();
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('fejlet moderne database lukker straks begge igangværende ekstra hentninger', async () => {
+    vi.useFakeTimers();
+    const cancel = vi.fn();
+    vi.stubGlobal('fetch', async (url: string) => url.endsWith('world.json')
+      ? new Response(null, { status: 407 }) : new Response(new ReadableStream({ cancel })));
+    await expect(fetchModernWorld()).rejects.toThrow('world.json: 407');
+    expect(isStallText('world.json: 407')).toBe(true);
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 
   it('langsomme svar uden Content-Length holder arbejderen i live ved reelle bytes', async () => {
     vi.useFakeTimers();
@@ -50,7 +87,7 @@ describe('fetchBytes', () => {
     const fetch = vi.fn(async () => new Response(null, { status: 407 }));
     vi.stubGlobal('fetch', fetch);
     const copy = original('3.9.68');
-    const match = vi.fn(async (key: string) => key === url ? new Response(copy) : undefined);
+    const match = vi.fn(async (key: string) => key === url ? new Response(copy) : new Response(original()));
     vi.stubGlobal('caches', { match });
     expect(new TextDecoder().decode(await fetchBytes(url))).toBe(copy);
     await expect(fetchBytes('/data/world-original-normal.json')).rejects.toThrow('world-original-normal.json: 407');
@@ -60,6 +97,26 @@ describe('fetchBytes', () => {
     }
     expect(isStallText('world-original-3968.json: 407')).toBe(true);
     expect(fetch).toHaveBeenCalledTimes(10);
+  });
+
+  it('forkorter ikke en database til et delsvar, heller ikke ved gyldig JSON eller manglende længde', async () => {
+    const get = vi.fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 206 }))
+      .mockResolvedValueOnce(new Response('{}', { headers: { 'content-length': '600' } }))
+      .mockResolvedValueOnce(new Response(original().slice(0, -1)))
+      .mockResolvedValueOnce(new Response(original().slice(0, -1)))
+      .mockResolvedValueOnce(new Response(original().slice(0, -1)));
+    vi.stubGlobal('fetch', get);
+    const match = vi.fn(async () => new Response(original()));
+    vi.stubGlobal('caches', { match });
+    for (const perKey of [true, false, true]) {
+      expect(await fetchOriginalWorld('3.9.60', 'maximum', perKey)).toEqual(JSON.parse(original()));
+    }
+    const src = { base: 'original', ver: '3.9.60', edits: null } as const;
+    expect((await fetchSlimWorld(src))?.clubs).toEqual([[1]]);
+    match.mockResolvedValueOnce(new Response('{}'));
+    await expect(fetchSlimWorld(src)).rejects.toThrow('download interrupted: world-original.json');
+    expect(get).toHaveBeenCalledTimes(5);
   });
 
   it('stopper også et leveret svar, der ikke reagerer på abortsignalet', async () => {
@@ -77,10 +134,10 @@ describe('fetchBytes', () => {
     const url = '/data/world-original.json';
     const failure = new TypeError('Load failed');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(failure));
-    const match = vi.fn().mockResolvedValueOnce(new Response(original() + '\n', { headers: { 'content-length': '1', 'content-encoding': 'br' } }))
+    const match = vi.fn().mockResolvedValueOnce(new Response(original(), { headers: { 'content-length': '1', 'content-encoding': 'br' } }))
       .mockImplementationOnce(() => new Promise(() => {}));
     vi.stubGlobal('caches', { match });
-    expect(new TextDecoder().decode(await fetchBytes(url))).toBe(original() + '\n');
+    expect(new TextDecoder().decode(await fetchBytes(url))).toBe(original());
     const pending = fetchBytes(url).catch(e => e);
     await vi.advanceTimersByTimeAsync(5001);
     expect(await pending).toMatchObject({ message: 'download interrupted: world-original.json', cause: failure });

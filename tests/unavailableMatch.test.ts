@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import { fixturesOn, indexFixture, setGame } from '../src/game/state';
-import { createLiveMatch, emptyMatchSide, prepareMatch, quickPlayUserMatch, quickReport, resolveUnavailableOpponent, runUntil, tryLiveMatch } from '../src/game/sim';
+import { createLiveMatch, emptyMatchSide, playOverdue, playPendingAsAi, prepareMatch, quickPlayUserMatch, quickReport, resolveUnavailableOpponent, runUntil, simulateFixture, tryLiveMatch } from '../src/game/sim';
 import { intlHooks } from '../src/game/hooks';
 import { cmFrCancel } from '../src/game/cmFriendlyOffers';
 import { emptySlot } from '../src/game/humans';
@@ -42,6 +42,8 @@ it.each([2001, 2026])('%i: tom modstander stopper både hurtigkamp og ferie før
   expect(tryLiveMatch(f)).toEqual({ unavailable: f.away });
   expect(() => createLiveMatch(f)).toThrow('Empty match squad');
   expect(quickReport()).toBeNull();
+  expect(simulateFixture(f)).toBeNull();
+  expect(g.fixtures[f.id]).toBe(f);
   const own = g.tactic;
   g.manager.holiday = {} as never;
   expect(quickPlayUserMatch()).toBeNull();
@@ -64,6 +66,68 @@ it.each(['FRIENDLY', 'RSV'])('%s: aflys kun en stadig tom lokal modstander og fj
   expect(g.pendingFixture).toBeNull();
   expect(g.reports[f.id]).toBeUndefined();
   expect(resolveUnavailableOpponent(f.id)).toBe('none');
+});
+
+it.each(['L', 'FRIENDLY'])('baggrundskamp %s uden gæster: ingen kampmotor, intet resultat og korrekt datoindeks', comp => {
+  const { g, f } = setup(2026, 0, comp);
+  g.pendingFixture = null;
+  g.userClub = 0;
+  expect(simulateFixture(f)).toBeNull();
+  expect(f.result).toBeUndefined();
+  expect(g.reports[f.id]).toBeUndefined();
+  expect(fixturesOn(g.date)).not.toContain(f.id);
+  if (comp === 'L') {
+    expect(f.date > g.date).toBe(true);
+    expect(fixturesOn(f.date)).toContain(f.id);
+  } else expect(g.fixtures[f.id]).toBeUndefined();
+});
+
+it.each(['jobskifte', 'sæsonslut'])('%s: en tom ligakamp flyttes kun én gang uden at blive afgjort', reason => {
+  const { g, f } = setup(2026, 0, 'L');
+  if (reason === 'jobskifte') {
+    g.userClub = 0;
+    playPendingAsAi();
+  } else {
+    g.pendingFixture = null;
+    playOverdue(['L'], null);
+    expect(g.userClub).toBe(1);
+  }
+  expect(g.pendingFixture).toBeNull();
+  expect(g.cmPP).toHaveLength(1);
+  expect(f.date > g.date).toBe(true);
+  expect(fixturesOn(f.date)).toEqual([f.id]);
+  expect(f.result).toBeUndefined();
+  expect(g.reports[f.id]).toBeUndefined();
+});
+
+it('en turné må ikke aflyse en anden managers ventende kamp eller delvist fjerne de andre datoer', () => {
+  const { g, f } = setup(2026);
+  const other = { ...f, id: 45, date: '2026-08-22' };
+  g.fixtures[other.id] = other;
+  indexFixture(other.id, other.date);
+  g.cmFrH = { m: [], t: [{ club: g.userClub, nation: 0, slots: [other, f].map(x => ({ d: x.date, st: 1, opp: x.away })) }] };
+  g.pendingFixture = null;
+  g.humans = [{ ...emptySlot('a', 'Away', 0), userClub: f.away, pendingFixture: f.id }];
+  expect(cmFrCancel(g, { tour: 0 })).toBe('none');
+  for (const x of [other, f]) expect(fixturesOn(x.date)).toContain(x.id);
+  expect(g.cmFrH.t).toHaveLength(1);
+});
+
+it('to afviste forsøg ændrer hverken managerens hold, computerens reserver eller kampens resultat', () => {
+  const { g, f } = setup(2026, 20);
+  const own = prepareMatch(f).home.tactic;
+  g.tactic = { ...own, lineup: [0, ...own.lineup.slice(1)] };
+  const original = structuredClone(g.tactic);
+  for (const p of Object.values(g.players)) if (p.club === f.away) p.reserves = true;
+  intlHooks.ntAway = (_, club) => club === f.away;
+  for (let i = 0; i < 2; i++) {
+    expect(tryLiveMatch(f)).toEqual({ unavailable: f.away });
+    expect(g.tactic).toEqual(original);
+    expect(Object.values(g.players).filter(p => p.club === f.away && p.reserves)).toHaveLength(20);
+    expect(cmFrCancel(g, { fixture: f.id })).toBe('none');
+    expect(g.pendingFixture).toBe(f.id);
+    expect(f.result).toBeUndefined();
+  }
 });
 
 it('venskabskamp: en spiller er blevet klar, mens bekræftelsen var åben', () => {

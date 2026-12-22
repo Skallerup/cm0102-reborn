@@ -308,19 +308,25 @@ export function cmFrTourNations(g: GameState, frNation: (n: number) => readonly 
 
 /** Fixtures' Cancel: 0x5c6570 (en aftalt venskabskamp – kampen slettes, den anden klub får "friendly cancelled"), 0x5c87b0 (et tilbud),
  *  0x5c85d0 (turnéen: kampene og tilbuddene på alle dens datoer) */
-export function cmFrCancel(g: GameState, what: { fixture?: number; match?: string; tour?: number }): 'ok' | 'none' {
+export function cmFrCancel(g: GameState, what: { fixture?: number; match?: string; tour?: number }, emptyOpponent = false): 'ok' | 'none' {
   const st = S(g);
+  const pendingElsewhere = (id: number) => g.humans?.some(h =>
+    h.pid !== g.active && h.pendingFixture === id && !(g.localMp && h.bot));
   if (what.fixture !== undefined) {
     const f = g.fixtures[what.fixture];
     if (!f || f.comp !== FRIENDLY_COMP || f.result || (f.home !== g.userClub && f.away !== g.userClub)) return 'none';
-    if (g.humans?.length && !g.localMp && (g.pendingFixture === f.id || g.humans.some(h => h.pendingFixture === f.id))) return 'none';
+    // Dagens kamp må kun fjernes via resolveUnavailableOpponent efter
+    // genkontrol. Almindelig Cancel gælder kun de kommende kampe.
+    if (pendingElsewhere(f.id)) return 'none';
+    if (emptyOpponent) {
+      if (f.date !== g.date || g.pendingFixture !== f.id || (g.humans?.length && !g.localMp)) return 'none';
+    } else if (f.date <= g.date || g.pendingFixture === f.id) return 'none';
     const other = f.home === g.userClub ? f.away : f.home;
     const H = g.clubs[f.home], A = g.clubs[f.away];
     if (H && A) asOwner(other, () => addNews({ cat: 'match', key: 'cmfr.cancelled', params: { home: H.name, away: A.name, date: f.date } }));
     for (const t of st.t) if (t.club === g.userClub) { const sl = t.slots.find((s) => s.d === f.date && s.opp === other); if (sl) { sl.opp = 0; sl.st = 0; } }
     unindexFixture(f.id, f.date);
     delete g.fixtures[f.id];
-    if (g.pendingFixture === f.id) { g.pendingFixture = null; g.dayDone = true; }
     return 'ok';
   }
   if (what.match !== undefined) {
@@ -332,8 +338,13 @@ export function cmFrCancel(g: GameState, what: { fixture?: number; match?: strin
   if (what.tour !== undefined) {
     const t = st.t[what.tour];
     if (!t || t.club !== g.userClub) return 'none';
+    // Tjek hele turnéen før første sletning. En igangværende kamp må
+    // heller ikke kunne fjernes via en anden managers turnéknap.
+    const fixtures = t.slots.flatMap(s => fixturesOn(s.d)).map(id => g.fixtures[id])
+      .filter(f => f && f.comp === FRIENDLY_COMP && (f.home === t.club || f.away === t.club) && !f.result);
+    if (fixtures.some(f => pendingElsewhere(f.id) || g.pendingFixture === f.id)) return 'none';
+    for (const f of fixtures) { unindexFixture(f.id, f.date); delete g.fixtures[f.id]; }
     for (const s of t.slots) {
-      for (const id of fixturesOn(s.d).slice()) { const f = g.fixtures[id]; if (f && f.comp === FRIENDLY_COMP && (f.home === t.club || f.away === t.club) && !f.result) { unindexFixture(f.id, f.date); delete g.fixtures[f.id]; } }
       st.m = st.m.filter((m) => !(m.org === t.club && m.d === s.d));
     }
     st.t.splice(what.tour, 1);

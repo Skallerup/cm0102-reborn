@@ -63,17 +63,17 @@ describe('venskabskampe som CM 01/02 (original DB, ægte tilstand)', () => {
     expect(g.fixtures[fx!.id]).toBeUndefined();
   });
 
-  it('aflyst venskabskamp på kampdagen efterlader ikke et ventende kamp-id eller et resultat', () => {
+  it('den almindelige Cancel kan ikke gå uden om kontrollen af en ventende kamp', () => {
     const id = -1000000801;
     const pending = g.pendingFixture, done = g.dayDone;
     g.fixtures[id] = { id, comp: FRIENDLY_COMP, date: g.date, home: me, away: small.id, round: 1 };
     g.pendingFixture = id;
     g.dayDone = false;
     try {
-      expect(act({ t: 'cmFrCancel', fixture: id })).toBe('ok');
-      expect(g.pendingFixture).toBeNull();
-      expect(g.dayDone).toBe(true);
-      expect(g.fixtures[id]).toBeUndefined();
+      expect(act({ t: 'cmFrCancel', fixture: id })).toBe('none');
+      expect(g.pendingFixture).toBe(id);
+      expect(g.dayDone).toBe(false);
+      expect(g.fixtures[id]).toBeDefined();
       expect(g.reports[id]).toBeUndefined();
     } finally { g.pendingFixture = pending; g.dayDone = done; delete g.fixtures[id]; }
   });

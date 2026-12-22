@@ -61,6 +61,34 @@ it('gentagen åbningsfejl afviser overskrivning, men tilbyder stadig nødgem', a
   expect(cloud).toHaveBeenCalledOnce();
 });
 
+it('telefon med fuldt lager: Fortsæt frigives efter nødgem, et nyt manuelt gem kan stadig lykkes', async () => {
+  const { runDays } = await import('../src/ui/dayRunner');
+  const { flushForReload, savingNow } = await import('../src/game/save');
+  const g = game();
+  setGame(g);
+  const size = vi.spyOn(await import('../src/ui/dbSize'), 'lowMemMobile').mockReturnValue(true);
+  const run = vi.spyOn(await import('../src/game/sim'), 'runUntil').mockResolvedValue({});
+  const delay = retry.delayMs;
+  retry.delayMs = 0;
+  const cloud = vi.fn(() => true);
+  setCloudHook(cloud);
+  db.read.mockRejectedValue(new DOMException('Encountered full disk while opening backing store for indexedDB.open.', 'QuotaExceededError'));
+  try {
+    scheduleAutosave(10_000);
+    await runDays({ maxDays: 1 });
+    expect(savingNow(g)).toBeUndefined();
+    expect(await flushForReload()).toBe(false);
+    await runDays({ maxDays: 1 });
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(db.read).toHaveBeenCalledTimes(2);
+    expect(db.write).not.toHaveBeenCalled();
+    expect(cloud).toHaveBeenCalledOnce();
+    db.read.mockReset();
+    await saveGame({ cloud: true });
+    expect(db.write).toHaveBeenCalledOnce();
+  } finally { retry.delayMs = delay; size.mockRestore(); run.mockRestore(); }
+});
+
 it('efter genåbning under det andet opslag sendes heller ikke et gammelt nødgem', async () => {
   setGame(game());
   const delay = retry.delayMs;

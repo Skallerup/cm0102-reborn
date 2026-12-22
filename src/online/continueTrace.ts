@@ -134,10 +134,11 @@ export function noteContinueDay(date: string, frac = 1, phase?: string, i?: numb
 /** (6/12) dagens finere trin (game/dayProgress.ts dayStep): navnet står i markøren som 'ph' – ved et hæng ses det sidste trin */
 export function noteContinueStep(step: string): void {
   if (!cur) return;
+  const saving = step === 'autosave' || cur.ph === 'autosave';
   cur.tp = Date.now();
   cur.ph = step;
-  // Overdragelsen kommer lige efter dagsskiftet. En afbrydelse her stod ellers som 'day'.
-  if (step.startsWith('handoff.') || Date.now() - lastWrite > 2000) write();
+  // Overdragelse og ventetid på lager kan komme lige efter dagsskiftet.
+  if (saving || step.startsWith('handoff.') || Date.now() - lastWrite > 2000) write();
 }
 
 /** et gem lykkedes undervejs (game/save.ts) */

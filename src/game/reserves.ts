@@ -69,11 +69,12 @@ export function splitReserves(cid: number) {
 }
 
 /** AI-klubber: mangler førsteholdet folk (skader, karantæner, salg), rykker de bedste reserver op før kampen */
-export function promoteIfShort(cid: number, need = 18) {
+export function promoteIfShort(cid: number, need = 18, promoted?: Player[]) {
   const sq = squad(cid);
   let ok = sq.filter((p) => !p.reserves && !p.injury && p.banned <= 0).length;
   if (ok >= need) return;
   for (const p of sq.filter((x) => x.reserves && !x.injury && x.banned <= 0).sort((a, b) => b.ca - a.ca)) {
+    promoted?.push(p);
     p.reserves = undefined;
     if (++ok >= need) break;
   }

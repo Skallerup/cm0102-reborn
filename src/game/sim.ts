@@ -229,8 +229,12 @@ export function prepareMatch(f: Fixture, userAuto = false): { home: EngineTeam; 
   // "Control Reserve Team" (0x6db8cc → 0x6dbb80): mennesket stiller selv reservesiden op (g.resTactic) – kun de spilleklare bliver, intet fyldes op
   const own = rsv ? [rsvOwn(f.home), rsvOwn(f.away)] : null;
   if (rsv && own) for (const i of [0, 1]) if (own[i]) rsv[i] = rsvOpen(i ? f.away : f.home);
-  const ht = rsv ? own![0] ?? aiTactic(f.home, f.away, true, free(rsv[0])) : tacticFor(f.home, f.away, true, userAuto, f.comp, f);
-  const at = rsv ? own![1] ?? aiTactic(f.away, f.home, false, free(rsv[1])) : tacticFor(f.away, f.home, false, userAuto, f.comp, f);
+  const g = gs(), previous = g.tactic;
+  const others = g.humans?.filter(h => h.pid !== g.active && (h.userClub === f.home || h.userClub === f.away))
+    .map(h => ({ h, tactic: h.tactic }));
+  const promoted: Player[] = [];
+  const ht = rsv ? own![0] ?? aiTactic(f.home, f.away, true, free(rsv[0])) : tacticFor(f.home, f.away, true, userAuto, f, promoted);
+  const at = rsv ? own![1] ?? aiTactic(f.away, f.home, false, free(rsv[1])) : tacticFor(f.away, f.home, false, userAuto, f, promoted);
   const teams = {
     home: engineTeam(f.home, ht, rsv ? new Set(rsv[0].map(p => p.id)) : euroOnly(f.home, f.comp, f)),
     away: engineTeam(f.away, at, rsv ? new Set(rsv[1].map(p => p.id)) : euroOnly(f.away, f.comp, f)),
@@ -238,6 +242,11 @@ export function prepareMatch(f: Fixture, userAuto = false): { home: EngineTeam; 
   // En afvist kampstart kan gentages fra trupskærmen. Den skal ikke tælle
   // som træning eller erstatte sidste kamptrup for nogen af klubberne.
   const ready = emptyMatchSide(teams) === undefined;
+  if (!ready) {
+    g.tactic = previous;
+    for (const { h, tactic } of others ?? []) h.tactic = tactic;
+    for (const p of promoted) p.reserves = true;
+  }
   if (ready && cmFitOn(gs())) { setMatchSquad(f.home, [...ht.lineup, ...ht.bench].filter(Boolean)); setMatchSquad(f.away, [...at.lineup, ...at.bench].filter(Boolean)); }
   // MATCH_PLAYER::setup (0x6eb045): træningen 0x8b1750 for begge kamptrupper (cmTraining.ts; kun den originale database i ægte tilstand).
   // I gittermotoren vælger pick_team 0x6dbc50 (aiTeam.ts) truppen selv – træningen sker dér på motorens 11 + bænk (adapter.ts), ikke på
@@ -350,15 +359,15 @@ export function assistantSelect(t: Tactic, club: number, players: Player[], f: F
     freeKicks: keep(sel.freeKicks) || byXi((p) => p.attrs[10]), corners: keep(sel.corners) || byXi((p) => p.attrs[11]) };
 }
 
-function tacticFor(club: number, opp: number, home: boolean, userAuto: boolean, comp?: string, f?: Fixture): Tactic {
+function tacticFor(club: number, opp: number, home: boolean, userAuto: boolean, f: Fixture, promoted: Player[]): Tactic {
   const g = gs();
-  const only = euroOnly(club, comp, f);
+  const only = euroOnly(club, f.comp, f);
   if (club === g.userClub && g.userClub) return userTactic(userAuto, only, f);
   if (isHumanClub(club)) {
     const o = ownerOf(club);
     if (o) return withHuman(o, () => userTactic(userAuto, only, f));
   }
-  promoteIfShort(club);
+  promoteIfShort(club, 18, promoted);
   const tactic = aiTactic(club, opp, home);
   // Hvis hele den foreslåede ellever er udelukket, kan gittermotorens
   // reservevalg ellers bestå af id'er, der slet ikke er i kamptruppen.
@@ -453,6 +462,13 @@ export function localOpponent(f: Fixture): number | undefined {
   return opp;
 }
 
+function postponeUnplayable(g: GameState, f: Fixture) {
+  cmPPAdd(g, f, f.date);
+  delete f.wx;
+  cmFindNewDate(g, f);
+  cmPlaceFixture(g, f);
+}
+
 /** Efter bekræftelse: kun en tom computer-modstander i dagens lokale kamp.
  * Kontrollér kandidaterne igen uden at træne eller vælge menneskets hold.
  * Reservekampe uden hold udgår som i playReserveMatch. En turneringskamp
@@ -470,13 +486,10 @@ export function resolveUnavailableOpponent(id: number): 'ok' | 'none' {
     const only = matchOnly(opp, f.comp, f);
     if (squad(opp).some(p => (!only || only.has(p.id)) && !p.injury && p.banned <= 0 && (!p.reserves || g.cmPickRes === 1))) return 'none';
     if (f.comp === FRIENDLY_COMP) {
-      if (cmFrCancel(g, { fixture: id }) !== 'ok') return 'none';
+      if (cmFrCancel(g, { fixture: id }, true) !== 'ok') return 'none';
     } else {
       if (!g.comps[f.comp]) return 'none';
-      cmPPAdd(g, f, f.date);
-      delete f.wx;
-      cmFindNewDate(g, f);
-      cmPlaceFixture(g, f);
+      postponeUnplayable(g, f);
     }
   }
   cmVirtualDrop(g, f.home);
@@ -507,9 +520,26 @@ export function tryLiveMatch(f: Fixture, o: { playByPlay?: boolean } = {}): Live
   }, r);
 }
 
-export function simulateFixture(f: Fixture, userAuto = true, commentary = false): MatchReport {
+function skipEmptyFixture(g: GameState, f: Fixture) {
+  if (f.result || g.fixtures[f.id] !== f) return;
+  if (f.comp === FRIENDLY_COMP || f.comp === RSV_COMP) {
+    unindexFixture(f.id, f.date);
+    delete g.fixtures[f.id];
+  } else if (g.comps[f.comp]) postponeUnplayable(g, f);
+  cmVirtualDrop(g, f.home);
+  cmVirtualDrop(g, f.away);
+}
+
+export function simulateFixture(f: Fixture, userAuto = true, commentary = false): MatchReport | null {
   beat(); // (27/11) spilstartens arbejder: hjerteslag (forkørslens kampe – beat.ts)
   const m = prepareMatch(f, userAuto);
+  if (emptyMatchSide(m) !== undefined) {
+    // Baggrundskampe (også efter jobskifte) har ingen kampskærm.
+    // En ventende managers kamp afgøres fortsat fra skærmen.
+    const g = gs();
+    if (g.pendingFixture !== f.id && !g.humans?.some(h => h.pid !== g.active && h.pendingFixture === f.id)) skipEmptyFixture(g, f);
+    return null;
+  }
   const opts = { neutral: m.neutral, needsWinner: m.needsWinner, importance: m.importance, var: m.var, weather: m.weather, aggregate: m.aggregate, finish: m.finish, homeAdv: m.homeAdv, finSlope: m.finSlope, squash: m.squash, squashAtt: m.squashAtt, squashDef: m.squashDef, ease: m.ease, cards: m.cards, corners: m.corners, countBlocked: m.countBlocked, close: m.close, closeSlope: m.closeSlope, onTarget: m.onTarget, offside: m.offside, shotSpread: m.shotSpread, oneOnOneK: m.oneOnOneK, level: m.level, openDamp: m.openDamp, rules: m.rules, pitch: m.pitch, referee: m.referee, subs: maxSubs(), fixtureId: f.id, date: gs().date };
   const rep = commentary
     ? makeMatch(m.home, m.away, { ...opts, commentary: true, aiSubs: [true, true] }, rng).runToEnd()
@@ -1267,7 +1297,7 @@ function* playDayGen(): DayGen<DayResult> {
     dayProg(DAY_AT.matches + (0.99 - DAY_AT.matches) * (fi++ / todays.length), 'matches', fi, todays.length);
     yield;
     const f = g.fixtures[id];
-    if (!f || f.result) continue;
+    if (!f || f.result || f.date !== g.date) continue;
     if ((!isMultiplayer(g) || g.localMp) && g.userClub && (f.home === g.userClub || f.away === g.userClub)) {
       userMatch = f.id;
       continue;
@@ -1324,8 +1354,11 @@ export function playOverdue(compIds: string[], before: string | null, live = fal
   const g = gs();
   if (!compIds.length) return;
   const ids = new Set(compIds);
+  // Sæsonafslutningen har intet datoloft. Den samme udsatte kamp må
+  // ikke flyttes én gang pr. runde i løkken for nye pokal-/playoffkampe.
+  const deferred = new Set<number>();
   const due = () => Object.values(g.fixtures)
-    .filter((f) => ids.has(f.comp) && !f.result && (before === null || f.date < before))
+    .filter((f) => ids.has(f.comp) && !f.result && !deferred.has(f.id) && (before === null || f.date < before))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
   let past = due();
   if (!past.length) return;
@@ -1344,9 +1377,9 @@ export function playOverdue(compIds: string[], before: string | null, live = fal
     for (let pass = 0; pass < 40 && past.length; pass++) {
       let k = 0;
       for (const f of past) {
-        if (f.result) continue;
+        if (f.result || (before !== null && f.date >= before)) continue;
         if (live && ++k % 8 === 0) prerunSubProgress(k / past.length);
-        simulateFixture(f, true, false);
+        if (!simulateFixture(f, true, false)) deferred.add(f.id);
         if (!live) for (const cid of [f.home, f.away]) for (const p of squad(cid)) { const b = keep.get(p.id); if (b) Object.assign(p, b, { cmFit: b.cmFit && structuredClone(b.cmFit) }); }
       }
       past = due();
@@ -1512,6 +1545,8 @@ async function sliceDay(it: DayGen<DayResult>, sliceMs: number, game: GameState)
 
 export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean; untilNews?: boolean; maxDays?: number; autoPlay?: boolean; onProgress?: (date: string) => void; shouldStop?: () => boolean; minOneDay?: boolean; watchDays?: boolean;
   /** (hovedtråden, telefoner) giv browseren plads, når dagen har regnet så mange ms – samme spil (dayProgress.ts) */ sliceMs?: number;
+  /** Efter browserens pause, lige før en ny dag: vent på evt. gem ved faneskift. */
+  beforeDay?: () => Promise<boolean> | undefined;
   /** efter hver færdig dag (før næste): fx telefonens gem (ui/dayRunner.ts) */ afterDay?: () => Promise<void> }): Promise<DayResult> {
   const g = gs();
   let steps = 0;
@@ -1529,6 +1564,8 @@ export async function runUntil(opts: { untilDate?: string; untilMatch?: boolean;
     // (30/11) et klik før første dag er begyndt afbryder først efter den dag (som originalen: dagen i gang færdiggøres) – aldrig 0 dage
     if ((steps > 0 || !opts.minOneDay) && opts.shouldStop?.()) return {};
     if (opts.untilDate && g.date >= opts.untilDate && g.dayDone && !g.pendingFixture) return {};
+    const pending = opts.beforeDay?.();
+    if (pending && (!await pending || !hasGame() || gs() !== g)) return { stop: 'gameChanged' };
     const paused = !g.dayDone && !g.pendingFixture;
     const clubWatch = opts.watchDays && !opts.autoPlay ? (d: string) => watchedDay(d) !== undefined : undefined;
     // slutrundedage (VM/EM …) stopper også – på resultaterne, da landskampene spilles i newDay
@@ -1589,7 +1626,7 @@ export function mpAdvance(): { days: number; reason: string } {
       if (g.humans) botsDaily();
       for (const id of fixturesOn(g.date)) {
         const f = g.fixtures[id];
-        if (!f || f.result || humanFixtures.includes(id)) continue;
+        if (!f || f.result || f.date !== g.date || humanFixtures.includes(id)) continue;
         simulateFixture(f, true, false);
       }
       playReserveDay();
@@ -1620,9 +1657,11 @@ function finishMatchDay() {
   playReserveDay();
   for (const id of fixturesOn(g.date)) {
     const f = g.fixtures[id];
-    if (!f || f.result) continue;
+    if (!f || f.result || f.date !== g.date) continue;
     const human = isHumanClub(f.home) || isHumanClub(f.away);
-    simulateFixture(f, true, human);
+    // Kun værten afslutter den fælles kampdag. En uspillelig kamp, der
+    // ventede på en manager, må ikke efterlades på gårsdagens dato.
+    if (!simulateFixture(f, true, human) && f.date === g.date) skipEmptyFixture(g, f);
   }
   for (const h of g.humans ?? []) withHuman(h.pid, () => { g.pendingFixture = null; });
   g.pendingFixture = null;
@@ -1713,10 +1752,10 @@ function holidayDaily() {
 // (28/11) forkørslens kampe ændrer ikke managerens udtagelse: spillet starter med 442_default uden spillere (newgame.ts cmLoadPreset – originalens
 // startbillede), også når menneskets klub har en kamp før startdatoen (2026/27 med England først og en dansk klub: venskabskampe 5/7 og 9/7 før
 // start 11/7). Før gemte userTactic assistentens elleve fra forkørslen i g.tactic, så holdet var udtaget fra start (e2e/authentic.test).
-const prerunPlay = (f: Fixture): MatchReport => {
+const prerunPlay = (f: Fixture): void => {
   const g = gs();
   const own = g.tactic;
-  try { return simulateFixture(f, true, false); } finally { g.tactic = own; }
+  try { simulateFixture(f, true, false); } finally { g.tactic = own; }
 };
 compHooks.euroCatchUp = (g) => cmEuroCatchUp(g, prerunPlay);
 compHooks.euroPrerunDay = (g, iso) => cmEuroPlayDay(g, iso, prerunPlay);

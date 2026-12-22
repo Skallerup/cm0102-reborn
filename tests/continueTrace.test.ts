@@ -16,6 +16,21 @@ import { continueRunning, endContinue, markContinue, noteContinueDay, noteContin
 
 describe('continueTrace', () => {
   beforeEach(() => { endContinue(); h.ls.clear(); });
+  it('ventetid på lager efter dagsskift skelnes fra et bekræftet gem', () => {
+    markContinue('2001-10-07', false, 'lowMem');
+    noteContinueSaved('2001-10-07');
+    noteContinueDay('2001-10-08');
+    noteContinueStep('autosave');
+    const raw = h.ls.get('cm0102.running')!;
+    noteContinueSaved('2001-10-08');
+    noteContinueStep('day');
+    expect(JSON.parse(h.ls.get('cm0102.running')!)).toMatchObject({ ph: 'day', saved: '2001-10-08' });
+    endContinue();
+    h.ls.set('cm0102.running', raw);
+    const text = readContinueInterrupted(Date.now() + 40_000);
+    expect(text).toContain('(autosave)');
+    expect(text).toContain('saved 2001-10-07');
+  });
   it('skelner en afbrudt overdragelse fra selve dagsberegningen', () => {
     markContinue('2026-07-14', true);
     noteContinueDay('2026-07-15');

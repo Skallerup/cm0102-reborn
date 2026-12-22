@@ -24,6 +24,7 @@ for (let k = 0; k < reps; k++) {
       g.date = f.date;
       if (process.env.LEVELS) { const m = prepareMatch(f); (lv[tier] ??= []).push(matchLevel(m.home, m.away)); }
       const r = simulateFixture(f);
+      if (!r) throw new Error(`Manglende kamptrup: ${f.comp} ${f.id}`);
       (out[tier] ??= []).push([r.stats[0].goals, r.stats[1].goals]);
     }
   }

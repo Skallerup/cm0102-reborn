@@ -16,8 +16,9 @@ import { rng } from '../game/rng';
 import type { DayIn, DayOut, RunOpts } from './dayWorker';
 import type { GameState } from '../game/types';
 import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
-import { adoptDayGame, autosaveNow, flushAutosave } from '../game/save';
+import { adoptDayGame, autosaveNow, flushAutosave, savingNow } from '../game/save';
 import { releaseDayMem } from '../game/dayMem';
+import { limitPagePool } from '../game/cmMem';
 import { tabInactive } from '../game/tabLock';
 import { reportError } from '../online/errors';
 import { decideWorkerFallback, workerErrorWhere } from './workerFallback';
@@ -202,19 +203,37 @@ export class DaySavePending extends Error {
 async function waitForPhoneSave(game: GameState, save: () => Promise<void>): Promise<boolean> {
   const id = game.id;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // Et normalt tomt køtjek skal ikke overskrive beregningens seneste trin.
+  let waiting = false;
+  const trace = setTimeout(() => { waiting = true; noteContinueStep('autosave'); }, 1000);
   try {
     const finished = await Promise.race([
-      save().then(() => true),
+      save().then(async () => {
+        // Et nyt gem kan være begyndt under ventetiden. Start aldrig selv
+        // et nyt forsøg her – heller ikke efter tidsudløb eller fuldt lager.
+        for (let other = savingNow(game); other; other = savingNow(game)) await other;
+        return true;
+      }),
       new Promise<false>(resolve => { timer = setTimeout(() => resolve(false), STALL_MS); }),
     ]);
     if (!hasGame() || gs() !== game || game.id !== id || tabInactive()) return false;
     if (!finished) throw new DaySavePending();
     return true;
-  } finally { clearTimeout(timer); }
+  } finally {
+    clearTimeout(timer);
+    clearTimeout(trace);
+    if (waiting) noteContinueStep('day');
+  }
 }
 async function runMain(opts: Opts): Promise<DayResult> {
   const game = gs();
   const low = lowMemMobile(), save = low && !inSetup() && wantPhoneSave();
+  const beforeDay = low ? () => {
+    const active = savingNow(game);
+    if (active) return waitForPhoneSave(game, () => active);
+  } : undefined;
+  const active = beforeDay?.();
+  if (active && !await active) return { stop: 'gameChanged' };
   if (save) {
     // På telefonen læser gemmet spillet i bidder mellem await. Afslut et
     // bestilt gem, før første dag ændrer det samme spilobjekt og dets dato.
@@ -232,18 +251,27 @@ async function runMain(opts: Opts): Promise<DayResult> {
   DAY_PROGRESS.step = noteContinueStep;
   const wd = stallWatch(() => SLICE_STATS.phase, () => (hasGame() ? gs().date : ''), undefined, () => SLICE_STATS.beat); // (16/12) spillet kan være væk (menu/andet gem), mens vagten stadig tikker/afslutter: aldrig gs() her
   const wdTimer = setInterval(wd.check, 2000);
-  let saved = performance.now(), changed = false;
+  // Som i nyt spil på iPhone: højst 8 MiB ubrugte 4 KiB-sider under
+  // beregningen, ikke op til 94 MiB ved siden af kontrakt- og transferdata.
+  const trim = low && !(globalThis as { __noDayMem?: boolean }).__noDayMem;
+  const restorePool = trim ? limitPagePool(2048) : undefined;
+  let saved = performance.now(), changed = false, released = '';
   const afterDay = low ? async () => {
-    if (!(globalThis as { __noDayMem?: boolean }).__noDayMem) releaseDayMem(gs());
+    if (trim) { releaseDayMem(game); released = game.date; }
     if (!save || performance.now() - saved < 4000) return;
     SLICE_STATS.phase = 'autosave';
     changed = !await waitForPhoneSave(game, autosaveNow);
     saved = performance.now();
   } : undefined;
   try {
-    const result = await runUntil({ ...rest, shouldStop: () => changed || !!rest.shouldStop?.(), sliceMs: MAIN_SLICE_MS, afterDay });
+    const result = await runUntil({ ...rest, shouldStop: () => changed || !!rest.shouldStop?.(), sliceMs: MAIN_SLICE_MS, beforeDay, afterDay });
+    // Vigtig post og fulgte kampdage kan afslutte runUntil før afterDay.
+    // Slip kun en færdig dags data i samme spil, aldrig midt i en kamp.
+    if (trim && !changed && hasGame() && gs() === game && game.dayDone && !game.pendingFixture && released !== game.date) {
+      releaseDayMem(game);
+    }
     return changed ? { stop: 'gameChanged' } : result;
-  } finally { clearInterval(wdTimer); wd.end(); DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined; }
+  } finally { restorePool?.(); clearInterval(wdTimer); wd.end(); DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined; }
 }
 function wantPhoneSave(): boolean {
   const g = gs();

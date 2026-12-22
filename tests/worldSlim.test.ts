@@ -28,6 +28,14 @@ describe('jsonTopKeys', () => {
 });
 
 describe('fetchSlimWorld', () => {
+  it('HTTP 407: kontrollér den rigtige Normal-fil fra big-data mod byggeloggen', async () => {
+    const bytes = readFileSync(FILES.original);
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 407 }));
+    vi.stubGlobal('caches', { match: async () => new Response(bytes) });
+    const slim = await fetchSlimWorld({ base: 'original', ver: '3.9.60', size: 'normal', edits: null });
+    expect(slim?.clubs.length).toBeGreaterThan(0);
+    await expect(fetchSlimWorld({ base: 'original', ver: '3.9.60', size: 'maximum', edits: null })).rejects.toThrow('world-original.json: 407');
+  });
   for (const [base, file] of Object.entries(FILES) as ['original' | 'modern', string][]) {
     it(`${base}: = slimWorld(applyCommunityEdits(databasen))`, async () => {
       const bytes = readFileSync(file);

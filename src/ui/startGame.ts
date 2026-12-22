@@ -311,7 +311,7 @@ export const WORKER_SILENT_FRAC = 0.25;
  *  inden for så mange synlige sekunder; ellers kunne dens script/chunk ikke køre (gammel service worker, tabt hentning) – en klar fejl i stedet for stilhed */
 export const FIRST_MESSAGE_MS = 45000;
 /** er fejlen en hentning/arbejder, der gik i stå uden fejl (spilleren får ui.loadStalled: tjek forbindelsen og genindlæs) */
-const downloadFailed = (s: string): boolean => /download stalled|world-original(?:-normal|-3965|-3968)?\.json: 407\b|^download interrupted: world/i.test(s);
+const downloadFailed = (s: string): boolean => /download stalled|world(?:-original(?:-normal|-3965|-3968)?)?\.json: 407\b|^download interrupted: world/i.test(s);
 export const isStallText = (s: string): boolean => downloadFailed(s) || /no first message/i.test(s);
 export class SilenceGuard {
   /** tavs synlig tid siden sidste besked / al synlig tid siden starten (ms) */
