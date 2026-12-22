@@ -53,7 +53,12 @@ export async function fetchBytes(url: string, stallMs = DOWNLOAD_STALL_MS, side?
   const progress = (got: number, total: number) => { if (!side) fetchProgress?.(got, total); };
   let stalled = false, timer: ReturnType<typeof setTimeout> | undefined;
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  // En hentning kan mangle svar på abort allerede før der findes en
+  // stream at lukke. Frigiv også ventetiden på svarhovedet i det tilfælde.
+  let stop!: (reason: DOMException) => void;
+  const cancelled = new Promise<never>((_, reject) => { stop = reject; });
   const cancel = () => {
+    stop(new DOMException('aborted', 'AbortError'));
     ac.abort();
     // Et leveret stream-svar (fx fra service workeren) kan være
     // uafhængigt af signalet. Slip også den ventende read().
@@ -73,7 +78,7 @@ export async function fetchBytes(url: string, stallMs = DOWNLOAD_STALL_MS, side?
   side?.addEventListener('abort', cancel, { once: true });
   arm();
   try {
-    const r = await fetch(url, { signal: ac.signal });
+    const r = await Promise.race([fetch(url, { signal: ac.signal }), cancelled]);
     checkAbort();
     status = r.status;
     if (!r.ok) throw new Error(`${file}: ${r.status}`);
@@ -86,7 +91,7 @@ export async function fetchBytes(url: string, stallMs = DOWNLOAD_STALL_MS, side?
     const complete = (size: number) => {
       if (!size || (total && !r.headers.has('content-encoding') && size !== total)) throw new TypeError('incomplete response');
     };
-    if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); checkAbort(); complete(b.length); progress(b.length, b.length); return b; }
+    if (!r.body) { const b = new Uint8Array(await Promise.race([r.arrayBuffer(), cancelled])); checkAbort(); complete(b.length); progress(b.length, b.length); return b; }
     reader = r.body.getReader();
     const chunks: Uint8Array[] = [];
     for (;;) {

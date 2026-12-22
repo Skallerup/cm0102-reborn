@@ -220,16 +220,28 @@ const unpackGap = () => { try { const v = localStorage.getItem('cm0102.ngUnpackG
 // (25/11) new URL(..) SKAL stå bogstaveligt i new Worker – ellers bundler Vite ikke arbejderen, men kopierer den rå .ts-fil til assets/, og alle
 // trinenes arbejdere fejlede før første besked (v0.37.0: "NewGameInterrupted … step none", spillet bygget i hovedtråden). Vagt: tests/workerUrls.test.ts
 const newWorker = () => new Worker(new URL('./newGameWorker.ts', import.meta.url), { type: 'module' });
+// Et diagnoseopslag må ikke selv blokere fejlen eller få arbejderens
+// 120 s-vagt til at melde hukommelsesfejl. Grænsen dækker også svarets tekst.
+async function workerProbe<T>(read: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      read(controller.signal),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => { reject(new Error('timeout')); controller.abort(); }, 5000);
+      }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
 /** (25/11) er siden fra en ældre udgivelse? Den udgivne forside peger på et andet hovedscript end siden her (som dayRunner.ts) – null = ukendt */
 async function staleBuild(): Promise<boolean | null> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
-    const html = await (await fetch('/', { cache: 'no-store', signal: controller.signal })).text();
+    const html = await workerProbe(async signal => (await fetch('/', { cache: 'no-store', signal })).text());
     const mine = [...document.querySelectorAll<HTMLScriptElement>('script[type=module][src]')].map((x) => new URL(x.src).pathname);
     const live = [...html.matchAll(/<script[^>]+type="module"[^>]+src="([^"]+)"/g)].map((m) => m[1]);
     return mine.length && live.length ? !live.some((u) => mine.includes(u)) : null;
-  } catch { return null; } finally { clearTimeout(timeout); }
+  } catch { return null; }
 }
 /** (24/11, "NewGameWorkerFailed: worker") arbejderen fejlede uden besked (onerror uden message – typisk et script, der ikke kunne hentes):
  *  fejlteksten får arbejderens nummer og trin, fejlens fil/linje, arbejderscriptets HTTP-status (404 = siden er fra en ældre udgivelse – de gamle
@@ -247,14 +259,11 @@ export async function workerFailure(e: Event | null, where: string, elapsedMs = 
   if (ev?.filename) parts.push(`at ${String(ev.filename).replace(/^.*\/assets\//, '')}:${ev.lineno ?? 0}:${ev.colno ?? 0}`);
   let stale = false;
   if (ev?.filename) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-      const r = await fetch(String(ev.filename), { method: 'HEAD', cache: 'no-store', signal: controller.signal });
+      const r = await workerProbe(signal => fetch(String(ev.filename), { method: 'HEAD', cache: 'no-store', signal }));
       stale = r.status === 404;
       parts.push(`script ${r.status}${stale ? ' (stale build)' : ''}`);
     } catch (x) { parts.push(`script fetch failed (${(x as Error).message?.slice(0, 60) ?? '?'})`); }
-    finally { clearTimeout(timeout); }
   } else if (!died) {
     const st = await staleBuild();
     if (st) stale = true;

@@ -5,13 +5,15 @@ import { isMemoryText, workerFailure } from '../src/ui/startGame';
 describe('workerFailure', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
-  it('et hængende HEAD-opslag må ikke blokere fejlbehandlingen', async () => {
+  it.each([true, false])('et hængende HEAD-opslag må ikke blokere fejlbehandlingen (svar på abort: %s)', async (respond) => {
     vi.useFakeTimers();
     try {
-      vi.stubGlobal('fetch', (_url: string, {signal}: RequestInit) => new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason))));
+      vi.stubGlobal('fetch', (_url: string, {signal}: RequestInit) => new Promise((_, reject) => {
+        if (respond) signal?.addEventListener('abort', () => reject(signal.reason));
+      }));
       const result = workerFailure({ filename: 'https://x/assets/worker.js' } as ErrorEvent, 'start');
       await vi.advanceTimersByTimeAsync(5000);
-      expect((await result).text).toContain('script fetch failed');
+      expect(await Promise.race([result, Promise.resolve('stadig låst')])).toMatchObject({ text: expect.stringContaining('script fetch failed'), stale: false });
       expect(vi.getTimerCount()).toBe(0);
     } finally { vi.useRealTimers(); }
   });

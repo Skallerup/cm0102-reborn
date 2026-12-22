@@ -179,6 +179,24 @@ describe('fetchBytes', () => {
     await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS + 1000);
     expect((await p)!.message).toMatch(/download stalled: world\.json 0\/\? bytes/);
   });
+
+  it('manglende svar på abort før første byte må ikke blokere den lokale kopi', async () => {
+    vi.useFakeTimers();
+    const net = Promise.withResolvers<Response>();
+    const progress = vi.fn();
+    onFetchProgress(progress);
+    vi.stubGlobal('fetch', vi.fn(() => net.promise));
+    const match = vi.fn(async () => new Response(original()));
+    vi.stubGlobal('caches', { match });
+    const result = fetchBytes('/data/world-original.json');
+    await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS + 1);
+    expect(match).toHaveBeenCalledOnce();
+    expect(new TextDecoder().decode(await result)).toBe(original());
+    net.resolve(new Response('sent svar'));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(progress).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });
 
 class SilentWorker {
@@ -190,6 +208,18 @@ class SilentWorker {
 describe('første arbejder uden besked', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('document', { visibilityState: 'visible' }); vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); })); });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it('tavs læsning af forsiden forlænger ikke tidsgrænsen for en tavs arbejder', async () => {
+    vi.stubGlobal('fetch', async () => ({ text: () => new Promise(() => {}) }));
+    const w = new SilentWorker();
+    const result = runPhases({ opts: {} as never }, [undefined], w as unknown as Worker, () => {}).catch(e => e);
+    await vi.advanceTimersByTimeAsync(FIRST_MESSAGE_MS + 10_000);
+    expect(await Promise.race([result, Promise.resolve('stadig låst')])).toMatchObject({
+      message: expect.stringMatching(/no first message/), memory: false, stale: false,
+    });
+    expect(w.dead).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 
   it('fejler tydeligt efter FIRST_MESSAGE_MS (ikke først efter 120 s)', async () => {
     const w = new SilentWorker();
