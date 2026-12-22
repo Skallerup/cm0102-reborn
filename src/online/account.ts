@@ -40,18 +40,36 @@ function setAccount(a: Account | null) {
   window.dispatchEvent(new Event('cm-account'));
 }
 
-async function call<T>(op: string, body?: unknown, method: 'GET' | 'POST' = 'POST'): Promise<T> {
-  const a = getAccount();
+async function call<T>(op: string, body?: unknown, options?: { method: 'GET' | 'POST'; sid: string; signal?: AbortSignal }): Promise<T> {
+  const { method = 'POST', signal, sid = getAccount()?.sid } = options ?? {};
   const r = await fetch(`${API}?op=${op}`, {
-    method,
-    headers: { 'content-type': 'application/json', ...(a ? { authorization: `Bearer ${a.sid}` } : {}) },
+    method, signal,
+    headers: { 'content-type': 'application/json', ...(sid ? { authorization: `Bearer ${sid}` } : {}) },
     body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
   });
+  if (signal?.aborted) throw new Error('account timeout');
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && a) setAccount(null); // sessionen er udløbet eller logget ud andetsteds
+  if (signal?.aborted) throw new Error('account timeout');
+  if (options && sid !== getAccount()?.sid) throw new Error('account changed');
+  if (r.status === 401 && sid && sid === getAccount()?.sid) setAccount(null);
   if (r.status === 409 && (j as { error?: string }).error === 'conflict') throw new CloudConflictError((j as { current: Omit<CloudSave, 'url'> }).current);
   if (!r.ok) throw new Error(String((j as { error?: string }).error ?? r.status));
   return j as T;
+}
+
+/** En tavs skyliste må ikke blokere listen med lokale gem. Fristen dækker
+ * også svarteksten, selv når browseren ignorerer abort. Kun læseopslag. */
+async function readAccount<T>(op: 'saves' | 'me', sid: string): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      call<T>(op, undefined, { method: 'GET', signal: controller.signal, sid }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => { reject(new Error('account timeout')); controller.abort(); }, 10_000);
+      }),
+    ]);
+  } finally { clearTimeout(timer); }
 }
 
 /** Send login-mail (link + 6-cifret kode) */
@@ -100,13 +118,15 @@ export async function deleteAccount(): Promise<void> {
 }
 
 export async function cloudSaves(): Promise<CloudSave[]> {
-  if (!getAccount()) return [];
   return (await cloudSavesAll()).filter((s) => !s.prev && !s.id.endsWith('~prev'));
 }
 /** alle gemte spil i skyen, også de rullende backupper (`<id>~prev`) */
 export async function cloudSavesAll(): Promise<CloudSave[]> {
-  if (!getAccount()) return [];
-  return (await call<{ saves: CloudSave[] }>('saves', undefined, 'GET')).saves;
+  const a = getAccount();
+  if (!a) return [];
+  const { saves } = await readAccount<{ saves: CloudSave[] }>('saves', a.sid);
+  if (!Array.isArray(saves) || saves.some(s => typeof s?.id !== 'string' || typeof s.saved !== 'string' || typeof s.url !== 'string')) throw new Error('invalid cloud list');
+  return saves;
 }
 
 export async function deleteCloudSave(id: string): Promise<void> {
@@ -121,27 +141,28 @@ function deviceName(): string {
 }
 
 /** Upload et gemt spil til skyen (direkte til Vercel Blob) og registrér det på kontoen */
-export async function uploadCloudSave(meta: { id: string; manager: string; club: string; date: string; saved: string; seq?: number; force?: boolean }, blob: Blob): Promise<void> {
-  const a = getAccount();
-  if (!a) return;
-  const uid = await myUid();
+export async function uploadCloudSave(meta: { id: string; manager: string; club: string; date: string; saved: string; seq?: number; force?: boolean }, blob: Blob, sid = getAccount()?.sid): Promise<void> {
+  if (!sid || sid !== getAccount()?.sid) throw new Error('account changed');
+  const uid = await myUid(sid);
   const upload = await blobUpload();
+  if (sid !== getAccount()?.sid) throw new Error('account changed');
   const res = await upload(`saves/${uid}/${meta.id}.json.gz`, blob, {
     access: 'public',
     handleUploadUrl: `${API}?op=upload`,
-    clientPayload: JSON.stringify({ sid: a.sid }),
+    clientPayload: JSON.stringify({ sid }),
     contentType: 'application/gzip',
     multipart: blob.size > 4 * 1024 * 1024,
   });
-  await call('save-commit', { meta, url: res.url, size: blob.size, device: deviceName() });
+  if (sid !== getAccount()?.sid) throw new Error('account changed');
+  await call('save-commit', { meta, url: res.url, size: blob.size, device: deviceName() }, { method: 'POST', sid });
 }
 
 let uidCache: { sid: string; uid: string } | null = null;
-async function myUid(): Promise<string> {
-  const a = getAccount()!;
-  if (uidCache?.sid === a.sid) return uidCache.uid;
-  const r = await call<{ uid: string }>('me', undefined, 'GET');
-  uidCache = { sid: a.sid, uid: r.uid };
+async function myUid(sid: string): Promise<string> {
+  if (uidCache?.sid === sid) return uidCache.uid;
+  const r = await readAccount<{ uid: string }>('me', sid);
+  if (!r.uid) throw new Error('missing account');
+  uidCache = { sid, uid: r.uid };
   return r.uid;
 }
 
@@ -169,8 +190,7 @@ export async function sendGameToDeveloper(note: string, email?: string): Promise
   if (!r.ok) throw new Error('support');
 }
 
-/** En hentet kopi kan erstatte det lokale gem før udpakning. Afvis delsvar
- * og kontrollér antallet af bytes mod det, der blev uploadet. */
+/** Afvis delsvar og kontrollér antallet af bytes før skykopien pakkes ud. */
 export async function downloadCloudSave(s: CloudSave): Promise<Blob> {
   const ac = new AbortController();
   let reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>> | undefined;
@@ -228,8 +248,9 @@ export async function downloadCloudSave(s: CloudSave): Promise<Blob> {
 
 /** Er kontoen tilmeldt opdateringsmails? (null = ikke logget ind eller offline) */
 export async function newsStatus(): Promise<boolean | null> {
-  if (!getAccount()) return null;
-  try { return !!(await call<{ news?: boolean }>('me', undefined, 'GET')).news; } catch { return null; }
+  const a = getAccount();
+  if (!a) return null;
+  try { return !!(await readAccount<{ news?: boolean }>('me', a.sid)).news; } catch { return null; }
 }
 /** Til- eller frameld opdateringsmails (kræver login – e-mailen er bekræftet med koden) */
 export async function setNews(on: boolean, lang: string): Promise<void> {
