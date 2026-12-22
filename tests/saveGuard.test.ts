@@ -198,6 +198,47 @@ describe('gem-vagten', () => {
       expect(upload).toHaveBeenCalledOnce();
     } finally { save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
   });
+  it.each(['pakning', 'skrivefejl', 'anden konflikt', 'spillet ændret'])('Gem som kopi skifter ikke id eller fanelås ved %s', async mode => {
+    const save = await import('../src/game/save');
+    const { gs, setGame, notify } = await import('../src/game/state');
+    const { tabLock } = await import('../src/game/tabLock');
+    const storage = await import('../src/game/storageGuard');
+    const date = '2001-10-07', upload = vi.fn();
+    const active = { ...game(date, 'A'), options: { mode: 'authentic' } } as ReturnType<typeof gs>;
+    db.m.clear();
+    save.setCloudHook(upload);
+    try {
+      setGame(active);
+      tabLock.claim('g');
+      await writeSave('g', fileOf(date, 'B'), meta(date, 2));
+      const current = new save.SaveConflictError('local', meta(date, 2));
+      const next = new save.SaveConflictError('local', meta(date, 3));
+      save.reportSaveConflict(current, 'g');
+      if (mode === 'pakning') Object.assign(active, { cycle: active });
+      if (mode === 'skrivefejl') vi.spyOn(storage, 'guardWrite').mockRejectedValueOnce(new Error('aborted'));
+      if (mode === 'anden konflikt') db.onChunk = () => save.reportSaveConflict(next, 'g');
+      if (mode === 'spillet ændret') db.onChunk = notify;
+      await expect(save.saveAsCopy()).rejects.toThrow();
+      expect(gs().id).toBe('g');
+      expect(tabLock.current()).toBe('g');
+      expect(save.currentConflict(mode === 'anden konflikt' ? next : current)).toBe(true);
+      expect(upload).not.toHaveBeenCalled();
+      expect((await save.readSave('g'))?.manager.name).toBe('B');
+      expect((await sweepSaveChunks(false)).orphans).toBe(0);
+      db.onChunk = undefined;
+      Reflect.deleteProperty(active, 'cycle');
+      const copy = await save.saveAsCopy();
+      expect(gs().id).toBe(copy.id);
+      expect(tabLock.current()).toBe(copy.id);
+      expect(save.saveConflictId()).toBeNull();
+      expect((await save.readSave(copy.id))?.manager.name).toBe('A');
+      expect((await save.readSave('g'))?.manager.name).toBe('B');
+      expect(upload).toHaveBeenCalledOnce();
+    } finally {
+      db.onChunk = undefined;
+      vi.restoreAllMocks(); tabLock.drop(); save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear();
+    }
+  });
   it('Gem som kopi efter en konflikt: arbejderens gamle id må ikke følge med i lokale eller uploadede bytes', async () => {
     const save = await import('../src/game/save');
     const { gs, setGame } = await import('../src/game/state');
@@ -212,7 +253,9 @@ describe('gem-vagten', () => {
       sealWorkerSave();
       const { id } = await save.saveAsCopy();
       expect(id).not.toBe('g');
-      expect((await save.readSave(id))?.id).toBe(id);
+      const copy = await save.readSave(id);
+      expect(copy?.id).toBe(id);
+      expect(copy?.cmCarry).toEqual((await import('../src/game/carry')).captureCarry());
       expect((await deserializeState(upload.mock.calls[0][1])).id).toBe(id);
       expect(db.m.has('meta:g')).toBe(false);
     } finally { dropWorkerSave(); save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }

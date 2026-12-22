@@ -14,7 +14,8 @@ import { gs, getVersion, hasGame, setGame, onGameSwitch, subscribe, addNews, not
 import { splitReserves } from './reserves';
 import { cmCupName, cmLeagueRules, cmPlayoffRules } from './cmCalendar';
 import { cashRound } from './cmTransferBid';
-import { deserializeState, gunzipText, gzSize, readBlobBytes, serializeBytes, serializeState } from './snapshot';
+import { deserializeState, gunzipText, gzSize, readBlobBytes, serializeBytes, serializeState, type GzBytes } from './snapshot';
+import { captureCarry } from './carry';
 import { rng } from './rng';
 import { takeWorkerSave } from './workerSave';
 import { freshStore, guardWrite, handleSaveFailed, handleStorageFull, isIdbInternalError, isStorageProblem, retry, StorageFullError, type SaveRescue } from './storageGuard';
@@ -306,11 +307,15 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   checkCurrent();
   if (conflict) { const e = new SaveConflictError('local', conflict); reportSaveConflict(e, id); throw e; }
   if (cancelled) throw new Error(name ? 'save-changed' : 'save-game-changed');
+  if (tr) console.log('ngtrace save: gemt');
+  return finishSave(meta, parts, target, opts);
+}
+
+function finishSave(meta: SaveMeta, parts: GzBytes, target: CloudTarget, opts?: SaveOptions): SaveMeta {
   // "seneste spil" sættes først, når spillet er gemt (så den aldrig peger på et spil, der ikke findes)
-  rememberLast({ kind: 'local', id });
+  rememberLast({ kind: 'local', id: meta.id });
   noteContinueSaved(meta.date);
   fullUntil = 0;
-  if (tr) console.log('ngtrace save: gemt');
   const sent = target() && cloudHook?.(meta, new Blob(parts), !!opts?.cloud, target, opts?.receipt);
   if (!sent) opts?.receipt?.(false);
   try { window.dispatchEvent(new Event('cm-saved')); } catch { /* ingen window */ }
@@ -1084,13 +1089,32 @@ export async function importSave(file: File): Promise<boolean> {
 
 /** "Gem som kopi": spillet i denne fane fortsætter som et nyt gemt spil (eget id) – den nyere udgave røres ikke */
 export async function saveAsCopy(): Promise<SaveMeta> {
-  const g = gs();
-  const old = g.id;
-  g.id = `${old.split('~')[0]}-c${Date.now().toString(36)}`;
-  clearConflict();
-  known.set(g.id, { seq: 0 });
-  tabLock.claim(g.id);
-  return saveGame({ cloud: true });
+  const g = gs(), old = g.id, selected = conflict, version = getVersion(), target = cloudTarget();
+  const current = () => hasGame() && gs() === g && g.id === old && !previewInfo() && !tabInactive() &&
+    !IN_DAY.on && version === getVersion() && selected === conflict && (!selected || selected.current());
+  if (g.humans?.length || !current()) throw new Error('save-game-changed');
+  return trackWrite(g, async () => {
+    // Nyt kort id giver også plads til ~ og 40 tegn i skyens felt på 60.
+    // Kun topniveauet kopieres. packCarry ser kun det aktive spil, så
+    // medtag modulernes tilstand her uden at skifte id på det aktive spil.
+    const id = `save-${Date.now().toString(36)}-c${Math.random().toString(36).slice(2, 6)}`;
+    const meta = { ...saveMetaOf(g), id, seq: 1 };
+    const parts = await serializeBytes({ ...g, id, cmCarry: captureCarry() }, lowMemMobile());
+    let cancelled = false;
+    const canWrite = (commit?: SaveCommit) => {
+      if (!current() || commit?.stored) cancelled = true;
+      return !cancelled;
+    };
+    await guardWrite(st => writeSave(id, parts, meta, st, undefined, canWrite), true,
+      rescueOf(g, meta, parts, true, target), 'idb:save-copy', { keepBackups: true });
+    if (cancelled || !current()) throw new Error('save-changed');
+    g.id = id;
+    known.set(id, baseOf(meta));
+    tabLock.claim(id);
+    clearConflict();
+    requestPersistentStorage();
+    return finishSave(meta, parts, target, { cloud: true });
+  });
 }
 
 /** Den lokale rullende backup (`<id>~prev`) af spillet – eller undefined */
