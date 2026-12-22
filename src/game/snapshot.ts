@@ -20,11 +20,48 @@ export function gzConcat(p: GzBytes): ArrayBuffer {
   for (const b of p) { out.set(b, o); o += b.byteLength; }
   return out.buffer;
 }
-async function readAll(r: ReadableStream<Uint8Array<ArrayBuffer>>): Promise<GzBytes> {
+const READ_STALL_MS = 60_000;
+
+/** Gzip læser og skriver samtidig. Når begge sider står stille, må hverken
+ * den ventende skrivning eller lukningen holde gemmekøen låst. */
+async function compress(feed: (write: (bytes: Uint8Array<ArrayBuffer>) => Promise<void>) => Promise<void>): Promise<GzBytes> {
+  const cs = new CompressionStream('gzip');
+  const rd = cs.readable.getReader(), w = cs.writable.getWriter();
   const parts: GzBytes = [];
-  const rd = r.getReader();
-  for (;;) { const { done, value } = await rd.read(); if (done) break; if (value?.byteLength) parts.push(value); }
-  return parts;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  let timeout!: () => void;
+  const stalled = new Promise<never>((_, reject) => { timeout = () => reject(new Error(`gzip: stalled ${READ_STALL_MS} ms`)); });
+  const reset = () => {
+    clearTimeout(timer);
+    timer = setTimeout(timeout, READ_STALL_MS);
+  };
+  const drain = async () => {
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done || stopped) return;
+      if (value.byteLength) { parts.push(value); reset(); }
+    }
+  };
+  const send = async () => {
+    await feed(async bytes => {
+      if (stopped) throw new SaveAbortedError();
+      await w.write(bytes);
+      if (stopped) throw new SaveAbortedError();
+      reset();
+    });
+    if (!stopped) await w.close();
+  };
+  try {
+    reset();
+    await Promise.race([Promise.all([drain(), send()]), stalled]);
+    return parts;
+  } catch (e) {
+    stopped = true;
+    void rd.cancel(e).catch(() => {});
+    void w.abort(e).catch(() => {});
+    throw e;
+  } finally { clearTimeout(timer); }
 }
 
 export async function gzipText(text: string): Promise<Blob> {
@@ -39,19 +76,14 @@ export async function gzipTextBytes(text: string): Promise<GzBytes> {
   const STEP = 1 << 20;
   const end = (o: number) => { let e = Math.min(text.length, o + STEP); if (e < text.length) { const c = text.charCodeAt(e - 1); if (c >= 0xd800 && c <= 0xdbff) e++; } return e; };
   if (typeof CompressionStream === 'undefined') return [enc.encode(text)];
-  const cs = new CompressionStream('gzip');
-  const out = readAll(cs.readable);
-  const w = cs.writable.getWriter();
-  try {
+  return compress(async write => {
     for (let o = 0; o < text.length;) {
       const e = end(o);
-      await w.write(enc.encode(text.slice(o, e)));
+      await write(enc.encode(text.slice(o, e)));
       o = e;
       if (o < text.length) await yieldUi();
     }
-    await w.close();
-  } catch (e) { void w.abort(e).catch(() => {}); void out.catch(() => {}); throw e; }
-  return out;
+  });
 }
 
 /** (hukommelse, iPhone 24/11) Præcis samme tekst som JSON.stringify(v), men i bidder: almindelige objekter/arrays i op til `depth` niveauer skrives
@@ -98,19 +130,14 @@ const yieldTask = (): Promise<void> => (typeof MessageChannel === 'undefined' ? 
 export async function gzipChunks(chunks: Iterable<string>, abort?: () => boolean): Promise<GzBytes> {
   const enc = new TextEncoder();
   if (typeof CompressionStream === 'undefined') return [...chunks].map((c) => enc.encode(c));
-  const cs = new CompressionStream('gzip');
-  const out = readAll(cs.readable);
-  const w = cs.writable.getWriter();
-  let buf: string[] = [], n = 0;
-  try {
+  return compress(async write => {
+    let buf: string[] = [], n = 0;
     for (const c of chunks) {
       buf.push(c); n += c.length;
-      if (n >= 1 << 20) { beat(); if (abort) { await yieldTask(); if (abort()) throw new SaveAbortedError(); } await w.write(enc.encode(buf.join(''))); buf = []; n = 0; }
+      if (n >= 1 << 20) { beat(); if (abort) { await yieldTask(); if (abort()) throw new SaveAbortedError(); } await write(enc.encode(buf.join(''))); buf = []; n = 0; }
     }
-    if (buf.length) await w.write(enc.encode(buf.join('')));
-    await w.close();
-  } catch (e) { void w.abort(e).catch(() => {}); void out.catch(() => {}); throw e; }
-  return out;
+    if (buf.length) await write(enc.encode(buf.join('')));
+  });
 }
 
 /** (hukommelse, Android/Safari 26/11 "NewGameInterrupted … step unpack") Samme værdi som JSON.parse(tekst), men teksten fødes i bidder: beholdere
@@ -229,11 +256,22 @@ export class JsonStreamParser {
   }
 }
 
+// Også signaturen læses fra en Blob, inden der er en stream at afbryde.
+function readWithLimit<T>(pending: Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const tm = setTimeout(() => reject(new Error(`parseJsonBlob: read stalled ${READ_STALL_MS} ms`)), READ_STALL_MS);
+    pending.then(r => { clearTimeout(tm); resolve(r); }, e => { clearTimeout(tm); reject(e); });
+  });
+}
+async function isGzip(blob: Blob): Promise<boolean> {
+  const head = new Uint8Array(await readWithLimit(blob.slice(0, 2).arrayBuffer()));
+  return head[0] === 0x1f && head[1] === 0x8b;
+}
+
 /** et gemt spils bytes (gzip-JSON eller ren JSON) tolket som JSON.parse(gunzipText(blob)) – men strømmende (JsonStreamParser): kun én bid af
  *  teksten ad gangen; gzip-bytes læses direkte fra blob'en */
 export async function parseJsonBlob(blob: Blob, depth = 2, onRead?: (frac: number) => void): Promise<unknown> {
-  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
-  const gz = head[0] === 0x1f && head[1] === 0x8b;
+  const gz = await isGzip(blob);
   // Gzip gemmer det udpakkede antal bytes sidst (ISIZE). Kun et vink til
   // bjælken: hverken læsning, validering eller allokering afhænger af det.
   let total = gz ? 0 : blob.size, bytes = 0, last = performance.now();
@@ -243,14 +281,9 @@ export async function parseJsonBlob(blob: Blob, depth = 2, onRead?: (frac: numbe
   const dec = new TextDecoder();
   const p = new JsonStreamParser(depth);
   const rd = stream.getReader();
-  // (26/11) aldrig vente for evigt: svarer læsningen ikke inden for READ_STALL_MS (en bid er ~64 KB), afbrydes den med en fejl
-  const read = () => new Promise<ReadableStreamReadResult<Uint8Array>>((resolve, reject) => {
-    const tm = setTimeout(() => reject(new Error(`parseJsonBlob: read stalled ${READ_STALL_MS} ms`)), READ_STALL_MS);
-    rd.read().then((r) => { clearTimeout(tm); resolve(r); }, (e) => { clearTimeout(tm); reject(e); });
-  });
   try {
     for (;;) {
-      const { done, value } = await read();
+      const { done, value } = await readWithLimit(rd.read());
       if (done) break;
       beat();
       const t = dec.decode(value, { stream: true });
@@ -271,11 +304,9 @@ export async function parseJsonBlob(blob: Blob, depth = 2, onRead?: (frac: numbe
   onRead?.(1);
   return parsed;
 }
-const READ_STALL_MS = 60_000;
 
 export async function gunzipText(blob: Blob): Promise<string> {
-  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
-  if (head[0] !== 0x1f || head[1] !== 0x8b) return blob.text();
+  if (!await isGzip(blob)) return blob.text();
   const stream = blob.stream().pipeThrough(new DecompressionStream('gzip'));
   return new Response(stream).text();
 }

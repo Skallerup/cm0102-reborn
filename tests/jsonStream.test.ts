@@ -1,7 +1,7 @@
 // snapshot.ts JsonStreamParser/parseJsonBlob: samme værdi som JSON.parse, uanset hvor teksten deles i bidder (nyt spil/indlæsning pakkes ud i
 // bidder – hukommelse 26/11)
-import { describe, expect, it } from 'vitest';
-import { gzipChunks, jsonChunks, JsonStreamParser, parseJsonBlob } from '../src/game/snapshot';
+import { describe, expect, it, vi } from 'vitest';
+import { gunzipText, gzipChunks, gzipTextBytes, jsonChunks, JsonStreamParser, parseJsonBlob } from '../src/game/snapshot';
 
 let seed = 12345;
 const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
@@ -23,6 +23,67 @@ function feedSplit(text: string, depth: number, split: () => number): unknown {
   return p.end();
 }
 const same = (a: unknown, b: unknown) => expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+
+describe('stilstand under læsning og pakning af gem', () => {
+  it('tavs filsignatur frigiver læseren, og et sent svar starter ikke en ny udpakning', async () => {
+    vi.useFakeTimers();
+    try {
+      const late = Promise.withResolvers<ArrayBuffer>();
+      const blob = new Blob(['{"date":"2001-10-07"}']);
+      const stream = vi.spyOn(blob, 'stream');
+      const slice = vi.spyOn(blob, 'slice').mockReturnValueOnce(Object.assign(new Blob(), { arrayBuffer: () => late.promise }));
+      const pending = parseJsonBlob(blob).catch(e => e);
+      await vi.advanceTimersByTimeAsync(60_001);
+      expect(await Promise.race([pending, Promise.resolve('låst')])).toMatchObject({ message: expect.stringContaining('stalled') });
+      slice.mockRestore();
+      late.resolve(new ArrayBuffer(2));
+      await vi.advanceTimersByTimeAsync(1);
+      expect(stream).not.toHaveBeenCalled();
+      expect(await parseJsonBlob(blob)).toEqual({ date: '2001-10-07' });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it.each(['write', 'close', 'read'])('tavs gzip under %s giver aldrig et delvist gem', async stop => {
+    vi.useFakeTimers();
+    const cancel = vi.fn();
+    const hang = () => new Promise<void>(() => {});
+    vi.stubGlobal('CompressionStream', class {
+      readable = new ReadableStream({ start(c) { c.enqueue(Uint8Array.of(31, 139)); }, cancel });
+      writable = new WritableStream({ write: stop === 'write' ? hang : undefined, close: stop === 'close' ? hang : undefined });
+    });
+    try {
+      const pending = (stop === 'write' ? gzipChunks(['{}']) : gzipTextBytes('{}')).catch(e => e);
+      await vi.advanceTimersByTimeAsync(60_001);
+      expect(await Promise.race([pending, Promise.resolve('låst')])).toMatchObject({ message: expect.stringContaining('stalled') });
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.unstubAllGlobals(); vi.useRealTimers(); }
+    expect(await gunzipText(new Blob(await gzipTextBytes('nyt forsøg')))).toBe('nyt forsøg');
+  });
+
+  it('grænsen gælder stilstand, ikke den samlede tid til pakning', async () => {
+    vi.useFakeTimers();
+    const wait = () => new Promise<void>(resolve => setTimeout(resolve, 40_000));
+    vi.stubGlobal('CompressionStream', class {
+      readable = new ReadableStream({
+        async start(c) {
+          await wait(); c.enqueue(Uint8Array.of(1));
+          await wait(); c.enqueue(Uint8Array.of(2));
+          await wait(); c.close();
+        },
+      });
+      writable = new WritableStream({ write: wait, close: wait });
+    });
+    try {
+      const result = gzipChunks(['{}']);
+      const check = expect(result).resolves.toEqual([Uint8Array.of(1), Uint8Array.of(2)]);
+      await vi.advanceTimersByTimeAsync(120_001);
+      await check;
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.unstubAllGlobals(); vi.useRealTimers(); }
+  });
+});
 
 describe('JsonStreamParser', () => {
   it('samme værdi som JSON.parse – tilfældige værdier, alle dybder og bidstørrelser', () => {
