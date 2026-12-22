@@ -1,4 +1,8 @@
 # CM Reborn – udgivelseslog
+- 2026-12-22 – Skudt live (v0.48.223): Fanelås: brug kanal og lager ved afvist adgang. Beskyt aktive spor ved afvist låseopslag og genoptag tidsmåling efter tilbageknappen.
+- 2026-12-22 – Skudt live (v0.48.223): Sæsontest: openVacancies i begge databaser. Registrér faktiske klubskift efter jobvalg og dagsskift.
+- 2026-12-22 – Skudt live (v0.48.223): Gendannelse: kontrollér aktiv karriere, hovedgem og backup under skrivelåsen. Bevar backup ved kvotefejl og adskil gendannelsens upload fra næste gem.
+- 2026-12-22 – Skudt live (v0.48.223): Kontrollér den viste Blob-URL mod kontoens aktuelle liste før sletning. Fjern kun tilhørende mærket backup i samme HDEL.
 - 2026-12-22 – Skudt live (v0.48.222): Fasthold konto gennem pakning og kø, kvittér kun konkret upload og fjern gamle skykonflikter. Beskyt navngivne kopier, kopi-id og tilbagebytning. Afvis ufuldstændige karrierer før skift og afgræns valgfrit stadionopslag. Chromium og WebKit, begge databaser: 2444e9eec44b og 658a9e50a067.
 - 2026-12-22 – Skudt live (v0.48.221): Opstart og dagarbejder: del fem sekunders frist for tavse sprogpakker. Forsinket sprogfil bevarer klubvalg uden genindlæsning. Seks browserforløb i Chromium og WebKit.
 - 2026-12-22 – Skudt live (v0.48.221): Konto og gem: sessionsbundet skyliste, kø, kvittering, åbning og sletning. Tjek lokal generation under skrivelåsen. To faner i begge startskærme og profilen; Chromium og WebKit.

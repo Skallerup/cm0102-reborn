@@ -9,6 +9,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.223',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis browseren afviser en fanelås, kan du fortsætte med at spille. En aktiv fane bliver heller ikke meldt som et afbrudt spil ved et afvist låseopslag.", en: "You can keep playing if the browser denies a tab lock. A failed lock check no longer reports an active tab as an interrupted game." },
+      { da: "I vores sæsontest søger en ledig manager nu de job, der vises i spillet. Testen tæller kun faktiske ansættelser.", en: "In our season test, an unemployed manager now applies for vacancies shown in the game. The test only counts actual appointments." },
+      { da: "Når du gendanner en backup, skifter spillet først karriere, når kopien er gemt. Kun den valgte backup får lov at overskrive en nyere udgave i skyen.", en: "When you restore a backup, the game switches careers only after the copy has been saved. Only the selected backup can overwrite a newer cloud save." },
+      { da: "Hvis en anden enhed har erstattet et gem i skyen, skal du vælge den nye kopi, før den kan slettes.", en: "If another device has replaced a cloud save, you need to select the new copy before deleting it." },
+    ],
+  },
+  {
     version: '0.48.222',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
