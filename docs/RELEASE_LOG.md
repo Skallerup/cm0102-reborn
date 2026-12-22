@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-22 – Skudt live (v0.48.225): Hold navngivne kopier og fanelåse adskilt. Kontrollér lokal spildato og generation ved automatisk skyvalg, afvent bekræftet skysletning og beskyt fortsat brugte filer. Del mobilpakning under Fortsæt op med kontrol af spilversion.
 - 2026-12-22 – Skudt live (v0.48.224): Konfliktkopi skifter først id og fanelås efter commit. Bevar fulde sky-id’er, selvstændige Prev og refererede filer. Kontrollér skyens generation ved genoptagelse og spil-id under Fortsæt; frigiv køen ved fejl i overtagelsen.
 - 2026-12-22 – Skudt live (v0.48.223): Fanelås: brug kanal og lager ved afvist adgang. Beskyt aktive spor ved afvist låseopslag og genoptag tidsmåling efter tilbageknappen.
 - 2026-12-22 – Skudt live (v0.48.223): Sæsontest: openVacancies i begge databaser. Registrér faktiske klubskift efter jobvalg og dagsskift.

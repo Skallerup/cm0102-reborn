@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.225',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når du åbner en navngivet kopi, gemmer du videre i den uden at overskrive det oprindelige spil. En ældre skykopi vælges ikke længere bare på grund af uret på en anden enhed. Afvises sletning i skyen, beholder du både dit lokale spil og sikkerhedskopien. På telefoner med begrænset hukommelse er pauserne ved autogem under Fortsæt kortere.", en: "When you open a named copy, you now keep saving to that copy without overwriting the original. A different device clock no longer makes an older cloud save take priority. If cloud deletion fails, your local save and backup are kept. Autosaves during Continue cause shorter pauses on low-memory phones." },
+    ],
+  },
+  {
     version: '0.48.224',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
