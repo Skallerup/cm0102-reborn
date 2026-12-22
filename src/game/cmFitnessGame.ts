@@ -317,11 +317,15 @@ export function cmSetupLoans(g: GameState): number {
   // (scripts/build-preseason.mts – datoerne skubbet fra 2001/02-uret til spillets) under databasens år, som startskaderne
   if (!(cmActive(g) || (cmLogic(g) && g.cmCal === 1)) || g.draft) return 0;
   const list = CM_SETUP_LOANS[g.dbVersion ?? ((g.dbYear ?? 0) >= 2020 ? String(g.dbYear) : '3.9.60')] ?? [];
-  const moved: Player[] = [];
+  // Indekset genbygges først efter alle startlån. squad() filtrerer dem,
+  // der allerede er rejst, fra, men har endnu ikke de ankomne i sit indeks.
+  const arrivals = new Map<number, number>();
+  let moved = 0;
   for (const [id, to, start, end] of list) {
     const p = g.players[id], club = g.clubs[to];
     if (!p || !club || !p.club || p.club === to) continue;
-    if (squad(to).filter((x) => !x.virtual).length >= 50) continue;               // 0x8bf466: 0x53c590 < 0x32
+    const added = arrivals.get(to) ?? 0;
+    if (squad(to).filter((x) => !x.virtual).length + added >= 50) continue;       // 0x8bf466: 0x53c590 < 0x32
     if (p.loan) continue;                                                         // 0x8bf47c: 0x4cf6d0
     if (start > g.date || end < g.date) continue;                                 // 0x8bf4a8 / 0x8bf4e2
     if (!p.contract) continue;                                                    // 0x8bf504: 0x4cf5a0
@@ -335,11 +339,11 @@ export function cmSetupLoans(g: GameState): number {
     p.club = to;
     if (!cmNumbersOn(g)) p.number = pickNumber(p, to, p.number);
     cmPermitMove(g, p, to);
-    moved.push(p);
+    if (!p.virtual) arrivals.set(to, added + 1);
+    moved++;
   }
-  if (!moved.length) return 0;
-  rebuildIndexes();
-  return moved.length;
+  if (moved) rebuildIndexes();
+  return moved;
 }
 
 /** forkørslens Injury-trin (0x5cc850 → 0x62b7b0 ved tidspunkt 2) – spillerlisten og stabens antal fra cmFitNewGame */
