@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.228',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Ved en afbrydelse under Fortsæt eller Nyt spil knyttes fejlrapporten nu til den version, der kørte før genstarten.", en: "If Continue Game or New Game is interrupted, the report now identifies the version running before the restart." },
+    ],
+  },
+  {
     version: '0.48.227',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
