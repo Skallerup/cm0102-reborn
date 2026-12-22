@@ -1,11 +1,12 @@
 // Gemt spil som bidder af ArrayBuffer (WebKit afbryder Blob-puts uden årsag): rundtur, gammelt Blob-format, afbrudt gem ødelægger ikke det forrige, fasen meldes.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= { addEventListener() {}, removeEventListener() {}, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) }; });
-const db = vi.hoisted(() => ({ m: new Map<string, unknown>(), failOn: null as null | ((k: string) => unknown), maxBatch: Infinity, setFails: false, batchOnly: false }));
+const db = vi.hoisted(() => ({ m: new Map<string, unknown>(), failOn: null as null | ((k: string) => unknown), maxBatch: Infinity, setFails: false, batchOnly: false, beforeCommit: undefined as undefined | (() => Promise<void>) }));
 vi.mock('idb-keyval', () => ({
   get: async (k: string) => db.m.get(k),
   set: async (k: string, v: unknown) => { if (db.setFails && k.startsWith('savec:')) throw Object.assign(new Error('quota'), { name: 'QuotaExceededError', code: 22 }); if (db.failOn) { const r = db.failOn(k); if (r !== undefined) throw r; } db.m.set(k, v); },
   setMany: async (es: [string, unknown][]) => {
+    if (db.beforeCommit && es.some(([k]) => k.startsWith('save:'))) await db.beforeCommit();
     if (es.filter(([k]) => k.startsWith('savec:')).length > db.maxBatch) throw Object.assign(new Error('quota'), { name: 'QuotaExceededError', code: 22 });
     for (const [k] of es) if (db.failOn) { const r = db.failOn(k); if (r !== undefined) throw r; }
     for (const [k, v] of es) db.m.set(k, v);
@@ -26,6 +27,95 @@ const chunksOf = (id: string) => [...db.m.keys()].filter((k) => k.startsWith(`sa
 
 describe('saveStore', () => {
   beforeEach(() => { db.m.clear(); db.failOn = null; db.maxBatch = Infinity; db.setFails = false; resetSaveStore(); });
+  it.each(['iPhone', 'Android'])('%s: afbryd Fortsæt før første dag og efter 12 gemte dage, og læs sidste hele generation', async device => {
+    const { setGame, gs } = await import('../src/game/state');
+    const { scheduleAutosave, flushAutosave, readSave, getSaveMeta, resetSaveGuard } = await import('../src/game/save');
+    const { runDays } = await import('../src/ui/dayRunner');
+    const { IN_DAY } = await import('../src/game/dayProgress');
+    const sim = await import('../src/game/sim');
+    const size = await import('../src/ui/dbSize');
+    const low = size.lowMemMobile;
+    vi.spyOn(size, 'lowMemMobile').mockImplementation(() => low(device, 5, device === 'Android' ? 4 : undefined));
+    vi.spyOn(await import('../src/game/dayMem'), 'releaseDayMem').mockImplementation(() => {});
+    let ms = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => ms);
+    const date = (i: number) => `2001-10-${String(i + 1).padStart(2, '0')}`;
+    const id = 'mobile-' + device;
+    const game = { id, date: date(0), manager: { name: 'Test' }, clubs: {}, players: {}, fixtures: {}, rng: 42, options: { mode: 'authentic' } } as import('../src/game/types').GameState;
+    // Kun dagens beregning er syntetisk. Brug den rigtige gemmekø, gzip,
+    // manifest og genlæsning med testens isolerede lager.
+    let days = 0;
+    vi.spyOn(sim, 'runUntil').mockImplementation(async opts => {
+      for (let i = 1; i <= days; i++) {
+        gs().date = date(i);
+        ms += 5000;
+        await opts.afterDay!();
+      }
+      IN_DAY.on = true;
+      try {
+        gs().date = date(days + 1);
+        scheduleAutosave();
+        await flushAutosave(); // tabt fane midt i den næste dag
+      } finally { IN_DAY.on = false; }
+      return { stop: 'gameChanged' };
+    });
+    try {
+      setGame(game);
+      scheduleAutosave(10_000);
+      for (days of [0, 12]) {
+        await runDays({ maxDays: 13 });
+        setGame(null);
+        const saved = await readSave(id);
+        expect(saved?.date).toBe(date(days));
+        expect(await getSaveMeta(id)).toMatchObject({ date: date(days), seq: days + 1 });
+        setGame(saved);
+      }
+    } finally { setGame(null); resetSaveGuard(); vi.restoreAllMocks(); }
+  });
+  it('telefon: tavst lager efter en dag bevarer sidste generation og blokerer næste dag, indtil gemmet er færdigt', async () => {
+    const { setGame } = await import('../src/game/state');
+    const { autosaveNow, flushAutosave, readSave, getSaveMeta, resetSaveGuard } = await import('../src/game/save');
+    const { runDays, DaySavePending } = await import('../src/ui/dayRunner');
+    const sim = await import('../src/game/sim');
+    const id = 'mobile-late-commit';
+    const game = { id, date: '2001-10-07', manager: { name: 'Test' }, clubs: {}, players: {}, fixtures: {}, rng: 42, options: { mode: 'authentic' } } as import('../src/game/types').GameState;
+    const commit = Promise.withResolvers<void>(), writing = Promise.withResolvers<void>();
+    vi.spyOn(await import('../src/ui/dbSize'), 'lowMemMobile').mockReturnValue(true);
+    vi.spyOn(await import('../src/game/dayMem'), 'releaseDayMem').mockImplementation(() => {});
+    const run = vi.spyOn(sim, 'runUntil').mockImplementation(async opts => {
+      game.date = '2001-10-08';
+      await vi.advanceTimersByTimeAsync(5000);
+      await opts.afterDay!();
+      game.date = '2001-10-09';
+      return {};
+    });
+    try {
+      setGame(game);
+      await autosaveNow();
+      db.beforeCommit = () => { writing.resolve(); return commit.promise; };
+      vi.useFakeTimers();
+      const next = () => runDays({ maxDays: 2 }).catch(e => e);
+      const first = next();
+      await writing.promise;
+      await vi.advanceTimersByTimeAsync(60_001);
+      expect(await first).toBeInstanceOf(DaySavePending);
+      expect((await readSave(id))?.date).toBe('2001-10-07');
+      expect(await getSaveMeta(id)).toMatchObject({ seq: 1 });
+      const retry = next();
+      await vi.advanceTimersByTimeAsync(60_001);
+      expect(await retry).toBeInstanceOf(DaySavePending);
+      expect(run).toHaveBeenCalledOnce();
+      commit.resolve();
+      await flushAutosave();
+      expect((await readSave(id))?.date).toBe('2001-10-08');
+      expect(await getSaveMeta(id)).toMatchObject({ seq: 2 });
+      expect(game.date).toBe('2001-10-08');
+    } finally {
+      db.beforeCommit = undefined;
+      commit.resolve();
+      vi.useRealTimers(); vi.restoreAllMocks(); setGame(null); resetSaveGuard();
+    }
+  });
   it.each([false, true])('åbningsfejl udløser ét genforsøg uden at ofre backup (vedvarende: %s)', async permanent => {
     const save = (v: number) => writeSave('g', [bytes(64, v)], { v }, undefined, () => v === 2);
     await save(1);

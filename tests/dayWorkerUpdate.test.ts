@@ -1,13 +1,13 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const { flush, run, check, state } = vi.hoisted(() => ({
-  state: { game: { date: '2001-07-14', options: { autosave: false } } },
+  state: { inactive: false, game: { date: '2001-07-14', options: { autosave: false } } },
   flush: vi.fn(), run: vi.fn(), check: vi.fn(async () => true),
 }));
 vi.mock('../src/game/save', () => ({ flushAutosave: flush, adoptDayGame: (g: typeof state.game) => { state.game = g; } }));
 vi.mock('../src/game/dayMem', () => ({ releaseDayMem: vi.fn() }));
 vi.mock('../src/game/snapshot', () => ({ serializeBytes: vi.fn(), deserializeState: vi.fn() }));
-vi.mock('../src/game/tabLock', () => ({ tabInactive: () => false }));
+vi.mock('../src/game/tabLock', () => ({ tabInactive: () => state.inactive }));
 vi.mock('../src/game/sim', () => ({ runUntil: run }));
 vi.mock('../src/game/state', () => ({
   gs: () => state.game,
@@ -21,6 +21,7 @@ vi.mock('../src/ui/versionCheck', () => ({ newBuildAvailable: check }));
 beforeEach(() => {
   vi.resetModules();
   vi.resetAllMocks();
+  state.inactive = false;
   state.game = { date: '2001-07-14', options: { autosave: false } };
   vi.stubGlobal('Worker', class {
     addEventListener() {}
@@ -40,6 +41,55 @@ it('Continue efter udgivelse: stop uden nedbrud, også ved endnu et tryk, og kø
   expect(flush).toHaveBeenCalled();
   expect(run).not.toHaveBeenCalled();
   expect(check).toHaveBeenCalledTimes(1);
+});
+
+it.each(['spil', 'fane'])('skift af %s under telefonens første gem stopper den gamle Fortsæt-kørsel', async skift => {
+  const size = await import('../src/ui/dbSize');
+  const phone = vi.spyOn(size, 'lowMemMobile').mockReturnValue(true);
+  try {
+    const { runDays } = await import('../src/ui/dayRunner');
+    state.game.options.autosave = true;
+    flush.mockImplementationOnce(async () => {
+      if (skift === 'spil') state.game = { ...state.game };
+      else state.inactive = true;
+    });
+    expect(await runDays({ maxDays: 1 })).toEqual({ stop: 'gameChanged' });
+    expect(flush).toHaveBeenCalledOnce();
+    expect(run).not.toHaveBeenCalled();
+  } finally { phone.mockRestore(); }
+});
+
+it('tavst telefonlager frigiver Fortsæt uden at begynde dagen; en senere afslutning starter den ikke af sig selv', async () => {
+  const phone = vi.spyOn(await import('../src/ui/dbSize'), 'lowMemMobile').mockReturnValue(true);
+  try {
+    const { runDays, DaySavePending } = await import('../src/ui/dayRunner');
+    vi.useFakeTimers();
+    state.game.options.autosave = true;
+    let finish!: () => void;
+    flush.mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve; }));
+    const result = runDays({ maxDays: 1 }).catch(e => e);
+    await vi.advanceTimersByTimeAsync(60_001);
+    expect(await Promise.race([result, Promise.resolve('venter')])).toBeInstanceOf(DaySavePending);
+    finish();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(run).not.toHaveBeenCalled();
+    flush.mockResolvedValueOnce(undefined);
+    run.mockResolvedValueOnce({});
+    await runDays({ maxDays: 1 });
+    expect(run).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally { phone.mockRestore(); }
+});
+
+it('autogem slået fra på telefon: starter straks uden at bestille et gem', async () => {
+  const phone = vi.spyOn(await import('../src/ui/dbSize'), 'lowMemMobile').mockReturnValue(true);
+  try {
+    const { runDays } = await import('../src/ui/dayRunner');
+    run.mockResolvedValueOnce({});
+    await runDays({ maxDays: 1 });
+    expect(flush).not.toHaveBeenCalled();
+    expect(run).toHaveBeenCalledOnce();
+  } finally { phone.mockRestore(); }
 });
 
 it.each(['forside', 'version'])('et tavst opslag (%s) låser ikke Fortsæt', async key => {

@@ -4,10 +4,11 @@ import { dbSizeAfterInterrupt, readDbSize } from '../ui/dbSize';
 import { APP_VERSION } from '../version';
 import { rankingAvailable } from './rank';
 import { previewInfo } from '../game/state';
-import { reloadOnce } from '../ui/lazyLoad';
+import { handlePreloadError, reloadOnce } from '../ui/lazyLoad';
 import { markNewGame as markNew, readInterrupted } from './newGameTrace';
 import { readContinueInterrupted } from './continueTrace';
 import { activeTraces, CREATING, RUNNING } from './traceOwner';
+import { browserError } from './browserError';
 export { noteNewGameStep } from './newGameTrace';
 
 /** et nyt spil begynder/er færdigt (markør + spor, online/newGameTrace.ts) */
@@ -22,7 +23,7 @@ const IGNORE = /^Error: online$|ResizeObserver loop|Script error\.?$|chrome-exte
 export function reportError(err: unknown, extra?: string) {
   // admin-preview af en spillers spil: fejlen står i konsollen – den skal ikke tælle som en spillers fejl
   if (import.meta.env.DEV || !rankingAvailable() || previewInfo()) return;
-  const e = err instanceof Error ? err : new Error(String((err as { message?: string })?.message ?? err));
+  const e = browserError(err);
   // fuld disk er allerede vist for spilleren og meldt én gang (game/storageGuard.ts) – ikke igen fra window-handlerne
   if (e.name === 'StorageFullError') return;
   const msg = `${e.name}: ${e.message}`.slice(0, 300);
@@ -65,10 +66,10 @@ export function newGameInterrupted(): boolean {
 export function dismissNewGameInterrupted() { interrupted = false; }
 
 export async function startErrorReport() {
-  window.addEventListener('vite:preloadError', (ev) => { if (reloadOnce('preloadError')) ev.preventDefault(); });
+  window.addEventListener('vite:preloadError', handlePreloadError);
   window.addEventListener('unhandledrejection', (ev) => { if (STALE.test(String((ev.reason as Error)?.message ?? ev.reason))) reloadOnce('staleImport'); });
-  window.addEventListener('error', (ev) => reportError(ev.error ?? ev.message));
-  window.addEventListener('unhandledrejection', (ev) => reportError(ev.reason));
+  window.addEventListener('error', (ev) => reportError(browserError(ev.error ?? ev.message, ev)));
+  window.addEventListener('unhandledrejection', (ev) => reportError(ev.reason, ev.reason?.stack ? undefined : '\nunhandledrejection'));
   const active = await activeTraces();
   if (active.has(CREATING)) interrupted = false;
   else newGameInterrupted();

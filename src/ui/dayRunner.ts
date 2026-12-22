@@ -16,7 +16,7 @@ import { rng } from '../game/rng';
 import type { DayIn, DayOut, RunOpts } from './dayWorker';
 import type { GameState } from '../game/types';
 import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
-import { adoptDayGame, autosaveNow } from '../game/save';
+import { adoptDayGame, autosaveNow, flushAutosave } from '../game/save';
 import { releaseDayMem } from '../game/dayMem';
 import { tabInactive } from '../game/tabLock';
 import { reportError } from '../online/errors';
@@ -194,7 +194,32 @@ export function runDays(opts: Opts): Promise<DayResult> {
  *  ~40 ms (sim.ts sliceDay – samme spil), så siden reagerer, og fremdriftsbjælken følger dagens faser som i arbejderen. På telefonerne gemmes
  *  der desuden efter hver færdig dag (højst hvert 4. sekund), så en genindlæsning eller en dræbt fane ikke taber dagene. */
 export const MAIN_SLICE_MS = 40;
+// Afbryd kun ventetiden. Gemmet kan stadig læse spillet i bidder, så der
+// må hverken regnes videre eller startes en ny dag ved tidsudløb.
+export class DaySavePending extends Error {
+  name = 'DaySavePending';
+}
+async function waitForPhoneSave(game: GameState, save: () => Promise<void>): Promise<boolean> {
+  const id = game.id;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const finished = await Promise.race([
+      save().then(() => true),
+      new Promise<false>(resolve => { timer = setTimeout(() => resolve(false), STALL_MS); }),
+    ]);
+    if (!hasGame() || gs() !== game || game.id !== id || tabInactive()) return false;
+    if (!finished) throw new DaySavePending();
+    return true;
+  } finally { clearTimeout(timer); }
+}
 async function runMain(opts: Opts): Promise<DayResult> {
+  const game = gs();
+  const low = lowMemMobile(), save = low && !inSetup() && wantPhoneSave();
+  if (save) {
+    // På telefonen læser gemmet spillet i bidder mellem await. Afslut et
+    // bestilt gem, før første dag ændrer det samme spilobjekt og dets dato.
+    if (!await waitForPhoneSave(game, flushAutosave)) return { stop: 'gameChanged' };
+  }
   const { onFrac, ...rest } = opts;
   let last = 0, lastPhase = '';
   const frac = (f: number, phase: DayPhase, i?: number, n?: number) => {
@@ -207,16 +232,17 @@ async function runMain(opts: Opts): Promise<DayResult> {
   DAY_PROGRESS.step = noteContinueStep;
   const wd = stallWatch(() => SLICE_STATS.phase, () => (hasGame() ? gs().date : ''), undefined, () => SLICE_STATS.beat); // (16/12) spillet kan være væk (menu/andet gem), mens vagten stadig tikker/afslutter: aldrig gs() her
   const wdTimer = setInterval(wd.check, 2000);
-  let saved = performance.now();
-  const low = lowMemMobile(), save = low && wantPhoneSave();
+  let saved = performance.now(), changed = false;
   const afterDay = low ? async () => {
     if (!(globalThis as { __noDayMem?: boolean }).__noDayMem) releaseDayMem(gs());
     if (!save || performance.now() - saved < 4000) return;
-    await autosaveNow();
+    SLICE_STATS.phase = 'autosave';
+    changed = !await waitForPhoneSave(game, autosaveNow);
     saved = performance.now();
   } : undefined;
   try {
-    return await runUntil({ ...rest, sliceMs: MAIN_SLICE_MS, afterDay });
+    const result = await runUntil({ ...rest, shouldStop: () => changed || !!rest.shouldStop?.(), sliceMs: MAIN_SLICE_MS, afterDay });
+    return changed ? { stop: 'gameChanged' } : result;
   } finally { clearInterval(wdTimer); wd.end(); DAY_PROGRESS.cb = undefined; DAY_PROGRESS.step = undefined; }
 }
 function wantPhoneSave(): boolean {

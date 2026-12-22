@@ -6,7 +6,7 @@ import { t } from '../i18n';
 import { notifyUser } from './notify';
 import { allowSelfReload, creatingNewGame } from '../online/newGameTrace';
 import { autoReloadGuard, hardReload, markSelfReload, takeReloadSlot } from './lazyLoad';
-import { newBuildAvailable, remoteVersionSeen, CHECK_GAP_MS } from './versionCheck';
+import { newBuildAvailable, recentlyConfirmedUpdate, remoteVersionSeen, CHECK_GAP_MS } from './versionCheck';
 import { runUpdate, verifyAfterReload, type SwLike } from './swUpdate';
 
 let pending: ((reload?: boolean) => Promise<void>) | null = null;
@@ -101,6 +101,7 @@ export function UpdateToast() {
   // (5/12) diagnose: hvorfor vises beskeden (ejeren: bliver ved på iPhone/Chrome)? Meldes én gang pr. session til admin-fejlloggen.
   useEffect(() => {
     if (!ready || creating || !(pending || stale)) return;
+    if (stale && recentlyConfirmedUpdate()) return;
     try { if (sessionStorage.getItem('cm-toast-diag')) return; sessionStorage.setItem('cm-toast-diag', '1'); } catch { /* privat */ }
     void (async () => {
       let remote = '';

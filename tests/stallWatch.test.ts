@@ -4,7 +4,7 @@ const sent: string[] = [];
 vi.mock('../src/online/errors', () => ({ reportError: (e: Error) => { sent.push(e.message); } }));
 const { stallWatch, resetStallReports, STALL_PAGE_MAX, STALL_GAP_MS, notePageHidden } = await import('../src/ui/dayRunner');
 
-import { dayBeat, DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
+import { dayBeat, dayProg, DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
 describe('dayBeat (fremdrift pr. spiller under contractManager)', () => {
   it('bjælken stiger jævnt, trinnets navn bevares, og hænge-vagten ser liv', () => {
     const seen: [number, string, number | undefined, number | undefined][] = [];
@@ -28,6 +28,25 @@ describe('dayBeat (fremdrift pr. spiller under contractManager)', () => {
 });
 describe('stallWatch', () => {
   beforeEach(() => { sent.length = 0; resetStallReports(); });
+  it('64 sekunder fordelt på 32 kampe er fremdrift, men én fastlåst kamp meldes stadig', () => {
+    let t = 0;
+    const watch = () => stallWatch(() => SLICE_STATS.phase, () => '2001-10-13', () => t, () => SLICE_STATS.beat);
+    const running = watch();
+    for (let i = 1; i <= 32; i++) {
+      dayProg(0.8 + (i - 1) * 0.19 / 32, 'matches', i, 32);
+      running.check();
+      t += 2000;
+    }
+    SLICE_STATS.phase = 'reserves';
+    running.end();
+    expect(sent).toEqual([]);
+    const stuck = watch();
+    dayProg(0.8, 'matches', 1, 32);
+    stuck.check();
+    t += 64_000;
+    stuck.end();
+    expect(sent).toEqual(['ContinueStalled: matches 2001-10-13 64s+']);
+  });
   it('melder ét langsomt trin med den samlede tid, når trinnet er slut – kun én gang pr. kørsel', () => {
     let t = 0, step = 'contractManager', date = '2002-12-30';
     const wd = stallWatch(() => step, () => date, () => t);

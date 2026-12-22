@@ -3,7 +3,7 @@
 import { createGame, newGamePhaseGroups, setNewGameProgress, type NewGameOptions, type WorldData } from '../game/newgame';
 import type { GameState, Lang } from '../game/types';
 import { gs, setGame, setSetupGame } from '../game/state';
-import { getLang } from '../i18n';
+import { getLang, t } from '../i18n';
 import { setWorkerMessageError } from './workerMessageError';
 import type { CMWorld } from '../game/data/cm0102';
 import type { ConvertReport } from '../game/cmConvert';
@@ -86,10 +86,19 @@ export interface StartWorld { src: WorldSrc; slim: WorldData; worker: Worker | n
 // Kun den aktuelle spilstart: fejlede både indlæsning og første opstart, skal
 // Take Control ikke sende en tredje stor kopi til en utilgængelig arbejder.
 const localStarts = new WeakSet<StartWorld>();
-export async function openStartWorld(db: Db, ver: OriginalVersion, size: DbSize = 'maximum'): Promise<StartWorld | null> {
+export async function openStartWorld(db: Db, ver: OriginalVersion, size: DbSize = 'maximum', signal?: AbortSignal): Promise<StartWorld | null> {
   const src = await startWorldSrc(db, ver, size);
+  if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
   if (!src) return null;
-  const local = async (): Promise<StartWorld> => { const full = await worldOfSrc(src); return { src, slim: full, worker: null, full }; };
+  const local = async (): Promise<StartWorld> => {
+    try {
+      const full = await worldOfSrc(src);
+      return { src, slim: full, worker: null, full };
+    } catch (e) {
+      if (downloadFailed((e as Error)?.message ?? '')) throw new Error(t('ui.loadStalled'));
+      throw e;
+    }
+  };
   if (typeof Worker === 'undefined') return local();
   let loader: Worker | undefined;
   try {
@@ -100,7 +109,10 @@ export async function openStartWorld(db: Db, ver: OriginalVersion, size: DbSize 
     const guard = new SilenceGuard();
     let heard = false;
     let dog: ReturnType<typeof setInterval>;
+    let abort: () => void;
     const slim = await new Promise<WorldData>((resolve, reject) => {
+      abort = () => reject(new DOMException('aborted', 'AbortError'));
+      signal?.addEventListener('abort', abort, { once: true });
       dog = setInterval(() => {
         if (guard.check() || (!heard && guard.quiet > FIRST_MESSAGE_MS)) reject(new Error(`worker load: ${heard ? 'no further messages' : 'no first message'}`));
       }, 5000);
@@ -114,7 +126,10 @@ export async function openStartWorld(db: Db, ver: OriginalVersion, size: DbSize 
       setWorkerMessageError(w, () => reject(new Error('worker load: messageerror')));
       // (22/11) uden `keep` behøves kun listerne – arbejderen tolker ikke hele databasen (worldFetch.ts fetchSlimWorld)
       w.postMessage({ type: 'load', src, slimOnly: !keep } satisfies LoadJob);
-    }).finally(() => clearInterval(dog));
+    }).finally(() => {
+      clearInterval(dog);
+      signal?.removeEventListener('abort', abort);
+    });
     w.onmessage = null; w.onerror = null; w.onmessageerror = null;
     // (hukommelse, iPhone 22/11) indlæsningens arbejder lukkes, når listerne er sendt: dens heap har JSON-tolkningens affald (svarets tekst, den
     // tolkede database), og den midlertidige verdens første trin oven i den gav nyt-spil-forløbets top (WebKit, Normal: 1,05–1,24 GB). Spillets
@@ -124,6 +139,12 @@ export async function openStartWorld(db: Db, ver: OriginalVersion, size: DbSize 
     return { src, slim, worker: w };
   } catch (e) {
     loader?.terminate();
+    // Nyt databasevalg eller tilbage til menuen. Den gamle arbejder skal
+    // ikke fortsætte med at hente og tolke en hel verden i hovedtråden.
+    if (signal?.aborted) throw e;
+    // Hentningen har allerede prøvet den lokale cache. En gentagelse i
+    // hovedtråden kan ellers koste endnu 45 s og en hel ekstra database.
+    if (downloadFailed((e as Error)?.message ?? '')) throw new Error(t('ui.loadStalled'));
     console.warn('Databasen i en Worker fejlede – i hovedtråden', e);
     return local();
   }
@@ -290,7 +311,8 @@ export const WORKER_SILENT_FRAC = 0.25;
  *  inden for så mange synlige sekunder; ellers kunne dens script/chunk ikke køre (gammel service worker, tabt hentning) – en klar fejl i stedet for stilhed */
 export const FIRST_MESSAGE_MS = 45000;
 /** er fejlen en hentning/arbejder, der gik i stå uden fejl (spilleren får ui.loadStalled: tjek forbindelsen og genindlæs) */
-export const isStallText = (s: string): boolean => /download stalled|no first message/i.test(s);
+const downloadFailed = (s: string): boolean => /download stalled|world-original(?:-normal|-3965|-3968)?\.json: 407\b|^download interrupted: world/i.test(s);
+export const isStallText = (s: string): boolean => downloadFailed(s) || /no first message/i.test(s);
 export class SilenceGuard {
   /** tavs synlig tid siden sidste besked / al synlig tid siden starten (ms) */
   quiet = 0; active = 0;
@@ -372,7 +394,9 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
             };
           } catch { /* valgfri forvarmning; prøv ved selve skiftet */ }
         }
-        if (m.type === 'beat') { /* hjerteslag (src/game/beat.ts) – kun vagten */ }
+        // Arbejderen sender kun hjerteslag fra reelt arbejde. Lad også
+        // afbrydelsessporet kende tidspunktet, uden at opfinde en ny procent.
+        if (m.type === 'beat') noteNewGameStep(step, frac);
         else if (m.type === 'received') {
           prev?.terminate(); prev = null;
           step = 'unpack'; noteNewGameStep(step, frac);
@@ -384,13 +408,16 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
             step = m.s === 'overdrager' ? 'transfer' : 'transfer-bytes';
             noteNewGameStep(step, frac);
           }
+          if (!job.from && m.s === 'start' && job.src && !job.world && w !== pre) {
+            step = 'download'; noteNewGameStep(step, frac);
+          }
           if (job.from && (m.s === 'start' || m.s === 'udpakket')) {
             step = m.s === 'start' ? 'handoff' : 'unpacked';
             noteNewGameStep(step, frac);
           }
           // (24/11) trinene efter 'done' (pakning, gem, afsendelse) i nyt-spil-sporet – NewGameInterrupted viser, hvor siden blev lukket
           const sub = m.s.startsWith('pakker') ? 'pack' : m.s === 'gemt' ? 'saved' : m.s.startsWith('gem fejlede') ? 'saveFailed' : m.s.startsWith('sender') ? 'send' : null;
-          if (sub) noteNewGameStep(sub, 0.98);
+          if (sub) { step = sub; frac = 0.98; noteNewGameStep(step, frac); }
         }
         else if (m.type === 'handed' && ch) {
           // (27/11) afsenderen lever, til den næste har spillet ('received', ui/handoff.ts) – undtagen på iOS (senderMayClose): dér afsluttes den
@@ -453,7 +480,10 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
   const put = (g: GameState) => { if (opts.preview) setSetupGame(g); else { setGame(g); releaseWorldCaches(); } };
   const buildLocal = async () => {
     noteNewGameStep('local-world', 0);
-    const data = await full();
+    const data = await full().catch(e => {
+      if (downloadFailed(e?.message ?? '')) throw new Error(t('ui.loadStalled'));
+      throw e;
+    });
     if (signal?.aborted) return;
     noteNewGameStep('local-build', 0);
     setNewGameProgress((step, frac, detail) => noteNewGameStep(`local-${detail ?? step}`, frac));
@@ -506,18 +536,17 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
     // byggede spillet selv – på en telefon lukkede browseren siden (NewGameInterrupted 20–40 s efter 'done'). Fejlen vises og meldes i stedet.
     // (10/12) hentningen af databasen gik i stå, eller arbejderen meldte sig aldrig: en klar fejl med genindlæs i stedet for stilhed – og ingen ny
     // hentning i hovedtråden (den ville hænge på samme forbindelse). En forældet side: ui.staleBuild.
-    if (isStallText((e as Error).message ?? '') || (!(e as PhasesError).started && /no first message/i.test((e as Error).message ?? ''))) {
+    if (isStallText((e as Error).message ?? '')) {
       try { const { reportError } = await import('../online/errors'); reportError(new Error(`NewGameWorkerFailed: ${(e as Error).message.slice(0, 400)}`)); } catch { /* ignorér */ }
-      const { t } = await import('../i18n');
       throw new Error(t((e as StaleBuildError).stale ? 'ui.staleBuild' : 'ui.loadStalled'));
     }
     if (got || (e as PhasesError).started) {
       try { const { reportError } = await import('../online/errors'); reportError(new Error(`NewGameWorkerFailed: ${(e as Error).message.slice(0, 400)}`)); } catch { /* ignorér */ }
       // siden er fra en ældre udgivelse (arbejderens fil findes ikke længere): bed spilleren genindlæse i stedet for "worker"
-      if ((e as StaleBuildError).stale) { const { t } = await import('../i18n'); throw new Error(t('ui.staleBuild')); }
+      if ((e as StaleBuildError).stale) throw new Error(t('ui.staleBuild'));
       // (25/11) for lidt hukommelse (32-bit browser, 2 GB enhed): en klar besked, og næste forsøg bruger den mindste database (dbSize.ts)
       if ((e as PhasesError).memory || isMemoryText((e as Error).message)) {
-        const { t } = await import('../i18n'); const { dbSizeAfterInterrupt } = await import('./dbSize');
+        const { dbSizeAfterInterrupt } = await import('./dbSize');
         dbSizeAfterInterrupt();
         throw Object.assign(new Error(t('ui.outOfMemory')), { memory: true });
       }

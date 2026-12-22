@@ -63,6 +63,21 @@ describe('venskabskampe som CM 01/02 (original DB, ægte tilstand)', () => {
     expect(g.fixtures[fx!.id]).toBeUndefined();
   });
 
+  it('aflyst venskabskamp på kampdagen efterlader ikke et ventende kamp-id eller et resultat', () => {
+    const id = -1000000801;
+    const pending = g.pendingFixture, done = g.dayDone;
+    g.fixtures[id] = { id, comp: FRIENDLY_COMP, date: g.date, home: me, away: small.id, round: 1 };
+    g.pendingFixture = id;
+    g.dayDone = false;
+    try {
+      expect(act({ t: 'cmFrCancel', fixture: id })).toBe('ok');
+      expect(g.pendingFixture).toBeNull();
+      expect(g.dayDone).toBe(true);
+      expect(g.fixtures[id]).toBeUndefined();
+      expect(g.reports[id]).toBeUndefined();
+    } finally { g.pendingFixture = pending; g.dayDone = done; delete g.fixtures[id]; }
+  });
+
   it('svaret efter omdømmet (0x5c5f40): en lille arrangør får nej af en storklub, et ja med lille forskel', () => {
     const big = Object.values(g.clubs).filter((c) => c.nation === eng && c.id !== me).sort((a, b) => (g.cmClubRep?.[b.id] ?? 0) - (g.cmClubRep?.[a.id] ?? 0))[0];
     const d = firstFree(small.id, today + 10);

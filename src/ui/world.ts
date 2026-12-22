@@ -24,8 +24,8 @@ export async function withCommunityEdits(base: WorldData, db: 'cm' | 'original')
 
 export function loadWorld(): Promise<WorldData> {
   if (!cache) {
-    cache = fetchModernWorld();
-    cache.catch(() => { cache = null; });
+    const request = cache = fetchModernWorld();
+    request.catch(() => { if (cache === request) cache = null; });
   }
   return cache;
 }
@@ -40,7 +40,7 @@ export function loadOriginalWorld(v: OriginalVersion = '3.9.60', size: 'normal' 
   let c = origCache.get(k);
   if (!c) {
     c = fetchOriginalWorld(v, size);
-    c.catch(() => { origCache.delete(k); });
+    c.catch(() => { if (origCache.get(k) === c) origCache.delete(k); });
     origCache.set(k, c);
   }
   return c;

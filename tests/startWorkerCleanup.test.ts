@@ -12,6 +12,7 @@ vi.mock('../src/ui/customDb', () => ({}));
 import { createGameAsync, FIRST_MESSAGE_MS, openStartWorld, runPhases } from '../src/ui/startGame';
 import { setNewGameProgress } from '../src/game/newgame';
 import { markNewGame, readInterrupted } from '../src/online/newGameTrace';
+import { t } from '../src/i18n';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
@@ -38,6 +39,71 @@ class TestWorker {
   postMessage = vi.fn();
   send(data: unknown) { this.onmessage?.(new MessageEvent('message', { data })); }
 }
+
+it('reelt arbejde uden procentændring tæller som fremdrift i afbrydelsessporet', async () => {
+  vi.useFakeTimers();
+  const store = new Map<string,string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k), setItem: (k: string, v: string) => store.set(k,v), removeItem: (k: string) => store.delete(k) });
+  const w = new TestWorker();
+  const progress = vi.fn();
+  markNewGame(true, 'normal', 'preview');
+  try {
+    const run = runPhases({ opts: {} as never }, [undefined], w as unknown as Worker, progress);
+    w.send({ type: 'progress', step: 'fitness', frac: 0.17 });
+    for (let i = 0; i < 6; i++) { await vi.advanceTimersByTimeAsync(5000); w.send({ type: 'beat' }); }
+    const trace = readInterrupted(Date.now() + 3000);
+    expect(trace?.text).toContain('step fitness 17% at 30 s');
+    expect(trace?.report).toBe(false);
+    expect(progress).toHaveBeenCalledOnce();
+    w.send({ type: 'done', gz: new ArrayBuffer(8), saved: null });
+    await run;
+  } finally { markNewGame(false); }
+});
+
+it('skift af database lukker den gamle arbejder straks uden at starte en lokal indlæsning', async () => {
+  vi.useFakeTimers();
+  const w = new TestWorker(), ctl = new AbortController();
+  vi.stubGlobal('Worker', class { constructor() { return w; } });
+  const loading = openStartWorld('original', '3.9.68', 'maximum', ctl.signal);
+  await vi.advanceTimersByTimeAsync(0);
+  w.send({ type: 'trace', s: 'start' });
+  ctl.abort();
+  await expect(loading).rejects.toMatchObject({ name: 'AbortError' });
+  expect(w.terminate).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it.each(['world-original-3968.json: 407', 'download stalled: world-original-3968.json 512/? bytes', 'download interrupted: world-original.json'])('fejl under databasevalg: %s udløser en læsbar besked og tillader et nyt forsøg', async message => {
+  vi.useFakeTimers();
+  const first = new TestWorker(), retry = new TestWorker();
+  const workers = [first, retry];
+  vi.stubGlobal('Worker', class { constructor() { return workers.shift()!; } });
+  const result = openStartWorld('original', '3.9.68');
+  await vi.advanceTimersByTimeAsync(0);
+  first.send({ type: 'error', message });
+  await expect(result).rejects.toThrow(t('ui.loadStalled'));
+  expect(first.terminate).toHaveBeenCalledOnce();
+  const second = openStartWorld('original', '3.9.68');
+  await vi.advanceTimersByTimeAsync(0);
+  retry.send({ type: 'slim', slim: world });
+  expect(await second).toMatchObject({ src: { ver: '3.9.68' }, slim: world });
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('407 under oprettelse: luk arbejderen, slip fremdriftsbjælken og undgå ny hentning i hovedtråden', async () => {
+  vi.useFakeTimers();
+  const worker = new TestWorker();
+  vi.stubGlobal('Worker', class { constructor() { return worker; } });
+  const sw = { src: { base: 'original', ver: '3.9.68', edits: null }, slim: world, worker: null };
+  const create = createGameAsync(sw as never, {} as never, () => {});
+  await vi.advanceTimersByTimeAsync(0);
+  worker.send({ type: 'trace', s: 'start' });
+  worker.send({ type: 'error', message: 'world-original-3968.json: 407\nError: world-original-3968.json: 407' });
+  await expect(create).rejects.toThrow(t('ui.loadStalled'));
+  expect(worker.terminate).toHaveBeenCalledOnce();
+  expect(built).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
+});
 
 it('en tavs databasearbejder frigives efter synlig ventetid, så listerne kan hentes lokalt', async () => {
   vi.useFakeTimers();

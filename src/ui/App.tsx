@@ -7,7 +7,7 @@ import { ConsentBanner } from './ConsentBanner';
 import { InAppBanner } from './InAppBanner';
 import { UpdateToast } from './UpdateToast';
 import { trackPage } from '../analytics';
-import { lazyRetry } from './lazyLoad';
+import { lazyRetry, loadPageModule } from './lazyLoad';
 import { markPlay, playMarked } from './playFlag';
 import { StartBackdrop, warmBackdrop } from './StartBackdrop';
 
@@ -15,8 +15,9 @@ import { StartBackdrop, warmBackdrop } from './StartBackdrop';
 // admin og fællesskabet – ui/AppPage.tsx) hentes først, når der trykkes Spil, eller når der er noget at genoptage.
 // Det holder forsidens Core Web Vitals (LCP/INP) nede – den er sidens vigtigste indgang fra søgemaskinerne.
 // Fejler hentningen (ny udgivelse, indbygget browser), genindlæses én gang eller vises en fejlskærm – se lazyLoad.ts.
-const AppPage = lazyRetry(() => import('./AppPage'));
-const loadAppPage = () => import('./AppPage');
+const loadAppPage = () => loadPageModule(() => import('./AppPage'));
+const AppPage = lazyRetry(loadAppPage);
+const warmAppPage = () => { void loadAppPage().catch(() => {}); };
 
 /** Kan forsiden vises uden spillet? Ikke ved links med parametre (?room, ?login, ?draft, ?community …), et spil der skal genoptages,
  *  efter tryk på Spil i denne fane eller i det installerede spil (playFlag.ts) */
@@ -31,7 +32,7 @@ function fastLanding(): boolean {
 export function warmGame() {
   if (fastLanding()) return;
   warmBackdrop();
-  void loadAppPage().catch(() => {});
+  warmAppPage();
 }
 
 export default function App() {
@@ -40,7 +41,7 @@ export default function App() {
   // spillet hentes i baggrunden, mens forsiden læses, så Spil åbner med det samme
   useEffect(() => {
     if (!fast) return;
-    const id = window.setTimeout(() => { void loadAppPage(); }, 2500);
+    const id = window.setTimeout(warmAppPage, 2500);
     return () => window.clearTimeout(id);
   }, [fast]);
   useEffect(() => { if (fast) trackPage('landing', ''); }, [fast]);

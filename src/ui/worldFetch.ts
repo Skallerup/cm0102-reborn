@@ -2,6 +2,7 @@
 // Web Worker (newGameWorker.ts), som (hukommelse, iPhone 21/11) selv henter og parser databasen, så hovedtråden aldrig holder den hele.
 import type { WorldData } from '../game/newgame';
 import type { CMWorld } from '../game/data/cm0102';
+import { beat } from '../game/beat';
 
 export type CommunityEdit = { kind: string; target: string; field: string; value: string };
 
@@ -21,32 +22,80 @@ const base = () => import.meta.env.BASE_URL;
 export const DOWNLOAD_STALL_MS = 45000;
 let fetchProgress: ((got: number, total: number) => void) | null = null;
 export function onFetchProgress(cb: ((got: number, total: number) => void) | null) { fetchProgress = cb; }
+
+// Service workerens NetworkFirst kan allerede have afleveret svarhovedet,
+// når forbindelsen stopper. Brug kun en komplet kopi af præcis samme udgave.
+async function cachedOriginal(url: string, version: OriginalVersion): Promise<Uint8Array | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      caches.match(url, { cacheName: 'big-data' }).then(async r => {
+        if (r?.status !== 200 || r.redirected || r.headers.has('content-range')) return;
+        const length = Number(r.headers.get('content-length'));
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        if (!r.headers.has('content-encoding') && length && length !== bytes.length) return;
+        // Kontrollér roden og udgaven uden at pakke de store spillerlister
+        // ud to gange. Et afbrudt svar kan godt ende med en indre '}'.
+        const lists = new Set(['players', 'playerFields', 'clubs', 'nations', 'leagues']);
+        const top = jsonTopKeys(bytes, new Set(['kind', 'source']), 0, lists);
+        if (lists.size) return;
+        if (top.kind === 'cm0102' && typeof top.source === 'string' && top.source.match(/3\.9\.6\d/)?.[0] === version) return bytes;
+      }),
+      new Promise<undefined>(resolve => { timer = setTimeout(() => resolve(undefined), 5000); }),
+    ]);
+  } catch { return undefined; }
+  finally { clearTimeout(timer); }
+}
+
 /** henter en fil som bytes med fremgang og en vagt mod stilstand (ingen bytes i `stallMs` – også før svarets hoved) */
 export async function fetchBytes(url: string, stallMs = DOWNLOAD_STALL_MS): Promise<Uint8Array> {
   const ac = new AbortController();
   let stalled = false, timer: ReturnType<typeof setTimeout> | undefined;
-  const arm = () => { clearTimeout(timer); timer = setTimeout(() => { stalled = true; ac.abort(); }, stallMs); };
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  const arm = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      stalled = true; ac.abort();
+      // Et allerede leveret stream-svar (fx fra service workeren) kan
+      // være uafhængigt af signalet. Slip også den ventende read().
+      void reader?.cancel().catch(() => {});
+    }, stallMs);
+  };
   const file = url.replace(/^.*\//, '');
-  let got = 0, total = 0;
+  let got = 0, total = 0, status = 0;
   const stallError = () => new Error(`download stalled: ${file} ${got}/${total || '?'} bytes, no data for ${Math.round(stallMs / 1000)} s`);
   arm();
   try {
     const r = await fetch(url, { signal: ac.signal });
+    status = r.status;
     if (!r.ok) throw new Error(`${file}: ${r.status}`);
     total = Number(r.headers.get('content-length')) || 0;
     // content-length er den pakkede størrelse, når serveren pakker – tallene er kun til fremgangen
     if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); fetchProgress?.(b.length, b.length); return b; }
-    const reader = r.body.getReader(), chunks: Uint8Array[] = [];
+    reader = r.body.getReader();
+    const chunks: Uint8Array[] = [];
     for (;;) {
       const { done, value } = await reader.read();
+      if (stalled) throw stallError();
       if (done) break;
+      if (!value.length) continue;
       arm(); chunks.push(value); got += value.length; fetchProgress?.(got, total);
+      // Uden Content-Length er der ingen procentbesked til arbejderens vagt.
+      beat();
     }
     const out = new Uint8Array(got); let o = 0;
     for (const c of chunks) { out.set(c, o); o += c.length; }
     return out;
   } catch (e) {
+    clearTimeout(timer);
+    const disconnected = (status === 0 || status === 200) && e instanceof TypeError;
+    const version = ORIGINAL_VERSIONS.find(v => originalFile(v) === file || originalFile(v, 'normal') === file);
+    if ((stalled || disconnected || status === 407) && version) {
+      const cached = await cachedOriginal(url, version);
+      if (cached) { fetchProgress?.(cached.length, cached.length); return cached; }
+    }
     if (stalled) throw stallError();
+    if (disconnected && (version || file === 'world.json')) throw new Error(`download interrupted: ${file}`, { cause: e });
     throw e;
   } finally { clearTimeout(timer); }
 }
@@ -134,7 +183,7 @@ export function slimWorld(w: WorldData): WorldData {
  *  (6/12, iPhone: nyt spils forhåndsvisning) `deep`: en værdi (objekt/array) større end `deep` bytes tolkes element for element – ingen tekst på
  *  mere end ét element ad gangen (ratings er 23 MB af Normal-databasens 32 MB). Nyt spils arbejder tolker hele databasen sådan (fetchOriginalWorld
  *  perKey) – med pausen i newGameWorker.ts: WebKit, Normal, forhåndsvisningens top 1038–1092 → 772–784 MB. */
-export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = null, deep = 0): Record<string, unknown> {
+export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = null, deep = 0, requiredLists?: Set<string>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const dec = new TextDecoder();
   const n = buf.length;
@@ -179,14 +228,22 @@ export function jsonTopKeys(buf: Uint8Array, want: ReadonlySet<string> | null = 
   i++;
   for (;;) {
     ws();
-    if (i >= n || buf[i] === 0x7d) break;
+    if (i >= n) throw new Error('jsonTopKeys: incomplete object');
+    if (buf[i] === 0x7d) { i++; ws(); if (i !== n) throw new Error('jsonTopKeys: trailing data'); break; }
     if (buf[i] === 0x2c) { i++; ws(); }
     const k0 = i;
     str();
     const key = parse(k0, i) as string;
-    ws(); i++; ws(); // ':'
+    ws();
+    if (buf[i++] !== 0x3a) throw new Error('jsonTopKeys: missing colon');
+    ws();
     const v0 = i;
     skip();
+    if (requiredLists?.has(key) && buf[v0] === 0x5b && buf[i - 1] === 0x5d) {
+      let a = v0 + 1;
+      while (a < i - 1 && buf[a] <= 0x20) a++;
+      if (a < i - 1) requiredLists.delete(key);
+    }
     if (want && !want.has(key)) continue;
     if (deep > 0 && i - v0 > deep && (buf[v0] === 0x7b || buf[v0] === 0x5b)) { const e = i; i = v0; out[key] = members(); i = e; }
     else out[key] = parse(v0, i);

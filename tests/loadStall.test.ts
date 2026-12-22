@@ -2,13 +2,90 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOWNLOAD_STALL_MS, fetchBytes, onFetchProgress } from '../src/ui/worldFetch';
 import { FIRST_MESSAGE_MS, isStallText, runPhases } from '../src/ui/startGame';
+import { setBeat } from '../src/game/beat';
 
 const bodyOf = (chunks: Uint8Array[]) => new ReadableStream<Uint8Array>({
   start(c) { for (const x of chunks) c.enqueue(x); c.close(); },
 });
 
 describe('fetchBytes', () => {
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); onFetchProgress(null); });
+  const original = (version = '3.9.60') => JSON.stringify({ kind: 'cm0102', source: `Test ${version}`, nations: [{}], leagues: [{}], clubs: [[1]], playerFields: ['nation'], players: [[1]], ratings: { 1: [2] } });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); onFetchProgress(null); setBeat(null); });
+
+  it('langsomme svar uden Content-Length holder arbejderen i live ved reelle bytes', async () => {
+    vi.useFakeTimers();
+    const heard = vi.fn();
+    setBeat(heard);
+    vi.stubGlobal('fetch', async () => new Response(new ReadableStream<Uint8Array>({
+      start(c) {
+        for (let i = 1; i <= 4; i++) setTimeout(() => c.enqueue(new Uint8Array([i])), 35_000 * i);
+        setTimeout(() => c.close(), 141_000);
+      },
+    })));
+    const bytes = fetchBytes('/data/world.json');
+    await vi.advanceTimersByTimeAsync(141_000);
+    expect([...await bytes]).toEqual([1, 2, 3, 4]);
+    expect(heard).toHaveBeenCalledTimes(4);
+  });
+
+  it('erstatter en afbrudt originalfil med hele cachekopien, aldrig en blanding', async () => {
+    vi.useFakeTimers();
+    const url = '/data/world-original.json';
+    const progress = vi.fn();
+    onFetchProgress(progress);
+    vi.stubGlobal('fetch', async (_: string, { signal }: RequestInit) => new Response(new ReadableStream<Uint8Array>({
+      start(c) { c.enqueue(Uint8Array.of(9)); signal!.addEventListener('abort', () => c.close()); },
+    })));
+    const match = vi.fn(async () => new Response(original()));
+    vi.stubGlobal('caches', { match });
+    const bytes = fetchBytes(url);
+    await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS + 1);
+    expect(new TextDecoder().decode(await bytes)).toBe(original());
+    expect(match).toHaveBeenCalledWith(url, { cacheName: 'big-data' });
+    expect(progress).toHaveBeenLastCalledWith(original().length, original().length);
+  });
+
+  it('407: benyt kun den valgte version, og bevar fejlen ved manglende eller ufuldstændig kopi', async () => {
+    const url = '/data/world-original-3968.json';
+    const fetch = vi.fn(async () => new Response(null, { status: 407 }));
+    vi.stubGlobal('fetch', fetch);
+    const copy = original('3.9.68');
+    const match = vi.fn(async (key: string) => key === url ? new Response(copy) : undefined);
+    vi.stubGlobal('caches', { match });
+    expect(new TextDecoder().decode(await fetchBytes(url))).toBe(copy);
+    await expect(fetchBytes('/data/world-original-normal.json')).rejects.toThrow('world-original-normal.json: 407');
+    for (const bad of [new Response(copy, { status: 206 }), new Response(copy.slice(0, -1)), new Response('<html>'), new Response(copy, { headers: { 'content-length': '120' } }), new Response(original()), new Response('{}'), new Response(copy.replace('"players":[[1]]', '"players":[ ]')), new Response(copy.replace('"clubs":', '"missing":'))]) {
+      match.mockResolvedValueOnce(bad);
+      await expect(fetchBytes(url)).rejects.toThrow('world-original-3968.json: 407');
+    }
+    expect(isStallText('world-original-3968.json: 407')).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(10);
+  });
+
+  it('stopper også et leveret svar, der ikke reagerer på abortsignalet', async () => {
+    vi.useFakeTimers();
+    const cancel = vi.fn();
+    vi.stubGlobal('fetch', async () => new Response(new ReadableStream({ cancel })));
+    const pending = fetchBytes('/data/world.json').catch(e => e);
+    await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS + 1);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(await pending).toMatchObject({ message: expect.stringContaining('download stalled') });
+  });
+
+  it('en netfejl kan bruge en pakket kopi, men en tavs cache må ikke blokere spilstart', async () => {
+    vi.useFakeTimers();
+    const url = '/data/world-original.json';
+    const failure = new TypeError('Load failed');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(failure));
+    const match = vi.fn().mockResolvedValueOnce(new Response(original() + '\n', { headers: { 'content-length': '1', 'content-encoding': 'br' } }))
+      .mockImplementationOnce(() => new Promise(() => {}));
+    vi.stubGlobal('caches', { match });
+    expect(new TextDecoder().decode(await fetchBytes(url))).toBe(original() + '\n');
+    const pending = fetchBytes(url).catch(e => e);
+    await vi.advanceTimersByTimeAsync(5001);
+    expect(await pending).toMatchObject({ message: 'download interrupted: world-original.json', cause: failure });
+    expect(vi.getTimerCount()).toBe(0);
+  });
 
   it('samler bytes og melder fremgang', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(bodyOf([new Uint8Array([1, 2]), new Uint8Array([3])]), { headers: { 'content-length': '3' } })));

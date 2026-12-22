@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { checkDue, CHECK_GAP_MS, isNewerBuild, newBuildAvailable, resetCheckForTest } from '../src/ui/versionCheck';
+import { checkDue, CHECK_GAP_MS, isNewerBuild, newBuildAvailable, recentlyConfirmedUpdate, resetCheckForTest } from '../src/ui/versionCheck';
 
 const ok = (sha: string) => (async () => ({ ok: true, json: async () => ({ sha }) })) as unknown as typeof fetch;
 
@@ -38,6 +38,16 @@ describe('versionstjek', () => {
     const f = vi.fn();
     expect(await newBuildAvailable(true, '', f as unknown as typeof fetch)).toBe(false);
     expect(f).not.toHaveBeenCalled();
+  });
+  it('kun en frisk, bekræftet anden version kan erstatte beskedens ekstra opslag', async () => {
+    const remote = (async () => ({ ok: true, json: async () => ({ sha: 'ny', version: '999.0.1' }) })) as unknown as typeof fetch;
+    await newBuildAvailable(true, 'gammel', remote);
+    expect(recentlyConfirmedUpdate()).toBe(true);
+    expect(recentlyConfirmedUpdate(Date.now() + 30_000)).toBe(false);
+    await newBuildAvailable(true, 'gammel', ok('ny'));
+    expect(recentlyConfirmedUpdate()).toBe(false);
+    await newBuildAvailable(true, 'ny', remote);
+    expect(recentlyConfirmedUpdate()).toBe(false);
   });
 });
 

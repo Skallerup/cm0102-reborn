@@ -187,6 +187,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   // Take Control → det rigtige spil: den midlertidige verden er sluppet (hukommelse), så forløbet må ikke springe tilbage imens
   const launching = useRef(false);
   const [wanted, setWanted] = useState(!!online || !!entry);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [err, setErr] = useState('');
   const [prog, setProg] = useState<Prog | null>(null);
   // Select League(s): SELECTED = spilbart (første valgte = hovedland), BACKGROUND = landet spilles i baggrunden, men kan ikke styres; ingen af dem = ikke med
@@ -251,19 +252,20 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
   useEffect(() => {
     if (!wanted) return;
     let ok = true;
+    const ctl = new AbortController();
     setErr(''); setWorld(null);
     setProg({ label: t('cxs.loadingDb'), frac: 0.05, auto: true });
     // (hukommelse, iPhone 21/11) databasen hentes og parses i nyt spils arbejder – hovedtråden får kun listerne (startGame.ts openStartWorld)
     dropStart();
-    openStartWorld(db, ver, dbSize).then((s) => {
+    openStartWorld(db, ver, dbSize, ctl.signal).then((s) => {
       if (!ok) { s?.worker?.terminate(); return; }
       if (!s) { setDb('modern'); return; }
       startWorld.current = s;
       setWorld(s.slim); setProg(null);
-    }).catch((e) => { if (ok) { setErr(String(e)); setProg(null); } });
-    return () => { ok = false; };
+    }).catch((e) => { if (ok) { setErr(String(e?.message ?? e)); setProg(null); } });
+    return () => { ok = false; ctl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted, db, ver, dbSize]);
+  }, [wanted, db, ver, dbSize, loadAttempt]);
 
   // forvalg af land, når databasen er klar (sprogets eget land; ellers England)
   useEffect(() => {
@@ -284,10 +286,11 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [world]);
 
-  const startNew = () => { quick.current = false; setWanted(true); go('leagues'); };
+  const requestWorld = () => { if (wanted && !world && err) setLoadAttempt(n => n + 1); setWanted(true); };
+  const startNew = () => { quick.current = false; requestWorld(); go('leagues'); };
   const quickStart = () => {
     if (world && sel.length) { void leaguesDone(world, sel, bgn, sel[0]); return; }
-    quick.current = true; setWanted(true);
+    quick.current = true; requestWorld();
   };
 
   const leagueNations = useMemo(() => {
@@ -321,18 +324,38 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
     setPrep(p);
     if (!p.clubs.length) return;
     setNat((cur) => (cur >= 0 && p.nations.some((x) => x.i === cur) ? cur : natDefault >= 0 && p.nations.some((x) => x.i === natDefault) ? natDefault : selected[0] ?? p.nations[0]?.i ?? -1));
-    const sig = `${db}|${ver}|${selected.join()}|${background.join()}|${masking}`;
+    const sig = `${db}|${ver}|${dbSize}|${selected.join()}|${background.join()}|${masking}`;
     if (build.current?.sig !== sig) {
       discard();
+      setErr('');
       const ctl = new AbortController();
       build.current = { sig, ctl };
       setBp({ sig, frac: 0.02, done: false });
       const opts = { managerName: 'Manager', managerNation: selected[0], clubId: p.clubs[0].id, activeNations: [...selected, ...background], lang: getLang(), masking, seed: seed.current, preview: true };
       markNewGame(true, 'preview');
-      createGameAsync(startWorld.current ?? w, opts, (pr) => setBp((cur) => (cur && cur.sig === sig ? { ...cur, frac: pr.frac, step: pr.step } : cur)), ctl.signal).finally(() => markNewGame(false)).then(() => {
+      // Et nyt valg kan starte inden det afbrudte løftes finally. Ryd
+      // markøren synkront ved afbrydelsen, aldrig fra en tidligere kørsel.
+      const endPreview = () => markNewGame(false);
+      ctl.signal.addEventListener('abort', endPreview, { once: true });
+      createGameAsync(startWorld.current ?? w, opts, (pr) => setBp((cur) => (cur && cur.sig === sig ? { ...cur, frac: pr.frac, step: pr.step } : cur)), ctl.signal).finally(() => {
+        ctl.signal.removeEventListener('abort', endPreview);
+        if (!ctl.signal.aborted) endPreview();
+      }).then(() => {
         if (build.current?.ctl !== ctl || ctl.signal.aborted) return;
         setBp({ sig, frac: 1, done: true });
-      }).catch((e) => { if (build.current?.ctl === ctl) { setErr(String((e as Error).message ?? e)); setBp(null); build.current = null; } });
+      }).catch((e) => {
+        if (build.current?.ctl !== ctl || ctl.signal.aborted) return;
+        setErr(String(e?.message ?? e)); setBp(null); setWaitTeam(false); build.current = null;
+        // Navn/nationalitet har ingen fejlvisning. Tilbage til ligaerne
+        // med valgene i behold og uden et dødt trin i fremad-historikken.
+        setHist(h => {
+          if (!['name', 'nation', 'deadline', 'season', 'leagues'].includes(h.stack[h.i])) return h;
+          const stack = h.stack.slice(0, h.i + 1);
+          while (stack.length && ['name', 'nation', 'deadline', 'season'].includes(stack[stack.length - 1])) stack.pop();
+          if (stack.at(-1) !== 'leagues') stack.push('leagues');
+          return { stack, i: stack.length - 1 };
+        });
+      });
     }
     go('name');
   }
@@ -590,6 +613,7 @@ export function ClassicStart({ onLang, onHome, onGo, onLook, online }: { onLang:
             );
           })}
           {!world && !err && <div className="cxs-wait">{t('cxs.loadingDb')}</div>}
+          {!world && err && <button className="cxs-btn" onClick={requestWorld}>{t('start.idbRetry')}</button>}
         </div>
         {note}
       </Frame>

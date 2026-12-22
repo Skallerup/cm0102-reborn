@@ -6,11 +6,11 @@ import { movePost, slotMoved } from '../../game/engine/grid/tacticPositions';
 import { estimateGate } from '../../game/finance';
 import { FORMATIONS, changeFormation, penaltyOrder, slotTaken, snapSlot, vacatedSlots, withPenaltyTaker } from '../../game/tactics';
 import type { DropItem } from '../classic';
-import { askConfirm } from '../confirm';
+import { askConfirm, askNotice } from '../confirm';
 import { ZONES } from '../../game/engine/match';
 import { opponentReport } from '../../game/analysis';
 import type { LiveSim } from '../../game/engine/liveSim';
-import { createLiveMatch, quickReport, userTactic } from '../../game/sim';
+import { localOpponent, quickReport, tryLiveMatch, userTactic } from '../../game/sim';
 import { RSV_COMP } from '../../game/cmReserveMatches';
 import { cmMatchName } from '../../game/cmBTeam';
 import { matchDayComps } from './MatchDayClassic';
@@ -21,7 +21,7 @@ import { humanManager, isHumanClub } from '../../game/humans';
 import { isBotClub } from '../../game/bots';
 import { session, skippedMatches, type LiveCmd } from '../../online/client';
 import { runCatchUp } from '../matchCatchUp';
-import { fixturesOn, gs, notify, squad } from '../../game/state';
+import { fixturesOn, gs, hasGame, notify, squad } from '../../game/state';
 import type { Fixture, TableRow, MatchReport, MatchStatsSide, Tactic, OppInstructions, OppKind, PlayerMatchLine, CommentaryLine } from '../../game/types';
 import { compName, natName, t } from '../../i18n';
 import { Bar, ClubLink, Crest, Panel, Pct, PlayerLink, posStr, Rating, Tabs } from '../components';
@@ -124,7 +124,7 @@ export function MatchScreen({ id }: { id: number }) {
   // klassisk (CM 01/02): ingen optaktsside – man står på kampskærmen og trykker Kick Off Match
   // fællesspil: også dér (originalens netværksspil har ingen optakt) – kun en kamp mod en anden menneskelig manager (CM Reborns h2h) har optakten
   const vsHuman = !!f && !!g.humans && ((f.home === g.userClub && isHumanClub(f.away) && !isBotClub(f.away)) || (f.away === g.userClub && isHumanClub(f.home) && !isBotClub(f.home)));
-  const [phase, setPhase] = useState<'pre' | 'live'>(live?.fixture === id || (isRetro() && g.pendingFixture === id && !vsHuman) ? 'live' : 'pre');
+  const [phase, setPhase] = useState<'pre' | 'live' | { unavailable: number }>(live?.fixture === id || (isRetro() && g.pendingFixture === id && !vsHuman) ? 'live' : 'pre');
   if (!f) return <Head title="?" />;
   // en kamp for en klub, man ikke (længere) styrer – fx lige efter et jobskifte
   if (!f.result && f.home !== g.userClub && f.away !== g.userClub && live?.fixture !== id) {
@@ -136,8 +136,49 @@ export function MatchScreen({ id }: { id: number }) {
   }
   // online: udeholdet i en kamp mod en anden manager følger kampen live
   if (!f.result && g.pendingFixture === id && g.humans && f.away === g.userClub && isHumanClub(f.home) && !isBotClub(f.home) && session()) return <FollowMatch id={id} />;
-  if (phase === 'pre') return <PreMatch id={id} onPlay={() => setPhase('live')} onQuick={() => { const rep = quickReport(); if (rep) { act({ t: 'matchResult', fixture: f.id, rep }); nav({ name: 'report', id: f.id }); } }} />;
-  return <LiveMatch id={id} />;
+  if (typeof phase === 'object') return <UnavailableTeam f={f} unavailable={phase.unavailable} />;
+  if (phase === 'pre') return <PreMatch id={id} onPlay={() => setPhase('live')} onQuick={() => {
+    if (g.pendingFixture !== id || f.result) return;
+    const rep = quickReport(unavailable => setPhase({ unavailable }));
+    if (rep) { act({ t: 'matchResult', fixture: f.id, rep }); nav({ name: 'report', id: f.id }); }
+  }} />;
+  return <OpenMatch key={id} f={f} />;
+}
+
+function OpenMatch({ f }: { f: Fixture }) {
+  const [start] = useState<NonNullable<typeof live> | number>(() => {
+    if (live?.fixture === f.id) return live;
+    const sim = tryLiveMatch(f, { playByPlay: isRetro() });
+    if ('unavailable' in sim) return sim.unavailable;
+    live = { fixture: f.id, sim, lines: [], consumed: 0 };
+    return live;
+  });
+  return typeof start === 'number' ? <UnavailableTeam f={f} unavailable={start} /> : <LiveMatch id={f.id} L={start} />;
+}
+
+function UnavailableTeam({ f, unavailable }: { f: Fixture; unavailable: number }) {
+  const { nav } = useNav();
+  const g = useGame()!;
+  const club = g.clubs[unavailable]?.name ?? '';
+  const label = t(f.comp === 'FRIENDLY' ? 'cl.fr.cancelTitle' : f.comp === RSV_COMP ? 'match.cancelReserve' : 'cl.fa.postpone');
+  const resolve = async () => {
+    const date = f.date;
+    const question = f.comp === 'FRIENDLY' ? t('cl.fr.cancelQ', { club, date: cxLongDate(date) }) : `${club} · ${cxLongDate(date)}\n${label} ?`;
+    if (!await askConfirm(question, { title: t('cl.mt.confirm'), colored: true })) return;
+    if (!hasGame() || gs() !== g || g.fixtures[f.id] !== f || f.date !== date || localOpponent(f) !== unavailable) return;
+    if (act({ t: 'unavailableOpponent', fixture: f.id }) !== 'ok') {
+      await askNotice(t('blocked'));
+      return;
+    }
+    nav({ name: 'inbox' });
+    if (f.date !== date) await askNotice(t('fa.postpone.ok.body', { date: cxLongDate(f.date) }));
+  };
+  return <div><Head title={t('cl.mt.teamSel')} />
+    <p role="alert">{t('match.noStarters', { club })}</p>
+    <button className="primary" onClick={() => nav(f.comp === RSV_COMP ? { name: 'squad', tab: 'reserves' } : { name: 'squad' })}>{t('nav.squad')}</button>
+    {localOpponent(f) === unavailable &&
+      <button onClick={() => void resolve()}>{label}</button>}
+  </div>;
 }
 
 function PreMatch({ id, onPlay, onQuick }: { id: number; onPlay: () => void; onQuick: () => void }) {
@@ -515,12 +556,10 @@ function startH2hBackground(id: number) {
   }, 250);
 }
 
-function LiveMatch({ id }: { id: number }) {
+function LiveMatch({ id, L }: { id: number; L: NonNullable<typeof live> }) {
   const g = useGame()!;
   const { nav } = useNav();
   const f = g.fixtures[id];
-  if (!live || live.fixture !== id) live = { fixture: id, sim: createLiveMatch(f, { playByPlay: isRetro() }), lines: [], consumed: 0 };
-  const L = live;
   const sim = L.sim;
   const me = f.home === g.userClub ? 0 : 1;
   const [, force] = useState(0);

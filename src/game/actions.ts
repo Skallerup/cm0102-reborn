@@ -27,7 +27,7 @@ import { cmBoardUltimatum, cmUltimatumReq } from './cmBoardGame';
 import { acceptJob, answerBudgetCounter, boardAsk, applyForJob, faRequest, meetBoard, declineJob, negotiateJob, resignJob, requestBudget, requestProject, shiftBudget } from './board';
 import { activate, emptySlot, withHuman } from './humans';
 import { takeOverClub } from './newgame';
-import { activateNation, addableNations, playPendingAsAi, submitMatchResult } from './sim';
+import { activateNation, addableNations, playPendingAsAi, resolveUnavailableOpponent, submitMatchResult } from './sim';
 import { initKnowledge } from './scouting';
 import { fireStaff, hireStaff, raiseStaff } from './staff';
 import { interact, talkToPlayer, teamTalk, type DisciplineReason, type TalkKind } from './personality';
@@ -160,6 +160,7 @@ export type Action =
   | { t: 'declineJob'; club: number }
   | { t: 'resign' }
   | { t: 'fixPending' }
+  | { t: 'unavailableOpponent'; fixture: number }
   | { t: 'setWindows'; mode: 'real' | 'classic' }
   | { t: 'addNation'; nation: number }
   | { t: 'setH2hTime'; minutes: number }
@@ -449,6 +450,7 @@ export function applyAction(a: Action): unknown {
     case 'declineJob': declineJob(a.club); return 'ok';
     case 'resign': playPendingAsAi(); return resignJob();
     case 'fixPending': playPendingAsAi(); return 'ok';
+    case 'unavailableOpponent': return resolveUnavailableOpponent(a.fixture);
     case 'raiseBid': return raiseBid(a.offer, a.amount);
     case 'bidNow': return bidNow(a.offer);
     case 'rebid': return rebid(a.offer, a.fee, a.sellOn !== undefined || a.addOn !== undefined ? { sellOn: a.sellOn, addOn: a.addOn } : undefined);

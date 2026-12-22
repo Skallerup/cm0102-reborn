@@ -95,11 +95,26 @@ function LoadFailed() {
       createElement('button', { className: 'small primary', onClick: () => hardReload('loadFailedButton', true) }, t('start.reloadBtn'))));
 }
 
-function failed(err?: unknown): Promise<{ default: ComponentType<any> }> {
+const fetchFailure = (err: unknown) => /importing a module|dynamically imported|load failed|failed to fetch/i.test(String((err as Error)?.message));
+
+// Vite sender preloadError FØR import() afvises. Giv AppPage's egen
+// fejlhåndtering chancen, også når modulet kun forvarmes på forsiden.
+// En ufanget import har stadig window.unhandledrejection som sikkerhedsnet.
+let loadingPage = 0;
+export async function loadPageModule<T>(load: () => Promise<T>): Promise<T> {
+  loadingPage++;
+  try { return await load(); }
+  finally { loadingPage--; }
+}
+export function handlePreloadError(ev: Event): void {
+  if (!loadingPage && reloadOnce('preloadError')) ev.preventDefault();
+}
+
+function failed(err?: unknown, allowReload = true): Promise<{ default: ComponentType<any> }> {
   // spillet kunne ikke hentes – genindlæsningen fører tilbage til forsiden: meld det til admin (kun fejltypen – selve teksten, fx "Load failed", filtreres fra som støj i errors.ts)
   if (reloading) return reloading;
-  const retry = reloadOnce('lazyLoad');
-  const kind = /importing a module|dynamically imported|load failed|failed to fetch/i.test(String((err as Error)?.message)) ? 'fetch' : 'unknown';
+  const retry = allowReload && reloadOnce('lazyLoad');
+  const kind = fetchFailure(err) ? 'fetch' : 'unknown';
   const reason = offline() ? 'offline' : retry ? 'reload' : 'manual';
   void import('../online/errors').then(({ reportError }) => reportError(new Error(
     `LazyLoadFailed: ${err ? (err as Error).name ?? 'error' : 'no module'} (${kind}, ${reason})`,
@@ -109,5 +124,16 @@ function failed(err?: unknown): Promise<{ default: ComponentType<any> }> {
 
 /** lazy(), der aldrig lader React læse undefined.default */
 export function lazyRetry<T extends ComponentType<any>>(load: () => Promise<{ default: T } | undefined | null>) {
-  return lazy<T>(() => load().then((m) => m ?? (failed() as Promise<{ default: T }>), (e) => failed(e) as Promise<{ default: T }>));
+  return lazy<T>(async () => {
+    const safe = autoReloadGuard();
+    const fallback = (err?: unknown) => failed(err, safe()) as Promise<{ default: T }>;
+    try { return await load() ?? fallback(); }
+    catch (err) {
+      // Vite kan allerede have startet en genindlæsning. Ellers prøv modulet
+      // én gang i samme side ved netudfald, også når minutspærren er aktiv.
+      if (reloading || !safe() || !fetchFailure(err)) return fallback(err);
+      try { return await load() ?? fallback(); }
+      catch (second) { return fallback(second); }
+    }
+  });
 }

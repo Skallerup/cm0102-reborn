@@ -76,7 +76,7 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
   onFetchProgress((got, total) => {
     if (!total) return;
     const f = Math.min(got / total, 1);
-    if (f - lastDl >= 0.02 || f === 1) { lastDl = f; post({ type: 'progress', step: 'download', frac: f * 0.02 }); }
+    if (f - lastDl >= 0.02 || (f === 1 && lastDl < 1)) { lastDl = f; post({ type: 'progress', step: 'download', frac: f * 0.02 }); }
   });
   try {
     if ('type' in data && data.type === 'load') {

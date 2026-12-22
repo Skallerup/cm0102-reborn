@@ -313,12 +313,14 @@ export function cmFrCancel(g: GameState, what: { fixture?: number; match?: strin
   if (what.fixture !== undefined) {
     const f = g.fixtures[what.fixture];
     if (!f || f.comp !== FRIENDLY_COMP || f.result || (f.home !== g.userClub && f.away !== g.userClub)) return 'none';
+    if (g.humans?.length && !g.localMp && (g.pendingFixture === f.id || g.humans.some(h => h.pendingFixture === f.id))) return 'none';
     const other = f.home === g.userClub ? f.away : f.home;
     const H = g.clubs[f.home], A = g.clubs[f.away];
     if (H && A) asOwner(other, () => addNews({ cat: 'match', key: 'cmfr.cancelled', params: { home: H.name, away: A.name, date: f.date } }));
     for (const t of st.t) if (t.club === g.userClub) { const sl = t.slots.find((s) => s.d === f.date && s.opp === other); if (sl) { sl.opp = 0; sl.st = 0; } }
     unindexFixture(f.id, f.date);
     delete g.fixtures[f.id];
+    if (g.pendingFixture === f.id) { g.pendingFixture = null; g.dayDone = true; }
     return 'ok';
   }
   if (what.match !== undefined) {

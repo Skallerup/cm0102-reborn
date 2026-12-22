@@ -223,6 +223,7 @@ function LoadList({ onBack, setBusy, onNew }: { onBack: () => void; setBusy: (s:
 function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initialDb }: { challenge?: string; onBack: () => void; setBusy: (s: string) => void; setProg?: (p: NewGameProgress | null) => void; online?: boolean; onDraft?: () => void; initialDb?: string }) {
   const [world, setWorld] = useState<WorldData | null>(null);
   const [err, setErr] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const ch = CHALLENGES.find((c) => c.id === challenge);
   const [name, setName] = useState('');
   const [active, setActive] = useState<Set<number>>(new Set());
@@ -266,9 +267,10 @@ function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initial
   useEffect(() => {
     let live = true;
     setErr('');
+    const ctl = new AbortController();
     dropStart();
     // (fællesskabets rettelser og egne databaser: startGame.ts startWorldSrc; en slettet egen database → null → tilbage til standard)
-    openStartWorld(db, ver, dbSize).then((sw) => {
+    openStartWorld(db, ver, dbSize, ctl.signal).then((sw) => {
       if (!live) { sw?.worker?.terminate(); return; }
       if (!sw) { setDb('modern'); return; }
       startWorld.current = sw;
@@ -282,10 +284,10 @@ function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initial
       if (first) setLeague(first.id);
       // udfordringens klub findes ud fra navnet i databasen
       if (ch) { const cid = challengeClub(ch, w); setClub(cid); const lg = w.clubs.find((c) => c[0] === cid)?.[4]; if (lg) setLeague(lg); }
-    }).catch((e) => { if (live) setErr(String(e)); });
-    return () => { live = false; };
+    }).catch((e) => { if (live) setErr(String(e?.message ?? e)); });
+    return () => { live = false; ctl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ch, db, ver, dbSize]);
+  }, [ch, db, ver, dbSize, loadAttempt]);
 
   const leagueNations = useMemo(() => {
     if (!world) return [];
@@ -336,7 +338,10 @@ function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initial
   // standard: klassisk udseende + ægte CM 01/02 (isRetro() kræver et kørende spil – derfor temaet direkte)
   const [look, setLook] = useState<'modern' | 'classic'>(initialLook);
   const lookPicker = modernOn() ? <LookPicker value={look} onPick={setLook} /> : null;
-  if (err) return <Panel title={t('start.new')}><div className="bad">{err}</div></Panel>;
+  if (err) return <div>{dbPicker}<Panel title={t('start.new')} right={<button className="small" onClick={onBack}>{t('common.back')}</button>}>
+    <div className="bad" role="alert">{err}</div>
+    <button className="primary" onClick={() => { setErr(''); if (!world) setLoadAttempt(n => n + 1); }}>{t('start.idbRetry')}</button>
+  </Panel></div>;
   if (!world) return <div>{dbPicker}{lookPicker}<Panel title={t('start.new')}><div className="muted">{t('start.loadingDb')}</div></Panel></div>;
 
   const leagues = world.leagues.filter((l) => active.has(l.nation) && !l.hidden);
@@ -366,7 +371,12 @@ function NewGame({ challenge, onBack, setBusy, setProg, online, onDraft, initial
       } else {
         if (setProg) setProg({ step: 'clubs', frac: 0 });
         markNewGame(true, 'game');
-        try { await createGameAsync(startWorld.current ?? world, opts, (p) => setProg?.(p), undefined, { save: true }); } finally { markNewGame(false); }
+        try { await createGameAsync(startWorld.current ?? world, opts, (p) => setProg?.(p), undefined, { save: true }); }
+        catch (e) {
+          setErr(String((e as Error)?.message ?? e));
+          setBusy('');
+          return;
+        } finally { markNewGame(false); }
         if (bots > 0) {
           // lokalt spil mod AI-managere: samme multiplayer-regler, men du spiller dine kampe live
           enableMultiplayer('host', opts.managerName);

@@ -8,7 +8,7 @@ const h = vi.hoisted(() => {
   (globalThis as any).window ??= { addEventListener() {}, location: { search: '', hostname: 'localhost', href: '' }, matchMedia: () => ({ matches: false, addEventListener() {} }) };
   return { reload, replace };
 });
-import { hardReload, lazyRetry, reloadOnce, resetReloadingForTest } from '../src/ui/lazyLoad';
+import { handlePreloadError, hardReload, lazyRetry, loadPageModule, reloadOnce, resetReloadingForTest } from '../src/ui/lazyLoad';
 import { markNewGame } from '../src/online/newGameTrace';
 import { endContinue, markContinue } from '../src/online/continueTrace';
 import { applyUpdate } from '../src/ui/UpdateToast';
@@ -59,6 +59,50 @@ describe('lazyRetry', () => {
     const C = () => null;
     expect((await run(lazyRetry(() => Promise.resolve({ default: C })))).default).toBe(C);
     expect(h.replace).not.toHaveBeenCalled();
+  });
+  it('kortvarig netfejl efter en genindlæsning: modulet kommer ind uden at skifte side', async () => {
+    expect(takeReloadSlot()).toBe(true);
+    const C = () => null;
+    const load = vi.fn(async () => ({ default: C })).mockRejectedValueOnce(new TypeError('Load failed'));
+    expect((await run(lazyRetry(load))).default).toBe(C);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(h.replace).not.toHaveBeenCalled();
+  });
+  it('Vites preloadError ved forvarmning og åbning bruger ikke sidens eneste genindlæsning før et modulgenforsøg', async () => {
+    const C = () => null;
+    let attempts = 0;
+    const load = () => loadPageModule(async () => {
+      if (++attempts === 3) return { default: C };
+      const event = new Event('vite:preloadError', { cancelable: true });
+      handlePreloadError(event);
+      if (event.defaultPrevented) return undefined;
+      throw new TypeError('Failed to fetch dynamically imported module');
+    });
+    await expect(load()).rejects.toThrow('Failed to fetch');
+    expect((await run(lazyRetry(load))).default).toBe(C);
+    expect(h.replace).not.toHaveBeenCalled();
+    const later = new Event('vite:preloadError', { cancelable: true });
+    handlePreloadError(later);
+    expect(later.defaultPrevented).toBe(true);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(h.replace).toHaveBeenCalledTimes(1);
+  });
+  it('et helt Fortsæt under genforsøget blokerer også efterfølgende automatisk genindlæsning', async () => {
+    const load = vi.fn(async () => {
+      markContinue('2001-12-21', true);
+      endContinue();
+      throw new TypeError('Load failed');
+    }).mockRejectedValueOnce(new TypeError('Load failed'));
+    expect(await settled(run(lazyRetry(load)))).toBe('done');
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(h.replace).not.toHaveBeenCalled();
+    expect(takeReloadSlot()).toBe(true);
+  });
+  it('en fejl inde i modulet må ikke køre det en ekstra gang', async () => {
+    expect(takeReloadSlot()).toBe(true);
+    const load = vi.fn(async () => { throw new TypeError('bad init'); });
+    expect(await settled(run(lazyRetry(load)))).toBe('done');
+    expect(load).toHaveBeenCalledTimes(1);
   });
   it('en fejl i en dynamisk import må ikke smide en igangværende Fortsæt væk', () => {
     markContinue('2001-12-21', true);

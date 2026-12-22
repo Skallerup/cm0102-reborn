@@ -24,7 +24,7 @@ import { ClassicManagerHistory } from './screens/ManagerHistoryClassic';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { flushAutosave, forgetLast, getLast, saveGame, scheduleAutosave } from '../game/save';
 import { runUntil, watchedDay } from '../game/sim';
-import { DayUpdateRequired, GameRunError, runDays, dayWorkerWhy } from './dayRunner';
+import { DaySavePending, DayUpdateRequired, GameRunError, runDays, dayWorkerWhy } from './dayRunner';
 import { staleBuildNotice } from './UpdateToast';
 import { markContinue, endContinue, noteContinueDay } from '../online/continueTrace';
 import { sealWorkerSave } from '../game/workerSave';
@@ -637,6 +637,7 @@ export function Shell() {
       setRunning(null); setRunNote(null); setRunFrac(0); setRunPhase(null); pendingClickRef.current = null;
       endContinue();
       if (e instanceof DayUpdateRequired) { staleBuildNotice(true); return {}; }
+      if (e instanceof DaySavePending) { notify(); await askNotice(t('storage.stillSaving')); return {}; }
       reportError(e, `\n--- Continue Game (${g0.date}${e instanceof GameRunError ? ` → ${e.date}, Worker` : ''}) ---`);
       notify();
       await askNotice(e instanceof GameRunError ? t('crash.run', { date: dateFmt(e.date) }) : t('crash.text'), { head: t('crash.title') });
@@ -1010,7 +1011,12 @@ function FullscreenButton() {
   if (!document.fullscreenEnabled) return null;
   return (
     <button className="small fullscreen-btn" title={on ? t('top.exitFullscreen') : t('top.fullscreen')} aria-label={on ? t('top.exitFullscreen') : t('top.fullscreen')}
-      onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen(); }}>
+      onClick={async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch { /* Browseren afviste skiftet. fullscreenchange styrer knappens tilstand. */ }
+      }}>
       {on ? '⤡' : '⛶'}
     </button>
   );

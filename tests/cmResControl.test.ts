@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, squad } from '../src/game/state';
-import { prepareMatch } from '../src/game/sim';
+import { emptyMatchSide, prepareMatch, quickReport } from '../src/game/sim';
 import { applyAction } from '../src/game/actions';
 import { RSV_COMP, rsvClearSelection, rsvControlled, rsvCtrlFlag, rsvDefaultTactic, rsvSenior } from '../src/game/cmReserveMatches';
 import type { Fixture, GameState } from '../src/game/types';
@@ -74,5 +74,31 @@ describe('Control Reserve Team: reservekampens udtagelse', () => {
     rsvClearSelection(g, mu);
     expect(g.resTactic).toBeUndefined();
     g.resTactic = keep;
+  });
+
+  it('tomt udehold: en bænk gør ikke holdet spilleklart, og kampen kan stadig udtages igen', () => {
+    const away = { ...f, home: ars, away: mu };
+    const saved = g.resTactic, pending = g.pendingFixture;
+    g.fixtures[away.id] = away;
+    g.pendingFixture = away.id;
+    applyAction({ t: 'ctrlRes', on: true });
+    try {
+      g.resTactic = { ...res, lineup: res.lineup.map(() => 0), bench: res.lineup.filter(Boolean).slice(0, 5) };
+      const m = prepareMatch(away);
+      expect(m.away.tactic.bench.length).toBeGreaterThan(0);
+      expect(emptyMatchSide(m)).toBe(mu);
+      let blocked: number | undefined;
+      expect(quickReport(id => { blocked = id; })).toBeNull();
+      expect(blocked).toBe(mu);
+      expect(g.pendingFixture).toBe(away.id);
+      expect(g.fixtures[away.id].result).toBeUndefined();
+      g.resTactic = res;
+      expect(emptyMatchSide(prepareMatch(away))).toBeUndefined();
+    } finally {
+      applyAction({ t: 'ctrlRes', on: false });
+      g.resTactic = saved;
+      g.pendingFixture = pending;
+      delete g.fixtures[away.id];
+    }
   });
 });
