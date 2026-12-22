@@ -1,7 +1,7 @@
 // Gemte spil i skyen: uploades ved "Gem spil" og når man afslutter, ellers højst hvert 5. minut under spillet.
 // (5/12, datatab ved 2 faner) skyen afviser et ældre gem over et nyere (409, api/_lib/saveGuard.ts): spilleren får valget (ui/SaveGuard.tsx),
 // og der uploades ikke mere for det spil, før valget er truffet.
-import { clearCloudForce, reportSaveConflict, saveConflictId, SaveConflictError, setCloudHook, type SaveMeta } from '../game/save';
+import { clearCloudForce, reportSaveConflict, saveConflictId, SaveConflictError, saveGame, setCloudHook, type CloudReceipt, type SaveMeta } from '../game/save';
 import { CloudConflictError, getAccount, uploadCloudSave } from './account';
 
 export type CloudState = 'idle' | 'saving' | 'saved' | 'error';
@@ -9,7 +9,8 @@ interface Session {
   sid: string;
   state: CloudState;
   lastAt: number;
-  queued?: { meta: SaveMeta; blob: Blob };
+  receipt?: CloudReceipt;
+  queued?: { meta: SaveMeta; blob: Blob; receipt?: CloudReceipt };
 }
 let session: Session | undefined;
 const EVERY = 5 * 60 * 1000;
@@ -22,6 +23,8 @@ function notify() { window.dispatchEvent(new Event('cm-cloud')); }
 function accountChanged() {
   const sid = getAccount()?.sid;
   if (session && session.sid !== sid) {
+    session.receipt?.(false);
+    session.queued?.receipt?.(false);
     session.queued = undefined;
     session = undefined;
     notify();
@@ -33,7 +36,8 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', e => { if (!e.key || e.key === 'cm0102.account') accountChanged(); });
 }
 
-async function run(owner: Session, meta: SaveMeta, blob: Blob) {
+async function run(owner: Session, meta: SaveMeta, blob: Blob, receipt?: CloudReceipt) {
+  owner.receipt = receipt;
   owner.state = 'saving';
   notify();
   try {
@@ -47,22 +51,48 @@ async function run(owner: Session, meta: SaveMeta, blob: Blob) {
     accountChanged();
     if (session !== owner) return;
     owner.state = 'error';
-    if (e instanceof CloudConflictError) { owner.queued = undefined; reportSaveConflict(new SaveConflictError('cloud', e.current), meta.id); }
+    if (e instanceof CloudConflictError) {
+      owner.queued?.receipt?.(false);
+      owner.queued = undefined;
+      reportSaveConflict(new SaveConflictError('cloud', e.current), meta.id);
+    }
   }
+  owner.receipt = undefined;
+  receipt?.(owner.state === 'saved');
   const q = owner.queued;
   owner.queued = undefined;
-  if (q) void run(owner, q.meta, q.blob);
+  if (q) void run(owner, q.meta, q.blob, q.receipt);
   else notify();
 }
 
-setCloudHook((meta, blob, force, target) => {
+setCloudHook((meta, blob, force, target, receipt) => {
   const sid = accountChanged();
   // Kontrollér præcis det login køen sender til, også efter oprettelsen af Blob.
   if (!sid || !target(sid)) return false;
-  if (saveConflictId() === meta.id) return true;
+  if (saveConflictId() === meta.id) { receipt?.(false); return true; }
   session ??= { sid, lastAt: 0, state: 'idle' };
-  if (!force && Date.now() - session.lastAt < EVERY) return true;
-  if (session.state === 'saving') { session.queued = { meta, blob }; return true; }
-  void run(session, meta, blob);
+  if (!force && Date.now() - session.lastAt < EVERY) { receipt?.(false); return true; }
+  if (session.state === 'saving') {
+    session.queued?.receipt?.(false);
+    session.queued = { meta, blob, receipt };
+    return true;
+  }
+  void run(session, meta, blob, receipt);
   return true;
 }, () => getAccount()?.sid);
+
+/** Kun det udtrykkelige "Gem i skyen" venter på sin egen kvittering.
+ * Efter 15 s vises igangværende upload, aldrig en ubekræftet succes. */
+export async function saveToCloud(): Promise<'saved' | 'saving' | 'error'> {
+  let receipt!: CloudReceipt;
+  const confirmed = new Promise<boolean>(resolve => { receipt = resolve; });
+  await saveGame({ cloud: true, receipt });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      confirmed,
+      new Promise<undefined>(resolve => { timer = setTimeout(() => resolve(undefined), 15_000); }),
+    ]);
+    return result === undefined ? 'saving' : result ? 'saved' : 'error';
+  } finally { clearTimeout(timer); }
+}

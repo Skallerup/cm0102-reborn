@@ -129,7 +129,8 @@ export async function serialize(g: GameState): Promise<Blob> {
 
 // gem også i skyen, når man er logget ind (sættes af src/online/cloudSync.ts – motoren kender ikke kontoen)
 /** true = logget ind (gemmet uploades eller står i kø) */
-type CloudHook = (meta: SaveMeta, blob: Blob, force: boolean, target: CloudTarget) => boolean | void;
+export type CloudReceipt = (confirmed: boolean) => void;
+type CloudHook = (meta: SaveMeta, blob: Blob, force: boolean, target: CloudTarget, receipt?: CloudReceipt) => boolean | void;
 let cloudHook: CloudHook | null = null;
 export function setCloudHook(h: CloudHook | null, owner?: () => string | undefined) {
   cloudHook = h;
@@ -185,7 +186,7 @@ export function savingNow(g: GameState): Promise<void> | undefined {
   if (active?.size) return Promise.allSettled(active).then(() => {});
 }
 
-type SaveOptions = { cloud?: boolean; name?: string; target?: CloudTarget };
+type SaveOptions = { cloud?: boolean; name?: string; target?: CloudTarget; receipt?: CloudReceipt };
 /** Gem lokalt (og i skyen: altid ved cloud=true, ellers højst hvert 5. minut) */
 export async function saveGame(opts?: SaveOptions): Promise<SaveMeta> {
   const g = gs();
@@ -206,7 +207,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   if (tabInactive()) throw new TabInactiveError();
   const meta0 = { id: g.id, manager: g.manager.name, club: g.clubs[g.userClub]?.name ?? '—', date: g.date, saved: new Date().toISOString() };
   // admin-preview af en andens spil: gem aldrig (hverken lokalt eller i skyen)
-  if (previewInfo()) return meta0;
+  if (previewInfo()) { opts?.receipt?.(false); return meta0; }
   // En genåbning kan have samme id, og "Gem som kopi" kan skifte id på
   // samme objekt. Kontrollér begge dele efter ventetid og lige før commit.
   const current = () => hasGame() && gs() === g && g.id === meta0.id && !previewInfo() && !tabInactive();
@@ -285,7 +286,8 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   noteContinueSaved(meta.date);
   fullUntil = 0;
   if (tr) console.log('ngtrace save: gemt');
-  if (target()) cloudHook?.(takeCloudForce(id) ? { ...meta, force: true } : meta, new Blob(parts), !!opts?.cloud, target);
+  const sent = target() && cloudHook?.(takeCloudForce(id) ? { ...meta, force: true } : meta, new Blob(parts), !!opts?.cloud, target, opts?.receipt);
+  if (!sent) opts?.receipt?.(false);
   try { window.dispatchEvent(new Event('cm-saved')); } catch { /* ingen window */ }
   return meta;
 }

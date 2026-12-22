@@ -19,7 +19,8 @@ import { CxDrop, type DropItem } from './classic';
 import { askConfirm, askNotice } from './confirm';
 import { LoginModal } from './Login';
 import { getAccount } from '../online/account';
-import { saveGame } from '../game/save';
+import { saveToCloud } from '../online/cloudSync';
+import { gs, hasGame } from '../game/state';
 import { useGame, useNav } from './core';
 import { authentic } from '../game/rules';
 import { bTeamOf, hasReserveTeam } from '../game/cmBTeam';
@@ -91,9 +92,21 @@ export function GameOptionsMenu({ onSave, onQuit, online, allowed }: { onSave: (
   const fresh = useChangelogFresh();
   const go = (k: string) => () => nav({ name: k as never });
   const [login, setLogin] = useState(false);
+  const [savingCloud, setSavingCloud] = useState(false);
   const cloudSave = async () => {
-    try { await saveGame({ cloud: true }); await askNotice(t('cl.go.cloudSaved'), { head: t('cl.go.cloud') }); }
-    catch (e) { if (['StorageFullError', 'SaveConflictError', 'TabInactiveError'].includes((e as Error).name)) return; await askNotice(t('cl.go.cloudFail', { err: String((e as Error).message ?? e) }), { head: t('cl.go.cloud') }); }
+    if (savingCloud || !hasGame()) return;
+    const sid = getAccount()?.sid, id = gs().id;
+    // En forsinket besked må ikke erstatte fx en åben slettebekræftelse.
+    const current = () => hasGame() && gs().id === id && getAccount()?.sid === sid && !document.querySelector('[role="alertdialog"]');
+    setSavingCloud(true);
+    try {
+      const state = await saveToCloud();
+      if (!current()) return;
+      await askNotice(t(state === 'saved' ? 'cl.go.cloudSaved' : state === 'saving' ? 'acc.cloudSaving' : 'acc.cloudError'), { head: t('cl.go.cloud') });
+    } catch (e) {
+      if (!current() || ['StorageFullError', 'SaveConflictError', 'TabInactiveError'].includes((e as Error).name)) return;
+      await askNotice(t('cl.go.cloudFail', { err: String((e as Error).message ?? e) }), { head: t('cl.go.cloud') });
+    } finally { setSavingCloud(false); }
   };
   const items: DropItem[] = [];
   if (!online) items.push({ key: 'save', label: t('cl.go.save'), onClick: onSave });
@@ -115,7 +128,7 @@ export function GameOptionsMenu({ onSave, onQuit, online, allowed }: { onSave: (
   // i en indbygget browser (Facebook, Instagram …) kan spillet ikke installeres: knappen viser vejledningen med "Åbn i Safari/Chrome"
   // Støt, Installér som app, Notifikationer, Profil og Fællesskab ligger i CM Reborn-sektionen nederst i sidebaren (RebornSide.tsx, ejeren 30/11)
   items.push({ key: 'sepR', sep: true });
-  if (!online) items.push({ key: 'cloud', label: t('cl.go.cloud'), onClick: () => { if (getAccount()) void cloudSave(); else setLogin(true); } });
+  if (!online) items.push({ key: 'cloud', label: t(savingCloud ? 'acc.cloudSaving' : 'cl.go.cloud'), disabled: savingCloud, onClick: () => { if (getAccount()) void cloudSave(); else setLogin(true); } });
   if (!online) items.push({ key: 'export', label: t('opt.export'), onClick: () => { void import('../game/save').then((m) => m.exportSave()); } });
   if (!online) items.push({ key: 'restorePrev', label: t('guard.restoreMenu'), onClick: () => { void import('./SaveGuard').then((m) => m.restorePrevious()); } });
   items.push({ key: 'sep', sep: true }, { key: 'quit', label: t('cl.go.exit'), onClick: onQuit });

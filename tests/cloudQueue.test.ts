@@ -2,14 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SaveMeta } from '../src/game/save';
 
 const stubs = vi.hoisted(() => ({
-  sid: 'a', upload: vi.fn(), conflict: vi.fn(), clear: vi.fn(),
-  enqueue: null as unknown as (meta: SaveMeta, blob: Blob, force: boolean, target?: (sid: string) => boolean) => boolean,
+  sid: 'a', upload: vi.fn(), conflict: vi.fn(), clear: vi.fn(), saveGame: vi.fn(),
+  enqueue: null as unknown as (meta: SaveMeta, blob: Blob, force: boolean, target?: (sid: string) => boolean, receipt?: (ok: boolean) => void) => boolean,
 }));
 vi.mock('../src/game/save', () => ({
   setCloudHook: (fn: typeof stubs.enqueue) => {
-    stubs.enqueue = (meta, blob, force, target = () => true) => fn(meta, blob, force, target);
+    stubs.enqueue = (meta, blob, force, target = () => true, receipt) => fn(meta, blob, force, target, receipt);
   },
-  saveConflictId: () => null, clearCloudForce: stubs.clear, reportSaveConflict: stubs.conflict,
+  saveGame: stubs.saveGame, saveConflictId: () => null, clearCloudForce: stubs.clear, reportSaveConflict: stubs.conflict,
   SaveConflictError: class {},
 }));
 vi.mock('../src/online/account', () => ({
@@ -24,6 +24,52 @@ beforeEach(() => {
   vi.stubGlobal('window', new EventTarget());
 });
 afterEach(() => vi.unstubAllGlobals());
+
+it('tavs upload melder stadig igangværende, og en senere kvittering kan afslutte den', async () => {
+  const { saveToCloud, cloudState } = await import('../src/online/cloudSync');
+  const slow = Promise.withResolvers<void>();
+  stubs.upload.mockReturnValueOnce(slow.promise);
+  stubs.saveGame.mockImplementationOnce(({ cloud, receipt }) => stubs.enqueue(meta('g'), new Blob(), cloud, undefined, receipt));
+  vi.useFakeTimers();
+  try {
+    const result = saveToCloud();
+    await vi.advanceTimersByTimeAsync(15_001);
+    expect(await Promise.race([result, Promise.resolve('låst')])).toBe('saving');
+    expect(cloudState()).toBe('saving');
+    slow.resolve();
+    await slow.promise;
+    expect(cloudState()).toBe('saved');
+  } finally { vi.useRealTimers(); }
+});
+
+it.each(['ok', 'fejl', 'skift', 'konflikt'])('kvitter kun det konkrete skygem: %s', async mode => {
+  const { CloudConflictError } = await import('../src/online/account');
+  await import('../src/online/cloudSync');
+  const one = Promise.withResolvers<void>(), two = Promise.withResolvers<void>();
+  stubs.upload.mockReturnValueOnce(one.promise).mockReturnValueOnce(two.promise);
+  const receipts = [vi.fn(), vi.fn(), vi.fn()];
+  receipts.forEach((cb, i) => stubs.enqueue({ ...meta('g'), seq: i + 1 }, new Blob(), true, undefined, cb));
+  expect(receipts[1].mock.calls).toEqual([[false]]);
+  expect(receipts[0]).not.toHaveBeenCalled();
+  expect(receipts[2]).not.toHaveBeenCalled();
+  if (mode === 'skift') {
+    stubs.sid = 'b';
+    window.dispatchEvent(new Event('cm-account'));
+    expect(receipts[0].mock.calls).toEqual([[false]]);
+    expect(receipts[2].mock.calls).toEqual([[false]]);
+  }
+  if (mode === 'konflikt') one.reject(new CloudConflictError({ ...meta('g'), size: 1, device: '' }));
+  else one.resolve();
+  await one.promise.catch(() => {});
+  const continued = mode === 'ok' || mode === 'fejl';
+  expect(receipts[0].mock.calls).toEqual([[continued]]);
+  if (continued) {
+    expect(receipts[2]).not.toHaveBeenCalled();
+    if (mode === 'fejl') two.reject(new Error('offline')); else two.resolve();
+    await two.promise.catch(() => {});
+  }
+  expect(receipts[2].mock.calls).toEqual([[mode === 'ok']]);
+});
 
 it('skift mens den færdige Blob oprettes: køen skal stadig kontrollere den bestilte modtager', async () => {
   const { cloudState } = await import('../src/online/cloudSync');
