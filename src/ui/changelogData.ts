@@ -9,6 +9,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.216',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "På mobilen står startelleveren og bænken nu på hver sin række. Truppen bevarer sorteringen, når du vender telefonen, og statusmærker dækker ikke navnene.", en: "On phones, starters and substitutes now have separate rows. The squad stays sorted when you rotate the screen, and status labels no longer cover player names." },
+      { da: "Find managerprofiler efter klub og oversigten over store klubber uden for den bedste række på begge databasesider.", en: "Browse manager profiles by club and find the Sleeping Giants list in both databases." },
+      { da: "Langtidstesten skelner nu mellem fyldspillere og almindelige spillere og viser fejl fra hver sæson.", en: "Long-term checks now distinguish temporary squad fillers from regular players and report issues in each season." },
+      { da: "Kampe med et tomt hold stopper før kampstart. Computeren bruger spilleberettigede reserver ved undertal. På mobil afventer Fortsæt igangværende gem, og du kan prøve igen efter en afbrudt databasehentning.", en: "Matches stop before kick-off if a side is empty. Short-handed teams can use eligible reserves. On mobile, Continue waits for saves in progress. You can retry interrupted database downloads." },
+    ],
+  },
+  {
     version: '0.48.215',
     date: '2026-12-21',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
