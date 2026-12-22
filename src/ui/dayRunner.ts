@@ -31,6 +31,7 @@ import { SLICE_STATS } from '../game/dayProgress';
  *  (`end`, trinnet ikke færdigt: '+') eller senest efter STALL_OPEN_MS. Højst én melding pr. Continue-kørsel (én stallWatch) og STALL_PAGE_MAX pr. side.
  *  `now` kan overstyres i tests. */
 export const STALL_MS = 60000, STALL_OPEN_MS = 300000, STALL_PAGE_MAX = 3, STALL_GAP_MS = 30000;
+const WORKER_QUIET_MS = 120_000;
 let stallReports = 0;
 /** kun til tests */
 export const resetStallReports = (): void => { stallReports = 0; };
@@ -57,12 +58,13 @@ export function stallWatch(getStep: () => string, getDate: () => string, now: ()
   const check = () => {
     const t = now(), gap = t - prev;
     prev = t;
-    if (epoch !== pageEpoch || pageHidden() || gap > maxGap) { epoch = pageEpoch; last = t; stalled = false; return; }
+    if (epoch !== pageEpoch || pageHidden() || gap > maxGap) { epoch = pageEpoch; last = t; stalled = false; return 0; }
     const k = `${getDate()}|${getStep()}|${getBeat()}`;
-    if (k !== key) { if (stalled) send(false); key = k; step = getStep(); date = getDate(); last = now(); return; }
-    if (sent) return;
-    if (!stalled && now() - last >= STALL_MS) stalled = true;
-    if (stalled && now() - last >= STALL_OPEN_MS) send(true);
+    if (k !== key) { if (stalled) send(false); key = k; step = getStep(); date = getDate(); last = t; return 0; }
+    const quiet = t - last;
+    if (!sent && quiet >= STALL_MS) stalled = true;
+    if (stalled && quiet >= STALL_OPEN_MS) send(true);
+    return quiet;
   };
   /** kørslen er slut: et trin, der stadig er langsomt, meldes med tiden indtil nu */
   const end = () => { check(); if (stalled) send(true); };
@@ -181,13 +183,21 @@ const STATS = { sendMs: 0, recvMs: 0, runMs: 0, days: 0 };
 /** kørsler efter hinanden: to samtidige (dobbeltklik på Continue, ugentlige dage + en fulgt dag) sendte to 'run' til samme arbejder – den anden
  *  satte spillet, og den første nulstillede det bagefter ('Intet spil indlæst' i arbejderen, fejl 29/11) */
 const serial = serialRuns();
+// Efter en fejl er det samme spilobjekt stadig aktivt. Et dobbeltklik i
+// køen må ikke starte dagen igen, før spilleren har set fejlen.
+let runEpoch = 0;
 // (5/12) spillet er åbnet i en anden fane (game/tabLock.ts): Continue stopper efter den igangværende dag
 export function runDays(opts: Opts): Promise<DayResult> {
   const stop = opts.shouldStop;
   const game = hasGame() ? gs() : null;
+  const epoch = runEpoch;
   return serial(async () => {
-    if (!game || !hasGame() || gs() !== game) return { stop: 'gameChanged' };
-    return runDaysNow({ ...opts, shouldStop: () => tabInactive() || !!stop?.() }, game);
+    if (epoch !== runEpoch || !game || !hasGame() || gs() !== game) return { stop: 'gameChanged' };
+    try { return await runDaysNow({ ...opts, shouldStop: () => tabInactive() || !!stop?.() }, game); }
+    catch (e) {
+      if (hasGame() && gs() === game) runEpoch++;
+      throw e;
+    }
   });
 }
 
@@ -334,17 +344,36 @@ function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
   const t0 = performance.now();
   const start = gs().date;
   return new Promise<DayResult>((resolve, reject) => {
-    let stopSent = false;
+    let stopSent = false, sent = false, finished = false;
     let wStep = '', wDate = start, wBeat = 0;
     const wd = stallWatch(() => wStep, () => wDate, undefined, () => wBeat, STALL_GAP_MS);
     const changed = () => !hasGame() || gs() !== game;
-    const poll = setInterval(() => { wd.check(); if (!stopSent && (changed() || shouldStop?.())) { stopSent = true; w.postMessage({ type: 'stop' } satisfies DayIn); } }, 100);
-    const done = () => { clearInterval(poll); wd.end(); w.onmessage = null; watchIdleWorker(w); };
+    // Kun synlig tid uden svar efter afsendelse. Spillet på hovedtråden er
+    // stadig helt: stop her i stedet for at gentage en muligvis fastlåst dag.
+    const poll = setInterval(() => {
+      if (changed()) { close(); retireWorker(); discard(); return; }
+      if (!sent) return;
+      const quiet = wd.check();
+      if (quiet >= WORKER_QUIET_MS) {
+        close();
+        retireWorker();
+        reject(new GameRunError(`dayWorker: no progress for ${Math.round(quiet / 1000)} s (${wStep || 'start'})`, wDate));
+        return;
+      }
+      if (!stopSent && shouldStop?.()) { stopSent = true; w.postMessage({ type: 'stop' } satisfies DayIn); }
+    }, 100);
+    const close = () => {
+      finished = true;
+      clearInterval(poll);
+      w.onmessage = w.onerror = w.onmessageerror = null;
+    };
+    const done = () => { close(); wd.end(); watchIdleWorker(w); };
     const discard = () => {
       pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq);
       resolve({ stop: 'gameChanged' });
     };
     w.onmessage = (e: MessageEvent<DayOut>) => {
+      if (finished) return;
       const m = e.data;
       if (m.type === 'save') return;
       if (m.type === 'progress') {
@@ -387,9 +416,9 @@ function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
     const t1 = performance.now();
     void (async () => {
       // tilfældighedernes tilstand med (hovedtrådens notify gør det samme)
-      gs().rng = rng.state;
-      const base = { type: 'run', seq: mySeq, save, idx: indexSnapshot(), opts: rest as RunOpts, env: { engine, lang: getLang() }, bytes: bytesMode } as const;
       try {
+        gs().rng = rng.state;
+        const base = { type: 'run', seq: mySeq, save, idx: indexSnapshot(), opts: rest as RunOpts, env: { engine, lang: getLang() }, bytes: bytesMode } as const;
         if (!bytesMode) {
           // modulernes tilstand (carry.ts) med – arbejderen fortsætter præcis som hovedtråden (og sender sin tilbage)
           packCarry(gs());
@@ -398,11 +427,17 @@ function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
         }
         if (bytesMode) {
           const gz = await serializeBytes(gs(), true);
+          if (finished) return;
           if (changed()) { done(); discard(); return; }
           w.postMessage({ ...base, bytes: true, gz } satisfies DayIn, [...new Set(gz.map((b) => b.buffer))]);
         }
+        sent = true;
+        wd.check();
         STATS.sendMs = Math.round(performance.now() - t1);
-      } catch (e) { done(); pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); reject(e); }
+      } catch (e) {
+        if (finished) return;
+        done(); pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); reject(e);
+      }
     })();
   });
 }

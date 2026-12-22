@@ -68,8 +68,11 @@ it('tavst telefonlager frigiver Fortsæt uden at begynde dagen; en senere afslut
     let finish!: () => void;
     flush.mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve; }));
     const result = runDays({ maxDays: 1 }).catch(e => e);
+    const queued = runDays({ maxDays: 1 });
     await vi.advanceTimersByTimeAsync(60_001);
     expect(await Promise.race([result, Promise.resolve('venter')])).toBeInstanceOf(DaySavePending);
+    expect(await queued).toEqual({ stop: 'gameChanged' });
+    expect(flush).toHaveBeenCalledOnce();
     finish();
     await vi.advanceTimersByTimeAsync(1);
     expect(run).not.toHaveBeenCalled();
@@ -152,6 +155,146 @@ it.each(['forside', 'version'])('et tavst opslag (%s) låser ikke Fortsæt', asy
   expect(check).toHaveBeenCalledOnce();
   expect(await Promise.race([result, Promise.resolve('ventede stadig')])).toEqual({ stop: 'match' });
   expect(run).toHaveBeenCalledOnce();
+});
+
+function silentWorker() {
+  const terminate = vi.fn();
+  const send = vi.fn();
+  let answer!: (data: unknown) => void;
+  vi.stubGlobal('Worker', class {
+    terminate = terminate;
+    addEventListener() {}
+    onmessage?: (e: { data: unknown }) => void;
+    postMessage(m: { type: string }) {
+      send(m.type);
+      if (m.type === 'run') {
+        const handler = this.onmessage;
+        answer = data => handler?.({ data });
+      }
+    }
+  });
+  return { terminate, send, reply: (data: unknown) => answer(data) };
+}
+
+it('tavs arbejder: giv spillet tilbage før en ny kørsel, kassér et forsinket svar og regn ikke dagen om automatisk', async () => {
+  const w = silentWorker();
+  const { runDays, GameRunError } = await import('../src/ui/dayRunner');
+  vi.useFakeTimers();
+  const before = state.game;
+  const first = runDays({ maxDays: 1 }).catch(e => e);
+  const duplicate = runDays({ maxDays: 1 });
+  await vi.advanceTimersByTimeAsync(121_000);
+  expect(await Promise.race([first, Promise.resolve('stadig låst')])).toBeInstanceOf(GameRunError);
+  expect(await Promise.race([duplicate, Promise.resolve('startet igen')])).toEqual({ stop: 'gameChanged' });
+  expect(w.terminate).toHaveBeenCalledOnce();
+  expect(w.send.mock.calls).toEqual([['run']]);
+  expect(run).not.toHaveBeenCalled();
+  w.reply({ type: 'done', game: { ...before, date: '2002-01-01' }, idx: {}, result: {} });
+  expect(state.game).toBe(before);
+  const retry = runDays({ maxDays: 1 });
+  await vi.advanceTimersByTimeAsync(1);
+  w.reply({ type: 'done', game: { ...before, date: '2001-07-15' }, idx: {}, result: {} });
+  expect(await retry).toEqual({});
+  expect(state.game.date).toBe('2001-07-15');
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('tidsgrænsen starter først ved afsendelse, også efter langsom pakning og frysning', async () => {
+  vi.stubGlobal('navigator', { deviceMemory: 4 });
+  const w = silentWorker();
+  const { serializeBytes } = await import('../src/game/snapshot');
+  let finish!: () => void;
+  vi.mocked(serializeBytes).mockReturnValueOnce(new Promise(resolve => { finish = () => resolve([new Uint8Array(4)]); }));
+  const { runDays, notePageHidden } = await import('../src/ui/dayRunner');
+  vi.useFakeTimers();
+  const first = runDays({ maxDays: 1 });
+  await vi.advanceTimersByTimeAsync(125_000);
+  expect(w.send).not.toHaveBeenCalled();
+  finish();
+  await vi.advanceTimersByTimeAsync(110_000);
+  expect(w.send.mock.calls).toEqual([['run']]);
+  notePageHidden();
+  await vi.advanceTimersByTimeAsync(110_000);
+  expect(w.terminate).not.toHaveBeenCalled();
+  w.reply({ type: 'done', game: { ...state.game, date: '2001-07-15' }, idx: {}, result: {} });
+  expect(await first).toEqual({});
+  expect(state.game.date).toBe('2001-07-15');
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('spilskifte løser en tavs arbejder uden at vente på stop-svar', async () => {
+  const w = silentWorker();
+  const { runDays } = await import('../src/ui/dayRunner');
+  vi.useFakeTimers();
+  const first = runDays({ maxDays: 1 });
+  await vi.advanceTimersByTimeAsync(100);
+  state.game = { ...state.game };
+  await vi.advanceTimersByTimeAsync(200);
+  expect(await Promise.race([first, Promise.resolve('stadig låst')])).toEqual({ stop: 'gameChanged' });
+  expect(w.terminate).toHaveBeenCalledOnce();
+  expect(run).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('skift mens spillet pakkes sender hverken et for tidligt stop eller en forsinket dag til arbejderen', async () => {
+  vi.stubGlobal('navigator', { deviceMemory: 4 });
+  const w = silentWorker();
+  const { serializeBytes } = await import('../src/game/snapshot');
+  let finish!: () => void;
+  vi.mocked(serializeBytes).mockReturnValueOnce(new Promise(resolve => { finish = () => resolve([new Uint8Array(4)]); }));
+  const { runDays } = await import('../src/ui/dayRunner');
+  vi.useFakeTimers();
+  const first = runDays({ maxDays: 1, shouldStop: () => true });
+  await vi.advanceTimersByTimeAsync(500);
+  expect(serializeBytes).toHaveBeenCalledOnce();
+  state.game = { ...state.game, date: '2026-07-14' };
+  await vi.advanceTimersByTimeAsync(200);
+  expect(await Promise.race([first, Promise.resolve('stadig låst')])).toEqual({ stop: 'gameChanged' });
+  finish();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(w.send).not.toHaveBeenCalled();
+  expect(w.terminate).toHaveBeenCalledOnce();
+  expect(run).not.toHaveBeenCalled();
+});
+
+it('en tidligere alarm må ikke slå tidsgrænsen fra, og stop på en tavs dag sendes kun én gang', async () => {
+  const w = silentWorker();
+  const { runDays, GameRunError } = await import('../src/ui/dayRunner');
+  vi.useFakeTimers();
+  const first = runDays({ maxDays: 7 }).catch(e => e);
+  await vi.advanceTimersByTimeAsync(64_000);
+  w.reply({ type: 'progress', date: '2001-07-15', frac: 1 });
+  state.inactive = true;
+  await vi.advanceTimersByTimeAsync(70_000);
+  expect(w.terminate).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(51_000);
+  const err = await Promise.race([first, Promise.resolve('stadig låst')]);
+  expect(err).toBeInstanceOf(GameRunError);
+  expect(err.date).toBe('2001-07-15');
+  expect(w.send.mock.calls).toEqual([['run'], ['stop']]);
+  expect(state.game.date).toBe('2001-07-14');
+  expect(run).not.toHaveBeenCalled();
+});
+
+it('skjult tid og reelle fremskridt tæller ikke som tavshed; stop sikkert hvis svarene ophører bagefter', async () => {
+  const w = silentWorker();
+  const { runDays, GameRunError } = await import('../src/ui/dayRunner');
+  vi.useFakeTimers();
+  const doc = { visibilityState: 'hidden' };
+  vi.stubGlobal('document', doc);
+  const first = runDays({ maxDays: 3 }).catch(e => e);
+  await vi.advanceTimersByTimeAsync(350_000);
+  doc.visibilityState = 'visible';
+  for (let i = 1; i <= 3; i++) {
+    await vi.advanceTimersByTimeAsync(50_000);
+    w.reply({ type: 'progress', date: '2001-07-15', phase: 'contracts', frac: i / 10, i, n: 9 });
+  }
+  expect(w.terminate).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(200_000);
+  expect(await Promise.race([first, Promise.resolve('stadig låst')])).toBeInstanceOf(GameRunError);
+  expect(w.terminate).toHaveBeenCalledOnce();
+  expect(state.game.date).toBe('2001-07-14');
+  expect(run).not.toHaveBeenCalled();
 });
 
 it('fejl under spilskift efterlader ikke en død arbejder til det næste spil', async () => {
