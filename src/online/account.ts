@@ -169,11 +169,59 @@ export async function sendGameToDeveloper(note: string, email?: string): Promise
   if (!r.ok) throw new Error('support');
 }
 
-/** Hent et gemt spil fra skyen */
+/** En hentet kopi kan erstatte det lokale gem før udpakning. Afvis delsvar
+ * og kontrollér antallet af bytes mod det, der blev uploadet. */
 export async function downloadCloudSave(s: CloudSave): Promise<Blob> {
-  const r = await fetch(s.url, { cache: 'no-store' });
-  if (!r.ok) throw new Error('download');
-  return r.blob();
+  const ac = new AbortController();
+  let reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timeout!: () => void;
+  const stalled = new Promise<never>((_, reject) => {
+    timeout = () => reject(new Error('cloud download stalled'));
+  });
+  const arm = () => { clearTimeout(timer); timer = setTimeout(timeout, 45_000); };
+  arm();
+  try {
+    const r = await Promise.race([fetch(s.url, { cache: 'no-store', signal: ac.signal }), stalled]);
+    if (r.status !== 200 || r.headers.has('content-range')) {
+      void r.body?.cancel().catch(() => {});
+      throw new Error('download');
+    }
+    // Ældre gem kan mangle størrelsen. Content-Length kan være for en
+    // transportkomprimeret fil og gælder da ikke de modtagne bytes.
+    const length = r.headers.has('content-encoding') ? 0 : Number(r.headers.get('content-length'));
+    const complete = (size: number) => {
+      if (!size || (s.size > 0 && size !== s.size) || (length > 0 && size !== length)) throw new Error('incomplete cloud save');
+    };
+    if (!r.body) {
+      const blob = await Promise.race([r.blob(), stalled]);
+      complete(blob.size);
+      return blob;
+    }
+    const stream = r.body.getReader();
+    reader = stream;
+    const read = async () => {
+      const parts: BlobPart[] = [];
+      let size = 0;
+      for (;;) {
+        const { done, value } = await stream.read();
+        if (ac.signal.aborted) throw new Error('download');
+        if (done) break;
+        if (!value.byteLength) continue;
+        arm();
+        size += value.byteLength;
+        if (s.size > 0 && size > s.size) throw new Error('incomplete cloud save');
+        parts.push(value);
+      }
+      complete(size);
+      return new Blob(parts, { type: r.headers.get('content-type') ?? '' });
+    };
+    return await Promise.race([read(), stalled]);
+  } catch (e) {
+    ac.abort();
+    void reader?.cancel().catch(() => {});
+    throw e;
+  } finally { clearTimeout(timer); }
 }
 
 // ---------- opdateringsmails (samtykke) ----------
