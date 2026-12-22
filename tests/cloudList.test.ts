@@ -136,6 +136,55 @@ it('samme konto bruger sit eget upload og registrerer det én gang', async () =>
     expect.objectContaining({ headers: expect.objectContaining({ authorization: 'Bearer stabil' }) }));
 });
 
+it.each(['upload', 'fetch', 'json'])('tavs %s må ikke holde næste skygem tilbage eller behandle et sent svar', async phase => {
+  vi.useFakeTimers();
+  sid = `stall-${phase}`;
+  const late = Promise.withResolvers<void>();
+  const commits: string[] = [];
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (url.endsWith('op=me')) return Response.json({ uid: 'original' });
+    const file = JSON.parse(init.body as string).url;
+    commits.push(file);
+    if (file === '/B') return Response.json({ ok: true });
+    if (phase === 'fetch') await late.promise;
+    return { status: 401, ok: false, json: async () => { await late.promise; return {}; } };
+  });
+  upload.mockImplementationOnce(async () => {
+    if (phase === 'upload') await late.promise;
+    return { url: '/A' };
+  }).mockResolvedValueOnce({ url: '/B' });
+  const first = uploadCloudSave(row, new Blob(['A'])).then(() => 'ok', () => 'error');
+  await vi.advanceTimersByTimeAsync(60_001);
+  const result = await Promise.race([first, Promise.resolve('venter')]);
+  await uploadCloudSave(row, new Blob(['B']));
+  late.resolve();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(result).toBe('error');
+  expect(commits).toEqual(phase === 'upload' ? ['/B'] : ['/A', '/B']);
+  expect(getAccount()?.sid).toBe(sid);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it.each([true, false])('kun nye bytes forlænger en langsom upload (fremgang: %s)', async moves => {
+  vi.useFakeTimers();
+  sid = `slow-${moves}`;
+  const late = Promise.withResolvers<{ url: string }>();
+  vi.stubGlobal('fetch', async (url: string) => Response.json(url.endsWith('op=me') ? { uid: 'original' } : { ok: true }));
+  upload.mockReturnValue(late.promise);
+  const result = uploadCloudSave(row, new Blob(['ABC'])).then(() => 'ok', () => 'error');
+  await vi.advanceTimersByTimeAsync(40_000);
+  const options = upload.mock.calls[0][2];
+  options.onUploadProgress({ loaded: 1 });
+  await vi.advanceTimersByTimeAsync(40_000);
+  options.onUploadProgress({ loaded: moves ? 2 : 1 });
+  await vi.advanceTimersByTimeAsync(30_000);
+  late.resolve({ url: '/slow' });
+  expect(await result).toBe(moves ? 'ok' : 'error');
+  expect(options.abortSignal.aborted).toBe(!moves);
+  options.onUploadProgress({ loaded: 3 });
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it.each(['{', '{"ok":false}', '<html>offline</html>'])('et ubekræftet skygem må ikke meldes gemt (%#)', async body => {
   sid = 'ukvitteret';
   vi.stubGlobal('fetch', async (url: string) => url.endsWith('op=me') ? Response.json({ uid: 'original' }) : new Response(body));

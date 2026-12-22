@@ -58,15 +58,16 @@ async function call<T>(op: string, body?: unknown, options?: { method: 'GET' | '
 }
 
 /** Fristen dækker også svarteksten, selv når browseren ignorerer abort.
- * Et ubekræftet slettekald må hverken gentages eller udløse lokal sletning. */
-async function timedAccount<T>(op: 'saves' | 'me' | 'save-delete', sid: string, body?: unknown): Promise<T> {
+ * Hverken registrering eller sletning gentages efter et ubekræftet svar. */
+async function timedAccount<T>(op: 'saves' | 'me' | 'save-delete' | 'save-commit', sid: string, body?: unknown): Promise<T> {
   const controller = new AbortController();
+  const ms = op === 'save-commit' ? 30_000 : op === 'save-delete' ? 15_000 : 10_000;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      call<T>(op, body, { method: op === 'save-delete' ? 'POST' : 'GET', signal: controller.signal, sid }),
+      call<T>(op, body, { method: op === 'saves' || op === 'me' ? 'GET' : 'POST', signal: controller.signal, sid }),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => { reject(new Error('account timeout')); controller.abort(); }, op === 'save-delete' ? 15_000 : 10_000);
+        timer = setTimeout(() => { reject(new Error('account timeout')); controller.abort(); }, ms);
       }),
     ]);
   } finally { clearTimeout(timer); }
@@ -154,22 +155,55 @@ function deviceName(): string {
   return [br, os].filter(Boolean).join(' · ');
 }
 
+// Afbryd også ventetiden, hvis transporten ignorerer abort. Et sent
+// fremskridt fra Blob-klienten må ikke starte en ny timer efter afslutning.
+function transferWatch(ms: number, message: string) {
+  const ac = new AbortController();
+  let timeout!: () => void;
+  const stalled = new Promise<never>((_, reject) => {
+    timeout = () => { reject(new Error(message)); ac.abort(); };
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined = setTimeout(timeout, ms);
+  const arm = () => {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = setTimeout(timeout, ms);
+  };
+  const stop = () => { clearTimeout(timer); timer = undefined; };
+  return { ac, stalled, arm, stop };
+}
+
+// Hele kontoens kø venter på denne fil. Afgræns både modulhentning og
+// tavs transport, men giv langsomme forbindelser tid, mens der sendes bytes.
+async function uploadSaveFile(path: string, blob: Blob, sid: string) {
+  const { ac, stalled, arm, stop } = transferWatch(60_000, 'cloud upload stalled');
+  try {
+    const upload = await Promise.race([blobUpload(), stalled]);
+    if (sid !== getAccount()?.sid) throw new Error('account changed');
+    let sent = 0;
+    arm();
+    return await Promise.race([upload(path, blob, {
+      access: 'public',
+      handleUploadUrl: `${API}?op=upload`,
+      clientPayload: JSON.stringify({ sid }),
+      contentType: 'application/gzip',
+      multipart: blob.size > 4 * 1024 * 1024,
+      abortSignal: ac.signal,
+      onUploadProgress: ({ loaded }) => {
+        if (loaded > sent) { sent = loaded; arm(); }
+      },
+    }), stalled]);
+  } finally { stop(); }
+}
+
 /** Upload et gemt spil til skyen (direkte til Vercel Blob) og registrér det på kontoen */
 export async function uploadCloudSave(meta: { id: string; manager: string; club: string; date: string; saved: string; seq?: number; force?: boolean }, blob: Blob, sid = getAccount()?.sid): Promise<void> {
   if (!sid || sid !== getAccount()?.sid) throw new Error('account changed');
   const uid = await myUid(sid);
-  const upload = await blobUpload();
-  if (sid !== getAccount()?.sid) throw new Error('account changed');
-  const res = await upload(`saves/${uid}/${meta.id}.json.gz`, blob, {
-    access: 'public',
-    handleUploadUrl: `${API}?op=upload`,
-    clientPayload: JSON.stringify({ sid }),
-    contentType: 'application/gzip',
-    multipart: blob.size > 4 * 1024 * 1024,
-  });
+  const res = await uploadSaveFile(`saves/${uid}/${meta.id}.json.gz`, blob, sid);
   if (sid !== getAccount()?.sid) throw new Error('account changed');
   // Blob-uploaden er ikke en kvittering for, at kontoen har registreret gemmet.
-  const ack = await call<{ ok: boolean }>('save-commit', { meta, url: res.url, size: blob.size, device: deviceName() }, { method: 'POST', sid });
+  const ack = await timedAccount<{ ok: boolean }>('save-commit', sid, { meta, url: res.url, size: blob.size, device: deviceName() });
   if (ack?.ok !== true) throw new Error('cloud save not confirmed');
 }
 
@@ -209,15 +243,8 @@ export async function sendGameToDeveloper(note: string, email?: string): Promise
 /** Afvis delsvar og kontrollér antallet af bytes før skykopien pakkes ud. */
 export async function downloadCloudSave(s: CloudSave): Promise<Blob> {
   if (!currentCloudSave(s)) throw new Error('account changed');
-  const ac = new AbortController();
+  const { ac, stalled, arm, stop } = transferWatch(45_000, 'cloud download stalled');
   let reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>> | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let timeout!: () => void;
-  const stalled = new Promise<never>((_, reject) => {
-    timeout = () => reject(new Error('cloud download stalled'));
-  });
-  const arm = () => { clearTimeout(timer); timer = setTimeout(timeout, 45_000); };
-  arm();
   try {
     const r = await Promise.race([fetch(s.url, { cache: 'no-store', signal: ac.signal }), stalled]);
     if (r.status !== 200 || r.headers.has('content-range')) {
@@ -259,7 +286,7 @@ export async function downloadCloudSave(s: CloudSave): Promise<Blob> {
     ac.abort();
     void reader?.cancel().catch(() => {});
     throw e;
-  } finally { clearTimeout(timer); }
+  } finally { stop(); }
 }
 
 // ---------- opdateringsmails (samtykke) ----------
