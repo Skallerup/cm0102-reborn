@@ -143,7 +143,7 @@ export async function cloudSavesAll(): Promise<CloudSave[]> {
 export async function deleteCloudSave(save: CloudSave): Promise<void> {
   const sid = saveOwners.get(save);
   if (!sid || sid !== getAccount()?.sid) throw new Error('account changed');
-  const ack = await call<{ ok: boolean }>('save-delete', { id: save.id }, { method: 'POST', sid });
+  const ack = await call<{ ok: boolean }>('save-delete', { id: save.id, listedUrl: save.url }, { method: 'POST', sid });
   if (ack?.ok !== true) throw new Error('cloud delete not confirmed');
 }
 

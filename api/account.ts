@@ -294,8 +294,18 @@ export async function POST(request: Request) {
     }
     case 'save-delete': {
       const id = String(body.id ?? '');
+      // Uploads får en unik Blob-URL, også ved samme id, dato og løbenummer.
+      // Brug kun klientens URL til sammenligning, aldrig som mål for del().
+      if (!id || typeof body.listedUrl !== 'string' || !body.listedUrl) return json({ error: 'missing' }, 400);
       const all = await listSaves(uid);
-      for (const s of all.filter((x) => x.id === id || (!id.endsWith(PREV) && x.id === id + PREV))) { await redis.hdel(`saves:${uid}`, s.id); await del(s.url).catch(() => {}); }
+      const main = all.find(s => s.id === id);
+      if (!main) return json({ ok: true, saves: all });
+      if (main.url !== body.listedUrl) return json({ error: 'save-changed' }, 409);
+      const prev = all.find(s => s.id === id + PREV && s.prev === true);
+      const remove = prev ? [main, prev] : [main];
+      // Intet ophold til filoprydning midt i sletningen af de to poster.
+      await redis.hdel(`saves:${uid}`, ...remove.map(s => s.id));
+      await del(remove.map(s => s.url)).catch(() => {});
       return json({ ok: true, saves: await listSaves(uid) });
     }
     case 'delete-account': {

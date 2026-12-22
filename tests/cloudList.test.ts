@@ -40,7 +40,7 @@ it('sletning er bundet til den viste konto og kræver en kvittering', async () =
   await expect(deleteCloudSave(main)).rejects.toThrow('cloud delete not confirmed');
   await deleteCloudSave(main);
   expect(fetch).toHaveBeenLastCalledWith('/api/account?op=save-delete',
-    expect.objectContaining({ body: JSON.stringify({ id: main.id }), headers: expect.objectContaining({ authorization: 'Bearer first' }) }));
+    expect.objectContaining({ body: JSON.stringify({ id: main.id, listedUrl: main.url }), headers: expect.objectContaining({ authorization: 'Bearer first' }) }));
 });
 
 it.each(['fetch', 'json'])('tavst %s i skylisten må ikke blokere listen med lokale gem', async phase => {
