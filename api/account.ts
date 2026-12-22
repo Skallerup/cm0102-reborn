@@ -21,6 +21,11 @@ const redis = makeRedis();
 const LOGIN_TTL = 15 * 60;
 const SESSION_TTL = 60 * 60 * 24 * 180;
 const MAX_SAVES = 5;
+const PREV = '~prev';
+// Ældre konfliktkopier kan have flere -c…-led før et filnavn på 40 tegn.
+// Et id er en nøgle, ikke en visningstekst: afkortning kan ramme en anden fil.
+const MAX_SAVE_ID = 160;
+const validSaveId = (id: unknown): id is string => typeof id === 'string' && id.length > 0 && id.length <= MAX_SAVE_ID && !id.endsWith(PREV);
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -29,7 +34,6 @@ const normEmail = (e: unknown) => String(e ?? '').trim().toLowerCase().slice(0, 
 const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
 interface SaveRec { id: string; manager: string; club: string; date: string; saved: string; url: string; size: number; device: string; seq?: number; prev?: boolean }
-const PREV = '~prev';
 // ---------- mail ----------
 
 const MAIL: Record<string, { subject: string; intro: string; button: string; code: string; ignore: string }> = {
@@ -134,7 +138,9 @@ async function upload(request: Request) {
           return { allowedContentTypes: ['application/gzip', 'application/octet-stream'], maximumSizeInBytes: 40 * 1024 * 1024, addRandomSuffix: true };
         }
         const uid = p.sid ? await redis.get<string>(`sess:${sha(String(p.sid))}`) : null;
-        if (!uid || !pathname.startsWith(`saves/${uid}/`)) throw new Error('auth');
+        const prefix = `saves/${uid}/`, suffix = '.json.gz';
+        if (!uid || !pathname.startsWith(prefix)) throw new Error('auth');
+        if (!pathname.endsWith(suffix) || !validSaveId(pathname.slice(prefix.length, -suffix.length))) throw new Error('path');
         return { allowedContentTypes: ['application/gzip', 'application/octet-stream'], maximumSizeInBytes: 40 * 1024 * 1024, addRandomSuffix: true };
       },
     });
@@ -263,34 +269,37 @@ export async function POST(request: Request) {
     case 'save-commit': {
       const m = body.meta as Partial<SaveRec> | undefined;
       const url = String(body.url ?? '');
-      if (!m?.id || !url.includes('.blob.vercel-storage.com/') || !url.includes(`/saves/${uid}/`)) return json({ error: 'missing' }, 400);
+      if (!validSaveId(m?.id) || !url.includes('.blob.vercel-storage.com/') || !url.includes(`/saves/${uid}/`)) return json({ error: 'missing' }, 400);
       const rec: SaveRec = {
-        id: String(m.id).slice(0, 60), manager: String(m.manager ?? '').slice(0, 60), club: String(m.club ?? '').slice(0, 60),
+        id: m.id, manager: String(m.manager ?? '').slice(0, 60), club: String(m.club ?? '').slice(0, 60),
         date: String(m.date ?? '').slice(0, 10), saved: String(m.saved ?? new Date().toISOString()).slice(0, 30), url,
         size: Number(body.size) || 0, device: String(body.device ?? '').slice(0, 60),
         ...(Number(m.seq) > 0 ? { seq: Math.floor(Number(m.seq)) } : {}),
       };
-      if (rec.id.endsWith(PREV)) return json({ error: 'missing' }, 400);
       const saves = await listSaves(uid);
       const old = saves.find((s) => s.id === rec.id);
       // et ældre gem over et nyere: afvises (409 + det nyeres metadata); den uploadede fil slettes igen
       if (cloudConflict(old, rec, !!(m as { force?: unknown }).force)) {
-        await del(url).catch(() => {});
+        // Et gentaget kald kan nu pege på en backup fra første forsøg.
+        if (!saves.some(s => s.url === url)) await del(url).catch(() => {});
         const { url: _u, ...current } = old!;
         return json({ error: 'conflict', current }, 409);
       }
       // rullende backup: det forrige gem bliver `<id>~prev` (højst én; den ældre backup slettes)
       const prevId = rec.id + PREV;
       const oldPrev = saves.find((s) => s.id === prevId);
-      const keep = old && old.url !== url ? { ...old, id: prevId, prev: true } : null;
+      // Et ældre selvstændigt gem ved navn Prev optager samme nøgle.
+      const keep = old && old.url !== url && (!oldPrev || oldPrev.prev === true) ? { ...old, id: prevId, prev: true } : null;
       await redis.hset(`saves:${uid}`, { [rec.id]: JSON.stringify(rec), ...(keep ? { [prevId]: JSON.stringify(keep) } : {}) });
       // højst MAX_SAVES spil (backupperne tæller ikke med, men ryger med deres spil)
       const others = saves.filter((s) => !s.prev && !s.id.endsWith(PREV) && s.id !== rec.id).slice(MAX_SAVES - 1);
-      const gone = [...others, ...others.map((o) => saves.find((s) => s.id === o.id + PREV)).filter((s): s is SaveRec => !!s)];
-      const drop = [keep ? oldPrev?.url : old?.url, ...gone.map((s) => s.url)].filter((u): u is string => !!u && u !== url && u !== keep?.url);
-      for (const s of gone) await redis.hdel(`saves:${uid}`, s.id);
+      const gone = [...others, ...saves.filter(s => s.prev === true && others.some(o => s.id === o.id + PREV))];
+      if (gone.length) await redis.hdel(`saves:${uid}`, ...gone.map(s => s.id));
+      const remaining = await listSaves(uid);
+      const drop = [keep ? oldPrev?.url : old?.url, ...gone.map(s => s.url)]
+        .filter((u): u is string => !!u && u !== url && u !== keep?.url && !remaining.some(s => s.url === u));
       if (drop.length) await del(drop).catch(() => {});
-      return json({ ok: true, saves: await listSaves(uid) });
+      return json({ ok: true, saves: remaining });
     }
     case 'save-delete': {
       const id = String(body.id ?? '');
