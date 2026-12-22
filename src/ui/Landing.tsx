@@ -222,8 +222,9 @@ export function Landing({ onPlay, onLang, onDraft }: { onPlay: () => void; onLan
     onPlay();
   };
   const lang = getLang();
+  const title = t('land.docTitle');
+  useEffect(() => { document.title = title; }, [title]);
   useEffect(() => {
-    document.title = t('land.docTitle');
     // kun rigtige managere fra den globale rangliste (AI-udfyldningen er fjernet – ejerens ønske 2026-11-10)
     if (rankingAvailable()) fetchBoard('career').then((d) => setTop((d?.rows ?? []).slice(0, 8)));
     else setTop([]);

@@ -56,7 +56,8 @@ export const boardPack = (lang: string): BoardPack | undefined => packs[lang];
 /** Hent sprogets pakke (kaldes af ensureLang) */
 export async function loadBoardPack(lang: string): Promise<void> {
   if (packs[lang] || !LAZY[lang]) return;
-  try { const p = (await LAZY[lang]()).default as BoardPack; if (Array.isArray(p?.S)) packs[lang] = p; } catch { /* offline uden cache: engelsk bruges i stedet */ }
+  const p = (await LAZY[lang]()).default as BoardPack;
+  if (Array.isArray(p?.S)) packs[lang] = p;
 }
 /** Genitiv af managerens navn ({m's}): -s på dansk/svensk/norsk/tysk (apostrof efter s/x/z), ellers navnet uændret (sprogene uden genitiv bruger {m}) */
 export function possessive(lang: string, m: string): string {

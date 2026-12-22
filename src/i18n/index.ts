@@ -2,7 +2,7 @@ import { en } from './en';
 import type { Lang } from '../game/types';
 import { nationLabel } from './nations';
 import { compLabel } from './comps';
-import { loadBoardPack } from './boardPack';
+import { boardPack, loadBoardPack } from './boardPack';
 
 // kun engelsk ligger i hovedfilen (forsidens bundle – søgemaskinerne ser engelsk); de øvrige sprog, også dansk,
 // hentes først, når de vælges (≈280 KB hver) – ensureLang kaldes før første tegning (main.tsx)
@@ -13,13 +13,44 @@ const LAZY: Partial<Record<Lang, () => Promise<Record<string, string>>>> = {
   it: () => import('./it').then((m) => m.it), pt: () => import('./pt').then((m) => m.pt), tr: () => import('./tr').then((m) => m.tr),
   sv: () => import('./sv').then((m) => m.sv), nb: () => import('./nb').then((m) => m.nb),
 };
-/** Sørg for, at sprogets tekster er hentet (kaldes ved opstart og ved sprogskift) */
-export async function ensureLang(l: Lang): Promise<void> {
-  if (!LAZY[l]) return;
-  // bestyrelsens tekster (en lille pakke pr. sprog) hentes sammen med sprogets tekster
-  const board = loadBoardPack(l);
-  if (!dicts[l]) { try { dicts[l] = await LAZY[l]!(); } catch { /* offline uden cache: engelsk bruges i stedet */ } }
-  await board;
+const pending = new Map<Lang, Promise<void>>();
+const languageErrors = new WeakSet<object>();
+function fallback(err: unknown) {
+  if (err && typeof err === 'object') languageErrors.add(err);
+}
+export const isLanguageError = (err: object) => languageErrors.has(err);
+export const loadingLanguage = () => pending.size > 0;
+export const languageReady = () => !!dicts[lang];
+function redraw(l: Lang) {
+  if (lang === l && typeof window !== 'undefined') window.dispatchEvent(new Event('cm-lang'));
+}
+
+/** Forsiden og dagarbejderen skal kunne bruge de indbyggede engelske
+ * tekster, selv når en af de to sprogpakker hverken svarer eller fejler. */
+export function ensureLang(l: Lang): Promise<void> {
+  const load = LAZY[l];
+  if (!load || (dicts[l] && boardPack(l))) return Promise.resolve();
+  const current = pending.get(l);
+  if (current) return current;
+  let late = false;
+  let timer: ReturnType<typeof setTimeout>;
+  const dictionary = dicts[l] ? undefined : load().then(texts => {
+    dicts[l] = texts;
+    if (late) redraw(l);
+  }, fallback);
+  const board = loadBoardPack(l).then(() => { if (late && boardPack(l)) redraw(l); }, fallback);
+  const loaded = Promise.allSettled([dictionary, board]).then(() => {
+    clearTimeout(timer);
+    pending.delete(l);
+  });
+  // Del også det frigivne løfte efter fristen. Næste dag skal ikke betale
+  // fem sekunder igen for den samme, stadig uafsluttede import.
+  const deadline = new Promise<void>(resolve => {
+    timer = setTimeout(() => { late = true; resolve(); }, 5000);
+  });
+  const ready = Promise.race([loaded, deadline]);
+  pending.set(l, ready);
+  return ready;
 }
 /** Sprogene i spillet og på hjemmesiden (kort kode og navn på sproget selv) */
 export const LANGS: [Lang, string, string][] = [['da', 'DA', 'Dansk'], ['de', 'DE', 'Deutsch'], ['en', 'EN', 'English'], ['es', 'ES', 'Español'], ['fr', 'FR', 'Français'], ['it', 'IT', 'Italiano'], ['nb', 'NO', 'Norsk'], ['pt', 'PT', 'Português'], ['sv', 'SV', 'Svenska'], ['tr', 'TR', 'Türkçe']];
@@ -59,7 +90,7 @@ export function setLang(l: Lang) {
   try { document.documentElement.lang = l; } catch { /* ingen DOM */ }
   try { localStorage.setItem('cm0102.lang', l); } catch { /* ignore */ }
   // et sprog, der hentes: tegn siden igen, når teksterne er kommet (indtil da vises engelsk)
-  if (!dicts[l]) void ensureLang(l).then(() => { try { window.dispatchEvent(new Event('cm-lang')); } catch { /* ingen DOM */ } });
+  if (!dicts[l]) void ensureLang(l).then(() => redraw(l));
 }
 
 /** Oversæt nøgle med {param}-erstatning. Ukendte nøgler vises som nøglen selv. */

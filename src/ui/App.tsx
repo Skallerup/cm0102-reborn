@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Lang } from '../game/types';
-import { getLang } from '../i18n';
+import { getLang, languageReady } from '../i18n';
 import { getLast } from '../game/last';
 import { Landing } from './Landing';
 import { ConsentBanner } from './ConsentBanner';
@@ -35,7 +35,14 @@ export function warmGame() {
   warmAppPage();
 }
 
+function onLanguageReady(update: () => void) {
+  window.addEventListener('cm-lang', update);
+  return () => window.removeEventListener('cm-lang', update);
+}
+
 export default function App() {
+  // En forsinket ordbog skal også nå den lille forside uden at nulstille formularer.
+  useSyncExternalStore(onLanguageReady, languageReady);
   const [fast, setFast] = useState(fastLanding);
   const [lang, setLangState] = useState<Lang>(getLang());
   // spillet hentes i baggrunden, mens forsiden læses, så Spil åbner med det samme

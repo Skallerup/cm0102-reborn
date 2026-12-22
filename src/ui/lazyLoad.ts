@@ -2,7 +2,7 @@
 // vite:preloadError + preventDefault (online/errors.ts) kan give undefined i stedet for et modul – så kastede React "reading 'default'".
 // Her: én automatisk genindlæsning (sessionStorage-vagt mod løkker), ellers en lille fejlskærm med en genindlæs-knap.
 import { createElement, lazy, type ComponentType } from 'react';
-import { t } from '../i18n';
+import { isLanguageError, loadingLanguage, t } from '../i18n';
 import { allowSelfReload, creatingNewGame } from '../online/newGameTrace';
 import { continueRunning, gameActivity } from '../online/continueTrace';
 
@@ -108,7 +108,16 @@ export async function loadPageModule<T>(load: () => Promise<T>): Promise<T> {
   finally { loadingPage--; }
 }
 export function handlePreloadError(ev: Event): void {
-  if (!loadingPage && reloadOnce('preloadError')) ev.preventDefault();
+  if (loadingPage) return;
+  // Vite kaster samme fejlobjekt efter hændelsen. Lad sprogimporten fange
+  // netop sin egen fejl, også hvis et andet modul fejler imens.
+  const error = (ev as Event & { payload?: object }).payload;
+  if (error && loadingLanguage()) {
+    const safe = autoReloadGuard();
+    setTimeout(() => { if (!isLanguageError(error) && safe()) reloadOnce('preloadError'); }, 0);
+    return;
+  }
+  if (reloadOnce('preloadError')) ev.preventDefault();
 }
 
 function failed(err?: unknown, allowReload = true): Promise<{ default: ComponentType<any> }> {
