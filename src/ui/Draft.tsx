@@ -6,7 +6,7 @@ import { drawDraftCard, shareDraftCard } from './draftCard';
 import { stopVoice } from '../online/voice';
 import { holdDarkTheme } from './theme';
 import { RoomChat } from './RoomChat';
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { ATTRS, GROUPS, naturalRole, positionString } from '../game/attributes';
 import { ageOn } from '../game/dates';
 import {
@@ -52,6 +52,10 @@ function useTick(ms: number, on = true) {
     return () => clearInterval(h);
   }, [ms, on]);
 }
+
+// Brug puljens egne landekoder. Et modulopslag her ville hente hele den
+// moderne database allerede i startmenuen, også ved andre databasevalg.
+const PoolNations = createContext<WorldData['nations']>([]);
 
 function usePool(seed: number | undefined, league = ''): { pool: Player[]; byId: Record<number, Player>; world: WorldData | null } {
   const [world, setWorld] = useState<WorldData | null>(null);
@@ -295,9 +299,11 @@ export function DraftRoom() {
       {s.error && <div className="insight bad">{s.error}</div>}
       {d.phase === 'summary' && <SeasonSummary pool={pool} byId={byId} />}
       {d.phase === 'lobby' && <Lobby settings={settings} poolSize={pool.length} />}
-      {d.phase === 'lobby' && pool.length > 0 && <LobbyPool pool={pool} byId={byId} year={world?.season ?? 2025} />}
-      {d.phase === 'keepers' && <Keepers settings={settings} />}
-      {d.phase === 'draft' && (pool.length ? (settings.format === 'auction' ? <AuctionDraft pool={pool} byId={byId} settings={settings} year={world?.season ?? 2025} /> : <LiveDraft pool={pool} byId={byId} settings={settings} year={world?.season ?? 2025} />) : <div className="empty">{t('start.loading')}</div>)}
+      <PoolNations.Provider value={world?.nations ?? []}>
+        {d.phase === 'lobby' && pool.length > 0 && <LobbyPool pool={pool} byId={byId} year={world?.season ?? 2025} />}
+        {d.phase === 'keepers' && <Keepers settings={settings} />}
+        {d.phase === 'draft' && (pool.length ? (settings.format === 'auction' ? <AuctionDraft pool={pool} byId={byId} settings={settings} year={world?.season ?? 2025} /> : <LiveDraft pool={pool} byId={byId} settings={settings} year={world?.season ?? 2025} />) : <div className="empty">{t('start.loading')}</div>)}
+      </PoolNations.Provider>
       {(d.phase === 'done' || d.phase === 'playing') && <DraftFinished byId={byId} pool={pool} />}
       <RoomChat />
     </div>
@@ -645,6 +651,7 @@ function PoolPanel({ pool, byId, taken, mine, picks, sel, onSel, year, title }: 
 }) {
   const s = session()!;
   const room = s.room;
+  const nations = useContext(PoolNations);
   const [role, setRole] = useState<Role | ''>('');
   const [q, setQ] = useState('');
   const [fitOnly, setFitOnly] = useState(false);
@@ -676,7 +683,7 @@ function PoolPanel({ pool, byId, taken, mine, picks, sel, onSel, year, title }: 
                 <td className="muted">{positionString(p)}</td>
                 <td>{p.first} <b>{p.last}</b></td>
                 <td className="num">{ageOn(p.dob, `${year}-08-01`)}</td>
-                <td className="muted">{gsNation(p.nation)}</td>
+                <td className="muted">{nations[p.nation]?.code ?? ''}</td>
                 <td className="num"><b>{rating(p)}</b></td>
               </tr>
             ))}
@@ -971,11 +978,6 @@ function DraftBoard({ byId, keepers }: { byId: Record<number, Player>; keepers: 
     </Panel>
   );
 }
-
-/** Landekode uden et indlæst spil (puljen har kun nationens indeks) */
-let nationNames: string[] = [];
-loadWorld().then((w) => { nationNames = w.nations.map((n) => n.code); }).catch(() => {});
-const gsNation = (i: number) => nationNames[i] ?? '';
 
 /** Holdet på banen i formationen (som på taktiksiden) + bænken. Pladser spilleren passer til lyser op */
 function TeamPitch({ team, picks, byId, highlight = [], onPlace }: { team: DraftTeam; picks: DraftPick[]; byId: Record<number, Player>; highlight?: number[]; onPlace?: (place: number) => void }) {

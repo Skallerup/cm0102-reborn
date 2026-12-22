@@ -166,6 +166,15 @@ it.each([2001, 2026])('%i: bruger kun de tilgængelige reserver ved fuldt landsh
   expect(live.runToEnd().players.filter(p => p.team === 1).length).toBe(9);
 });
 
+it('én spilleberettiget starter må ikke efterlade otte ledige reserver uden for kampen', () => {
+  const { f } = setup(2026, 27);
+  const starter = prepareMatch(f).away.tactic.lineup[0];
+  const eligible = [starter, 39, 40, 41, 42, 43, 44, 45, 46];
+  intlHooks.ntAway = (p, club) => club === f.away && !eligible.includes(p.id);
+  const live = createLiveMatch(f);
+  expect(live.teams[1].all.map(s => s.p.id).sort()).toEqual(eligible.sort());
+});
+
 it('en ventende ligakamp kan kun flyttes, når modstanderen stadig er tom', () => {
   const { f, g } = setup(2026, 20, 'L');
   const today = g.date;

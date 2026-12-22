@@ -368,14 +368,15 @@ function tacticFor(club: number, opp: number, home: boolean, userAuto: boolean, 
     if (o) return withHuman(o, () => userTactic(userAuto, only, f));
   }
   promoteIfShort(club, 18, promoted);
-  const tactic = aiTactic(club, opp, home);
-  // Hvis hele den foreslåede ellever er udelukket, kan gittermotorens
-  // reservevalg ellers bestå af id'er, der slet ikke er i kamptruppen.
-  if (only && !tactic.lineup.some(id => id && only.has(id))) {
+  // Når gittermotoren ikke kan stille elleve, bruger den denne udtagelse.
+  // Vælg fra kampens kandidater fra starten: ellers kan én gyldig starter
+  // stå alene på banen, selv om resten af holdet kan hentes fra reserverne.
+  if (only) {
     const eligible = squad(club).filter(p => only.has(p.id));
-    return aiTactic(club, opp, home, eligible.map(p => g.cmPickRes === 1 && p.reserves ? { ...p, reserves: undefined } : p));
+    const short = g.cmPickRes === 1 && eligible.filter(available).length < 11;
+    return aiTactic(club, opp, home, short ? eligible.map(p => p.reserves ? { ...p, reserves: undefined } : p) : eligible);
   }
-  return tactic;
+  return aiTactic(club, opp, home);
 }
 
 // ---------- kampmotoren ----------
