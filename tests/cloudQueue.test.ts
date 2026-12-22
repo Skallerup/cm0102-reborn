@@ -2,14 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SaveMeta } from '../src/game/save';
 
 const stubs = vi.hoisted(() => ({
-  sid: 'a', upload: vi.fn(), conflict: vi.fn(), clear: vi.fn(), saveGame: vi.fn(), clearConflict: vi.fn(),
+  sid: 'a', upload: vi.fn(), conflict: vi.fn(), saveGame: vi.fn(), clearConflict: vi.fn(),
   enqueue: null as unknown as (meta: SaveMeta, blob: Blob, force: boolean, target?: (sid: string) => boolean, receipt?: (ok: boolean) => void) => boolean,
 }));
 vi.mock('../src/game/save', () => ({
   setCloudHook: (fn: typeof stubs.enqueue) => {
     stubs.enqueue = (meta, blob, force, target = () => true, receipt) => fn(meta, blob, force, target, receipt);
   },
-  saveGame: stubs.saveGame, saveConflictId: () => null, clearCloudConflict: stubs.clearConflict, clearCloudForce: stubs.clear, reportSaveConflict: stubs.conflict,
+  saveGame: stubs.saveGame, saveConflictId: () => null, clearCloudConflict: stubs.clearConflict, reportSaveConflict: stubs.conflict,
   SaveConflictError: class {},
 }));
 vi.mock('../src/online/account', () => ({
@@ -121,6 +121,42 @@ it('en sen konflikt må heller ikke kassere den næste karrieres gem på samme k
   first.reject(new CloudConflictError({ ...meta('gammel'), device: '', size: 1 }));
   await first.promise.catch(() => {});
   expect(stubs.upload.mock.calls.map(([m]) => m.id)).toEqual(['gammel', 'ny']);
+});
+
+it.each(['samme konto', 'kontoskift', 'konflikt'])('en bestilt gendannelse i kø efterfulgt af et almindeligt gem: %s', async mode => {
+  const { CloudConflictError } = await import('../src/online/account');
+  await import('../src/online/cloudSync');
+  const first = Promise.withResolvers<void>();
+  const restored = vi.fn(), normal = vi.fn();
+  stubs.upload.mockReturnValueOnce(first.promise);
+  stubs.enqueue(meta('g'), new Blob(), true);
+  stubs.enqueue({ ...meta('g'), force: true, seq: 2 }, new Blob(['A']), true, undefined, restored);
+  stubs.enqueue({ ...meta('g'), seq: 3 }, new Blob(['B']), true, undefined, normal);
+  if (mode === 'kontoskift') stubs.sid = 'b';
+  if (mode === 'konflikt') first.reject(new CloudConflictError({ ...meta('g'), device: '', size: 1 }));
+  else first.resolve();
+  await first.promise.catch(() => {});
+  await Promise.resolve();
+  const ok = mode === 'samme konto';
+  expect(stubs.upload.mock.calls.slice(1).map(([m]) => [m.seq, m.force])).toEqual(ok ? [[2, true], [3, undefined]] : []);
+  expect(restored.mock.calls).toEqual([[ok]]);
+  expect(normal.mock.calls).toEqual([[ok]]);
+});
+
+it('ved tilbagebytning må ingen af de to forældede udgaver følge efter det sidste valg', async () => {
+  await import('../src/online/cloudSync');
+  const first = Promise.withResolvers<void>();
+  const callbacks = [vi.fn(), vi.fn(), vi.fn()];
+  stubs.upload.mockReturnValueOnce(first.promise);
+  stubs.enqueue(meta('g'), new Blob(), true);
+  for (const [i, receipt] of callbacks.entries()) {
+    stubs.enqueue({ ...meta('g'), seq: i + 2, force: i !== 1 }, new Blob(), true, undefined, receipt);
+  }
+  first.resolve();
+  await first.promise;
+  await Promise.resolve();
+  expect(stubs.upload.mock.calls.slice(1).map(([m]) => [m.seq, m.force])).toEqual([[4, true]]);
+  expect(callbacks.map(f => f.mock.calls)).toEqual([[[false]], [[false]], [[true]]]);
 });
 
 it('kontoskift nulstiller status og tidsgrænse, selv hvis den nye konto kun bruger autogem', async () => {

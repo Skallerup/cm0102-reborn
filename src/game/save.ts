@@ -59,8 +59,6 @@ export interface SaveMeta {
 /** det gem af et id, denne fane bygger videre på (indlæst eller selv skrevet) */
 export interface SaveBase { seq: number; saved?: string }
 const known = new Map<string, SaveBase>();
-/** id'er, hvor næste upload til skyen må overskrive et nyere gem (spilleren har selv valgt den ældre udgave) */
-const cloudForce = new Map<string, CloudTarget>();
 export const baseOf = (m: SaveMeta | undefined): SaveBase => ({ seq: m?.seq ?? 0, saved: m?.saved });
 /** Er det gemte (`stored`) nyere end det, denne fane bygger videre på? Så må det ikke overskrives.
  *  – højere løbenummer end vores udgangspunkt: skrevet af en anden fane/enhed siden;
@@ -106,9 +104,6 @@ export function reportSaveConflict(e: SaveConflictError, id: string, account?: (
   conflict = { id, error: e, current, off: subscribe(() => { if (!current()) clearConflict(); }) };
   showConflict(e);
 }
-/** (skyen) næste upload for id må overskrive – nulstilles af cloudSync efter et vellykket upload */
-export const takeCloudForce = (id: string) => cloudForce.get(id)?.() ?? false;
-export const clearCloudForce = (id: string) => { cloudForce.delete(id); };
 /** rullende backup lokalt: den nuværende udgave bliver `~prev`, når backuppen er over 10 min gammel – eller når et gem ville føre spildatoen tilbage */
 export const PREV_EVERY_MS = 10 * 60_000;
 const rotatePrev = (date: string) => (oldMeta: unknown, prevMeta: unknown) => {
@@ -116,7 +111,7 @@ const rotatePrev = (date: string) => (oldMeta: unknown, prevMeta: unknown) => {
   return !p || Date.now() - (p.rot ?? 0) > PREV_EVERY_MS || o.date > date;
 };
 /** Kun til tests */
-export function resetSaveGuard() { known.clear(); cloudForce.clear(); clearConflict(); }
+export function resetSaveGuard() { known.clear(); clearConflict(); }
 
 /** id'et for et navngivet gemt spil */
 export function namedSaveId(gameId: string, name: string) {
@@ -316,7 +311,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   noteContinueSaved(meta.date);
   fullUntil = 0;
   if (tr) console.log('ngtrace save: gemt');
-  const sent = target() && cloudHook?.(takeCloudForce(id) ? { ...meta, force: true } : meta, new Blob(parts), !!opts?.cloud, target, opts?.receipt);
+  const sent = target() && cloudHook?.(meta, new Blob(parts), !!opts?.cloud, target, opts?.receipt);
   if (!sent) opts?.receipt?.(false);
   try { window.dispatchEvent(new Event('cm-saved')); } catch { /* ingen window */ }
   return meta;
@@ -1027,12 +1022,11 @@ async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgres
 }
 
 /** (5/12) Genoptag fra en kopi uden om det lokale lager (skyen), når IndexedDB ikke kan læses: spillet åbnes, og et gem prøves bagefter (kan fejle stille). */
-export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean; current?: () => boolean; target?: CloudTarget }): Promise<boolean> {
-  const target = opts?.target ?? cloudTarget();
+export async function loadGameFromBlob(blob: Blob, id: string, opts?: { current?: () => boolean }): Promise<boolean> {
   const g = await deserializeState(blob);
   if (!validCopy(g, id)) return false;
   g.id = id;
-  // spilleren har selv valgt denne udgave: den må overskrive det lokale gem (og skyens ved næste upload)
+  // Ved genoptagelse gælder den normale gem-vagt ved næste upload.
   const stored = await getSaveMeta(id);
   if (opts?.current?.() === false) throw new Error('save-changed');
   known.set(id, baseOf(stored));
@@ -1040,7 +1034,6 @@ export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: 
   setGame(g);
   await finishOpening(g);
   if (!hasGame() || gs() !== g || g.id !== id) throw new Error('save-game-changed');
-  if (opts?.force) cloudForce.set(id, target);
   rememberLast({ kind: 'local', id });
   return true;
 }
@@ -1146,16 +1139,14 @@ async function restoreBackup(id: string, blob?: Blob, current?: () => boolean, s
   await guardWrite(st => writeSave(id, parts, meta, st, () => true, canWrite), true, undefined, 'idb:restore', { keepBackups: true });
   if (changed || !stillCurrent()) throw new Error('save-changed');
   if (saveConflictId() === id) clearConflict();
-  clearCloudForce(id);
   const base = baseOf(meta);
   await openLocalGame(id, g, base);
   if (known.get(id) !== base || !hasGame() || gs() !== g || g.id !== id || tabInactive()) throw new Error('save-game-changed');
   requestPersistentStorage();
   fullUntil = 0;
-  if (target()) {
-    cloudForce.set(id, target);
-    cloudHook?.({ ...meta, force: true }, new Blob(parts), true, target);
-  }
+  // Kun de valgte bytes må erstatte en nyere skykopi. Næste gem
+  // må ikke arve valget, heller ikke ved en forsinket kvittering.
+  if (target()) cloudHook?.({ ...meta, force: true }, new Blob(parts), true, target);
   try { window.dispatchEvent(new Event('cm-saved')); } catch { /* ingen window */ }
   return true;
 }

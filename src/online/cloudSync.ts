@@ -1,16 +1,18 @@
 // Gemte spil i skyen: uploades ved "Gem spil" og når man afslutter, ellers højst hvert 5. minut under spillet.
 // (5/12, datatab ved 2 faner) skyen afviser et ældre gem over et nyere (409, api/_lib/saveGuard.ts): spilleren får valget (ui/SaveGuard.tsx),
 // og der uploades ikke mere for det spil, før valget er truffet.
-import { clearCloudConflict, clearCloudForce, reportSaveConflict, saveConflictId, SaveConflictError, saveGame, setCloudHook, type CloudReceipt, type SaveMeta } from '../game/save';
+import { clearCloudConflict, reportSaveConflict, saveConflictId, SaveConflictError, saveGame, setCloudHook, type CloudReceipt, type SaveMeta } from '../game/save';
 import { CloudConflictError, getAccount, uploadCloudSave } from './account';
 
 export type CloudState = 'idle' | 'saving' | 'saved' | 'error';
+type Upload = { meta: SaveMeta; blob: Blob; receipt?: CloudReceipt };
 interface Session {
   sid: string;
   state: CloudState;
   lastAt: number;
   receipt?: CloudReceipt;
-  queued?: { meta: SaveMeta; blob: Blob; receipt?: CloudReceipt };
+  restore?: Upload;
+  queued?: Upload;
 }
 let session: Session | undefined;
 const EVERY = 5 * 60 * 1000;
@@ -24,6 +26,8 @@ function accountChanged() {
   const sid = getAccount()?.sid;
   if (session && session.sid !== sid) {
     session.receipt?.(false);
+    session.restore?.receipt?.(false);
+    session.restore = undefined;
     session.queued?.receipt?.(false);
     session.queued = undefined;
     session = undefined;
@@ -46,13 +50,16 @@ async function run(owner: Session, meta: SaveMeta, blob: Blob, receipt?: CloudRe
     accountChanged();
     if (session !== owner) return;
     owner.lastAt = Date.now();
-    if (meta.force) clearCloudForce(meta.id);
     owner.state = 'saved';
   } catch (e) {
     accountChanged();
     if (session !== owner) return;
     owner.state = 'error';
     if (e instanceof CloudConflictError) {
+      if (owner.restore?.meta.id === meta.id) {
+        owner.restore.receipt?.(false);
+        owner.restore = undefined;
+      }
       if (owner.queued?.meta.id === meta.id) {
         owner.queued.receipt?.(false);
         owner.queued = undefined;
@@ -63,8 +70,9 @@ async function run(owner: Session, meta: SaveMeta, blob: Blob, receipt?: CloudRe
   }
   owner.receipt = undefined;
   receipt?.(owner.state === 'saved');
-  const q = owner.queued;
-  owner.queued = undefined;
+  const q = owner.restore ?? owner.queued;
+  if (owner.restore) owner.restore = undefined;
+  else owner.queued = undefined;
   if (q) void run(owner, q.meta, q.blob, q.receipt);
   else notify();
 }
@@ -77,8 +85,19 @@ setCloudHook((meta, blob, force, target, receipt) => {
   session ??= { sid, lastAt: 0, state: 'idle' };
   if (!force && Date.now() - session.lastAt < EVERY) { receipt?.(false); return true; }
   if (session.state === 'saving') {
-    session.queued?.receipt?.(false);
-    session.queued = { meta, blob, receipt };
+    // Ét særskilt valg om gendannelse, derefter seneste almindelige gem.
+    // Et nyt valg erstatter tidligere ventende udgaver af samme spil.
+    if (meta.force) {
+      session.restore?.receipt?.(false);
+      session.restore = { meta, blob, receipt };
+      if (session.queued?.meta.id === meta.id) {
+        session.queued.receipt?.(false);
+        session.queued = undefined;
+      }
+    } else {
+      session.queued?.receipt?.(false);
+      session.queued = { meta, blob, receipt };
+    }
     return true;
   }
   void run(session, meta, blob, receipt);

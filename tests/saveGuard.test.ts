@@ -257,6 +257,24 @@ describe('gem-vagten', () => {
       expect(await cloud.mock.calls[0][1].text()).toBe(await fileOf(date, 'A').text());
     } finally { save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
   });
+  it.each(['under upload', 'efter ny åbning'])('et almindeligt gem %s må ikke arve gendannelsens ret til at overskrive skyen', async mode => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    const date = '2001-10-07', upload = vi.fn((_meta: SaveMeta) => true);
+    db.m.clear();
+    setGame(null);
+    save.setCloudHook(upload, () => 'a');
+    try {
+      expect(await save.restorePrev('g', fileOf(date, 'A'))).toBe(true);
+      if (mode === 'efter ny åbning') {
+        setGame(null);
+        expect(await save.loadGame('g')).toBe(true);
+      }
+      gs().manager.name = 'B';
+      await save.saveGame({ cloud: true });
+      expect(upload.mock.calls.map(([m]) => [m.manager, m.force])).toEqual([['A', true], ['B', undefined]]);
+    } finally { save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
   it.each(['nyt hovedgem', 'fjernet backup', 'kontoskift', 'navnet Prev'])('afvist gendannelse bevarer det aktive spil og gem: %s', async mode => {
     const save = await import('../src/game/save');
     const { gs, setGame, subscribe } = await import('../src/game/state');
@@ -287,7 +305,6 @@ describe('gem-vagten', () => {
       expect((await save.readSave('g'))?.manager.name).toBe('B');
       expect((await save.readSave('g~prev'))?.manager.name).toBe(remote ? 'Navn' : mode === 'fjernet backup' ? undefined : 'A');
       expect(cloud).not.toHaveBeenCalled();
-      expect(save.takeCloudForce('g')).toBe(false);
     } finally { db.onChunk = undefined; off(); save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
   });
   it.each(['fetch', 'json', 'svar', 'andet spil'])('valgfrit stadionopslag ved gendannelse: %s', async mode => {
@@ -425,7 +442,7 @@ describe('gem-vagten', () => {
   });
   it('gendannelse omdøber ikke en kopi af en anden karriere til det aktive spil', async () => {
     const { loadGameFromBlob } = await import('../src/game/save');
-    expect(await loadGameFromBlob(fileOf('2001-10-07', 'Anden'), 'h', { force: true })).toBe(false);
+    expect(await loadGameFromBlob(fileOf('2001-10-07', 'Anden'), 'h')).toBe(false);
   });
   it('det næste gem på samme dato må ikke blive afvist efter indlæsning fra skyen', async () => {
     db.m.clear();
