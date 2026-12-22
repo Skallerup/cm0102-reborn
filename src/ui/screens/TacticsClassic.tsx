@@ -502,11 +502,7 @@ export function PenaltyTakers({ tac, players, change, onClose }: { tac: Tactic; 
         <button className="cx-greybtn" onClick={() => set([])}>{t('cl.tac.clearSquad')}</button>
       </Head>
       {slots(0)}
-      <div className="cx-sq-cols">
-        {/* skiftevis venstre/højre, så sorteringen læses række for række (ejerens ønske 2026-11-10) */}
-        <div className="cx-sq-col">{list.filter((_, i) => i % 2 === 0).map(row)}</div>
-        <div className="cx-sq-col">{list.filter((_, i) => i % 2 === 1).map(row)}</div>
-      </div>
+      <div className="cx-sq-cols cx-sq-ordered">{list.map(row)}</div>
       {slots(25)}
       <div className="cx-ts-buttons"><button className="primary cx-pen-done" onClick={onClose}>{t('common.ok')}</button></div>
     </div>

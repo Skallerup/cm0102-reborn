@@ -346,15 +346,15 @@ function OldBidPanel({ p, loan, onClose, onSent }: { p: Player; loan: boolean; o
       <div className="cx-sq-head cx-exch-head"><span>{t('cl.sq.positions')}</span></div>
       <div className="cx-exch-list">
         {cands.length ? (
-          <div className="cx-sq-cols">
-            {[0, 1].map((k) => <div key={k} className="cx-sq-col">{cands.filter((_, i) => i % 2 === k).map((x) => (
+          <div className="cx-sq-cols cx-sq-ordered">
+            {cands.map((x) => (
               <div key={x.id} className="cx-sq-row">
                 <button className="cx-selbtn cx-orig" onClick={() => { setSwap([...swap, x.id]); setExch(false); }}> </button>
                 <span className="cx-sq-tag" />
                 <button className={`cx-sq-name ${cmNonEuForeign(g, x) ? 'noneu' : ''}`} onClick={() => { setSwap([...swap, x.id]); setExch(false); }}>{x.last}{x.first ? `, ${x.first[0]}` : ''}</button>
                 <span className="cx-sq-info">{posStr(x)}</span>
               </div>
-            ))}</div>)}
+            ))}
           </div>
         ) : <div className="cx-exch-none">{t('cl.bid.notInterested', { club: g.clubs[p.club]?.short ?? seller })}</div>}
       </div>
