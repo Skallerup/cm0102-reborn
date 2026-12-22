@@ -131,8 +131,8 @@ const SMALL_STEPS = [SMALL_BATCH, 4, 1];
 /** et fejlet gem af et lagerproblem: ryd forældreløse bidder (også dette spils egne gamle generationer), så disken ikke fyldes yderligere */
 async function freeSpace(id: string, st: UseStore | undefined, e: unknown) {
   if (!(isQuotaError(e) || isBlobWriteError((e as SavePhaseError).cause ?? e))) return;
-  // backuppen (~prev) opgives først – dens bidder ryddes så med de forældreløse
-  try { await del(`save:${id}${PREV_SUFFIX}`, st); await del(`meta:${id}${PREV_SUFFIX}`, st); } catch { /* ignorér */ }
+  // En midlertidig I/O-fejl er ikke pladsmangel. Først ved vedvarende
+  // kvotefejl kan guardWrite opgive rullende backups som sidste udvej.
   await sweepSaveChunks(true, st, id).catch(() => {});
 }
 
@@ -177,7 +177,7 @@ async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore 
       const commit: [string, unknown][] = [[`meta:${id}`, meta],
         [`save:${id}`, { v: 2, gen, n, size, ...(small ? { cs } : {}) } satisfies SaveManifest]];
       const backup = isManifest(prevMan) && prevMan.of === id ? prevMan : undefined;
-      if (rotate && !id.endsWith(PREV_SUFFIX) && isManifest(oldMan) && !oldMan.of && oldMeta && typeof oldMeta === 'object' && rotate(oldMeta, prevMeta)) {
+      if (rotate && !id.endsWith(PREV_SUFFIX) && (prevMan === undefined || backup) && isManifest(oldMan) && !oldMan.of && oldMeta && typeof oldMeta === 'object' && rotate(oldMeta, prevMeta)) {
         commit.push([`save:${pid}`, { ...oldMan, of: id } satisfies SaveManifest],
           [`meta:${pid}`, { ...oldMeta, id: pid, prev: true, rot: Date.now() }]);
         if (backup?.gen !== oldMan.gen) retired = backup;
@@ -185,7 +185,7 @@ async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore 
         retired = oldMan;
       }
       return commit;
-    }, st);
+    }, st, { prefix: `savec:${id}:${gen}:`, n });
   } catch (e) {
     await cleanupChunks(id, gen, st); // en halvt skrevet generation ryddes (det forrige gem er urørt)
     const c = (e as { name?: string; code?: number } | null);
@@ -242,7 +242,7 @@ export async function sweepSaveChunks(sweep = true, st?: UseStore, own?: string)
     }
   }
   const gens = new Set<string>(), orphanGens = new Set<string>();
-  const doomed: string[] = [];
+  const doomed = new Map<string, { id: string; gen: string; keys: string[] }>();
   let chunks = 0, orphans = 0;
   for (const k of all) {
     if (!k.startsWith('savec:')) continue;
@@ -253,10 +253,30 @@ export async function sweepSaveChunks(sweep = true, st?: UseStore, own?: string)
     gens.add(`${id}:${gen}`);
     if (live.has(`${id}:${gen}`)) continue;
     orphans++; orphanGens.add(`${id}:${gen}`);
-    if (sweep && (id === own || !queue.has(id)) && genAge(gen) > SWEEP_MIN_AGE_MS) doomed.push(k);
+    if (sweep && (id === own || !queue.has(id)) && genAge(gen) > SWEEP_MIN_AGE_MS) {
+      const key = `${id}:${gen}`;
+      if (!doomed.has(key)) doomed.set(key, { id, gen, keys: [] });
+      doomed.get(key)!.keys.push(k);
+    }
   }
-  await delKeys(doomed, st);
-  return { saves, chunks, gens: gens.size, orphans, orphanGens: orphanGens.size, swept: doomed.length, liveMB: Math.round(liveBytes / 1048576) };
+  let swept = 0;
+  for (const { id, gen, keys } of doomed.values()) {
+    // Fanen kan have afsluttet et langt gem siden keys(), selv det første
+    // gem uden tidligere manifest. Kontrollér igen under skrivelåsen.
+    for (let i = 0; i < keys.length; i += SMALL_BATCH) {
+      const batch = keys.slice(i, i + SMALL_BATCH);
+      let keep = false;
+      try {
+        await changeSaveRecords([`save:${id}`, `save:${id}${PREV_SUFFIX}`], records => {
+          keep = records.some(v => isManifest(v) && v.gen === gen);
+          return keep ? [] : batch.map(k => [k, undefined]);
+        }, st);
+        if (keep) break;
+        swept += batch.length;
+      } catch { break; }
+    }
+  }
+  return { saves, chunks, gens: gens.size, orphans, orphanGens: orphanGens.size, swept, liveMB: Math.round(liveBytes / 1048576) };
 }
 
 /** (5/12, QuotaExceededError på Linux/Chrome trods oprydningen) fuld kvote: de rullende backups (`<id>~prev`) holder hver en hel ekstra generation af
@@ -267,16 +287,21 @@ export async function dropPrevBackups(st?: UseStore): Promise<number> {
   const doomed: string[] = [];
   for (const k of all) {
     if (!k.startsWith('save:') || !k.endsWith(PREV_SUFFIX)) continue;
-    const pid = k.slice(5), v = await get<unknown>(k, st).catch(() => undefined);
-    doomed.push(k, `meta:${pid}`);
-    if (!isManifest(v)) continue;
-    const owner = v.of ?? pid, cur = await get<unknown>(`save:${owner}`, st).catch(() => undefined);
-    if (isManifest(cur) && !cur.of && cur.gen === v.gen && owner !== pid) continue;
-    const prefix = `savec:${owner}:${v.gen}:`;
-    for (const c of all) if (c.startsWith(prefix)) doomed.push(c);
+    const pid = k.slice(5), owner = pid.slice(0, -PREV_SUFFIX.length);
+    let prefix: string | undefined;
+    try {
+      await changeSaveRecords([k, `save:${owner}`], ([v, cur]) => {
+        // Ældre navngivne kopier kan også hedde ~prev. Kun en
+        // bekræftet henvisning til hovedgemmet er en rullende backup.
+        if (!isManifest(v) || v.of !== owner) return [];
+        if (!isManifest(cur) || cur.gen !== v.gen) prefix = `savec:${owner}:${v.gen}:`;
+        return [[k, undefined], [`meta:${pid}`, undefined]];
+      }, st);
+    } catch { continue; }
+    if (prefix) for (const c of all) if (c.startsWith(prefix)) doomed.push(c);
   }
   await delKeys(doomed, st);
-  return doomed.filter((k) => k.startsWith('savec:')).length;
+  return doomed.length;
 }
 
 let swept: Promise<unknown> | null = null;
@@ -327,7 +352,9 @@ export async function deleteSaveData(id: string): Promise<void> {
     for (const [i, v] of records.entries()) {
       if (isManifest(v) && (v.of ?? ids[i]) === id) retired.add(v.gen);
     }
-    return ids.flatMap<[string, undefined]>(k => [[`save:${k}`, undefined], [`meta:${k}`, undefined]]);
+    const prev = records[1];
+    const remove = prev === undefined || (isManifest(prev) && prev.of === id) ? ids : [id];
+    return remove.flatMap<[string, undefined]>(k => [[`save:${k}`, undefined], [`meta:${k}`, undefined]]);
   });
   for (const gen of retired) await cleanupChunks(id, gen);
 }

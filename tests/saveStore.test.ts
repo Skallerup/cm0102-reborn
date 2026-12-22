@@ -270,6 +270,53 @@ describe('saveStore', () => {
     expect((await sweeping).swept).toBe(0);
     await same(await readSaveBlob('g~prev'), bytes(3));
   });
+  it('frossen fane må ikke bekræfte en generation, som mangler første bid efter oprydning', async () => {
+    await writeSave('g', [bytes(5)], { v: 1 });
+    const blob = new Blob([bytes(CHUNK_BYTES + 1)]);
+    const slice = blob.slice.bind(blob);
+    blob.slice = (i, j) => {
+      if (i) {
+        const first = [...db.m.keys()].find(k => k.startsWith('savec:g:') && (db.m.get(k) as ArrayBuffer).byteLength === CHUNK_BYTES);
+        expect(first).toBeTruthy();
+        db.m.delete(first!);
+      }
+      return slice(i, j);
+    };
+    await expect(writeSave('g', blob, { v: 2 })).rejects.toMatchObject({ phase: 'commit' });
+    await same(await readSaveBlob('g'), bytes(5));
+    expect(db.m.get('meta:g')).toEqual({ v: 1 });
+    expect(chunksOf('g')).toBe(1);
+  });
+  it('oprydning genkontrollerer en gammel, netop færdigskrevet generation uden tidligere manifest', async () => {
+    const gen = (Date.now() - 2 * SWEEP_MIN_AGE_MS).toString(36) + 'abcd';
+    db.m.set(`savec:g:${gen}:0`, bytes(3).buffer);
+    const sweeping = sweepSaveChunks();
+    db.m.set('save:g', { v: 2, size: 3, n: 1, gen });
+    expect((await sweeping).swept).toBe(0);
+    await same(await readSaveBlob('g'), bytes(3));
+  });
+  it('en blob-fejl med vellykket genforsøg bevarer den eksisterende backup', async () => {
+    await writeSave('g', [bytes(5)], { v: 1 });
+    await writeSave('g', [bytes(6)], { v: 2 }, undefined, () => true);
+    db.failOn = k => {
+      if (!k.startsWith('savec:')) return;
+      db.failOn = null;
+      return blobErr();
+    };
+    await writeSave('g', [bytes(7)], { v: 3 });
+    await same(await readSaveBlob('g'), bytes(7));
+    await same(await readSaveBlob('g~prev'), bytes(5));
+    expect(db.m.get('meta:g~prev')).toMatchObject({ v: 1 });
+  });
+  it('kvoteoprydning må ikke slette et gammelt selvstændigt gem med navnet Prev', async () => {
+    await writeSave('g~prev', [bytes(7)], { id: 'g~prev', name: 'Prev' });
+    expect(await dropPrevBackups()).toBe(0);
+    await writeSave('g', [bytes(5)], { id: 'g' });
+    await writeSave('g', [bytes(6)], { id: 'g' }, undefined, () => true);
+    await deleteSaveData('g');
+    expect(db.m.get('meta:g~prev')).toMatchObject({ name: 'Prev' });
+    await same(await readSaveBlob('g~prev'), bytes(7));
+  });
   it('gammelt format (Blob under save:<id>) kan stadig læses', async () => {
     const a = bytes(500);
     db.m.set('save:old', new Blob([a]));
