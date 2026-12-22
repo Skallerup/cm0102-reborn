@@ -55,13 +55,14 @@ async function run(owner: Session, meta: SaveMeta, blob: Blob) {
   else notify();
 }
 
-setCloudHook((meta, blob, force) => {
+setCloudHook((meta, blob, force, target) => {
   const sid = accountChanged();
-  if (!sid) return false;
+  // Kontrollér præcis det login køen sender til, også efter oprettelsen af Blob.
+  if (!sid || !target(sid)) return false;
   if (saveConflictId() === meta.id) return true;
   session ??= { sid, lastAt: 0, state: 'idle' };
   if (!force && Date.now() - session.lastAt < EVERY) return true;
   if (session.state === 'saving') { session.queued = { meta, blob }; return true; }
   void run(session, meta, blob);
   return true;
-});
+}, () => getAccount()?.sid);

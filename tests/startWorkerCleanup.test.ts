@@ -43,6 +43,33 @@ class TestWorker {
   send(data: unknown) { this.onmessage?.(new MessageEvent('message', { data })); }
 }
 
+it.each([true, false])('første arbejdergem er lokalt, og skyen følger kun samme login (skift: %s)', async change => {
+  const { setCloudOwner } = await import('../src/game/cloudTarget');
+  let sid = 'first';
+  setCloudOwner(() => sid);
+  const local = vi.fn(), cloud = vi.fn();
+  vi.doMock('../src/game/save', () => ({
+    adoptWorkerSave(meta: unknown, blob: Blob, current: () => boolean) {
+      local(meta, blob);
+      if (current()) cloud(sid);
+    },
+  }));
+  vi.useFakeTimers();
+  const worker = new TestWorker();
+  vi.stubGlobal('Worker', class { constructor() { return worker; } });
+  const game = { date: '2026-07-14' } as never;
+  vi.mocked(deserializeState).mockResolvedValueOnce(game);
+  try {
+    const start = createGameAsync(world as never, {} as never, () => {}, undefined, { save: true });
+    if (change) sid = 'second';
+    worker.send({ type: 'done', gz: new ArrayBuffer(8), saved: { id: 'first-save' } });
+    await vi.advanceTimersByTimeAsync(11000);
+    await start;
+    expect(local).toHaveBeenCalledWith({ id: 'first-save' }, expect.any(Blob));
+    expect(cloud.mock.calls).toEqual(change ? [] : [['first']]);
+  } finally { setCloudOwner(); vi.doUnmock('../src/game/save'); vi.mocked(setGame).mockClear(); }
+});
+
 it('en afbrudt læsning uden brugerstop er ikke en færdig karriere; næste forsøg kan lægges ind', async () => {
   vi.useFakeTimers();
   const first = new TestWorker(), retry = new TestWorker(), workers = [first, retry];

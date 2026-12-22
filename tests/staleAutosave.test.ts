@@ -22,6 +22,43 @@ afterEach(async () => {
   dropWorkerSave(); setCloudHook(null); resetSaveGuard(); vi.clearAllMocks(); db.read.mockReset();
 });
 
+it.each(['manuel', 'navngivet', 'forsinket', 'dagsskift', 'uden login', 'skriver'])('skift før uploadkøen: %s gem forbliver lokalt', async phase => {
+  let session = phase === 'uden login' ? undefined : 'a';
+  const cloud = vi.fn();
+  setCloudHook(cloud, () => session);
+  setGame(game());
+  if (phase === 'forsinket' || phase === 'dagsskift') {
+    scheduleAutosave(10_000);
+    session = 'b';
+    if (phase === 'dagsskift') adoptDayGame({ ...gs(), date: '2002-06-21' });
+    await flushAutosave();
+  } else {
+    if (phase === 'skriver') db.write.mockImplementationOnce(async () => { session = 'b'; });
+    else db.pack.mockImplementationOnce(async () => { session = 'b'; return [new Uint8Array(1)]; });
+    await saveGame({ cloud: true, name: phase === 'navngivet' ? 'kopi' : undefined });
+  }
+  expect(db.write).toHaveBeenCalledOnce();
+  expect(cloud).not.toHaveBeenCalled();
+  await saveGame({ cloud: true });
+  expect(cloud).toHaveBeenCalledOnce();
+});
+
+it('nødgemmet må ikke lande på den konto der kom til under lagerfejlen', async () => {
+  let session = 'a';
+  const cloud = vi.fn(() => true);
+  setCloudHook(cloud, () => session);
+  setGame(game());
+  const delay = retry.delayMs;
+  retry.delayMs = 0;
+  db.read.mockImplementation(async () => {
+    session = 'b';
+    throw new DOMException('Encountered full disk while opening backing store for indexedDB.open.', 'QuotaExceededError');
+  });
+  try { await expect(saveGame({ cloud: true })).rejects.toBeInstanceOf(StorageFullError); }
+  finally { retry.delayMs = delay; }
+  expect(cloud).not.toHaveBeenCalled();
+});
+
 it('læsefejl er ikke et tomt lager: et nyere gem fra en anden fane må ikke overskrives', async () => {
   setGame(game());
   const delay = retry.delayMs;

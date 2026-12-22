@@ -74,18 +74,23 @@ export function SaveGuard() {
 /** Game Options → "Gendan forrige version": den rullende backup (`<id>~prev`) – lokalt, ellers i skyen – åbnes som spillet og gemmes */
 export async function restorePrevious(): Promise<void> {
   const save = await import('../game/save');
-  const { gs } = await import('../game/state');
-  const id = gs().id;
+  const { gs, hasGame } = await import('../game/state');
+  const acc = await import('../online/account');
+  if (!hasGame()) return;
+  const game = gs(), id = game.id;
+  const sid = acc.getAccount()?.sid;
+  const current = () => hasGame() && gs() === game && game.id === id && acc.getAccount()?.sid === sid;
   const local = await save.localPrev(id);
   let cloudPrev: import('../online/account').CloudSave | undefined;
-  const acc = await import('../online/account');
-  if (acc.getAccount()) cloudPrev = (await acc.cloudSavesAll().catch(() => [])).find((s) => s.id === `${id}~prev`);
+  if (sid && current()) cloudPrev = (await acc.cloudSavesAll().catch(() => [])).find((s) => s.id === `${id}~prev`);
+  if (!current()) return;
   const pick = local && (!cloudPrev || local.date >= cloudPrev.date) ? { meta: local, cloud: undefined } : cloudPrev ? { meta: cloudPrev, cloud: cloudPrev } : null;
   if (!pick) { await askNotice(t('guard.noPrev')); return; }
   if (!(await askConfirm(t('guard.restoreAsk', { date: pick.meta.date, saved: fmt(pick.meta.saved) }), { danger: true }))) return;
   try {
     const cloud = pick.cloud;
-    const ok = await save.restorePrev(id, cloud ? await acc.downloadCloudSave(cloud) : undefined, cloud ? () => acc.currentCloudSave(cloud) : undefined);
+    if (!current()) return;
+    const ok = await save.restorePrev(id, cloud ? await acc.downloadCloudSave(cloud) : undefined, current);
     await askNotice(t(ok ? 'guard.restored' : 'guard.noPrev'));
   } catch (e) { await askNotice(t('guard.failed', { err: String((e as Error)?.message ?? e) })); }
 }

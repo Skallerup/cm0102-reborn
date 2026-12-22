@@ -31,6 +31,7 @@ import { purgeInvisibleFakes } from './purgeFakes';
 import { dropFromSquads } from './cmIntlSquad';
 import { VIRTUAL_ID0 } from './cmVirtual';
 import { migrateLangs } from './cmLanguage';
+import { cloudTarget, setCloudOwner, type CloudTarget } from './cloudTarget';
 
 export interface SaveMeta {
   id: string;
@@ -59,7 +60,7 @@ export interface SaveMeta {
 export interface SaveBase { seq: number; saved?: string }
 const known = new Map<string, SaveBase>();
 /** id'er, hvor næste upload til skyen må overskrive et nyere gem (spilleren har selv valgt den ældre udgave) */
-const cloudForce = new Set<string>();
+const cloudForce = new Map<string, CloudTarget>();
 export const baseOf = (m: SaveMeta | undefined): SaveBase => ({ seq: m?.seq ?? 0, saved: m?.saved });
 /** Er det gemte (`stored`) nyere end det, denne fane bygger videre på? Så må det ikke overskrives.
  *  – højere løbenummer end vores udgangspunkt: skrevet af en anden fane/enhed siden;
@@ -85,7 +86,7 @@ export function reportSaveConflict(e: SaveConflictError, id: string) {
   try { window.dispatchEvent(new CustomEvent('cm-save-conflict', { detail: e })); } catch { /* ingen window */ }
 }
 /** (skyen) næste upload for id må overskrive – nulstilles af cloudSync efter et vellykket upload */
-export const takeCloudForce = (id: string) => cloudForce.has(id);
+export const takeCloudForce = (id: string) => cloudForce.get(id)?.() ?? false;
 export const clearCloudForce = (id: string) => { cloudForce.delete(id); };
 /** rullende backup lokalt: den nuværende udgave bliver `~prev`, når backuppen er over 10 min gammel – eller når et gem ville føre spildatoen tilbage */
 export const PREV_EVERY_MS = 10 * 60_000;
@@ -128,9 +129,12 @@ export async function serialize(g: GameState): Promise<Blob> {
 
 // gem også i skyen, når man er logget ind (sættes af src/online/cloudSync.ts – motoren kender ikke kontoen)
 /** true = logget ind (gemmet uploades eller står i kø) */
-type CloudHook = (meta: SaveMeta, blob: Blob, force: boolean) => boolean | void;
+type CloudHook = (meta: SaveMeta, blob: Blob, force: boolean, target: CloudTarget) => boolean | void;
 let cloudHook: CloudHook | null = null;
-export function setCloudHook(h: CloudHook | null) { cloudHook = h; }
+export function setCloudHook(h: CloudHook | null, owner?: () => string | undefined) {
+  cloudHook = h;
+  setCloudOwner(owner);
+}
 
 /** Bed browseren om varig lagring (én gang), så gemte spil ikke ryddes væk ved pladsmangel/inaktivitet (Safari/iOS mistede spil, rapport #18) */
 let persistAsked = false;
@@ -181,7 +185,7 @@ export function savingNow(g: GameState): Promise<void> | undefined {
   if (active?.size) return Promise.allSettled(active).then(() => {});
 }
 
-type SaveOptions = { cloud?: boolean; name?: string };
+type SaveOptions = { cloud?: boolean; name?: string; target?: CloudTarget };
 /** Gem lokalt (og i skyen: altid ved cloud=true, ellers højst hvert 5. minut) */
 export async function saveGame(opts?: SaveOptions): Promise<SaveMeta> {
   const g = gs();
@@ -195,6 +199,7 @@ export async function saveGame(opts?: SaveOptions): Promise<SaveMeta> {
 }
 
 async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
+  const target = opts?.target ?? cloudTarget();
   // online-spil gemmes på serveren – en lokal kopi ville blive genoptaget i stedet for det rigtige spil
   if (g.humans?.length) throw new Error('online');
   // spillet er åbnet i en anden fane: denne fane gemmer aldrig mere (tabLock.ts)
@@ -229,7 +234,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   if (!name) {
     if (conflictId === id) throw new SaveConflictError('local', (await getSaveMeta(id)) ?? meta0);
     const stored = await metaBeforeWrite(id, !!opts?.cloud, checkCurrent, () => rescueOf(g,
-      { ...meta0, kind: saveKindOf(g), ext: extOf(g), seq: (known.get(id)?.seq ?? 0) + 1 }, parts, !!opts?.cloud));
+      { ...meta0, kind: saveKindOf(g), ext: extOf(g), seq: (known.get(id)?.seq ?? 0) + 1 }, parts, !!opts?.cloud, target));
     checkCurrent();
     if (staleWrite(stored, known.get(id), g.date)) { const e = new SaveConflictError('local', stored!); reportSaveConflict(e, id); throw e; }
     checked = stored;
@@ -268,7 +273,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
     }
     return !cancelled;
   };
-  await guardWrite((st) => writeSave(id, parts, meta, st, name ? undefined : rotatePrev(g.date), canWrite), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud), name ? 'idb:save-named' : 'idb:save');
+  await guardWrite((st) => writeSave(id, parts, meta, st, name ? undefined : rotatePrev(g.date), canWrite), !!opts?.cloud, rescueOf(g, meta, parts, !!opts?.cloud, target), name ? 'idb:save-named' : 'idb:save');
   // Fortsæt kan have afleveret næste dag under oprydningen efter commit.
   // Husk vores eget løbenummer, men aldrig over en genindlæsning (ny base).
   if (!name && !cancelled && known.get(id) === base) known.set(id, baseOf(meta));
@@ -280,7 +285,7 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   noteContinueSaved(meta.date);
   fullUntil = 0;
   if (tr) console.log('ngtrace save: gemt');
-  cloudHook?.(cloudForce.has(id) ? { ...meta, force: true } : meta, new Blob(parts), !!opts?.cloud);
+  if (target()) cloudHook?.(takeCloudForce(id) ? { ...meta, force: true } : meta, new Blob(parts), !!opts?.cloud, target);
   try { window.dispatchEvent(new Event('cm-saved')); } catch { /* ingen window */ }
   return meta;
 }
@@ -288,14 +293,14 @@ async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
 /** (Windows/Chrome 24/11 "Failed to write blobs"/fuld disk) gemmet kunne ikke skrives lokalt: spillet kører videre i hukommelsen, og nødgemmet er
  *  skyen (logget ind: tvunget upload højst hvert 5. minut, ellers skyens egen takt) og en Eksport-knap i beskeden (de samme bytes som fil). */
 let rescueAt = 0;
-function rescueOf(g: GameState, meta: SaveMeta, parts: Uint8Array<ArrayBuffer>[], manual: boolean): SaveRescue {
+function rescueOf(g: GameState, meta: SaveMeta, parts: Uint8Array<ArrayBuffer>[], manual: boolean, target: CloudTarget): SaveRescue {
   const gameId = g.id;
   return {
     cloud: () => {
-      if (!hasGame() || gs() !== g || g.id !== gameId || tabInactive() || previewInfo()) return false;
+      if (!hasGame() || gs() !== g || g.id !== gameId || tabInactive() || previewInfo() || !target()) return false;
       const force = manual || Date.now() - rescueAt > 5 * 60_000;
       if (force) rescueAt = Date.now();
-      return !!cloudHook?.(meta, new Blob(parts), force);
+      return !!cloudHook?.(meta, new Blob(parts), force, target);
     },
     download: () => downloadSave(new Blob(parts), g),
   };
@@ -321,12 +326,12 @@ export function saveMetaOf(g: GameState): SaveMeta {
 
 /** (hukommelse, iPhone 23/11) nyt spils første gem er skrevet af spilstartens arbejder (ui/newGameWorker.ts): hovedtråden gør resten af saveGame
  *  (seneste spil, varig lagring, skyen) uden at serialisere spillet igen – Shell.tsx' første gem springes så over (seneste = dette spil) */
-export function adoptWorkerSave(meta: SaveMeta, blob: Blob): void {
+export function adoptWorkerSave(meta: SaveMeta, blob: Blob, target = cloudTarget()): void {
   requestPersistentStorage();
   known.set(meta.id, baseOf(meta));
   tabLock.claim(meta.id);
   rememberLast({ kind: 'local', id: meta.id });
-  cloudHook?.(meta, blob, false);
+  if (target()) cloudHook?.(meta, blob, false, target);
 }
 
 function sameSave(a?: SaveMeta, b?: SaveMeta) {
@@ -453,14 +458,16 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 let saving: Promise<void> | null = null;
 let savingGame: GameState | null = null;
 let dirty = false;
+let autoTarget: CloudTarget | undefined;
 /** (24/11) lageret er fuldt / kan ikke skrives: autogemmet holder pause så længe (hver dag ~20 MB skrevet og slettet igen fylder kun disken);
  *  Save Game prøver altid, og et vellykket gem ophæver pausen */
 let fullUntil = 0;
 export const AUTOSAVE_FULL_PAUSE_MS = 3 * 60_000;
 
 /** Gem kort efter ændringer (debounced), så intet går tabt ved genindlæsning */
-export function scheduleAutosave(delay = 2500) {
+export function scheduleAutosave(delay = 2500, target = cloudTarget()) {
   dirty = true;
+  autoTarget = target;
   if (timer) clearTimeout(timer);
   firstWait = firstWait || Date.now();
   timer = setTimeout(autosaveWhenQuiet, delay);
@@ -472,15 +479,16 @@ let lastInput = 0;
 let firstWait = 0;
 onGameSwitch(() => {
   if (timer) clearTimeout(timer);
-  timer = null; firstWait = 0; dirty = false;
+  timer = null; firstWait = 0; dirty = false; autoTarget = undefined;
 });
 
 /** Fortsæt erstatter objektet, men karrieren fortsætter. Et allerede bestilt
  * dags-/ugegem skal følge med, også når næste dag ikke selv udløser et gem. */
 export function adoptDayGame(g: GameState) {
   const pending = dirty || savingGame === gs();
+  const target = autoTarget;
   setGame(g);
-  if (pending && !dirty) scheduleAutosave(800);
+  if (pending && !dirty) scheduleAutosave(800, target);
 }
 if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true });
 function autosaveWhenQuiet() {
@@ -508,7 +516,7 @@ export async function flushAutosave() {
   dirty = false;
   const game = gs(), id = game.id;
   savingGame = game;
-  saving = saveGame().then(() => { fullUntil = 0; }, (e) => {
+  saving = saveGame({ target: autoTarget }).then(() => { fullUntil = 0; }, (e) => {
     if (!hasGame() || gs() !== game || game.id !== id || previewInfo() || tabInactive()) return;
     dirty = true;
     if (e instanceof StorageFullError) fullUntil = Date.now() + AUTOSAVE_FULL_PAUSE_MS;
@@ -540,7 +548,7 @@ export async function flushForReload(onReady?: (safe: () => boolean) => void): P
 }
 
 /** (5/12) telefonen i hovedtråden: gem efter en færdig dag midt i Continue (ui/dayRunner.ts), så en genindlæsning ikke taber dagene */
-export async function autosaveNow(): Promise<void> { dirty = true; await flushAutosave(); }
+export async function autosaveNow(): Promise<void> { dirty = true; autoTarget = cloudTarget(); await flushAutosave(); }
 
 /** (ResumeMissing, 23/11) hvad lageret har for det seneste spil: antal nøgler i alt/gemte spil (meta:), om manifestet/metadata/bidderne findes –
  *  og fejlen, hvis IndexedDB ikke kunne læses (listSaves sluger fejlen og gav saves=0, som om alt var væk). `idbError` = lageret svarede ikke. */
@@ -952,7 +960,8 @@ async function openLocalGame(id: string, g: GameState, base: SaveBase, onProgres
 }
 
 /** (5/12) Genoptag fra en kopi uden om det lokale lager (skyen), når IndexedDB ikke kan læses: spillet åbnes, og et gem prøves bagefter (kan fejle stille). */
-export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean; current?: () => boolean }): Promise<boolean> {
+export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: boolean; current?: () => boolean; target?: CloudTarget }): Promise<boolean> {
+  const target = opts?.target ?? cloudTarget();
   const g = await deserializeState(blob);
   if (!validCopy(g, id)) return false;
   g.id = id;
@@ -960,7 +969,7 @@ export async function loadGameFromBlob(blob: Blob, id: string, opts?: { force?: 
   const base = baseOf(await getSaveMeta(id));
   if (opts?.current?.() === false) throw new Error('save-changed');
   known.set(id, base);
-  if (opts?.force) cloudForce.add(id);
+  if (opts?.force) cloudForce.set(id, target);
   tabLock.claim(id);
   setGame(g);
   upgradeLoaded();
@@ -1006,6 +1015,7 @@ export async function exportSave(): Promise<void> {
 }
 
 export async function importSave(file: File): Promise<boolean> {
+  const target = cloudTarget();
   try {
     const g = await deserializeState(file);
     if (!g.players || !g.clubs) return false;
@@ -1018,7 +1028,7 @@ export async function importSave(file: File): Promise<boolean> {
     repairFakePlayers();
     repairRetiredIntl();
     repairStaffMem();
-    await saveGame();
+    await saveGame({ target });
     return true;
   } catch {
     return false;
@@ -1046,10 +1056,11 @@ export async function localPrev(id: string): Promise<SaveMeta | undefined> {
 /** Gendan backuppen (lokal, eller `blob` hentet fra skyen): den åbnes som spillet selv (samme id) og gemmes straks – også over et nyere gem
  *  i skyen (spillerens eget valg) */
 export async function restorePrev(id: string, blob?: Blob, current?: () => boolean): Promise<boolean> {
+  const target = cloudTarget();
   const b = blob ?? await readSaveBlob(id + PREV_SUFFIX);
   if (!b) return false;
-  if (!(await loadGameFromBlob(b, id, { force: true, current }))) return false;
+  if (!(await loadGameFromBlob(b, id, { force: true, current, target }))) return false;
   if (conflictId === id) conflictId = null;
-  await saveGame({ cloud: true });
+  await saveGame({ cloud: true, target });
   return true;
 }

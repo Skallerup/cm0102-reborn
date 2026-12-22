@@ -16,6 +16,7 @@ import { iosOrUnknownMobile, newGameSafe, readDbSize, type DbSize } from './dbSi
 import { noteNewGameStep } from '../online/newGameTrace';
 import { deserializeState } from '../game/snapshot';
 import type { SaveMeta } from '../game/save';
+import { cloudTarget } from '../game/cloudTarget';
 
 /** 'custom:<id>' = en database fra editoren (ændringer oven på den originale eller den moderne) */
 export type Db = 'modern' | 'original' | `custom:${string}`;
@@ -522,6 +523,7 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
     noteNewGameStep('worker-init', 0);
     // (iPhone 23/11) arbejderen skriver selv det første gem af et lokalt spil (ikke den midlertidige verden eller fællesspil)
     const save = !!local?.save && !opts.preview;
+    const target = save ? cloudTarget() : undefined;
     const first: NewGameJob = sw && !sw.full ? { src: sw.src, opts, save } : { world: world as WorldData, opts, save };
     // (30/11) overdragelserne mellem trinene som gzip-bytes ved deviceMemory <= 4 (og som genforsøg, hvis en arbejder døde af hukommelse/messageerror/
     // kopifejl): den strukturerede kopi af hele spillet løber ellers tør (NewGameWorkerFailed "3/15 [plan] after 121 s, step fitness 36%, no message").
@@ -553,7 +555,7 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
     put(game);
     noteNewGameStep('ready', 1);
     report({ step: 'done', frac: 1 });
-    if (res.saved && !opts.preview) { const { adoptWorkerSave } = await import('../game/save'); adoptWorkerSave(res.saved, blob); }
+    if (res.saved && !opts.preview) { const { adoptWorkerSave } = await import('../game/save'); adoptWorkerSave(res.saved, blob, target); }
     if (NG_TRACE) console.log('ngtrace main: spillet lagt ind');
   } catch (e) {
     // Blob-læsning kan selv fejle med AbortError. Kun vores eget stop er

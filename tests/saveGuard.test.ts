@@ -97,6 +97,26 @@ describe('gem-vagten', () => {
   const meta = (date: string, seq?: number, saved = `${date}T10:00:00Z`): SaveMeta => ({ id: 'g', manager: 'M', club: 'C', date, saved, ...(seq ? { seq } : {}) });
   const game = (date: string, name: string) => ({ id: 'g', date, manager: { name }, players: {}, clubs: {}, fixtures: {}, rng: 42 });
   const fileOf = (date: string, name: string) => new Blob([JSON.stringify(game(date, name))]);
+  it.each(['import', 'gendan'])('kontoskift under læsning af fil: %s må ikke overføre gem eller ret til overskrivning', async mode => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    db.m.clear();
+    const data = { ...game('2001-10-07', 'A'), leagues: {}, comps: {}, cups: {}, offers: [], staff: {}, news: [], fixes: ['staleOffers'] };
+    const file = new File([JSON.stringify(data)], 'synthetic.json');
+    let sid = 'a';
+    const cloud = vi.fn();
+    save.setCloudHook(cloud, () => sid);
+    try {
+      const read = mode === 'import' ? save.importSave(file) : save.restorePrev('g', file);
+      sid = 'b';
+      expect(await read).toBe(true);
+      expect(db.m.get(`meta:${gs().id}`)).toMatchObject({ manager: 'A', seq: 1 });
+      expect(cloud).not.toHaveBeenCalled();
+      await save.saveGame({ cloud: true });
+      expect(cloud).toHaveBeenCalledOnce();
+      expect(cloud.mock.calls[0][0].force).toBeUndefined();
+    } finally { save.setCloudHook(null); save.resetSaveGuard(); setGame(null); db.m.clear(); }
+  });
   it.each(['gzip', 'json', 'forkert spil', 'forkert dato', 'manglende klubber', 'online'])('afvis ugyldig skykopi før begge lokale udgaver risikeres: %s', async fault => {
     db.m.clear();
     const old = meta('2001-10-06', 1), local = meta('2001-10-07', 2), cloud = meta('2001-10-08', 3);

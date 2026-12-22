@@ -3,10 +3,12 @@ import type { SaveMeta } from '../src/game/save';
 
 const stubs = vi.hoisted(() => ({
   sid: 'a', upload: vi.fn(), conflict: vi.fn(), clear: vi.fn(),
-  enqueue: null as unknown as (meta: SaveMeta, blob: Blob, force: boolean) => boolean,
+  enqueue: null as unknown as (meta: SaveMeta, blob: Blob, force: boolean, target?: (sid: string) => boolean) => boolean,
 }));
 vi.mock('../src/game/save', () => ({
-  setCloudHook: (fn: typeof stubs.enqueue) => { stubs.enqueue = fn; },
+  setCloudHook: (fn: typeof stubs.enqueue) => {
+    stubs.enqueue = (meta, blob, force, target = () => true) => fn(meta, blob, force, target);
+  },
   saveConflictId: () => null, clearCloudForce: stubs.clear, reportSaveConflict: stubs.conflict,
   SaveConflictError: class {},
 }));
@@ -22,6 +24,15 @@ beforeEach(() => {
   vi.stubGlobal('window', new EventTarget());
 });
 afterEach(() => vi.unstubAllGlobals());
+
+it('skift mens den færdige Blob oprettes: køen skal stadig kontrollere den bestilte modtager', async () => {
+  const { cloudState } = await import('../src/online/cloudSync');
+  const target = (sid: string) => sid === 'a';
+  stubs.sid = 'b';
+  expect(stubs.enqueue(meta('gammel'), new Blob(['A']), true, target)).toBe(false);
+  expect(stubs.upload).not.toHaveBeenCalled();
+  expect(cloudState()).toBe('idle');
+});
 
 it.each(['b', ''])('ventende gem tilhører kun den oprindelige konto (nu "%s")', async next => {
   const { cloudState } = await import('../src/online/cloudSync');
