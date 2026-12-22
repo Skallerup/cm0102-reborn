@@ -9,6 +9,7 @@ import { continueGame, quickPlayUserMatch } from '../src/game/sim';
 import { applyAction } from '../src/game/actions';
 import { gs, indexSnapshot, squad } from '../src/game/state';
 import { checkSeasons, checkSquads, findings, virtualRating } from './lib/soakChecks';
+import { seekJob, trackJobs } from './lib/soakJobs';
 import { cmNumbersOn } from '../src/game/cmPlayerData';
 import { offerLive, offerOpen } from '../src/game/offerLive';
 import { isHumanClub } from '../src/game/humans';
@@ -121,19 +122,17 @@ flush('start');
 if (startOnly) process.exit(finish());
 const t0 = Date.now();
 const first = g.season, end = first + seasons;
-let days = 0, lastSeason = first, jobs = 0, changes = 0;
+let days = 0, lastSeason = first, changes = 0;
+const jobs = trackJobs(g);
 while (g.season < end && days < 400 * seasons) {
   days++;
-  let r;
-  // fyret: tag det første jobtilbud (ellers søg en ledig stilling), så hele perioden spilles med en klub
-  if (!g.userClub) {
-    const offer = g.jobOffers.find((id) => g.clubs[id]?.manager === 0);
-    if (offer) { applyAction({ t: 'acceptJob', club: offer }); console.log(`  ${g.date}: nyt job i ${g.clubs[offer].name}`); jobs++; }
-    else if (days % 7 === 0) for (const id of g.vacancies.slice(0, 3)) applyAction({ t: 'applyJob', club: id });
-    for (const id of Object.keys(g.manager.jobTalks ?? {})) if (g.manager.jobTalks![Number(id)].stage === 'offer') applyAction({ t: 'acceptJob', club: Number(id) });
-  }
-  try { r = continueGame(); if (r.match !== undefined) quickPlayUserMatch(); }
-  catch (e) { err(`${g.date}: undtagelse ${(e as Error).stack?.split('\n').slice(0, 3).join(' | ')}`); break; }
+  try {
+    seekJob(g, days, applyAction);
+    jobs.check();
+    const r = continueGame();
+    if (r.match !== undefined) quickPlayUserMatch();
+    jobs.check();
+  } catch (e) { err(`${g.date}: undtagelse ${(e as Error).stack?.split('\n').slice(0, 3).join(' | ')}`); break; }
   if (g.season !== lastSeason) {
     changes++;
     if (g.season !== lastSeason + 1) err(`${g.date}: sæson sprang fra ${lastSeason} til ${g.season}`);
@@ -149,7 +148,7 @@ while (g.season < end && days < 400 * seasons) {
 }
 const incomplete = checkSeasons(first, seasons, g.season, changes);
 if (incomplete) err(`${g.date}: ${incomplete}`);
-console.log(`\njob efter fyring: ${jobs}`);
+console.log(`\nnye ansættelser: ${jobs.total}`);
 console.log(`\n${changes}/${seasons} sæsonskifter efter ${days} trin på ${Math.round((Date.now() - t0) / 1000)} s`);
 const spam = Object.entries(newsCount).filter(([, v]) => changes && v / changes > 60).sort((a, b) => b[1] - a[1]);
 if (spam.length) warn(`mange nyheder pr. sæson: ${spam.map(([k, v]) => `${k} ${Math.round(v / changes)}`).join(', ')}`);
