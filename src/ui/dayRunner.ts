@@ -190,10 +190,14 @@ let runEpoch = 0;
 export function runDays(opts: Opts): Promise<DayResult> {
   const stop = opts.shouldStop;
   const game = hasGame() ? gs() : null;
+  // Gem som kopi kan skifte id på det samme objekt, mens dagen venter i
+  // kø, beregnes i arbejderen eller pakkes ud. Det gamle svar tilhører ikke kopien.
+  const id = game?.id;
+  const changed = () => !game || !hasGame() || gs() !== game || game.id !== id;
   const epoch = runEpoch;
   return serial(async () => {
-    if (epoch !== runEpoch || !game || !hasGame() || gs() !== game) return { stop: 'gameChanged' };
-    try { return await runDaysNow({ ...opts, shouldStop: () => tabInactive() || !!stop?.() }, game); }
+    if (epoch !== runEpoch || changed()) return { stop: 'gameChanged' };
+    try { return await runDaysNow({ ...opts, shouldStop: () => tabInactive() || !!stop?.() }, changed); }
     catch (e) {
       if (hasGame() && gs() === game) runEpoch++;
       throw e;
@@ -289,23 +293,23 @@ function wantPhoneSave(): boolean {
   return mode !== 'off' && !g.humans?.length && !previewInfo();
 }
 
-async function runDaysNow(opts: Opts, game: GameState): Promise<DayResult> {
+async function runDaysNow(opts: Opts, changed: () => boolean): Promise<DayResult> {
   if (fallback === 'reload') throw new DayUpdateRequired();
   if (!useDayWorker()) { dropWorkerSave(); return runMain(opts); }
   try {
-    return await inWorker(opts, game);
+    return await inWorker(opts, changed);
   } catch (e) {
     if (!(e instanceof GameRunError)) {
       // Også ved spilskift: næste kørsel må ikke genbruge en død arbejder.
       retireWorker();
     }
-    if (!hasGame() || gs() !== game) return { stop: 'gameChanged' };
     if (e instanceof GameRunError) throw e;
+    if (changed()) return { stop: 'gameChanged' };
     if (e instanceof WorkerStartError) {
       // (9/12) arbejderen kunne ikke hentes/startet: viser /build.json en ny version, er fanen åben hen over en udgivelse → gem (spillet i
       // hovedtråden er urørt, ingen halv dag), vis "ny version – genindlæs" og kør ikke videre i hovedtråden. Ellers fallback som før.
       const newer = await workerBuildChanged();
-      if (!hasGame() || gs() !== game) return { stop: 'gameChanged' };
+      if (changed()) return { stop: 'gameChanged' };
       fallback = decideWorkerFallback(newer);
       if (fallback === 'reload') {
         try { await import('../game/save').then((m) => m.flushAutosave()); } catch { /* intet spil/ingen lagring */ }
@@ -329,7 +333,7 @@ let bytesMode = ((): boolean => {
 })();
 const isCloneError = (e: unknown) => e instanceof Error && e.name === 'DataCloneError';
 
-function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
+function inWorker(opts: Opts, changed: () => boolean): Promise<DayResult> {
   if (!worker) {
     worker = new Worker(new URL('./dayWorker.ts', import.meta.url), { type: 'module' });
     worker.addEventListener('message', onSaveMessage);
@@ -347,7 +351,6 @@ function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
     let stopSent = false, sent = false, finished = false;
     let wStep = '', wDate = start, wBeat = 0;
     const wd = stallWatch(() => wStep, () => wDate, undefined, () => wBeat, STALL_GAP_MS);
-    const changed = () => !hasGame() || gs() !== game;
     // Kun synlig tid uden svar efter afsendelse. Spillet på hovedtråden er
     // stadig helt: stop her i stedet for at gentage en muligvis fastlåst dag.
     const poll = setInterval(() => {
@@ -408,7 +411,14 @@ function inWorker(opts: Opts, game: GameState): Promise<DayResult> {
         STATS.days = Math.max(0, Math.round((Date.parse(gs().date) - Date.parse(start)) / 86400000));
         (globalThis as { __cmDayRun?: typeof STATS & { save?: typeof SAVE_STATS } }).__cmDayRun = { ...STATS, save: SAVE_STATS };
         resolve(m.result);
-      })();
+      })().catch(e => {
+        // done() har stoppet vagten. Overtagelsen kan allerede have skiftet
+        // spilobjekt, så afvis kørslen uden at regne dagen om i hovedtråden.
+        retireWorker();
+        const err = new GameRunError(`dayWorker handoff: ${e instanceof Error ? e.message : String(e)}`, wDate);
+        if (e instanceof Error && e.stack) err.stack = e.stack;
+        reject(err);
+      });
     };
     // spillet kom ikke frem i arbejderen (messageerror) – hovedtrådens spil er urørt; kør forfra dér
     setWorkerMessageError(w, () => { done(); pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); bytesMode = true; reject(new Error('dayWorker messageerror')); });

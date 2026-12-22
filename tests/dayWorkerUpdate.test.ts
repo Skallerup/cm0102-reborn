@@ -222,6 +222,56 @@ it('tidsgrænsen starter først ved afsendelse, også efter langsom pakning og f
   expect(vi.getTimerCount()).toBe(0);
 });
 
+it.each(['svar', 'udpakning', 'kø'])('Gem som kopi under Fortsæt: skift af id på samme objekt ved %s', async mode => {
+  const w = silentWorker();
+  const { runDays } = await import('../src/ui/dayRunner');
+  const { deserializeState } = await import('../src/game/snapshot');
+  const unpack = Promise.withResolvers<Awaited<ReturnType<typeof deserializeState>>>();
+  vi.mocked(deserializeState).mockReturnValueOnce(unpack.promise);
+  vi.useFakeTimers();
+  const game = Object.assign(state.game, { id: 'g' });
+  const old = { ...game, date: '2001-07-15' };
+  const first = runDays({ maxDays: 1 });
+  if (mode !== 'kø') await vi.advanceTimersByTimeAsync(1);
+  if (mode === 'udpakning') w.reply({ type: 'done', gz: [new Uint8Array(1)], idx: {}, result: {} });
+  game.id = 'copy';
+  await vi.advanceTimersByTimeAsync(1);
+  if (mode === 'udpakning') unpack.resolve(old as unknown as Awaited<ReturnType<typeof deserializeState>>);
+  else if (w.send.mock.calls.length) w.reply({ type: 'done', game: old, idx: {}, result: {} });
+  expect(await first).toEqual({ stop: 'gameChanged' });
+  expect(state.game).toBe(game);
+  expect(game.id).toBe('copy');
+  expect(w.send).toHaveBeenCalledTimes(mode === 'kø' ? 0 : 1);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('en ny kopi under versionsopslag skal ikke fortsætte det gamle spil i hovedtråden', async () => {
+  const { runDays } = await import('../src/ui/dayRunner');
+  const game = Object.assign(state.game, { id: 'g' });
+  check.mockImplementationOnce(async () => { game.id = 'copy'; return false; });
+  run.mockResolvedValueOnce({});
+  expect(await runDays({ maxDays: 1 })).toEqual({ stop: 'gameChanged' });
+  expect(run).not.toHaveBeenCalled();
+});
+
+it('en fejl ved overtagelse af et færdigt dagssvar frigiver køen uden automatisk genkørsel', async () => {
+  const w = silentWorker();
+  const { runDays, GameRunError } = await import('../src/ui/dayRunner');
+  const { restoreIndexes } = await import('../src/game/state');
+  vi.mocked(restoreIndexes).mockImplementationOnce(() => { throw new Error('test index'); });
+  vi.useFakeTimers();
+  const first = runDays({ maxDays: 1 }).catch(e => e);
+  await vi.advanceTimersByTimeAsync(1);
+  w.reply({ type: 'done', game: { ...state.game, date: '2001-07-15' }, idx: {}, result: {} });
+  await vi.advanceTimersByTimeAsync(10);
+  const err = await Promise.race([first, Promise.resolve('låst')]);
+  expect(err).toBeInstanceOf(GameRunError);
+  expect(err.message).toContain('test index');
+  expect(run).not.toHaveBeenCalled();
+  expect(w.terminate).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it('spilskifte løser en tavs arbejder uden at vente på stop-svar', async () => {
   const w = silentWorker();
   const { runDays } = await import('../src/ui/dayRunner');
