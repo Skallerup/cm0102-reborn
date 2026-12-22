@@ -9,6 +9,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.217',
+    date: '2026-12-22',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fortsæt låser ikke længere spillet, hvis baggrundsberegningen holder op med at svare. Du kan prøve igen fra sidste hele spiltilstand.", en: "If the background simulation stops responding, Continue now returns control so you can retry from the last complete game state." },
+      { da: "På mobilen følger straffesparksskytter og byttespillere nu den valgte rækkefølge, også når du drejer skærmen.", en: "On mobile, penalty takers and players offered in exchange now stay in order when you rotate the screen." },
+      { da: "Nyt spil: Hvis forbindelsen går i stå, kan spillet nu gå videre til en lokal kopi eller vise fejlen, selv når browseren ikke svarer på afbrydelsen.", en: "New Game can now use a local copy or show an error when the connection stalls, even if the browser fails to acknowledge cancellation." },
+      { da: "På mobilen og tablet kan du se begge holds mål, læse kampknapperne og bruge taktikbanen, når du drejer skærmen.", en: "On phones and tablets, both scores and match controls stay visible, and the tactics pitch fits when you rotate the screen." },
+      { da: "Hvis browseren holder op med at svare under pakning eller ved starten af en indlæsning, stopper ventetiden efter ét minut uden fremgang. Du kan prøve igen.", en: "If the browser stops responding while compressing a save or starting to load it, the wait ends after a minute without progress so you can try again." },
+    ],
+  },
+  {
     version: '0.48.216',
     date: '2026-12-22',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

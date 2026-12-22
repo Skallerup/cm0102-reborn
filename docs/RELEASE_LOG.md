@@ -1,4 +1,9 @@
 # CM Reborn – udgivelseslog
+- 2026-12-22 – Skudt live (v0.48.217): Fortsæt: stop tavs dagarbejder efter 120 synlige sekunder. Kassér sene svar, frigør kø ved spilskifte og afvis ventende dobbeltklik efter fejl. dee8a717.
+- 2026-12-22 – Skudt live (v0.48.217): Mobil: PenaltyTakers og OldBidPanel bruger samme rækkeorden i én og to kolonner. 56 browserkontroller i Chromium og WebKit. e2de8d6a.
+- 2026-12-22 – Skudt live (v0.48.217): Nyt spil: håndhæv tidsgrænsen for databasehentning før første byte og for fejltjek af forside og script. Tre tavse forløb genskabt. 659bb734.
+- 2026-12-22 – Skudt live (v0.48.217): Kamp og taktik: undgå overlappende mål og ekstra knapkolonne, og lad ikke listen skubbe banen ud ved rotation. 260 sprogkontroller og 176 positioner på begge databaser. 2b79d736.
+- 2026-12-22 – Skudt live (v0.48.217): Gem: beskyt læsning af filsignatur og begge sider af gzip mod stilstand. Byteidentisk i Chromium og WebKit før/efter. 109 tests kørt og 5 filer fra cache. ceb8a18d.
 - 2026-12-22 – Skudt live (v0.48.216): Klassisk trup: rækkevis sortering ved rotation, separat bænk og plads til statusmærker på mobil. Kontrolleret med 32 visninger på begge databaser.
 - 2026-12-22 – Skudt live (v0.48.216): SEO: Link fra stabs- og listeoversigterne til tidligere oversete profiler og klubguider. 581 → 0 utilgængelige fra guiderne i lokal kontrol af 17.603 adresser. Fire lastmod-opdateringer.
 - 2026-12-22 – Skudt live (v0.48.216): Sæsontest: cmNum, signerede CA/PA-par hos fyldspillere, status 1 ved kontraktudløb, målmandsdiagnostik, --start-only og samlede fejltal med særskilte eksempler pr. sæson. Begge starter kontrolleret med frø 11.
