@@ -197,14 +197,26 @@ function promotionRelegation(sc: Scope | null = null) {
   }
 }
 
+// Ældre gem kan have en længere leje end hovedaftalen. Hjemkomst skal ske før kontraktbehandlingen.
+function loanDue(p: Player, today: string) {
+  return !!p.loan && (p.loan.until <= today || !!(p.club && p.contract && p.contract.expires <= today));
+}
 function endLoanIfDue(p: Player, today: string) { drain(endLoanIfDueGen(p, today)); }
 /** endLoanIfDue som generator: lejeløkkens hukommelse (første leje på dagen) bygges med yield (cmSlLoanPrepGen) */
 function* endLoanIfDueGen(p: Player, today: string): DayGen {
   const g = gs();
   // CONTRACT_MANAGER 0x4c8077: lejekontraktens slutdato = i dag → end_loan 0x4d07e0 (samme dag, ikke dagen efter – oraklets billeder: lejen med
   // slut D er væk i billedet D+1, taget før dagens 0x4c7ac0)
-  if (!p.loan || p.loan.until > today) return;
-  if (exerciseLoanOption(p)) { cmSlLoanBatchDirty(); return; }   // (lejeløkkens fælles hukommelse: spillerens kontrakt/klub ændret uden om den)
+  if (!p.loan || !loanDue(p, today)) return;
+  if (!p.club && !p.contract) {
+    // Allerede frigivet i et gammelt gem: fjern restposten uden at tildele spilleren en klub.
+    bumpScan(); p.loan = null;
+    cmSlLoanBatchDirty();
+    return;
+  }
+  if (!p.loan.ended && p.contract && p.loan.until <= p.contract.expires && exerciseLoanOption(p)) {
+    cmSlLoanBatchDirty(); return;
+  }
   {
     // CM 01/02: "[person]'s loan finishes" – til begge klubbers managere
     const loanClub = p.club, from = p.loan.from;
@@ -224,7 +236,7 @@ export function endDueLoansDaily() {
   const g = gs();
   // (8/12) hukommelsen til cmSlLoanEnded bygges én gang for hele løkken – ikke pr. leje (14/6-2027: 893 lejer, 141 s)
   cmSlLoanBatchBegin();
-  try { for (const p of Object.values(g.players)) if (p.loan && p.loan.until <= g.date) endLoanIfDue(p, g.date); } finally { cmSlLoanBatchEnd(); }
+  try { for (const p of Object.values(g.players)) if (loanDue(p, g.date)) endLoanIfDue(p, g.date); } finally { cmSlLoanBatchEnd(); }
 }
 
 function contractsAndLoans() { drain(contractsAndLoansGen()); }
@@ -238,7 +250,7 @@ function* contractsAndLoansGen(): DayGen {
   try {
   for (const p of Object.values(g.players)) {
     if ((++k & 63) === 0) yield;
-    if (p.loan && p.loan.until <= today) yield* endLoanIfDueGen(p, today);   // (samme vagt som i funktionen – ingen generator pr. spiller)
+    if (loanDue(p, today)) yield* endLoanIfDueGen(p, today);
     // den originale database i ægte tilstand: computerklubbernes udløb styres af CONTRACT_MANAGER 0x4c7ac0 (cmContractManager.ts – spilleren bliver
     // med den udløbne kontrakt, til han vil væk eller er sat fri)
     if (p.contract && p.contract.expires < today && !(cmOn && cmCmScope(g, p))) {

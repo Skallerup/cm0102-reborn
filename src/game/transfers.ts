@@ -1017,6 +1017,17 @@ function aiNewContract(p: Player, club: Club, fallback: () => Contract, offer?: 
   return r.contract;
 }
 
+const seasonLoanEnd = (today: string) => `${year(today) + (month(today) >= 7 ? 1 : 0)}-06-30`;
+
+// Hovedaftalen kan have ændret sig siden buddet. Flyt aldrig en købsoption frem i tid.
+function loanEnd(p: Player, o: TransferOffer, today: string): string | null {
+  const end = p.contract?.expires;
+  if (!p.club || p.loan || !end || end <= today) return null;
+  const requested = o.loanUntil ?? seasonLoanEnd(today);
+  if (requested <= today || (o.option && requested > end)) return null;
+  return requested < end ? requested : end;
+}
+
 export function completeTransfer(o: TransferOffer, wage: number, years: number, clauses?: ContractClauses): boolean { return drain(completeTransferGen(o, wage, years, clauses)); }
 /** (telefoner, 14/12) completeTransfer som generator: holdkammeraternes historier (cmSaleUpsetGen) yielder under mediehukommelsens opbygning –
  *  computerens forfaldne bud og skifter (cmAiAiDueGen/cmFutureDueGen) går igennem den; samme rækkefølge og tal */
@@ -1032,7 +1043,6 @@ export function* completeTransferGen(o: TransferOffer, wage: number, years: numb
   if (o.seller && !offerLive(g, o)) { o.status = 'withdrawn'; return false; }
   // 0x8c97a9–0x8c9806: [esp+0x38] = den gamle kontrakts +0x3d > 0 og +0x3e < 5 (han spillede fast) – til 0x758200 (cmSaleUpset.ts)
   const k0 = p.cmContract, regular = !!k0 && ((k0.b3d << 24) >> 24) > 0 && ((k0.b3e << 24) >> 24) < 5;
-  if (o.loan && p.loan) { o.status = 'withdrawn'; return false; }
   // computerens køber: det aftalte kontrakttilbud (0x8c1e40 → 0x4cda70 → add_contract_offer 0x4cc490, o.cmK) – arbejdstilladelsen 0x8c7950 ser
   // dets løn og udløb, og sign_contract 0x4cf720 (0x8c38b0) gør det til hans kontrakt
   const agreed = !o.loan && o.cmK && o.cmK !== LOAN_K && !isHumanClub(buyer.id) && cmLogic(g) ? cmOfferTerms(g, o.cmK, buyer.id) : null;
@@ -1058,7 +1068,9 @@ export function* completeTransferGen(o: TransferOffer, wage: number, years: numb
   if (o.loan) {
     // CM 01/02: lejekontrakten 0x85e590 med buddets udløb og lønprocent (menneskets Loan bid / computerens 0x842740 – køberlandets lejeperiode
     // 0x8d0590, cmLoan.ts); lejeklubben betaler andelen `share`
-    bumpScan(); p.loan = { from: p.club, until: o.loanUntil ?? `${year(g.date) + (month(g.date) >= 7 ? 1 : 0)}-06-30`, ...(o.loanShare !== undefined ? { share: o.loanShare } : {}), ...(o.option ? { option: o.option } : {}),
+    const until = loanEnd(p, o, g.date);
+    if (!until) { o.status = 'withdrawn'; return false; }
+    bumpScan(); p.loan = { from: p.club, until, ...(o.loanShare !== undefined ? { share: o.loanShare } : {}), ...(o.option ? { option: o.option } : {}),
       ...(o.loanNoCup ? { noCup: true as const } : {}), ...(o.loanNoAgainst ? { noAgainst: true as const } : {}) };
     if (cmShortlistOn(g)) noteLoan(buyer.id);
   } else {
@@ -1496,6 +1508,7 @@ function aiAnswerBid(o: TransferOffer) {
   const buyer = g.clubs[o.buyer];
   if (!p || !offerLive(g, o)) { o.status = 'withdrawn'; return; }
   if (o.loan) {
+    if (!loanEnd(p, o, g.date)) { o.status = 'withdrawn'; return; }
     const rank = keyPlayerRank(p);
     const age = ageOn(p.dob, g.date);
     // (CM 01/02 med originalens marked: cmHumanLoanDue – her kun spillets egen regel)
@@ -2008,15 +2021,17 @@ export function aiLoanOptions() {
   if (!g.userClub || !windowOpen()) return;
   // højst ét åbent lejetilbud ad gangen (ellers fylder de indbakken)
   if (g.offers.some((o) => o.seller === g.userClub && o.loan && o.option && o.status === 'pending')) return;
+  const until = seasonLoanEnd(g.date);
+  if (until <= g.date) return;
   for (const p of squad(g.userClub)) {
-    if (p.loan || p.listed || p.contract?.futureClub || keyPlayerRank(p) <= 14) continue;
+    if (p.loan || p.listed || !p.contract || p.contract.expires < until || p.contract.futureClub || keyPlayerRank(p) <= 14) continue;
     if (ageOn(p.dob, g.date) > 23 || !rng.chance(0.015)) continue;
     if (g.offers.some((o) => o.player === p.id && o.status === 'pending')) continue;
     const cands = Object.values(g.clubs).filter((c) => !isHumanClub(c.id) && c.id !== g.userClub && inPlayedNation(c) && Math.abs(clubLevel(c.id) - p.ca) <= 12 && c.transferBudget >= p.value);
     if (!cands.length) continue;
     const club = rng.pick(cands);
     const option = roundValue(Math.max(p.value * rng.range(1.0, 1.3), 50_000 * econ()));
-    const o: TransferOffer = { id: g.nextId.offer++, player: p.id, buyer: club.id, seller: g.userClub, fee: 0, loan: true, option, status: 'pending', created: g.date, respondBy: addDays(g.date, 6) };
+    const o: TransferOffer = { id: g.nextId.offer++, player: p.id, buyer: club.id, seller: g.userClub, fee: 0, loan: true, loanUntil: until, option, status: 'pending', created: g.date, respondBy: addDays(g.date, 6) };
     g.offers.push(o);
     addNews({ cat: 'transfer', key: 'transfer.loanOptionBid', params: { club: club.name, player: pname(p), fee: option }, link: { kind: 'offer', id: o.id } });
     return;
@@ -2183,7 +2198,7 @@ export function loanSuitors(pid: number): LoanSuitor[] {
   const g = gs();
   const p = g.players[pid];
   const me = g.clubs[p?.club ?? 0];
-  if (!p || !me || !p.contract) return [];
+  if (!p || !me || !p.contract || p.contract.expires <= g.date || p.loan) return [];
   const wage = Math.max(1, p.contract.wage);
   const role = naturalRole(p);
   const out: LoanSuitor[] = [];
@@ -2220,10 +2235,13 @@ export function loanOut(pid: number, club: number, share: number, fee: number): 
   if (!s) return 'transfer.noLoanClub';
   if (share > s.maxShare + 1e-6 || fee > s.maxFee) return 'transfer.loanTermsRejected';
   const me = g.clubs[g.userClub];
-  const o: TransferOffer = { id: g.nextId.offer++, player: pid, buyer: club, seller: me.id, fee: 0, loan: true, status: 'negotiating', created: g.date, respondBy: g.date };
+  const o: TransferOffer = { id: g.nextId.offer++, player: pid, buyer: club, seller: me.id, fee: 0, loan: true, loanShare: share, status: 'negotiating', created: g.date, respondBy: g.date };
   g.offers.push(o);
-  completeTransfer(o, p.contract?.wage ?? 0, 0);
-  bumpScan(); p.loan = { from: me.id, until: `${year(g.date) + (month(g.date) >= 7 ? 1 : 0)}-06-30`, share, fee };
+  if (!completeTransfer(o, p.contract?.wage ?? 0, 0)) return 'error';
+  // Behold slutdato, reserveplacering og øvrige felter fra selve udlejningen.
+  const loan = g.players[pid].loan;
+  if (!loan) return 'error';
+  loan.fee = fee;
   if (fee > 0) {
     const borrower = g.clubs[club];
     borrower.balance -= fee;
@@ -2559,7 +2577,7 @@ function cmJointDecide(p: Player, cx: SlDueCtx): TransferOffer | null {
 function cmHumanLoanDue(o: TransferOffer, cx: SlDueCtx | null) {
   const g = gs();
   const p = g.players[o.player];
-  if (!p || p.club !== o.seller || p.loan || p.contract?.futureClub || isHumanClub(o.seller) || !g.clubs[o.buyer]) { o.status = 'withdrawn'; o.cmLoan = undefined; return; }
+  if (!p || p.club !== o.seller || !loanEnd(p, o, g.date) || p.contract?.futureClub || isHumanClub(o.seller) || !g.clubs[o.buyer]) { o.status = 'withdrawn'; o.cmLoan = undefined; return; }
   if (o.cmLoan === 1) { o.cmLoan = 2; o.respondBy = addDays(o.created, cx ? cx.delay(p.id, o.buyer, 0x8be300, true) : cmLoanDelayNow(g, p.id, o.buyer)); }
   if (o.respondBy > g.date) return;
   o.cmLoan = undefined;
@@ -2900,9 +2918,10 @@ function* cmAiAiDueGen(cx: SlDueCtx): DayGen {
       const home = g.clubs[o.seller];
       const why = squad(buyer.id).filter((x) => !x.virtual).length + loanedOut(g, buyer.id).length + 1 > 50 ? 4 : cmLoanRules(buyer, home, p).why;
       if (why) { CM_AIAI.rules++; cmLoanCancelled(o, p, why); cmTmClose(o, 0x10, 5, 'collapsed', 0); closed = true; continue; }
-      CM_AIAI.loanOk++;
-      completeTransfer(o, p.contract?.wage ?? 0, 0);
-      cmTmClose(o, 0x14, 5);
+      if (completeTransfer(o, p.contract?.wage ?? 0, 0)) {
+        CM_AIAI.loanOk++;
+        cmTmClose(o, 0x14, 5);
+      } else cmTmClose(o, 0x10, 5, 'collapsed', 0);
       closed = true;
       continue;
     }
@@ -3371,8 +3390,8 @@ export function recallRule(pid: number): { ok: boolean; msg?: LoanMsg } {
 
 /** Spillerskærmens menu 0x871800: "Recall From Loan" (0xa85550) – på leje (0x4cf6d0), kontraktklubben er menneskets, og lejekontrakten er ikke
  *  allerede afbrudt (+0x35 & 0x3f ≠ 7); "Terminate Loan Deal" (0xa85578) – på leje og hans klub (+0x39 = lejeklubben) er menneskets */
-export const canRecallLoan = (p: Player, club: number) => !!p.loan && p.loan.from === club && !p.loan.ended && loanRecallOn();
-export const canTerminateLoan = (p: Player, club: number) => !!p.loan && p.club === club && loanRecallOn();
+export const canRecallLoan = (p: Player, club: number) => !!p.club && !!p.loan && p.loan.from === club && !p.loan.ended && loanRecallOn();
+export const canTerminateLoan = (p: Player, club: number) => !!p.club && !!p.loan && p.club === club && loanRecallOn();
 
 /**
  * Recall From Loan / Terminate Loan Deal (CM 01/02: dialogen 0x8fbcc0, "Yes" 0x8fc0e0 → CONTRACT_MANAGER 0x4ccca0(spilleren, menneskets klub)):
