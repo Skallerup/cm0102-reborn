@@ -106,7 +106,7 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
       tr('modtaget');
       post({ type: 'received' });
       // (25/11) nødvej (se afsenderen): spillet som gzip-bytes, når den strukturerede kopi løb tør for hukommelse
-      setGame('game' in h ? h.game : await deserializeState(new Blob([h.gz])));
+      setGame('game' in h ? h.game : await deserializeState(h.gz));
       rng.state = h.rng;
       ctx = h.ctx;
       tr('udpakket');

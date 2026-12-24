@@ -1,7 +1,7 @@
 // snapshot.ts JsonStreamParser/parseJsonBlob: samme værdi som JSON.parse, uanset hvor teksten deles i bidder (nyt spil/indlæsning pakkes ud i
 // bidder – hukommelse 26/11)
 import { describe, expect, it, vi } from 'vitest';
-import { gunzipText, gzipChunks, gzipTextBytes, jsonChunks, JsonStreamParser, parseJsonBlob } from '../src/game/snapshot';
+import { gunzipText, gzConcat, gzipChunks, gzipTextBytes, jsonChunks, JsonStreamParser, parseJsonBlob } from '../src/game/snapshot';
 
 let seed = 12345;
 const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
@@ -150,5 +150,20 @@ describe('JsonStreamParser', () => {
     const big = { players: Array.from({ length: 3000 }, (_, i) => ({ id: i, name: `Spiller ${i} æøå "😀"`, v: i / 7, a: [i, { b: '}]' }] })), meta: { a: 1, s: 'x\\' } };
     same(await parseJsonBlob(new Blob(await gzipChunks(jsonChunks(big)))), big);
     same(await parseJsonBlob(new Blob([JSON.stringify(big)])), big);
+  });
+  it('arbejderens buffer: flere bidder, delt UTF-8 og en afkortet gzip', async () => {
+    const text = '{"x":"' + 'a'.repeat(65529) + '😀","values":[' +
+      Array.from({ length: 16000 }, () => rnd()).join(',') + ']}';
+    const expected = JSON.parse(text);
+    const raw = new TextEncoder().encode(text).buffer;
+    const gz = gzConcat(await gzipTextBytes(text));
+    expect(gz.byteLength).toBeGreaterThan(65536);
+    for (const data of [raw, gz]) {
+      const before = data.slice(0), progress = vi.fn();
+      same(await parseJsonBlob(data, 2, progress), expected);
+      expect(progress).toHaveBeenLastCalledWith(1);
+      expect(data).toEqual(before);
+    }
+    await expect(parseJsonBlob(gz.slice(0, -8))).rejects.toThrow();
   });
 });

@@ -266,20 +266,36 @@ function readWithLimit<T>(pending: Promise<T>): Promise<T> {
 export async function readBlobBytes(blob: Blob) {
   return new Uint8Array(await readWithLimit(blob.arrayBuffer()));
 }
-async function isGzip(blob: Blob): Promise<boolean> {
-  const head = await readBlobBytes(blob.slice(0, 2));
-  return head[0] === 0x1f && head[1] === 0x8b;
+// Spilstartens arbejder har allerede overført hele bufferen. Læs små udsnit
+// direkte, så WebKit ikke skal læse en midlertidig Blob tilbage fra lageret.
+function byteStream(bytes: Uint8Array) {
+  let offset = 0;
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (offset === bytes.length) { controller.close(); return; }
+      const chunk = bytes.subarray(offset, offset + 65536);
+      offset += chunk.length;
+      controller.enqueue(chunk);
+    },
+  });
 }
 
 // Samme stilstandsvagt for indlæsning og listen over ældre gem. Hver
 // modtaget bid giver ny tid, også når hele udpakningen tager over et minut.
-async function readTextChunks(blob: Blob, feed: (text: string) => void, onRead?: (frac: number) => void) {
-  const gz = await isGzip(blob);
+async function readTextChunks(source: Blob | ArrayBuffer, feed: (text: string) => void, onRead?: (frac: number) => void) {
+  const data = source instanceof ArrayBuffer ? new Uint8Array(source) : source;
+  const head = data instanceof Uint8Array ? data : await readBlobBytes(data.slice(0, 2));
+  const gz = head[0] === 0x1f && head[1] === 0x8b;
   // Gzip gemmer det udpakkede antal bytes sidst (ISIZE). Kun et vink til
   // bjælken: hverken læsning, validering eller allokering afhænger af det.
-  let total = gz ? 0 : blob.size, bytes = 0, last = performance.now();
-  if (gz && onRead) void blob.slice(-4).arrayBuffer().then(b => { total = new DataView(b).getUint32(0, true); }).catch(() => {});
-  let stream = blob.stream() as ReadableStream<Uint8Array>;
+  const size = data instanceof Uint8Array ? data.byteLength : data.size;
+  let total = gz ? 0 : size, bytes = 0, last = performance.now();
+  if (gz && onRead) {
+    if (source instanceof ArrayBuffer) {
+      if (size >= 4) total = new DataView(source).getUint32(size - 4, true);
+    } else void source.slice(-4).arrayBuffer().then(b => { total = new DataView(b).getUint32(0, true); }).catch(() => {});
+  }
+  let stream: ReadableStream<Uint8Array> = data instanceof Uint8Array ? byteStream(data) : data.stream();
   if (gz) stream = stream.pipeThrough(new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
   const dec = new TextDecoder();
   const rd = stream.getReader();
@@ -304,11 +320,10 @@ async function readTextChunks(blob: Blob, feed: (text: string) => void, onRead?:
   if (t) feed(t);
 }
 
-/** et gemt spils bytes (gzip-JSON eller ren JSON) tolket som JSON.parse(gunzipText(blob)) – men strømmende (JsonStreamParser): kun én bid af
- *  teksten ad gangen; gzip-bytes læses direkte fra blob'en */
-export async function parseJsonBlob(blob: Blob, depth = 2, onRead?: (frac: number) => void): Promise<unknown> {
+/** Gzip-JSON eller ren JSON fra fil eller arbejder, kun én bid tekst ad gangen. */
+export async function parseJsonBlob(source: Blob | ArrayBuffer, depth = 2, onRead?: (frac: number) => void): Promise<unknown> {
   const p = new JsonStreamParser(depth);
-  await readTextChunks(blob, t => p.feed(t), onRead);
+  await readTextChunks(source, t => p.feed(t), onRead);
   const parsed = p.end();
   onRead?.(1);
   return parsed;
@@ -344,8 +359,8 @@ export async function serializeNewGame(g: GameState): Promise<GzBytes> {
 
 /** (26/11) strømmende (parseJsonBlob): samme spil som JSON.parse(gunzipText(blob)), men hele teksten ligger aldrig i hukommelsen ved siden af
  *  objekterne – hovedtrådens top ved udpakningen af et nyt spil (Maximum) faldt fra ~354 til ~144 MB over udgangspunktet (spillet selv ~127 MB) */
-export async function deserializeState(blob: Blob, onRead?: (frac: number) => void): Promise<GameState> {
-  return ensureOptions(await parseJsonBlob(blob, 2, onRead) as GameState);
+export async function deserializeState(source: Blob | ArrayBuffer, onRead?: (frac: number) => void): Promise<GameState> {
+  return ensureOptions(await parseJsonBlob(source, 2, onRead) as GameState);
 }
 
 /** et øjebliksbillede/gemt spil uden `options` (beskadiget eller meget gammelt) må ikke vælte skærmene (`options.mode` på undefined): udfyld som et gammelt udvidet spil */

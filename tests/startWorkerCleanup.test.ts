@@ -73,6 +73,29 @@ it.each([true, false])('første arbejdergem er lokalt, og skyen følger kun samm
   } finally { setCloudOwner(); vi.doUnmock('../src/game/save'); vi.mocked(setGame).mockClear(); }
 });
 
+it('nyt spil kan pakkes ud af arbejderens bytes selv om Safari ikke kan læse en Blob', async () => {
+  const snapshot = await vi.importActual<typeof import('../src/game/snapshot')>('../src/game/snapshot');
+  const game = { date: '2026-07-14', rng: 47, options: {}, cmCarry: { data: ['æøå'] } };
+  const gz = snapshot.gzConcat(await snapshot.gzipTextBytes(JSON.stringify(game)));
+  const worker = new TestWorker();
+  vi.stubGlobal('Worker', class { constructor() { return worker; } });
+  vi.stubGlobal('localStorage', { getItem: (key: string) => key === 'cm0102.ngUnpackGap' ? '0' : null });
+  vi.mocked(deserializeState).mockImplementationOnce(snapshot.deserializeState);
+  const io = new DOMException('The I/O read operation failed.', 'NotReadableError');
+  const read = vi.spyOn(Blob.prototype, 'arrayBuffer').mockRejectedValue(io);
+  const stream = vi.spyOn(Blob.prototype, 'stream').mockImplementation(() => { throw io; });
+  vi.mocked(setGame).mockClear();
+  try {
+    const start = createGameAsync(world as never, {} as never, () => {});
+    worker.send({ type: 'done', gz, saved: null });
+    await start;
+    expect(setGame).toHaveBeenCalledExactlyOnceWith(game);
+    expect(read).not.toHaveBeenCalled();
+    expect(stream).not.toHaveBeenCalled();
+    expect(worker.terminate).toHaveBeenCalledOnce();
+  } finally { vi.mocked(setGame).mockClear(); }
+});
+
 it('en afbrudt læsning uden brugerstop er ikke en færdig karriere; næste forsøg kan lægges ind', async () => {
   vi.useFakeTimers();
   const first = new TestWorker(), retry = new TestWorker(), workers = [first, retry];

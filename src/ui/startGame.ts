@@ -551,13 +551,12 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
     if (signal?.aborted) return;
     noteNewGameStep('unpack', 0.99);
     // spillet pakkes ud som et gemt spil (save.ts loadGame) – arbejderen er lukket, før hovedtråden bygger spillet
-    const blob = new Blob([res.gz]);
-    const game = await deserializeState(blob);
+    const game = await deserializeState(res.gz);
     if (signal?.aborted) return;
     put(game);
     noteNewGameStep('ready', 1);
     report({ step: 'done', frac: 1 });
-    if (res.saved && !opts.preview) { const { adoptWorkerSave } = await import('../game/save'); adoptWorkerSave(res.saved, blob, target); }
+    if (res.saved && !opts.preview) { const { adoptWorkerSave } = await import('../game/save'); adoptWorkerSave(res.saved, new Blob([res.gz]), target); }
     if (NG_TRACE) console.log('ngtrace main: spillet lagt ind');
   } catch (e) {
     // Blob-læsning kan selv fejle med AbortError. Kun vores eget stop er
