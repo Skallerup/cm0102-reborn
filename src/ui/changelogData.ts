@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.231',
+    date: '2026-12-24',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Nyt spil kan nu starte, selv når Safari ikke kan læse en midlertidig kopi af spillet.", en: "Starting a new game now works even if Safari cannot read a temporary copy of the game." },
+    ],
+  },
+  {
     version: '0.48.230',
     date: '2026-12-24',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-24 – Skudt live (v0.48.231): Nyt spil: pak overførte bytes ud direkte i arbejdere og hovedtråd uden ekstra Blob-læsning. 110 tests, to cachefiler, app-tsc og WebKit/Chromium med simuleret læsefejl på begge trin.
 - 2026-12-24 – Skudt live (v0.48.230): Lån: begræns ved gennemførelse, bevar kortere lån, gebyr, lønandel og historik. Afslut gamle lån før kontraktbehandling uden tidligt optionskøb eller genansættelse af klubløse. Afvis ugyldige aftaler uden successtatus. Begge databaser, 21 tests i seks filer og app-tsc.
 - 2026-12-23 – Skudt live (v0.48.229): Nyt spil: skeln manglende egen database fra ugyldig eller afvist læsning og 15 sekunders tavshed. Begge startskærme, genforsøg og sene svar kontrolleret i Chromium og WebKit.
 - 2026-12-22 – Skudt live (v0.48.228): Errors: fasthold den afbrudte version ved Fortsæt og Nyt spil. Ukendt ved ældre markører uden version.
