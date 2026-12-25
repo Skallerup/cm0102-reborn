@@ -154,6 +154,18 @@ describe('lazyRetry', () => {
       expect(takeReloadSlot()).toBe(true);
     } finally { vi.unstubAllGlobals(); }
   });
+  it.each(['lazyLoad', 'preloadError', 'staleImport', 'loadFailedButton'])('modulfejl (%s): forny siden uden at slette databasens reservekopi', async reason => {
+    const stored = new Set(['pages', 'big-data', 'workbox-precache-v2-test']);
+    const unregister = vi.fn(async () => true);
+    vi.stubGlobal('navigator', { onLine: true, serviceWorker: { getRegistrations: async () => [{ unregister }] } });
+    vi.stubGlobal('caches', { keys: async () => [...stored], delete: async (key: string) => stored.delete(key) });
+    try {
+      expect(reason === 'loadFailedButton' ? hardReload(reason, true) : reloadOnce(reason)).toBe(true);
+      await vi.waitFor(() => expect(h.replace).toHaveBeenCalledOnce());
+      expect(unregister).toHaveBeenCalledOnce();
+      expect([...stored]).toEqual(['big-data']);
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('en forsinket oprydning efter tidsgrænsen må ikke navigere en gang til', async () => {
     vi.useFakeTimers();
     const pending = Promise.withResolvers<string[]>();

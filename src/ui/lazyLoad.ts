@@ -20,7 +20,7 @@ export function autoReloadGuard(allowOffline = false): () => boolean {
 /** kun til tests */
 export function resetReloadingForTest() { reloading = null; }
 
-/** Hård genindlæsning: afregistrer service workeren, tømmer alle caches og henter siden igen med en ny url (`_r`), så hverken SW-cachen
+/** Hård genindlæsning: afregistrerer service workeren, rydder sidecacher og henter siden igen med en ny url (`_r`), så hverken SW-cachen
  *  eller browserens/den indbyggede browsers HTTP-cache kan give den gamle index.html tilbage (iPhone/Facebook-link, 22/11). */
 /** (24/11) Mens et nyt spil oprettes, genindlæses der aldrig automatisk (spillet ville gå tabt midt i oprettelsen): årsagen står i sporet
  *  (online/newGameTrace.ts), og fejlen meldes i stedet. `user` = spilleren har selv trykket genindlæs (tillades, men skrives i sporet). */
@@ -67,6 +67,8 @@ export function hardReload(reason = 'button', user = true, update?: { safe: () =
     } } catch { /* ingen SW */ }
     try { for (const k of (await caches?.keys()) ?? []) {
       if (navigating || offline() || !safe()) return;
+      // Ingen sidefiler her. worldFetch kan bruge en verificeret kopi, hvis næste hentning afbrydes.
+      if (k === 'big-data') continue;
       await caches.delete(k);
     } } catch { /* ingen cache */ }
   })().finally(() => { clearTimeout(done); go(); });
