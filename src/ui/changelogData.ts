@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.232',
+    date: '2026-12-25',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fejlrapporter gemmer nu kun stien fra sidens adresse, så oplysninger fra loginlinks ikke følger med i adressefeltet.", en: "Error reports now keep only the page path so sign-in link details stay out of the address field." },
+    ],
+  },
+  {
     version: '0.48.231',
     date: '2026-12-24',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
