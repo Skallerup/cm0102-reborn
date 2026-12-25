@@ -37,11 +37,12 @@ export function reportError(err: unknown, extra?: string, version = APP_VERSION)
   if (n >= 3 || total >= 20) return;
   sent.set(msg, n + 1); total++;
   const root = document.documentElement;
+  // Ved opstart kan loginlinket stadig stå i adressen. Send kun stien, heller ingen Referer.
   const body = {
-    op: 'error', msg, stack: stack.slice(0, 3000), ver: version, url: location.pathname + location.search.slice(0, 60),
+    op: 'error', msg, stack: stack.slice(0, 3000), ver: version, url: location.pathname,
     theme: root.dataset.skin === 'retro' ? 'classic' : 'modern', lang: root.lang, ua: navigator.userAgent.slice(0, 160),
   };
-  try { void fetch('/api/notify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {}); } catch { /* ignorér */ }
+  try { void fetch('/api/notify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true, referrerPolicy: 'no-referrer' }).catch(() => {}); } catch { /* ignorér */ }
 }
 
 // efter en ny udgivelse hænger en gammel side på filer, der er væk: genindlæs højst én gang pr. minut (vagten ligger i ui/lazyLoad.ts)

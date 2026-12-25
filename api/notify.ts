@@ -35,7 +35,9 @@ export async function POST(request: Request) {
     const now = new Date().toISOString();
     const k = `err:${id}`;
     if (!(await redis.exists(k))) await redis.hset(k, { msg, stack, first: now });
-    await redis.hset(k, { last: now, ver: clip(body.ver, 12), url: clip(body.url, 100), theme: clip(body.theme, 10), lang: clip(body.lang, 5), ua: clip(body.ua, 160) });
+    // Ældre faner sender også søgeparametre, som kan indeholde et loginlink.
+    const url = clip(body.url, 100).split(/[?#]/, 1)[0];
+    await redis.hset(k, { last: now, ver: clip(body.ver, 12), url, theme: clip(body.theme, 10), lang: clip(body.lang, 5), ua: clip(body.ua, 160) });
     await redis.hincrby(k, 'count', 1);
     await redis.zadd('err:list', { score: Date.now(), member: id });
     if (Math.random() < 0.05) { const old = await redis.zrange<string[]>('err:list', 0, -301); if (old?.length) { await redis.zrem('err:list', ...(old as [string, ...string[]])); await redis.del(...old.map((x) => `err:${x}`)); } }
