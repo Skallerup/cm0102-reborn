@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-26 – Skudt live (v0.48.235): Spillerforhandling: = bruger samme loft som startbeløbet i NegotiationClassic og OrigNegotiation. 12/12 tilbud over loftet rettet, 12/12 lovlige fornyelser identiske før og efter i isoleret Chromium. Uændrede lønkrav og afgørelser for samme tilbud.
 - 2026-12-26 – Skudt live (v0.48.234): Forslag #59: cmWhy udelader skiftegrunde hos kontraktklubben, også under udlån. Et ønske om at vente til sæsonens slutning bevares. Uændrede lønkrav, loft og afgørelser. Regressionstest, to databaser, frø 11/29/47.
 - 2026-12-26 – Skudt live (v0.48.233): Hård genindlæsning bevarer big-data. Fire regressionstests og WebKit/Chromium før/efter med aktiv service worker, manglende modulafhængighed og delvist databasesvar (7e3c1b00ff42).
 - 2026-12-25 – Skudt live (v0.48.232): Fejllog: send kun stien uden Referer, og fjern søgeparametre og fragment fra ældre faners adressefelt. 13 tests, fire cachefiler, app/API-tsc og Chromium/WebKit før og efter.
