@@ -124,6 +124,8 @@ export function cmWhy(g: GameState, p: Player, buyer: number, mask: number): str
   const cn = from ? from.short || from.name : '';
   // bit 31: ensom grund – han vil vente til sæsonens slutning
   if (m & 0x80000000) return ['wait'];
+  // Ved forlængelse kan han stadig ville vente, men de øvrige grunde handler om at skifte klub.
+  if (buyer && buyer === (p.loan?.from ?? p.club)) return [];
   const out: string[] = [];
   // første grund (kun én): 8 svært at forlade, 0x20 rival, 0x400 glad for klubben, 0x1000 glad for rollen, 0x100000 netop kommet
   if (m & 8) out.push(`hard:${cn}`);

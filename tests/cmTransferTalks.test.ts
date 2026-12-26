@@ -251,6 +251,18 @@ describe('accepteret bud → Offer Contract (3.9.60, ægte tilstand)', { timeout
     } finally { g.date = d0; mc.transferBudget = budget; }
   });
 
+  it('forlængelse (#59): ingen flyttegrunde hos kontraktklubben, men spilleren kan stadig ville vente', () => {
+    const g = gs();
+    const p = squad(mu).find((x) => x.contract && !x.loan)!;
+    expect(cmWhy(g, p, mu, 8)).toEqual([]);
+    expect(cmWhy(g, p, mu, 0x20 | 0x8000 | 0x20000000)).toEqual([]);
+    expect(cmWhy(g, p, mu, 0x80000000 | 8)).toEqual(['wait']);
+    const other = Object.values(g.clubs).find((c) => c.id !== mu && c.league === g.clubs[mu].league)!;
+    const onLoan = { ...p, club: other.id, loan: { from: mu, until: '2002-06-30' } };
+    expect(cmWhy(g, onLoan, mu, 8)).toEqual([]);
+    expect(cmWhy(g, onLoan, other.id, 8)).toHaveLength(1);
+  });
+
   it('spillerens grunde til at afvise skiftet (0x8e4ae0): højst to, i originalens rækkefølge', () => {
     const g = gs();
     const { p } = accepted(4);
