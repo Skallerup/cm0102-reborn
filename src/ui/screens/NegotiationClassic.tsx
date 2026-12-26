@@ -24,7 +24,7 @@ import { SQUAD_STATUSES, statusAllowed, type SquadStatus } from '../../game/squa
 import { addDays, ageOn, year } from '../../game/dates';
 import { cmMaxContractYears } from '../../game/cmTransferRules';
 import { expDown, expDownOff, expIso, expUp, expUpOff, ymOf, type YM } from '../../game/cmContractScreen';
-import { negReleaseOptions, negSignOnOptions, negWageOptions } from '../../game/cmContractScreen';
+import { negReleaseOptions, negSignOnOptions, negWageOptions, negWageStart } from '../../game/cmContractScreen';
 import { authentic } from '../../game/rules';
 import { cmNoInterest, cmOfferScreen, cmRoleExpected, cmRoleMarks, cmTalksDemand } from '../../game/cmTransferTalks';
 import { cmWhyText } from './common';
@@ -259,7 +259,7 @@ function NegotiationBody({ offer, renewPid, onClose, pre }: { offer?: TransferOf
   const cmAllow = useMemo(() => (roleStep ? null : cmBoardWageAllow(g, p, club.id, offer?.cmRole)), [roleStep]); // eslint-disable-line react-hooks/exhaustive-deps
   const allow = cmAllow ?? Math.max(0, club.wageBudget - bill + (offer ? 0 : p.contract?.wage ?? 0));
   // 0x4e1329: originalen klemmer kontraktens løn til loftet – tilbuddet starter på min(kravet, loftet), og listen går ikke over loftet
-  useEffect(() => { if (cmAllow !== null && wage > cmAllow) setWage(Math.floor(cmAllow / 50) * 50); }, [cmAllow]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (cmAllow !== null && wage > cmAllow) setWage(negWageStart(wage, cmAllow)); }, [cmAllow]); // eslint-disable-line react-hooks/exhaustive-deps
   // CM 01/02 Offer Contract-skærmen 0x4e06e0 (0x4e0ad5): et krav på mindst 1,5 × det, bestyrelsen tillader (skærmparameter 0x18), giver
   // "X has no interest in negotiating terms …" efter trupstatussen (0x4e0ff9: 1–2 uden tilføjelse, 3 rotation, 4 backup, 5 hot prospect,
   // 6 youngster) med grundene 0x8e4ae0, når interessen (0x846920) er over 1,25 – og intet tilbud kan gives. Det fanger også 0x85fc50's
@@ -353,7 +353,7 @@ function NegotiationBody({ offer, renewPid, onClose, pre }: { offer?: TransferOf
                 <p className="cx-ts-intro">{noInt ? t(noInt.key, { player: name, reasons: noInt.reasons, club: club.name })
                   : t(signReq ? 'cl.neg.wantsSign' : 'cl.neg.wants', { player: name, wage: moneyWage(demand), until: end(wantYears), fee: moneyFull(signReq) })}</p>
                 <p className="cx-ts-intro">{t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
-                <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={negWageOptions(allow, kGbp)} onSet={setWage} reset={demand}
+                <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={negWageOptions(allow, kGbp)} onSet={setWage} reset={negWageStart(demand, cmAllow)}
                   stepper={(d) => cashStepEur(wage, 8, d)} downOff={Math.round(wage * cmGbp(g, club.id)) <= 100}
                   upOff={cmAllow !== null && cashRound(cashUnits(cashStepEur(wage, 8, 1)), 8) > cashRound(cashUnits(cmAllow), 8)} />
                 <Row label={t('cl.neg.signOn')} value={cl.signOn ?? 0} show={fee8} options={negSignOnOptions((() => { const bb = cmTransferBudgetRaw(g, club.id); return bb === null ? Infinity : Math.min(5_000_000, Math.max(0, bb)) / kGbp; })(), kGbp)} onSet={(v) => set('signOn', v)} reset={signReq} />

@@ -7,6 +7,7 @@ import { humanRenewDemand, preferredYears, renewalDemand, signOnDemand, wageDema
 import type { ContractClauses, TransferOffer } from '../../game/types';
 import { cmLogic } from '../../game/cmPlayerData';
 import { cmBoardWageAllow } from '../../game/cmBudget';
+import { negWageStart } from '../../game/cmContractScreen';
 import { cmGbp } from '../../game/cmMoney';
 import { cashRound, cashStepEur, cashUnits, moneyCm, moneyFull, moneyWage, t } from '../../i18n';
 import { cmBonusClamp, cmBonusMaxGbp, cmBonusRows, cmBonusStart, cmOfferStart } from '../../game/cmBonusTab';
@@ -121,7 +122,7 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
   const bill = Object.values(g.players).filter((x) => x.club === club.id).reduce((s, x) => s + (x.contract?.wage ?? 0), 0);
   const cmAllow = useMemo(() => (roleStep ? null : cmBoardWageAllow(g, p, club.id, offer?.cmRole)), [roleStep]); // eslint-disable-line react-hooks/exhaustive-deps
   const allow = cmAllow ?? Math.max(0, club.wageBudget - bill + (offer ? 0 : p.contract?.wage ?? 0));
-  useEffect(() => { if (cmAllow !== null && wage > cmAllow) setWage(Math.floor(cmAllow / 50) * 50); }, [cmAllow]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (cmAllow !== null && wage > cmAllow) setWage(negWageStart(wage, cmAllow)); }, [cmAllow]); // eslint-disable-line react-hooks/exhaustive-deps
   const noInt = useMemo(() => {
     if (noRenew) return { key: 'cm.neg.noRenewNow', reasons: '' };
     if ((!cmWant && !rw) || roleStep) return null;
@@ -135,7 +136,7 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
   const end = (y: number) => `${t('cl.neg.jun')} ${(cmLogic(g) ? year(g.date) : g.season) + y}`;
   const set = (k: keyof ContractClauses, v: number | undefined) => setCl((c) => ({ ...c, [k]: v || undefined }));
   const toggle = (k: keyof ContractClauses, def: number) => set(k, cl[k] ? undefined : def);
-  const wageOpts = [...new Set([0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.3, 1.5, 1.75, 2].map((f) => r50(demand * f)).map((v) => (cmAllow !== null && v > cmAllow ? Math.floor(cmAllow / 50) * 50 : v)))];
+  const wageOpts = [...new Set([0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1, 1.05, 1.1, 1.2, 1.3, 1.5, 1.75, 2].map((f) => negWageStart(r50(demand * f), cmAllow)))];
   const bonusOpts = (base: number) => [...new Set([0.25, 0.5, 1, 1.5, 2, 3].map((f) => Math.max(10, Math.round(base * f / 10) * 10)))];
   const relBase = Math.max(100_000, p.value);
   const relOpts = [...new Set([0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10].map((f) => Math.round(relBase * f / 100_000) * 100_000))];
@@ -194,7 +195,7 @@ export function OrigNegotiation({ offer, renewPid, onClose }: { offer?: Transfer
               <p>{noInt ? t(noInt.key, { player: name, reasons: noInt.reasons, club: club.name })
                 : t(signReq ? 'cl.neg.wantsSign' : 'cl.neg.wants', { player: name, wage: moneyWage(demand), until: end(wantYears), fee: moneyFull(signReq) })}</p>
               <p className="muted">{t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
-              <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={wageOpts} onSet={setWage} reset={demand}
+              <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={wageOpts} onSet={setWage} reset={negWageStart(demand, cmAllow)}
                 stepper={(d) => cashStepEur(wage, 8, d)} downOff={Math.round(wage * cmGbp(g, club.id)) <= 100}
                 upOff={cmAllow !== null && cashRound(cashUnits(cashStepEur(wage, 8, 1)), 8) > cashRound(cashUnits(cmAllow), 8)} />
               <Row label={t('cl.neg.signOn')} value={cl.signOn ?? 0} show={fee8} options={[...new Set([0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((f) => Math.round(Math.max(signReq, demand * 10) * f / 5000) * 5000))]} onSet={(v) => set('signOn', v)} reset={signReq} />
