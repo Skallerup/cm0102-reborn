@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.233',
+    date: '2026-12-26',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis spillet må genindlæse siden efter en fejl, bevarer det nu den lokale kopi af den originale database. Den kan bruges, hvis næste hentning afbrydes.", en: "If the game needs to reload the page after an error, it now keeps the local copy of the original database in case the next download is interrupted." },
+    ],
+  },
+  {
     version: '0.48.232',
     date: '2026-12-25',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
