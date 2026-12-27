@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { negWageOptions, negWageStart } from '../src/game/cmContractScreen';
+import { negStaffWage, negWageOptions, negWageStart } from '../src/game/cmContractScreen';
 import { GBP_2001 } from '../src/game/cmMoney';
-import { cashRound, cashUnits } from '../src/i18n';
+import { cashRound, cashStepEur, cashUnits } from '../src/i18n';
+
+describe('Stab: ugeløn efter − og +', () => {
+  it('rammer det præcise loft, når £675 og loftet £670 vises som samme løntrin', () => {
+    const cap = 670 / GBP_2001;
+    const down = cashStepEur(cap, 8, -1, 'GBP');
+    const up = cashStepEur(down, 8, 1, 'GBP');
+    expect(cashUnits(down, 'GBP')).toBe(650);
+    expect(cashUnits(up, 'GBP')).toBe(675);
+    expect(cashRound(675, 8, 'GBP')).toBe(cashRound(670, 8, 'GBP'));
+    expect(negStaffWage(up, cap)).toBe(cap);
+    expect(negStaffWage(down, cap)).toBe(down);
+    expect(negStaffWage(up, null)).toBe(up);
+  });
+});
 
 describe('Offer Contract: nulstil spillerens ugeløn med =', () => {
   it('et krav på £250.000 giver et lovligt tilbud ved samme viste loft som listens £120.000', () => {

@@ -14,7 +14,7 @@ import { cashRound, cashStepEur, cashUnits, moneyCm, moneyFull, moneyWage, t } f
 import { addDays } from '../../game/dates';
 import { cmMaxContractYears } from '../../game/cmTransferRules';
 import { expDown, expDownOff, expIso, expUp, expUpOff, ymOf, type YM } from '../../game/cmContractScreen';
-import { negSignOnOptions, negWageOptions } from '../../game/cmContractScreen';
+import { negSignOnOptions, negStaffWage, negWageOptions } from '../../game/cmContractScreen';
 import { Modal } from '../components';
 import { Row } from './OrigNegotiation';
 
@@ -72,7 +72,7 @@ export function OrigStaffNegotiation({ staffId, role, onClose }: { staffId: numb
   const bill = Object.values(g.players).filter((x) => x.club === club.id).reduce((a, x) => a + (x.contract?.wage ?? 0), 0);
   const [cmAllow] = useState(() => cmBoardStaffWageAllow(g, s, role, club.id));
   const allow = cmAllow ?? Math.max(0, club.wageBudget - bill);
-  const startWage = cmAllow !== null && demand > cmAllow ? cmAllow : demand;
+  const startWage = negStaffWage(demand, cmAllow);
   const [wage, setWage] = useState(startWage);
   const [signMax] = useState(() => { const b = cmTransferBudgetRaw(g, club.id); return b === null ? Infinity : Math.min(5_000_000, Math.max(0, b)) / cmGbp(g, club.id); });
   const signReq = Math.min(chk?.signOn ?? 0, signMax);
@@ -102,7 +102,7 @@ export function OrigStaffNegotiation({ staffId, role, onClose }: { staffId: numb
           <p>{interested ? t('cl.neg.wants', { player: name, wage: moneyWage(demand), until: expTxt(ymOf(wantExp)), fee: '' }) : own ? t('cm.neg.noRenewNow', { player: name }) : t('cm.neg.noInterest', { name })}</p>
           <p className="muted">{t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
           <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={negWageOptions(allow, k)} onSet={setWage} reset={startWage}
-            stepper={(d) => (d > 0 ? wUp : wDown)} downOff={Math.round(wage * k) <= 100} upOff={wUpOff} />
+            stepper={(d) => (d > 0 ? negStaffWage(wUp, cmAllow) : wDown)} downOff={Math.round(wage * k) <= 100} upOff={wUpOff} />
           <Row label={t('cl.neg.signOn')} value={signOn} show={fee8} options={negSignOnOptions(signMax, k)} onSet={(v) => setSignOn(Math.min(v, signMax))} reset={signReq}
             stepper={(d) => (d > 0 ? sUp : cashStepEur(signOn, 4, -1))} downOff={signOn <= 0} upOff={Math.round(sUp * k) > Math.round(signMax * k)} />
           <StepRow label={t('cl.neg.expires')} text={expTxt(exp)} onDown={() => setExp(expDown(exp, today))} downOff={expDownOff(exp, today, min)}

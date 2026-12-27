@@ -36,6 +36,11 @@ export function negWageStart(demand: number, allow: number | null): number {
   return allow !== null && demand > allow ? Math.floor(allow / 50) * 50 : demand;
 }
 
+/** Stab: et tilladt løntrin kan være lig loftet på skærmen, men højere før visningsafrunding. */
+export function negStaffWage(wage: number, allow: number | null): number {
+  return allow === null ? wage : Math.min(wage, allow);
+}
+
 /** Kontraktskærmens rullelister (Offer Contract 0x4e06e0, spillere og stab; listerne bygges i 0x4e1d19 / 0x4e1e3b, valget skriver 0x4e2280 id 7/8 → +0xc og id 25 → +8).
  *  Løn: otte trin i × loftet/8 (skærmparameter 0x18 = "Your board will allow wages up to", ×0,125 ved 0x968fd0, i = 1..8), kun når det første trin er over £100.
  *  Signing On Fee: otte trin i × loftet/7 (i = 0..7; loftet = skærmparameter 0x15, højst £3.000.000), kun når trin 1 − trin 0 er over £1000.
