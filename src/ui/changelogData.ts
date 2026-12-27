@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.238',
+    date: '2026-12-27',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis Fortsæt afbrydes, viser fejlrapporten nu, om siden modtog den beregnede dag og nåede at tage den i brug.", en: "If Continue Game is interrupted, the error report now distinguishes receiving the simulated day from applying it." },
+    ],
+  },
+  {
     version: '0.48.237',
     date: '2026-12-27',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
