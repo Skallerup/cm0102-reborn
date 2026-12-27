@@ -403,8 +403,11 @@ function inWorker(opts: Opts, changed: () => boolean): Promise<DayResult> {
         catch (e) { pendingSaves.get(mySeq)?.(null); pendingSaves.delete(mySeq); reject(e); return; }
         if (changed()) { discard(); return; }
         if (m.gz) bytesMode = true;
+        else if (m.game) noteContinueStep('handoff.received');
         adoptDayGame(g);
         restoreIndexes(m.idx);
+        // Først nu har hovedtråden hele dagen. Kun gemmets egen kvittering må ændre saved.
+        noteContinueStep('handoff.adopted');
         if (bytes) offerWorkerSave(gs(), bytes);
         STATS.recvMs = Math.round(performance.now() - t1);
         STATS.runMs = Math.round(performance.now() - t0);

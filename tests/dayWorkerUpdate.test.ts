@@ -176,6 +176,47 @@ function silentWorker() {
   return { terminate, send, reply: (data: unknown) => answer(data) };
 }
 
+it.each(['kopi', 'gzip', 'spilskift'])('Fortsæt-sporet skelner modtagelse, overtagelse og gem (%s)', async mode => {
+  const w = silentWorker();
+  const ls = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => ls.set(k, v), removeItem: (k: string) => ls.delete(k),
+  });
+  const { runDays } = await import('../src/ui/dayRunner');
+  const { markContinue, noteContinueDay, noteContinueSaved, endContinue } = await import('../src/online/continueTrace');
+  const { restoreIndexes } = await import('../src/game/state');
+  const { deserializeState } = await import('../src/game/snapshot');
+  const trace = () => JSON.parse(ls.get('cm0102.running')!);
+  vi.useFakeTimers();
+  const next = { ...state.game, date: '2001-07-15' };
+  markContinue(state.game.date, true);
+  noteContinueSaved(state.game.date);
+  const result = runDays({ maxDays: 1, onProgress: d => noteContinueDay(d) });
+  await vi.advanceTimersByTimeAsync(1);
+  w.reply({ type: 'progress', date: next.date, frac: 1 });
+  w.reply({ type: 'progress', date: next.date, frac: 0, step: 'handoff.clone' });
+  const before = trace();
+  expect(before).toMatchObject({ ph: 'handoff.clone', at: next.date, days: 1, saved: '2001-07-14' });
+  let during;
+  vi.mocked(restoreIndexes).mockImplementationOnce(() => { during = trace(); });
+  if (mode === 'spilskift') state.game = { ...state.game };
+  if (mode === 'gzip') {
+    vi.mocked(deserializeState).mockResolvedValueOnce(next as unknown as Awaited<ReturnType<typeof deserializeState>>);
+    w.reply({ type: 'done', gz: [new Uint8Array(1)], idx: {}, result: {} });
+  } else w.reply({ type: 'done', game: next, idx: {}, result: {} });
+  if (mode === 'spilskift') {
+    expect(await result).toEqual({ stop: 'gameChanged' });
+    expect(trace()).toEqual(before);
+    expect(restoreIndexes).not.toHaveBeenCalled();
+  } else {
+    expect(await result).toEqual({});
+    expect(during).toMatchObject({ ph: mode === 'gzip' ? 'handoff.unpack' : 'handoff.received' });
+    expect(trace()).toMatchObject({ ph: 'handoff.adopted', at: next.date, days: 1, saved: '2001-07-14' });
+  }
+  endContinue();
+  expect(ls.has('cm0102.running')).toBe(false);
+});
+
 it('tavs arbejder: giv spillet tilbage før en ny kørsel, kassér et forsinket svar og regn ikke dagen om automatisk', async () => {
   const w = silentWorker();
   const { runDays, GameRunError } = await import('../src/ui/dayRunner');
