@@ -67,7 +67,9 @@ export function swControllerChanged(had: boolean) {
 }
 
 export function UpdateToast() {
-  const [ready, setReady] = useState(() => !!pending || stale);
+  // Ved skift fra forsiden til spillet monteres beskeden igen. En ventende
+  // service worker kan tilhøre samme spilversion; kun staleBuildNotice tæller.
+  const [ready, setReady] = useState(stale);
   const [hidden, setHidden] = useState(false);
   const [phase, setPhase] = useState<'ready' | 'busy' | 'retry'>('ready');
   const update = async () => {
@@ -84,7 +86,7 @@ export function UpdateToast() {
   };
   const [creating, setCreating] = useState(() => creatingNewGame());
   useEffect(() => {
-    const on = () => { setHidden(false); setReady(true); };
+    const on = () => { if (stale) { setHidden(false); setReady(true); } };
     const tick = () => setCreating(creatingNewGame());
     window.addEventListener('cm-sw-update', on);
     window.addEventListener('cm-creating', tick);
@@ -105,7 +107,7 @@ export function UpdateToast() {
   }, []);
   // (5/12) diagnose: hvorfor vises beskeden (ejeren: bliver ved på iPhone/Chrome)? Meldes én gang pr. session til admin-fejlloggen.
   useEffect(() => {
-    if (!ready || creating || !(pending || stale)) return;
+    if (!ready || creating) return;
     if (stale && recentlyConfirmedUpdate()) return;
     try { if (sessionStorage.getItem('cm-toast-diag')) return; sessionStorage.setItem('cm-toast-diag', '1'); } catch { /* privat */ }
     void (async () => {
@@ -119,9 +121,9 @@ export function UpdateToast() {
       void import('../online/errors').then((m) => m.reportError(new Error(`UpdateToastShown: pending=${!!pending} stale=${stale} running=${APP_VERSION}/${BUILD_SHA.slice(0, 8)} remote=${remote} sw=${sw}`)));
     })();
   }, [ready, creating]);
-  useEffect(() => { if (ready && !creating && (pending || stale)) notifyUser('CM Reborn', t('update.ready'), 'version'); }, [ready, creating]);
+  useEffect(() => { if (ready && !creating) notifyUser('CM Reborn', t('update.ready'), 'version'); }, [ready, creating]);
   // (25/11, NewGameAbandoned) et tryk på toasten midt i oprettelsen genindlæste siden: skjult, til spillet er oprettet
-  if (creating || creatingNewGame() || !ready || hidden || (!pending && !stale)) return null;
+  if (creating || creatingNewGame() || !ready || hidden) return null;
   return (
     <div className="acc-toast sw-toast" role="status">
       {phase === 'busy' ? <><span className="sw-progress" aria-hidden="true" />{t('update.reloading')}</> : <>
