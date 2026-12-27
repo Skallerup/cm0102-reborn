@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-27 – Skudt live (v0.48.236): Stab: begge forhandlingsvinduer bruger samme præcise loft ved åbning og =. Vejle på tre frø: 6/6 høje tilbud begrænset til £670 i stedet for viste £250.000; 6/6 lovlige tilbud og svar uændret. Isoleret Chromium, før/efter. Ingen ændring i lønkrav eller svarregler.
 - 2026-12-26 – Skudt live (v0.48.235): Spillerforhandling: = bruger samme loft som startbeløbet i NegotiationClassic og OrigNegotiation. 12/12 tilbud over loftet rettet, 12/12 lovlige fornyelser identiske før og efter i isoleret Chromium. Uændrede lønkrav og afgørelser for samme tilbud.
 - 2026-12-26 – Skudt live (v0.48.234): Forslag #59: cmWhy udelader skiftegrunde hos kontraktklubben, også under udlån. Et ønske om at vente til sæsonens slutning bevares. Uændrede lønkrav, loft og afgørelser. Regressionstest, to databaser, frø 11/29/47.
 - 2026-12-26 – Skudt live (v0.48.233): Hård genindlæsning bevarer big-data. Fire regressionstests og WebKit/Chromium før/efter med aktiv service worker, manglende modulafhængighed og delvist databasesvar (7e3c1b00ff42).

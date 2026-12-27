@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.236',
+    date: '2026-12-27',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når du trykker = i en stabsforhandling, nulstilles ugelønnen nu til startbeløbet inden for bestyrelsens loft.", en: "Pressing = in staff contract talks now resets the weekly wage to the starting offer within the board’s limit." },
+    ],
+  },
+  {
     version: '0.48.235',
     date: '2026-12-26',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
