@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.237',
+    date: '2026-12-27',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når du hæver ugelønnen med + i en stabsforhandling, kan det sidste trin ikke længere sende et tilbud over bestyrelsens lønloft.", en: "When you increase the weekly wage with + in staff contract talks, the last step can no longer send an offer above the board’s limit." },
+    ],
+  },
+  {
     version: '0.48.236',
     date: '2026-12-27',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
