@@ -112,8 +112,9 @@ export function ClassicStaffNegotiation({ staffId, role, onClose }: { staffId: n
   // CM 01/02 (ægte tilstand, original DB): bestyrelsens loft for jobbet 0x597db0 (cmBudget.ts); ellers lønbudgettet minus truppens lønsum
   const [cmAllow] = useState(() => cmBoardStaffWageAllow(g, s, role, club.id));
   const allow = cmAllow ?? Math.max(0, club.wageBudget - bill);
-  // 0x4e1329: tilbuddet starter på min(kravet, loftet)
-  const [wage, setWage] = useState(() => (cmAllow !== null && demand > cmAllow ? cmAllow : demand));
+  // Stab: brug det præcise loft både ved åbning og ved nulstilling.
+  const startWage = cmAllow !== null && demand > cmAllow ? cmAllow : demand;
+  const [wage, setWage] = useState(startWage);
   // Signing On Fee: loftet = skærmparameter 0x15 = transferbudgettet 0x598800 klemt til 0..£5.000.000 (0x4de3a6; egen klubs folk kendes fuldt)
   const [signMax] = useState(() => { const b = cmTransferBudgetRaw(g, club.id); return b === null ? Infinity : Math.min(5_000_000, Math.max(0, b)) / cmGbp(g, club.id); });
   const signReq = Math.min(chk?.signOn ?? 0, signMax);
@@ -131,7 +132,7 @@ export function ClassicStaffNegotiation({ staffId, role, onClose }: { staffId: n
   const comp = from && !own ? (cmStaffOn(g) ? cmStaffCompensation(g, s) : poachFee(s)) : 0;
   const col = titleColors(s.club || undefined, s.nation);
   // 0x4e2280: løn + (id 4) = Contract 0x867b70 (Cash::step_up 0x43f4e0, flag 8 – ugeløn), grå når det næste trin (0x43f460 flag 8) er over loftet
-  // (parameter 0x18); − (5) 0x867c50, grå ved £100 eller derunder; = (6) kravets løn. Signing On: + (23) step_up flag 4, grå over parameter 0x15;
+  // (parameter 0x18); − (5) 0x867c50, grå ved £100 eller derunder; = (6) startlønnen. Signing On: + (23) step_up flag 4, grå over parameter 0x15;
   // − (24) step_down flag 4, grå ved 0; = (22) kravets, højst 0x15. Værdicellerne er rullelister: løn ids 7/8 (valget → +0xc), Signing On id 25
   // (valget → +8, højst 0x15) – 0x4e2464/0x4e2664.
   const k = cmGbp(g, club.id);
@@ -151,7 +152,7 @@ export function ClassicStaffNegotiation({ staffId, role, onClose }: { staffId: n
           <p className="cx-ts-intro">{interested ? t('cl.neg.wants', { player: name, wage: moneyWage(demand), until: expTxt(ymOf(wantExp)), fee: '' }) : own ? t('cm.neg.noRenewNow', { player: name }) : t('cm.neg.noInterest', { name })}</p>
           <p className="cx-ts-intro">{t('cl.neg.allow', { allow: moneyWage(allow) })}</p>
           {<>
-          <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={negWageOptions(allow, k)} onSet={setWage} reset={demand}
+          <Row label={t('cl.neg.wage')} value={wage} show={moneyWage} options={negWageOptions(allow, k)} onSet={setWage} reset={startWage}
             stepper={(d) => (d > 0 ? wUp : wDown)} downOff={Math.round(wage * k) <= 100} upOff={wUpOff} />
           <Row label={t('cl.neg.signOn')} value={signOn} show={fee8} options={negSignOnOptions(signMax, k)} onSet={(v) => setSignOn(Math.min(v, signMax))} reset={signReq}
             stepper={(d) => (d > 0 ? sUp : cashStepEur(signOn, 4, -1))} downOff={signOn <= 0} upOff={Math.round(sUp * k) > Math.round(signMax * k)} />
