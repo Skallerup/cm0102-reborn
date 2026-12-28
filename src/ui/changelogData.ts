@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.239',
+    date: '2026-12-28',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Rettet en fejl, der kunne vise »Ny version klar«, selv om du allerede havde den nyeste version, når du åbnede spillet fra forsiden.", en: "Fixed an issue where opening the game from the home page could prompt you to reload even when you already had the latest version." },
+    ],
+  },
+  {
     version: '0.48.238',
     date: '2026-12-27',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
