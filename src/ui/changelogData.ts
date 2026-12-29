@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.242',
+    date: '2026-12-29',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Lukker du en opdateringsbesked på forsiden, forbliver den lukket i spillet, medmindre Fortsæt kræver opdateringen.", en: "Dismiss an update on the home screen and it stays dismissed in the game unless Continue requires it." },
+    ],
+  },
+  {
     version: '0.48.241',
     date: '2026-12-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

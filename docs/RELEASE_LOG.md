@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-29 – Skudt live (v0.48.242): Opdateringsbeskeden husker lukning pr. version i fanen, også uden sessionslager. Undgår dobbelt notifikation ved skift fra forside til spil. Fortsæt kan kræve genvisning, og nye versioner vises stadig.
 - 2026-12-29 – Skudt live (v0.48.241): Nødgem: cloudSync afviser en sprunget upload ved konflikt og inden for femminuttersgrænsen. finishSave giver én negativ kvittering. Testet med lagerfejl, eksport, kontoskift og aktiv kø.
 - 2026-12-29 – Skudt live (v0.48.240): Suggestions #63/#64: Moderne stabsprofil viser handlinger, beløb og rollevalg følger forhandlingen, svar og udsættelse tilhører bydende manager. Lokaliseret 15 manglende hændelsestyper på otte sprog. Kontrolleret i begge databaser.
 - 2026-12-28 – Skudt live (v0.48.239): UpdateToast: en ventende service worker udløser ikke længere en besked ved montering. Kun staleBuildNotice gør beskeden klar. Falsk besked genskabt og fjernet i Chromium og WebKit; bekræftet versionsskift, oprettelsesværn og påkrævet genindlæsning afprøvet.
