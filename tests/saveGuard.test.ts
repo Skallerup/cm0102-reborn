@@ -100,6 +100,58 @@ describe('gem-vagten', () => {
     comps: {}, leagues: {}, staff: {}, offers: [], news: [],
   });
   const fileOf = (date: string, name: string) => new Blob([JSON.stringify(game(date, name))]);
+  it('lokal AI: autogem og genåbning bevarer værten, botten og et åbent stabsbud', async () => {
+    const save = await import('../src/game/save');
+    const { gs, setGame } = await import('../src/game/state');
+    const { enableMultiplayer, emptySlot, withHuman } = await import('../src/game/humans');
+    const { tabLock } = await import('../src/game/tabLock');
+    const { pid: _pid, name: _name, ...person } = emptySlot('host', 'A', 1);
+    const g = { ...game('2001-10-06', 'A'), ...person, fixes: ['staleOffers'],
+      options: { mode: 'authentic', autosaveMode: 'changes' } } as ReturnType<typeof gs>;
+    db.m.clear(); save.resetSaveGuard();
+    try {
+      setGame(g);
+      expect((await save.saveGame()).seq).toBe(1);
+      enableMultiplayer('host', 'A');
+      g.localMp = true;
+      g.humans!.push({ ...emptySlot('bot-2-3', 'B', 1), bot: { style: 'developer' } });
+      g.date = '2001-10-07';
+      g.cmStaffOffers = [{ club: 3, staff: 4, role: 'coach', date: g.date, wage: 100, years: 2, signOn: 0, hold: 51 }];
+      withHuman('bot-2-3', () => { g.shortlist = [44]; });
+      save.scheduleAutosave(10_000);
+      g.lastActionIdx = 0;
+      expect(await save.flushForReload()).toBe(false);
+      expect(db.m.get('meta:g')).toMatchObject({ seq: 1, date: '2001-10-06' });
+      delete g.lastActionIdx;
+      expect(await save.flushForReload()).toBe(true);
+      expect(db.m.get('meta:g')).toMatchObject({ seq: 2, date: g.date });
+      expect((await save.saveGame({ cloud: true })).seq).toBe(3);
+      setGame(null);
+      expect(await save.loadGame('g')).toBe(true);
+      expect(gs()).toMatchObject({ active: 'host', localMp: true, date: g.date, cmStaffOffers: g.cmStaffOffers });
+      expect(withHuman('bot-2-3', () => [gs().manager.name, gs().shortlist])).toEqual(['B', [44]]);
+      expect(gs().manager.name).toBe('A');
+    } finally { tabLock.drop(); setGame(null); save.resetSaveGuard(); db.m.clear(); }
+  });
+  it('localMp alene gør ikke online, draft eller beskadigede pladser til lokale gem', async () => {
+    const { emptySlot } = await import('../src/game/humans');
+    const host = emptySlot('host', 'A', 1);
+    const bot = { ...emptySlot('bot-2-3', 'B', 1), bot: { style: 'trader' } };
+    const date = '2001-10-07';
+    const state = { ...game(date, 'A'), ...host, active: 'host', localMp: true, humans: [host, bot] };
+    db.m.clear();
+    for (const change of [{ localMp: false }, { lastActionIdx: 0 }, { draft: {} }, { active: bot.pid },
+      { shortlist: null }, { humans: [host, null] }, { humans: [host, bot, bot] }, { humans: [host, { ...bot, news: null }] },
+      { humans: [host, { ...bot, manager: { name: 'B' } }] }, { humans: [host, { ...bot, name: {} }] },
+      { humans: [host, { ...bot, userClub: 99 }] }, { humans: [host, { ...bot, bot: { style: 'invalid' } }] },
+      { humans: [host, emptySlot('guest', 'B', 1)] }]) {
+      await expect(storeSave(meta(date, 1), new Blob([JSON.stringify({ ...state, ...change })]))).rejects.toThrow('invalid cloud save');
+      expect(db.m.size).toBe(0);
+    }
+    await storeSave(meta(date, 1), new Blob([JSON.stringify(state)]));
+    expect(db.m.get('meta:g')).toMatchObject({ seq: 1 });
+    db.m.clear();
+  });
   it.each(['comps', 'leagues', 'staff', 'news', 'offers'])('ufuldstændig skykopi uden %s må ikke erstatte to læsbare udgaver', async field => {
     db.m.clear();
     const date = '2001-10-07', local = meta(date, 2);

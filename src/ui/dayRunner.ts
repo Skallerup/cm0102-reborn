@@ -8,6 +8,7 @@ import { gs, hasGame, inSetup, indexSnapshot, restoreIndexes, packCarry, preview
 import { serialRuns } from './serialRuns';
 import { setWorkerMessageError } from './workerMessageError';
 import { dropWorkerSave, offerWorkerSave } from '../game/workerSave';
+import { canSaveLocal } from '../game/localSave';
 import { lowMemMobile } from './dbSize';
 import { serializeBytes, deserializeState, type GzBytes } from '../game/snapshot';
 import { cmShortlistOn } from '../game/cmShortlistGame';
@@ -153,7 +154,7 @@ function wantWorkerSave(): boolean {
   if (lowMemMobile()) return false;
   const g = gs();
   const mode = g.options.autosaveMode ?? (g.options.autosave === false ? 'off' : 'changes');
-  return mode !== 'off' && !g.humans?.length && !previewInfo();
+  return mode !== 'off' && canSaveLocal(g) && !previewInfo();
 }
 
 /** kør i arbejderen? (kun ønskelisternes tunge dage; ikke fællesspil online, draft eller nyt spil-forløbet). Lokalt spil mod AI-managere
@@ -290,7 +291,7 @@ async function runMain(opts: Opts): Promise<DayResult> {
 function wantPhoneSave(): boolean {
   const g = gs();
   const mode = g.options.autosaveMode ?? (g.options.autosave === false ? 'off' : 'changes');
-  return mode !== 'off' && !g.humans?.length && !previewInfo();
+  return mode !== 'off' && canSaveLocal(g) && !previewInfo();
 }
 
 async function runDaysNow(opts: Opts, changed: () => boolean): Promise<DayResult> {

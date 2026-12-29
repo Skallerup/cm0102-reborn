@@ -8,6 +8,7 @@ import '../game/actions';
 import '../game/newgame';
 import { gs, hasGame, notify, setGame, indexSnapshot, restoreIndexes, packCarry, type IndexSnapshot } from '../game/state';
 import { releaseDayMem } from '../game/dayMem';
+import { canSaveLocal } from '../game/localSave';
 import { ENGINE_DEV } from '../game/sim';
 import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
 import { ensureLang, setLang } from '../i18n';
@@ -112,7 +113,9 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
       pre = await serializeBytes(g0, true);
       post({ type: 'done', result, gz: pre, idx: indexSnapshot() });
     }
-    if (m.save && !gs().humans?.length) {
+    if (m.save && !canSaveLocal(gs())) {
+      post({ type: 'save', seq: m.seq, parts: null, ms: 0 });
+    } else if (m.save) {
       keep = true;
       // Også selve overførslen kan fejle efter 'done'. Send et lille svar
       // uden bytes, så hovedtråden gemmer selv, og næste kørsel kan starte.

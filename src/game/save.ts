@@ -26,6 +26,7 @@ import { cmRsvNewGame } from './cmReserveMatches';
 import { cmLogic, cmMarketOn, cmRand, setStatusCode } from './cmPlayerData';
 import { cmRepairClosedWindowBids, cmRepairPermitConfirm, cmRoleExpected } from './cmTransferTalks';
 import { isHumanClub } from './humans';
+import { canSaveLocal } from './localSave';
 import { dropStaleOffers } from './offerLive';
 import { repairPositions } from './playerInit';
 import { purgeInvisibleFakes } from './purgeFakes';
@@ -229,7 +230,7 @@ async function trackWrite<T>(g: GameState, start: () => Promise<T>): Promise<T> 
 async function writeGame(g: GameState, opts?: SaveOptions): Promise<SaveMeta> {
   const target = opts?.target ?? cloudTarget();
   // online-spil gemmes på serveren – en lokal kopi ville blive genoptaget i stedet for det rigtige spil
-  if (g.humans?.length) throw new Error('online');
+  if (!canSaveLocal(g)) throw new Error('online');
   // spillet er åbnet i en anden fane: denne fane gemmer aldrig mere (tabLock.ts)
   if (tabInactive()) throw new TabInactiveError();
   const meta0 = { id: g.id, manager: g.manager.name, club: g.clubs[g.userClub]?.name ?? '—', date: g.date, saved: new Date().toISOString() };
@@ -424,7 +425,7 @@ function validGame(game: GameState) {
   // setGame og klargøringen læser rækkerne straks. En null-række må
   // ikke vælte indeksbygningen efter at en skykopi har erstattet gemmet.
   const rows = (v: object) => record(v) && Object.values(v).every(record);
-  return typeof game?.date === 'string' && game.date.length > 0 && !game.humans?.length &&
+  return typeof game?.date === 'string' && game.date.length > 0 && canSaveLocal(game, true) &&
     rows(game.players) && rows(game.clubs) && record(game.manager) && rows(game.fixtures) &&
     rows(game.comps) && rows(game.leagues) && rows(game.staff) && Array.isArray(game.offers) && Array.isArray(game.news);
 }
@@ -593,7 +594,8 @@ export async function flushAutosave() {
 export async function flushForReload(onReady?: (safe: () => boolean) => void): Promise<boolean> {
   const game = hasGame() ? gs() : null;
   const same = () => game === (hasGame() ? gs() : null);
-  const local = game && !game.humans?.length && !previewInfo() && !tabInactive();
+  // Et afvist lokalt gem skal stadig holde genindlæsningen tilbage.
+  const local = game && (game.localMp || !game.humans?.length) && !previewInfo() && !tabInactive();
   if (local) {
     const active = writes.get(game);
     if (active?.size) {
@@ -1152,7 +1154,7 @@ export async function saveAsCopy(): Promise<SaveMeta> {
   const g = gs(), old = g.id, selected = conflict, version = getVersion(), target = cloudTarget();
   const current = () => hasGame() && gs() === g && g.id === old && !previewInfo() && !tabInactive() &&
     !IN_DAY.on && version === getVersion() && selected === conflict && (!selected || selected.current());
-  if (g.humans?.length || !current()) throw new Error('save-game-changed');
+  if (!canSaveLocal(g) || !current()) throw new Error('save-game-changed');
   return trackWrite(g, async () => {
     // Nyt kort id giver også plads til ~ og 40 tegn i skyens felt på 60.
     // Kun topniveauet kopieres. packCarry ser kun det aktive spil, så

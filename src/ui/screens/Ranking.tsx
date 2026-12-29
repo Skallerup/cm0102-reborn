@@ -191,14 +191,15 @@ function Managers() {
     return { pid: h.pid, name: h.name, bot: h.bot?.style, h2h: h.pid && g.active && h.pid !== g.active ? h2hFor(g.active, h.pid) : null, club: g.userClub, league: comp?.name ?? '', pos, live: live?.points ?? 0, career: careerPoints(), trophies: g.manager.trophies.length, conf: Math.round(g.board.confidence) };
   })).sort((a, b) => b.career + b.live - (a.career + a.live));
   const add = async () => {
-    if (!isMultiplayer(g)) {
-      // solospil → lokalt spil mod AI-managere (den globale rangliste gælder ikke længere)
-      if (!(await askConfirm(t('bots.convertConfirm')))) return;
+    const solo = !isMultiplayer(g);
+    if (solo && !(await askConfirm(t('bots.convertConfirm')))) return;
+    // Find først en klub. Regn værten med som før, men bevar solospillet ved en tom liste.
+    const c = pickBotClub(scope, (solo ? 1 : g.humans!.length) * 7 + 3);
+    if (!c) { setMsg(t('bots.noClub')); return; }
+    if (solo) {
       enableMultiplayer('host', g.manager.name);
       g.localMp = true;
     }
-    const c = pickBotClub(scope, (g.humans?.length ?? 0) * 7 + 3);
-    if (!c) { setMsg(t('bots.noClub')); return; }
     const b = nextBot();
     const r = act<string>({ t: 'addBot', name: b.name, club: c.id, nation: c.nation, style: b.style });
     setMsg(r === 'ok' ? t('bots.added', { name: b.name, club: c.name }) : t('bots.noClub'));
