@@ -16,6 +16,29 @@ import { continueRunning, endContinue, markContinue, noteContinueDay, noteContin
 
 describe('continueTrace', () => {
   beforeEach(() => { endContinue(); h.ls.clear(); });
+  it.each(['daily', 'daily.players'])('første svar %s tæller straks uden at forsinke næste stikprøve', phase => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    try {
+      markContinue('2003-12-17', true);
+      now.mockReturnValue(101_200);
+      if (phase === 'daily') noteContinueDay('2003-12-17', 0.01, phase);
+      else noteContinueStep(phase);
+      const first = h.ls.get('cm0102.running')!;
+      now.mockReturnValue(101_350);
+      noteContinueStep('daily.windowNews');
+      expect(h.ls.get('cm0102.running')).toBe(first);
+      now.mockReturnValue(102_001);
+      noteContinueStep('daily.processOffers');
+      expect(readContinueInterrupted(132_000)?.text).toContain('(daily.processOffers)');
+      h.ls.set('cm0102.running', first);
+      expect(readContinueInterrupted(121_000)).toBeNull(); // kun 19,8 s siden første svar
+      h.ls.set('cm0102.running', first);
+      const text = readContinueInterrupted(121_200)?.text;
+      expect(text).toContain(`last progress at 1 s (${phase})`);
+      expect(text).toContain('0 days done');
+      expect(text).toContain('saved none');
+    } finally { now.mockRestore(); }
+  });
   it('tilbageknap: overspring frossen tid, men registrér synlig stilstand efter tilbagevenden', () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
     try {

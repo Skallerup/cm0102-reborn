@@ -71,14 +71,14 @@ let lastWrite = 0;
 let off: (() => void) | null = null;
 let release: (() => void) | undefined;
 let written: string | null = null;
-const write = () => {
+const storeTrace = () => {
   if (!cur) return;
-  lastWrite = Date.now();
   const stored = get();
   if (written && stored && stored !== written) return;
   written = JSON.stringify(cur);
   put(written);
 };
+const write = () => { lastWrite = Date.now(); storeTrace(); };
 
 function heapMB(): number | null {
   try {
@@ -137,26 +137,34 @@ export function endContinue(): void {
   release?.(); release = undefined;
 }
 
-/** en dag er færdig (frac = 1) eller undervejs (arbejderen); dagsskift skrives straks, brøkdele højst hvert 2. sekund */
+// Første fremdrift kan komme lige efter startmarkøren. Gem den straks, så
+// en afbrydelse ikke ligner en kørsel uden svar. Bevar næste ordinære stikprøve.
+function progress(immediate: boolean): void {
+  if (!cur) return;
+  const first = cur.tp === undefined;
+  cur.tp = Date.now();
+  if (immediate || cur.tp - lastWrite > 2000) write();
+  else if (first) storeTrace();
+}
+
+/** Dagsskift skrives straks, brøkdele efter den første højst hvert 2. sekund. */
 export function noteContinueDay(date: string, frac = 1, phase?: string, i?: number, n?: number): void {
   if (!cur) return;
-  cur.tp = Date.now();
   cur.ph = frac >= 1 ? 'day' : phase ? `${phase}${i !== undefined && n ? ` ${i}/${n}` : ''}` : undefined;
   const h = heapMB();
   if (h !== null) cur.heapMax = Math.max(cur.heapMax ?? 0, h);
-  if (frac >= 1) { if (date !== cur.at) cur.days++; cur.at = date; cur.frac = 0; write(); return; }
-  cur.frac = frac;
-  if (Date.now() - lastWrite > 2000) write();
+  if (frac >= 1) { if (date !== cur.at) cur.days++; cur.at = date; cur.frac = 0; }
+  else cur.frac = frac;
+  progress(frac >= 1);
 }
 
 /** (6/12) dagens finere trin (game/dayProgress.ts dayStep): navnet står i markøren som 'ph' – ved et hæng ses det sidste trin */
 export function noteContinueStep(step: string): void {
   if (!cur) return;
   const saving = step === 'autosave' || cur.ph === 'autosave';
-  cur.tp = Date.now();
   cur.ph = step;
   // Overdragelse og ventetid på lager kan komme lige efter dagsskiftet.
-  if (saving || step.startsWith('handoff.') || Date.now() - lastWrite > 2000) write();
+  progress(saving || step.startsWith('handoff.'));
 }
 
 /** et gem lykkedes undervejs (game/save.ts) */
