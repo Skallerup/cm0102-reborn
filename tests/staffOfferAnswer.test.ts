@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import { cmStaffContractAnswer, cmStaffOfferCheck } from '../src/game/cmContractGame';
-import { cmOfferStaff, cmStaffConfirmOpen, cmStaffConfirmScreen, cmStaffOfferWithdrawable, cmStaffOffersDaily, JOB_CODE } from '../src/game/cmStaff';
-import { applyAction } from '../src/game/actions';
+import { cmOfferStaff, cmStaffConfirmOpen, cmStaffConfirmScreen, cmStaffDelayOpen, cmStaffOfferWithdrawable, cmStaffOffersDaily, JOB_CODE } from '../src/game/cmStaff';
+import { applyAction, applyActionAs } from '../src/game/actions';
+import { activate, emptySlot, enableMultiplayer, withHuman } from '../src/game/humans';
+import { addDays } from '../src/game/dates';
 import { STAFF_LIMITS } from '../src/game/staff';
 
 describe('svaret på kontrakttilbud til stab uden interesse (0x4ce4e0) – Vejle 1.7.01, ægte tilstand', { timeout: 600_000 }, () => {
@@ -82,5 +84,43 @@ describe('svaret på kontrakttilbud til stab uden interesse (0x4ce4e0) – Vejle
     expect(g.cmStaffOffers?.some((o) => o.staff === s.id)).toBe(false);
     cmStaffOffersDaily(g);
     expect(s.club).toBe(0);
+  });
+
+  it('hot-seat: kun køberen kan svare, også når en anden manager afvikler dagen', () => {
+    const game = createGame(world, { managerName: 'A', managerNation: dk, clubId: vejle, activeNations: [dk], lang: 'fr', masking: true, seed: 3, mode: 'authentic' });
+    const s = Object.values(game.staff).find((x) => x.first === 'Augusto' && x.last === 'Terzi')!;
+    const wage = cmStaffOfferCheck(game, s, vejle, JOB_CODE.physio)!.wage;
+    const others = Object.values(game.staff).filter((x) => x.role === 'physio' && x.id !== s.id);
+    for (const x of others) if (x.club === vejle) x.club = 0;
+    const team = others.filter((x) => !x.club).slice(0, STAFF_LIMITS.physio);
+    expect(team).toHaveLength(STAFF_LIMITS.physio);
+    for (const x of team) x.club = vejle;
+    enableMultiplayer('buyer', 'A');
+    const other = Object.values(game.clubs).find((c) => c.id && c.id !== vejle && c.nation === dk)!;
+    game.humans!.push({ ...emptySlot('other', 'B', dk), userClub: other.id });
+    expect(cmOfferStaff(game, { staff: s.id, role: 'physio', wage, years: 2, signOn: 0 })).toBe('ok');
+    game.cmStaffOffers![0].date = addDays(game.date, -1);
+    activate('other');
+    cmStaffOffersDaily(game);
+    expect(game.active).toBe('other');
+    expect(game.news).toHaveLength(0);
+    const [delay, accepted] = withHuman('buyer', () => game.news);
+    expect(delay.key).toBe('cm.staffNoRoom');
+    expect(accepted.key).toBe('cm.staffAgrees');
+    expect(cmStaffDelayOpen(game, delay)).toBe(false);
+    applyAction({ t: 'staffDelay', news: delay.id, delay: false });
+    expect(withHuman('buyer', () => cmStaffDelayOpen(game, delay))).toBe(true);
+    applyActionAs('buyer', { t: 'staffDelay', news: delay.id, delay: true });
+    team[0].club = 0;
+    game.date = addDays(game.date, 7);
+    cmStaffOffersDaily(game);
+    expect(game.news).toHaveLength(0);
+    expect(applyAction({ t: 'staffConfirm', news: accepted.id, answer: 'yes' })).toBe('refused');
+    expect(applyActionAs('buyer', { t: 'staffConfirm', news: accepted.id, answer: 'yes' })).toBe('ok');
+    expect(s.club).toBe(0);
+    game.date = addDays(game.date, 1);
+    cmStaffOffersDaily(game);
+    expect(s.club).toBe(vejle);
+    expect(game.active).toBe('other');
   });
 });

@@ -7,6 +7,19 @@ import { loadMatchTexts, originalReport, originalSounds, originalText } from '..
 const ctx = (lang: string) => ({ home: 'Vejle', away: 'Brøndby', score: 'Vejle 1-0 Brøndby', ref: 'Hansen', lang });
 
 describe('originalens kommentarlinjer (CM 01/02)', () => {
+  it('bruger lokalsproget i gitterkamp og referat uden at bytte om på spillere eller skifte lyd', async () => {
+    await loadMatchTexts();
+    const line = { m: 51, k: 'save', ev: 'GOALKEEPER_HELD', v: 6, a: 'Alpha', t: 1 };
+    expect(originalText(line, ctx('fr'), 0)).toBe('Alpha capte le ballon.');
+    expect(originalReport(line, ctx('fr'), 0)).toEqual(['Alpha capte le ballon']);
+    expect(originalText({ ...line, k: 'sub', ev: 'REPLACING_INJURED_PLAYER', b: 'Beta', v: 0 }, ctx('fr'), 0)).toContain('Alpha remplace Beta');
+    expect(originalText({ m: 46, k: 'kick-off', ev: 'KICK_OFF', t: 1 }, ctx('fr'), 0)).toContain('Coup d’envoi pour Brøndby');
+    for (const lang of ['fr', 'es', 'de', 'it', 'pt', 'nb', 'sv', 'tr']) {
+      expect(originalText(line, ctx(lang), 0)).not.toBe(originalText(line, ctx('en'), 0));
+      expect(originalSounds(line, ctx(lang), 0)).toEqual(originalSounds(line, ctx('en'), 0));
+    }
+  });
+
   it('erstatter pladsholderne og vælger dansk/engelsk', async () => {
     await loadMatchTexts();
     for (let i = 0; i < 60; i++) {
