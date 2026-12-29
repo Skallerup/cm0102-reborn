@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-30 – Skudt live (v0.48.245): Fortsæt: gem første brøkdel eller trin straks uden at forskyde næste stikprøve. Kontrolleret med to faner, en rigtig dagarbejder, 20-sekundersgrænsen og genåbning af gem. Ingen ændring i spilberegning eller gemmekvittering.
 - 2026-12-29 – Skudt live (v0.48.244): Nyt spil: registrér base-ready efter afsluttet base og transfer før næste Worker oprettes. 8/8 forældede mærker fjernet i Chromium med begge databaser. Kun afbrydelsessporet ændret; årsag til Silk-afbrydelser fortsat ukendt.
 - 2026-12-29 – Skudt live (v0.48.243): Spilstart: vent på ét fælles genforsøg for hver afvist CSS-fil fra forvarmningen. Chromium og WebKit med og uden service worker: 4/4 manglende stile rettet. Normal åbning henter ingen ekstra filer.
 - 2026-12-29 – Skudt live (v0.48.242): Opdateringsbeskeden husker lukning pr. version i fanen, også uden sessionslager. Undgår dobbelt notifikation ved skift fra forside til spil. Fortsæt kan kræve genvisning, og nye versioner vises stadig.

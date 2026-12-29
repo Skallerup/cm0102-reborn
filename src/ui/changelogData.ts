@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.245',
+    date: '2026-12-30',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fortsæt registrerer nu det første fremskridt med det samme. Det forebygger fejlagtige rapporter om stilstand, hvis spillet afbrydes kort efter start.", en: "Continue now records the first sign of progress immediately. This helps prevent false stall reports if the game is interrupted shortly after starting." },
+    ],
+  },
+  {
     version: '0.48.244',
     date: '2026-12-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
