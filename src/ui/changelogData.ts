@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.241',
+    date: '2026-12-29',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis spillet ikke kan gemmes lokalt, nævner beskeden nu kun skygem, når uploaden er startet eller sat i kø. Du kan stadig eksportere gemmet som fil.", en: "If a local save fails, the warning now mentions cloud saving only when an upload has started or been queued. You can still export the save as a file." },
+    ],
+  },
+  {
     version: '0.48.240',
     date: '2026-12-29',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
