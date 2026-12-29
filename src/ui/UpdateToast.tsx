@@ -1,7 +1,7 @@
 // "Ny version klar": siden genindlæser aldrig af sig selv midt i spillet (vite.config.ts: prompt; SW'en selv aktiverer sig med skipWaiting) –
 // før genindlæste autoUpdate siden lige efter åbning, første gang efter hver udgivelse (ejerens fejlmelding 2026-11-10).
 // Den nye version tages i brug ved næste besøg; her kan man vælge at genindlæse med det samme.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { t } from '../i18n';
 import { notifyUser } from './notify';
 import { allowSelfReload, creatingNewGame } from '../online/newGameTrace';
@@ -10,13 +10,29 @@ import { newBuildAvailable, recentlyConfirmedUpdate, remoteVersionSeen, CHECK_GA
 import { runUpdate, verifyAfterReload, type SwLike } from './swUpdate';
 
 let pending: ((reload?: boolean) => Promise<void>) | null = null;
-let stale = false;
+// Forsiden og spillet monterer hver sin toast. Husk også lukning i fanen,
+// selv når browseren nægter adgang til sessionStorage.
+let shownVersion = '';
+let dismissed = false;
+let notifiedVersion = '';
+const currentNotice = () => dismissed ? '' : shownVersion;
+function subscribeNotice(onChange: () => void) {
+  window.addEventListener('cm-sw-update', onChange);
+  return () => window.removeEventListener('cm-sw-update', onChange);
+}
+export function dismissBuildNotice(version: string) {
+  if (version !== shownVersion) return;
+  dismissed = true;
+  window.dispatchEvent(new Event('cm-sw-update'));
+}
 let applying: Promise<boolean> | undefined;
 /** Kaldes efter bekræftet versionstjek. Én besked pr. version, medmindre Continue kræver genindlæsning. */
 export function staleBuildNotice(required = false) {
   const rv = remoteVersionSeen() || '1';
+  if (!required && shownVersion === rv) return;
   try { if (!required && sessionStorage.getItem('cm-stale-shown') === rv) return; sessionStorage.setItem('cm-stale-shown', rv); } catch { /* privat tilstand */ }
-  stale = true;
+  shownVersion = rv;
+  dismissed = false;
   window.dispatchEvent(new Event('cm-sw-update'));
 }
 /** Tag den nye version i brug: gem først (autogem), bed den ventende service worker om at tage over og genindlæs; findes der ingen
@@ -69,8 +85,7 @@ export function swControllerChanged(had: boolean) {
 export function UpdateToast() {
   // Ved skift fra forsiden til spillet monteres beskeden igen. En ventende
   // service worker kan tilhøre samme spilversion; kun staleBuildNotice tæller.
-  const [ready, setReady] = useState(stale);
-  const [hidden, setHidden] = useState(false);
+  const ready = useSyncExternalStore(subscribeNotice, currentNotice, currentNotice);
   const [phase, setPhase] = useState<'ready' | 'busy' | 'retry'>('ready');
   const update = async () => {
     if (phase === 'busy') return;
@@ -86,11 +101,9 @@ export function UpdateToast() {
   };
   const [creating, setCreating] = useState(() => creatingNewGame());
   useEffect(() => {
-    const on = () => { if (stale) { setHidden(false); setReady(true); } };
     const tick = () => setCreating(creatingNewGame());
-    window.addEventListener('cm-sw-update', on);
     window.addEventListener('cm-creating', tick);
-    return () => { window.removeEventListener('cm-sw-update', on); window.removeEventListener('cm-creating', tick); };
+    return () => window.removeEventListener('cm-creating', tick);
   }, []);
   // efter et opdateringsforsøg: viser /build.json stadig en nyere sha, ryddes SW + caches én gang (swUpdate.ts)
   useEffect(() => {
@@ -108,7 +121,7 @@ export function UpdateToast() {
   // (5/12) diagnose: hvorfor vises beskeden (ejeren: bliver ved på iPhone/Chrome)? Meldes én gang pr. session til admin-fejlloggen.
   useEffect(() => {
     if (!ready || creating) return;
-    if (stale && recentlyConfirmedUpdate()) return;
+    if (recentlyConfirmedUpdate()) return;
     try { if (sessionStorage.getItem('cm-toast-diag')) return; sessionStorage.setItem('cm-toast-diag', '1'); } catch { /* privat */ }
     void (async () => {
       let remote = '';
@@ -118,18 +131,22 @@ export function UpdateToast() {
       // (6/12) kun en fejl, hvis beskeden vises uden en ny version (løkken) – en ny patch-version er normal
       let rv = ''; try { rv = String(JSON.parse(remote).version ?? ''); } catch { /* fetch-fail */ }
       if (rv && rv !== APP_VERSION) return;
-      void import('../online/errors').then((m) => m.reportError(new Error(`UpdateToastShown: pending=${!!pending} stale=${stale} running=${APP_VERSION}/${BUILD_SHA.slice(0, 8)} remote=${remote} sw=${sw}`)));
+      void import('../online/errors').then((m) => m.reportError(new Error(`UpdateToastShown: pending=${!!pending} stale=${!!ready} running=${APP_VERSION}/${BUILD_SHA.slice(0, 8)} remote=${remote} sw=${sw}`)));
     })();
   }, [ready, creating]);
-  useEffect(() => { if (ready && !creating) notifyUser('CM Reborn', t('update.ready'), 'version'); }, [ready, creating]);
+  useEffect(() => {
+    if (!ready || creating || creatingNewGame() || notifiedVersion === ready) return;
+    notifiedVersion = ready;
+    notifyUser('CM Reborn', t('update.ready'), 'version');
+  }, [ready, creating]);
   // (25/11, NewGameAbandoned) et tryk på toasten midt i oprettelsen genindlæste siden: skjult, til spillet er oprettet
-  if (creating || creatingNewGame() || !ready || hidden) return null;
+  if (creating || creatingNewGame() || !ready) return null;
   return (
     <div className="acc-toast sw-toast" role="status">
       {phase === 'busy' ? <><span className="sw-progress" aria-hidden="true" />{t('update.reloading')}</> : <>
         {t(phase === 'retry' ? 'update.retry' : 'update.ready')}{' '}
         <button className="small primary" onClick={() => void update()}>{t('update.reload')}</button>{' '}
-        <button className="small" onClick={() => setHidden(true)} aria-label={t('common.close')}>×</button>
+        <button className="small" onClick={() => dismissBuildNotice(ready)} aria-label={t('common.close')}>×</button>
       </>}
     </div>
   );
