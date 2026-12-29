@@ -81,9 +81,11 @@ setCloudHook((meta, blob, force, target, receipt) => {
   const sid = accountChanged();
   // Kontrollér præcis det login køen sender til, også efter oprettelsen af Blob.
   if (!sid || !target(sid)) return false;
-  if (saveConflictId() === meta.id) { receipt?.(false); return true; }
+  // Kun en startet eller køsat upload må vises som nødgem i skyen.
+  // Ved afvisning giver finishSave selv en eventuel negativ kvittering.
+  if (saveConflictId() === meta.id) return false;
   session ??= { sid, lastAt: 0, state: 'idle' };
-  if (!force && Date.now() - session.lastAt < EVERY) { receipt?.(false); return true; }
+  if (!force && Date.now() - session.lastAt < EVERY) return false;
   if (session.state === 'saving') {
     // Ét særskilt valg om gendannelse, derefter seneste almindelige gem.
     // Et nyt valg erstatter tidligere ventende udgaver af samme spil.
