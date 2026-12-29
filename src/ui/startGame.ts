@@ -406,6 +406,17 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
         const m = e.data;
         if (done || cur !== w) return;
         started = true; firstReply = 'heard'; guard.heard();
+        // Gem afsluttet grundoprettelse og overdragelse før næste Worker oprettes.
+        // Ellers kan sporet stadig vise "wages", selv efter begge beskeder er modtaget.
+        if (m.type === 'trace') {
+          if (m.s === 'trin base færdigt') {
+            step = 'base-ready';
+            noteNewGameStep(step, frac);
+          } else if (m.s === 'overdrager' || m.s === 'overdrager som bytes') {
+            step = m.s === 'overdrager' ? 'transfer' : 'transfer-bytes';
+            noteNewGameStep(step, frac);
+          }
+        }
         // (2/12, hvert arbejderskift ~1 s i arbejderens opstart) den næste arbejder indlæses, mens denne regner (kun script og moduler, ingen data –
         // jobbet sendes først ved 'handed', efter at afsenderen er afsluttet, så pausen og heapen er som før); localStorage cm0102.ngPre=0 slår det fra
         if (!last && !nextW && m.type === 'trace' && m.s === 'overdrager' && prewarmOn()) {
@@ -430,10 +441,6 @@ export function runPhases(first: NewGameJob, stages: NewGameJob['phases'][], pre
         else if (m.type === 'progress') { step = m.detail ?? m.step; frac = m.frac; noteNewGameStep(step, m.frac); onProgress({ step: m.step, frac: m.frac }); }
         else if (m.type === 'trace') {
           if (NG_TRACE) console.log(`ngtrace ${i}: ${m.s}`);
-          if (m.s === 'overdrager' || m.s === 'overdrager som bytes') {
-            step = m.s === 'overdrager' ? 'transfer' : 'transfer-bytes';
-            noteNewGameStep(step, frac);
-          }
           if (!job.from && m.s === 'start' && job.src && !job.world && w !== pre) {
             step = 'download'; noteNewGameStep(step, frac);
           }

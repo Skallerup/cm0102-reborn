@@ -161,6 +161,34 @@ it('annullering under fejlrapporten forhindrer et genforsøg i en ny arbejder', 
   expect(vi.getTimerCount()).toBe(0);
 });
 
+it('nyt spil gemmer færdig base og overdragelse før næste arbejder forvarmes', async () => {
+  const store = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) });
+  const w = new TestWorker(), progress = vi.fn(), ctl = new AbortController();
+  let atWarm = '';
+  vi.stubGlobal('Worker', class extends TestWorker {
+    constructor() {
+      super();
+      atWarm = store.get('cm0102.creating.trace') ?? '';
+    }
+  });
+  markNewGame(true, 'normal', 'game');
+  const run = runPhases({ opts: {} as never, bytes: true }, [['base'], ['fitness']], w as unknown as Worker, progress, ctl.signal);
+  try {
+    w.send({ type: 'progress', step: 'fitness', detail: 'wages', frac: 0.17 });
+    w.send({ type: 'trace', s: 'trin base færdigt' });
+    w.send({ type: 'trace', s: 'overdrager' });
+    w.send({ type: 'trace', s: 'overdrager som bytes' });
+    expect(JSON.parse(atWarm).steps.slice(-3).map(([step]: [string]) => step)).toEqual(['wages', 'base-ready', 'transfer']);
+    expect(readInterrupted(Date.now() + 60_000)?.text).toContain('step transfer-bytes 17%');
+    expect(progress).toHaveBeenCalledOnce();
+  } finally {
+    ctl.abort();
+    markNewGame(false);
+    await expect(run).rejects.toMatchObject({ name: 'AbortError' });
+  }
+});
+
 it('reelt arbejde uden procentændring tæller som fremdrift i afbrydelsessporet', async () => {
   vi.useFakeTimers();
   const store = new Map<string,string>();
