@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.240',
+    date: '2026-12-29',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Du kan igen tilbyde en kontrakt fra stabsprofilen i moderne visning. Frikøbsprisen følger restkontrakten, og svaret går til den rette manager. Flere kampkommentarer vises nu på dit valgte sprog.", en: "You can now offer a contract from a staff profile in the modern view. Compensation reflects the remaining contract, and replies go to the right manager. More match commentary appears in your chosen language." },
+    ],
+  },
+  {
     version: '0.48.239',
     date: '2026-12-28',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
