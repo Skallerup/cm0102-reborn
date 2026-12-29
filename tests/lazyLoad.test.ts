@@ -92,6 +92,40 @@ describe('lazyRetry', () => {
     expect((await run(lazyRetry(() => Promise.resolve({ default: C })))).default).toBe(C);
     expect(h.replace).not.toHaveBeenCalled();
   });
+  it('efter afvist forvarmning venter åbning på netop den fejlede CSS, også med en tilsyneladende gyldig sheet', async () => {
+    const retry = new EventTarget();
+    const link = (rel: string) => Object.assign(new EventTarget(), {
+      rel, sheet: {}, isConnected: true, cloneNode: () => retry, replaceWith: vi.fn(),
+    });
+    const existing = link('stylesheet'), script = link('modulepreload');
+    const ok = link('stylesheet'), missing = link('stylesheet');
+    const links = [existing];
+    vi.stubGlobal('document', { head: { getElementsByTagName: () => links } });
+    try {
+      const warm = loadPageModule(async () => {
+        links.push(script, ok, missing);
+        await Promise.resolve();
+        existing.dispatchEvent(new Event('error'));
+        script.dispatchEvent(new Event('error'));
+        ok.dispatchEvent(new Event('load'));
+        missing.dispatchEvent(new Event('error'));
+        throw new Error('Unable to preload CSS for https://x.test/assets/page.css');
+      });
+      await expect(warm).rejects.toThrow('Unable to preload CSS');
+      expect(missing.replaceWith).not.toHaveBeenCalled();
+      const C = () => null;
+      const load = vi.fn(async () => ({ default: C }));
+      const open = run(lazyRetry(() => loadPageModule(load)));
+      const concurrent = loadPageModule(load);
+      expect(missing.replaceWith).toHaveBeenCalledExactlyOnceWith(retry);
+      for (const other of [existing, script, ok]) expect(other.replaceWith).not.toHaveBeenCalled();
+      expect(load).not.toHaveBeenCalled();
+      retry.dispatchEvent(new Event('load'));
+      expect((await open).default).toBe(C);
+      expect((await concurrent).default).toBe(C);
+      expect(h.replace).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('kortvarig netfejl efter en genindlæsning: modulet kommer ind uden at skifte side', async () => {
     expect(takeReloadSlot()).toBe(true);
     const C = () => null;

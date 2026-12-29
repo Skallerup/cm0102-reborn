@@ -100,13 +100,42 @@ function LoadFailed() {
 
 const fetchFailure = (err: unknown) => /importing a module|dynamically imported|load failed|failed to fetch/i.test(String((err as Error)?.message));
 
+// Vite husker også afviste stilfiler som hentet. Selv efter HTTP 503 kan
+// link.sheet være sat. Del ét nyt forsøg pr. fejlet link ved næste åbning.
+const missingStyles = new Map<HTMLLinkElement, Promise<void> | null>();
+function retryStyle(link: HTMLLinkElement): Promise<void> {
+  const pending = missingStyles.get(link);
+  if (pending) return pending;
+  const retry = new Promise<void>((resolve, reject) => {
+    const fail = () => reject(new Error('Unable to preload CSS'));
+    if (!link.isConnected) return fail();
+    const copy = link.cloneNode(false) as HTMLLinkElement;
+    copy.addEventListener('load', () => { missingStyles.delete(link); resolve(); }, { once: true });
+    copy.addEventListener('error', fail, { once: true });
+    link.replaceWith(copy); // bevar rækkefølge og attributter
+  });
+  missingStyles.set(link, retry);
+  return retry;
+}
+
 // Vite sender preloadError FØR import() afvises. Giv AppPage's egen
 // fejlhåndtering chancen, også når modulet kun forvarmes på forsiden.
 // En ufanget import har stadig window.unhandledrejection som sikkerhedsnet.
 let loadingPage = 0;
 export async function loadPageModule<T>(load: () => Promise<T>): Promise<T> {
   loadingPage++;
-  try { return await load(); }
+  try {
+    if (missingStyles.size) await Promise.all(Array.from(missingStyles.keys(), retryStyle));
+    // Vite tilføjer links synkront i load(). Følg kun denne imports nye stilfiler.
+    const links = typeof document !== 'undefined' && document.head?.getElementsByTagName('link');
+    const start = links ? links.length : 0;
+    const page = load();
+    if (links) for (let i = start; i < links.length; i++) {
+      const link = links[i];
+      if (link.rel === 'stylesheet') link.addEventListener('error', () => missingStyles.set(link, null), { once: true });
+    }
+    return await page;
+  }
   finally { loadingPage--; }
 }
 export function handlePreloadError(ev: Event): void {
