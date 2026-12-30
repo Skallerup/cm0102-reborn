@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.252',
+    date: '2026-12-30',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hjælpeteksten i Spilindstillinger forklarer nu, at moderne udskiftningsregler giver op til fem udskiftninger og ni på bænken fra næste kamp.", en: "Game Settings now explains that turning on modern substitution rules allows up to five substitutions and nine players on the bench from the next match." },
+    ],
+  },
+  {
     version: '0.48.251',
     date: '2026-12-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
