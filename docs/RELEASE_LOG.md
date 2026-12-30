@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-30 – Skudt live (v0.48.248): Nyt spil: Ved DataCloneError på gzip-kopien flyttes spil og tabeller én gang. Normal gensendelse bevaret. Chromium med fremprovokeret kopifejl: otte overdragelser, begge databaser gemt og genåbnet.
 - 2026-12-30 – Skudt live (v0.48.247): Lokalt gem: adskil generationer med tæller og tilfældigt id. Samme tid og suffiks reproducerede forkert backup og ulæseligt gem ved afvist eller fejlet commit. Verificeret i isoleret IndexedDB, også med ældre læser og flere faner.
 - 2026-12-30 – Skudt live (v0.48.246): Lokale AI-spil: afgræns gem til lokal vært og AI-pladser. Kontrollér filen ved åbning, beskyt genindlæsning og bevar solo ved tomt klubvalg. Chromium med 11 pladser, dagarbejder, fanelås og genåbning af hovedgem og navngivet kopi.
 - 2026-12-30 – Skudt live (v0.48.245): Fortsæt: gem første brøkdel eller trin straks uden at forskyde næste stikprøve. Kontrolleret med to faner, en rigtig dagarbejder, 20-sekundersgrænsen og genåbning af gem. Ingen ændring i spilberegning eller gemmekvittering.

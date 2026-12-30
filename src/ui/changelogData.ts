@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.248',
+    date: '2026-12-30',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis browseren mangler plads til en ekstra kopi under spilstart, kan oprettelsen nu fortsætte ved at flytte dataene i stedet.", en: "If the browser runs out of memory while copying data during game setup, it can now move the data instead and continue." },
+    ],
+  },
+  {
     version: '0.48.247',
     date: '2026-12-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
