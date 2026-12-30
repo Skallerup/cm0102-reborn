@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.251',
+    date: '2026-12-30',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "I europæiske kvalifikationskampe kan du igen udtage spillere før sæsonens første trupregistrering. Rettelsen gælder også eksisterende gemte spil.", en: "You can now select players for European qualifiers before the first squad registration date of the season. This also fixes existing saves." },
+    ],
+  },
+  {
     version: '0.48.250',
     date: '2026-12-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

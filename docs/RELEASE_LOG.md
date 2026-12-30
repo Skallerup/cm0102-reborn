@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-30 – Skudt live (v0.48.251): Europæisk tilmelding (#66): nulstil cmEuroRegOn sammen med spillerlisten i juni, og se bort fra et gammelt flag i gem frem til første tilmelding i august. Bekræftet med begge CL-kvalifikationskampe og efterfølgende tilmelding af 25 spillere.
 - 2026-12-30 – Skudt live (v0.48.250): Fortsæt: Skeln syv trin fra opbygning til forfaldne bud uden klub-id. Bevar sluttælleren i afbrydelsessporet. Styret ur: 62 s-advarsel og 120 s-stop uden genkørsel. Samme dagsaftryk c2b340d731d9.
 - 2026-12-30 – Skudt live (v0.48.249): Fortsæt: Send klubløkkens sluttæller før bud, også inden for 80/100 ms. Chromium med styret ur: 5120/5130 → 5130/5130 ved 61 %, samme dagsresultat og genåbnet gem.
 - 2026-12-30 – Skudt live (v0.48.248): Nyt spil: Ved DataCloneError på gzip-kopien flyttes spil og tabeller én gang. Normal gensendelse bevaret. Chromium med fremprovokeret kopifejl: otte overdragelser, begge databaser gemt og genåbnet.
