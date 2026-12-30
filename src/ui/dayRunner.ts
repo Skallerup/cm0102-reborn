@@ -258,7 +258,9 @@ async function runMain(opts: Opts): Promise<DayResult> {
   let last = 0, lastPhase = '';
   const frac = (f: number, phase: DayPhase, i?: number, n?: number) => {
     const now = performance.now();
-    if (phase === lastPhase && now - last < 100) return;
+    // Som i dayWorker: behold sluttælleren før buddene i samme fase.
+    const clubsDone = phase === 'transfers' && n && i === n;
+    if (!clubsDone && phase === lastPhase && now - last < 100) return;
     last = now; lastPhase = phase;
     onFrac?.(gs().date, f, phase, i, n);
   };

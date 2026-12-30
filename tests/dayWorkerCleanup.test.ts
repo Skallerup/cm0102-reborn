@@ -5,7 +5,7 @@ vi.mock('../src/game/actions', () => ({}));
 vi.mock('../src/game/newgame', () => ({}));
 vi.mock('../src/i18n', () => ({ ensureLang: vi.fn(), setLang: vi.fn() }));
 vi.mock('../src/game/cmShortlistGame', () => ({ SL_PROGRESS: {} }));
-vi.mock('../src/game/sim', () => ({ ENGINE_DEV: {}, runUntil: async () => ({}) }));
+vi.mock('../src/game/sim', () => ({ ENGINE_DEV: {}, runUntil: vi.fn(async () => ({})) }));
 vi.mock('../src/game/state', () => {
   let current: unknown;
   return {
@@ -24,6 +24,31 @@ vi.mock('../src/game/snapshot', () => {
       return [new Uint8Array(1)];
     },
   };
+});
+
+it('melder sidste klub før bud, selv når de sidste fem klubber tager under 80 ms', async () => {
+  vi.resetModules();
+  const { dayBeat, DAY_AT } = await import('../src/game/dayProgress');
+  const { runUntil } = await import('../src/game/sim');
+  const replies: DayOut[] = [];
+  const worker = { onmessage: vi.fn(), postMessage: (m: DayOut) => replies.push(m) };
+  vi.stubGlobal('self', worker);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(174_000);
+  try {
+    vi.mocked(runUntil).mockImplementationOnce(async () => {
+      for (const [ms, i] of [[0, 9552], [80, 9568], [81, 9573]]) {
+        clock.mockReturnValue(174_000 + ms);
+        dayBeat(DAY_AT.clubs, DAY_AT.bids, i, 9573, 'transfers');
+      }
+      return {};
+    });
+    await import('../src/ui/dayWorker');
+    worker.onmessage({ data: { type: 'run', seq: 1, env: { lang: 'en' }, game: { date: '2004-05-24' } } });
+    await vi.waitFor(() => expect(replies.at(-1)?.type).toBe('done'));
+    expect(replies.map(m => m.type === 'progress' ? m.step ?? m.i : m.type)).toEqual([9552, 9568, 9573, 'handoff.clone', 'done']);
+    expect(replies[2]).toMatchObject({ phase: 'transfers', frac: 0.61, n: 9573, date: '2004-05-24' });
+  } finally { clock.mockRestore(); warn.mockRestore(); vi.unstubAllGlobals(); }
 });
 
 it.each(['afbrudt', 'overførselsfejl'])('et gem (%s) og næste kørsel får begge svar, selv hvis cacheoprydningen fejler', async mode => {

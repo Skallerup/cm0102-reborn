@@ -33,6 +33,23 @@ beforeEach(() => {
   return () => { vi.useRealTimers(); vi.unstubAllGlobals(); };
 });
 
+it('hovedtråden drosler mellemresultater, men viser alle klubber behandlet før næste fase', async () => {
+  vi.stubGlobal('Worker', undefined);
+  const { runDays } = await import('../src/ui/dayRunner');
+  const { dayBeat, dayProg, DAY_AT } = await import('../src/game/dayProgress');
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+  try {
+    run.mockImplementationOnce(async () => {
+      for (const i of [9552, 9568, 9573]) dayBeat(DAY_AT.clubs, DAY_AT.bids, i, 9573, 'transfers');
+      dayProg(DAY_AT.daily, 'daily');
+      return {};
+    });
+    const seen: unknown[] = [];
+    await runDays({ maxDays: 1, onFrac: (_, f, ph, i) => seen.push([ph, i, Math.round(f * 100)]) });
+    expect(seen).toEqual([['transfers', 9552, 61], ['transfers', 9573, 61], ['daily', undefined, 62]]);
+  } finally { clock.mockRestore(); }
+});
+
 it('Continue efter udgivelse: stop uden nedbrud, også ved endnu et tryk, og kør aldrig dagen i hovedtråden', async () => {
   const { runDays, DayUpdateRequired } = await import('../src/ui/dayRunner');
   for (let i = 0; i < 2; i++) {

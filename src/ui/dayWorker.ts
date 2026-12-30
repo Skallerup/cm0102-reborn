@@ -82,12 +82,13 @@ async function handleRun(m: Extract<DayIn, { type: 'run' }>): Promise<void> {
     // (30/11) spillet kan komme som gemt-spil-bytes (lidt hukommelse / den strukturerede kopi løb tør): udpakkes som et gemt spil (setGame lægger carry tilbage)
     setGame(m.gz ? await deserializeState(new Blob(m.gz)) : m.game!);
     restoreIndexes(m.idx);
-    // brøkdelen af dagen: ønskelisternes klubløkke er dagens tunge del (højst ~10 beskeder pr. sekund)
     let last = 0, lastPhase = '';
-    // dagens faser (game/dayProgress.ts: dagopdateringer, klubber, kontrakter, økonomi, kampe …): en ny fase meldes med det samme, ellers højst ~12 pr. sekund
+    // Meld også klubløkkens slutning straks: buddene bagefter kan tage tid,
+    // mens fasen stadig hedder transfers. Ellers står fx 9568/9573 tilbage.
     DAY_PROGRESS.cb = (frac, phase, i, n) => {
       const now = performance.now();
-      if (phase === lastPhase && now - last < 80) return;
+      const clubsDone = phase === 'transfers' && n && i === n;
+      if (!clubsDone && phase === lastPhase && now - last < 80) return;
       last = now; lastPhase = phase;
       post({ type: 'progress', date: gs().date, frac, phase, i, n });
     };
