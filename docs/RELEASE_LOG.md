@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-30 – Skudt live (v0.48.250): Fortsæt: Skeln syv trin fra opbygning til forfaldne bud uden klub-id. Bevar sluttælleren i afbrydelsessporet. Styret ur: 62 s-advarsel og 120 s-stop uden genkørsel. Samme dagsaftryk c2b340d731d9.
 - 2026-12-30 – Skudt live (v0.48.249): Fortsæt: Send klubløkkens sluttæller før bud, også inden for 80/100 ms. Chromium med styret ur: 5120/5130 → 5130/5130 ved 61 %, samme dagsresultat og genåbnet gem.
 - 2026-12-30 – Skudt live (v0.48.248): Nyt spil: Ved DataCloneError på gzip-kopien flyttes spil og tabeller én gang. Normal gensendelse bevaret. Chromium med fremprovokeret kopifejl: otte overdragelser, begge databaser gemt og genåbnet.
 - 2026-12-30 – Skudt live (v0.48.247): Lokalt gem: adskil generationer med tæller og tilfældigt id. Samme tid og suffiks reproducerede forkert backup og ulæseligt gem ved afvist eller fejlet commit. Verificeret i isoleret IndexedDB, også med ældre læser og flere faner.
