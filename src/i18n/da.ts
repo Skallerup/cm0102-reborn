@@ -3301,7 +3301,7 @@ export const da: Record<string, string> = {
   "gs.help": "Vis forklaring",
   "gs.speed.fast": "Hurtig",
   "gs.speed.slow": "Langsom",
-  "gs.reborn.note": "Findes ikke i originalen. Kun det, du ser, ændres – spillets regler er altid originalens.",
+  "gs.reborn.note": "Tilvalg i CM Reborn. Slå moderne udskiftningsregler til for at få op til 5 udskiftninger og 9 på bænken fra næste kamp.",
   "gs.h.lang": "Sproget i menuer, nyheder og tekster. Skifter med det samme.",
   "gs.h.cur": "Hvilken valuta beløb vises i. Kun visningen ændres – spillet beholder sine egne beløb.",
   "gs.h.autosave": "Hvor ofte spillet gemmer sig selv. Genindlæser du siden, mister du alt siden sidste gem.",

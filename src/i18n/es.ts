@@ -1,5 +1,6 @@
 // Español
 export const es: Record<string, string> = {
+  'gs.reborn.note': 'Funciones opcionales de CM Reborn. Activa las reglas modernas de sustituciones para poder utilizar hasta 5 de los 9 suplentes a partir del próximo partido.',
   'db.readFailed': 'No se ha podido leer tu base de datos en este dispositivo. Sigue seleccionada. Vuelve a intentarlo.',
   'ed.changed': 'La base de datos se ha modificado o eliminado. Tu cambio no se ha guardado. Vuelve a la lista y revisa la última versión.',
   'land.instant': 'Juega gratis en tu navegador, sin descargas ni cuenta. Elige la temporada y dirige tu equipo.', 'land.chooseLater': 'Elegir en el juego', 'land.menu': 'Menú y partidas guardadas', 'land.ideas': 'Ideas de carrera',

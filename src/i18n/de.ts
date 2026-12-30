@@ -1,5 +1,6 @@
 // Deutsch
 export const de: Record<string, string> = {
+  'gs.reborn.note': 'Optionale Funktionen von CM Reborn. Aktiviere die modernen Wechselregeln, um ab dem nächsten Spiel bis zu 5 der 9 Ersatzspieler einwechseln zu können.',
   'db.readFailed': 'Deine Datenbank konnte auf diesem Gerät nicht gelesen werden. Sie bleibt ausgewählt. Versuche es erneut.',
   'ed.changed': 'Die Datenbank wurde geändert oder gelöscht. Deine Änderung wurde nicht gespeichert. Geh zurück zur Liste und prüfe die neueste Version.',
   'land.instant': 'Kostenlos im Browser spielen, ohne Download oder Konto. Wähle eine Saison und übernimm dein Team.', 'land.chooseLater': 'Im Spiel auswählen', 'land.menu': 'Menü und Spielstände', 'land.ideas': 'Karriereideen',

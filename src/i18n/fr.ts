@@ -1,5 +1,6 @@
 // Français
 export const fr: Record<string, string> = {
+  'gs.reborn.note': 'Options de CM Reborn. Active les règles de remplacement modernes pour pouvoir faire entrer jusqu’à 5 des 9 remplaçants dès le prochain match.',
   'db.readFailed': 'Impossible de lire ta base de données sur cet appareil. Elle reste sélectionnée. Réessaie.',
   'ed.changed': 'La base de données a été modifiée ou supprimée. Ta modification n’a pas été enregistrée. Retourne à la liste et vérifie la dernière version.',
   'land.instant': 'Jouez gratuitement dans votre navigateur, sans téléchargement ni compte. Choisissez une saison et dirigez votre équipe.', 'land.chooseLater': 'Choisir dans le jeu', 'land.menu': 'Menu et sauvegardes', 'land.ideas': 'Idées de carrière',

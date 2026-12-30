@@ -3262,7 +3262,7 @@ export const en: Record<string, string> = {
   "gs.help": "Show explanation",
   "gs.speed.fast": "Fast",
   "gs.speed.slow": "Slow",
-  "gs.reborn.note": "Not in the original game. Only what you see changes – the game rules are always the original's.",
+  "gs.reborn.note": "Optional CM Reborn features. Turn on modern substitution rules to use up to 5 substitutes from a bench of 9 starting next match.",
   "gs.h.lang": "The language of menus, news and texts. Changes immediately.",
   "gs.h.cur": "Which currency amounts are shown in. Only the display changes – the game itself keeps its own amounts.",
   "gs.h.autosave": "How often the game saves itself. Reloading the page loses everything since the last save.",

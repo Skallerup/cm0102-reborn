@@ -1,5 +1,6 @@
 // Norsk (bokmål) (oversat af Claude fra dansk/engelsk, 2026-11-07)
 export const nb: Record<string, string> = {
+  'gs.reborn.note': 'Valgfrie funksjoner i CM Reborn. Slå på moderne bytteregler for å kunne gjøre opptil 5 bytter og ha 9 spillere på benken fra og med neste kamp.',
   'db.readFailed': 'Databasen din kunne ikke leses på denne enheten. Den er fortsatt valgt. Prøv igjen.',
   'ed.changed': 'Databasen er endret eller slettet. Endringen din ble ikke lagret. Gå tilbake til listen og sjekk den nyeste versjonen.',
   'land.instant': 'Spill gratis i nettleseren uten nedlasting eller konto. Velg sesong og ta over laget.', 'land.chooseLater': 'Velg i spillet', 'land.menu': 'Hele menyen og lagrede spill', 'land.ideas': 'Karriereideer',

@@ -1,5 +1,6 @@
 // Svenska (oversat af Claude fra dansk/engelsk, 2026-11-07)
 export const sv: Record<string, string> = {
+  'gs.reborn.note': 'Valfria funktioner i CM Reborn. Slå på moderna bytesregler för att kunna göra upp till 5 byten och ha 9 spelare på bänken från och med nästa match.',
   'db.readFailed': 'Din databas kunde inte läsas på den här enheten. Den är fortfarande vald. Försök igen.',
   'ed.changed': 'Databasen har ändrats eller tagits bort. Din ändring sparades inte. Gå tillbaka till listan och kontrollera den senaste versionen.',
   'land.instant': 'Spela gratis i webbläsaren utan nedladdning eller konto. Välj säsong och ta över laget.', 'land.chooseLater': 'Välj i spelet', 'land.menu': 'Hela menyn och sparade spel', 'land.ideas': 'Karriäridéer',

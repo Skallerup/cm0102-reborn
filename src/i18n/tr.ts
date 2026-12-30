@@ -1,5 +1,6 @@
 // Türkçe
 export const tr: Record<string, string> = {
+  'gs.reborn.note': 'CM Reborn’un isteğe bağlı özellikleri. Bir sonraki maçtan itibaren 9 yedek oyuncudan en fazla 5’ini oyuna alabilmek için modern oyuncu değişikliği kurallarını etkinleştir.',
   'db.readFailed': 'Veritabanın bu cihazda okunamadı. Seçimin korundu. Tekrar dene.',
   'ed.changed': 'Veritabanı değiştirildi veya silindi. Değişikliğin kaydedilmedi. Listeye dön ve en son sürümü kontrol et.',
   'land.instant': 'İndirmeden, hesap açmadan tarayıcıda ücretsiz oyna. Sezonu seç ve takımın başına geç.', 'land.chooseLater': 'Oyunda seç', 'land.menu': 'Menü ve kayıtlı oyunlar', 'land.ideas': 'Kariyer fikirleri',
