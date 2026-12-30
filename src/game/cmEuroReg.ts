@@ -27,7 +27,7 @@ import { clubSquadList } from './cmBTeam';
 import { isHumanClub } from './humans';
 import { cmDate } from './cmCalendar';
 import { cmGeneratedNow, cmLogic } from './cmPlayerData';
-import { setReg } from './cmEuroRegMove';
+import { euroFirstDate, euroResetDate, setReg } from './cmEuroRegMove';
 import { cmEuroRegHumanNews, euroReqDone } from './euroSquad';
 export { cmEuroRegMove, cmEuroRegistered } from './cmEuroRegMove';
 import { cmClubEuroComp } from './cmFitnessGame';
@@ -45,13 +45,13 @@ const COMPS = ['CL', 'UEFA', 'UIC'];
 /** 0x5d5ae0's række 3 (0xb63d60 + 3·0x48, +0x15 = 171): dagen i året (0 = 1/1) er 171 */
 export function cmEuroRegResetDay(date: string): boolean {
   const y = +date.slice(0, 4);
-  return Math.round((Date.parse(date.slice(0, 10) + 'T00:00:00Z') - Date.UTC(y, 0, 1)) / 86400000) === 171;
+  return date.slice(0, 10) === euroResetDate(y);
 }
 
 /** 0x9058e0: dagens fase (0 = ingen) */
 export function cmEuroRegStage(date: string): 0 | 1 | 2 | 3 {
   const y = +date.slice(0, 4);
-  if (date === cmDate(4, 7, y, 4)) return 1;
+  if (date === euroFirstDate(y)) return 1;
   if (date === cmDate(1, 8, y, 4)) return 2;
   if (date === cmDate(2, 1, y, 1) && y !== 2001) return 3;
   return 0;
@@ -161,7 +161,10 @@ export function cmEuroRegDaily(g: GameState): void {
   // game_season_update_pass 0x5d5ae0 (tidspunkt 2, efter UefaSeeding): nøglelandstabellens række 3 (uden land, +0x15 = dag 171 i året – 21/6, i et
   // skudår 20/6) nulstiller på sin dag ALLE personers +0x6d (0x5d5c5b–0x5d5c83, uanset årstjekket); oraklet frø 1: billedet 21/6-02 har 776
   // tilmeldte, 22/6 ingen
-  if (cmEuroRegResetDay(g.date)) for (const p of Object.values(g.players)) if (p.cmEuroReg) delete p.cmEuroReg;
+  if (cmEuroRegResetDay(g.date)) {
+    delete g.cmEuroRegOn;
+    for (const p of Object.values(g.players)) if (p.cmEuroReg) delete p.cmEuroReg;
+  }
   cmEuroRegHumanFallback(g);
   const stage = cmEuroRegStage(g.date);
   if (!stage || (stage > 1 && !g.cmEuroRegOn)) return;

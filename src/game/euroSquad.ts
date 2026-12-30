@@ -12,7 +12,7 @@ import { cmClubEuroComp } from './cmFitnessGame';
 import type { GameState, Player } from './types';
 import { clubSquadList } from './cmBTeam';
 import { cmGeneratedNow, cmLogic } from './cmPlayerData';
-import { setReg } from './cmEuroRegMove';
+import { cmEuroRegActive, setReg } from './cmEuroRegMove';
 
 export const EURO_MAX = 25;
 const WINDOWS: Record<string, 'first' | 'next'> = { '08-31': 'first', '02-01': 'next' };
@@ -31,7 +31,7 @@ export function euroRegistered(cid: number): Set<number> | null {
   const g = gs();
   const e = g.clubs[cid]?.euroSquad;
   const old = e && e.season === g.season ? e.ids : null;
-  if (cmLogic(g) && g.cmEuroRegOn) {
+  if (cmLogic(g) && cmEuroRegActive(g)) {
     const ids = clubSquadList(g, cid).filter((p) => p.cmEuroReg === 2).map((p) => p.id);
     return new Set(old ? [...old, ...ids] : ids);
   }

@@ -52,7 +52,7 @@ describe('0x9058e0 datoerne', () => {
 });
 
 describe('overgangene', () => {
-  const g = { cmEuroRegOn: true, clubs: {}, season: 2001 } as unknown as GameState;
+  const g = { cmEuroRegOn: true, clubs: {}, season: 2001, date: '2001-09-01' } as unknown as GameState;
   const pl = (v: number, euroApps = 0) => ({ id: 1, cmEuroReg: v, cmStats: euroApps ? { 4: [euroApps] } : undefined }) as unknown as Player;
   it('lejens start 2 → 0x10, slut 0x10 → 4 (0x8c2689/0x4d0b33)', () => {
     const p = pl(2);
@@ -88,7 +88,11 @@ describe('0x5d5ae0 række 3: nulstillingen ved sæsonslut', () => {
     const g = { dbKind: 'cm0102', options: { mode: 'authentic' }, cmEuroRegOn: true, players, comps: {}, date: '2002-06-20' } as unknown as GameState;
     const regs = () => Object.values(players).map((p) => p.cmEuroReg ?? 0);
     cmEuroRegDaily(g); expect(regs()).toEqual([2, 0x10, 8]);
+    expect(g.cmEuroRegOn).toBe(true);
     g.date = '2002-06-21'; cmEuroRegDaily(g); expect(regs()).toEqual([0, 0, 0]);
+    expect(g.cmEuroRegOn).toBeFalsy();
+    g.date = '2002-08-02'; cmEuroRegDaily(g);
+    expect(g.cmEuroRegOn).toBe(true);
   });
 });
 

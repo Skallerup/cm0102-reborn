@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs, squad } from '../src/game/state';
 import { cmCupTiedAfterMatch, cmIneligible, cmSquadCounts, cmSquadRule } from '../src/game/cmEligibility';
+import { euroRegistered } from '../src/game/euroSquad';
 import { quotaFix } from '../src/game/engine/grid/pickTeam';
 import { assistantSelect, matchOnly, pickableFor, prepareMatch, quickReport, userTactic } from '../src/game/sim';
 import { autoSelect, newTactic } from '../src/game/tactics';
@@ -81,6 +82,26 @@ describe('spilleberettigelsen 0x8cf5e0 og udtagelsen', () => {
     expect(cmIneligible(g, grown, fixture('ESC', mu, ars, 150))).toBe(0);          // Super Cup'en: grundreglen
     // computerens klubber regnes som tilmeldte (0x85aae0 ikke porteret)
     expect(cmIneligible(g, best(ars)[0], fixture('CL', ars, mu, 1085))).toBe(0);
+  });
+
+  it('ældre gem efter sæsonskift: ingen tilmeldingsspærre i CL-kvalifikationen før første registrering', () => {
+    const g = gs(), date = g.date, season = g.season, on = g.cmEuroRegOn;
+    const players = [best(mu)[0], best(ars)[0]];
+    try {
+      g.cmEuroRegOn = true; // sidste sæsons flag står stadig i et gem fra før rettelsen
+      g.season = 2027;
+      for (const [d, code] of [['2027-07-28', 263], ['2027-08-04', 264]] as const) {
+        g.date = d;
+        const f = fixture('CL', mu, ars, code);
+        expect(players.map(p => cmIneligible(g, p, f))).toEqual([0, 0]);
+        expect(euroRegistered(mu)).toBeNull();
+        expect(teamSelectionProblem(g, mu, f, [players[0].id])).toBeNull();
+      }
+      g.date = '2027-08-06';
+      const next = fixture('CL', mu, ars, 273);
+      expect(players.map(p => cmIneligible(g, p, next))).toEqual([8, 8]);
+      expect(teamSelectionProblem(g, mu, next, [players[0].id])?.key).toBe('unreg');
+    } finally { g.date = date; g.season = season; g.cmEuroRegOn = on; }
   });
 
   it('0x8e8a60: lejeklausulerne 0xa (pokalkampe) og 0xb (mod moderklubben); 0x418f60: udeblevet → 9', () => {
