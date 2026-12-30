@@ -2,8 +2,8 @@
 // spillet mellem to trins arbejdere (ui/newGameWorker.ts) gennem en MessageChannel. Afsenderen holder porten åben og lever, til modtageren har
 // kvitteret ('ack' – hovedtråden afslutter den først, når modtageren melder 'received'); i ALLE browsere, ikke kun Gecko. Ligger modtageren ledig
 // uden spillet i RESEND_MS (kun synlig, kørende tid: et timerslag med > 15 s mellemrum = frosset/drosslet fane tæller ikke), beder den afsenderen
-// sende igen (højst MAX_RESENDS gange) – først derefter fejler den, i stedet for at vente for evigt. Beskeden kopieres (ingen Transferable), så
-// afsenderen har alt til en gensendelse; modtageren tager kun den første.
+// sende igen (højst MAX_RESENDS gange) – først derefter fejler den, i stedet for at vente for evigt. Normalt beholder afsenderen en kopi
+// til gensendelse; modtageren tager kun den første.
 
 /** modtagerens beskeder til afsenderen gennem kanalen */
 export type HandoffCtl = { ctl: 'ack' } | { ctl: 'resend'; n: number };
@@ -16,13 +16,21 @@ type PortLike = { postMessage(m: unknown, transfer?: Transferable[]): void; clos
 
 /** afsenderen: sender `payload` (kopi – kaster, hvis den strukturerede kopi fejler) og igen, når modtageren beder om det; porten lukkes ved
  *  modtagerens kvittering (hovedtråden afslutter arbejderen, når modtageren melder 'received' til den). `onResend` = sporet. */
-export function serveHandoff<T>(port: PortLike, payload: T, onResend?: (n: number) => void, transfer?: Transferable[]): void {
-  // `transfer` (iOS: afsenderen afsluttes alligevel straks – ingen gensendelse mulig) flyttes i stedet for at kopieres
-  port.postMessage(payload, transfer ?? []);
+export function serveHandoff<T>(port: PortLike, payload: T, onResend?: (n: number) => void,
+  opts: { transfer?: ArrayBuffer[]; onCloneFailure?: () => ArrayBuffer[] } = {}): void {
+  let transfer = opts.transfer;
+  try { port.postMessage(payload, transfer ?? []); }
+  catch (err) {
+    // Chrome kan mangle plads selv til kopien af det komprimerede spil. Først
+    // efter den afviste kopi må vi opgive gensendelse og flytte bufferne.
+    if (transfer || !opts.onCloneFailure || !(err instanceof DOMException && err.name === 'DataCloneError')) throw err;
+    transfer = opts.onCloneFailure();
+    port.postMessage(payload, transfer);
+  }
   port.onmessage = (e) => {
     const c = e.data as HandoffCtl;
     if (c?.ctl === 'ack') { port.onmessage = null; port.close(); }
-    else if (c?.ctl === 'resend') { onResend?.(c.n); port.postMessage(payload); }
+    else if (c?.ctl === 'resend' && !transfer?.length) { onResend?.(c.n); port.postMessage(payload); }
   };
 }
 

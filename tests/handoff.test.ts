@@ -77,6 +77,41 @@ describe('handoff', () => {
     expect((err as unknown as Error).message).toMatch(/handoff lost: no game before fitness after 2 resends/);
   });
 
+  it('flytter gzip og delte tabelbuffere én gang, hvis Chrome ikke kan kopiere dem', async () => {
+    const ch = new MessageChannel();
+    const gz = Uint8Array.of(31, 139).buffer, table = Uint8Array.of(4, 5, 6);
+    const payload = { gz, ctx: [table, table.subarray(1)], rng: 42 };
+    const send = ch.port1.postMessage.bind(ch.port1);
+    const post = vi.spyOn(ch.port1, 'postMessage').mockImplementationOnce(() => {
+      throw new DOMException('Data cannot be cloned, out of memory.', 'DataCloneError');
+    }).mockImplementation(send);
+    try {
+      serveHandoff(ch.port1 as never, payload, undefined, { onCloneFailure: () => [gz, table.buffer] });
+      expect([gz.byteLength, table.byteLength]).toEqual([0, 0]);
+      ch.port1.onmessage?.({ data: { ctl: 'resend', n: 1 } } as MessageEvent);
+      const got = await receiveHandoff<typeof payload>(ch.port2 as never, 'test');
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(new Uint8Array(got.gz)).toEqual(Uint8Array.of(31, 139));
+      expect(got.ctx).toEqual([Uint8Array.of(4, 5, 6), Uint8Array.of(5, 6)]);
+      expect(got.ctx[0].buffer).toBe(got.ctx[1].buffer);
+      expect(got.rng).toBe(42);
+    } finally { ch.port1.close(); ch.port2.close(); }
+  });
+
+  it('bevarer kopien til gensendelse og lader andre fejl gå videre', async () => {
+    vi.useFakeTimers();
+    const { a, b } = pair(1);
+    const gz = Uint8Array.of(1).buffer, onCloneFailure = vi.fn(() => [gz]);
+    const got = receiveHandoff(b, 'test');
+    serveHandoff(a, { gz }, undefined, { onCloneFailure });
+    await vi.advanceTimersByTimeAsync(RESEND_MS);
+    expect(await got).toEqual({ gz });
+    const fail = new DOMException('closed', 'InvalidStateError');
+    a.postMessage = () => { throw fail; };
+    expect(() => serveHandoff(a, { gz }, undefined, { onCloneFailure })).toThrow(fail);
+    expect(onCloneFailure).not.toHaveBeenCalled();
+  });
+
   it('ægte MessageChannel: spillet kommer frem, også når afsenderen har sendt, før modtageren lytter', async () => {
     const ch = new MessageChannel();
     serveHandoff(ch.port1 as never, { g: [1, 2, 3] });

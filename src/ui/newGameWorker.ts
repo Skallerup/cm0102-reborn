@@ -132,18 +132,19 @@ self.onmessage = async (e: MessageEvent<NewGameJob | LoadJob>) => {
         packCarry(g);
         releasePagePool();
         tr('overdrager');
-        // (27/11) beskeden kopieres (ingen Transferable): afsenderen beholder alt til en gensendelse (ui/handoff.ts) og afsluttes først, når
-        // modtageren har spillet ('received' til hovedtråden) – i alle browsere
-        // (iOS, `closeEarly`) afsenderen afsluttes straks efter 'handed' – ønskelisternes tabeller (~50 MB pr. portion) flyttes da som før
-        const rs = rng.state, resent = (n: number) => tr(`gensender ${n}`), sl = job.closeEarly ? slResumeTransfer(ctx!.sl ?? null) : undefined;
-        try { if (job.bytes) throw new Error('bytes'); serveHandoff(job.to, { game: g, ctx: ctx!, rng: rs } satisfies PhaseHandoff, resent, sl); }
+        // Kun ved tidlig lukning flyttes ønskelisternes tabeller straks. Ellers beholdes en kopi til gensendelse.
+        const rs = rng.state, resent = (n: number) => tr(`gensender ${n}`);
+        const tables = () => slResumeTransfer(ctx!.sl ?? null);
+        try { if (job.bytes) throw new Error('bytes'); serveHandoff(job.to, { game: g, ctx: ctx!, rng: rs } satisfies PhaseHandoff, resent, { transfer: job.closeEarly ? tables() : undefined }); }
         catch (err) {
           // (25/11, "Data cannot be cloned, out of memory" på en 32-bit browser) den strukturerede kopi af hele spillet kan løbe tør for hukommelse:
           // spillet sendes i stedet som gemt-spil-bytes (gzip-JSON i bidder; g.rng røres ikke, talrækken følger med for sig). Modtageren pakker
           // det ud som et gemt spil (setGame lægger modulernes tilstand tilbage).
           tr(job.bytes ? 'overdrager som bytes' : `overdragelse fejlede (${String((err as Error)?.message ?? err).slice(0, 80)}) – sender bytes`);
           const gz = gzConcat(await serializeNewGame(g));
-          serveHandoff(job.to, { gz, ctx: ctx!, rng: rs } satisfies PhaseHandoff, resent, sl && [gz, ...sl]);
+          const buffers = () => [gz, ...tables()];
+          serveHandoff(job.to, { gz, ctx: ctx!, rng: rs } satisfies PhaseHandoff, resent,
+            job.closeEarly ? { transfer: buffers() } : { onCloneFailure: buffers });
         }
         tr('overdraget');
         post({ type: 'handed' });
