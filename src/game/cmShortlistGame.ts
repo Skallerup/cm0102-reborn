@@ -48,7 +48,7 @@ import { leagueClash } from './cmBoardInterest';
 import { GEN } from './cmGen/index';
 import { f_6e6340 } from './cmGen/f_6e6340';
 import { humanClub_600a50, withMemScope, withMemScopeGen } from './cmWageGame';
-import { DAY_AT, drain, SLICE_STATS, dayBeat, dayStep, type DayGen } from './dayProgress';
+import { DAY_AT, DAY_PROGRESS, drain, SLICE_STATS, dayBeat, dayStep, dayTick, type DayGen } from './dayProgress';
 import { contractFlag_5445x0, value_840d80_impl, value_840d80_any, PV_DIRECT } from './cmSlEval';
 import { registerAskingPrice, askingForget } from './cmAskingPrice';
 import { cmStaffBudget } from './cmBudget';
@@ -3783,7 +3783,20 @@ export interface SlDueCtx {
 type SlDueHooks = { __cmSlDue?: (cx: SlDueCtx) => void; __cmSlDueGen?: (cx: SlDueCtx) => DayGen };
 /** `gen` = samme behandling som generator (yield mellem buddene – telefonernes hovedtråd, dayProgress.ts) */
 export function setSlDue(f: (cx: SlDueCtx) => void, gen?: (cx: SlDueCtx) => DayGen): void { const h = globalThis as SlDueHooks; h.__cmSlDue = f; h.__cmSlDueGen = gen; }
-function* dueHook(cx: SlDueCtx): DayGen { const h = globalThis as SlDueHooks; if (h.__cmSlDueGen) yield* h.__cmSlDueGen(cx); else h.__cmSlDue?.(cx); }
+function* dueHook(cx: SlDueCtx): DayGen {
+  const h = globalThis as SlDueHooks;
+  if (!h.__cmSlDueGen) { h.__cmSlDue?.(cx); return; }
+  const due = h.__cmSlDueGen(cx);
+  if (!DAY_PROGRESS.step) { yield* due; return; }
+  // Kun ved et nyt yield fra budbehandlingen. Et fastlåst bud skal stadig udløse
+  // vagten; en lang række bud må ikke ligne 120 s tavshed. Bevar klubtælleren.
+  let last = now();
+  for (const part of due) {
+    const t = now();
+    if (t - last >= 1000) { last = t; dayTick(); dayStep('sl.due'); }
+    yield part;
+  }
+}
 
 /** menneskets lejebud, når ønskelisterne ikke kører (SL_ON slået fra – fx under vitest): en hukommelse til lejligheden (buildSlMem) for
  *  sælgerens svar 0x84af00 og svartiden 0x8cc5b0 – de samme funktioner som dagens behandling */
