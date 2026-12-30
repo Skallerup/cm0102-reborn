@@ -49,6 +49,16 @@ export class SavePhaseError extends Error {
 
 const chunkKey = (id: string, gen: string, i: number) => `savec:${id}:${gen}:${i}`;
 
+// Bidder skrives før manifestet. Genbrug af en nøgle ville overskrive det
+// forrige gem, selv hvis det nye gem afvises. Tælleren adskiller forsøg
+// i samme fane/arbejder, det tilfældige id adskiller faner og arbejdere.
+let writeSeq = 0;
+function nextGeneration(): string {
+  const nonce = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2).padEnd(4, '0');
+  // Ældre faner fjerner fire tegn og læser base 36 frem til første '-'.
+  return `${Date.now().toString(36)}-${(++writeSeq).toString(36)}-${nonce}`;
+}
+
 /** Skriv et gemt spil (blob er allerede serialiseret og komprimeret FØR første transaktion åbnes) + metadata. Kvotefejl kastes uændret, andre som SavePhaseError. */
 export function writeSave(id: string, blob: SaveData, meta: unknown, st?: UseStore, rotate?: PrevRotate, current?: CanWrite): Promise<void> {
   // (23/11) to gem af samme spil på én gang (autogem + Save/skyen) må ikke flettes: det seneste manifest kunne pege på bidder, som det andet gems
@@ -143,7 +153,7 @@ async function writeGen(id: string, blob: SaveData, meta: unknown, st: UseStore 
   let i = 0;
   let retired: SaveManifest | undefined;
   let cancelled = false;
-  const gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const gen = nextGeneration();
   const size = dataSize(blob);
   const cs = small ? SMALL_CHUNK_BYTES : CHUNK_BYTES;
   const n = Math.max(1, Math.ceil(size / cs));
@@ -220,8 +230,12 @@ async function delKeys(ks: string[], st?: UseStore) {
   }
 }
 
-/** en generations alder: gen = Date.now() i base 36 + 4 tilfældige tegn */
-const genAge = (gen: string) => { const t = parseInt(gen.slice(0, -4), 36); return Number.isFinite(t) ? Date.now() - t : Infinity; };
+/** Tid i base 36 før første bindestreg, i ældre gem før de sidste fire tegn. */
+function genAge(gen: string): number {
+  const sep = gen.indexOf('-');
+  const t = parseInt(gen.slice(0, sep < 0 ? -4 : sep), 36);
+  return Number.isFinite(t) ? Date.now() - t : Infinity;
+}
 /** Bidder yngre end dette ryddes aldrig af sweepSaveChunks: et gem kan være i gang (også i spilstartens arbejder, som skriver manifestet til sidst) */
 export const SWEEP_MIN_AGE_MS = 10 * 60_000;
 

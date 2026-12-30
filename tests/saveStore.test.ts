@@ -190,6 +190,44 @@ describe('saveStore', () => {
     expect(db.m.get('meta:g')).toEqual({ v: 'b' });
     expect(chunksOf('g')).toBe(2);
   });
+  it.each(['rotation', 'afvist', 'skrivefejl'])('samme tid og tilfældige suffiks: %s må ikke overskrive det bekræftede gem', async mode => {
+    vi.spyOn(Date, 'now').mockReturnValue(1798590600000);
+    vi.spyOn(Math, 'random').mockReturnValue(0.123456);
+    vi.stubGlobal('crypto', mode === 'afvist' ? undefined : { randomUUID: () => 'samme-id' });
+    try {
+      await writeSave('g', new Blob(['A']), { seq: 1 });
+      if (mode === 'skrivefejl') db.failOn = key => key === 'save:g' ? new Error('aborted') : undefined;
+      const second = writeSave('g', new Blob(['B']), { seq: 2 }, undefined, () => true,
+        commit => !commit || mode !== 'afvist');
+      if (mode === 'skrivefejl') await expect(second).rejects.toMatchObject({ phase: 'commit' });
+      else await second;
+      const rotated = mode === 'rotation';
+      expect(db.m.get('meta:g')).toMatchObject({ seq: rotated ? 2 : 1 });
+      expect(await (await readSaveBlob('g'))?.text()).toBe(rotated ? 'B' : 'A');
+      expect(await (await readSaveBlob('g~prev'))?.text()).toBe(rotated ? 'A' : undefined);
+      expect(await sweepSaveChunks(false)).toMatchObject({ gens: rotated ? 2 : 1, orphans: 0 });
+    } finally { vi.unstubAllGlobals(); vi.restoreAllMocks(); }
+  });
+  it('ny og gammel generation følger samme ti minutters frist, også når en gammel backup er i brug', async () => {
+    const now = 1798590600000, old = now.toString(36) + 'abcd';
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      db.m.set('save:g', { v: 2, gen: old, n: 1, size: 3 });
+      db.m.set('meta:g', { seq: 1 });
+      db.m.set(`savec:g:${old}:0`, bytes(3).buffer);
+      await writeSave('g', [bytes(4)], { seq: 2 }, undefined, () => true);
+      const gen = (db.m.get('save:g') as { gen: string }).gen;
+      // Ældre faner læser stadig tidspunktet sådan.
+      expect(parseInt(gen.slice(0, -4), 36)).toBe(now);
+      for (const key of [gen, old]) db.m.set(`savec:gone:${key}:0`, bytes(2).buffer);
+      clock.mockReturnValue(now + SWEEP_MIN_AGE_MS);
+      expect((await sweepSaveChunks()).swept).toBe(0);
+      clock.mockReturnValue(now + SWEEP_MIN_AGE_MS + 1);
+      expect((await sweepSaveChunks()).swept).toBe(2);
+      await same(await readSaveBlob('g'), bytes(4));
+      await same(await readSaveBlob('g~prev'), bytes(3));
+    } finally { clock.mockRestore(); }
+  });
   it('en anden fanes første bid bevares, mens denne fane gemmer og skifter backup', async () => {
     const save = (v: string) => writeSave('g', new Blob([v]), { v }, undefined, () => true);
     await save('før');
