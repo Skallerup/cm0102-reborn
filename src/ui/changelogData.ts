@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.247',
+    date: '2026-12-30',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "To hurtige gem kunne i sjældne tilfælde dele lagerplads og beskadige den lokale sikkerhedskopi. Hvert gemmeforsøg får nu sin egen nøgle.", en: "In rare cases, two quick saves could share a storage key and damage the local backup. Each save attempt now gets its own key." },
+    ],
+  },
+  {
     version: '0.48.246',
     date: '2026-12-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
