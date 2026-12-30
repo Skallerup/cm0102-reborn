@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-30 – Skudt live (v0.48.253): Fortsæt: Meld sl.due ved faktisk fremdrift i forfaldne bud højst én gang pr. sekund. Styret ur: 73 s uden falsk advarsel og 150 s uden fejlafbrydelse. Reel tavshed stopper stadig efter 120 s. Samme budresultat og talrække.
 - 2026-12-30 – Skudt live (v0.48.252): Hjælpetekst (#67): fjern den fejlagtige påstand om, at alle tilvalg kun ændrer visningen. Rettet på ti sprog. Eksisterende valg afprøvet i syntetisk 2026/27-kamp med genåbning (3/5 → 5/9 → 3/5).
 - 2026-12-30 – Skudt live (v0.48.251): Europæisk tilmelding (#66): nulstil cmEuroRegOn sammen med spillerlisten i juni, og se bort fra et gammelt flag i gem frem til første tilmelding i august. Bekræftet med begge CL-kvalifikationskampe og efterfølgende tilmelding af 25 spillere.
 - 2026-12-30 – Skudt live (v0.48.250): Fortsæt: Skeln syv trin fra opbygning til forfaldne bud uden klub-id. Bevar sluttælleren i afbrydelsessporet. Styret ur: 62 s-advarsel og 120 s-stop uden genkørsel. Samme dagsaftryk c2b340d731d9.
