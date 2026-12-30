@@ -234,6 +234,28 @@ it.each(['kopi', 'gzip', 'spilskift'])('Fortsæt-sporet skelner modtagelse, over
   expect(ls.has('cm0102.running')).toBe(false);
 });
 
+it('klubtælleren bevarer transfertrinnet ved 120 s tavshed og kun brøkdelen går til bjælken', async () => {
+  const w = silentWorker();
+  const { runDays, GameRunError } = await import('../src/ui/dayRunner');
+  vi.useFakeTimers();
+  const date = '2004-05-13', before = state.game, onFrac = vi.fn(), onProgress = vi.fn();
+  const result = runDays({ maxDays: 1, onFrac, onProgress }).catch(e => e);
+  await vi.advanceTimersByTimeAsync(1);
+  w.reply({ type: 'progress', date, frac: 0, step: 'sl.clubs' });
+  w.reply({ type: 'progress', date, frac: 0.54, phase: 'transfers', i: 64, n: 128 });
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(w.terminate).not.toHaveBeenCalled(); // første kontrol ved 100 ms
+  await vi.advanceTimersByTimeAsync(100);
+  const err = await result;
+  expect(err).toBeInstanceOf(GameRunError);
+  expect(err).toMatchObject({ date, message: 'dayWorker: no progress for 120 s (sl.clubs)' });
+  expect(onFrac.mock.calls).toEqual([[date, 0.54, 'transfers', 64, 128]]);
+  expect(onProgress).not.toHaveBeenCalled();
+  expect(state.game).toBe(before);
+  expect(w.terminate).toHaveBeenCalledOnce();
+  expect(run).not.toHaveBeenCalled();
+});
+
 it('tavs arbejder: giv spillet tilbage før en ny kørsel, kassér et forsinket svar og regn ikke dagen om automatisk', async () => {
   const w = silentWorker();
   const { runDays, GameRunError } = await import('../src/ui/dayRunner');

@@ -4,7 +4,7 @@ const sent: string[] = [];
 vi.mock('../src/online/errors', () => ({ reportError: (e: Error) => { sent.push(e.message); } }));
 const { stallWatch, resetStallReports, STALL_PAGE_MAX, STALL_GAP_MS, notePageHidden } = await import('../src/ui/dayRunner');
 
-import { dayBeat, dayProg, DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
+import { dayBeat, dayProg, dayStep, DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
 describe('dayBeat (fremdrift pr. spiller under contractManager)', () => {
   it('bjælken stiger jævnt, trinnets navn bevares, og hænge-vagten ser liv', () => {
     const seen: [number, string, number | undefined, number | undefined][] = [];
@@ -28,6 +28,26 @@ describe('dayBeat (fremdrift pr. spiller under contractManager)', () => {
 });
 describe('stallWatch', () => {
   beforeEach(() => { sent.length = 0; resetStallReports(); });
+  it('genoptager et lokalt klubtrin efter et undertrin uden at sende klubbens id', () => {
+    const steps: string[] = [];
+    DAY_PROGRESS.step = s => steps.push(s);
+    const prev = SLICE_STATS.phase;
+    try {
+      dayStep('sl.bids 315');
+      expect(SLICE_STATS.phase).toBe('sl.bids 315');
+      expect(steps).toEqual(['sl.clubs']);
+    } finally { DAY_PROGRESS.step = undefined; SLICE_STATS.phase = prev; }
+  });
+  it('skelner lokalt mellem klubber, men sender kun trinnet efter 62 s uden fremdrift', () => {
+    let t = 0, step = 'sl.club 314';
+    const wd = stallWatch(() => step, () => '2004-05-07', () => t);
+    wd.check();
+    t = 40_000; step = 'sl.club 315'; wd.check();
+    t = 80_000; wd.check();
+    t = 101_000; wd.check();
+    t = 102_000; step = 'sl.bids 315'; wd.check();
+    expect(sent).toEqual(['ContinueStalled: sl.clubs 2004-05-07 62s']);
+  });
   it('64 sekunder fordelt på 32 kampe er fremdrift, men én fastlåst kamp meldes stadig', () => {
     let t = 0;
     const watch = () => stallWatch(() => SLICE_STATS.phase, () => '2001-10-13', () => t, () => SLICE_STATS.beat);

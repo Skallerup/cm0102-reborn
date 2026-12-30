@@ -16,7 +16,7 @@ import { getLang } from '../i18n';
 import { rng } from '../game/rng';
 import type { DayIn, DayOut, RunOpts } from './dayWorker';
 import type { GameState } from '../game/types';
-import { DAY_PROGRESS, type DayPhase } from '../game/dayProgress';
+import { DAY_PROGRESS, reportStep, type DayPhase } from '../game/dayProgress';
 import { adoptDayGame, autosaveNow, flushAutosave, savingNow } from '../game/save';
 import { releaseDayMem } from '../game/dayMem';
 import { limitPagePool } from '../game/cmMem';
@@ -54,7 +54,7 @@ export function stallWatch(getStep: () => string, getDate: () => string, now: ()
     stalled = false;
     if (sent || stallReports >= STALL_PAGE_MAX) return;
     sent = true; stallReports++;
-    reportError(new Error(`ContinueStalled: ${step || '?'} ${date} ${Math.round((now() - last) / 1000)}s${open ? '+' : ''}`));
+    reportError(new Error(`ContinueStalled: ${reportStep(step) || '?'} ${date} ${Math.round((now() - last) / 1000)}s${open ? '+' : ''}`));
   };
   const check = () => {
     const t = now(), gap = t - prev;
@@ -384,7 +384,11 @@ function inWorker(opts: Opts, changed: () => boolean): Promise<DayResult> {
       if (m.type === 'save') return;
       if (m.type === 'progress') {
         if (changed()) return;
-        wDate = m.date; wBeat++; if (m.step) { wStep = m.step; noteContinueStep(m.step); return; } if (m.phase && !(m.phase === 'contracts' && m.n)) wStep = m.phase;
+        wDate = m.date; wBeat++;
+        if (m.step) { wStep = m.step; noteContinueStep(m.step); return; }
+        // Tælleren flytter bjælken uden at overskrive det mere præcise trin.
+        const counting = m.n && (m.phase === 'contracts' || (m.phase === 'transfers' && wStep === 'sl.clubs'));
+        if (m.phase && !counting) wStep = m.phase;
         if (m.frac >= 1) onProgress?.(m.date);
         else onFrac?.(m.date, m.frac, m.phase, m.i, m.n);
         return;

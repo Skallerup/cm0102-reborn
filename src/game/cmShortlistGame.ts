@@ -3674,9 +3674,9 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
   gate: (e: PlanEntry, rand: (n: number) => number, bids: number) => boolean, freeQueue?: () => void): DayGen {
   if (!cmShortlistOn(g) || !g.cmPlan) return;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0, c0 = cpuNow();
-  SLICE_STATS.phase = 'sl.build';
+  dayStep('sl.build');
   const S = yield* buildSlMemGen(g);
-  SLICE_STATS.phase = 'sl.order';
+  dayStep('sl.order');
   yield;
   // 0x5cdab0: 0x53db40(0) – [0xae2d1c] efter omdømmet (før klubløkken)
   clubOrderDaily(g);
@@ -3686,6 +3686,8 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
   let tt = now();
   const off = bidDay(g);
   const clubs = dailyLoopClubs(g), prog = SL_PROGRESS.cb;
+  // Kun ét trin til arbejderen for hele løkken. De enkelte klubber navngives kun lokalt.
+  dayStep('sl.clubs');
   // (hastighed, 25/11) trupplanens stabshale og stabens mål (cmStaffMove.ts staffTail/staffSearch) deler personlisten, kandidaterne og spejderne for
   // hele klubløkken (cmBoardGame.ts withSharedPersons) – før byggede hver klub sit eget boardEnv med alle personer (sorteret stab) og sine egne
   // kandidater (~12 % af dagen); en fyring i halen (cmStaffMove.ts fireStaff) kasserer kandidaterne og spejderne
@@ -3709,19 +3711,19 @@ export function* cmShortlistDailyGen(g: GameState, planClub: (cid: number) => { 
     if (!humanClub0(g, c.id)) makeBids(S, c.id, off);
     tt = tick('d.bids', tt);
   } })()));
-  SLICE_STATS.phase = 'sl.finish';
   dayBeat(DAY_AT.clubs, DAY_AT.bids, clubs.length, clubs.length, 'transfers');
+  dayStep('sl.finish');
   SL_DIAG.end?.(S);
   const ev = finishSl(S);
   SL_STATS.days++; SL_STATS.bids += ev.filter((x) => x.kind === 'bid').length;
   if (t0) SL_STATS.ms += performance.now() - t0;
   SL_STATS.cpuMs += cpuNow() - c0;
   tt = now();
-  SLICE_STATS.phase = 'sl.apply';
+  dayStep('sl.apply');
   applyHook(ev);
   // 0x8c5880 @0x8c599c: køen af frie transfers 0x8c18c0 (cmSquadPlanGame.ts cmFreeQueue) før de forfaldne bud @0x8c5a2f
-  freeQueue?.();
-  SLICE_STATS.phase = 'sl.due';
+  if (freeQueue) { dayStep('sl.free'); freeQueue(); }
+  dayStep('sl.due');
   // TRANSFER_MANAGER::daily_update 0x8c5880 → process_due_offer 0x8c63a0: de computer → computer-bud, hvis tid er kommet (også dagens med 0 dage)
   DUE_S = S;
   try { yield* dueHook({

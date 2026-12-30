@@ -6,6 +6,7 @@ vi.mock('../src/online/errors', () => ({ reportError: (e: Error) => { reported.p
 import { createGame, type WorldData } from '../src/game/newgame';
 import { gs } from '../src/game/state';
 import { runUntil } from '../src/game/sim';
+import { SL_ON } from '../src/game/cmShortlistGame';
 import { DAY_PROGRESS, SLICE_STATS } from '../src/game/dayProgress';
 import { stallWatch, resetStallReports } from '../src/ui/dayRunner';
 
@@ -15,20 +16,31 @@ describe('dayStep', () => {
     const eng = world.nations.findIndex((n) => n.name === 'England');
     const mu = world.clubs.find((c) => c[1] === 'Manchester United')![0];
     createGame(world, { managerName: 'T', managerNation: eng, clubId: mu, activeNations: [eng], lang: 'en', masking: true, seed: 5, mode: 'authentic' });
-    const steps: string[] = [];
-    DAY_PROGRESS.step = (s) => steps.push(s);
+    const steps: string[] = [], transfers: string[] = [];
+    DAY_PROGRESS.step = (s) => {
+      steps.push(s);
+      if (s.startsWith('sl.')) transfers.push(s);
+    };
     // (9/12, "ContinueStalled: contracts 2001-09-01 70s") spillerløkken i 'contracts' (cmContractDailyGen) giver fremdrift undervejs
     const beats: number[] = [];
     const days = new Map<string, number[]>();
-    DAY_PROGRESS.cb = (f, ph, _i, n) => {
+    DAY_PROGRESS.cb = (f, ph, i, n) => {
+      if (ph === 'transfers' && !n) transfers.push('start');
+      if (ph === 'transfers' && n && i === n) transfers.push('alle klubber');
       if (ph === 'contracts' && n) beats.push(f);
       const date = gs().date;
       if (!days.has(date)) days.set(date, []);
       days.get(date)!.push(f);
     };
     const start = gs().date;
-    try { await runUntil({ autoPlay: true, maxDays: 2 }); } finally { DAY_PROGRESS.step = undefined; DAY_PROGRESS.cb = undefined; }
+    const prev = SL_ON.on;
+    SL_ON.on = true; // ønskelisterne er ellers slået fra under Vitest
+    try { await runUntil({ autoPlay: true, maxDays: 2 }); }
+    finally { SL_ON.on = prev; DAY_PROGRESS.step = undefined; DAY_PROGRESS.cb = undefined; }
     expect(beats.length).toBeGreaterThan(10);
+    const phases = ['start', 'sl.build', 'sl.order', 'sl.clubs', 'alle klubber', 'sl.finish', 'sl.apply', 'sl.free', 'sl.due'];
+    expect(transfers).toContain('start');
+    expect(transfers).toEqual(transfers.filter(s => s === 'start').flatMap(() => phases));
     for (const [date, points] of days) {
       expect(points, date).toEqual([...points].sort((a, b) => a - b));
       expect(points.at(-1)).toBeLessThan(1); // 100 % er arbejderens besked om en færdig dag

@@ -162,7 +162,9 @@ export function noteContinueDay(date: string, frac = 1, phase?: string, i?: numb
 export function noteContinueStep(step: string): void {
   if (!cur) return;
   const saving = step === 'autosave' || cur.ph === 'autosave';
-  cur.ph = step;
+  // Buddene følger lige efter den sidste klub. Bevar tælleren i sporet indtil næste fase.
+  const clubs = step.startsWith('sl.') && cur.ph?.match(/^(?:transfers|sl\.\w+)( \d+\/\d+)$/);
+  cur.ph = clubs ? step + clubs[1] : step;
   // Overdragelse og ventetid på lager kan komme lige efter dagsskiftet.
   progress(saving || step.startsWith('handoff.'));
 }

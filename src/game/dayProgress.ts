@@ -10,8 +10,11 @@ export const dayProg = (frac: number, phase: DayPhase, i?: number, n?: number): 
   if (phase === 'matches' && i !== undefined) SLICE_STATS.beat++;
   DAY_PROGRESS.cb?.(frac, phase, i, n);
 };
+/** Klubskift tæller lokalt som fremdrift. Send ikke klubbens id med i en rapport eller ved genoptagelse af et trin. */
+export const reportStep = (name: string): string =>
+  name.startsWith('sl.club ') || name.startsWith('sl.bids ') ? 'sl.clubs' : name;
 /** (6/12, Continue-hæng) finere trin inden for en fase: kun en tekst i SLICE_STATS.phase (+ en valgfri melding fra arbejderen) – rører hverken spillet eller tilfældighederne */
-export const dayStep = (name: string): void => { SLICE_STATS.phase = name; DAY_PROGRESS.step?.(name); };
+export const dayStep = (name: string): void => { SLICE_STATS.phase = name; DAY_PROGRESS.step?.(reportStep(name)); };
 /** målinger (sim.ts sliceDay): dagens længste trin mellem to yield (ms) og fasen, det sluttede i */
 export const SLICE_STATS = { phase: '' as string, maxMs: 0, maxAt: '', beat: 0 };
 /** (7/12, ContinueStalled: contractManager) fremdrift inden for et langt trin (pr. spiller): bjælken rykker (frac fra..til, tæller i/n som 'contracts'), og

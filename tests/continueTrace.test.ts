@@ -16,6 +16,20 @@ import { continueRunning, endContinue, markContinue, noteContinueDay, noteContin
 
 describe('continueTrace', () => {
   beforeEach(() => { endContinue(); h.ls.clear(); });
+  it('bevarer sluttælleren sammen med det sidste transfertrin, hvis siden forlades under buddene', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    try {
+      markContinue('2004-05-24', true);
+      noteContinueSaved('2004-05-24');
+      now.mockReturnValue(274_000);
+      noteContinueDay('2004-05-25', 0.61, 'transfers', 9573, 9573);
+      for (const step of ['sl.finish', 'sl.apply', 'sl.free', 'sl.due']) noteContinueStep(step);
+      now.mockReturnValue(300_000); h.fire('pagehide');
+      const text = readContinueInterrupted(301_000)?.text;
+      expect(text).toContain('0 days done (at 2004-05-24 +61%), saved 2004-05-24');
+      expect(text).toContain('last progress at 174 s (sl.due 9573/9573), pagehide at 200 s');
+    } finally { now.mockRestore(); }
+  });
   it.each(['daily', 'daily.players'])('første svar %s tæller straks uden at forsinke næste stikprøve', phase => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
     try {
