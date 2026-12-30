@@ -31,6 +31,12 @@ export function isBlobWriteError(e: unknown): boolean {
   if (x.name === 'SavePhaseError' && x.cause !== undefined && x.cause !== null && isBlobWriteError(x.cause)) return true;
   return /failed to write blobs?|\bIO ?error\b/i.test(String(x.message ?? '')) || isIdbInternalError(e);
 }
+/** Chrome bruger også UnknownError, når browseren nægter adgang. Mindre bidder og pladsoprydning hjælper ikke her. */
+function isAccessDenied(e: unknown): boolean {
+  const x = e as { name?: string; message?: string; cause?: unknown } | null;
+  if (x?.name === 'SavePhaseError') return isAccessDenied(x.cause);
+  return x?.name === 'UnknownError' && /denied permission to access the database\b/i.test(x.message ?? '');
+}
 /** (Windows/Chrome 10/12 "UnknownError Internal error", også navigator.storage.estimate fejler) Chromes IndexedDB-backend for oprindelsen (LevelDB) er i stykker:
  *  hverken fuld disk eller blob-fil. Også pakket i SavePhaseError. IO-fejl (29/11 "Connection is closing because of: IO error") er en anden besked og ikke med her. */
 export function isIdbInternalError(e: unknown): boolean {
@@ -38,11 +44,11 @@ export function isIdbInternalError(e: unknown): boolean {
   if (!x || typeof x !== 'object') return false;
   if (x.name === 'SavePhaseError' && x.cause !== undefined && x.cause !== null) return isIdbInternalError(x.cause);
   const msg = String(x.message ?? '');
-  if (/\bIO ?error\b|failed to write blobs?/i.test(msg)) return false;
+  if (isAccessDenied(e) || /\bIO ?error\b|failed to write blobs?/i.test(msg)) return false;
   return x.name === 'UnknownError' || /internal error|connection is closing/i.test(msg);
 }
-/** fuld disk/kvote eller en lagerfil, der ikke kan skrives – spilleren skal frigøre plads/eksportere; et nyt forsøg hjælper ikke */
-export const isStorageProblem = (e: unknown): boolean => isQuotaError(e) || isBlobWriteError(e);
+/** Fuld disk/kvote, afvist adgang eller en lagerfil, der ikke kan skrives. Bevar nødgem og pausen i autogem. */
+export const isStorageProblem = (e: unknown): boolean => isQuotaError(e) || isAccessDenied(e) || isBlobWriteError(e);
 
 /** Nødgem, når et gemt spil ikke kan skrives: cloud() starter skygemmet (true = logget ind og i gang), download() gemmer spillet som fil */
 export interface SaveRescue { cloud: () => boolean; download: () => void }
@@ -58,20 +64,23 @@ export function resetStorageGuard() { warned = false; reported = false; failWarn
 
 /** Vis beskeden (højst én gang, indtil et gem lykkes; et manuelt gem viser den altid) og meld fejlen til admin (højst én gang pr. session). Kaster aldrig. */
 export async function handleStorageFull(e: unknown, manual: boolean, rescue?: SaveRescue, what = 'save'): Promise<void> {
+  const denied = isAccessDenied(e);
+  const kind = denied ? 'SaveAccessDenied' : isQuotaError(e) ? 'QuotaExceededError'
+    : isIdbInternalError(e) ? 'SaveIdbBroken' : isBlobWriteError(e) ? 'SaveIOError' : 'SaveFailed';
   if (!reported) {
     reported = true;
     try {
       const { reportError } = await import('../online/errors');
       const { saveStoreDiagText, usingSmallChunks } = await import('./saveStore');
       // (5/12) også kvotefejlen med diagnosen (brugt/kvote, gemte spil, bidder) – før kom den rå QuotaExceededError uden spor af, hvad der fyldte
-      const msg = isQuotaError(e) ? new Error(`QuotaExceededError: ${describeStorageError(e)} | ${await storageDiag({ op: what, small: usingSmallChunks() })} ${await saveStoreDiagText()}`)
-        : new Error(`${isIdbInternalError(e) ? 'SaveIdbBroken' : isBlobWriteError(e) ? 'SaveIOError' : 'SaveFailed'}: ${describeStorageError(e)} | ${await storageDiag({ op: what, small: usingSmallChunks() })} ${await saveStoreDiagText()}`);
-      reportError(msg);
+      reportError(new Error(`${kind}: ${describeStorageError(e)} | ${await storageDiag({ op: what, small: usingSmallChunks() })} ${await saveStoreDiagText()}`));
     } catch { /* ignorér */ }
   }
   const show = !warned || manual;
   warned = true;
-  await notifyRescue(t(isQuotaError(e) ? 'storage.full' : isIdbInternalError(e) ? 'storage.idbBroken' : 'storage.ioError'), show, rescue);
+  const text = denied ? t('storage.accessDenied', { first: rescue ? t('storage.exportFirst') + ' ' : '' })
+    : t(kind === 'QuotaExceededError' ? 'storage.full' : kind === 'SaveIdbBroken' ? 'storage.idbBroken' : 'storage.ioError');
+  await notifyRescue(text, show, rescue);
 }
 
 /** Nødgem + beskeden: skygemmet startes (også når beskeden ikke vises igen); vises beskeden, tilbydes Eksport (et klik = brugerhandling, så

@@ -491,6 +491,16 @@ describe('saveStore', () => {
   });
   // Windows/Chrome 24/11: "DataError Failed to write blobs (IOError)" – værdier over 64 KB lægges i en blob-fil, som ikke kunne skrives
   const blobErr = () => Object.assign(new Error('Failed to write blobs (IOError)'), { name: 'DataError' });
+  it('afvist adgang ændrer ikke bidstørrelsen og bevarer både gemmet og backuppen', async () => {
+    await writeSave('g', [bytes(32, 1)], { id: 'g', seq: 1 });
+    await writeSave('g', [bytes(32, 2)], { id: 'g', seq: 2 }, undefined, () => true);
+    const denied = new DOMException('The user denied permission to access the database.', 'UnknownError');
+    db.failOn = k => k.startsWith('savec:') ? denied : undefined;
+    await expect(writeSave('g', [bytes(32, 3)], { id: 'g', seq: 3 })).rejects.toMatchObject({ cause: denied });
+    await same(await readSaveBlob('g'), bytes(32, 2));
+    await same(await readSaveBlob('g~prev'), bytes(32, 1));
+    expect(usingSmallChunks()).toBe(false);
+  });
   // Windows/Chrome 10/12: "UnknownError Internal error." (LevelDB-backenden) – samme gem i små bidder på en ny forbindelse
   it('UnknownError Internal error: store bidder fejler, samme gem lykkes i små bidder', async () => {
     const a = bytes(CHUNK_BYTES + 777, 5);

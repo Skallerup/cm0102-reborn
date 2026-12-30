@@ -116,6 +116,21 @@ it.each([false,true])('intern IndexedDB-fejl to gange: kontrollér generationen 
   } finally { retry.delayMs = delay; }
 });
 
+it('afvist adgang er ikke en intern fejl: ét nyt opslag, ingen overskrivning og stadig nødgem', async () => {
+  setGame(game());
+  const delay = retry.delayMs;
+  retry.delayMs = 0;
+  const cloud = vi.fn(() => true);
+  setCloudHook(cloud);
+  db.read.mockRejectedValue(new DOMException('The user denied permission to access the database.', 'UnknownError'));
+  try { await expect(saveGame({ cloud: true })).rejects.toBeInstanceOf(StorageFullError); }
+  finally { retry.delayMs = delay; }
+  expect(db.write).not.toHaveBeenCalled();
+  expect(cloud).toHaveBeenCalledOnce();
+  expect(db.read).toHaveBeenLastCalledWith('meta:g', 'fresh');
+  expect(db.read).toHaveBeenCalledTimes(2);
+});
+
 it('gentagen åbningsfejl afviser overskrivning, men tilbyder stadig nødgem', async () => {
   setGame(game());
   const delay = retry.delayMs;

@@ -171,6 +171,25 @@ describe('UnknownError Internal error (Windows/Chrome 10/12: IndexedDB-backenden
     expect(isIdbInternalError(null)).toBe(false);
     expect(isStorageProblem(phase())).toBe(true);
   });
+  it.each([false, true])('afvist databaseadgang: tilbyd eksport før ændring af tilladelser (pakket: %s)', async wrapped => {
+    const denied = new DOMException('The user denied permission to access the database.', 'UnknownError');
+    const error = wrapped ? Object.assign(new Error('phase=commit'), { name: 'SavePhaseError', cause: denied }) : denied;
+    const download = vi.fn();
+    await expect(guardWrite(async () => { throw error; }, true, { cloud: () => false, download })).rejects.toBeInstanceOf(StorageFullError);
+    expect(download).toHaveBeenCalledOnce();
+    const text = String((confirm.mock.calls[0] as unknown[])[0]);
+    expect(text).toMatch(/blocked.*Export.*Allow.*site data/s);
+    expect(text).not.toMatch(/restart|disk space|damaged|cloud save/i);
+    expect(String(vi.mocked(reportError).mock.calls[0][0])).toContain('SaveAccessDenied:');
+  });
+  it('afvist adgang uden nødgem henviser ikke til en eksportknap', async () => {
+    const denied = new DOMException('The user denied permission to access the database.', 'UnknownError');
+    await expect(guardWrite(async () => { throw denied; }, true, undefined, 'idb:restore')).rejects.toBeInstanceOf(StorageFullError);
+    expect(confirm).not.toHaveBeenCalled();
+    const text = String((notice.mock.calls[0] as unknown[])[0]);
+    expect(text).toContain('Allow site data');
+    expect(text).not.toMatch(/Export|\{first\}/);
+  });
   it('genforsøg på ny forbindelse, så StorageFullError med beskeden om genstart + Eksport; spillet bliver i hukommelsen; meldes som SaveIdbBroken', async () => {
     const download = vi.fn();
     let n = 0;
