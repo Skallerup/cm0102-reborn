@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.254',
+    date: '2026-12-31',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når browseren nægter adgang til lokale gem, får du nu råd om at eksportere spillet, før du ændrer indstillinger eller lukker fanen.", en: "When your browser blocks local saves, the game now advises you to export your save before changing settings or closing the tab." },
+    ],
+  },
+  {
     version: '0.48.253',
     date: '2026-12-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
