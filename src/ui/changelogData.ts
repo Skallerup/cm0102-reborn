@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.246',
+    date: '2026-12-30',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Du kan nu gemme og genåbne et lokalt spil, efter du har tilføjet AI-managere. Hvis ingen klub er ledig, fortsætter du i solospillet.", en: "You can now save and reopen a local career after adding AI managers. If no club is available, your career stays in single-player mode." },
+    ],
+  },
+  {
     version: '0.48.245',
     date: '2026-12-30',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
