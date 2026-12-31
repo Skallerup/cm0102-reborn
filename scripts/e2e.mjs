@@ -1065,6 +1065,17 @@ async function run(look) {
     await go({ name: 'competitions' });
     if (await page.locator('.cx-league .cx-cup-q', { hasText: /^C$/ }).count()) throw new Error('statusbogstavet C står stadig, selv om status er 0xff');
   });
+  if (look === 'klassisk') await step('anden klubs trup: Sort By → Value (#69)', async () => {
+    await go({ name: 'club', id: other });
+    const squad = page.locator('.cx-sq');
+    await squad.locator('.cx-drop-btn', { hasText: /^Sort By/ }).click();
+    const count = await squad.locator('.cx-sq-name').count();
+    await page.locator('.cx-drop-pop button', { hasText: /^Value$/ }).click();
+    // Også når klubsiden tegnes igen, skal den vise truppen frem for General Info.
+    await gs(() => window.__cm.notify());
+    await squad.locator('.cx-sq-head', { hasText: /^Value$/ }).waitFor({ timeout: 5000 });
+    if (!count || await squad.locator('.cx-sq-name').count() !== count) throw new Error('truppen ændrede sig ved sortering efter værdi');
+  });
   if (look === 'klassisk') await step('anden klubs taktik (Tactics ▸)', async () => {
     const other = await gs(() => { const g = window.__cm.gs(); return Object.values(g.clubs).find((c) => c.id !== g.userClub && c.league === g.clubs[g.userClub].league).id; });
     await go({ name: 'club', id: other });

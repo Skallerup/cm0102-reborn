@@ -372,7 +372,8 @@ export function ClassicFirstSquad({ reserves = false, cid, pick }: { reserves?: 
   if (reserves && !other && !g.resTactic) g.resTactic = rsvDefaultTactic(g, g.userClub);
   const tac = other ? aiTactic(cid!) : reserves ? g.resTactic! : g.tactic!;
   const orig = authentic();
-  const [view, changeView] = useRouteState('cview', 'trad');
+  // På en anden klubs side styrer cview selve klubfanen. Sort By må kun skifte truppens visning.
+  const [view, changeView] = useRouteState(other && !pick ? 'clubSquadView' : 'cview', 'trad');
   const [attrSort, setAttrSort] = useRouteState<{ key: string; desc: boolean } | null>('sqAttrSort', null);
   const setView = (next: string) => { if (next !== view) setAttrSort(null); changeView(next); };
   const [sqnMissing] = useRouteState('sqnMissing', 0);
