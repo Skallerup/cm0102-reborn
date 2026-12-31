@@ -8,7 +8,7 @@ import { gs, squad } from '../../game/state';
 import { POSITIONS, type Player } from '../../game/types';
 import { t } from '../../i18n';
 import { PlayerLink, posStr } from '../components';
-import { askConfirm } from '../confirm';
+import { askConfirm, askNotice } from '../confirm';
 import { useGame, useNav } from '../core';
 import { coarse } from './runs';
 import { rebornOn } from '../reborn';
@@ -68,23 +68,30 @@ export function ClassicSquadNumbers({ onClose, missing = false }: { onClose?: ()
   const others = only ? all.filter((p) => !only.has(p.id) && p.number) : [];
   // 0x475520 (0x478d87): skærmen opdaterer træningen 0x8b1750 for hver spiller i listen med spillerpost (før kampen kun kamptruppen)
   useViewTraining(players.map((p) => p.id), 0x478d87);
-  const initial = () => Object.fromEntries(players.map((p) => [p.id, p.number ?? 0])) as Record<number, number>;
-  // CM 01/02 foreslår selv et nummer til hver, der mangler (målmænd 1/13, øvrige over 20 – Auto)
-  const suggest = (cur: Record<number, number>) => {
-    const next = { ...cur };
-    const used = new Set([...Object.values(next).filter(Boolean), ...others.map((p) => p.number!)]);
+  // Klubskifter kan efterlade dubletter. Reservér først alle gyldige numre, så et forslag
+  // ikke tager en senere spillers nummer. Kun kladden ændres, indtil Submit lykkes.
+  const suggest = (cur: Record<number, number>, fillBlanks: boolean) => {
+    const next: Record<number, number> = {};
+    const used = new Set(others.map((p) => p.number!));
     for (const p of players) {
-      if (next[p.id]) continue;
+      const n = cur[p.id];
+      next[p.id] = Number.isInteger(n) && n >= 1 && n <= 99 && !used.has(n) ? n : 0;
+      if (next[p.id]) used.add(n);
+    }
+    for (const p of players) {
+      if (next[p.id] || (!fillBlanks && !cur[p.id])) continue;
       const n = Array.from({ length: 99 }, (_, i) => i + 1).find((k) => !used.has(k) && (p.pos[0] >= 15 ? k === 1 || k === 13 || k > 20 : k > 1));
       if (n) { next[p.id] = n; used.add(n); }
     }
     return next;
   };
-  const [nums, setNums] = useState<Record<number, number>>(() => (only ? suggest(initial()) : initial()));
+  const initial = () => suggest(Object.fromEntries(players.map((p) => [p.id, p.number ?? 0])), !!only);
+  const [nums, setNums] = useState(initial);
   const [picked, setPicked] = useState<number | null>(null);
   const holder = (n: number) => players.find((p) => nums[p.id] === n);
   const lockedN = (n: number) => others.some((p) => p.number === n);
   const assign = (pid: number, n: number) => setNums((cur) => {
+    if (!Number.isInteger(n) || n < 1 || n > 99 || lockedN(n)) return cur;
     const next = { ...cur };
     for (const [id, v] of Object.entries(next)) if (v === n) next[Number(id)] = 0;
     next[pid] = n;
@@ -99,10 +106,13 @@ export function ClassicSquadNumbers({ onClose, missing = false }: { onClose?: ()
     if (picked !== null) { assign(pid, picked); setPicked(null); return; }
     setNums((cur) => ({ ...cur, [pid]: 0 }));
   };
-  const auto = () => setNums((cur) => suggest(cur));
+  const auto = () => setNums((cur) => suggest(cur, true));
   const submit = async () => {
     if (!(await askConfirm(t(only ? 'sqn.confirmChanges' : 'sqn.confirm'), { head: t('sqn.confirmHead') }))) return;
-    act({ t: 'squadNumbers', nums });
+    if (act({ t: 'squadNumbers', nums }) !== 'ok') {
+      await askNotice(t('mp.followFail'), { head: t('sqn.confirmHead') });
+      return;
+    }
     onClose?.();
     // før en kamp: videre til "Proceed to the match ?"
     const go = gs().pendingFixture;

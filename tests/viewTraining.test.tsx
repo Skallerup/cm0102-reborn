@@ -35,10 +35,52 @@ import { ClassicEuroSquad } from '../src/ui/screens/EuroSquad';
 import { CmTraining } from '../src/ui/screens/TrainingCm';
 import { humanLevels, newHumanSchedules, playerSlot } from '../src/game/cmTraining';
 import { trainingLoad } from '../src/game/cmFitness';
+import { newsDue } from '../src/ui/screens/newsRespond';
 
 const world = JSON.parse(readFileSync('public/data/world-original.json', 'utf8')) as WorldData;
 const eng = world.nations.findIndex((x) => x.name === 'England');
 const club = world.clubs.find((c) => c[1] === 'Wrexham')![0];
+
+describe('ClassicSquadNumbers – numre fra tidligere klubber', () => {
+  const draft = (missing = false) => {
+    const html = renderToString(createElement(ClassicSquadNumbers, { missing }));
+    return Object.fromEntries([...html.matchAll(/data-pid="(\d+)"[^>]*>(\d*)<\/span>/g)].map(([, id, n]) => [id, Number(n)]));
+  };
+
+  it('foreslår unikke numre uden at ændre truppen før Submit og frigiver Fortsæt', () => {
+    createGame(world, { managerName: 'T', managerNation: eng, clubId: club, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+    const g = gs(), ps = squad(club).filter(p => !p.reserves);
+    ps.forEach((p, i) => { p.number = [7, 7, 2, 100][i]; });
+    for (const n of g.news) n.read = true;
+    g.clubs[club].sqnDue = g.season;
+    g.news.unshift({ id: g.nextId.news++, date: g.date, read: true, cat: 'general', key: 'sqn.request', params: {} });
+    const nums = draft();
+    expect(Object.keys(nums)).toHaveLength(ps.length);
+    expect(ps.slice(0, 4).map(p => p.number)).toEqual([7, 7, 2, 100]);
+    expect(nums[ps[2].id]).toBe(2);
+    expect(nums[ps[4].id]).toBe(0);
+    expect(newsDue(g)?.key).toBe('sqn.request');
+    expect(act({ t: 'squadNumbers', nums })).toBe('ok');
+    expect(newsDue(g)).toBeUndefined();
+    const assigned = ps.map(p => p.number).filter(Boolean);
+    expect(assigned).toContain(7);
+    expect(new Set(assigned).size).toBe(4);
+  });
+
+  it('respekterer låste numre uden for kamptruppen, også når de kolliderer med en udtaget spiller', () => {
+    createGame(world, { managerName: 'T', managerNation: eng, clubId: club, activeNations: [eng], lang: 'en', masking: true, seed: 1, mode: 'authentic' });
+    const g = gs(), ps = squad(club).filter(p => !p.reserves);
+    g.tactic!.lineup = ps.slice(0, 11).map(p => p.id);
+    g.tactic!.bench = [];
+    ps.forEach((p, i) => { p.number = i === 0 || i === 11 ? 9 : undefined; });
+    const nums = draft(true);
+    expect(Object.keys(nums)).toHaveLength(11);
+    expect(Object.values(nums)).not.toContain(9);
+    expect(new Set(Object.values(nums)).size).toBe(11);
+    expect(act({ t: 'squadNumbers', nums })).toBe('ok');
+    expect(ps[11].number).toBe(9);
+  });
+});
 
 describe('viewPlayers (0x8b1750 ved visning)', () => {
   it('bringer de viste spilleres træning op til ugetælleren – én gang', () => {
