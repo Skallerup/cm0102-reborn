@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.255',
+    date: '2026-12-31',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Trøjenumre: Hvis to spillere har samme nummer efter et klubskifte, foreslår spillet et ledigt nummer, så du kan indsende listen og fortsætte sæsonen.", en: "Squad Numbers: If two players share a shirt number after a transfer, the game suggests a free number so you can submit the list and continue the season." },
+    ],
+  },
+  {
     version: '0.48.254',
     date: '2026-12-31',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
