@@ -63,22 +63,26 @@ export function discardedTab(): boolean {
   return typeof document !== 'undefined' && (document as Document & { wasDiscarded?: boolean }).wasDiscarded === true;
 }
 
-const get = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
-const put = (v: string | null) => { try { if (v === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch { /* ingen lagring */ } };
+const get = () => { try { return localStorage.getItem(KEY); } catch { return undefined; } };
+const clear = () => { try { localStorage.removeItem(KEY); } catch { /* ingen lagring */ } };
 
 let cur: ContinueTrace | null = null;
 let lastWrite = 0;
 let off: (() => void) | null = null;
 let release: (() => void) | undefined;
 let written: string | null = null;
-const storeTrace = () => {
+const storeTrace = (initial = false) => {
   if (!cur) return;
-  const stored = get();
-  if (written && stored && stored !== written) return;
-  written = JSON.stringify(cur);
-  put(written);
+  if (!initial) {
+    const stored = get();
+    if (stored !== null && stored !== written) return;
+  }
+  // Kun en vellykket skrivning skifter vores mærke. Ellers ligner det
+  // forrige mærke en anden fanes, og selv endContinue efterlader det.
+  const next = JSON.stringify(cur);
+  try { localStorage.setItem(KEY, next); written = next; } catch { /* behold sidste bekræftede mærke */ }
 };
-const write = () => { lastWrite = Date.now(); storeTrace(); };
+const write = (initial = false) => { lastWrite = Date.now(); storeTrace(initial); };
 
 function heapMB(): number | null {
   try {
@@ -102,7 +106,7 @@ export function markContinue(date: string, worker: boolean, why = '', version?: 
   const n = (typeof navigator === 'undefined' ? {} : navigator) as { deviceMemory?: number; userAgent?: string };
   const h = heapMB();
   cur = { t0: Date.now(), version, from: date, at: date, days: 0, worker, ...(why ? { why } : {}), frac: 0, saved: '', heap0: h, heapMax: h, hidden: 0, leave: 0, mem: n.deviceMemory ?? null, ua: /iPhone|iPad|iPod/.test(n.userAgent ?? '') ? 'ios' : /Android/.test(n.userAgent ?? '') ? 'android' : /CrOS/.test(n.userAgent ?? '') ? 'chromeos' : 'other' };
-  write();
+  write(true);
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
   const vis = () => {
     if (!cur || cur.leave) return;
@@ -132,7 +136,7 @@ export function continueRunning(): boolean { return !!cur; }
 /** kørslen er slut (færdig, stoppet eller fejlet – fejl meldes af kalderen) */
 export function endContinue(): void {
   off?.(); off = null; cur = null;
-  if (written && written === get()) put(null);
+  if (written && written === get()) clear();
   written = null;
   release?.(); release = undefined;
 }
@@ -178,8 +182,8 @@ export function readContinueInterrupted(now = Date.now(), activeElsewhere = fals
   try { self = sessionStorage.getItem('cm-selfreload'); sessionStorage.removeItem('cm-selfreload'); } catch { /* privat */ }
   if (activeElsewhere) return null;
   const raw = get();
-  put(null);
   if (!raw) return null;
+  clear();
   let tr: ContinueTrace;
   try { tr = JSON.parse(raw) as ContinueTrace; } catch { return null; }
   if (!tr?.t0 || now - tr.t0 >= 30 * 60_000) return null;

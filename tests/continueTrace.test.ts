@@ -16,6 +16,41 @@ import { continueRunning, endContinue, markContinue, noteContinueDay, noteContin
 
 describe('continueTrace', () => {
   beforeEach(() => { endContinue(); h.ls.clear(); });
+  it('en afvist markør ved modtagelse spærrer ikke overtagelse, gem og oprydning', () => {
+    markContinue('2004-08-10', true);
+    noteContinueDay('2004-08-11');
+    noteContinueStep('handoff.clone');
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => { throw new DOMException('Full', 'QuotaExceededError'); });
+    try {
+      noteContinueStep('handoff.received');
+      noteContinueStep('handoff.adopted');
+      noteContinueSaved('2004-08-11');
+      const last = JSON.parse(h.ls.get('cm0102.running')!);
+      endContinue();
+      expect(readContinueInterrupted(Date.now() + 52_000)).toBeNull();
+      expect(last).toMatchObject({ ph: 'handoff.adopted', saved: '2004-08-11' });
+    } finally { write.mockRestore(); }
+  });
+  it('en afvist sidste skrivning efterlader ikke en falsk afbrydelse', () => {
+    markContinue('2004-08-10', true);
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => { throw new Error('Afvist'); });
+    try {
+      noteContinueDay('2004-08-11');
+      endContinue();
+      expect(readContinueInterrupted(Date.now() + 52_000)).toBeNull();
+    } finally { write.mockRestore(); }
+  });
+  it('en afvist start giver ikke lov til at overtage eller rydde en anden fanes spor', () => {
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => { throw new Error('Afvist'); });
+    try {
+      markContinue('2004-08-10', true);
+      const other = JSON.stringify({ t0: Date.now() + 500, from: '2004-08-12' });
+      h.ls.set('cm0102.running', other);
+      noteContinueDay('2004-08-11');
+      endContinue();
+      expect(h.ls.get('cm0102.running')).toBe(other);
+    } finally { write.mockRestore(); }
+  });
   it('bevarer sluttælleren sammen med det sidste transfertrin, hvis siden forlades under buddene', () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
     try {
@@ -109,6 +144,18 @@ describe('continueTrace', () => {
     markContinue('2001-08-01', true);
     const other = JSON.stringify({ t0: Date.now() + 500, from: '2001-08-02' });
     h.ls.set('cm0102.running', other);
+    endContinue();
+    expect(h.ls.get('cm0102.running')).toBe(other);
+  });
+  it('afvist læsning af en anden fanes spor tæller ikke som tomt lager', () => {
+    markContinue('2004-08-10', true);
+    const other = JSON.stringify({ t0: Date.now() + 500, from: '2004-08-12' });
+    h.ls.set('cm0102.running', other);
+    const read = vi.spyOn(localStorage, 'getItem').mockImplementation(() => { throw new Error('Afvist'); });
+    try {
+      noteContinueDay('2004-08-11');
+      expect(readContinueInterrupted()).toBeNull();
+    } finally { read.mockRestore(); }
     endContinue();
     expect(h.ls.get('cm0102.running')).toBe(other);
   });
