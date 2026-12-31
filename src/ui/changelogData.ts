@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.256',
+    date: '2026-12-31',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Når du sorterer en anden klubs spillere efter værdi eller skifter trupvisning, bliver spillerlisten nu på skærmen.", en: "When you sort another club’s players by value or change the squad view, the player list now stays on screen." },
+    ],
+  },
+  {
     version: '0.48.255',
     date: '2026-12-31',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
