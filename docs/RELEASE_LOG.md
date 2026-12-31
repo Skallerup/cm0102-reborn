@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2026-12-31 – Skudt live (v0.48.257): Fortsæt · behold sidste bekræftede markør ved afvist localStorage-skrivning. Afvist læsning er ikke tomt lager. 3316f88e4fbe4c69 kan også skyldes reel afbrydelse; behold posten.
 - 2026-12-31 – Skudt live (v0.48.256): #69: ClassicFirstSquad gemmer den indlejrede trupvisning separat fra klubfanen. Sort By → Value åbnede General Info. Ny e2e-kontrol, 50/50 spillere i faldende værdi ved Manchester United → Liverpool.
 - 2026-12-31 – Skudt live (v0.48.255): #68: ClassicSquadNumbers reserverer gyldige og låste numre før omfordeling i kladden. Afvist liste holder skærmen åben. FCSB 4/8 2028 med samtidig europæisk tilmelding: 25 spillere og begge svar bevaret efter genåbning, fortsat til 5/8.
 - 2026-12-31 – Skudt live (v0.48.254): Gem: Chromes udtrykkelige afvisning af databaseadgang meldes som SaveAccessDenied. Ét genforsøg på frisk forbindelse, ingen omlægning til små bidder. Eksport først ved nødgem, vejledning på ti sprog.

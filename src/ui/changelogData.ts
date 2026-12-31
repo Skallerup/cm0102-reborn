@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.257',
+    date: '2026-12-31',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fortsæt: En enkelt afvist skrivning til fejlloggen kunne få en afsluttet dag til at se afbrudt ud ved næste start.", en: "Continue: A single failure writing the progress marker could make a completed day appear interrupted on the next launch." },
+    ],
+  },
+  {
     version: '0.48.256',
     date: '2026-12-31',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
