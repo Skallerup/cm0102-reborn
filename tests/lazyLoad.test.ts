@@ -92,6 +92,36 @@ describe('lazyRetry', () => {
     expect((await run(lazyRetry(() => Promise.resolve({ default: C })))).default).toBe(C);
     expect(h.replace).not.toHaveBeenCalled();
   });
+  it('kort CSS-udfald ved direkte åbning: hent kun den afviste stil igen, selv med brugt genindlæsning', async () => {
+    expect(takeReloadSlot()).toBe(true);
+    const retry = new EventTarget();
+    const link = Object.assign(new EventTarget(), {
+      href: 'https://x.test/assets/page.css', rel: 'stylesheet', isConnected: true, cloneNode: () => retry,
+      replaceWith: vi.fn(() => queueMicrotask(() => retry.dispatchEvent(new Event('load')))),
+    });
+    const links: typeof link[] = [];
+    vi.stubGlobal('document', { head: { getElementsByTagName: () => links } });
+    try {
+      const C = () => null;
+      const load = vi.fn(async () => {
+        if (links.length) return { default: C };
+        links.push(link);
+        await Promise.resolve();
+        link.dispatchEvent(new Event('error'));
+        throw new Error(`Unable to preload CSS for ${link.href}`);
+      });
+      expect((await run(lazyRetry(() => loadPageModule(load)))).default).toBe(C);
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(link.replaceWith).toHaveBeenCalledExactlyOnceWith(retry);
+      expect(h.replace).not.toHaveBeenCalled();
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('CSS-fejltekst uden et afvist link må ikke starte modulet en gang til', async () => {
+    expect(takeReloadSlot()).toBe(true);
+    const load = vi.fn(async () => { throw new Error('Unable to preload CSS for https://x.test/assets/other.css'); });
+    expect(await settled(run(lazyRetry(load)))).toBe('done');
+    expect(load).toHaveBeenCalledOnce();
+  });
   it('efter afvist forvarmning venter åbning på netop den fejlede CSS, også med en tilsyneladende gyldig sheet', async () => {
     const retry = new EventTarget();
     const link = (rel: string) => Object.assign(new EventTarget(), {

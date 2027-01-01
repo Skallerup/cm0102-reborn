@@ -103,11 +103,23 @@ const fetchFailure = (err: unknown) => /importing a module|dynamically imported|
 // Vite husker også afviste stilfiler som hentet. Selv efter HTTP 503 kan
 // link.sheet være sat. Del ét nyt forsøg pr. fejlet link ved næste åbning.
 const missingStyles = new Map<HTMLLinkElement, Promise<void> | null>();
+class StyleRetryError extends Error {}
+
+// Vite afviser før modulet køres. Kræv også en fejl på det konkrete
+// link, så en lignende fejl fra selve modulet ikke starter det igen.
+function failedStyle(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  for (const link of missingStyles.keys()) {
+    if (err.message === `Unable to preload CSS for ${link.href}`) return true;
+  }
+  return false;
+}
+
 function retryStyle(link: HTMLLinkElement): Promise<void> {
   const pending = missingStyles.get(link);
   if (pending) return pending;
   const retry = new Promise<void>((resolve, reject) => {
-    const fail = () => reject(new Error('Unable to preload CSS'));
+    const fail = () => reject(new StyleRetryError('Unable to preload CSS'));
     if (!link.isConnected) return fail();
     const copy = link.cloneNode(false) as HTMLLinkElement;
     copy.addEventListener('load', () => { missingStyles.delete(link); resolve(); }, { once: true });
@@ -132,7 +144,9 @@ export async function loadPageModule<T>(load: () => Promise<T>): Promise<T> {
     const page = load();
     if (links) for (let i = start; i < links.length; i++) {
       const link = links[i];
-      if (link.rel === 'stylesheet') link.addEventListener('error', () => missingStyles.set(link, null), { once: true });
+      // Vites lytter afviser importen. Browseren kan nå at behandle
+      // afvisningen mellem to lyttere, så registrér linket i capture først.
+      if (link.rel === 'stylesheet') link.addEventListener('error', () => missingStyles.set(link, null), { capture: true, once: true });
     }
     return await page;
   }
@@ -155,7 +169,8 @@ function failed(err?: unknown, allowReload = true): Promise<{ default: Component
   // spillet kunne ikke hentes – genindlæsningen fører tilbage til forsiden: meld det til admin (kun fejltypen – selve teksten, fx "Load failed", filtreres fra som støj i errors.ts)
   if (reloading) return reloading;
   const retry = allowReload && reloadOnce('lazyLoad');
-  const kind = fetchFailure(err) ? 'fetch' : 'unknown';
+  const css = failedStyle(err) || err instanceof StyleRetryError;
+  const kind = css ? 'css' : fetchFailure(err) ? 'fetch' : 'unknown';
   const reason = offline() ? 'offline' : retry ? 'reload' : 'manual';
   void import('../online/errors').then(({ reportError }) => reportError(new Error(
     `LazyLoadFailed: ${err ? (err as Error).name ?? 'error' : 'no module'} (${kind}, ${reason})`,
@@ -172,7 +187,7 @@ export function lazyRetry<T extends ComponentType<any>>(load: () => Promise<{ de
     catch (err) {
       // Vite kan allerede have startet en genindlæsning. Ellers prøv modulet
       // én gang i samme side ved netudfald, også når minutspærren er aktiv.
-      if (reloading || !safe() || !fetchFailure(err)) return fallback(err);
+      if (reloading || !safe() || !(failedStyle(err) || fetchFailure(err))) return fallback(err);
       try { return await load() ?? fallback(); }
       catch (second) { return fallback(second); }
     }
