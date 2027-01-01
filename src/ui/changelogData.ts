@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.262',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Et nyt spil kan ikke længere blive afbrudt for tidligt, fordi ventetiden blev regnet fra før det seneste svar.", en: "Starting a new game could time out too early because the wait included time before the last response. This is now fixed." },
+    ],
+  },
+  {
     version: '0.48.261',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
