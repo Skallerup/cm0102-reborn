@@ -329,16 +329,20 @@ export class SilenceGuard {
   /** tavs synlig tid siden sidste besked / al synlig tid siden starten (ms) */
   quiet = 0; active = 0;
   private tick: number;
+  private lastReply = -Infinity;
   private now: () => number;
   private visible: () => boolean;
   constructor(now: () => number = Date.now, visible: () => boolean = () => typeof document === 'undefined' || document.visibilityState === 'visible') { this.now = now; this.visible = visible; this.tick = now(); }
-  heard(): void { this.quiet = 0; }
+  heard(): void { this.quiet = 0; this.lastReply = this.now(); }
   limit(): number { return Math.max(WORKER_SILENT_MS, (this.active - this.quiet) * WORKER_SILENT_FRAC); }
   /** vagtens slag (hvert 5. s): true = arbejderen regnes for død */
   check(): boolean {
     const n = this.now(), dt = n - this.tick; this.tick = n;
     if (dt > 15000 || !this.visible()) return false;
-    this.quiet += dt; this.active += dt;
+    // Et svar mellem to vagttjek afkorter kun tavsheden. Bevar hele
+    // intervallet til synlig tid og kontrollen for frosne timere.
+    this.quiet += Math.max(0, Math.min(dt, n - this.lastReply));
+    this.active += dt;
     return this.quiet > this.limit();
   }
 }

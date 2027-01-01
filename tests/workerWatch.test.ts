@@ -16,6 +16,28 @@ describe('SilenceGuard', () => {
     t += 5000;
     expect(g.check()).toBe(true);
   });
+  it('svar lige før et vagttjek: tavshed regnes fra svaret, synlig tid fra starten', () => {
+    let t = 0;
+    const g = new SilenceGuard(() => t, () => true);
+    for (t = 5000; t <= 40000; t += 5000) g.check();
+    t = 44999; g.heard();
+    for (t = 45000; t < 160000; t += 5000) g.check();
+    t = 160001;
+    expect(g.check()).toBe(false);
+    expect(g.quiet).toBe(115002);
+    expect(g.active).toBe(160001);
+    t = 164999; expect(g.check()).toBe(false);
+    t++; expect(g.check()).toBe(true);
+  });
+  it('et svar under et langt timerhul får ikke vagten til at tælle hullet', () => {
+    let t = 0;
+    const g = new SilenceGuard(() => t, () => true);
+    t = 59000; g.heard();
+    t = 60000; g.check();
+    expect([g.active, g.quiet]).toEqual([0, 0]);
+    t += 5000; g.check();
+    expect([g.active, g.quiet]).toEqual([5000, 5000]);
+  });
   it('skjult side og frosne timere (> 15 s mellem slagene) tæller ikke', () => {
     let t = 0, vis = false;
     const g = new SilenceGuard(() => t, () => vis);
