@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2027-01-01 – Skudt live (v0.48.259): #70 · Klassisk kampdag: Vis tabellen før dagens kampe, mens egen kamp venter. Samme skæring for hjemme/ude, kampprogram, resultater og Progress. Kun visning.
 - 2027-01-01 – Skudt live (v0.48.258): Fortsæt · gem sluttæller og skift til bud i afbrydelsessporet uden at flytte næste stikprøve. 967ec51ca63f5a10 kan også skyldes stop under klubløkken; behold posten.
 - 2026-12-31 – Skudt live (v0.48.257): Fortsæt · behold sidste bekræftede markør ved afvist localStorage-skrivning. Afvist læsning er ikke tomt lager. 3316f88e4fbe4c69 kan også skyldes reel afbrydelse; behold posten.
 - 2026-12-31 – Skudt live (v0.48.256): #69: ClassicFirstSquad gemmer den indlejrede trupvisning separat fra klubfanen. Sort By → Value åbnede General Info. Ny e2e-kontrol, 50/50 spillere i faldende værdi ved Manchester United → Liverpool.

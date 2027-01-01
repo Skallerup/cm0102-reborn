@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.259',
+    date: '2027-01-01',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Klassisk kampdag: Ligatabellen og placeringerne ved kampene viser nu stillingen før kampstart. De andre holds kampe tæller først med, når din kamp er spillet.", en: "Classic match day: The league table and the positions beside the fixtures now show the pre-match standings. Other teams’ results count towards the table once your match is over." },
+    ],
+  },
+  {
     version: '0.48.258',
     date: '2027-01-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
