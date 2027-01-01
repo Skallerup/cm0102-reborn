@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.258',
+    date: '2027-01-01',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fortsæt: Hvis siden lukker under behandlingen af bud, viser fejlrapporten nu, at alle klubber er gennemgået, og hvilket trin der var i gang.", en: "Continue: If the page closes while offers are being processed, the report now shows that all clubs were checked and which step was in progress." },
+    ],
+  },
+  {
     version: '0.48.257',
     date: '2026-12-31',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
