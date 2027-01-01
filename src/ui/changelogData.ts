@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.260',
+    date: '2027-01-01',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis en stilfil kortvarigt ikke kan hentes, når du åbner spillet, prøver vi igen uden at sende dig tilbage til forsiden.", en: "If a stylesheet briefly fails to load when you open the game, we retry it without sending you back to the home page." },
+    ],
+  },
+  {
     version: '0.48.259',
     date: '2027-01-01',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

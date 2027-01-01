@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2027-01-01 – Skudt live (v0.48.260): lazyLoad: registrér afviste stilfiler før Vites fejlhåndtering, og prøv én gang på samme side ved matchende CSS-fejl. Chromium og WebKit med/uden service worker: 8 genindlæsninger og 8 fejlskærme → 16 åbninger på samme side. Resterende stilfejl meldes som css uden URL.
 - 2027-01-01 – Skudt live (v0.48.259): #70 · Klassisk kampdag: Vis tabellen før dagens kampe, mens egen kamp venter. Samme skæring for hjemme/ude, kampprogram, resultater og Progress. Kun visning.
 - 2027-01-01 – Skudt live (v0.48.258): Fortsæt · gem sluttæller og skift til bud i afbrydelsessporet uden at flytte næste stikprøve. 967ec51ca63f5a10 kan også skyldes stop under klubløkken; behold posten.
 - 2026-12-31 – Skudt live (v0.48.257): Fortsæt · behold sidste bekræftede markør ved afvist localStorage-skrivning. Afvist læsning er ikke tomt lager. 3316f88e4fbe4c69 kan også skyldes reel afbrydelse; behold posten.
