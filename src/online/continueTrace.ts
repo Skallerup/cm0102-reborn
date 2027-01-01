@@ -141,17 +141,17 @@ export function endContinue(): void {
   release?.(); release = undefined;
 }
 
-// Første fremdrift kan komme lige efter startmarkøren. Gem den straks, så
-// en afbrydelse ikke ligner en kørsel uden svar. Bevar næste ordinære stikprøve.
-function progress(immediate: boolean): void {
+// Første svar og faste milepæle skrives også mellem to stikprøver.
+// De ekstra skrivninger må ikke forsinke næste ordinære stikprøve.
+function progress(immediate: boolean, checkpoint = false): void {
   if (!cur) return;
   const first = cur.tp === undefined;
   cur.tp = Date.now();
   if (immediate || cur.tp - lastWrite > 2000) write();
-  else if (first) storeTrace();
+  else if (first || checkpoint) storeTrace();
 }
 
-/** Dagsskift skrives straks, brøkdele efter den første højst hvert 2. sekund. */
+/** Dagsskift og sidste klub skrives straks, øvrige brøkdele efter den første højst hvert 2. sekund. */
 export function noteContinueDay(date: string, frac = 1, phase?: string, i?: number, n?: number): void {
   if (!cur) return;
   cur.ph = frac >= 1 ? 'day' : phase ? `${phase}${i !== undefined && n ? ` ${i}/${n}` : ''}` : undefined;
@@ -159,7 +159,7 @@ export function noteContinueDay(date: string, frac = 1, phase?: string, i?: numb
   if (h !== null) cur.heapMax = Math.max(cur.heapMax ?? 0, h);
   if (frac >= 1) { if (date !== cur.at) cur.days++; cur.at = date; cur.frac = 0; }
   else cur.frac = frac;
-  progress(frac >= 1);
+  progress(frac >= 1, phase === 'transfers' && !!n && i === n);
 }
 
 /** (6/12) dagens finere trin (game/dayProgress.ts dayStep): navnet står i markøren som 'ph' – ved et hæng ses det sidste trin */
@@ -168,9 +168,13 @@ export function noteContinueStep(step: string): void {
   const saving = step === 'autosave' || cur.ph === 'autosave';
   // Buddene følger lige efter den sidste klub. Bevar tælleren i sporet indtil næste fase.
   const clubs = step.startsWith('sl.') && cur.ph?.match(/^(?:transfers|sl\.\w+)( \d+\/\d+)$/);
-  cur.ph = clubs ? step + clubs[1] : step;
+  const next = clubs ? step + clubs[1] : step;
+  // Uden pagehide kan en gammel klub ellers stå tilbage under buddene.
+  // Skriv kun ved trinskift, ikke ved hvert levetegn fra sl.due.
+  const bidStep = !!clubs && next !== cur.ph;
+  cur.ph = next;
   // Overdragelse og ventetid på lager kan komme lige efter dagsskiftet.
-  progress(saving || step.startsWith('handoff.'));
+  progress(saving || step.startsWith('handoff.'), bidStep);
 }
 
 /** et gem lykkedes undervejs (game/save.ts) */

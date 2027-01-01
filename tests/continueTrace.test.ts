@@ -51,6 +51,52 @@ describe('continueTrace', () => {
       expect(h.ls.get('cm0102.running')).toBe(other);
     } finally { write.mockRestore(); }
   });
+  it.each(['transfers', 'sl.finish', 'sl.apply', 'sl.free', 'sl.due'])('uden pagehide: %s efter sidste klub erstatter en nylig stikprøve', phase => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    try {
+      markContinue('2026-12-18', false, 'lowMem');
+      noteContinueSaved('2026-12-18');
+      now.mockReturnValue(106_000);
+      noteContinueDay('2026-12-18', 0.56, 'transfers', 800, 1218);
+      now.mockReturnValue(107_000);
+      noteContinueDay('2026-12-18', 0.61, 'transfers', 1218, 1218);
+      if (phase !== 'transfers') {
+        for (const step of ['sl.finish', 'sl.apply', 'sl.free', 'sl.due']) {
+          noteContinueStep(step);
+          if (step === phase) break;
+        }
+      }
+      const marker = h.ls.get('cm0102.running')!;
+      expect(readContinueInterrupted(126_000)).toBeNull(); // 19 s siden sidste trin, 20 s siden stikprøven
+      h.ls.set('cm0102.running', marker);
+      const text = readContinueInterrupted(159_000)?.text;
+      expect(text).toContain('0 days done (at 2026-12-18 +61%), saved 2026-12-18');
+      expect(text).toContain(`last progress at 7 s (${phase} 1218/1218), pagehide no`);
+    } finally { now.mockRestore(); }
+  });
+  it('skriver hverken alle klubber eller gentagne budtrin og bevarer næste ordinære stikprøve', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    try {
+      markContinue('2026-12-18', true);
+      now.mockReturnValue(106_000);
+      noteContinueDay('2026-12-18', 0.56, 'transfers', 800, 1218);
+      const sample = h.ls.get('cm0102.running');
+      now.mockReturnValue(106_200);
+      noteContinueDay('2026-12-18', 0.57, 'transfers', 864, 1218);
+      expect(h.ls.get('cm0102.running')).toBe(sample);
+      now.mockReturnValue(106_500);
+      noteContinueDay('2026-12-18', 0.61, 'transfers', 1218, 1218);
+      noteContinueStep('sl.due');
+      const due = h.ls.get('cm0102.running')!;
+      expect(JSON.parse(due).ph).toBe('sl.due 1218/1218');
+      now.mockReturnValue(107_500);
+      noteContinueStep('sl.due');
+      expect(h.ls.get('cm0102.running')).toBe(due);
+      now.mockReturnValue(108_001);
+      noteContinueDay('2026-12-18', 0.62, 'daily');
+      expect(readContinueInterrupted(130_000)?.text).toContain('(daily)');
+    } finally { now.mockRestore(); }
+  });
   it('bevarer sluttælleren sammen med det sidste transfertrin, hvis siden forlades under buddene', () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
     try {
