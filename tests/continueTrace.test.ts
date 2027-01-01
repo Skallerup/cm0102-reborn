@@ -74,6 +74,25 @@ describe('continueTrace', () => {
       expect(text).toContain(`last progress at 7 s (${phase} 1218/1218), pagehide no`);
     } finally { now.mockRestore(); }
   });
+  it.each([true, false])('en brat afbrydelse efter buddene må ikke melde sl.due (worker: %s)', worker => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    try {
+      markContinue('2004-09-07', worker);
+      noteContinueSaved('2004-09-07');
+      now.mockReturnValue(458_900);
+      if (worker) noteContinueDay('2004-09-07', 0.61, 'transfers', 9573, 9573);
+      now.mockReturnValue(459_000);
+      noteContinueStep('sl.due');
+      now.mockReturnValue(460_000);
+      noteContinueDay('2004-09-07', 0.62, 'daily');
+      const marker = h.ls.get('cm0102.running')!;
+      expect(readContinueInterrupted(479_000)).toBeNull(); // kun 19 s siden skiftet
+      h.ls.set('cm0102.running', marker);
+      const text = readContinueInterrupted(480_000)?.text;
+      expect(text).toContain('0 days done (at 2004-09-07 +62%), saved 2004-09-07');
+      expect(text).toContain('last progress at 360 s (daily), pagehide no');
+    } finally { now.mockRestore(); }
+  });
   it('skriver hverken alle klubber eller gentagne budtrin og bevarer næste ordinære stikprøve', () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
     try {
@@ -92,9 +111,12 @@ describe('continueTrace', () => {
       now.mockReturnValue(107_500);
       noteContinueStep('sl.due');
       expect(h.ls.get('cm0102.running')).toBe(due);
-      now.mockReturnValue(108_001);
+      now.mockReturnValue(107_700);
       noteContinueDay('2026-12-18', 0.62, 'daily');
-      expect(readContinueInterrupted(130_000)?.text).toContain('(daily)');
+      expect(JSON.parse(h.ls.get('cm0102.running')!).ph).toBe('daily');
+      now.mockReturnValue(108_001);
+      noteContinueStep('daily.players');
+      expect(readContinueInterrupted(130_000)?.text).toContain('(daily.players)');
     } finally { now.mockRestore(); }
   });
   it('bevarer sluttælleren sammen med det sidste transfertrin, hvis siden forlades under buddene', () => {

@@ -151,15 +151,17 @@ function progress(immediate: boolean, checkpoint = false): void {
   else if (first || checkpoint) storeTrace();
 }
 
-/** Dagsskift og sidste klub skrives straks, øvrige brøkdele efter den første højst hvert 2. sekund. */
+/** Dagsskift, sidste klub og afsluttet budbehandling skrives straks, øvrige brøkdele efter den første højst hvert 2. sekund. */
 export function noteContinueDay(date: string, frac = 1, phase?: string, i?: number, n?: number): void {
   if (!cur) return;
+  // Ellers kan en brat afbrydelse efter buddene stadig pege på sl.due.
+  const bidsDone = phase === 'daily' && (cur.ph === 'sl.due' || cur.ph?.startsWith('sl.due '));
   cur.ph = frac >= 1 ? 'day' : phase ? `${phase}${i !== undefined && n ? ` ${i}/${n}` : ''}` : undefined;
   const h = heapMB();
   if (h !== null) cur.heapMax = Math.max(cur.heapMax ?? 0, h);
   if (frac >= 1) { if (date !== cur.at) cur.days++; cur.at = date; cur.frac = 0; }
   else cur.frac = frac;
-  progress(frac >= 1, phase === 'transfers' && !!n && i === n);
+  progress(frac >= 1, bidsDone || (phase === 'transfers' && !!n && i === n));
 }
 
 /** (6/12) dagens finere trin (game/dayProgress.ts dayStep): navnet står i markøren som 'ph' – ved et hæng ses det sidste trin */
