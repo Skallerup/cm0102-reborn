@@ -14,6 +14,7 @@ import { pitchFor, refereeFor, weatherFor } from '../../game/weather';
 import { cmFixtureWeather, cmPitchText, cmWeatherText, cmWxOn } from '../../game/cmWeather';
 import { compName, natName, t } from '../../i18n';
 import { useGame, useNav } from '../core';
+import { pendingLeagueDate } from '../preMatchLeague';
 import { classicDate, cxLongDate } from '../classic';
 import { cmSquadRule } from '../../game/cmEligibility';
 import { fixtureCodesOf } from '../../game/engine/grid/gameInputs';
@@ -193,7 +194,8 @@ function Progress({ f }: { f: Fixture }) {
   const rows = new Map(pr.clubs.map((c) => [c, { club: c, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: '' } as TableRow]));
   const path = new Map<number, number[]>([[g.userClub, []], [opp, []]]);
   const add = (r: TableRow | undefined, gf: number, ga: number) => { if (!r) return; r.p++; r.gf += gf; r.ga += ga; if (gf > ga) { r.w++; r.pts += 3; } else if (gf === ga) { r.d++; r.pts++; } else r.l++; };
-  const done = pr.fx.filter((x) => x.result).sort((a, b) => a.date.localeCompare(b.date));
+  const hidden = pendingLeagueDate(g, g.comps[f.comp]);
+  const done = pr.fx.filter((x) => x.result && x.date !== hidden).sort((a, b) => a.date.localeCompare(b.date));
   const dates = [...new Set(done.map((x) => x.date))];
   for (const d of dates) {
     for (const x of done.filter((y) => y.date === d)) { add(rows.get(x.home), x.result!.hg, x.result!.ag); add(rows.get(x.away), x.result!.ag, x.result!.hg); }

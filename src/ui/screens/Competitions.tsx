@@ -7,7 +7,7 @@ import { cmPPFixtures } from '../../game/cmWeather';
 import { CL_SPOTS, CONF_SPOTS, LEAGUE_RULES, UEFA_SPOTS } from '../../game/leagues';
 import { isOriginal2001 } from '../../game/rules2001';
 import { refereeFor } from '../../game/weather';
-import { gs, squad } from '../../game/state';
+import { fixturesOn, gs, squad } from '../../game/state';
 import { cmAwOn, compHasAwards } from '../../game/cmAwards';
 import type { Club, Competition, Player, TableRow } from '../../game/types';
 import { compName, dateFmt, t, natName } from '../../i18n';
@@ -26,6 +26,7 @@ import { ClassicCompHistory } from './CompHistoryClassic';
 import { ClassicSub, CxDrop, PrintMenu, cxShortDate } from '../classic';
 import { rebornOn } from '../reborn';
 import { statusLetter, leagueStatus } from '../tableStatus';
+import { pendingLeagueDate, preMatchLeague } from '../preMatchLeague';
 
 export function Competitions({ id }: { id?: string }) {
   const g = useGame()!;
@@ -189,9 +190,10 @@ export function LeagueTable({ rows, comp, compact, offset = 0, zones, status }: 
 /** hjemme-/udebanetabellen (CM 01/02 View → Home Record/Away Record) af turneringens spillede kampe */
 function venueRows(comp: Competition, side: 'home' | 'away'): TableRow[] {
   const g = gs();
+  const hidden = pendingLeagueDate(g, comp);
   const rows = new Map<number, TableRow>(comp.table.map((r) => [r.club, { club: r.club, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: '' }]));
   for (const f of Object.values(g.fixtures)) {
-    if (f.comp !== comp.id || !f.result) continue;
+    if (f.comp !== comp.id || !f.result || f.date === hidden) continue;
     const club = side === 'home' ? f.home : f.away;
     const r = rows.get(club);
     if (!r) continue;
@@ -204,6 +206,9 @@ function venueRows(comp: Competition, side: 'home' | 'away'): TableRow[] {
 
 export function LeagueTables({ comp, view = 'overall' }: { comp: Competition; view?: 'overall' | 'home' | 'away' }) {
   if (isRetro() && view !== 'overall' && !(comp.groups && comp.splitDone)) return <Panel className="flush"><LeagueTable rows={venueRows(comp, view)} comp={comp} /></Panel>;
+  const g = gs();
+  const hidden = isRetro() && pendingLeagueDate(g, comp);
+  if (hidden) comp = preMatchLeague(comp, fixturesOn(hidden).map(id => g.fixtures[id]).filter(f => f?.date === hidden));
   if (comp.groups && comp.splitDone) {
     return (
       <div className="cols2">
@@ -273,12 +278,13 @@ function CupView({ comp }: { comp: Competition }) {
 /** Schedule (CM 01/02): alle spilledage med antal kampe – et klik viser dagens kampe */
 function CompSchedule({ comp, onPick }: { comp: Competition; onPick: () => void }) {
   const g = useGame()!;
+  const hidden = pendingLeagueDate(g, comp);
   const list = Object.values(g.fixtures).filter((f) => f.comp === comp.id && cmInCompSeason(comp, f));
   const days = [...new Set(list.map((f) => f.date))].sort();
   const [, setDate] = useRouteState(`date:${comp.id}`, days[0]);
   return (
     <div className="cx-tbl-wrap cx-listpanel"><table className="cx-tbl"><tbody>{days.map((d) => {
-      const n = list.filter((f) => f.date === d).length, played = list.filter((f) => f.date === d && f.result).length;
+      const n = list.filter((f) => f.date === d).length, played = d === hidden ? 0 : list.filter((f) => f.date === d && f.result).length;
       return <tr key={d} className="clickable" onClick={() => { setDate(d); onPick(); }}><td className="btn-col"><span className="cx-rowbtn">{cxShortDate(d)}</span></td><td className="c-name">{t('cl.lg.games', { n })}</td><td className="c-yel">{played === n ? t('cl.lg.played') : played ? `${played}/${n}` : ''}</td></tr>;
     })}</tbody></table></div>
   );
@@ -288,7 +294,11 @@ function CompFixtures({ comp, mode }: { comp: Competition; mode?: 'results' | 'f
   const g = useGame()!;
   const { nav } = useNav();
   // originalens "P-P"-poster (fixture +0x43 = 0xfe, 0x7d7263 – cmWeather.ts) står på den oprindelige dato blandt de spillede
-  const all = [...Object.values(g.fixtures), ...cmPPFixtures(g, (f) => f.comp === comp.id)].filter((f) => f.comp === comp.id && cmInCompSeason(comp, f)).sort((a, b) => a.date.localeCompare(b.date));
+  const hidden = isRetro() && pendingLeagueDate(g, comp);
+  const all = [...Object.values(g.fixtures), ...cmPPFixtures(g, (f) => f.comp === comp.id)]
+    .filter((f) => f.comp === comp.id && cmInCompSeason(comp, f))
+    .map(f => f.date === hidden && f.result ? { ...f, result: undefined } : f)
+    .sort((a, b) => a.date.localeCompare(b.date));
   // Results: kun spillede dage, Fixtures: kun kommende (klassisk)
   const list = mode === 'results' ? all.filter((f) => f.result || f.pp) : mode === 'fixtures' ? all.filter((f) => !f.result && !f.pp) : all;
   const dates = [...new Set(list.map((f) => f.date))];
@@ -306,15 +316,16 @@ function CompFixtures({ comp, mode }: { comp: Competition; mode?: 'results' | 'f
     </div>} className="flush">
       <table className="grid">
         <tbody>
-          {shown.map((f) => (
-            <tr key={f.id} className={g.reports[f.id] || (isRetro() && g.miniReports?.[f.id]) ? 'clickable' : ''} onClick={() => (g.reports[f.id] || (isRetro() && g.miniReports?.[f.id])) && nav({ name: 'report', id: f.id })}>
+          {shown.map((f) => {
+            const report = f.result && (g.reports[f.id] || (isRetro() && g.miniReports?.[f.id]));
+            return <tr key={f.id} className={report ? 'clickable' : ''} onClick={() => report && nav({ name: 'report', id: f.id })}>
               <td className="muted">{stageLabel(f)}</td>
               <td className="right"><ClubLink id={f.home} /></td>
               <td className="center"><b>{resultStr(f)}</b></td>
               <td><ClubLink id={f.away} /></td>
               <td className="muted">{f.result?.scorers.slice(0, 4).map(([m, , pid, og]) => `${g.players[pid]?.last ?? '?'}${og ? ` (${t('match.og')})` : ''} ${m}'`).join(', ')}</td>
-            </tr>
-          ))}
+            </tr>;
+          })}
         </tbody>
       </table>
     </Panel>

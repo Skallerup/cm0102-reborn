@@ -13,6 +13,7 @@ import { ordinal } from './Competitions';
 import { leagueRows, sortTable } from '../../game/competitions';
 import { RSV_COMP } from '../../game/cmReserveMatches';
 import { rebornOn } from '../reborn';
+import { preMatchLeague } from '../preMatchLeague';
 
 /** Dagens turneringer på kampdagsskærmen: kun ens eget lands, de europæiske og dem, klubben er med i (ens egen først) */
 export function matchDayComps(g: GameState, id: number): { comps: string[]; today: Fixture[]; mine?: Fixture } {
@@ -47,7 +48,7 @@ export function MatchDay({ id }: { id: number }) {
   const played = !before && list.length > 0 && list.every((f) => f.result);
   const abbr = (lg?: string) => (lg ? compAbbr(compName(g.comps[lg]?.name) ?? '').slice(0, 3) : '');
   // ligakampe: placeringen i tabellen (CM 01/02: "4th" · "1st"); pokalkampe: ligaens forkortelse, internationale: landet
-  const pos = comp?.type === 'league' ? new Map(leagueRows(comp).map((r, k) => [r.club, k + 1])) : null;
+  const pos = comp?.type === 'league' ? new Map(leagueRows(before ? preMatchLeague(comp, list) : comp).map((r, k) => [r.club, k + 1])) : null;
   // europæisk gruppespil/ligafase (CM 01/02 "Phase 1 Group G"): placeringen i gruppen/tabellen
   const groupPos = (f: Fixture, club: number) => {
     const rows = f.stage === 'LP' ? comp?.table : f.stage?.startsWith('G') ? comp?.groups?.[f.stage.slice(1)] : undefined;
