@@ -13,6 +13,7 @@ const h = vi.hoisted(() => {
   return { ls, fire };
 });
 import { continueRunning, endContinue, markContinue, noteContinueDay, noteContinueSaved, noteContinueStep, readContinueInterrupted } from '../src/online/continueTrace';
+import { DAY_AT } from '../src/game/dayProgress';
 
 describe('continueTrace', () => {
   beforeEach(() => { endContinue(); h.ls.clear(); });
@@ -50,6 +51,45 @@ describe('continueTrace', () => {
       endContinue();
       expect(h.ls.get('cm0102.running')).toBe(other);
     } finally { write.mockRestore(); }
+  });
+  it.each([true, false])('bevarer seneste spillertæller gennem indlejrede kontrakttrin uden ekstra skrivninger (worker: %s)', worker => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    const write = vi.spyOn(localStorage, 'setItem');
+    try {
+      markContinue('2026-07-20', worker);
+      noteContinueDay('2026-07-21');
+      noteContinueSaved('2026-07-21');
+      noteContinueDay('2026-07-21', 0.18, 'contracts', 5632, 16000);
+      noteContinueDay('2026-07-21', 0.18, 'contracts', 5760, 16000);
+      noteContinueStep('contracts.mediaMem');
+      now.mockReturnValue(102_000);
+      noteContinueStep('contracts.slWantMem');
+      expect(write).toHaveBeenCalledTimes(3);
+      now.mockReturnValue(102_001);
+      noteContinueStep('contracts.mediaMem');
+      expect(JSON.parse(h.ls.get('cm0102.running')!).ph).toBe('contracts.mediaMem 5760/16000');
+      noteContinueStep('contracts');
+      noteContinueStep('contracts.slMem');
+      now.mockReturnValue(104_002);
+      noteContinueStep('contracts');
+      expect(write).toHaveBeenCalledTimes(5);
+      const text = readContinueInterrupted(130_000)?.text;
+      expect(text).toContain('1 days done (at 2026-07-21 +18%), saved 2026-07-21');
+      expect(text).toContain('last progress at 4 s (contracts 5760/16000)');
+    } finally { write.mockRestore(); now.mockRestore(); }
+  });
+  it.each([
+    ['tilbud', () => noteContinueDay('2026-07-21', DAY_AT.offers, 'contracts', 0, 9)],
+    ['dagsskift', () => noteContinueDay('2026-07-22')],
+    ['andet trin', () => noteContinueStep('clublessRep')],
+    ['fase uden tæller', () => noteContinueDay('2026-07-21', DAY_AT.contracts, 'contracts')],
+  ] as const)('overfører ikke en tæller efter %s til kontrakttrin', (_, change) => {
+    markContinue('2026-07-21', true);
+    noteContinueDay('2026-07-21', 0.18, 'contracts', 5760, 16000);
+    change();
+    noteContinueStep('contracts.slMem');
+    h.fire('pagehide');
+    expect(JSON.parse(h.ls.get('cm0102.running')!).ph).toBe('contracts.slMem');
   });
   it.each(['transfers', 'sl.finish', 'sl.apply', 'sl.free', 'sl.due'])('uden pagehide: %s efter sidste klub erstatter en nylig stikprøve', phase => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);

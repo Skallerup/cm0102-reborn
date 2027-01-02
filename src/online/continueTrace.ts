@@ -2,6 +2,7 @@
 // (newGameTrace.ts): bliver siden dræbt/genindlæst midt i en kørsel (typisk browseren uden hukommelse – der kommer ingen JS-fejl), meldes
 // ContinueInterrupted (eller ContinueAbandoned, når pagehide nåede at køre) ved næste start: startdato, dage kørt, worker/hovedtråd, hukommelse,
 // sidste gemte dato. Ingen motor-imports (errors.ts og forsiden bruger modulet).
+import { DAY_AT } from '../game/dayProgress';
 import { holdTrace, RUNNING as KEY } from './traceOwner';
 
 export interface ContinueTrace extends VisibilityTrace {
@@ -164,13 +165,22 @@ export function noteContinueDay(date: string, frac = 1, phase?: string, i?: numb
   progress(frac >= 1, bidsDone || (phase === 'transfers' && !!n && i === n));
 }
 
+// Undertrin kan være indlejrede. Bevar kun den sidst meldte spillerposition
+// inden for kontraktløkken: tilbud senere på dagen hedder også 'contracts'.
+const contractStep = /^contracts(?:\.(?:mediaMem|slWantMem|slMem))?$/;
+function contractCount(tr: ContinueTrace, step: string): string {
+  if (tr.frac < DAY_AT.contracts || tr.frac > DAY_AT.staff || !contractStep.test(step)) return '';
+  const prev = tr.ph?.match(/^(\S+)( \d+\/\d+)$/);
+  return prev && contractStep.test(prev[1]) ? prev[2] : '';
+}
+
 /** (6/12) dagens finere trin (game/dayProgress.ts dayStep): navnet står i markøren som 'ph' – ved et hæng ses det sidste trin */
 export function noteContinueStep(step: string): void {
   if (!cur) return;
   const saving = step === 'autosave' || cur.ph === 'autosave';
   // Buddene følger lige efter den sidste klub. Bevar tælleren i sporet indtil næste fase.
   const clubs = step.startsWith('sl.') && cur.ph?.match(/^(?:transfers|sl\.\w+)( \d+\/\d+)$/);
-  const next = clubs ? step + clubs[1] : step;
+  const next = step + (clubs ? clubs[1] : contractCount(cur, step));
   // Uden pagehide kan en gammel klub ellers stå tilbage under buddene.
   // Skriv kun ved trinskift, ikke ved hvert levetegn fra sl.due.
   const bidStep = !!clubs && next !== cur.ph;
