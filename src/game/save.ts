@@ -18,7 +18,7 @@ import { deserializeState, gunzipText, gzipChunks, gzSize, jsonChunks, readBlobB
 import { captureCarry } from './carry';
 import { rng } from './rng';
 import { takeWorkerSave } from './workerSave';
-import { freshStore, guardWrite, handleSaveFailed, handleStorageFull, isIdbInternalError, isStorageProblem, retry, StorageFullError, type SaveRescue } from './storageGuard';
+import { freshStore, guardWrite, handleSaveFailed, handleStorageFull, isIdbInternalError, isStorageProblem, retry, StorageFullError, storageWorks, type SaveRescue } from './storageGuard';
 import { legacyExtendedFromText, saveKindFromText, saveKindOf, type SaveKind } from './saveKind';
 import type { GameState, Player } from './types';
 import { cmSlRepairHung } from './cmShortlistGame';
@@ -379,6 +379,9 @@ export function saveMetaOf(g: GameState): SaveMeta {
 /** (hukommelse, iPhone 23/11) nyt spils første gem er skrevet af spilstartens arbejder (ui/newGameWorker.ts): hovedtråden gør resten af saveGame
  *  (seneste spil, varig lagring, skyen) uden at serialisere spillet igen – Shell.tsx' første gem springes så over (seneste = dette spil) */
 export function adoptWorkerSave(meta: SaveMeta, blob: Blob, target = cloudTarget()): void {
+  // Arbejderen har bekræftet skrivningen uden om hovedtrådens guardWrite.
+  storageWorks();
+  fullUntil = 0;
   requestPersistentStorage();
   known.set(meta.id, baseOf(meta));
   tabLock.claim(meta.id);
@@ -464,6 +467,7 @@ export async function storeSave(meta: SaveMeta, blob: Blob, options?: CloudRead)
   };
   await guardWrite((st) => writeSave(meta.id, parts, m, st, rotatePrev(meta.date), canWrite), true, undefined, 'idb:save-cloud');
   if (changed || options?.current?.() === false) throw new Error('save-changed');
+  fullUntil = 0;
   return { game, base: baseOf(m) };
 }
 
@@ -501,6 +505,7 @@ export async function storeNewGame(g: GameState): Promise<string> {
   rng.state = keep;
   const parts = await data;
   await guardWrite((st) => writeSave(g.id, parts, meta, st), true, undefined, 'idb:save-new');
+  fullUntil = 0;
   requestPersistentStorage();
   return g.id;
 }

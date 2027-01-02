@@ -28,6 +28,41 @@ const chunksOf = (id: string) => [...db.m.keys()].filter((k) => k.startsWith(`sa
 
 describe('saveStore', () => {
   beforeEach(() => { db.m.clear(); db.failOn = null; db.maxBatch = Infinity; db.setFails = false; resetSaveStore(); });
+  it.each(['arbejder', 'skykopi', 'konvertering'])('et bekræftet lokalt gem fra %s ophæver kvotepausen', async source => {
+    const { setGame } = await import('../src/game/state');
+    const save = await import('../src/game/save');
+    const { resetStorageGuard } = await import('../src/game/storageGuard');
+    const game = (id: string) => ({ id, date: '2001-10-01', manager: { name: 'Test' }, clubs: {}, players: {}, fixtures: {},
+      staff: {}, comps: {}, leagues: {}, offers: [], news: [], rng: 42, options: { mode: 'authentic' } } as import('../src/game/types').GameState);
+    try {
+      setGame(game('old'));
+      await save.saveGame();
+      save.adoptDayGame({ ...game('old'), date: '2001-10-02' });
+      db.failOn = k => k.startsWith('savec:') ? new DOMException('', 'QuotaExceededError') : undefined;
+      await save.autosaveNow();
+      db.failOn = null;
+      expect(usingSmallChunks()).toBe(true);
+      expect(await save.flushForReload()).toBe(false);
+      expect((await save.readSave('old'))?.date).toBe('2001-10-01');
+      setGame(null);
+      const next = game('new');
+      const meta = save.saveMetaOf(next), data = new Blob([JSON.stringify(next)]);
+      if (source === 'arbejder') {
+        await writeSave(next.id, data, meta);
+        setGame(next);
+        save.adoptWorkerSave(meta, data);
+      } else {
+        if (source === 'skykopi') await save.storeSave(meta, data);
+        else await save.storeNewGame(next);
+        setGame(next);
+      }
+      expect((await save.readSave(next.id))?.date).toBe('2001-10-01');
+      next.date = '2001-10-02';
+      await save.autosaveNow();
+      expect((await save.readSave(next.id))?.date).toBe('2001-10-02');
+      expect(await save.flushForReload()).toBe(true);
+    } finally { setGame(null); save.resetSaveGuard(); resetStorageGuard(); }
+  });
   it.each(['iPhone', 'Android'])('%s: afbryd Fortsæt før første dag og efter 12 gemte dage, og læs sidste hele generation', async device => {
     const { setGame, gs } = await import('../src/game/state');
     const { scheduleAutosave, flushAutosave, readSave, getSaveMeta, resetSaveGuard } = await import('../src/game/save');
