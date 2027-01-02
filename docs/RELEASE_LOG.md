@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2027-01-02 – Skudt live (v0.48.268): Nyt spil og kamp: brug direkte indeksopslag i skud- og hjørnesparkslister på browsere uden Array.at. Begge kampveje og første lokale gem verificeret med syntetiske data.
 - 2027-01-02 – Skudt live (v0.48.267): Taktik: annullér holdDrag, når den oprindelige spillerbrik fjernes. Ryd timer, lyttere og aktiv forhåndsvisning, også uden flere touchhændelser.
 - 2027-01-02 – Skudt live (v0.48.266): Nyt spil: vis et oversat råd ved den præcise fejl MessagePort is detached. Bevar den tekniske fejlrapport uden automatisk genstart.
 - 2027-01-02 – Skudt live (v0.48.265): Nyt spil: slå world.json op med den aktuelle Workbox-revision og bekræft filens SHA-256 mod byggeloggen. Afprøvet i Chromium og WebKit uden styrende service worker.

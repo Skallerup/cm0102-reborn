@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.268',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Rettet en fejl i skudberegningen, som kunne afbryde spilstarten på ældre browsere, blandt andet på Smart TV.", en: "Fixed a shot calculation error that could interrupt game setup in older browsers, including on smart TVs." },
+    ],
+  },
+  {
     version: '0.48.267',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
