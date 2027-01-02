@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.271',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Draft: Et ekstra tryk på Start sender ikke længere en ny startanmodning. Er draften allerede i gang, henter spillet de aktuelle valg.", en: "Draft: Tapping Start twice no longer sends a second start request. If the draft has already begun, the game fetches the current picks." },
+    ],
+  },
+  {
     version: '0.48.270',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

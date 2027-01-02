@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2027-01-02 – Skudt live (v0.48.271): Draft · bddc727ac0981677: OnlineSession.draftStart afviser parallelle og sene bekræftelser. Kun dstart HTTP 409 started opdaterer en stadig åben lobby via refresh(false). Ingen ny start eller nulstilling af valg. 6 klienttests og 2 servertests.
 - 2027-01-02 – Skudt live (v0.48.270): Nyt spil: genbrug navnetabellerne fra staben ved oprettelse af dommere. Ens spiltilstand på begge databaser og identiske dommerpuljer ved tre frø.
 - 2027-01-02 – Skudt live (v0.48.269): Fortsæt: bevar sidste spillertæller gennem kontrakternes undertrin. Samme skrivetider og gemmedato på hovedtråden og i arbejderen.
 - 2027-01-02 – Skudt live (v0.48.268): Nyt spil og kamp: brug direkte indeksopslag i skud- og hjørnesparkslister på browsere uden Array.at. Begge kampveje og første lokale gem verificeret med syntetiske data.
