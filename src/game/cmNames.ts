@@ -32,12 +32,20 @@ const JT: (string | null)[] = ['Albania', 'Saudi Arabia', 'Russia', 'China PR', 
   'Turkey', null, 'Malaysia', 'Peru', 'Slovakia', 'Sweden', 'Iceland', 'Denmark'];
 
 const names = new WeakMap<NameTab, string[]>();
-const list = (t: NameTab): string[] => { let n = names.get(t); if (!n) { n = t[0] ? t[0].split('|') : []; names.set(t, n); } return n; };
+/** Stab og dommere bruger samme navnetabeller. Opdel hver tabel én gang pr. database. */
+export function nameList(t: NameTab): readonly string[] {
+  let n = names.get(t);
+  if (!n) {
+    n = t[0] ? t[0].split('|') : [];
+    names.set(t, n);
+  }
+  return n;
+}
 const valid = (s: string) => s.length !== 1 && !s.includes('.');
 
 /** fælles for 0x539c60 (k = 0) og 0x53a1b0 (k = 1) */
 function pickName(crt: Crt, ctx: NameCtx, nat: number, k: 0 | 1): string {
-  const T = k ? ctx.second : ctx.first, all = list(T), cnt = T[1], per = T[2];
+  const T = k ? ctx.second : ctx.first, all = nameList(T), cnt = T[1], per = T[2];
   const start = per[2 * nat] ?? 0, n = per[2 * nat + 1] ?? 0;
   if (n > 100) {
     let best = -1, at = 0;
@@ -49,7 +57,7 @@ function pickName(crt: Crt, ctx: NameCtx, nat: number, k: 0 | 1): string {
     return all[at] ?? '';
   }
   // hele tabellen (0x539d6b-stien): fornavnet fra efternavnetabellen
-  const whole = (): string => { const i = crt.r(Math.min(all.length, 0x7fff)); return list(ctx.second)[i] ?? ''; };
+  const whole = (): string => { const i = crt.r(Math.min(all.length, 0x7fff)); return nameList(ctx.second)[i] ?? ''; };
   const wholeOwn = (): string => all[crt.r(Math.min(all.length, 0x7fff))] ?? '';
   const s = ctx.lang[nat] ?? 0;
   if (s === 0) return k ? wholeOwn() : whole();

@@ -27,7 +27,7 @@
 // "French CFA"/"French Lower Division"/"Spanish Lower Division" (0x4b0700's faste id'er) findes ikke som turneringer her og indgår ikke.
 import type { GameState } from './types';
 import { cmRand } from './cmPlayerData';
-import { Crt, type NameTab } from './cmNames';
+import { Crt, nameList, type NameTab } from './cmNames';
 
 /** én post: [fornavn, efternavn, nation, dag +0xc, år +0xe, +0x1e, +0x20, +0x22, +0x24, +0x25, +0x26, +0x27, +0x28, +0x29, +0x2a] */
 export type OfficialRec = [string, string, number, number, number, number, number, number, number, number, number, number, number, number, number];
@@ -64,7 +64,7 @@ function compsForPools(g: GameState): { id: number; nation: number; teams: numbe
 
 /** 0x539b90 (k = 0, > 15 navne) / 0x53a0e0 (k = 1, > 10): 3 træk r(antal) i landets liste, størst +0x3b (start −1); ellers hele tabellen */
 function officialName(crt: Crt, T: NameTab, nat: number, k: 0 | 1): string {
-  const all = T[0] ? T[0].split('|') : [];
+  const all = nameList(T);
   const start = T[2][2 * nat] ?? 0, n = T[2][2 * nat + 1] ?? 0;
   if (n > (k ? 10 : 15)) {
     let best = -1, at = 0;

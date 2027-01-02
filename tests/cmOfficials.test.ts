@@ -1,6 +1,7 @@
 // Originalens dommerpuljer ved spilstarten (0x79bf60 – src/game/cmOfficials.ts): filteret pr. land, ranges pr. turnering og fallback uden data.
 import { describe, expect, it } from 'vitest';
 import { buildCmOfficials, cmOfficialsSeasonStart, cmPickOfficial, officialOf, officialsForComp, officialsForNation, OF } from '../src/game/cmOfficials';
+import type { NameTab } from '../src/game/cmNames';
 import type { GameState } from '../src/game/types';
 
 /** en fuldt udfyldt post (ingen tilfældige felter): nøgle 100·b28 + w22 */
@@ -15,6 +16,24 @@ const league = (id: number, nation: number, teams: number) =>
   ({ id: `CM${id}`, type: 'league', nation, tier: 1, clubs: Array.from({ length: teams }, (_, i) => i) }) as unknown as GameState['comps'][string];
 
 describe('cmOfficials 0x79bf60', () => {
+  it('genbruger navnelisterne for alle nye dommere uden at blande databaser', () => {
+    const g = game([row(0, 10, 50)], { CM1: league(1, 0, 20) }, [0]);
+    for (const prefix of ['A', 'B']) {
+      let reads = 0;
+      const table = (name: string): NameTab => {
+        const text = Array(16).fill(name).join('|');
+        const tab: NameTab = [text, Array(16).fill(1), [0, 16, 0, 0]];
+        Object.defineProperty(tab, 0, { get() { reads++; return text; } });
+        return tab;
+      };
+      const names539 = { first: table(prefix + '1'), second: table(prefix + '2') };
+      const refs = buildCmOfficials(g, { names539 })!.recs.filter(x => x[OF.last] !== 'X');
+      expect(refs).toHaveLength(24); // 19 fra landets liste og 5 fra hele tabellen
+      expect(refs.every(x => x[OF.first] === prefix + '1' && x[OF.last] === prefix + '2')).toBe(true);
+      expect(reads).toBeLessThanOrEqual(4); // højst tomhedstjek og opdeling pr. tabel
+    }
+  });
+
   it('ikke-valgt land: gruppens første post smides væk, derefter 6 (0x79bffa)', () => {
     // land 0 er første gruppe (beholdes fra første post), land 1 mister sin bedste
     const rows = [row(0, 10, 50), ...Array.from({ length: 9 }, (_, i) => row(1, 10, 100 - i, `L${i}`))];
