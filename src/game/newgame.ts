@@ -1004,9 +1004,13 @@ export function createGameBase(world: WorldData, o: NewGameOptions): NewGameCtx 
   progress('fitness', 0.17, 'wages');
   cmFinanceWageBills(g, unsetWages.size ? cmStandardWages(g, [...unsetWages].map((id) => g.players[id]).filter((p) => !!p?.contract), unsetWages) : undefined);
   // PLAYER_REGEN's første pensioneringsliste 0x7a58f0 ved indlæsningen – før forkørslen (cmRetire.ts)
+  if (!g.draft && cmLogic(g)) progress('fitness', 0.17, 'retire');
   cmRetireInit(g);
   // officials-managerens konstruktør 0x79b580 → 0x79bf60: dommerpuljerne pr. land og turnering (cmOfficials.ts – egne talrækker)
-  if (g.officials?.length) g.cmRefs = buildCmOfficials(g, { names539: cm?.cmRaw?.names539 }) ?? undefined;
+  if (g.officials?.length) {
+    progress('fitness', 0.17, 'officials');
+    g.cmRefs = buildCmOfficials(g, { names539: cm?.cmRaw?.names539 }) ?? undefined;
+  }
   return { o, season, cmRawLogic, unsetWages: [...unsetWages] };
 }
 
