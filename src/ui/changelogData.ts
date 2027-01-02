@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.272',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fortsæt: Et kortvarigt afslag fra browserens lager ved afslutning kunne få spillet til at rapportere en afbrydelse, selv om beregningen var færdig.", en: "Continue Game: A temporary storage error at the end of a run could cause the game to report an interruption even after processing had finished." },
+    ],
+  },
+  {
     version: '0.48.271',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
