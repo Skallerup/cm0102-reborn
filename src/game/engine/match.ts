@@ -1494,7 +1494,7 @@ export class MatchSim implements LiveSim {
     if (this.setupNext && this.moment - this.setupNext.moment <= 2 && SETUP_KINDS[this.setupNext.k]?.includes(kind)) { rec.setup = this.setupNext.k; rec.setupBy = this.setupNext.by; }
     this.setupNext = null;
     // skud direkte efter et hjørnespark (samme øjeblik)
-    const cn = this.corners.at(-1);
+    const cn = this.corners[this.corners.length - 1];
     if (cn && cn.moment === this.moment && cn.t === T.idx && !cn.shot) { cn.shot = true; rec.corner = cn.taker; }
     this.shots.push(rec);
     // Blokering
@@ -1941,7 +1941,7 @@ export class MatchSim implements LiveSim {
   /** Aktuelle on-pitch spillere (til live UI) */
   /** Øjebliksbillede til 2D-visningen: boldens zone, hvem der har den, og spillernes positioner fra taktikken */
   pitch(): PitchSnap {
-    const last = this.shots.at(-1);
+    const last = this.shots[this.shots.length - 1];
     return {
       zone: this.zone,
       poss: this.poss,

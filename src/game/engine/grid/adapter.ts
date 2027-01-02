@@ -544,7 +544,7 @@ export class GridSim implements LiveSim {
 
   pitch(): PitchSnap {
     const m = this.g.m;
-    const last = this.shots.at(-1);
+    const last = this.shots[this.shots.length - 1];
     const ax = (y: number) => ((y + 0.5) / 12) * 100, ay = (x: number) => ((x + 0.5) / 9) * 100;
     return {
       zone: this.zoneOf(Math.max(0, Math.min(8, m.ballX)), Math.max(0, Math.min(11, m.ballY))),
