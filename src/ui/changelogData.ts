@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.274',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Efter en lagerfejl starter autogem igen, så snart et nyt spil, en hentet skykopi eller et konverteret spil er gemt på enheden. Tidligere kunne pausen vare op til tre minutter.", en: "After a storage error, autosaving resumes as soon as a new game, a downloaded cloud save or a converted game has been saved on the device. Previously, the pause could last up to three minutes." },
+    ],
+  },
+  {
     version: '0.48.273',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
