@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.267',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Et langt tryk på en spiller annulleres nu, hvis du lukker eller skifter taktikbane. Det forhindrer fejl og utilsigtede menuer.", en: "A long press on a player is now cancelled if you close or switch the tactics pitch, preventing errors and unwanted menus." },
+    ],
+  },
+  {
     version: '0.48.266',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
