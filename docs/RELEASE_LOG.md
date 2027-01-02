@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2027-01-02 – Skudt live (v0.48.273): Klassisk spillerprofil · beskyt skiftet til bud mod removeChild efter ændring af tekstnoderne i h2. Firefox og Chromium: 48/48 fremprovokerede nedbrud → 0, 24/24 normale forløb OK. E2e normaliserer overskriften før bud. Kontrollér ad545c73ab97943d efter udgivelse.
 - 2027-01-02 – Skudt live (v0.48.272): Fortsæt · endContinue kontrollerer ejerskab på ny ved ét genforsøg efter afvist læsning eller fjernelse af markøren. To falske afbrydelser fjernet i syntetisk handoff.adopted-prøve, reel afbrydelse og anden fanes spor bevaret. 69 tests. Årsag til b51d250bcf106b87 uafklaret, behold rapporten.
 - 2027-01-02 – Skudt live (v0.48.271): Draft · bddc727ac0981677: OnlineSession.draftStart afviser parallelle og sene bekræftelser. Kun dstart HTTP 409 started opdaterer en stadig åben lobby via refresh(false). Ingen ny start eller nulstilling af valg. 6 klienttests og 2 servertests.
 - 2027-01-02 – Skudt live (v0.48.270): Nyt spil: genbrug navnetabellerne fra staben ved oprettelse af dommere. Ens spiltilstand på begge databaser og identiske dommerpuljer ved tre frø.

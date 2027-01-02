@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.273',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Klassisk: Spillet kunne gå ned, når du åbnede et bud fra en spillerprofil, hvis browseren havde ændret teksten i overskriften.", en: "Classic: Opening a bid from a player profile could crash the game if the browser had modified the heading text." },
+    ],
+  },
+  {
     version: '0.48.272',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
