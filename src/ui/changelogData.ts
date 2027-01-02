@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.270',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Holdvalg og spilstart går hurtigere, fordi dommerne nu bruger de navnelister, der allerede er indlæst.", en: "Team selection and game setup are faster because referees now reuse the name lists already loaded." },
+    ],
+  },
+  {
     version: '0.48.269',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
