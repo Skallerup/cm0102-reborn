@@ -156,9 +156,11 @@ export function readInterrupted(now = Date.now(), dbSize = ''): InterruptInfo | 
   // Tiderne kan fylde hele fejlloggens overskrift på 300 tegn. Læg
   // dem efter årsag og navigation. Sidste trin måles til sidste fremgang.
   if (tr?.steps.length) parts.push(`times ${tr.steps.map((s, i) => `${s[0]} ${sec((tr.steps[i + 1]?.[1] ?? tr.tp ?? s[1]) - s[1])}s`).join(' > ')}`);
+  if (abandoned) parts.push(`next start at ${sec(now - at)} s`);
   const head = abandoned ? 'NewGameAbandoned' : 'NewGameInterrupted';
   const lastStep = tr?.steps[tr.steps.length - 1];
   if (tr) tr.tp ??= lastStep?.[1];
-  const report = !tr || visibleStallMs(tr, tr.leave || now, tr.hidden[0]) >= STALL_MS;
-  return { abandoned, report, version: tr?.version, text: `${head}: the page was ${abandoned ? 'left' : 'reloaded'} ${sec(now - at)} s into creating a new game (${parts.join(', ')})` };
+  const end = tr?.leave || now;
+  const report = !tr || visibleStallMs(tr, end, tr.hidden[0]) >= STALL_MS;
+  return { abandoned, report, version: tr?.version, text: `${head}: the page was ${abandoned ? 'left' : 'reloaded'} ${sec(end - at)} s into creating a new game (${parts.join(', ')})` };
 }

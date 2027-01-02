@@ -193,7 +193,8 @@ export function readContinueInterrupted(now = Date.now(), activeElsewhere = fals
   let tr: ContinueTrace;
   try { tr = JSON.parse(raw) as ContinueTrace; } catch { return null; }
   if (!tr?.t0 || now - tr.t0 >= 30 * 60_000) return null;
-  if (visibleStallMs(tr, tr.leave || now, tr.th) < STALL_MS) return null;
+  const end = tr.leave || now;
+  if (visibleStallMs(tr, end, tr.th) < STALL_MS) return null;
   const head = tr.leave ? 'ContinueAbandoned' : 'ContinueInterrupted';
   const parts = [
     `${tr.worker ? 'worker' : `main thread${tr.why ? ` [${tr.why}]` : ''}`}`, `from ${tr.from}`, `${tr.days} days done (at ${tr.at}${tr.frac ? ` +${Math.round(tr.frac * 100)}%` : ''})`,
@@ -204,8 +205,9 @@ export function readContinueInterrupted(now = Date.now(), activeElsewhere = fals
   ];
   if (self) {
     const [reason, time] = self.split('@'), at = Number(time);
-    if (reason && at >= tr.t0 && at <= (tr.leave || now) && now - at < 10 * 60_000) parts.splice(1, 0, `self-reload ${reason}`);
+    if (reason && at >= tr.t0 && at <= end && now - at < 10 * 60_000) parts.splice(1, 0, `self-reload ${reason}`);
   }
-  const text = `${head}: the page was ${tr.leave ? 'left' : 'reloaded'} ${Math.round((now - tr.t0) / 1000)} s into Continue Game (${parts.join(', ')})`;
+  if (tr.leave) parts.push(`next start at ${Math.round((now - tr.t0) / 1000)} s`);
+  const text = `${head}: the page was ${tr.leave ? 'left' : 'reloaded'} ${Math.round((end - tr.t0) / 1000)} s into Continue Game (${parts.join(', ')})`;
   return { text, version: tr.version };
 }

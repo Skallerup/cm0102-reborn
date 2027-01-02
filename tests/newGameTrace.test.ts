@@ -109,14 +109,18 @@ describe('newGameTrace', () => {
     expect(r.text).toContain('mem 4');
     expect(h.ls.size).toBe(0);
   });
-  it('pagehide kørte: Abandoned', () => {
-    markNewGame(true, 'maximum');
-    noteNewGameStep('world', 0.1);
-    h.fire('pagehide', { persisted: false });
-    const r = readInterrupted(Date.now() + 5_000)!;
-    expect(r.abandoned).toBe(true);
-    expect(r.text).toMatch(/^NewGameAbandoned: the page was left/);
-    expect(r.text).toContain('pagehide yes');
+  it('afgang vises i overskriften, også når siden først åbnes igen langt senere', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100_000);
+    try {
+      markNewGame(true, 'normal', 'preview', '0.48.260');
+      now.mockReturnValue(267_000); noteNewGameStep('wages', 0.17);
+      now.mockReturnValue(299_000); h.fire('pagehide', { persisted: false });
+      const r = readInterrupted(899_000)!;
+      expect(r).toMatchObject({ abandoned: true, report: true, version: '0.48.260' });
+      expect(r.text).toMatch(/^NewGameAbandoned: the page was left 199 s into creating a new game/);
+      expect(r.text).toContain('pagehide yes at 199 s');
+      expect(r.text).toMatch(/next start at 799 s\)$/);
+    } finally { now.mockRestore(); }
   });
   it('melderegel (9/12): kun stilstand >= 20 s mens fanen var synlig meldes', () => {
     markNewGame(true, 'normal'); noteNewGameStep('world', 0.1);
