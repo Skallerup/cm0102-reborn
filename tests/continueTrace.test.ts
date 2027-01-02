@@ -17,6 +17,35 @@ import { DAY_AT } from '../src/game/dayProgress';
 
 describe('continueTrace', () => {
   beforeEach(() => { endContinue(); h.ls.clear(); });
+  it.each(['getItem', 'removeItem'] as const)('et enkelt afslag på %s ved afslutning giver ikke en falsk afbrydelse', op => {
+    markContinue('2001-07-08', true);
+    noteContinueStep('handoff.adopted');
+    const failed = vi.spyOn(localStorage, op).mockImplementationOnce(() => { throw new Error('Afvist'); });
+    try { endContinue(); } finally { failed.mockRestore(); }
+    expect(readContinueInterrupted(Date.now() + 453_000)).toBeNull();
+  });
+  it('kontrollerer ejerskab igen, hvis en anden fane starter efter afvist oprydning', () => {
+    markContinue('2001-07-08', true);
+    const other = JSON.stringify({ t0: Date.now() + 500, from: '2001-07-09' });
+    const remove = vi.spyOn(localStorage, 'removeItem').mockImplementationOnce(() => {
+      h.ls.set('cm0102.running', other);
+      throw new Error('Afvist');
+    });
+    try {
+      endContinue();
+      expect(h.ls.get('cm0102.running')).toBe(other);
+      expect(remove).toHaveBeenCalledOnce();
+    } finally { remove.mockRestore(); }
+  });
+  it('opgiver efter ét genforsøg ved vedvarende afslag og afslutter kørslen', () => {
+    markContinue('2001-07-08', true);
+    const remove = vi.spyOn(localStorage, 'removeItem').mockImplementation(() => { throw new Error('Afvist'); });
+    try {
+      endContinue();
+      expect(remove).toHaveBeenCalledTimes(2);
+      expect(continueRunning()).toBe(false);
+    } finally { remove.mockRestore(); }
+  });
   it('en afvist markør ved modtagelse spærrer ikke overtagelse, gem og oprydning', () => {
     markContinue('2004-08-10', true);
     noteContinueDay('2004-08-11');

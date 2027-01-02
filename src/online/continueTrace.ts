@@ -137,7 +137,14 @@ export function continueRunning(): boolean { return !!cur; }
 /** kørslen er slut (færdig, stoppet eller fejlet – fejl meldes af kalderen) */
 export function endContinue(): void {
   off?.(); off = null; cur = null;
-  if (written && written === get()) clear();
+  // Ét afslag ved afslutning kan ellers efterlade en falsk afbrydelse.
+  // Kontrollér ejerskabet igen før et eventuelt nyt forsøg.
+  for (let attempt = 0; written && attempt < 2; attempt++) {
+    try {
+      if (localStorage.getItem(KEY) === written) localStorage.removeItem(KEY);
+      break;
+    } catch { /* lageret kan være midlertidigt utilgængeligt */ }
+  }
   written = null;
   release?.(); release = undefined;
 }
