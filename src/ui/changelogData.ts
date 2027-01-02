@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.265',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis hentningen af 2026/27-databasen afbrydes, kan spilstarten nu fortsætte med en komplet, verificeret kopi i browseren.", en: "If the 2026/27 database download is interrupted, setup can now continue with a complete, verified copy stored in the browser." },
+    ],
+  },
+  {
     version: '0.48.264',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

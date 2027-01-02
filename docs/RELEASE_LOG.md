@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2027-01-02 – Skudt live (v0.48.265): Nyt spil: slå world.json op med den aktuelle Workbox-revision og bekræft filens SHA-256 mod byggeloggen. Afprøvet i Chromium og WebKit uden styrende service worker.
 - 2027-01-02 – Skudt live (v0.48.264): Nyt spil: registrér kun reelle trin ved pension og dommere. To falske alarmer fjernet i syntetiske holdvalg. Samme spil og RNG i begge databaser.
 - 2027-01-02 – Skudt live (v0.48.263): Brug registreret afgang i overskriften for NewGameAbandoned og ContinueAbandoned. Bevar næste start sidst i sporet. Uændrede rapportgrænser og gemmedato.
 - 2027-01-02 – Skudt live (v0.48.262): SilenceGuard: tæl kun tavshed efter seneste svar mellem to vagttjek. Bevar synlig tid, timerhuller og grænser. 11 for tidlige stop fjernet i syntetiske forløb, 6 reelle overskridelser bevaret.
