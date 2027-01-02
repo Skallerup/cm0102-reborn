@@ -12,7 +12,11 @@ const bodyOf = (chunks: Uint8Array[]) => new ReadableStream<Uint8Array>({
 describe('fetchBytes', () => {
   const original = (version = '3.9.60') => JSON.stringify({ kind: 'cm0102', source: `Test ${version}`, nations: [{}], leagues: [{}], clubs: [[1]], playerFields: ['nation'], players: [[1]], ratings: { 1: [2] } });
   const hash = (text: string) => createHash('sha256').update(text).digest('hex');
+  const modern = original('synthetic');
+  const main = `${import.meta.env.BASE_URL}data/world.json`;
+  const key = `${main}?__WB_REVISION__=current`;
   beforeEach(() => {
+    vi.stubGlobal('__WORLD_PRECACHE__', { revision: 'current', sha256: hash(modern) });
     vi.stubGlobal('__ORIGINAL_HASHES__', {
       'world-original.json': hash(original()),
       'world-original-normal.json': hash(original().replace('[[1]]', '[[2]]')),
@@ -20,6 +24,47 @@ describe('fetchBytes', () => {
     });
   });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); onFetchProgress(null); setBeat(null); });
+
+  it('moderne spilstart: brug den aktuelle Workbox-revision efter netbrud, og behold sidefilerne', async () => {
+    const progress = vi.fn();
+    onFetchProgress(progress);
+    const get = vi.fn(async (url: string) => {
+      if (url === main) throw new TypeError('Load failed');
+      return Response.json(url.endsWith('world-cm.json') ? { cmRaw: { value: 17 } } : { staffX: [[8]] });
+    });
+    vi.stubGlobal('fetch', get);
+    const match = vi.fn(async (url: string) => url === key ? new Response(modern) : undefined);
+    vi.stubGlobal('caches', { match });
+    expect(await fetchModernWorld()).toEqual({ ...JSON.parse(modern), cmRaw: { value: 17 }, staffX: [[8]], clubNames: {} });
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(match).toHaveBeenCalledExactlyOnceWith(key);
+    expect(progress).toHaveBeenCalledExactlyOnceWith(modern.length, modern.length);
+  });
+
+  it('moderne lister: afkortet JSON kan erstattes, men ikke af en anden fil med samme længde', async () => {
+    const src = { base: 'modern', ver: '3.9.60', edits: null } as const;
+    vi.stubGlobal('fetch', async () => new Response(modern.slice(0, -1)));
+    const match = vi.fn().mockResolvedValueOnce(new Response(modern.replace('[[1]]', '[[2]]')))
+      .mockResolvedValueOnce(new Response(modern));
+    vi.stubGlobal('caches', { match });
+    await expect(fetchSlimWorld(src)).rejects.toThrow('download interrupted: world.json');
+    expect((await fetchSlimWorld(src))?.clubs).toEqual([[1]]);
+    expect(match).toHaveBeenCalledTimes(2);
+  });
+
+  it('moderne 407: afvis delsvar og stop efter fem sekunder ved en tavs cache', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 407 }));
+    const match = vi.fn().mockResolvedValueOnce(new Response(modern, { status: 206 }))
+      .mockReturnValueOnce(new Promise(() => {})).mockResolvedValueOnce(new Response(modern));
+    vi.stubGlobal('caches', { match });
+    await expect(fetchBytes(main)).rejects.toThrow('world.json: 407');
+    const pending = fetchBytes(main).catch(e => e);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await pending).toMatchObject({ message: 'world.json: 407' });
+    expect(new TextDecoder().decode(await fetchBytes(main))).toBe(modern);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 
   it('moderne spilstart: en tavs stabsfil blokerer ikke databasen, og kun hovedfilen flytter bjælken', async () => {
     vi.useFakeTimers();

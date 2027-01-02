@@ -23,15 +23,19 @@ export const DOWNLOAD_STALL_MS = 45000;
 let fetchProgress: ((got: number, total: number) => void) | null = null;
 export function onFetchProgress(cb: ((got: number, total: number) => void) | null) { fetchProgress = cb; }
 
-// Service workerens NetworkFirst kan allerede have afleveret svarhovedet,
-// når forbindelsen stopper. Brug kun en komplet kopi af præcis samme udgave.
-async function cachedOriginal(url: string, file: string): Promise<Uint8Array | undefined> {
-  const expected = typeof __ORIGINAL_HASHES__ !== 'undefined' && __ORIGINAL_HASHES__[file];
+// En afbrudt hentning kan allerede have leveret svarhovedet. Workbox gemmer
+// world.json med revision i URL'en; de ældre databaser ligger i big-data.
+async function cachedDatabase(url: string, file: string): Promise<Uint8Array | undefined> {
+  const modern = file === 'world.json';
+  const entry = typeof __WORLD_PRECACHE__ !== 'undefined' ? __WORLD_PRECACHE__ : null;
+  if (modern && (!entry?.revision || url !== `${base()}data/world.json`)) return;
+  const expected = modern ? entry?.sha256 : typeof __ORIGINAL_HASHES__ !== 'undefined' && __ORIGINAL_HASHES__[file];
   if (!expected) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    const match = modern ? caches.match(`${url}?__WB_REVISION__=${entry?.revision}`) : caches.match(url, { cacheName: 'big-data' });
     return await Promise.race([
-      caches.match(url, { cacheName: 'big-data' }).then(async r => {
+      match.then(async r => {
         if (r?.status !== 200 || r.redirected || r.headers.has('content-range')) return;
         const length = Number(r.headers.get('content-length'));
         const bytes = new Uint8Array(await r.arrayBuffer());
@@ -111,8 +115,9 @@ export async function fetchBytes(url: string, stallMs = DOWNLOAD_STALL_MS, side?
     clearTimeout(timer);
     const disconnected = (status === 0 || (status >= 200 && status < 300)) && e instanceof TypeError;
     const version = ORIGINAL_VERSIONS.find(v => originalFile(v) === file || originalFile(v, 'normal') === file);
-    if ((stalled || disconnected || status === 407) && version) {
-      const cached = await cachedOriginal(url, file);
+    if ((stalled || disconnected || status === 407) && (version || file === 'world.json')) {
+      const cached = await cachedDatabase(url, file);
+      if (side?.aborted) throw new DOMException('aborted', 'AbortError');
       if (cached) { progress(cached.length, cached.length); return cached; }
     }
     if (stalled) throw stallError();
@@ -129,9 +134,10 @@ async function readDatabase<T>(file: string, parse: (bytes: Uint8Array) => T): P
   try { return parse(bytes); }
   catch (e) {
     if (!(e instanceof SyntaxError) && !(e instanceof Error && e.message.startsWith('jsonTopKeys:'))) throw e;
-    if (file !== 'world.json') {
-      const cached = await cachedOriginal(url, file);
-      if (cached) return parse(cached);
+    const cached = await cachedDatabase(url, file);
+    if (cached) {
+      if (file === 'world.json') fetchProgress?.(cached.length, cached.length);
+      return parse(cached);
     }
     throw new Error(`download interrupted: ${file}`, { cause: e });
   }
