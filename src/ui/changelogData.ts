@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.269',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis Fortsæt afbrydes under kontraktbehandlingen, bevarer fejlrapporten nu den senest modtagne spillertæller.", en: "If Continue Game is interrupted during contract processing, the error report now retains the last player count received." },
+    ],
+  },
+  {
     version: '0.48.268',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
