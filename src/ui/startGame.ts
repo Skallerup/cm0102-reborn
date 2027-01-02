@@ -583,7 +583,9 @@ async function createGameRun(world: WorldData | StartWorld, opts: NewGameOptions
     }
     if (got || (e as PhasesError).started) {
       try { const { reportError } = await import('../online/errors'); reportError(new Error(`NewGameWorkerFailed: ${(e as Error).message.slice(0, 400)}`)); } catch { /* ignorér */ }
-      if ((e as Error).name === 'AbortError') throw new Error(t('cm.err.error'), { cause: e });
+      if ((e as Error).name === 'AbortError' || (e as Error).message === 'MessagePort is detached') {
+        throw new Error(t('cm.err.error'), { cause: e });
+      }
       // siden er fra en ældre udgivelse (arbejderens fil findes ikke længere): bed spilleren genindlæse i stedet for "worker"
       if ((e as StaleBuildError).stale) throw new Error(t('ui.staleBuild'));
       // (25/11) for lidt hukommelse (32-bit browser, 2 GB enhed): en klar besked, og næste forsøg bruger den mindste database (dbSize.ts)

@@ -145,6 +145,28 @@ it('stop efter afsendelse lukker arbejderen og ignorerer et forsinket resultat',
   expect(vi.getTimerCount()).toBe(0);
 });
 
+it('Safari: en frakoblet port ved overdragelsen meldes teknisk, men spilleren får et oversat råd uden genstart', async () => {
+  vi.useFakeTimers();
+  const first = new TestWorker(), next = new TestWorker(), workers = [first, next];
+  const report = vi.mocked(reportError).mockClear();
+  const message = 'MessagePort is detached';
+  vi.stubGlobal('navigator', { userAgent: 'iPhone' });
+  vi.stubGlobal('Worker', class { constructor() { return workers.shift()!; } });
+  next.postMessage.mockImplementation(() => { throw new DOMException(message, 'DataCloneError'); });
+  const start = createGameAsync(world as never, { preview: true } as never, () => {});
+  first.send({ type: 'trace', s: 'overdrager' });
+  first.send({ type: 'handed' });
+  await expect(start).rejects.toMatchObject({
+    message: t('cm.err.error'), cause: { name: 'DataCloneError', message, started: true, memory: false },
+  });
+  expect(report).toHaveBeenCalledExactlyOnceWith(new Error(`NewGameWorkerFailed: ${message}`));
+  expect(first.terminate).toHaveBeenCalledOnce();
+  expect(next.terminate).toHaveBeenCalledOnce();
+  expect(next.postMessage).toHaveBeenCalledOnce();
+  expect(built).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it('annullering under fejlrapporten forhindrer et genforsøg i en ny arbejder', async () => {
   vi.useFakeTimers();
   const ctl = new AbortController(), made: TestWorker[] = [];
