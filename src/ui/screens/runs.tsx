@@ -17,11 +17,30 @@ export const coarse = () => typeof matchMedia !== 'undefined' && matchMedia('(po
  */
 export function holdDrag(e: React.TouchEvent, cb: { begin: (x: number, y: number) => void; move: (x: number, y: number) => void; end: (x: number, y: number, moved: boolean) => void; cancel?: () => void }) {
   if (e.touches.length !== 1) return;
+  // React nulstiller currentTarget efter kaldet. Følg den oprindelige brik,
+  // også hvis en ny bane straks tager den gamles plads.
+  const target = e.currentTarget;
   const sx = e.touches[0].clientX, sy = e.touches[0].clientY;
   let lx = sx, ly = sy, active = false, moved = false;
-  const timer = setTimeout(() => { active = true; try { navigator.vibrate?.(12); } catch { /* ignorer */ } cb.begin(sx, sy); }, 380);
-  const cleanup = () => { clearTimeout(timer); window.removeEventListener('touchmove', tm); window.removeEventListener('touchend', te); window.removeEventListener('touchcancel', tc); };
+  const cleanup = () => {
+    clearTimeout(timer);
+    observer.disconnect();
+    window.removeEventListener('touchmove', tm);
+    window.removeEventListener('touchend', te);
+    window.removeEventListener('touchcancel', tc);
+  };
+  const tc = () => { cleanup(); if (active) cb.cancel?.(); };
+  // Ved afmontering kommer der ikke nødvendigvis flere touchhændelser.
+  const observer = new MutationObserver(() => { if (!target.isConnected) tc(); });
+  observer.observe(target.ownerDocument, { childList: true, subtree: true });
+  const timer = setTimeout(() => {
+    if (!target.isConnected) return tc();
+    active = true;
+    try { navigator.vibrate?.(12); } catch { /* ignorer */ }
+    cb.begin(sx, sy);
+  }, 380);
   const tm = (ev: TouchEvent) => {
+    if (!target.isConnected) return tc();
     lx = ev.touches[0].clientX; ly = ev.touches[0].clientY;
     if (!active) { if (Math.hypot(lx - sx, ly - sy) > 8) cleanup(); return; }
     ev.preventDefault();
@@ -29,8 +48,11 @@ export function holdDrag(e: React.TouchEvent, cb: { begin: (x: number, y: number
     cb.move(lx, ly);
   };
   // preventDefault på touchend: intet klik bagefter (ellers vælges spilleren/lukkes menuen)
-  const te = (ev: TouchEvent) => { const was = active; cleanup(); if (was) { ev.preventDefault(); cb.end(lx, ly, moved); } };
-  const tc = () => { const was = active; cleanup(); if (was) cb.cancel?.(); };
+  const te = (ev: TouchEvent) => {
+    if (!target.isConnected) return tc();
+    cleanup();
+    if (active) { ev.preventDefault(); cb.end(lx, ly, moved); }
+  };
   window.addEventListener('touchmove', tm, { passive: false }); window.addEventListener('touchend', te, { passive: false }); window.addEventListener('touchcancel', tc);
 }
 
