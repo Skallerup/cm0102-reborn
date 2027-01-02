@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.264',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Ved spilstart registreres det nu, når beregningen går fra løn til pension og dommere. Det forebygger falske fejlmeldinger ved 17 %.", en: "New game setup now tracks progress from wages to retirements and referees, helping prevent false stall reports at 17%." },
+    ],
+  },
+  {
     version: '0.48.263',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },

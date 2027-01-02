@@ -1,4 +1,5 @@
 # CM Reborn – udgivelseslog
+- 2027-01-02 – Skudt live (v0.48.264): Nyt spil: registrér kun reelle trin ved pension og dommere. To falske alarmer fjernet i syntetiske holdvalg. Samme spil og RNG i begge databaser.
 - 2027-01-02 – Skudt live (v0.48.263): Brug registreret afgang i overskriften for NewGameAbandoned og ContinueAbandoned. Bevar næste start sidst i sporet. Uændrede rapportgrænser og gemmedato.
 - 2027-01-02 – Skudt live (v0.48.262): SilenceGuard: tæl kun tavshed efter seneste svar mellem to vagttjek. Bevar synlig tid, timerhuller og grænser. 11 for tidlige stop fjernet i syntetiske forløb, 6 reelle overskridelser bevaret.
 - 2027-01-02 – Skudt live (v0.48.261): continueTrace: registrér skiftet sl.due → daily med det samme uden at flytte næste stikprøve. To for tidlige alarmer fjernet i syntetisk forløb, uændrede bud, tilfældighedstal og gemmekvittering.
