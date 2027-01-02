@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.266',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Hvis Safari mister forbindelsen mellem to trin i spilstarten, får du nu en besked på dit sprog om at prøve igen.", en: "If Safari loses the connection between two steps during game setup, you now see a message in your language asking you to try again." },
+    ],
+  },
+  {
     version: '0.48.265',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
