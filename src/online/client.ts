@@ -155,9 +155,12 @@ export function forgetRoom(code: string) {
 
 export async function mpPost<T>(op: string, body: Record<string, unknown>): Promise<T> { return post<T>(op, body); }
 
+class DraftAlreadyStarted extends Error {}
+
 async function post<T>(op: string, body: Record<string, unknown>): Promise<T> {
   const r = await mpFetch(`${API}?op=${op}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const data = await r.json();
+  if (op === 'dstart' && r.status === 409 && data.error === 'started') throw new DraftAlreadyStarted('started');
   if (!r.ok) throw new Error(data.error ?? `http ${r.status}`);
   return data as T;
 }
@@ -369,7 +372,21 @@ export class OnlineSession {
   draftAddAI(team: Partial<DraftTeam>) { return this.dpost('dai', { team }); }
   draftRemoveAI(slot: number) { return this.dpost('dai', { remove: slot }); }
   draftSettings(draft: Partial<DraftSettings>, deadlineHours?: number) { return this.dpost('dsettings', { draft, deadlineHours }); }
-  draftStart() { return this.dpost('dstart'); }
+  private startingDraft = false;
+  async draftStart() {
+    // Bekræftelsen kan stadig være åben, når en anden fane starter draften.
+    if (this.stopped || this.startingDraft || this.room?.draft?.phase !== 'lobby') return;
+    this.startingDraft = true;
+    try {
+      await this.dpost('dstart');
+    } catch (e) {
+      if (!(e instanceof DraftAlreadyStarted)) throw e;
+      // Hent den eksisterende rækkefølge og valgene, hvis pollingen ikke allerede har gjort det.
+      if (!this.stopped && this.room?.draft?.phase === 'lobby') await this.refresh(false);
+    } finally {
+      this.startingDraft = false;
+    }
+  }
   draftNext(force = false) { return this.dpost('dnext', { force }); }
   draftNominate(player: number, bid: number) { return this.dpost('dnominate', { player, bid }); }
   draftBid(amount: number) { return this.dpost('dbid', { amount, id: this.room?.draft?.auction?.id }); }
