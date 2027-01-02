@@ -9,6 +9,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.48.263',
+    date: '2027-01-02',
+    title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
+    items: [
+      { da: "Fejlrapporter for Nyt spil og Fortsæt viser nu, hvornår siden blev forladt, og hvornår den blev åbnet igen.", en: "Error reports for New Game and Continue Game now distinguish when the page was left from when it was reopened." },
+    ],
+  },
+  {
     version: '0.48.262',
     date: '2027-01-02',
     title: { da: 'Mere af det originale CM 01/02', en: 'More of the original CM 01/02' },
