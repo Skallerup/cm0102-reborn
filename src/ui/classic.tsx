@@ -313,8 +313,16 @@ const HUBS: Partial<Record<ScreenName, Hub>> = {
   community: { tabs: MGR_TABS, sub: MGR_SUB },
   managers: { tabs: MGR_TABS, sub: MGR_SUB },
   player: {
-    // spillerens klub i titlen kan klikkes (som i originalen)
-    title: (g, r, st) => { const p = g.players[Number(r.id)]; return p ? <>{p.club && p.number && !g.draft ? `${p.number}. ` : ''}{p.first} {p.last}{p.club && g.clubs[p.club] ? <> (<CxLink to={r.state?.res && p.club === g.userClub ? { name: 'squad', tab: 'reserves' } : clubRoute(p.club)}>{g.clubs[p.club].name}</CxLink>)</> : null}</> : st; },
+    title: (g, r, st) => {
+      const p = g.players[Number(r.id)];
+      if (!p) return st;
+      const number = p.club && p.number && !g.draft ? `${p.number}. ` : '';
+      // Ved skift til bud fjernes hele elementer, selv hvis browseren har samlet eller flyttet tekstnoderne.
+      return <>
+        <span>{`${number}${p.first ?? ''} ${p.last ?? ''}`}</span>
+        {p.club && g.clubs[p.club] ? <span> (<CxLink to={r.state?.res && p.club === g.userClub ? { name: 'squad', tab: 'reserves' } : clubRoute(p.club)}>{g.clubs[p.club].name}</CxLink>)</span> : null}
+      </>;
+    },
     club: (g, r) => g.players[Number(r.id)]?.club || undefined,
     // fri spiller: landets farver
     colors: (g, r) => { const p = g.players[Number(r.id)]; return p && !p.club ? freeColors(p.nation) : undefined; },

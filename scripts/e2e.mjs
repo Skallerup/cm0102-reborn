@@ -1761,6 +1761,8 @@ async function run(look) {
     const pid = await gs(() => { const g = window.__cm.gs(); return Object.values(g.players).find((p) => p.club && p.club !== g.userClub && g.clubs[p.club]?.league === g.clubs[g.userClub].league).id; });
     await go({ name: 'player', id: pid });
     await page.locator('.cx-act .cx-drop-btn').click();
+    // Sammenlagte tekstnoder i spillertitlen må ikke udløse removeChild, når buddet åbnes.
+    await page.locator('.cx-head .cx-title h2').filter({ has: page.locator('.cx-link') }).evaluate((title) => title.normalize());
     await page.locator('.cx-drop-pop button, .cx-drop-pop [role=menuitem]', { hasText: 'Approach To Buy' }).first().click();
     await page.waitForSelector('.cx-bid .cx-bid-row', { timeout: 10000 });
     if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/klassisk-bud.png` });
